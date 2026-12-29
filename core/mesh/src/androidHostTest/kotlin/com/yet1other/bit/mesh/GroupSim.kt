@@ -33,10 +33,14 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.math.hypot
 import kotlin.random.Random
 
-/** Where the phones stand. The members are phones 0 until `members`; the others only carry packets and announce. */
-internal enum class Place { Together, ThreeClusters }
+/**
+ * Where the phones stand. The members are phones 0 until `members`; the others only carry packets and announce. [Field]: by chance on a strip
+ * that gets longer with the number of phones, so its ends are further apart than a packet goes.
+ */
+internal enum class Place { Together, ThreeClusters, Field }
 
 /** What the model of ADR-061 leaves open or a proposal changes. The defaults are the ADR's words. */
 internal data class GroupRules(
@@ -62,6 +66,8 @@ internal data class GroupCase(
     /** Phones that are no members, next to it; two of them talk to each other. */
     val strangers: Int = 0,
     val groupTalks: Boolean = true,
+    /** The Live area instead of a group: each text once, no "what I have", no repeat, no session. */
+    val live: Boolean = false,
     val rules: GroupRules = GroupRules(),
     /** All links of a phone share the speed of one. */
     val oneLinkAtATime: Boolean = false,
@@ -107,6 +113,7 @@ internal class GroupSim(private val test: TestScope, private val case: GroupCase
     private val texts = ArrayList<Text>()
     private val relays = if (case.place == Place.ThreeClusters) 2 else 0
     private val size = case.members + relays + case.strangers
+    private val at = List(size) { random.nextDouble() * size / FIELD_DENSITY to random.nextDouble() }
     private val phones: List<Phone>
 
     init {
@@ -118,6 +125,7 @@ internal class GroupSim(private val test: TestScope, private val case: GroupCase
     /** Clusters 0, 1 and 2; the relays stand between two of them. */
     private fun near(a: Int, b: Int): Boolean {
         if (case.place == Place.Together) return true
+        if (case.place == Place.Field) return hypot(at[a].first - at[b].first, at[a].second - at[b].second) < FIELD_RANGE
         fun at(phone: Int) = if (phone < case.members) 2 * (phone % 3) else 2 * (phone - case.members) + 1
         return kotlin.math.abs(at(a) - at(b)) <= 1
     }
@@ -137,7 +145,12 @@ internal class GroupSim(private val test: TestScope, private val case: GroupCase
             if ((incoming[ref.id] ?: 0) < MAX_INCOMING) radio.connect(ref) else failed.trySend(RadioEvent.GattFailed(ref, "full"))
         }
 
+        /** Bytes this phone wrote on all its links. */
+        var written = 0L
+            private set
+
         override suspend fun write(ref: RadioDeviceRef, segment: ByteArray): WriteResult {
+            written += segment.size
             if (case.oneLinkAtATime) oneAtATime.withLock { delay(segment.size * 1_000L / BYTES_PER_S) } else delay(segment.size * 1_000L / BYTES_PER_S)
             return radio.write(ref, segment)
         }
@@ -160,7 +173,8 @@ internal class GroupSim(private val test: TestScope, private val case: GroupCase
         val member = index < case.members
         private val bytes = RandomBytes { random.nextBytes(it) }
         val radio = air.radio("$index")
-        val links = DefaultLinkManager(id, CrowdRadio(radio, index), test.backgroundScope, { now }, bytes, budget = LinkBudget(central = case.central))
+        val crowdRadio = CrowdRadio(radio, index)
+        val links = DefaultLinkManager(id, crowdRadio, test.backgroundScope, { now }, bytes, budget = LinkBudget(central = case.central))
         val router = DefaultMeshRouter(
             id, links, test.backgroundScope, { now }, { WALL + now }, bytes,
             object : PacketSigner {
@@ -209,12 +223,12 @@ internal class GroupSim(private val test: TestScope, private val case: GroupCase
                         router.announceOn(link)
                         val other = byId.getValue(peer)
                         // A new link: a new session, and what each of the two has.
-                        if (case.groupTalks && member && other < case.members && index < other) test.backgroundScope.launch { sync(other) }
+                        if (case.groupTalks && !case.live && member && other < case.members && index < other) test.backgroundScope.launch { sync(other) }
                     }
                     before = all.values.toSet()
                 }
             }
-            if (member) test.backgroundScope.launch { repeats() }
+            if (member && !case.live) test.backgroundScope.launch { repeats() }
         }
 
         private fun announce() = Announce("phone $index", identity.noiseStaticKey, identity.signingKey, ++announces)
@@ -241,7 +255,7 @@ internal class GroupSim(private val test: TestScope, private val case: GroupCase
 
         private fun onGroup(what: Any) {
             when (what) {
-                is Text -> if (what.author != index && take(what)) ackLater()
+                is Text -> if (what.author != index && take(what) && !case.live) ackLater()
                 is Again -> if (what.text.author != index && (take(what.text) || case.rules.copyIsNews && index in what.lack)) ackLater()
                 is Have -> {
                     if (case.rules.askNeighbor && what.from in sessions && hasMore(what)) askLater(what)
@@ -394,11 +408,13 @@ internal class GroupSim(private val test: TestScope, private val case: GroupCase
     private var acks = 0
 
     /** The members that [from] has a way of links to. */
-    private fun reach(from: Int): Set<Int> {
+    private fun reach(from: Int): Set<Int> = linked(from).filterTo(HashSet()) { it < case.members && it != from }
+
+    private fun linked(from: Int): Set<Int> {
         val seen = hashSetOf(from)
         val todo = ArrayDeque(listOf(from))
         while (todo.isNotEmpty()) for (peer in phones[todo.removeFirst()].router.neighbors.value) byId.getValue(peer).let { if (seen.add(it)) todo += it }
-        return seen.filterTo(HashSet()) { it < case.members && it != from }
+        return seen
     }
 
     private fun run(ms: Long) = test.advanceTimeBy(ms)
@@ -438,6 +454,8 @@ internal class GroupSim(private val test: TestScope, private val case: GroupCase
             load.step(120) {}
         } else load.step(case.texts * case.everyS + 130) {}
         val endOfTexts = now
+        // How much of the way of links the directory shows, and the air: the broadcasts of an area do not change when it is over.
+        val shown = phones.sumOf { p -> p.directory.reachability.value.values.count { it.isReachable } } to phones.indices.sumOf { linked(it).size - 1 }
         val written = texts.toList()
         val pairs = written.flatMap { text -> present.filter { it != text.author }.map { text to it } }
         val inReach = pairs.filter { (text, member) -> member in text.inReach }
@@ -461,7 +479,7 @@ internal class GroupSim(private val test: TestScope, private val case: GroupCase
         val epochAt = now
         var keys = emptyList<Long>()
         var noKey = 0
-        if (case.groupTalks) {
+        if (case.groupTalks && !case.live) {
             val to = reach(0)
             phones[0].newEpoch(to)
             run(300_000)
@@ -475,6 +493,7 @@ internal class GroupSim(private val test: TestScope, private val case: GroupCase
             relayMean = load.mean(), relayPeak = load.peak, refused = quietRefused, repeats = repeated, acks = acks, synced = synced,
             back = back, notBack = missingAfterReturn, keys = keys, noKey = noKey,
             private = private(start until endOfTexts), privateInEpoch = private(epochAt until epochAt + 60_000),
+            shown = shown, airMean = load.air.average(), airPeak = load.air.max(),
         )
     }
 
@@ -491,6 +510,10 @@ internal class GroupSim(private val test: TestScope, private val case: GroupCase
         private val at = LongArray(size)
         private val sums = LongArray(size)
         private var seconds = 0
+        private val writtenBefore = phones.map { it.crowdRadio.written }
+
+        /** Bytes a second each phone wrote. */
+        val air get() = phones.map { (it.crowdRadio.written - writtenBefore[it.index]) / 1_000.0 / maxOf(1, seconds) }
         var peak = 0.0
         private var since = 0
 
@@ -522,6 +545,10 @@ internal class GroupSim(private val test: TestScope, private val case: GroupCase
         const val WALL = 1_800_000_000_000L
         const val BYTES_PER_S = 5_000
         const val MAX_INCOMING = 4
+
+        /** Phones on a piece of [Place.Field] as long as it is wide, and how far one hears, in that width: about 15 to 25 phones. */
+        const val FIELD_DENSITY = 12
+        const val FIELD_RANGE = 0.9
         const val HANDSHAKE_AGAIN_MS = 20_000L
         const val ACK_AGAIN_MS = 35_000L
         const val HEADER_AND_SIGNATURE = 94
@@ -554,6 +581,11 @@ internal class GroupResult(
     val noKey: Int,
     val private: List<Long?>,
     val privateInEpoch: List<Long?>,
+    /** Phones that the directories show in reach, of all with a way of links. */
+    val shown: Pair<Int, Int>,
+    /** kB/s written by a phone on all its links: the mean of all, and the busiest. */
+    val airMean: Double,
+    val airPeak: Double,
 )
 
 /** The [p]th of 100, in seconds. */
@@ -564,7 +596,7 @@ internal fun List<GroupResult>.report(): String {
     fun mean(of: (GroupResult) -> Double) = (map(of).average() * 10).toLong() / 10.0
     fun times(of: (GroupResult) -> List<Long>) = flatMap(of).let { "${it.p(50)}/${it.p(95)}/${it.p(100)} s (${it.size})" }
     fun private(of: (GroupResult) -> List<Long?>) = flatMap(of).let { all -> "${all.filterNotNull().p(50)}/${all.filterNotNull().p(95)} s, lost ${all.count { it == null }} of ${all.size}" }
-    return "all ${percent { it.all }} %, in reach ${percent { it.reached }} %, arrival ${times { it.arrival }}, knows ${times { it.knows }} not ${sumOf { it.notKnown }}, " +
+    return "all ${percent { it.all }} %, in reach ${percent { it.reached }} %, shown ${percent { it.shown }} %, air ${mean { it.airMean }} busiest ${mean { it.airPeak }} kB/s, arrival ${times { it.arrival }}, knows ${times { it.knows }} not ${sumOf { it.notKnown }}, " +
         "busiest relay mean ${mean { it.relayMean }}/s peak ${mean { it.relayPeak }}/s max ${maxOf { it.relayPeak }}, " +
         "refused ${first().refused.keys.associateWith { key -> mean { it.refused.getValue(key).toDouble() } }}, repeats ${mean { it.repeats.toDouble() }}, acks ${mean { it.acks.toDouble() }}, " +
         "synced ${mean { it.synced.toDouble() }}, back ${times { it.back }} not ${sumOf { it.notBack }}, epoch ${times { it.keys }} not ${sumOf { it.noKey }}, " +

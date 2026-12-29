@@ -29,6 +29,11 @@ import kotlinx.coroutines.launch
  * The `ttl` byte is not signed and the first neighbor to hand us a packet may lie or be over its share. So a packet that
  * did not go on stays known for [KEPT_MS], and a genuine copy from another neighbor can still start it.
  *
+ * It goes as far as its sender allowed, at most [MeshPacket.MAX_TTL] hops, however many neighbors we have. Until 2026-12-29 a phone with
+ * 6 neighbors cut that to 5. In a crowd that stands in groups the far ones then got neither the announces nor the texts, and a repeat ended
+ * at the same place. It saved the busiest relay 0 to 9 % with 50 phones, 20 to 36 % in a long strip of 100 to 200 (`docs/drafts/adr-draft-hop-limit.md`).
+ * All types have one limit: a text is worth nothing beyond the announce that its signature is checked with.
+ *
  * No hop ack and no resend: the next announce repairs a lost one, and a live text has no retry (ADR-011).
  */
 internal class BroadcastRelay(
@@ -123,7 +128,7 @@ internal class BroadcastRelay(
 
     /** Lets [entry], brought by [from], wait and go on. Returns what to count when it may not: another copy may still start it. */
     private fun start(entry: Entry, from: PeerId, now: Long): (MeshCounters.() -> MeshCounters)? {
-        if (entry.hops >= ttl(entry)) return { copy(broadcastTtlDrops = broadcastTtlDrops + 1) }
+        if (entry.hops >= entry.initialTtl) return { copy(broadcastTtlDrops = broadcastTtlDrops + 1) }
         if (targets(entry).isEmpty()) return null
         val senderShare = senderShare(entry.sender, now)
         val neighborShare = neighborShares.getOrPut(from) { TokenBucket(limits.broadcastsPerNeighbor, now) }
@@ -139,23 +144,13 @@ internal class BroadcastRelay(
         return null
     }
 
-    private fun ttl(entry: Entry): Int {
-        val neighbors = links.links.value.values.distinctBy { it.neighborHint }.size
-        return if (neighbors >= DENSE_NEIGHBORS) minOf(entry.initialTtl, DENSE_TTL) else entry.initialTtl
-    }
-
     private fun send(entry: Entry) {
-        val ttl = ttl(entry)
-        if (entry.hops >= ttl) { // more neighbors than when it started to wait
-            entry.started = false
-            return count { copy(broadcastTtlDrops = broadcastTtlDrops + 1) }
-        }
         val open = targets(entry)
         val now = clock.nowMs()
         val targets = open.filterNot { hasItAnotherWay(it.neighborHint, entry, now) }
         if (targets.size < open.size) count { copy(broadcastSuppressedFrames = broadcastSuppressedFrames + open.size - targets.size) }
         if (targets.isEmpty()) return
-        val frame = PacketCodec.relayed(entry.frame, ttl, entry.hops)
+        val frame = PacketCodec.relayed(entry.frame, entry.initialTtl, entry.hops)
         val sent = targets.count { queue(it.id, frame) }
         count {
             copy(
@@ -224,8 +219,6 @@ internal class BroadcastRelay(
         const val WAIT_MIN_MS = 150L
         const val WAIT_MAX_MS = 600L
         const val WITNESSES = 2
-        const val DENSE_NEIGHBORS = 6
-        const val DENSE_TTL = 5
 
         /** A link between two other phones counts this long after we saw it: three normal announce intervals. */
         const val LINK_KNOWN_MS = 3 * AnnounceTiming.ANNOUNCE_INTERVAL_MS
