@@ -203,6 +203,9 @@
 - 2026-12-29: A simulator build has no entitlements, so KSafe keeps its keys in files and the Keychain is not used. To use it there, give xcodebuild `CODE_SIGN_ENTITLEMENTS` with a `keychain-access-groups` file, `CODE_SIGN_IDENTITY=-` and `CODE_SIGN_STYLE=Manual`.
 - 2026-12-29: A Kotlin Boolean in a map for the Keychain is no CFBoolean: the query fails with -50 (errSecParam). Put `kCFBooleanTrue` in a CF dictionary.
 - 2026-12-29: `scripts/device-test` reads a pulled `app.db` with Python's sqlite3, which cannot open the encrypted file.
+- 2026-12-29 (ADR-006): While the app has `app.db` open, nothing opens the file by hand (`DatabaseFile.header()`): closing it drops SQLite's locks. The wipe asks for the key and `version(key)`.
+- 2026-12-29: iOS keeps the saved state of the screens until the app next goes to the background, so a wipe deletes `Library/Saved Application State` too.
+- 2026-12-29: The launch still waits on the main thread. The plan to change that: `docs/drafts/2026-12-29-launch-off-main-thread.md`.
 
 ## Open items
 - 2026-12-26: Open: an app that is left before its first frame gets no service (Android refuses), and the mesh still starts and is frozen with its radio on. With work in the background off, core:data could help: in the 30 s after a leave the wish is Keep, not Run.
