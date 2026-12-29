@@ -24,6 +24,16 @@ class GroupSimRun {
         // A lively group: a text every 2 s.
         "a3busy" to { n -> GroupCase(n, texts = 150, everyS = 2) },
         "bbusy" to { n -> GroupCase(n, Place.ThreeClusters, texts = 150, everyS = 2) },
+        // The Live area: somebody writes every second.
+        "live1" to { n -> GroupCase(n, central = 1, live = true, texts = 300, everyS = 1) },
+        "live" to { n -> GroupCase(n, live = true, texts = 300, everyS = 1) },
+        "liveb" to { n -> GroupCase(n, Place.ThreeClusters, live = true, texts = 300, everyS = 1) },
+        "livef" to { n -> GroupCase(n, Place.Field, live = true, texts = 300, everyS = 1) },
+        "livefslow" to { n -> GroupCase(n, Place.Field, live = true, texts = 300, everyS = 1, oneLinkAtATime = true) },
+        // Announces only.
+        "quietf" to { n -> GroupCase(n, Place.Field, groupTalks = false) },
+        "f" to { n -> GroupCase(n, Place.Field) },
+        "bd" to { n -> GroupCase(n, Place.ThreeClusters, strangers = 10) },
         // Proposals.
         "a1-ask" to { n -> GroupCase(n, central = 1, rules = ask) },
         "a3-ask" to { n -> GroupCase(n, rules = ask) },
