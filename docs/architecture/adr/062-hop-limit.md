@@ -1,7 +1,7 @@
-# ADR draft: one hop limit for broadcasts, also in a crowd
+# ADR-062: One hop limit for broadcasts, also in a crowd
 
-Status: **Draft** 2026-12-29 (radio-engineer), for Ruslan. In code on `radio/dense-hops`, as a commit of its own that can be left out.
-**Amends ADR-020** (option B: "TTL clamp 5 when a node has 6 links or more") and **ADR-042 point 4**. No frame changes. Simulated only.
+Status: **Accepted** by Ruslan 2026-12-29 ("7 everywhere"), also for the crowds of 100 to 200 where the busiest relay carries 20 to 36 % more. Simulated, not device-verified.
+**Amends [ADR-020](020-mesh-routing.md)** (option B: "TTL clamp 5 when a node has 6 links or more"). No frame changes.
 
 ## Problem
 A relay with 6 neighbors or more sent a broadcast on with an initial TTL of at most 5 instead of 7. The idea is from bitchat; ADR-020 took
@@ -47,7 +47,7 @@ What it costs besides:
 **A limit by type (announces 5, texts 7) does not help:** group in clusters 89.2 %, Live in clusters 86.4 %, strip of 100 70.0 %. Relays and
 receivers check a text with the key in its sender's announce, so a text is worth nothing beyond the announce.
 
-## Decision (proposed)
+## Decision
 No cut: a broadcast goes as far as its sender allowed, at most 7 hops, whatever its type and however many neighbors a relay has. One rule for
 everybody, so nobody can tell group traffic by its hops.
 

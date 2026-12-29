@@ -31,7 +31,7 @@ alone. The simulation (`core/mesh/src/androidHostTest`, 20 seeds, 2026-12-26; th
 The shares of the relays refuse nothing: the busiest relay carries 6 packets/s, 9 in its peaks. Texts are lost where a chain is longer than the hops
 allow, and a repeat stops at the same place. So 50 needs both:
 1. **Three own links per phone** instead of one. The first thing measured in the big device test. If the phones do not hold three, groups start with 16.
-2. **7 hops also in dense places** (`DENSE_TTL`, today 5), for all broadcasts if the Live area carries it, else for group messages.
+2. **7 hops also in dense places** instead of 5, for all broadcasts: done, [ADR-062](062-hop-limit.md).
 
 Not in the simulation: 50 radios that share the air in one place, and the time of the cryptography.
 

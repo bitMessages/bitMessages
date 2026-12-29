@@ -31,7 +31,7 @@ import kotlinx.coroutines.launch
  *
  * It goes as far as its sender allowed, at most [MeshPacket.MAX_TTL] hops, however many neighbors we have. Until 2026-12-29 a phone with
  * 6 neighbors cut that to 5. In a crowd that stands in groups the far ones then got neither the announces nor the texts, and a repeat ended
- * at the same place. It saved the busiest relay 0 to 9 % with 50 phones, 20 to 36 % in a long strip of 100 to 200 (`docs/drafts/adr-draft-hop-limit.md`).
+ * at the same place. It saved the busiest relay 0 to 9 % with 50 phones, 20 to 36 % in a long strip of 100 to 200 (ADR-062).
  * All types have one limit: a text is worth nothing beyond the announce that its signature is checked with.
  *
  * No hop ack and no resend: the next announce repairs a lost one, and a live text has no retry (ADR-011).
