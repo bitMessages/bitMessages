@@ -88,9 +88,9 @@ class MainActivity : ComponentActivity() {
             launch?.openWipe()
             return
         }
-        if (!ready) return
+        // The tree keeps it while the database is closed.
         val link = chatLink(intent)
-        if (link != null) launch?.openLink(link) else intent.dataString?.let(app.debugLinks)
+        if (link != null) launch?.openLink(link) else if (ready) intent.dataString?.let(app.debugLinks)
     }
 
     private companion object {

@@ -43,8 +43,11 @@ internal class DefaultLaunchComponent(
         ?.takeIf { app?.restoresState == true }
     private val treeState = StateKeeperDispatcher(savedState = savedTree)
 
-    /** For the first root of a new tree only. Saved navigation would hide it, so a restored tree is told afterwards. */
-    private var firstRootLink: AppLink? = startLink.takeIf { app != null && savedTree == null }
+    /**
+     * For the first root of a new tree only: the newest link until there is one, also while the database is closed. Saved navigation would hide it,
+     * so a restored tree is told afterwards.
+     */
+    private var firstRootLink: AppLink? = startLink.takeIf { savedTree == null }
 
     init {
         // Saved only over a graph with no wipe running, so a restored configuration is always [Config.Main].
@@ -74,7 +77,8 @@ internal class DefaultLaunchComponent(
     }
 
     override fun openLink(link: AppLink) {
-        root()?.openLink(link)
+        val root = root()
+        if (root != null) root.openLink(link) else firstRootLink = link
     }
 
     private fun root(): RootComponent? = (stack.value.active.instance as? Child.Main)?.root
@@ -89,7 +93,8 @@ internal class DefaultLaunchComponent(
         shown = start
         // The screen that says it is there already, maybe with C11 over it.
         if (before is Start.DatabaseClosed && start is Start.DatabaseClosed && before.why == start.why) return
-        firstRootLink = null
+        // What a link names went with a wipe, and a root that was there has had its own.
+        if (before !is Start.DatabaseClosed || (start as? Start.Ready)?.restoresState == false) firstRootLink = null
         val next = configuration(start, ++generations)
         val erasing = stack.value.active.instance is Child.Erase
         // A new configuration, so the old child is destroyed and the new one starts with no saved state.

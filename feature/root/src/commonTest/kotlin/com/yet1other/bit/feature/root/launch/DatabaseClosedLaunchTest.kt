@@ -9,6 +9,7 @@ import com.arkivanov.decompose.value.Value
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.resume
 import com.arkivanov.essenty.lifecycle.stop
+import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.settings.Appearance
 import com.yet1other.bit.domain.settings.ThemeMode
 import com.yet1other.bit.domain.wipe.WipeState
@@ -65,7 +66,10 @@ class DatabaseClosedLaunchTest {
 
     private fun ready() = Start.Ready({ context, _ -> Root(context) }, MutableStateFlow(WipeState.Idle))
 
-    private fun launch(start: Start) = launchComponent(DefaultComponentContext(lifecycle), start)
+    private fun launch(start: Start, link: AppLink? = null) = launchComponent(DefaultComponentContext(lifecycle), start, link)
+
+    private fun ready(restoresState: Boolean, links: MutableList<AppLink?>) =
+        Start.Ready({ context, link -> Root(context).also { links += link } }, MutableStateFlow(WipeState.Idle), restoresState)
 
     private val LaunchComponent.shown get() = stack.value.active.instance
     private val LaunchComponent.closed get() = assertIs<Child.DatabaseClosed>(shown).component
@@ -244,6 +248,31 @@ class DatabaseClosedLaunchTest {
         launch.show(Start.Ready({ context, _ -> Root(context) }, MutableStateFlow(WipeState.Idle), restoresState = false))
 
         assertEquals(0, assertIs<Root>(assertIs<Child.Main>(launch.shown).root).wipesOpened)
+    }
+
+    /** A tap on a notification while the database is closed: the chat opens with the app, the last one that was asked for. */
+    @Test
+    fun theNewestLinkWaitsForTheFirstApp() = test {
+        val links = mutableListOf<AppLink?>()
+        val launch = launch(closed(Why.NotNow), AppLink.Chat(ChatId(1)))
+        launch.show(closed(Why.DamagedKey))
+        launch.show(ready(restoresState = true, links))
+        launch.show(ready(restoresState = true, links))
+        assertEquals(listOf<AppLink?>(AppLink.Chat(ChatId(1)), null), links, "for the first one only")
+
+        links.clear()
+        val other = launch(closed(Why.NotNow), AppLink.Chat(ChatId(1)))
+        other.openLink(AppLink.Chat(ChatId(2)))
+        other.show(ready(restoresState = true, links))
+        assertEquals(listOf<AppLink?>(AppLink.Chat(ChatId(2))), links)
+    }
+
+    @Test
+    fun aLinkFromBeforeAWipeIsGone() = test {
+        val links = mutableListOf<AppLink?>()
+        val launch = launch(closed(Why.Unreadable), AppLink.Chat(ChatId(1)))
+        launch.show(ready(restoresState = false, links))
+        assertEquals(listOf<AppLink?>(null), links)
     }
 
     /** The user's try and one that the system caused end with the same app. */

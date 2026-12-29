@@ -56,8 +56,8 @@ import platform.Foundation.NSCoder
  * Made only when the files can be read ([nativeUnlockGate]): its constructor already opens the keys and the database.
  *
  * An unfinished emergency wipe is finished first (architecture §7.5), then the database is opened ([AppLauncher]). When
- * the wipe fails again, or the database cannot be opened, no graph, radio or Bluetooth access is made, [start],
- * [openUrl] and [openLink] do nothing, and [launch] shows only the one screen that says so. From there a hold that finishes the wipe leads on as
+ * the wipe fails again, or the database cannot be opened, no graph, radio or Bluetooth access is made, [start]
+ * and [openUrl] do nothing, the link of [openLink] waits, and [launch] shows only the one screen that says so. From there a hold that finishes the wipe leads on as
  * any wipe does. A database that the phone does not give now is asked for again ([askAgain]).
  *
  * [launch] takes the restored state out of the state keeper and alone decides whether it may be used or saved: not

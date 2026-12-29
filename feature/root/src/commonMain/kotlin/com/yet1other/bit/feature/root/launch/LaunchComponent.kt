@@ -28,7 +28,7 @@ interface LaunchComponent : BackHandlerOwner {
     /** The Android app shortcut and the iOS quick action: C11 over the app, or over a database that is closed for whatever reason. The other screens have none to open. */
     fun openWipe()
 
-    /** A tap on a notification in a running app (ADR-057): it opens what [link] names. The other screens ignore it. */
+    /** A tap on a notification in a running app (ADR-057): it opens what [link] names. While the database is closed the newest one waits for the app. */
     fun openLink(link: AppLink)
 
     /**
@@ -83,7 +83,7 @@ interface LaunchComponent : BackHandlerOwner {
 
 /**
  * Made by the platform before any app graph exists, so not through Metro. Main thread. [startLink] is what the app was
- * started with (ADR-057): the first root gets it through its factory. A launch without a graph ignores it.
+ * started with (ADR-057): the first root gets it through its factory, also when the database opens only at a later try. A wipe ends it.
  */
 fun launchComponent(
     componentContext: ComponentContext,
