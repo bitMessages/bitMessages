@@ -47,7 +47,7 @@ interface GroupInfoComponent : BackHandlerOwner {
     data class Model(
         /** Empty until the group is read. */
         val name: String,
-        val colorIndex: Int?,
+        val avatar: Avatar?,
         /** You included. */
         val members: Int,
         val reachable: Int,

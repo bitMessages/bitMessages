@@ -15,7 +15,7 @@ class PreviewInvitationComponent(gone: Boolean = false, private val onClosed: ()
     override val model: Value<Model> = MutableValue(
         Model(
             name = "Camp B",
-            colorIndex = 3,
+            avatar = Avatar.Shape(index = 24, color = 3),
             inviter = person("Sam", 0x7C41, verified = true),
             others = listOf(person("Alex", 0xB71C), person("Nino", 0x3F2A, joined = false)),
             members = 3,

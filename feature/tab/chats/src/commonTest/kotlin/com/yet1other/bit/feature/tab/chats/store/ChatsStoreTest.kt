@@ -503,7 +503,7 @@ class ChatsStoreTest {
     }
 
     private fun group(id: Long, name: String, membership: GroupMembership = GroupMembership.Member, last: LastMessage? = null, unread: Int = 0) =
-        ChatSummary(ChatId(id), "", nearby = true, lastMessage = last, lastActivity = now, unread = unread, group = GroupSummary(name, members = 8, reachable = 4, membership = membership, colorIndex = 3))
+        ChatSummary(ChatId(id), "", nearby = true, lastMessage = last, lastActivity = now, unread = unread, group = GroupSummary(name, members = 8, invited = 0, reachable = 4, membership = membership, avatar = Avatar.Letter(3), inviter = peer("Sam").takeIf { membership == GroupMembership.Invited }))
 
     private fun peer(nickname: String?) =
         Peer(PeerId(0x7C41L shl 48), nickname, Avatar.Letter(0), verified = false, favorite = false, blocked = false, lastSeen = null, known = true)
@@ -530,7 +530,7 @@ class ChatsStoreTest {
         chats.value = listOf(group(1, "Camp B", GroupMembership.Invited, unread = 1), group(2, "Camp C", GroupMembership.Removed))
 
         val (invited, removed) = rows()
-        assertEquals(ChatsComponent.Preview.Invitation, invited.preview)
+        assertEquals(ChatsComponent.Preview.Invitation(PeerName("Sam", "7C41")), invited.preview)
         assertFalse(invited.canLeave)
         assertTrue(removed.canLeave)
     }

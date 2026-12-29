@@ -9,8 +9,8 @@ internal fun GroupInfoStore.State.toModel(): Model {
     val summary = group?.summary
     return Model(
         name = summary?.name.orEmpty(),
-        colorIndex = summary?.colorIndex,
-        members = summary?.members ?: 0,
+        avatar = summary?.avatar,
+        members = summary?.let { it.members - it.invited } ?: 0,
         reachable = summary?.reachable ?: 0,
         muted = muted,
         yours = group?.yours == true,

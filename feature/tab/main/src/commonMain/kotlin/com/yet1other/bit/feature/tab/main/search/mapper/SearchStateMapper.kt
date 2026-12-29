@@ -5,6 +5,7 @@ import com.yet1other.bit.domain.chat.ChatSummary
 import com.yet1other.bit.domain.chat.LastMessage
 import com.yet1other.bit.domain.group.GroupMembership
 import com.yet1other.bit.domain.peer.PeerName
+import com.yet1other.bit.domain.peer.avatarInitial
 import com.yet1other.bit.domain.saved.SavedSummary
 import com.yet1other.bit.feature.tab.main.search.SearchComponent
 import com.yet1other.bit.feature.tab.main.search.store.SearchStore
@@ -118,18 +119,18 @@ private fun ChatSummary.toHit(
 ) = SearchComponent.ChatHit(
     id = id,
     name = name.takeIf { group == null },
-    initials = if (group == null) name.initial else "",
-    colorIndex = if (group == null) peerColorIndex(peerCode) else group?.colorIndex,
+    initials = group?.let { avatarInitial(it.name) } ?: name.initial,
+    colorIndex = if (group == null) peerColorIndex(peerCode) else null,
     nearby = nearby && peer?.blocked != true,
     nicknameMatch = nicknameMatch,
     codeMatch = codeMatch,
     line = last?.text,
     lineMatch = lineMatch,
-    avatar = peer?.avatar,
+    avatar = group?.avatar ?: peer?.avatar,
     kind = if (group == null) ChatKind.Private(peerCode) else ChatKind.Group,
     group = group?.name,
     author = last?.author?.name,
-    invitation = group?.membership == GroupMembership.Invited,
+    invitation = group?.takeIf { it.membership == GroupMembership.Invited }?.inviter?.name,
     voice = last?.voice?.let(::voiceLength),
     needsUpdate = last?.needsUpdate == true,
     photo = last?.photo == true,

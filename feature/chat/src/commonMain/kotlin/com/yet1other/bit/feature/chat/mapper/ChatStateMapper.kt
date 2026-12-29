@@ -80,7 +80,7 @@ internal fun ChatStore.State.toModel(zone: TimeZone, now: Instant): Model {
         transport = if (nearby) Transport.Bluetooth else null,
         noPeers = false,
         inArea = header?.inArea,
-        group = header?.group?.let { GroupHeader(it.name, it.colorIndex, it.members, it.reachable, it.membership) },
+        group = header?.group?.let { GroupHeader(it.name, it.avatar, it.members - it.invited, it.reachable, it.membership) },
         loaded = loaded && header != null,
         greeting = Greeting.takeIf { canGreet },
         hasMenu = can?.hasMenu != false && membership != GroupMembership.Invited,

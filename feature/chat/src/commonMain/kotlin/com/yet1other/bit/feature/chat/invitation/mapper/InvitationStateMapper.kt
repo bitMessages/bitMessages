@@ -8,7 +8,7 @@ internal fun InvitationStore.State.toModel(): InvitationComponent.Model {
     val people = group?.members.orEmpty().filterNot { it.you }
     return InvitationComponent.Model(
         name = group?.summary?.name.orEmpty(),
-        colorIndex = group?.summary?.colorIndex,
+        avatar = group?.summary?.avatar,
         inviter = people.firstOrNull { it.creator }?.toPerson(),
         others = people.filterNot { it.creator }.map { it.toPerson() },
         members = people.size,

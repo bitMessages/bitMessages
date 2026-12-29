@@ -402,7 +402,7 @@ class ChatStateMapperTest {
     fun aGroupHasAuthorsItsLinesAndWhoHasYourTexts() {
         val alex = peer(0x371C_0000_0000_0001, "Alex")
         val sam = peer(0x7C41_0000_0000_0002, "Sam")
-        val header = ChatHeader(ChatId(1), ChatKind.Group, nearby = false, group = GroupSummary("Camp B", 8, 4, GroupMembership.Member, colorIndex = 3))
+        val header = ChatHeader(ChatId(1), ChatKind.Group, nearby = false, group = GroupSummary("Camp B", 8, 0, 4, GroupMembership.Member, avatar = Avatar.Letter(3)))
         fun mine(key: String, delivered: Int, of: Int, status: DeliveryStatus = DeliveryStatus.Sent) =
             message(key, status = status).copy(groupDelivery = GroupDelivery(delivered, of))
         val model = state(
@@ -422,7 +422,7 @@ class ChatStateMapperTest {
             text = "a",
         ).toModel(TimeZone.UTC, NOW)
 
-        assertEquals(ChatComponent.GroupHeader("Camp B", 3, 8, 4, GroupMembership.Member), model.group)
+        assertEquals(ChatComponent.GroupHeader("Camp B", Avatar.Letter(3), 8, 4, GroupMembership.Member), model.group)
         assertEquals(
             listOf(PeerName("Sam", "7C41") to GroupEvent.Created("Camp B"), null to GroupEvent.Renamed("Camp C")),
             model.items.filterIsInstance<Item.InGroup>().map { it.by to it.what },
@@ -442,7 +442,7 @@ class ChatStateMapperTest {
 
     @Test
     fun outOfAGroupNothingCanBeSent() {
-        val header = ChatHeader(ChatId(1), ChatKind.Group, nearby = false, group = GroupSummary("Camp B", 8, 4, GroupMembership.Removed, colorIndex = 3))
+        val header = ChatHeader(ChatId(1), ChatKind.Group, nearby = false, group = GroupSummary("Camp B", 8, 0, 4, GroupMembership.Removed, avatar = Avatar.Letter(3)))
         val removed = state(header, text = "a").toModel(TimeZone.UTC, NOW)
         assertTrue(removed.composer.removed)
         assertFalse(removed.composer.canSend)
@@ -454,7 +454,7 @@ class ChatStateMapperTest {
     @Test
     fun aGroupThatEndedOffersNothingToSendAgain() {
         fun sendAgain(membership: GroupMembership): Boolean {
-            val header = ChatHeader(ChatId(1), ChatKind.Group, nearby = false, group = GroupSummary("Camp B", 8, 4, membership, colorIndex = 3))
+            val header = ChatHeader(ChatId(1), ChatKind.Group, nearby = false, group = GroupSummary("Camp B", 8, 0, 4, membership, avatar = Avatar.Letter(3)))
             val failed = message("1", status = DeliveryStatus.Failed)
             return state(header, listOf(failed)).toModel(TimeZone.UTC, NOW).items.filterIsInstance<Item.Message>().single().sendAgain
         }

@@ -8,6 +8,7 @@ import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.group.Group
 import com.yet1other.bit.domain.group.GroupMembership
 import com.yet1other.bit.domain.group.GroupSummary
+import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.feature.groups.leave.DefaultLeaveGroupComponentFactory
 import com.yet1other.bit.feature.groups.leave.LeaveGroupComponent.Model
 import com.yet1other.bit.feature.groups.leave.LeaveGroupComponent.Output
@@ -44,7 +45,7 @@ class LeaveGroupComponentTest {
     private fun question() = DefaultLeaveGroupComponentFactory(groups)(DefaultComponentContext(lifecycle), ChatId(5)) { outputs += it }
 
     private fun group(yours: Boolean = false, membership: GroupMembership = GroupMembership.Member) =
-        Group(GroupSummary("Camp B", members = 3, reachable = 1, membership = membership, colorIndex = 3), yours, emptyList())
+        Group(GroupSummary("Camp B", members = 3, invited = 0, reachable = 1, membership = membership, avatar = Avatar.Letter(3)), yours, emptyList(), defaultAvatar = Avatar.Letter(3))
 
     @Test
     fun itKnowsWhoseGroupItIsAndWhetherYouAreOut() {

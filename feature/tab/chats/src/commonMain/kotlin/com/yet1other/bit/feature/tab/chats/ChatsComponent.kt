@@ -140,7 +140,7 @@ interface ChatsComponent : BackHandlerOwner {
         val id: ChatId,
         /** The nickname, else the code ("3F2A"); the group's name; empty for Saved messages. */
         val name: String,
-        /** Of a person; the UI makes those of a group from its name. */
+        /** Of a person or of a group's name. */
         val initials: String,
         /** Identity colour 0..7; null when unknown. */
         val colorIndex: Int?,
@@ -160,7 +160,7 @@ interface ChatsComponent : BackHandlerOwner {
         val time: Time,
         /** Who the chat is with: drawn as the nickname and the code apart (ADR-055 §2). Null when it is not with one person. */
         val peer: PeerName? = null,
-        /** Null when it is not known: [initials] on [colorIndex]. */
+        /** Null when it is not known: [initials] on [colorIndex]. Of a group always there. */
         val avatar: Avatar? = null,
         /** The peer is typing to you now: "typing…" takes the place of [preview], as in the chat's header. */
         val typing: Boolean = false,
@@ -176,7 +176,7 @@ interface ChatsComponent : BackHandlerOwner {
         /** Of a group: what you are in it. Null for every other chat. */
         val membership: GroupMembership? = null,
     ) {
-        /** [ChatAction.Leave] is for this row. An invitation is answered in its chat. */
+        /** [ChatAction.Leave] is for this row. An invitation is answered in its sheet. */
         val canLeave: Boolean get() = membership == GroupMembership.Member || membership == GroupMembership.Removed
     }
 
@@ -208,8 +208,8 @@ interface ChatsComponent : BackHandlerOwner {
             val file: String? = null,
         ) : Preview
 
-        /** "Invites you to a group". */
-        data object Invitation : Preview
+        /** "Sam #7C41 invites you to a group": the group's name is its creator's words, so who asks is said with their code. */
+        data class Invitation(val by: PeerName) : Preview
 
         /** "Sam reacted 👍 to “Bring the power bank”": stays until the next message (pass 4). */
         data class Reaction(val reactor: String, val emoji: String, val quote: String) : Preview

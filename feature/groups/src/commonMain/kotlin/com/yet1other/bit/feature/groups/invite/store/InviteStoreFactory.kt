@@ -75,7 +75,7 @@ internal class InviteStoreFactory(private val storeFactory: StoreFactory, privat
             dispatch(InviteStore.Msg.Working(true))
             scope.launch {
                 val label = if (group == null) {
-                    when (val made = groups.create(state.name, state.selected)) {
+                    when (val made = groups.create(state.name, avatar = null, state.selected)) {
                         is CreateGroupResult.Created -> InviteStore.Label.Done(made.chat)
                         CreateGroupResult.Invalid -> InviteStore.Label.NotPossible
                         CreateGroupResult.NotStored -> InviteStore.Label.NotSaved

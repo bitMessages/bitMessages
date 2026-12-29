@@ -14,6 +14,7 @@ import com.yet1other.bit.domain.group.GroupCandidate
 import com.yet1other.bit.domain.group.GroupChangeResult
 import com.yet1other.bit.domain.group.GroupMembership
 import com.yet1other.bit.domain.group.GroupSummary
+import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.peer.PeerId
 import com.yet1other.bit.feature.groups.invite.DefaultInviteComponentFactory
 import com.yet1other.bit.feature.groups.invite.InviteComponent.Notice
@@ -71,12 +72,12 @@ class InviteComponentTest {
         assertEquals("Camp B" to "", again.model.value.name?.text to again.model.value.query)
         assertEquals(1, again.model.value.selected)
         again.onDoneClicked()
-        assertEquals(listOf("create Camp B [7C41]"), groups.calls)
+        assertEquals(listOf("create Camp B null [7C41]"), groups.calls)
     }
 
     @Test
     fun whoWasChosenToBeAddedOutlivesTheProcess() {
-        groups.group.value = Group(GroupSummary("Camp B", members = 3, reachable = 0, membership = GroupMembership.Member, colorIndex = 3), yours = true, members = emptyList())
+        groups.group.value = Group(GroupSummary("Camp B", members = 3, invited = 0, reachable = 0, membership = GroupMembership.Member, avatar = Avatar.Letter(3)), yours = true, members = emptyList(), defaultAvatar = Avatar.Letter(3))
         groups.candidates.value = people(3)
         val before = StateKeeperDispatcher()
         page(ChatId(9), before).onPersonClicked(PeerId(2L shl 48))
@@ -99,7 +100,7 @@ class InviteComponentTest {
 
         page.onNameChanged("Camp B")
         page.onDoneClicked()
-        assertEquals(listOf("create Camp B []"), groups.calls)
+        assertEquals(listOf("create Camp B null []"), groups.calls)
         assertEquals(listOf<Output>(Output.Done(ChatId(9))), outputs)
     }
 
@@ -147,7 +148,7 @@ class InviteComponentTest {
         groups.candidates.value = listOf(GroupCandidate(SAM, reachable = true)) // Alex was blocked.
         page.onNameChanged("Camp B")
         page.onDoneClicked()
-        assertEquals(listOf("create Camp B [7C41]"), groups.calls)
+        assertEquals(listOf("create Camp B null [7C41]"), groups.calls)
     }
 
     @Test
@@ -196,7 +197,7 @@ class InviteComponentTest {
 
     @Test
     fun membersAreAddedUpToTheRoomThatIsLeft() = runTest {
-        groups.group.value = Group(GroupSummary("Camp B", members = 48, reachable = 0, membership = GroupMembership.Member, colorIndex = 3), yours = true, members = emptyList())
+        groups.group.value = Group(GroupSummary("Camp B", members = 48, invited = 0, reachable = 0, membership = GroupMembership.Member, avatar = Avatar.Letter(3)), yours = true, members = emptyList(), defaultAvatar = Avatar.Letter(3))
         groups.candidates.value = people(3)
         val page = page(ChatId(9))
         assertNull(page.model.value.name)

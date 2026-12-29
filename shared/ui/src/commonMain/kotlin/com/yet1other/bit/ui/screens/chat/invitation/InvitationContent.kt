@@ -96,7 +96,7 @@ private fun Question(model: Model, onJoinClick: () -> Unit, onDeclineClick: () -
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(gap),
     ) {
-        GroupAvatar(model.name, model.colorIndex, AvatarSize.Hero)
+        GroupAvatar(model.name, model.avatar, AvatarSize.Hero)
         Text(
             text = model.name,
             style = MaterialTheme.typography.headlineSmall,

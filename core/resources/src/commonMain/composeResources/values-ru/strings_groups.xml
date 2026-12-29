@@ -22,7 +22,7 @@
     <string name="groups_not_possible">Не получилось. Кто-то из выбранных сейчас не может быть в группе.</string>
 
     <!-- The row on Chats -->
-    <string name="groups_row_invitation">Приглашает вас в группу</string>
+    <string name="groups_row_invitation">%1$s приглашает вас в группу</string>
     <string name="groups_leave_action">Выйти из группы</string>
     <string name="groups_delete_chat">Удалить чат</string>
 
@@ -68,6 +68,8 @@
     <string name="groups_event_removed_you">%1$s удаляет вас из группы</string>
     <string name="groups_event_renamed">%1$s меняет название группы на «%2$s»</string>
     <string name="groups_event_you_renamed">Вы изменили название группы на «%1$s»</string>
+    <string name="groups_event_avatar">%1$s меняет аватар группы</string>
+    <string name="groups_event_you_avatar">Вы изменили аватар группы</string>
     <string name="groups_event_joined">%1$s теперь в группе</string>
     <string name="groups_event_you_joined">Вы вступили в группу</string>
     <string name="groups_event_left">%1$s выходит из группы</string>

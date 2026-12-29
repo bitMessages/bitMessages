@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.group.GroupMembership
+import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.feature.chat.ChatComponent.Composer
 import com.yet1other.bit.feature.chat.ChatComponent.Model
 import com.yet1other.bit.feature.chat.invitation.InvitationComponent
@@ -21,11 +22,11 @@ import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.chat_meta_join
 import com.yet1other.bit.resources.chat_rec_review
 import com.yet1other.bit.resources.groups_in_reach
+import com.yet1other.bit.resources.groups_invitation_from
 import com.yet1other.bit.resources.groups_invitation_note
 import com.yet1other.bit.resources.groups_members
 import com.yet1other.bit.resources.groups_open_info
 import com.yet1other.bit.resources.groups_removed_title
-import com.yet1other.bit.resources.groups_row_invitation
 import com.yet1other.bit.resources.ic_group
 import com.yet1other.bit.resources.ic_link_off
 import com.yet1other.bit.resources.ic_radar
@@ -81,7 +82,7 @@ internal fun chatPlace(model: Model): ChatPlace? = when (model.kind) {
         )
         groupPlace(
             name = group.name,
-            colorIndex = group.colorIndex,
+            avatar = group.avatar,
             // Whoever is out of the group reaches nobody in it.
             status = if (group.membership == GroupMembership.Member) status else stringResource(Res.string.groups_removed_title),
             statusIcon = if (group.membership != GroupMembership.Member || group.reachable == 0) Res.drawable.ic_link_off else Res.drawable.ic_radar,
@@ -95,11 +96,11 @@ internal fun chatPlace(model: Model): ChatPlace? = when (model.kind) {
 /** The title over an open invitation, also when the chat behind it is gone. */
 @Composable
 internal fun invitationPlace(invitation: InvitationComponent.Model): ChatPlace =
-    groupPlace(invitation.name, invitation.colorIndex, stringResource(Res.string.groups_row_invitation), Res.drawable.ic_group)
+    groupPlace(invitation.name, invitation.avatar, stringResource(Res.string.groups_invitation_from), Res.drawable.ic_group)
 
-private fun groupPlace(name: String, colorIndex: Int?, status: String, statusIcon: DrawableResource, opens: String? = null, muted: Boolean = false) = ChatPlace(
+private fun groupPlace(name: String, avatar: Avatar?, status: String, statusIcon: DrawableResource, opens: String? = null, muted: Boolean = false) = ChatPlace(
     title = name,
-    avatar = { GroupAvatar(name, colorIndex, AvatarSize.Small) },
+    avatar = { GroupAvatar(name, avatar, AvatarSize.Small) },
     status = status,
     statusSpoken = status,
     statusIcon = statusIcon,

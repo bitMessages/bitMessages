@@ -190,9 +190,9 @@ class SearchStoreTest {
         val sam = peerOf(chats.value.first())
         chats.value += listOf(
             chat(7, "Q · 1234", nearby = true, text = "the stove is here").let {
-                it.copy(peer = null, peerCode = "", lastMessage = it.lastMessage?.copy(author = sam), group = GroupSummary("Camp Sahara", 3, 1, GroupMembership.Member, colorIndex = 3))
+                it.copy(peer = null, peerCode = "", lastMessage = it.lastMessage?.copy(author = sam), group = GroupSummary("Camp Sahara", 3, 0, 1, GroupMembership.Member, avatar = Avatar.Letter(3)))
             },
-            chat(8, "Q · 1234", nearby = false, text = null).copy(peer = null, peerCode = "", group = GroupSummary("Kitchen", 3, 1, GroupMembership.Invited, colorIndex = 3)),
+            chat(8, "Q · 1234", nearby = false, text = null).copy(peer = null, peerCode = "", group = GroupSummary("Kitchen", 3, 0, 1, GroupMembership.Invited, avatar = Avatar.Letter(3), inviter = sam)),
         )
         search("sahara")
         val hit = model.results!!.chats.single()
@@ -202,7 +202,7 @@ class SearchStoreTest {
         search("stove")
         assertEquals(4..8, model.results!!.chats.single().lineMatch)
         search("kitchen")
-        assertTrue(model.results!!.chats.single().invitation)
+        assertEquals(sam.name, model.results!!.chats.single().invitation)
 
         assertEquals(emptyList(), store.state.toModel(SearchComponent.Origin.People).results!!.people)
         store.accept(SearchStore.Intent.ChangeQuery(""))
@@ -214,11 +214,11 @@ class SearchStoreTest {
     @Test
     fun aGroupThatEndedForYouIsStillFound() {
         chats.value += chat(7, "Q · 1234", nearby = false, text = "the stove is here")
-            .copy(peer = null, peerCode = "", group = GroupSummary("Kitchen", 3, 0, GroupMembership.Removed, colorIndex = 3))
+            .copy(peer = null, peerCode = "", group = GroupSummary("Kitchen", 3, 0, 0, GroupMembership.Removed, avatar = Avatar.Letter(3)))
         search("kitchen")
         val hit = model.results!!.chats.single()
         assertEquals("Kitchen" to ChatKind.Group, hit.group to hit.kind)
-        assertFalse(hit.invitation)
+        assertNull(hit.invitation)
         search("stove")
         assertEquals(ChatId(7), model.results!!.chats.single().id)
     }

@@ -14,6 +14,7 @@ import com.yet1other.bit.domain.chat.ChatSummary
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.group.GroupMembership
 import com.yet1other.bit.domain.peer.PeerName
+import com.yet1other.bit.domain.peer.avatarInitial
 import com.yet1other.bit.domain.photo.PhotoLimits
 import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
@@ -143,9 +144,10 @@ internal class DefaultForwardComponent(
                 chat = row.id,
                 kind = TargetKind.Group,
                 name = group.name,
-                initials = "",
-                colorIndex = group.colorIndex,
-                reach = TargetReach.Members(group.members),
+                initials = avatarInitial(group.name),
+                colorIndex = null,
+                avatar = group.avatar,
+                reach = TargetReach.Members(group.members - group.invited),
                 available = messages.all { it.photo == null } || ChatKind.Group.capabilities.canAttach,
                 checked = row.id in checked,
             )

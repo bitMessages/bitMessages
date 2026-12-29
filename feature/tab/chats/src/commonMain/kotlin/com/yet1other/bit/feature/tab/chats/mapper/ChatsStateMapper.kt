@@ -9,6 +9,7 @@ import com.yet1other.bit.domain.device.BluetoothPermission
 import com.yet1other.bit.domain.group.GroupMembership
 import com.yet1other.bit.domain.group.GroupSummary
 import com.yet1other.bit.domain.peer.PeerName
+import com.yet1other.bit.domain.peer.avatarInitial
 import com.yet1other.bit.domain.saved.SavedSummary
 import com.yet1other.bit.feature.tab.chats.ChatsComponent
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.Bluetooth
@@ -133,14 +134,15 @@ internal fun ChatSummary.toRow(zone: TimeZone, now: Instant, typing: Boolean, dr
 private fun ChatSummary.groupRow(group: GroupSummary, zone: TimeZone, now: Instant, draft: ChatDraft?) = ChatsComponent.Row(
     id = id,
     name = group.name,
-    initials = "",
-    colorIndex = group.colorIndex,
+    initials = avatarInitial(group.name),
+    colorIndex = null,
+    avatar = group.avatar,
     kind = ChatKind.Group,
     reach = if (nearby) ChatsComponent.Reach.Nearby else ChatsComponent.Reach.OutOfRange,
     pinned = pinned,
     muted = muted,
     unread = unread,
-    preview = if (group.membership == GroupMembership.Invited) ChatsComponent.Preview.Invitation else lastMessage?.toPreview(),
+    preview = if (group.membership == GroupMembership.Invited) group.inviter?.let { ChatsComponent.Preview.Invitation(it.name) } else lastMessage?.toPreview(),
     time = (lastMessage?.at ?: lastActivity).toTime(zone, now),
     draft = draft?.takeIf { unread == 0 && group.membership == GroupMembership.Member }?.line(),
     membership = group.membership,

@@ -385,7 +385,7 @@ interface ChatComponent : BackHandlerOwner {
     )
 
     /** "8 members · 4 in reach". */
-    data class GroupHeader(val name: String, val colorIndex: Int?, val members: Int, val reachable: Int, val membership: GroupMembership)
+    data class GroupHeader(val name: String, val avatar: Avatar?, val members: Int, val reachable: Int, val membership: GroupMembership)
 
     /** Reach of the peer (status icon map: radar, route, link_off). */
     sealed interface Reach {

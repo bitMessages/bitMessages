@@ -24,6 +24,7 @@ import com.yet1other.bit.domain.group.GroupMembership
 import com.yet1other.bit.domain.group.GroupSummary
 import com.yet1other.bit.domain.live.LiveArea
 import com.yet1other.bit.domain.live.LiveAreaRepository
+import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.saved.SavedSummary
@@ -163,7 +164,7 @@ class ChatsComponentTest {
 
     @Test
     fun newGroupAndTheQuestionBeforeLeavingAreTheParents() {
-        chats.value += ChatSummary(ChatId(3), "", nearby = false, lastMessage = null, lastActivity = at, group = GroupSummary("Camp B", 1, 0, GroupMembership.Member, colorIndex = 3))
+        chats.value += ChatSummary(ChatId(3), "", nearby = false, lastMessage = null, lastActivity = at, group = GroupSummary("Camp B", 1, 0, 0, GroupMembership.Member, avatar = Avatar.Letter(3)))
         component.onCreateClicked()
         component.onChatAction(ChatId(3), ChatAction.Leave)
         component.onChatLongClicked(ChatId(3))

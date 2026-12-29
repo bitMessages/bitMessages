@@ -22,7 +22,8 @@
     <string name="groups_not_possible">Could not do that. Somebody you selected cannot be in the group now.</string>
 
     <!-- The row on Chats -->
-    <string name="groups_row_invitation">Invites you to a group</string>
+    <!-- 1: who asks, with their code. -->
+    <string name="groups_row_invitation">%1$s invites you to a group</string>
     <string name="groups_leave_action">Leave group</string>
     <string name="groups_delete_chat">Delete chat</string>
 
@@ -67,6 +68,8 @@
     <string name="groups_event_removed_you">%1$s removed you from the group</string>
     <string name="groups_event_renamed">%1$s renamed the group to “%2$s”</string>
     <string name="groups_event_you_renamed">You renamed the group to “%1$s”</string>
+    <string name="groups_event_avatar">%1$s changed the group avatar</string>
+    <string name="groups_event_you_avatar">You changed the group avatar</string>
     <string name="groups_event_joined">%1$s joined the group</string>
     <string name="groups_event_you_joined">You joined the group</string>
     <string name="groups_event_left">%1$s left the group</string>

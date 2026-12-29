@@ -31,7 +31,7 @@ interface InvitationComponent {
     data class Model(
         /** Empty until the group is read. */
         val name: String,
-        val colorIndex: Int?,
+        val avatar: Avatar?,
         /** The creator; only they invite. */
         val inviter: Person?,
         /** Everybody but you and [inviter]. */

@@ -189,7 +189,7 @@ private fun Hero(model: Model) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(AppTokens.Spacing.space100),
     ) {
-        GroupAvatar(model.name, model.colorIndex, AvatarSize.Hero)
+        GroupAvatar(model.name, model.avatar, AvatarSize.Hero)
         Text(
             text = model.name,
             style = MaterialTheme.typography.headlineSmall,
@@ -214,7 +214,7 @@ private fun TitlePill(model: Model, onClick: () -> Unit) {
         onClick = onClick,
         onClickLabel = stringResource(Res.string.profile_scroll_top),
         contentDescription = "${model.name}. ${membersText(model)}, ${reachText(model)}",
-        avatar = { GroupAvatar(model.name, model.colorIndex, AvatarSize.Small) },
+        avatar = { GroupAvatar(model.name, model.avatar, AvatarSize.Small) },
         titleIcons = if (model.muted) ({ FloatingTitlePillDefaults.TitleIcon(painterResource(Res.drawable.ic_notifications_off)) }) else null,
         status = { FloatingTitlePillDefaults.StatusText("${membersText(model)} · ${reachText(model)}") },
     )

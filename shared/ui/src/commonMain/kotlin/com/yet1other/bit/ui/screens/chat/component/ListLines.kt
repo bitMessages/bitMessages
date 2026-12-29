@@ -31,6 +31,7 @@ import com.yet1other.bit.feature.chat.ChatComponent.SystemEvent
 import com.yet1other.bit.feature.chat.DayLabel
 import com.yet1other.bit.resources.*
 import com.yet1other.bit.resources.Res
+import com.yet1other.bit.resources.groups_event_avatar
 import com.yet1other.bit.resources.groups_event_created
 import com.yet1other.bit.resources.groups_event_invited
 import com.yet1other.bit.resources.groups_event_joined
@@ -39,6 +40,7 @@ import com.yet1other.bit.resources.groups_event_people
 import com.yet1other.bit.resources.groups_event_removed
 import com.yet1other.bit.resources.groups_event_removed_you
 import com.yet1other.bit.resources.groups_event_renamed
+import com.yet1other.bit.resources.groups_event_you_avatar
 import com.yet1other.bit.resources.groups_event_you_created
 import com.yet1other.bit.resources.groups_event_you_invited
 import com.yet1other.bit.resources.groups_event_you_joined
@@ -150,6 +152,8 @@ internal fun GroupEventRow(event: Item.InGroup, modifier: Modifier = Modifier) {
             Res.drawable.ic_edit to
                 (by?.let { stringResource(Res.string.groups_event_renamed, it, name) } ?: stringResource(Res.string.groups_event_you_renamed, name))
         }
+        GroupEvent.AvatarChanged -> Res.drawable.ic_edit to
+            (by?.let { stringResource(Res.string.groups_event_avatar, it) } ?: stringResource(Res.string.groups_event_you_avatar))
         GroupEvent.Joined -> Res.drawable.ic_person_add to
             (by?.let { stringResource(Res.string.groups_event_joined, it) } ?: stringResource(Res.string.groups_event_you_joined))
         GroupEvent.Left -> Res.drawable.ic_logout to stringResource(Res.string.groups_event_left, by.orEmpty())

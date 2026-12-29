@@ -6,6 +6,7 @@ import com.yet1other.bit.domain.group.Group
 import com.yet1other.bit.domain.group.GroupCandidate
 import com.yet1other.bit.domain.group.GroupChangeResult
 import com.yet1other.bit.domain.group.GroupRepository
+import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.peer.PeerId
 import com.yet1other.bit.domain.storage.NotStoredException
 import kotlinx.coroutines.CompletableDeferred
@@ -41,9 +42,11 @@ internal class TestGroups(private val onAnswer: (joined: Boolean) -> Unit = {}) 
     }
 
     override fun candidates(chat: ChatId?): Flow<List<GroupCandidate>> = emptyFlow()
-    override suspend fun create(name: String, members: Set<PeerId>): CreateGroupResult = CreateGroupResult.Invalid
+    override suspend fun create(name: String, avatar: Avatar?, members: Set<PeerId>): CreateGroupResult = CreateGroupResult.Invalid
     override suspend fun add(chat: ChatId, members: Set<PeerId>) = GroupChangeResult.NotAllowed
     override suspend fun remove(chat: ChatId, member: PeerId) = GroupChangeResult.NotAllowed
     override suspend fun rename(chat: ChatId, name: String) = GroupChangeResult.NotAllowed
+    override suspend fun setAvatar(chat: ChatId, avatar: Avatar?) = GroupChangeResult.NotAllowed
+    override suspend fun sharesGroupWith(peer: PeerId): Boolean = false
     override suspend fun leave(chat: ChatId) = Unit
 }

@@ -93,9 +93,9 @@ import com.yet1other.bit.ui.common.fileText
 import com.yet1other.bit.ui.common.markedText
 import com.yet1other.bit.ui.common.peerNameSpoken
 import com.yet1other.bit.ui.common.peerNameText
+import com.yet1other.bit.ui.common.peerNameWithCode
 import com.yet1other.bit.ui.common.photoText
 import com.yet1other.bit.ui.common.rememberAppMotion
-import com.yet1other.bit.ui.screens.groups.GroupAvatar
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -270,7 +270,7 @@ private fun HitRow(hit: SearchComponent.ChatHit, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = if (hit.line != null || hit.blocked || hit.invitation) RowHeight else PersonRowHeight)
+            .heightIn(min = if (hit.line != null || hit.blocked || hit.invitation != null) RowHeight else PersonRowHeight)
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -278,9 +278,6 @@ private fun HitRow(hit: SearchComponent.ChatHit, onClick: () -> Unit) {
     ) {
         if (hit.kind == ChatKind.Saved) {
             SavedAvatar(size = AvatarSize.Medium)
-        } else if (hit.group != null) {
-            val near = painterResource(Res.drawable.ic_reach_nearby)
-            GroupAvatar(hit.group!!, hit.colorIndex, AvatarSize.Medium, badge = if (hit.nearby) ({ AvatarBadge(near, size = 18.dp) }) else null)
         } else {
             PeerAvatar(
                 avatar = hit.avatar,
@@ -316,16 +313,16 @@ private fun HitRow(hit: SearchComponent.ChatHit, onClick: () -> Unit) {
                 )
             }
             if (hit.blocked) BlockedLine()
-            if (hit.invitation) {
+            hit.invitation?.let { by ->
                 Text(
-                    text = stringResource(Res.string.groups_row_invitation),
+                    text = stringResource(Res.string.groups_row_invitation, peerNameWithCode(by)),
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            hit.line?.takeUnless { hit.blocked || hit.invitation }?.let { line ->
+            hit.line?.takeUnless { hit.blocked || hit.invitation != null }?.let { line ->
                 Text(
                     // The same words as on the Chats row.
                     text = when {

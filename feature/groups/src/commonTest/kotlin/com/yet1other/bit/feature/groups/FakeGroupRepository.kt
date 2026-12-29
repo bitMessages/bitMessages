@@ -25,10 +25,12 @@ internal class FakeGroupRepository : GroupRepository {
 
     override fun group(chat: ChatId): Flow<Group?> = group
     override fun candidates(chat: ChatId?): Flow<List<GroupCandidate>> = candidates
-    override suspend fun create(name: String, people: Set<PeerId>): CreateGroupResult = created.also { calls += "create $name ${people.codes()}" }
+    override suspend fun create(name: String, avatar: Avatar?, people: Set<PeerId>): CreateGroupResult = created.also { calls += "create $name $avatar ${people.codes()}" }
     override suspend fun add(chat: ChatId, people: Set<PeerId>): GroupChangeResult = changed.also { calls += "add ${people.codes()}" }
     override suspend fun remove(chat: ChatId, member: PeerId): GroupChangeResult = changed.also { calls += "remove ${member.code}" }
     override suspend fun rename(chat: ChatId, name: String): GroupChangeResult = changed.also { calls += "rename $name" }
+    override suspend fun setAvatar(chat: ChatId, avatar: Avatar?): GroupChangeResult = changed.also { calls += "avatar $avatar" }
+    override suspend fun sharesGroupWith(peer: PeerId): Boolean = error("not here")
     override suspend fun join(chat: ChatId): Boolean = error("not here")
     override suspend fun decline(chat: ChatId) = error("not here")
 

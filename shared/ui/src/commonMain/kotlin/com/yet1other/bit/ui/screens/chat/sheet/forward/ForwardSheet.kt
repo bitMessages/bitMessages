@@ -52,7 +52,6 @@ import com.yet1other.bit.ui.common.SavedAvatar
 import com.yet1other.bit.ui.common.peerNameSpoken
 import com.yet1other.bit.ui.screens.chat.sheet.SheetQuote
 import com.yet1other.bit.ui.screens.chat.sheet.sheetButtonShapes
-import com.yet1other.bit.ui.screens.groups.GroupAvatar
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
@@ -168,8 +167,6 @@ private fun TargetRow(target: Target, onClick: () -> Unit) {
     ) {
         if (saved) {
             SavedAvatar(size = AvatarSize.Medium, modifier = Modifier.alpha(contentAlpha))
-        } else if (target.kind == ForwardComponent.TargetKind.Group) {
-            GroupAvatar(target.name, target.colorIndex, AvatarSize.Medium, Modifier.alpha(contentAlpha))
         } else {
             PeerAvatar(
                 avatar = target.avatar,

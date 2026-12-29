@@ -23,6 +23,7 @@ import com.yet1other.bit.domain.group.GroupLimits
 import com.yet1other.bit.domain.group.GroupMember
 import com.yet1other.bit.domain.group.GroupMembership
 import com.yet1other.bit.domain.group.GroupSummary
+import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.peer.BlockRepository
 import com.yet1other.bit.domain.peer.BlockedPeer
 import com.yet1other.bit.domain.peer.PeerId
@@ -132,13 +133,14 @@ class GroupInfoComponentTest {
     private var inviteOutput: ((InviteComponent.Output) -> Unit)? = null
 
     private fun group(yours: Boolean, membership: GroupMembership = GroupMembership.Member, members: Int = 3, alexBlocked: Boolean = false) = Group(
-        GroupSummary("Camp B", members, reachable = 1, membership = membership, colorIndex = 3),
+        GroupSummary("Camp B", members, invited = 0, reachable = 1, membership = membership, avatar = Avatar.Letter(3)),
         yours,
         listOf(
             GroupMember(sam, you = yours, creator = true, joined = true, reachable = true),
             GroupMember(alex.copy(blocked = alexBlocked, verified = true), you = !yours, creator = false, joined = true, reachable = true),
             GroupMember(nino, you = false, creator = false, joined = false, reachable = false),
         ),
+        defaultAvatar = Avatar.Letter(3),
     )
 
     private fun GroupInfoComponent.items(id: PeerId): List<Item> {

@@ -24,7 +24,7 @@ class PreviewGroupInfoComponent(yours: Boolean = true, private val onOutput: (Ou
     private val state = MutableValue(
         GroupInfoComponent.Model(
             name = "Camp B",
-            colorIndex = 3,
+            avatar = Avatar.Shape(index = 24, color = 3),
             members = 4,
             reachable = 1,
             muted = false,

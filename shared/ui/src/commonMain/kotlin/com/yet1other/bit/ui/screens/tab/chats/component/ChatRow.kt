@@ -97,9 +97,9 @@ import com.yet1other.bit.ui.common.SavedAvatar
 import com.yet1other.bit.ui.common.fileText
 import com.yet1other.bit.ui.common.isLargeText
 import com.yet1other.bit.ui.common.peerNameSpoken
+import com.yet1other.bit.ui.common.peerNameWithCode
 import com.yet1other.bit.ui.common.photoText
 import com.yet1other.bit.ui.common.rememberAppMotion
-import com.yet1other.bit.ui.screens.groups.GroupAvatar
 import com.yet1other.bit.ui.screens.tab.main.dateText
 import com.yet1other.bit.ui.screens.tab.main.weekdayText
 import org.jetbrains.compose.resources.DrawableResource
@@ -286,8 +286,7 @@ private fun ChatRowBody(
             } else {
                 null
             }
-            if (row.kind == ChatKind.Group) GroupAvatar(row.name, row.colorIndex, AvatarSize.Medium, selected = checked, badge = badge)
-            else PeerAvatar(
+            PeerAvatar(
                 avatar = row.avatar,
                 initial = row.initials,
                 colorIndex = row.colorIndex,
@@ -479,7 +478,7 @@ private fun previewText(preview: ChatsComponent.Preview?): String = when (previe
         }
         if (sender != null) stringResource(Res.string.home_preview_sender, sender, text) else text
     }
-    ChatsComponent.Preview.Invitation -> stringResource(Res.string.groups_row_invitation)
+    is ChatsComponent.Preview.Invitation -> stringResource(Res.string.groups_row_invitation, peerNameWithCode(preview.by))
     is ChatsComponent.Preview.Reaction ->
         stringResource(Res.string.home_preview_reaction, preview.reactor, preview.emoji, preview.quote)
 }
