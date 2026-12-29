@@ -19,6 +19,7 @@ import com.yet1other.bit.domain.peer.BlockRepository
 import com.yet1other.bit.domain.peer.BlockedPeer
 import com.yet1other.bit.domain.peer.Peer
 import com.yet1other.bit.domain.peer.PeerId
+import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.feature.block.BlockPeerComponent
 import com.yet1other.bit.feature.block.PreviewBlockPeerComponent
 import com.yet1other.bit.feature.profile.ProfileComponent.Tile
@@ -63,6 +64,7 @@ class ProfileComponentTest {
         override suspend fun setArchived(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) = Unit
         override suspend fun setMuted(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) {
             assertEquals(setOf(ChatId(3)), chats)
+            if (!stored) throw NotStoredException(Exception())
             header.value = header.value?.copy(muted = on)
         }
         override suspend fun messageDetails(chat: ChatId, key: com.yet1other.bit.domain.chat.MessageKey): com.yet1other.bit.domain.chat.MessageDetails? = null
@@ -138,6 +140,18 @@ class ProfileComponentTest {
         assertEquals(true, header.value?.muted, "it is not there now")
 
         profile.onTileClicked(Tile.Unmute)
+        assertEquals(listOf(Tile.Message, Tile.Mute, Tile.Search), profile.model.value.tiles)
+    }
+
+    @Test
+    fun itSaysWhenAMuteWasNotStored() = runTest(UnconfinedTestDispatcher()) {
+        stored = false
+        val profile = profile()
+        var said = 0
+        backgroundScope.launch { profile.notSaved.collect { said++ } }
+
+        profile.onTileClicked(Tile.Mute)
+        assertEquals(1, said)
         assertEquals(listOf(Tile.Message, Tile.Mute, Tile.Search), profile.model.value.tiles)
     }
 

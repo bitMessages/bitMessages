@@ -25,7 +25,7 @@ import kotlinx.datetime.LocalDate
 interface ProfileComponent : BackHandlerOwner {
     val model: Value<Model>
 
-    /** A block, an unblock or a removed verification the phone could not store. */
+    /** A mute, a block, an unblock or a removed verification the phone could not store. */
     val notSaved: Flow<Unit>
 
     /** More options in the top bar: only when [Model.hasMenu]. */
