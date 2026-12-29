@@ -275,6 +275,21 @@ class ChatsPanelComponentTest {
         assertEquals(ChatId(9), panel.chat())
     }
 
+    /** A notification tapped while New group or "Leave Camp B?" is open: either would hide the chat. */
+    @Test
+    fun openChatFromOutsideClosesNewGroupAndTheQuestionBeforeLeaving() {
+        val panel = panel()
+        chatsOutput!!(ChatsComponent.Output.NewGroup)
+        panel.openChat(ChatId(3))
+        assertNull(panel.pageSlot.value.child)
+        assertEquals(ChatId(3), panel.chat())
+
+        chatsOutput!!(ChatsComponent.Output.LeaveGroup(ChatId(7)))
+        panel.openChat(ChatId(4))
+        assertNull(panel.dialogSlot.value.child)
+        assertEquals(ChatId(4), panel.chat())
+    }
+
     @Test
     fun leavingAGroupClosesItsChatOnly() {
         val panel = panel()

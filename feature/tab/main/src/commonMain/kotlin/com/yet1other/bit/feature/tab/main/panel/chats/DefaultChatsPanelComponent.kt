@@ -163,10 +163,13 @@ internal class DefaultChatsPanelComponent(
     /**
      * One pane: an open search closes under the chat, so it does not keep focus and the keyboard behind it, and back
      * from the chat lands on the list. Two panes: the chat opens beside the results, which stay. Every way in takes
-     * this path: a search result, a row, another tab, a link.
+     * this path: a search result, a row, another tab, a link, a notification. What stood over the panels would hide the chat, or ask
+     * about another one, so it goes.
      */
     override fun openChat(id: ChatId) {
         if (panels.value.mode == ChildPanelsMode.SINGLE) search.onCloseClicked()
+        pages.dismiss()
+        dialogs.dismiss()
         navigate { it.copy(details = DetailsConfig.Chat(id.value), extra = null) }
     }
 
