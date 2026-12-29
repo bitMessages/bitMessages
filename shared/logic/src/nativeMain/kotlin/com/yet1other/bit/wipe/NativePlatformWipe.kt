@@ -10,6 +10,7 @@ import kotlinx.cinterop.ExperimentalForeignApi
 import platform.Foundation.NSApplicationSupportDirectory
 import platform.Foundation.NSCachesDirectory
 import platform.Foundation.NSFileManager
+import platform.Foundation.NSLibraryDirectory
 import platform.Foundation.NSSearchPathForDirectoriesInDomains
 import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSUserDomainMask
@@ -34,6 +35,7 @@ internal class NativePlatformWipe : PlatformWipe {
             support = directory(NSApplicationSupportDirectory),
             caches = directory(NSCachesDirectory),
             temporary = NSTemporaryDirectory().trimEnd('/'),
+            library = directory(NSLibraryDirectory),
         )
         val left = folders.count { !emptyOrGone(it) }
         check(left == 0) { "$left folders not emptied" }
@@ -58,9 +60,13 @@ internal class NativePlatformWipe : PlatformWipe {
          * milestones; [VoiceDrafts.FOLDER], the folder core:audio writes the drafts to, ADR-040; the files of the chats, ADR-049, gone before the
          * database already), the caches and the
          * temporary folder. Not Application Support itself: it holds the database's folder and the wipe marker.
+         *
+         * And what iOS saved of the screens: a launch that finishes a wipe does not restore it, but the one after it would, with the chats of the old
+         * identity in it.
          */
-        internal fun wipeFolders(support: String, caches: String, temporary: String): List<String> =
-            listOf("media", "partial", "avatar", VoiceDrafts.FOLDER, "files").map { "$support/$it" } + caches + temporary
+        internal fun wipeFolders(support: String, caches: String, temporary: String, library: String): List<String> =
+            listOf("media", "partial", "avatar", VoiceDrafts.FOLDER, "files").map { "$support/$it" } + caches + temporary +
+                "$library/Saved Application State"
 
         fun directory(kind: ULong): String =
             NSSearchPathForDirectoriesInDomains(kind, NSUserDomainMask, true).first() as String
