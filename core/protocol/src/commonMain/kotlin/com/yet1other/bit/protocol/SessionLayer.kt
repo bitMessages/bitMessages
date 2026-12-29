@@ -63,6 +63,9 @@ interface SessionLayer {
 
     val counters: StateFlow<SessionCounters>
 
+    /** What this phone's handshake says it understands: whoever takes a payload that needs a feature asks this, so that saying it and doing it are one switch. */
+    val announced: PeerCapabilities
+
     /**
      * What each peer's app understands, from its latest handshake. Updated before [peers] and [established] show
      * the session, so a send that follows either sees it. A peer never seen reads as [PeerCapabilities.NONE].

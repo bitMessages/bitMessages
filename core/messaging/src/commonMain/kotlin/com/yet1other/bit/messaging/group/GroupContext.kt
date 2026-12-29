@@ -51,6 +51,8 @@ data class GroupCounters(
     val listsRefused: Long = 0,
     /** Payloads of somebody who is not a member. */
     val payloadsRefused: Long = 0,
+    /** Payloads that came though this build does not announce groups. */
+    val unasked: Long = 0,
     /** Work that the database or the key store did not take. */
     val failures: Long = 0,
     /** Groups that are here now and left out, as their rows make no sense. */

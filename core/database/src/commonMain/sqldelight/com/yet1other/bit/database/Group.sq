@@ -98,10 +98,8 @@ CREATE TABLE group_message (
     reply_to BLOB,
     status TEXT NOT NULL,
     unread INTEGER NOT NULL DEFAULT 0,
-    CHECK (kind IN ('TEXT', 'UNKNOWN', 'CREATED', 'INVITED', 'REMOVED', 'RENAMED', 'AVATAR', 'JOINED', 'LEFT')),
-    CHECK (status IN ('QUEUED', 'SENT', 'RECEIVED')),
     CHECK (sender IS NULL OR length(sender) = 16),
-    CHECK (unread = 0 OR (sender IS NOT NULL AND kind IN ('TEXT', 'UNKNOWN')))
+    CHECK (unread = 0 OR sender IS NOT NULL)
 );
 
 -- In this order: a window and the newest message; the unread count, small because few rows are unread; the sort_key before a late
@@ -612,6 +610,10 @@ SELECT member, counter FROM group_seen WHERE chat_id = ? AND epoch = ? AND autho
 -- Up to where an own counter is lost for this member, 0: nothing.
 lostUpTo:
 SELECT coalesce(max(last), 0) FROM group_lost WHERE chat_id = ? AND epoch = ? AND member = ?;
+
+-- What is lost now lies right behind what was lost before: one row stays one row, however often the floor moves.
+extendLost:
+UPDATE group_lost SET last = :last WHERE chat_id = :chat_id AND epoch = :epoch AND member = :member AND last = :before;
 
 insertLost:
 INSERT INTO group_lost(chat_id, epoch, member, first, last) VALUES (?, ?, ?, ?, ?);

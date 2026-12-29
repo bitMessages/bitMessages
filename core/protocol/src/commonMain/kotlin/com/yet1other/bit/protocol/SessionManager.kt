@@ -76,7 +76,7 @@ class SessionManager(
     /** How long the higher PeerId waits for the lower one's message 1 before it initiates too. */
     private val fallbackMs: Long = FALLBACK_MS,
     /** Sent in handshake messages 2 and 3. */
-    private val ownCapabilities: PeerCapabilities = PeerCapabilities.SUPPORTED,
+    ownCapabilities: PeerCapabilities = PeerCapabilities.SUPPORTED,
     /** The user wrote to this peer: strangers never take its place. Any thread. */
     private val known: (PeerId) -> Boolean = { false },
     /** Only who is reachable is read here. Null: the Ready links alone, for tests with neighbors only. */
@@ -92,6 +92,8 @@ class SessionManager(
     /** The LINK_HELLO nonces of a Ready link; null = not Ready, or a test without them: then no link is bound. */
     private val nonces: (LinkId) -> LinkNonces? = { null },
 ) : SessionLayer {
+
+    override val announced: PeerCapabilities = ownCapabilities
 
     private val self = PeerId.of(identity.peerId)
     /** A send that is not handled any more (stopped) still gets its answer. */
@@ -724,7 +726,7 @@ class SessionManager(
         protocolVersion = PROTOCOL_VERSION,
         signingKey = identity.signing.publicKey,
         bindSignature = IdentityProof.sign(identity.signing.privateKey, handshakeHash),
-        capabilities = ownCapabilities,
+        capabilities = announced,
     ).encode()
 
     private fun prove(sender: PeerId, remoteStatic: ByteArray, read: HandshakeStep.Read): EstablishedPeer? =

@@ -34,8 +34,8 @@ internal class GroupLists(
     private val on: GroupContext,
     private val texts: GroupTexts,
     private val nickname: suspend () -> String,
-    /** Runs a transaction that puts the event, if any, into the Outbox, and tells delivery of it. */
-    private val enqueueing: suspend (GroupAnswerEvent?, suspend () -> Unit) -> Unit,
+    /** Runs a transaction that puts the event, if any, into the Outbox, and tells delivery of it; false: it wrote nothing. */
+    private val enqueueing: suspend (GroupAnswerEvent?, suspend () -> Boolean) -> Boolean,
 ) {
 
     private val epochs get() = on.epochs
@@ -53,6 +53,9 @@ internal class GroupLists(
     /** When a person last had the whole list sent, or a new epoch made, for an answer of theirs. Both go with the process: a start is no way for them to have more. */
     private val whole = HashMap<Stay, Long>()
     private val epochsFor = HashMap<Stay, Long>()
+
+    /** When a claim of a person to have a list they had not confirmed was last answered at once. */
+    private val claims = HashMap<Stay, Long>()
 
     /** When an invitation that waits for its answer last changed. */
     private val asked = HashMap<Long, Long>()
@@ -333,15 +336,23 @@ internal class GroupLists(
             answer.revision > group.row.revision -> {
                 val ahead = answer.revision - group.row.revision
                 if (ahead > MAX_AHEAD || person.joined_epoch == null || !epochsFor.isTimeFor(Stay(person), RENEW_EVERY_MS)) return refused()
-                // An older self told them more: go on after that.
-                change(group, group.people.map { it.person() }, emptyList(), ahead)
+                // An older self told them more: go on after that. Whoever was added since then and has confirmed nothing comes with the new number: for those who are ahead somebody new
+                // with a number from before their list would be a list that does not follow.
+                val people = group.people.map { person ->
+                    val isNew = person.idx != 0L && person.has_revision == 0L && person.joined_epoch == null
+                    person.person(since = if (isNew) answer.revision + 1 else person.since)
+                }
+                change(group, people, emptyList(), ahead)
             }
             // Their word that they have this one did not get here before the next one went out: the change from there is enough. The whole list may need a new epoch, and that an hour.
             answer.revision > person.has_revision && answer.revision < group.row.revision -> {
                 on.rows.confirmed(group.chatId, person.idx.toInt(), person.since, answer.revision)
                 epochs.refresh(group.chatId)
-                telling.remove(Stay(person))
-                on.soon(GroupJob.Tell(group.chatId), 0)
+                // One claim after the other costs no message more: what goes to them is repeated anyway, and begins at the claimed one from now on.
+                if (claims.isTimeFor(Stay(person), WHOLE_EVERY_MS)) {
+                    telling.remove(Stay(person))
+                    on.soon(GroupJob.Tell(group.chatId), 0)
+                }
             }
             // What they were sent already goes on being repeated until they have it.
             !whole.isTimeFor(Stay(person), WHOLE_EVERY_MS) -> Unit
@@ -553,7 +564,10 @@ internal class GroupLists(
     /** Decline too. */
     suspend fun leave(chatId: Long) {
         // One whose rows make no sense goes too, and its keys with the next look at the store.
-        val group = epochs.group(chatId) ?: return on.rows.leave(chatId, answer = null, on.wall.nowEpochMs()).also { epochs.readAgain() }
+        val group = epochs.group(chatId) ?: return Unit.also {
+            on.rows.leave(chatId, answer = null, on.wall.nowEpochMs())
+            epochs.readAgain()
+        }
         val now = on.wall.nowEpochMs()
         val answer = if (group.isMine || group.row.membership == GroupState.REMOVED || on.isBlocked(group.creator)) null else {
             val id = MessageId.of(on.random.next(MessageId.SIZE))
@@ -567,10 +581,12 @@ internal class GroupLists(
     private suspend fun end(group: GroupNow, answer: GroupAnswerEvent?, revision: Long) {
         val now = on.wall.nowEpochMs()
         var closed: List<ClosedEpoch>? = null
-        enqueueing(answer) {
+        val isDone = enqueueing(answer) {
             closed = on.rows.goBack(group.chatId, revision, answer, now)
-            if (closed == null) on.rows.leave(group.chatId, answer, now)
+            closed != null || on.rows.leave(group.chatId, answer, now, group.row.membership)
         }
+        // A block that waited for the same lock ended the question first: what it left stays, and nobody is told.
+        if (!isDone) return ended(group.chatId)
         closed?.let {
             epochs.refresh(group.chatId)
             epochs.close(it)
@@ -587,7 +603,7 @@ internal class GroupLists(
     }
 
     private fun forget(chatId: Long) {
-        listOf(telling.keys, whole.keys, epochsFor.keys).forEach { all -> all.removeAll { it.chatId == chatId } }
+        listOf(telling.keys, whole.keys, epochsFor.keys, claims.keys).forEach { all -> all.removeAll { it.chatId == chatId } }
         asked.remove(chatId)
         doubted.remove(chatId)
         awaited = telling.values.mapTo(HashSet()) { it.eventId }
@@ -614,7 +630,7 @@ internal class GroupLists(
 
     private fun Group_member.linePerson() = LinePerson(fingerprint.copyOf(GroupTexts.SENDER_SIZE), nickname)
 
-    private fun Group_member.person() = GroupPerson(idx.toInt(), since, fingerprint, noise_key, signing_key, nickname)
+    private fun Group_member.person(since: Long = this.since) = GroupPerson(idx.toInt(), since, fingerprint, noise_key, signing_key, nickname)
 
     private fun GroupList.row(keyCheck: ByteArray, me: Int) = GroupListRow(name, revision, epoch, hash, keyCheck, people, me, avatar)
 

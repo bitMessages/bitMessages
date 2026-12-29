@@ -423,17 +423,41 @@ class GroupLiarSimTest {
     fun aBuildWithoutTheScreensGetsNoInvitation() = runTest(timeout = 2.minutes) {
         val air = SimAir(backgroundScope, 71) { testScheduler.currentTime }
         val a = groupNode("A", air, this, 711)
-        val b = SimNode("B", air, this, 712, capabilities = PeerCapabilities(PeerCapabilities.SUPPORTED.features and PeerCapabilities.GROUPS.inv()))
+        var said = 0
+        val without = PeerCapabilities(PeerCapabilities.SUPPORTED.features and PeerCapabilities.GROUPS.inv())
+        val b = SimNode("B", air, this, 712, wrapRouter = longOnes(0) { said++ }, capabilities = without)
         a.start()
         b.start()
         a.send(a.chatWith(b), "hello")
         awaitUntil("a session") { b.self in a.sessions.established.value }
         testScheduler.advanceTimeBy(5_000)
+        val keys = b.store.copy()
         assertEquals(emptySet(), a.invitable())
         assertEquals(CreateGroupResult.Invalid, a.runtime.groups.create("Trip", setOf(b.self)))
         assertEquals(null, a.group())
         testScheduler.advanceTimeBy(60_000)
         assertEquals(null, b.group())
+
+        // A changed app does not ask what B knows.
+        val chat = a.createGroup("Trip")
+        val (me) = a.people()
+        val own = b.epochs().own
+        val you = GroupPerson(1, 2, own.fingerprint, own.noiseStatic.publicKey, own.signing.publicKey, "B")
+        suspend fun refusedAll() {
+            val before = b.runtime.diagnostics().groups.unasked
+            a.order(b, 2, 2, listOf(me, you))
+            a.tell(b, GroupPayload.KeyUpdate(id(), a.group()!!.group_id, 3, 3, ByteArray(8), ByteArray(32), ByteArray(64)))
+            testScheduler.advanceTimeBy(10_000)
+            assertEquals(before + 2, b.runtime.diagnostics().groups.unasked)
+            assertEquals(null, b.group())
+            assertEquals(keys, b.store.copy(), "no key")
+        }
+        val answers = said
+        refusedAll()
+        b.runtime.block(a.self)
+        refusedAll()
+        assertEquals(answers, said, "no ack")
+        assertEquals(1, a.groups.peopleNow(chat).size)
     }
 
     /** The one that is here stays, and the creator hears of it once an hour. */
@@ -551,5 +575,57 @@ class GroupLiarSimTest {
         a.runtime.groups.rename(chat, "Last")
         awaitUntil("the last one", maxMs = 30_000) { b.group()!!.name == "Last" }
         assertEquals(1L to 1L, a.group()!!.epoch to b.group()!!.epoch)
+    }
+
+    /** B and C have the lists of two changes that the phone of the creator forgot, and it adds E before it meets them. */
+    @Test
+    fun aCreatorSetBackWhoAddsSomebodyFirstEndsWithOneListForAll() = runTest(timeout = 3.minutes) {
+        val air = SimAir(backgroundScope, 74) { testScheduler.currentTime }
+        val a = groupNode("A", air, this, 741)
+        val b = groupNode("B", air, this, 742)
+        val c = groupNode("C", air, this, 743)
+        val e = groupNode("E", air, this, 744)
+        group(a, b, c)
+        e.start()
+        a.send(a.chatWith(e), "hello")
+        awaitUntil("A met E") { e.self in a.invitable() }
+        val people = a.people()
+        for (node in listOf(b, c)) a.order(node, 3, 3, people)
+        awaitUntil("they are ahead") { listOf(b, c).all { it.group()!!.revision == 3L } }
+        listOf(b, c, e).forEach { it.kill() }
+        testScheduler.advanceTimeBy(60_000)
+        a.runtime.groups.add(a.group()!!.chat_id, setOf(e.self))
+        assertEquals(2, a.group()!!.revision)
+        listOf(b, c).forEach { it.start() }
+        awaitUntil("one list") { listOf(b, c).all { it.group()!!.revision == a.group()!!.revision && a.group()!!.revision > 3 } }
+        e.start()
+        awaitUntil("E is asked") { e.group()?.membership == GroupState.INVITED }
+        e.join()
+        a.say("for all")
+        awaitUntil("all four are in it") { listOf(b, c, e).all { "for all" in it.groupTexts() } }
+        val lists = listOf(a, b, c, e).map { node -> node.group()!!.let { it.revision to it.epoch } to node.people().map { it.index to it.since } }
+        assertEquals(1, lists.distinct().size, "$lists")
+    }
+
+    /** A claim to have a list that they did not confirm is answered at once, the next ones only with what is repeated anyway. */
+    @Test
+    fun whoClaimsOneListAfterTheOtherGetsNoMessageForEach() = runTest(timeout = 2.minutes) {
+        val air = SimAir(backgroundScope, 78) { testScheduler.currentTime }
+        val a = groupNode("A", air, this, 781)
+        var said = 0
+        val b = groupNode("B", air, this, 782, wrapRouter = longOnes(0) { said++ })
+        group(a, b)
+        // B stores nothing of the group, so it confirms nothing, and asks for the whole list after each change that does not begin at its own.
+        b.disk.fails = { sql -> "group_" in sql && "SELECT" !in sql.uppercase().take(12) }
+        repeat(8) { a.runtime.groups.rename(a.group()!!.chat_id, "Trip $it") }
+        testScheduler.advanceTimeBy(5_000)
+        assertEquals(9L to 1L, a.group()!!.revision to a.groups.peopleNow(a.group()!!.chat_id).last().has_revision)
+        said = 0
+        for (revision in 2L..8L) {
+            b.answer(a, revision)
+            testScheduler.advanceTimeBy(1_000)
+        }
+        val got = said - 7
+        assertTrue(got in 1..2, "$got messages for seven claims")
     }
 }

@@ -31,6 +31,7 @@ import kotlin.test.assertFalse
 @OptIn(ExperimentalCoroutinesApi::class)
 class DeliveryEngineTest {
     private object NoSession : SessionLayer {
+        override val announced = PeerCapabilities.SUPPORTED
         override suspend fun send(to: PeerId, inner: ByteArray): SessionSendResult = SessionSendResult.NoRoute
         override val received = emptyFlow<Nothing>()
         override val established = MutableStateFlow(emptySet<PeerId>())
