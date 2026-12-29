@@ -120,6 +120,10 @@ internal class GroupEpochs(private val rows: GroupDao, private val store: GroupK
         private set
     private var isStale = false
 
+    /** Groups whose rows make no sense, at the last [load]: they are as if they were not here, and only [GroupLists.leave] takes them. */
+    var broken = 0
+        private set
+
     /** Some chain is behind what the database counts as had: [catchUp] is to run. */
     var isBehind = false
     private val groups = LinkedHashMap<Long, GroupNow>()
@@ -140,13 +144,15 @@ internal class GroupEpochs(private val rows: GroupDao, private val store: GroupK
         val here = rows.groups()
         own = (vault.identity() as? KeyVaultResult.Present)?.value ?: throw NotStoredException(IllegalStateException("no identity"))
         groups.clear()
+        broken = 0
         epochs.clear()
         tags.clear()
         here.forEach { read(it) }
         val rows = rows.epochsWithKeys()
-        val named = rows.associateBy { GroupEpochId(groups.getValue(it.chat_id).row.group_id, it.epoch) }
+        val ids = here.associate { it.chat_id to it.group_id }
+        val named = rows.associateBy { GroupEpochId(ids.getValue(it.chat_id), it.epoch) }
         writing { store.delete(store.epochs() - named.keys) }
-        for ((id, row) in named) kept { store.read(id) }?.let { put(row, id, it) }
+        for ((id, row) in named) if (row.chat_id in groups) kept { store.read(id) }?.let { put(row, id, it) }
         isLoaded = true
     }
 
@@ -179,7 +185,17 @@ internal class GroupEpochs(private val rows: GroupDao, private val store: GroupK
 
     private suspend fun read(row: Group_chat) {
         val people = rows.peopleNow(row.chat_id)
-        groups[row.chat_id] = GroupNow(row, people, people.first { PeerId.of(it.peer_id) == self }.idx.toInt())
+        val me = people.firstOrNull { PeerId.of(it.peer_id) == self }?.idx?.toInt()
+        // No list without its creator and this phone is ever stored: this is damage, or the database of somebody else.
+        if (me == null || people.first().idx != 0L) {
+            groups.remove(row.chat_id)
+            epochs.keys.removeAll { it.first == row.chat_id }
+            tags.clear()
+            broken++
+            Log.w("Groups", "a group without this phone or its creator is left out")
+            return
+        }
+        groups[row.chat_id] = GroupNow(row, people, me)
     }
 
     /** Whose packet this is, by its tag; null: of no group of ours, or of an epoch that is over. */
@@ -315,12 +331,14 @@ internal class GroupEpochs(private val rows: GroupDao, private val store: GroupK
         }
 
     private suspend fun put(row: Group_epoch, id: GroupEpochId, keys: StoredGroupKeys) {
-        val groupId = groups.getValue(row.chat_id).row.group_id
+        val groupId = (groups[row.chat_id] ?: return).row.group_id
         val me = row.me.toInt()
         val people = rows.peopleOf(row.chat_id, row.epoch).associate {
             val index = it.idx.toInt()
             index to GroupMate(PeerId.of(it.peer_id), it.fingerprint, it.signing_key, it.nickname, GroupSender(groupId, row.epoch, index, it.fingerprint))
         }
+        // As in [read], of an old epoch.
+        if (people[me]?.peer != self) return
         val last = rows.seenOfAuthor(row.chat_id, row.epoch, me)[me] ?: 0
         val stored = keys.own.chains
         // A key store older than the database, restored or a write that got lost, must not give a counter out again.

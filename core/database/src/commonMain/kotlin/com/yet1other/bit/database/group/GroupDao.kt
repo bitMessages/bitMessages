@@ -303,10 +303,12 @@ internal class DefaultGroupDao(
 
     /** What this phone said no to, and the word of it for the creator. */
     private suspend fun gone(group: Group_chat, answer: GroupAnswerEvent?, nowMs: Long) {
-        val me = rows.epochsOf(group.chat_id).awaitAsList().first().me
-        val since = rows.membersOfEpoch(group.chat_id, group.epoch).awaitAsList().first { it.idx == me }.since
-        rows.insertGone(group.group_id, since, nowMs)
-        rows.trimGone(GroupDao.MAX_GONE)
+        val me = rows.epochsOf(group.chat_id).awaitAsList().firstOrNull()?.me
+        // Null only when the rows make no sense: then nothing is known that could come back.
+        rows.membersOfEpoch(group.chat_id, group.epoch).awaitAsList().firstOrNull { it.idx == me }?.let {
+            rows.insertGone(group.group_id, it.since, nowMs)
+            rows.trimGone(GroupDao.MAX_GONE)
+        }
         if (answer != null) database.outboxQueries.insertEvent(answer.eventId, answer.creator, KIND_GROUP_ANSWER, answer.expiresAtMs, answer.payload)
     }
 

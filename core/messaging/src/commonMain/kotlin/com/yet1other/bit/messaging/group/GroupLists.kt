@@ -531,7 +531,8 @@ internal class GroupLists(
 
     /** Decline too. */
     suspend fun leave(chatId: Long) {
-        val group = epochs.group(chatId) ?: return
+        // One whose rows make no sense goes too, and its keys with the next look at the store.
+        val group = epochs.group(chatId) ?: return on.rows.leave(chatId, answer = null, on.wall.nowEpochMs()).also { epochs.readAgain() }
         val now = on.wall.nowEpochMs()
         val answer = if (group.isMine || group.row.membership == GroupState.REMOVED || on.isBlocked(group.creator)) null else {
             val id = MessageId.of(on.random.next(MessageId.SIZE))
