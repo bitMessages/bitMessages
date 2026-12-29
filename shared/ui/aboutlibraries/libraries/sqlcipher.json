@@ -1,0 +1,10 @@
+{
+  "uniqueId": "bitmessage:sqlcipher",
+  "name": "SQLCipher (iOS)",
+  "artifactVersion": "4.22.0",
+  "website": "https://www.zetetic.net/sqlcipher/",
+  "description": "Copyright (c) 2025, ZETETIC LLC. All rights reserved.\nCompiled from its source, unchanged.\nIncludes:\n• SQLite (public domain)",
+  "licenses": [
+    "45546b23f3f1354cdc022f8f8e4a7bb1"
+  ]
+}
