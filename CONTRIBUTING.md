@@ -1,6 +1,48 @@
-# Contributing to BitMessage
+# Contributing to bitMessages
 
-Thank you for helping. Please read this before you open a pull request.
+Thank you for helping. Please read this before you open an issue or a pull request.
+
+## The path: idea → research → design → code
+
+A new feature, or a change that people will notice, goes through four steps, in this order. Each step is written in the same issue, so anybody can follow it.
+
+1. **Idea.** Open an issue with the *Idea* form. Describe the problem first, then what you propose. Wait for a maintainer to agree before you go on: it is a pity to write code that cannot be merged.
+2. **Research.** Write in the issue how other apps solve this, what Android, iOS and Bluetooth allow, and which [architecture document](docs/architecture/README.md) or [decision record (ADR)](docs/architecture/adr/README.md) it touches. If a fixed decision has to change, propose a new ADR.
+3. **Design.** A change on the screen needs an agreed design before the code. The screens live in the [design repository](https://github.com/bitMessages/design). If that link does not open for you, the repository is not public yet: put a sketch or a mock-up in the issue instead. A change with nothing to see skips this step.
+4. **Code.** Open a pull request that links the issue.
+
+A bug fix, a test, a typo or a better sentence in the documentation needs no such path: open a pull request. If the fix is large, open an issue first.
+
+## Issues
+
+- Search the open and closed issues first. One bug or one idea per issue.
+- Use the forms. For a bug, [SUPPORT.md](SUPPORT.md) says what we need: both phones, the app version, the steps.
+- Issues are public. Do not put messages, names, keys or QR codes there, and check your screenshots.
+- **Never report a security problem in an issue or a pull request.** Write to the address in [SUPPORT.md](SUPPORT.md).
+- To work on an issue, say so in a comment, so that two people do not do the same work.
+
+## Rules of the code
+
+[AGENTS.md](AGENTS.md) is the full guide, for people as well as for coding agents: the modules, how to add a feature, the commands. Read it, and the documents in `docs/architecture/` for the area you change. The rules that matter most:
+
+- **Clean Architecture and SOLID.** Dependencies point inward, and a feature never sees data or database types ([Principles](AGENTS.md#principles)). One class has one job; split a class that does everything.
+- **KISS and YAGNI.** Build only what is needed today. No abstraction for later.
+- **DRY.** Code that changes for the same reason lives in one shared function. Code that only looks alike may stay apart.
+- **Types, not strings.** A status or a kind is an enum or a sealed type, so that the compiler finds the typo.
+- **Folders by feature**, with the same layout inside each ([Components and DI](AGENTS.md#components-and-di)).
+- **Dialogs and sheets** live in a `ChildSlot` of the component that shows them. A store never holds "dialog open" state.
+- **Every schema change is a numbered migration** ([ADR-027](docs/architecture/adr/027-m1-raw-mode.md)). CI checks it.
+- **A change to a fixed decision needs a new ADR** in `docs/architecture/adr/`.
+- **Secrets** are never logged, printed or committed.
+
+## Pull requests
+
+- One topic per pull request, and one logical change per commit. The message says what changed and why.
+- Add tests for new behavior and for the bug you fixed.
+- Run the narrowest Gradle checks that cover your change (see `AGENTS.md`, ["Commands"](AGENTS.md#commands)). Gradle needs JDK 21; the iPhone app also needs a Mac with Xcode.
+- Say in the description what you checked and what you did not, above all on real phones: Bluetooth behaves differently there.
+- For a change on the screen, add screenshots in light and dark.
+- CI must be green. A maintainer reviews and merges.
 
 ## License of contributions (inbound = outbound)
 
@@ -19,9 +61,3 @@ I license this contribution under GPLv3 with the BitMessage app-store permission
 ```
 
 A pull request without this line cannot be merged.
-
-## Before you open a pull request
-
-- Read `AGENTS.md` and the architecture documents in `docs/architecture/` for the area you change.
-- Keep one logical change per commit.
-- Run the narrowest Gradle checks that cover your change (see `AGENTS.md`, "Commands").

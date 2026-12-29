@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security problem
+    url: https://github.com/bitMessages/bitMessages/blob/main/SUPPORT.md
+    about: Never in a public issue. Write to the address on this page.
+  - name: Question or help
+    url: https://github.com/bitMessages/bitMessages/blob/main/SUPPORT.md
+    about: How to reach us, and what to check first.
