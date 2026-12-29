@@ -16,5 +16,5 @@ class GroupLimitsTest {
     }
 
     @Test
-    fun logsShowNoName() = assertEquals("GroupSummary(***)", GroupSummary("Camp B", 8, 4, GroupMembership.Member).toString())
+    fun logsShowNoName() = assertEquals("GroupSummary(***)", GroupSummary("Camp B", 8, 4, GroupMembership.Member, colorIndex = 0).toString())
 }

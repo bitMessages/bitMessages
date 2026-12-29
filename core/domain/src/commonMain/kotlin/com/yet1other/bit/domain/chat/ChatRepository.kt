@@ -23,7 +23,8 @@ interface ChatRepository {
 
     /**
      * The user opened [chat]. A private chat that they never opened, wrote in, got a message in, pinned, archived or muted goes
-     * 30 days after its peer was last seen, together with the peer (ADR-055 §7.6). Nothing is told to the peer.
+     * 30 days after its peer was last seen, together with the peer (ADR-055 §7.6). An open invitation to a group is no longer
+     * unread ([ChatSummary.unread]). Nothing is told to anybody.
      */
     suspend fun markOpened(chat: ChatId) = Unit
 

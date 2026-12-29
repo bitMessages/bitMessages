@@ -7,7 +7,7 @@ internal class SimSecrets : SecretStore {
     private var values = emptyMap<String, String>()
 
     /** Before each write. */
-    var onWrite: () -> Unit = {}
+    var onWrite: suspend () -> Unit = {}
 
     override suspend fun get(key: String): String? = values[key]
 

@@ -4,9 +4,12 @@ import com.yet1other.bit.common.bytes.hexToBytes
 import com.yet1other.bit.common.bytes.toHex
 import com.yet1other.bit.crypto.group.ChainKey
 import com.yet1other.bit.crypto.group.GroupEpochKeys
+import kotlin.concurrent.Volatile
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 /** An epoch of a group. Never printed: it names the group. */
 data class GroupEpochId(val groupId: String, val epoch: Long) {
@@ -52,9 +55,37 @@ interface GroupKeyStore {
     suspend fun delete(ids: Collection<GroupEpochId>)
 }
 
+/**
+ * A wipe erases the identity first ([eraseKeys]). A write that was on its way then must leave nothing behind it: each looks for the identity before it and after it, and takes back what it
+ * wrote when that is gone. From then on this store writes nothing, also when there is a new identity: it ends with a [CancellationException], as the sealed database does.
+ */
 class DefaultGroupKeyStore(private val store: SecretStore) : GroupKeyStore {
 
     private val lock = Mutex()
+    private var owner: String? = null
+
+    @Volatile private var isClosed = false
+
+    private suspend fun isOpen(): Boolean {
+        val now = if (isClosed) null else store.get(DefaultKeyVault.IDENTITY_KEY)
+        if (owner == null) owner = now
+        if (now.isNullOrEmpty() || now != owner) isClosed = true
+        return !isClosed
+    }
+
+    private suspend fun writing(ids: Collection<GroupEpochId>, write: suspend () -> Unit) {
+        if (!isOpen()) throw closed()
+        write()
+        if (isOpen()) return
+        withContext(NonCancellable) {
+            for (id in ids) store.deleteKeys(id)
+            // Of a new identity: only what is of this one goes.
+            if (store.get(DefaultKeyVault.IDENTITY_KEY).isNullOrEmpty()) store.delete(INDEX) else store.put(INDEX, (store.index() - ids.toSet()).encoded())
+        }
+        throw closed()
+    }
+
+    private fun closed() = CancellationException("the keys were erased by the emergency wipe")
 
     override suspend fun epochs(): Set<GroupEpochId> = lock.withLock { store.index() }
 
@@ -66,22 +97,26 @@ class DefaultGroupKeyStore(private val store: SecretStore) : GroupKeyStore {
 
     override suspend fun create(id: GroupEpochId, keys: StoredGroupKeys) = lock.withLock {
         // The index first: an entry it does not name would outlive the group and the wipe.
-        val index = store.index()
-        if (id !in index) store.put(INDEX, (index + id).encoded())
-        store.put(id.rest(), encodeRest(keys))
-        store.put(id.own(), encode(keys.own))
+        writing(listOf(id)) {
+            val index = store.index()
+            if (id !in index) store.put(INDEX, (index + id).encoded())
+            store.put(id.rest(), encodeRest(keys))
+            store.put(id.own(), encode(keys.own))
+        }
     }
 
-    override suspend fun putOwn(id: GroupEpochId, own: OwnChains) = store.put(id.own(), encode(own))
+    override suspend fun putOwn(id: GroupEpochId, own: OwnChains) = writing(listOf(id)) { store.put(id.own(), encode(own)) }
 
-    override suspend fun putOthers(id: GroupEpochId, keys: StoredGroupKeys) = store.put(id.rest(), encodeRest(keys))
+    override suspend fun putOthers(id: GroupEpochId, keys: StoredGroupKeys) = writing(listOf(id)) { store.put(id.rest(), encodeRest(keys)) }
 
     override suspend fun delete(ids: Collection<GroupEpochId>) = lock.withLock {
-        val index = store.index()
         val gone = ids.toSet()
         if (gone.isEmpty()) return@withLock
-        for (id in gone) store.deleteKeys(id)
-        if (index.any { it in gone }) store.put(INDEX, (index - gone).encoded())
+        writing(gone) {
+            val index = store.index()
+            for (id in gone) store.deleteKeys(id)
+            if (index.any { it in gone }) store.put(INDEX, (index - gone).encoded())
+        }
     }
 
     // version(1) content(36) state(36) then K(32) or nothing

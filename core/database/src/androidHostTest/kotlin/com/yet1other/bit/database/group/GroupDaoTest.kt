@@ -7,6 +7,8 @@ import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.di.DatabaseDaos
 import com.yet1other.bit.database.foreignKeysOn
+import com.yet1other.bit.database.live.LiveKind
+import com.yet1other.bit.database.live.NewLiveEntry
 import com.yet1other.bit.database.message.MessagePlace
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -265,13 +267,15 @@ class GroupDaoTest {
     }
 
     @Test
-    fun theOldestPacketsGoFirstAndTheirGapIsGivenUp() = runTest {
+    fun beforeJoinTheOldestPacketsGoFirstAndTheirCountersSayNothing() = runTest {
         val daos = daos()
         val chat = daos.group(membership = GroupState.INVITED)
         repeat(GroupDao.MAX_WAITING + 5) { daos.groups.keep(chat, packet(1, it + 1L, at = it.toLong())) }
         assertEquals(GroupDao.MAX_WAITING.toLong(), count("group_packet"))
-        assertEquals(5, daos.here(chat, 1), "nobody waits for them")
-        assertFalse(daos.groups.keep(chat, packet(1, 3)), "and they do not come back")
+        assertEquals(0, daos.here(chat, 1), "nothing was opened")
+        daos.groups.keep(chat, packet(1, 0xFFFF_FFF0, at = 1))
+        daos.groups.sweep(packetsBeforeMs = Long.MAX_VALUE, epochsBeforeMs = 0)
+        assertEquals(0 to 0L, daos.here(chat, 1).toInt() to count("group_packet"))
     }
 
     @Test
@@ -290,6 +294,31 @@ class GroupDaoTest {
         assertEquals(listOf<Long>(6, 9), daos.groups.packetsAfter(chat, 1, 1, 0, 10).map { it.counter })
         assertEquals(GroupReceived.Known, daos.hear(chat, 3, author = 1, counter = 3))
         assertEquals(4, daos.bodies(chat).size, "a text outlives its packet")
+    }
+
+    @Test
+    fun whatAnAuthorCallsOverIsSkippedUpToWhatIsHere() = runTest {
+        val daos = daos()
+        val chat = daos.group()
+        daos.hear(chat, 1, author = 1, counter = 1, at = 100)
+        daos.hear(chat, 6, author = 1, counter = 6, at = 200)
+        assertEquals(1, daos.groups.firstKept(chat, 1, author = 1))
+        assertEquals(null, daos.groups.firstKept(chat, 1, author = 0))
+        assertTrue(daos.groups.skipTo(chat, 1, author = 1, counter = 5))
+        assertEquals(6, daos.here(chat, 1))
+        assertFalse(daos.groups.skipTo(chat, 1, author = 1, counter = 6), "nothing is missing")
+        assertFalse(daos.groups.skipTo(chat, 1, author = 0, counter = 50), "not of this phone")
+        assertFalse(daos.groups.skipTo(chat, 9, author = 1, counter = 50), "no such epoch")
+    }
+
+    @Test
+    fun theNinthEpochGoesWhenItIsMade() = runTest {
+        val daos = daos()
+        val chat = daos.group(size = 2)
+        for (n in 2L..9) daos.groups.change(chat, list(listOf(person(0), person(1)), revision = n, epoch = n), emptySet(), emptyList(), nowMs = n)
+        assertEquals(listOf(ClosedEpoch(chat, 1)), daos.groups.closeOld(chat))
+        assertEquals((9L downTo 2).toList(), daos.groups.epochsWithKeys().map { it.epoch })
+        assertEquals(emptyList(), daos.groups.closeOld(chat))
     }
 
     @Test
@@ -506,5 +535,89 @@ class GroupDaoTest {
         assertTrue(window.inWholeMilliseconds < 200, "window $window")
         assertTrue(have.inWholeMilliseconds < 50, "have $have")
         assertTrue(epoch.inWholeMilliseconds < 200, "epoch $epoch")
+    }
+
+    @Test
+    fun onlyTextsOfWhichNothingAndNothingAfterThemWasTriedCanBeWithdrawn() = runTest {
+        val daos = daos()
+        val chat = daos.group()
+        for (n in 1..4) daos.say(chat, n, counter = n.toLong(), at = n.toLong())
+        assertEquals(listOf<Long>(1, 2, 3, 4), daos.groups.untriedTexts(chat, 1).map { it.counter })
+        daos.groups.tried(chat, 1, 2)
+        assertEquals(listOf<Long>(3, 4), daos.groups.untriedTexts(chat, 1).map { it.counter }, "1 is before one that may be out")
+
+        // 3 goes, 4 becomes 5 and names 3 and 4; its answer follows it.
+        daos.groups.sent(chat, listOf(packet(0, 5, 5)), NewGroupText(id(5), null, null, 5, "text 5", id(4), 5, null), 5)
+        val again = listOf(packet(0, 6, first = 3), packet(0, 7))
+        val names = listOf(Renumbered(id(4), id(6), 6), Renumbered(id(5), id(7), 7))
+        assertEquals(1, daos.groups.delete(chat, listOf(id(3)), listOf(Withdrawn(1, 0, from = 3, again, names))))
+        assertEquals(listOf("text 1", "text 2", "text 4", "text 5"), daos.bodies(chat))
+        assertEquals(listOf<Long>(1, 2, 6, 7), daos.groups.packetsAfter(chat, 1, 0, 0, 9).map { it.counter })
+        assertEquals(7, daos.here(chat, author = 0))
+        assertEquals("text 4", daos.groupHistory.between(chat, MessagePlace.FIRST, MessagePlace.LAST).last().reply_body)
+
+        // The last ones: the epoch says from where on, until the next own packet.
+        daos.groups.delete(chat, listOf(id(7)), listOf(Withdrawn(1, 0, from = 7, emptyList(), emptyList())))
+        assertEquals(7, daos.groups.epochsWithKeys().single().skip_from)
+        assertEquals(7, daos.here(chat, author = 0), "a counter is never used again")
+        daos.say(chat, 8, counter = 8, at = 8)
+        assertNull(daos.groups.epochsWithKeys().single().skip_from)
+    }
+
+    @Test
+    fun decliningAfterARemovalGoesBackToIt() = runTest {
+        val daos = daos()
+        val chat = daos.group()
+        daos.hear(chat, 1, author = 1, counter = 1)
+        daos.groups.removed(chat, 2, line(50, GroupMessageKind.REMOVED, sender = 1, people = listOf(LinePerson(null, null)), at = 20), 20)
+        assertNull(daos.groups.goBack(chat, 2, null, 21), "nothing is asked")
+        val question = line(51, GroupMessageKind.INVITED, sender = 1, people = listOf(LinePerson(null, null)), at = 30)
+        val anew = list(listOf(person(0, since = 3), person(1), person(2)), revision = 3, epoch = 2)
+        assertTrue(daos.groups.change(chat, anew, emptySet(), listOf(question), 30, GroupState.INVITED))
+        assertTrue(daos.groups.keep(chat, packet(1, 1, 31, epoch = 2)))
+        // A newer list before the answer: the question is still the first one.
+        assertTrue(daos.groups.change(chat, list(listOf(person(0, since = 3), person(1)), revision = 4, epoch = 3), emptySet(), emptyList(), 32))
+
+        val closed = assertNotNull(daos.groups.goBack(chat, 4, GroupAnswerEvent(id(9), ByteArray(8), byteArrayOf(1), 99), 40))
+        assertEquals(setOf(2L, 3L), closed.map { it.epoch }.toSet())
+        val row = assertNotNull(daos.groups.group(chat).first())
+        assertEquals(GroupState.REMOVED to 4L, row.membership to row.revision)
+        assertEquals(listOf("text 1", ""), daos.bodies(chat))
+        assertEquals(3, daos.groups.goneSince(id(200)))
+        assertEquals(listOf(1L), daos.groups.epochsWithKeys().map { it.epoch })
+        assertEquals(emptyList(), daos.groups.waiting(chat, 9))
+        assertEquals(1, count("outbox"))
+
+        // Added once more, it is asked again.
+        assertTrue(daos.groups.change(chat, list(listOf(person(0, since = 5), person(1)), revision = 5, epoch = 4), emptySet(), listOf(line(52, GroupMessageKind.INVITED, sender = 1, people = listOf(LinePerson(null, null)))), 50, GroupState.INVITED))
+        assertNull(daos.groups.goneSince(id(200)))
+        val first = assertNotNull(daos.groups.create(id(210), id(201), GroupState.INVITED, list(listOf(person(0), person(1)), me = 1), emptySet(), emptyList(), 60))
+        assertNull(daos.groups.goBack(first, 1, null, 61), "never in it")
+    }
+
+    /** Index 2 left, the creator heard of it by another way, and somebody else has the index when the packet comes. */
+    @Test
+    fun aLateLeftOrJoinedIsNotOfTheNextHolderOfTheIndex() = runTest {
+        val daos = daos()
+        val chat = daos.group(joined = setOf(0, 1))
+        assertTrue(daos.groups.change(chat, list(listOf(person(0), person(1), person(2, since = 2, who = 7)), revision = 2, epoch = 2), emptySet(), emptyList(), 20))
+        daos.groups.received(chat, packet(2, 1), GroupContent.Joined(line(70, GroupMessageKind.JOINED, sender = 2)))
+        daos.groups.received(chat, packet(2, 2), GroupContent.Left(line(71, GroupMessageKind.LEFT, sender = 2)))
+        val now = daos.groups.peopleNow(chat).single { it.idx == 2L }
+        assertEquals(null to null, now.joined_epoch to now.left_epoch)
+        // Their own word counts.
+        daos.groups.received(chat, packet(2, 1, epoch = 2), GroupContent.Joined(line(72, GroupMessageKind.JOINED, sender = 7)))
+        assertEquals(2, daos.groups.peopleNow(chat).single { it.idx == 2L }.joined_epoch)
+    }
+
+    /** Every member knows the ids of the next texts, and a Live message can have any. */
+    @Test
+    fun aLiveMessageWithTheIdOfATextDoesNotHideIt() = runTest {
+        val daos = daos()
+        val chat = daos.group()
+        daos.live.ensureChat(1)
+        assertTrue(daos.live.insert(NewLiveEntry(id(1), fingerprint(2).copyOf(16), "P2", LiveKind.TEXT, "first", null, 5, 5), 5))
+        assertIs<GroupReceived.Stored>(daos.hear(chat, 1, author = 1, counter = 1))
+        assertEquals(listOf("text 1"), daos.bodies(chat))
     }
 }

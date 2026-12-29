@@ -469,6 +469,10 @@ class SimNode(
 
     internal val groups get() = daos.groups
 
+    /** Who can be invited: their app said in a session, once, that it knows groups. */
+    suspend fun invitable(): Set<PeerId> = daos.groups.candidates().first()
+        .filter { it.capabilities?.let { bits -> PeerCapabilities(bits.toInt()).has(PeerCapabilities.GROUPS) } == true }.mapTo(HashSet()) { PeerId.of(it.peer_id) }
+
     suspend fun createGroup(name: String, vararg members: SimNode): Long {
         val result = runtime.groups.create(name, members.mapTo(HashSet()) { it.self })
         check(result is CreateGroupResult.Created) { "$name: $result" }
@@ -485,10 +489,22 @@ class SimNode(
         check(result == SendResult.Committed) { "$name: $result" }
     }
 
+    /** Deletes the group's messages with these texts, for this phone. */
+    suspend fun unsay(vararg texts: String): Int {
+        val chat = checkNotNull(group()).chat_id
+        val ids = onDisk.groupQueries.groupTextsAfter(chat, Long.MIN_VALUE, 0, ByteArray(0), 100_000).awaitAsList().filter { it.body in texts }.map { MessageId.of(it.message_id) }
+        return runtime.groups.delete(chat, ids)
+    }
+
     /** The texts of the group as the chat shows them, in order. */
     suspend fun groupTexts(): List<String> = onDisk.groupQueries.groupTextsAfter(
         chat_id = group()?.chat_id ?: return emptyList(), sort_key = Long.MIN_VALUE, counter = 0, message_id = ByteArray(0), count = 100_000,
     ).awaitAsList().map { it.body }
+
+    /** The kinds of all messages of the group, lines too. */
+    internal suspend fun groupLines(): List<String> = onDisk.groupQueries.groupMessagesBetween(
+        chat_id = checkNotNull(group()).chat_id, from_key = Long.MIN_VALUE, from_counter = 0, from_id = ByteArray(0), to_key = Long.MAX_VALUE, to_counter = 0, to_id = ByteArray(0),
+    ).awaitAsList().map { it.kind }
 
     /** "delivered/members" of the own text; null when it is not here. */
     suspend fun receipt(text: String): String? {
@@ -515,3 +531,7 @@ suspend fun TestScope.awaitUntil(what: String, maxMs: Long = 30 * 60_000L, stepM
         waited += stepMs
     }
 }
+
+/** A phone of a build that has the screens of groups: [PeerCapabilities.SUPPORTED] says so only with them. */
+internal fun groupNode(name: String, air: SimAir, test: TestScope, seed: Long, wrapRouter: (MeshRouter) -> MeshRouter = { it }) =
+    SimNode(name, air, test, seed, wrapRouter = wrapRouter, capabilities = PeerCapabilities(PeerCapabilities.SUPPORTED.features or PeerCapabilities.GROUPS))

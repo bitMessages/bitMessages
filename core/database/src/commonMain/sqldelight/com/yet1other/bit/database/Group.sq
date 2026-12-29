@@ -3,6 +3,8 @@
 
 -- nonce: with the creator's fingerprint it gives the group_id. revision, epoch, list_hash and key_check: of the newest list this phone took.
 -- membership INVITED: the question is open, no message shows. REMOVED: the creator took this phone out; what is here stays to read.
+-- asked_epoch: this phone was in the group before the open question, which began with this epoch; Decline goes back to what was before it.
+-- unseen: the question counts as one unread message until the chat was opened.
 CREATE TABLE group_chat (
     chat_id INTEGER NOT NULL PRIMARY KEY REFERENCES chat(chat_id) ON DELETE CASCADE,
     group_id BLOB NOT NULL UNIQUE,
@@ -13,6 +15,8 @@ CREATE TABLE group_chat (
     epoch INTEGER NOT NULL,
     list_hash BLOB NOT NULL,
     key_check BLOB NOT NULL,
+    asked_epoch INTEGER,
+    unseen INTEGER NOT NULL DEFAULT 0,
     CHECK (membership IN ('INVITED', 'MEMBER', 'REMOVED')),
     CHECK (length(group_id) = 16),
     CHECK (length(nonce) = 16)
@@ -20,6 +24,7 @@ CREATE TABLE group_chat (
 
 -- An epoch this phone had the key of. me: this phone's index in it. state_counter: the last own counter of the state chain, so that a key
 -- store older than the database never uses one twice (the last one of the content chain is in group_seen, author = member = me).
+-- skip_from: the own counters from there on were of texts that were deleted before they went out; the next own packet names them as skipped. NULL: none.
 -- revision: the one that began it; a member who confirmed less does not have its key. at: when this phone took it. replaced_at: when a newer one came. has_keys 0: 72 h after that; the row stays while an own message counts its receivers by it.
 CREATE TABLE group_epoch (
     chat_id INTEGER NOT NULL REFERENCES group_chat(chat_id) ON DELETE CASCADE,
@@ -30,6 +35,7 @@ CREATE TABLE group_epoch (
     state_counter INTEGER NOT NULL DEFAULT 0,
     replaced_at INTEGER,
     has_keys INTEGER NOT NULL DEFAULT 1,
+    skip_from INTEGER,
     PRIMARY KEY (chat_id, epoch),
     CHECK (has_keys = 1 OR replaced_at IS NOT NULL)
 );
@@ -114,6 +120,7 @@ CREATE TABLE group_line_person (
 -- The signed packets of the content chain for 72 h: for who lacks one, and for our own repeats, which never encrypt again. Taken together with
 -- its text, so a row here says "had" beyond the counter in group_seen. first_counter: smaller than counter when its author skipped some. at: when
 -- its author made it, by its own time. opened 0: this phone has not joined yet. part_*: a part of a long text whose others are not here yet.
+-- tried: written before an own packet is given to a link, so one with 0 never left this phone.
 CREATE TABLE group_packet (
     chat_id INTEGER NOT NULL,
     epoch INTEGER NOT NULL,
@@ -126,6 +133,7 @@ CREATE TABLE group_packet (
     part INTEGER,
     part_count INTEGER,
     part_body BLOB,
+    tried INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (chat_id, epoch, author, counter),
     FOREIGN KEY (chat_id, epoch) REFERENCES group_epoch(chat_id, epoch) ON DELETE CASCADE,
     CHECK (first_counter BETWEEN 1 AND counter),
@@ -162,7 +170,7 @@ lastChatId:
 SELECT chat_id FROM chat ORDER BY chat_id DESC LIMIT 1;
 
 insertGroup:
-INSERT INTO group_chat(chat_id, group_id, nonce, membership, name, revision, epoch, list_hash, key_check) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
+INSERT INTO group_chat(chat_id, group_id, nonce, membership, name, revision, epoch, list_hash, key_check, unseen) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 groupOf:
 SELECT * FROM group_chat WHERE chat_id = ?;
@@ -182,12 +190,23 @@ UPDATE group_chat SET name = ?, revision = ?, epoch = ?, list_hash = ?, key_chec
 setMembership:
 UPDATE group_chat SET membership = ? WHERE chat_id = ?;
 
+-- Taken out and added again. Of two questions in a row the first says what was before.
+askAgain:
+UPDATE group_chat SET asked_epoch = CASE WHEN membership = 'INVITED' THEN asked_epoch ELSE :epoch END, membership = 'INVITED', unseen = 1 WHERE chat_id = :chat_id;
+
 setRevision:
 UPDATE group_chat SET revision = max(revision, ?) WHERE chat_id = ?;
 
 -- With its messages, members, epochs and packets.
 deleteGroup:
 DELETE FROM chat WHERE chat_id = ? AND kind = 'GROUP';
+
+-- Asked before seeInvitation: an UPDATE of no row still tells every list to read again.
+isUnseen:
+SELECT EXISTS (SELECT 1 FROM group_chat WHERE chat_id = ? AND unseen = 1);
+
+seeInvitation:
+UPDATE group_chat SET unseen = 0 WHERE chat_id = ?;
 
 openInvitations:
 SELECT g.chat_id, m.peer_id AS creator FROM group_chat g JOIN group_member m ON m.chat_id = g.chat_id AND m.idx = 0 AND m.epoch_to IS NULL WHERE g.membership = 'INVITED';
@@ -218,11 +237,17 @@ SELECT * FROM group_epoch WHERE has_keys = 1 ORDER BY chat_id, epoch DESC;
 setStateCounter:
 UPDATE group_epoch SET state_counter = max(state_counter, ?) WHERE chat_id = ? AND epoch = ?;
 
+setSkipFrom:
+UPDATE group_epoch SET skip_from = ? WHERE chat_id = ? AND epoch = ?;
+
 dropKeys:
 UPDATE group_epoch SET has_keys = 0 WHERE chat_id = ? AND epoch = ?;
 
 deletePacketsOfEpoch:
 DELETE FROM group_packet WHERE chat_id = ? AND epoch = ?;
+
+deleteSeenOfEpoch:
+DELETE FROM group_seen WHERE chat_id = ? AND epoch = ?;
 
 deleteSeenOfOthers:
 DELETE FROM group_seen WHERE chat_id = :chat_id AND epoch = :epoch AND author <> (SELECT me FROM group_epoch WHERE chat_id = :chat_id AND epoch = :epoch);
@@ -253,13 +278,13 @@ DELETE FROM group_member WHERE epoch_to IS NOT NULL
 
 -- Who this phone could invite: everybody it has the keys of. Nobody blocked.
 candidates:
-SELECT p.peer_id, p.nickname, p.avatar_seed, p.last_seen, p.verified_at IS NOT NULL AS verified, c.user_wrote
+SELECT p.peer_id, p.nickname, p.avatar_seed, p.last_seen, p.verified_at IS NOT NULL AS verified, c.user_wrote, p.capabilities
 FROM peer p LEFT JOIN chat c ON c.peer_id = p.peer_id
 WHERE p.noise_key IS NOT NULL AND p.signing_key IS NOT NULL AND p.peer_id NOT IN (SELECT peer_id FROM blocked_peer);
 
 -- The keys of people this phone had a session with. Nobody blocked.
 peopleWithKeys:
-SELECT peer_id, noise_key, signing_key, nickname FROM peer
+SELECT peer_id, noise_key, signing_key, nickname, capabilities FROM peer
 WHERE peer_id IN :ids AND noise_key IS NOT NULL AND signing_key IS NOT NULL AND peer_id NOT IN (SELECT peer_id FROM blocked_peer);
 
 insertMember:
@@ -268,13 +293,19 @@ INSERT INTO group_member(chat_id, idx, since, peer_id, fingerprint, noise_key, s
 endMember:
 UPDATE group_member SET epoch_to = :epoch_to, out_revision = :out_revision WHERE chat_id = :chat_id AND idx = :idx AND since = :since;
 
+-- epoch: of the packet that says so. The index may belong to another person since: the word of the one before is not theirs.
 setJoined:
+UPDATE group_member SET joined_epoch = :epoch, joined_counter = :counter
+WHERE chat_id = :chat_id AND idx = :idx AND epoch_from <= :epoch AND epoch_to IS NULL AND joined_epoch IS NULL;
+
+-- The creator says that who is in the list now has joined: what was sent up to here did not go to them.
+listSaysJoined:
 UPDATE group_member SET joined_epoch = :epoch, joined_counter = :counter
 WHERE chat_id = :chat_id AND idx = :idx AND epoch_to IS NULL AND joined_epoch IS NULL;
 
 setLeft:
 UPDATE group_member SET left_epoch = :epoch, left_counter = :counter
-WHERE chat_id = :chat_id AND idx = :idx AND epoch_to IS NULL AND left_epoch IS NULL;
+WHERE chat_id = :chat_id AND idx = :idx AND epoch_from <= :epoch AND epoch_to IS NULL AND left_epoch IS NULL;
 
 setHasRevision:
 UPDATE group_member SET has_revision = :revision WHERE chat_id = :chat_id AND idx = :idx AND since = :since AND has_revision < :revision;
@@ -286,6 +317,10 @@ SELECT * FROM group_member WHERE chat_id = ? AND epoch_to IS NULL ORDER BY idx;
 -- The list as it was at a revision, for the difference to it.
 membersAtRevision:
 SELECT * FROM group_member WHERE chat_id = :chat_id AND since <= :revision AND (out_revision IS NULL OR out_revision > :revision) ORDER BY idx;
+
+-- In the list, or taken out and still here.
+allMembers:
+SELECT * FROM group_member WHERE chat_id = ?;
 
 -- Who was taken out and does not know it yet.
 untoldMembers:
@@ -313,9 +348,10 @@ WHERE m.epoch_to IS NULL AND m.left_epoch IS NULL AND m.idx <> e.me;
 -- Rows of Chats and the header
 
 groupSummaries:
-SELECT c.chat_id, c.last_activity, c.pinned, c.archived, c.muted, g.name, g.membership,
+SELECT c.chat_id, c.last_activity, c.pinned, c.archived, c.muted, g.group_id, g.name, g.membership,
        (SELECT count(*) FROM group_member n WHERE n.chat_id = c.chat_id AND n.epoch_to IS NULL AND n.left_epoch IS NULL) AS members,
-       (SELECT count(*) FROM group_message u WHERE u.chat_id = c.chat_id AND u.unread = 1 AND (u.sender IS NULL OR substr(u.sender, 1, 8) NOT IN (SELECT peer_id FROM blocked_peer))) AS unread,
+       CASE WHEN g.membership = 'INVITED' THEN g.unseen ELSE
+       (SELECT count(*) FROM group_message u WHERE u.chat_id = c.chat_id AND u.unread = 1 AND (u.sender IS NULL OR substr(u.sender, 1, 8) NOT IN (SELECT peer_id FROM blocked_peer))) END AS unread,
        m.message_id AS last_id, m.body AS last_body, m.kind AS last_kind, m.sender AS last_sender, m.sender_name AS last_sender_name, m.status AS last_status, m.sort_key AS last_at,
        (SELECT count(*) FROM group_epoch e JOIN group_member r ON r.chat_id = e.chat_id AND r.idx <> e.me
         WHERE e.chat_id = m.chat_id AND e.epoch = m.epoch AND m.sender IS NULL AND m.kind = 'TEXT'
@@ -341,7 +377,7 @@ LEFT JOIN chat pc ON pc.peer_id = p.peer_id
 ORDER BY c.last_activity DESC, c.chat_id DESC;
 
 groupHeader:
-SELECT c.chat_id, c.muted, g.name, g.membership,
+SELECT c.chat_id, c.muted, g.group_id, g.name, g.membership,
        (SELECT count(*) FROM group_member n WHERE n.chat_id = c.chat_id AND n.epoch_to IS NULL AND n.left_epoch IS NULL) AS members
 FROM group_chat g JOIN chat c ON c.chat_id = g.chat_id WHERE g.chat_id = ?;
 
@@ -352,8 +388,16 @@ insertMessage:
 INSERT OR IGNORE INTO group_message(message_id, chat_id, sender, sender_name, epoch, counter, parts, sent_at, received_at, sort_key, kind, body, reply_to, status, unread)
 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
-hasTexts:
-SELECT EXISTS (SELECT 1 FROM group_message WHERE chat_id = ? AND kind IN ('TEXT', 'UNKNOWN'));
+-- The line of the open question. No other line comes before the answer.
+deleteQuestion:
+DELETE FROM group_message WHERE message_id = (
+    SELECT m.message_id FROM group_message m JOIN group_line_person l ON l.message_id = m.message_id
+    WHERE m.chat_id = ? AND m.kind = 'INVITED' AND l.person IS NULL ORDER BY m.rowid DESC LIMIT 1
+);
+
+-- This table only. The next ids of a group are known to all its members, and who sends a Live message chooses its id.
+hasMessage:
+SELECT EXISTS (SELECT 1 FROM group_message WHERE message_id = ?);
 
 insertLinePerson:
 INSERT OR IGNORE INTO group_line_person(message_id, position, person, name) VALUES (?, ?, ?, ?);
@@ -369,6 +413,22 @@ WHERE chat_id = :chat_id AND sender IS NULL AND epoch = :epoch AND counter <= :c
 
 markSent:
 UPDATE group_message SET status = 'SENT' WHERE message_id = ? AND status = 'QUEUED';
+
+-- The own texts of an epoch that never left this phone, and no later one did, in their order. first_counter: with what the first packet names as skipped.
+untriedTexts:
+SELECT m.message_id, m.counter, m.parts, m.body, m.reply_to, m.sent_at, k.first_counter FROM group_message m
+JOIN group_epoch e ON e.chat_id = m.chat_id AND e.epoch = m.epoch
+JOIN group_packet k ON k.chat_id = m.chat_id AND k.epoch = m.epoch AND k.author = e.me AND k.counter = m.counter
+WHERE m.chat_id = :chat_id AND m.epoch = :epoch AND m.sender IS NULL AND m.kind = 'TEXT'
+  AND NOT EXISTS (SELECT 1 FROM group_packet t WHERE t.chat_id = m.chat_id AND t.epoch = m.epoch AND t.author = e.me AND t.counter >= m.counter AND t.tried = 1)
+ORDER BY m.counter;
+
+-- It gets other counters, and its id is made of them. Nobody else saw the old one.
+renumberText:
+UPDATE group_message SET message_id = :new_id, counter = :counter WHERE message_id = :old_id;
+
+renumberReplies:
+UPDATE group_message SET reply_to = :new_id WHERE chat_id = :chat_id AND reply_to = :old_id;
 
 deleteMessages:
 DELETE FROM group_message WHERE chat_id = :chat_id AND message_id IN :ids;
@@ -509,7 +569,7 @@ SELECT member, counter FROM group_seen WHERE chat_id = ? AND epoch = ? AND autho
 -- Packets
 
 insertPacket:
-INSERT OR IGNORE INTO group_packet(chat_id, epoch, author, counter, first_counter, packet, at, opened, part, part_count, part_body) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+INSERT OR IGNORE INTO group_packet(chat_id, epoch, author, counter, first_counter, packet, at, opened, part, part_count, part_body, tried) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 hasPacket:
 SELECT EXISTS (SELECT 1 FROM group_packet WHERE chat_id = ? AND epoch = ? AND author = ? AND counter = ?);
@@ -523,7 +583,11 @@ coveredAfter:
 SELECT first_counter, counter FROM group_packet WHERE chat_id = ? AND epoch = ? AND author = ? AND counter > ? AND opened = 1 ORDER BY counter LIMIT ?;
 
 packetsAfter:
-SELECT counter, packet, at FROM group_packet WHERE chat_id = ? AND epoch = ? AND author = ? AND counter > ? ORDER BY counter LIMIT ?;
+SELECT counter, packet, at, tried FROM group_packet WHERE chat_id = ? AND epoch = ? AND author = ? AND counter > ? ORDER BY counter LIMIT ?;
+
+-- The first counter that this author can still give anybody.
+firstKept:
+SELECT first_counter FROM group_packet WHERE chat_id = ? AND epoch = ? AND author = ? ORDER BY counter LIMIT 1;
 
 waitingPackets:
 SELECT epoch, author, counter, packet, at FROM group_packet WHERE chat_id = ? AND opened = 0 ORDER BY epoch, author, counter LIMIT ?;
@@ -540,13 +604,20 @@ countPackets:
 SELECT count(*) FROM group_packet WHERE chat_id = ?;
 
 oldestPackets:
-SELECT epoch, author, counter FROM group_packet WHERE chat_id = ? ORDER BY at, epoch, author, counter LIMIT ?;
+SELECT epoch, author, counter, opened FROM group_packet WHERE chat_id = ? ORDER BY at, epoch, author, counter LIMIT ?;
 
+-- counter: of the opened ones, 0 without any. What was not opened proves nothing: anybody could have written its counter.
 packetsBefore:
-SELECT chat_id, epoch, author, max(counter) AS counter FROM group_packet WHERE at < ? GROUP BY chat_id, epoch, author;
+SELECT chat_id, epoch, author, max(CASE WHEN opened = 1 THEN counter ELSE 0 END) AS counter FROM group_packet WHERE at < ? GROUP BY chat_id, epoch, author;
 
 deletePacket:
 DELETE FROM group_packet WHERE chat_id = ? AND epoch = ? AND author = ? AND counter = ?;
+
+deleteUntriedFrom:
+DELETE FROM group_packet WHERE chat_id = :chat_id AND epoch = :epoch AND author = :author AND counter >= :counter AND tried = 0;
+
+markTried:
+UPDATE group_packet SET tried = 1 WHERE chat_id = ? AND epoch = ? AND author = ? AND counter = ?;
 
 deletePacketsBefore:
 DELETE FROM group_packet WHERE at < ?;

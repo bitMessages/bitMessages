@@ -1,4 +1,6 @@
--- Schema 19 -> 20: groups (ADR-061). New tables only; what each holds is said in Group.sq.
+-- Schema 19 -> 20: groups (ADR-061). What each new table holds is said in Group.sq, the column of peer in Chat.sq.
+ALTER TABLE peer ADD COLUMN capabilities INTEGER;
+
 CREATE TABLE group_chat (
     chat_id INTEGER NOT NULL PRIMARY KEY REFERENCES chat(chat_id) ON DELETE CASCADE,
     group_id BLOB NOT NULL UNIQUE,
@@ -9,6 +11,8 @@ CREATE TABLE group_chat (
     epoch INTEGER NOT NULL,
     list_hash BLOB NOT NULL,
     key_check BLOB NOT NULL,
+    asked_epoch INTEGER,
+    unseen INTEGER NOT NULL DEFAULT 0,
     CHECK (membership IN ('INVITED', 'MEMBER', 'REMOVED')),
     CHECK (length(group_id) = 16),
     CHECK (length(nonce) = 16)
@@ -23,6 +27,7 @@ CREATE TABLE group_epoch (
     state_counter INTEGER NOT NULL DEFAULT 0,
     replaced_at INTEGER,
     has_keys INTEGER NOT NULL DEFAULT 1,
+    skip_from INTEGER,
     PRIMARY KEY (chat_id, epoch),
     CHECK (has_keys = 1 OR replaced_at IS NOT NULL)
 );
@@ -103,6 +108,7 @@ CREATE TABLE group_packet (
     part INTEGER,
     part_count INTEGER,
     part_body BLOB,
+    tried INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (chat_id, epoch, author, counter),
     FOREIGN KEY (chat_id, epoch) REFERENCES group_epoch(chat_id, epoch) ON DELETE CASCADE,
     CHECK (first_counter BETWEEN 1 AND counter),

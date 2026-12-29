@@ -1,6 +1,7 @@
 package com.yet1other.bit.vault
 
 import com.yet1other.bit.crypto.group.ChainKey
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -17,7 +18,9 @@ class GroupKeyStoreTest {
         val map = LinkedHashMap<String, String>()
         var refuse = Int.MAX_VALUE
         var writes = 0
-        private fun write(change: () -> Unit) {
+        var before: suspend (Int) -> Unit = {}
+        private suspend fun write(change: () -> Unit) {
+            before(writes + 1)
             check(++writes < refuse) { "refused" }
             change()
         }
@@ -27,7 +30,7 @@ class GroupKeyStoreTest {
         override suspend fun delete(key: String) = write { map.remove(key) }
     }
 
-    private val entries = Entries()
+    private val entries = Entries().apply { map[DefaultKeyVault.IDENTITY_KEY] = "ab" }
     private val store = DefaultGroupKeyStore(entries)
     private val hike = GroupEpochId(ByteArray(16) { 1 }, 1)
 
@@ -66,22 +69,22 @@ class GroupKeyStoreTest {
         assertEquals(setOf(hike.copy(epoch = 2)), store.epochs())
         assertNull(store.read(hike))
         store.delete(store.epochs())
-        assertEquals(listOf("group.index" to ""), entries.map.toList())
+        assertEquals(mapOf(DefaultKeyVault.IDENTITY_KEY to "ab", "group.index" to ""), entries.map)
     }
 
     /** At every write: what is there is whole or not read, and the index names it. */
     @Test
     fun aCrashLeavesNoEntryWithoutAName() = runTest {
         for (refuse in 1..3) {
-            entries.map.clear()
+            entries.map.keys.removeAll { it != DefaultKeyVault.IDENTITY_KEY }
             entries.writes = 0
             entries.refuse = refuse
             assertFailsWith<IllegalStateException> { store.create(hike, keys()) }
             entries.refuse = Int.MAX_VALUE
             assertNull(store.read(hike))
-            if (entries.map.size > 1) assertEquals(setOf(hike), store.epochs())
+            if (entries.map.size > 2) assertEquals(setOf(hike), store.epochs())
             store.delete(listOf(hike))
-            assertTrue(entries.map.keys.all { it == "group.index" })
+            assertTrue(entries.map.keys.all { it == "group.index" || it == DefaultKeyVault.IDENTITY_KEY })
         }
     }
 
@@ -89,7 +92,7 @@ class GroupKeyStoreTest {
     fun aDamagedEntryIsNone() = runTest {
         store.create(hike, keys())
         val whole = LinkedHashMap(entries.map)
-        for (name in whole.keys - "group.index") for (value in listOf("", "zz", "01", "02" + whole.getValue(name).drop(2), whole.getValue(name).dropLast(2))) {
+        for (name in whole.keys - "group.index" - DefaultKeyVault.IDENTITY_KEY) for (value in listOf("", "zz", "01", "02" + whole.getValue(name).drop(2), whole.getValue(name).dropLast(2))) {
             entries.map.putAll(whole)
             entries.map[name] = value
             assertNull(store.read(hike), "$name $value".take(60).length.toString())
@@ -98,7 +101,7 @@ class GroupKeyStoreTest {
 
     @Test
     fun theWipeTakesTheIdentityAndEveryGroupAndLeavesTheRest() = runTest {
-        DefaultKeyVault(entries).createIdentity()
+        newIdentity()
         entries.put("saved-keep", "x")
         store.create(hike, keys())
         store.create(hike.copy(epoch = 2), keys())
@@ -113,7 +116,8 @@ class GroupKeyStoreTest {
         for (refuse in 1..6) {
             entries.map.clear()
             entries.refuse = Int.MAX_VALUE
-            DefaultKeyVault(entries).createIdentity()
+            newIdentity()
+            val store = DefaultGroupKeyStore(entries)
             store.create(hike, keys())
             store.create(hike.copy(epoch = 2), keys())
             entries.writes = 0
@@ -127,7 +131,7 @@ class GroupKeyStoreTest {
 
     @Test
     fun aDamagedIndexDoesNotHoldUpTheWipeAndALockDoes() = runTest {
-        DefaultKeyVault(entries).createIdentity()
+        newIdentity()
         store.create(hike, keys())
         entries.trouble = SecretsLockedException()
         assertFailsWith<SecretsLockedException> { entries.eraseKeys() }
@@ -135,6 +139,47 @@ class GroupKeyStoreTest {
         entries.trouble = IllegalStateException("cannot be opened")
         entries.eraseKeys()
         assertTrue("group.index" !in entries.map)
+    }
+
+    private suspend fun newIdentity() {
+        entries.map.remove(DefaultKeyVault.IDENTITY_KEY)
+        assertTrue(DefaultKeyVault(entries).createIdentity() is KeyVaultResult.Present)
+    }
+
+    /** The wipe comes right before the nth write of what the engine was doing. */
+    @Test
+    fun aWriteThatWasOnItsWayLeavesNoKeyBehindTheWipe() = runTest {
+        val works = listOf<suspend (GroupKeyStore) -> Unit>(
+            { it.create(hike.copy(epoch = 2), keys()) },
+            { it.putOwn(hike, OwnChains(chains(30, 49, 33))) },
+            { it.putOthers(hike, keys()) },
+            { it.delete(listOf(hike)) },
+        )
+        for (work in works) for (at in 1..3) {
+            entries.map.clear()
+            newIdentity()
+            val store = DefaultGroupKeyStore(entries)
+            store.create(hike, keys())
+            store.create(hike.copy(epoch = 3), keys())
+            entries.writes = 0
+            var isWiped = false
+            entries.before = { n ->
+                if (n == at && !isWiped) {
+                    isWiped = true
+                    entries.eraseKeys()
+                }
+            }
+            val ended = runCatching { work(store) }.exceptionOrNull()
+            entries.before = {}
+            if (!isWiped) continue
+            assertTrue(ended is CancellationException, "$ended")
+            assertEquals(emptySet(), entries.map.filterValues { it.isNotEmpty() }.keys)
+            // The old engine is still there when the next person begins.
+            newIdentity()
+            val own = entries.map.toMap()
+            for (again in works) assertFailsWith<CancellationException> { again(store) }
+            assertEquals(own, entries.map)
+        }
     }
 
     @Test

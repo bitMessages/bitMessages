@@ -35,6 +35,7 @@ import com.yet1other.bit.domain.group.GroupMembership
 import com.yet1other.bit.domain.group.GroupReceipt
 import com.yet1other.bit.domain.group.GroupSummary
 import com.yet1other.bit.domain.peer.Peer
+import com.yet1other.bit.protocol.PeerCapabilities
 import com.yet1other.bit.transport.PeerId
 import kotlin.time.Instant
 
@@ -62,8 +63,8 @@ internal fun GroupSummaries.toDomain(reachable: Int): ChatSummary {
         pinned = pinned == 1L,
         archived = archived == 1L,
         muted = muted == 1L,
-        unread = if (invited) 0 else unread.toInt(),
-        group = GroupSummary(name, members.toInt(), reachable, membershipOf(membership)),
+        unread = unread.toInt(),
+        group = GroupSummary(name, members.toInt(), reachable, membershipOf(membership), colorOf(group_id)),
     )
 }
 
@@ -72,7 +73,7 @@ internal fun GroupHeader.toDomain(reachable: Int) = ChatHeader(
     kind = ChatKind.Group,
     nearby = reachable > 0,
     muted = muted == 1L,
-    group = GroupSummary(name, members.toInt(), reachable, membershipOf(membership)),
+    group = GroupSummary(name, members.toInt(), reachable, membershipOf(membership), colorOf(group_id)),
 )
 
 /** The creator first, then by name. [own]: this phone; without it the list waits. */
@@ -84,24 +85,30 @@ internal fun groupOf(header: GroupHeader, members: List<MembersShown>, near: Set
         GroupMember(peer, you = row.you, creator = row.idx == 0L, joined = row.joined, reachable = row.you || PeerId.of(row.peer_id) in near)
     }
     return Group(
-        summary = GroupSummary(header.name, header.members.toInt(), shown.count { it.reachable && !it.you }, membershipOf(header.membership)),
+        summary = GroupSummary(header.name, header.members.toInt(), shown.count { it.reachable && !it.you }, membershipOf(header.membership), colorOf(header.group_id)),
         yours = shown.any { it.you && it.creator },
         members = shown.sortedWith(compareByDescending<GroupMember> { it.creator }.thenBy { it.peer.nickname.orEmpty().lowercase() }.thenBy { it.peer.id.value }),
     )
 }
 
-internal fun Candidates.toDomain(near: Set<PeerId>, able: Set<PeerId>, members: Set<PeerId>): GroupCandidate {
+/** As their app said in the last session. */
+internal val Candidates.knowsGroups: Boolean
+    get() = capabilities?.let { PeerCapabilities(it.toInt()).has(PeerCapabilities.GROUPS) } == true
+
+internal fun Candidates.toDomain(near: Set<PeerId>, members: Set<PeerId>): GroupCandidate {
     val id = PeerId.of(peer_id)
     return GroupCandidate(
         peerOf(id.toDomain(), nickname, avatar_seed, last_seen, known = user_wrote == 1L, blocked = false, verified = verified),
         reachable = id in near,
         obstacle = when (id) {
             in members -> GroupCandidate.Obstacle.AlreadyIn
-            !in able -> GroupCandidate.Obstacle.NeedsUpdate
-            else -> null
+            else -> if (knowsGroups) null else GroupCandidate.Obstacle.NeedsUpdate
         },
     )
 }
+
+/** [Peer.colorIndex] is made the same way. */
+private fun colorOf(groupId: ByteArray): Int = groupId[0].toInt() and 7
 
 private fun membershipOf(state: String): GroupMembership = when (state) {
     GroupState.INVITED -> GroupMembership.Invited

@@ -26,6 +26,12 @@ internal sealed interface GroupJob {
     /** Say once more that this phone left. */
     data object Farewell : GroupJob
 
+    /** Open what came before Join. */
+    data class Open(override val chatId: Long) : OfGroup
+
+    /** Move the chains of the others behind what the database counts as had. */
+    data object CatchUp : GroupJob
+
     /** Write the chains of the others. */
     data object Store : GroupJob
     data object Sweep : GroupJob

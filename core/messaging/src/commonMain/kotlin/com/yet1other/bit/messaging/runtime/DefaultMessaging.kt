@@ -324,7 +324,8 @@ class DefaultMessaging(
     private val outboxLock = Mutex()
 
     private val groupEngine = Groups(
-        CoroutineScope(scope.coroutineContext + ownerDispatcher()), groupRows, groupKeys, vault,
+        // A turn that fails is the matter of whoever asked for it.
+        CoroutineScope(scope.coroutineContext + SupervisorJob(scope.coroutineContext[Job]) + ownerDispatcher()), groupRows, groupKeys, vault,
         nickname = { identities.own().first()?.nickname.orEmpty() },
         isBlocked = blocks::contains, clock, wall, random, outboxLock, reachable.asStateFlow(),
         enqueued = { id, peer -> deliveryNow()?.offer(DeliveryEvent.Enqueued(id, peer)) },
@@ -762,7 +763,7 @@ class DefaultMessaging(
     }
 
     private suspend fun UntilStored<PeerId, Pair<ProvenPeer, Long>>.put(peer: EstablishedPeer) =
-        put(peer.peer, ProvenPeer(peer.peer.toBytes(), peer.fingerprint, peer.noiseKey, peer.signingKey) to wall.nowEpochMs())
+        put(peer.peer, ProvenPeer(peer.peer.toBytes(), peer.fingerprint, peer.noiseKey, peer.signingKey, peer.capabilities.features) to wall.nowEpochMs())
 
     /** The rows and the event of a [send], in its turn with a block: that finds either no row, or one that delivery knows. [blocked]: the peer is. */
     private suspend fun <T> sending(blocked: T, send: suspend () -> T): T = outboxLock.withLock {

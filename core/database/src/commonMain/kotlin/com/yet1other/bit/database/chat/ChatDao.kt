@@ -18,8 +18,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
 
 /** Peers and their private chats. */
-/** Keys proven by a Noise handshake (ADR-029). */
-class ProvenPeer(val peerId: ByteArray, val fingerprint: ByteArray, val noiseKey: ByteArray, val signingKey: ByteArray)
+/** Keys proven by a Noise handshake (ADR-029), and what the peer's app knows, as it said there; null: leave what is stored. */
+class ProvenPeer(val peerId: ByteArray, val fingerprint: ByteArray, val noiseKey: ByteArray, val signingKey: ByteArray, val capabilities: Int? = null)
 
 interface ChatDao {
     /**
@@ -90,6 +90,7 @@ internal class DefaultChatDao(
             database.chatQueries.insertPeer(peer.peerId, nowMs, nowMs)
             database.chatQueries.touchPeer(nowMs, peer.peerId)
             database.chatQueries.setPeerKeys(peer.fingerprint, peer.noiseKey, peer.signingKey, peer.peerId)
+            peer.capabilities?.let { database.chatQueries.setCapabilities(it.toLong(), peer.peerId, peer.fingerprint) }
             database.verifiedQueries.endVerifiedOfOtherKeys(peer_id = peer.peerId, fingerprint = peer.fingerprint)
             if (!database.isBlocked(peer.peerId)) {
                 database.chatQueries.insertPrivateChat(peer.peerId, nowMs)
@@ -108,7 +109,10 @@ internal class DefaultChatDao(
     }
 
     override suspend fun markOpened(chatId: Long) = withContext(dispatchers.io) {
-        database.transaction { database.chatQueries.touch(chatId) }
+        database.transaction {
+            database.chatQueries.touch(chatId)
+            if (database.groupQueries.isUnseen(chatId).awaitAsOne()) database.groupQueries.seeInvitation(chatId)
+        }
     }
 
     override fun chatSummaries(): Flow<List<ChatSummaries>> =

@@ -30,7 +30,7 @@ A signed broadcast (header 30 B, signature 64 B). Payload:
 | 0x01 | TEXT | content | `81` sentAt(8), `82` text, `03` replyTo(16), `04` part(2: index, count 2..6) |
 | 0x81 | JOINED | content | `81` sentAt(8) |
 | 0x82 | LEFT | content | `81` sentAt(8) |
-| 0x83 | HAVE | state | `81` entries: index(1) counter(4) for each author |
+| 0x83 | HAVE | state | `81` entries: index(1) counter(4) for each author; the sender's own index: see below |
 
 - Every content kind may have `06` skipped(2 B, 1..1 040): the so many counters before this packet were never used (§3, start). Receivers count them as had.
 - **Unknown kind:** counted as had. Below 0x80 it is content and shown as "needs update"; from 0x80 on it is skipped in silence. An inner part that does not decode counts as had
@@ -41,6 +41,10 @@ A signed broadcast (header 30 B, signature 64 B). Payload:
   message the id of another one's, which would make phones that lack the other one drop it.
 - **HAVE** speaks only of the epoch it is encrypted in. The counter is the one up to which nothing is missing. Up to 24 authors fit 256 B, 75 fit 512 B, 177 fit 1 024 B; with more authors
   the ones that changed go first. Of two HAVEs of one member the higher state counter wins. A counter in it never goes down.
+- **In a HAVE the entry of its own sender** says something else: "nothing of mine up to this counter can be had any more". Left out when nobody needs it. Without any entry a HAVE says "nothing yet".
+  In SYNC_INVENTORY the own entry is what this phone wrote, as for everybody.
+- **A HAVE is a flood and ends after 7 relays**, while texts go on from neighbor to neighbor (§5): "Delivered to N" can stay lower than the truth. Not healed in this version; later a phone could hand on the last HAVE packet
+  of each member in SYNC_DATA, without a new layout.
 
 ## 2. Keys
 
@@ -67,13 +71,21 @@ A signed broadcast (header 30 B, signature 64 B). Payload:
   A message in a gap is opened by hashing from there. 36 B for each author instead of up to 2 048 keys in the key store.
 - **For the crypto review:** with one chain key at the gap, a key store taken within the 72 h of a gap opens everything of that author after the gap, not only the missing texts. We take that: the phone it is
   taken from has the ciphertexts for 72 h and the texts themselves in its database.
+- **No turn of the engine hashes more than 1 024 steps** of the chains of others: a packet handed over in a session, what waited for Join and the way behind a gap that was given up each go on in the next
+  turn. A counter counts only once its packet was opened: before Join one over 1 024 is dropped, and what is thrown away unopened moves nothing.
 - **At most 1 024 steps** from that place. A counter beyond it is dropped and counted; it comes again by sync, which goes in the order of the counters. Hashing starts only after the signature
   held, and nothing is stored before the AEAD opens. A member that lies costs 1 024 HMACs for each packet, and its share is 2 packets a second.
 - A gap older than 72 h is given up: the chain moves behind it, to the oldest packet of that author that is here.
+- **A gap that nobody can fill.** Somebody away for over 72 h lacks text 5, which is nowhere any more, and gets text 6. When a HAVE stops below the oldest own packet that is still kept, its author puts that place into its next
+  HAVE, at most once a minute. Receivers count everything of this author up to there as had, and the tick for text 6 comes. Only the author can say it, so a lie costs only the liar's own texts. More than 65 536 ahead is ignored, more than
+  1 024 at most once an hour. The price: for text 5 too the author now hears "had", as with every gap that is given up.
 - **One far jump.** Who was away for more than 72 h while an author wrote over 1 024 texts finds the missing ones in no cache, and would never reach the next one, above all when the creator is
   gone and no new epoch comes. So with a gap that was given up, or an author not heard for 72 h, one packet may be up to 65 536 steps ahead: at most once an hour for each author, on a background dispatcher, stored only if the AEAD opens.
 - **Own chain:** the key 16 steps ahead is in the key store before the first of the 16 counters is used. Then one transaction with text, counter and ciphertext, then the radio. A repeat sends the
   stored ciphertext and never encrypts again. The unused ones after a start are named with `skipped`, else no HAVE could pass them.
+- **An own text deleted before it was given to a link** does not go out. That a packet is given to a link is stored before it is. The keys of the old counters are gone, so the own texts after it, which did not go
+  out either, are encrypted anew under later counters (and get other ids); the first of them, or the next own packet, names all counters from the deleted text on as `skipped`. When a later text went out
+  already, or over 1 040 counters would be skipped, the deleted text goes out all the same: a gap nobody can name would hold up the ticks of everything after it for 72 h.
 - **The next own counter after a start** is the highest of: the reserved one, the last own one in the database + 1, and what HAVEs of members say of us + 1. A key store that is older than the database (restored, or a
   write that did not reach the disk) must never encrypt a second text with one key. A chain that is behind is hashed forward. A HAVE may move it by at most 1 024, once for each epoch and start: a member that
   lies costs us that much and no more.
@@ -106,7 +118,7 @@ Taken only from the creator's own session: 0x30, 0x31. From a joined member of t
 - Sizes: an entry is at most 102 B, 50 members 5.1 KB in 6 fragments. A change with one person is one packet of 512 B.
 - SYNC_DATA goes in the order of the counters. A packet in it is checked as one from the air, except for the 15 min; older than 72 h is dropped. Not acked: what is missing shows in the next inventory.
 
-**moreFeatures bit 10** (`PeerCapabilities.GROUPS = 0x40000`): "0x20 as here and 0x30 to 0x34". Only people whose last handshake had it can be invited. GROUP_ACK 0x21 is not used and stays reserved.
+**moreFeatures bit 10** (`PeerCapabilities.GROUPS = 0x40000`): "0x20 as here and 0x30 to 0x34". Only people whose last handshake had it can be invited; the bits of it are stored with the peer. GROUP_ACK 0x21 is not used and stays reserved.
 
 ## 6. What stops
 

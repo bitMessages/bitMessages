@@ -26,6 +26,8 @@ class GroupInnerTest {
         assertEquals(listOf(0, 1, 0), listOf(text.index, text.count, text.skipped))
         assertEquals(1L, text.sentAtMs)
         assertNull(text.replyTo)
+        assertEquals("83" + "8100", GroupInner.encode(GroupInner.Have(emptyMap())).toHex())
+        assertEquals(emptyMap(), ((GroupInner.decode("838100".hexToBytes()) as Decoded.Ok).value as GroupInner.Have).counters)
         assertEquals("83" + "810a" + "0000000005" + "02ffffffff", GroupInner.encode(GroupInner.Have(linkedMapOf(0 to 5L, 2 to 0xFFFF_FFFFL))).toHex())
         assertEquals("81" + "81080000000000000007" + "06020010", GroupInner.encode(GroupInner.Joined(7, skipped = 16)).toHex())
     }

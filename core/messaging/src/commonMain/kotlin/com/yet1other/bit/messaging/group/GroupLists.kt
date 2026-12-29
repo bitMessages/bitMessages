@@ -4,6 +4,7 @@ import com.yet1other.bit.crypto.Fingerprint
 import com.yet1other.bit.crypto.group.GroupEpochKeys
 import com.yet1other.bit.crypto.group.GroupIds
 import com.yet1other.bit.database.Group_member
+import com.yet1other.bit.database.group.ClosedEpoch
 import com.yet1other.bit.database.group.GroupAnswerEvent
 import com.yet1other.bit.database.group.GroupListRow
 import com.yet1other.bit.database.group.GroupMessageKind
@@ -20,6 +21,7 @@ import com.yet1other.bit.domain.outbox.OutboxTimeLimit
 import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.inner.GroupPayload
 import com.yet1other.bit.messaging.inner.InnerPayload
+import com.yet1other.bit.protocol.PeerCapabilities
 import com.yet1other.bit.protocol.SessionSendResult
 import com.yet1other.bit.transport.PeerId
 import kotlin.concurrent.Volatile
@@ -28,7 +30,13 @@ import kotlin.concurrent.Volatile
  * The lists of the groups and their keys (docs/drafts/2026-12-27-group-packets.md §4 to §6): what the creator changes and tells each member, and what a member takes from
  * the creator. Called in the turn of the engine.
  */
-internal class GroupLists(private val on: GroupContext, private val texts: GroupTexts, private val nickname: suspend () -> String) {
+internal class GroupLists(
+    private val on: GroupContext,
+    private val texts: GroupTexts,
+    private val nickname: suspend () -> String,
+    /** Runs a transaction that puts the event, if any, into the Outbox, and tells delivery of it. */
+    private val enqueueing: suspend (GroupAnswerEvent?, suspend () -> Unit) -> Unit,
+) {
 
     private val epochs get() = on.epochs
 
@@ -41,6 +49,21 @@ internal class GroupLists(private val on: GroupContext, private val texts: Group
     private class Telling(val eventId: MessageId, val to: PeerId, val revision: Long, val isWhole: Boolean, var tries: Int = 0, var nextAtMs: Long = 0)
 
     private val telling = LinkedHashMap<Stay, Telling>()
+
+    /** When a person last had the whole list sent, or a new epoch made, for an answer of theirs. Both go with the process: a start is no way for them to have more. */
+    private val whole = HashMap<Stay, Long>()
+    private val epochsFor = HashMap<Stay, Long>()
+
+    /** When an invitation that waits for its answer last changed. */
+    private val asked = HashMap<Long, Long>()
+
+    /** True once in [everyMs] for this [stay]. */
+    private fun HashMap<Stay, Long>.isTimeFor(stay: Stay, everyMs: Long): Boolean {
+        val now = on.clock.nowMs()
+        if (this[stay]?.let { now - it < everyMs } == true) return false
+        this[stay] = now
+        return true
+    }
 
     /** The events that wait for a DELIVERY_ACK, for whoever sorts the acks. */
     @Volatile
@@ -106,7 +129,7 @@ internal class GroupLists(private val on: GroupContext, private val texts: Group
     private suspend fun newPeople(members: Set<PeerId>, since: Long, free: Iterable<Int>): List<GroupPerson>? {
         if (members.isEmpty()) return emptyList()
         val rows = on.rows.peopleWithKeys(members.map { it.toBytes() })
-        if (rows.size != members.size || epochs.self in members || members.any { it !in heardAble }) return null
+        if (rows.size != members.size || epochs.self in members || rows.any { !knowsGroups(it.capabilities) }) return null
         return rows.zip(free) { row, index ->
             val noiseKey = checkNotNull(row.noise_key)
             val signingKey = checkNotNull(row.signing_key)
@@ -115,9 +138,7 @@ internal class GroupLists(private val on: GroupContext, private val texts: Group
         }
     }
 
-    /** Peers that said once, since the app started, that they know groups. */
-    @Volatile
-    var heardAble: Set<PeerId> = emptySet()
+    private fun knowsGroups(capabilities: Long?) = capabilities != null && PeerCapabilities(capabilities.toInt()).has(PeerCapabilities.GROUPS)
 
     private suspend fun takeOut(group: GroupNow, gone: List<Group_member>) {
         // Who left has a line of that, and an invitation nobody answered goes in silence.
@@ -139,9 +160,21 @@ internal class GroupLists(private val on: GroupContext, private val texts: Group
             group.chatId.takeIf { on.rows.change(it, list.row(keys.keyCheck, me = 0), emptySet(), lines, on.wall.nowEpochMs()) }
         }
         checkNotNull(done) { "a list of ours" }
-        // Nobody gets the key of an old epoch any more.
-        for (old in epochs.of(group.chatId)) if (old.epoch < list.epoch) epochs.eraseKey(old)
         on.soon(GroupJob.Tell(group.chatId), 0)
+        on.afterwards {
+            closeOld(group.chatId)
+            for (epoch in epochs.of(group.chatId)) if (!isWanted(epoch)) epochs.eraseKey(epoch)
+        }
+    }
+
+    /** Not only at the sweep: a creator can make many in an hour. */
+    private suspend fun closeOld(chatId: Long) = epochs.close(on.rows.closeOld(chatId))
+
+    /** Somebody may still need the key of [epoch] from its creator: nobody gets that of an old one, and it is kept for 72 h at the most. */
+    private fun isWanted(epoch: GroupEpoch): Boolean {
+        val group = epochs.group(epoch.chatId)
+        return group?.row?.epoch == epoch.epoch && on.wall.nowEpochMs() - epoch.sinceMs < GroupTexts.KEPT_MS &&
+            group.people.any { it.idx != 0L && it.has_revision < epoch.revision }
     }
 
     /** Somebody lacks the key, and it is erased here: one more epoch, at most one an hour. False: not now. */
@@ -260,7 +293,7 @@ internal class GroupLists(private val on: GroupContext, private val texts: Group
             telling.remove(stay)
             val group = epochs.refresh(stay.chatId) ?: continue
             val epoch = epochs.current(group) ?: continue
-            if (group.people.all { it.idx == 0L || it.has_revision >= epoch.revision }) epochs.eraseKey(epoch)
+            if (!isWanted(epoch)) on.afterwards { epochs.eraseKey(epoch) }
         }
         awaited = telling.values.mapTo(HashSet()) { it.eventId }
     }
@@ -274,6 +307,8 @@ internal class GroupLists(private val on: GroupContext, private val texts: Group
             return ack(from, answer.eventId)
         }
         when {
+            // They were added anew since they said it.
+            answer.declined && answer.revision < person.since -> Unit
             answer.declined -> {
                 takeOut(group, listOf(person))
                 on.rows.confirmed(group.chatId, person.idx.toInt(), person.since, epochs.group(group.chatId)?.row?.revision ?: return)
@@ -281,10 +316,12 @@ internal class GroupLists(private val on: GroupContext, private val texts: Group
             }
             answer.revision > group.row.revision -> {
                 val ahead = answer.revision - group.row.revision
-                if (ahead > MAX_AHEAD) return refused()
+                if (ahead > MAX_AHEAD || person.joined_epoch == null || !epochsFor.isTimeFor(Stay(person), RENEW_EVERY_MS)) return refused()
                 // An older self told them more: go on after that.
                 change(group, group.people.map { it.person() }, emptyList(), ahead)
             }
+            // What they were sent already goes on being repeated until they have it.
+            !whole.isTimeFor(Stay(person), WHOLE_EVERY_MS) -> Unit
             else -> {
                 telling[Stay(person)] = Telling(MessageId.of(on.random.next(MessageId.SIZE)), from, group.row.revision, isWhole = true)
                 on.soon(GroupJob.Tell(group.chatId), 0)
@@ -293,10 +330,8 @@ internal class GroupLists(private val on: GroupContext, private val texts: Group
         ack(from, answer.eventId)
     }
 
-    /** The creator keeps the key of an epoch for 72 h at the most. */
     suspend fun eraseOldKeys() {
-        val now = on.wall.nowEpochMs()
-        for (epoch in epochs.open) if (now - epoch.sinceMs >= GroupTexts.KEPT_MS) epochs.eraseKey(epoch)
+        for (epoch in epochs.open) if (!isWanted(epoch)) epochs.eraseKey(epoch)
     }
 
     // --- a member ----------------------------------------------------------------------------------------
@@ -315,15 +350,18 @@ internal class GroupLists(private val on: GroupContext, private val texts: Group
         }
         val group = epochs.byGroupId(groupId)
         if (group == null) return asked(from, invite, groupId, list, keys, me)
+        if (!group.isMember && on.isBlocked(from)) return refused()
         val row = group.row
         when {
             list.revision < row.revision -> askWholeList(from, group)
+            row.membership == GroupState.REMOVED && on.rows.goneSince(groupId) == me.since -> alreadyDeclined(from, invite, groupId)
             list.revision == row.revision -> {
                 // Of two lists with one number the first one stays.
                 if (!list.hash.contentEquals(row.list_hash) || !keys.keyCheck.contentEquals(row.key_check)) return refused()
                 if (epochs.isLost(group)) epochs.restore(group, keys, list.people)
                 ack(from, invite.eventId)
             }
+            isTooSoon(group) -> refused()
             else -> if (take(group, list, keys, invite.joined)) ack(from, invite.eventId) else refused()
         }
     }
@@ -332,10 +370,7 @@ internal class GroupLists(private val on: GroupContext, private val texts: Group
     private suspend fun asked(from: PeerId, invite: GroupPayload.Invite, groupId: ByteArray, list: GroupList, keys: GroupEpochKeys, me: GroupPerson) {
         if (on.isBlocked(from)) return refused()
         if (on.rows.goneSince(groupId) == me.since) {
-            // Declined or left, and the word of it did not get there.
-            ack(from, invite.eventId)
-            on.tell(from, GroupPayload.Answer(MessageId.of(on.random.next(MessageId.SIZE)), groupId, list.revision, declined = true))
-            return
+            return alreadyDeclined(from, invite, groupId)
         }
         val open = on.rows.openInvitations().values
         if (open.size >= MAX_OPEN || open.count { PeerId.of(it) == from } >= MAX_OPEN_OF_ONE) return refused()
@@ -347,8 +382,15 @@ internal class GroupLists(private val on: GroupContext, private val texts: Group
         if (chat != null) ack(from, invite.eventId)
     }
 
+    /** Declined or left, and the word of it did not get there. */
+    private suspend fun alreadyDeclined(from: PeerId, invite: GroupPayload.Invite, groupId: ByteArray) {
+        ack(from, invite.eventId)
+        on.tell(from, GroupPayload.Answer(MessageId.of(on.random.next(MessageId.SIZE)), groupId, invite.revision, declined = true))
+    }
+
     suspend fun updated(from: PeerId, update: GroupPayload.KeyUpdate) {
         val group = epochs.byGroupId(update.groupId)
+        if (group?.isMember != true && on.isBlocked(from)) return refused()
         val creator = group?.people?.first()
         val isOut = update.base == null && update.key == null
         if (group == null || creator == null) {
@@ -366,12 +408,8 @@ internal class GroupLists(private val on: GroupContext, private val texts: Group
             when {
                 row.membership == GroupState.REMOVED -> Unit
                 update.revision <= row.revision -> return askWholeList(from, group)
-                // Taken back before it was answered: nothing here is worth keeping.
-                row.membership == GroupState.INVITED && !on.rows.hasTexts(group.chatId) -> {
-                    on.rows.leave(group.chatId, answer = null, on.wall.nowEpochMs())
-                    epochs.forget(group.chatId)
-                    forget(group.chatId)
-                }
+                // Taken back before it was answered.
+                row.membership == GroupState.INVITED -> end(group, answer = null, update.revision)
                 else -> {
                     on.rows.removed(
                         group.chatId, update.revision, line(GroupMessageKind.REMOVED, by = creator.person(), people = listOf(LinePerson(null, null))), on.wall.nowEpochMs(),
@@ -390,8 +428,12 @@ internal class GroupLists(private val on: GroupContext, private val texts: Group
         val keys = update.key?.let { GroupEpochKeys.of(update.groupId, update.epoch, it) }
         val fits = list.isSound && list.hash.contentEquals(update.listHash) && (keys?.keyCheck ?: row.key_check).contentEquals(update.keyCheck) &&
             (keys != null) == (update.epoch > row.epoch) && list.people.any { it.fingerprint.contentEquals(epochs.own.fingerprint) }
+        if (fits && isTooSoon(group)) return refused()
         if (fits && take(group, list, keys, update.joined)) ack(from, update.eventId) else askWholeList(from, group)
     }
+
+    /** Until the question is answered a change is taken once in 10 s; the creator says the last one again. */
+    private fun isTooSoon(group: GroupNow) = group.row.membership == GroupState.INVITED && asked[group.chatId]?.let { on.clock.nowMs() - it < ASKED_EVERY_MS } == true
 
     /** Takes a newer list that was checked. [keys]: of its epoch; null: the same as before. */
     private suspend fun take(group: GroupNow, list: GroupList, keys: GroupEpochKeys?, joined: Set<Int>): Boolean {
@@ -400,10 +442,11 @@ internal class GroupLists(private val on: GroupContext, private val texts: Group
         val creator = list.people.first()
         // Taken out and added again: the user is asked again.
         val isAnew = row.membership == GroupState.REMOVED || me.since != group.people.first { it.idx.toInt() == group.me }.since
-        val lines = if (isAnew) listOf(line(GroupMessageKind.INVITED, by = creator, people = listOf(LinePerson(null, null)))) else changes(group, list, creator)
+        // Before Join only the question itself stands in the chat.
+        val lines = if (isAnew && row.membership != GroupState.INVITED) listOf(line(GroupMessageKind.INVITED, by = creator, people = listOf(LinePerson(null, null)))) else if (row.membership == GroupState.INVITED) emptyList() else changes(group, list, creator)
         val isNewEpoch = list.epoch > row.epoch
         val keyCheck = keys?.keyCheck ?: row.key_check
-        if (!isNewEpoch && (!keyCheck.contentEquals(row.key_check) || isAnew)) return false
+        if (!isNewEpoch && (!keyCheck.contentEquals(row.key_check) || isAnew) || !isNext(group, list)) return false
         val write = suspend {
             group.chatId.takeIf {
                 on.rows.change(
@@ -416,7 +459,26 @@ internal class GroupLists(private val on: GroupContext, private val texts: Group
         } else {
             write()?.also { epochs.refresh(it) }
         }
-        return done != null
+        if (done == null) return false
+        if (isAnew || row.membership == GroupState.INVITED) asked[group.chatId] = on.clock.nowMs()
+        if (isNewEpoch) on.afterwards { closeOld(group.chatId) }
+        return true
+    }
+
+    /**
+     * An (index, since) is one person with one set of keys for ever: what the creator signed is then what this phone uses. Somebody new came after the list that is
+     * here; one of a group this phone was taken out of may have come before that.
+     */
+    private suspend fun isNext(group: GroupNow, list: GroupList): Boolean {
+        val known = on.rows.everybody(group.chatId).associateBy { it.idx.toInt() to it.since }
+        val last = if (group.row.membership == GroupState.REMOVED) 0 else group.row.revision
+        return list.people.all { person ->
+            when (val here = known[person.index to person.since]) {
+                null -> person.since > last
+                else -> here.epoch_to == null && here.nickname == person.nickname && here.fingerprint.contentEquals(person.fingerprint) &&
+                    here.noise_key.contentEquals(person.noiseKey) && here.signing_key.contentEquals(person.signingKey)
+            }
+        }
     }
 
     /** What the creator changed, as lines of the chat. */
@@ -457,23 +519,36 @@ internal class GroupLists(private val on: GroupContext, private val texts: Group
         return true
     }
 
-    /** Returns what the creator is to hear, when it is stored in the Outbox. */
-    suspend fun leave(chatId: Long): GroupAnswerEvent? {
-        val group = epochs.group(chatId) ?: return null
+    /** Decline too. */
+    suspend fun leave(chatId: Long) {
+        val group = epochs.group(chatId) ?: return
         val now = on.wall.nowEpochMs()
         val answer = if (group.isMine || group.row.membership == GroupState.REMOVED || on.isBlocked(group.creator)) null else {
             val id = MessageId.of(on.random.next(MessageId.SIZE))
             val payload = InnerPayload.encode(GroupPayload.Answer(id, group.row.group_id, group.row.revision, declined = true))
             GroupAnswerEvent(id.toBytes(), group.creator.toBytes(), payload, now + OutboxTimeLimit.inWholeMilliseconds)
         }
-        on.rows.leave(chatId, answer, now)
-        epochs.forget(chatId)
-        forget(chatId)
-        return answer
+        end(group, answer, group.row.revision)
+    }
+
+    /** The group goes from this phone; an open question of one it was in before goes back to that. */
+    private suspend fun end(group: GroupNow, answer: GroupAnswerEvent?, revision: Long) {
+        val now = on.wall.nowEpochMs()
+        var closed: List<ClosedEpoch>? = null
+        enqueueing(answer) {
+            closed = on.rows.goBack(group.chatId, revision, answer, now)
+            if (closed == null) on.rows.leave(group.chatId, answer, now)
+        }
+        closed?.let {
+            epochs.refresh(group.chatId)
+            epochs.close(it)
+        } ?: epochs.forget(group.chatId)
+        forget(group.chatId)
     }
 
     private fun forget(chatId: Long) {
-        telling.keys.removeAll { it.chatId == chatId }
+        listOf(telling.keys, whole.keys, epochsFor.keys).forEach { all -> all.removeAll { it.chatId == chatId } }
+        asked.remove(chatId)
         awaited = telling.values.mapTo(HashSet()) { it.eventId }
         texts.forget(chatId)
         on.forget(chatId)
@@ -513,6 +588,8 @@ internal class GroupLists(private val on: GroupContext, private val texts: Group
         /** What an answer can move the numbers of a list by. */
         const val MAX_AHEAD = 1_000L
         const val RENEW_EVERY_MS = 3_600_000L
+        const val WHOLE_EVERY_MS = 300_000L
+        const val ASKED_EVERY_MS = 10_000L
         const val ASK_AGAIN_MS = 600_000L
 
         /** The biggest is 6 packets. */

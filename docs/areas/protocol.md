@@ -316,7 +316,8 @@
   database as well, and from what the others say they have of us: `GroupFaultSimTest` counts every key that `SimNode.groupSaid` used, look there when a send changes.
 - 2026-12-27 (groups): the texts go on from neighbor to neighbor in sessions, over any distance. "What I have" is a flood, and ends after 7 relays: from further away no tick comes, while
   the text is there. The links make fewer ways than the ranges: a grid of 4 x 4 phones that each hear 4 others became a comb with 9 links between two corners.
-- 2026-12-27 (groups): two phones that hear each other over a third have no session until somebody writes, so `able` lacks them, and "New group" says that they need an update.
+- 2026-12-27 (groups): two phones that hear each other over a third have no session until somebody writes, so nothing is known of their app. What a session said is stored
+  (`peer.capabilities`), and while the picker is collected `GroupMessaging.meet` begins sessions with those in reach who never said it, three at a time.
 - 2026-12-27 (groups): measured with the real packets in the simulated air (`GroupCrowdSimTest.crowd`; no time for cryptography, no contention on the radio), 16 and 50 members: everybody
   asked after 4 and 28 s, 10 texts everywhere after 3 and 3 s, all ticks after 14 and 8 s more with 31 and 60 packets, a new epoch everywhere after 4 and 12 s.
 

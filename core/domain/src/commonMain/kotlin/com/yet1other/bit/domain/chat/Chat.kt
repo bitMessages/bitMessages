@@ -41,7 +41,10 @@ data class ChatSummary(
     val archived: Boolean = false,
     /** Shows the muted icon and keeps an archived chat archived when the peer writes (notifications come in M8). */
     val muted: Boolean = false,
-    /** Messages from the peer since the chat was last on screen with its newest messages (task 6). */
+    /**
+     * Messages from the peer since the chat was last on screen with its newest messages (task 6). Of a group with an open invitation: 1 until
+     * [ChatRepository.markOpened], also when somebody is invited again; after Join its texts count as in every chat.
+     */
     val unread: Int = 0,
     /** Null only in Saved messages and in a group: the repository names every private chat's peer, also before the first announce. */
     val peer: Peer? = null,

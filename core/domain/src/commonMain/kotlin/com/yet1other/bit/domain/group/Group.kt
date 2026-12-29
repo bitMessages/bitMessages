@@ -14,6 +14,8 @@ data class GroupSummary(
     /** Other members this phone can reach now, over any number of hops. */
     val reachable: Int,
     val membership: GroupMembership,
+    /** The color of the avatar: the first byte of the group's id mod 8, the same on every phone. */
+    val colorIndex: Int,
 ) {
     /** Without the name: logs may print it. */
     override fun toString(): String = "GroupSummary(***)"
