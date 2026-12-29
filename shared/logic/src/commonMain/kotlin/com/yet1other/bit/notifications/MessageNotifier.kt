@@ -136,7 +136,7 @@ internal class MessageNotifier(
                 // Before anything suspends: the app may leave the front meanwhile, and these must not count as new then.
                 if (now.inFront) before = now.unread()
                 val words = Words(
-                    label = texts.newMessage(),
+                    labels = texts.hidden(),
                     actions = texts.actions(),
                     media = now.mediaTexts(),
                     invitations = now.invitationTexts(),
@@ -171,7 +171,7 @@ internal class MessageNotifier(
 
     /** Everything an update needs that is read before it. [textShows]: see [MessageNotificationPresenter.showsText]. */
     private class Words(
-        val label: String,
+        val labels: HiddenLabels,
         val actions: ActionLabels,
         val media: Map<ChatId, String>,
         val invitations: Map<ChatId, String>,
@@ -247,7 +247,8 @@ internal class MessageNotifier(
                 notificationName(group, last?.author?.name)
             },
             text = text,
-            label = words.label,
+            invitation = group?.membership == GroupMembership.Invited,
+            labels = words.labels,
             textOnLockScreen = textOnLockScreen,
             // Nobody answers or confirms what they cannot see (ADR-058).
             answers = last?.takeIf { text != null && words.textShows && !it.needsUpdate && (group == null || group.membership == GroupMembership.Member) }?.key,

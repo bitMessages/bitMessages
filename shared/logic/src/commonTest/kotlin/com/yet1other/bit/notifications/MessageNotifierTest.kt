@@ -53,7 +53,7 @@ class MessageNotifierTest {
 
     private lateinit var notifier: MessageNotifier
     private val texts = object : NotificationTexts {
-        override suspend fun newMessage() = label.await()
+        override suspend fun hidden() = HiddenLabels(message = label.await(), invitation = "Invitation to a group")
         override suspend fun voiceMessage(length: String) = "Voice message, $length"
         override suspend fun needsUpdate() = "Update bitMessages to open this"
         override suspend fun photoMessage(caption: String) = "Photo:$caption"
@@ -452,6 +452,18 @@ class MessageNotifierTest {
         inputs.update { it.copy(textOnLockScreen = true) }
         assertEquals(listOf<String?>("hello", "\u2068Sam\u2069 #3F2A invites you to a group"), presenter.log.takeLast(2).map { it.text })
         assertEquals(listOf(MessageKey("hello"), null), presenter.log.takeLast(2).map { it.answers })
+    }
+
+    /** The name stays, as for every hidden text, and a group can be called like a person. */
+    @Test
+    fun aHiddenInvitationSaysThatItIsOne() = runTest {
+        start()
+        inputs.update { it.copy(locked = true) }
+        val invitation = group(unread = 1, membership = GroupMembership.Invited, text = null)
+        chats(invitation.copy(group = invitation.group?.copy(name = "Alex #3F2A")), group(unread = 1).copy(id = ALEX))
+        val (invited, message) = presenter.log
+        assertEquals(listOf("\u2068Alex #3F2A\u2069", null, "Invitation to a group"), listOf(invited.name, invited.text, invited.label))
+        assertEquals("New message", message.label)
     }
 
     @Test

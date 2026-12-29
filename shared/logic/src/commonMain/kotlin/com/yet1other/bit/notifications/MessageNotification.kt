@@ -14,8 +14,9 @@ data class MessageNotification(
     val name: String,
     /** The newest message, or the words for an invitation to a group, or null when it may not be shown now: [label] stands in its place. */
     val text: String?,
-    /** "New message": in place of the text here, and on a lock screen that hides it. */
-    val label: String,
+    /** An open invitation to a group: its [name] is what somebody called the group, so [label] says what this is. */
+    val invitation: Boolean,
+    val labels: HiddenLabels,
     /** The user lets the text show while the phone is locked. */
     val textOnLockScreen: Boolean,
     /**
@@ -32,6 +33,9 @@ data class MessageNotification(
     /** False: only what is shown changed, so no sound and no banner. */
     val alert: Boolean,
 ) {
+    /** In place of the text here, and on a lock screen that hides it. */
+    val label: String get() = if (invitation) labels.invitation else labels.message
+
     /** Logs never print who writes or what. */
     override fun toString(): String = "MessageNotification(***)"
 }
