@@ -2,9 +2,9 @@
 CREATE TABLE identity (
     id INTEGER NOT NULL PRIMARY KEY CHECK (id = 1),
     nickname TEXT,
-    created_at INTEGER NOT NULL,
     -- Your avatar (ADR-055 §3); NULL = the default of your key.
-    avatar_seed INTEGER
+    avatar_seed INTEGER,
+    created_at INTEGER NOT NULL
 );
 
 -- Written once, by onboarding (C1), when the person taps Start (ADR-005).

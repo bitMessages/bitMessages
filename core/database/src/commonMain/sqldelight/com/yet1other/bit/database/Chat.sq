@@ -5,16 +5,16 @@ CREATE TABLE peer (
     fingerprint BLOB,
     noise_key BLOB,
     signing_key BLOB,
-    nickname TEXT,
-    last_seen INTEGER NOT NULL,
-    -- The announce the nickname and the avatar came from, and the avatar as received (3 bytes, unchecked; NULL before
-    -- the first); ADR-055. Read and written in Peer.sq.
-    announce_seq INTEGER,
-    avatar_seed INTEGER,
     -- When the user verified these keys (ADR-013); NULL: not. Read and written in Verified.sq.
     verified_at INTEGER,
     -- What the peer's app knew in the last session (`PeerCapabilities.features`); NULL: not heard since then.
     capabilities INTEGER,
+    nickname TEXT,
+    -- The avatar as received (3 bytes, unchecked; NULL before the first), and the announce that it and the nickname came from; ADR-055. Read and
+    -- written in Peer.sq.
+    avatar_seed INTEGER,
+    announce_seq INTEGER,
+    last_seen INTEGER NOT NULL,
     CHECK (length(peer_id) = 8),
     CHECK ((noise_key IS NULL) = (signing_key IS NULL))
 );
@@ -24,21 +24,20 @@ CREATE TABLE chat (
     kind TEXT NOT NULL,
     peer_id BLOB UNIQUE REFERENCES peer(peer_id),
     last_activity INTEGER NOT NULL,
-    -- Read receipts (ADR draft 2026-12-11): this phone's read mark, the newest message from the peer
-    -- seen on screen, and whether it is still owed to the peer (1 until a packet carrying it was hop-acked).
-    read_up_to BLOB,
-    read_owed INTEGER NOT NULL DEFAULT 0,
     -- 1 once the user sent a message in this private chat; deleting messages never clears it (known peers).
     user_wrote INTEGER NOT NULL DEFAULT 0,
+    -- 1 for good once the user opened this private chat, pinned, archived or muted it, wrote a draft in it, or it had
+    -- a message. At 0 it goes with its peer 30 days after that was last seen (Peer.sq, ADR-055 §7.6).
+    touched INTEGER NOT NULL DEFAULT 0,
     -- C2: the Pinned section, the Archived page, and muted (keeps a chat archived; notifications come with
     -- M8). An archived chat is never pinned.
     pinned INTEGER NOT NULL DEFAULT 0,
     archived INTEGER NOT NULL DEFAULT 0,
     muted INTEGER NOT NULL DEFAULT 0,
-    -- 1 for good once the user opened this private chat, pinned, archived or muted it, wrote a draft in it, or it had
-    -- a message. At 0 it
-    -- goes with its peer 30 days after that was last seen (Peer.sq, ADR-055 §7.6).
-    touched INTEGER NOT NULL DEFAULT 0,
+    -- Read receipts (ADR draft 2026-12-11): this phone's read mark, the newest message from the peer
+    -- seen on screen, and whether it is still owed to the peer (1 until a packet carrying it was hop-acked).
+    read_up_to BLOB,
+    read_owed INTEGER NOT NULL DEFAULT 0,
     CHECK ((kind = 'PRIVATE') = (peer_id IS NOT NULL))
 );
 
