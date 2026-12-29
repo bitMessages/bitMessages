@@ -334,3 +334,8 @@
   it, and messages wait up to 5 s for the fallback (simulation, also before this task). Reproduced with fixed keys:
   `TwoNodeSimTest.aDuplicateLinkClosedBeforeItsReplacementIsReadyKeepsTheSession` (seed 11, `@Ignore`d; about 18 of
   60 seeds on a reconnect). The link manager closes the losing duplicate while the winner is GattReady, not Ready.
+- 2026-12-29 (groups): GROUP_ANSWER "send me the whole list" names the revision the member has. When that is newer than what the creator knew (the ack was still on its way), the creator
+  sends the difference from there: the whole list needs the key of the epoch, which is erased by then, and a new epoch comes once an hour at most.
+- 2026-12-29 (groups): the floor is said only after `GroupDao.lose` wrote for each member who joined what they never had. Whatever makes a member count own texts as had without
+  having them must go through it, else "Delivered" is a lie. Not covered: a member that gives up a gap by itself before this phone heard a HAVE with the gap in it.
+- 2026-12-29 (groups): `GroupRepository` and the engine take an avatar as 3 bytes; only `core:data` looks into them. A change of the list has one more field to compare in `changes`.
