@@ -56,6 +56,7 @@ import com.yet1other.bit.resources.AppTheme
 import com.yet1other.bit.resources.AppTokens
 import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.chat_body_needs_update
+import com.yet1other.bit.resources.groups_row_invitation
 import com.yet1other.bit.resources.home_preview_voice
 import com.yet1other.bit.resources.ic_arrow_back
 import com.yet1other.bit.resources.ic_block
@@ -91,8 +92,10 @@ import com.yet1other.bit.ui.common.SectionHeader
 import com.yet1other.bit.ui.common.fileText
 import com.yet1other.bit.ui.common.markedText
 import com.yet1other.bit.ui.common.peerNameSpoken
+import com.yet1other.bit.ui.common.peerNameText
 import com.yet1other.bit.ui.common.photoText
 import com.yet1other.bit.ui.common.rememberAppMotion
+import com.yet1other.bit.ui.screens.groups.GroupAvatar
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -267,7 +270,7 @@ private fun HitRow(hit: SearchComponent.ChatHit, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = if (hit.line != null || hit.blocked) RowHeight else PersonRowHeight)
+            .heightIn(min = if (hit.line != null || hit.blocked || hit.invitation) RowHeight else PersonRowHeight)
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -275,6 +278,9 @@ private fun HitRow(hit: SearchComponent.ChatHit, onClick: () -> Unit) {
     ) {
         if (hit.kind == ChatKind.Saved) {
             SavedAvatar(size = AvatarSize.Medium)
+        } else if (hit.group != null) {
+            val near = painterResource(Res.drawable.ic_reach_nearby)
+            GroupAvatar(hit.group!!, hit.colorIndex, AvatarSize.Medium, badge = if (hit.nearby) ({ AvatarBadge(near, size = 18.dp) }) else null)
         } else {
             PeerAvatar(
                 avatar = hit.avatar,
@@ -293,7 +299,7 @@ private fun HitRow(hit: SearchComponent.ChatHit, onClick: () -> Unit) {
             val name = hit.name
             if (name == null) {
                 Text(
-                    text = stringResource(Res.string.saved_title),
+                    text = hit.group?.let { markedText(it, hit.nicknameMatch) } ?: AnnotatedString(stringResource(Res.string.saved_title)),
                     style = MaterialTheme.typography.bodyLarge,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -310,7 +316,16 @@ private fun HitRow(hit: SearchComponent.ChatHit, onClick: () -> Unit) {
                 )
             }
             if (hit.blocked) BlockedLine()
-            hit.line?.takeUnless { hit.blocked }?.let { line ->
+            if (hit.invitation) {
+                Text(
+                    text = stringResource(Res.string.groups_row_invitation),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            hit.line?.takeUnless { hit.blocked || hit.invitation }?.let { line ->
                 Text(
                     // The same words as on the Chats row.
                     text = when {
@@ -325,7 +340,7 @@ private fun HitRow(hit: SearchComponent.ChatHit, onClick: () -> Unit) {
                         }
                         else -> hit.voice?.let { AnnotatedString(stringResource(Res.string.home_preview_voice, it)) }
                             ?: markedText(line, hit.lineMatch)
-                    },
+                    }.let { said -> hit.author?.let { AnnotatedString("${peerNameText(it)}: ") + said } ?: said },
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.onSurfaceVariant,
                     maxLines = 1,
