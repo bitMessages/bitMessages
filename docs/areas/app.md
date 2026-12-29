@@ -177,6 +177,10 @@
 - 2026-12-29: a notification of a group is answered only while you are a member; `MessageActions` checks it once more. An invitation has a text and no actions.
 - 2026-12-29: a seeded group in a test database needs your real fingerprint in its list, or the core throws at the first change of the group.
 - 2026-12-29: `FloatingTitlePill` keeps the words of its second line at large text.
+- 2026-12-29: Decompose gives the back callbacks of everything inside panels or a slot one more priority than the default, so a slot beside panels loses Back to an open search of a chat. A page over panels needs its own `BackCallback` with a higher priority, and the same one in `AppPageSlot(backPriority)`.
+- 2026-12-29: `AppPageSlot` outside `AppChildPanels` does not know about two panes: provide `LocalTwoPanes` there.
+- 2026-12-29: a dialog that is restored is drawn before the header of its chat: what its words need goes in its config.
+- 2026-12-29: `openChat` of the Chats panel closes New group and the question before leaving, whatever was typed.
 
 ## Open items
 - 2026-12-26: Open: an app that is left before its first frame gets no service (Android refuses), and the mesh still starts and is frozen with its radio on. With work in the background off, core:data could help: in the 30 s after a leave the wish is Keep, not Run.
