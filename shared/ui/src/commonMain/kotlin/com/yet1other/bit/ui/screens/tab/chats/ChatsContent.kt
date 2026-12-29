@@ -170,12 +170,12 @@ import com.yet1other.bit.ui.common.LocalFloatingBarInsets
 import com.yet1other.bit.ui.common.NetworkChip
 import com.yet1other.bit.ui.common.NetworkChipDefaults
 import com.yet1other.bit.ui.common.NotSavedEffect
+import com.yet1other.bit.ui.common.WindowFocusLostEffect
 import com.yet1other.bit.ui.common.frostedBar
 import com.yet1other.bit.ui.common.rememberAppMotion
 import com.yet1other.bit.ui.screens.tab.chats.component.ChatRow
 import com.yet1other.bit.ui.screens.tab.chats.component.SwipeAction
 import com.yet1other.bit.ui.screens.tab.chats.component.UnreadBadge
-import com.yet1other.bit.ui.screens.tab.chats.component.WindowFocusLostEffect
 import com.yet1other.bit.ui.screens.tab.chats.component.WipeSnackbar
 import com.yet1other.bit.ui.screens.tab.chats.component.WipeTitle
 import com.yet1other.bit.ui.screens.tab.chats.component.WipeTitleStyle

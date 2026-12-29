@@ -176,23 +176,6 @@ internal val WipeTitleStyle: TextStyle
 private const val LONG_PRESS_MILLIS = 500L
 
 /**
- * Calls [onLost] when the window loses the focus it had, which on Android is all that tells of the notification shade
- * over the app. A window that has no focus yet, as after a rotation, has lost nothing.
- */
-@Composable
-internal fun WindowFocusLostEffect(onLost: () -> Unit) {
-    val window = LocalWindowInfo.current
-    val lost by rememberUpdatedState(onLost)
-    LaunchedEffect(window) {
-        var had = false
-        snapshotFlow { window.isWindowFocused }.collect { focused ->
-            if (had && !focused) lost()
-            had = focused
-        }
-    }
-}
-
-/**
  * What the countdown from the title says, over the tab bar: the seconds with Cancel, then "Nothing erased". A swipe on
  * the countdown is a Cancel too. [touchRefused] says instead why the press on the title did nothing.
  *
