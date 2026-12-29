@@ -183,7 +183,7 @@ started again at version 1, and its migrations are gone.
   a new column of a message that a list reads is worth a table of its own.
 - `DatabaseOpening` is the whole launch table. `openDatabase` (core:data) makes a key only when there is no file; a key that is locked or missing never leads to a new one over a file.
 - Android's default error handler deletes a file it calls corrupt, and a wrong key looks the same as damage (NOTADB). Ours deletes nothing. NOTADB does not pass by waiting.
-- Zetetic's pool sets `synchronous` to NORMAL when it turns WAL on, so FULL is set in `onConfigure`. On iOS `fsync` is the plain one, without F_FULLFSYNC, as before.
+- Zetetic's pool sets `synchronous` to NORMAL when it turns WAL on, so FULL is set in `onConfigure`.
 - SQLiter puts the text of a failed statement into its errors and log, so a key never goes through `PRAGMA key`; it goes in with `sqlite3_key`.
 - Two SQLite in one program are the danger: with the system's one the key call is ignored and the file is plain. `core/database/check-no-system-sqlite.sh` looks at what a
   binary links; `NativeCipherTest` and the header check look at the file.
@@ -194,3 +194,18 @@ started again at version 1, and its migrations are gone.
 - The file can give space back (`auto_vacuum = INCREMENTAL`), but only when asked: `PRAGMA incremental_vacuum`, then a checkpoint. The pragma frees one page a step, so read it to
   its end, in a transaction, which puts it on the connection that writes. A file chooses the mode before its first page, so before WAL: on Apple by a flag of the library, on
   Android in the hook after the key. Measured on the simulator (2 runs of 12 rounds, medians): a small message costs the same within the noise (+2 %, -3 %), a row of 8 KB +7 % (0.01 ms), its delete +5 to 7 %.
+
+### Our SQLite on Apple beside the system's (2026-12-29)
+`PRAGMA compile_options`, the pragmas and the limits of our build (3.55.0) and of the system's library in the iOS simulator and on macOS (3.54.0), compared by a small C program. Not read
+on an iPhone. Compare again with each new SQLCipher.
+- Same on purpose: `checkpoint_fullfsync` = 1 (our flag). A checkpoint waits for the drive before the WAL starts anew. `fullfsync` = 0 in both: a commit is a plain `fsync` of the WAL, so a
+  power loss can take the last commits, but not harm the file.
+- Stronger with us: `synchronous` in WAL is FULL (system: NORMAL), because a commit comes before the radio (ADR-009). `THREADSAFE` 1 (system: 2), since a pool shares the connections.
+  `secure_delete` is ON (system: FAST), set by SQLCipher. `TEMP_STORE` 2: nothing temporary on the disk in the clear.
+- Chosen by us: `auto_vacuum` INCREMENTAL (system: NONE), to give space back. No `LOCKING_STYLE`: it is for network volumes.
+- SQLite's or SQLCipher's own defaults, kept, since nothing of ours needs Apple's value: a cache of 2 MB a connection (system on iOS: 128 pages, 512 KB; on macOS 2000 pages) and its spill;
+  `journal_size_limit` -1 (system: 32 KB), so `app.db-wal` keeps its largest size (about 4 MB, more after a large transaction) until `wal_checkpoint(TRUNCATE)` or the last close;
+  `legacy_alter_table` 0 (system: 1), as on Android, so a migration with RENAME also changes what refers to the table; a statement binds 32 766 values (system: 500 000; we send 999
+  at most); smaller limits for a text or BLOB (1 GB) and larger ones for function arguments, pages and mmap, which is off in both; lookaside, statement journal, memory statistics and mutex kind, which are matters of speed.
+- Not there, and not used: FTS, R-Tree, session, snapshot, math functions, URI names by default, `UPDATE ... LIMIT`, the statistics tables, the checks of wrong API calls (`API_ARMOR`),
+  and the bug compatibility of Apple. `DEFENSIVE` is off (system: on): it stops SQL from outside from harming the file, and all SQL here is ours.

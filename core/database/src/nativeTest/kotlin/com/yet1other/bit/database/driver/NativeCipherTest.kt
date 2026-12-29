@@ -77,7 +77,7 @@ class NativeCipherTest {
     @Test
     fun everyConnectionHasTheCipherTheForeignKeysAndTheFullSync() = runTest {
         val driver = nativeDriver(folder, testKey())
-        fun asked() = listOf("cipher_version", "foreign_keys", "journal_mode", "synchronous", "auto_vacuum").map { driver.one("PRAGMA $it") }
+        fun asked() = listOf("cipher_version", "foreign_keys", "journal_mode", "synchronous", "auto_vacuum", "checkpoint_fullfsync").map { driver.one("PRAGMA $it") }
 
         val reader = asked()
         val writer = AppDatabase(driver).transactionWithResult { asked() }
@@ -85,7 +85,7 @@ class NativeCipherTest {
 
         for (connection in listOf(reader, writer)) {
             assertTrue(connection.first().orEmpty().startsWith("4."), "$connection")
-            assertEquals(listOf<String?>("1", "wal", "2", "2"), connection.drop(1))
+            assertEquals(listOf<String?>("1", "wal", "2", "2", "1"), connection.drop(1))
         }
     }
 
