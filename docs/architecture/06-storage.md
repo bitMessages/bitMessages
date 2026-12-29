@@ -8,9 +8,9 @@ database: identity keys, group epoch keys, sender chain keys, file keys and the 
 
 | Table | Key | Main columns | Milestone |
 |---|---|---|---|
-| `identity` | singleton | nickname, status_text, avatar_file, avatar_seed (NULL = the default of the key, ADR-055), created_at | M1 |
-| `peer` | peer_id (8 B) | fingerprint (32 B; from an announce or a handshake, only `noise_key` says proven), noise_key, signing_key, nickname, first_seen, last_seen, announce_seq, avatar_seed (ADR-055); verified_at (schema 19: null, or when this person was verified; written only when the whole fingerprint matches and they are not blocked; null again when a session proves other keys, while the row keeps its first ones, [ADR-013](adr/013-verification.md)); capabilities (schema 20: what the peer's app knew in the last session, null: not heard; what is sent now asks the session, this is for who can be invited to a group); favorite, they_favorite, status_text and fast_paired come with their first reader (M5) | M1 |
-| `chat` | chat_id | kind (PRIVATE, GROUP, LIVE, SAVED), peer_id?, pinned, archived, muted, unread, last_activity, hidden_at (Undo), read_up_to, read_owed (ADR-035), user_wrote (1 once the user sent a message here; deletes never clear it; the known-peer rule) | M1 |
+| `identity` | singleton | nickname, avatar_seed (NULL = the default of the key, ADR-055), created_at | M1 |
+| `peer` | peer_id (8 B) | fingerprint (32 B; from an announce or a handshake, only `noise_key` says proven), noise_key, signing_key, nickname, last_seen, announce_seq, avatar_seed (ADR-055); verified_at (schema 19: null, or when this person was verified; written only when the whole fingerprint matches and they are not blocked; null again when a session proves other keys, while the row keeps its first ones, [ADR-013](adr/013-verification.md)); capabilities (schema 20: what the peer's app knew in the last session, null: not heard; what is sent now asks the session, this is for who can be invited to a group) | M1 |
+| `chat` | chat_id | kind (PRIVATE, GROUP, LIVE, SAVED), peer_id?, pinned, archived, muted, last_activity, hidden_at (Undo), read_up_to, read_owed (ADR-035), user_wrote (1 once the user sent a message here; deletes never clear it; the known-peer rule) | M1 |
 | `private_message` | message_id (16 B) | chat_id, sender (null = me, else the 8 B peer_id), sender_seq, sent_at, received_at, sort_key, body, reply_to (16 B id of the quoted message, same chat only, not a foreign key; ADR-035), status, delivered_at, read_at, hops, edited_at, edit_version, edit_event (the Outbox entry of an own edit not acked; schema 15, ADR-048) | M1 |
 | `live_message` | message_id (16 B) | chat_id, sender (null = me, else the 16 B fingerprint, joined to `peer` for the name and the avatar of now, never a key of it), sender_name (the nickname when the row was written), sent_at, received_at, sort_key, kind (TEXT, SYSTEM), body, reply_to, status (SENT, RECEIVED, NOT_SENT), avatar_seed (the author's when the row was written), hops | M3 |
 | `saved_message` | message_id (16 B) | chat_id, sent_at, sort_key, body, reply_to, forwarded_from (the author's label of a copy), edited_at (schema 15); never sent (ADR-052) | C16 |
@@ -25,7 +25,7 @@ database: identity keys, group epoch keys, sender chain keys, file keys and the 
 | `file_left` | stored_name | files on disk that no row needs any more, written by triggers; deleted from the disk, then from here. Schema 17 | ADR-049 |
 | `blocked_peer` | peer_id (8 B) | fingerprint (the 16 bytes that are shown), nickname (when they were blocked), since. A table of its own, because an author of the Live area may have no `peer` row. Schema 18 | [ADR-060](adr/060-block.md) |
 | `saved_photo` | message_id | the same, and data: the JPEG whole (≤ 128 KiB), in Saved messages. Schema 16 | ADR-049 |
-| `outbox` | outbox_id | message_id, recipient, kind, state (PENDING, IN_FLIGHT, DONE, EXPIRED, CANCELLED; WAITING: an edit until its message is Delivered, schema 15), attempts, next_attempt_at, expires_at, last_packet_id, last_error, payload (REACTIONS and DELETE entries; message_id is then the event id) | M1 (basic), M4 |
+| `outbox` | outbox_id | message_id, recipient, kind, state (PENDING, IN_FLIGHT, DONE, EXPIRED, CANCELLED; WAITING: an edit until its message is Delivered, schema 15), attempts, expires_at, payload (REACTIONS and DELETE entries; message_id is then the event id) | M1 (basic), M4 |
 | `pending_ack` | (message_id, to_peer, kind) | created_at | M1 |
 | `received_id` | message_id | chat_id, received_at (tombstones of deleted messages) | M4 |
 | `group_chat` | chat_id | group_id (16 B), nonce, membership (INVITED, MEMBER, REMOVED), name, avatar (3 bytes as they came, 16777215 = nothing chosen), revision, epoch, list_hash, key_check of the newest list; asked_epoch (this phone was in the group before the open question: Decline goes back to REMOVED with what is here); unseen (the open question counts as unread until the chat is opened). This and the next seven: schema 20, [ADR-061](adr/061-groups.md); they go with the chat | M6 |
@@ -56,7 +56,7 @@ Runtime-only state (never in the database): links, sessions, dedup set, reachabi
 | `private_message(chat_id, sort_key)` | C3 paging |
 | `live_message(chat_id, sort_key)` | C5 history |
 | `saved_message(chat_id, sort_key)` | C16 paging |
-| `outbox(state, next_attempt_at)` | DeliveryEngine due query |
+| `outbox(state)`, `outbox(recipient, state)` | what is open; what waits for a peer |
 | `outbox(recipient, state)` | "peer became reachable" retry |
 | `received_id(received_at)` | retention sweep |
 | `group_message(chat_id, sort_key)`, `(chat_id, sort_key, counter)` where unread, `(chat_id, sender, epoch, counter)` | history; the unread count; the sort_key before a late text |
