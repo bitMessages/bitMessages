@@ -92,7 +92,7 @@ class MessageDaoTest {
         val chat = chats.ensurePrivateChat(peer, 1)
         messages.insertOutgoing(NewOutgoing(id(1), chat, peer, "a", 10, 999, MessageStatus.SENDING))
 
-        messages.markInFlight(id(1), packetId = 42)
+        messages.markInFlight(id(1))
         assertEquals("SENDING", database.messagesOf(chat).single().status, "written, no hop ack yet (ADR-028)")
         assertEquals("IN_FLIGHT", messages.openOutbox().single().state)
 
@@ -278,7 +278,7 @@ class MessageDaoTest {
         val (chats, messages) = daos()
         val chat = chats.ensurePrivateChat(peer, 1)
         messages.insertOutgoing(NewOutgoing(id(1), chat, peer, "sent", 10, 999, MessageStatus.SENDING))
-        messages.markInFlight(id(1), packetId = 5)
+        messages.markInFlight(id(1))
         messages.insertOutgoing(NewOutgoing(id(2), chat, peer, "never left", 11, 999, MessageStatus.QUEUED))
         messages.insertOutgoing(NewOutgoing(id(3), chat, peer, "delivered", 12, 999, MessageStatus.SENDING))
         messages.markDelivered(id(3), atMs = 13)
@@ -329,7 +329,7 @@ class MessageDaoTest {
         val (chats, messages) = daos()
         val chat = chats.ensurePrivateChat(peer, 1)
         val ids = (1..40).map { n -> ByteArray(16) { if (it == 0) n.toByte() else 1 } }
-        ids.forEach { messages.insertOutgoing(NewOutgoing(it, chat, peer, "m", 10, 999, MessageStatus.SENDING)); messages.markInFlight(it, 1) }
+        ids.forEach { messages.insertOutgoing(NewOutgoing(it, chat, peer, "m", 10, 999, MessageStatus.SENDING)); messages.markInFlight(it) }
         var next = 100
         val sizes = mutableListOf<Int>()
 
@@ -527,7 +527,7 @@ class MessageDaoTest {
             messages.markDelivered(id(1), atMs = 50)
             messages.markSent(id(1))
             messages.markPending(id(1), MessageStatus.QUEUED)
-            messages.markInFlight(id(1), packetId = 3)
+            messages.markInFlight(id(1))
             assertEquals(null, messages.outgoingForSend(id(1)))
         }
     }

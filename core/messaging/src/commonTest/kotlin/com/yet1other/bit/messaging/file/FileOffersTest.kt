@@ -98,7 +98,7 @@ class FileOffersTest {
 
         now += 365L * 24 * 60 * 60_000
         for (tried in listOf(false, true)) {
-            if (tried) daos.messages.markInFlight(offer.toBytes(), 1)
+            if (tried) daos.messages.markInFlight(offer.toBytes())
             assertEquals(SendAgainResult.Queued, again())
             assertEquals(listOf<DeliveryEvent>(DeliveryEvent.SendNow(listOf(offer), peer)), said)
         }

@@ -1,4 +1,4 @@
--- A file in a private chat (ADR-049 §3-§4, schema 17). Its private_message row has the caption as its body. The content is on disk, encrypted, under
+-- A file in a private chat (ADR-049 §3-§4). Its private_message row has the caption as its body. The content is on disk, encrypted, under
 -- stored_name with stored_key; both are null while there is none of it. Both sides have a row: of the sender's own file, and of the peer's.
 -- offer: the version of the offer, so that Send again, with a new file_key, is not mixed up with the first one. file_key is for the chunks on
 -- the wire, never for the disk.

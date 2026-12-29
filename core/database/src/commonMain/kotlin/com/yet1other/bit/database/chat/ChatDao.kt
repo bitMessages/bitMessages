@@ -78,7 +78,7 @@ internal class DefaultChatDao(
     override suspend fun ensurePrivateChat(peerId: ByteArray, nowMs: Long): Long = withContext(dispatchers.io) {
         database.transactionWithResult {
             if (database.isBlocked(peerId)) return@transactionWithResult database.chatQueries.chatIdForPeer(peerId).awaitAsOneOrNull() ?: throw PeerBlocked()
-            database.chatQueries.insertPeer(peerId, nowMs, nowMs)
+            database.chatQueries.insertPeer(peerId, nowMs)
             database.chatQueries.touchPeer(nowMs, peerId)
             database.chatQueries.insertPrivateChat(peerId, nowMs)
             database.chatQueries.chatIdForPeer(peerId).awaitAsOne()
@@ -87,7 +87,7 @@ internal class DefaultChatDao(
 
     override suspend fun recordPeer(peer: ProvenPeer, nowMs: Long): Long? = withContext(dispatchers.io) {
         database.transactionWithResult {
-            database.chatQueries.insertPeer(peer.peerId, nowMs, nowMs)
+            database.chatQueries.insertPeer(peer.peerId, nowMs)
             database.chatQueries.touchPeer(nowMs, peer.peerId)
             database.chatQueries.setPeerKeys(peer.fingerprint, peer.noiseKey, peer.signingKey, peer.peerId)
             peer.capabilities?.let { database.chatQueries.setCapabilities(it.toLong(), peer.peerId, peer.fingerprint) }

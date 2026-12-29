@@ -1,8 +1,7 @@
--- Private messages (schema 8: one table per chat kind, split from `message`). message_id is the 16-byte
+-- Private messages; each kind of chat has a table of its own. message_id is the 16-byte
 -- end-to-end id, stable across retries (ADR-009). sender is NULL for this phone's own messages, or the peer_id
--- (8 B) of the writer; status is QUEUED / SENDING / SENT / DELIVERED / READ for own rows (§4.3, M1 states; READ
--- since schema 5) and RECEIVED for the peer's. The CHECKs are the private invariants the shared `message` table
--- could not state; the list of statuses is not one of them, because M4 adds FAILED. reply_to has no FK on purpose: it may name a message this phone never got or already deleted,
+-- (8 B) of the writer; status is QUEUED / SENDING / SENT / DELIVERED / READ / FAILED for own
+-- rows (§4.3) and RECEIVED for the peer's. The list of statuses is not in a CHECK, which ALTER TABLE cannot change. reply_to has no FK on purpose: it may name a message this phone never got or already deleted,
 -- and the quote then renders as missing (messagesBetween).
 CREATE TABLE private_message (
     message_id BLOB NOT NULL PRIMARY KEY,
@@ -16,13 +15,13 @@ CREATE TABLE private_message (
     status TEXT NOT NULL,
     delivered_at INTEGER,
     hops INTEGER,
-    -- The message this one replies to (PRIVATE_MESSAGE replyTo, ADR draft 2026-12-11); schema 2.
+    -- The message this one replies to (PRIVATE_MESSAGE replyTo, ADR draft 2026-12-11).
     reply_to BLOB,
-    -- When the peer's read mark reached this own message (READ, ADR draft 2026-12-11); schema 5.
+    -- When the peer's read mark reached this own message (READ, ADR draft 2026-12-11).
     read_at INTEGER,
-    -- 1 for a message of the peer that was not on the screen yet. The only place that says so: the badge counts it; schema 13.
+    -- 1 for a message of the peer that was not on the screen yet. The only place that says so: the badge counts it.
     unread INTEGER NOT NULL DEFAULT 0,
-    -- The text was replaced (ADR-048); schema 15. edited_at is this phone's time and null when nobody can have seen an earlier
+    -- The text was replaced (ADR-048). edited_at is this phone's time and null when nobody can have seen an earlier
     -- text. edit_version is set by every change of the text; the highest wins. edit_event names the Outbox entry of an own edit the
     -- peer has not acked.
     edited_at INTEGER,

@@ -114,7 +114,7 @@ class LiveChatTest {
         /** pinned + archived + muted + unread of the Live row itself: the Chats list would hide a wrong one. */
         fun flags(): Long? = driver.executeQuery(
             identifier = null,
-            sql = "SELECT pinned + archived + muted + unread FROM chat WHERE kind = 'LIVE'",
+            sql = "SELECT pinned + archived + muted FROM chat WHERE kind = 'LIVE'",
             mapper = { cursor -> QueryResult.Value(if (cursor.next().value) cursor.getLong(0) else null) },
             parameters = 0,
         ).value
@@ -577,6 +577,21 @@ class LiveChatTest {
         chats.setPinned(setOf(live, private), true)
         assertTrue(chats.chats().first().single().pinned, "the others of a selection are changed")
         assertEquals(1, messages().size)
+    }
+
+    /** The table takes any kind and status, so that a later version can add one. */
+    @Test
+    fun aKindOfALaterVersionIsLeftOutAndAStatusOfOneCountsAsSent() = live {
+        receive(text(1))
+        for ((id, kind, status) in listOf(Triple("E1", "TEXT", "LATER"), Triple("E2", "LATER", "SENT"))) {
+            driver.execute(
+                null,
+                "INSERT INTO live_message(message_id, chat_id, sent_at, sort_key, kind, body, status) VALUES (X'$id', ${live.value}, 1, 1, '$kind', '$id', '$status')",
+                0,
+            )
+        }
+
+        assertEquals(listOf("E1" to false), messages().filter { it.mine }.map { it.text to it.notSent })
     }
 
     private fun peerId(bytes: ByteArray) = PeerId.of(bytes.copyOf(8)).toDomain()

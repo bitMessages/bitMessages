@@ -1,5 +1,5 @@
--- The Live area (C5, ADR-011): public, signed broadcasts and the area's system lines, in `live_message` (schema
--- 8) under the one chat of kind LIVE (Chat.sq). kind TEXT: a message, body = its text. kind SYSTEM: body JOINED
+-- The Live area (C5, ADR-011): public, signed broadcasts and the area's system lines, in `live_message`
+-- under the one chat of kind LIVE (Chat.sq). kind TEXT: a message, body = its text. kind SYSTEM: body JOINED
 -- (sender = who joined) or LEFT (you left the area, no sender). sender is the author's fingerprint (16 B), or NULL
 -- for your own rows and LEFT; sender_name is the nickname of their signed ANNOUNCE when the row was written, NULL when
 -- it had nothing visible. Never in the Outbox. Retention: §6.4, "Live area history".
@@ -23,6 +23,8 @@ SELECT count(*) FROM live_seen WHERE message_id = ?;
 forgetSeenBefore:
 DELETE FROM live_seen WHERE seen_at < ?;
 
+-- kind and status have no list of their values in a CHECK, which ALTER TABLE cannot change: both are likely to get more. A reader leaves out a
+-- kind it does not know, and shows a status it does not know as sent.
 CREATE TABLE live_message (
     message_id BLOB NOT NULL PRIMARY KEY,
     chat_id INTEGER NOT NULL REFERENCES chat(chat_id) ON DELETE CASCADE,
@@ -36,12 +38,9 @@ CREATE TABLE live_message (
     reply_to BLOB,
     sender_name TEXT,
     -- The author's avatar when the row was written, like sender_name, and the relays the message came through (ADR-055
-    -- §6, ADR-046); schema 9. NULL = unknown. Nothing writes hops yet. NOT_SENT: your own
-    -- message that no phone took (ADR-046 §7).
+    -- §6, ADR-046). NULL = unknown. Nothing writes hops yet. status NOT_SENT: your own message that no phone took (ADR-046 §7).
     avatar_seed INTEGER,
     hops INTEGER,
-    CHECK (kind IN ('TEXT', 'SYSTEM')),
-    CHECK (status IN ('SENT', 'RECEIVED', 'NOT_SENT')),
     CHECK (sender IS NULL OR length(sender) = 16),
     CHECK (status <> 'NOT_SENT' OR sender IS NULL),
     CHECK (hops IS NULL OR sender IS NOT NULL),

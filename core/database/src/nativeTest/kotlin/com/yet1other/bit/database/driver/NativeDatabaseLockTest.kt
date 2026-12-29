@@ -45,16 +45,16 @@ class NativeDatabaseLockTest {
 
     private fun databaseWithAChat() {
         val driver = nativeDriver(dir, testKey())
-        driver.execute(null, "INSERT INTO peer(peer_id, first_seen, last_seen) VALUES (x'0102030405060708', 1, 42)", 0)
-        driver.execute(null, "INSERT INTO chat(kind, peer_id, unread, last_activity) VALUES ('PRIVATE', x'0102030405060708', 3, 42)", 0)
+        driver.execute(null, "INSERT INTO peer(peer_id, last_seen) VALUES (x'0102030405060708', 42)", 0)
+        driver.execute(null, "INSERT INTO chat(kind, peer_id, last_activity) VALUES ('PRIVATE', x'0102030405060708', 3)", 0)
         driver.close()
     }
 
-    private fun unread(): Long? {
+    private fun lastActivity(): Long? {
         val driver = nativeDriver(dir, testKey())
         return driver.executeQuery(
             null,
-            "SELECT unread FROM chat WHERE peer_id = x'0102030405060708'",
+            "SELECT last_activity FROM chat WHERE peer_id = x'0102030405060708'",
             { cursor -> QueryResult.Value(if (cursor.next().value) cursor.getLong(0) else null) },
             0,
         ).value.also { driver.close() }
@@ -75,7 +75,7 @@ class NativeDatabaseLockTest {
 
         refuse(false)
         assertFalse(databaseLocked(path) { true })
-        assertEquals(3L, unread())
+        assertEquals(3L, lastActivity())
         assertEquals(number, fileNumber(), "the same file after the app opened it")
     }
 

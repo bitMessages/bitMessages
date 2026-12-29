@@ -62,7 +62,7 @@ class NativeDatabaseFilesTest {
     @Test
     fun the_wipes_own_connection_reads_what_the_open_database_has_only_in_its_wal() = inFolder { path ->
         val driver = nativeDriver(path.substringBeforeLast('/'), testKey())
-        driver.execute(null, "INSERT INTO chat(kind, peer_id, unread, last_activity) VALUES ('SAVED', NULL, 0, 1)", 0)
+        driver.execute(null, "INSERT INTO chat(kind, last_activity) VALUES ('SAVED', 1)", 0)
         driver.execute(
             null,
             "INSERT INTO saved_message(message_id, chat_id, sent_at, sort_key, body, forwarded_from) " +
@@ -80,7 +80,7 @@ class NativeDatabaseFilesTest {
     fun a_row_that_names_a_missing_row_is_refused() = inFolder { path ->
         val driver = nativeDriver(path.substringBeforeLast('/'), testKey())
         val refused = assertFails {
-            driver.execute(null, "INSERT INTO chat(kind, peer_id, unread, last_activity) VALUES ('PRIVATE', X'01', 0, 1)", 0)
+            driver.execute(null, "INSERT INTO chat(kind, peer_id, last_activity) VALUES ('PRIVATE', X'01', 1)", 0)
         }
         assertTrue("FOREIGN KEY" in refused.message.orEmpty(), refused.message)
         driver.close()

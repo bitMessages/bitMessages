@@ -287,7 +287,7 @@ class FileDaoTest {
         val again = files.offerAgain(chat, own, { MessageStatus.SENDING }) { NewOffer(file(version = 6, expiresAtMs = 3_000), byteArrayOf(6)) }
         assertEquals(emptyList(), assertNotNull(again).closed, "delivery dropped it when it expired")
 
-        messages.markInFlight(event(5), 1)
+        messages.markInFlight(event(5))
         messages.markSent(event(5))
         messages.markDelivered(event(5), 2_000)
         messages.markDelivered(own, 2_000)

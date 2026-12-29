@@ -20,7 +20,7 @@ class SchemaRulesTest {
     private val db = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY, foreignKeysOn()).also { db ->
         AppDatabase.Schema.synchronous().create(db)
         listOf(
-            "INSERT INTO peer(peer_id, nickname, first_seen, last_seen) VALUES ($peer, 'Alex', 1, 2)",
+            "INSERT INTO peer(peer_id, nickname, last_seen) VALUES ($peer, 'Alex', 2)",
             "INSERT INTO chat(chat_id, kind, peer_id, last_activity) VALUES (1, 'PRIVATE', $peer, 30), (2, 'SAVED', NULL, 50), (3, 'LIVE', NULL, 1)",
             "INSERT INTO private_message(message_id, chat_id, sender, sender_seq, sent_at, sort_key, body, status) VALUES " +
                 "(X'B1', 1, $peer, 1, 30, 30, 'theirs', 'RECEIVED'), (X'B2', 1, NULL, 1, 31, 31, 'mine', 'QUEUED'), (X'B4', 1, NULL, 2, 32, 32, '', 'SENT')",
@@ -46,6 +46,36 @@ class SchemaRulesTest {
     private fun refused(why: String, what: String = why, insert: () -> Any) {
         val e = assertFailsWith<Exception>(what) { insert() }
         assertTrue(why in e.message.orEmpty(), "$what: ${e.message}")
+    }
+
+    @Test
+    fun aPeerHasEightBytesAndBothKeysOrNone() {
+        fun insert(id: String, noise: String, signing: String) =
+            run("INSERT INTO peer(peer_id, noise_key, signing_key, last_seen) VALUES ($id, $noise, $signing, 1)")
+        refused("length(peer_id) = 8") { insert("zeroblob(7)", "NULL", "NULL") }
+        refused("(noise_key IS NULL) = (signing_key IS NULL)", "no signing key") { insert("zeroblob(8)", hash, "NULL") }
+        refused("(noise_key IS NULL) = (signing_key IS NULL)", "no noise key") { insert("zeroblob(8)", "NULL", hash) }
+        insert("zeroblob(8)", "NULL", "NULL")
+        insert("X'0202020202020202'", hash, hash)
+        refused("(noise_key IS NULL) = (signing_key IS NULL)", "one goes") { run("UPDATE peer SET signing_key = NULL WHERE noise_key IS NOT NULL") }
+    }
+
+    @Test
+    fun onlyAPrivateChatHasAPeer() {
+        run("INSERT INTO peer(peer_id, last_seen) VALUES (zeroblob(8), 1)")
+        refused("(kind = 'PRIVATE') = (peer_id IS NOT NULL)", "nobody") { run("INSERT INTO chat(kind, peer_id, last_activity) VALUES ('PRIVATE', NULL, 1)") }
+        refused("(kind = 'PRIVATE') = (peer_id IS NOT NULL)", "a group") { run("INSERT INTO chat(kind, peer_id, last_activity) VALUES ('GROUP', zeroblob(8), 1)") }
+        refused("FOREIGN KEY", "an unknown peer") { run("INSERT INTO chat(kind, peer_id, last_activity) VALUES ('PRIVATE', X'0909090909090909', 1)") }
+        run("INSERT INTO chat(kind, peer_id, last_activity) VALUES ('PRIVATE', zeroblob(8), 1)")
+    }
+
+    @Test
+    fun savedAndLiveAreThereOnceAndGroupsAsOftenAsYouLike() {
+        fun insert(kind: String) = run("INSERT INTO chat(kind, peer_id, last_activity) VALUES ('$kind', NULL, 1)")
+        refused("UNIQUE", "Saved") { insert("SAVED") }
+        refused("UNIQUE", "Live") { insert("LIVE") }
+        insert("GROUP")
+        insert("GROUP")
     }
 
     @Test

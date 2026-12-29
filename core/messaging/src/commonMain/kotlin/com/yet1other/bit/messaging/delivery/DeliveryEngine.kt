@@ -203,7 +203,7 @@ class DeliveryEngine(
         val id = effect.id.toBytes()
         when (effect.status) {
             DeliveryStatus.Queued -> messages.markPending(id, MessageStatus.QUEUED)
-            DeliveryStatus.Sending -> effect.packetId?.let { messages.markInFlight(id, it) }
+            DeliveryStatus.Sending -> if (effect.packetId != null) messages.markInFlight(id)
                 ?: messages.markPending(id, MessageStatus.SENDING)
             DeliveryStatus.Sent -> messages.markSent(id)
             DeliveryStatus.Delivered -> outboxLock.withLock {

@@ -97,7 +97,7 @@ class NativeDatabaseBackupTest {
     }
 
     private fun SqlDriver.insertChat() {
-        execute(null, "INSERT INTO chat(kind, peer_id, unread, last_activity) VALUES ('SAVED', NULL, 0, 1)", 0)
+        execute(null, "INSERT INTO chat(kind, last_activity) VALUES ('SAVED', 1)", 0)
     }
 
     private fun SqlDriver.hasChat(): Boolean = executeQuery(

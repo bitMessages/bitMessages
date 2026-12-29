@@ -1,4 +1,4 @@
--- Whom this phone blocks (ADR-060, schema 18). A table of its own: an author of the Live area may have no peer row. The peer_id decides alone.
+-- Whom this phone blocks (ADR-060). A table of its own: an author of the Live area may have no peer row. The peer_id decides alone.
 -- fingerprint: the 16 bytes that are shown and that a Live row has; NULL when neither knew it. nickname: as received, when the block was made, for
 -- the list of the blocked once there is no peer row.
 -- Whoever stores or queues something of or for a peer asks isBlocked in the same transaction (PeerBlocked).
