@@ -129,6 +129,17 @@ CREATE TABLE group_seen (
     FOREIGN KEY (chat_id, epoch) REFERENCES group_epoch(chat_id, epoch) ON DELETE CASCADE
 ) WITHOUT ROWID;
 
+CREATE TABLE group_lost (
+    chat_id INTEGER NOT NULL,
+    epoch INTEGER NOT NULL,
+    member INTEGER NOT NULL,
+    first INTEGER NOT NULL,
+    last INTEGER NOT NULL,
+    PRIMARY KEY (chat_id, epoch, member, first),
+    FOREIGN KEY (chat_id, epoch) REFERENCES group_epoch(chat_id, epoch) ON DELETE CASCADE,
+    CHECK (first BETWEEN 1 AND last)
+) WITHOUT ROWID;
+
 CREATE TABLE group_gone (
     group_id BLOB NOT NULL PRIMARY KEY,
     since INTEGER NOT NULL,

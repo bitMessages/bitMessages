@@ -270,6 +270,8 @@ internal class GroupTexts(
         val floor = if (epoch.saysFloor) floor(epoch) else 0
         val counters = (epoch.counters() - epoch.me).entries.sortedByDescending { it.value }.take(GroupInner.MAX_HAVE - 1).associate { it.toPair() } +
             if (floor > 0) mapOf(epoch.me to floor) else emptyMap()
+        // From the next word of the others on it looks as if they had it.
+        if (floor > 0) on.rows.lose(epoch.chatId, epoch.epoch, floor)
         // Not in the turn that moved the other chain: that is enough of hashing for one.
         if (epoch.isStateBehind) epochs.skipTo(epoch, GroupChain.State, epoch.own.state.counter + MAX_RAISE)
         epoch.isStateBehind = false
@@ -313,7 +315,9 @@ internal class GroupTexts(
         if (real < epoch.lastSaid) {
             on.soon(GroupJob.Repeat(epoch.chatId, epoch.epoch), pause(epoch, 0))
             val now = on.clock.nowMs()
-            if (epoch.floorAtMs?.let { now - it < FLOOR_EVERY_MS } != true && real < floor(epoch)) {
+            val floor = floor(epoch)
+            if (real < floor) on.rows.lose(epoch.chatId, epoch.epoch, floor, index)
+            if (epoch.floorAtMs?.let { now - it < FLOOR_EVERY_MS } != true && real < floor) {
                 epoch.floorAtMs = now
                 epoch.saysFloor = true
                 planHave(epoch)

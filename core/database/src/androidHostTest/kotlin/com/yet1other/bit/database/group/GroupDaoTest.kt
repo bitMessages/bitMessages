@@ -652,4 +652,45 @@ class GroupDaoTest {
         daos.groups.removed(chat, 3, line(71, GroupMessageKind.REMOVED, sender = 1), 30)
         assertFalse(shares(3), "this phone is out")
     }
+
+    /** Three own texts whose packets are gone: index 1 had the first, index 2 none, index 3 was only asked. */
+    @Test
+    fun whatIsLostForAMemberIsNeverDelivered() = runTest {
+        val daos = daos()
+        val chat = daos.group(size = 4, joined = setOf(0, 1, 2))
+        for (n in 1..3) daos.say(chat, n, counter = n.toLong(), at = 10L * n)
+        daos.groups.has(chat, 1, member = 1, mapOf(0 to 1L))
+        daos.groups.lose(chat, 1, counter = 2, member = 1)
+        assertEquals(1, count("group_lost"), "only this member")
+        repeat(2) { daos.groups.lose(chat, 1, counter = 2) }
+        assertEquals(2, count("group_lost"), "once for each who joined")
+        for (member in 1..2) daos.groups.has(chat, 1, member, mapOf(0 to 3L))
+        suspend fun ticks() = daos.groupHistory.between(chat, MessagePlace.FIRST, MessagePlace.LAST).map { "${it.delivered} of ${it.members}" }
+        assertEquals(listOf("1 of 2", "0 of 2", "2 of 2"), ticks())
+        for ((n, delivered) in listOf(1 to 1, 2 to 0, 3 to 2)) assertEquals(delivered, daos.groups.receipts(chat, id(n)).count { it.delivered }, "text $n")
+        assertEquals("2 of 2", daos.groups.summaries().first().single().let { "${it.last_delivered} of ${it.last_members}" })
+        // A later one: only what is new to it.
+        daos.groups.lose(chat, 1, counter = 3)
+        assertEquals(2, count("group_lost"), "they have it")
+        daos.groups.lose(chat, 9, counter = 3)
+        // They stay as long as the texts are counted, then they go with the epoch.
+        assertTrue(daos.groups.change(chat, list((0 until 4).map { person(it) }, revision = 2, epoch = 2), emptySet(), emptyList(), 100))
+        daos.groups.sweep(packetsBeforeMs = 200, epochsBeforeMs = 200)
+        assertEquals(listOf("1 of 2", "0 of 2", "2 of 2"), ticks())
+        daos.groups.delete(chat, listOf(id(1), id(2), id(3)))
+        daos.groups.sweep(packetsBeforeMs = 200, epochsBeforeMs = 200)
+        assertEquals(0, count("group_lost"))
+    }
+
+    /** One part of a long text is enough. */
+    @Test
+    fun aLongTextWithALostPartIsNotDelivered() = runTest {
+        val daos = daos()
+        val chat = daos.group(size = 2)
+        daos.groups.sent(chat, (1L..3L).map { packet(0, it) }, text(1, 1, null, 10, parts = 3), 10)
+        daos.groups.has(chat, 1, member = 1, mapOf(0 to 2L))
+        daos.groups.lose(chat, 1, counter = 3)
+        daos.groups.has(chat, 1, member = 1, mapOf(0 to 3L))
+        assertEquals("0 of 1", daos.tick(chat))
+    }
 }

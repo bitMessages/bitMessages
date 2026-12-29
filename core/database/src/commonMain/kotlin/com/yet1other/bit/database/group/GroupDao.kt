@@ -140,6 +140,12 @@ interface GroupDao {
     /** What is missing of [author] up to [counter] is not waited for any more: only its author can say so. False when nothing was missing. */
     suspend fun skipTo(chatId: Long, epoch: Long, author: Int, counter: Long): Boolean
 
+    /**
+     * Nobody can have the own content up to [counter] any more. What a member who joined lacks of it is lost for them, and a text in it never counts as delivered, also when they then say
+     * that nothing is missing. [member]: only for this one.
+     */
+    suspend fun lose(chatId: Long, epoch: Long, counter: Long, member: Int? = null)
+
     suspend fun stateCounter(chatId: Long, epoch: Long, counter: Long)
 
     suspend fun details(chatId: Long, messageId: ByteArray): GroupDetails?
@@ -471,6 +477,16 @@ internal class DefaultGroupDao(
         if (counter <= here) return@write false
         extend(chatId, row, author.toLong(), counter)
         true
+    }
+
+    override suspend fun lose(chatId: Long, epoch: Long, counter: Long, member: Int?) = write {
+        val me = epochOf(chatId, epoch)?.me ?: return@write
+        val seen = rows.seenOfAuthor(chatId, epoch, me).awaitAsList().associate { it.member to it.counter }
+        for (person in rows.membersOfEpoch(chatId, epoch).awaitAsList()) {
+            if (person.idx == me || person.joined_epoch == null || member != null && person.idx != member.toLong()) continue
+            val from = maxOf(seen[person.idx] ?: 0, rows.lostUpTo(chatId, epoch, person.idx).awaitAsOne()) + 1
+            if (from <= counter) rows.insertLost(chatId, epoch, person.idx, from, counter)
+        }
     }
 
     override suspend fun stateCounter(chatId: Long, epoch: Long, counter: Long) = io {

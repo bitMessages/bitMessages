@@ -121,8 +121,8 @@ internal class GroupEpochs(private val rows: GroupDao, private val store: GroupK
     private var isStale = false
 
     /** Groups whose rows make no sense, at the last [load]: they are as if they were not here, and only [GroupLists.leave] takes them. */
-    var broken = 0
-        private set
+    val broken: Int get() = leftOut.size
+    private val leftOut = HashSet<Long>()
 
     /** Some chain is behind what the database counts as had: [catchUp] is to run. */
     var isBehind = false
@@ -144,7 +144,7 @@ internal class GroupEpochs(private val rows: GroupDao, private val store: GroupK
         val here = rows.groups()
         own = (vault.identity() as? KeyVaultResult.Present)?.value ?: throw NotStoredException(IllegalStateException("no identity"))
         groups.clear()
-        broken = 0
+        leftOut.clear()
         epochs.clear()
         tags.clear()
         here.forEach { read(it) }
@@ -191,8 +191,7 @@ internal class GroupEpochs(private val rows: GroupDao, private val store: GroupK
             groups.remove(row.chat_id)
             epochs.keys.removeAll { it.first == row.chat_id }
             tags.clear()
-            broken++
-            Log.w("Groups", "a group without this phone or its creator is left out")
+            if (leftOut.add(row.chat_id)) Log.w("Groups", "a group without this phone or its creator is left out")
             return
         }
         groups[row.chat_id] = GroupNow(row, people, me)

@@ -158,6 +158,19 @@ CREATE TABLE group_seen (
     FOREIGN KEY (chat_id, epoch) REFERENCES group_epoch(chat_id, epoch) ON DELETE CASCADE
 ) WITHOUT ROWID;
 
+-- The own counters that a member did not get before this phone's packets of them went after 72 h. Nobody can give them any more, and the member then counts them as had: so a
+-- text among them is not delivered, whatever group_seen says.
+CREATE TABLE group_lost (
+    chat_id INTEGER NOT NULL,
+    epoch INTEGER NOT NULL,
+    member INTEGER NOT NULL,
+    first INTEGER NOT NULL,
+    last INTEGER NOT NULL,
+    PRIMARY KEY (chat_id, epoch, member, first),
+    FOREIGN KEY (chat_id, epoch) REFERENCES group_epoch(chat_id, epoch) ON DELETE CASCADE,
+    CHECK (first BETWEEN 1 AND last)
+) WITHOUT ROWID;
+
 -- Groups this phone declined or left. An invitation with the same `since` for this phone does not ask again; being added anew does.
 CREATE TABLE group_gone (
     group_id BLOB NOT NULL PRIMARY KEY,
@@ -376,7 +389,8 @@ SELECT c.chat_id, c.last_activity, c.pinned, c.archived, c.muted, g.group_id, g.
           AND (r.joined_epoch < m.epoch OR (r.joined_epoch = m.epoch AND r.joined_counter < m.counter))
           AND (r.left_epoch IS NULL OR r.left_epoch > m.epoch OR (r.left_epoch = m.epoch AND r.left_counter >= m.counter))
           AND EXISTS (SELECT 1 FROM group_seen s WHERE s.chat_id = m.chat_id AND s.epoch = m.epoch AND s.author = e.me
-              AND s.member = r.idx AND s.counter >= m.counter + m.parts - 1)) AS last_delivered,
+              AND s.member = r.idx AND s.counter >= m.counter + m.parts - 1)
+          AND NOT EXISTS (SELECT 1 FROM group_lost x WHERE x.chat_id = m.chat_id AND x.epoch = m.epoch AND x.member = r.idx AND x.first < m.counter + m.parts AND x.last >= m.counter)) AS last_delivered,
        p.nickname AS peer_nickname, p.avatar_seed AS peer_avatar_seed, p.last_seen AS peer_last_seen,
        p.verified_at IS NOT NULL AS peer_verified, pc.user_wrote AS peer_user_wrote
 FROM group_chat g JOIN chat c ON c.chat_id = g.chat_id
@@ -480,7 +494,8 @@ SELECT m.message_id, m.sender, m.sender_name, m.counter, m.sort_key, m.kind, m.b
           AND (r.joined_epoch < m.epoch OR (r.joined_epoch = m.epoch AND r.joined_counter < m.counter))
           AND (r.left_epoch IS NULL OR r.left_epoch > m.epoch OR (r.left_epoch = m.epoch AND r.left_counter >= m.counter))
           AND EXISTS (SELECT 1 FROM group_seen s WHERE s.chat_id = m.chat_id AND s.epoch = m.epoch AND s.author = e.me
-              AND s.member = r.idx AND s.counter >= m.counter + m.parts - 1)) AS delivered
+              AND s.member = r.idx AND s.counter >= m.counter + m.parts - 1)
+          AND NOT EXISTS (SELECT 1 FROM group_lost x WHERE x.chat_id = m.chat_id AND x.epoch = m.epoch AND x.member = r.idx AND x.first < m.counter + m.parts AND x.last >= m.counter)) AS delivered
 FROM group_message m
 LEFT JOIN group_message q ON q.message_id = m.reply_to AND q.chat_id = m.chat_id AND q.kind = 'TEXT' AND (q.sender IS NULL OR substr(q.sender, 1, 8) NOT IN (SELECT peer_id FROM blocked_peer))
 LEFT JOIN peer p ON p.peer_id = substr(m.sender, 1, 8) AND (p.fingerprint IS NULL OR substr(p.fingerprint, 1, 16) = m.sender)
@@ -545,7 +560,8 @@ SELECT sender, sent_at, received_at FROM group_message WHERE chat_id = ? AND mes
 receiptsOf:
 SELECT g.idx, g.peer_id, g.nickname,
        EXISTS (SELECT 1 FROM group_seen s WHERE s.chat_id = m.chat_id AND s.epoch = m.epoch AND s.author = e.me
-           AND s.member = g.idx AND s.counter >= m.counter + m.parts - 1) AS delivered,
+           AND s.member = g.idx AND s.counter >= m.counter + m.parts - 1)
+           AND NOT EXISTS (SELECT 1 FROM group_lost x WHERE x.chat_id = m.chat_id AND x.epoch = m.epoch AND x.member = g.idx AND x.first < m.counter + m.parts AND x.last >= m.counter) AS delivered,
        p.nickname AS peer_nickname, p.avatar_seed AS peer_avatar_seed, p.last_seen AS peer_last_seen,
        p.verified_at IS NOT NULL AS peer_verified, pc.user_wrote AS peer_user_wrote,
        EXISTS (SELECT 1 FROM blocked_peer b WHERE b.peer_id = g.peer_id) AS blocked
@@ -577,6 +593,13 @@ SELECT author, counter FROM group_seen WHERE chat_id = ? AND epoch = ? AND membe
 
 seenOfAuthor:
 SELECT member, counter FROM group_seen WHERE chat_id = ? AND epoch = ? AND author = ? ORDER BY member;
+
+-- Up to where an own counter is lost for this member, 0: nothing.
+lostUpTo:
+SELECT coalesce(max(last), 0) FROM group_lost WHERE chat_id = ? AND epoch = ? AND member = ?;
+
+insertLost:
+INSERT INTO group_lost(chat_id, epoch, member, first, last) VALUES (?, ?, ?, ?, ?);
 
 -- Packets
 

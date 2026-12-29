@@ -325,10 +325,13 @@ class GroupLiarSimTest {
         awaitUntil("met") { b.self in a.runtime.nearby.value }
         a.say("new")
         awaitUntil("B reads it, and A knows", maxMs = 5 * 60_000L) { b.groupTexts() == listOf("one", "new") && a.receipt("new") == "1/1" }
+        suspend fun receipts() = listOf("one", "gone", "new").map { a.receipt(it) }
+        assertEquals(listOf<String?>("1/1", "0/1", "1/1"), receipts(), "nobody can have the second one any more")
         val before = a.groupSaid.size + b.groupSaid.size
         testScheduler.advanceTimeBy(3_600_000)
         val said = a.groupSaid.size + b.groupSaid.size - before
         assertTrue(said <= 4, "$said packets in the hour after it")
+        assertEquals(listOf<String?>("1/1", "0/1", "1/1"), receipts(), "B counts it as had by now")
         // Nothing is held back in either direction.
         b.say("back")
         a.say("and on")
