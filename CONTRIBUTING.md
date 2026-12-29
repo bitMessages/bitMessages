@@ -21,6 +21,29 @@ A bug fix, a test, a typo or a better sentence in the documentation needs no suc
 - **Never report a security problem in an issue or a pull request.** Write to the address in [SUPPORT.md](SUPPORT.md).
 - To work on an issue, say so in a comment, so that two people do not do the same work.
 
+## Rules of the code
+
+[AGENTS.md](AGENTS.md) is the full guide, for people as well as for coding agents: the modules, how to add a feature, the commands. Read it, and the documents in `docs/architecture/` for the area you change. The rules that matter most:
+
+- **Clean Architecture and SOLID.** Dependencies point inward, and a feature never sees data or database types ([Principles](AGENTS.md#principles)). One class has one job; split a class that does everything.
+- **KISS and YAGNI.** Build only what is needed today. No abstraction for later.
+- **DRY.** Code that changes for the same reason lives in one shared function. Code that only looks alike may stay apart.
+- **Types, not strings.** A status or a kind is an enum or a sealed type, so that the compiler finds the typo.
+- **Folders by feature**, with the same layout inside each ([Components and DI](AGENTS.md#components-and-di)).
+- **Dialogs and sheets** live in a `ChildSlot` of the component that shows them. A store never holds "dialog open" state.
+- **Every schema change is a numbered migration** ([ADR-027](docs/architecture/adr/027-m1-raw-mode.md)). CI checks it.
+- **A change to a fixed decision needs a new ADR** in `docs/architecture/adr/`.
+- **Secrets** are never logged, printed or committed.
+
+## Pull requests
+
+- One topic per pull request, and one logical change per commit. The message says what changed and why.
+- Add tests for new behavior and for the bug you fixed.
+- Run the narrowest Gradle checks that cover your change (see `AGENTS.md`, ["Commands"](AGENTS.md#commands)). Gradle needs JDK 21; the iPhone app also needs a Mac with Xcode.
+- Say in the description what you checked and what you did not, above all on real phones: Bluetooth behaves differently there.
+- For a change on the screen, add screenshots in light and dark.
+- CI must be green. A maintainer reviews and merges.
+
 ## License of contributions (inbound = outbound)
 
 BitMessage is licensed under the GNU General Public License version 3 (`LICENSE`), with an additional permission under section 7 that allows distribution through app stores such as the Apple App Store and Google Play (`LICENSE-EXCEPTION.md`).
@@ -38,9 +61,3 @@ I license this contribution under GPLv3 with the BitMessage app-store permission
 ```
 
 A pull request without this line cannot be merged.
-
-## Before you open a pull request
-
-- Read `AGENTS.md` and the architecture documents in `docs/architecture/` for the area you change.
-- Keep one logical change per commit.
-- Run the narrowest Gradle checks that cover your change (see `AGENTS.md`, "Commands").
