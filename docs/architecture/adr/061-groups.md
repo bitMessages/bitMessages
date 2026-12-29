@@ -118,3 +118,6 @@ question before leaving are `feature:groups`; `feature:groupchat` is deleted.
 
 **Avatar (2026-12-29, Ruslan: groups get one).** As ADR-055 §9 planned: the three bytes of a person's avatar, in the list the creator signs; a shape, an emoji or
 the first letter of the name, in one of 28 colors. Only the creator changes it. Without a choice it is made from the group's id. A photo stays for after the beta, as for people.
+
+**Whose invitation (2026-12-29, review of the screens).** A creator can call a group "Alex #3F2A". So the notification of an invitation says who asks, with their code.
+Blocking somebody, wherever it is done, ends their open invitations on this phone, in the same transaction and without a word to them.
