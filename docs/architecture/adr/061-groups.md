@@ -69,6 +69,8 @@ people write and none in silence, however many texts and authors there are. "Del
 - **A repeat is a new outer packet** (id, time, signature) around the same counter and ciphertext: relays drop a packet they have seen for 30 min, and one
   whose time is over 15 min old. The author's signature of a packet covers tag, epoch, author, counter and ciphertext, so members need no second one inside,
   and a copy that another member hands over proves its author as well.
+- In "what I have" the entry of the phone itself is its floor: what it wrote up to there is nowhere any more. Who waits for it gives it up, and the author stores it as lost, not as delivered.
+- The router holds up to 64 copies that wait for their turn; groups and Live share these places.
 - Who gets a copy of something it has says "what I have" once more: its last one was lost, and the author would go on for ever.
 - Members keep the ciphertexts for 72 h and give each other what is missing over a session (SYNC_INVENTORY is the same "what I have"): when the session is new,
   and when a member hears that a neighbor with a session has more. What comes this way is not checked for its age.
