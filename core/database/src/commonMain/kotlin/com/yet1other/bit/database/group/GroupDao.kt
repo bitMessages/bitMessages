@@ -461,8 +461,13 @@ internal class DefaultGroupDao(
         val seen = rows.seenOfAuthor(chatId, epoch, me).awaitAsList().associate { it.member to it.counter }
         for (person in rows.membersOfEpoch(chatId, epoch).awaitAsList()) {
             if (person.idx == me || person.joined_epoch == null || member != null && person.idx != member.toLong()) continue
-            val from = maxOf(seen[person.idx] ?: 0, rows.lostUpTo(chatId, epoch, person.idx).awaitAsOne()) + 1
-            if (from <= counter) rows.insertLost(chatId, epoch, person.idx, from, counter)
+            val lost = rows.lostUpTo(chatId, epoch, person.idx).awaitAsOne()
+            val had = seen[person.idx] ?: 0
+            when {
+                maxOf(had, lost) >= counter -> Unit
+                lost > 0 && lost >= had -> rows.extendLost(last = counter, chat_id = chatId, epoch = epoch, member = person.idx, before = lost)
+                else -> rows.insertLost(chatId, epoch, person.idx, had + 1, counter)
+            }
         }
     }
 

@@ -611,6 +611,10 @@ SELECT member, counter FROM group_seen WHERE chat_id = ? AND epoch = ? AND autho
 lostUpTo:
 SELECT coalesce(max(last), 0) FROM group_lost WHERE chat_id = ? AND epoch = ? AND member = ?;
 
+-- What is lost now lies right behind what was lost before: one row stays one row, however often the floor moves.
+extendLost:
+UPDATE group_lost SET last = :last WHERE chat_id = :chat_id AND epoch = :epoch AND member = :member AND last = :before;
+
 insertLost:
 INSERT INTO group_lost(chat_id, epoch, member, first, last) VALUES (?, ?, ?, ?, ?);
 
