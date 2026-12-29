@@ -317,7 +317,7 @@ private fun HitRow(hit: SearchComponent.ChatHit, onClick: () -> Unit) {
                 Text(
                     text = stringResource(Res.string.groups_row_invitation, peerNameWithCode(by)),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = colors.onSurfaceVariant,
+                    color = colors.primary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SwipeToDismissBox
@@ -58,6 +59,7 @@ import com.yet1other.bit.resources.chat_body_needs_update
 import com.yet1other.bit.resources.chat_empty
 import com.yet1other.bit.resources.chat_typing
 import com.yet1other.bit.resources.groups_row_invitation
+import com.yet1other.bit.resources.groups_row_new
 import com.yet1other.bit.resources.home_preview_draft
 import com.yet1other.bit.resources.home_preview_reaction
 import com.yet1other.bit.resources.home_preview_sender
@@ -394,7 +396,7 @@ internal fun PreviewLine(row: ChatsComponent.Row, showUnread: Boolean) {
             },
             style = if (unread) type.bodyMediumEmphasized else type.bodyMedium,
             color = when {
-                row.typing -> colors.primary
+                row.typing || preview is ChatsComponent.Preview.Invitation -> colors.primary
                 unread -> colors.onSurface
                 else -> colors.onSurfaceVariant
             },
@@ -402,8 +404,22 @@ internal fun PreviewLine(row: ChatsComponent.Row, showUnread: Boolean) {
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        if (showUnread && unread) UnreadBadge(row.unread, row.muted)
+        // Until it is answered, read or not.
+        if (preview is ChatsComponent.Preview.Invitation) NewTag() else if (showUnread && unread) UnreadBadge(row.unread, row.muted)
     }
+}
+
+/** "New" on an invitation. */
+@Composable
+internal fun NewTag() {
+    val colors = MaterialTheme.colorScheme
+    Text(
+        text = stringResource(Res.string.groups_row_new),
+        style = MaterialTheme.typography.labelSmallEmphasized,
+        color = colors.onTertiary,
+        maxLines = 1,
+        modifier = Modifier.background(colors.tertiary, RoundedCornerShape(6.dp)).padding(horizontal = AppTokens.Spacing.space75, vertical = 2.dp),
+    )
 }
 
 /** The unread count: tertiary, or neutral when the chat is muted (and on the Archived row). */
@@ -544,7 +560,7 @@ private fun chatRowLabel(row: ChatsComponent.Row, showUnread: Boolean): String {
         if (!row.blocked) add(row.reach.text())
         add(message)
         add(row.time.text())
-        if (showUnread && row.unread > 0) add(pluralStringResource(Res.plurals.home_row_unread, row.unread, row.unread))
+        if (showUnread && row.unread > 0 && preview !is ChatsComponent.Preview.Invitation) add(pluralStringResource(Res.plurals.home_row_unread, row.unread, row.unread))
     }
     return parts.joinToString(". ")
 }
