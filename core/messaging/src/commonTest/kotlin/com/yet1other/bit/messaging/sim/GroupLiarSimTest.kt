@@ -496,4 +496,21 @@ class GroupLiarSimTest {
         awaitUntil("and on, with the tick") { b.groupTexts() == listOf("one", "two") && a.receipt("two") == "1/1" }
         assertEquals(used, a.epochs().open.single().lastOwn)
     }
+
+    /** The next change goes out while the word of the last one is on its way. */
+    @Test
+    fun changesInARowNeedNoNewKeyAndNoHour() = runTest(timeout = 2.minutes) {
+        val air = SimAir(backgroundScope, 76) { testScheduler.currentTime }
+        val a = groupNode("A", air, this, 761)
+        val b = groupNode("B", air, this, 762)
+        group(a, b)
+        val chat = a.group()!!.chat_id
+        for (n in 1L..5L) {
+            a.runtime.groups.rename(chat, "Trip $n")
+            awaitUntil("B has it", stepMs = 1) { b.group()!!.revision == 1 + n }
+        }
+        a.runtime.groups.rename(chat, "Last")
+        awaitUntil("the last one", maxMs = 30_000) { b.group()!!.name == "Last" }
+        assertEquals(1L to 1L, a.group()!!.epoch to b.group()!!.epoch)
+    }
 }

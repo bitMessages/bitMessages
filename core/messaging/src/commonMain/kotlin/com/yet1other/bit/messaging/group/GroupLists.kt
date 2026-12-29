@@ -323,6 +323,13 @@ internal class GroupLists(
                 // An older self told them more: go on after that.
                 change(group, group.people.map { it.person() }, emptyList(), ahead)
             }
+            // Their word that they have this one did not get here before the next one went out: the change from there is enough. The whole list may need a new epoch, and that an hour.
+            answer.revision > person.has_revision && answer.revision < group.row.revision -> {
+                on.rows.confirmed(group.chatId, person.idx.toInt(), person.since, answer.revision)
+                epochs.refresh(group.chatId)
+                telling.remove(Stay(person))
+                on.soon(GroupJob.Tell(group.chatId), 0)
+            }
             // What they were sent already goes on being repeated until they have it.
             !whole.isTimeFor(Stay(person), WHOLE_EVERY_MS) -> Unit
             else -> {
