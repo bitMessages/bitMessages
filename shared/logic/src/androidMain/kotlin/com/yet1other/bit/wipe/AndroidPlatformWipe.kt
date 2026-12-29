@@ -5,11 +5,12 @@ import android.app.NotificationManager
 import android.content.Context
 import android.content.pm.ShortcutManager
 import android.os.Build
+import com.yet1other.bit.database.driver.DatabaseKey
 import com.yet1other.bit.database.driver.androidDatabaseExists
+import com.yet1other.bit.database.driver.androidDatabaseFile
 import com.yet1other.bit.database.driver.androidSavedToKeep
 import com.yet1other.bit.database.driver.deleteAndroidDatabase
 import com.yet1other.bit.domain.audio.VoiceDrafts
-import com.yet1other.bit.vault.DatabaseKeyStore
 import com.yet1other.bit.notifications.clearForWipe
 import com.yet1other.bit.notifications.keptAfterReply
 import java.io.File
@@ -17,7 +18,6 @@ import java.io.IOException
 
 internal class AndroidPlatformWipe(
     private val context: Context,
-    private val databaseKeys: DatabaseKeyStore,
     private val stopMeshService: () -> Unit,
 ) : PlatformWipe {
 
@@ -25,7 +25,9 @@ internal class AndroidPlatformWipe(
 
     override fun databaseExists() = androidDatabaseExists(context)
 
-    override suspend fun savedToKeep() = androidSavedToKeep(context, databaseKeys.keyToKeep())
+    override val databaseFile = androidDatabaseFile(context)
+
+    override suspend fun savedToKeep(key: DatabaseKey) = androidSavedToKeep(context, key)
 
     override fun deleteDatabase() = deleteAndroidDatabase(context)
 

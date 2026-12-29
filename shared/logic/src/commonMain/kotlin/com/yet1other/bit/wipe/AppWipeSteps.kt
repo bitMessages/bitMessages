@@ -1,8 +1,11 @@
 package com.yet1other.bit.wipe
 
+import com.yet1other.bit.database.driver.DatabaseFile
+import com.yet1other.bit.database.driver.DatabaseHeader
+import com.yet1other.bit.database.driver.DatabaseKey
+import com.yet1other.bit.database.driver.StoredVersion
 import com.yet1other.bit.database.saved.SavedToKeep
 import com.yet1other.bit.domain.saved.SavedItem
-import com.yet1other.bit.database.driver.DatabaseKey
 import com.yet1other.bit.vault.DatabaseKeyState
 import com.yet1other.bit.vault.DatabaseKeyStore
 import com.yet1other.bit.vault.SecretStore
@@ -17,6 +20,7 @@ import kotlinx.coroutines.withContext
  */
 internal class AppWipeSteps(
     private val secrets: SecretStore,
+    private val databaseKeys: DatabaseKeyStore,
     private val radio: RadioSwitch,
     private val database: DatabaseSwitch,
     private val keep: SavedKeep,
@@ -30,34 +34,54 @@ internal class AppWipeSteps(
     /**
      * ADR-052, wipe rules 2 to 4. Whatever an earlier wipe kept goes first, and the step fails if it does not. Then
      * Saved messages are copied, if the user chose to keep them, from the database file itself: the same for a hold and
-     * for a resume at launch, which has no graph. Without `app.db` this step had finished before an interruption, and
-     * the copy it made is left as it is. A voice note that plays or records stops here too ([AudioSwitch]), on every
+     * for a resume at launch, which has no graph. When nothing can be copied, a copy that is there is left as it is ([keyToCopy]). A voice note that plays or records stops here too ([AudioSwitch]), on every
      * way into the erase.
      */
     override suspend fun stopRuntime() {
         radio.fence()
-        val databaseLeft = withContext(Dispatchers.Default) { platform.databaseExists() }
-        if (databaseLeft) keep.clear()
+        val key = withContext(Dispatchers.Default) { keyToCopy() }
+        if (key != null) keep.clear()
         // Before the files go: the graph that is wiped can no longer start a statement or open a connection.
         database.seal()
         mesh?.end()
         // ADR-052 amendment 1, rule 8: the note that plays and the one being recorded end here, before any file goes.
         // After the radio fence and the seal, so a recording that the stop ends can neither be sent nor stored.
         audio.stop()
-        if (databaseLeft) {
+        if (key != null) {
             keep.copy {
                 database.awaitIdle()
-                platform.savedToKeep()?.map { SavedItem(it.text, it.from) }
+                platform.savedToKeep(key)?.map { SavedItem(it.text, it.from) }
             }
         }
         platform.stopService()
     }
 
     /**
-     * The identity and the keys of every group (ADR-061), after the seal and the end of the mesh: nothing makes a new one. What else is in the store
+     * The key to copy Saved messages with, null when there is nothing to copy (ADR-006 §5). Then nobody may touch a copy that is there:
+     * - no `app.db`, or no key beside it: this wipe was interrupted after it had made the copy;
+     * - a damaged key, or a file that nobody can read: what is there is all that is left of them.
+     *
+     * A key store that does not answer now says none of this, so the step fails and is done again.
+     */
+    private suspend fun keyToCopy(): DatabaseKey? {
+        if (!platform.databaseExists()) return null
+        val file = platform.databaseFile
+        return when (file.header()) {
+            DatabaseHeader.MISSING, DatabaseHeader.PLAINTEXT -> null
+            // Refused: the copy fails as well, and the wipe keeps nothing.
+            DatabaseHeader.ENCRYPTED, DatabaseHeader.REFUSED -> when (val state = databaseKeys.read()) {
+                DatabaseKeyState.Absent, DatabaseKeyState.Damaged -> null
+                DatabaseKeyState.Unavailable -> error("the key of the database is not given now")
+                is DatabaseKeyState.Present -> DatabaseKey(state.key).takeIf { file.version(it) != StoredVersion.Unreadable }
+            }
+        }
+    }
+
+    /**
+     * The key of the database first, whose loss already makes everything in it unreadable (ADR-006 §5). Then the identity and the keys of every group (ADR-061), after the seal and the end of the mesh: nothing makes a new one. What else is in the store
      * stays: [SavedKeep.ENTRY], which step 1 has already cleared, or filled for a user who keeps Saved messages (ADR-052).
      */
-    override suspend fun eraseKeys() = secrets.eraseKeys()
+    override suspend fun eraseKeys() = eraseKeys(databaseKeys, secrets)
 
     /**
      * The files of the chats before the database that knows them (ADR-049 §4). One that cannot be deleted fails the step, but the database, which
@@ -86,11 +110,14 @@ internal interface PlatformWipe {
     /** `app.db` is there: a wipe has not reached the database step yet. */
     fun databaseExists(): Boolean
 
+    /** The same file, for what it says of itself. */
+    val databaseFile: DatabaseFile
+
     /**
      * The Saved messages to keep, read from `app.db` over a short-lived connection of its own; null when the user did not
      * choose to keep them. Blocking; throws when the file cannot be read, and the wipe then keeps nothing.
      */
-    suspend fun savedToKeep(): List<SavedToKeep>?
+    suspend fun savedToKeep(key: DatabaseKey): List<SavedToKeep>?
 
     /** `app.db`, then its side files ([databaseExists] decides what a resumed wipe repeats). */
     fun deleteDatabase()
@@ -101,7 +128,3 @@ internal interface PlatformWipe {
     /** Notifications; Android: dynamic shortcuts. */
     suspend fun clearSystemTraces()
 }
-
-/** Without the key the database cannot be read, and the wipe keeps nothing. */
-internal suspend fun DatabaseKeyStore.keyToKeep(): DatabaseKey =
-    DatabaseKey(checkNotNull(read() as? DatabaseKeyState.Present) { "no key of the database" }.key)

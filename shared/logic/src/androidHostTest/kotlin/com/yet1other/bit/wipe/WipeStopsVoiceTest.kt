@@ -2,20 +2,24 @@ package com.yet1other.bit.wipe
 
 import com.yet1other.bit.common.state.MonotonicClock
 import com.yet1other.bit.common.state.SystemClocks
+import com.yet1other.bit.database.driver.DatabaseFile
+import com.yet1other.bit.database.driver.DatabaseHeader
+import com.yet1other.bit.database.driver.DatabaseKey
+import com.yet1other.bit.database.driver.StoredVersion
 import com.yet1other.bit.database.saved.SavedToKeep
 import com.yet1other.bit.di.MemoryFileDisk
 import com.yet1other.bit.domain.audio.AudioShutdown
 import com.yet1other.bit.domain.wipe.WipeState
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
 import java.io.File
@@ -126,16 +130,21 @@ class WipeStopsVoiceTest {
 
     private fun steps() = AppWipeSteps(
         MapSecretStore(),
+        ProcessKeys(KeyOnDisk()),
         RadioSwitch({ QuietRadio }, scope),
         databases,
         SavedKeep(MapSecretStore(), scope, wipePending = marker::exists),
         object : PlatformWipe {
             override fun stopService() { log += "stopService" }
+            override val databaseFile = object : DatabaseFile {
+                override fun header() = DatabaseHeader.MISSING
+                override fun version(key: DatabaseKey) = StoredVersion.Refused
+            }
             override fun databaseExists(): Boolean {
                 log += "databaseExists"
                 return false
             }
-            override suspend fun savedToKeep(): List<SavedToKeep>? = null
+            override suspend fun savedToKeep(key: DatabaseKey): List<SavedToKeep>? = null
             override fun deleteDatabase() { log += "deleteDatabase" }
             override fun deleteFiles() {
                 log += "deleteFiles"
