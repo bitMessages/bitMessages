@@ -1,6 +1,8 @@
 package com.yet1other.bit.domain.group
 
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.peer.Avatar
+import com.yet1other.bit.domain.peer.InvisibleText
 import com.yet1other.bit.domain.peer.Peer
 import com.yet1other.bit.domain.peer.PeerId
 import kotlinx.coroutines.flow.Flow
@@ -14,8 +16,10 @@ data class GroupSummary(
     /** Other members this phone can reach now, over any number of hops. */
     val reachable: Int,
     val membership: GroupMembership,
-    /** The color of the avatar: the first byte of the group's id mod 8, the same on every phone. */
-    val colorIndex: Int,
+    /** The one its creator chose, else the one made from the group's id; always one this build can draw. Of [Avatar.Letter] the letter is the first of [name]. */
+    val avatar: Avatar,
+    /** Who asks, while [membership] is [GroupMembership.Invited]; else null. The name of a group is its creator's words, so whoever shows an invitation says whose it is. */
+    val inviter: Peer? = null,
 ) {
     /** Without the name: logs may print it. */
     override fun toString(): String = "GroupSummary(***)"
@@ -33,7 +37,7 @@ enum class GroupMembership {
 /** The members page. */
 data class Group(
     val summary: GroupSummary,
-    /** You made it: only then [GroupRepository.add], [GroupRepository.remove] and [GroupRepository.rename] do anything. */
+    /** You made it: only then [GroupRepository.add], [GroupRepository.remove], [GroupRepository.rename] and [GroupRepository.setAvatar] do anything. */
     val yours: Boolean,
     /** The creator first, then by name; you included. */
     val members: List<GroupMember>,
@@ -70,8 +74,14 @@ interface GroupRepository {
     /** People this phone has the keys of and who are not blocked, those in reach first. [chat]: to add to it; null for a new group. */
     fun candidates(chat: ChatId?): Flow<List<GroupCandidate>>
 
-    /** Makes the group and invites [members], who may be empty. */
-    suspend fun create(name: String, members: Set<PeerId>): CreateGroupResult
+    /**
+     * You are a member of some group with [peer] in it, who has not left: then they see what you write there, blocked or not. Also when they have not answered the invitation
+     * yet, as they can read from it on. Your own open invitations do not count. Throws when it cannot be read.
+     */
+    suspend fun sharesGroupWith(peer: PeerId): Boolean
+
+    /** Makes the group and invites [members], who may be empty. [avatar]: null when nothing was chosen, then it has the one made from its id. */
+    suspend fun create(name: String, avatar: Avatar?, members: Set<PeerId>): CreateGroupResult
 
     /** Invites [members] together: one new key for the group, however many they are. */
     suspend fun add(chat: ChatId, members: Set<PeerId>): GroupChangeResult
@@ -80,6 +90,9 @@ interface GroupRepository {
     suspend fun remove(chat: ChatId, member: PeerId): GroupChangeResult
 
     suspend fun rename(chat: ChatId, name: String): GroupChangeResult
+
+    /** Null: back to the one made from the group's id. Like a new name it needs no new key, and the chat gets a line of it. */
+    suspend fun setAvatar(chat: ChatId, avatar: Avatar?): GroupChangeResult
 
     /** The answer to [GroupMembership.Invited]. What was written since the invitation shows then. False when it is over: the creator took it back. */
     suspend fun join(chat: ChatId): Boolean
@@ -116,9 +129,27 @@ object GroupLimits {
     const val MAX_LIST = 255
     const val MAX_NAME_BYTES = 48
 
-    /** The name to store, or null when there is nothing left of it or it is over [MAX_NAME_BYTES]. Line breaks and controls become spaces. */
+    /** They reorder what stands around the name. */
+    private val DIRECTION = ('\u200E'..'\u200F') + ('\u202A'..'\u202E') + ('\u2066'..'\u2069') + '\u061C'
+
+    /**
+     * The name to store, or null when nothing visible is left of it or it is over [MAX_NAME_BYTES]. Line breaks and controls become spaces, direction characters go.
+     * A list is taken only when its name is what this makes of it, so every phone must come to the same: fixed tables only, nothing that depends on the Unicode version of
+     * the system (no NFKC as in [com.yet1other.bit.domain.identity.Nickname]).
+     */
     fun normalizeName(raw: String): String? {
-        val name = raw.map { if (it.isISOControl() || it == '\u2028' || it == '\u2029') ' ' else it }.joinToString("").trim()
-        return name.takeIf { it.isNotEmpty() && it.encodeToByteArray().size <= MAX_NAME_BYTES }
+        val name = raw.filterNot { it in DIRECTION }.map { if (it.isISOControl() || it == '\u2028' || it == '\u2029') ' ' else it }.joinToString("").trim()
+        return name.takeIf { hasVisible(it) && it.encodeToByteArray().size <= MAX_NAME_BYTES }
+    }
+
+    private fun hasVisible(name: String): Boolean {
+        var i = 0
+        while (i < name.length) {
+            val pair = name[i].isHighSurrogate() && i + 1 < name.length && name[i + 1].isLowSurrogate()
+            val point = if (pair) 0x10000 + ((name[i].code - 0xD800) shl 10) + (name[i + 1].code - 0xDC00) else name[i].code
+            if (!name[i].isWhitespace() && !InvisibleText.contains(point)) return true
+            i += if (pair) 2 else 1
+        }
+        return false
     }
 }

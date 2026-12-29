@@ -31,7 +31,7 @@ alone. The simulation (`core/mesh/src/androidHostTest`, 20 seeds, 2026-12-26; th
 The shares of the relays refuse nothing: the busiest relay carries 6 packets/s, 9 in its peaks. Texts are lost where a chain is longer than the hops
 allow, and a repeat stops at the same place. So 50 needs both:
 1. **Three own links per phone** instead of one. The first thing measured in the big device test. If the phones do not hold three, groups start with 16.
-2. **7 hops also in dense places** (`DENSE_TTL`, today 5), for all broadcasts if the Live area carries it, else for group messages.
+2. **7 hops also in dense places** instead of 5, for all broadcasts: done, [ADR-062](062-hop-limit.md).
 
 Not in the simulation: 50 radios that share the air in one place, and the time of the cryptography.
 
@@ -92,8 +92,8 @@ still see what I write in the group; the dialog says so when we share one.
 **Storage.** `group_chat`, `group_member`, `group_message` (own table, ADR-045), `group_packet` (72 h), `group_seen(group, member, author, counter)`. Keys only
 in the key store. Counter and text are stored before anything is sent.
 
-**Screen.** The one chat screen with `ChatKind.Group` (ADR-044); the chat's id is enough, the group's own id never leaves the core. `feature:groupchat` gives its drawings of the members, dialogs and system lines and is
-then deleted.
+**Screen.** The one chat screen with `ChatKind.Group` (ADR-044); the chat's id is enough, the group's own id never leaves the core. New group, the group page and the
+question before leaving are `feature:groups`; `feature:groupchat` is deleted.
 
 ## Options for the size
 
@@ -115,3 +115,9 @@ then deleted.
 1. Simulation (done). 2. Domain types, tables, migration.
 3. Keys and packets, relaying of GROUP_MESSAGE. 4. Invite, join, leave, remove. 5. Screens. Steps 1 to 5 are the first version: texts and replies.
 6. Reactions, edit, delete. 7. Photos and files.
+
+**Avatar (2026-12-29, Ruslan: groups get one).** As ADR-055 §9 planned: the three bytes of a person's avatar, in the list the creator signs; a shape, an emoji or
+the first letter of the name, in one of 28 colors. Only the creator changes it. Without a choice it is made from the group's id. A photo stays for after the beta, as for people.
+
+**Whose invitation (2026-12-29, review of the screens).** A creator can call a group "Alex #3F2A". So the notification of an invitation says who asks, with their code.
+Blocking somebody, wherever it is done, ends their open invitations on this phone, in the same transaction and without a word to them.
