@@ -34,8 +34,8 @@ internal class GroupLists(
     private val on: GroupContext,
     private val texts: GroupTexts,
     private val nickname: suspend () -> String,
-    /** Runs a transaction that puts the event, if any, into the Outbox, and tells delivery of it. */
-    private val enqueueing: suspend (GroupAnswerEvent?, suspend () -> Unit) -> Unit,
+    /** Runs a transaction that puts the event, if any, into the Outbox, and tells delivery of it; false: it wrote nothing. */
+    private val enqueueing: suspend (GroupAnswerEvent?, suspend () -> Boolean) -> Boolean,
 ) {
 
     private val epochs get() = on.epochs
@@ -564,7 +564,10 @@ internal class GroupLists(
     /** Decline too. */
     suspend fun leave(chatId: Long) {
         // One whose rows make no sense goes too, and its keys with the next look at the store.
-        val group = epochs.group(chatId) ?: return on.rows.leave(chatId, answer = null, on.wall.nowEpochMs()).also { epochs.readAgain() }
+        val group = epochs.group(chatId) ?: return Unit.also {
+            on.rows.leave(chatId, answer = null, on.wall.nowEpochMs())
+            epochs.readAgain()
+        }
         val now = on.wall.nowEpochMs()
         val answer = if (group.isMine || group.row.membership == GroupState.REMOVED || on.isBlocked(group.creator)) null else {
             val id = MessageId.of(on.random.next(MessageId.SIZE))
@@ -578,10 +581,12 @@ internal class GroupLists(
     private suspend fun end(group: GroupNow, answer: GroupAnswerEvent?, revision: Long) {
         val now = on.wall.nowEpochMs()
         var closed: List<ClosedEpoch>? = null
-        enqueueing(answer) {
+        val isDone = enqueueing(answer) {
             closed = on.rows.goBack(group.chatId, revision, answer, now)
-            if (closed == null) on.rows.leave(group.chatId, answer, now)
+            closed != null || on.rows.leave(group.chatId, answer, now, group.row.membership)
         }
+        // A block that waited for the same lock ended the question first: what it left stays, and nobody is told.
+        if (!isDone) return ended(group.chatId)
         closed?.let {
             epochs.refresh(group.chatId)
             epochs.close(it)

@@ -13,6 +13,7 @@ import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 
@@ -281,6 +282,35 @@ class GroupSimTest {
         assertEquals(false, a.epochs().open.any { it.epoch == asked })
         assertEquals(1, a.store.copy().getValue("group.index").split(',').size, "only of the epoch from before")
         listOf(creator, a).forEach { assertEquals(0, it.runtime.diagnostics().groups.failures) }
+    }
+
+    /** The sheet of an invitation has both buttons. Out of the group, asked again: whichever of the two is first, what was there before stays. */
+    @Test
+    fun aDeclineThatMeetsABlockTakesNothingAndTellsNobody() = runTest(timeout = 5.minutes) {
+        for (isBlockFirst in listOf(true, false)) {
+            val air = SimAir(backgroundScope, 71) { testScheduler.currentTime }
+            val nodes = phones(air, 2, if (isBlockFirst) 710 else 720)
+            val (creator, a) = nodes
+            group(nodes)
+            a.say("from before")
+            awaitTexts(listOf(creator, a), "from before")
+            val chat = creator.group()!!.chat_id
+            creator.runtime.groups.remove(chat, a.self)
+            awaitUntil("out") { a.group()!!.membership == GroupState.REMOVED }
+            creator.runtime.groups.add(chat, setOf(a.self))
+            awaitUntil("asked") { a.group()!!.membership == GroupState.INVITED }
+            val mine = a.group()!!.chat_id
+
+            val works = listOf<suspend () -> Unit>({ a.runtime.block(creator.self) }, { a.runtime.groups.leave(mine) })
+            (if (isBlockFirst) works else works.reversed()).forEach { launch { it() } }
+            testScheduler.advanceTimeBy(5_000)
+            assertEquals(GroupState.REMOVED, a.group()?.membership, "block first: $isBlockFirst")
+            assertEquals(listOf("from before"), a.groupTexts())
+            assertEquals(emptyList(), a.waitingEvents(), "nothing goes to who is blocked")
+            assertEquals(0, a.runtime.diagnostics().groups.failures)
+            creator.kill()
+            a.kill()
+        }
     }
 
     /** Two phones that hear each other over a third one, after a start: what the app of the other one knows is stored, and else a session is begun to hear it. */

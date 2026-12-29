@@ -70,8 +70,7 @@ internal class Groups(
     private val lists = GroupLists(on, texts, nickname) { answer, store ->
         // Only around the transaction: a private send waits for it.
         outboxLock.withLock {
-            store()
-            if (answer != null) enqueued(MessageId.of(answer.eventId), PeerId.of(answer.creator))
+            store().also { isStored -> if (isStored && answer != null) enqueued(MessageId.of(answer.eventId), PeerId.of(answer.creator)) }
         }
     }
     private val farewells = ArrayList<GroupTexts.Farewell>()

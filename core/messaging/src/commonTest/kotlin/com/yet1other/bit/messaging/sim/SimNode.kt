@@ -3,6 +3,7 @@ package com.yet1other.bit.messaging.sim
 import app.cash.sqldelight.async.coroutines.awaitAsList
 import app.cash.sqldelight.async.coroutines.awaitAsOne
 import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
+import app.cash.sqldelight.db.QueryResult
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.common.bytes.toHex
 import com.yet1other.bit.common.state.MonotonicClock
@@ -497,6 +498,12 @@ class SimNode(
         val ids = onDisk.groupQueries.groupTextsAfter(chat, Long.MIN_VALUE, 0, ByteArray(0), 100_000).awaitAsList().filter { it.body in texts }.map { MessageId.of(it.message_id) }
         return runtime.groups.delete(chat, ids)
     }
+
+    /** The kinds of the events in the Outbox that are still to be sent. */
+    internal fun waitingEvents(): List<String> = driver.executeQuery(
+        null, "SELECT kind FROM outbox WHERE payload IS NOT NULL AND state IN ('PENDING', 'IN_FLIGHT')",
+        { rows -> QueryResult.Value(buildList { while (rows.next().value) add(rows.getString(0)!!) }) }, 0,
+    ).value
 
     /** The texts of the group as the chat shows them, in order. */
     suspend fun groupTexts(): List<String> = onDisk.groupQueries.groupTextsAfter(
