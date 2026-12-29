@@ -32,7 +32,7 @@ import kotlinx.coroutines.launch
 
 /**
  * The packets of the groups: own texts out, the texts of others in, "what I have", and the repeats of own texts for who lacks them
- * (docs/drafts/2026-12-27-group-packets.md §1, §3). Called in the turn of the engine.
+ * (docs/architecture/05-group-packets.md §1, §3). Called in the turn of the engine.
  */
 internal class GroupTexts(
     private val on: GroupContext,

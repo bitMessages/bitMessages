@@ -1,7 +1,7 @@
 package com.yet1other.bit.mesh.wire
 
 /**
- * The payload of a GROUP_MESSAGE (docs/drafts/2026-12-27-group-packets.md §1): [tag] (8), [head] (12, masked), [ciphertext]. Only members can read any of it. The
+ * The payload of a GROUP_MESSAGE (docs/architecture/05-group-packets.md §1): [tag] (8), [head] (12, masked), [ciphertext]. Only members can read any of it. The
  * whole packet has one of [SIZES], so relays learn little from its size.
  */
 class GroupMessage(val tag: ByteArray, val head: ByteArray, val ciphertext: ByteArray) {

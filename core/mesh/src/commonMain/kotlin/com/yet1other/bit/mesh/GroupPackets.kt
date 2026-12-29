@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 
 /**
- * GROUP_MESSAGE (docs/drafts/2026-12-27-group-packets.md §1) at the router. It relays them as LIVE_MESSAGEs and knows nothing of groups: a phone that is in none passes
+ * GROUP_MESSAGE (docs/architecture/05-group-packets.md §1) at the router. It relays them as LIVE_MESSAGEs and knows nothing of groups: a phone that is in none passes
  * them on all the same.
  */
 interface GroupPackets {

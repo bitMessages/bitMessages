@@ -107,7 +107,7 @@ internal class GroupEpoch(
 }
 
 /**
- * The groups of this phone and the keys of their epochs in memory, over the tables and the key store (docs/drafts/2026-12-27-group-packets.md §2, §3). A key is
+ * The groups of this phone and the keys of their epochs in memory, over the tables and the key store (docs/architecture/05-group-packets.md §2, §3). A key is
  * in the store before its row and after it: an entry without a row is erased at the next [load], a row without an entry is [isLost].
  */
 internal class GroupEpochs(private val rows: GroupDao, private val store: GroupKeyStore, private val vault: KeyVault) {

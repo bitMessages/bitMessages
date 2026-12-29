@@ -4,7 +4,7 @@ import com.yet1other.bit.crypto.ChaChaPoly
 import com.yet1other.bit.crypto.Sha256
 import com.yet1other.bit.crypto.noiseNonce
 
-/** The two chains a member writes with in an epoch (docs/drafts/2026-12-27-group-packets.md §1): texts, and "what I have". */
+/** The two chains a member writes with in an epoch (docs/architecture/05-group-packets.md §1): texts, and "what I have". */
 enum class GroupChain(val code: Int, internal val label: String) {
     Content(0, "content"),
     State(1, "state"),
