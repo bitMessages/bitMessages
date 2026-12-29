@@ -1,6 +1,6 @@
 # ADR-020: Mesh routing scheme
 
-Status: **Decided** by the developer · 2026-11-27: option B
+Status: **Decided** by the developer · 2026-11-27: option B. The TTL clamp of 5 is gone since 2026-12-29 ([ADR-062](062-hop-limit.md))
 
 ## Context
 Maximum 7 hops. Links appear and vanish as people walk. Bandwidth per GATT link is a few kB/s; L2CAP

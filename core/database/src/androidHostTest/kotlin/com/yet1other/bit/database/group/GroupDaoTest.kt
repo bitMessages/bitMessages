@@ -10,10 +10,6 @@ import com.yet1other.bit.database.foreignKeysOn
 import com.yet1other.bit.database.live.LiveKind
 import com.yet1other.bit.database.live.NewLiveEntry
 import com.yet1other.bit.database.message.MessagePlace
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -23,6 +19,10 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.measureTime
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
 
 /** This phone is index 0 in every group here, unless a test says otherwise. */
 class GroupDaoTest {
@@ -403,6 +403,22 @@ class GroupDaoTest {
         assertEquals(0, count("group_gone"))
     }
 
+    @Test
+    fun onlyTheNewestGroupsLeftAreRemembered() = runTest {
+        val daos = daos()
+        driver.execute(
+            null,
+            "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ${GroupDao.MAX_GONE}) " +
+                "INSERT INTO group_gone(group_id, since, at) SELECT CAST(printf('%016d', i) AS BLOB), 1, i FROM n",
+            0,
+        ).value
+        daos.groups.leave(daos.group(), null, nowMs = 10_000)
+        assertEquals(GroupDao.MAX_GONE, count("group_gone"))
+        assertEquals(1, daos.groups.goneSince(id(200)))
+        assertNull(daos.groups.goneSince("0000000000000001".encodeToByteArray()))
+        assertEquals(1, daos.groups.goneSince("0000000000000002".encodeToByteArray()))
+    }
+
     private suspend fun com.yet1other.bit.database.chat.ChatDraftDao.keepADraft(chat: Long) = driver.execute(
         null, "INSERT INTO chat_draft(chat_id, body, written_at) VALUES ($chat, 'half', 1)", 0,
     ).value
@@ -619,5 +635,62 @@ class GroupDaoTest {
         assertTrue(daos.live.insert(NewLiveEntry(id(1), fingerprint(2).copyOf(16), "P2", LiveKind.TEXT, "first", null, 5, 5), 5))
         assertIs<GroupReceived.Stored>(daos.hear(chat, 1, author = 1, counter = 1))
         assertEquals(listOf("text 1"), daos.bodies(chat))
+    }
+
+    @Test
+    fun aSharedGroupIsOneThisPhoneIsInWithTheOtherOneInTheList() = runTest {
+        val daos = daos()
+        suspend fun shares(who: Int) = daos.groups.sharesGroupWith(fingerprint(who).copyOf(8))
+        daos.group(size = 3, groupId = 205, membership = GroupState.INVITED)
+        assertFalse(shares(1), "an open question of this phone")
+        val chat = daos.group(size = 4, joined = setOf(0, 1))
+        assertEquals(listOf(true, true, true, false), listOf(1, 2, 3, 9).map { shares(it) }, "3 was only asked")
+        daos.groups.received(chat, packet(1, 1), GroupContent.Left(line(70, GroupMessageKind.LEFT, sender = 1)))
+        assertFalse(shares(1), "left")
+        assertTrue(daos.groups.change(chat, list(listOf(person(0), person(1), person(3)), revision = 2, epoch = 2), emptySet(), emptyList(), 20))
+        assertEquals(listOf(false, true), listOf(2, 3).map { shares(it) }, "taken out")
+        daos.groups.removed(chat, 3, line(71, GroupMessageKind.REMOVED, sender = 1), 30)
+        assertFalse(shares(3), "this phone is out")
+    }
+
+    /** Three own texts whose packets are gone: index 1 had the first, index 2 none, index 3 was only asked. */
+    @Test
+    fun whatIsLostForAMemberIsNeverDelivered() = runTest {
+        val daos = daos()
+        val chat = daos.group(size = 4, joined = setOf(0, 1, 2))
+        for (n in 1..3) daos.say(chat, n, counter = n.toLong(), at = 10L * n)
+        daos.groups.has(chat, 1, member = 1, mapOf(0 to 1L))
+        daos.groups.lose(chat, 1, counter = 2, member = 1)
+        assertEquals(1, count("group_lost"), "only this member")
+        repeat(2) { daos.groups.lose(chat, 1, counter = 2) }
+        assertEquals(2, count("group_lost"), "once for each who joined")
+        for (member in 1..2) daos.groups.has(chat, 1, member, mapOf(0 to 3L))
+        suspend fun ticks() = daos.groupHistory.between(chat, MessagePlace.FIRST, MessagePlace.LAST).map { "${it.delivered} of ${it.members}" }
+        assertEquals(listOf("1 of 2", "0 of 2", "2 of 2"), ticks())
+        for ((n, delivered) in listOf(1 to 1, 2 to 0, 3 to 2)) assertEquals(delivered, daos.groups.receipts(chat, id(n)).count { it.delivered }, "text $n")
+        assertEquals("2 of 2", daos.groups.summaries().first().single().let { "${it.last_delivered} of ${it.last_members}" })
+        // A later one: only what is new to it.
+        daos.groups.lose(chat, 1, counter = 3)
+        assertEquals(2, count("group_lost"), "they have it")
+        daos.groups.lose(chat, 9, counter = 3)
+        // They stay as long as the texts are counted, then they go with the epoch.
+        assertTrue(daos.groups.change(chat, list((0 until 4).map { person(it) }, revision = 2, epoch = 2), emptySet(), emptyList(), 100))
+        daos.groups.sweep(packetsBeforeMs = 200, epochsBeforeMs = 200)
+        assertEquals(listOf("1 of 2", "0 of 2", "2 of 2"), ticks())
+        daos.groups.delete(chat, listOf(id(1), id(2), id(3)))
+        daos.groups.sweep(packetsBeforeMs = 200, epochsBeforeMs = 200)
+        assertEquals(0, count("group_lost"))
+    }
+
+    /** One part of a long text is enough. */
+    @Test
+    fun aLongTextWithALostPartIsNotDelivered() = runTest {
+        val daos = daos()
+        val chat = daos.group(size = 2)
+        daos.groups.sent(chat, (1L..3L).map { packet(0, it) }, text(1, 1, null, 10, parts = 3), 10)
+        daos.groups.has(chat, 1, member = 1, mapOf(0 to 2L))
+        daos.groups.lose(chat, 1, counter = 3)
+        daos.groups.has(chat, 1, member = 1, mapOf(0 to 3L))
+        assertEquals("0 of 1", daos.tick(chat))
     }
 }

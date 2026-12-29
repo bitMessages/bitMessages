@@ -107,7 +107,7 @@ internal class GroupEpoch(
 }
 
 /**
- * The groups of this phone and the keys of their epochs in memory, over the tables and the key store (docs/drafts/2026-12-27-group-packets.md §2, §3). A key is
+ * The groups of this phone and the keys of their epochs in memory, over the tables and the key store (docs/architecture/05-group-packets.md §2, §3). A key is
  * in the store before its row and after it: an entry without a row is erased at the next [load], a row without an entry is [isLost].
  */
 internal class GroupEpochs(private val rows: GroupDao, private val store: GroupKeyStore, private val vault: KeyVault) {
@@ -119,6 +119,10 @@ internal class GroupEpochs(private val rows: GroupDao, private val store: GroupK
     var isLoaded = false
         private set
     private var isStale = false
+
+    /** Groups whose rows make no sense, at the last [load]: they are as if they were not here, and only [GroupLists.leave] takes them. */
+    val broken: Int get() = leftOut.size
+    private val leftOut = HashSet<Long>()
 
     /** Some chain is behind what the database counts as had: [catchUp] is to run. */
     var isBehind = false
@@ -136,15 +140,19 @@ internal class GroupEpochs(private val rows: GroupDao, private val store: GroupK
         if (isLoaded) return
         if (isStale) Log.w("Groups", "reading the groups again")
         isStale = true
+        // The database first: after the seal of a wipe that is what ends this, not an identity that is gone.
+        val here = rows.groups()
         own = (vault.identity() as? KeyVaultResult.Present)?.value ?: throw NotStoredException(IllegalStateException("no identity"))
         groups.clear()
+        leftOut.clear()
         epochs.clear()
         tags.clear()
-        rows.groups().forEach { read(it) }
+        here.forEach { read(it) }
         val rows = rows.epochsWithKeys()
-        val named = rows.associateBy { GroupEpochId(groups.getValue(it.chat_id).row.group_id, it.epoch) }
+        val ids = here.associate { it.chat_id to it.group_id }
+        val named = rows.associateBy { GroupEpochId(ids.getValue(it.chat_id), it.epoch) }
         writing { store.delete(store.epochs() - named.keys) }
-        for ((id, row) in named) kept { store.read(id) }?.let { put(row, id, it) }
+        for ((id, row) in named) if (row.chat_id in groups) kept { store.read(id) }?.let { put(row, id, it) }
         isLoaded = true
     }
 
@@ -177,7 +185,16 @@ internal class GroupEpochs(private val rows: GroupDao, private val store: GroupK
 
     private suspend fun read(row: Group_chat) {
         val people = rows.peopleNow(row.chat_id)
-        groups[row.chat_id] = GroupNow(row, people, people.first { PeerId.of(it.peer_id) == self }.idx.toInt())
+        val me = people.firstOrNull { PeerId.of(it.peer_id) == self }?.idx?.toInt()
+        // No list without its creator and this phone is ever stored: this is damage, or the database of somebody else.
+        if (me == null || people.first().idx != 0L) {
+            groups.remove(row.chat_id)
+            epochs.keys.removeAll { it.first == row.chat_id }
+            tags.clear()
+            if (leftOut.add(row.chat_id)) Log.w("Groups", "a group without this phone or its creator is left out")
+            return
+        }
+        groups[row.chat_id] = GroupNow(row, people, me)
     }
 
     /** Whose packet this is, by its tag; null: of no group of ours, or of an epoch that is over. */
@@ -199,12 +216,18 @@ internal class GroupEpochs(private val rows: GroupDao, private val store: GroupK
         if (behind > epoch.stored.of(chain).counter) {
             val stored = epoch.stored.with(chain, next.at(next.counter + maxOf(count, AHEAD)))
             writing { store.putOwn(epoch.id, OwnChains(stored, epoch.key)) }
-            epoch.stored = stored
             if (chain == GroupChain.State) rows.stateCounter(epoch.chatId, epoch.epoch, stored.state.counter - 1)
+            // Last: what one of the two refused is written again before a key is given out.
+            epoch.stored = stored
         }
         val keys = generateSequence(next) { it.at(it.counter + 1) }.take(count).toList()
         epoch.own = epoch.own.with(chain, keys.last().at(behind))
         return keys
+    }
+
+    /** A write failed in a way that leaves open whether it happened: only the tables and the key store say. */
+    fun readAgain() {
+        isLoaded = false
     }
 
     /** Moves an own chain to [counter]: what is before it was used by somebody with our keys, an older self. */
@@ -277,6 +300,12 @@ internal class GroupEpochs(private val rows: GroupDao, private val store: GroupK
         if (gone.isNotEmpty()) writing { store.delete(gone.map { it.id }) }
     }
 
+    /** The keys of epochs that the tables do not want any more. */
+    suspend fun closeGone(chatId: Long) {
+        val kept = rows.epochsWithKeys().filter { it.chat_id == chatId }.mapTo(HashSet()) { it.epoch }
+        close(of(chatId).filter { it.epoch !in kept }.map { ClosedEpoch(chatId, it.epoch) })
+    }
+
     /** The group went from the database. */
     suspend fun forget(chatId: Long) = whole {
         groups.remove(chatId)
@@ -307,12 +336,14 @@ internal class GroupEpochs(private val rows: GroupDao, private val store: GroupK
         }
 
     private suspend fun put(row: Group_epoch, id: GroupEpochId, keys: StoredGroupKeys) {
-        val groupId = groups.getValue(row.chat_id).row.group_id
+        val groupId = (groups[row.chat_id] ?: return).row.group_id
         val me = row.me.toInt()
         val people = rows.peopleOf(row.chat_id, row.epoch).associate {
             val index = it.idx.toInt()
             index to GroupMate(PeerId.of(it.peer_id), it.fingerprint, it.signing_key, it.nickname, GroupSender(groupId, row.epoch, index, it.fingerprint))
         }
+        // As in [read], of an old epoch.
+        if (people[me]?.peer != self) return
         val last = rows.seenOfAuthor(row.chat_id, row.epoch, me)[me] ?: 0
         val stored = keys.own.chains
         // A key store older than the database, restored or a write that got lost, must not give a counter out again.

@@ -25,13 +25,17 @@ interface GroupMessaging {
     /** From this phone only. An own text that no link was given yet does not go out either. How many of [ids] were messages of the chat. */
     suspend fun delete(chatId: Long, ids: List<MessageId>): Int
 
-    suspend fun create(name: String, members: Set<PeerId>): CreateGroupResult
+    /** [avatar]: the 3 bytes of ADR-055 §3; null: nothing chosen. */
+    suspend fun create(name: String, members: Set<PeerId>, avatar: Int? = null): CreateGroupResult
 
     suspend fun add(chatId: Long, members: Set<PeerId>): GroupChangeResult
 
     suspend fun remove(chatId: Long, member: PeerId): GroupChangeResult
 
     suspend fun rename(chatId: Long, name: String): GroupChangeResult
+
+    /** As in [create]. */
+    suspend fun setAvatar(chatId: Long, avatar: Int?): GroupChangeResult
 
     suspend fun join(chatId: Long): Boolean
 

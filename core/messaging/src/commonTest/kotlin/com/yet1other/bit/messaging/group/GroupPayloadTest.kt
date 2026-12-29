@@ -36,11 +36,11 @@ class GroupPayloadTest {
     @Test
     fun anInvitationKeepsAll255() {
         val people = (0..254).map { person(it, name = "я".repeat(16)) }
-        val read = back(GroupPayload.Invite(event, ByteArray(16) { 4 }, 9, 7, "Camp", ByteArray(32) { 5 }, people, signature, setOf(0, 254)))
+        val read = back(GroupPayload.Invite(event, ByteArray(16) { 4 }, 9, 7, "Camp", 0x10_2030, ByteArray(32) { 5 }, people, signature, setOf(0, 254)))
         same(people, read.people)
         assertContentEquals(people[254].fingerprint, read.people[254].fingerprint, "computed from the keys")
-        assertEquals(listOf<Any>(event, 9L, 7L, "Camp", setOf(0, 254)), listOf(read.eventId, read.revision, read.epoch, read.name, read.joined))
-        assertTrue(GroupList("Camp", 9, 7, people).isSound)
+        assertEquals(listOf<Any>(event, 9L, 7L, "Camp", 0x10_2030, setOf(0, 254)), listOf(read.eventId, read.revision, read.epoch, read.name, read.avatar, read.joined))
+        assertTrue(GroupList("Camp", 7, 9, 7, people).isSound)
     }
 
     @Test
@@ -51,7 +51,9 @@ class GroupPayloadTest {
         same(listOf(person(3)), change.added)
         assertEquals(listOf(8L, null, setOf(200, 1), setOf(9)), listOf(change.base, change.name, change.removed, change.joined))
         val rename = back(GroupPayload.KeyUpdate(event, group, 9, 7, ByteArray(8), ByteArray(32), signature, base = 8, name = "Hike"))
-        assertEquals("Hike", rename.name)
+        assertEquals("Hike" to null, rename.name to rename.avatar)
+        val redrawn = back(GroupPayload.KeyUpdate(event, group, 9, 7, ByteArray(8), ByteArray(32), signature, base = 8, avatar = 0xFE_0001))
+        assertEquals(null to 0xFE_0001, redrawn.name to redrawn.avatar)
         val out = back(GroupPayload.KeyUpdate(event, group, 9, 7, ByteArray(8), ByteArray(32), signature))
         assertEquals(listOf(null, null), listOf(out.base, out.key))
     }
@@ -70,14 +72,14 @@ class GroupPayloadTest {
     @Test
     fun garbageIsMalformedAndCutsAreToo() {
         val all = listOf(
-            GroupPayload.Invite(event, ByteArray(16), 1, 1, "Camp", ByteArray(32), listOf(person(0), person(1)), signature, setOf(0)),
+            GroupPayload.Invite(event, ByteArray(16), 1, 1, "Camp", 0xFF_FFFF, ByteArray(32), listOf(person(0), person(1)), signature, setOf(0)),
             GroupPayload.KeyUpdate(event, group, 2, 2, ByteArray(8), ByteArray(32), signature, base = 1, added = listOf(person(1)), removed = setOf(2)),
             GroupPayload.Inventory(group, false, mapOf(1L to mapOf(1 to 1L))),
             GroupPayload.Answer(event, group, 1, declined = true),
         )
         for (payload in all) {
             val bytes = InnerPayload.encode(payload)
-            val required = bytes.size - if (payload is GroupPayload.Invite) 3 else if (payload is GroupPayload.KeyUpdate) 200 else 0
+            val required = bytes.size - if (payload is GroupPayload.Invite) 0 else if (payload is GroupPayload.KeyUpdate) 200 else 0
             for (size in 1 until required) assertIs<Decoded.Malformed>(InnerPayload.decode(bytes.copyOf(size)), "$size of ${bytes.size}")
         }
         fun code(code: Int, vararg fields: Pair<Int, ByteArray>) =
@@ -93,9 +95,25 @@ class GroupPayloadTest {
     }
 
     @Test
+    fun theAvatarIsThreeBytesAndAnInvitationHasOne() {
+        fun fields(avatar: ByteArray?, code: Int): ByteArray {
+            val tlv = Tlv.Writer().put(0x81, event.toBytes()).put(0x82, group).put(0x83, u32(1) + u32(1))
+            if (code == 0x30) tlv.put(0x84, "Camp".encodeToByteArray()).put(0x85, ByteArray(32)).put(0x86, GroupList.encode(listOf(person(0)))).put(0x88, signature)
+            else tlv.put(0x84, ByteArray(8)).put(0x85, ByteArray(32)).put(0x86, signature)
+            if (avatar != null) tlv.put(if (code == 0x30) 0x8A else 0x0D, avatar)
+            return byteArrayOf(code.toByte()) + tlv.toByteArray()
+        }
+        fun read(avatar: ByteArray?, code: Int) = InnerPayload.decode(fields(avatar, code))
+        assertIs<Decoded.Ok<InnerPayload>>(read(byteArrayOf(1, 2, 3), 0x30))
+        assertIs<Decoded.Malformed>(read(null, 0x30))
+        assertIs<Decoded.Ok<InnerPayload>>(read(null, 0x31))
+        for (size in listOf(0, 2, 4)) for (code in listOf(0x30, 0x31)) assertIs<Decoded.Malformed>(read(ByteArray(size), code), "$size B in $code")
+    }
+
+    @Test
     fun aListThatNobodyMaySendIsNotSound() {
         val good = listOf(person(0), person(1), person(2))
-        fun sound(people: List<GroupPerson>, revision: Long = 3, epoch: Long = 2, name: String = "Camp") = GroupList(name, revision, epoch, people).isSound
+        fun sound(people: List<GroupPerson>, revision: Long = 3, epoch: Long = 2, name: String = "Camp") = GroupList(name, 7, revision, epoch, people).isSound
         assertTrue(sound(good))
         assertFalse(sound(emptyList()))
         assertFalse(sound(good.drop(1)), "no creator")
@@ -108,12 +126,14 @@ class GroupPayloadTest {
         assertFalse(sound(good, epoch = 0))
         assertFalse(sound(good, name = " Camp"))
         assertFalse(sound(good, name = "a\nb"))
+        assertFalse(sound(good, name = "a\u202Eb"), "turns what stands around it")
+        assertFalse(sound(good, name = "\u200B"), "nothing to see")
     }
 
     @Test
     fun theSignatureCoversEveryPart() {
         val creator = Ed25519.keyPair(ByteArray(KeyPair.KEY_SIZE) { 7 })
-        val list = GroupList("Camp", 3, 2, listOf(person(0), person(1)))
+        val list = GroupList("Camp", 7, 3, 2, listOf(person(0), person(1)))
         val check = ByteArray(8) { 8 }
         val signed = list.sign(creator.privateKey, group, check)
         fun ok(
@@ -126,11 +146,13 @@ class GroupPayloadTest {
         assertFalse(ok(epoch = 3))
         assertFalse(ok(keyCheck = ByteArray(8)))
         val others = listOf(
-            GroupList("Cam", 3, 2, list.people),
-            GroupList("Camp", 3, 2, list.people.take(1)),
-            GroupList("Camp", 3, 2, listOf(person(0), person(1, since = 2))),
-            GroupList("Camp", 3, 2, listOf(person(0), person(1, name = "Q"))),
-            GroupList("Camp", 3, 2, listOf(person(0), person(2, key = 1, name = "P1"))),
+            GroupList("Cam", 7, 3, 2, list.people),
+            GroupList("Camp", 8, 3, 2, list.people),
+            GroupList("Camp", 0xFF_FFFF, 3, 2, list.people),
+            GroupList("Camp", 7, 3, 2, list.people.take(1)),
+            GroupList("Camp", 7, 3, 2, listOf(person(0), person(1, since = 2))),
+            GroupList("Camp", 7, 3, 2, listOf(person(0), person(1, name = "Q"))),
+            GroupList("Camp", 7, 3, 2, listOf(person(0), person(2, key = 1, name = "P1"))),
         )
         for (other in others) assertFalse(ok(hash = other.hash))
     }

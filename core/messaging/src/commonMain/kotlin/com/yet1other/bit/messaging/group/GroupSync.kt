@@ -7,7 +7,7 @@ import com.yet1other.bit.protocol.SessionSendResult
 import com.yet1other.bit.transport.PeerId
 
 /**
- * Two members with a link between them compare what they have and fill the gaps, texts of others too (docs/drafts/2026-12-27-group-packets.md §5): one answer of
+ * Two members with a link between them compare what they have and fill the gaps, texts of others too (docs/architecture/05-group-packets.md §5): one answer of
  * at most 8 KiB for each question, and the next question after it. Called in the turn of the engine.
  */
 internal class GroupSync(private val on: GroupContext, private val texts: () -> GroupTexts) {

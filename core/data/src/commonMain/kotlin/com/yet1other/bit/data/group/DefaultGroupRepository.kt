@@ -11,6 +11,8 @@ import com.yet1other.bit.domain.group.Group
 import com.yet1other.bit.domain.group.GroupCandidate
 import com.yet1other.bit.domain.group.GroupChangeResult
 import com.yet1other.bit.domain.group.GroupRepository
+import com.yet1other.bit.domain.peer.Avatar
+import com.yet1other.bit.domain.peer.AvatarSeed
 import com.yet1other.bit.domain.peer.PeerId
 import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.messaging.GroupMessaging
@@ -58,14 +60,18 @@ internal class DefaultGroupRepository(
             .sortedWith(compareByDescending<GroupCandidate> { it.reachable }.thenBy { it.peer.nickname.orEmpty().lowercase() }.thenBy { it.peer.id.value })
     }
 
-    override suspend fun create(name: String, members: Set<PeerId>): CreateGroupResult =
-        orElse(CreateGroupResult.NotStored) { messaging.create(name, members.toTransport()) }
+    override suspend fun sharesGroupWith(peer: PeerId): Boolean = stored { groups.sharesGroupWith(peer.toTransport().toBytes()) }
+
+    override suspend fun create(name: String, avatar: Avatar?, members: Set<PeerId>): CreateGroupResult =
+        orElse(CreateGroupResult.NotStored) { messaging.create(name, members.toTransport(), avatar?.bits()) }
 
     override suspend fun add(chat: ChatId, members: Set<PeerId>): GroupChangeResult = change { messaging.add(chat.value, members.toTransport()) }
 
     override suspend fun remove(chat: ChatId, member: PeerId): GroupChangeResult = change { messaging.remove(chat.value, member.toTransport()) }
 
     override suspend fun rename(chat: ChatId, name: String): GroupChangeResult = change { messaging.rename(chat.value, name) }
+
+    override suspend fun setAvatar(chat: ChatId, avatar: Avatar?): GroupChangeResult = change { messaging.setAvatar(chat.value, avatar?.bits()) }
 
     override suspend fun join(chat: ChatId): Boolean = stored { messaging.join(chat.value) }
 
@@ -80,6 +86,8 @@ internal class DefaultGroupRepository(
     } catch (_: NotStoredException) {
         refused
     }
+
+    private fun Avatar.bits(): Int = AvatarSeed.of(this).bits
 
     private fun Set<PeerId>.toTransport(): Set<TransportPeerId> = mapTo(HashSet()) { it.toTransport() }
 }

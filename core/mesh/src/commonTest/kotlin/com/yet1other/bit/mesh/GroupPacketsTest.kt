@@ -26,7 +26,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** GROUP_MESSAGE at the router: what is taken, relayed and refused (docs/drafts/2026-12-27-group-packets.md §1 and §8). */
+/** GROUP_MESSAGE at the router: what is taken, relayed and refused (docs/architecture/05-group-packets.md §1 and §8). */
 class GroupPacketsTest {
 
     private val me = FakeIdentity(1)

@@ -216,8 +216,8 @@
 - 3.6 retry times: `ackTimeoutMs(r) = min(30 s + 10 s * r, 120 s)`, `retryMs(attempts, r) = min(base + 10 s * r, 5 min)`
   with base 5, 5, 15, 60 s, then 5 min; r = relays the directory shows (ViaHops), 0 when not named. Hop-ack timeout
   stays per hop. The Inbox's owed-ack resend stays at 30 s.
-- Review 3.6: `r` is capped at `MAX_RELAYS` = MAX_TTL - 1 = 6 first (announces are not trusted for it), so the ack timeout
-  is at most 90 s in practice. `DeliveryState.goneLinks` keeps the last 64 dropped links: `Transmitted` can come after
+- Review 3.6: `r` is capped at `MAX_RELAYS` = MAX_TTL = 7 first (6 until 2026-12-29: a packet passes 7 relays) (announces are not trusted for it), so the ack timeout
+  is at most 100 s in practice. `DeliveryState.goneLinks` keeps the last 64 dropped links: `Transmitted` can come after
   the `LinkDropped` of its own link, and such a link is no part of the attempt (none left: back to Queued).
 - Sims: "exactly once" in the database cannot fail on a duplicate send (one row per message id). Count `NoiseTransport`
   in `wrapRouter` and bound it (`HopChainSimTest.counting`). Frames toward a relay are `TrafficClass.Flooded`, not
@@ -305,13 +305,14 @@
   handshakes too. A test that hangs on a link that stays up must wait for the link, not pick a seed; `SimNode` gives the link manager a random source of its own.
 - 2026-12-26: `stop()` ends only when the link manager is down (it asks again every 2.1 s); a start behind it waits. `VoiceClock` is one per process.
 - 2026-12-26 (ADR-061): `GroupSim` models the traffic of a group, `GroupSimTest` is its small case (3 s on the JVM; 34 s on the simulator, so all of it is in `androidHostTest`), `GroupSimRun` the full table (off, `GROUP_SIM`, 20 seeds take
-  1 to 12 min for a case). What it showed with 50 members: no share of the relays refuses anything; the hop limit does. `DENSE_TTL` 5 cuts a broadcast in a chain of three
+  1 to 12 min for a case). What it showed with 50 members: no share of the relays refuses anything; the hop limit does. A limit of 5 (gone since ADR-062) cut a broadcast in a chain of three
   clusters (89 % arrive, 99.6 % with 7), and with one own link per phone the tree is deeper than 7 hops. A repeat of the author goes the same way and ends at the same place.
 - 2026-12-26 (ADR-061): `GroupSim` has no contention between phones on the radio and no time for cryptography. "slow" (all links of a phone share 5 kB/s) is the careful bound.
 - 2026-12-27 (ADR-061): `Groups` lives as long as the process; `attach` and `detach` give it the run. All it does is a turn of `GroupContext`, one at a time. After a change that
   failed half way only the tables and the key store are right: `GroupEpochs.whole` makes the next turn read them again. Never change its memory outside `whole`.
 - 2026-12-27 (groups): every write to the key store goes through `writing`, which reads the database first. A wipe seals the database, ends the mesh and then erases the keys, and
-  the end of the mesh stores the chains of the others. A write already past that read can still land after the erase; a key without a row goes at the next `load`.
+  the end of the mesh stores the chains of the others. A write already past that read is taken back by `DefaultGroupKeyStore`:
+  it looks for the identity before and after each write, and closes for good when that is gone. A test store for groups needs an identity entry.
 - 2026-12-27 (groups): own counters are reserved 16 ahead in the key store, so a restart leaves a gap in the counters of STATE. The next counter of content comes from the
   database as well, and from what the others say they have of us: `GroupFaultSimTest` counts every key that `SimNode.groupSaid` used, look there when a send changes.
 - 2026-12-27 (groups): the texts go on from neighbor to neighbor in sessions, over any distance. "What I have" is a flood, and ends after 7 relays: from further away no tick comes, while
@@ -320,6 +321,13 @@
   (`peer.capabilities`), and while the picker is collected `GroupMessaging.meet` begins sessions with those in reach who never said it, three at a time.
 - 2026-12-27 (groups): measured with the real packets in the simulated air (`GroupCrowdSimTest.crowd`; no time for cryptography, no contention on the radio), 16 and 50 members: everybody
   asked after 4 and 28 s, 10 texts everywhere after 3 and 3 s, all ticks after 14 and 8 s more with 31 and 60 packets, a new epoch everywhere after 4 and 12 s.
+- 2026-12-27 (groups, review): a turn may never be waited for by a private send or by the stop of the mesh: turns run in the scope of the process, `outboxLock` is held only around a transaction, and a send runs
+  in the scope of its run. A turn hashes at most 1 024 steps; more goes to the job `CatchUp`. A counter somebody says is worth nothing before its packet opened.
+- 2026-12-27 (groups, review): in a HAVE the own entry is the floor ("mine up to here is over"), in SYNC_INVENTORY it is what one wrote. An empty HAVE is meaningful: it makes the author repeat.
+- 2026-12-27 (groups, review): when a store throws, never put a counter back (`unlessItThrows`): the commit may have happened. What follows a commit runs in `GroupContext.afterwards`, so that it cannot
+  make a stored change look refused.
+- 2026-12-27: `PeerCapabilities.GROUPS` is not in `SUPPORTED` until the screens are there; tests of groups use `groupNode`. A wrapped `MeshRouter` must override both `sendDirected`: the one without `via` does not
+  go through the other, and a count over one of them alone is always 0.
 
 ## Open items
 - When a duplicate link closes, one phone can see no Ready link for some ms. It resets its session, the other one keeps

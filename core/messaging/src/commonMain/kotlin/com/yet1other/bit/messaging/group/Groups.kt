@@ -9,6 +9,7 @@ import com.yet1other.bit.database.group.GroupDao
 import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.group.CreateGroupResult
 import com.yet1other.bit.domain.group.GroupChangeResult
+import com.yet1other.bit.mesh.BroadcastResult
 import com.yet1other.bit.mesh.ReceivedGroupPacket
 import com.yet1other.bit.messaging.GroupMessaging
 import com.yet1other.bit.messaging.MessageId
@@ -33,7 +34,7 @@ import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * The groups of this phone (ADR-061, docs/drafts/2026-12-27-group-packets.md): one for the process, over every run of the mesh. What the user does is stored also while the
+ * The groups of this phone (ADR-061, docs/architecture/05-group-packets.md): one for the process, over every run of the mesh. What the user does is stored also while the
  * mesh is off, and goes out in the next run. [scope] runs one coroutine at a time.
  *
  * Every change of keys and tables is one turn ([GroupContext.turn]). What comes in waits in one bounded mailbox; one that is lost there comes again, as all of it is
@@ -136,7 +137,11 @@ internal class Groups(
         while (incoming.tryReceive().isSuccess) Unit
         run.scope.launch { run.mesh.groupPackets.collect { offer(Incoming.Air(it)) } }
         run.scope.launch { for (item in incoming) take(item) }
-        run.scope.launch { on.soon(GroupJob.Sweep, 0) }
+        run.scope.launch {
+            on.soon(GroupJob.Sweep, 0)
+            // Of a group left while the mesh was off.
+            on.soon(GroupJob.Farewell, 0)
+        }
         run.scope.launch { watchSessions(run) }
         run.scope.launch {
             var before = emptySet<PeerId>()
@@ -177,6 +182,7 @@ internal class Groups(
     }
 
     private suspend fun met(peers: Set<PeerId>) {
+        if (farewells.isNotEmpty()) on.soon(GroupJob.Farewell, 0)
         lists.met(peers)
         for (epoch in on.epochs.open) if (peers.any { it in epoch.byPeer }) texts.metAgain(epoch)
     }
@@ -224,6 +230,19 @@ internal class Groups(
         }
     }
 
+    /** By a block, in [chats]: the tables have it, the keys follow. Waits for nothing, as the caller has the lock of the Outbox. */
+    fun invitationsEnded(chats: List<Long>) {
+        if (chats.isEmpty()) return
+        scope.launch {
+            on.tryTurn("end the invitations of a blocked peer") {
+                for (chat in chats) {
+                    lists.ended(chat)
+                    on.nothingFor(chat)
+                }
+            }
+        }
+    }
+
     // --- what the user does ------------------------------------------------------------------------------
 
     override suspend fun meet(peers: Set<PeerId>) {
@@ -244,13 +263,15 @@ internal class Groups(
 
     override suspend fun delete(chatId: Long, ids: List<MessageId>): Int = on.turn { texts.delete(chatId, ids.map { it.toBytes() }) }
 
-    override suspend fun create(name: String, members: Set<PeerId>): CreateGroupResult = on.turn { lists.create(name, members) }
+    override suspend fun create(name: String, members: Set<PeerId>, avatar: Int?): CreateGroupResult = on.turn { lists.create(name, members, avatar) }
 
     override suspend fun add(chatId: Long, members: Set<PeerId>): GroupChangeResult = on.turn { lists.add(chatId, members) }
 
     override suspend fun remove(chatId: Long, member: PeerId): GroupChangeResult = on.turn { lists.remove(chatId, member) }
 
     override suspend fun rename(chatId: Long, name: String): GroupChangeResult = on.turn { lists.rename(chatId, name) }
+
+    override suspend fun setAvatar(chatId: Long, avatar: Int?): GroupChangeResult = on.turn { lists.setAvatar(chatId, avatar) }
 
     override suspend fun join(chatId: Long): Boolean = on.turn { lists.join(chatId) }
 
@@ -265,12 +286,10 @@ internal class Groups(
     }
 
     private suspend fun sayFarewell() {
-        farewells.forEach {
-            it.say(on)
-            it.times++
-        }
+        // With nobody near it waits for somebody: [met].
+        val heard = farewells.filter { it.say(on) !is BroadcastResult.NoNeighbors }.onEach { it.times++ }
         farewells.removeAll { it.times >= FAREWELLS_MS.size }
-        farewells.maxOfOrNull { FAREWELLS_MS[it.times] }?.let { on.soon(GroupJob.Farewell, it) }
+        heard.filter { it in farewells }.maxOfOrNull { FAREWELLS_MS[it.times] }?.let { on.soon(GroupJob.Farewell, it) }
     }
 
     private companion object {

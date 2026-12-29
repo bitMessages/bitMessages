@@ -35,7 +35,7 @@ database: identity keys, group epoch keys, sender chain keys, file keys and the 
 | `group_line_person` | (message_id, position) | the people of the lines INVITED and REMOVED; null = me | M6 |
 | `group_packet` | (chat_id, epoch, author, counter) | the signed packets of texts for 72 h: for who lacks one, and for own repeats; first_counter, at, opened (0: not joined yet), tried (1: an own one, before it was given to a link; a deleted own text with 0 does not go out), a part of a text whose others are missing | M6 |
 | `group_seen` | (chat_id, epoch, author, member) | counter: up to it `member` has everything of `author` in this epoch. By epoch, since the index of somebody who went is given to somebody else. member = me: what is here; author = member = me: the last own counter | M6 |
-| `group_gone` | group_id | since, at: groups that were declined or left; the same invitation does not ask again | M6 |
+| `group_gone` | group_id | since, at: groups that were declined or left; the same invitation does not ask again; the newest 500 | M6 |
 | `transfer` | transfer_id | message_id, direction, peer_id, name, mime, size, sha256, chunk_size, chunks, state, bitmap, local_path, blurhash | M7 |
 | `setting` | key | value (read receipts, battery mode, Outbox period, histories, auto-download, theme) | M2 |
 

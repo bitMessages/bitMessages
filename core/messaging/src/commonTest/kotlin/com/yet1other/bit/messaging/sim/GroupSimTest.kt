@@ -1,17 +1,20 @@
 package com.yet1other.bit.messaging.sim
 
+import com.yet1other.bit.database.group.GroupMessageKind
 import com.yet1other.bit.database.group.GroupState
+import com.yet1other.bit.domain.group.CreateGroupResult
 import com.yet1other.bit.domain.group.GroupChangeResult
 import com.yet1other.bit.testing.Impairment
 import com.yet1other.bit.testing.SimAir
 import com.yet1other.bit.transport.PeerId
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
 
 /** Groups over the whole stack: real packets, sessions, tables and key stores. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -133,6 +136,29 @@ class GroupSimTest {
         awaitUntil("everybody said so") { rest.all { it.receipt("from ${it.name}") == "2/2" } }
     }
 
+    /** Their last word is a text as the others: whoever has it hands it on for 72 h. */
+    @Test
+    fun whoJoinsLaterHearsThatTheCreatorLeft() = runTest(timeout = 5.minutes) {
+        val air = SimAir(backgroundScope, 69) { testScheduler.currentTime }
+        val nodes = phones(air, 3, 69)
+        val (creator, a, late) = nodes
+        val chat = creator.createGroup("Trip", a, late)
+        awaitUntil("asked") { nodes.all { it.group() != null } }
+        a.join()
+        awaitUntil("the creator knows") { creator.groups.peopleNow(chat).count { it.joined_epoch != null } == 2 }
+        late.kill()
+        creator.runtime.groups.leave(chat)
+        suspend fun SimNode.knows() = groups.header(group()!!.chat_id).first()!!.creator_left
+        awaitUntil("A hears it") { a.knows() }
+        creator.kill()
+        testScheduler.advanceTimeBy(3_600_000)
+        late.start()
+        testScheduler.advanceTimeBy(60_000)
+        late.join()
+        a.send(a.chatWith(late), "a session")
+        awaitUntil("who was away hears it too") { late.knows() }
+    }
+
     @Test
     fun leavingDecliningAndRenaming() = runTest(timeout = 5.minutes) {
         val air = SimAir(backgroundScope, 66) { testScheduler.currentTime }
@@ -159,6 +185,40 @@ class GroupSimTest {
     }
 
     @Test
+    fun theAvatarGoesTheWayOfTheName() = runTest(timeout = 5.minutes) {
+        val air = SimAir(backgroundScope, 68) { testScheduler.currentTime }
+        val nodes = phones(air, 3, 68)
+        val (creator, a, late) = nodes
+        // Of a later version: nobody here can draw it, and it comes through as it is.
+        val strange = 0x7F_1234
+        val chat = (creator.runtime.groups.create("Trip", setOf(a.self, late.self), strange) as CreateGroupResult.Created).chat.value
+        awaitUntil("asked") { nodes.all { it.group() != null } }
+        assertEquals(listOf(strange.toLong()), nodes.map { it.group()!!.avatar }.distinct())
+        a.join()
+        testScheduler.advanceTimeBy(60_000)
+        val lines = creator.groupLines()
+        assertEquals(GroupChangeResult.Done, creator.runtime.groups.setAvatar(chat, strange))
+        assertEquals(lines to 1L, creator.groupLines() to creator.group()!!.revision, "the same again is no change")
+        assertEquals(GroupChangeResult.NotAllowed, a.runtime.groups.setAvatar(a.group()!!.chat_id, 1))
+
+        a.kill()
+        assertEquals(GroupChangeResult.Done, creator.runtime.groups.rename(chat, "Walk"))
+        assertEquals(GroupChangeResult.Done, creator.runtime.groups.setAvatar(chat, 0x10_0203))
+        awaitUntil("who is asked sees it") { late.group()!!.let { it.name == "Walk" && it.avatar == 0x10_0203L } }
+        assertEquals(listOf(GroupMessageKind.INVITED), late.groupLines(), "no line before Join")
+        testScheduler.advanceTimeBy(60_000)
+        a.start()
+        val revisions = LinkedHashSet<Long>()
+        awaitUntil("who was away has both", stepMs = 10) { a.group()!!.also { revisions += it.revision }.revision == 3L }
+        assertEquals(listOf<Any>("Walk", 0x10_0203L, 1L), a.group()!!.let { listOf(it.name, it.avatar, it.epoch) })
+        assertEquals(setOf(1L, 3L), revisions, "in one message")
+        assertEquals(setOf(GroupMessageKind.RENAMED, GroupMessageKind.AVATAR), a.groupLines().takeLast(2).toSet())
+        assertEquals(GroupChangeResult.Done, creator.runtime.groups.setAvatar(chat, null))
+        awaitUntil("back to none") { a.group()!!.avatar == 0xFF_FFFFL }
+        listOf(creator, a, late).forEach { assertEquals(0, it.runtime.diagnostics().groups.failures) }
+    }
+
+    @Test
     fun aGroupGoesOnWithSomebodyBlockedInIt() = runTest(timeout = 5.minutes) {
         val air = SimAir(backgroundScope, 67) { testScheduler.currentTime }
         val nodes = phones(air, 3, 67)
@@ -178,6 +238,49 @@ class GroupSimTest {
         blocked.createGroup("Again", a)
         testScheduler.advanceTimeBy(60_000)
         assertEquals("Trip", a.group()?.name)
+    }
+
+    /** From the profile, or anywhere else. */
+    @Test
+    fun aBlockEndsTheOpenInvitationAndAnUnblockDoesNotBringItBack() = runTest(timeout = 5.minutes) {
+        val air = SimAir(backgroundScope, 70) { testScheduler.currentTime }
+        val nodes = phones(air, 2, 70)
+        val (creator, a) = nodes
+        val chat = creator.createGroup("Trip", a)
+        awaitUntil("asked") { a.group() != null }
+        val mine = a.group()!!.chat_id
+        assertEquals(1, a.groups.summaries().first().single().unread)
+        a.runtime.block(creator.self)
+        assertNull(a.group())
+        assertEquals(false, a.runtime.groups.join(mine))
+        testScheduler.advanceTimeBy(1_000)
+        assertEquals(emptyList(), a.epochs().open)
+        assertEquals(false, "group.index" in a.store.copy() && a.store.copy().getValue("group.index").isNotEmpty(), "no key of it is left")
+
+        a.runtime.unblock(creator.self)
+        testScheduler.advanceTimeBy(3_600_000)
+        assertNull(a.group())
+        assertEquals(2, creator.groups.peopleNow(chat).size, "nobody told them")
+        creator.runtime.groups.remove(chat, a.self)
+        creator.runtime.groups.add(chat, setOf(a.self))
+        awaitUntil("added anew, it asks again") { a.group()?.membership == GroupState.INVITED }
+
+        // In it, out of it and asked once more: the block goes back to what was before.
+        a.join()
+        a.say("one")
+        awaitTexts(nodes, "one")
+        creator.runtime.groups.remove(chat, a.self)
+        awaitUntil("out") { a.group()!!.membership == GroupState.REMOVED }
+        creator.runtime.groups.add(chat, setOf(a.self))
+        awaitUntil("asked") { a.group()!!.membership == GroupState.INVITED }
+        val asked = a.group()!!.epoch
+        a.runtime.block(creator.self)
+        testScheduler.advanceTimeBy(1_000)
+        assertEquals(GroupState.REMOVED, a.group()!!.membership)
+        assertEquals(listOf("one"), a.groupTexts())
+        assertEquals(false, a.epochs().open.any { it.epoch == asked })
+        assertEquals(1, a.store.copy().getValue("group.index").split(',').size, "only of the epoch from before")
+        listOf(creator, a).forEach { assertEquals(0, it.runtime.diagnostics().groups.failures) }
     }
 
     /** Two phones that hear each other over a third one, after a start: what the app of the other one knows is stored, and else a session is begun to hear it. */

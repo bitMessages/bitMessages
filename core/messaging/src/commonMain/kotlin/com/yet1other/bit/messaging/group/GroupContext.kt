@@ -53,6 +53,8 @@ data class GroupCounters(
     val payloadsRefused: Long = 0,
     /** Work that the database or the key store did not take. */
     val failures: Long = 0,
+    /** Groups that are here now and left out, as their rows make no sense. */
+    val broken: Int = 0,
 )
 
 /** What one run of the mesh gives the groups. [reachable]: over any number of hops. */
@@ -95,6 +97,7 @@ internal class GroupContext(
             try {
                 work()
             } finally {
+                if (counters.value.broken != epochs.broken) count { it.copy(broken = epochs.broken) }
                 if (epochs.isBehind) soon(GroupJob.CatchUp, 0)
             }
         }
