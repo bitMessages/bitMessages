@@ -49,17 +49,17 @@ internal fun LeaveGroupDialog(component: LeaveGroupComponent) {
         onConfirm = component::onLeaveClicked,
         onDismissRequest = component::onCancelClicked,
         destructive = true,
-        extra = if (model.notSaved) {
-            {
-                Text(
-                    stringResource(Res.string.common_not_saved),
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.padding(top = AppTokens.Spacing.space100).semantics { liveRegion = LiveRegionMode.Polite },
-                )
-            }
-        } else {
-            null
-        },
+        extra = if (model.notSaved) ({ NotSavedLine() }) else null,
+    )
+}
+
+/** In a question that stays open because the phone could not store the answer. */
+@Composable
+internal fun NotSavedLine() {
+    Text(
+        stringResource(Res.string.common_not_saved),
+        color = MaterialTheme.colorScheme.error,
+        modifier = Modifier.padding(top = AppTokens.Spacing.space100).semantics { liveRegion = LiveRegionMode.Polite },
     )
 }
 

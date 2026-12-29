@@ -14,10 +14,13 @@ import com.arkivanov.decompose.router.slot.activate
 import com.arkivanov.decompose.router.slot.childSlot
 import com.arkivanov.decompose.router.slot.dismiss
 import com.arkivanov.decompose.value.Value
+import com.arkivanov.decompose.value.subscribe
+import com.arkivanov.essenty.backhandler.BackCallback
 import com.arkivanov.essenty.instancekeeper.getOrCreate
 import com.arkivanov.essenty.statekeeper.SerializableContainer
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.feature.chat.ChatComponent
+import com.yet1other.bit.feature.groups.info.GroupInfoComponent
 import com.yet1other.bit.feature.groups.invite.InviteComponent
 import com.yet1other.bit.feature.groups.leave.LeaveGroupComponent
 import com.yet1other.bit.feature.profile.ProfileComponent
@@ -36,6 +39,7 @@ internal class DefaultChatsPanelComponent(
     private val chats: ChatsComponent.Factory,
     private val chat: ChatComponent.Factory,
     private val profile: ProfileComponent.Factory,
+    private val info: GroupInfoComponent.Factory,
     private val invite: InviteComponent.Factory,
     private val leave: LeaveGroupComponent.Factory,
     search: SearchComponent.Factory,
@@ -49,7 +53,7 @@ internal class DefaultChatsPanelComponent(
         ::onSearchOutput,
     )
 
-    private val navigation = PanelsNavigation<Unit, DetailsConfig, ProfileConfig>()
+    private val navigation = PanelsNavigation<Unit, DetailsConfig, ExtraConfig>()
 
     override val panels: Value<ChildPanels<*, ChatsComponent, *, Details, *, Extra>> =
         childPanels(
@@ -65,9 +69,21 @@ internal class DefaultChatsPanelComponent(
             },
             extraFactory = { config, context ->
                 val id = ChatId(config.chatId)
-                Extra(id, profile(context, id, ::onProfileOutput))
+                if (config.group) {
+                    Extra.Group(id, info(context, id) { onInfoOutput(id, it) })
+                } else {
+                    Extra.Profile(id, profile(context, id, ::onProfileOutput))
+                }
             },
         )
+
+    /** The system's Back from a profile that was opened from a group's page; the panels alone would close it down to the chat. */
+    private val backToGroup = BackCallback(isEnabled = false) { onBackClicked() }
+
+    init {
+        backHandler.register(backToGroup)
+        panels.subscribe(lifecycle) { backToGroup.isEnabled = (it.extra?.configuration as? ExtraConfig)?.from != null }
+    }
 
     private val pages = SlotNavigation<Unit>()
 
@@ -117,23 +133,32 @@ internal class DefaultChatsPanelComponent(
             is ChatComponent.Output.OpenProfile -> openProfile(output.chat)
             // Message privately: the peer's chat takes the Live area's place.
             is ChatComponent.Output.OpenChat -> openChat(output.chat)
-            is ChatComponent.Output.OpenGroup -> Unit
+            is ChatComponent.Output.OpenGroup -> navigate { it.copy(extra = ExtraConfig(output.chat.value, group = true)) }
             is ChatComponent.Output.LeaveGroup -> askToLeave(output.chat)
         }
     }
 
     private fun onProfileOutput(output: ProfileComponent.Output) {
         when (output) {
-            ProfileComponent.Output.Back -> navigate { it.copy(extra = null) }
+            ProfileComponent.Output.Back -> navigate { it.copy(extra = it.extra?.under()) }
             // "Message" on the profile: that chat, with the profile closed (often the chat it was opened from).
             is ProfileComponent.Output.OpenChat -> openChat(output.chat)
+        }
+    }
+
+    private fun onInfoOutput(group: ChatId, output: GroupInfoComponent.Output) {
+        when (output) {
+            GroupInfoComponent.Output.Back -> navigate { it.copy(extra = null) }
+            is GroupInfoComponent.Output.OpenProfile -> navigate { it.copy(extra = ExtraConfig(output.chat.value, from = group.value)) }
+            is GroupInfoComponent.Output.OpenChat -> openChat(output.chat)
+            GroupInfoComponent.Output.Leave -> askToLeave(group)
         }
     }
 
     override fun setMode(mode: ChildPanelsMode) = navigation.setMode(mode)
 
     override fun onBackClicked() =
-        navigate { if (it.extra != null) it.copy(extra = null) else it.copy(details = null) }
+        navigate { if (it.extra != null) it.copy(extra = it.extra?.under()) else it.copy(details = null) }
 
     /**
      * One pane: an open search closes under the chat, so it does not keep focus and the keyboard behind it, and back
@@ -145,7 +170,7 @@ internal class DefaultChatsPanelComponent(
         navigate { it.copy(details = DetailsConfig.Chat(id.value), extra = null) }
     }
 
-    override fun openProfile(chat: ChatId) = navigate { it.copy(extra = ProfileConfig(chat.value)) }
+    override fun openProfile(chat: ChatId) = navigate { it.copy(extra = ExtraConfig(chat.value)) }
 
     private fun askToLeave(group: ChatId) = dialogs.activate(LeaveConfig(group.value))
 
@@ -154,7 +179,7 @@ internal class DefaultChatsPanelComponent(
         navigate { if ((it.details as? DetailsConfig.Chat)?.chatId == id) it.copy(details = null, extra = null) else it }
 
     private fun navigate(
-        transform: (Panels<Unit, DetailsConfig, ProfileConfig>) -> Panels<Unit, DetailsConfig, ProfileConfig>,
+        transform: (Panels<Unit, DetailsConfig, ExtraConfig>) -> Panels<Unit, DetailsConfig, ExtraConfig>,
     ) {
         navigation.navigate(transform) { _, _ -> }
     }
@@ -172,14 +197,17 @@ internal class DefaultChatsPanelComponent(
     @Serializable
     private data class LeaveConfig(val chatId: Long)
 
+    /** A profile, or the page of a [group]. [from]: the group whose page the profile was opened from. States saved before groups have only the first. */
     @Serializable
-    private data class ProfileConfig(val chatId: Long)
+    private data class ExtraConfig(val chatId: Long, val group: Boolean = false, val from: Long? = null) {
+        fun under(): ExtraConfig? = from?.let { ExtraConfig(it, group = true) }
+    }
 
     private companion object {
-        val panelsSerializer = Panels.serializer(Unit.serializer(), DetailsConfig.serializer(), ProfileConfig.serializer())
+        val panelsSerializer = Panels.serializer(Unit.serializer(), DetailsConfig.serializer(), ExtraConfig.serializer())
 
         /** An older saved state opens on the list instead of failing to load. */
-        fun Panels<Unit, DetailsConfig, ProfileConfig>.withoutLivePage() =
+        fun Panels<Unit, DetailsConfig, ExtraConfig>.withoutLivePage() =
             if (details == DetailsConfig.Live) copy(details = null, extra = null) else this
     }
 }
@@ -189,10 +217,11 @@ internal class DefaultChatsPanelComponentFactory(
     private val chats: ChatsComponent.Factory,
     private val chat: ChatComponent.Factory,
     private val profile: ProfileComponent.Factory,
+    private val info: GroupInfoComponent.Factory,
     private val invite: InviteComponent.Factory,
     private val leave: LeaveGroupComponent.Factory,
     private val search: SearchComponent.Factory,
 ) : ChatsPanelComponent.Factory {
     override fun invoke(componentContext: ComponentContext, startChat: ChatId?): ChatsPanelComponent =
-        DefaultChatsPanelComponent(componentContext, startChat, chats, chat, profile, invite, leave, search)
+        DefaultChatsPanelComponent(componentContext, startChat, chats, chat, profile, info, invite, leave, search)
 }

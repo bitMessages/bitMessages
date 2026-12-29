@@ -1,5 +1,13 @@
 package com.yet1other.bit.feature.groups.di
 
+import com.yet1other.bit.feature.groups.info.DefaultGroupInfoComponentFactory
+import com.yet1other.bit.feature.groups.info.GroupInfoComponent
+import com.yet1other.bit.feature.groups.info.member.DefaultMemberMenuComponentFactory
+import com.yet1other.bit.feature.groups.info.member.MemberMenuComponent
+import com.yet1other.bit.feature.groups.info.remove.DefaultRemoveMemberComponentFactory
+import com.yet1other.bit.feature.groups.info.remove.RemoveMemberComponent
+import com.yet1other.bit.feature.groups.info.rename.DefaultRenameGroupComponentFactory
+import com.yet1other.bit.feature.groups.info.rename.RenameGroupComponent
 import com.yet1other.bit.feature.groups.invite.DefaultInviteComponentFactory
 import com.yet1other.bit.feature.groups.invite.InviteComponent
 import com.yet1other.bit.feature.groups.leave.DefaultLeaveGroupComponentFactory
@@ -17,4 +25,16 @@ abstract class GroupsBindings {
 
     @Binds
     internal abstract val DefaultLeaveGroupComponentFactory.bindLeaveGroupComponentFactory: LeaveGroupComponent.Factory
+
+    @Binds
+    internal abstract val DefaultGroupInfoComponentFactory.bindGroupInfoComponentFactory: GroupInfoComponent.Factory
+
+    @Binds
+    internal abstract val DefaultMemberMenuComponentFactory.bindMemberMenuComponentFactory: MemberMenuComponent.Factory
+
+    @Binds
+    internal abstract val DefaultRenameGroupComponentFactory.bindRenameGroupComponentFactory: RenameGroupComponent.Factory
+
+    @Binds
+    internal abstract val DefaultRemoveMemberComponentFactory.bindRemoveMemberComponentFactory: RemoveMemberComponent.Factory
 }

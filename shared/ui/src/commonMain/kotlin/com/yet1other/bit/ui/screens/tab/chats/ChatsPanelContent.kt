@@ -13,12 +13,13 @@ import com.yet1other.bit.ui.common.AppPageSlot
 import com.yet1other.bit.ui.screens.chat.ChatContent
 import com.yet1other.bit.ui.screens.groups.InviteContent
 import com.yet1other.bit.ui.screens.groups.LeaveGroupDialog
+import com.yet1other.bit.ui.screens.groups.info.GroupInfoContent
 import com.yet1other.bit.ui.screens.profile.ProfileContent
 import com.yet1other.bit.ui.screens.tab.main.PanelPlaceholder
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The Chats tab: the list (Home), the open chat, and the peer's profile. On one pane each covers the one before; on
+ * The Chats tab: the list (Home), the open chat, and the peer's profile or the group's page. On one pane each covers the one before; on
  * two panes the list and the chat are side by side at 40/60 (the profile then sits beside the chat). Back closes
  * the profile first, then the chat, with the predictive back animation. "New group" is a page over all of it.
  */
@@ -49,7 +50,12 @@ fun ChatsPanelContent(
                 )
             },
             detailsChild = { ChatContent(component = it.instance.component, showBack = !twoPanes) },
-            extraChild = { ProfileContent(component = it.instance.component, modifier = Modifier) },
+            extraChild = {
+                when (val extra = it.instance) {
+                    is ChatsPanelComponent.Extra.Profile -> ProfileContent(extra.component)
+                    is ChatsPanelComponent.Extra.Group -> GroupInfoContent(extra.component)
+                }
+            },
             secondPanelPlaceholder = { PanelPlaceholder(stringResource(Res.string.chats_no_selection)) },
         )
     }

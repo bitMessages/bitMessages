@@ -12,6 +12,8 @@ import com.arkivanov.essenty.statekeeper.StateKeeperDispatcher
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.PreviewChatComponent
+import com.yet1other.bit.feature.groups.info.GroupInfoComponent
+import com.yet1other.bit.feature.groups.info.PreviewGroupInfoComponent
 import com.yet1other.bit.feature.groups.invite.InviteComponent
 import com.yet1other.bit.feature.groups.invite.PreviewInviteComponent
 import com.yet1other.bit.feature.groups.leave.LeaveGroupComponent
@@ -42,6 +44,7 @@ class ChatsPanelComponentTest {
     private var chatsOutput: ((ChatsComponent.Output) -> Unit)? = null
     private var chatOutput: ((ChatComponent.Output) -> Unit)? = null
     private var profileOutput: ((ProfileComponent.Output) -> Unit)? = null
+    private var infoOutput: ((GroupInfoComponent.Output) -> Unit)? = null
     private var inviteOutput: ((InviteComponent.Output) -> Unit)? = null
     private var leaveOutput: ((LeaveGroupComponent.Output) -> Unit)? = null
 
@@ -68,6 +71,7 @@ class ChatsPanelComponentTest {
             },
             chat = { _, id, onOutput -> made += id; chatOutput = onOutput; PreviewChatComponent() },
             profile = { _, _, onOutput -> profileOutput = onOutput; PreviewProfileComponent() },
+            info = { _, _, onOutput -> infoOutput = onOutput; PreviewGroupInfoComponent() },
             invite = { _, group, onOutput -> assertNull(group); inviteOutput = onOutput; PreviewInviteComponent() },
             leave = { _, group, onOutput -> asked += group; leaveOutput = onOutput; PreviewLeaveGroupComponent() },
             search = searches,
@@ -194,6 +198,51 @@ class ChatsPanelComponentTest {
         chatOutput!!(ChatComponent.Output.OpenProfile(ChatId(5)))
 
         profileOutput!!(ProfileComponent.Output.OpenChat(ChatId(8)))
+        assertEquals(ChatId(8), panel.chat())
+        assertNull(panel.panels.value.extra)
+    }
+
+    private fun ChatsPanelComponent.groupPage() = (panels.value.extra?.instance as? ChatsPanelComponent.Extra.Group)?.chat
+
+    @Test
+    fun aProfileOpenedFromTheGroupsPageLeadsBackToIt() {
+        val panel = panel()
+        chatsOutput!!(ChatsComponent.Output.OpenChat(ChatId(5)))
+        chatOutput!!(ChatComponent.Output.OpenGroup(ChatId(5)))
+        assertEquals(ChatId(5), panel.groupPage())
+
+        infoOutput!!(GroupInfoComponent.Output.OpenProfile(ChatId(8)))
+        assertIs<ChatsPanelComponent.Extra.Profile>(panel.panels.value.extra?.instance)
+        assertEquals(ChatId(8), panel.profile())
+        assertTrue(back.back())
+        assertEquals(ChatId(5), panel.groupPage())
+
+        infoOutput!!(GroupInfoComponent.Output.OpenProfile(ChatId(8)))
+        profileOutput!!(ProfileComponent.Output.Back)
+        assertEquals(ChatId(5), panel.groupPage())
+
+        infoOutput!!(GroupInfoComponent.Output.Back)
+        assertNull(panel.panels.value.extra)
+        assertEquals(ChatId(5), panel.chat())
+    }
+
+    @Test
+    fun theGroupsPageAsksBeforeLeavingAndOpensPrivateChats() {
+        val panel = panel()
+        chatsOutput!!(ChatsComponent.Output.OpenChat(ChatId(5)))
+        chatOutput!!(ChatComponent.Output.OpenGroup(ChatId(5)))
+        infoOutput!!(GroupInfoComponent.Output.Leave)
+        assertEquals(listOf(ChatId(5)), asked)
+        leaveOutput!!(LeaveGroupComponent.Output.Cancelled)
+        assertEquals(ChatId(5), panel.groupPage())
+
+        infoOutput!!(GroupInfoComponent.Output.Leave)
+        leaveOutput!!(LeaveGroupComponent.Output.Left)
+        assertNull(panel.panels.value.extra)
+        assertNull(panel.chat())
+
+        chatOutput!!(ChatComponent.Output.OpenGroup(ChatId(5)))
+        infoOutput!!(GroupInfoComponent.Output.OpenChat(ChatId(8)))
         assertEquals(ChatId(8), panel.chat())
         assertNull(panel.panels.value.extra)
     }
