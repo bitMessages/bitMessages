@@ -604,4 +604,26 @@ class GroupLiarSimTest {
         val lists = listOf(a, b, c, e).map { node -> node.group()!!.let { it.revision to it.epoch } to node.people().map { it.index to it.since } }
         assertEquals(1, lists.distinct().size, "$lists")
     }
+
+    /** A claim to have a list that they did not confirm is answered at once, the next ones only with what is repeated anyway. */
+    @Test
+    fun whoClaimsOneListAfterTheOtherGetsNoMessageForEach() = runTest(timeout = 2.minutes) {
+        val air = SimAir(backgroundScope, 78) { testScheduler.currentTime }
+        val a = groupNode("A", air, this, 781)
+        var said = 0
+        val b = groupNode("B", air, this, 782, wrapRouter = longOnes(0) { said++ })
+        group(a, b)
+        // B stores nothing of the group, so it confirms nothing, and asks for the whole list after each change that does not begin at its own.
+        b.disk.fails = { sql -> "group_" in sql && "SELECT" !in sql.uppercase().take(12) }
+        repeat(8) { a.runtime.groups.rename(a.group()!!.chat_id, "Trip $it") }
+        testScheduler.advanceTimeBy(5_000)
+        assertEquals(9L to 1L, a.group()!!.revision to a.groups.peopleNow(a.group()!!.chat_id).last().has_revision)
+        said = 0
+        for (revision in 2L..8L) {
+            b.answer(a, revision)
+            testScheduler.advanceTimeBy(1_000)
+        }
+        val got = said - 7
+        assertTrue(got in 1..2, "$got messages for seven claims")
+    }
 }

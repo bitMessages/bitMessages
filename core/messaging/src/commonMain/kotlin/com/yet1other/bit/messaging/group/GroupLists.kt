@@ -54,6 +54,9 @@ internal class GroupLists(
     private val whole = HashMap<Stay, Long>()
     private val epochsFor = HashMap<Stay, Long>()
 
+    /** When a claim of a person to have a list they had not confirmed was last answered at once. */
+    private val claims = HashMap<Stay, Long>()
+
     /** When an invitation that waits for its answer last changed. */
     private val asked = HashMap<Long, Long>()
 
@@ -345,8 +348,11 @@ internal class GroupLists(
             answer.revision > person.has_revision && answer.revision < group.row.revision -> {
                 on.rows.confirmed(group.chatId, person.idx.toInt(), person.since, answer.revision)
                 epochs.refresh(group.chatId)
-                telling.remove(Stay(person))
-                on.soon(GroupJob.Tell(group.chatId), 0)
+                // One claim after the other costs no message more: what goes to them is repeated anyway, and begins at the claimed one from now on.
+                if (claims.isTimeFor(Stay(person), WHOLE_EVERY_MS)) {
+                    telling.remove(Stay(person))
+                    on.soon(GroupJob.Tell(group.chatId), 0)
+                }
             }
             // What they were sent already goes on being repeated until they have it.
             !whole.isTimeFor(Stay(person), WHOLE_EVERY_MS) -> Unit
@@ -592,7 +598,7 @@ internal class GroupLists(
     }
 
     private fun forget(chatId: Long) {
-        listOf(telling.keys, whole.keys, epochsFor.keys).forEach { all -> all.removeAll { it.chatId == chatId } }
+        listOf(telling.keys, whole.keys, epochsFor.keys, claims.keys).forEach { all -> all.removeAll { it.chatId == chatId } }
         asked.remove(chatId)
         doubted.remove(chatId)
         awaited = telling.values.mapTo(HashSet()) { it.eventId }
