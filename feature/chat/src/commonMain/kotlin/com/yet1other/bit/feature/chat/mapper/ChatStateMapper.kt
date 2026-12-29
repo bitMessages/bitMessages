@@ -280,6 +280,8 @@ private fun itemsOf(
                 items += Item.System(entry.key.value, SystemEvent.JoinedArea, time = null, name = entry.peer.name)
                 continue
             }
+            // Its lines come with the screens of groups (ADR-061).
+            is ChatNote.InGroup -> continue
             is ChatNote.YouLeft -> {
                 items += Item.System(entry.key.value, SystemEvent.LeftArea, time = clockOf(at))
                 continue

@@ -1,84 +1,90 @@
 package com.yet1other.bit.messaging.sim
 
-import com.yet1other.bit.database.peer.PeerDao
-import com.yet1other.bit.database.message.MessageDao
-import com.yet1other.bit.database.driver.DatabaseGate
-import com.yet1other.bit.database.PeersByIds
-import com.yet1other.bit.transport.LinkId
-import com.yet1other.bit.transport.LinkNonces
-
-import com.yet1other.bit.mesh.wire.PacketType
-
 import app.cash.sqldelight.async.coroutines.awaitAsList
 import app.cash.sqldelight.async.coroutines.awaitAsOne
 import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
+import app.cash.sqldelight.db.QueryResult
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.common.bytes.toHex
-import com.yet1other.bit.crypto.KeyPair
 import com.yet1other.bit.common.state.MonotonicClock
 import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.common.state.WallClock
+import com.yet1other.bit.crypto.KeyPair
 import com.yet1other.bit.database.AppDatabase
+import com.yet1other.bit.database.Group_chat
+import com.yet1other.bit.database.PeersByIds
 import com.yet1other.bit.database.di.DatabaseDaos
+import com.yet1other.bit.database.driver.DatabaseGate
 import com.yet1other.bit.database.driver.DriverResult
+import com.yet1other.bit.database.group.GroupDao
+import com.yet1other.bit.database.message.MessageDao
 import com.yet1other.bit.database.message.OwnReactions
 import com.yet1other.bit.database.message.OwnReactionsResult
+import com.yet1other.bit.database.peer.PeerDao
+import com.yet1other.bit.domain.chat.SendResult
+import com.yet1other.bit.domain.group.CreateGroupResult
+import com.yet1other.bit.domain.outbox.SendAgainResult
+import com.yet1other.bit.domain.photo.Photo
+import com.yet1other.bit.media.file.DefaultFileStore
 import com.yet1other.bit.mesh.AnnounceGate
 import com.yet1other.bit.mesh.DefaultMeshRouter
+import com.yet1other.bit.mesh.GroupStamp
 import com.yet1other.bit.mesh.MeshRouter
 import com.yet1other.bit.mesh.MeshRouterFactory
 import com.yet1other.bit.mesh.PacketSigner
 import com.yet1other.bit.mesh.PacketVerifier
 import com.yet1other.bit.mesh.PeerDirectory
 import com.yet1other.bit.mesh.ReceivedPacket
+import com.yet1other.bit.mesh.wire.GroupMessage
+import com.yet1other.bit.mesh.wire.PacketType
 import com.yet1other.bit.mesh.wire.Tlv
-import com.yet1other.bit.media.file.DefaultFileStore
+import com.yet1other.bit.messaging.DeleteMessagesResult
+import com.yet1other.bit.messaging.EditTextResult
 import com.yet1other.bit.messaging.LiveStreamEvent
-import com.yet1other.bit.messaging.RuntimeMode
-import com.yet1other.bit.domain.outbox.SendAgainResult
-import com.yet1other.bit.domain.photo.Photo
 import com.yet1other.bit.messaging.MessageId
+import com.yet1other.bit.messaging.RuntimeMode
+import com.yet1other.bit.messaging.SendPhotosResult
+import com.yet1other.bit.messaging.SendTextResult
+import com.yet1other.bit.messaging.SendVoiceResult
+import com.yet1other.bit.messaging.SetReactionsResult
+import com.yet1other.bit.messaging.VoiceNote
+import com.yet1other.bit.messaging.group.GroupEpochs
+import com.yet1other.bit.messaging.inner.InnerPayload
 import com.yet1other.bit.messaging.lastOfPeer
 import com.yet1other.bit.messaging.messagesOf
 import com.yet1other.bit.messaging.reactionsOf
-import com.yet1other.bit.messaging.SendTextResult
-import com.yet1other.bit.messaging.SendPhotosResult
-import com.yet1other.bit.messaging.SendVoiceResult
-import com.yet1other.bit.messaging.VoiceNote
-import com.yet1other.bit.messaging.DeleteMessagesResult
-import com.yet1other.bit.messaging.EditTextResult
-import com.yet1other.bit.messaging.SetReactionsResult
-import com.yet1other.bit.messaging.inner.InnerPayload
-import com.yet1other.bit.protocol.PeerCapabilities
 import com.yet1other.bit.messaging.runtime.DefaultMessaging
+import com.yet1other.bit.protocol.PeerCapabilities
 import com.yet1other.bit.protocol.SessionLayerFactory
 import com.yet1other.bit.protocol.SessionManager
 import com.yet1other.bit.testing.FakeRadio
-import com.yet1other.bit.testing.MemorySecretStore
 import com.yet1other.bit.testing.SimAir
 import com.yet1other.bit.testing.inMemoryDatabaseDriverFactory
+import com.yet1other.bit.transport.LinkId
 import com.yet1other.bit.transport.LinkManager
 import com.yet1other.bit.transport.LinkManagerFactory
+import com.yet1other.bit.transport.LinkNonces
 import com.yet1other.bit.transport.PeerId
-import com.yet1other.bit.transport.radio.BleRadio
 import com.yet1other.bit.transport.link.DefaultLinkManager
+import com.yet1other.bit.transport.radio.BleRadio
+import com.yet1other.bit.vault.DefaultGroupKeyStore
 import com.yet1other.bit.vault.DefaultKeyVault
 import com.yet1other.bit.vault.IdentityKeys
 import com.yet1other.bit.vault.KeyVault
 import com.yet1other.bit.vault.KeyVaultResult
-import kotlinx.coroutines.flow.first
+import kotlin.random.Random
+import kotlin.test.fail
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
-import kotlin.random.Random
-import kotlin.test.fail
 
 /**
  * One simulated phone: the real stack (link manager, mesh, Noise sessions, delivery, inbox) over a
@@ -107,11 +113,14 @@ class SimNode(
     wrapPeers: (PeerDao) -> PeerDao = { it },
     /** Wraps the message rows of this phone, to make a write fail. */
     wrapMessages: (MessageDao) -> MessageDao = { it },
+    /** Wraps the rows of the groups, to fail after a write that is there. */
+    wrapGroups: (GroupDao) -> GroupDao = { it },
     /** The chunks of files go over the links; false: a test moves them with [transfer]. */
     private val movesFiles: Boolean = false,
 ) {
     private val dispatcher = StandardTestDispatcher(test.testScheduler)
-    private val store = MemorySecretStore()
+    /** The key store: it outlives a [kill]. */
+    internal val store = SimSecrets()
     private val driver = (inMemoryDatabaseDriverFactory().create(null) as DriverResult.Ok).driver
 
     /** The disk of this phone; [onDisk] does not feel it. */
@@ -124,6 +133,7 @@ class SimNode(
     private val daos = DatabaseDaos.create(database, AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher))
     private val peers = wrapPeers(daos.peers)
     private val messageRows = wrapMessages(daos.messages)
+    private val groupRows = wrapGroups(daos.groups)
     private val random = Random(seed)
     private val bytes = RandomBytes { random.nextBytes(it) }
 
@@ -162,6 +172,7 @@ class SimNode(
     var roomFor = Long.MAX_VALUE
 
     private val vault = DefaultKeyVault(store)
+    private val groupKeys = DefaultGroupKeyStore(store)
 
     /** The phone refuses its keys, as iOS does before the first unlock: [start] ends in [RuntimeMode.Locked]. */
     var keysRefused = false
@@ -205,6 +216,8 @@ class SimNode(
             blockRows = daos.blocks,
             verifiedRows = daos.verified,
             settings = daos.settings,
+            groupRows = groupRows,
+            groupKeys = groupKeys,
             linkManagers = LinkManagerFactory { self, s ->
                 wrapLinks(DefaultLinkManager(claimedPeerId ?: self, radioNow, s, clock, linkBytes)).also { links = it }
             },
@@ -276,9 +289,12 @@ class SimNode(
                 },
                 gate = gate,
             )
+            mesh = router
             return wrapRouter(
                 object : MeshRouter by router {
                     override val received = router.received.map { tamper(it) }
+                    override fun broadcastGroup(payload: (GroupStamp) -> GroupMessage) =
+                        router.broadcastGroup { stamp -> payload(stamp).also { groupSaid += stamp to it } }
                     override fun sendDirected(to: PeerId, type: PacketType, payload: ByteArray, padded: Boolean, via: LinkId?) =
                         router.sendDirected(to, type, payload, padded, via)
                 },
@@ -440,6 +456,72 @@ class SimNode(
     /** As [sentStatus], past a sealed [wipeGate]. */
     suspend fun statusOnDisk(text: String): String? = onDisk.messageQueries.allMessages().awaitAsList().find { it.body == text }?.status
 
+    // --- groups ---
+
+    /** Every group packet of this phone, repeats included. */
+    internal val groupSaid = ArrayList<Pair<GroupStamp, GroupMessage>>()
+
+    /** The router of this run, past [wrapRouter]. */
+    internal lateinit var mesh: MeshRouter
+        private set
+
+    /** The groups as the engine of this phone reads them at a start: to look inside, or to say what the engine never would. */
+    internal suspend fun epochs() = GroupEpochs(daos.groups, DefaultGroupKeyStore(store), vault).also { it.load() }
+
+    internal fun sql(statement: String) = driver.execute(null, statement, 0).value
+
+    internal val groups get() = daos.groups
+
+    /** Who can be invited: their app said in a session, once, that it knows groups. */
+    suspend fun invitable(): Set<PeerId> = daos.groups.candidates().first()
+        .filter { it.capabilities?.let { bits -> PeerCapabilities(bits.toInt()).has(PeerCapabilities.GROUPS) } == true }.mapTo(HashSet()) { PeerId.of(it.peer_id) }
+
+    suspend fun createGroup(name: String, vararg members: SimNode): Long {
+        val result = runtime.groups.create(name, members.mapTo(HashSet()) { it.self })
+        check(result is CreateGroupResult.Created) { "$name: $result" }
+        return result.chat.value
+    }
+
+    /** This phone's only group; null while there is none. */
+    suspend fun group(): Group_chat? = onDisk.groupQueries.allGroups().awaitAsList().singleOrNull()
+
+    suspend fun join() = check(runtime.groups.join(checkNotNull(group()).chat_id))
+
+    suspend fun say(text: String, chat: Long? = null) {
+        val result = runtime.groups.sendText(chat ?: checkNotNull(group()).chat_id, text, null)
+        check(result == SendResult.Committed) { "$name: $result" }
+    }
+
+    /** Deletes the group's messages with these texts, for this phone. */
+    suspend fun unsay(vararg texts: String): Int {
+        val chat = checkNotNull(group()).chat_id
+        val ids = onDisk.groupQueries.groupTextsAfter(chat, Long.MIN_VALUE, 0, ByteArray(0), 100_000).awaitAsList().filter { it.body in texts }.map { MessageId.of(it.message_id) }
+        return runtime.groups.delete(chat, ids)
+    }
+
+    /** The kinds of the events in the Outbox that are still to be sent. */
+    internal fun waitingEvents(): List<String> = driver.executeQuery(
+        null, "SELECT kind FROM outbox WHERE payload IS NOT NULL AND state IN ('PENDING', 'IN_FLIGHT')",
+        { rows -> QueryResult.Value(buildList { while (rows.next().value) add(rows.getString(0)!!) }) }, 0,
+    ).value
+
+    /** The texts of the group as the chat shows them, in order. */
+    suspend fun groupTexts(): List<String> = onDisk.groupQueries.groupTextsAfter(
+        chat_id = group()?.chat_id ?: return emptyList(), sort_key = Long.MIN_VALUE, counter = 0, message_id = ByteArray(0), count = 100_000,
+    ).awaitAsList().map { it.body }
+
+    /** The kinds of all messages of the group, lines too. */
+    internal suspend fun groupLines(): List<String> = onDisk.groupQueries.groupMessagesBetween(
+        chat_id = checkNotNull(group()).chat_id, from_key = Long.MIN_VALUE, from_counter = 0, from_id = ByteArray(0), to_key = Long.MAX_VALUE, to_counter = 0, to_id = ByteArray(0),
+    ).awaitAsList().map { it.kind }
+
+    /** "delivered/members" of the own text; null when it is not here. */
+    suspend fun receipt(text: String): String? {
+        val chat = group()?.chat_id ?: return null
+        val id = onDisk.groupQueries.groupTextsAfter(chat, Long.MIN_VALUE, 0, ByteArray(0), 100_000).awaitAsList().singleOrNull { it.body == text }?.message_id ?: return null
+        return daos.groups.receipts(chat, id).let { all -> "${all.count { it.delivered }}/${all.size}" }
+    }
+
     fun now(): Long = wall.nowEpochMs()
 
     private companion object {
@@ -458,3 +540,7 @@ suspend fun TestScope.awaitUntil(what: String, maxMs: Long = 30 * 60_000L, stepM
         waited += stepMs
     }
 }
+
+/** A phone of a build that has the screens of groups: [PeerCapabilities.SUPPORTED] says so only with them. */
+internal fun groupNode(name: String, air: SimAir, test: TestScope, seed: Long, wrapRouter: (MeshRouter) -> MeshRouter = { it }, wrapGroups: (GroupDao) -> GroupDao = { it }) =
+    SimNode(name, air, test, seed, wrapRouter = wrapRouter, wrapGroups = wrapGroups, capabilities = PeerCapabilities(PeerCapabilities.SUPPORTED.features or PeerCapabilities.GROUPS))

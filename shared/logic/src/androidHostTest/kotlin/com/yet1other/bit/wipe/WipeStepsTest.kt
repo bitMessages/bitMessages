@@ -33,6 +33,8 @@ import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.BluetoothPermission
 import com.yet1other.bit.domain.device.NotificationAccess
 import com.yet1other.bit.domain.device.NotificationPermission
+import com.yet1other.bit.domain.group.CreateGroupResult
+import com.yet1other.bit.domain.group.GroupRepository
 import com.yet1other.bit.domain.identity.IdentityState
 import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
@@ -54,6 +56,7 @@ import com.yet1other.bit.transport.radio.BleRadio
 import com.yet1other.bit.transport.radio.RadioDeviceRef
 import com.yet1other.bit.transport.radio.RadioEvent
 import com.yet1other.bit.transport.radio.WriteResult
+import com.yet1other.bit.vault.DefaultGroupKeyStore
 import com.yet1other.bit.vault.DefaultKeyVault
 import com.yet1other.bit.vault.KeyVaultResult
 import com.yet1other.bit.vault.SecretStore
@@ -164,6 +167,26 @@ class WipeStepsTest {
         // The old graph writes again, as its runtime or a repository scope could after the reset: it is cut off.
         assertFailsWith<CancellationException> { before.settingsRepository.setTheme(ThemeMode.Light) }
         assertEquals(ThemeMode.System, after.settingsRepository.theme.first())
+    }
+
+    @Test
+    fun no_key_of_a_group_is_left_and_the_notes_that_were_kept_stay_readable() = runTest {
+        val before = graph()
+        before.identityRepository.state.first { it != IdentityState.Loading }
+        before.identityRepository.prepare()
+        assertEquals(true, before.identityRepository.finish("Sam", avatar = null))
+        before.identityRepository.state.filter { it is IdentityState.Ready }.first()
+        assertIs<CreateGroupResult.Created>(before.groups.create("Camp B", null, emptySet()))
+        assertIs<CreateGroupResult.Created>(before.groups.create("Kitchen", null, emptySet()))
+        assertEquals(2, DefaultGroupKeyStore(secrets).epochs().size)
+        before.savedMessages.save(listOf(SavedItem("Gate code 4417", from = null)))
+        before.savedMessages.setEraseOnWipe(false)
+
+        assertEquals(true, withContext(Dispatchers.Default) { wipe(keep).resumeIfMarked() })
+
+        assertEquals(setOf(SavedKeep.ENTRY), secrets.filled())
+        assertRestored("Gate code 4417")
+        assertEquals(emptySet(), secrets.filled())
     }
 
     /**
@@ -754,6 +777,7 @@ class WipeStepsTest {
 internal interface WipeTestGraph : AppGraph, HostAudio, HostPhotos {
     val savedMessages: SavedMessagesRepository
     val chatDrafts: ChatDraftRepository
+    val groups: GroupRepository
     val chatComponent: ChatComponent.Factory
 
     @Provides
@@ -804,6 +828,8 @@ internal class MapSecretStore : SecretStore {
     override suspend fun put(key: String, value: String) {
         values[key] = value
     }
+
+    fun filled(): Set<String> = values.filterValues { it.isNotEmpty() }.keys
 }
 
 private val OLD_COPY = SavedKeep.encode(listOf(SavedItem("Old note", from = null)))

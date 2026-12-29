@@ -87,6 +87,11 @@ import com.yet1other.bit.messaging.voice.VoiceClock
 import com.yet1other.bit.messaging.voice.VoiceParts
 import com.yet1other.bit.messaging.peer.PeerWriter
 import com.yet1other.bit.messaging.verify.Verifier
+import com.yet1other.bit.messaging.GroupMessaging
+import com.yet1other.bit.messaging.group.GroupCounters
+import com.yet1other.bit.messaging.group.GroupRun
+import com.yet1other.bit.messaging.group.Groups
+import com.yet1other.bit.database.group.GroupDao
 import com.yet1other.bit.messaging.Verification
 import com.yet1other.bit.database.verify.VerifyDao
 import com.yet1other.bit.protocol.IdentityPacketSigner
@@ -102,6 +107,7 @@ import com.yet1other.bit.transport.LinkManager
 import com.yet1other.bit.transport.LinkManagerFactory
 import com.yet1other.bit.transport.PeerId
 import com.yet1other.bit.vault.IdentityKeys
+import com.yet1other.bit.vault.GroupKeyStore
 import com.yet1other.bit.vault.KeyVault
 import com.yet1other.bit.vault.KeyVaultResult
 import kotlinx.coroutines.CancellationException
@@ -175,6 +181,10 @@ data class Diagnostics(
     val bulkFramesOverCredit: Long = 0,
     /** Requests to verify from a neighbor over its share ([com.yet1other.bit.messaging.verify.VerifyReducer.MAX_QUESTIONS]). */
     val verifyRequestsLimited: Long = 0,
+    /** Requests and replies to verify that a full mailbox lost; the phone that scans asks again. */
+    val verifyEventsDropped: Long = 0,
+    /** The groups, over every run of this process. */
+    val groups: GroupCounters = GroupCounters(),
     val timeline: List<Timeline.Entry> = emptyList(),
 )
 
@@ -202,6 +212,8 @@ class DefaultMessaging(
     blockRows: BlockDao,
     verifiedRows: VerifyDao,
     private val settings: SettingDao,
+    groupRows: GroupDao,
+    groupKeys: GroupKeyStore,
     private val linkManagers: LinkManagerFactory,
     private val routers: MeshRouterFactory,
     private val sessions: SessionLayerFactory,
@@ -260,7 +272,7 @@ class DefaultMessaging(
     /** Peers with a session, near or over hops: a message to one of them goes out now. */
     private val reachable = MutableStateFlow<Set<PeerId>>(emptySet())
     private val timeline = Timeline(clock)
-    private val known = KnownPeers(chats, verifiedRows)
+    private val known = KnownPeers(chats)
     private val blocks = Blocks(blockRows)
 
     /** One for the process: a wall clock that is set ahead between two runs must not fail what waits. */
@@ -310,6 +322,17 @@ class DefaultMessaging(
      * A send also reads in it whether there is a run ([firstStatus]), so the end of a run either sees its row or is seen by it.
      */
     private val outboxLock = Mutex()
+
+    private val groupEngine = Groups(
+        // A turn that fails is the matter of whoever asked for it.
+        CoroutineScope(scope.coroutineContext + SupervisorJob(scope.coroutineContext[Job]) + ownerDispatcher()), groupRows, groupKeys, vault,
+        nickname = { identities.own().first()?.nickname.orEmpty() },
+        isBlocked = blocks::contains, clock, wall, random, outboxLock, reachable.asStateFlow(),
+        enqueued = { id, peer -> deliveryNow()?.offer(DeliveryEvent.Enqueued(id, peer)) },
+    )
+
+    /** One for the process, over every run. */
+    val groups: GroupMessaging get() = groupEngine
 
     private val mutableMovingFiles = MutableStateFlow<Set<MessageId>>(emptySet())
     override val movingFiles: StateFlow<Set<MessageId>> = mutableMovingFiles.asStateFlow()
@@ -367,6 +390,8 @@ class DefaultMessaging(
             files = chunks?.counters ?: TransferCounters(),
             bulkFramesOverCredit = s.links.bulkFramesOverCredit,
             verifyRequestsLimited = verifier.limited,
+            verifyEventsDropped = verifier.dropped,
+            groups = groupEngine.counters.value,
             timeline = timeline.snapshot(),
         )
     }
@@ -477,9 +502,12 @@ class DefaultMessaging(
             isBlocked = blocks::contains,
             files = offers,
             verify = verifier::received,
+            groups = groupEngine,
             toDelivery = delivery::offer,
         )
         verifier.attach(session, scope)
+        // Past the blocks: a group with somebody blocked in it goes on (ADR-061).
+        groupEngine.attach(GroupRun(sealed, mesh, reachable, scope))
         // Visible before the Outbox is read: a message sent from now on is offered to the engine directly;
         // one that is also in the snapshot is skipped by the reducer.
         val announces = AnnounceSchedule(keys, mesh, links.links, identities.own(), AnnounceSequence(settings, wall))
@@ -583,6 +611,7 @@ class DefaultMessaging(
         scope.launch { transfer.moving.collect { mutableMovingFiles.value = it } }
         scope.launch { databaseCallUntilDone("read the files on their way") { offers.attach(transfer) } }
         scope.launch { databaseCallUntilDone("read the known peers") { known.load() } }
+        scope.launch { databaseCallUntilDone("read the verified peers") { verifier.marked(known::setVerified) } }
         scope.launch {
             while (true) {
                 delay(VoiceParts.EXPIRY_CHECK_MS)
@@ -614,6 +643,7 @@ class DefaultMessaging(
             offers.detach()
         }
         verifier.detach()
+        groupEngine.detach()
         chunks = null
         liveFeed.stop()
         mutableMovingFiles.value = emptySet()
@@ -718,6 +748,7 @@ class DefaultMessaging(
                 val ends = databaseCall("block a peer") { blocks.block(peer, wall.nowEpochMs()) }.getOrElse { return@withContext false }
                 if (ends.entries.isNotEmpty()) deliveryNow()?.offerUntilTaken(DeliveryEvent.Cancelled(ends.entries.map(MessageId::of)))
                 offers.deletedLocked(ends.files.map(MessageId::of))
+                groupEngine.invitationsEnded(ends.invitations)
             }
             typingLock.withLock { typingSent.remove(peer) }
             verifier.blocked(peer)
@@ -733,7 +764,7 @@ class DefaultMessaging(
     }
 
     private suspend fun UntilStored<PeerId, Pair<ProvenPeer, Long>>.put(peer: EstablishedPeer) =
-        put(peer.peer, ProvenPeer(peer.peer.toBytes(), peer.fingerprint, peer.noiseKey, peer.signingKey) to wall.nowEpochMs())
+        put(peer.peer, ProvenPeer(peer.peer.toBytes(), peer.fingerprint, peer.noiseKey, peer.signingKey, peer.capabilities.features) to wall.nowEpochMs())
 
     /** The rows and the event of a [send], in its turn with a block: that finds either no row, or one that delivery knows. [blocked]: the peer is. */
     private suspend fun <T> sending(blocked: T, send: suspend () -> T): T = outboxLock.withLock {

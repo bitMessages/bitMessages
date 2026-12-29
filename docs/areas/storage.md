@@ -160,3 +160,16 @@ Older notes on schemas 6 to 8 are in `app.md`.
   every write to a peer: compare before slow work (the safety number is 10 400 hashes).
 - 2026-12-26 (ADR-013): a proven row keeps its first keys, also when a session proves others under the same 8 bytes (`setPeerKeys`); that session only ends `verified_at`
   (`endVerifiedOfOtherKeys`, in the transaction of `recordPeer`), and `Verifier.confirm` refuses the stored keys while the session has others.
+- 2026-12-27 (schema 20, ADR-061): a group is a `chat` row of kind GROUP and tables of its own (`Group.sq`). `group_epoch.has_keys` is the truth about the key store: first the row
+  says 0, then the keys go, and at a start every key entry without such a row goes too. A query that lists group rows must leave out the authors in `blocked_peer`; one
+  that counts what is here must not. "Delivered" is counted from `group_seen` at each read, 1.5 ms for a window of 200 messages with 50 members.
+- 2026-12-27 (groups): who had joined or left when a text was sent is told by (epoch, own counter), never by a time: a clock that went back would lose receivers.
+- 2026-12-27 (groups, review): an epoch closes in two places, the hourly sweep and `closeOld` after a new one; both through one `close`. In `packetsBefore` only opened packets count: the counter of one that was
+  not opened is only what somebody wrote. `skipTo` moves what is here past a gap, on the word of the author alone.
+- 2026-12-29 (groups): a group or an open question ends in `GroupEnds.kt`, inside the transaction of whoever ends it (the DAO of the groups, or a block). `create` with INVITED and `change` of a group
+  this phone is not in ask `isBlocked` themselves, since the engine may have read its list before the block. After a block the engine only follows: `Groups.invitationsEnded`.
+- 2026-12-29 (groups): rows of a group without this phone or its creator are left out by `GroupEpochs` and counted (`GroupCounters.broken`). A seed for tests of the app needs the real fingerprint for "me".
+- 2026-12-29 (groups, second review): the lists of kinds and statuses of `group_message` are in `GroupMessageKind`, not in a CHECK, which ALTER TABLE cannot change. Photos and files of a group need tables of
+  their own, as Saved messages have them: `media_message` and `file_message` refer to `private_message`.
+- 2026-12-29 (groups): `GroupKeyStore.keepOnly` at each start: the tables say which epochs have keys, and the index is written anew when it says something else or does not open. An entry that
+  neither names cannot be found any more, by a wipe neither: the index is written before the entries for that reason.

@@ -65,3 +65,4 @@ developer's other agents (Claude Duet) propose ADRs from 050 up, so two branches
 | [059](059-ios-background.md) | The iPhone in the background: both CoreBluetooth modes, restoration identifiers, links that stay; no scheduler, no location | Draft 2026-12-22, plan only; radio steps wait for PR 38 |
 | [060](060-block.md) | Block a person: a rule of this phone, they are not told | Accepted 2026-12-25 |
 | [061](061-groups.md) | Groups: the group key of ADR-012 in detail, acks as one broadcast, up to 50 members | Accepted 2026-12-26, the simulation of 50 comes first |
+| [062](062-hop-limit.md) | One hop limit for broadcasts: 7, also in a crowd; the clamp to 5 of ADR-020 is gone | Accepted 2026-12-29, simulated |

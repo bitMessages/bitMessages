@@ -17,7 +17,7 @@ import kotlinx.coroutines.flow.StateFlow
  * Packet codec, dedup, fragments, relay of directed packets and of signed broadcasts (architecture §2.2, ADR-020).
  * Knows nothing about Noise or the database.
  */
-interface MeshRouter {
+interface MeshRouter : GroupPackets {
     /**
      * After dedup, the clock-skew check and reassembly; only directed packets for this phone. Never a broadcast-only
      * type (§5.5): those come only through [broadcasts], verified.
@@ -25,7 +25,7 @@ interface MeshRouter {
     val received: Flow<ReceivedPacket>
 
     /**
-     * Signed broadcasts for everyone (ANNOUNCE, LIVE_MESSAGE) that passed the checks: version, the 15 min clock
+     * Signed broadcasts for everyone (ANNOUNCE, LIVE_MESSAGE; for GROUP_MESSAGE see [groupPackets]) that passed the checks: version, the 15 min clock
      * window, dedup by `(sender, packetId)`, the signature, and for ANNOUNCE its keys naming its sender. A
      * LIVE_MESSAGE is taken only from a sender whose ANNOUNCE this router verified before.
      */
@@ -219,6 +219,8 @@ data class MeshCounters(
      * name its sender (ADR-011, ADR-018).
      */
     val badSignatureDrops: Long = 0,
+    /** GROUP_MESSAGEs whose collector was too far behind. They were relayed; a repeat or a sync brings them again. */
+    val groupPacketsDropped: Long = 0,
     /** `stale_announce_drops`: a verified ANNOUNCE with a lower sequence than the one kept for its sender (ADR-033 §2). */
     val staleAnnounceDrops: Long = 0,
     /**

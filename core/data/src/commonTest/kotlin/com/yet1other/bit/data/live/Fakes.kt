@@ -23,11 +23,15 @@ import com.yet1other.bit.transport.PeerId
 import com.yet1other.bit.domain.chat.ChatEntry
 import com.yet1other.bit.domain.chat.ChatHeader
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.ChatSummary
+import com.yet1other.bit.data.chat.history.HistoryRows
+import com.yet1other.bit.data.group.GroupChat
 import com.yet1other.bit.domain.chat.MessageDetails
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.SendResult
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
 /** For a test that has no Live chat: no chat is the Live one. */
@@ -38,6 +42,18 @@ internal object NoLiveChat : LiveChat {
     override suspend fun messageDetails(key: MessageKey): MessageDetails? = error("not asked")
     override suspend fun sendText(text: String, replyTo: MessageKey?): SendResult = error("not asked")
     override suspend fun sendAgain(key: MessageKey): SendResult = error("not asked")
+}
+
+/** For a test that has no groups. */
+internal object NoGroups : GroupChat {
+    override suspend fun isGroup(chat: ChatId) = false
+    override fun chats(): Flow<List<ChatSummary>> = flowOf(emptyList())
+    override fun header(chat: ChatId): Flow<ChatHeader?> = error("not asked")
+    override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = error("not asked")
+    override fun rows(chat: ChatId): HistoryRows = error("not asked")
+    override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?): SendResult = error("not asked")
+    override suspend fun markRead(chat: ChatId, upTo: MessageKey) = error("not asked")
+    override suspend fun delete(chat: ChatId, keys: List<MessageKey>): Int = error("not asked")
 }
 
 /** Nothing of the Live area may reach private messaging: it would be a receipt, a typing sign or an Outbox entry. */

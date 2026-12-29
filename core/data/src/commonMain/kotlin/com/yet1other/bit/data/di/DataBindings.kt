@@ -3,6 +3,9 @@ package com.yet1other.bit.data.di
 import com.yet1other.bit.data.chat.DefaultChatDraftRepository
 import com.yet1other.bit.data.chat.DefaultChatRepository
 import com.yet1other.bit.data.chat.history.DefaultChatHistoryRepository
+import com.yet1other.bit.data.group.DefaultGroupChat
+import com.yet1other.bit.data.group.DefaultGroupRepository
+import com.yet1other.bit.data.group.GroupChat
 import com.yet1other.bit.data.identity.DefaultIdentityRepository
 import com.yet1other.bit.data.identity.UnlockRetry
 import com.yet1other.bit.data.live.DefaultLiveAreaRepository
@@ -24,6 +27,7 @@ import com.yet1other.bit.data.verify.DefaultVerificationRepository
 import com.yet1other.bit.domain.chat.ChatDraftRepository
 import com.yet1other.bit.domain.chat.ChatHistoryRepository
 import com.yet1other.bit.domain.chat.ChatRepository
+import com.yet1other.bit.domain.group.GroupRepository
 import com.yet1other.bit.domain.identity.IdentityRepository
 import com.yet1other.bit.domain.live.LiveAreaRepository
 import com.yet1other.bit.domain.outbox.OutboxRepository
@@ -94,6 +98,13 @@ abstract class DataBindings {
     /** What the chat repository sees of the Live area. */
     @Binds
     internal abstract val DefaultLiveAreaRepository.bindLiveChat: LiveChat
+
+    /** What the chat repositories see of the groups. It keeps no state. */
+    @Binds
+    internal abstract val DefaultGroupChat.bindGroupChat: GroupChat
+
+    @Binds
+    internal abstract val DefaultGroupRepository.bindGroupRepository: GroupRepository
 
     @Binds
     internal abstract val MeshLiveSource.bindLiveSource: LiveSource

@@ -53,11 +53,12 @@ INSERT INTO private_message(message_id, chat_id, sender, sender_seq, sent_at, re
 VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'RECEIVED', NULL, ?, ?, NULL, 1);
 
 -- A message id is in one table only: whoever stores a message from the air asks this first. A private message that
--- names a Live or Saved row's id is a duplicate: acked, not shown, and the other row stays.
+-- names the id of a Live, Saved or group row is a duplicate: acked, not shown, and the other row stays.
 countById:
 SELECT (SELECT count(*) FROM private_message WHERE message_id = :id)
      + (SELECT count(*) FROM live_message WHERE message_id = :id)
-     + (SELECT count(*) FROM saved_message WHERE message_id = :id) AS total;
+     + (SELECT count(*) FROM saved_message WHERE message_id = :id)
+     + (SELECT count(*) FROM group_message WHERE message_id = :id) AS total;
 
 -- When an incoming message arrived. No row for an own message: its sender is NULL, which never equals.
 receivedAtOf:

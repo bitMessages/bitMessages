@@ -12,15 +12,17 @@ bitMessages sends messages directly between nearby phones over Bluetooth. We hav
 
 - Your nickname, avatar and settings.
 - Your encryption keys.
-- The people you met in the app, whom of them you blocked or verified, your chats, voice messages, photos and Saved messages.
+- The people you met in the app, whom of them you blocked or verified, your chats and groups, voice messages, photos, files and Saved messages.
 
 We cannot see any of this. The app keeps its data out of Android cloud backup and marks its chat database as excluded from iPhone backup. A few technical settings, for example which permissions the app has asked for, can be part of an iPhone backup, which Apple handles under its own terms. The app itself does not yet encrypt the chat database on the phone.
 
 ## What other phones receive
 
 - **Phones nearby.** While Bluetooth is on and the app runs, it sends your nickname, your public keys and a code for your avatar to phones nearby. This is not encrypted, and phones can pass it on. The keys stay the same until you erase them, so someone who listens in several places could recognize your phone.
-- **Private chats.** Messages, voice messages and photos are end-to-end encrypted. Only your phone and the other person's phone can read them. Phones that pass them on cannot. The other person's phone also learns when you received or read a message, and when you are typing. You can turn off read receipts and the typing indicator in Settings.
+- **Private chats.** Messages, voice messages, photos and files are end-to-end encrypted. Only your phone and the other person's phone can read them. Phones that pass them on cannot. The other person's phone also learns when you received or read a message, and when you are typing. You can turn off read receipts and the typing indicator in Settings.
 - **Photos.** The app makes a smaller copy of the photo and sends that. The copy does not contain the information saved in the original file, such as the place where it was taken.
+- **Files.** A file is sent as it is, with everything saved in it, such as its name and author. This also applies to a picture that you send as a file.
+- **Groups.** Messages are end-to-end encrypted: only the phones of the members can read them. Everyone in a group, and everyone invited to it, gets the list of its members with their names, avatars and public keys. Whoever writes sees which phones received the message. Someone you blocked still gets what you write in a group you are both in.
 - **Live area.** It is public and not encrypted. Anyone in range can read and keep what you write there, together with your nickname.
 
 We do not sell data or share it with third parties. If you share, save or open something with another app, that app gets it from you, and its own policy applies.
@@ -36,9 +38,9 @@ We do not sell data or share it with third parties. If you share, save or open s
 
 ## How long data is kept, and how to delete it
 
-- **Chats** stay on your phone until you delete them.
+- **Chats and groups** stay on your phone until you delete them. A message you delete in a group stays on the phones of the others.
 - **Live area** messages are deleted after one day at the latest. By default the app also clears them when you come to another area after some time away.
-- **Emergency wipe** erases your chats, the people you met, and your keys. It also erases Saved messages, unless you choose in Settings to keep the text notes there.
+- **Emergency wipe** erases your chats and groups, the files in them, the people you met, and your keys. It also erases Saved messages, unless you choose in Settings to keep the text notes there.
 - **Removing the app** removes its data from an Android phone. On an iPhone, some keys may stay in the system's secure storage.
 
 A message you delete for everyone is removed from the other phone when that phone receives the request. We cannot erase what other people keep on their phones, and we hold no data of yours to delete.

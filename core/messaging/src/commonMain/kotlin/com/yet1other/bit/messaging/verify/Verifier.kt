@@ -65,7 +65,10 @@ internal class Verifier(
     private val scans = HashMap<Long, CompletableDeferred<ScanResult>>()
     private var lastScan = 0L
 
-    /** Around every write of a mark, with [toForget]: a mark that the database did not take back yet, unless the user verified the peer anew since. */
+    /**
+     * Around every write of a mark, with [toForget]: a mark that the database did not take back yet, unless the user verified the peer anew since.
+     * Only in memory: a process that ends while the database refuses has the old mark again. There is no other place to write it, and it needs both failures.
+     */
     private val marks = Mutex()
     private val toForget = HashSet<PeerId>()
     private val forgets = UntilStored<PeerId, Unit>(scope, "unverify a peer") { peer, _ ->
@@ -84,6 +87,11 @@ internal class Verifier(
     /** Requests over a neighbor's share, for the counters. */
     val limited: Long get() = owner.state.value.limited
 
+    /** Requests and replies of neighbors lost to a full mailbox. Not every refused offer: [take] asks again. */
+    @Volatile
+    var dropped = 0L
+        private set
+
     fun attach(session: SessionLayer, scope: CoroutineScope) {
         run = Run(session, scope)
     }
@@ -100,13 +108,18 @@ internal class Verifier(
         when (payload) {
             is InnerPayload.VerifyRequest -> {
                 val keys = run?.session?.establishedPeer(from) ?: return
-                owner.offer(VerifyEvent.Request(from, payload.value, keys.fingerprint, clock.nowMs()))
+                heard(VerifyEvent.Request(from, payload.value, keys.fingerprint, clock.nowMs()))
             }
-            is InnerPayload.VerifyConfirm -> owner.offer(VerifyEvent.Reply(from, payload.value, ScanResult.Confirmed))
+            is InnerPayload.VerifyConfirm -> heard(VerifyEvent.Reply(from, payload.value, ScanResult.Confirmed))
             is InnerPayload.VerifyReject ->
-                owner.offer(VerifyEvent.Reply(from, payload.value, if (payload.different) ScanResult.Different else ScanResult.TooOld))
+                heard(VerifyEvent.Reply(from, payload.value, if (payload.different) ScanResult.Different else ScanResult.TooOld))
             else -> Unit
         }
+    }
+
+    /** Called by the inbox only, one at a time. */
+    private fun heard(event: VerifyEvent) {
+        if (!owner.offer(event)) dropped++
     }
 
     /** For an event with no second chance: a full mailbox is asked again until it takes it. */
@@ -165,6 +178,9 @@ internal class Verifier(
 
     override suspend fun unverify(peer: PeerId): Boolean = withContext(NonCancellable) { forget(peer) }
 
+    /** Tells [all] who is verified. No mark changes between the read and the end of [all], or a peer that was just taken back would be in it. */
+    suspend fun marked(all: (Set<PeerId>) -> Unit) = marks.withLock { all(rows.ids().mapTo(HashSet()) { PeerId.of(it) }) }
+
     private suspend fun store(peer: PeerId, fingerprint: ByteArray): Boolean = marks.withLock {
         val stored = databaseCall("verify a peer") { rows.verify(peer.toBytes(), fingerprint, wall.nowEpochMs()) }.getOrDefault(false)
         if (stored) {
@@ -194,17 +210,18 @@ internal class Verifier(
         // The id is only 8 bytes of it.
         if (!proven.fingerprint.contentEquals(code.fingerprint)) return@flow emit(ScanProgress.OtherPerson(peer))
         if (peer !in session.bound.value) return@flow emit(ScanProgress.Failed.NotNear)
-        emit(ScanProgress.Waiting(peer, VerifyNumbers.checkCode(code.oneTimeValue, own.fingerprint, code.fingerprint)))
-        result(peer, code)
+        result(peer, code, own)
     }
 
-    private suspend fun FlowCollector<ScanProgress>.result(peer: PeerId, code: VerifyCode) {
+    private suspend fun FlowCollector<ScanProgress>.result(peer: PeerId, code: VerifyCode, own: IdentityKeys) {
         val answer = CompletableDeferred<ScanResult>()
         var id = 0L
         val over = try {
             // Set in there: whoever leaves on the way back is taken out again too.
             withContext(scope.coroutineContext.minusKey(Job)) { id = (++lastScan).also { scans[it] = answer } }
             take(VerifyEvent.ScanBegins(id, peer, OneTimeValue(code.oneTimeValue), clock.nowMs()))
+            // After the request: the check code is slow, and somebody else who saw the code could name it first meanwhile.
+            emit(ScanProgress.Waiting(peer, VerifyNumbers.checkCode(code.oneTimeValue, own.fingerprint, code.fingerprint)))
             when (answer.await()) {
                 // The other phone has stored it: this one does too, also when the user leaves right now.
                 ScanResult.Confirmed -> withContext(NonCancellable) {

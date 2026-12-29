@@ -21,10 +21,12 @@ SELECT peer_id FROM blocked_peer;
 insertBlocked:
 INSERT INTO blocked_peer(peer_id, fingerprint, nickname, since) VALUES (
     :peer_id,
-    coalesce((SELECT substr(fingerprint, 1, 16) FROM peer WHERE peer_id = :peer_id), (SELECT sender FROM live_message WHERE substr(sender, 1, 8) = :peer_id LIMIT 1)),
+    coalesce((SELECT substr(fingerprint, 1, 16) FROM peer WHERE peer_id = :peer_id), (SELECT sender FROM live_message WHERE substr(sender, 1, 8) = :peer_id LIMIT 1),
+        (SELECT substr(fingerprint, 1, 16) FROM group_member WHERE peer_id = :peer_id LIMIT 1)),
     coalesce(
         (SELECT nickname FROM peer WHERE peer_id = :peer_id),
-        (SELECT sender_name FROM live_message WHERE substr(sender, 1, 8) = :peer_id AND sender_name IS NOT NULL ORDER BY sort_key DESC LIMIT 1)
+        (SELECT sender_name FROM live_message WHERE substr(sender, 1, 8) = :peer_id AND sender_name IS NOT NULL ORDER BY sort_key DESC LIMIT 1),
+        (SELECT nickname FROM group_member WHERE peer_id = :peer_id ORDER BY since DESC LIMIT 1)
     ),
     :since
 );

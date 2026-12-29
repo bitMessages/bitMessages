@@ -14,7 +14,9 @@ CREATE TABLE peer (
     announce_seq INTEGER,
     avatar_seed INTEGER,
     -- When the user verified these keys (ADR-013), schema 19; NULL: not. Read and written in Verified.sq.
-    verified_at INTEGER
+    verified_at INTEGER,
+    -- What the peer's app knew in the last session (`PeerCapabilities.features`), schema 20; NULL: not heard since then.
+    capabilities INTEGER
 );
 
 CREATE TABLE chat (
@@ -60,6 +62,10 @@ UPDATE peer SET
     fingerprint = :fingerprint, noise_key = :noise_key, signing_key = :signing_key
 WHERE peer_id = :peer_id AND noise_key IS NULL;
 
+-- Of these keys only: a row keeps its first ones.
+setCapabilities:
+UPDATE peer SET capabilities = :capabilities WHERE peer_id = :peer_id AND fingerprint = :fingerprint;
+
 insertPrivateChat:
 INSERT OR IGNORE INTO chat(kind, peer_id, unread, last_activity) VALUES ('PRIVATE', ?, 0, ?);
 
@@ -103,17 +109,17 @@ UPDATE chat SET user_wrote = 1 WHERE chat_id = ? AND kind = 'PRIVATE' AND user_w
 peersUserWroteTo:
 SELECT peer_id FROM chat WHERE kind = 'PRIVATE' AND user_wrote = 1 AND peer_id IS NOT NULL;
 
--- C2 pin, archive and mute: private chats only (Saved messages and the Live row have none). An archived chat is
+-- C2 pin, archive and mute: private chats and groups (Saved messages and the Live row have none). An archived chat is
 -- never pinned, so pinning one does nothing; archiving unpins.
 setPinned:
-UPDATE chat SET pinned = :on, touched = 1 WHERE chat_id IN :ids AND kind = 'PRIVATE' AND (archived = 0 OR :on = 0);
+UPDATE chat SET pinned = :on, touched = 1 WHERE chat_id IN :ids AND kind IN ('PRIVATE', 'GROUP') AND (archived = 0 OR :on = 0);
 
 setArchived:
 UPDATE chat SET archived = :on, touched = 1, pinned = CASE WHEN :on = 1 THEN 0 ELSE pinned END
-WHERE chat_id IN :ids AND kind = 'PRIVATE';
+WHERE chat_id IN :ids AND kind IN ('PRIVATE', 'GROUP');
 
 setMuted:
-UPDATE chat SET muted = :on, touched = 1 WHERE chat_id IN :ids AND kind = 'PRIVATE';
+UPDATE chat SET muted = :on, touched = 1 WHERE chat_id IN :ids AND kind IN ('PRIVATE', 'GROUP');
 
 -- A new message from the peer brings an archived chat back to Chats, unless it is muted.
 unarchiveForPeerMessage:

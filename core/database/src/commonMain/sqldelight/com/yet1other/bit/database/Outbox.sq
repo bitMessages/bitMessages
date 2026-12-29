@@ -4,7 +4,7 @@
 -- WAITING (an edit whose message is not DELIVERED yet: delivery does not know it, markDelivered makes it PENDING; ADR-048).
 -- kind: PRIVATE_TEXT, REACTION, DELETE, EDIT; MEDIA_MESSAGE and MEDIA_PART of a voice note, PHOTO_MESSAGE and PHOTO_PART of a photo: a part
 -- does not say itself what it is of, and a peer may take one and not the other (ADR-049). FILE_OFFER of a file's message, by the offer's own id
--- (file_message.offer_event), and FILE_EVENT.
+-- (file_message.offer_event), and FILE_EVENT. GROUP_ANSWER: to the creator of a group.
 -- attempts of a text or a photo's message: 0 proves that it never went out. It leaves 0 in the transaction that reads it for a send
 -- (outgoingForSend, markTried) and never comes back to it.
 CREATE TABLE outbox (

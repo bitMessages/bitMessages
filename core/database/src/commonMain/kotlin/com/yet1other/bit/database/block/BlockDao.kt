@@ -9,12 +9,13 @@ import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.BlockedPeers
 import com.yet1other.bit.database.file.FileRowState
 import com.yet1other.bit.database.file.FileRows
+import com.yet1other.bit.database.group.endInvitationsOf
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
 
-/** What ended with a block: Outbox [entries] that delivery must drop, and messages whose [files] must not move any more. */
-class BlockEnds(val entries: List<ByteArray> = emptyList(), val files: List<ByteArray> = emptyList())
+/** What ended with a block: Outbox [entries] that delivery must drop, messages whose [files] must not move any more, and [invitations], by chat, whose keys must go. */
+class BlockEnds(val entries: List<ByteArray> = emptyList(), val files: List<ByteArray> = emptyList(), val invitations: List<Long> = emptyList())
 
 /** Whom this phone blocks (ADR-060). The transactions of the other DAOs ask the same table ([PeerBlocked]). */
 interface BlockDao {
@@ -28,7 +29,8 @@ interface BlockDao {
 
     /**
      * Blocks [peerId] and ends in the same transaction what is under way: own messages that wait fail, as when their time is over; events for the
-     * peer are dropped, and the acks and the read mark it is owed; files stop. Nothing tells the peer. One that is blocked already stays as it is.
+     * peer are dropped, and the acks and the read mark it is owed; files stop; an open invitation of theirs to a group
+     * ends as with Decline. Nothing tells the peer. One that is blocked already stays as it is.
      */
     suspend fun block(peerId: ByteArray, nowMs: Long): BlockEnds
 
@@ -60,7 +62,7 @@ internal class DefaultBlockDao(
             for (entry in entries) if (entry.kind in EVENTS) drop(entry.message_id) else fail(entry.message_id)
             rows.deleteAcksTo(peerId)
             rows.dropReadMarkTo(peerId)
-            BlockEnds(entries.map { it.message_id }, rows.filesUnderWay(peerId).awaitAsList().onEach { stop(it) })
+            BlockEnds(entries.map { it.message_id }, rows.filesUnderWay(peerId).awaitAsList().onEach { stop(it) }, database.endInvitationsOf(peerId, nowMs))
         }
     }
 
@@ -97,6 +99,6 @@ internal class DefaultBlockDao(
 
     private companion object {
         /** The Outbox kinds that are about a message, not one. */
-        val EVENTS = setOf("REACTION", "DELETE", "EDIT", FileRows.KIND_FILE_EVENT)
+        val EVENTS = setOf("REACTION", "DELETE", "EDIT", "GROUP_ANSWER", FileRows.KIND_FILE_EVENT)
     }
 }

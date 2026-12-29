@@ -50,7 +50,7 @@ import kotlin.test.assertTrue
 class SettingsAvatarTest {
 
     private val fromKey = Avatar.Shape(index = 3, color = 9)
-    private val identity = FakeIdentity(MyIdentity("Ruslan", IdentityKeysView("3F2A", 4, "qr", fromKey), Avatar.Letter(2)))
+    private val identity = FakeIdentity(MyIdentity("Ruslan", IdentityKeysView("3F2A", 4, fromKey), Avatar.Letter(2)))
     private val back = BackDispatcher()
 
     /** What the picker was opened with, and its output. */

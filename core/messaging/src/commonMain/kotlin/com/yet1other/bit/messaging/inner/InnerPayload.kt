@@ -4,6 +4,7 @@ import com.yet1other.bit.common.bytes.Decoded
 import com.yet1other.bit.common.bytes.decodeTotal
 import com.yet1other.bit.common.bytes.malformed
 import com.yet1other.bit.common.bytes.readLongAt
+import com.yet1other.bit.common.bytes.rest
 import com.yet1other.bit.common.bytes.toBytes
 import com.yet1other.bit.common.bytes.u8
 import com.yet1other.bit.crypto.VerifyCode
@@ -50,6 +51,8 @@ import kotlinx.io.readByteArray
  * messageId(16), 0x82 senderSeq(4), 0x83 sentAt(8), 0x84 name (UTF-8, 1..255 B), 0x85 size(8), 0x86 sha256(32), 0x87 fileKey(32), 0x88
  * chunkSize(2), 0x89 version(8), 0x8A eventId(16, what the ack names), 0x05 replyTo(16, optional), 0x06 readUpTo(16, optional), 0x0D caption
  * (optional). FILE_ACCEPT, FILE_DECLINE, FILE_COMPLETE, FILE_CANCEL 0x81 eventId(16), 0x82 messageId(16), 0x83 version(8), 0x84 offer(8); accept 0x85 nextChunk(4), cancel 0x85 reason(1).
+ *
+ * Groups (ADR-061), sent only to a peer with [PeerCapabilities.GROUPS]: [GroupPayload].
  */
 sealed interface InnerPayload {
     data class PrivateMessage(
@@ -426,10 +429,12 @@ sealed interface InnerPayload {
             MEDIA_MESSAGE, MEDIA_PART -> if (photo) PeerCapabilities.PHOTO else PeerCapabilities.VOICE
             EDIT -> PeerCapabilities.EDIT
             FILE_OFFER, FILE_ACCEPT, FILE_DECLINE, FILE_COMPLETE, FILE_CANCEL -> PeerCapabilities.FILE
+            in GroupPayload.CODES -> PeerCapabilities.GROUPS
             else -> null
         }
 
         fun encode(payload: InnerPayload): ByteArray = when (payload) {
+            is GroupPayload -> GroupPayload.encode(payload)
             is PrivateMessage -> {
                 val text = payload.text.encodeToByteArray()
                 require(text.size <= MAX_TEXT_BYTES) { "text over $MAX_TEXT_BYTES B" }
@@ -649,6 +654,7 @@ sealed interface InnerPayload {
                         },
                     )
                 }
+                in GroupPayload.CODES -> GroupPayload.decode(code, rest())
                 else -> malformed("inner code")
             }
         }

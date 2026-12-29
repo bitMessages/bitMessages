@@ -67,15 +67,15 @@ are critical: unknown → reject the payload. Duplicate types → reject. This i
 
 | Type | Name | Routing | Signed | Payload |
 |---|---|---|---|---|
-| 0x01 | ANNOUNCE | broadcast, TTL 7 (clamped, ADR-020) | yes | TLV: 0x01 nickname (1..32 B UTF-8), 0x82 noiseStaticKey(32), 0x83 signingKey(32), 0x04 announceSeq(4), 0x05 avatarSeed(3, optional; another length is ignored, not malformed; [ADR-055](adr/055-peer-and-avatar.md)); nickname and announceSeq required, highest sequence kept per sender ([ADR-033](adr/033-announce-rules.md)) |
+| 0x01 | ANNOUNCE | broadcast, TTL 7 | yes | TLV: 0x01 nickname (1..32 B UTF-8), 0x82 noiseStaticKey(32), 0x83 signingKey(32), 0x04 announceSeq(4), 0x05 avatarSeed(3, optional; another length is ignored, not malformed; [ADR-055](adr/055-peer-and-avatar.md)); nickname and announceSeq required, highest sequence kept per sender ([ADR-033](adr/033-announce-rules.md)) |
 | 0x02 | LEAVE | broadcast, TTL 3 | yes | — |
 | 0x03 | LIVE_MESSAGE | broadcast, TTL 7 | yes ([ADR-011](adr/011-signed-live-messages.md)) | TLV: 0x81 messageId(16), 0x82 text (≤ 500 B), 0x03 replyTo(16) |
 | 0x04 | LIVE_REACTION | broadcast, TTL 7 | yes | TLV: 0x81 target(16), 0x82 emoji (0..35 B, empty = removed), 0x83 version(8); one per person and message ([ADR-046](adr/046-live-area-v2.md), not implemented) |
 | 0x05 | TALK_FRAME | direct link only (`hops == 0`) | no | talkId(8) seq(4) ciphertext(90) tag(16); 3 Opus frames of 30 B, a key per talk and direction ([ADR-047](adr/047-live-talk.md), not implemented) |
 | 0x10 | NOISE_HANDSHAKE | directed | no | stage(1) + Noise message; payload of messages 2 and 3: protocolVersion, signingKey, bindSignature, capabilities ([ADR-029](adr/029-identity-in-handshake.md)) |
 | 0x11 | NOISE_TRANSPORT | directed | no | nonce(8) + ciphertext + tag(16); plaintext `length(2) ‖ inner ‖ zeros`, packet padded to 256/512/1 024 (ADR-029); inner length 0 = session confirmation (ADR-030 amendment), handled by the session layer |
-| 0x20 | GROUP_MESSAGE | broadcast, TTL 7 | yes (sender) | groupTag(8) epoch(4) senderIndex(1) counter(4) ciphertext (padded 256/512) |
-| 0x21 | GROUP_ACK | directed to sender | yes | groupTag(8) epoch(4) messageId-ciphertext |
+| 0x20 | GROUP_MESSAGE | broadcast, TTL 7 | yes (sender) | groupTag(8) head(12, masked) ciphertext (padded 256/512/1 024), [05-group-packets](05-group-packets.md) |
+| 0x21 | reserved | | | was GROUP_ACK; a member says what it has inside 0x20 ([ADR-061](adr/061-groups.md)) |
 | 0x30 | FRAGMENT | as the original | inherits | fragmentId(8) index(2) count(2) origType(1) bytes |
 | 0x40 | FILE_CHUNK | no mesh packet: a frame of its own on the Bulk channel, one link only (ADR-049 amendment §4) | no | 0x40(1) fileId(8) index(4) AEAD(fileKey, nonce=index) |
 
@@ -83,7 +83,7 @@ are critical: unknown → reject the payload. Duplicate types → reject. This i
 the TLV numbers in their rows: ANNOUNCE 0x01 nickname, 0x82 noiseStaticKey, 0x83 signingKey, 0x04 announceSeq, 0x05 avatarSeed (ADR-055);
 LIVE_MESSAGE 0x81 messageId, 0x82 text (1..500 B), 0x03 replyTo. Control frame 0x06 ANNOUNCE_REQUEST is taken too. No other change may use them. New private-message payloads
 (between two peers, inside Noise) take inner payload codes below, never a packet type: 0x01-0x08, 0x10-0x12,
-0x20-0x25 and 0x30-0x33 are assigned, 0x09 and 0x0A too ([ADR-035](adr/035-chat-extensions.md)); 0x0B-0x0E are held by ADR-047, 0x0F is free. A new number needs an ADR that names it.
+0x20-0x25 and 0x30-0x34 are assigned, 0x09 and 0x0A too ([ADR-035](adr/035-chat-extensions.md)); 0x0B-0x0E are held by ADR-047, 0x0F is free. A new number needs an ADR that names it.
 
 No capabilities, fast-transfer flags or pairing needs in any public packet (fixed decision). They travel only
 inside Noise: what a peer needs to talk to us in the handshake's TLV 0x04 `capabilities` (ADR-035 amends the
@@ -119,7 +119,7 @@ Inner payloads (first byte of the Noise plaintext; all TLV):
 | 0x15 | EDIT | eventId(16), target(16), version(8), text (1..4 096 B; for a photo the caption, may be empty) ([ADR-048](adr/048-message-features.md)); 0x16 PIN and 0x17 LISTENED reserved |
 | 0x20 | FILE_OFFER | messageId(16), senderSeq(4), sentAt(8), name (≤ 255 B), size(8), sha256(32), fileKey(32), chunkSize(2), version(8), caption, replyTo, readUpTo ([ADR-049](adr/049-photos-and-files.md) §3 and amendment; only to a peer with bit 8 of moreFeatures) |
 | 0x21, 0x22, 0x24, 0x25 | FILE_ACCEPT, FILE_DECLINE, FILE_COMPLETE, FILE_CANCEL | eventId(16), messageId(16), version(8), offer(8); accept: nextChunk(4); cancel: reason(1). 0x23 is free |
-| 0x30-0x33 | GROUP_INVITE, GROUP_KEY_UPDATE, SYNC_INVENTORY, SYNC_DATA | signed roster, epoch key, ids, ciphertexts |
+| 0x30-0x34 | GROUP_INVITE, GROUP_KEY_UPDATE, SYNC_INVENTORY, SYNC_DATA, GROUP_ANSWER | signed list, epoch key, what is here, packets: [05-group-packets](05-group-packets.md) |
 
 **Not on the air: the QR code of verification.** Text, `BM1:` and Base45 of `ver(1) noiseKey(32) signingKey(32) V(16) signature(64)`, 222
 characters. The signature domain is `bitmessage/verify/1`. A reader takes nothing else: another length, version or a trailing byte is no code.

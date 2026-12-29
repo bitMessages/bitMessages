@@ -73,6 +73,7 @@ class InboxTest {
      * mesh, it picks only a Ready link ([ready]) and says NoRoute otherwise.
      */
     private class FakeSession(private val ready: () -> Set<LinkId>) : SessionLayer {
+        override val announced = PeerCapabilities.SUPPORTED
         val inbound = MutableSharedFlow<InboundPayload>()
         val sentAcks = mutableListOf<List<MessageId>>()
         val sentReads = mutableListOf<MessageId>()

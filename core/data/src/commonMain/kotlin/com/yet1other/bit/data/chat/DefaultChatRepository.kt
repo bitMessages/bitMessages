@@ -4,6 +4,7 @@ import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.common.bytes.hexToBytes
 import com.yet1other.bit.common.bytes.toHex
 import com.yet1other.bit.common.state.WallClock
+import com.yet1other.bit.data.group.GroupChat
 import com.yet1other.bit.data.live.LiveChat
 import com.yet1other.bit.data.peer.peerOf
 import com.yet1other.bit.data.peer.toDomain
@@ -77,7 +78,7 @@ import kotlin.time.Instant
  * Read receipts and the typing indicator work both ways ([SettingsRepository]): off, this phone sends none and its
  * own messages show Delivered instead of Read, or the header shows no typing. The Saved messages chat goes to [saved]:
  * its rows never reach messaging. The Live area goes to [live], and what it has no function for is refused here (ADR-044
- * §12), whatever a screen offers.
+ * §12), whatever a screen offers. A group goes to [groups] in the same way (ADR-061).
  *
  * The rows are read again after every write to a chat, a message or a peer, so only a changed list or header is passed on, and it
  * is mapped on the default dispatcher: a store collects on the main thread.
@@ -90,14 +91,16 @@ internal class DefaultChatRepository(
     private val settings: SettingsRepository,
     private val saved: SavedChat,
     private val live: LiveChat,
+    private val groups: GroupChat,
     private val vault: KeyVault,
     private val dispatchers: AppDispatchers,
     private val wall: WallClock,
 ) : ChatRepository {
 
     override fun chats(): Flow<List<ChatSummary>> =
-        combine(chats.chatSummaries(), messaging.nearby, settings.readReceipts) { rows, nearby, showRead ->
-            rows.map { it.toDomain(nearby, showRead) }
+        combine(chats.chatSummaries(), groups.chats(), messaging.nearby, settings.readReceipts) { rows, groups, nearby, showRead ->
+            // Both come sorted. The newer chat first when two were active in the same moment, as in the queries.
+            (rows.map { it.toDomain(nearby, showRead) } + groups).sortedWith(compareByDescending<ChatSummary> { it.lastActivity }.thenByDescending { it.id.value })
         }.distinctUntilChanged().flowOn(dispatchers.default).shown("read the chats")
 
     override fun chat(id: ChatId): Flow<ChatHeader?> = flow {
@@ -107,6 +110,10 @@ internal class DefaultChatRepository(
         }
         if (live.isLive(id)) {
             emitAll(live.header(id))
+            return@flow
+        }
+        if (groups.isGroup(id)) {
+            emitAll(groups.header(id))
             return@flow
         }
         emitAll(
@@ -130,6 +137,7 @@ internal class DefaultChatRepository(
     override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = stored {
         if (saved.isSaved(chat)) return@stored null
         if (live.isLive(chat)) return@stored live.messageDetails(key)
+        if (groups.isGroup(chat)) return@stored groups.messageDetails(chat, key)
         val id = runCatching { key.value.hexToBytes() }.getOrNull()?.takeIf { it.size == MessageId.SIZE } ?: return@stored null
         val row = messages.details(chat.value, id) ?: return@stored null
         val showRead = settings.readReceipts.now()
@@ -146,8 +154,8 @@ internal class DefaultChatRepository(
 
     override suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>): DomainSetReactionsResult = stored {
         if (saved.isSaved(chat)) return@stored saved.setReactions(key, emoji)
-        // Until reactions have a packet of their own (ADR-046).
-        if (live.isLive(chat)) return@stored DomainSetReactionsResult.Invalid
+        // Until reactions have a packet of their own there (ADR-046, ADR-061).
+        if (isPublicOrGroup(chat)) return@stored DomainSetReactionsResult.Invalid
         val id = key.toMessageId()?.takeIf { it.isIn(chat) } ?: return@stored DomainSetReactionsResult.NoSuchMessage
         when (messaging.setReactions(id, emoji)) {
             is SetReactionsResult.Committed -> DomainSetReactionsResult.Committed
@@ -157,10 +165,10 @@ internal class DefaultChatRepository(
         }
     }
 
-    /** A note is edited here at any time, a private text goes to messaging; the Live area has no edits (ADR-048 §5). */
+    /** A note is edited here at any time, a private text goes to messaging; the Live area and groups have no edits (ADR-048 §5). */
     override suspend fun editText(chat: ChatId, key: MessageKey, text: String): EditResult = stored {
         if (saved.isSaved(chat)) return@stored saved.edit(key, text)
-        if (live.isLive(chat)) return@stored EditResult.NotAllowed
+        if (isPublicOrGroup(chat)) return@stored EditResult.NotAllowed
         val id = key.toMessageId() ?: return@stored EditResult.Gone
         when (messaging.editText(chat.value, id, text)) {
             EditTextResult.Done -> EditResult.Done
@@ -172,11 +180,14 @@ internal class DefaultChatRepository(
 
     /**
      * A Saved chat's rows are deleted here and only on this phone; a private chat's delete goes to messaging. The Live area
-     * deletes nothing: others keep what was public.
+     * deletes nothing: others keep what was public. A group deletes on this phone only.
      */
     override suspend fun deleteMessages(chat: ChatId, keys: List<MessageKey>, forEveryone: Boolean): DomainDeleteMessagesResult = stored {
         if (saved.isSaved(chat)) return@stored DomainDeleteMessagesResult.Committed(saved.delete(keys.distinct()))
         if (live.isLive(chat)) return@stored DomainDeleteMessagesResult.Committed(0)
+        if (groups.isGroup(chat)) {
+            return@stored if (forEveryone) DomainDeleteMessagesResult.NotOwn else DomainDeleteMessagesResult.Committed(groups.delete(chat, keys.distinct()))
+        }
         val ids = keys.distinct().mapNotNull { it.toMessageId() }.filter { it.isIn(chat) }
         if (ids.isEmpty()) return@stored DomainDeleteMessagesResult.Committed(0)
         when (val result = messaging.deleteMessages(ids, forEveryone)) {
@@ -191,13 +202,13 @@ internal class DefaultChatRepository(
      */
     private suspend fun MessageId.isIn(chat: ChatId): Boolean = messages.details(chat.value, toBytes()) != null
 
-    /** Off: a start already sent still gets its stop. Saved messages has nobody to tell, the Live area is not told. */
+    /** Off: a start already sent still gets its stop. Saved messages has nobody to tell, the Live area and a group are not told. */
     override suspend fun setTyping(chat: ChatId, typing: Boolean) = stored {
-        if (saved.isSaved(chat) || live.isLive(chat)) return@stored
+        if (!isPrivate(chat)) return@stored
         messaging.setTyping(chat.value, typing && settings.typingIndicator.now())
     }
 
-    // Saved messages and the Live row take no flags: the queries change private chats only.
+    // Saved messages and the Live row take no flags: the queries change private chats and groups only.
     override suspend fun setPinned(chats: Set<ChatId>, on: Boolean) = stored { this.chats.setPinned(chats.map { it.value }, on) }
 
     override suspend fun setArchived(chats: Set<ChatId>, on: Boolean) = stored { this.chats.setArchived(chats.map { it.value }, on) }
@@ -208,6 +219,7 @@ internal class DefaultChatRepository(
     override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?): SendResult = stored {
         if (saved.isSaved(chat)) return@stored saved.note(text, replyTo)
         if (live.isLive(chat)) return@stored live.sendText(text, replyTo)
+        if (groups.isGroup(chat)) return@stored groups.sendText(chat, text, replyTo)
         when (messaging.sendText(chat.value, text, replyTo?.toMessageId())) {
             is SendTextResult.Committed -> SendResult.Committed
             SendTextResult.Invalid -> SendResult.Invalid
@@ -216,10 +228,10 @@ internal class DefaultChatRepository(
         }
     }
 
-    /** In Saved messages the note is kept on this phone (ADR-052 amendment 1); the Live area takes no voice (ADR-044 §12). */
+    /** In Saved messages the note is kept on this phone (ADR-052 amendment 1); the Live area takes no voice (ADR-044 §12), nor does a group yet. */
     override suspend fun sendVoice(chat: ChatId, voice: EncodedVoice, replyTo: MessageKey?): SendResult = stored {
         if (saved.isSaved(chat)) return@stored saved.voice(voice, replyTo)
-        if (live.isLive(chat)) return@stored SendResult.NotAllowed
+        if (isPublicOrGroup(chat)) return@stored SendResult.NotAllowed
         val note = VoiceNote(voice.content, voice.durationMs, voice.waveform)
         when (messaging.sendVoice(chat.value, note, replyTo?.toMessageId())) {
             is SendVoiceResult.Committed -> SendResult.Committed
@@ -231,7 +243,7 @@ internal class DefaultChatRepository(
 
     override suspend fun voiceContent(chat: ChatId, key: MessageKey): ByteArray? = stored {
         if (saved.isSaved(chat)) return@stored saved.voiceContent(key)
-        if (live.isLive(chat)) return@stored null
+        if (isPublicOrGroup(chat)) return@stored null
         val id = key.toMessageId()?.toBytes() ?: return@stored null
         if (messages.details(chat.value, id) == null) return@stored null
         messages.mediaArrived(id)
@@ -240,7 +252,7 @@ internal class DefaultChatRepository(
     /** In Saved messages the photos are kept on this phone; the Live area takes none (ADR-049 §6). */
     override suspend fun sendPhotos(chat: ChatId, photos: List<Photo>, caption: String, replyTo: MessageKey?): SendResult = stored {
         if (saved.isSaved(chat)) return@stored saved.photos(photos, caption, replyTo)
-        if (live.isLive(chat)) return@stored SendResult.NotAllowed
+        if (isPublicOrGroup(chat)) return@stored SendResult.NotAllowed
         when (messaging.sendPhotos(chat.value, photos, caption, replyTo?.toMessageId())) {
             is SendPhotosResult.Committed -> SendResult.Committed
             SendPhotosResult.Invalid -> SendResult.Invalid
@@ -252,7 +264,7 @@ internal class DefaultChatRepository(
     /** Every COMPLETE one was checked: a peer's with its last part, an own one before it was stored. */
     override suspend fun photoContent(chat: ChatId, key: MessageKey): ByteArray? = stored {
         if (saved.isSaved(chat)) return@stored saved.photoContent(key)
-        if (live.isLive(chat)) return@stored null
+        if (isPublicOrGroup(chat)) return@stored null
         val id = key.toMessageId()?.toBytes() ?: return@stored null
         if (messages.details(chat.value, id) == null || messages.media(id)?.width == null) return@stored null
         messages.mediaContent(id)
@@ -261,7 +273,7 @@ internal class DefaultChatRepository(
     /** In Saved messages the file is kept on this phone; the Live area takes none (ADR-049 §6). */
     override suspend fun sendFile(chat: ChatId, path: String, name: String, caption: String, replyTo: MessageKey?): SendResult = stored {
         if (saved.isSaved(chat)) return@stored saved.file(path, name, caption, replyTo)
-        if (live.isLive(chat)) return@stored SendResult.NotAllowed
+        if (isPublicOrGroup(chat)) return@stored SendResult.NotAllowed
         when (messaging.sendFile(chat.value, path, name, caption, replyTo?.toMessageId())) {
             is SendFileResult.Committed -> SendResult.Committed
             SendFileResult.Invalid -> SendResult.Invalid
@@ -282,11 +294,13 @@ internal class DefaultChatRepository(
 
     override suspend fun openableFile(chat: ChatId, key: MessageKey): String? = stored {
         if (saved.isSaved(chat)) return@stored saved.openableFile(key)
-        if (live.isLive(chat)) return@stored null
+        if (isPublicOrGroup(chat)) return@stored null
         messaging.openableFile(chat.value, key.toMessageId() ?: return@stored null)
     }
 
-    private suspend fun isPrivate(chat: ChatId) = !saved.isSaved(chat) && !live.isLive(chat)
+    private suspend fun isPublicOrGroup(chat: ChatId) = live.isLive(chat) || groups.isGroup(chat)
+
+    private suspend fun isPrivate(chat: ChatId) = !saved.isSaved(chat) && !isPublicOrGroup(chat)
 
     /** Only the Live area keeps such messages: a private one waits in the Outbox, a note is never sent. */
     override suspend fun sendAgain(chat: ChatId, key: MessageKey): SendResult = stored {

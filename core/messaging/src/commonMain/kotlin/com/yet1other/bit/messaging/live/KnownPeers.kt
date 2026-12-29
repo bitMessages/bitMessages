@@ -1,7 +1,6 @@
 package com.yet1other.bit.messaging.live
 
 import com.yet1other.bit.database.chat.ChatDao
-import com.yet1other.bit.database.verify.VerifyDao
 import com.yet1other.bit.transport.PeerId
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
@@ -12,7 +11,7 @@ import kotlinx.coroutines.flow.update
  * (a mark on the chat, so it stays when the messages are deleted), and a peer the user verified (ADR-013). Never a source: a `peer` row or
  * a chat row (every session makes both), an announce, an incoming message.
  */
-internal class KnownPeers(private val chats: ChatDao, private val verified: VerifyDao) {
+internal class KnownPeers(private val chats: ChatDao) {
     private val peers = MutableStateFlow<Set<PeerId>>(emptySet())
     private val verifiedPeers = MutableStateFlow<Set<PeerId>>(emptySet())
 
@@ -26,9 +25,11 @@ internal class KnownPeers(private val chats: ChatDao, private val verified: Veri
     /** The user just verified [peer], or took it back: one they never wrote to is not known any more then. */
     fun setVerified(peer: PeerId, verified: Boolean) = verifiedPeers.update { if (verified) it + peer else it - peer }
 
-    /** Reads the stored marks, once per run. */
-    suspend fun load() {
-        chats.peersUserWroteTo().forEach { add(PeerId.of(it)) }
-        verified.ids().forEach { setVerified(PeerId.of(it), true) }
+    /** All that are verified now. */
+    fun setVerified(peers: Set<PeerId>) {
+        verifiedPeers.value = peers
     }
+
+    /** Reads the stored marks, once per run. The verified peers come from [com.yet1other.bit.messaging.verify.Verifier.marked]. */
+    suspend fun load() = chats.peersUserWroteTo().forEach { add(PeerId.of(it)) }
 }

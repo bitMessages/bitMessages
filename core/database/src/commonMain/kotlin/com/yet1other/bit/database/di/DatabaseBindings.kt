@@ -11,6 +11,10 @@ import com.yet1other.bit.database.driver.DatabaseDriverFactory
 import com.yet1other.bit.database.driver.DriverResult
 import com.yet1other.bit.database.file.DefaultFileDao
 import com.yet1other.bit.database.file.FileDao
+import com.yet1other.bit.database.group.DefaultGroupDao
+import com.yet1other.bit.database.group.DefaultGroupHistoryDao
+import com.yet1other.bit.database.group.GroupDao
+import com.yet1other.bit.database.group.GroupHistoryDao
 import com.yet1other.bit.database.identity.DefaultIdentityDao
 import com.yet1other.bit.database.identity.IdentityDao
 import com.yet1other.bit.database.live.DefaultLiveDao
@@ -73,6 +77,12 @@ abstract class DatabaseBindings {
     @Binds
     internal abstract val DefaultVerifyDao.bindVerifyDao: VerifyDao
 
+    @Binds
+    internal abstract val DefaultGroupDao.bindGroupDao: GroupDao
+
+    @Binds
+    internal abstract val DefaultGroupHistoryDao.bindGroupHistoryDao: GroupHistoryDao
+
     companion object {
         /**
          * One database per process; the driver opens the file on first query. While iOS keeps the file closed there is no
@@ -103,6 +113,8 @@ class DatabaseDaos(
     val files: FileDao,
     val blocks: BlockDao,
     val verified: VerifyDao,
+    val groups: GroupDao,
+    val groupHistory: GroupHistoryDao,
 ) {
     companion object {
         fun create(database: AppDatabase, dispatchers: com.yet1other.bit.common.AppDispatchers) = DatabaseDaos(
@@ -118,6 +130,8 @@ class DatabaseDaos(
             files = DefaultFileDao(database, dispatchers),
             blocks = DefaultBlockDao(database, dispatchers),
             verified = DefaultVerifyDao(database, dispatchers),
+            groups = DefaultGroupDao(database, dispatchers),
+            groupHistory = DefaultGroupHistoryDao(database, dispatchers),
         )
     }
 }
