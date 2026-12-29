@@ -69,6 +69,7 @@
 - 2026-12-24: what a relayed packet says of itself (fragment count, sender) is not proven. Never reserve by it, and key every limit by the neighbor.
 - 2026-12-24: links in the sims take their segment size when they come up. Setting `air.impairment` with another `maxSegment` later does not change it; at 182 B per write a loss of 3 % per write kills about one full frame in six.
 - 2026-12-24: relay sims with a speed must also run with one shared air (`RelayedPartsSimTest.OneAir`). With a speed per link a relay sends and receives at once, and the numbers look three to six times better.
+- 2026-12-29: a simulation of 16 phones over some minutes takes 10 to 20 times longer on the iOS simulator than on the JVM (three rooms: up to 236 s of the 300 s limit). One such case in `commonTest` is enough; the others go in `androidHostTest` (`BroadcastRoomSimTest`, `GroupSim`). `GroupSim` with 350 phones needs more than the test heap; 200 fit.
 - 2026-12-17: relaying draws random bytes for the wait. A sim of another module that shares one seeded source runs differently after such a change; compare several seeds before calling it a regression.
 - 2026-12-17: the long random wait lets a live text overtake the one before it (texts less than about 0.5 s apart over relays). Tests compare sets; the UI must sort by the signed time.
 - 2026-12-17: `TrafficClass.Relay` also carries broadcasts now. A test that counts or loses relayed packets must look at the packet (HAS_RECIPIENT, flags bit 0).
