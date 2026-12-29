@@ -1,54 +1,60 @@
 package com.yet1other.bit.feature.profile.mapper
 
+import com.yet1other.bit.domain.chat.ChatHeader
 import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.peer.Peer
 import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.feature.profile.ProfileComponent
-import com.yet1other.bit.feature.profile.ProfileComponent.ActionButton
 import com.yet1other.bit.feature.profile.ProfileComponent.BlockRow
-import com.yet1other.bit.feature.profile.ProfileComponent.ProfileAction
 import com.yet1other.bit.feature.profile.ProfileComponent.Reach
-import com.yet1other.bit.feature.profile.ProfileComponent.Trust
+import com.yet1other.bit.feature.profile.ProfileComponent.SeenTime
+import com.yet1other.bit.feature.profile.ProfileComponent.Tile
+import com.yet1other.bit.feature.profile.ProfileComponent.Verification
 import com.yet1other.bit.feature.profile.store.ProfileStore
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.daysUntil
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Instant
 
 /**
- * Message is enabled once the chat has loaded; nobody can be made a favorite here yet. Verify and Block need a peer whose identity is known.
- * One who is blocked does not count as nearby, cannot be verified and shows no badge; the block keeps a verification (ADR-013).
+ * What the kind of the chat allows is on a tile. Verify and Block need a peer whose identity is known. One who is blocked does not count as
+ * nearby, cannot be verified and shows no badge; the block keeps a verification (ADR-013).
  */
-internal fun ProfileStore.State.toModel(): ProfileComponent.Model {
+internal fun ProfileStore.State.toModel(zone: TimeZone, now: Instant): ProfileComponent.Model {
     val peer = header?.peer
     val name = peer?.name ?: PeerName(nickname = null, code = (header?.kind as? ChatKind.Private)?.peerCode.orEmpty())
-    val verified = peer?.verified == true && !peer.blocked
+    val verification = peer?.takeUnless { it.blocked }?.let { if (it.verified) Verification.Verified else Verification.NotVerified }
     return ProfileComponent.Model(
-        peer = ProfileComponent.Peer(
-            name = name,
-            initial = name.initial,
-            colorIndex = identityColorOf(name.code),
-            verified = verified,
-            status = null,
-            blocked = peer?.blocked == true,
-            avatar = peer?.avatar,
-        ),
-        reach = if (header?.nearby == true && peer?.blocked != true) Reach.Nearby else Reach.OutOfRange(lastSeen = null),
-        fingerprint = null,
-        trust = peer.trust(),
-        actions = listOfNotNull(
-            ActionButton(ProfileAction.Message, enabled = header != null, on = false),
-            peer?.let { ActionButton(ProfileAction.Verify, enabled = !it.blocked && !it.verified, on = false) },
-        ),
-        fastTransfer = null,
+        peer = ProfileComponent.Peer(name = name, initial = name.initial, colorIndex = identityColorOf(name.code), avatar = peer?.avatar),
+        reach = when {
+            peer?.blocked == true -> Reach.Blocked
+            header?.nearby == true -> Reach.Nearby
+            else -> Reach.OutOfRange(peer?.lastSeen?.toSeenTime(zone, now))
+        },
+        tiles = header?.tiles().orEmpty(),
+        verification = verification,
         block = peer?.let { if (it.blocked) BlockRow.Unblock else BlockRow.Block },
-        hasMenu = verified,
+        hasMenu = verification == Verification.Verified,
     )
 }
 
-/** Whether they have you as a favorite is not known here. */
-private fun Peer?.trust(): Trust = when {
-    this == null -> Trust.Unknown
-    blocked -> Trust.Blocked
-    verified -> Trust.Verified(mutualFavorite = false)
-    favorite -> Trust.Favorite
-    else -> Trust.Unknown
+private fun ChatHeader.tiles(): List<Tile> {
+    val can = kind.capabilities
+    return listOfNotNull(
+        Tile.Message,
+        (if (muted) Tile.Unmute else Tile.Mute).takeIf { can.canMute },
+        Tile.Search.takeIf { can.canSearch },
+    )
+}
+
+private fun Instant.toSeenTime(zone: TimeZone, now: Instant): SeenTime {
+    val at = toLocalDateTime(zone)
+    val days = at.date.daysUntil(now.toLocalDateTime(zone).date)
+    return when {
+        days <= 0 -> SeenTime.Today("${at.hour.toString().padStart(2, '0')}:${at.minute.toString().padStart(2, '0')}")
+        days < 7 -> SeenTime.ThisWeek(at.date.dayOfWeek)
+        else -> SeenTime.Earlier(at.date)
+    }
 }
 
 /**

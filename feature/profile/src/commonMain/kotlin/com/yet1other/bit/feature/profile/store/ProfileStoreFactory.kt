@@ -43,6 +43,7 @@ internal class ProfileStoreFactory(
                     val peer = state().header?.peer?.takeIf { it.blocked } ?: return
                     scope.launch { if (!blocks.unblock(peer.id)) publish(ProfileStore.Label.NotSaved) }
                 }
+                is ProfileStore.Intent.SetMuted -> scope.launch { chats.setMuted(setOf(chat), intent.on) }
             }
         }
     }

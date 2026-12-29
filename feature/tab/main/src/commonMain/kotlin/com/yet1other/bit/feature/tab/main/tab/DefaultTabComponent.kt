@@ -59,12 +59,14 @@ internal class DefaultTabComponent(
         when (output) {
             SettingsPanelComponent.Output.EmergencyWipe -> onOutput(TabComponent.Output.EmergencyWipe)
             is SettingsPanelComponent.Output.OpenChat -> openChat(output.chat)
+            is SettingsPanelComponent.Output.OpenSearch -> openChats { it.openSearch(output.chat) }
         }
     }
 
     private fun onPeopleOutput(output: PeoplePanelComponent.Output) {
         when (output) {
             is PeoplePanelComponent.Output.OpenChat -> openChat(output.chat)
+            is PeoplePanelComponent.Output.OpenSearch -> openChats { it.openSearch(output.chat) }
         }
     }
 
@@ -89,14 +91,13 @@ internal class DefaultTabComponent(
         }) { _, _ -> onComplete() }
     }
 
-    override fun openChat(id: ChatId, invited: Boolean) {
+    override fun openChat(id: ChatId, invited: Boolean) = openChats { it.openChat(id, invited) }
+
+    /** The Chats tab in front, then [then] on it. */
+    private fun openChats(then: (ChatsPanelComponent) -> Unit) =
         open(Config.Chats()) {
-            childStack.value.items
-                .firstNotNullOfOrNull { it.instance as? MainChild.ChatsChild }
-                ?.component
-                ?.openChat(id, invited)
+            childStack.value.items.firstNotNullOfOrNull { it.instance as? MainChild.ChatsChild }?.component?.let(then)
         }
-    }
 
     override fun setPanelsMode(mode: ChildPanelsMode) {
         panelsMode = mode

@@ -7,7 +7,7 @@ import com.yet1other.bit.feature.profile.menu.more.ProfileMenuComponent.ProfileM
 
 /** For Compose previews and UI tests. */
 class PreviewProfileMenuComponent(
-    items: List<ProfileMenuItem> = listOf(ProfileMenuItem.UnpairFastTransfer),
+    items: List<ProfileMenuItem> = ProfileMenuItem.entries,
     private val onOutput: (Output) -> Unit = {},
 ) : ProfileMenuComponent {
 

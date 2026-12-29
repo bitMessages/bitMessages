@@ -55,7 +55,7 @@ class PageSlotTransitionTest {
             under = hasContentDescriptionExactly("Back"),
             page = hasContentDescriptionExactly("Close"),
             back = profile.backHandler,
-            open = { profile.onActionClicked(ProfileComponent.ProfileAction.Verify) },
+            open = { profile.onVerifyClicked() },
             close = { (profile.pageSlot.value.child?.instance as? ProfileComponent.Page.Verify)?.component?.onCloseClicked() },
             content = { ProfileContent(profile) },
         )

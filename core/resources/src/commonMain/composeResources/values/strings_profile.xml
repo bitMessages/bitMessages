@@ -1,53 +1,28 @@
 <resources>
-    <!-- C7 peer profile and verification in shared/ui screens/profile: hero, actions, fingerprint, trust, fast
-         transfer, block, the more-options menu, the block dialog, the verify page and the confirm dialog. -->
+    <!-- C7 peer profile and verification in shared/ui screens/profile: hero, tiles, verification, encryption,
+         block, the more-options menu, the block dialog, the verify page and the confirm dialog. -->
 
-    <!-- Title pill and hero -->
-    <string name="profile_verified">Verified</string>
-    <string name="profile_reach">Reachability</string>
-    <plurals name="profile_reach_hops">
-        <item quantity="one">Via %1$d hop</item>
-        <item quantity="other">Via %1$d hops</item>
-    </plurals>
-    <!-- 1: clock time ("14:20"). -->
-    <string name="profile_reach_out_seen">Out of range · seen %1$s</string>
-    <string name="profile_reach_out_seen_a11y">Out of range, seen %1$s</string>
-    <!-- 1: name ("Sam K., verified"), 2: reach ("Nearby"), 3: "End-to-end encrypted". -->
-    <string name="profile_pill_label">%1$s. %2$s. %3$s</string>
+    <!-- Title pill -->
     <string name="profile_scroll_top">Scroll to top</string>
 
-    <!-- Actions -->
+    <!-- Tiles; the labels are for screen readers -->
     <string name="profile_action_message">Message</string>
-    <string name="profile_action_favorite">Favorite</string>
-    <string name="profile_action_verify">Verify</string>
+    <string name="profile_mute_label">Mute the chat</string>
+    <string name="profile_unmute_label">Unmute the chat</string>
 
-    <!-- Fingerprint and trust -->
+    <!-- Verification and encryption. 1: the peer's name. -->
+    <string name="profile_action_verify">Verify</string>
+    <string name="profile_verify_why">Check that this is really %1$s’s phone.</string>
+    <string name="profile_verified_body">You checked that this is %1$s’s phone.</string>
+    <string name="profile_encryption_body">Only your phone and the other person’s phone can read your messages. Phones that pass them on cannot.</string>
     <!-- 1: the groups, comma separated ("7C41, E0B2, …"). -->
     <string name="profile_fingerprint_a11y">Fingerprint: %1$s</string>
-    <string name="profile_trust">Trust level</string>
-    <string name="profile_trust_unknown">Unknown</string>
-    <string name="profile_trust_favorite">Favorite</string>
     <string name="profile_trust_verified">Verified</string>
-    <string name="profile_trust_verified_mutual">Verified · Mutual favorite</string>
-    <string name="profile_trust_verified_mutual_a11y">Verified, mutual favorite</string>
     <string name="profile_trust_blocked">Blocked</string>
-    <!-- 1: the level ("Verified, mutual favorite"). -->
-    <string name="profile_trust_a11y">Trust level: %1$s</string>
-
-    <!-- Fast transfer -->
-    <string name="profile_fast_pair">Pair for fast transfer</string>
-    <!-- 1: the peer's name. -->
-    <string name="profile_fast_pair_needs">%1$s’s phone needs a one-time pairing.</string>
-    <string name="profile_fast_available">Fast transfer available</string>
-    <string name="profile_fast_paired">Paired for fast transfer</string>
-    <string name="profile_fast_when_nearby">Available when %1$s is nearby</string>
-    <!-- 1: title, 2: line under it. -->
-    <string name="profile_fast_a11y">%1$s. %2$s</string>
 
     <!-- Block -->
     <string name="profile_block">Block %1$s</string>
     <string name="profile_unblock">Unblock %1$s</string>
-    <string name="profile_menu_unpair">Unpair fast transfer</string>
     <string name="profile_block_title">Block %1$s?</string>
     <string name="profile_block_body">%1$s cannot write to you and is not told. What still waits to go to them is not sent. They can still see your name and that your phone is nearby. You can unblock them in Settings, Privacy.</string>
     <!-- The snackbar after a block, with Undo. -->

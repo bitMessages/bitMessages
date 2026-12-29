@@ -52,13 +52,14 @@ class PeoplePanelComponentTest {
     }
 
     @Test
-    fun messageOnTheProfileLeavesTheTabForThatChat() {
+    fun messageAndSearchOnTheProfileLeaveTheTabForThatChat() {
         val panel = panel()
         peopleOutput!!(PeopleComponent.Output.OpenProfile(ChatId(5)))
 
         profileOutput!!(ProfileComponent.Output.OpenChat(ChatId(5)))
+        profileOutput!!(ProfileComponent.Output.OpenSearch(ChatId(5)))
 
-        assertEquals(listOf<PeoplePanelComponent.Output>(PeoplePanelComponent.Output.OpenChat(ChatId(5))), outputs)
+        assertEquals(listOf(PeoplePanelComponent.Output.OpenChat(ChatId(5)), PeoplePanelComponent.Output.OpenSearch(ChatId(5))), outputs)
     }
 
     @Test

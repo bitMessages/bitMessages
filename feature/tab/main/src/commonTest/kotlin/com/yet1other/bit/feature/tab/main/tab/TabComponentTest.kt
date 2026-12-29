@@ -53,6 +53,7 @@ class TabComponentTest {
     private val back = BackDispatcher()
     private val modes = mutableMapOf<String, ChildPanelsMode>()
     private val openedChats = mutableListOf<ChatId>()
+    private val searchedChats = mutableListOf<ChatId>()
 
     /** What each Chats tab was made with. */
     private val startChats = mutableListOf<TabComponent.StartChat?>()
@@ -87,7 +88,7 @@ class TabComponentTest {
         return DefaultTabComponentFactory(
             TabStoreFactory(DefaultStoreFactory(), outbox),
             TabFactories(
-                chats = { _, chat -> startChats += chat; FakeChats(openedChats, chatsSearch) { modes["chats"] = it } },
+                chats = { _, chat -> startChats += chat; FakeChats(openedChats, searchedChats, chatsSearch) { modes["chats"] = it } },
                 people = { _, onOutput ->
                     peopleOutput = onOutput
                     FakePeople(peopleSearch) { modes["people"] = it }
@@ -215,6 +216,20 @@ class TabComponentTest {
     }
 
     @Test
+    fun searchOnAProfileInPeopleOrSettingsOpensItInTheChatsTab() {
+        val tabs = tabs()
+        tabs.openPeople()
+        peopleOutput!!(PeoplePanelComponent.Output.OpenSearch(ChatId(4)))
+        assertIs<TabComponent.MainChild.ChatsChild>(tabs.childStack.value.active.instance)
+
+        tabs.openSettings()
+        settingsOutput!!(SettingsPanelComponent.Output.OpenSearch(ChatId(6)))
+        assertIs<TabComponent.MainChild.ChatsChild>(tabs.childStack.value.active.instance)
+        assertEquals(listOf(ChatId(4), ChatId(6)), searchedChats)
+        assertEquals(emptyList(), openedChats)
+    }
+
+    @Test
     fun theOutboxBadgeCountsFailedMessagesOnly() {
         val tabs = tabs()
         assertEquals(0, tabs.model.value.outboxFailed)
@@ -280,6 +295,7 @@ class TabComponentTest {
 
     private class FakeChats(
         private val opened: MutableList<ChatId>,
+        private val searched: MutableList<ChatId>,
         override val search: SearchComponent,
         private val onMode: (ChildPanelsMode) -> Unit,
     ) : ChatsPanelComponent {
@@ -289,6 +305,9 @@ class TabComponentTest {
         override fun onBackClicked() = Unit
         override fun openChat(id: ChatId, invited: Boolean) {
             opened += id
+        }
+        override fun openSearch(id: ChatId) {
+            searched += id
         }
         override fun openProfile(chat: ChatId) = Unit
         override val dialogSlot = MutableValue(ChildSlot<Any, LeaveGroupComponent>())
