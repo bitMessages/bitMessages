@@ -184,6 +184,9 @@
 - 2026-12-29: New message is a sheet in a slot of `ChatsComponent` with a stack inside (`sheet/newchat`): `feature:tab:chats` composes the steps of `feature:groups` and `feature:avatar`. Back goes one step; the scrim or a drag closes all.
 - 2026-12-29: an invitation is a sheet over the list (`ChatsPanelComponent.invitationSlot`), never a chat. Who opens a chat says so with `openChat(id, invited)`; an open chat that becomes an invitation sends `Output.OpenInvitation`. After a cold start from a notification the root reads the header of the chat first, so no empty chat flashes.
 - 2026-12-29: a sheet keeps drawing its last child while it goes down: `AppSheetSlot` holds it, so the component is destroyed before the sheet is gone.
+- 2026-12-29: `feature:verify` also has `scan/ScanCodeComponent`: a code of anybody near, `scan(text, expected = null)`, as the step Scan QR code of the New message sheet. Its texts name nobody before `ScanStep.Waiting` or an end says whose code it was. Its Cancel and Back leave the step; only Try again goes to the camera.
+- 2026-12-29: the parts of the verify page are in `screens/verify` (`CameraParts`, `VerifySteps`) with neutral parameters, for the page and the scan step. A UI test cannot show the camera while it is allowed: "LocalInteropContainer not provided".
+- 2026-12-29: on Android the camera goes about 3 s after Home, with `onStop` and CameraX's own delay; a step that is left lets it go at once.
 
 ## Open items
 - 2026-12-26: Open: an app that is left before its first frame gets no service (Android refuses), and the mesh still starts and is frozen with its radio on. With work in the background off, core:data could help: in the 30 s after a leave the wish is Keep, not Run.
