@@ -76,7 +76,7 @@ flowchart TB
 
 | Event | Effect |
 |---|---|
-| App start | `WipeService.resumeIfMarked()` → migration marker check → open vault and DB → runtime mode. If the resumed wipe fails again: only C11 with its retry (`AppStart.WipeUnfinished`), no graph, DB sealed, radio fenced. If the DB is from a newer build: only the "Update" screen. `LaunchComponent` (`:feature:root`) picks the screen from `AppStart`; MainActivity and `AppRoot` only render it. Saved UI state is restored only when there is a graph and this launch did not just finish a wipe; otherwise it is dropped |
+| App start | `WipeService.resumeIfMarked()` → key of the DB → open the DB → graph (`AppLauncher`) → runtime mode. If the resumed wipe fails again: only C11 with its retry (`AppStart.WipeUnfinished`), no graph, DB sealed, radio fenced. If the DB is from a newer build: only the "Update" screen. If its key is not given now, or the file cannot be read: only that screen, no graph, and no service on a start by the system; whatever needs the app next asks again (ADR-006). `LaunchComponent` (`:feature:root`) picks the screen from `AppStart`; MainActivity and `AppRoot` only render it. Saved UI state is restored only when there is a graph and this launch did not just finish a wipe; otherwise it is dropped |
 | Foreground → background | power profile Background; fast transfers pause (state Paused); media preparation cancelled and restarted later |
 | Background → foreground | power profile Foreground; Outbox due check; reconnect pass |
 | Bluetooth off | links → Closed; runtime keeps DB; messages go to Queued; C2 "Bluetooth is off" |
