@@ -13,6 +13,8 @@ data class GroupSummary(
     val name: String,
     /** Everybody in the list, you and those who have not joined yet included. */
     val members: Int,
+    /** Those of [members] whose invitation is open: "1 member · 3 invited". */
+    val invited: Int,
     /** Other members this phone can reach now, over any number of hops. */
     val reachable: Int,
     val membership: GroupMembership,
@@ -41,10 +43,17 @@ data class Group(
     val yours: Boolean,
     /** The creator first, then by name; you included. */
     val members: List<GroupMember>,
+    /** The avatar made from the group's id: "Use default" in the picker. */
+    val defaultAvatar: Avatar,
+    /** The creator when they left, else null: nobody can be added or removed any more. They are not in [members] then. */
+    val creatorWhoLeft: Peer? = null,
 )
 
-/** [you]: this phone; [peer] is then your own name and avatar. */
-data class GroupMember(val peer: Peer, val you: Boolean, val creator: Boolean, val joined: Boolean, val reachable: Boolean)
+/**
+ * [you]: this phone; [peer] is then your own name and avatar. [invitationArrived]: their phone has the invitation, so "No answer yet" and not "Not reached yet";
+ * null when they joined, or the group is not yours, as only its creator's phone knows it.
+ */
+data class GroupMember(val peer: Peer, val you: Boolean, val creator: Boolean, val joined: Boolean, val reachable: Boolean, val invitationArrived: Boolean? = null)
 
 /** Somebody for "New group" and "Add members". */
 data class GroupCandidate(val peer: Peer, val reachable: Boolean, val obstacle: Obstacle? = null) {

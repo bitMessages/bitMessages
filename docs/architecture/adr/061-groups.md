@@ -121,3 +121,16 @@ the first letter of the name, in one of 28 colors. Only the creator changes it. 
 
 **Whose invitation (2026-12-29, review of the screens).** A creator can call a group "Alex #3F2A". So the notification of an invitation says who asks, with their code.
 Blocking somebody, wherever it is done, ends their open invitations on this phone, in the same transaction and without a word to them.
+
+**The screens (2026-12-29, design approved by Ruslan; sizes, states and motion are on its boards, page "Round 29 Dec").** The create button stands beside the search field.
+"New message" is a sheet of the chat list, and New group is three steps in it: people, name, avatar. The page of the group replaces the members page. An invitation is a sheet with
+Join and Decline; it no longer stands in place of the chat. Where the boards and this ADR differ:
+
+| Boards | In the app |
+|---|---|
+| "You see only messages sent after you join" | A new member sees what is written **from the invitation on**; three texts say so |
+| The row of an invitation has the name alone | The name **and the code** of who asks, in the row, the sheet and the notification |
+| The sheet of an invitation has Join and Decline | Also "Block", small, under them: somebody unknown has no profile here to block them from |
+| "Default, made from the group id" in New group | There is no id before Create. The first avatar is picked at random and sent as a choice; "Use default" leads back to it there. In a group that exists it is the one of the id |
+| "No answer yet" and "Not reached yet" for everybody | Only the creator's phone knows; the others see "Invited" |
+| "New key sent" after a removal | Left out: the key goes to each phone when it comes into reach |
