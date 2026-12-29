@@ -31,6 +31,9 @@ import com.yet1other.bit.database.saved.DefaultSavedDao
 import com.yet1other.bit.database.saved.SavedDao
 import com.yet1other.bit.database.verify.DefaultVerifyDao
 import com.yet1other.bit.database.verify.VerifyDao
+import app.cash.sqldelight.db.SqlDriver
+import com.yet1other.bit.database.storage.DefaultStorageDao
+import com.yet1other.bit.database.storage.StorageDao
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.Binds
@@ -83,6 +86,9 @@ abstract class DatabaseBindings {
     @Binds
     internal abstract val DefaultGroupHistoryDao.bindGroupHistoryDao: GroupHistoryDao
 
+    @Binds
+    internal abstract val DefaultStorageDao.bindStorageDao: StorageDao
+
     companion object {
         /**
          * One database per process; the driver opens the file on first query. While iOS keeps the file closed there is no
@@ -90,12 +96,16 @@ abstract class DatabaseBindings {
          */
         @SingleIn(AppScope::class)
         @Provides
-        fun provideDatabase(driverFactory: DatabaseDriverFactory): AppDatabase =
+        fun provideDriver(driverFactory: DatabaseDriverFactory): SqlDriver =
             when (val result = driverFactory.create()) {
-                is DriverResult.Ok -> AppDatabase(result.driver)
+                is DriverResult.Ok -> result.driver
                 DriverResult.ProtectedDataUnavailable -> error("database: protected data unavailable")
                 is DriverResult.Failed -> throw IllegalStateException("database driver", result.cause)
             }
+
+        @SingleIn(AppScope::class)
+        @Provides
+        fun provideDatabase(driver: SqlDriver): AppDatabase = AppDatabase(driver)
     }
 }
 
@@ -133,5 +143,9 @@ class DatabaseDaos(
             groups = DefaultGroupDao(database, dispatchers),
             groupHistory = DefaultGroupHistoryDao(database, dispatchers),
         )
+
+        /** Apart: it needs [driver], the one under [database], for what is no query. */
+        fun storage(database: AppDatabase, driver: SqlDriver, dispatchers: com.yet1other.bit.common.AppDispatchers): StorageDao =
+            DefaultStorageDao(database, driver, dispatchers)
     }
 }

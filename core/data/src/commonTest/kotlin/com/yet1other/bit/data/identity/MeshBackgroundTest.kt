@@ -4,6 +4,7 @@ import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.common.state.MonotonicClock
 import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.data.live.LiveRecording
+import com.yet1other.bit.data.storage.StorageSweep
 import com.yet1other.bit.data.settings.FakeSettingsRepository
 import com.yet1other.bit.database.identity.IdentityDao
 import com.yet1other.bit.database.identity.OwnProfile
@@ -19,6 +20,7 @@ import com.yet1other.bit.vault.KeyVaultResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emitAll
@@ -75,6 +77,11 @@ class MeshBackgroundTest {
     }
     private val presence = FakeAppPresence()
     private var refused = false
+    private var sweeps = 0
+
+    /** The last one does not return: a test runs what is left when it ends, and the sweeps never end. */
+    private var lastSweep = 1
+    private val sweep = StorageSweep { if (++sweeps >= lastSweep) awaitCancellation() }
 
     /** How far the clock is ahead of the delays: a suspended process. */
     private var asleepMs = 0L
@@ -86,7 +93,7 @@ class MeshBackgroundTest {
         }
         val dispatcher = StandardTestDispatcher(testScheduler)
         return DefaultIdentityRepository(
-            vault, identities, runtime, live, bluetooth, settings, WallClock { 1_000 }, presence,
+            vault, identities, runtime, live, sweep, bluetooth, settings, WallClock { 1_000 }, presence,
             MonotonicClock { testScheduler.currentTime + asleepMs }, AppDispatchers(default = dispatcher),
         ).also { runCurrent() }
     }
@@ -314,5 +321,23 @@ class MeshBackgroundTest {
         show(false)
         after(60_000)
         assertEquals(emptyList(), told(), "it may say on")
+    }
+
+    /** How long photos and files are kept (ADR-063 §3) does not depend on the mesh; without an identity there is nothing to look at. */
+    @Test
+    fun theStorageIsLookedAtAtTheStartAndEverySixHoursAlsoWithTheMeshOff() = runTest {
+        lastSweep = 5
+        profile.value = null
+        app(FakeSettingsRepository(meshOn = false))
+        after(24 * 60 * 60_000)
+        assertEquals(0, sweeps)
+        profile.value = OwnProfile("Me", null)
+        runCurrent()
+        assertEquals(1, sweeps)
+        after(6 * 60 * 60_000 - 1)
+        assertEquals(1, sweeps)
+        after(18 * 60 * 60_000 + 1)
+        assertEquals(5, sweeps)
+        assertEquals(emptyList(), told())
     }
 }

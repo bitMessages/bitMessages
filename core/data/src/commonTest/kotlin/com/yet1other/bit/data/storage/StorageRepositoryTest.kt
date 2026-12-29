@@ -1,0 +1,365 @@
+package com.yet1other.bit.data.storage
+
+import com.yet1other.bit.common.AppDispatchers
+import com.yet1other.bit.common.state.RandomBytes
+import com.yet1other.bit.common.state.WallClock
+import com.yet1other.bit.data.NoFiles
+import com.yet1other.bit.data.chat.history.DefaultChatHistoryRepository
+import com.yet1other.bit.data.chat.history.messagesOf
+import com.yet1other.bit.data.live.NoGroups
+import com.yet1other.bit.data.live.NoLiveChat
+import com.yet1other.bit.data.live.NoMessaging
+import com.yet1other.bit.data.saved.DefaultSavedMessagesRepository
+import com.yet1other.bit.data.settings.FakeSettingsRepository
+import com.yet1other.bit.data.space
+import com.yet1other.bit.database.AppDatabase
+import com.yet1other.bit.database.di.DatabaseDaos
+import com.yet1other.bit.database.driver.DriverResult
+import com.yet1other.bit.database.file.FileEventSource
+import com.yet1other.bit.database.file.NewFile
+import com.yet1other.bit.database.file.StoredAt
+import com.yet1other.bit.database.message.MessageStatus
+import com.yet1other.bit.database.message.NewIncoming
+import com.yet1other.bit.database.message.NewMedia
+import com.yet1other.bit.database.message.NewOutgoing
+import com.yet1other.bit.database.message.NewOwnPhoto
+import com.yet1other.bit.database.message.NewPart
+import com.yet1other.bit.database.message.NewPhoto
+import com.yet1other.bit.database.message.PeerPart
+import com.yet1other.bit.database.saved.NewSaved
+import com.yet1other.bit.database.saved.NewSavedFile
+import com.yet1other.bit.database.saved.NewSavedPhoto
+import com.yet1other.bit.database.saved.NewSavedVoice
+import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.ChatMessage
+import com.yet1other.bit.domain.chat.FileState
+import com.yet1other.bit.domain.chat.PhotoState
+import com.yet1other.bit.domain.chat.VoiceState
+import com.yet1other.bit.domain.photo.Photo
+import com.yet1other.bit.domain.storage.FileDownloads
+import com.yet1other.bit.domain.storage.MediaKeeping
+import com.yet1other.bit.domain.storage.NotStoredException
+import com.yet1other.bit.domain.storage.StorageRepository
+import com.yet1other.bit.domain.storage.StoredAmount
+import com.yet1other.bit.domain.storage.StoredKind
+import com.yet1other.bit.media.file.FileStore
+import com.yet1other.bit.messaging.RelayCount
+import com.yet1other.bit.data.FailingDriver
+import com.yet1other.bit.testing.inMemoryDatabaseDriverFactory
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.milliseconds
+
+/** "Data and storage" over a real database (ADR-063). Which row may go by its state is in StorageDaoTest; here: by kind, by period, and what a stop in between leaves. */
+class StorageRepositoryTest {
+    private val disk = FailingDriver((inMemoryDatabaseDriverFactory().create() as DriverResult.Ok).driver)
+    private val database = AppDatabase(disk)
+    private val dispatchers = AppDispatchers(default = Dispatchers.Unconfined, io = Dispatchers.Unconfined)
+    private val daos = DatabaseDaos.create(database, dispatchers)
+    private var now = 100.days.inWholeMilliseconds
+    private val wall = WallClock { now }
+
+    /** The files on the disk, by name. */
+    private val onDisk = mutableSetOf<String>()
+    private var killedBeforeDelete = false
+    private var killedAfterDelete = false
+    private val store: FileStore = object : FileStore by NoFiles {
+        override suspend fun delete(names: Collection<String>) {
+            if (killedBeforeDelete) throw CancellationException("killed")
+            onDisk -= names.toSet()
+            if (killedAfterDelete) throw CancellationException("killed")
+        }
+    }
+    private val relayed = MutableStateFlow(0L)
+    private val relays = object : RelayCount {
+        override val passedOn: StateFlow<Long> = relayed
+    }
+    private var free: Long? = 7
+    private val retention: ContentRetention = ContentRetention(DatabaseDaos.storage(database, disk, dispatchers), daos.files, store)
+    private val storage: StorageRepository = DefaultStorageRepository(
+        DatabaseDaos.storage(database, disk, dispatchers), retention, daos.settings, space { checkNotNull(free) }, wall, relays,
+    )
+    private val saved = DefaultSavedMessagesRepository(daos.saved, daos.settings, wall, RandomBytes { ByteArray(it) { 1 } }, NoFiles)
+    private val history = DefaultChatHistoryRepository(
+        daos.history, daos.messages, NoMessaging(), FakeSettingsRepository(), saved, NoLiveChat, NoGroups, space(), dispatchers,
+    )
+
+    private val peer = ByteArray(8) { 7 }
+    private var chat = 0L
+    private var next = 0
+    private fun id() = ByteArray(16).also { it[14] = (++next shr 8).toByte(); it[15] = next.toByte() }
+
+    private fun test(block: suspend () -> Unit) = runTest {
+        chat = daos.chats.ensurePrivateChat(peer, 1)
+        block()
+    }
+
+    private fun media(photo: Boolean) = if (photo) {
+        NewMedia("image/jpeg", 10, parts = 1, sha256 = ByteArray(32), photo = NewPhoto(4, 3, "blur", null))
+    } else {
+        NewMedia("audio/opus", 10, parts = 1, sha256 = ByteArray(32), codec = 2, durationMs = 6_000, waveform = byteArrayOf(1, 2, 3))
+    }
+
+    private suspend fun own(photo: Boolean, at: Long, delivered: Boolean) {
+        val (id, part) = id() to id()
+        val message = NewOutgoing(id, chat, peer, "", at, at + 100, MessageStatus.SENDING)
+        val parts = listOf(NewPart(0, part, ByteArray(10)))
+        if (photo) daos.messages.insertOutgoingPhotos(listOf(NewOwnPhoto(message, media(true), parts))) { _, _ -> ByteArray(1) }
+        else daos.messages.insertOutgoingMedia(message, media(false), parts, { ByteArray(1) }, { ByteArray(1) })
+        if (delivered) listOf(part, id).forEach { daos.messages.markDelivered(it, at) }
+    }
+
+    private suspend fun theirs(photo: Boolean, at: Long) {
+        val id = id()
+        daos.messages.insertIncomingMedia(NewIncoming(id, chat, peer, 1, at, at, "", 1), media(photo)) { at }
+        daos.messages.applyPeerPart(PeerPart(id(), id, peer, 0, ByteArray(10), at), { ByteArray(32) }, { _, _, _ -> true }, staleUpToMs = -1)
+    }
+
+    private fun source(at: Long) = FileEventSource(at, at + 1_000, { id() }) { _, _, _, _ -> ByteArray(1) }
+    private fun file(at: Long) = NewFile(id(), "a.pdf", 1_000, ByteArray(32), ByteArray(32), 100, 5, expiresAtMs = at + 1_000)
+    private fun stored() = "f${++next}".also { onDisk += it }
+
+    private suspend fun ownFile(at: Long) =
+        daos.files.offer(NewOutgoing(id(), chat, peer, "", at, at + 100, MessageStatus.SENDING), file(at), StoredAt(stored(), ByteArray(32))) { ByteArray(1) }
+
+    private suspend fun theirFile(at: Long) {
+        val (id, name) = id() to stored()
+        daos.files.offered(NewIncoming(id, chat, peer, 1, 1, at, "", 0), file(at), source(at)) { 1 }
+        assertNotNull(daos.files.accept(chat, id, StoredAt(name, ByteArray(32)), room = true, source(at)))
+        assertNotNull(daos.files.came(id, 5, name, matches = true, source(at)))
+    }
+
+    /** At [at]: of each kind one that may go. */
+    private suspend fun done(at: Long) {
+        for (photo in listOf(true, false)) { own(photo, at, delivered = true); theirs(photo, at) }
+        theirFile(at)
+    }
+
+    /** At [at]: what waits in the Outbox, and an offer that stands. */
+    private suspend fun waiting(at: Long) {
+        for (photo in listOf(true, false)) own(photo, at, delivered = false)
+        ownFile(at)
+    }
+
+    private suspend fun savedOnes() {
+        daos.saved.insertVoice(NewSaved(id(), "", 1, null), NewSavedVoice(2, 1_000, byteArrayOf(1), ByteArray(3)))
+        daos.saved.insertPhotos(listOf(NewSavedPhoto(NewSaved(id(), "", 2, null), NewPhoto(4, 3, "blur", null), ByteArray(4))))
+        daos.saved.insertFile(NewSavedFile(NewSaved(id(), "", 3, null), "s.pdf", 5, stored(), ByteArray(32)))
+    }
+
+    private suspend fun kinds() = storage.usage().kinds
+    private suspend fun messages(chat: ChatId = ChatId(this.chat)): List<ChatMessage> = history.messagesOf(chat)
+    private fun ChatMessage.removed() = photo?.state == PhotoState.Removed || voice?.state == VoiceState.Removed || file?.state == FileState.Removed
+
+    @Test
+    fun eachKindGoesAloneAndTheNumberSaysWhatGoes() = test {
+        assertEquals(emptyMap(), kinds())
+        done(at = 1)
+        waiting(at = 1)
+        savedOnes()
+        val all = mapOf(
+            StoredKind.Photos to StoredAmount(30, 20), StoredKind.Voice to StoredAmount(30, 20),
+            StoredKind.Files to StoredAmount(2_000, 1_000), StoredKind.Saved to StoredAmount(12, 12),
+        )
+        assertEquals(all, kinds())
+        val outbox = daos.messages.outboxItems().first().size
+        assertEquals(3, outbox)
+        assertEquals(0, storage.clear(emptySet()))
+
+        var left = all
+        for (kind in StoredKind.entries) {
+            assertEquals(all.getValue(kind).clearable, storage.clear(setOf(kind)), "$kind")
+            left = (left + (kind to all.getValue(kind).run { StoredAmount(bytes - clearable, 0) })).filterValues { it.bytes > 0 }
+            assertEquals(left, kinds(), "after $kind")
+        }
+        assertEquals(outbox, daos.messages.outboxItems().first().size)
+        assertEquals(1, onDisk.size, "the file that is offered")
+        assertEquals(0, storage.clear(StoredKind.entries.toSet()))
+    }
+
+    @Test
+    fun savedMessagesStayWithEveryOtherKindChosen() = test {
+        done(at = 1)
+        savedOnes()
+        storage.clear(StoredKind.entries.toSet() - StoredKind.Saved)
+        assertEquals(mapOf(StoredKind.Saved to StoredAmount(12, 12)), kinds())
+        assertTrue(messages(saved.chat()).none { it.removed() })
+        assertEquals(1, onDisk.size)
+    }
+
+    @Test
+    fun aPeriodTakesWhatIsOlderAndNeverWhatIsSavedOrWaits() = test {
+        savedOnes()
+        for (keeping in MediaKeeping.entries) {
+            val period = keeping.period ?: 1_000.days
+            now += 2_000.days.inWholeMilliseconds
+            storage.setKeeping(MediaKeeping.Forever)
+            done(at = now - (period + 1.milliseconds).inWholeMilliseconds)
+            done(at = now - period.inWholeMilliseconds)
+            waiting(at = 1)
+            val before = kinds()
+
+            storage.setKeeping(keeping)
+
+            val goes = if (keeping == MediaKeeping.Forever) 0 else 1
+            assertEquals(before.getValue(StoredKind.Photos).run { StoredAmount(bytes - 20 * goes, clearable - 20 * goes) }, kinds()[StoredKind.Photos], "$keeping")
+            assertEquals(before.getValue(StoredKind.Voice).run { StoredAmount(bytes - 20 * goes, clearable - 20 * goes) }, kinds()[StoredKind.Voice], "$keeping")
+            assertEquals(before.getValue(StoredKind.Files).run { StoredAmount(bytes - 1_000 * goes, clearable - 1_000 * goes) }, kinds()[StoredKind.Files], "$keeping")
+            assertEquals(StoredAmount(12, 12), kinds()[StoredKind.Saved], "$keeping")
+            // For the next period only what waits is left.
+            storage.clear(setOf(StoredKind.Photos, StoredKind.Voice, StoredKind.Files))
+        }
+        assertEquals(3 * MediaKeeping.entries.size, daos.messages.outboxItems().first().size)
+        assertTrue(messages(saved.chat()).none { it.removed() })
+    }
+
+    @Test
+    fun foreverIsTheDefaultAndAnUnknownWordIsThatToo() = test {
+        done(at = 1)
+        for (value in listOf(null, "a day")) {
+            value?.let { daos.settings.put(ContentRetention.KEY, it) }
+            assertEquals(MediaKeeping.Forever, storage.keeping.first())
+            retention.sweep(now)
+            assertEquals(StoredAmount(20, 20), kinds()[StoredKind.Photos])
+        }
+        for (keeping in MediaKeeping.entries.reversed()) {
+            storage.setKeeping(keeping)
+            assertEquals(keeping, storage.keeping.first())
+        }
+    }
+
+    @Test
+    fun theSweepGoesByTheTimeItIsGiven() = test {
+        storage.setKeeping(MediaKeeping.Week)
+        done(at = now)
+        now += 7.days.inWholeMilliseconds
+        retention.sweep(now)
+        assertEquals(StoredAmount(20, 20), kinds()[StoredKind.Photos])
+        retention.sweep(now + 1)
+        assertEquals(emptyMap(), kinds())
+        assertEquals(emptySet(), onDisk)
+    }
+
+    @Test
+    fun filesThatAStopLeftGoWithTheNextStart() = test {
+        done(at = 1)
+        savedOnes()
+        waiting(at = 1)
+        killedBeforeDelete = true
+        assertFailsWith<CancellationException> { storage.clear(setOf(StoredKind.Files)) }
+        assertEquals(StoredAmount(1_000, 0), kinds()[StoredKind.Files], "the row went")
+        assertEquals(3, onDisk.size)
+
+        killedBeforeDelete = false
+        killedAfterDelete = true
+        assertFailsWith<CancellationException> { retention.sweep(now) }
+        assertEquals(2, onDisk.size, "the saved file and the one that is offered")
+        assertEquals(1, daos.files.left().first().size)
+
+        killedAfterDelete = false
+        retention.sweep(now)
+        assertEquals(2, onDisk.size)
+        assertEquals(0, daos.files.left().first().size)
+    }
+
+    /** That the file gets smaller is in StorageDaoTest and NativeStorageTest: this database, in memory, has no pages to give back. */
+    @Test
+    fun spaceThatAStopLeftGoesBackWithTheNextStart() = test {
+        var asked = 0
+        val vacuum = { sql: String -> ("incremental_vacuum" in sql).also { if (it) asked++ } }
+        retention.sweep(now)
+        repeat(48) { daos.saved.insertPhotos(listOf(NewSavedPhoto(NewSaved(id(), "", 2, null), NewPhoto(4, 3, "blur", null), ByteArray(Photo.MAX_BYTES)))) }
+        disk.fails = { vacuum(it) }
+        assertEquals(48L * Photo.MAX_BYTES, storage.clear(setOf(StoredKind.Saved)))
+        assertEquals(1, asked)
+        disk.fails = { vacuum(it); false }
+        retention.sweep(now)
+        assertEquals(2, asked)
+    }
+
+    /** The content is gone for the person then, and the rest is done later: the clear did what it said. */
+    @Test
+    fun aDatabaseThatRefusesTheCleaningUpDoesNotFailTheClear() = test {
+        done(at = 1)
+        disk.fails = { "incremental_vacuum" in it || "left_file" in it && it.trimStart().startsWith("SELECT") }
+        assertEquals(1_000, storage.clear(setOf(StoredKind.Files)))
+        disk.works()
+        retention.sweep(now)
+        assertEquals(emptySet(), onDisk)
+    }
+
+    @Test
+    fun aRefusedClearIsNotStoredAndCanBeDoneAgain() = test {
+        done(at = 1)
+        disk.fails = { "UPDATE media_message" in it }
+        assertFailsWith<NotStoredException> { storage.clear(setOf(StoredKind.Photos)) }
+        assertEquals(StoredAmount(20, 20), kinds()[StoredKind.Photos])
+        disk.fails = { it.trimStart().startsWith("SELECT") }
+        assertFailsWith<NotStoredException> { storage.usage() }
+        disk.works()
+        assertEquals(20, storage.clear(setOf(StoredKind.Photos)))
+    }
+
+    /** More than one batch, so the rows go in several transactions. */
+    @Test
+    fun manyGoTooAndEachIsCounted() = test {
+        repeat(40) { theirs(photo = true, at = 1) }
+        assertEquals(StoredAmount(400, 400), kinds()[StoredKind.Photos])
+        assertEquals(400, storage.clear(setOf(StoredKind.Photos)))
+        assertEquals(emptyMap(), kinds())
+    }
+
+    @Test
+    fun theMessagesStayAndSayRemovedInAChatAndInSaved() = test {
+        done(at = 1)
+        savedOnes()
+        val notes = saved.chat()
+        val before = messages() + messages(notes)
+        assertEquals(8, before.size)
+        assertTrue(before.none { it.removed() })
+        storage.clear(StoredKind.entries.toSet())
+
+        val after = messages() + messages(notes)
+        assertEquals(before.map(ChatMessage::key), after.map(ChatMessage::key))
+        assertTrue(after.all { it.removed() && !it.needsUpdate })
+        assertEquals(before.map { it.photo?.run { listOf(width, height, blurhash) } }, after.map { it.photo?.run { listOf(width, height, blurhash) } })
+        assertEquals(before.map { it.voice?.run { duration to waveform } }, after.map { it.voice?.run { duration to waveform } })
+        assertEquals(before.map { it.file?.run { name to size } }, after.map { it.file?.run { name to size } })
+        assertTrue(after.all { (it.photo?.partsHere ?: it.voice?.partsHere ?: 0) == 0 && (it.file?.bytesHere ?: 0L) == 0L && it.file?.canAskAgain != true })
+        // Whatever plays, shows or forwards them gets nothing.
+        for (key in messages(notes).map(ChatMessage::key)) {
+            assertNull(saved.voiceContent(key))
+            assertNull(saved.photoContent(key))
+            assertNull(saved.openableFile(key))
+        }
+    }
+
+    @Test
+    fun theOtherChoicesAndNumbers() = test {
+        assertEquals(FileDownloads.AfterTap, storage.fileDownloads.first())
+        for (choice in FileDownloads.entries.reversed()) {
+            storage.setFileDownloads(choice)
+            assertEquals(choice, storage.fileDownloads.first())
+        }
+        assertEquals(0, storage.passedOn.first())
+        relayed.value = 5
+        assertEquals(5, storage.passedOn.first())
+        val usage = storage.usage()
+        assertEquals(7, usage.free)
+        assertTrue(usage.other > 0)
+        assertEquals(usage.other, usage.total)
+        free = null
+        assertNull(storage.usage().free)
+    }
+}

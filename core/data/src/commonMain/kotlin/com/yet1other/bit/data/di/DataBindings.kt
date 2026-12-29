@@ -39,6 +39,10 @@ import com.yet1other.bit.domain.settings.AppearanceRepository
 import com.yet1other.bit.domain.settings.NotificationSettingsRepository
 import com.yet1other.bit.domain.settings.SettingsRepository
 import com.yet1other.bit.domain.verify.VerificationRepository
+import com.yet1other.bit.data.storage.ContentRetention
+import com.yet1other.bit.data.storage.DefaultStorageRepository
+import com.yet1other.bit.data.storage.StorageSweep
+import com.yet1other.bit.domain.storage.StorageRepository
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.Binds
@@ -108,6 +112,12 @@ abstract class DataBindings {
 
     @Binds
     internal abstract val MeshLiveSource.bindLiveSource: LiveSource
+
+    @Binds
+    internal abstract val DefaultStorageRepository.bindStorageRepository: StorageRepository
+
+    @Binds
+    internal abstract val ContentRetention.bindStorageSweep: StorageSweep
 
     @Binds
     internal abstract val DefaultSavedMessagesRepository.bindSavedMessagesRepository: SavedMessagesRepository

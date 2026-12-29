@@ -151,7 +151,7 @@ class MeshLiveSourceTest {
             override fun openSettings() = Unit
         }
         try {
-            DefaultIdentityRepository(vault, identities, runtime, repository, bluetooth, FakeSettingsRepository(), WallClock { 1_000 }, FakeAppPresence(), SystemClocks.monotonic, AppDispatchers())
+            DefaultIdentityRepository(vault, identities, runtime, repository, { }, bluetooth, FakeSettingsRepository(), WallClock { 1_000 }, FakeAppPresence(), SystemClocks.monotonic, AppDispatchers())
 
             withContext(Dispatchers.Default) {
                 withTimeout(10_000) {

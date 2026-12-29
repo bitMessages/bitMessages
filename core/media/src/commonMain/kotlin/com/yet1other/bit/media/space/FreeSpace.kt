@@ -8,12 +8,16 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.withContext
 
 /**
  * The room left on this phone (ADR-049 §4): with less than [FileLimits.MIN_FREE_BYTES] no photo and no file is received. [bytes] is what this app may still
  * write; it blocks for a moment and may throw.
  */
 class FreeSpace(private val dispatcher: CoroutineDispatcher, private val bytes: () -> Long) {
+
+    /** For the user to read: null when it cannot be told. */
+    suspend fun left(): Long? = withContext(dispatcher) { runCatching { bytes() }.getOrNull() }
 
     /** Also with [more] bytes to come. True when it cannot be told: a disk that is really full refuses the write itself. */
     fun isEnough(more: Long = 0): Boolean = runCatching { bytes() - more >= FileLimits.MIN_FREE_BYTES }.getOrElse {

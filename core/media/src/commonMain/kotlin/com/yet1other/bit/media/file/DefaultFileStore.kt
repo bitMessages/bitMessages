@@ -42,6 +42,9 @@ class DefaultFileStore(
     /** Under [lock]: names of this run, which [keepOnly] leaves alone. */
     private val made = mutableSetOf<String>()
 
+    /** Under [lock]: the folders of the readable copies that are there, by the name of the stored file. Those of an earlier run go at the start ([follow]). */
+    private val copies = mutableMapOf<String, List<String>>()
+
     override suspend fun keep(path: String, maxBytes: Long): KeptFile? = onDisk("keep a file") {
         val source = disk.open(path) ?: return@onDisk null
         source.use {
@@ -155,6 +158,7 @@ class DefaultFileStore(
         } finally {
             if (!whole) runCatching { disk.delete(folder) }
         }
+        if (whole) copies[file.name] = copies[file.name].orEmpty() + folder
         path.takeIf { whole }
     }
 
@@ -166,7 +170,11 @@ class DefaultFileStore(
 
     override suspend fun delete(names: Collection<String>) {
         if (names.isEmpty()) return
-        onDisk("delete files") { deleteEach(names) }
+        onDisk("delete files") {
+            deleteEach(names)
+            // One that stays goes with all the others soon.
+            for (folder in names.flatMap { copies.remove(it).orEmpty() }) runCatching { disk.delete(folder) }
+        }
     }
 
     override suspend fun keepOnly(names: Set<String>) {
@@ -195,7 +203,10 @@ class DefaultFileStore(
     }
 
     private suspend fun clearCopies() {
-        onDisk("delete the readable copies") { disk.delete(disk.copies) }
+        onDisk("delete the readable copies") {
+            disk.delete(disk.copies)
+            copies.clear()
+        }
     }
 
     override suspend fun wipe() = withContext(dispatcher) {

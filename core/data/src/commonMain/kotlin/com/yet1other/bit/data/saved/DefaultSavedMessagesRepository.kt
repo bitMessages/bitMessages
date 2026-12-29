@@ -245,19 +245,19 @@ private fun SavedMessages.voice(): MessageVoice? {
     return MessageVoice(
         duration = duration.milliseconds,
         waveform = voice_waveform?.map { it.toInt() and 0xFF }.orEmpty(),
-        state = VoiceState.Complete,
-        partsHere = 1,
+        state = if (content_removed) VoiceState.Removed else VoiceState.Complete,
+        partsHere = if (content_removed) 0 else 1,
         parts = 1,
     )
 }
 
-/** Kept whole at once, and your own: never covered. */
+/** Kept whole at once, until it is removed from this phone, and your own: never covered. */
 private fun SavedMessages.photo(): MessagePhoto? = MessagePhoto(
     width = photo_width?.toInt() ?: return null,
     height = photo_height?.toInt() ?: return null,
     blurhash = photo_blurhash ?: return null,
-    state = PhotoState.Complete,
-    partsHere = 1,
+    state = if (content_removed) PhotoState.Removed else PhotoState.Complete,
+    partsHere = if (content_removed) 0 else 1,
     parts = 1,
     album = photoAlbum(photo_album, photo_index, photo_count),
 )
@@ -265,7 +265,8 @@ private fun SavedMessages.photo(): MessagePhoto? = MessagePhoto(
 /** Whole from the start: nobody has to ask for it. */
 private fun SavedMessages.file(): MessageFile? {
     val size = file_size ?: return null
-    return MessageFile(file_name ?: return null, size, FileState.Complete, bytesHere = size)
+    val name = file_name ?: return null
+    return if (content_removed) MessageFile(name, size, FileState.Removed, bytesHere = 0) else MessageFile(name, size, FileState.Complete, bytesHere = size)
 }
 
 private fun SavedMessages.toDomain(): ChatMessage = ChatMessage(

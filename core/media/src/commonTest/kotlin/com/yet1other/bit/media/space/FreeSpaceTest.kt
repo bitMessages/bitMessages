@@ -29,6 +29,12 @@ class FreeSpaceTest {
     }
 
     @Test
+    fun theUserIsToldWhatIsLeftOrNothing() = runTest {
+        assertEquals(5, FreeSpace(StandardTestDispatcher(testScheduler)) { 5 }.left())
+        assertEquals(null, FreeSpace(StandardTestDispatcher(testScheduler)) { error("no such folder") }.left())
+    }
+
+    @Test
     fun itTellsWhenTheRoomIsGoneAndWhenItIsBack() = runTest {
         var free = Long.MAX_VALUE
         var asked = 0

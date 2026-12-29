@@ -65,6 +65,7 @@ class DefaultIdentityRepositoryTest {
         object : LiveRecording {
             override fun start() = Unit
         },
+        { },
         object : BluetoothAccess {
             override val permission = MutableStateFlow(BluetoothPermission.Denied)
             override suspend fun request() = BluetoothPermission.Denied

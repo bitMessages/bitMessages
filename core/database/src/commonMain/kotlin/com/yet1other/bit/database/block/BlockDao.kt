@@ -88,6 +88,7 @@ internal class DefaultBlockDao(
             next_chunk = 0,
             stored_name = file.stored_name.takeIf { own },
             stored_key = file.stored_key.takeIf { own },
+            whole_at = null,
             message_id = messageId,
         )
     }

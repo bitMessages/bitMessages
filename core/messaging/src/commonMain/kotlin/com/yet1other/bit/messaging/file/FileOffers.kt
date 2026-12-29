@@ -4,6 +4,7 @@ import com.yet1other.bit.common.Log
 import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.database.FileOf
+import com.yet1other.bit.database.failure.databaseCall
 import com.yet1other.bit.database.file.FileChange
 import com.yet1other.bit.database.file.FileDao
 import com.yet1other.bit.database.file.FileEventSource
@@ -48,6 +49,8 @@ internal class FileOffers(
     private val wall: WallClock,
     private val random: RandomBytes,
     private val outboxLock: Mutex,
+    /** Whether the user wants the files of this peer without a tap (ADR-063 §5). Asked for each offer. */
+    private val comesByItself: suspend (PeerId) -> Boolean,
     /** Null before the runtime runs: then the start reads the Outbox. Asked for after each write. */
     private val toDelivery: suspend (List<DeliveryEvent>) -> Unit,
 ) : FileProgress {
@@ -123,10 +126,22 @@ internal class FileOffers(
         return SendAgainResult.Queued
     }
 
-    suspend fun accept(chatId: Long, id: MessageId) = changing {
-        val file = rows.file(id.toBytes()) ?: return@changing null
+    suspend fun accept(chatId: Long, id: MessageId) = changing { ask(chatId, id) }
+
+    private suspend fun ask(chatId: Long, id: MessageId): FileChange? {
+        val file = rows.file(id.toBytes()) ?: return null
         val stored = store.reserve(file.size)
-        rows.accept(chatId, id.toBytes(), StoredAt(stored.name, stored.key), room = hasRoom(file.size), events())
+        return rows.accept(chatId, id.toBytes(), StoredAt(stored.name, stored.key), room = hasRoom(file.size), events())
+    }
+
+    /**
+     * What a tap does, for a file whose offer just came. Never with too little room: then the offer waits for a tap, it is not asked for later.
+     * The offer is stored, so what fails here fails alone, and the tap is still there.
+     */
+    private suspend fun askByItself(message: NewIncoming, size: Long) {
+        databaseCall("ask for a file without a tap") {
+            if (hasRoom(size) && comesByItself(PeerId.of(message.sender))) ask(message.chatId, MessageId.of(message.messageId))?.let { follow(it) }
+        }
     }
 
     suspend fun cancel(chatId: Long, id: MessageId) = changing { rows.cancel(chatId, id.toBytes(), events()) }
@@ -143,8 +158,13 @@ internal class FileOffers(
         // The 72 h start here: the clock of the sender may be wrong.
         val file = NewFile(offer.eventId.toBytes(), offer.name, offer.size, offer.sha256, offer.fileKey, offer.chunkSize, offer.version, now + PERIOD_MS)
         when (val result = rows.offered(message, file, events(now), sortKey)) {
-            is PeerOffer.Inserted -> true
-            is PeerOffer.Again -> false.also { follow(result.change) }
+            is PeerOffer.Inserted -> true.also { askByItself(message, offer.size) }
+            is PeerOffer.Again -> {
+                follow(result.change)
+                // One that the user had stopped, or never asked for, waits for the user.
+                if (result.wasComing) askByItself(message, offer.size)
+                false
+            }
             PeerOffer.Known -> false
         }
     }

@@ -27,6 +27,9 @@ object FileRowState {
     const val CANCELLED = "CANCELLED"
     const val EXPIRED = "EXPIRED"
     const val BROKEN = "BROKEN"
+
+    /** The user let the content go from this phone (ADR-063). It never comes back. */
+    const val REMOVED = "REMOVED"
 }
 
 /**
@@ -69,8 +72,8 @@ sealed interface PeerOffer {
     /** A new message. */
     class Inserted(val file: FileOf) : PeerOffer
 
-    /** The message was here; this is a later offer of its file. */
-    class Again(val change: FileChange) : PeerOffer
+    /** The message was here; this is a later offer of its file. [wasComing]: the earlier one had been asked for and was not whole. */
+    class Again(val change: FileChange, val wasComing: Boolean) : PeerOffer
 
     /** This offer or a later one is here, another content is whole here, or the message was deleted. Nothing changed. */
     data object Known : PeerOffer
@@ -106,7 +109,7 @@ interface FileDao {
     suspend fun offerAgain(chatId: Long, messageId: ByteArray, status: (recipient: ByteArray) -> String, again: (FileOf) -> NewOffer?): FileChange?
 
     /**
-     * A peer's offer, with its ack owed. A file that is whole here never changes: a later offer of the same content is answered with [events], under
+     * A peer's offer, with its ack owed. A file that is whole here, or was and is removed, never changes: a later offer of the same content is answered with [events], under
      * the name the file has, and one of another content is as good as [PeerOffer.Known].
      */
     suspend fun offered(message: NewIncoming, file: NewFile, events: FileEventSource, sortKey: (previousMax: Long?) -> Long): PeerOffer
@@ -212,13 +215,14 @@ internal class DefaultFileDao(
     ): FileChange? = transaction {
         val file = rows.of(messageId)?.takeIf { it.chat_id == chatId && it.sender == null } ?: return@transaction null
         val peer = file.peer_id?.takeUnless { database.isBlocked(it) } ?: return@transaction null
+        if (file.state == FileRowState.REMOVED) return@transaction null
         val before = file.offer_event ?: return@transaction null
         if (file.state !in OVER && outbox.stateOf(before).awaitAsOneOrNull() != "EXPIRED") return@transaction null
         val new = again(file) ?: return@transaction null
         val closed = listOfNotNull(rows.close(file), before.takeIf { rows.closeEntry(it) })
         offerAnew(messageId, new.file, own = true)
         // Its content stays: the offer is of the same file.
-        files.setFileState(FileRowState.OFFERED, withdrawn = 0, next_chunk = 0, stored_name = file.stored_name, stored_key = file.stored_key, message_id = messageId)
+        files.setFileState(FileRowState.OFFERED, withdrawn = 0, next_chunk = 0, stored_name = file.stored_name, stored_key = file.stored_key, whole_at = null, message_id = messageId)
         outbox.offer(offer_event = new.file.event, expires_at = new.file.expiresAtMs, payload = new.payload, before = before)
         database.messageQueries.offered(status(peer), messageId)
         changed(messageId, closed = closed)
@@ -235,16 +239,17 @@ internal class DefaultFileDao(
             return@transaction PeerOffer.Inserted(checkNotNull(rows.of(message.messageId)))
         }
         val known = rows.of(message.messageId)?.takeIf { it.isFrom(message.sender) && file.version > it.offer } ?: return@transaction PeerOffer.Known
-        val whole = known.state == FileRowState.COMPLETE
+        // Removed from this phone it counts as whole: the peer sent it, and nothing of it is asked for again.
+        val whole = known.state == FileRowState.COMPLETE || known.state == FileRowState.REMOVED
         if (whole && (known.size != file.size || !known.sha256.contentEquals(file.sha256))) return@transaction PeerOffer.Known
         val closed = listOfNotNull(rows.close(known))
         offerAnew(message.messageId, file, own = false, name = if (whole) known.name else file.name)
         if (whole) {
             val said = rows.say(checkNotNull(rows.of(message.messageId)), FileSays.COMPLETE, events)
-            return@transaction PeerOffer.Again(changed(message.messageId, said, closed))
+            return@transaction PeerOffer.Again(changed(message.messageId, said, closed), wasComing = false)
         }
         set(known, FileRowState.OFFERED, withdrawn = false, stored = null)
-        PeerOffer.Again(changed(message.messageId, closed = closed))
+        PeerOffer.Again(changed(message.messageId, closed = closed), wasComing = known.state == FileRowState.WANTED)
     }
 
     override suspend fun accept(chatId: Long, messageId: ByteArray, stored: StoredAt, room: Boolean, events: FileEventSource): FileChange? = transaction {
@@ -300,8 +305,9 @@ internal class DefaultFileDao(
     /** The peer about this phone's file. */
     private suspend fun ofReceiver(file: FileOf, event: PeerFileEvent, events: FileEventSource): FileChange? = when (event.says) {
         FileSays.ACCEPT -> when {
-            // By the state, not by the clock: one set ahead must not end an offer for the peer.
-            file.state == FileRowState.EXPIRED -> FileChange(file, rows.say(file, FileSays.OVER, events))
+            // By the state, not by the clock: one set ahead must not end an offer for the peer. Of a removed file there is nothing left to
+            // send; its offer is over too, and that it was removed is not said.
+            file.state == FileRowState.EXPIRED || file.state == FileRowState.REMOVED -> FileChange(file, rows.say(file, FileSays.OVER, events))
             // The cancel may have come before the offer it is about, and was nothing to the peer then.
             file.withdrawn == 1L -> FileChange(file, rows.say(file, FileSays.CANCEL, events))
             else -> {
@@ -309,13 +315,13 @@ internal class DefaultFileDao(
                 FileChange(file)
             }
         }
-        FileSays.COMPLETE -> {
+        FileSays.COMPLETE -> if (file.state == FileRowState.REMOVED) null else {
             set(file, FileRowState.COMPLETE, withdrawn = false, stored = file.stored())
             FileChange(file)
         }
         FileSays.DECLINE, FileSays.CANCEL, FileSays.OVER -> {
             // Whoever stopped or ended it before the peer did: it stays so.
-            if (file.withdrawn == 1L || file.state == FileRowState.COMPLETE) null else {
+            if (file.withdrawn == 1L || file.state == FileRowState.COMPLETE || file.state == FileRowState.REMOVED) null else {
                 set(file, FileRowState.CANCELLED, withdrawn = false, stored = file.stored())
                 FileChange(file)
             }
@@ -325,7 +331,7 @@ internal class DefaultFileDao(
     /** The peer about its own file: it can only stop it. */
     private suspend fun ofSender(file: FileOf, event: PeerFileEvent): FileChange? {
         if (event.says != FileSays.CANCEL && event.says != FileSays.OVER) return null
-        if (file.state == FileRowState.COMPLETE) return null
+        if (file.state == FileRowState.COMPLETE || file.state == FileRowState.REMOVED) return null
         val closed = listOfNotNull(rows.close(file))
         set(file, if (event.says == FileSays.OVER) FileRowState.EXPIRED else FileRowState.CANCELLED, withdrawn = true, stored = null)
         return FileChange(file, closed = closed)
@@ -341,7 +347,7 @@ internal class DefaultFileDao(
         if (file.offer != offer || file.stored_name != storedName) return@transaction null
         // A broken one ends for the sender too: it would wait for an answer.
         val said = rows.say(file, if (matches) FileSays.COMPLETE else FileSays.CANCEL, events)
-        set(file, if (matches) FileRowState.COMPLETE else FileRowState.BROKEN, withdrawn = false, stored = file.stored().takeIf { matches })
+        set(file, if (matches) FileRowState.COMPLETE else FileRowState.BROKEN, withdrawn = false, stored = file.stored().takeIf { matches }, wholeAt = events.nowMs.takeIf { matches })
         changed(messageId, said)
     }
 
@@ -354,12 +360,13 @@ internal class DefaultFileDao(
         }
     }
 
-    private suspend fun set(file: FileOf, state: String, withdrawn: Boolean, stored: StoredAt?, nextChunk: Long = 0) = files.setFileState(
+    private suspend fun set(file: FileOf, state: String, withdrawn: Boolean, stored: StoredAt?, nextChunk: Long = 0, wholeAt: Long? = null) = files.setFileState(
         state = state,
         withdrawn = if (withdrawn) 1 else 0,
         next_chunk = nextChunk,
         stored_name = stored?.name,
         stored_key = stored?.key,
+        whole_at = wholeAt,
         message_id = file.message_id,
     )
 
