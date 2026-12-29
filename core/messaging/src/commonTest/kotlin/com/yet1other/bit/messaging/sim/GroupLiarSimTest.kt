@@ -422,17 +422,40 @@ class GroupLiarSimTest {
     fun aBuildWithoutTheScreensGetsNoInvitation() = runTest(timeout = 2.minutes) {
         val air = SimAir(backgroundScope, 71) { testScheduler.currentTime }
         val a = groupNode("A", air, this, 711)
-        val b = SimNode("B", air, this, 712)
+        var said = 0
+        val b = SimNode("B", air, this, 712, wrapRouter = longOnes(0) { said++ })
         a.start()
         b.start()
         a.send(a.chatWith(b), "hello")
         awaitUntil("a session") { b.self in a.sessions.established.value }
         testScheduler.advanceTimeBy(5_000)
+        val keys = b.store.copy()
         assertEquals(emptySet(), a.invitable())
         assertEquals(CreateGroupResult.Invalid, a.runtime.groups.create("Trip", setOf(b.self)))
         assertEquals(null, a.group())
         testScheduler.advanceTimeBy(60_000)
         assertEquals(null, b.group())
+
+        // A changed app does not ask what B knows.
+        val chat = a.createGroup("Trip")
+        val (me) = a.people()
+        val own = b.epochs().own
+        val you = GroupPerson(1, 2, own.fingerprint, own.noiseStatic.publicKey, own.signing.publicKey, "B")
+        suspend fun refusedAll() {
+            val before = b.runtime.diagnostics().groups.unasked
+            a.order(b, 2, 2, listOf(me, you))
+            a.tell(b, GroupPayload.KeyUpdate(id(), a.group()!!.group_id, 3, 3, ByteArray(8), ByteArray(32), ByteArray(64)))
+            testScheduler.advanceTimeBy(10_000)
+            assertEquals(before + 2, b.runtime.diagnostics().groups.unasked)
+            assertEquals(null, b.group())
+            assertEquals(keys, b.store.copy(), "no key")
+        }
+        val answers = said
+        refusedAll()
+        b.runtime.block(a.self)
+        refusedAll()
+        assertEquals(answers, said, "no ack")
+        assertEquals(1, a.groups.peopleNow(chat).size)
     }
 
     /** The one that is here stays, and the creator hears of it once an hour. */

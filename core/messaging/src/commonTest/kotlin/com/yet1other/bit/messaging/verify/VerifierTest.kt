@@ -58,6 +58,7 @@ class VerifierTest {
     private val text = VerifyCode.text(them.noiseStatic.publicKey, them.signing, ByteArray(16) { 7 })
 
     private inner class FakeSession(var fingerprint: ByteArray = them.fingerprint) : SessionLayer {
+        override val announced = PeerCapabilities.SUPPORTED
         val sent = mutableListOf<InnerPayload>()
         override suspend fun send(to: PeerId, inner: ByteArray): SessionSendResult = error("only over the bound link")
         override suspend fun sendBound(to: PeerId, inner: ByteArray): SessionSendResult {
