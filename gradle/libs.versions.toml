@@ -28,6 +28,10 @@ essenty = "2.7.1"
 mvi = "4.4.0"
 
 sqldelight = "2.4.1"
+# SQLCipher (ADR-006): the iOS binary, Apache-2.0, and Zetetic's Android library, BSD-style. Always one SQLCipher version on both platforms;
+# the app ships with 4.22.0 or newer.
+sqlcipherDriver = "0.1.0"
+sqlcipherAndroid = "4.16.0"
 kermit = "2.2.1"
 blueFalcon = "3.8.2"
 # Runtime permissions from common code, Android + iOS (Apache-2.0, ADR-056).
@@ -99,6 +103,8 @@ sqldelight-driver = { module = "app.cash.sqldelight:sqlite-driver", version.ref 
 sqldelight-native = { module = "app.cash.sqldelight:native-driver", version.ref = "sqldelight" }
 sqldelight-coroutines-extensions = { module = "app.cash.sqldelight:coroutines-extensions", version.ref = "sqldelight" }
 sqldelight-async-extensions = { module = "app.cash.sqldelight:async-extensions", version.ref = "sqldelight" }
+sqlcipher-driver = { module = "io.github.yet300:sqlcipher-driver", version.ref = "sqlcipherDriver" }
+sqlcipher-android = { module = "net.zetetic:sqlcipher-android", version.ref = "sqlcipherAndroid" }
 
 kermit = { module = "co.touchlab:kermit", version.ref = "kermit" }
 kotlinx-io-core = { module = "org.jetbrains.kotlinx:kotlinx-io-core", version.ref = "kotlinx-io" }
