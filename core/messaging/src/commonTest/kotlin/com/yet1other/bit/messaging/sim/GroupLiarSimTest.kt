@@ -20,6 +20,7 @@ import com.yet1other.bit.messaging.group.GroupList
 import com.yet1other.bit.messaging.group.GroupPadding
 import com.yet1other.bit.messaging.inner.GroupPayload
 import com.yet1other.bit.messaging.inner.InnerPayload
+import com.yet1other.bit.protocol.PeerCapabilities
 import com.yet1other.bit.testing.SimAir
 import com.yet1other.bit.transport.LinkId
 import com.yet1other.bit.transport.PeerId
@@ -423,7 +424,8 @@ class GroupLiarSimTest {
         val air = SimAir(backgroundScope, 71) { testScheduler.currentTime }
         val a = groupNode("A", air, this, 711)
         var said = 0
-        val b = SimNode("B", air, this, 712, wrapRouter = longOnes(0) { said++ })
+        val without = PeerCapabilities(PeerCapabilities.SUPPORTED.features and PeerCapabilities.GROUPS.inv())
+        val b = SimNode("B", air, this, 712, wrapRouter = longOnes(0) { said++ }, capabilities = without)
         a.start()
         b.start()
         a.send(a.chatWith(b), "hello")

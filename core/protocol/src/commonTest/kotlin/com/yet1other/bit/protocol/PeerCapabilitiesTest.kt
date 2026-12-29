@@ -43,8 +43,8 @@ class PeerCapabilitiesTest {
     /** Each bit is a promise to handle the feature end to end. */
     @Test
     fun whatThisBuildAnnounces() {
-        // chatFeatures: reactions, delete, typing, read, voice. moreFeatures: edit (bit 0), photo (bit 7), file (bit 8), two bytes. Not groups (bit 10): they have no screen yet.
-        assertContentEquals(byteArrayOf(0x01, 0x01, 0x2F, 0x02, 0x02, 0x81.toByte(), 0x01), PeerCapabilities.SUPPORTED.encode())
+        // chatFeatures: reactions, delete, typing, read, voice. moreFeatures: edit (bit 0), photo (bit 7), file (bit 8), groups (bit 10), two bytes.
+        assertContentEquals(byteArrayOf(0x01, 0x01, 0x2F, 0x02, 0x02, 0x81.toByte(), 0x05), PeerCapabilities.SUPPORTED.encode())
     }
 
     /** 0x02 moreFeatures (ADR-048): 1..8 bytes, bit 0 the lowest bit of the first. */
