@@ -240,6 +240,49 @@ class GroupSimTest {
         assertEquals("Trip", a.group()?.name)
     }
 
+    /** From the profile, or anywhere else. */
+    @Test
+    fun aBlockEndsTheOpenInvitationAndAnUnblockDoesNotBringItBack() = runTest(timeout = 5.minutes) {
+        val air = SimAir(backgroundScope, 70) { testScheduler.currentTime }
+        val nodes = phones(air, 2, 70)
+        val (creator, a) = nodes
+        val chat = creator.createGroup("Trip", a)
+        awaitUntil("asked") { a.group() != null }
+        val mine = a.group()!!.chat_id
+        assertEquals(1, a.groups.summaries().first().single().unread)
+        a.runtime.block(creator.self)
+        assertNull(a.group())
+        assertEquals(false, a.runtime.groups.join(mine))
+        testScheduler.advanceTimeBy(1_000)
+        assertEquals(emptyList(), a.epochs().open)
+        assertEquals(false, "group.index" in a.store.copy() && a.store.copy().getValue("group.index").isNotEmpty(), "no key of it is left")
+
+        a.runtime.unblock(creator.self)
+        testScheduler.advanceTimeBy(3_600_000)
+        assertNull(a.group())
+        assertEquals(2, creator.groups.peopleNow(chat).size, "nobody told them")
+        creator.runtime.groups.remove(chat, a.self)
+        creator.runtime.groups.add(chat, setOf(a.self))
+        awaitUntil("added anew, it asks again") { a.group()?.membership == GroupState.INVITED }
+
+        // In it, out of it and asked once more: the block goes back to what was before.
+        a.join()
+        a.say("one")
+        awaitTexts(nodes, "one")
+        creator.runtime.groups.remove(chat, a.self)
+        awaitUntil("out") { a.group()!!.membership == GroupState.REMOVED }
+        creator.runtime.groups.add(chat, setOf(a.self))
+        awaitUntil("asked") { a.group()!!.membership == GroupState.INVITED }
+        val asked = a.group()!!.epoch
+        a.runtime.block(creator.self)
+        testScheduler.advanceTimeBy(1_000)
+        assertEquals(GroupState.REMOVED, a.group()!!.membership)
+        assertEquals(listOf("one"), a.groupTexts())
+        assertEquals(false, a.epochs().open.any { it.epoch == asked })
+        assertEquals(1, a.store.copy().getValue("group.index").split(',').size, "only of the epoch from before")
+        listOf(creator, a).forEach { assertEquals(0, it.runtime.diagnostics().groups.failures) }
+    }
+
     /** Two phones that hear each other over a third one, after a start: what the app of the other one knows is stored, and else a session is begun to hear it. */
     @Test
     fun whatAnAppKnowsIsRememberedAndAskedFor() = runTest(timeout = 5.minutes) {

@@ -748,6 +748,7 @@ class DefaultMessaging(
                 val ends = databaseCall("block a peer") { blocks.block(peer, wall.nowEpochMs()) }.getOrElse { return@withContext false }
                 if (ends.entries.isNotEmpty()) deliveryNow()?.offerUntilTaken(DeliveryEvent.Cancelled(ends.entries.map(MessageId::of)))
                 offers.deletedLocked(ends.files.map(MessageId::of))
+                groupEngine.invitationsEnded(ends.invitations)
             }
             typingLock.withLock { typingSent.remove(peer) }
             verifier.blocked(peer)

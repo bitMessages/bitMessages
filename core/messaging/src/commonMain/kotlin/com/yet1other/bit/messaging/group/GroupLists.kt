@@ -578,6 +578,14 @@ internal class GroupLists(
         forget(group.chatId)
     }
 
+    /** A block ended the open question of this chat in the tables. Asked again since then, it is open. */
+    suspend fun ended(chatId: Long) {
+        val group = epochs.refresh(chatId)
+        if (group?.row?.membership == GroupState.INVITED) return
+        epochs.closeGone(chatId)
+        forget(chatId)
+    }
+
     private fun forget(chatId: Long) {
         listOf(telling.keys, whole.keys, epochsFor.keys).forEach { all -> all.removeAll { it.chatId == chatId } }
         asked.remove(chatId)

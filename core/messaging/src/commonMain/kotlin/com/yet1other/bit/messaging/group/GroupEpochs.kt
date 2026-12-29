@@ -300,6 +300,12 @@ internal class GroupEpochs(private val rows: GroupDao, private val store: GroupK
         if (gone.isNotEmpty()) writing { store.delete(gone.map { it.id }) }
     }
 
+    /** The keys of epochs that the tables do not want any more. */
+    suspend fun closeGone(chatId: Long) {
+        val kept = rows.epochsWithKeys().filter { it.chat_id == chatId }.mapTo(HashSet()) { it.epoch }
+        close(of(chatId).filter { it.epoch !in kept }.map { ClosedEpoch(chatId, it.epoch) })
+    }
+
     /** The group went from the database. */
     suspend fun forget(chatId: Long) = whole {
         groups.remove(chatId)

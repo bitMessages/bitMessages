@@ -231,6 +231,8 @@ internal class DefaultGroupDao(
         nowMs: Long,
     ): Long? = write {
         if (rows.groupById(groupId).awaitAsOneOrNull() != null) return@write null
+        // A block made a moment ago counts.
+        if (membership == GroupState.INVITED && isOfBlocked(list)) return@write null
         val since = list.people.first { it.index == list.me }.since
         if (rows.goneSince(groupId).awaitAsOneOrNull() == since) return@write null
         rows.forgetGone(groupId)
@@ -254,6 +256,8 @@ internal class DefaultGroupDao(
     ): Boolean = write {
         val group = rows.groupOf(chatId).awaitAsOneOrNull() ?: return@write false
         if (list.revision <= group.revision || list.epoch < group.epoch) return@write false
+        // Out, also since a moment ago: only being asked anew brings a list, and nobody blocked asks.
+        if (group.membership == GroupState.REMOVED && membership == null || group.membership != GroupState.MEMBER && isOfBlocked(list)) return@write false
         val last = ownCounter(chatId, group.epoch)
         val before = rows.membersNow(chatId).awaitAsList()
         val stay = list.people.mapTo(HashSet()) { it.index.toLong() to it.since }
@@ -306,38 +310,11 @@ internal class DefaultGroupDao(
     }
 
     override suspend fun leave(chatId: Long, answer: GroupAnswerEvent?, nowMs: Long) = write {
-        val group = rows.groupOf(chatId).awaitAsOneOrNull() ?: return@write
-        gone(group, answer, nowMs)
-        rows.deleteGroup(chatId)
-        Unit
+        database.leaveGroup(chatId, answer, nowMs)
     }
 
-    /** What this phone said no to, and the word of it for the creator. */
-    private suspend fun gone(group: Group_chat, answer: GroupAnswerEvent?, nowMs: Long) {
-        val me = rows.epochsOf(group.chat_id).awaitAsList().firstOrNull()?.me
-        // Null only when the rows make no sense: then nothing is known that could come back.
-        rows.membersOfEpoch(group.chat_id, group.epoch).awaitAsList().firstOrNull { it.idx == me }?.let {
-            rows.insertGone(group.group_id, it.since, nowMs)
-            rows.trimGone(GroupDao.MAX_GONE)
-        }
-        if (answer != null) database.outboxQueries.insertEvent(answer.eventId, answer.creator, KIND_GROUP_ANSWER, answer.expiresAtMs, answer.payload)
-    }
-
-    override suspend fun goBack(chatId: Long, revision: Long, answer: GroupAnswerEvent?, nowMs: Long): List<ClosedEpoch>? = write {
-        val group = rows.groupOf(chatId).awaitAsOneOrNull()?.takeIf { it.membership == GroupState.INVITED } ?: return@write null
-        val from = group.asked_epoch ?: return@write null
-        gone(group, answer, nowMs)
-        rows.setMembership(GroupState.REMOVED, chatId)
-        rows.setRevision(revision, chatId)
-        rows.deleteQuestion(chatId)
-        rows.replaceEpochs(at = nowMs, chat_id = chatId, epoch = group.epoch + 1)
-        rows.epochsOf(chatId).awaitAsList().filter { it.epoch >= from }.map {
-            rows.dropKeys(chatId, it.epoch)
-            rows.deletePacketsOfEpoch(chatId, it.epoch)
-            rows.deleteSeenOfEpoch(chatId, it.epoch)
-            ClosedEpoch(chatId, it.epoch)
-        }
-    }
+    override suspend fun goBack(chatId: Long, revision: Long, answer: GroupAnswerEvent?, nowMs: Long): List<ClosedEpoch>? =
+        write { database.backFromInvitation(chatId, revision, answer, nowMs) }
 
     override suspend fun goneSince(groupId: ByteArray) = io { rows.goneSince(groupId).awaitAsOneOrNull() }
 
@@ -543,6 +520,8 @@ internal class DefaultGroupDao(
 
     // Inside a transaction, all of them.
 
+    private suspend fun isOfBlocked(list: GroupListRow) = database.isBlocked(list.people.first().fingerprint.copyOf(PEER_ID_SIZE))
+
     private suspend fun close(epochs: List<Group_epoch>): List<ClosedEpoch> {
         for (epoch in epochs) {
             rows.dropKeys(epoch.chat_id, epoch.epoch)
@@ -637,6 +616,5 @@ internal class DefaultGroupDao(
     private companion object {
         const val PEER_ID_SIZE = 8
         const val EXTEND_STEP = 256L
-        const val KIND_GROUP_ANSWER = "GROUP_ANSWER"
     }
 }

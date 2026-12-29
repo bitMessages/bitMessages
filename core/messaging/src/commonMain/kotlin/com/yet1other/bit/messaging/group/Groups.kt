@@ -230,6 +230,19 @@ internal class Groups(
         }
     }
 
+    /** By a block, in [chats]: the tables have it, the keys follow. Waits for nothing, as the caller has the lock of the Outbox. */
+    fun invitationsEnded(chats: List<Long>) {
+        if (chats.isEmpty()) return
+        scope.launch {
+            on.tryTurn("end the invitations of a blocked peer") {
+                for (chat in chats) {
+                    lists.ended(chat)
+                    on.nothingFor(chat)
+                }
+            }
+        }
+    }
+
     // --- what the user does ------------------------------------------------------------------------------
 
     override suspend fun meet(peers: Set<PeerId>) {
