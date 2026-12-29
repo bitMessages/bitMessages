@@ -85,7 +85,7 @@ class VerifierTest {
     ): Verifier {
         val dispatcher = StandardTestDispatcher(testScheduler)
         daos = DatabaseDaos.create(
-            AppDatabase((inMemoryDatabaseDriverFactory().create(null) as DriverResult.Ok).driver),
+            AppDatabase((inMemoryDatabaseDriverFactory().create() as DriverResult.Ok).driver),
             AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher),
         )
         known = KnownPeers(daos.chats)
@@ -101,7 +101,7 @@ class VerifierTest {
     fun nothingOfItGoesToABlockedPeer() = runTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val daos = DatabaseDaos.create(
-            AppDatabase((inMemoryDatabaseDriverFactory().create(null) as DriverResult.Ok).driver),
+            AppDatabase((inMemoryDatabaseDriverFactory().create() as DriverResult.Ok).driver),
             AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher),
         )
         val blocks = Blocks(daos.blocks)

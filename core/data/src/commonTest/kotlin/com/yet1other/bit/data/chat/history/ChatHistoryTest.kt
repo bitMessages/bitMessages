@@ -154,7 +154,7 @@ class ChatHistoryTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val dispatchers = AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher)
         val gate = DatabaseGate()
-        val disk = FailingDriver((gate.wrap(inMemoryDatabaseDriverFactory()).create(null) as DriverResult.Ok).driver)
+        val disk = FailingDriver((gate.wrap(inMemoryDatabaseDriverFactory()).create() as DriverResult.Ok).driver)
         with(Fixture(this, gate, disk, DatabaseDaos.create(AppDatabase(disk), dispatchers), dispatchers)) {
             chat = ChatId(daos.chats.ensurePrivateChat(peer, 1))
             messages.forEach { theirs(it) }

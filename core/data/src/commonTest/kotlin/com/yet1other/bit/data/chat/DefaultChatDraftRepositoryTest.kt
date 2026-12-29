@@ -58,7 +58,7 @@ class DefaultChatDraftRepositoryTest {
     private fun chats(block: suspend Fixture.() -> Unit) = runTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val dispatchers = AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher)
-        val disk = FailingDriver((inMemoryDatabaseDriverFactory().create(null) as DriverResult.Ok).driver)
+        val disk = FailingDriver((inMemoryDatabaseDriverFactory().create() as DriverResult.Ok).driver)
         with(Fixture(this, disk, DatabaseDaos.create(AppDatabase(disk), dispatchers), dispatchers)) {
             private = ChatId(daos.chats.ensurePrivateChat(peer, 1))
             for (n in 1..2) daos.messages.insertIncoming(NewIncoming(id(n), private.value, peer, n.toLong(), 1, 1, "$n", 0)) { 1 }

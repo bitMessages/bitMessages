@@ -1,20 +1,14 @@
 package com.yet1other.bit.database.driver
 
 import app.cash.sqldelight.db.SqlDriver
-import kotlin.jvm.JvmInline
 
 /**
- * The single place that creates the SQL driver (architecture §2.7, ADR-006). Switching to SQLCipher (M11)
- * changes only the implementations: [androidDatabaseDriverFactory], [nativeDatabaseDriverFactory].
+ * The single place that creates the SQL driver (architecture §2.7, ADR-006): [androidDatabaseDriverFactory] and [nativeDatabaseDriverFactory],
+ * both over SQLCipher. They hold the key, so the app graph never sees one.
  */
 fun interface DatabaseDriverFactory {
-    /** [key] is null in this phase (plain SQLite, ADR-006). */
-    fun create(key: DatabaseKey?): DriverResult
+    fun create(): DriverResult
 }
-
-/** The future SQLCipher key (M11). Never logged, never stored in the database. */
-@JvmInline
-value class DatabaseKey(val bytes: ByteArray)
 
 sealed interface DriverResult {
     data class Ok(val driver: SqlDriver) : DriverResult

@@ -47,7 +47,7 @@ class DefaultPeerRepositoryTest {
     }
 
     private fun TestScope.daos(): DatabaseDaos {
-        val database = AppDatabase((inMemoryDatabaseDriverFactory().create(null) as DriverResult.Ok).driver)
+        val database = AppDatabase((inMemoryDatabaseDriverFactory().create() as DriverResult.Ok).driver)
         return DatabaseDaos.create(database, dispatchers())
     }
 

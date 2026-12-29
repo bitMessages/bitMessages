@@ -16,6 +16,7 @@ kotlin {
         val apple = AppleTarget.of(konanTarget)
         val compile = tasks.register<CompileSqlCipher>("compileSqlCipher${target.replaceFirstChar(Char::uppercase)}") {
             source = layout.projectDirectory.dir("src/nativeInterop/sqlcipher")
+            version = libs.versions.sqlcipher
             flags = SQLCIPHER_FLAGS
             sdk = apple.sdk
             triple = apple.triple
@@ -36,6 +37,9 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             implementation(projects.core.common)
+        }
+        androidMain.dependencies {
+            implementation(libs.sqlcipher.android)
         }
     }
 }
@@ -98,6 +102,10 @@ abstract class CompileSqlCipher @Inject constructor(private val exec: ExecOperat
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val source: DirectoryProperty
 
+    /** Of the Android library: one SQLCipher on both platforms. */
+    @get:Input
+    abstract val version: Property<String>
+
     @get:Input
     abstract val flags: ListProperty<String>
 
@@ -117,6 +125,8 @@ abstract class CompileSqlCipher @Inject constructor(private val exec: ExecOperat
     @TaskAction
     fun compile() {
         val folder = source.get().asFile
+        val inSource = folder.resolve("VERSION").readText().trim()
+        check(inSource == version.get()) { "SQLCipher is $inSource for Apple and ${version.get()} for Android" }
         val sums = folder.resolve("SHA256SUMS").readLines().associate { it.substringAfter("  ") to it.substringBefore("  ") }
         for (name in listOf("sqlite3.c", "sqlite3.h")) {
             val sum = MessageDigest.getInstance("SHA-256").digest(folder.resolve(name).readBytes()).joinToString("") { "%02x".format(it) }

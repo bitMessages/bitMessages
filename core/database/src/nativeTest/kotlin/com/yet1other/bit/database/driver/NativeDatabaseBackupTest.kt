@@ -48,7 +48,7 @@ class NativeDatabaseBackupTest {
     @Test
     fun a_database_of_an_older_build_is_marked_at_the_next_launch_and_keeps_its_rows() {
         files.createDirectoryAtPath(folder, true, null, null)
-        nativeDriver(folder).apply { insertChat() }.close()
+        nativeDriver(folder, testKey()).apply { insertChat() }.close()
         assertFalse(marked(), "an older build left no mark")
 
         val driver = open()
@@ -83,7 +83,7 @@ class NativeDatabaseBackupTest {
         fresh.close()
     }
 
-    private fun open(): SqlDriver = assertIs<DriverResult.Ok>(openNativeDatabase(folder)).driver
+    private fun open(): SqlDriver = assertIs<DriverResult.Ok>(openNativeDatabase(folder, testKey())).driver
 
     /** A URL of its own for each read: a URL keeps the values it read before. */
     private fun marked(): Boolean {

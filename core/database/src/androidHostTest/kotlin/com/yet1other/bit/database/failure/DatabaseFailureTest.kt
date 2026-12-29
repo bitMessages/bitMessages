@@ -15,6 +15,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import java.sql.SQLException
+import net.zetetic.database.sqlcipher.SQLiteNotADatabaseException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -88,6 +89,9 @@ class DatabaseFailureTest {
             SQLiteConstraintException("UNIQUE constraint failed (code 1555 SQLITE_CONSTRAINT_PRIMARYKEY)"),
             IllegalStateException("private text"),
             CancellationException("[SQLITE_FULL]"),
+            // A wrong key never becomes right.
+            SQLiteNotADatabaseException("file is not a database (code 26)"),
+            SQLException("[SQLITE_NOTADB] File opened that is not a database file"),
         )
         others.forEach { assertFalse(it.isDatabaseRefusal(), "$it") }
         assertFailsWith<IllegalStateException> { flow<Int> { throw IllegalStateException() }.readAgain("read").first() }

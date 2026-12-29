@@ -39,6 +39,7 @@ class NativeMigrationTest {
         NSFileManager.defaultManager.createDirectoryAtPath(dir, true, null, null)
         val db = alloc<CPointerVar<sqlite3>>()
         check(sqlite3_open("$dir/$DATABASE_NAME", db.ptr) == SQLITE_OK)
+        unlock(checkNotNull(db.value), testKey())
         check(sqlite3_exec(db.value, "$sql PRAGMA user_version = $version;", null, null, null) == SQLITE_OK)
         sqlite3_close_v2(db.value)
     }
@@ -107,7 +108,7 @@ class NativeMigrationTest {
                 "(X'F1', 999, NULL, 0, 1, NULL, 1, 'TEXT', 'orphan', 'SENT');",
         )
 
-        val driver = nativeDriver(dir)
+        val driver = nativeDriver(dir, testKey())
         assertEquals(listOf<String?>("came first", "came second"), driver.rows("SELECT body FROM private_message ORDER BY rowid"))
         assertEquals(listOf<String?>("LEFT"), driver.rows("SELECT body FROM live_message"))
         assertEquals(listOf<String?>("1"), driver.rows("SELECT CAST(touched AS TEXT) FROM chat WHERE kind = 'PRIVATE'"), "it has messages")
@@ -126,7 +127,7 @@ class NativeMigrationTest {
                 "(X'C9', 2, $author, 1, 1, 'TEXT', 'theirs', 'RECEIVED', 'Alex'), (X'C2', 2, NULL, 2, 2, 'TEXT', 'mine', 'SENT', NULL);",
         )
 
-        val driver = nativeDriver(dir)
+        val driver = nativeDriver(dir, testKey())
 
         assertEquals(
             listOf<String?>("theirs|Alex|-|-", "mine|-|-|-"),
@@ -162,7 +163,7 @@ class NativeMigrationTest {
                 "INSERT INTO private_message(message_id, chat_id, sender, body) VALUES (X'B5', 6, X'06', 'read'), (X'B6', 6, X'06', 'a text');",
         )
 
-        val driver = nativeDriver(dir)
+        val driver = nativeDriver(dir, testKey())
 
         assertEquals(
             listOf<String?>("1|0|000|0", "2|0|000|1", "3|0|100|1", "4|0|010|1", "5|0|001|1", "6|0|000|1"),
@@ -195,7 +196,7 @@ class NativeMigrationTest {
                 "INSERT INTO setting(key, value) VALUES ('saved_erase_on_wipe', 'off');",
         )
 
-        val driver = nativeDriver(dir)
+        val driver = nativeDriver(dir, testKey())
 
         assertEquals(
             listOf<String?>("C1|2|40|40|a note||-", "C2|2|41|41|an answer|C1|Alex"),

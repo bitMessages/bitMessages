@@ -134,7 +134,7 @@ class LiveChatTest {
     private fun live(inArea: Int = 1, block: suspend Fixture.() -> Unit) = runTest(timeout = 20.seconds) {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val dispatchers = AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher)
-        val driver = FailingDriver((inMemoryDatabaseDriverFactory().create(null) as DriverResult.Ok).driver)
+        val driver = FailingDriver((inMemoryDatabaseDriverFactory().create() as DriverResult.Ok).driver)
         val daos = DatabaseDaos.create(AppDatabase(driver), dispatchers)
         val source = Source()
         var nextId = 100

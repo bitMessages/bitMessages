@@ -29,7 +29,7 @@ class PeerRetentionTest {
 
     private fun TestScope.daos(): DatabaseDaos {
         val dispatcher = StandardTestDispatcher(testScheduler)
-        val driver = (inMemoryDatabaseDriverFactory().create(null) as DriverResult.Ok).driver
+        val driver = (inMemoryDatabaseDriverFactory().create() as DriverResult.Ok).driver
         return DatabaseDaos.create(AppDatabase(driver), AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher))
     }
 

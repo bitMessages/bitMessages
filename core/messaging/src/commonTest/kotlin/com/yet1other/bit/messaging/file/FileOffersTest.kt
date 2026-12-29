@@ -39,7 +39,7 @@ class FileOffersTest {
     @Test
     fun aCancelRightAfterTheSendReachesDeliveryAfterIt() = runTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
-        val database = AppDatabase((inMemoryDatabaseDriverFactory().create(null) as DriverResult.Ok).driver)
+        val database = AppDatabase((inMemoryDatabaseDriverFactory().create() as DriverResult.Ok).driver)
         val daos = DatabaseDaos.create(database, AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher))
         val peer = PeerId(7)
         val chat = daos.chats.ensurePrivateChat(peer.toBytes(), 1)
@@ -77,7 +77,7 @@ class FileOffersTest {
     @Test
     fun sendAgainOfAWaitingOfferKeepsItAndOfAnAckedOneDoesNothing() = runTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
-        val database = AppDatabase((inMemoryDatabaseDriverFactory().create(null) as DriverResult.Ok).driver)
+        val database = AppDatabase((inMemoryDatabaseDriverFactory().create() as DriverResult.Ok).driver)
         val daos = DatabaseDaos.create(database, AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher))
         val peer = PeerId(7)
         val chat = daos.chats.ensurePrivateChat(peer.toBytes(), 1)

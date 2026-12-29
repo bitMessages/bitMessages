@@ -1,20 +1,25 @@
 package com.yet1other.bit.database.driver
 
 import android.content.Context
+import android.database.Cursor
 import androidx.sqlite.db.SupportSQLiteDatabase
 import app.cash.sqldelight.async.coroutines.synchronous
 import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 import com.yet1other.bit.database.AppDatabase
+import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 import kotlin.concurrent.Volatile
 
-fun androidDatabaseDriverFactory(context: Context): DatabaseDriverFactory = DatabaseDriverFactory { _ ->
+/** SQLCipher under SQLDelight's Android driver (ADR-006), in WAL mode. [key] stays with the driver: its pool opens connections later too. */
+fun androidDatabaseDriverFactory(context: Context, key: DatabaseKey): DatabaseDriverFactory = DatabaseDriverFactory {
     runCatching {
+        loadSqlCipher()
         val callback = AppCallback()
         val driver = AndroidSqliteDriver(
             AppDatabase.Schema.synchronous(),
             context,
             DATABASE_NAME,
+            factory = SupportOpenHelperFactory(key.raw(), null, true),
             callback = callback,
         )
         AndroidTransactions(driver) {
@@ -27,7 +32,7 @@ fun androidDatabaseDriverFactory(context: Context): DatabaseDriverFactory = Data
     }.fold(onSuccess = { DriverResult.Ok(it) }, onFailure = { DriverResult.Failed(it) })
 }
 
-/** SQLite needs foreign keys turned on per connection; here also before a migration runs. */
+/** What each connection needs before the schema is made or migrated. */
 private class AppCallback : AndroidSqliteDriver.Callback(AppDatabase.Schema.synchronous()) {
     /** The database of the driver, once it is open. */
     @Volatile
@@ -35,7 +40,12 @@ private class AppCallback : AndroidSqliteDriver.Callback(AppDatabase.Schema.sync
         private set
 
     override fun onConfigure(db: SupportSQLiteDatabase) {
+        checkCipher(db.query("PRAGMA cipher_version").use(Cursor::firstText))
+        // SQLite needs foreign keys turned on per connection; here also before a migration runs.
         db.setForeignKeyConstraintsEnabled(true)
+        // Android's pool sets NORMAL with WAL, and then a commit can be lost with the power. Here a commit is on disk before the radio
+        // says anything (ADR-009). One connection writes, and it is this one.
+        db.execSQL("PRAGMA synchronous = FULL")
         super.onConfigure(db)
     }
 

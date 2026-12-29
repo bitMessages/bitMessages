@@ -40,7 +40,7 @@ class AnnounceTest {
 
     private fun TestScope.settings(): SettingDao {
         val dispatcher = StandardTestDispatcher(testScheduler)
-        val database = AppDatabase((inMemoryDatabaseDriverFactory().create(null) as DriverResult.Ok).driver)
+        val database = AppDatabase((inMemoryDatabaseDriverFactory().create() as DriverResult.Ok).driver)
         return DatabaseDaos.create(database, AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher)).settings
     }
 

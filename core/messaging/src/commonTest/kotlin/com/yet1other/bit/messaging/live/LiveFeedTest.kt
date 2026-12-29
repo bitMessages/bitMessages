@@ -294,7 +294,7 @@ class LiveFeedTest {
      */
     private suspend fun TestScope.replayAfterFlood(known: Boolean, verified: Boolean = false): MeshCounters {
         val dispatcher = StandardTestDispatcher(testScheduler)
-        val database = AppDatabase((inMemoryDatabaseDriverFactory().create(null) as DriverResult.Ok).driver)
+        val database = AppDatabase((inMemoryDatabaseDriverFactory().create() as DriverResult.Ok).driver)
         val daos = DatabaseDaos.create(database, AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher))
         val late = remote(500)
         val id = late.keys.peerId

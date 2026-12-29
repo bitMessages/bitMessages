@@ -60,7 +60,7 @@ import kotlin.time.Duration.Companion.milliseconds
 
 /** Saved messages over a real database: notes and copies stay on this phone; nothing reaches messaging. */
 class SavedMessagesRepositoryTest {
-    private val database = AppDatabase((inMemoryDatabaseDriverFactory().create(null) as DriverResult.Ok).driver)
+    private val database = AppDatabase((inMemoryDatabaseDriverFactory().create() as DriverResult.Ok).driver)
     private val dao = DatabaseDaos.create(
         database,
         AppDispatchers(io = Dispatchers.Unconfined),
