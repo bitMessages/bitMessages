@@ -13,6 +13,14 @@
     <string name="avatar_emoji_label">Эмодзи %1$s</string>
     <string name="avatar_letter_label">Буква %1$s</string>
     <string name="avatar_letter_text">Первая буква вашего имени на выбранном цвете. Она меняется вместе с именем.</string>
+    <!-- For a group (ADR-061). -->
+    <string name="avatar_group_title">Аватар группы</string>
+    <string name="avatar_back_label">Назад без сохранения</string>
+    <string name="avatar_group_preview_label">Аватар группы: %1$s, %2$s</string>
+    <string name="avatar_group_caption_new">Его видят все в группе</string>
+    <string name="avatar_group_caption_default">По умолчанию, создан из номера группы</string>
+    <string name="avatar_group_caption_chosen">Участники увидят его со следующим обновлением группы</string>
+    <string name="avatar_group_letter_text">Первая буква названия группы на выбранном цвете. Она меняется вместе с названием.</string>
     <string name="avatar_use_default">По умолчанию</string>
     <string name="avatar_change_label">Сменить аватар</string>
 

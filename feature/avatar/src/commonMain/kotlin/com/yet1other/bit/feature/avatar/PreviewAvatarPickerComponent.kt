@@ -11,9 +11,10 @@ class PreviewAvatarPickerComponent(
     avatar: Avatar = Avatar.Shape(index = 57, color = 6),
     default: Avatar = avatar,
     nickname: String = "Ruslan",
+    owner: AvatarPickerComponent.Owner = AvatarPickerComponent.Owner.You,
 ) : AvatarPickerComponent {
     override val model: Value<AvatarPickerComponent.Model> = MutableValue(
-        AvatarPickerComponent.Model(nickname, avatarInitial(nickname), avatar, isDefault = avatar == default),
+        AvatarPickerComponent.Model(nickname, avatarInitial(nickname), avatar, isDefault = avatar == default, owner),
     )
 
     override fun onKindClicked(kind: Kind) = Unit

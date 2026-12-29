@@ -9,4 +9,5 @@ internal fun AvatarPickerStore.State.toModel() = AvatarPickerComponent.Model(
     initial = avatarInitial(nickname),
     avatar = avatar,
     isDefault = avatar == default,
+    owner = owner,
 )

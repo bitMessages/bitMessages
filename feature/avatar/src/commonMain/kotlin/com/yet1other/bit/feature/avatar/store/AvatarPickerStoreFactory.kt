@@ -65,6 +65,7 @@ private fun Start.toState() = AvatarPickerStore.State(
     shape = (default as? Avatar.Shape)?.index ?: 0,
     emoji = FIRST_EMOJI,
     color = avatar.color,
+    owner = owner,
 ).with(avatar)
 
 private fun AvatarPickerStore.State.with(avatar: Avatar) = copy(
