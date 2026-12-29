@@ -1,15 +1,22 @@
 package com.yet1other.bit.messaging.sim
 
+import com.yet1other.bit.common.bytes.toBytes
 import com.yet1other.bit.crypto.Fingerprint
+import com.yet1other.bit.crypto.group.GroupChain
 import com.yet1other.bit.crypto.group.GroupEpochKeys
+import com.yet1other.bit.crypto.group.GroupOuter
 import com.yet1other.bit.database.group.GroupPerson
 import com.yet1other.bit.database.group.GroupState
 import com.yet1other.bit.domain.group.GroupChangeResult
 import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.mesh.MeshRouter
+import com.yet1other.bit.mesh.wire.GroupMessage
 import com.yet1other.bit.mesh.wire.PacketType
 import com.yet1other.bit.messaging.MessageId
+import com.yet1other.bit.messaging.group.GroupHead
+import com.yet1other.bit.messaging.group.GroupInner
 import com.yet1other.bit.messaging.group.GroupList
+import com.yet1other.bit.messaging.group.GroupPadding
 import com.yet1other.bit.messaging.inner.GroupPayload
 import com.yet1other.bit.messaging.inner.InnerPayload
 import com.yet1other.bit.testing.SimAir
@@ -292,5 +299,79 @@ class GroupLiarSimTest {
         awaitUntil("both have it") { b.groupTexts() == listOf("still here") && c.groupTexts() == listOf("still here") }
         assertEquals(GroupChangeResult.Done, a.runtime.groups.remove(chat, c.self))
         awaitUntil("C is out") { c.group()!!.membership == GroupState.REMOVED && b.group()!!.revision == 2L }
+    }
+
+    /** Its text is over 72 h old and nowhere any more; the one after it is new. */
+    @Test
+    fun aGapThatNobodyCanFillIsSkippedAndTheTickComes() = runTest(timeout = 4.minutes) {
+        val air = SimAir(backgroundScope, 68) { testScheduler.currentTime }
+        val a = SimNode("A", air, this, 681)
+        val b = SimNode("B", air, this, 682)
+        group(a, b)
+        a.say("one")
+        awaitUntil("B has it") { a.receipt("one") == "1/1" }
+        b.kill()
+        testScheduler.advanceTimeBy(60_000)
+        a.say("gone")
+        testScheduler.advanceTimeBy(75 * 3_600_000L)
+        b.start()
+        awaitUntil("met") { b.self in a.runtime.nearby.value }
+        a.say("new")
+        awaitUntil("B reads it, and A knows", maxMs = 5 * 60_000L) { b.groupTexts() == listOf("one", "new") && a.receipt("new") == "1/1" }
+        val before = a.groupSaid.size + b.groupSaid.size
+        testScheduler.advanceTimeBy(3_600_000)
+        val said = a.groupSaid.size + b.groupSaid.size - before
+        assertTrue(said <= 4, "$said packets in the hour after it")
+        // Nothing is held back in either direction.
+        b.say("back")
+        a.say("and on")
+        awaitUntil("both have both") { a.receipt("and on") == "1/1" && b.receipt("back") == "1/1" }
+        assertEquals(0L to 0L, a.runtime.diagnostics().groups.failures to b.runtime.diagnostics().groups.failures)
+    }
+
+    /** What a member says to be over is over for its own texts, and nobody else's. */
+    @Test
+    fun nobodySaysOfAnotherOneThatItsTextsAreOver() = runTest(timeout = 2.minutes) {
+        val air = SimAir(backgroundScope, 69) { testScheduler.currentTime }
+        val a = SimNode("A", air, this, 691)
+        val b = SimNode("B", air, this, 692)
+        val liar = SimNode("L", air, this, 693)
+        group(a, b, liar)
+        val chat = b.group()!!.chat_id
+        val epoch = liar.epochs().open.single()
+        val index = epoch.byPeer.getValue(a.self)
+        suspend fun seen() = b.groups.seenOfMember(chat, 1, b.epochs().open.single().me)
+        val before = seen()
+        val first = epoch.own.state.at(epoch.own.state.counter + 40)
+        fun lie(n: Int, counters: Map<Int, Long>) {
+            val key = first.at(first.counter + n)
+            val inner = GroupPadding.pad(GroupInner.encode(GroupInner.Have(counters)))
+            liar.mesh.broadcastGroup { stamp ->
+                GroupMessage(
+                    GroupOuter.tag(epoch.tagKey, stamp.timestampMs),
+                    GroupOuter.mask(epoch.headKey, stamp.sender.toBytes(), stamp.timestampMs, stamp.packetId.value.toBytes(), GroupHead(GroupChain.State, key.counter).encode()),
+                    epoch.people.getValue(epoch.me).sender.seal(GroupChain.State, key, inner),
+                )
+            }
+        }
+        lie(0, mapOf(index to 500L))
+        testScheduler.advanceTimeBy(10_000)
+        assertEquals(before, seen())
+        a.say("heard")
+        awaitUntil("B has it") { b.groupTexts() == listOf("heard") }
+
+        // Of itself: too far is nothing, far is once in an hour, and it is hashed in steps.
+        val tooFar = b.runtime.diagnostics().groups.tooFar
+        lie(1, mapOf(epoch.me to 0xFFFF_FFF0))
+        testScheduler.advanceTimeBy(5_000)
+        lie(2, mapOf(epoch.me to 5_000L))
+        testScheduler.advanceTimeBy(10_000)
+        assertEquals(5_000, seen()[epoch.me])
+        lie(3, mapOf(epoch.me to 9_000L))
+        testScheduler.advanceTimeBy(10_000)
+        assertEquals(5_000, seen()[epoch.me])
+        assertEquals(tooFar + 2, b.runtime.diagnostics().groups.tooFar)
+        a.say("still heard")
+        awaitUntil("and on") { b.groupTexts() == listOf("heard", "still heard") }
     }
 }

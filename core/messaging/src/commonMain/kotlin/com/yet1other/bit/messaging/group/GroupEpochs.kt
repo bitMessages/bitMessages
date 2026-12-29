@@ -84,8 +84,15 @@ internal class GroupEpoch(
     var wasRaised = false
     var isStateBehind = false
 
+    /** The next HAVE says up to where nothing of ours can be had any more (§3); and when one last did. */
+    var saysFloor = false
+    var floorAtMs: Long? = null
+
     /** When a far jump was tried last, by author and chain. */
     val jumps = HashMap<Pair<Int, GroupChain>, Long>()
+
+    /** When an author last said that over a turn's worth of its texts is over. */
+    val skips = HashMap<Int, Long>()
 
     /** The last own counter that somebody can have. */
     val lastSaid: Long get() = skipFrom?.minus(1) ?: lastOwn

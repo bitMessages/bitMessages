@@ -131,6 +131,12 @@ interface GroupDao {
     /** In their order. */
     suspend fun packetsAfter(chatId: Long, epoch: Long, author: Int, counter: Long, count: Int): List<PacketsAfter>
 
+    /** The first counter that the oldest packet of [author] here stands for; null without any. */
+    suspend fun firstKept(chatId: Long, epoch: Long, author: Int): Long?
+
+    /** What is missing of [author] up to [counter] is not waited for any more: only its author can say so. False when nothing was missing. */
+    suspend fun skipTo(chatId: Long, epoch: Long, author: Int, counter: Long): Boolean
+
     suspend fun stateCounter(chatId: Long, epoch: Long, counter: Long)
 
     suspend fun details(chatId: Long, messageId: ByteArray): GroupDetails?
@@ -444,6 +450,16 @@ internal class DefaultGroupDao(
 
     override suspend fun packetsAfter(chatId: Long, epoch: Long, author: Int, counter: Long, count: Int) = io {
         rows.packetsAfter(chatId, epoch, author.toLong(), counter, count.toLong()).awaitAsList()
+    }
+
+    override suspend fun firstKept(chatId: Long, epoch: Long, author: Int) = io { rows.firstKept(chatId, epoch, author.toLong()).awaitAsOneOrNull() }
+
+    override suspend fun skipTo(chatId: Long, epoch: Long, author: Int, counter: Long): Boolean = write {
+        val row = epochOf(chatId, epoch)?.takeIf { it.me != author.toLong() } ?: return@write false
+        val here = rows.seenBy(chatId, epoch, author.toLong(), row.me).awaitAsOneOrNull() ?: 0
+        if (counter <= here) return@write false
+        extend(chatId, row, author.toLong(), counter)
+        true
     }
 
     override suspend fun stateCounter(chatId: Long, epoch: Long, counter: Long) = io {

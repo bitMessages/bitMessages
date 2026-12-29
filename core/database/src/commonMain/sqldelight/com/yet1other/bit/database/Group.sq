@@ -585,6 +585,10 @@ SELECT first_counter, counter FROM group_packet WHERE chat_id = ? AND epoch = ? 
 packetsAfter:
 SELECT counter, packet, at, tried FROM group_packet WHERE chat_id = ? AND epoch = ? AND author = ? AND counter > ? ORDER BY counter LIMIT ?;
 
+-- The first counter that this author can still give anybody.
+firstKept:
+SELECT first_counter FROM group_packet WHERE chat_id = ? AND epoch = ? AND author = ? ORDER BY counter LIMIT 1;
+
 waitingPackets:
 SELECT epoch, author, counter, packet, at FROM group_packet WHERE chat_id = ? AND opened = 0 ORDER BY epoch, author, counter LIMIT ?;
 

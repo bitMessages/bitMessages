@@ -262,14 +262,37 @@ internal class GroupTexts(
     suspend fun have(job: GroupJob.Have) {
         val epoch = epochs.epoch(job.chatId, job.epoch) ?: return
         if (epochs.group(job.chatId)?.isMember != true || on.run == null) return
-        val counters = epoch.counters().entries.sortedByDescending { it.value }.take(GroupInner.MAX_HAVE).sortedBy { it.key }.associate { it.toPair() }
-        if (counters.isEmpty()) return
+        // Of this phone itself it says something else: what is over, for who waits for it. Without any entry it says "nothing yet", and the others repeat.
+        val floor = if (epoch.saysFloor) floor(epoch) else 0
+        val counters = (epoch.counters() - epoch.me).entries.sortedByDescending { it.value }.take(GroupInner.MAX_HAVE - 1).associate { it.toPair() } +
+            if (floor > 0) mapOf(epoch.me to floor) else emptyMap()
         // Not in the turn that moved the other chain: that is enough of hashing for one.
         if (epoch.isStateBehind) epochs.skipTo(epoch, GroupChain.State, epoch.own.state.counter + MAX_RAISE)
         epoch.isStateBehind = false
         val key = epochs.take(epoch, GroupChain.State, 1).single()
-        val ciphertext = epoch.people.getValue(epoch.me).sender.seal(GroupChain.State, key, GroupPadding.pad(GroupInner.encode(GroupInner.Have(counters))))
-        if (on.say(epoch.tagKey, epoch.headKey, GroupChain.State, key.counter, ciphertext) is BroadcastResult.Sent) on.count { it.copy(haves = it.haves + 1) }
+        val ciphertext = epoch.people.getValue(epoch.me).sender.seal(GroupChain.State, key, GroupPadding.pad(GroupInner.encode(GroupInner.Have(counters.toList().sortedBy { it.first }.toMap()))))
+        if (on.say(epoch.tagKey, epoch.headKey, GroupChain.State, key.counter, ciphertext) is BroadcastResult.Sent) {
+            on.count { it.copy(haves = it.haves + 1) }
+            epoch.saysFloor = false
+        }
+    }
+
+    /** Up to here nobody can have anything of this phone any more: it is over 72 h old. */
+    private suspend fun floor(epoch: GroupEpoch): Long = on.rows.firstKept(epoch.chatId, epoch.epoch, epoch.me)?.minus(1) ?: epoch.lastSaid
+
+    /** The member with [index] says it of itself. What it wrote before that and is missing here is given up; a lie costs only the liar's own texts. */
+    private suspend fun skip(epoch: GroupEpoch, index: Int, floor: Long) {
+        val steps = floor + 1 - (epoch.others[index] ?: return).content.counter
+        if (steps <= 0) return
+        val now = on.clock.nowMs()
+        if (steps > MAX_JUMP || steps > MAX_STEPS && epoch.skips[index]?.let { now - it < JUMP_EVERY_MS } == true) {
+            none { it.copy(tooFar = it.tooFar + 1) }
+            return
+        }
+        if (steps > MAX_STEPS) epoch.skips[index] = now
+        if (!on.rows.skipTo(epoch.chatId, epoch.epoch, index, floor)) return
+        epochs.isBehind = true
+        planHave(epoch)
     }
 
     /** The member with [index] has [counters]. What it has of others counts for a sync only: it cannot speak for them. */
@@ -283,7 +306,15 @@ internal class GroupTexts(
         }
         val real = minOf(mine, epoch.lastSaid)
         if (real > 0) on.rows.has(epoch.chatId, epoch.epoch, index, mapOf(epoch.me to real))
-        if (real < epoch.lastSaid) on.soon(GroupJob.Repeat(epoch.chatId, epoch.epoch), pause(epoch, 0))
+        if (real < epoch.lastSaid) {
+            on.soon(GroupJob.Repeat(epoch.chatId, epoch.epoch), pause(epoch, 0))
+            val now = on.clock.nowMs()
+            if (epoch.floorAtMs?.let { now - it < FLOOR_EVERY_MS } != true && real < floor(epoch)) {
+                epoch.floorAtMs = now
+                epoch.saysFloor = true
+                planHave(epoch)
+            }
+        }
         onHave(epoch, epoch.people.getValue(index).peer, counters)
     }
 
@@ -329,7 +360,10 @@ internal class GroupTexts(
         if (head.chain == GroupChain.State) {
             epochs.move(epoch, index, GroupChain.State, key.at(head.counter + 1))
             on.soon(GroupJob.Store, STORE_AFTER_MS)
-            if (inner is GroupInner.Have) heard(epoch, index, inner.counters)
+            if (inner is GroupInner.Have) {
+                inner.counters[index]?.let { skip(epoch, index, it) }
+                heard(epoch, index, inner.counters - index)
+            }
             return false
         }
         // After a jump what is between is given up: nobody nearby has it.
@@ -455,6 +489,7 @@ internal class GroupTexts(
         const val MAX_JUMP = 65_536L
         private const val JUMP_EVERY_MS = 3_600_000L
         private const val MAX_RAISE = 1_000L
+        private const val FLOOR_EVERY_MS = 60_000L
         const val DAY_MS = 86_400_000L
 
         /** Packets, and the keys of an epoch after the next one came. */

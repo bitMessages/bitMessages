@@ -47,9 +47,14 @@ internal class GroupSync(private val on: GroupContext, private val texts: () -> 
     /** [peer] said what it has, in the air or in a session. */
     suspend fun heard(epoch: GroupEpoch, peer: PeerId, counters: Map<Int, Long>) {
         val neighbor = near[peer] ?: return
-        val before = neighbor.has.put(epoch.chatId to epoch.epoch, counters)
+        val key = epoch.chatId to epoch.epoch
+        val before = neighbor.has[key]
+        // In the air nobody says how much they wrote themselves: an inventory did.
+        val index = epoch.byPeer[peer]
+        val now = if (index != null && index !in counters) counters + listOfNotNull(before?.get(index)?.let { index to it }) else counters
+        neighbor.has[key] = now
         if (!hasMore(neighbor, epoch)) return
-        if (before != counters) neighbor.tries = 0
+        if (before != now) neighbor.tries = 0
         on.soon(GroupJob.Sync(peer, answer = false), on.between(3_000, 5_000))
     }
 

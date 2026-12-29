@@ -30,7 +30,7 @@ A signed broadcast (header 30 B, signature 64 B). Payload:
 | 0x01 | TEXT | content | `81` sentAt(8), `82` text, `03` replyTo(16), `04` part(2: index, count 2..6) |
 | 0x81 | JOINED | content | `81` sentAt(8) |
 | 0x82 | LEFT | content | `81` sentAt(8) |
-| 0x83 | HAVE | state | `81` entries: index(1) counter(4) for each author |
+| 0x83 | HAVE | state | `81` entries: index(1) counter(4) for each author; the sender's own index: see below |
 
 - Every content kind may have `06` skipped(2 B, 1..1 040): the so many counters before this packet were never used (§3, start). Receivers count them as had.
 - **Unknown kind:** counted as had. Below 0x80 it is content and shown as "needs update"; from 0x80 on it is skipped in silence. An inner part that does not decode counts as had
@@ -41,6 +41,8 @@ A signed broadcast (header 30 B, signature 64 B). Payload:
   message the id of another one's, which would make phones that lack the other one drop it.
 - **HAVE** speaks only of the epoch it is encrypted in. The counter is the one up to which nothing is missing. Up to 24 authors fit 256 B, 75 fit 512 B, 177 fit 1 024 B; with more authors
   the ones that changed go first. Of two HAVEs of one member the higher state counter wins. A counter in it never goes down.
+- **In a HAVE the entry of its own sender** says something else: "nothing of mine up to this counter can be had any more". Left out when nobody needs it. Without any entry a HAVE says "nothing yet".
+  In SYNC_INVENTORY the own entry is what this phone wrote, as for everybody.
 - **A HAVE is a flood and ends after 7 relays**, while texts go on from neighbor to neighbor (§5): "Delivered to N" can stay lower than the truth. Not healed in this version; later a phone could hand on the last HAVE packet
   of each member in SYNC_DATA, without a new layout.
 
@@ -74,6 +76,9 @@ A signed broadcast (header 30 B, signature 64 B). Payload:
 - **At most 1 024 steps** from that place. A counter beyond it is dropped and counted; it comes again by sync, which goes in the order of the counters. Hashing starts only after the signature
   held, and nothing is stored before the AEAD opens. A member that lies costs 1 024 HMACs for each packet, and its share is 2 packets a second.
 - A gap older than 72 h is given up: the chain moves behind it, to the oldest packet of that author that is here.
+- **A gap that nobody can fill.** Somebody away for over 72 h lacks text 5, which is nowhere any more, and gets text 6. When a HAVE stops below the oldest own packet that is still kept, its author puts that place into its next
+  HAVE, at most once a minute. Receivers count everything of this author up to there as had, and the tick for text 6 comes. Only the author can say it, so a lie costs only the liar's own texts. More than 65 536 ahead is ignored, more than
+  1 024 at most once an hour. The price: for text 5 too the author now hears "had", as with every gap that is given up.
 - **One far jump.** Who was away for more than 72 h while an author wrote over 1 024 texts finds the missing ones in no cache, and would never reach the next one, above all when the creator is
   gone and no new epoch comes. So with a gap that was given up, or an author not heard for 72 h, one packet may be up to 65 536 steps ahead: at most once an hour for each author, on a background dispatcher, stored only if the AEAD opens.
 - **Own chain:** the key 16 steps ahead is in the key store before the first of the 16 counters is used. Then one transaction with text, counter and ciphertext, then the radio. A repeat sends the

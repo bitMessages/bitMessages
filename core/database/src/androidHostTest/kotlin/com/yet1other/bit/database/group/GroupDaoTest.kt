@@ -297,6 +297,31 @@ class GroupDaoTest {
     }
 
     @Test
+    fun whatAnAuthorCallsOverIsSkippedUpToWhatIsHere() = runTest {
+        val daos = daos()
+        val chat = daos.group()
+        daos.hear(chat, 1, author = 1, counter = 1, at = 100)
+        daos.hear(chat, 6, author = 1, counter = 6, at = 200)
+        assertEquals(1, daos.groups.firstKept(chat, 1, author = 1))
+        assertEquals(null, daos.groups.firstKept(chat, 1, author = 0))
+        assertTrue(daos.groups.skipTo(chat, 1, author = 1, counter = 5))
+        assertEquals(6, daos.here(chat, 1))
+        assertFalse(daos.groups.skipTo(chat, 1, author = 1, counter = 6), "nothing is missing")
+        assertFalse(daos.groups.skipTo(chat, 1, author = 0, counter = 50), "not of this phone")
+        assertFalse(daos.groups.skipTo(chat, 9, author = 1, counter = 50), "no such epoch")
+    }
+
+    @Test
+    fun theNinthEpochGoesWhenItIsMade() = runTest {
+        val daos = daos()
+        val chat = daos.group(size = 2)
+        for (n in 2L..9) daos.groups.change(chat, list(listOf(person(0), person(1)), revision = n, epoch = n), emptySet(), emptyList(), nowMs = n)
+        assertEquals(listOf(ClosedEpoch(chat, 1)), daos.groups.closeOld(chat))
+        assertEquals((9L downTo 2).toList(), daos.groups.epochsWithKeys().map { it.epoch })
+        assertEquals(emptyList(), daos.groups.closeOld(chat))
+    }
+
+    @Test
     fun anOldEpochClosesAndItsReceiversStay() = runTest {
         val daos = daos()
         val chat = daos.group(size = 3)
