@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -48,6 +49,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.yet1other.bit.resources.AppTokens
 import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.ic_arrow_back
 import kotlinx.coroutines.launch
@@ -150,7 +152,7 @@ internal fun DetailsTile(icon: DrawableResource, text: String, label: String, on
 
 /** A card with one thing to know; with [onClick] it is a button. */
 @Composable
-internal fun DetailsNote(icon: DrawableResource, title: String, text: String, onClick: (() -> Unit)? = null, iconModifier: Modifier = Modifier) {
+internal fun DetailsNote(icon: DrawableResource, title: String, text: String, onClick: (() -> Unit)? = null) {
     val color = MaterialTheme.colorScheme.onSurfaceVariant
     Row(
         modifier = Modifier
@@ -162,7 +164,7 @@ internal fun DetailsNote(icon: DrawableResource, title: String, text: String, on
             .padding(horizontal = 16.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(24.dp),
     ) {
-        Icon(painterResource(icon), contentDescription = null, tint = color, modifier = Modifier.padding(start = 8.dp, top = 2.dp).then(iconModifier))
+        Icon(painterResource(icon), contentDescription = null, tint = color, modifier = Modifier.padding(start = 8.dp, top = 2.dp).width(AppTokens.Size.icon))
         Column {
             Text(title, style = MaterialTheme.typography.bodyLarge)
             Text(text, style = MaterialTheme.typography.bodyMedium, color = color)
