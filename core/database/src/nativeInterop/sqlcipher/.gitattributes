@@ -1,0 +1,4 @@
+# Made by update.sh: no diffs, no whitespace checks, not counted as our code.
+sqlite3.c -diff -whitespace linguist-vendored
+sqlite3.h -diff -whitespace linguist-vendored
+LICENSE.md -whitespace linguist-vendored
