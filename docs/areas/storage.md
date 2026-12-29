@@ -164,3 +164,5 @@ Older notes on schemas 6 to 8 are in `app.md`.
   says 0, then the keys go, and at a start every key entry without such a row goes too. A query that lists group rows must leave out the authors in `blocked_peer`; one
   that counts what is here must not. "Delivered" is counted from `group_seen` at each read, 1.5 ms for a window of 200 messages with 50 members.
 - 2026-12-27 (groups): who had joined or left when a text was sent is told by (epoch, own counter), never by a time: a clock that went back would lose receivers.
+- 2026-12-27 (groups, review): an epoch closes in two places, the hourly sweep and `closeOld` after a new one; both through one `close`. In `packetsBefore` only opened packets count: the counter of one that was
+  not opened is only what somebody wrote. `skipTo` moves what is here past a gap, on the word of the author alone.

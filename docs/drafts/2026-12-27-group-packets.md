@@ -87,7 +87,7 @@ A signed broadcast (header 30 B, signature 64 B). Payload:
   out either, are encrypted anew under later counters (and get other ids); the first of them, or the next own packet, names all counters from the deleted text on as `skipped`. When a later text went out
   already, or over 1 040 counters would be skipped, the deleted text goes out all the same: a gap nobody can name would hold up the ticks of everything after it for 72 h.
 - **The next own counter after a start** is the highest of: the reserved one, the last own one in the database + 1, and what HAVEs of members say of us + 1. A key store that is older than the database (restored, or a
-  write that did not reach the disk) must never encrypt a second text with one key. A chain that is behind is hashed forward. A HAVE may move it by at most 1 024, once for each epoch and start: a member that
+  write that did not reach the disk) must never encrypt a second text with one key. A write that threw may be there all the same: its counters are never given out again, but skipped. A chain that is behind is hashed forward. A HAVE may move it by at most 1 024, once for each epoch and start: a member that
   lies costs us that much and no more.
 
 ## 4. The list, signed by the creator
@@ -112,11 +112,17 @@ Taken only from the creator's own session: 0x30, 0x31. From a joined member of t
 
 - **0x31 has three uses:** members changed (K, base, added, removed), renamed (base, name, no K), **you are out** (no base and no K). The last one is how a removed phone hears of it; its signature proves it.
 - A phone applies a change to its own list and compares `listHash`. If the base is not its revision or the hash differs, it stores nothing and answers 2; then the creator sends 0x30, which a member takes without a question.
+- **A list follows the one that is here:** index and `since` that are known must have the same keys, fingerprint and name, and a stay that ended does not come back; somebody new has a `since` above the
+  revision that is here. Otherwise the list is refused, as what the creator signed would differ from what the phone goes on using.
+- **What an answer of a member can cost the creator:** "send me the whole list" is followed once in 5 min for each person. An answer with a higher revision makes a new epoch only from somebody who joined, once an
+  hour for each. A "declined" with a revision below their `since` is from before they were added again: confirmed, nothing else.
+- **Before Join** a phone takes a changed list once in 10 s and writes no lines but the question. The ninth epoch goes when a new one comes, not only at the sweep.
+- **A blocked creator** is not heard about a group this phone is not in, also one it was taken out of.
 - 0x30, 0x31 and 0x34 are confirmed with DELIVERY_ACK of their eventId, after they are stored. The creator goes on by the state of each person ("has revision n"), so several changes to
   somebody who is away become one message.
 - Who comes back after `K` was erased: the creator makes a new epoch, at most one in an hour for this reason.
 - Sizes: an entry is at most 102 B, 50 members 5.1 KB in 6 fragments. A change with one person is one packet of 512 B.
-- SYNC_DATA goes in the order of the counters. A packet in it is checked as one from the air, except for the 15 min; older than 72 h is dropped. Not acked: what is missing shows in the next inventory.
+- SYNC_DATA goes in the order of the counters, and begins behind the author where the last answer to this phone was full: a gap that stays would fill every one. A packet in it is checked as one from the air, except for the 15 min; older than 72 h is dropped. Not acked: what is missing shows in the next inventory.
 
 **moreFeatures bit 10** (`PeerCapabilities.GROUPS = 0x40000`): "0x20 as here and 0x30 to 0x34". Only people whose last handshake had it can be invited; the bits of it are stored with the peer. GROUP_ACK 0x21 is not used and stays reserved.
 
@@ -125,7 +131,7 @@ Taken only from the creator's own session: 0x30, 0x31. From a joined member of t
 | Attack or fault | Stopped by |
 |---|---|
 | A former member plays an old list | 0x30 and 0x31 only from the creator's session, and the revision must be higher than the stored one |
-| Two epochs or two lists with one number | the first one stays: same revision, another signature content: dropped, counted, answer 2 |
+| Two epochs or two lists with one number | the first one stays: same revision, another signature content: dropped, counted, answer 2 at most once an hour |
 | The creator's phone from an older state | its lower revision gets answer 2 with ours; it goes on from the highest it hears. Only an answer of a member in its list counts, and one step of at most 1 000 |
 | The creator's phone set up from nothing | another identity, so another person: the group stays as it is |
 | A member claims another one's index | there is no index to claim |
@@ -135,7 +141,7 @@ Taken only from the creator's own session: 0x30, 0x31. From a joined member of t
 | An invitation without you, with you twice, with you as creator | malformed: your fingerprint must be there once, not at index 0; no fingerprint, peer id or index twice; the creator of the session is index 0; every key 32 B |
 | Garbage list | at most 255 entries; the size is checked before anything is read; nothing is stored before the signature holds |
 | Many invitations | at most 20 open ones, 3 of one creator; from a blocked person none |
-| Declined and asked again | the answer is kept with your `since`: a later list with the same `since` does not ask, being added anew does |
+| Declined and asked again | the answer is kept with your `since` (of the newest 500 groups): a later list with the same `since` does not ask, being added anew does |
 | Huge counters, floods | 1 024 steps, the sender's share, at most 10 000 stored packets of a group (about 10 MB, the oldest go), 1 000 before Join |
 | A wrong "what I have" | it can only hurt the liar: others stop repeating to it. It says nothing about third persons |
 
