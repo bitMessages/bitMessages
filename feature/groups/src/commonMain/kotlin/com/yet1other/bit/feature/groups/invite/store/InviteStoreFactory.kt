@@ -19,11 +19,16 @@ import kotlinx.coroutines.launch
 @Inject
 internal class InviteStoreFactory(private val storeFactory: StoreFactory, private val groups: GroupRepository) {
 
-    /** [group]: null for a new one. */
-    fun create(group: ChatId?): InviteStore =
+    /** [group]: null for a new one. [saved]: who of them still can be in it is asked anew, as [InviteStore.State.candidates] come. */
+    fun create(group: ChatId?, saved: InviteStore.Saved? = null): InviteStore =
         object : InviteStore, Store<InviteStore.Intent, InviteStore.State, InviteStore.Label> by storeFactory.create(
             name = "InviteStore",
-            initialState = InviteStore.State(isNew = group == null, room = if (group == null) GroupLimits.MAX_MEMBERS - 1 else 0),
+            initialState = InviteStore.State(
+                isNew = group == null,
+                name = saved?.name.orEmpty(),
+                selected = saved?.selected.orEmpty(),
+                room = if (group == null) GroupLimits.MAX_MEMBERS - 1 else 0,
+            ),
             bootstrapper = SimpleBootstrapper(InviteStore.Action.Observe),
             executorFactory = { ExecutorImpl(group) },
             reducer = ReducerImpl,

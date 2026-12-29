@@ -26,7 +26,7 @@ internal class DefaultInviteComponent(
     private val onOutput: (Output) -> Unit,
 ) : InviteComponent, ComponentContext by componentContext {
 
-    private val store = instanceKeeper.getStore { storeFactory.create(group) }
+    private val store = instanceKeeper.getStore { storeFactory.create(group, stateKeeper.consume(KEY, InviteStore.Saved.serializer())) }
 
     override val model: Value<InviteComponent.Model> = store.asValue().map { it.toModel() }
 
@@ -39,6 +39,7 @@ internal class DefaultInviteComponent(
     }
 
     init {
+        stateKeeper.register(KEY, InviteStore.Saved.serializer()) { InviteStore.Saved(store.state.name, store.state.selected) }
         coroutineScope().launch { store.labels.collect { if (it is InviteStore.Label.Done) onOutput(Output.Done(it.chat)) } }
     }
 
@@ -51,6 +52,10 @@ internal class DefaultInviteComponent(
     override fun onDoneClicked() = store.accept(InviteStore.Intent.Finish)
 
     override fun onCloseClicked() = onOutput(Output.Closed)
+
+    private companion object {
+        const val KEY = "invite"
+    }
 }
 
 @Inject

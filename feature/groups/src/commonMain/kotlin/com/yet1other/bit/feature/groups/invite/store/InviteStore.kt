@@ -4,6 +4,7 @@ import com.arkivanov.mvikotlin.core.store.Store
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.group.GroupCandidate
 import com.yet1other.bit.domain.peer.PeerId
+import kotlinx.serialization.Serializable
 
 internal interface InviteStore : Store<InviteStore.Intent, InviteStore.State, InviteStore.Label> {
 
@@ -26,6 +27,10 @@ internal interface InviteStore : Store<InviteStore.Intent, InviteStore.State, In
         /** The group is being made or changed: nothing else happens meanwhile. */
         val working: Boolean = false,
     )
+
+    /** What outlives the process: typed and chosen, not what was searched for. */
+    @Serializable
+    data class Saved(val name: String, val selected: Set<PeerId>)
 
     sealed interface Label {
         data class Done(val chat: ChatId) : Label

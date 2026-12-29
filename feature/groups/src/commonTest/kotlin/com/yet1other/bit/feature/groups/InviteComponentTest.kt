@@ -5,6 +5,7 @@ import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.destroy
 import com.arkivanov.essenty.lifecycle.resume
+import com.arkivanov.essenty.statekeeper.StateKeeperDispatcher
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.group.CreateGroupResult
@@ -51,8 +52,37 @@ class InviteComponentTest {
         Dispatchers.resetMain()
     }
 
-    private fun page(group: ChatId? = null) =
-        DefaultInviteComponentFactory(InviteStoreFactory(DefaultStoreFactory(), groups))(DefaultComponentContext(lifecycle), group) { outputs += it }
+    private fun page(group: ChatId? = null, keeper: StateKeeperDispatcher = StateKeeperDispatcher()) =
+        DefaultInviteComponentFactory(InviteStoreFactory(DefaultStoreFactory(), groups))(DefaultComponentContext(lifecycle, keeper), group) { outputs += it }
+
+    @Test
+    fun theNameAndTheChoiceOutliveTheProcess() {
+        groups.candidates.value = listOf(GroupCandidate(ALEX, reachable = true), GroupCandidate(SAM, reachable = true))
+        val before = StateKeeperDispatcher()
+        page(keeper = before).apply {
+            onNameChanged("Camp B")
+            onQueryChanged("sa")
+            onPersonClicked(ALEX.id)
+            onPersonClicked(SAM.id)
+        }
+
+        groups.candidates.value = listOf(GroupCandidate(SAM, reachable = true)) // Alex was blocked.
+        val again = page(keeper = StateKeeperDispatcher(before.save()))
+        assertEquals("Camp B" to "", again.model.value.name?.text to again.model.value.query)
+        assertEquals(1, again.model.value.selected)
+        again.onDoneClicked()
+        assertEquals(listOf("create Camp B [7C41]"), groups.calls)
+    }
+
+    @Test
+    fun whoWasChosenToBeAddedOutlivesTheProcess() {
+        groups.group.value = Group(GroupSummary("Camp B", members = 3, reachable = 0, membership = GroupMembership.Member, colorIndex = 3), yours = true, members = emptyList())
+        groups.candidates.value = people(3)
+        val before = StateKeeperDispatcher()
+        page(ChatId(9), before).onPersonClicked(PeerId(2L shl 48))
+        page(ChatId(9), StateKeeperDispatcher(before.save())).onDoneClicked()
+        assertEquals(listOf("add [0002]"), groups.calls)
+    }
 
     private fun people(count: Int) = (1..count).map { GroupCandidate(peer(it.toLong(), "Sam$it"), reachable = false) }
 
