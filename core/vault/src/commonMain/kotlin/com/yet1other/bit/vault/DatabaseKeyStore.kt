@@ -68,11 +68,12 @@ internal class DefaultDatabaseKeyStore(
 
     override suspend fun readOrMake(): DatabaseKeyState {
         val stored = read()
-        if (stored is DatabaseKeyState.Present || stored == DatabaseKeyState.Unavailable) return stored
-        val key = random.next(KEY_SIZE)
+        if (stored == DatabaseKeyState.Unavailable) return stored
         return try {
-            store.put(ENTRY, key.toHex())
-            DatabaseKeyState.Present(key)
+            val present = stored as? DatabaseKeyState.Present ?: DatabaseKeyState.Present(random.next(KEY_SIZE)).also { store.put(ENTRY, it.key.toHex()) }
+            // After an erase in this process KSafe may still have a platform key in memory that is gone. What it encrypts with that nobody reads after
+            // the next start, so no database is made with it; that start finds a damaged entry and makes a new key.
+            if (platform.exists()) present else DatabaseKeyState.Unavailable.also { Log.w(TAG, "the platform key of the database key is gone") }
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -118,13 +119,19 @@ class KeyNotErased(val platformKeyLeft: Boolean, cause: Throwable) :
     Exception(if (platformKeyLeft) "the platform key of the database key is left" else "the store of the database key is not emptied", cause)
 
 /** The keys that KSafe made in the Keystore or the Keychain for one store. */
-internal fun interface PlatformKeys {
+internal interface PlatformKeys {
+    /** Whether the one is there that KSafe encrypts the entries of the store with. Throws when that cannot be told. */
+    fun exists(): Boolean
+
     /** Deletes them and looks again. Throws when one is left, or when that cannot be told. */
     fun destroy()
 }
 
 /** The start of the names of those keys, as KSafe 3.3.2 makes them (`KSafeAliasFormat`): a new version must be compared with it. */
 internal fun platformKeyPrefix(file: String): String = "eu.anifantakis.ksafe.$file."
+
+/** The whole name of the one that encrypts the entries (`KSafeReservedKeys.MASTER`). The store never changes its keys, so it has no generation in it. */
+internal fun platformKeyName(file: String): String = platformKeyPrefix(file) + "__ksafe_master__"
 
 /**
  * The key step of the wipe (§6.6): the key of the database first, then the identity and the keys of the groups. Both are tried, and the first refusal
