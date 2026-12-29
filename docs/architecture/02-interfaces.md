@@ -177,12 +177,7 @@ interface SessionManager : StateOwner<SessionsState, SessionEvent> {
     val peerState: StateFlow<Map<PeerId, PeerState>>
 }
 
-interface GroupKeyManager {
-    suspend fun create(name: String, members: List<PeerId>): GroupResult      // ≤ 16 members (ADR-024)
-    suspend fun rotate(group: GroupId, removed: Set<PeerId>): GroupResult     // new epoch; updates go through Outbox
-    fun encrypt(group: GroupId, plaintext: ByteArray): GroupCiphertext        // sender ratchet step, padding 256/512
-    fun decrypt(packet: GroupCiphertext): GroupOpenResult                     // current or previous epoch only
-}
+// Groups: GroupRepository in core:domain/group; the engine is `Groups` in :core:messaging (ADR-061, 05-group-packets).
 
 interface VerificationService {
     val myQr: Flow<QrPayload>                          // new one-time value every 30 s

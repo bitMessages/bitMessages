@@ -153,7 +153,7 @@ stateDiagram-v2
 
 | Epoch state | UI (C4, C8) |
 |---|---|
-| Active | normal chat; member list "8 of 16 members · 4 in area" |
+| Active | normal chat; title "8 members · 4 in reach" |
 | Rotating | member list note "A removed member loses access after the key changes. Other members get the new key when they meet." |
 | Grace | invisible; old-epoch messages still decrypt |
 | Dormant | "This group is out of range": text waits, photos not sent; group in Recent / Out of range, history kept 7 days |
