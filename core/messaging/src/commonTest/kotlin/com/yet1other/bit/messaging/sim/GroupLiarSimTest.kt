@@ -20,6 +20,7 @@ import com.yet1other.bit.messaging.group.GroupList
 import com.yet1other.bit.messaging.group.GroupPadding
 import com.yet1other.bit.messaging.inner.GroupPayload
 import com.yet1other.bit.messaging.inner.InnerPayload
+import com.yet1other.bit.protocol.PeerCapabilities
 import com.yet1other.bit.testing.SimAir
 import com.yet1other.bit.transport.LinkId
 import com.yet1other.bit.transport.PeerId
@@ -419,7 +420,7 @@ class GroupLiarSimTest {
     fun aBuildWithoutTheScreensGetsNoInvitation() = runTest(timeout = 2.minutes) {
         val air = SimAir(backgroundScope, 71) { testScheduler.currentTime }
         val a = groupNode("A", air, this, 711)
-        val b = SimNode("B", air, this, 712)
+        val b = SimNode("B", air, this, 712, capabilities = PeerCapabilities(PeerCapabilities.SUPPORTED.features and PeerCapabilities.GROUPS.inv()))
         a.start()
         b.start()
         a.send(a.chatWith(b), "hello")
