@@ -177,7 +177,7 @@
 - 2026-12-29: a notification of a group is answered only while you are a member; `MessageActions` checks it once more. An invitation has a text and no actions.
 - 2026-12-29: a seeded group in a test database needs your real fingerprint in its list, or the core throws at the first change of the group.
 - 2026-12-29: `FloatingTitlePill` keeps the words of its second line at large text.
-- 2026-12-29: Decompose gives the back callbacks of everything inside panels or a slot one more priority than the default, so a slot beside panels loses Back to an open search of a chat. A page over panels needs its own `BackCallback` with a higher priority, and the same one in `AppPageSlot(backPriority)`.
+- 2026-12-29: Decompose gives the back callbacks of everything inside panels or a slot one more priority than the default, so a slot beside panels loses Back to an open search of a chat. A page over panels needs its own `BackCallback` with a higher priority.
 - 2026-12-29: `AppPageSlot` outside `AppChildPanels` does not know about two panes: provide `LocalTwoPanes` there.
 - 2026-12-29: a dialog that is restored is drawn before the header of its chat: what its words need goes in its config.
 - 2026-12-29: `openChat` of the Chats panel closes the invitation and the question before leaving.
@@ -187,6 +187,11 @@
 - 2026-12-29: `feature:verify` also has `scan/ScanCodeComponent`: a code of anybody near, `scan(text, expected = null)`, as the step Scan QR code of the New message sheet. Its texts name nobody before `ScanStep.Waiting` or an end says whose code it was. Its Cancel and Back leave the step; only Try again goes to the camera.
 - 2026-12-29: the parts of the verify page are in `screens/verify` (`CameraParts`, `VerifySteps`) with neutral parameters, for the page and the scan step. A UI test cannot show the camera while it is allowed: "LocalInteropContainer not provided".
 - 2026-12-29: on Android the camera goes about 3 s after Home, with `onStop` and CameraX's own delay; a step that is left lets it go at once.
+- 2026-12-29: A sheet, a dialog and a menu are windows over the app's own, so nothing that `RootContent` draws can cover them. While C11 is open the stack is out of the composition (a `SaveableStateHolder` brings its places back). An effect of a screen does not run then: what must go on under C11 belongs in a component.
+- 2026-12-29: The core finishes a write even when the component that asked is gone. A sheet that is storing therefore waits with Close (`closed`) and its owner says the result; its scrim calls the component, never the slot. A route to another screen still ends it at once: a group being made then only appears in the list.
+- 2026-12-29: On two panes the list stays resumed beside a chat, so a countdown to the wipe is not stopped by the lifecycle. `DefaultChatsPanelComponent.stopsCountdown` watches the slots of the other panes; add a new slot there.
+- 2026-12-29: Decompose's `stackAnimation` refuses touches while it runs. A press by a screen reader still reaches the page that leaves, so an owner of steps ignores a step that is not the active one.
+- 2026-12-29: `GroupRepository.group` is null both for no group and while the keys cannot be read. `ChatRepository.chat` is null only when the chat is gone.
 
 ## Open items
 - 2026-12-26: Open: an app that is left before its first frame gets no service (Android refuses), and the mesh still starts and is frozen with its radio on. With work in the background off, core:data could help: in the 30 s after a leave the wish is Keep, not Run.
