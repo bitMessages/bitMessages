@@ -22,6 +22,9 @@ interface InvitationComponent {
 
     fun onDeclineClicked()
 
+    /** "Block Sam", [Model.inviter]: the chat asks, and the invitation goes with a yes. */
+    fun onBlockClicked()
+
     /** Leaves the chat; the only thing to do once it is [Model.gone]. */
     fun onCloseClicked()
 
@@ -43,8 +46,14 @@ interface InvitationComponent {
 
     data class Person(val id: PeerId, val name: PeerName, val avatar: Avatar, val verified: Boolean, val joined: Boolean)
 
+    sealed interface Output {
+        /** Declined, or closed after it was taken back. */
+        data object Closed : Output
+
+        data class Block(val person: Person) : Output
+    }
+
     fun interface Factory {
-        /** [onClosed]: declined, or closed after it was taken back. */
-        operator fun invoke(componentContext: ComponentContext, chat: ChatId, onClosed: () -> Unit): InvitationComponent
+        operator fun invoke(componentContext: ComponentContext, chat: ChatId, onOutput: (Output) -> Unit): InvitationComponent
     }
 }

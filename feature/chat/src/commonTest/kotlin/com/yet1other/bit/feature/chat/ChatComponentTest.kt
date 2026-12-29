@@ -577,6 +577,23 @@ class ChatComponentTest {
     }
 
     @Test
+    fun blockingWhoInvitesTakesTheInvitationAway() {
+        group(GroupMembership.Invited)
+        val chat = chat()
+        assertNotNull(chat.invitation()).onBlockClicked()
+        val question = assertNotNull(chat.blockDialog())
+        assertEquals(PeerName("Alex", "371C"), question.model.value.name)
+        question.onCancelClicked()
+        assertEquals(emptyList(), groups.answers)
+
+        assertNotNull(chat.invitation()).onBlockClicked()
+        assertNotNull(chat.blockDialog()).onBlockClicked()
+        assertEquals(listOf(alex.id to true), blocks.asked)
+        assertEquals(listOf("decline"), groups.answers)
+        assertEquals(listOf<ChatComponent.Output>(ChatComponent.Output.Back), outputs)
+    }
+
+    @Test
     fun anAnswerThatIsNotStoredCanBeGivenAgain() {
         group(GroupMembership.Invited)
         groups.fails = true

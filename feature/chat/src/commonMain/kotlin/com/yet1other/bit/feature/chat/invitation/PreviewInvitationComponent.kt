@@ -26,6 +26,7 @@ class PreviewInvitationComponent(gone: Boolean = false, private val onClosed: ()
 
     override fun onJoinClicked() = Unit
     override fun onDeclineClicked() = onClosed()
+    override fun onBlockClicked() = Unit
     override fun onCloseClicked() = onClosed()
 
     private fun person(nickname: String, code: Long, verified: Boolean = false, joined: Boolean = true): Person {

@@ -302,8 +302,15 @@ internal class DefaultChatComponent(
         serializer = null,
         key = "InvitationSlot",
         handleBackButton = false,
-        childFactory = { _, context -> invitation(context, chat) { onOutput(Output.Back) } },
+        childFactory = { _, context -> invitation(context, chat, ::onInvitationOutput) },
     )
+
+    private fun onInvitationOutput(output: InvitationComponent.Output) {
+        when (output) {
+            InvitationComponent.Output.Closed -> onOutput(Output.Back)
+            is InvitationComponent.Output.Block -> dialogNavigation.activate(DialogConfig.Block(output.person.id, output.person.name.nickname))
+        }
+    }
 
     /** Came before the header, so before it is known what this chat takes: the app may have been ended while the camera was open. */
     private var early = emptyList<PickedPhoto>()
@@ -571,10 +578,13 @@ internal class DefaultChatComponent(
                 blockPeer(context, config.peer, config.nickname) { output ->
                     dialogNavigation.dismiss()
                     when (output) {
-                        BlockPeerComponent.Output.Blocked ->
-                            if (config.peer != store.state.header?.peer?.id) {
+                        BlockPeerComponent.Output.Blocked -> {
+                            // Nothing is told to somebody who is blocked, and the next invitation of theirs does not come.
+                            val invitation = invitationSlot.value.child?.instance
+                            if (invitation != null) invitation.onDeclineClicked() else if (config.peer != store.state.header?.peer?.id) {
                                 ownNotices.tryEmit(Notice.Blocked(config.peer, PeerName(config.nickname, config.peer.code)))
                             }
+                        }
                         BlockPeerComponent.Output.NotSaved -> ownNotices.tryEmit(Notice.NotSaved)
                         BlockPeerComponent.Output.Cancelled -> Unit
                     }

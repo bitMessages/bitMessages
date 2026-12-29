@@ -38,6 +38,7 @@ import com.yet1other.bit.resources.AppTokens
 import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.groups_receipts_delivered
 import com.yet1other.bit.resources.groups_receipts_missing
+import com.yet1other.bit.resources.groups_receipts_note
 import com.yet1other.bit.ui.common.AppModalBottomSheet
 import com.yet1other.bit.ui.common.AvatarSize
 import com.yet1other.bit.ui.common.PeerAvatar
@@ -114,6 +115,14 @@ private fun MessageInfoBody(model: MessageInfoComponent.Model) {
                 ReceiptsHeader(stringResource(if (delivered) Res.string.groups_receipts_delivered else Res.string.groups_receipts_missing), people.size)
                 people.forEach { key(it.id) { ReceiptRow(it) } }
             }
+        }
+        if (model.receipts.isNotEmpty()) {
+            Text(
+                text = stringResource(Res.string.groups_receipts_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp),
+            )
         }
     }
 }
