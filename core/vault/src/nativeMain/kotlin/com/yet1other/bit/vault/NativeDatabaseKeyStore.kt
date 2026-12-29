@@ -30,9 +30,9 @@ import platform.Security.kSecMatchLimitAll
 import platform.Security.kSecReturnAttributes
 
 /** One per process, as [nativeSecretStore]. */
-fun nativeDatabaseKeyStore(random: RandomBytes): DatabaseKeyStore = DatabaseKeyStore(
-    KSafe(fileName = DatabaseKeyStore.FILE),
-    PlatformKeys { destroyKeychainKeys(platformKeyPrefix(DatabaseKeyStore.FILE)) },
+fun nativeDatabaseKeyStore(random: RandomBytes): DatabaseKeyStore = DefaultDatabaseKeyStore(
+    KSafe(fileName = DefaultDatabaseKeyStore.FILE),
+    PlatformKeys { destroyKeychainKeys(platformKeyPrefix(DefaultDatabaseKeyStore.FILE)) },
     random,
 )
 

@@ -27,16 +27,32 @@ sealed interface DatabaseKeyState {
  * The key of the encrypted database, in a KSafe store of its own (ADR-006 §3): the wipe destroys the platform key that encrypts it, and then nothing can
  * read the database any more, also not a copy of its file.
  */
-class DatabaseKeyStore internal constructor(
+interface DatabaseKeyStore {
+    suspend fun read(): DatabaseKeyState
+
+    /**
+     * The key for a new database: the one that is stored, else a new one, stored before this returns. **Only when there is no `app.db`**: over a file
+     * that is there, a new key would lose it. A damaged entry is replaced, since nothing is encrypted with it. Never [DatabaseKeyState.Absent].
+     */
+    suspend fun readOrMake(): DatabaseKeyState
+
+    /**
+     * Destroys the store and the platform keys behind it, the wipe's crypto-erase. Returns only when both are gone, else it throws [KeyNotErased]; done
+     * again it goes on with what is left.
+     */
+    suspend fun erase()
+}
+
+internal class DefaultDatabaseKeyStore(
     private val store: SecretStore,
     private val clear: suspend () -> Unit,
     private val platform: PlatformKeys,
     private val random: RandomBytes,
-) {
-    internal constructor(ksafe: KSafe, platform: PlatformKeys, random: RandomBytes) :
+) : DatabaseKeyStore {
+    constructor(ksafe: KSafe, platform: PlatformKeys, random: RandomBytes) :
         this(KSafeSecretStore(ksafe), { ksafe.clearAll() }, platform, random)
 
-    suspend fun read(): DatabaseKeyState = try {
+    override suspend fun read(): DatabaseKeyState = try {
         when (val stored = store.get(ENTRY)) {
             null -> DatabaseKeyState.Absent
             else -> parse(stored)?.let(DatabaseKeyState::Present) ?: DatabaseKeyState.Damaged
@@ -50,11 +66,7 @@ class DatabaseKeyStore internal constructor(
         DatabaseKeyState.Unavailable
     }
 
-    /**
-     * The key for a new database: the one that is stored, else a new one, stored before this returns. **Only when there is no `app.db`**: over a file
-     * that is there, a new key would lose it. A damaged entry is replaced, since nothing is encrypted with it. Never [DatabaseKeyState.Absent].
-     */
-    suspend fun readOrMake(): DatabaseKeyState {
+    override suspend fun readOrMake(): DatabaseKeyState {
         val stored = read()
         if (stored is DatabaseKeyState.Present || stored == DatabaseKeyState.Unavailable) return stored
         val key = random.next(KEY_SIZE)
@@ -69,13 +81,11 @@ class DatabaseKeyStore internal constructor(
     }
 
     /**
-     * Destroys the store and the platform keys behind it, the wipe's crypto-erase. Returns only when both are gone, else it throws [KeyNotErased]; done
-     * again it goes on with what is left. KSafe itself only logs a platform key that it could not delete, so they are looked for here.
-     *
-     * The platform keys go also when the store could not be emptied (a full disk): without them nobody opens what is left in it. Nothing may be stored
-     * after that before an erase went through, since KSafe still has the old key in memory; the wipe's marker sees to it.
+     * KSafe itself only logs a platform key that it could not delete, so they are looked for here. They go also when the store could not be emptied (a
+     * full disk): without them nobody opens what is left in it. Nothing may be stored after that before an erase went through, since KSafe still has
+     * the old key in memory; the wipe's marker sees to it.
      */
-    suspend fun erase() {
+    override suspend fun erase() {
         val notCleared = errorOf("clear") { clear() }
         val notDestroyed = errorOf("destroy") { platform.destroy() }
         val error = notDestroyed ?: notCleared ?: return
@@ -95,7 +105,7 @@ class DatabaseKeyStore internal constructor(
     private fun parse(stored: String): ByteArray? =
         runCatching { stored.hexToBytes() }.getOrNull()?.takeIf { it.size == KEY_SIZE }
 
-    internal companion object {
+    companion object {
         const val FILE = "database"
         const val ENTRY = "database.key.v1"
         const val KEY_SIZE = 32
@@ -115,3 +125,21 @@ internal fun interface PlatformKeys {
 
 /** The start of the names of those keys, as KSafe 3.3.2 makes them (`KSafeAliasFormat`): a new version must be compared with it. */
 internal fun platformKeyPrefix(file: String): String = "eu.anifantakis.ksafe.$file."
+
+/**
+ * The key step of the wipe (§6.6): the key of the database first, then the identity and the keys of the groups. Both are tried, and the first refusal
+ * is thrown at the end; done again it goes on with what is left. After a kill in between the database cannot be read any more, and a key that is
+ * [DatabaseKeyState.Absent] beside its file says so: the copy of Saved messages was made before this step and must not be made again (ADR-006 §5).
+ */
+suspend fun eraseKeys(database: DatabaseKeyStore, secrets: SecretStore) {
+    val refused = try {
+        database.erase()
+        null
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        e
+    }
+    secrets.eraseKeys()
+    refused?.let { throw it }
+}

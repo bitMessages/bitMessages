@@ -6,9 +6,9 @@ import eu.anifantakis.lib.ksafe.KSafe
 import java.security.KeyStore
 
 /** One per process, as [androidSecretStore]. */
-fun androidDatabaseKeyStore(context: Context, random: RandomBytes): DatabaseKeyStore = DatabaseKeyStore(
-    KSafe(context.applicationContext, fileName = DatabaseKeyStore.FILE),
-    PlatformKeys { destroyKeystoreKeys(platformKeyPrefix(DatabaseKeyStore.FILE)) },
+fun androidDatabaseKeyStore(context: Context, random: RandomBytes): DatabaseKeyStore = DefaultDatabaseKeyStore(
+    KSafe(context.applicationContext, fileName = DefaultDatabaseKeyStore.FILE),
+    PlatformKeys { destroyKeystoreKeys(platformKeyPrefix(DefaultDatabaseKeyStore.FILE)) },
     random,
 )
 
