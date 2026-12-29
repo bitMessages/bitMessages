@@ -1,3 +1,4 @@
+import org.gradle.kotlin.dsl.support.serviceOf
 import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
 import org.jetbrains.kotlin.konan.target.KonanTarget
 import java.security.MessageDigest
@@ -22,6 +23,14 @@ kotlin {
             triple = apple.triple
             toolchain = providers.exec { commandLine("xcrun", "--sdk", apple.sdk, "clang", "--version") }.standardOutput.asText
             library = layout.buildDirectory.file("sqlcipher/$target/libsqlcipher.a")
+        }
+        binaries.configureEach {
+            linkTaskProvider.configure {
+                val check = layout.projectDirectory.file("check-no-system-sqlite.sh").asFile.path
+                val linked = outputFile
+                val exec = serviceOf<ExecOperations>()
+                doLast { exec.exec { commandLine(check, linked.get().path) } }
+            }
         }
         compilations.named("main") {
             cinterops.register("sqlcipher") {
