@@ -34,6 +34,7 @@ class GroupSimRun {
         "quietf" to { n -> GroupCase(n, Place.Field, groupTalks = false) },
         "f" to { n -> GroupCase(n, Place.Field) },
         "bd" to { n -> GroupCase(n, Place.ThreeClusters, strangers = 10) },
+        "bd0" to { n -> GroupCase(n, Place.ThreeClusters, strangers = 10, groupTalks = false) },
         // Proposals.
         "a1-ask" to { n -> GroupCase(n, central = 1, rules = ask) },
         "a3-ask" to { n -> GroupCase(n, rules = ask) },
