@@ -12,6 +12,7 @@ import com.yet1other.bit.vault.SecretStore
 import com.yet1other.bit.vault.eraseKeys
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -32,6 +33,16 @@ internal class AppWipeSteps(
     /** iOS: the process goes on after the wipe, so the old mesh ends by itself. On Android it ends with the process. */
     private val mesh: MeshSwitch? = null,
 ) : WipeSteps {
+
+    /** Null when the store gives no answer in time. */
+    private suspend fun keyState(): DatabaseKeyState? = withTimeoutOrNull(KEY_WAIT_MILLIS) {
+        var state = databaseKeys.read()
+        while (state == DatabaseKeyState.Unavailable) {
+            delay(KEY_POLL_MILLIS)
+            state = databaseKeys.read()
+        }
+        state
+    }
 
     /** [begin] could not clear what an earlier wipe kept. */
     private var oldCopyLeft = false
@@ -81,7 +92,7 @@ internal class AppWipeSteps(
      * - no `app.db`, or no key beside it: this wipe was interrupted after it had made the copy;
      * - a damaged key, or a file that nobody can read: there is nothing to put in its place.
      *
-     * A key store that does not answer now says none of this, so the step fails and is done again.
+     * A key store that refuses for now says none of this. It is asked again for [KEY_WAIT_MILLIS]; then the step fails and is done again.
      */
     private suspend fun keyToCopy(): DatabaseKey? {
         if (!platform.databaseExists()) return null
@@ -89,9 +100,9 @@ internal class AppWipeSteps(
         return when (file.header()) {
             DatabaseHeader.MISSING, DatabaseHeader.PLAINTEXT -> null
             // Refused: the copy fails as well, and the wipe keeps nothing.
-            DatabaseHeader.ENCRYPTED, DatabaseHeader.REFUSED -> when (val state = databaseKeys.read()) {
+            DatabaseHeader.ENCRYPTED, DatabaseHeader.REFUSED -> when (val state = keyState()) {
                 DatabaseKeyState.Absent, DatabaseKeyState.Damaged -> null
-                DatabaseKeyState.Unavailable -> error("the key of the database is not given now")
+                null, DatabaseKeyState.Unavailable -> error("the key of the database is not given now")
                 is DatabaseKeyState.Present -> DatabaseKey(state.key).takeIf { file.version(it) != StoredVersion.Unreadable }
             }
         }
@@ -120,6 +131,12 @@ internal class AppWipeSteps(
     override suspend fun eraseFiles() = withContext(Dispatchers.Default) { platform.deleteFiles() }
 
     override suspend fun clearSystemTraces() = platform.clearSystemTraces()
+
+    internal companion object {
+        /** A Keystore or Keychain that is only busy answers long before that, and nobody waits longer for a wipe. */
+        const val KEY_WAIT_MILLIS = 3_000L
+        private const val KEY_POLL_MILLIS = 200L
+    }
 }
 
 /** The platform's part of the wipe. Each throws when it could not finish; erasing what is gone succeeds. */

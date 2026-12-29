@@ -80,6 +80,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -662,6 +663,29 @@ class WipeStepsTest {
         return wipe.state.first { it is WipeState.Failed || it == WipeState.Idle }
     }
 
+    @Test
+    fun a_key_store_that_refuses_only_for_a_moment_costs_no_notes() = runTest {
+        notesToKeep()
+        keys.refusals = 3
+
+        assertEquals(true, withContext(Dispatchers.Default) { wipe(keep).resumeIfMarked() })
+
+        assertEquals(0, keys.refusals)
+        assertRestored("Gate code 4417")
+    }
+
+    @Test
+    fun a_key_store_that_never_answers_does_not_hold_the_wipe_up() = runTest {
+        notesToKeep()
+        keys.hangs = true
+        val wipe = wipe(keep)
+
+        val ended = withContext(Dispatchers.Default) { withTimeoutOrNull(AppWipeSteps.KEY_WAIT_MILLIS * 3) { wipe.resumeIfMarked() } }
+
+        assertEquals(false, ended)
+        assertEquals(WipeState.Failed(WipeStep.StopRuntime), wipe.state.value)
+    }
+
     /** It says nothing about the key, so what the user wants to keep must not go with it. */
     @Test
     fun a_key_store_that_does_not_answer_fails_the_first_step_and_the_next_try_keeps_the_notes() = runTest {
@@ -1020,10 +1044,16 @@ internal class ProcessKeys(private val disk: KeyOnDisk) : DatabaseKeyStore {
     @Volatile var given: ByteArray? = null
     @Volatile var unavailable = false
     @Volatile var damaged = false
+    @Volatile var hangs = false
+
+    /** How many reads are still refused. */
+    @Volatile var refusals = 0
     @Volatile var eraseFails = false
     private val random = SecureRandom()
 
     override suspend fun read(): DatabaseKeyState = when {
+        hangs -> awaitCancellation()
+        refusals > 0 -> DatabaseKeyState.Unavailable.also { refusals-- }
         unavailable -> DatabaseKeyState.Unavailable
         damaged -> DatabaseKeyState.Damaged
         else -> memory?.also { given = it }?.let(DatabaseKeyState::Present) ?: DatabaseKeyState.Absent
