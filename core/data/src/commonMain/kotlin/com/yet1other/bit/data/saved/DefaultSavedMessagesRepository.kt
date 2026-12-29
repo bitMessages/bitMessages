@@ -203,7 +203,9 @@ internal class DefaultSavedMessagesRepository(
 
     override suspend fun openableFile(key: MessageKey): String? {
         val file = saved.file(key.toId() ?: return null) ?: return null
-        return files.copy(StoredFile(file.stored_name, file.stored_key, file.size), file.name)
+        // Removed from this phone, both are null.
+        val stored = StoredFile(file.stored_name ?: return null, file.stored_key ?: return null, file.size)
+        return files.copy(stored, file.name)
     }
 
     private fun newId(): ByteArray = random.next(ID_SIZE)

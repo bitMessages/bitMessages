@@ -75,6 +75,9 @@ val SQLCIPHER_FLAGS = listOf(
     "-DSQLITE_EXTRA_SHUTDOWN=sqlcipher_extra_shutdown",
     // Temporary tables and sorts stay in memory: a temporary file would hold rows in the clear.
     "-DSQLITE_TEMP_STORE=2",
+    // A new file can give space back, when somebody asks (PRAGMA incremental_vacuum). Only a file without a table can still choose this, so it is the
+    // default of the library and comes before everything the driver does. Android: AutoVacuum in AndroidDatabaseDriverFactory.kt.
+    "-DSQLITE_DEFAULT_AUTOVACUUM=2",
     // Serialized. The connections of the driver's pool are used from several threads.
     "-DSQLITE_THREADSAFE=1",
     // SQLCipher would write its warnings to the console of the phone. What is worth a line, the app logs itself, by code.

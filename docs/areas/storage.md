@@ -176,8 +176,9 @@ started again at version 1, and its migrations are gone.
 
 ### Encryption and the schema of M11 (2026-12-29)
 - The schema starts at version 1. The next change of a `.sq` table is `migrations/1.sqm`, a new `databases/2.db` and a test that an upgraded file has the schema of a new one.
-- A list of values goes into a CHECK only when it is a closed state machine, because ALTER TABLE cannot change a CHECK: `media_message.state`, `file_message.state` and
-  `group_chat.membership` have one; the kinds of chats and messages and the statuses of messages have none. The reader leaves out or tolerates a value it does not know.
+- A list of values goes into a CHECK only when no new value can come, because ALTER TABLE cannot change a CHECK. Only `group_chat.membership` has one. The kinds and
+  statuses of messages have none, and neither have the states of media and files: "Removed from this phone" (REMOVED) comes to them. The reader leaves out or
+  tolerates a value it does not know.
 - `body` is the last column of a message table: a long text spills into overflow pages, which SQLite reads through for each column behind it. ALTER TABLE adds behind it, so
   a new column of a message that a list reads is worth a table of its own.
 - `DatabaseOpening` is the whole launch table. `openDatabase` (core:data) makes a key only when there is no file; a key that is locked or missing never leads to a new one over a file.
@@ -190,3 +191,6 @@ started again at version 1, and its migrations are gone.
   store answers `Unavailable`. That a key is kept or gone on iOS shows only in the app.
 - A new SQLCipher: change the version in the catalog, `VERSION` and run `update.sh` in `core/database/src/nativeInterop/sqlcipher`; both platforms get the same version.
 - In a Gradle `register { }` block `name` is the name of the task, not of the target around it.
+- The file can give space back (`auto_vacuum = INCREMENTAL`), but only when asked: `PRAGMA incremental_vacuum`, then a checkpoint. The pragma frees one page a step, so read it to
+  its end, in a transaction, which puts it on the connection that writes. A file chooses the mode before its first page, so before WAL: on Apple by a flag of the library, on
+  Android in the hook after the key. Measured on the simulator (2 runs of 12 rounds, medians): a small message costs the same within the noise (+2 %, -3 %), a row of 8 KB +7 % (0.01 ms), its delete +5 to 7 %.

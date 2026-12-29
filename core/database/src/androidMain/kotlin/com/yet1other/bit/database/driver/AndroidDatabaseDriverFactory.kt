@@ -8,6 +8,8 @@ import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 import com.yet1other.bit.database.AppDatabase
+import net.zetetic.database.sqlcipher.SQLiteConnection
+import net.zetetic.database.sqlcipher.SQLiteDatabaseHook
 import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 import kotlin.concurrent.Volatile
 
@@ -23,7 +25,7 @@ internal fun encryptedDriver(context: Context, name: String, key: DatabaseKey): 
         AppDatabase.Schema.synchronous(),
         context,
         name,
-        factory = SupportOpenHelperFactory(key.raw(), null, true),
+        factory = SupportOpenHelperFactory(key.raw(), AutoVacuum, true),
         callback = callback,
     )
     return AndroidTransactions(driver) {
@@ -32,6 +34,18 @@ internal fun encryptedDriver(context: Context, name: String, key: DatabaseKey): 
             driver.executeQuery(null, "PRAGMA user_version", { QueryResult.Unit }, 0)
             checkNotNull(callback.opened) { "the database is open" }
         }
+    }
+}
+
+/**
+ * A new file can give space back, when somebody asks (`PRAGMA incremental_vacuum`). Only a file without a page can still choose this: after the key, and
+ * before the pool turns WAL on, which writes the first one. On an existing file the statement would write for nothing, at every connection.
+ */
+private object AutoVacuum : SQLiteDatabaseHook {
+    override fun preKey(connection: SQLiteConnection) = Unit
+
+    override fun postKey(connection: SQLiteConnection) {
+        if (connection.executeForLong("PRAGMA page_count", null, null) == 0L) connection.execute("PRAGMA auto_vacuum = INCREMENTAL", null, null)
     }
 }
 
