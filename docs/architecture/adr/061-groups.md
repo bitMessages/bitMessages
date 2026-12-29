@@ -92,8 +92,8 @@ still see what I write in the group; the dialog says so when we share one.
 **Storage.** `group_chat`, `group_member`, `group_message` (own table, ADR-045), `group_packet` (72 h), `group_seen(group, member, author, counter)`. Keys only
 in the key store. Counter and text are stored before anything is sent.
 
-**Screen.** The one chat screen with `ChatKind.Group` (ADR-044); the chat's id is enough, the group's own id never leaves the core. `feature:groupchat` gives its drawings of the members, dialogs and system lines and is
-then deleted.
+**Screen.** The one chat screen with `ChatKind.Group` (ADR-044); the chat's id is enough, the group's own id never leaves the core. New group, the group page and the
+question before leaving are `feature:groups`; `feature:groupchat` is deleted.
 
 ## Options for the size
 
