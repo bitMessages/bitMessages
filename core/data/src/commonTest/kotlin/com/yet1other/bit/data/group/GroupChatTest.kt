@@ -327,6 +327,52 @@ class GroupChatTest {
     }
 
     @Test
+    fun anOpenInvitationSaysWhoseItIs() = groups {
+        val people = listOf(1, 0, 2).mapIndexed { index, who -> GroupPerson(index, 1, fingerprint(who), ByteArray(32), ByteArray(32), "P$who") }
+        val list = GroupListRow("Hike", 1, 1, ByteArray(32), ByteArray(8), people, me = 1)
+        val chat = ChatId(assertNotNull(daos.groups.create(id(203), id(201), GroupState.INVITED, list, setOf(0), emptyList(), nowMs = 1)))
+        suspend fun summaries() = listOf(chats.chats().first().first { it.id == chat }.group, chats.chat(chat).first()?.group, repository.group(chat).first()?.summary)
+        assertEquals(List(3) { "P1" }, summaries().map { it?.inviter?.nickname }, "the name in the list")
+        assertEquals(listOf(3 to 2), summaries().map { it?.members to it?.invited }.distinct())
+        daos.chats.ensurePrivateChat(peerId(1).toBytes(), 1)
+        daos.peers.setAnnounced(AnnouncedPeer(fingerprint(1), "Alex", 0x100501, 1))
+        val inviter = summaries().map { it?.inviter }.distinct().single()
+        assertEquals("Alex" to Avatar.Emoji(5, 1), inviter?.nickname to inviter?.avatar)
+        // Not of a group you made nor of one you joined.
+        assertTrue(daos.groups.join(chat.value, line(82, GroupMessageKind.JOINED, by = null, at = 7), NewGroupPacket(1, 1, 1, ByteArray(1), 7)))
+        assertEquals(listOf(null), summaries().map { it?.inviter }.distinct())
+        assertEquals(listOf(1), summaries().map { it?.invited }.distinct())
+        val page = assertNotNull(repository.group(chat).first())
+        assertEquals(listOf(null), page.members.map { it.invitationArrived }.distinct(), "only its creator knows")
+    }
+
+    @Test
+    fun theCreatorSeesWhichInvitationArrived() = groups {
+        val people = (0 until 4).map { GroupPerson(it, 1, fingerprint(it), ByteArray(32), ByteArray(32), "P$it") }
+        val list = GroupListRow("Hike", 1, 1, ByteArray(32), ByteArray(8), people, me = 0, avatar = 0x10_0203)
+        val chat = ChatId(assertNotNull(daos.groups.create(id(203), id(201), GroupState.MEMBER, list, setOf(0, 1), emptyList(), nowMs = 1)))
+        daos.groups.confirmed(chat.value, 1, since = 1, revision = 1)
+        daos.groups.confirmed(chat.value, 2, since = 1, revision = 1)
+        val page = assertNotNull(repository.group(chat).first())
+        assertEquals(listOf("Me" to null, "P1" to null, "P2" to true, "P3" to false), page.members.map { it.peer.nickname to it.invitationArrived })
+        assertEquals(4 to 2, page.summary.members to page.summary.invited)
+        assertEquals(Avatar.Emoji(2, 3) to Avatar.Shape(43, 26), page.summary.avatar to page.defaultAvatar)
+        assertNull(page.creatorWhoLeft)
+    }
+
+    @Test
+    fun aCreatorWhoLeftIsNamedAndNoMember() = groups {
+        val people = listOf(1, 0).mapIndexed { index, who -> GroupPerson(index, 1, fingerprint(who), ByteArray(32), ByteArray(32), "P$who") }
+        val list = GroupListRow("Hike", 1, 1, ByteArray(32), ByteArray(8), people, me = 1)
+        val chat = ChatId(assertNotNull(daos.groups.create(id(203), id(201), GroupState.MEMBER, list, setOf(0, 1), emptyList(), nowMs = 1)))
+        assertNull(repository.group(chat).first()?.creatorWhoLeft)
+        daos.groups.received(chat.value, NewGroupPacket(1, 0, 1, ByteArray(1), 5), GroupContent.Left(line(83, GroupMessageKind.LEFT, by = 1, at = 5)))
+        val page = assertNotNull(repository.group(chat).first())
+        assertEquals("P1" to listOf("Me"), page.creatorWhoLeft?.nickname to page.members.map { it.peer.nickname })
+        assertEquals(1, page.summary.members)
+    }
+
+    @Test
     fun aTextGoesToTheEngineOfTheGroups() = groups {
         val group = group()
         assertEquals(SendResult.Committed, chats.sendText(group, "hello", key(1)))

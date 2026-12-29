@@ -43,13 +43,13 @@ import com.yet1other.bit.transport.PeerId
 import kotlin.time.Instant
 
 internal fun GroupSummaries.toDomain(reachable: Int): ChatSummary {
-    val invited = membership == GroupState.INVITED
+    val isAsked = membership == GroupState.INVITED
     return ChatSummary(
         id = ChatId(chat_id),
         peerCode = "",
         nearby = reachable > 0,
         // From before a removal, when this phone is asked anew: it shows again after Join.
-        lastMessage = last_id?.takeIf { !invited }?.let { id ->
+        lastMessage = last_id?.takeIf { !isAsked }?.let { id ->
             LastMessage(
                 key = MessageKey(id.toHex()),
                 text = last_body.orEmpty(),
@@ -67,30 +67,49 @@ internal fun GroupSummaries.toDomain(reachable: Int): ChatSummary {
         archived = archived == 1L,
         muted = muted == 1L,
         unread = unread.toInt(),
-        group = GroupSummary(name, members.toInt(), reachable, membershipOf(membership), groupAvatarOf(group_id, avatar, name)),
+        group = GroupSummary(
+            name, members.toInt(), invited.toInt(), reachable, membershipOf(membership), groupAvatarOf(group_id, avatar, name),
+            inviter = creator?.takeIf { isAsked }?.let {
+                memberOf(it, creator_name, creator_nickname, creator_avatar_seed, creator_last_seen, creator_verified, creator_user_wrote)
+            },
+        ),
     )
 }
+
+private fun GroupHeader.creatorPeer(): Peer? =
+    creator?.let { memberOf(it, creator_name, creator_nickname, creator_avatar_seed, creator_last_seen, creator_verified, creator_user_wrote, creator_blocked) }
+
+private fun GroupHeader.summary(reachable: Int) = GroupSummary(
+    name, members.toInt(), invited.toInt(), reachable, membershipOf(membership), groupAvatarOf(group_id, avatar, name),
+    inviter = if (membership == GroupState.INVITED) creatorPeer() else null,
+)
 
 internal fun GroupHeader.toDomain(reachable: Int) = ChatHeader(
     id = ChatId(chat_id),
     kind = ChatKind.Group,
     nearby = reachable > 0,
     muted = muted == 1L,
-    group = GroupSummary(name, members.toInt(), reachable, membershipOf(membership), groupAvatarOf(group_id, avatar, name)),
+    group = summary(reachable),
 )
 
 /** The creator first, then by name. [own]: this phone; without it the list waits. */
 internal fun groupOf(header: GroupHeader, members: List<MembersShown>, near: Set<PeerId>, own: Peer): Group {
+    val yours = members.any { it.you && it.idx == 0L }
     val shown = members.map { row ->
         val peer = if (row.you) own else memberOf(
             row.peer_id, row.nickname, row.peer_nickname, row.peer_avatar_seed, row.peer_last_seen, row.peer_verified, row.peer_user_wrote, row.blocked,
         )
-        GroupMember(peer, you = row.you, creator = row.idx == 0L, joined = row.joined, reachable = row.you || PeerId.of(row.peer_id) in near)
+        GroupMember(
+            peer, you = row.you, creator = row.idx == 0L, joined = row.joined, reachable = row.you || PeerId.of(row.peer_id) in near,
+            invitationArrived = if (yours && !row.joined) row.confirmed else null,
+        )
     }
     return Group(
-        summary = GroupSummary(header.name, header.members.toInt(), shown.count { it.reachable && !it.you }, membershipOf(header.membership), groupAvatarOf(header.group_id, header.avatar, header.name)),
-        yours = shown.any { it.you && it.creator },
+        summary = header.summary(shown.count { it.reachable && !it.you }),
+        yours = yours,
         members = shown.sortedWith(compareByDescending<GroupMember> { it.creator }.thenBy { it.peer.nickname.orEmpty().lowercase() }.thenBy { it.peer.id.value }),
+        defaultAvatar = defaultGroupAvatar(header.group_id),
+        creatorWhoLeft = if (header.creator_left) header.creatorPeer() else null,
     )
 }
 
@@ -112,7 +131,10 @@ internal fun Candidates.toDomain(near: Set<PeerId>, members: Set<PeerId>): Group
 
 /** What this build can draw of the [seed] in the list, else the default of the group (ADR-055 §9). */
 private fun groupAvatarOf(groupId: ByteArray, seed: Long, name: String): Avatar =
-    AvatarSeed(seed.toInt()).avatarOrNull(name) ?: checkNotNull(AvatarSeed(DefaultAvatar.groupSeed(groupId)).avatarOrNull(name)) { "the default avatar is always a shape" }
+    AvatarSeed(seed.toInt()).avatarOrNull(name) ?: defaultGroupAvatar(groupId)
+
+private fun defaultGroupAvatar(groupId: ByteArray): Avatar =
+    checkNotNull(AvatarSeed(DefaultAvatar.groupSeed(groupId)).avatarOrNull(nickname = null)) { "the default avatar is always a shape" }
 
 private fun membershipOf(state: String): GroupMembership = when (state) {
     GroupState.INVITED -> GroupMembership.Invited

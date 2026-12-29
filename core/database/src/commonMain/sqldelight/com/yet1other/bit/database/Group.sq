@@ -351,7 +351,7 @@ SELECT * FROM group_member WHERE chat_id = :chat_id AND epoch_from <= :epoch AND
 
 -- The members page: who is in the list and did not leave.
 membersShown:
-SELECT m.idx, m.peer_id, m.nickname, m.joined_epoch IS NOT NULL AS joined, m.idx = e.me AS you,
+SELECT m.idx, m.peer_id, m.nickname, m.joined_epoch IS NOT NULL AS joined, m.idx = e.me AS you, m.has_revision > 0 AS confirmed,
        p.nickname AS peer_nickname, p.avatar_seed AS peer_avatar_seed, p.last_seen AS peer_last_seen,
        p.verified_at IS NOT NULL AS peer_verified, pc.user_wrote AS peer_user_wrote,
        EXISTS (SELECT 1 FROM blocked_peer b WHERE b.peer_id = m.peer_id) AS blocked
@@ -372,9 +372,11 @@ SELECT EXISTS (SELECT 1 FROM group_member m JOIN group_chat g ON g.chat_id = m.c
 
 -- Rows of Chats and the header
 
+-- creator_*: only while the question is open, whose it is.
 groupSummaries:
 SELECT c.chat_id, c.last_activity, c.pinned, c.archived, c.muted, g.group_id, g.name, g.avatar, g.membership,
        (SELECT count(*) FROM group_member n WHERE n.chat_id = c.chat_id AND n.epoch_to IS NULL AND n.left_epoch IS NULL) AS members,
+       (SELECT count(*) FROM group_member n WHERE n.chat_id = c.chat_id AND n.epoch_to IS NULL AND n.left_epoch IS NULL AND n.joined_epoch IS NULL) AS invited,
        CASE WHEN g.membership = 'INVITED' THEN g.unseen ELSE
        (SELECT count(*) FROM group_message u WHERE u.chat_id = c.chat_id AND u.unread = 1 AND (u.sender IS NULL OR substr(u.sender, 1, 8) NOT IN (SELECT peer_id FROM blocked_peer))) END AS unread,
        m.message_id AS last_id, m.body AS last_body, m.kind AS last_kind, m.sender AS last_sender, m.sender_name AS last_sender_name, m.status AS last_status, m.sort_key AS last_at,
@@ -392,7 +394,9 @@ SELECT c.chat_id, c.last_activity, c.pinned, c.archived, c.muted, g.group_id, g.
               AND s.member = r.idx AND s.counter >= m.counter + m.parts - 1)
           AND NOT EXISTS (SELECT 1 FROM group_lost x WHERE x.chat_id = m.chat_id AND x.epoch = m.epoch AND x.member = r.idx AND x.first < m.counter + m.parts AND x.last >= m.counter)) AS last_delivered,
        p.nickname AS peer_nickname, p.avatar_seed AS peer_avatar_seed, p.last_seen AS peer_last_seen,
-       p.verified_at IS NOT NULL AS peer_verified, pc.user_wrote AS peer_user_wrote
+       p.verified_at IS NOT NULL AS peer_verified, pc.user_wrote AS peer_user_wrote,
+       i.fingerprint AS creator, i.nickname AS creator_name, ip.nickname AS creator_nickname, ip.avatar_seed AS creator_avatar_seed, ip.last_seen AS creator_last_seen,
+       ip.verified_at IS NOT NULL AS creator_verified, ic.user_wrote AS creator_user_wrote
 FROM group_chat g JOIN chat c ON c.chat_id = g.chat_id
 LEFT JOIN group_message m ON m.message_id = (
     SELECT l.message_id FROM group_message l WHERE l.chat_id = c.chat_id AND l.kind IN ('TEXT', 'UNKNOWN') AND (l.sender IS NULL OR substr(l.sender, 1, 8) NOT IN (SELECT peer_id FROM blocked_peer))
@@ -400,12 +404,23 @@ LEFT JOIN group_message m ON m.message_id = (
 )
 LEFT JOIN peer p ON p.peer_id = substr(m.sender, 1, 8) AND (p.fingerprint IS NULL OR substr(p.fingerprint, 1, 16) = m.sender)
 LEFT JOIN chat pc ON pc.peer_id = p.peer_id
+LEFT JOIN group_member i ON i.chat_id = g.chat_id AND i.idx = 0 AND i.epoch_to IS NULL AND g.membership = 'INVITED'
+LEFT JOIN peer ip ON ip.peer_id = substr(substr(i.fingerprint, 1, 16), 1, 8) AND (ip.fingerprint IS NULL OR substr(ip.fingerprint, 1, 16) = substr(i.fingerprint, 1, 16))
+LEFT JOIN chat ic ON ic.peer_id = ip.peer_id
 ORDER BY c.last_activity DESC, c.chat_id DESC;
 
 groupHeader:
 SELECT c.chat_id, c.muted, g.group_id, g.name, g.avatar, g.membership,
-       (SELECT count(*) FROM group_member n WHERE n.chat_id = c.chat_id AND n.epoch_to IS NULL AND n.left_epoch IS NULL) AS members
-FROM group_chat g JOIN chat c ON c.chat_id = g.chat_id WHERE g.chat_id = ?;
+       (SELECT count(*) FROM group_member n WHERE n.chat_id = c.chat_id AND n.epoch_to IS NULL AND n.left_epoch IS NULL) AS members,
+       (SELECT count(*) FROM group_member n WHERE n.chat_id = c.chat_id AND n.epoch_to IS NULL AND n.left_epoch IS NULL AND n.joined_epoch IS NULL) AS invited,
+       i.fingerprint AS creator, i.nickname AS creator_name, ip.nickname AS creator_nickname, ip.avatar_seed AS creator_avatar_seed, ip.last_seen AS creator_last_seen,
+       ip.verified_at IS NOT NULL AS creator_verified, ic.user_wrote AS creator_user_wrote,
+       i.left_epoch IS NOT NULL AS creator_left, EXISTS (SELECT 1 FROM blocked_peer b WHERE b.peer_id = i.peer_id) AS creator_blocked
+FROM group_chat g JOIN chat c ON c.chat_id = g.chat_id
+LEFT JOIN group_member i ON i.chat_id = g.chat_id AND i.idx = 0 AND i.epoch_to IS NULL
+LEFT JOIN peer ip ON ip.peer_id = substr(substr(i.fingerprint, 1, 16), 1, 8) AND (ip.fingerprint IS NULL OR substr(ip.fingerprint, 1, 16) = substr(i.fingerprint, 1, 16))
+LEFT JOIN chat ic ON ic.peer_id = ip.peer_id
+WHERE g.chat_id = ?;
 
 -- Messages. A place is (sort_key, counter, message_id), as in History.sq. What a blocked member wrote or did is not shown and
 -- never unread, but it stays here and is back after an unblock (ADR-060, ADR-061).

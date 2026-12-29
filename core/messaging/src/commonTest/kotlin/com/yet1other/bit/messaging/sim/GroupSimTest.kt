@@ -12,6 +12,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 
@@ -133,6 +134,29 @@ class GroupSimTest {
         rest.forEach { it.say("from ${it.name}") }
         awaitTexts(rest, *rest.map { "from ${it.name}" }.toTypedArray())
         awaitUntil("everybody said so") { rest.all { it.receipt("from ${it.name}") == "2/2" } }
+    }
+
+    /** Their last word is a text as the others: whoever has it hands it on for 72 h. */
+    @Test
+    fun whoJoinsLaterHearsThatTheCreatorLeft() = runTest(timeout = 5.minutes) {
+        val air = SimAir(backgroundScope, 69) { testScheduler.currentTime }
+        val nodes = phones(air, 3, 69)
+        val (creator, a, late) = nodes
+        val chat = creator.createGroup("Trip", a, late)
+        awaitUntil("asked") { nodes.all { it.group() != null } }
+        a.join()
+        awaitUntil("the creator knows") { creator.groups.peopleNow(chat).count { it.joined_epoch != null } == 2 }
+        late.kill()
+        creator.runtime.groups.leave(chat)
+        suspend fun SimNode.knows() = groups.header(group()!!.chat_id).first()!!.creator_left
+        awaitUntil("A hears it") { a.knows() }
+        creator.kill()
+        testScheduler.advanceTimeBy(3_600_000)
+        late.start()
+        testScheduler.advanceTimeBy(60_000)
+        late.join()
+        a.send(a.chatWith(late), "a session")
+        awaitUntil("who was away hears it too") { late.knows() }
     }
 
     @Test
