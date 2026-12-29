@@ -316,7 +316,7 @@ internal object FloatingTitlePillDefaults {
 
     @Composable
     fun StatusText(text: String, modifier: Modifier = Modifier) {
-        Text(text, modifier = modifier, style = MaterialTheme.typography.bodySmall, maxLines = 1)
+        Text(text, modifier = modifier, style = MaterialTheme.typography.bodySmall, maxLines = if (isLargeText) 2 else 1, overflow = TextOverflow.Ellipsis)
     }
 
     @Composable

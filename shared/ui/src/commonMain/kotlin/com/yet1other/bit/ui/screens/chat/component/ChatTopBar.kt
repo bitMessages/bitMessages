@@ -50,7 +50,7 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * The chat's floating top bar: Back (when [showBack]; the two-pane layout has none), the title pill (32 dp
  * avatar, name with verified / favourite / muted icons, then reach · transport · lock) and More options.
- * At large text the status line shrinks to the reach icon; at the largest the transport drops. Screen readers
+ * At large text the status line may take a second line, and the pill grows; at the largest the transport drops. Screen readers
  * hear the pill as one button: "Sam K., verified, favorite. Nearby. Fast transfer. End-to-end encrypted."
  * [moreMenu] is drawn in the Box that holds More, so a DropdownMenu there (ChatMenu) opens under the button.
  * While the peer is [typing], "typing…" stands in place of the reach text. For a [place] (Saved messages, the Live
@@ -123,7 +123,6 @@ internal fun ChatTopBar(
                         )
                         FloatingTitlePillDefaults.StatusText(place.status)
                     },
-                    compactStatus = { FloatingTitlePillDefaults.StatusIcon(painterResource(place.statusIcon)) },
                 )
                 return@title
             }
@@ -155,9 +154,6 @@ internal fun ChatTopBar(
                     }
                     FloatingTitlePillDefaults.Separator()
                     FloatingTitlePillDefaults.StatusIcon(painterResource(Res.drawable.ic_lock), Modifier.align(Alignment.CenterVertically))
-                },
-                compactStatus = {
-                    FloatingTitlePillDefaults.StatusIcon(painterResource(reachIcon(reach)))
                 },
             )
         },
