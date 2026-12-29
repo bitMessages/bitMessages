@@ -154,7 +154,6 @@ class SchemaRulesTest {
 
     @Test
     fun mediaFitsItsPartsAndGoesWithItsMessage() {
-        refused("state IN") { media(state = "'DONE'") }
         refused("parts BETWEEN 1 AND 16") { media(parts = 17, size = 17 * 100) }
         refused("size BETWEEN parts AND parts * 8192") { media(size = 8193) }
         refused("length(sha256) = 32") { media(sha256 = "X'AB'") }
@@ -225,6 +224,23 @@ class SchemaRulesTest {
             "VALUES ($message, $name, $size, $sha256, $key, $chunk, 1, 9, '$state', $next, $stored)",
     )
 
+    /** "Removed from this phone" comes later (REMOVED): the message, the shape of its photo and the offer stay, the content goes. */
+    @Test
+    fun aStateOfALaterVersionFitsWithoutTheContent() {
+        media(mime = "'image/jpeg'", voice = "NULL, NULL, NULL", state = "'COMPLETE'")
+        run("INSERT INTO media_photo(message_id, width, height, blurhash) VALUES (X'B2', 1, 1, 'h')")
+        part(0, "X'00'")
+        file(state = "COMPLETE")
+
+        run("UPDATE media_message SET state = 'REMOVED'")
+        run("DELETE FROM media_part")
+        run("UPDATE file_message SET state = 'REMOVED', stored_name = NULL, stored_key = NULL")
+
+        assertEquals(listOf<Int?>(1, 1, 1, 0), listOf("media_message", "media_photo", "file_message", "media_part").map(::count))
+        assertEquals(listOf<String?>("s1"), rows("SELECT stored_name FROM file_left"), "the file on the disk is deleted from this list")
+        refused("state <> 'COMPLETE'", "whole without a file") { run("UPDATE file_message SET state = 'COMPLETE'") }
+    }
+
     private fun savedFile(message: String = "X'C1'", name: String = "'a.pdf'", size: Int = 3, key: String = "zeroblob(32)") =
         run("INSERT INTO saved_file(message_id, name, size, stored_name, stored_key) VALUES ($message, $name, $size, 's2', $key)")
 
@@ -235,7 +251,6 @@ class SchemaRulesTest {
         refused("CHECK", "a short hash") { file(sha256 = "zeroblob(31)") }
         refused("CHECK", "a long key") { file(key = "zeroblob(33)") }
         refused("CHECK", "no chunk size") { file(chunk = 0) }
-        refused("CHECK", "an unknown state") { file(state = "MOVING") }
         refused("CHECK", "a chunk before the first") { file(next = -1) }
         refused("CHECK", "a stored file without its key") { file(stored = "'s1', NULL") }
         refused("CHECK", "a key without its file") { file(stored = "NULL, zeroblob(32)") }

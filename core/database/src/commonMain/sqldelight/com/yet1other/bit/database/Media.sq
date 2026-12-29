@@ -2,6 +2,7 @@
 -- message that has it; the message's body is empty for a voice note and the caption for a photo.
 -- state: RECEIVING (parts missing), COMPLETE (every part in, sizes and SHA-256 match), BROKEN (they did not, or parts
 -- were still missing 72 h after the message came, or a photo is no clean JPEG: parts gone, until the sender sends it again).
+-- The list is not in a CHECK, which ALTER TABLE cannot change.
 -- codec, duration_ms and waveform are set for audio only, all three or none. A photo has a row in media_photo; a picture without one is
 -- content this build does not show.
 CREATE TABLE media_message (
@@ -14,7 +15,6 @@ CREATE TABLE media_message (
     duration_ms INTEGER,
     waveform BLOB,
     state TEXT NOT NULL,
-    CHECK (state IN ('RECEIVING', 'COMPLETE', 'BROKEN')),
     CHECK (parts BETWEEN 1 AND 16),
     CHECK (size BETWEEN parts AND parts * 8192),
     CHECK (length(sha256) = 32),
