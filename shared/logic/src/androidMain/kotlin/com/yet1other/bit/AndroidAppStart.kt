@@ -2,8 +2,9 @@ package com.yet1other.bit
 
 import android.content.Context
 import com.yet1other.bit.background.ScreenPresence
-import com.yet1other.bit.database.driver.androidDatabaseDriverFactory
 import com.yet1other.bit.data.storage.openDatabase
+import com.yet1other.bit.database.driver.androidDatabaseDriverFactory
+import com.yet1other.bit.database.driver.androidDatabaseExists
 import com.yet1other.bit.database.driver.androidDatabaseFile
 import com.yet1other.bit.di.createAndroidAppGraph
 import com.yet1other.bit.domain.device.BluetoothAccess
@@ -36,6 +37,7 @@ fun startAndroidApp(
         databases = wipe.database,
         keyCalls = wipe.keyCalls,
         open = { openDatabase(androidDatabaseFile(context), wipe.databaseKeys) },
+        databaseExists = { androidDatabaseExists(context) },
     ) { key ->
         radioState.attach(wipe.powerProfiles)
         createAndroidAppGraph(

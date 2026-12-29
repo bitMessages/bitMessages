@@ -12,6 +12,7 @@ import com.yet1other.bit.data.storage.openDatabase
 import com.yet1other.bit.database.driver.DatabaseKey
 import com.yet1other.bit.database.driver.DatabaseOpening
 import com.yet1other.bit.database.driver.nativeDatabaseDriverFactory
+import com.yet1other.bit.database.driver.nativeDatabaseExists
 import com.yet1other.bit.database.driver.nativeDatabaseFile
 import com.yet1other.bit.di.AppGraph
 import com.yet1other.bit.di.createNativeAppGraph
@@ -96,7 +97,7 @@ class AppRoot(
         afterWipe = ::reset,
     )
 
-    private val launcher = AppLauncher(wipe, radios, databases, keyCalls, open = ::openDatabase, createGraph = ::newGraph)
+    private val launcher = AppLauncher(wipe, radios, databases, keyCalls, ::openDatabase, ::nativeDatabaseExists, createGraph = ::newGraph)
     private val graph: AppGraph? get() = (launcher.start.value as? AppStart.Ready)?.graph
     private var debugLinks: (String) -> Unit = {}
     private var stateKeeper = StateKeeperDispatcher(savedState = null)

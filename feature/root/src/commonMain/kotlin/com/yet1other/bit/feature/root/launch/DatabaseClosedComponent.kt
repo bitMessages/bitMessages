@@ -21,12 +21,19 @@ interface DatabaseClosedComponent {
         val trying: Boolean = false,
     ) {
         /** Never while the phone only does not give the data now: it is fine. */
-        val canErase: Boolean get() = why != Why.NotNow
+        val canErase: Boolean get() = !why.passes
     }
 
-    enum class Why {
-        /** The phone does not give the key or the file now, for example before the first unlock. The app also asks by itself when it comes to the front. */
-        NotNow,
+    /** [passes]: nothing is lost, and the app also asks by itself when it comes to the front. */
+    enum class Why(val passes: Boolean = false) {
+        /** The phone does not give the key or the file now, for example before the first unlock. */
+        NotNow(passes = true),
+
+        /** The same with no database there, on a first start or after a wipe: no key could be stored. Nothing is said about messages. */
+        NotReady(passes = true),
+
+        /** The key does not open. That can be a Keystore in trouble, so a restart of the phone comes first, and nothing is said to be lost. */
+        DamagedKey,
 
         /** Nobody can read the database any more. */
         Unreadable,

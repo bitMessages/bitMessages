@@ -3,6 +3,7 @@ package com.yet1other.bit
 import com.yet1other.bit.common.Log
 import com.yet1other.bit.database.driver.DatabaseKey
 import com.yet1other.bit.database.driver.DatabaseOpening
+import com.yet1other.bit.database.driver.DatabaseOpening.Reason
 import com.yet1other.bit.di.AppGraph
 import com.yet1other.bit.domain.wipe.WipeState
 import com.yet1other.bit.feature.root.launch.DatabaseClosedComponent.Why
@@ -34,6 +35,7 @@ class AppLauncher internal constructor(
     /** The key of the database is asked for through these, as in the wipe. */
     private val keyCalls: StoreCalls,
     private val open: suspend () -> DatabaseOpening,
+    private val databaseExists: () -> Boolean,
     private val createGraph: (DatabaseKey) -> AppGraph,
 ) {
     /** What the system saved of the screens is from before a wipe. */
@@ -108,9 +110,16 @@ class AppLauncher internal constructor(
     private fun answer(found: DatabaseOpening): AppStart = when (found) {
         is DatabaseOpening.Ready -> AppStart.Ready(createGraph(found.key), restoresState = !wiped)
         is DatabaseOpening.Newer -> AppStart.DatabaseNewer
-        DatabaseOpening.TryAgain -> closed("not given now", Why.NotNow)
+        DatabaseOpening.TryAgain -> closed("not given now", if (databaseExists()) Why.NotNow else Why.NotReady)
         is DatabaseOpening.Unreadable ->
-            closed(found.reason.name, if (found.reason == DatabaseOpening.Reason.PLAINTEXT) Why.OlderVersion else Why.Unreadable)
+            closed(
+                found.reason.name,
+                when (found.reason) {
+                    Reason.PLAINTEXT -> Why.OlderVersion
+                    Reason.DAMAGED_KEY -> Why.DamagedKey
+                    Reason.NO_KEY, Reason.WRONG_KEY_OR_DAMAGED_FILE -> Why.Unreadable
+                },
+            )
     }
 
     private fun closed(reason: String, why: Why): AppStart {
@@ -118,7 +127,7 @@ class AppLauncher internal constructor(
         return AppStart.DatabaseClosed(
             LaunchComponent.Start.DatabaseClosed(
                 why = why,
-                erase = if (why == Why.NotNow) null else wipeComponentFactory(wipe),
+                erase = if (why.passes) null else wipeComponentFactory(wipe),
                 tryAgain = { tryAgain().launch },
             ),
         )

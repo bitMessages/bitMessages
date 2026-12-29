@@ -58,7 +58,7 @@ class DatabaseClosedLaunchTest {
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun closed(why: Why): Start.DatabaseClosed = Start.DatabaseClosed(why, wipes.takeIf { why != Why.NotNow }) {
+    private fun closed(why: Why): Start.DatabaseClosed = Start.DatabaseClosed(why, wipes.takeIf { !why.passes }) {
         tries++
         answer()
     }
@@ -77,7 +77,7 @@ class DatabaseClosedLaunchTest {
         for (why in Why.entries) {
             val launch = launch(closed(why))
             assertEquals(why, launch.closed.model.value.why)
-            assertEquals(why != Why.NotNow, launch.closed.model.value.canErase)
+            assertEquals(why != Why.NotNow && why != Why.NotReady, launch.closed.model.value.canErase)
             assertEquals(1, launch.stack.value.items.size)
         }
     }
@@ -176,6 +176,7 @@ class DatabaseClosedLaunchTest {
     fun whatNobodyCanReadIsNotAskedForByItself() = test {
         launch(closed(Why.Unreadable))
         launch(closed(Why.OlderVersion))
+        launch(closed(Why.DamagedKey))
         lifecycle.resume()
         testScheduler.runCurrent()
 

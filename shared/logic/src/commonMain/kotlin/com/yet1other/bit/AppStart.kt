@@ -1,7 +1,6 @@
 package com.yet1other.bit
 
 import com.yet1other.bit.di.AppGraph
-import com.yet1other.bit.feature.root.launch.DatabaseClosedComponent
 import com.yet1other.bit.feature.root.launch.LaunchComponent
 import com.yet1other.bit.feature.wipe.WipeComponent
 
@@ -41,6 +40,6 @@ sealed interface AppStart {
     /** The database cannot be opened, now or ever (ADR-006 §4). It and its key stay as they are, and [AppLauncher] can try again. */
     class DatabaseClosed(override val launch: LaunchComponent.Start.DatabaseClosed) : AppStart {
         /** The phone only does not give the data now, so the app asks again by itself. */
-        val opensLater: Boolean get() = launch.why == DatabaseClosedComponent.Why.NotNow
+        val opensLater: Boolean get() = launch.why.passes
     }
 }

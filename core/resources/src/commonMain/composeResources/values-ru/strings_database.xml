@@ -2,6 +2,12 @@
     <!-- Shown instead of the app when its database cannot be opened (ADR-006 §6). database_now_*: the phone does not give it at the moment; nothing is lost. -->
     <string name="database_now_title">Телефон сейчас не даёт доступ к вашим сообщениям</string>
     <string name="database_now_body">Они остались на этом телефоне. Приложение пробует снова каждый раз, когда вы его открываете. Если это не проходит, перезагрузите телефон.</string>
+    <!-- The same when there are no messages: a first start, or after an emergency wipe. -->
+    <string name="database_not_ready_title">Приложение сейчас не может запуститься</string>
+    <string name="database_not_ready_body">Телефон пока не даёт приложению сохранить свои ключи. Оно пробует снова каждый раз, когда вы его открываете. Если это не проходит, перезагрузите телефон.</string>
+    <!-- The key of the messages does not open. It may be the phone, so nothing is said to be lost. -->
+    <string name="database_damaged_title">Ваши сообщения не открываются</string>
+    <string name="database_damaged_body">Сначала перезагрузите телефон и попробуйте снова. Если это не поможет, можно стереть всё и начать заново.</string>
     <!-- Nobody can read the messages any more. -->
     <string name="database_unreadable_title">Ваши сообщения нельзя открыть на этом телефоне</string>
     <string name="database_unreadable_body">Восстановить их нельзя. Чтобы снова пользоваться приложением, сотрите всё и начните заново.</string>

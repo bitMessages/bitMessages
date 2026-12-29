@@ -46,6 +46,7 @@ class AppLauncherTest {
     private var answer: DatabaseOpening = DatabaseOpening.TryAgain
     private var onOpen: suspend () -> Unit = {}
     private var asked = 0
+    private var databaseExists = true
     private var graphs = 0
     private var stepRuns: suspend () -> Unit = {}
     private lateinit var service: DefaultWipeService
@@ -71,6 +72,7 @@ class AppLauncherTest {
                 onOpen()
                 answer
             },
+            databaseExists = { databaseExists },
             createGraph = { graphs++; unusedGraph() },
         )
     }
@@ -131,7 +133,12 @@ class AppLauncherTest {
             asked = 0
             val launcher = launcher()
 
-            assertEquals(if (reason == Reason.PLAINTEXT) Why.OlderVersion else Why.Unreadable, launcher.closed.launch.why)
+            val why = when (reason) {
+                Reason.PLAINTEXT -> Why.OlderVersion
+                Reason.DAMAGED_KEY -> Why.DamagedKey
+                Reason.NO_KEY, Reason.WRONG_KEY_OR_DAMAGED_FILE -> Why.Unreadable
+            }
+            assertEquals(why, launcher.closed.launch.why)
             assertNotNull(launcher.closed.launch.erase)
             launcher.askAgain()
             assertEquals(1, asked)
@@ -210,8 +217,10 @@ class AppLauncherTest {
         launcher.onOpened { opened += it }
 
         answer = DatabaseOpening.TryAgain
+        databaseExists = false
         launcher.openAfterWipe()
         assertTrue(launcher.closed.opensLater)
+        assertEquals(Why.NotReady, launcher.closed.launch.why, "no messages are there to speak of")
 
         answer = ready()
         val start = assertIs<AppStart.Ready>(launcher.askAgain())

@@ -2,6 +2,12 @@
     <!-- Shown instead of the app when its database cannot be opened (ADR-006 §6). database_now_*: the phone does not give it at the moment; nothing is lost. -->
     <string name="database_now_title">The phone does not give access to your messages right now</string>
     <string name="database_now_body">They are still on this phone. The app tries again each time you open it. If this stays, restart the phone.</string>
+    <!-- The same when there are no messages: a first start, or after an emergency wipe. -->
+    <string name="database_not_ready_title">The app can’t start right now</string>
+    <string name="database_not_ready_body">The phone does not let it store its keys at the moment. The app tries again each time you open it. If this stays, restart the phone.</string>
+    <!-- The key of the messages does not open. It may be the phone, so nothing is said to be lost. -->
+    <string name="database_damaged_title">Your messages don’t open</string>
+    <string name="database_damaged_body">Restart the phone first, then try again. If that does not help, you can erase everything and start over.</string>
     <!-- Nobody can read the messages any more. -->
     <string name="database_unreadable_title">Your messages can’t be opened on this phone</string>
     <string name="database_unreadable_body">They can’t be recovered. To use the app again, erase everything and start over.</string>

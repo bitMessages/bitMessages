@@ -578,6 +578,7 @@ class WipeStepsTest {
         databases,
         keyCalls,
         open = { openDatabase(file, keys) },
+        databaseExists = database::exists,
         createGraph = { graph().also { it.savedRestore } },
     )
 

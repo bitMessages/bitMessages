@@ -79,6 +79,7 @@ class UnfinishedWipeLaunchTest {
             databases,
             StoreCalls(),
             open = { fail("the database must not be looked at") },
+            databaseExists = { fail("nothing is closed") },
             createGraph = { fail("no graph after a wipe that failed") },
         ).start.value,
     )
@@ -127,6 +128,7 @@ class UnfinishedWipeLaunchTest {
             databases,
             StoreCalls(),
             open = { checked++; DatabaseOpening.Newer(stored = 8, supported = 7) },
+            databaseExists = { fail("nothing is closed") },
             createGraph = { fail("the check said no") },
         ).start.value
 
