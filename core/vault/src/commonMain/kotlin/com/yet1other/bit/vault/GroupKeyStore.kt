@@ -40,10 +40,10 @@ class StoredGroupKeys(val tagKey: ByteArray, val headKey: ByteArray, val own: Ow
  * function returns when the store has it. What the store refuses is thrown, as in [SecretStore].
  */
 interface GroupKeyStore {
-    /** Every epoch that may have an entry. */
-    suspend fun epochs(): Set<GroupEpochId>
+    /** Erases every epoch but [ids], those that the tables have. An index that is damaged is written anew from them, so that a wipe finds their entries. */
+    suspend fun keepOnly(ids: Set<GroupEpochId>)
 
-    /** Null when there is none, or it is not whole: a crash between its two entries, or damage. */
+    /** Null when there is none, or it is not whole: a crash between its two entries, or damage, also when the key store cannot open it. Only a lock is thrown: after it the entry is there. */
     suspend fun read(id: GroupEpochId): StoredGroupKeys?
 
     suspend fun create(id: GroupEpochId, keys: StoredGroupKeys)
@@ -80,18 +80,28 @@ class DefaultGroupKeyStore(private val store: SecretStore) : GroupKeyStore {
         withContext(NonCancellable) {
             for (id in ids) store.deleteKeys(id)
             // Of a new identity: only what is of this one goes.
-            if (store.get(DefaultKeyVault.IDENTITY_KEY).isNullOrEmpty()) store.delete(INDEX) else store.put(INDEX, (store.index() - ids.toSet()).encoded())
+            if (store.get(DefaultKeyVault.IDENTITY_KEY).isNullOrEmpty()) store.delete(INDEX) else store.put(INDEX, (store.indexOrNull().orEmpty() - ids.toSet()).encoded())
         }
         throw closed()
     }
 
     private fun closed() = CancellationException("the keys were erased by the emergency wipe")
 
-    override suspend fun epochs(): Set<GroupEpochId> = lock.withLock { store.index() }
+    /** Every epoch that may have an entry. */
+    suspend fun epochs(): Set<GroupEpochId> = lock.withLock { store.index() }
+
+    override suspend fun keepOnly(ids: Set<GroupEpochId>) = lock.withLock {
+        val index = store.indexOrNull()
+        if (index == ids) return@withLock
+        writing(ids) {
+            for (id in index.orEmpty() - ids) store.deleteKeys(id)
+            store.put(INDEX, ids.encoded())
+        }
+    }
 
     override suspend fun read(id: GroupEpochId): StoredGroupKeys? {
-        val own = store.get(id.own()) ?: return null
-        val rest = store.get(id.rest()) ?: return null
+        val own = store.getOrNull(id.own()) ?: return null
+        val rest = store.getOrNull(id.rest()) ?: return null
         return runCatching { decode(own.hexToBytes(), rest.hexToBytes()) }.getOrNull()
     }
 
@@ -164,7 +174,25 @@ private fun GroupEpochId.rest() = "group.$groupId.$epoch"
 
 private fun Set<GroupEpochId>.encoded() = joinToString(",") { "${it.groupId}.${it.epoch}" }
 
-private suspend fun SecretStore.index(): Set<GroupEpochId> = get(INDEX).orEmpty().split(',').mapNotNullTo(LinkedHashSet()) { entry ->
+private suspend fun SecretStore.index(): Set<GroupEpochId> = parseIndex(get(INDEX))
+
+/** Null: it is damaged. */
+private suspend fun SecretStore.indexOrNull(): Set<GroupEpochId>? = openOr(null) { index() }
+
+private suspend fun SecretStore.getOrNull(key: String): String? = openOr(null) { get(key) }
+
+/** [damaged] for what does not open today and will not tomorrow. A lock passes, so it is thrown. */
+private inline fun <T> openOr(damaged: T, read: () -> T): T = try {
+    read()
+} catch (e: SecretsLockedException) {
+    throw e
+} catch (e: CancellationException) {
+    throw e
+} catch (_: Exception) {
+    damaged
+}
+
+private fun parseIndex(entry: String?): Set<GroupEpochId> = entry.orEmpty().split(',').mapNotNullTo(LinkedHashSet()) { entry ->
     val epoch = entry.substringAfter('.', "").toLongOrNull() ?: return@mapNotNullTo null
     GroupEpochId(entry.substringBefore('.'), epoch)
 }
@@ -189,18 +217,8 @@ suspend fun SecretStore.eraseKeys() {
     }
     trying { put(DefaultKeyVault.IDENTITY_KEY, "") }
     var groups = emptySet<GroupEpochId>()
-    trying {
-        groups = try {
-            index()
-        } catch (e: SecretsLockedException) {
-            throw e
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            // It will not open tomorrow either, and must not hold up the wipe for ever. What has the same key does not open then.
-            emptySet()
-        }
-    }
+    // A damaged one must not hold up the wipe for ever. The groups write it anew at every start of theirs ([GroupKeyStore.keepOnly]).
+    trying { groups = indexOrNull().orEmpty() }
     for (id in groups) trying { deleteKeys(id) }
     refused?.let { throw it }
     delete(INDEX)

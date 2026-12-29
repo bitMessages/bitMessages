@@ -25,8 +25,14 @@ class GroupKeyStoreTest {
             change()
         }
         var trouble: Exception? = null
-        override suspend fun get(key: String) = trouble?.let { throw it } ?: map[key]?.ifEmpty { null }
-        override suspend fun put(key: String, value: String) = write { map[key] = value }
+
+        /** Entries that the key store has and cannot open. */
+        val damaged = HashMap<String, Exception>()
+        override suspend fun get(key: String) = (trouble ?: damaged[key])?.let { throw it } ?: map[key]?.ifEmpty { null }
+        override suspend fun put(key: String, value: String) = write {
+            map[key] = value
+            damaged.remove(key)
+        }
         override suspend fun delete(key: String) = write { map.remove(key) }
     }
 
@@ -99,6 +105,49 @@ class GroupKeyStoreTest {
         }
     }
 
+    /** Each of the two entries alone. After a lock the entry is there, so that is no damage. */
+    @Test
+    fun anEntryThatDoesNotOpenIsNoneAndALockIsThrown() = runTest {
+        store.create(hike, keys())
+        val other = hike.copy(epoch = 2)
+        store.create(other, keys())
+        for (name in entries.map.keys.filter { it.startsWith("group.") && it != "group.index" && ".1" in it }) {
+            entries.damaged[name] = IllegalStateException("the entry cannot be opened")
+            assertNull(store.read(hike))
+            assertNotNull(store.read(other))
+            entries.damaged[name] = SecretsLockedException()
+            assertFailsWith<SecretsLockedException> { store.read(hike) }
+            entries.damaged[name] = CancellationException()
+            assertFailsWith<CancellationException> { store.read(hike) }
+            entries.damaged.clear()
+        }
+    }
+
+    @Test
+    fun aDamagedIndexIsWrittenAnewFromTheTablesAndTheWipeFindsAll() = runTest {
+        newIdentity()
+        val store = DefaultGroupKeyStore(entries)
+        val other = hike.copy(epoch = 2)
+        store.create(hike, keys())
+        store.create(other, keys())
+        entries.damaged["group.index"] = SecretsLockedException()
+        assertFailsWith<SecretsLockedException> { store.keepOnly(setOf(hike)) }
+        assertNotNull(store.read(other), "nothing is erased by a guess")
+        entries.damaged["group.index"] = IllegalStateException("the entry cannot be opened")
+        store.keepOnly(setOf(hike, other))
+        assertEquals(setOf(hike, other), store.epochs())
+        val writes = entries.writes
+        store.keepOnly(setOf(hike, other))
+        assertEquals(writes, entries.writes, "no write at each start")
+        store.keepOnly(setOf(hike))
+        assertNull(store.read(other))
+        // One that opens and says less than the tables.
+        entries.map["group.index"] = "nonsense"
+        store.keepOnly(setOf(hike))
+        entries.eraseKeys()
+        assertEquals(emptySet(), entries.map.filterValues { it.isNotEmpty() }.keys)
+    }
+
     @Test
     fun theWipeTakesTheIdentityAndEveryGroupAndLeavesTheRest() = runTest {
         newIdentity()
@@ -154,6 +203,7 @@ class GroupKeyStoreTest {
             { it.putOwn(hike, OwnChains(chains(30, 49, 33))) },
             { it.putOthers(hike, keys()) },
             { it.delete(listOf(hike)) },
+            { it.keepOnly(setOf(hike)) },
         )
         for (work in works) for (at in 1..3) {
             entries.map.clear()

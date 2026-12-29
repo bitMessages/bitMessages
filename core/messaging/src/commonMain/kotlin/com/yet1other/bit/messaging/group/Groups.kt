@@ -70,8 +70,7 @@ internal class Groups(
     private val lists = GroupLists(on, texts, nickname) { answer, store ->
         // Only around the transaction: a private send waits for it.
         outboxLock.withLock {
-            store()
-            if (answer != null) enqueued(MessageId.of(answer.eventId), PeerId.of(answer.creator))
+            store().also { isStored -> if (isStored && answer != null) enqueued(MessageId.of(answer.eventId), PeerId.of(answer.creator)) }
         }
     }
     private val farewells = ArrayList<GroupTexts.Farewell>()
@@ -191,8 +190,10 @@ internal class Groups(
         if (incoming.trySend(item).isFailure) on.count { it.copy(dropped = it.dropped + 1) }
     }
 
-    /** From the inbox: it came in the session with [from]. */
-    override fun received(from: PeerId, payload: GroupPayload) = offer(Incoming.Payload(from, payload))
+    /** From the inbox: it came in the session with [from]. A build that does not announce groups takes nothing of them: it has no screen that could end what comes. */
+    override fun received(from: PeerId, payload: GroupPayload) {
+        if (on.run?.session?.announced?.has(PeerCapabilities.GROUPS) == true) offer(Incoming.Payload(from, payload)) else on.count { it.copy(unasked = it.unasked + 1) }
+    }
 
     /** [ids]: of a DELIVERY_ACK. Most are of private messages. */
     override fun acked(from: PeerId, ids: List<MessageId>) {

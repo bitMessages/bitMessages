@@ -9,11 +9,18 @@ internal class SimSecrets : SecretStore {
     /** Before each write. */
     var onWrite: suspend () -> Unit = {}
 
-    override suspend fun get(key: String): String? = values[key]
+    /** Entries that are here and do not open, until they are written anew. */
+    val damaged = HashSet<String>()
+
+    override suspend fun get(key: String): String? {
+        check(key !in damaged) { "the entry cannot be opened" }
+        return values[key]
+    }
 
     override suspend fun put(key: String, value: String) {
         onWrite()
         values = values + (key to value)
+        damaged -= key
     }
 
     fun copy(): Map<String, String> = values

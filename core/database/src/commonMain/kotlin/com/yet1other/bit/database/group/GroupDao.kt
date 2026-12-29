@@ -82,8 +82,11 @@ interface GroupDao {
     /** [packet]: the own one that tells the others. False when no question is open. */
     suspend fun join(chatId: Long, line: NewGroupLine, packet: NewGroupPacket): Boolean
 
-    /** The group goes from this phone, and an invitation of the same revision does not come back. [answer] waits for the creator. */
-    suspend fun leave(chatId: Long, answer: GroupAnswerEvent?, nowMs: Long)
+    /**
+     * The group goes from this phone, and an invitation of the same revision does not come back. [answer] waits for the creator. [membership]: only while
+     * it is that, as a block can end a question first. False: nothing was written.
+     */
+    suspend fun leave(chatId: Long, answer: GroupAnswerEvent?, nowMs: Long, membership: String? = null): Boolean
 
     /**
      * The answer Decline, or [answer] null: the invitation was taken back, of a group this phone was in before: that is REMOVED again, with what is here, and an invitation of the same
@@ -309,8 +312,8 @@ internal class DefaultGroupDao(
         true
     }
 
-    override suspend fun leave(chatId: Long, answer: GroupAnswerEvent?, nowMs: Long) = write {
-        database.leaveGroup(chatId, answer, nowMs)
+    override suspend fun leave(chatId: Long, answer: GroupAnswerEvent?, nowMs: Long, membership: String?): Boolean = write {
+        database.leaveGroup(chatId, answer, nowMs, membership)
     }
 
     override suspend fun goBack(chatId: Long, revision: Long, answer: GroupAnswerEvent?, nowMs: Long): List<ClosedEpoch>? =
@@ -461,8 +464,13 @@ internal class DefaultGroupDao(
         val seen = rows.seenOfAuthor(chatId, epoch, me).awaitAsList().associate { it.member to it.counter }
         for (person in rows.membersOfEpoch(chatId, epoch).awaitAsList()) {
             if (person.idx == me || person.joined_epoch == null || member != null && person.idx != member.toLong()) continue
-            val from = maxOf(seen[person.idx] ?: 0, rows.lostUpTo(chatId, epoch, person.idx).awaitAsOne()) + 1
-            if (from <= counter) rows.insertLost(chatId, epoch, person.idx, from, counter)
+            val lost = rows.lostUpTo(chatId, epoch, person.idx).awaitAsOne()
+            val had = seen[person.idx] ?: 0
+            when {
+                maxOf(had, lost) >= counter -> Unit
+                lost > 0 && lost >= had -> rows.extendLost(last = counter, chat_id = chatId, epoch = epoch, member = person.idx, before = lost)
+                else -> rows.insertLost(chatId, epoch, person.idx, had + 1, counter)
+            }
         }
     }
 

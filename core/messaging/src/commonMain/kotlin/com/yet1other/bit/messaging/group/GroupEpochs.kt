@@ -151,7 +151,7 @@ internal class GroupEpochs(private val rows: GroupDao, private val store: GroupK
         val rows = rows.epochsWithKeys()
         val ids = here.associate { it.chat_id to it.group_id }
         val named = rows.associateBy { GroupEpochId(ids.getValue(it.chat_id), it.epoch) }
-        writing { store.delete(store.epochs() - named.keys) }
+        writing { store.keepOnly(named.keys) }
         for ((id, row) in named) if (row.chat_id in groups) kept { store.read(id) }?.let { put(row, id, it) }
         isLoaded = true
     }

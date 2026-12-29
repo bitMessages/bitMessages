@@ -334,3 +334,15 @@
   it, and messages wait up to 5 s for the fallback (simulation, also before this task). Reproduced with fixed keys:
   `TwoNodeSimTest.aDuplicateLinkClosedBeforeItsReplacementIsReadyKeepsTheSession` (seed 11, `@Ignore`d; about 18 of
   60 seeds on a reconnect). The link manager closes the losing duplicate while the winner is GattReady, not Ready.
+- 2026-12-29 (groups): GROUP_ANSWER "send me the whole list" names the revision the member has. When that is newer than what the creator knew (the ack was still on its way), the creator
+  sends the difference from there: the whole list needs the key of the epoch, which is erased by then, and a new epoch comes once an hour at most.
+- 2026-12-29 (groups): the floor is said only after `GroupDao.lose` wrote for each member who joined what they never had. Whatever makes a member count own texts as had without
+  having them must go through it, else "Delivered" is a lie. Not covered: a member that gives up a gap by itself before this phone heard a HAVE with the gap in it.
+- 2026-12-29 (groups): `GroupRepository` and the engine take an avatar as 3 bytes; only `core:data` looks into them. A change of the list has one more field to compare in `changes`.
+- 2026-12-29 (groups, second review): `lose` counts for everybody who joined, also for who is out of reach. "Only for those in reach" was tried: with C between A and B, B hears the floor before A sees B, and a
+  text B lacks showed as delivered (4 of 4 seeds). The price is a tick that never comes for who has the text and comes back later.
+- 2026-12-29 (groups): `SessionLayer.announced` is what the handshake of this phone says. Whoever takes a payload of a feature that a build can lack asks it; a test needs `groupNode` to have groups at all.
+- 2026-12-29 (groups): the key of an epoch is lost when one of its two entries does not open. A member asks the creator and gets the same key, so both chains must go on after the counters of the tables
+  (`GroupEpochs.put`); a creator makes a new epoch at once. When the creator has erased the key already, the member waits for a new epoch, up to an hour.
+- 2026-12-29 (groups): when a creator jumps ahead, who confirmed nothing gets a new `since`. Who was added by the set-back phone and confirmed it before the creator met somebody ahead keeps the old number, and
+  the members ahead refuse the lists with them: the creator has to take them out and add them again.

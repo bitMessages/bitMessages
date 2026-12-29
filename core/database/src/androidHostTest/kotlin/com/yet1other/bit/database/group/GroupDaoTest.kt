@@ -693,4 +693,39 @@ class GroupDaoTest {
         daos.groups.has(chat, 1, member = 1, mapOf(0 to 3L))
         assertEquals("0 of 1", daos.tick(chat))
     }
+
+    /** A photo, a file or another line needs no new table: the list of kinds is [GroupMessageKind], not a CHECK. */
+    @Test
+    fun aKindAndAStatusOfLaterFitIntoTheTable() = runTest {
+        val daos = daos()
+        val chat = daos.group()
+        val before = daos.groupHistory.between(chat, MessagePlace.FIRST, MessagePlace.LAST).size
+        fun insert(n: Int, sender: String, unread: Int) = driver.execute(
+            null,
+            "INSERT INTO group_message(message_id, chat_id, sender, epoch, counter, sent_at, sort_key, kind, body, status, unread) " +
+                "VALUES (zeroblob(15) || X'0$n', $chat, $sender, 1, $n, 1, 1, 'PHOTO', '', 'FAILED', $unread)",
+            0,
+        )
+        insert(1, "zeroblob(16)", unread = 1)
+        insert(2, "NULL", unread = 0)
+        assertEquals(before + 2, daos.groupHistory.between(chat, MessagePlace.FIRST, MessagePlace.LAST).size)
+        assertTrue(runCatching { insert(3, "NULL", unread = 1) }.isFailure, "an own message is never unread")
+    }
+
+    /** Index 1 lacks everything, index 2 had the 50th of a hundred texts. */
+    @Test
+    fun aHundredStepsOfTheFloorAreOneRow() = runTest {
+        val daos = daos()
+        val chat = daos.group(size = 3)
+        for (n in 1..100) daos.say(chat, n, counter = n.toLong(), at = 10L * n)
+        for (n in 1L..100L) {
+            daos.groups.lose(chat, 1, counter = n)
+            if (n == 49L) daos.groups.has(chat, 1, member = 2, mapOf(0 to 50L))
+        }
+        assertEquals(1, count("group_lost WHERE member = 1"))
+        assertEquals(2, count("group_lost WHERE member = 2"), "a gap between")
+        for (member in 1..2) daos.groups.has(chat, 1, member, mapOf(0 to 100L))
+        val delivered = daos.groupHistory.between(chat, MessagePlace.FIRST, MessagePlace.LAST).withIndex().filter { it.value.delivered > 0 }.map { it.index + 1 }
+        assertEquals(listOf(50), delivered)
+    }
 }

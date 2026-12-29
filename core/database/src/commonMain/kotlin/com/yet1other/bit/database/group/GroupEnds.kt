@@ -7,11 +7,12 @@ import com.yet1other.bit.database.Group_chat
 
 // How a group or an open question ends, inside the transaction of whoever ends it: the DAO of the groups, or a block.
 
-/** The group goes from this phone, with its messages. */
-internal suspend fun AppDatabase.leaveGroup(chatId: Long, answer: GroupAnswerEvent?, nowMs: Long) {
-    val group = groupQueries.groupOf(chatId).awaitAsOneOrNull() ?: return
+/** See [GroupDao.leave]. */
+internal suspend fun AppDatabase.leaveGroup(chatId: Long, answer: GroupAnswerEvent?, nowMs: Long, membership: String? = null): Boolean {
+    val group = groupQueries.groupOf(chatId).awaitAsOneOrNull()?.takeIf { membership == null || it.membership == membership } ?: return false
     remember(group, answer, nowMs)
     groupQueries.deleteGroup(chatId)
+    return true
 }
 
 /** See [GroupDao.goBack]. */

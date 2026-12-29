@@ -106,7 +106,7 @@ interface GroupRepository {
     /** The answer to [GroupMembership.Invited]. What was written since the invitation shows then. False when it is over: the creator took it back. */
     suspend fun join(chat: ChatId): Boolean
 
-    /** The chat goes from this phone. */
+    /** The chat goes from this phone; when you had been in the group before, it is back at [GroupMembership.Removed] with what you have of it. */
     suspend fun decline(chat: ChatId)
 
     /** You are out and the chat goes from this phone, with its messages. A group of yours stays for the others, but nobody can add or remove any more. After [GroupMembership.Removed] it only clears the chat away. */
