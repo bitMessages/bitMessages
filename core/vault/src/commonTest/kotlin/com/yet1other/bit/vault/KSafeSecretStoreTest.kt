@@ -47,7 +47,7 @@ class KSafeSecretStoreTest {
         var writes = 0
         val store = KSafeSecretStore(read = { _, default -> default }, has = { true }, write = { _, _ -> writes++ })
 
-        assertFailsWith<IllegalStateException> { store.get("a") }
+        assertFailsWith<SecretDamagedException> { store.get("a") }
         assertIs<KeyVaultResult.Failed>(DefaultKeyVault(store).createIdentity())
         assertEquals(0, writes)
     }

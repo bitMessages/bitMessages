@@ -29,7 +29,7 @@ internal class KSafeSecretStore(
      */
     override suspend fun get(key: String): String? = telling("read") {
         val value = read(key, NONE)
-        check(value != NONE || !has(key)) { "the entry cannot be opened" }
+        if (value == NONE && has(key)) throw SecretDamagedException()
         value.takeUnless { it == NONE }?.ifEmpty { null }
     }
 
