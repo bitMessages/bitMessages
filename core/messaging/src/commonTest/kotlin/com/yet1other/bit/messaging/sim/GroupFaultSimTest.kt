@@ -30,6 +30,7 @@ import com.yet1other.bit.messaging.inner.InnerPayload
 import com.yet1other.bit.protocol.IdentityPacketSigner
 import com.yet1other.bit.testing.SimAir
 import com.yet1other.bit.transport.PeerId
+import com.yet1other.bit.vault.GroupEpochId
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -65,11 +66,11 @@ class GroupFaultSimTest {
     /** Fails when this phone encrypted two different things with one key. */
     private suspend fun SimNode.usedNoKeyTwice() {
         val epochs = epochs().open
-        val used = HashMap<Triple<Long, GroupChain, Long>, String>()
+        val used = HashMap<Triple<GroupEpochId, GroupChain, Long>, String>()
         for ((stamp, message) in groupSaid) {
             val epoch = epochs.firstOrNull { GroupOuter.tag(it.tagKey, stamp.timestampMs).contentEquals(message.tag) } ?: continue
             val head = GroupHead.decode(GroupOuter.mask(epoch.headKey, stamp.sender.toBytes(), stamp.timestampMs, stamp.packetId.value.toBytes(), message.head))!!
-            val before = used.put(Triple(epoch.epoch, head.chain, head.counter), message.ciphertext.toHex())
+            val before = used.put(Triple(epoch.id, head.chain, head.counter), message.ciphertext.toHex())
             assertTrue(before == null || before == message.ciphertext.toHex(), "$name: the key of ${head.chain} ${head.counter} twice")
         }
     }
@@ -728,5 +729,68 @@ class GroupFaultSimTest {
         testScheduler.advanceTimeBy(3_700_000)
         assertEquals(0 to 1, a.runtime.diagnostics().groups.broken to a.store.copy().getValue("group.index").split(',').size)
         assertEquals(0, a.runtime.diagnostics().groups.failures)
+    }
+
+    /** One of the two entries of an epoch does not open any more, or the index of all. [other]: a second group of A's, whose keys are whole. */
+    @Test
+    fun aKeyEntryThatDoesNotOpenStopsOnlyItsOwnEpochAndNoKeyIsUsedTwice() = runTest(timeout = 5.minutes) {
+        for ((round, entry) in listOf("own", "rest", "index").withIndex()) for (isCreator in listOf(false, true)) {
+            val what = "$entry, ${if (isCreator) "of the creator" else "of a member"}"
+            val seed = 800L + round * 10 + if (isCreator) 1 else 0
+            val air = SimAir(backgroundScope, seed) { testScheduler.currentTime }
+            val a = groupNode("A$seed", air, this, seed * 10)
+            val b = groupNode("B$seed", air, this, seed * 10 + 1)
+            group(a, b)
+            // Somebody away has no key yet, so the creator keeps it: B gets the same one again, and must not begin its chains anew.
+            val away = groupNode("C$seed", air, this, seed * 10 + 2)
+            away.start()
+            a.send(a.chatWith(away), "hello")
+            awaitUntil("met") { away.self in a.invitable() }
+            away.kill()
+            a.runtime.groups.add(a.group()!!.chat_id, setOf(away.self))
+            awaitUntil("the second epoch") { b.group()!!.epoch == 2L }
+            val hurt = if (isCreator) a else b
+            val whole = if (isCreator) b else a
+            // Alone in it: nobody could send its key again.
+            val alone = (hurt.runtime.groups.create("Alone", emptySet()) as CreateGroupResult.Created).chat.value
+            val chat = whole.group()!!.chat_id
+            val row = whole.group()!!
+            val mine = hurt.groups.groups().first { it.group_id.contentEquals(row.group_id) }.chat_id
+            repeat(3) { hurt.say("before $it", mine) }
+            awaitUntil("$what: heard") { "before 2" in whole.groupTexts() }
+            // Each "what I have" says something else, so the chain of these is checked too.
+            repeat(3) {
+                whole.say("early $it")
+                awaitUntil("$what: had") { whole.receipt("early $it") == "1/1" }
+            }
+            testScheduler.advanceTimeBy(60_000)
+
+            hurt.kill()
+            val name = "group.${row.group_id.toHex()}.2"
+            hurt.store.damaged += when (entry) {
+                "own" -> "$name.own"
+                "rest" -> name
+                else -> "group.index"
+            }
+            hurt.start()
+            testScheduler.advanceTimeBy(5_000)
+            assertEquals(SendResult.Committed, hurt.runtime.groups.sendText(alone, "the other group goes on", null), what)
+            assertEquals(0, hurt.runtime.diagnostics().groups.failures, what)
+            whole.say("to who lost it")
+            awaitUntil("$what: whole again") { hurt.runtime.groups.sendText(mine, "after", null) == SendResult.Committed }
+            awaitUntil("$what: read on") { "after" in whole.groupTexts() }
+            whole.say("and back")
+            awaitUntil("$what: it says it has all") { whole.receipt("and back") == "1/1" }
+            // A lost epoch of the creator's is over: there is a new one at once.
+            assertEquals(if (isCreator && entry != "index") 3L else 2L, whole.groups.groups().single { it.chat_id == chat }.epoch, what)
+            testScheduler.advanceTimeBy(3_600_000)
+            hurt.usedNoKeyTwice()
+            whole.usedNoKeyTwice()
+
+            hurt.runtime.groups.leave(alone)
+            assertEquals(1, hurt.groups.groups().size, what)
+            hurt.kill()
+            whole.kill()
+        }
     }
 }
