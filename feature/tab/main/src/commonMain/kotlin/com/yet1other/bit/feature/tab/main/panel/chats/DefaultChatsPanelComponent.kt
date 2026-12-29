@@ -54,6 +54,8 @@ internal class DefaultChatsPanelComponent(
         ::onSearchOutput,
     )
 
+    private var list: ChatsComponent? = null
+
     private val navigation = PanelsNavigation<Unit, DetailsConfig, ExtraConfig>()
 
     override val panels: Value<ChildPanels<*, ChatsComponent, *, Details, *, Extra>> =
@@ -63,20 +65,34 @@ internal class DefaultChatsPanelComponent(
             savePanels = { SerializableContainer(it, panelsSerializer) },
             restorePanels = { it.consume(panelsSerializer)?.withoutLivePage() },
             handleBackButton = true,
-            mainFactory = { _, context -> chats(context, ::onChatsOutput) },
+            mainFactory = { _, context -> chats(context, ::onChatsOutput).also { list = it } },
             detailsFactory = { config, context ->
                 val id = ChatId((config as DetailsConfig.Chat).chatId)
-                Details(id, chat(context, id, ::onChatOutput))
+                val chat = chat(context, id, ::onChatOutput)
+                context.stopsCountdown(chat.menuSlot, chat.sheetSlot, chat.dialogSlot, chat.pageSlot)
+                Details(id, chat)
             },
             extraFactory = { config, context ->
                 val id = ChatId(config.chatId)
                 if (config.group) {
-                    Extra.Group(id, info(context, id) { onInfoOutput(id, it) })
+                    val info = info(context, id) { onInfoOutput(id, it) }
+                    context.stopsCountdown(info.sheetSlot, info.dialogSlot)
+                    Extra.Group(id, info)
                 } else {
-                    Extra.Profile(id, profile(context, id, ::onProfileOutput))
+                    val profile = profile(context, id, ::onProfileOutput)
+                    context.stopsCountdown(profile.menuSlot, profile.dialogSlot, profile.pageSlot)
+                    Extra.Profile(id, profile)
                 }
             },
         )
+
+    /**
+     * A countdown to the wipe that nobody sees must not run (ADR-039). On one pane the list stops it by leaving the screen. On two it goes on
+     * beside a chat, whose sheets, dialogs and menus lie over both. A page stays in its pane, but what it opens does not.
+     */
+    private fun ComponentContext.stopsCountdown(vararg slots: Value<ChildSlot<*, *>>) = slots.forEach { slot ->
+        slot.subscribe(lifecycle) { if (it.child != null) list?.onWipeCancelled() }
+    }
 
     /** The system's Back from a profile that was opened from a group's page; the panels alone would close it down to the chat. */
     private val backToGroup = BackCallback(isEnabled = false) { onBackClicked() }
@@ -120,9 +136,8 @@ internal class DefaultChatsPanelComponent(
         }
 
     init {
-        // An open search takes the title away and its keyboard covers the countdown to the wipe that the title started:
-        // one that nobody sees must not run (ADR-039).
-        this.search.model.subscribe { if (it.active) panels.value.main.instance.onWipeCancelled() }
+        // An open search takes the title away, and its keyboard covers the countdown that the title started.
+        this.search.model.subscribe { if (it.active) list?.onWipeCancelled() }
     }
 
     private fun onChatsOutput(output: ChatsComponent.Output) {
@@ -188,6 +203,7 @@ internal class DefaultChatsPanelComponent(
         panels.value.main.instance.onSheetDismissed()
         dialogs.dismiss()
         if (invited) {
+            list?.onWipeCancelled() // The sheet covers it.
             invitations.activate(InvitationConfig(id.value))
             if (panels.value.mode == ChildPanelsMode.SINGLE) navigate { it.copy(details = null, extra = null) } else closeChat(id.value)
         } else {
@@ -198,7 +214,10 @@ internal class DefaultChatsPanelComponent(
 
     override fun openProfile(chat: ChatId) = navigate { it.copy(extra = ExtraConfig(chat.value)) }
 
-    private fun askToLeave(group: ChatId) = dialogs.activate(LeaveConfig(group.value))
+    private fun askToLeave(group: ChatId) {
+        list?.onWipeCancelled() // The question covers it.
+        dialogs.activate(LeaveConfig(group.value))
+    }
 
     /** The chat is gone: so is what stood over it. */
     private fun closeChat(id: Long) =

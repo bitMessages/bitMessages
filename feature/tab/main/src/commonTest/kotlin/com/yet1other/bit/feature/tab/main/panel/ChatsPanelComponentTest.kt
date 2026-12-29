@@ -64,6 +64,8 @@ class ChatsPanelComponentTest {
     /** The same of the open chat: its search, its selection. */
     private var chatBack: BackCallback? = null
 
+    private val groupPages = mutableListOf<GroupInfoComponent>()
+
     private var keeper = StateKeeperDispatcher()
 
     private fun panel(saved: SerializableContainer? = null, startChat: ChatId? = null, invited: Boolean = false): ChatsPanelComponent {
@@ -81,7 +83,7 @@ class ChatsPanelComponentTest {
                 PreviewChatComponent()
             },
             profile = { _, _, onOutput -> profileOutput = onOutput; PreviewProfileComponent() },
-            info = { _, _, onOutput -> infoOutput = onOutput; PreviewGroupInfoComponent() },
+            info = { _, _, onOutput -> infoOutput = onOutput; PreviewGroupInfoComponent().also { groupPages += it } },
             leave = { _, group, onOutput -> asked += group; leaveOutput = onOutput; PreviewLeaveGroupComponent() },
             invitation = { _, chat, onOutput -> invitationsMade += chat; invitationOutput = onOutput; PreviewInvitationComponent(onOutput = onOutput) },
             search = searches,
@@ -487,6 +489,31 @@ class ChatsPanelComponentTest {
         panel.search.onOpen()
 
         assertEquals(ChatsComponent.WipeCountdown.Stopped(leftScreen = false), list.wipeCountdown.value)
+    }
+
+    @Test
+    fun whatLiesOverTheListStopsTheCountdownToTheWipe() {
+        val panel = panel()
+        val list = panel.panels.value.main.instance
+        fun stops(what: String, cover: () -> Unit) {
+            list.onTitleLongPressed()
+            assertIs<ChatsComponent.WipeCountdown.Running>(list.wipeCountdown.value)
+            cover()
+            assertIs<ChatsComponent.WipeCountdown.Stopped>(list.wipeCountdown.value, what)
+        }
+        stops("an invitation") { chatsOutput!!(ChatsComponent.Output.OpenChat(ChatId(5), invited = true)) }
+        stops("the question Leave") { chatsOutput!!(ChatsComponent.Output.LeaveGroup(ChatId(5))) }
+
+        // Side by side the list stays on the screen, and so does its countdown.
+        panel.setMode(ChildPanelsMode.DUAL)
+        panel.openChat(ChatId(5))
+        stops("the menu of the chat") { panel.panels.value.details!!.instance.component.onMoreClicked() }
+        list.onTitleLongPressed()
+        chatOutput!!(ChatComponent.Output.OpenGroup(ChatId(5)))
+        assertIs<ChatsComponent.WipeCountdown.Running>(list.wipeCountdown.value)
+        stops("a sheet of the group's page") { groupPages.last().onAddClicked() }
+        panel.openProfile(ChatId(5))
+        stops("the question of a profile") { (panel.panels.value.extra!!.instance as ChatsPanelComponent.Extra.Profile).component.onBlockClicked() }
     }
 
     /** The saved form of that version: its serial names and fields, and Decompose's own wrapper. */
