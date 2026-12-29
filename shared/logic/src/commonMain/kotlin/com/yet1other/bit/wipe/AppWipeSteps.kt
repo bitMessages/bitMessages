@@ -10,8 +10,10 @@ import com.yet1other.bit.vault.DatabaseKeyState
 import com.yet1other.bit.vault.DatabaseKeyStore
 import com.yet1other.bit.vault.SecretStore
 import com.yet1other.bit.vault.eraseKeys
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * What the emergency wipe erases in this app (architecture §6.6). The order is [WipeSteps]'s; every step can run
@@ -31,16 +33,34 @@ internal class AppWipeSteps(
     private val mesh: MeshSwitch? = null,
 ) : WipeSteps {
 
+    /** [begin] could not clear what an earlier wipe kept. */
+    private var oldCopyLeft = false
+
     /**
-     * ADR-052, wipe rules 2 to 4. Whatever an earlier wipe kept goes first, and the step fails if it does not. Then
+     * ADR-052, wipe rule 2: whatever an earlier wipe kept goes, also when this one can copy nothing. Later nobody could tell it from the copy of this
+     * wipe, which must stay when the wipe is done again. When it cannot be cleared, the next step has to.
+     */
+    override suspend fun begin() {
+        oldCopyLeft = try {
+            withTimeoutOrNull(SavedKeep.KEEP_MILLIS) { keep.clear() } == null
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            true
+        }
+    }
+
+    /**
+     * ADR-052, wipe rules 2 to 4. What is in the way of a new copy goes first, and the step fails if it does not. Then
      * Saved messages are copied, if the user chose to keep them, from the database file itself: the same for a hold and
-     * for a resume at launch, which has no graph. When nothing can be copied, a copy that is there is left as it is ([keyToCopy]). A voice note that plays or records stops here too ([AudioSwitch]), on every
+     * for a resume at launch, which has no graph. When nothing can be copied, the copy that this wipe made before is left as it is ([keyToCopy]). A voice note that plays or records stops here too ([AudioSwitch]), on every
      * way into the erase.
      */
     override suspend fun stopRuntime() {
         radio.fence()
         val key = withContext(Dispatchers.Default) { keyToCopy() }
-        if (key != null) keep.clear()
+        if (key != null || oldCopyLeft) keep.clear()
+        oldCopyLeft = false
         // Before the files go: the graph that is wiped can no longer start a statement or open a connection.
         database.seal()
         mesh?.end()
@@ -57,9 +77,9 @@ internal class AppWipeSteps(
     }
 
     /**
-     * The key to copy Saved messages with, null when there is nothing to copy (ADR-006 §5). Then nobody may touch a copy that is there:
+     * The key to copy Saved messages with, null when there is nothing to copy (ADR-006 §5). Then the copy that is there stays, since it is this wipe's ([begin]):
      * - no `app.db`, or no key beside it: this wipe was interrupted after it had made the copy;
-     * - a damaged key, or a file that nobody can read: what is there is all that is left of them.
+     * - a damaged key, or a file that nobody can read: there is nothing to put in its place.
      *
      * A key store that does not answer now says none of this, so the step fails and is done again.
      */

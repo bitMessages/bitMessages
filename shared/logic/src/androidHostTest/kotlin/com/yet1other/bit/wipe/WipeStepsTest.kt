@@ -613,6 +613,55 @@ class WipeStepsTest {
         }
     }
 
+    /** "Erase and start over" says that everything goes. What an earlier wipe kept goes too, also when this wipe is killed at its start. */
+    @Test
+    fun a_new_wipe_over_a_database_that_nobody_can_read_brings_no_older_notes_back() = runTest {
+        for (killed in listOf(false, true)) {
+            encryptedWith = keys.make()
+            database.writeText("not a database, ".repeat(64))
+            keys.erase()
+            secrets.put(SavedKeep.ENTRY, OLD_COPY)
+            val steps = steps(keep)
+            val end = hold(newWipe(if (killed) steps.endAfter(WipeStep.Marker) else steps))
+            assertEquals(if (killed) WipeState.Failed(WipeStep.StopRuntime) else WipeState.Idle, end)
+            if (killed) assertEquals(true, withContext(Dispatchers.Default) { wipe(keep(secrets)).resumeIfMarked() })
+
+            assertNothingRestored()
+            databases.seal()
+            databases.awaitIdle()
+            listOf("", "-wal", "-shm", "-journal").forEach { File(database.path + it).delete() }
+            databases.next()
+        }
+    }
+
+    @Test
+    fun an_older_copy_that_cannot_be_cleared_fails_the_wipe_until_it_is_gone() = runTest {
+        encryptedWith = keys.make()
+        database.writeText("not a database, ".repeat(64))
+        keys.erase()
+        secrets.put(SavedKeep.ENTRY, OLD_COPY)
+        val store = TroubledStore(secrets).also { it.refuse = { true } }
+        val wipe = newWipe(steps(keep(store)))
+
+        assertEquals(WipeState.Failed(WipeStep.StopRuntime), hold(wipe))
+        assertTrue(marker.exists())
+        assertEquals(WipeState.Failed(WipeStep.StopRuntime), hold(wipe))
+
+        store.refuse = { false }
+        assertEquals(WipeState.Idle, hold(wipe))
+        assertNothingRestored()
+    }
+
+    private fun TestScope.newWipe(steps: WipeSteps) =
+        DefaultWipeService(marker, steps, backgroundScope, MonotonicClock { testScheduler.currentTime }) {}
+
+    /** The user holds the button to the end; gives what the wipe ended with. */
+    private suspend fun hold(wipe: DefaultWipeService): WipeState {
+        wipe.holdStarted()
+        assertIs<WipeState.Holding>(wipe.state.value)
+        return wipe.state.first { it is WipeState.Failed || it == WipeState.Idle }
+    }
+
     /** It says nothing about the key, so what the user wants to keep must not go with it. */
     @Test
     fun a_key_store_that_does_not_answer_fails_the_first_step_and_the_next_try_keeps_the_notes() = runTest {
@@ -680,6 +729,7 @@ class WipeStepsTest {
         val all = this
         fun check(step: WipeStep) = check(step <= last) { "killed" }
         return object : WipeSteps {
+            override suspend fun begin() = all.begin()
             override suspend fun stopRuntime() = check(WipeStep.StopRuntime).let { all.stopRuntime() }
             override suspend fun eraseKeys() = check(WipeStep.Keys).let { all.eraseKeys() }
             override suspend fun eraseDatabase() = check(WipeStep.Database).let { all.eraseDatabase() }

@@ -25,7 +25,10 @@ internal class WipeEraser(private val marker: WipeMarker, private val steps: Wip
     }
 
     private suspend fun run(step: WipeStep) = when (step) {
-        WipeStep.Marker -> marker.write()
+        WipeStep.Marker -> {
+            if (!marker.exists()) steps.begin()
+            marker.write()
+        }
         WipeStep.StopRuntime -> steps.stopRuntime()
         WipeStep.Keys -> steps.eraseKeys()
         WipeStep.Database -> steps.eraseDatabase()
