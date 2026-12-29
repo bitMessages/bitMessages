@@ -11,10 +11,10 @@ package com.yet1other.bit.wipe
 interface WipeSteps {
     /**
      * A new wipe, right before its marker is written; not called when one is done again. For what only the start can
-     * tell: a thing that is there now is from before this wipe. It never throws and never waits long, since the marker
-     * comes after it.
+     * tell: a thing that is there now is from before this wipe. True when it could not be cleared; the marker remembers
+     * that ([WipeMarker.earlierLeft]). It never throws and never waits long, since the marker comes after it.
      */
-    suspend fun begin() = Unit
+    suspend fun begin(): Boolean = false
 
     /**
      * Step 1: no new packets and no new writes (advertising, scanning, links, the foreground service). It cuts the app
@@ -42,8 +42,14 @@ interface WipeSteps {
 interface WipeMarker {
     fun exists(): Boolean
 
-    /** Creates the marker and syncs it to disk. Throws if it could not. */
-    fun write()
+    /**
+     * Creates the marker, or changes it in place, and syncs it to disk. Throws if it could not. [earlierLeft]: something
+     * of an earlier wipe is still there, which must not be taken for what this wipe keeps.
+     */
+    fun write(earlierLeft: Boolean = false)
+
+    /** What [write] was told last, also in an earlier process. Null without a marker that was written whole. */
+    fun earlierLeft(): Boolean?
 
     /** Removes it; a missing marker is not an error. Throws if it could not. */
     fun delete()

@@ -134,6 +134,7 @@ class WipeStopsVoiceTest {
         RadioSwitch({ QuietRadio }, scope),
         databases,
         SavedKeep(MapSecretStore(), scope, wipePending = marker::exists),
+        marker,
         object : PlatformWipe {
             override fun stopService() { log += "stopService" }
             override val databaseFile = object : DatabaseFile {

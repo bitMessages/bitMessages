@@ -52,18 +52,16 @@ internal class WipeEraser(private val marker: WipeMarker, private val steps: Wip
     }
 
     /**
-     * A wipe that is done again has its marker. It is written anew, but a full disk that refuses that does not stop
-     * what has begun.
+     * A wipe that is done again has its marker. It is written anew, but a disk that refuses that does not stop what has
+     * begun. One that was not written whole is from a wipe that erased nothing yet.
      */
     private suspend fun mark() {
-        if (!marker.exists()) {
-            steps.begin()
-            return marker.write()
-        }
+        if (!marker.exists()) return marker.write(earlierLeft = steps.begin())
+        val earlierLeft = marker.earlierLeft()
         try {
-            marker.write()
+            marker.write(earlierLeft ?: true)
         } catch (e: Exception) {
-            if (!marker.exists()) throw e
+            if (earlierLeft == null) throw e
             Log.w(TAG, "the marker is there and was not written again (${e::class.simpleName})")
         }
     }

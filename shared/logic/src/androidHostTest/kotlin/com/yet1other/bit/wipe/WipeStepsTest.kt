@@ -405,6 +405,8 @@ class WipeStepsTest {
         // Makes the file.
         graph().savedMessages.chat()
         val wipe = wipe(keep)
+        // The start of this wipe could not clear it either.
+        marker.write(earlierLeft = true)
 
         assertEquals(false, withContext(Dispatchers.Default) { wipe.resumeIfMarked() })
         assertEquals(WipeState.Failed(WipeStep.StopRuntime), wipe.state.value)
@@ -652,6 +654,48 @@ class WipeStepsTest {
         store.refuse = { false }
         assertEquals(WipeState.Idle, hold(wipe))
         assertNothingRestored()
+    }
+
+    /**
+     * The store refuses at the first try, and the process ends after it: what is left is on the disk only. Without `app.db` nothing says at the next
+     * launch that the copy is not of this wipe, but the marker.
+     */
+    @Test
+    fun an_older_copy_is_known_after_a_kill_with_and_without_the_database() = runTest {
+        for (withDatabase in listOf(true, false)) {
+            notesToKeep()
+            secrets.put(SavedKeep.ENTRY, OLD_COPY)
+            val refusing = TroubledStore(secrets).also { it.refuse = { true } }
+            onDelete = { if (withDatabase) error("killed") }
+            assertIs<WipeState.Failed>(hold(newWipe(steps(keep(refusing)))))
+            if (withDatabase) database.writeText("not a database, ".repeat(64))
+            assertEquals(withDatabase, database.exists())
+            assertEquals(OLD_COPY, secrets.get(SavedKeep.ENTRY))
+
+            onDelete = {}
+            // Still refused: the wipe must not finish over the old copy.
+            assertEquals(false, withContext(Dispatchers.Default) { newWipe(steps(keep(refusing))).resumeIfMarked() })
+            assertEquals(true, withContext(Dispatchers.Default) { newWipe(steps(keep(secrets))).resumeIfMarked() })
+
+            assertNothingRestored()
+            startAnew()
+        }
+    }
+
+    /** Once the old copy went, the marker says so before the new one is made: a kill right after that costs no notes. */
+    @Test
+    fun a_copy_made_after_the_older_one_was_cleared_stays_after_a_kill() = runTest {
+        notesToKeep()
+        secrets.put(SavedKeep.ENTRY, OLD_COPY)
+        var refusals = 1
+        val once = TroubledStore(secrets).also { it.refuse = { refusals-- > 0 } }
+        onFiles = { error("killed") }
+
+        assertEquals(WipeState.Failed(WipeStep.Files), hold(newWipe(steps(keep(once)))))
+        onFiles = {}
+        assertEquals(true, withContext(Dispatchers.Default) { newWipe(steps(keep(secrets))).resumeIfMarked() })
+
+        assertRestored("Gate code 4417")
     }
 
     private fun TestScope.newWipe(steps: WipeSteps) =
@@ -1045,6 +1089,7 @@ class WipeStepsTest {
         RadioSwitch({ QuietRadio }, CoroutineScope(SupervisorJob() + Dispatchers.Default)),
         databases,
         keep,
+        marker,
         object : PlatformWipe {
             override fun stopService() = onStop()
             override fun databaseExists() = database.exists()
@@ -1236,13 +1281,14 @@ private class TroubledStore(private val store: SecretStore) : SecretStore {
 }
 
 internal class MemoryMarker : WipeMarker {
-    private var present = false
-    override fun exists() = present
-    override fun write() {
-        present = true
+    private var written: Boolean? = null
+    override fun exists() = written != null
+    override fun earlierLeft() = written
+    override fun write(earlierLeft: Boolean) {
+        written = earlierLeft
     }
     override fun delete() {
-        present = false
+        written = null
     }
 }
 

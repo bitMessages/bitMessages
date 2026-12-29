@@ -20,7 +20,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlin.concurrent.Volatile
 
 /**
  * What the emergency wipe erases in this app (architecture §6.6). The order is [WipeSteps]'s; every step can run again
@@ -34,6 +33,7 @@ internal class AppWipeSteps(
     private val radio: RadioSwitch,
     private val database: DatabaseSwitch,
     private val keep: SavedKeep,
+    private val marker: WipeMarker,
     private val platform: PlatformWipe,
     private val audio: AudioSwitch,
     private val files: FileSwitch,
@@ -47,22 +47,17 @@ internal class AppWipeSteps(
     private val identityErase = LimitedCalls(scope)
     private val savedCopy = LimitedCalls(scope)
 
-    /** What an earlier wipe kept could not be cleared yet: no copy of this wipe is there. */
-    @Volatile
-    private var oldCopyLeft = false
-
     /**
      * ADR-052, wipe rule 2: whatever an earlier wipe kept goes, also when this one can copy nothing. Later nobody could
      * tell it from the copy of this wipe, which must stay when the wipe is done again. When it cannot be cleared, the
-     * next steps have to.
+     * marker says so until one of the next steps could, in whatever process that is.
      */
-    override suspend fun begin() {
-        oldCopyLeft = true
-        try {
-            clearOldCopy(SavedKeep.KEEP_MILLIS)
-        } catch (_: Throwable) {
-            currentCoroutineContext().ensureActive()
-        }
+    override suspend fun begin(): Boolean = try {
+        clearEntry(SavedKeep.KEEP_MILLIS)
+        false
+    } catch (_: Throwable) {
+        currentCoroutineContext().ensureActive()
+        true
     }
 
     /**
@@ -86,13 +81,12 @@ internal class AppWipeSteps(
 
     private suspend fun keepSaved(key: DatabaseKey?) {
         if (key == null) {
-            if (oldCopyLeft) clearOldCopy(STORE_MILLIS)
+            if (earlierLeft) clearEarlier(STORE_MILLIS)
             return
         }
         savedCopy.within(STORE_MILLIS) {
-            oldCopyLeft = true
             keep.clear()
-            oldCopyLeft = false
+            forgetEarlier()
             keep.copy {
                 database.awaitIdle()
                 platform.savedToKeep(key)?.map { SavedItem(it.text, it.from) }
@@ -100,11 +94,21 @@ internal class AppWipeSteps(
         } ?: notAnswered()
     }
 
-    private suspend fun clearOldCopy(limit: Long) {
-        savedCopy.within(limit) {
-            keep.clear()
-            oldCopyLeft = false
-        } ?: notAnswered()
+    /** Not known counts as true: a marker that was cut off is from before anything was erased. */
+    private val earlierLeft: Boolean get() = marker.earlierLeft() != false
+
+    /** Before a new copy is made, which would go at the next try if the marker still said it is an old one. */
+    private fun forgetEarlier() {
+        if (earlierLeft) marker.write(earlierLeft = false)
+    }
+
+    private suspend fun clearEarlier(limit: Long) {
+        clearEntry(limit)
+        forgetEarlier()
+    }
+
+    private suspend fun clearEntry(limit: Long) {
+        savedCopy.within(limit) { keep.clear() } ?: notAnswered()
     }
 
     /**
@@ -161,13 +165,10 @@ internal class AppWipeSteps(
         },
     )
 
-    /**
-     * An older copy that was not cleared because the disk is full may go now that the database is gone. After a kill
-     * nobody would know that it is old.
-     */
+    /** An older copy that was not cleared because the disk is full may go now that the database is gone. */
     override suspend fun eraseFiles() = allOf(
         { withContext(Dispatchers.Default) { platform.deleteFiles() } },
-        { if (oldCopyLeft) clearOldCopy(SavedKeep.KEEP_MILLIS) },
+        { if (earlierLeft) clearEarlier(SavedKeep.KEEP_MILLIS) },
     )
 
     override suspend fun clearSystemTraces() = platform.clearSystemTraces()

@@ -10,6 +10,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalForeignApi::class)
@@ -40,6 +41,20 @@ class FileWipeMarkerTest {
         marker.delete()
         assertFalse(marker.exists())
         marker.delete()
+    }
+
+    @Test
+    fun itKeepsWhatAnEarlierWipeLeftForTheNextProcess() {
+        val path = "$dir/wipe.marker"
+        assertNull(fileWipeMarker(path).earlierLeft())
+        for (left in listOf(true, false, true)) {
+            fileWipeMarker(path).write(earlierLeft = left)
+            assertEquals(left, fileWipeMarker(path).earlierLeft())
+        }
+        // One that a kill cut off.
+        assertTrue(NSFileManager.defaultManager.createFileAtPath(path, null, null))
+        assertTrue(fileWipeMarker(path).exists())
+        assertNull(fileWipeMarker(path).earlierLeft())
     }
 
     /** Files can be made in it, but it cannot be opened, so it cannot be synced: the wipe must go on. */

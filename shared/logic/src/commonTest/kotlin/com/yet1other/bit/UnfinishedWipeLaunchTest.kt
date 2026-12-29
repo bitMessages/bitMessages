@@ -40,7 +40,8 @@ class UnfinishedWipeLaunchTest {
     private val marker = object : WipeMarker {
         var present = true
         override fun exists() = present
-        override fun write() {
+        override fun earlierLeft() = false
+        override fun write(earlierLeft: Boolean) {
             present = true
         }
         override fun delete() {

@@ -2,8 +2,8 @@ package com.yet1other.bit.wipe
 
 import com.yet1other.bit.common.Log
 import java.io.File
-import java.io.FileOutputStream
 import java.io.IOException
+import java.io.RandomAccessFile
 import java.nio.channels.FileChannel
 import java.nio.file.StandardOpenOption
 
@@ -14,15 +14,20 @@ private class FileWipeMarker(path: String) : WipeMarker {
 
     override fun exists(): Boolean = file.exists()
 
-    override fun write() {
+    override fun write(earlierLeft: Boolean) {
         val folder = file.parentFile
         if (folder != null && !folder.mkdirs() && !folder.isDirectory) throw IOException("wipe marker folder not created")
-        FileOutputStream(file).use { out ->
-            out.write(1)
-            out.flush()
+        RandomAccessFile(file, "rw").use { out ->
+            out.write(if (earlierLeft) EARLIER_LEFT else THIS_WIPE)
             out.fd.sync()
         }
         syncFolder()
+    }
+
+    override fun earlierLeft(): Boolean? = try {
+        file.inputStream().use { earlierLeft(it.read()) }
+    } catch (_: IOException) {
+        null
     }
 
     override fun delete() {

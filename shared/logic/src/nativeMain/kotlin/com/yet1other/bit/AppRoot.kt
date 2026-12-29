@@ -87,7 +87,7 @@ class AppRoot(
     private val mesh = MeshSwitch(CoroutineScope(SupervisorJob() + Dispatchers.Default))
     private val wipe = DefaultWipeService(
         marker = marker,
-        steps = AppWipeSteps(secrets, databaseKeys, radios, databases, keep, NativePlatformWipe(), audio, files, mesh),
+        steps = AppWipeSteps(secrets, databaseKeys, radios, databases, keep, marker, NativePlatformWipe(), audio, files, mesh),
         scope = MainScope(),
         clock = SystemClocks.monotonic,
         afterWipe = ::reset,

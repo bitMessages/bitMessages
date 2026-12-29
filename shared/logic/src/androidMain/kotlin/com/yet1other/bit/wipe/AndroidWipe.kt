@@ -37,7 +37,7 @@ internal class AndroidWipe(context: Context, stopMeshService: () -> Unit, restar
     val files = FileSwitch(AndroidFileDisk(context))
     val service = DefaultWipeService(
         marker = marker,
-        steps = AppWipeSteps(secrets, databaseKeys, radio, database, keep, AndroidPlatformWipe(context, stopMeshService), audio, files),
+        steps = AppWipeSteps(secrets, databaseKeys, radio, database, keep, marker, AndroidPlatformWipe(context, stopMeshService), audio, files),
         scope = MainScope(),
         clock = SystemClocks.monotonic,
         afterWipe = restart,

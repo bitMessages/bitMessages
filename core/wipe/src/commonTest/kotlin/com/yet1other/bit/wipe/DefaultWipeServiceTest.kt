@@ -263,6 +263,41 @@ class DefaultWipeServiceTest {
     }
 
     @Test
+    fun a_marker_that_was_not_written_whole_and_cannot_be_written_again_erases_nothing() = runTest {
+        marker.present = true
+        marker.earlier = null
+        marker.failWrite = true
+        val service = service()
+
+        assertFalse(service.resumeIfMarked())
+
+        assertEquals(WipeState.Failed(WipeStep.Marker), service.state.value)
+        assertEquals(listOf("marker.write"), calls)
+    }
+
+    /** What is left of an earlier wipe is known only at the start of this one, so the marker carries it to every later try. */
+    @Test
+    fun the_marker_remembers_what_the_start_could_not_clear() = runTest {
+        for (left in listOf(true, false)) {
+            marker.present = false
+            steps.earlierLeft = left
+            steps.failing = setOf("eraseFiles")
+            val service = service()
+            service.holdStarted()
+            finishHold()
+            assertEquals(WipeState.Failed(WipeStep.Files), service.state.value)
+            assertEquals(left, marker.earlier)
+
+            steps.earlierLeft = !left
+            assertFalse(service.resumeIfMarked())
+            assertEquals(left, marker.earlier, "a new try is not a new start")
+        }
+        marker.earlier = null
+        assertFalse(service().resumeIfMarked())
+        assertEquals(true, marker.earlier, "not known: it may be there")
+    }
+
+    @Test
     fun a_marker_that_cannot_be_deleted_fails_the_last_step() = runTest {
         marker.present = true
         marker.failDelete = true
@@ -555,12 +590,17 @@ private class FakeMarker(private val calls: MutableList<String>) : WipeMarker {
     var failWrite = false
     var failDelete = false
 
-    override fun exists() = present
+    /** As on the disk: null for one that was not written whole. */
+    var earlier: Boolean? = false
 
-    override fun write() {
+    override fun exists() = present
+    override fun earlierLeft() = earlier.takeIf { present }
+
+    override fun write(earlierLeft: Boolean) {
         calls += "marker.write"
         if (failWrite) error("disk full")
         present = true
+        earlier = earlierLeft
     }
 
     override fun delete() {
@@ -574,6 +614,7 @@ private class FakeSteps(private val calls: MutableList<String>) : WipeSteps {
     var failing = emptySet<String>()
     var trouble: Throwable = IllegalStateException("step failed")
     var suspendOn: String? = null
+    var earlierLeft = false
     private val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
 
     fun resume() {
@@ -586,6 +627,7 @@ private class FakeSteps(private val calls: MutableList<String>) : WipeSteps {
         if (name in failing) throw trouble
     }
 
+    override suspend fun begin() = earlierLeft
     override suspend fun stopRuntime() = step("stopRuntime")
     override suspend fun eraseKeys() = step("eraseKeys")
     override suspend fun eraseDatabase() = step("eraseDatabase")
