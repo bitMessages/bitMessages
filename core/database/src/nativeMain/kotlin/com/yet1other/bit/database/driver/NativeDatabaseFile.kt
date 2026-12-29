@@ -12,7 +12,10 @@ import platform.posix.ferror
 import platform.posix.fopen
 import platform.posix.fread
 
-/** `app.db` of the app, asked at launch before the graph exists and by the wipe. */
+/**
+ * `app.db` of the app, asked at launch before the graph exists. The wipe must not ask for its [DatabaseFile.header] while the driver is open: closing
+ * the file drops the locks that SQLite has on it in this process.
+ */
 fun nativeDatabaseFile(): DatabaseFile = FileOnDisk(nativeDatabasePath())
 
 /**

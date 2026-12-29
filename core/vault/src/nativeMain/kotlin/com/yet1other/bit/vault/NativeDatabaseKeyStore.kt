@@ -8,11 +8,16 @@ import kotlinx.cinterop.autoreleasepool
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
 import kotlinx.cinterop.value
+import platform.CoreFoundation.CFDictionaryCreateMutable
 import platform.CoreFoundation.CFDictionaryRef
+import platform.CoreFoundation.CFDictionarySetValue
+import platform.CoreFoundation.CFMutableDictionaryRef
 import platform.CoreFoundation.CFRelease
 import platform.CoreFoundation.CFRetain
-import platform.CoreFoundation.CFStringRef
 import platform.CoreFoundation.CFTypeRefVar
+import platform.CoreFoundation.kCFBooleanTrue
+import platform.CoreFoundation.kCFTypeDictionaryKeyCallBacks
+import platform.CoreFoundation.kCFTypeDictionaryValueCallBacks
 import platform.Foundation.CFBridgingRelease
 import platform.Foundation.CFBridgingRetain
 import platform.Foundation.NSProcessInfo
@@ -32,54 +37,91 @@ import platform.Security.kSecReturnAttributes
 /** One per process, as [nativeSecretStore]. */
 fun nativeDatabaseKeyStore(random: RandomBytes): DatabaseKeyStore = DefaultDatabaseKeyStore(
     KSafe(fileName = DefaultDatabaseKeyStore.FILE),
-    PlatformKeys { destroyKeychainKeys(platformKeyPrefix(DefaultDatabaseKeyStore.FILE)) },
+    KeychainKeys(DefaultDatabaseKeyStore.FILE),
     random,
 )
 
+private class KeychainKeys(private val file: String) : PlatformKeys {
+    /** Null: a simulator where KSafe keeps its keys in a file, which nobody deletes behind its back. */
+    override fun exists(): Boolean = keychainAccounts(platformKeyPrefix(file))?.contains(platformKeyName(file)) ?: true
+
+    override fun destroy() = destroyKeychainKeys(platformKeyPrefix(file))
+}
+
 /** KSafe's keys are generic passwords of its own service; the name of the key is the account. */
-@OptIn(ExperimentalForeignApi::class)
 internal fun destroyKeychainKeys(prefix: String) {
-    for (account in keychainAccounts(prefix)) {
-        val status = withQuery(mapOf(name(kSecAttrAccount) to account)) { SecItemDelete(it) }
+    for (account in keychainAccounts(prefix).orEmpty()) {
+        val status = deleteFromKeychain(account)
         check(status == errSecSuccess || status == errSecItemNotFound) { "Keychain error $status" }
     }
-    check(keychainAccounts(prefix).isEmpty()) { "a key is left in the Keychain" }
+    check(keychainAccounts(prefix).isNullOrEmpty()) { "a key is left in the Keychain" }
 }
 
-/** Throws when the Keychain does not answer: then nobody knows whether a key is left. */
+/** Null where there is no Keychain. Throws when it does not answer: then nobody knows whether a key is left. */
+internal fun keychainAccounts(prefix: String): List<String>? {
+    var accounts = emptyList<String>()
+    val status = listKeychain { accounts = it }
+    // On a simulator an unsigned app may not use the Keychain; KSafe keeps its keys in a file there, and clears that itself.
+    if (onSimulator && status == errSecMissingEntitlement) return null
+    check(status == errSecSuccess || status == errSecItemNotFound) { "Keychain error $status" }
+    return accounts.filter { it.startsWith(prefix) }
+}
+
+/** The status of the Keychain. [found] gets the accounts of KSafe's service when there are any. */
 @OptIn(ExperimentalForeignApi::class)
-internal fun keychainAccounts(prefix: String): List<String> = autoreleasepool {
+internal fun listKeychain(found: (List<String>) -> Unit): Int = autoreleasepool {
     memScoped {
-        val found = alloc<CFTypeRefVar>()
-        val status = withQuery(mapOf(name(kSecReturnAttributes) to true, name(kSecMatchLimit) to name(kSecMatchLimitAll))) {
-            SecItemCopyMatching(it, found.ptr)
+        val result = alloc<CFTypeRefVar>()
+        val status = withListQuery { SecItemCopyMatching(it, result.ptr) }
+        if (status == errSecSuccess) {
+            val account = CFBridgingRelease(CFRetain(kSecAttrAccount))
+            found((CFBridgingRelease(result.value) as List<*>).mapNotNull { (it as Map<*, *>)[account] as? String })
         }
-        if (status == errSecItemNotFound) return@memScoped emptyList()
-        // On a simulator an unsigned app may not use the Keychain; KSafe keeps its keys in a file there, and clears that itself.
-        if (onSimulator && status == errSecMissingEntitlement) return@memScoped emptyList()
-        check(status == errSecSuccess) { "Keychain error $status" }
-        (CFBridgingRelease(found.value) as List<*>)
-            .mapNotNull { (it as Map<*, *>)[name(kSecAttrAccount)] as? String }
-            .filter { it.startsWith(prefix) }
+        status
     }
 }
 
+/** The status of the Keychain. */
 @OptIn(ExperimentalForeignApi::class)
-private fun withQuery(more: Map<Any?, Any?>, call: (CFDictionaryRef?) -> Int): Int {
-    val query = CFBridgingRetain(
-        mapOf<Any?, Any?>(name(kSecClass) to name(kSecClassGenericPassword), name(kSecAttrService) to KSAFE_SERVICE) + more,
-    )
+internal fun deleteFromKeychain(account: String): Int = withDeleteQuery(account) { SecItemDelete(it) }
+
+@OptIn(ExperimentalForeignApi::class)
+internal fun <T> withListQuery(call: (CFDictionaryRef?) -> T): T = withQuery(
+    {
+        CFDictionarySetValue(it, kSecReturnAttributes, kCFBooleanTrue)
+        CFDictionarySetValue(it, kSecMatchLimit, kSecMatchLimitAll)
+    },
+    call,
+)
+
+@OptIn(ExperimentalForeignApi::class)
+internal fun <T> withDeleteQuery(account: String, call: (CFDictionaryRef?) -> T): T {
+    val name = CFBridgingRetain(account)
     return try {
-        @Suppress("UNCHECKED_CAST")
-        call(query as CFDictionaryRef?)
+        withQuery({ CFDictionarySetValue(it, kSecAttrAccount, name) }, call)
+    } finally {
+        CFRelease(name)
+    }
+}
+
+/**
+ * A Core Foundation dictionary filled by hand, not a Kotlin map: a Boolean of a map crosses as an NSNumber, and the Keychain answers a flag that is
+ * no CFBoolean with errSecParam. The dictionary retains what is put in.
+ */
+@OptIn(ExperimentalForeignApi::class)
+private fun <T> withQuery(more: (CFMutableDictionaryRef?) -> Unit, call: (CFDictionaryRef?) -> T): T {
+    val service = CFBridgingRetain(KSAFE_SERVICE)
+    val query = CFDictionaryCreateMutable(null, 0, kCFTypeDictionaryKeyCallBacks.ptr, kCFTypeDictionaryValueCallBacks.ptr)
+    return try {
+        CFDictionarySetValue(query, kSecClass, kSecClassGenericPassword)
+        CFDictionarySetValue(query, kSecAttrService, service)
+        more(query)
+        call(query)
     } finally {
         CFRelease(query)
+        CFRelease(service)
     }
 }
-
-/** The Security constants as Foundation strings; retained, as the bridge gives one count back. */
-@OptIn(ExperimentalForeignApi::class)
-private fun name(constant: CFStringRef?): Any? = CFBridgingRelease(CFRetain(constant))
 
 private const val KSAFE_SERVICE = "eu.anifantakis.ksafe"
 private val onSimulator = NSProcessInfo.processInfo.environment["SIMULATOR_UDID"] != null
