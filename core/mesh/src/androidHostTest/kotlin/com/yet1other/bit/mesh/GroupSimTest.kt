@@ -26,4 +26,14 @@ class GroupSimTest {
         val run = group(GroupCase(8, halfAway = true, texts = 6))
         assertEquals(4 to 0, run.back.size to run.notBack)
     }
+
+    /** Two strangers at the two ends, who hear each other only over both relays, while the group between them talks. */
+    @Test
+    fun privateTextsOfStrangersPassTheClustersOfAGroup() = runTest(timeout = 5.minutes) {
+        for (groupTalks in listOf(false, true)) {
+            val run = group(GroupCase(6, Place.ThreeClusters, strangers = 10, groupTalks = groupTalks, texts = 6))
+            assertTrue(run.private.size > 30 && run.private.all { it.relays in 3..7 }, "${run.private.map { it.relays }}")
+            assertEquals(0, run.private.count { it.tookMs == null }, "lost, group talks: $groupTalks")
+        }
+    }
 }
