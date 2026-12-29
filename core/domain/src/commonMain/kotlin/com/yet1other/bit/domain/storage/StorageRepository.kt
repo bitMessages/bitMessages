@@ -43,7 +43,7 @@ enum class FileDownloads {
     /** From people whose code was checked in person. */
     Verified,
 
-    /** From people the user has written to. */
+    /** From people the user has written to or verified. */
     Known,
 }
 

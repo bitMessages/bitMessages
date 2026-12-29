@@ -40,7 +40,7 @@ The rows first, in one transaction for each batch, then the files on the disk by
 the next start deletes them. The readable copies of the removed files in the cache go too. Then the database gives its free pages back to the phone.
 
 ### 4. Keep photos, voice and files
-Forever is the default. With a period the rule of §1 runs at start, once a day while the app runs, and when the period gets shorter. The age counts from when
+Forever is the default. With a period the rule of §1 runs at start, every 6 hours while the app runs, and when the period gets shorter. The age counts from when
 the content was whole on this phone (`media_message` and `file_message` store it: a file tapped after 71 hours must not go an hour later), or when an own
 message was sent, by the clock of this phone. A clock that was wrong for a while can therefore remove something
 early; the user has chosen that old things go, so this is accepted.
