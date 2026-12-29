@@ -79,10 +79,8 @@ CREATE TABLE group_message (
     reply_to BLOB,
     status TEXT NOT NULL,
     unread INTEGER NOT NULL DEFAULT 0,
-    CHECK (kind IN ('TEXT', 'UNKNOWN', 'CREATED', 'INVITED', 'REMOVED', 'RENAMED', 'AVATAR', 'JOINED', 'LEFT')),
-    CHECK (status IN ('QUEUED', 'SENT', 'RECEIVED')),
     CHECK (sender IS NULL OR length(sender) = 16),
-    CHECK (unread = 0 OR (sender IS NOT NULL AND kind IN ('TEXT', 'UNKNOWN')))
+    CHECK (unread = 0 OR sender IS NOT NULL)
 );
 
 CREATE INDEX group_message_chat_sort ON group_message(chat_id, sort_key);
