@@ -374,4 +374,36 @@ class GroupLiarSimTest {
         a.say("still heard")
         awaitUntil("and on") { b.groupTexts() == listOf("heard", "still heard") }
     }
+
+    /** What follows a gap that stays fills each answer to who has it already: the text of the next author must come all the same. */
+    @Test
+    fun aGapOfOneAuthorDoesNotHoldUpTheTextsOfAnother() = runTest(timeout = 4.minutes) {
+        val air = SimAir(backgroundScope, 70) { testScheduler.currentTime }
+        val a = SimNode("A", air, this, 701)
+        val b = SimNode("B", air, this, 702)
+        val c = SimNode("C", air, this, 703)
+        val asker = SimNode("D", air, this, 704)
+        group(a, b, c, asker)
+        val byIndex = a.epochs().open.single().byPeer
+        val (first, second) = listOf(b, c).sortedBy { byIndex.getValue(it.self) }
+        asker.kill()
+        first.say("nowhere")
+        awaitUntil("the others have it") { listOf(a, second).all { "nowhere" in it.groupTexts() } }
+        listOf(a, b, c).forEach { it.sql("DELETE FROM group_packet WHERE author = ${byIndex[first.self]} AND counter > 1") }
+        asker.start()
+        awaitUntil("back") { asker.self in a.runtime.nearby.value }
+        val many = List(40) { "text $it" }
+        many.forEach {
+            first.say(it)
+            testScheduler.advanceTimeBy(1_000)
+        }
+        awaitUntil("D has all but the first") { asker.groupTexts().containsAll(many) }
+        asker.kill()
+        second.say("hidden behind them")
+        awaitUntil("A has it") { "hidden behind them" in a.groupTexts() }
+        listOf(b, c).forEach { it.kill() }
+        testScheduler.advanceTimeBy(60_000)
+        asker.start()
+        awaitUntil("A gives it", maxMs = 3 * 60_000L) { "hidden behind them" in asker.groupTexts() }
+    }
 }
