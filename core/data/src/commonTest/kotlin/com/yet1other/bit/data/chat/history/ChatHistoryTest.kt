@@ -575,7 +575,7 @@ class ChatHistoryTest {
 
         for (state in listOf("OFFERED", "WANTED", "CANCELLED", "EXPIRED", "BROKEN", "COMPLETE")) for (withdrawn in 0L..1L) for (n in 1..2) {
             val name = "$state, withdrawn $withdrawn, ${if (n == 1) "the peer's" else "own"}"
-            files.setFileState(state, withdrawn, next_chunk = 0, stored_name = "f$n", stored_key = ByteArray(32), message_id = id(n))
+            files.setFileState(state, withdrawn, next_chunk = 0, stored_name = "f$n", stored_key = ByteArray(32), whole_at = null, message_id = id(n))
             val shown = file(n).canAskAgain
             assertEquals(n == 1 && withdrawn == 0L && state in setOf("CANCELLED", "BROKEN"), shown, name)
             val taken = daos.files.accept(chat.value, id(n), StoredAt("s", ByteArray(32)), room = false, events) != null
@@ -603,10 +603,10 @@ class ChatHistoryTest {
             "WANTED" to (FileState.WaitingNearby to 8L), "CANCELLED" to (FileState.Cancelled to 8L), "EXPIRED" to (FileState.Expired to 8L),
             "BROKEN" to (FileState.Broken to 8L), "COMPLETE" to (FileState.Complete to 10L),
         )) {
-            files.setFileState(state, withdrawn = 0, next_chunk = 2, stored_name = "s1", stored_key = ByteArray(32), message_id = id(1))
+            files.setFileState(state, withdrawn = 0, next_chunk = 2, stored_name = "s1", stored_key = ByteArray(32), whole_at = null, message_id = id(1))
             assertEquals(shown, message(0).file?.let { it.state to it.bytesHere }, state)
         }
-        files.setFileState("WANTED", withdrawn = 0, next_chunk = 1, stored_name = "s1", stored_key = ByteArray(32), message_id = id(1))
+        files.setFileState("WANTED", withdrawn = 0, next_chunk = 1, stored_name = "s1", stored_key = ByteArray(32), whole_at = null, message_id = id(1))
         assertEquals(FileState.WaitingNearby to 4L, message(0).file?.let { it.state to it.bytesHere })
         told.movingFiles.value = setOf(MessageId.of(id(1)))
         assertEquals(FileState.Transferring, message(0).file?.state)
