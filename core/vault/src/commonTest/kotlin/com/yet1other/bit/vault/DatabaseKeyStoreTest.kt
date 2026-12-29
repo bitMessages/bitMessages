@@ -19,6 +19,7 @@ class DatabaseKeyStoreTest {
     private var writeError: Exception? = null
     private var clearError: Exception? = null
     private var platformError: Exception? = null
+    private var platformKey = true
     private var made = 0
 
     private val random = RandomBytes { size -> ByteArray(size) { made.toByte() }.also { made++ } }
@@ -41,9 +42,16 @@ class DatabaseKeyStoreTest {
             steps += "cleared"
             entry = null
         },
-        platform = {
-            platformError?.let { throw it }
-            steps += "destroyed"
+        platform = object : PlatformKeys {
+            override fun exists(): Boolean {
+                platformError?.let { throw it }
+                return platformKey
+            }
+
+            override fun destroy() {
+                platformError?.let { throw it }
+                steps += "destroyed"
+            }
         },
         random = random,
     )
@@ -67,6 +75,20 @@ class DatabaseKeyStoreTest {
         writeError = IllegalStateException("no space left")
         assertEquals(DatabaseKeyState.Unavailable, keys.readOrMake())
         assertEquals(DatabaseKeyState.Absent, keys.read())
+    }
+
+    /** KSafe has its platform key in memory after somebody deleted it. The new database could not be opened after the next start. */
+    @Test
+    fun noDatabaseIsMadeWithAKeyWhosePlatformKeyIsGone() = runTest {
+        platformKey = false
+        assertEquals(DatabaseKeyState.Unavailable, keys.readOrMake())
+        assertEquals(DatabaseKeyState.Unavailable, keys.readOrMake(), "also not with the one stored a moment ago")
+        platformKey = true
+        platformError = IllegalStateException("Keychain error -25291")
+        assertEquals(DatabaseKeyState.Unavailable, keys.readOrMake(), "nobody knows")
+        platformError = null
+        assertIs<DatabaseKeyState.Present>(keys.readOrMake())
+        assertEquals(1, made)
     }
 
     /** Damage offers to erase everything, so nothing that may pass is called that. */

@@ -32,23 +32,30 @@ import platform.Security.kSecReturnAttributes
 /** One per process, as [nativeSecretStore]. */
 fun nativeDatabaseKeyStore(random: RandomBytes): DatabaseKeyStore = DefaultDatabaseKeyStore(
     KSafe(fileName = DefaultDatabaseKeyStore.FILE),
-    PlatformKeys { destroyKeychainKeys(platformKeyPrefix(DefaultDatabaseKeyStore.FILE)) },
+    KeychainKeys(DefaultDatabaseKeyStore.FILE),
     random,
 )
+
+private class KeychainKeys(private val file: String) : PlatformKeys {
+    /** Null: a simulator where KSafe keeps its keys in a file, which nobody deletes behind its back. */
+    override fun exists(): Boolean = keychainAccounts(platformKeyPrefix(file))?.contains(platformKeyName(file)) ?: true
+
+    override fun destroy() = destroyKeychainKeys(platformKeyPrefix(file))
+}
 
 /** KSafe's keys are generic passwords of its own service; the name of the key is the account. */
 @OptIn(ExperimentalForeignApi::class)
 internal fun destroyKeychainKeys(prefix: String) {
-    for (account in keychainAccounts(prefix)) {
+    for (account in keychainAccounts(prefix).orEmpty()) {
         val status = withQuery(mapOf(name(kSecAttrAccount) to account)) { SecItemDelete(it) }
         check(status == errSecSuccess || status == errSecItemNotFound) { "Keychain error $status" }
     }
-    check(keychainAccounts(prefix).isEmpty()) { "a key is left in the Keychain" }
+    check(keychainAccounts(prefix).isNullOrEmpty()) { "a key is left in the Keychain" }
 }
 
-/** Throws when the Keychain does not answer: then nobody knows whether a key is left. */
+/** Null where there is no Keychain. Throws when it does not answer: then nobody knows whether a key is left. */
 @OptIn(ExperimentalForeignApi::class)
-internal fun keychainAccounts(prefix: String): List<String> = autoreleasepool {
+internal fun keychainAccounts(prefix: String): List<String>? = autoreleasepool {
     memScoped {
         val found = alloc<CFTypeRefVar>()
         val status = withQuery(mapOf(name(kSecReturnAttributes) to true, name(kSecMatchLimit) to name(kSecMatchLimitAll))) {
@@ -56,7 +63,7 @@ internal fun keychainAccounts(prefix: String): List<String> = autoreleasepool {
         }
         if (status == errSecItemNotFound) return@memScoped emptyList()
         // On a simulator an unsigned app may not use the Keychain; KSafe keeps its keys in a file there, and clears that itself.
-        if (onSimulator && status == errSecMissingEntitlement) return@memScoped emptyList()
+        if (onSimulator && status == errSecMissingEntitlement) return@memScoped null
         check(status == errSecSuccess) { "Keychain error $status" }
         (CFBridgingRelease(found.value) as List<*>)
             .mapNotNull { (it as Map<*, *>)[name(kSecAttrAccount)] as? String }

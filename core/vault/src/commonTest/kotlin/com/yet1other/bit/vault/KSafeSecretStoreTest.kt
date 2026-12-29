@@ -12,6 +12,11 @@ import kotlin.test.assertTrue
 /** The messages are those of KSafe 3.3.2: a new version must be compared with them. */
 class KSafeSecretStoreTest {
 
+    private object NoPlatformKeys : PlatformKeys {
+        override fun exists() = error("not asked")
+        override fun destroy() = error("not asked")
+    }
+
     private val locked = listOf(
         "KSafe: Cannot access Keystore key - device is locked.",
         "KSafe: Cannot access Keychain - device is locked. Try again.",
@@ -68,7 +73,7 @@ class KSafeSecretStoreTest {
         assertEquals(1_000, testScheduler.currentTime)
         assertEquals(key, answering(null, null, key).get("a"))
 
-        fun keys(vararg answers: String?) = DefaultDatabaseKeyStore(answering(*answers), clear = {}, platform = {}, random = { error("no new key") })
+        fun keys(vararg answers: String?) = DefaultDatabaseKeyStore(answering(*answers), clear = {}, platform = NoPlatformKeys, random = { error("no new key") })
         assertIs<DatabaseKeyState.Present>(keys(null, key).read())
         assertEquals(DatabaseKeyState.Damaged, keys(null, null, null).read())
         assertIs<KeyVaultResult.Present<*>>(DefaultKeyVault(answering(null, "01".repeat(64))).identity())
@@ -76,7 +81,7 @@ class KSafeSecretStoreTest {
 
     @Test
     fun aStoredValueThatIsNoKeyIsDamageAtOnce() = runTest {
-        val keys = DefaultDatabaseKeyStore(answering("no key"), clear = {}, platform = {}, random = { error("no new key") })
+        val keys = DefaultDatabaseKeyStore(answering("no key"), clear = {}, platform = NoPlatformKeys, random = { error("no new key") })
         assertEquals(DatabaseKeyState.Damaged, keys.read())
         assertEquals(0, testScheduler.currentTime)
     }
