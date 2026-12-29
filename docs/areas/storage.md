@@ -166,3 +166,6 @@ Older notes on schemas 6 to 8 are in `app.md`.
 - 2026-12-27 (groups): who had joined or left when a text was sent is told by (epoch, own counter), never by a time: a clock that went back would lose receivers.
 - 2026-12-27 (groups, review): an epoch closes in two places, the hourly sweep and `closeOld` after a new one; both through one `close`. In `packetsBefore` only opened packets count: the counter of one that was
   not opened is only what somebody wrote. `skipTo` moves what is here past a gap, on the word of the author alone.
+- 2026-12-29 (groups): a group or an open question ends in `GroupEnds.kt`, inside the transaction of whoever ends it (the DAO of the groups, or a block). `create` with INVITED and `change` of a group
+  this phone is not in ask `isBlocked` themselves, since the engine may have read its list before the block. After a block the engine only follows: `Groups.invitationsEnded`.
+- 2026-12-29 (groups): rows of a group without this phone or its creator are left out by `GroupEpochs` and counted (`GroupCounters.broken`). A seed for tests of the app needs the real fingerprint for "me".
