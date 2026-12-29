@@ -214,3 +214,12 @@ on an iPhone. Compare again with each new SQLCipher.
 - KSafe 3.3.2 gives the default for an entry it has and cannot open, and tells a passing fault only by its message. So `KSafeSecretStore.get` reads three times in two seconds before it
   throws `SecretDamagedException`; each read decrypts anew, as KSafe keeps the ciphertext. It holds for every secret: the database key, the identity and the group keys. An entry that
   goes between the tries (KSafe removes one without a key at a start) is damaged too, not absent. A caller in `runBlocking` on the main thread stands still for those two seconds.
+- Before a new database gets a key, `readOrMake` asks the Keystore or the Keychain for KSafe's key by its name (`platformKeyName`): after an erase in the same process KSafe may still
+  have the deleted one in memory. A new KSafe that names its master key in another way would stop every new install here, so compare the name with each update.
+- A Keychain query is a CF dictionary filled by hand, never a Kotlin map: a Boolean of a map is an NSNumber, and the Keychain answers errSecParam (-50). No test program sees that status,
+  since the Keychain refuses it before it reads the query; `NativeDatabaseKeyStoreTest` looks at the types instead. Only a signed app shows that a key is found and erased.
+
+### A torn page (2026-12-29, measured on the iOS simulator)
+- The launch reads the first page only (`PRAGMA user_version`). Torn there: SQLITE_NOTADB, `Unreadable(WRONG_KEY_OR_DAMAGED_FILE)`. Any other torn page passes the launch, and the query
+  that reads it gets SQLITE_CORRUPT, which `isDatabaseRefusal` counts as passing: the query is asked again for ever, with a pause of up to a minute. Nothing changes the file in either case.
+- `header()` opens and closes the file outside SQLite, which drops SQLite's locks of this process: never while the driver is open. `version(key)` goes through SQLite and may be asked then.

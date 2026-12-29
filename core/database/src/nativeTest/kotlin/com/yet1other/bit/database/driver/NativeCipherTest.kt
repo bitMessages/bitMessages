@@ -13,7 +13,9 @@ import platform.Foundation.NSData
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSUUID
+import platform.Foundation.create
 import platform.Foundation.dataWithContentsOfFile
+import platform.Foundation.writeToFile
 import platform.posix.memcpy
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -154,6 +156,46 @@ class NativeCipherTest {
         assertEquals(DatabaseHeader.PLAINTEXT, FileOnDisk(path).header())
     }
 
+    /** What a power loss can leave: part of a page is of another time, so its HMAC is wrong. The launch reads the first page only. */
+    @Test
+    fun aTornPageShowsAtTheLaunchOrAtTheQueryThatReadsItAndTheFileStays() {
+        nativeDriver(folder, testKey()).run {
+            for (key in 1..CONTENTS) execute(null, "INSERT INTO setting(key, value) VALUES ('$key', hex(randomblob(5000)))", 0)
+            close()
+        }
+        val whole = bytes(path)
+        val answers = (0 until whole.size / PAGE).map { page ->
+            val torn = whole.copyOf().also { it[page * PAGE + PAGE / 2] = (it[page * PAGE + PAGE / 2] + 1).toByte() }
+            write(torn)
+            val version = FileOnDisk(path).version(testKey())
+            val query = if (version == StoredVersion.Unreadable) null else queried()
+            assertContentEquals(torn, bytes(path), "page $page")
+            version to query
+        }
+
+        assertEquals(StoredVersion.Unreadable, answers.first().first)
+        val later = answers.drop(1)
+        assertTrue(later.all { it.first is StoredVersion.Found })
+        assertEquals(setOf(null, "SQLITE_CORRUPT"), later.map { it.second }.toSet(), "only what the query reads")
+    }
+
+    /** The code of the error, or null. */
+    private fun queried(): String? {
+        val driver = nativeDriver(folder, testKey())
+        return try {
+            driver.one("SELECT sum(length(value)) FROM setting")
+            null
+        } catch (e: Exception) {
+            e.databaseCode()
+        } finally {
+            driver.close()
+        }
+    }
+
+    private fun write(content: ByteArray) = content.usePinned {
+        assertTrue(NSData.create(bytes = it.addressOf(0), length = content.size.toULong()).writeToFile(path, true))
+    }
+
     @Test
     fun theKeyPrintsNothing() {
         assertEquals("DatabaseKey(***)", testKey().toString())
@@ -166,5 +208,6 @@ class NativeCipherTest {
     private companion object {
         const val MARK = "PLAINTEXTMARK"
         const val CONTENTS = 20
+        const val PAGE = 4096
     }
 }
