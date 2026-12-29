@@ -1,6 +1,7 @@
 # ADR-006: Database encryption, deferred
 
-Status: Accepted (deferral is a fixed decision) · timing **Decided** by the developer: M11, before the beta · 2026-11-27
+Status: Accepted (deferral is a fixed decision) · timing **Decided** by the developer: M11, before the beta · 2026-11-27 ·
+**amended 2026-12-29** (end of this file): how M11 is built. The migration plan and "Known trap" above it are history.
 
 ## Context
 Fixed: plain SQLDelight now (template driver); encryption after the BLE mesh is stable; the driver is created
@@ -44,3 +45,34 @@ returns nothing (runtime check + test that the file header is not `SQLite format
 ## Consequences
 Plaintext test databases on development phones; the risk is listed in [11-risks.md](../11-risks.md) #7.
 Flash storage cannot be securely overwritten: deleting `app.plain.bak` is best effort.
+
+## Amendment (2026-12-29): how M11 is built
+Facts and measurements: [draft](../../drafts/2026-12-29-m11-database-encryption.md). Ruslan decided 1, 2 and 6; the rest is the lead's.
+
+1. **No migration.** Only our test phones have a plaintext database. They start anew: chats, groups and identity on them are lost. A plaintext `app.db` is treated as a
+   database that cannot be opened (6). The plan above is not built; it could destroy the database (a plaintext `-wal` beside the encrypted file) or lose it (a kill between its two renames).
+2. **The library** `io.github.yet300:sqlcipher-driver` gives the SQLCipher binary on iOS, `net.zetetic:sqlcipher-android`, which it already brings, on Android; both in one version. The app
+   ships with **SQLCipher 4.22.0 or newer** (Ruslan releases the library); work starts on 0.1.0 with 4.16.0. **The two driver factories are ours**, in `core:database`: foreign keys, WAL, the folder
+   without backup, a read-only open and a raw key are not possible through the library's.
+3. **The key:** 32 bytes from `RandomBytes`, raw (`x'<64 hex>'`), no salt of ours, no plaintext header. In a KSafe store of its own, `database`, readable after the first unlock, this device
+   only. It is never logged, also not inside the text of an SQL error.
+4. **At launch,** after an unfinished wipe and before the graph:
+
+   | Found | Then |
+   |---|---|
+   | no `app.db` | take the key or make one, store it, then create the database |
+   | encrypted, the key is there | open; `cipher_version` must not be empty; then the version check |
+   | encrypted, the key store is locked or refuses for now | try again; no new key, no new file |
+   | encrypted, no key, a damaged key or a wrong one | the screen of 6. **Never a new key over a file that is there** |
+   | plaintext | the screen of 6 |
+
+   The first 16 bytes of the file tell plaintext from encrypted.
+5. **The wipe** destroys the store `database` before the identity, and checks that it is gone: this is the crypto-erase of ADR-039. Wiped again after a kill, `app.db` with an *absent* key means
+   that the copy of Saved messages was made already: it stays as it is. Locked or damaged is not absent. The next database gets a new key.
+6. **"Your messages can't be opened on this phone"** offers "Try again" and "Erase and start over", nothing else. It says that the messages cannot be recovered. Erase is the emergency wipe with its hold.
+7. **The link on iOS:** `-lsqlite3` goes from every place (the convention plugin, SQLDelight's `linkSqlite`, `core/{data,mesh,messaging,testing}`, `Config.xcconfig`). A build check fails when the
+   app links `libsqlite3`. With both libraries the order decides, and `PRAGMA key` can do nothing without an error.
+8. **Android:** `synchronous` is FULL as on iOS (ADR-009: on disk before the radio).
+9. **Host tests** stay on plain JDBC SQLite; encryption is tested on the simulator and by `check-minified.sh` on the emulator. No new test library.
+
+**Consequence:** a build from before M11, installed over a newer one on Android, replaces the encrypted database with an empty one without a word. Test phones never go back to an older build.

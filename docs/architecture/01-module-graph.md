@@ -118,4 +118,4 @@ A screen whose state is small (C11 wipe) still gets its own feature module, beca
 | `minSdk` 24 → 29 | `gradle/libs.versions.toml` | [ADR-010](adr/010-android-min-sdk.md) (proposed) |
 | Blue Falcon 3.8.0 from Maven Central (`blueFalcon` in the catalog; ADR-026 superseded the composite build) | `settings.gradle.kts` | [ADR-003](adr/003-blue-falcon.md) |
 | New libraries in the catalog: cryptography-kotlin, KSafe, Kim, qrose, KScan, kotlinx-io, Blue Falcon | `gradle/libs.versions.toml` | ADR-003 to ADR-008, ADR-014 |
-| `-lsqlite3` stays in this phase (trap recorded) | `SqlDelightConventionPlugin.kt`, `Config.xcconfig` | [ADR-006](adr/006-database-encryption-deferred.md) |
+| No `-lsqlite3`: SQLCipher is the only SQLite of the app | `SqlDelightConventionPlugin.kt`, `Config.xcconfig` | [ADR-006](adr/006-database-encryption-deferred.md) |

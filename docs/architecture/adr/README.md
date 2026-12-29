@@ -14,7 +14,7 @@ developer's other agents (Claude Duet) propose ADRs from 050 up, so two branches
 | [003](003-blue-falcon.md) | Blue Falcon as the BLE layer (composite build, then release) | Accepted |
 | [004](004-noise-xx.md) | Own Noise XX on cryptography-kotlin, explicit nonces, no persisted sessions | Accepted |
 | [005](005-key-storage.md) | Identity keys in KSafe + own KeyVault, "key not available" state | Accepted |
-| [006](006-database-encryption-deferred.md) | Database encryption, deferred | Accepted (timing: Decided, M11) |
+| [006](006-database-encryption-deferred.md) | Database encryption, deferred | Accepted; amended 2026-12-29: how M11 is built |
 | [007](007-ios-file-protection.md) | iOS file protection class and backup exclusion | Accepted |
 | [008](008-tlv-codec.md) | Manual TLV codec on kotlinx-io | Accepted |
 | [009](009-transactional-outbox.md) | Transactional Outbox, idempotent message IDs | Accepted |

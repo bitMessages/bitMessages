@@ -112,11 +112,5 @@ One sweep job runs at start and every 6 h while running; each rule is one `DELET
 After encryption is on (ADR-006), step 2 also deletes the database key, so the database is unreadable even if
 step 3 fails. Flash storage cannot be overwritten in place; crypto-erase is the only real guarantee.
 
-## 6.7 Later: encryption migration (summary of ADR-006)
-
-1. Generate a 32-byte random key, store it in KeyVault (`AfterFirstUnlockThisDeviceOnly`).
-2. Write `migrate.marker`. Open the plaintext DB with the SQLCipher driver (no key).
-3. `ATTACH DATABASE 'app.enc.db' AS enc KEY "x'…'"; SELECT sqlcipher_export('enc'); PRAGMA enc.user_version = <v>; DETACH`.
-4. Open `app.enc.db` with the key: `PRAGMA cipher_version` non-empty, `PRAGMA integrity_check` ok, row counts equal.
-5. Atomic rename `app.enc.db` → `app.db`, keep `app.plain.bak` until the next successful open, then delete it.
-6. Remove the marker. Any failure before step 5: keep the plaintext DB, retry on next launch.
+## 6.7 Encryption
+SQLCipher with a raw key in a store of its own, the launch table, the order in the wipe: ADR-006, amendment of 2026-12-29. There is no migration from a plaintext database.
