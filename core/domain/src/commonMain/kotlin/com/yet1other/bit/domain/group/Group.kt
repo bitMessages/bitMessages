@@ -74,6 +74,12 @@ interface GroupRepository {
     /** People this phone has the keys of and who are not blocked, those in reach first. [chat]: to add to it; null for a new group. */
     fun candidates(chat: ChatId?): Flow<List<GroupCandidate>>
 
+    /**
+     * You are a member of some group with [peer] in it, who has not left: then they see what you write there, blocked or not. Also when they have not answered the invitation
+     * yet, as they can read from it on. Your own open invitations do not count. Throws when it cannot be read.
+     */
+    suspend fun sharesGroupWith(peer: PeerId): Boolean
+
     /** Makes the group and invites [members], who may be empty. [avatar]: null when nothing was chosen, then it has the one made from its id. */
     suspend fun create(name: String, avatar: Avatar?, members: Set<PeerId>): CreateGroupResult
 
