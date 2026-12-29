@@ -209,3 +209,8 @@ on an iPhone. Compare again with each new SQLCipher.
   at most); smaller limits for a text or BLOB (1 GB) and larger ones for function arguments, pages and mmap, which is off in both; lookaside, statement journal, memory statistics and mutex kind, which are matters of speed.
 - Not there, and not used: FTS, R-Tree, session, snapshot, math functions, URI names by default, `UPDATE ... LIMIT`, the statistics tables, the checks of wrong API calls (`API_ARMOR`),
   and the bug compatibility of Apple. `DEFENSIVE` is off (system: on): it stops SQL from outside from harming the file, and all SQL here is ours.
+
+### Reading keys (2026-12-29)
+- KSafe 3.3.2 gives the default for an entry it has and cannot open, and tells a passing fault only by its message. So `KSafeSecretStore.get` reads three times in two seconds before it
+  throws `SecretDamagedException`; each read decrypts anew, as KSafe keeps the ciphertext. It holds for every secret: the database key, the identity and the group keys. An entry that
+  goes between the tries (KSafe removes one without a key at a start) is damaged too, not absent. A caller in `runBlocking` on the main thread stands still for those two seconds.
