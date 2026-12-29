@@ -10,13 +10,15 @@ class ChipTextFitsTest {
 
     @Test
     fun theTextStaysWhileTheTitleIsWholeBesideIt() {
-        assertTrue(chipTextFits(row = 266.dp, title = 120.dp, chipText = 90.dp, withSearch = false))
-        assertFalse(chipTextFits(row = 265.dp, title = 120.dp, chipText = 90.dp, withSearch = false))
+        assertTrue(chipTextFits(row = 266.dp, title = 120.dp, chipText = 90.dp, circles = 0))
+        assertFalse(chipTextFits(row = 265.dp, title = 120.dp, chipText = 90.dp, circles = 0))
     }
 
     @Test
-    fun theSearchCircleTakesItsRoomFirst() {
-        assertTrue(chipTextFits(row = 322.dp, title = 120.dp, chipText = 90.dp, withSearch = true))
-        assertFalse(chipTextFits(row = 321.dp, title = 120.dp, chipText = 90.dp, withSearch = true))
+    fun theCirclesTakeTheirRoomFirst() {
+        assertTrue(chipTextFits(row = 322.dp, title = 120.dp, chipText = 90.dp, circles = 1))
+        assertFalse(chipTextFits(row = 321.dp, title = 120.dp, chipText = 90.dp, circles = 1))
+        assertTrue(chipTextFits(row = 378.dp, title = 120.dp, chipText = 90.dp, circles = 2))
+        assertFalse(chipTextFits(row = 377.dp, title = 120.dp, chipText = 90.dp, circles = 2))
     }
 }

@@ -59,7 +59,6 @@ internal fun ChatsStore.State.toModel(zone: TimeZone, now: Instant): ChatsCompon
         },
         selection = selection.takeIf { it.isNotEmpty() }?.let(ChatsComponent::Selection),
         actions = HomeActions,
-        fab = listOf(ChatsComponent.FabAction.NewGroup),
         snackbar = null,
     )
 }

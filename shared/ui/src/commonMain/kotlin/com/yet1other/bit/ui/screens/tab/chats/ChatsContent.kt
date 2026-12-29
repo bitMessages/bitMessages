@@ -34,9 +34,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.FloatingActionButtonMenu
-import androidx.compose.material3.FloatingActionButtonMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -47,17 +44,13 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleFloatingActionButton
-import androidx.compose.material3.ToggleFloatingActionButtonDefaults.animateIcon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -75,7 +68,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
@@ -90,7 +82,6 @@ import com.yet1other.bit.domain.group.GroupMembership
 import com.yet1other.bit.feature.tab.chats.ChatsComponent
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.Bluetooth
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.ChatAction
-import com.yet1other.bit.feature.tab.chats.ChatsComponent.FabAction
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.Model
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.WipeCountdown
 import com.yet1other.bit.feature.tab.chats.PreviewChatsComponent
@@ -100,8 +91,6 @@ import com.yet1other.bit.resources.AppTheme
 import com.yet1other.bit.resources.AppTokens
 import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.action_open_location
-import com.yet1other.bit.resources.common_collapsed
-import com.yet1other.bit.resources.common_expanded
 import com.yet1other.bit.resources.groups_delete_chat
 import com.yet1other.bit.resources.groups_leave_action
 import com.yet1other.bit.resources.home_action_archive
@@ -132,13 +121,7 @@ import com.yet1other.bit.resources.home_chip_short_bluetooth_off
 import com.yet1other.bit.resources.home_empty_body
 import com.yet1other.bit.resources.home_empty_open_live
 import com.yet1other.bit.resources.home_empty_peers
-import com.yet1other.bit.resources.home_empty_peers_fab
 import com.yet1other.bit.resources.home_empty_title
-import com.yet1other.bit.resources.home_fab
-import com.yet1other.bit.resources.home_fab_close
-import com.yet1other.bit.resources.home_fab_new_chat
-import com.yet1other.bit.resources.home_fab_new_group
-import com.yet1other.bit.resources.home_fab_scan
 import com.yet1other.bit.resources.home_live_area
 import com.yet1other.bit.resources.home_live_area_bluetooth_off
 import com.yet1other.bit.resources.home_live_area_label
@@ -159,7 +142,6 @@ import com.yet1other.bit.resources.home_snackbar_deleted
 import com.yet1other.bit.resources.home_snackbar_left_area
 import com.yet1other.bit.resources.home_snackbar_undo
 import com.yet1other.bit.resources.home_title
-import com.yet1other.bit.resources.ic_add
 import com.yet1other.bit.resources.ic_archive
 import com.yet1other.bit.resources.ic_bluetooth
 import com.yet1other.bit.resources.ic_bluetooth_disabled
@@ -167,20 +149,20 @@ import com.yet1other.bit.resources.ic_chat
 import com.yet1other.bit.resources.ic_chevron_right
 import com.yet1other.bit.resources.ic_close
 import com.yet1other.bit.resources.ic_delete
-import com.yet1other.bit.resources.ic_group_add
 import com.yet1other.bit.resources.ic_location_off
 import com.yet1other.bit.resources.ic_logout
 import com.yet1other.bit.resources.ic_notifications_off
 import com.yet1other.bit.resources.ic_public
 import com.yet1other.bit.resources.ic_push_pin
-import com.yet1other.bit.resources.ic_qr_code_scanner
 import com.yet1other.bit.resources.ic_radar
 import com.yet1other.bit.resources.ic_search
 import com.yet1other.bit.resources.tab_chats
 import com.yet1other.bit.ui.common.AppPageSlot
 import com.yet1other.bit.ui.common.AppSearchBarDefaults
 import com.yet1other.bit.ui.common.AvatarSize
+import com.yet1other.bit.ui.common.BarCreate
 import com.yet1other.bit.ui.common.CircleIconButton
+import com.yet1other.bit.ui.common.CreateButton
 import com.yet1other.bit.ui.common.EmptyPage
 import com.yet1other.bit.ui.common.EmptyState
 import com.yet1other.bit.ui.common.EmptyStateDefaults
@@ -214,8 +196,8 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * C2 Home, the Chats tab's list: the top row with the title and the network chip (on the rail also the search
- * circle), the Bluetooth card when the mesh cannot run, the Live area row, the chats in one flat list, the Archived
- * row, the FAB menu and the snackbars. The list scrolls under the top row and the status bar, which stay in place
+ * circle and the create button), the Bluetooth card when the mesh cannot run, the Live area row, the chats in one flat list, the Archived
+ * row and the snackbars. The list scrolls under the top row and the status bar, which stay in place
  * behind a frosted band. Long press starts the selection; its bar takes the top row's place. The Archived page slides
  * over the list ([AppPageSlot]) and the network details open as a sheet. A long press on the title starts the countdown
  * to the emergency wipe ([WipeTitle], [WipeSnackbar]).
@@ -223,7 +205,7 @@ import org.jetbrains.compose.resources.stringResource
  * [selected] is the chat open in the other pane (two panes): its row is marked and shows no unread badge.
  *
  * [search] (N3 v3) is this tab's search. While it is open the list switches to its search state in place
- * ([SearchList]), the network chip and the New chat button fade out and, with the floating bar, the top row goes
+ * ([SearchList]), the network chip fades out and, with the floating bar, the top row goes
  * and the list starts 8 dp under the status bar. On the rail the top row keeps the search, which widens there.
  */
 @Composable
@@ -262,10 +244,7 @@ fun ChatsContent(
     }
 }
 
-/** Room under the last row for the FAB (56 dp) and its 16 dp margin. */
-private val FabRoom = 88.dp
-
-/** Above the tab bar the content fades into a blur (40 dp): a snackbar with no button under it stands clear of that. */
+/** Above the tab bar the content fades into a blur (40 dp): a snackbar stands clear of that. */
 private val BlurAboveBar = 24.dp
 
 @Composable
@@ -290,11 +269,8 @@ private fun HomeScreen(
     WindowFocusLostEffect(component::onWindowFocusLost)
 
     val selecting = model.selection != null
-    val hasFab = model.fab.isNotEmpty() && !selecting && !searching
-    // The countdown takes the button's place; the list keeps its room, so that it doesn't move.
-    val showFab = hasFab && countdown !is WipeCountdown.Running
-    var fabExpanded by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(showFab) { if (!showFab) fabExpanded = false }
+    // With the floating bar it stands there.
+    val create = if (searchInTopRow) component.rememberCreate() else null
 
     // The top row stays on screen while the list scrolls (N6 changelog, Dec 11); only the tab bar hides.
     val barHeight = remember { mutableIntStateOf(0) }
@@ -342,7 +318,7 @@ private fun HomeScreen(
                         state = listState,
                         contentPadding = PaddingValues(top = top, bottom = bottom),
                         above = barHeightDp,
-                        below = barInsets.room + if (hasFab) FabRoom else AppTokens.Spacing.space200,
+                        below = barInsets.room + AppTokens.Spacing.space200,
                         modifier = Modifier.fillMaxSize().hazeSource(hazeState),
                     )
                 }
@@ -380,24 +356,16 @@ private fun HomeScreen(
                             component = component,
                             search = search.takeIf { searchInTopRow },
                             searching = searching,
+                            create = create,
                             onTouchRefused = { touchRefused = true },
                         )
                     }
                 }
             }
-            if (fabExpanded) {
-                // A tap outside closes the menu; screen readers use the toggle or the menu's Close action.
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .clickable(interactionSource = null, indication = null) { fabExpanded = false }
-                        .clearAndSetSemantics { },
-                )
-            }
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(bottom = bottom + barInsets.current + if (showFab) FabRoom else BlurAboveBar)
+                    .padding(bottom = bottom + barInsets.current + BlurAboveBar)
                     .semantics { traversalIndex = 1f },
             ) {
                 SnackbarHost(
@@ -411,22 +379,6 @@ private fun HomeScreen(
                     onCancel = component::onWipeCancelled,
                     onNoticeDismissed = component::onWipeNoticeDismissed,
                     onRefusalDismissed = { touchRefused = false },
-                )
-            }
-            if (showFab) {
-                HomeFab(
-                    actions = model.fab,
-                    expanded = fabExpanded,
-                    onExpandedChange = { fabExpanded = it },
-                    onAction = component::onFabActionClicked,
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        // 16 dp above the floating bar, and down with it when it hides (design N6).
-                        .padding(bottom = bottom + barInsets.current)
-                        .semantics {
-                            isTraversalGroup = true
-                            traversalIndex = 1f
-                        },
                 )
             }
         }
@@ -497,7 +449,7 @@ private fun HomeList(
 /**
  * The 64 dp top row: the app's title on the left and the network chip on the right. The title is always whole: the chip
  * is an icon and the number of people in the area, and says what is off only where that leaves the title its room. On
- * the rail the search circle follows the chip and widens across the row while open, the title and the chip gone.
+ * the rail the search circle and the create button follow the chip; the circle widens across the row while open, all else gone.
  */
 @Composable
 private fun HomeTopRow(
@@ -506,6 +458,7 @@ private fun HomeTopRow(
     component: ChatsComponent,
     search: SearchComponent?,
     searching: Boolean,
+    create: BarCreate?,
     onTouchRefused: () -> Unit,
 ) {
     val chip = model.network
@@ -514,14 +467,17 @@ private fun HomeTopRow(
     val textMeasurer = rememberTextMeasurer()
     val titleWidth = textMeasurer.widthOf(stringResource(Res.string.home_title), WipeTitleStyle)
     BoxWithConstraints(Modifier.fillMaxWidth().padding(AppSearchBarDefaults.OuterPadding)) {
-        val errorText = chipErrorText(chip.bluetooth)?.takeIf { text ->
+        val fits: @Composable (String) -> Boolean = { text ->
             chipTextFits(
                 row = maxWidth,
                 title = titleWidth,
                 chipText = textMeasurer.widthOf(text, NetworkChipDefaults.textStyle),
-                withSearch = search != null,
+                circles = listOfNotNull(search, create).size,
             )
         }
+        val errorText = chipErrorText(chip.bluetooth)?.takeIf { fits(it) }
+        // In a narrow pane the two circles leave the number no room.
+        val count = chip.inArea?.toString()?.takeIf { create == null || fits(it) }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -543,7 +499,7 @@ private fun HomeTopRow(
                     ),
                     contentDescription = chipLabel(chip),
                     onClick = component::onNetworkClicked,
-                    text = if (error) errorText else chip.inArea?.toString(),
+                    text = if (error) errorText else count,
                     iconTint = when {
                         error -> colors.error
                         (chip.inArea ?: 0) > 0 -> colors.primary
@@ -556,6 +512,7 @@ private fun HomeTopRow(
             if (search != null) {
                 TopRowSearch(search, if (searching) Modifier.weight(1f) else Modifier.width(AppTokens.Size.touchTarget))
             }
+            if (create != null && !searching) CreateButton(create.sheetOpen, create.onClick)
         }
     }
 }
@@ -565,13 +522,20 @@ private fun TextMeasurer.widthOf(text: String, style: TextStyle): Dp =
     with(LocalDensity.current) { measure(text, style, softWrap = false, maxLines = 1).size.width.toDp() }
 
 /**
- * Whether the network chip can say [chipText] in a top row [row] wide and leave the title its whole width. With
- * [withSearch] the search circle follows the chip.
+ * Whether the network chip can say [chipText] in a top row [row] wide and leave the title its whole width. [circles]: how many
+ * buttons follow the chip.
  */
-internal fun chipTextFits(row: Dp, title: Dp, chipText: Dp, withSearch: Boolean): Boolean {
+internal fun chipTextFits(row: Dp, title: Dp, chipText: Dp, circles: Int): Boolean {
     val gap = AppTokens.Spacing.space100
-    val search = if (withSearch) gap + AppTokens.Size.touchTarget else 0.dp
-    return title + gap + NetworkChipDefaults.width(chipText) + search <= row
+    return title + gap + NetworkChipDefaults.width(chipText) + (gap + AppTokens.Size.touchTarget) * circles <= row
+}
+
+/** The create button, wherever it stands; null while chats are selected and while the countdown to the wipe runs. */
+@Composable
+internal fun ChatsComponent.rememberCreate(): BarCreate? {
+    val model by model.subscribeAsState()
+    val countdown by wipeCountdown.subscribeAsState()
+    return if (model.selection == null && countdown !is WipeCountdown.Running) BarCreate(sheetOpen = false, onClick = ::onCreateClicked) else null
 }
 
 /** What is off, in the chip's few words; null while Bluetooth is on and the chip counts the people in the area. */
@@ -938,7 +902,6 @@ private fun HomeEmpty(empty: ChatsComponent.Empty, model: Model, component: Chat
             val inArea = model.network.inArea
             val body = when {
                 inArea == null || inArea == 0 -> stringResource(Res.string.home_empty_body)
-                model.fab.isNotEmpty() -> pluralStringResource(Res.plurals.home_empty_peers_fab, inArea, inArea)
                 else -> pluralStringResource(Res.plurals.home_empty_peers, inArea, inArea)
             }
             EmptyState(
@@ -965,93 +928,6 @@ private fun HomeEmpty(empty: ChatsComponent.Empty, model: Model, component: Chat
         )
     }
 }
-
-/**
- * One action: a plain FAB. More: the Expressive FAB menu (add turns into close; the items unfold above it). The
- * last item has a "Close menu" action for screen readers. The menu's motion comes from the motion scheme, so it
- * follows reduce motion.
- */
-@Composable
-private fun HomeFab(
-    actions: List<FabAction>,
-    expanded: Boolean,
-    onExpandedChange: (Boolean) -> Unit,
-    onAction: (FabAction) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    if (actions.size == 1) {
-        val action = actions.single()
-        FloatingActionButton(
-            onClick = { onAction(action) },
-            modifier = modifier.padding(AppTokens.Spacing.space200),
-        ) {
-            Icon(painter = painterResource(action.icon), contentDescription = stringResource(action.label))
-        }
-        return
-    }
-    val menuLabel = stringResource(Res.string.home_fab)
-    val closeLabel = stringResource(Res.string.home_fab_close)
-    val state = stringResource(if (expanded) Res.string.common_expanded else Res.string.common_collapsed)
-    FloatingActionButtonMenu(
-        expanded = expanded,
-        modifier = modifier,
-        button = {
-            ToggleFloatingActionButton(
-                checked = expanded,
-                onCheckedChange = onExpandedChange,
-                modifier = Modifier.semantics {
-                    traversalIndex = -1f
-                    contentDescription = menuLabel
-                    stateDescription = state
-                },
-            ) {
-                val showClose by remember { derivedStateOf { checkedProgress > 0.5f } }
-                Icon(
-                    painter = painterResource(if (showClose) Res.drawable.ic_close else Res.drawable.ic_add),
-                    contentDescription = null,
-                    modifier = Modifier.animateIcon({ checkedProgress }),
-                )
-            }
-        },
-    ) {
-        actions.forEachIndexed { index, action ->
-            val label = stringResource(action.label)
-            FloatingActionButtonMenuItem(
-                onClick = {
-                    onExpandedChange(false)
-                    onAction(action)
-                },
-                text = { Text(label) },
-                icon = { Icon(painter = painterResource(action.icon), contentDescription = null) },
-                modifier = Modifier.semantics {
-                    isTraversalGroup = true
-                    if (index == actions.lastIndex) {
-                        customActions = listOf(
-                            CustomAccessibilityAction(closeLabel) {
-                                onExpandedChange(false)
-                                true
-                            },
-                        )
-                    }
-                },
-            )
-        }
-    }
-}
-
-private val FabAction.icon: DrawableResource
-    get() = when (this) {
-        FabAction.NewChat -> Res.drawable.ic_chat
-        FabAction.NewGroup -> Res.drawable.ic_group_add
-        FabAction.ScanQrCode -> Res.drawable.ic_qr_code_scanner
-    }
-
-private val FabAction.label: StringResource
-    get() = when (this) {
-        FabAction.NewChat -> Res.string.home_fab_new_chat
-        FabAction.NewGroup -> Res.string.home_fab_new_group
-        FabAction.ScanQrCode -> Res.string.home_fab_scan
-    }
 
 /**
  * Shows the Model's snackbar: "2 chats deleted" with Undo (long), or "You left the area…" (short). The host
@@ -1133,6 +1009,7 @@ private fun HomeTopRowPreview(rail: Boolean) {
                         component = chats,
                         search = if (rail) PreviewSearchComponent() else null,
                         searching = false,
+                        create = if (rail) BarCreate(sheetOpen = false, onClick = {}) else null,
                         onTouchRefused = {},
                     )
                 }

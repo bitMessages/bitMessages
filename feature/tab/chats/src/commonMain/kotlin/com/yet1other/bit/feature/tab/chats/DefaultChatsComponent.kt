@@ -27,7 +27,6 @@ import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.wipe.WipeService
 import com.yet1other.bit.domain.wipe.WipeState
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.ChatAction
-import com.yet1other.bit.feature.tab.chats.ChatsComponent.FabAction
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.Output
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.Page
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.Sheet
@@ -206,14 +205,9 @@ internal class DefaultChatsComponent(
         pageNavigation.activate(PageConfig.Archive)
     }
 
-    override fun onFabActionClicked(action: FabAction) {
-        when (action) {
-            FabAction.NewGroup -> {
-                stopWipe(leftScreen = true) // As under the network sheet.
-                onOutput(Output.NewGroup)
-            }
-            FabAction.NewChat, FabAction.ScanQrCode -> Unit // Never in the Model yet.
-        }
+    override fun onCreateClicked() {
+        stopWipe(leftScreen = true) // As under the network sheet.
+        onOutput(Output.NewGroup)
     }
 
     override fun onSnackbarActionClicked() = Unit

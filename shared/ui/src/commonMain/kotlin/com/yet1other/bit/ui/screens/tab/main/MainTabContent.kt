@@ -58,6 +58,7 @@ import com.yet1other.bit.ui.common.rememberAppMotion
 import com.yet1other.bit.ui.common.rememberAppNavigationType
 import com.yet1other.bit.ui.common.rememberFloatingTabBarState
 import com.yet1other.bit.ui.screens.tab.chats.ChatsPanelContent
+import com.yet1other.bit.ui.screens.tab.chats.rememberCreate
 import com.yet1other.bit.ui.screens.tab.main.search.LocalSearchInTopRow
 import com.yet1other.bit.ui.screens.tab.main.search.rememberBackProgress
 import com.yet1other.bit.ui.screens.tab.main.search.searchPlaceholder
@@ -84,8 +85,8 @@ import org.jetbrains.compose.resources.stringResource
  * hides while it is shown. The bar also hides on downward scroll and while the keyboard is up.
  *
  * Search is a state of Chats and People, opened from the field over the bar: the tab's own list switches to its search
- * state. Outbox and Settings have no field. On the rail the tabs show the search in their own top row instead
- * ([LocalSearchInTopRow]).
+ * state. Outbox and Settings have no field. Beside the field of Chats stands the create button. On the rail the tabs show
+ * both in their own top row instead ([LocalSearchInTopRow]).
  */
 @Composable
 fun MainTabContent(component: TabComponent, modifier: Modifier = Modifier) {
@@ -160,6 +161,7 @@ fun MainTabContent(component: TabComponent, modifier: Modifier = Modifier) {
                 state = barState,
                 hazeState = hazeState,
                 search = rememberBarSearch(barSearch.search),
+                create = (active as? MainChild.ChatsChild)?.component?.panels?.subscribeAsState()?.value?.main?.instance?.rememberCreate(),
                 // Settings sits on a surface-container page, so its band takes that wash (N6).
                 bandColor = if (selected == Tab.Settings) {
                     MaterialTheme.colorScheme.surfaceContainer

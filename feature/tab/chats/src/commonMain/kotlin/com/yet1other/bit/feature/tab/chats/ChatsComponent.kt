@@ -17,13 +17,13 @@ import kotlinx.datetime.LocalDate
 
 /**
  * C2 Home: the title with the network chip, the Live area row, the chats in one flat list, the Archived row, the
- * FAB menu and the snackbars. The network details are a sheet in [sheetSlot]; the archive is a page over the list
+ * create button and the snackbars. The network details are a sheet in [sheetSlot]; the archive is a page over the list
  * in [pageSlot].
  *
  * The Model carries capabilities: [Model.actions] (swipe, long-press selection and the rows' custom actions),
- * [Model.fab], [Model.liveArea] and [Model.archived] hold only what the domain supports. The Default shows the
+ * [Model.liveArea] and [Model.archived] hold only what the domain supports. The Default shows the
  * private chats and the groups, search, the network chip, the Live area row, pin, mute and archive with the Archived page, New group and
- * leaving a group (the parent shows both); Delete chat and the other FAB items (New chat, Scan QR code) come later.
+ * leaving a group (the parent shows both); Delete chat comes later.
  * [PreviewChatsComponent] draws every state of the design.
  *
  * A long press on the title starts the emergency wipe's countdown (ADR-039, amendment of 2026-12-22), which
@@ -67,7 +67,8 @@ interface ChatsComponent : BackHandlerOwner {
 
     fun onArchivedClicked()
 
-    fun onFabActionClicked(action: FabAction)
+    /** The plus: a new message or a new group. */
+    fun onCreateClicked()
 
     /** Undo on the snackbar. */
     fun onSnackbarActionClicked()
@@ -115,8 +116,6 @@ interface ChatsComponent : BackHandlerOwner {
         val selection: Selection?,
         /** What a row can do: swipe (right = Pin, left = Archive, each only when present), bulk and custom actions. */
         val actions: Set<ChatAction>,
-        /** The FAB menu items; no FAB when empty. */
-        val fab: List<FabAction>,
         val snackbar: Snackbar?,
     )
 
@@ -246,8 +245,6 @@ interface ChatsComponent : BackHandlerOwner {
         /** Of one group: the question comes first ([Output.LeaveGroup]). After you were removed it is "Delete chat". */
         Leave,
     }
-
-    enum class FabAction { NewChat, NewGroup, ScanQrCode }
 
     sealed interface Snackbar {
         /** "2 chats deleted" with Undo. */

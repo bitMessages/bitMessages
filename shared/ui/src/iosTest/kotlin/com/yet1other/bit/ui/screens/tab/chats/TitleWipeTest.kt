@@ -28,7 +28,6 @@ import com.yet1other.bit.feature.tab.chats.ChatsComponent.WipeCountdown
 import com.yet1other.bit.feature.tab.chats.PreviewChatsComponent
 import com.yet1other.bit.resources.AppTheme
 import com.yet1other.bit.resources.Res
-import com.yet1other.bit.resources.home_fab
 import com.yet1other.bit.resources.home_title_label
 import com.yet1other.bit.resources.home_wipe_body
 import com.yet1other.bit.resources.home_wipe_body_keep_saved
@@ -161,18 +160,14 @@ class TitleWipeTest {
     }
 
     @Test
-    fun everySecondTicksOnceAndTheNewButtonIsAwayMeanwhile() = runChats {
-        val fab = words(Res.string.home_fab)
-        onNodeWithContentDescription(fab).assertIsDisplayed()
+    fun everySecondTicksOnce() = runChats {
         for (second in 5 downTo 1) count(second)
         assertEquals(5, ticks)
-        onNodeWithContentDescription(fab).assertDoesNotExist()
 
         preview.countdown.value = WipeCountdown.Hidden
         waitForIdle()
         assertEquals(5, ticks)
         cancel.assertDoesNotExist()
-        onNodeWithContentDescription(fab).assertIsDisplayed()
     }
 
     @Test

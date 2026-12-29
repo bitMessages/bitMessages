@@ -113,27 +113,17 @@
         <item quantity="other">Архив, %1$d чата</item>
     </plurals>
 
-    <plurals name="home_empty_peers_fab">
-        <item quantity="one">В этой зоне %1$d собеседник. Начните чат кнопкой ниже.</item>
-        <item quantity="few">В этой зоне %1$d собеседника. Начните чат кнопкой ниже.</item>
-        <item quantity="many">В этой зоне %1$d собеседников. Начните чат кнопкой ниже.</item>
-        <item quantity="other">В этой зоне %1$d собеседника. Начните чат кнопкой ниже.</item>
-    </plurals>
     <plurals name="home_empty_peers">
-        <item quantity="one">В этой зоне %1$d собеседник.</item>
-        <item quantity="few">В этой зоне %1$d собеседника.</item>
-        <item quantity="many">В этой зоне %1$d собеседников.</item>
-        <item quantity="other">В этой зоне %1$d собеседника.</item>
+        <item quantity="one">В этой зоне %1$d собеседник. Нажмите плюс, чтобы написать кому-нибудь.</item>
+        <item quantity="few">В этой зоне %1$d собеседника. Нажмите плюс, чтобы написать кому-нибудь.</item>
+        <item quantity="many">В этой зоне %1$d собеседников. Нажмите плюс, чтобы написать кому-нибудь.</item>
+        <item quantity="other">В этой зоне %1$d собеседника. Нажмите плюс, чтобы написать кому-нибудь.</item>
     </plurals>
     <string name="home_empty_open_live">Открыть зону рядом</string>
     <string name="home_no_results_title">Чаты не найдены</string>
     <string name="home_no_results_body">Нет чатов по запросу «%1$s».</string>
 
-    <string name="home_fab">Новый чат, новая группа или сканирование QR-кода</string>
-    <string name="home_fab_close">Закрыть меню</string>
-    <string name="home_fab_new_chat">Новый чат</string>
-    <string name="home_fab_new_group">Новая группа</string>
-    <string name="home_fab_scan">Сканировать QR-код</string>
+    <string name="home_create">Новое сообщение или новая группа</string>
 
     <plurals name="home_snackbar_deleted">
         <item quantity="one">%1$d чат удалён</item>
