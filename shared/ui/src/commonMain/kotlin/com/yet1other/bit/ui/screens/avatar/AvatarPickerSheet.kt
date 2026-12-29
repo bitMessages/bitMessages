@@ -70,6 +70,7 @@ import com.arkivanov.decompose.extensions.compose.subscribeAsState
 import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.feature.avatar.AvatarPickerComponent
 import com.yet1other.bit.feature.avatar.AvatarPickerComponent.Kind
+import com.yet1other.bit.feature.avatar.AvatarPickerComponent.Owner
 import com.yet1other.bit.feature.avatar.PreviewAvatarPickerComponent
 import com.yet1other.bit.feature.avatar.kind
 import com.yet1other.bit.resources.AppTheme
@@ -78,12 +79,19 @@ import com.yet1other.bit.resources.AvatarEmoji
 import com.yet1other.bit.resources.AvatarPalette
 import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.action_save
+import com.yet1other.bit.resources.avatar_back_label
 import com.yet1other.bit.resources.avatar_caption_chosen
 import com.yet1other.bit.resources.avatar_caption_default
 import com.yet1other.bit.resources.avatar_close_label
 import com.yet1other.bit.resources.avatar_color
 import com.yet1other.bit.resources.avatar_color_names
 import com.yet1other.bit.resources.avatar_emoji_label
+import com.yet1other.bit.resources.avatar_group_caption_chosen
+import com.yet1other.bit.resources.avatar_group_caption_default
+import com.yet1other.bit.resources.avatar_group_caption_new
+import com.yet1other.bit.resources.avatar_group_letter_text
+import com.yet1other.bit.resources.avatar_group_preview_label
+import com.yet1other.bit.resources.avatar_group_title
 import com.yet1other.bit.resources.avatar_kind_emoji
 import com.yet1other.bit.resources.avatar_kind_letter
 import com.yet1other.bit.resources.avatar_kind_shapes
@@ -94,6 +102,7 @@ import com.yet1other.bit.resources.avatar_shape_names
 import com.yet1other.bit.resources.avatar_shuffle
 import com.yet1other.bit.resources.avatar_title
 import com.yet1other.bit.resources.avatar_use_default
+import com.yet1other.bit.resources.ic_arrow_back
 import com.yet1other.bit.resources.ic_check
 import com.yet1other.bit.resources.ic_close
 import com.yet1other.bit.resources.ic_shuffle
@@ -119,19 +128,23 @@ internal fun AvatarPickerSheet(component: AvatarPickerComponent) {
     }
 }
 
+/** The picker as a step of another sheet: it fills it, and its first button leads back. */
+@Composable
+internal fun AvatarPickerStep(component: AvatarPickerComponent) = AvatarPickerBody(component, isStep = true)
+
 /** What stands over the pictures stays in view when there is room for a few rows under it; else all of it scrolls. */
 @Composable
-private fun AvatarPickerBody(component: AvatarPickerComponent) {
+private fun AvatarPickerBody(component: AvatarPickerComponent, isStep: Boolean = false) {
     val model by component.model.subscribeAsState()
-    val title = stringResource(Res.string.avatar_title)
+    val title = stringResource(if (model.owner == Owner.You) Res.string.avatar_title else Res.string.avatar_group_title)
     BoxWithConstraints(Modifier.fillMaxWidth().semantics { paneTitle = title }) {
         val pinned = maxHeight >= PinnedMinHeight && !isLargeText
         Column {
-            TopRow(title, component::onDismissed)
+            TopRow(title, isStep, component::onDismissed)
             if (pinned) Choices(model, component, Modifier.padding(horizontal = ContentPadding))
             // Pinned, the grid holds only pictures: it opens on the chosen one, and Shuffle brings the next one into view.
             val grid = rememberPictureGridState(model.avatar.takeIf { pinned })
-            PictureGrid(model, component, grid, Modifier.weight(1f, fill = false)) {
+            PictureGrid(model, component, grid, Modifier.weight(1f, fill = isStep)) {
                 if (!pinned) item(key = "choices", span = { GridItemSpan(maxLineSpan) }) { Choices(model, component) }
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -141,15 +154,15 @@ private fun AvatarPickerBody(component: AvatarPickerComponent) {
 }
 
 @Composable
-private fun TopRow(title: String, onClose: () -> Unit) {
-    val closeLabel = stringResource(Res.string.avatar_close_label)
+private fun TopRow(title: String, isStep: Boolean, onClose: () -> Unit) {
+    val closeLabel = stringResource(if (isStep) Res.string.avatar_back_label else Res.string.avatar_close_label)
     Row(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 4.dp, vertical = 8.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = if (isStep) 56.dp else 64.dp).padding(horizontal = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClick = onClose, modifier = Modifier.size(AppTokens.Size.touchTarget)) {
-            Icon(painterResource(Res.drawable.ic_close), contentDescription = closeLabel)
+            Icon(painterResource(if (isStep) Res.drawable.ic_arrow_back else Res.drawable.ic_close), contentDescription = closeLabel)
         }
         Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f).semantics { heading() })
     }
@@ -169,7 +182,7 @@ private fun Choices(model: AvatarPickerComponent.Model, component: AvatarPickerC
 @Composable
 private fun ColumnScope.PreviewRow(model: AvatarPickerComponent.Model, onShuffle: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val label = avatarLabel(model.avatar, model.initial)
+    val label = avatarLabel(model.avatar, model.initial, model.owner)
     Column(
         modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -195,7 +208,13 @@ private fun ColumnScope.PreviewRow(model: AvatarPickerComponent.Model, onShuffle
                 )
             }
             Text(
-                text = stringResource(if (model.isDefault) Res.string.avatar_caption_default else Res.string.avatar_caption_chosen),
+                text = stringResource(
+                    when (model.owner) {
+                        Owner.You -> if (model.isDefault) Res.string.avatar_caption_default else Res.string.avatar_caption_chosen
+                        Owner.NewGroup -> Res.string.avatar_group_caption_new
+                        Owner.Group -> if (model.isDefault) Res.string.avatar_group_caption_default else Res.string.avatar_group_caption_chosen
+                    },
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -215,9 +234,9 @@ private fun ColumnScope.PreviewRow(model: AvatarPickerComponent.Model, onShuffle
 
 /** "Your avatar: Ghost, sky blue". */
 @Composable
-internal fun avatarLabel(avatar: Avatar, initial: String): String {
+internal fun avatarLabel(avatar: Avatar, initial: String, owner: Owner = Owner.You): String {
     val colorName = stringArrayResource(Res.array.avatar_color_names)[avatar.color].lowercase()
-    return stringResource(Res.string.avatar_preview_label, pictureName(avatar, initial), colorName)
+    return stringResource(if (owner == Owner.You) Res.string.avatar_preview_label else Res.string.avatar_group_preview_label, pictureName(avatar, initial), colorName)
 }
 
 /** What the picture is called, without its colour. */
@@ -367,7 +386,7 @@ private fun PictureGrid(
                     component.onPictureClicked(index)
                 }
             }
-            is Avatar.Letter -> item(key = "letter", span = { GridItemSpan(maxLineSpan) }) { LetterNote(model.initial) }
+            is Avatar.Letter -> item(key = "letter", span = { GridItemSpan(maxLineSpan) }) { LetterNote(model) }
         }
     }
 }
@@ -416,15 +435,15 @@ private fun Choice(
 
 /** The letter has nothing to pick but its colour. */
 @Composable
-private fun LetterNote(initial: String) {
+private fun LetterNote(model: AvatarPickerComponent.Model) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text(
-            text = stringResource(Res.string.avatar_letter_text),
+            text = stringResource(if (model.owner == Owner.You) Res.string.avatar_letter_text else Res.string.avatar_group_letter_text),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            LetterSampleColors.forEach { PeerAvatar(Avatar.Letter(it), initial, AvatarSize.Medium) }
+            LetterSampleColors.forEach { PeerAvatar(Avatar.Letter(it), model.initial, AvatarSize.Medium) }
         }
     }
 }
@@ -482,3 +501,13 @@ private fun AvatarPickerEmojiDarkPreview() = AvatarPickerPreviewFrame(dark = tru
 @Preview
 @Composable
 private fun AvatarPickerLetterPreview() = AvatarPickerPreviewFrame(dark = false, Avatar.Letter(color = 26))
+
+@Preview
+@Composable
+private fun AvatarPickerGroupPreview() {
+    AppTheme(darkTheme = false) {
+        Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
+            AvatarPickerStep(PreviewAvatarPickerComponent(Avatar.Letter(color = 9), nickname = "Camp B", owner = Owner.NewGroup))
+        }
+    }
+}

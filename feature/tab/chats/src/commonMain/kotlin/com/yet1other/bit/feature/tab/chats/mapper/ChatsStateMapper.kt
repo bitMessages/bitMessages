@@ -4,8 +4,12 @@ import com.yet1other.bit.domain.chat.ChatDraft
 import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.ChatSummary
 import com.yet1other.bit.domain.chat.DeliveryStatus
+import com.yet1other.bit.domain.chat.LastMessage
 import com.yet1other.bit.domain.device.BluetoothPermission
+import com.yet1other.bit.domain.group.GroupMembership
+import com.yet1other.bit.domain.group.GroupSummary
 import com.yet1other.bit.domain.peer.PeerName
+import com.yet1other.bit.domain.peer.avatarInitial
 import com.yet1other.bit.domain.saved.SavedSummary
 import com.yet1other.bit.feature.tab.chats.ChatsComponent
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.Bluetooth
@@ -23,13 +27,13 @@ import kotlin.time.Duration
 import kotlin.time.Instant
 
 /** What a Home row can do (C2). Delete chat and its Undo come later (they touch the Outbox and the known-peer rule). */
-internal val HomeActions = setOf(ChatAction.Pin, ChatAction.Mute, ChatAction.Archive)
+internal val HomeActions = setOf(ChatAction.Pin, ChatAction.Mute, ChatAction.Archive, ChatAction.Leave)
 
 /**
  * One flat list: Saved messages (C16) and the pinned chats, then the other chats, each newest activity first, with
- * the Live area row (M3) above and the Archived row below; no groups yet. Archived chats are on the Archived page,
+ * the Live area row (M3) above and the Archived row below. Archived chats are on the Archived page,
  * and a search finds them too. [now] places the row times (clock today, weekday this week, else the date). The empty
- * state is about private chats: Saved messages is always there, and the Archived row says where the others went.
+ * state is about private chats and groups: Saved messages is always there, and the Archived row says where the others went.
  */
 internal fun ChatsStore.State.toModel(zone: TimeZone, now: Instant): ChatsComponent.Model {
     val listed = chats.filter { it.listedFor(query) && it.matches(query) }.sortedByDescending { it.lastActivity }
@@ -56,7 +60,6 @@ internal fun ChatsStore.State.toModel(zone: TimeZone, now: Instant): ChatsCompon
         },
         selection = selection.takeIf { it.isNotEmpty() }?.let(ChatsComponent::Selection),
         actions = HomeActions,
-        fab = emptyList(),
         snackbar = null,
     )
 }
@@ -75,7 +78,7 @@ internal fun ChatsStore.State.toNetworkSheetModel(): NetworkSheetComponent.Model
     )
 }
 
-/** Peers in the area: a private chat exists for every proven peer, and M2 reaches only direct (1 hop) peers. */
+/** Peers in the area, no groups: a private chat exists for every proven peer, and M2 reaches only direct (1 hop) peers. */
 private fun ChatsStore.State.inArea(): Int? =
     if (permission == BluetoothPermission.Granted) chats.nearbyIds().size else null
 
@@ -90,12 +93,13 @@ private fun BluetoothPermission.toBluetooth(): Bluetooth =
         BluetoothPermission.LocationOff -> Bluetooth.LocationOff
     }
 
-/** Case-insensitive, on the nickname, the code (also typed as "#3F2A") and the last message, the name of a file too. A blank query matches every chat. */
+/** Case-insensitive, on the name of the group or the nickname, the code (also typed as "#3F2A") and the last message, the name of a file too. A blank query matches every chat. */
 private fun ChatSummary.matches(query: String): Boolean {
     val needle = query.trim()
     if (needle.isEmpty()) return true
-    return peerName.nickname?.contains(needle, ignoreCase = true) == true ||
-        peerName.code.contains(needle.codeQuery(), ignoreCase = true) ||
+    return group?.name?.contains(needle, ignoreCase = true) == true ||
+        peerName.nickname?.contains(needle, ignoreCase = true) == true ||
+        group == null && peerName.code.contains(needle.codeQuery(), ignoreCase = true) ||
         lastMessage?.text?.contains(needle, ignoreCase = true) == true ||
         lastMessage?.file?.contains(needle, ignoreCase = true) == true
 }
@@ -124,7 +128,27 @@ private fun SavedSummary.toRow(zone: TimeZone, now: Instant, draft: ChatDraft?) 
     draft = draft?.line(),
 )
 
-internal fun ChatSummary.toRow(zone: TimeZone, now: Instant, typing: Boolean, draft: ChatDraft?) = ChatsComponent.Row(
+internal fun ChatSummary.toRow(zone: TimeZone, now: Instant, typing: Boolean, draft: ChatDraft?): ChatsComponent.Row =
+    group?.let { groupRow(it, zone, now, draft) } ?: peerRow(zone, now, typing, draft)
+
+private fun ChatSummary.groupRow(group: GroupSummary, zone: TimeZone, now: Instant, draft: ChatDraft?) = ChatsComponent.Row(
+    id = id,
+    name = group.name,
+    initials = avatarInitial(group.name),
+    colorIndex = null,
+    avatar = group.avatar,
+    kind = ChatKind.Group,
+    reach = if (nearby) ChatsComponent.Reach.Nearby else ChatsComponent.Reach.OutOfRange,
+    pinned = pinned,
+    muted = muted,
+    unread = unread,
+    preview = if (group.membership == GroupMembership.Invited) group.inviter?.let { ChatsComponent.Preview.Invitation(it.name) } else lastMessage?.toPreview(),
+    time = (lastMessage?.at ?: lastActivity).toTime(zone, now),
+    draft = draft?.takeIf { unread == 0 && group.membership == GroupMembership.Member }?.line(),
+    membership = group.membership,
+)
+
+private fun ChatSummary.peerRow(zone: TimeZone, now: Instant, typing: Boolean, draft: ChatDraft?) = ChatsComponent.Row(
     id = id,
     name = peerName.nickname ?: peerName.code,
     initials = peerName.initial,
@@ -134,18 +158,7 @@ internal fun ChatSummary.toRow(zone: TimeZone, now: Instant, typing: Boolean, dr
     pinned = pinned,
     muted = muted,
     unread = unread,
-    preview = lastMessage?.let {
-        ChatsComponent.Preview.Message(
-            text = it.text,
-            mine = it.mine,
-            sender = null,
-            status = it.status?.toStatus(),
-            voice = it.voice?.let(::voiceLength),
-            needsUpdate = it.needsUpdate,
-            photo = it.photo,
-            file = it.file,
-        )
-    },
+    preview = lastMessage?.toPreview(),
     time = (lastMessage?.at ?: lastActivity).toTime(zone, now),
     peer = peerName,
     avatar = peer?.avatar,
@@ -153,6 +166,17 @@ internal fun ChatSummary.toRow(zone: TimeZone, now: Instant, typing: Boolean, dr
     draft = draft?.takeIf { unread == 0 && !blocked }?.line(),
     blocked = blocked,
     verified = peer?.verified == true && !blocked,
+)
+
+private fun LastMessage.toPreview() = ChatsComponent.Preview.Message(
+    text = text,
+    mine = mine,
+    sender = author?.takeUnless { mine }?.name?.let { it.nickname ?: it.code },
+    status = status?.toStatus(),
+    voice = voice?.let(::voiceLength),
+    needsUpdate = needsUpdate,
+    photo = photo,
+    file = file,
 )
 
 /** The row has one line for it. Null for a draft that is a reply without a text yet. */

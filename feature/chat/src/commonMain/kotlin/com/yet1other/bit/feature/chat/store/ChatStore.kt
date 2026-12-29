@@ -6,12 +6,13 @@ import com.yet1other.bit.domain.chat.ChatEntry
 import com.yet1other.bit.domain.chat.ChatHeader
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatMessage
+import com.yet1other.bit.domain.chat.ChatPlace
 import com.yet1other.bit.domain.chat.DeliveryStatus
 import com.yet1other.bit.domain.chat.FileState
-import com.yet1other.bit.domain.chat.ChatPlace
 import com.yet1other.bit.domain.chat.HistoryWindow
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.MessageText
+import com.yet1other.bit.domain.group.GroupMembership
 import com.yet1other.bit.domain.peer.PeerId
 import com.yet1other.bit.domain.photo.PhotoLimits
 
@@ -107,8 +108,8 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
         /** Sends the message [key] once more: one that nobody took ([ChatMessage.notSent]), or one that [failed]. */
         data class SendAgain(val key: MessageKey) : Intent
 
-        /** Asks for the private chat with [peer]; [Label.OpenChat], or [Label.NoPrivateChat]. */
-        data class MessagePrivately(val peer: PeerId) : Intent
+        /** Asks for the private chat with [peer]; [Label.OpenChat], or [Label.OpenProfile] for their [profile], or [Label.NoPrivateChat]. */
+        data class MessagePrivately(val peer: PeerId, val profile: Boolean = false) : Intent
 
         /**
          * Sends the recorder's finished [draft] as a voice note, replying to [State.replyTo]; from here the draft is the
@@ -206,14 +207,20 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
         /** You blocked the peer of this private chat (ADR-060): it can be read, and nothing goes to them. The draft stays. */
         val blocked: Boolean get() = header?.peer?.blocked == true
 
-        /** Null until the header is loaded: nothing that depends on the kind is done before. Less while [blocked]. */
-        val can: ChatCapabilities? get() = header?.kind?.capabilities?.let { if (blocked) it.withoutPeer() else it }
+        /** Of a group: what you are in it. Null in every other chat. */
+        val membership: GroupMembership? get() = header?.group?.membership
+
+        /** Nothing goes out from here: [blocked], or a group you are not in (any more). */
+        val silent: Boolean get() = blocked || isOutside(membership)
+
+        /** Null until the header is loaded: nothing that depends on the kind is done before. Less while [silent]. */
+        val can: ChatCapabilities? get() = header?.kind?.capabilities?.let { if (silent) it.withoutPeer() else it }
 
         /** Nobody is in the Live area: what you send is kept as not sent. */
         val nobodyNear: Boolean get() = header?.inArea == 0
 
         val canSend: Boolean
-            get() = editing == null && !committing && !blocked && normalized(text) != null
+            get() = editing == null && !committing && !silent && normalized(text) != null
 
         /** The edited text can be stored; also when it is the old one, which only ends the edit. */
         val canSaveEdit: Boolean
@@ -299,6 +306,9 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
 
         data class OpenChat(val chat: ChatId) : Label
 
+        /** The profile of the person of this private [chat]. */
+        data class OpenProfile(val chat: ChatId) : Label
+
         /** Message privately: there is no chat to open. */
         data object NoPrivateChat : Label
 
@@ -344,7 +354,10 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
     }
 }
 
-/** What is left while the peer is blocked: everything that stays on this phone. */
+/** A group that this phone may read and not write to: invited and not joined, or removed. */
+internal fun isOutside(membership: GroupMembership?): Boolean = membership != null && membership != GroupMembership.Member
+
+/** What is left while the peer is blocked, or outside a group: everything that stays on this phone. */
 internal fun ChatCapabilities.withoutPeer(): ChatCapabilities = copy(
     hasGreeting = false,
     canReply = false,

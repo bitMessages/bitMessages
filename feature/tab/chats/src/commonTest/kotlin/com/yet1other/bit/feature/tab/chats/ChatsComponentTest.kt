@@ -1,6 +1,8 @@
 package com.yet1other.bit.feature.tab.chats
 
+import app.cash.turbine.test
 import com.arkivanov.decompose.DefaultComponentContext
+import com.arkivanov.decompose.value.Value
 import com.arkivanov.essenty.backhandler.BackDispatcher
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.destroy
@@ -20,14 +22,18 @@ import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.chat.SetReactionsResult
 import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.BluetoothPermission
+import com.yet1other.bit.domain.group.GroupMembership
+import com.yet1other.bit.domain.group.GroupSummary
 import com.yet1other.bit.domain.live.LiveArea
 import com.yet1other.bit.domain.live.LiveAreaRepository
+import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.saved.SavedSummary
 import com.yet1other.bit.domain.wipe.WipeService
 import com.yet1other.bit.domain.wipe.WipeState
 import com.yet1other.bit.domain.wipe.WipeStep
+import com.yet1other.bit.feature.tab.chats.ChatsComponent.Bluetooth
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.ChatAction
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.Output
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.WipeCountdown
@@ -36,6 +42,8 @@ import com.yet1other.bit.feature.tab.chats.page.archive.DefaultArchiveComponentF
 import com.yet1other.bit.feature.tab.chats.page.archive.store.ArchiveStoreFactory
 import com.yet1other.bit.feature.tab.chats.sheet.network.NetworkSheetComponent
 import com.yet1other.bit.feature.tab.chats.sheet.network.PreviewNetworkSheetComponent
+import com.yet1other.bit.feature.tab.chats.sheet.newchat.NewChatComponent
+import com.yet1other.bit.feature.tab.chats.sheet.newchat.PreviewNewChatComponent
 import com.yet1other.bit.feature.tab.chats.store.ChatsStoreFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -45,6 +53,7 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -141,11 +150,14 @@ class ChatsComponentTest {
     }
 
     private val drafts = TestDrafts()
+    private var newChatBluetooth: Value<Bluetooth>? = null
+    private var newChatOutput: ((NewChatComponent.Output) -> Unit)? = null
 
     private fun component(): ChatsComponent =
         ChatsComponentFactory(
             ChatsStoreFactory(DefaultStoreFactory(), repository, bluetooth, live, saved, drafts),
             networkSheet,
+            { _, bluetooth, onOutput -> newChatBluetooth = bluetooth; newChatOutput = onOutput; PreviewNewChatComponent() },
             DefaultArchiveComponentFactory(ArchiveStoreFactory(DefaultStoreFactory(), repository, drafts)),
             wipe,
             saved,
@@ -158,6 +170,71 @@ class ChatsComponentTest {
     }
 
     private fun selected() = component.model.value.selection?.ids
+
+    @Test
+    fun theCreateButtonOpensTheSheetAndItsOutputsCloseIt() {
+        fun sheet() = component.sheetSlot.value.child?.instance
+        component.onCreateClicked()
+        assertTrue(sheet() is ChatsComponent.Sheet.NewChat)
+        assertEquals(Bluetooth.On, newChatBluetooth!!.value)
+
+        newChatOutput!!(NewChatComponent.Output.Close)
+        assertNull(sheet())
+
+        component.onCreateClicked()
+        newChatOutput!!(NewChatComponent.Output.OpenChat(ChatId(2)))
+        assertNull(sheet())
+        assertEquals(listOf<Output>(Output.OpenChat(ChatId(2))), outputs)
+
+        component.onCreateClicked()
+        assertTrue(back.back())
+        assertNull(sheet())
+    }
+
+    /** Their sheets are closed by then. */
+    @Test
+    fun theListSaysThatAGroupOrAnAnswerWasNotStored() = runTest {
+        component.notSaved.test {
+            component.onCreateClicked()
+            newChatOutput!!(NewChatComponent.Output.NotSaved)
+            assertNull(component.sheetSlot.value.child)
+            awaitItem()
+            component.onInvitationNotSaved()
+            awaitItem()
+        }
+    }
+
+    /** Also from the Archived page: a removed member who archived the chat can be invited again. */
+    @Test
+    fun aTapOnAnInvitationSaysThatItIsOne() {
+        val group = GroupSummary("Camp B", 1, 0, 0, GroupMembership.Invited, avatar = Avatar.Letter(3))
+        chats.value += ChatSummary(ChatId(3), "", nearby = false, lastMessage = null, lastActivity = at, group = group)
+        component.onChatClicked(ChatId(3))
+        chats.value = chats.value.map { if (it.id == ChatId(3)) it.copy(archived = true) else it }
+        component.onArchivedClicked()
+        assertIs<ChatsComponent.Page.Archive>(component.pageSlot.value.child?.instance).component.onChatClicked(ChatId(3))
+        assertEquals(List<Output>(2) { Output.OpenChat(ChatId(3), invited = true) }, outputs)
+    }
+
+    @Test
+    fun theQuestionBeforeLeavingIsTheParents() {
+        chats.value += ChatSummary(ChatId(3), "", nearby = false, lastMessage = null, lastActivity = at, group = GroupSummary("Camp B", 1, 0, 0, GroupMembership.Member, avatar = Avatar.Letter(3)))
+        component.onChatAction(ChatId(3), ChatAction.Leave)
+        component.onChatLongClicked(ChatId(3))
+        component.onSelectionAction(ChatAction.Leave)
+
+        assertEquals(listOf<Output>(Output.LeaveGroup(ChatId(3)), Output.LeaveGroup(ChatId(3))), outputs)
+        assertNull(selected(), "the selection is over")
+    }
+
+    @Test
+    fun onlyOneGroupIsLeftAtATime() {
+        component.onChatLongClicked(ChatId(1))
+        component.onChatClicked(ChatId(2))
+        component.onSelectionAction(ChatAction.Leave)
+        assertEquals(emptyList(), outputs)
+        assertEquals(setOf(ChatId(1), ChatId(2)), selected())
+    }
 
     @Test
     fun aTapOpensTheChatOutsideSelectionAndSelectsInsideIt() {

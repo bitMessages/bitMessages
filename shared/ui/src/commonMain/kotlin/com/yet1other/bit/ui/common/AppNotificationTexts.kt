@@ -1,6 +1,7 @@
 package com.yet1other.bit.ui.common
 
 import com.yet1other.bit.notifications.ActionLabels
+import com.yet1other.bit.notifications.HiddenLabels
 import com.yet1other.bit.notifications.NotificationTexts
 import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.action_send
@@ -8,9 +9,11 @@ import com.yet1other.bit.resources.chat_action_reply
 import com.yet1other.bit.resources.chat_body_needs_update
 import com.yet1other.bit.resources.chat_kind_photo
 import com.yet1other.bit.resources.composer_hint
+import com.yet1other.bit.resources.groups_row_invitation
 import com.yet1other.bit.resources.home_preview_file
 import com.yet1other.bit.resources.home_preview_photo
 import com.yet1other.bit.resources.home_preview_voice
+import com.yet1other.bit.resources.notification_invitation
 import com.yet1other.bit.resources.notification_mark_read
 import com.yet1other.bit.resources.notification_new_message
 import com.yet1other.bit.resources.notification_reply_kept
@@ -19,7 +22,10 @@ import org.jetbrains.compose.resources.getString
 
 /** The words of the message notifications, the same as in the chat list and the chat. */
 object AppNotificationTexts : NotificationTexts {
-    override suspend fun newMessage() = getString(Res.string.notification_new_message)
+    override suspend fun hidden() = HiddenLabels(
+        message = getString(Res.string.notification_new_message),
+        invitation = getString(Res.string.notification_invitation),
+    )
 
     override suspend fun voiceMessage(length: String) = getString(Res.string.home_preview_voice, length)
 
@@ -30,6 +36,8 @@ object AppNotificationTexts : NotificationTexts {
 
     override suspend fun fileMessage(name: String, caption: String) =
         if (caption.isEmpty()) name else getString(Res.string.home_preview_file, name, caption)
+
+    override suspend fun invitation(by: String) = getString(Res.string.groups_row_invitation, by)
 
     override suspend fun actions() = ActionLabels(
         reply = getString(Res.string.chat_action_reply),

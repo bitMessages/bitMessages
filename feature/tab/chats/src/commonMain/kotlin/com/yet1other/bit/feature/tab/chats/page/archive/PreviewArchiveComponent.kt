@@ -40,7 +40,7 @@ class PreviewArchiveComponent(
     private companion object {
         val sampleRows = listOf(
             ChatsComponent.Row(
-                id = ChatId(7), name = "Market square", initials = "MS", colorIndex = 7, kind = ChatKind.Group,
+                id = ChatId(7), name = "Market square", initials = "M", colorIndex = null, avatar = Avatar.Shape(index = 12, color = 7), kind = ChatKind.Group,
                 reach = ChatsComponent.Reach.OutOfRange, pinned = false, muted = false, unread = 0,
                 preview = ChatsComponent.Preview.Message("Closing in 10 minutes", mine = false, sender = "Giorgi",
                     status = null),

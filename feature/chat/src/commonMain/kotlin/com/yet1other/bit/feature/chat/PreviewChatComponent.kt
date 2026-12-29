@@ -302,6 +302,7 @@ class PreviewChatComponent(
         val menu = PreviewAuthorMenuComponent(author.name) { output ->
             closeMenu()
             when (output) {
+                AuthorMenuComponent.Output.ViewProfile -> onOutput(Output.OpenProfile(CHAT))
                 AuthorMenuComponent.Output.MessagePrivately -> onOutput(Output.OpenChat(CHAT))
                 AuthorMenuComponent.Output.Block -> openBlock(author.name) { noticeEvents.tryEmit(Notice.Blocked(author.id, author.name)) }
                 AuthorMenuComponent.Output.Dismissed -> Unit
@@ -519,6 +520,8 @@ class PreviewChatComponent(
         render()
     }
 
+    override fun onDeleteChatClicked() = onOutput(Output.LeaveGroup(CHAT))
+
     override fun onUndoBlockClicked(peer: PeerId) = Unit
 
     private fun openBlock(name: PeerName, onBlocked: () -> Unit) {
@@ -527,6 +530,12 @@ class PreviewChatComponent(
             if (output == BlockPeerComponent.Output.Blocked) onBlocked()
         }
         dialogs.value = previewSlot(Dialog.Block(dialog))
+    }
+
+    override fun onSearchClicked() {
+        selection = emptySet()
+        if (searchQuery == null) searchQuery = ""
+        render()
     }
 
     override fun onSearchQueryChanged(query: String) {
@@ -617,6 +626,8 @@ class PreviewChatComponent(
         if (output !is ChatMenuComponent.Output.ItemClicked) return
         when (output.item) {
             ChatMenuComponent.ChatMenuItem.ViewProfile -> onOutput(Output.OpenProfile(CHAT))
+            ChatMenuComponent.ChatMenuItem.GroupInfo -> onOutput(Output.OpenGroup(CHAT))
+            ChatMenuComponent.ChatMenuItem.LeaveGroup, ChatMenuComponent.ChatMenuItem.DeleteChat -> onDeleteChatClicked()
             ChatMenuComponent.ChatMenuItem.Search -> {
                 selection = emptySet()
                 if (searchQuery == null) searchQuery = ""

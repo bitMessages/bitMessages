@@ -10,6 +10,7 @@ kotlin {
             api(projects.feature.tab.outbox)
             api(projects.feature.tab.settings)
             api(projects.feature.chat)
+            api(projects.feature.groups)
             api(projects.feature.profile)
         }
     }

@@ -1,14 +1,39 @@
 package com.yet1other.bit.ui.screens.chat.component
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import com.yet1other.bit.domain.chat.ChatKind
+import com.yet1other.bit.domain.group.GroupMembership
+import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.feature.chat.ChatComponent.Composer
 import com.yet1other.bit.feature.chat.ChatComponent.Model
 import com.yet1other.bit.resources.*
+import com.yet1other.bit.resources.AppTokens
+import com.yet1other.bit.resources.Res
+import com.yet1other.bit.resources.chat_meta_join
 import com.yet1other.bit.resources.chat_rec_review
+import com.yet1other.bit.resources.groups_in_reach
+import com.yet1other.bit.resources.groups_empty_hint
+import com.yet1other.bit.resources.groups_members
+import com.yet1other.bit.resources.groups_open_info
+import com.yet1other.bit.resources.groups_removed_title
+import com.yet1other.bit.resources.ic_group
+import com.yet1other.bit.resources.ic_link_off
+import com.yet1other.bit.resources.ic_radar
 import com.yet1other.bit.resources.saved_rec_review
+import com.yet1other.bit.ui.common.AvatarSize
+import com.yet1other.bit.ui.screens.groups.GroupAvatar
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -17,14 +42,16 @@ import org.jetbrains.compose.resources.stringResource
  * can do comes with the Model, from its capabilities.
  */
 
-/** A chat that is a place and not a person: Saved messages, the Live area. Its title opens nothing. */
+/** A chat that is not with one person: Saved messages, the Live area, a group. */
 internal class ChatPlace(
     val title: String,
-    /** bookmark, public: in the title's avatar. */
-    val icon: DrawableResource,
+    val avatar: @Composable () -> Unit,
     val status: String,
     val statusSpoken: String,
     val statusIcon: DrawableResource,
+    /** What a tap on the title does, for a screen reader; null when it opens nothing. */
+    val opens: String? = null,
+    val muted: Boolean = false,
 )
 
 /** Null for a chat with a person, whose title is their name and reach. */
@@ -32,20 +59,58 @@ internal class ChatPlace(
 internal fun chatPlace(model: Model): ChatPlace? = when (model.kind) {
     ChatKind.Saved -> {
         val here = stringResource(Res.string.saved_only_here)
-        ChatPlace(stringResource(Res.string.saved_title), Res.drawable.ic_bookmark, here, here, Res.drawable.ic_smartphone)
+        ChatPlace(stringResource(Res.string.saved_title), { PlaceAvatar(Res.drawable.ic_bookmark) }, here, here, Res.drawable.ic_smartphone)
     }
     ChatKind.Live -> {
         val inArea = model.inArea ?: 0
         val away = stringResource(Res.string.live_out_of_range)
         ChatPlace(
             title = stringResource(Res.string.live_title),
-            icon = Res.drawable.ic_public,
+            avatar = { PlaceAvatar(Res.drawable.ic_public) },
             status = if (inArea == 0) away else pluralStringResource(Res.plurals.live_in_area, inArea, inArea),
             statusSpoken = if (inArea == 0) away else pluralStringResource(Res.plurals.live_in_area_description, inArea, inArea),
             statusIcon = if (inArea == 0) Res.drawable.ic_link_off else Res.drawable.ic_radar,
         )
     }
-    is ChatKind.Private, ChatKind.Group, null -> null
+    ChatKind.Group -> model.group?.let { group ->
+        val status = stringResource(
+            Res.string.chat_meta_join,
+            pluralStringResource(Res.plurals.groups_members, group.members, group.members),
+            stringResource(Res.string.groups_in_reach, group.reachable),
+        )
+        groupPlace(
+            name = group.name,
+            avatar = group.avatar,
+            // Whoever is out of the group reaches nobody in it.
+            status = if (group.membership == GroupMembership.Member) status else stringResource(Res.string.groups_removed_title),
+            statusIcon = if (group.membership != GroupMembership.Member || group.reachable == 0) Res.drawable.ic_link_off else Res.drawable.ic_radar,
+            opens = if (group.membership == GroupMembership.Member) stringResource(Res.string.groups_open_info) else null,
+            muted = model.peer.muted,
+        )
+    }
+    is ChatKind.Private, null -> null
+}
+
+private fun groupPlace(name: String, avatar: Avatar?, status: String, statusIcon: DrawableResource, opens: String? = null, muted: Boolean = false) = ChatPlace(
+    title = name,
+    avatar = { GroupAvatar(name, avatar, AvatarSize.Small) },
+    status = status,
+    statusSpoken = status,
+    statusIcon = statusIcon,
+    opens = opens,
+    muted = muted,
+)
+
+/** The title's avatar of a place: a 32 dp circle with its icon. */
+@Composable
+private fun PlaceAvatar(icon: DrawableResource) {
+    val colors = MaterialTheme.colorScheme
+    Box(
+        modifier = Modifier.size(AvatarSize.Small).clip(CircleShape).background(colors.surfaceContainerHighest),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(painterResource(icon), contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(AppTokens.Size.iconMedium))
+    }
 }
 
 /** The empty list: "No messages yet" and in a line who can read what is written here. */
@@ -57,7 +122,9 @@ internal fun emptyWords(model: Model): EmptyWords = when (model.kind) {
         EmptyWords(stringResource(Res.string.saved_title), stringResource(Res.string.saved_empty_hint), Res.drawable.ic_bookmark)
     ChatKind.Live ->
         EmptyWords(stringResource(Res.string.live_empty_title), stringResource(Res.string.live_empty_hint), Res.drawable.ic_public)
-    is ChatKind.Private, ChatKind.Group, null ->
+    ChatKind.Group ->
+        EmptyWords(stringResource(Res.string.chat_empty), stringResource(Res.string.groups_empty_hint), Res.drawable.ic_group)
+    is ChatKind.Private, null ->
         EmptyWords(stringResource(Res.string.chat_empty), stringResource(Res.string.chat_empty_hint), Res.drawable.ic_lock)
 }
 

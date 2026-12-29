@@ -101,6 +101,7 @@ class WipeCoveredTest {
 
     private inner class Component : WipeComponent {
         override val model = MutableValue(WipeComponent.Model(WipeComponent.State.Ready, holdMillis = 3_000))
+        override fun onWindowFocusLost() = Unit
         override fun onHoldStarted() { calls += "start" }
         override fun onHoldReleased() { calls += "release" }
         override fun onCloseClicked() { calls += "close" }

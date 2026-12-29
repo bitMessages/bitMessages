@@ -8,6 +8,7 @@ import com.yet1other.bit.feature.chat.mapper.quotedBody
 import com.yet1other.bit.feature.chat.mapper.toStatus
 import com.yet1other.bit.feature.chat.sheet.info.MessageInfoComponent
 import com.yet1other.bit.feature.chat.sheet.info.MessageInfoComponent.Path
+import com.yet1other.bit.feature.chat.sheet.info.MessageInfoComponent.Receipt
 import com.yet1other.bit.feature.chat.sheet.info.MessageInfoComponent.Step
 import com.yet1other.bit.feature.chat.sheet.info.MessageInfoComponent.StepKind
 import com.yet1other.bit.feature.chat.sheet.info.store.MessageInfoStore
@@ -34,6 +35,9 @@ internal fun MessageInfoStore.State.toModel(zone: TimeZone, now: Instant): Messa
         path = details?.takeIf { found?.mine == false }?.hops?.let(::pathOf),
         editedAt = details?.editedAt?.takeIf { found != null }?.let { momentOf(it, zone, today) },
         editWaiting = found?.mine == true && details?.editWaiting == true,
+        receipts = details?.takeIf { found?.mine == true }?.receipts.orEmpty().map { (peer, delivered) ->
+            Receipt(peer.id, peer.name, peer.avatar, peer.verified, delivered)
+        },
     )
 }
 

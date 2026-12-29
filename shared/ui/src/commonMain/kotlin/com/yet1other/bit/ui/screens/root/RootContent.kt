@@ -8,6 +8,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
@@ -35,10 +36,14 @@ fun RootContent(component: RootComponent, modifier: Modifier = Modifier) {
     val childStack by component.stack.subscribeAsState()
     val wipeSlot by component.wipeSlot.subscribeAsState()
 
+    // A sheet, a dialog and a menu are windows of their own over this one, so nothing drawn here can cover them. While C11 is
+    // open the stack is not there at all; what it would save over a rotation (places in lists, fields) comes back with it.
+    val saved = rememberSaveableStateHolder()
     Box(modifier.fillMaxSize()) {
-        Stack(component, childStack)
-        // C11 covers whatever the stack shows; its back callback runs before the stack's.
-        wipeSlot.child?.instance?.let { WipeContent(it) }
+        when (val wipe = wipeSlot.child?.instance) {
+            null -> saved.SaveableStateProvider("stack") { Stack(component, childStack) }
+            else -> WipeContent(wipe)
+        }
     }
 }
 

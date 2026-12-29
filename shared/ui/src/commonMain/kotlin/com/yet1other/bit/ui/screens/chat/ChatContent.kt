@@ -130,9 +130,11 @@ import com.yet1other.bit.ui.screens.chat.component.ComposerPlace
 import com.yet1other.bit.ui.screens.chat.component.DaySeparator
 import com.yet1other.bit.ui.screens.chat.component.EmojiPanel
 import com.yet1other.bit.ui.screens.chat.component.FloatingDayPill
+import com.yet1other.bit.ui.screens.chat.component.GroupEventRow
 import com.yet1other.bit.ui.screens.chat.component.MessageRow
 import com.yet1other.bit.ui.screens.chat.component.NewMessagesDivider
 import com.yet1other.bit.ui.screens.chat.component.NoPeersBanner
+import com.yet1other.bit.ui.screens.chat.component.RemovedComposer
 import com.yet1other.bit.ui.screens.chat.component.SelectionBar
 import com.yet1other.bit.ui.screens.chat.component.SystemRow
 import com.yet1other.bit.ui.screens.chat.component.TypingBubble
@@ -216,7 +218,7 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
 
     @Suppress("DEPRECATION")
     val clipboard = LocalClipboardManager.current
-    val peerName = peerNameText(model.peer.name)
+    val peerName = model.group?.let { "\u2068${it.name}\u2069" } ?: peerNameText(model.peer.name)
     val authorMenu = menuSlot.child?.instance as? Menu.Author
     val linkMenu = menuSlot.child?.instance as? Menu.Link
 
@@ -335,6 +337,7 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
                         val words = composerWords(model.kind, model.composer, peerName)
                         when {
                             model.composer.blocked -> BlockedComposer(peerName, component::onUnblockClicked)
+                            model.composer.removed -> RemovedComposer(component::onDeleteChatClicked)
                             recorder != null -> key(recorder) { VoiceRecorder(recorder, words.sendVoice, words.reviewVoice, holdState = holdState) }
                             else -> Column {
                                 // An edit closes the attach section by itself, and its keyboard is on the way: the composer waits there.
@@ -700,7 +703,7 @@ private fun MessageList(
                 when (item) {
                     is Item.Day -> ROW_DAY
                     is Item.NewMessages -> ROW_NEW_MESSAGES
-                    is Item.System -> ROW_SYSTEM
+                    is Item.System, is Item.InGroup -> ROW_SYSTEM
                     is Item.Message -> ROW_MESSAGE
                 }
             },
@@ -727,6 +730,7 @@ private fun MessageList(
                     is Item.Day -> DaySeparator(item.day, Modifier.padding(horizontal = 16.dp))
                     is Item.NewMessages -> NewMessagesDivider(item.count, Modifier.padding(horizontal = 16.dp))
                     is Item.System -> SystemRow(item.event, item.time, peerName, Modifier.padding(horizontal = 16.dp), item.name)
+                    is Item.InGroup -> GroupEventRow(item, Modifier.padding(horizontal = 16.dp))
                     is Item.Message -> MessageRow(
                         message = item,
                         peerName = peerName,

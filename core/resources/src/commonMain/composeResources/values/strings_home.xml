@@ -107,23 +107,22 @@
     </plurals>
 
     <!-- Empty list. home_empty_title and home_empty_body are in strings.xml. -->
-    <plurals name="home_empty_peers_fab">
-        <item quantity="one">%1$d peer is in this area. Start a chat with the button below.</item>
-        <item quantity="other">%1$d peers are in this area. Start a chat with the button below.</item>
-    </plurals>
     <plurals name="home_empty_peers">
-        <item quantity="one">%1$d peer is in this area.</item>
-        <item quantity="other">%1$d peers are in this area.</item>
+        <item quantity="one">%1$d peer is in this area. Tap the plus to write to somebody.</item>
+        <item quantity="other">%1$d peers are in this area. Tap the plus to write to somebody.</item>
     </plurals>
     <string name="home_empty_open_live">Open live area</string>
     <string name="home_no_results_title">No chats found</string>
     <string name="home_no_results_body">No chat matches “%1$s”.</string>
 
-    <string name="home_fab">New chat, new group or scan QR code</string>
-    <string name="home_fab_close">Close menu</string>
-    <string name="home_fab_new_chat">New chat</string>
-    <string name="home_fab_new_group">New group</string>
-    <string name="home_fab_scan">Scan QR code</string>
+    <string name="home_create">New message or new group</string>
+    <string name="home_new_message">New message</string>
+    <string name="home_new_group_size">Up to %1$d people</string>
+    <string name="home_new_scan">Scan QR code</string>
+    <string name="home_new_scan_body">Verify a friend and start a chat</string>
+    <string name="home_new_bt_off">Bluetooth is off, so nobody nearby is shown. Messages to people you know wait in the Outbox.</string>
+    <string name="home_new_bt_denied">The app may not use Bluetooth, so nobody nearby is shown. Messages to people you know wait in the Outbox.</string>
+    <string name="home_new_location_off">Location is off, so nobody nearby is shown on this Android version. Messages to people you know wait in the Outbox.</string>
 
     <plurals name="home_snackbar_deleted">
         <item quantity="one">%1$d chat deleted</item>

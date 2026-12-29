@@ -18,6 +18,8 @@ import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.chat.SetReactionsResult
 import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.BluetoothPermission
+import com.yet1other.bit.domain.group.GroupMembership
+import com.yet1other.bit.domain.group.GroupSummary
 import com.yet1other.bit.domain.live.LiveArea
 import com.yet1other.bit.domain.live.LiveAreaRepository
 import com.yet1other.bit.domain.peer.Avatar
@@ -31,13 +33,12 @@ import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.feature.tab.chats.ChatsComponent
 import com.yet1other.bit.feature.tab.chats.TestDrafts
 import com.yet1other.bit.feature.tab.chats.mapper.toModel
-import com.yet1other.bit.feature.tab.chats.mapper.voiceLength
 import com.yet1other.bit.feature.tab.chats.mapper.toNetworkSheetModel
+import com.yet1other.bit.feature.tab.chats.mapper.voiceLength
 import com.yet1other.bit.feature.tab.chats.page.archive.ArchiveComponent
 import com.yet1other.bit.feature.tab.chats.page.archive.mapper.toModel
 import com.yet1other.bit.feature.tab.chats.page.archive.store.ArchiveStore
 import com.yet1other.bit.feature.tab.chats.page.archive.store.ArchiveStoreFactory
-import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -58,11 +59,12 @@ import kotlinx.datetime.TimeZone
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
-import kotlin.time.Duration.Companion.milliseconds
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -493,10 +495,62 @@ class ChatsStoreTest {
         chats.value = listOf(summary(1, "AAAA", "a"))
 
         assertEquals(
-            setOf(ChatsComponent.ChatAction.Pin, ChatsComponent.ChatAction.Mute, ChatsComponent.ChatAction.Archive),
+            setOf(ChatsComponent.ChatAction.Pin, ChatsComponent.ChatAction.Mute, ChatsComponent.ChatAction.Archive, ChatsComponent.ChatAction.Leave),
             model().actions,
         )
         assertNull(model().archived, "no Archived row while nothing is archived")
+        assertFalse(rows().single().canLeave, "a chat with a person is not left")
+    }
+
+    private fun group(id: Long, name: String, membership: GroupMembership = GroupMembership.Member, last: LastMessage? = null, unread: Int = 0) =
+        ChatSummary(ChatId(id), "", nearby = true, lastMessage = last, lastActivity = now, unread = unread, group = GroupSummary(name, members = 8, invited = 0, reachable = 4, membership = membership, avatar = Avatar.Letter(3), inviter = peer("Sam").takeIf { membership == GroupMembership.Invited }))
+
+    private fun peer(nickname: String?) =
+        Peer(PeerId(0x7C41L shl 48), nickname, Avatar.Letter(0), verified = false, favorite = false, blocked = false, lastSeen = null, known = true)
+
+    private fun last(text: String, mine: Boolean = false, author: Peer? = null) =
+        LastMessage(MessageKey("m1"), text, mine, status = null, at = now, author = author)
+
+    @Test
+    fun aGroupHasItsNameAndTheAuthorOfItsLastText() {
+        chats.value = listOf(
+            group(1, "Camp B", last = last("tea is ready", author = peer("Sam")), unread = 2),
+            group(2, "Camp C", last = last("on my way", mine = true)),
+            group(3, "Camp D", last = last("hi", author = peer(null))),
+        )
+
+        assertEquals(listOf("Camp B", "Camp C", "Camp D"), rows().map { it.name })
+        assertEquals(listOf("Sam", null, "7C41"), rows().map { (it.preview as ChatsComponent.Preview.Message).sender })
+        assertTrue(rows().all { it.kind == ChatKind.Group && it.canLeave && it.peer == null })
+        assertEquals(2, rows().first().unread)
+    }
+
+    @Test
+    fun anInvitationIsARowThatIsOnlyAnswered() {
+        chats.value = listOf(group(1, "Camp B", GroupMembership.Invited, unread = 1), group(2, "Camp C", GroupMembership.Removed))
+
+        val (invited, removed) = rows()
+        assertEquals(ChatsComponent.Preview.Invitation(PeerName("Sam", "7C41")), invited.preview)
+        assertFalse(invited.canLeave)
+        assertTrue(removed.canLeave)
+    }
+
+    @Test
+    fun theSearchFindsAGroupByItsNameAndItsLastText() {
+        chats.value = listOf(group(1, "Camp B", last = last("tea is ready", author = peer("Sam"))), summary(2, "3F2A", "hello"))
+
+        store.accept(ChatsStore.Intent.Search("camp"))
+        assertEquals(listOf("Camp B"), rows().map { it.name })
+        store.accept(ChatsStore.Intent.Search("tea"))
+        assertEquals(listOf("Camp B"), rows().map { it.name })
+        store.accept(ChatsStore.Intent.Search("#"))
+        assertFalse("Camp B" in rows().map { it.name }, "a group has no code")
+    }
+
+    @Test
+    fun aGroupIsNobodyInTheArea() {
+        chats.value = listOf(group(1, "Camp B"), summary(2, "3F2A", "hello"))
+        assertEquals(1, model().network.inArea)
     }
 
     @Test

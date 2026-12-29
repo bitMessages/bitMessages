@@ -4,6 +4,13 @@ import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.destroy
 import com.arkivanov.essenty.lifecycle.resume
+import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.group.CreateGroupResult
+import com.yet1other.bit.domain.group.Group
+import com.yet1other.bit.domain.group.GroupCandidate
+import com.yet1other.bit.domain.group.GroupChangeResult
+import com.yet1other.bit.domain.group.GroupRepository
+import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.peer.BlockRepository
 import com.yet1other.bit.domain.peer.BlockedPeer
 import com.yet1other.bit.domain.peer.PeerId
@@ -21,6 +28,8 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class BlockPeerComponentTest {
@@ -35,6 +44,21 @@ class BlockPeerComponentTest {
         }
         override suspend fun unblock(id: PeerId): Boolean = error("not here")
     }
+    private var shares: suspend () -> Boolean = { false }
+    private val groups = object : GroupRepository {
+        override suspend fun sharesGroupWith(peer: PeerId): Boolean = shares().also { assertEquals(SAM, peer) }
+        override fun group(chat: ChatId): Flow<Group?> = emptyFlow()
+        override fun candidates(chat: ChatId?): Flow<List<GroupCandidate>> = emptyFlow()
+        override suspend fun create(name: String, avatar: Avatar?, members: Set<PeerId>): CreateGroupResult = error("not here")
+        override suspend fun add(chat: ChatId, members: Set<PeerId>): GroupChangeResult = error("not here")
+        override suspend fun remove(chat: ChatId, member: PeerId): GroupChangeResult = error("not here")
+        override suspend fun rename(chat: ChatId, name: String): GroupChangeResult = error("not here")
+        override suspend fun setAvatar(chat: ChatId, avatar: Avatar?): GroupChangeResult = error("not here")
+        override suspend fun join(chat: ChatId): Boolean = error("not here")
+        override suspend fun decline(chat: ChatId) = error("not here")
+        override suspend fun leave(chat: ChatId) = error("not here")
+    }
+
     private val lifecycle = LifecycleRegistry()
     private val outputs = mutableListOf<Output>()
 
@@ -51,13 +75,44 @@ class BlockPeerComponentTest {
     }
 
     private fun question(nickname: String? = "Sam") =
-        DefaultBlockPeerComponentFactory(blocks)(DefaultComponentContext(lifecycle), SAM, nickname) { outputs += it }
+        DefaultBlockPeerComponentFactory(blocks, groups)(DefaultComponentContext(lifecycle), SAM, nickname) { outputs += it }
 
     @Test
     fun itAsksAboutThePersonByNameOrCode() {
         assertEquals(PeerName("Sam", "7C41"), question().model.value.name)
         assertEquals(PeerName(null, "7C41"), question(nickname = null).model.value.name)
         assertEquals(emptyList(), asked)
+    }
+
+    @Test
+    fun itSaysWhenYouAreInAGroupTogether() {
+        assertFalse(question().model.value.sharesGroup)
+        shares = { true }
+        assertTrue(question().model.value.sharesGroup)
+    }
+
+    @Test
+    fun blockWaitsUntilItIsKnownWhetherYouShareAGroup() {
+        val answer = CompletableDeferred<Boolean>()
+        shares = answer::await
+        val question = question()
+        question.onBlockClicked()
+        assertFalse(question.model.value.canBlock)
+        assertEquals(emptyList(), asked)
+
+        answer.complete(true)
+        assertTrue(question.model.value.sharesGroup && question.model.value.canBlock)
+        question.onBlockClicked()
+        assertEquals(listOf(SAM), asked)
+    }
+
+    @Test
+    fun blockingWorksWithoutTheNoteWhenThatCannotBeRead() {
+        shares = { error("not read") }
+        val question = question()
+        assertFalse(question.model.value.sharesGroup)
+        question.onBlockClicked()
+        assertEquals(listOf(SAM), asked)
     }
 
     @Test
