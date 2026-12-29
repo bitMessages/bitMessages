@@ -113,7 +113,7 @@ A new wipe, one without a marker, first clears what an older wipe kept of Saved 
 hand over the phone, so it erases all it can. The marker then stays, the screen names the first failed step, and the next try or launch runs all of them again. Only
 a marker that cannot be written stops the wipe before anything is erased. A key store that does not answer for 3 s means that Saved messages are not copied.
 
-On iOS the saved state of the screens goes in step 5 too. Flash storage cannot be overwritten in place; crypto-erase is the only real guarantee.
+On iOS the saved state of the screens goes in step 4 too; a refusal there is logged and does not fail the step. Flash storage cannot be overwritten in place; crypto-erase is the only real guarantee.
 
 ## 6.7 Encryption
 SQLCipher with a raw key in a store of its own, the launch table, the order in the wipe: ADR-006, amendment of 2026-12-29. There is no migration from a plaintext database.
