@@ -118,6 +118,8 @@
     <string name="home_create">New message or new group</string>
     <string name="home_new_message">New message</string>
     <string name="home_new_group_size">Up to %1$d people</string>
+    <string name="home_new_scan">Scan QR code</string>
+    <string name="home_new_scan_body">Verify a friend and start a chat</string>
     <string name="home_new_bt_off">Bluetooth is off, so nobody nearby is shown. Messages to people you know wait in the Outbox.</string>
     <string name="home_new_bt_denied">The app may not use Bluetooth, so nobody nearby is shown. Messages to people you know wait in the Outbox.</string>
     <string name="home_new_location_off">Location is off, so nobody nearby is shown on this Android version. Messages to people you know wait in the Outbox.</string>

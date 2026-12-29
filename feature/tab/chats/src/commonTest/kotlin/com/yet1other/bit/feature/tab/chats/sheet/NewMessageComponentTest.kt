@@ -110,7 +110,7 @@ class NewMessageComponentTest {
         val step = step()
         step.onQueryChanged("7c")
         assertEquals(listOf<String?>("Sam"), step.names().first)
-        assertEquals(false, step.model.value.canStartGroup)
+        assertEquals(false, step.model.value.hasActions)
         step.onQueryChanged("nobody")
         assertEquals(Empty.NoResults, step.model.value.empty)
 

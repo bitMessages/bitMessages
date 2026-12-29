@@ -14,8 +14,9 @@ import com.yet1other.bit.feature.tab.chats.sheet.newchat.NewChatComponent.Output
 import com.yet1other.bit.feature.tab.chats.sheet.newchat.NewChatComponent.Step
 import com.yet1other.bit.feature.tab.chats.sheet.newchat.message.NewMessageComponent
 import com.yet1other.bit.feature.tab.chats.sheet.newchat.message.PreviewNewMessageComponent
+import com.yet1other.bit.feature.verify.scan.PreviewScanCodeComponent
 
-/** For Compose previews and UI tests: the four steps, one after the other, as the Default. */
+/** For Compose previews and UI tests: the steps, one after the other, as the Default. */
 class PreviewNewChatComponent(private val onOutput: (Output) -> Unit = {}) : NewChatComponent {
 
     private val steps = MutableValue(stackOf(listOf("message" to Step.Message(PreviewNewMessageComponent(onOutput = ::onMessageOutput)))))
@@ -32,6 +33,7 @@ class PreviewNewChatComponent(private val onOutput: (Output) -> Unit = {}) : New
 
     private fun onMessageOutput(output: NewMessageComponent.Output) = when (output) {
         NewMessageComponent.Output.NewGroup -> push("people", Step.People(PreviewGroupPeopleComponent(chosen = 3, onOutput = ::onPeopleOutput)))
+        NewMessageComponent.Output.ScanCode -> push("scan", Step.Scan(PreviewScanCodeComponent(onOutput = { onBackClicked() })))
         is NewMessageComponent.Output.OpenChat -> onOutput(Output.OpenChat(output.id))
         else -> onOutput(Output.Close)
     }

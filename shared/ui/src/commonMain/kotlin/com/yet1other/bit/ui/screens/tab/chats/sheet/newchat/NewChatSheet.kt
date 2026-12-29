@@ -14,8 +14,9 @@ import com.yet1other.bit.ui.common.SheetSteps
 import com.yet1other.bit.ui.screens.avatar.AvatarPickerStep
 import com.yet1other.bit.ui.screens.groups.name.GroupNameContent
 import com.yet1other.bit.ui.screens.groups.people.GroupPeopleContent
+import com.yet1other.bit.ui.screens.verify.scan.ScanCodeContent
 
-/** New message and the steps of New group in one sheet that keeps its height. Back goes one step; the scrim, a drag down and Close end all of it. */
+/** New message, Scan QR code and the steps of New group in one sheet that keeps its height. Back goes one step; the scrim, a drag down and Close end all of it. */
 @Composable
 internal fun NewChatSheet(component: NewChatComponent?, onDismissRequest: () -> Unit) {
     AppSheetSlot(component, onDismissRequest) { NewChatSteps(it) }
@@ -31,6 +32,7 @@ internal fun NewChatSteps(component: NewChatComponent, modifier: Modifier = Modi
             is Step.People -> GroupPeopleContent(step.component)
             is Step.Name -> GroupNameContent(step.component)
             is Step.Avatar -> AvatarPickerStep(step.component)
+            is Step.Scan -> ScanCodeContent(step.component)
         }
     }
 }

@@ -141,6 +141,21 @@
     <string name="profile_verify_not_stored_body">Your phone could not save the result, so %1$s is not marked as verified. Try again.</string>
     <string name="profile_verify_blocked_title">Not possible for a blocked contact</string>
     <string name="profile_verify_blocked_body">You blocked %1$s. Unblock first, then verify.</string>
+
+    <!-- The same steps in the New message sheet, before it is known whose code it is -->
+    <string name="profile_verify_any_camera">Camera view. Point it at your friend’s QR code.</string>
+    <string name="profile_verify_any_point">Point the camera at your friend’s QR code. It is in Settings, My QR code.</string>
+    <string name="profile_verify_any_camera_off_body">To scan a friend’s QR code, allow the camera in your phone’s settings.</string>
+    <string name="profile_verify_any_no_camera_title">This phone has no camera</string>
+    <string name="profile_verify_any_no_camera_body">Let your friend scan your code instead. It is in Settings, My QR code.</string>
+    <string name="profile_verify_any_checking">Checking the code…</string>
+    <string name="profile_verify_any_not_a_code_body">Ask your friend to open Settings, then My QR code, and scan that code. If it does not work, update bitMessages on both phones.</string>
+    <string name="profile_verify_any_yours_body">Scan the code on your friend’s phone.</string>
+    <string name="profile_verify_any_not_near_body">Hold the phones close to each other, with Bluetooth on in both, and scan again.</string>
+    <string name="profile_verify_any_too_old_body">Scan the code that the other phone shows now.</string>
+    <string name="profile_verify_any_no_answer_body">Your friend did not confirm within a minute, or closed the page. Scan the code again.</string>
+    <string name="profile_verify_any_not_stored_body">Your phone could not save the result, so nobody is marked as verified. Try again.</string>
+    <string name="profile_verify_any_blocked_body">You blocked the person with this code. Unblock them in Settings, Privacy, then scan again.</string>
     <string name="profile_verify_late_title">Your answer did not count</string>
     <string name="profile_verify_late_body">The minute was over, %1$s left, or your phone could not save it. Show your code again.</string>
     <!-- Verify: compare without their key -->

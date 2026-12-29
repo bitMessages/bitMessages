@@ -9,9 +9,11 @@ import com.yet1other.bit.feature.groups.name.GroupNameComponent
 import com.yet1other.bit.feature.groups.people.GroupPeopleComponent
 import com.yet1other.bit.feature.tab.chats.ChatsComponent
 import com.yet1other.bit.feature.tab.chats.sheet.newchat.message.NewMessageComponent
+import com.yet1other.bit.feature.verify.scan.ScanCodeComponent
 
 /**
- * The sheet behind the create button (NewChat7 board, ADR-061): somebody to write to, or a new group in three more steps. Back goes one step;
+ * The sheet behind the create button (NewChat7 board, ADR-061): somebody to write to, the QR code of a friend, or a new group in
+ * three more steps. Back goes one step;
  * a drag down, the scrim and Close end all of it. What was chosen for the group outlives the process and a way back to the first step.
  */
 interface NewChatComponent {
@@ -27,6 +29,7 @@ interface NewChatComponent {
         class People(val component: GroupPeopleComponent) : Step
         class Name(val component: GroupNameComponent) : Step
         class Avatar(val component: AvatarPickerComponent) : Step
+        class Scan(val component: ScanCodeComponent) : Step
     }
 
     sealed interface Output {

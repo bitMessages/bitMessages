@@ -26,7 +26,7 @@ class PreviewNewMessageComponent(
     private val state = MutableValue(
         NewMessageComponent.Model(
             query = query,
-            canStartGroup = query.isEmpty(),
+            hasActions = query.isEmpty(),
             verified = if (empty != null) emptyList() else listOf(
                 person("Mariam", 0x4821, near),
                 person("Sam", 0x7C41, near),
@@ -43,10 +43,11 @@ class PreviewNewMessageComponent(
     override val model: Value<NewMessageComponent.Model> = state
 
     override fun onQueryChanged(query: String) {
-        state.value = state.value.copy(query = query, canStartGroup = query.isBlank())
+        state.value = state.value.copy(query = query, hasActions = query.isBlank())
     }
 
     override fun onNewGroupClicked() = onOutput(Output.NewGroup)
+    override fun onScanClicked() = onOutput(Output.ScanCode)
     override fun onPersonClicked(chat: ChatId) = onOutput(Output.OpenChat(chat))
     override fun onBluetoothClicked() = onOutput(Output.FixBluetooth)
     override fun onCloseClicked() = onOutput(Output.Close)

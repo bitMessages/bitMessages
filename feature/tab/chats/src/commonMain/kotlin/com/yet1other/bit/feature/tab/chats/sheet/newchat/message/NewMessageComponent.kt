@@ -9,8 +9,9 @@ import com.yet1other.bit.feature.groups.person.PersonReach
 import com.yet1other.bit.feature.tab.chats.ChatsComponent
 
 /**
- * The first step of [com.yet1other.bit.feature.tab.chats.sheet.newchat.NewChatComponent]: New group, and the people to write to. Verified
- * people first, those in reach on top, then the others who are in the area now. A tap opens the chat. Nobody you blocked is here.
+ * The first step of [com.yet1other.bit.feature.tab.chats.sheet.newchat.NewChatComponent]: New group, Scan QR code, and the
+ * people to write to. Verified people first, those in reach on top, then the others who are in the area now. A tap opens the chat. Nobody you
+ * blocked is here.
  */
 interface NewMessageComponent {
     val model: Value<Model>
@@ -18,6 +19,9 @@ interface NewMessageComponent {
     fun onQueryChanged(query: String)
 
     fun onNewGroupClicked()
+
+    /** Verify a friend who is near and start a chat. */
+    fun onScanClicked()
 
     fun onPersonClicked(chat: ChatId)
 
@@ -27,8 +31,8 @@ interface NewMessageComponent {
 
     data class Model(
         val query: String,
-        /** New group stands over the people; not while they are searched. */
-        val canStartGroup: Boolean,
+        /** New group and Scan QR code stand over the people; not while they are searched. */
+        val hasActions: Boolean,
         val verified: List<Person>,
         /** Not verified, and in the area now. */
         val inArea: List<Person>,
@@ -44,6 +48,7 @@ interface NewMessageComponent {
     sealed interface Output {
         data object Close : Output
         data object NewGroup : Output
+        data object ScanCode : Output
         data object FixBluetooth : Output
         data class OpenChat(val id: ChatId) : Output
     }

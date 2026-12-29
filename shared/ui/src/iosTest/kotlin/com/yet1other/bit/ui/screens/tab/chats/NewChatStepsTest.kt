@@ -62,6 +62,15 @@ class NewChatStepsTest {
     }
 
     @Test
+    fun theCameraIsOneStepAwayAndBackLeadsToThePeople() = show({ NewChatSteps(PreviewNewChatComponent()) }) {
+        onNodeWithText("Scan QR code").performClick()
+        assertEquals("Scan QR code", title())
+        onNodeWithContentDescription("Back to new message").performClick()
+        assertEquals("New message", title())
+        onNodeWithText("Verify a friend and start a chat").assertExists()
+    }
+
+    @Test
     fun nextWaitsForSomebodyAndAnOlderAppCannotBeChosen() = show({ GroupPeopleContent(PreviewGroupPeopleComponent()) }) {
         onNodeWithText("Next").assertIsNotEnabled()
         onNodeWithText("Choose one person or more").assertIsDisplayed()

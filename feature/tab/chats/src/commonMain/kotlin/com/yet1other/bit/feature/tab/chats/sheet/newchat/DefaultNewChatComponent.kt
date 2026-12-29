@@ -18,6 +18,7 @@ import com.yet1other.bit.feature.tab.chats.ChatsComponent
 import com.yet1other.bit.feature.tab.chats.sheet.newchat.NewChatComponent.Output
 import com.yet1other.bit.feature.tab.chats.sheet.newchat.NewChatComponent.Step
 import com.yet1other.bit.feature.tab.chats.sheet.newchat.message.NewMessageComponent
+import com.yet1other.bit.feature.verify.scan.ScanCodeComponent
 import dev.zacsweers.metro.Inject
 import kotlinx.serialization.Serializable
 
@@ -27,6 +28,7 @@ internal class DefaultNewChatComponent(
     private val people: GroupPeopleComponent.Factory,
     private val name: GroupNameComponent.Factory,
     private val avatarPicker: AvatarPickerComponent.Factory,
+    private val scan: ScanCodeComponent.Factory,
     randomAvatar: RandomAvatar,
     private val bluetooth: Value<ChatsComponent.Bluetooth>,
     private val onOutput: (Output) -> Unit,
@@ -57,11 +59,13 @@ internal class DefaultNewChatComponent(
         Config.Avatar -> Step.Avatar(
             avatarPicker(context, AvatarPickerComponent.Start(draft.name.trim(), draft.avatar, draft.firstAvatar, AvatarPickerComponent.Owner.NewGroup), ::onAvatarOutput),
         )
+        Config.Scan -> Step.Scan(scan(context, ::onScanOutput))
     }
 
     private fun onMessageOutput(output: NewMessageComponent.Output) = when (output) {
         NewMessageComponent.Output.Close -> onOutput(Output.Close)
         NewMessageComponent.Output.NewGroup -> navigation.pushNew(Config.People)
+        NewMessageComponent.Output.ScanCode -> navigation.pushNew(Config.Scan)
         NewMessageComponent.Output.FixBluetooth -> onOutput(Output.FixBluetooth)
         is NewMessageComponent.Output.OpenChat -> onOutput(Output.OpenChat(output.id))
     }
@@ -86,6 +90,11 @@ internal class DefaultNewChatComponent(
             stack.value.backStack.forEach { (it.instance as? Step.Name)?.component?.onAvatarChosen(output.avatar) }
         }
         navigation.pop()
+    }
+
+    private fun onScanOutput(output: ScanCodeComponent.Output) = when (output) {
+        ScanCodeComponent.Output.Back -> navigation.pop()
+        is ScanCodeComponent.Output.OpenChat -> onOutput(Output.OpenChat(output.id))
     }
 
     override fun onBackClicked() {
@@ -116,6 +125,9 @@ internal class DefaultNewChatComponent(
 
         @Serializable
         data object Avatar : Config
+
+        @Serializable
+        data object Scan : Config
     }
 
     private companion object {
@@ -129,8 +141,9 @@ internal class DefaultNewChatComponentFactory(
     private val people: GroupPeopleComponent.Factory,
     private val name: GroupNameComponent.Factory,
     private val avatarPicker: AvatarPickerComponent.Factory,
+    private val scan: ScanCodeComponent.Factory,
     private val randomAvatar: RandomAvatar,
 ) : NewChatComponent.Factory {
     override fun invoke(componentContext: ComponentContext, bluetooth: Value<ChatsComponent.Bluetooth>, onOutput: (Output) -> Unit): NewChatComponent =
-        DefaultNewChatComponent(componentContext, message, people, name, avatarPicker, randomAvatar, bluetooth, onOutput)
+        DefaultNewChatComponent(componentContext, message, people, name, avatarPicker, scan, randomAvatar, bluetooth, onOutput)
 }

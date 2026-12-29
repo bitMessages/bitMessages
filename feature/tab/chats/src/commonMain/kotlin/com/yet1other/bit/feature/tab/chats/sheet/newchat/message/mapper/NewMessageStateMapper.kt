@@ -22,7 +22,7 @@ internal fun NewMessageStore.State.toModel(bluetooth: Bluetooth, zone: TimeZone,
     }
     return NewMessageComponent.Model(
         query = query,
-        canStartGroup = !searching,
+        hasActions = !searching,
         verified = rows.filter { it.verified },
         inArea = rows.filterNot { it.verified },
         bluetooth = bluetooth.takeIf { !on && !searching },

@@ -23,6 +23,8 @@ import com.yet1other.bit.feature.tab.chats.sheet.newchat.NewChatComponent.Output
 import com.yet1other.bit.feature.tab.chats.sheet.newchat.NewChatComponent.Step
 import com.yet1other.bit.feature.tab.chats.sheet.newchat.message.NewMessageComponent
 import com.yet1other.bit.feature.tab.chats.sheet.newchat.message.PreviewNewMessageComponent
+import com.yet1other.bit.feature.verify.scan.PreviewScanCodeComponent
+import com.yet1other.bit.feature.verify.scan.ScanCodeComponent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -45,6 +47,7 @@ class NewChatComponentTest {
     private lateinit var people: (GroupPeopleComponent.Output) -> Unit
     private lateinit var name: (GroupNameComponent.Output) -> Unit
     private lateinit var avatar: (AvatarPickerComponent.Output) -> Unit
+    private lateinit var scan: (ScanCodeComponent.Output) -> Unit
 
     /** What each step was made with. */
     private val made = mutableListOf<String>()
@@ -71,6 +74,7 @@ class NewChatComponentTest {
             people = { _, group, chosen, onOutput -> made += "people $group ${chosen.map { it.code }}"; people = onOutput; PreviewGroupPeopleComponent() },
             name = { _, chosen, text, picture, onOutput -> made += "name ${chosen.map { it.code }} $text $picture"; name = onOutput; PreviewGroupNameComponent(text) },
             avatarPicker = { _, start, onOutput -> starts += start; avatar = onOutput; PreviewAvatarPickerComponent() },
+            scan = { _, onOutput -> scan = onOutput; PreviewScanCodeComponent() },
             randomAvatar = { FIRST },
         )(DefaultComponentContext(lifecycle, keeper, backHandler = back), MutableValue(Bluetooth.On)) { outputs += it }
     }
@@ -100,6 +104,22 @@ class NewChatComponentTest {
         assertEquals(emptyList(), outputs)
         sheet.onBackClicked()
         assertEquals(listOf<Output>(Output.Close), outputs)
+    }
+
+    @Test
+    fun theCameraIsOneStepAndBothVerifiedOpensTheChat() {
+        val sheet = sheet()
+        message(NewMessageComponent.Output.ScanCode)
+        assertEquals(listOf<String?>("Message", "Scan"), sheet.steps())
+        assertTrue(back.back())
+        assertEquals(listOf<String?>("Message"), sheet.steps())
+        message(NewMessageComponent.Output.ScanCode)
+        scan(ScanCodeComponent.Output.Back)
+        assertEquals(listOf<String?>("Message"), sheet.steps())
+        message(NewMessageComponent.Output.ScanCode)
+        assertEquals(listOf<String?>("Message", "Scan"), sheet(before = keeper).steps())
+        scan(ScanCodeComponent.Output.OpenChat(ChatId(7)))
+        assertEquals(listOf<Output>(Output.OpenChat(ChatId(7))), outputs)
     }
 
     /** The scrim and a drag down. */

@@ -37,6 +37,11 @@ internal class DefaultNewMessageComponent(
         onOutput(Output.NewGroup)
     }
 
+    override fun onScanClicked() {
+        store.accept(NewMessageStore.Intent.ChangeQuery(""))
+        onOutput(Output.ScanCode)
+    }
+
     override fun onPersonClicked(chat: ChatId) = onOutput(Output.OpenChat(chat))
 
     override fun onBluetoothClicked() = onOutput(Output.FixBluetooth)

@@ -8,6 +8,7 @@ kotlin {
             // The steps of the New message sheet (ADR-061).
             api(projects.feature.avatar)
             api(projects.feature.groups)
+            api(projects.feature.verify)
         }
     }
 }

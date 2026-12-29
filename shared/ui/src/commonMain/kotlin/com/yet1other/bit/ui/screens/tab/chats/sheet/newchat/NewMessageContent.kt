@@ -41,21 +41,24 @@ import com.yet1other.bit.feature.tab.chats.sheet.newchat.message.NewMessageCompo
 import com.yet1other.bit.feature.tab.chats.sheet.newchat.message.NewMessageComponent.Empty
 import com.yet1other.bit.feature.tab.chats.sheet.newchat.message.PreviewNewMessageComponent
 import com.yet1other.bit.resources.Res
+import com.yet1other.bit.resources.action_open_location
 import com.yet1other.bit.resources.common_close
 import com.yet1other.bit.resources.groups_new_title
 import com.yet1other.bit.resources.groups_section_area
 import com.yet1other.bit.resources.groups_section_verified
 import com.yet1other.bit.resources.home_bt_denied_action
 import com.yet1other.bit.resources.home_bt_off_action
-import com.yet1other.bit.resources.action_open_location
 import com.yet1other.bit.resources.home_new_bt_denied
 import com.yet1other.bit.resources.home_new_bt_off
 import com.yet1other.bit.resources.home_new_group_size
 import com.yet1other.bit.resources.home_new_location_off
 import com.yet1other.bit.resources.home_new_message
+import com.yet1other.bit.resources.home_new_scan
+import com.yet1other.bit.resources.home_new_scan_body
 import com.yet1other.bit.resources.ic_bluetooth
 import com.yet1other.bit.resources.ic_group_add
 import com.yet1other.bit.resources.ic_location_off
+import com.yet1other.bit.resources.ic_qr_code_scanner
 import com.yet1other.bit.ui.common.SheetHead
 import com.yet1other.bit.ui.screens.groups.GroupPersonLine
 import com.yet1other.bit.ui.screens.groups.GroupSheetPreview
@@ -63,11 +66,12 @@ import com.yet1other.bit.ui.screens.groups.PeopleEmpty
 import com.yet1other.bit.ui.screens.groups.PeopleSearchField
 import com.yet1other.bit.ui.screens.groups.PeopleSection
 import com.yet1other.bit.ui.screens.groups.text
+import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
-/** The first step of the sheet (NewChat7 board): New group, "Verified" and "In this area now". It fills its sheet. */
+/** The first step of the sheet (NewChat7 board): New group, Scan QR code, "Verified" and "In this area now". It fills its sheet. */
 @Composable
 internal fun NewMessageContent(component: NewMessageComponent, modifier: Modifier = Modifier) {
     val model by component.model.subscribeAsState()
@@ -76,8 +80,23 @@ internal fun NewMessageContent(component: NewMessageComponent, modifier: Modifie
         SheetHead(title, stringResource(Res.string.common_close), component::onCloseClicked)
         PeopleSearchField(model.query, component::onQueryChanged)
         LazyColumn(Modifier.fillMaxWidth().weight(1f), contentPadding = PaddingValues(bottom = 16.dp)) {
-            if (model.canStartGroup) {
-                item(key = "group", contentType = "action") { NewGroupRow(component::onNewGroupClicked) }
+            if (model.hasActions) {
+                item(key = "group", contentType = "action") {
+                    ActionRow(
+                        icon = Res.drawable.ic_group_add,
+                        title = stringResource(Res.string.groups_new_title),
+                        line = stringResource(Res.string.home_new_group_size, GroupLimits.MAX_MEMBERS),
+                        onClick = component::onNewGroupClicked,
+                    )
+                }
+                item(key = "scan", contentType = "action") {
+                    ActionRow(
+                        icon = Res.drawable.ic_qr_code_scanner,
+                        title = stringResource(Res.string.home_new_scan),
+                        line = stringResource(Res.string.home_new_scan_body),
+                        onClick = component::onScanClicked,
+                    )
+                }
             }
             people(Res.string.groups_section_verified, model.verified, component::onPersonClicked)
             people(Res.string.groups_section_area, model.inArea, component::onPersonClicked)
@@ -88,7 +107,7 @@ internal fun NewMessageContent(component: NewMessageComponent, modifier: Modifie
 }
 
 @Composable
-private fun NewGroupRow(onClick: () -> Unit) {
+private fun ActionRow(icon: DrawableResource, title: String, line: String, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Row(
         modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 8.dp),
@@ -96,12 +115,12 @@ private fun NewGroupRow(onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(40.dp).background(colors.secondaryContainer, CircleShape), contentAlignment = Alignment.Center) {
-            Icon(painterResource(Res.drawable.ic_group_add), contentDescription = null, tint = colors.onSecondaryContainer)
+            Icon(painterResource(icon), contentDescription = null, tint = colors.onSecondaryContainer)
         }
         Column(Modifier.weight(1f)) {
-            Text(stringResource(Res.string.groups_new_title), style = MaterialTheme.typography.bodyLarge)
+            Text(title, style = MaterialTheme.typography.bodyLarge)
             Text(
-                text = stringResource(Res.string.home_new_group_size, GroupLimits.MAX_MEMBERS),
+                text = line,
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.onSurfaceVariant,
             )
