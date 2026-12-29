@@ -9,17 +9,14 @@ import com.yet1other.bit.vault.DatabaseKeyState
 import com.yet1other.bit.vault.DatabaseKeyStore
 import com.yet1other.bit.vault.SecretStore
 import com.yet1other.bit.vault.eraseKeys
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.async
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.TimeSource
 
 /**
  * What the emergency wipe erases in this app (architecture §6.6). The order is [WipeSteps]'s; every step can run again
@@ -30,6 +27,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 internal class AppWipeSteps(
     private val secrets: SecretStore,
     private val databaseKeys: DatabaseKeyStore,
+    /** The launch opens the database through the same ones. */
+    private val keyCalls: StoreCalls,
     private val radio: RadioSwitch,
     private val database: DatabaseSwitch,
     private val keep: SavedKeep,
@@ -41,11 +40,8 @@ internal class AppWipeSteps(
     private val mesh: MeshSwitch? = null,
 ) : WipeSteps {
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private val keyRead = LimitedCalls(scope)
-    private val keyErase = LimitedCalls(scope)
-    private val identityErase = LimitedCalls(scope)
-    private val savedCopy = LimitedCalls(scope)
+    /** To [secrets], also what [keep] does with it. */
+    private val secretCalls = StoreCalls()
 
     /**
      * ADR-052, wipe rule 2: whatever an earlier wipe kept goes, also when this one can copy nothing. Later nobody could
@@ -76,7 +72,7 @@ internal class AppWipeSteps(
         { mesh?.end() },
         { audio.stop() },
         { platform.stopService() },
-        { keepSaved(withContext(Dispatchers.Default) { keyToCopy() }) },
+        { keepSaved(withContext(Dispatchers.IO) { keyToCopy() }) },
     )
 
     private suspend fun keepSaved(key: DatabaseKey?) {
@@ -84,7 +80,7 @@ internal class AppWipeSteps(
             if (earlierLeft) clearEarlier(STORE_MILLIS)
             return
         }
-        savedCopy.within(STORE_MILLIS) {
+        secretCalls.inTurn(STORE_MILLIS) {
             keep.clear()
             forgetEarlier()
             keep.copy {
@@ -108,7 +104,7 @@ internal class AppWipeSteps(
     }
 
     private suspend fun clearEntry(limit: Long) {
-        savedCopy.within(limit) { keep.clear() } ?: notAnswered()
+        secretCalls.inTurn(limit) { keep.clear() } ?: notAnswered()
     }
 
     /**
@@ -124,16 +120,20 @@ internal class AppWipeSteps(
      */
     private suspend fun keyToCopy(): DatabaseKey? {
         if (!platform.databaseExists()) return null
-        val state = keyRead.within(KEY_WAIT_MILLIS) {
-            var state = databaseKeys.read()
-            while (state == DatabaseKeyState.Unavailable) {
-                delay(KEY_POLL_MILLIS)
-                state = databaseKeys.read()
-            }
-            state
-        }
+        val state = keyState()
         if (state !is DatabaseKeyState.Present) return null
         return DatabaseKey(state.key).takeIf { platform.databaseFile.version(it) != StoredVersion.Unreadable }
+    }
+
+    /** Null when the store refuses, or does not answer, for all of [KEY_WAIT_MILLIS]. */
+    private suspend fun keyState(): DatabaseKeyState? = keyCalls.reading(KEY_WAIT_MILLIS) {
+        var state = databaseKeys.read()
+        val asked = TimeSource.Monotonic.markNow()
+        while (state == DatabaseKeyState.Unavailable && asked.elapsedNow().inWholeMilliseconds < KEY_WAIT_MILLIS) {
+            delay(KEY_POLL_MILLIS)
+            state = databaseKeys.read()
+        }
+        state
     }
 
     /**
@@ -144,8 +144,8 @@ internal class AppWipeSteps(
      * messages (ADR-052).
      */
     override suspend fun eraseKeys() = allOf(
-        { keyErase.within(STORE_MILLIS) { databaseKeys.erase() } ?: notAnswered() },
-        { identityErase.within(STORE_MILLIS) { secrets.eraseKeys() } ?: notAnswered() },
+        { if (!keyCalls.erase(STORE_MILLIS) { databaseKeys.erase() }) notAnswered() },
+        { if (!secretCalls.erase(STORE_MILLIS) { secrets.eraseKeys() }) notAnswered() },
     )
 
     /**
@@ -157,7 +157,7 @@ internal class AppWipeSteps(
     override suspend fun eraseDatabase() = allOf(
         { files.wipe() },
         {
-            withContext(Dispatchers.Default) {
+            withContext(Dispatchers.IO) {
                 val idle = withTimeoutOrNull(IDLE_MILLIS) { database.awaitIdle() }
                 platform.deleteDatabase()
                 check(idle != null) { "a statement still runs" }
@@ -167,7 +167,7 @@ internal class AppWipeSteps(
 
     /** An older copy that was not cleared because the disk is full may go now that the database is gone. */
     override suspend fun eraseFiles() = allOf(
-        { withContext(Dispatchers.Default) { platform.deleteFiles() } },
+        { withContext(Dispatchers.IO) { platform.deleteFiles() } },
         { if (earlierLeft) clearEarlier(SavedKeep.KEEP_MILLIS) },
     )
 
@@ -197,21 +197,6 @@ internal class AppWipeSteps(
         /** For one store to erase or to write what it has to. */
         const val STORE_MILLIS = 5_000L
         private const val IDLE_MILLIS = 3_000L
-    }
-}
-
-/**
- * Calls to a store that may answer late or never. [within] leaves one that is too slow behind; it cannot be taken back,
- * and may land at any time. So the calls run one after another: a try that got its answer knows that nothing older is
- * on its way, which could erase the keys of the next identity.
- */
-private class LimitedCalls(private val scope: CoroutineScope) {
-    private val turn = Mutex()
-
-    /** Null when there is no answer in [millis]. */
-    suspend fun <T : Any> within(millis: Long, call: suspend () -> T): T? {
-        val answer = scope.async { turn.withLock { call() } }
-        return withContext(Dispatchers.Default) { withTimeoutOrNull(millis) { answer.await() } }
     }
 }
 

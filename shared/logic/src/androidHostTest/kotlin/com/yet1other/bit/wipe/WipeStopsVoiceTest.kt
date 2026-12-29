@@ -131,6 +131,7 @@ class WipeStopsVoiceTest {
     private fun steps() = AppWipeSteps(
         MapSecretStore(),
         ProcessKeys(KeyOnDisk()),
+        StoreCalls(),
         RadioSwitch({ QuietRadio }, scope),
         databases,
         SavedKeep(MapSecretStore(), scope, wipePending = marker::exists),

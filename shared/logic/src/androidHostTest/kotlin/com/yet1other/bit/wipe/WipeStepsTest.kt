@@ -134,6 +134,7 @@ class WipeStepsTest {
     /** What the key store keeps on the disk; each process has its own [ProcessKeys] over it. */
     private val keyOnDisk = KeyOnDisk()
     private var keys = ProcessKeys(keyOnDisk)
+    private var keyCalls = StoreCalls()
 
     /** What `app.db` was encrypted with. The host has no SQLCipher, so [file] says what the real one would say of the key. */
     private var encryptedWith: ByteArray? = null
@@ -569,13 +570,16 @@ class WipeStepsTest {
         assertTrue(assertIs<AppStart.Ready>(normal).launch.restoresState)
     }
 
-    private fun launch(service: DefaultWipeService): AppStart = AppLauncher(
+    private fun launch(service: DefaultWipeService): AppStart = launcher(service).start.value
+
+    private fun launcher(service: DefaultWipeService) = AppLauncher(
         service,
         RadioSwitch({ QuietRadio }, CoroutineScope(SupervisorJob() + Dispatchers.Default)),
         databases,
+        keyCalls,
         open = { openDatabase(file, keys) },
         createGraph = { graph().also { it.savedRestore } },
-    ).start.value
+    )
 
     @Test
     fun killed_between_the_database_and_its_side_files_the_resumed_wipe_removes_them_and_leaves_the_copy() = runTest {
@@ -750,7 +754,7 @@ class WipeStepsTest {
         val before = graph()
         keptFile(before)
         val old = notesToKeep()
-        val silence = CompletableDeferred<Unit>().also { keys.silence = it }
+        val silence = CountDownLatch(1).also { keys.silence = it }
         val wipe = wipe(keep, FileSwitch(fileDisk).also { it.attach(before.fileStore) })
 
         assertIs<AppStart.WipeUnfinished>(withContext(Dispatchers.Default) { withTimeout(30_000) { launch(wipe) } })
@@ -766,7 +770,7 @@ class WipeStepsTest {
         assertFalse(database.exists(), "the wiped graph makes no new one")
 
         keys.silence = null
-        silence.complete(Unit)
+        silence.countDown()
         assertIs<AppStart.Ready>(withContext(Dispatchers.Default) { launch(wipe) })
         assertFalse(marker.exists())
         val new = keyOnDisk.key
@@ -779,9 +783,10 @@ class WipeStepsTest {
     @Test
     fun a_silent_store_of_the_identity_does_not_save_the_key_or_the_database() = runTest {
         notesToKeep()
+        val silence = CountDownLatch(1)
         val silent = object : SecretStore {
-            override suspend fun get(key: String): String? = awaitCancellation()
-            override suspend fun put(key: String, value: String) = awaitCancellation()
+            override suspend fun get(key: String): String? = null.also { silence.await() }
+            override suspend fun put(key: String, value: String) = silence.await()
         }
         val wipe = wipe(steps(keep(silent), store = silent))
 
@@ -791,6 +796,40 @@ class WipeStepsTest {
         assertFalse(database.exists())
         assertNull(keyOnDisk.key)
         assertEquals(1, filesErased)
+        silence.countDown()
+    }
+
+    /** The launch hangs in the store, and the user holds C11 over it. The key goes at once, and what the launch still makes goes with the next try. */
+    @Test
+    fun a_launch_that_hangs_does_not_keep_the_key_from_the_wipe_and_leaves_none_behind() = runTest {
+        val making = CountDownLatch(1).also { keys.beforeMake = it }
+        val wipe = newWipe(steps(keep))
+        val launcher = launcher(wipe)
+        assertTrue(assertIs<AppStart.DatabaseClosed>(launcher.start.value).opensLater)
+        keyOnDisk.key = ByteArray(DatabaseKey.SIZE)
+
+        assertEquals(WipeState.Failed(WipeStep.Keys), hold(wipe))
+        assertNull(keyOnDisk.key, "erased beside the call that hangs")
+        assertEquals(1, filesErased)
+
+        making.countDown()
+        assertEquals(WipeState.Idle, hold(wipe))
+        assertNull(keyOnDisk.key, "the late key is gone")
+        assertIs<AppStart.DatabaseClosed>(launcher.start.value, "and made no graph")
+        assertFalse(database.exists())
+    }
+
+    /** ADR-006 §5: a key that is really damaged is told after three reads, which on a slow phone is later than the wipe waits. */
+    @Test
+    fun a_damaged_key_that_is_told_too_late_does_not_fail_the_wipe() = runTest {
+        notesToKeep()
+        keys.damaged = true
+        keys.slowRead = AppWipeSteps.KEY_WAIT_MILLIS + 100
+
+        assertEquals(true, withContext(Dispatchers.Default) { wipe(keep).resumeIfMarked() })
+
+        assertFalse(database.exists())
+        assertNull(keyOnDisk.key)
     }
 
     @Test
@@ -876,6 +915,7 @@ class WipeStepsTest {
             assertEquals(false, withContext(Dispatchers.Default) { killed.resumeIfMarked() }, "$step")
 
             keys = ProcessKeys(keyOnDisk)
+            keyCalls = StoreCalls()
             databases.next()
             val next = DefaultWipeService(marker, steps(keep(secrets)), backgroundScope, MonotonicClock { testScheduler.currentTime }) {}
             assertIs<AppStart.Ready>(withContext(Dispatchers.Default) { launch(next) }, "$step")
@@ -1086,6 +1126,7 @@ class WipeStepsTest {
     private fun steps(keep: SavedKeep = this.keep, files: FileSwitch = FileSwitch(fileDisk), store: SecretStore = secrets) = AppWipeSteps(
         store,
         keys,
+        keyCalls,
         RadioSwitch({ QuietRadio }, CoroutineScope(SupervisorJob() + Dispatchers.Default)),
         databases,
         keep,
@@ -1202,8 +1243,12 @@ internal class ProcessKeys(private val disk: KeyOnDisk) : DatabaseKeyStore {
     @Volatile var unavailable = false
     @Volatile var damaged = false
 
-    /** While it is there nothing gets an answer until it completes. */
-    @Volatile var silence: CompletableDeferred<Unit>? = null
+    /** While it is there every call blocks its thread until it opens, as KSafe does when the Keystore hangs. */
+    @Volatile var silence: CountDownLatch? = null
+
+    /** Blocks between the read and the new key. */
+    @Volatile var beforeMake: CountDownLatch? = null
+    @Volatile var slowRead = 0L
 
     /** How many reads are still refused. */
     @Volatile var refusals = 0
@@ -1212,6 +1257,7 @@ internal class ProcessKeys(private val disk: KeyOnDisk) : DatabaseKeyStore {
 
     override suspend fun read(): DatabaseKeyState {
         silence?.await()
+        Thread.sleep(slowRead)
         return answer()
     }
 
@@ -1223,6 +1269,7 @@ internal class ProcessKeys(private val disk: KeyOnDisk) : DatabaseKeyStore {
     }
 
     override suspend fun readOrMake(): DatabaseKeyState {
+        beforeMake?.await()
         if (!unavailable && memory == null) memory = ByteArray(DatabaseKey.SIZE).also(random::nextBytes).also { disk.key = it }
         return read()
     }

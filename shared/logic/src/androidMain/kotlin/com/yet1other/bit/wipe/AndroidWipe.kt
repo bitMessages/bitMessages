@@ -27,17 +27,20 @@ internal class AndroidWipe(context: Context, stopMeshService: () -> Unit, restar
     val secrets: SecretStore = androidSecretStore(context)
     val databaseKeys: DatabaseKeyStore = androidDatabaseKeyStore(context, CommonBindings.provideRandomBytes())
 
+    /** What the launch and the wipe ask of [databaseKeys]. */
+    val keyCalls = StoreCalls()
+
     /** Outside the radio's generations, so the app's state stays known after a resumed wipe. */
     val powerProfiles = DefaultPowerProfiles()
     val radio = RadioSwitch({ androidBleRadio(context, powerProfiles) }, CoroutineScope(SupervisorJob() + Dispatchers.Default))
     val database = DatabaseSwitch()
     private val marker = fileWipeMarker(File(context.noBackupFilesDir, MARKER).path)
-    val keep = SavedKeep(secrets, CoroutineScope(SupervisorJob() + Dispatchers.Default), wipePending = marker::exists)
+    val keep = SavedKeep(secrets, CoroutineScope(SupervisorJob() + Dispatchers.IO), wipePending = marker::exists)
     val audio = AudioSwitch()
     val files = FileSwitch(AndroidFileDisk(context))
     val service = DefaultWipeService(
         marker = marker,
-        steps = AppWipeSteps(secrets, databaseKeys, radio, database, keep, marker, AndroidPlatformWipe(context, stopMeshService), audio, files),
+        steps = AppWipeSteps(secrets, databaseKeys, keyCalls, radio, database, keep, marker, AndroidPlatformWipe(context, stopMeshService), audio, files),
         scope = MainScope(),
         clock = SystemClocks.monotonic,
         afterWipe = restart,

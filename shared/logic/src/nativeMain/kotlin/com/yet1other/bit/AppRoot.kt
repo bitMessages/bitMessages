@@ -35,9 +35,11 @@ import com.yet1other.bit.wipe.MeshSwitch
 import com.yet1other.bit.wipe.NativePlatformWipe
 import com.yet1other.bit.wipe.RadioSwitch
 import com.yet1other.bit.wipe.SavedKeep
+import com.yet1other.bit.wipe.StoreCalls
 import com.yet1other.bit.wipe.fileWipeMarker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.StateFlow
@@ -78,22 +80,23 @@ class AppRoot(
 
     private val secrets: SecretStore = nativeSecretStore()
     private val databaseKeys: DatabaseKeyStore = nativeDatabaseKeyStore(CommonBindings.provideRandomBytes())
+    private val keyCalls = StoreCalls()
     private val radios = RadioSwitch(radio, CoroutineScope(SupervisorJob() + Dispatchers.Default))
     private val databases = DatabaseSwitch()
     private val marker = fileWipeMarker(NativePlatformWipe.markerPath())
-    private val keep = SavedKeep(secrets, CoroutineScope(SupervisorJob() + Dispatchers.Default), wipePending = marker::exists)
+    private val keep = SavedKeep(secrets, CoroutineScope(SupervisorJob() + Dispatchers.IO), wipePending = marker::exists)
     private val audio = AudioSwitch()
     private val files = FileSwitch(NativeFileDisk())
     private val mesh = MeshSwitch(CoroutineScope(SupervisorJob() + Dispatchers.Default))
     private val wipe = DefaultWipeService(
         marker = marker,
-        steps = AppWipeSteps(secrets, databaseKeys, radios, databases, keep, marker, NativePlatformWipe(), audio, files, mesh),
+        steps = AppWipeSteps(secrets, databaseKeys, keyCalls, radios, databases, keep, marker, NativePlatformWipe(), audio, files, mesh),
         scope = MainScope(),
         clock = SystemClocks.monotonic,
         afterWipe = ::reset,
     )
 
-    private val launcher = AppLauncher(wipe, radios, databases, open = ::openDatabase, createGraph = ::newGraph)
+    private val launcher = AppLauncher(wipe, radios, databases, keyCalls, open = ::openDatabase, createGraph = ::newGraph)
     private val graph: AppGraph? get() = (launcher.start.value as? AppStart.Ready)?.graph
     private var debugLinks: (String) -> Unit = {}
     private var stateKeeper = StateKeeperDispatcher(savedState = null)

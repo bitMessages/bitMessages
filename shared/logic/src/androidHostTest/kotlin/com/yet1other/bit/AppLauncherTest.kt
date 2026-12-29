@@ -6,22 +6,26 @@ import com.yet1other.bit.database.driver.DatabaseOpening
 import com.yet1other.bit.database.driver.DatabaseOpening.Reason
 import com.yet1other.bit.di.AppGraph
 import com.yet1other.bit.domain.wipe.WipeState
-import com.yet1other.bit.feature.root.launch.DatabaseClosedComponent.Why
 import com.yet1other.bit.feature.root.RootComponent
+import com.yet1other.bit.feature.root.launch.DatabaseClosedComponent.Why
 import com.yet1other.bit.wipe.DatabaseSwitch
 import com.yet1other.bit.wipe.DefaultWipeService
 import com.yet1other.bit.wipe.MemoryMarker
 import com.yet1other.bit.wipe.QuietRadio
 import com.yet1other.bit.wipe.RadioSwitch
+import com.yet1other.bit.wipe.StoreCalls
 import com.yet1other.bit.wipe.WipeSteps
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import java.util.concurrent.CountDownLatch
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -61,6 +65,7 @@ class AppLauncherTest {
             wipe = service,
             radios = RadioSwitch({ QuietRadio }, CoroutineScope(SupervisorJob() + Dispatchers.Default)),
             databases = DatabaseSwitch(),
+            keyCalls = StoreCalls(),
             open = {
                 asked++
                 onOpen()
@@ -170,6 +175,30 @@ class AppLauncherTest {
         assertEquals(1, asked)
         assertEquals(0, graphs)
         gate.complete(Unit)
+    }
+
+    /** A store that blocks its thread, as KSafe does when the Keystore hangs. */
+    @Test
+    fun aStoreThatDoesNotAnswerIsNotGivenNowAndItsLateAnswerMakesNoGraph() = runTest {
+        val hangs = CountDownLatch(1)
+        val over = CompletableDeferred<Unit>()
+        onOpen = {
+            hangs.await()
+            over.complete(Unit)
+        }
+        answer = ready()
+        val launcher = launcher()
+        assertTrue(launcher.closed.opensLater)
+
+        hangs.countDown()
+        over.await()
+        withContext(Dispatchers.Default) { delay(300) }
+        assertTrue(launcher.closed.opensLater)
+        assertEquals(0, graphs)
+
+        onOpen = {}
+        assertIs<AppStart.Ready>(launcher.tryAgain())
+        assertEquals(1, graphs)
     }
 
     /** Apple goes on in the same process: a new graph, or the screen when the phone does not store a new key now. */
