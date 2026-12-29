@@ -35,7 +35,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.newSingleThreadContext
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
@@ -79,7 +78,8 @@ class ChatOutOfSightTest {
         // The mesh of a graph goes on after the test: no screen may still listen to it once there is no main thread.
         runBlocking { onMain { lifecycle.destroy() } }
         airScope.cancel()
-        Dispatchers.resetMain()
+        // Not reset: what the screens cancelled ends on it a moment later, and would fail a later test without it.
+        Dispatchers.setMain(Dispatchers.Unconfined)
         isAssertOnMainThreadEnabled = true
         main.close()
         airThread.close()
