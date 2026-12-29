@@ -241,8 +241,8 @@ class SchemaRulesTest {
         refused("state <> 'COMPLETE'", "whole without a file") { run("UPDATE file_message SET state = 'COMPLETE'") }
     }
 
-    private fun savedFile(message: String = "X'C1'", name: String = "'a.pdf'", size: Int = 3, key: String = "zeroblob(32)") =
-        run("INSERT INTO saved_file(message_id, name, size, stored_name, stored_key) VALUES ($message, $name, $size, 's2', $key)")
+    private fun savedFile(message: String = "X'C1'", name: String = "'a.pdf'", size: Int = 3, stored: String = "'s2', zeroblob(32)") =
+        run("INSERT INTO saved_file(message_id, name, size, stored_name, stored_key) VALUES ($message, $name, $size, $stored)")
 
     @Test
     fun aRowThatIsNoWholeFileIsRefused() {
@@ -260,7 +260,9 @@ class SchemaRulesTest {
         refused("FOREIGN KEY", "a Saved row") { file(message = "X'C1'") }
         refused("CHECK", "no name") { savedFile(name = "''") }
         refused("CHECK", "empty") { savedFile(size = 0) }
-        refused("CHECK", "a short key") { savedFile(key = "zeroblob(31)") }
+        refused("CHECK", "a short key") { savedFile(stored = "'s2', zeroblob(31)") }
+        refused("CHECK", "a stored file without its key") { savedFile(stored = "'s2', NULL") }
+        refused("CHECK", "a key without its file") { savedFile(stored = "NULL, zeroblob(32)") }
         refused("FOREIGN KEY", "a private message") { savedFile(message = "X'B1'") }
         file()
         savedFile()
@@ -279,11 +281,16 @@ class SchemaRulesTest {
         assertEquals(emptyList(), left(), "it still has it")
         run("UPDATE file_message SET stored_name = NULL, stored_key = NULL WHERE message_id = X'B4'")
         assertEquals(listOf<String?>("s4"), left())
+        savedFile(message = "X'C2'", stored = "'s3', zeroblob(32)")
+        run("UPDATE saved_file SET size = 4, stored_name = stored_name WHERE message_id = X'C2'")
+        assertEquals(listOf<String?>("s4"), left(), "it still has it")
+        run("UPDATE saved_file SET stored_name = NULL, stored_key = NULL WHERE message_id = X'C2'")
+        assertEquals(listOf<String?>("s3", "s4"), left())
 
         run("DELETE FROM private_message")
         run("DELETE FROM saved_message")
 
-        assertEquals(listOf<String?>("s1", "s2", "s4"), left(), "also by the cascade")
+        assertEquals(listOf<String?>("s1", "s2", "s3", "s4"), left(), "also by the cascade, and a row without a file leaves nothing")
         assertEquals(listOf<Int?>(0, 0), listOf(count("file_message"), count("saved_file")))
     }
 }

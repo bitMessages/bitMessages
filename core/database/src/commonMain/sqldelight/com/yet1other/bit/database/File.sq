@@ -99,9 +99,10 @@ SELECT f.message_id FROM file_message f WHERE f.state = 'WANTED';
 
 -- The other two tables are named so that a query is told: SQLDelight does not see a trigger that a cascade fires.
 filesLeft:
+-- IS NOT NULL in both: with one null in the list NOT IN is never true, and no file would be deleted any more.
 SELECT stored_name FROM file_left
 WHERE stored_name NOT IN (SELECT stored_name FROM file_message WHERE stored_name IS NOT NULL)
-  AND stored_name NOT IN (SELECT stored_name FROM saved_file)
+  AND stored_name NOT IN (SELECT stored_name FROM saved_file WHERE stored_name IS NOT NULL)
 ORDER BY stored_name;
 
 forgetLeft:
@@ -110,4 +111,4 @@ DELETE FROM file_left WHERE stored_name IN ?;
 -- Every stored file with a row, for the orphans of a crash.
 storedNames:
 SELECT stored_name FROM file_message WHERE stored_name IS NOT NULL
-UNION ALL SELECT stored_name FROM saved_file;
+UNION ALL SELECT stored_name FROM saved_file WHERE stored_name IS NOT NULL;
