@@ -18,8 +18,8 @@ fun checkEncryption(context: Context): String? {
     try {
         encryptedDriver(context, path, right).use { driver ->
             driver.execute(null, "INSERT INTO setting(key, value) VALUES ('$MARK', '$MARK')", 0)
-            val pragmas = listOf("foreign_keys", "synchronous", "journal_mode").map { driver.first("PRAGMA $it") }
-            if (pragmas != listOf("1", "2", "wal")) return "the connection has $pragmas"
+            val pragmas = listOf("foreign_keys", "synchronous", "journal_mode", "auto_vacuum").map { driver.first("PRAGMA $it") }
+            if (pragmas != listOf("1", "2", "wal", "2")) return "the connection has $pragmas"
         }
         if (folder.listFiles().orEmpty().any { MARK in it.readBytes().decodeToString() }) return "a text is there in the clear"
         val header = onDisk().header()

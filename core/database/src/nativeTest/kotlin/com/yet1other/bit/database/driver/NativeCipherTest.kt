@@ -77,7 +77,7 @@ class NativeCipherTest {
     @Test
     fun everyConnectionHasTheCipherTheForeignKeysAndTheFullSync() = runTest {
         val driver = nativeDriver(folder, testKey())
-        fun asked() = listOf("cipher_version", "foreign_keys", "journal_mode", "synchronous").map { driver.one("PRAGMA $it") }
+        fun asked() = listOf("cipher_version", "foreign_keys", "journal_mode", "synchronous", "auto_vacuum").map { driver.one("PRAGMA $it") }
 
         val reader = asked()
         val writer = AppDatabase(driver).transactionWithResult { asked() }
@@ -85,8 +85,34 @@ class NativeCipherTest {
 
         for (connection in listOf(reader, writer)) {
             assertTrue(connection.first().orEmpty().startsWith("4."), "$connection")
-            assertEquals(listOf<String?>("1", "wal", "2"), connection.drop(1))
+            assertEquals(listOf<String?>("1", "wal", "2", "2"), connection.drop(1))
         }
+    }
+
+    /** Nobody asks for it yet. The pragma frees one page a step, so it has to be read to its end; in a transaction it is on the connection that writes. */
+    @Test
+    fun theFileGetsSmallerAfterADeleteWhenAsked() = runTest {
+        val driver = nativeDriver(folder, testKey())
+        val database = AppDatabase(driver)
+        driver.put(MARK)
+        for (key in 1..CONTENTS) driver.execute(null, "INSERT INTO setting(key, value) VALUES ('$key', hex(randomblob(50000)))", 0)
+        fun checkpoint() = driver.executeQuery(null, "PRAGMA wal_checkpoint(TRUNCATE)", { QueryResult.Value(it.next().value) }, 0).value
+        checkpoint()
+        val full = bytes(path).size
+
+        driver.execute(null, "DELETE FROM setting WHERE key <> '$MARK'", 0)
+        checkpoint()
+        assertEquals(full, bytes(path).size, "a delete alone gives nothing back")
+        database.transactionWithResult {
+            driver.executeQuery(null, "PRAGMA incremental_vacuum", { while (it.next().value) Unit; QueryResult.Unit }, 0)
+        }
+        checkpoint()
+
+        val left = bytes(path).size
+        assertTrue(full > CONTENTS * 100_000 && left < full / 4, "$full -> $left")
+        assertEquals("ok", driver.one("PRAGMA integrity_check"))
+        assertEquals(MARK, driver.one("SELECT value FROM setting"))
+        driver.close()
     }
 
     @Test
@@ -139,5 +165,6 @@ class NativeCipherTest {
 
     private companion object {
         const val MARK = "PLAINTEXTMARK"
+        const val CONTENTS = 20
     }
 }

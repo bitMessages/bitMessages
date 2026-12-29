@@ -191,3 +191,6 @@ started again at version 1, and its migrations are gone.
   store answers `Unavailable`. That a key is kept or gone on iOS shows only in the app.
 - A new SQLCipher: change the version in the catalog, `VERSION` and run `update.sh` in `core/database/src/nativeInterop/sqlcipher`; both platforms get the same version.
 - In a Gradle `register { }` block `name` is the name of the task, not of the target around it.
+- The file can give space back (`auto_vacuum = INCREMENTAL`), but only when asked: `PRAGMA incremental_vacuum`, then a checkpoint. The pragma frees one page a step, so read it to
+  its end, in a transaction, which puts it on the connection that writes. A file chooses the mode before its first page, so before WAL: on Apple by a flag of the library, on
+  Android in the hook after the key. Measured on the simulator (2 runs of 12 rounds, medians): a small message costs the same within the noise (+2 %, -3 %), a row of 8 KB +7 % (0.01 ms), its delete +5 to 7 %.
