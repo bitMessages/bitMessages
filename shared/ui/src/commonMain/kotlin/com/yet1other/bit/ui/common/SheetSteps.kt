@@ -27,7 +27,7 @@ import com.yet1other.bit.resources.ReducedMotionScheme
 
 /**
  * The steps of a sheet: the next one comes from the end edge by 30 dp and fades in, Back is the same from the other side (Handoff board).
- * Reduce motion only fades. Every step must fill the sheet, so that it keeps its height.
+ * Neither takes a touch until the change is over (Decompose sees to that). Reduce motion only fades. Every step must fill the sheet, so that it keeps its height.
  */
 @Composable
 internal fun <T : Any> SheetSteps(stack: Value<ChildStack<*, T>>, modifier: Modifier = Modifier, step: @Composable (T) -> Unit) {

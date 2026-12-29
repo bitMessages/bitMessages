@@ -302,6 +302,9 @@ class GroupInfoComponentTest {
         edit.onAvatarClicked()
         assertEquals(AvatarPickerComponent.Start("Camp C", Avatar.Letter(3), default = Avatar.Letter(3), AvatarPickerComponent.Owner.Group), pickerStart)
         pickerOutput!!(AvatarPickerComponent.Output.Chosen(Avatar.Emoji(5, 6)))
+        // A second tap on the picker that is leaving.
+        pickerOutput!!(AvatarPickerComponent.Output.Dismissed)
+        pickerOutput!!(AvatarPickerComponent.Output.Chosen(Avatar.Emoji(5, 6)))
         assertEquals(EditGroupComponent.Step.Form, edit.stack.value.active.instance)
         assertEquals(emptyList(), groups.calls)
 

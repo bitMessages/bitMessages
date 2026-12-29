@@ -75,6 +75,8 @@ internal class DefaultEditGroupComponent(
     }
 
     private fun onAvatarOutput(output: AvatarPickerComponent.Output) {
+        // The picker that has just left is still drawn, and a screen reader can press it: that would close or store the form.
+        if (stack.value.active.configuration != Config.Avatar) return
         if (output !is AvatarPickerComponent.Output.Chosen) return onBackClicked()
         state.value = state.value.copy(avatar = output.avatar, notSaved = false)
         if (stack.value.backStack.isEmpty()) onSaveClicked() else navigation.pop()

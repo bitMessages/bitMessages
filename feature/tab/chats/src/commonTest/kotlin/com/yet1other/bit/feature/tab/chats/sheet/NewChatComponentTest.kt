@@ -109,6 +109,19 @@ class NewChatComponentTest {
         assertEquals(listOf<Output>(Output.Close), outputs)
     }
 
+    /** The leaving step stands there for a moment longer. */
+    @Test
+    fun aSecondTapOnTheArrowDoesNotGoTwoSteps() {
+        val sheet = sheet()
+        toAvatar()
+        repeat(2) { avatar(AvatarPickerComponent.Output.Dismissed) }
+        assertEquals(listOf<String?>("Message", "People", "Name"), sheet.steps())
+        repeat(2) { name(GroupNameComponent.Output.Back) }
+        assertEquals(listOf<String?>("Message", "People"), sheet.steps())
+        repeat(2) { people(GroupPeopleComponent.Output.Closed) }
+        assertEquals(listOf<String?>("Message"), sheet.steps())
+    }
+
     @Test
     fun theCameraIsOneStepAndBothVerifiedOpensTheChat() {
         val sheet = sheet()

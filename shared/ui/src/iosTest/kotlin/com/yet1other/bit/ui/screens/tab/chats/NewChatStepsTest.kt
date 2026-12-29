@@ -12,14 +12,17 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
 import com.yet1other.bit.feature.groups.name.PreviewGroupNameComponent
@@ -59,6 +62,22 @@ class NewChatStepsTest {
             onNodeWithContentDescription("Close").performClick()
             assertEquals(listOf<Output>(Output.Close), outputs)
         }
+    }
+
+    /** Where the finger is the arrow of the step that leaves, and then the one of the step that comes. */
+    @Test
+    fun aDoubleTapOnTheArrowGoesOneStep() = show({ NewChatSteps(PreviewNewChatComponent()) }) {
+        onNodeWithText("New group").performClick()
+        onNodeWithText("Next").performClick()
+        assertEquals("Name and avatar", title())
+        val arrow = onNodeWithContentDescription("Back to people").fetchSemanticsNode().boundsInRoot.center
+        mainClock.autoAdvance = false
+        repeat(2) {
+            onRoot().performTouchInput { click(arrow) }
+            mainClock.advanceTimeBy(96)
+        }
+        mainClock.autoAdvance = true
+        assertEquals("New group", title())
     }
 
     @Test
