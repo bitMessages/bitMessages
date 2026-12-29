@@ -136,12 +136,15 @@ internal class DefaultGroupInfoComponent(
             Item.ViewProfile -> store.accept(GroupInfoStore.Intent.OpenPrivate(member.id, profile = true))
             Item.MessagePrivately -> store.accept(GroupInfoStore.Intent.OpenPrivate(member.id, profile = false))
             Item.Remove -> dialogs.activate(DialogConfig.Remove(member.id.value, member.name.nickname))
-            // Not asked first: they can be invited again.
-            Item.CancelInvitation -> store.accept(GroupInfoStore.Intent.CancelInvitation(member.id))
+            // Not asked first: they can be invited again. The sheet shows them as they were, and who has joined meanwhile is removed.
+            Item.CancelInvitation ->
+                if (hasJoined(member.id)) onItem(member, Item.Remove) else store.accept(GroupInfoStore.Intent.CancelInvitation(member.id))
             Item.Block -> dialogs.activate(DialogConfig.Block(member.id.value, member.name.nickname))
             Item.Unblock -> store.accept(GroupInfoStore.Intent.Unblock(member.id))
         }
     }
+
+    private fun hasJoined(id: PeerId) = store.state.group?.members.orEmpty().any { it.peer.id == id && it.joined }
 
     private fun sheet(config: SheetConfig, context: ComponentContext): Sheet = when (config) {
         is SheetConfig.Member -> {

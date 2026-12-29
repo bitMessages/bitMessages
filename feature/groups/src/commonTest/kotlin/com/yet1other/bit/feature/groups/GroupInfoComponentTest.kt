@@ -236,6 +236,19 @@ class GroupInfoComponentTest {
     }
 
     @Test
+    fun whoJoinsWhileTheirSheetIsOpenIsNotRemovedWithoutAQuestion() {
+        val before = group(yours = true)
+        groups.group.value = before
+        val page = page()
+        page.onMemberClicked(nino.id)
+        val sheet = assertIs<Sheet.Member>(page.sheetSlot.value.child?.instance).component
+        groups.group.value = before.copy(members = before.members.map { if (it.peer.id == nino.id) it.copy(joined = true) else it })
+        sheet.onItemClicked(Item.CancelInvitation)
+        assertEquals(emptyList(), groups.calls)
+        assertIs<Dialog.Remove>(page.dialogSlot.value.child?.instance)
+    }
+
+    @Test
     fun nobodyIsTheCreatorOfAGroupItsCreatorLeft() {
         groups.group.value = group(yours = false).let { it.copy(members = it.members.drop(1), creatorWhoLeft = sam) }
         val page = page()
