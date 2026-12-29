@@ -24,7 +24,7 @@ import com.yet1other.bit.messaging.group.u32At
 import kotlinx.io.Buffer
 import kotlinx.io.readByteArray
 
-/** Between two members of a group, inside their session (docs/drafts/2026-12-27-group-packets.md §5). None of them prints what it has. */
+/** Between two members of a group, inside their session (docs/architecture/05-group-packets.md §5). None of them prints what it has. */
 sealed interface GroupPayload : InnerPayload {
 
     /** The whole list and the key of the epoch, from the creator. Asks Join or Decline, unless this phone is in the group. */
@@ -34,6 +34,7 @@ sealed interface GroupPayload : InnerPayload {
         val revision: Long,
         val epoch: Long,
         val name: String,
+        val avatar: Int,
         val key: ByteArray,
         val people: List<GroupPerson>,
         val signature: ByteArray,
@@ -41,7 +42,7 @@ sealed interface GroupPayload : InnerPayload {
         val joined: Set<Int>,
     ) : GroupPayload
 
-    /** A newer list as the difference to revision [base]. Without [base] and [key]: you are out. [key] only for a new epoch, [name] only for a new name. */
+    /** A newer list as the difference to revision [base]. Without [base] and [key]: you are out. [key] only for a new epoch, [name] and [avatar] only when they may be new. */
     class KeyUpdate(
         val eventId: MessageId,
         val groupId: ByteArray,
@@ -53,6 +54,7 @@ sealed interface GroupPayload : InnerPayload {
         val base: Long? = null,
         val key: ByteArray? = null,
         val name: String? = null,
+        val avatar: Int? = null,
         val added: List<GroupPerson> = emptyList(),
         val removed: Set<Int> = emptySet(),
         val joined: Set<Int> = emptySet(),
@@ -89,6 +91,7 @@ sealed interface GroupPayload : InnerPayload {
         private const val T_MORE_PEOPLE = 0x07
         private const val T_SIGNATURE = 0x88
         private const val T_JOINED = 0x09
+        private const val T_AVATAR = 0x8A
         private const val T_KEY_CHECK = 0x84
         private const val T_LIST_HASH = 0x85
         private const val T_UPDATE_SIGNATURE = 0x86
@@ -98,6 +101,7 @@ sealed interface GroupPayload : InnerPayload {
         private const val T_ADDED = 0x0A
         private const val T_REMOVED = 0x0B
         private const val T_UPDATE_JOINED = 0x0C
+        private const val T_NEW_AVATAR = 0x0D
         private const val T_SYNC_GROUP = 0x81
         private const val T_FLAGS = 0x82
         private const val T_EPOCHS = 0x83
@@ -114,12 +118,12 @@ sealed interface GroupPayload : InnerPayload {
 
         private val inviteLimits = mapOf(
             T_EVENT to 16, T_GROUP to GroupIds.NONCE_SIZE, T_NUMBERS to 8, T_NAME to GroupLimits.MAX_NAME_BYTES, T_KEY to GroupEpochKeys.KEY_SIZE,
-            T_PEOPLE to PEOPLE_BYTES, T_MORE_PEOPLE to PEOPLE_BYTES, T_SIGNATURE to Ed25519.SIGNATURE_SIZE, T_JOINED to BITMAP,
+            T_PEOPLE to PEOPLE_BYTES, T_MORE_PEOPLE to PEOPLE_BYTES, T_SIGNATURE to Ed25519.SIGNATURE_SIZE, T_JOINED to BITMAP, T_AVATAR to GroupList.AVATAR_SIZE,
         )
         private val updateLimits = mapOf(
             T_EVENT to 16, T_GROUP to 16, T_NUMBERS to 8, T_KEY_CHECK to GroupEpochKeys.KEY_CHECK_SIZE, T_LIST_HASH to Sha256.SIZE,
             T_UPDATE_SIGNATURE to Ed25519.SIGNATURE_SIZE, T_BASE to 4, T_NEW_KEY to GroupEpochKeys.KEY_SIZE, T_NEW_NAME to GroupLimits.MAX_NAME_BYTES,
-            T_ADDED to PEOPLE_BYTES, T_REMOVED to INDICES, T_UPDATE_JOINED to BITMAP,
+            T_ADDED to PEOPLE_BYTES, T_REMOVED to INDICES, T_UPDATE_JOINED to BITMAP, T_NEW_AVATAR to GroupList.AVATAR_SIZE,
         )
         private val inventoryLimits = mapOf(T_SYNC_GROUP to 16, T_FLAGS to 1, T_EPOCHS to EPOCHS_BYTES)
         private val dataLimits = mapOf(T_PACKETS to MAX_DATA_BYTES)
@@ -135,7 +139,7 @@ sealed interface GroupPayload : InnerPayload {
                     tlv.put(T_EVENT, payload.eventId.toBytes()).put(T_GROUP, payload.nonce).put(T_NUMBERS, u32(payload.revision) + u32(payload.epoch))
                         .put(T_NAME, payload.name.encodeToByteArray()).put(T_KEY, payload.key).put(T_PEOPLE, GroupList.encode(payload.people.take(PEOPLE_IN_ONE)))
                     if (payload.people.size > PEOPLE_IN_ONE) tlv.put(T_MORE_PEOPLE, GroupList.encode(payload.people.drop(PEOPLE_IN_ONE)))
-                    tlv.put(T_SIGNATURE, payload.signature).put(T_JOINED, bitmap(payload.joined))
+                    tlv.put(T_SIGNATURE, payload.signature).put(T_JOINED, bitmap(payload.joined)).put(T_AVATAR, GroupList.avatarBytes(payload.avatar))
                     INVITE
                 }
                 is KeyUpdate -> {
@@ -147,6 +151,7 @@ sealed interface GroupPayload : InnerPayload {
                     if (payload.added.isNotEmpty()) tlv.put(T_ADDED, GroupList.encode(payload.added))
                     if (payload.removed.isNotEmpty()) tlv.put(T_REMOVED, payload.removed.map { it.toByte() }.toByteArray())
                     if (payload.joined.isNotEmpty()) tlv.put(T_UPDATE_JOINED, bitmap(payload.joined))
+                    payload.avatar?.let { tlv.put(T_NEW_AVATAR, GroupList.avatarBytes(it)) }
                     KEY_UPDATE
                 }
                 is Inventory -> {
@@ -183,6 +188,7 @@ sealed interface GroupPayload : InnerPayload {
                     revision = all.exact(T_NUMBERS, 8).u32At(0),
                     epoch = all.exact(T_NUMBERS, 8).u32At(4),
                     name = name(all[T_NAME] ?: malformed("no name")),
+                    avatar = GroupList.avatar(all.exact(T_AVATAR, GroupList.AVATAR_SIZE)),
                     key = all.exact(T_KEY, GroupEpochKeys.KEY_SIZE),
                     people = people(all[T_PEOPLE] ?: malformed("no people")) + more,
                     signature = all.exact(T_SIGNATURE, Ed25519.SIGNATURE_SIZE),
@@ -204,6 +210,7 @@ sealed interface GroupPayload : InnerPayload {
                     base = all.optional(T_BASE, 4)?.u32At(0),
                     key = all.optional(T_NEW_KEY, GroupEpochKeys.KEY_SIZE),
                     name = all[T_NEW_NAME]?.let(::name),
+                    avatar = all.optional(T_NEW_AVATAR, GroupList.AVATAR_SIZE)?.let(GroupList::avatar),
                     added = all[T_ADDED]?.let(::people).orEmpty(),
                     removed = removed.toSet(),
                     joined = all[T_UPDATE_JOINED]?.let(::indices).orEmpty(),

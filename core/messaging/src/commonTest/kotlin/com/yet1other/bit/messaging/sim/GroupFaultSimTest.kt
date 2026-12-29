@@ -306,9 +306,9 @@ class GroupFaultSimTest {
         val key = ByteArray(32) { 7 }
         val check = GroupEpochKeys.of(row.group_id, 2, key).keyCheck
         suspend fun invite(people: List<GroupPerson>, signature: ByteArray) =
-            liar.sessions.send(b.self, InnerPayload.encode(GroupPayload.Invite(MessageId.of(ByteArray(16)), row.nonce, 2, 2, "Mine", key, people, signature, setOf(0))))
+            liar.sessions.send(b.self, InnerPayload.encode(GroupPayload.Invite(MessageId.of(ByteArray(16)), row.nonce, 2, 2, "Mine", 1, key, people, signature, setOf(0))))
         invite(people, ByteArray(64))
-        val list = GroupList("Mine", 2, 2, people)
+        val list = GroupList("Mine", 1, 2, 2, people)
         val signed = list.sign(liar.epochs().own.signing.privateKey, row.group_id, check)
         invite(people, signed)
         invite(people.filter { it.index != 1 }, signed)

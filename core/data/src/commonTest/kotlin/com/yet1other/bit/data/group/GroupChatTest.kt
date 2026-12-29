@@ -4,17 +4,16 @@ import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.common.bytes.toHex
 import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.common.state.WallClock
+import com.yet1other.bit.crypto.KeyPair
+import com.yet1other.bit.data.NoFiles
 import com.yet1other.bit.data.chat.DefaultChatDraftRepository
 import com.yet1other.bit.data.chat.DefaultChatRepository
 import com.yet1other.bit.data.chat.history.DefaultChatHistoryRepository
 import com.yet1other.bit.data.live.NoLiveChat
 import com.yet1other.bit.data.live.NoMessaging
 import com.yet1other.bit.data.saved.DefaultSavedMessagesRepository
-import com.yet1other.bit.data.NoFiles
 import com.yet1other.bit.data.settings.FakeSettingsRepository
 import com.yet1other.bit.data.space
-import com.yet1other.bit.crypto.KeyPair
-import com.yet1other.bit.database.peer.AnnouncedPeer
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.chat.ProvenPeer
 import com.yet1other.bit.database.di.DatabaseDaos
@@ -28,6 +27,7 @@ import com.yet1other.bit.database.group.LinePerson
 import com.yet1other.bit.database.group.NewGroupLine
 import com.yet1other.bit.database.group.NewGroupPacket
 import com.yet1other.bit.database.group.NewGroupText
+import com.yet1other.bit.database.peer.AnnouncedPeer
 import com.yet1other.bit.domain.audio.EncodedVoice
 import com.yet1other.bit.domain.chat.ChatDraft
 import com.yet1other.bit.domain.chat.ChatId
@@ -47,6 +47,8 @@ import com.yet1other.bit.domain.group.GroupCandidate
 import com.yet1other.bit.domain.group.GroupChangeResult
 import com.yet1other.bit.domain.group.GroupDelivery
 import com.yet1other.bit.domain.group.GroupMembership
+import com.yet1other.bit.domain.peer.Avatar
+import com.yet1other.bit.domain.peer.AvatarSeed
 import com.yet1other.bit.domain.peer.PeerId as DomainPeerId
 import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.protocol.PeerCapabilities
@@ -55,11 +57,6 @@ import com.yet1other.bit.transport.PeerId
 import com.yet1other.bit.vault.IdentityKeys
 import com.yet1other.bit.vault.KeyVault
 import com.yet1other.bit.vault.KeyVaultResult
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -69,6 +66,11 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
 
 /** A group as one more kind of chat, over a real database: every source that a private chat uses. This phone is index 0, "Me". */
 class GroupChatTest {
@@ -146,7 +148,7 @@ class GroupChatTest {
         assertEquals(1, row.unread)
         val summary = assertNotNull(row.group)
         assertEquals(listOf<Any>("Hike", 3, 1, GroupMembership.Member), listOf(summary.name, summary.members, summary.reachable, summary.membership))
-        assertEquals(3, summary.colorIndex, "203 mod 8")
+        assertEquals(Avatar.Shape(43, 26), summary.avatar, "nothing chosen: of the group's id")
         assertEquals("P2" to "text 1", row.lastMessage?.author?.nickname to row.lastMessage?.text)
         assertFalse(row.lastMessage!!.mine)
 
@@ -293,6 +295,38 @@ class GroupChatTest {
     }
 
     @Test
+    fun theAvatarTheCreatorChoseIsDrawnAndAnUnknownOneIsTheDefault() = groups {
+        val group = group()
+        val people = (0 until 3).map { GroupPerson(it, 1, fingerprint(it), ByteArray(32), ByteArray(32), "P$it") }
+        var revision = 1L
+        suspend fun chosen(seed: Int) {
+            val list = GroupListRow("Hike", ++revision, 1, ByteArray(32), ByteArray(8), people, me = 0, avatar = seed)
+            assertTrue(daos.groups.change(group.value, list, emptySet(), listOf(line(revision.toInt(), GroupMessageKind.AVATAR, by = 1, at = revision)), revision))
+        }
+        suspend fun drawn() = listOf(chats.chats().first().single().group, chats.chat(group).first()?.group, repository.group(group).first()?.summary).map { it?.avatar }.distinct().single()
+        for (avatar in listOf(Avatar.Emoji(4, 27), Avatar.Letter(3), Avatar.Shape(79, 0))) {
+            chosen(AvatarSeed.of(avatar).bits)
+            assertEquals(avatar, drawn())
+        }
+        // A later version, a color and an emoji this one does not have, and "nothing".
+        for (seed in listOf(0x40_0000, 0x00_001C, 0x10_5000, 0xFF_FFFF)) {
+            chosen(seed)
+            assertEquals(Avatar.Shape(43, 26), drawn())
+            assertEquals(seed.toLong(), daos.groups.byId(id(203))?.avatar, "as it came")
+        }
+        assertEquals(GroupEvent.AvatarChanged, (window(group).entries.last() as ChatNote.InGroup).what)
+    }
+
+    @Test
+    fun theChoiceGoesToTheEngineAsItsThreeBytes() = groups {
+        val group = group()
+        repository.setAvatar(group, Avatar.Emoji(5, 6))
+        repository.setAvatar(group, null)
+        repository.create("New", Avatar.Letter(2), emptySet())
+        assertEquals(listOf("avatar ${group.value} ${0x10_0506}", "avatar ${group.value} null", "create New 0 ${0x20_0002}"), engine.asked)
+    }
+
+    @Test
     fun aTextGoesToTheEngineOfTheGroups() = groups {
         val group = group()
         assertEquals(SendResult.Committed, chats.sendText(group, "hello", key(1)))
@@ -366,7 +400,7 @@ class GroupChatTest {
         repository.decline(group)
         assertEquals(listOf("add ${group.value} 2", "rename ${group.value} New", "join ${group.value}", "leave ${group.value}"), engine.asked)
         engine.refuses = NotStoredException(Exception())
-        assertEquals(CreateGroupResult.NotStored, repository.create("New", emptySet()))
+        assertEquals(CreateGroupResult.NotStored, repository.create("New", null, emptySet()))
         assertEquals(GroupChangeResult.NotStored, repository.remove(group, DomainPeerId(4)))
         assertFailsWith<NotStoredException> { repository.leave(group) }
     }

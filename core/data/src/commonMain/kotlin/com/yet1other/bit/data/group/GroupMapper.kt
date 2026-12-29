@@ -1,6 +1,7 @@
 package com.yet1other.bit.data.group
 
 import com.yet1other.bit.common.bytes.toHex
+import com.yet1other.bit.crypto.DefaultAvatar
 import com.yet1other.bit.data.peer.peerOf
 import com.yet1other.bit.data.peer.toDomain
 import com.yet1other.bit.database.Candidates
@@ -34,6 +35,8 @@ import com.yet1other.bit.domain.group.GroupMember
 import com.yet1other.bit.domain.group.GroupMembership
 import com.yet1other.bit.domain.group.GroupReceipt
 import com.yet1other.bit.domain.group.GroupSummary
+import com.yet1other.bit.domain.peer.Avatar
+import com.yet1other.bit.domain.peer.AvatarSeed
 import com.yet1other.bit.domain.peer.Peer
 import com.yet1other.bit.protocol.PeerCapabilities
 import com.yet1other.bit.transport.PeerId
@@ -64,7 +67,7 @@ internal fun GroupSummaries.toDomain(reachable: Int): ChatSummary {
         archived = archived == 1L,
         muted = muted == 1L,
         unread = unread.toInt(),
-        group = GroupSummary(name, members.toInt(), reachable, membershipOf(membership), colorOf(group_id)),
+        group = GroupSummary(name, members.toInt(), reachable, membershipOf(membership), groupAvatarOf(group_id, avatar, name)),
     )
 }
 
@@ -73,7 +76,7 @@ internal fun GroupHeader.toDomain(reachable: Int) = ChatHeader(
     kind = ChatKind.Group,
     nearby = reachable > 0,
     muted = muted == 1L,
-    group = GroupSummary(name, members.toInt(), reachable, membershipOf(membership), colorOf(group_id)),
+    group = GroupSummary(name, members.toInt(), reachable, membershipOf(membership), groupAvatarOf(group_id, avatar, name)),
 )
 
 /** The creator first, then by name. [own]: this phone; without it the list waits. */
@@ -85,7 +88,7 @@ internal fun groupOf(header: GroupHeader, members: List<MembersShown>, near: Set
         GroupMember(peer, you = row.you, creator = row.idx == 0L, joined = row.joined, reachable = row.you || PeerId.of(row.peer_id) in near)
     }
     return Group(
-        summary = GroupSummary(header.name, header.members.toInt(), shown.count { it.reachable && !it.you }, membershipOf(header.membership), colorOf(header.group_id)),
+        summary = GroupSummary(header.name, header.members.toInt(), shown.count { it.reachable && !it.you }, membershipOf(header.membership), groupAvatarOf(header.group_id, header.avatar, header.name)),
         yours = shown.any { it.you && it.creator },
         members = shown.sortedWith(compareByDescending<GroupMember> { it.creator }.thenBy { it.peer.nickname.orEmpty().lowercase() }.thenBy { it.peer.id.value }),
     )
@@ -107,8 +110,9 @@ internal fun Candidates.toDomain(near: Set<PeerId>, members: Set<PeerId>): Group
     )
 }
 
-/** [Peer.colorIndex] is made the same way. */
-private fun colorOf(groupId: ByteArray): Int = groupId[0].toInt() and 7
+/** What this build can draw of the [seed] in the list, else the default of the group (ADR-055 §9). */
+private fun groupAvatarOf(groupId: ByteArray, seed: Long, name: String): Avatar =
+    AvatarSeed(seed.toInt()).avatarOrNull(name) ?: checkNotNull(AvatarSeed(DefaultAvatar.groupSeed(groupId)).avatarOrNull(name)) { "the default avatar is always a shape" }
 
 private fun membershipOf(state: String): GroupMembership = when (state) {
     GroupState.INVITED -> GroupMembership.Invited
@@ -146,6 +150,7 @@ internal fun GroupMessagesBetween.toDomain(people: List<LinePeopleBetween>, own:
     val what = when (kind) {
         GroupMessageKind.CREATED -> GroupEvent.Created(body)
         GroupMessageKind.RENAMED -> GroupEvent.Renamed(body)
+        GroupMessageKind.AVATAR -> GroupEvent.AvatarChanged
         GroupMessageKind.JOINED -> GroupEvent.Joined
         GroupMessageKind.LEFT -> GroupEvent.Left
         GroupMessageKind.INVITED -> GroupEvent.Invited(people.mapNotNull { it.toPeer() ?: own })

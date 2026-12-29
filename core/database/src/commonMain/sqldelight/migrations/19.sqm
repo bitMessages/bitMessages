@@ -7,6 +7,7 @@ CREATE TABLE group_chat (
     nonce BLOB NOT NULL,
     membership TEXT NOT NULL,
     name TEXT NOT NULL,
+    avatar INTEGER NOT NULL,
     revision INTEGER NOT NULL,
     epoch INTEGER NOT NULL,
     list_hash BLOB NOT NULL,
@@ -15,7 +16,8 @@ CREATE TABLE group_chat (
     unseen INTEGER NOT NULL DEFAULT 0,
     CHECK (membership IN ('INVITED', 'MEMBER', 'REMOVED')),
     CHECK (length(group_id) = 16),
-    CHECK (length(nonce) = 16)
+    CHECK (length(nonce) = 16),
+    CHECK (avatar BETWEEN 0 AND 16777215)
 );
 
 CREATE TABLE group_epoch (
@@ -77,7 +79,7 @@ CREATE TABLE group_message (
     reply_to BLOB,
     status TEXT NOT NULL,
     unread INTEGER NOT NULL DEFAULT 0,
-    CHECK (kind IN ('TEXT', 'UNKNOWN', 'CREATED', 'INVITED', 'REMOVED', 'RENAMED', 'JOINED', 'LEFT')),
+    CHECK (kind IN ('TEXT', 'UNKNOWN', 'CREATED', 'INVITED', 'REMOVED', 'RENAMED', 'AVATAR', 'JOINED', 'LEFT')),
     CHECK (status IN ('QUEUED', 'SENT', 'RECEIVED')),
     CHECK (sender IS NULL OR length(sender) = 16),
     CHECK (unread = 0 OR (sender IS NOT NULL AND kind IN ('TEXT', 'UNKNOWN')))

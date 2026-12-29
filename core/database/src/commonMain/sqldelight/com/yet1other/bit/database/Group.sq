@@ -2,6 +2,7 @@
 -- they are in the key store, one entry for each group_epoch with has_keys = 1.
 
 -- nonce: with the creator's fingerprint it gives the group_id. revision, epoch, list_hash and key_check: of the newest list this phone took.
+-- avatar: the 3 bytes of the list as they came (ADR-055 §3), also when this version cannot draw them; 16777215: nothing chosen.
 -- membership INVITED: the question is open, no message shows. REMOVED: the creator took this phone out; what is here stays to read.
 -- asked_epoch: this phone was in the group before the open question, which began with this epoch; Decline goes back to what was before it.
 -- unseen: the question counts as one unread message until the chat was opened.
@@ -11,6 +12,7 @@ CREATE TABLE group_chat (
     nonce BLOB NOT NULL,
     membership TEXT NOT NULL,
     name TEXT NOT NULL,
+    avatar INTEGER NOT NULL,
     revision INTEGER NOT NULL,
     epoch INTEGER NOT NULL,
     list_hash BLOB NOT NULL,
@@ -19,7 +21,8 @@ CREATE TABLE group_chat (
     unseen INTEGER NOT NULL DEFAULT 0,
     CHECK (membership IN ('INVITED', 'MEMBER', 'REMOVED')),
     CHECK (length(group_id) = 16),
-    CHECK (length(nonce) = 16)
+    CHECK (length(nonce) = 16),
+    CHECK (avatar BETWEEN 0 AND 16777215)
 );
 
 -- An epoch this phone had the key of. me: this phone's index in it. state_counter: the last own counter of the state chain, so that a key
@@ -76,7 +79,7 @@ CREATE TABLE group_member (
 CREATE INDEX group_member_peer ON group_member(peer_id);
 
 -- sender: the author's fingerprint (its first 16 B) as in live_message; NULL: you. counter: of its first part in `epoch`; parts: how many.
--- message_id: computed from the group, the epoch, the author and the counter (draft §1), so it is the same on every phone.
+-- message_id: computed from the group, the epoch, the author and the counter (05-group-packets §1), so it is the same on every phone.
 -- kind: TEXT; UNKNOWN, content a later version sent; else a line about the group, where sender is who did it, body the name in CREATED and RENAMED, and
 -- the people of INVITED and REMOVED are in group_line_person. status is of your own: QUEUED until a link took it. "Delivered" is counted, not stored.
 CREATE TABLE group_message (
@@ -95,7 +98,7 @@ CREATE TABLE group_message (
     reply_to BLOB,
     status TEXT NOT NULL,
     unread INTEGER NOT NULL DEFAULT 0,
-    CHECK (kind IN ('TEXT', 'UNKNOWN', 'CREATED', 'INVITED', 'REMOVED', 'RENAMED', 'JOINED', 'LEFT')),
+    CHECK (kind IN ('TEXT', 'UNKNOWN', 'CREATED', 'INVITED', 'REMOVED', 'RENAMED', 'AVATAR', 'JOINED', 'LEFT')),
     CHECK (status IN ('QUEUED', 'SENT', 'RECEIVED')),
     CHECK (sender IS NULL OR length(sender) = 16),
     CHECK (unread = 0 OR (sender IS NOT NULL AND kind IN ('TEXT', 'UNKNOWN')))
@@ -170,7 +173,7 @@ lastChatId:
 SELECT chat_id FROM chat ORDER BY chat_id DESC LIMIT 1;
 
 insertGroup:
-INSERT INTO group_chat(chat_id, group_id, nonce, membership, name, revision, epoch, list_hash, key_check, unseen) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+INSERT INTO group_chat(chat_id, group_id, nonce, membership, name, avatar, revision, epoch, list_hash, key_check, unseen) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 groupOf:
 SELECT * FROM group_chat WHERE chat_id = ?;
@@ -185,7 +188,7 @@ isGroup:
 SELECT EXISTS (SELECT 1 FROM group_chat WHERE chat_id = ?);
 
 setList:
-UPDATE group_chat SET name = ?, revision = ?, epoch = ?, list_hash = ?, key_check = ? WHERE chat_id = ?;
+UPDATE group_chat SET name = ?, avatar = ?, revision = ?, epoch = ?, list_hash = ?, key_check = ? WHERE chat_id = ?;
 
 setMembership:
 UPDATE group_chat SET membership = ? WHERE chat_id = ?;
@@ -357,7 +360,7 @@ SELECT EXISTS (SELECT 1 FROM group_member m JOIN group_chat g ON g.chat_id = m.c
 -- Rows of Chats and the header
 
 groupSummaries:
-SELECT c.chat_id, c.last_activity, c.pinned, c.archived, c.muted, g.group_id, g.name, g.membership,
+SELECT c.chat_id, c.last_activity, c.pinned, c.archived, c.muted, g.group_id, g.name, g.avatar, g.membership,
        (SELECT count(*) FROM group_member n WHERE n.chat_id = c.chat_id AND n.epoch_to IS NULL AND n.left_epoch IS NULL) AS members,
        CASE WHEN g.membership = 'INVITED' THEN g.unseen ELSE
        (SELECT count(*) FROM group_message u WHERE u.chat_id = c.chat_id AND u.unread = 1 AND (u.sender IS NULL OR substr(u.sender, 1, 8) NOT IN (SELECT peer_id FROM blocked_peer))) END AS unread,
@@ -386,7 +389,7 @@ LEFT JOIN chat pc ON pc.peer_id = p.peer_id
 ORDER BY c.last_activity DESC, c.chat_id DESC;
 
 groupHeader:
-SELECT c.chat_id, c.muted, g.group_id, g.name, g.membership,
+SELECT c.chat_id, c.muted, g.group_id, g.name, g.avatar, g.membership,
        (SELECT count(*) FROM group_member n WHERE n.chat_id = c.chat_id AND n.epoch_to IS NULL AND n.left_epoch IS NULL) AS members
 FROM group_chat g JOIN chat c ON c.chat_id = g.chat_id WHERE g.chat_id = ?;
 

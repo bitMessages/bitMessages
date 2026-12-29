@@ -18,6 +18,7 @@ object GroupMessageKind {
     const val INVITED = "INVITED"
     const val REMOVED = "REMOVED"
     const val RENAMED = "RENAMED"
+    const val AVATAR = "AVATAR"
     const val JOINED = "JOINED"
     const val LEFT = "LEFT"
 }
@@ -38,7 +39,7 @@ class GroupPerson(
     val nickname: String,
 )
 
-/** A list whose signature was checked. [me]: this phone's index in it. */
+/** A list whose signature was checked. [me]: this phone's index in it. [avatar]: 3 bytes, as they came. */
 class GroupListRow(
     val name: String,
     val revision: Long,
@@ -47,7 +48,13 @@ class GroupListRow(
     val keyCheck: ByteArray,
     val people: List<GroupPerson>,
     val me: Int,
-)
+    val avatar: Int = NO_AVATAR,
+) {
+    companion object {
+        /** FF FF FF: the creator chose none, and every phone draws the one made from the group's id. */
+        const val NO_AVATAR = 0xFF_FFFF
+    }
+}
 
 /** A line about the group. [sender]: the 16 bytes of who did it, null for you. [body]: the name, in CREATED and RENAMED. */
 class NewGroupLine(

@@ -27,7 +27,7 @@ import com.yet1other.bit.transport.PeerId
 import kotlin.concurrent.Volatile
 
 /**
- * The lists of the groups and their keys (docs/drafts/2026-12-27-group-packets.md §4 to §6): what the creator changes and tells each member, and what a member takes from
+ * The lists of the groups and their keys (docs/architecture/05-group-packets.md §4 to §6): what the creator changes and tells each member, and what a member takes from
  * the creator. Called in the turn of the engine.
  */
 internal class GroupLists(
@@ -75,7 +75,7 @@ internal class GroupLists(
 
     // --- the creator -------------------------------------------------------------------------------------
 
-    suspend fun create(rawName: String, members: Set<PeerId>): CreateGroupResult {
+    suspend fun create(rawName: String, members: Set<PeerId>, avatar: Int?): CreateGroupResult {
         val name = GroupLimits.normalizeName(rawName) ?: return CreateGroupResult.Invalid
         val others = if (members.size < GroupLimits.MAX_MEMBERS) newPeople(members, since = 1, 1..members.size) else null
         if (others == null) return CreateGroupResult.Invalid
@@ -83,7 +83,7 @@ internal class GroupLists(
         val me = GroupPerson(0, 1, own.fingerprint, own.noiseStatic.publicKey, own.signing.publicKey, Nickname.announced(nickname()))
         val nonce = on.random.next(GroupIds.NONCE_SIZE)
         val groupId = GroupIds.groupId(own.fingerprint, nonce)
-        val list = GroupList(name, revision = 1, epoch = 1, listOf(me) + others)
+        val list = GroupList(name, avatar ?: GroupListRow.NO_AVATAR, revision = 1, epoch = 1, listOf(me) + others)
         val key = on.random.next(GroupEpochKeys.KEY_SIZE)
         val keys = GroupEpochKeys.of(groupId, 1, key)
         val lines = listOfNotNull(line(GroupMessageKind.CREATED, body = name), invited(others))
@@ -118,12 +118,24 @@ internal class GroupLists(
     suspend fun rename(chatId: Long, rawName: String): GroupChangeResult {
         val group = mine(chatId) ?: return GroupChangeResult.NotAllowed
         val name = GroupLimits.normalizeName(rawName) ?: return GroupChangeResult.Invalid
-        if (name == group.row.name) return GroupChangeResult.Done
-        val list = GroupList(name, group.row.revision + 1, group.row.epoch, group.people.map { it.person() })
-        check(on.rows.change(chatId, list.row(group.row.key_check, me = 0), emptySet(), listOf(line(GroupMessageKind.RENAMED, body = name)), on.wall.nowEpochMs()))
-        epochs.refresh(chatId)
-        on.soon(GroupJob.Tell(chatId), 0)
+        if (name != group.row.name) redraw(group, name, group.row.avatar.toInt(), line(GroupMessageKind.RENAMED, body = name))
         return GroupChangeResult.Done
+    }
+
+    /** [avatar]: 3 bytes; null: back to the one of the group's id. */
+    suspend fun setAvatar(chatId: Long, avatar: Int?): GroupChangeResult {
+        val group = mine(chatId) ?: return GroupChangeResult.NotAllowed
+        val bits = avatar ?: GroupListRow.NO_AVATAR
+        if (bits.toLong() != group.row.avatar) redraw(group, group.row.name, bits, line(GroupMessageKind.AVATAR))
+        return GroupChangeResult.Done
+    }
+
+    /** A new revision in the same epoch. */
+    private suspend fun redraw(group: GroupNow, name: String, avatar: Int, line: NewGroupLine) {
+        val list = GroupList(name, avatar, group.row.revision + 1, group.row.epoch, group.people.map { it.person() })
+        check(on.rows.change(group.chatId, list.row(group.row.key_check, me = 0), emptySet(), listOf(line), on.wall.nowEpochMs()))
+        epochs.refresh(group.chatId)
+        on.soon(GroupJob.Tell(group.chatId), 0)
     }
 
     private fun mine(chatId: Long): GroupNow? = epochs.group(chatId)?.takeIf { it.isMine && it.isMember }
@@ -156,7 +168,7 @@ internal class GroupLists(
 
     /** A new epoch with a key of its own. [ahead]: more than one step, to get past numbers an older self used. */
     private suspend fun change(group: GroupNow, people: List<GroupPerson>, lines: List<NewGroupLine>, ahead: Long = 0) {
-        val list = GroupList(group.row.name, group.row.revision + 1 + ahead, group.row.epoch + 1 + ahead, people.sortedBy { it.index })
+        val list = GroupList(group.row.name, group.row.avatar.toInt(), group.row.revision + 1 + ahead, group.row.epoch + 1 + ahead, people.sortedBy { it.index })
         val key = on.random.next(GroupEpochKeys.KEY_SIZE)
         val keys = GroupEpochKeys.of(group.row.group_id, list.epoch, key)
         val done = epochs.create(group.row.group_id, keys, list.epoch, list.people, me = 0, key = key) {
@@ -269,7 +281,7 @@ internal class GroupLists(
     private suspend fun message(group: GroupNow, epoch: GroupEpoch, person: Group_member, told: Telling, isOut: Boolean): GroupPayload {
         val row = group.row
         val people = group.people.map { it.person() }
-        val signature = GroupList(row.name, row.revision, row.epoch, people).sign(epochs.own.signing.privateKey, row.group_id, row.key_check)
+        val signature = GroupList(row.name, row.avatar.toInt(), row.revision, row.epoch, people).sign(epochs.own.signing.privateKey, row.group_id, row.key_check)
         val joined = group.people.filter { it.joined_epoch != null }.mapTo(HashSet()) { it.idx.toInt() }
         if (isOut) return GroupPayload.KeyUpdate(told.eventId, row.group_id, row.revision, row.epoch, row.key_check, row.list_hash, signature)
         val base = person.has_revision
@@ -278,12 +290,13 @@ internal class GroupLists(
         val now = group.people.mapTo(HashSet()) { it.idx to it.since }
         val added = group.people.filter { (it.idx to it.since) !in stay }
         if (before.isEmpty() || added.size > GroupPayload.MAX_ADDED) {
-            return GroupPayload.Invite(told.eventId, row.nonce, row.revision, row.epoch, row.name, checkNotNull(epoch.key), people, signature, joined)
+            return GroupPayload.Invite(told.eventId, row.nonce, row.revision, row.epoch, row.name, row.avatar.toInt(), checkNotNull(epoch.key), people, signature, joined)
         }
         return GroupPayload.KeyUpdate(
             told.eventId, row.group_id, row.revision, row.epoch, row.key_check, row.list_hash, signature, base,
             key = if (base < epoch.revision) checkNotNull(epoch.key) else null,
             name = row.name,
+            avatar = row.avatar.toInt(),
             added = added.map { it.person() },
             removed = before.filter { (it.idx to it.since) !in now }.mapTo(HashSet()) { it.idx.toInt() },
             joined = joined,
@@ -349,7 +362,7 @@ internal class GroupLists(
     suspend fun invited(from: PeerId, invite: GroupPayload.Invite) {
         val creator = on.run?.session?.establishedPeer(from) ?: return
         val own = epochs.own.fingerprint
-        val list = GroupList(invite.name, invite.revision, invite.epoch, invite.people)
+        val list = GroupList(invite.name, invite.avatar, invite.revision, invite.epoch, invite.people)
         val groupId = GroupIds.groupId(creator.fingerprint, invite.nonce)
         val me = invite.people.firstOrNull { it.fingerprint.contentEquals(own) }
         val keys = GroupEpochKeys.of(groupId, invite.epoch, invite.key)
@@ -435,7 +448,7 @@ internal class GroupLists(
         if (update.revision == row.revision && !update.listHash.contentEquals(row.list_hash)) return doubt(from, group)
         if (update.revision <= row.revision || update.base != row.revision || row.membership == GroupState.REMOVED) return askWholeList(from, group)
         val stay = group.people.map { it.person() }.filter { it.index !in update.removed }
-        val list = GroupList(update.name ?: row.name, update.revision, update.epoch, (stay + update.added).sortedBy { it.index })
+        val list = GroupList(update.name ?: row.name, update.avatar ?: row.avatar.toInt(), update.revision, update.epoch, (stay + update.added).sortedBy { it.index })
         val keys = update.key?.let { GroupEpochKeys.of(update.groupId, update.epoch, it) }
         val fits = list.isSound && list.hash.contentEquals(update.listHash) && (keys?.keyCheck ?: row.key_check).contentEquals(update.keyCheck) &&
             (keys != null) == (update.epoch > row.epoch) && list.people.any { it.fingerprint.contentEquals(epochs.own.fingerprint) }
@@ -501,6 +514,7 @@ internal class GroupLists(
         return gone.map { line(GroupMessageKind.REMOVED, by, listOf(it.linePerson())) } + listOfNotNull(
             invited(new, by),
             line(GroupMessageKind.RENAMED, by, body = list.name).takeIf { list.name != group.row.name },
+            line(GroupMessageKind.AVATAR, by).takeIf { list.avatar.toLong() != group.row.avatar },
         )
     }
 
@@ -594,7 +608,7 @@ internal class GroupLists(
 
     private fun Group_member.person() = GroupPerson(idx.toInt(), since, fingerprint, noise_key, signing_key, nickname)
 
-    private fun GroupList.row(keyCheck: ByteArray, me: Int) = GroupListRow(name, revision, epoch, hash, keyCheck, people, me)
+    private fun GroupList.row(keyCheck: ByteArray, me: Int) = GroupListRow(name, revision, epoch, hash, keyCheck, people, me, avatar)
 
     /** Whether this phone joined only it knows. */
     private fun Set<Int>.inList(list: GroupList, me: Int): Set<Int> = list.people.mapTo(HashSet()) { it.index }.also { it.retainAll(this) } - me
