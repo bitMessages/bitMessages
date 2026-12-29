@@ -147,7 +147,7 @@ class WipeStepsTest {
 
         /** [key] does not show its bytes: it is the one that [keys] gave last. */
         override fun version(key: DatabaseKey) =
-            if (keys.given.contentEquals(encryptedWith)) StoredVersion.Found(AppDatabase.Schema.version) else StoredVersion.Unreadable
+            if (!plaintext && keys.given.contentEquals(encryptedWith)) StoredVersion.Found(AppDatabase.Schema.version) else StoredVersion.Unreadable
     }
     private val databases = DatabaseSwitch()
     private val marker = MemoryMarker()
