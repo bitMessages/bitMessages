@@ -9,10 +9,12 @@ import com.arkivanov.essenty.backhandler.BackHandlerOwner
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.groups.info.GroupInfoComponent
+import com.yet1other.bit.feature.groups.invitation.InvitationComponent
 import com.yet1other.bit.feature.groups.leave.LeaveGroupComponent
 import com.yet1other.bit.feature.profile.ProfileComponent
 import com.yet1other.bit.feature.tab.chats.ChatsComponent
 import com.yet1other.bit.feature.tab.main.search.SearchComponent
+import com.yet1other.bit.feature.tab.main.tab.TabComponent
 
 /**
  * The Chats tab: the chat list (C2) in the main panel, the open chat (C3, C5, C16) in details and the peer's
@@ -31,13 +33,19 @@ interface ChatsPanelComponent : BackHandlerOwner {
     /** "Leave Camp B?" */
     val dialogSlot: Value<ChildSlot<*, LeaveGroupComponent>>
 
+    /** An invitation to a group (ADR-061): a sheet over the list. Join opens the chat. */
+    val invitationSlot: Value<ChildSlot<*, InvitationComponent>>
+
     fun setMode(mode: ChildPanelsMode)
 
     /** Closes the profile or the group's page when one is open, else the chat. A profile opened from a group's page leads back to it. */
     fun onBackClicked()
 
-    /** Shows the chat over the list (from another tab, a profile, a link in a running app); closes any profile. */
-    fun openChat(id: ChatId)
+    /**
+     * Shows the chat over the list (from another tab, a profile, a link in a running app); closes any profile. Of a chat you are
+     * [invited] to it shows the invitation, over the list and never over the chat itself.
+     */
+    fun openChat(id: ChatId, invited: Boolean = false)
 
     /** Shows the peer's profile over the open chat. */
     fun openProfile(chat: ChatId)
@@ -58,6 +66,6 @@ interface ChatsPanelComponent : BackHandlerOwner {
 
     /** [startChat] is open from the start, over the list (a link, ADR-057); null starts on the list. */
     fun interface Factory {
-        operator fun invoke(componentContext: ComponentContext, startChat: ChatId?): ChatsPanelComponent
+        operator fun invoke(componentContext: ComponentContext, startChat: TabComponent.StartChat?): ChatsPanelComponent
     }
 }

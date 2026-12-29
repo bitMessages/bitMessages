@@ -189,6 +189,18 @@ class ChatsComponentTest {
         assertNull(sheet())
     }
 
+    /** Also from the Archived page: a removed member who archived the chat can be invited again. */
+    @Test
+    fun aTapOnAnInvitationSaysThatItIsOne() {
+        val group = GroupSummary("Camp B", 1, 0, 0, GroupMembership.Invited, avatar = Avatar.Letter(3))
+        chats.value += ChatSummary(ChatId(3), "", nearby = false, lastMessage = null, lastActivity = at, group = group)
+        component.onChatClicked(ChatId(3))
+        chats.value = chats.value.map { if (it.id == ChatId(3)) it.copy(archived = true) else it }
+        component.onArchivedClicked()
+        assertIs<ChatsComponent.Page.Archive>(component.pageSlot.value.child?.instance).component.onChatClicked(ChatId(3))
+        assertEquals(List<Output>(2) { Output.OpenChat(ChatId(3), invited = true) }, outputs)
+    }
+
     @Test
     fun theQuestionBeforeLeavingIsTheParents() {
         chats.value += ChatSummary(ChatId(3), "", nearby = false, lastMessage = null, lastActivity = at, group = GroupSummary("Camp B", 1, 0, 0, GroupMembership.Member, avatar = Avatar.Letter(3)))

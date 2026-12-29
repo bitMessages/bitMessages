@@ -10,6 +10,7 @@ import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.peer.Peer
 import com.yet1other.bit.domain.peer.PeerId
 import com.yet1other.bit.domain.storage.NotStoredException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -20,6 +21,10 @@ internal class FakeGroupRepository : GroupRepository {
     var created: CreateGroupResult = CreateGroupResult.Created(ChatId(9))
     var changed: GroupChangeResult = GroupChangeResult.Done
     var fails = false
+    var joins = true
+
+    /** Holds an answer to an invitation until it is completed. */
+    var gate: CompletableDeferred<Unit>? = null
     var onLeave: () -> Unit = {}
     val calls = mutableListOf<String>()
 
@@ -31,8 +36,19 @@ internal class FakeGroupRepository : GroupRepository {
     override suspend fun rename(chat: ChatId, name: String): GroupChangeResult = changed.also { calls += "rename $name" }
     override suspend fun setAvatar(chat: ChatId, avatar: Avatar?): GroupChangeResult = changed.also { calls += "avatar $avatar" }
     override suspend fun sharesGroupWith(peer: PeerId): Boolean = error("not here")
-    override suspend fun join(chat: ChatId): Boolean = error("not here")
-    override suspend fun decline(chat: ChatId) = error("not here")
+
+    override suspend fun join(chat: ChatId): Boolean {
+        answer("join")
+        return joins
+    }
+
+    override suspend fun decline(chat: ChatId) = answer("decline")
+
+    private suspend fun answer(what: String) {
+        calls += what
+        gate?.await()
+        if (fails) throw NotStoredException(IllegalStateException())
+    }
 
     override suspend fun leave(chat: ChatId) {
         calls += "leave ${chat.value}"

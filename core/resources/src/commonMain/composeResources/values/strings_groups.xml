@@ -44,6 +44,8 @@
     <!-- The row on Chats -->
     <!-- 1: who asks, with their code. -->
     <string name="groups_row_invitation">%1$s invites you to a group</string>
+    <string name="groups_row_new">New</string>
+    <string name="groups_empty_hint">Members see your name and what you write.</string>
     <string name="groups_leave_action">Leave group</string>
     <string name="groups_delete_chat">Delete chat</string>
 
@@ -101,11 +103,12 @@
     <string name="groups_receipts_delivered">Has it</string>
 
     <!-- The invitation -->
-    <string name="groups_invitation_from">Invites you</string>
-    <string name="groups_invitation_note">Members see your name and what you write.</string>
+    <string name="groups_invitation_title">Invitation to %1$s</string>
+    <string name="groups_invitation_from">Invites you to this group</string>
+    <string name="groups_invitation_from_unverified">Invites you. You have not verified this person</string>
+    <string name="groups_invitation_note">If you join, the members see your name and avatar. You see what is written from the invitation on.</string>
     <string name="groups_join">Join</string>
     <string name="groups_decline">Decline</string>
-    <string name="groups_members_title">Members</string>
     <string name="groups_member_invited">Invited</string>
     <string name="groups_invitation_gone_title">The invitation was taken back</string>
     <string name="groups_invitation_gone_body">You cannot join this group now. You can be invited again.</string>

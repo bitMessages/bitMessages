@@ -281,7 +281,8 @@ interface ChatsComponent : BackHandlerOwner {
     }
 
     sealed interface Output {
-        data class OpenChat(val id: ChatId) : Output
+        /** [invited]: it is an invitation to a group that is not answered yet. */
+        data class OpenChat(val id: ChatId, val invited: Boolean = false) : Output
 
         /** "Leave Camp B?" */
         data class LeaveGroup(val id: ChatId) : Output

@@ -46,7 +46,6 @@ import com.yet1other.bit.feature.chat.dialog.delete.DeleteMessagesComponent
 import com.yet1other.bit.feature.chat.emoji.EmojiText
 import com.yet1other.bit.feature.chat.files.ChatFiles
 import com.yet1other.bit.feature.chat.files.FilePlace
-import com.yet1other.bit.feature.chat.invitation.InvitationComponent
 import com.yet1other.bit.feature.chat.mapper.captions
 import com.yet1other.bit.feature.chat.mapper.clockOf
 import com.yet1other.bit.feature.chat.mapper.fileBody
@@ -127,7 +126,6 @@ internal class DefaultChatComponent(
     private val sendFile: SendFileComponent.Factory,
     private val files: ChatFiles,
     private val blockPeer: BlockPeerComponent.Factory,
-    private val invitation: InvitationComponent.Factory,
     private val chat: ChatId,
     private val onOutput: (Output) -> Unit,
 ) : ChatComponent, ComponentContext by componentContext {
@@ -294,24 +292,6 @@ internal class DefaultChatComponent(
         childFactory = ::page,
     )
 
-    private val invitationNavigation = SlotNavigation<Unit>()
-
-    /** Not saved: the header of a restored chat says again whether there is one. */
-    override val invitationSlot: Value<ChildSlot<*, InvitationComponent>> = childSlot(
-        source = invitationNavigation,
-        serializer = null,
-        key = "InvitationSlot",
-        handleBackButton = false,
-        childFactory = { _, context -> invitation(context, chat, ::onInvitationOutput) },
-    )
-
-    private fun onInvitationOutput(output: InvitationComponent.Output) {
-        when (output) {
-            InvitationComponent.Output.Closed -> onOutput(Output.Back)
-            is InvitationComponent.Output.Block -> dialogNavigation.activate(DialogConfig.Block(output.person.id, output.person.name.nickname))
-        }
-    }
-
     /** Came before the header, so before it is known what this chat takes: the app may have been ended while the camera was open. */
     private var early = emptyList<PickedPhoto>()
     private var earlyFile: PickedFile? = null
@@ -319,15 +299,16 @@ internal class DefaultChatComponent(
     /** As the overlays that are open know it. */
     private var silent = false
 
+    /** The panel knows of the invitation and closes this chat for it. */
+    private var invited = false
+
     init {
         // After the page's slot, which it opens.
         val watch = store.asValue().subscribe { state ->
             if (state.header == null) return@subscribe
-            when (state.membership) {
-                GroupMembership.Invited -> invitationNavigation.activate(Unit)
-                GroupMembership.Member, GroupMembership.Removed -> invitationNavigation.dismiss()
-                // Without a header it was taken back while it is on the screen, and the invitation says so itself.
-                null -> Unit
+            if (state.membership == GroupMembership.Invited && !invited) {
+                invited = true
+                onOutput(Output.OpenInvitation(chat))
             }
             if (state.silent != silent) {
                 silent = state.silent
@@ -576,12 +557,8 @@ internal class DefaultChatComponent(
                 blockPeer(context, config.peer, config.nickname) { output ->
                     dialogNavigation.dismiss()
                     when (output) {
-                        BlockPeerComponent.Output.Blocked -> {
-                            // Nothing is told to somebody who is blocked, and the next invitation of theirs does not come.
-                            val invitation = invitationSlot.value.child?.instance
-                            if (invitation != null) invitation.onDeclineClicked() else if (config.peer != store.state.header?.peer?.id) {
-                                ownNotices.tryEmit(Notice.Blocked(config.peer, PeerName(config.nickname, config.peer.code)))
-                            }
+                        BlockPeerComponent.Output.Blocked -> if (config.peer != store.state.header?.peer?.id) {
+                            ownNotices.tryEmit(Notice.Blocked(config.peer, PeerName(config.nickname, config.peer.code)))
                         }
                         BlockPeerComponent.Output.NotSaved -> ownNotices.tryEmit(Notice.NotSaved)
                         BlockPeerComponent.Output.Cancelled -> Unit
@@ -1138,12 +1115,11 @@ internal class DefaultChatComponentFactory(
     private val sendFile: SendFileComponent.Factory,
     private val files: ChatFiles,
     private val blockPeer: BlockPeerComponent.Factory,
-    private val invitation: InvitationComponent.Factory,
 ) : ChatComponent.Factory {
     override fun invoke(componentContext: ComponentContext, chat: ChatId, onOutput: (Output) -> Unit): ChatComponent =
         DefaultChatComponent(
             componentContext, storeFactory, chats, wallClock, messageMenu, chatMenu, authorMenu, linkMenu, messageInfo, selectText, emojiPicker, emojiPanel, attachPanel, reactions,
-            deleteMessages, clearHistory, forward, recorder, photos, viewer, sendFile, files, blockPeer, invitation,
+            deleteMessages, clearHistory, forward, recorder, photos, viewer, sendFile, files, blockPeer,
             chat,
             onOutput,
         )

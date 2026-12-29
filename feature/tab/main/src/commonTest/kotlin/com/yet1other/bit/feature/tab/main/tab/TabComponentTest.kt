@@ -20,6 +20,7 @@ import com.yet1other.bit.domain.outbox.OutboxItem
 import com.yet1other.bit.domain.outbox.OutboxRepository
 import com.yet1other.bit.domain.outbox.SendAgainResult
 import com.yet1other.bit.domain.peer.PeerId
+import com.yet1other.bit.feature.groups.invitation.InvitationComponent
 import com.yet1other.bit.feature.groups.leave.LeaveGroupComponent
 import com.yet1other.bit.feature.tab.main.panel.chats.ChatsPanelComponent
 import com.yet1other.bit.feature.tab.main.panel.people.PeoplePanelComponent
@@ -54,7 +55,7 @@ class TabComponentTest {
     private val openedChats = mutableListOf<ChatId>()
 
     /** What each Chats tab was made with. */
-    private val startChats = mutableListOf<ChatId?>()
+    private val startChats = mutableListOf<TabComponent.StartChat?>()
     private var keeper = StateKeeperDispatcher()
     private var peopleOutput: ((PeoplePanelComponent.Output) -> Unit)? = null
     private var settingsOutput: ((SettingsPanelComponent.Output) -> Unit)? = null
@@ -80,7 +81,7 @@ class TabComponentTest {
         isAssertOnMainThreadEnabled = true
     }
 
-    private fun tabs(startChat: ChatId? = null, saved: SerializableContainer? = null): TabComponent {
+    private fun tabs(startChat: TabComponent.StartChat? = null, saved: SerializableContainer? = null): TabComponent {
         keeper = StateKeeperDispatcher(saved)
         val lifecycle = LifecycleRegistry().apply { resume() }
         return DefaultTabComponentFactory(
@@ -165,17 +166,17 @@ class TabComponentTest {
     /** A link on a cold start (ADR-057). */
     @Test
     fun aStartChatGoesToTheFirstChatsTabThroughItsFactory() {
-        val tabs = tabs(startChat = ChatId(9))
+        val tabs = tabs(startChat = TabComponent.StartChat(ChatId(9)))
 
         assertIs<TabComponent.MainChild.ChatsChild>(tabs.childStack.value.active.instance)
-        assertEquals(listOf<ChatId?>(ChatId(9)), startChats)
+        assertEquals(listOf<TabComponent.StartChat?>(TabComponent.StartChat(ChatId(9))), startChats)
         assertEquals(emptyList(), openedChats, "nothing is opened by a call")
         assertFalse(back.back(), "no tab under it")
     }
 
     @Test
     fun theChatsTabThatStartedOnAChatIsKeptWhenOpenedAgain() {
-        val tabs = tabs(startChat = ChatId(9))
+        val tabs = tabs(startChat = TabComponent.StartChat(ChatId(9)))
         val chats = (tabs.childStack.value.active.instance as TabComponent.MainChild.ChatsChild).component
         tabs.openPeople()
         tabs.openChat(ChatId(4))
@@ -188,16 +189,16 @@ class TabComponentTest {
 
     @Test
     fun aChatsTabMadeLaterStartsOnTheListAlsoAfterARestore() {
-        val tabs = tabs(startChat = ChatId(9))
+        val tabs = tabs(startChat = TabComponent.StartChat(ChatId(9)))
         tabs.openPeople()
         tabs.openChats()
         assertTrue(back.back(), "back takes the Chats tab away")
 
-        val restored = tabs(startChat = ChatId(9), saved = keeper.save())
+        val restored = tabs(startChat = TabComponent.StartChat(ChatId(9)), saved = keeper.save())
         assertIs<TabComponent.MainChild.PeopleChild>(restored.childStack.value.active.instance)
         restored.openChats()
 
-        assertEquals(listOf(ChatId(9), null), startChats)
+        assertEquals(listOf(TabComponent.StartChat(ChatId(9)), null), startChats)
     }
 
     @Test
@@ -286,11 +287,12 @@ class TabComponentTest {
         override val backHandler: BackHandler = BackDispatcher()
         override fun setMode(mode: ChildPanelsMode) = onMode(mode)
         override fun onBackClicked() = Unit
-        override fun openChat(id: ChatId) {
+        override fun openChat(id: ChatId, invited: Boolean) {
             opened += id
         }
         override fun openProfile(chat: ChatId) = Unit
         override val dialogSlot = MutableValue(ChildSlot<Any, LeaveGroupComponent>())
+        override val invitationSlot = MutableValue(ChildSlot<Any, InvitationComponent>())
     }
 
     private class FakePeople(

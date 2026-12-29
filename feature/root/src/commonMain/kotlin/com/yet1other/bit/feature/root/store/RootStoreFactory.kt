@@ -6,8 +6,10 @@ import com.arkivanov.mvikotlin.core.store.Store
 import com.arkivanov.mvikotlin.core.store.StoreFactory
 import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
 import com.yet1other.bit.common.Log
+import com.yet1other.bit.domain.chat.ChatHeader
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatRepository
+import com.yet1other.bit.domain.group.GroupMembership
 import com.yet1other.bit.domain.identity.IdentityRepository
 import com.yet1other.bit.domain.identity.IdentityState
 import com.yet1other.bit.domain.settings.AppearanceRepository
@@ -67,27 +69,29 @@ internal class RootStoreFactory(
                 is RootStore.Intent.CheckStartChat -> {
                     dispatch(RootStore.Msg.StartChatChecked(null))
                     check = scope.launch {
-                        val answer = RootStore.StartChat(intent.id, canOpenOnceReady(intent.id))
-                        dispatch(RootStore.Msg.StartChatChecked(answer))
+                        val chat = readOnceReady(intent.id)
+                        dispatch(RootStore.Msg.StartChatChecked(RootStore.StartChat(intent.id, canOpen = chat != null, invited = chat.isInvitation())))
                     }
                 }
                 is RootStore.Intent.OpenChat -> check = scope.launch {
-                    if (canOpen(intent.id)) publish(RootStore.Label.OpenChat(intent.id))
+                    readToOpen(intent.id)?.let { publish(RootStore.Label.OpenChat(intent.id, it.isInvitation())) }
                 }
             }
         }
 
         /** Reads the chat again when the phone was locked in between. */
         @OptIn(ExperimentalCoroutinesApi::class)
-        private suspend fun canOpenOnceReady(id: ChatId): Boolean =
-            identity.state.transformLatest<IdentityState, Boolean> { if (it is IdentityState.Ready) emit(canOpen(id)) }.first()
+        private suspend fun readOnceReady(id: ChatId): ChatHeader? =
+            identity.state.transformLatest<IdentityState, ChatHeader?> { if (it is IdentityState.Ready) emit(readToOpen(id)) }.first()
 
-        /** A chat the phone could not get ready is not opened: the tabs show their list, as for one that is gone. */
-        private suspend fun canOpen(id: ChatId): Boolean {
-            var there = false
-            storing(onNotStored = { Log.w(TAG, "chat not opened: not stored") }) { there = chats.chat(id).first() != null }
-            return there && wipe.state.value == WipeState.Idle
+        /** Null: not to be opened. A chat the phone could not get ready is one of them: the tabs show their list, as for one that is gone. */
+        private suspend fun readToOpen(id: ChatId): ChatHeader? {
+            var chat: ChatHeader? = null
+            storing(onNotStored = { Log.w(TAG, "chat not opened: not stored") }) { chat = chats.chat(id).first() }
+            return chat.takeIf { wipe.state.value == WipeState.Idle }
         }
+
+        private fun ChatHeader?.isInvitation() = this?.group?.membership == GroupMembership.Invited
     }
 
     private object ReducerImpl : Reducer<RootStore.State, RootStore.Msg> {

@@ -119,8 +119,8 @@ interface SearchComponent {
     )
 
     sealed interface Output {
-        /** A chat found on Chats. */
-        data class OpenChat(val id: ChatId) : Output
+        /** A chat found on Chats. [invited]: it is an invitation to a group that is not answered yet. */
+        data class OpenChat(val id: ChatId, val invited: Boolean = false) : Output
 
         /** A person found on People: their profile. */
         data class OpenPerson(val chat: ChatId) : Output

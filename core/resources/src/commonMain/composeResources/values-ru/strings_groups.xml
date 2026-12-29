@@ -47,6 +47,8 @@
 
     <!-- The row on Chats -->
     <string name="groups_row_invitation">%1$s приглашает вас в группу</string>
+    <string name="groups_row_new">Новое</string>
+    <string name="groups_empty_hint">Участники видят ваше имя и то, что вы пишете.</string>
     <string name="groups_leave_action">Выйти из группы</string>
     <string name="groups_delete_chat">Удалить чат</string>
 
@@ -105,11 +107,12 @@
     <string name="groups_receipts_delivered">Получили</string>
 
     <!-- The invitation -->
-    <string name="groups_invitation_from">Приглашает вас</string>
-    <string name="groups_invitation_note">Участники видят ваше имя и то, что вы пишете.</string>
+    <string name="groups_invitation_title">Приглашение в группу %1$s</string>
+    <string name="groups_invitation_from">Приглашает вас в эту группу</string>
+    <string name="groups_invitation_from_unverified">Приглашает вас. Вы не проверили этого человека</string>
+    <string name="groups_invitation_note">Если вы вступите, участники увидят ваше имя и аватар. Вы увидите то, что написано после приглашения.</string>
     <string name="groups_join">Вступить</string>
     <string name="groups_decline">Отклонить</string>
-    <string name="groups_members_title">Участники</string>
     <string name="groups_member_invited">Ждёт ответа</string>
     <string name="groups_invitation_gone_title">Приглашение отозвано</string>
     <string name="groups_invitation_gone_body">Сейчас вступить в эту группу нельзя. Вас могут пригласить снова.</string>

@@ -39,7 +39,6 @@ import com.yet1other.bit.domain.chat.SetReactionsResult
 import com.yet1other.bit.domain.chat.VoiceState
 import com.yet1other.bit.domain.group.Group
 import com.yet1other.bit.domain.group.GroupDelivery
-import com.yet1other.bit.domain.group.GroupMember
 import com.yet1other.bit.domain.group.GroupMembership
 import com.yet1other.bit.domain.group.GroupSummary
 import com.yet1other.bit.domain.identity.IdentityKeysView
@@ -65,8 +64,6 @@ import com.yet1other.bit.feature.chat.dialog.clear.DefaultClearHistoryComponentF
 import com.yet1other.bit.feature.chat.dialog.delete.DefaultDeleteMessagesComponentFactory
 import com.yet1other.bit.feature.chat.dialog.delete.DeleteMessagesComponent
 import com.yet1other.bit.feature.chat.files.ChatFiles
-import com.yet1other.bit.feature.chat.invitation.DefaultInvitationComponentFactory
-import com.yet1other.bit.feature.chat.invitation.store.InvitationStoreFactory
 import com.yet1other.bit.feature.chat.menu.author.DefaultAuthorMenuComponentFactory
 import com.yet1other.bit.feature.chat.menu.chat.ChatMenuComponent
 import com.yet1other.bit.feature.chat.menu.chat.DefaultChatMenuComponentFactory
@@ -417,7 +414,6 @@ class ChatComponentTest {
                 PreviewSendFileComponent(onOutput = onOutput)
             },
             files = ChatFiles(repository, ChatOpener(repository, AppDispatchers()), AppDispatchers(io = Dispatchers.Unconfined)),
-            invitation = DefaultInvitationComponentFactory(InvitationStoreFactory(storeFactory, groups)),
             blockPeer = BlockPeerComponent.Factory { context, peer, nickname, onOutput ->
                 // As the real one: it stores in its own scope, which ends with the dialog.
                 val scope = context.coroutineScope()
@@ -435,7 +431,6 @@ class ChatComponentTest {
     }
 
     private val campB = MutableStateFlow<ChatHeader?>(null)
-    private val groups = TestGroups { joined -> campB.value = if (joined) groupHeader(GroupMembership.Member) else null }
 
     private fun groupHeader(membership: GroupMembership) =
         ChatHeader(ChatId(1), ChatKind.Group, nearby = false, group = GroupSummary("Camp B", members = 3, invited = 0, reachable = 1, membership, avatar = Avatar.Letter(3)))
@@ -450,11 +445,6 @@ class ChatComponentTest {
                 ChatMessage(MessageKey("a"), "At the gate", mine = false, status = null, at = at, author = alex),
                 ChatMessage(MessageKey("b"), "On my way", mine = true, status = DeliveryStatus.Sent, at = at, groupDelivery = GroupDelivery(1, 2)),
             ),
-        )
-        groups.group.value = Group(
-            campB.value!!.group!!, yours = false,
-            members = listOf(GroupMember(alex, you = false, creator = true, joined = true, reachable = true), GroupMember(sam, you = true, creator = false, joined = false, reachable = false)),
-            defaultAvatar = Avatar.Letter(3),
         )
     }
 
@@ -537,144 +527,18 @@ class ChatComponentTest {
         assertNull(again.menuSlot.value.child)
     }
 
-    private fun ChatComponent.invitation() = invitationSlot.value.child?.instance
-
+    /** The sheet over the list has the answer, so the chat only says that there is one. */
     @Test
-    fun anInvitationStandsInPlaceOfTheChatUntilItIsAccepted() {
-        group(GroupMembership.Invited)
+    fun invitedAgainTheOldChatAsksForTheInvitationOnce() {
+        group(GroupMembership.Removed)
         val chat = chat()
-        val invitation = assertNotNull(chat.invitation())
-        val model = invitation.model.value
-        assertEquals("Camp B" to "Alex", model.name to model.inviter?.name?.nickname)
-        assertEquals(1, model.members, "without you")
+        assertEquals(emptyList(), outputs)
+        campB.value = groupHeader(GroupMembership.Invited)
+        campB.value = groupHeader(GroupMembership.Invited).copy(muted = true)
+
+        assertEquals(listOf<ChatComponent.Output>(ChatComponent.Output.OpenInvitation(ChatId(1))), outputs)
         assertFalse(chat.model.value.composer.canSend)
         assertFalse(chat.model.value.hasMenu)
-        chat.onMoreClicked()
-        assertNull(chat.menuSlot.value.child)
-
-        invitation.onJoinClicked()
-        assertNull(chat.invitation())
-        assertEquals(listOf("join"), groups.answers)
-        assertEquals(emptyList(), outputs)
-    }
-
-    @Test
-    fun declinedTheChatIsLeftOnceItIsStoredAndTwoTapsAreOneAnswer() {
-        group(GroupMembership.Invited)
-        val gate = CompletableDeferred<Unit>()
-        groups.gate = gate
-        val chat = chat()
-        val invitation = assertNotNull(chat.invitation())
-        invitation.onDeclineClicked()
-        invitation.onJoinClicked()
-        assertTrue(invitation.model.value.answering)
-        assertEquals(emptyList(), outputs)
-
-        groups.group.value = null
-        gate.complete(Unit)
-        assertEquals(listOf("decline"), groups.answers)
-        assertEquals(listOf<ChatComponent.Output>(ChatComponent.Output.Back), outputs)
-        assertFalse(invitation.model.value.gone, "your own answer")
-    }
-
-    @Test
-    fun blockingWhoInvitesTakesTheInvitationAway() {
-        group(GroupMembership.Invited)
-        val chat = chat()
-        assertNotNull(chat.invitation()).onBlockClicked()
-        val question = assertNotNull(chat.blockDialog())
-        assertEquals(PeerName("Alex", "371C"), question.model.value.name)
-        question.onCancelClicked()
-        assertEquals(emptyList(), groups.answers)
-
-        assertNotNull(chat.invitation()).onBlockClicked()
-        assertNotNull(chat.blockDialog()).onBlockClicked()
-        assertEquals(listOf(alex.id to true), blocks.asked)
-        assertEquals(listOf("decline"), groups.answers)
-        assertEquals(listOf<ChatComponent.Output>(ChatComponent.Output.Back), outputs)
-    }
-
-    @Test
-    fun blockedButNotDeclinedTheInvitationStaysAndCanBeDeclinedAgain() {
-        group(GroupMembership.Invited)
-        groups.fails = true
-        val chat = chat()
-        val invitation = assertNotNull(chat.invitation())
-        invitation.onBlockClicked()
-        assertNotNull(chat.blockDialog()).onBlockClicked()
-        assertEquals(listOf(alex.id to true), blocks.asked)
-        assertNull(chat.dialogSlot.value.child)
-        assertFalse(invitation.model.value.answering)
-        assertEquals(emptyList(), outputs)
-
-        groups.fails = false
-        invitation.onDeclineClicked()
-        assertEquals(listOf("decline", "decline"), groups.answers)
-        assertEquals(listOf<ChatComponent.Output>(ChatComponent.Output.Back), outputs)
-    }
-
-    /** Invited again after a removal: with No it is the old chat again. */
-    @Test
-    fun aSecondInvitationThatIsDeclinedLeavesTheOldChatClosed() {
-        group(GroupMembership.Invited)
-        val chat = chat()
-        assertNotNull(chat.invitation()).onDeclineClicked()
-        groups.group.value = groups.group.value?.copy(summary = groupHeader(GroupMembership.Removed).group!!)
-        campB.value = groupHeader(GroupMembership.Removed)
-
-        assertEquals(listOf<ChatComponent.Output>(ChatComponent.Output.Back), outputs)
-        assertNull(chat.invitation())
-        assertTrue(chat.model.value.composer.removed)
-        assertTrue(chat.model.value.items.isNotEmpty())
-    }
-
-    @Test
-    fun anAnswerThatIsNotStoredCanBeGivenAgain() {
-        group(GroupMembership.Invited)
-        groups.fails = true
-        val invitation = assertNotNull(chat().invitation())
-        var notSaved = 0
-        invitation.notSaved.onEach { notSaved++ }.launchIn(TestScope(UnconfinedTestDispatcher()))
-        invitation.onDeclineClicked()
-        assertEquals(1, notSaved)
-        assertFalse(invitation.model.value.answering)
-        assertEquals(emptyList(), outputs)
-    }
-
-    @Test
-    fun anInvitationTakenBackOnScreenSaysSoAndNeverShowsTheChat() {
-        group(GroupMembership.Invited)
-        val chat = chat()
-        val invitation = assertNotNull(chat.invitation())
-        // The order of the core's flows is not fixed.
-        campB.value = null
-        assertNotNull(chat.invitation())
-        groups.group.value = null
-        assertTrue(invitation.model.value.gone)
-        assertEquals("Camp B", invitation.model.value.name)
-        invitation.onJoinClicked()
-        assertEquals(emptyList(), groups.answers)
-        invitation.onCloseClicked()
-        assertEquals(listOf<ChatComponent.Output>(ChatComponent.Output.Back), outputs)
-    }
-
-    @Test
-    fun aJoinThatComesTooLateSaysThatTheInvitationIsGone() {
-        group(GroupMembership.Invited)
-        groups.joins = false
-        val chat = chat()
-        assertNotNull(chat.invitation()).onJoinClicked()
-        assertTrue(assertNotNull(chat.invitation()).model.value.gone)
-    }
-
-    /** With texts of an earlier time in the group, the chat stays to read. */
-    @Test
-    fun anInvitationTakenBackFromAChatWithTextsEndsAsRemoved() {
-        group(GroupMembership.Invited)
-        val chat = chat()
-        campB.value = groupHeader(GroupMembership.Removed)
-        assertNull(chat.invitation())
-        assertTrue(chat.model.value.composer.removed)
     }
 
     private fun ChatComponent.blockDialog() = (dialogSlot.value.child?.instance as? ChatComponent.Dialog.Block)?.component

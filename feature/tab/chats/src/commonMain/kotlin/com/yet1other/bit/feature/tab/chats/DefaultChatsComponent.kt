@@ -19,6 +19,7 @@ import com.arkivanov.mvikotlin.extensions.coroutines.labels
 import com.yet1other.bit.common.decompose.asValue
 import com.yet1other.bit.common.decompose.coroutineScope
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.group.GroupMembership
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.wipe.WipeService
 import com.yet1other.bit.domain.wipe.WipeState
@@ -174,7 +175,7 @@ internal class DefaultChatsComponent(
                     when (output) {
                         ArchiveComponent.Output.Back -> pageNavigation.dismiss()
                         // The page stays under the chat, so back from the chat returns to it.
-                        is ArchiveComponent.Output.OpenChat -> onOutput(Output.OpenChat(output.id))
+                        is ArchiveComponent.Output.OpenChat -> open(output.id)
                     }
                 },
             )
@@ -183,7 +184,12 @@ internal class DefaultChatsComponent(
     override fun onSearchChanged(query: String) = store.accept(ChatsStore.Intent.Search(query))
 
     override fun onChatClicked(id: ChatId) {
-        if (selecting()) store.accept(ChatsStore.Intent.ToggleSelected(id)) else onOutput(Output.OpenChat(id))
+        if (selecting()) store.accept(ChatsStore.Intent.ToggleSelected(id)) else open(id)
+    }
+
+    private fun open(id: ChatId) {
+        val chat = store.state.chats.firstOrNull { it.id == id }
+        onOutput(Output.OpenChat(id, invited = chat?.group?.membership == GroupMembership.Invited))
     }
 
     override fun onChatLongClicked(id: ChatId) {

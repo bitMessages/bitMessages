@@ -14,6 +14,8 @@ import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.PreviewChatComponent
 import com.yet1other.bit.feature.groups.info.GroupInfoComponent
 import com.yet1other.bit.feature.groups.info.PreviewGroupInfoComponent
+import com.yet1other.bit.feature.groups.invitation.InvitationComponent
+import com.yet1other.bit.feature.groups.invitation.PreviewInvitationComponent
 import com.yet1other.bit.feature.groups.leave.LeaveGroupComponent
 import com.yet1other.bit.feature.groups.leave.PreviewLeaveGroupComponent
 import com.yet1other.bit.feature.profile.PreviewProfileComponent
@@ -24,6 +26,7 @@ import com.yet1other.bit.feature.tab.main.panel.chats.ChatsPanelComponent
 import com.yet1other.bit.feature.tab.main.panel.chats.DefaultChatsPanelComponentFactory
 import com.yet1other.bit.feature.tab.main.search.FakeSearchComponent
 import com.yet1other.bit.feature.tab.main.search.SearchComponent
+import com.yet1other.bit.feature.tab.main.tab.TabComponent
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.serializer
@@ -47,6 +50,8 @@ class ChatsPanelComponentTest {
 
     /** Every group the question was asked about. */
     private val asked = mutableListOf<ChatId>()
+    private var invitationOutput: ((InvitationComponent.Output) -> Unit)? = null
+    private val invitationsMade = mutableListOf<ChatId>()
     private val searches = FakeSearchComponent.Factory()
     private val lifecycle = LifecycleRegistry()
 
@@ -61,7 +66,7 @@ class ChatsPanelComponentTest {
 
     private var keeper = StateKeeperDispatcher()
 
-    private fun panel(saved: SerializableContainer? = null, startChat: ChatId? = null): ChatsPanelComponent {
+    private fun panel(saved: SerializableContainer? = null, startChat: ChatId? = null, invited: Boolean = false): ChatsPanelComponent {
         keeper = StateKeeperDispatcher(saved)
         return DefaultChatsPanelComponentFactory(
             chats = { context, onOutput ->
@@ -78,8 +83,9 @@ class ChatsPanelComponentTest {
             profile = { _, _, onOutput -> profileOutput = onOutput; PreviewProfileComponent() },
             info = { _, _, onOutput -> infoOutput = onOutput; PreviewGroupInfoComponent() },
             leave = { _, group, onOutput -> asked += group; leaveOutput = onOutput; PreviewLeaveGroupComponent() },
+            invitation = { _, chat, onOutput -> invitationsMade += chat; invitationOutput = onOutput; PreviewInvitationComponent(onOutput = onOutput) },
             search = searches,
-        )(DefaultComponentContext(lifecycle.apply { resume() }, keeper, backHandler = back), startChat)
+        )(DefaultComponentContext(lifecycle.apply { resume() }, keeper, backHandler = back), startChat?.let { TabComponent.StartChat(it, invited) })
     }
 
     private fun ChatsPanelComponent.chat() = panels.value.details?.instance?.id
@@ -271,6 +277,71 @@ class ChatsPanelComponentTest {
         infoOutput!!(GroupInfoComponent.Output.Search)
         assertNull(panel.panels.value.extra)
         assertNotNull(panel.panels.value.details?.instance?.component?.model?.value?.search)
+    }
+
+    private fun ChatsPanelComponent.invitation() = invitationSlot.value.child?.instance
+
+    /** A row, a search result, a notification: the chat itself is never made. */
+    @Test
+    fun anInvitationIsASheetOverTheListAndJoinOpensTheChat() {
+        val panel = panel()
+        chatsOutput!!(ChatsComponent.Output.OpenChat(ChatId(5), invited = true))
+        assertNotNull(panel.invitation())
+        invitationOutput!!(InvitationComponent.Output.Closed)
+        assertNull(panel.invitation())
+
+        searches.made.single().apply { invited = true }.onResultClicked(ChatId(5))
+        assertNotNull(panel.invitation())
+        invitationOutput!!(InvitationComponent.Output.Closed)
+
+        panel.openChat(ChatId(5), invited = true)
+        assertNotNull(panel.invitation())
+        assertEquals(emptyList(), made)
+        invitationOutput!!(InvitationComponent.Output.Joined)
+        assertNull(panel.invitation())
+        assertEquals(ChatId(5), panel.chat())
+    }
+
+    @Test
+    fun anInvitationFromOutsideClosesTheChatOnOnePaneAndKeepsAnotherOneOnTwo() {
+        val panel = panel()
+        panel.openChat(ChatId(3))
+        panel.openProfile(ChatId(3))
+        panel.openChat(ChatId(5), invited = true)
+        assertNull(panel.panels.value.details)
+        assertNull(panel.panels.value.extra)
+
+        panel.setMode(ChildPanelsMode.DUAL)
+        panel.openChat(ChatId(3))
+        assertNull(panel.invitation(), "another chat was asked for")
+        panel.openChat(ChatId(5), invited = true)
+        assertEquals(ChatId(3), panel.chat())
+        assertNotNull(panel.invitation())
+    }
+
+    /** Removed before: its old chat is open and gives way, on two panes too. */
+    @Test
+    fun invitedAgainTheOpenChatClosesForTheSheet() {
+        val panel = panel()
+        panel.setMode(ChildPanelsMode.DUAL)
+        panel.openChat(ChatId(5))
+        chatOutput!!(ChatComponent.Output.OpenInvitation(ChatId(5)))
+        assertNull(panel.panels.value.details)
+        assertNotNull(panel.invitation())
+    }
+
+    /** A notification on a cold start; ended by the system, the app comes back with what was open, and closed it stays closed. */
+    @Test
+    fun aStartInvitationIsOpenOverTheListAndIsRestored() {
+        val panel = panel(startChat = ChatId(5), invited = true)
+        assertNotNull(panel.invitation())
+        assertNull(panel.panels.value.details)
+        assertEquals(emptyList(), made)
+
+        val restored = panel(saved = keeper.save(), startChat = ChatId(5), invited = true)
+        assertEquals(listOf(ChatId(5), ChatId(5)), invitationsMade)
+        assertNotNull(restored.invitation()).onCloseClicked()
+        assertNull(panel(saved = keeper.save(), startChat = ChatId(5), invited = true).invitation())
     }
 
     /** A notification tapped while New message or "Leave Camp B?" is open: either would hide the chat. */

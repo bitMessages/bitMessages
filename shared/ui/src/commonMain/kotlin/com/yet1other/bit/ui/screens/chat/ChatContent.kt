@@ -141,12 +141,10 @@ import com.yet1other.bit.ui.screens.chat.component.TypingBubble
 import com.yet1other.bit.ui.screens.chat.component.chatPlace
 import com.yet1other.bit.ui.screens.chat.component.composerWords
 import com.yet1other.bit.ui.screens.chat.component.emptyWords
-import com.yet1other.bit.ui.screens.chat.component.invitationPlace
 import com.yet1other.bit.ui.screens.chat.component.textFailedWords
 import com.yet1other.bit.ui.screens.chat.component.voiceFailedWords
 import com.yet1other.bit.ui.screens.chat.dialog.clear.ClearHistoryDialog
 import com.yet1other.bit.ui.screens.chat.dialog.delete.DeleteMessagesDialog
-import com.yet1other.bit.ui.screens.chat.invitation.InvitationContent
 import com.yet1other.bit.ui.screens.chat.menu.author.AuthorMenu
 import com.yet1other.bit.ui.screens.chat.menu.chat.ChatMenu
 import com.yet1other.bit.ui.screens.chat.menu.link.LinkMenu
@@ -196,8 +194,6 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
     val recorderSlot by component.recorderSlot.subscribeAsState()
     val panelSlot by component.panelSlot.subscribeAsState()
     val panel = panelSlot.child?.instance
-    val invitationSlot by component.invitationSlot.subscribeAsState()
-    val invitation = invitationSlot.child?.instance
     val belowComposer = remember { BelowComposerState() }
 
     val pickPhotos = rememberPhotoPicker(PhotoLimits.MAX_ALBUM, component::onPhotosPicked)
@@ -305,8 +301,8 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
                                     reach = model.reach,
                                     typing = model.typing,
                                     transport = model.transport,
-                                    place = invitation?.let { invitationPlace(it.model.subscribeAsState().value) } ?: chatPlace(model),
-                                    showMore = model.hasMenu && invitation == null,
+                                    place = chatPlace(model),
+                                    showMore = model.hasMenu,
                                     showBack = showBack,
                                     onBackClick = component::onBackClicked,
                                     onTitleClick = component::onTitleClicked,
@@ -329,8 +325,7 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
                         }
                     }
                 },
-                bottomBar = bottomBar@{
-                    if (invitation != null) return@bottomBar
+                bottomBar = {
                     // The mic marks the finger; this box keeps following it after the recorder replaces the composer.
                     Box(
                         Modifier
@@ -409,9 +404,7 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
                 },
             ) { padding ->
                 val background = LocalChatBackground.current
-                if (invitation != null) {
-                    key(invitation) { InvitationContent(invitation, Modifier.fillMaxSize(), padding) }
-                } else if (model.items.isEmpty()) {
+                if (model.items.isEmpty()) {
                     Box(Modifier.fillMaxSize()) {
                         ChatWallpaper(background, Modifier.matchParentSize())
                         if (model.loaded) ChatEmpty(

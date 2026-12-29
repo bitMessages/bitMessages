@@ -8,6 +8,7 @@ import com.arkivanov.essenty.backhandler.BackCallback
 import com.arkivanov.mvikotlin.core.instancekeeper.getStore
 import com.yet1other.bit.common.decompose.asValue
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.group.GroupMembership
 import com.yet1other.bit.feature.tab.main.search.mapper.toModel
 import com.yet1other.bit.feature.tab.main.search.store.SearchStore
 import com.yet1other.bit.feature.tab.main.search.store.SearchStoreFactory
@@ -75,11 +76,13 @@ internal class DefaultSearchComponent(
         store.accept(SearchStore.Intent.SaveQuery)
         onOutput(
             when (origin) {
-                SearchComponent.Origin.Chats -> SearchComponent.Output.OpenChat(id)
+                SearchComponent.Origin.Chats -> SearchComponent.Output.OpenChat(id, invited = isInvitation(id))
                 SearchComponent.Origin.People -> SearchComponent.Output.OpenPerson(id)
             },
         )
     }
+
+    private fun isInvitation(id: ChatId) = store.state.chats.firstOrNull { it.id == id }?.group?.membership == GroupMembership.Invited
 
     override fun onCloseClicked() {
         backProgress.value = 0f

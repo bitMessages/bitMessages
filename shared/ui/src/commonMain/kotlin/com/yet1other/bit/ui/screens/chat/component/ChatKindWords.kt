@@ -15,15 +15,13 @@ import com.yet1other.bit.domain.group.GroupMembership
 import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.feature.chat.ChatComponent.Composer
 import com.yet1other.bit.feature.chat.ChatComponent.Model
-import com.yet1other.bit.feature.chat.invitation.InvitationComponent
 import com.yet1other.bit.resources.*
 import com.yet1other.bit.resources.AppTokens
 import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.chat_meta_join
 import com.yet1other.bit.resources.chat_rec_review
 import com.yet1other.bit.resources.groups_in_reach
-import com.yet1other.bit.resources.groups_invitation_from
-import com.yet1other.bit.resources.groups_invitation_note
+import com.yet1other.bit.resources.groups_empty_hint
 import com.yet1other.bit.resources.groups_members
 import com.yet1other.bit.resources.groups_open_info
 import com.yet1other.bit.resources.groups_removed_title
@@ -93,11 +91,6 @@ internal fun chatPlace(model: Model): ChatPlace? = when (model.kind) {
     is ChatKind.Private, null -> null
 }
 
-/** The title over an open invitation, also when the chat behind it is gone. */
-@Composable
-internal fun invitationPlace(invitation: InvitationComponent.Model): ChatPlace =
-    groupPlace(invitation.name, invitation.avatar, stringResource(Res.string.groups_invitation_from), Res.drawable.ic_group)
-
 private fun groupPlace(name: String, avatar: Avatar?, status: String, statusIcon: DrawableResource, opens: String? = null, muted: Boolean = false) = ChatPlace(
     title = name,
     avatar = { GroupAvatar(name, avatar, AvatarSize.Small) },
@@ -130,7 +123,7 @@ internal fun emptyWords(model: Model): EmptyWords = when (model.kind) {
     ChatKind.Live ->
         EmptyWords(stringResource(Res.string.live_empty_title), stringResource(Res.string.live_empty_hint), Res.drawable.ic_public)
     ChatKind.Group ->
-        EmptyWords(stringResource(Res.string.chat_empty), stringResource(Res.string.groups_invitation_note), Res.drawable.ic_group)
+        EmptyWords(stringResource(Res.string.chat_empty), stringResource(Res.string.groups_empty_hint), Res.drawable.ic_group)
     is ChatKind.Private, null ->
         EmptyWords(stringResource(Res.string.chat_empty), stringResource(Res.string.chat_empty_hint), Res.drawable.ic_lock)
 }

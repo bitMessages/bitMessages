@@ -1,11 +1,13 @@
-package com.yet1other.bit.feature.chat.invitation.store
+package com.yet1other.bit.feature.groups.invitation.store
 
 import com.arkivanov.mvikotlin.core.store.Reducer
 import com.arkivanov.mvikotlin.core.store.SimpleBootstrapper
 import com.arkivanov.mvikotlin.core.store.Store
 import com.arkivanov.mvikotlin.core.store.StoreFactory
 import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
+import com.yet1other.bit.common.Log
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.group.Group
 import com.yet1other.bit.domain.group.GroupMembership
 import com.yet1other.bit.domain.group.GroupRepository
@@ -14,7 +16,7 @@ import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.launch
 
 @Inject
-internal class InvitationStoreFactory(private val storeFactory: StoreFactory, private val groups: GroupRepository) {
+internal class InvitationStoreFactory(private val storeFactory: StoreFactory, private val groups: GroupRepository, private val chats: ChatRepository) {
 
     fun create(chat: ChatId): InvitationStore =
         object : InvitationStore, Store<InvitationStore.Intent, InvitationStore.State, InvitationStore.Label> by storeFactory.create(
@@ -30,16 +32,22 @@ internal class InvitationStoreFactory(private val storeFactory: StoreFactory, pr
 
         override fun executeAction(action: InvitationStore.Action) {
             when (action) {
-                InvitationStore.Action.Observe -> scope.launch { groups.group(chat).collect(::onGroup) }
+                InvitationStore.Action.Observe -> {
+                    // Seen: no longer unread in the list, and its notification goes.
+                    scope.launch { storing(onNotStored = { Log.w(TAG, "invitation not marked as opened: not stored") }) { chats.markOpened(chat) } }
+                    scope.launch { groups.group(chat).collect(::onGroup) }
+                }
             }
         }
 
-        /** What is no invitation any more is the chat's to show: this page keeps what it says until it is closed. */
         private fun onGroup(group: Group?) {
+            val membership = group?.summary?.membership
             when {
-                group?.summary?.membership == GroupMembership.Invited -> dispatch(InvitationStore.Msg.Loaded(group))
-                // Read before and gone now, and not by your own answer.
-                group == null && state().group != null && !state().answering -> dispatch(InvitationStore.Msg.TakenBack)
+                membership == GroupMembership.Invited -> dispatch(InvitationStore.Msg.Loaded(group))
+                // By your own answer, which says so itself.
+                state().answering -> Unit
+                membership == GroupMembership.Member -> publish(InvitationStore.Label.Joined)
+                else -> dispatch(InvitationStore.Msg.TakenBack)
             }
         }
 
@@ -54,7 +62,8 @@ internal class InvitationStoreFactory(private val storeFactory: StoreFactory, pr
                     },
                 ) {
                     when (intent) {
-                        InvitationStore.Intent.Join -> if (!groups.join(chat)) dispatch(InvitationStore.Msg.TakenBack)
+                        InvitationStore.Intent.Join ->
+                            if (groups.join(chat)) publish(InvitationStore.Label.Joined) else dispatch(InvitationStore.Msg.TakenBack)
                         InvitationStore.Intent.Decline -> {
                             groups.decline(chat)
                             publish(InvitationStore.Label.Declined)
@@ -72,5 +81,9 @@ internal class InvitationStoreFactory(private val storeFactory: StoreFactory, pr
                 is InvitationStore.Msg.Answering -> copy(answering = msg.on)
                 InvitationStore.Msg.TakenBack -> copy(gone = true, answering = false)
             }
+    }
+
+    private companion object {
+        const val TAG = "Invitation"
     }
 }

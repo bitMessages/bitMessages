@@ -17,7 +17,6 @@ import com.yet1other.bit.feature.block.BlockPeerComponent
 import com.yet1other.bit.feature.chat.dialog.clear.ClearHistoryComponent
 import com.yet1other.bit.feature.chat.dialog.delete.DeleteMessagesComponent
 import com.yet1other.bit.feature.chat.files.FilePlace
-import com.yet1other.bit.feature.chat.invitation.InvitationComponent
 import com.yet1other.bit.feature.chat.menu.author.AuthorMenuComponent
 import com.yet1other.bit.feature.chat.menu.chat.ChatMenuComponent
 import com.yet1other.bit.feature.chat.menu.link.LinkMenuComponent
@@ -81,12 +80,6 @@ interface ChatComponent : BackHandlerOwner {
     val sheetSlot: Value<ChildSlot<*, Sheet>>
 
     val dialogSlot: Value<ChildSlot<*, Dialog>>
-
-    /**
-     * An open invitation (ADR-061): it stands in place of the list and the composer, and nothing of the chat shows behind it. It stays when
-     * the invitation is taken back, to say so; joining or being removed closes it.
-     */
-    val invitationSlot: Value<ChildSlot<*, InvitationComponent>>
 
     val recorderSlot: Value<ChildSlot<*, VoiceRecorderComponent>>
 
@@ -888,6 +881,9 @@ interface ChatComponent : BackHandlerOwner {
 
         /** Message privately: the private chat of somebody who writes here. */
         data class OpenChat(val chat: ChatId) : Output
+
+        /** You are invited to the group [chat], again if you were removed: its invitation is answered over the list, and this chat closes. */
+        data class OpenInvitation(val chat: ChatId) : Output
 
         /** The page of the group [chat]. */
         data class OpenGroup(val chat: ChatId) : Output

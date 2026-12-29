@@ -13,6 +13,8 @@ import com.yet1other.bit.domain.chat.MessageDetails
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.chat.SetReactionsResult
+import com.yet1other.bit.domain.group.GroupMembership
+import com.yet1other.bit.domain.group.GroupSummary
 import com.yet1other.bit.domain.identity.IdentityKeysView
 import com.yet1other.bit.domain.identity.IdentityRepository
 import com.yet1other.bit.domain.identity.IdentityState
@@ -184,6 +186,18 @@ class RootStoreTest {
         assertNull(store.state.startChat)
     }
 
+    /** The tabs then show its sheet and never its empty chat. */
+    @Test
+    fun anInvitationIsSaidToBeOne() {
+        identity.state.value = ready
+        val store = store()
+        val labels = labelsOf(store)
+        store.accept(RootStore.Intent.CheckStartChat(ChatId(3)))
+        store.accept(RootStore.Intent.OpenChat(ChatId(3)))
+        assertEquals(RootStore.StartChat(ChatId(3), canOpen = true, invited = true), store.state.startChat)
+        assertEquals(listOf<RootStore.Label>(RootStore.Label.OpenChat(ChatId(3), invited = true)), labels)
+    }
+
     @Test
     fun aNewerChatReplacesOneStillBeingRead() {
         identity.state.value = ready
@@ -281,7 +295,13 @@ class RootStoreTest {
             read += id
             answer.await()
             if (full) throw NotStoredException(IllegalStateException())
-            emit(if (id.value in 1L..2L) ChatHeader(id, ChatKind.Private("3F2A"), nearby = false) else null)
+            emit(
+                when (id.value) {
+                    1L, 2L -> ChatHeader(id, ChatKind.Private("3F2A"), nearby = false)
+                    3L -> ChatHeader(id, ChatKind.Group, nearby = false, group = GroupSummary("Camp B", 1, 0, 0, GroupMembership.Invited, avatar = Avatar.Letter(3)))
+                    else -> null
+                },
+            )
         }
         override fun chats(): Flow<List<ChatSummary>> = flowOf(emptyList())
         override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = null

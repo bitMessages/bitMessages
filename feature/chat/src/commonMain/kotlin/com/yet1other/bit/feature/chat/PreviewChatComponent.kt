@@ -45,7 +45,6 @@ import com.yet1other.bit.feature.chat.dialog.delete.DeleteMessagesComponent
 import com.yet1other.bit.feature.chat.dialog.delete.PreviewDeleteMessagesComponent
 import com.yet1other.bit.feature.chat.emoji.EmojiText
 import com.yet1other.bit.feature.chat.files.FilePlace
-import com.yet1other.bit.feature.chat.invitation.InvitationComponent
 import com.yet1other.bit.feature.chat.mapper.counterOf
 import com.yet1other.bit.feature.chat.mapper.fileBody
 import com.yet1other.bit.feature.chat.mapper.firstLineOf
@@ -197,8 +196,6 @@ class PreviewChatComponent(
 
     private val pages = MutableValue<ChildSlot<Any, Page>>(ChildSlot())
     override val pageSlot: Value<ChildSlot<*, Page>> = pages
-
-    override val invitationSlot: Value<ChildSlot<*, InvitationComponent>> = MutableValue(ChildSlot<Any, InvitationComponent>())
 
     override val backHandler: BackDispatcher = BackDispatcher()
 

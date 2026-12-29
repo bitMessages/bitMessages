@@ -12,6 +12,7 @@ import com.yet1other.bit.ui.common.AppChildPanels
 import com.yet1other.bit.ui.screens.chat.ChatContent
 import com.yet1other.bit.ui.screens.groups.LeaveGroupDialog
 import com.yet1other.bit.ui.screens.groups.info.GroupInfoContent
+import com.yet1other.bit.ui.screens.groups.invitation.InvitationSheet
 import com.yet1other.bit.ui.screens.profile.ProfileContent
 import com.yet1other.bit.ui.screens.tab.main.PanelPlaceholder
 import org.jetbrains.compose.resources.stringResource
@@ -52,4 +53,5 @@ fun ChatsPanelContent(
     )
 
     component.dialogSlot.subscribeAsState().value.child?.instance?.let { LeaveGroupDialog(it) }
+    InvitationSheet(component.invitationSlot.subscribeAsState().value.child?.instance) { component.invitationSlot.value.child?.instance?.onCloseClicked() }
 }

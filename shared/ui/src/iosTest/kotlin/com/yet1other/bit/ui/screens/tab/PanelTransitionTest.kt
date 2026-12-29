@@ -18,6 +18,7 @@ import com.arkivanov.essenty.backhandler.BackEvent
 import com.arkivanov.essenty.backhandler.BackHandler
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.feature.chat.PreviewChatComponent
+import com.yet1other.bit.feature.groups.invitation.InvitationComponent
 import com.yet1other.bit.feature.groups.leave.LeaveGroupComponent
 import com.yet1other.bit.feature.profile.PreviewProfileComponent
 import com.yet1other.bit.feature.tab.chats.ChatsComponent
@@ -267,9 +268,10 @@ class PanelTransitionTest {
             panels.value = panels.value.copy(details = null)
         }
 
-        override fun openChat(id: ChatId) = Unit
+        override fun openChat(id: ChatId, invited: Boolean) = Unit
         override fun openProfile(chat: ChatId) = Unit
         override val dialogSlot = MutableValue(ChildSlot<Any, LeaveGroupComponent>())
+        override val invitationSlot = MutableValue(ChildSlot<Any, InvitationComponent>())
 
         @Composable
         override fun Content() = ChatsPanelContent(this)

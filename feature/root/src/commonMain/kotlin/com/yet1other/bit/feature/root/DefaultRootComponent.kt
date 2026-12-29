@@ -105,7 +105,7 @@ internal class DefaultRootComponent(
             store.labels.collect { label ->
                 when (label) {
                     is RootStore.Label.OpenChat ->
-                        (stack.value.active.instance as? RootComponent.Child.Tab)?.component?.openChat(label.id)
+                        (stack.value.active.instance as? RootComponent.Child.Tab)?.component?.openChat(label.id, label.invited)
                 }
             }
         }
@@ -137,7 +137,7 @@ internal class DefaultRootComponent(
     private fun firstTabs(checked: RootStore.StartChat?): Config.Tab? {
         val asked = waitingChatId() ?: return Config.Tab()
         if (checked == null || checked.id.value != asked) return null
-        return Config.Tab(asked.takeIf { checked.canOpen })
+        return Config.Tab(asked.takeIf { checked.canOpen }, checked.invited)
     }
 
     private fun child(config: Config, context: ComponentContext): RootComponent.Child =
@@ -145,7 +145,7 @@ internal class DefaultRootComponent(
             is Config.Waiting -> RootComponent.Child.Waiting(config.blocked, config.failed)
             Config.Onboarding -> RootComponent.Child.Onboarding(factories.onboarding(context))
             is Config.Tab ->
-                RootComponent.Child.Tab(factories.tab(context, config.startChatId?.let(::ChatId), ::onTabOutput))
+                RootComponent.Child.Tab(factories.tab(context, config.startChatId?.let { TabComponent.StartChat(ChatId(it), config.invited) }, ::onTabOutput))
         }
 
     private fun onTabOutput(output: TabComponent.Output) {
@@ -170,7 +170,7 @@ internal class DefaultRootComponent(
         data object Onboarding : Config
 
         @Serializable
-        data class Tab(val startChatId: Long? = null) : Config
+        data class Tab(val startChatId: Long? = null, val invited: Boolean = false) : Config
     }
 }
 

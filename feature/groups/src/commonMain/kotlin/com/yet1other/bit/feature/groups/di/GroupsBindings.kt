@@ -8,6 +8,8 @@ import com.yet1other.bit.feature.groups.info.member.DefaultMemberSheetComponentF
 import com.yet1other.bit.feature.groups.info.member.MemberSheetComponent
 import com.yet1other.bit.feature.groups.info.remove.DefaultRemoveMemberComponentFactory
 import com.yet1other.bit.feature.groups.info.remove.RemoveMemberComponent
+import com.yet1other.bit.feature.groups.invitation.DefaultInvitationComponentFactory
+import com.yet1other.bit.feature.groups.invitation.InvitationComponent
 import com.yet1other.bit.feature.groups.leave.DefaultLeaveGroupComponentFactory
 import com.yet1other.bit.feature.groups.leave.LeaveGroupComponent
 import com.yet1other.bit.feature.groups.name.DefaultGroupNameComponentFactory
@@ -33,6 +35,9 @@ abstract class GroupsBindings {
 
     @Binds
     internal abstract val DefaultGroupInfoComponentFactory.bindGroupInfoComponentFactory: GroupInfoComponent.Factory
+
+    @Binds
+    internal abstract val DefaultInvitationComponentFactory.bindInvitationComponentFactory: InvitationComponent.Factory
 
     @Binds
     internal abstract val DefaultMemberSheetComponentFactory.bindMemberSheetComponentFactory: MemberSheetComponent.Factory

@@ -31,6 +31,7 @@ import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.essenty.backhandler.BackDispatcher
 import com.arkivanov.essenty.backhandler.BackHandler
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.feature.groups.invitation.InvitationComponent
 import com.yet1other.bit.feature.groups.leave.LeaveGroupComponent
 import com.yet1other.bit.feature.tab.chats.ChatsComponent
 import com.yet1other.bit.feature.tab.chats.PreviewChatsComponent
@@ -234,7 +235,7 @@ class SearchFieldTest {
 
         override fun openPeople() = Unit
         override fun openSettings() = Unit
-        override fun openChat(id: ChatId) = Unit
+        override fun openChat(id: ChatId, invited: Boolean) = Unit
         override fun setPanelsMode(mode: ChildPanelsMode) = Unit
     }
 
@@ -248,9 +249,10 @@ class SearchFieldTest {
         override val backHandler: BackHandler = BackDispatcher()
         override fun setMode(mode: ChildPanelsMode) = Unit
         override fun onBackClicked() = Unit
-        override fun openChat(id: ChatId) = Unit
+        override fun openChat(id: ChatId, invited: Boolean) = Unit
         override fun openProfile(chat: ChatId) = Unit
         override val dialogSlot = MutableValue(ChildSlot<Any, LeaveGroupComponent>())
+        override val invitationSlot = MutableValue(ChildSlot<Any, InvitationComponent>())
     }
 
     /** Opens and closes. */
