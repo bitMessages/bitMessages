@@ -170,8 +170,14 @@
 - 2026-12-26: the question about a scanned code opens only through `confirmCodeSlot` (`feature:verify`): one component per request, no answer in its first second, the next one waits until the answer before it is stored, an answered id never opens again. Show such a dialog in `key(component)`: without it the next question is drawn into the same window and a finger that is down answers it.
 - 2026-12-26: a component behind another tab is stopped, not destroyed, and `AppPresence.onScreen` stays true: what must end when nobody sees the page needs `lifecycle.subscribe(onStart, onStop)` too.
 - 2026-12-26: a `rememberSaveable` "asked" outlives a permission given "Only this time": the system ends the process and the answer is `NotAsked` again. Ask when the state says `NotAsked`, not only when the flag is off.
+- 2026-12-29: groups (ADR-061). `feature:groups` has New group and Add members (`invite`), the question before leaving (`leave`) and the group's page (`info`); the chat itself is `feature:chat` with `ChatKind.Group`, and the invitation is a child of the chat screen. The module cannot be named `group`: the accessor collides with Gradle's `Dependency.getGroup()`.
+- 2026-12-29: `ChatsPanelComponent.Extra` is a profile or a group's page. A profile opened from the page keeps `from` in its config: back goes to the page, and the system's Back needs its own `BackCallback` for that, registered after `childPanels`.
+- 2026-12-29: N of "Delivered to 3 of N" is who had joined when that text was sent, without you. Members of the header also count open invitations.
+- 2026-12-29: `BlockPeerComponent` asks the groups itself whether you share one. Blocking who invites also declines: the chat goes back to the list.
+- 2026-12-29: a notification of a group is answered only while you are a member; `MessageActions` checks it once more. An invitation has a text and no actions.
+- 2026-12-29: a seeded group in a test database needs your real fingerprint in its list, or the core throws at the first change of the group.
+- 2026-12-29: `FloatingTitlePill` keeps the words of its second line at large text.
 
 ## Open items
 - 2026-12-26: Open: an app that is left before its first frame gets no service (Android refuses), and the mesh still starts and is frozen with its radio on. With work in the background off, core:data could help: in the 30 s after a leave the wish is Keep, not Run.
-- 2026-12-22: Open (groups, review W0b no. 5): the chat leaves the composition under the member list, so GroupContent's LaunchedEffect(newest?.key) runs again on return and scrolls to the bottom when the newest message is yours. Fix before groups are reachable.
 - 2026-12-04: Open: architecture tests (Konsist) for the component-tree rules in .claude/agents/app-engineer.md. Needs a lead decision to add the dependency.
