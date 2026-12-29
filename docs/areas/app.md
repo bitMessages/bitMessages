@@ -192,6 +192,9 @@
 - 2026-12-29: On two panes the list stays resumed beside a chat, so a countdown to the wipe is not stopped by the lifecycle. `DefaultChatsPanelComponent.stopsCountdown` watches the slots of the other panes; add a new slot there.
 - 2026-12-29: Decompose's `stackAnimation` refuses touches while it runs. A press by a screen reader still reaches the page that leaves, so an owner of steps ignores a step that is not the active one.
 - 2026-12-29: `GroupRepository.group` is null both for no group and while the keys cannot be read. `ChatRepository.chat` is null only when the chat is gone.
+- 2026-12-29: The group page and the profile are built from `ui/common/DetailsPage` (page, hero, tiles, note, card row, red last row). A change there changes both. The lock icon is 20 dp wide and the others 24, so the profile gives its note a width.
+- 2026-12-29: Search on a profile is `Output.OpenSearch`: `ChatsPanelComponent.openSearch` opens the chat and asks it for its search. A chat made for this has no header yet, so `ChatComponent.onSearchClicked` waits for it (`earlySearch`).
+- 2026-12-29: `ProfileComponent.Model` has only what the app fills. Fingerprint, status, Favorite, hops and fast transfer left it; they come back with the feature that brings them.
 
 ## Open items
 - 2026-12-26: Open: an app that is left before its first frame gets no service (Android refuses), and the mesh still starts and is frozen with its radio on. With work in the background off, core:data could help: in the 30 s after a leave the wish is Keep, not Run.
