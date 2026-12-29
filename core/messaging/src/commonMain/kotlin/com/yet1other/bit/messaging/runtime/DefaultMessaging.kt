@@ -70,7 +70,9 @@ import com.yet1other.bit.messaging.delivery.DeliveryEngine
 import com.yet1other.bit.messaging.delivery.DeliveryEvent
 import com.yet1other.bit.messaging.delivery.RestoredEntry
 import com.yet1other.bit.messaging.SendFileResult
+import com.yet1other.bit.domain.storage.FileDownloads
 import com.yet1other.bit.messaging.file.FileCleaner
+import com.yet1other.bit.messaging.file.FileDownloadsSetting
 import com.yet1other.bit.messaging.file.FileOffers
 import com.yet1other.bit.messaging.file.FileProgress
 import com.yet1other.bit.messaging.file.FileTransfer
@@ -337,8 +339,15 @@ class DefaultMessaging(
     private val mutableMovingFiles = MutableStateFlow<Set<MessageId>>(emptySet())
     override val movingFiles: StateFlow<Set<MessageId>> = mutableMovingFiles.asStateFlow()
     @kotlin.concurrent.Volatile private var chunks: BulkFileTransfer? = null
-    private val offers = FileOffers(files, fileStore, hasRoom, wall, random, outboxLock) { events ->
+    private val offers = FileOffers(files, fileStore, hasRoom, wall, random, outboxLock, ::comesByItself) { events ->
         deliveryNow()?.let { delivery -> events.forEach { delivery.offerUntilTaken(it) } }
+    }
+
+    /** [KnownPeers] says who is known, as everywhere: the user wrote to them or verified them. */
+    private suspend fun comesByItself(peer: PeerId): Boolean = when (FileDownloadsSetting.of(settings.value(FileDownloadsSetting.KEY).first())) {
+        FileDownloads.AfterTap -> false
+        FileDownloads.Verified -> known.isVerified(peer)
+        FileDownloads.Known -> peer in known
     }
 
     /** The local PeerId once the runtime runs (debug tools only). */

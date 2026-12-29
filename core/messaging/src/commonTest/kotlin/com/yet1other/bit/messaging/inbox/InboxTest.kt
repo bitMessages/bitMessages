@@ -1490,5 +1490,5 @@ class InboxTest {
 /** No file comes here: FileSimTest has them. */
 private fun noFiles(daos: DatabaseDaos, wall: WallClock): FileOffers {
     val random = RandomBytes { error("no file") }
-    return FileOffers(daos.files, DefaultFileStore(SimDisk(), random, wall, Dispatchers.Unconfined), { true }, wall, random, Mutex()) { error("no file") }
+    return FileOffers(daos.files, DefaultFileStore(SimDisk(), random, wall, Dispatchers.Unconfined), { true }, wall, random, Mutex(), { false }) { error("no file") }
 }
