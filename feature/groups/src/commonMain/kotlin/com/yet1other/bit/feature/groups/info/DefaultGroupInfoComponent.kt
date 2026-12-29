@@ -51,7 +51,7 @@ internal class DefaultGroupInfoComponent(
 
     private val store = instanceKeeper.getStore { storeFactory.create(group) }
 
-    override val model: Value<GroupInfoComponent.Model> = store.asValue().map { it.toModel(group) }
+    override val model: Value<GroupInfoComponent.Model> = store.asValue().map { it.toModel() }
 
     private val noticeEvents = MutableSharedFlow<Notice>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     override val notices: Flow<Notice> = noticeEvents

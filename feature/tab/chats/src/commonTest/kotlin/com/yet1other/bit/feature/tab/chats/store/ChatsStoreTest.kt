@@ -503,7 +503,7 @@ class ChatsStoreTest {
     }
 
     private fun group(id: Long, name: String, membership: GroupMembership = GroupMembership.Member, last: LastMessage? = null, unread: Int = 0) =
-        ChatSummary(ChatId(id), "", nearby = true, lastMessage = last, lastActivity = now, unread = unread, group = GroupSummary(name, members = 8, reachable = 4, membership = membership))
+        ChatSummary(ChatId(id), "", nearby = true, lastMessage = last, lastActivity = now, unread = unread, group = GroupSummary(name, members = 8, reachable = 4, membership = membership, colorIndex = 3))
 
     private fun peer(nickname: String?) =
         Peer(PeerId(0x7C41L shl 48), nickname, Avatar.Letter(0), verified = false, favorite = false, blocked = false, lastSeen = null, known = true)

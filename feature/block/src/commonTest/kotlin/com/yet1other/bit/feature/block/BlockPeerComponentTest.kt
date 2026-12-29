@@ -162,7 +162,7 @@ class BlockPeerComponentTest {
     }
 
     private companion object {
-        val CAMP = GroupSummary("Camp B", members = 3, reachable = 0, membership = GroupMembership.Member)
+        val CAMP = GroupSummary("Camp B", members = 3, reachable = 0, membership = GroupMembership.Member, colorIndex = 3)
         val SAM = PeerId(0x7C41_0000_0000_0001)
     }
 }

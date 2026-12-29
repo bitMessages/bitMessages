@@ -132,7 +132,7 @@ class GroupInfoComponentTest {
     private var inviteOutput: ((InviteComponent.Output) -> Unit)? = null
 
     private fun group(yours: Boolean, membership: GroupMembership = GroupMembership.Member, members: Int = 3, alexBlocked: Boolean = false) = Group(
-        GroupSummary("Camp B", members, reachable = 1, membership = membership),
+        GroupSummary("Camp B", members, reachable = 1, membership = membership, colorIndex = 3),
         yours,
         listOf(
             GroupMember(sam, you = yours, creator = true, joined = true, reachable = true),

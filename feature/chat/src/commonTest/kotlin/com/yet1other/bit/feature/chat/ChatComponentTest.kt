@@ -438,7 +438,7 @@ class ChatComponentTest {
     private val groups = TestGroups { joined -> campB.value = if (joined) groupHeader(GroupMembership.Member) else null }
 
     private fun groupHeader(membership: GroupMembership) =
-        ChatHeader(ChatId(1), ChatKind.Group, nearby = false, group = GroupSummary("Camp B", members = 3, reachable = 1, membership))
+        ChatHeader(ChatId(1), ChatKind.Group, nearby = false, group = GroupSummary("Camp B", members = 3, reachable = 1, membership, colorIndex = 3))
 
     /** Alex's group with you as [membership], and one text of theirs and one of yours in it. */
     private fun group(membership: GroupMembership) {

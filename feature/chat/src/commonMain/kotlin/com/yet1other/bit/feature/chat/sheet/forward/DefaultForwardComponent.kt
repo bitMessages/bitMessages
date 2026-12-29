@@ -21,7 +21,6 @@ import com.yet1other.bit.domain.saved.SavedSummary
 import com.yet1other.bit.domain.storage.storing
 import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.mapper.captions
-import com.yet1other.bit.feature.chat.mapper.groupColorOf
 import com.yet1other.bit.feature.chat.mapper.identityColorOf
 import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent.Output
 import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent.Target
@@ -145,7 +144,7 @@ internal class DefaultForwardComponent(
                 kind = TargetKind.Group,
                 name = group.name,
                 initials = "",
-                colorIndex = groupColorOf(row.id),
+                colorIndex = group.colorIndex,
                 reach = TargetReach.Members(group.members),
                 available = messages.all { it.photo == null } || ChatKind.Group.capabilities.canAttach,
                 checked = row.id in checked,

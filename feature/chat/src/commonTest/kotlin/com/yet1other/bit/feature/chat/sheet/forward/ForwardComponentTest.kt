@@ -166,7 +166,7 @@ class ForwardComponentTest {
     fun aGroupYouAreInTakesTextsAndNoPhotos() {
         val camp = ChatId(20)
         fun row(membership: GroupMembership) = ChatSummary(
-            camp, "Camp B", nearby = false, lastMessage = null, lastActivity = at, group = GroupSummary("Camp B", 8, 4, membership),
+            camp, "Camp B", nearby = false, lastMessage = null, lastActivity = at, group = GroupSummary("Camp B", 8, 4, membership, colorIndex = 3),
         )
         summaries.value = listOf(row(GroupMembership.Member)) + summaries.value
         val forward = forward(listOf("a"))

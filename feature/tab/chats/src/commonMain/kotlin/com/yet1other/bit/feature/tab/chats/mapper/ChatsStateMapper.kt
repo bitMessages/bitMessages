@@ -135,7 +135,7 @@ private fun ChatSummary.groupRow(group: GroupSummary, zone: TimeZone, now: Insta
     id = id,
     name = group.name,
     initials = "",
-    colorIndex = id.value.mod(8),
+    colorIndex = group.colorIndex,
     kind = ChatKind.Group,
     reach = if (nearby) ChatsComponent.Reach.Nearby else ChatsComponent.Reach.OutOfRange,
     pinned = pinned,

@@ -1,16 +1,15 @@
 package com.yet1other.bit.feature.groups.info.mapper
 
-import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.group.GroupLimits
 import com.yet1other.bit.feature.groups.info.GroupInfoComponent.Member
 import com.yet1other.bit.feature.groups.info.GroupInfoComponent.Model
 import com.yet1other.bit.feature.groups.info.store.GroupInfoStore
 
-internal fun GroupInfoStore.State.toModel(chat: ChatId): Model {
+internal fun GroupInfoStore.State.toModel(): Model {
     val summary = group?.summary
     return Model(
         name = summary?.name.orEmpty(),
-        colorIndex = chat.value.mod(8),
+        colorIndex = summary?.colorIndex,
         members = summary?.members ?: 0,
         reachable = summary?.reachable ?: 0,
         muted = muted,

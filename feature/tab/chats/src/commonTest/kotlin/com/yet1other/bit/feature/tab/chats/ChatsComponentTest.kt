@@ -163,7 +163,7 @@ class ChatsComponentTest {
 
     @Test
     fun newGroupAndTheQuestionBeforeLeavingAreTheParents() {
-        chats.value += ChatSummary(ChatId(3), "", nearby = false, lastMessage = null, lastActivity = at, group = GroupSummary("Camp B", 1, 0, GroupMembership.Member))
+        chats.value += ChatSummary(ChatId(3), "", nearby = false, lastMessage = null, lastActivity = at, group = GroupSummary("Camp B", 1, 0, GroupMembership.Member, colorIndex = 3))
         component.onFabActionClicked(ChatsComponent.FabAction.NewGroup)
         component.onChatAction(ChatId(3), ChatAction.Leave)
         component.onChatLongClicked(ChatId(3))

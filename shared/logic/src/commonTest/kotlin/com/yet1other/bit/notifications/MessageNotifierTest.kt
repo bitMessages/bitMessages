@@ -119,7 +119,7 @@ class MessageNotifierTest {
         chat.copy(
             peerCode = "",
             lastMessage = chat.lastMessage?.copy(author = author)?.takeIf { text != null },
-            group = GroupSummary("Camp B", members = 3, reachable = 1, membership = membership),
+            group = GroupSummary("Camp B", members = 3, reachable = 1, membership = membership, colorIndex = 3),
         )
     }
 

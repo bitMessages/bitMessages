@@ -190,9 +190,9 @@ class SearchStoreTest {
         val sam = peerOf(chats.value.first())
         chats.value += listOf(
             chat(7, "Q · 1234", nearby = true, text = "the stove is here").let {
-                it.copy(peer = null, peerCode = "", lastMessage = it.lastMessage?.copy(author = sam), group = GroupSummary("Camp Sahara", 3, 1, GroupMembership.Member))
+                it.copy(peer = null, peerCode = "", lastMessage = it.lastMessage?.copy(author = sam), group = GroupSummary("Camp Sahara", 3, 1, GroupMembership.Member, colorIndex = 3))
             },
-            chat(8, "Q · 1234", nearby = false, text = null).copy(peer = null, peerCode = "", group = GroupSummary("Kitchen", 3, 1, GroupMembership.Invited)),
+            chat(8, "Q · 1234", nearby = false, text = null).copy(peer = null, peerCode = "", group = GroupSummary("Kitchen", 3, 1, GroupMembership.Invited, colorIndex = 3)),
         )
         search("sahara")
         val hit = model.results!!.chats.single()

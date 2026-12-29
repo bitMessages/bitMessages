@@ -119,7 +119,7 @@ private fun ChatSummary.toHit(
     id = id,
     name = name.takeIf { group == null },
     initials = if (group == null) name.initial else "",
-    colorIndex = if (group == null) peerColorIndex(peerCode) else id.value.mod(8),
+    colorIndex = if (group == null) peerColorIndex(peerCode) else group?.colorIndex,
     nearby = nearby && peer?.blocked != true,
     nicknameMatch = nicknameMatch,
     codeMatch = codeMatch,

@@ -2,7 +2,6 @@ package com.yet1other.bit.feature.chat.mapper
 
 import com.yet1other.bit.domain.chat.ChatCapabilities
 import com.yet1other.bit.domain.chat.ChatEntry
-import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.ChatNote
@@ -81,7 +80,7 @@ internal fun ChatStore.State.toModel(zone: TimeZone, now: Instant): Model {
         transport = if (nearby) Transport.Bluetooth else null,
         noPeers = false,
         inArea = header?.inArea,
-        group = header?.group?.let { GroupHeader(it.name, groupColorOf(header.id), it.members, it.reachable, it.membership) },
+        group = header?.group?.let { GroupHeader(it.name, it.colorIndex, it.members, it.reachable, it.membership) },
         loaded = loaded && header != null,
         greeting = Greeting.takeIf { canGreet },
         hasMenu = can?.hasMenu != false && membership != GroupMembership.Invited,
@@ -135,9 +134,6 @@ private fun ChatStore.State.editComposer(): Composer? = editing?.let { edit ->
         editing = ChatComponent.Editing(edit.key, before = message(edit.key)?.quotedBody() ?: Body.Text(""), caption = edit.caption),
     )
 }
-
-/** Until the summary of a group has a colour of its own (it comes with the core). */
-internal fun groupColorOf(chat: ChatId): Int = chat.value.mod(8)
 
 /** The chat menu has an item. */
 internal val ChatCapabilities.hasMenu: Boolean get() = hasProfile || canSearch

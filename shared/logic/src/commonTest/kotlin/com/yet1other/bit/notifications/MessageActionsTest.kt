@@ -212,7 +212,7 @@ class MessageActionsTest {
 
     @Test
     fun aGroupIsAnsweredWhileYouAreInIt() = runTest {
-        group = GroupSummary("Camp B", members = 3, reachable = 0, membership = GroupMembership.Member)
+        group = GroupSummary("Camp B", members = 3, reachable = 0, membership = GroupMembership.Member, colorIndex = 3)
         assertEquals(listOf("send hi quoting null", "sent", "read shown", "done"), reply())
         group = group?.copy(membership = GroupMembership.Removed)
         assertEquals(listOf("again", "done"), reply())

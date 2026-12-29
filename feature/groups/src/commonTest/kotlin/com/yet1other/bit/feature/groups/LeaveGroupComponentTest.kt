@@ -44,7 +44,7 @@ class LeaveGroupComponentTest {
     private fun question() = DefaultLeaveGroupComponentFactory(groups)(DefaultComponentContext(lifecycle), ChatId(5)) { outputs += it }
 
     private fun group(yours: Boolean = false, membership: GroupMembership = GroupMembership.Member) =
-        Group(GroupSummary("Camp B", members = 3, reachable = 1, membership = membership), yours, emptyList())
+        Group(GroupSummary("Camp B", members = 3, reachable = 1, membership = membership, colorIndex = 3), yours, emptyList())
 
     @Test
     fun itKnowsWhoseGroupItIsAndWhetherYouAreOut() {

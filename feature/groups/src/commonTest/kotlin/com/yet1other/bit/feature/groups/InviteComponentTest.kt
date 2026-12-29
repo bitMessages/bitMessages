@@ -166,7 +166,7 @@ class InviteComponentTest {
 
     @Test
     fun membersAreAddedUpToTheRoomThatIsLeft() = runTest {
-        groups.group.value = Group(GroupSummary("Camp B", members = 48, reachable = 0, membership = GroupMembership.Member), yours = true, members = emptyList())
+        groups.group.value = Group(GroupSummary("Camp B", members = 48, reachable = 0, membership = GroupMembership.Member, colorIndex = 3), yours = true, members = emptyList())
         groups.candidates.value = people(3)
         val page = page(ChatId(9))
         assertNull(page.model.value.name)

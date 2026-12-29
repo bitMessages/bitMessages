@@ -27,7 +27,7 @@ internal class DefaultInvitationComponent(
 
     private val store = instanceKeeper.getStore { storeFactory.create(chat) }
 
-    override val model: Value<InvitationComponent.Model> = store.asValue().map { it.toModel(chat) }
+    override val model: Value<InvitationComponent.Model> = store.asValue().map { it.toModel() }
 
     override val notSaved: Flow<Unit> = store.labels.filter { it == InvitationStore.Label.NotSaved }.map { }
 
