@@ -7,13 +7,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import com.arkivanov.decompose.Child
+import com.arkivanov.decompose.extensions.compose.experimental.stack.ChildStack as AnimatedChildStack
 import com.arkivanov.decompose.extensions.compose.experimental.stack.animation.stackAnimation
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
 import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.router.stack.ChildStack
 import com.arkivanov.decompose.value.Value
+import com.arkivanov.essenty.backhandler.BackCallback
 import com.arkivanov.essenty.backhandler.BackHandler
-import com.arkivanov.decompose.extensions.compose.experimental.stack.ChildStack as AnimatedChildStack
 
 /** True where [AppChildPanels] shows two panes: pages change at once there. */
 internal val LocalTwoPanes = compositionLocalOf { false }
@@ -24,7 +25,7 @@ internal val LocalTwoPanes = compositionLocalOf { false }
  * inside its pane. The slot is shown as a stack: [content], then the page if there is one.
  *
  * [backHandler] is the one of the component that owns [slot]. The page's callback comes after the slot's own, so it
- * takes the back event; [onBack] must close the page.
+ * takes the back event; [onBack] must close the page. [backPriority] is the one of the slot's callback.
  */
 @Composable
 internal fun <T : Any> AppPageSlot(
@@ -33,12 +34,13 @@ internal fun <T : Any> AppPageSlot(
     onBack: (T) -> Unit,
     page: @Composable (T) -> Unit,
     modifier: Modifier = Modifier,
+    backPriority: Int = BackCallback.PRIORITY_DEFAULT,
     content: @Composable () -> Unit,
 ) {
     val open = slot.subscribeAsState().value.child
     val transition = rememberCupertinoTransition()
     val slides = !LocalTwoPanes.current
-    val pageBack = rememberPageBackHandler(backHandler, transition, isOn = slides) {
+    val pageBack = rememberPageBackHandler(backHandler, transition, isOn = slides, priority = backPriority) {
         slot.value.child?.instance?.let(onBack)
     }
     val picture = pageBack.shown(open)

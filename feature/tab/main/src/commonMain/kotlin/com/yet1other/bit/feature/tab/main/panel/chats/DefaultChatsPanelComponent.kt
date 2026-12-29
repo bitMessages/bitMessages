@@ -87,14 +87,21 @@ internal class DefaultChatsPanelComponent(
 
     private val pages = SlotNavigation<Unit>()
 
-    // After the panels, so that back closes the page first.
     override val pageSlot: Value<ChildSlot<*, InviteComponent>> =
-        childSlot(source = pages, serializer = Unit.serializer(), key = "page", handleBackButton = true) { _, context ->
+        childSlot(source = pages, serializer = Unit.serializer(), key = "page", handleBackButton = false) { _, context ->
             invite(context, null) { output ->
                 pages.dismiss()
                 if (output is InviteComponent.Output.Done) openChat(output.chat)
             }
         }
+
+    /** The slot's own would come after an open search or selection of the chat under the page. */
+    private val closePage = BackCallback(isEnabled = false, priority = ChatsPanelComponent.PAGE_BACK_PRIORITY) { pages.dismiss() }
+
+    init {
+        backHandler.register(closePage)
+        pageSlot.subscribe(lifecycle) { closePage.isEnabled = it.child != null }
+    }
 
     private val dialogs = SlotNavigation<LeaveConfig>()
 

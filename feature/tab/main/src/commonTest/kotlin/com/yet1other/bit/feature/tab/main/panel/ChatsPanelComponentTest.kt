@@ -59,6 +59,9 @@ class ChatsPanelComponentTest {
     /** Stands for a back callback of the list itself, like the open Archived page or a selection. */
     private var listBack: BackCallback? = null
 
+    /** The same of the open chat: its search, its selection. */
+    private var chatBack: BackCallback? = null
+
     private var keeper = StateKeeperDispatcher()
 
     private fun panel(saved: SerializableContainer? = null, startChat: ChatId? = null): ChatsPanelComponent {
@@ -69,7 +72,12 @@ class ChatsPanelComponentTest {
                 listBack?.let(context.backHandler::register)
                 PreviewChatsComponent()
             },
-            chat = { _, id, onOutput -> made += id; chatOutput = onOutput; PreviewChatComponent() },
+            chat = { context, id, onOutput ->
+                made += id
+                chatOutput = onOutput
+                chatBack?.let(context.backHandler::register)
+                PreviewChatComponent()
+            },
             profile = { _, _, onOutput -> profileOutput = onOutput; PreviewProfileComponent() },
             info = { _, _, onOutput -> infoOutput = onOutput; PreviewGroupInfoComponent() },
             invite = { _, group, onOutput -> assertNull(group); inviteOutput = onOutput; PreviewInviteComponent() },
@@ -273,6 +281,27 @@ class ChatsPanelComponentTest {
         inviteOutput!!(InviteComponent.Output.Done(ChatId(9)))
         assertNull(panel.pageSlot.value.child)
         assertEquals(ChatId(9), panel.chat())
+    }
+
+    /** Side by side, or folded again since: the chat with an open search or a selection is under the page and waits. */
+    @Test
+    fun backClosesNewGroupBeforeAnythingOfTheChatUnderIt() {
+        for (mode in listOf(ChildPanelsMode.DUAL, ChildPanelsMode.SINGLE)) {
+            var chatBacks = 0
+            chatBack = BackCallback { chatBacks++ }
+            val panel = panel()
+            panel.setMode(mode)
+            chatsOutput!!(ChatsComponent.Output.OpenChat(ChatId(5)))
+            chatsOutput!!(ChatsComponent.Output.NewGroup)
+
+            assertTrue(back.back())
+            assertNull(panel.pageSlot.value.child, "$mode")
+            assertEquals(0, chatBacks)
+            assertTrue(back.back())
+            assertEquals(1, chatBacks, "the chat has Back again")
+            chatBack!!.isEnabled = false
+            panel.onBackClicked()
+        }
     }
 
     /** A notification tapped while New group or "Leave Camp B?" is open: either would hide the chat. */

@@ -30,7 +30,7 @@ interface ChatsPanelComponent : BackHandlerOwner {
 
     val search: SearchComponent
 
-    /** "New group", over every panel. */
+    /** "New group", over every panel: Back closes it before anything under it ([PAGE_BACK_PRIORITY]). */
     val pageSlot: Value<ChildSlot<*, InviteComponent>>
 
     /** "Leave Camp B?" */
@@ -64,5 +64,10 @@ interface ChatsPanelComponent : BackHandlerOwner {
     /** [startChat] is open from the start, over the list (a link, ADR-057); null starts on the list. */
     fun interface Factory {
         operator fun invoke(componentContext: ComponentContext, startChat: ChatId?): ChatsPanelComponent
+    }
+
+    companion object {
+        /** Of the callback of [pageSlot] in [backHandler]. Decompose gives everything inside the panels one more than the default. */
+        const val PAGE_BACK_PRIORITY = 2
     }
 }

@@ -28,6 +28,7 @@ import kotlinx.coroutines.delay
 internal class PageBackHandler(
     private val target: BackHandler,
     private val isPushRunning: () -> Boolean,
+    private val priority: Int,
     private val onBack: () -> Unit,
 ) : BackHandler {
     private val callbacks = mutableMapOf<BackCallback, Callback>()
@@ -75,7 +76,7 @@ internal class PageBackHandler(
         }
     }
 
-    private inner class Callback(private val page: BackCallback) : BackCallback(isEnabled = isOn, priority = page.priority) {
+    private inner class Callback(private val page: BackCallback) : BackCallback(isEnabled = isOn, priority = page.priority + priority) {
         private var moved = false
 
         /** Its page is closed already, the callback is not gone yet. */
@@ -116,16 +117,17 @@ internal class PageBackHandler(
     }
 }
 
-/** [onBack] closes the page in its component. */
+/** [onBack] closes the page in its component. [priority]: of the page in [target], more than the default when it must come before others. */
 @Composable
 internal fun rememberPageBackHandler(
     target: BackHandler,
     transition: CupertinoTransition,
     isOn: Boolean = true,
+    priority: Int = BackCallback.PRIORITY_DEFAULT,
     onBack: () -> Unit,
 ): PageBackHandler {
     val currentOnBack by rememberUpdatedState(onBack)
-    val handler = remember(target, transition) { PageBackHandler(target, transition::isPushRunning) { currentOnBack() } }
+    val handler = remember(target, transition, priority) { PageBackHandler(target, transition::isPushRunning, priority) { currentOnBack() } }
     SideEffect { handler.isOn = isOn }
     if (handler.backs > 0) {
         LaunchedEffect(handler, handler.backs) {
