@@ -42,12 +42,15 @@ the next start deletes them. The readable copies of the removed files in the cac
 ### 4. Keep photos, voice and files
 Forever is the default. With a period the rule of §1 runs at start, every 6 hours while the app runs, and when the period gets shorter. The age counts from when
 the content was whole on this phone (`media_message` and `file_message` store it: a file tapped after 71 hours must not go an hour later), or when an own
-message was sent, by the clock of this phone. A clock that was wrong for a while can therefore remove something
-early; the user has chosen that old things go, so this is accepted.
+message was sent, by the clock of this phone. A clock that jumped ahead removes nothing by itself: the sweep has the guard of the
+strangers list (`PeerRetention.steady`).
+
+What the user has not seen stays: a period never removes the content of an unread message, and the age counts from the later of "whole" and "read".
+A clear by hand takes it, since the user asks for it then.
 
 ### 5. Download files
-After a tap (default), from verified people, from everybody I write to. The second and third ask for a file when its offer arrives, by the same way as a tap.
-Never from a blocked person, never below 200 MB of free space, never for an offer that came before the choice, and never for a file the user declined or stopped. A file is never opened by itself.
+After a tap (default), from verified people, from everybody I write to or have verified. The second and third ask for a file when its offer arrives, by the same way as a tap.
+Never from a blocked person, never below 200 MB of free space, never for an offer that came before the choice, and never for a file the user declined or stopped; one that was on its way and broke off is fetched again. A file is never opened by itself.
 
 ### 6. Numbers
 Sizes come from the stored size of each item, not from reading the content. "Text and keys" is what is left of the database and its log after that. Read
