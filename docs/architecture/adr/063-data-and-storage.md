@@ -17,9 +17,9 @@ phone". A photo keeps its shape and blur, a voice note its length, a file its na
 | | Goes | Stays |
 |---|---|---|
 | Photo, voice note of the peer | COMPLETE | RECEIVING: it is still coming |
-| Own photo, voice note | the message is Delivered or Read | every other status: the Outbox shows it, and Send again needs the content |
+| Own photo, voice note | the message is Delivered or Read and none of its entries waits for an ack | everything the Outbox shows, waiting or failed: Send again needs the content |
 | File of the peer | COMPLETE | WANTED |
-| Own file | the peer has it, or its offer is over | its offer still stands: the peer may tap it, or ask again after a cancel |
+| Own file | the peer has it, or its offer is over, and the offer itself was acked or taken back by the user | its offer still stands: the peer may tap it, or ask again after a cancel; an offer that never arrived: it failed, and the Outbox shows it |
 | Saved messages | only with their own tick, never by a period | always otherwise |
 | Texts, captions, keys, group messages, Live | never | |
 
@@ -30,23 +30,24 @@ that rule would let go (`clearable`), not everything there is.
 REMOVED is stored with the message, and for the other phone nothing has changed:
 - A part or a message that comes once more (its ack was lost) is acked again and not stored.
 - An offer of the same file with a new version is answered with FILE_COMPLETE, one with other content is acked and ignored, as for a file that is whole.
-- No event is sent. The peer does not learn that it was removed.
+- No event is sent. The peer does not learn that it was removed; who still asks for a removed own file hears that the offer is over.
 - Play, open, save, share and forward are not offered. Delete, reply and reactions are.
 
 In Saved messages the content column is empty, which means the same.
 
 ### 3. Order and crashes
 The rows first, in one transaction for each batch, then the files on the disk by the `FileCleaner`. A stop in between leaves files whose key is gone, and
-the next start deletes them. Readable copies of files in the cache go too. Then the database gives its free pages back to the phone.
+the next start deletes them. The readable copies of the removed files in the cache go too. Then the database gives its free pages back to the phone.
 
 ### 4. Keep photos, voice and files
 Forever is the default. With a period the rule of §1 runs at start, once a day while the app runs, and when the period gets shorter. The age counts from when
-a message came, or when an own one was sent, by the clock of this phone. A clock that was wrong for a while can therefore remove something
+the content was whole on this phone (`media_message` and `file_message` store it: a file tapped after 71 hours must not go an hour later), or when an own
+message was sent, by the clock of this phone. A clock that was wrong for a while can therefore remove something
 early; the user has chosen that old things go, so this is accepted.
 
 ### 5. Download files
 After a tap (default), from verified people, from everybody I write to. The second and third ask for a file when its offer arrives, by the same way as a tap.
-Never from a blocked person, never below 200 MB of free space, and never for an offer that came before the choice. A file is never opened by itself.
+Never from a blocked person, never below 200 MB of free space, never for an offer that came before the choice, and never for a file the user declined or stopped. A file is never opened by itself.
 
 ### 6. Numbers
 Sizes come from the stored size of each item, not from reading the content. "Text and keys" is what is left of the database and its log after that. Read
