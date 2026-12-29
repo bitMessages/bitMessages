@@ -206,4 +206,25 @@ class StorageSimTest {
         awaitUntil("Delivered") { listOf(stopped, coming).all { p.a.status(it) == "DELIVERED" } }
         assertEquals("OFFERED" to "WANTED", p.b.state(stopped) to p.b.state(coming))
     }
+
+    @Test
+    fun whatIsPassedOnForOthersIsCountedOverTheRunsOfTheMesh() = runTest(timeout = 10.minutes) {
+        val air = SimAir(backgroundScope, 199) { testScheduler.currentTime }
+        air.setInRange("A", "C", false)
+        val (a, relay, c) = listOf("A", "R", "C").mapIndexed { i, name -> SimNode(name, air, this, 199L * 31 + i).also { it.start() } }
+        fun counted() = relay.runtime.diagnostics().mesh.run { relayedPackets + relayedBroadcasts }
+        suspend fun says(text: String) {
+            awaitUntil("in the area", maxMs = 120_000) { a.sendLive(text); advanceTimeBy(2_000); text in c.liveTexts() }
+            awaitUntil("counted") { counted() == relay.runtime.passedOn.value }
+        }
+        assertEquals(0, relay.runtime.passedOn.value)
+        says("one")
+        val first = relay.runtime.passedOn.value
+        assertTrue(first > 0)
+        relay.runtime.stop()
+        assertEquals(first, relay.runtime.passedOn.value)
+        relay.runtime.start()
+        awaitUntil("the second run") { a.sendLive("two"); advanceTimeBy(2_000); "two" in c.liveTexts() }
+        awaitUntil("both runs") { first + counted() == relay.runtime.passedOn.value && counted() > 0 }
+    }
 }

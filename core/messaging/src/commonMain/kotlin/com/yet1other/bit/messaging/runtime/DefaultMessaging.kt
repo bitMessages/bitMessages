@@ -57,6 +57,7 @@ import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.Messaging
 import com.yet1other.bit.messaging.OutboxControl
 import com.yet1other.bit.messaging.PeerBlocks
+import com.yet1other.bit.messaging.RelayCount
 import com.yet1other.bit.messaging.RuntimeMode
 import com.yet1other.bit.messaging.DeleteMessagesResult
 import com.yet1other.bit.messaging.EditTextResult
@@ -231,7 +232,7 @@ class DefaultMessaging(
     private val fileStore: FileStore,
     /** What moves the chunks of files in each run; null = [BulkFileTransfer]. A test can give its own. */
     private val transfers: ((FileProgress) -> FileTransfer)? = null,
-) : Messaging, OutboxControl, PeerBlocks, MeshRuntime, DeliveryProgress {
+) : Messaging, OutboxControl, PeerBlocks, MeshRuntime, DeliveryProgress, RelayCount {
 
     private class Stack(
         val self: PeerId,
@@ -349,6 +350,9 @@ class DefaultMessaging(
         FileDownloads.Verified -> known.isVerified(peer)
         FileDownloads.Known -> peer in known
     }
+
+    private val mutablePassedOn = MutableStateFlow(0L)
+    override val passedOn: StateFlow<Long> = mutablePassedOn.asStateFlow()
 
     /** The local PeerId once the runtime runs (debug tools only). */
     val self: PeerId? get() = stack?.self
@@ -538,6 +542,15 @@ class DefaultMessaging(
             }
         }
         scope.launch { delivery.state.collect { mutableDelivering.value = it.delivering } }
+        scope.launch {
+            // Each run counts from 0.
+            var before = 0L
+            mesh.counters.collect {
+                val now = it.relayedPackets + it.relayedBroadcasts
+                if (now != before) mutablePassedOn.value += now - before
+                before = now
+            }
+        }
 
         scope.launch {
             session.peers.collect { peer ->
