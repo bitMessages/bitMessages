@@ -50,11 +50,13 @@ interface ProfileComponent : BackHandlerOwner {
     fun onMoreClicked()
 
     data class Model(
+        /** The chat is read. Before that nothing below is known, and the page is empty. */
+        val read: Boolean,
         val peer: Peer,
         val reach: Reach,
-        /** In design order; what the chat cannot do is not there. Empty until the chat is read. */
+        /** In design order; what the chat cannot do is not there. */
         val tiles: List<Tile>,
-        /** Null: nobody who could be verified, as they are blocked or not known yet. */
+        /** Null: nobody who could be verified, as they are blocked or nothing but their code is known. */
         val verification: Verification?,
         /** Null: no row. */
         val block: BlockRow?,

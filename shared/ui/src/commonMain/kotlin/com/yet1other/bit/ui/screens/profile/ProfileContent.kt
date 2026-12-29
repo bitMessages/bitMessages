@@ -100,7 +100,7 @@ fun ProfileContent(component: ProfileComponent, modifier: Modifier = Modifier) {
             snackbars = snackbars,
             titlePill = { onClick -> TitlePill(model, onClick) },
             actions = { if (model.hasMenu) MoreButton(component) },
-        ) { page(model, component) }
+        ) { if (model.read) page(model, component) }
     }
     when (val dialog = dialogSlot.child?.instance) {
         is Dialog.Block -> BlockPeerDialog(dialog.component)
