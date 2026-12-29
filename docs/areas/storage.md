@@ -219,6 +219,18 @@ on an iPhone. Compare again with each new SQLCipher.
 - A Keychain query is a CF dictionary filled by hand, never a Kotlin map: a Boolean of a map is an NSNumber, and the Keychain answers errSecParam (-50). No test program sees that status,
   since the Keychain refuses it before it reads the query; `NativeDatabaseKeyStoreTest` looks at the types instead. Only a signed app shows that a key is found and erased.
 
+### Data and storage (2026-12-29, ADR-063)
+- The view `stored_content` in Storage.sq is the only place that says what may go. The numbers, a clear and the keep period read it, whoever removes in the transaction that removes.
+  "Whatever the Outbox shows stays": by the status of the message and by its entries. An own file whose offer never arrived stays (EXPIRED entry): Send again needs it.
+- REMOVED counts as whole for the other phone. A query that asks for `COMPLETE` must be asked whether it means "here" or "came"; the second is `HAD` in MessageDao.
+- `whole_at` is when the content of the peer was whole here, by the clock of this phone. The parts of a photo may come up to 72 h after its message, so the time of the message is
+  too early to count from. Null while it is coming: nothing older is then removed.
+- Order: rows (16 a transaction), files, pages. Everything after the rows may fail or stop: the triggers keep the names in `left_file`, and the sweep of the next start finishes it.
+  Pages are given back 1 MiB at a time; a start does it only from 4 MiB on, since SQLite uses free pages again.
+- The sweep hangs on `DefaultIdentityRepository`, since the recording of the Live area starts only with the mesh. Its loop never ends: a test whose dispatcher is the virtual one hangs
+  when the test ends, unless its `StorageSweep` suspends at the last one.
+- The in-memory driver of the tests has no `auto_vacuum`; that the file gets smaller is tested in `StorageDaoTest` (JVM) and `NativeStorageTest` (iOS), for Android in `EncryptionCheck`.
+
 ### A torn page (2026-12-29, measured on the iOS simulator)
 - The launch reads the first page only (`PRAGMA user_version`). Torn there: SQLITE_NOTADB, `Unreadable(WRONG_KEY_OR_DAMAGED_FILE)`. Any other torn page passes the launch, and the query
   that reads it gets SQLITE_CORRUPT, which `isDatabaseRefusal` counts as passing: the query is asked again for ever, with a pause of up to a minute. Nothing changes the file in either case.
