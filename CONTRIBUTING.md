@@ -1,6 +1,6 @@
-# Contributing to BitMessage
+# Contributing to bitMessages
 
-Thank you for helping. Please read this before you open a pull request.
+Thank you for helping. Please read this before you open an issue or a pull request.
 
 ## License of contributions (inbound = outbound)
 
