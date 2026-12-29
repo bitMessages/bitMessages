@@ -72,10 +72,12 @@ class AppLauncher internal constructor(
     suspend fun tryAgain(): AppStart = tryAgain(TRY_MILLIS)
 
     private suspend fun tryAgain(limit: Long): AppStart = opening.withLock {
-        if (start.value is AppStart.DatabaseClosed && wipe.state.value == WipeState.Idle) {
+        val before = start.value
+        if (before is AppStart.DatabaseClosed && wipe.state.value == WipeState.Idle) {
             val found = open(limit)
-            // An erase that began meanwhile goes first.
-            if (wipe.state.value == WipeState.Idle) put(answer(found))
+            // An erase that began meanwhile goes first. One that is over already has opened the next app ([openAfterWipe]), and what was found
+            // here is from before it.
+            if (wipe.state.value == WipeState.Idle && start.value === before) put(answer(found))
         }
         start.value
     }

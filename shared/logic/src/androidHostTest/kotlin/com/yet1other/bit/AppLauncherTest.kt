@@ -220,6 +220,28 @@ class AppLauncherTest {
         assertEquals(2, graphs)
     }
 
+    /** Apple: "Try again" runs, C11 comes over it by the quick action, and the wipe is done before the try is. */
+    @Test
+    fun aTryThatOutlastsAWipeMakesNoSecondGraph() = runTest {
+        answer = DatabaseOpening.TryAgain
+        val launcher = launcher()
+        answer = ready()
+        val opened = CompletableDeferred<Unit>()
+        onOpen = { opened.complete(Unit) }
+
+        val old = async { launcher.tryAgain() }
+        testScheduler.runCurrent()
+        // The try has its answer, and before it gets the main thread the wipe finishes.
+        opened.await()
+        launcher.openAfterWipe()
+        val next = assertIs<AppStart.Ready>(launcher.start.value)
+
+        assertSame<AppStart>(next, old.await())
+        assertSame<AppStart>(next, launcher.start.value)
+        assertEquals(1, graphs)
+        assertFalse(next.launch.restoresState)
+    }
+
     @Test
     fun aLaunchThatFinishedAWipeAndOpensLaterRestoresNothing() = runTest {
         marker.write()
