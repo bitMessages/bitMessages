@@ -5,6 +5,7 @@ import android.database.Cursor
 import androidx.sqlite.db.SupportSQLiteDatabase
 import app.cash.sqldelight.async.coroutines.synchronous
 import app.cash.sqldelight.db.QueryResult
+import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 import com.yet1other.bit.database.AppDatabase
 import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
@@ -12,24 +13,26 @@ import kotlin.concurrent.Volatile
 
 /** SQLCipher under SQLDelight's Android driver (ADR-006), in WAL mode. [key] stays with the driver: its pool opens connections later too. */
 fun androidDatabaseDriverFactory(context: Context, key: DatabaseKey): DatabaseDriverFactory = DatabaseDriverFactory {
-    runCatching {
-        loadSqlCipher()
-        val callback = AppCallback()
-        val driver = AndroidSqliteDriver(
-            AppDatabase.Schema.synchronous(),
-            context,
-            DATABASE_NAME,
-            factory = SupportOpenHelperFactory(key.raw(), null, true),
-            callback = callback,
-        )
-        AndroidTransactions(driver) {
-            callback.opened ?: run {
-                // The driver opens the file at its first statement and keeps its database to itself.
-                driver.executeQuery(null, "PRAGMA user_version", { QueryResult.Unit }, 0)
-                checkNotNull(callback.opened) { "the database is open" }
-            }
+    runCatching { encryptedDriver(context, DATABASE_NAME, key) }.fold(onSuccess = { DriverResult.Ok(it) }, onFailure = { DriverResult.Failed(it) })
+}
+
+internal fun encryptedDriver(context: Context, name: String, key: DatabaseKey): SqlDriver {
+    loadSqlCipher()
+    val callback = AppCallback()
+    val driver = AndroidSqliteDriver(
+        AppDatabase.Schema.synchronous(),
+        context,
+        name,
+        factory = SupportOpenHelperFactory(key.raw(), null, true),
+        callback = callback,
+    )
+    return AndroidTransactions(driver) {
+        callback.opened ?: run {
+            // The driver opens the file at its first statement and keeps its database to itself.
+            driver.executeQuery(null, "PRAGMA user_version", { QueryResult.Unit }, 0)
+            checkNotNull(callback.opened) { "the database is open" }
         }
-    }.fold(onSuccess = { DriverResult.Ok(it) }, onFailure = { DriverResult.Failed(it) })
+    }
 }
 
 /** What each connection needs before the schema is made or migrated. */
