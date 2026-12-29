@@ -58,7 +58,7 @@ class DatabaseClosedLaunchTest {
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun closed(why: Why): Start.DatabaseClosed = Start.DatabaseClosed(why, wipes.takeIf { !why.passes }) {
+    private fun closed(why: Why): Start.DatabaseClosed = Start.DatabaseClosed(why, wipes) {
         tries++
         answer()
     }
@@ -205,15 +205,45 @@ class DatabaseClosedLaunchTest {
     }
 
     @Test
-    fun nothingErasesWhatIsFine() = test {
-        val launch = launch(closed(Why.NotNow))
-        answer = { closed(Why.NotNow) }
-        lifecycle.resume()
+    fun theScreenOffersNoEraseOfWhatIsFineButTheShortcutOpensIt() = test {
+        for (why in listOf(Why.NotNow, Why.NotReady)) {
+            val launch = launch(closed(why))
+            answer = { closed(why) }
+            lifecycle.resume()
 
-        launch.closed.onEraseClicked()
+            launch.closed.onEraseClicked()
+            assertIs<Child.DatabaseClosed>(launch.shown)
+
+            launch.openWipe()
+            assertIs<Child.Erase>(launch.shown)
+            wipeOutput(WipeComponent.Output.Close)
+            assertIs<Child.DatabaseClosed>(launch.shown)
+        }
+    }
+
+    /** A try that ran goes through while somebody is about to erase. */
+    @Test
+    fun theWipeStaysInFrontWhenTheDatabaseOpensUnderIt() = test {
+        val launch = launch(closed(Why.NotNow))
+        launch.openWipe()
+        val erase = launch.shown
+
+        launch.show(closed(Why.Unreadable))
+        assertSame(erase, launch.shown)
+        assertEquals(2, launch.stack.value.items.size)
+
+        launch.show(ready())
+        assertEquals(1, assertIs<Root>(assertIs<Child.Main>(launch.shown).root).wipesOpened)
+    }
+
+    @Test
+    fun afterAWipeTheNewAppOpensNoSecondOne() = test {
+        val launch = launch(closed(Why.NotNow))
         launch.openWipe()
 
-        assertIs<Child.DatabaseClosed>(launch.shown)
+        launch.show(Start.Ready({ context, _ -> Root(context) }, MutableStateFlow(WipeState.Idle), restoresState = false))
+
+        assertEquals(0, assertIs<Root>(assertIs<Child.Main>(launch.shown).root).wipesOpened)
     }
 
     /** The user's try and one that the system caused end with the same app. */
@@ -230,13 +260,16 @@ class DatabaseClosedLaunchTest {
     }
 
     private class Root(context: ComponentContext) : RootComponent, ComponentContext by context {
+        var wipesOpened = 0
         override val stack: Value<ChildStack<*, RootComponent.Child>> =
             MutableValue(ChildStack(configuration = Unit, instance = RootComponent.Child.Waiting(blocked = false)))
         override val theme: Value<ThemeMode> = MutableValue(ThemeMode.System)
         override val appearance: Value<Appearance> = MutableValue(Appearance())
         override val wipeSlot: Value<ChildSlot<*, WipeComponent>> = MutableValue(ChildSlot<Unit, WipeComponent>())
         override fun onBackClicked() = Unit
-        override fun openWipe() = Unit
+        override fun openWipe() {
+            wipesOpened++
+        }
         override fun openLink(link: AppLink) = Unit
     }
 }

@@ -127,7 +127,7 @@ class AppLauncher internal constructor(
         return AppStart.DatabaseClosed(
             LaunchComponent.Start.DatabaseClosed(
                 why = why,
-                erase = if (why.passes) null else wipeComponentFactory(wipe),
+                erase = wipeComponentFactory(wipe),
                 tryAgain = { tryAgain().launch },
             ),
         )

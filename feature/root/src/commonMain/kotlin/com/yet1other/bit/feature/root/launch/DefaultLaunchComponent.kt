@@ -80,7 +80,7 @@ internal class DefaultLaunchComponent(
     private fun root(): RootComponent? = (stack.value.active.instance as? Child.Main)?.root
 
     private fun openErase() {
-        if ((shown as? Start.DatabaseClosed)?.erase != null) navigation.bringToFront(Config.Erase)
+        if (shown is Start.DatabaseClosed) navigation.bringToFront(Config.Erase)
     }
 
     override fun show(start: Start) {
@@ -90,8 +90,12 @@ internal class DefaultLaunchComponent(
         // The screen that says it is there already, maybe with C11 over it.
         if (before is Start.DatabaseClosed && start is Start.DatabaseClosed && before.why == start.why) return
         firstRootLink = null
+        val next = configuration(start, ++generations)
+        val erasing = stack.value.active.instance is Child.Erase
         // A new configuration, so the old child is destroyed and the new one starts with no saved state.
-        navigation.replaceAll(configuration(start, ++generations))
+        if (erasing && start is Start.DatabaseClosed) navigation.replaceAll(next, Config.Erase) else navigation.replaceAll(next)
+        // Somebody is about to erase, and a try that ran opened the app under C11: it stays in front. After a wipe there is nothing left to erase.
+        if (erasing && start is Start.Ready && start.restoresState) root()?.openWipe()
     }
 
     private fun configuration(start: Start, generation: Int): Config = when (start) {
@@ -117,7 +121,7 @@ internal class DefaultLaunchComponent(
             ),
         )
         Config.Erase -> Child.Erase(
-            checkNotNull(closed().erase) { "Nothing to erase" }(context) { output ->
+            closed().erase(context) { output ->
                 when (output) {
                     WipeComponent.Output.Close -> navigation.pop()
                     // As above.

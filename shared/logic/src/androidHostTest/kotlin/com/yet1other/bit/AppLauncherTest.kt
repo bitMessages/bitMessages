@@ -30,7 +30,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
-import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
@@ -112,7 +111,6 @@ class AppLauncherTest {
         launcher.onOpened { opened += it }
         assertTrue(launcher.closed.opensLater)
         assertEquals(Why.NotNow, launcher.closed.launch.why)
-        assertNull(launcher.closed.launch.erase, "the data is fine")
 
         assertIs<AppStart.DatabaseClosed>(launcher.askAgain())
         assertEquals(2, asked)
@@ -139,7 +137,6 @@ class AppLauncherTest {
                 Reason.NO_KEY, Reason.WRONG_KEY_OR_DAMAGED_FILE -> Why.Unreadable
             }
             assertEquals(why, launcher.closed.launch.why)
-            assertNotNull(launcher.closed.launch.erase)
             launcher.askAgain()
             assertEquals(1, asked)
 

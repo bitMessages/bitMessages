@@ -25,7 +25,7 @@ import kotlinx.coroutines.flow.StateFlow
 interface LaunchComponent : BackHandlerOwner {
     val stack: Value<ChildStack<*, Child>>
 
-    /** The Android app shortcut and the iOS quick action: C11 over the app, or over a database that nobody can read. The other screens have none to open. */
+    /** The Android app shortcut and the iOS quick action: C11 over the app, or over a database that is closed for whatever reason. The other screens have none to open. */
     fun openWipe()
 
     /** A tap on a notification in a running app (ADR-057): it opens what [link] names. The other screens ignore it. */
@@ -48,7 +48,7 @@ interface LaunchComponent : BackHandlerOwner {
 
         class DatabaseClosed(val component: DatabaseClosedComponent) : Child()
 
-        /** "Erase and start over" over [DatabaseClosed]: C11 with its hold. Close goes back; once a step has failed there is no way back. */
+        /** "Erase and start over" or the shortcut, over [DatabaseClosed]: C11 with its hold. Close goes back; once a step has failed there is no way back. */
         class Erase(val wipe: WipeComponent) : Child()
     }
 
@@ -70,12 +70,12 @@ interface LaunchComponent : BackHandlerOwner {
         data object DatabaseNewer : Start
 
         /**
-         * No graph: the database cannot be opened. [erase] is C11 over the wipe service, null where nothing is lost. [tryAgain] opens once more, on
+         * No graph: the database cannot be opened. [erase] is C11 over the wipe service; the screen itself offers it only where the data is lost. [tryAgain] opens once more, on
          * the main thread, and gives the answer to [show]; it gives this one again when nothing changed.
          */
         class DatabaseClosed(
             val why: DatabaseClosedComponent.Why,
-            val erase: WipeComponent.Factory?,
+            val erase: WipeComponent.Factory,
             val tryAgain: suspend () -> Start,
         ) : Start
     }
