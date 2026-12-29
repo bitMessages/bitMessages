@@ -28,8 +28,11 @@ interface GroupNameComponent {
     /** Without a name it says so and makes nothing. */
     fun onCreateClicked()
 
-    /** The arrow, and the row with the people. */
+    /** The arrow, and the row with the people. Not while the group is being made: from there it could be made again. */
     fun onBackClicked()
+
+    /** The sheet goes. While the group is being made it waits for that, and then [Output.Created] or [Output.NotMade] ends it. */
+    fun onCloseClicked()
 
     data class Model(
         val name: String,
@@ -63,9 +66,13 @@ interface GroupNameComponent {
 
     sealed interface Output {
         data object Back : Output
+        data object Closed : Output
         data class NameChanged(val name: String) : Output
         data object ChooseAvatar : Output
         data class Created(val chat: ChatId) : Output
+
+        /** Closed meanwhile, so the step itself cannot say it. */
+        data object NotMade : Output
     }
 
     fun interface Factory {

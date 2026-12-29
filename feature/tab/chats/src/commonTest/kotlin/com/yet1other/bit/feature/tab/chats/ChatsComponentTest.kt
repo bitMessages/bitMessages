@@ -1,5 +1,6 @@
 package com.yet1other.bit.feature.tab.chats
 
+import app.cash.turbine.test
 import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.decompose.value.Value
 import com.arkivanov.essenty.backhandler.BackDispatcher
@@ -52,6 +53,7 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -187,6 +189,19 @@ class ChatsComponentTest {
         component.onCreateClicked()
         assertTrue(back.back())
         assertNull(sheet())
+    }
+
+    /** Their sheets are closed by then. */
+    @Test
+    fun theListSaysThatAGroupOrAnAnswerWasNotStored() = runTest {
+        component.notSaved.test {
+            component.onCreateClicked()
+            newChatOutput!!(NewChatComponent.Output.NotSaved)
+            assertNull(component.sheetSlot.value.child)
+            awaitItem()
+            component.onInvitationNotSaved()
+            awaitItem()
+        }
     }
 
     /** Also from the Archived page: a removed member who archived the chat can be invited again. */

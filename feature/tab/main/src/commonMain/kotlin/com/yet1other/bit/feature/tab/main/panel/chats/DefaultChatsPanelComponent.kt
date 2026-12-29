@@ -111,6 +111,10 @@ internal class DefaultChatsPanelComponent(
                 when (output) {
                     InvitationComponent.Output.Joined -> openChat(id)
                     InvitationComponent.Output.Closed -> invitations.dismiss()
+                    InvitationComponent.Output.NotSaved -> {
+                        invitations.dismiss()
+                        panels.value.main.instance.onInvitationNotSaved()
+                    }
                 }
             }
         }

@@ -36,11 +36,14 @@ import com.yet1other.bit.feature.tab.chats.sheet.newchat.NewChatComponent
 import com.yet1other.bit.feature.tab.chats.store.ChatsStore
 import com.yet1other.bit.feature.tab.chats.store.ChatsStoreFactory
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
@@ -70,7 +73,10 @@ internal class DefaultChatsComponent(
 
     override val model: Value<ChatsComponent.Model> = store.asValue().map { it.toModel(zone, Clock.System.now()) }
 
-    override val notSaved: Flow<Unit> = store.labels.filterIsInstance<ChatsStore.Label.NotSaved>().map { }
+    /** What a sheet that is closed by now could not store. */
+    private val sheetNotSaved = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+
+    override val notSaved: Flow<Unit> = merge(store.labels.filterIsInstance<ChatsStore.Label.NotSaved>().map { }, sheetNotSaved)
 
     /** Back ends selection mode before it leaves the tab. */
     private val selectionBack = BackCallback(isEnabled = false) { store.accept(ChatsStore.Intent.ClearSelection) }
@@ -158,6 +164,10 @@ internal class DefaultChatsComponent(
                 newChat(context, model.map { it.network.bluetooth }) { output ->
                     when (output) {
                         NewChatComponent.Output.Close -> sheetNavigation.dismiss()
+                        NewChatComponent.Output.NotSaved -> {
+                            sheetNavigation.dismiss()
+                            sheetNotSaved.tryEmit(Unit)
+                        }
                         NewChatComponent.Output.FixBluetooth -> onBluetoothActionClicked()
                         is NewChatComponent.Output.OpenChat -> {
                             sheetNavigation.dismiss()
@@ -233,6 +243,10 @@ internal class DefaultChatsComponent(
     override fun onSnackbarActionClicked() = Unit
 
     override fun onSnackbarDismissed() = Unit
+
+    override fun onInvitationNotSaved() {
+        sheetNotSaved.tryEmit(Unit)
+    }
 
     override fun onSheetDismissed() = sheetNavigation.dismiss()
 

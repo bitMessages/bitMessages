@@ -193,6 +193,8 @@ class PreviewChatsComponent(
         update { copy(snackbar = null) }
     }
 
+    override fun onInvitationNotSaved() = Unit
+
     override fun onSheetDismissed() {
         mutableSheetSlot.value = ChildSlot()
     }

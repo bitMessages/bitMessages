@@ -23,15 +23,25 @@ internal class FakeGroupRepository : GroupRepository {
     var fails = false
     var joins = true
 
-    /** Holds an answer to an invitation until it is completed. */
+    /** Holds an answer to an invitation, a new group and an addition until it is completed. */
     var gate: CompletableDeferred<Unit>? = null
     var onLeave: () -> Unit = {}
     val calls = mutableListOf<String>()
 
     override fun group(chat: ChatId): Flow<Group?> = group
     override fun candidates(chat: ChatId?): Flow<List<GroupCandidate>> = candidates
-    override suspend fun create(name: String, avatar: Avatar?, people: Set<PeerId>): CreateGroupResult = created.also { calls += "create $name $avatar ${people.codes()}" }
-    override suspend fun add(chat: ChatId, people: Set<PeerId>): GroupChangeResult = changed.also { calls += "add ${people.codes()}" }
+    override suspend fun create(name: String, avatar: Avatar?, people: Set<PeerId>): CreateGroupResult {
+        calls += "create $name $avatar ${people.codes()}"
+        gate?.await()
+        return created
+    }
+
+    override suspend fun add(chat: ChatId, people: Set<PeerId>): GroupChangeResult {
+        calls += "add ${people.codes()}"
+        gate?.await()
+        return changed
+    }
+
     override suspend fun remove(chat: ChatId, member: PeerId): GroupChangeResult = changed.also { calls += "remove ${member.code}" }
     override suspend fun rename(chat: ChatId, name: String): GroupChangeResult = changed.also { calls += "rename $name" }
     override suspend fun setAvatar(chat: ChatId, avatar: Avatar?): GroupChangeResult = changed.also { calls += "avatar $avatar" }

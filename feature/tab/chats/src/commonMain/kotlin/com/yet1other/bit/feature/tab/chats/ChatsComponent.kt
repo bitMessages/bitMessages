@@ -76,8 +76,11 @@ interface ChatsComponent : BackHandlerOwner {
 
     fun onSnackbarDismissed()
 
-    /** Scrim tap or swipe down on the sheet. */
+    /** Scrim tap or swipe down on the network sheet; for any sheet, another screen was asked for. */
     fun onSheetDismissed()
+
+    /** The answer to an invitation could not be stored, and its sheet over this list was closed before it could say so. */
+    fun onInvitationNotSaved()
 
     /** The title was pressed for half a second: the countdown to the wipe starts. The finger may lift. */
     fun onTitleLongPressed()

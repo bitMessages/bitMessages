@@ -173,6 +173,15 @@ internal class DefaultGroupInfoComponent(
                         sheets.dismiss()
                         noticeEvents.tryEmit(Notice.Invited(output.people))
                     }
+                    is GroupPeopleComponent.Output.NotInvited -> {
+                        sheets.dismiss()
+                        noticeEvents.tryEmit(
+                            when (output.why) {
+                                GroupPeopleComponent.Notice.NotSaved -> Notice.NotSaved
+                                GroupPeopleComponent.Notice.NotPossible -> Notice.NotPossible
+                            },
+                        )
+                    }
                     is GroupPeopleComponent.Output.ChosenChanged, GroupPeopleComponent.Output.Next -> Unit // Of a new group.
                 }
             },

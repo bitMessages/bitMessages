@@ -8,6 +8,7 @@ import com.arkivanov.decompose.router.slot.childSlot
 import com.arkivanov.decompose.router.slot.dismiss
 import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
+import com.arkivanov.decompose.value.subscribe
 import com.arkivanov.mvikotlin.core.instancekeeper.getStore
 import com.arkivanov.mvikotlin.extensions.coroutines.labels
 import com.yet1other.bit.common.decompose.asValue
@@ -46,6 +47,9 @@ internal class DefaultInvitationComponent(
     private val notices = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     override val notSaved: Flow<Unit> = notices
 
+    /** The sheet went down while the answer was being stored: then its end is said by [onOutput]. */
+    private var closed = false
+
     private val dialogs = SlotNavigation<BlockConfig>()
 
     override val dialogSlot: Value<ChildSlot<*, BlockPeerComponent>> =
@@ -63,12 +67,13 @@ internal class DefaultInvitationComponent(
         }
 
     init {
+        store.asValue().subscribe(lifecycle) { if (closed && it.gone) onOutput(Output.Closed) }
         coroutineScope().launch {
             store.labels.collect { label ->
                 when (label) {
                     InvitationStore.Label.Joined -> onOutput(Output.Joined)
                     InvitationStore.Label.Declined -> onOutput(Output.Closed)
-                    InvitationStore.Label.NotSaved -> notices.emit(Unit)
+                    InvitationStore.Label.NotSaved -> if (closed) onOutput(Output.NotSaved) else notices.emit(Unit)
                 }
             }
         }
@@ -84,7 +89,9 @@ internal class DefaultInvitationComponent(
         if (!model.answering && !model.gone) dialogs.activate(BlockConfig(inviter.id.value, inviter.name.nickname))
     }
 
-    override fun onCloseClicked() = onOutput(Output.Closed)
+    override fun onCloseClicked() {
+        if (store.state.answering) closed = true else onOutput(Output.Closed)
+    }
 
     @Serializable
     private data class BlockConfig(val id: Long, val nickname: String?)

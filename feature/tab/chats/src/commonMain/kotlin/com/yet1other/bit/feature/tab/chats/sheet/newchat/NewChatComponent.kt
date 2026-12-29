@@ -22,6 +22,7 @@ interface NewChatComponent {
     /** One step back; on the first step the sheet closes. */
     fun onBackClicked()
 
+    /** While a group is being made it waits for that: then [Output.OpenChat] or [Output.NotSaved] ends it. */
     fun onCloseClicked()
 
     sealed interface Step {
@@ -37,6 +38,9 @@ interface NewChatComponent {
 
         /** The chat with a person, or the group that was made. */
         data class OpenChat(val id: ChatId) : Output
+
+        /** The group could not be made, and the sheet was closed before it could say so. */
+        data object NotSaved : Output
 
         /** The button of the Bluetooth note, as [ChatsComponent.onBluetoothActionClicked]. */
         data object FixBluetooth : Output

@@ -149,6 +149,24 @@ class InvitationComponentTest {
     }
 
     @Test
+    fun closedDuringAnAnswerItStillTellsWhatCameOfIt() {
+        fun closed(result: () -> Unit): List<Output> {
+            outputs.clear()
+            val gate = CompletableDeferred<Unit>().also { groups.gate = it }
+            val invitation = invitation()
+            result()
+            invitation.onJoinClicked()
+            invitation.onCloseClicked()
+            assertEquals(emptyList(), outputs)
+            gate.complete(Unit)
+            return outputs.toList()
+        }
+        assertEquals(listOf<Output>(Output.Joined), closed { })
+        assertEquals(listOf<Output>(Output.Closed), closed { groups.joins = false })
+        assertEquals(listOf<Output>(Output.NotSaved), closed { groups.fails = true })
+    }
+
+    @Test
     fun anAnswerThatIsNotStoredCanBeGivenAgain() {
         groups.fails = true
         val invitation = invitation()

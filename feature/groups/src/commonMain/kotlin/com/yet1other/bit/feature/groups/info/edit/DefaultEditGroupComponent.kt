@@ -86,7 +86,9 @@ internal class DefaultEditGroupComponent(
         state.value = state.value.copy(name = name, hint = if (name != text) Hint.Longest else Hint.Usual, notSaved = false)
     }
 
-    override fun onAvatarClicked() = navigation.pushNew(Config.Avatar)
+    override fun onAvatarClicked() {
+        if (!saving) navigation.pushNew(Config.Avatar)
+    }
 
     override fun onSaveClicked() {
         if (saving) return

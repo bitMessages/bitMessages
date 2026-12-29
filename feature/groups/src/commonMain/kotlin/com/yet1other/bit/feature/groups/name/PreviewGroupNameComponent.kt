@@ -46,4 +46,6 @@ class PreviewGroupNameComponent(name: String = "Camp B", hint: Hint = Hint.Usual
     }
 
     override fun onBackClicked() = onOutput(Output.Back)
+
+    override fun onCloseClicked() = onOutput(Output.Closed)
 }

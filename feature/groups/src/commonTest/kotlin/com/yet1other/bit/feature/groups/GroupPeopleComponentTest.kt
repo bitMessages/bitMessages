@@ -22,6 +22,7 @@ import com.yet1other.bit.feature.groups.people.GroupPeopleComponent.Notice
 import com.yet1other.bit.feature.groups.people.GroupPeopleComponent.Output
 import com.yet1other.bit.feature.groups.people.store.GroupPeopleStoreFactory
 import com.yet1other.bit.feature.groups.person.PersonReach
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -191,5 +192,29 @@ class GroupPeopleComponentTest {
         sheet.onDoneClicked()
         assertEquals(List(3) { "add [0001, 0002]" }, groups.calls, "a second tap adds nothing")
         assertEquals(listOf<Output>(Output.Invited(listOf(PeerName("Sam1", "0001"), PeerName("Sam2", "0002")))), outputs)
+    }
+
+    /** The core adds them all the same, so nobody may miss what came of it. */
+    @Test
+    fun closedWhilePeopleAreAddedItStillTellsWhatCameOfIt() {
+        listOf(
+            GroupChangeResult.Done to Output.Invited(listOf(peer(1, "Ana").name)),
+            GroupChangeResult.NotStored to Output.NotInvited(Notice.NotSaved),
+            GroupChangeResult.NotAllowed to Output.NotInvited(Notice.NotPossible),
+        ).forEach { (result, output) ->
+            outputs.clear()
+            val gate = CompletableDeferred<Unit>().also { groups.gate = it }
+            groups.candidates.value = listOf(candidate(1, "Ana"))
+            groups.group.value = camp(members = 3)
+            groups.changed = result
+            val step = step(group = ChatId(5))
+            step.onPersonClicked(PeerId(1L shl 48))
+            outputs.clear()
+            step.onDoneClicked()
+            step.onCloseClicked()
+            assertEquals(emptyList(), outputs)
+            gate.complete(Unit)
+            assertEquals(listOf(output), outputs)
+        }
     }
 }

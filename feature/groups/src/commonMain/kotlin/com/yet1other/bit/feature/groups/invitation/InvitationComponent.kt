@@ -31,7 +31,7 @@ interface InvitationComponent {
     /** Asks first; blocking them ends their invitations. */
     fun onBlockClicked()
 
-    /** Close, a drag, the scrim or back: no answer. */
+    /** Close, a drag, the scrim or back: no answer. While one is being stored it waits for that, and what came of it ends the sheet. */
     fun onCloseClicked()
 
     data class Model(
@@ -56,6 +56,9 @@ interface InvitationComponent {
 
         /** Declined, blocked or left without an answer. */
         data object Closed : Output
+
+        /** The answer could not be stored, and the sheet was closed before it could say so. */
+        data object NotSaved : Output
     }
 
     fun interface Factory {

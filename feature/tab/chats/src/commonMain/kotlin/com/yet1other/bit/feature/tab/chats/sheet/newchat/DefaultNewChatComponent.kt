@@ -74,11 +74,13 @@ internal class DefaultNewChatComponent(
         GroupPeopleComponent.Output.Closed -> navigation.pop()
         is GroupPeopleComponent.Output.ChosenChanged -> draft = draft.copy(people = output.people)
         GroupPeopleComponent.Output.Next -> navigation.pushNew(Config.Name)
-        is GroupPeopleComponent.Output.Invited -> Unit // Only of a group that is there.
+        is GroupPeopleComponent.Output.Invited, is GroupPeopleComponent.Output.NotInvited -> Unit // Only of a group that is there.
     }
 
     private fun onNameOutput(output: GroupNameComponent.Output) = when (output) {
         GroupNameComponent.Output.Back -> navigation.pop()
+        GroupNameComponent.Output.Closed -> onOutput(Output.Close)
+        GroupNameComponent.Output.NotMade -> onOutput(Output.NotSaved)
         is GroupNameComponent.Output.NameChanged -> draft = draft.copy(name = output.name)
         GroupNameComponent.Output.ChooseAvatar -> navigation.pushNew(Config.Avatar)
         is GroupNameComponent.Output.Created -> onOutput(Output.OpenChat(output.chat))
@@ -98,10 +100,18 @@ internal class DefaultNewChatComponent(
     }
 
     override fun onBackClicked() {
-        if (stack.value.backStack.isEmpty()) onOutput(Output.Close) else navigation.pop()
+        val step = stack.value.active.instance
+        when {
+            step is Step.Name -> step.component.onBackClicked()
+            stack.value.backStack.isEmpty() -> onOutput(Output.Close)
+            else -> navigation.pop()
+        }
     }
 
-    override fun onCloseClicked() = onOutput(Output.Close)
+    override fun onCloseClicked() {
+        val step = stack.value.active.instance
+        if (step is Step.Name) step.component.onCloseClicked() else onOutput(Output.Close)
+    }
 
     /** [firstAvatar]: what "Use default" goes back to. */
     @Serializable

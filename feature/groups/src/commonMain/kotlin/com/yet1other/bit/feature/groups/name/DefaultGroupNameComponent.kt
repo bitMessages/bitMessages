@@ -3,6 +3,8 @@ package com.yet1other.bit.feature.groups.name
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
 import com.arkivanov.decompose.value.operator.map
+import com.arkivanov.decompose.value.subscribe
+import com.arkivanov.essenty.backhandler.BackCallback
 import com.arkivanov.mvikotlin.core.instancekeeper.getStore
 import com.arkivanov.mvikotlin.extensions.coroutines.labels
 import com.yet1other.bit.common.decompose.asValue
@@ -41,13 +43,20 @@ internal class DefaultGroupNameComponent(
         }
     }
 
+    /** The sheet went down while the group was being made. */
+    private var closed = false
+
+    private val holdBack = BackCallback(isEnabled = false) { }
+
     init {
+        backHandler.register(holdBack)
+        store.asValue().subscribe(lifecycle) { holdBack.isEnabled = it.working }
         coroutineScope().launch {
             store.labels.collect { label ->
                 when (label) {
                     is GroupNameStore.Label.NameChanged -> onOutput(Output.NameChanged(label.name))
                     is GroupNameStore.Label.Created -> onOutput(Output.Created(label.chat))
-                    GroupNameStore.Label.NotSaved, GroupNameStore.Label.NotPossible -> Unit // Go out as notices.
+                    GroupNameStore.Label.NotSaved, GroupNameStore.Label.NotPossible -> if (closed) onOutput(Output.NotMade) // Else a notice.
                 }
             }
         }
@@ -55,13 +64,21 @@ internal class DefaultGroupNameComponent(
 
     override fun onNameChanged(text: String) = store.accept(GroupNameStore.Intent.ChangeName(text))
 
-    override fun onAvatarClicked() = onOutput(Output.ChooseAvatar)
+    override fun onAvatarClicked() {
+        if (!store.state.working) onOutput(Output.ChooseAvatar)
+    }
 
     override fun onAvatarChosen(avatar: Avatar) = store.accept(GroupNameStore.Intent.ChangeAvatar(avatar))
 
     override fun onCreateClicked() = store.accept(GroupNameStore.Intent.Create)
 
-    override fun onBackClicked() = onOutput(Output.Back)
+    override fun onBackClicked() {
+        if (!store.state.working) onOutput(Output.Back)
+    }
+
+    override fun onCloseClicked() {
+        if (store.state.working) closed = true else onOutput(Output.Closed)
+    }
 }
 
 @Inject

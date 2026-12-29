@@ -239,7 +239,8 @@ fun ChatsContent(
 
     val sheet = sheetSlot.child?.instance
     if (sheet is ChatsComponent.Sheet.Network) NetworkSheet(sheet.component, onDismissRequest = component::onSheetDismissed)
-    NewChatSheet((sheet as? ChatsComponent.Sheet.NewChat)?.component, onDismissRequest = component::onSheetDismissed)
+    val newChat = (sheet as? ChatsComponent.Sheet.NewChat)?.component
+    NewChatSheet(newChat, onDismissRequest = { newChat?.onCloseClicked() })
 }
 
 /** Above the tab bar the content fades into a blur (40 dp): a snackbar stands clear of that. */

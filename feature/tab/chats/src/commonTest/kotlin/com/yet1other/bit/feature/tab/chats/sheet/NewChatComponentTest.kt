@@ -49,6 +49,9 @@ class NewChatComponentTest {
     private lateinit var avatar: (AvatarPickerComponent.Output) -> Unit
     private lateinit var scan: (ScanCodeComponent.Output) -> Unit
 
+    /** The step takes Back and Close and does nothing yet. */
+    private var holdsName = false
+
     /** What each step was made with. */
     private val made = mutableListOf<String>()
     private var starts = mutableListOf<AvatarPickerComponent.Start>()
@@ -72,7 +75,7 @@ class NewChatComponentTest {
         return DefaultNewChatComponentFactory(
             message = { _, _, onOutput -> message = onOutput; PreviewNewMessageComponent() },
             people = { _, group, chosen, onOutput -> made += "people $group ${chosen.map { it.code }}"; people = onOutput; PreviewGroupPeopleComponent() },
-            name = { _, chosen, text, picture, onOutput -> made += "name ${chosen.map { it.code }} $text $picture"; name = onOutput; PreviewGroupNameComponent(text) },
+            name = { _, chosen, text, picture, onOutput -> made += "name ${chosen.map { it.code }} $text $picture"; name = onOutput; PreviewGroupNameComponent(text, onOutput = { if (!holdsName) onOutput(it) }) },
             avatarPicker = { _, start, onOutput -> starts += start; avatar = onOutput; PreviewAvatarPickerComponent() },
             scan = { _, onOutput -> scan = onOutput; PreviewScanCodeComponent() },
             randomAvatar = { FIRST },
@@ -129,6 +132,24 @@ class NewChatComponentTest {
         toAvatar()
         sheet.onCloseClicked()
         assertEquals(listOf<Output>(Output.Close), outputs)
+    }
+
+    /** It knows whether the group is being made. */
+    @Test
+    fun theLastStepDecidesAboutBackAndClose() {
+        val sheet = sheet()
+        toAvatar()
+        avatar(AvatarPickerComponent.Output.Dismissed)
+        holdsName = true
+        sheet.onBackClicked()
+        sheet.onCloseClicked()
+        assertEquals(listOf<String?>("Message", "People", "Name"), sheet.steps())
+        assertEquals(emptyList(), outputs)
+        name(GroupNameComponent.Output.NotMade)
+        assertEquals(listOf<Output>(Output.NotSaved), outputs)
+        holdsName = false
+        sheet.onCloseClicked()
+        assertEquals(listOf(Output.NotSaved, Output.Close), outputs)
     }
 
     @Test

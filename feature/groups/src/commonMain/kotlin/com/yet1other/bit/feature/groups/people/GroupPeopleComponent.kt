@@ -26,7 +26,7 @@ interface GroupPeopleComponent {
     /** Next, or "Send invitations". */
     fun onDoneClicked()
 
-    /** Back to the step before, or Close. */
+    /** Back to the step before, or Close. While people are being added it waits for that, and then [Output.Invited] or [Output.NotInvited] ends it. */
     fun onCloseClicked()
 
     data class Model(
@@ -81,6 +81,9 @@ interface GroupPeopleComponent {
 
         /** They are invited to the group that was there. */
         data class Invited(val people: List<PeerName>) : Output
+
+        /** Closed meanwhile, so the step itself cannot say [why]. */
+        data class NotInvited(val why: Notice) : Output
     }
 
     fun interface Factory {
