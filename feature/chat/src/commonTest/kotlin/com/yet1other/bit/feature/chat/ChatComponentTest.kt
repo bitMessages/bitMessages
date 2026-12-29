@@ -594,6 +594,40 @@ class ChatComponentTest {
     }
 
     @Test
+    fun blockedButNotDeclinedTheInvitationStaysAndCanBeDeclinedAgain() {
+        group(GroupMembership.Invited)
+        groups.fails = true
+        val chat = chat()
+        val invitation = assertNotNull(chat.invitation())
+        invitation.onBlockClicked()
+        assertNotNull(chat.blockDialog()).onBlockClicked()
+        assertEquals(listOf(alex.id to true), blocks.asked)
+        assertNull(chat.dialogSlot.value.child)
+        assertFalse(invitation.model.value.answering)
+        assertEquals(emptyList(), outputs)
+
+        groups.fails = false
+        invitation.onDeclineClicked()
+        assertEquals(listOf("decline", "decline"), groups.answers)
+        assertEquals(listOf<ChatComponent.Output>(ChatComponent.Output.Back), outputs)
+    }
+
+    /** Invited again after a removal: with No it is the old chat again. */
+    @Test
+    fun aSecondInvitationThatIsDeclinedLeavesTheOldChatClosed() {
+        group(GroupMembership.Invited)
+        val chat = chat()
+        assertNotNull(chat.invitation()).onDeclineClicked()
+        groups.group.value = groups.group.value?.copy(summary = groupHeader(GroupMembership.Removed).group!!)
+        campB.value = groupHeader(GroupMembership.Removed)
+
+        assertEquals(listOf<ChatComponent.Output>(ChatComponent.Output.Back), outputs)
+        assertNull(chat.invitation())
+        assertTrue(chat.model.value.composer.removed)
+        assertTrue(chat.model.value.items.isNotEmpty())
+    }
+
+    @Test
     fun anAnswerThatIsNotStoredCanBeGivenAgain() {
         group(GroupMembership.Invited)
         groups.fails = true

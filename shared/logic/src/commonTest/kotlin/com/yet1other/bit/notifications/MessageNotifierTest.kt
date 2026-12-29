@@ -463,6 +463,20 @@ class MessageNotifierTest {
     }
 
     @Test
+    fun aMutedGroupSaysNothing() = runTest {
+        start(group(unread = 0).copy(muted = true))
+        chats(group(unread = 1).copy(muted = true))
+        assertEquals(emptyList(), presenter.log)
+
+        chats(group(unread = 1))
+        chats(group(unread = 2))
+        assertEquals(2, presenter.log.single().unread)
+
+        chats(group(unread = 2).copy(muted = true))
+        assertEquals(emptySet(), presenter.onPhone.keys)
+    }
+
+    @Test
     fun aGroupThatEndedForYouCannotBeAnswered() = runTest {
         start(group(unread = 0))
         chats(group(unread = 1))

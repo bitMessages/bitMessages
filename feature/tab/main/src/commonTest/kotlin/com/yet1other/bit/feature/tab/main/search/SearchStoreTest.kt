@@ -210,6 +210,19 @@ class SearchStoreTest {
         assertEquals(4, store.state.toModel(SearchComponent.Origin.People).everyone.size)
     }
 
+    /** Its texts are still on the phone; only writing is over. */
+    @Test
+    fun aGroupThatEndedForYouIsStillFound() {
+        chats.value += chat(7, "Q · 1234", nearby = false, text = "the stove is here")
+            .copy(peer = null, peerCode = "", group = GroupSummary("Kitchen", 3, 0, GroupMembership.Removed, colorIndex = 3))
+        search("kitchen")
+        val hit = model.results!!.chats.single()
+        assertEquals("Kitchen" to ChatKind.Group, hit.group to hit.kind)
+        assertFalse(hit.invitation)
+        search("stove")
+        assertEquals(ChatId(7), model.results!!.chats.single().id)
+    }
+
     private fun peerOf(chat: ChatSummary) = requireNotNull(chat.peer)
 
     @Test

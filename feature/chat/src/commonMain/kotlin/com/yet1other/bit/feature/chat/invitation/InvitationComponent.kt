@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.Flow
 
 /**
  * An invitation to a group (ADR-061), in place of its chat: the name, who invites and who is in it, Join and Decline. Joined, the chat takes
- * its place; declined, the chat is gone from this phone.
+ * its place; declined, the chat is gone from this phone. Who had been in the group before keeps the old chat, closed as after the removal.
  */
 interface InvitationComponent {
     val model: Value<Model>
