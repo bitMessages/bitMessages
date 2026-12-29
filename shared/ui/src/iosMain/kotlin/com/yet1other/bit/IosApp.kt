@@ -18,12 +18,14 @@ import com.yet1other.bit.notifications.inFront
 import com.yet1other.bit.notifications.notifyAboutMessages
 import com.yet1other.bit.permissions.nativeBluetoothAccess
 import com.yet1other.bit.permissions.nativeNotificationAccess
+import com.yet1other.bit.transport.ble.appleBleRadio
 import com.yet1other.bit.ui.common.AppNotificationTexts
 import com.yet1other.bit.ui.common.SystemScreen
 import com.yet1other.bit.ui.common.uiApplication
-import com.yet1other.bit.transport.ble.appleBleRadio
 import com.yet1other.bit.ui.screens.root.launch.LaunchContent
+import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import platform.Foundation.NSCoder
 import platform.Foundation.NSNotificationCenter
 import platform.Foundation.NSOperationQueue
@@ -42,6 +44,7 @@ class IosApp {
     private val inFront = lifecycle.inFront()
 
     private val messageNotifications = NativeMessageNotifications()
+    private val scope = MainScope()
 
     /** Of the newest graph; null while there is none. */
     private var messageActions: MessageActions? = null
@@ -101,7 +104,8 @@ class IosApp {
         val finish = IosBackgroundTime().cover(done)
         gate.whenOpen {
             it.askAgain()
-            messageActions?.answer(response, finish) ?: finish()
+            messageActions?.answer(response, finish)
+                ?: scope.launch { messageNotifications.showReplyLost(response, AppNotificationTexts.notSent(kept = false), finish) }
         }
     }
 

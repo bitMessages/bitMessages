@@ -23,6 +23,7 @@ import com.yet1other.bit.notifications.RepliedNotifications
 import com.yet1other.bit.notifications.keptAfterReply
 import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.notification_messages_channel
+import com.yet1other.bit.ui.common.AppNotificationTexts
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -63,6 +64,30 @@ internal class AndroidMessageNotifications(private val context: Context) : Messa
         manager.createNotificationChannel(NotificationChannel(CHANNEL_ID, channel, NotificationManager.IMPORTANCE_HIGH))
         manager.notify(tag(notification.chat), NOTIFICATION_ID, notification.build())
         done()
+    }
+
+    /**
+     * A reply to [chat] came while there is no app over the database: nobody stored it, and nobody knows the chat. So a notification of its own
+     * says "Not sent", without the name and the text, and the one that was answered is posted once more, or it would go on sending.
+     */
+    fun showReplyLost(chat: ChatId) {
+        val (channel, title) = runBlocking { getString(Res.string.notification_messages_channel) to AppNotificationTexts.notSent(kept = false) }
+        manager.createNotificationChannel(NotificationChannel(CHANNEL_ID, channel, NotificationManager.IMPORTANCE_HIGH))
+        posted(chat)?.let {
+            manager.notify(tag(chat), NOTIFICATION_ID, Notification.Builder.recoverBuilder(context, it).setOnlyAlertOnce(true).build())
+        }
+        val open = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        manager.notify(
+            REPLY_LOST_ID,
+            Notification.Builder(context, CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_notification_message)
+                .setContentTitle(title)
+                .setCategory(Notification.CATEGORY_ERROR)
+                .setLocalOnly(true)
+                .setAutoCancel(true)
+                .setContentIntent(PendingIntent.getActivity(context, REPLY_LOST_ID, open, PendingIntent.FLAG_IMMUTABLE))
+                .build(),
+        )
     }
 
     override fun clear(chat: ChatId) = replied.clear(chat)
@@ -149,6 +174,7 @@ internal class AndroidMessageNotifications(private val context: Context) : Messa
 
         /** [MeshService] has 1. */
         const val NOTIFICATION_ID = 2
+        const val REPLY_LOST_ID = 3
     }
 }
 

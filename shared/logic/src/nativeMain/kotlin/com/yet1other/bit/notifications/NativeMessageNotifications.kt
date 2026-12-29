@@ -63,6 +63,22 @@ class NativeMessageNotifications : MessageNotificationPresenter {
         )
     }
 
+    /**
+     * There is no app over the database, so [response] was not stored and nobody knows the chat. For a reply a notification of its own says
+     * [notSent], without the name and the text. [done] runs once.
+     */
+    fun showReplyLost(response: UNNotificationResponse, notSent: String, done: () -> Unit) {
+        if (response.actionIdentifier != REPLY) return done()
+        val content = UNMutableNotificationContent().apply {
+            setTitle(notSent)
+            setSound(UNNotificationSound.defaultSound)
+        }
+        center.addNotificationRequest(
+            UNNotificationRequest.requestWithIdentifier(REPLY_LOST, content, trigger = null),
+            withCompletionHandler = { _ -> done() },
+        )
+    }
+
     override fun clear(chat: ChatId) {
         center.removePendingNotificationRequestsWithIdentifiers(listOf(chat.identifier))
         center.removeDeliveredNotificationsWithIdentifiers(listOf(chat.identifier))
@@ -132,6 +148,7 @@ class NativeMessageNotifications : MessageNotificationPresenter {
         const val ANSWERED = "message.answered"
         const val INVITATION = "invitation"
         const val PREFIX = "chat/"
+        const val REPLY_LOST = "reply.lost"
     }
 }
 
