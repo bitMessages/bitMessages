@@ -13,6 +13,7 @@ import com.yet1other.bit.domain.group.GroupMembership
 import com.yet1other.bit.domain.group.GroupRepository
 import com.yet1other.bit.domain.storage.storing
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 @Inject
@@ -35,17 +36,19 @@ internal class InvitationStoreFactory(private val storeFactory: StoreFactory, pr
                 InvitationStore.Action.Observe -> {
                     // Seen: no longer unread in the list, and its notification goes.
                     scope.launch { storing(onNotStored = { Log.w(TAG, "invitation not marked as opened: not stored") }) { chats.markOpened(chat) } }
-                    scope.launch { groups.group(chat).collect(::onGroup) }
+                    scope.launch { combine(groups.group(chat), chats.chat(chat)) { group, header -> group to (header != null) }.collect { (group, stored) -> onGroup(group, stored) } }
                 }
             }
         }
 
-        private fun onGroup(group: Group?) {
+        /** [stored]: the phone has the chat. Then no [group] only means that it cannot be read yet, as before the keys are there. */
+        private fun onGroup(group: Group?, stored: Boolean) {
             val membership = group?.summary?.membership
             when {
                 membership == GroupMembership.Invited -> dispatch(InvitationStore.Msg.Loaded(group))
                 // By your own answer, which says so itself.
                 state().answering -> Unit
+                group == null && stored -> Unit
                 membership == GroupMembership.Member -> publish(InvitationStore.Label.Joined)
                 else -> dispatch(InvitationStore.Msg.TakenBack)
             }

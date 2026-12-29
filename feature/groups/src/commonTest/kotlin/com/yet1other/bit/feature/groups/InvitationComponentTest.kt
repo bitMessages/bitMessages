@@ -7,6 +7,7 @@ import com.arkivanov.essenty.lifecycle.resume
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.yet1other.bit.domain.chat.ChatHeader
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.ChatSummary
 import com.yet1other.bit.domain.chat.DeleteMessagesResult
@@ -30,6 +31,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.test.TestScope
@@ -54,12 +56,13 @@ class InvitationComponentTest {
     private val asked = mutableListOf<String?>()
     private var blockOutput: ((BlockPeerComponent.Output) -> Unit)? = null
     private val opened = mutableListOf<ChatId>()
+    private val header = MutableStateFlow<ChatHeader?>(ChatHeader(ChatId(5), ChatKind.Group, nearby = false))
     private val chats = object : ChatRepository {
         override suspend fun markOpened(chat: ChatId) {
             opened += chat
         }
         override fun chats(): Flow<List<ChatSummary>> = error("not here")
-        override fun chat(id: ChatId): Flow<ChatHeader?> = error("not here")
+        override fun chat(id: ChatId): Flow<ChatHeader?> = header
         override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?): SendResult = error("not here")
         override suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>): SetReactionsResult = error("not here")
         override suspend fun deleteMessages(chat: ChatId, keys: List<MessageKey>, forEveryone: Boolean): DeleteMessagesResult = error("not here")
@@ -134,7 +137,7 @@ class InvitationComponentTest {
         groups.gate = gate
         val invitation = invitation()
         invitation.onDeclineClicked()
-        groups.group.value = null
+        takenBack()
         assertFalse(invitation.model.value.gone)
         gate.complete(Unit)
         assertEquals(listOf("decline"), groups.calls)
@@ -184,7 +187,7 @@ class InvitationComponentTest {
     @Test
     fun takenBackOnScreenItSaysSoAndOnlyCloses() {
         val invitation = invitation()
-        groups.group.value = null
+        takenBack()
         assertTrue(invitation.model.value.gone)
         invitation.onJoinClicked()
         invitation.onBlockClicked()
@@ -192,6 +195,17 @@ class InvitationComponentTest {
         assertNull(invitation.dialogSlot.value.child)
         invitation.onCloseClicked()
         assertEquals(listOf<Output>(Output.Closed), outputs)
+    }
+
+    /** After a cold start from the notification the keys of the phone come later than the chat. */
+    @Test
+    fun anInvitationThatCannotBeReadYetIsNotTakenBack() {
+        groups.group.value = null
+        val invitation = invitation()
+        assertFalse(invitation.model.value.gone)
+        groups.group.value = group(GroupMembership.Invited)
+        assertFalse(invitation.model.value.gone)
+        assertEquals("Camp B", invitation.model.value.name)
     }
 
     /** With texts of an earlier time in the group its chat stays, as removed. */
@@ -205,7 +219,7 @@ class InvitationComponentTest {
     /** Restored after the app was ended, or opened from an old notification. */
     @Test
     fun oneThatIsGoneAlreadySaysSo() {
-        groups.group.value = null
+        takenBack()
         assertTrue(invitation().model.value.gone)
     }
 
@@ -225,7 +239,7 @@ class InvitationComponentTest {
         invitation.onBlockClicked()
         assertEquals(listOf<String?>("Sam"), asked)
         assertNotNull(invitation.dialogSlot.value.child)
-        groups.group.value = null
+        takenBack()
         assertFalse(invitation.model.value.gone)
         blockOutput!!(BlockPeerComponent.Output.Blocked)
         assertNull(invitation.dialogSlot.value.child)
@@ -246,6 +260,11 @@ class InvitationComponentTest {
         assertEquals(1, notSaved.size)
         assertFalse(invitation.model.value.answering)
         assertEquals(emptyList(), outputs)
+    }
+
+    private fun takenBack() {
+        groups.group.value = null
+        header.value = null
     }
 
     private fun notSaved(invitation: InvitationComponent) = mutableListOf<Unit>().also { seen ->
