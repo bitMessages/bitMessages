@@ -13,12 +13,16 @@ import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.TextFieldValue
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
 import com.yet1other.bit.feature.groups.info.rename.RenameGroupComponent
 import com.yet1other.bit.resources.Res
@@ -35,6 +39,8 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun RenameGroupDialog(component: RenameGroupComponent) {
     val model by component.model.subscribeAsState()
+    // The model has the text; here is only the cursor, which starts after the name.
+    var field by remember { mutableStateOf(TextFieldValue(model.name, TextRange(model.name.length))) }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
     AlertDialog(
@@ -43,8 +49,11 @@ internal fun RenameGroupDialog(component: RenameGroupComponent) {
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 TextField(
-                    value = model.name,
-                    onValueChange = component::onNameChanged,
+                    value = if (field.text == model.name) field else TextFieldValue(model.name, TextRange(model.name.length)),
+                    onValueChange = {
+                        field = it
+                        component.onNameChanged(it.text)
+                    },
                     modifier = Modifier.fillMaxWidth().focusRequester(focus),
                     label = { Text(stringResource(Res.string.groups_name_label)) },
                     supportingText = {
