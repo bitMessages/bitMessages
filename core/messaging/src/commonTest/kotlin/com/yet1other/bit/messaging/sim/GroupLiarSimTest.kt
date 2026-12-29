@@ -574,4 +574,34 @@ class GroupLiarSimTest {
         awaitUntil("the last one", maxMs = 30_000) { b.group()!!.name == "Last" }
         assertEquals(1L to 1L, a.group()!!.epoch to b.group()!!.epoch)
     }
+
+    /** B and C have the lists of two changes that the phone of the creator forgot, and it adds E before it meets them. */
+    @Test
+    fun aCreatorSetBackWhoAddsSomebodyFirstEndsWithOneListForAll() = runTest(timeout = 3.minutes) {
+        val air = SimAir(backgroundScope, 74) { testScheduler.currentTime }
+        val a = groupNode("A", air, this, 741)
+        val b = groupNode("B", air, this, 742)
+        val c = groupNode("C", air, this, 743)
+        val e = groupNode("E", air, this, 744)
+        group(a, b, c)
+        e.start()
+        a.send(a.chatWith(e), "hello")
+        awaitUntil("A met E") { e.self in a.invitable() }
+        val people = a.people()
+        for (node in listOf(b, c)) a.order(node, 3, 3, people)
+        awaitUntil("they are ahead") { listOf(b, c).all { it.group()!!.revision == 3L } }
+        listOf(b, c, e).forEach { it.kill() }
+        testScheduler.advanceTimeBy(60_000)
+        a.runtime.groups.add(a.group()!!.chat_id, setOf(e.self))
+        assertEquals(2, a.group()!!.revision)
+        listOf(b, c).forEach { it.start() }
+        awaitUntil("one list") { listOf(b, c).all { it.group()!!.revision == a.group()!!.revision && a.group()!!.revision > 3 } }
+        e.start()
+        awaitUntil("E is asked") { e.group()?.membership == GroupState.INVITED }
+        e.join()
+        a.say("for all")
+        awaitUntil("all four are in it") { listOf(b, c, e).all { "for all" in it.groupTexts() } }
+        val lists = listOf(a, b, c, e).map { node -> node.group()!!.let { it.revision to it.epoch } to node.people().map { it.index to it.since } }
+        assertEquals(1, lists.distinct().size, "$lists")
+    }
 }

@@ -333,8 +333,13 @@ internal class GroupLists(
             answer.revision > group.row.revision -> {
                 val ahead = answer.revision - group.row.revision
                 if (ahead > MAX_AHEAD || person.joined_epoch == null || !epochsFor.isTimeFor(Stay(person), RENEW_EVERY_MS)) return refused()
-                // An older self told them more: go on after that.
-                change(group, group.people.map { it.person() }, emptyList(), ahead)
+                // An older self told them more: go on after that. Whoever was added since then and has confirmed nothing comes with the new number: for those who are ahead somebody new
+                // with a number from before their list would be a list that does not follow.
+                val people = group.people.map { person ->
+                    val isNew = person.idx != 0L && person.has_revision == 0L && person.joined_epoch == null
+                    person.person(since = if (isNew) answer.revision + 1 else person.since)
+                }
+                change(group, people, emptyList(), ahead)
             }
             // Their word that they have this one did not get here before the next one went out: the change from there is enough. The whole list may need a new epoch, and that an hour.
             answer.revision > person.has_revision && answer.revision < group.row.revision -> {
@@ -614,7 +619,7 @@ internal class GroupLists(
 
     private fun Group_member.linePerson() = LinePerson(fingerprint.copyOf(GroupTexts.SENDER_SIZE), nickname)
 
-    private fun Group_member.person() = GroupPerson(idx.toInt(), since, fingerprint, noise_key, signing_key, nickname)
+    private fun Group_member.person(since: Long = this.since) = GroupPerson(idx.toInt(), since, fingerprint, noise_key, signing_key, nickname)
 
     private fun GroupList.row(keyCheck: ByteArray, me: Int) = GroupListRow(name, revision, epoch, hash, keyCheck, people, me, avatar)
 
