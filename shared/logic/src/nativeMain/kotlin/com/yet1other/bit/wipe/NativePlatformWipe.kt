@@ -4,6 +4,7 @@ import com.yet1other.bit.database.driver.deleteNativeDatabase
 import com.yet1other.bit.database.driver.nativeDatabaseExists
 import com.yet1other.bit.database.driver.nativeSavedToKeep
 import com.yet1other.bit.domain.audio.VoiceDrafts
+import com.yet1other.bit.vault.DatabaseKeyStore
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.Foundation.NSApplicationSupportDirectory
 import platform.Foundation.NSCachesDirectory
@@ -14,14 +15,14 @@ import platform.Foundation.NSUserDomainMask
 import platform.UserNotifications.UNUserNotificationCenter
 
 @OptIn(ExperimentalForeignApi::class)
-internal class NativePlatformWipe : PlatformWipe {
+internal class NativePlatformWipe(private val databaseKeys: DatabaseKeyStore) : PlatformWipe {
 
     /** No foreground service on Apple platforms; the radio switch already stopped the radio. */
     override fun stopService() = Unit
 
     override fun databaseExists() = nativeDatabaseExists()
 
-    override fun savedToKeep() = nativeSavedToKeep()
+    override suspend fun savedToKeep() = nativeSavedToKeep(databaseKeys.keyToKeep())
 
     override fun deleteDatabase() = deleteNativeDatabase()
 

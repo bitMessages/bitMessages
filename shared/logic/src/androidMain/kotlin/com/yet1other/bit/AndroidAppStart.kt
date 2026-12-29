@@ -3,7 +3,8 @@ package com.yet1other.bit
 import android.content.Context
 import com.yet1other.bit.background.ScreenPresence
 import com.yet1other.bit.database.driver.androidDatabaseDriverFactory
-import com.yet1other.bit.database.driver.androidDatabaseVersionCheck
+import com.yet1other.bit.data.storage.openDatabase
+import com.yet1other.bit.database.driver.androidDatabaseFile
 import com.yet1other.bit.di.createAndroidAppGraph
 import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.NotificationAccess
@@ -29,7 +30,7 @@ fun startAndroidApp(
     restartApp: () -> Unit,
 ): AppStart {
     val wipe = AndroidWipe(context.applicationContext, stopMeshService, restartApp)
-    return launchApp(wipe.service, wipe.radio, wipe.database, check = { androidDatabaseVersionCheck(context) }) {
+    return launchApp(wipe.service, wipe.radio, wipe.database, open = { openDatabase(androidDatabaseFile(context), wipe.databaseKeys) }) { key ->
         radioState.attach(wipe.powerProfiles)
         createAndroidAppGraph(
             context = context,
@@ -37,7 +38,7 @@ fun startAndroidApp(
             notifications = notifications(),
             presence = ScreenPresence(radioState.inFront),
             radio = wipe.radio.current(),
-            database = wipe.database.current(androidDatabaseDriverFactory(context)),
+            database = wipe.database.current(androidDatabaseDriverFactory(context, key)),
             secrets = wipe.secrets,
             wipe = wipe.service,
         ).also {

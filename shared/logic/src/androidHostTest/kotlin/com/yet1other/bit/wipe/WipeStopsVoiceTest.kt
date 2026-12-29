@@ -135,7 +135,7 @@ class WipeStopsVoiceTest {
                 log += "databaseExists"
                 return false
             }
-            override fun savedToKeep(): List<SavedToKeep>? = null
+            override suspend fun savedToKeep(): List<SavedToKeep>? = null
             override fun deleteDatabase() { log += "deleteDatabase" }
             override fun deleteFiles() {
                 log += "deleteFiles"

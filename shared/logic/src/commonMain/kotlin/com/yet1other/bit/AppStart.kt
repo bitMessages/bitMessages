@@ -1,6 +1,7 @@
 package com.yet1other.bit
 
-import com.yet1other.bit.database.driver.DatabaseVersionCheck
+import com.yet1other.bit.database.driver.DatabaseKey
+import com.yet1other.bit.database.driver.DatabaseOpening
 import com.yet1other.bit.di.AppGraph
 import com.yet1other.bit.domain.wipe.WipeState
 import com.yet1other.bit.feature.root.launch.LaunchComponent
@@ -45,7 +46,7 @@ sealed interface AppStart {
 }
 
 /**
- * The launch on every platform (architecture §7.5): an unfinished wipe first, then the database [check], then the graph.
+ * The launch on every platform (architecture §7.5): an unfinished wipe first, then the database ([open]), then the graph.
  * A resumed wipe fences the radio and seals the database like any wipe, so after one that finished the graph gets fresh
  * ones; after one that failed they stay off. Main thread, once per process.
  */
@@ -53,8 +54,8 @@ internal fun launchApp(
     wipe: DefaultWipeService,
     radios: RadioSwitch,
     databases: DatabaseSwitch,
-    check: () -> DatabaseVersionCheck,
-    createGraph: () -> AppGraph,
+    open: suspend () -> DatabaseOpening,
+    createGraph: (DatabaseKey) -> AppGraph,
 ): AppStart {
     val resumed = runBlocking { wipe.resumeIfMarked() }
     if (resumed) {
@@ -62,15 +63,17 @@ internal fun launchApp(
         databases.next()
     }
     if (wipe.state.value is WipeState.Failed) return AppStart.WipeUnfinished(wipeComponentFactory(wipe))
-    return startApp(check(), restoresState = !resumed, createGraph)
+    return startApp(runBlocking { open() }, restoresState = !resumed, createGraph)
 }
 
 /** [createGraph] runs only when the database can be opened. */
 internal fun startApp(
-    check: DatabaseVersionCheck,
+    opening: DatabaseOpening,
     restoresState: Boolean = true,
-    createGraph: () -> AppGraph,
-): AppStart = when (check) {
-    is DatabaseVersionCheck.NewerThanApp -> AppStart.DatabaseNewer
-    DatabaseVersionCheck.CanOpen -> AppStart.Ready(createGraph(), restoresState)
+    createGraph: (DatabaseKey) -> AppGraph,
+): AppStart = when (opening) {
+    is DatabaseOpening.Newer -> AppStart.DatabaseNewer
+    is DatabaseOpening.Ready -> AppStart.Ready(createGraph(opening.key), restoresState)
+    // Until the screen of ADR-006 §6 is there. The file and the key stay as they are.
+    DatabaseOpening.TryAgain, is DatabaseOpening.Unreadable -> error("the database cannot be opened: $opening")
 }

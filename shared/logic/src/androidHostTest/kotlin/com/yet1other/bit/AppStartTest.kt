@@ -1,6 +1,7 @@
 package com.yet1other.bit
 
-import com.yet1other.bit.database.driver.DatabaseVersionCheck
+import com.yet1other.bit.database.driver.DatabaseKey
+import com.yet1other.bit.database.driver.DatabaseOpening
 import com.yet1other.bit.di.AppGraph
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -16,7 +17,7 @@ class AppStartTest {
 
     @Test
     fun aNewerDatabaseCreatesNoGraph() {
-        val start = startApp(DatabaseVersionCheck.NewerThanApp(stored = 8, supported = 7)) {
+        val start = startApp(DatabaseOpening.Newer(stored = 8, supported = 7)) {
             fail("the graph must not be created over a newer database")
         }
 
@@ -28,7 +29,7 @@ class AppStartTest {
         val graph = unusedGraph()
         var created = 0
 
-        val start = startApp(DatabaseVersionCheck.CanOpen) { created++; graph }
+        val start = startApp(DatabaseOpening.Ready(DatabaseKey(ByteArray(DatabaseKey.SIZE)))) { created++; graph }
 
         assertSame(graph, assertIs<AppStart.Ready>(start).graph)
         assertEquals(1, created)

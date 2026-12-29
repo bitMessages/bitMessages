@@ -67,13 +67,6 @@ class FileOnDiskTest {
     }
 
     @Test
-    fun onlyANewerSchemaIsNotOpened() {
-        assertEquals(DatabaseVersionCheck.NewerThanApp(stored = supported + 1, supported = supported), checkVersion(supported + 1))
-        assertEquals(DatabaseVersionCheck.CanOpen, checkVersion(supported))
-        assertEquals(DatabaseVersionCheck.CanOpen, checkVersion(supported - 1), "the driver migrates it")
-    }
-
-    @Test
     fun theHeaderTellsADatabaseInTheClearFromAnEncryptedOne() {
         assertEquals(DatabaseHeader.MISSING, onDisk().header())
         assertFalse(file.exists(), "asking makes no file")

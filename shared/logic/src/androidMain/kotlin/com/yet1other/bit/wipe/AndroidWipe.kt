@@ -1,11 +1,14 @@
 package com.yet1other.bit.wipe
 
+import com.yet1other.bit.common.di.CommonBindings
 import com.yet1other.bit.common.state.SystemClocks
 import android.content.Context
 import com.yet1other.bit.media.file.AndroidFileDisk
 import com.yet1other.bit.transport.DefaultPowerProfiles
 import com.yet1other.bit.transport.ble.androidBleRadio
+import com.yet1other.bit.vault.DatabaseKeyStore
 import com.yet1other.bit.vault.SecretStore
+import com.yet1other.bit.vault.androidDatabaseKeyStore
 import com.yet1other.bit.vault.androidSecretStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -22,6 +25,7 @@ import java.io.File
  */
 internal class AndroidWipe(context: Context, stopMeshService: () -> Unit, restart: () -> Unit) {
     val secrets: SecretStore = androidSecretStore(context)
+    val databaseKeys: DatabaseKeyStore = androidDatabaseKeyStore(context, CommonBindings.provideRandomBytes())
 
     /** Outside the radio's generations, so the app's state stays known after a resumed wipe. */
     val powerProfiles = DefaultPowerProfiles()
@@ -33,7 +37,7 @@ internal class AndroidWipe(context: Context, stopMeshService: () -> Unit, restar
     val files = FileSwitch(AndroidFileDisk(context))
     val service = DefaultWipeService(
         marker = marker,
-        steps = AppWipeSteps(secrets, radio, database, keep, AndroidPlatformWipe(context, stopMeshService), audio, files),
+        steps = AppWipeSteps(secrets, radio, database, keep, AndroidPlatformWipe(context, databaseKeys, stopMeshService), audio, files),
         scope = MainScope(),
         clock = SystemClocks.monotonic,
         afterWipe = restart,

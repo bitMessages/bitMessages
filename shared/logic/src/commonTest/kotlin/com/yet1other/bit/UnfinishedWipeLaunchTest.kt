@@ -4,7 +4,7 @@ import com.yet1other.bit.common.state.MonotonicClock
 import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.resume
-import com.yet1other.bit.database.driver.DatabaseVersionCheck
+import com.yet1other.bit.database.driver.DatabaseOpening
 import com.yet1other.bit.domain.wipe.WipeState
 import com.yet1other.bit.domain.wipe.WipeStep
 import com.yet1other.bit.feature.wipe.WipeComponent
@@ -75,7 +75,7 @@ class UnfinishedWipeLaunchTest {
             service,
             radios,
             databases,
-            check = { fail("the database must not be looked at") },
+            open = { fail("the database must not be looked at") },
             createGraph = { fail("no graph after a wipe that failed") },
         ),
     )
@@ -122,7 +122,7 @@ class UnfinishedWipeLaunchTest {
             service(),
             radios,
             databases,
-            check = { checked++; DatabaseVersionCheck.NewerThanApp(stored = 8, supported = 7) },
+            open = { checked++; DatabaseOpening.Newer(stored = 8, supported = 7) },
             createGraph = { fail("the check said no") },
         )
 
