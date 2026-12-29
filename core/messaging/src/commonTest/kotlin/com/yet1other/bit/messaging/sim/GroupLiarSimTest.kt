@@ -4,6 +4,8 @@ import com.yet1other.bit.crypto.Fingerprint
 import com.yet1other.bit.crypto.group.GroupEpochKeys
 import com.yet1other.bit.database.group.GroupPerson
 import com.yet1other.bit.database.group.GroupState
+import com.yet1other.bit.domain.group.GroupChangeResult
+import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.mesh.MeshRouter
 import com.yet1other.bit.mesh.wire.PacketType
 import com.yet1other.bit.messaging.MessageId
@@ -16,6 +18,7 @@ import com.yet1other.bit.transport.PeerId
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -198,5 +201,96 @@ class GroupLiarSimTest {
         a.order(b, 5, 5, again)
         testScheduler.advanceTimeBy(5_000)
         assertEquals(GroupState.INVITED, b.group()!!.membership)
+    }
+
+    /** Whoever invites can change the list as often as they like before the answer. */
+    @Test
+    fun aThousandListsBeforeJoinTakeNoRoom() = runTest(timeout = 4.minutes) {
+        val air = SimAir(backgroundScope, 65) { testScheduler.currentTime }
+        val a = SimNode("A", air, this, 651)
+        val b = SimNode("B", air, this, 652)
+        met(a, b)
+        a.createGroup("Trip", b)
+        awaitUntil("asked") { b.group() != null }
+        val chat = b.group()!!.chat_id
+        val (creator, you) = a.people()
+        suspend fun order(revision: Long) = a.order(
+            b, revision, revision,
+            listOf(creator, you) + (2..21).map { index ->
+                val noise = random.nextBytes(32)
+                val signing = random.nextBytes(32)
+                GroupPerson(index, revision, Fingerprint.of(noise, signing), noise, signing, "X")
+            },
+        )
+        // Fast ones: one in 10 s is taken.
+        val start = testScheduler.currentTime
+        for (revision in 2L..201) {
+            order(revision)
+            testScheduler.advanceTimeBy(500)
+        }
+        val taken = b.runtime.diagnostics().groups.listsRefused
+        assertTrue(taken >= 200 - 11, "$taken refused in ${testScheduler.currentTime - start} ms")
+        // Slow ones: all are, and the old ones go at once.
+        for (revision in 202L..250) {
+            order(revision)
+            testScheduler.advanceTimeBy(10_500)
+        }
+        assertEquals(250, b.group()!!.revision)
+        assertEquals(8, b.groups.epochsWithKeys().size)
+        assertEquals(8, b.store.copy().getValue("group.index").split(',').size)
+        val people = b.groups.everybody(chat).size
+        assertTrue(people <= 2 + 9 * 20, "$people people")
+        assertEquals(1, b.groupLines().size)
+        b.join()
+        testScheduler.advanceTimeBy(5_000)
+        assertEquals(GroupState.MEMBER, b.group()!!.membership)
+        assertEquals(0, b.runtime.diagnostics().groups.failures)
+    }
+
+    /** The change is stored; that an old key stays a little longer is no reason to say that it is not. */
+    @Test
+    fun aKeyStoreThatRefusesAfterTheChangeDoesNotMakeItFail() = runTest(timeout = 2.minutes) {
+        val air = SimAir(backgroundScope, 66) { testScheduler.currentTime }
+        val a = SimNode("A", air, this, 661)
+        val b = SimNode("B", air, this, 662)
+        val c = SimNode("C", air, this, 663)
+        met(a, b, c)
+        // C is away, so the key of the first epoch stays.
+        c.kill()
+        testScheduler.advanceTimeBy(1_000)
+        val chat = a.createGroup("Trip", b, c)
+        awaitUntil("asked") { b.group() != null }
+        b.join()
+        // The index, the two entries of the new epoch, and then the old key.
+        var writes = 0
+        a.store.onWrite = { if (++writes == 4) error("refused") }
+        assertEquals(GroupChangeResult.Done, a.runtime.groups.remove(chat, c.self))
+        assertEquals(4, writes)
+        assertEquals(1, a.runtime.diagnostics().groups.failures)
+        awaitUntil("B has it") { b.group()!!.revision == 2L }
+        awaitUntil("the old key is gone") { a.epochs().open.all { it.key == null } }
+    }
+
+    /** Nothing of a change that the key store refuses is there, and the next one works. */
+    @Test
+    fun aKeyStoreThatRefusesTheNewKeysLeavesTheGroupAsItWas() = runTest(timeout = 2.minutes) {
+        val air = SimAir(backgroundScope, 67) { testScheduler.currentTime }
+        val a = SimNode("A", air, this, 671)
+        val b = SimNode("B", air, this, 672)
+        val c = SimNode("C", air, this, 673)
+        group(a, b, c)
+        val chat = a.group()!!.chat_id
+        for (n in 1..3) {
+            var writes = 0
+            a.store.onWrite = { if (++writes == n) error("refused") }
+            assertFailsWith<NotStoredException> { a.runtime.groups.remove(chat, c.self) }
+            a.store.onWrite = {}
+            assertEquals(1, a.group()!!.revision)
+            assertEquals(3, a.groups.peopleNow(chat).size)
+        }
+        a.say("still here")
+        awaitUntil("both have it") { b.groupTexts() == listOf("still here") && c.groupTexts() == listOf("still here") }
+        assertEquals(GroupChangeResult.Done, a.runtime.groups.remove(chat, c.self))
+        awaitUntil("C is out") { c.group()!!.membership == GroupState.REMOVED && b.group()!!.revision == 2L }
     }
 }

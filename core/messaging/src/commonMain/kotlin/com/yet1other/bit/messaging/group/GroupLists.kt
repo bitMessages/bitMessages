@@ -54,6 +54,9 @@ internal class GroupLists(
     private val whole = HashMap<Stay, Long>()
     private val epochsFor = HashMap<Stay, Long>()
 
+    /** When an invitation that waits for its answer last changed. */
+    private val asked = HashMap<Long, Long>()
+
     /** True once in [everyMs] for this [stay]. */
     private fun HashMap<Stay, Long>.isTimeFor(stay: Stay, everyMs: Long): Boolean {
         val now = on.clock.nowMs()
@@ -157,9 +160,21 @@ internal class GroupLists(
             group.chatId.takeIf { on.rows.change(it, list.row(keys.keyCheck, me = 0), emptySet(), lines, on.wall.nowEpochMs()) }
         }
         checkNotNull(done) { "a list of ours" }
-        // Nobody gets the key of an old epoch any more.
-        for (old in epochs.of(group.chatId)) if (old.epoch < list.epoch) epochs.eraseKey(old)
         on.soon(GroupJob.Tell(group.chatId), 0)
+        on.afterwards {
+            closeOld(group.chatId)
+            for (epoch in epochs.of(group.chatId)) if (!isWanted(epoch)) epochs.eraseKey(epoch)
+        }
+    }
+
+    /** Not only at the sweep: a creator can make many in an hour. */
+    private suspend fun closeOld(chatId: Long) = epochs.close(on.rows.closeOld(chatId))
+
+    /** Somebody may still need the key of [epoch] from its creator: nobody gets that of an old one, and it is kept for 72 h at the most. */
+    private fun isWanted(epoch: GroupEpoch): Boolean {
+        val group = epochs.group(epoch.chatId)
+        return group?.row?.epoch == epoch.epoch && on.wall.nowEpochMs() - epoch.sinceMs < GroupTexts.KEPT_MS &&
+            group.people.any { it.idx != 0L && it.has_revision < epoch.revision }
     }
 
     /** Somebody lacks the key, and it is erased here: one more epoch, at most one an hour. False: not now. */
@@ -278,7 +293,7 @@ internal class GroupLists(
             telling.remove(stay)
             val group = epochs.refresh(stay.chatId) ?: continue
             val epoch = epochs.current(group) ?: continue
-            if (group.people.all { it.idx == 0L || it.has_revision >= epoch.revision }) epochs.eraseKey(epoch)
+            if (!isWanted(epoch)) on.afterwards { epochs.eraseKey(epoch) }
         }
         awaited = telling.values.mapTo(HashSet()) { it.eventId }
     }
@@ -315,10 +330,8 @@ internal class GroupLists(
         ack(from, answer.eventId)
     }
 
-    /** The creator keeps the key of an epoch for 72 h at the most. */
     suspend fun eraseOldKeys() {
-        val now = on.wall.nowEpochMs()
-        for (epoch in epochs.open) if (now - epoch.sinceMs >= GroupTexts.KEPT_MS) epochs.eraseKey(epoch)
+        for (epoch in epochs.open) if (!isWanted(epoch)) epochs.eraseKey(epoch)
     }
 
     // --- a member ----------------------------------------------------------------------------------------
@@ -348,6 +361,7 @@ internal class GroupLists(
                 if (epochs.isLost(group)) epochs.restore(group, keys, list.people)
                 ack(from, invite.eventId)
             }
+            isTooSoon(group) -> refused()
             else -> if (take(group, list, keys, invite.joined)) ack(from, invite.eventId) else refused()
         }
     }
@@ -414,8 +428,12 @@ internal class GroupLists(
         val keys = update.key?.let { GroupEpochKeys.of(update.groupId, update.epoch, it) }
         val fits = list.isSound && list.hash.contentEquals(update.listHash) && (keys?.keyCheck ?: row.key_check).contentEquals(update.keyCheck) &&
             (keys != null) == (update.epoch > row.epoch) && list.people.any { it.fingerprint.contentEquals(epochs.own.fingerprint) }
+        if (fits && isTooSoon(group)) return refused()
         if (fits && take(group, list, keys, update.joined)) ack(from, update.eventId) else askWholeList(from, group)
     }
+
+    /** Until the question is answered a change is taken once in 10 s; the creator says the last one again. */
+    private fun isTooSoon(group: GroupNow) = group.row.membership == GroupState.INVITED && asked[group.chatId]?.let { on.clock.nowMs() - it < ASKED_EVERY_MS } == true
 
     /** Takes a newer list that was checked. [keys]: of its epoch; null: the same as before. */
     private suspend fun take(group: GroupNow, list: GroupList, keys: GroupEpochKeys?, joined: Set<Int>): Boolean {
@@ -441,12 +459,15 @@ internal class GroupLists(
         } else {
             write()?.also { epochs.refresh(it) }
         }
-        return done != null
+        if (done == null) return false
+        if (isAnew || row.membership == GroupState.INVITED) asked[group.chatId] = on.clock.nowMs()
+        if (isNewEpoch) on.afterwards { closeOld(group.chatId) }
+        return true
     }
 
     /**
-     * An (index, since) is one person with one set of keys for ever: what the creator signed is then what this phone uses. Somebody new came after the list that is here; one of a group this phone was taken
-     * out of may have come before that.
+     * An (index, since) is one person with one set of keys for ever: what the creator signed is then what this phone uses. Somebody new came after the list that is
+     * here; one of a group this phone was taken out of may have come before that.
      */
     private suspend fun isNext(group: GroupNow, list: GroupList): Boolean {
         val known = on.rows.everybody(group.chatId).associateBy { it.idx.toInt() to it.since }
@@ -527,6 +548,7 @@ internal class GroupLists(
 
     private fun forget(chatId: Long) {
         listOf(telling.keys, whole.keys, epochsFor.keys).forEach { all -> all.removeAll { it.chatId == chatId } }
+        asked.remove(chatId)
         awaited = telling.values.mapTo(HashSet()) { it.eventId }
         texts.forget(chatId)
         on.forget(chatId)
@@ -567,6 +589,7 @@ internal class GroupLists(
         const val MAX_AHEAD = 1_000L
         const val RENEW_EVERY_MS = 3_600_000L
         const val WHOLE_EVERY_MS = 300_000L
+        const val ASKED_EVERY_MS = 10_000L
         const val ASK_AGAIN_MS = 600_000L
 
         /** The biggest is 6 packets. */

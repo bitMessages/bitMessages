@@ -151,6 +151,9 @@ interface GroupDao {
     /** Packets of before [packetsBeforeMs] go, and a gap they leave is given up. Then epochs replaced before [epochsBeforeMs], and all but the newest [maxEpochs]. */
     suspend fun sweep(packetsBeforeMs: Long, epochsBeforeMs: Long, maxEpochs: Int = MAX_EPOCHS): List<ClosedEpoch>
 
+    /** All epochs of a group but the newest [maxEpochs] go, right after a new one came. */
+    suspend fun closeOld(chatId: Long, maxEpochs: Int = MAX_EPOCHS): List<ClosedEpoch>
+
     companion object {
         /** Old epochs with keys, the one in use included. */
         const val MAX_EPOCHS = 8
@@ -487,17 +490,26 @@ internal class DefaultGroupDao(
         val closed = rows.epochsWithKeys().awaitAsList().groupBy { it.chat_id }.values.flatMap { epochs ->
             epochs.filterIndexed { i, epoch -> epoch.replaced_at.let { it != null && (it < epochsBeforeMs || i >= maxEpochs) } }
         }
-        for (epoch in closed) {
+        close(closed)
+    }
+
+    override suspend fun closeOld(chatId: Long, maxEpochs: Int): List<ClosedEpoch> = write {
+        val old = rows.epochsOf(chatId).awaitAsList().filter { it.has_keys == 1L }.drop(maxEpochs).filter { it.replaced_at != null }
+        if (old.isEmpty()) emptyList() else close(old)
+    }
+
+    // Inside a transaction, all of them.
+
+    private suspend fun close(epochs: List<Group_epoch>): List<ClosedEpoch> {
+        for (epoch in epochs) {
             rows.dropKeys(epoch.chat_id, epoch.epoch)
             rows.deletePacketsOfEpoch(epoch.chat_id, epoch.epoch)
             rows.deleteSeenOfOthers(epoch.chat_id, epoch.epoch)
         }
         if (rows.epochsAreEmpty().awaitAsOne()) rows.deleteEmptyEpochs()
         if (rows.formerMembersAreThere().awaitAsOne()) rows.deleteFormerMembers()
-        closed.map { ClosedEpoch(it.chat_id, it.epoch) }
+        return epochs.map { ClosedEpoch(it.chat_id, it.epoch) }
     }
-
-    // Inside a transaction, all of them.
 
     private suspend fun epochOf(chatId: Long, epoch: Long): Group_epoch? =
         rows.epochsOf(chatId).awaitAsList().firstOrNull { it.epoch == epoch && it.has_keys == 1L }

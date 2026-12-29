@@ -501,6 +501,11 @@ class SimNode(
         chat_id = group()?.chat_id ?: return emptyList(), sort_key = Long.MIN_VALUE, counter = 0, message_id = ByteArray(0), count = 100_000,
     ).awaitAsList().map { it.body }
 
+    /** The kinds of all messages of the group, lines too. */
+    internal suspend fun groupLines(): List<String> = onDisk.groupQueries.groupMessagesBetween(
+        chat_id = checkNotNull(group()).chat_id, from_key = Long.MIN_VALUE, from_counter = 0, from_id = ByteArray(0), to_key = Long.MAX_VALUE, to_counter = 0, to_id = ByteArray(0),
+    ).awaitAsList().map { it.kind }
+
     /** "delivered/members" of the own text; null when it is not here. */
     suspend fun receipt(text: String): String? {
         val chat = group()?.chat_id ?: return null

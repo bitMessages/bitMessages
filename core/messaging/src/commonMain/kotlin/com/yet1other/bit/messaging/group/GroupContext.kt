@@ -104,6 +104,12 @@ internal class GroupContext(
     suspend fun tryTurn(operation: String, work: suspend () -> Unit): Boolean =
         databaseCall(operation, onFailure = { count { it.copy(failures = it.failures + 1) } }) { turn(work) }.isSuccess
 
+    /** What follows a change that is stored: it cannot make it fail any more. What the key store refuses now is left to the next sweep. */
+    suspend fun afterwards(work: suspend () -> Unit) {
+        val done = databaseCall("tidy up the keys of groups", onFailure = { count { it.copy(failures = it.failures + 1) } }, work).isSuccess
+        if (!done) soon(GroupJob.Sweep, SWEEP_AGAIN_MS)
+    }
+
     fun count(change: (GroupCounters) -> GroupCounters) = mutableCounters.update(change)
 
     /** [after] now at the latest. */
@@ -162,5 +168,9 @@ internal class GroupContext(
         // An older app would drop it, and ask for nothing.
         if (payload is GroupPayload && peer in session.established.value && peer !in able) return SessionSendResult.NoRoute
         return send(run, peer, InnerPayload.encode(payload))
+    }
+
+    private companion object {
+        const val SWEEP_AGAIN_MS = 30_000L
     }
 }
