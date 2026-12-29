@@ -1409,6 +1409,42 @@ class ChatComponentTest {
         assertEquals(listOf<ChatComponent.Output>(ChatComponent.Output.Back), outputs)
     }
 
+    /** The dialog that [open] shows, in a chat restored while its header is not loaded yet. */
+    private fun restoredBeforeTheHeader(open: (ChatComponent) -> Unit): ChatComponent {
+        val state = StateKeeperDispatcher()
+        open(chat(DefaultComponentContext(lifecycle, state, InstanceKeeperDispatcher(), BackDispatcher())))
+        headerLate = MutableStateFlow(null)
+        return chat(DefaultComponentContext(lifecycle, StateKeeperDispatcher(state.save()), InstanceKeeperDispatcher(), BackDispatcher()))
+    }
+
+    @Test
+    fun aRestoredDeleteQuestionStillOffersToDeleteForThePeer() {
+        val chat = restoredBeforeTheHeader {
+            it.onMessageClicked(MessageKey("b"))
+            it.messageMenu().onActionClicked(MessageMenuComponent.MessageAction.Delete)
+        }
+        assertEquals(DeleteMessagesComponent.Model(1, PeerName(null, "3F2A"), forEveryoneOffered = true), chat.deleteDialog().model.value)
+    }
+
+    @Test
+    fun aRestoredDeleteQuestionOfAGroupStillSpeaksOfTheOthers() {
+        group(GroupMembership.Member)
+        val chat = restoredBeforeTheHeader {
+            it.onMessageClicked(MessageKey("b"))
+            it.messageMenu().onActionClicked(MessageMenuComponent.MessageAction.Delete)
+        }
+        assertEquals(DeleteMessagesComponent.Model(1, peer = null, inGroup = true), chat.deleteDialog().model.value)
+    }
+
+    @Test
+    fun aRestoredClearHistoryQuestionStillNamesThePeer() {
+        val chat = restoredBeforeTheHeader {
+            it.onMoreClicked()
+            it.chatMenu().onItemClicked(ChatMenuComponent.ChatMenuItem.ClearHistory)
+        }
+        assertEquals(PeerName(null, "3F2A"), assertIs<ChatComponent.Dialog.ClearHistory>(chat.dialogSlot.value.child?.instance).component.peer)
+    }
+
     private fun ChatComponent.deleteDialog(): DeleteMessagesComponent =
         assertIs<ChatComponent.Dialog.DeleteMessages>(dialogSlot.value.child?.instance).component
 

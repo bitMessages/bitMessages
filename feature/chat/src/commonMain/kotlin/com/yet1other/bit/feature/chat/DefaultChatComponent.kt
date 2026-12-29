@@ -557,10 +557,8 @@ internal class DefaultChatComponent(
         when (config) {
             is DialogConfig.Delete -> {
                 val keys = config.keys.map(::MessageKey)
-                // Saved messages and groups have no code: the messages are not with one person.
-                val peer = model.value.peer.name.takeIf { it.code.isNotEmpty() }
                 Dialog.DeleteMessages(
-                    deleteMessages(context, keys.size, peer, inGroup = store.state.header?.group != null, forEveryoneOffered = config.allMine) { output ->
+                    deleteMessages(context, keys.size, config.peer?.name(), config.inGroup, forEveryoneOffered = config.allMine) { output ->
                         dialogNavigation.dismiss()
                         if (output is DeleteMessagesComponent.Output.Deleted) {
                             store.accept(ChatStore.Intent.Delete(keys, output.forEveryone))
@@ -568,8 +566,8 @@ internal class DefaultChatComponent(
                     },
                 )
             }
-            DialogConfig.ClearHistory -> Dialog.ClearHistory(
-                clearHistory(context, model.value.peer.name) { output ->
+            is DialogConfig.ClearHistory -> Dialog.ClearHistory(
+                clearHistory(context, config.peer?.name() ?: model.value.peer.name) { output ->
                     dialogNavigation.dismiss()
                     if (output == ClearHistoryComponent.Output.Cleared) store.accept(ChatStore.Intent.ClearHistory)
                 },
@@ -598,8 +596,12 @@ internal class DefaultChatComponent(
         val messages = messages(keys)
         if (messages.isEmpty()) return
         val forEveryone = can { it.canDeleteForEveryone } && messages.all { it.mine }
-        dialogNavigation.activate(DialogConfig.Delete(messages.map { it.key.value }, allMine = forEveryone))
+        dialogNavigation.activate(DialogConfig.Delete(messages.map { it.key.value }, forEveryone, peerOfQuestion(), inGroup = store.state.header?.group != null))
     }
+
+    /** Null in Saved messages and groups, which have no code: the messages are not with one person. */
+    private fun peerOfQuestion(): DialogConfig.Peer? =
+        model.value.peer.name.takeIf { it.code.isNotEmpty() }?.let { DialogConfig.Peer(it.nickname, it.code) }
 
     private fun onMessageMenuOutput(key: MessageKey, output: MessageMenuComponent.Output) {
         menuNavigation.dismiss()
@@ -668,7 +670,7 @@ internal class DefaultChatComponent(
             ChatMenuComponent.ChatMenuItem.Mute -> store.accept(ChatStore.Intent.SetMuted(on = true))
             ChatMenuComponent.ChatMenuItem.Unmute -> store.accept(ChatStore.Intent.SetMuted(on = false))
             ChatMenuComponent.ChatMenuItem.ClearHistory ->
-                if (can { it.canDelete && it.canDeleteMessages }) dialogNavigation.activate(DialogConfig.ClearHistory)
+                if (can { it.canDelete && it.canDeleteMessages }) dialogNavigation.activate(DialogConfig.ClearHistory(peerOfQuestion()))
             ChatMenuComponent.ChatMenuItem.Block -> store.state.header?.peer?.let { openBlock(it.id, it.nickname) }
             ChatMenuComponent.ChatMenuItem.Unblock -> onUnblockClicked()
         }
@@ -1065,11 +1067,17 @@ internal class DefaultChatComponent(
 
     @Serializable
     private sealed interface DialogConfig {
+        /** Whose chat it is, as it opened: a restored question is drawn before the header is there. */
         @Serializable
-        data class Delete(val keys: List<String>, val allMine: Boolean) : DialogConfig
+        data class Peer(val nickname: String?, val code: String) {
+            fun name() = PeerName(nickname, code)
+        }
 
         @Serializable
-        data object ClearHistory : DialogConfig
+        data class Delete(val keys: List<String>, val allMine: Boolean, val peer: Peer? = null, val inGroup: Boolean = false) : DialogConfig
+
+        @Serializable
+        data class ClearHistory(val peer: Peer? = null) : DialogConfig
 
         @Serializable
         data class Block(val peer: PeerId, val nickname: String?) : DialogConfig
