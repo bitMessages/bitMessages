@@ -97,6 +97,9 @@ internal fun IdentityAvatar(
     AvatarCircle(size, Modifier.background(container), modifier, selected, badge) {
         if (photo != null) {
             Image(photo, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        } else if (initial.length > 1) {
+            // Two letters of a group fill the circle, so they do not grow with the text size.
+            AvatarText(initial, size * INITIALS_SIZE, content)
         } else {
             Text(initial, style = avatarTextStyle(size), color = content, maxLines = 1)
         }
@@ -194,6 +197,7 @@ private fun avatarEdge(deep: Boolean, dark: Boolean): Color = when {
 
 /** Parts of the avatar's size (ADR-055 §8). */
 private const val EMOJI_SIZE = 0.56f
+private const val INITIALS_SIZE = 0.38f
 private const val LETTER_SIZE = 0.46f
 
 /** The circle of [IdentityAvatar] and [PeerAvatar]: [background] under [content], the check over it, the badge outside. */

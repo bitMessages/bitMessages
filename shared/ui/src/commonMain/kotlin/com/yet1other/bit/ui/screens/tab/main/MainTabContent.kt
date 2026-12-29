@@ -283,7 +283,8 @@ private fun MainChild.showsDetailsOnly(): Boolean =
         is MainChild.ChatsChild -> {
             val panels by component.panels.subscribeAsState()
             val page by panels.main.instance.pageSlot.subscribeAsState()
-            panels.detailsOnly || (panels.mode == ChildPanelsMode.SINGLE && page.child != null)
+            val invite by component.pageSlot.subscribeAsState()
+            panels.detailsOnly || (panels.mode == ChildPanelsMode.SINGLE && (page.child != null || invite.child != null))
         }
         is MainChild.PeopleChild -> component.panels.subscribeAsState().value.detailsOnly
         is MainChild.SettingsChild -> component.panels.subscribeAsState().value.detailsOnly
