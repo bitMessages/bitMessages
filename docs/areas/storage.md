@@ -1,6 +1,7 @@
 # storage area notes
 
-Older notes on schemas 6 to 8 are in `app.md`.
+Older notes on schemas 6 to 8 are in `app.md`. The schema numbers in notes before 2026-12-29 are those of the old count: with the encryption (M11) the schema
+started again at version 1, and its migrations are gone.
 
 ## Decisions
 - 2026-12-22: Schema 9 (8.sqm, ADR-055 §6): `peer.announce_seq`, `peer.avatar_seed`, `identity.avatar_seed`; `live_message` copied once with `avatar_seed`,
@@ -40,8 +41,8 @@ Older notes on schemas 6 to 8 are in `app.md`.
   `Peer.staysForGood()` for each row, so a verified peer, a contact and a blocked one stay as soon as the mapper fills those fields (M5). A session or a message
   marks its peer as seen first, so whichever comes first, the row is there afterwards. A chat that is only tapped needs `ChatRepository.markOpened`
   from the screen.
-- 2026-12-22 (ADR-055 §7.6): Its migration leaves old empty chats untouched and stores no date (a wrong clock would end their 30 days early): `stranger_sweep_wait` in
-  `setting` makes `PeerRetention` count 31 changes of the day before its first deletion. A new database has no such row.
+- 2026-12-22 (ADR-055 §7.6): After a jump of the clock `stranger_sweep_wait` in `setting` makes `PeerRetention` count 31 changes of the day before its next deletion.
+  It stores no date, since a wrong clock would end the wait early. A new database has no such row.
 - 2026-12-23 (ADR-055 §7.6): `stranger_sweep_last` is the time of the last sweep. The first sweep deletes nobody, so a test of the sweep needs one before
   it. More than 2 days between two sweeps, forward or back, is a jump and starts the wait of 31 counted days again: a test that sets the clock a month
   ahead sweeps every 6 h up to then.
@@ -95,17 +96,14 @@ Older notes on schemas 6 to 8 are in `app.md`.
   session, and at most every 5 minutes for a peer near). When M5 stores verified, favorite and blocked, both queries need them too.
 
 ## Pitfalls
-- 2026-12-22: Only the newest schema works with today's DAOs. An older migration's test that reads through a DAO first migrates to `schema.version`.
 - 2026-12-22: SQLDelight queries run again after any write to their tables, also one that changed no row. Every session writes `peer` and `chat`, so a peer
   flow needs `distinctUntilChanged` on the domain type; generated rows with a BLOB never compare equal.
 - 2026-12-22: SQLite before 3.32 (Android 10 and 11) binds at most 999 values. `limit_variable_number` in the JDBC properties gives a host test the same limit.
-- 2026-12-22: The newest migration's test compares the end of the chain with a fresh install; move that part along with each new schema
-  (now `EditedTextMigrationTest`). Hand-made old files (`MessageDaoTest`, `NativeMigrationTest`) need every table a later migration alters.
 - 2026-12-22: SavedToKeep takes its upper bound from `AppDatabase.Schema.version`, so a new schema is accepted by itself. Check that its SQL still fits.
 - 2026-12-23: On SQLITE_FULL SQLite rolls the transaction back by itself, and the driver's own ROLLBACK then fails. On iOS that second error is the one thrown, so
   the log says SQLITE_ERROR for a full disk inside a transaction; `isDatabaseRefusal` knows it by "no transaction is active". `PRAGMA max_page_count` gives a test the real SQLITE_FULL; run it on the connection that writes.
 - 2026-12-24 (chat window): Schema 13 (12.sqm): `private_message.unread` is the only truth of what is unread; the badge counts it over a partial index, so a
-  delete needs no count to lower. `chat.unread` is always 0 and stays only because DROP COLUMN needs SQLite 3.35 (Android 10 has 3.22; no window functions).
+  delete needs no count to lower.
 - 2026-12-24: An UPDATE that matches no row still makes SQLDelight tell every query of that table to read again. The open chat marks itself read after each
   reading of its messages, so an unguarded clear ran for ever. Ask first (`unreadUpTo`) in any write that follows a read of its own table.
 - 2026-12-24: A READ covers every lower `sender_seq` at the peer, the screen sorts by `sort_key`: the mark is taken below the first unread number.
@@ -175,3 +173,20 @@ Older notes on schemas 6 to 8 are in `app.md`.
   neither names cannot be found any more, by a wipe neither: the index is written before the entries for that reason.
 - 2026-12-29 (study for M11, `docs/drafts/2026-12-29-m11-database-encryption.md`): a plaintext `-wal` left beside an encrypted file of the same name destroys it at the first open. Android's own SQLite silently replaces a file it cannot read by an
   empty one, so a build from before M11 deletes an encrypted database. `sqlcipher_export` into a new file needs a connection opened with CREATE.
+
+### Encryption and the schema of M11 (2026-12-29)
+- The schema starts at version 1. The next change of a `.sq` table is `migrations/1.sqm`, a new `databases/2.db` and a test that an upgraded file has the schema of a new one.
+- A list of values goes into a CHECK only when it is a closed state machine, because ALTER TABLE cannot change a CHECK: `media_message.state`, `file_message.state` and
+  `group_chat.membership` have one; the kinds of chats and messages and the statuses of messages have none. The reader leaves out or tolerates a value it does not know.
+- `body` is the last column of a message table: a long text spills into overflow pages, which SQLite reads through for each column behind it. ALTER TABLE adds behind it, so
+  a new column of a message that a list reads is worth a table of its own.
+- `DatabaseOpening` is the whole launch table. `openDatabase` (core:data) makes a key only when there is no file; a key that is locked or missing never leads to a new one over a file.
+- Android's default error handler deletes a file it calls corrupt, and a wrong key looks the same as damage (NOTADB). Ours deletes nothing. NOTADB does not pass by waiting.
+- Zetetic's pool sets `synchronous` to NORMAL when it turns WAL on, so FULL is set in `onConfigure`. On iOS `fsync` is the plain one, without F_FULLFSYNC, as before.
+- SQLiter puts the text of a failed statement into its errors and log, so a key never goes through `PRAGMA key`; it goes in with `sqlite3_key`.
+- Two SQLite in one program are the danger: with the system's one the key call is ignored and the file is plain. `core/database/check-no-system-sqlite.sh` looks at what a
+  binary links; `NativeCipherTest` and the header check look at the file.
+- KSafe only logs when the platform key was not deleted, so `DatabaseKeyStore.erase` looks for it afterwards. A test process on the simulator has no Keychain (-25291): there the
+  store answers `Unavailable`. That a key is kept or gone on iOS shows only in the app.
+- A new SQLCipher: change the version in the catalog, `VERSION` and run `update.sh` in `core/database/src/nativeInterop/sqlcipher`; both platforms get the same version.
+- In a Gradle `register { }` block `name` is the name of the task, not of the target around it.
