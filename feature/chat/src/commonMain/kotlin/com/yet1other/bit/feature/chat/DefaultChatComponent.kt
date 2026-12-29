@@ -666,7 +666,7 @@ internal class DefaultChatComponent(
             ChatMenuComponent.ChatMenuItem.ViewProfile -> onOutput(Output.OpenProfile(chat))
             ChatMenuComponent.ChatMenuItem.GroupInfo -> onTitleClicked()
             ChatMenuComponent.ChatMenuItem.LeaveGroup, ChatMenuComponent.ChatMenuItem.DeleteChat -> onOutput(Output.LeaveGroup(chat))
-            ChatMenuComponent.ChatMenuItem.Search -> if (can { it.canSearch }) store.accept(ChatStore.Intent.OpenSearch)
+            ChatMenuComponent.ChatMenuItem.Search -> onSearchClicked()
             ChatMenuComponent.ChatMenuItem.Mute -> store.accept(ChatStore.Intent.SetMuted(on = true))
             ChatMenuComponent.ChatMenuItem.Unmute -> store.accept(ChatStore.Intent.SetMuted(on = false))
             ChatMenuComponent.ChatMenuItem.ClearHistory ->
@@ -967,6 +967,10 @@ internal class DefaultChatComponent(
             SelectionAction.Delete -> openDelete(store.state.selection)
             SelectionAction.Forward -> openForward(store.state.selection)
         }
+    }
+
+    override fun onSearchClicked() {
+        if (can { it.canSearch }) store.accept(ChatStore.Intent.OpenSearch)
     }
 
     override fun onSearchQueryChanged(query: String) = store.accept(ChatStore.Intent.ChangeQuery(query))

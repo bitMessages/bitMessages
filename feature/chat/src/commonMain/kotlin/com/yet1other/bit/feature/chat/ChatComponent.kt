@@ -283,6 +283,9 @@ interface ChatComponent : BackHandlerOwner {
      */
     fun onSelectionActionClicked(action: SelectionAction)
 
+    /** Search in this chat, as its menu does: from the page of the group. */
+    fun onSearchClicked()
+
     /** The search field changed ([Model.search]); the newest message that holds the text becomes current. */
     fun onSearchQueryChanged(query: String)
 

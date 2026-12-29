@@ -535,6 +535,12 @@ class PreviewChatComponent(
         dialogs.value = previewSlot(Dialog.Block(dialog))
     }
 
+    override fun onSearchClicked() {
+        selection = emptySet()
+        if (searchQuery == null) searchQuery = ""
+        render()
+    }
+
     override fun onSearchQueryChanged(query: String) {
         if (searchQuery == null) return
         searchQuery = query
