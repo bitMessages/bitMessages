@@ -195,6 +195,14 @@
 - 2026-12-29: The group page and the profile are built from `ui/common/DetailsPage` (page, hero, tiles, note, card row, red last row). A change there changes both.
 - 2026-12-29: Search on a profile is `Output.OpenSearch`: `ChatsPanelComponent.openSearch` opens the chat and asks it for its search. A chat made for this has no header yet, so `ChatComponent.onSearchClicked` waits for it (`earlySearch`).
 - 2026-12-29: `ProfileComponent.Model` has only what the app fills. Fingerprint, status, Favorite, hops and fast transfer left it; they come back with the feature that brings them.
+- 2026-12-29 (ADR-006): `AppLauncher` runs the launch and is the only one that opens the database: `askAgain()` (blocking, for starts by the system), `tryAgain()` (the button), `openAfterWipe()` (iOS). Two tries never run at once. A new way into the app calls `askAgain()` first and may find no graph.
+- 2026-12-29 (ADR-006): `AppStart.DatabaseClosed` with `opensLater` means the data is fine: no erase is offered, nothing is made, no service and no notification. Without it the screen offers "Erase and start over", which is C11 on the launch's own stack, without a graph.
+- 2026-12-29 (ADR-006): The copy of Saved messages needs the database key. A key that is Absent or Damaged, a plaintext or an unreadable file: nothing is copied and a copy of this same wipe stays. Unavailable: the step asks for 3 s, then fails and can be tried again.
+- 2026-12-29 (ADR-052): `WipeSteps.begin()` runs only when no marker exists. Only there an old copy of Saved messages can be told from the copy of this wipe, so it is cleared there.
+- 2026-12-29: The iOS app must not link the system's SQLite: `core/database/check-no-system-sqlite.sh <BitMessage.app>` checks a built app.
+- 2026-12-29: A simulator build has no entitlements, so KSafe keeps its keys in files and the Keychain is not used. To use it there, give xcodebuild `CODE_SIGN_ENTITLEMENTS` with a `keychain-access-groups` file, `CODE_SIGN_IDENTITY=-` and `CODE_SIGN_STYLE=Manual`.
+- 2026-12-29: A Kotlin Boolean in a map for the Keychain is no CFBoolean: the query fails with -50 (errSecParam). Put `kCFBooleanTrue` in a CF dictionary.
+- 2026-12-29: `scripts/device-test` reads a pulled `app.db` with Python's sqlite3, which cannot open the encrypted file.
 
 ## Open items
 - 2026-12-26: Open: an app that is left before its first frame gets no service (Android refuses), and the mesh still starts and is frozen with its radio on. With work in the background off, core:data could help: in the 30 s after a leave the wish is Keep, not Run.
