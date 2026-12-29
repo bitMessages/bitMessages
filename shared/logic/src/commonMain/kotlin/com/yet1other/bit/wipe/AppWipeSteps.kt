@@ -1,7 +1,6 @@
 package com.yet1other.bit.wipe
 
 import com.yet1other.bit.database.driver.DatabaseFile
-import com.yet1other.bit.database.driver.DatabaseHeader
 import com.yet1other.bit.database.driver.DatabaseKey
 import com.yet1other.bit.database.driver.StoredVersion
 import com.yet1other.bit.database.saved.SavedToKeep
@@ -64,8 +63,8 @@ internal class AppWipeSteps(
     /**
      * ADR-052, wipe rules 2 to 4. What is in the way of a new copy goes first, and the step fails if it does not. Then
      * Saved messages are copied, if the user chose to keep them, from the database file itself: the same for a hold and
-     * for a resume at launch, which has no graph. When nothing can be copied, the copy that this wipe made before is left as it is ([keyToCopy]). A voice note that plays or records stops here too ([AudioSwitch]), on every
-     * way into the erase.
+     * for a resume at launch, which has no graph. When nothing can be copied, the copy that this wipe made
+     * before is left as it is ([keyToCopy]). A voice note that plays or records stops here too ([AudioSwitch]), on every way into the erase.
      */
     override suspend fun stopRuntime() {
         radio.fence()
@@ -88,23 +87,23 @@ internal class AppWipeSteps(
     }
 
     /**
-     * The key to copy Saved messages with, null when there is nothing to copy (ADR-006 §5). Then the copy that is there stays, since it is this wipe's ([begin]):
+     * The key to copy Saved messages with, null when there is nothing to copy (ADR-006 §5). Then the copy that is there stays, since it is this
+     * wipe's ([begin]):
      * - no `app.db`, or no key beside it: this wipe was interrupted after it had made the copy;
      * - a damaged key, or a file that nobody can read: there is nothing to put in its place.
      *
      * A key store that refuses for now says none of this. It is asked again for [KEY_WAIT_MILLIS]; then the step fails and is done again.
+     *
+     * The file is asked through SQLite only, never opened by hand ([DatabaseFile.header]): the app still has it open, and closing it would drop the locks
+     * of SQLite.
      */
     private suspend fun keyToCopy(): DatabaseKey? {
         if (!platform.databaseExists()) return null
-        val file = platform.databaseFile
-        return when (file.header()) {
-            DatabaseHeader.MISSING, DatabaseHeader.PLAINTEXT -> null
-            // Refused: the copy fails as well, and the wipe keeps nothing.
-            DatabaseHeader.ENCRYPTED, DatabaseHeader.REFUSED -> when (val state = keyState()) {
-                DatabaseKeyState.Absent, DatabaseKeyState.Damaged -> null
-                null, DatabaseKeyState.Unavailable -> error("the key of the database is not given now")
-                is DatabaseKeyState.Present -> DatabaseKey(state.key).takeIf { file.version(it) != StoredVersion.Unreadable }
-            }
+        return when (val state = keyState()) {
+            DatabaseKeyState.Absent, DatabaseKeyState.Damaged -> null
+            null, DatabaseKeyState.Unavailable -> error("the key of the database is not given now")
+            is DatabaseKeyState.Present ->
+                DatabaseKey(state.key).takeIf { platform.databaseFile.version(it) != StoredVersion.Unreadable }
         }
     }
 
