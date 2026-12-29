@@ -203,7 +203,7 @@ private fun TitlePill(model: Model, onClick: () -> Unit) {
 }
 
 @Composable
-private fun Tiles(tiles: List<Tile>, onClick: (Tile) -> Unit) = DetailsTiles { modifier ->
+private fun Tiles(tiles: List<Tile>, onClick: (Tile) -> Unit) = DetailsTiles {
     tiles.forEach { tile ->
         val message = stringResource(Res.string.profile_action_message)
         val [icon, text, label] = when (tile) {
@@ -212,7 +212,7 @@ private fun Tiles(tiles: List<Tile>, onClick: (Tile) -> Unit) = DetailsTiles { m
             Tile.Unmute -> Triple(Res.drawable.ic_notifications_off, stringResource(Res.string.groups_unmute), stringResource(Res.string.profile_unmute_label))
             Tile.Search -> Triple(Res.drawable.ic_search, stringResource(Res.string.groups_search_tile), stringResource(Res.string.groups_search_label))
         }
-        DetailsTile(icon, text, label, { onClick(tile) }, modifier)
+        DetailsTile(icon, text, label, { onClick(tile) })
     }
 }
 

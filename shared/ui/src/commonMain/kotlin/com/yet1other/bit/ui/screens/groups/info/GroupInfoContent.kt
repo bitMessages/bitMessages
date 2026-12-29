@@ -281,17 +281,16 @@ private fun TitlePill(model: Model, onClick: () -> Unit) {
 }
 
 @Composable
-private fun Tiles(model: Model, component: GroupInfoComponent) = DetailsTiles { modifier ->
+private fun Tiles(model: Model, component: GroupInfoComponent) = DetailsTiles {
     DetailsTile(
         icon = if (model.muted) Res.drawable.ic_notifications_off else Res.drawable.ic_notifications,
         text = stringResource(if (model.muted) Res.string.groups_unmute else Res.string.groups_mute),
         label = stringResource(if (model.muted) Res.string.groups_unmute_label else Res.string.groups_mute_label),
         onClick = component::onMuteClicked,
-        modifier = modifier,
     )
-    DetailsTile(Res.drawable.ic_search, stringResource(Res.string.groups_search_tile), stringResource(Res.string.groups_search_label), component::onSearchClicked, modifier)
+    DetailsTile(Res.drawable.ic_search, stringResource(Res.string.groups_search_tile), stringResource(Res.string.groups_search_label), component::onSearchClicked)
     if (model.canAdd) {
-        DetailsTile(Res.drawable.ic_person_add, stringResource(Res.string.groups_add), stringResource(Res.string.groups_add_title), component::onAddClicked, modifier)
+        DetailsTile(Res.drawable.ic_person_add, stringResource(Res.string.groups_add), stringResource(Res.string.groups_add_title), component::onAddClicked)
     }
 }
 

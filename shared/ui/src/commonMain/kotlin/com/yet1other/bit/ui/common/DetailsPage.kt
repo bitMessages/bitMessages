@@ -7,14 +7,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -42,11 +40,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.yet1other.bit.resources.AppTokens
@@ -120,22 +120,39 @@ internal fun DetailsHero(avatar: @Composable () -> Unit, words: List<String>, na
     }
 }
 
-/** [DetailsTile]s side by side with one width; under each other at large text. [tiles] gives each its modifier. */
+/**
+ * [DetailsTile]s side by side with one size. Under each other at large text, and earlier when the longest word of one does not fit into its
+ * share of the width: a word is never broken.
+ */
 @Composable
-internal fun DetailsTiles(tiles: @Composable (Modifier) -> Unit) {
-    val space = Arrangement.spacedBy(8.dp)
-    if (isLargeText) {
-        Column(Modifier.fillMaxWidth(), space) { tiles(Modifier.fillMaxWidth()) }
-    } else {
-        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), space) { tiles(Modifier.weight(1f).fillMaxHeight()) }
+internal fun DetailsTiles(tiles: @Composable () -> Unit) {
+    val large = isLargeText
+    Layout(tiles, Modifier.fillMaxWidth()) { measurables, constraints ->
+        val gap = 8.dp.roundToPx()
+        val width = constraints.maxWidth
+        val share = (width - gap * (measurables.size - 1)) / measurables.size.coerceAtLeast(1)
+        if (large || measurables.any { it.minIntrinsicWidth(Constraints.Infinity) > share }) {
+            val column = measurables.map { it.measure(Constraints.fixedWidth(width)) }
+            layout(width, column.sumOf { it.height } + gap * (column.size - 1).coerceAtLeast(0)) {
+                var y = 0
+                column.forEach {
+                    it.place(0, y)
+                    y += it.height + gap
+                }
+            }
+        } else {
+            val height = measurables.maxOfOrNull { it.minIntrinsicHeight(share) } ?: 0
+            val row = measurables.map { it.measure(Constraints.fixed(share, height)) }
+            layout(width, height) { row.forEachIndexed { index, tile -> tile.placeRelative(index * (share + gap), 0) } }
+        }
     }
 }
 
 /** [label]: what a screen reader says for [text]. */
 @Composable
-internal fun DetailsTile(icon: DrawableResource, text: String, label: String, onClick: () -> Unit, modifier: Modifier) {
+internal fun DetailsTile(icon: DrawableResource, text: String, label: String, onClick: () -> Unit) {
     Column(
-        modifier = modifier
+        modifier = Modifier
             .clip(RoundedCornerShape(GroupedListDefaults.OuterCorner))
             .background(GroupedListDefaults.rowColor)
             .clickable(role = Role.Button, onClick = onClick)
