@@ -139,7 +139,7 @@ internal class MessageNotifier(
                     label = texts.newMessage(),
                     actions = texts.actions(),
                     media = now.mediaTexts(),
-                    invitation = texts.invitation(),
+                    invitations = now.invitationTexts(),
                     notSent = texts.notSent(kept = false),
                     notSentKept = texts.notSent(kept = true),
                     textShows = presenter.showsText(),
@@ -174,7 +174,7 @@ internal class MessageNotifier(
         val label: String,
         val actions: ActionLabels,
         val media: Map<ChatId, String>,
-        val invitation: String,
+        val invitations: Map<ChatId, String>,
         val notSent: String,
         val notSentKept: String,
         val textShows: Boolean,
@@ -199,6 +199,11 @@ internal class MessageNotifier(
                 }
             }
             .toMap()
+
+    /** Whoever made a group can call it by the name of a friend, so an open invitation says who asks. */
+    private suspend fun Inputs.invitationTexts(): Map<ChatId, String> = chats
+        .mapNotNull { chat -> chat.group?.takeIf { it.membership == GroupMembership.Invited }?.inviter?.let { chat.id to it.name } }
+        .associate { (chat, by) -> chat to texts.invitation(notificationName(by)) }
 
     private fun update(now: Inputs, words: Words, shown: Set<ChatId>) {
         val previous = before
@@ -232,7 +237,7 @@ internal class MessageNotifier(
         // After your own answer the last message is yours, and what is still unread is not known here.
         val last = chat.lastMessage?.takeUnless { it.mine }
         val group = chat.group
-        val shown = if (group?.membership == GroupMembership.Invited) words.invitation else last?.let { words.media[chat.id] ?: it.text }
+        val shown = if (group?.membership == GroupMembership.Invited) words.invitations[chat.id] else last?.let { words.media[chat.id] ?: it.text }
         val text = shown?.takeIf { !locked || textOnLockScreen }
         return MessageNotification(
             chat = chat.id,

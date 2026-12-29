@@ -32,7 +32,7 @@ object AppNotificationTexts : NotificationTexts {
     override suspend fun fileMessage(name: String, caption: String) =
         if (caption.isEmpty()) name else getString(Res.string.home_preview_file, name, caption)
 
-    override suspend fun invitation() = getString(Res.string.groups_row_invitation)
+    override suspend fun invitation(by: String) = getString(Res.string.groups_row_invitation, by)
 
     override suspend fun actions() = ActionLabels(
         reply = getString(Res.string.chat_action_reply),

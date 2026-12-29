@@ -58,7 +58,7 @@ class MessageNotifierTest {
         override suspend fun needsUpdate() = "Update bitMessages to open this"
         override suspend fun photoMessage(caption: String) = "Photo:$caption"
         override suspend fun fileMessage(name: String, caption: String) = "$name:$caption"
-        override suspend fun invitation() = "Invites you to a group"
+        override suspend fun invitation(by: String) = "$by invites you to a group"
         override suspend fun actions() = ActionLabels("Reply", "Message", "Send", "Mark as read")
         override suspend fun notSent(kept: Boolean) = if (kept) "Not sent, kept" else "Not sent"
     }
@@ -119,7 +119,7 @@ class MessageNotifierTest {
         chat.copy(
             peerCode = "",
             lastMessage = chat.lastMessage?.copy(author = author)?.takeIf { text != null },
-            group = GroupSummary("Camp B", members = 3, reachable = 1, membership = membership, colorIndex = 3),
+            group = GroupSummary("Camp B", members = 3, invited = 0, reachable = 1, membership = membership, avatar = Avatar.Letter(3), inviter = peer("Sam").takeIf { membership == GroupMembership.Invited }),
         )
     }
 
@@ -450,7 +450,7 @@ class MessageNotifierTest {
         assertEquals(listOf<MessageKey?>(null, null), presenter.log.takeLast(2).map { it.answers })
 
         inputs.update { it.copy(textOnLockScreen = true) }
-        assertEquals(listOf<String?>("hello", "Invites you to a group"), presenter.log.takeLast(2).map { it.text })
+        assertEquals(listOf<String?>("hello", "\u2068Sam\u2069 #3F2A invites you to a group"), presenter.log.takeLast(2).map { it.text })
         assertEquals(listOf(MessageKey("hello"), null), presenter.log.takeLast(2).map { it.answers })
     }
 
@@ -459,7 +459,7 @@ class MessageNotifierTest {
         start()
         chats(group(unread = 1, membership = GroupMembership.Invited, text = null))
         val last = presenter.log.last()
-        assertEquals(listOf("\u2068Camp B\u2069", "Invites you to a group", null, true), listOf(last.name, last.text, last.answers, last.alert))
+        assertEquals(listOf("\u2068Camp B\u2069", "\u2068Sam\u2069 #3F2A invites you to a group", null, true), listOf(last.name, last.text, last.answers, last.alert))
     }
 
     @Test
