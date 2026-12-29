@@ -13,6 +13,14 @@ A new feature, or a change that people will notice, goes through four steps, in 
 
 A bug fix, a test, a typo or a better sentence in the documentation needs no such path: open a pull request. If the fix is large, open an issue first.
 
+## Issues
+
+- Search the open and closed issues first. One bug or one idea per issue.
+- Use the forms. For a bug, [SUPPORT.md](SUPPORT.md) says what we need: both phones, the app version, the steps.
+- Issues are public. Do not put messages, names, keys or QR codes there, and check your screenshots.
+- **Never report a security problem in an issue or a pull request.** Write to the address in [SUPPORT.md](SUPPORT.md).
+- To work on an issue, say so in a comment, so that two people do not do the same work.
+
 ## License of contributions (inbound = outbound)
 
 BitMessage is licensed under the GNU General Public License version 3 (`LICENSE`), with an additional permission under section 7 that allows distribution through app stores such as the Apple App Store and Google Play (`LICENSE-EXCEPTION.md`).
