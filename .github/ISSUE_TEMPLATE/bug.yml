@@ -1,0 +1,61 @@
+name: Bug
+description: Something does not work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public. Do not put messages, names, keys or QR codes here.
+        **Found a security problem?** Stop here and write to the address in [SUPPORT.md](https://github.com/bitMessages/bitMessages/blob/main/SUPPORT.md) instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps
+      description: What you did, one step per line. Say if it happens every time.
+      placeholder: |
+        1. Open a chat
+        2. ...
+    validations:
+      required: true
+  - type: textarea
+    id: phones
+    attributes:
+      label: Phones
+      description: The model and the Android or iOS version of every phone that took part.
+      placeholder: |
+        Phone A: Pixel 6a, Android 16
+        Phone B: iPhone 16 Pro, iOS 26
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: Settings > About. If you built the app yourself, add the commit.
+    validations:
+      required: true
+  - type: textarea
+    id: radio
+    attributes:
+      label: Distance and state of the app
+      description: For problems between phones. How far apart were they, and was the app open or in the background on each?
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots
+      description: Only if they help. Check first that they show nothing private.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you send
+      options:
+        - label: I searched the open and closed issues.
+          required: true
+        - label: There is nothing private in this issue, and it is not a security problem.
+          required: true

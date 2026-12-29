@@ -1,0 +1,50 @@
+name: Idea
+description: A new feature, or a change to how something works
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The first step of idea → research → design → code. How it goes on: [CONTRIBUTING.md](https://github.com/bitMessages/bitMessages/blob/main/CONTRIBUTING.md).
+        Please wait for a maintainer's answer before you write code.
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: Who has it, and when? What do they do today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Your idea
+      description: What should the app do instead?
+    validations:
+      required: true
+  - type: textarea
+    id: research
+    attributes:
+      label: Research
+      description: If you have some already. How other apps do it, limits of Android, iOS or Bluetooth, architecture documents it touches.
+  - type: textarea
+    id: design
+    attributes:
+      label: Design
+      description: If you have one already. A sketch or a mock-up is enough.
+  - type: dropdown
+    id: help
+    attributes:
+      label: Would you like to work on it?
+      options:
+        - "Yes, the whole path"
+        - "Yes, a part: research, design or code"
+        - "No, it is only an idea"
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you send
+      options:
+        - label: I searched the open and closed issues.
+          required: true

@@ -109,3 +109,5 @@ App open on each tab and in a chat (nothing), then left (still nothing), then a 
 locked, with the switch on and off and the phone's own setting at "show all"; lock with a notification shown; a second
 message in the same chat; two chats; Reply and Mark as read, locked, unlocked and after the process was killed; a tap from a cold start; reading in the app removes it; permission refused, then
 allowed in the system settings; the wipe with notifications shown.
+
+**Hidden invitation (2026-12-29):** with hidden texts an invitation to a group keeps the name of the group as its title and says "Invitation to a group"; who invites is not shown.
