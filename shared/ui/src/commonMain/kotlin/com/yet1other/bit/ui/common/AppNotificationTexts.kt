@@ -8,6 +8,7 @@ import com.yet1other.bit.resources.chat_action_reply
 import com.yet1other.bit.resources.chat_body_needs_update
 import com.yet1other.bit.resources.chat_kind_photo
 import com.yet1other.bit.resources.composer_hint
+import com.yet1other.bit.resources.groups_row_invitation
 import com.yet1other.bit.resources.home_preview_file
 import com.yet1other.bit.resources.home_preview_photo
 import com.yet1other.bit.resources.home_preview_voice
@@ -30,6 +31,8 @@ object AppNotificationTexts : NotificationTexts {
 
     override suspend fun fileMessage(name: String, caption: String) =
         if (caption.isEmpty()) name else getString(Res.string.home_preview_file, name, caption)
+
+    override suspend fun invitation() = getString(Res.string.groups_row_invitation)
 
     override suspend fun actions() = ActionLabels(
         reply = getString(Res.string.chat_action_reply),

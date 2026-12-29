@@ -4,6 +4,8 @@ import com.arkivanov.essenty.lifecycle.Lifecycle
 import com.yet1other.bit.di.AppGraph
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatSummary
+import com.yet1other.bit.domain.group.GroupMembership
+import com.yet1other.bit.domain.group.GroupSummary
 import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.domain.wipe.WipeState
 import kotlinx.coroutines.CompletableDeferred
@@ -137,6 +139,7 @@ internal class MessageNotifier(
                     label = texts.newMessage(),
                     actions = texts.actions(),
                     media = now.mediaTexts(),
+                    invitation = texts.invitation(),
                     notSent = texts.notSent(kept = false),
                     notSentKept = texts.notSent(kept = true),
                     textShows = presenter.showsText(),
@@ -171,6 +174,7 @@ internal class MessageNotifier(
         val label: String,
         val actions: ActionLabels,
         val media: Map<ChatId, String>,
+        val invitation: String,
         val notSent: String,
         val notSentKept: String,
         val textShows: Boolean,
@@ -227,15 +231,21 @@ internal class MessageNotifier(
     private fun Inputs.notification(chat: ChatSummary, words: Words): MessageNotification {
         // After your own answer the last message is yours, and what is still unread is not known here.
         val last = chat.lastMessage?.takeUnless { it.mine }
-        val text = last?.let { words.media[chat.id] ?: it.text }?.takeIf { !locked || textOnLockScreen }
+        val group = chat.group
+        val shown = if (group?.membership == GroupMembership.Invited) words.invitation else last?.let { words.media[chat.id] ?: it.text }
+        val text = shown?.takeIf { !locked || textOnLockScreen }
         return MessageNotification(
             chat = chat.id,
-            name = notificationName(chat.peer?.name ?: PeerName(nickname = null, code = chat.peerCode)),
+            name = if (group == null) {
+                notificationName(chat.peer?.name ?: PeerName(nickname = null, code = chat.peerCode))
+            } else {
+                notificationName(group, last?.author?.name)
+            },
             text = text,
             label = words.label,
             textOnLockScreen = textOnLockScreen,
             // Nobody answers or confirms what they cannot see (ADR-058).
-            answers = last?.takeIf { text != null && words.textShows && !it.needsUpdate }?.key,
+            answers = last?.takeIf { text != null && words.textShows && !it.needsUpdate && (group == null || group.membership == GroupMembership.Member) }?.key,
             actions = words.actions,
             notSent = notSent[chat.id]?.let { kept -> if (kept) words.notSentKept else words.notSent },
             unread = chat.unread,
@@ -262,6 +272,12 @@ internal class MessageNotifier(
  * the code. It cannot close the isolation itself, a [PeerName] has no direction controls.
  */
 private fun notificationName(name: PeerName): String = name.nickname?.let { "\u2068$it\u2069 #${name.code}" } ?: name.code
+
+/** "Sam · Camp B", each isolated for the same reason; the group alone without an [author]. */
+private fun notificationName(group: GroupSummary, author: PeerName?): String {
+    val name = "\u2068${group.name}\u2069"
+    return if (author == null) name else "\u2068${author.nickname ?: author.code}\u2069 · $name"
+}
 
 /** "0:12": a voice note's length as the chat list shows it, whole seconds rounded up so a short note never reads 0:00. */
 internal fun voiceLength(length: Duration): String {

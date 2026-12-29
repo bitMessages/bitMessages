@@ -7,9 +7,12 @@ import kotlin.time.Instant
 /** What the notification of one chat shows (ADR-058). There is one per chat; a new message replaces it. */
 data class MessageNotification(
     val chat: ChatId,
-    /** Who wrote: the chat's name as the list shows it, "Alex #3F2A" or the code alone. */
+    /**
+     * Who wrote: the chat's name as the list shows it, "Alex #3F2A" or the code alone. In a group "Sam · Camp B", and the group alone when
+     * nobody wrote what is shown.
+     */
     val name: String,
-    /** The newest message, or null when it may not be shown now: [label] stands in its place. */
+    /** The newest message, or the words for an invitation to a group, or null when it may not be shown now: [label] stands in its place. */
     val text: String?,
     /** "New message": in place of the text here, and on a lock screen that hides it. */
     val label: String,
@@ -17,7 +20,7 @@ data class MessageNotification(
     val textOnLockScreen: Boolean,
     /**
      * The message in [text]: "Reply" and "Mark as read" are offered, and read up to it. Null: neither is, because the notification
-     * shows no message to answer.
+     * shows no message to answer, or you are not in the group any more.
      */
     val answers: MessageKey?,
     val actions: ActionLabels,

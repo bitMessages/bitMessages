@@ -10,6 +10,8 @@ import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatSummary
 import com.yet1other.bit.domain.chat.LastMessage
 import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.group.GroupMembership
+import com.yet1other.bit.domain.group.GroupSummary
 import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.peer.Peer
 import com.yet1other.bit.domain.peer.PeerId
@@ -56,6 +58,7 @@ class MessageNotifierTest {
         override suspend fun needsUpdate() = "Update bitMessages to open this"
         override suspend fun photoMessage(caption: String) = "Photo:$caption"
         override suspend fun fileMessage(name: String, caption: String) = "$name:$caption"
+        override suspend fun invitation() = "Invites you to a group"
         override suspend fun actions() = ActionLabels("Reply", "Message", "Send", "Mark as read")
         override suspend fun notSent(kept: Boolean) = if (kept) "Not sent, kept" else "Not sent"
     }
@@ -105,6 +108,20 @@ class MessageNotifierTest {
         lastSeen = null,
         known = false,
     )
+
+    private fun group(
+        unread: Int,
+        membership: GroupMembership = GroupMembership.Member,
+        author: Peer? = peer("Sam"),
+        mine: Boolean = false,
+        text: String? = "hello",
+    ) = chat(unread = unread, text = text.orEmpty(), mine = mine).let { chat ->
+        chat.copy(
+            peerCode = "",
+            lastMessage = chat.lastMessage?.copy(author = author)?.takeIf { text != null },
+            group = GroupSummary("Camp B", members = 3, reachable = 1, membership = membership),
+        )
+    }
 
     private fun inFront(value: Boolean) = inputs.update { it.copy(inFront = value) }
 
@@ -408,6 +425,49 @@ class MessageNotifierTest {
         chats(chat(unread = 2, text = "two"))
 
         assertEquals(listOf<MessageKey?>(MessageKey("one"), MessageKey("two")), presenter.log.map { it.answers })
+    }
+
+    @Test
+    fun aTextInAGroupSaysWhoWroteAndWhere() = runTest {
+        start(group(unread = 0))
+        chats(group(unread = 1))
+        val last = presenter.log.last()
+        assertEquals("\u2068Sam\u2069 · \u2068Camp B\u2069", last.name)
+        assertEquals("hello" to MessageKey("hello"), last.text to last.answers)
+
+        chats(group(unread = 2, author = peer(null)))
+        assertEquals("\u20683F2A\u2069 · \u2068Camp B\u2069", presenter.log.last().name)
+        chats(group(unread = 2, author = null, mine = true))
+        assertEquals("\u2068Camp B\u2069" to null, presenter.log.last().let { it.name to it.text })
+    }
+
+    @Test
+    fun aLockedPhoneHidesTheTextOfAGroupUnlessItMayShow() = runTest {
+        start(group(unread = 0), group(unread = 0, membership = GroupMembership.Invited, text = null).copy(id = ALEX))
+        inputs.update { it.copy(locked = true) }
+        chats(group(unread = 1), group(unread = 1, membership = GroupMembership.Invited, text = null).copy(id = ALEX))
+        assertEquals(listOf<String?>(null, null), presenter.log.takeLast(2).map { it.text })
+        assertEquals(listOf<MessageKey?>(null, null), presenter.log.takeLast(2).map { it.answers })
+
+        inputs.update { it.copy(textOnLockScreen = true) }
+        assertEquals(listOf<String?>("hello", "Invites you to a group"), presenter.log.takeLast(2).map { it.text })
+        assertEquals(listOf(MessageKey("hello"), null), presenter.log.takeLast(2).map { it.answers })
+    }
+
+    @Test
+    fun anInvitationAlertsAndHasNoActions() = runTest {
+        start()
+        chats(group(unread = 1, membership = GroupMembership.Invited, text = null))
+        val last = presenter.log.last()
+        assertEquals(listOf("\u2068Camp B\u2069", "Invites you to a group", null, true), listOf(last.name, last.text, last.answers, last.alert))
+    }
+
+    @Test
+    fun aGroupThatEndedForYouCannotBeAnswered() = runTest {
+        start(group(unread = 0))
+        chats(group(unread = 1))
+        chats(group(unread = 1, membership = GroupMembership.Removed))
+        assertEquals("hello" to null, presenter.log.last().let { it.text to it.answers })
     }
 
     @Test

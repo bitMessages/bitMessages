@@ -17,6 +17,9 @@ interface NotificationTexts {
     /** "trail-map.pdf", or "trail-map.pdf · Water point" with a [caption]. */
     suspend fun fileMessage(name: String, caption: String): String
 
+    /** An open invitation to a group, as the chat list shows it. */
+    suspend fun invitation(): String
+
     suspend fun actions(): ActionLabels
 
     /** A reply was not sent. [kept]: its text is in the composer of the chat. */

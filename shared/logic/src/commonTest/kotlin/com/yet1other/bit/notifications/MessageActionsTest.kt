@@ -14,6 +14,8 @@ import com.yet1other.bit.domain.chat.MessageDetails
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.chat.SetReactionsResult
+import com.yet1other.bit.domain.group.GroupMembership
+import com.yet1other.bit.domain.group.GroupSummary
 import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.peer.Peer
 import com.yet1other.bit.domain.peer.PeerId
@@ -41,6 +43,7 @@ class MessageActionsTest {
     private val log = mutableListOf<String>()
     private val wipe = MutableStateFlow<WipeState>(WipeState.Idle)
     private var peer: Peer? = peer(blocked = false)
+    private var group: GroupSummary? = null
     private var result: SendResult = SendResult.Committed
 
     /** The phone stores no message, no read mark, no draft. */
@@ -63,8 +66,9 @@ class MessageActionsTest {
 
     private val chats = object : ChatRepository {
         override fun chats(): Flow<List<ChatSummary>> = error("unused")
-        override fun chat(id: ChatId) =
-            flowOf(peer?.takeIf { id == SAM }?.let { ChatHeader(id, ChatKind.Private("3F2A"), nearby = false, peer = it) })
+        override fun chat(id: ChatId) = flowOf(
+            group?.let { ChatHeader(id, ChatKind.Group, nearby = false, group = it) } ?:
+            peer?.takeIf { id == SAM }?.let { ChatHeader(id, ChatKind.Private("3F2A"), nearby = false, peer = it) })
 
         override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails = error("unused")
         override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?): SendResult {
@@ -203,6 +207,16 @@ class MessageActionsTest {
 
         peer = peer(blocked = true)
         assertEquals(listOf("again", "done"), reply())
+        assertEquals(listOf("again", "done"), markRead())
+    }
+
+    @Test
+    fun aGroupIsAnsweredWhileYouAreInIt() = runTest {
+        group = GroupSummary("Camp B", members = 3, reachable = 0, membership = GroupMembership.Member)
+        assertEquals(listOf("send hi quoting null", "sent", "read shown", "done"), reply())
+        group = group?.copy(membership = GroupMembership.Removed)
+        assertEquals(listOf("again", "done"), reply())
+        group = group?.copy(membership = GroupMembership.Invited)
         assertEquals(listOf("again", "done"), markRead())
     }
 
