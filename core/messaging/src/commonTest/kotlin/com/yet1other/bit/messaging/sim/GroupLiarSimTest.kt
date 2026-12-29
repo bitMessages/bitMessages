@@ -77,14 +77,14 @@ class GroupLiarSimTest {
     private suspend fun SimNode.people() = groups.peopleNow(group()!!.chat_id)
         .map { GroupPerson(it.idx.toInt(), it.since, it.fingerprint, it.noise_key, it.signing_key, it.nickname) }
 
-    /** A list as this phone, its creator, signs it: whatever is in it. */
-    private suspend fun SimNode.order(to: SimNode, revision: Long, epoch: Long, list: List<GroupPerson>, name: String? = null) {
+    /** A list as this phone, its creator, signs it: whatever is in it. [avatar]: said, not signed. */
+    private suspend fun SimNode.order(to: SimNode, revision: Long, epoch: Long, list: List<GroupPerson>, name: String? = null, avatar: Int? = null) {
         val people = list.sortedBy { it.index }
         val row = group()!!
         val key = random.nextBytes(32)
         val check = GroupEpochKeys.of(row.group_id, epoch, key).keyCheck
         val signature = GroupList(name ?: row.name, row.avatar.toInt(), revision, epoch, people).sign(epochs().own.signing.privateKey, row.group_id, check)
-        tell(to, GroupPayload.Invite(id(), row.nonce, revision, epoch, name ?: row.name, row.avatar.toInt(), key, people, signature, setOf(0)))
+        tell(to, GroupPayload.Invite(id(), row.nonce, revision, epoch, name ?: row.name, avatar ?: row.avatar.toInt(), key, people, signature, setOf(0)))
     }
 
     @Test
@@ -524,6 +524,10 @@ class GroupLiarSimTest {
         }
         testScheduler.advanceTimeBy(5_000)
         assertEquals(refused + 3, b.runtime.diagnostics().groups.listsRefused, "the whole lists")
+        // One byte of the avatar is another one than what was signed, in the whole list and in the change.
+        a.order(b, 2, 2, people, avatar = row.avatar.toInt() xor 1)
+        testScheduler.advanceTimeBy(5_000)
+        assertEquals(refused + 4, b.runtime.diagnostics().groups.listsRefused)
         update("Trip", avatar = 5, said = 6)
         assertEquals(listOf<Any>("Trip", row.avatar, 1L), b.group()!!.let { listOf(it.name, it.avatar, it.revision) })
         // The same way with nothing wrong.
