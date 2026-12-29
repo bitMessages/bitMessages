@@ -85,4 +85,28 @@
     <string name="groups_member_invited">Ждёт ответа</string>
     <string name="groups_invitation_gone_title">Приглашение отозвано</string>
     <string name="groups_invitation_gone_body">Сейчас вступить в эту группу нельзя. Вас могут пригласить снова.</string>
+
+    <string name="groups_receipts_note">Здесь только те, кто уже был в группе, когда вы отправили сообщение.</string>
+
+    <!-- The group page -->
+    <string name="groups_creator">Создатель</string>
+    <string name="groups_you">Вы</string>
+    <string name="groups_rename">Переименовать</string>
+    <string name="groups_mute">Без звука</string>
+    <string name="groups_remove">Удалить из группы</string>
+    <string name="groups_take_back">Отозвать приглашение</string>
+    <string name="groups_full">В группе больше нет мест: участников %1$d</string>
+    <string name="groups_rename_title">Переименовать группу</string>
+    <string name="groups_rename_help">Новое название увидят все участники.</string>
+    <string name="groups_save">Сохранить</string>
+    <string name="groups_remove_title">Удалить %1$s из группы?</string>
+    <string name="groups_remove_body">Новые сообщения группы больше не будут приходить. То, что уже пришло, останется на том телефоне.</string>
+    <string name="groups_remove_confirm">Удалить</string>
+    <string name="groups_take_back_title">Отозвать приглашение для %1$s?</string>
+    <string name="groups_take_back_body">Вступить в группу уже не получится. Пригласить можно снова.</string>
+    <string name="groups_take_back_confirm">Отозвать</string>
+    <string name="groups_change_not_possible">Сейчас это нельзя сделать в этой группе.</string>
+
+    <!-- In the question before blocking somebody who is in a group with you -->
+    <string name="groups_block_note">Вы вместе в группе. То, что вы пишете там, по-прежнему будет видно.</string>
 </resources>

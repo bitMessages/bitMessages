@@ -84,4 +84,29 @@
     <string name="groups_member_invited">Invited</string>
     <string name="groups_invitation_gone_title">The invitation was taken back</string>
     <string name="groups_invitation_gone_body">You cannot join this group now. You can be invited again.</string>
+
+    <string name="groups_receipts_note">Only those who had joined when you sent it are listed.</string>
+
+    <!-- The group page -->
+    <string name="groups_creator">Creator</string>
+    <string name="groups_you">You</string>
+    <string name="groups_rename">Rename</string>
+    <string name="groups_mute">Mute</string>
+    <string name="groups_remove">Remove from the group</string>
+    <string name="groups_take_back">Take back the invitation</string>
+    <string name="groups_full">The group is full: %1$d members</string>
+    <string name="groups_rename_title">Rename the group</string>
+    <string name="groups_rename_help">Everyone in the group sees the new name.</string>
+    <string name="groups_save">Save</string>
+    <!-- 1: the person. -->
+    <string name="groups_remove_title">Remove %1$s?</string>
+    <string name="groups_remove_body">They stop getting what the group writes. What they have already stays on their phone.</string>
+    <string name="groups_remove_confirm">Remove</string>
+    <string name="groups_take_back_title">Take back the invitation of %1$s?</string>
+    <string name="groups_take_back_body">They cannot join the group any more. You can invite them again.</string>
+    <string name="groups_take_back_confirm">Take back</string>
+    <string name="groups_change_not_possible">Could not do that in this group now.</string>
+
+    <!-- In the question before blocking somebody who is in a group with you -->
+    <string name="groups_block_note">You are in a group together. They still see what you write there.</string>
 </resources>

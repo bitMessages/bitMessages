@@ -18,7 +18,8 @@ interface BlockPeerComponent {
     /** Cancel, the scrim or back. */
     fun onCancelClicked()
 
-    data class Model(val name: PeerName)
+    /** [sharesGroup]: you are in a group with them, where they still see what you write. */
+    data class Model(val name: PeerName, val sharesGroup: Boolean = false)
 
     sealed interface Output {
         data object Blocked : Output
