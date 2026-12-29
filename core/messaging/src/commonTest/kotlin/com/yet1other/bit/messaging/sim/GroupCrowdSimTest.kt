@@ -24,7 +24,7 @@ class GroupCrowdSimTest {
         val air = SimAir(backgroundScope, 162) { testScheduler.currentTime }
         val count = 10
         for (i in 0 until count) for (j in i + 2 until count) air.setInRange("P$i", "P$j", false)
-        val nodes = List(count) { SimNode("P$it", air, this, 162L * 31 + it) }
+        val nodes = List(count) { groupNode("P$it", air, this, 162L * 31 + it) }
         nodes.forEach { it.start() }
         val creator = nodes[5]
         val others = nodes - creator
@@ -52,7 +52,7 @@ class GroupCrowdSimTest {
             val near = abs(i % columns - j % columns) <= range && abs(i / columns - j / columns) <= range
             if (!near) air.setInRange("P$i", "P$j", false)
         }
-        val nodes = List(count) { SimNode("P$it", air, this, seed * 31 + it) }
+        val nodes = List(count) { groupNode("P$it", air, this, seed * 31 + it) }
         nodes.forEach { it.start() }
         val creator = nodes.first()
         nodes.drop(1).forEach { creator.send(creator.chatWith(it), "hello") }

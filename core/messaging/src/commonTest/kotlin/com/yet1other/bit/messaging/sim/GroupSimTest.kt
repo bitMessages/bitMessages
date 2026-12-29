@@ -18,7 +18,7 @@ import kotlin.time.Duration.Companion.minutes
 class GroupSimTest {
 
     private suspend fun TestScope.phones(air: SimAir, count: Int, seed: Long): List<SimNode> {
-        val nodes = List(count) { SimNode("P$it", air, this, seed * 31 + it) }
+        val nodes = List(count) { groupNode("P$it", air, this, seed * 31 + it) }
         nodes.forEach { it.start() }
         // Two phones that hear each other over a third one have a session only when somebody writes.
         nodes.drop(1).forEach { nodes[0].send(nodes[0].chatWith(it), "hello") }

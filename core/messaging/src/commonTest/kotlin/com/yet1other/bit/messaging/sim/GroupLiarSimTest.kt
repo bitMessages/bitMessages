@@ -7,6 +7,7 @@ import com.yet1other.bit.crypto.group.GroupEpochKeys
 import com.yet1other.bit.crypto.group.GroupOuter
 import com.yet1other.bit.database.group.GroupPerson
 import com.yet1other.bit.database.group.GroupState
+import com.yet1other.bit.domain.group.CreateGroupResult
 import com.yet1other.bit.domain.group.GroupChangeResult
 import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.mesh.MeshRouter
@@ -79,14 +80,14 @@ class GroupLiarSimTest {
     fun aHundredAnswersMakeOneEpochAndOneList() = runTest(timeout = 2.minutes) {
         val air = SimAir(backgroundScope, 61) { testScheduler.currentTime }
         var big = 0
-        val a = SimNode("A", air, this, 611, wrapRouter = { router ->
+        val a = groupNode("A", air, this, 611, wrapRouter = { router ->
             object : MeshRouter by router {
                 override fun sendDirected(to: PeerId, type: PacketType, payload: ByteArray, padded: Boolean, via: LinkId?) =
                     router.sendDirected(to, type, payload, padded, via).also { if (payload.size > 300) big++ }
             }
         })
-        val b = SimNode("B", air, this, 612)
-        val c = SimNode("C", air, this, 613)
+        val b = groupNode("B", air, this, 612)
+        val c = groupNode("C", air, this, 613)
         met(a, c)
         b.start()
         a.send(a.chatWith(b), "hello")
@@ -124,8 +125,8 @@ class GroupLiarSimTest {
     @Test
     fun aLateNoIsNotOneToTheNewInvitation() = runTest(timeout = 2.minutes) {
         val air = SimAir(backgroundScope, 62) { testScheduler.currentTime }
-        val a = SimNode("A", air, this, 621)
-        val b = SimNode("B", air, this, 622)
+        val a = groupNode("A", air, this, 621)
+        val b = groupNode("B", air, this, 622)
         met(a, b)
         val chat = a.createGroup("Trip", b)
         awaitUntil("asked") { b.group() != null }
@@ -145,9 +146,9 @@ class GroupLiarSimTest {
     @Test
     fun aListWithOtherKeysForSomebodyKnownIsRefused() = runTest(timeout = 2.minutes) {
         val air = SimAir(backgroundScope, 63) { testScheduler.currentTime }
-        val a = SimNode("A", air, this, 631)
-        val b = SimNode("B", air, this, 632)
-        val c = SimNode("C", air, this, 633)
+        val a = groupNode("A", air, this, 631)
+        val b = groupNode("B", air, this, 632)
+        val c = groupNode("C", air, this, 633)
         group(a, b, c)
         val creator = a.people().first()
         val (you, other) = listOf(b, c).map { node -> a.people().single { PeerId(Fingerprint.peerId(it.fingerprint)) == node.self } }
@@ -186,9 +187,9 @@ class GroupLiarSimTest {
     @Test
     fun aBlockedCreatorCannotAskAgain() = runTest(timeout = 2.minutes) {
         val air = SimAir(backgroundScope, 64) { testScheduler.currentTime }
-        val a = SimNode("A", air, this, 641)
-        val b = SimNode("B", air, this, 642)
-        val c = SimNode("C", air, this, 643)
+        val a = groupNode("A", air, this, 641)
+        val b = groupNode("B", air, this, 642)
+        val c = groupNode("C", air, this, 643)
         group(a, b, c)
         val chat = a.group()!!.chat_id
         val others = a.people()
@@ -214,8 +215,8 @@ class GroupLiarSimTest {
     @Test
     fun aThousandListsBeforeJoinTakeNoRoom() = runTest(timeout = 4.minutes) {
         val air = SimAir(backgroundScope, 65) { testScheduler.currentTime }
-        val a = SimNode("A", air, this, 651)
-        val b = SimNode("B", air, this, 652)
+        val a = groupNode("A", air, this, 651)
+        val b = groupNode("B", air, this, 652)
         met(a, b)
         a.createGroup("Trip", b)
         awaitUntil("asked") { b.group() != null }
@@ -258,9 +259,9 @@ class GroupLiarSimTest {
     @Test
     fun aKeyStoreThatRefusesAfterTheChangeDoesNotMakeItFail() = runTest(timeout = 2.minutes) {
         val air = SimAir(backgroundScope, 66) { testScheduler.currentTime }
-        val a = SimNode("A", air, this, 661)
-        val b = SimNode("B", air, this, 662)
-        val c = SimNode("C", air, this, 663)
+        val a = groupNode("A", air, this, 661)
+        val b = groupNode("B", air, this, 662)
+        val c = groupNode("C", air, this, 663)
         met(a, b, c)
         // C is away, so the key of the first epoch stays.
         c.kill()
@@ -282,9 +283,9 @@ class GroupLiarSimTest {
     @Test
     fun aKeyStoreThatRefusesTheNewKeysLeavesTheGroupAsItWas() = runTest(timeout = 2.minutes) {
         val air = SimAir(backgroundScope, 67) { testScheduler.currentTime }
-        val a = SimNode("A", air, this, 671)
-        val b = SimNode("B", air, this, 672)
-        val c = SimNode("C", air, this, 673)
+        val a = groupNode("A", air, this, 671)
+        val b = groupNode("B", air, this, 672)
+        val c = groupNode("C", air, this, 673)
         group(a, b, c)
         val chat = a.group()!!.chat_id
         for (n in 1..3) {
@@ -305,8 +306,8 @@ class GroupLiarSimTest {
     @Test
     fun aGapThatNobodyCanFillIsSkippedAndTheTickComes() = runTest(timeout = 4.minutes) {
         val air = SimAir(backgroundScope, 68) { testScheduler.currentTime }
-        val a = SimNode("A", air, this, 681)
-        val b = SimNode("B", air, this, 682)
+        val a = groupNode("A", air, this, 681)
+        val b = groupNode("B", air, this, 682)
         group(a, b)
         a.say("one")
         awaitUntil("B has it") { a.receipt("one") == "1/1" }
@@ -333,9 +334,9 @@ class GroupLiarSimTest {
     @Test
     fun nobodySaysOfAnotherOneThatItsTextsAreOver() = runTest(timeout = 2.minutes) {
         val air = SimAir(backgroundScope, 69) { testScheduler.currentTime }
-        val a = SimNode("A", air, this, 691)
-        val b = SimNode("B", air, this, 692)
-        val liar = SimNode("L", air, this, 693)
+        val a = groupNode("A", air, this, 691)
+        val b = groupNode("B", air, this, 692)
+        val liar = groupNode("L", air, this, 693)
         group(a, b, liar)
         val chat = b.group()!!.chat_id
         val epoch = liar.epochs().open.single()
@@ -379,10 +380,10 @@ class GroupLiarSimTest {
     @Test
     fun aGapOfOneAuthorDoesNotHoldUpTheTextsOfAnother() = runTest(timeout = 4.minutes) {
         val air = SimAir(backgroundScope, 70) { testScheduler.currentTime }
-        val a = SimNode("A", air, this, 701)
-        val b = SimNode("B", air, this, 702)
-        val c = SimNode("C", air, this, 703)
-        val asker = SimNode("D", air, this, 704)
+        val a = groupNode("A", air, this, 701)
+        val b = groupNode("B", air, this, 702)
+        val c = groupNode("C", air, this, 703)
+        val asker = groupNode("D", air, this, 704)
         group(a, b, c, asker)
         val byIndex = a.epochs().open.single().byPeer
         val (first, second) = listOf(b, c).sortedBy { byIndex.getValue(it.self) }
@@ -405,5 +406,23 @@ class GroupLiarSimTest {
         testScheduler.advanceTimeBy(60_000)
         asker.start()
         awaitUntil("A gives it", maxMs = 3 * 60_000L) { "hidden behind them" in asker.groupTexts() }
+    }
+
+    /** A build without the screens says that it knows no groups, and nobody can ask it into one. */
+    @Test
+    fun aBuildWithoutTheScreensGetsNoInvitation() = runTest(timeout = 2.minutes) {
+        val air = SimAir(backgroundScope, 71) { testScheduler.currentTime }
+        val a = groupNode("A", air, this, 711)
+        val b = SimNode("B", air, this, 712)
+        a.start()
+        b.start()
+        a.send(a.chatWith(b), "hello")
+        awaitUntil("a session") { b.self in a.sessions.established.value }
+        testScheduler.advanceTimeBy(5_000)
+        assertEquals(emptySet(), a.invitable())
+        assertEquals(CreateGroupResult.Invalid, a.runtime.groups.create("Trip", setOf(b.self)))
+        assertEquals(null, a.group())
+        testScheduler.advanceTimeBy(60_000)
+        assertEquals(null, b.group())
     }
 }

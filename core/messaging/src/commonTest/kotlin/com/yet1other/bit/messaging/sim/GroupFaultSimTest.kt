@@ -88,8 +88,8 @@ class GroupFaultSimTest {
     @Test
     fun aCrashBetweenAnyTwoWritesOfASendLosesNoTextAndUsesNoKeyTwice() = runTest(timeout = 10.minutes) {
         val air = SimAir(backgroundScope, 71) { testScheduler.currentTime }
-        val a = SimNode("A", air, this, 711)
-        val b = SimNode("B", air, this, 712)
+        val a = groupNode("A", air, this, 711)
+        val b = groupNode("B", air, this, 712)
         group(a, b)
         val sure = ArrayList<String>()
         var n = 1
@@ -126,8 +126,8 @@ class GroupFaultSimTest {
         var n = 1
         while (true) {
             val air = SimAir(backgroundScope, 72) { testScheduler.currentTime }
-            val a = SimNode("A$n", air, this, 721)
-            val b = SimNode("B$n", air, this, 722)
+            val a = groupNode("A$n", air, this, 721)
+            val b = groupNode("B$n", air, this, 722)
             a.start()
             b.start()
             awaitUntil("they met") { b.self in a.invitable() }
@@ -166,7 +166,7 @@ class GroupFaultSimTest {
         var n = 1
         while (true) {
             val air = SimAir(backgroundScope, 73) { testScheduler.currentTime }
-            val (a, b, c) = List(3) { SimNode("${"ABC"[it]}$n", air, this, 731L + it) }
+            val (a, b, c) = List(3) { groupNode("${"ABC"[it]}$n", air, this, 731L + it) }
             group(a, b, c)
             val died = dieAt(a, n)
             try {
@@ -193,8 +193,8 @@ class GroupFaultSimTest {
     @Test
     fun aKeyStoreOlderThanTheDatabaseUsesNoKeyTwice() = runTest(timeout = 5.minutes) {
         val air = SimAir(backgroundScope, 74) { testScheduler.currentTime }
-        val a = SimNode("A", air, this, 741)
-        val b = SimNode("B", air, this, 742)
+        val a = groupNode("A", air, this, 741)
+        val b = groupNode("B", air, this, 742)
         group(a, b)
         a.say("0")
         val old = a.store.copy()
@@ -211,8 +211,8 @@ class GroupFaultSimTest {
     @Test
     fun aPhoneRestoredAsAWholeGoesOnAfterWhatTheOthersHaveOfIt() = runTest(timeout = 5.minutes) {
         val air = SimAir(backgroundScope, 75) { testScheduler.currentTime }
-        val a = SimNode("A", air, this, 751)
-        val b = SimNode("B", air, this, 752)
+        val a = groupNode("A", air, this, 751)
+        val b = groupNode("B", air, this, 752)
         group(a, b)
         a.say("0")
         val old = a.store.copy()
@@ -235,8 +235,8 @@ class GroupFaultSimTest {
     @Test
     fun whoWasAwayWhileOver1024TextsExpiredReadsTheNextOne() = runTest(timeout = 5.minutes) {
         val air = SimAir(backgroundScope, 76) { testScheduler.currentTime }
-        val a = SimNode("A", air, this, 761)
-        val b = SimNode("B", air, this, 762)
+        val a = groupNode("A", air, this, 761)
+        val b = groupNode("B", air, this, 762)
         group(a, b)
         b.say("hi")
         awaitUntil("A has it") { a.groupTexts() == listOf("hi") }
@@ -260,7 +260,7 @@ class GroupFaultSimTest {
     @Test
     fun strangersFormerMembersAndLiarsChangeNothing() = runTest(timeout = 5.minutes) {
         val air = SimAir(backgroundScope, 77) { testScheduler.currentTime }
-        val (a, b, liar, stranger) = List(4) { SimNode("${"ABLS"[it]}", air, this, 771L + it) }
+        val (a, b, liar, stranger) = List(4) { groupNode("${"ABLS"[it]}", air, this, 771L + it) }
         stranger.start()
         group(a, b, liar)
         a.say("one")
@@ -341,8 +341,8 @@ class GroupFaultSimTest {
     @Test
     fun onlyPeopleThisPhoneCanInviteAndNamesThatFit() = runTest(timeout = 2.minutes) {
         val air = SimAir(backgroundScope, 78) { testScheduler.currentTime }
-        val a = SimNode("A", air, this, 781)
-        val b = SimNode("B", air, this, 782)
+        val a = groupNode("A", air, this, 781)
+        val b = groupNode("B", air, this, 782)
         a.start()
         b.start()
         awaitUntil("met") { b.self in a.invitable() }
@@ -360,8 +360,8 @@ class GroupFaultSimTest {
     @Test
     fun afterTheSealOfAWipeNoKeyIsWritten() = runTest(timeout = 2.minutes) {
         val air = SimAir(backgroundScope, 79) { testScheduler.currentTime }
-        val a = SimNode("A", air, this, 791)
-        val b = SimNode("B", air, this, 792)
+        val a = groupNode("A", air, this, 791)
+        val b = groupNode("B", air, this, 792)
         group(a, b)
         b.say("one")
         awaitUntil("A has it") { a.groupTexts() == listOf("one") }
@@ -389,8 +389,8 @@ class GroupFaultSimTest {
     /** A and B in a group, and then A alone, with "0" everywhere. */
     private suspend fun TestScope.alone(seed: Long): Pair<SimNode, SimNode> {
         val air = SimAir(backgroundScope, seed) { testScheduler.currentTime }
-        val a = SimNode("A", air, this, seed * 10 + 1)
-        val b = SimNode("B", air, this, seed * 10 + 2)
+        val a = groupNode("A", air, this, seed * 10 + 1)
+        val b = groupNode("B", air, this, seed * 10 + 2)
         group(a, b)
         a.say("0")
         awaitUntil("B has it and says so") { a.receipt("0") == "1/1" }
@@ -505,8 +505,8 @@ class GroupFaultSimTest {
     @Test
     fun aCounterFromTheEndOfTheWorldCostsNothingBeforeJoinAndAfterIt() = runTest(timeout = 2.minutes) {
         val air = SimAir(backgroundScope, 90) { testScheduler.currentTime }
-        val liar = SimNode("L", air, this, 901)
-        val b = SimNode("B", air, this, 902)
+        val liar = groupNode("L", air, this, 901)
+        val b = groupNode("B", air, this, 902)
         liar.start()
         b.start()
         awaitUntil("met") { b.self in liar.invitable() }
@@ -539,8 +539,8 @@ class GroupFaultSimTest {
     @Test
     fun aChainFarBehindTheDatabaseCatchesUpInSteps() = runTest(timeout = 2.minutes) {
         val air = SimAir(backgroundScope, 91) { testScheduler.currentTime }
-        val a = SimNode("A", air, this, 911)
-        val b = SimNode("B", air, this, 912)
+        val a = groupNode("A", air, this, 911)
+        val b = groupNode("B", air, this, 912)
         group(a, b)
         b.say("one")
         awaitUntil("A has it") { a.groupTexts() == listOf("one") }
@@ -561,8 +561,8 @@ class GroupFaultSimTest {
     @Test
     fun aTurnThatHangsHoldsUpNeitherPrivateMessagesNorTheStop() = runTest(timeout = 2.minutes) {
         val air = SimAir(backgroundScope, 92) { testScheduler.currentTime }
-        val a = SimNode("A", air, this, 921)
-        val b = SimNode("B", air, this, 922)
+        val a = groupNode("A", air, this, 921)
+        val b = groupNode("B", air, this, 922)
         group(a, b)
         val chat = a.group()!!.chat_id
         val gate = CompletableDeferred<Unit>()
@@ -587,7 +587,7 @@ class GroupFaultSimTest {
     @Test
     fun aLateLeftDoesNotTakeOutWhoHasTheIndexNow() = runTest(timeout = 2.minutes) {
         val air = SimAir(backgroundScope, 93) { testScheduler.currentTime }
-        val (a, b, c, d) = List(4) { SimNode("${"ABCD"[it]}", air, this, 931L + it) }
+        val (a, b, c, d) = List(4) { groupNode("${"ABCD"[it]}", air, this, 931L + it) }
         d.start()
         group(a, b, c)
         val old = c.epochs().open.single()

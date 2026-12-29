@@ -531,3 +531,7 @@ suspend fun TestScope.awaitUntil(what: String, maxMs: Long = 30 * 60_000L, stepM
         waited += stepMs
     }
 }
+
+/** A phone of a build that has the screens of groups: [PeerCapabilities.SUPPORTED] says so only with them. */
+internal fun groupNode(name: String, air: SimAir, test: TestScope, seed: Long, wrapRouter: (MeshRouter) -> MeshRouter = { it }) =
+    SimNode(name, air, test, seed, wrapRouter = wrapRouter, capabilities = PeerCapabilities(PeerCapabilities.SUPPORTED.features or PeerCapabilities.GROUPS))
