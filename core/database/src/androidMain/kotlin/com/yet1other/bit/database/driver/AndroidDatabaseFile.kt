@@ -10,7 +10,7 @@ import java.io.IOException
 
 /** `app.db` of the app, asked at launch before the graph exists and by the wipe. */
 fun androidDatabaseFile(context: Context): DatabaseFile = FileOnDisk(context.getDatabasePath(DATABASE_NAME)) { path, key ->
-    openReadOnly(path, key).use { it.version.toLong() }
+    readOnly(path, key) { it.version.toLong() }
 }
 
 /** [readVersion] is SQLCipher in the app; the tests on the host have no Android library to load. */
@@ -51,23 +51,26 @@ private fun java.io.InputStream.readNBytesCompat(size: Int): ByteArray {
  * Without SQLiteOpenHelper there is no onUpgrade or onDowngrade step. A read-only connection sets no journal mode, writes no locale table and
  * does not checkpoint the WAL on close. The error handler does nothing, so a damaged file stays as it is.
  */
-internal fun openReadOnly(path: String, key: DatabaseKey): SQLiteDatabase {
+internal fun <T> readOnly(path: String, key: DatabaseKey, read: (SQLiteDatabase) -> T): T {
     loadSqlCipher()
-    val database = SQLiteDatabase.openDatabase(
-        path,
-        key.raw(),
-        null,
-        SQLiteDatabase.OPEN_READONLY or SQLiteDatabase.NO_LOCALIZED_COLLATORS,
-        DatabaseErrorHandler { _, _ -> },
-        null,
-    )
+    // The library keeps this very array for the connections it opens, so it is cleared after the close and not before.
+    val raw = key.raw()
     try {
-        checkCipher(database.rawQuery("PRAGMA cipher_version", null as Array<String>?).use(Cursor::firstText))
-    } catch (e: Exception) {
-        database.close()
-        throw e
+        val database = SQLiteDatabase.openDatabase(
+            path,
+            raw,
+            null,
+            SQLiteDatabase.OPEN_READONLY or SQLiteDatabase.NO_LOCALIZED_COLLATORS,
+            DatabaseErrorHandler { _, _ -> },
+            null,
+        )
+        return database.use {
+            checkCipher(it.rawQuery("PRAGMA cipher_version", null as Array<String>?).use(Cursor::firstText))
+            read(it)
+        }
+    } finally {
+        raw.fill(0)
     }
-    return database
 }
 
 internal fun Cursor.firstText(): String? = if (moveToFirst()) getString(0) else null
