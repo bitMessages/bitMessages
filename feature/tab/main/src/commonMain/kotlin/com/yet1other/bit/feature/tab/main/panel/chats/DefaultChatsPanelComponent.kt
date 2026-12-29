@@ -171,6 +171,7 @@ internal class DefaultChatsPanelComponent(
             ProfileComponent.Output.Back -> navigate { it.copy(extra = it.extra?.under()) }
             // "Message" on the profile: that chat, with the profile closed (often the chat it was opened from).
             is ProfileComponent.Output.OpenChat -> openChat(output.chat)
+            is ProfileComponent.Output.OpenSearch -> openSearch(output.chat)
         }
     }
 
@@ -179,10 +180,7 @@ internal class DefaultChatsPanelComponent(
             GroupInfoComponent.Output.Back -> navigate { it.copy(extra = null) }
             is GroupInfoComponent.Output.OpenProfile -> navigate { it.copy(extra = ExtraConfig(output.chat.value, from = group.value)) }
             is GroupInfoComponent.Output.OpenChat -> openChat(output.chat)
-            GroupInfoComponent.Output.Search -> {
-                navigate { it.copy(extra = null) }
-                panels.value.details?.instance?.takeIf { it.id == group }?.component?.onSearchClicked()
-            }
+            GroupInfoComponent.Output.Search -> openSearch(group)
             GroupInfoComponent.Output.Leave -> askToLeave(group)
         }
     }
@@ -210,6 +208,11 @@ internal class DefaultChatsPanelComponent(
             invitations.dismiss()
             navigate { it.copy(details = DetailsConfig.Chat(id.value), extra = null) }
         }
+    }
+
+    override fun openSearch(id: ChatId) {
+        openChat(id)
+        panels.value.details?.instance?.component?.onSearchClicked()
     }
 
     override fun openProfile(chat: ChatId) = navigate { it.copy(extra = ExtraConfig(chat.value)) }

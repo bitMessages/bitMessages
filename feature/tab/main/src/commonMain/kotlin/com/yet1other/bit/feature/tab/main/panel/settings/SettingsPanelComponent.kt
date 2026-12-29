@@ -55,6 +55,9 @@ interface SettingsPanelComponent : BackHandlerOwner {
 
         /** Message on a profile. */
         data class OpenChat(val chat: ChatId) : Output
+
+        /** Search on a profile. */
+        data class OpenSearch(val chat: ChatId) : Output
     }
 
     fun interface Factory {

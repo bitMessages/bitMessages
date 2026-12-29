@@ -1,48 +1,26 @@
 <resources>
     <!-- Профиль собеседника C7 и подтверждение в shared/ui screens/profile. -->
 
-    <!-- Плашка заголовка и шапка -->
-    <string name="profile_verified">Проверен(а)</string>
-    <string name="profile_reach">Доступность</string>
-    <plurals name="profile_reach_hops">
-        <item quantity="one">Через %1$d узел</item>
-        <item quantity="few">Через %1$d узла</item>
-        <item quantity="many">Через %1$d узлов</item>
-        <item quantity="other">Через %1$d узла</item>
-    </plurals>
-    <string name="profile_reach_out_seen">Вне зоны · был(а) в %1$s</string>
-    <string name="profile_reach_out_seen_a11y">Вне зоны, был(а) в %1$s</string>
-    <string name="profile_pill_label">%1$s. %2$s. %3$s</string>
+    <!-- Плашка заголовка -->
     <string name="profile_scroll_top">Прокрутить наверх</string>
 
-    <!-- Действия -->
+    <!-- Плитки; подписи для чтения с экрана -->
     <string name="profile_action_message">Написать</string>
-    <string name="profile_action_favorite">Избранное</string>
+    <string name="profile_mute_label">Выключить звук чата</string>
+    <string name="profile_unmute_label">Включить звук чата</string>
+
+    <!-- Проверка и шифрование. 1: имя собеседника. -->
     <string name="profile_action_verify">Проверить</string>
-
-    <!-- Отпечаток и доверие -->
+    <string name="profile_verify_why">Убедитесь, что это действительно телефон %1$s.</string>
+    <string name="profile_verified_body">Вы убедились, что это телефон %1$s.</string>
+    <string name="profile_encryption_body">Ваши сообщения могут прочитать только ваш телефон и телефон собеседника. Телефоны, которые их передают, прочитать не могут.</string>
     <string name="profile_fingerprint_a11y">Отпечаток: %1$s</string>
-    <string name="profile_trust">Уровень доверия</string>
-    <string name="profile_trust_unknown">Неизвестно</string>
-    <string name="profile_trust_favorite">В избранном</string>
     <string name="profile_trust_verified">Проверен(а)</string>
-    <string name="profile_trust_verified_mutual">Проверен(а) · Взаимное избранное</string>
-    <string name="profile_trust_verified_mutual_a11y">Проверен(а), взаимное избранное</string>
     <string name="profile_trust_blocked">Заблокирован(а)</string>
-    <string name="profile_trust_a11y">Уровень доверия: %1$s</string>
-
-    <!-- Быстрая передача -->
-    <string name="profile_fast_pair">Сопряжение для быстрой передачи</string>
-    <string name="profile_fast_pair_needs">С телефоном %1$s нужно один раз выполнить сопряжение.</string>
-    <string name="profile_fast_available">Быстрая передача доступна</string>
-    <string name="profile_fast_paired">Сопряжение для быстрой передачи выполнено</string>
-    <string name="profile_fast_when_nearby">Доступно, когда %1$s рядом</string>
-    <string name="profile_fast_a11y">%1$s. %2$s</string>
 
     <!-- Блокировка -->
     <string name="profile_block">Заблокировать: %1$s</string>
     <string name="profile_unblock">Разблокировать: %1$s</string>
-    <string name="profile_menu_unpair">Отменить сопряжение</string>
     <string name="profile_block_title">Заблокировать: %1$s?</string>
     <string name="profile_block_body">%1$s не сможет писать вам и не узнает об этом. То, что ещё ждёт отправки, не уйдёт. Но ваше имя и то, что телефон рядом, по-прежнему будет видно. Разблокировать можно в Настройках, раздел «Конфиденциальность».</string>
     <string name="block_done">Заблокировано: %1$s</string>

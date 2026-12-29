@@ -12,23 +12,20 @@ import com.yet1other.bit.feature.profile.dialog.unverify.UnverifyComponent
 import com.yet1other.bit.feature.profile.menu.more.ProfileMenuComponent
 import com.yet1other.bit.feature.profile.page.verify.VerifyComponent
 import kotlinx.coroutines.flow.Flow
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
 
 /**
- * C7 peer profile (Profile.dc.html, Profile-states, Motion-profile): the hero (avatar, name, verified badge, status
- * line, reach), the Message / Favorite / Verify buttons, the fingerprint, the trust level, the fast transfer row and
- * Block. Shown in the chats panel's extra pane, opened from the chat's title.
+ * C7 peer profile, with the bones of the group page: the hero (avatar, name, verified badge, reach), the tiles Message, Mute and Search,
+ * whether they are verified, how the chat is encrypted, and Block. Shown in the chats panel's extra pane, on People and on Privacy.
  *
- * In the code (from `ChatRepository.chat(id)`): the peer's name, avatar and trust, nearby or out of range, Message, Block and Unblock
- * ([Dialog.Block], ADR-060), Verify and the verified badge ([Page.Verify], ADR-013), and the menu of a verified peer, Remove verification
- * ([Dialog.Unverify]). Beyond the code, filled only by [PreviewProfileComponent] (docs/architecture/12-milestones.md):
- * - M3: "via 2 hops", "seen 14:20".
- * - The fingerprint, the status line (PEER_STATE), Favorite and mutual favorite.
- * - M10: the fast transfer row and Unpair fast transfer in the menu ([Menu.More]).
+ * Verifying is a page of its own ([Page.Verify], ADR-013), Block asks first ([Dialog.Block], ADR-060), and the menu of a verified peer takes the
+ * verification back ([Dialog.Unverify]).
  */
 interface ProfileComponent : BackHandlerOwner {
     val model: Value<Model>
 
-    /** A block, an unblock or a removed verification the phone could not store. */
+    /** A mute, a block, an unblock or a removed verification the phone could not store. */
     val notSaved: Flow<Unit>
 
     /** More options in the top bar: only when [Model.hasMenu]. */
@@ -41,11 +38,11 @@ interface ProfileComponent : BackHandlerOwner {
 
     fun onBackClicked()
 
-    /** Only the actions in [Model.actions] that are enabled. */
-    fun onActionClicked(action: ProfileAction)
+    /** Only those in [Model.tiles]. */
+    fun onTileClicked(tile: Tile)
 
-    /** The fast transfer row ([Model.fastTransfer]); [FastTransfer.NeedsPairing] starts pairing (C13). */
-    fun onFastTransferClicked()
+    /** Only while [Verification.NotVerified]. */
+    fun onVerifyClicked()
 
     /** The Block / Unblock row ([Model.block]): Block asks first, Unblock is at once. */
     fun onBlockClicked()
@@ -53,16 +50,14 @@ interface ProfileComponent : BackHandlerOwner {
     fun onMoreClicked()
 
     data class Model(
+        /** The chat is read. Before that nothing below is known, and the page is empty. */
+        val read: Boolean,
         val peer: Peer,
         val reach: Reach,
-        /** 8 groups of 4 hex ("7C41", "E0B2", …); null: not known (M5). */
-        val fingerprint: List<String>?,
-        /** The trust level row; null: no row. */
-        val trust: Trust?,
-        /** The button row in design order: Message, Favorite, Verify. */
-        val actions: List<ActionButton>,
-        /** Null: no row. */
-        val fastTransfer: FastTransfer?,
+        /** In design order; what the chat cannot do is not there. */
+        val tiles: List<Tile>,
+        /** Null: nobody who could be verified, as they are blocked or nothing but their code is known. */
+        val verification: Verification?,
         /** Null: no row. */
         val block: BlockRow?,
         val hasMenu: Boolean,
@@ -73,54 +68,32 @@ interface ProfileComponent : BackHandlerOwner {
         val initial: String,
         /** Identity colour (first fingerprint byte mod 8); null: neutral. */
         val colorIndex: Int?,
-        /** The verified badge next to the name. */
-        val verified: Boolean,
-        /** "At camp B until Sunday" (PEER_STATE status text, 60 B, M5); null: no line. */
-        val status: String?,
-        /** Blocked: the avatar at 38 %. */
-        val blocked: Boolean,
         /** Null when it is not known: [initial] on [colorIndex]. */
         val avatar: Avatar?,
     )
 
-    /** With its icon: radar, route, link_off. */
     sealed interface Reach {
         data object Nearby : Reach
 
-        data class ViaHops(val hops: Int) : Reach
+        /** [lastSeen] null: not known since when. */
+        data class OutOfRange(val lastSeen: SeenTime?) : Reach
 
-        /** "Out of range · seen 14:20"; [lastSeen] null: "Out of range". */
-        data class OutOfRange(val lastSeen: String?) : Reach
+        /** Whether they are near does not matter any more. */
+        data object Blocked : Reach
     }
 
-    /** The trust level row with its icon: person, star, verified, block. */
-    sealed interface Trust {
-        data object Unknown : Trust
+    /** The clock today, the weekday this week, else the date. */
+    sealed interface SeenTime {
+        data class Today(val clock: String) : SeenTime
 
-        data object Favorite : Trust
+        data class ThisWeek(val day: DayOfWeek) : SeenTime
 
-        /** "Verified · Mutual favorite" when [mutualFavorite]. */
-        data class Verified(val mutualFavorite: Boolean) : Trust
-
-        data object Blocked : Trust
+        data class Earlier(val date: LocalDate) : SeenTime
     }
 
-    /** [on]: Favorite is set (filled star). [enabled] false: drawn disabled (Verify when verified or blocked). */
-    data class ActionButton(val action: ProfileAction, val enabled: Boolean, val on: Boolean)
+    enum class Tile { Message, Mute, Unmute, Search }
 
-    enum class ProfileAction { Message, Favorite, Verify }
-
-    /** The wifi_tethering row. */
-    enum class FastTransfer {
-        /** "Pair for fast transfer", "Sam's phone needs a one-time pairing.", with a chevron. */
-        NeedsPairing,
-
-        /** "Fast transfer available", "Paired for fast transfer", primary colour. */
-        Paired,
-
-        /** "Pair for fast transfer", "Available when Sam is nearby". */
-        NotNearby,
-    }
+    enum class Verification { NotVerified, Verified }
 
     /** "Block Sam" / "Unblock Sam". */
     enum class BlockRow { Block, Unblock }
@@ -146,6 +119,9 @@ interface ProfileComponent : BackHandlerOwner {
 
         /** Message: that chat (the panel closes the profile). */
         data class OpenChat(val chat: ChatId) : Output
+
+        /** That chat with its search open. */
+        data class OpenSearch(val chat: ChatId) : Output
     }
 
     fun interface Factory {

@@ -47,6 +47,9 @@ interface ChatsPanelComponent : BackHandlerOwner {
      */
     fun openChat(id: ChatId, invited: Boolean = false)
 
+    /** [openChat] with the search of the chat open. */
+    fun openSearch(id: ChatId)
+
     /** Shows the peer's profile over the open chat. */
     fun openProfile(chat: ChatId)
 

@@ -2787,6 +2787,26 @@ class ChatComponentTest {
     }
 
     @Test
+    fun aSearchAskedForBeforeTheChatIsReadOpensOnceItIs() {
+        val header = MutableStateFlow<ChatHeader?>(null).also { headerLate = it }
+        val chat = chat()
+        chat.onSearchClicked()
+        assertNull(chat.model.value.search)
+        header.value = privateHeader.value
+        assertNotNull(chat.model.value.search)
+
+        chat.onSearchClosed()
+        header.value = privateHeader.value.copy(nearby = false)
+        assertNull(chat.model.value.search, "only once")
+
+        header.value = null
+        val live = chat(DefaultComponentContext(LifecycleRegistry(), backHandler = back))
+        live.onSearchClicked()
+        header.value = ChatHeader(ChatId(1), ChatKind.Live, nearby = true)
+        assertNull(live.model.value.search)
+    }
+
+    @Test
     fun anOpenPageKeepsItsPhotosAndTheNewOnesAreDiscarded() {
         val chat = chat()
         chat.onPhotosPicked(listOf(CountedPhoto()))

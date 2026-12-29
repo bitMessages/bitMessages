@@ -30,7 +30,7 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The profile's more-options menu (Profile.dc.html "menu-paired"): "Remove verification", link_off "Unpair fast transfer". An M3 menu on
+ * The profile's more-options menu "Remove verification". An M3 menu on
  * surface-container-high with extra-small corners, at least 232 dp wide. It anchors to its parent: ProfileContent
  * calls it inside the Box of the More button.
  */
@@ -48,7 +48,6 @@ internal fun ProfileMenu(component: ProfileMenuComponent, modifier: Modifier = M
         model.items.forEach { item ->
             val [label, icon] = when (item) {
                 ProfileMenuItem.RemoveVerification -> Res.string.profile_menu_unverify to Res.drawable.ic_gpp_bad
-                ProfileMenuItem.UnpairFastTransfer -> Res.string.profile_menu_unpair to Res.drawable.ic_link_off
             }
             DropdownMenuItem(
                 text = { Text(stringResource(label), style = MaterialTheme.typography.bodyLarge) },

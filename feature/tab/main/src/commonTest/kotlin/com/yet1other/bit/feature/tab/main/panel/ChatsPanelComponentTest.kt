@@ -214,6 +214,24 @@ class ChatsPanelComponentTest {
         assertNull(panel.panels.value.extra)
     }
 
+    @Test
+    fun searchOnAProfileShowsThatChatWithItsSearchOpen() {
+        val panel = panel()
+        chatsOutput!!(ChatsComponent.Output.OpenChat(ChatId(5)))
+        chatOutput!!(ChatComponent.Output.OpenProfile(ChatId(5)))
+        profileOutput!!(ProfileComponent.Output.OpenSearch(ChatId(5)))
+        assertNull(panel.panels.value.extra)
+        assertNotNull(panel.panels.value.details?.instance?.component?.model?.value?.search)
+        assertEquals(listOf(ChatId(5)), made, "the open chat stays the same one")
+
+        chatOutput!!(ChatComponent.Output.OpenGroup(ChatId(5)))
+        infoOutput!!(GroupInfoComponent.Output.OpenProfile(ChatId(8)))
+        profileOutput!!(ProfileComponent.Output.OpenSearch(ChatId(8)))
+        assertEquals(ChatId(8), panel.chat())
+        assertNull(panel.panels.value.extra)
+        assertNotNull(panel.panels.value.details?.instance?.component?.model?.value?.search)
+    }
+
     private fun ChatsPanelComponent.groupPage() = (panels.value.extra?.instance as? ChatsPanelComponent.Extra.Group)?.chat
 
     @Test
