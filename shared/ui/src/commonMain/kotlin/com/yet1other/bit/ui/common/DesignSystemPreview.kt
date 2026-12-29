@@ -63,7 +63,6 @@ private fun DesignSystemSample() {
                         FloatingTitlePillDefaults.Separator()
                         FloatingTitlePillDefaults.StatusIcon(painterResource(Res.drawable.ic_lock))
                     },
-                    compactStatus = { FloatingTitlePillDefaults.StatusIcon(painterResource(Res.drawable.ic_reach_nearby)) },
                 )
             }
             FloatingTopBar(

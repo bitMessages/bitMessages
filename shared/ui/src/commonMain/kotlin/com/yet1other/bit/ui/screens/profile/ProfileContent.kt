@@ -313,7 +313,6 @@ private fun TitlePill(peer: ProfileComponent.Peer, reach: Reach, name: String, n
             FloatingTitlePillDefaults.Separator()
             FloatingTitlePillDefaults.StatusIcon(painterResource(Res.drawable.ic_lock))
         },
-        compactStatus = { FloatingTitlePillDefaults.StatusIcon(reachIconPainter) },
     )
 }
 
