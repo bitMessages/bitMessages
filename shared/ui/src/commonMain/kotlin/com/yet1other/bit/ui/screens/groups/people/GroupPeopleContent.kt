@@ -47,10 +47,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
+import com.yet1other.bit.domain.group.GroupLimits
 import com.yet1other.bit.domain.peer.PeerId
 import com.yet1other.bit.feature.groups.people.GroupPeopleComponent
 import com.yet1other.bit.feature.groups.people.PreviewGroupPeopleComponent
 import com.yet1other.bit.feature.groups.person.PersonReach
+import com.yet1other.bit.resources.AppTokens
 import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.common_close
 import com.yet1other.bit.resources.common_not_saved
@@ -70,7 +72,6 @@ import com.yet1other.bit.resources.groups_section_verified
 import com.yet1other.bit.resources.groups_send_invitations
 import com.yet1other.bit.resources.groups_they_get_invitation
 import com.yet1other.bit.resources.ic_close
-import com.yet1other.bit.resources.AppTokens
 import com.yet1other.bit.ui.common.PeerAvatar
 import com.yet1other.bit.ui.common.SheetHead
 import com.yet1other.bit.ui.common.peerNameText
@@ -155,7 +156,7 @@ private fun Count(model: GroupPeopleComponent.Model) {
 @Composable
 private fun FullNote() {
     Text(
-        text = stringResource(Res.string.groups_everybody),
+        text = stringResource(Res.string.groups_everybody, GroupLimits.MAX_MEMBERS),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },

@@ -11,7 +11,7 @@
     <string name="groups_section_area">Сейчас в этой зоне</string>
     <string name="groups_chosen_people">Выбранные люди</string>
     <string name="groups_remove_chip">Убрать: %1$s</string>
-    <string name="groups_everybody">Это все. В группе не больше 50 человек вместе с вами.</string>
+    <string name="groups_everybody">Это все. В группе не больше %1$d человек вместе с вами.</string>
     <string name="groups_obstacle_update">Нужна более новая версия приложения</string>
     <string name="groups_choose_somebody">Выберите хотя бы одного человека</string>
     <string name="groups_they_get_invitation">Они получат приглашение</string>

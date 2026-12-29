@@ -11,7 +11,7 @@
     <string name="groups_section_area">In this area now</string>
     <string name="groups_chosen_people">Chosen people</string>
     <string name="groups_remove_chip">Remove %1$s</string>
-    <string name="groups_everybody">This is everybody. A group has 50 people at most, and you are one of them.</string>
+    <string name="groups_everybody">This is everybody. A group has %1$d people at most, and you are one of them.</string>
     <string name="groups_obstacle_update">Needs a newer version of the app</string>
     <string name="groups_choose_somebody">Choose one person or more</string>
     <string name="groups_they_get_invitation">They get an invitation</string>
