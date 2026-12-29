@@ -173,3 +173,5 @@ Older notes on schemas 6 to 8 are in `app.md`.
   their own, as Saved messages have them: `media_message` and `file_message` refer to `private_message`.
 - 2026-12-29 (groups): `GroupKeyStore.keepOnly` at each start: the tables say which epochs have keys, and the index is written anew when it says something else or does not open. An entry that
   neither names cannot be found any more, by a wipe neither: the index is written before the entries for that reason.
+- 2026-12-29 (study for M11, `docs/drafts/2026-12-29-m11-database-encryption.md`): a plaintext `-wal` left beside an encrypted file of the same name destroys it at the first open. Android's own SQLite silently replaces a file it cannot read by an
+  empty one, so a build from before M11 deletes an encrypted database. `sqlcipher_export` into a new file needs a connection opened with CREATE.
