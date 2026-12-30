@@ -19,7 +19,7 @@ read is wrong. It passes only when the read itself went wrong once. So:
    each on the way, so a changed letter is found too, which breaks no order and no index. It reads the log with the file, in one snapshot, and can be stopped.
 3. It finds something: done again after 5 s, over a new connection. Found again: **lasting**.
 4. It could not read to the end (I/O error, no memory, a lock): that says nothing about the file. It waits 10 s, and the next error starts a new check.
-5. It is fine: a passing fault, one line in the log, and the query is asked again as today. After three such checks over one database it counts as lasting, so that nothing goes round for ever.
+5. It is fine: a passing fault, one line in the log, and the query is asked again as today. After three such checks within 10 minutes it counts as lasting, so that nothing goes round for ever.
 
 Why not `cipher_integrity_check`, as this draft said first: it reads the file alone, so a damaged page in the log is not seen, and what the log has already made good is still called damaged. It cannot be stopped,
 so a wipe would wait for it. It compares free pages too, which nothing reads before they are written. It is a little faster on Android and slower on the Mac, which decides nothing here:

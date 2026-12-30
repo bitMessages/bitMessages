@@ -11,6 +11,7 @@ import com.yet1other.bit.database.driver.DriverResult
 import com.yet1other.bit.database.health.FileCondition.Damaged
 import com.yet1other.bit.database.health.FileCondition.Unknown
 import com.yet1other.bit.database.health.FileCondition.Whole
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
@@ -20,6 +21,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.testTimeSource
 import kotlinx.coroutines.withContext
 import java.sql.SQLException
 import java.util.concurrent.CountDownLatch
@@ -65,6 +67,8 @@ class DatabaseHealthTest {
         }
     }
 
+    private fun TestScope.health(app: CoroutineScope = backgroundScope) = DatabaseHealth(app, check, testTimeSource)
+
     private fun TestScope.after(millis: Long) {
         testScheduler.advanceTimeBy(millis)
         runCurrent()
@@ -73,7 +77,7 @@ class DatabaseHealthTest {
     @Test
     fun theFileIsReadOnlyAfterAnErrorAndDamageCountsWhenItIsFoundTwice() = runTest {
         answer(Damaged)
-        val health = DatabaseHealth(backgroundScope, check)
+        val health = health()
         after(24 * 60 * 60_000L)
         assertEquals(0, reads, "no error, no check")
 
@@ -92,7 +96,7 @@ class DatabaseHealthTest {
     @Test
     fun whatIsGoneAtTheSecondReadWasAFaultThatPassed() = runTest {
         answer(Damaged, Whole)
-        val health = DatabaseHealth(backgroundScope, check)
+        val health = health()
         health.damageSeen()
         repeat(10) {
             after(1_000)
@@ -107,7 +111,7 @@ class DatabaseHealthTest {
     @Test
     fun threeChecksThatFindNothingEndIt() = runTest {
         answer(Whole)
-        val health = DatabaseHealth(backgroundScope, check)
+        val health = health()
         asksAgain(health)
         after(24_000)
         assertFalse(health.isDamaged.value)
@@ -116,10 +120,36 @@ class DatabaseHealthTest {
         assertEquals(3, reads)
     }
 
+    /** Faults that passed, in a process that lives for weeks. */
+    @Test
+    fun healthyChecksFarApartAreNoDamage() = runTest {
+        answer(Whole)
+        val health = health()
+        repeat(20) {
+            // Two close together, and the next ones a little later than counts.
+            health.damageSeen()
+            after(60_000)
+            health.damageSeen()
+            after(10 * 60_000L + 1_000)
+        }
+        assertEquals(40, reads)
+        assertFalse(health.isDamaged.value)
+
+        // The count began again with the last two, so it takes three new ones.
+        repeat(2) {
+            health.damageSeen()
+            after(4 * 60_000)
+            assertFalse(health.isDamaged.value)
+        }
+        health.damageSeen()
+        after(7_000)
+        assertTrue(health.isDamaged.value)
+    }
+
     @Test
     fun aFileThatCannotBeReadNowIsNeverCalledDamaged() = runTest {
         answer(Unknown)
-        val health = DatabaseHealth(backgroundScope, check)
+        val health = health()
         asksAgain(health)
         after(60 * 60_000)
         assertFalse(health.isDamaged.value)
@@ -132,7 +162,7 @@ class DatabaseHealthTest {
     @Test
     fun aCheckThatThrowsDoesNotEndTheLooking() = runTest {
         var isBroken = true
-        val health = DatabaseHealth(backgroundScope) { if (isBroken) error("no cipher") else Damaged }
+        val health = DatabaseHealth(backgroundScope, time = testTimeSource, check = { if (isBroken) error("no cipher") else Damaged })
         health.damageSeen()
         after(60_000)
         assertFalse(health.isDamaged.value)
@@ -147,7 +177,7 @@ class DatabaseHealthTest {
     fun aWipeDuringTheCheckEndsIt() = runTest {
         answer(Damaged)
         val app = backgroundScope + Job()
-        val health = DatabaseHealth(app, check)
+        val health = health(app)
         health.damageSeen()
         after(3_000)
         assertEquals(1, running)
@@ -194,7 +224,7 @@ class DatabaseHealthTest {
         )) {
             reads = 0
             val app = backgroundScope + Job()
-            val driver = (DatabaseGate().wrap({ DriverResult.Ok(Refusing(code)) }, DatabaseHealth(app, check)).create() as DriverResult.Ok).driver
+            val driver = (DatabaseGate().wrap({ DriverResult.Ok(Refusing(code)) }, health(app)).create() as DriverResult.Ok).driver
             assertTrue(code in assertFailsWith<SQLException> { call(driver) }.message!!)
             after(1_000)
             assertEquals(checks, reads, code)
@@ -207,12 +237,12 @@ class DatabaseHealthTest {
     fun aDriverThatCannotBeMadeOverADamagedFileIsReportedAndASealedOneIsNot() = runTest {
         answer(Damaged)
         val gate = DatabaseGate()
-        val factory = gate.wrap({ DriverResult.Failed(SQLException("[SQLITE_CORRUPT] malformed")) }, DatabaseHealth(backgroundScope, check))
+        val factory = gate.wrap({ DriverResult.Failed(SQLException("[SQLITE_CORRUPT] malformed")) }, health())
         gate.seal()
         factory.create()
         after(1_000)
         assertEquals(0, reads)
-        DatabaseGate().wrap({ DriverResult.Failed(SQLException("[SQLITE_CORRUPT] malformed")) }, DatabaseHealth(backgroundScope, check)).create()
+        DatabaseGate().wrap({ DriverResult.Failed(SQLException("[SQLITE_CORRUPT] malformed")) }, health()).create()
         after(1_000)
         assertEquals(1, reads)
     }

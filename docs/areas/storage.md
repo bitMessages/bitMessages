@@ -265,7 +265,7 @@ on an iPhone. Compare again with each new SQLCipher.
 - The launch reads the first page only (`PRAGMA user_version`). Torn there: SQLITE_NOTADB, `Unreadable(WRONG_KEY_OR_DAMAGED_FILE)`. Any other torn page passes the launch, and the query
   that reads it gets SQLITE_CORRUPT, which `isDatabaseRefusal` counts as passing: the query is asked again, with a pause of up to a minute. Nothing changes the file in either case.
 - 2026-12-30: `DatabaseGate` tells `DatabaseHealth` of each SQLITE_CORRUPT and SQLITE_NOTADB, whoever asked. Only then `PRAGMA quick_check(1)` reads the file (`DatabaseCheck`), and damage counts when a second read after 5 s
-  finds it again, or when three checks find nothing and the error stays. `isDamaged` stays true; the app stops the mesh, seals the gate and shows the screen.
+  finds it again, or when three checks within 10 minutes find nothing and the error stays (later than that the count begins again). `isDamaged` stays true; the app stops the mesh, seals the gate and shows the screen.
 - `quick_check` finds every torn page in use, also a changed letter that breaks no order: SQLCipher refuses the page by its HMAC. A plaintext file with that letter passes it. A free page is not read. NOMEM and an
   interrupt end it with an exception, and so does an I/O error at a page with the schema. For any other page that cannot be read it answers with a row, one of three (our `sqlite3.c`, and a C program that refused or tore each of 638 pages in turn, 2026-12-30):
   - `unable to get the page. error code=N`, a page of a table or an index: damage only for 11 (CORRUPT) and 26 (NOTADB).
