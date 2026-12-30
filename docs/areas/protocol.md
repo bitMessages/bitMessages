@@ -367,3 +367,10 @@
   (`GroupEpochs.put`); a creator makes a new epoch at once. When the creator has erased the key already, the member waits for a new epoch, up to an hour.
 - 2026-12-29 (groups): when a creator jumps ahead, who confirmed nothing gets a new `since`. Who was added by the set-back phone and confirmed it before the creator met somebody ahead keeps the old number, and
   the members ahead refuse the lists with them: the creator has to take them out and add them again.
+
+### What is around now (2026-12-30)
+- `LiveStream.around` is one snapshot: near, over others, Bluetooth. All three are read from the state of the link manager in one turn of `LiveFeed`, never combined from flows: combined, a moment
+  shows Bluetooth on beside the peers of before. After an off nobody of before counts until its next link, although the Live chat keeps them for its 10 s ("You left the area" stays as it was).
+- It does not go through the recorder of the Live area, so a busy database does not hold it up. Send and the chat's header go by the recorded count.
+- `adapterChanges` counts: a conflated state flow can hide an off between two ons.
+- `bluetoothOn = false` is also what both platforms say when the app has no permission for Bluetooth. Ask for the permission first.

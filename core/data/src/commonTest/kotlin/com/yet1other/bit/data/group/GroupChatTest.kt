@@ -157,6 +157,31 @@ class GroupChatTest {
         assertEquals(summary, header.group)
     }
 
+    /** Also those that [chats] leaves out or never had: the settings list them all, and unmuting is the only way out. */
+    @Test
+    fun theMutedChatsAreThereWithoutAMessageToo() = groups {
+        suspend fun muted() = chats.mutedChats().first().map { it.id }
+        val opened = ChatId(daos.chats.openPrivateChat(ByteArray(8) { 7 }, 1))
+        val old = ChatId(daos.chats.ensurePrivateChat(ByteArray(8) { 6 }, 40))
+        val new = ChatId(daos.chats.ensurePrivateChat(ByteArray(8) { 5 }, 50))
+        val loud = ChatId(daos.chats.ensurePrivateChat(ByteArray(8) { 4 }, 60))
+        val group = group()
+        assertEquals(emptyList(), muted())
+
+        chats.setMuted(setOf(opened, old, new, group), on = true)
+        hear(group, 1, author = 2, counter = 1, at = 45)
+        assertEquals(listOf(new, group, old, opened), muted(), "as chats(), by time")
+        assertEquals(listOf(loud, new, group, old), chats.chats().first().map { it.id }, "the one that was only opened stays out")
+        assertTrue(chats.mutedChats().first().all { it.muted })
+        daos.blocks.block(ByteArray(8) { 6 }, 1)
+        assertEquals(chats.chats().first().filter { it.muted }, chats.mutedChats().first().dropLast(1), "the same rows, somebody blocked too")
+
+        chats.setMuted(setOf(opened, new, group), on = false)
+        assertEquals(listOf(old), muted())
+        chats.setMuted(setOf(old), on = false)
+        assertEquals(emptyList(), muted())
+    }
+
     @Test
     fun theNameAPhoneAnnouncedStandsBeforeTheOneInTheList() = groups {
         val group = group()

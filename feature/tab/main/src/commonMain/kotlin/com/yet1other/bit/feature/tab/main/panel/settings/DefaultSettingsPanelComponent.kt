@@ -15,6 +15,7 @@ import com.yet1other.bit.feature.tab.main.panel.settings.SettingsPanelComponent.
 import com.yet1other.bit.feature.tab.main.panel.settings.SettingsPanelComponent.Extra
 import com.yet1other.bit.feature.tab.settings.list.SettingsComponent
 import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.Page
+import com.yet1other.bit.feature.tab.settings.page.OwnPage
 import com.yet1other.bit.feature.tab.settings.page.about.AboutComponent
 import com.yet1other.bit.feature.tab.settings.page.appearance.AppearanceComponent
 import com.yet1other.bit.feature.tab.settings.page.backgrounds.ChatBackgroundsComponent
@@ -24,6 +25,7 @@ import com.yet1other.bit.feature.tab.settings.page.network.NetworkComponent
 import com.yet1other.bit.feature.tab.settings.page.notifications.NotificationsComponent
 import com.yet1other.bit.feature.tab.settings.page.privacy.PrivacyComponent
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.flow.catch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.builtins.serializer
@@ -103,13 +105,25 @@ internal class DefaultSettingsPanelComponent(
     private fun onSettingsOutput(output: SettingsComponent.Output) {
         when (output) {
             is SettingsComponent.Output.OpenPage -> navigate { it.copy(details = output.page, extra = null) }
+            is SettingsComponent.Output.OpenChat -> onOutput(SettingsPanelComponent.Output.OpenChat(output.chat))
+            is SettingsComponent.Output.Opening -> closeBeside(output.page)
+            SettingsComponent.Output.OpenArchived -> onOutput(SettingsPanelComponent.Output.OpenArchived)
             SettingsComponent.Output.EmergencyWipe -> onOutput(SettingsPanelComponent.Output.EmergencyWipe)
         }
+    }
+
+    /** The list opens [page] on its pane: it goes from the pages beside the list. */
+    private fun closeBeside(page: OwnPage) {
+        val open = panels.value
+        (open.details?.instance as? Details.Privacy)?.component?.close(page)
+        if (page == OwnPage.QrCode) (open.extra?.instance as? Extra.Profile)?.component?.closeVerify()
     }
 
     private fun onPrivacyOutput(output: PrivacyComponent.Output) {
         when (output) {
             PrivacyComponent.Output.Back -> onBackClicked()
+            is PrivacyComponent.Output.OpenChat -> onOutput(SettingsPanelComponent.Output.OpenChat(output.chat))
+            is PrivacyComponent.Output.Opening -> panels.value.main.instance.close(output.page)
             is PrivacyComponent.Output.OpenProfile ->
                 navigate { it.copy(details = Page.Privacy, extra = ExtraConfig.Profile(output.chat.value)) }
         }
@@ -119,6 +133,7 @@ internal class DefaultSettingsPanelComponent(
         when (output) {
             ProfileComponent.Output.Back -> onBackClicked()
             is ProfileComponent.Output.OpenChat -> onOutput(SettingsPanelComponent.Output.OpenChat(output.chat))
+            ProfileComponent.Output.OpeningVerify -> panels.value.main.instance.close(OwnPage.QrCode)
             is ProfileComponent.Output.OpenSearch -> onOutput(SettingsPanelComponent.Output.OpenSearch(output.chat))
         }
     }

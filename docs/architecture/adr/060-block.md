@@ -26,7 +26,8 @@ A block is a rule of this phone. It is about a key, and the blocked person is no
 - **Unblock** brings back what was here before. What was sent meanwhile is gone, except what their phone still repeats (72 hours).
 - **Limits, said in the dialog in plain words.** The announce of a phone is public: a blocked person still sees that this phone is near, its name and
   avatar. With a new identity they are a new person: a limit, which the dialog does not say. The text "or get your photo" in `chat_blocked_body` goes.
-- "N in the area" goes on counting a blocked phone: it counts phones that hear this one, not people one talks to.
+- "N in the area" goes on counting a blocked phone: it counts phones that hear this one, not people one talks to. The same holds for "through others"
+  in Settings and Network (`LiveArea.overOthers`).
 - A block drops a "Delete for everyone" that has not reached them yet: they keep the message. The dialog says so when one is waiting, or in general words.
 - A session with somebody blocked makes no chat and no row in People.
 - The sweep of ADR-055 §7.6 never takes a blocked peer. The emergency wipe takes the list.

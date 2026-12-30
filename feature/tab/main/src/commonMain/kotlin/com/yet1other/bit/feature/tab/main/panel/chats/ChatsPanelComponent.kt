@@ -53,6 +53,9 @@ interface ChatsPanelComponent : BackHandlerOwner {
     /** Shows the peer's profile over the open chat. */
     fun openProfile(chat: ChatId)
 
+    /** The archive in the list; a chat that covers the list closes. */
+    fun openArchived()
+
     /** The open chat: with a person, Saved messages or the Live area; [id] lets the list mark it when both are shown. */
     class Details(val id: ChatId, val component: ChatComponent)
 

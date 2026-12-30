@@ -4,6 +4,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.v2.runComposeUiTest
@@ -15,7 +17,6 @@ import com.yet1other.bit.feature.tab.chats.ChatsComponent
 import com.yet1other.bit.feature.tab.chats.PreviewChatsComponent
 import com.yet1other.bit.feature.tab.chats.page.archive.ArchiveComponent
 import com.yet1other.bit.feature.tab.chats.page.archive.PreviewArchiveComponent
-import com.yet1other.bit.feature.tab.settings.dialog.nickname.PreviewEditNicknameComponent
 import com.yet1other.bit.feature.tab.settings.list.PreviewSettingsComponent
 import com.yet1other.bit.feature.tab.settings.list.SettingsComponent
 import com.yet1other.bit.feature.tab.settings.page.appearance.AppearanceComponent
@@ -28,6 +29,10 @@ import com.yet1other.bit.feature.tab.settings.page.notifications.NotificationsCo
 import com.yet1other.bit.feature.tab.settings.page.notifications.PreviewNotificationsComponent
 import com.yet1other.bit.feature.tab.settings.page.privacy.PreviewPrivacyComponent
 import com.yet1other.bit.feature.tab.settings.page.privacy.PrivacyComponent
+import com.yet1other.bit.feature.tab.settings.page.privacy.verified.PreviewVerifiedPeersComponent
+import com.yet1other.bit.feature.tab.settings.page.privacy.verified.VerifiedPeersComponent
+import com.yet1other.bit.feature.tab.settings.page.profile.EditProfileComponent
+import com.yet1other.bit.feature.tab.settings.page.profile.PreviewEditProfileComponent
 import com.yet1other.bit.resources.AppTheme
 import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.common_not_saved
@@ -35,20 +40,21 @@ import com.yet1other.bit.ui.screens.chat.ChatContent
 import com.yet1other.bit.ui.screens.onboarding.OnboardingContent
 import com.yet1other.bit.ui.screens.tab.chats.ChatsContent
 import com.yet1other.bit.ui.screens.tab.chats.page.archive.ArchiveContent
-import com.yet1other.bit.ui.screens.tab.settings.dialog.nickname.EditNicknameDialog
 import com.yet1other.bit.ui.screens.tab.settings.list.SettingsContent
 import com.yet1other.bit.ui.screens.tab.settings.page.appearance.AppearanceContent
 import com.yet1other.bit.ui.screens.tab.settings.page.backgrounds.ChatBackgroundsContent
 import com.yet1other.bit.ui.screens.tab.settings.page.chats.ChatsAndMediaContent
 import com.yet1other.bit.ui.screens.tab.settings.page.notifications.NotificationsContent
 import com.yet1other.bit.ui.screens.tab.settings.page.privacy.PrivacyContent
+import com.yet1other.bit.ui.screens.tab.settings.page.privacy.verified.VerifiedPeersContent
+import com.yet1other.bit.ui.screens.tab.settings.page.profile.EditProfileContent
+import kotlin.test.Test
+import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.getString
-import kotlin.test.Test
-import kotlin.test.assertTrue
 
 /** Every screen that stores something says "Not saved" when the phone could not. */
 @OptIn(ExperimentalTestApi::class)
@@ -83,6 +89,11 @@ class NotSavedTest {
 
     @Test
     fun privacy() = check { PrivacyContent(object : PrivacyComponent by PreviewPrivacyComponent() { override val notSaved = failed }) }
+
+    @Test
+    fun verifiedPeople() = check {
+        VerifiedPeersContent(object : VerifiedPeersComponent by PreviewVerifiedPeersComponent() { override val notSaved = failed })
+    }
 
     @Test
     fun notifications() = check {
@@ -128,10 +139,11 @@ class NotSavedTest {
     }
 
     @Test
-    fun theNicknameDialogKeepsTheText() = runComposeUiTest {
-        setContent { AppTheme(darkTheme = false) { EditNicknameDialog(PreviewEditNicknameComponent(text = "Sam", notSaved = true)) } }
+    fun aProfileKeepsTheText() = runComposeUiTest {
+        setContent { AppTheme(darkTheme = false) { EditProfileContent(PreviewEditProfileComponent("Sam", notSaved = EditProfileComponent.NotSaved.Name)) } }
         waitForIdle()
         onNodeWithText(words, useUnmergedTree = true).assertExists()
-        onNodeWithText("Sam", substring = true).assertExists()
+        // The line about the code has the name too.
+        onNode(hasSetTextAction() and hasText("Sam")).assertExists()
     }
 }

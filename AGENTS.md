@@ -52,7 +52,7 @@ Clean Architecture, SOLID, KISS, YAGNI. In practice:
 | `:feature:avatar` | `feature/avatar` | The avatar picker (ADR-055 §8): it only chooses; the screen that shows it keeps it in its own sheet `ChildSlot` and stores the choice |
 | `:feature:block` | `feature/block` | The question "Block Sam?" (ADR-060): it blocks and tells its owner the result; each screen that opens it keeps it in its own `ChildSlot` |
 | `:feature:groups` | `feature/groups` | The people and name steps of New group, the group page with its sheets, and the invitation (ADR-061); it uses `:feature:avatar` and `:feature:block`. The group's chat itself is the one chat screen; hosts keep these in their panel, stack or `ChildSlot` |
-| `:feature:verify` | `feature/verify` | The question "Sam scanned your code" with the check code (ADR-013), as `:feature:block`: used by the verify page of the profile and by My QR code in Settings. `scan/`: the scan of anybody's code, a step of New message |
+| `:feature:verify` | `feature/verify` | The question "Sam scanned your code" with the check code (ADR-013), as `:feature:block`: used by the verify page of the profile and by My code in Settings. `scan/`: the scan of anybody's code, a step of New message and the Scan half of the QR page in Settings |
 | `:feature:chat` | `feature/chat` | The one chat screen: private chats (C3), groups (C4), Saved messages (C16) and the Live area (C5). What a chat shows and allows comes from `ChatKind.capabilities` (ADR-044) |
 | `:feature:profile` | `feature/profile` | C7 profile; opened from a chat as the third Chats panel |
 | `:feature:wipe` | `feature/wipe` | C11 emergency wipe: hold 3 s, opened from Settings, the Android shortcut or the iOS quick action, in a root `ChildSlot` (ADR-039) |
@@ -61,7 +61,7 @@ Clean Architecture, SOLID, KISS, YAGNI. In practice:
 | `:feature:tab:chats` | `feature/tab/chats` | C2 Chats: the chat rows, and behind the create button the sheet New message: a stack of steps over `:feature:groups`, `:feature:avatar` and `:feature:verify` |
 | `:feature:tab:people` | `feature/tab/people` | C6 People (content with M3) |
 | `:feature:tab:outbox` | `feature/tab/outbox` | C9 Outbox (content with M4) |
-| `:feature:tab:settings` | `feature/tab/settings` | C10 Settings list (dialogs in a `ChildSlot`), About, Edit nickname |
+| `:feature:tab:settings` | `feature/tab/settings` | C10 Settings list with Edit profile and My code / Scan as full pages in its `ChildSlot`; the pages Notifications, Privacy and security, Network, Appearance, Chats and media, About |
 
 KMP targets: Android, `iosArm64`, `iosSimulatorArm64` (set once in `configureKotlinMultiplatform`).
 

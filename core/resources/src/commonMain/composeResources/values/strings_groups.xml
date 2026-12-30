@@ -43,7 +43,7 @@
 
     <!-- The row on Chats -->
     <!-- 1: who asks, with their code. -->
-    <string name="groups_row_invitation">%1$s invites you to a group</string>
+    <string name="groups_row_invitation">%1$s invites you to this group</string>
     <string name="groups_row_new">New</string>
     <string name="groups_empty_hint">Members see your name and what you write.</string>
     <string name="groups_leave_action">Leave group</string>

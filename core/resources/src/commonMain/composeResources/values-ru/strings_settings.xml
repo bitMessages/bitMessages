@@ -2,57 +2,12 @@
     <!-- C10 Settings (shared/ui screens/tab/settings). -->
 
     <!-- Identity card -->
-    <string name="settings_fingerprint_closed_label">Отпечаток начинается с %1$s. Показать весь</string>
-    <string name="settings_fingerprint_open_label">Отпечаток: %1$s. Скрыть</string>
-    <string name="settings_edit_label">Изменить имя</string>
 
     <!-- Rows -->
-    <string name="settings_privacy">Конфиденциальность и безопасность</string>
+    <string name="settings_privacy">Приватность и безопасность</string>
     <string name="settings_notifications">Уведомления</string>
     <string name="settings_network">Сеть</string>
     <string name="settings_chats_media">Чаты и медиа</string>
-    <string name="settings_receipts_on">Отчёты о прочтении включены</string>
-    <string name="settings_receipts_off">Отчёты о прочтении выключены</string>
-    <plurals name="settings_blocked_short">
-        <item quantity="one">%1$d заблокирован</item>
-        <item quantity="few">%1$d заблокировано</item>
-        <item quantity="many">%1$d заблокировано</item>
-        <item quantity="other">%1$d заблокировано</item>
-    </plurals>
-    <plurals name="settings_verified_short">
-        <item quantity="one">%1$d проверен</item>
-        <item quantity="few">%1$d проверено</item>
-        <item quantity="many">%1$d проверено</item>
-        <item quantity="other">%1$d проверено</item>
-    </plurals>
-    <string name="settings_notif_summary_messages">сообщения</string>
-    <string name="settings_notif_summary_groups">группы</string>
-    <string name="settings_notif_summary_reactions">реакции</string>
-    <string name="settings_notif_summary_none">Все уведомления выключены</string>
-    <string name="settings_notif_summary_hidden">текст скрыт на заблокированном экране</string>
-    <string name="settings_notif_summary_shown">текст на заблокированном экране</string>
-    <string name="settings_network_summary_both">Bluetooth-сеть и быстрая передача включены</string>
-    <string name="settings_network_summary_mesh">Bluetooth-сеть включена</string>
-    <!-- The line under Network while it has no fast transfer: the switch "Work in the background" is on or off. -->
-    <string name="settings_network_summary_background">Работает в фоне</string>
-    <string name="settings_network_summary_open">Только пока приложение открыто</string>
-    <string name="settings_network_summary_off">Bluetooth выключен</string>
-    <string name="settings_network_warning_label">Сеть. Внимание: Bluetooth выключен</string>
-    <plurals name="settings_paired_short">
-        <item quantity="one">%1$d в паре</item>
-        <item quantity="few">%1$d в паре</item>
-        <item quantity="many">%1$d в паре</item>
-        <item quantity="other">%1$d в паре</item>
-    </plurals>
-    <plurals name="settings_history_short">
-        <item quantity="one">История %1$d день</item>
-        <item quantity="few">История %1$d дня</item>
-        <item quantity="many">История %1$d дней</item>
-        <item quantity="other">История %1$d дня</item>
-    </plurals>
-    <string name="settings_outbox_short">Исходящие %1$d ч</string>
-    <string name="settings_live_short_clear">Зона рядом очищается, когда вы уходите</string>
-    <string name="settings_live_short_day">Зона рядом хранится 1 день</string>
     <string name="settings_wipe">Экстренное удаление</string>
     <string name="settings_wipe_summary">Стереть все чаты и вашу личность</string>
 
@@ -74,78 +29,40 @@
 
     <!-- Privacy and security -->
     <string name="settings_read_receipts">Отчёты о прочтении</string>
-    <string name="settings_read_receipts_summary">Собеседники видят, когда вы прочли их сообщения. Если выключить, вы тоже не увидите, когда они прочли ваши</string>
+    <string name="settings_read_receipts_summary">Если выключить, вы тоже не увидите, когда прочитали ваши</string>
     <string name="settings_typing_indicator">Индикатор набора</string>
-    <string name="settings_typing_indicator_summary">Собеседники видят, что вы печатаете. Если выключить, вы тоже не увидите, что печатают они</string>
+    <string name="settings_typing_indicator_summary">Если выключить, вы тоже не увидите, когда собеседник печатает</string>
     <string name="settings_blocked">Заблокированные</string>
-    <plurals name="settings_blocked_count">
-        <item quantity="one">%1$d человек</item>
-        <item quantity="few">%1$d человека</item>
-        <item quantity="many">%1$d человек</item>
-        <item quantity="other">%1$d человека</item>
-    </plurals>
-    <string name="settings_blocked_none">Нет</string>
     <string name="settings_verified_header">Проверенные</string>
     <string name="settings_verified_since">Проверен(а) %1$s</string>
     <string name="settings_verified_body">Вы проверили эти ключи при встрече. Убрать отметку можно в профиле.</string>
-    <string name="settings_verified_empty">Пока никого. Встретьтесь лично и нажмите «Проверить» в профиле.</string>
+    <string name="settings_verified_empty">Пока никто не проверен. Встретьтесь лично и отсканируйте код.</string>
     <string name="settings_open_profile_label">Открыть профиль: %1$s</string>
-    <string name="settings_blocked_body">Заблокированные не могут писать вам.</string>
+    <string name="settings_blocked_body">Заблокированные не могут вам писать. Рядом они всё ещё видят ваше имя.</string>
     <string name="settings_blocked_since">Заблокирован %1$s</string>
     <string name="settings_unblock">Разблокировать</string>
     <string name="settings_unblock_label">Разблокировать: %1$s</string>
     <string name="settings_unblocked">Разблокировано: %1$s</string>
-    <string name="settings_blocked_empty">Заблокированных нет.</string>
+    <string name="settings_blocked_empty">Никто не заблокирован.</string>
 
     <!-- Notifications -->
-    <string name="settings_notif_allow">Разрешить уведомления</string>
-    <string name="settings_notif_allow_summary">В системе они выключены: новые сообщения приходят без уведомлений.</string>
+    <string name="settings_notif_allow">Разрешить</string>
     <string name="settings_notif_messages">Сообщения</string>
-    <string name="settings_notif_messages_summary">Личные чаты</string>
-    <string name="settings_notif_groups">Группы</string>
-    <string name="settings_notif_groups_summary">Сообщения в ваших группах</string>
-    <string name="settings_notif_reactions">Реакции</string>
-    <string name="settings_notif_reactions_summary">Только на ваши сообщения</string>
-    <string name="settings_notif_privacy_header">Конфиденциальность</string>
+    <string name="settings_notif_messages_summary">Личные чаты и группы</string>
     <string name="settings_notif_lock">Текст на заблокированном экране</string>
-    <string name="settings_notif_lock_on">Включено. Любой, кто видит ваш телефон, прочтёт новые сообщения.</string>
-    <string name="settings_notif_lock_off">Выключено. На заблокированном экране только «Сэм: Новое сообщение».</string>
+    <string name="settings_notif_lock_on">Прочитает любой, кто видит ваш телефон</string>
+    <string name="settings_notif_lock_off">Видно только имя</string>
     <string name="settings_notif_previews">Предпросмотр на заблокированном экране</string>
-    <string name="settings_notif_previews_ios">Задаётся в iPhone. По умолчанию на заблокированном экране только «Сэм К.: Новое сообщение».</string>
+    <string name="settings_notif_previews_ios">Решает iPhone</string>
     <string name="settings_notif_system_android">Настройки уведомлений Android</string>
     <string name="settings_notif_system_android_summary">Звук, вибрация и категории</string>
     <string name="settings_notif_system_ios">Настройки уведомлений iPhone</string>
     <string name="settings_notif_system_ios_summary">Звуки, баннеры и фокусирование</string>
-    <string name="settings_notif_note_muted">Чаты без звука и Зона рядом никогда не уведомляют. Отключить звук чата можно в его меню.</string>
-    <string name="settings_notif_note_android">Пока Bluetooth-сеть включена, Android показывает тихое уведомление «Bluetooth-сеть включена». Оно не даёт доставке остановиться.</string>
+    <string name="settings_notif_note_android">Пока работает Bluetooth, Android показывает тихое уведомление. С ним доставка не прерывается.</string>
     <string name="settings_notif_note_ios">Уведомления приходят, пока приложение работает. iPhone останавливает его через некоторое время после выхода.</string>
 
-    <!-- Network -->
-    <string name="settings_mesh">Bluetooth-сеть</string>
-    <string name="settings_mesh_on">Обязательно. Без неё приложение не работает.</string>
-    <string name="settings_mesh_off">Выключено. Приложение не находит собеседников.</string>
     <!-- The mesh keeps working after the user leaves the app. -->
     <string name="settings_background">Работа в фоне</string>
-    <string name="settings_background_summary">Если выключить, сообщения приходят и уходят, только пока приложение открыто. Когда оно закрыто, телефон не передаёт чужие сообщения.</string>
-    <string name="settings_fast">Быстрая передача</string>
-    <string name="settings_fast_summary">Фото и файлы больше 1 МБ, когда собеседник рядом</string>
-    <string name="settings_battery">Режим батареи</string>
-    <string name="settings_battery_balanced">Сбалансированный</string>
-    <string name="settings_battery_saver">Экономия</string>
-    <string name="settings_battery_always">Всегда на связи</string>
-    <string name="settings_battery_balanced_desc">Находит собеседников за несколько секунд. Обычный расход батареи.</string>
-    <string name="settings_battery_saver_desc">Находит собеседников медленнее. Батарея расходуется меньше.</string>
-    <string name="settings_battery_always_desc">Находит собеседников быстрее всего. Батарея расходуется больше всего.</string>
-    <string name="settings_paired_header">Сопряжённые устройства</string>
-    <string name="settings_paired_since">В паре с %1$s</string>
-    <string name="settings_unpair">Разорвать</string>
-    <string name="settings_unpair_label">Разорвать пару быстрой передачи с %1$s</string>
-    <string name="settings_pairing_note">Некоторым телефонам для быстрой передачи нужно один раз создать пару. Пара возможна только с избранными и проверенными собеседниками.</string>
-    <string name="settings_mesh_off_title">Выключить Bluetooth-сеть?</string>
-    <string name="settings_mesh_off_body">Без Bluetooth-сети приложение не находит собеседников и не отправляет сообщения. Сообщения будут ждать в Исходящих.</string>
-    <string name="settings_mesh_off_confirm">Выключить</string>
-    <string name="settings_unpair_title">Разорвать пару быстрой передачи с %1$s?</string>
-    <string name="settings_unpair_body">Файлы больше 1 МБ для %1$s нельзя будет отправить, пока вы снова не создадите пару.</string>
 
     <!-- Chats and media -->
     <string name="settings_history_header">История</string>
@@ -194,7 +111,6 @@
         <item quantity="many">Осталось %1$d</item>
         <item quantity="other">Осталось %1$d</item>
     </plurals>
-    <string name="settings_nickname_longest">Имена короткие. Длиннее сделать нельзя.</string>
 
     <!-- Profile photo -->
     <string name="settings_photo_title">Фото профиля</string>
@@ -207,4 +123,106 @@
     <string name="settings_crop_zoom">Масштаб</string>
     <string name="settings_crop_note">Сохраняется как 128 × 128 пикс., не больше 8 КБ.</string>
     <string name="settings_crop_use">Использовать фото</string>
+
+    <!-- The QR page: My code and Scan. The two words are the halves of one switch. -->
+    <string name="settings_qr_scan">Сканер</string>
+    <string name="settings_qr_scan_title">Сканировать код</string>
+    <string name="settings_qr_scan_point">Наведите камеру на код в телефоне друга</string>
+    <string name="settings_qr_camera_busy">Возможно, камеру занимает другое приложение. Закройте его и попробуйте снова.</string>
+    <string name="settings_qr_no_camera_body">Пусть друг отсканирует ваш код. Он в разделе «Мой код».</string>
+    <string name="settings_qr_verified">Проверка пройдена: %1$s</string>
+    <string name="settings_qr_verified_body">Ключ на этом телефоне принадлежит человеку перед вами.</string>
+    <string name="settings_qr_scan_another">Сканировать ещё</string>
+
+    <!-- Edit profile, a full page. -->
+    <string name="profile_edit_title">Изменить профиль</string>
+    <string name="profile_edit_avatar">Сменить аватар</string>
+    <string name="profile_edit_name">Имя</string>
+    <string name="profile_edit_name_help">Его видят все в Bluetooth-сети</string>
+    <string name="profile_edit_name_longest">Длиннее имя быть не может</string>
+    <string name="profile_edit_name_old">Пока остаётся старое имя. Попробуйте ещё раз.</string>
+    <string name="profile_edit_avatar_old">Пока остаётся старый аватар. Попробуйте ещё раз.</string>
+    <string name="profile_edit_identity">Ваш ключ</string>
+    <!-- 1: the name in the field. Under the code "#3F2A". -->
+    <string name="profile_edit_code">Помогает отличить вас от других с именем %1$s. Код берётся из вашего ключа.</string>
+    <string name="profile_edit_fingerprint">Отпечаток ключа</string>
+    <string name="profile_edit_qr">По нему друзья проверяют вас</string>
+    <string name="profile_edit_discard_title">Не сохранять изменения?</string>
+    <string name="profile_edit_discard_body">Несохранённые изменения пропадут.</string>
+    <string name="profile_edit_keep">Продолжить</string>
+    <string name="profile_edit_discard">Не сохранять</string>
+
+    <!-- The list: under the name, and the values of the rows. -->
+    <plurals name="settings_near">
+        <item quantity="one">Рядом %1$d человек</item>
+        <item quantity="few">Рядом %1$d человека</item>
+        <item quantity="many">Рядом %1$d человек</item>
+        <item quantity="other">Рядом %1$d человека</item>
+    </plurals>
+    <string name="settings_near_nobody">Рядом никого нет</string>
+    <string name="settings_no_bluetooth">Нет доступа к Bluetooth</string>
+    <string name="settings_location_off">Геолокация выключена</string>
+    <string name="settings_archived">Архив</string>
+    <string name="settings_on">Включены</string>
+    <string name="settings_off">Выключены</string>
+    <string name="settings_off_in_system">Выключены в системе</string>
+    <plurals name="settings_blocked_value">
+        <item quantity="one">%1$d заблокирован</item>
+        <item quantity="few">%1$d заблокировано</item>
+        <item quantity="many">%1$d заблокировано</item>
+        <item quantity="other">%1$d заблокировано</item>
+    </plurals>
+    <string name="settings_language">Язык</string>
+    <!-- The name of this language in itself. -->
+    <string name="settings_language_name">Русский</string>
+
+    <!-- Notifications: the groups of rows, the warning and the example of a lock screen. -->
+    <string name="settings_none">Нет</string>
+    <string name="settings_notif_off_title">Уведомления выключены в системе</string>
+    <string name="settings_notif_off_text">Новые сообщения приходят без уведомления.</string>
+    <string name="settings_notif_about">Уведомлять о</string>
+    <string name="settings_notif_without">Без уведомлений</string>
+    <string name="settings_notif_live">Никогда не присылает уведомлений</string>
+    <string name="settings_notif_system">Система</string>
+    <string name="settings_notif_lock_header">Экран блокировки</string>
+    <string name="settings_notif_lock_preview">Так это выглядит на экране блокировки</string>
+    <string name="settings_notif_lock_name">Саша</string>
+    <string name="settings_notif_lock_text">Встречаемся у северных ворот в 18:00</string>
+    <string name="settings_notif_lock_now">сейчас</string>
+    <string name="settings_muted">Чаты без звука</string>
+    <string name="settings_muted_note">Сообщения в эти чаты приходят, но без звука и уведомления.</string>
+    <string name="settings_muted_empty">Таких чатов нет. Звук выключается в меню чата.</string>
+    <string name="settings_unmute">Включить</string>
+    <!-- %1$s: a person or a group. -->
+    <string name="settings_unmute_label">Включить уведомления: %1$s</string>
+    <string name="settings_unmuted">%1$s: уведомления включены</string>
+
+    <!-- Privacy and security: the groups of rows, and the row to the camera on the page Verified people. -->
+    <string name="settings_people">Люди</string>
+    <string name="settings_others_see">Что видят другие</string>
+    <string name="settings_name_avatar">Имя и аватар</string>
+    <string name="settings_name_avatar_summary">Их видят все в Bluetooth-сети</string>
+    <string name="settings_encryption">Шифрование</string>
+    <string name="settings_encryption_chats">Личные чаты и группы</string>
+    <string name="settings_encryption_chats_summary">Сквозное шифрование. Прочитать могут только участники чата</string>
+    <string name="settings_encryption_live">Не шифруется. Прочитать может любой в Bluetooth-сети</string>
+    <string name="settings_verify">Проверить человека</string>
+    <string name="settings_verify_summary">Отсканируйте код на его телефоне</string>
+
+    <!-- Network -->
+    <string name="settings_net_off_text">Приложение не может находить людей и отправлять сообщения. Они ждут в Исходящих до 72 часов.</string>
+    <string name="settings_net_allow">Разрешить</string>
+    <string name="settings_net_turn_on">Включить</string>
+    <string name="settings_net_now">Сейчас</string>
+    <string name="settings_net_nobody_found">Никого нельзя найти</string>
+    <!-- Under the people near you: those only other phones can reach. -->
+    <plurals name="settings_net_over">
+        <item quantity="one">%1$d человек через другие телефоны</item>
+        <item quantity="few">%1$d человека через другие телефоны</item>
+        <item quantity="many">%1$d человек через другие телефоны</item>
+        <item quantity="other">%1$d человека через другие телефоны</item>
+    </plurals>
+    <string name="settings_net_bluetooth">Bluetooth</string>
+    <string name="settings_background_on">Ещё и передаёт сообщения других</string>
+    <string name="settings_background_off">Пока приложение закрыто, сообщения не приходят, не уходят и не передаются дальше</string>
 </resources>

@@ -59,6 +59,7 @@ internal class DefaultTabComponent(
         when (output) {
             SettingsPanelComponent.Output.EmergencyWipe -> onOutput(TabComponent.Output.EmergencyWipe)
             is SettingsPanelComponent.Output.OpenChat -> openChat(output.chat)
+            SettingsPanelComponent.Output.OpenArchived -> openChats { it.openArchived() }
             is SettingsPanelComponent.Output.OpenSearch -> openChats { it.openSearch(output.chat) }
         }
     }

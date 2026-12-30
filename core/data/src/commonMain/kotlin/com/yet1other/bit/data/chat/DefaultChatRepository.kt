@@ -97,11 +97,17 @@ internal class DefaultChatRepository(
     private val wall: WallClock,
 ) : ChatRepository {
 
-    override fun chats(): Flow<List<ChatSummary>> =
-        combine(chats.chatSummaries(), groups.chats(), messaging.nearby, settings.readReceipts) { rows, groups, nearby, showRead ->
+    override fun chats(): Flow<List<ChatSummary>> = rows(chats.chatSummaries(), groups.chats()).shown("read the chats")
+
+    /** Saved messages and the Live area cannot be muted ([setMuted]); a group is in [GroupChat.chats] with or without a message. */
+    override fun mutedChats(): Flow<List<ChatSummary>> =
+        rows(chats.mutedSummaries(), groups.chats().map { all -> all.filter { it.muted } }).shown("read the muted chats")
+
+    private fun rows(private: Flow<List<ChatSummaries>>, groups: Flow<List<ChatSummary>>): Flow<List<ChatSummary>> =
+        combine(private, groups, messaging.nearby, settings.readReceipts) { rows, groups, nearby, showRead ->
             // Both come sorted. The newer chat first when two were active in the same moment, as in the queries.
             (rows.map { it.toDomain(nearby, showRead) } + groups).sortedWith(compareByDescending<ChatSummary> { it.lastActivity }.thenByDescending { it.id.value })
-        }.distinctUntilChanged().flowOn(dispatchers.default).shown("read the chats")
+        }.distinctUntilChanged().flowOn(dispatchers.default)
 
     override fun chat(id: ChatId): Flow<ChatHeader?> = flow {
         if (saved.isSaved(id)) {

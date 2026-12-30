@@ -3,136 +3,125 @@ package com.yet1other.bit.feature.tab.settings.list
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.value.Value
+import com.arkivanov.essenty.backhandler.BackHandlerOwner
+import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.peer.Avatar
-import com.yet1other.bit.domain.settings.LiveHistory
+import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.domain.settings.ThemeMode
 import com.yet1other.bit.feature.avatar.AvatarPickerComponent
-import com.yet1other.bit.feature.tab.settings.dialog.nickname.EditNicknameComponent
-import com.yet1other.bit.feature.tab.settings.dialog.qr.MyQrCodeComponent
-import com.yet1other.bit.feature.tab.settings.page.chats.ChatsAndMediaComponent
+import com.yet1other.bit.feature.tab.settings.page.OwnPage
+import com.yet1other.bit.feature.tab.settings.page.profile.EditProfileComponent
+import com.yet1other.bit.feature.tab.settings.page.qr.QrCodeComponent
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.Serializable
 
 /**
- * C10 Settings list: the identity card (avatar, nickname, status, fingerprint, My QR code, Edit), the "only on this
- * phone" note, one group of rows ([Model.rows]) and Emergency wipe in a group of its own.
+ * C10 Settings list (Settings-new board): you at the top, three tiles about you, then [Model.groups] of rows, each with a short value.
  *
- * A row is in [Model.rows] only when its page or dialog exists: the Default has Privacy and security (page: read
- * receipts and typing), Notifications (page: messages and the lock screen text), Network (page: work in the background;
- * only where the user has that choice), Chats and media (page: the Live area
- * history), Appearance (page: theme, colour, chat background and text size) and About (page).
- * Emergency wipe opens C11 (feature:wipe, M9). [PreviewSettingsComponent] draws every row.
- *
- * Dialogs live in [dialogSlot], the avatar picker in [sheetSlot]. A subpage ([Page]) leaves through
- * [Output.OpenPage]; the parent shows it over the list on a phone and beside it on a wide window.
+ * A subpage ([Page]) leaves through [Output.OpenPage]; the parent shows it over the list on a phone and beside it on a wide window. The pages
+ * about you are in [pageSlot] and the avatar picker in [sheetSlot]. Emergency wipe opens C11 (feature:wipe).
  */
-interface SettingsComponent {
+interface SettingsComponent : BackHandlerOwner {
     val model: Value<Model>
 
     /** A choice the phone could not store; [model] shows the stored one again. */
     val notSaved: Flow<Unit>
 
-    val dialogSlot: Value<ChildSlot<*, Dialog>>
-
     val sheetSlot: Value<ChildSlot<*, Sheet>>
 
-    fun onFingerprintToggled()
+    /** A page over the whole list. */
+    val pageSlot: Value<ChildSlot<*, FullPage>>
+
+    fun onAvatarClicked()
 
     fun onMyQrCodeClicked()
 
-    fun onEditClicked()
+    fun onScanClicked()
 
-    /** The avatar on the identity card: opens the picker. */
-    fun onAvatarClicked()
+    fun onEditProfileClicked()
 
-    fun onPrivacyClicked()
+    fun onRowClicked(row: Row)
 
-    fun onNotificationsClicked()
+    /** The other pane opens [page]: it goes here. */
+    fun close(page: OwnPage)
 
-    fun onNetworkClicked()
-
-    fun onChatsAndMediaClicked()
-
-    fun onAppearanceClicked()
-
-    fun onAboutClicked()
-
-    /** Only when [Model.canEmergencyWipe]. */
-    fun onEmergencyWipeClicked()
-
-    fun onDialogDismissed()
-
-    /** The settings subpages that have a Default. */
+    /** The settings subpages. */
     @Serializable
     enum class Page { Privacy, Notifications, Network, ChatsAndMedia, Appearance, About }
 
     data class Model(
-        val nickname: String,
-        /** What an avatar of the kind Letter shows. */
-        val initial: String,
         /** Null until the identity is read. */
-        val avatar: Avatar?,
-        /** 8 groups of 4 hex digits; the UI shows the first 2 groups while [fingerprintOpen] is false. */
-        val fingerprint: String,
-        val fingerprintOpen: Boolean,
-        /** "At camp B until Sunday"; null: no status line (statuses are beyond the code). */
-        val status: String?,
-        val canShowMyQrCode: Boolean,
-        /** The rows of the first group, in the design's order; see [Row]. */
-        val rows: List<Row>,
-        val canEmergencyWipe: Boolean,
+        val me: Me?,
+        /** Null: not known, as while the mesh does not run. */
+        val near: Near?,
+        val groups: List<List<Row>>,
     )
 
-    /** A row with its summary line. */
+    data class Me(val name: PeerName, val avatar: Avatar)
+
+    /** Who is around, or why that is not known. */
+    sealed interface Near {
+        /** [count]: those with a direct link. Never added to the people over other phones: the two can disagree for a moment. */
+        data class People(val count: Int) : Near
+
+        /** The switch of the phone. */
+        data object BluetoothOff : Near
+
+        /** The app may not use Bluetooth. */
+        data object NoBluetooth : Near
+
+        /** Android 10 and 11 find nobody then. */
+        data object LocationOff : Near
+    }
+
+    /** A row with its value. */
     sealed interface Row {
-        /** "Read receipts on · 1 blocked · 2 verified". */
-        data class Privacy(val readReceipts: Boolean, val blocked: Int, val verified: Int) : Row
+        data object Saved : Row
 
-        /**
-         * "Messages, groups, reactions · text hidden when locked": what the phone will notify about, so all false
-         * without the system's permission. [textOnLockScreen] null on iPhone.
-         */
-        data class Notifications(
-            val messages: Boolean,
-            val groups: Boolean,
-            val reactions: Boolean,
-            val textOnLockScreen: Boolean?,
-        ) : Row
+        data class Archived(val count: Int) : Row
 
-        /**
-         * "Bluetooth mesh and fast transfer on · 2 paired", or the warning "Bluetooth is off". Until fast transfer exists
-         * (null) the line names [background]: "Works in the background".
-         */
-        data class Network(val bluetoothOn: Boolean, val background: Boolean, val fastTransfer: Boolean?, val paired: Int) : Row
+        /** [state]: null until it is known. */
+        data class Notifications(val state: Notifying?) : Row
 
-        /**
-         * "History 7 days · Outbox 72 h" once groups and the Outbox period exist; until then (null) the line names the
-         * Live area history, "Live area cleared when you leave".
-         */
-        data class ChatsAndMedia(
-            val groupHistory: ChatsAndMediaComponent.GroupHistory?,
-            val outboxPeriod: ChatsAndMediaComponent.OutboxPeriod?,
-            val liveHistory: LiveHistory,
-        ) : Row
+        data class Privacy(val blocked: Int) : Row
 
-        /** "Same as system". */
+        data object ChatsAndMedia : Row
+
         data class Appearance(val theme: ThemeMode) : Row
 
-        /** "Version 1.0". */
+        /** [problem]: null when Bluetooth works, or nothing is known. */
+        data class Network(val problem: Near?) : Row
+
+        /** The system's page of this app; only where there is one. */
+        data object Language : Row
+
         data class About(val version: String) : Row
+
+        data object EmergencyWipe : Row
     }
 
-    sealed interface Dialog {
-        class MyQrCode(val component: MyQrCodeComponent) : Dialog
-        class EditNickname(val component: EditNicknameComponent) : Dialog
-    }
+    enum class Notifying { On, Off, OffInSystem }
 
     sealed interface Sheet {
         class AvatarPicker(val component: AvatarPickerComponent) : Sheet
     }
 
+    sealed interface FullPage {
+        class QrCode(val component: QrCodeComponent) : FullPage
+
+        class EditProfile(val component: EditProfileComponent) : FullPage
+    }
+
     sealed interface Output {
         data class OpenPage(val page: Page) : Output
+
+        data class OpenChat(val chat: ChatId) : Output
+
+        /** [page] opens here, so it must not stay in the other pane. */
+        data class Opening(val page: OwnPage) : Output
+
+        /** The page Archived of Chats. */
+        data object OpenArchived : Output
 
         /** Emergency wipe: the root opens C11 over everything (M9). */
         data object EmergencyWipe : Output

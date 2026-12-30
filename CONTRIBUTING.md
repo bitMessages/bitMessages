@@ -41,7 +41,10 @@ A bug fix, a test, a typo or a better sentence in the documentation needs no suc
 - Add tests for new behavior and for the bug you fixed.
 - Run the narrowest Gradle checks that cover your change (see `AGENTS.md`, ["Commands"](AGENTS.md#commands)). Gradle needs JDK 21; the iPhone app also needs a Mac with Xcode.
 - Say in the description what you checked and what you did not, above all on real phones: Bluetooth behaves differently there.
-- For a change on the screen, add screenshots in light and dark.
+- **For a change on the screen, please put pictures of the screens into the description**, so that everybody sees the change without building the app:
+  - every screen that changed, in light and in dark; for a changed screen also how it was before, if that helps;
+  - drag the files into the description on GitHub. Do not commit them to the repository;
+  - use invented names and messages. No real people, chats, keys or QR codes of a phone in use.
 - CI must be green. A maintainer reviews and merges.
 
 ## License of contributions (inbound = outbound)

@@ -50,6 +50,7 @@ import com.yet1other.bit.domain.wipe.WipeState
 import com.yet1other.bit.domain.wipe.WipeStep
 import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.di.AndroidChatBindings
+import com.yet1other.bit.feature.tab.settings.AppLanguage
 import com.yet1other.bit.feature.tab.settings.page.network.BackgroundWork
 import com.yet1other.bit.media.di.AndroidFileBindings
 import com.yet1other.bit.media.di.AndroidMediaBindings
@@ -181,7 +182,7 @@ class WipeStepsTest {
         val before = graph()
         before.identityRepository.state.first { it != IdentityState.Loading }
         before.identityRepository.prepare()
-        assertEquals(true, before.identityRepository.finish("Ruslan", avatar = null))
+        assertEquals(true, before.identityRepository.finish("Alex", avatar = null))
         before.identityRepository.state.filter { it is IdentityState.Ready }.first()
         before.settingsRepository.setTheme(ThemeMode.Dark)
         assertIs<KeyVaultResult.Present<*>>(DefaultKeyVault(secrets).identity())
@@ -203,6 +204,25 @@ class WipeStepsTest {
         // The old graph writes again, as its runtime or a repository scope could after the reset: it is cut off.
         assertFailsWith<CancellationException> { before.settingsRepository.setTheme(ThemeMode.Light) }
         assertEquals(ThemeMode.System, after.settingsRepository.theme.first())
+    }
+
+    /** ADR-006 §5: a kill between the two leaves a database that nobody can read, never the readable one of an identity that is gone. */
+    @Test
+    fun the_key_of_the_database_goes_before_the_identity() = runTest {
+        keys.make()
+        secrets.put("identity", "keys")
+        var keyAtIdentity: ByteArray? = byteArrayOf(1)
+        val store = object : ErasableSecretStore by secrets {
+            override suspend fun erase() {
+                keyAtIdentity = keyOnDisk.key
+                secrets.erase()
+            }
+        }
+
+        steps(store = store).eraseKeys()
+
+        assertNull(keyAtIdentity, "the key was still there when the identity went")
+        assertEquals(emptySet(), secrets.filled())
     }
 
     @Test
@@ -1256,6 +1276,12 @@ internal interface WipeTestGraph : AppGraph, HostAudio, HostPhotos {
 
     @Provides
     fun backgroundWork(): BackgroundWork = BackgroundWork(chosenByUser = true)
+
+    @Provides
+    fun appLanguage(): AppLanguage = object : AppLanguage {
+        override val isChoosable = true
+        override fun open() = Unit
+    }
 
     @Provides
     fun radio(): BleRadio = QuietRadio

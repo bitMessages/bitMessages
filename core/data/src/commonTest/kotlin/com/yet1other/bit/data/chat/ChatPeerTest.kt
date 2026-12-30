@@ -33,6 +33,7 @@ import com.yet1other.bit.domain.chat.ChatSummary
 import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.peer.PeerId
 import com.yet1other.bit.domain.peer.PeerName
+import com.yet1other.bit.domain.live.LiveArea
 import com.yet1other.bit.testing.inMemoryDatabaseDriverFactory
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -47,6 +48,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.flowOf
 
 /** The peer in a chat's row and header (ADR-055), over a real database, on the JVM and on iOS. */
 class ChatPeerTest {
@@ -236,5 +238,6 @@ private fun PeerId.bytes(): ByteArray = value.toBytes()
 
 private object QuietLive : LiveSource {
     override val events: Flow<LiveEvent> = emptyFlow()
+    override val area = flowOf(LiveArea(0, bluetoothOn = null))
     override suspend fun broadcast(message: LiveOutgoing) = false
 }

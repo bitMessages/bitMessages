@@ -110,7 +110,7 @@ class ChatsComponentTest {
     }
 
     private val live = object : LiveAreaRepository {
-        override val area: Flow<LiveArea> = MutableStateFlow(LiveArea(inArea = 0))
+        override val area: Flow<LiveArea> = MutableStateFlow(LiveArea(inArea = 0, bluetoothOn = true))
         override suspend fun chat() = ChatId(77)
     }
 
