@@ -15,18 +15,6 @@ import com.yet1other.bit.messaging.file.deleteLeft
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.first
 
-/** Runs at every start of the app and every few hours after it. */
-internal interface StorageSweep {
-    /** False: the clock jumped, and nothing was removed. The next one is due in an hour then. */
-    suspend fun sweep(nowMs: Long): Boolean
-
-    /**
-     * After a [sweep], when nobody waits for the database: gives its free pages back to the phone, if there are enough
-     * of them.
-     */
-    suspend fun giveBack()
-}
-
 /**
  * Lets photos, voice notes and files go from this phone (ADR-063 §3), for a clear and for a keep period: the rows in
  * small batches, then the files, then the pages of the database. The process may end between any two of them; the next
