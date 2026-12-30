@@ -1,17 +1,17 @@
-package com.yet1other.bit.feature.media
+package com.yet1other.bit.feature.media.main
 
 import com.arkivanov.decompose.Child
 import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.domain.chat.model.ChatId
-import com.yet1other.bit.feature.media.MediaViewerComponent.Bearer
-import com.yet1other.bit.feature.media.MediaViewerComponent.Dialog
-import com.yet1other.bit.feature.media.MediaViewerComponent.Output
-import com.yet1other.bit.feature.media.MediaViewerComponent.Picture
-import com.yet1other.bit.feature.media.MediaViewerComponent.WaitReason
 import com.yet1other.bit.feature.media.dialog.connect.ConnectPhoneComponent
 import com.yet1other.bit.feature.media.dialog.connect.PreviewConnectPhoneComponent
+import com.yet1other.bit.feature.media.main.MediaViewerComponent.Bearer
+import com.yet1other.bit.feature.media.main.MediaViewerComponent.Dialog
+import com.yet1other.bit.feature.media.main.MediaViewerComponent.Output
+import com.yet1other.bit.feature.media.main.MediaViewerComponent.Picture
+import com.yet1other.bit.feature.media.main.MediaViewerComponent.WaitReason
 
 /**
  * For Compose previews and UI tests: IMG_2041.jpg, 18 MB, original quality. [state] picks a frame of Media-states;

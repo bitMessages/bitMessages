@@ -1,4 +1,4 @@
-package com.yet1other.bit.ui.screens.media
+package com.yet1other.bit.ui.screens.media.main
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTransformGestures
@@ -55,14 +55,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
-import com.yet1other.bit.feature.media.MediaViewerComponent
-import com.yet1other.bit.feature.media.MediaViewerComponent.Bearer
-import com.yet1other.bit.feature.media.MediaViewerComponent.Dialog
-import com.yet1other.bit.feature.media.MediaViewerComponent.Model
-import com.yet1other.bit.feature.media.MediaViewerComponent.Picture
-import com.yet1other.bit.feature.media.MediaViewerComponent.State
-import com.yet1other.bit.feature.media.MediaViewerComponent.WaitReason
-import com.yet1other.bit.feature.media.PreviewMediaViewerComponent
+import com.yet1other.bit.feature.media.main.MediaViewerComponent
+import com.yet1other.bit.feature.media.main.MediaViewerComponent.Bearer
+import com.yet1other.bit.feature.media.main.MediaViewerComponent.Dialog
+import com.yet1other.bit.feature.media.main.MediaViewerComponent.Model
+import com.yet1other.bit.feature.media.main.MediaViewerComponent.Picture
+import com.yet1other.bit.feature.media.main.MediaViewerComponent.State
+import com.yet1other.bit.feature.media.main.MediaViewerComponent.WaitReason
+import com.yet1other.bit.feature.media.main.PreviewMediaViewerComponent
 import com.yet1other.bit.resources.AppTheme
 import com.yet1other.bit.resources.AppTokens
 import com.yet1other.bit.resources.IdentityColors
