@@ -1,7 +1,6 @@
 package com.yet1other.bit.data.live
 
 import com.yet1other.bit.domain.live.LiveArea
-import com.yet1other.bit.transport.PeerId
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -34,50 +33,3 @@ interface LiveSource {
 
     suspend fun broadcast(message: LiveOutgoing): Boolean
 }
-
-/**
- * Starts recording the Live area: what the [LiveSource] receives, the left-the-area lines and the retention sweep.
- * Started with the mesh runtime (`DefaultIdentityRepository`), so packets that arrive before any screen asks for the
- * Live area are kept. Subscribed to [LiveSource.events] when it returns. Idempotent.
- */
-interface LiveRecording {
-    fun start()
-}
-
-/**
- * Who sent a Live packet, from their signed ANNOUNCE: [fingerprint] (16 B), the announced nickname and avatar (3 B).
- */
-class LiveSender(val fingerprint: ByteArray, val nickname: String, val avatarSeed: Int? = null)
-
-/** What the mesh reports, in arrival order. */
-sealed interface LiveEvent {
-    /**
-     * Other phones in the area now (phase 1: direct Ready links whose peer announced). [stopped]: the peer not counted
-     * any more because this phone's own mesh stopped; it did not go away.
-     */
-    data class AreaChanged(val inArea: Int, val stopped: PeerId? = null) : LiveEvent
-
-    /** A packet from a peer. */
-    sealed interface Received : LiveEvent {
-        val sender: LiveSender
-    }
-
-    /** A LIVE_MESSAGE: [messageId] (16 B), text (≤ 500 B UTF-8), [replyTo] (16 B or null), the signed send time. */
-    class Message(
-        override val sender: LiveSender,
-        val messageId: ByteArray,
-        val text: String,
-        val replyTo: ByteArray?,
-        val sentAtMs: Long,
-    ) : Received
-
-    /** The first announce from [sender] after they were out of the area ("Alex joined the area"). */
-    class Joined(override val sender: LiveSender) : Received
-}
-
-/** A LIVE_MESSAGE of this phone, to sign and broadcast. */
-class LiveOutgoing(
-    val messageId: ByteArray,
-    val text: String,
-    val replyTo: ByteArray?,
-)
