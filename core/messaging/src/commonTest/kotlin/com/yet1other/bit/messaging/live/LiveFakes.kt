@@ -22,8 +22,12 @@ import com.yet1other.bit.transport.LinkUpEvent
 import com.yet1other.bit.transport.PeerId
 import com.yet1other.bit.transport.SendResult
 import com.yet1other.bit.transport.TrafficClass
+import com.yet1other.bit.transport.link.Link
 import com.yet1other.bit.transport.link.LinkEvent
 import com.yet1other.bit.transport.link.LinkManagerState
+import com.yet1other.bit.transport.link.LinkPhase
+import com.yet1other.bit.transport.link.LinkReducer
+import com.yet1other.bit.transport.radio.RadioDeviceRef
 import com.yet1other.bit.vault.IdentityKeys
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -34,7 +38,7 @@ import kotlin.random.Random
 
 /** Ready links set by the test; records what is sent and delivers what the test injects. */
 internal class FakeLinks(self: PeerId) : LinkManager {
-    override val state = MutableStateFlow(LinkManagerState(self))
+    override val state = MutableStateFlow(LinkManagerState(self, adapterOn = true, adapterChanges = 1))
     override fun offer(event: LinkEvent) = true
     override val links = MutableStateFlow<Map<LinkId, LinkInfo>>(emptyMap())
     private val frames = MutableSharedFlow<InboundFrame>()
@@ -46,10 +50,22 @@ internal class FakeLinks(self: PeerId) : LinkManager {
     val sent = mutableListOf<Pair<LinkId, MeshPacket>>()
 
     fun ready(id: Long, neighbor: PeerId): LinkId = LinkId(id).also { link ->
+        val nonce = List(16) { 1.toByte() }
+        val new = Link(link, RadioDeviceRef.Remote("$id"), LinkRole.Central, LinkPhase.Ready, 180, neighbor, peerNonce = nonce, ownNonce = nonce)
+        state.update { it.copy(links = it.links + (link to new)) }
         links.update { it + (link to LinkInfo(link, LinkRole.Central, Bearer.Gatt, neighbor, maxSegment = 180)) }
     }
 
-    fun gone(link: LinkId) = links.update { it - link }
+    fun gone(link: LinkId) {
+        state.update { it.copy(links = it.links - link) }
+        links.update { it - link }
+    }
+
+    /** As the link manager: with Bluetooth off every link is gone. */
+    fun bluetooth(on: Boolean) {
+        state.update { LinkReducer().reduce(it, LinkEvent.AdapterChanged(on)).state }
+        links.update { if (on) it else emptyMap() }
+    }
 
     suspend fun deliver(link: LinkId, frame: ByteArray) = frames.emit(InboundFrame(link, Channel.Mesh, frame))
 

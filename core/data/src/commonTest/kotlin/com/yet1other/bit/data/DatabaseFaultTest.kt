@@ -16,6 +16,7 @@ import com.yet1other.bit.data.saved.DefaultSavedMessagesRepository
 import com.yet1other.bit.data.settings.DefaultSettingsRepository
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.di.DatabaseDaos
+import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.database.driver.DriverResult
 import com.yet1other.bit.database.message.NewIncoming
 import com.yet1other.bit.domain.chat.ChatMessage
@@ -24,6 +25,7 @@ import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.domain.saved.SavedSummary
 import com.yet1other.bit.domain.settings.AppVersion
 import com.yet1other.bit.domain.storage.NotStoredException
+import com.yet1other.bit.domain.live.LiveArea
 import com.yet1other.bit.testing.inMemoryDatabaseDriverFactory
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -55,7 +57,7 @@ class DatabaseFaultTest {
 
     private class Air : LiveSource {
         override val events = MutableSharedFlow<LiveEvent>(extraBufferCapacity = 16)
-        override val overOthers = flowOf(0)
+        override val area = flowOf(LiveArea(0))
         var sent = 0
         override suspend fun broadcast(message: LiveOutgoing): Boolean {
             sent++
@@ -101,7 +103,7 @@ class DatabaseFaultTest {
         tell(air, hears(1, "lost"))
         assertFailsWith<Exception> { repository.sendText("mine", null) }
         advanceTimeBy(LiveRetention.SWEEP_EVERY_MS * 2) // the sweeps and the marks fail too
-        assertEquals(1, repository.area.first().inArea)
+        assertEquals(1, repository.header(ChatId(1)).first().inArea)
 
         disk.works()
         tell(air, hears(2, "stored"))

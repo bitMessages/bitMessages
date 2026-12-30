@@ -55,6 +55,7 @@ import com.yet1other.bit.domain.settings.ColorPalette
 import com.yet1other.bit.domain.settings.MessageTextSize
 import com.yet1other.bit.domain.settings.ThemeMode
 import com.yet1other.bit.domain.storage.NotStoredException
+import com.yet1other.bit.domain.live.LiveArea
 import com.yet1other.bit.messaging.DeleteMessagesResult
 import com.yet1other.bit.messaging.EditTextResult
 import com.yet1other.bit.messaging.MeshRuntime
@@ -131,7 +132,7 @@ class NotStoredTest {
 
     private object Air : LiveSource {
         override val events = MutableSharedFlow<LiveEvent>()
-        override val overOthers = flowOf(0)
+        override val area = flowOf(LiveArea(0))
         override suspend fun broadcast(message: LiveOutgoing) = true
     }
 

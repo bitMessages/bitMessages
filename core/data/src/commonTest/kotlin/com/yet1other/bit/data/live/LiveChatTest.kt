@@ -49,6 +49,7 @@ import com.yet1other.bit.domain.chat.SetReactionsResult
 import com.yet1other.bit.domain.chat.forwardText
 import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.settings.LiveHistory
+import com.yet1other.bit.domain.live.LiveArea
 import com.yet1other.bit.testing.inMemoryDatabaseDriverFactory
 import com.yet1other.bit.transport.PeerId
 import kotlin.test.assertFailsWith
@@ -87,7 +88,7 @@ class LiveChatTest {
 
     private class Source : LiveSource {
         override val events = MutableSharedFlow<LiveEvent>(extraBufferCapacity = 16)
-        override val overOthers = flowOf(0)
+        override val area = flowOf(LiveArea(0))
         val sent = mutableListOf<LiveOutgoing>()
         var accepts = true
         var takes = 0L
@@ -178,7 +179,6 @@ class LiveChatTest {
             assertEquals(ChatHeader(live, ChatKind.Live, nearby = true, inArea = 2), awaitItem())
         }
         assertEquals(live, area.chat(), "one chat")
-        assertEquals(2, area.area.first().inArea)
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.yet1other.bit.data.live
 
+import com.yet1other.bit.testing.FakeRadio
 import com.yet1other.bit.data.space
 import com.yet1other.bit.data.chat.history.DefaultChatHistoryRepository
 import com.yet1other.bit.data.chat.history.messagesOf
@@ -45,6 +46,7 @@ import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.di.DatabaseDaos
+import com.yet1other.bit.domain.live.LiveArea
 import com.yet1other.bit.database.driver.DriverResult
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.mesh.AnnounceGate
@@ -101,6 +103,7 @@ class LiveTwoPhonesTest {
         val runtime: MeshRuntime,
         val verification: VerificationRepository,
         val people: PeopleRepository,
+        val radio: FakeRadio,
         /** The Live area after the app was started again; [repository] must be closed. */
         val startedAgain: () -> DefaultLiveAreaRepository,
     ) {
@@ -167,7 +170,7 @@ class LiveTwoPhonesTest {
         )
         val people = DefaultPeopleRepository(daos.peers, messaging, dispatchers)
         val history = DefaultChatHistoryRepository(daos.history, daos.messages, messaging, FakeSettingsRepository(), saved, repository, NoGroups, space(), dispatchers)
-        return Phone(repository, keys.fingerprint, chats, history, daos, disk, messaging, verification, people, ::live)
+        return Phone(repository, keys.fingerprint, chats, history, daos, disk, messaging, verification, people, radio, ::live)
     }
 
     private suspend fun TestScope.await(what: String, done: suspend () -> Boolean) {
@@ -289,6 +292,44 @@ class LiveTwoPhonesTest {
             assertEquals(1, a.inArea(), "still counted for 10 s")
             assertEquals(listOf(false, false, true), a.texts().map { it.notSent })
             await("A left the area") { a.inArea() == 0 }
+        } finally {
+            a.repository.close()
+            b.repository.close()
+        }
+    }
+
+    /** Every value a screen gets, over the whole stack: Bluetooth on never stands beside who was near before it went off, and a stop knows nothing. */
+    @Test
+    fun theAreaSaysWhetherBluetoothIsOnAndForgetsWhoWasNearBefore() = runTest(timeout = 2.minutes) {
+        val air = SimAir(backgroundScope, seed = 8) { testScheduler.currentTime }
+        val a = phone("A", "Alex", air, seed = 11)
+        val b = phone("B", "Nino", air, seed = 12)
+        try {
+            val seen = mutableListOf<LiveArea>()
+            backgroundScope.launch { a.repository.area.collect { seen += it } }
+            await("both in the area") { a.inArea() == 1 && b.inArea() == 1 }
+            assertEquals(listOf(LiveArea(0), LiveArea(0, 0, true), LiveArea(1, 0, true)), seen)
+
+            for (offFor in listOf(500L, 30_000L)) {
+                seen.clear()
+                a.radio.setAdapter(false)
+                advanceTimeBy(offFor)
+                a.radio.setAdapter(true)
+                await("back") { a.inArea() == 1 }
+                assertEquals(listOf(LiveArea(0, 0, false), LiveArea(0, 0, true), LiveArea(1, 0, true)), seen, "off for $offFor ms")
+            }
+
+            seen.clear()
+            a.runtime.stop()
+            assertEquals(LiveArea(0), a.repository.area.first(), "when stop returns")
+            a.radio.setAdapter(false)
+            advanceTimeBy(1_000)
+            assertEquals(LiveArea(0), seen.last(), "nobody asks the radio")
+            a.runtime.start()
+            await("off is known") { a.repository.area.first().bluetoothOn == false }
+            assertTrue(seen.none { it.bluetoothOn == true && it.inArea == 0 }, "never said on: $seen")
+            a.radio.setAdapter(true)
+            await("back") { a.inArea() == 1 }
         } finally {
             a.repository.close()
             b.repository.close()
