@@ -40,6 +40,7 @@ import com.yet1other.bit.feature.chat.TestHistory
 import com.yet1other.bit.feature.chat.mapper.toModel
 import com.yet1other.bit.feature.chat.testChatDrafts
 import com.yet1other.bit.feature.chat.testChatPlaces
+import com.yet1other.bit.feature.chat.testNetworks
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -973,7 +974,7 @@ class ChatStoreTest {
         store.accept(ChatStore.Intent.Shown(MessageKey(key), MessageKey(key)))
     }
 
-    private fun storeFor(chat: ChatId): ChatStore = ChatStoreFactory(DefaultStoreFactory(), repository, history, drafts, sender, voices, ChatClearer(history, AppDispatchers()), ChatEditor(repository, AppDispatchers()), ChatOpener(repository, AppDispatchers()), outbox, testChatPlaces(), blocks).create(chat)
+    private fun storeFor(chat: ChatId): ChatStore = ChatStoreFactory(DefaultStoreFactory(), repository, history, drafts, sender, voices, ChatClearer(history, AppDispatchers()), ChatEditor(repository, AppDispatchers()), ChatOpener(repository, AppDispatchers()), outbox, testChatPlaces(), blocks, testNetworks()).create(chat)
 
     @Test
     fun typingFollowsTheComposerAndStopsWhenTheChatLeaves() {

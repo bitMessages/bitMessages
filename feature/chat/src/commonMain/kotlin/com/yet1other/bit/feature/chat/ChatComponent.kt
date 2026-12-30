@@ -312,8 +312,10 @@ interface ChatComponent : BackHandlerOwner {
         val transport: Transport?,
         /** "No peers nearby" banner: nobody is in the area (M3, area counts). */
         val noPeers: Boolean,
-        /** The Live area: other phones in it now, 0 = nobody. Null in every other chat. */
+        /** The Live area: other phones in it now, 0 = nobody. Null in every other chat, and while it is not known. */
         val inArea: Int? = null,
+        /** The Live area: why nobody can be found. Null in every other chat. */
+        val noBluetooth: NoBluetooth? = null,
         /** A group: its header. Null in every other chat. */
         val group: GroupHeader? = null,
         /** More options has something to offer. */
@@ -393,6 +395,9 @@ interface ChatComponent : BackHandlerOwner {
         /** [lastSeen]: "14:20" (M3); null when not known. */
         data class OutOfRange(val lastSeen: String?) : Reach
     }
+
+    /** [Off]: the switch of the phone. [LocationOff]: Android 10 and 11, where scans find nothing without it. */
+    enum class NoBluetooth { Off, NotAllowed, LocationOff }
 
     /** Status icon map: bluetooth, wifi_tethering. */
     enum class Transport { Bluetooth, FastTransfer }
@@ -686,6 +691,8 @@ interface ChatComponent : BackHandlerOwner {
         val removed: Boolean = false,
         /** Nobody is in the Live area: said above the field, which stays on. */
         val nobodyNear: Boolean = false,
+        /** The Live area without Bluetooth: said there in place of [nobodyNear]. */
+        val noBluetooth: NoBluetooth? = null,
         /**
          * One of your messages is edited: [text] is its text, a check mark stands for Send, and there is no mic and no [reply]. The
          * draft waits behind it. Null: the composer is for a new message.
@@ -808,6 +815,9 @@ interface ChatComponent : BackHandlerOwner {
 
         /** Send again: nobody is near now either; the message stays as not sent. */
         data object StillNobodyNear : Notice
+
+        /** As [StillNobodyNear], when nothing is known about people. */
+        data class StillNotSent(val why: NoBluetooth?) : Notice
 
         /** A failed message could not be sent again; it is still there. */
         data object SendAgainFailed : Notice

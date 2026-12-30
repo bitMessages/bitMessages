@@ -43,6 +43,8 @@
     <string name="live_not_sent">Не отправлено</string>
     <!-- After Send again, when nobody takes it either. -->
     <string name="live_still_nobody">Рядом по-прежнему никого. Не отправлено.</string>
+    <!-- 1: home_chip_bluetooth_off, home_chip_bluetooth_not_allowed or home_chip_location_off. -->
+    <string name="live_still_no_bluetooth">%1$s Не отправлено.</string>
     <string name="live_counter_hint">Сообщение в зоне рядом помещается в один пакет.</string>
     <string name="live_counter_hint_over">Слишком длинно для зоны рядом. Сократите текст.</string>
 

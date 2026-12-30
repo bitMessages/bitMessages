@@ -10,6 +10,7 @@ import com.yet1other.bit.domain.chat.ChatEntry
 import com.yet1other.bit.domain.chat.ChatHeader
 import com.yet1other.bit.domain.chat.ChatHistoryRepository
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.ChatPlace
 import com.yet1other.bit.domain.chat.ChatRepository
@@ -45,6 +46,7 @@ internal class ChatStoreFactory(
     private val outbox: OutboxRepository,
     private val places: ChatPlaces,
     private val blocks: BlockRepository,
+    private val networks: LiveNetworks,
 ) {
     fun create(chat: ChatId): ChatStore =
         object : ChatStore, Store<ChatStore.Intent, ChatStore.State, ChatStore.Label> by storeFactory.create(
@@ -90,6 +92,7 @@ internal class ChatStoreFactory(
         private var wentToUnread = false
 
         private var keptJob: Job? = null
+        private var networkJob: Job? = null
         private var searchJob: Job? = null
 
         /** A wave went and the list does not show it yet: a second tap must not send another. */
@@ -146,6 +149,9 @@ internal class ChatStoreFactory(
         private fun onHeader(header: ChatHeader?) {
             val before = state().silent
             dispatch(ChatStore.Msg.HeaderLoaded(header))
+            if (header?.kind == ChatKind.Live && networkJob == null) {
+                networkJob = scope.launch { networks.network.collect { dispatch(ChatStore.Msg.NetworkChanged(it)) } }
+            }
             if (before || !state().silent) return
             typingChanges.trySend(false)
             if (state().editing != null) dispatch(ChatStore.Msg.EditChanged(null))
@@ -693,7 +699,8 @@ internal class ChatStoreFactory(
                         when (chats.sendAgain(chat, key)) {
                             // It moved to the end of the chat.
                             SendResult.Committed -> goToEnd()
-                            SendResult.OutOfArea -> publish(ChatStore.Label.StillNobodyNear)
+                            SendResult.OutOfArea ->
+                                publish(state().run { if (nobodyNear) ChatStore.Label.StillNobodyNear else ChatStore.Label.StillNotSent(network.missing) })
                             // It is not waiting any more: sent by a tap before the list followed, or gone with the history.
                             SendResult.NotAllowed, SendResult.Invalid, SendResult.NoSuchChat -> Unit
                         }
@@ -709,6 +716,7 @@ internal class ChatStoreFactory(
         override fun ChatStore.State.reduce(msg: ChatStore.Msg): ChatStore.State =
             when (msg) {
                 is ChatStore.Msg.HeaderLoaded -> copy(header = msg.header)
+                is ChatStore.Msg.NetworkChanged -> copy(network = msg.network)
                 is ChatStore.Msg.WindowLoaded -> with(msg.window, msg.offset)
                 is ChatStore.Msg.KeptLoaded -> withKept(msg.asked, msg.found)
                 is ChatStore.Msg.Placed -> if (place?.move == msg.move && !lost) copy(place = null) else this
