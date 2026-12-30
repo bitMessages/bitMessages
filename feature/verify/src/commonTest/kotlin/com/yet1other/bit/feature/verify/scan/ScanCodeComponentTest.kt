@@ -1,5 +1,6 @@
 package com.yet1other.bit.feature.verify.scan
 
+import app.cash.turbine.test
 import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.destroy
@@ -24,6 +25,7 @@ import com.yet1other.bit.domain.verify.VerificationRepository
 import com.yet1other.bit.domain.verify.VerifiedPeer
 import com.yet1other.bit.domain.verify.VerifyRequest
 import com.yet1other.bit.feature.verify.PreviewConfirmCodeComponent
+import com.yet1other.bit.feature.verify.scan.ScanCodeComponent.AfterVerified
 import com.yet1other.bit.feature.verify.scan.ScanCodeComponent.Camera
 import com.yet1other.bit.feature.verify.scan.ScanCodeComponent.Output
 import com.yet1other.bit.feature.verify.scan.ScanCodeComponent.ScanResult
@@ -38,6 +40,7 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -105,7 +108,7 @@ class ScanCodeComponentTest {
         Dispatchers.resetMain()
     }
 
-    private fun step() = DefaultScanCodeComponentFactory(ScanCodeStoreFactory(DefaultStoreFactory(), verification, chats))(DefaultComponentContext(lifecycle)) {
+    private fun step(after: AfterVerified = AfterVerified.OpenChat) = DefaultScanCodeComponentFactory(ScanCodeStoreFactory(DefaultStoreFactory(), verification, chats))(DefaultComponentContext(lifecycle), after) {
         outputs += it
     }
 
@@ -154,6 +157,26 @@ class ScanCodeComponentTest {
             assertEquals(ScanCodeComponent.Model(sam.toVerify(), Step.Result(ScanResult.Verified)), component.model.value)
         }
         assertEquals(emptyList(), outputs)
+    }
+
+    @Test
+    fun theResultStaysUntilMessage() = runTest(UnconfinedTestDispatcher()) {
+        val component = step(AfterVerified.ShowResult)
+        component.onMessageClicked()
+        component.onCodeScanned("code")
+        steps.trySend(ScanStep.Verified(sam))
+        assertEquals(ScanCodeComponent.Model(sam.toVerify(), Step.Result(ScanResult.Verified)), component.model.value)
+        assertEquals(emptyList(), outputs)
+
+        component.notSaved.test {
+            chatOf = { throw NotStoredException(IllegalStateException()) }
+            component.onMessageClicked()
+            awaitItem()
+            assertEquals(emptyList(), outputs)
+        }
+        chatOf = { ChatId(7) }
+        component.onMessageClicked()
+        assertEquals(listOf<Output>(Output.OpenChat(ChatId(7))), outputs)
     }
 
     @Test
