@@ -1,0 +1,6 @@
+root = true
+
+# ktfmt (scripts/format.sh) reads the width from here, and so does the IDE.
+[*.{kt,kts}]
+indent_size = 4
+max_line_length = 120
