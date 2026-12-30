@@ -19,7 +19,7 @@
 
 ---
 
-> ⚠️ **Status:** In active development. There is no public beta yet. The app has not been independently security-audited, so do not rely on it for critical safety or high-risk communications.
+> ⚠️ **Status:** In active development. There is no public beta yet. The app has not been independently security-audited, so do not rely on it for critical safety or high-risk communications. How it protects your messages, and what it does not protect: [whitepaper](WHITEPAPER.md).
 
 ## 📱 Screenshots
 
@@ -29,7 +29,7 @@
 
 ## ✨ Features
 
-- 🔐 **End-to-End Encryption:** Private chats are secured with the Noise Protocol (XX pattern using X25519, ChaCha20-Poly1305, and BLAKE2b/SHA-256).
+- 🔐 **End-to-End Encryption:** Private chats are secured with the Noise Protocol (XX pattern using X25519, ChaCha20-Poly1305, and SHA-256). The database on your phone is encrypted with SQLCipher.
 - 🎙️ **Rich Direct Messaging:** Send voice notes, replies, emoji reactions, edit messages, and delete for everyone.
 - 📬 **Store-and-Forward Outbox:** Messages wait safely on your phone and automatically deliver when the recipient is back in Bluetooth range.
 - 📢 **Live Area:** An open broadcast room for everyone nearby — signed for authenticity.
@@ -38,7 +38,6 @@
 
 ## ⚠️ Known Limits
 
-- Local SQLite database encryption is deferred (see [ADR-006](docs/architecture/adr/006-database-encryption-deferred.md)).
 - Peer-to-peer relay through intermediate devices is tested in simulation mode (see [ADR-038](docs/architecture/adr/038-relay-directed-packets.md)).
 - iOS background discovery restrictions are being optimized (see [ADR-059](docs/architecture/adr/059-ios-background.md)).
 - Device address rotation for privacy against nearby listeners is under refinement (see [ADR-018](docs/architecture/adr/018-peer-id-and-announce-privacy.md)).
