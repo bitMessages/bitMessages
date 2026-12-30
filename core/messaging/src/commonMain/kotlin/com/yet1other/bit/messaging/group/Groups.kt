@@ -74,7 +74,9 @@ internal class Groups(
         }
     }
     private val farewells = ArrayList<GroupTexts.Farewell>()
-    private val incoming = Channel<Incoming>(MAILBOX)
+
+    /** What a run that ends had just taken out is undelivered. */
+    private val incoming = Channel<Incoming>(MAILBOX, onUndeliveredElement = ::forget)
 
     val counters: StateFlow<GroupCounters> get() = on.counters
 
@@ -136,7 +138,7 @@ internal class Groups(
     fun attach(run: GroupRun) {
         on.run = run
         // From before the run: their sessions are gone.
-        generateSequence { incoming.tryReceive().getOrNull() }.forEach(::forget)
+        forgetWaiting()
         run.scope.launch { run.mesh.groupPackets.collect { offer(Incoming.Air(it)) } }
         run.scope.launch { for (item in incoming) try {
             take(item)
@@ -164,9 +166,12 @@ internal class Groups(
         on.run = null
         on.able = emptySet()
         on.near = emptySet()
+        forgetWaiting()
         plan(PlanEvent.Clear)
         if (on.epochs.isLoaded) scope.launch { on.tryTurn("store the keys of groups") { on.epochs.flush() } }
     }
+
+    private fun forgetWaiting() = generateSequence { incoming.tryReceive().getOrNull() }.forEach(::forget)
 
     private suspend fun watchSessions(run: GroupRun) {
         // Of the run before.

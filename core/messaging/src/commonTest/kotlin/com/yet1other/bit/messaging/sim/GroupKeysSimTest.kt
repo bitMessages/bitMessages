@@ -1,15 +1,22 @@
 package com.yet1other.bit.messaging.sim
 
 import com.yet1other.bit.crypto.group.ChainKey
+import com.yet1other.bit.crypto.group.GroupChain
 import com.yet1other.bit.database.group.GroupState
 import com.yet1other.bit.domain.group.GroupChangeResult
+import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.group.GroupEpoch
+import com.yet1other.bit.messaging.group.GroupRun
 import com.yet1other.bit.messaging.group.Groups
 import com.yet1other.bit.messaging.inner.GroupPayload
 import com.yet1other.bit.testing.SimAir
 import com.yet1other.bit.transport.PeerId
+import com.yet1other.bit.vault.GroupEpochId
+import com.yet1other.bit.vault.GroupKeyStore
 import com.yet1other.bit.vault.MemberChains
+import com.yet1other.bit.vault.OwnChains
+import com.yet1other.bit.vault.StoredGroupKeys
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -17,9 +24,13 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 
@@ -209,5 +220,101 @@ class GroupKeysSimTest {
         seen.check("left")
         awaitUntil("A reads the last words, which need both keys") { a.runtime.diagnostics().groups.received == before + 1 }
         awaitUntil("and knows") { a.groups.peopleNow(a.group()!!.chat_id).none { it.idx != 0L && it.left_epoch == null } }
+    }
+
+    /** What an epoch was made of goes when it does not come to be. */
+    @Test
+    fun aGroupThatIsNotStoredLeavesNoKey() = runTest(timeout = 3.minutes) {
+        val air = SimAir(backgroundScope, 89) { testScheduler.currentTime }
+        val a = groupNode("A", air, this, 891)
+        val b = groupNode("B", air, this, 892)
+        listOf(a, b).forEach { it.start() }
+        awaitUntil("a session") { b.self in a.invitable() }
+        val drawn = mutableListOf<ByteArray>()
+        a.onDrawn = { if (it.size == 32) drawn += it }
+        for (refused in listOf("INTO group_chat(", "FROM group_chat")) {
+            // The second time the row is there, and reading it back fails.
+            var isWritten = false
+            a.disk.fails = { sql ->
+                if ("INTO group_chat(" in sql) isWritten = true
+                isWritten && refused in sql
+            }
+            assertFailsWith<Exception>(refused) { a.createGroup("Trip", b) }
+            a.disk.works()
+            assertTrue(drawn.isNotEmpty(), refused)
+            drawn.forEach { assertContentEquals(ByteArray(32), it, refused) }
+            drawn.clear()
+        }
+    }
+
+    /** Neither the place that was to be written ahead, nor the keys of an epoch whose rows cannot be read. */
+    @Test
+    fun whatAStoreRefusesLeavesNoKey() = runTest(timeout = 3.minutes) {
+        val air = SimAir(backgroundScope, 91) { testScheduler.currentTime }
+        val a = groupNode("A", air, this, 911)
+        val b = groupNode("B", air, this, 912)
+        group(a, b)
+        a.runtime.stop()
+        runCurrent()
+        val offered = mutableListOf<MemberChains>()
+        val read = mutableListOf<StoredGroupKeys>()
+        val epochs = a.epochsOver(object : GroupKeyStore by a.storedGroupKeys {
+            override suspend fun read(id: GroupEpochId) = a.storedGroupKeys.read(id)?.also { read += it }
+
+            override suspend fun putOwn(id: GroupEpochId, own: OwnChains) {
+                offered += own.chains
+                error("refused")
+            }
+        })
+        a.disk.fails = { "FROM group_member" in it && read.isNotEmpty() }
+        assertFailsWith<Exception> { epochs.load() }
+        a.disk.works()
+        val keys = read.single()
+        assertTrue(keys.own.chains.content.isDestroyed && keys.others.values.all { it.state.isDestroyed })
+        assertContentEquals(ByteArray(32), keys.tagKey)
+
+        epochs.load()
+        val epoch = epochs.open.single()
+        assertFailsWith<NotStoredException> { epochs.take(epoch, GroupChain.Content, 1) }
+        assertTrue(offered.single().content.isDestroyed)
+        assertTrue(!offered.single().state.isDestroyed && !epoch.stored.content.isDestroyed, "those are still in use")
+    }
+
+    /** What waits when a run ends is of sessions that are gone. */
+    @Test
+    fun whatNobodyTookIsZeroedAtTheStopAndAtTheStart() = runTest(timeout = 3.minutes) {
+        val air = SimAir(backgroundScope, 90) { testScheduler.currentTime }
+        val a = groupNode("A", air, this, 901)
+        val b = groupNode("B", air, this, 902)
+        group(a, b)
+        b.runtime.stop()
+        runCurrent()
+        val engine = b.runtime.groups as Groups
+        // Its coroutines never run, so nothing takes the mail.
+        fun deadRun() = GroupRun(b.sessions, b.mesh, MutableStateFlow(emptySet()), CoroutineScope(coroutineContext + Job().also { it.cancel() }))
+        fun invite() = ByteArray(32) { 7 }.also {
+            engine.received(a.self, GroupPayload.Invite(MessageId.of(ByteArray(16)), ByteArray(16), 1, 1, "Camp", 0, it, emptyList(), ByteArray(64), emptySet()))
+        }
+        engine.attach(deadRun())
+        val first = invite()
+        assertContentEquals(ByteArray(32) { 7 }, first, "it waits")
+        engine.attach(deadRun())
+        assertContentEquals(ByteArray(32), first)
+        val second = invite()
+        engine.detach()
+        assertContentEquals(ByteArray(32), second)
+        // And what the run had taken out of the mailbox, and did not get to.
+        val run = Job(backgroundScope.coroutineContext[Job])
+        engine.attach(GroupRun(b.sessions, b.mesh, MutableStateFlow(emptySet()), CoroutineScope(backgroundScope.coroutineContext + run)))
+        runCurrent()
+        val third = invite()
+        run.cancel()
+        assertContentEquals(ByteArray(32) { 7 }, third)
+        runCurrent()
+        assertContentEquals(ByteArray(32), third)
+        engine.detach()
+        b.start()
+        a.say("still a group")
+        awaitUntil("it goes on") { b.groupTexts() == listOf("still a group") }
     }
 }
