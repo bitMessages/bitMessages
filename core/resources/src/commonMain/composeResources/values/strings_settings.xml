@@ -234,7 +234,7 @@
     <string name="storage_files">Files</string>
     <string name="storage_saved">Saved messages</string>
     <string name="storage_saved_summary">Photos, voice and files you saved</string>
-    <string name="storage_stays">%1$s stays: still on the way</string>
+    <string name="storage_stays">%1$s stays: not delivered yet</string>
     <string name="storage_text">Text and keys</string>
     <string name="storage_text_summary">Goes only with the chat itself</string>
     <string name="storage_largest">Largest chats</string>

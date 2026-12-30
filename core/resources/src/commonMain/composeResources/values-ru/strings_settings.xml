@@ -242,7 +242,7 @@
     <string name="storage_files">Файлы</string>
     <string name="storage_saved">Избранное</string>
     <string name="storage_saved_summary">Фото, голосовые и файлы, которые вы сохранили</string>
-    <string name="storage_stays">%1$s останется: ещё в пути</string>
+    <string name="storage_stays">%1$s останется: ещё не доставлено</string>
     <string name="storage_text">Тексты и ключи</string>
     <string name="storage_text_summary">Удаляется только вместе с чатом</string>
     <string name="storage_largest">Самые большие чаты</string>
