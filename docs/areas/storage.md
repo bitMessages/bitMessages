@@ -223,10 +223,20 @@ on an iPhone. Compare again with each new SQLCipher.
 - The view `stored_content` in Storage.sq is the only place that says what may go. The numbers, a clear and the keep period read it, whoever removes in the transaction that removes.
   "Whatever the Outbox shows stays": by the status of the message and by its entries. An own file whose offer never arrived stays (EXPIRED entry): Send again needs it.
 - REMOVED counts as whole for the other phone. A query that asks for `COMPLETE` must be asked whether it means "here" or "came"; the second is `HAD` in MessageDao.
-- `whole_at` is when the content of the peer was whole here, by the clock of this phone. The parts of a photo may come up to 72 h after its message, so the time of the message is
-  too early to count from. Null while it is coming: nothing older is then removed.
-- Order: rows (16 a transaction), files, pages. Everything after the rows may fail or stop: the triggers keep the names in `left_file`, and the sweep of the next start finishes it.
-  Pages are given back 1 MiB at a time; a start does it only from 4 MiB on, since SQLite uses free pages again.
+- `kept_since` is from when a period counts: the later of "whole here" and "read", by the clock of this phone. The parts of a photo may come up to 72 h after its message, so the time
+  of the message is too early to count from. Null while it is coming: nothing older is then removed. A period leaves what is not read (`unread` of the view); a clear takes it.
+- `markReadUpTo` moves `kept_since` of what is read now in its transaction. It asks for those rows first: an UPDATE that matches nothing still makes every open chat read again.
+- `file_message.wanted`: a peer's file was asked for and the user did not stop it. It outlives the end of an offer, unlike the state, so a later offer is fetched by itself again. A new way
+  for the user to stop a file sets it to 0. With the setting "After a tap" a later offer still waits for a tap.
+- Clock: a sweep more than two days after the last one, or before it, removes nothing (`steadySince`, shared with the forgetting of peers). The next one, six hours later, goes by the same clock.
+  So a phone whose app never runs for six hours, and is opened less often than every two days, removes nothing.
+- Order: rows (16 a transaction), files, pages. Everything after the rows may fail or stop: the triggers keep the names in `file_left`, and the next sweep finishes it.
+  `FileStore.delete` answers with the names that are gone; only those leave the list. Pages: only from 4 MiB on unless something was just removed, since SQLite uses free pages again.
+- Giving pages back holds the writer, so it goes in steps of 64 pages with a pause as long as the step, and one minute after the sweep, not in the launch. A page that is in use has to be
+  moved into a gap, and that costs, not the free page.
+  Measured on the emulator with the release build, 540 MB to give back from an encrypted file of 1.1 GB whose other half stays, two writers beside it: 31 s, a step 6 ms (median), 68 ms at
+  most, and the longest wait of a write 68 ms. With steps of 256 pages it was 62 to 67 s and 260 to 780 ms. With nothing left to move it was 4 s.
+- A test that makes the database refuse asserts that it did: a wrong name of a table in the condition passes in silence.
 - The sweep hangs on `DefaultIdentityRepository`, since the recording of the Live area starts only with the mesh. Its loop never ends: a test whose dispatcher is the virtual one hangs
   when the test ends, unless its `StorageSweep` suspends at the last one.
 - The in-memory driver of the tests has no `auto_vacuum`; that the file gets smaller is tested in `StorageDaoTest` (JVM) and `NativeStorageTest` (iOS), for Android in `EncryptionCheck`.
