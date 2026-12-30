@@ -4,7 +4,7 @@
     <!-- Identity card -->
 
     <!-- Rows -->
-    <string name="settings_privacy">Конфиденциальность и безопасность</string>
+    <string name="settings_privacy">Приватность и безопасность</string>
     <string name="settings_notifications">Уведомления</string>
     <string name="settings_network">Сеть</string>
     <string name="settings_chats_media">Чаты и медиа</string>
@@ -32,8 +32,8 @@
     <string name="settings_read_receipts_summary">Если выключить, вы тоже не увидите, когда прочитали ваши</string>
     <string name="settings_typing_indicator">Индикатор набора</string>
     <string name="settings_typing_indicator_summary">Если выключить, вы тоже не увидите, когда вам пишут</string>
-    <string name="settings_blocked">Заблокированные люди</string>
-    <string name="settings_verified_header">Проверенные люди</string>
+    <string name="settings_blocked">Заблокированные</string>
+    <string name="settings_verified_header">Проверенные</string>
     <string name="settings_verified_since">Проверен(а) %1$s</string>
     <string name="settings_verified_body">Вы проверили эти ключи при встрече. Убрать отметку можно в профиле.</string>
     <string name="settings_verified_empty">Пока никто не проверен. Встретьтесь лично и отсканируйте код.</string>
@@ -125,7 +125,7 @@
     <string name="settings_crop_use">Использовать фото</string>
 
     <!-- The QR page: My code and Scan. The two words are the halves of one switch. -->
-    <string name="settings_qr_scan">Сканировать</string>
+    <string name="settings_qr_scan">Сканер</string>
     <string name="settings_qr_scan_title">Сканировать код</string>
     <string name="settings_qr_scan_point">Наведите камеру на код в телефоне друга</string>
     <string name="settings_qr_camera_busy">Возможно, камеру занимает другое приложение. Закройте его и попробуйте снова.</string>

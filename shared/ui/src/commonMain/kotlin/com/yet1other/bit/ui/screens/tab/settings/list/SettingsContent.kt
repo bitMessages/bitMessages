@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row as LayoutRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -23,7 +22,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -308,13 +306,9 @@ private fun nearText(near: Near): String = when (near) {
 @Composable
 private fun Tile(icon: DrawableResource, text: String, onClick: () -> Unit) = DetailsTile(icon, text, label = text, onClick)
 
-/** The value stands at the end; large text puts it under the title. */
 @Composable
 private fun RowItem(row: Row, index: Int, count: Int, isSelected: Boolean, onClick: () -> Unit) {
     val look = row.look
-    val value = row.value()
-    val valueColor = if (row.isProblem) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
-    val under = isLargeText && value != null
     SettingsNavRow(
         index = index,
         count = count,
@@ -324,29 +318,14 @@ private fun RowItem(row: Row, index: Int, count: Int, isSelected: Boolean, onCli
         modifier = Modifier.heightIn(min = 56.dp),
         selected = isSelected,
         leadingContent = { SettingsRowIcon(painterResource(look.icon), look.tone) },
-        supportingContent = when {
-            row == Row.EmergencyWipe -> {
-                { Text(stringResource(Res.string.settings_wipe_summary)) }
-            }
-            under -> {
-                { Text(value.orEmpty(), color = valueColor) }
-            }
-            else -> null
+        value = row.value(),
+        valueColor = if (row.isProblem) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+        supportingContent = if (row == Row.EmergencyWipe) {
+            { Text(stringResource(Res.string.settings_wipe_summary)) }
+        } else {
+            null
         },
-        trailingContent = {
-            LayoutRow(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (value != null && !under) {
-                    Text(
-                        text = value,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = valueColor,
-                        textAlign = TextAlign.End,
-                        modifier = Modifier.widthIn(max = 160.dp),
-                    )
-                }
-                SettingsChevron()
-            }
-        },
+        trailingContent = { SettingsChevron() },
     )
 }
 

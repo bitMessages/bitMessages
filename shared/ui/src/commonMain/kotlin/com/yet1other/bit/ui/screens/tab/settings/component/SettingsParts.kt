@@ -55,6 +55,7 @@ import com.yet1other.bit.resources.settings_month_8
 import com.yet1other.bit.resources.settings_month_9
 import com.yet1other.bit.resources.settings_none
 import com.yet1other.bit.ui.common.GroupedListDefaults
+import com.yet1other.bit.ui.common.TextBesideButton
 import com.yet1other.bit.ui.common.rememberAppMotion
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.DrawableResource
@@ -188,7 +189,8 @@ internal fun SettingsChevron() {
 
 /**
  * A grouped settings row that can show as selected (the open page beside the list on a wide window). Same shapes
- * and colours as GroupedListItem; selected rows take secondary-container.
+ * and colours as GroupedListItem; selected rows take secondary-container. [value] stands at the end, or under a title
+ * that has no room for one line beside it.
  */
 @Composable
 internal fun SettingsNavRow(
@@ -201,8 +203,9 @@ internal fun SettingsNavRow(
     leadingContent: (@Composable () -> Unit)? = null,
     trailingContent: (@Composable () -> Unit)? = null,
     supportingContent: (@Composable () -> Unit)? = null,
-    titleModifier: Modifier = Modifier,
     titleColor: Color = Color.Unspecified,
+    value: String? = null,
+    valueColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
 ) {
     val colors = MaterialTheme.colorScheme
     SegmentedListItem(
@@ -227,7 +230,14 @@ internal fun SettingsNavRow(
             ListItemDefaults.segmentedColors(containerColor = GroupedListDefaults.rowColor)
         },
     ) {
-        Text(title, color = titleColor, modifier = titleModifier)
+        if (value == null) {
+            Text(title, color = titleColor)
+        } else {
+            TextBesideButton(minTextWidth = Dp.Infinity, gapUnder = 0.dp) {
+                Text(title, color = titleColor)
+                Text(value, style = MaterialTheme.typography.bodyMedium, color = valueColor)
+            }
+        }
     }
 }
 
@@ -241,16 +251,8 @@ internal fun CountRow(index: Int, count: Int, icon: DrawableResource, tone: Sett
         onClick = onClick,
         modifier = Modifier.heightIn(min = SettingsRowMinHeight),
         leadingContent = { SettingsRowIcon(painterResource(icon), tone) },
-        trailingContent = {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = if (number > 0) number.toString() else stringResource(Res.string.settings_none),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                SettingsChevron()
-            }
-        },
+        value = if (number > 0) number.toString() else stringResource(Res.string.settings_none),
+        trailingContent = { SettingsChevron() },
     )
 }
 
