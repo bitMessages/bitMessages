@@ -24,6 +24,11 @@ A. Prologue = `"bitmessage/noise/1"` + protocol version. Payload of message 2 an
 only here). Rekey after 24 h or 2^20 messages. Concurrent initiation: lower `PeerId` stays initiator.
 Explicit nonces follow the Noise spec's allowance for application-chosen nonces (as in WireGuard; idea only).
 
+**Amendment 2026-12-30.** The rekey after 24 h starts when the session next sends **or receives**, at a random moment of the following 5 minutes, so that not all
+phones of a mesh shake hands at once. That spread is for the age only: a session in doubt (a lost confirmation, a peer with other keys) starts at once. A peer
+that does not answer keeps the session; nothing is cut off. Old keys, handshake states and opened group keys are overwritten with zeros when they are
+no longer needed; copies inside the crypto providers and those of the garbage collector are out of our reach.
+
 ## Consequences
 - `:core:crypto` uses the CryptoKit provider on iOS and JDK + BouncyCastle on Android; CI runs vectors on both.
 - Every restart costs one handshake per active peer (~3 packets).
