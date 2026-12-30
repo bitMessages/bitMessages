@@ -264,5 +264,7 @@ on an iPhone. Compare again with each new SQLCipher.
   finds it again, or when three checks find nothing and the error stays. `isDamaged` stays true; the app stops the mesh, seals the gate and shows the screen.
 - `quick_check` finds every torn page in use, also a changed letter that breaks no order: SQLCipher refuses the page by its HMAC. A plaintext file with that letter passes it. A free page is not read. An error that passes
   (IOERR, NOMEM, INTERRUPT) comes as a row of the answer with its code, not as an exception: `conditionOf` reads the code, else a busy phone would call its file damaged.
+- Times for a database of 500 MB (2026-12-30): 9.3 to 9.9 s on the Android emulator in the release build, 15.9 s the first time in one of two runs; 1.6 to 1.7 s on the Mac, 3.2 s the first time. `cipher_integrity_check` takes
+  7 s and 1.9 s. The app can write meanwhile (0.5 and 14 ms at most in two runs, median under 0.1 ms, as without the check), and a cancelled check ends in 2 ms. No phone was measured.
 - The check is stopped on Android by a `CancellationSignal`, on iOS by a progress handler that reads a flag. `sqlite3_interrupt` from another thread could meet a connection that is closed already.
 - `header()` opens and closes the file outside SQLite, which drops SQLite's locks of this process: never while the driver is open. `version(key)` goes through SQLite and may be asked then.
