@@ -1,41 +1,35 @@
 package com.yet1other.bit.feature.tab.settings.list.mapper
 
-import com.yet1other.bit.domain.peer.avatarInitial
-import com.yet1other.bit.domain.settings.AboutInfo
+import com.yet1other.bit.domain.device.BluetoothPermission
 import com.yet1other.bit.feature.tab.settings.list.SettingsComponent
+import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.Near
+import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.Notifying
+import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.Row
 import com.yet1other.bit.feature.tab.settings.list.store.SettingsStore
+import com.yet1other.bit.feature.tab.settings.name
 
-/**
- * Only the rows whose dialog or page exists (Privacy, Notifications, Network, Chats and media, Appearance, About); no
- * status yet. The Network page has work in the background alone, so its row needs [choosesBackground].
- */
-internal fun SettingsStore.State.toModel(
-    about: AboutInfo,
-    controlsLockScreenText: Boolean,
-    choosesBackground: Boolean,
-) = SettingsComponent.Model(
-    nickname = identity?.nickname.orEmpty(),
-    initial = avatarInitial(identity?.nickname.orEmpty()),
-    avatar = identity?.avatar,
-    fingerprint = identity?.keys?.fingerprint.orEmpty(),
-    fingerprintOpen = fingerprintOpen,
-    status = null,
-    canShowMyQrCode = identity != null,
-    rows = listOfNotNull(
-        SettingsComponent.Row.Privacy(readReceipts = readReceipts, blocked = blocked, verified = verified),
-        // Groups (M6) and reactions do not notify yet.
-        SettingsComponent.Row.Notifications(
-            messages = notifyMessages && notificationsAllowed,
-            groups = false,
-            reactions = false,
-            textOnLockScreen = textOnLockScreen.takeIf { controlsLockScreenText },
+internal fun SettingsStore.State.toModel(version: String, choosesLanguage: Boolean): SettingsComponent.Model {
+    val near = when (bluetooth) {
+        BluetoothPermission.Granted -> Near.People(area.inArea)
+        BluetoothPermission.LocationOff -> Near.LocationOff
+        BluetoothPermission.NotAsked, BluetoothPermission.Denied -> Near.NoBluetooth
+    }
+    return SettingsComponent.Model(
+        me = identity?.let { SettingsComponent.Me(it.name, it.avatar) },
+        near = near,
+        groups = listOf(
+            listOf(Row.Saved, Row.Archived(archived)),
+            listOf(Row.Notifications(notifying), Row.Privacy(blocked), Row.ChatsAndMedia, Row.Appearance(theme)),
+            listOfNotNull(Row.Network(near.takeIf { it !is Near.People }), Row.Language.takeIf { choosesLanguage }),
+            listOf(Row.About(version)),
+            listOf(Row.EmergencyWipe),
         ),
-        SettingsComponent.Row.Network(bluetoothOn = true, background = backgroundMesh, fastTransfer = null, paired = 0)
-            .takeIf { choosesBackground },
-        // Group history comes with groups (M6), the Outbox period with M4.
-        SettingsComponent.Row.ChatsAndMedia(groupHistory = null, outboxPeriod = null, liveHistory = liveHistory),
-        SettingsComponent.Row.Appearance(theme),
-        SettingsComponent.Row.About(about.version),
-    ),
-    canEmergencyWipe = true,
-)
+    )
+}
+
+private val SettingsStore.State.notifying: Notifying
+    get() = when {
+        !notificationsAllowed -> Notifying.OffInSystem
+        notifyMessages -> Notifying.On
+        else -> Notifying.Off
+    }

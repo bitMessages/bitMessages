@@ -221,6 +221,16 @@ class SettingsPanelComponentTest {
     }
 
     @Test
+    fun savedAndArchivedAreScreensOfChats() {
+        panel()
+
+        settingsOutput!!(SettingsComponent.Output.OpenChat(ChatId(7)))
+        settingsOutput!!(SettingsComponent.Output.OpenArchived)
+
+        assertEquals(listOf(SettingsPanelComponent.Output.OpenChat(ChatId(7)), SettingsPanelComponent.Output.OpenArchived), panelOutputs)
+    }
+
+    @Test
     fun theOpenPagesComeBackAndAStateOfAnOlderVersionOpensTheList() {
         val state = StateKeeperDispatcher()
         panel(state)

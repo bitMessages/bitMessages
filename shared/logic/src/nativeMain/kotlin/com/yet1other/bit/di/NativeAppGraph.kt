@@ -9,6 +9,7 @@ import com.yet1other.bit.domain.settings.AppVersion
 import com.yet1other.bit.domain.wipe.WipeService
 import com.yet1other.bit.feature.chat.photos.PhotoCopies
 import com.yet1other.bit.feature.chat.viewer.PhotoExport
+import com.yet1other.bit.feature.tab.settings.AppLanguage
 import com.yet1other.bit.feature.tab.settings.page.network.BackgroundWork
 import com.yet1other.bit.transport.radio.BleRadio
 import com.yet1other.bit.vault.SecretStore
@@ -39,6 +40,13 @@ internal interface NativeAppGraph : AppGraph {
     /** Not yet (ADR-059). */
     @Provides
     fun backgroundWork(): BackgroundWork = BackgroundWork(chosenByUser = false)
+
+    /** The app's page in Settings has the language on it; it is the one [bluetooth] opens. */
+    @Provides
+    fun appLanguage(bluetooth: BluetoothAccess): AppLanguage = object : AppLanguage {
+        override val isChoosable = true
+        override fun open() = bluetooth.openSettings()
+    }
 
     @DependencyGraph.Factory
     fun interface Factory {

@@ -50,6 +50,7 @@ import com.yet1other.bit.domain.wipe.WipeState
 import com.yet1other.bit.domain.wipe.WipeStep
 import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.di.AndroidChatBindings
+import com.yet1other.bit.feature.tab.settings.AppLanguage
 import com.yet1other.bit.feature.tab.settings.page.network.BackgroundWork
 import com.yet1other.bit.media.di.AndroidFileBindings
 import com.yet1other.bit.media.di.AndroidMediaBindings
@@ -1256,6 +1257,12 @@ internal interface WipeTestGraph : AppGraph, HostAudio, HostPhotos {
 
     @Provides
     fun backgroundWork(): BackgroundWork = BackgroundWork(chosenByUser = true)
+
+    @Provides
+    fun appLanguage(): AppLanguage = object : AppLanguage {
+        override val isChoosable = true
+        override fun open() = Unit
+    }
 
     @Provides
     fun radio(): BleRadio = QuietRadio

@@ -103,6 +103,7 @@ class BarInsetTest {
         override fun openChat(id: ChatId, invited: Boolean) = Unit
         override fun openSearch(id: ChatId) = Unit
         override fun openProfile(chat: ChatId) = Unit
+        override fun openArchived() = Unit
         override val dialogSlot = MutableValue(ChildSlot<Any, LeaveGroupComponent>())
         override val invitationSlot = MutableValue(ChildSlot<Any, InvitationComponent>())
     }

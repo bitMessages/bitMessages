@@ -217,6 +217,11 @@ internal class DefaultChatsPanelComponent(
 
     override fun openProfile(chat: ChatId) = navigate { it.copy(extra = ExtraConfig(chat.value)) }
 
+    override fun openArchived() {
+        if (panels.value.mode == ChildPanelsMode.SINGLE) navigate { it.copy(details = null, extra = null) }
+        list?.onArchivedClicked()
+    }
+
     private fun askToLeave(group: ChatId) {
         list?.onWipeCancelled() // The question covers it.
         dialogs.activate(LeaveConfig(group.value))

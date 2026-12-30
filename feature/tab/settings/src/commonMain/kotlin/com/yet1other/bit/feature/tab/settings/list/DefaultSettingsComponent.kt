@@ -11,35 +11,33 @@ import com.arkivanov.decompose.value.operator.map
 import com.arkivanov.mvikotlin.core.instancekeeper.getStore
 import com.arkivanov.mvikotlin.extensions.coroutines.labels
 import com.yet1other.bit.common.decompose.asValue
-import com.yet1other.bit.domain.device.NotificationAccess
+import com.yet1other.bit.common.decompose.coroutineScope
 import com.yet1other.bit.domain.settings.SettingsRepository
 import com.yet1other.bit.feature.avatar.AvatarPickerComponent
-import com.yet1other.bit.feature.tab.settings.page.profile.EditProfileComponent
-import com.yet1other.bit.feature.tab.settings.page.qr.QrCodeComponent
+import com.yet1other.bit.feature.tab.settings.AppLanguage
 import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.FullPage
 import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.Output
 import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.Page
+import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.Row
 import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.Sheet
 import com.yet1other.bit.feature.tab.settings.list.mapper.toModel
 import com.yet1other.bit.feature.tab.settings.list.store.SettingsStore
 import com.yet1other.bit.feature.tab.settings.list.store.SettingsStoreFactory
-import com.yet1other.bit.feature.tab.settings.page.network.BackgroundWork
+import com.yet1other.bit.feature.tab.settings.page.profile.EditProfileComponent
+import com.yet1other.bit.feature.tab.settings.page.qr.QrCodeComponent
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
-/**
- * The identity card, Privacy and security, Notifications, Network, Chats and media, Appearance and About. The rows the
- * Model leaves out are never clicked, so their intents do nothing here.
- */
 internal class DefaultSettingsComponent(
     componentContext: ComponentContext,
     storeFactory: SettingsStoreFactory,
     private val children: SettingsChildFactories,
     settings: SettingsRepository,
-    notifications: NotificationAccess,
-    backgroundWork: BackgroundWork,
+    private val language: AppLanguage,
     private val onOutput: (Output) -> Unit,
 ) : SettingsComponent, ComponentContext by componentContext {
 
@@ -47,12 +45,18 @@ internal class DefaultSettingsComponent(
     private val sheetNavigation = SlotNavigation<SheetConfig>()
     private val pageNavigation = SlotNavigation<PageConfig>()
 
-    override val model: Value<SettingsComponent.Model> =
-        store.asValue().map { it.toModel(settings.about, notifications.controlsLockScreenText, backgroundWork.chosenByUser) }
+    override val model: Value<SettingsComponent.Model> = store.asValue().map { it.toModel(settings.about.version, language.isChoosable) }
 
-    override val notSaved: Flow<Unit> = store.labels.map { label ->
-        when (label) {
-            SettingsStore.Label.NotSaved -> Unit
+    override val notSaved: Flow<Unit> = store.labels.filter { it == SettingsStore.Label.NotSaved }.map { }
+
+    init {
+        coroutineScope().launch {
+            store.labels.collect { label ->
+                when (label) {
+                    is SettingsStore.Label.OpenChat -> onOutput(Output.OpenChat(label.chat))
+                    SettingsStore.Label.NotSaved -> Unit
+                }
+            }
         }
     }
 
@@ -101,11 +105,11 @@ internal class DefaultSettingsComponent(
         sheetNavigation.dismiss()
     }
 
-    override fun onFingerprintToggled() = store.accept(SettingsStore.Intent.ToggleFingerprint)
-
     override fun onMyQrCodeClicked() = pageNavigation.activate(PageConfig.QrCode(QrCodeComponent.Half.MyCode))
 
-    override fun onEditClicked() = pageNavigation.activate(PageConfig.EditProfile)
+    override fun onScanClicked() = pageNavigation.activate(PageConfig.QrCode(QrCodeComponent.Half.Scan))
+
+    override fun onEditProfileClicked() = pageNavigation.activate(PageConfig.EditProfile)
 
     override fun onAvatarClicked() {
         val identity = store.state.identity ?: return
@@ -113,19 +117,18 @@ internal class DefaultSettingsComponent(
         sheetNavigation.activate(SheetConfig.AvatarPicker(start))
     }
 
-    override fun onPrivacyClicked() = onOutput(Output.OpenPage(Page.Privacy))
-
-    override fun onNotificationsClicked() = onOutput(Output.OpenPage(Page.Notifications))
-
-    override fun onNetworkClicked() = onOutput(Output.OpenPage(Page.Network))
-
-    override fun onChatsAndMediaClicked() = onOutput(Output.OpenPage(Page.ChatsAndMedia))
-
-    override fun onAppearanceClicked() = onOutput(Output.OpenPage(Page.Appearance))
-
-    override fun onAboutClicked() = onOutput(Output.OpenPage(Page.About))
-
-    override fun onEmergencyWipeClicked() = onOutput(Output.EmergencyWipe)
+    override fun onRowClicked(row: Row) = when (row) {
+        Row.Saved -> store.accept(SettingsStore.Intent.OpenSaved)
+        is Row.Archived -> onOutput(Output.OpenArchived)
+        is Row.Notifications -> onOutput(Output.OpenPage(Page.Notifications))
+        is Row.Privacy -> onOutput(Output.OpenPage(Page.Privacy))
+        Row.ChatsAndMedia -> onOutput(Output.OpenPage(Page.ChatsAndMedia))
+        is Row.Appearance -> onOutput(Output.OpenPage(Page.Appearance))
+        is Row.Network -> onOutput(Output.OpenPage(Page.Network))
+        Row.Language -> language.open()
+        is Row.About -> onOutput(Output.OpenPage(Page.About))
+        Row.EmergencyWipe -> onOutput(Output.EmergencyWipe)
+    }
 
     @Serializable
     private sealed interface PageConfig {
@@ -156,9 +159,8 @@ internal class DefaultSettingsComponentFactory(
     private val storeFactory: SettingsStoreFactory,
     private val children: SettingsChildFactories,
     private val settings: SettingsRepository,
-    private val notifications: NotificationAccess,
-    private val backgroundWork: BackgroundWork,
+    private val language: AppLanguage,
 ) : SettingsComponent.Factory {
     override fun invoke(componentContext: ComponentContext, onOutput: (Output) -> Unit): SettingsComponent =
-        DefaultSettingsComponent(componentContext, storeFactory, children, settings, notifications, backgroundWork, onOutput)
+        DefaultSettingsComponent(componentContext, storeFactory, children, settings, language, onOutput)
 }

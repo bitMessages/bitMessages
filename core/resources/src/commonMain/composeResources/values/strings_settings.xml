@@ -221,4 +221,24 @@
     <string name="profile_edit_discard_body">Your name and avatar stay as they were.</string>
     <string name="profile_edit_keep">Keep editing</string>
     <string name="profile_edit_discard">Discard</string>
+
+    <!-- The list: under the name, and the values of the rows. -->
+    <plurals name="settings_near">
+        <item quantity="one">%1$d person near you</item>
+        <item quantity="other">%1$d people near you</item>
+    </plurals>
+    <string name="settings_near_nobody">Nobody near you</string>
+    <string name="settings_no_bluetooth">No access to Bluetooth</string>
+    <string name="settings_location_off">Location is off</string>
+    <string name="settings_archived">Archived chats</string>
+    <string name="settings_on">On</string>
+    <string name="settings_off">Off</string>
+    <string name="settings_off_in_system">Off in the system</string>
+    <plurals name="settings_blocked_value">
+        <item quantity="one">%1$d blocked</item>
+        <item quantity="other">%1$d blocked</item>
+    </plurals>
+    <string name="settings_language">Language</string>
+    <!-- The name of this language in itself. -->
+    <string name="settings_language_name">English</string>
 </resources>

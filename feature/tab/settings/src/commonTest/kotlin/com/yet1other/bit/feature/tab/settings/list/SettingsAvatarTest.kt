@@ -12,30 +12,22 @@ import com.yet1other.bit.domain.identity.IdentityKeysView
 import com.yet1other.bit.domain.identity.IdentityState
 import com.yet1other.bit.domain.identity.MyIdentity
 import com.yet1other.bit.domain.peer.Avatar
-import com.yet1other.bit.domain.settings.AboutInfo
-import com.yet1other.bit.domain.settings.LiveHistory
-import com.yet1other.bit.domain.settings.SettingsRepository
-import com.yet1other.bit.domain.settings.ThemeMode
 import com.yet1other.bit.feature.avatar.AvatarPickerComponent
 import com.yet1other.bit.feature.avatar.PreviewAvatarPickerComponent
+import com.yet1other.bit.feature.tab.settings.AppLanguage
 import com.yet1other.bit.feature.tab.settings.FakeBlocks
+import com.yet1other.bit.feature.tab.settings.FakeBluetooth
+import com.yet1other.bit.feature.tab.settings.FakeChats
 import com.yet1other.bit.feature.tab.settings.FakeIdentity
+import com.yet1other.bit.feature.tab.settings.FakeLiveArea
 import com.yet1other.bit.feature.tab.settings.FakeNotificationAccess
 import com.yet1other.bit.feature.tab.settings.FakeNotificationSettings
-import com.yet1other.bit.feature.tab.settings.FakeVerified
+import com.yet1other.bit.feature.tab.settings.FakeSaved
+import com.yet1other.bit.feature.tab.settings.list.store.SettingsSources
+import com.yet1other.bit.feature.tab.settings.list.store.SettingsStoreFactory
+import com.yet1other.bit.feature.tab.settings.page.appearance.FakeAppearanceSettings
 import com.yet1other.bit.feature.tab.settings.page.profile.EditProfileComponent
 import com.yet1other.bit.feature.tab.settings.page.qr.QrCodeComponent
-import com.yet1other.bit.feature.tab.settings.list.store.SettingsStoreFactory
-import com.yet1other.bit.feature.tab.settings.page.network.BackgroundWork
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -43,6 +35,14 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
 
 /** The avatar picker over Settings: opened from the card, in the component's sheet slot. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -88,7 +88,7 @@ class SettingsAvatarTest {
 
         assertNull(settings.sheetSlot.value.child)
         assertEquals(listOf<Avatar>(Avatar.Emoji(index = 5, color = 27)), identity.stored)
-        assertEquals(Avatar.Emoji(index = 5, color = 27), settings.model.value.avatar)
+        assertEquals(Avatar.Emoji(index = 5, color = 27), settings.model.value.me?.avatar)
     }
 
     @Test
@@ -123,7 +123,7 @@ class SettingsAvatarTest {
 
         settings.onAvatarClicked()
 
-        assertNull(settings.model.value.avatar)
+        assertNull(settings.model.value.me?.avatar)
         assertNull(settings.sheetSlot.value.child)
     }
 
@@ -152,13 +152,18 @@ class SettingsAvatarTest {
 
         assertEquals(1, told)
         assertNull(settings.sheetSlot.value.child)
-        assertEquals(Avatar.Letter(2), settings.model.value.avatar)
+        assertEquals(Avatar.Letter(2), settings.model.value.me?.avatar)
     }
 
     private fun settings(stateKeeper: StateKeeperDispatcher = StateKeeperDispatcher()): SettingsComponent {
-        val access = FakeNotificationAccess()
         val factory = DefaultSettingsComponentFactory(
-            SettingsStoreFactory(DefaultStoreFactory(), identity, Preferences, FakeNotificationSettings(), access, FakeBlocks(), FakeVerified()),
+            SettingsStoreFactory(
+                DefaultStoreFactory(),
+                SettingsSources(
+                    identity, FakeAppearanceSettings(), FakeNotificationSettings(), FakeNotificationAccess(), FakeBluetooth(), FakeLiveArea(), FakeChats(), FakeSaved(),
+                    FakeBlocks(),
+                ),
+            ),
             SettingsChildFactories(
                 qrCode = QrCodeComponent.Factory { _, _, _ -> error("No page here") },
                 editProfile = EditProfileComponent.Factory { _, _ -> error("No page here") },
@@ -168,9 +173,11 @@ class SettingsAvatarTest {
                     PreviewAvatarPickerComponent()
                 },
             ),
-            Preferences,
-            access,
-            BackgroundWork(chosenByUser = true),
+            FakeAppearanceSettings(),
+            object : AppLanguage {
+                override val isChoosable = true
+                override fun open() = Unit
+            },
         )
         val context: ComponentContext = DefaultComponentContext(
             lifecycle = LifecycleRegistry().apply { resume() },
@@ -178,23 +185,5 @@ class SettingsAvatarTest {
             backHandler = back,
         )
         return factory(context) {}
-    }
-
-    private object Preferences : SettingsRepository {
-        override val theme = MutableStateFlow(ThemeMode.System)
-        override suspend fun setTheme(mode: ThemeMode) = Unit
-        override val readReceipts = MutableStateFlow(true)
-        override suspend fun setReadReceipts(on: Boolean) = Unit
-        override val typingIndicator = MutableStateFlow(true)
-        override suspend fun setTypingIndicator(on: Boolean) = Unit
-        override val liveHistory = MutableStateFlow(LiveHistory.ClearOnLeave)
-        override suspend fun setLiveHistory(history: LiveHistory) = Unit
-        override val meshOn = MutableStateFlow(true)
-        override suspend fun setMeshOn(on: Boolean) = Unit
-        override val backgroundMesh = MutableStateFlow(true)
-        override suspend fun setBackgroundMesh(on: Boolean) {
-            backgroundMesh.value = on
-        }
-        override val about = AboutInfo("1.0", 1)
     }
 }

@@ -56,6 +56,9 @@ interface SettingsPanelComponent : BackHandlerOwner {
         /** Message on a profile or after a scan. */
         data class OpenChat(val chat: ChatId) : Output
 
+        /** From the list: the page Archived of Chats. */
+        data object OpenArchived : Output
+
         /** Search on a profile. */
         data class OpenSearch(val chat: ChatId) : Output
     }

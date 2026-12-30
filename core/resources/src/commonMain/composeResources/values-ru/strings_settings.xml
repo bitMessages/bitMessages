@@ -235,4 +235,28 @@
     <string name="profile_edit_discard_body">Имя и аватар останутся прежними.</string>
     <string name="profile_edit_keep">Продолжить</string>
     <string name="profile_edit_discard">Не сохранять</string>
+
+    <!-- The list: under the name, and the values of the rows. -->
+    <plurals name="settings_near">
+        <item quantity="one">Рядом %1$d человек</item>
+        <item quantity="few">Рядом %1$d человека</item>
+        <item quantity="many">Рядом %1$d человек</item>
+        <item quantity="other">Рядом %1$d человека</item>
+    </plurals>
+    <string name="settings_near_nobody">Рядом никого нет</string>
+    <string name="settings_no_bluetooth">Нет доступа к Bluetooth</string>
+    <string name="settings_location_off">Геолокация выключена</string>
+    <string name="settings_archived">Архив</string>
+    <string name="settings_on">Включены</string>
+    <string name="settings_off">Выключены</string>
+    <string name="settings_off_in_system">Выключены в системе</string>
+    <plurals name="settings_blocked_value">
+        <item quantity="one">%1$d заблокирован</item>
+        <item quantity="few">%1$d заблокировано</item>
+        <item quantity="many">%1$d заблокировано</item>
+        <item quantity="other">%1$d заблокировано</item>
+    </plurals>
+    <string name="settings_language">Язык</string>
+    <!-- The name of this language in itself. -->
+    <string name="settings_language_name">Русский</string>
 </resources>
