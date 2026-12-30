@@ -276,5 +276,7 @@ on an iPhone. Compare again with each new SQLCipher.
 - After one I/O error a connection of SQLCipher answers SQLITE_CORRUPT to everything, until it is closed: the codec keeps its error. So an app over a file that is fine can look damaged, and only a new connection helps.
 - Times for a database of 500 MB (2026-12-30): 9.3 to 9.9 s on the Android emulator in the release build, 15.9 s the first time in one of two runs; 1.6 to 1.7 s on the Mac, 3.2 s the first time. `cipher_integrity_check` takes
   7 s and 1.9 s. The app can write meanwhile (0.5 and 14 ms at most in two runs, median under 0.1 ms, as without the check), and a cancelled check ends in 2 ms. No phone was measured.
+- The COMMIT is not refused by a sealed gate: SQLDelight ends a transaction inside the driver, by a function that is not public. `awaitIdle` waits for it instead, through `afterCommit` and `afterRollback` of the
+  transaction, so nothing is written after it. When the COMMIT itself fails neither of them is called; so that wait has a limit of 1 s, and a transaction that hangs for longer can still write.
 - The check is stopped on Android by a `CancellationSignal`, on iOS by a progress handler that reads a flag. `sqlite3_interrupt` from another thread could meet a connection that is closed already.
 - `header()` opens and closes the file outside SQLite, which drops SQLite's locks of this process: never while the driver is open. `version(key)` goes through SQLite and may be asked then.
