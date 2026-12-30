@@ -131,8 +131,7 @@ interface ChatsComponent : BackHandlerOwner {
     )
 
     /**
-     * [On]: the mesh can run. [Off]: the Bluetooth adapter is off (the design's error state; the domain cannot tell
-     * this yet). [NotAllowed]: the Bluetooth permission is refused. [LocationOff]: Android 10 and 11 with location
+     * [On]: the mesh can run. [Off]: Bluetooth is switched off on the phone; only the user can turn it on. [NotAllowed]: the Bluetooth permission is refused. [LocationOff]: Android 10 and 11 with location
      * services off, so scans find nothing.
      */
     enum class Bluetooth { On, Off, NotAllowed, LocationOff }

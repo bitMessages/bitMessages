@@ -107,7 +107,6 @@ import com.yet1other.bit.resources.home_archived_label
 import com.yet1other.bit.resources.home_bt_denied_action
 import com.yet1other.bit.resources.home_bt_denied_body
 import com.yet1other.bit.resources.home_bt_denied_title
-import com.yet1other.bit.resources.home_bt_off_action
 import com.yet1other.bit.resources.home_bt_off_body
 import com.yet1other.bit.resources.home_bt_off_title
 import com.yet1other.bit.resources.home_cancel_selection
@@ -622,8 +621,9 @@ private fun BluetoothCard(bluetooth: Bluetooth, onAction: () -> Unit) {
             icon = Res.drawable.ic_bluetooth_disabled,
             title = Res.string.home_bt_off_title,
             body = Res.string.home_bt_off_body,
-            action = Res.string.home_bt_off_action,
-            actionIcon = Res.drawable.ic_bluetooth,
+            // The app cannot turn it on, so there is no button.
+            action = null,
+            actionIcon = null,
         )
         Bluetooth.NotAllowed -> CardText(
             icon = Res.drawable.ic_bluetooth_disabled,
@@ -676,7 +676,7 @@ private fun BluetoothCard(bluetooth: Bluetooth, onAction: () -> Unit) {
                         color = colors.onSurfaceVariant,
                     )
                 }
-                Button(
+                if (card.action != null) Button(
                     onClick = onAction,
                     modifier = Modifier.padding(top = AppTokens.Spacing.space100),
                     contentPadding = ButtonDefaults.SmallContentPadding,
@@ -701,7 +701,7 @@ private class CardText(
     val icon: DrawableResource,
     val title: StringResource,
     val body: StringResource,
-    val action: StringResource,
+    val action: StringResource?,
     val actionIcon: DrawableResource?,
 )
 

@@ -33,8 +33,7 @@
 
     <!-- The card above the list when the mesh cannot run. -->
     <string name="home_bt_off_title">Bluetooth is off</string>
-    <string name="home_bt_off_body">The app cannot find peers or send messages without Bluetooth.</string>
-    <string name="home_bt_off_action">Turn on Bluetooth</string>
+    <string name="home_bt_off_body">Turn it on in the phone’s settings. Without it the app cannot find people or send messages.</string>
     <string name="home_bt_denied_title">Bluetooth is not allowed</string>
     <string name="home_bt_denied_body">Allow Bluetooth so the app can find peers and send messages.</string>
     <string name="home_bt_denied_action">Allow Bluetooth</string>
