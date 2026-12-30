@@ -328,6 +328,27 @@
   make a stored change look refused.
 - 2026-12-27: `PeerCapabilities.GROUPS` is in `SUPPORTED` since this branch; before it tests of groups needed `groupNode`. A wrapped `MeshRouter` must override both `sendDirected`: the one without `via` does not
   go through the other, and a count over one of them alone is always 0.
+- 2026-12-30 (keys in memory): who holds a key destroys it. A `PeerSession` has `dropInitiating`, `dropResponses`, `dropPrevious` and `destroy`; never set one of these fields to null or clear `responding` by hand.
+  A copy of a handshake owns its secrets, a finished or failed one has none. `KeyWatch` in `TestMesh.kt` finds both mistakes, a key left and a key destroyed too early: call `assertNoOldKeys()` when nothing runs.
+- 2026-12-30 (keys in memory): the ephemeral `KeyPair` that `writeMessage` gets belongs to the handshake and is zeroed by it. A test that uses one twice needs two.
+- 2026-12-30 (groups): a `ChainKey` is in one place only; `at(counter)` gives a copy also for its own counter. `GroupEpochs.take` gives keys that the caller destroys (`used`), `move` and `ownFrom` take the new key and destroy
+  the old one. Work outside a turn needs a copy (`GroupTexts.jump`). A destroyed one throws, and so do `tagKey` and `headKey` of a destroyed epoch, so a mistake is a failed turn and never a text under a key of zeros.
+- 2026-12-30 (groups): the keys of groups are in the memory only while the mesh runs. `Groups.detach` stores what moved and releases the epochs, and the next turn reads them again; a turn while the mesh is off
+  (a text, a group made or left) reads them for itself and releases them at its end. Such a turn writes nothing ahead (`writesAhead`): a load starts the own chain at the stored place, so 16 counters a text would go, and `withdraw` could not hold a deleted text back after 64 of them
+  (`MAX_SKIPPED`). The stored place only ever moves forward and is behind each key that is given out. A stop of the mesh still skips up to 15 counters once, as a restart of the app does.
+  What stays between two runs are the two keys of a `Farewell`, for the last words of a group that was left: a stop after the seal of a wipe destroys them, also when the mesh was off already.
+- 2026-12-30 (groups): an invitation or update has the epoch's key in three places: the opened bytes (zeroed by the inbox, `GroupPayload.forget`), the payload (`forgetKey`, by `Groups` for each one it takes, refuses or drops)
+  and the buffers of kotlinx.io, which go back to a pool with their content. So the key never goes through them: `GroupPayload.apart` cuts it out before decoding, and `encode` puts it in at the end. A new payload with a key needs all three.
+  Who reads `SessionLayer.received` beside the inbox sees zeros there. `tagKey` and `headKey` go with their epoch; `Farewell` has copies.
+- 2026-12-30: not zeroed, and not possible here: key objects and copies inside the crypto providers, arrays that the garbage collector moved, and the hex texts of the key store.
+  What came in the buffer of `SessionLayer.received` and was not read when the run ended is not zeroed either. The identity key stays for the whole process.
+  When the process scope of the groups is cancelled, nothing destroys the keys of its epochs any more; the app cancels it only by ending the process.
+- 2026-12-30 (rekey): a session with keys of 24 h starts a handshake when it sends or receives, drawn over 5 minutes (`rekeySoon`), and after a failure not before the pause of a retry. A new link starts it at once.
+  A session whose peer never answers goes on with the old keys, for as long as that lasts: 30 to 50 tries an hour. A session on which nothing goes or comes keeps its old keys until it ends.
+  It is different when the peer took our message 3 and its confirmation was lost: after `PREVIOUS_KEYS_MS` it opens nothing under the old keys. The initiator cannot see that, only that nothing confirmed its handshake
+  (`unsure`, until there is a new session), so it draws no lot then and starts at once. While nothing gets through it tries every 20 s, 180 times an hour, as before the lot. An unreadable packet is no sign of other keys: anybody can send one.
+  Test a rekey with a real lot too: under `NO_JITTER` it is 0 and hides every wait.
+- 2026-12-30: a timer that fired is an event in the mailbox, and what it was for may be replaced before its turn. Its handler checks the time of what is there now (`previousUntilMs`, `lateUntilMs`).
 
 ## Open items
 - When a duplicate link closes, one phone can see no Ready link for some ms. It resets its session, the other one keeps

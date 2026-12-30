@@ -17,20 +17,28 @@ enum class GroupChain(val code: Int, internal val label: String) {
 
 /**
  * What the 32 random bytes of an epoch give (§2, HKDF-SHA256). [tagKey] and [headKey] stay for the epoch; the first chain keys are taken once
- * for each member, and then this object and the epoch's key go. [keyCheck] is public: the creator signs it with the list.
+ * for each member, and then this object is [destroy]ed and the epoch's key goes. [keyCheck] is public: the creator signs it with the list.
  */
 class GroupEpochKeys private constructor(private val prk: ByteArray) {
+    private var isDestroyed = false
     val tagKey: ByteArray = expand("tag".encodeToByteArray())
     val headKey: ByteArray = expand("head".encodeToByteArray())
     val keyCheck: ByteArray = expand("check".encodeToByteArray()).copyOf(KEY_CHECK_SIZE)
 
     fun firstKey(chain: GroupChain, index: Int, fingerprint: ByteArray): ChainKey {
+        check(!isDestroyed) { "destroyed" }
         require(index in 0..MAX_INDEX && fingerprint.size == FINGERPRINT_SIZE)
         return ChainKey(1, expand(chain.label.encodeToByteArray() + index.toByte() + fingerprint))
     }
 
     /** One block of HKDF-Expand. */
     private fun expand(info: ByteArray): ByteArray = Sha256.hmac(prk, info + 1)
+
+    /** Zeroes what every key of the epoch comes from. [tagKey] and [headKey] stay: the epoch uses them. */
+    fun destroy() {
+        isDestroyed = true
+        prk.fill(0)
+    }
 
     override fun toString(): String = "GroupEpochKeys(***)"
 
@@ -48,24 +56,51 @@ class GroupEpochKeys private constructor(private val prk: ByteArray) {
     }
 }
 
-/** The key of a chain at [counter], 1 for the first message. Each step forgets the one before: nobody computes back from it. */
+/**
+ * The key of a chain at [counter], 1 for the first message. Nobody computes back from a step to the one before; so the one before must go, by [destroy].
+ * No two keys share an array, and a destroyed one throws when it is used: zeros must never encrypt.
+ */
 class ChainKey(val counter: Long, private val key: ByteArray) {
+    var isDestroyed = false
+        private set
+
     init {
         require(key.size == GroupEpochKeys.KEY_SIZE && counter in 1..MAX_COUNTER)
     }
 
-    /** The key at a later [counter]; [counter] itself gives this one. The caller bounds the steps. */
+    /** The key at a later [counter]; [counter] itself gives a copy of this one. The caller bounds the steps. */
     fun at(counter: Long): ChainKey {
         require(counter >= this.counter)
-        var at = key
-        for (step in this.counter until counter) at = Sha256.hmac(at, NEXT)
+        var at = encoded()
+        for (step in this.counter until counter) {
+            val next = Sha256.hmac(at, NEXT)
+            at.fill(0)
+            at = next
+        }
         return ChainKey(counter, at)
     }
 
-    internal fun messageKey(): ByteArray = Sha256.hmac(key, MESSAGE)
+    /** The key of the message, for [use] only. */
+    internal fun <T> withMessageKey(use: (ByteArray) -> T): T {
+        check(!isDestroyed) { "destroyed" }
+        val message = Sha256.hmac(key, MESSAGE)
+        try {
+            return use(message)
+        } finally {
+            message.fill(0)
+        }
+    }
 
     /** For the key store. */
-    fun encoded(): ByteArray = key.copyOf()
+    fun encoded(): ByteArray {
+        check(!isDestroyed) { "destroyed" }
+        return key.copyOf()
+    }
+
+    fun destroy() {
+        isDestroyed = true
+        key.fill(0)
+    }
 
     override fun toString(): String = "ChainKey(***)"
 
@@ -87,11 +122,11 @@ class GroupSender(groupId: ByteArray, epoch: Long, index: Int, fingerprint: Byte
     private val idStart = "bitmessage/group-id/1".encodeToByteArray() + groupId + int(epoch) + fingerprint
 
     fun seal(chain: GroupChain, key: ChainKey, plaintext: ByteArray): ByteArray =
-        ChaChaPoly.seal(key.messageKey(), noiseNonce(key.counter), start + chain.code.toByte() + int(key.counter), plaintext)
+        key.withMessageKey { ChaChaPoly.seal(it, noiseNonce(key.counter), start + chain.code.toByte() + int(key.counter), plaintext) }
 
     /** Null when it does not open. */
     fun open(chain: GroupChain, key: ChainKey, ciphertext: ByteArray): ByteArray? =
-        ChaChaPoly.open(key.messageKey(), noiseNonce(key.counter), start + chain.code.toByte() + int(key.counter), ciphertext)
+        key.withMessageKey { ChaChaPoly.open(it, noiseNonce(key.counter), start + chain.code.toByte() + int(key.counter), ciphertext) }
 
     /** The id of the message whose first part has [counter]: the same on every phone, and nobody can take another one's. */
     fun messageId(counter: Long): ByteArray = Sha256.hash(idStart + int(counter)).copyOf(MESSAGE_ID_SIZE)

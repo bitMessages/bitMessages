@@ -93,22 +93,3 @@ internal class DefaultDatabaseKeyStore(
         private const val TAG = "Vault"
     }
 }
-
-/**
- * The key step of the wipe (§6.6): the key of the database first, then the identity and the keys of the groups, each with the platform key behind it. Both are
- * tried, and the first refusal is thrown at the end; done again it goes on with what is left. After a kill in between the database cannot be read any more,
- * and a key that is [DatabaseKeyState.Absent] beside its file says so: the copy of Saved messages was made before this step and must not be made again
- * (ADR-006 §5). That copy is in a store of its own, which this step never touches (ADR-052).
- */
-suspend fun eraseKeys(database: DatabaseKeyStore, secrets: ErasableSecretStore) {
-    val refused = try {
-        database.erase()
-        null
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        e
-    }
-    secrets.erase()
-    refused?.let { throw it }
-}

@@ -95,15 +95,34 @@ internal class GroupContext(
      */
     suspend fun <T> turn(work: suspend () -> T): T = scope.async {
         lock.withLock {
+            epochs.writesAhead = run != null
             epochs.load()
             try {
                 work()
             } finally {
                 if (counters.value.broken != epochs.broken) count { it.copy(broken = epochs.broken) }
                 if (epochs.isBehind) soon(GroupJob.CatchUp, 0)
+                if (run == null) putDown()
             }
         }
     }.await()
+
+    /** After the last turn of a run, as after each one while the mesh is off: the keys are only in the key store. False: the database is sealed for a wipe. */
+    suspend fun rest(): Boolean = scope.async { lock.withLock { putDown() } }.await()
+
+    private suspend fun putDown(): Boolean = try {
+        databaseCall("store the keys of groups", onFailure = { count { it.copy(failures = it.failures + 1) } }) {
+            rows.isGroup(0)
+            if (epochs.isLoaded) epochs.flush()
+        }
+        true
+    } catch (_: CancellationException) {
+        currentCoroutineContext().ensureActive()
+        false
+    } finally {
+        // Not when the next run began meanwhile.
+        if (run == null) epochs.release()
+    }
 
     /** A [turn] nobody waits for. False: it was refused, and logged. */
     suspend fun tryTurn(operation: String, work: suspend () -> Unit): Boolean =
@@ -172,7 +191,8 @@ internal class GroupContext(
         val session = run.session
         // An older app would drop it, and ask for nothing.
         if (payload is GroupPayload && peer in session.established.value && peer !in able) return SessionSendResult.NoRoute
-        return send(run, peer, InnerPayload.encode(payload))
+        val bytes = InnerPayload.encode(payload)
+        return send(run, peer, bytes).also { GroupPayload.forget(bytes) }
     }
 
     private companion object {

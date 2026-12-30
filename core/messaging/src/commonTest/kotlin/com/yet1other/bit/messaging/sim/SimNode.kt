@@ -49,6 +49,7 @@ import com.yet1other.bit.messaging.SendVoiceResult
 import com.yet1other.bit.messaging.SetReactionsResult
 import com.yet1other.bit.messaging.VoiceNote
 import com.yet1other.bit.messaging.group.GroupEpochs
+import com.yet1other.bit.messaging.group.Groups
 import com.yet1other.bit.messaging.inner.InnerPayload
 import com.yet1other.bit.messaging.lastOfPeer
 import com.yet1other.bit.messaging.messagesOf
@@ -69,6 +70,7 @@ import com.yet1other.bit.transport.link.DefaultLinkManager
 import com.yet1other.bit.transport.radio.BleRadio
 import com.yet1other.bit.vault.DefaultGroupKeyStore
 import com.yet1other.bit.vault.DefaultKeyVault
+import com.yet1other.bit.vault.GroupKeyStore
 import com.yet1other.bit.vault.IdentityKeys
 import com.yet1other.bit.vault.KeyVault
 import com.yet1other.bit.vault.KeyVaultResult
@@ -135,7 +137,10 @@ class SimNode(
     private val messageRows = wrapMessages(daos.messages)
     private val groupRows = wrapGroups(daos.groups)
     private val random = Random(seed)
-    private val bytes = RandomBytes { random.nextBytes(it) }
+    private val bytes = RandomBytes { random.nextBytes(it).also(onDrawn) }
+
+    /** Sees every random array of this phone, not a copy: to look at what became of a key. */
+    internal var onDrawn: (ByteArray) -> Unit = {}
 
     /** The link manager draws from its own source: what the radio draws more or less must not move the seeds of everything above it. */
     private val linkRandom = Random(seed xor 0x4C494E4B)
@@ -466,7 +471,14 @@ class SimNode(
         private set
 
     /** The groups as the engine of this phone reads them at a start: to look inside, or to say what the engine never would. */
-    internal suspend fun epochs() = GroupEpochs(daos.groups, DefaultGroupKeyStore(store), vault).also { it.load() }
+    internal suspend fun epochs() = epochsOver(groupKeys).also { it.load() }
+
+    internal fun epochsOver(keys: GroupKeyStore) = GroupEpochs(daos.groups, keys, vault)
+
+    internal val storedGroupKeys: GroupKeyStore get() = groupKeys
+
+    /** The same as the engine holds them. */
+    internal suspend fun engineEpochs() = (runtime.groups as Groups).open()
 
     internal fun sql(statement: String) = driver.execute(null, statement, 0).value
 
