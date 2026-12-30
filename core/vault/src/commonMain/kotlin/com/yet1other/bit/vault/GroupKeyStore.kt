@@ -20,6 +20,11 @@ data class GroupEpochId(val groupId: String, val epoch: Long) {
 
 /** Where both chains of a member stand. */
 class MemberChains(val content: ChainKey, val state: ChainKey) {
+    fun destroy() {
+        content.destroy()
+        state.destroy()
+    }
+
     override fun toString(): String = "MemberChains(***)"
 }
 
@@ -32,6 +37,13 @@ class OwnChains(val chains: MemberChains, val epochKey: ByteArray? = null) {
 }
 
 class StoredGroupKeys(val tagKey: ByteArray, val headKey: ByteArray, val own: OwnChains, val others: Map<Int, MemberChains>) {
+    /** Zeroes the chains and the epoch's key: for keys that nobody took over. */
+    fun destroy() {
+        own.chains.destroy()
+        own.epochKey?.fill(0)
+        others.values.forEach(MemberChains::destroy)
+    }
+
     override fun toString(): String = "StoredGroupKeys(***)"
 }
 

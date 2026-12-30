@@ -78,6 +78,9 @@ internal class Groups(
 
     val counters: StateFlow<GroupCounters> get() = on.counters
 
+    /** The epochs in the memory of this engine, for tests. */
+    internal suspend fun open(): List<GroupEpoch> = on.turn { on.epochs.open }
+
     // --- the plan ----------------------------------------------------------------------------------------
 
     private suspend fun plan(event: PlanEvent) {

@@ -49,6 +49,7 @@ import com.yet1other.bit.messaging.SendVoiceResult
 import com.yet1other.bit.messaging.SetReactionsResult
 import com.yet1other.bit.messaging.VoiceNote
 import com.yet1other.bit.messaging.group.GroupEpochs
+import com.yet1other.bit.messaging.group.Groups
 import com.yet1other.bit.messaging.inner.InnerPayload
 import com.yet1other.bit.messaging.lastOfPeer
 import com.yet1other.bit.messaging.messagesOf
@@ -467,6 +468,9 @@ class SimNode(
 
     /** The groups as the engine of this phone reads them at a start: to look inside, or to say what the engine never would. */
     internal suspend fun epochs() = GroupEpochs(daos.groups, DefaultGroupKeyStore(store), vault).also { it.load() }
+
+    /** The same as the engine holds them. */
+    internal suspend fun engineEpochs() = (runtime.groups as Groups).open()
 
     internal fun sql(statement: String) = driver.execute(null, statement, 0).value
 

@@ -70,14 +70,15 @@ internal class GroupTexts(
      * of them is anywhere. When it throws, it may have written them all the same: they are never used again.
      */
     suspend fun write(epoch: GroupEpoch, count: Int, inner: (skipped: Int) -> List<ByteArray>, store: suspend (List<NewGroupPacket>) -> Boolean): Boolean {
-        val before = epoch.own
-        return unlessItThrows {
-            val keys = epochs.take(epoch, GroupChain.Content, count)
+        val before = epoch.own.content.let { it.at(it.counter) }
+        var isBack = false
+        return unlessItThrows({ if (!isBack) before.destroy() }) {
             // Else a deleted text could not be held back: that one of these was given to a link is written before it is.
             val isNear = isNear()
-            val packets = seal(epoch, keys, inner(skipped(epoch, keys.first())), isNear)
+            val packets = epochs.take(epoch, GroupChain.Content, count).used { keys -> seal(epoch, keys, inner(skipped(epoch, keys.first())), isNear) }
             if (!store(packets)) {
-                epoch.own = before
+                epochs.ownFrom(epoch, GroupChain.Content, before)
+                isBack = true
                 return@unlessItThrows false
             }
             epoch.lastOwn = packets.last().counter
@@ -89,12 +90,20 @@ internal class GroupTexts(
         }
     }
 
-    private suspend fun <T> unlessItThrows(change: suspend () -> T): T {
+    /** The keys go after [use]. */
+    private inline fun <T> List<ChainKey>.used(use: (List<ChainKey>) -> T): T = try {
+        use(this)
+    } finally {
+        forEach(ChainKey::destroy)
+    }
+
+    private suspend fun <T> unlessItThrows(atTheEnd: () -> Unit = {}, change: suspend () -> T): T {
         var isDone = false
         try {
             return change().also { isDone = true }
         } finally {
             if (!isDone) epochs.readAgain()
+            atTheEnd()
         }
     }
 
@@ -141,16 +150,18 @@ internal class GroupTexts(
         if (epoch.own.content.counter + GroupEpochs.AHEAD - from > GroupInner.MAX_SKIPPED) return null
         val stay = texts.filter { it.message_id.toHex() !in names }
         if (stay.isEmpty()) return Withdrawn(epoch.epoch, epoch.me, from, emptyList(), emptyList())
-        val keys = ArrayDeque(epochs.take(epoch, GroupChain.Content, stay.sumOf { it.parts.toInt() }))
         val sender = epoch.people.getValue(epoch.me).sender
         val renumbered = LinkedHashMap<String, Renumbered>()
-        val packets = stay.flatMapIndexed { i, text ->
-            val own = List(text.parts.toInt()) { keys.removeFirst() }
-            val replyTo = text.reply_to?.let { renumbered[it.toHex()]?.newId ?: it }
-            val first = own.first().counter
-            renumbered[text.message_id.toHex()] = Renumbered(text.message_id, sender.messageId(first), first)
-            val skipped = if (i == 0) (first - from).toInt() else 0
-            seal(epoch, own, GroupInner.text(text.body, text.sent_at, replyTo, skipped), tried = false)
+        val packets = epochs.take(epoch, GroupChain.Content, stay.sumOf { it.parts.toInt() }).used { all ->
+            val keys = ArrayDeque(all)
+            stay.flatMapIndexed { i, text ->
+                val own = List(text.parts.toInt()) { keys.removeFirst() }
+                val replyTo = text.reply_to?.let { renumbered[it.toHex()]?.newId ?: it }
+                val first = own.first().counter
+                renumbered[text.message_id.toHex()] = Renumbered(text.message_id, sender.messageId(first), first)
+                val skipped = if (i == 0) (first - from).toInt() else 0
+                seal(epoch, own, GroupInner.text(text.body, text.sent_at, replyTo, skipped), tried = false)
+            }
         }
         return Withdrawn(epoch.epoch, epoch.me, from, packets, renumbered.values.toList())
     }
@@ -194,9 +205,10 @@ internal class GroupTexts(
 
     suspend fun farewell(group: GroupNow): Farewell? {
         val epoch = epochs.current(group)?.takeIf { group.isMember } ?: return null
-        val key = epochs.take(epoch, GroupChain.Content, 1).single()
-        val inner = GroupInner.encode(GroupInner.Left(on.wall.nowEpochMs(), skipped(epoch, key)))
-        return Farewell(epoch.tagKey, epoch.headKey, key.counter, epoch.people.getValue(epoch.me).sender.seal(GroupChain.Content, key, GroupPadding.pad(inner)))
+        return epochs.take(epoch, GroupChain.Content, 1).used { (key) ->
+            val inner = GroupInner.encode(GroupInner.Left(on.wall.nowEpochMs(), skipped(epoch, key)))
+            Farewell(epoch.tagKey, epoch.headKey, key.counter, epoch.people.getValue(epoch.me).sender.seal(GroupChain.Content, key, GroupPadding.pad(inner)))
+        }
     }
 
     // --- repeats -----------------------------------------------------------------------------------------
@@ -275,9 +287,10 @@ internal class GroupTexts(
         // Not in the turn that moved the other chain: that is enough of hashing for one.
         if (epoch.isStateBehind) epochs.skipTo(epoch, GroupChain.State, epoch.own.state.counter + MAX_RAISE)
         epoch.isStateBehind = false
-        val key = epochs.take(epoch, GroupChain.State, 1).single()
-        val ciphertext = epoch.people.getValue(epoch.me).sender.seal(GroupChain.State, key, GroupPadding.pad(GroupInner.encode(GroupInner.Have(counters.toList().sortedBy { it.first }.toMap()))))
-        if (on.say(epoch.tagKey, epoch.headKey, GroupChain.State, key.counter, ciphertext) is BroadcastResult.Sent) {
+        val (counter, ciphertext) = epochs.take(epoch, GroupChain.State, 1).used { (key) ->
+            key.counter to epoch.people.getValue(epoch.me).sender.seal(GroupChain.State, key, GroupPadding.pad(GroupInner.encode(GroupInner.Have(counters.toList().sortedBy { it.first }.toMap()))))
+        }
+        if (on.say(epoch.tagKey, epoch.headKey, GroupChain.State, counter, ciphertext) is BroadcastResult.Sent) {
             on.count { it.copy(haves = it.haves + 1) }
             epoch.saysFloor = false
         }
@@ -363,6 +376,14 @@ internal class GroupTexts(
                 return false
             }
         }
+        return listOf(key).used { opened(group, epoch, mate, index, chain, head, key, packet, frame, isJump = jumped != null) }
+    }
+
+    /** What [take] does with the [key] of the message. */
+    private suspend fun opened(
+        group: GroupNow, epoch: GroupEpoch, mate: GroupMate, index: Int, chain: ChainKey, head: GroupHead, key: ChainKey, packet: MeshPacket, frame: ByteArray, isJump: Boolean,
+    ): Boolean {
+        val message = GroupMessage.of(packet)
         val plaintext = mate.sender.open(head.chain, key, message.ciphertext)?.let(GroupPadding::unpad) ?: return none { it.copy(unreadable = it.unreadable + 1) }
         val inner = (GroupInner.decode(plaintext) as? Decoded.Ok)?.value
         if (head.chain == GroupChain.State) {
@@ -375,7 +396,7 @@ internal class GroupTexts(
             return false
         }
         // After a jump what is between is given up: nobody nearby has it.
-        val first = if (jumped != null) chain.counter else (head.counter - (inner?.skipped ?: 0)).coerceAtLeast(1)
+        val first = if (isJump) chain.counter else (head.counter - (inner?.skipped ?: 0)).coerceAtLeast(1)
         val row = NewGroupPacket(epoch.epoch, index, head.counter, frame, packet.timestampMs, first)
         return when (val received = on.rows.received(epoch.chatId, row, content(mate, head.counter, packet, inner, plaintext))) {
             GroupReceived.NoEpoch -> false
@@ -387,7 +408,7 @@ internal class GroupTexts(
                 val next = received.upTo + 1
                 if (next >= key.counter) epochs.move(epoch, index, GroupChain.Content, key.at(next))
                 if (received.trimmed || next in chain.counter + 1..<key.counter) epochs.isBehind = true
-                on.count { it.copy(received = it.received + 1, farJumps = it.farJumps + if (jumped != null) 1 else 0) }
+                on.count { it.copy(received = it.received + 1, farJumps = it.farJumps + if (isJump) 1 else 0) }
                 on.soon(GroupJob.Store, STORE_AFTER_MS)
                 planHave(epoch)
                 if (inner is GroupInner.Joined || inner is GroupInner.Left) {
@@ -460,12 +481,14 @@ internal class GroupTexts(
         }
         val run = on.run ?: return
         epoch.jumps[key] = now
+        // Of its own: a turn may move the chain meanwhile, and destroy its key.
+        val from = chain.at(chain.counter)
         run.scope.launch {
-            val there = chain.at(head.counter)
+            val there = from.at(head.counter)
             on.tryTurn("take a text after a long time") {
-                if (take(packet, frame, isSynced, there)) neighbors.forEach { on.soon(GroupJob.Sync(it, answer = false), 1_000) }
+                listOf(there).used { if (take(packet, frame, isSynced, there)) neighbors.forEach { on.soon(GroupJob.Sync(it, answer = false), 1_000) } }
             }
-        }
+        }.invokeOnCompletion { from.destroy() }
     }
 
     /** After Join: opens what came since the invitation, as much as one turn may hash. */

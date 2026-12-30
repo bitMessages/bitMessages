@@ -21,6 +21,7 @@ import com.yet1other.bit.domain.outbox.OutboxTimeLimit
 import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.inner.GroupPayload
 import com.yet1other.bit.messaging.inner.InnerPayload
+import com.yet1other.bit.protocol.EstablishedPeer
 import com.yet1other.bit.protocol.PeerCapabilities
 import com.yet1other.bit.protocol.SessionSendResult
 import com.yet1other.bit.transport.PeerId
@@ -91,8 +92,10 @@ internal class GroupLists(
         val keys = GroupEpochKeys.of(groupId, 1, key)
         val lines = listOfNotNull(line(GroupMessageKind.CREATED, body = name), invited(others))
         val now = on.wall.nowEpochMs()
-        val chat = epochs.create(groupId, keys, 1, list.people, me = 0, key = key) {
-            on.rows.create(groupId, nonce, GroupState.MEMBER, list.row(keys.keyCheck, me = 0), joined = setOf(0), lines, now)
+        val chat = keys.used {
+            epochs.create(groupId, keys, 1, list.people, me = 0, key = key) {
+                on.rows.create(groupId, nonce, GroupState.MEMBER, list.row(keys.keyCheck, me = 0), joined = setOf(0), lines, now)
+            }
         }
         checkNotNull(chat) { "a new id" }
         on.soon(GroupJob.Tell(chat), 0)
@@ -174,8 +177,10 @@ internal class GroupLists(
         val list = GroupList(group.row.name, group.row.avatar.toInt(), group.row.revision + 1 + ahead, group.row.epoch + 1 + ahead, people.sortedBy { it.index })
         val key = on.random.next(GroupEpochKeys.KEY_SIZE)
         val keys = GroupEpochKeys.of(group.row.group_id, list.epoch, key)
-        val done = epochs.create(group.row.group_id, keys, list.epoch, list.people, me = 0, key = key) {
-            group.chatId.takeIf { on.rows.change(it, list.row(keys.keyCheck, me = 0), emptySet(), lines, on.wall.nowEpochMs()) }
+        val done = keys.used {
+            epochs.create(group.row.group_id, keys, list.epoch, list.people, me = 0, key = key) {
+                group.chatId.takeIf { on.rows.change(it, list.row(keys.keyCheck, me = 0), emptySet(), lines, on.wall.nowEpochMs()) }
+            }
         }
         checkNotNull(done) { "a list of ours" }
         on.soon(GroupJob.Tell(group.chatId), 0)
@@ -183,6 +188,13 @@ internal class GroupLists(
             closeOld(group.chatId)
             for (epoch in epochs.of(group.chatId)) if (!isWanted(epoch)) epochs.eraseKey(epoch)
         }
+    }
+
+    /** What the chains are made of goes after [use]. */
+    private inline fun <T> GroupEpochKeys.used(use: () -> T): T = try {
+        use()
+    } finally {
+        destroy()
     }
 
     /** Not only at the sweep: a creator can make many in an hour. */
@@ -377,6 +389,11 @@ internal class GroupLists(
         val groupId = GroupIds.groupId(creator.fingerprint, invite.nonce)
         val me = invite.people.firstOrNull { it.fingerprint.contentEquals(own) }
         val keys = GroupEpochKeys.of(groupId, invite.epoch, invite.key)
+        invite.key.fill(0)
+        keys.used { invited(from, invite, creator, groupId, list, me, keys) }
+    }
+
+    private suspend fun invited(from: PeerId, invite: GroupPayload.Invite, creator: EstablishedPeer, groupId: ByteArray, list: GroupList, me: GroupPerson?, keys: GroupEpochKeys) {
         if (!list.isSound || !list.people.first().fingerprint.contentEquals(creator.fingerprint) || me == null || me.index == 0 ||
             !GroupList.isSigned(creator.signingKey, groupId, list.revision, list.epoch, keys.keyCheck, list.hash, invite.signature)
         ) {
@@ -461,10 +478,15 @@ internal class GroupLists(
         val stay = group.people.map { it.person() }.filter { it.index !in update.removed }
         val list = GroupList(update.name ?: row.name, update.avatar ?: row.avatar.toInt(), update.revision, update.epoch, (stay + update.added).sortedBy { it.index })
         val keys = update.key?.let { GroupEpochKeys.of(update.groupId, update.epoch, it) }
+        update.key?.fill(0)
         val fits = list.isSound && list.hash.contentEquals(update.listHash) && (keys?.keyCheck ?: row.key_check).contentEquals(update.keyCheck) &&
             (keys != null) == (update.epoch > row.epoch) && list.people.any { it.fingerprint.contentEquals(epochs.own.fingerprint) }
-        if (fits && isTooSoon(group)) return refused()
-        if (fits && take(group, list, keys, update.joined)) ack(from, update.eventId) else askWholeList(from, group)
+        try {
+            if (fits && isTooSoon(group)) return refused()
+            if (fits && take(group, list, keys, update.joined)) ack(from, update.eventId) else askWholeList(from, group)
+        } finally {
+            keys?.destroy()
+        }
     }
 
     /** Until the question is answered a change is taken once in 10 s; the creator says the last one again. */
