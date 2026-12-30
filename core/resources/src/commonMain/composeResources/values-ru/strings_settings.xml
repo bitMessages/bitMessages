@@ -98,26 +98,19 @@
     <string name="settings_blocked_empty">Заблокированных нет.</string>
 
     <!-- Notifications -->
-    <string name="settings_notif_allow">Разрешить уведомления</string>
-    <string name="settings_notif_allow_summary">В системе они выключены: новые сообщения приходят без уведомлений.</string>
+    <string name="settings_notif_allow">Разрешить</string>
     <string name="settings_notif_messages">Сообщения</string>
-    <string name="settings_notif_messages_summary">Личные чаты</string>
-    <string name="settings_notif_groups">Группы</string>
-    <string name="settings_notif_groups_summary">Сообщения в ваших группах</string>
-    <string name="settings_notif_reactions">Реакции</string>
-    <string name="settings_notif_reactions_summary">Только на ваши сообщения</string>
-    <string name="settings_notif_privacy_header">Конфиденциальность</string>
+    <string name="settings_notif_messages_summary">Личные чаты и группы</string>
     <string name="settings_notif_lock">Текст на заблокированном экране</string>
-    <string name="settings_notif_lock_on">Включено. Любой, кто видит ваш телефон, прочтёт новые сообщения.</string>
-    <string name="settings_notif_lock_off">Выключено. На заблокированном экране только «Сэм: Новое сообщение».</string>
+    <string name="settings_notif_lock_on">Прочитает любой, кто видит ваш телефон</string>
+    <string name="settings_notif_lock_off">Видно только имя</string>
     <string name="settings_notif_previews">Предпросмотр на заблокированном экране</string>
-    <string name="settings_notif_previews_ios">Задаётся в iPhone. По умолчанию на заблокированном экране только «Сэм К.: Новое сообщение».</string>
+    <string name="settings_notif_previews_ios">Решает iPhone</string>
     <string name="settings_notif_system_android">Настройки уведомлений Android</string>
     <string name="settings_notif_system_android_summary">Звук, вибрация и категории</string>
     <string name="settings_notif_system_ios">Настройки уведомлений iPhone</string>
     <string name="settings_notif_system_ios_summary">Звуки, баннеры и фокусирование</string>
-    <string name="settings_notif_note_muted">Чаты без звука и Зона рядом никогда не уведомляют. Отключить звук чата можно в его меню.</string>
-    <string name="settings_notif_note_android">Пока Bluetooth-сеть включена, Android показывает тихое уведомление «Bluetooth-сеть включена». Оно не даёт доставке остановиться.</string>
+    <string name="settings_notif_note_android">Пока работает Bluetooth, Android показывает тихое уведомление. С ним доставка не прерывается.</string>
     <string name="settings_notif_note_ios">Уведомления приходят, пока приложение работает. iPhone останавливает его через некоторое время после выхода.</string>
 
     <!-- Network -->
@@ -259,4 +252,25 @@
     <string name="settings_language">Язык</string>
     <!-- The name of this language in itself. -->
     <string name="settings_language_name">Русский</string>
+
+    <!-- Notifications: the groups of rows, the warning and the example of a lock screen. -->
+    <string name="settings_none">Нет</string>
+    <string name="settings_notif_off_title">Уведомления выключены в системе</string>
+    <string name="settings_notif_off_text">Новые сообщения приходят без уведомления.</string>
+    <string name="settings_notif_about">Уведомлять о</string>
+    <string name="settings_notif_without">Без уведомлений</string>
+    <string name="settings_notif_live">Никогда не присылает уведомлений</string>
+    <string name="settings_notif_system">Система</string>
+    <string name="settings_notif_lock_header">Экран блокировки</string>
+    <string name="settings_notif_lock_preview">Так это выглядит на экране блокировки</string>
+    <string name="settings_notif_lock_name">Саша</string>
+    <string name="settings_notif_lock_text">Встречаемся у северных ворот в 18:00</string>
+    <string name="settings_notif_lock_now">сейчас</string>
+    <string name="settings_muted">Чаты без звука</string>
+    <string name="settings_muted_note">Сообщения в эти чаты приходят, но без звука и уведомления.</string>
+    <string name="settings_muted_empty">Таких чатов нет. Звук выключается в меню чата.</string>
+    <string name="settings_unmute">Включить</string>
+    <!-- %1$s: a person or a group. -->
+    <string name="settings_unmute_label">Включить уведомления: %1$s</string>
+    <string name="settings_unmuted">%1$s: уведомления включены</string>
 </resources>

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonShapes
 import androidx.compose.material3.Icon
@@ -52,9 +53,11 @@ import com.yet1other.bit.resources.settings_month_6
 import com.yet1other.bit.resources.settings_month_7
 import com.yet1other.bit.resources.settings_month_8
 import com.yet1other.bit.resources.settings_month_9
+import com.yet1other.bit.resources.settings_none
 import com.yet1other.bit.ui.common.GroupedListDefaults
 import com.yet1other.bit.ui.common.rememberAppMotion
 import kotlinx.datetime.LocalDate
+import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -226,6 +229,40 @@ internal fun SettingsNavRow(
     ) {
         Text(title, color = titleColor, modifier = titleModifier)
     }
+}
+
+/** A row that opens a list, with how many are on it at the end: "2", or "None". */
+@Composable
+internal fun CountRow(index: Int, count: Int, icon: DrawableResource, tone: SettingsTone, title: String, number: Int, onClick: () -> Unit) {
+    SettingsNavRow(
+        index = index,
+        count = count,
+        title = title,
+        onClick = onClick,
+        modifier = Modifier.heightIn(min = SettingsRowMinHeight),
+        leadingContent = { SettingsRowIcon(painterResource(icon), tone) },
+        trailingContent = {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = if (number > 0) number.toString() else stringResource(Res.string.settings_none),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                SettingsChevron()
+            }
+        },
+    )
+}
+
+/** The button of a [SettingsWarning]. */
+@Composable
+internal fun WarningButton(text: String, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Button(
+        onClick = onClick,
+        shapes = settingsButtonShapes(),
+        colors = ButtonDefaults.buttonColors(containerColor = colors.error, contentColor = colors.onError),
+    ) { Text(text) }
 }
 
 /** A note under a group: a 20 dp icon and body-small text ([padding] 8/16/16 by default, as under the card). */

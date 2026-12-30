@@ -90,26 +90,19 @@
     <string name="settings_blocked_empty">No blocked peers.</string>
 
     <!-- Notifications -->
-    <string name="settings_notif_allow">Allow notifications</string>
-    <string name="settings_notif_allow_summary">They are off in the system. New messages arrive without a notification.</string>
+    <string name="settings_notif_allow">Allow</string>
     <string name="settings_notif_messages">Messages</string>
-    <string name="settings_notif_messages_summary">Private chats</string>
-    <string name="settings_notif_groups">Groups</string>
-    <string name="settings_notif_groups_summary">Messages in groups you are in</string>
-    <string name="settings_notif_reactions">Reactions</string>
-    <string name="settings_notif_reactions_summary">Only to your messages</string>
-    <string name="settings_notif_privacy_header">Privacy</string>
+    <string name="settings_notif_messages_summary">Private chats and groups</string>
     <string name="settings_notif_lock">Text on lock screen</string>
-    <string name="settings_notif_lock_on">On. Anyone who sees your phone can read new messages.</string>
-    <string name="settings_notif_lock_off">Off. The lock screen shows only “Sam: New message”.</string>
+    <string name="settings_notif_lock_on">Anyone who sees your phone can read it</string>
+    <string name="settings_notif_lock_off">Only the name is shown</string>
     <string name="settings_notif_previews">Previews on lock screen</string>
-    <string name="settings_notif_previews_ios">Set by iPhone. By default the lock screen shows only “Sam K.: New message”.</string>
+    <string name="settings_notif_previews_ios">Set by iPhone</string>
     <string name="settings_notif_system_android">Android notification settings</string>
     <string name="settings_notif_system_android_summary">Sound, vibration and categories</string>
     <string name="settings_notif_system_ios">iPhone notification settings</string>
     <string name="settings_notif_system_ios_summary">Sounds, banners and Focus</string>
-    <string name="settings_notif_note_muted">Muted chats and the Live area never notify. Open a chat menu to mute it.</string>
-    <string name="settings_notif_note_android">While Bluetooth mesh is on, Android shows a quiet notification: “Bluetooth mesh is on”. It keeps delivery running.</string>
+    <string name="settings_notif_note_android">While Bluetooth mesh is on, Android shows a quiet notification. It keeps delivery running.</string>
     <string name="settings_notif_note_ios">Notifications come while the app is running. iPhone stops it some time after you leave it.</string>
 
     <!-- Network -->
@@ -241,4 +234,25 @@
     <string name="settings_language">Language</string>
     <!-- The name of this language in itself. -->
     <string name="settings_language_name">English</string>
+
+    <!-- Notifications: the groups of rows, the warning and the example of a lock screen. -->
+    <string name="settings_none">None</string>
+    <string name="settings_notif_off_title">Notifications are off in the system</string>
+    <string name="settings_notif_off_text">New messages arrive without a notification.</string>
+    <string name="settings_notif_about">Notify me about</string>
+    <string name="settings_notif_without">Without notifications</string>
+    <string name="settings_notif_live">It never sends a notification</string>
+    <string name="settings_notif_system">System</string>
+    <string name="settings_notif_lock_header">Lock screen</string>
+    <string name="settings_notif_lock_preview">How it looks on the lock screen</string>
+    <string name="settings_notif_lock_name">Sam</string>
+    <string name="settings_notif_lock_text">Meet at the north gate at 18:00</string>
+    <string name="settings_notif_lock_now">now</string>
+    <string name="settings_muted">Muted chats</string>
+    <string name="settings_muted_note">Muted chats still get messages, without a sound or a notification.</string>
+    <string name="settings_muted_empty">No muted chats. Open the menu of a chat to mute it.</string>
+    <string name="settings_unmute">Unmute</string>
+    <!-- %1$s: a person or a group. -->
+    <string name="settings_unmute_label">Unmute %1$s</string>
+    <string name="settings_unmuted">%1$s can notify you again</string>
 </resources>

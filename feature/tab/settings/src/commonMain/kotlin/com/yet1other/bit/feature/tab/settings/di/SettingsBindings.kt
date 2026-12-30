@@ -1,11 +1,5 @@
 package com.yet1other.bit.feature.tab.settings.di
 
-import com.yet1other.bit.feature.tab.settings.page.profile.DefaultEditProfileComponentFactory
-import com.yet1other.bit.feature.tab.settings.page.profile.EditProfileComponent
-import com.yet1other.bit.feature.tab.settings.page.qr.DefaultQrCodeComponentFactory
-import com.yet1other.bit.feature.tab.settings.page.qr.QrCodeComponent
-import com.yet1other.bit.feature.tab.settings.page.qr.mine.DefaultMyQrCodeComponentFactory
-import com.yet1other.bit.feature.tab.settings.page.qr.mine.MyQrCodeComponent
 import com.yet1other.bit.feature.tab.settings.list.DefaultSettingsComponentFactory
 import com.yet1other.bit.feature.tab.settings.list.SettingsComponent
 import com.yet1other.bit.feature.tab.settings.page.about.AboutComponent
@@ -22,12 +16,20 @@ import com.yet1other.bit.feature.tab.settings.page.network.DefaultNetworkCompone
 import com.yet1other.bit.feature.tab.settings.page.network.NetworkComponent
 import com.yet1other.bit.feature.tab.settings.page.notifications.DefaultNotificationsComponentFactory
 import com.yet1other.bit.feature.tab.settings.page.notifications.NotificationsComponent
+import com.yet1other.bit.feature.tab.settings.page.notifications.muted.DefaultMutedChatsComponentFactory
+import com.yet1other.bit.feature.tab.settings.page.notifications.muted.MutedChatsComponent
 import com.yet1other.bit.feature.tab.settings.page.privacy.DefaultPrivacyComponentFactory
 import com.yet1other.bit.feature.tab.settings.page.privacy.PrivacyComponent
 import com.yet1other.bit.feature.tab.settings.page.privacy.sheet.blocked.BlockedPeersComponent
 import com.yet1other.bit.feature.tab.settings.page.privacy.sheet.blocked.DefaultBlockedPeersComponentFactory
 import com.yet1other.bit.feature.tab.settings.page.privacy.sheet.verified.DefaultVerifiedPeersComponentFactory
 import com.yet1other.bit.feature.tab.settings.page.privacy.sheet.verified.VerifiedPeersComponent
+import com.yet1other.bit.feature.tab.settings.page.profile.DefaultEditProfileComponentFactory
+import com.yet1other.bit.feature.tab.settings.page.profile.EditProfileComponent
+import com.yet1other.bit.feature.tab.settings.page.qr.DefaultQrCodeComponentFactory
+import com.yet1other.bit.feature.tab.settings.page.qr.QrCodeComponent
+import com.yet1other.bit.feature.tab.settings.page.qr.mine.DefaultMyQrCodeComponentFactory
+import com.yet1other.bit.feature.tab.settings.page.qr.mine.MyQrCodeComponent
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.Binds
@@ -57,6 +59,9 @@ abstract class SettingsBindings {
     @Binds
     internal abstract val DefaultNotificationsComponentFactory.bindNotificationsComponentFactory:
         NotificationsComponent.Factory
+
+    @Binds
+    internal abstract val DefaultMutedChatsComponentFactory.bindMutedChatsComponentFactory: MutedChatsComponent.Factory
 
     @Binds
     internal abstract val DefaultNetworkComponentFactory.bindNetworkComponentFactory: NetworkComponent.Factory
