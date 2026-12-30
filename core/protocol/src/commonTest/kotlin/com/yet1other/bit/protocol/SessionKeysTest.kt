@@ -326,6 +326,56 @@ class SessionKeysTest {
         p.assertNoOldKeys()
     }
 
+    /**
+     * The peer took the new keys and its confirmation was lost: after a minute neither opens the other. The lot of [SessionManager.REKEY_SPREAD_MS] is for sessions that
+     * work, so this one does not wait for it, also when the air is bad for longer than the late keys live.
+     */
+    @Test
+    fun aRekeyWhoseConfirmationIsLostDoesNotWaitForTheLot() = runTest {
+        val sealed = transport
+        val everything: (PacketType, ByteArray) -> Boolean = { _, _ -> true }
+        for (linked in listOf(true, false)) for (lowerSends in listOf(true, false)) for ((what, lost) in listOf("sealed" to sealed, "everything" to everything)) {
+            val case = "linked $linked, the lower one sends $lowerSends, lost: $what"
+            lateinit var quiet: FakeMesh
+            // The middle of the 5 minutes for the one that sends, the end for the other.
+            val p = sessionPair(linked = linked, random = { mesh -> RandomBytes { ByteArray(it) { if (mesh === quiet) -1 else 0x40 } } }) { a, b -> quiet = if ((a.self < b.self) == lowerSends) b else a }
+            val (from, to) = if (lowerSends) p.initiator to p.responder else p.responder to p.initiator
+            val toMesh = quiet
+            from.send(toMesh.self, byteArrayOf(1))
+            after(10_000)
+            assertWorks(p, "$case: first")
+            after(25 * 60 * 60_000L)
+
+            // From its answer on nothing more of the peer arrives.
+            val epoch = to.establishedPeer(toMesh.other.self)?.epoch
+            toMesh.drop = sealed
+            var changed = 0
+            while (to.establishedPeer(toMesh.other.self)?.epoch == epoch) {
+                check(++changed < 400) { "$case: no rekey" }
+                says(p, from)
+                after(1_000)
+            }
+            toMesh.drop = lost
+            repeat(3 * 60) { says(p, from); after(1_000) }
+
+            toMesh.drop = nothing
+            val opened = mutableListOf<Long>()
+            backgroundScope.launch { to.received.collect { opened += testScheduler.currentTime } }
+            runCurrent()
+            val start = testScheduler.currentTime
+            repeat(400) { if (opened.isEmpty()) { says(p, from); after(1_000) } }
+            val waited = opened.firstOrNull()?.minus(start)
+            assertTrue(waited != null && waited <= 2_000, "$case: $waited ms")
+
+            // The two have the same keys again: the next time it is for the lot.
+            after(25 * 60 * 60_000L)
+            val started = p.a.counters.value.handshakesStarted + p.b.counters.value.handshakesStarted
+            says(p, from)
+            after(60_000)
+            assertEquals(started, p.a.counters.value.handshakesStarted + p.b.counters.value.handshakesStarted, "$case: a day later")
+        }
+    }
+
     /** A timer that fired while the handshake was on its way in: what it was for is gone, and in its place are keys that packets on the way need. */
     @Test
     fun aTimerOfOlderKeysTakesNoNewerOnes() = runTest {

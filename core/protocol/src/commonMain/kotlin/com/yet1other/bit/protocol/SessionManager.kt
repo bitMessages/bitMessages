@@ -260,6 +260,12 @@ class SessionManager(
          */
         var uncertain = false
 
+        /**
+         * The peer may have taken a message 3 of ours that nothing confirmed, and seal with keys that we give up. Unlike [uncertain] and [late] it lasts until
+         * there is a new session: only then the two sides are known to have the same keys.
+         */
+        var unsure = false
+
         /** The keys of our handshake whose message 3 was never confirmed: the peer may use them. Only to open. */
         var late: Unconfirmed? = null
 
@@ -528,6 +534,7 @@ class SessionManager(
             dropLate(oldest)
         }
         session.late = keys
+        session.unsure = true
         session.lateUntilMs = clock.nowMs() + LATE_KEYS_MS
         timers.start(SessionTimer.LateKeys(session.peer, session.generation), session.lateUntilMs)
     }
@@ -839,6 +846,7 @@ class SessionManager(
             session.failures = 0
             session.retryAtMs = 0
         }
+        session.unsure = false
         session.rekeyAtMs = null
         timers.cancel(SessionTimer.Rekey(session.peer, session.generation))
         session.transport?.let {
@@ -976,9 +984,13 @@ class SessionManager(
      * New keys for a session whose own are old, when a packet goes or comes: both sides may do so, and the lower `PeerId`'s handshake wins (§4.2). Phones that
      * met at one time have keys that get old at one time, so each waits [REKEY_SPREAD_MS] at most, by lot. The session goes on with the old keys until the new ones are
      * there, also when the peer never answers.
+     *
+     * The lot is for a session that works. When the peer may have other keys than ours, what goes out now is not opened, so nothing waits.
      */
     private fun rekeySoon(session: PeerSession) {
-        if (session.ownHandshake || session.rekeyAtMs != null) return
+        if (session.ownHandshake) return
+        if (session.uncertain || session.unsure) return initiate(session)
+        if (session.rekeyAtMs != null) return
         val bytes = random.next(2)
         val lot = ((bytes[0].toInt() and 0xFF) shl 8) or (bytes[1].toInt() and 0xFF)
         // After a failure not before the retry would be.
