@@ -4,6 +4,8 @@ import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.database.setting.SettingDao
 import com.yet1other.bit.database.storage.ContentKind
 import com.yet1other.bit.database.storage.StorageDao
+import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.storage.ChatAmount
 import com.yet1other.bit.domain.storage.FileDownloads
 import com.yet1other.bit.domain.storage.MediaKeeping
 import com.yet1other.bit.domain.storage.StorageRepository
@@ -33,7 +35,11 @@ internal class DefaultStorageRepository(
         val amounts = stored { storage.amounts() }
         val here = amounts.contents.filter { it.bytes > 0 }.associateBy { it.kind }
         val kinds = StoredKind.entries.mapNotNull { kind -> here[kind.row]?.let { kind to StoredAmount(it.bytes, it.removable) } }.toMap()
-        return StorageUsage(kinds, amounts.other, space.left())
+        val largest = amounts.chats.take(StorageUsage.LARGEST_CHATS).map { chat ->
+            fun count(kind: StoredKind) = chat.items[kind.row] ?: 0
+            ChatAmount(ChatId(chat.chatId), chat.bytes, photos = count(StoredKind.Photos), voice = count(StoredKind.Voice), files = count(StoredKind.Files))
+        }
+        return StorageUsage(kinds, amounts.other, space.left(), largest)
     }
 
     /** Not cancelled with the page: the person said so, and half of it would be hard to explain. */

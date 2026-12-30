@@ -221,6 +221,7 @@ on an iPhone. Compare again with each new SQLCipher.
 
 ### Data and storage (2026-12-29, ADR-063)
 - The view `stored_content` in Storage.sq is the only place that says what may go. The numbers, a clear and the keep period read it, whoever removes in the transaction that removes.
+- `amounts` reads that view once, by chat and kind, and the kinds and the largest chats are both added up from those rows, so they have the same sums. An item of which nothing came yet has 0 bytes and is not counted.
   "Whatever the Outbox shows stays": by the status of the message and by its entries. An own file whose offer never arrived stays (EXPIRED entry): Send again needs it.
 - REMOVED counts as whole for the other phone. A query that asks for `COMPLETE` must be asked whether it means "here" or "came"; the second is `HAD` in MessageDao.
 - `kept_since` is from when a period counts: the later of "whole here" and "read", by the clock of this phone. The parts of a photo may come up to 72 h after its message, so the time

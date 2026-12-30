@@ -36,10 +36,12 @@ import com.yet1other.bit.domain.chat.FileState
 import com.yet1other.bit.domain.chat.PhotoState
 import com.yet1other.bit.domain.chat.VoiceState
 import com.yet1other.bit.domain.photo.Photo
+import com.yet1other.bit.domain.storage.ChatAmount
 import com.yet1other.bit.domain.storage.FileDownloads
 import com.yet1other.bit.domain.storage.MediaKeeping
 import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.domain.storage.StorageRepository
+import com.yet1other.bit.domain.storage.StorageUsage
 import com.yet1other.bit.domain.storage.StoredAmount
 import com.yet1other.bit.domain.storage.StoredKind
 import com.yet1other.bit.media.file.FileStore
@@ -168,6 +170,28 @@ class StorageRepositoryTest {
     private suspend fun kinds() = storage.usage().kinds
     private suspend fun messages(chat: ChatId = ChatId(this.chat)): List<ChatMessage> = history.messagesOf(chat)
     private fun ChatMessage.removed() = photo?.state == PhotoState.Removed || voice?.state == VoiceState.Removed || file?.state == FileState.Removed
+
+    @Test
+    fun theLargestChatsAreNamedAndGoWithTheirContent() = test {
+        savedOnes()
+        assertEquals(emptyList(), storage.usage().largest)
+        val ids = (1..5).map { n ->
+            chat = daos.chats.ensurePrivateChat(ByteArray(8) { (20 + n).toByte() }, 1)
+            repeat(n) { own(photo = true, at = 1, delivered = true) }
+            chat
+        }
+        own(photo = false, at = 1, delivered = true)
+        theirFile(1)
+        val usage = storage.usage()
+        assertEquals(ids.reversed().take(StorageUsage.LARGEST_CHATS), usage.largest.map { it.chat.value })
+        assertEquals(ChatAmount(ChatId(chat), 1_060, photos = 5, voice = 1, files = 1), usage.largest.first())
+        assertEquals(usage.kinds.filterKeys { it != StoredKind.Saved }.values.sumOf { it.bytes }, usage.largest.sumOf { it.bytes } + 10)
+
+        storage.clear(setOf(StoredKind.Photos))
+        assertEquals(listOf(ChatAmount(ChatId(chat), 1_010, photos = 0, voice = 1, files = 1)), storage.usage().largest)
+        storage.clear(StoredKind.entries.toSet())
+        assertEquals(emptyList(), storage.usage().largest)
+    }
 
     @Test
     fun eachKindGoesAloneAndTheNumberSaysWhatGoes() = test {

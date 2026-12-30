@@ -24,8 +24,11 @@ object ContentKind {
 /** [bytes] of [kind] are here, of which [removable] may go now. */
 class ContentAmount(val kind: String, val bytes: Long, val removable: Long)
 
-/** [contents], and what the database and its log take without them. */
-class StorageAmounts(val contents: List<ContentAmount>, val other: Long)
+/** [bytes] of the private chat [chatId], and how many [items] of each kind have theirs. */
+class ChatContent(val chatId: Long, val bytes: Long, val items: Map<String, Int>)
+
+/** [contents], and what the database and its log take without them ([other]). [chats]: those with content, the largest first; without Saved messages. */
+class StorageAmounts(val contents: List<ContentAmount>, val other: Long, val chats: List<ChatContent>)
 
 /** What one batch let go. [items] 0: nothing is left to go. */
 class RemovedContent(val items: Int, val bytes: Long)
@@ -72,7 +75,10 @@ internal class DefaultStorageDao(
         val amounts = rows.amounts().awaitAsList()
         val inDatabase = amounts.filter { it.in_file == 0L }.sumOf { it.bytes ?: 0 }
         val contents = amounts.groupBy { it.kind }.map { (kind, of) -> ContentAmount(kind, of.sumOf { it.bytes ?: 0 }, of.sumOf { it.removable ?: 0 }) }
-        StorageAmounts(contents, other = maxOf(0, databaseBytes() - inDatabase))
+        // The older chat first when two are equal, so that they do not change places.
+        val chats = amounts.groupBy { it.chat_id }.mapNotNull { (chat, of) -> chat?.let { ChatContent(it, of.sumOf { it.bytes ?: 0 }, of.associate { it.kind to (it.items ?: 0).toInt() }) } }
+            .filter { it.bytes > 0 }.sortedWith(compareByDescending<ChatContent> { it.bytes }.thenBy { it.chatId })
+        StorageAmounts(contents, other = maxOf(0, databaseBytes() - inDatabase), chats)
     }
 
     /** The file and what is in its log. */

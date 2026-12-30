@@ -2,6 +2,7 @@
 -- read this view, so what the page promises is what goes. Whoever removes reads it in the transaction that removes.
 --
 -- One row for each photo, voice note and file with content here, also a part of one. kind: PHOTO, VOICE, FILE of a private chat, or SAVED.
+-- chat_id: the private chat; null in Saved.
 -- bytes: by the stored sizes, no content is read. in_file: on the disk, not in the database.
 -- removable: 1 when it is whole and nobody needs it any more. Whatever the Outbox shows stays:
 --   of the peer: COMPLETE;
@@ -12,7 +13,7 @@
 -- since: from when a keep period counts: kept_since of the peer's, and when the own one was sent. Null in Saved, which no period reaches.
 -- unread: 1 while the user has not read the message. No period takes that, a clear does.
 CREATE VIEW stored_content AS
-SELECT mm.message_id AS message_id,
+SELECT mm.message_id AS message_id, m.chat_id AS chat_id,
        CASE WHEN mm.codec IS NULL THEN 'PHOTO' ELSE 'VOICE' END AS kind,
        CASE mm.state WHEN 'COMPLETE' THEN mm.size
            ELSE min(mm.size, 8192 * (SELECT count(*) FROM media_part p WHERE p.message_id = mm.message_id)) END AS bytes,
@@ -29,7 +30,7 @@ SELECT mm.message_id AS message_id,
 FROM media_message mm JOIN private_message m ON m.message_id = mm.message_id
 WHERE mm.state IN ('COMPLETE', 'RECEIVING')
 UNION ALL
-SELECT f.message_id AS message_id, 'FILE' AS kind,
+SELECT f.message_id AS message_id, m.chat_id AS chat_id, 'FILE' AS kind,
        CASE WHEN m.sender IS NULL OR f.state = 'COMPLETE' THEN f.size ELSE min(f.size, f.next_chunk * f.chunk_size) END AS bytes,
        1 AS in_file,
        CASE WHEN m.sender IS NOT NULL THEN CASE f.state WHEN 'COMPLETE' THEN 1 ELSE 0 END
@@ -41,17 +42,19 @@ SELECT f.message_id AS message_id, 'FILE' AS kind,
 FROM file_message f JOIN private_message m ON m.message_id = f.message_id
 WHERE f.stored_name IS NOT NULL
 UNION ALL
-SELECT v.message_id AS message_id, 'SAVED' AS kind, length(v.data) AS bytes, 0 AS in_file, 1 AS removable, NULL AS since, 0 AS unread
+SELECT v.message_id AS message_id, NULL AS chat_id, 'SAVED' AS kind, length(v.data) AS bytes, 0 AS in_file, 1 AS removable, NULL AS since, 0 AS unread
 FROM saved_voice v WHERE v.data IS NOT NULL
 UNION ALL
-SELECT p.message_id AS message_id, 'SAVED' AS kind, length(p.data) AS bytes, 0 AS in_file, 1 AS removable, NULL AS since, 0 AS unread
+SELECT p.message_id AS message_id, NULL AS chat_id, 'SAVED' AS kind, length(p.data) AS bytes, 0 AS in_file, 1 AS removable, NULL AS since, 0 AS unread
 FROM saved_photo p WHERE p.data IS NOT NULL
 UNION ALL
-SELECT s.message_id AS message_id, 'SAVED' AS kind, s.size AS bytes, 1 AS in_file, 1 AS removable, NULL AS since, 0 AS unread
+SELECT s.message_id AS message_id, NULL AS chat_id, 'SAVED' AS kind, s.size AS bytes, 1 AS in_file, 1 AS removable, NULL AS since, 0 AS unread
 FROM saved_file s WHERE s.stored_name IS NOT NULL;
 
+-- Of every chat in one read, so that the chats and the kinds have the same sums. items: those with content here; one of which nothing came yet is not.
 amounts:
-SELECT kind, in_file, sum(bytes) AS bytes, sum(bytes * removable) AS removable FROM stored_content GROUP BY kind, in_file;
+SELECT chat_id, kind, in_file, sum(bytes) AS bytes, sum(bytes * removable) AS removable, sum(CASE WHEN bytes > 0 THEN 1 ELSE 0 END) AS items
+FROM stored_content GROUP BY chat_id, kind, in_file;
 
 removableOf:
 SELECT message_id, bytes FROM stored_content WHERE removable = 1 AND kind = :kind LIMIT :count;
