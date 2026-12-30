@@ -1,5 +1,6 @@
 package com.yet1other.bit.domain.storage
 
+import com.yet1other.bit.domain.chat.ChatId
 import kotlinx.coroutines.flow.Flow
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
@@ -20,12 +21,25 @@ enum class StoredKind {
  */
 data class StoredAmount(val bytes: Long, val clearable: Long)
 
+/** [bytes] of the content of one chat, and how many [photos], [voice] notes and [files] still have theirs. */
+data class ChatAmount(val chat: ChatId, val bytes: Long, val photos: Int, val voice: Int, val files: Int)
+
 /**
  * What the app has on this phone. A kind with nothing is not in [kinds]. [other]: texts, keys and what the database needs for itself.
- * [free]: left on the phone, null when it does not say.
+ * [free]: left on the phone, null when it does not say. [largest]: the chats with the most content, the largest first, [LARGEST_CHATS] at
+ * most; without Saved messages, which has a kind of its own, and without chats that have none.
  */
-data class StorageUsage(val kinds: Map<StoredKind, StoredAmount>, val other: Long, val free: Long?) {
+data class StorageUsage(
+    val kinds: Map<StoredKind, StoredAmount>,
+    val other: Long,
+    val free: Long?,
+    val largest: List<ChatAmount> = emptyList(),
+) {
     val total: Long get() = other + kinds.values.sumOf { it.bytes }
+
+    companion object {
+        const val LARGEST_CHATS = 4
+    }
 }
 
 /** How long photos, voice notes and files of private chats stay, counted from when they came or were sent. [Forever] is the default. */
