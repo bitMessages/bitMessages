@@ -101,31 +101,8 @@
     <string name="settings_notif_note_ios">Notifications come while the app is running. iPhone stops it some time after you leave it.</string>
 
     <!-- Network -->
-    <string name="settings_mesh">Bluetooth mesh</string>
-    <string name="settings_mesh_on">Required. The app cannot work without it.</string>
-    <string name="settings_mesh_off">Off. The app cannot find peers.</string>
     <!-- The mesh keeps working after the user leaves the app. -->
     <string name="settings_background">Work in the background</string>
-    <string name="settings_background_summary">Off, messages come and go only while the app is open. When it is closed, this phone does not pass on messages of others.</string>
-    <string name="settings_fast">Fast transfer</string>
-    <string name="settings_fast_summary">Photos and files over 1 MB, when the peer is near</string>
-    <string name="settings_battery">Battery mode</string>
-    <string name="settings_battery_balanced">Balanced</string>
-    <string name="settings_battery_saver">Battery saver</string>
-    <string name="settings_battery_always">Always on</string>
-    <string name="settings_battery_balanced_desc">Finds peers in a few seconds. Normal battery use.</string>
-    <string name="settings_battery_saver_desc">Finds peers more slowly. Uses less battery.</string>
-    <string name="settings_battery_always_desc">Finds peers fastest. Uses the most battery.</string>
-    <string name="settings_paired_header">Paired devices</string>
-    <string name="settings_paired_since">Paired %1$s</string>
-    <string name="settings_unpair">Unpair</string>
-    <string name="settings_unpair_label">Unpair fast transfer with %1$s</string>
-    <string name="settings_pairing_note">Some phones need a one-time pairing for fast transfer. You can pair only with Favorite and Verified peers.</string>
-    <string name="settings_mesh_off_title">Turn off Bluetooth mesh?</string>
-    <string name="settings_mesh_off_body">The app cannot find peers or send messages without Bluetooth mesh. Messages wait in the Outbox.</string>
-    <string name="settings_mesh_off_confirm">Turn off</string>
-    <string name="settings_unpair_title">Unpair fast transfer with %1$s?</string>
-    <string name="settings_unpair_body">Files over 1 MB to %1$s cannot be sent until you pair again.</string>
 
     <!-- Chats and media -->
     <string name="settings_history_header">History</string>
@@ -262,4 +239,19 @@
     <string name="settings_encryption_live">Not encrypted. Anyone near can read it</string>
     <string name="settings_verify">Verify somebody</string>
     <string name="settings_verify_summary">Scan the code on their phone</string>
+
+    <!-- Network -->
+    <string name="settings_net_off_text">The app cannot find people or send messages. Messages wait in the Outbox.</string>
+    <string name="settings_net_allow">Allow</string>
+    <string name="settings_net_turn_on">Turn on</string>
+    <string name="settings_net_now">Now</string>
+    <string name="settings_net_nobody_found">Nobody can be found</string>
+    <!-- Under the people near you: those only other phones can reach. -->
+    <plurals name="settings_net_over">
+        <item quantity="one">%1$d person through other phones</item>
+        <item quantity="other">%1$d people through other phones</item>
+    </plurals>
+    <string name="settings_net_bluetooth">Bluetooth</string>
+    <string name="settings_background_on">Also passes on messages of others</string>
+    <string name="settings_background_off">Messages come only while the app is open</string>
 </resources>

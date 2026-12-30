@@ -5,8 +5,20 @@ import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.resume
 import com.arkivanov.mvikotlin.core.utils.isAssertOnMainThreadEnabled
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
+import com.yet1other.bit.domain.device.BluetoothPermission
+import com.yet1other.bit.domain.live.LiveArea
+import com.yet1other.bit.feature.tab.settings.FakeBluetooth
+import com.yet1other.bit.feature.tab.settings.FakeLiveArea
 import com.yet1other.bit.feature.tab.settings.page.appearance.FakeAppearanceSettings
+import com.yet1other.bit.feature.tab.settings.page.network.NetworkComponent.Now
 import com.yet1other.bit.feature.tab.settings.page.network.store.NetworkStoreFactory
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.launchIn
@@ -15,20 +27,16 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class NetworkComponentTest {
     private val settings = FakeAppearanceSettings()
+    private val bluetooth = FakeBluetooth()
+    private val area = FakeLiveArea(inArea = 2)
     private val outputs = mutableListOf<NetworkComponent.Output>()
 
-    private fun network(): NetworkComponent =
-        DefaultNetworkComponentFactory(NetworkStoreFactory(DefaultStoreFactory(), settings))(
+    private fun network(chosenByUser: Boolean = true): NetworkComponent =
+        DefaultNetworkComponentFactory(NetworkStoreFactory(DefaultStoreFactory(), settings, bluetooth, area), BackgroundWork(chosenByUser))(
             DefaultComponentContext(LifecycleRegistry().apply { resume() }),
         ) { outputs += it }
 
@@ -45,13 +53,39 @@ class NetworkComponentTest {
     }
 
     @Test
-    fun thePageHasWorkInTheBackgroundAlone() {
-        val model = network().model.value
+    fun peopleOverOtherPhonesStandBesideThoseWithALinkAndAreNotAdded() {
+        val network = network()
+        assertEquals(Now.People(direct = 2, overOthers = 0), network.model.value.now)
 
-        assertEquals(
-            NetworkComponent.Model(bluetoothMesh = null, background = true, fastTransfer = null, battery = null, paired = emptyList()),
-            model,
-        )
+        area.area.value = LiveArea(inArea = 1, overOthers = 3)
+
+        assertEquals(Now.People(direct = 1, overOthers = 3), network.model.value.now)
+    }
+
+    @Test
+    fun withoutAccessToBluetoothNobodyIsFoundAndASecondRefusalOpensTheSettings() {
+        val network = network()
+        bluetooth.permission.value = BluetoothPermission.NotAsked
+        assertEquals(Now.NoBluetooth, network.model.value.now)
+
+        network.onFixClicked()
+        assertEquals(0, bluetooth.settingsOpened)
+
+        bluetooth.permission.value = BluetoothPermission.Denied
+        network.onFixClicked()
+        assertEquals(1, bluetooth.settingsOpened)
+    }
+
+    @Test
+    fun locationThatIsOffOpensItsOwnSettings() {
+        val network = network()
+        bluetooth.permission.value = BluetoothPermission.LocationOff
+        assertEquals(Now.LocationOff, network.model.value.now)
+
+        network.onFixClicked()
+
+        assertEquals(1, bluetooth.locationOpened)
+        assertEquals(0, bluetooth.settingsOpened)
     }
 
     @Test
@@ -60,13 +94,18 @@ class NetworkComponentTest {
 
         network.onBackgroundToggled()
         assertFalse(settings.backgroundMesh.value)
-        assertFalse(network.model.value.background)
+        assertEquals(false, network.model.value.background)
         network.onBackgroundToggled()
         assertTrue(settings.backgroundMesh.value)
 
         // "Turn off in background" of the mesh notification.
         settings.backgroundMesh.value = false
-        assertFalse(network.model.value.background)
+        assertEquals(false, network.model.value.background)
+    }
+
+    @Test
+    fun whereTheSystemDecidesAboutTheBackgroundThereIsNoRow() {
+        assertNull(network(chosenByUser = false).model.value.background)
     }
 
     @Test
@@ -79,7 +118,7 @@ class NetworkComponentTest {
         network.onBackgroundToggled()
 
         assertEquals(1, told)
-        assertTrue(network.model.value.background)
+        assertEquals(true, network.model.value.background)
     }
 
     @Test
