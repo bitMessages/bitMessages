@@ -236,6 +236,10 @@ on an iPhone. Compare again with each new SQLCipher.
   can tell it from a phone that was off. So does a phone that was off for days (refused) and whose clock then jumps before the next sweep. The forgetting of peers keeps its own rule (`steadySince`).
 - Order: rows (16 a transaction), files, pages. Everything after the rows may fail or stop: the triggers keep the names in `file_left`, and the next sweep finishes it.
   `FileStore.delete` answers with the names that are gone; only those leave the list. Pages: only from 4 MiB on unless something was just removed, since SQLite uses free pages again.
+- A clear goes by kind: files, voice notes, photos, Saved messages, and the files on the disk after each kind. Removing a file changes one small row and frees up to 1 MB; a photo is written over
+  first (`secure_delete`), which needs room in the log, so on a full phone it may be refused. That a really full disk refuses it was not tried; the order does no harm if not. A refused kind
+  does not stop the others: `ClearedContent.all` is false, and `bytes` has only what was committed. A clear is the one repository call that does not throw `NotStoredException`; a cancellation (a wipe) and a mistake of ours go on.
+- `usage()` waits for a clear that runs, by a lock in `DefaultStorageRepository`. Such state needs `@SingleIn(AppScope::class)`: without it Metro makes one for each class that has it injected.
 - Giving pages back holds the writer, so it goes in steps of 64 pages with a pause as long as the step, and one minute after the sweep, not in the launch. A page that is in use has to be
   moved into a gap, and that costs, not the free page.
   Measured on the emulator with the release build, 540 MB to give back from an encrypted file of 1.1 GB whose other half stays, two writers beside it: 31 s, a step 6 ms (median), 68 ms at

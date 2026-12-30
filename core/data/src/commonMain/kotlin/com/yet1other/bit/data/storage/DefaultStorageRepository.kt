@@ -6,6 +6,7 @@ import com.yet1other.bit.database.storage.ContentKind
 import com.yet1other.bit.database.storage.StorageDao
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.storage.ChatAmount
+import com.yet1other.bit.domain.storage.ClearedContent
 import com.yet1other.bit.domain.storage.FileDownloads
 import com.yet1other.bit.domain.storage.MediaKeeping
 import com.yet1other.bit.domain.storage.StorageRepository
@@ -15,12 +16,18 @@ import com.yet1other.bit.domain.storage.StoredKind
 import com.yet1other.bit.media.space.FreeSpace
 import com.yet1other.bit.messaging.RelayCount
 import com.yet1other.bit.messaging.file.FileDownloadsSetting
+import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
+/** One for the app: each screen has it injected, and they share [turn]. */
+@SingleIn(AppScope::class)
 @Inject
 internal class DefaultStorageRepository(
     private val storage: StorageDao,
@@ -31,8 +38,11 @@ internal class DefaultStorageRepository(
     relays: RelayCount,
 ) : StorageRepository {
 
+    /** A clear, or a count: one from the middle of a clear would be shown until the next one. */
+    private val turn = Mutex()
+
     override suspend fun usage(): StorageUsage {
-        val amounts = stored { storage.amounts() }
+        val amounts = turn.withLock { stored { storage.amounts() } }
         val here = amounts.contents.filter { it.bytes > 0 }.associateBy { it.kind }
         val kinds = StoredKind.entries.mapNotNull { kind -> here[kind.row]?.let { kind to StoredAmount(it.bytes, it.removable) } }.toMap()
         val largest = amounts.chats.take(StorageUsage.LARGEST_CHATS).map { chat ->
@@ -43,8 +53,8 @@ internal class DefaultStorageRepository(
     }
 
     /** Not cancelled with the page: the person said so, and half of it would be hard to explain. */
-    override suspend fun clear(kinds: Set<StoredKind>): Long = withContext(NonCancellable) {
-        stored { contents.clear(kinds.map { it.row }) }
+    override suspend fun clear(kinds: Set<StoredKind>): ClearedContent = withContext(NonCancellable) {
+        turn.withLock { contents.clear(kinds.map { it.row }) }
     }
 
     override val keeping: Flow<MediaKeeping> = settings.value(ContentRetention.KEY).map(ContentRetention::keepingOf).shown(READ)

@@ -2,10 +2,13 @@ package com.yet1other.bit.data.storage
 
 import com.yet1other.bit.data.time.STEADY_MS
 import com.yet1other.bit.database.failure.databaseCall
+import com.yet1other.bit.database.failure.isDatabaseRefusal
 import com.yet1other.bit.database.file.FileDao
 import com.yet1other.bit.database.setting.SettingDao
+import com.yet1other.bit.database.storage.ContentKind
 import com.yet1other.bit.database.storage.RemovedContent
 import com.yet1other.bit.database.storage.StorageDao
+import com.yet1other.bit.domain.storage.ClearedContent
 import com.yet1other.bit.domain.storage.MediaKeeping
 import com.yet1other.bit.media.file.FileStore
 import com.yet1other.bit.messaging.file.deleteLeft
@@ -32,17 +35,24 @@ internal class ContentRetention(
     private val store: FileStore,
     private val settings: SettingDao,
 ) : StorageSweep {
-    /** Everything of [kinds] ([com.yet1other.bit.database.storage.ContentKind]) that may go. The bytes that went. */
-    suspend fun clear(kinds: Collection<String>): Long {
+    /**
+     * Everything of [kinds] ([ContentKind]) that may go. A kind that the database refuses keeps what is left of it, and the next one is tried. Each batch is a transaction that can need
+     * room on the disk for what it writes over, so on a full phone the order counts ([CHEAP_FIRST]).
+     */
+    suspend fun clear(kinds: Collection<String>): ClearedContent {
         var bytes = 0L
+        var all = true
         try {
-            for (kind in kinds) bytes += batches { storage.removeBatch(kind) }
+            for (kind in CHEAP_FIRST) if (kind in kinds) {
+                val done = databaseCall("clear a kind of content") { batches { storage.removeBatch(kind).also { bytes += it.bytes } } }
+                done.exceptionOrNull()?.let { if (it is Exception && it.isDatabaseRefusal()) all = false else throw it }
+                // Now, not at the end: that is the room for the next kind.
+                deleteFiles()
+            }
         } finally {
-            // Also of what went before a batch that the database refused.
-            deleteFiles()
             giveBack(atLeast = if (bytes > 0) 1 else StorageDao.WORTH_GIVING_BACK)
         }
-        return bytes
+        return ClearedContent(bytes, all)
     }
 
     /**
@@ -62,13 +72,8 @@ internal class ContentRetention(
 
     override suspend fun giveBack() = giveBack(StorageDao.WORTH_GIVING_BACK)
 
-    private suspend fun batches(next: suspend () -> RemovedContent): Long {
-        var bytes = 0L
-        while (true) {
-            val batch = next()
-            if (batch.items == 0) return bytes
-            bytes += batch.bytes
-        }
+    private suspend fun batches(next: suspend () -> RemovedContent) {
+        while (next().items > 0) Unit
     }
 
     /** What is refused here and in [giveBack] is done later: the content cannot be read any more. */
@@ -81,6 +86,9 @@ internal class ContentRetention(
     }
 
     companion object {
+        /** A file is a small change of one row and then up to 1 MB of the disk; a photo is written over in the database first. */
+        private val CHEAP_FIRST = listOf(ContentKind.FILE, ContentKind.VOICE, ContentKind.PHOTO, ContentKind.SAVED)
+
         /** The row of `setting`. */
         const val KEY = "media_keeping"
 
