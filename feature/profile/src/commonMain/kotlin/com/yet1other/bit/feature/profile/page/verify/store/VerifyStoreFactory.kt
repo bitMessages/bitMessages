@@ -8,8 +8,8 @@ import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
 import com.yet1other.bit.domain.device.AppPresence
 import com.yet1other.bit.domain.peer.PeerRepository
 import com.yet1other.bit.domain.peer.model.PeerId
-import com.yet1other.bit.domain.verify.ScanStep
 import com.yet1other.bit.domain.verify.VerificationRepository
+import com.yet1other.bit.domain.verify.model.ScanStep
 import com.yet1other.bit.feature.profile.page.verify.VerifyComponent.CameraAccess
 import com.yet1other.bit.feature.profile.page.verify.VerifyComponent.VerifyResult
 import com.yet1other.bit.feature.profile.page.verify.store.VerifyStore.Intent

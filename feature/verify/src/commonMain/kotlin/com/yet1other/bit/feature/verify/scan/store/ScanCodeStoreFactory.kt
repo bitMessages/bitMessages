@@ -8,8 +8,8 @@ import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.domain.peer.model.Peer
 import com.yet1other.bit.domain.storage.storing
-import com.yet1other.bit.domain.verify.ScanStep
 import com.yet1other.bit.domain.verify.VerificationRepository
+import com.yet1other.bit.domain.verify.model.ScanStep
 import com.yet1other.bit.feature.verify.scan.ScanCodeComponent.AfterVerified
 import com.yet1other.bit.feature.verify.scan.ScanCodeComponent.ScanResult
 import com.yet1other.bit.feature.verify.scan.store.ScanCodeStore.Intent

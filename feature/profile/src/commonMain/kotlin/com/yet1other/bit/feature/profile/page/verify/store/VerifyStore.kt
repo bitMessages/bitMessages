@@ -3,9 +3,9 @@ package com.yet1other.bit.feature.profile.page.verify.store
 import com.arkivanov.mvikotlin.core.store.Store
 import com.yet1other.bit.domain.peer.model.Peer
 import com.yet1other.bit.domain.peer.model.PeerId
-import com.yet1other.bit.domain.verify.CheckCode
-import com.yet1other.bit.domain.verify.MyCode
-import com.yet1other.bit.domain.verify.SafetyNumber
+import com.yet1other.bit.domain.verify.model.CheckCode
+import com.yet1other.bit.domain.verify.model.MyCode
+import com.yet1other.bit.domain.verify.model.SafetyNumber
 import com.yet1other.bit.feature.profile.page.verify.VerifyComponent.CameraAccess
 import com.yet1other.bit.feature.profile.page.verify.VerifyComponent.VerifyResult
 

@@ -11,9 +11,9 @@ import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.yet1other.bit.domain.device.AppPresence
 import com.yet1other.bit.domain.peer.model.PeerId
 import com.yet1other.bit.domain.peer.model.PeerName
-import com.yet1other.bit.domain.verify.CheckCode
-import com.yet1other.bit.domain.verify.MyCode
-import com.yet1other.bit.domain.verify.VerifyRequest
+import com.yet1other.bit.domain.verify.model.CheckCode
+import com.yet1other.bit.domain.verify.model.MyCode
+import com.yet1other.bit.domain.verify.model.VerifyRequest
 import com.yet1other.bit.feature.block.BlockPeerComponent
 import com.yet1other.bit.feature.block.PreviewBlockPeerComponent
 import com.yet1other.bit.feature.tab.settings.FakeIdentity

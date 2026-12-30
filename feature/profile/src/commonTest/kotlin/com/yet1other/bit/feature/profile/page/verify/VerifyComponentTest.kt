@@ -13,11 +13,11 @@ import com.yet1other.bit.domain.peer.PeerRepository
 import com.yet1other.bit.domain.peer.model.Avatar
 import com.yet1other.bit.domain.peer.model.Peer
 import com.yet1other.bit.domain.peer.model.PeerId
-import com.yet1other.bit.domain.verify.CheckCode
-import com.yet1other.bit.domain.verify.MyCode
-import com.yet1other.bit.domain.verify.SafetyNumber
-import com.yet1other.bit.domain.verify.ScanStep
-import com.yet1other.bit.domain.verify.VerifyRequest
+import com.yet1other.bit.domain.verify.model.CheckCode
+import com.yet1other.bit.domain.verify.model.MyCode
+import com.yet1other.bit.domain.verify.model.SafetyNumber
+import com.yet1other.bit.domain.verify.model.ScanStep
+import com.yet1other.bit.domain.verify.model.VerifyRequest
 import com.yet1other.bit.feature.profile.page.verify.VerifyComponent.Camera
 import com.yet1other.bit.feature.profile.page.verify.VerifyComponent.CameraAccess
 import com.yet1other.bit.feature.profile.page.verify.VerifyComponent.Method

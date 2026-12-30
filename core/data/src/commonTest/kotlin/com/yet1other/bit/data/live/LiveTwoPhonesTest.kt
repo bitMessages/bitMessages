@@ -38,10 +38,10 @@ import com.yet1other.bit.domain.live.LiveAreaRepository
 import com.yet1other.bit.domain.peer.PeopleRepository
 import com.yet1other.bit.domain.peer.model.Avatar
 import com.yet1other.bit.domain.peer.model.PeerId as DomainPeerId
-import com.yet1other.bit.domain.verify.MyCode
-import com.yet1other.bit.domain.verify.ScanStep
 import com.yet1other.bit.domain.verify.VerificationRepository
-import com.yet1other.bit.domain.verify.VerifyRequest
+import com.yet1other.bit.domain.verify.model.MyCode
+import com.yet1other.bit.domain.verify.model.ScanStep
+import com.yet1other.bit.domain.verify.model.VerifyRequest
 import com.yet1other.bit.mesh.AnnounceGate
 import com.yet1other.bit.mesh.DefaultMeshRouter
 import com.yet1other.bit.mesh.MeshRouter
