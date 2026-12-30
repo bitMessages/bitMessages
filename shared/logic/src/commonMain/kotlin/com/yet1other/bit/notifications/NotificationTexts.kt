@@ -27,9 +27,3 @@ interface NotificationTexts {
     /** A reply was not sent. [kept]: its text is in the composer of the chat. */
     suspend fun notSent(kept: Boolean): String
 }
-
-/** In place of a text that may not show. */
-data class HiddenLabels(val message: String, val invitation: String)
-
-/** [hint] stands in the empty field of [reply], [send] is its button. */
-data class ActionLabels(val reply: String, val hint: String, val send: String, val markRead: String)
