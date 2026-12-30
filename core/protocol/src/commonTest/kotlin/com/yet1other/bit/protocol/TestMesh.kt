@@ -8,6 +8,7 @@ import com.yet1other.bit.crypto.ChaChaPoly
 import com.yet1other.bit.crypto.Ed25519
 import com.yet1other.bit.crypto.IdentityProof
 import com.yet1other.bit.crypto.KeyPair
+import com.yet1other.bit.crypto.NoiseXxHandshake
 import com.yet1other.bit.crypto.TransportCipher
 import com.yet1other.bit.crypto.X25519
 import com.yet1other.bit.mesh.BroadcastResult
@@ -232,11 +233,15 @@ internal class SessionPair(
     val ma: FakeMesh,
     val mb: FakeMesh,
     private val newB: () -> SessionManager,
+    private val watches: () -> List<KeyWatch>,
 ) {
     /** B's app starts again: the same keys, no session. Nobody is told. */
     fun restartB() {
         b = newB()
     }
+
+    /** On both sides every key that is not in use any more is zeroed, and none that is. Call it when nothing is running. */
+    fun assertNoOldKeys(message: String? = null) = watches().forEach { it.check(message) }
 
     private val aFirst = ma.self < mb.self
 
@@ -245,6 +250,32 @@ internal class SessionPair(
     val responder get() = if (aFirst) b else a
     val initiatorMesh = if (aFirst) ma else mb
     val responderMesh = if (aFirst) mb else ma
+}
+
+/** Follows what holds keys in one [SessionManager]. */
+internal class KeyWatch {
+    lateinit var session: SessionManager
+    private val ephemerals = mutableListOf<KeyPair>()
+    private val ciphers = mutableListOf<TransportCipher>()
+    private val handshakes = mutableListOf<NoiseXxHandshake>()
+
+    private val copies = mutableListOf<NoiseXxHandshake>()
+
+    fun newEphemeral(): KeyPair = X25519.generate().also { ephemerals += it }
+
+    fun newCopy(of: NoiseXxHandshake): NoiseXxHandshake = of.copy().also { copies += it }
+
+    fun check(message: String?) {
+        val ciphersNow = session.ciphers()
+        val handshakesNow = session.handshakes()
+        for (cipher in ciphersNow) if (ciphers.none { it === cipher }) ciphers += cipher
+        for (handshake in handshakesNow) if (handshakes.none { it === handshake }) handshakes += handshake
+        for (cipher in ciphers) assertEquals(ciphersNow.none { it === cipher }, cipher.isDestroyed, "$message: a cipher")
+        for (handshake in handshakes) assertEquals(handshakesNow.none { it === handshake }, handshake.isErased, "$message: a handshake")
+        // Also of handshakes that no check has seen: copies apart, each one in use has one ephemeral key.
+        assertEquals(handshakesNow.size, ephemerals.count { pair -> pair.privateKey.any { it != 0.toByte() } }, "$message: ephemeral keys")
+        assertEquals(0, copies.count { !it.isErased }, "$message: copies")
+    }
 }
 
 /** Zero bytes: SessionManager keeps every repeat and retry time exact. Test code only (review 3.5 finding 13). */
@@ -297,15 +328,22 @@ internal fun TestScope.sessionPair(
     mb.other = ma
     for (mesh in listOf(ma, mb)) mesh.onNonceReuse = { launch { fail("a key and nonce sealed twice") } }
     before(ma, mb)
-    val sa = SessionManager(a, ma, CoroutineScope(backgroundScope.coroutineContext + contextA), clock, fallbackMs = fallbackMs, ownCapabilities = capabilitiesA, directory = directory(ma), linkSender = LinkSender(ma::sendVia), random = random(ma), nonces = ma.nonces::get)
+    val watchA = KeyWatch()
+    var watchB = KeyWatch()
+    val sa = SessionManager(a, ma, CoroutineScope(backgroundScope.coroutineContext + contextA), clock, watchA::newEphemeral, fallbackMs = fallbackMs, ownCapabilities = capabilitiesA, directory = directory(ma), linkSender = LinkSender(ma::sendVia), random = random(ma), nonces = ma.nonces::get, copyOf = watchA::newCopy)
     var runB: Job? = null
     val newB = {
         runB?.cancel()
         val job = Job(backgroundScope.coroutineContext[Job]).also { runB = it }
         val scope = CoroutineScope(backgroundScope.coroutineContext + job)
-        SessionManager(b, mb, scope, clock, { X25519.generate() }, fallbackMs, capabilitiesB, knownB, directory(mb), LinkSender(mb::sendVia), random(mb), mb.nonces::get)
-            .also { scope.clearSharedCipherAfterFailedOpens(it) }
+        val watch = KeyWatch().also { watchB = it }
+        SessionManager(b, mb, scope, clock, watch::newEphemeral, fallbackMs, capabilitiesB, knownB, directory(mb), LinkSender(mb::sendVia), random(mb), mb.nonces::get, watch::newCopy)
+            .also {
+                watch.session = it
+                scope.clearSharedCipherAfterFailedOpens(it)
+            }
     }
+    watchA.session = sa
     val sb = newB()
     backgroundScope.clearSharedCipherAfterFailedOpens(sa)
     runCurrent()
@@ -317,5 +355,5 @@ internal fun TestScope.sessionPair(
         mb.heardOf(ma.self)
         runCurrent()
     }
-    return SessionPair(sa, sb, ma, mb, newB)
+    return SessionPair(sa, sb, ma, mb, newB) { listOf(watchA, watchB) }
 }

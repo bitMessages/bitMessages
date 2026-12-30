@@ -30,7 +30,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 /** Runs nothing while [paused]; then everything in the order it came. The owner is behind, the world goes on. */
-private class PausingDispatcher(private val test: TestDispatcher) : CoroutineDispatcher(), Delay by (test as Delay) {
+internal class PausingDispatcher(private val test: TestDispatcher) : CoroutineDispatcher(), Delay by (test as Delay) {
     private val waiting = ArrayDeque<Pair<CoroutineContext, Runnable>>()
     var paused = false
 

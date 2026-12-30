@@ -33,8 +33,7 @@
 
     <!-- The card above the list when the mesh cannot run. -->
     <string name="home_bt_off_title">Bluetooth is off</string>
-    <string name="home_bt_off_body">The app cannot find peers or send messages without Bluetooth.</string>
-    <string name="home_bt_off_action">Turn on Bluetooth</string>
+    <string name="home_bt_off_body">Turn it on in the phone’s settings. Without it the app cannot find people or send messages.</string>
     <string name="home_bt_denied_title">Bluetooth is not allowed</string>
     <string name="home_bt_denied_body">Allow Bluetooth so the app can find peers and send messages.</string>
     <string name="home_bt_denied_action">Allow Bluetooth</string>
@@ -56,6 +55,7 @@
     <string name="home_live_area_not_allowed">Allow Bluetooth to join</string>
     <string name="home_live_area_location_off">Turn on location to join</string>
     <string name="home_live_area_label_state">Live area, public chat. %1$s</string>
+    <string name="home_live_area_label_unknown">Live area, public chat</string>
 
     <!-- Chat rows. The row is read as "Sam K., group, pinned, muted. Nearby. You: text, delivered. 14:20. 2 unread". -->
     <string name="home_row_group">group</string>

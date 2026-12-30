@@ -5,6 +5,7 @@ import com.yet1other.bit.domain.chat.ChatDraft
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatSummary
 import com.yet1other.bit.domain.device.BluetoothPermission
+import com.yet1other.bit.domain.live.LiveArea
 import com.yet1other.bit.domain.saved.SavedSummary
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.ChatAction
 
@@ -35,8 +36,8 @@ internal interface ChatsStore : Store<ChatsStore.Intent, ChatsStore.State, Chats
         val chats: List<ChatSummary> = emptyList(),
         val query: String = "",
         val permission: BluetoothPermission = BluetoothPermission.NotAsked,
-        /** Phones in the Live area now; null until the Live area reports. */
-        val liveInArea: Int? = null,
+        /** The Live area now, with the switch of Bluetooth; null until it reports. */
+        val area: LiveArea? = null,
         /** The Saved messages row; null until it loads. */
         val saved: SavedSummary? = null,
         /** Selected private chats; empty when not selecting. */
@@ -67,7 +68,7 @@ internal interface ChatsStore : Store<ChatsStore.Intent, ChatsStore.State, Chats
         data class ChatsLoaded(val chats: List<ChatSummary>) : Msg
         data class PermissionChanged(val permission: BluetoothPermission) : Msg
         data class QueryChanged(val query: String) : Msg
-        data class LiveAreaChanged(val inArea: Int) : Msg
+        data class LiveAreaChanged(val area: LiveArea) : Msg
         data class SavedLoaded(val saved: SavedSummary) : Msg
         data class TypingChanged(val typing: Set<ChatId>) : Msg
         data class DraftsChanged(val drafts: Map<ChatId, ChatDraft>) : Msg

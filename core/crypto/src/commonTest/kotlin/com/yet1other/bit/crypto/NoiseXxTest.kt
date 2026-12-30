@@ -56,7 +56,7 @@ class NoiseXxTest {
     }
 
     @Test
-    fun aDestroyedHandshakeHasNoKeysLeftAlsoInItsCopies() {
+    fun aDestroyedHandshakeHasNoKeysLeftAndItsCopyGoesOn() {
         val local = X25519.generate()
         val alice = NoiseXxHandshake(NoiseRole.Initiator, local, ByteArray(0))
         val bob = NoiseXxHandshake(NoiseRole.Responder, X25519.generate(), ByteArray(0))
@@ -74,7 +74,75 @@ class NoiseXxTest {
         assertContentEquals(ByteArray(KeyPair.KEY_SIZE), eb.privateKey)
         assertFalse(local.privateKey.all { it == 0.toByte() }, "the identity key is the caller's")
         assertEquals(HandshakeFailure.State, assertIs<HandshakeStep.Failed>(alice.readMessage(m2.message)).reason)
-        assertEquals(HandshakeFailure.Decrypt, assertIs<HandshakeStep.Failed>(copy.readMessage(m2.message)).reason)
+        assertIs<HandshakeStep.Read>(copy.readMessage(m2.message))
+        val secrets = copy.secrets
+        copy.destroy()
+        assertZero(secrets)
+    }
+
+    private fun assertZero(secrets: List<ByteArray>, message: String? = null) {
+        assertTrue(secrets.isNotEmpty())
+        secrets.forEach { assertContentEquals(ByteArray(KeyPair.KEY_SIZE), it, message) }
+    }
+
+    /** Runs a handshake and tells [seen] both sides after each step. */
+    private fun handshake(seen: (List<NoiseXxHandshake>) -> Unit): Pair<HandshakeResult, HandshakeResult> {
+        val alice = NoiseXxHandshake(NoiseRole.Initiator, X25519.generate(), ByteArray(0))
+        val bob = NoiseXxHandshake(NoiseRole.Responder, X25519.generate(), ByteArray(0))
+        seen(listOf(alice, bob))
+        var last: Pair<HandshakeResult?, HandshakeResult?> = null to null
+        for ((from, to) in listOf(alice to bob, bob to alice, alice to bob)) {
+            val written = assertIs<HandshakeStep.Write>(from.writeMessage(X25519.generate()) { byteArrayOf(1) })
+            seen(listOf(alice, bob))
+            last = written.result to assertIs<HandshakeStep.Read>(to.readMessage(written.message)).result
+            seen(listOf(alice, bob))
+        }
+        return assertNotNull(last.first) to assertNotNull(last.second)
+    }
+
+    @Test
+    fun everyKeyOfAHandshakeIsZeroedWhenTheNextOneTakesItsPlace() {
+        val seen = mutableListOf<ByteArray>()
+        var now = emptyList<NoiseXxHandshake>()
+        val (a, b) = handshake { both ->
+            now = both
+            val used = both.filter { !it.isErased }.flatMap { it.secrets }
+            used.forEach { secret -> assertFalse(secret.all { it == 0.toByte() }, "in use") }
+            for (old in seen) if (used.none { it === old }) assertZero(listOf(old))
+            for (secret in used) if (seen.none { it === secret }) seen += secret
+        }
+        // Of each side: the first chaining key, the ephemeral key, and the chaining key and cipher key of message 2.
+        assertEquals(8, seen.size)
+        assertTrue(now.all { it.isErased })
+        assertZero(seen)
+
+        // What it gives is not touched by that, and goes when a cipher has it.
+        val one = TransportCipher(a.keys)
+        val other = TransportCipher(b.keys)
+        for (keys in listOf(a.keys, b.keys)) {
+            assertFalse(keys.send.all { it == 0.toByte() } || keys.receive.all { it == 0.toByte() })
+            keys.destroy()
+            assertZero(listOf(keys.send, keys.receive))
+        }
+        assertContentEquals(byteArrayOf(5), assertIs<OpenResult.Ok>(other.open(one.seal(byteArrayOf(5)))).plaintext)
+    }
+
+    @Test
+    fun aFailedHandshakeKeepsNoKeys() {
+        val alice = NoiseXxHandshake(NoiseRole.Initiator, X25519.generate(), ByteArray(0))
+        val bob = NoiseXxHandshake(NoiseRole.Responder, X25519.generate(), ByteArray(0))
+        val m1 = assertIs<HandshakeStep.Write>(alice.writeMessage(X25519.generate()) { ByteArray(0) })
+        assertIs<HandshakeStep.Read>(bob.readMessage(m1.message))
+        val m2 = assertIs<HandshakeStep.Write>(bob.writeMessage(X25519.generate()) { ByteArray(0) }).message
+        for (bad in listOf(m2.copyOf().also { it[40] = (it[40] + 1).toByte() }, m2.copyOf().also { it[m2.lastIndex] = (it[m2.lastIndex] + 1).toByte() }, m2.copyOf(20), ByteArray(m2.size))) {
+            val copy = alice.copy()
+            val before = copy.secrets
+            assertIs<HandshakeStep.Failed>(copy.readMessage(bad))
+            assertTrue(copy.isErased)
+            assertZero(before + copy.secrets)
+        }
+        assertFalse(alice.isErased)
+        assertIs<HandshakeStep.Read>(alice.readMessage(m2), "the copies had keys of their own")
     }
 
     @Test

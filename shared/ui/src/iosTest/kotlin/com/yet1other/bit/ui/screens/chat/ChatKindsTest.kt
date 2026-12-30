@@ -227,6 +227,16 @@ class ChatKindsTest {
             .assertExists()
     }
 
+    @Test
+    fun withBluetoothOffTheLiveAreaSaysThatAndNothingAboutPeople() = runComposeUiTest {
+        show(State.LiveNoBluetooth)
+
+        onNodeWithText(words(Res.string.home_bt_off_title), useUnmergedTree = true).assertExists()
+        onNodeWithText(words(Res.string.home_chip_bluetooth_off), useUnmergedTree = true).assertExists()
+        onAllNodesWithText(words(Res.string.live_nobody_near), useUnmergedTree = true).assertCountEquals(0)
+        onAllNodesWithText(words(Res.string.live_out_of_range), useUnmergedTree = true).assertCountEquals(0)
+    }
+
     /** "Not sent" with Send again under your message; the ones that went have only their time. */
     @Test
     fun aMessageNobodyTookSaysNotSentAndCanBeSentAgain() = runComposeUiTest {

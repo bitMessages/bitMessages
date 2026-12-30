@@ -230,6 +230,9 @@
 - 2026-12-30: The screenshots of a page over the database are made in the real app too, not only from its preview: the preview reads no table.
 - 2026-12-30: There are no database migrations before the first release. A build with a new table over an older install of the same schema version crashes on "no such table": clear the data of the app first.
 - 2026-12-30: `ChatRepository.chat(id)` never fails: after a refused read it asks again and says nothing. Nothing else may wait for its `first()`; Storage shows the sizes first and each name when it comes.
+- 2026-12-30: Edit profile opened in one pane closes the one in the other pane, and its draft goes without a question (decided by the lead).
+- 2026-12-30: Bluetooth off (`Bluetooth.Off`) comes from `LiveArea.bluetoothOn` and has no button in Chats, New message or Network: `BluetoothAccess` cannot turn it on nor open its page.
+- 2026-12-30: In the Live chat `LiveNetwork` says whether a number of people means anything: the permission first, then the switch. Without it the header, the line above the field and Send again name what is missing (`NoBluetooth`), and nothing about people.
 
 ## Open items
 - 2026-12-26: Open: an app that is left before its first frame gets no service (Android refuses), and the mesh still starts and is frozen with its radio on. With work in the background off, core:data could help: in the 30 s after a leave the wish is Keep, not Run.

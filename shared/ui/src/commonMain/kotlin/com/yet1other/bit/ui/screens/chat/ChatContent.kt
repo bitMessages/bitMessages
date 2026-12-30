@@ -141,6 +141,7 @@ import com.yet1other.bit.ui.screens.chat.component.TypingBubble
 import com.yet1other.bit.ui.screens.chat.component.chatPlace
 import com.yet1other.bit.ui.screens.chat.component.composerWords
 import com.yet1other.bit.ui.screens.chat.component.emptyWords
+import com.yet1other.bit.ui.screens.chat.component.sentence
 import com.yet1other.bit.ui.screens.chat.component.textFailedWords
 import com.yet1other.bit.ui.screens.chat.component.voiceFailedWords
 import com.yet1other.bit.ui.screens.chat.dialog.clear.ClearHistoryDialog
@@ -524,6 +525,7 @@ private fun NoticeEffect(component: ChatComponent, hostState: SnackbarHostState)
                 Notice.SendAgainFailed -> getString(Res.string.outbox_send_again_failed)
                 Notice.TooOldToSendAgain -> getString(Res.string.outbox_send_again_too_old)
                 Notice.StillNobodyNear -> getString(Res.string.live_still_nobody)
+                is Notice.StillNotSent -> notice.why?.let { getString(Res.string.live_still_no_bluetooth, getString(it.sentence)) } ?: getString(Res.string.live_not_sent)
                 Notice.NoPrivateChat -> getString(Res.string.live_no_private_chat)
                 is Notice.Forwarded -> if (notice.toSavedOnly) {
                     getString(Res.string.saved_forwarded_snackbar)
@@ -1025,6 +1027,10 @@ private fun ChatLiveNotSentPreview() = ChatPreview(PreviewChatComponent.State.Li
 @Preview
 @Composable
 private fun ChatLiveLeftPreview() = ChatPreview(PreviewChatComponent.State.LiveLeft)
+
+@Preview
+@Composable
+private fun ChatLiveNoBluetoothPreview() = ChatPreview(PreviewChatComponent.State.LiveNoBluetooth)
 
 @Preview
 @Composable
