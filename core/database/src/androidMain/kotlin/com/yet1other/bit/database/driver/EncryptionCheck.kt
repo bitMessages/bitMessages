@@ -8,6 +8,8 @@ import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.storage.DefaultStorageDao
 import kotlinx.coroutines.Dispatchers
 import java.io.File
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.coroutines.startCoroutine
@@ -57,9 +59,13 @@ private fun givesNothingBack(driver: SqlDriver): String? {
     val full = bytes()
     driver.execute(null, "DELETE FROM setting WHERE key = 'big'", 0)
     var done: Result<Unit>? = null
-    val dispatchers = AppDispatchers(io = Dispatchers.Unconfined)
-    // It never waits here, so it is over when the call returns.
-    suspend { DefaultStorageDao(AppDatabase(driver), driver, dispatchers).giveBack() }.startCoroutine(Continuation(EmptyCoroutineContext) { done = it })
+    val dispatchers = AppDispatchers(io = Dispatchers.Default)
+    val over = CountDownLatch(1)
+    suspend { DefaultStorageDao(AppDatabase(driver), driver, dispatchers).giveBack() }.startCoroutine(Continuation(EmptyCoroutineContext) {
+        done = it
+        over.countDown()
+    })
+    over.await(20, TimeUnit.SECONDS)
     val free = driver.first("PRAGMA freelist_count")
     return if (done?.isSuccess == true && free == "0" && bytes() < full / 2) null else "no space given back: $done, $free free, $full -> ${bytes()} pages"
 }

@@ -47,6 +47,7 @@ internal class DefaultStorageRepository(
     override suspend fun setKeeping(keeping: MediaKeeping) = withContext(NonCancellable) {
         stored { settings.put(ContentRetention.KEY, ContentRetention.valueOf(keeping)) }
         contents.sweep(wall.nowEpochMs())
+        contents.giveBack()
     }
 
     override val fileDownloads: Flow<FileDownloads> = settings.value(FileDownloadsSetting.KEY).map(FileDownloadsSetting::of).shown(READ)

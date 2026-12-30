@@ -89,7 +89,7 @@ class StorageRepositoryTest {
         override val passedOn: StateFlow<Long> = relayed
     }
     private var free: Long? = 7
-    private val retention: ContentRetention = ContentRetention(DatabaseDaos.storage(database, disk, dispatchers), daos.files, store)
+    private val retention: ContentRetention = ContentRetention(DatabaseDaos.storage(database, disk, dispatchers), daos.files, store, daos.settings)
     private val storage: StorageRepository = DefaultStorageRepository(
         DatabaseDaos.storage(database, disk, dispatchers), retention, daos.settings, space { checkNotNull(free) }, wall, relays,
     )
@@ -211,7 +211,7 @@ class StorageRepositoryTest {
         for (keeping in MediaKeeping.entries) {
             val period = keeping.period ?: 1_000.days
             now += 2_000.days.inWholeMilliseconds
-            storage.setKeeping(MediaKeeping.Forever)
+            storage.setKeeping(MediaKeeping.Forever) // also sees the jump of the clock
             done(at = now - (period + 1.milliseconds).inWholeMilliseconds)
             done(at = now - period.inWholeMilliseconds)
             waiting(at = 1)
@@ -246,11 +246,45 @@ class StorageRepositoryTest {
         }
     }
 
+    /** An hour with a wrong clock must not cost the photos. */
+    @Test
+    fun aClockThatJumpedRemovesNothing() = test {
+        storage.setKeeping(MediaKeeping.Week)
+        done(at = now)
+        val all = kinds()
+        val right = now
+        for (jump in listOf(400.days, 60.days, (-90).days, 8.days)) {
+            retention.sweep(right + jump.inWholeMilliseconds)
+            assertEquals(all, kinds(), "$jump")
+            retention.sweep(right)
+            assertEquals(all, kinds(), "back from $jump")
+        }
+        // By small steps the time is over, and the first sweep after a phone that was off for long waits for one more.
+        retention.sweep(right + 9.days.inWholeMilliseconds)
+        assertEquals(all, kinds())
+        retention.sweep(right + 9.days.inWholeMilliseconds + 1)
+        assertEquals(emptyMap(), kinds())
+    }
+
+    @Test
+    fun aTimeOfTheLastSweepThatCannotBeReadIsAJump() = test {
+        storage.setKeeping(MediaKeeping.Week)
+        done(at = 1)
+        daos.settings.put(ContentRetention.SWEPT_KEY, "yesterday")
+        retention.sweep(now)
+        assertEquals(StoredAmount(20, 20), kinds()[StoredKind.Photos])
+        retention.sweep(now)
+        assertEquals(emptyMap(), kinds())
+    }
+
     @Test
     fun theSweepGoesByTheTimeItIsGiven() = test {
         storage.setKeeping(MediaKeeping.Week)
         done(at = now)
-        now += 7.days.inWholeMilliseconds
+        repeat(7) {
+            now += 1.days.inWholeMilliseconds
+            retention.sweep(now)
+        }
         retention.sweep(now)
         assertEquals(StoredAmount(20, 20), kinds()[StoredKind.Photos])
         retention.sweep(now + 1)
@@ -285,13 +319,15 @@ class StorageRepositoryTest {
     fun spaceThatAStopLeftGoesBackWithTheNextStart() = test {
         var asked = 0
         val vacuum = { sql: String -> ("incremental_vacuum" in sql).also { if (it) asked++ } }
-        retention.sweep(now)
+        retention.giveBack()
         repeat(48) { daos.saved.insertPhotos(listOf(NewSavedPhoto(NewSaved(id(), "", 2, null), NewPhoto(4, 3, "blur", null), ByteArray(Photo.MAX_BYTES)))) }
         disk.fails = { vacuum(it) }
         assertEquals(48L * Photo.MAX_BYTES, storage.clear(setOf(StoredKind.Saved)))
         assertEquals(1, asked)
         disk.fails = { vacuum(it); false }
         retention.sweep(now)
+        assertEquals(1, asked, "not with the sweep, which is in the launch")
+        retention.giveBack()
         assertEquals(2, asked)
     }
 
@@ -299,11 +335,30 @@ class StorageRepositoryTest {
     @Test
     fun aDatabaseThatRefusesTheCleaningUpDoesNotFailTheClear() = test {
         done(at = 1)
-        disk.fails = { "incremental_vacuum" in it || "left_file" in it && it.trimStart().startsWith("SELECT") }
+        var refused = 0
+        disk.fails = { "incremental_vacuum" in it || "file_left" in it && it.trimStart().startsWith("SELECT") && true.also { refused++ } }
         assertEquals(1_000, storage.clear(setOf(StoredKind.Files)))
+        assertEquals(1, refused)
+        assertEquals(1, onDisk.size, "the file is still there")
         disk.works()
         retention.sweep(now)
         assertEquals(emptySet(), onDisk)
+    }
+
+    /** Its name is all that is left of it: its row and its key are gone. */
+    @Test
+    fun aFileThatCannotBeDeletedIsTriedAgainByTheNextSweep() = test {
+        repeat(3) { theirFile(at = 1) }
+        stuck = onDisk.first()
+        assertEquals(3_000, storage.clear(setOf(StoredKind.Files)))
+        assertEquals(setOf(stuck), onDisk)
+        assertEquals(listOf(stuck), daos.files.left().first(), "and only this one")
+        retention.sweep(now)
+        assertEquals(setOf(stuck), onDisk)
+        stuck = null
+        retention.sweep(now)
+        assertEquals(emptySet(), onDisk)
+        assertEquals(emptyList(), daos.files.left().first())
     }
 
     @Test
@@ -316,6 +371,20 @@ class StorageRepositoryTest {
         assertFailsWith<NotStoredException> { storage.usage() }
         disk.works()
         assertEquals(20, storage.clear(setOf(StoredKind.Photos)))
+    }
+
+    /** The first batch is through then. */
+    @Test
+    fun aClearThatIsRefusedInTheMiddleCleansUpWhatWentAndIsDoneAgain() = test {
+        repeat(40) { theirFile(at = 1) }
+        var rows = 0
+        disk.fails = { "UPDATE file_message SET state = 'REMOVED'" in it && ++rows > 20 }
+        assertFailsWith<NotStoredException> { storage.clear(setOf(StoredKind.Files)) }
+        assertEquals(StoredAmount(24_000, 24_000), kinds()[StoredKind.Files], "a batch is all or nothing")
+        assertEquals(24, onDisk.size, "the files of the first batch went")
+        disk.works()
+        assertEquals(24_000, storage.clear(setOf(StoredKind.Files)))
+        assertEquals(emptySet(), onDisk)
     }
 
     /** More than one batch, so the rows go in several transactions. */

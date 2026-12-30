@@ -113,7 +113,10 @@ internal class DefaultIdentityRepository(
             mutableState.first { it is IdentityState.Ready }
             while (true) {
                 contents.sweep(wall.nowEpochMs())
-                delay(SWEEP_EVERY_MS)
+                // Not with the launch, when the links and the Outbox need the database.
+                delay(GIVE_BACK_AFTER_MS)
+                contents.giveBack()
+                delay(SWEEP_EVERY_MS - GIVE_BACK_AFTER_MS)
             }
         }
     }
@@ -191,6 +194,7 @@ internal class DefaultIdentityRepository(
     private companion object {
         const val IDENTITY_COLORS = 8
         const val SWEEP_EVERY_MS = 6L * 60 * 60 * 1000
+        const val GIVE_BACK_AFTER_MS = 60_000L
         const val READ = "read the own profile"
     }
 }

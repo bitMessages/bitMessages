@@ -1,7 +1,9 @@
 package com.yet1other.bit.data.storage
 
+import com.yet1other.bit.data.time.steadySince
 import com.yet1other.bit.database.failure.databaseCall
 import com.yet1other.bit.database.file.FileDao
+import com.yet1other.bit.database.setting.SettingDao
 import com.yet1other.bit.database.storage.RemovedContent
 import com.yet1other.bit.database.storage.StorageDao
 import com.yet1other.bit.domain.storage.MediaKeeping
@@ -10,8 +12,11 @@ import com.yet1other.bit.messaging.file.deleteLeft
 import dev.zacsweers.metro.Inject
 
 /** Runs at every start of the app and every few hours after it. */
-internal fun interface StorageSweep {
+internal interface StorageSweep {
     suspend fun sweep(nowMs: Long)
+
+    /** After a [sweep], when nobody waits for the database: gives its free pages back to the phone, if there are enough of them. */
+    suspend fun giveBack()
 }
 
 /**
@@ -23,6 +28,7 @@ internal class ContentRetention(
     private val storage: StorageDao,
     private val files: FileDao,
     private val store: FileStore,
+    private val settings: SettingDao,
 ) : StorageSweep {
     /** Everything of [kinds] ([com.yet1other.bit.database.storage.ContentKind]) that may go. The bytes that went. */
     suspend fun clear(kinds: Collection<String>): Long {
@@ -31,19 +37,26 @@ internal class ContentRetention(
             for (kind in kinds) bytes += batches { storage.removeBatch(kind) }
         } finally {
             // Also of what went before a batch that the database refused.
-            finish(removed = bytes > 0)
+            deleteFiles()
+            giveBack(atLeast = if (bytes > 0) 1 else StorageDao.WORTH_GIVING_BACK)
         }
         return bytes
     }
 
-    /** What the user's period says at [nowMs], which each batch reads anew. */
+    /**
+     * What the user's period says at [nowMs], which each batch reads anew. Nothing after a jump of the clock ([steadySince]): one that is far ahead for an hour would
+     * take everything. The next sweep goes by the same clock again, when it is still that one.
+     */
     override suspend fun sweep(nowMs: Long) {
-        var bytes = 0L
         databaseCall("remove what is older than the user keeps") {
-            bytes = batches { storage.removeBatchBefore(KEY) { keepingOf(it).period?.let { period -> nowMs - period.inWholeMilliseconds } } }
+            val steady = settings.steadySince(SWEPT_KEY, nowMs)
+            settings.put(SWEPT_KEY, nowMs.toString())
+            if (steady) batches { storage.removeBatchBefore(KEY) { keepingOf(it).period?.let { period -> nowMs - period.inWholeMilliseconds } } }
         }
-        finish(removed = bytes > 0)
+        deleteFiles()
     }
+
+    override suspend fun giveBack() = giveBack(StorageDao.WORTH_GIVING_BACK)
 
     private suspend fun batches(next: suspend () -> RemovedContent): Long {
         var bytes = 0L
@@ -54,15 +67,21 @@ internal class ContentRetention(
         }
     }
 
-    /** What is refused here the next sweep does: the content cannot be read any more. */
-    private suspend fun finish(removed: Boolean) {
+    /** What is refused here and in [giveBack] is done later: the content cannot be read any more. */
+    private suspend fun deleteFiles() {
         databaseCall("delete the removed files") { store.deleteLeft(files) }
-        databaseCall("give space back") { storage.giveBack(atLeast = if (removed) 1 else StorageDao.WORTH_GIVING_BACK) }
+    }
+
+    private suspend fun giveBack(atLeast: Long) {
+        databaseCall("give space back") { storage.giveBack(atLeast) }
     }
 
     companion object {
         /** The row of `setting`. */
         const val KEY = "media_keeping"
+
+        /** When the last sweep was, epoch ms. */
+        const val SWEPT_KEY = "media_swept"
 
         /** What cannot be read removes nothing. */
         fun keepingOf(value: String?): MediaKeeping = MediaKeeping.entries.firstOrNull { valueOf(it) == value } ?: MediaKeeping.Forever

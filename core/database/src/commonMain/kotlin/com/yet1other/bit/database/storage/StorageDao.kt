@@ -7,7 +7,9 @@ import app.cash.sqldelight.db.SqlDriver
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.database.AppDatabase
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import kotlin.time.TimeSource
 
 /** The kinds of the view `stored_content` (Storage.sq). */
 object ContentKind {
@@ -45,7 +47,7 @@ interface StorageDao {
     suspend fun removeBatchBefore(setting: String, before: (value: String?) -> Long?): RemovedContent
 
     /**
-     * Gives free pages of the database back to the phone, in steps that let others write in between. Nothing when there are fewer than [atLeast].
+     * Gives free pages of the database back to the phone, in small steps. After each one the database is free for as long as the step took, so a write that waits goes first. Nothing when there are fewer than [atLeast].
      */
     suspend fun giveBack(atLeast: Long = 1)
 
@@ -118,10 +120,12 @@ internal class DefaultStorageDao(
         var free = number(FREE_PAGES)
         if (free < atLeast) return@withContext
         while (free > 0) {
+            val start = TimeSource.Monotonic.markNow()
             // It frees one page for each row it answers with, so it is read to its end. In a transaction it is on the connection that writes.
             database.transaction {
                 driver.executeQuery(null, "PRAGMA incremental_vacuum($STEP)", { while (it.next().value) Unit; QueryResult.Unit }, 0)
             }
+            delay(start.elapsedNow())
             // A database that cannot give back stays as it is.
             val left = number(FREE_PAGES)
             if (left >= free) break
@@ -136,8 +140,8 @@ internal class DefaultStorageDao(
         driver.executeQuery(null, sql, { QueryResult.Value(if (it.next().value) it.getLong(column) else null) }, 0).value ?: 0
 
     private companion object {
-        /** 1 MiB. */
-        const val STEP = 256
+        /** 256 KiB: a step holds the writer for about 10 ms on the emulator; four times as much took as long in all, and held it six times as long. */
+        const val STEP = 64
         const val FREE_PAGES = "PRAGMA freelist_count"
         const val LOG_FRAME_HEADER = 24
     }

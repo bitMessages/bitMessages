@@ -159,7 +159,7 @@ class NotStoredTest {
         val people = DefaultPeopleRepository(daos.peers, messaging, dispatchers)
         val blocks = DefaultBlockRepository(daos.blocks, NoBlocks, dispatchers)
         val storage = DatabaseDaos.storage(AppDatabase(driver), driver, dispatchers).let { rows ->
-            DefaultStorageRepository(rows, ContentRetention(rows, daos.files, NoFiles), daos.settings, space(), wall, object : RelayCount {
+            DefaultStorageRepository(rows, ContentRetention(rows, daos.files, NoFiles, daos.settings), daos.settings, space(), wall, object : RelayCount {
                 override val passedOn = MutableStateFlow(0L)
             })
         }
@@ -173,7 +173,9 @@ class NotStoredTest {
             object : LiveRecording {
                 override fun start() = Unit
             },
-            { awaitCancellation() }, // the sweeps never end
+            object : StorageSweep by NoSweep {
+                override suspend fun sweep(nowMs: Long) = awaitCancellation() // the sweeps never end
+            },
             object : BluetoothAccess {
                 override val permission = MutableStateFlow(BluetoothPermission.Denied)
                 override suspend fun request() = BluetoothPermission.Denied

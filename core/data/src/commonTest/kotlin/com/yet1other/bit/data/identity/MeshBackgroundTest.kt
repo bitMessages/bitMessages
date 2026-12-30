@@ -78,10 +78,20 @@ class MeshBackgroundTest {
     private val presence = FakeAppPresence()
     private var refused = false
     private var sweeps = 0
+    private val order = mutableListOf<String>()
 
     /** The last one does not return: a test runs what is left when it ends, and the sweeps never end. */
     private var lastSweep = 1
-    private val sweep = StorageSweep { if (++sweeps >= lastSweep) awaitCancellation() }
+    private val sweep = object : StorageSweep {
+        override suspend fun sweep(nowMs: Long) {
+            order += "sweep"
+            if (++sweeps >= lastSweep) awaitCancellation()
+        }
+
+        override suspend fun giveBack() {
+            order += "space"
+        }
+    }
 
     /** How far the clock is ahead of the delays: a suspended process. */
     private var asleepMs = 0L
@@ -333,8 +343,11 @@ class MeshBackgroundTest {
         assertEquals(0, sweeps)
         profile.value = OwnProfile("Me", null)
         runCurrent()
-        assertEquals(1, sweeps)
-        after(6 * 60 * 60_000 - 1)
+        after(60_000 - 1)
+        assertEquals(listOf("sweep"), order, "the space not with the launch")
+        after(1)
+        assertEquals(listOf("sweep", "space"), order)
+        after(6 * 60 * 60_000 - 60_000 - 1)
         assertEquals(1, sweeps)
         after(18 * 60 * 60_000 + 1)
         assertEquals(5, sweeps)
