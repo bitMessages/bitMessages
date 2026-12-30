@@ -32,9 +32,8 @@ internal fun SettingsStore.State.toModel(version: String, choosesLanguage: Boole
     )
 }
 
-private val SettingsStore.State.notifying: Notifying
+private val SettingsStore.State.notifying: Notifying?
     get() = when {
         !notificationsAllowed -> Notifying.OffInSystem
-        notifyMessages -> Notifying.On
-        else -> Notifying.Off
+        else -> notifyMessages?.let { if (it) Notifying.On else Notifying.Off }
     }

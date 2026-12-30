@@ -20,14 +20,15 @@ internal interface SettingsStore : Store<SettingsStore.Intent, SettingsStore.Sta
     data class State(
         val identity: MyIdentity? = null,
         val area: LiveArea = LiveArea(inArea = 0),
-        val bluetooth: BluetoothPermission = BluetoothPermission.Granted,
+        val bluetooth: BluetoothPermission,
         /** How many chats are archived. */
         val archived: Int = 0,
         /** How many peers are blocked. */
         val blocked: Int = 0,
         val theme: ThemeMode = ThemeMode.System,
-        val notificationsAllowed: Boolean = false,
-        val notifyMessages: Boolean = true,
+        val notificationsAllowed: Boolean,
+        /** Null until it is read. */
+        val notifyMessages: Boolean? = null,
     )
 
     sealed interface Label {

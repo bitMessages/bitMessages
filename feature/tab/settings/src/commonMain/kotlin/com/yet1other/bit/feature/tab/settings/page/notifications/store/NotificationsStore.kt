@@ -15,8 +15,8 @@ internal interface NotificationsStore : Store<NotificationsStore.Intent, Notific
         val permission: NotificationPermission,
         val messages: Boolean = true,
         val textOnLockScreen: Boolean = false,
-        /** How many chats are muted. */
-        val muted: Int = 0,
+        /** How many chats are muted; null until it is known. */
+        val muted: Int? = null,
     )
 
     sealed interface Label {

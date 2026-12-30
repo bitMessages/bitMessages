@@ -80,7 +80,8 @@ interface SettingsComponent : BackHandlerOwner {
 
         data class Archived(val count: Int) : Row
 
-        data class Notifications(val state: Notifying) : Row
+        /** [state]: null until it is known. */
+        data class Notifications(val state: Notifying?) : Row
 
         data class Privacy(val blocked: Int) : Row
 

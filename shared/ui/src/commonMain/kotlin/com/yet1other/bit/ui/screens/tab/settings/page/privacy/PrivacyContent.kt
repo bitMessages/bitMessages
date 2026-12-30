@@ -99,7 +99,7 @@ private fun PrivacyPage(component: PrivacyComponent, showBack: Boolean) {
                 icon = Res.drawable.ic_verified_user,
                 tone = SettingsTone.Primary,
                 title = stringResource(Res.string.settings_verified_header),
-                number = model.verified ?: 0,
+                number = model.verified,
                 onClick = component::onVerifiedClicked,
             )
             CountRow(
@@ -108,7 +108,7 @@ private fun PrivacyPage(component: PrivacyComponent, showBack: Boolean) {
                 icon = Res.drawable.ic_block,
                 tone = SettingsTone.Primary,
                 title = stringResource(Res.string.settings_blocked),
-                number = model.blocked ?: 0,
+                number = model.blocked,
                 onClick = component::onBlockedClicked,
             )
         }

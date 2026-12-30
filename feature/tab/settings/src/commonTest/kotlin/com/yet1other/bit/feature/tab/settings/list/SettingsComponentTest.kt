@@ -47,6 +47,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -155,6 +156,13 @@ class SettingsComponentTest {
 
         access.permission.value = NotificationPermission.Denied
         assertTrue(Row.Notifications(Notifying.OffInSystem) in component.rows())
+    }
+
+    /** The first frame, before anything else is read. */
+    @Test
+    fun beforeTheSwitchIsReadTheRowDoesNotSayOffInTheSystem() {
+        Dispatchers.setMain(StandardTestDispatcher())
+        assertTrue(Row.Notifications(state = null) in component().rows())
     }
 
     @Test

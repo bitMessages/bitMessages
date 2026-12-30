@@ -354,13 +354,12 @@ private val Row.isProblem: Boolean
 @Composable
 private fun Row.value(): String? = when (this) {
     is Row.Archived -> count.takeIf { it > 0 }?.toString()
-    is Row.Notifications -> stringResource(
-        when (state) {
-            Notifying.On -> Res.string.settings_on
-            Notifying.Off -> Res.string.settings_off
-            Notifying.OffInSystem -> Res.string.settings_off_in_system
-        },
-    )
+    is Row.Notifications -> when (state) {
+        Notifying.On -> stringResource(Res.string.settings_on)
+        Notifying.Off -> stringResource(Res.string.settings_off)
+        Notifying.OffInSystem -> stringResource(Res.string.settings_off_in_system)
+        null -> null
+    }
     is Row.Privacy -> if (blocked > 0) pluralStringResource(Res.plurals.settings_blocked_value, blocked, blocked) else null
     is Row.Appearance -> stringResource(
         when (theme) {
