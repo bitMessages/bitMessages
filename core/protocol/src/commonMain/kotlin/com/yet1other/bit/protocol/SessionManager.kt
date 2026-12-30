@@ -560,8 +560,11 @@ class SessionManager(
     // --- handshake ---------------------------------------------------------------------------------------
 
     private fun initiateIfNeeded(session: PeerSession) {
-        if (mayReach(session) && !session.ownHandshake && (handshakeNeeded(session) || session.uncertain)) initiate(session)
+        if (mayReach(session) && !session.ownHandshake && isInDoubt(session)) initiate(session)
     }
+
+    /** A handshake is due: no session, old keys, or a peer that may have other keys. With a link the timers go on until there is one, whoever of the two sends. */
+    private fun isInDoubt(session: PeerSession) = handshakeNeeded(session) || session.uncertain || session.unsure
 
     /** Over hops nothing starts by itself: a handshake costs three packets on every hop. */
     private fun send(command: Command.Send): SessionSendResult {
@@ -892,7 +895,7 @@ class SessionManager(
         if (session.late != null) session.uncertain = true
         session.failures++
         countFailure(identity = false)
-        if (handshakeNeeded(session) || session.uncertain) {
+        if (isInDoubt(session)) {
             session.retryAtMs = clock.nowMs() + spread(retryMs(session.failures))
             timers.start(SessionTimer.Retry(session.peer, session.generation), session.retryAtMs)
         }
@@ -959,7 +962,7 @@ class SessionManager(
     private fun seal(to: PeerId, inner: ByteArray, via: LinkId? = null): SessionSendResult {
         val session = sessions[to]
         val cipher = session?.transport ?: return SessionSendResult.NoSession
-        if (rekeyDue(session, cipher)) rekeySoon(session)
+        rekeyIfDue(session, cipher)
         val (plaintext, padded) = TransportPadding.pad(inner)
         val sealed = cipher.seal(plaintext)
         // Its copies of what it carries, which can be the key of a group.
@@ -979,6 +982,17 @@ class SessionManager(
 
     private fun rekeyDue(session: PeerSession, cipher: TransportCipher): Boolean =
         cipher.sealed >= REKEY_MESSAGES || clock.nowMs() - session.establishedAtMs >= REKEY_AFTER_MS
+
+    /** When a packet goes or comes. */
+    private fun rekeyIfDue(session: PeerSession, cipher: TransportCipher) {
+        when {
+            rekeyDue(session, cipher) -> rekeySoon(session)
+            !session.unsure || session.ownHandshake -> Unit
+            clock.nowMs() >= session.retryAtMs -> initiate(session)
+            // Over hops too, when the pause after the last failure is over.
+            else -> session.wanted = true
+        }
+    }
 
     /**
      * New keys for a session whose own are old, when a packet goes or comes: both sides may do so, and the lower `PeerId`'s handshake wins (§4.2). Phones that
@@ -1003,7 +1017,7 @@ class SessionManager(
         val session = sessions[packet.sender] ?: return countBad()
         val (epoch, plaintext) = open(session, packet.payload) ?: return
         session.heardAtMs = clock.nowMs()
-        session.transport?.let { if (rekeyDue(session, it)) rekeySoon(session) }
+        session.transport?.let { rekeyIfDue(session, it) }
         val inner = TransportPadding.unpad(plaintext).also { plaintext.fill(0) } ?: return countBad()
         if (LinkBind.isOne(inner)) {
             if (takeBind(session, packet, epoch, inner)) mesh.ackOpened(packet, epoch)
