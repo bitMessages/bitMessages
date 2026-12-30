@@ -57,7 +57,7 @@ class DatabaseFaultTest {
 
     private class Air : LiveSource {
         override val events = MutableSharedFlow<LiveEvent>(extraBufferCapacity = 16)
-        override val area = flowOf(LiveArea(0))
+        override val area = flowOf(LiveArea(0, bluetoothOn = null))
         var sent = 0
         override suspend fun broadcast(message: LiveOutgoing): Boolean {
             sent++

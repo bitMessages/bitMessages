@@ -238,6 +238,6 @@ private fun PeerId.bytes(): ByteArray = value.toBytes()
 
 private object QuietLive : LiveSource {
     override val events: Flow<LiveEvent> = emptyFlow()
-    override val area = flowOf(LiveArea(0))
+    override val area = flowOf(LiveArea(0, bluetoothOn = null))
     override suspend fun broadcast(message: LiveOutgoing) = false
 }

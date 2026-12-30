@@ -308,7 +308,7 @@ class LiveTwoPhonesTest {
             val seen = mutableListOf<LiveArea>()
             backgroundScope.launch { a.repository.area.collect { seen += it } }
             await("both in the area") { a.inArea() == 1 && b.inArea() == 1 }
-            assertEquals(listOf(LiveArea(0), LiveArea(0, 0, true), LiveArea(1, 0, true)), seen)
+            assertEquals(listOf(LiveArea(0, bluetoothOn = null), LiveArea(0, 0, true), LiveArea(1, 0, true)), seen)
 
             for (offFor in listOf(500L, 30_000L)) {
                 seen.clear()
@@ -321,10 +321,10 @@ class LiveTwoPhonesTest {
 
             seen.clear()
             a.runtime.stop()
-            assertEquals(LiveArea(0), a.repository.area.first(), "when stop returns")
+            assertEquals(LiveArea(0, bluetoothOn = null), a.repository.area.first(), "when stop returns")
             a.radio.setAdapter(false)
             advanceTimeBy(1_000)
-            assertEquals(LiveArea(0), seen.last(), "nobody asks the radio")
+            assertEquals(LiveArea(0, bluetoothOn = null), seen.last(), "nobody asks the radio")
             a.runtime.start()
             await("off is known") { a.repository.area.first().bluetoothOn == false }
             assertTrue(seen.none { it.bluetoothOn == true && it.inArea == 0 }, "never said on: $seen")

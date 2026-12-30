@@ -38,7 +38,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 
 private class FakeLiveSource : LiveSource {
     override val events = MutableSharedFlow<LiveEvent>(extraBufferCapacity = 16)
-    override val area = MutableStateFlow(LiveArea(0))
+    override val area = MutableStateFlow(LiveArea(0, bluetoothOn = null))
     val sent = mutableListOf<LiveOutgoing>()
     var accepts = true
 
@@ -236,7 +236,7 @@ class DefaultLiveAreaRepositoryTest {
         source.area.value = LiveArea(0, 3, true)
         runCurrent()
 
-        assertEquals(listOf(LiveArea(0), LiveArea(2, 3, true), LiveArea(0, 0, false), LiveArea(0, 3, true)), areas)
+        assertEquals(listOf(LiveArea(0, bluetoothOn = null), LiveArea(2, 3, true), LiveArea(0, 0, false), LiveArea(0, 3, true)), areas)
         assertEquals(listOf<Int?>(0, 2, 0), headers)
         assertEquals(SendResult.OutOfArea, repository.sendText("hi", null), "nobody takes a Live text from another phone")
     }

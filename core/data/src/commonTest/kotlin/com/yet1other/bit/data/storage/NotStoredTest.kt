@@ -132,7 +132,7 @@ class NotStoredTest {
 
     private object Air : LiveSource {
         override val events = MutableSharedFlow<LiveEvent>()
-        override val area = flowOf(LiveArea(0))
+        override val area = flowOf(LiveArea(0, bluetoothOn = null))
         override suspend fun broadcast(message: LiveOutgoing) = true
     }
 

@@ -88,7 +88,7 @@ class LiveChatTest {
 
     private class Source : LiveSource {
         override val events = MutableSharedFlow<LiveEvent>(extraBufferCapacity = 16)
-        override val area = flowOf(LiveArea(0))
+        override val area = flowOf(LiveArea(0, bluetoothOn = null))
         val sent = mutableListOf<LiveOutgoing>()
         var accepts = true
         var takes = 0L
