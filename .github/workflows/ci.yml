@@ -13,6 +13,26 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Fast and without the Android SDK, so that a wrong format is known before the builds are through.
+  quality:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/bitmessages-tools
+          key: kotlin-tools-${{ hashFiles('scripts/format.sh', 'scripts/detekt.sh') }}
+      - name: The code is formatted (scripts/format.sh)
+        run: scripts/format.sh --check
+      - name: No new detekt findings
+        if: always()
+        run: scripts/detekt.sh
+
   android:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
