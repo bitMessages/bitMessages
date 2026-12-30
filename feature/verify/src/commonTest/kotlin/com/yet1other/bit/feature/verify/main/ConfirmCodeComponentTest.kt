@@ -1,4 +1,4 @@
-package com.yet1other.bit.feature.verify
+package com.yet1other.bit.feature.verify.main
 
 import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
@@ -12,7 +12,9 @@ import com.yet1other.bit.domain.verify.model.SafetyNumber
 import com.yet1other.bit.domain.verify.model.ScanStep
 import com.yet1other.bit.domain.verify.model.VerifiedPeer
 import com.yet1other.bit.domain.verify.model.VerifyRequest
-import com.yet1other.bit.feature.verify.ConfirmCodeComponent.Output
+import com.yet1other.bit.feature.verify.PersonToVerify
+import com.yet1other.bit.feature.verify.main.ConfirmCodeComponent.Output
+import com.yet1other.bit.feature.verify.toVerify
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test

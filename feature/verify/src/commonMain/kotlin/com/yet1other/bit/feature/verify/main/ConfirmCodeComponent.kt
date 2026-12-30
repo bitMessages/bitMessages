@@ -1,9 +1,10 @@
-package com.yet1other.bit.feature.verify
+package com.yet1other.bit.feature.verify.main
 
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.domain.peer.model.Peer
 import com.yet1other.bit.domain.verify.model.VerifyRequest
+import com.yet1other.bit.feature.verify.PersonToVerify
 
 /**
  * The question on the phone whose code was scanned (ADR-013; Profile.dc.html "scanned-confirm"): "Sam scanned your

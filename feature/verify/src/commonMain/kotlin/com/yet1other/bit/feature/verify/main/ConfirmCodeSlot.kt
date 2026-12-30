@@ -1,4 +1,4 @@
-package com.yet1other.bit.feature.verify
+package com.yet1other.bit.feature.verify.main
 
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.router.slot.ChildSlot
@@ -11,7 +11,7 @@ import com.arkivanov.essenty.lifecycle.subscribe
 import com.yet1other.bit.common.decompose.coroutineScope
 import com.yet1other.bit.domain.verify.VerificationRepository
 import com.yet1other.bit.domain.verify.model.VerifyRequest
-import com.yet1other.bit.feature.verify.ConfirmCodeComponent.Output
+import com.yet1other.bit.feature.verify.main.ConfirmCodeComponent.Output
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 

@@ -1,4 +1,4 @@
-package com.yet1other.bit.ui.screens.verify
+package com.yet1other.bit.ui.screens.verify.main
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -21,13 +21,15 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
-import com.yet1other.bit.feature.verify.ConfirmCodeComponent
-import com.yet1other.bit.feature.verify.PreviewConfirmCodeComponent
+import com.yet1other.bit.feature.verify.main.ConfirmCodeComponent
+import com.yet1other.bit.feature.verify.main.PreviewConfirmCodeComponent
 import com.yet1other.bit.resources.*
 import com.yet1other.bit.resources.AppTheme
 import com.yet1other.bit.resources.Res
 import com.yet1other.bit.ui.common.peerNameText
 import com.yet1other.bit.ui.common.rememberAppMotion
+import com.yet1other.bit.ui.screens.verify.CheckCodeBox
+import com.yet1other.bit.ui.screens.verify.VerifyPeerRow
 import org.jetbrains.compose.resources.stringResource
 
 /**

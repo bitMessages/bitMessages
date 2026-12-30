@@ -1,4 +1,4 @@
-package com.yet1other.bit.feature.verify
+package com.yet1other.bit.feature.verify.main
 
 import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.decompose.router.slot.ChildSlot
@@ -16,7 +16,7 @@ import com.yet1other.bit.domain.verify.model.SafetyNumber
 import com.yet1other.bit.domain.verify.model.ScanStep
 import com.yet1other.bit.domain.verify.model.VerifiedPeer
 import com.yet1other.bit.domain.verify.model.VerifyRequest
-import com.yet1other.bit.feature.verify.ConfirmCodeComponent.Output
+import com.yet1other.bit.feature.verify.main.ConfirmCodeComponent.Output
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test

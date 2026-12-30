@@ -22,8 +22,8 @@ import com.yet1other.bit.feature.profile.page.verify.VerifyComponent.Camera
 import com.yet1other.bit.feature.profile.page.verify.VerifyComponent.CameraAccess
 import com.yet1other.bit.feature.profile.page.verify.VerifyComponent.Dialog
 import com.yet1other.bit.feature.profile.page.verify.VerifyComponent.Step
-import com.yet1other.bit.feature.verify.ConfirmCodeComponent
 import com.yet1other.bit.feature.verify.PersonToVerify
+import com.yet1other.bit.feature.verify.main.ConfirmCodeComponent
 import com.yet1other.bit.resources.AppTheme
 import com.yet1other.bit.ui.common.CameraPermission
 import dev.brewkits.grant.AppGrant

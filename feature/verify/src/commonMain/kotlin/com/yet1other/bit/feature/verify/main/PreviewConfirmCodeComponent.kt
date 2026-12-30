@@ -1,11 +1,12 @@
-package com.yet1other.bit.feature.verify
+package com.yet1other.bit.feature.verify.main
 
 import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.domain.peer.model.Avatar
 import com.yet1other.bit.domain.peer.model.Peer
 import com.yet1other.bit.domain.peer.model.PeerId
-import com.yet1other.bit.feature.verify.ConfirmCodeComponent.Output
+import com.yet1other.bit.feature.verify.main.ConfirmCodeComponent.Output
+import com.yet1other.bit.feature.verify.toVerify
 
 /** For Compose previews and UI tests: Sam scanned your code. */
 class PreviewConfirmCodeComponent(private val onOutput: (Output) -> Unit = {}) : ConfirmCodeComponent {

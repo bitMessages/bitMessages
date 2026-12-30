@@ -1,4 +1,4 @@
-package com.yet1other.bit.feature.verify
+package com.yet1other.bit.feature.verify.main
 
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.MutableValue
@@ -6,7 +6,8 @@ import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.common.decompose.coroutineScope
 import com.yet1other.bit.domain.verify.VerificationRepository
 import com.yet1other.bit.domain.verify.model.VerifyRequest
-import com.yet1other.bit.feature.verify.ConfirmCodeComponent.Output
+import com.yet1other.bit.feature.verify.PersonToVerify
+import com.yet1other.bit.feature.verify.main.ConfirmCodeComponent.Output
 import dev.zacsweers.metro.Inject
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay

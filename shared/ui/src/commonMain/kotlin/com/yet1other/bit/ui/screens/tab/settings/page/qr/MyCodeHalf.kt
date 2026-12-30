@@ -84,10 +84,10 @@ import com.yet1other.bit.ui.common.peerNameText
 import com.yet1other.bit.ui.common.peerNameWithCode
 import com.yet1other.bit.ui.screens.block.BlockPeerDialog
 import com.yet1other.bit.ui.screens.tab.settings.component.settingsButtonShapes
-import com.yet1other.bit.ui.screens.verify.ConfirmCodeDialog
 import com.yet1other.bit.ui.screens.verify.ResultTone
 import com.yet1other.bit.ui.screens.verify.VerifyButton
 import com.yet1other.bit.ui.screens.verify.VerifyResultText
+import com.yet1other.bit.ui.screens.verify.main.ConfirmCodeDialog
 import com.yet1other.bit.ui.screens.verify.mono
 import com.yet1other.bit.ui.screens.verify.rememberQrTime
 import io.github.alexzhirkevich.qrose.options.QrErrorCorrectionLevel

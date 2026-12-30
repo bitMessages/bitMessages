@@ -18,8 +18,8 @@ import com.yet1other.bit.feature.tab.settings.page.qr.mine.MyQrCodeComponent.Out
 import com.yet1other.bit.feature.tab.settings.page.qr.mine.mapper.toModel
 import com.yet1other.bit.feature.tab.settings.page.qr.mine.store.MyQrCodeStore
 import com.yet1other.bit.feature.tab.settings.page.qr.mine.store.MyQrCodeStoreFactory
-import com.yet1other.bit.feature.verify.ConfirmCodeComponent
-import com.yet1other.bit.feature.verify.confirmCodeSlot
+import com.yet1other.bit.feature.verify.main.ConfirmCodeComponent
+import com.yet1other.bit.feature.verify.main.confirmCodeSlot
 import dev.zacsweers.metro.Inject
 
 internal class DefaultMyQrCodeComponent(
