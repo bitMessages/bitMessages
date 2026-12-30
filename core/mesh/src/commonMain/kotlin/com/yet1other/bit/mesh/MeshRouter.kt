@@ -52,6 +52,13 @@ interface MeshRouter : GroupPackets {
     fun ackOpened(packet: ReceivedPacket, epoch: Int)
 
     /**
+     * The Ready link that each peer proved to be at the other end of (ADR-013), all of them at every change. Only over
+     * such a link a directed packet, ours or a relayed one, goes to a neighbor alone (ADR-064). Any thread. The session
+     * layer sets it. The default, for test doubles of other modules, does nothing.
+     */
+    fun setBound(links: Map<PeerId, LinkId>) = Unit
+
+    /**
      * Directed send: on the link to [to] if it is a neighbor, otherwise on every Ready link, for the neighbors to
      * relay. Fragments when the packet would exceed 1 024 B. Never suspends.
      */
