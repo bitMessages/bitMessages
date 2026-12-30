@@ -19,7 +19,7 @@ internal interface SettingsStore : Store<SettingsStore.Intent, SettingsStore.Sta
 
     data class State(
         val identity: MyIdentity? = null,
-        val area: LiveArea = LiveArea(inArea = 0),
+        val area: LiveArea = LiveArea(inArea = 0, bluetoothOn = null),
         val bluetooth: BluetoothPermission,
         /** How many chats are archived. */
         val archived: Int = 0,

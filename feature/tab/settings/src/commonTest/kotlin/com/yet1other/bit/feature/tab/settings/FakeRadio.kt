@@ -27,6 +27,6 @@ internal class FakeBluetooth(initial: BluetoothPermission = BluetoothPermission.
 }
 
 internal class FakeLiveArea(inArea: Int = 0, overOthers: Int = 0) : LiveAreaRepository {
-    override val area = MutableStateFlow(LiveArea(inArea, overOthers))
+    override val area = MutableStateFlow(LiveArea(inArea, overOthers, bluetoothOn = true))
     override suspend fun chat(): ChatId = ChatId(1)
 }

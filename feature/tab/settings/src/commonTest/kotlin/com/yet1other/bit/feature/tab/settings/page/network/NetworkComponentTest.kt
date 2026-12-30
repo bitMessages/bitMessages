@@ -57,7 +57,7 @@ class NetworkComponentTest {
         val network = network()
         assertEquals(Now.People(direct = 2, overOthers = 0), network.model.value.now)
 
-        area.area.value = LiveArea(inArea = 1, overOthers = 3)
+        area.area.value = LiveArea(inArea = 1, overOthers = 3, bluetoothOn = true)
 
         assertEquals(Now.People(direct = 1, overOthers = 3), network.model.value.now)
     }
