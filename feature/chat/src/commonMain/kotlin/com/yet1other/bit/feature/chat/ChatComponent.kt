@@ -484,7 +484,7 @@ interface ChatComponent : BackHandlerOwner {
         /** smartphone "Only on this phone. Nothing here is sent." at the top of Saved messages. */
         OnlyOnThisPhone,
 
-        /** public "Public. Not encrypted. Anyone in this area can read this." at the top of the Live area. */
+        /** public "Public. Not encrypted. Anyone the mesh reaches can read this." at the top of the Live area. */
         PublicArea,
 
         /** radar "Alex joined the area" ([Item.System.name]). */

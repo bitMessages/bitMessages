@@ -19,7 +19,7 @@
     </plurals>
 
     <!-- The first line of the list. -->
-    <string name="live_banner_public">Общий чат. Без шифрования. Его может прочитать любой в этой зоне.</string>
+    <string name="live_banner_public">Общий чат. Без шифрования. Его может прочитать любой в Bluetooth-сети.</string>
 
     <!-- The nickname button as read. 1: nickname. -->
     <string name="live_nickname_verified">%1$s, проверен(а)</string>
@@ -33,7 +33,7 @@
 
     <!-- Empty state -->
     <string name="live_empty_title">Сообщений пока нет</string>
-    <string name="live_empty_hint">Общий чат, без шифрования: его прочитает любой в этой зоне.</string>
+    <string name="live_empty_hint">Общий чат, без шифрования: его прочитает любой в Bluetooth-сети.</string>
 
     <!-- Composer -->
     <string name="live_composer_placeholder">Сообщение всем в этой зоне</string>
