@@ -13,6 +13,7 @@ import com.yet1other.bit.feature.root.launch.LaunchComponent
 import com.yet1other.bit.feature.root.launch.launchComponent
 import com.yet1other.bit.feature.root.link.AppLink
 import com.yet1other.bit.ui.screens.root.launch.LaunchContent
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -42,9 +43,12 @@ class MainActivity : ComponentActivity() {
         waiting = savedInstanceState?.let { BundleCompat.getParcelable(it, WAITING, Intent::class.java) }
             ?: intent?.takeIf { isNewLaunchRequest(restored = savedInstanceState != null, intentFlags = it.flags) }
         if (launcher.start.value !is AppStart.Opening) lifecycleScope.launch { launcher.askAgain() }
-        lifecycleScope.launch {
-            // At once when the launch is over: a turn shows no empty frame. A later try opens the app, the user's or one that a start by the
-            // system made; a damaged database closes it.
+        // At once when the launch is over: a turn shows no empty frame.
+        launcher.start.value.launch?.let(::makeTree)
+        // Not the immediate dispatcher of the scope: it would draw the first screen inside the resumption of this coroutine, where the texts of that screen,
+        // which are read while the main thread waits, never arrive.
+        lifecycleScope.launch(Dispatchers.Main) {
+            // A later try opens the app, the user's or one that a start by the system made; a damaged database closes it.
             launcher.start.collect { now -> now.launch?.let { launch?.show(it) ?: makeTree(it) } }
         }
         lifecycleScope.launch {
