@@ -7,6 +7,7 @@ import com.yet1other.bit.transport.radio.WriteResult
 import kotlin.concurrent.Volatile
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emitAll
@@ -27,7 +28,7 @@ import kotlinx.coroutines.launch
  * generation for the graph built after the wipe; the platform radio's events are collected once (Blue Falcon's flow
  * allows one collector) and go to the current generation only.
  *
- * The platform radio is made on first use, as before: a launch over a newer database never makes one.
+ * The platform radio is made on first use: a launch over a newer database makes none. iOS needs it earlier ([prepare]).
  */
 internal class RadioSwitch(create: () -> BleRadio, private val scope: CoroutineScope) {
 
@@ -38,6 +39,24 @@ internal class RadioSwitch(create: () -> BleRadio, private val scope: CoroutineS
 
     /** What the graph gets as its [BleRadio]. */
     fun current(): BleRadio = generation.value
+
+    /**
+     * Makes the platform radio now, for a launch by iOS: it hands a scan and a server that it kept for us only to a
+     * radio made during the launch (ADR-059). A scan it hands back runs at once; the server needs a start, so
+     * [advertise] says that iOS kept one. Call it only once Bluetooth is allowed.
+     *
+     * Nobody may have asked for them any more: there may be no identity, no graph, or the mesh is off. So what the
+     * graph did not ask for within [UNASKED_MS] is switched off. A graph that asks later starts it as always.
+     */
+    fun prepare(advertise: Boolean) {
+        val now = generation.value
+        platform.value
+        if (advertise) now.advertiseUnasked()
+        scope.launch {
+            delay(UNASKED_MS)
+            now.stopUnasked()
+        }
+    }
 
     /** Switches the current generation off for good. Safe to repeat. */
     fun fence() = generation.value.fence()
@@ -51,6 +70,10 @@ internal class RadioSwitch(create: () -> BleRadio, private val scope: CoroutineS
     private inner class Generation : BleRadio {
         @Volatile private var fenced = false
         private val inbox = Channel<RadioEvent>(Channel.UNLIMITED)
+
+        /** What the graph asked for last; [prepare]'s own start does not count. */
+        @Volatile private var wantsScan = false
+        @Volatile private var wantsAdvertising = false
 
         /** Links this generation opened or accepted and has not seen close: the ones a fence disconnects. */
         private val links = MutableStateFlow(emptySet<RadioDeviceRef>())
@@ -102,13 +125,39 @@ internal class RadioSwitch(create: () -> BleRadio, private val scope: CoroutineS
             if (fenced) runCatching { radio.undo() }
         }
 
-        override fun startScan() = command(act = { startScan() }, undo = { stopScan() })
+        fun advertiseUnasked() = command(act = { startAdvertising() }, undo = { stopAdvertising() })
 
-        override fun stopScan() = command(act = { stopScan() })
+        /** A start that the graph asks for just now may come before the stop here, so it is done once more. */
+        fun stopUnasked() {
+            if (!wantsScan) {
+                command(act = { stopScan() })
+                if (wantsScan) startScan()
+            }
+            if (!wantsAdvertising) {
+                command(act = { stopAdvertising() })
+                if (wantsAdvertising) startAdvertising()
+            }
+        }
 
-        override fun startAdvertising() = command(act = { startAdvertising() }, undo = { stopAdvertising() })
+        override fun startScan() {
+            wantsScan = true
+            command(act = { startScan() }, undo = { stopScan() })
+        }
 
-        override fun stopAdvertising() = command(act = { stopAdvertising() })
+        override fun stopScan() {
+            wantsScan = false
+            command(act = { stopScan() })
+        }
+
+        override fun startAdvertising() {
+            wantsAdvertising = true
+            command(act = { startAdvertising() }, undo = { stopAdvertising() })
+        }
+
+        override fun stopAdvertising() {
+            wantsAdvertising = false
+            command(act = { stopAdvertising() })
+        }
 
         override fun connect(ref: RadioDeviceRef.Remote) {
             // Tracked before the act, so a fence that runs during it disconnects the link too.
@@ -121,5 +170,10 @@ internal class RadioSwitch(create: () -> BleRadio, private val scope: CoroutineS
         /** A write that passed the check just before a fence sends at most one segment, on a link the fence closes. */
         override suspend fun write(ref: RadioDeviceRef, segment: ByteArray): WriteResult =
             if (fenced) WriteResult.Disconnected else platform.value.write(ref, segment)
+    }
+
+    private companion object {
+        /** iOS gives an app that it woke about 10 s, and a launch asks for the radio within a second or two. */
+        const val UNASKED_MS = 8_000L
     }
 }
