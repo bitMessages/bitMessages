@@ -110,7 +110,8 @@ class ErasableSecretStoreTest {
                 keep.erase()
                 notes?.let { keep.put(NOTES, it) }
             }
-            eraseKeys(database, secrets)
+            database.erase()
+            secrets.erase()
         }
     }
 

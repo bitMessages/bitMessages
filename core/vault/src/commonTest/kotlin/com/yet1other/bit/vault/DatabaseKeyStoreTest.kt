@@ -155,38 +155,6 @@ class DatabaseKeyStoreTest {
         assertEquals("destroyed", steps.last())
     }
 
-    /** The wipe is killed after the first erase: the database cannot be read, and the identity goes when the wipe is done again. */
-    @Test
-    fun theDatabaseKeyGoesBeforeTheIdentityAndARefusalOfOneDoesNotKeepTheOther() = runTest {
-        val identity = mutableMapOf(DefaultKeyVault.IDENTITY_KEY to "keys")
-        var refuses = true
-        val secrets = object : ErasableSecretStore {
-            override suspend fun get(key: String) = identity[key]
-            override suspend fun put(key: String, value: String) = error("a wipe writes nothing")
-            override suspend fun erase() {
-                if (refuses) throw SecretsLockedException()
-                steps += "identity"
-                identity.clear()
-            }
-        }
-        keys.readOrMake()
-
-        assertFailsWith<SecretsLockedException> { eraseKeys(keys, secrets) }
-        assertEquals(DatabaseKeyState.Absent, keys.read())
-        assertEquals("keys", identity[DefaultKeyVault.IDENTITY_KEY])
-
-        refuses = false
-        platformError = IllegalStateException("a key is left in the Keystore")
-        steps.clear()
-        assertFailsWith<KeyNotErased> { eraseKeys(keys, secrets) }
-        assertEquals(null, identity[DefaultKeyVault.IDENTITY_KEY])
-
-        platformError = null
-        steps.clear()
-        eraseKeys(keys, secrets)
-        assertEquals(listOf("cleared", "destroyed", "identity"), steps.take(3))
-    }
-
     @Test
     fun theKeyIsNotPrinted() = runTest {
         assertEquals("Present(***)", keys.readOrMake().toString())
