@@ -65,18 +65,20 @@ class NativeMessageNotifications : MessageNotificationPresenter {
 
     /**
      * There is no app over the database, so [response] was not stored and nobody knows the chat. For a reply a notification of its own says
-     * [notSent], without the name and the text. [done] runs once.
+     * [notSent], without the name and the text. It stands when this returns.
      */
-    fun showReplyLost(response: UNNotificationResponse, notSent: String, done: () -> Unit) {
-        if (response.actionIdentifier != REPLY) return done()
+    suspend fun showReplyLost(response: UNNotificationResponse, notSent: String) {
+        if (response.actionIdentifier != REPLY) return
         val content = UNMutableNotificationContent().apply {
             setTitle(notSent)
             setSound(UNNotificationSound.defaultSound)
         }
-        center.addNotificationRequest(
-            UNNotificationRequest.requestWithIdentifier(REPLY_LOST, content, trigger = null),
-            withCompletionHandler = { _ -> done() },
-        )
+        suspendCancellableCoroutine { continuation ->
+            center.addNotificationRequest(
+                UNNotificationRequest.requestWithIdentifier(REPLY_LOST, content, trigger = null),
+                withCompletionHandler = { _ -> continuation.resume(Unit) },
+            )
+        }
     }
 
     override fun clear(chat: ChatId) {
@@ -152,15 +154,15 @@ class NativeMessageNotifications : MessageNotificationPresenter {
     }
 }
 
-/** What the notification's own `userInfo` and the typed text say. [done] runs once, also for a response that is no action of ours. */
-fun MessageActions.answer(response: UNNotificationResponse, done: () -> Unit) {
+/** What the notification's own `userInfo` and the typed text say. [lost]: see [MessageActions.reply]. [done] runs once, also for a response that is no action of ours. */
+fun MessageActions.answer(response: UNNotificationResponse, lost: suspend () -> Unit, done: () -> Unit) {
     val info = response.notification.request.content.userInfo
     val chat = ((info[NativeMessageNotifications.LINK] as? String)?.let(AppLink::parse) as? AppLink.Chat)?.id
     val upTo = (info[NativeMessageNotifications.UP_TO] as? String)?.let(::MessageKey)
     when {
         chat == null || upTo == null -> done()
         response.actionIdentifier == NativeMessageNotifications.REPLY ->
-            reply(chat, upTo, (response as? UNTextInputNotificationResponse)?.userText.orEmpty(), done)
+            reply(chat, upTo, (response as? UNTextInputNotificationResponse)?.userText.orEmpty(), lost, done)
         response.actionIdentifier == NativeMessageNotifications.MARK_READ -> markRead(chat, upTo, done)
         else -> done()
     }

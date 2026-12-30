@@ -108,8 +108,14 @@ class IosApp {
         val finish = IosBackgroundTime().cover(done)
         gate.whenOpen {
             it.askAgain()
-            messageActions?.answer(response, finish)
-                ?: scope.launch { messageNotifications.showReplyLost(response, AppNotificationTexts.notSent(kept = false), finish) }
+            val lost: suspend () -> Unit = { messageNotifications.showReplyLost(response, AppNotificationTexts.notSent(kept = false)) }
+            messageActions?.answer(response, lost, finish) ?: scope.launch {
+                try {
+                    lost()
+                } finally {
+                    finish()
+                }
+            }
         }
     }
 

@@ -14,10 +14,15 @@ import com.yet1other.bit.database.driver.DriverResult
 import com.yet1other.bit.database.health.DatabaseCheck
 import com.yet1other.bit.database.health.FileCondition
 import com.yet1other.bit.di.MemoryFileDisk
+import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.HistoryPlace
+import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.saved.SavedItem
+import com.yet1other.bit.domain.wipe.WipeState
 import com.yet1other.bit.feature.root.launch.DatabaseClosedComponent.Why
+import com.yet1other.bit.notifications.AnsweredNotifications
+import com.yet1other.bit.notifications.MessageActions
 import com.yet1other.bit.wipe.DatabaseSwitch
 import com.yet1other.bit.wipe.DefaultWipeService
 import com.yet1other.bit.wipe.MapSecretStore
@@ -39,9 +44,11 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotSame
 import kotlin.test.assertTrue
 import kotlin.test.fail
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -104,10 +111,26 @@ class DamagedDatabaseTest {
 
     private suspend fun save(graph: WipeTestGraph, text: String) = withContext(Dispatchers.Default) { graph.savedMessages.save(listOf(SavedItem(text, from = null))) }
 
+    /** One that was on its way when the app closed: it still has the old graph. */
+    private suspend fun replyFromANotification(graph: WipeTestGraph, chat: ChatId): String = withContext(Dispatchers.Default) {
+        val notifications = object : AnsweredNotifications {
+            override fun sent(chat: ChatId) = fail("nothing is stored")
+            override suspend fun notSent(chat: ChatId, kept: Boolean) = fail("this one goes with the app")
+            override suspend fun drawAgain(chat: ChatId) = fail("the person has to hear of it")
+            override fun end() = Unit
+        }
+        val said = CompletableDeferred<String>()
+        MessageActions(graph.chatRepository, graph.chatHistory, graph.unsentTexts, MutableStateFlow(WipeState.Idle), notifications, CoroutineScope(SupervisorJob() + Dispatchers.Default))
+            .reply(chat, MessageKey("shown"), "On my way", lost = { said.complete("lost") }, done = { said.complete("nothing") })
+        withTimeout(10_000) { said.await() }
+    }
+
     @Test
     fun theFileStaysAsItWasAndOpensWhenItIsWholeAgain() = runTest {
         val launcher = launcher()
         save(graphs.single(), "Gate code 4417")
+
+        val chat = withContext(Dispatchers.Default) { graphs.single().savedMessages.chat() }
 
         condition = FileCondition.Damaged
         pageIsBad = true
@@ -124,6 +147,9 @@ class DamagedDatabaseTest {
         reader.launch { runCatching { graphs.single().savedMessages.save(listOf(SavedItem("Too late", from = null))) } }
         withContext(Dispatchers.Default) { Thread.sleep(300) }
         assertContentEquals(before, file.readBytes(), "nothing is written, repaired or erased")
+
+        assertEquals("lost", replyFromANotification(graphs.single(), chat))
+        assertContentEquals(before, file.readBytes())
 
         condition = FileCondition.Whole
         val next = launcher.tryAgain()

@@ -38,7 +38,7 @@ internal class MessageActionReceiver : BroadcastReceiver() {
                     val actions = app.actions()
                     when {
                         actions == null -> notStored(done)
-                        intent.action == REPLY -> actions.reply(chat, upTo, text, done)
+                        intent.action == REPLY -> actions.reply(chat, upTo, text, lost = { app.messageNotifications.showReplyLost(chat) }, done)
                         intent.action == MARK_READ -> actions.markRead(chat, upTo, done)
                         else -> done()
                     }
