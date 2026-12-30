@@ -3,6 +3,7 @@ package com.yet1other.bit.feature.tab.settings.page.data.storage.store
 import com.arkivanov.mvikotlin.core.store.Store
 import com.yet1other.bit.domain.chat.ChatHeader
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.storage.ClearedContent
 import com.yet1other.bit.domain.storage.StorageUsage
 import com.yet1other.bit.domain.storage.StoredKind
 
@@ -27,8 +28,7 @@ internal interface StorageStore : Store<StorageStore.Intent, StorageStore.State,
     }
 
     sealed interface Label {
-        data class Cleared(val bytes: Long) : Label
-        data object NotCleared : Label
+        data class Cleared(val content: ClearedContent) : Label
     }
 
     sealed interface Action {

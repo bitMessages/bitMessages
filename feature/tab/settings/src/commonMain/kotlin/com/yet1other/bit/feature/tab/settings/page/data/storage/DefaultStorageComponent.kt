@@ -17,6 +17,7 @@ import com.yet1other.bit.feature.tab.settings.page.data.storage.StorageComponent
 import com.yet1other.bit.feature.tab.settings.page.data.storage.StorageComponent.Notice
 import com.yet1other.bit.feature.tab.settings.page.data.storage.StorageComponent.Output
 import com.yet1other.bit.feature.tab.settings.page.data.storage.mapper.toModel
+import com.yet1other.bit.feature.tab.settings.page.data.storage.mapper.toNotice
 import com.yet1other.bit.feature.tab.settings.page.data.storage.store.StorageStore
 import com.yet1other.bit.feature.tab.settings.page.data.storage.store.StorageStoreFactory
 import dev.zacsweers.metro.Inject
@@ -37,8 +38,7 @@ internal class DefaultStorageComponent(
 
     override val notices: Flow<Notice> = store.labels.map { label ->
         when (label) {
-            is StorageStore.Label.Cleared -> Notice.Cleared(label.bytes)
-            StorageStore.Label.NotCleared -> Notice.NotCleared
+            is StorageStore.Label.Cleared -> label.content.toNotice()
         }
     }
 

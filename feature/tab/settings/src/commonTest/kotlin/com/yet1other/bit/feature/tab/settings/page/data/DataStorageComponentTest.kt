@@ -29,6 +29,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -163,6 +164,24 @@ class DataStorageComponentTest {
         assertNull(page.pageSlot.value.child)
         assertEquals(100, page.model.value.usage?.kinds?.get(StoredKind.Photos)?.bytes)
         assertEquals(emptyList(), outputs)
+    }
+
+    /** Its store is gone, and the clear goes on: the page asks at once and hears the sizes from after it. */
+    @Test
+    fun whoLeavesStorageDuringAClearSeesTheSizesFromAfterIt() {
+        val hold = CompletableDeferred<Unit>()
+        storage.hold = hold
+        val page = page()
+        page.onStorageClicked()
+        val over = assertNotNull(page.pageSlot.value.child?.instance)
+        over.onClearClicked()
+        over.onClearConfirmed()
+        over.onBackClicked()
+        assertEquals(500, page.model.value.usage?.kinds?.get(StoredKind.Photos)?.bytes, "the old ones until then")
+
+        hold.complete(Unit)
+
+        assertEquals(100, page.model.value.usage?.kinds?.get(StoredKind.Photos)?.bytes)
     }
 
     @Test

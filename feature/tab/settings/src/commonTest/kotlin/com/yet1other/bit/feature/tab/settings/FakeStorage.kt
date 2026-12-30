@@ -1,5 +1,6 @@
 package com.yet1other.bit.feature.tab.settings
 
+import com.yet1other.bit.domain.storage.ClearedContent
 import com.yet1other.bit.domain.storage.FileDownloads
 import com.yet1other.bit.domain.storage.MediaKeeping
 import com.yet1other.bit.domain.storage.NotStoredException
@@ -8,7 +9,11 @@ import com.yet1other.bit.domain.storage.StorageUsage
 import com.yet1other.bit.domain.storage.StoredAmount
 import com.yet1other.bit.domain.storage.StoredKind
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 /** [clear] takes what is clearable of a kind, as the real one does. */
 internal class FakeStorage(vararg kinds: Pair<StoredKind, StoredAmount>) : StorageRepository {
@@ -22,22 +27,30 @@ internal class FakeStorage(vararg kinds: Pair<StoredKind, StoredAmount>) : Stora
     /** Set: [clear] waits for it. */
     var hold: CompletableDeferred<Unit>? = null
 
-    override suspend fun usage(): StorageUsage {
+    /** Set: a [clear] ends so, whatever went. */
+    var refusedAfter: Long? = null
+    private val clearing = Mutex()
+
+    /** Waits for a clear that runs. */
+    override suspend fun usage(): StorageUsage = clearing.withLock {
         reads++
         if (broken) throw NotStoredException(IllegalStateException())
-        return usage
+        usage
     }
 
-    override suspend fun clear(kinds: Set<StoredKind>): Long {
+    override suspend fun clear(kinds: Set<StoredKind>): ClearedContent = withContext(NonCancellable) { clearing.withLock { remove(kinds) } }
+
+    private suspend fun remove(kinds: Set<StoredKind>): ClearedContent {
         cleared += kinds
         hold?.await()
         if (broken) throw NotStoredException(IllegalStateException())
+        refusedAfter?.let { return ClearedContent(it, all = false) }
         val gone = usage.kinds.filterKeys { it in kinds }.values.sumOf { it.clearable }
         usage = usage.copy(
             kinds = usage.kinds.mapValues { (kind, amount) -> if (kind in kinds) StoredAmount(amount.bytes - amount.clearable, 0) else amount }.filterValues { it.bytes > 0 },
             largest = emptyList(),
         )
-        return gone
+        return ClearedContent(gone, all = true)
     }
 
     override val keeping = MutableStateFlow(MediaKeeping.Forever)

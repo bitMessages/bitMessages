@@ -79,6 +79,7 @@ import com.yet1other.bit.resources.storage_clear_saved
 import com.yet1other.bit.resources.storage_clear_stays
 import com.yet1other.bit.resources.storage_clear_title
 import com.yet1other.bit.resources.storage_cleared
+import com.yet1other.bit.resources.storage_cleared_partly
 import com.yet1other.bit.resources.storage_clearing
 import com.yet1other.bit.resources.storage_count_files
 import com.yet1other.bit.resources.storage_count_photos
@@ -89,6 +90,7 @@ import com.yet1other.bit.resources.storage_free
 import com.yet1other.bit.resources.storage_largest
 import com.yet1other.bit.resources.storage_low_body
 import com.yet1other.bit.resources.storage_not_cleared
+import com.yet1other.bit.resources.storage_nothing_left
 import com.yet1other.bit.resources.storage_on_phone
 import com.yet1other.bit.resources.storage_photos
 import com.yet1other.bit.resources.storage_saved
@@ -128,9 +130,11 @@ internal fun StorageContent(component: StorageComponent, modifier: Modifier = Mo
         component.notices.collectLatest { notice ->
             val text = when (notice) {
                 is Notice.Cleared -> getString(Res.string.storage_cleared, bytesString(notice.bytes))
+                is Notice.Partly -> getString(Res.string.storage_cleared_partly, bytesString(notice.bytes))
                 Notice.NotCleared -> getString(Res.string.storage_not_cleared)
+                Notice.NothingLeft -> getString(Res.string.storage_nothing_left)
             }
-            snackbars.showSnackbar(text, duration = SnackbarDuration.Short)
+            snackbars.showSnackbar(text, duration = if (notice is Notice.Partly) SnackbarDuration.Long else SnackbarDuration.Short)
         }
     }
     // The end of the list stays above the button, whatever its height is.

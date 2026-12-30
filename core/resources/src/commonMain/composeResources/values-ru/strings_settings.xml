@@ -256,7 +256,9 @@
     <string name="storage_clear_saved">Из Избранного тоже удалятся фото, голосовые и файлы. То, что ждёт в Исходящих, останется.</string>
     <string name="storage_clear_action">Очистить</string>
     <string name="storage_cleared">Очищено %1$s</string>
-    <string name="storage_not_cleared">Ничего не удалось очистить</string>
+    <string name="storage_cleared_partly">Очищено %1$s. Остальное удалить не удалось, попробуйте снова</string>
+    <string name="storage_not_cleared">Ничего не удалось удалить. Попробуйте снова</string>
+    <string name="storage_nothing_left">Очищать уже нечего</string>
     <string name="data_passed_on_note">Личные и групповые сообщения, которые передаёт этот телефон, он не может прочитать и не хранит.</string>
     <plurals name="storage_count_photos">
         <item quantity="one">%1$d фото</item>

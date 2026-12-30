@@ -4,6 +4,7 @@ import com.yet1other.bit.domain.chat.ChatHeader
 import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.file.FileLimits
 import com.yet1other.bit.domain.peer.PeerName
+import com.yet1other.bit.domain.storage.ClearedContent
 import com.yet1other.bit.domain.storage.StorageUsage
 import com.yet1other.bit.feature.tab.settings.ChatTitle
 import com.yet1other.bit.feature.tab.settings.page.data.storage.StorageComponent
@@ -31,6 +32,12 @@ internal fun StorageStore.State.toModel() = StorageComponent.Model(
     unreadable = unreadable,
     clearing = clearing,
 )
+
+internal fun ClearedContent.toNotice(): StorageComponent.Notice = when {
+    bytes > 0 -> if (all) StorageComponent.Notice.Cleared(bytes) else StorageComponent.Notice.Partly(bytes)
+    all -> StorageComponent.Notice.NothingLeft
+    else -> StorageComponent.Notice.NotCleared
+}
 
 /** Photos, voice notes and files wait at their senders (ADR-049 §3). */
 internal val StorageUsage.low: Boolean get() = free?.let { it < FileLimits.MIN_FREE_BYTES } == true

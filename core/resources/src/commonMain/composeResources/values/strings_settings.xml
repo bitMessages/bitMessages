@@ -248,7 +248,9 @@
     <string name="storage_clear_saved">This also removes photos, voice and files in Saved messages. What waits in the Outbox stays.</string>
     <string name="storage_clear_action">Clear</string>
     <string name="storage_cleared">Cleared %1$s</string>
-    <string name="storage_not_cleared">Nothing could be cleared</string>
+    <string name="storage_cleared_partly">Cleared %1$s. The rest could not be removed, try again</string>
+    <string name="storage_not_cleared">Nothing could be removed. Try again</string>
+    <string name="storage_nothing_left">There was nothing left to clear</string>
     <string name="data_passed_on_note">This phone cannot read private messages and group messages that it passes on, and does not store them.</string>
     <plurals name="storage_count_photos">
         <item quantity="one">%1$d photo</item>
