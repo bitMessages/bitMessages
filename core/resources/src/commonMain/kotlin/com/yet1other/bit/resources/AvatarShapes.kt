@@ -1,45 +1,5 @@
 package com.yet1other.bit.resources
 
-import androidx.compose.runtime.Immutable
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathFillType
-import androidx.compose.ui.graphics.vector.PathParser
-
-/** The colour of an [AvatarPath], from the avatar's [AvatarColor]. */
-enum class AvatarInk {
-    /** [AvatarColor.onContainer]. */
-    Glyph,
-
-    /** [AvatarColor.container]: a cut through the paths below it, like an eye. */
-    Background,
-}
-
-/**
- * One path of a shape: SVG path [data] in a square of [AvatarShapes.GRID] units. Filled when [strokeWidth] is null,
- * else a line of that width in the same units with round caps and joins.
- */
-@Immutable
-class AvatarPath
-internal constructor(
-    val data: String,
-    val strokeWidth: Float?,
-    val ink: AvatarInk,
-    private val evenOdd: Boolean,
-) {
-    /** Parsed once per process, on the first draw, and never changed after. */
-    val path: Path by lazy {
-        PathParser().parsePathString(data).toPath().apply {
-            fillType = if (evenOdd) PathFillType.EvenOdd else PathFillType.NonZero
-        }
-    }
-}
-
-/** [name] is the shape's name in ADR-055, not a text for people. [paths] are drawn in order. */
-@Immutable
-class AvatarShape internal constructor(val name: String, vararg paths: AvatarPath) {
-    val paths: List<AvatarPath> = paths.asList()
-}
-
 /**
  * The shapes of the generated avatars (ADR-055 §8). The index travels in ANNOUNCE, so this table is part of the
  * protocol: a shape never moves, goes or turns into another one, and new ones come at the end. A small optical fix to a
