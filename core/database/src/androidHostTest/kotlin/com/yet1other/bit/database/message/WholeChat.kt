@@ -4,6 +4,7 @@ import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.MessagesBetween
 import com.yet1other.bit.database.ReactionsBetween
+import com.yet1other.bit.database.message.model.MessagePlace
 import kotlinx.coroutines.Dispatchers
 
 private fun AppDatabase.dispatchers() = AppDispatchers(io = Dispatchers.Unconfined)

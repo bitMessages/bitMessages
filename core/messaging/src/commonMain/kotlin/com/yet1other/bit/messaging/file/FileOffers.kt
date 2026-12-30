@@ -15,8 +15,8 @@ import com.yet1other.bit.database.file.NewOffer
 import com.yet1other.bit.database.file.PeerFileEvent
 import com.yet1other.bit.database.file.PeerOffer
 import com.yet1other.bit.database.file.StoredAt
-import com.yet1other.bit.database.message.NewIncoming
-import com.yet1other.bit.database.message.NewOutgoing
+import com.yet1other.bit.database.message.model.NewIncoming
+import com.yet1other.bit.database.message.model.NewOutgoing
 import com.yet1other.bit.domain.file.FileLimits
 import com.yet1other.bit.domain.file.FileName
 import com.yet1other.bit.domain.outbox.OutboxTimeLimit

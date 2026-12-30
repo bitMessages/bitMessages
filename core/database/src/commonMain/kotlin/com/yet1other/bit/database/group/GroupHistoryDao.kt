@@ -10,7 +10,7 @@ import com.yet1other.bit.database.GroupContentOf
 import com.yet1other.bit.database.GroupMessagesBetween
 import com.yet1other.bit.database.GroupTextsAfter
 import com.yet1other.bit.database.LinePeopleBetween
-import com.yet1other.bit.database.message.MessagePlace
+import com.yet1other.bit.database.message.model.MessagePlace
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged

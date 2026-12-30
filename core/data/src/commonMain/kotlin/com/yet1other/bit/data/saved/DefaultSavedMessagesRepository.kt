@@ -8,8 +8,8 @@ import com.yet1other.bit.data.chat.photoAlbum
 import com.yet1other.bit.data.storage.shown
 import com.yet1other.bit.data.storage.stored
 import com.yet1other.bit.database.SavedMessages
-import com.yet1other.bit.database.message.AlbumPlace
-import com.yet1other.bit.database.message.NewPhoto
+import com.yet1other.bit.database.message.model.AlbumPlace
+import com.yet1other.bit.database.message.model.NewPhoto
 import com.yet1other.bit.database.saved.EraseSavedOnWipe
 import com.yet1other.bit.database.saved.NewSaved
 import com.yet1other.bit.database.saved.NewSavedFile

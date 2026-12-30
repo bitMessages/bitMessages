@@ -4,6 +4,8 @@ import app.cash.sqldelight.async.coroutines.awaitAsOne
 import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.block.refuseBlocked
+import com.yet1other.bit.database.message.model.NewIncoming
+import com.yet1other.bit.database.message.model.NewOutgoing
 
 /** What every kind of message does to the rows of its chat. Each function runs inside a transaction of a DAO. */
 internal class MessageRows(private val database: AppDatabase) {

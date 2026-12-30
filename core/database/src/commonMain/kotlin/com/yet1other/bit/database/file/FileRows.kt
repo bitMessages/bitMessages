@@ -4,7 +4,7 @@ import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.FileOf
 import com.yet1other.bit.database.block.isBlocked
-import com.yet1other.bit.database.message.EventEntry
+import com.yet1other.bit.database.message.model.EventEntry
 
 /**
  * What this phone tells the peer about a file (ADR-049 §3). [OVER]: a cancel because the offer ended, not by the user.

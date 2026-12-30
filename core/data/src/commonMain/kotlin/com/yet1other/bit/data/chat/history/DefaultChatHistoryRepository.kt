@@ -11,7 +11,7 @@ import com.yet1other.bit.data.storage.shown
 import com.yet1other.bit.data.storage.stored
 import com.yet1other.bit.database.message.HistoryDao
 import com.yet1other.bit.database.message.MessageDao
-import com.yet1other.bit.database.message.MessagePlace
+import com.yet1other.bit.database.message.model.MessagePlace
 import com.yet1other.bit.domain.chat.ChatHistory
 import com.yet1other.bit.domain.chat.ChatHistoryRepository
 import com.yet1other.bit.domain.chat.ChatId

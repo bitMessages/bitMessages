@@ -9,7 +9,7 @@ import com.yet1other.bit.database.di.DatabaseDaos
 import com.yet1other.bit.database.foreignKeysOn
 import com.yet1other.bit.database.live.LiveKind
 import com.yet1other.bit.database.live.NewLiveEntry
-import com.yet1other.bit.database.message.MessagePlace
+import com.yet1other.bit.database.message.model.MessagePlace
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals

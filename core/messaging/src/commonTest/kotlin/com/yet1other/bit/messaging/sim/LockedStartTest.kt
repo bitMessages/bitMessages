@@ -1,10 +1,10 @@
 package com.yet1other.bit.messaging.sim
 
 import com.yet1other.bit.database.message.MessageDao
-import com.yet1other.bit.database.message.NewMedia
-import com.yet1other.bit.database.message.NewOutgoing
-import com.yet1other.bit.database.message.NewOwnPhoto
-import com.yet1other.bit.database.message.NewPart
+import com.yet1other.bit.database.message.model.NewMedia
+import com.yet1other.bit.database.message.model.NewOutgoing
+import com.yet1other.bit.database.message.model.NewOwnPhoto
+import com.yet1other.bit.database.message.model.NewPart
 import com.yet1other.bit.domain.photo.Photo
 import com.yet1other.bit.messaging.RuntimeMode
 import com.yet1other.bit.protocol.PeerCapabilities

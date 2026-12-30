@@ -10,10 +10,10 @@ import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.FileOf
 import com.yet1other.bit.database.di.DatabaseDaos
 import com.yet1other.bit.database.foreignKeysOn
-import com.yet1other.bit.database.message.DeleteResult
-import com.yet1other.bit.database.message.MessageStatus
-import com.yet1other.bit.database.message.NewIncoming
-import com.yet1other.bit.database.message.NewOutgoing
+import com.yet1other.bit.database.message.model.DeleteResult
+import com.yet1other.bit.database.message.model.MessageStatus
+import com.yet1other.bit.database.message.model.NewIncoming
+import com.yet1other.bit.database.message.model.NewOutgoing
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals

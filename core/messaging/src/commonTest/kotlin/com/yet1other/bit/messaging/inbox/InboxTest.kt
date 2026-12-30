@@ -8,8 +8,8 @@ import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.di.DatabaseDaos
 import com.yet1other.bit.database.driver.DriverResult
 import com.yet1other.bit.database.message.MessageDao
-import com.yet1other.bit.database.message.MessageStatus
-import com.yet1other.bit.database.message.NewOutgoing
+import com.yet1other.bit.database.message.model.MessageStatus
+import com.yet1other.bit.database.message.model.NewOutgoing
 import com.yet1other.bit.media.file.DefaultFileStore
 import com.yet1other.bit.mesh.wire.Tlv
 import com.yet1other.bit.messaging.MessageId

@@ -9,10 +9,10 @@ import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.database.OutgoingForSend
 import com.yet1other.bit.database.failure.UntilStored
 import com.yet1other.bit.database.failure.databaseCall
-import com.yet1other.bit.database.message.EventEntry
 import com.yet1other.bit.database.message.KIND_PHOTO_PART
 import com.yet1other.bit.database.message.MessageDao
-import com.yet1other.bit.database.message.MessageStatus
+import com.yet1other.bit.database.message.model.EventEntry
+import com.yet1other.bit.database.message.model.MessageStatus
 import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.inner.InnerPayload
 import com.yet1other.bit.protocol.PeerCapabilities

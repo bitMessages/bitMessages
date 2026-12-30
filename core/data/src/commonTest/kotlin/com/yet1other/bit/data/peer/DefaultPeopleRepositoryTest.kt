@@ -6,8 +6,8 @@ import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.chat.ProvenPeer
 import com.yet1other.bit.database.di.DatabaseDaos
 import com.yet1other.bit.database.driver.DriverResult
-import com.yet1other.bit.database.message.MessageStatus
-import com.yet1other.bit.database.message.NewOutgoing
+import com.yet1other.bit.database.message.model.MessageStatus
+import com.yet1other.bit.database.message.model.NewOutgoing
 import com.yet1other.bit.database.peer.AnnouncedPeer
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.peer.Person

@@ -10,6 +10,8 @@ import com.yet1other.bit.common.bytes.toHex
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.di.DatabaseDaos
 import com.yet1other.bit.database.foreignKeysOn
+import com.yet1other.bit.database.message.model.MessagePlace
+import com.yet1other.bit.database.message.model.NewIncoming
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue

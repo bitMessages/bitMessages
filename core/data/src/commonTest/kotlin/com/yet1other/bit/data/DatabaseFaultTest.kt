@@ -17,7 +17,7 @@ import com.yet1other.bit.data.settings.DefaultSettingsRepository
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.di.DatabaseDaos
 import com.yet1other.bit.database.driver.DriverResult
-import com.yet1other.bit.database.message.NewIncoming
+import com.yet1other.bit.database.message.model.NewIncoming
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.SendResult

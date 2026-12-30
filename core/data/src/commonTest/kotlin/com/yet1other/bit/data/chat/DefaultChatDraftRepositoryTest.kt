@@ -8,7 +8,7 @@ import com.yet1other.bit.database.di.DatabaseDaos
 import com.yet1other.bit.database.driver.DriverResult
 import com.yet1other.bit.database.live.LiveKind
 import com.yet1other.bit.database.live.NewLiveEntry
-import com.yet1other.bit.database.message.NewIncoming
+import com.yet1other.bit.database.message.model.NewIncoming
 import com.yet1other.bit.database.saved.NewSaved
 import com.yet1other.bit.domain.chat.ChatDraft
 import com.yet1other.bit.domain.chat.ChatId

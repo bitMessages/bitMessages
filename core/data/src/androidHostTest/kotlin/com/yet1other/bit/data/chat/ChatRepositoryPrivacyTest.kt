@@ -12,7 +12,7 @@ import com.yet1other.bit.database.ChatById
 import com.yet1other.bit.database.MessageDetails
 import com.yet1other.bit.database.chat.ChatDao
 import com.yet1other.bit.database.message.MessageDao
-import com.yet1other.bit.database.message.MessageStatus
+import com.yet1other.bit.database.message.model.MessageStatus
 import com.yet1other.bit.database.saved.SavedDao
 import com.yet1other.bit.database.setting.SettingDao
 import com.yet1other.bit.domain.chat.ChatId

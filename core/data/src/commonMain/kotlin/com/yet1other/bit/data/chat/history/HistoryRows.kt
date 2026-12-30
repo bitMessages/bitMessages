@@ -9,7 +9,7 @@ import com.yet1other.bit.data.group.toDomain
 import com.yet1other.bit.data.storage.now
 import com.yet1other.bit.database.group.GroupHistoryDao
 import com.yet1other.bit.database.message.HistoryDao
-import com.yet1other.bit.database.message.MessagePlace
+import com.yet1other.bit.database.message.model.MessagePlace
 import com.yet1other.bit.domain.chat.ChatEntry
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatMessage

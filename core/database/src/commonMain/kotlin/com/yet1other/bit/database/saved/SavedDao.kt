@@ -12,7 +12,7 @@ import com.yet1other.bit.database.SavedFileOf
 import com.yet1other.bit.database.SavedMessages
 import com.yet1other.bit.database.SavedReactions
 import com.yet1other.bit.database.SavedSummary
-import com.yet1other.bit.database.message.NewPhoto
+import com.yet1other.bit.database.message.model.NewPhoto
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext

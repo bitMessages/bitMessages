@@ -12,8 +12,8 @@ import com.yet1other.bit.database.block.PeerBlocked
 import com.yet1other.bit.database.block.isBlocked
 import com.yet1other.bit.database.block.refuseBlocked
 import com.yet1other.bit.database.message.MessageRows
-import com.yet1other.bit.database.message.NewIncoming
-import com.yet1other.bit.database.message.NewOutgoing
+import com.yet1other.bit.database.message.model.NewIncoming
+import com.yet1other.bit.database.message.model.NewOutgoing
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
