@@ -42,6 +42,9 @@ data class StorageUsage(
     }
 }
 
+/** What a clear removed. [all]: false when the phone refused a part of it, so more could go than did. */
+data class ClearedContent(val bytes: Long, val all: Boolean)
+
 /** How long photos, voice notes and files of private chats stay, counted from when they came or were sent. [Forever] is the default. */
 enum class MediaKeeping(val period: Duration?) {
     Forever(null),
@@ -63,18 +66,19 @@ enum class FileDownloads {
 
 /** C10 Data and storage (ADR-063). */
 interface StorageRepository {
-    /** Counts now. Read when the page opens and after a [clear], not kept up to date. */
+    /** Counts now, or once a [clear] that runs has ended. Read when the page opens and after a [clear], not kept up to date. */
     suspend fun usage(): StorageUsage
 
     /**
-     * Removes the content of [kinds] from this phone for good and returns the bytes that went. The messages stay and say "Removed from this
-     * phone"; nobody else is told, and nothing of it is asked for again. What is not [StoredAmount.clearable] stays.
+     * Removes the content of [kinds] from this phone for good. The messages stay and say "Removed from this phone"; nobody else is told, and
+     * nothing of it is asked for again. What is not [StoredAmount.clearable] stays. A kind that the phone refuses does not stop the others,
+     * and it does not throw then: what went is gone and is counted. It goes on when the caller has left.
      */
-    suspend fun clear(kinds: Set<StoredKind>): Long
+    suspend fun clear(kinds: Set<StoredKind>): ClearedContent
 
     val keeping: Flow<MediaKeeping>
 
-    /** A shorter period removes what is older at once. */
+    /** A shorter period removes what is older at once, unless the clock has just jumped: then the next sweep does (ADR-063). */
     suspend fun setKeeping(keeping: MediaKeeping)
 
     val fileDownloads: Flow<FileDownloads>
