@@ -206,6 +206,25 @@ class WipeStepsTest {
         assertEquals(ThemeMode.System, after.settingsRepository.theme.first())
     }
 
+    /** ADR-006 §5: a kill between the two leaves a database that nobody can read, never the readable one of an identity that is gone. */
+    @Test
+    fun the_key_of_the_database_goes_before_the_identity() = runTest {
+        keys.make()
+        secrets.put("identity", "keys")
+        var keyAtIdentity: ByteArray? = byteArrayOf(1)
+        val store = object : ErasableSecretStore by secrets {
+            override suspend fun erase() {
+                keyAtIdentity = keyOnDisk.key
+                secrets.erase()
+            }
+        }
+
+        steps(store = store).eraseKeys()
+
+        assertNull(keyAtIdentity, "the key was still there when the identity went")
+        assertEquals(emptySet(), secrets.filled())
+    }
+
     @Test
     fun no_key_of_a_group_is_left_and_the_notes_that_were_kept_stay_readable() = runTest {
         val before = graph()
