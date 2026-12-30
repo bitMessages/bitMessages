@@ -101,7 +101,7 @@ One sweep job runs at start and every 6 h while running; each rule is one `DELET
 
 | Step | Action | Why this order |
 |---|---|---|
-| 0 | write `wipe.marker` and sync the file (`F_FULLFSYNC` on Apple) and, best effort, its folder | a crash at any later step resumes the wipe on next launch, before anything else |
+| 0 | clear what an earlier wipe kept, then write `wipe.marker` and sync the file (`F_FULLFSYNC` on Apple) and, best effort, its folder | a crash at any later step resumes the wipe on next launch, before anything else |
 | 1 | stop runtime: advertising, scanning, links, FGS; clear any kept copy of Saved messages, then copy them if the user chose to keep them ([ADR-052](adr/052-saved-messages.md)) | no new writes, no new packets; the copy needs the database still open |
 | 2 | the key of the database and its platform key, then the whole store of the identity and group keys with its platform key (not the `saved_keep` store, ADR-052) | without its key the database is unreadable even if step 3 fails; no impersonation |
 | 3 | close driver, delete `app.db` first, then `-wal`, `-shm`, `-journal` | while `app.db` exists a resumed wipe can repeat step 1 |
@@ -111,7 +111,9 @@ One sweep job runs at start and every 6 h while running; each rule is one `DELET
 
 A new wipe, one without a marker, first clears what an older wipe kept of Saved messages. **A step that fails does not stop the later ones:** the wipe is for somebody who must
 hand over the phone, so it erases all it can. The marker then stays, the screen names the first failed step, and the next try or launch runs all of them again. Only
-a marker that cannot be written stops the wipe before anything is erased. A key store that does not answer for 3 s means that Saved messages are not copied.
+a marker that cannot be written stops the wipe before anything is erased. A key store that does not answer for 3 s means that Saved messages are not copied. Each of the three stores
+(`database`, `secrets`, `saved_keep`) has 5 s to be erased; one that takes longer counts as failed, and what it still does later hits no new key. The marker's one byte says
+whether a copy of an earlier wipe is still there: 1 no, 2 yes, so that it can never be taken for the copy of this one.
 
 On iOS the saved state of the screens goes in step 4 too; a refusal there is logged and does not fail the step. Flash storage cannot be overwritten in place; crypto-erase is the only real guarantee.
 
