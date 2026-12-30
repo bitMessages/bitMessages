@@ -17,6 +17,7 @@ struct iOSApp: App {
 /// Owns the Kotlin app (graph and root component) for the process and hands its state to iOS state restoration.
 final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
     let app = IosApp()
+    private let switcherCover = SwitcherCover()
 
     /// SwiftUI puts its own object in UIApplication.delegate, so the scene delegate finds the app here.
     fileprivate static var current: AppDelegate?
