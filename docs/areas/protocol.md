@@ -333,8 +333,11 @@
 - 2026-12-30 (keys in memory): the ephemeral `KeyPair` that `writeMessage` gets belongs to the handshake and is zeroed by it. A test that uses one twice needs two.
 - 2026-12-30 (groups): a `ChainKey` is in one place only; `at(counter)` gives a copy also for its own counter. `GroupEpochs.take` gives keys that the caller destroys (`used`), `move` and `ownFrom` take the new key and destroy
   the old one. Work outside a turn needs a copy (`GroupTexts.jump`). A destroyed one throws, so a mistake is a failed turn and never a text under a key of zeros.
-- 2026-12-30: not zeroed, and not possible here: key objects and copies inside the crypto providers, arrays that the garbage collector moved, and the hex texts of the key store. Not zeroed so far: the payload of an
-  invitation with the epoch's key (it goes to several readers), and `tagKey`/`headKey` of a closed epoch, which open no text. The identity key stays for the whole process.
+- 2026-12-30 (groups): an invitation or update has the epoch's key in three places: the opened bytes (zeroed by the inbox, `GroupPayload.forget`), the payload (`forgetKey`, by `Groups` for each one it takes, refuses or drops)
+  and the buffers of kotlinx.io, which go back to a pool with their content. So the key never goes through them: `GroupPayload.apart` cuts it out before decoding, and `encode` puts it in at the end. A new payload with a key needs all three.
+  Who reads `SessionLayer.received` beside the inbox sees zeros there. `tagKey` and `headKey` go with their epoch; `Farewell` has copies.
+- 2026-12-30: not zeroed, and not possible here: key objects and copies inside the crypto providers, arrays that the garbage collector moved, and the hex texts of the key store.
+  What came in the buffer of `SessionLayer.received` and was not read when the run ended is not zeroed either. The identity key stays for the whole process.
 - 2026-12-30 (rekey): a session with keys of 24 h starts a handshake when it sends or receives, drawn over 5 minutes (`rekeySoon`), and after a failure not before the pause of a retry. A new link starts it at once.
   A peer that does not answer keeps the session with the old keys, for as long as that lasts: 30 to 50 tries an hour. A session on which nothing goes or comes keeps its old keys until it ends.
 

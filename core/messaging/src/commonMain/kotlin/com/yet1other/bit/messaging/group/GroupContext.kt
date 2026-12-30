@@ -172,7 +172,8 @@ internal class GroupContext(
         val session = run.session
         // An older app would drop it, and ask for nothing.
         if (payload is GroupPayload && peer in session.established.value && peer !in able) return SessionSendResult.NoRoute
-        return send(run, peer, InnerPayload.encode(payload))
+        val bytes = InnerPayload.encode(payload)
+        return send(run, peer, bytes).also { GroupPayload.forget(bytes) }
     }
 
     private companion object {

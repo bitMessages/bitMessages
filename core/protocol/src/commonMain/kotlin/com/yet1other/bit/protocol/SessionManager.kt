@@ -948,6 +948,8 @@ class SessionManager(
         if (rekeyDue(session, cipher)) rekeySoon(session)
         val (plaintext, padded) = TransportPadding.pad(inner)
         val sealed = cipher.seal(plaintext)
+        // Its copies of what it carries, which can be the key of a group.
+        plaintext.fill(0)
         val neighbors = mesh.neighborLinks.value
         val sent = if (via == null) mesh.sendDirected(to, PacketType.NoiseTransport, sealed, padded) else linkSender.send(to, PacketType.NoiseTransport, sealed, padded, via)
         return when (val result = sent) {
@@ -984,7 +986,7 @@ class SessionManager(
         val (epoch, plaintext) = open(session, packet.payload) ?: return
         session.heardAtMs = clock.nowMs()
         session.transport?.let { if (rekeyDue(session, it)) rekeySoon(session) }
-        val inner = TransportPadding.unpad(plaintext) ?: return countBad()
+        val inner = TransportPadding.unpad(plaintext).also { plaintext.fill(0) } ?: return countBad()
         if (LinkBind.isOne(inner)) {
             if (takeBind(session, packet, epoch, inner)) mesh.ackOpened(packet, epoch)
             return
@@ -993,6 +995,7 @@ class SessionManager(
         // An empty one is a session confirmation (ADR-030). One without a place in the buffer is lost here: no hop ack
         // may say that we have it.
         if (inner.isNotEmpty() && !receivedFlow.tryEmit(InboundPayload(packet.sender, packet.hops, packet.ingress, inner, bound))) {
+            inner.fill(0)
             return dropped("payload") { copy(payloadsRefused = payloadsRefused + 1) }
         }
         // ADR-028: the hop ack goes only now that the packet opened, with the epoch of the session that opened it.

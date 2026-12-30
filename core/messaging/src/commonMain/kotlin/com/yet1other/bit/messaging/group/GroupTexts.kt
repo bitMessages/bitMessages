@@ -201,13 +201,18 @@ internal class GroupTexts(
         var times = 0
 
         fun say(on: GroupContext) = on.say(tagKey, headKey, GroupChain.Content, counter, ciphertext)
+
+        fun destroy() {
+            tagKey.fill(0)
+            headKey.fill(0)
+        }
     }
 
     suspend fun farewell(group: GroupNow): Farewell? {
         val epoch = epochs.current(group)?.takeIf { group.isMember } ?: return null
         return epochs.take(epoch, GroupChain.Content, 1).used { (key) ->
             val inner = GroupInner.encode(GroupInner.Left(on.wall.nowEpochMs(), skipped(epoch, key)))
-            Farewell(epoch.tagKey, epoch.headKey, key.counter, epoch.people.getValue(epoch.me).sender.seal(GroupChain.Content, key, GroupPadding.pad(inner)))
+            Farewell(epoch.tagKey.copyOf(), epoch.headKey.copyOf(), key.counter, epoch.people.getValue(epoch.me).sender.seal(GroupChain.Content, key, GroupPadding.pad(inner)))
         }
     }
 

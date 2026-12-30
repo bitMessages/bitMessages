@@ -110,6 +110,8 @@ internal class GroupEpoch(
         others.values.forEach(MemberChains::destroy)
         key?.fill(0)
         key = null
+        tagKey.fill(0)
+        headKey.fill(0)
     }
 
     /** What this phone has of everybody, without zeros. */

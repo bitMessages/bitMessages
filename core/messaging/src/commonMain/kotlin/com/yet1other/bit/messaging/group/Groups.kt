@@ -136,9 +136,13 @@ internal class Groups(
     fun attach(run: GroupRun) {
         on.run = run
         // From before the run: their sessions are gone.
-        while (incoming.tryReceive().isSuccess) Unit
+        generateSequence { incoming.tryReceive().getOrNull() }.forEach(::forget)
         run.scope.launch { run.mesh.groupPackets.collect { offer(Incoming.Air(it)) } }
-        run.scope.launch { for (item in incoming) take(item) }
+        run.scope.launch { for (item in incoming) try {
+            take(item)
+        } finally {
+            forget(item)
+        } }
         run.scope.launch {
             on.soon(GroupJob.Sweep, 0)
             // Of a group left while the mesh was off.
@@ -190,12 +194,22 @@ internal class Groups(
     }
 
     private fun offer(item: Incoming) {
-        if (incoming.trySend(item).isFailure) on.count { it.copy(dropped = it.dropped + 1) }
+        if (incoming.trySend(item).isFailure) {
+            forget(item)
+            on.count { it.copy(dropped = it.dropped + 1) }
+        }
+    }
+
+    /** It may have the key of an epoch in it. */
+    private fun forget(item: Incoming) {
+        if (item is Incoming.Payload) item.payload.forgetKey()
     }
 
     /** From the inbox: it came in the session with [from]. A build that does not announce groups takes nothing of them: it has no screen that could end what comes. */
     override fun received(from: PeerId, payload: GroupPayload) {
-        if (on.run?.session?.announced?.has(PeerCapabilities.GROUPS) == true) offer(Incoming.Payload(from, payload)) else on.count { it.copy(unasked = it.unasked + 1) }
+        if (on.run?.session?.announced?.has(PeerCapabilities.GROUPS) == true) return offer(Incoming.Payload(from, payload))
+        payload.forgetKey()
+        on.count { it.copy(unasked = it.unasked + 1) }
     }
 
     /** [ids]: of a DELIVERY_ACK. Most are of private messages. */
@@ -292,7 +306,7 @@ internal class Groups(
     private suspend fun sayFarewell() {
         // With nobody near it waits for somebody: [met].
         val heard = farewells.filter { it.say(on) !is BroadcastResult.NoNeighbors }.onEach { it.times++ }
-        farewells.removeAll { it.times >= FAREWELLS_MS.size }
+        farewells.removeAll { farewell -> (farewell.times >= FAREWELLS_MS.size).also { if (it) farewell.destroy() } }
         heard.filter { it in farewells }.maxOfOrNull { FAREWELLS_MS[it.times] }?.let { on.soon(GroupJob.Farewell, it) }
     }
 

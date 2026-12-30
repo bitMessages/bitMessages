@@ -3,8 +3,12 @@ package com.yet1other.bit.messaging.sim
 import com.yet1other.bit.crypto.group.ChainKey
 import com.yet1other.bit.database.group.GroupState
 import com.yet1other.bit.domain.group.GroupChangeResult
+import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.group.GroupEpoch
+import com.yet1other.bit.messaging.group.Groups
+import com.yet1other.bit.messaging.inner.GroupPayload
 import com.yet1other.bit.testing.SimAir
+import com.yet1other.bit.transport.PeerId
 import com.yet1other.bit.vault.MemberChains
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -13,7 +17,9 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 
@@ -115,6 +121,74 @@ class GroupKeysSimTest {
         assertEquals(null, b.engineEpochs().single().key)
     }
 
+    /** The bytes that opened, for a new group and for a new epoch. The inbox reads first, so they are zeros here. */
+    @Test
+    fun theOpenedInvitationIsZeroed() = runTest(timeout = 3.minutes) {
+        val air = SimAir(backgroundScope, 85) { testScheduler.currentTime }
+        val a = groupNode("A", air, this, 851)
+        val b = groupNode("B", air, this, 852)
+        val c = groupNode("C", air, this, 853)
+        b.start()
+        val came = mutableListOf<ByteArray>()
+        val collecting = backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { b.sessions.received.collect { came += it.inner } }
+        listOf(a, c).forEach { it.start() }
+        awaitUntil("sessions") { a.invitable().containsAll(listOf(b.self, c.self)) }
+        val chat = a.createGroup("Trip", b, c)
+        awaitUntil("asked") { b.group() != null && c.group() != null }
+        listOf(b, c).forEach { it.join() }
+        awaitUntil("joined") { listOf(a, b, c).all { node -> node.groups.peopleNow(node.group()!!.chat_id).all { it.joined_epoch != null } } }
+        a.runtime.groups.remove(chat, c.self)
+        awaitUntil("a new epoch") { b.group()!!.epoch == 2L }
+        a.say("it opens")
+        awaitUntil("it is there") { b.groupTexts() == listOf("it opens") }
+        collecting.cancel()
+        val zeroed = came.filter { bytes -> bytes.all { it == 0.toByte() } }
+        assertTrue(zeroed.size >= 2, "the invitation and the new epoch: ${zeroed.map { it.size }}")
+        val codes = (came - zeroed.toSet()).map { it[0].toInt() }.toSet()
+        assertTrue(GroupPayload.INVITE !in codes && GroupPayload.KEY_UPDATE !in codes, "$codes")
+    }
+
+    @Test
+    fun theKeyOfARefusedInvitationIsZeroedToo() = runTest(timeout = 3.minutes) {
+        val air = SimAir(backgroundScope, 86) { testScheduler.currentTime }
+        val a = groupNode("A", air, this, 861)
+        val b = groupNode("B", air, this, 862)
+        group(a, b)
+        val engine = b.runtime.groups as Groups
+        val row = b.group()!!
+        val keys = mutableListOf<ByteArray>()
+        fun key() = ByteArray(32) { 7 }.also { keys += it }
+        fun id() = MessageId.of(ByteArray(16) { keys.size.toByte() })
+        fun invite() = GroupPayload.Invite(id(), ByteArray(16), 1, 1, "Camp", 0, key(), emptyList(), ByteArray(64), emptySet())
+        fun update(group: ByteArray, base: Long) = GroupPayload.KeyUpdate(id(), group, 9, 9, ByteArray(8), ByteArray(32), ByteArray(64), base = base, key = key())
+        suspend fun check(what: String) {
+            testScheduler.advanceTimeBy(2_000)
+            keys.forEachIndexed { n, key -> assertContentEquals(ByteArray(32), key, "$what: $n") }
+            keys.clear()
+        }
+        engine.received(a.self, invite())
+        check("not signed")
+        engine.received(PeerId(0x1234), invite())
+        check("of nobody we know")
+        engine.received(a.self, update(ByteArray(16), base = 1))
+        check("of a group that is not here")
+        engine.received(a.self, update(row.group_id, base = 1))
+        check("not signed, of a group that is here")
+        val dropped = b.runtime.diagnostics().groups.dropped
+        repeat(400) { engine.received(a.self, invite()) }
+        check("a full mailbox")
+        assertTrue(b.runtime.diagnostics().groups.dropped > dropped)
+        // While the run ends.
+        val stop = launch(start = CoroutineStart.UNDISPATCHED) { b.runtime.stop() }
+        repeat(5) { engine.received(a.self, invite()) }
+        stop.join()
+        engine.received(a.self, invite())
+        b.start()
+        check("the mesh was off")
+        a.say("still a group")
+        awaitUntil("it goes on") { b.groupTexts() == listOf("still a group") }
+    }
+
     @Test
     fun whoLeavesKeepsNoKeys() = runTest(timeout = 3.minutes) {
         val air = SimAir(backgroundScope, 84) { testScheduler.currentTime }
@@ -123,9 +197,14 @@ class GroupKeysSimTest {
         group(a, b)
         val seen = Seen(b)
         seen.check("the start")
+        val epoch = b.engineEpochs().single()
+        val before = a.runtime.diagnostics().groups.received
         b.runtime.groups.leave(b.group()!!.chat_id)
         assertEquals(emptyList(), b.engineEpochs())
+        assertContentEquals(ByteArray(32), epoch.tagKey)
+        assertContentEquals(ByteArray(32), epoch.headKey)
         seen.check("left")
-        awaitUntil("A hears the last words") { a.groups.peopleNow(a.group()!!.chat_id).none { it.idx != 0L && it.left_epoch == null } }
+        awaitUntil("A reads the last words, which need both keys") { a.runtime.diagnostics().groups.received == before + 1 }
+        awaitUntil("and knows") { a.groups.peopleNow(a.group()!!.chat_id).none { it.idx != 0L && it.left_epoch == null } }
     }
 }
