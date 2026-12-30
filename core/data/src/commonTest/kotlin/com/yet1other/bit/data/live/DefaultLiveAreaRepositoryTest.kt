@@ -10,6 +10,7 @@ import com.yet1other.bit.database.live.LiveDao
 import com.yet1other.bit.database.live.LiveKind
 import com.yet1other.bit.database.live.NewLiveEntry
 import com.yet1other.bit.database.peer.PeerDao
+import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.ChatNote
 import com.yet1other.bit.domain.chat.MessageKey
@@ -33,9 +34,11 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.MutableStateFlow
 
 private class FakeLiveSource : LiveSource {
     override val events = MutableSharedFlow<LiveEvent>(extraBufferCapacity = 16)
+    override val area = MutableStateFlow(LiveArea(0, bluetoothOn = null))
     val sent = mutableListOf<LiveOutgoing>()
     var accepts = true
 
@@ -181,7 +184,7 @@ class DefaultLiveAreaRepositoryTest {
         source.accepts = false
         // The last link is lost; the area counts its peer for 10 s more.
         assertEquals(SendResult.OutOfArea, repository.sendText("hi", null), "no link took it")
-        assertEquals(LiveArea(1), repository.area.first())
+        assertEquals(1, repository.header(ChatId(1)).first().inArea)
 
         assertEquals(listOf("hi" to true, "hi" to true), repository.lines().first().map { (it as ChatMessage).text to it.notSent })
     }
@@ -210,9 +213,32 @@ class DefaultLiveAreaRepositoryTest {
 
     @Test
     fun theAreaCountComesFromTheSource() = live { repository ->
-        area(4)
+        source.area.value = LiveArea(4, 2, bluetoothOn = true)
 
-        assertEquals(LiveArea(4), repository.area.first())
+        assertEquals(LiveArea(4, 2, bluetoothOn = true), repository.area.first())
+    }
+
+    /** What is reached now is for the user to see: nobody comes or goes by it, and the chat's header does not hear of it. */
+    @Test
+    fun whatIsReachedNowChangesOnlyTheArea() = live { repository ->
+        val areas = mutableListOf<LiveArea>()
+        val headers = mutableListOf<Int?>()
+        backgroundScope.launch { repository.area.collect { areas += it } }
+        backgroundScope.launch { repository.header(ChatId(1)).collect { headers += it.inArea } }
+        runCurrent()
+        area(2)
+        source.area.value = LiveArea(2, 3, true)
+        runCurrent()
+        area(2) // somebody announced
+        source.area.value = LiveArea(0, 0, false)
+        runCurrent()
+        area(0)
+        source.area.value = LiveArea(0, 3, true)
+        runCurrent()
+
+        assertEquals(listOf(LiveArea(0, bluetoothOn = null), LiveArea(2, 3, true), LiveArea(0, 0, false), LiveArea(0, 3, true)), areas)
+        assertEquals(listOf<Int?>(0, 2, 0), headers)
+        assertEquals(SendResult.OutOfArea, repository.sendText("hi", null), "nobody takes a Live text from another phone")
     }
 
     @Test

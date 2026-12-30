@@ -1,6 +1,7 @@
 package com.yet1other.bit.feature.tab.settings.page.privacy
 
 import com.arkivanov.decompose.DefaultComponentContext
+import com.arkivanov.essenty.backhandler.BackDispatcher
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.resume
 import com.arkivanov.mvikotlin.core.utils.isAssertOnMainThreadEnabled
@@ -23,14 +24,29 @@ import com.yet1other.bit.domain.settings.AboutInfo
 import com.yet1other.bit.domain.settings.LiveHistory
 import com.yet1other.bit.domain.settings.SettingsRepository
 import com.yet1other.bit.domain.settings.ThemeMode
+import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.feature.tab.settings.FakeBlocks
 import com.yet1other.bit.feature.tab.settings.FakeVerified
-import com.yet1other.bit.feature.tab.settings.page.privacy.sheet.blocked.BlockedPeersComponent
-import com.yet1other.bit.feature.tab.settings.page.privacy.sheet.blocked.DefaultBlockedPeersComponentFactory
-import com.yet1other.bit.feature.tab.settings.page.privacy.sheet.blocked.store.BlockedPeersStoreFactory
-import com.yet1other.bit.feature.tab.settings.page.privacy.sheet.verified.DefaultVerifiedPeersComponentFactory
-import com.yet1other.bit.feature.tab.settings.page.privacy.sheet.verified.store.VerifiedPeersStoreFactory
+import com.yet1other.bit.feature.tab.settings.page.OwnPage
+import com.yet1other.bit.feature.tab.settings.page.privacy.blocked.BlockedPeersComponent
+import com.yet1other.bit.feature.tab.settings.page.privacy.blocked.DefaultBlockedPeersComponentFactory
+import com.yet1other.bit.feature.tab.settings.page.privacy.blocked.store.BlockedPeersStoreFactory
 import com.yet1other.bit.feature.tab.settings.page.privacy.store.PrivacyStoreFactory
+import com.yet1other.bit.feature.tab.settings.page.privacy.verified.DefaultVerifiedPeersComponentFactory
+import com.yet1other.bit.feature.tab.settings.page.privacy.verified.store.VerifiedPeersStoreFactory
+import com.yet1other.bit.feature.tab.settings.page.profile.EditProfileComponent
+import com.yet1other.bit.feature.tab.settings.page.profile.PreviewEditProfileComponent
+import com.yet1other.bit.feature.tab.settings.page.qr.PreviewQrCodeComponent
+import com.yet1other.bit.feature.tab.settings.page.qr.QrCodeComponent
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -42,12 +58,6 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertIs
-import kotlin.test.assertNull
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PrivacyPeersTest {
@@ -55,12 +65,31 @@ class PrivacyPeersTest {
     private val blocks = FakeBlocks(ALEX to "Alex", SAM to "Sam")
     private val verified = FakeVerified(ALEX to "Alex", SAM to "Sam")
     private val lifecycle = LifecycleRegistry()
+    private val back = BackDispatcher()
     private val outputs = mutableListOf<PrivacyComponent.Output>()
+
+    /** The halves that were asked for, and what the last one tells its owner. */
+    private val halves = mutableListOf<QrCodeComponent.Half>()
+    private lateinit var fromScan: (QrCodeComponent.Output) -> Unit
+    private val qrCode = QrCodeComponent.Factory { _, half, onOutput ->
+        halves += half
+        fromScan = onOutput
+        PreviewQrCodeComponent()
+    }
+    private lateinit var fromEditProfile: (EditProfileComponent.Output) -> Unit
+    private val editProfile = EditProfileComponent.Factory { _, onOutput ->
+        fromEditProfile = onOutput
+        PreviewEditProfileComponent()
+    }
+
+    /** No room left on the phone: a chat that is not there yet cannot be made. */
+    private var full = false
 
     private val chats = object : ChatRepository {
         override fun chats(): Flow<List<ChatSummary>> = emptyFlow()
         override fun chat(id: ChatId): Flow<ChatHeader?> = emptyFlow()
-        override suspend fun privateChat(peer: PeerId): ChatId? = ChatId(peer.value ushr 48)
+        override suspend fun privateChat(peer: PeerId): ChatId? =
+            if (full) throw NotStoredException(IllegalStateException()) else ChatId(peer.value ushr 48)
         override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?): SendResult = SendResult.Committed
         override suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>) = SetReactionsResult.Committed
         override suspend fun setTyping(chat: ChatId, typing: Boolean) = Unit
@@ -113,12 +142,15 @@ class PrivacyPeersTest {
         lifecycle.resume()
         return DefaultPrivacyComponentFactory(
             PrivacyStoreFactory(DefaultStoreFactory(), settings, saved, blocks, verified),
-            DefaultBlockedPeersComponentFactory(BlockedPeersStoreFactory(DefaultStoreFactory(), blocks)),
-            DefaultVerifiedPeersComponentFactory(VerifiedPeersStoreFactory(DefaultStoreFactory(), verified), chats),
-        )(DefaultComponentContext(lifecycle)) { outputs += it }
+            PrivacyPageFactories(
+                blocked = DefaultBlockedPeersComponentFactory(BlockedPeersStoreFactory(DefaultStoreFactory(), blocks)),
+                verified = DefaultVerifiedPeersComponentFactory(VerifiedPeersStoreFactory(DefaultStoreFactory(), verified), chats, qrCode),
+                editProfile = editProfile,
+            ),
+        )(DefaultComponentContext(lifecycle, backHandler = back)) { outputs += it }
     }
 
-    private fun PrivacyComponent.list() = assertIs<PrivacyComponent.Sheet.Blocked>(sheetSlot.value.child?.instance).component
+    private fun PrivacyComponent.list() = assertIs<PrivacyComponent.FullPage.Blocked>(pageSlot.value.child?.instance).component
 
     @Test
     fun somebodyUnblockedLeavesTheListAndUndoBlocksThemAgain() = runTest(main) {
@@ -140,8 +172,8 @@ class PrivacyPeersTest {
         list.onUndoClicked(PeerId(SAM shl 48))
         assertEquals(2, page.model.value.blocked)
 
-        list.onDismissed()
-        assertNull(page.sheetSlot.value.child)
+        list.onBackClicked()
+        assertNull(page.pageSlot.value.child)
     }
 
     @Test
@@ -179,7 +211,7 @@ class PrivacyPeersTest {
         val page = page()
         assertEquals(2, page.model.value.verified)
         page.onVerifiedClicked()
-        val list = assertIs<PrivacyComponent.Sheet.Verified>(page.sheetSlot.value.child?.instance).component
+        val list = assertIs<PrivacyComponent.FullPage.Verified>(page.pageSlot.value.child?.instance).component
         assertEquals(listOf(PeerName("Alex", "371C"), PeerName("Sam", "7C41")), list.model.value.peers?.map { it.name })
         assertEquals("2026-12-26", list.model.value.peers?.first()?.since.toString())
 
@@ -189,7 +221,22 @@ class PrivacyPeersTest {
 
         list.onPeerClicked(PeerId(SAM shl 48))
         assertEquals(listOf<PrivacyComponent.Output>(PrivacyComponent.Output.OpenProfile(ChatId(SAM))), outputs)
-        assertNull(page.sheetSlot.value.child)
+        assertNotNull(page.pageSlot.value.child, "Back from the profile returns to the list")
+    }
+
+    @Test
+    fun aProfileWhoseChatCannotBeStoredDoesNotOpenAndSaysSo() = runTest(main) {
+        full = true
+        val page = page()
+        page.onVerifiedClicked()
+        val list = assertIs<PrivacyComponent.FullPage.Verified>(page.pageSlot.value.child?.instance).component
+        var told = 0
+        backgroundScope.launch { list.notSaved.collect { told++ } }
+
+        list.onPeerClicked(PeerId(SAM shl 48))
+
+        assertEquals(1, told)
+        assertEquals(emptyList(), outputs)
     }
 
     @Test
@@ -197,13 +244,44 @@ class PrivacyPeersTest {
         verified.andBlocked(EVE, "Eve")
         val page = page()
         page.onVerifiedClicked()
-        val list = assertIs<PrivacyComponent.Sheet.Verified>(page.sheetSlot.value.child?.instance).component
+        val list = assertIs<PrivacyComponent.FullPage.Verified>(page.pageSlot.value.child?.instance).component
         assertEquals(2, page.model.value.verified)
         assertEquals(listOf("Alex", "Sam"), list.model.value.peers?.map { it.name.nickname })
 
         verified.verified.value = verified.verified.value.map { it.copy(peer = it.peer.copy(blocked = false)) }
         assertEquals(3, page.model.value.verified)
         assertEquals(listOf("Alex", "Sam", "Eve"), list.model.value.peers?.map { it.name.nickname })
+    }
+
+    @Test
+    fun verifySomebodyOpensTheCameraAndAScannedPersonsChat() = runTest(main) {
+        val page = page()
+        page.onVerifiedClicked()
+        val list = assertIs<PrivacyComponent.FullPage.Verified>(page.pageSlot.value.child?.instance).component
+
+        list.onVerifySomebodyClicked()
+        assertEquals(listOf(QrCodeComponent.Half.Scan), halves)
+        fromScan(QrCodeComponent.Output.OpenChat(ChatId(SAM)))
+        assertEquals(listOf(PrivacyComponent.Output.Opening(OwnPage.QrCode), PrivacyComponent.Output.OpenChat(ChatId(SAM))), outputs)
+
+        // Back goes one page at a time: the camera, the list, and only then Privacy.
+        assertTrue(back.back())
+        assertNull(list.pageSlot.value.child)
+        assertNotNull(page.pageSlot.value.child)
+        assertTrue(back.back())
+        assertNull(page.pageSlot.value.child)
+        assertFalse(back.back())
+    }
+
+    @Test
+    fun nameAndAvatarOpensEditProfile() = runTest(main) {
+        val page = page()
+
+        page.onEditProfileClicked()
+        assertIs<PrivacyComponent.FullPage.EditProfile>(page.pageSlot.value.child?.instance)
+        fromEditProfile(EditProfileComponent.Output.Closed)
+
+        assertNull(page.pageSlot.value.child)
     }
 
     private companion object {

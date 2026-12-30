@@ -11,6 +11,7 @@ import com.yet1other.bit.domain.wipe.WipeService
 import com.yet1other.bit.feature.chat.photos.PhotoCopies
 import com.yet1other.bit.feature.chat.share.CopyTimer
 import com.yet1other.bit.feature.chat.viewer.PhotoExport
+import com.yet1other.bit.feature.tab.settings.AppLanguage
 import com.yet1other.bit.feature.tab.settings.page.network.BackgroundWork
 import com.yet1other.bit.transport.radio.BleRadio
 import com.yet1other.bit.vault.SecretStore
@@ -40,6 +41,9 @@ internal interface AndroidAppGraph : AppGraph {
     /** The service lets the user choose. */
     @Provides
     fun backgroundWork(): BackgroundWork = BackgroundWork(chosenByUser = true)
+
+    @Provides
+    fun appLanguage(context: Context): AppLanguage = AndroidAppLanguage(context)
 
     @DependencyGraph.Factory
     fun interface Factory {

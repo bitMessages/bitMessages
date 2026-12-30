@@ -540,6 +540,22 @@ class LinkReducerTest {
         assertEquals(LinkPhase.Connecting, r.state.links.values.single().phase)
     }
 
+    /** Only for who shows it: what the link does is the same whether the radio said "off" first or nothing yet. */
+    @Test
+    fun whetherBluetoothIsOnIsNotKnownUntilTheRadioSaysIt() {
+        val r = run()
+        assertEquals(null, r.state.bluetoothOn)
+        r.on(LinkEvent.Start)
+        assertEquals(null, r.state.bluetoothOn)
+        r.on(LinkEvent.AdapterChanged(false))
+        assertEquals(false, r.state.bluetoothOn)
+        assertEquals(emptyList(), r.take())
+        val seen = listOf(false, true, true, false).map { r.on(LinkEvent.AdapterChanged(it)).state.run { bluetoothOn to adapterChanges } }
+        assertEquals(listOf(false to 1, true to 2, true to 2, false to 3), seen)
+        r.on(LinkEvent.Stop)
+        assertEquals(false, r.state.bluetoothOn)
+    }
+
     @Test
     fun stopClosesOpenLinksAndCancelsTheRest() {
         val r = run().on(LinkEvent.Start, LinkEvent.AdapterChanged(true)).readyCentral()

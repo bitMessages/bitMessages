@@ -3,18 +3,13 @@ package com.yet1other.bit.feature.tab.settings.page.notifications.store
 import com.arkivanov.mvikotlin.core.utils.isAssertOnMainThreadEnabled
 import com.arkivanov.mvikotlin.extensions.coroutines.labels
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
+import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.device.NotificationPermission
+import com.yet1other.bit.feature.tab.settings.FakeChats
 import com.yet1other.bit.feature.tab.settings.FakeNotificationAccess
 import com.yet1other.bit.feature.tab.settings.FakeNotificationSettings
+import com.yet1other.bit.feature.tab.settings.chatWith
 import com.yet1other.bit.feature.tab.settings.page.notifications.mapper.toModel
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -22,14 +17,24 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class NotificationsStoreTest {
 
     private val settings = FakeNotificationSettings()
+    private val chats = FakeChats(chatWith(1, "Alex", muted = true), chatWith(2, "Sam"))
 
     private fun store(access: FakeNotificationAccess = FakeNotificationAccess()) =
-        NotificationsStoreFactory(DefaultStoreFactory(), settings, access).create()
+        NotificationsStoreFactory(DefaultStoreFactory(), settings, access, chats).create()
 
     @BeforeTest
     fun setUp() {
@@ -74,11 +79,13 @@ class NotificationsStoreTest {
     }
 
     @Test
-    fun noRowsForGroupsAndReactionsYet() {
-        val model = store().state.toModel(controlsLockScreenText = true)
+    fun theMutedChatsAreCounted() = runTest {
+        val store = store()
+        assertEquals(1, store.state.toModel(controlsLockScreenText = true).muted)
 
-        assertNull(model.groups)
-        assertNull(model.reactions)
+        chats.setMuted(setOf(ChatId(1), ChatId(2)), on = true)
+
+        assertEquals(2, store.state.toModel(controlsLockScreenText = true).muted)
     }
 
     @Test

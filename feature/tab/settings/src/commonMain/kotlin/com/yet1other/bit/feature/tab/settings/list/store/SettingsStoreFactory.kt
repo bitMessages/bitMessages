@@ -5,103 +5,115 @@ import com.arkivanov.mvikotlin.core.store.SimpleBootstrapper
 import com.arkivanov.mvikotlin.core.store.Store
 import com.arkivanov.mvikotlin.core.store.StoreFactory
 import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
+import com.yet1other.bit.domain.chat.ChatRepository
+import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.NotificationAccess
 import com.yet1other.bit.domain.device.NotificationPermission
 import com.yet1other.bit.domain.identity.IdentityRepository
 import com.yet1other.bit.domain.identity.IdentityState
+import com.yet1other.bit.domain.identity.MyIdentity
+import com.yet1other.bit.domain.live.LiveAreaRepository
 import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.peer.BlockRepository
+import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.settings.NotificationSettingsRepository
 import com.yet1other.bit.domain.settings.SettingsRepository
 import com.yet1other.bit.domain.storage.storing
-import com.yet1other.bit.domain.verify.VerificationRepository
+import com.yet1other.bit.feature.tab.settings.list.store.SettingsStore.Action
+import com.yet1other.bit.feature.tab.settings.list.store.SettingsStore.Intent
+import com.yet1other.bit.feature.tab.settings.list.store.SettingsStore.Label
+import com.yet1other.bit.feature.tab.settings.list.store.SettingsStore.Msg
+import com.yet1other.bit.feature.tab.settings.list.store.SettingsStore.State
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
+
+/** What the list reads; one parameter for the factory of its store. */
+@Inject
+internal class SettingsSources(
+    val identity: IdentityRepository,
+    val settings: SettingsRepository,
+    val notifications: NotificationSettingsRepository,
+    val notificationAccess: NotificationAccess,
+    val bluetooth: BluetoothAccess,
+    val live: LiveAreaRepository,
+    val chats: ChatRepository,
+    val saved: SavedMessagesRepository,
+    val blocks: BlockRepository,
+)
 
 @Inject
 internal class SettingsStoreFactory(
     private val storeFactory: StoreFactory,
-    private val identity: IdentityRepository,
-    private val settings: SettingsRepository,
-    private val notifications: NotificationSettingsRepository,
-    private val access: NotificationAccess,
-    private val blocks: BlockRepository,
-    private val verification: VerificationRepository,
+    private val sources: SettingsSources,
 ) {
     fun create(): SettingsStore =
-        object : SettingsStore, Store<SettingsStore.Intent, SettingsStore.State, SettingsStore.Label> by storeFactory.create(
+        object : SettingsStore, Store<Intent, State, Label> by storeFactory.create(
             name = "SettingsStore",
-            initialState = SettingsStore.State(),
-            bootstrapper = SimpleBootstrapper(SettingsStore.Action.Observe),
+            // Read at once, so the first frame shows neither a wrong permission nor an empty top.
+            initialState = State(
+                identity = sources.identity.state.value.mine,
+                bluetooth = sources.bluetooth.permission.value,
+                notificationsAllowed = sources.notificationAccess.permission.value == NotificationPermission.Granted,
+            ),
+            bootstrapper = SimpleBootstrapper(Action.Observe),
             executorFactory = ::ExecutorImpl,
             reducer = ReducerImpl,
         ) {}
 
-    private inner class ExecutorImpl :
-        CoroutineExecutor<SettingsStore.Intent, SettingsStore.Action, SettingsStore.State, SettingsStore.Msg, SettingsStore.Label>() {
+    private inner class ExecutorImpl : CoroutineExecutor<Intent, Action, State, Msg, Label>() {
 
-        override fun executeAction(action: SettingsStore.Action) {
+        override fun executeAction(action: Action) {
             when (action) {
-                SettingsStore.Action.Observe -> {
-                    scope.launch {
-                        identity.state.collect {
-                            dispatch(SettingsStore.Msg.IdentityLoaded((it as? IdentityState.Ready)?.identity))
-                        }
-                    }
-                    scope.launch { settings.theme.collect { dispatch(SettingsStore.Msg.ThemeLoaded(it)) } }
-                    scope.launch { settings.readReceipts.collect { dispatch(SettingsStore.Msg.ReadReceiptsLoaded(it)) } }
-                    scope.launch { settings.liveHistory.collect { dispatch(SettingsStore.Msg.LiveHistoryLoaded(it)) } }
-                    scope.launch { settings.backgroundMesh.collect { dispatch(SettingsStore.Msg.BackgroundMeshLoaded(it)) } }
-                    scope.launch { blocks.blocked.collect { dispatch(SettingsStore.Msg.BlockedLoaded(it.size)) } }
-                    scope.launch { verification.verified.collect { dispatch(SettingsStore.Msg.VerifiedLoaded(it.count { one -> !one.peer.blocked })) } }
-                    scope.launch {
-                        access.permission.collect {
-                            dispatch(SettingsStore.Msg.NotificationPermissionRead(it == NotificationPermission.Granted))
-                        }
-                    }
-                    scope.launch {
-                        notifications.messages.collect { dispatch(SettingsStore.Msg.NotifyMessagesLoaded(it)) }
-                    }
-                    scope.launch {
-                        notifications.textOnLockScreen.collect { dispatch(SettingsStore.Msg.TextOnLockScreenLoaded(it)) }
-                    }
+                Action.Observe -> {
+                    show(sources.identity.state) { Msg.IdentityLoaded(it.mine) }
+                    show(sources.live.area, Msg::AreaLoaded)
+                    show(sources.bluetooth.permission, Msg::BluetoothRead)
+                    show(sources.chats.chats()) { all -> Msg.ArchivedLoaded(all.count { it.archived }) }
+                    show(sources.blocks.blocked) { Msg.BlockedLoaded(it.size) }
+                    show(sources.settings.theme, Msg::ThemeLoaded)
+                    show(sources.notificationAccess.permission) { Msg.NotificationPermissionRead(it == NotificationPermission.Granted) }
+                    show(sources.notifications.messages, Msg::NotifyMessagesLoaded)
                 }
             }
         }
 
-        override fun executeIntent(intent: SettingsStore.Intent) {
+        private fun <T> show(flow: Flow<T>, msg: (T) -> Msg) {
+            scope.launch { flow.collect { dispatch(msg(it)) } }
+        }
+
+        override fun executeIntent(intent: Intent) {
             when (intent) {
-                SettingsStore.Intent.ToggleFingerprint -> dispatch(SettingsStore.Msg.FingerprintToggled)
-                is SettingsStore.Intent.SetAvatar -> setAvatar(intent.avatar)
+                is Intent.SetAvatar -> setAvatar(intent.avatar)
+                Intent.OpenSaved -> save { publish(Label.OpenChat(sources.saved.chat())) }
             }
         }
 
-        /** The card follows identity.state. The avatar in use is not written again, so a default that was never changed stays one. */
+        /** The top follows identity.state. The avatar in use is not written again, so a default that was never changed stays one. */
         private fun setAvatar(avatar: Avatar) {
             if (avatar == state().identity?.avatar) return
-            save { if (!identity.setAvatar(avatar)) publish(SettingsStore.Label.NotSaved) }
+            save { if (!sources.identity.setAvatar(avatar)) publish(Label.NotSaved) }
         }
 
         /** The state follows the stored value, so a write that failed leaves the old one there. */
         private fun save(write: suspend () -> Unit) {
-            scope.launch { storing(onNotStored = { publish(SettingsStore.Label.NotSaved) }) { write() } }
+            scope.launch { storing(onNotStored = { publish(Label.NotSaved) }) { write() } }
         }
     }
 
-    private object ReducerImpl : Reducer<SettingsStore.State, SettingsStore.Msg> {
-        override fun SettingsStore.State.reduce(msg: SettingsStore.Msg): SettingsStore.State =
-            when (msg) {
-                is SettingsStore.Msg.IdentityLoaded -> copy(identity = msg.identity)
-                is SettingsStore.Msg.ThemeLoaded -> copy(theme = msg.theme)
-                is SettingsStore.Msg.ReadReceiptsLoaded -> copy(readReceipts = msg.on)
-                is SettingsStore.Msg.LiveHistoryLoaded -> copy(liveHistory = msg.history)
-                is SettingsStore.Msg.NotificationPermissionRead -> copy(notificationsAllowed = msg.allowed)
-                is SettingsStore.Msg.NotifyMessagesLoaded -> copy(notifyMessages = msg.on)
-                is SettingsStore.Msg.TextOnLockScreenLoaded -> copy(textOnLockScreen = msg.on)
-                is SettingsStore.Msg.BackgroundMeshLoaded -> copy(backgroundMesh = msg.on)
-                is SettingsStore.Msg.BlockedLoaded -> copy(blocked = msg.count)
-                is SettingsStore.Msg.VerifiedLoaded -> copy(verified = msg.count)
-                SettingsStore.Msg.FingerprintToggled -> copy(fingerprintOpen = !fingerprintOpen)
-            }
+    private object ReducerImpl : Reducer<State, Msg> {
+        override fun State.reduce(msg: Msg): State = when (msg) {
+            is Msg.IdentityLoaded -> copy(identity = msg.identity)
+            is Msg.AreaLoaded -> copy(area = msg.area)
+            is Msg.BluetoothRead -> copy(bluetooth = msg.permission)
+            is Msg.ArchivedLoaded -> copy(archived = msg.count)
+            is Msg.BlockedLoaded -> copy(blocked = msg.count)
+            is Msg.ThemeLoaded -> copy(theme = msg.theme)
+            is Msg.NotificationPermissionRead -> copy(notificationsAllowed = msg.allowed)
+            is Msg.NotifyMessagesLoaded -> copy(notifyMessages = msg.on)
+        }
     }
 }
+
+private val IdentityState.mine: MyIdentity?
+    get() = (this as? IdentityState.Ready)?.identity

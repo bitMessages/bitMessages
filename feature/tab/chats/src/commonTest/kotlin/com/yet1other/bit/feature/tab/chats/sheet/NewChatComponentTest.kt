@@ -77,7 +77,7 @@ class NewChatComponentTest {
             people = { _, group, chosen, onOutput -> made += "people $group ${chosen.map { it.code }}"; people = onOutput; PreviewGroupPeopleComponent() },
             name = { _, chosen, text, picture, onOutput -> made += "name ${chosen.map { it.code }} $text $picture"; name = onOutput; PreviewGroupNameComponent(text, onOutput = { if (!holdsName) onOutput(it) }) },
             avatarPicker = { _, start, onOutput -> starts += start; avatar = onOutput; PreviewAvatarPickerComponent() },
-            scan = { _, onOutput -> scan = onOutput; PreviewScanCodeComponent() },
+            scan = { _, _, onOutput -> scan = onOutput; PreviewScanCodeComponent() },
             randomAvatar = { FIRST },
         )(DefaultComponentContext(lifecycle, keeper, backHandler = back), MutableValue(Bluetooth.On)) { outputs += it }
     }

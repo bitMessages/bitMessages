@@ -74,6 +74,8 @@ internal class DefaultPeoplePanelComponent(
         when (output) {
             ProfileComponent.Output.Back -> onBackClicked()
             is ProfileComponent.Output.OpenChat -> onOutput(Output.OpenChat(output.chat))
+            // Nothing here shows your code beside a profile.
+            ProfileComponent.Output.OpeningVerify -> Unit
             is ProfileComponent.Output.OpenSearch -> onOutput(Output.OpenSearch(output.chat))
         }
     }

@@ -1,5 +1,6 @@
 package com.yet1other.bit.data.live
 
+import com.yet1other.bit.domain.live.LiveArea
 import com.yet1other.bit.messaging.LiveStream
 import com.yet1other.bit.messaging.LiveStreamEvent
 import dev.zacsweers.metro.Inject
@@ -12,6 +13,8 @@ import com.yet1other.bit.messaging.LiveSender as MeshLiveSender
 internal class MeshLiveSource(private val stream: LiveStream) : LiveSource {
 
     override val events: Flow<LiveEvent> = stream.events.map { it.toLiveEvent() }
+
+    override val area: Flow<LiveArea> = stream.around.map { LiveArea(it.inArea, it.overOthers, it.bluetoothOn) }
 
     override suspend fun broadcast(message: LiveOutgoing): Boolean =
         stream.broadcast(message.messageId, message.text, message.replyTo)

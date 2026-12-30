@@ -14,6 +14,7 @@ internal interface ScanCodeStore : Store<ScanCodeStore.Intent, ScanCodeStore.Sta
         data class CameraChanged(val camera: Camera) : Intent
         data class CodeScanned(val text: String) : Intent
         data object TryAgain : Intent
+        data object Message : Intent
     }
 
     data class State(
@@ -31,6 +32,9 @@ internal interface ScanCodeStore : Store<ScanCodeStore.Intent, ScanCodeStore.Sta
 
     sealed interface Label {
         data class OpenChat(val id: ChatId) : Label
+
+        /** The chat could not be stored. */
+        data object NotSaved : Label
     }
 
     sealed interface Msg {

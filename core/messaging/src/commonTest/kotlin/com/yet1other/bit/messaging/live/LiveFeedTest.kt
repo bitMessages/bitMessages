@@ -12,9 +12,11 @@ import com.yet1other.bit.database.message.NewOutgoing
 import com.yet1other.bit.database.chat.ProvenPeer
 import com.yet1other.bit.mesh.DefaultMeshRouter
 import com.yet1other.bit.mesh.MeshCounters
+import com.yet1other.bit.mesh.Reachability
 import com.yet1other.bit.mesh.wire.BroadcastSeenSet
 import com.yet1other.bit.mesh.wire.LiveMessage
 import com.yet1other.bit.mesh.wire.PacketCodec
+import com.yet1other.bit.messaging.LiveAround
 import com.yet1other.bit.messaging.LiveStreamEvent
 import com.yet1other.bit.protocol.IdentityPacketSigner
 import com.yet1other.bit.protocol.IdentityPacketVerifier
@@ -22,11 +24,13 @@ import com.yet1other.bit.protocol.PinningAnnounceGate
 import com.yet1other.bit.testing.inMemoryDatabaseDriverFactory
 import com.yet1other.bit.transport.LinkId
 import com.yet1other.bit.transport.PeerId
+import com.yet1other.bit.transport.link.LinkManagerState
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -42,6 +46,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.MutableStateFlow
 
 /** [LiveFeed] and [KnownPeers] over the real router, the real signatures and fake links. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -59,8 +64,9 @@ class LiveFeedTest {
         )
         val feed = LiveFeed()
         val events = mutableListOf<LiveStreamEvent>()
+        val reach = MutableStateFlow(emptyMap<PeerId, Reachability>())
 
-        fun start() = feed.start(test.backgroundScope, dispatcher, router, links.links)
+        fun start() = feed.start(test.backgroundScope, dispatcher, router, links.links, links.state, reach)
 
         fun collect(each: suspend (LiveStreamEvent) -> Unit = {}) {
             test.backgroundScope.launch(dispatcher, CoroutineStart.UNDISPATCHED) { feed.events.collect { each(it); events += it } }
@@ -121,6 +127,109 @@ class LiveFeedTest {
         assertContentEquals(ByteArray(16) { 1 }, message.messageId)
         assertContentEquals(ByteArray(16) { 9 }, message.replyTo)
         assertEquals(wall(), message.sentAtMs)
+    }
+
+    /** Nobody is counted twice, also not while the area still counts a phone whose link has just gone. */
+    @Test
+    fun aPeerIsEitherInTheAreaOrOverOthers() = runTest {
+        val phone = Phone(this).started()
+        val seen = mutableListOf<Int>()
+        backgroundScope.launch { phone.feed.around.map { it.overOthers }.distinctUntilChanged().collect { seen += it } }
+        val alex = remote(2)
+        val far = PeerId.of(ByteArray(8) { 9 })
+        val link = phone.links.ready(1, alex.peer)
+        phone.reach.value = mapOf(alex.peer to Reachability.Nearby, far to Reachability.OutOfRange(1))
+        phone.links.deliver(link, alex.announce())
+        runCurrent()
+        assertEquals(0, phone.feed.around.value.overOthers)
+
+        phone.links.gone(link)
+        phone.reach.value = mapOf(alex.peer to Reachability.ViaHops(1), far to Reachability.ViaHops(3))
+        runCurrent()
+        assertEquals("area 1", phone.shown().last { it.startsWith("area") })
+        assertEquals(1, phone.feed.around.value.overOthers, "only the far one: Alex is still counted in the area")
+        advanceTimeBy(LiveFeed.LEFT_AFTER_MS + 1)
+        assertEquals("area 0", phone.shown().last())
+        assertEquals(2, phone.feed.around.value.overOthers)
+        phone.reach.value = mapOf(alex.peer to Reachability.ViaHops(2), far to Reachability.ViaHops(4))
+        runCurrent()
+
+        phone.links.ready(2, alex.peer).let { phone.links.deliver(it, alex.announce()) }
+        phone.reach.value = mapOf(alex.peer to Reachability.Nearby, far to Reachability.ViaHops(4))
+        runCurrent()
+        assertEquals("area 1", phone.shown().last { it.startsWith("area") })
+        assertEquals(listOf(0, 1, 2, 1), seen, "and nothing when only the way changes")
+
+        phone.feed.stop()
+        assertEquals(0, phone.feed.around.value.overOthers, "no mesh")
+    }
+
+    /** Every value there is, from the start with Bluetooth off to a stop: on never stands beside who was there before. */
+    @Test
+    fun nobodyOfBeforeIsCountedOnceBluetoothWasOff() = runTest {
+        val phone = Phone(this)
+        phone.links.state.value = LinkManagerState(phone.links.state.value.self)
+        val seen = mutableListOf<LiveAround>()
+        backgroundScope.launch { phone.feed.around.collect { seen += it } }
+        phone.started()
+        assertEquals(listOf(LiveAround()), seen, "the radio has not said it")
+        phone.links.bluetooth(on = false)
+        runCurrent()
+        phone.links.bluetooth(on = true)
+        runCurrent()
+        assertEquals(listOf(LiveAround(0, 0, false), LiveAround(0, 0, true)), seen.drop(1))
+
+        val alex = remote(2)
+        val nino = remote(3)
+        val far = PeerId.of(ByteArray(8) { 9 })
+        suspend fun comes(id: Long, who: Remote) {
+            phone.links.deliver(phone.links.ready(id, who.peer), who.announce())
+            runCurrent()
+        }
+        comes(1, alex)
+        comes(2, nino)
+        phone.reach.value = mapOf(alex.peer to Reachability.Nearby, nino.peer to Reachability.Nearby, far to Reachability.ViaHops(1))
+        runCurrent()
+        assertEquals(LiveAround(2, 1, true), seen.last())
+
+        for ((id, seenByUs) in listOf(3L to true, 4L to false)) {
+            seen.clear()
+            phone.links.bluetooth(on = false)
+            // Off and on before anyone looked is off all the same.
+            if (seenByUs) runCurrent()
+            phone.links.bluetooth(on = true)
+            runCurrent()
+            assertEquals(listOf(LiveAround(0, 0, false), LiveAround(0, 0, true)).filter { seenByUs || it.bluetoothOn == true }, seen)
+            assertEquals("area 2", phone.shown().last { it.startsWith("area") }, "the chat keeps them for its 10 s")
+
+            phone.links.ready(id, alex.peer)
+            runCurrent()
+            assertEquals(LiveAround(1, 1, true), seen.last(), "back with the link, without a new announce")
+            phone.links.ready(id + 10, nino.peer)
+            runCurrent()
+            assertEquals(LiveAround(2, 1, true), seen.last())
+        }
+
+        phone.links.bluetooth(on = false)
+        advanceTimeBy(LiveFeed.LEFT_AFTER_MS + 1)
+        assertEquals("area 0", phone.shown().last())
+        phone.links.bluetooth(on = true)
+        comes(20, alex)
+        assertEquals(LiveAround(1, 1, true), seen.last())
+        phone.feed.stop()
+        runCurrent()
+        assertEquals(LiveAround(), seen.last(), "no mesh: nobody, and Bluetooth is not known")
+    }
+
+    /** One link lost is no Bluetooth that went off. */
+    @Test
+    fun aShortLossOfALinkIsNotShown() = runTest {
+        val (phone, _, link) = inAreaOverOneLink()
+        phone.links.gone(link)
+        advanceTimeBy(LiveFeed.LEFT_AFTER_MS - 1)
+        assertEquals(LiveAround(1, 0, true), phone.feed.around.value)
+        advanceTimeBy(2)
+        assertEquals(LiveAround(0, 0, true), phone.feed.around.value)
     }
 
     @Test

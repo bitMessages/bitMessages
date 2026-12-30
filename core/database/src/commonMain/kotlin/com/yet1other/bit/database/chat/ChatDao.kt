@@ -46,6 +46,9 @@ interface ChatDao {
 
     fun chatSummaries(): Flow<List<ChatSummaries>>
 
+    /** Every muted private chat, also one that was only opened. */
+    fun mutedSummaries(): Flow<List<ChatSummaries>>
+
     fun chat(chatId: Long): Flow<ChatById?>
 
     suspend fun peerOf(chatId: Long): ByteArray?
@@ -116,7 +119,10 @@ internal class DefaultChatDao(
     }
 
     override fun chatSummaries(): Flow<List<ChatSummaries>> =
-        database.chatQueries.chatSummaries().asFlow().mapToList(dispatchers.io)
+        database.chatQueries.chatSummaries(only_muted = 0).asFlow().mapToList(dispatchers.io)
+
+    override fun mutedSummaries(): Flow<List<ChatSummaries>> =
+        database.chatQueries.chatSummaries(only_muted = 1).asFlow().mapToList(dispatchers.io)
 
     override fun chat(chatId: Long): Flow<ChatById?> =
         database.chatQueries.chatById(chatId).asFlow().mapToOneOrNull(dispatchers.io)

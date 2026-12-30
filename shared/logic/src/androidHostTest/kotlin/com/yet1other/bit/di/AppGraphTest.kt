@@ -23,6 +23,7 @@ import com.yet1other.bit.domain.wipe.WipeService
 import com.yet1other.bit.domain.wipe.WipeState
 import com.yet1other.bit.feature.chat.di.AndroidChatBindings
 import com.yet1other.bit.feature.root.RootComponent
+import com.yet1other.bit.feature.tab.settings.AppLanguage
 import com.yet1other.bit.feature.tab.settings.page.network.BackgroundWork
 import com.yet1other.bit.media.di.AndroidFileBindings
 import com.yet1other.bit.media.di.AndroidMediaBindings
@@ -72,6 +73,12 @@ internal interface TestAppGraph : AppGraph, HostAudio, HostPhotos {
 
     @Provides
     fun backgroundWork(): BackgroundWork = BackgroundWork(chosenByUser = true)
+
+    @Provides
+    fun appLanguage(): AppLanguage = object : AppLanguage {
+        override val isChoosable = true
+        override fun open() = Unit
+    }
 
     @Provides
     fun databaseDriverFactory(): DatabaseDriverFactory = DatabaseDriverFactory {
@@ -147,9 +154,9 @@ class AppGraphTest {
         assertEquals(IdentityState.NeedsOnboarding, graph.identityRepository.state.filter { it != IdentityState.Loading }.first())
         val keys = graph.identityRepository.prepare()!!
         assertEquals(keys, graph.identityRepository.prepare(), "the keys are made once")
-        assertEquals(true, graph.identityRepository.finish("Ruslan", avatar = null))
+        assertEquals(true, graph.identityRepository.finish("Alex", avatar = null))
         val ready = graph.identityRepository.state.filter { it is IdentityState.Ready }.first() as IdentityState.Ready
-        assertEquals("Ruslan", ready.identity.nickname)
+        assertEquals("Alex", ready.identity.nickname)
         assertEquals(8, ready.identity.keys.fingerprint.split(" ").size)
 
         // A chat exists once a peer's session was Established; here the graph's messaging makes it directly.

@@ -9,6 +9,7 @@ import com.yet1other.bit.domain.settings.AppVersion
 import com.yet1other.bit.domain.wipe.WipeService
 import com.yet1other.bit.feature.chat.photos.PhotoCopies
 import com.yet1other.bit.feature.chat.viewer.PhotoExport
+import com.yet1other.bit.feature.tab.settings.AppLanguage
 import com.yet1other.bit.feature.tab.settings.page.network.BackgroundWork
 import com.yet1other.bit.transport.radio.BleRadio
 import com.yet1other.bit.vault.SecretStore
@@ -17,6 +18,9 @@ import dev.zacsweers.metro.DependencyGraph
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.createGraphFactory
 import platform.Foundation.NSBundle
+import platform.Foundation.NSLocale
+import platform.Foundation.NSUserDefaults
+import platform.Foundation.preferredLanguages
 
 /** The graph of the Apple apps (iOS now, macOS when its target is added). */
 @DependencyGraph(AppScope::class)
@@ -39,6 +43,21 @@ internal interface NativeAppGraph : AppGraph {
     /** Not yet (ADR-059). */
     @Provides
     fun backgroundWork(): BackgroundWork = BackgroundWork(chosenByUser = false)
+
+    /**
+     * The app's page in Settings, the one [bluetooth] opens, has the language on it when the phone has two preferred languages or more, or one was
+     * chosen for this app already.
+     */
+    @Provides
+    fun appLanguage(bluetooth: BluetoothAccess): AppLanguage = object : AppLanguage {
+        override val isChoosable: Boolean
+            get() = NSLocale.preferredLanguages.size > 1 || chosenHere
+        private val chosenHere: Boolean
+            get() = NSBundle.mainBundle.bundleIdentifier
+                ?.let { NSUserDefaults.standardUserDefaults.persistentDomainForName(it) }
+                ?.containsKey("AppleLanguages") == true
+        override fun open() = bluetooth.openSettings()
+    }
 
     @DependencyGraph.Factory
     fun interface Factory {

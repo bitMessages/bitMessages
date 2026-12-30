@@ -54,6 +54,7 @@ class TabComponentTest {
     private val modes = mutableMapOf<String, ChildPanelsMode>()
     private val openedChats = mutableListOf<ChatId>()
     private val searchedChats = mutableListOf<ChatId>()
+    private var archivedOpened = 0
 
     /** What each Chats tab was made with. */
     private val startChats = mutableListOf<TabComponent.StartChat?>()
@@ -88,7 +89,7 @@ class TabComponentTest {
         return DefaultTabComponentFactory(
             TabStoreFactory(DefaultStoreFactory(), outbox),
             TabFactories(
-                chats = { _, chat -> startChats += chat; FakeChats(openedChats, searchedChats, chatsSearch) { modes["chats"] = it } },
+                chats = { _, chat -> startChats += chat; FakeChats(openedChats, searchedChats, { archivedOpened++ }, chatsSearch) { modes["chats"] = it } },
                 people = { _, onOutput ->
                     peopleOutput = onOutput
                     FakePeople(peopleSearch) { modes["people"] = it }
@@ -230,6 +231,17 @@ class TabComponentTest {
     }
 
     @Test
+    fun theArchivedRowOfSettingsOpensTheArchiveInTheChatsTab() {
+        val tabs = tabs()
+        tabs.openSettings()
+
+        settingsOutput!!(SettingsPanelComponent.Output.OpenArchived)
+
+        assertIs<TabComponent.MainChild.ChatsChild>(tabs.childStack.value.active.instance)
+        assertEquals(1, archivedOpened)
+    }
+
+    @Test
     fun theOutboxBadgeCountsFailedMessagesOnly() {
         val tabs = tabs()
         assertEquals(0, tabs.model.value.outboxFailed)
@@ -296,6 +308,7 @@ class TabComponentTest {
     private class FakeChats(
         private val opened: MutableList<ChatId>,
         private val searched: MutableList<ChatId>,
+        private val onArchived: () -> Unit,
         override val search: SearchComponent,
         private val onMode: (ChildPanelsMode) -> Unit,
     ) : ChatsPanelComponent {
@@ -310,6 +323,7 @@ class TabComponentTest {
             searched += id
         }
         override fun openProfile(chat: ChatId) = Unit
+        override fun openArchived() = onArchived()
         override val dialogSlot = MutableValue(ChildSlot<Any, LeaveGroupComponent>())
         override val invitationSlot = MutableValue(ChildSlot<Any, InvitationComponent>())
     }

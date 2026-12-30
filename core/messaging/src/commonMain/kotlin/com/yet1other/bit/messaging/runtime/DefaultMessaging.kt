@@ -603,7 +603,7 @@ class DefaultMessaging(
         // earlier runs are in the timeline already.
         val startedAt = clock.nowMs()
         scope.launch { links.linkUps.filter { it.atMs >= startedAt }.collect(timeline::record) }
-        liveFeed.start(scope, ownerDispatcher(), mesh, links.links, process = this.scope)
+        liveFeed.start(scope, ownerDispatcher(), mesh, links.links, links.state, directory.reachability, process = this.scope)
         writer.start(mesh.broadcasts, mesh.neighbors)
         announces.start(CoroutineScope(scope.coroutineContext + ownerDispatcher()))
         scope.launch { FileCleaner(files, fileStore).run() }
@@ -633,6 +633,8 @@ class DefaultMessaging(
         // The stack runs on meanwhile, so acks that still come in count.
         if (run.linksStarted) radio?.close()
         run.job.cancelAndJoin()
+        // Before what may take its time: nobody is near any more, and whether Bluetooth is on is not known from here on.
+        liveFeed.stop()
         ended?.let { withTimeoutOrNull(OUTBOX_MS) { it.delivery.finish() } }
         // Also without a stack: the job lives until it is cancelled.
         run.delivery.cancelAndJoin()
@@ -645,7 +647,6 @@ class DefaultMessaging(
         verifier.detach()
         groupEngine.detach()
         chunks = null
-        liveFeed.stop()
         mutableMovingFiles.value = emptySet()
         mutableDelivering.value = false
         mutableNearby.value = emptySet()

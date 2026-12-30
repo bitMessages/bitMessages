@@ -8,7 +8,11 @@ Issue: #
 
 ## Design
 
-<!-- For a change on the screen: the agreed design, and screenshots in light and dark. Otherwise delete this part. -->
+<!-- For a change on the screen: a link to the agreed design. Otherwise delete this part. -->
+
+## Screenshots
+
+<!-- For a change on the screen: drag pictures of every changed screen in here, light and dark, with invented names and messages. Otherwise delete this part. -->
 
 ## Checked
 

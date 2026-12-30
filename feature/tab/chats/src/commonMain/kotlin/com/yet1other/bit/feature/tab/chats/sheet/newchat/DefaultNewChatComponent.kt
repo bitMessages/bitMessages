@@ -59,7 +59,7 @@ internal class DefaultNewChatComponent(
         Config.Avatar -> Step.Avatar(
             avatarPicker(context, AvatarPickerComponent.Start(draft.name.trim(), draft.avatar, draft.firstAvatar, AvatarPickerComponent.Owner.NewGroup), ::onAvatarOutput),
         )
-        Config.Scan -> Step.Scan(scan(context, ::onScanOutput))
+        Config.Scan -> Step.Scan(scan(context, ScanCodeComponent.AfterVerified.OpenChat, ::onScanOutput))
     }
 
     /** A step that has just left is still drawn, and a screen reader can press it: that must not go another step. */

@@ -55,6 +55,7 @@ import com.yet1other.bit.domain.settings.ColorPalette
 import com.yet1other.bit.domain.settings.MessageTextSize
 import com.yet1other.bit.domain.settings.ThemeMode
 import com.yet1other.bit.domain.storage.NotStoredException
+import com.yet1other.bit.domain.live.LiveArea
 import com.yet1other.bit.messaging.DeleteMessagesResult
 import com.yet1other.bit.messaging.EditTextResult
 import com.yet1other.bit.messaging.MeshRuntime
@@ -91,6 +92,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.flowOf
 
 /** Every repository over a real database that refuses for a while: what the features see of it (`NotStoredException`). */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -130,6 +132,7 @@ class NotStoredTest {
 
     private object Air : LiveSource {
         override val events = MutableSharedFlow<LiveEvent>()
+        override val area = flowOf(LiveArea(0, bluetoothOn = null))
         override suspend fun broadcast(message: LiveOutgoing) = true
     }
 

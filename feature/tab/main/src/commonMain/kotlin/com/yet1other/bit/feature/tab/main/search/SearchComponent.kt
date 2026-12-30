@@ -112,7 +112,7 @@ interface SearchComponent {
         val group: String? = null,
         /** Who wrote [line] in a group: "Sam: …". Null for your own. */
         val author: PeerName? = null,
-        /** You are invited and have not answered: "Sam #7C41 invites you to a group", with who asks here, stands in place of [line]. */
+        /** You are invited and have not answered: "Sam #7C41 invites you to this group", with who asks here, stands in place of [line]. */
         val invitation: PeerName? = null,
         /** You blocked them: "Blocked" stands in place of [line], as on Chats and People. */
         val blocked: Boolean = false,
