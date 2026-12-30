@@ -9,6 +9,14 @@ import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.FileOf
 import com.yet1other.bit.database.di.DatabaseDaos
+import com.yet1other.bit.database.file.model.FileChange
+import com.yet1other.bit.database.file.model.FileEventSource
+import com.yet1other.bit.database.file.model.FileSays
+import com.yet1other.bit.database.file.model.NewFile
+import com.yet1other.bit.database.file.model.NewOffer
+import com.yet1other.bit.database.file.model.PeerFileEvent
+import com.yet1other.bit.database.file.model.PeerOffer
+import com.yet1other.bit.database.file.model.StoredAt
 import com.yet1other.bit.database.foreignKeysOn
 import com.yet1other.bit.database.message.model.DeleteResult
 import com.yet1other.bit.database.message.model.MessageStatus

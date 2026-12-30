@@ -4,35 +4,11 @@ import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.FileOf
 import com.yet1other.bit.database.block.isBlocked
+import com.yet1other.bit.database.file.model.FileEventSource
+import com.yet1other.bit.database.file.model.FileRowState
+import com.yet1other.bit.database.file.model.FileSays
+import com.yet1other.bit.database.file.model.QueuedFileEvent
 import com.yet1other.bit.database.message.model.EventEntry
-
-/**
- * What this phone tells the peer about a file (ADR-049 §3). [OVER]: a cancel because the offer ended, not by the user.
- */
-enum class FileSays {
-    ACCEPT,
-    DECLINE,
-    COMPLETE,
-    CANCEL,
-    OVER,
-}
-
-/**
- * How a transaction that decides to tell the peer something makes the event: a new id, and the payload once the version
- * is known.
- */
-class FileEventSource(
-    val nowMs: Long,
-    val expiresAtMs: Long,
-    val newId: () -> ByteArray,
-    val encode: (eventId: ByteArray, file: FileOf, version: Long, says: FileSays) -> ByteArray,
-)
-
-/**
- * What a change of a file queued: [event] goes to the peer now, [replaced] was not acked yet and must not be sent any
- * more.
- */
-class QueuedFileEvent(val event: EventEntry, val replaced: ByteArray?)
 
 /** The changes of file_message that more than one DAO makes. Each function runs inside a transaction. */
 internal class FileRows(private val database: AppDatabase) {

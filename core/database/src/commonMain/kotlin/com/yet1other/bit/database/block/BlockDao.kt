@@ -7,8 +7,8 @@ import app.cash.sqldelight.coroutines.mapToList
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.BlockedPeers
-import com.yet1other.bit.database.file.FileRowState
 import com.yet1other.bit.database.file.FileRows
+import com.yet1other.bit.database.file.model.FileRowState
 import com.yet1other.bit.database.group.endInvitationsOf
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow

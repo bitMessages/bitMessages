@@ -6,12 +6,12 @@ import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.di.DatabaseDaos
-import com.yet1other.bit.database.file.FileEventSource
-import com.yet1other.bit.database.file.FileSays
-import com.yet1other.bit.database.file.NewFile
-import com.yet1other.bit.database.file.PeerFileEvent
-import com.yet1other.bit.database.file.PeerOffer
-import com.yet1other.bit.database.file.StoredAt
+import com.yet1other.bit.database.file.model.FileEventSource
+import com.yet1other.bit.database.file.model.FileSays
+import com.yet1other.bit.database.file.model.NewFile
+import com.yet1other.bit.database.file.model.PeerFileEvent
+import com.yet1other.bit.database.file.model.PeerOffer
+import com.yet1other.bit.database.file.model.StoredAt
 import com.yet1other.bit.database.foreignKeysOn
 import com.yet1other.bit.database.message.model.MessageStatus
 import com.yet1other.bit.database.message.model.NewIncoming
@@ -297,7 +297,7 @@ class StorageDaoTest {
         assertContentEquals(content, messages.mediaContent(photo.id))
         val change =
             files.offerAgain(chat, file.id, { MessageStatus.SENDING }) {
-                com.yet1other.bit.database.file.NewOffer(file(version = 6), ByteArray(1))
+                com.yet1other.bit.database.file.model.NewOffer(file(version = 6), ByteArray(1))
             }
         assertNotNull(assertNotNull(change).file.stored_name)
         for (kind in PRIVATE) stays(kind, "sent again")
@@ -600,7 +600,7 @@ class StorageDaoTest {
         assertIs<SentAgain.Waits>(again(voice.id))
         val change =
             files.offerAgain(chat, file.id, { MessageStatus.SENDING }) {
-                com.yet1other.bit.database.file.NewOffer(file(version = 6), ByteArray(1))
+                com.yet1other.bit.database.file.model.NewOffer(file(version = 6), ByteArray(1))
             }
         assertNotNull(assertNotNull(change).file.stored_name)
         for (kind in PRIVATE) stays(kind, "sent again")

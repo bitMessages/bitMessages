@@ -8,7 +8,7 @@ import com.yet1other.bit.database.OutboxItems
 import com.yet1other.bit.database.OutgoingForSend
 import com.yet1other.bit.database.OwnMessage
 import com.yet1other.bit.database.block.PeerBlocked
-import com.yet1other.bit.database.file.FileEventSource
+import com.yet1other.bit.database.file.model.FileEventSource
 import com.yet1other.bit.database.message.model.DeleteResult
 import com.yet1other.bit.database.message.model.EventEntry
 import com.yet1other.bit.database.message.model.MediaState

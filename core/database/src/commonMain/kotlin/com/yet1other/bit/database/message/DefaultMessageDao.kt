@@ -17,8 +17,8 @@ import com.yet1other.bit.database.OutgoingForSend
 import com.yet1other.bit.database.OwnMessage
 import com.yet1other.bit.database.block.isBlocked
 import com.yet1other.bit.database.block.refuseBlocked
-import com.yet1other.bit.database.file.FileEventSource
 import com.yet1other.bit.database.file.FileRows
+import com.yet1other.bit.database.file.model.FileEventSource
 import com.yet1other.bit.database.message.model.DeleteResult
 import com.yet1other.bit.database.message.model.EventEntry
 import com.yet1other.bit.database.message.model.MediaState

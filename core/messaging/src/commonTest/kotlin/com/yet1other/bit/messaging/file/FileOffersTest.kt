@@ -7,8 +7,8 @@ import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.di.DatabaseDaos
 import com.yet1other.bit.database.driver.DriverResult
 import com.yet1other.bit.database.file.FileDao
-import com.yet1other.bit.database.file.NewFile
-import com.yet1other.bit.database.file.StoredAt
+import com.yet1other.bit.database.file.model.NewFile
+import com.yet1other.bit.database.file.model.StoredAt
 import com.yet1other.bit.database.message.model.MessageStatus
 import com.yet1other.bit.database.message.model.NewIncoming
 import com.yet1other.bit.database.message.model.NewOutgoing
