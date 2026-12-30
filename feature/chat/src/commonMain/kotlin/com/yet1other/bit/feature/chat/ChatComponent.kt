@@ -546,7 +546,7 @@ interface ChatComponent : BackHandlerOwner {
             val progress: Float?,
             /** It plays now: the circle shows pause. Paused keeps [position] and [progress]. */
             val playing: Boolean = false,
-            /** An incoming note that is not all here; null once it is (and always for your own). */
+            /** A note that is not here: an incoming one that is still coming, or any that was removed. Null when it is, and for your own that is stored. */
             val arrival: Arrival? = null,
         ) : Body
 
@@ -564,6 +564,9 @@ interface ChatComponent : BackHandlerOwner {
 
         /** "Not enough space": this phone takes nothing new until some is free. */
         data object NoSpace : Arrival
+
+        /** "Removed from this phone" (ADR-063), also of your own. It never comes back. */
+        data object Removed : Arrival
     }
 
     enum class FileTap {

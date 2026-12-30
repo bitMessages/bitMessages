@@ -43,16 +43,17 @@ import com.yet1other.bit.feature.chat.emoji.EmojiText
 import com.yet1other.bit.feature.chat.store.ChatStore
 import com.yet1other.bit.feature.chat.store.Greeting
 import com.yet1other.bit.feature.chat.store.canGoAgain
+import com.yet1other.bit.feature.chat.store.contentRemoved
 import com.yet1other.bit.feature.chat.store.covered
 import com.yet1other.bit.feature.chat.store.editable
 import com.yet1other.bit.feature.chat.store.failed
 import com.yet1other.bit.feature.chat.store.forwardable
 import com.yet1other.bit.feature.chat.store.inOrder
 import com.yet1other.bit.feature.chat.store.leastFar
+import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
-import kotlin.time.Instant
 
 /**
  * What the chat's kind and the domain give today: text messages, the draft, and for a private chat the peer and whether they
@@ -193,8 +194,8 @@ private fun ChatStore.State.photosBody(album: List<ChatMessage>) = Body.Photos(
         message.photo?.let {
             ChatComponent.Photo(
                 message.key, it.width, it.height, it.blurhash,
-                arrival = if (message.mine) null else when (it.state) {
-                    PhotoState.Complete -> null
+                arrival = if (it.state == PhotoState.Removed) ChatComponent.Arrival.Removed else if (message.mine) null else when (it.state) {
+                    PhotoState.Complete, PhotoState.Removed -> null
                     PhotoState.Receiving -> ChatComponent.Arrival.Partly(it.partsHere, it.parts)
                     PhotoState.NoSpace -> ChatComponent.Arrival.NoSpace
                     PhotoState.Broken -> ChatComponent.Arrival.NotReceived
@@ -225,8 +226,8 @@ internal fun voiceBody(voice: MessageVoice, mine: Boolean, played: Boolean, play
         position = playback?.let { voiceClock(it.positionMs) },
         progress = playback?.let { if (total > 0) (it.positionMs.toFloat() / total).coerceIn(0f, 1f) else 0f },
         playing = playback?.playing == true,
-        arrival = if (mine) null else when (voice.state) {
-            VoiceState.Complete -> null
+        arrival = if (voice.state == VoiceState.Removed) ChatComponent.Arrival.Removed else if (mine) null else when (voice.state) {
+            VoiceState.Complete, VoiceState.Removed -> null
             VoiceState.Receiving -> ChatComponent.Arrival.Partly(voice.partsHere, voice.parts)
             VoiceState.Broken -> ChatComponent.Arrival.NotReceived
         },
@@ -320,7 +321,7 @@ private fun itemsOf(
             note = when {
                 message.notSent -> Note.NotSent
                 // Its bubble says so; that no answer came in time is not why.
-                message.file?.state == FileState.Cancelled -> null
+                message.file?.state == FileState.Cancelled || message.contentRemoved -> null
                 failed.isNotEmpty() -> if (canRetry) Note.Failed else Note.TooOldToSendAgain
                 message.groupDelivery != null -> message.deliveredNote(next)
                 else -> Note.Queued(failsInHours = null).takeIf { message.mine && status == DeliveryStatus.Queued && next?.isQueued() != true }

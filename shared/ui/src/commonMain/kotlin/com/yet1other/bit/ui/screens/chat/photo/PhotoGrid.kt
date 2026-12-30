@@ -24,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -38,6 +39,8 @@ import com.yet1other.bit.feature.chat.ChatComponent.Arrival
 import com.yet1other.bit.feature.chat.ChatComponent.Body
 import com.yet1other.bit.feature.chat.ChatComponent.Photo
 import com.yet1other.bit.resources.*
+import com.yet1other.bit.resources.chat_removed
+import com.yet1other.bit.resources.ic_delete
 import com.yet1other.bit.ui.common.rememberAppMotion
 import com.yet1other.bit.ui.screens.chat.component.BubbleDefaults
 import com.yet1other.bit.ui.screens.chat.component.OverPhotoColors
@@ -60,8 +63,9 @@ internal fun PhotoGrid(body: Body.Photos, modifier: Modifier = Modifier, tiles: 
     val photos = body.photos
     // One label speaks for the whole album: marks under it would be half hidden.
     val noSpace = photos.any { it.arrival == Arrival.NoSpace }
+    val allRemoved = photos.isNotEmpty() && photos.all { it.arrival == Arrival.Removed }
     @Composable
-    fun tile(index: Int, width: Dp, height: Dp, more: Int? = null) = PhotoTile(photos[index], body.covered, marks = !body.covered && !noSpace, width, height, tiles, more)
+    fun tile(index: Int, width: Dp, height: Dp, more: Int? = null) = PhotoTile(photos[index], body.covered, marks = !body.covered && !noSpace && !allRemoved, width, height, tiles, more)
 
     Box(modifier.width(BubbleDefaults.MediaWidth).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
         when (photos.size) {
@@ -93,6 +97,7 @@ internal fun PhotoGrid(body: Body.Photos, modifier: Modifier = Modifier, tiles: 
         when {
             body.covered -> Chip(Res.drawable.ic_visibility, showPhotosText(photos.size))
             noSpace -> Chip(Res.drawable.ic_error, stringResource(Res.string.chat_no_space))
+            allRemoved -> Chip(Res.drawable.ic_delete, stringResource(Res.string.chat_removed))
         }
     }
 }
@@ -153,6 +158,7 @@ private fun PhotoTile(photo: Photo, covered: Boolean, marks: Boolean, width: Dp,
         when {
             !marks || more != null -> Unit
             arrival is Arrival.Partly -> PartsProgress(arrival)
+            arrival is Arrival.Removed -> RemovedMark()
             arrival is Arrival.NotReceived || picture is Picture.Missing -> BrokenMark()
         }
         if (more != null) {
@@ -180,11 +186,18 @@ private fun PartsProgress(arrival: Arrival.Partly) {
     }
 }
 
+/** One photo of an album that is not on this phone any more. */
 @Composable
-private fun BrokenMark() {
-    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.errorContainer, contentColor = MaterialTheme.colorScheme.onErrorContainer) {
+private fun RemovedMark() = Mark(Res.drawable.ic_delete, MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.colorScheme.onSurface)
+
+@Composable
+private fun BrokenMark() = Mark(Res.drawable.ic_error, MaterialTheme.colorScheme.errorContainer, MaterialTheme.colorScheme.onErrorContainer)
+
+@Composable
+private fun Mark(icon: DrawableResource, container: Color, content: Color) {
+    Surface(shape = CircleShape, color = container, contentColor = content) {
         Icon(
-            painterResource(Res.drawable.ic_error),
+            painterResource(icon),
             contentDescription = null,
             modifier = Modifier.padding(8.dp).size(AppTokens.Size.icon),
         )

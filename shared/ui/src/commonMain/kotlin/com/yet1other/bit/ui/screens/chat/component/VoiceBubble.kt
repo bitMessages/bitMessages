@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,14 +26,14 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import com.yet1other.bit.feature.chat.ChatComponent.Body
 import com.yet1other.bit.feature.chat.ChatComponent.Arrival
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.ui.text.style.TextOverflow
+import com.yet1other.bit.feature.chat.ChatComponent.Body
 import com.yet1other.bit.feature.chat.MessageStatus
 import com.yet1other.bit.resources.*
+import com.yet1other.bit.resources.chat_removed
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -46,6 +47,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun VoiceBody(body: Body.Voice, mine: Boolean, time: String, status: MessageStatus?, onPlay: (() -> Unit)? = null) {
     val colors = MaterialTheme.colorScheme
     val playing = body.playing
+    val removed = body.arrival is Arrival.Removed
     val accent = if (mine) colors.onPrimaryContainer else colors.primary
     val onAccent = if (mine) colors.primaryContainer else colors.onPrimary
     Row(
@@ -57,7 +59,7 @@ internal fun VoiceBody(body: Body.Voice, mine: Boolean, time: String, status: Me
             modifier = Modifier
                 .size(40.dp)
                 .clip(CircleShape)
-                .background(accent)
+                .background(if (removed) accent.copy(alpha = 0.38f) else accent)
                 .then(if (onPlay != null) Modifier.clickable(onClick = onPlay) else Modifier),
             contentAlignment = Alignment.Center,
         ) {
@@ -91,7 +93,8 @@ internal fun VoiceBody(body: Body.Voice, mine: Boolean, time: String, status: Me
                 arrival,
                 style = MaterialTheme.typography.labelSmall,
                 color = if (body.arrival is Arrival.NotReceived) colors.error else LocalContentColor.current,
-                maxLines = 1,
+                // The one that stays: it is read whole, on two lines if it must be.
+                maxLines = if (removed) Int.MAX_VALUE else 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false),
             )
@@ -103,12 +106,13 @@ internal fun VoiceBody(body: Body.Voice, mine: Boolean, time: String, status: Me
     }
 }
 
-/** "3 of 12 received", "Not received". */
+/** "3 of 12 received", "Not received", "Removed from this phone". */
 @Composable
 internal fun arrivalText(arrival: Arrival): String = when (arrival) {
     is Arrival.Partly -> stringResource(Res.string.chat_voice_received_parts, arrival.here, arrival.of)
     Arrival.NotReceived -> stringResource(Res.string.chat_voice_not_received)
     Arrival.NoSpace -> stringResource(Res.string.chat_no_space)
+    Arrival.Removed -> stringResource(Res.string.chat_removed)
 }
 
 /**

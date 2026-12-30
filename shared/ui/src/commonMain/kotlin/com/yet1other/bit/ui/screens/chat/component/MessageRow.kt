@@ -77,9 +77,11 @@ import com.yet1other.bit.feature.chat.ChatComponent.Quote
 import com.yet1other.bit.feature.chat.ChatComponent.Reactions
 import com.yet1other.bit.resources.*
 import com.yet1other.bit.resources.Res
+import com.yet1other.bit.resources.chat_photos_removed
 import com.yet1other.bit.resources.chat_reaction_both_shown
 import com.yet1other.bit.resources.chat_reaction_mine_shown
 import com.yet1other.bit.resources.chat_reaction_peer_shown
+import com.yet1other.bit.resources.chat_removed
 import com.yet1other.bit.resources.groups_delivered_to
 import com.yet1other.bit.resources.saved_forwarded_from
 import com.yet1other.bit.ui.common.AvatarSize
@@ -180,7 +182,8 @@ internal fun MessageRow(
     val actionsLabel = stringResource(Res.string.chat_message_actions)
     val selectLabel = stringResource(Res.string.chat_action_select)
     val replyLabel = stringResource(Res.string.chat_action_reply)
-    val voice = message.body as? Body.Voice
+    // One that was removed has nothing to play.
+    val voice = (message.body as? Body.Voice)?.takeUnless { it.arrival == Arrival.Removed }
     val voiceLabel = voice?.let { stringResource(if (it.playing) Res.string.chat_voice_pause else Res.string.chat_voice_play) }
     // Screen readers can't reach the links inside the bubble's text, so each one has its actions on the bubble.
     val uriHandler = LocalUriHandler.current
@@ -249,7 +252,7 @@ internal fun MessageRow(
                     links = links.takeUnless { selecting },
                     header = message.forwardedFrom?.let { stringResource(Res.string.saved_forwarded_from, it) },
                     playback = playback,
-                    onVoiceClick = onVoiceClick,
+                    onVoiceClick = onVoiceClick.takeIf { voice != null },
                     edited = message.edited,
                     tiles = tiles,
                     fileWords = file?.let { fileStateText(it, message.mine, peerName) },
@@ -480,6 +483,14 @@ private fun photosArrivalText(body: Body.Photos): String? {
             stringResource(Res.string.chat_no_space),
         )
         body.photos.size == 1 -> body.photos[0].arrival?.let { arrivalText(it) }
+        body.photos.all { it.arrival == Arrival.Removed } -> stringResource(Res.string.chat_removed)
+        body.photos.any { it.arrival == Arrival.Removed } -> {
+            val removed = body.photos.count { it.arrival == Arrival.Removed }
+            spokenLine(
+                stringResource(Res.string.chat_photos_received, here).takeIf { here + removed < body.photos.size },
+                stringResource(Res.string.chat_photos_removed, removed),
+            )
+        }
         else -> stringResource(Res.string.chat_photos_received, here)
     }
 }

@@ -309,4 +309,8 @@
     <string name="file_downloading">Скачивание, %1$d процентов</string>
     <string name="file_sending">Отправка, %1$d процентов</string>
     <string name="file_cancel_label">Отменить, %1$s</string>
+    <!-- In place of a photo, a voice message or a file whose content was cleared (ADR-063). -->
+    <string name="chat_removed">Удалено с этого телефона</string>
+    <!-- What a screen reader says of an album. -->
+    <string name="chat_photos_removed">Удалено с этого телефона: %1$d</string>
 </resources>

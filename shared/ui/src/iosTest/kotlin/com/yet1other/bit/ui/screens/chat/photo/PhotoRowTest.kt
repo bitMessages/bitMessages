@@ -120,6 +120,19 @@ class PhotoRowTest {
     }
 
     @Test
+    fun aPhotoThatIsRemovedFromThePhoneSaysSoAndATapIsTheBubbles() = runComposeUiTest {
+        show(Body.Photos(listOf(photo("a", Arrival.Removed)), ""))
+        onNode(hasContentDescription("Removed from this phone", substring = true)).assertExists()
+        onRoot().performTouchInput { click(Offset(100f, 60f)) }
+        assertEquals(1 to emptyList<String>(), clicks to shown)
+
+        body.value = Body.Photos(listOf(photo("a", Arrival.Removed), photo("b", Arrival.Partly(1, 3))), "")
+        waitForIdle()
+        onNode(hasContentDescription("1 removed from this phone", substring = true)).assertExists()
+        assertEquals(emptyList(), read)
+    }
+
+    @Test
     fun aTapOpensAPhotoThatIsHereAndTheRestIsTheBubbles() = runComposeUiTest {
         show(Body.Photos(listOf(photo("a"), photo("b", Arrival.Partly(1, 3))), "Water point"))
 

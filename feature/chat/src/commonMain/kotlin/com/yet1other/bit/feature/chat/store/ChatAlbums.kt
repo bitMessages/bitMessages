@@ -62,7 +62,7 @@ internal fun ChatStore.State.reacted(key: MessageKey, emoji: String? = null): Ch
 
 /** From a peer you never wrote to, and not tapped in this visit: only the blurred shape shows. */
 internal fun ChatStore.State.covered(album: List<ChatMessage>): Boolean =
-    album.any { it.photo?.covered == true } && album.none { it.key in uncovered }
+    album.any { it.photo?.covered == true && !it.contentRemoved } && album.none { it.key in uncovered }
 
 /** Forward takes texts, and photos that are all here and not covered. No files: the caption alone would go out as a text. */
 internal fun ChatStore.State.forwardable(message: ChatMessage): Boolean {
