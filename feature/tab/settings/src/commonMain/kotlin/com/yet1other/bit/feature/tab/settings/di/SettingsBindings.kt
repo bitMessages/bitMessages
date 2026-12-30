@@ -8,8 +8,10 @@ import com.yet1other.bit.feature.tab.settings.page.appearance.AppearanceComponen
 import com.yet1other.bit.feature.tab.settings.page.appearance.DefaultAppearanceComponentFactory
 import com.yet1other.bit.feature.tab.settings.page.backgrounds.ChatBackgroundsComponent
 import com.yet1other.bit.feature.tab.settings.page.backgrounds.DefaultChatBackgroundsComponentFactory
-import com.yet1other.bit.feature.tab.settings.page.chats.ChatsAndMediaComponent
-import com.yet1other.bit.feature.tab.settings.page.chats.DefaultChatsAndMediaComponentFactory
+import com.yet1other.bit.feature.tab.settings.page.data.DataStorageComponent
+import com.yet1other.bit.feature.tab.settings.page.data.DefaultDataStorageComponentFactory
+import com.yet1other.bit.feature.tab.settings.page.data.storage.DefaultStorageComponentFactory
+import com.yet1other.bit.feature.tab.settings.page.data.storage.StorageComponent
 import com.yet1other.bit.feature.tab.settings.page.licenses.DefaultLicensesComponentFactory
 import com.yet1other.bit.feature.tab.settings.page.licenses.LicensesComponent
 import com.yet1other.bit.feature.tab.settings.page.network.DefaultNetworkComponentFactory
@@ -67,8 +69,11 @@ abstract class SettingsBindings {
     internal abstract val DefaultNetworkComponentFactory.bindNetworkComponentFactory: NetworkComponent.Factory
 
     @Binds
-    internal abstract val DefaultChatsAndMediaComponentFactory.bindChatsAndMediaComponentFactory:
-        ChatsAndMediaComponent.Factory
+    internal abstract val DefaultDataStorageComponentFactory.bindDataStorageComponentFactory:
+        DataStorageComponent.Factory
+
+    @Binds
+    internal abstract val DefaultStorageComponentFactory.bindStorageComponentFactory: StorageComponent.Factory
 
     @Binds
     internal abstract val DefaultAppearanceComponentFactory.bindAppearanceComponentFactory: AppearanceComponent.Factory

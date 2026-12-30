@@ -24,7 +24,7 @@ internal fun SettingsStore.State.toModel(version: String, choosesLanguage: Boole
         near = near,
         groups = listOf(
             listOf(Row.Saved, Row.Archived(archived)),
-            listOf(Row.Notifications(notifying), Row.Privacy(blocked), Row.ChatsAndMedia, Row.Appearance(theme)),
+            listOf(Row.Notifications(notifying), Row.Privacy(blocked), Row.DataStorage, Row.Appearance(theme)),
             listOfNotNull(Row.Network(near.takeIf { it !is Near.People }), Row.Language.takeIf { choosesLanguage }),
             listOf(Row.About(version)),
             listOf(Row.EmergencyWipe),

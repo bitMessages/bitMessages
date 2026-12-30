@@ -13,7 +13,7 @@ import com.yet1other.bit.ui.screens.tab.settings.list.SettingsContent
 import com.yet1other.bit.ui.screens.tab.settings.page.about.AboutContent
 import com.yet1other.bit.ui.screens.tab.settings.page.appearance.AppearanceContent
 import com.yet1other.bit.ui.screens.tab.settings.page.backgrounds.ChatBackgroundsContent
-import com.yet1other.bit.ui.screens.tab.settings.page.chats.ChatsAndMediaContent
+import com.yet1other.bit.ui.screens.tab.settings.page.data.DataStorageContent
 import com.yet1other.bit.ui.screens.tab.settings.page.licenses.LicensesContent
 import com.yet1other.bit.ui.screens.tab.settings.page.network.NetworkContent
 import com.yet1other.bit.ui.screens.tab.settings.page.notifications.NotificationsContent
@@ -48,8 +48,8 @@ fun SettingsPanelContent(
                 is SettingsPanelComponent.Details.Notifications ->
                     NotificationsContent(details.component, showBack = !twoPanes)
                 is SettingsPanelComponent.Details.Network -> NetworkContent(details.component, showBack = !twoPanes)
-                is SettingsPanelComponent.Details.ChatsAndMedia ->
-                    ChatsAndMediaContent(details.component, showBack = !twoPanes)
+                is SettingsPanelComponent.Details.DataStorage ->
+                    DataStorageContent(details.component, showBack = !twoPanes)
                 is SettingsPanelComponent.Details.Appearance ->
                     AppearanceContent(details.component, showBack = !twoPanes)
                 is SettingsPanelComponent.Details.About -> AboutContent(details.component, showBack = !twoPanes)

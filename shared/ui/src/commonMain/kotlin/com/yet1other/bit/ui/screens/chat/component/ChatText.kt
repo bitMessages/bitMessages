@@ -16,6 +16,7 @@ import com.yet1other.bit.ui.common.photoText
 import kotlin.math.roundToLong
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -29,6 +30,12 @@ import org.jetbrains.compose.resources.stringResource
 internal fun bytesText(bytes: Long): String {
     val unit = SizeUnit.of(bytes)
     return stringResource(unit.label, sizeNumber(bytes, unit))
+}
+
+/** [bytesText] outside a composition, for a snackbar. */
+internal suspend fun bytesString(bytes: Long): String {
+    val unit = SizeUnit.of(bytes)
+    return getString(unit.label, sizeNumber(bytes, unit, getString(Res.string.chat_size_decimal)))
 }
 
 /** What the bubble of a file says after its size, and what a screen reader says; null while it moves ([fileProgressText]). */
@@ -64,13 +71,15 @@ internal fun bytesOfText(done: Long, total: Long): String {
 }
 
 @Composable
-private fun sizeNumber(bytes: Long, unit: SizeUnit): String {
+private fun sizeNumber(bytes: Long, unit: SizeUnit): String = sizeNumber(bytes, unit, stringResource(Res.string.chat_size_decimal))
+
+private fun sizeNumber(bytes: Long, unit: SizeUnit, decimal: String): String {
     val value = bytes.coerceAtLeast(0).toDouble() / unit.divisor
     if (unit == SizeUnit.B || value >= 10.0) return value.roundToLong().toString()
     val tenths = (value * 10).roundToLong()
     val whole = tenths / 10
     val fraction = tenths % 10
-    return if (fraction == 0L) whole.toString() else "$whole${stringResource(Res.string.chat_size_decimal)}$fraction"
+    return if (fraction == 0L) whole.toString() else "$whole$decimal$fraction"
 }
 
 private enum class SizeUnit(val divisor: Double, val label: StringResource) {

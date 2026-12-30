@@ -6,7 +6,6 @@
     <string name="settings_privacy">Privacy and security</string>
     <string name="settings_notifications">Notifications</string>
     <string name="settings_network">Network</string>
-    <string name="settings_chats_media">Chats and media</string>
     <string name="settings_wipe">Emergency wipe</string>
     <string name="settings_wipe_summary">Erase all chats and your identity</string>
 
@@ -64,32 +63,9 @@
     <!-- The mesh keeps working after the user leaves the app. -->
     <string name="settings_background">Work in the background</string>
 
-    <!-- Chats and media -->
-    <string name="settings_history_header">History</string>
-    <string name="settings_group_history">Group history</string>
-    <string name="settings_group_history_desc">Older group messages are deleted from this phone.</string>
-    <plurals name="settings_keep_days">
-        <item quantity="one">Keep for %1$d day</item>
-        <item quantity="other">Keep for %1$d days</item>
-    </plurals>
-    <plurals name="settings_days">
-        <item quantity="one">%1$d day</item>
-        <item quantity="other">%1$d days</item>
-    </plurals>
+    <!-- Live area history, on Data and storage -->
     <string name="settings_live_history">Live area history</string>
     <string name="settings_live_clear">Clear when I leave the area</string>
-    <string name="settings_delivery_header">Delivery</string>
-    <string name="settings_outbox_period">Outbox period</string>
-    <string name="settings_outbox_desc">After this time, waiting messages show as Failed. Files over 1 MB retry only by fast transfer.</string>
-    <string name="settings_hours">%1$d h</string>
-    <string name="settings_outbox_summary">%1$d h, then Failed</string>
-    <string name="settings_auto_download">Auto-download media</string>
-    <string name="settings_auto_download_desc">Only from Favorite and Verified peers. Never over Bluetooth. Stops when storage is low.</string>
-    <string name="settings_auto_all">Photos and files</string>
-    <string name="settings_auto_photos">Photos only</string>
-    <string name="settings_auto_never">Never</string>
-    <string name="settings_auto_all_summary">Photos and files from Favorite and Verified peers</string>
-    <string name="settings_auto_photos_summary">Photos from Favorite and Verified peers</string>
 
     <!-- About -->
     <string name="settings_privacy_policy">Privacy policy</string>
@@ -213,4 +189,78 @@
     <string name="settings_net_bluetooth">Bluetooth</string>
     <string name="settings_background_on">Also passes on messages of others</string>
     <string name="settings_background_off">While the app is closed, nothing arrives, is sent or passed on</string>
+
+    <!-- Data and storage, and its page Storage -->
+    <string name="data_title">Data and storage</string>
+    <string name="data_used">%1$s used by bitMessages</string>
+    <string name="data_free">%1$s free on this phone</string>
+    <string name="data_low">Only %1$s are free</string>
+    <string name="data_storage">Storage</string>
+    <string name="data_download">Download</string>
+    <string name="data_media">Photos and voice messages</string>
+    <string name="data_media_summary">Come by themselves</string>
+    <string name="data_files">Files</string>
+    <string name="data_files_after_tap">After a tap</string>
+    <string name="data_files_verified">Verified</string>
+    <string name="data_files_known">My chats</string>
+    <string name="data_download_note">A photo from somebody you never wrote to stays blurred until you tap it.</string>
+    <string name="data_files_title">Download files</string>
+    <string name="data_files_body">A file goes over Bluetooth only once somebody asks for it. It can be up to 1 MB.</string>
+    <string name="data_files_after_tap_body">You choose every file</string>
+    <string name="data_files_verified_option">From verified people</string>
+    <string name="data_files_verified_body">Their files come by themselves</string>
+    <string name="data_files_known_option">From everybody I write to</string>
+    <string name="data_files_known_body">Uses more battery and storage</string>
+    <string name="data_keep">Keep on this phone</string>
+    <string name="data_keep_media">Photos, voice and files</string>
+    <string name="data_keep_title">Keep photos, voice and files</string>
+    <string name="data_keep_body">What is older goes at once and for good, only from this phone. Texts, Saved messages and what waits in the Outbox stay.</string>
+    <string name="data_keep_forever">Forever</string>
+    <string name="data_keep_month">1 month</string>
+    <string name="data_keep_week">1 week</string>
+    <string name="data_keep_three_days">3 days</string>
+    <string name="data_live_day">Keep for 1 day</string>
+    <string name="data_mesh">Mesh</string>
+    <string name="data_passed_on">Passed on for others</string>
+    <string name="data_passed_on_summary">Packets since the app started</string>
+    <string name="storage_low_body">Photos, voice messages and files wait until 200 MB are free. bitMessages itself uses %1$s, so look at other apps too.</string>
+    <string name="storage_used_label">%1$s used by bitMessages, %2$s free on this phone</string>
+    <string name="storage_free">used, %1$s free on this phone</string>
+    <string name="storage_used">used</string>
+    <string name="storage_choose">Choose what to clear</string>
+    <string name="storage_on_phone">On this phone</string>
+    <string name="storage_photos">Photos</string>
+    <string name="storage_voice">Voice messages</string>
+    <string name="storage_files">Files</string>
+    <string name="storage_saved">Saved messages</string>
+    <string name="storage_saved_summary">Photos, voice and files you saved</string>
+    <string name="storage_stays">%1$s stays: still on the way</string>
+    <string name="storage_text">Text and keys</string>
+    <string name="storage_text_summary">Goes only with the chat itself</string>
+    <string name="storage_largest">Largest chats</string>
+    <string name="storage_empty">No photos, voice messages or files on this phone. What you send and get shows up here.</string>
+    <string name="storage_unreadable">This phone cannot say how much is used. Open the page again later.</string>
+    <string name="storage_clear">Clear %1$s</string>
+    <string name="storage_clearing">Clearing…</string>
+    <string name="storage_clear_title">Clear %1$s?</string>
+    <string name="storage_clear_body">They go from this phone for good: there is no copy in a cloud. The messages stay and show “Removed from this phone”. On other phones nothing changes.</string>
+    <string name="storage_clear_stays">What waits in the Outbox stays, and Saved messages stay too.</string>
+    <string name="storage_clear_saved">This also removes photos, voice and files in Saved messages. What waits in the Outbox stays.</string>
+    <string name="storage_clear_action">Clear</string>
+    <string name="storage_cleared">Cleared %1$s</string>
+    <string name="storage_not_cleared">Nothing could be cleared</string>
+    <string name="data_passed_on_note">This phone cannot read private messages and group messages that it passes on, and does not store them.</string>
+    <plurals name="storage_count_photos">
+        <item quantity="one">%1$d photo</item>
+        <item quantity="other">%1$d photos</item>
+    </plurals>
+    <plurals name="storage_count_voice">
+        <item quantity="one">%1$d voice message</item>
+        <item quantity="other">%1$d voice messages</item>
+    </plurals>
+    <plurals name="storage_count_files">
+        <item quantity="one">%1$d file</item>
+        <item quantity="other">%1$d files</item>
+    </plurals>
+    <string name="storage_open_chat">Open chat %1$s</string>
 </resources>

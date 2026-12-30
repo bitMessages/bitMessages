@@ -2,6 +2,7 @@ package com.yet1other.bit.feature.tab.settings
 
 import com.yet1other.bit.domain.chat.ChatHeader
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.ChatSummary
 import com.yet1other.bit.domain.chat.DeleteMessagesResult
@@ -16,7 +17,6 @@ import com.yet1other.bit.domain.storage.NotStoredException
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.toList
 
@@ -36,7 +36,9 @@ internal class FakeChats(vararg chats: ChatSummary, private val withoutMessage: 
         all.value = all.value.map { if (it.id in chats) it.copy(muted = on) else it }
     }
 
-    override fun chat(id: ChatId): Flow<ChatHeader?> = flowOf(null)
+    override fun chat(id: ChatId): Flow<ChatHeader?> = all.map { list ->
+        list.firstOrNull { it.id == id }?.let { ChatHeader(id, ChatKind.Private(it.peerCode), nearby = false, peer = it.peer) }
+    }
     override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = null
     override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?): SendResult = SendResult.NoSuchChat
     override suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>): SetReactionsResult = SetReactionsResult.NoSuchMessage

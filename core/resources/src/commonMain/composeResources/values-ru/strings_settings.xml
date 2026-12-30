@@ -7,7 +7,6 @@
     <string name="settings_privacy">Приватность и безопасность</string>
     <string name="settings_notifications">Уведомления</string>
     <string name="settings_network">Сеть</string>
-    <string name="settings_chats_media">Чаты и медиа</string>
     <string name="settings_wipe">Экстренное удаление</string>
     <string name="settings_wipe_summary">Стереть все чаты и вашу личность</string>
 
@@ -64,36 +63,9 @@
     <!-- The mesh keeps working after the user leaves the app. -->
     <string name="settings_background">Работа в фоне</string>
 
-    <!-- Chats and media -->
-    <string name="settings_history_header">История</string>
-    <string name="settings_group_history">История групп</string>
-    <string name="settings_group_history_desc">Старые сообщения групп удаляются с этого телефона.</string>
-    <plurals name="settings_keep_days">
-        <item quantity="one">Хранить %1$d день</item>
-        <item quantity="few">Хранить %1$d дня</item>
-        <item quantity="many">Хранить %1$d дней</item>
-        <item quantity="other">Хранить %1$d дня</item>
-    </plurals>
-    <plurals name="settings_days">
-        <item quantity="one">%1$d день</item>
-        <item quantity="few">%1$d дня</item>
-        <item quantity="many">%1$d дней</item>
-        <item quantity="other">%1$d дня</item>
-    </plurals>
+    <!-- Live area history, on Data and storage -->
     <string name="settings_live_history">История Зоны рядом</string>
     <string name="settings_live_clear">Очищать, когда я ухожу из зоны</string>
-    <string name="settings_delivery_header">Доставка</string>
-    <string name="settings_outbox_period">Срок в Исходящих</string>
-    <string name="settings_outbox_desc">После этого срока ждущие сообщения помечаются как неотправленные. Файлы больше 1 МБ повторно отправляются только быстрой передачей.</string>
-    <string name="settings_hours">%1$d ч</string>
-    <string name="settings_outbox_summary">%1$d ч, затем не отправлено</string>
-    <string name="settings_auto_download">Автозагрузка медиа</string>
-    <string name="settings_auto_download_desc">Только от избранных и проверенных собеседников. Никогда по Bluetooth. Останавливается, когда мало памяти.</string>
-    <string name="settings_auto_all">Фото и файлы</string>
-    <string name="settings_auto_photos">Только фото</string>
-    <string name="settings_auto_never">Никогда</string>
-    <string name="settings_auto_all_summary">Фото и файлы от избранных и проверенных собеседников</string>
-    <string name="settings_auto_photos_summary">Фото от избранных и проверенных собеседников</string>
 
     <!-- About -->
     <string name="settings_privacy_policy">Политика конфиденциальности</string>
@@ -225,4 +197,84 @@
     <string name="settings_net_bluetooth">Bluetooth</string>
     <string name="settings_background_on">Ещё и передаёт сообщения других</string>
     <string name="settings_background_off">Пока приложение закрыто, сообщения не приходят, не уходят и не передаются дальше</string>
+
+    <!-- Data and storage, and its page Storage -->
+    <string name="data_title">Данные и память</string>
+    <string name="data_used">%1$s занимает bitMessages</string>
+    <string name="data_free">%1$s свободно на этом телефоне</string>
+    <string name="data_low">Свободно только %1$s</string>
+    <string name="data_storage">Память</string>
+    <string name="data_download">Загрузка</string>
+    <string name="data_media">Фото и голосовые</string>
+    <string name="data_media_summary">Загружаются сами</string>
+    <string name="data_files">Файлы</string>
+    <string name="data_files_after_tap">По нажатию</string>
+    <string name="data_files_verified">От проверенных</string>
+    <string name="data_files_known">Мои чаты</string>
+    <string name="data_download_note">Фото от того, кому вы ещё не писали, остаётся размытым, пока вы его не нажмёте.</string>
+    <string name="data_files_title">Загружать файлы</string>
+    <string name="data_files_body">Файл передаётся по Bluetooth, только когда его запросили. Он может занимать до 1 МБ.</string>
+    <string name="data_files_after_tap_body">Вы выбираете каждый файл</string>
+    <string name="data_files_verified_option">От проверенных</string>
+    <string name="data_files_verified_body">Их файлы загружаются сами</string>
+    <string name="data_files_known_option">От всех, кому я пишу</string>
+    <string name="data_files_known_body">Расходует больше заряда и памяти</string>
+    <string name="data_keep">Хранить на этом телефоне</string>
+    <string name="data_keep_media">Фото, голосовые и файлы</string>
+    <string name="data_keep_title">Хранить фото, голосовые и файлы</string>
+    <string name="data_keep_body">Всё, что старше, удаляется сразу и навсегда, только с этого телефона. Тексты, Избранное и то, что ждёт в Исходящих, остаются.</string>
+    <string name="data_keep_forever">Всегда</string>
+    <string name="data_keep_month">1 месяц</string>
+    <string name="data_keep_week">1 неделю</string>
+    <string name="data_keep_three_days">3 дня</string>
+    <string name="data_live_day">Хранить 1 день</string>
+    <string name="data_mesh">Bluetooth-сеть</string>
+    <string name="data_passed_on">Передано для других</string>
+    <string name="data_passed_on_summary">Пакетов с запуска приложения</string>
+    <string name="storage_low_body">Фото, голосовые и файлы ждут, пока не освободится 200 МБ. Сам bitMessages занимает %1$s, поэтому посмотрите и другие приложения.</string>
+    <string name="storage_used_label">%1$s занимает bitMessages, %2$s свободно на этом телефоне</string>
+    <string name="storage_free">занято, %1$s свободно на этом телефоне</string>
+    <string name="storage_used">занято</string>
+    <string name="storage_choose">Выберите, что очистить</string>
+    <string name="storage_on_phone">На этом телефоне</string>
+    <string name="storage_photos">Фото</string>
+    <string name="storage_voice">Голосовые</string>
+    <string name="storage_files">Файлы</string>
+    <string name="storage_saved">Избранное</string>
+    <string name="storage_saved_summary">Фото, голосовые и файлы, которые вы сохранили</string>
+    <string name="storage_stays">%1$s останется: ещё в пути</string>
+    <string name="storage_text">Тексты и ключи</string>
+    <string name="storage_text_summary">Удаляется только вместе с чатом</string>
+    <string name="storage_largest">Самые большие чаты</string>
+    <string name="storage_empty">На этом телефоне нет фото, голосовых и файлов. Здесь появится то, что вы отправите и получите.</string>
+    <string name="storage_unreadable">Телефон не может сказать, сколько занято. Откройте страницу позже.</string>
+    <string name="storage_clear">Очистить %1$s</string>
+    <string name="storage_clearing">Очищаем…</string>
+    <string name="storage_clear_title">Очистить %1$s?</string>
+    <string name="storage_clear_body">Они удалятся с этого телефона навсегда: копии в облаке нет. Сообщения останутся с пометкой «Удалено с этого телефона». На других телефонах ничего не изменится.</string>
+    <string name="storage_clear_stays">То, что ждёт в Исходящих, останется. Избранное тоже.</string>
+    <string name="storage_clear_saved">Из Избранного тоже удалятся фото, голосовые и файлы. То, что ждёт в Исходящих, останется.</string>
+    <string name="storage_clear_action">Очистить</string>
+    <string name="storage_cleared">Очищено %1$s</string>
+    <string name="storage_not_cleared">Ничего не удалось очистить</string>
+    <string name="data_passed_on_note">Личные и групповые сообщения, которые передаёт этот телефон, он не может прочитать и не хранит.</string>
+    <plurals name="storage_count_photos">
+        <item quantity="one">%1$d фото</item>
+        <item quantity="few">%1$d фото</item>
+        <item quantity="many">%1$d фото</item>
+        <item quantity="other">%1$d фото</item>
+    </plurals>
+    <plurals name="storage_count_voice">
+        <item quantity="one">%1$d голосовое</item>
+        <item quantity="few">%1$d голосовых</item>
+        <item quantity="many">%1$d голосовых</item>
+        <item quantity="other">%1$d голосового</item>
+    </plurals>
+    <plurals name="storage_count_files">
+        <item quantity="one">%1$d файл</item>
+        <item quantity="few">%1$d файла</item>
+        <item quantity="many">%1$d файлов</item>
+        <item quantity="other">%1$d файла</item>
+    </plurals>
+    <string name="storage_open_chat">Открыть чат %1$s</string>
 </resources>

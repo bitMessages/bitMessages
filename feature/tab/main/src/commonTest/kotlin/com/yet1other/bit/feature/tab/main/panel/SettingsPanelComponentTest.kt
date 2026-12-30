@@ -26,8 +26,8 @@ import com.yet1other.bit.feature.tab.settings.page.appearance.AppearanceComponen
 import com.yet1other.bit.feature.tab.settings.page.appearance.PreviewAppearanceComponent
 import com.yet1other.bit.feature.tab.settings.page.backgrounds.ChatBackgroundsComponent
 import com.yet1other.bit.feature.tab.settings.page.backgrounds.PreviewChatBackgroundsComponent
-import com.yet1other.bit.feature.tab.settings.page.chats.ChatsAndMediaComponent
-import com.yet1other.bit.feature.tab.settings.page.chats.PreviewChatsAndMediaComponent
+import com.yet1other.bit.feature.tab.settings.page.data.DataStorageComponent
+import com.yet1other.bit.feature.tab.settings.page.data.PreviewDataStorageComponent
 import com.yet1other.bit.feature.tab.settings.page.licenses.PreviewLicensesComponent
 import com.yet1other.bit.feature.tab.settings.page.network.NetworkComponent
 import com.yet1other.bit.feature.tab.settings.page.network.PreviewNetworkComponent
@@ -54,7 +54,7 @@ class SettingsPanelComponentTest {
     private var privacyOutput: ((PrivacyComponent.Output) -> Unit)? = null
     private var notificationsOutput: ((NotificationsComponent.Output) -> Unit)? = null
     private var networkOutput: ((NetworkComponent.Output) -> Unit)? = null
-    private var chatsAndMediaOutput: ((ChatsAndMediaComponent.Output) -> Unit)? = null
+    private var dataStorageOutput: ((DataStorageComponent.Output) -> Unit)? = null
     private var appearanceOutput: ((AppearanceComponent.Output) -> Unit)? = null
     private var backgroundsOutput: ((ChatBackgroundsComponent.Output) -> Unit)? = null
     private var openedProfile: ChatId? = null
@@ -85,7 +85,7 @@ class SettingsPanelComponentTest {
             privacy = { context, onOutput -> privacyContext = context; privacyOutput = onOutput; privacy },
             notifications = { _, onOutput -> notificationsOutput = onOutput; PreviewNotificationsComponent() },
             network = { _, onOutput -> networkOutput = onOutput; PreviewNetworkComponent() },
-            chatsAndMedia = { _, onOutput -> chatsAndMediaOutput = onOutput; PreviewChatsAndMediaComponent() },
+            dataStorage = { _, onOutput -> dataStorageOutput = onOutput; PreviewDataStorageComponent() },
             appearance = { _, onOutput -> appearanceOutput = onOutput; PreviewAppearanceComponent() },
             about = { _, onOutput -> aboutOutput = onOutput; PreviewAboutComponent() },
             licenses = { _, onBack -> licensesBack = onBack; PreviewLicensesComponent() },
@@ -214,15 +214,18 @@ class SettingsPanelComponentTest {
     }
 
     @Test
-    fun chatsAndMediaOpensAsTheDetailsAndItsBackClosesIt() {
+    fun dataStorageOpensAsTheDetailsAndItsBackClosesIt() {
         val panel = panel()
-        settingsOutput!!(SettingsComponent.Output.OpenPage(SettingsComponent.Page.ChatsAndMedia))
+        settingsOutput!!(SettingsComponent.Output.OpenPage(SettingsComponent.Page.DataStorage))
 
         val details = panel.panels.value.details?.instance
-        assertIs<SettingsPanelComponent.Details.ChatsAndMedia>(details)
-        assertEquals(SettingsComponent.Page.ChatsAndMedia, details.page)
+        assertIs<SettingsPanelComponent.Details.DataStorage>(details)
+        assertEquals(SettingsComponent.Page.DataStorage, details.page)
 
-        chatsAndMediaOutput!!(ChatsAndMediaComponent.Output.Back)
+        dataStorageOutput!!(DataStorageComponent.Output.OpenChat(ChatId(7)))
+        assertEquals(listOf<SettingsPanelComponent.Output>(SettingsPanelComponent.Output.OpenChat(ChatId(7))), panelOutputs)
+
+        dataStorageOutput!!(DataStorageComponent.Output.Back)
         assertNull(panel.panels.value.details)
     }
 
