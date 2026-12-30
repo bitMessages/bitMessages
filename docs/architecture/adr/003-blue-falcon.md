@@ -34,3 +34,4 @@ upstream `master`. Before beta: published release pinned in the catalog.
 - Until #339 is merged and released, iOS background scan restoration is unavailable; links are rebuilt on foreground.
   Update 2026-12-09: #339 ships in 3.8.0 and 3.8.1, but `appleBleRadio()` sets no restoration identifier, so the
   app still rebuilds links on foreground until M8 (review 2026-12-09, findings 8 and 10).
+  Update 2026-12-30: it sets both, for the scan and for the GATT server (ADR-059, step 5).
