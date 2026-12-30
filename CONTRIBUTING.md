@@ -39,6 +39,15 @@ A bug fix, a test, a typo or a better sentence in the documentation needs no suc
 
 - One topic per pull request, and one logical change per commit. The message says what changed and why.
 - Add tests for new behavior and for the bug you fixed.
+- **Format.** [ktfmt](https://github.com/Kotlin/ktfmt) formats the Kotlin code. Turn it on once per clone, and every commit formats its own files:
+
+  ```bash
+  git config core.hooksPath .githooks
+  git config blame.ignoreRevsFile .git-blame-ignore-revs   # git blame skips the commits that only format
+  ```
+
+  By hand: `scripts/format.sh` formats everything, `scripts/format.sh <files>` only these files. CI checks the format, because a hook can be skipped.
+- **Code quality.** `scripts/detekt.sh` runs [detekt](https://detekt.dev). Old findings are in `config/detekt/baseline.xml`, a new one fails CI. Fix it. If the rule is wrong for this code, change `config/detekt/detekt.yml` in a commit of its own and say why.
 - Run the narrowest Gradle checks that cover your change (see `AGENTS.md`, ["Commands"](AGENTS.md#commands)). Gradle needs JDK 21; the iPhone app also needs a Mac with Xcode.
 - Say in the description what you checked and what you did not, above all on real phones: Bluetooth behaves differently there.
 - **For a change on the screen, please put pictures of the screens into the description**, so that everybody sees the change without building the app:
