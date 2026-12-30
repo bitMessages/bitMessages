@@ -10,9 +10,8 @@ import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.settings.LiveHistory
 import com.yet1other.bit.domain.settings.ThemeMode
 import com.yet1other.bit.feature.avatar.PreviewAvatarPickerComponent
-import com.yet1other.bit.feature.tab.settings.dialog.nickname.PreviewEditNicknameComponent
+import com.yet1other.bit.feature.tab.settings.page.profile.PreviewEditProfileComponent
 import com.yet1other.bit.feature.tab.settings.page.qr.PreviewQrCodeComponent
-import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.Dialog
 import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.FullPage
 import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.Row
 import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.Sheet
@@ -22,15 +21,12 @@ import kotlinx.coroutines.flow.emptyFlow
 
 /**
  * For Compose previews and UI tests: the design's main list with every row. [bluetoothOff] draws the Network warning;
- * [dialog] and [sheet] open one. Interactive: the fingerprint opens, the dialogs and the sheet open and close.
+ * [sheet] opens the avatar picker. Interactive: the fingerprint opens, the sheet and the pages open and close.
  */
 class PreviewSettingsComponent(
     bluetoothOff: Boolean = false,
-    dialog: DialogKind? = null,
     sheet: Boolean = false,
 ) : SettingsComponent {
-
-    enum class DialogKind { EditNickname }
 
     private val state = MutableValue(
         SettingsComponent.Model(
@@ -59,9 +55,6 @@ class PreviewSettingsComponent(
     override val model: Value<SettingsComponent.Model> = state
     override val notSaved: Flow<Unit> = emptyFlow()
 
-    private val dialogs = MutableValue(dialog?.let(::dialogFor) ?: ChildSlot<Any, Dialog>())
-    override val dialogSlot: Value<ChildSlot<*, Dialog>> = dialogs
-
     private val sheets = MutableValue(if (sheet) avatarSheet() else ChildSlot<Any, Sheet>())
     override val sheetSlot: Value<ChildSlot<*, Sheet>> = sheets
 
@@ -74,7 +67,7 @@ class PreviewSettingsComponent(
     }
 
     override fun onMyQrCodeClicked() = show(FullPage.QrCode(PreviewQrCodeComponent { pages.value = ChildSlot() }))
-    override fun onEditClicked() = open(DialogKind.EditNickname)
+    override fun onEditClicked() = show(FullPage.EditProfile(PreviewEditProfileComponent()))
 
     override fun onAvatarClicked() {
         sheets.value = avatarSheet()
@@ -87,21 +80,6 @@ class PreviewSettingsComponent(
     override fun onAppearanceClicked() = Unit
     override fun onAboutClicked() = Unit
     override fun onEmergencyWipeClicked() = Unit
-
-    override fun onDialogDismissed() {
-        dialogs.value = ChildSlot()
-    }
-
-    private fun open(kind: DialogKind) {
-        dialogs.value = dialogFor(kind)
-    }
-
-    private fun dialogFor(kind: DialogKind): ChildSlot<Any, Dialog> {
-        val dialog = when (kind) {
-            DialogKind.EditNickname -> Dialog.EditNickname(PreviewEditNicknameComponent())
-        }
-        return ChildSlot(Child.Created(configuration = kind, instance = dialog))
-    }
 
     private fun show(page: FullPage) {
         pages.value = ChildSlot(Child.Created(configuration = page, instance = page))

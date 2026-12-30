@@ -122,7 +122,8 @@ import com.yet1other.bit.ui.screens.tab.settings.component.SettingsNote
 import com.yet1other.bit.ui.screens.tab.settings.component.SettingsRowIcon
 import com.yet1other.bit.ui.screens.tab.settings.component.SettingsRowMinHeight
 import com.yet1other.bit.ui.screens.tab.settings.component.settingsButtonShapes
-import com.yet1other.bit.ui.screens.tab.settings.dialog.nickname.EditNicknameDialog
+import com.yet1other.bit.ui.screens.tab.settings.component.SettingsTone
+import com.yet1other.bit.ui.screens.tab.settings.page.profile.EditProfileContent
 import com.yet1other.bit.ui.screens.tab.settings.page.qr.QrCodeContent
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
@@ -145,11 +146,13 @@ internal fun SettingsContent(
         onBack = { page ->
             when (page) {
                 is FullPage.QrCode -> page.component.onBackClicked()
+                is FullPage.EditProfile -> page.component.onBackClicked()
             }
         },
         page = { page ->
             when (page) {
                 is FullPage.QrCode -> QrCodeContent(page.component)
+                is FullPage.EditProfile -> EditProfileContent(page.component)
             }
         },
         modifier = modifier,
@@ -209,7 +212,7 @@ private fun SettingsList(component: SettingsComponent, selected: SettingsCompone
                         titleColor = error,
                         onClick = component::onEmergencyWipeClicked,
                         modifier = Modifier.heightIn(min = SettingsRowMinHeight),
-                        leadingContent = { SettingsRowIcon(painterResource(Res.drawable.ic_delete_forever), tint = error) },
+                        leadingContent = { SettingsRowIcon(painterResource(Res.drawable.ic_delete_forever), SettingsTone.Error) },
                         supportingContent = { Text(stringResource(Res.string.settings_wipe_summary)) },
                         trailingContent = { SettingsChevron() },
                     )
@@ -226,13 +229,6 @@ private fun SettingsList(component: SettingsComponent, selected: SettingsCompone
                 .padding(bottom = LocalFloatingBarInsets.current.current)
                 .padding(16.dp),
         )
-
-        val dialogSlot by component.dialogSlot.subscribeAsState()
-        dialogSlot.child?.instance?.let { dialog ->
-            when (dialog) {
-                is SettingsComponent.Dialog.EditNickname -> EditNicknameDialog(dialog.component)
-            }
-        }
 
         val sheetSlot by component.sheetSlot.subscribeAsState()
         sheetSlot.child?.instance?.let { sheet ->
@@ -464,7 +460,7 @@ private fun NetworkRow(
             if (row.bluetoothOn) {
                 SettingsRowIcon(painterResource(Res.drawable.ic_bluetooth))
             } else {
-                SettingsRowIcon(painterResource(Res.drawable.ic_warning), tint = error)
+                SettingsRowIcon(painterResource(Res.drawable.ic_warning), SettingsTone.Error)
             }
         },
         supportingContent = {

@@ -23,7 +23,7 @@ import com.yet1other.bit.feature.tab.settings.FakeIdentity
 import com.yet1other.bit.feature.tab.settings.FakeNotificationAccess
 import com.yet1other.bit.feature.tab.settings.FakeNotificationSettings
 import com.yet1other.bit.feature.tab.settings.FakeVerified
-import com.yet1other.bit.feature.tab.settings.dialog.nickname.EditNicknameComponent
+import com.yet1other.bit.feature.tab.settings.page.profile.EditProfileComponent
 import com.yet1other.bit.feature.tab.settings.page.qr.QrCodeComponent
 import com.yet1other.bit.feature.tab.settings.list.store.SettingsStoreFactory
 import com.yet1other.bit.feature.tab.settings.page.network.BackgroundWork
@@ -161,7 +161,7 @@ class SettingsAvatarTest {
             SettingsStoreFactory(DefaultStoreFactory(), identity, Preferences, FakeNotificationSettings(), access, FakeBlocks(), FakeVerified()),
             SettingsChildFactories(
                 qrCode = QrCodeComponent.Factory { _, _, _ -> error("No page here") },
-                editNickname = EditNicknameComponent.Factory { _, _, _ -> error("No dialog here") },
+                editProfile = EditProfileComponent.Factory { _, _ -> error("No page here") },
                 avatarPicker = AvatarPickerComponent.Factory { _, start, onOutput ->
                     this.start = start
                     pickerOutput = onOutput

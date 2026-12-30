@@ -1,4 +1,4 @@
-package com.yet1other.bit.feature.tab.settings.dialog.nickname.store
+package com.yet1other.bit.feature.tab.settings.page.profile.store
 
 import com.yet1other.bit.domain.identity.Nickname
 

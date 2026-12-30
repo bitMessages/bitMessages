@@ -1,7 +1,7 @@
 package com.yet1other.bit.feature.tab.settings.di
 
-import com.yet1other.bit.feature.tab.settings.dialog.nickname.DefaultEditNicknameComponentFactory
-import com.yet1other.bit.feature.tab.settings.dialog.nickname.EditNicknameComponent
+import com.yet1other.bit.feature.tab.settings.page.profile.DefaultEditProfileComponentFactory
+import com.yet1other.bit.feature.tab.settings.page.profile.EditProfileComponent
 import com.yet1other.bit.feature.tab.settings.page.qr.DefaultQrCodeComponentFactory
 import com.yet1other.bit.feature.tab.settings.page.qr.QrCodeComponent
 import com.yet1other.bit.feature.tab.settings.page.qr.mine.DefaultMyQrCodeComponentFactory
@@ -73,8 +73,8 @@ abstract class SettingsBindings {
         ChatBackgroundsComponent.Factory
 
     @Binds
-    internal abstract val DefaultEditNicknameComponentFactory.bindEditNicknameComponentFactory:
-        EditNicknameComponent.Factory
+    internal abstract val DefaultEditProfileComponentFactory.bindEditProfileComponentFactory:
+        EditProfileComponent.Factory
 
     @Binds
     internal abstract val DefaultMyQrCodeComponentFactory.bindMyQrCodeComponentFactory: MyQrCodeComponent.Factory

@@ -203,4 +203,22 @@
     <string name="settings_qr_verified">%1$s is verified</string>
     <string name="settings_qr_verified_body">The key on this phone belongs to the person in front of you.</string>
     <string name="settings_qr_scan_another">Scan another</string>
+
+    <!-- Edit profile, a full page. -->
+    <string name="profile_edit_title">Edit profile</string>
+    <string name="profile_edit_avatar">Change avatar</string>
+    <string name="profile_edit_name">Name</string>
+    <string name="profile_edit_name_help">Everybody near you sees it</string>
+    <string name="profile_edit_name_longest">This is the longest name</string>
+    <string name="profile_edit_name_old">Your old name is still in use. Try again.</string>
+    <string name="profile_edit_avatar_old">Your old avatar is still in use. Try again.</string>
+    <string name="profile_edit_identity">Your identity</string>
+    <!-- 1: the name in the field. Under the code "#3F2A". -->
+    <string name="profile_edit_code">Tells you apart from others called %1$s. It comes from your key and never changes.</string>
+    <string name="profile_edit_fingerprint">Key fingerprint</string>
+    <string name="profile_edit_qr">Friends scan it to verify you</string>
+    <string name="profile_edit_discard_title">Discard changes?</string>
+    <string name="profile_edit_discard_body">Your name and avatar stay as they were.</string>
+    <string name="profile_edit_keep">Keep editing</string>
+    <string name="profile_edit_discard">Discard</string>
 </resources>

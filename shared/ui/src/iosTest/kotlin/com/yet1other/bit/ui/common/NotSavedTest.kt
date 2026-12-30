@@ -15,7 +15,8 @@ import com.yet1other.bit.feature.tab.chats.ChatsComponent
 import com.yet1other.bit.feature.tab.chats.PreviewChatsComponent
 import com.yet1other.bit.feature.tab.chats.page.archive.ArchiveComponent
 import com.yet1other.bit.feature.tab.chats.page.archive.PreviewArchiveComponent
-import com.yet1other.bit.feature.tab.settings.dialog.nickname.PreviewEditNicknameComponent
+import com.yet1other.bit.feature.tab.settings.page.profile.EditProfileComponent
+import com.yet1other.bit.feature.tab.settings.page.profile.PreviewEditProfileComponent
 import com.yet1other.bit.feature.tab.settings.list.PreviewSettingsComponent
 import com.yet1other.bit.feature.tab.settings.list.SettingsComponent
 import com.yet1other.bit.feature.tab.settings.page.appearance.AppearanceComponent
@@ -35,7 +36,7 @@ import com.yet1other.bit.ui.screens.chat.ChatContent
 import com.yet1other.bit.ui.screens.onboarding.OnboardingContent
 import com.yet1other.bit.ui.screens.tab.chats.ChatsContent
 import com.yet1other.bit.ui.screens.tab.chats.page.archive.ArchiveContent
-import com.yet1other.bit.ui.screens.tab.settings.dialog.nickname.EditNicknameDialog
+import com.yet1other.bit.ui.screens.tab.settings.page.profile.EditProfileContent
 import com.yet1other.bit.ui.screens.tab.settings.list.SettingsContent
 import com.yet1other.bit.ui.screens.tab.settings.page.appearance.AppearanceContent
 import com.yet1other.bit.ui.screens.tab.settings.page.backgrounds.ChatBackgroundsContent
@@ -128,8 +129,8 @@ class NotSavedTest {
     }
 
     @Test
-    fun theNicknameDialogKeepsTheText() = runComposeUiTest {
-        setContent { AppTheme(darkTheme = false) { EditNicknameDialog(PreviewEditNicknameComponent(text = "Sam", notSaved = true)) } }
+    fun aProfileKeepsTheText() = runComposeUiTest {
+        setContent { AppTheme(darkTheme = false) { EditProfileContent(PreviewEditProfileComponent("Sam", notSaved = EditProfileComponent.NotSaved.Name)) } }
         waitForIdle()
         onNodeWithText(words, useUnmergedTree = true).assertExists()
         onNodeWithText("Sam", substring = true).assertExists()

@@ -217,4 +217,22 @@
     <string name="settings_qr_verified">Проверка пройдена: %1$s</string>
     <string name="settings_qr_verified_body">Ключ на этом телефоне принадлежит человеку перед вами.</string>
     <string name="settings_qr_scan_another">Сканировать ещё</string>
+
+    <!-- Edit profile, a full page. -->
+    <string name="profile_edit_title">Изменить профиль</string>
+    <string name="profile_edit_avatar">Сменить аватар</string>
+    <string name="profile_edit_name">Имя</string>
+    <string name="profile_edit_name_help">Его видят все рядом</string>
+    <string name="profile_edit_name_longest">Длиннее имя быть не может</string>
+    <string name="profile_edit_name_old">Пока остаётся старое имя. Попробуйте ещё раз.</string>
+    <string name="profile_edit_avatar_old">Пока остаётся старый аватар. Попробуйте ещё раз.</string>
+    <string name="profile_edit_identity">Ваш ключ</string>
+    <!-- 1: the name in the field. Under the code "#3F2A". -->
+    <string name="profile_edit_code">Отличает вас от других с именем %1$s. Код берётся из вашего ключа и не меняется.</string>
+    <string name="profile_edit_fingerprint">Отпечаток ключа</string>
+    <string name="profile_edit_qr">По нему друзья проверяют вас</string>
+    <string name="profile_edit_discard_title">Не сохранять изменения?</string>
+    <string name="profile_edit_discard_body">Имя и аватар останутся прежними.</string>
+    <string name="profile_edit_keep">Продолжить</string>
+    <string name="profile_edit_discard">Не сохранять</string>
 </resources>

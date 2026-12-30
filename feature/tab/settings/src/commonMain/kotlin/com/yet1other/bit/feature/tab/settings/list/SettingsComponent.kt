@@ -9,7 +9,7 @@ import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.settings.LiveHistory
 import com.yet1other.bit.domain.settings.ThemeMode
 import com.yet1other.bit.feature.avatar.AvatarPickerComponent
-import com.yet1other.bit.feature.tab.settings.dialog.nickname.EditNicknameComponent
+import com.yet1other.bit.feature.tab.settings.page.profile.EditProfileComponent
 import com.yet1other.bit.feature.tab.settings.page.qr.QrCodeComponent
 import com.yet1other.bit.feature.tab.settings.page.chats.ChatsAndMediaComponent
 import kotlinx.coroutines.flow.Flow
@@ -25,7 +25,7 @@ import kotlinx.serialization.Serializable
  * history), Appearance (page: theme, colour, chat background and text size) and About (page).
  * Emergency wipe opens C11 (feature:wipe, M9). [PreviewSettingsComponent] draws every row.
  *
- * Dialogs live in [dialogSlot], the avatar picker in [sheetSlot] and the pages about you in [pageSlot]. A subpage ([Page]) leaves through
+ * The avatar picker lives in [sheetSlot] and the pages about you in [pageSlot]. A subpage ([Page]) leaves through
  * [Output.OpenPage]; the parent shows it over the list on a phone and beside it on a wide window.
  */
 interface SettingsComponent : BackHandlerOwner {
@@ -33,8 +33,6 @@ interface SettingsComponent : BackHandlerOwner {
 
     /** A choice the phone could not store; [model] shows the stored one again. */
     val notSaved: Flow<Unit>
-
-    val dialogSlot: Value<ChildSlot<*, Dialog>>
 
     val sheetSlot: Value<ChildSlot<*, Sheet>>
 
@@ -64,8 +62,6 @@ interface SettingsComponent : BackHandlerOwner {
 
     /** Only when [Model.canEmergencyWipe]. */
     fun onEmergencyWipeClicked()
-
-    fun onDialogDismissed()
 
     /** The settings subpages that have a Default. */
     @Serializable
@@ -127,16 +123,14 @@ interface SettingsComponent : BackHandlerOwner {
         data class About(val version: String) : Row
     }
 
-    sealed interface Dialog {
-        class EditNickname(val component: EditNicknameComponent) : Dialog
-    }
-
     sealed interface Sheet {
         class AvatarPicker(val component: AvatarPickerComponent) : Sheet
     }
 
     sealed interface FullPage {
         class QrCode(val component: QrCodeComponent) : FullPage
+
+        class EditProfile(val component: EditProfileComponent) : FullPage
     }
 
     sealed interface Output {
