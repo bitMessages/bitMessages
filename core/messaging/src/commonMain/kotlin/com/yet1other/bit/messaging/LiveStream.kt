@@ -23,11 +23,8 @@ interface LiveStream {
      */
     val events: SharedFlow<LiveStreamEvent>
 
-    /**
-     * Phones that can be reached now only through other phones: nobody that [LiveStreamEvent.AreaChanged] counts, also not in the 10 s after its last link. It has a new
-     * value only when the number is another one. 0 while the runtime does not run.
-     */
-    val overOthers: StateFlow<Int>
+    /** What this phone reaches now, for the user to see. Beside [events], which may still wait for their collector. */
+    val around: StateFlow<LiveAround>
 
     /**
      * Signs a message and queues it on every Ready link. False when no link took it or the runtime does not run: it is
@@ -36,6 +33,15 @@ interface LiveStream {
      */
     suspend fun broadcast(messageId: ByteArray, text: String, replyTo: ByteArray? = null): Boolean
 }
+
+/**
+ * One look at the air, so the three always fit each other. Nobody of before is counted when Bluetooth was off since: a peer
+ * is again with its next link, although [LiveStreamEvent.AreaChanged] still keeps it for its 10 s.
+ *
+ * [inArea]: with a Ready link, or lost less than 10 s ago. [overOthers]: only through other phones; nobody of [inArea]. [bluetoothOn]: null until the radio has said it, and while
+ * the runtime does not run; both numbers are 0 then, as with false.
+ */
+data class LiveAround(val inArea: Int = 0, val overOthers: Int = 0, val bluetoothOn: Boolean? = null)
 
 sealed interface LiveStreamEvent {
     /**

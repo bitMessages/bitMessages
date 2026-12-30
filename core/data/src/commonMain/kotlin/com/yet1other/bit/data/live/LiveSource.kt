@@ -1,5 +1,6 @@
 package com.yet1other.bit.data.live
 
+import com.yet1other.bit.domain.live.LiveArea
 import com.yet1other.bit.transport.PeerId
 import kotlinx.coroutines.flow.Flow
 
@@ -29,8 +30,8 @@ import kotlinx.coroutines.flow.Flow
 interface LiveSource {
     val events: Flow<LiveEvent>
 
-    /** Phones reached now only through others, nobody that [LiveEvent.AreaChanged] counts. For the user only: nothing is recorded by it. */
-    val overOthers: Flow<Int>
+    /** What this phone reaches now. For the user only: nothing is recorded by it, and it does not wait for [events]. */
+    val area: Flow<LiveArea>
 
     suspend fun broadcast(message: LiveOutgoing): Boolean
 }

@@ -7,12 +7,14 @@ import com.yet1other.bit.mesh.Reachability
 import com.yet1other.bit.mesh.ReceivedBroadcast
 import com.yet1other.bit.mesh.wire.Announce
 import com.yet1other.bit.mesh.wire.LiveMessage
+import com.yet1other.bit.messaging.LiveAround
 import com.yet1other.bit.messaging.LiveSender
 import com.yet1other.bit.messaging.LiveStream
 import com.yet1other.bit.messaging.LiveStreamEvent
 import com.yet1other.bit.transport.LinkId
 import com.yet1other.bit.transport.LinkInfo
 import com.yet1other.bit.transport.PeerId
+import com.yet1other.bit.transport.link.LinkManagerState
 import kotlin.concurrent.Volatile
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -26,7 +28,8 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -44,7 +47,12 @@ import kotlinx.coroutines.withContext
  * loss, is not shown.
  */
 internal class LiveFeed : LiveStream {
-    private class Run(val mesh: MeshRouter, val dispatcher: CoroutineDispatcher)
+    private class Run(
+        val mesh: MeshRouter,
+        val dispatcher: CoroutineDispatcher,
+        val links: StateFlow<LinkManagerState>,
+        val reachability: StateFlow<Map<PeerId, Reachability>>,
+    )
 
     /** No buffer and no replay: [MutableSharedFlow.emit] waits for the collectors. */
     private val mutableEvents = MutableSharedFlow<LiveStreamEvent>()
@@ -56,8 +64,15 @@ internal class LiveFeed : LiveStream {
     private val turn = Mutex()
     private val inArea = MutableStateFlow(emptySet<PeerId>())
 
-    private val mutableOverOthers = MutableStateFlow(0)
-    override val overOthers: StateFlow<Int> = mutableOverOthers.asStateFlow()
+    private val mutableAround = MutableStateFlow(LiveAround())
+    override val around: StateFlow<LiveAround> = mutableAround.asStateFlow()
+
+    /** Peers of [inArea] from before Bluetooth went off, without a link since. Under [turn], as the two below. */
+    private var notBack = emptySet<PeerId>()
+
+    /** No link at all since Bluetooth went off: nobody passes anything on to us. */
+    private var isCutOff = false
+    private var adapterChanges = 0
 
     /** Peers of [inArea] without a Ready link, each with the timer that ends its grace. */
     private val leaving = HashMap<PeerId, Job>()
@@ -81,10 +96,11 @@ internal class LiveFeed : LiveStream {
         dispatcher: CoroutineDispatcher,
         mesh: MeshRouter,
         ready: StateFlow<Map<LinkId, LinkInfo>>,
+        links: StateFlow<LinkManagerState>,
         reachability: StateFlow<Map<PeerId, Reachability>>,
         process: CoroutineScope = scope,
     ) {
-        run = Run(mesh, dispatcher)
+        run = Run(mesh, dispatcher, links, reachability)
         scope.launch(dispatcher, CoroutineStart.UNDISPATCHED) {
             mesh.broadcasts.collect { change { received(it, ready, scope) } }
         }
@@ -92,7 +108,10 @@ internal class LiveFeed : LiveStream {
             ready.collect { change { links(ready, scope) } }
         }
         scope.launch(dispatcher) {
-            combine(reachability, inArea) { all, here -> all.count { (peer, how) -> how is Reachability.ViaHops && peer !in here } }.collect { mutableOverOthers.value = it }
+            links.map { it.adapterChanges to it.neighbors() }.distinctUntilChanged().collect { turn.withLock { look() } }
+        }
+        scope.launch(dispatcher) {
+            reachability.collect { turn.withLock { look() } }
         }
         if (pump?.isActive != true) pump = process.launch(dispatcher) {
             for (signal in wake) {
@@ -115,8 +134,30 @@ internal class LiveFeed : LiveStream {
             inArea.value.forEach { queue.left(it, stopped = true) }
             inArea.value = emptySet()
         }
-        mutableOverOthers.value = 0
     }
+
+    /** What [around] says now. All of it is read here, in one turn: Bluetooth on beside the peers of before would name people who may be gone. */
+    private fun look() {
+        val run = run
+        if (run == null) {
+            mutableAround.value = LiveAround()
+            return
+        }
+        val links = run.links.value
+        if (links.bluetoothOn != true || links.adapterChanges != adapterChanges) {
+            adapterChanges = links.adapterChanges
+            notBack = inArea.value
+            isCutOff = true
+        }
+        val near = links.neighbors()
+        if (near.isNotEmpty()) isCutOff = false
+        notBack = notBack - near
+        val here = inArea.value - notBack
+        val overOthers = if (isCutOff) 0 else run.reachability.value.count { (peer, how) -> how is Reachability.ViaHops && peer !in here }
+        mutableAround.value = LiveAround(here.size, overOthers, links.bluetoothOn)
+    }
+
+    private fun LinkManagerState.neighbors(): Set<PeerId> = readyLinks.values.mapTo(HashSet()) { it.neighborHint }
 
     override suspend fun broadcast(messageId: ByteArray, text: String, replyTo: ByteArray?): Boolean {
         val message = LiveMessage(messageId, text, replyTo)
@@ -125,7 +166,12 @@ internal class LiveFeed : LiveStream {
     }
 
     private suspend inline fun <T> change(block: () -> T): T {
-        val result = turn.withLock { block().also { textsDropped = queue.dropped } }
+        val result = turn.withLock {
+            block().also {
+                textsDropped = queue.dropped
+                look()
+            }
+        }
         wake.trySend(Unit)
         return result
     }
