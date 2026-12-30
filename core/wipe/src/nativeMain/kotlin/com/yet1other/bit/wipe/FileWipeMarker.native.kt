@@ -10,7 +10,6 @@ import platform.posix.ENOENT
 import platform.posix.F_FULLFSYNC
 import platform.posix.O_CREAT
 import platform.posix.O_RDONLY
-import platform.posix.O_TRUNC
 import platform.posix.O_WRONLY
 import platform.posix.close
 import platform.posix.errno
@@ -28,14 +27,14 @@ private class FileWipeMarker(private val path: String) : WipeMarker {
 
     private val parent = path.substringBeforeLast('/', "")
 
-    override fun write() {
+    override fun write(earlierLeft: Boolean) {
         if (parent.isNotEmpty()) {
             check(NSFileManager.defaultManager.createDirectoryAtPath(parent, true, null, null)) { "wipe marker folder not created" }
         }
-        val fd = open(path, O_WRONLY or O_CREAT or O_TRUNC, OWNER_READ_WRITE)
+        val fd = open(path, O_WRONLY or O_CREAT, OWNER_READ_WRITE)
         check(fd >= 0) { "wipe marker not created (errno $errno)" }
         try {
-            val byte = byteArrayOf(1)
+            val byte = byteArrayOf((if (earlierLeft) EARLIER_LEFT else THIS_WIPE).toByte())
             val written = byte.usePinned { platform.posix.write(fd, it.addressOf(0), 1u.convert()) }
             check(written.toLong() == 1L) { "wipe marker not written (errno $errno)" }
             check(syncToDisk(fd)) { "wipe marker not synced (errno $errno)" }
@@ -43,6 +42,18 @@ private class FileWipeMarker(private val path: String) : WipeMarker {
             close(fd)
         }
         syncFolder()
+    }
+
+    override fun earlierLeft(): Boolean? {
+        val fd = open(path, O_RDONLY)
+        if (fd < 0) return null
+        try {
+            val byte = ByteArray(1)
+            val read = byte.usePinned { platform.posix.read(fd, it.addressOf(0), 1u.convert()) }
+            return if (read.toLong() == 1L) earlierLeft(byte[0].toInt()) else null
+        } finally {
+            close(fd)
+        }
     }
 
     override fun delete() {

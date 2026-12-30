@@ -1,4 +1,4 @@
--- Groups (ADR-061, schema 20). A group is a chat of kind GROUP; the row in `chat` has its flags and its last_activity. No key is in here:
+-- Groups (ADR-061). A group is a chat of kind GROUP; the row in `chat` has its flags and its last_activity. No key is in here:
 -- they are in the key store, one entry for each group_epoch with has_keys = 1.
 
 -- nonce: with the creator's fingerprint it gives the group_id. revision, epoch, list_hash and key_check: of the newest list this phone took.
@@ -178,7 +178,7 @@ CREATE TABLE group_gone (
 );
 
 insertGroupChatRow:
-INSERT INTO chat(kind, peer_id, unread, last_activity) VALUES ('GROUP', NULL, 0, max(1, ?));
+INSERT INTO chat(kind, last_activity) VALUES ('GROUP', max(1, ?));
 
 lastChatId:
 SELECT chat_id FROM chat ORDER BY chat_id DESC LIMIT 1;

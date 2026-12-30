@@ -1,31 +1,8 @@
 package com.yet1other.bit.database.driver
 
-import cnames.structs.sqlite3
-import cnames.structs.sqlite3_stmt
-import co.touchlab.sqliter.sqlite3.SQLITE_DONE
-import co.touchlab.sqliter.sqlite3.SQLITE_OK
-import co.touchlab.sqliter.sqlite3.SQLITE_OPEN_READONLY
-import co.touchlab.sqliter.sqlite3.SQLITE_ROW
-import co.touchlab.sqliter.sqlite3.sqlite3_close_v2
-import co.touchlab.sqliter.sqlite3.sqlite3_column_count
-import co.touchlab.sqliter.sqlite3.sqlite3_column_text
-import co.touchlab.sqliter.sqlite3.sqlite3_finalize
-import co.touchlab.sqliter.sqlite3.sqlite3_open_v2
-import co.touchlab.sqliter.sqlite3.sqlite3_prepare_v2
-import co.touchlab.sqliter.sqlite3.sqlite3_step
 import com.yet1other.bit.database.saved.SavedToKeep
 import com.yet1other.bit.database.saved.savedToKeep
-import kotlinx.cinterop.ByteVar
-import kotlinx.cinterop.CPointer
-import kotlinx.cinterop.CPointerVar
 import kotlinx.cinterop.ExperimentalForeignApi
-import kotlinx.cinterop.alloc
-import kotlinx.cinterop.cstr
-import kotlinx.cinterop.memScoped
-import kotlinx.cinterop.ptr
-import kotlinx.cinterop.reinterpret
-import kotlinx.cinterop.toKStringFromUtf8
-import kotlinx.cinterop.value
 import platform.posix.ENOENT
 import platform.posix.F_OK
 import platform.posix.access
@@ -65,39 +42,8 @@ internal fun databaseExists(path: String): Boolean = access(path, F_OK) == 0 || 
  * [savedToKeep] over a read-only connection of its own, closed before this returns. It never creates, migrates or
  * checkpoints the file. Blocking; throws when it cannot be read.
  */
-fun nativeSavedToKeep(): List<SavedToKeep>? = readSavedToKeep(nativeDatabasePath())
+fun nativeSavedToKeep(key: DatabaseKey): List<SavedToKeep>? = readSavedToKeep(nativeDatabasePath(), key)
 
 @OptIn(ExperimentalForeignApi::class)
-internal fun readSavedToKeep(path: String): List<SavedToKeep>? = memScoped {
-    val db = alloc<CPointerVar<sqlite3>>()
-    try {
-        check(sqlite3_open_v2(path, db.ptr, SQLITE_OPEN_READONLY, null) == SQLITE_OK) { "database not opened" }
-        savedToKeep { sql -> rows(db.value, sql) }
-    } finally {
-        // Also after a failed open: SQLite hands back a handle that still has to be closed.
-        sqlite3_close_v2(db.value)
-    }
-}
-
-/** Every row of [sql] as text. No message names the statement or a value. */
-@OptIn(ExperimentalForeignApi::class)
-private fun rows(db: CPointer<sqlite3>?, sql: String): List<List<String?>> = memScoped {
-    val statement = alloc<CPointerVar<sqlite3_stmt>>()
-    check(sqlite3_prepare_v2(db, sql.cstr, -1, statement.ptr, null) == SQLITE_OK) { "statement not prepared" }
-    try {
-        buildList {
-            var step = sqlite3_step(statement.value)
-            while (step == SQLITE_ROW) {
-                add(List(sqlite3_column_count(statement.value)) { text(statement.value, it) })
-                step = sqlite3_step(statement.value)
-            }
-            check(step == SQLITE_DONE) { "statement not finished" }
-        }
-    } finally {
-        sqlite3_finalize(statement.value)
-    }
-}
-
-@OptIn(ExperimentalForeignApi::class)
-private fun text(statement: CPointer<sqlite3_stmt>?, column: Int): String? =
-    sqlite3_column_text(statement, column)?.reinterpret<ByteVar>()?.toKStringFromUtf8()
+internal fun readSavedToKeep(path: String, key: DatabaseKey): List<SavedToKeep>? =
+    readOnly(path, key) { db -> savedToKeep { sql -> rows(db, sql) } }

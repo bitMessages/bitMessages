@@ -1,7 +1,8 @@
--- Content that comes in parts: a voice note (ADR-040 amendment 1, schema 10) or a photo (ADR-049, schema 16). One row per private
+-- Content that comes in parts: a voice note (ADR-040 amendment 1) or a photo (ADR-049). One row per private
 -- message that has it; the message's body is empty for a voice note and the caption for a photo.
 -- state: RECEIVING (parts missing), COMPLETE (every part in, sizes and SHA-256 match), BROKEN (they did not, or parts
 -- were still missing 72 h after the message came, or a photo is no clean JPEG: parts gone, until the sender sends it again).
+-- The list is not in a CHECK, which ALTER TABLE cannot change.
 -- codec, duration_ms and waveform are set for audio only, all three or none. A photo has a row in media_photo; a picture without one is
 -- content this build does not show.
 CREATE TABLE media_message (
@@ -14,14 +15,13 @@ CREATE TABLE media_message (
     duration_ms INTEGER,
     waveform BLOB,
     state TEXT NOT NULL,
-    CHECK (state IN ('RECEIVING', 'COMPLETE', 'BROKEN')),
     CHECK (parts BETWEEN 1 AND 16),
     CHECK (size BETWEEN parts AND parts * 8192),
     CHECK (length(sha256) = 32),
     CHECK ((codec IS NULL) = (duration_ms IS NULL) AND (codec IS NULL) = (waveform IS NULL))
 );
 
--- What a photo adds to its media_message (ADR-049, schema 16): the shape and the blur of its bubble, and the album_ columns when it was sent
+-- What a photo adds to its media_message (ADR-049): the shape and the blur of its bubble, and the album_ columns when it was sent
 -- with others. A table of its own, so that no message can have half of it.
 CREATE TABLE media_photo (
     message_id BLOB NOT NULL PRIMARY KEY REFERENCES media_message(message_id) ON DELETE CASCADE,

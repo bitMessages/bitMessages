@@ -121,14 +121,14 @@ class SimNode(
     private val dispatcher = StandardTestDispatcher(test.testScheduler)
     /** The key store: it outlives a [kill]. */
     internal val store = SimSecrets()
-    private val driver = (inMemoryDatabaseDriverFactory().create(null) as DriverResult.Ok).driver
+    private val driver = (inMemoryDatabaseDriverFactory().create() as DriverResult.Ok).driver
 
     /** The disk of this phone; [onDisk] does not feel it. */
     internal val disk = FailingDriver(driver)
 
     /** The gate of the emergency wipe. [database] is behind it, [onDisk] reads past it. */
     val wipeGate = DatabaseGate()
-    private val database = AppDatabase((wipeGate.wrap { DriverResult.Ok(disk) }.create(null) as DriverResult.Ok).driver)
+    private val database = AppDatabase((wipeGate.wrap { DriverResult.Ok(disk) }.create() as DriverResult.Ok).driver)
     private val onDisk = AppDatabase(driver)
     private val daos = DatabaseDaos.create(database, AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher))
     private val peers = wrapPeers(daos.peers)

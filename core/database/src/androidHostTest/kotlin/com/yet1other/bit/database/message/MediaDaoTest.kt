@@ -313,7 +313,7 @@ class MediaDaoTest {
         messages.outgoingVoice(chat, expiresAtMs = 1_000)
         messages.expireOwn(nowMs = 1_000)
 
-        messages.markInFlight(id(0x40), packetId = 7)
+        messages.markInFlight(id(0x40))
         messages.markPending(id(1), MessageStatus.QUEUED)
         messages.markDelivered(id(1), atMs = 1_001)
         messages.markDelivered(id(0x40), atMs = 1_001)
@@ -529,7 +529,7 @@ class MediaDaoTest {
 
         assertEquals(MediaState.RECEIVING, messages.media(id(1))?.state)
         assertEquals(listOf(id(1)).asLists(), messages.pendingAcks(peer).asLists())
-        assertEquals(listOf<String?>("10 0"), driver.rows("SELECT m.sort_key || ' ' || c.unread FROM private_message m JOIN chat c USING (chat_id)"))
+        assertEquals(listOf<String?>("10 0"), driver.rows("SELECT m.sort_key || ' ' || m.unread FROM private_message m"))
         assertEquals(PartResult.Stored, messages.applyPeerPart(part(1), ::sha256, ::isPhoto, staleUpToMs = 99))
         assertEquals(0, messages.expirePeerMedia(receivedUpToMs = 99))
         assertEquals(PartResult.Complete, messages.applyPeerPart(part(0), ::sha256, ::isPhoto, staleUpToMs = 99))

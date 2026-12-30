@@ -2,12 +2,16 @@ package com.yet1other.bit.wipe
 
 import com.yet1other.bit.data.saved.SavedRestore
 import com.yet1other.bit.domain.saved.SavedItem
-import com.yet1other.bit.vault.SecretStore
+import com.yet1other.bit.vault.ErasableSecretStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.concurrent.Volatile
 import kotlin.io.encoding.Base64
@@ -17,23 +21,22 @@ import kotlin.io.encoding.ExperimentalEncodingApi
  * C10 "Also erase Saved messages" switched off (ADR-052): an emergency wipe keeps Saved messages. Everything else
  * goes as before; the identity, the chats and the database are always erased.
  *
- * The wipe's first step runs [clear], then [copy]. [clear] empties the entry an earlier wipe may have left, and a
- * wipe whose clear failed has failed. [copy] then fills it only when the user's choice was read and is "keep". The
+ * The copy is alone in its [store], so to clear it is to erase the store with its platform key, and the wipe of the
+ * identity leaves it alone. The wipe's first step runs [clear], for what an earlier wipe may have left, then [copy]; a
+ * wipe whose clear failed has failed. [copy] fills the store only when the user's choice was read and is "keep". The
  * next graph [attach]ed after a finished wipe (Android after its restart, iOS after its reset) puts the copies back
- * as new rows, switches the setting off again, then clears the entry.
+ * as new rows, switches the setting off again, then erases the store.
  *
  * Erase is the fallback: a choice that is missing or cannot be read, and a copy that fails or is slower than
- * [KEEP_MILLIS], leave the entry empty. Nothing here is logged: these are the user's notes.
+ * [KEEP_MILLIS], leave the store empty. Nothing here is logged: these are the user's notes.
  *
  * Limits: the copies get the time of the restore, not their own; files are not in Saved messages yet. Voice notes are never
  * copied: an emergency wipe always erases them (ADR-052 amendment 1, SavedToKeep).
- * The entry shares the identity's store until `KeyVault.wipeAll()` comes; then it moves to a store of its own, where
- * [clear] also destroys the key (ADR-052).
  *
  * [wipePending]: the wipe marker exists. Nothing is put back while a wipe is unfinished.
  */
 internal class SavedKeep(
-    private val secrets: SecretStore,
+    private val store: ErasableSecretStore,
     private val scope: CoroutineScope,
     private val wipePending: () -> Boolean,
 ) {
@@ -41,16 +44,19 @@ internal class SavedKeep(
     @Volatile
     private var restoring: Job? = null
 
+    /** Around each erase, so that a restore which was cancelled cannot erase what the wipe copies after it. */
+    private val erasing = Mutex()
+
     /** The graph built now: where a copy kept by the last wipe goes back. */
     fun attach(saved: SavedRestore) {
-        // After a wipe that failed the entry may be what it could not clear, not what the user chose to keep.
+        // After a wipe that failed the copy may be what it could not clear, not what the user chose to keep.
         if (!wipePending()) restoring = scope.launch { restore(saved) }
     }
 
-    /** Empties the entry. Throws when it could not, so the wipe's step fails; no time limit. */
+    /** Erases the copy. Throws when it could not, so the wipe's step fails. The caller limits the time. */
     suspend fun clear() {
         restoring?.cancel()
-        secrets.put(ENTRY, "")
+        erasing.withLock { store.erase() }
     }
 
     /**
@@ -60,7 +66,7 @@ internal class SavedKeep(
     suspend fun copy(read: suspend () -> List<SavedItem>?) {
         val finished = try {
             withTimeoutOrNull(KEEP_MILLIS) {
-                scope.async { read() }.await()?.let { secrets.put(ENTRY, encode(it)) }
+                scope.async { read() }.await()?.let { store.put(ENTRY, encode(it)) }
                 true
             } ?: false
         } catch (e: CancellationException) {
@@ -75,11 +81,14 @@ internal class SavedKeep(
 
     private suspend fun restore(saved: SavedRestore) {
         try {
-            val kept = secrets.get(ENTRY)?.takeIf { it.isNotEmpty() } ?: return
-            // Stored first, the entry emptied last, so a kill in between loses nothing. The database remembers that it
-            // was done: when the entry stays, the next launch only empties it, whatever the user has changed since.
+            val kept = store.get(ENTRY) ?: return
+            // Stored first, the store erased last, so a kill in between loses nothing. The database remembers that it
+            // was done: when the copy stays, the next launch only erases it, whatever the user has changed since.
             decode(kept)?.let { saved.restoreOnce(it) }
-            secrets.put(ENTRY, "")
+            erasing.withLock {
+                currentCoroutineContext().ensureActive()
+                store.erase()
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -88,9 +97,10 @@ internal class SavedKeep(
     }
 
     internal companion object {
-        /** Beside the identity entry, which the wipe empties; this one it fills or empties itself. */
         const val ENTRY = "saved.keep.v1"
-        const val KEEP_MILLIS = 1_500L
+
+        /** To read the notes, to make the platform key anew after [clear], and to store the copy. */
+        const val KEEP_MILLIS = 2_500L
         private const val HEADER = "v1"
         private const val NO_AUTHOR = "-"
 

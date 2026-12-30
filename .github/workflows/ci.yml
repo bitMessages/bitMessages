@@ -79,6 +79,8 @@ jobs:
           xcodebuild -project app/iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug
           -destination 'generic/platform=iOS Simulator' ARCHS=arm64 ONLY_ACTIVE_ARCH=NO
           CODE_SIGNING_ALLOWED=NO build
+      - name: The app links no SQLite of the system
+        run: core/database/check-no-system-sqlite.sh ~/Library/Developer/Xcode/DerivedData/iosApp-*/Build/Products/Debug-iphonesimulator/BitMessage.app
       # A test process that dies says only its signal; the stack is in the system's report.
       - name: Crash reports
         if: failure()

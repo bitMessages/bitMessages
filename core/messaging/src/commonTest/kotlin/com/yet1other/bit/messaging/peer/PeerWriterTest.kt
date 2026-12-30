@@ -43,10 +43,10 @@ class PeerWriterTest {
 
     private class Fixture(val test: TestScope) {
         val dispatcher = StandardTestDispatcher(test.testScheduler)
-        private val driver = (inMemoryDatabaseDriverFactory().create(null) as DriverResult.Ok).driver
+        private val driver = (inMemoryDatabaseDriverFactory().create() as DriverResult.Ok).driver
         val gate = DatabaseGate()
         private val dispatchers = AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher)
-        val daos = DatabaseDaos.create(AppDatabase((gate.wrap { DriverResult.Ok(driver) }.create(null) as DriverResult.Ok).driver), dispatchers)
+        val daos = DatabaseDaos.create(AppDatabase((gate.wrap { DriverResult.Ok(driver) }.create() as DriverResult.Ok).driver), dispatchers)
 
         /** Past the gate. */
         val disk = DatabaseDaos.create(AppDatabase(driver), dispatchers)

@@ -1,53 +1,54 @@
 -- Peers and chats (architecture §6.1). M2 learns peers from an Established Noise session, which proves the
--- keys (ADR-029); trust and favorites arrive with M5. The M1 schema changed in place:
--- test phones are reset at M2 (ADR-027).
+-- keys (ADR-029). A row without keys is a peer known from an announce or from the Live area only.
 CREATE TABLE peer (
     peer_id BLOB NOT NULL PRIMARY KEY,
     fingerprint BLOB,
     noise_key BLOB,
     signing_key BLOB,
-    nickname TEXT,
-    first_seen INTEGER NOT NULL,
-    last_seen INTEGER NOT NULL,
-    -- The announce the nickname and the avatar came from, and the avatar as received (3 bytes, unchecked; NULL before
-    -- the first); ADR-055, schema 9. Read and written in Peer.sq.
-    announce_seq INTEGER,
-    avatar_seed INTEGER,
-    -- When the user verified these keys (ADR-013), schema 19; NULL: not. Read and written in Verified.sq.
+    -- When the user verified these keys (ADR-013); NULL: not. Read and written in Verified.sq.
     verified_at INTEGER,
-    -- What the peer's app knew in the last session (`PeerCapabilities.features`), schema 20; NULL: not heard since then.
-    capabilities INTEGER
+    -- What the peer's app knew in the last session (`PeerCapabilities.features`); NULL: not heard since then.
+    capabilities INTEGER,
+    nickname TEXT,
+    -- The avatar as received (3 bytes, unchecked; NULL before the first), and the announce that it and the nickname came from; ADR-055. Read and
+    -- written in Peer.sq.
+    avatar_seed INTEGER,
+    announce_seq INTEGER,
+    last_seen INTEGER NOT NULL,
+    CHECK (length(peer_id) = 8),
+    CHECK ((noise_key IS NULL) = (signing_key IS NULL))
 );
 
 CREATE TABLE chat (
     chat_id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
     kind TEXT NOT NULL,
     peer_id BLOB UNIQUE REFERENCES peer(peer_id),
-    -- Not used since schema 13: private_message.unread says which messages are unread. Always 0.
-    unread INTEGER NOT NULL DEFAULT 0,
     last_activity INTEGER NOT NULL,
-    -- Read receipts (ADR draft 2026-12-11), schema 5: this phone's read mark, the newest message from the peer
-    -- seen on screen, and whether it is still owed to the peer (1 until a packet carrying it was hop-acked).
-    read_up_to BLOB,
-    read_owed INTEGER NOT NULL DEFAULT 0,
-    -- 1 once the user sent a message in this private chat; deleting messages never clears it (known peers); schema 6.
+    -- 1 once the user sent a message in this private chat; deleting messages never clears it (known peers).
     user_wrote INTEGER NOT NULL DEFAULT 0,
-    -- C2, schema 7: the Pinned section, the Archived page, and muted (keeps a chat archived; notifications come with
+    -- 1 for good once the user opened this private chat, pinned, archived or muted it, wrote a draft in it, or it had
+    -- a message. At 0 it goes with its peer 30 days after that was last seen (Peer.sq, ADR-055 §7.6).
+    touched INTEGER NOT NULL DEFAULT 0,
+    -- C2: the Pinned section, the Archived page, and muted (keeps a chat archived; notifications come with
     -- M8). An archived chat is never pinned.
     pinned INTEGER NOT NULL DEFAULT 0,
     archived INTEGER NOT NULL DEFAULT 0,
     muted INTEGER NOT NULL DEFAULT 0,
-    -- 1 for good once the user opened this private chat, pinned, archived or muted it, wrote a draft in it, or it had
-    -- a message; schema 11. At 0 it
-    -- goes with its peer 30 days after that was last seen (Peer.sq, ADR-055 §7.6).
-    touched INTEGER NOT NULL DEFAULT 0
+    -- Read receipts (ADR draft 2026-12-11): this phone's read mark, the newest message from the peer
+    -- seen on screen, and whether it is still owed to the peer (1 until a packet carrying it was hop-acked).
+    read_up_to BLOB,
+    read_owed INTEGER NOT NULL DEFAULT 0,
+    CHECK ((kind = 'PRIVATE') = (peer_id IS NOT NULL))
 );
 
 CREATE INDEX chat_activity ON chat(last_activity);
 
+-- Saved messages and the Live area are one chat each.
+CREATE UNIQUE INDEX chat_only_one ON chat(kind) WHERE kind IN ('SAVED', 'LIVE');
+
 -- Android 10 ships SQLite 3.22: no UPSERT, so insert-or-ignore then update.
 insertPeer:
-INSERT OR IGNORE INTO peer(peer_id, nickname, first_seen, last_seen) VALUES (?, NULL, ?, ?);
+INSERT OR IGNORE INTO peer(peer_id, last_seen) VALUES (?, ?);
 
 touchPeer:
 UPDATE peer SET last_seen = max(last_seen, ?) WHERE peer_id = ?;
@@ -67,18 +68,17 @@ setCapabilities:
 UPDATE peer SET capabilities = :capabilities WHERE peer_id = :peer_id AND fingerprint = :fingerprint;
 
 insertPrivateChat:
-INSERT OR IGNORE INTO chat(kind, peer_id, unread, last_activity) VALUES ('PRIVATE', ?, 0, ?);
+INSERT OR IGNORE INTO chat(kind, peer_id, last_activity) VALUES ('PRIVATE', ?, ?);
 
 -- "Message privately" to somebody met in the Live area: they were last seen with their newest message there, not now.
 insertPeerFromLive:
-INSERT OR IGNORE INTO peer(peer_id, nickname, first_seen, last_seen)
-SELECT :peer_id, NULL, seen.at, seen.at
-FROM (SELECT coalesce(max(received_at), :now) AS at FROM live_message WHERE substr(sender, 1, 8) = :peer_id) AS seen;
+INSERT OR IGNORE INTO peer(peer_id, last_seen)
+SELECT :peer_id, coalesce(max(received_at), :now) FROM live_message WHERE substr(sender, 1, 8) = :peer_id;
 
 -- last_activity 0: opened by the user, and nothing happened in it yet. The first session (showOpenedChat) or the first
 -- message (touchChat) sets it.
 insertOpenedChat:
-INSERT OR IGNORE INTO chat(kind, peer_id, unread, last_activity) VALUES ('PRIVATE', ?, 0, 0);
+INSERT OR IGNORE INTO chat(kind, peer_id, last_activity) VALUES ('PRIVATE', ?, 0);
 
 isUntouched:
 SELECT count(*) FROM chat WHERE chat_id = ? AND kind = 'PRIVATE' AND touched = 0;
@@ -144,8 +144,8 @@ UPDATE chat SET archived = 0 WHERE chat_id = ? AND archived = 1;
 
 -- The Live area's one chat row (kind LIVE, no peer). Its messages are in Live.sq.
 insertLiveChat:
-INSERT INTO chat(kind, peer_id, unread, last_activity)
-SELECT 'LIVE', NULL, 0, ? WHERE NOT EXISTS (SELECT 1 FROM chat WHERE kind = 'LIVE');
+INSERT INTO chat(kind, last_activity)
+SELECT 'LIVE', ? WHERE NOT EXISTS (SELECT 1 FROM chat WHERE kind = 'LIVE');
 
 liveChatId:
 SELECT chat_id FROM chat WHERE kind = 'LIVE';

@@ -51,8 +51,8 @@ sealed interface WipeState {
     data class Erasing(val step: WipeStep) : WipeState
 
     /**
-     * A step failed and the data that is left stays until the next try: "Wipe did not finish". The marker stays, so
-     * the next launch resumes the wipe before anything else (§6.6).
+     * [step] was the first to fail: "Wipe did not finish". The later ones ran all the same, so only what refused is left.
+     * The marker stays, so the next try or launch runs the wipe again before anything else (§6.6).
      */
     data class Failed(val step: WipeStep) : WipeState
 

@@ -23,12 +23,12 @@ class NativeDatabaseGateTest {
         val dir = NSTemporaryDirectory() + NSUUID().UUIDString
         NSFileManager.defaultManager.createDirectoryAtPath(dir, true, null, null)
         val gate = DatabaseGate()
-        val old = (gate.wrap { DriverResult.Ok(nativeDriver(dir)) }.create(null) as DriverResult.Ok).driver
+        val old = (gate.wrap { DriverResult.Ok(nativeDriver(dir, testKey())) }.create() as DriverResult.Ok).driver
         old.executeQuery(null, "SELECT count(*) FROM sqlite_master", { c -> c.next(); QueryResult.Value(c.getLong(0)) }, 0)
 
         gate.seal()
         deleteDatabaseFiles("$dir/$DATABASE_NAME")
-        val fresh = nativeDriver(dir)
+        val fresh = nativeDriver(dir, testKey())
         val before = tableCount(fresh)
 
         assertFailsWith<CancellationException> { old.execute(null, "CREATE TABLE leaked(x INTEGER)", 0) }

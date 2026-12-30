@@ -5,7 +5,9 @@ import android.app.NotificationManager
 import android.content.Context
 import android.content.pm.ShortcutManager
 import android.os.Build
+import com.yet1other.bit.database.driver.DatabaseKey
 import com.yet1other.bit.database.driver.androidDatabaseExists
+import com.yet1other.bit.database.driver.androidDatabaseFile
 import com.yet1other.bit.database.driver.androidSavedToKeep
 import com.yet1other.bit.database.driver.deleteAndroidDatabase
 import com.yet1other.bit.domain.audio.VoiceDrafts
@@ -23,7 +25,9 @@ internal class AndroidPlatformWipe(
 
     override fun databaseExists() = androidDatabaseExists(context)
 
-    override fun savedToKeep() = androidSavedToKeep(context)
+    override val databaseFile = androidDatabaseFile(context)
+
+    override suspend fun savedToKeep(key: DatabaseKey) = androidSavedToKeep(context, key)
 
     override fun deleteDatabase() = deleteAndroidDatabase(context)
 

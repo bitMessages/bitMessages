@@ -26,14 +26,18 @@ internal class MessageActionReceiver : BroadcastReceiver() {
         val text = RemoteInput.getResultsFromIntent(intent)?.getCharSequence(TEXT)?.toString().orEmpty()
         val app = context.applicationContext as BitMessageApplication
         val keyguard = context.getSystemService(KeyguardManager::class.java)
-        ActionBroadcast(MainScope(), locked = { keyguard.isDeviceLocked }, finish = goAsync()::finish).answer(
+        val broadcast = ActionBroadcast(MainScope(), locked = { keyguard.isDeviceLocked }, finish = goAsync()::finish)
+        /** Nothing was stored. Somebody typed a reply, so they hear that it is lost. */
+        fun notStored(done: () -> Unit) =
+            if (intent.action == REPLY) broadcast.telling(done) { app.messageNotifications.showReplyLost(chat) } else done()
+        broadcast.answer(
             unlockLimit = if (intent.action == REPLY) REPLY_WAITS_FOR_UNLOCK else WAIT_FOR_UNLOCK,
-            refused = { done -> app.actions()?.refuseLocked(chat, reply = intent.action == REPLY, done) ?: done() },
+            refused = { done -> app.actions()?.refuseLocked(chat, reply = intent.action == REPLY, done) ?: notStored(done) },
             work = listOf(
                 { done ->
                     val actions = app.actions()
                     when {
-                        actions == null -> done()
+                        actions == null -> notStored(done)
                         intent.action == REPLY -> actions.reply(chat, upTo, text, done)
                         intent.action == MARK_READ -> actions.markRead(chat, upTo, done)
                         else -> done()
@@ -46,11 +50,12 @@ internal class MessageActionReceiver : BroadcastReceiver() {
         )
     }
 
-    /** Null without a graph (a wipe that did not finish): there is nothing to act on. */
+    /** Null without a graph (a wipe that did not finish, a database that cannot be opened): there is nothing to act on. */
     private fun BitMessageApplication.actions(): MessageActions? {
         // Before the graph, as at every start without an activity.
         meshService.radioState.startedBySystem()
-        return if (start is AppStart.Ready) messageActions else null
+        launcher.askAgain()
+        return messageActions
     }
 
     companion object {

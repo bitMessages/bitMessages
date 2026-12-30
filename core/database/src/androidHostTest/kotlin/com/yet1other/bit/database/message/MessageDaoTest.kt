@@ -92,7 +92,7 @@ class MessageDaoTest {
         val chat = chats.ensurePrivateChat(peer, 1)
         messages.insertOutgoing(NewOutgoing(id(1), chat, peer, "a", 10, 999, MessageStatus.SENDING))
 
-        messages.markInFlight(id(1), packetId = 42)
+        messages.markInFlight(id(1))
         assertEquals("SENDING", database.messagesOf(chat).single().status, "written, no hop ack yet (ADR-028)")
         assertEquals("IN_FLIGHT", messages.openOutbox().single().state)
 
@@ -162,87 +162,6 @@ class MessageDaoTest {
         assertContentEquals(id(7), orphan.reply_to, "the id is kept even when the quoted message never arrived")
         assertEquals(null, orphan.reply_body)
         assertContentEquals(id(1), messages.outgoingForSend(id(2))!!.reply_to)
-    }
-
-    @Test
-    fun schemaOneMigratesAndKeepsItsMessagesAndOutbox() = runTest {
-        val old = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
-        // The message and outbox tables as schema 1 created them (M2, before replies and reactions).
-        old.execute(
-            null,
-            """
-            CREATE TABLE message (
-                message_id BLOB NOT NULL PRIMARY KEY, chat_id INTEGER NOT NULL, sender BLOB, sender_seq INTEGER NOT NULL,
-                sent_at INTEGER NOT NULL, received_at INTEGER, sort_key INTEGER NOT NULL, kind TEXT NOT NULL,
-                body TEXT NOT NULL, status TEXT NOT NULL, delivered_at INTEGER, hops INTEGER
-            )
-            """.trimIndent(),
-            0,
-        )
-        old.execute(
-            null,
-            """
-            CREATE TABLE outbox (
-                outbox_id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
-                message_id BLOB NOT NULL UNIQUE REFERENCES message(message_id), recipient BLOB NOT NULL,
-                kind TEXT NOT NULL, state TEXT NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, next_attempt_at INTEGER,
-                expires_at INTEGER NOT NULL, last_packet_id INTEGER, last_error TEXT
-            )
-            """.trimIndent(),
-            0,
-        )
-        old.execute(
-            null,
-            "CREATE TABLE chat (chat_id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, " +
-                "peer_id BLOB UNIQUE, unread INTEGER NOT NULL DEFAULT 0, last_activity INTEGER NOT NULL)",
-            0,
-        )
-        old.execute(null, "INSERT INTO chat VALUES (1, 'PRIVATE', X'07', 0, 10)", 0)
-        // The migration of chat.touched writes one row here.
-        old.execute(null, "CREATE TABLE setting (key TEXT NOT NULL PRIMARY KEY, value TEXT NOT NULL)", 0)
-        // 8.sqm adds columns to these two, and 10.sqm reads first_seen.
-        old.execute(null, "CREATE TABLE peer (peer_id BLOB NOT NULL PRIMARY KEY, first_seen INTEGER NOT NULL)", 0)
-        old.execute(null, "CREATE TABLE identity (id INTEGER NOT NULL PRIMARY KEY)", 0)
-        old.execute(null, "CREATE INDEX outbox_state ON outbox(state, next_attempt_at)", 0)
-        old.execute(null, "CREATE INDEX outbox_recipient ON outbox(recipient, state)", 0)
-        old.execute(null, "INSERT INTO message VALUES (X'01', 1, NULL, 1, 10, NULL, 10, 'TEXT', 'old', 'SENT', NULL, NULL)", 0)
-        old.execute(null, "INSERT INTO outbox VALUES (7, X'01', X'07', 'PRIVATE_TEXT', 'IN_FLIGHT', 2, NULL, 999, 42, NULL)", 0)
-
-        AppDatabase.Schema.synchronous().migrate(old, oldVersion = 1, newVersion = AppDatabase.Schema.version)
-
-        val replyTo = old.executeQuery(
-            null,
-            "SELECT body, reply_to FROM private_message",
-            { cursor ->
-                cursor.next()
-                app.cash.sqldelight.db.QueryResult.Value(cursor.getString(0) to cursor.getBytes(1))
-            },
-            0,
-        ).value
-        assertEquals("old" to null, replyTo)
-        val outbox = old.executeQuery(
-            null,
-            "SELECT outbox_id, state, attempts, last_packet_id, payload FROM outbox",
-            { cursor ->
-                cursor.next()
-                app.cash.sqldelight.db.QueryResult.Value(
-                    listOf(cursor.getLong(0), cursor.getString(1), cursor.getLong(2), cursor.getLong(3), cursor.getBytes(4)),
-                )
-            },
-            0,
-        ).value
-        assertEquals(listOf<Any?>(7L, "IN_FLIGHT", 2L, 42L, null), outbox)
-        // The rebuilt outbox and the new tables take the new queries.
-        val migrated = AppDatabase(old)
-        migrated.outboxQueries.insertEvent(id(9), peer, "REACTION", 999, byteArrayOf(4))
-        migrated.reactionQueries.putSet(id(1), ByteArray(0), 5, id(9))
-        assertEquals(2, migrated.outboxQueries.openEntries().executeAsList().size)
-        migrated.deletedMessageQueries.insertTombstone(id(2), peer, 5)
-        assertEquals(1, migrated.deletedMessageQueries.countTombstones(id(2), peer).executeAsOne())
-        // Schema 5: the chat keeps its row and owes no read mark; the message has no read time.
-        assertEquals(null, migrated.chatQueries.owedReadMark(byteArrayOf(7)).executeAsOneOrNull())
-        assertEquals(1, migrated.chatQueries.setReadMark(id(3), 1))
-        assertContentEquals(id(3), migrated.chatQueries.owedReadMark(byteArrayOf(7)).executeAsOne())
     }
 
     @Test
@@ -359,7 +278,7 @@ class MessageDaoTest {
         val (chats, messages) = daos()
         val chat = chats.ensurePrivateChat(peer, 1)
         messages.insertOutgoing(NewOutgoing(id(1), chat, peer, "sent", 10, 999, MessageStatus.SENDING))
-        messages.markInFlight(id(1), packetId = 5)
+        messages.markInFlight(id(1))
         messages.insertOutgoing(NewOutgoing(id(2), chat, peer, "never left", 11, 999, MessageStatus.QUEUED))
         messages.insertOutgoing(NewOutgoing(id(3), chat, peer, "delivered", 12, 999, MessageStatus.SENDING))
         messages.markDelivered(id(3), atMs = 13)
@@ -410,7 +329,7 @@ class MessageDaoTest {
         val (chats, messages) = daos()
         val chat = chats.ensurePrivateChat(peer, 1)
         val ids = (1..40).map { n -> ByteArray(16) { if (it == 0) n.toByte() else 1 } }
-        ids.forEach { messages.insertOutgoing(NewOutgoing(it, chat, peer, "m", 10, 999, MessageStatus.SENDING)); messages.markInFlight(it, 1) }
+        ids.forEach { messages.insertOutgoing(NewOutgoing(it, chat, peer, "m", 10, 999, MessageStatus.SENDING)); messages.markInFlight(it) }
         var next = 100
         val sizes = mutableListOf<Int>()
 
@@ -608,7 +527,7 @@ class MessageDaoTest {
             messages.markDelivered(id(1), atMs = 50)
             messages.markSent(id(1))
             messages.markPending(id(1), MessageStatus.QUEUED)
-            messages.markInFlight(id(1), packetId = 3)
+            messages.markInFlight(id(1))
             assertEquals(null, messages.outgoingForSend(id(1)))
         }
     }

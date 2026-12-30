@@ -44,3 +44,7 @@ would break the test phones, and resetting them loses both identities. So:
   never reset.
 - **Kept schemas:** the schema of each released build is kept as `<version>.db`. The release-lane check from the
   section above comes with the first outside build.
+
+## Amendment (2026-12-29, Ruslan): the one reset, together with the encryption
+All migrations are deleted and the schema starts again at version 1 when the encrypted database lands (ADR-006, amendment). At the beta everybody is new, and the test
+phones start anew then. After the beta the rule above holds without exception: every change is a numbered migration with a test, and nothing is reset.

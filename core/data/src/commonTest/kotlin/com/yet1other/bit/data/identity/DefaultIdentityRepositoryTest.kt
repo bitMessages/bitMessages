@@ -48,7 +48,7 @@ import kotlin.test.assertTrue
 /** Your own nickname and avatar, over a real database, on the JVM and on iOS. */
 class DefaultIdentityRepositoryTest {
     private val vault = DefaultKeyVault(MemorySecretStore())
-    private val disk = FailingDriver((inMemoryDatabaseDriverFactory().create(null) as DriverResult.Ok).driver)
+    private val disk = FailingDriver((inMemoryDatabaseDriverFactory().create() as DriverResult.Ok).driver)
     private val database = AppDatabase(disk)
     private val io = Dispatchers.Default.limitedParallelism(1)
     private val daos = DatabaseDaos.create(database, AppDispatchers(default = io, io = io, unconfined = io))

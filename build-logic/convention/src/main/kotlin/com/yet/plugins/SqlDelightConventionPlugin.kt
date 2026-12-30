@@ -7,9 +7,7 @@ import com.yet.convention.pluginId
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.configure
-import org.gradle.kotlin.dsl.withType
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
-import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
 
 /**
  * `libs.plugins.local.sqlDelight`: SQLDelight for KMP modules (Android, iOS).
@@ -22,6 +20,9 @@ class SqlDelightConventionPlugin : Plugin<Project> {
         pluginManager.apply(libs.pluginId("sqlDelight"))
 
         extensions.configure<SqlDelightExtension> {
+            // The only SQLite of the app is SQLCipher, which core:database brings (ADR-006). With the system library linked too, the
+            // order would decide, and a key could do nothing without an error.
+            linkSqlite.set(false)
             databases.configureEach {
                 generateAsync.set(true)
                 // ADR-027 (amended 2026-12-11): every schema change is a numbered .sqm migration. The verify task
@@ -31,12 +32,6 @@ class SqlDelightConventionPlugin : Plugin<Project> {
         }
 
         extensions.configure<KotlinMultiplatformExtension> {
-            // The native driver binds to the system SQLite: the app links it through Xcode (OTHER_LDFLAGS),
-            // native test executables need it explicitly.
-            targets.withType<KotlinNativeTarget>().configureEach {
-                binaries.configureEach { linkerOpts("-lsqlite3") }
-            }
-
             sourceSets.apply {
                 commonMain.dependencies {
                     implementation(libs.library("sqldelight-coroutines-extensions"))

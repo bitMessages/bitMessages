@@ -1,5 +1,7 @@
 package com.yet1other.bit.notifications
 
+import com.yet1other.bit.common.Log
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.awaitAll
@@ -46,7 +48,25 @@ class ActionBroadcast(
         }
     }
 
+    /** For a part of the work that has to [tell] the user something. [done] runs once, after it, also when it cannot be told. */
+    fun telling(done: () -> Unit, tell: suspend () -> Unit) {
+        scope.launch {
+            try {
+                tell()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // The class alone: the message may name a file.
+                Log.w(TAG, "the user could not be told: ${e::class.simpleName}")
+            } finally {
+                done()
+            }
+        }
+    }
+
     private companion object {
+        const val TAG = "ActionBroadcast"
+
         val LIMIT = 8.seconds
         val STEP = 100.milliseconds
     }

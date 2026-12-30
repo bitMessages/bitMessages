@@ -8,9 +8,9 @@ database: identity keys, group epoch keys, sender chain keys, file keys and the 
 
 | Table | Key | Main columns | Milestone |
 |---|---|---|---|
-| `identity` | singleton | nickname, status_text, avatar_file, avatar_seed (NULL = the default of the key, ADR-055), created_at | M1 |
-| `peer` | peer_id (8 B) | fingerprint (32 B; from an announce or a handshake, only `noise_key` says proven), noise_key, signing_key, nickname, first_seen, last_seen, announce_seq, avatar_seed (ADR-055); verified_at (schema 19: null, or when this person was verified; written only when the whole fingerprint matches and they are not blocked; null again when a session proves other keys, while the row keeps its first ones, [ADR-013](adr/013-verification.md)); capabilities (schema 20: what the peer's app knew in the last session, null: not heard; what is sent now asks the session, this is for who can be invited to a group); favorite, they_favorite, status_text and fast_paired come with their first reader (M5) | M1 |
-| `chat` | chat_id | kind (PRIVATE, GROUP, LIVE, SAVED), peer_id?, pinned, archived, muted, unread, last_activity, hidden_at (Undo), read_up_to, read_owed (ADR-035), user_wrote (1 once the user sent a message here; deletes never clear it; the known-peer rule) | M1 |
+| `identity` | singleton | nickname, avatar_seed (NULL = the default of the key, ADR-055), created_at | M1 |
+| `peer` | peer_id (8 B) | fingerprint (32 B; from an announce or a handshake, only `noise_key` says proven), noise_key, signing_key, nickname, last_seen, announce_seq, avatar_seed (ADR-055); verified_at (schema 19: null, or when this person was verified; written only when the whole fingerprint matches and they are not blocked; null again when a session proves other keys, while the row keeps its first ones, [ADR-013](adr/013-verification.md)); capabilities (schema 20: what the peer's app knew in the last session, null: not heard; what is sent now asks the session, this is for who can be invited to a group) | M1 |
+| `chat` | chat_id | kind (PRIVATE, GROUP, LIVE, SAVED), peer_id?, pinned, archived, muted, last_activity, hidden_at (Undo), read_up_to, read_owed (ADR-035), user_wrote (1 once the user sent a message here; deletes never clear it; the known-peer rule) | M1 |
 | `private_message` | message_id (16 B) | chat_id, sender (null = me, else the 8 B peer_id), sender_seq, sent_at, received_at, sort_key, body, reply_to (16 B id of the quoted message, same chat only, not a foreign key; ADR-035), status, delivered_at, read_at, hops, edited_at, edit_version, edit_event (the Outbox entry of an own edit not acked; schema 15, ADR-048) | M1 |
 | `live_message` | message_id (16 B) | chat_id, sender (null = me, else the 16 B fingerprint, joined to `peer` for the name and the avatar of now, never a key of it), sender_name (the nickname when the row was written), sent_at, received_at, sort_key, kind (TEXT, SYSTEM), body, reply_to, status (SENT, RECEIVED, NOT_SENT), avatar_seed (the author's when the row was written), hops | M3 |
 | `saved_message` | message_id (16 B) | chat_id, sent_at, sort_key, body, reply_to, forwarded_from (the author's label of a copy), edited_at (schema 15); never sent (ADR-052) | C16 |
@@ -25,7 +25,7 @@ database: identity keys, group epoch keys, sender chain keys, file keys and the 
 | `file_left` | stored_name | files on disk that no row needs any more, written by triggers; deleted from the disk, then from here. Schema 17 | ADR-049 |
 | `blocked_peer` | peer_id (8 B) | fingerprint (the 16 bytes that are shown), nickname (when they were blocked), since. A table of its own, because an author of the Live area may have no `peer` row. Schema 18 | [ADR-060](adr/060-block.md) |
 | `saved_photo` | message_id | the same, and data: the JPEG whole (≤ 128 KiB), in Saved messages. Schema 16 | ADR-049 |
-| `outbox` | outbox_id | message_id, recipient, kind, state (PENDING, IN_FLIGHT, DONE, EXPIRED, CANCELLED; WAITING: an edit until its message is Delivered, schema 15), attempts, next_attempt_at, expires_at, last_packet_id, last_error, payload (REACTIONS and DELETE entries; message_id is then the event id) | M1 (basic), M4 |
+| `outbox` | outbox_id | message_id, recipient, kind, state (PENDING, IN_FLIGHT, DONE, EXPIRED, CANCELLED; WAITING: an edit until its message is Delivered, schema 15), attempts, expires_at, payload (REACTIONS and DELETE entries; message_id is then the event id) | M1 (basic), M4 |
 | `pending_ack` | (message_id, to_peer, kind) | created_at | M1 |
 | `received_id` | message_id | chat_id, received_at (tombstones of deleted messages) | M4 |
 | `group_chat` | chat_id | group_id (16 B), nonce, membership (INVITED, MEMBER, REMOVED), name, avatar (3 bytes as they came, 16777215 = nothing chosen), revision, epoch, list_hash, key_check of the newest list; asked_epoch (this phone was in the group before the open question: Decline goes back to REMOVED with what is here); unseen (the open question counts as unread until the chat is opened). This and the next seven: schema 20, [ADR-061](adr/061-groups.md); they go with the chat | M6 |
@@ -56,7 +56,7 @@ Runtime-only state (never in the database): links, sessions, dedup set, reachabi
 | `private_message(chat_id, sort_key)` | C3 paging |
 | `live_message(chat_id, sort_key)` | C5 history |
 | `saved_message(chat_id, sort_key)` | C16 paging |
-| `outbox(state, next_attempt_at)` | DeliveryEngine due query |
+| `outbox(state)`, `outbox(recipient, state)` | what is open; what waits for a peer |
 | `outbox(recipient, state)` | "peer became reachable" retry |
 | `received_id(received_at)` | retention sweep |
 | `group_message(chat_id, sort_key)`, `(chat_id, sort_key, counter)` where unread, `(chat_id, sender, epoch, counter)` | history; the unread count; the sort_key before a late text |
@@ -101,22 +101,21 @@ One sweep job runs at start and every 6 h while running; each rule is one `DELET
 
 | Step | Action | Why this order |
 |---|---|---|
-| 0 | write `wipe.marker` and sync the file (`F_FULLFSYNC` on Apple) and, best effort, its folder | a crash at any later step resumes the wipe on next launch, before anything else |
+| 0 | clear what an earlier wipe kept, then write `wipe.marker` and sync the file (`F_FULLFSYNC` on Apple) and, best effort, its folder | a crash at any later step resumes the wipe on next launch, before anything else |
 | 1 | stop runtime: advertising, scanning, links, FGS; clear any kept copy of Saved messages, then copy them if the user chose to keep them ([ADR-052](adr/052-saved-messages.md)) | no new writes, no new packets; the copy needs the database still open |
-| 2 | `KeyVault.wipeAll()` (not the `saved-keep` store, ADR-052) | identity and group keys gone first: no impersonation, encrypted data unreadable |
+| 2 | the key of the database and its platform key, then the whole store of the identity and group keys with its platform key (not the `saved_keep` store, ADR-052) | without its key the database is unreadable even if step 3 fails; no impersonation |
 | 3 | close driver, delete `app.db` first, then `-wal`, `-shm`, `-journal` | while `app.db` exists a resumed wipe can repeat step 1 |
 | 4 | delete `media/`, `partial/`, `avatar/`, `files/`, caches, KSafe settings store | |
 | 5 | cancel notifications; Android: remove dynamic shortcuts | |
 | 6 | delete `wipe.marker`, restart to C1 | no sign of a wipe |
 
-After encryption is on (ADR-006), step 2 also deletes the database key, so the database is unreadable even if
-step 3 fails. Flash storage cannot be overwritten in place; crypto-erase is the only real guarantee.
+A new wipe, one without a marker, first clears what an older wipe kept of Saved messages. **A step that fails does not stop the later ones:** the wipe is for somebody who must
+hand over the phone, so it erases all it can. The marker then stays, the screen names the first failed step, and the next try or launch runs all of them again. Only
+a marker that cannot be written stops the wipe before anything is erased. A key store that does not answer for 3 s means that Saved messages are not copied. Each of the three stores
+(`database`, `secrets`, `saved_keep`) has 5 s to be erased; one that takes longer counts as failed, and what it still does later hits no new key. The marker's one byte says
+whether a copy of an earlier wipe is still there: 1 no, 2 yes, so that it can never be taken for the copy of this one.
 
-## 6.7 Later: encryption migration (summary of ADR-006)
+On iOS the saved state of the screens goes in step 4 too; a refusal there is logged and does not fail the step. Flash storage cannot be overwritten in place; crypto-erase is the only real guarantee.
 
-1. Generate a 32-byte random key, store it in KeyVault (`AfterFirstUnlockThisDeviceOnly`).
-2. Write `migrate.marker`. Open the plaintext DB with the SQLCipher driver (no key).
-3. `ATTACH DATABASE 'app.enc.db' AS enc KEY "x'…'"; SELECT sqlcipher_export('enc'); PRAGMA enc.user_version = <v>; DETACH`.
-4. Open `app.enc.db` with the key: `PRAGMA cipher_version` non-empty, `PRAGMA integrity_check` ok, row counts equal.
-5. Atomic rename `app.enc.db` → `app.db`, keep `app.plain.bak` until the next successful open, then delete it.
-6. Remove the marker. Any failure before step 5: keep the plaintext DB, retry on next launch.
+## 6.7 Encryption
+SQLCipher with a raw key in a store of its own, the launch table, the order in the wipe: ADR-006, amendment of 2026-12-29. There is no migration from a plaintext database.

@@ -241,7 +241,7 @@ class BlockDaoTest {
         messages.insertIncoming(theirs(2, alex, other)) { 1 }
         messages.insertOutgoing(mine(3))
         messages.insertOutgoing(mine(4))
-        messages.markInFlight(id(4), 7)
+        messages.markInFlight(id(4))
         messages.markSent(id(4))
         messages.insertOutgoing(mine(5))
         messages.markDelivered(id(5), 15)

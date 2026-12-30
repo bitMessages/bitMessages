@@ -1,0 +1,8 @@
+{
+  "uniqueId": "net.zetetic:sqlcipher-android",
+  "licenses": [
+    "45546b23f3f1354cdc022f8f8e4a7bb1",
+    "Apache-2.0"
+  ],
+  "description": "Copyright (c) 2025, ZETETIC LLC. All rights reserved.\nIncludes:\n• SQLite (public domain)\n• LibTomCrypt (public domain)\n• Database classes of the Android Open Source Project (Apache-2.0)"
+}

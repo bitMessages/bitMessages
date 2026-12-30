@@ -318,7 +318,7 @@ class PeerDaoTest {
         val limited = AppDatabase(connection)
         limited.transaction {
             for (id in (1L..2_500L).map { it.toBytes() }) {
-                limited.chatQueries.insertPeer(id, 1, 1)
+                limited.chatQueries.insertPeer(id, 1)
                 limited.chatQueries.insertPrivateChat(id, 1)
             }
         }
@@ -389,7 +389,7 @@ class PeerDaoTest {
         AppDatabase.Schema.synchronous().create(connection)
         val limited = AppDatabase(connection)
         val ids = (1L..2_500L).map { it.toBytes() }
-        limited.transaction { ids.forEach { limited.chatQueries.insertPeer(it, 1, 1) } }
+        limited.transaction { ids.forEach { limited.chatQueries.insertPeer(it, 1) } }
 
         val rows = DefaultPeerDao(limited, dispatchers()).peers(ids).first()
 

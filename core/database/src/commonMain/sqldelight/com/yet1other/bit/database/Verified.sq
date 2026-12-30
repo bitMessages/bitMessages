@@ -1,4 +1,4 @@
--- Whom the user verified (ADR-013, schema 19): peer.verified_at in Chat.sq. It holds for the keys of the row, which never change (setPeerKeys).
+-- Whom the user verified (ADR-013): peer.verified_at in Chat.sq. It holds for the keys of the row, which never change (setPeerKeys).
 
 -- A peer id is only 8 bytes of the fingerprint: the user compared the whole keys, so they must be those of the row.
 -- Nobody is verified while blocked.

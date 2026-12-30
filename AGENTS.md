@@ -29,7 +29,7 @@ Clean Architecture, SOLID, KISS, YAGNI. In practice:
 |---|---|---|
 | `:androidApp` | `app/androidApp` | Android entry point: `BitMessageApplication` owns the graph, `MainActivity` the retained root |
 | — | `app/iosApp` | iOS app (SwiftUI shell). `AppDelegate` owns `IosApp` (from the static `SharedUI` framework) and forwards state restoration to it; the build phase runs `:sharedUI:embedAndSignAppleFrameworkForXcode` |
-| `:sharedUI` | `shared/ui` | Compose UI for both platforms: `screens/root/launch/LaunchContent` (the one UI entry: `App(root)`, `WipeUnfinishedApp` or `DatabaseNewerApp`, by `LaunchComponent`'s stack), one `XxxContent` per component under `ui/screens/` in the same folders as the feature (`screens/tab/settings/list/SettingsContent`). `screens/tab/main/MainTabContent` puts the tabs on `AppNavigationSuiteScaffold`, our copy of Material's (floating bar or rail by window size); search opens in the bar over the tab's list. `iosMain` holds only the UIKit entry `IosApp` (`ApplicationLifecycle`, `ComposeUIViewController`) |
+| `:sharedUI` | `shared/ui` | Compose UI for both platforms: `screens/root/launch/LaunchContent` (the one UI entry: `App(root)`, `WipeOnlyApp`, `DatabaseNewerApp` or `DatabaseClosedApp`, by `LaunchComponent`'s stack), one `XxxContent` per component under `ui/screens/` in the same folders as the feature (`screens/tab/settings/list/SettingsContent`). `screens/tab/main/MainTabContent` puts the tabs on `AppNavigationSuiteScaffold`, our copy of Material's (floating bar or rail by window size); search opens in the bar over the tab's list. `iosMain` holds only the UIKit entry `IosApp` (`ApplicationLifecycle`, `ComposeUIViewController`) |
 | `:sharedLogic` | `shared/logic` | The Metro application graph: `AppGraph` (common) + `AndroidAppGraph` / `NativeAppGraph` with the platform bindings. `nativeMain`: `AppRoot` (graph, `LaunchComponent`, `StateKeeperDispatcher`) and `StateKeeperUtils` (save/restore through `NSCoder`) |
 | `:core:common` | `core/common` | `AppDispatchers`, `Log` (Kermit), Decompose/MVIKotlin glue (`asValue`, `combine`, `coroutineScope`, `PreviewComponentContext`), `CommonBindings` (StoreFactory, dispatchers) |
 | `:core:domain` | `core/domain` | Entities, value classes, repository interfaces, pure rules. Plain Kotlin |
@@ -47,7 +47,7 @@ Clean Architecture, SOLID, KISS, YAGNI. In practice:
 | `:core:media` | `core/media` | Photos for sending (ADR-049): the platform encoders, our check of JPEG segments, blurhash (interface in `core:domain/photo`). `file/`: the encrypted files of the chats on disk (`FileStore`) |
 | `:core:debugtools` | `core/debugtools` | Device-test deep links; debug builds only (release checks guard it) |
 | `:core:testing` | `core/testing` | Fake radio, simulated air, in-memory stores (test source sets only) |
-| `:feature:root` | `feature/root` | `RootComponent`: onboarding until the identity is Ready, then `:feature:tab:main` (nothing else). `launch/LaunchComponent`, the top of the tree over it: picks the launch's screen from `AppStart` (the root; C11 alone after a failed resumed wipe; the "Update" screen for a newer database) and swaps in a new root after a wipe. The platform entry points choose no screen |
+| `:feature:root` | `feature/root` | `RootComponent`: onboarding until the identity is Ready, then `:feature:tab:main` (nothing else). `launch/LaunchComponent`, the top of the tree over it: picks the launch's screen from `AppStart` (the root; C11 alone after a failed resumed wipe; the "Update" screen for a newer database; "Your messages can't be opened" for one without its key) and swaps in a new root after a wipe. The platform entry points choose no screen |
 | `:feature:onboarding` | `feature/onboarding` | C1 onboarding |
 | `:feature:avatar` | `feature/avatar` | The avatar picker (ADR-055 §8): it only chooses; the screen that shows it keeps it in its own sheet `ChildSlot` and stores the choice |
 | `:feature:block` | `feature/block` | The question "Block Sam?" (ADR-060): it blocks and tells its owner the result; each screen that opens it keeps it in its own `ChildSlot` |
@@ -111,7 +111,7 @@ collected by the store's executor; the component maps `State → Model` in `mapp
   Android gets system back through `retainedComponent` (`enableOnBackInvokedCallback` is on); Apple platforms
   have no system back, so `AppRoot` owns a `BackDispatcher` and `IosApp` drives it with Decompose's
   `PredictiveBackGestureOverlay` (leading edge only).
-- The apps run `launchApp(...)` and make one `LaunchComponent` with `launchComponent(componentContext, start.launch)`
+- The apps have one `AppLauncher` (it opens the database, now or at a later try) and make one `LaunchComponent` with `launchComponent(componentContext, start.launch)`
   on the main thread; it creates the root with `graph.rootComponentFactory` when there is a graph. Android:
   `retainedComponent` (state saved with the Activity). iOS: `AppRoot(ApplicationLifecycle())` with a `StateKeeperDispatcher`; the Swift
   `AppDelegate` calls `saveState` / `restoreState` from `application(_:shouldSave/RestoreSecureApplicationState:)`,
@@ -135,7 +135,7 @@ collected by the store's executor; the component maps `State → Model` in `mapp
 | `local.kotlin.multiplatform` | KMP + Android KMP library + serialization; Android + iOS targets; JDK 17; host tests on; coroutines, datetime and serialization in `commonMain`; the `testing` bundle in `commonTest`. Android namespace from the path: `:core:common` → `<app.basePackage>.core.common` |
 | `local.compose.multiplatform` | Compose plugin + compiler; runtime, foundation, ui, material3, adaptive, resources, previews |
 | `local.feature` | `local.kotlin.multiplatform` + Metro; `api(:core:domain)`, `:core:common`, Decompose and MVIKotlin bundles |
-| `local.sqlDelight` | SQLDelight with `generateAsync = true`; Android, native and JDBC (host tests) drivers; `-lsqlite3` for native |
+| `local.sqlDelight` | SQLDelight with `generateAsync = true`; Android, native and JDBC (host tests) drivers; the SQLite of the app is SQLCipher from `:core:database` (ADR-006), never `-lsqlite3` |
 
 New modules use these plugins. Add every dependency to `gradle/libs.versions.toml` first; never put versions in
 build files. Reference modules with typesafe accessors (`implementation(projects.core.domain)`), never

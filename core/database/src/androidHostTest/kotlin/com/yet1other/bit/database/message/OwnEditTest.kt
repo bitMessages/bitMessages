@@ -92,7 +92,7 @@ class OwnEditTest {
         assertEquals(listOf(1), messages.openOutbox().map { it.message_id.first().toInt() }, "a restart does not send it either")
         assertEquals("new", messages.outgoingForSend(id(1))?.body, "the next attempt has the new text")
 
-        messages.markInFlight(id(1), 7)
+        messages.markInFlight(id(1))
         messages.markSent(id(1))
         assertEquals("WAITING 0A", entry(0x51), "the next phone has the message, the peer perhaps not")
 
@@ -143,7 +143,7 @@ class OwnEditTest {
     fun aNewerEditClosesTheOneBeforeWhereverItIs() = edits {
         delivered(1)
         edit(1, event = 0x51, "two")
-        messages.markInFlight(id(0x51), 7)
+        messages.markInFlight(id(0x51))
 
         // The clock went back: the version still grows.
         val second = edit(1, event = 0x52, "three", now = 3)

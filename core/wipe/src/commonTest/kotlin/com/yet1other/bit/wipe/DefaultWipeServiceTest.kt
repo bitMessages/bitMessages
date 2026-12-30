@@ -5,6 +5,7 @@ import com.yet1other.bit.domain.wipe.WipeService
 import com.yet1other.bit.domain.wipe.WipeState
 import com.yet1other.bit.domain.wipe.WipeStep
 import kotlinx.coroutines.CancellableContinuation
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Delay
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -186,8 +187,8 @@ class DefaultWipeServiceTest {
     }
 
     @Test
-    fun a_failed_step_stops_the_wipe_keeps_the_marker_and_a_new_hold_runs_every_step_again() = runTest {
-        steps.failing = "eraseDatabase"
+    fun a_failed_step_keeps_the_marker_and_a_new_hold_runs_every_step_again() = runTest {
+        steps.failing = setOf("eraseDatabase")
         val service = service()
 
         service.holdStarted()
@@ -196,14 +197,14 @@ class DefaultWipeServiceTest {
         assertEquals(WipeState.Failed(WipeStep.Database), service.state.value)
         assertTrue(marker.present)
         assertEquals(0, wiped)
-        assertFalse("eraseFiles" in calls)
+        assertEquals(listOf("marker.write") + STEPS, calls, "the others ran, and the marker was not deleted")
 
         // A short press on the failed screen goes back to it, not to "Erase everything?".
         service.holdStarted()
         service.holdReleased()
         assertEquals(WipeState.Failed(WipeStep.Database), service.state.value)
 
-        steps.failing = null
+        steps.failing = emptySet()
         calls.clear()
         service.holdStarted()
         finishHold()
@@ -212,6 +213,98 @@ class DefaultWipeServiceTest {
         assertTrue("eraseKeys" in calls)
         assertEquals(1, wiped)
         assertFalse(marker.present)
+    }
+
+    @Test
+    fun each_step_may_fail_and_the_others_still_run() = runTest {
+        val troubles = listOf(IllegalStateException("refused"), CancellationException("sealed"), Error("a library that does not load"))
+        val names = STEPS.zip(listOf(WipeStep.StopRuntime, WipeStep.Keys, WipeStep.Database, WipeStep.Files, WipeStep.SystemTraces))
+        for ((name, step) in names) for (trouble in troubles) {
+            calls.clear()
+            marker.present = true
+            steps.failing = setOf(name)
+            steps.trouble = trouble
+            val service = service()
+
+            assertFalse(service.resumeIfMarked(), name)
+
+            assertEquals(listOf("marker.write") + STEPS, calls, name)
+            assertEquals(WipeState.Failed(step), service.state.value)
+            assertTrue(marker.present, name)
+
+            steps.failing = emptySet()
+            assertTrue(service.resumeIfMarked(), name)
+            assertFalse(marker.present, name)
+        }
+    }
+
+    @Test
+    fun the_screen_names_the_first_step_that_failed() = runTest {
+        marker.present = true
+        steps.failing = setOf("eraseKeys", "eraseFiles", "clearSystemTraces")
+        val service = service()
+
+        assertFalse(service.resumeIfMarked())
+
+        assertEquals(WipeState.Failed(WipeStep.Keys), service.state.value)
+        assertEquals(listOf("marker.write") + STEPS, calls)
+    }
+
+    /** A full disk, over a wipe that a kill interrupted: the marker is there and does its work. */
+    @Test
+    fun a_marker_that_is_there_and_cannot_be_written_again_does_not_stop_the_wipe() = runTest {
+        marker.present = true
+        marker.failWrite = true
+        val service = service()
+
+        assertTrue(service.resumeIfMarked())
+
+        assertEquals(listOf("marker.write") + STEPS + "marker.delete", calls)
+    }
+
+    @Test
+    fun a_marker_that_was_not_written_whole_and_cannot_be_written_again_erases_nothing() = runTest {
+        marker.present = true
+        marker.earlier = null
+        marker.failWrite = true
+        val service = service()
+
+        assertFalse(service.resumeIfMarked())
+
+        assertEquals(WipeState.Failed(WipeStep.Marker), service.state.value)
+        assertEquals(listOf("marker.write"), calls)
+    }
+
+    /** What is left of an earlier wipe is known only at the start of this one, so the marker carries it to every later try. */
+    @Test
+    fun the_marker_remembers_what_the_start_could_not_clear() = runTest {
+        for (left in listOf(true, false)) {
+            marker.present = false
+            steps.earlierLeft = left
+            steps.failing = setOf("eraseFiles")
+            val service = service()
+            service.holdStarted()
+            finishHold()
+            assertEquals(WipeState.Failed(WipeStep.Files), service.state.value)
+            assertEquals(left, marker.earlier)
+
+            steps.earlierLeft = !left
+            assertFalse(service.resumeIfMarked())
+            assertEquals(left, marker.earlier, "a new try is not a new start")
+        }
+        marker.earlier = null
+        assertFalse(service().resumeIfMarked())
+        assertEquals(true, marker.earlier, "not known: it may be there")
+    }
+
+    @Test
+    fun a_marker_that_cannot_be_deleted_fails_the_last_step() = runTest {
+        marker.present = true
+        marker.failDelete = true
+        val service = service()
+
+        assertFalse(service.resumeIfMarked())
+        assertEquals(WipeState.Failed(WipeStep.Finish), service.state.value)
     }
 
     @Test
@@ -259,7 +352,7 @@ class DefaultWipeServiceTest {
     @Test
     fun a_resume_that_fails_leaves_the_failed_state_for_the_wipe_screen() = runTest {
         marker.present = true
-        steps.failing = "eraseKeys"
+        steps.failing = setOf("eraseKeys")
         val service = service()
 
         assertFalse(service.resumeIfMarked())
@@ -461,7 +554,7 @@ class DefaultWipeServiceTest {
 
     @Test
     fun a_countdown_whose_wipe_fails_leaves_the_failed_state_and_only_a_hold_tries_again() = runTest {
-        steps.failing = "eraseDatabase"
+        steps.failing = setOf("eraseDatabase")
         val service = service()
 
         service.countdownStarted()
@@ -472,7 +565,7 @@ class DefaultWipeServiceTest {
         service.countdownStarted()
         assertEquals(WipeState.Failed(WipeStep.Database), service.state.value)
 
-        steps.failing = null
+        steps.failing = emptySet()
         service.holdStarted()
         finishHold()
         assertEquals(1, wiped)
@@ -488,30 +581,40 @@ private class LateTimers(private val late: Long, private val real: CoroutineDisp
         (real as Delay).scheduleResumeAfterDelay(timeMillis + late, continuation)
 }
 
+private val STEPS = listOf("stopRuntime", "eraseKeys", "eraseDatabase", "eraseFiles", "clearSystemTraces")
 private const val SETTLE = DefaultWipeService.SETTLE_MILLIS
 private const val COUNTDOWN_MILLIS = WipeService.COUNTDOWN_SECONDS * 1_000L
 
 private class FakeMarker(private val calls: MutableList<String>) : WipeMarker {
     var present = false
     var failWrite = false
+    var failDelete = false
+
+    /** As on the disk: null for one that was not written whole. */
+    var earlier: Boolean? = false
 
     override fun exists() = present
+    override fun earlierLeft() = earlier.takeIf { present }
 
-    override fun write() {
+    override fun write(earlierLeft: Boolean) {
         calls += "marker.write"
         if (failWrite) error("disk full")
         present = true
+        earlier = earlierLeft
     }
 
     override fun delete() {
         calls += "marker.delete"
+        if (failDelete) error("not deleted")
         present = false
     }
 }
 
 private class FakeSteps(private val calls: MutableList<String>) : WipeSteps {
-    var failing: String? = null
+    var failing = emptySet<String>()
+    var trouble: Throwable = IllegalStateException("step failed")
     var suspendOn: String? = null
+    var earlierLeft = false
     private val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
 
     fun resume() {
@@ -521,9 +624,10 @@ private class FakeSteps(private val calls: MutableList<String>) : WipeSteps {
     private suspend fun step(name: String) {
         calls += name
         if (name == suspendOn) gate.await()
-        if (name == failing) error("step failed")
+        if (name in failing) throw trouble
     }
 
+    override suspend fun begin() = earlierLeft
     override suspend fun stopRuntime() = step("stopRuntime")
     override suspend fun eraseKeys() = step("eraseKeys")
     override suspend fun eraseDatabase() = step("eraseDatabase")

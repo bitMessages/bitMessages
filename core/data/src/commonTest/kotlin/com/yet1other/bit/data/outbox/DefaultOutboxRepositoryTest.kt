@@ -70,7 +70,7 @@ class DefaultOutboxRepositoryTest {
     fun theItemsFollowTheMessagesAndThePeer() = runTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val dispatchers = AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher)
-        val daos = DatabaseDaos.create(AppDatabase((inMemoryDatabaseDriverFactory().create(null) as DriverResult.Ok).driver), dispatchers)
+        val daos = DatabaseDaos.create(AppDatabase((inMemoryDatabaseDriverFactory().create() as DriverResult.Ok).driver), dispatchers)
         val chat = daos.chats.ensurePrivateChat(peer.toBytes(), 1)
         DefaultOutboxRepository(daos.messages, messaging, control, dispatchers).items.test {
             assertEquals(emptyList(), awaitItem())
@@ -111,7 +111,7 @@ class DefaultOutboxRepositoryTest {
     fun aPhotoIsAPhotoWithAndWithoutACaption() = runTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val dispatchers = AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher)
-        val daos = DatabaseDaos.create(AppDatabase((inMemoryDatabaseDriverFactory().create(null) as DriverResult.Ok).driver), dispatchers)
+        val daos = DatabaseDaos.create(AppDatabase((inMemoryDatabaseDriverFactory().create() as DriverResult.Ok).driver), dispatchers)
         val chat = daos.chats.ensurePrivateChat(peer.toBytes(), 1)
         val album = listOf("the sea", "").mapIndexed { n, caption ->
             NewOwnPhoto(
@@ -136,7 +136,7 @@ class DefaultOutboxRepositoryTest {
     fun aFileIsThereWithItsNameUntilItsOfferArrivedOrWasTakenBack() = runTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val dispatchers = AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher)
-        val daos = DatabaseDaos.create(AppDatabase((inMemoryDatabaseDriverFactory().create(null) as DriverResult.Ok).driver), dispatchers)
+        val daos = DatabaseDaos.create(AppDatabase((inMemoryDatabaseDriverFactory().create() as DriverResult.Ok).driver), dispatchers)
         val chat = daos.chats.ensurePrivateChat(peer.toBytes(), 1)
         for ((n, caption) in listOf("read this", "", "").withIndex()) {
             daos.files.offer(
@@ -164,7 +164,7 @@ class DefaultOutboxRepositoryTest {
     fun sendAgainSaysWhatMessagingSaid() = runTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val dispatchers = AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher)
-        val daos = DatabaseDaos.create(AppDatabase((inMemoryDatabaseDriverFactory().create(null) as DriverResult.Ok).driver), dispatchers)
+        val daos = DatabaseDaos.create(AppDatabase((inMemoryDatabaseDriverFactory().create() as DriverResult.Ok).driver), dispatchers)
         val repository = DefaultOutboxRepository(daos.messages, messaging, control, dispatchers)
 
         assertEquals(SendAgainResult.Queued, repository.sendAgain(ChatId(4), MessageKey(id(1).toHex())))

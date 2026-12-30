@@ -34,7 +34,7 @@ object MessageStatus {
     const val SENT = "SENT"
     const val DELIVERED = "DELIVERED"
 
-    /** The peer's read mark reached it (schema 5). Never goes back. */
+    /** The peer's read mark reached it. Never goes back. */
     const val READ = "READ"
 
     /**
@@ -421,8 +421,8 @@ interface MessageDao {
     /** Outbox PENDING + the message's status (QUEUED or SENDING). */
     suspend fun markPending(messageId: ByteArray, status: String)
 
-    /** Outbox IN_FLIGHT with the packet id + message SENDING: written to a link, no hop ack yet (ADR-028). */
-    suspend fun markInFlight(messageId: ByteArray, packetId: Long)
+    /** Outbox IN_FLIGHT + message SENDING: written to a link, no hop ack yet (ADR-028). */
+    suspend fun markInFlight(messageId: ByteArray)
 
     /** Message SENT: the next phone acknowledged it (hop ack, ADR-028). The Outbox entry stays IN_FLIGHT. */
     suspend fun markSent(messageId: ByteArray)
@@ -814,9 +814,9 @@ internal class DefaultMessageDao(
         }
     }
 
-    override suspend fun markInFlight(messageId: ByteArray, packetId: Long) = withContext(dispatchers.io) {
+    override suspend fun markInFlight(messageId: ByteArray) = withContext(dispatchers.io) {
         database.transaction {
-            outbox.markInFlight(packetId, messageId)
+            outbox.markInFlight(messageId)
             messages.setStatus(MessageStatus.SENDING, messageOf(messageId))
         }
     }

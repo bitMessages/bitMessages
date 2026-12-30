@@ -68,7 +68,7 @@ class LaunchComponentTest {
         launch.openLink(link)
         assertTrue(roots.isEmpty())
 
-        launch.showApp(ready())
+        launch.show(ready())
         assertEquals(emptyList(), roots.single().links, "a link asked for before the wipe finished is gone")
         launch.openLink(link)
         assertEquals(listOf<AppLink>(link), roots.single().links)
@@ -82,7 +82,7 @@ class LaunchComponentTest {
         assertEquals(link, roots.single().startLink)
         assertEquals(emptyList(), roots.single().links)
 
-        launch.showApp(ready())
+        launch.show(ready())
         assertNull(roots.last().startLink, "the new root after a wipe starts without it")
         assertEquals(emptyList(), roots.last().links)
     }
@@ -90,7 +90,7 @@ class LaunchComponentTest {
     @Test
     fun aStartLinkIsGoneOnALaunchWithoutAGraph() {
         val launch = launch(Start.WipeUnfinished(wipeFactory), AppLink.Chat(ChatId(1)))
-        launch.showApp(ready())
+        launch.show(ready())
 
         assertNull(roots.single().startLink)
         assertEquals(emptyList(), roots.single().links)
@@ -120,7 +120,7 @@ class LaunchComponentTest {
     fun aFinishedRetryShowsANewRootInPlaceOfC11() {
         val launch = launch(Start.WipeUnfinished(wipeFactory))
 
-        launch.showApp(ready())
+        launch.show(ready())
 
         assertSame(roots.single(), assertIs<Child.Main>(launch.stack.value.active.instance).root)
         assertEquals(1, launch.stack.value.items.size, "no way back to C11")
@@ -131,7 +131,7 @@ class LaunchComponentTest {
         val launch = launch(ready())
         val old = roots.single()
 
-        launch.showApp(ready())
+        launch.show(ready())
 
         val new = assertIs<Child.Main>(launch.stack.value.active.instance).root
         assertNotSame<RootComponent>(old, new)
@@ -197,7 +197,7 @@ class LaunchComponentTest {
     @Test
     fun aWipeFinishedFromTheFailedScreenLeavesNothingOfTheOldState() {
         val old = savedApp("old")
-        val after = process(old, Start.WipeUnfinished(wipeFactory)) { it.showApp(ready()) }
+        val after = process(old, Start.WipeUnfinished(wipeFactory)) { it.show(ready()) }
         assertNull(roots.last().screens, "the new root starts with no saved state")
 
         process(after, ready())
@@ -208,7 +208,7 @@ class LaunchComponentTest {
     @Test
     fun afterAWipeFromTheFailedScreenTheNewAppIsSavedAndRestored() {
         val after = process(savedApp("old"), Start.WipeUnfinished(wipeFactory)) {
-            it.showApp(ready())
+            it.show(ready())
             roots.last().screens = "new"
         }
 
@@ -219,7 +219,7 @@ class LaunchComponentTest {
 
     @Test
     fun aLaterFailedResumeRestoresNoConfigurationThatNeedsAGraph() {
-        val after = process(savedApp("old"), Start.WipeUnfinished(wipeFactory)) { it.showApp(ready()) }
+        val after = process(savedApp("old"), Start.WipeUnfinished(wipeFactory)) { it.show(ready()) }
         val next = process(after, ready())
 
         for (saved in listOf(after, next)) {
@@ -253,7 +253,7 @@ class LaunchComponentTest {
     @Test
     fun aWipeOfARunningAppSavesOnlyTheNewRoot() {
         val after = process(savedApp("old"), ready()) {
-            it.showApp(ready())
+            it.show(ready())
             assertNull(roots.last().screens)
             roots.last().screens = "new"
         }

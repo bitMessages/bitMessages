@@ -16,7 +16,7 @@ test. A module, table or packet type appears only in the milestone that needs it
 | M8 | **Background.** Android FGS beyond the minimal service of M3 phase 2 (restarts), iOS background modes and restoration, `Locked` mode before first unlock, duty cycles, local notifications | — | Device matrix rows for background, locked, force-quit; battery budgets (§8.6) |
 | M9 | **Emergency wipe.** C11, hold 3 s, app shortcut / quick action, resume marker | `:core:wipe`, `:feature:wipe` | Wipe in < 3 s on the matrix devices; kill during wipe resumes; C1 shows no trace |
 | M10 | **Fast transfer** behind a flag: Wi-Fi Aware A-A and i-i, hotspot A-i; C13 after the technical test | `:feature:pairing` | 18 MB photo by fast transfer; BLE fallback; Android-iPhone Wi-Fi Aware stays off |
-| M11 | **Database encryption** (ADR-006): SQLCipher driver behind `DatabaseDriverFactory`, `sqlcipher_export` migration, remove `-lsqlite3` | — | header check test; migration kill test; `cipher_version` check on iOS |
+| M11 | **Database encryption** (ADR-006): SQLCipher behind `DatabaseDriverFactory`, no migration (test phones start anew), remove `-lsqlite3` | — | header check test; launch table and wipe tests; `cipher_version` check on iOS |
 | **Beta gate** | — | — | M1-M9 and M11 done; Blue Falcon on a published release; external crypto review; device matrix green; no counter in §9.3 "must be zero" above zero in a 1 h 8-phone run |
 | M12 (after beta) | **Relayed file transfer**: file chunks over 2+ hops with per-hop size limits; needs a new ADR (replaces the v1 rule of ADR-023) | — | sim: relays' mesh latency stays within budget while a file passes |
 

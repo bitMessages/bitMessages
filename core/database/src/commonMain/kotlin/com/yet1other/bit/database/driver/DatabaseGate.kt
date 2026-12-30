@@ -33,9 +33,9 @@ class DatabaseGate {
     val isSealed: Boolean get() = sealed.load()
 
     /** [factory]'s drivers behind this gate. A driver asked for after the seal is refused. */
-    fun wrap(factory: DatabaseDriverFactory): DatabaseDriverFactory = DatabaseDriverFactory { key ->
+    fun wrap(factory: DatabaseDriverFactory): DatabaseDriverFactory = DatabaseDriverFactory {
         if (isSealed) return@DatabaseDriverFactory DriverResult.Failed(sealedError())
-        when (val result = factory.create(key)) {
+        when (val result = factory.create()) {
             is DriverResult.Ok -> DriverResult.Ok(GatedDriver(result.driver))
             else -> result
         }

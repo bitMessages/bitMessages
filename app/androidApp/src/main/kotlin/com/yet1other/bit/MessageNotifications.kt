@@ -23,12 +23,12 @@ import com.yet1other.bit.notifications.RepliedNotifications
 import com.yet1other.bit.notifications.keptAfterReply
 import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.notification_messages_channel
+import com.yet1other.bit.ui.common.AppNotificationTexts
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.getString
 
 /**
@@ -56,13 +56,48 @@ internal class AndroidMessageNotifications(private val context: Context) : Messa
     private fun posted(chat: ChatId): Notification? =
         manager.activeNotifications.firstOrNull { it.id == NOTIFICATION_ID && it.tag == tag(chat) }?.notification
 
+    /** What the user reads for the channel in the system settings. */
+    private var channelName = ""
+
+    override suspend fun prepare() {
+        channelName = getString(Res.string.notification_messages_channel)
+    }
+
+    /** After [prepare]. One that is there already only gets its name, in the language of now. */
+    private fun createChannel() =
+        manager.createNotificationChannel(NotificationChannel(CHANNEL_ID, channelName, NotificationManager.IMPORTANCE_HIGH))
+
     override fun show(notification: MessageNotification, done: () -> Unit) {
         replied.shown(notification.chat)
-        // Blocking: one string of the app's own assets, as MeshService does. An existing channel only gets its name.
-        val channel = runBlocking { getString(Res.string.notification_messages_channel) }
-        manager.createNotificationChannel(NotificationChannel(CHANNEL_ID, channel, NotificationManager.IMPORTANCE_HIGH))
+        createChannel()
         manager.notify(tag(notification.chat), NOTIFICATION_ID, notification.build())
         done()
+    }
+
+    /**
+     * A reply to [chat] came while there is no app over the database: nobody stored it, and nobody knows the chat. So a notification of its own
+     * says "Not sent", without the name and the text, and the one that was answered is posted once more, or it would go on sending. That one comes
+     * first: it needs no text. Both stand when this returns.
+     */
+    suspend fun showReplyLost(chat: ChatId) {
+        posted(chat)?.let {
+            manager.notify(tag(chat), NOTIFICATION_ID, Notification.Builder.recoverBuilder(context, it).setOnlyAlertOnce(true).build())
+        }
+        prepare()
+        createChannel()
+        val title = AppNotificationTexts.notSent(kept = false)
+        val open = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        manager.notify(
+            REPLY_LOST_ID,
+            Notification.Builder(context, CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_notification_message)
+                .setContentTitle(title)
+                .setCategory(Notification.CATEGORY_ERROR)
+                .setLocalOnly(true)
+                .setAutoCancel(true)
+                .setContentIntent(PendingIntent.getActivity(context, REPLY_LOST_ID, open, PendingIntent.FLAG_IMMUTABLE))
+                .build(),
+        )
     }
 
     override fun clear(chat: ChatId) = replied.clear(chat)
@@ -149,6 +184,7 @@ internal class AndroidMessageNotifications(private val context: Context) : Messa
 
         /** [MeshService] has 1. */
         const val NOTIFICATION_ID = 2
+        const val REPLY_LOST_ID = 3
     }
 }
 

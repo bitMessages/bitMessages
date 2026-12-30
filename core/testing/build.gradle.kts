@@ -5,9 +5,6 @@ plugins {
 }
 
 kotlin {
-    targets.withType<org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget>().configureEach {
-        binaries.configureEach { linkerOpts("-lsqlite3") }
-    }
     sourceSets {
         commonMain.dependencies {
             api(projects.core.transport)

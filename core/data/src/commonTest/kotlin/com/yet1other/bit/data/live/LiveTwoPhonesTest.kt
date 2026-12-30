@@ -111,7 +111,7 @@ class LiveTwoPhonesTest {
     private suspend fun TestScope.phone(name: String, nickname: String, air: SimAir, seed: Long): Phone {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val dispatchers = AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher)
-        val disk = FailingDriver((inMemoryDatabaseDriverFactory().create(null) as DriverResult.Ok).driver)
+        val disk = FailingDriver((inMemoryDatabaseDriverFactory().create() as DriverResult.Ok).driver)
         val database = AppDatabase(disk)
         val daos = DatabaseDaos.create(database, dispatchers)
         val random = Random(seed).let { r -> RandomBytes { r.nextBytes(it) } }

@@ -68,7 +68,8 @@ fun <T> Flow<T>.readAgain(
 
 /**
  * Whether the database could not do what it was asked: no room, an I/O error, a lock, a damaged file. Not a statement that is wrong
- * itself (a constraint, a missing table, a misuse), nor any other exception.
+ * itself (a constraint, a missing table, a misuse), nor any other exception. SQLITE_NOTADB is not one either: SQLCipher says it for a wrong key, and
+ * a query that waits for a better answer would hide that for ever. The next launch then shows what is wrong (ADR-006).
  */
 fun Exception.isDatabaseRefusal(): Boolean = this !is CancellationException &&
     // SQLite ended the transaction itself, which it does after such an error only, and the driver's ROLLBACK then hid that error.
@@ -150,7 +151,7 @@ private const val ROLLED_BACK = "no transaction is active"
 
 private val REFUSALS = listOf(
     "SQLITE_FULL", "SQLITE_IOERR", "SQLITE_BUSY", "SQLITE_LOCKED", "SQLITE_READONLY", "SQLITE_CANTOPEN", "SQLITE_PERM", "SQLITE_NOMEM",
-    "SQLITE_CORRUPT", "SQLITE_NOTADB", "SQLITE_PROTOCOL", "SQLITE_INTERRUPT",
+    "SQLITE_CORRUPT", "SQLITE_PROTOCOL", "SQLITE_INTERRUPT",
 )
 
 /** In the messages of Android's and JDBC's exceptions. */

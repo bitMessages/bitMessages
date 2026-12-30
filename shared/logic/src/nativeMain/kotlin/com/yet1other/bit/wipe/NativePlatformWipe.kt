@@ -1,13 +1,17 @@
 package com.yet1other.bit.wipe
 
+import com.yet1other.bit.common.Log
+import com.yet1other.bit.database.driver.DatabaseKey
 import com.yet1other.bit.database.driver.deleteNativeDatabase
 import com.yet1other.bit.database.driver.nativeDatabaseExists
+import com.yet1other.bit.database.driver.nativeDatabaseFile
 import com.yet1other.bit.database.driver.nativeSavedToKeep
 import com.yet1other.bit.domain.audio.VoiceDrafts
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.Foundation.NSApplicationSupportDirectory
 import platform.Foundation.NSCachesDirectory
 import platform.Foundation.NSFileManager
+import platform.Foundation.NSLibraryDirectory
 import platform.Foundation.NSSearchPathForDirectoriesInDomains
 import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSUserDomainMask
@@ -21,7 +25,9 @@ internal class NativePlatformWipe : PlatformWipe {
 
     override fun databaseExists() = nativeDatabaseExists()
 
-    override fun savedToKeep() = nativeSavedToKeep()
+    override val databaseFile = nativeDatabaseFile()
+
+    override suspend fun savedToKeep(key: DatabaseKey) = nativeSavedToKeep(key)
 
     override fun deleteDatabase() = deleteNativeDatabase()
 
@@ -31,8 +37,18 @@ internal class NativePlatformWipe : PlatformWipe {
             caches = directory(NSCachesDirectory),
             temporary = NSTemporaryDirectory().trimEnd('/'),
         )
+        // Before the check, so a folder that stays does not save it.
+        eraseSavedScreens(directory(NSLibraryDirectory))
         val left = folders.count { !emptyOrGone(it) }
         check(left == 0) { "$left folders not emptied" }
+    }
+
+    /**
+     * What iOS saved of the screens: a launch that finishes a wipe does not restore it, but the one after it would, with the chats of the old
+     * identity in it. The folder is the system's. If it refuses, no try would ever help and the wipe would never finish, so that is only logged.
+     */
+    internal fun eraseSavedScreens(library: String) {
+        if (!emptyOrGone("$library/Saved Application State")) Log.w(TAG, "the saved state of the screens is not erased")
     }
 
     override suspend fun clearSystemTraces() {
@@ -49,6 +65,8 @@ internal class NativePlatformWipe : PlatformWipe {
     }
 
     companion object {
+        private const val TAG = "Wipe"
+
         /**
          * Architecture §6.6, step 4: what the app keeps under Application Support (media, partial and avatar from later
          * milestones; [VoiceDrafts.FOLDER], the folder core:audio writes the drafts to, ADR-040; the files of the chats, ADR-049, gone before the

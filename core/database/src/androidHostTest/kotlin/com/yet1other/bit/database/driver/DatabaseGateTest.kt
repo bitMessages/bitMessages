@@ -34,7 +34,7 @@ class DatabaseGateTest {
     @Test
     fun a_sealed_driver_writes_nothing_into_the_database_made_after_the_wipe() {
         val gate = DatabaseGate()
-        val old = (gate.wrap { DriverResult.Ok(JdbcSqliteDriver(url, Properties(), schema)) }.create(null) as DriverResult.Ok).driver
+        val old = (gate.wrap { DriverResult.Ok(JdbcSqliteDriver(url, Properties(), schema)) }.create() as DriverResult.Ok).driver
         old.execute(null, "CREATE TABLE note(text TEXT)", 0)
 
         gate.seal()
@@ -56,7 +56,7 @@ class DatabaseGateTest {
         val factory = gate.wrap { made++; DriverResult.Ok(JdbcSqliteDriver(url, Properties(), schema)) }
         gate.seal()
 
-        assertIs<DriverResult.Failed>(factory.create(null))
+        assertIs<DriverResult.Failed>(factory.create())
         assertEquals(0, made)
         assertFalse(file.exists())
     }
@@ -78,7 +78,7 @@ class DatabaseGateTest {
                 return app.cash.sqldelight.db.QueryResult.Value(0)
             }
         }
-        val driver = (gate.wrap { DriverResult.Ok(blocking) }.create(null) as DriverResult.Ok).driver
+        val driver = (gate.wrap { DriverResult.Ok(blocking) }.create() as DriverResult.Ok).driver
         val running = Thread { driver.execute(null, "SELECT 1", 0) }.apply { start() }
         entered.await()
 
