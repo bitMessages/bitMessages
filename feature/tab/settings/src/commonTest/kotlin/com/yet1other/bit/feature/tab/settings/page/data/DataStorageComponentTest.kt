@@ -11,11 +11,11 @@ import com.yet1other.bit.domain.settings.SettingsRepository
 import com.yet1other.bit.domain.settings.model.AboutInfo
 import com.yet1other.bit.domain.settings.model.LiveHistory
 import com.yet1other.bit.domain.settings.model.ThemeMode
-import com.yet1other.bit.domain.storage.FileDownloads
-import com.yet1other.bit.domain.storage.MediaKeeping
 import com.yet1other.bit.domain.storage.NotStoredException
-import com.yet1other.bit.domain.storage.StoredAmount
-import com.yet1other.bit.domain.storage.StoredKind
+import com.yet1other.bit.domain.storage.model.FileDownloads
+import com.yet1other.bit.domain.storage.model.MediaKeeping
+import com.yet1other.bit.domain.storage.model.StoredAmount
+import com.yet1other.bit.domain.storage.model.StoredKind
 import com.yet1other.bit.feature.tab.settings.FakeChats
 import com.yet1other.bit.feature.tab.settings.FakeStorage
 import com.yet1other.bit.feature.tab.settings.page.data.DataStorageComponent.Dialog

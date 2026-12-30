@@ -19,8 +19,8 @@ import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.domain.chat.model.ChatMessage
 import com.yet1other.bit.domain.chat.model.HistoryPlace
 import com.yet1other.bit.domain.chat.model.PhotoState
-import com.yet1other.bit.domain.storage.MediaKeeping
-import com.yet1other.bit.domain.storage.StoredKind
+import com.yet1other.bit.domain.storage.model.MediaKeeping
+import com.yet1other.bit.domain.storage.model.StoredKind
 import com.yet1other.bit.feature.tab.settings.page.data.DataStorageComponent
 import com.yet1other.bit.feature.tab.settings.page.data.storage.StorageComponent
 import dev.zacsweers.metro.createGraphFactory

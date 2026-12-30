@@ -7,9 +7,9 @@ import com.arkivanov.mvikotlin.core.store.StoreFactory
 import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.model.ChatId
-import com.yet1other.bit.domain.storage.ClearedContent
 import com.yet1other.bit.domain.storage.StorageRepository
-import com.yet1other.bit.domain.storage.StoredKind
+import com.yet1other.bit.domain.storage.model.ClearedContent
+import com.yet1other.bit.domain.storage.model.StoredKind
 import com.yet1other.bit.domain.storage.storing
 import com.yet1other.bit.feature.tab.settings.page.data.storage.store.StorageStore.Action
 import com.yet1other.bit.feature.tab.settings.page.data.storage.store.StorageStore.Intent

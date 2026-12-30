@@ -19,7 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.yet1other.bit.domain.storage.StoredKind
+import com.yet1other.bit.domain.storage.model.StoredKind
 import com.yet1other.bit.ui.common.rememberAppMotion
 
 /** The color of a kind in the bar and beside its name; null for texts and keys. */

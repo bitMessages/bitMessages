@@ -6,9 +6,9 @@ import com.arkivanov.essenty.lifecycle.resume
 import com.arkivanov.mvikotlin.core.utils.isAssertOnMainThreadEnabled
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.yet1other.bit.domain.chat.model.ChatId
-import com.yet1other.bit.domain.storage.ChatAmount
-import com.yet1other.bit.domain.storage.StoredAmount
-import com.yet1other.bit.domain.storage.StoredKind
+import com.yet1other.bit.domain.storage.model.ChatAmount
+import com.yet1other.bit.domain.storage.model.StoredAmount
+import com.yet1other.bit.domain.storage.model.StoredKind
 import com.yet1other.bit.feature.tab.settings.ChatTitle
 import com.yet1other.bit.feature.tab.settings.FakeChats
 import com.yet1other.bit.feature.tab.settings.FakeStorage

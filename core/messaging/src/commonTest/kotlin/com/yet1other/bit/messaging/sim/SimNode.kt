@@ -25,7 +25,7 @@ import com.yet1other.bit.domain.chat.model.SendResult
 import com.yet1other.bit.domain.group.model.CreateGroupResult
 import com.yet1other.bit.domain.outbox.SendAgainResult
 import com.yet1other.bit.domain.photo.Photo
-import com.yet1other.bit.domain.storage.FileDownloads
+import com.yet1other.bit.domain.storage.model.FileDownloads
 import com.yet1other.bit.media.file.DefaultFileStore
 import com.yet1other.bit.mesh.AnnounceGate
 import com.yet1other.bit.mesh.DefaultMeshRouter

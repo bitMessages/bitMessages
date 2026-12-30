@@ -42,7 +42,7 @@ import com.yet1other.bit.domain.outbox.SendAgainLimit
 import com.yet1other.bit.domain.outbox.SendAgainResult
 import com.yet1other.bit.domain.outbox.canSendAgain
 import com.yet1other.bit.domain.photo.Photo
-import com.yet1other.bit.domain.storage.FileDownloads
+import com.yet1other.bit.domain.storage.model.FileDownloads
 import com.yet1other.bit.media.file.FileStore
 import com.yet1other.bit.mesh.MeshCounters
 import com.yet1other.bit.mesh.MeshPeerDirectory

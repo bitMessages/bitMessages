@@ -55,11 +55,11 @@ import com.yet1other.bit.domain.settings.model.ColorPalette
 import com.yet1other.bit.domain.settings.model.LiveHistory
 import com.yet1other.bit.domain.settings.model.MessageTextSize
 import com.yet1other.bit.domain.settings.model.ThemeMode
-import com.yet1other.bit.domain.storage.ClearedContent
-import com.yet1other.bit.domain.storage.FileDownloads
-import com.yet1other.bit.domain.storage.MediaKeeping
 import com.yet1other.bit.domain.storage.NotStoredException
-import com.yet1other.bit.domain.storage.StoredKind
+import com.yet1other.bit.domain.storage.model.ClearedContent
+import com.yet1other.bit.domain.storage.model.FileDownloads
+import com.yet1other.bit.domain.storage.model.MediaKeeping
+import com.yet1other.bit.domain.storage.model.StoredKind
 import com.yet1other.bit.messaging.DeleteMessagesResult
 import com.yet1other.bit.messaging.EditTextResult
 import com.yet1other.bit.messaging.MeshRuntime

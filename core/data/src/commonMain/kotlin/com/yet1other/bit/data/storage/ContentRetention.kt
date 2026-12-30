@@ -8,8 +8,8 @@ import com.yet1other.bit.database.setting.SettingDao
 import com.yet1other.bit.database.storage.StorageDao
 import com.yet1other.bit.database.storage.model.ContentKind
 import com.yet1other.bit.database.storage.model.RemovedContent
-import com.yet1other.bit.domain.storage.ClearedContent
-import com.yet1other.bit.domain.storage.MediaKeeping
+import com.yet1other.bit.domain.storage.model.ClearedContent
+import com.yet1other.bit.domain.storage.model.MediaKeeping
 import com.yet1other.bit.media.file.FileStore
 import com.yet1other.bit.messaging.file.deleteLeft
 import dev.zacsweers.metro.Inject

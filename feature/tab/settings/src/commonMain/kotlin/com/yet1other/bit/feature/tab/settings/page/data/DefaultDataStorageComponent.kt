@@ -13,8 +13,8 @@ import com.arkivanov.mvikotlin.core.instancekeeper.getStore
 import com.arkivanov.mvikotlin.extensions.coroutines.labels
 import com.yet1other.bit.common.decompose.asValue
 import com.yet1other.bit.domain.settings.model.LiveHistory
-import com.yet1other.bit.domain.storage.FileDownloads
-import com.yet1other.bit.domain.storage.MediaKeeping
+import com.yet1other.bit.domain.storage.model.FileDownloads
+import com.yet1other.bit.domain.storage.model.MediaKeeping
 import com.yet1other.bit.feature.tab.settings.dialog.choice.ChoiceComponent
 import com.yet1other.bit.feature.tab.settings.dialog.choice.DefaultChoiceComponent
 import com.yet1other.bit.feature.tab.settings.page.data.DataStorageComponent.Dialog
