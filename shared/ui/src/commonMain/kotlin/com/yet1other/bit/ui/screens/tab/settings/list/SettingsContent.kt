@@ -71,7 +71,6 @@ import com.yet1other.bit.resources.ic_bluetooth
 import com.yet1other.bit.resources.ic_bookmark
 import com.yet1other.bit.resources.ic_delete_forever
 import com.yet1other.bit.resources.ic_edit
-import com.yet1other.bit.resources.ic_forum
 import com.yet1other.bit.resources.ic_info
 import com.yet1other.bit.resources.ic_lock
 import com.yet1other.bit.resources.ic_notifications
