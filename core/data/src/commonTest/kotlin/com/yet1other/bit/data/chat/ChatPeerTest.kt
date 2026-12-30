@@ -47,6 +47,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.flowOf
 
 /** The peer in a chat's row and header (ADR-055), over a real database, on the JVM and on iOS. */
 class ChatPeerTest {
@@ -236,5 +237,6 @@ private fun PeerId.bytes(): ByteArray = value.toBytes()
 
 private object QuietLive : LiveSource {
     override val events: Flow<LiveEvent> = emptyFlow()
+    override val overOthers = flowOf(0)
     override suspend fun broadcast(message: LiveOutgoing) = false
 }

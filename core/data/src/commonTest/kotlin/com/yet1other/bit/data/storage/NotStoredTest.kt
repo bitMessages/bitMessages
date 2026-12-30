@@ -91,6 +91,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.flowOf
 
 /** Every repository over a real database that refuses for a while: what the features see of it (`NotStoredException`). */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -130,6 +131,7 @@ class NotStoredTest {
 
     private object Air : LiveSource {
         override val events = MutableSharedFlow<LiveEvent>()
+        override val overOthers = flowOf(0)
         override suspend fun broadcast(message: LiveOutgoing) = true
     }
 

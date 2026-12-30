@@ -74,7 +74,8 @@ internal class DefaultLiveAreaRepository(
     /** The in-area count from the last [LiveEvent.AreaChanged] recorded: what Send and the screen go by. */
     private val inAreaNow = MutableStateFlow(0)
 
-    override val area: Flow<LiveArea> = inAreaNow.map(::LiveArea)
+    /** Beside the recording: what others pass on changes neither the header nor who counts as here. */
+    override val area: Flow<LiveArea> = combine(inAreaNow, source.overOthers, ::LiveArea).distinctUntilChanged()
 
     override suspend fun chat(): ChatId = stored { ChatId(live.ensureChat(wall.nowEpochMs())) }
 

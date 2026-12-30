@@ -43,6 +43,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.flow.flowOf
 
 /** The repositories over a real database that refuses writes for a while (a full disk) and then works, without a restart. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -54,6 +55,7 @@ class DatabaseFaultTest {
 
     private class Air : LiveSource {
         override val events = MutableSharedFlow<LiveEvent>(extraBufferCapacity = 16)
+        override val overOthers = flowOf(0)
         var sent = 0
         override suspend fun broadcast(message: LiveOutgoing): Boolean {
             sent++
