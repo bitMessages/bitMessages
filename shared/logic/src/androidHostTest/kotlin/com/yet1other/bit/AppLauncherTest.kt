@@ -6,31 +6,36 @@ import com.yet1other.bit.database.driver.DatabaseOpening
 import com.yet1other.bit.database.driver.DatabaseOpening.Reason
 import com.yet1other.bit.di.AppGraph
 import com.yet1other.bit.domain.wipe.WipeState
-import com.yet1other.bit.feature.root.launch.DatabaseClosedComponent.Why
 import com.yet1other.bit.feature.root.RootComponent
+import com.yet1other.bit.feature.root.launch.DatabaseClosedComponent.Why
 import com.yet1other.bit.wipe.DatabaseSwitch
 import com.yet1other.bit.wipe.DefaultWipeService
 import com.yet1other.bit.wipe.MemoryMarker
 import com.yet1other.bit.wipe.QuietRadio
 import com.yet1other.bit.wipe.RadioSwitch
+import com.yet1other.bit.wipe.StoreCalls
 import com.yet1other.bit.wipe.WipeSteps
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import java.util.concurrent.CountDownLatch
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
-import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.test.fail
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 
 /**
  * The launch gate of package A. Everything that can reach the database, the identity, Bluetooth or
@@ -42,6 +47,7 @@ class AppLauncherTest {
     private var answer: DatabaseOpening = DatabaseOpening.TryAgain
     private var onOpen: suspend () -> Unit = {}
     private var asked = 0
+    private var databaseExists = true
     private var graphs = 0
     private var stepRuns: suspend () -> Unit = {}
     private lateinit var service: DefaultWipeService
@@ -61,11 +67,13 @@ class AppLauncherTest {
             wipe = service,
             radios = RadioSwitch({ QuietRadio }, CoroutineScope(SupervisorJob() + Dispatchers.Default)),
             databases = DatabaseSwitch(),
+            keyCalls = StoreCalls(),
             open = {
                 asked++
                 onOpen()
                 answer
             },
+            databaseExists = { databaseExists },
             createGraph = { graphs++; unusedGraph() },
         )
     }
@@ -105,7 +113,6 @@ class AppLauncherTest {
         launcher.onOpened { opened += it }
         assertTrue(launcher.closed.opensLater)
         assertEquals(Why.NotNow, launcher.closed.launch.why)
-        assertNull(launcher.closed.launch.erase, "the data is fine")
 
         assertIs<AppStart.DatabaseClosed>(launcher.askAgain())
         assertEquals(2, asked)
@@ -126,8 +133,12 @@ class AppLauncherTest {
             asked = 0
             val launcher = launcher()
 
-            assertEquals(if (reason == Reason.PLAINTEXT) Why.OlderVersion else Why.Unreadable, launcher.closed.launch.why)
-            assertNotNull(launcher.closed.launch.erase)
+            val why = when (reason) {
+                Reason.PLAINTEXT -> Why.OlderVersion
+                Reason.DAMAGED_KEY -> Why.DamagedKey
+                Reason.NO_KEY, Reason.WRONG_KEY_OR_DAMAGED_FILE -> Why.Unreadable
+            }
+            assertEquals(why, launcher.closed.launch.why)
             launcher.askAgain()
             assertEquals(1, asked)
 
@@ -172,6 +183,33 @@ class AppLauncherTest {
         gate.complete(Unit)
     }
 
+    /** A store that blocks its thread, as KSafe does when the Keystore hangs. */
+    @Test
+    fun aStoreThatDoesNotAnswerIsNotGivenNowAndItsLateAnswerMakesNoGraph() = runTest {
+        val hangs = CountDownLatch(1)
+        val over = CompletableDeferred<Unit>()
+        onOpen = {
+            hangs.await()
+            over.complete(Unit)
+        }
+        answer = ready()
+        val launcher = launcher()
+        assertTrue(launcher.closed.opensLater)
+        val before = TimeSource.Monotonic.markNow()
+        assertIs<AppStart.DatabaseClosed>(launcher.askAgain())
+        assertTrue(before.elapsedNow() < 1.seconds, "the main thread waits only once for a store that hangs")
+
+        hangs.countDown()
+        over.await()
+        withContext(Dispatchers.Default) { delay(300) }
+        assertTrue(launcher.closed.opensLater)
+        assertEquals(0, graphs)
+
+        onOpen = {}
+        assertIs<AppStart.Ready>(launcher.tryAgain())
+        assertEquals(1, graphs)
+    }
+
     /** Apple goes on in the same process: a new graph, or the screen when the phone does not store a new key now. */
     @Test
     fun afterAWipeTheNextAppStartsWithNoScreensOfTheOldOne() = runTest {
@@ -181,14 +219,38 @@ class AppLauncherTest {
         launcher.onOpened { opened += it }
 
         answer = DatabaseOpening.TryAgain
+        databaseExists = false
         launcher.openAfterWipe()
         assertTrue(launcher.closed.opensLater)
+        assertEquals(Why.NotReady, launcher.closed.launch.why, "no messages are there to speak of")
 
         answer = ready()
         val start = assertIs<AppStart.Ready>(launcher.askAgain())
         assertFalse(start.launch.restoresState)
         assertEquals(2, opened.size)
         assertEquals(2, graphs)
+    }
+
+    /** Apple: "Try again" runs, C11 comes over it by the quick action, and the wipe is done before the try is. */
+    @Test
+    fun aTryThatOutlastsAWipeMakesNoSecondGraph() = runTest {
+        answer = DatabaseOpening.TryAgain
+        val launcher = launcher()
+        answer = ready()
+        val opened = CompletableDeferred<Unit>()
+        onOpen = { opened.complete(Unit) }
+
+        val old = async { launcher.tryAgain() }
+        testScheduler.runCurrent()
+        // The try has its answer, and before it gets the main thread the wipe finishes.
+        opened.await()
+        launcher.openAfterWipe()
+        val next = assertIs<AppStart.Ready>(launcher.start.value)
+
+        assertSame<AppStart>(next, old.await())
+        assertSame<AppStart>(next, launcher.start.value)
+        assertEquals(1, graphs)
+        assertFalse(next.launch.restoresState)
     }
 
     @Test

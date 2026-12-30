@@ -58,6 +58,22 @@ class DatabaseClosedContentTest {
     }
 
     @Test
+    fun withoutADatabaseNothingIsSaidAboutMessages() = test(Why.NotReady) {
+        onNodeWithText("can’t start right now", substring = true).assertIsDisplayed()
+        onNodeWithText("messages", substring = true).assertDoesNotExist()
+        onNodeWithText("Erase and start over").assertDoesNotExist()
+    }
+
+    @Test
+    fun aKeyThatDoesNotOpenAsksForARestartFirst() = test(Why.DamagedKey) {
+        onNodeWithText("Restart the phone first", substring = true).assertExists()
+        onNodeWithText("be recovered", substring = true).assertDoesNotExist()
+        onNodeWithText("Try again").performScrollTo().performClick()
+        onNodeWithText("Erase and start over").performScrollTo().performClick()
+        assertEquals(listOf("try", "erase"), clicks)
+    }
+
+    @Test
     fun anOldDatabaseSaysWhereItIsFrom() = test(Why.OlderVersion) {
         onNodeWithText("older test version", substring = true).assertExists()
         onNodeWithText("Erase and start over").assertExists()

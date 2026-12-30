@@ -28,12 +28,12 @@ internal class MessageActionReceiver : BroadcastReceiver() {
         val keyguard = context.getSystemService(KeyguardManager::class.java)
         ActionBroadcast(MainScope(), locked = { keyguard.isDeviceLocked }, finish = goAsync()::finish).answer(
             unlockLimit = if (intent.action == REPLY) REPLY_WAITS_FOR_UNLOCK else WAIT_FOR_UNLOCK,
-            refused = { done -> app.actions()?.refuseLocked(chat, reply = intent.action == REPLY, done) ?: done() },
+            refused = { done -> app.actions()?.refuseLocked(chat, reply = intent.action == REPLY, done) ?: app.notStored(intent, chat, done) },
             work = listOf(
                 { done ->
                     val actions = app.actions()
                     when {
-                        actions == null -> done()
+                        actions == null -> app.notStored(intent, chat, done)
                         intent.action == REPLY -> actions.reply(chat, upTo, text, done)
                         intent.action == MARK_READ -> actions.markRead(chat, upTo, done)
                         else -> done()
@@ -44,6 +44,12 @@ internal class MessageActionReceiver : BroadcastReceiver() {
                 { done -> app.meshService.startFromSystem(done) },
             ),
         )
+    }
+
+    /** Somebody typed a reply, so they hear that it is lost. */
+    private fun BitMessageApplication.notStored(intent: Intent, chat: ChatId, done: () -> Unit) {
+        if (intent.action == REPLY) messageNotifications.showReplyLost(chat)
+        done()
     }
 
     /** Null without a graph (a wipe that did not finish, a database that cannot be opened): there is nothing to act on. */

@@ -134,6 +134,7 @@ class WipeStepsTest {
     /** What the key store keeps on the disk; each process has its own [ProcessKeys] over it. */
     private val keyOnDisk = KeyOnDisk()
     private var keys = ProcessKeys(keyOnDisk)
+    private var keyCalls = StoreCalls()
 
     /** What `app.db` was encrypted with. The host has no SQLCipher, so [file] says what the real one would say of the key. */
     private var encryptedWith: ByteArray? = null
@@ -157,6 +158,10 @@ class WipeStepsTest {
     private var onRead: () -> Unit = {}
     private var onDelete: () -> Unit = {}
     private var onFiles: () -> Unit = {}
+    private var onStop: () -> Unit = {}
+    private var onTraces: () -> Unit = {}
+    private var filesErased = 0
+    private var tracesCleared = 0
     private val keep = keep(secrets)
 
     @AfterTest
@@ -401,12 +406,14 @@ class WipeStepsTest {
         // Makes the file.
         graph().savedMessages.chat()
         val wipe = wipe(keep)
+        // The start of this wipe could not clear it either.
+        marker.write(earlierLeft = true)
 
         assertEquals(false, withContext(Dispatchers.Default) { wipe.resumeIfMarked() })
         assertEquals(WipeState.Failed(WipeStep.StopRuntime), wipe.state.value)
         assertEquals(true, marker.exists())
         assertEquals(OLD_COPY, secrets.get(SavedKeep.ENTRY))
-        assertEquals(true, database.exists(), "nothing after the failed step ran")
+        assertEquals(false, database.exists(), "the steps after the failed one ran")
 
         store.refuse = { false }
         assertEquals(true, withContext(Dispatchers.Default) { wipe.resumeIfMarked() })
@@ -563,13 +570,17 @@ class WipeStepsTest {
         assertTrue(assertIs<AppStart.Ready>(normal).launch.restoresState)
     }
 
-    private fun launch(service: DefaultWipeService): AppStart = AppLauncher(
+    private fun launch(service: DefaultWipeService): AppStart = launcher(service).start.value
+
+    private fun launcher(service: DefaultWipeService) = AppLauncher(
         service,
         RadioSwitch({ QuietRadio }, CoroutineScope(SupervisorJob() + Dispatchers.Default)),
         databases,
+        keyCalls,
         open = { openDatabase(file, keys) },
+        databaseExists = database::exists,
         createGraph = { graph().also { it.savedRestore } },
-    ).start.value
+    )
 
     @Test
     fun killed_between_the_database_and_its_side_files_the_resumed_wipe_removes_them_and_leaves_the_copy() = runTest {
@@ -628,10 +639,7 @@ class WipeStepsTest {
             if (killed) assertEquals(true, withContext(Dispatchers.Default) { wipe(keep(secrets)).resumeIfMarked() })
 
             assertNothingRestored()
-            databases.seal()
-            databases.awaitIdle()
-            listOf("", "-wal", "-shm", "-journal").forEach { File(database.path + it).delete() }
-            databases.next()
+            startAnew()
         }
     }
 
@@ -651,6 +659,48 @@ class WipeStepsTest {
         store.refuse = { false }
         assertEquals(WipeState.Idle, hold(wipe))
         assertNothingRestored()
+    }
+
+    /**
+     * The store refuses at the first try, and the process ends after it: what is left is on the disk only. Without `app.db` nothing says at the next
+     * launch that the copy is not of this wipe, but the marker.
+     */
+    @Test
+    fun an_older_copy_is_known_after_a_kill_with_and_without_the_database() = runTest {
+        for (withDatabase in listOf(true, false)) {
+            notesToKeep()
+            secrets.put(SavedKeep.ENTRY, OLD_COPY)
+            val refusing = TroubledStore(secrets).also { it.refuse = { true } }
+            onDelete = { if (withDatabase) error("killed") }
+            assertIs<WipeState.Failed>(hold(newWipe(steps(keep(refusing)))))
+            if (withDatabase) database.writeText("not a database, ".repeat(64))
+            assertEquals(withDatabase, database.exists())
+            assertEquals(OLD_COPY, secrets.get(SavedKeep.ENTRY))
+
+            onDelete = {}
+            // Still refused: the wipe must not finish over the old copy.
+            assertEquals(false, withContext(Dispatchers.Default) { newWipe(steps(keep(refusing))).resumeIfMarked() })
+            assertEquals(true, withContext(Dispatchers.Default) { newWipe(steps(keep(secrets))).resumeIfMarked() })
+
+            assertNothingRestored()
+            startAnew()
+        }
+    }
+
+    /** Once the old copy went, the marker says so before the new one is made: a kill right after that costs no notes. */
+    @Test
+    fun a_copy_made_after_the_older_one_was_cleared_stays_after_a_kill() = runTest {
+        notesToKeep()
+        secrets.put(SavedKeep.ENTRY, OLD_COPY)
+        var refusals = 1
+        val once = TroubledStore(secrets).also { it.refuse = { refusals-- > 0 } }
+        onFiles = { error("killed") }
+
+        assertEquals(WipeState.Failed(WipeStep.Files), hold(newWipe(steps(keep(once)))))
+        onFiles = {}
+        assertEquals(true, withContext(Dispatchers.Default) { newWipe(steps(keep(secrets))).resumeIfMarked() })
+
+        assertRestored("Gate code 4417")
     }
 
     private fun TestScope.newWipe(steps: WipeSteps) =
@@ -674,33 +724,167 @@ class WipeStepsTest {
         assertRestored("Gate code 4417")
     }
 
+    /** Whoever wipes has to hand over the phone: the notes that could be kept are worth less than the wipe. */
     @Test
-    fun a_key_store_that_never_answers_does_not_hold_the_wipe_up() = runTest {
-        notesToKeep()
-        keys.hangs = true
-        val wipe = wipe(keep)
-
-        val ended = withContext(Dispatchers.Default) { withTimeoutOrNull(AppWipeSteps.KEY_WAIT_MILLIS * 3) { wipe.resumeIfMarked() } }
-
-        assertEquals(false, ended)
-        assertEquals(WipeState.Failed(WipeStep.StopRuntime), wipe.state.value)
-    }
-
-    /** It says nothing about the key, so what the user wants to keep must not go with it. */
-    @Test
-    fun a_key_store_that_does_not_answer_fails_the_first_step_and_the_next_try_keeps_the_notes() = runTest {
+    fun a_key_store_that_refuses_costs_the_notes_and_not_the_wipe() = runTest {
         notesToKeep()
         keys.unavailable = true
-        val wipe = wipe(keep)
 
-        assertEquals(false, withContext(Dispatchers.Default) { wipe.resumeIfMarked() })
-        assertEquals(WipeState.Failed(WipeStep.StopRuntime), wipe.state.value)
-        assertTrue(marker.exists())
-        assertTrue(database.exists())
+        assertEquals(true, withContext(Dispatchers.Default) { wipe(keep).resumeIfMarked() })
+
+        assertFalse(database.exists())
+        assertNull(secrets.get(SavedKeep.ENTRY))
+        assertNull(keyOnDisk.key)
+    }
+
+    @Test
+    fun a_key_store_that_refuses_leaves_the_copy_that_this_wipe_made_before() = runTest {
+        notesToKeep()
+        secrets.put(SavedKeep.ENTRY, SavedKeep.encode(listOf(SavedItem("Made before the kill", from = null))))
+        keys.unavailable = true
+
+        assertEquals(true, withContext(Dispatchers.Default) { wipe(keep).resumeIfMarked() })
 
         keys.unavailable = false
-        assertEquals(true, withContext(Dispatchers.Default) { wipe.resumeIfMarked() })
-        assertRestored("Gate code 4417")
+        assertRestored("Made before the kill")
+    }
+
+    /** It answers neither the read nor the erase. What it was asked comes through later, as on a phone that was only stuck. */
+    @Test
+    fun a_silent_key_store_saves_nothing_else_and_a_later_try_finishes_the_wipe() = runTest {
+        val before = graph()
+        keptFile(before)
+        val old = notesToKeep()
+        val silence = CountDownLatch(1).also { keys.silence = it }
+        val wipe = wipe(keep, FileSwitch(fileDisk).also { it.attach(before.fileStore) })
+
+        assertIs<AppStart.WipeUnfinished>(withContext(Dispatchers.Default) { withTimeout(30_000) { launch(wipe) } })
+
+        assertEquals(WipeState.Failed(WipeStep.Keys), wipe.state.value)
+        assertTrue(marker.exists())
+        assertFalse(database.exists())
+        assertFilesGone()
+        assertEquals(1, filesErased)
+        assertEquals(1, tracesCleared)
+        assertEquals(KeyVaultResult.Absent, DefaultKeyVault(secrets).identity())
+        assertFailsWith<CancellationException> { before.settingsRepository.setTheme(ThemeMode.Light) }
+        assertFalse(database.exists(), "the wiped graph makes no new one")
+
+        keys.silence = null
+        silence.countDown()
+        assertIs<AppStart.Ready>(withContext(Dispatchers.Default) { launch(wipe) })
+        assertFalse(marker.exists())
+        val new = keyOnDisk.key
+        assertFalse(old.contentEquals(new))
+        withContext(Dispatchers.Default) { delay(300) }
+        assertTrue(new.contentEquals(keyOnDisk.key), "no late erase takes the key of the new identity")
+    }
+
+    /** The same for the store of the identity, which the copy of Saved messages needs too. */
+    @Test
+    fun a_silent_store_of_the_identity_does_not_save_the_key_or_the_database() = runTest {
+        notesToKeep()
+        val silence = CountDownLatch(1)
+        val silent = object : SecretStore {
+            override suspend fun get(key: String): String? = null.also { silence.await() }
+            override suspend fun put(key: String, value: String) = silence.await()
+        }
+        val wipe = wipe(steps(keep(silent), store = silent))
+
+        assertEquals(false, withContext(Dispatchers.Default) { withTimeout(30_000) { wipe.resumeIfMarked() } })
+
+        assertEquals(WipeState.Failed(WipeStep.StopRuntime), wipe.state.value)
+        assertFalse(database.exists())
+        assertNull(keyOnDisk.key)
+        assertEquals(1, filesErased)
+        silence.countDown()
+    }
+
+    /** The launch hangs in the store, and the user holds C11 over it. The key goes at once, and what the launch still makes goes with the next try. */
+    @Test
+    fun a_launch_that_hangs_does_not_keep_the_key_from_the_wipe_and_leaves_none_behind() = runTest {
+        val making = CountDownLatch(1).also { keys.beforeMake = it }
+        val wipe = newWipe(steps(keep))
+        val launcher = launcher(wipe)
+        assertTrue(assertIs<AppStart.DatabaseClosed>(launcher.start.value).opensLater)
+        keyOnDisk.key = ByteArray(DatabaseKey.SIZE)
+
+        assertEquals(WipeState.Failed(WipeStep.Keys), hold(wipe))
+        assertNull(keyOnDisk.key, "erased beside the call that hangs")
+        assertEquals(1, filesErased)
+
+        making.countDown()
+        assertEquals(WipeState.Idle, hold(wipe))
+        assertNull(keyOnDisk.key, "the late key is gone")
+        assertIs<AppStart.DatabaseClosed>(launcher.start.value, "and made no graph")
+        assertFalse(database.exists())
+    }
+
+    /** ADR-006 §5: a key that is really damaged is told after three reads, which on a slow phone is later than the wipe waits. */
+    @Test
+    fun a_damaged_key_that_is_told_too_late_does_not_fail_the_wipe() = runTest {
+        notesToKeep()
+        keys.damaged = true
+        keys.slowRead = AppWipeSteps.KEY_WAIT_MILLIS + 100
+
+        assertEquals(true, withContext(Dispatchers.Default) { wipe(keep).resumeIfMarked() })
+
+        assertFalse(database.exists())
+        assertNull(keyOnDisk.key)
+    }
+
+    @Test
+    fun whatever_part_fails_the_others_are_erased_and_the_next_try_finishes() = runTest {
+        val troubles = listOf<Triple<WipeStep, () -> Unit, () -> Unit>>(
+            Triple(WipeStep.StopRuntime, { onStop = { error("refused") } }, { onStop = {} }),
+            Triple(WipeStep.Keys, { keys.eraseFails = true }, { keys.eraseFails = false }),
+            Triple(WipeStep.Database, { onDelete = { error("refused") } }, { onDelete = {} }),
+            Triple(WipeStep.Files, { onFiles = { error("refused") } }, { onFiles = {} }),
+            Triple(WipeStep.SystemTraces, { onTraces = { error("refused") } }, { onTraces = {} }),
+        )
+        for ((step, fail, mend) in troubles) {
+            val old = notesToKeep()
+            val before = graph()
+            // Its database is open, as in an app that runs.
+            before.settingsRepository.setTheme(ThemeMode.Dark)
+            filesErased = 0
+            tracesCleared = 0
+            fail()
+            val wipe = wipe(keep)
+
+            assertEquals(false, withContext(Dispatchers.Default) { wipe.resumeIfMarked() }, "$step")
+
+            assertEquals(WipeState.Failed(step), wipe.state.value)
+            assertTrue(marker.exists(), "$step")
+            assertFalse(database.exists(), "$step")
+            assertEquals(KeyVaultResult.Absent, DefaultKeyVault(secrets).identity(), "$step")
+            if (step != WipeStep.Keys) assertNull(keyOnDisk.key, "$step")
+            assertEquals(1, filesErased, "$step")
+            assertEquals(1, tracesCleared, "$step")
+            assertFailsWith<CancellationException>("$step") { before.settingsRepository.setTheme(ThemeMode.Light) }
+
+            mend()
+            assertEquals(true, withContext(Dispatchers.Default) { wipe.resumeIfMarked() }, "$step")
+            assertFalse(marker.exists(), "$step")
+            assertNull(keyOnDisk.key, "$step")
+            assertRestored("Gate code 4417")
+            assertFalse(old.contentEquals(keyOnDisk.key), "$step")
+            startAnew()
+        }
+    }
+
+    /** A full disk: the old copy can only be cleared once the database is gone. The process ends before the next try could do it. */
+    @Test
+    fun an_older_copy_goes_as_soon_as_the_disk_has_room_and_does_not_come_back_after_a_kill() = runTest {
+        notesToKeep()
+        secrets.put(SavedKeep.ENTRY, OLD_COPY)
+        val store = TroubledStore(secrets).also { it.refuse = { database.exists() } }
+
+        assertEquals(WipeState.Failed(WipeStep.StopRuntime), hold(newWipe(steps(keep(store)))))
+
+        assertEquals("", secrets.get(SavedKeep.ENTRY))
+        assertEquals(true, withContext(Dispatchers.Default) { wipe(keep(secrets)).resumeIfMarked() })
+        assertNothingRestored()
     }
 
     /** The store on a full disk: its platform key is gone, but it still knows the old key, in memory too. Nothing may be made with that one. */
@@ -712,7 +896,7 @@ class WipeStepsTest {
 
         assertIs<AppStart.WipeUnfinished>(withContext(Dispatchers.Default) { launch(wipe) }, "nothing opens a database before the erase went through")
         assertEquals(WipeState.Failed(WipeStep.Keys), wipe.state.value)
-        assertTrue(database.exists())
+        assertFalse(database.exists())
 
         keys.eraseFails = false
         assertIs<AppStart.Ready>(withContext(Dispatchers.Default) { launch(wipe) })
@@ -732,6 +916,7 @@ class WipeStepsTest {
             assertEquals(false, withContext(Dispatchers.Default) { killed.resumeIfMarked() }, "$step")
 
             keys = ProcessKeys(keyOnDisk)
+            keyCalls = StoreCalls()
             databases.next()
             val next = DefaultWipeService(marker, steps(keep(secrets)), backgroundScope, MonotonicClock { testScheduler.currentTime }) {}
             assertIs<AppStart.Ready>(withContext(Dispatchers.Default) { launch(next) }, "$step")
@@ -741,12 +926,16 @@ class WipeStepsTest {
             assertFalse(old.contentEquals(keyOnDisk.key), "$step")
             assertFalse(old.contentEquals(encryptedWith), "$step")
             assertRestored("Gate code 4417")
-            // The next round starts anew.
-            databases.seal()
-            databases.awaitIdle()
-            listOf("", "-wal", "-shm", "-journal").forEach { File(database.path + it).delete() }
-            databases.next()
+            startAnew()
         }
+    }
+
+    /** For the next round of a test: no database, and nothing over the old one. */
+    private suspend fun startAnew() {
+        databases.seal()
+        databases.awaitIdle()
+        listOf("", "-wal", "-shm", "-journal").forEach { File(database.path + it).delete() }
+        databases.next()
     }
 
     private fun WipeSteps.endAfter(last: WipeStep): WipeSteps {
@@ -904,8 +1093,10 @@ class WipeStepsTest {
         SavedKeep(store, CoroutineScope(SupervisorJob() + Dispatchers.Default), wipePending = marker::exists)
 
     /** A wipe that a kill interrupted after the marker. */
-    private fun TestScope.wipe(keep: SavedKeep, files: FileSwitch = FileSwitch(fileDisk)) =
-        DefaultWipeService(marker.also { it.write() }, steps(keep, files), backgroundScope, MonotonicClock { testScheduler.currentTime }) {}
+    private fun TestScope.wipe(keep: SavedKeep, files: FileSwitch = FileSwitch(fileDisk)) = wipe(steps(keep, files))
+
+    private fun TestScope.wipe(steps: WipeSteps) =
+        DefaultWipeService(marker.also { it.write() }, steps, backgroundScope, MonotonicClock { testScheduler.currentTime }) {}
 
     /** The launch after the wipe: no copy, no notes, and the switch at its default. */
     private suspend fun assertNothingRestored() {
@@ -933,14 +1124,16 @@ class WipeStepsTest {
 
     private suspend fun savedTexts(graph: WipeTestGraph) = saved(graph).first().map { it.text }
 
-    private fun steps(keep: SavedKeep = this.keep, files: FileSwitch = FileSwitch(fileDisk)) = AppWipeSteps(
-        secrets,
+    private fun steps(keep: SavedKeep = this.keep, files: FileSwitch = FileSwitch(fileDisk), store: SecretStore = secrets) = AppWipeSteps(
+        store,
         keys,
+        keyCalls,
         RadioSwitch({ QuietRadio }, CoroutineScope(SupervisorJob() + Dispatchers.Default)),
         databases,
         keep,
+        marker,
         object : PlatformWipe {
-            override fun stopService() = Unit
+            override fun stopService() = onStop()
             override fun databaseExists() = database.exists()
             override val databaseFile = file
             // As androidSavedToKeep, which needs an Android Context: read-only, and the app's own statements.
@@ -964,8 +1157,14 @@ class WipeStepsTest {
                 onDelete()
                 listOf("-wal", "-shm", "-journal").forEach { File(database.path + it).delete() }
             }
-            override fun deleteFiles() = onFiles()
-            override suspend fun clearSystemTraces() = Unit
+            override fun deleteFiles() {
+                filesErased++
+                onFiles()
+            }
+            override suspend fun clearSystemTraces() {
+                tracesCleared++
+                onTraces()
+            }
         },
         AudioSwitch(),
         files,
@@ -1044,15 +1243,26 @@ internal class ProcessKeys(private val disk: KeyOnDisk) : DatabaseKeyStore {
     @Volatile var given: ByteArray? = null
     @Volatile var unavailable = false
     @Volatile var damaged = false
-    @Volatile var hangs = false
+
+    /** While it is there every call blocks its thread until it opens, as KSafe does when the Keystore hangs. */
+    @Volatile var silence: CountDownLatch? = null
+
+    /** Blocks between the read and the new key. */
+    @Volatile var beforeMake: CountDownLatch? = null
+    @Volatile var slowRead = 0L
 
     /** How many reads are still refused. */
     @Volatile var refusals = 0
     @Volatile var eraseFails = false
     private val random = SecureRandom()
 
-    override suspend fun read(): DatabaseKeyState = when {
-        hangs -> awaitCancellation()
+    override suspend fun read(): DatabaseKeyState {
+        silence?.await()
+        Thread.sleep(slowRead)
+        return answer()
+    }
+
+    private fun answer(): DatabaseKeyState = when {
         refusals > 0 -> DatabaseKeyState.Unavailable.also { refusals-- }
         unavailable -> DatabaseKeyState.Unavailable
         damaged -> DatabaseKeyState.Damaged
@@ -1060,6 +1270,7 @@ internal class ProcessKeys(private val disk: KeyOnDisk) : DatabaseKeyStore {
     }
 
     override suspend fun readOrMake(): DatabaseKeyState {
+        beforeMake?.await()
         if (!unavailable && memory == null) memory = ByteArray(DatabaseKey.SIZE).also(random::nextBytes).also { disk.key = it }
         return read()
     }
@@ -1067,6 +1278,7 @@ internal class ProcessKeys(private val disk: KeyOnDisk) : DatabaseKeyStore {
     suspend fun make(): ByteArray = assertIs<DatabaseKeyState.Present>(readOrMake()).key
 
     override suspend fun erase() {
+        silence?.await()
         if (eraseFails) throw KeyNotErased(platformKeyLeft = false, IOException("no space left"))
         memory = null
         disk.key = null
@@ -1117,13 +1329,14 @@ private class TroubledStore(private val store: SecretStore) : SecretStore {
 }
 
 internal class MemoryMarker : WipeMarker {
-    private var present = false
-    override fun exists() = present
-    override fun write() {
-        present = true
+    private var written: Boolean? = null
+    override fun exists() = written != null
+    override fun earlierLeft() = written
+    override fun write(earlierLeft: Boolean) {
+        written = earlierLeft
     }
     override fun delete() {
-        present = false
+        written = null
     }
 }
 

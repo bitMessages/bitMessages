@@ -9,6 +9,7 @@ import com.arkivanov.decompose.value.Value
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.resume
 import com.arkivanov.essenty.lifecycle.stop
+import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.settings.Appearance
 import com.yet1other.bit.domain.settings.ThemeMode
 import com.yet1other.bit.domain.wipe.WipeState
@@ -58,14 +59,17 @@ class DatabaseClosedLaunchTest {
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun closed(why: Why): Start.DatabaseClosed = Start.DatabaseClosed(why, wipes.takeIf { why != Why.NotNow }) {
+    private fun closed(why: Why): Start.DatabaseClosed = Start.DatabaseClosed(why, wipes) {
         tries++
         answer()
     }
 
     private fun ready() = Start.Ready({ context, _ -> Root(context) }, MutableStateFlow(WipeState.Idle))
 
-    private fun launch(start: Start) = launchComponent(DefaultComponentContext(lifecycle), start)
+    private fun launch(start: Start, link: AppLink? = null) = launchComponent(DefaultComponentContext(lifecycle), start, link)
+
+    private fun ready(restoresState: Boolean, links: MutableList<AppLink?>) =
+        Start.Ready({ context, link -> Root(context).also { links += link } }, MutableStateFlow(WipeState.Idle), restoresState)
 
     private val LaunchComponent.shown get() = stack.value.active.instance
     private val LaunchComponent.closed get() = assertIs<Child.DatabaseClosed>(shown).component
@@ -77,7 +81,7 @@ class DatabaseClosedLaunchTest {
         for (why in Why.entries) {
             val launch = launch(closed(why))
             assertEquals(why, launch.closed.model.value.why)
-            assertEquals(why != Why.NotNow, launch.closed.model.value.canErase)
+            assertEquals(why != Why.NotNow && why != Why.NotReady, launch.closed.model.value.canErase)
             assertEquals(1, launch.stack.value.items.size)
         }
     }
@@ -176,6 +180,7 @@ class DatabaseClosedLaunchTest {
     fun whatNobodyCanReadIsNotAskedForByItself() = test {
         launch(closed(Why.Unreadable))
         launch(closed(Why.OlderVersion))
+        launch(closed(Why.DamagedKey))
         lifecycle.resume()
         testScheduler.runCurrent()
 
@@ -204,15 +209,70 @@ class DatabaseClosedLaunchTest {
     }
 
     @Test
-    fun nothingErasesWhatIsFine() = test {
-        val launch = launch(closed(Why.NotNow))
-        answer = { closed(Why.NotNow) }
-        lifecycle.resume()
+    fun theScreenOffersNoEraseOfWhatIsFineButTheShortcutOpensIt() = test {
+        for (why in listOf(Why.NotNow, Why.NotReady)) {
+            val launch = launch(closed(why))
+            answer = { closed(why) }
+            lifecycle.resume()
 
-        launch.closed.onEraseClicked()
+            launch.closed.onEraseClicked()
+            assertIs<Child.DatabaseClosed>(launch.shown)
+
+            launch.openWipe()
+            assertIs<Child.Erase>(launch.shown)
+            wipeOutput(WipeComponent.Output.Close)
+            assertIs<Child.DatabaseClosed>(launch.shown)
+        }
+    }
+
+    /** A try that ran goes through while somebody is about to erase. */
+    @Test
+    fun theWipeStaysInFrontWhenTheDatabaseOpensUnderIt() = test {
+        val launch = launch(closed(Why.NotNow))
+        launch.openWipe()
+        val erase = launch.shown
+
+        launch.show(closed(Why.Unreadable))
+        assertSame(erase, launch.shown)
+        assertEquals(2, launch.stack.value.items.size)
+
+        launch.show(ready())
+        assertEquals(1, assertIs<Root>(assertIs<Child.Main>(launch.shown).root).wipesOpened)
+    }
+
+    @Test
+    fun afterAWipeTheNewAppOpensNoSecondOne() = test {
+        val launch = launch(closed(Why.NotNow))
         launch.openWipe()
 
-        assertIs<Child.DatabaseClosed>(launch.shown)
+        launch.show(Start.Ready({ context, _ -> Root(context) }, MutableStateFlow(WipeState.Idle), restoresState = false))
+
+        assertEquals(0, assertIs<Root>(assertIs<Child.Main>(launch.shown).root).wipesOpened)
+    }
+
+    /** A tap on a notification while the database is closed: the chat opens with the app, the last one that was asked for. */
+    @Test
+    fun theNewestLinkWaitsForTheFirstApp() = test {
+        val links = mutableListOf<AppLink?>()
+        val launch = launch(closed(Why.NotNow), AppLink.Chat(ChatId(1)))
+        launch.show(closed(Why.DamagedKey))
+        launch.show(ready(restoresState = true, links))
+        launch.show(ready(restoresState = true, links))
+        assertEquals(listOf<AppLink?>(AppLink.Chat(ChatId(1)), null), links, "for the first one only")
+
+        links.clear()
+        val other = launch(closed(Why.NotNow), AppLink.Chat(ChatId(1)))
+        other.openLink(AppLink.Chat(ChatId(2)))
+        other.show(ready(restoresState = true, links))
+        assertEquals(listOf<AppLink?>(AppLink.Chat(ChatId(2))), links)
+    }
+
+    @Test
+    fun aLinkFromBeforeAWipeIsGone() = test {
+        val links = mutableListOf<AppLink?>()
+        val launch = launch(closed(Why.Unreadable), AppLink.Chat(ChatId(1)))
+        launch.show(ready(restoresState = false, links))
+        assertEquals(listOf<AppLink?>(null), links)
     }
 
     /** The user's try and one that the system caused end with the same app. */
@@ -229,13 +289,16 @@ class DatabaseClosedLaunchTest {
     }
 
     private class Root(context: ComponentContext) : RootComponent, ComponentContext by context {
+        var wipesOpened = 0
         override val stack: Value<ChildStack<*, RootComponent.Child>> =
             MutableValue(ChildStack(configuration = Unit, instance = RootComponent.Child.Waiting(blocked = false)))
         override val theme: Value<ThemeMode> = MutableValue(ThemeMode.System)
         override val appearance: Value<Appearance> = MutableValue(Appearance())
         override val wipeSlot: Value<ChildSlot<*, WipeComponent>> = MutableValue(ChildSlot<Unit, WipeComponent>())
         override fun onBackClicked() = Unit
-        override fun openWipe() = Unit
+        override fun openWipe() {
+            wipesOpened++
+        }
         override fun openLink(link: AppLink) = Unit
     }
 }

@@ -25,7 +25,11 @@ import com.yet1other.bit.feature.root.launch.DatabaseClosedComponent.Why
 import com.yet1other.bit.feature.root.launch.PreviewDatabaseClosedComponent
 import com.yet1other.bit.resources.AppTheme
 import com.yet1other.bit.resources.Res
+import com.yet1other.bit.resources.database_damaged_body
+import com.yet1other.bit.resources.database_damaged_title
 import com.yet1other.bit.resources.database_erase
+import com.yet1other.bit.resources.database_not_ready_body
+import com.yet1other.bit.resources.database_not_ready_title
 import com.yet1other.bit.resources.database_now_body
 import com.yet1other.bit.resources.database_now_title
 import com.yet1other.bit.resources.database_older_body
@@ -46,18 +50,26 @@ import org.jetbrains.compose.resources.stringResource
 fun DatabaseClosedContent(component: DatabaseClosedComponent, modifier: Modifier = Modifier) {
     val model by component.model.subscribeAsState()
     val colors = MaterialTheme.colorScheme
-    val notNow = model.why == Why.NotNow
     LaunchMessage(
-        icon = painterResource(if (notNow) Res.drawable.ic_lock else Res.drawable.ic_error),
-        title = stringResource(if (notNow) Res.string.database_now_title else Res.string.database_unreadable_title),
+        icon = painterResource(if (model.why.passes) Res.drawable.ic_lock else Res.drawable.ic_error),
+        title = stringResource(
+            when (model.why) {
+                Why.NotNow -> Res.string.database_now_title
+                Why.NotReady -> Res.string.database_not_ready_title
+                Why.DamagedKey -> Res.string.database_damaged_title
+                Why.Unreadable, Why.OlderVersion -> Res.string.database_unreadable_title
+            },
+        ),
         body = stringResource(
             when (model.why) {
                 Why.NotNow -> Res.string.database_now_body
+                Why.NotReady -> Res.string.database_not_ready_body
+                Why.DamagedKey -> Res.string.database_damaged_body
                 Why.Unreadable -> Res.string.database_unreadable_body
                 Why.OlderVersion -> Res.string.database_older_body
             },
         ),
-        container = if (notNow) colors.primaryContainer else colors.errorContainer,
+        container = if (model.why.passes) colors.primaryContainer else colors.errorContainer,
         modifier = modifier,
     ) {
         Column(
@@ -105,6 +117,30 @@ private fun NotNowTryingPreview() = ClosedPreview(Why.NotNow, trying = true)
 @Preview(widthDp = 320, heightDp = 568, fontScale = 2f)
 @Composable
 private fun NotNowLargeTextPreview() = ClosedPreview(Why.NotNow)
+
+@Preview
+@Composable
+private fun NotReadyPreview() = ClosedPreview(Why.NotReady)
+
+@Preview
+@Composable
+private fun NotReadyDarkPreview() = ClosedPreview(Why.NotReady, dark = true)
+
+@Preview(widthDp = 320, heightDp = 568, fontScale = 2f)
+@Composable
+private fun NotReadyLargeTextPreview() = ClosedPreview(Why.NotReady)
+
+@Preview
+@Composable
+private fun DamagedKeyPreview() = ClosedPreview(Why.DamagedKey)
+
+@Preview
+@Composable
+private fun DamagedKeyDarkPreview() = ClosedPreview(Why.DamagedKey, dark = true)
+
+@Preview(widthDp = 320, heightDp = 568, fontScale = 2f)
+@Composable
+private fun DamagedKeyLargeTextPreview() = ClosedPreview(Why.DamagedKey)
 
 @Preview
 @Composable

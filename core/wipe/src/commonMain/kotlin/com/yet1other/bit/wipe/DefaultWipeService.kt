@@ -123,8 +123,8 @@ class DefaultWipeService(
 
     /**
      * At launch, before the vault or the database opens: true when an unfinished wipe was found and has now finished,
-     * so the app starts with nothing (C1). When a step fails again, the state stays [WipeState.Failed] and the app
-     * shows the wipe screen so the user can hold again.
+     * so the app starts with nothing (C1). When a step fails again, the others ran all the same, the state stays
+     * [WipeState.Failed] and the app shows the wipe screen so the user can hold again.
      */
     suspend fun resumeIfMarked(): Boolean {
         if (!marker.exists()) return false

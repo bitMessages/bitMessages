@@ -47,7 +47,7 @@ internal class SavedKeep(
         if (!wipePending()) restoring = scope.launch { restore(saved) }
     }
 
-    /** Empties the entry. Throws when it could not, so the wipe's step fails; no time limit. */
+    /** Empties the entry. Throws when it could not, so the wipe's step fails. The caller limits the time. */
     suspend fun clear() {
         restoring?.cancel()
         secrets.put(ENTRY, "")

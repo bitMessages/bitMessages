@@ -6,6 +6,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class FileWipeMarkerTest {
@@ -23,6 +24,24 @@ class FileWipeMarkerTest {
         // Twice is fine: the wipe deletes the marker again after a crash between the two.
         marker.delete()
         dir.deleteRecursively()
+    }
+
+    @Test
+    fun it_keeps_what_an_earlier_wipe_left_for_the_next_process() {
+        val file = Files.createTempDirectory("wipe").toFile().resolve("wipe.marker")
+        assertNull(fileWipeMarker(file.path).earlierLeft())
+        for (left in listOf(true, false, true)) {
+            fileWipeMarker(file.path).write(earlierLeft = left)
+            assertEquals(left, fileWipeMarker(file.path).earlierLeft())
+            assertEquals(1, file.length())
+        }
+        // As the versions before wrote it, and one that a kill cut off.
+        file.writeBytes(byteArrayOf(1))
+        assertEquals(false, fileWipeMarker(file.path).earlierLeft())
+        file.writeBytes(ByteArray(0))
+        assertTrue(fileWipeMarker(file.path).exists())
+        assertNull(fileWipeMarker(file.path).earlierLeft())
+        file.parentFile!!.deleteRecursively()
     }
 
     @Test

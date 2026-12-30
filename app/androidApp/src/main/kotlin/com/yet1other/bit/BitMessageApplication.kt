@@ -15,7 +15,7 @@ import com.yet1other.bit.ui.common.AppNotificationTexts
 /** Owns the app graph for the process; the activity's `LaunchComponent` takes the root factory from it. */
 class BitMessageApplication : Application() {
     val bluetooth: BluetoothAccess by lazy { androidBluetoothAccess(this) }
-    private val messageNotifications by lazy { AndroidMessageNotifications(this) }
+    internal val messageNotifications by lazy { AndroidMessageNotifications(this) }
 
     /** "Reply" and "Mark as read" of a notification ([MessageActionReceiver]). Null while there is no graph. */
     internal var messageActions: MessageActions? = null

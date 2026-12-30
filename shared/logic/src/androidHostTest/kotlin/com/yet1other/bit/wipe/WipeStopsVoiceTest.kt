@@ -106,7 +106,7 @@ class WipeStopsVoiceTest {
         assertTrue(wipe().resumeIfMarked())
 
         assertFalse(marker.exists(), "the wipe finished")
-        assertEquals(listOf("databaseExists", "shutDown", "stopService", "deleteDatabase", "deleteFiles"), log)
+        assertEquals(listOf("shutDown", "stopService", "databaseExists", "deleteDatabase", "deleteFiles"), log)
         assertEquals(emptyList(), drafts.listFiles().orEmpty().toList())
     }
 
@@ -114,13 +114,13 @@ class WipeStopsVoiceTest {
     fun a_wipe_with_no_graph_and_nothing_playing_stops_nothing() = runTest {
         assertTrue(wipe().resumeIfMarked())
 
-        assertEquals(listOf("databaseExists", "stopService", "deleteDatabase", "deleteFiles"), log)
+        assertEquals(listOf("stopService", "databaseExists", "deleteDatabase", "deleteFiles"), log)
     }
 
     private fun assertStoppedFirstAndNothingLeft() {
-        // After the radio fence and the database seal (both in step 1, before the database is checked again, see
+        // After the radio fence and the database seal (both first in step 1, see
         // AppWipeSteps), before the database and the files are deleted.
-        assertEquals(listOf("databaseExists", "shutDown", "stopService", "deleteDatabase", "deleteFiles"), log.filter { it != "after" })
+        assertEquals(listOf("shutDown", "stopService", "databaseExists", "deleteDatabase", "deleteFiles"), log.filter { it != "after" })
         assertEquals(emptyList(), drafts.listFiles().orEmpty().toList(), "no voice file is left")
     }
 
@@ -131,9 +131,11 @@ class WipeStopsVoiceTest {
     private fun steps() = AppWipeSteps(
         MapSecretStore(),
         ProcessKeys(KeyOnDisk()),
+        StoreCalls(),
         RadioSwitch({ QuietRadio }, scope),
         databases,
         SavedKeep(MapSecretStore(), scope, wipePending = marker::exists),
+        marker,
         object : PlatformWipe {
             override fun stopService() { log += "stopService" }
             override val databaseFile = object : DatabaseFile {

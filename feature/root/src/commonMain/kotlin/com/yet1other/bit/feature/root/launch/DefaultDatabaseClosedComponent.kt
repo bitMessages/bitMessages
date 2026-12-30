@@ -26,7 +26,7 @@ internal class DefaultDatabaseClosedComponent(
     override val model: Value<Model> = mutableModel
 
     init {
-        if (why == Why.NotNow) lifecycle.doOnStart { ask() }
+        if (why.passes) lifecycle.doOnStart { ask() }
     }
 
     override fun onTryAgainClicked() {

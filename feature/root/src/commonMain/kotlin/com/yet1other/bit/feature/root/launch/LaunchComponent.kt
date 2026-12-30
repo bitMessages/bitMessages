@@ -25,10 +25,10 @@ import kotlinx.coroutines.flow.StateFlow
 interface LaunchComponent : BackHandlerOwner {
     val stack: Value<ChildStack<*, Child>>
 
-    /** The Android app shortcut and the iOS quick action: C11 over the app, or over a database that nobody can read. The other screens have none to open. */
+    /** The Android app shortcut and the iOS quick action: C11 over the app, or over a database that is closed for whatever reason. The other screens have none to open. */
     fun openWipe()
 
-    /** A tap on a notification in a running app (ADR-057): it opens what [link] names. The other screens ignore it. */
+    /** A tap on a notification in a running app (ADR-057): it opens what [link] names. While the database is closed the newest one waits for the app. */
     fun openLink(link: AppLink)
 
     /**
@@ -48,7 +48,7 @@ interface LaunchComponent : BackHandlerOwner {
 
         class DatabaseClosed(val component: DatabaseClosedComponent) : Child()
 
-        /** "Erase and start over" over [DatabaseClosed]: C11 with its hold. Close goes back; once a step has failed there is no way back. */
+        /** "Erase and start over" or the shortcut, over [DatabaseClosed]: C11 with its hold. Close goes back; once a step has failed there is no way back. */
         class Erase(val wipe: WipeComponent) : Child()
     }
 
@@ -70,12 +70,12 @@ interface LaunchComponent : BackHandlerOwner {
         data object DatabaseNewer : Start
 
         /**
-         * No graph: the database cannot be opened. [erase] is C11 over the wipe service, null where nothing is lost. [tryAgain] opens once more, on
+         * No graph: the database cannot be opened. [erase] is C11 over the wipe service; the screen itself offers it only where the data is lost. [tryAgain] opens once more, on
          * the main thread, and gives the answer to [show]; it gives this one again when nothing changed.
          */
         class DatabaseClosed(
             val why: DatabaseClosedComponent.Why,
-            val erase: WipeComponent.Factory?,
+            val erase: WipeComponent.Factory,
             val tryAgain: suspend () -> Start,
         ) : Start
     }
@@ -83,7 +83,7 @@ interface LaunchComponent : BackHandlerOwner {
 
 /**
  * Made by the platform before any app graph exists, so not through Metro. Main thread. [startLink] is what the app was
- * started with (ADR-057): the first root gets it through its factory. A launch without a graph ignores it.
+ * started with (ADR-057): the first root gets it through its factory, also when the database opens only at a later try. A wipe ends it.
  */
 fun launchComponent(
     componentContext: ComponentContext,
