@@ -12,29 +12,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-/** The phone's own picture codecs. Any function may throw. */
-internal fun interface PictureReader {
-    /**
-     * The picture at [path] upright, in sRGB, on white, its longest side at most [maxSide], and never larger than it
-     * is; null: none.
-     */
-    fun read(path: String, maxSide: Int): Picture?
-}
-
-/** A decoded picture; its memory is held until [close]. */
-internal interface Picture : AutoCloseable {
-    val width: Int
-    val height: Int
-
-    /** A new one, the longest side [maxSide]. */
-    fun smaller(maxSide: Int): Picture
-
-    /** As the phone writes it, with whatever it adds. [quality] 1..100. */
-    fun jpeg(quality: Int): ByteArray?
-
-    fun pixels(): Pixels
-}
-
 /**
  * The steps of ADR-049 §2: quality down first, then the side. One picture at a time, for an album would hold ten of
  * them in memory. The file that leaves has gone through [stripped] and [JpegCheck], so nothing depends on what a phone

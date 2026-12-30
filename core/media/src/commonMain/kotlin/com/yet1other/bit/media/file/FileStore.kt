@@ -3,17 +3,6 @@ package com.yet1other.bit.media.file
 import kotlinx.coroutines.flow.Flow
 
 /**
- * An encrypted file on this phone. Its row in the database holds this: without the [key] what is on the flash cannot be
- * read.
- */
-class StoredFile(val name: String, val key: ByteArray, val size: Long) {
-    override fun toString(): String = "StoredFile($size B)"
-}
-
-/** What [FileStore.keep] took: [sha256] of the bytes as they were. */
-class KeptFile(val file: StoredFile, val sha256: ByteArray)
-
-/**
  * The files of the chats on disk (ADR-049 §4), encrypted, never whole in memory. The database decides which there are:
  * a file is written before its row and deleted after it, and [keepOnly] removes at the start what a crash left. After
  * [wipe] nothing is read or written any more: every call gives null or does nothing.
@@ -62,16 +51,4 @@ interface FileStore {
      * something is left.
      */
     suspend fun wipe()
-}
-
-/** Writes one file from start to end. Not for use by two at once. */
-interface FileWriter {
-    /**
-     * Bytes that a new [FileStore.write] would find: the last ones appended are not yet among them, until the file is
-     * whole.
-     */
-    val kept: Long
-
-    /** False when it did not go on the disk, or there is more than the file has. Nothing more is taken then. */
-    suspend fun append(data: ByteArray): Boolean
 }
