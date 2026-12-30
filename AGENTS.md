@@ -111,7 +111,7 @@ collected by the store's executor; the component maps `State → Model` in `mapp
   Android gets system back through `retainedComponent` (`enableOnBackInvokedCallback` is on); Apple platforms
   have no system back, so `AppRoot` owns a `BackDispatcher` and `IosApp` drives it with Decompose's
   `PredictiveBackGestureOverlay` (leading edge only).
-- The apps have one `AppLauncher` (it opens the database, now or at a later try) and make one `LaunchComponent` with `launchComponent(componentContext, start.launch)`
+- The apps have one `AppLauncher` (it opens the database without holding the main thread, now or at a later try; `AppStart.Opening` until then) and, once there is something to show, make one `LaunchComponent` with `launchComponent(componentContext, start.launch)`
   on the main thread; it creates the root with `graph.rootComponentFactory` when there is a graph. Android:
   `retainedComponent` (state saved with the Activity). iOS: `AppRoot(ApplicationLifecycle())` with a `StateKeeperDispatcher`; the Swift
   `AppDelegate` calls `saveState` / `restoreState` from `application(_:shouldSave/RestoreSecureApplicationState:)`,

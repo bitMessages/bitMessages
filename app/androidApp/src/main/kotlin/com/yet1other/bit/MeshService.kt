@@ -12,7 +12,9 @@ import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.service_mesh_channel
 import com.yet1other.bit.resources.service_mesh_title
 import com.yet1other.bit.resources.service_mesh_turn_off
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 
 /**
@@ -24,15 +26,21 @@ import org.jetbrains.compose.resources.getString
  */
 internal class MeshService : Service() {
     private val host get() = (application as BitMessageApplication).meshService
+    private val scope = MainScope()
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        host.onStartCommand(this, startId, restarted = intent == null) {
-            startForeground(NOTIFICATION_ID, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
+        // startForeground has a time limit of seconds, and this only reads a few strings of the app's own assets first.
+        scope.launch {
+            val texts = texts()
+            host.onStartCommand(this@MeshService, startId, restarted = intent == null) {
+                startForeground(NOTIFICATION_ID, notification(texts), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
+            }
         }
         return START_STICKY
     }
 
     override fun onDestroy() {
+        scope.cancel()
         host.onDestroy(this)
         super.onDestroy()
     }
@@ -40,15 +48,24 @@ internal class MeshService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     /** With or without the action, after the setting changed. */
-    fun showAgain() = getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification())
-
-    private fun notification(): Notification {
-        // Blocking: startForeground has a time limit, and this reads a few strings of the app's own assets.
-        val (channelName, title, turnOff) = runBlocking {
-            Triple(getString(Res.string.service_mesh_channel), getString(Res.string.service_mesh_title), getString(Res.string.service_mesh_turn_off))
+    fun showAgain() {
+        scope.launch {
+            val texts = texts()
+            getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification(texts))
         }
+    }
+
+    private class Texts(val channel: String, val title: String, val turnOff: String)
+
+    private suspend fun texts() = Texts(
+        channel = getString(Res.string.service_mesh_channel),
+        title = getString(Res.string.service_mesh_title),
+        turnOff = getString(Res.string.service_mesh_turn_off),
+    )
+
+    private fun notification(texts: Texts): Notification {
         getSystemService(NotificationManager::class.java)
-            .createNotificationChannel(NotificationChannel(CHANNEL_ID, channelName, NotificationManager.IMPORTANCE_LOW))
+            .createNotificationChannel(NotificationChannel(CHANNEL_ID, texts.channel, NotificationManager.IMPORTANCE_LOW))
         // The launcher's intent: brings the running task back instead of a second activity.
         val open = Intent(this, MainActivity::class.java)
             .setAction(Intent.ACTION_MAIN)
@@ -56,12 +73,12 @@ internal class MeshService : Service() {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification_mesh)
-            .setContentTitle(title)
+            .setContentTitle(texts.title)
             .setContentIntent(PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_IMMUTABLE))
             .setCategory(Notification.CATEGORY_SERVICE)
             .setOngoing(true)
             .setShowWhen(false)
-            .apply { if (host.canTurnOffInBackground) addAction(turnOffAction(turnOff)) }
+            .apply { if (host.canTurnOffInBackground) addAction(turnOffAction(texts.turnOff)) }
             .build()
     }
 

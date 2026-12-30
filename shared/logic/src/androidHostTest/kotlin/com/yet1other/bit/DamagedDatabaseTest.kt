@@ -128,6 +128,7 @@ class DamagedDatabaseTest {
     @Test
     fun theFileStaysAsItWasAndOpensWhenItIsWholeAgain() = runTest {
         val launcher = launcher()
+        launcher.answered()
         save(graphs.single(), "Gate code 4417")
 
         val chat = withContext(Dispatchers.Default) { graphs.single().savedMessages.chat() }

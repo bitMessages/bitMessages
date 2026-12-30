@@ -17,7 +17,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  *
  * 1. [unlocked]: the user unlocked the phone once since it booted. Before that the keys and the database may not be
  *    readable, so nothing else is touched.
- * 2. [appReady]: the launch of the app is [com.yet1other.bit.AppStart.Ready]. Reading it runs the launch itself: an
+ * 2. [appReady]: the launch of the app is [com.yet1other.bit.AppStart.Ready]. The first one that asks starts the launch itself: an
  *    unfinished wipe first, then the database version, then the graph. Nothing below runs without it, so no
  *    Bluetooth access and no graph either.
  * 3. [wiping]: no emergency wipe started in this process. Checked again at the end, so a wipe always wins.
@@ -27,13 +27,13 @@ import kotlinx.coroutines.withTimeoutOrNull
  * 6. [backgroundMesh]: the user lets the mesh work in the background (ADR-054, amendment 2026-12-25). Read as [meshOn] is. When it goes
  *    off during the steps after it, they end: such a mesh stops, and no wait would.
  * 7. [identityReady]: the identity is Ready. Reading it starts the mesh, as at an ordinary launch.
- * 8. [meshRunning]: the mesh reached its running mode, within [timeoutMillis] for everything from step 5 on.
+ * 8. [meshRunning]: the mesh reached its running mode, within [timeoutMillis] for everything from step 2 on.
  *
  * Every refusal is quiet: the caller stops the service, or never starts it, and tries nothing again.
  */
 class MeshSystemStart(
     private val unlocked: () -> Boolean,
-    private val appReady: () -> Boolean,
+    private val appReady: suspend () -> Boolean,
     private val wiping: () -> Boolean,
     private val permitted: () -> Boolean,
     private val meshOn: suspend () -> Boolean,
@@ -46,28 +46,30 @@ class MeshSystemStart(
 ) {
     enum class Result { Go, Locked, AppNotReady, Wiping, NoPermission, MeshOff, BackgroundOff, NoIdentity, MeshNotRunning, TimedOut }
 
-    @OptIn(ExperimentalCoroutinesApi::class)
     suspend fun decide(): Result {
         if (!unlocked()) return Result.Locked
+        val result = withTimeoutOrNull(timeoutMillis) { inPlace() } ?: Result.TimedOut
+        return if (result == Result.Go && wiping()) Result.Wiping else result
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private suspend fun inPlace(): Result {
         if (!appReady()) return Result.AppNotReady
         if (wiping()) return Result.Wiping
         if (!permitted()) return Result.NoPermission
-        val result = withTimeoutOrNull(timeoutMillis) {
-            if (!meshOnOrOff()) return@withTimeoutOrNull Result.MeshOff
-            backgroundMesh
-                .catch { emit(false) }
-                .distinctUntilChanged()
-                .mapLatest { on ->
-                    when {
-                        !on -> Result.BackgroundOff
-                        !identityReady() -> Result.NoIdentity
-                        !meshRunning() -> Result.MeshNotRunning
-                        else -> Result.Go
-                    }
+        if (!meshOnOrOff()) return Result.MeshOff
+        return backgroundMesh
+            .catch { emit(false) }
+            .distinctUntilChanged()
+            .mapLatest { on ->
+                when {
+                    !on -> Result.BackgroundOff
+                    !identityReady() -> Result.NoIdentity
+                    !meshRunning() -> Result.MeshNotRunning
+                    else -> Result.Go
                 }
-                .first()
-        } ?: Result.TimedOut
-        return if (result == Result.Go && wiping()) Result.Wiping else result
+            }
+            .first()
     }
 
     /**
@@ -83,7 +85,7 @@ class MeshSystemStart(
     }
 
     companion object {
-        /** Below the time a boot receiver has with goAsync; a mesh that takes longer starts the next time the app opens. */
+        /** Below the time a boot receiver has with goAsync; a launch or a mesh that takes longer starts the next time the app opens. */
         const val TIMEOUT_MILLIS: Long = 8_000
     }
 }

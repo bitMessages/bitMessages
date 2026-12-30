@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Connects [MeshServiceController] to the process: the mode of the mesh, the started activities and the Bluetooth
@@ -79,8 +80,8 @@ internal class MeshServiceHost(private val app: BitMessageApplication) {
 
     private val systemStart = MeshSystemStart(
         unlocked = { app.getSystemService(UserManager::class.java).isUserUnlocked },
-        // The first time this runs the launch: an unfinished wipe first, then the database, then the graph. A database that the phone did not
-        // give then is asked for again.
+        // The first time this starts the launch: an unfinished wipe first, then the database, then the graph. A database that the phone did not
+        // give then is asked for again. No answer in time is a refusal; what the launch began goes on for as long as the process lives.
         // The radio learns first that there is no activity: its default is the foreground.
         appReady = {
             radioState.startedBySystem()
@@ -120,9 +121,10 @@ internal class MeshServiceHost(private val app: BitMessageApplication) {
      */
     fun turnOffInBackground(done: () -> Unit) {
         radioState.startedBySystem()
-        if (app.launcher.askAgain() !is AppStart.Ready || follower.stoppedForWipe) return done()
         scope.launch {
             try {
+                val answer = withTimeoutOrNull(MeshSystemStart.TIMEOUT_MILLIS) { app.launcher.askAgain() }
+                if (answer !is AppStart.Ready || follower.stoppedForWipe) return@launch
                 storing(onNotStored = { Log.w(TAG, "work in the background is still on: not stored") }) {
                     app.graph.settingsRepository.setBackgroundMesh(false)
                 }
@@ -131,6 +133,9 @@ internal class MeshServiceHost(private val app: BitMessageApplication) {
             }
         }
     }
+
+    /** The app got its graph while its activity is not on screen: [activityStarted] comes later, and the radio's default is the foreground. */
+    fun openedOutOfSight() = radioState.startedBySystem()
 
     fun activityStopped(recreating: Boolean) {
         if (!recreating && radioState.startedActivities.value == 1) follower.leaves()

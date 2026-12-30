@@ -35,11 +35,13 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.CountDownLatch
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
@@ -113,20 +115,23 @@ class AppLauncherTest {
         )
     }
 
+    /** Once the launch is over. */
+    private suspend fun TestScope.launched(restart: (() -> Unit)? = null) = launcher(restart).also { it.answered() }
+
     private val AppLauncher.closed get() = assertIs<AppStart.DatabaseClosed>(start.value)
 
     @Test
     fun aNewerDatabaseCreatesNoGraph() = runTest {
         answer = DatabaseOpening.Newer(stored = 8, supported = 7)
 
-        assertIs<AppStart.DatabaseNewer>(launcher().start.value)
+        assertIs<AppStart.DatabaseNewer>(launched().start.value)
         assertEquals(0, graphs)
     }
 
     @Test
     fun anOpenableDatabaseCreatesTheGraphOnceAndIsNotAskedForAgain() = runTest {
         answer = ready()
-        val launcher = launcher()
+        val launcher = launched()
         val start = assertIs<AppStart.Ready>(launcher.start.value)
         val opened = mutableListOf<AppStart.Ready>()
         launcher.onOpened { opened += it }
@@ -143,7 +148,7 @@ class AppLauncherTest {
     /** A start of the mesh service by the system, or iOS woken for Bluetooth: nothing is made, nothing fails, and who needs the app next opens it. */
     @Test
     fun aDatabaseThatIsNotGivenNowMakesNothingAndOpensLater() = runTest {
-        val launcher = launcher()
+        val launcher = launched()
         val opened = mutableListOf<AppStart.Ready>()
         launcher.onOpened { opened += it }
         assertTrue(launcher.closed.opensLater)
@@ -166,7 +171,7 @@ class AppLauncherTest {
         for (reason in Reason.entries) {
             answer = DatabaseOpening.Unreadable(reason)
             asked = 0
-            val launcher = launcher()
+            val launcher = launched()
 
             val why = when (reason) {
                 Reason.PLAINTEXT -> Why.OlderVersion
@@ -185,7 +190,7 @@ class AppLauncherTest {
 
     @Test
     fun twoTriesAtOnceOpenOnce() = runTest {
-        val launcher = launcher()
+        val launcher = launched()
         val gate = CompletableDeferred<Unit>()
         onOpen = { gate.await() }
         answer = ready()
@@ -193,8 +198,10 @@ class AppLauncherTest {
         val first = async { launcher.tryAgain() }
         val second = async { launcher.tryAgain() }
         testScheduler.runCurrent()
-        // On the thread that the try needs: it must not wait for it.
+        // Whoever has a time limit waits for the answer of that try only so long.
+        val began = testScheduler.currentTime
         assertIs<AppStart.DatabaseClosed>(launcher.askAgain())
+        assertEquals(4_000, testScheduler.currentTime - began)
         gate.complete(Unit)
 
         assertSame(first.await(), second.await())
@@ -205,7 +212,7 @@ class AppLauncherTest {
     @Test
     fun nothingOpensWhileAnEraseRuns() = runTest {
         answer = DatabaseOpening.Unreadable(Reason.NO_KEY)
-        val launcher = launcher()
+        val launcher = launched()
         val gate = CompletableDeferred<Unit>()
         stepRuns = { gate.await() }
         service.holdStarted()
@@ -228,11 +235,11 @@ class AppLauncherTest {
             over.complete(Unit)
         }
         answer = ready()
-        val launcher = launcher()
+        val launcher = launched()
         assertTrue(launcher.closed.opensLater)
         val before = TimeSource.Monotonic.markNow()
         assertIs<AppStart.DatabaseClosed>(launcher.askAgain())
-        assertTrue(before.elapsedNow() < 1.seconds, "the main thread waits only once for a store that hangs")
+        assertTrue(before.elapsedNow() < 1.seconds, "nobody waits twice for a store that hangs")
 
         hangs.countDown()
         over.await()
@@ -245,11 +252,94 @@ class AppLauncherTest {
         assertEquals(1, graphs)
     }
 
+    /** The key store hangs: whatever else runs on the main thread goes on. */
+    @Test
+    fun theLaunchLeavesTheMainThreadFreeAndEverybodyGetsItsOneAnswer() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        onOpen = { gate.await() }
+        answer = ready()
+        val launcher = launcher()
+        val opened = mutableListOf<AppStart.Ready>()
+        launcher.onOpened { opened += it }
+        val answers = listOf(async { launcher.askAgain() }, async { launcher.answered() }, async { launcher.askAgain() }, async { launcher.tryAgain() })
+        testScheduler.runCurrent()
+        assertNull(assertIs<AppStart.Opening>(launcher.start.value).launch, "nothing to show but the splash")
+        assertTrue(answers.none { it.isCompleted })
+
+        gate.complete(Unit)
+
+        val start = assertIs<AppStart.Ready>(launcher.answered())
+        assertEquals(List(4) { start }, answers.map { it.await() })
+        assertEquals(listOf(start), opened)
+        assertEquals(1, asked)
+        assertEquals(1, graphs)
+    }
+
+    @Test
+    fun aCallerDuringALaunchThatEndsClosedAsksNotOnceMore() = runTest {
+        val launcher = launcher()
+        assertIs<AppStart.DatabaseClosed>(launcher.askAgain())
+        assertEquals(1, asked)
+    }
+
+    /** What a start by the system does when its time is over. The launch goes on for the next one. */
+    @Test
+    fun aCallerThatGivesUpDuringTheLaunchDoesNotEndIt() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        onOpen = { gate.await() }
+        answer = ready()
+        val launcher = launcher()
+        assertNull(withTimeoutOrNull(1_000) { launcher.askAgain() })
+
+        gate.complete(Unit)
+        assertIs<AppStart.Ready>(launcher.askAgain())
+        assertEquals(1, asked)
+    }
+
+    @Test
+    fun aResumedWipeThatTakesLongShowsC11AtItsWorkUntilTheAnswer() = runTest {
+        marker.write()
+        val gate = CompletableDeferred<Unit>()
+        stepRuns = { gate.await() }
+        answer = ready()
+        val launcher = launcher()
+        testScheduler.advanceTimeBy(900)
+        assertNull(launcher.start.value.launch, "most wipes are over by then")
+        testScheduler.advanceTimeBy(200)
+        assertNotNull(assertIs<AppStart.Opening>(launcher.start.value).launch)
+        val waits = async { launcher.askAgain() }
+        testScheduler.runCurrent()
+        // A finger on the screen that is not there yet starts nothing.
+        service.holdStarted()
+        assertIs<WipeState.Erasing>(service.state.value)
+        assertFalse(waits.isCompleted)
+
+        gate.complete(Unit)
+        val start = assertIs<AppStart.Ready>(waits.await())
+        assertFalse(start.launch.restoresState)
+        assertEquals(1, graphs)
+        testScheduler.advanceTimeBy(5_000)
+        assertSame<AppStart>(start, launcher.start.value)
+    }
+
+    @Test
+    fun aResumedWipeThatFailsLateEndsOnTheSameScreen() = runTest {
+        marker.write()
+        stepRuns = {
+            delay(3_000)
+            error("a folder that cannot be emptied")
+        }
+        val launcher = launcher()
+        assertIs<AppStart.WipeUnfinished>(launcher.answered())
+        assertIs<WipeState.Failed>(service.state.value)
+        assertEquals(0, asked)
+    }
+
     /** Apple goes on in the same process: a new graph, or the screen when the phone does not store a new key now. */
     @Test
     fun afterAWipeTheNextAppStartsWithNoScreensOfTheOldOne() = runTest {
         answer = ready()
-        val launcher = launcher()
+        val launcher = launched()
         val opened = mutableListOf<AppStart.Ready>()
         launcher.onOpened { opened += it }
 
@@ -270,17 +360,19 @@ class AppLauncherTest {
     @Test
     fun aTryThatOutlastsAWipeMakesNoSecondGraph() = runTest {
         answer = DatabaseOpening.TryAgain
-        val launcher = launcher()
+        val launcher = launched()
         answer = ready()
         val release = CompletableDeferred<Unit>()
         onOpen = { release.await() }
 
         val old = async { launcher.tryAgain() }
         testScheduler.runCurrent()
-        // The try asks on a thread of its own and gets its answer only now, while this thread goes straight on to the wipe, which waits for that
-        // answer itself. Nothing suspends in between, so the try cannot get this thread before the wipe is done.
+        val wiped = async { launcher.openAfterWipe() }
+        testScheduler.runCurrent()
+        assertIs<AppStart.Opening>(launcher.start.value, "nobody gets the app that was wiped")
+        // The try gets its answer only now, and the next app waits for the end of it.
         release.complete(Unit)
-        launcher.openAfterWipe()
+        wiped.await()
         val next = assertIs<AppStart.Ready>(launcher.start.value)
 
         assertSame<AppStart>(next, old.await())
@@ -292,7 +384,7 @@ class AppLauncherTest {
     @Test
     fun aLaunchThatFinishedAWipeAndOpensLaterRestoresNothing() = runTest {
         marker.write()
-        val launcher = launcher()
+        val launcher = launched()
         assertTrue(launcher.closed.opensLater)
 
         answer = ready()
@@ -304,7 +396,7 @@ class AppLauncherTest {
     /** An app that ran until its database was found damaged. */
     private suspend fun TestScope.damagedLauncher(restart: (() -> Unit)? = null): AppLauncher {
         answer = ready()
-        val launcher = launcher(restart)
+        val launcher = launched(restart)
         read = { FileCondition.Damaged }
         meetDamage()
         testScheduler.advanceTimeBy(20_000)
@@ -315,7 +407,7 @@ class AppLauncherTest {
     @Test
     fun aDamagedDatabaseClosesTheApp() = runTest {
         answer = ready()
-        val launcher = launcher()
+        val launcher = launched()
         val app = launcher.start.value
         var ended = 0
         launcher.onOpened(closed = { ended++ }) {}
@@ -347,7 +439,7 @@ class AppLauncherTest {
     @Test
     fun aFaultThatPassesChangesNothing() = runTest {
         answer = ready()
-        val launcher = launcher()
+        val launcher = launched()
         read = { FileCondition.Whole }
         meetDamage()
         testScheduler.advanceTimeBy(60_000)
@@ -475,7 +567,7 @@ class AppLauncherTest {
     @Test
     fun aWipeDuringTheFirstCheckEndsItAndNoScreenComes() = runTest {
         answer = ready()
-        val launcher = launcher()
+        val launcher = launched()
         val app = launcher.start.value
         var ended = false
         read = {
@@ -503,7 +595,7 @@ class AppLauncherTest {
     @Test
     fun theScreenWaitsForAHoldThatMayStillEnd() = runTest {
         answer = ready()
-        val launcher = launcher()
+        val launcher = launched()
         read = { FileCondition.Damaged }
         meetDamage()
         testScheduler.advanceTimeBy(4_000)

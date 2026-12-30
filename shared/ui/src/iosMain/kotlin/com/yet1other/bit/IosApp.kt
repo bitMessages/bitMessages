@@ -1,10 +1,15 @@
 package com.yet1other.bit
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.window.ComposeUIViewController
 import com.arkivanov.decompose.extensions.compose.stack.animation.predictiveback.PredictiveBackGestureOverlay
 import com.arkivanov.essenty.lifecycle.ApplicationLifecycle
@@ -26,12 +31,14 @@ import com.yet1other.bit.ui.screens.root.launch.LaunchContent
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import platform.Foundation.NSCoder
 import platform.Foundation.NSNotificationCenter
 import platform.Foundation.NSOperationQueue
 import platform.UIKit.UIApplicationProtectedDataDidBecomeAvailable
 import platform.UIKit.UIViewController
 import platform.UserNotifications.UNNotificationResponse
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * The iOS entry point, owned by the Swift `AppDelegate` (`IosApp()`). Only the UIKit parts live here
@@ -106,11 +113,11 @@ class IosApp {
      */
     fun answerNotification(response: UNNotificationResponse, done: () -> Unit) {
         val finish = IosBackgroundTime().cover(done)
-        gate.whenOpen {
-            it.askAgain()
-            val lost: suspend () -> Unit = { messageNotifications.showReplyLost(response, AppNotificationTexts.notSent(kept = false)) }
-            messageActions?.answer(response, lost, finish) ?: scope.launch {
-                try {
+        gate.whenOpen { root ->
+            scope.launch {
+                withTimeoutOrNull(ANSWER_LIMIT) { root.askAgain() }
+                val lost: suspend () -> Unit = { messageNotifications.showReplyLost(response, AppNotificationTexts.notSent(kept = false)) }
+                messageActions?.answer(response, lost, finish) ?: try {
                     lost()
                 } finally {
                     finish()
@@ -138,7 +145,7 @@ class IosApp {
 
     /**
      * [AppRoot.launch]: the app, or the one screen of a launch without a graph, until a wipe changes it. Empty while the
-     * app waits for the unlock, when nobody can see it.
+     * app waits for the unlock, when nobody can see it, and until the launch has its answer.
      */
     fun mainViewController(): UIViewController = ComposeUIViewController {
         val appRoot by gate.app.collectAsState()
@@ -154,7 +161,15 @@ class IosApp {
             endEdgeEnabled = false,
             modifier = Modifier.fillMaxSize(),
         ) {
-            LaunchContent(appRoot.launch)
+            val start by appRoot.start.collectAsState()
+            // Until the launch has its answer: the color of the launch screen, which the system draws in its own background color.
+            remember(start) { appRoot.launch() }?.let { LaunchContent(it) }
+                ?: Spacer(Modifier.fillMaxSize().background(if (isSystemInDarkTheme()) Color.Black else Color.White))
         }
+    }
+
+    private companion object {
+        /** A launch that never answers must leave some of the 30 s in the background, to say "Not sent". */
+        val ANSWER_LIMIT = 10.seconds
     }
 }

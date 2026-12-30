@@ -4,7 +4,6 @@ import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.essenty.backhandler.BackDispatcher
 import com.arkivanov.essenty.lifecycle.Lifecycle
 import com.arkivanov.essenty.statekeeper.SerializableContainer
-import com.arkivanov.essenty.statekeeper.StateKeeperDispatcher
 import com.yet1other.bit.background.ScreenPresence
 import com.yet1other.bit.common.di.CommonBindings
 import com.yet1other.bit.common.state.SystemClocks
@@ -21,7 +20,6 @@ import com.yet1other.bit.di.createNativeAppGraph
 import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.NotificationAccess
 import com.yet1other.bit.feature.root.launch.LaunchComponent
-import com.yet1other.bit.feature.root.launch.launchComponent
 import com.yet1other.bit.feature.root.link.AppLink
 import com.yet1other.bit.media.file.NativeFileDisk
 import com.yet1other.bit.transport.radio.BleRadio
@@ -47,6 +45,7 @@ import kotlinx.coroutines.IO
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 import platform.Foundation.NSCoder
 
 /**
@@ -56,7 +55,7 @@ import platform.Foundation.NSCoder
  * the UI is created. [graphStarted] gets each graph once it runs (the notifications about messages). The UI drives
  * [backDispatcher] with its back gesture; Apple platforms have no system back of their own.
  *
- * Made only when the files can be read ([nativeUnlockGate]): its constructor already opens the keys and the database.
+ * Made only when the files can be read ([nativeUnlockGate]): its constructor already starts to open the keys and the database.
  *
  * An unfinished emergency wipe is finished first (architecture §7.5), then the database is opened ([AppLauncher]). When
  * the wipe fails again, or the database cannot be opened, no graph, radio or Bluetooth access is made, [start]
@@ -120,26 +119,22 @@ class AppRoot(
     )
     private val graph: AppGraph? get() = (launcher.start.value as? AppStart.Ready)?.graph
     private var debugLinks: (String) -> Unit = {}
-    private var stateKeeper = StateKeeperDispatcher(savedState = null)
 
     val backDispatcher: BackDispatcher = BackDispatcher()
 
-    /** The newest link that came before [launch] was made: the app starts with it. */
-    private var startLink: AppLink? = null
-
-    private val madeLaunch = lazy {
-        launchComponent(
-            DefaultComponentContext(lifecycle = lifecycle, stateKeeper = stateKeeper, backHandler = backDispatcher),
-            launcher.start.value.launch,
-            startLink,
-        )
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val tree = LaunchTree(launcher.start, scope) { stateKeeper ->
+        DefaultComponentContext(lifecycle = lifecycle, stateKeeper = stateKeeper, backHandler = backDispatcher)
     }
+
+    /** Whoever draws [launch] looks again when it changes. */
+    val start: StateFlow<AppStart> get() = launcher.start
 
     /**
      * The top of the component tree: it picks the screen for this launch and, after an emergency wipe, a new root. Made
-     * on first use, after any [restoreState].
+     * on first use, after any [restoreState]. Null until the launch has something to show.
      */
-    val launch: LaunchComponent by madeLaunch
+    fun launch(): LaunchComponent? = tree.component()
 
     /** Reads the identity; the mesh starts once it exists and Bluetooth is allowed. Without a graph this waits until a later try opens the app. */
     fun start() = launcher.onOpened(closed = ::close) { app ->
@@ -151,7 +146,6 @@ class AppRoot(
     private fun close() {
         debugLinks = {}
         graphEnded()
-        showStart()
     }
 
     /**
@@ -160,7 +154,10 @@ class AppRoot(
      */
     fun openUrl(url: String) {
         if (BuildMode.LINKS_FROM_OUTSIDE) openLink(url)
-        debugLinks(url)
+        scope.launch {
+            launcher.answered()
+            debugLinks(url)
+        }
     }
 
     /**
@@ -168,30 +165,28 @@ class AppRoot(
      * before or after the first screen is made: before, the tree starts with it; after, the app is running.
      */
     fun openLink(url: String) {
-        val link = AppLink.parse(url) ?: return
-        if (madeLaunch.isInitialized()) launch.openLink(link) else startLink = link
+        AppLink.parse(url)?.let(tree::openLink)
     }
 
     /** The Home Screen quick action "Emergency wipe": C11 (architecture §7.4). Already there after a failed resume. */
-    fun openWipe() = launch.openWipe()
+    fun openWipe() = tree.openWipe()
 
-    fun saveState(coder: NSCoder) = save(coder, stateKeeper.save())
+    fun saveState(coder: NSCoder) = save(coder, tree.save())
 
     /** [state] is what [restore] read from the system's archive. */
-    fun restoreState(state: SerializableContainer?) {
-        stateKeeper = StateKeeperDispatcher(savedState = state)
-    }
+    fun restoreState(state: SerializableContainer?) = tree.restore(state)
 
     /** The phone was unlocked: what could not read the keys or the database while it was locked tries again. */
     fun unlocked() {
-        askAgain()
-        graph?.unlockRetry?.unlocked()
+        scope.launch {
+            launcher.askAgain()
+            graph?.unlockRetry?.unlocked()
+        }
     }
 
     /** For whatever needs the app now: tries again when the phone did not give the database before ([AppLauncher.askAgain]). */
-    fun askAgain() {
+    suspend fun askAgain() {
         launcher.askAgain()
-        showStart()
     }
 
     private suspend fun openDatabase(): DatabaseOpening = openDatabase(nativeDatabaseFile(), databaseKeys)
@@ -218,16 +213,10 @@ class AppRoot(
      * After a finished wipe (main thread): a new graph over a new radio generation and a new database gate, and a new
      * root on C1. The old graph's radio was fenced and its database sealed in the wipe's first step. When the phone does not store a new key now,
      * the screen that says so comes instead, with nothing of the old app left.
+     * The old root is destroyed with its saved state; the new one starts on C1 and is the one saved from now on.
      */
-    private fun reset() {
+    private suspend fun reset() {
         launcher.openAfterWipe()
-        // The old root is destroyed with its saved state; the new one starts on C1 and is the one saved from now on.
-        showStart()
-    }
-
-    /** A tree that is not made yet starts with it anyway. */
-    private fun showStart() {
-        if (madeLaunch.isInitialized()) launch.show(launcher.start.value.launch)
     }
 }
 
