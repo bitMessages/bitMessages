@@ -46,7 +46,7 @@ class StorageDaoTest {
     private val storage = DatabaseDaos.storage(database, driver, dispatchers)
     private val messages = daos.messages
     private val files = daos.files
-    private val peer = ByteArray(8) { 7 }
+    private var peer = ByteArray(8) { 7 }
     private var chat = 0L
     private var next = 1
 
@@ -309,6 +309,53 @@ class StorageDaoTest {
         assertEquals(3, daos.saved.messages().first().size, "the messages stay")
         assertEquals("caption", daos.saved.messages().first().first { it.photo_width != null }.body)
         assertEquals(1, files.left().first().size)
+    }
+
+    /** Each chat with the bytes and the items that have content here. */
+    private suspend fun chats() = storage.amounts().chats.map { Triple(it.chatId, it.bytes, it.items.filterValues { n -> n > 0 }) }
+
+    @Test
+    fun theChatsHaveWhatIsHereOfThem() = test {
+        val small = chat
+        val large = daos.chats.ensurePrivateChat(ByteArray(8) { 8 }, 1)
+        val equal = daos.chats.ensurePrivateChat(ByteArray(8) { 9 }, 1)
+        daos.chats.ensurePrivateChat(ByteArray(8) { 10 }, 1)
+        assertEquals(emptyList(), chats())
+        saved(100)
+        assertEquals(emptyList(), chats(), "Saved messages are a kind, not a chat")
+
+        theirs(photo = true, parts = 1)
+        theirs(photo = false, parts = 0)
+        theirFile(came = false)
+        assertEquals(listOf(Triple(small, 8_192L, mapOf(ContentKind.PHOTO to 1))), chats(), "a part counts with what came of it, and nothing is no item")
+
+        chat = equal
+        peer = ByteArray(8) { 9 }
+        theirs(photo = false, parts = 1)
+        assertEquals(listOf(small, equal), chats().map { it.first }, "two that are equal stay in one order")
+
+        chat = large
+        peer = ByteArray(8) { 8 }
+        own(photo = true)
+        theirs(photo = true)
+        own(photo = false)
+        ownFile()
+        assertEquals(Triple(large, 27_000 + SIZE, mapOf(ContentKind.PHOTO to 2, ContentKind.VOICE to 1, ContentKind.FILE to 1)), chats().first())
+        assertEquals(listOf(large, small, equal), chats().map { it.first })
+        val all = storage.amounts()
+        assertEquals(all.contents.filter { it.kind != ContentKind.SAVED }.sumOf { it.bytes }, all.chats.sumOf { it.bytes })
+    }
+
+    @Test
+    fun aChatWhoseContentIsGoneIsNotListed() = test {
+        theirs(photo = true)
+        own(photo = false).delivered()
+        theirFile()
+        assertEquals(1, chats().size)
+        clear(ContentKind.PHOTO)
+        assertEquals(mapOf(ContentKind.VOICE to 1, ContentKind.FILE to 1), chats().single().third)
+        clear(ContentKind.VOICE, ContentKind.FILE)
+        assertEquals(emptyList(), chats())
     }
 
     @Test

@@ -33,7 +33,7 @@ data class StorageUsage(
     val kinds: Map<StoredKind, StoredAmount>,
     val other: Long,
     val free: Long?,
-    val largest: List<ChatAmount> = emptyList(),
+    val largest: List<ChatAmount>,
 ) {
     val total: Long get() = other + kinds.values.sumOf { it.bytes }
 
