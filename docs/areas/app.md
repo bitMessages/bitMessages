@@ -212,6 +212,12 @@
 - 2026-12-29: A test that leaves a component tree over a running graph breaks a later test of the same process ("Dispatchers.Main was accessed"). Destroy its lifecycle, and do not reset the main dispatcher at once.
 - 2026-12-30 (ADR-052): A wipe has three stores of keys: the database key, the identity with the groups, and the kept Saved messages. Each is erased as a whole with its platform key and has a `StoreCalls` of its own, so one that hangs costs only what is in it. The Keys step never touches the third.
 - 2026-12-30: The limits of `AppWipeSteps` leave room for `eraseStore`, which clears up to five times when KSafe makes its keys at the same time (a wipe that goes on at the launch). Do not make `STORE_MILLIS` shorter without measuring that on a slow phone.
+- 2026-12-30: The pages of Settings about you (Edit profile, My code and Scan) and the lists Muted, Verified and Blocked are full pages in the `pageSlot` of the component that shows them (`AppPageSlot`), not sheets. A profile or a chat opened from one leaves it open, so Back returns to it.
+- 2026-12-30: The camera and the one-time value of the code live with their half of `QrCodeComponent` (a stack of one child). Privacy opens the same page on Scan.
+- 2026-12-30: People with a direct link and people over other phones (`LiveArea`) can disagree for a moment. They stand beside each other; never show their sum.
+- 2026-12-30: A setting's value goes in `SettingsNavRow(value =)`: it moves under a title without room for one line beside it. A value in `trailingContent` broke Russian titles in the middle of a word.
+- 2026-12-30: The languages of the app are listed three times: `composeResources/values-*`, `res/xml/locales_config.xml` (Android) and `knownRegions` (Xcode). A new language goes in all three, or the row Language opens a page without it.
+- 2026-12-30: A preview or a test hook that draws a settings page in dark needs a `Surface` around it: the pages take their text colour from outside, and without one it is black.
 
 ## Open items
 - 2026-12-26: Open: an app that is left before its first frame gets no service (Android refuses), and the mesh still starts and is frozen with its radio on. With work in the background off, core:data could help: in the 30 s after a leave the wish is Keep, not Run.
