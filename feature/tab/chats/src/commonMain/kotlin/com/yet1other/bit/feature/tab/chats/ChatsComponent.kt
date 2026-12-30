@@ -6,7 +6,7 @@ import com.arkivanov.decompose.value.Value
 import com.arkivanov.essenty.backhandler.BackHandlerOwner
 import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.domain.chat.model.ChatKind
-import com.yet1other.bit.domain.group.GroupMembership
+import com.yet1other.bit.domain.group.model.GroupMembership
 import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.feature.tab.chats.page.archive.ArchiveComponent

@@ -5,11 +5,11 @@ import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.destroy
 import com.arkivanov.essenty.lifecycle.resume
 import com.yet1other.bit.domain.chat.model.ChatId
-import com.yet1other.bit.domain.group.CreateGroupResult
-import com.yet1other.bit.domain.group.Group
-import com.yet1other.bit.domain.group.GroupCandidate
-import com.yet1other.bit.domain.group.GroupChangeResult
 import com.yet1other.bit.domain.group.GroupRepository
+import com.yet1other.bit.domain.group.model.CreateGroupResult
+import com.yet1other.bit.domain.group.model.Group
+import com.yet1other.bit.domain.group.model.GroupCandidate
+import com.yet1other.bit.domain.group.model.GroupChangeResult
 import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.peer.BlockRepository
 import com.yet1other.bit.domain.peer.BlockedPeer

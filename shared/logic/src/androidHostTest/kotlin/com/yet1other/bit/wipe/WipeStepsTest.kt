@@ -40,8 +40,8 @@ import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.BluetoothPermission
 import com.yet1other.bit.domain.device.NotificationAccess
 import com.yet1other.bit.domain.device.NotificationPermission
-import com.yet1other.bit.domain.group.CreateGroupResult
 import com.yet1other.bit.domain.group.GroupRepository
+import com.yet1other.bit.domain.group.model.CreateGroupResult
 import com.yet1other.bit.domain.identity.IdentityState
 import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.domain.saved.SavedMessagesRepository

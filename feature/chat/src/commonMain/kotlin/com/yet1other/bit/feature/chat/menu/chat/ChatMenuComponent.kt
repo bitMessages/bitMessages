@@ -3,7 +3,7 @@ package com.yet1other.bit.feature.chat.menu.chat
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.domain.chat.model.ChatCapabilities
-import com.yet1other.bit.domain.group.GroupMembership
+import com.yet1other.bit.domain.group.model.GroupMembership
 import com.yet1other.bit.domain.peer.PeerName
 
 /**

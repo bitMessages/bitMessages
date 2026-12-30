@@ -1,6 +1,6 @@
 package com.yet1other.bit.domain.chat.model
 
-import com.yet1other.bit.domain.group.GroupReceipt
+import com.yet1other.bit.domain.group.model.GroupReceipt
 import kotlin.time.Instant
 
 /**

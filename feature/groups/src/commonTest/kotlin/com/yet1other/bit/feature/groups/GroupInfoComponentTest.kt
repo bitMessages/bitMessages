@@ -17,12 +17,12 @@ import com.yet1other.bit.domain.chat.model.MessageDetails
 import com.yet1other.bit.domain.chat.model.MessageKey
 import com.yet1other.bit.domain.chat.model.SendResult
 import com.yet1other.bit.domain.chat.model.SetReactionsResult
-import com.yet1other.bit.domain.group.Group
-import com.yet1other.bit.domain.group.GroupChangeResult
 import com.yet1other.bit.domain.group.GroupLimits
-import com.yet1other.bit.domain.group.GroupMember
-import com.yet1other.bit.domain.group.GroupMembership
-import com.yet1other.bit.domain.group.GroupSummary
+import com.yet1other.bit.domain.group.model.Group
+import com.yet1other.bit.domain.group.model.GroupChangeResult
+import com.yet1other.bit.domain.group.model.GroupMember
+import com.yet1other.bit.domain.group.model.GroupMembership
+import com.yet1other.bit.domain.group.model.GroupSummary
 import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.peer.BlockRepository
 import com.yet1other.bit.domain.peer.BlockedPeer

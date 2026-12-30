@@ -3,7 +3,7 @@ package com.yet1other.bit.feature.tab.main.search.mapper
 import com.yet1other.bit.domain.chat.model.ChatKind
 import com.yet1other.bit.domain.chat.model.ChatSummary
 import com.yet1other.bit.domain.chat.model.LastMessage
-import com.yet1other.bit.domain.group.GroupMembership
+import com.yet1other.bit.domain.group.model.GroupMembership
 import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.domain.peer.avatarInitial
 import com.yet1other.bit.domain.saved.SavedSummary

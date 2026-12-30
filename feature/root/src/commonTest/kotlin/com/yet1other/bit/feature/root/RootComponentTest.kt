@@ -21,8 +21,8 @@ import com.yet1other.bit.domain.chat.model.MessageDetails
 import com.yet1other.bit.domain.chat.model.MessageKey
 import com.yet1other.bit.domain.chat.model.SendResult
 import com.yet1other.bit.domain.chat.model.SetReactionsResult
-import com.yet1other.bit.domain.group.GroupMembership
-import com.yet1other.bit.domain.group.GroupSummary
+import com.yet1other.bit.domain.group.model.GroupMembership
+import com.yet1other.bit.domain.group.model.GroupSummary
 import com.yet1other.bit.domain.identity.IdentityKeysView
 import com.yet1other.bit.domain.identity.IdentityRepository
 import com.yet1other.bit.domain.identity.IdentityState

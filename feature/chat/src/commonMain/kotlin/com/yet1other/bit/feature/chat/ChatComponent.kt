@@ -9,7 +9,7 @@ import com.yet1other.bit.domain.chat.model.ChatKind
 import com.yet1other.bit.domain.chat.model.FileState
 import com.yet1other.bit.domain.chat.model.GroupEvent
 import com.yet1other.bit.domain.chat.model.MessageKey
-import com.yet1other.bit.domain.group.GroupMembership
+import com.yet1other.bit.domain.group.model.GroupMembership
 import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.peer.PeerId
 import com.yet1other.bit.domain.peer.PeerName

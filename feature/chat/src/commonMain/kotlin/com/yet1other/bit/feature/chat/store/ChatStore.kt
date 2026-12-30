@@ -14,7 +14,7 @@ import com.yet1other.bit.domain.chat.model.HistoryWindow
 import com.yet1other.bit.domain.chat.model.MessageKey
 import com.yet1other.bit.domain.chat.model.PhotoState
 import com.yet1other.bit.domain.chat.model.VoiceState
-import com.yet1other.bit.domain.group.GroupMembership
+import com.yet1other.bit.domain.group.model.GroupMembership
 import com.yet1other.bit.domain.peer.PeerId
 import com.yet1other.bit.domain.photo.PhotoLimits
 import com.yet1other.bit.feature.chat.ChatComponent

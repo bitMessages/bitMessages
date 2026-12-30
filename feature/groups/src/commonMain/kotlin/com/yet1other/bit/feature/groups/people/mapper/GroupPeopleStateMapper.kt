@@ -1,6 +1,6 @@
 package com.yet1other.bit.feature.groups.people.mapper
 
-import com.yet1other.bit.domain.group.GroupCandidate
+import com.yet1other.bit.domain.group.model.GroupCandidate
 import com.yet1other.bit.feature.groups.people.GroupPeopleComponent
 import com.yet1other.bit.feature.groups.people.store.GroupPeopleStore
 import com.yet1other.bit.feature.groups.person.PersonReach

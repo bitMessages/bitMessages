@@ -1,7 +1,7 @@
 package com.yet1other.bit.domain.chat.model
 
 import com.yet1other.bit.domain.chat.ChatRepository
-import com.yet1other.bit.domain.group.GroupSummary
+import com.yet1other.bit.domain.group.model.GroupSummary
 import com.yet1other.bit.domain.peer.Peer
 import kotlin.time.Instant
 

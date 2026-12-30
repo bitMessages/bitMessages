@@ -6,11 +6,11 @@ import com.yet1other.bit.data.storage.shown
 import com.yet1other.bit.data.storage.stored
 import com.yet1other.bit.database.group.GroupDao
 import com.yet1other.bit.domain.chat.model.ChatId
-import com.yet1other.bit.domain.group.CreateGroupResult
-import com.yet1other.bit.domain.group.Group
-import com.yet1other.bit.domain.group.GroupCandidate
-import com.yet1other.bit.domain.group.GroupChangeResult
 import com.yet1other.bit.domain.group.GroupRepository
+import com.yet1other.bit.domain.group.model.CreateGroupResult
+import com.yet1other.bit.domain.group.model.Group
+import com.yet1other.bit.domain.group.model.GroupCandidate
+import com.yet1other.bit.domain.group.model.GroupChangeResult
 import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.peer.AvatarSeed
 import com.yet1other.bit.domain.peer.PeerId

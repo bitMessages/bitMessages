@@ -7,10 +7,10 @@ import com.arkivanov.mvikotlin.core.store.StoreFactory
 import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.model.ChatId
-import com.yet1other.bit.domain.group.Group
-import com.yet1other.bit.domain.group.GroupChangeResult
-import com.yet1other.bit.domain.group.GroupMembership
 import com.yet1other.bit.domain.group.GroupRepository
+import com.yet1other.bit.domain.group.model.Group
+import com.yet1other.bit.domain.group.model.GroupChangeResult
+import com.yet1other.bit.domain.group.model.GroupMembership
 import com.yet1other.bit.domain.peer.BlockRepository
 import com.yet1other.bit.domain.storage.storing
 import dev.zacsweers.metro.Inject

@@ -6,10 +6,10 @@ import com.arkivanov.mvikotlin.core.store.Store
 import com.arkivanov.mvikotlin.core.store.StoreFactory
 import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
 import com.yet1other.bit.domain.chat.model.ChatId
-import com.yet1other.bit.domain.group.GroupCandidate
-import com.yet1other.bit.domain.group.GroupChangeResult
 import com.yet1other.bit.domain.group.GroupLimits
 import com.yet1other.bit.domain.group.GroupRepository
+import com.yet1other.bit.domain.group.model.GroupCandidate
+import com.yet1other.bit.domain.group.model.GroupChangeResult
 import com.yet1other.bit.domain.peer.PeerId
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.filterNotNull

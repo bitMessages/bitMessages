@@ -5,10 +5,10 @@ import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.destroy
 import com.arkivanov.essenty.lifecycle.resume
 import com.yet1other.bit.domain.chat.model.ChatId
-import com.yet1other.bit.domain.group.Group
-import com.yet1other.bit.domain.group.GroupMember
-import com.yet1other.bit.domain.group.GroupMembership
-import com.yet1other.bit.domain.group.GroupSummary
+import com.yet1other.bit.domain.group.model.Group
+import com.yet1other.bit.domain.group.model.GroupMember
+import com.yet1other.bit.domain.group.model.GroupMembership
+import com.yet1other.bit.domain.group.model.GroupSummary
 import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.feature.groups.leave.DefaultLeaveGroupComponentFactory
 import com.yet1other.bit.feature.groups.leave.LeaveGroupComponent.Model

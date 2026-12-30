@@ -12,8 +12,8 @@ import com.yet1other.bit.database.group.model.NewGroupPacket
 import com.yet1other.bit.database.group.model.NewGroupText
 import com.yet1other.bit.database.group.model.Withdrawn
 import com.yet1other.bit.domain.chat.model.SendResult
-import com.yet1other.bit.domain.group.CreateGroupResult
-import com.yet1other.bit.domain.group.GroupChangeResult
+import com.yet1other.bit.domain.group.model.CreateGroupResult
+import com.yet1other.bit.domain.group.model.GroupChangeResult
 import com.yet1other.bit.mesh.wire.GroupMessage
 import com.yet1other.bit.mesh.wire.MeshPacket
 import com.yet1other.bit.mesh.wire.PacketCodec

@@ -12,7 +12,7 @@ import com.yet1other.bit.domain.chat.model.ChatKind
 import com.yet1other.bit.domain.chat.model.ChatMessage
 import com.yet1other.bit.domain.chat.model.ChatSummary
 import com.yet1other.bit.domain.chat.model.MessageKey
-import com.yet1other.bit.domain.group.GroupMembership
+import com.yet1other.bit.domain.group.model.GroupMembership
 import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.domain.peer.avatarInitial
 import com.yet1other.bit.domain.photo.PhotoLimits

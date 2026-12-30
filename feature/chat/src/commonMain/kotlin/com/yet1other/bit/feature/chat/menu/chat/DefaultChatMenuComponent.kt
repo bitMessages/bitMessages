@@ -4,7 +4,7 @@ import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.domain.chat.model.ChatCapabilities
-import com.yet1other.bit.domain.group.GroupMembership
+import com.yet1other.bit.domain.group.model.GroupMembership
 import com.yet1other.bit.feature.chat.menu.chat.ChatMenuComponent.ChatMenuItem
 import com.yet1other.bit.feature.chat.menu.chat.ChatMenuComponent.Output
 import dev.zacsweers.metro.Inject

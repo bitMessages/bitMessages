@@ -2,7 +2,7 @@ package com.yet1other.bit.feature.groups.info.store
 
 import com.arkivanov.mvikotlin.core.store.Store
 import com.yet1other.bit.domain.chat.model.ChatId
-import com.yet1other.bit.domain.group.Group
+import com.yet1other.bit.domain.group.model.Group
 import com.yet1other.bit.domain.peer.PeerId
 
 internal interface GroupInfoStore : Store<GroupInfoStore.Intent, GroupInfoStore.State, GroupInfoStore.Label> {

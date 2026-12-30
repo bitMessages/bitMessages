@@ -5,10 +5,10 @@ import com.arkivanov.mvikotlin.core.store.SimpleBootstrapper
 import com.arkivanov.mvikotlin.core.store.Store
 import com.arkivanov.mvikotlin.core.store.StoreFactory
 import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
-import com.yet1other.bit.domain.group.CreateGroupResult
-import com.yet1other.bit.domain.group.GroupCandidate
 import com.yet1other.bit.domain.group.GroupLimits
 import com.yet1other.bit.domain.group.GroupRepository
+import com.yet1other.bit.domain.group.model.CreateGroupResult
+import com.yet1other.bit.domain.group.model.GroupCandidate
 import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.peer.PeerId
 import com.yet1other.bit.feature.groups.ByteLimit

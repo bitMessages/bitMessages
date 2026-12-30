@@ -42,11 +42,11 @@ import com.yet1other.bit.domain.chat.model.HistoryPlace
 import com.yet1other.bit.domain.chat.model.MessageKey
 import com.yet1other.bit.domain.chat.model.SendResult
 import com.yet1other.bit.domain.chat.model.SetReactionsResult
-import com.yet1other.bit.domain.group.CreateGroupResult
-import com.yet1other.bit.domain.group.GroupCandidate
-import com.yet1other.bit.domain.group.GroupChangeResult
-import com.yet1other.bit.domain.group.GroupDelivery
-import com.yet1other.bit.domain.group.GroupMembership
+import com.yet1other.bit.domain.group.model.CreateGroupResult
+import com.yet1other.bit.domain.group.model.GroupCandidate
+import com.yet1other.bit.domain.group.model.GroupChangeResult
+import com.yet1other.bit.domain.group.model.GroupDelivery
+import com.yet1other.bit.domain.group.model.GroupMembership
 import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.peer.AvatarSeed
 import com.yet1other.bit.domain.peer.PeerId as DomainPeerId
