@@ -4,16 +4,6 @@ import kotlinx.io.Buffer
 import kotlinx.io.Source
 import kotlinx.io.readByteArray
 
-/** The result of every wire decoder (architecture §5): bad input is a value, never an exception. */
-sealed interface Decoded<out T> {
-    data class Ok<T>(val value: T) : Decoded<T>
-
-    data class Malformed(val reason: String) : Decoded<Nothing>
-}
-
-/** Thrown only inside [decodeTotal]; turned into [Decoded.Malformed] there. */
-class MalformedInput(val reason: String) : Exception(reason)
-
 /**
  * Runs [block] over [bytes] and turns every [MalformedInput] into [Decoded.Malformed]. With [requireEnd], bytes left
  * after [block] are malformed too. The readers below check the remaining size before reading, so a declared length
