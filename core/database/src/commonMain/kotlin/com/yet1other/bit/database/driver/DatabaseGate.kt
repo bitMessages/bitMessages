@@ -6,6 +6,8 @@ import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.db.SqlCursor
 import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.db.SqlPreparedStatement
+import com.yet1other.bit.database.health.DatabaseHealth
+import com.yet1other.bit.database.health.isDamage
 import kotlinx.coroutines.delay
 import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.AtomicInt
@@ -32,12 +34,18 @@ class DatabaseGate {
 
     val isSealed: Boolean get() = sealed.load()
 
-    /** [factory]'s drivers behind this gate. A driver asked for after the seal is refused. */
-    fun wrap(factory: DatabaseDriverFactory): DatabaseDriverFactory = DatabaseDriverFactory {
+    fun wrap(factory: DatabaseDriverFactory): DatabaseDriverFactory = wrap(factory, health = null)
+
+    /**
+     * [factory]'s drivers behind this gate. A driver asked for after the seal is refused. [health] hears of every statement that met a damaged page, whoever asked: this is the one
+     * place that sees them all. The caller gets the error all the same.
+     */
+    fun wrap(factory: DatabaseDriverFactory, health: DatabaseHealth?): DatabaseDriverFactory = DatabaseDriverFactory {
         if (isSealed) return@DatabaseDriverFactory DriverResult.Failed(sealedError())
         when (val result = factory.create()) {
-            is DriverResult.Ok -> DriverResult.Ok(GatedDriver(result.driver))
-            else -> result
+            is DriverResult.Ok -> DriverResult.Ok(GatedDriver(result.driver, health))
+            is DriverResult.Failed -> result.also { if (it.cause.isDamage()) health?.damageSeen() }
+            DriverResult.ProtectedDataUnavailable -> result
         }
     }
 
@@ -52,18 +60,21 @@ class DatabaseGate {
         while (inFlight.load() > 0) delay(IDLE_POLL_MILLIS)
     }
 
-    private inline fun <T> pass(block: () -> T): T {
+    private inline fun <T> pass(health: DatabaseHealth?, block: () -> T): T {
         // Count first, then check: a statement either sees the seal or is counted when awaitIdle looks.
         inFlight.addAndFetch(1)
         try {
             if (isSealed) throw sealedError()
             return block()
+        } catch (e: Exception) {
+            if (e.isDamage()) health?.damageSeen()
+            throw e
         } finally {
             inFlight.addAndFetch(-1)
         }
     }
 
-    private inner class GatedDriver(private val delegate: SqlDriver) : SqlDriver {
+    private inner class GatedDriver(private val delegate: SqlDriver, private val health: DatabaseHealth?) : SqlDriver {
 
         override fun <R> executeQuery(
             identifier: Int?,
@@ -71,16 +82,16 @@ class DatabaseGate {
             mapper: (SqlCursor) -> QueryResult<R>,
             parameters: Int,
             binders: (SqlPreparedStatement.() -> Unit)?,
-        ): QueryResult<R> = pass { delegate.executeQuery(identifier, sql, mapper, parameters, binders) }
+        ): QueryResult<R> = pass(health) { delegate.executeQuery(identifier, sql, mapper, parameters, binders) }
 
         override fun execute(
             identifier: Int?,
             sql: String,
             parameters: Int,
             binders: (SqlPreparedStatement.() -> Unit)?,
-        ): QueryResult<Long> = pass { delegate.execute(identifier, sql, parameters, binders) }
+        ): QueryResult<Long> = pass(health) { delegate.execute(identifier, sql, parameters, binders) }
 
-        override fun newTransaction(): QueryResult<Transacter.Transaction> = pass { delegate.newTransaction() }
+        override fun newTransaction(): QueryResult<Transacter.Transaction> = pass(health) { delegate.newTransaction() }
 
         override fun currentTransaction(): Transacter.Transaction? = delegate.currentTransaction()
 
