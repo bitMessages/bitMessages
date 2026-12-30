@@ -1,4 +1,4 @@
-package com.yet1other.bit.feature.profile
+package com.yet1other.bit.feature.profile.main
 
 import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.value.MutableValue
@@ -9,21 +9,22 @@ import com.yet1other.bit.domain.peer.model.Avatar
 import com.yet1other.bit.domain.peer.model.PeerName
 import com.yet1other.bit.feature.block.BlockPeerComponent
 import com.yet1other.bit.feature.block.PreviewBlockPeerComponent
-import com.yet1other.bit.feature.profile.ProfileComponent.BlockRow
-import com.yet1other.bit.feature.profile.ProfileComponent.Dialog
-import com.yet1other.bit.feature.profile.ProfileComponent.Menu
-import com.yet1other.bit.feature.profile.ProfileComponent.Output
-import com.yet1other.bit.feature.profile.ProfileComponent.Page
-import com.yet1other.bit.feature.profile.ProfileComponent.Reach
-import com.yet1other.bit.feature.profile.ProfileComponent.SeenTime
-import com.yet1other.bit.feature.profile.ProfileComponent.Tile
-import com.yet1other.bit.feature.profile.ProfileComponent.Verification
 import com.yet1other.bit.feature.profile.dialog.unverify.PreviewUnverifyComponent
 import com.yet1other.bit.feature.profile.dialog.unverify.UnverifyComponent
+import com.yet1other.bit.feature.profile.main.ProfileComponent.BlockRow
+import com.yet1other.bit.feature.profile.main.ProfileComponent.Dialog
+import com.yet1other.bit.feature.profile.main.ProfileComponent.Menu
+import com.yet1other.bit.feature.profile.main.ProfileComponent.Output
+import com.yet1other.bit.feature.profile.main.ProfileComponent.Page
+import com.yet1other.bit.feature.profile.main.ProfileComponent.Reach
+import com.yet1other.bit.feature.profile.main.ProfileComponent.SeenTime
+import com.yet1other.bit.feature.profile.main.ProfileComponent.Tile
+import com.yet1other.bit.feature.profile.main.ProfileComponent.Verification
 import com.yet1other.bit.feature.profile.menu.more.PreviewProfileMenuComponent
 import com.yet1other.bit.feature.profile.menu.more.ProfileMenuComponent
 import com.yet1other.bit.feature.profile.page.verify.PreviewVerifyComponent
 import com.yet1other.bit.feature.profile.page.verify.VerifyComponent
+import com.yet1other.bit.feature.profile.previewSlot
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 

@@ -13,7 +13,7 @@ import com.yet1other.bit.ui.screens.chat.ChatContent
 import com.yet1other.bit.ui.screens.groups.LeaveGroupDialog
 import com.yet1other.bit.ui.screens.groups.info.GroupInfoContent
 import com.yet1other.bit.ui.screens.groups.invitation.InvitationSheet
-import com.yet1other.bit.ui.screens.profile.ProfileContent
+import com.yet1other.bit.ui.screens.profile.main.ProfileContent
 import com.yet1other.bit.ui.screens.tab.main.PanelPlaceholder
 import org.jetbrains.compose.resources.stringResource
 

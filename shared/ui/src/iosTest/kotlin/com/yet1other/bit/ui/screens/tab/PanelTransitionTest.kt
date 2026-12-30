@@ -20,7 +20,7 @@ import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.feature.chat.PreviewChatComponent
 import com.yet1other.bit.feature.groups.invitation.InvitationComponent
 import com.yet1other.bit.feature.groups.leave.LeaveGroupComponent
-import com.yet1other.bit.feature.profile.PreviewProfileComponent
+import com.yet1other.bit.feature.profile.main.PreviewProfileComponent
 import com.yet1other.bit.feature.tab.chats.ChatsComponent
 import com.yet1other.bit.feature.tab.chats.PreviewChatsComponent
 import com.yet1other.bit.feature.tab.main.panel.chats.ChatsPanelComponent

@@ -9,7 +9,7 @@ import com.yet1other.bit.feature.tab.main.panel.people.PeoplePanelComponent
 import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.people_no_selection
 import com.yet1other.bit.ui.common.AppChildPanels
-import com.yet1other.bit.ui.screens.profile.ProfileContent
+import com.yet1other.bit.ui.screens.profile.main.ProfileContent
 import com.yet1other.bit.ui.screens.tab.main.PanelPlaceholder
 import org.jetbrains.compose.resources.stringResource
 

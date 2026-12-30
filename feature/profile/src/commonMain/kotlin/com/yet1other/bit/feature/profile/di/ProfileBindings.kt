@@ -1,9 +1,9 @@
 package com.yet1other.bit.feature.profile.di
 
-import com.yet1other.bit.feature.profile.DefaultProfileComponentFactory
-import com.yet1other.bit.feature.profile.ProfileComponent
 import com.yet1other.bit.feature.profile.dialog.unverify.DefaultUnverifyComponentFactory
 import com.yet1other.bit.feature.profile.dialog.unverify.UnverifyComponent
+import com.yet1other.bit.feature.profile.main.DefaultProfileComponentFactory
+import com.yet1other.bit.feature.profile.main.ProfileComponent
 import com.yet1other.bit.feature.profile.menu.more.DefaultProfileMenuComponentFactory
 import com.yet1other.bit.feature.profile.menu.more.ProfileMenuComponent
 import com.yet1other.bit.feature.profile.page.verify.DefaultVerifyComponentFactory

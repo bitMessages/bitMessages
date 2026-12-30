@@ -1,4 +1,4 @@
-package com.yet1other.bit.feature.profile.store
+package com.yet1other.bit.feature.profile.main.store
 
 import com.arkivanov.mvikotlin.core.store.Reducer
 import com.arkivanov.mvikotlin.core.store.SimpleBootstrapper

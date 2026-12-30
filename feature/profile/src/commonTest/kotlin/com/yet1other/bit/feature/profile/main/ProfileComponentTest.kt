@@ -1,4 +1,4 @@
-package com.yet1other.bit.feature.profile
+package com.yet1other.bit.feature.profile.main
 
 import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
@@ -22,16 +22,16 @@ import com.yet1other.bit.domain.peer.model.PeerId
 import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.feature.block.BlockPeerComponent
 import com.yet1other.bit.feature.block.PreviewBlockPeerComponent
-import com.yet1other.bit.feature.profile.ProfileComponent.Tile
-import com.yet1other.bit.feature.profile.ProfileComponent.Verification
 import com.yet1other.bit.feature.profile.dialog.unverify.DefaultUnverifyComponentFactory
 import com.yet1other.bit.feature.profile.dialog.unverify.UnverifyComponent
+import com.yet1other.bit.feature.profile.main.ProfileComponent.Tile
+import com.yet1other.bit.feature.profile.main.ProfileComponent.Verification
+import com.yet1other.bit.feature.profile.main.store.ProfileStoreFactory
 import com.yet1other.bit.feature.profile.menu.more.DefaultProfileMenuComponentFactory
 import com.yet1other.bit.feature.profile.menu.more.ProfileMenuComponent
 import com.yet1other.bit.feature.profile.page.verify.FakeVerification
 import com.yet1other.bit.feature.profile.page.verify.PreviewVerifyComponent
 import com.yet1other.bit.feature.profile.page.verify.VerifyComponent
-import com.yet1other.bit.feature.profile.store.ProfileStoreFactory
 import com.yet1other.bit.feature.verify.main.PreviewConfirmCodeComponent
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest

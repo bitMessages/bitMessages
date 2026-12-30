@@ -1,4 +1,4 @@
-package com.yet1other.bit.feature.profile.store
+package com.yet1other.bit.feature.profile.main.store
 
 import com.arkivanov.mvikotlin.core.utils.isAssertOnMainThreadEnabled
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
@@ -16,11 +16,11 @@ import com.yet1other.bit.domain.peer.model.BlockedPeer
 import com.yet1other.bit.domain.peer.model.Peer
 import com.yet1other.bit.domain.peer.model.PeerId
 import com.yet1other.bit.domain.peer.model.PeerName
-import com.yet1other.bit.feature.profile.ProfileComponent.Reach
-import com.yet1other.bit.feature.profile.ProfileComponent.SeenTime
-import com.yet1other.bit.feature.profile.ProfileComponent.Tile
-import com.yet1other.bit.feature.profile.ProfileComponent.Verification
-import com.yet1other.bit.feature.profile.mapper.toModel
+import com.yet1other.bit.feature.profile.main.ProfileComponent.Reach
+import com.yet1other.bit.feature.profile.main.ProfileComponent.SeenTime
+import com.yet1other.bit.feature.profile.main.ProfileComponent.Tile
+import com.yet1other.bit.feature.profile.main.ProfileComponent.Verification
+import com.yet1other.bit.feature.profile.main.mapper.toModel
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test

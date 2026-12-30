@@ -1,16 +1,16 @@
-package com.yet1other.bit.feature.profile.mapper
+package com.yet1other.bit.feature.profile.main.mapper
 
 import com.yet1other.bit.domain.chat.model.ChatHeader
 import com.yet1other.bit.domain.chat.model.ChatKind
 import com.yet1other.bit.domain.peer.model.Peer
 import com.yet1other.bit.domain.peer.model.PeerName
-import com.yet1other.bit.feature.profile.ProfileComponent
-import com.yet1other.bit.feature.profile.ProfileComponent.BlockRow
-import com.yet1other.bit.feature.profile.ProfileComponent.Reach
-import com.yet1other.bit.feature.profile.ProfileComponent.SeenTime
-import com.yet1other.bit.feature.profile.ProfileComponent.Tile
-import com.yet1other.bit.feature.profile.ProfileComponent.Verification
-import com.yet1other.bit.feature.profile.store.ProfileStore
+import com.yet1other.bit.feature.profile.main.ProfileComponent
+import com.yet1other.bit.feature.profile.main.ProfileComponent.BlockRow
+import com.yet1other.bit.feature.profile.main.ProfileComponent.Reach
+import com.yet1other.bit.feature.profile.main.ProfileComponent.SeenTime
+import com.yet1other.bit.feature.profile.main.ProfileComponent.Tile
+import com.yet1other.bit.feature.profile.main.ProfileComponent.Verification
+import com.yet1other.bit.feature.profile.main.store.ProfileStore
 import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.daysUntil

@@ -1,4 +1,4 @@
-package com.yet1other.bit.feature.profile
+package com.yet1other.bit.feature.profile.main
 
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.router.slot.ChildSlot
@@ -14,18 +14,18 @@ import com.yet1other.bit.common.decompose.asValue
 import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.domain.peer.model.PeerId
 import com.yet1other.bit.feature.block.BlockPeerComponent
-import com.yet1other.bit.feature.profile.ProfileComponent.Dialog
-import com.yet1other.bit.feature.profile.ProfileComponent.Menu
-import com.yet1other.bit.feature.profile.ProfileComponent.Output
-import com.yet1other.bit.feature.profile.ProfileComponent.Page
-import com.yet1other.bit.feature.profile.ProfileComponent.Tile
 import com.yet1other.bit.feature.profile.dialog.unverify.UnverifyComponent
-import com.yet1other.bit.feature.profile.mapper.toModel
+import com.yet1other.bit.feature.profile.main.ProfileComponent.Dialog
+import com.yet1other.bit.feature.profile.main.ProfileComponent.Menu
+import com.yet1other.bit.feature.profile.main.ProfileComponent.Output
+import com.yet1other.bit.feature.profile.main.ProfileComponent.Page
+import com.yet1other.bit.feature.profile.main.ProfileComponent.Tile
+import com.yet1other.bit.feature.profile.main.mapper.toModel
+import com.yet1other.bit.feature.profile.main.store.ProfileStore
+import com.yet1other.bit.feature.profile.main.store.ProfileStoreFactory
 import com.yet1other.bit.feature.profile.menu.more.ProfileMenuComponent
 import com.yet1other.bit.feature.profile.menu.more.ProfileMenuComponent.ProfileMenuItem
 import com.yet1other.bit.feature.profile.page.verify.VerifyComponent
-import com.yet1other.bit.feature.profile.store.ProfileStore
-import com.yet1other.bit.feature.profile.store.ProfileStoreFactory
 import dev.zacsweers.metro.Inject
 import kotlin.time.Clock
 import kotlinx.coroutines.flow.Flow

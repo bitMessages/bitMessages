@@ -13,8 +13,8 @@ import com.arkivanov.essenty.lifecycle.resume
 import com.arkivanov.essenty.statekeeper.SerializableContainer
 import com.arkivanov.essenty.statekeeper.StateKeeperDispatcher
 import com.yet1other.bit.domain.chat.model.ChatId
-import com.yet1other.bit.feature.profile.PreviewProfileComponent
-import com.yet1other.bit.feature.profile.ProfileComponent
+import com.yet1other.bit.feature.profile.main.PreviewProfileComponent
+import com.yet1other.bit.feature.profile.main.ProfileComponent
 import com.yet1other.bit.feature.tab.main.panel.settings.DefaultSettingsPanelComponentFactory
 import com.yet1other.bit.feature.tab.main.panel.settings.SettingsPanelComponent
 import com.yet1other.bit.feature.tab.settings.list.PreviewSettingsComponent

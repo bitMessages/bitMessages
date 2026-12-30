@@ -1,4 +1,4 @@
-package com.yet1other.bit.ui.screens.profile
+package com.yet1other.bit.ui.screens.profile.main
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Size
@@ -17,9 +17,9 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
 import com.yet1other.bit.domain.chat.model.ChatId
-import com.yet1other.bit.feature.profile.PreviewProfileComponent
-import com.yet1other.bit.feature.profile.PreviewProfileComponent.State
-import com.yet1other.bit.feature.profile.ProfileComponent.Output
+import com.yet1other.bit.feature.profile.main.PreviewProfileComponent
+import com.yet1other.bit.feature.profile.main.PreviewProfileComponent.State
+import com.yet1other.bit.feature.profile.main.ProfileComponent.Output
 import com.yet1other.bit.resources.AppTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
