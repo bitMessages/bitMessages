@@ -348,7 +348,7 @@
   It is different when the peer took our message 3 and its confirmation was lost: after `PREVIOUS_KEYS_MS` it opens nothing under the old keys. The initiator cannot see that, only that nothing confirmed its handshake
   (`unsure`, until there is a new session), so it draws no lot then and starts at once. While nothing gets through it tries every 20 s, 180 times an hour, as before the lot. An unreadable packet is no sign of other keys: anybody can send one.
   With keys that are not old it is the same, and there nothing else would ever make new ones: on a link the retry timer goes on until there is a new session, whoever of the two sends (the one with the new keys sees nothing wrong);
-  over hops a packet that goes or comes starts it, or `doubt` on either side. Both keep the pause after a failure (5, 15, then 60 s), so messages wait up to a minute and a half after the last loss.
+  over hops a packet that goes or comes starts it, or `doubt` on either side; the tries then go on, about 45 an hour, until the peer answers or is out of reach. Both keep the pause after a failure (5, 15, then 60 s), so messages wait up to a minute and a half after the last loss.
   Test a rekey with a real lot too: under `NO_JITTER` it is 0 and hides every wait.
 - 2026-12-30: a timer that fired is an event in the mailbox, and what it was for may be replaced before its turn. Its handler checks the time of what is there now (`previousUntilMs`, `lateUntilMs`).
 
