@@ -104,7 +104,7 @@
     <ID>CyclomaticComplexMethod:MessageLinks.kt:private fun addressLink: MessageLink?</ID>
     <ID>CyclomaticComplexMethod:MessageNotifier.kt:MessageNotifier$private fun update</ID>
     <ID>CyclomaticComplexMethod:NativeSpeechCodec.kt:NativeSpeechCodec$private fun encodeAll: List&lt;ByteArray>?</ID>
-    <ID>CyclomaticComplexMethod:Noise.kt:NoiseXxHandshake$fun readMessage: HandshakeStep</ID>
+    <ID>CyclomaticComplexMethod:NoiseXxHandshake.kt:NoiseXxHandshake$fun readMessage: HandshakeStep</ID>
     <ID>CyclomaticComplexMethod:OnboardingStoreFactory.kt:OnboardingStoreFactory.ExecutorImpl$override fun executeIntent</ID>
     <ID>CyclomaticComplexMethod:PreviewChatComponent.kt:PreviewChatComponent$override fun onMessageClicked</ID>
     <ID>CyclomaticComplexMethod:PreviewChatComponent.kt:PreviewChatComponent$private fun modelOf: Model</ID>
@@ -292,8 +292,8 @@
     <ID>NestedBlockDepth:DefaultLinkManager.kt:DefaultLinkManager.LinkReader$private suspend fun run</ID>
     <ID>NestedBlockDepth:EmptyCardColorTest.kt:EmptyCardColorTest$@Test fun theTextIsReadableOverAnyBackground</ID>
     <ID>SwallowedException:MeshSystemStart.kt:MeshSystemStart$e: Exception</ID>
-    <ID>SwallowedException:Noise.kt:NoiseXxHandshake$e: Exception</ID>
-    <ID>SwallowedException:Noise.kt:NoiseXxHandshake$e: MalformedHandshake</ID>
+    <ID>SwallowedException:NoiseXxHandshake.kt:NoiseXxHandshake$e: Exception</ID>
+    <ID>SwallowedException:NoiseXxHandshake.kt:NoiseXxHandshake$e: MalformedHandshake</ID>
     <ID>SwallowedException:StateKeeperUtils.kt:e: Exception</ID>
     <ID>ThrowsCount:AndroidAudioRecorder.kt:AndroidAudioRecorder$@SuppressLint("MissingPermission") override fun start: Boolean</ID>
     <ID>TooGenericExceptionCaught:ActionBroadcast.kt:ActionBroadcast$e: Exception</ID>
@@ -321,7 +321,7 @@
     <ID>TooGenericExceptionCaught:NativeCipherTest.kt:NativeCipherTest$e: Exception</ID>
     <ID>TooGenericExceptionCaught:NativeDatabaseCheckTest.kt:NativeDatabaseCheckTest$e: Exception</ID>
     <ID>TooGenericExceptionCaught:NativeDatabaseDriverFactory.kt:e: Exception</ID>
-    <ID>TooGenericExceptionCaught:Noise.kt:NoiseXxHandshake$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:NoiseXxHandshake.kt:NoiseXxHandshake$e: Exception</ID>
     <ID>TooGenericExceptionCaught:SessionManager.kt:SessionManager$e: Throwable</ID>
     <ID>TooGenericExceptionCaught:StateKeeperUtils.kt:e: Exception</ID>
     <ID>TooGenericExceptionCaught:Stored.kt:e: Exception</ID>

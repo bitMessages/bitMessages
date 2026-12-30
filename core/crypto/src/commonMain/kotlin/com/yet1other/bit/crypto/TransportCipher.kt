@@ -96,11 +96,3 @@ class TransportCipher(keys: TransportKeys) {
         private val EMPTY = ByteArray(0)
     }
 }
-
-sealed interface OpenResult {
-    class Ok(val plaintext: ByteArray) : OpenResult
-
-    data object Replay : OpenResult
-
-    data object Invalid : OpenResult
-}
