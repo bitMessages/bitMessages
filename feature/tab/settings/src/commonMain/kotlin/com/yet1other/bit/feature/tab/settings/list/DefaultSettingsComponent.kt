@@ -6,11 +6,13 @@ import com.arkivanov.decompose.router.slot.SlotNavigation
 import com.arkivanov.decompose.router.slot.activate
 import com.arkivanov.decompose.router.slot.childSlot
 import com.arkivanov.decompose.router.slot.dismiss
+import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
-import com.arkivanov.decompose.value.operator.map
+import com.arkivanov.essenty.lifecycle.doOnResume
 import com.arkivanov.mvikotlin.core.instancekeeper.getStore
 import com.arkivanov.mvikotlin.extensions.coroutines.labels
 import com.yet1other.bit.common.decompose.asValue
+import com.yet1other.bit.common.decompose.combine
 import com.yet1other.bit.common.decompose.coroutineScope
 import com.yet1other.bit.domain.settings.SettingsRepository
 import com.yet1other.bit.feature.avatar.AvatarPickerComponent
@@ -44,12 +46,15 @@ internal class DefaultSettingsComponent(
     private val store = instanceKeeper.getStore { storeFactory.create() }
     private val sheetNavigation = SlotNavigation<SheetConfig>()
     private val pageNavigation = SlotNavigation<PageConfig>()
+    private val choosesLanguage = MutableValue(language.isChoosable)
 
-    override val model: Value<SettingsComponent.Model> = store.asValue().map { it.toModel(settings.about.version, language.isChoosable) }
+    override val model: Value<SettingsComponent.Model> = combine(store.asValue(), choosesLanguage) { state, chooses -> state.toModel(settings.about.version, chooses) }
 
     override val notSaved: Flow<Unit> = store.labels.filter { it == SettingsStore.Label.NotSaved }.map { }
 
     init {
+        // Back from the settings of the system, too.
+        lifecycle.doOnResume { choosesLanguage.value = language.isChoosable }
         coroutineScope().launch {
             store.labels.collect { label ->
                 when (label) {

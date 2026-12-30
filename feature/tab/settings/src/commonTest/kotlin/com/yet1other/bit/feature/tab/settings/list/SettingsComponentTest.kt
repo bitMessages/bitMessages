@@ -2,6 +2,7 @@ package com.yet1other.bit.feature.tab.settings.list
 
 import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
+import com.arkivanov.essenty.lifecycle.pause
 import com.arkivanov.essenty.lifecycle.resume
 import com.arkivanov.mvikotlin.core.utils.isAssertOnMainThreadEnabled
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
@@ -65,6 +66,8 @@ class SettingsComponentTest {
     private val blocks = FakeBlocks(5L to "Eve")
     private val outputs = mutableListOf<Output>()
     private var languageOpened = 0
+    private var choosesLanguage = true
+    private val lifecycle = LifecycleRegistry()
 
     @BeforeTest
     fun setUp() {
@@ -200,11 +203,28 @@ class SettingsComponentTest {
         assertIs<FullPage.EditProfile>(component.pageSlot.value.child?.instance)
     }
 
+    @Test
+    fun aSecondLanguageAddedInTheSystemShowsTheRowOnTheWayBack() {
+        val component = component(choosesLanguage = false)
+
+        lifecycle.pause()
+        choosesLanguage = true
+        assertFalse(Row.Language in component.rows())
+        lifecycle.resume()
+
+        assertTrue(Row.Language in component.rows())
+    }
+
     private var half: QrCodeComponent.Half? = null
 
     private fun SettingsComponent.rows(): List<Row> = model.value.groups.flatten()
 
-    private fun component(choosesLanguage: Boolean = true): SettingsComponent = DefaultSettingsComponentFactory(
+    private fun component(choosesLanguage: Boolean = true): SettingsComponent {
+        this.choosesLanguage = choosesLanguage
+        return create(DefaultComponentContext(lifecycle.apply { resume() })) { outputs += it }
+    }
+
+    private val create get() = DefaultSettingsComponentFactory(
         SettingsStoreFactory(
             DefaultStoreFactory(),
             SettingsSources(identity, settings, notifications, access, bluetooth, live, chats, saved, blocks),
@@ -216,10 +236,10 @@ class SettingsComponentTest {
         ),
         settings,
         object : AppLanguage {
-            override val isChoosable = choosesLanguage
+            override val isChoosable get() = choosesLanguage
             override fun open() {
                 languageOpened++
             }
         },
-    )(DefaultComponentContext(LifecycleRegistry().apply { resume() })) { outputs += it }
+    )
 }
