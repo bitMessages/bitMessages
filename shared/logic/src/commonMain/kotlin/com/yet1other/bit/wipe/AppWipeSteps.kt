@@ -7,8 +7,7 @@ import com.yet1other.bit.database.saved.SavedToKeep
 import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.vault.DatabaseKeyState
 import com.yet1other.bit.vault.DatabaseKeyStore
-import com.yet1other.bit.vault.SecretStore
-import com.yet1other.bit.vault.eraseKeys
+import com.yet1other.bit.vault.ErasableSecretStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.currentCoroutineContext
@@ -25,7 +24,7 @@ import kotlin.time.TimeSource
  * thread.
  */
 internal class AppWipeSteps(
-    private val secrets: SecretStore,
+    private val secrets: ErasableSecretStore,
     private val databaseKeys: DatabaseKeyStore,
     /** The launch opens the database through the same ones. */
     private val keyCalls: StoreCalls,
@@ -40,8 +39,10 @@ internal class AppWipeSteps(
     private val mesh: MeshSwitch? = null,
 ) : WipeSteps {
 
-    /** To [secrets], also what [keep] does with it. */
     private val secretCalls = StoreCalls()
+
+    /** To the store of [keep]. Three stores and three queues: one that hangs holds up neither of the others. */
+    private val keepCalls = StoreCalls()
 
     /**
      * ADR-052, wipe rule 2: whatever an earlier wipe kept goes, also when this one can copy nothing. Later nobody could
@@ -49,7 +50,7 @@ internal class AppWipeSteps(
      * marker says so until one of the next steps could, in whatever process that is.
      */
     override suspend fun begin(): Boolean = try {
-        clearEntry(SavedKeep.KEEP_MILLIS)
+        clearCopy(FIRST_CLEAR_MILLIS)
         false
     } catch (_: Throwable) {
         currentCoroutineContext().ensureActive()
@@ -80,7 +81,7 @@ internal class AppWipeSteps(
             if (earlierLeft) clearEarlier(STORE_MILLIS)
             return
         }
-        secretCalls.inTurn(STORE_MILLIS) {
+        keepCalls.inTurn(COPY_MILLIS) {
             keep.clear()
             forgetEarlier()
             keep.copy {
@@ -99,12 +100,12 @@ internal class AppWipeSteps(
     }
 
     private suspend fun clearEarlier(limit: Long) {
-        clearEntry(limit)
+        clearCopy(limit)
         forgetEarlier()
     }
 
-    private suspend fun clearEntry(limit: Long) {
-        secretCalls.inTurn(limit) { keep.clear() } ?: notAnswered()
+    private suspend fun clearCopy(limit: Long) {
+        keepCalls.inTurn(limit) { keep.clear() } ?: notAnswered()
     }
 
     /**
@@ -139,13 +140,13 @@ internal class AppWipeSteps(
     /**
      * The key of the database first, whose loss already makes everything in it unreadable (ADR-006 §5). Then the
      * identity and the keys of every group (ADR-061), after the seal and the end of the mesh: nothing makes a new one.
-     * Each has its own time, so one store that never answers saves neither the other nor the files. What else is in the
-     * store of the identity stays: [SavedKeep.ENTRY], which step 1 has cleared, or filled for a user who keeps Saved
-     * messages (ADR-052).
+     * Each store goes as a whole, with its platform key, and has its own time, so one that never answers saves neither
+     * the other nor the files. The store of [keep] stays: step 1 has cleared it, or filled it for a user who keeps
+     * Saved messages (ADR-052).
      */
     override suspend fun eraseKeys() = allOf(
         { if (!keyCalls.erase(STORE_MILLIS) { databaseKeys.erase() }) notAnswered() },
-        { if (!secretCalls.erase(STORE_MILLIS) { secrets.eraseKeys() }) notAnswered() },
+        { if (!secretCalls.erase(STORE_MILLIS) { secrets.erase() }) notAnswered() },
     )
 
     /**
@@ -168,7 +169,7 @@ internal class AppWipeSteps(
     /** An older copy that was not cleared because the disk is full may go now that the database is gone. */
     override suspend fun eraseFiles() = allOf(
         { withContext(Dispatchers.IO) { platform.deleteFiles() } },
-        { if (earlierLeft) clearEarlier(SavedKeep.KEEP_MILLIS) },
+        { if (earlierLeft) clearEarlier(STORE_MILLIS) },
     )
 
     override suspend fun clearSystemTraces() = platform.clearSystemTraces()
@@ -194,8 +195,20 @@ internal class AppWipeSteps(
         const val KEY_WAIT_MILLIS = 3_000L
         private const val KEY_POLL_MILLIS = 200L
 
-        /** For one store to erase or to write what it has to. */
+        /**
+         * For one store to erase what it has. It clears its file and its platform key up to five times, 100 ms apart,
+         * when KSafe makes a key meanwhile, so this leaves almost a second for each of them.
+         */
         const val STORE_MILLIS = 5_000L
+
+        /**
+         * The marker waits for this one, and nothing is lost when it is too short: step 1 erases once more. A hold comes
+         * long after the store was opened, so once is enough here.
+         */
+        private const val FIRST_CLEAR_MILLIS = 1_500L
+
+        /** To erase the old copy, to make the new one ([SavedKeep.KEEP_MILLIS]), and to erase that when it failed. */
+        private const val COPY_MILLIS = SavedKeep.KEEP_MILLIS + STORE_MILLIS
         private const val IDLE_MILLIS = 3_000L
     }
 }

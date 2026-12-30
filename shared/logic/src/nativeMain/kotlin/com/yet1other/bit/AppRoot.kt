@@ -24,8 +24,9 @@ import com.yet1other.bit.feature.root.link.AppLink
 import com.yet1other.bit.media.file.NativeFileDisk
 import com.yet1other.bit.transport.radio.BleRadio
 import com.yet1other.bit.vault.DatabaseKeyStore
-import com.yet1other.bit.vault.SecretStore
+import com.yet1other.bit.vault.ErasableSecretStore
 import com.yet1other.bit.vault.nativeDatabaseKeyStore
+import com.yet1other.bit.vault.nativeSavedKeepStore
 import com.yet1other.bit.vault.nativeSecretStore
 import com.yet1other.bit.wipe.AppWipeSteps
 import com.yet1other.bit.wipe.AudioSwitch
@@ -79,13 +80,13 @@ class AppRoot(
     private val graphStarted: (AppGraph) -> Unit,
 ) {
 
-    private val secrets: SecretStore = nativeSecretStore()
+    private val secrets: ErasableSecretStore = nativeSecretStore()
     private val databaseKeys: DatabaseKeyStore = nativeDatabaseKeyStore(CommonBindings.provideRandomBytes())
     private val keyCalls = StoreCalls()
     private val radios = RadioSwitch(radio, CoroutineScope(SupervisorJob() + Dispatchers.Default))
     private val databases = DatabaseSwitch()
     private val marker = fileWipeMarker(NativePlatformWipe.markerPath())
-    private val keep = SavedKeep(secrets, CoroutineScope(SupervisorJob() + Dispatchers.IO), wipePending = marker::exists)
+    private val keep = SavedKeep(nativeSavedKeepStore(), CoroutineScope(SupervisorJob() + Dispatchers.IO), wipePending = marker::exists)
     private val audio = AudioSwitch()
     private val files = FileSwitch(NativeFileDisk())
     private val mesh = MeshSwitch(CoroutineScope(SupervisorJob() + Dispatchers.Default))

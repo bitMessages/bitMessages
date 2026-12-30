@@ -19,11 +19,13 @@ import com.yet1other.bit.crypto.VerifyCode
 import com.yet1other.bit.crypto.VerifyNumbers
 import com.yet1other.bit.crypto.X25519
 import com.yet1other.bit.database.driver.checkEncryption
+import com.yet1other.bit.vault.checkErase
+import kotlinx.coroutines.runBlocking
 
 /**
  * Every use of the crypto provider on the minified build: Bouncy Castle finds its algorithms by class name, so one that R8 took out is
- * missing only when it is used. The encrypted database the same. Known answers (RFCs, the cacophony vector of `core:crypto`), and new keys made on the device. It never
- * reads the keys of the app and prints only the names of the checks.
+ * missing only when it is used. Known answers (RFCs, the cacophony vector of `core:crypto`), and new keys made on the device. The same for the
+ * encrypted database, and for the erase of a store of keys in the Keystore. It never reads the keys of the app and prints only the names of the checks.
  */
 class MinifiedCheck : Instrumentation() {
     override fun onCreate(arguments: Bundle?) {
@@ -98,6 +100,7 @@ class MinifiedCheck : Instrumentation() {
         },
         // SQLCipher, whose C code finds its Java classes by name: a database of its own in the cache, never app.db.
         "The encrypted database" to { checkEncryption(targetContext)?.let { error(it) } ?: true },
+        "The erase of a store and its platform key" to { runBlocking { checkErase(targetContext) }?.let { error(it) } ?: true },
     )
 
     /** All three messages, each payload read as it was written; the results of the initiator and the responder. */

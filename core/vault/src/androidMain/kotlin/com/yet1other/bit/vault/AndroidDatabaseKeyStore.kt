@@ -12,15 +12,17 @@ fun androidDatabaseKeyStore(context: Context, random: RandomBytes): DatabaseKeyS
     random,
 )
 
-private class KeystoreKeys(private val file: String) : PlatformKeys {
+internal class KeystoreKeys(private val file: String) : PlatformKeys {
     private fun keystore() = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
 
     override fun exists(): Boolean = keystore().containsAlias(platformKeyName(file))
 
-    override fun destroy() {
+    override fun destroy(): Boolean {
         val keystore = keystore()
         fun names() = keystore.aliases().toList().filter { it.startsWith(platformKeyPrefix(file)) }
-        names().forEach(keystore::deleteEntry)
+        val found = names()
+        found.forEach(keystore::deleteEntry)
         check(names().isEmpty()) { "a key is left in the Keystore" }
+        return found.isNotEmpty()
     }
 }
