@@ -328,6 +328,15 @@
   make a stored change look refused.
 - 2026-12-27: `PeerCapabilities.GROUPS` is in `SUPPORTED` since this branch; before it tests of groups needed `groupNode`. A wrapped `MeshRouter` must override both `sendDirected`: the one without `via` does not
   go through the other, and a count over one of them alone is always 0.
+- 2026-12-30 (keys in memory): who holds a key destroys it. A `PeerSession` has `dropInitiating`, `dropResponses`, `dropPrevious` and `destroy`; never set one of these fields to null or clear `responding` by hand.
+  A copy of a handshake owns its secrets, a finished or failed one has none. `KeyWatch` in `TestMesh.kt` finds both mistakes, a key left and a key destroyed too early: call `assertNoOldKeys()` when nothing runs.
+- 2026-12-30 (keys in memory): the ephemeral `KeyPair` that `writeMessage` gets belongs to the handshake and is zeroed by it. A test that uses one twice needs two.
+- 2026-12-30 (groups): a `ChainKey` is in one place only; `at(counter)` gives a copy also for its own counter. `GroupEpochs.take` gives keys that the caller destroys (`used`), `move` and `ownFrom` take the new key and destroy
+  the old one. Work outside a turn needs a copy (`GroupTexts.jump`). A destroyed one throws, so a mistake is a failed turn and never a text under a key of zeros.
+- 2026-12-30: not zeroed, and not possible here: key objects and copies inside the crypto providers, arrays that the garbage collector moved, and the hex texts of the key store. Not zeroed so far: the payload of an
+  invitation with the epoch's key (it goes to several readers), and `tagKey`/`headKey` of a closed epoch, which open no text. The identity key stays for the whole process.
+- 2026-12-30 (rekey): a session with keys of 24 h starts a handshake when it sends or receives, drawn over 5 minutes (`rekeySoon`), and after a failure not before the pause of a retry. A new link starts it at once.
+  A peer that does not answer keeps the session with the old keys, for as long as that lasts: 30 to 50 tries an hour. A session on which nothing goes or comes keeps its old keys until it ends.
 
 ## Open items
 - When a duplicate link closes, one phone can see no Ready link for some ms. It resets its session, the other one keeps
