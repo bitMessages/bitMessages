@@ -1,7 +1,7 @@
-package com.yet1other.bit.feature.tab.settings.page.privacy.sheet.blocked.mapper
+package com.yet1other.bit.feature.tab.settings.page.privacy.blocked.mapper
 
-import com.yet1other.bit.feature.tab.settings.page.privacy.sheet.blocked.BlockedPeersComponent
-import com.yet1other.bit.feature.tab.settings.page.privacy.sheet.blocked.store.BlockedPeersStore
+import com.yet1other.bit.feature.tab.settings.page.privacy.blocked.BlockedPeersComponent
+import com.yet1other.bit.feature.tab.settings.page.privacy.blocked.store.BlockedPeersStore
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 

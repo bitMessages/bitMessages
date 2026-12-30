@@ -1,6 +1,5 @@
 package com.yet1other.bit.ui.screens.tab.settings.page.privacy
 
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -10,67 +9,114 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
 import com.yet1other.bit.feature.tab.settings.page.privacy.PreviewPrivacyComponent
 import com.yet1other.bit.feature.tab.settings.page.privacy.PrivacyComponent
+import com.yet1other.bit.feature.tab.settings.page.privacy.PrivacyComponent.FullPage
 import com.yet1other.bit.resources.AppTheme
 import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.ic_block
 import com.yet1other.bit.resources.ic_bookmark
 import com.yet1other.bit.resources.ic_done_all
-import com.yet1other.bit.resources.ic_edit
-import com.yet1other.bit.resources.ic_info
-import com.yet1other.bit.resources.ic_verified
+import com.yet1other.bit.resources.ic_keyboard
+import com.yet1other.bit.resources.ic_lock
+import com.yet1other.bit.resources.ic_person
+import com.yet1other.bit.resources.ic_radar
+import com.yet1other.bit.resources.ic_verified_user
+import com.yet1other.bit.resources.live_title
 import com.yet1other.bit.resources.saved_wipe_erase
 import com.yet1other.bit.resources.saved_wipe_erase_off
 import com.yet1other.bit.resources.saved_wipe_erase_on
 import com.yet1other.bit.resources.saved_wipe_header
 import com.yet1other.bit.resources.saved_wipe_note
 import com.yet1other.bit.resources.settings_blocked
-import com.yet1other.bit.resources.settings_blocked_count
-import com.yet1other.bit.resources.settings_blocked_none
+import com.yet1other.bit.resources.settings_encryption
+import com.yet1other.bit.resources.settings_encryption_chats
+import com.yet1other.bit.resources.settings_encryption_chats_summary
+import com.yet1other.bit.resources.settings_encryption_live
+import com.yet1other.bit.resources.settings_name_avatar
+import com.yet1other.bit.resources.settings_name_avatar_summary
+import com.yet1other.bit.resources.settings_others_see
+import com.yet1other.bit.resources.settings_people
 import com.yet1other.bit.resources.settings_privacy
 import com.yet1other.bit.resources.settings_read_receipts
 import com.yet1other.bit.resources.settings_read_receipts_summary
 import com.yet1other.bit.resources.settings_typing_indicator
 import com.yet1other.bit.resources.settings_typing_indicator_summary
 import com.yet1other.bit.resources.settings_verified_header
-import com.yet1other.bit.ui.common.GroupedListItem
-import com.yet1other.bit.ui.common.GroupedListSection
+import com.yet1other.bit.ui.common.AppPageSlot
 import com.yet1other.bit.ui.common.GroupedSwitchListItem
-import com.yet1other.bit.ui.screens.tab.settings.component.SettingsNote
+import com.yet1other.bit.ui.screens.tab.settings.component.CountRow
+import com.yet1other.bit.ui.screens.tab.settings.component.SettingsChevron
+import com.yet1other.bit.ui.screens.tab.settings.component.SettingsGroup
+import com.yet1other.bit.ui.screens.tab.settings.component.SettingsInfoRow
+import com.yet1other.bit.ui.screens.tab.settings.component.SettingsNavRow
 import com.yet1other.bit.ui.screens.tab.settings.component.SettingsPage
 import com.yet1other.bit.ui.screens.tab.settings.component.SettingsRowIcon
 import com.yet1other.bit.ui.screens.tab.settings.component.SettingsRowMinHeight
-import com.yet1other.bit.ui.screens.tab.settings.page.privacy.sheet.blocked.BlockedPeersSheet
-import com.yet1other.bit.ui.screens.tab.settings.page.privacy.sheet.verified.VerifiedPeersSheet
-import org.jetbrains.compose.resources.DrawableResource
-import org.jetbrains.compose.resources.StringResource
+import com.yet1other.bit.ui.screens.tab.settings.component.SettingsTone
+import com.yet1other.bit.ui.screens.tab.settings.page.privacy.blocked.BlockedPeersContent
+import com.yet1other.bit.ui.screens.tab.settings.page.privacy.verified.VerifiedPeersContent
+import com.yet1other.bit.ui.screens.tab.settings.page.profile.EditProfileContent
 import org.jetbrains.compose.resources.painterResource
-import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-/**
- * C10 Privacy and security: Read receipts and Typing indicator (switches), Blocked peers and Verified peers (each opens
- * its list sheet and is left out while its count is null), then the Emergency wipe group with "Also erase Saved messages"
- * and its note (C16).
- * [showBack]: false when the page sits beside the settings list.
- */
+/** C10 Privacy and security (Settings7 board). [showBack]: false when the page sits beside the settings list. */
 @Composable
 internal fun PrivacyContent(component: PrivacyComponent, modifier: Modifier = Modifier, showBack: Boolean = true) {
+    AppPageSlot(
+        slot = component.pageSlot,
+        backHandler = component.backHandler,
+        onBack = { page ->
+            when (page) {
+                is FullPage.Blocked -> page.component.onBackClicked()
+                is FullPage.Verified -> page.component.onBackClicked()
+                is FullPage.EditProfile -> page.component.onBackClicked()
+            }
+        },
+        page = { page ->
+            when (page) {
+                is FullPage.Blocked -> BlockedPeersContent(page.component)
+                is FullPage.Verified -> VerifiedPeersContent(page.component)
+                is FullPage.EditProfile -> EditProfileContent(page.component)
+            }
+        },
+        modifier = modifier,
+    ) { PrivacyPage(component, showBack) }
+}
+
+@Composable
+private fun PrivacyPage(component: PrivacyComponent, showBack: Boolean) {
     val model by component.model.subscribeAsState()
     val rowModifier = Modifier.heightIn(min = SettingsRowMinHeight)
 
     SettingsPage(
         title = stringResource(Res.string.settings_privacy),
         onBack = if (showBack) component::onBackClicked else null,
-        modifier = modifier,
         notSaved = component.notSaved,
     ) {
-        val blocked = model.blocked
-        val verified = model.verified
-        val count = 2 + listOfNotNull(blocked, verified).size
-        GroupedListSection {
+        SettingsGroup(stringResource(Res.string.settings_people)) {
+            CountRow(
+                index = 0,
+                count = 2,
+                icon = Res.drawable.ic_verified_user,
+                tone = SettingsTone.Primary,
+                title = stringResource(Res.string.settings_verified_header),
+                number = model.verified ?: 0,
+                onClick = component::onVerifiedClicked,
+            )
+            CountRow(
+                index = 1,
+                count = 2,
+                icon = Res.drawable.ic_block,
+                tone = SettingsTone.Primary,
+                title = stringResource(Res.string.settings_blocked),
+                number = model.blocked ?: 0,
+                onClick = component::onBlockedClicked,
+            )
+        }
+
+        SettingsGroup(stringResource(Res.string.settings_others_see)) {
             GroupedSwitchListItem(
                 index = 0,
-                count = count,
+                count = 3,
                 checked = model.readReceipts,
                 onCheckedChange = { component.onReadReceiptsToggled() },
                 modifier = rowModifier,
@@ -79,85 +125,66 @@ internal fun PrivacyContent(component: PrivacyComponent, modifier: Modifier = Mo
             ) { Text(stringResource(Res.string.settings_read_receipts)) }
             GroupedSwitchListItem(
                 index = 1,
-                count = count,
+                count = 3,
                 checked = model.typingIndicator,
                 onCheckedChange = { component.onTypingIndicatorToggled() },
                 modifier = rowModifier,
-                leadingContent = { SettingsRowIcon(painterResource(Res.drawable.ic_edit)) },
+                leadingContent = { SettingsRowIcon(painterResource(Res.drawable.ic_keyboard)) },
                 supportingContent = { Text(stringResource(Res.string.settings_typing_indicator_summary)) },
             ) { Text(stringResource(Res.string.settings_typing_indicator)) }
-            if (blocked != null) {
-                PeersRow(2, count, Res.drawable.ic_block, Res.string.settings_blocked, blocked, onClick = component::onBlockedClicked)
-            }
-            if (verified != null) {
-                PeersRow(count - 1, count, Res.drawable.ic_verified, Res.string.settings_verified_header, verified, onClick = component::onVerifiedClicked)
-            }
+            SettingsNavRow(
+                index = 2,
+                count = 3,
+                title = stringResource(Res.string.settings_name_avatar),
+                onClick = component::onEditProfileClicked,
+                modifier = rowModifier,
+                leadingContent = { SettingsRowIcon(painterResource(Res.drawable.ic_person)) },
+                supportingContent = { Text(stringResource(Res.string.settings_name_avatar_summary)) },
+                trailingContent = { SettingsChevron() },
+            )
         }
 
-        GroupedListSection(header = stringResource(Res.string.saved_wipe_header)) {
+        SettingsGroup(stringResource(Res.string.settings_encryption)) {
+            SettingsInfoRow(
+                index = 0,
+                count = 2,
+                icon = painterResource(Res.drawable.ic_lock),
+                tone = SettingsTone.Tertiary,
+                supportingContent = { Text(stringResource(Res.string.settings_encryption_chats_summary)) },
+            ) { Text(stringResource(Res.string.settings_encryption_chats)) }
+            SettingsInfoRow(
+                index = 1,
+                count = 2,
+                icon = painterResource(Res.drawable.ic_radar),
+                tone = SettingsTone.Tertiary,
+                supportingContent = { Text(stringResource(Res.string.settings_encryption_live)) },
+            ) { Text(stringResource(Res.string.live_title)) }
+        }
+
+        SettingsGroup(stringResource(Res.string.saved_wipe_header), hint = stringResource(Res.string.saved_wipe_note)) {
             GroupedSwitchListItem(
                 index = 0,
                 count = 1,
                 checked = model.eraseSaved,
                 onCheckedChange = { component.onEraseSavedToggled() },
                 modifier = rowModifier,
-                leadingContent = { SettingsRowIcon(painterResource(Res.drawable.ic_bookmark)) },
+                leadingContent = { SettingsRowIcon(painterResource(Res.drawable.ic_bookmark), SettingsTone.Error) },
                 supportingContent = {
-                    Text(
-                        stringResource(
-                            if (model.eraseSaved) Res.string.saved_wipe_erase_on else Res.string.saved_wipe_erase_off,
-                        ),
-                    )
+                    Text(stringResource(if (model.eraseSaved) Res.string.saved_wipe_erase_on else Res.string.saved_wipe_erase_off))
                 },
             ) { Text(stringResource(Res.string.saved_wipe_erase)) }
         }
-        SettingsNote(painterResource(Res.drawable.ic_info), stringResource(Res.string.saved_wipe_note))
-    }
-
-    val sheetSlot by component.sheetSlot.subscribeAsState()
-    sheetSlot.child?.instance?.let { sheet ->
-        when (sheet) {
-            is PrivacyComponent.Sheet.Blocked -> BlockedPeersSheet(sheet.component)
-            is PrivacyComponent.Sheet.Verified -> VerifiedPeersSheet(sheet.component)
-        }
     }
 }
 
-/** "Blocked peers", "3 peers" or "None". Opens a sheet, so no chevron. */
-@Composable
-private fun ColumnScope.PeersRow(index: Int, count: Int, icon: DrawableResource, title: StringResource, peers: Int, onClick: () -> Unit) {
-    GroupedListItem(
-        index = index,
-        count = count,
-        onClick = onClick,
-        modifier = Modifier.heightIn(min = SettingsRowMinHeight),
-        leadingContent = { SettingsRowIcon(painterResource(icon)) },
-        supportingContent = {
-            Text(
-                if (peers > 0) {
-                    pluralStringResource(Res.plurals.settings_blocked_count, peers, peers)
-                } else {
-                    stringResource(Res.string.settings_blocked_none)
-                },
-            )
-        },
-    ) { Text(stringResource(title)) }
-}
-
-@Preview
+@Preview(heightDp = 900)
 @Composable
 private fun PrivacyLightPreview() {
     AppTheme(darkTheme = false) { PrivacyContent(PreviewPrivacyComponent()) }
 }
 
-@Preview
+@Preview(heightDp = 900)
 @Composable
 private fun PrivacyDarkPreview() {
     AppTheme(darkTheme = true) { PrivacyContent(PreviewPrivacyComponent()) }
-}
-
-@Preview
-@Composable
-private fun PrivacyBlockedOpenPreview() {
-    AppTheme(darkTheme = false) { PrivacyContent(PreviewPrivacyComponent(blockedOpen = true)) }
 }

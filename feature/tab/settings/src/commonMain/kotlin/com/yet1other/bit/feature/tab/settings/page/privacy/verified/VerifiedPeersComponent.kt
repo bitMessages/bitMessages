@@ -1,21 +1,29 @@
-package com.yet1other.bit.feature.tab.settings.page.privacy.sheet.verified
+package com.yet1other.bit.feature.tab.settings.page.privacy.verified
 
 import com.arkivanov.decompose.ComponentContext
+import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.value.Value
+import com.arkivanov.essenty.backhandler.BackHandlerOwner
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.peer.PeerId
 import com.yet1other.bit.domain.peer.PeerName
+import com.yet1other.bit.feature.tab.settings.page.qr.QrCodeComponent
 import kotlinx.datetime.LocalDate
 
-/** The Verified peers sheet (ADR-013): each with the day, or "No verified peers yet." A tap opens the profile, where the verification can be removed. */
-interface VerifiedPeersComponent {
+/** The page Verified people (ADR-013): each with the day, or "No verified peers yet." A tap opens the profile, where the verification can be removed. */
+interface VerifiedPeersComponent : BackHandlerOwner {
     /** The newest first. */
     val model: Value<Model>
 
+    /** The camera, for one more person; over the whole page. */
+    val pageSlot: Value<ChildSlot<*, QrCodeComponent>>
+
     fun onPeerClicked(peer: PeerId)
 
-    fun onDismissed()
+    fun onVerifySomebodyClicked()
+
+    fun onBackClicked()
 
     /** [peers] is null until they are loaded. */
     data class Model(val peers: List<Item>?)
@@ -30,9 +38,12 @@ interface VerifiedPeersComponent {
     )
 
     sealed interface Output {
-        data object Dismissed : Output
+        data object Back : Output
 
         data class OpenProfile(val chat: ChatId) : Output
+
+        /** "Message" on the result of a scan. */
+        data class OpenChat(val chat: ChatId) : Output
     }
 
     fun interface Factory {

@@ -1,4 +1,4 @@
-package com.yet1other.bit.feature.tab.settings.page.privacy.sheet.blocked
+package com.yet1other.bit.feature.tab.settings.page.privacy.blocked
 
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
@@ -7,11 +7,11 @@ import com.arkivanov.mvikotlin.core.instancekeeper.getStore
 import com.arkivanov.mvikotlin.extensions.coroutines.labels
 import com.yet1other.bit.common.decompose.asValue
 import com.yet1other.bit.domain.peer.PeerId
-import com.yet1other.bit.feature.tab.settings.page.privacy.sheet.blocked.BlockedPeersComponent.Notice
-import com.yet1other.bit.feature.tab.settings.page.privacy.sheet.blocked.BlockedPeersComponent.Output
-import com.yet1other.bit.feature.tab.settings.page.privacy.sheet.blocked.mapper.toModel
-import com.yet1other.bit.feature.tab.settings.page.privacy.sheet.blocked.store.BlockedPeersStore
-import com.yet1other.bit.feature.tab.settings.page.privacy.sheet.blocked.store.BlockedPeersStoreFactory
+import com.yet1other.bit.feature.tab.settings.page.privacy.blocked.BlockedPeersComponent.Notice
+import com.yet1other.bit.feature.tab.settings.page.privacy.blocked.BlockedPeersComponent.Output
+import com.yet1other.bit.feature.tab.settings.page.privacy.blocked.mapper.toModel
+import com.yet1other.bit.feature.tab.settings.page.privacy.blocked.store.BlockedPeersStore
+import com.yet1other.bit.feature.tab.settings.page.privacy.blocked.store.BlockedPeersStoreFactory
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -38,7 +38,7 @@ internal class DefaultBlockedPeersComponent(
 
     override fun onUndoClicked(peer: PeerId) = store.accept(BlockedPeersStore.Intent.BlockAgain(peer))
 
-    override fun onDismissed() = onOutput(Output.Dismissed)
+    override fun onBackClicked() = onOutput(Output.Back)
 }
 
 @Inject

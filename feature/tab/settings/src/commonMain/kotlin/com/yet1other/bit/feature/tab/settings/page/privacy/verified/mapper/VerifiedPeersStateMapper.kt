@@ -1,7 +1,7 @@
-package com.yet1other.bit.feature.tab.settings.page.privacy.sheet.verified.mapper
+package com.yet1other.bit.feature.tab.settings.page.privacy.verified.mapper
 
-import com.yet1other.bit.feature.tab.settings.page.privacy.sheet.verified.VerifiedPeersComponent
-import com.yet1other.bit.feature.tab.settings.page.privacy.sheet.verified.store.VerifiedPeersStore
+import com.yet1other.bit.feature.tab.settings.page.privacy.verified.VerifiedPeersComponent
+import com.yet1other.bit.feature.tab.settings.page.privacy.verified.store.VerifiedPeersStore
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 

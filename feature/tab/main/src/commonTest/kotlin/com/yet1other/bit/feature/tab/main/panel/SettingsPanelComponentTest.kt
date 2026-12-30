@@ -1,9 +1,11 @@
 package com.yet1other.bit.feature.tab.main.panel
 
+import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.decompose.router.panels.Panels
 import com.arkivanov.decompose.router.panels.PanelsNavigation
 import com.arkivanov.decompose.router.panels.childPanels
+import com.arkivanov.essenty.backhandler.BackCallback
 import com.arkivanov.essenty.backhandler.BackDispatcher
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.resume
@@ -31,14 +33,14 @@ import com.yet1other.bit.feature.tab.settings.page.notifications.NotificationsCo
 import com.yet1other.bit.feature.tab.settings.page.notifications.PreviewNotificationsComponent
 import com.yet1other.bit.feature.tab.settings.page.privacy.PreviewPrivacyComponent
 import com.yet1other.bit.feature.tab.settings.page.privacy.PrivacyComponent
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.builtins.serializer
-import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.json.Json
 
 class SettingsPanelComponentTest {
 
@@ -46,6 +48,7 @@ class SettingsPanelComponentTest {
     private var settingsOutput: ((SettingsComponent.Output) -> Unit)? = null
     private var aboutOutput: ((AboutComponent.Output) -> Unit)? = null
     private var licensesBack: (() -> Unit)? = null
+    private var privacyContext: ComponentContext? = null
     private var privacyOutput: ((PrivacyComponent.Output) -> Unit)? = null
     private var notificationsOutput: ((NotificationsComponent.Output) -> Unit)? = null
     private var networkOutput: ((NetworkComponent.Output) -> Unit)? = null
@@ -59,7 +62,7 @@ class SettingsPanelComponentTest {
     private fun panel(state: StateKeeperDispatcher = StateKeeperDispatcher()): SettingsPanelComponent =
         DefaultSettingsPanelComponentFactory(
             settings = { _, onOutput -> settingsOutput = onOutput; PreviewSettingsComponent() },
-            privacy = { _, onOutput -> privacyOutput = onOutput; PreviewPrivacyComponent() },
+            privacy = { context, onOutput -> privacyContext = context; privacyOutput = onOutput; PreviewPrivacyComponent() },
             notifications = { _, onOutput -> notificationsOutput = onOutput; PreviewNotificationsComponent() },
             network = { _, onOutput -> networkOutput = onOutput; PreviewNetworkComponent() },
             chatsAndMedia = { _, onOutput -> chatsAndMediaOutput = onOutput; PreviewChatsAndMediaComponent() },
@@ -217,6 +220,23 @@ class SettingsPanelComponentTest {
 
         profileOutput!!(ProfileComponent.Output.Back)
         assertNull(panel.panels.value.extra)
+        assertIs<SettingsPanelComponent.Details.Privacy>(panel.panels.value.details?.instance)
+    }
+
+    @Test
+    fun backClosesTheProfileBeforeTheListUnderIt() {
+        val panel = panel()
+        settingsOutput!!(SettingsComponent.Output.OpenPage(SettingsComponent.Page.Privacy))
+        var closed = 0
+        privacyContext!!.backHandler.register(BackCallback { closed++ }) // The page Verified people of Privacy.
+        privacyOutput!!(PrivacyComponent.Output.OpenProfile(ChatId(7)))
+
+        assertTrue(back.back())
+        assertNull(panel.panels.value.extra)
+        assertEquals(0, closed)
+
+        assertTrue(back.back())
+        assertEquals(1, closed)
         assertIs<SettingsPanelComponent.Details.Privacy>(panel.panels.value.details?.instance)
     }
 

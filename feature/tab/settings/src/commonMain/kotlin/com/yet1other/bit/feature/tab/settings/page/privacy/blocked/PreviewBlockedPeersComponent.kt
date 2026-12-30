@@ -1,4 +1,4 @@
-package com.yet1other.bit.feature.tab.settings.page.privacy.sheet.blocked
+package com.yet1other.bit.feature.tab.settings.page.privacy.blocked
 
 import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
@@ -7,9 +7,11 @@ import com.yet1other.bit.domain.peer.PeerId
 import com.yet1other.bit.domain.peer.PeerName
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.take
 import kotlinx.datetime.LocalDate
 
-/** For Compose previews and UI tests: [count] people, Alex and Sam first; 0: "No blocked peers." Unblock takes one away. */
+/** For Compose previews and UI tests: [count] people, Alex and Sam first; 0: "Nobody is blocked." Unblock takes one away. */
 class PreviewBlockedPeersComponent(count: Int = 2, private val onOutput: (BlockedPeersComponent.Output) -> Unit = {}) : BlockedPeersComponent {
     private val all = List(count) { index ->
         val name = listOf("Alex", "Sam", "Konstantin Alexandrovich", "Nino")[index % 4]
@@ -34,7 +36,7 @@ class PreviewBlockedPeersComponent(count: Int = 2, private val onOutput: (Blocke
 
     override fun onUndoClicked(peer: PeerId) = show { it.peer == peer || it in state.value.peers.orEmpty() }
 
-    override fun onDismissed() = onOutput(BlockedPeersComponent.Output.Dismissed)
+    override fun onBackClicked() = onOutput(BlockedPeersComponent.Output.Back)
 
     private fun show(which: (BlockedPeersComponent.Item) -> Boolean) {
         state.value = BlockedPeersComponent.Model(all.filter(which))

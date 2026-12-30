@@ -68,26 +68,21 @@
 
     <!-- Privacy and security -->
     <string name="settings_read_receipts">Read receipts</string>
-    <string name="settings_read_receipts_summary">Peers see when you read their messages. Off, you don’t see when they read yours</string>
+    <string name="settings_read_receipts_summary">Off, you don’t see when they read yours</string>
     <string name="settings_typing_indicator">Typing indicator</string>
-    <string name="settings_typing_indicator_summary">Peers see when you type. Off, you don’t see when they type</string>
-    <string name="settings_blocked">Blocked peers</string>
-    <plurals name="settings_blocked_count">
-        <item quantity="one">%1$d peer</item>
-        <item quantity="other">%1$d peers</item>
-    </plurals>
-    <string name="settings_blocked_none">None</string>
-    <string name="settings_verified_header">Verified peers</string>
+    <string name="settings_typing_indicator_summary">Off, you don’t see when they type</string>
+    <string name="settings_blocked">Blocked people</string>
+    <string name="settings_verified_header">Verified people</string>
     <string name="settings_verified_since">Verified %1$s</string>
     <string name="settings_verified_body">You checked these keys in person. Open a profile to remove a verification.</string>
-    <string name="settings_verified_empty">No verified peers yet. Meet in person and tap Verify in the profile.</string>
+    <string name="settings_verified_empty">Nobody is verified yet. Meet in person and scan the code.</string>
     <string name="settings_open_profile_label">Open profile of %1$s</string>
-    <string name="settings_blocked_body">Blocked peers cannot send you messages.</string>
+    <string name="settings_blocked_body">Blocked people cannot send you messages. They still see your name when you are near.</string>
     <string name="settings_blocked_since">Blocked %1$s</string>
     <string name="settings_unblock">Unblock</string>
     <string name="settings_unblock_label">Unblock %1$s</string>
     <string name="settings_unblocked">%1$s unblocked</string>
-    <string name="settings_blocked_empty">No blocked peers.</string>
+    <string name="settings_blocked_empty">Nobody is blocked.</string>
 
     <!-- Notifications -->
     <string name="settings_notif_allow">Allow</string>
@@ -255,4 +250,16 @@
     <!-- %1$s: a person or a group. -->
     <string name="settings_unmute_label">Unmute %1$s</string>
     <string name="settings_unmuted">%1$s can notify you again</string>
+
+    <!-- Privacy and security: the groups of rows, and the row to the camera on the page Verified people. -->
+    <string name="settings_people">People</string>
+    <string name="settings_others_see">What others see</string>
+    <string name="settings_name_avatar">Name and avatar</string>
+    <string name="settings_name_avatar_summary">Everybody near you sees them</string>
+    <string name="settings_encryption">Encryption</string>
+    <string name="settings_encryption_chats">Private chats and groups</string>
+    <string name="settings_encryption_chats_summary">End-to-end encrypted. Only the people in the chat can read them</string>
+    <string name="settings_encryption_live">Not encrypted. Anyone near can read it</string>
+    <string name="settings_verify">Verify somebody</string>
+    <string name="settings_verify_summary">Scan the code on their phone</string>
 </resources>

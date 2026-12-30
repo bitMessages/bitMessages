@@ -20,10 +20,10 @@ import com.yet1other.bit.feature.tab.settings.page.notifications.muted.DefaultMu
 import com.yet1other.bit.feature.tab.settings.page.notifications.muted.MutedChatsComponent
 import com.yet1other.bit.feature.tab.settings.page.privacy.DefaultPrivacyComponentFactory
 import com.yet1other.bit.feature.tab.settings.page.privacy.PrivacyComponent
-import com.yet1other.bit.feature.tab.settings.page.privacy.sheet.blocked.BlockedPeersComponent
-import com.yet1other.bit.feature.tab.settings.page.privacy.sheet.blocked.DefaultBlockedPeersComponentFactory
-import com.yet1other.bit.feature.tab.settings.page.privacy.sheet.verified.DefaultVerifiedPeersComponentFactory
-import com.yet1other.bit.feature.tab.settings.page.privacy.sheet.verified.VerifiedPeersComponent
+import com.yet1other.bit.feature.tab.settings.page.privacy.blocked.BlockedPeersComponent
+import com.yet1other.bit.feature.tab.settings.page.privacy.blocked.DefaultBlockedPeersComponentFactory
+import com.yet1other.bit.feature.tab.settings.page.privacy.verified.DefaultVerifiedPeersComponentFactory
+import com.yet1other.bit.feature.tab.settings.page.privacy.verified.VerifiedPeersComponent
 import com.yet1other.bit.feature.tab.settings.page.profile.DefaultEditProfileComponentFactory
 import com.yet1other.bit.feature.tab.settings.page.profile.EditProfileComponent
 import com.yet1other.bit.feature.tab.settings.page.qr.DefaultQrCodeComponentFactory

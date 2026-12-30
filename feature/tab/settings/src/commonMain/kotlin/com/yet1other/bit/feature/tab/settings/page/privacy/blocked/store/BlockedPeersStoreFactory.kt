@@ -1,4 +1,4 @@
-package com.yet1other.bit.feature.tab.settings.page.privacy.sheet.blocked.store
+package com.yet1other.bit.feature.tab.settings.page.privacy.blocked.store
 
 import com.arkivanov.mvikotlin.core.store.Reducer
 import com.arkivanov.mvikotlin.core.store.SimpleBootstrapper
@@ -10,6 +10,7 @@ import com.yet1other.bit.domain.peer.PeerId
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /** The list follows what is stored, so it never shows a change that was not saved. */

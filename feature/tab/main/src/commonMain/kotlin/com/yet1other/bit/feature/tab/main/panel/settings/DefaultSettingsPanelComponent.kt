@@ -24,6 +24,7 @@ import com.yet1other.bit.feature.tab.settings.page.network.NetworkComponent
 import com.yet1other.bit.feature.tab.settings.page.notifications.NotificationsComponent
 import com.yet1other.bit.feature.tab.settings.page.privacy.PrivacyComponent
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.flow.catch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.builtins.serializer
@@ -112,6 +113,7 @@ internal class DefaultSettingsPanelComponent(
     private fun onPrivacyOutput(output: PrivacyComponent.Output) {
         when (output) {
             PrivacyComponent.Output.Back -> onBackClicked()
+            is PrivacyComponent.Output.OpenChat -> onOutput(SettingsPanelComponent.Output.OpenChat(output.chat))
             is PrivacyComponent.Output.OpenProfile ->
                 navigate { it.copy(details = Page.Privacy, extra = ExtraConfig.Profile(output.chat.value)) }
         }

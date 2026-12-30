@@ -1,4 +1,4 @@
-package com.yet1other.bit.feature.tab.settings.page.privacy.sheet.verified.store
+package com.yet1other.bit.feature.tab.settings.page.privacy.verified.store
 
 import com.arkivanov.mvikotlin.core.store.Store
 import com.yet1other.bit.domain.verify.VerifiedPeer

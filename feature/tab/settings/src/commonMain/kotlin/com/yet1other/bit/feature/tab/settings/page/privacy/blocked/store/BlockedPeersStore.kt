@@ -1,4 +1,4 @@
-package com.yet1other.bit.feature.tab.settings.page.privacy.sheet.blocked.store
+package com.yet1other.bit.feature.tab.settings.page.privacy.blocked.store
 
 import com.arkivanov.mvikotlin.core.store.Store
 import com.yet1other.bit.domain.peer.BlockedPeer

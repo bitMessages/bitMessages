@@ -1,11 +1,18 @@
-package com.yet1other.bit.feature.tab.settings.page.privacy.sheet.verified
+package com.yet1other.bit.feature.tab.settings.page.privacy.verified
 
+import com.arkivanov.decompose.Child
+import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
+import com.arkivanov.essenty.backhandler.BackDispatcher
+import com.arkivanov.essenty.backhandler.BackHandler
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.peer.PeerId
 import com.yet1other.bit.domain.peer.PeerName
+import com.yet1other.bit.feature.tab.settings.page.qr.PreviewQrCodeComponent
+import com.yet1other.bit.feature.tab.settings.page.qr.QrCodeComponent
+import kotlinx.coroutines.flow.take
 import kotlinx.datetime.LocalDate
 
 /** For Compose previews and UI tests: [count] people, Sam and Mariam first; 0: "No verified peers yet." */
@@ -25,7 +32,15 @@ class PreviewVerifiedPeersComponent(count: Int = 2, private val onOutput: (Verif
         ),
     )
 
+    private val pages = MutableValue(ChildSlot<Any, QrCodeComponent>())
+    override val pageSlot: Value<ChildSlot<*, QrCodeComponent>> = pages
+    override val backHandler: BackHandler = BackDispatcher()
+
+    override fun onVerifySomebodyClicked() {
+        pages.value = ChildSlot(Child.Created(configuration = "scan", instance = PreviewQrCodeComponent { pages.value = ChildSlot() }))
+    }
+
     override fun onPeerClicked(peer: PeerId) = onOutput(VerifiedPeersComponent.Output.OpenProfile(ChatId(peer.value)))
 
-    override fun onDismissed() = onOutput(VerifiedPeersComponent.Output.Dismissed)
+    override fun onBackClicked() = onOutput(VerifiedPeersComponent.Output.Back)
 }

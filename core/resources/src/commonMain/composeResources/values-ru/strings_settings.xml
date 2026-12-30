@@ -74,28 +74,21 @@
 
     <!-- Privacy and security -->
     <string name="settings_read_receipts">Отчёты о прочтении</string>
-    <string name="settings_read_receipts_summary">Собеседники видят, когда вы прочли их сообщения. Если выключить, вы тоже не увидите, когда они прочли ваши</string>
+    <string name="settings_read_receipts_summary">Если выключить, вы тоже не увидите, когда прочитали ваши</string>
     <string name="settings_typing_indicator">Индикатор набора</string>
-    <string name="settings_typing_indicator_summary">Собеседники видят, что вы печатаете. Если выключить, вы тоже не увидите, что печатают они</string>
-    <string name="settings_blocked">Заблокированные</string>
-    <plurals name="settings_blocked_count">
-        <item quantity="one">%1$d человек</item>
-        <item quantity="few">%1$d человека</item>
-        <item quantity="many">%1$d человек</item>
-        <item quantity="other">%1$d человека</item>
-    </plurals>
-    <string name="settings_blocked_none">Нет</string>
-    <string name="settings_verified_header">Проверенные</string>
+    <string name="settings_typing_indicator_summary">Если выключить, вы тоже не увидите, когда вам пишут</string>
+    <string name="settings_blocked">Заблокированные люди</string>
+    <string name="settings_verified_header">Проверенные люди</string>
     <string name="settings_verified_since">Проверен(а) %1$s</string>
     <string name="settings_verified_body">Вы проверили эти ключи при встрече. Убрать отметку можно в профиле.</string>
-    <string name="settings_verified_empty">Пока никого. Встретьтесь лично и нажмите «Проверить» в профиле.</string>
+    <string name="settings_verified_empty">Пока никто не проверен. Встретьтесь лично и отсканируйте код.</string>
     <string name="settings_open_profile_label">Открыть профиль: %1$s</string>
-    <string name="settings_blocked_body">Заблокированные не могут писать вам.</string>
+    <string name="settings_blocked_body">Заблокированные не могут вам писать. Рядом они всё ещё видят ваше имя.</string>
     <string name="settings_blocked_since">Заблокирован %1$s</string>
     <string name="settings_unblock">Разблокировать</string>
     <string name="settings_unblock_label">Разблокировать: %1$s</string>
     <string name="settings_unblocked">Разблокировано: %1$s</string>
-    <string name="settings_blocked_empty">Заблокированных нет.</string>
+    <string name="settings_blocked_empty">Никто не заблокирован.</string>
 
     <!-- Notifications -->
     <string name="settings_notif_allow">Разрешить</string>
@@ -273,4 +266,16 @@
     <!-- %1$s: a person or a group. -->
     <string name="settings_unmute_label">Включить уведомления: %1$s</string>
     <string name="settings_unmuted">%1$s: уведомления включены</string>
+
+    <!-- Privacy and security: the groups of rows, and the row to the camera on the page Verified people. -->
+    <string name="settings_people">Люди</string>
+    <string name="settings_others_see">Что видят другие</string>
+    <string name="settings_name_avatar">Имя и аватар</string>
+    <string name="settings_name_avatar_summary">Их видят все, кто рядом</string>
+    <string name="settings_encryption">Шифрование</string>
+    <string name="settings_encryption_chats">Личные чаты и группы</string>
+    <string name="settings_encryption_chats_summary">Сквозное шифрование. Прочитать могут только участники чата</string>
+    <string name="settings_encryption_live">Не шифруется. Прочитать может любой, кто рядом</string>
+    <string name="settings_verify">Проверить человека</string>
+    <string name="settings_verify_summary">Отсканируйте код на его телефоне</string>
 </resources>
