@@ -14,7 +14,9 @@ internal interface NewMessageStore : Store<NewMessageStore.Intent, NewMessageSto
         val query: String = "",
         /** Nobody you blocked; null until they are read. */
         val people: List<Person>? = null,
-        /** Who was in reach since the sheet opened: somebody who leaves for a moment keeps their row under the finger. */
+        /**
+         * Who was in reach since the sheet opened: somebody who leaves for a moment keeps their row under the finger.
+         */
         val met: Set<ChatId> = emptySet(),
     )
 
@@ -24,6 +26,7 @@ internal interface NewMessageStore : Store<NewMessageStore.Intent, NewMessageSto
 
     sealed interface Msg {
         data class QueryChanged(val query: String) : Msg
+
         data class PeopleLoaded(val people: List<Person>) : Msg
     }
 }

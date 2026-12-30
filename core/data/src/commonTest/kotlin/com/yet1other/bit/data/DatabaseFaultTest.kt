@@ -16,27 +16,17 @@ import com.yet1other.bit.data.saved.DefaultSavedMessagesRepository
 import com.yet1other.bit.data.settings.DefaultSettingsRepository
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.di.DatabaseDaos
-import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.database.driver.DriverResult
 import com.yet1other.bit.database.message.NewIncoming
+import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.SendResult
+import com.yet1other.bit.domain.live.LiveArea
 import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.domain.saved.SavedSummary
 import com.yet1other.bit.domain.settings.AppVersion
 import com.yet1other.bit.domain.storage.NotStoredException
-import com.yet1other.bit.domain.live.LiveArea
 import com.yet1other.bit.testing.inMemoryDatabaseDriverFactory
-import kotlinx.coroutines.CoroutineExceptionHandler
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.advanceTimeBy
-import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -45,9 +35,22 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 
-/** The repositories over a real database that refuses writes for a while (a full disk) and then works, without a restart. */
+/**
+ * The repositories over a real database that refuses writes for a while (a full disk) and then works, without a
+ * restart.
+ */
 @OptIn(ExperimentalCoroutinesApi::class)
 class DatabaseFaultTest {
     private val disk = FailingDriver((inMemoryDatabaseDriverFactory().create() as DriverResult.Ok).driver)
@@ -59,6 +62,7 @@ class DatabaseFaultTest {
         override val events = MutableSharedFlow<LiveEvent>(extraBufferCapacity = 16)
         override val area = flowOf(LiveArea(0, bluetoothOn = null))
         var sent = 0
+
         override suspend fun broadcast(message: LiveOutgoing): Boolean {
             sent++
             return true
@@ -70,21 +74,28 @@ class DatabaseFaultTest {
 
     private fun TestScope.daos() = DatabaseDaos.create(AppDatabase(disk), dispatchers())
 
-    private fun live(block: suspend TestScope.(DefaultLiveAreaRepository, Air, DatabaseDaos) -> Unit) = runTest(timeout = 20.seconds) {
-        val daos = daos()
-        val air = Air()
-        val repository = DefaultLiveAreaRepository(
-            daos.live, air, LiveRetention(daos.live, daos.settings), PeerRetention(daos.peers, NoMessaging(), daos.settings),
-            WallClock { now + testScheduler.currentTime }, random, dispatchers(),
-        )
-        repository.start()
-        runCurrent()
-        try {
-            block(repository, air, daos)
-        } finally {
-            repository.close()
+    private fun live(block: suspend TestScope.(DefaultLiveAreaRepository, Air, DatabaseDaos) -> Unit) =
+        runTest(timeout = 20.seconds) {
+            val daos = daos()
+            val air = Air()
+            val repository =
+                DefaultLiveAreaRepository(
+                    daos.live,
+                    air,
+                    LiveRetention(daos.live, daos.settings),
+                    PeerRetention(daos.peers, NoMessaging(), daos.settings),
+                    WallClock { now + testScheduler.currentTime },
+                    random,
+                    dispatchers(),
+                )
+            repository.start()
+            runCurrent()
+            try {
+                block(repository, air, daos)
+            } finally {
+                repository.close()
+            }
         }
-    }
 
     private fun TestScope.tell(air: Air, event: LiveEvent) {
         assertTrue(air.events.tryEmit(event))
@@ -94,7 +105,8 @@ class DatabaseFaultTest {
     private fun hears(n: Int, text: String) =
         LiveEvent.Message(LiveSender(ByteArray(16) { 7 }, "Alex"), ByteArray(16) { n.toByte() }, text, null, now)
 
-    private suspend fun DefaultLiveAreaRepository.texts() = lines().first().filterIsInstance<ChatMessage>().map { it.text }
+    private suspend fun DefaultLiveAreaRepository.texts() =
+        lines().first().filterIsInstance<ChatMessage>().map { it.text }
 
     @Test
     fun theLiveAreaGoesOnAfterAMessageThatCannotBeStored() = live { repository, air, _ ->
@@ -111,7 +123,10 @@ class DatabaseFaultTest {
         assertEquals(listOf("stored", "mine too"), repository.texts())
     }
 
-    /** Clear on leave is a promise: an entry the disk refused is done again, before a new mark hides that the phone was away. */
+    /**
+     * Clear on leave is a promise: an entry the disk refused is done again, before a new mark hides that the phone was
+     * away.
+     */
     @Test
     fun clearOnLeaveClearsOnceTheDatabaseWorks() = live { repository, air, daos ->
         tell(air, LiveEvent.AreaChanged(1))
@@ -154,7 +169,9 @@ class DatabaseFaultTest {
         val thrown = mutableListOf<Throwable>()
         var shown: SavedSummary? = null
         disk.full()
-        backgroundScope.launch(CoroutineExceptionHandler { _, e -> thrown += e }) { saved.summary.collect { shown = it } }
+        backgroundScope.launch(CoroutineExceptionHandler { _, e -> thrown += e }) {
+            saved.summary.collect { shown = it }
+        }
         advanceTimeBy(10_000)
         assertNull(shown)
         assertFailsWith<NotStoredException> { saved.save(listOf(SavedItem("note", null))) }
@@ -168,7 +185,10 @@ class DatabaseFaultTest {
         assertEquals(emptyList(), thrown)
     }
 
-    /** Off and "no mark is owed" are one: a switch that says off must not let a mark out later, and one that failed stays on. */
+    /**
+     * Off and "no mark is owed" are one: a switch that says off must not let a mark out later, and one that failed
+     * stays on.
+     */
     @Test
     fun readReceiptsGoOffWholeOrNotAtAll() = runTest {
         val daos = daos()

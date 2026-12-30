@@ -21,11 +21,14 @@ internal actual fun rememberReduceMotion(): Boolean {
     var reduce by remember { mutableStateOf(UIAccessibilityIsReduceMotionEnabled()) }
     DisposableEffect(Unit) {
         val center = NSNotificationCenter.defaultCenter
-        val token = center.addObserverForName(
-            UIAccessibilityReduceMotionStatusDidChangeNotification,
-            null,
-            NSOperationQueue.mainQueue,
-        ) { _ -> reduce = UIAccessibilityIsReduceMotionEnabled() }
+        val token =
+            center.addObserverForName(
+                UIAccessibilityReduceMotionStatusDidChangeNotification,
+                null,
+                NSOperationQueue.mainQueue,
+            ) { _ ->
+                reduce = UIAccessibilityIsReduceMotionEnabled()
+            }
         reduce = UIAccessibilityIsReduceMotionEnabled()
         onDispose { center.removeObserver(token) }
     }

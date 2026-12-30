@@ -17,6 +17,5 @@ class SendAgainLimitTest {
         assertFalse(canSendAgain(sentAt, now = sentAt + 30.days + 1.milliseconds))
     }
 
-    @Test
-    fun aClockSetBackDoesNotStopIt() = assertTrue(canSendAgain(sentAt, now = sentAt - 40.days))
+    @Test fun aClockSetBackDoesNotStopIt() = assertTrue(canSendAgain(sentAt, now = sentAt - 40.days))
 }

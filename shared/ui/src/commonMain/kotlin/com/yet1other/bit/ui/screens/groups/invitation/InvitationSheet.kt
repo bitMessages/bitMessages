@@ -62,8 +62,8 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * An invitation to a group (Invite7 board): the avatar and name, how many are in it, who asks, what joining means, Join and Decline, and Block
- * small under them. Taken back, it says so and only closes.
+ * An invitation to a group (Invite7 board): the avatar and name, how many are in it, who asks, what joining means, Join
+ * and Decline, and Block small under them. Taken back, it says so and only closes.
  */
 @Composable
 internal fun InvitationSheet(component: InvitationComponent?, onDismissRequest: () -> Unit) {
@@ -76,13 +76,18 @@ private fun ColumnScope.InvitationBody(component: InvitationComponent) {
     val title = stringResource(Res.string.groups_invitation_title, model.name)
     Box(Modifier.fillMaxWidth().weight(1f, fill = false).semantics { paneTitle = title }) {
         when {
-            model.gone -> EmptyState(
-                title = stringResource(Res.string.groups_invitation_gone_title),
-                icon = painterResource(Res.drawable.ic_link_off),
-                body = stringResource(Res.string.groups_invitation_gone_body),
-                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 32.dp),
-                action = { Button(onClick = component::onCloseClicked, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.common_close)) } },
-            )
+            model.gone ->
+                EmptyState(
+                    title = stringResource(Res.string.groups_invitation_gone_title),
+                    icon = painterResource(Res.drawable.ic_link_off),
+                    body = stringResource(Res.string.groups_invitation_gone_body),
+                    modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 32.dp),
+                    action = {
+                        Button(onClick = component::onCloseClicked, shapes = ButtonDefaults.shapes()) {
+                            Text(stringResource(Res.string.common_close))
+                        }
+                    },
+                )
             // Empty for the moment until the group is read.
             model.name.isEmpty() -> Box(Modifier.fillMaxWidth().height(LoadingHeight))
             else -> Question(model, component::onJoinClicked, component::onDeclineClicked, component::onBlockClicked)
@@ -97,7 +102,10 @@ private fun Question(model: Model, onJoinClick: () -> Unit, onDeclineClick: () -
     Column(Modifier.fillMaxWidth()) {
         // The answer stays on the screen with large text.
         Column(
-            modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, top = 8.dp),
+            modifier =
+                Modifier.weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState())
+                    .padding(start = 24.dp, end = 24.dp, top = 8.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             GroupHead(model)
@@ -147,25 +155,45 @@ private fun GroupHead(model: Model) {
 /** A card with the creator: their name, code and badge matter most here, since anybody can call themselves Mariam. */
 @Composable
 private fun Inviter(person: Person) {
-    val line = stringResource(if (person.verified) Res.string.groups_invitation_from else Res.string.groups_invitation_from_unverified)
-    Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
-        GroupPersonLine(person.name, person.avatar, person.verified, line, Modifier.padding(horizontal = 16.dp, vertical = 12.dp))
+    val line =
+        stringResource(
+            if (person.verified) Res.string.groups_invitation_from else Res.string.groups_invitation_from_unverified,
+        )
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        GroupPersonLine(
+            person.name,
+            person.avatar,
+            person.verified,
+            line,
+            Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+        )
     }
 }
 
 /** Side by side, or Join over Decline when the text is large. */
 @Composable
 private fun Answer(answering: Boolean, onJoinClick: () -> Unit, onDeclineClick: () -> Unit) {
-    val join = @Composable { modifier: Modifier ->
-        Button(onJoinClick, ButtonDefaults.shapes(), modifier.heightIn(min = 48.dp), enabled = !answering) {
-            Text(stringResource(Res.string.groups_join), textAlign = TextAlign.Center)
+    val join =
+        @Composable { modifier: Modifier ->
+            Button(onJoinClick, ButtonDefaults.shapes(), modifier.heightIn(min = 48.dp), enabled = !answering) {
+                Text(stringResource(Res.string.groups_join), textAlign = TextAlign.Center)
+            }
         }
-    }
-    val decline = @Composable { modifier: Modifier ->
-        FilledTonalButton(onDeclineClick, ButtonDefaults.shapes(), modifier.heightIn(min = 48.dp), enabled = !answering) {
-            Text(stringResource(Res.string.groups_decline), textAlign = TextAlign.Center)
+    val decline =
+        @Composable { modifier: Modifier ->
+            FilledTonalButton(
+                onDeclineClick,
+                ButtonDefaults.shapes(),
+                modifier.heightIn(min = 48.dp),
+                enabled = !answering,
+            ) {
+                Text(stringResource(Res.string.groups_decline), textAlign = TextAlign.Center)
+            }
         }
-    }
     val place = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 24.dp)
     if (isLargeText) {
         Column(place, verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -193,7 +221,9 @@ private fun InvitationDarkPreview() = GroupSheetPreview(dark = true) { Invitatio
 
 @Preview
 @Composable
-private fun InvitationNotVerifiedPreview() = GroupSheetPreview { InvitationBody(PreviewInvitationComponent(verified = false)) }
+private fun InvitationNotVerifiedPreview() = GroupSheetPreview {
+    InvitationBody(PreviewInvitationComponent(verified = false))
+}
 
 @Preview
 @Composable

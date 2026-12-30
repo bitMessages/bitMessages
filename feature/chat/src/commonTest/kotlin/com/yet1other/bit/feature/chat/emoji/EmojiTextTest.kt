@@ -50,8 +50,9 @@ class EmojiTextTest {
         assertEquals(emptyList(), all.filter { EmojiText.dropLast("a$it") != "a" })
     }
 
-    private fun assertNotBig(vararg texts: String) =
-        texts.forEach { assertEquals(emptyList(), EmojiText.bigEmoji(it), it.take(20)) }
+    private fun assertNotBig(vararg texts: String) = texts.forEach {
+        assertEquals(emptyList(), EmojiText.bigEmoji(it), it.take(20))
+    }
 
     @Test
     fun dropLastRemovesWholeEmoji() {

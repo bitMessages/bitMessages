@@ -30,6 +30,12 @@ import com.yet1other.bit.transport.LinkId
 import com.yet1other.bit.transport.PeerId
 import com.yet1other.bit.vault.DefaultKeyVault
 import com.yet1other.bit.vault.IdentityKeys
+import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -43,12 +49,6 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlin.random.Random
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertIs
-import kotlin.test.assertTrue
 
 /** The [Verifier] against a session layer of the test: what the air cannot make. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -60,18 +60,25 @@ class VerifierTest {
     private inner class FakeSession(var fingerprint: ByteArray = them.fingerprint) : SessionLayer {
         override val announced = PeerCapabilities.SUPPORTED
         val sent = mutableListOf<InnerPayload>()
+
         override suspend fun send(to: PeerId, inner: ByteArray): SessionSendResult = error("only over the bound link")
+
         override suspend fun sendBound(to: PeerId, inner: ByteArray): SessionSendResult {
             sent += (InnerPayload.decode(inner) as Decoded.Ok).value
             return SessionSendResult.Sent(listOf(1), LinkId(1), 1)
         }
+
         override val bound = MutableStateFlow(mapOf(peer to LinkId(1)))
         override val received = emptyFlow<Nothing>()
         override val established = MutableStateFlow(setOf(peer))
-        override fun establishedPeer(peer: PeerId) = EstablishedPeer(peer, fingerprint, them.noiseStatic.publicKey, them.signing.publicKey)
+
+        override fun establishedPeer(peer: PeerId) =
+            EstablishedPeer(peer, fingerprint, them.noiseStatic.publicKey, them.signing.publicKey)
+
         override val capabilities = MutableStateFlow(emptyMap<PeerId, PeerCapabilities>())
         override val peers = emptyFlow<EstablishedPeer>()
         override val counters = MutableStateFlow(SessionCounters())
+
         override fun close() = Unit
     }
 
@@ -84,26 +91,35 @@ class VerifierTest {
         rows: (VerifyDao) -> VerifyDao = { it },
     ): Verifier {
         val dispatcher = StandardTestDispatcher(testScheduler)
-        daos = DatabaseDaos.create(
-            AppDatabase((inMemoryDatabaseDriverFactory().create() as DriverResult.Ok).driver),
-            AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher),
-        )
+        daos =
+            DatabaseDaos.create(
+                AppDatabase((inMemoryDatabaseDriverFactory().create() as DriverResult.Ok).driver),
+                AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher),
+            )
         known = KnownPeers(daos.chats)
         val random = Random(1)
         val vault = DefaultKeyVault(MemorySecretStore()).also { it.createIdentity() }
         return Verifier(
-            scope, vault, rows(daos.verified), isBlocked = { false }, onVerified = known::setVerified,
-            MonotonicClock { testScheduler.currentTime }, WallClock { 1 }, RandomBytes { random.nextBytes(it) },
-        ).also { it.attach(session, scope) }
+                scope,
+                vault,
+                rows(daos.verified),
+                isBlocked = { false },
+                onVerified = known::setVerified,
+                MonotonicClock { testScheduler.currentTime },
+                WallClock { 1 },
+                RandomBytes { random.nextBytes(it) },
+            )
+            .also { it.attach(session, scope) }
     }
 
     @Test
     fun nothingOfItGoesToABlockedPeer() = runTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
-        val daos = DatabaseDaos.create(
-            AppDatabase((inMemoryDatabaseDriverFactory().create() as DriverResult.Ok).driver),
-            AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher),
-        )
+        val daos =
+            DatabaseDaos.create(
+                AppDatabase((inMemoryDatabaseDriverFactory().create() as DriverResult.Ok).driver),
+                AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher),
+            )
         val blocks = Blocks(daos.blocks)
         val session = FakeSession()
         val past = SessionPastBlocks(session, blocks)
@@ -127,7 +143,10 @@ class VerifierTest {
     fun aSafetyNumberOfOtherKeysThanTheSessionsVerifiesNobody() = runTest {
         val session = FakeSession(them.fingerprint.copyOf().also { it[31]++ })
         val verifier = verifier(session)
-        daos.chats.recordPeer(ProvenPeer(peer.toBytes(), them.fingerprint, them.noiseStatic.publicKey, them.signing.publicKey), 0)
+        daos.chats.recordPeer(
+            ProvenPeer(peer.toBytes(), them.fingerprint, them.noiseStatic.publicKey, them.signing.publicKey),
+            0,
+        )
         assertFalse(verifier.confirm(peer, them.fingerprint))
         session.fingerprint = them.fingerprint
         assertTrue(verifier.confirm(peer, them.fingerprint))
@@ -137,7 +156,10 @@ class VerifierTest {
     @Test
     fun whoIsNotVerifiedAnyMoreIsOnlyKnownIfTheUserWroteToThem() = runTest {
         val verifier = verifier(FakeSession())
-        daos.chats.recordPeer(ProvenPeer(peer.toBytes(), them.fingerprint, them.noiseStatic.publicKey, them.signing.publicKey), 0)
+        daos.chats.recordPeer(
+            ProvenPeer(peer.toBytes(), them.fingerprint, them.noiseStatic.publicKey, them.signing.publicKey),
+            0,
+        )
         for (wrote in listOf(false, true)) {
             if (wrote) known.add(peer)
             assertTrue(verifier.confirm(peer, them.fingerprint))
@@ -150,12 +172,16 @@ class VerifierTest {
     /** A new run reads the marks while the user takes one back. */
     @Test
     fun aMarkTakenBackDuringTheReadIsNotKnownAfterIt() = runTest {
-        val verifier = verifier(FakeSession()) { real ->
-            object : VerifyDao by real {
-                override suspend fun ids() = real.ids().also { delay(100) }
+        val verifier =
+            verifier(FakeSession()) { real ->
+                object : VerifyDao by real {
+                    override suspend fun ids() = real.ids().also { delay(100) }
+                }
             }
-        }
-        daos.chats.recordPeer(ProvenPeer(peer.toBytes(), them.fingerprint, them.noiseStatic.publicKey, them.signing.publicKey), 0)
+        daos.chats.recordPeer(
+            ProvenPeer(peer.toBytes(), them.fingerprint, them.noiseStatic.publicKey, them.signing.publicKey),
+            0,
+        )
         assertTrue(verifier.confirm(peer, them.fingerprint))
         backgroundScope.launch { verifier.marked(known::setVerified) }
         runCurrent()
@@ -198,9 +224,15 @@ class VerifierTest {
     @Test
     fun theRequestGoesBeforeTheSlowCheckCodeIsMade() = runTest {
         val session = FakeSession()
-        val verifier = verifier(session, CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)))
+        val verifier =
+            verifier(
+                session,
+                CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)),
+            )
         var sentBefore = -1
-        backgroundScope.launch { verifier.scan(text, null).collect { if (it is ScanProgress.Waiting) sentBefore = session.sent.size } }
+        backgroundScope.launch {
+            verifier.scan(text, null).collect { if (it is ScanProgress.Waiting) sentBefore = session.sent.size }
+        }
         runCurrent()
         assertEquals(1, sentBefore)
     }

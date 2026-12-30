@@ -22,17 +22,18 @@ import kotlinx.coroutines.sync.withLock
  */
 
 /**
- * [call], or a failure once it was logged: [operation] and the code of the error, never its message (it can hold SQL). A
- * cancellation goes on, also the one of a sealed `DatabaseGate`.
+ * [call], or a failure once it was logged: [operation] and the code of the error, never its message (it can hold SQL).
+ * A cancellation goes on, also the one of a sealed `DatabaseGate`.
  */
-suspend fun <T> databaseCall(operation: String, onFailure: () -> Unit = {}, call: suspend () -> T): Result<T> = try {
-    Result.success(call())
-} catch (e: CancellationException) {
-    throw e
-} catch (e: Exception) {
-    reportFailure(operation, e, onFailure)
-    Result.failure(e)
-}
+suspend fun <T> databaseCall(operation: String, onFailure: () -> Unit = {}, call: suspend () -> T): Result<T> =
+    try {
+        Result.success(call())
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        reportFailure(operation, e, onFailure)
+        Result.failure(e)
+    }
 
 /** [call] again and again, with a growing pause, until the database takes it. For work the app cannot go on without. */
 suspend fun <T> databaseCallUntilDone(operation: String, onFailure: () -> Unit = {}, call: suspend () -> T): T {
@@ -45,9 +46,9 @@ suspend fun <T> databaseCallUntilDone(operation: String, onFailure: () -> Unit =
 }
 
 /**
- * A query flow that starts anew after a read the database refused ([isDatabaseRefusal]). The pause grows while nothing is read
- * and starts at 1 s again after a value. Any other exception goes on. [meanwhile] can emit what counts while nothing can be read; that
- * is no value read, so the pause goes on growing.
+ * A query flow that starts anew after a read the database refused ([isDatabaseRefusal]). The pause grows while nothing
+ * is read and starts at 1 s again after a value. Any other exception goes on. [meanwhile] can emit what counts while
+ * nothing can be read; that is no value read, so the pause goes on growing.
  */
 fun <T> Flow<T>.readAgain(
     operation: String,
@@ -56,34 +57,38 @@ fun <T> Flow<T>.readAgain(
 ): Flow<T> = flow {
     var attempt = 0
     emitAll(
-        onEach { attempt = 0 }.retryWhen { e, _ ->
-            if (e !is Exception || !e.isDatabaseRefusal()) return@retryWhen false
-            reportFailure(operation, e, onFailure)
-            meanwhile()
-            delay(databasePauseMs(attempt++))
-            true
-        },
+        onEach { attempt = 0 }
+            .retryWhen { e, _ ->
+                if (e !is Exception || !e.isDatabaseRefusal()) return@retryWhen false
+                reportFailure(operation, e, onFailure)
+                meanwhile()
+                delay(databasePauseMs(attempt++))
+                true
+            },
     )
 }
 
 /**
- * Whether the database could not do what it was asked: no room, an I/O error, a lock, a damaged file. Not a statement that is wrong
- * itself (a constraint, a missing table, a misuse), nor any other exception. SQLITE_NOTADB is not one either: SQLCipher says it for a wrong key, and
- * a query that waits for a better answer would hide that for ever. The next launch then shows what is wrong (ADR-006).
+ * Whether the database could not do what it was asked: no room, an I/O error, a lock, a damaged file. Not a statement
+ * that is wrong itself (a constraint, a missing table, a misuse), nor any other exception. SQLITE_NOTADB is not one
+ * either: SQLCipher says it for a wrong key, and a query that waits for a better answer would hide that for ever. The
+ * next launch then shows what is wrong (ADR-006).
  */
-fun Exception.isDatabaseRefusal(): Boolean = this !is CancellationException &&
-    // SQLite ended the transaction itself, which it does after such an error only, and the driver's ROLLBACK then hid that error.
-    (message?.contains(ROLLED_BACK) == true || databaseCode().let { code -> REFUSALS.any(code::startsWith) })
+fun Exception.isDatabaseRefusal(): Boolean =
+    this !is CancellationException &&
+        // SQLite ended the transaction itself, which it does after such an error only, and the driver's ROLLBACK then
+        // hid that error.
+        (message?.contains(ROLLED_BACK) == true || databaseCode().let { code -> REFUSALS.any(code::startsWith) })
 
 /** The pause before try [attempt] + 2: 1 s, 2 s, 4 s ... 60 s. */
 fun databasePauseMs(attempt: Int): Long = minOf(1_000L shl attempt.coerceIn(0, MAX_DOUBLINGS), MAX_PAUSE_MS)
 
 /**
- * Writes that nobody asks for a second time (the state of a message whose ack came, a peer's read mark). [put] writes; one
- * that fails is kept and written again, with a growing pause, until it is stored or a newer one of its key replaces it. Only
- * the newest per key is kept, so what is kept is bounded by the keys, and [write] must not need the ones before it. [newer] is
- * for a key whose kept value may be worth more than the next one. One write at a time: an older one never lands after a newer
- * one. What is kept goes with the process.
+ * Writes that nobody asks for a second time (the state of a message whose ack came, a peer's read mark). [put] writes;
+ * one that fails is kept and written again, with a growing pause, until it is stored or a newer one of its key replaces
+ * it. Only the newest per key is kept, so what is kept is bounded by the keys, and [write] must not need the ones
+ * before it. [newer] is for a key whose kept value may be worth more than the next one. One write at a time: an older
+ * one never lands after a newer one. What is kept goes with the process.
  */
 class UntilStored<K : Any, V : Any>(
     private val scope: CoroutineScope,
@@ -149,10 +154,20 @@ private const val MAX_PAUSE_MS = 60_000L
 
 private const val ROLLED_BACK = "no transaction is active"
 
-private val REFUSALS = listOf(
-    "SQLITE_FULL", "SQLITE_IOERR", "SQLITE_BUSY", "SQLITE_LOCKED", "SQLITE_READONLY", "SQLITE_CANTOPEN", "SQLITE_PERM", "SQLITE_NOMEM",
-    "SQLITE_CORRUPT", "SQLITE_PROTOCOL", "SQLITE_INTERRUPT",
-)
+private val REFUSALS =
+    listOf(
+        "SQLITE_FULL",
+        "SQLITE_IOERR",
+        "SQLITE_BUSY",
+        "SQLITE_LOCKED",
+        "SQLITE_READONLY",
+        "SQLITE_CANTOPEN",
+        "SQLITE_PERM",
+        "SQLITE_NOMEM",
+        "SQLITE_CORRUPT",
+        "SQLITE_PROTOCOL",
+        "SQLITE_INTERRUPT",
+    )
 
 /** In the messages of Android's and JDBC's exceptions. */
 private val CODE = Regex("SQLITE_[A-Z_]+")

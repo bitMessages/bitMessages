@@ -21,13 +21,6 @@ import com.yet1other.bit.domain.photo.PhotoResult
 import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.feature.chat.photos.PhotosComponent.Output
 import com.yet1other.bit.feature.chat.photos.PhotosComponent.PhotoStatus
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -36,6 +29,13 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
 
 class PhotosComponentTest {
     private class Sent(val photos: List<Photo>, val caption: String, val replyTo: MessageKey?)
@@ -44,25 +44,44 @@ class PhotosComponentTest {
     private var result: SendResult = SendResult.Committed
     private var full = false
     private var gate: CompletableDeferred<Unit>? = null
-    private val repository = object : ChatRepository {
-        override fun chats(): Flow<List<ChatSummary>> = emptyFlow()
-        override fun chat(id: ChatId): Flow<ChatHeader?> = emptyFlow()
-        override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = null
-        override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?) = SendResult.NotAllowed
-        override suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>) = SetReactionsResult.Invalid
-        override suspend fun deleteMessages(chat: ChatId, keys: List<MessageKey>, forEveryone: Boolean) = DeleteMessagesResult.NotOwn
-        override suspend fun setTyping(chat: ChatId, typing: Boolean) = Unit
-        override suspend fun setPinned(chats: Set<ChatId>, on: Boolean) = Unit
-        override suspend fun setArchived(chats: Set<ChatId>, on: Boolean) = Unit
-        override suspend fun setMuted(chats: Set<ChatId>, on: Boolean) = Unit
-        override suspend fun markOpened(chat: ChatId) = Unit
-        override suspend fun sendPhotos(chat: ChatId, photos: List<Photo>, caption: String, replyTo: MessageKey?): SendResult {
-            sent += Sent(photos, caption, replyTo)
-            gate?.await()
-            if (full) throw NotStoredException(IllegalStateException())
-            return result
+    private val repository =
+        object : ChatRepository {
+            override fun chats(): Flow<List<ChatSummary>> = emptyFlow()
+
+            override fun chat(id: ChatId): Flow<ChatHeader?> = emptyFlow()
+
+            override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = null
+
+            override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?) = SendResult.NotAllowed
+
+            override suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>) =
+                SetReactionsResult.Invalid
+
+            override suspend fun deleteMessages(chat: ChatId, keys: List<MessageKey>, forEveryone: Boolean) =
+                DeleteMessagesResult.NotOwn
+
+            override suspend fun setTyping(chat: ChatId, typing: Boolean) = Unit
+
+            override suspend fun setPinned(chats: Set<ChatId>, on: Boolean) = Unit
+
+            override suspend fun setArchived(chats: Set<ChatId>, on: Boolean) = Unit
+
+            override suspend fun setMuted(chats: Set<ChatId>, on: Boolean) = Unit
+
+            override suspend fun markOpened(chat: ChatId) = Unit
+
+            override suspend fun sendPhotos(
+                chat: ChatId,
+                photos: List<Photo>,
+                caption: String,
+                replyTo: MessageKey?,
+            ): SendResult {
+                sent += Sent(photos, caption, replyTo)
+                gate?.await()
+                if (full) throw NotStoredException(IllegalStateException())
+                return result
+            }
         }
-    }
     private val lifecycle = LifecycleRegistry()
     private val back = BackDispatcher()
     private val outputs = mutableListOf<Output>()
@@ -91,13 +110,23 @@ class PhotosComponentTest {
         false
     }
 
-    private fun page(vararg picked: PickedPhoto, encode: (String) -> PhotoResult = { PhotoResult.Done(testPhoto(encoded.size)) }): PhotosComponent =
+    private fun page(
+        vararg picked: PickedPhoto,
+        encode: (String) -> PhotoResult = { PhotoResult.Done(testPhoto(encoded.size)) },
+    ): PhotosComponent =
         testPhotos(repository, copies) { path ->
-            assertEquals(setOf(path), copies.files, "one copy at a time")
-            encoding?.await()
-            encoded += path
-            encode(path)
-        }.invoke(DefaultComponentContext(lifecycle, backHandler = back), ChatId(1), picked.toList(), MessageKey("r"), outputs::add)
+                assertEquals(setOf(path), copies.files, "one copy at a time")
+                encoding?.await()
+                encoded += path
+                encode(path)
+            }
+            .invoke(
+                DefaultComponentContext(lifecycle, backHandler = back),
+                ChatId(1),
+                picked.toList(),
+                MessageKey("r"),
+                outputs::add,
+            )
 
     private fun PhotosComponent.statuses() = model.value.photos.map { it.status }
 
@@ -158,11 +187,13 @@ class PhotosComponentTest {
     private class Discarded(private val copies: TestPhotoCopies, private val whole: Boolean = true) : PickedPhoto {
         var read = false
         var discarded = false
+
         override suspend fun copyTo(path: String): Boolean {
             read = true
             copies.files += path
             return whole
         }
+
         override fun discard() {
             discarded = true
         }

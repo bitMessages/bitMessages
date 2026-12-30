@@ -11,6 +11,9 @@ import com.yet1other.bit.transport.frame.CloseReason
 import com.yet1other.bit.transport.radio.BleRadio
 import com.yet1other.bit.transport.radio.RadioDeviceRef
 import com.yet1other.bit.transport.radio.WriteResult
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.awaitCancellation
@@ -22,9 +25,6 @@ import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 /** A close ends within 2 s of the moment it was asked for, however slow the link is (review M8 step 5, finding 1). */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -49,14 +49,20 @@ class LinkDrainTest {
     }
 
     private inner class Pair(private val test: TestScope) {
-        // No delay: a hang-up loses what is still on its way, as on a phone, where only the hop ack says that a frame arrived.
+        // No delay: a hang-up loses what is still on its way, as on a phone, where only the hop ack says that a frame
+        // arrived.
         val air = PairAir(test.backgroundScope) { test.currentTime }.apply { latencyMs = 0 }
         val radio = Recorder(test, air.central)
         private var nonce = 0
-        val links = DefaultLinkManager(
-            PeerId(1), radio, test.backgroundScope, MonotonicClock { test.currentTime },
-            RandomBytes { size -> ByteArray(size) { (nonce + it).toByte() }.also { nonce++ } },
-        ).also { it.start() }
+        val links =
+            DefaultLinkManager(
+                    PeerId(1),
+                    radio,
+                    test.backgroundScope,
+                    MonotonicClock { test.currentTime },
+                    RandomBytes { size -> ByteArray(size) { (nonce + it).toByte() }.also { nonce++ } },
+                )
+                .also { it.start() }
         val to = air.Phone(air.peripheral, PeerId(2))
         val written = mutableListOf<Int>()
 
@@ -66,9 +72,15 @@ class LinkDrainTest {
         }
 
         /** [count] texts of [size] bytes; a segment carries 182. */
-        fun send(count: Int, size: Int = 400, cls: TrafficClass = TrafficClass.Directed) = repeat(count) { n ->
-            assertEquals(SendResult.Queued, links.send(links.links.value.keys.single(), Channel.Mesh, PairAir.frame(n, size), cls) { written += n })
-        }
+        fun send(count: Int, size: Int = 400, cls: TrafficClass = TrafficClass.Directed) =
+            repeat(count) { n ->
+                assertEquals(
+                    SendResult.Queued,
+                    links.send(links.links.value.keys.single(), Channel.Mesh, PairAir.frame(n, size), cls) {
+                        written += n
+                    },
+                )
+            }
 
         fun got() = to.inbound.map { (_, f) -> f.bytes[0].toInt() and 0xFF }
 
@@ -95,21 +107,20 @@ class LinkDrainTest {
         advanceTimeBy(100)
         p.stop()
         assertEquals(p.written, p.got().take(p.written.size), "reported as written, and arrived")
-        assertTrue(p.got().size - p.written.size in 0..1, "at most the frame whose last write was under way: ${p.written.size} of ${p.got().size}")
+        assertTrue(
+            p.got().size - p.written.size in 0..1,
+            "at most the frame whose last write was under way: ${p.written.size} of ${p.got().size}",
+        )
         if (writeMs >= 60) assertTrue(p.written.size < 40, "the rest was not sent")
     }
 
-    @Test
-    fun aWriteOf20MsEndsInTime() = slowLink(20)
+    @Test fun aWriteOf20MsEndsInTime() = slowLink(20)
 
-    @Test
-    fun aWriteOf60MsEndsInTime() = slowLink(60)
+    @Test fun aWriteOf60MsEndsInTime() = slowLink(60)
 
-    @Test
-    fun aWriteOf200MsEndsInTime() = slowLink(200)
+    @Test fun aWriteOf200MsEndsInTime() = slowLink(200)
 
-    @Test
-    fun aWriteOfOneSecondEndsInTime() = slowLink(1_000)
+    @Test fun aWriteOfOneSecondEndsInTime() = slowLink(1_000)
 
     @Test
     fun aWriteThatNeverEndsIsCutOff() = runTest {
@@ -137,7 +148,9 @@ class LinkDrainTest {
             val p = Pair(this)
             p.air.central.writeMs = writeMs
             var reason: CloseReason? = null
-            backgroundScope.launch { p.to.links.state.collect { s -> s.links.values.forEach { l -> l.closeReason?.let { reason = it } } } }
+            backgroundScope.launch {
+                p.to.links.state.collect { s -> s.links.values.forEach { l -> l.closeReason?.let { reason = it } } }
+            }
             p.send(40)
             advanceTimeBy(100)
             p.stop()
@@ -161,7 +174,10 @@ class LinkDrainTest {
 
     // --- a file on the link (ADR-049) ---------------------------------------------------------------------------
 
-    /** A file on its way to [Pair.to], with credit for all of it: each written frame brings the next. Its frames' numbers. */
+    /**
+     * A file on its way to [Pair.to], with credit for all of it: each written frame brings the next. Its frames'
+     * numbers.
+     */
     private fun Pair.stream(): List<Int> {
         val link = links.links.value.keys.single()
         val went = mutableListOf<Int>()
@@ -169,7 +185,13 @@ class LinkDrainTest {
         fun fill() {
             while (true) {
                 val n = next
-                if (links.sendBulk(link, PairAir.frame(n, 2_048)) { went += n; fill() } != BulkSendResult.Queued) return
+                if (
+                    links.sendBulk(link, PairAir.frame(n, 2_048)) {
+                        went += n
+                        fill()
+                    } != BulkSendResult.Queued
+                )
+                    return
                 next++
             }
         }
@@ -190,7 +212,10 @@ class LinkDrainTest {
             advanceTimeBy(1_000) // in the middle of a frame of 12 segments: 2.4 s at 200 ms each
             val before = went.size
             p.stop()
-            assertTrue(went.size - before <= 1, "at most the frame being written: $before, then ${went.size}, at $writeMs ms")
+            assertTrue(
+                went.size - before <= 1,
+                "at most the frame being written: $before, then ${went.size}, at $writeMs ms",
+            )
             assertEquals(went.size, arrived, "reported as written, and arrived")
             p.air.central.writeMs = 8
         }
@@ -198,7 +223,8 @@ class LinkDrainTest {
 
     @Test
     fun aFileWhoseWriteNeverEndsIsCutOff() = runTest {
-        for (stuck in listOf<suspend () -> Unit>({ awaitCancellation() }, { withContext(NonCancellable) { delay(10_000) } })) {
+        for (stuck in
+            listOf<suspend () -> Unit>({ awaitCancellation() }, { withContext(NonCancellable) { delay(10_000) } })) {
             val p = Pair(this)
             p.to.links.grantBulk(p.to.ready()!!, 1_000_000)
             advanceTimeBy(100)
@@ -244,7 +270,11 @@ class LinkDrainTest {
         val p = Pair(this)
         p.air.central.writeMs = 200
         val link = p.links.links.value.keys.single()
-        repeat(3) { p.links.sendWhole(link, List(9) { PairAir.frame(it, 1_000) }, awaitedPacketId = null) { n -> p.written += n } }
+        repeat(3) {
+            p.links.sendWhole(link, List(9) { PairAir.frame(it, 1_000) }, awaitedPacketId = null) { n ->
+                p.written += n
+            }
+        }
         repeat(9) { p.send(1, 1_000, TrafficClass.RelayedParts) }
         advanceTimeBy(300)
         p.stop()

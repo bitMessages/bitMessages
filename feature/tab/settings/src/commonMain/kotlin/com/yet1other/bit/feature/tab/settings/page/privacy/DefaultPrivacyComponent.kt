@@ -35,44 +35,50 @@ internal class DefaultPrivacyComponent(
 
     override val model: Value<PrivacyComponent.Model> = store.asValue().map { it.toModel() }
 
-    override val notSaved: Flow<Unit> = store.labels.map { label ->
-        when (label) {
-            PrivacyStore.Label.NotSaved -> Unit
+    override val notSaved: Flow<Unit> =
+        store.labels.map { label ->
+            when (label) {
+                PrivacyStore.Label.NotSaved -> Unit
+            }
         }
-    }
 
     private val pageNavigation = SlotNavigation<PageConfig>()
 
-    override val pageSlot: Value<ChildSlot<*, FullPage>> = childSlot(
-        source = pageNavigation,
-        serializer = PageConfig.serializer(),
-        key = "page",
-        handleBackButton = true,
-        childFactory = ::page,
-    )
+    override val pageSlot: Value<ChildSlot<*, FullPage>> =
+        childSlot(
+            source = pageNavigation,
+            serializer = PageConfig.serializer(),
+            key = "page",
+            handleBackButton = true,
+            childFactory = ::page,
+        )
 
-    private fun page(config: PageConfig, context: ComponentContext): FullPage = when (config) {
-        PageConfig.Blocked -> FullPage.Blocked(pages.blocked(context, ::onBlockedPeersOutput))
-        PageConfig.Verified -> FullPage.Verified(pages.verified(context, ::onVerifiedPeersOutput))
-        PageConfig.EditProfile -> FullPage.EditProfile(pages.editProfile(context, ::onEditProfileOutput))
-    }
+    private fun page(config: PageConfig, context: ComponentContext): FullPage =
+        when (config) {
+            PageConfig.Blocked -> FullPage.Blocked(pages.blocked(context, ::onBlockedPeersOutput))
+            PageConfig.Verified -> FullPage.Verified(pages.verified(context, ::onVerifiedPeersOutput))
+            PageConfig.EditProfile -> FullPage.EditProfile(pages.editProfile(context, ::onEditProfileOutput))
+        }
 
-    private fun onBlockedPeersOutput(output: BlockedPeersComponent.Output) = when (output) {
-        BlockedPeersComponent.Output.Back -> pageNavigation.dismiss()
-    }
+    private fun onBlockedPeersOutput(output: BlockedPeersComponent.Output) =
+        when (output) {
+            BlockedPeersComponent.Output.Back -> pageNavigation.dismiss()
+        }
 
-    private fun onVerifiedPeersOutput(output: VerifiedPeersComponent.Output) = when (output) {
-        VerifiedPeersComponent.Output.Back -> pageNavigation.dismiss()
-        is VerifiedPeersComponent.Output.OpenProfile -> onOutput(PrivacyComponent.Output.OpenProfile(output.chat))
-        is VerifiedPeersComponent.Output.OpenChat -> onOutput(PrivacyComponent.Output.OpenChat(output.chat))
-        VerifiedPeersComponent.Output.OpeningQrCode -> onOutput(PrivacyComponent.Output.Opening(OwnPage.QrCode))
-    }
+    private fun onVerifiedPeersOutput(output: VerifiedPeersComponent.Output) =
+        when (output) {
+            VerifiedPeersComponent.Output.Back -> pageNavigation.dismiss()
+            is VerifiedPeersComponent.Output.OpenProfile -> onOutput(PrivacyComponent.Output.OpenProfile(output.chat))
+            is VerifiedPeersComponent.Output.OpenChat -> onOutput(PrivacyComponent.Output.OpenChat(output.chat))
+            VerifiedPeersComponent.Output.OpeningQrCode -> onOutput(PrivacyComponent.Output.Opening(OwnPage.QrCode))
+        }
 
-    private fun onEditProfileOutput(output: EditProfileComponent.Output) = when (output) {
-        EditProfileComponent.Output.Closed -> pageNavigation.dismiss()
-        is EditProfileComponent.Output.OpenChat -> onOutput(PrivacyComponent.Output.OpenChat(output.id))
-        EditProfileComponent.Output.OpeningQrCode -> onOutput(PrivacyComponent.Output.Opening(OwnPage.QrCode))
-    }
+    private fun onEditProfileOutput(output: EditProfileComponent.Output) =
+        when (output) {
+            EditProfileComponent.Output.Closed -> pageNavigation.dismiss()
+            is EditProfileComponent.Output.OpenChat -> onOutput(PrivacyComponent.Output.OpenChat(output.id))
+            EditProfileComponent.Output.OpeningQrCode -> onOutput(PrivacyComponent.Output.Opening(OwnPage.QrCode))
+        }
 
     override fun onReadReceiptsToggled() = store.accept(PrivacyStore.Intent.ToggleReadReceipts)
 
@@ -89,27 +95,27 @@ internal class DefaultPrivacyComponent(
         pageNavigation.activate(PageConfig.EditProfile)
     }
 
-    override fun close(page: OwnPage) = when (val open = pageSlot.value.child?.instance) {
-        is FullPage.EditProfile -> when (page) {
-            OwnPage.QrCode -> open.component.closeQrCode()
-            OwnPage.EditProfile -> pageNavigation.dismiss()
+    override fun close(page: OwnPage) =
+        when (val open = pageSlot.value.child?.instance) {
+            is FullPage.EditProfile ->
+                when (page) {
+                    OwnPage.QrCode -> open.component.closeQrCode()
+                    OwnPage.EditProfile -> pageNavigation.dismiss()
+                }
+            is FullPage.Verified -> if (page == OwnPage.QrCode) open.component.closeQrCode() else Unit
+            is FullPage.Blocked,
+            null -> Unit
         }
-        is FullPage.Verified -> if (page == OwnPage.QrCode) open.component.closeQrCode() else Unit
-        is FullPage.Blocked, null -> Unit
-    }
 
     override fun onBackClicked() = onOutput(PrivacyComponent.Output.Back)
 
     @Serializable
     private sealed interface PageConfig {
-        @Serializable
-        data object Blocked : PageConfig
+        @Serializable data object Blocked : PageConfig
 
-        @Serializable
-        data object Verified : PageConfig
+        @Serializable data object Verified : PageConfig
 
-        @Serializable
-        data object EditProfile : PageConfig
+        @Serializable data object EditProfile : PageConfig
     }
 }
 

@@ -1,8 +1,9 @@
 package com.yet1other.bit.feature.chat.viewer
 
 /**
- * A photo on its way out of the app: into the phone's photo library, or to another app. Only the JPEG goes, which holds nothing but the
- * picture. [copy] makes files in one folder of the app's cache, so an emergency wipe takes them with the cache.
+ * A photo on its way out of the app: into the phone's photo library, or to another app. Only the JPEG goes, which holds
+ * nothing but the picture. [copy] makes files in one folder of the app's cache, so an emergency wipe takes them with
+ * the cache.
  */
 interface PhotoExport {
     suspend fun save(jpeg: ByteArray): SaveResult
@@ -26,6 +27,5 @@ enum class SaveResult {
 
     /** The user did not let the app add photos to the library. */
     NotAllowed,
-
     Failed,
 }

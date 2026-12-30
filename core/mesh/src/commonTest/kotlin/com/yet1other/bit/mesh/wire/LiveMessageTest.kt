@@ -40,7 +40,8 @@ class LiveMessageTest {
         assertEquals(t500, (decode(message.encode()) as Decoded.Ok).value.text)
 
         assertFailsWith<IllegalArgumentException> { LiveMessage(id, t500 + "a", null) }
-        val wire501 = Tlv.Writer().put(LiveMessage.MESSAGE_ID, id).put(LiveMessage.TEXT, ByteArray(501) { 0x61 }).toByteArray()
+        val wire501 =
+            Tlv.Writer().put(LiveMessage.MESSAGE_ID, id).put(LiveMessage.TEXT, ByteArray(501) { 0x61 }).toByteArray()
         assertIs<Decoded.Malformed>(decode(wire501))
     }
 
@@ -62,7 +63,9 @@ class LiveMessageTest {
 
     @Test
     fun aDuplicateTlvIsMalformed() {
-        val twice = LiveMessage(id, "hi", null).encode() + Tlv.Writer().put(LiveMessage.TEXT, "yo".encodeToByteArray()).toByteArray()
+        val twice =
+            LiveMessage(id, "hi", null).encode() +
+                Tlv.Writer().put(LiveMessage.TEXT, "yo".encodeToByteArray()).toByteArray()
 
         assertIs<Decoded.Malformed>(decode(twice))
     }
@@ -70,8 +73,11 @@ class LiveMessageTest {
     @Test
     fun anEmptyOrInvalidTextAndWrongIdSizesAreMalformed() {
         fun with(idBytes: ByteArray, text: ByteArray, replyTo: ByteArray? = null) =
-            Tlv.Writer().put(LiveMessage.MESSAGE_ID, idBytes).put(LiveMessage.TEXT, text)
-                .apply { replyTo?.let { put(LiveMessage.REPLY_TO, it) } }.toByteArray()
+            Tlv.Writer()
+                .put(LiveMessage.MESSAGE_ID, idBytes)
+                .put(LiveMessage.TEXT, text)
+                .apply { replyTo?.let { put(LiveMessage.REPLY_TO, it) } }
+                .toByteArray()
 
         assertIs<Decoded.Malformed>(decode(with(id, ByteArray(0))))
         assertIs<Decoded.Malformed>(decode(with(id, byteArrayOf(0xFF.toByte()))))

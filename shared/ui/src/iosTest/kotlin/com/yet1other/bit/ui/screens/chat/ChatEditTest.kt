@@ -27,12 +27,12 @@ import com.yet1other.bit.resources.chat_edit_save
 import com.yet1other.bit.resources.chat_edit_strip
 import com.yet1other.bit.resources.chat_edited
 import com.yet1other.bit.resources.chat_record_voice
-import kotlinx.coroutines.runBlocking
-import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.getString
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlinx.coroutines.runBlocking
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.getString
 
 /** The composer while one of your messages is edited, and the mark in its bubble (ADR-048). */
 @OptIn(ExperimentalTestApi::class)

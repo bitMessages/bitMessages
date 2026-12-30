@@ -5,8 +5,8 @@ import com.yet1other.bit.crypto.TransportCipher
 import com.yet1other.bit.mesh.wire.MeshPacket
 
 /**
- * NOISE_TRANSPORT padding (ADR-029): plaintext = `length(2) ‖ inner ‖ zeros`, the zeros making the whole mesh
- * packet 256, 512 or 1 024 bytes, the smallest that fits. A payload too large for one packet is not padded.
+ * NOISE_TRANSPORT padding (ADR-029): plaintext = `length(2) ‖ inner ‖ zeros`, the zeros making the whole mesh packet
+ * 256, 512 or 1 024 bytes, the smallest that fits. A payload too large for one packet is not padded.
  */
 internal object TransportPadding {
     private val SIZES = intArrayOf(256, 512, MeshPacket.MAX_SIZE)

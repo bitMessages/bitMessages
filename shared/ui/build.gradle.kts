@@ -120,7 +120,10 @@ aboutLibraries {
     library {
         requireLicense = true
         // Platform BOMs carry no code, and kotlinx-browser is for the web targets this app does not build.
-        exclusionPatterns.addAll(Regex(".*-bom").toPattern(), Regex("org\\.jetbrains\\.kotlinx:kotlinx-browser").toPattern())
+        exclusionPatterns.addAll(
+            Regex(".*-bom").toPattern(),
+            Regex("org\\.jetbrains\\.kotlinx:kotlinx-browser").toPattern(),
+        )
     }
     license {
         strictMode = com.mikepenz.aboutlibraries.plugin.StrictMode.FAIL
@@ -128,18 +131,31 @@ aboutLibraries {
         // name, plus every text in aboutlibraries/licenses (file name = its key). A library under any other license
         // fails the export, and so does one whose text is missing (offline mode has no other source).
         allowedLicenses.addAll(
-            "Apache-2.0", "MIT", "BSD-2-Clause", "BSD-3-Clause", "BSL-1.0", "IJG", "libpng-2.0", "OFL-1.1",
-            "Unicode-3.0", "Zlib", "Bouncy Castle Licence", "BSD 3-Clause License (SQLCipher)",
+            "Apache-2.0",
+            "MIT",
+            "BSD-2-Clause",
+            "BSD-3-Clause",
+            "BSL-1.0",
+            "IJG",
+            "libpng-2.0",
+            "OFL-1.1",
+            "Unicode-3.0",
+            "Zlib",
+            "Bouncy Castle Licence",
+            "BSD 3-Clause License (SQLCipher)",
         )
         allowedLicenses.addAll(
-            layout.projectDirectory.dir("aboutlibraries/licenses").asFileTree.files.map { it.nameWithoutExtension } - "cc-by-4.0",
+            layout.projectDirectory.dir("aboutlibraries/licenses").asFileTree.files.map { it.nameWithoutExtension } -
+                "cc-by-4.0",
         )
         // For artwork, not code: allowed for the Noto animated emoji only, so it is left out of the list above.
         allowedLicensesMap.put("CC-BY-4.0", listOf("bitmessage:noto-animated-emoji"))
     }
     export {
-        outputFile = rootProject.layout.projectDirectory
-            .file("core/resources/src/commonMain/composeResources/files/aboutlibraries.json")
+        outputFile =
+            rootProject.layout.projectDirectory.file(
+                "core/resources/src/commonMain/composeResources/files/aboutlibraries.json",
+            )
         prettyPrint = true
         excludeFields.addAll("funding", "scm")
     }

@@ -114,7 +114,10 @@ class LinkFramesTest {
         val ack = ControlFrame.Ack(epoch = 0x0A0B0C0D, packetIds = listOf(1L, -1L, 0x0102030405060708L))
         val bytes = ControlFrame.encode(ack)
 
-        assertEquals("05" + "0a0b0c0d" + "03" + "0000000000000001" + "ffffffffffffffff" + "0102030405060708", bytes.toHex())
+        assertEquals(
+            "05" + "0a0b0c0d" + "03" + "0000000000000001" + "ffffffffffffffff" + "0102030405060708",
+            bytes.toHex(),
+        )
         assertEquals(ack, (ControlFrame.decode(bytes) as Decoded.Ok).value)
         assertIs<Decoded.Malformed>(ControlFrame.decode(byteArrayOf(5, 0, 0, 0, 1, 0)), "count 0")
         assertIs<Decoded.Malformed>(ControlFrame.decode(byteArrayOf(5, 0, 0, 0, 1, 33) + ByteArray(33 * 8)), "count 33")

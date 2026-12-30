@@ -10,6 +10,5 @@ import dev.zacsweers.metro.ContributesTo
 @ContributesTo(AppScope::class)
 @BindingContainer
 abstract class RootBindings {
-    @Binds
-    internal abstract val DefaultRootComponentFactory.bindRootComponentFactory: RootComponent.Factory
+    @Binds internal abstract val DefaultRootComponentFactory.bindRootComponentFactory: RootComponent.Factory
 }

@@ -17,16 +17,24 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
 /** Follows [now]. */
-internal fun testNetworks(now: MutableStateFlow<LiveNetwork> = MutableStateFlow(LiveNetwork(BluetoothPermission.Granted, bluetoothOn = true))) =
+internal fun testNetworks(
+    now: MutableStateFlow<LiveNetwork> = MutableStateFlow(LiveNetwork(BluetoothPermission.Granted, bluetoothOn = true)),
+) =
     LiveNetworks(
-        live = object : LiveAreaRepository {
-            override val area: Flow<LiveArea> = now.map { LiveArea(inArea = 0, bluetoothOn = it.bluetoothOn) }
-            override suspend fun chat() = ChatId(77)
-        },
-        bluetooth = object : BluetoothAccess {
-            override val permission: StateFlow<BluetoothPermission> =
-                now.map { it.permission!! }.stateIn(CoroutineScope(Dispatchers.Unconfined), SharingStarted.Eagerly, now.value.permission!!)
-            override suspend fun request() = permission.value
-            override fun openSettings() = Unit
-        },
+        live =
+            object : LiveAreaRepository {
+                override val area: Flow<LiveArea> = now.map { LiveArea(inArea = 0, bluetoothOn = it.bluetoothOn) }
+
+                override suspend fun chat() = ChatId(77)
+            },
+        bluetooth =
+            object : BluetoothAccess {
+                override val permission: StateFlow<BluetoothPermission> =
+                    now.map { it.permission!! }
+                        .stateIn(CoroutineScope(Dispatchers.Unconfined), SharingStarted.Eagerly, now.value.permission!!)
+
+                override suspend fun request() = permission.value
+
+                override fun openSettings() = Unit
+            },
     )

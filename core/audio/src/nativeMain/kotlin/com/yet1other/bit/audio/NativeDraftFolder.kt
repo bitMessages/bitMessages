@@ -15,7 +15,8 @@ import platform.Foundation.NSUserDomainMask
 internal class NativeDraftFolder : DraftFolder {
 
     private val folder: String by lazy {
-        val support = NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, true).first() as String
+        val support =
+            NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, true).first() as String
         "$support/${VoiceDrafts.FOLDER}"
     }
 

@@ -48,8 +48,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
-import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.domain.peer.PeerId
+import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.feature.tab.settings.page.qr.mine.MyQrCodeComponent
 import com.yet1other.bit.feature.tab.settings.page.qr.mine.MyQrCodeComponent.Outcome
 import com.yet1other.bit.feature.tab.settings.page.qr.mine.PreviewMyQrCodeComponent
@@ -97,8 +97,8 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * My code (Qr7 board): the code of now on a white card with your avatar in the middle, the name and the line of the 30 seconds. After somebody
- * scanned it and you answered, what came of it, with "Show my code again".
+ * My code (Qr7 board): the code of now on a white card with your avatar in the middle, the name and the line of the 30
+ * seconds. After somebody scanned it and you answered, what came of it, with "Show my code again".
  */
 @Composable
 internal fun MyCodeHalf(component: MyQrCodeComponent, onBack: () -> Unit, modifier: Modifier = Modifier) {
@@ -117,11 +117,18 @@ internal fun MyCodeHalf(component: MyQrCodeComponent, onBack: () -> Unit, modifi
         Column {
             QrTopBar(title, onBack)
             Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
-                    .padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = if (outcome == null) HalvesPillRoom else 16.dp),
+                modifier =
+                    Modifier.fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .windowInsetsPadding(
+                            WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
+                        )
+                        .padding(
+                            start = 24.dp,
+                            end = 24.dp,
+                            top = 16.dp,
+                            bottom = if (outcome == null) HalvesPillRoom else 16.dp,
+                        ),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
@@ -157,19 +164,25 @@ private fun Code(identity: MyQrCodeComponent.Identity?, qrText: String?) {
                 Box(Modifier.fillMaxWidth().aspectRatio(1f).keepScreenOn(), contentAlignment = Alignment.Center) {
                     if (qrText != null) {
                         Image(
-                            painter = rememberQrCodePainter(qrText, errorCorrectionLevel = QrErrorCorrectionLevel.MediumHigh),
+                            painter =
+                                rememberQrCodePainter(qrText, errorCorrectionLevel = QrErrorCorrectionLevel.MediumHigh),
                             contentDescription = stringResource(Res.string.profile_verify_qr),
                             modifier = Modifier.fillMaxSize(),
                         )
                     }
                     if (identity != null) {
-                        PeerAvatar(identity.avatar, identity.name.initial, 64.dp, Modifier.background(Color.White, CircleShape).padding(4.dp))
+                        PeerAvatar(
+                            identity.avatar,
+                            identity.name.initial,
+                            64.dp,
+                            Modifier.background(Color.White, CircleShape).padding(4.dp),
+                        )
                     }
                 }
                 if (identity != null) NameAndCode(identity.name)
                 LinearProgressIndicator(
                     progress = { time.value },
-                    modifier = Modifier.fillMaxWidth().clearAndSetSemantics { },
+                    modifier = Modifier.fillMaxWidth().clearAndSetSemantics {},
                     color = colors.primary,
                     trackColor = colors.surfaceContainerHighest,
                     gapSize = 0.dp,
@@ -178,9 +191,21 @@ private fun Code(identity: MyQrCodeComponent.Identity?, qrText: String?) {
             }
         }
     }
-    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 8.dp)) {
-        Text(stringResource(Res.string.profile_verify_friends), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
-        Text(stringResource(Res.string.profile_verify_qr_changes), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = Modifier.padding(top = 8.dp),
+    ) {
+        Text(
+            stringResource(Res.string.profile_verify_friends),
+            style = MaterialTheme.typography.bodyLarge,
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            stringResource(Res.string.profile_verify_qr_changes),
+            style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
@@ -194,7 +219,12 @@ private fun NameAndCode(name: PeerName) {
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         Text(peerNameText(name), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
-        Text("#${name.code}", style = MaterialTheme.typography.bodyLarge.mono(), color = MaterialTheme.colorScheme.onSurfaceVariant, softWrap = false)
+        Text(
+            "#${name.code}",
+            style = MaterialTheme.typography.bodyLarge.mono(),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            softWrap = false,
+        )
     }
 }
 
@@ -203,7 +233,13 @@ private fun NameAndCode(name: PeerName) {
 private fun ColumnScope.Ended(outcome: Outcome, component: MyQrCodeComponent) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         // The kind alone: a block that was not stored is no new result.
-        VerifyResultText(outcome.kind, outcome.kind.tone(), outcomeTitle(outcome), outcomeText(outcome), outcome.kind.icon())
+        VerifyResultText(
+            outcome.kind,
+            outcome.kind.tone(),
+            outcomeTitle(outcome),
+            outcomeText(outcome),
+            outcome.kind.icon(),
+        )
         if (outcome.blockNotSaved) {
             Text(
                 text = stringResource(Res.string.common_not_saved),
@@ -213,7 +249,11 @@ private fun ColumnScope.Ended(outcome: Outcome, component: MyQrCodeComponent) {
         }
         if (outcome.canBlock) BlockButton(peerNameWithCode(outcome.name), component::onBlockClicked)
     }
-    VerifyButton(stringResource(Res.string.profile_verify_show_again), main = true, onClick = component::onShowCodeClicked)
+    VerifyButton(
+        stringResource(Res.string.profile_verify_show_again),
+        main = true,
+        onClick = component::onShowCodeClicked,
+    )
 }
 
 /** As on the Verify page: a text button in the error colour. */
@@ -225,50 +265,66 @@ private fun BlockButton(name: String, onClick: () -> Unit) {
         colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
         contentPadding = ButtonDefaults.TextButtonWithIconContentPadding,
     ) {
-        Icon(painterResource(Res.drawable.ic_block), contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+        Icon(
+            painterResource(Res.drawable.ic_block),
+            contentDescription = null,
+            modifier = Modifier.size(ButtonDefaults.IconSize),
+        )
         Spacer(Modifier.width(ButtonDefaults.IconSpacing))
         Text(stringResource(Res.string.profile_block, name))
     }
 }
 
-private fun Outcome.Kind.tone(): ResultTone = when (this) {
-    Outcome.Kind.Verified -> ResultTone.Good
-    Outcome.Kind.Different, Outcome.Kind.DifferentMarkStays -> ResultTone.Danger
-    Outcome.Kind.Blocked, Outcome.Kind.TooLate -> ResultTone.Failed
-}
+private fun Outcome.Kind.tone(): ResultTone =
+    when (this) {
+        Outcome.Kind.Verified -> ResultTone.Good
+        Outcome.Kind.Different,
+        Outcome.Kind.DifferentMarkStays -> ResultTone.Danger
+        Outcome.Kind.Blocked,
+        Outcome.Kind.TooLate -> ResultTone.Failed
+    }
 
-private fun Outcome.Kind.icon(): DrawableResource = when (this) {
-    Outcome.Kind.Verified -> Res.drawable.ic_verified
-    Outcome.Kind.Different, Outcome.Kind.DifferentMarkStays -> Res.drawable.ic_gpp_bad
-    Outcome.Kind.Blocked -> Res.drawable.ic_block
-    Outcome.Kind.TooLate -> Res.drawable.ic_info
-}
-
-@Composable
-private fun outcomeTitle(outcome: Outcome): String = when (outcome.kind) {
-    Outcome.Kind.Verified -> stringResource(Res.string.profile_verify_each_other_title, peerNameWithCode(outcome.name))
-    Outcome.Kind.Different, Outcome.Kind.DifferentMarkStays -> stringResource(Res.string.profile_verify_not_verified)
-    Outcome.Kind.Blocked -> stringResource(Res.string.block_done, peerNameWithCode(outcome.name))
-    Outcome.Kind.TooLate -> stringResource(Res.string.profile_verify_late_title)
-}
+private fun Outcome.Kind.icon(): DrawableResource =
+    when (this) {
+        Outcome.Kind.Verified -> Res.drawable.ic_verified
+        Outcome.Kind.Different,
+        Outcome.Kind.DifferentMarkStays -> Res.drawable.ic_gpp_bad
+        Outcome.Kind.Blocked -> Res.drawable.ic_block
+        Outcome.Kind.TooLate -> Res.drawable.ic_info
+    }
 
 @Composable
-private fun outcomeText(outcome: Outcome): String = stringResource(
+private fun outcomeTitle(outcome: Outcome): String =
     when (outcome.kind) {
-        Outcome.Kind.Verified -> Res.string.profile_verify_each_other_body
-        Outcome.Kind.Different -> Res.string.profile_verify_different_body
-        Outcome.Kind.DifferentMarkStays -> Res.string.profile_verify_different_stays_body
-        Outcome.Kind.Blocked -> Res.string.chat_blocked_body
-        Outcome.Kind.TooLate -> Res.string.profile_verify_late_body
-    },
-    peerNameWithCode(outcome.name),
-)
+        Outcome.Kind.Verified ->
+            stringResource(Res.string.profile_verify_each_other_title, peerNameWithCode(outcome.name))
+        Outcome.Kind.Different,
+        Outcome.Kind.DifferentMarkStays -> stringResource(Res.string.profile_verify_not_verified)
+        Outcome.Kind.Blocked -> stringResource(Res.string.block_done, peerNameWithCode(outcome.name))
+        Outcome.Kind.TooLate -> stringResource(Res.string.profile_verify_late_title)
+    }
+
+@Composable
+private fun outcomeText(outcome: Outcome): String =
+    stringResource(
+        when (outcome.kind) {
+            Outcome.Kind.Verified -> Res.string.profile_verify_each_other_body
+            Outcome.Kind.Different -> Res.string.profile_verify_different_body
+            Outcome.Kind.DifferentMarkStays -> Res.string.profile_verify_different_stays_body
+            Outcome.Kind.Blocked -> Res.string.chat_blocked_body
+            Outcome.Kind.TooLate -> Res.string.profile_verify_late_body
+        },
+        peerNameWithCode(outcome.name),
+    )
 
 @Preview
 @Composable
 private fun MyCodeHalfDifferentPreview() {
     AppTheme(darkTheme = false) {
-        MyCodeHalf(PreviewMyQrCodeComponent(Outcome(Outcome.Kind.Different, PeerId(1), PeerName("Sam K.", "7C41"))), onBack = {})
+        MyCodeHalf(
+            PreviewMyQrCodeComponent(Outcome(Outcome.Kind.Different, PeerId(1), PeerName("Sam K.", "7C41"))),
+            onBack = {},
+        )
     }
 }
 
@@ -276,6 +332,9 @@ private fun MyCodeHalfDifferentPreview() {
 @Composable
 private fun MyCodeHalfVerifiedDarkPreview() {
     AppTheme(darkTheme = true) {
-        MyCodeHalf(PreviewMyQrCodeComponent(Outcome(Outcome.Kind.Verified, PeerId(1), PeerName("Sam K.", "7C41"))), onBack = {})
+        MyCodeHalf(
+            PreviewMyQrCodeComponent(Outcome(Outcome.Kind.Verified, PeerId(1), PeerName("Sam K.", "7C41"))),
+            onBack = {},
+        )
     }
 }

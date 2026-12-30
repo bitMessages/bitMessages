@@ -1,6 +1,8 @@
 package com.yet1other.bit.service
 
 import com.yet1other.bit.messaging.RuntimeMode
+import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -8,8 +10,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MeshStopWakeLockTest {
@@ -19,9 +19,10 @@ class MeshStopWakeLockTest {
     private val background = MutableStateFlow(false)
     private val mode = MutableStateFlow(RuntimeMode.Foreground)
 
-    private fun TestScope.follow() = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-        lock.follow(inFront, background, mode)
-    }
+    private fun TestScope.follow() =
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            lock.follow(inFront, background, mode)
+        }
 
     @Test
     fun heldFromTheLeaveUntilTheMeshIsStopped() = runTest {
@@ -73,7 +74,9 @@ class MeshStopWakeLockTest {
 
     @Test
     fun withoutAMeshThereIsNothingToWaitFor() = runTest {
-        listOf(RuntimeMode.Stopped, RuntimeMode.NoIdentity, RuntimeMode.Locked, RuntimeMode.Failed).forEach { mode.value = it }
+        listOf(RuntimeMode.Stopped, RuntimeMode.NoIdentity, RuntimeMode.Locked, RuntimeMode.Failed).forEach {
+            mode.value = it
+        }
         follow()
 
         inFront.value = false

@@ -48,6 +48,14 @@ import com.yet1other.bit.feature.groups.info.remove.DefaultRemoveMemberComponent
 import com.yet1other.bit.feature.groups.info.store.GroupInfoStoreFactory
 import com.yet1other.bit.feature.groups.people.GroupPeopleComponent
 import com.yet1other.bit.feature.groups.people.PreviewGroupPeopleComponent
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -58,14 +66,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertIs
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class GroupInfoComponentTest {
@@ -75,30 +75,50 @@ class GroupInfoComponentTest {
     private val chatRows = MutableStateFlow<List<ChatSummary>>(emptyList())
     private var private: ChatId? = ChatId(8)
     private var stored = true
-    private val chats = object : ChatRepository {
-        override fun chats(): Flow<List<ChatSummary>> = chatRows
-        override fun chat(id: ChatId): Flow<ChatHeader?> = header
-        override suspend fun privateChat(peer: PeerId): ChatId? = private
-        override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?): SendResult = error("not here")
-        override suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>): SetReactionsResult = error("not here")
-        override suspend fun setTyping(chat: ChatId, typing: Boolean) = Unit
-        override suspend fun setPinned(chats: Set<ChatId>, on: Boolean) = Unit
-        override suspend fun setArchived(chats: Set<ChatId>, on: Boolean) = Unit
-        override suspend fun setMuted(chats: Set<ChatId>, on: Boolean) {
-            if (!stored) throw NotStoredException(IllegalStateException())
-            assertEquals(setOf(CAMP), chats)
-            header.value = header.value?.copy(muted = on)
+    private val chats =
+        object : ChatRepository {
+            override fun chats(): Flow<List<ChatSummary>> = chatRows
+
+            override fun chat(id: ChatId): Flow<ChatHeader?> = header
+
+            override suspend fun privateChat(peer: PeerId): ChatId? = private
+
+            override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?): SendResult =
+                error("not here")
+
+            override suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>): SetReactionsResult =
+                error("not here")
+
+            override suspend fun setTyping(chat: ChatId, typing: Boolean) = Unit
+
+            override suspend fun setPinned(chats: Set<ChatId>, on: Boolean) = Unit
+
+            override suspend fun setArchived(chats: Set<ChatId>, on: Boolean) = Unit
+
+            override suspend fun setMuted(chats: Set<ChatId>, on: Boolean) {
+                if (!stored) throw NotStoredException(IllegalStateException())
+                assertEquals(setOf(CAMP), chats)
+                header.value = header.value?.copy(muted = on)
+            }
+
+            override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = null
+
+            override suspend fun deleteMessages(
+                chat: ChatId,
+                keys: List<MessageKey>,
+                forEveryone: Boolean,
+            ): DeleteMessagesResult = error("not here")
         }
-        override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = null
-        override suspend fun deleteMessages(chat: ChatId, keys: List<MessageKey>, forEveryone: Boolean): DeleteMessagesResult = error("not here")
-    }
 
     private val unblocked = mutableListOf<PeerId>()
-    private val blocks = object : BlockRepository {
-        override val blocked: Flow<List<BlockedPeer>> = emptyFlow()
-        override suspend fun block(id: PeerId): Boolean = error("the question blocks")
-        override suspend fun unblock(id: PeerId): Boolean = stored.also { unblocked += id }
-    }
+    private val blocks =
+        object : BlockRepository {
+            override val blocked: Flow<List<BlockedPeer>> = emptyFlow()
+
+            override suspend fun block(id: PeerId): Boolean = error("the question blocks")
+
+            override suspend fun unblock(id: PeerId): Boolean = stored.also { unblocked += id }
+        }
     private val lifecycle = LifecycleRegistry()
     private var keeper = StateKeeperDispatcher()
     private val outputs = mutableListOf<Output>()
@@ -123,13 +143,26 @@ class GroupInfoComponentTest {
     private fun page(saved: SerializableContainer? = null): GroupInfoComponent {
         keeper = StateKeeperDispatcher(saved)
         return DefaultGroupInfoComponentFactory(
-            GroupInfoStoreFactory(DefaultStoreFactory(), groups, chats, blocks),
-            DefaultMemberSheetComponentFactory(),
-            DefaultEditGroupComponentFactory(groups) { _, start, onOutput -> pickerStart = start; pickerOutput = onOutput; PreviewAvatarPickerComponent() },
-            people = { _, group, _, onOutput -> assertEquals(CAMP, group); addOutput = onOutput; PreviewGroupPeopleComponent(isNew = false) },
-            DefaultRemoveMemberComponentFactory(groups),
-            block = { _, _, nickname, onOutput -> blockOutput = onOutput; PreviewBlockPeerComponent(PeerName(nickname, "")) },
-        )(DefaultComponentContext(lifecycle, keeper), CAMP) { outputs += it }
+                GroupInfoStoreFactory(DefaultStoreFactory(), groups, chats, blocks),
+                DefaultMemberSheetComponentFactory(),
+                DefaultEditGroupComponentFactory(groups) { _, start, onOutput ->
+                    pickerStart = start
+                    pickerOutput = onOutput
+                    PreviewAvatarPickerComponent()
+                },
+                people = { _, group, _, onOutput ->
+                    assertEquals(CAMP, group)
+                    addOutput = onOutput
+                    PreviewGroupPeopleComponent(isNew = false)
+                },
+                DefaultRemoveMemberComponentFactory(groups),
+                block = { _, _, nickname, onOutput ->
+                    blockOutput = onOutput
+                    PreviewBlockPeerComponent(PeerName(nickname, ""))
+                },
+            )(DefaultComponentContext(lifecycle, keeper), CAMP) {
+                outputs += it
+            }
             .also { page -> CoroutineScope(Dispatchers.Main).launch { page.notices.collect { notices += it } } }
     }
 
@@ -138,16 +171,35 @@ class GroupInfoComponentTest {
     private var pickerStart: AvatarPickerComponent.Start? = null
     private var pickerOutput: ((AvatarPickerComponent.Output) -> Unit)? = null
 
-    private fun group(yours: Boolean, membership: GroupMembership = GroupMembership.Member, members: Int = 3, alexBlocked: Boolean = false) = Group(
-        GroupSummary("Camp B", members, invited = 0, reachable = 1, membership = membership, avatar = Avatar.Letter(3)),
-        yours,
-        listOf(
-            GroupMember(sam, you = yours, creator = true, joined = true, reachable = true),
-            GroupMember(alex.copy(blocked = alexBlocked, verified = true), you = !yours, creator = false, joined = true, reachable = true),
-            GroupMember(nino, you = false, creator = false, joined = false, reachable = false),
-        ),
-        defaultAvatar = Avatar.Letter(3),
-    )
+    private fun group(
+        yours: Boolean,
+        membership: GroupMembership = GroupMembership.Member,
+        members: Int = 3,
+        alexBlocked: Boolean = false,
+    ) =
+        Group(
+            GroupSummary(
+                "Camp B",
+                members,
+                invited = 0,
+                reachable = 1,
+                membership = membership,
+                avatar = Avatar.Letter(3),
+            ),
+            yours,
+            listOf(
+                GroupMember(sam, you = yours, creator = true, joined = true, reachable = true),
+                GroupMember(
+                    alex.copy(blocked = alexBlocked, verified = true),
+                    you = !yours,
+                    creator = false,
+                    joined = true,
+                    reachable = true,
+                ),
+                GroupMember(nino, you = false, creator = false, joined = false, reachable = false),
+            ),
+            defaultAvatar = Avatar.Letter(3),
+        )
 
     private fun GroupInfoComponent.sheet() = sheetSlot.value.child?.instance
 
@@ -191,7 +243,11 @@ class GroupInfoComponentTest {
 
         groups.group.value = group(yours = true)
         assertEquals(listOf(Item.MessagePrivately, Item.ViewProfile, Item.Block, Item.Remove), page.items(alex.id))
-        assertEquals(listOf(Item.ViewProfile, Item.Block, Item.CancelInvitation), page.items(nino.id), "they have to answer the invitation first")
+        assertEquals(
+            listOf(Item.ViewProfile, Item.Block, Item.CancelInvitation),
+            page.items(nino.id),
+            "they have to answer the invitation first",
+        )
     }
 
     @Test
@@ -242,7 +298,8 @@ class GroupInfoComponentTest {
         val page = page()
         page.onMemberClicked(nino.id)
         val sheet = assertIs<Sheet.Member>(page.sheetSlot.value.child?.instance).component
-        groups.group.value = before.copy(members = before.members.map { if (it.peer.id == nino.id) it.copy(joined = true) else it })
+        groups.group.value =
+            before.copy(members = before.members.map { if (it.peer.id == nino.id) it.copy(joined = true) else it })
         sheet.onItemClicked(Item.CancelInvitation)
         assertEquals(emptyList(), groups.calls)
         assertIs<Dialog.Remove>(page.dialogSlot.value.child?.instance)
@@ -297,10 +354,21 @@ class GroupInfoComponentTest {
         edit.onSaveClicked()
         assertEquals(EditGroupComponent.Hint.Missing, edit.model.value.hint)
         edit.onNameChanged("a".repeat(60))
-        assertEquals("a".repeat(GroupLimits.MAX_NAME_BYTES) to EditGroupComponent.Hint.Longest, edit.model.value.name to edit.model.value.hint)
+        assertEquals(
+            "a".repeat(GroupLimits.MAX_NAME_BYTES) to EditGroupComponent.Hint.Longest,
+            edit.model.value.name to edit.model.value.hint,
+        )
         edit.onNameChanged("Camp C ")
         edit.onAvatarClicked()
-        assertEquals(AvatarPickerComponent.Start("Camp C", Avatar.Letter(3), default = Avatar.Letter(3), AvatarPickerComponent.Owner.Group), pickerStart)
+        assertEquals(
+            AvatarPickerComponent.Start(
+                "Camp C",
+                Avatar.Letter(3),
+                default = Avatar.Letter(3),
+                AvatarPickerComponent.Owner.Group,
+            ),
+            pickerStart,
+        )
         pickerOutput!!(AvatarPickerComponent.Output.Chosen(Avatar.Emoji(5, 6)))
         // A second tap on the picker that is leaving.
         pickerOutput!!(AvatarPickerComponent.Output.Dismissed)

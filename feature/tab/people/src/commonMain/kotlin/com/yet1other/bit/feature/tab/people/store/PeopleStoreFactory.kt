@@ -19,13 +19,15 @@ internal class PeopleStoreFactory(
     private val people: PeopleRepository,
 ) {
     fun create(): PeopleStore =
-        object : PeopleStore, Store<Nothing, PeopleStore.State, Nothing> by storeFactory.create(
-            name = "PeopleStore",
-            initialState = PeopleStore.State(),
-            bootstrapper = SimpleBootstrapper(PeopleStore.Action.Observe),
-            executorFactory = ::ExecutorImpl,
-            reducer = ReducerImpl,
-        ) {}
+        object :
+            PeopleStore,
+            Store<Nothing, PeopleStore.State, Nothing> by storeFactory.create(
+                name = "PeopleStore",
+                initialState = PeopleStore.State(),
+                bootstrapper = SimpleBootstrapper(PeopleStore.Action.Observe),
+                executorFactory = ::ExecutorImpl,
+                reducer = ReducerImpl,
+            ) {}
 
     private inner class ExecutorImpl :
         CoroutineExecutor<Nothing, PeopleStore.Action, PeopleStore.State, PeopleStore.Msg, Nothing>() {
@@ -35,8 +37,7 @@ internal class PeopleStoreFactory(
 
         override fun executeAction(action: PeopleStore.Action) {
             when (action) {
-                PeopleStore.Action.Observe ->
-                    scope.launch { people.people.collect(::show) }
+                PeopleStore.Action.Observe -> scope.launch { people.people.collect(::show) }
             }
         }
 
@@ -49,13 +50,15 @@ internal class PeopleStoreFactory(
             val away = others.map { it.chat }.filterTo(HashSet()) { it !in nearby && it in before }
             leaving.keys.filter { it !in away }.forEach { leaving.remove(it)?.cancel() }
             dispatch(PeopleStore.Msg.PeopleLoaded(people, inArea = nearby + away))
-            away.filter { it !in leaving }.forEach { chat ->
-                leaving[chat] = scope.launch {
-                    delay(PeopleStore.LeaveDelay)
-                    leaving -= chat
-                    dispatch(PeopleStore.Msg.Left(chat))
+            away
+                .filter { it !in leaving }
+                .forEach { chat ->
+                    leaving[chat] = scope.launch {
+                        delay(PeopleStore.LeaveDelay)
+                        leaving -= chat
+                        dispatch(PeopleStore.Msg.Left(chat))
+                    }
                 }
-            }
         }
     }
 

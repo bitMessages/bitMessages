@@ -15,7 +15,10 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 
-/** The People tab over the `peer` rows, one query. Passes on only what changed, mapped off the main thread, as [DefaultPeerRepository]. */
+/**
+ * The People tab over the `peer` rows, one query. Passes on only what changed, mapped off the main thread, as
+ * [DefaultPeerRepository].
+ */
 @Inject
 internal class DefaultPeopleRepository(
     private val peers: PeerDao,
@@ -24,11 +27,25 @@ internal class DefaultPeopleRepository(
 ) : PeopleRepository {
 
     // The rows come after every write to a peer or a chat, in no fixed order: compared by peer.
-    override val people: Flow<List<Person>> = combine(peers.people(), messaging.nearby) { rows, nearby ->
-        rows.associate { row ->
-            val id = PeerId.of(row.peer_id)
-            val peer = peerOf(id.toDomain(), row.nickname, row.avatar_seed, row.last_seen, known = row.user_wrote == 1L, blocked = row.blocked, verified = row.verified)
-            id to Person(peer, ChatId(row.chat_id), nearby = id in nearby)
-        }
-    }.distinctUntilChanged().map { it.values.toList() }.flowOn(dispatchers.default).shown("read the people")
+    override val people: Flow<List<Person>> =
+        combine(peers.people(), messaging.nearby) { rows, nearby ->
+                rows.associate { row ->
+                    val id = PeerId.of(row.peer_id)
+                    val peer =
+                        peerOf(
+                            id.toDomain(),
+                            row.nickname,
+                            row.avatar_seed,
+                            row.last_seen,
+                            known = row.user_wrote == 1L,
+                            blocked = row.blocked,
+                            verified = row.verified,
+                        )
+                    id to Person(peer, ChatId(row.chat_id), nearby = id in nearby)
+                }
+            }
+            .distinctUntilChanged()
+            .map { it.values.toList() }
+            .flowOn(dispatchers.default)
+            .shown("read the people")
 }

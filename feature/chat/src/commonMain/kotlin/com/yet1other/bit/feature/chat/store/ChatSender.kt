@@ -20,8 +20,8 @@ import kotlinx.coroutines.launch
 /**
  * Owns a text once Send is pressed: the chat may close at once, and the text still goes. Until it is stored it is also
  * the chat's draft, so it is always in one of the two places; a chat opened again meanwhile finds it in [sending] and
- * does not send it twice. A greeting takes the same one place per chat and leaves the draft alone. Lives for the app process, on
- * the main thread like [ChatDrafts].
+ * does not send it twice. A greeting takes the same one place per chat and leaves the draft alone. Lives for the app
+ * process, on the main thread like [ChatDrafts].
  */
 @SingleIn(AppScope::class)
 @Inject
@@ -60,12 +60,13 @@ internal class ChatSender(
         return started
     }
 
-    private suspend fun store(chat: ChatId, text: String, replyTo: MessageKey?): SendResult? = try {
-        chats.sendText(chat, text, replyTo)
-    } catch (_: NotStoredException) {
-        Log.w(TAG, "text not stored")
-        null
-    }
+    private suspend fun store(chat: ChatId, text: String, replyTo: MessageKey?): SendResult? =
+        try {
+            chats.sendText(chat, text, replyTo)
+        } catch (_: NotStoredException) {
+            Log.w(TAG, "text not stored")
+            null
+        }
 
     private companion object {
         const val TAG = "Chat"
@@ -73,4 +74,5 @@ internal class ChatSender(
 }
 
 /** OutOfArea: nobody took it, and the message is in the list as not sent. */
-internal val SendResult?.isStored: Boolean get() = this == SendResult.Committed || this == SendResult.OutOfArea
+internal val SendResult?.isStored: Boolean
+    get() = this == SendResult.Committed || this == SendResult.OutOfArea

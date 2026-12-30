@@ -16,15 +16,13 @@ import dev.zacsweers.metro.ContributesTo
 @ContributesTo(AppScope::class)
 @BindingContainer
 abstract class ProfileBindings {
-    @Binds
-    internal abstract val DefaultProfileComponentFactory.bindProfileComponentFactory: ProfileComponent.Factory
+    @Binds internal abstract val DefaultProfileComponentFactory.bindProfileComponentFactory: ProfileComponent.Factory
+
+    @Binds internal abstract val DefaultVerifyComponentFactory.bindVerifyComponentFactory: VerifyComponent.Factory
 
     @Binds
-    internal abstract val DefaultVerifyComponentFactory.bindVerifyComponentFactory: VerifyComponent.Factory
+    internal abstract val DefaultProfileMenuComponentFactory.bindProfileMenuComponentFactory:
+        ProfileMenuComponent.Factory
 
-    @Binds
-    internal abstract val DefaultProfileMenuComponentFactory.bindProfileMenuComponentFactory: ProfileMenuComponent.Factory
-
-    @Binds
-    internal abstract val DefaultUnverifyComponentFactory.bindUnverifyComponentFactory: UnverifyComponent.Factory
+    @Binds internal abstract val DefaultUnverifyComponentFactory.bindUnverifyComponentFactory: UnverifyComponent.Factory
 }

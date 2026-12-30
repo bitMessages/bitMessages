@@ -4,37 +4,37 @@ import com.yet1other.bit.transport.PeerId
 
 /**
  * The dedup set of signed broadcasts (review 1.2, finding 1), apart from the directed [SeenSet]. A broadcast has no
- * Noise replay window behind it, so this set alone must refuse a replay for as long as the packet could pass the
- * ±15 min clock check:
+ * Noise replay window behind it, so this set alone must refuse a replay for as long as the packet could pass the ±15
+ * min clock check:
  *
- * - **Lifetime** [lifetimeMs] = 30 min (2 × the skew limit) from receipt. A packet accepted at receipt has a
- *   timestamp at most 15 min ahead of our wall clock, so it leaves the window at most 30 min after receipt.
- *   If our wall clock was set back meanwhile, its timestamp can still pass ([oldestAcceptedMs]): then the entry, or
- *   the mark, is kept for one more lifetime, and so on (review 1.2, R5).
+ * - **Lifetime** [lifetimeMs] = 30 min (2 × the skew limit) from receipt. A packet accepted at receipt has a timestamp
+ *   at most 15 min ahead of our wall clock, so it leaves the window at most 30 min after receipt. If our wall clock was
+ *   set back meanwhile, its timestamp can still pass ([oldestAcceptedMs]): then the entry, or the mark, is kept for one
+ *   more lifetime, and so on (review 1.2, R5).
  * - **No eviction of a single entry.** Evicting the oldest (as [SeenSet] does) lets anyone flush the set with valid
  *   broadcasts and then replay a captured one. Only a whole sender is evicted ([makeRoom]), and it leaves a mark
  *   (below) that keeps refusing its replays.
- * - **Per-sender budget** [perSender]: one sender (one identity) cannot use more than this, so a single flooder
- *   cannot fill the set and shut others out.
- * - **Two pools** of [capacity] each (review 1.2, R2): one for senders in range (a Ready link or a session, decided
- *   by the caller), one shared by everyone else. Throwaway identities are not in range, so they can fill only the
- *   shared pool (a jam of strangers' broadcasts, never a replay), and a real neighbour keeps its Live messages.
- *   When a sender leaves range, [leftRange] moves its entries to the shared pool (review 1.2, S2), still kept, so
- *   short links with throwaway hints cannot fill the in-range pool one after another: filling it takes 16 Ready
- *   links at once. The shared pool may then hold more than [capacity]; it refuses until enough entries expire.
- * - **A hard cap on the whole set** [maxSize] = 4 × [capacity] (review 1.2, T1). The moves above have no other
- *   bound: each link loss can move up to [perSender] entries, and the in-range pool is free again for the next short
- *   link. At the cap both pools refuse ([isFull]), which brings back a jam of neighbours too, but only after about
- *   48 short links within 30 min, and memory stays bounded (65 536 entries, a few MB).
+ * - **Per-sender budget** [perSender]: one sender (one identity) cannot use more than this, so a single flooder cannot
+ *   fill the set and shut others out.
+ * - **Two pools** of [capacity] each (review 1.2, R2): one for senders in range (a Ready link or a session, decided by
+ *   the caller), one shared by everyone else. Throwaway identities are not in range, so they can fill only the shared
+ *   pool (a jam of strangers' broadcasts, never a replay), and a real neighbour keeps its Live messages. When a sender
+ *   leaves range, [leftRange] moves its entries to the shared pool (review 1.2, S2), still kept, so short links with
+ *   throwaway hints cannot fill the in-range pool one after another: filling it takes 16 Ready links at once. The
+ *   shared pool may then hold more than [capacity]; it refuses until enough entries expire.
+ * - **A hard cap on the whole set** [maxSize] = 4 × [capacity] (review 1.2, T1). The moves above have no other bound:
+ *   each link loss can move up to [perSender] entries, and the in-range pool is free again for the next short link. At
+ *   the cap both pools refuse ([isFull]), which brings back a jam of neighbours too, but only after about 48 short
+ *   links within 30 min, and memory stays bounded (65 536 entries, a few MB).
  * - **Eviction of a whole sender** (Ruslan's rule, after review 1.2 S2/T1): when a pool or the whole set is full,
  *   [makeRoom] evicts every entry of one sender: the newest first-seen identity first, never the incoming sender
  *   itself, never a sender the caller protects (`AnnounceGate.isKnownPeer`: a peer the user has a relationship with).
  *   Newest first, because a flood's throwaway identities are newer than the neighbours that were here before it.
- * - **Evicted-up-to marks** keep an evicted sender's replays out: the mark holds the highest packet timestamp
- *   recorded for that sender, and [evictedReplay] refuses its broadcasts stamped at or below it for [lifetimeMs].
- *   Every packet we recorded from it is at or below the mark, so none of them passes again; its newer packets do.
- *   A mark is about 24 B; at most [maxMarks]. When the marks are full, [makeRoom] evicts nothing and refuses, as
- *   before the rule: the worst case is a jam, never a replay.
+ * - **Evicted-up-to marks** keep an evicted sender's replays out: the mark holds the highest packet timestamp recorded
+ *   for that sender, and [evictedReplay] refuses its broadcasts stamped at or below it for [lifetimeMs]. Every packet
+ *   we recorded from it is at or below the mark, so none of them passes again; its newer packets do. A mark is about 24
+ *   B; at most [maxMarks]. When the marks are full, [makeRoom] evicts nothing and refuses, as before the rule: the
+ *   worst case is a jam, never a replay.
  *
  * Time is the monotonic clock. Not thread-safe: the router's coroutine owns it.
  */
@@ -53,6 +53,7 @@ class BroadcastSeenSet(
 
     private class Key(val sender: Long, val packetId: Long) {
         override fun equals(other: Any?) = other is Key && sender == other.sender && packetId == other.packetId
+
         override fun hashCode() = sender.hashCode() * 31 + packetId.hashCode()
     }
 
@@ -73,7 +74,8 @@ class BroadcastSeenSet(
     private var inRangeCount = 0
     private var nextOrder = 0L
 
-    val size: Int get() = seenAt.size
+    val size: Int
+        get() = seenAt.size
 
     fun contains(sender: PeerId, packetId: PacketId, nowMs: Long): Boolean {
         expire(nowMs)
@@ -88,8 +90,8 @@ class BroadcastSeenSet(
     }
 
     /**
-     * False when [sender]'s pool ([inRange] or shared) is full, the whole set is full, or [sender] used its budget:
-     * the broadcast must be dropped, not recorded. Evicts nothing; see [makeRoom].
+     * False when [sender]'s pool ([inRange] or shared) is full, the whole set is full, or [sender] used its budget: the
+     * broadcast must be dropped, not recorded. Evicts nothing; see [makeRoom].
      */
     fun hasRoom(sender: PeerId, inRange: Boolean, nowMs: Long): Boolean {
         expire(nowMs)
@@ -99,14 +101,15 @@ class BroadcastSeenSet(
 
     /**
      * [hasRoom], evicting whole senders when a pool or the whole set is full: the newest first-seen sender that has
-     * entries where room is needed, never [sender] itself and never one [isProtected] names. Each evicted sender
-     * leaves a mark. Returns how many senders it evicted (0 when there was room), or [NO_ROOM] when [sender] used its
-     * own budget, no other sender can be evicted, or the marks are full: then the broadcast is refused.
+     * entries where room is needed, never [sender] itself and never one [isProtected] names. Each evicted sender leaves
+     * a mark. Returns how many senders it evicted (0 when there was room), or [NO_ROOM] when [sender] used its own
+     * budget, no other sender can be evicted, or the marks are full: then the broadcast is refused.
      */
     fun makeRoom(sender: PeerId, inRange: Boolean, nowMs: Long, isProtected: (PeerId) -> Boolean): Int {
         var evicted = 0
         while (!hasRoom(sender, inRange, nowMs)) {
-            if ((bySender[sender.value]?.count ?: 0) >= perSender) return NO_ROOM // its own budget: a plain refusal, no mark
+            if ((bySender[sender.value]?.count ?: 0) >= perSender)
+                return NO_ROOM // its own budget: a plain refusal, no mark
             if (marks.size >= maxMarks) return NO_ROOM
             val poolFull = (if (inRange) inRangeCount else seenAt.size - inRangeCount) >= capacity
             val victim = newestEvictable(sender.value, inRange.takeIf { poolFull }, isProtected) ?: return NO_ROOM
@@ -165,11 +168,12 @@ class BroadcastSeenSet(
         var bestOrder = Long.MIN_VALUE
         for ((peer, info) in bySender) {
             if (peer == incoming || info.order <= bestOrder) continue
-            val inPool = when (pool) {
-                null -> info.count > 0
-                true -> info.inRange > 0
-                false -> info.count - info.inRange > 0
-            }
+            val inPool =
+                when (pool) {
+                    null -> info.count > 0
+                    true -> info.inRange > 0
+                    false -> info.count - info.inRange > 0
+                }
             if (!inPool || isProtected(PeerId(peer))) continue
             best = peer
             bestOrder = info.order

@@ -18,10 +18,12 @@ internal class AnnounceSequence(private val settings: SettingDao, private val wa
      * guess could repeat a number, so nothing is stored then and nothing may be sent.
      */
     suspend fun next(): Long? {
-        val before = last ?: when (val stored = settings.value(KEY).first()) {
-            null -> -1
-            else -> stored.toLongOrNull()?.takeIf { it in 0..<Announce.MAX_SEQ } ?: return null
-        }
+        val before =
+            last
+                ?: when (val stored = settings.value(KEY).first()) {
+                    null -> -1
+                    else -> stored.toLongOrNull()?.takeIf { it in 0..<Announce.MAX_SEQ } ?: return null
+                }
         if (before >= Announce.MAX_SEQ) return null
         // A clock before 2026 or past 2162 has no 4-byte value: count on from the last one.
         val now = ((wall.nowEpochMs() - EPOCH_MS) / 1_000).takeIf { it in 0..<Announce.MAX_SEQ } ?: 0

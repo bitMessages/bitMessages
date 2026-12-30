@@ -13,15 +13,16 @@ internal class DefaultAboutComponent(
     private val onOutput: (AboutComponent.Output) -> Unit,
 ) : AboutComponent, ComponentContext by componentContext {
 
-    override val model: Value<AboutComponent.Model> = MutableValue(
-        AboutComponent.Model(
-            version = settings.about.version,
-            protocolVersion = settings.about.protocolVersion,
-            privacyPolicyUrl = PRIVACY_POLICY_URL,
-            hasLicenses = true,
-            sourceCodeUrl = SOURCE_CODE_URL,
-        ),
-    )
+    override val model: Value<AboutComponent.Model> =
+        MutableValue(
+            AboutComponent.Model(
+                version = settings.about.version,
+                protocolVersion = settings.about.protocolVersion,
+                privacyPolicyUrl = PRIVACY_POLICY_URL,
+                hasLicenses = true,
+                sourceCodeUrl = SOURCE_CODE_URL,
+            ),
+        )
 
     override fun onBackClicked() = onOutput(AboutComponent.Output.Back)
 

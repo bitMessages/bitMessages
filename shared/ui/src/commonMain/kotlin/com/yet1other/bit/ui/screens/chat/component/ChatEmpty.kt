@@ -35,7 +35,12 @@ import org.jetbrains.compose.resources.stringResource
  * the icon, which one tap sends.
  */
 @Composable
-internal fun ChatEmpty(words: EmptyWords, greeting: String?, onGreetingClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun ChatEmpty(
+    words: EmptyWords,
+    greeting: String?,
+    onGreetingClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Box(modifier, contentAlignment = Alignment.Center) {
         Surface(
             modifier = Modifier.padding(AppTokens.Spacing.space200).widthIn(max = CardMaxWidth),
@@ -61,18 +66,20 @@ private fun Greeting(emoji: String, onClick: () -> Unit) {
     val playback = rememberEmojiPlayback(remember(emoji) { listOf(emoji) })
     val size = bigEmojiSize(1)
     Box(
-        modifier = Modifier
-            .clip(CircleShape)
-            .clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = label }
-            .padding(AppTokens.Spacing.space150),
+        modifier =
+            Modifier.clip(CircleShape)
+                .clickable(role = Role.Button, onClick = onClick)
+                .semantics { contentDescription = label }
+                .padding(AppTokens.Spacing.space150),
     ) {
         AnimatedEmoji(
             emoji = emoji,
             playing = playback?.isPlaying(0) == true,
             onFinished = { playback?.onFinished(0) },
-            modifier = Modifier.clearAndSetSemantics { },
-        ) { Text(text = emoji, fontSize = size, lineHeight = size * 1.15f) }
+            modifier = Modifier.clearAndSetSemantics {},
+        ) {
+            Text(text = emoji, fontSize = size, lineHeight = size * 1.15f)
+        }
     }
 }
 

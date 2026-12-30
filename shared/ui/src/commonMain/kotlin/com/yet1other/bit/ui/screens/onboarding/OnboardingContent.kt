@@ -56,9 +56,9 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * C1 onboarding (Onboarding.dc.html, Onboarding-states.dc.html): a 64 dp top line with the tonal Back button and
- * "Step N of 4", the step (scrolls; padding 16 32), and the buttons at the bottom. Steps: Welcome, How messages
- * travel, Permissions, Bluetooth refused, Location off (Android 10 and 11), Create your identity, Your QR code.
+ * C1 onboarding (Onboarding.dc.html, Onboarding-states.dc.html): a 64 dp top line with the tonal Back button and "Step
+ * N of 4", the step (scrolls; padding 16 32), and the buttons at the bottom. Steps: Welcome, How messages travel,
+ * Permissions, Bluetooth refused, Location off (Android 10 and 11), Create your identity, Your QR code.
  */
 @Composable
 fun OnboardingContent(component: OnboardingComponent, modifier: Modifier = Modifier) {
@@ -88,29 +88,32 @@ fun OnboardingContent(component: OnboardingComponent, modifier: Modifier = Modif
                 )
             }
             Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(start = 32.dp, top = 16.dp, end = 32.dp, bottom = 16.dp),
+                modifier =
+                    Modifier.weight(1f)
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(start = 32.dp, top = 16.dp, end = 32.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 when (model.step) {
-                    Step.Welcome -> OnboardingHero(Res.drawable.ic_radar, Res.string.ob_welcome_title, Res.string.ob_welcome_body)
+                    Step.Welcome ->
+                        OnboardingHero(Res.drawable.ic_radar, Res.string.ob_welcome_title, Res.string.ob_welcome_body)
                     Step.HowItWorks -> HowItWorksStep()
                     Step.Permissions -> PermissionsStep()
-                    Step.BluetoothRefused -> OnboardingHero(
-                        icon = Res.drawable.ic_bluetooth_disabled,
-                        title = Res.string.ob_refused_title,
-                        body = if (isApplePlatform) Res.string.ob_refused_ios else Res.string.ob_refused_android,
-                        error = true,
-                    )
-                    Step.LocationOff -> OnboardingHero(
-                        icon = Res.drawable.ic_location_off,
-                        title = Res.string.ob_location_title,
-                        body = Res.string.onboarding_location_body,
-                        error = true,
-                    )
+                    Step.BluetoothRefused ->
+                        OnboardingHero(
+                            icon = Res.drawable.ic_bluetooth_disabled,
+                            title = Res.string.ob_refused_title,
+                            body = if (isApplePlatform) Res.string.ob_refused_ios else Res.string.ob_refused_android,
+                            error = true,
+                        )
+                    Step.LocationOff ->
+                        OnboardingHero(
+                            icon = Res.drawable.ic_location_off,
+                            title = Res.string.ob_location_title,
+                            body = Res.string.onboarding_location_body,
+                            error = true,
+                        )
                     Step.Identity -> IdentityStep(model, component)
                     Step.MyQrCode -> MyQrCodeStep(model)
                 }

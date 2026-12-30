@@ -5,14 +5,15 @@ import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.domain.chat.ChatId
 
 /**
- * The voice recorder that replaces the composer row while the mic is held (Voice-recorder.dc.html, phases 2-6).
- * Hold to record and release to send; slide left 120 dp to cancel at once; slide up 80 dp to lock (Delete, Pause,
- * Send); Pause or 60 s stops into review (play, Delete, record more, Send). Never sends by itself. Screen readers
- * start straight in [Phase.Locked].
+ * The voice recorder that replaces the composer row while the mic is held (Voice-recorder.dc.html, phases 2-6). Hold to
+ * record and release to send; slide left 120 dp to cancel at once; slide up 80 dp to lock (Delete, Pause, Send); Pause
+ * or 60 s stops into review (play, Delete, record more, Send). Never sends by itself. Screen readers start straight in
+ * [Phase.Locked].
  *
- * The chat opens it where ChatCapabilities.sendsVoice is true. In a private chat the note goes as parts inside the encrypted
- * private message (ADR-040 amendment); in Saved messages it is kept whole on this phone (ADR-052 amendment 1). Opus at 12 kbps. The finger tracking, the level ring and the haptics are UI; the
- * component holds the phase and what the recording has.
+ * The chat opens it where ChatCapabilities.sendsVoice is true. In a private chat the note goes as parts inside the
+ * encrypted private message (ADR-040 amendment); in Saved messages it is kept whole on this phone (ADR-052 amendment
+ * 1). Opus at 12 kbps. The finger tracking, the level ring and the haptics are UI; the component holds the phase and
+ * what the recording has.
  */
 interface VoiceRecorderComponent {
     val model: Value<Model>
@@ -21,9 +22,9 @@ interface VoiceRecorderComponent {
     fun onReleased()
 
     /**
-     * The hold ended without the finger being lifted: it slid 120 dp to the left, the system took the touch away (a system gesture, a call,
-     * another view taking the touch) or the gesture ended some other way (the bottom area left the screen). Nothing is
-     * sent; a recording that was not locked is stopped and thrown away.
+     * The hold ended without the finger being lifted: it slid 120 dp to the left, the system took the touch away (a
+     * system gesture, a call, another view taking the touch) or the gesture ended some other way (the bottom area left
+     * the screen). Nothing is sent; a recording that was not locked is stopped and thrown away.
      */
     fun onHoldCancelled()
 
@@ -105,7 +106,9 @@ interface VoiceRecorderComponent {
     }
 
     fun interface Factory {
-        /** [handsFree]: no finger holds the mic (a screen reader, a keyboard); the recorder starts in [Phase.Locked]. */
+        /**
+         * [handsFree]: no finger holds the mic (a screen reader, a keyboard); the recorder starts in [Phase.Locked].
+         */
         operator fun invoke(
             componentContext: ComponentContext,
             chat: ChatId,

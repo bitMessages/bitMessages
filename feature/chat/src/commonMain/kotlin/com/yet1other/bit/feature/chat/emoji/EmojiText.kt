@@ -3,15 +3,15 @@ package com.yet1other.bit.feature.chat.emoji
 import com.yet1other.bit.domain.chat.ReactionEmoji
 
 /**
- * Emoji in a message's text, counted the way a person sees them: one skin-toned hand, one family joined with ZWJ,
- * one flag or one keycap is one emoji (one grapheme cluster), whatever its length in UTF-16.
+ * Emoji in a message's text, counted the way a person sees them: one skin-toned hand, one family joined with ZWJ, one
+ * flag or one keycap is one emoji (one grapheme cluster), whatever its length in UTF-16.
  *
  * The rules follow UTS #51 closely enough for chat text, without the full Unicode tables:
  * - a pictograph from the supplementary planes is an emoji;
- * - a pictograph from the basic plane is an emoji only when it shows as one by default (the Emoji_Presentation set)
- *   or when VS16 (U+FE0F) follows it, so "©" or "☺" typed as text stay text;
- * - a pictograph may take VS16, a skin tone (U+1F3FB..U+1F3FF) and tag characters (the England flag), and may be
- *   joined to the next one with ZWJ (U+200D);
+ * - a pictograph from the basic plane is an emoji only when it shows as one by default (the Emoji_Presentation set) or
+ *   when VS16 (U+FE0F) follows it, so "©" or "☺" typed as text stay text;
+ * - a pictograph may take VS16, a skin tone (U+1F3FB..U+1F3FF) and tag characters (the England flag), and may be joined
+ *   to the next one with ZWJ (U+200D);
  * - two regional indicators make a flag; a digit, # or * with U+20E3 makes a keycap.
  */
 internal object EmojiText {
@@ -174,36 +174,100 @@ internal object EmojiText {
     private fun isTag(p: Int) = p in 0xE0020..0xE007F
 
     private fun isCombining(p: Int) =
-        p in 0x0300..0x036F || p in 0x1AB0..0x1AFF || p in 0x1DC0..0x1DFF || p in 0x20D0..0x20FF ||
-            p in 0xFE00..0xFE0F || p in 0xFE20..0xFE2F || p == ZWJ || p == 0x200C
+        p in 0x0300..0x036F ||
+            p in 0x1AB0..0x1AFF ||
+            p in 0x1DC0..0x1DFF ||
+            p in 0x20D0..0x20FF ||
+            p in 0xFE00..0xFE0F ||
+            p in 0xFE20..0xFE2F ||
+            p == ZWJ ||
+            p == 0x200C
 
     /** Extended_Pictographic, as ranges; skin tones and regional indicators are handled on their own. */
-    private fun isPictographic(p: Int): Boolean = when {
-        p >= 0x10000 -> p in 0x1F300..0x1FAFF && !isSkinTone(p) || isEnclosedEmoji(p)
-        else -> p == 0x00A9 || p == 0x00AE || p == 0x203C || p == 0x2049 || p == 0x2122 || p == 0x2139 ||
-            p in 0x2194..0x2199 || p in 0x21A9..0x21AA || p in 0x231A..0x231B || p == 0x2328 || p == 0x23CF ||
-            p in 0x23E9..0x23F3 || p in 0x23F8..0x23FA || p == 0x24C2 || p in 0x25AA..0x25AB || p == 0x25B6 ||
-            p == 0x25C0 || p in 0x25FB..0x25FE || p in 0x2600..0x27BF || p in 0x2934..0x2935 ||
-            p in 0x2B05..0x2B07 || p in 0x2B1B..0x2B1C || p == 0x2B50 || p == 0x2B55 || p == 0x3030 ||
-            p == 0x303D || p == 0x3297 || p == 0x3299
-    }
+    private fun isPictographic(p: Int): Boolean =
+        when {
+            p >= 0x10000 -> p in 0x1F300..0x1FAFF && !isSkinTone(p) || isEnclosedEmoji(p)
+            else ->
+                p == 0x00A9 ||
+                    p == 0x00AE ||
+                    p == 0x203C ||
+                    p == 0x2049 ||
+                    p == 0x2122 ||
+                    p == 0x2139 ||
+                    p in 0x2194..0x2199 ||
+                    p in 0x21A9..0x21AA ||
+                    p in 0x231A..0x231B ||
+                    p == 0x2328 ||
+                    p == 0x23CF ||
+                    p in 0x23E9..0x23F3 ||
+                    p in 0x23F8..0x23FA ||
+                    p == 0x24C2 ||
+                    p in 0x25AA..0x25AB ||
+                    p == 0x25B6 ||
+                    p == 0x25C0 ||
+                    p in 0x25FB..0x25FE ||
+                    p in 0x2600..0x27BF ||
+                    p in 0x2934..0x2935 ||
+                    p in 0x2B05..0x2B07 ||
+                    p in 0x2B1B..0x2B1C ||
+                    p == 0x2B50 ||
+                    p == 0x2B55 ||
+                    p == 0x3030 ||
+                    p == 0x303D ||
+                    p == 0x3297 ||
+                    p == 0x3299
+        }
 
     /**
      * The only emoji between U+1F000 and U+1F2FF. The rest of those blocks (mahjong and domino tiles, squared letters)
      * is text, though [ReactionEmoji] lets some of it through.
      */
     private fun isEnclosedEmoji(p: Int): Boolean =
-        p == 0x1F004 || p == 0x1F0CF || p in 0x1F170..0x1F171 || p in 0x1F17E..0x1F17F || p == 0x1F18E ||
-            p in 0x1F191..0x1F19A || p in 0x1F201..0x1F202 || p == 0x1F21A || p == 0x1F22F ||
-            p in 0x1F232..0x1F23A || p in 0x1F250..0x1F251
+        p == 0x1F004 ||
+            p == 0x1F0CF ||
+            p in 0x1F170..0x1F171 ||
+            p in 0x1F17E..0x1F17F ||
+            p == 0x1F18E ||
+            p in 0x1F191..0x1F19A ||
+            p in 0x1F201..0x1F202 ||
+            p == 0x1F21A ||
+            p == 0x1F22F ||
+            p in 0x1F232..0x1F23A ||
+            p in 0x1F250..0x1F251
 
     /** Basic-plane pictographs that show as emoji without VS16 (Emoji_Presentation=Yes). */
     private fun isBmpPresentation(p: Int): Boolean =
-        p in 0x231A..0x231B || p in 0x23E9..0x23EC || p == 0x23F0 || p == 0x23F3 || p in 0x25FD..0x25FE ||
-            p in 0x2614..0x2615 || p in 0x2648..0x2653 || p == 0x267F || p == 0x2693 || p == 0x26A1 ||
-            p in 0x26AA..0x26AB || p in 0x26BD..0x26BE || p in 0x26C4..0x26C5 || p == 0x26CE || p == 0x26D4 ||
-            p == 0x26EA || p in 0x26F2..0x26F3 || p == 0x26F5 || p == 0x26FA || p == 0x26FD || p == 0x2705 ||
-            p in 0x270A..0x270B || p == 0x2728 || p == 0x274C || p == 0x274E || p in 0x2753..0x2755 ||
-            p == 0x2757 || p in 0x2795..0x2797 || p == 0x27B0 || p == 0x27BF || p in 0x2B1B..0x2B1C ||
-            p == 0x2B50 || p == 0x2B55
+        p in 0x231A..0x231B ||
+            p in 0x23E9..0x23EC ||
+            p == 0x23F0 ||
+            p == 0x23F3 ||
+            p in 0x25FD..0x25FE ||
+            p in 0x2614..0x2615 ||
+            p in 0x2648..0x2653 ||
+            p == 0x267F ||
+            p == 0x2693 ||
+            p == 0x26A1 ||
+            p in 0x26AA..0x26AB ||
+            p in 0x26BD..0x26BE ||
+            p in 0x26C4..0x26C5 ||
+            p == 0x26CE ||
+            p == 0x26D4 ||
+            p == 0x26EA ||
+            p in 0x26F2..0x26F3 ||
+            p == 0x26F5 ||
+            p == 0x26FA ||
+            p == 0x26FD ||
+            p == 0x2705 ||
+            p in 0x270A..0x270B ||
+            p == 0x2728 ||
+            p == 0x274C ||
+            p == 0x274E ||
+            p in 0x2753..0x2755 ||
+            p == 0x2757 ||
+            p in 0x2795..0x2797 ||
+            p == 0x27B0 ||
+            p == 0x27BF ||
+            p in 0x2B1B..0x2B1C ||
+            p == 0x2B50 ||
+            p == 0x2B55
 }

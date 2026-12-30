@@ -38,16 +38,17 @@ internal class DefaultSearchComponent(
      * System back and the back gesture while open: the progress runs the bar's open motion backwards, letting go
      * closes, cancel springs back. Off while closed, so back goes to the tab as before.
      *
-     * Letting go keeps the progress where the finger left it: the bar folds on from there instead of snapping back
-     * to full width first. It returns to 0 when search opens again.
+     * Letting go keeps the progress where the finger left it: the bar folds on from there instead of snapping back to
+     * full width first. It returns to 0 when search opens again.
      */
-    private val back = BackCallback(
-        isEnabled = store.state.active,
-        onBackStarted = { backProgress.value = it.progress },
-        onBackProgressed = { backProgress.value = it.progress },
-        onBackCancelled = { backProgress.value = 0f },
-        onBack = { store.accept(SearchStore.Intent.Close) },
-    )
+    private val back =
+        BackCallback(
+            isEnabled = store.state.active,
+            onBackStarted = { backProgress.value = it.progress },
+            onBackProgressed = { backProgress.value = it.progress },
+            onBackCancelled = { backProgress.value = 0f },
+            onBack = { store.accept(SearchStore.Intent.Close) },
+        )
 
     init {
         backHandler.register(back)
@@ -82,7 +83,8 @@ internal class DefaultSearchComponent(
         )
     }
 
-    private fun isInvitation(id: ChatId) = store.state.chats.firstOrNull { it.id == id }?.group?.membership == GroupMembership.Invited
+    private fun isInvitation(id: ChatId) =
+        store.state.chats.firstOrNull { it.id == id }?.group?.membership == GroupMembership.Invited
 
     override fun onCloseClicked() {
         backProgress.value = 0f

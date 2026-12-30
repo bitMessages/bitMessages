@@ -197,18 +197,18 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * C2 Home, the Chats tab's list: the top row with the title and the network chip (on the rail also the search
- * circle and the create button), the Bluetooth card when the mesh cannot run, the Live area row, the chats in one flat list, the Archived
- * row and the snackbars. The list scrolls under the top row and the status bar, which stay in place
- * behind a frosted band. Long press starts the selection; its bar takes the top row's place. The Archived page slides
- * over the list ([AppPageSlot]) and the network details open as a sheet. A long press on the title starts the countdown
- * to the emergency wipe ([WipeTitle], [WipeSnackbar]).
+ * C2 Home, the Chats tab's list: the top row with the title and the network chip (on the rail also the search circle
+ * and the create button), the Bluetooth card when the mesh cannot run, the Live area row, the chats in one flat list,
+ * the Archived row and the snackbars. The list scrolls under the top row and the status bar, which stay in place behind
+ * a frosted band. Long press starts the selection; its bar takes the top row's place. The Archived page slides over the
+ * list ([AppPageSlot]) and the network details open as a sheet. A long press on the title starts the countdown to the
+ * emergency wipe ([WipeTitle], [WipeSnackbar]).
  *
  * [selected] is the chat open in the other pane (two panes): its row is marked and shows no unread badge.
  *
  * [search] (N3 v3) is this tab's search. While it is open the list switches to its search state in place
- * ([SearchList]), the network chip fades out and, with the floating bar, the top row goes
- * and the list starts 8 dp under the status bar. On the rail the top row keeps the search, which widens there.
+ * ([SearchList]), the network chip fades out and, with the floating bar, the top row goes and the list starts 8 dp
+ * under the status bar. On the rail the top row keeps the search, which widens there.
  */
 @Composable
 fun ChatsContent(
@@ -239,7 +239,8 @@ fun ChatsContent(
     }
 
     val sheet = sheetSlot.child?.instance
-    if (sheet is ChatsComponent.Sheet.Network) NetworkSheet(sheet.component, onDismissRequest = component::onSheetDismissed)
+    if (sheet is ChatsComponent.Sheet.Network)
+        NetworkSheet(sheet.component, onDismissRequest = component::onSheetDismissed)
     val newChat = (sheet as? ChatsComponent.Sheet.NewChat)?.component
     NewChatSheet(newChat, onDismissRequest = { newChat?.onCloseClicked() })
 }
@@ -288,8 +289,7 @@ private fun HomeScreen(
         val bottom = padding.calculateBottomPadding()
         val barHeightDp = with(density) { barHeight.intValue.toDp() }
         Box(
-            Modifier
-                .fillMaxSize()
+            Modifier.fillMaxSize()
                 .padding(
                     start = padding.calculateStartPadding(layoutDirection),
                     end = padding.calculateEndPadding(layoutDirection),
@@ -325,15 +325,13 @@ private fun HomeScreen(
             }
             // The frosted band covers the status bar and the top row; the list scrolls under both.
             Box(
-                Modifier
-                    .fillMaxWidth()
+                Modifier.fillMaxWidth()
                     .height(top + barHeightDp)
                     .frostedBar(hazeState, bandColor)
-                    .clearAndSetSemantics { },
+                    .clearAndSetSemantics {},
             )
             Box(
-                Modifier
-                    .padding(top = top)
+                Modifier.padding(top = top)
                     .onSizeChanged { barHeight.intValue = it.height }
                     .semantics {
                         isTraversalGroup = true
@@ -363,10 +361,10 @@ private fun HomeScreen(
                 }
             }
             Column(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = bottom + barInsets.current + BlurAboveBar)
-                    .semantics { traversalIndex = 1f },
+                modifier =
+                    Modifier.align(Alignment.BottomCenter)
+                        .padding(bottom = bottom + barInsets.current + BlurAboveBar)
+                        .semantics { traversalIndex = 1f },
             ) {
                 SnackbarHost(
                     hostState = snackbarHostState,
@@ -400,10 +398,11 @@ private fun HomeList(
     LazyColumn(
         state = state,
         modifier = modifier,
-        contentPadding = PaddingValues(
-            top = contentPadding.calculateTopPadding() + above,
-            bottom = contentPadding.calculateBottomPadding() + below,
-        ),
+        contentPadding =
+            PaddingValues(
+                top = contentPadding.calculateTopPadding() + above,
+                bottom = contentPadding.calculateBottomPadding() + below,
+            ),
     ) {
         model.empty?.let { empty ->
             item(key = "empty", contentType = "empty") {
@@ -414,14 +413,20 @@ private fun HomeList(
                         if (model.network.bluetooth != Bluetooth.On) {
                             BluetoothCard(model.network.bluetooth, onAction = component::onBluetoothActionClicked)
                         }
-                        model.liveArea?.let { LiveAreaRow(it, model.network.bluetooth, onClick = component::onLiveAreaClicked) }
+                        model.liveArea?.let {
+                            LiveAreaRow(it, model.network.bluetooth, onClick = component::onLiveAreaClicked)
+                        }
                         // Saved messages stays on top even with no private chat yet.
                         model.rows.forEach { row -> key(row.id) { HomeRow(row, model, selected, component, Modifier) } }
                     },
                     after = {
-                        model.archived?.let { ArchivedRow(it, unread = model.archivedUnread, onClick = component::onArchivedClicked) }
+                        model.archived?.let {
+                            ArchivedRow(it, unread = model.archivedUnread, onClick = component::onArchivedClicked)
+                        }
                     },
-                ) { HomeEmpty(empty, model, component) }
+                ) {
+                    HomeEmpty(empty, model, component)
+                }
             }
             return@LazyColumn
         }
@@ -449,7 +454,8 @@ private fun HomeList(
 /**
  * The 64 dp top row: the app's title on the left and the network chip on the right. The title is always whole: the chip
  * is an icon and the number of people in the area, and says what is off only where that leaves the title its room. On
- * the rail the search circle and the create button follow the chip; the circle widens across the row while open, all else gone.
+ * the rail the search circle and the create button follow the chip; the circle widens across the row while open, all
+ * else gone.
  */
 @Composable
 private fun HomeTopRow(
@@ -479,9 +485,7 @@ private fun HomeTopRow(
         // In a narrow pane the two circles leave the number no room.
         val count = chip.inArea?.toString()?.takeIf { create == null || fits(it) }
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = AppTokens.Size.touchTarget),
+            modifier = Modifier.fillMaxWidth().heightIn(min = AppTokens.Size.touchTarget),
             horizontalArrangement = Arrangement.spacedBy(AppTokens.Spacing.space100),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -490,21 +494,24 @@ private fun HomeTopRow(
                     WipeTitle(countdown, onLongPressed = component::onTitleLongPressed, onTouchRefused = onTouchRefused)
                 }
                 NetworkChip(
-                    icon = painterResource(
-                        when (chip.bluetooth) {
-                            Bluetooth.On -> Res.drawable.ic_radar
-                            Bluetooth.Off, Bluetooth.NotAllowed -> Res.drawable.ic_bluetooth_disabled
-                            Bluetooth.LocationOff -> Res.drawable.ic_location_off
-                        },
-                    ),
+                    icon =
+                        painterResource(
+                            when (chip.bluetooth) {
+                                Bluetooth.On -> Res.drawable.ic_radar
+                                Bluetooth.Off,
+                                Bluetooth.NotAllowed -> Res.drawable.ic_bluetooth_disabled
+                                Bluetooth.LocationOff -> Res.drawable.ic_location_off
+                            },
+                        ),
                     contentDescription = chipLabel(chip),
                     onClick = component::onNetworkClicked,
                     text = if (error) errorText else count,
-                    iconTint = when {
-                        error -> colors.error
-                        (chip.inArea ?: 0) > 0 -> colors.primary
-                        else -> colors.onSurfaceVariant
-                    },
+                    iconTint =
+                        when {
+                            error -> colors.error
+                            (chip.inArea ?: 0) > 0 -> colors.primary
+                            else -> colors.onSurfaceVariant
+                        },
                     textColor = if (error) colors.error else colors.onSurface,
                     glass = true,
                 )
@@ -522,8 +529,8 @@ private fun TextMeasurer.widthOf(text: String, style: TextStyle): Dp =
     with(LocalDensity.current) { measure(text, style, softWrap = false, maxLines = 1).size.width.toDp() }
 
 /**
- * Whether the network chip can say [chipText] in a top row [row] wide and leave the title its whole width. [circles]: how many
- * buttons follow the chip.
+ * Whether the network chip can say [chipText] in a top row [row] wide and leave the title its whole width. [circles]:
+ * how many buttons follow the chip.
  */
 internal fun chipTextFits(row: Dp, title: Dp, chipText: Dp, circles: Int): Boolean {
     val gap = AppTokens.Spacing.space100
@@ -536,28 +543,32 @@ internal fun ChatsComponent.rememberCreate(): BarCreate? {
     val model by model.subscribeAsState()
     val countdown by wipeCountdown.subscribeAsState()
     val sheet by sheetSlot.subscribeAsState()
-    return if (model.selection == null && countdown !is WipeCountdown.Running) BarCreate(sheetOpen = sheet.child?.instance is ChatsComponent.Sheet.NewChat, onClick = ::onCreateClicked) else null
+    return if (model.selection == null && countdown !is WipeCountdown.Running)
+        BarCreate(sheetOpen = sheet.child?.instance is ChatsComponent.Sheet.NewChat, onClick = ::onCreateClicked)
+    else null
 }
 
 /** What is off, in the chip's few words; null while Bluetooth is on and the chip counts the people in the area. */
 @Composable
-private fun chipErrorText(bluetooth: Bluetooth): String? = when (bluetooth) {
-    Bluetooth.On -> null
-    Bluetooth.Off -> stringResource(Res.string.home_chip_short_bluetooth_off)
-    Bluetooth.NotAllowed -> stringResource(Res.string.home_network_not_allowed)
-    Bluetooth.LocationOff -> stringResource(Res.string.home_network_location_off)
-}
+private fun chipErrorText(bluetooth: Bluetooth): String? =
+    when (bluetooth) {
+        Bluetooth.On -> null
+        Bluetooth.Off -> stringResource(Res.string.home_chip_short_bluetooth_off)
+        Bluetooth.NotAllowed -> stringResource(Res.string.home_network_not_allowed)
+        Bluetooth.LocationOff -> stringResource(Res.string.home_network_location_off)
+    }
 
 /** "12 peers in this area. Bluetooth mesh on." or "Bluetooth is off." */
 @Composable
 private fun chipLabel(chip: ChatsComponent.NetworkChip): String {
     val inArea = chip.inArea
     return when (chip.bluetooth) {
-        Bluetooth.On -> when {
-            inArea == null -> stringResource(Res.string.home_chip_bluetooth_on)
-            inArea == 0 -> stringResource(Res.string.home_chip_no_peers)
-            else -> pluralStringResource(Res.plurals.home_chip_in_area, inArea, inArea)
-        }
+        Bluetooth.On ->
+            when {
+                inArea == null -> stringResource(Res.string.home_chip_bluetooth_on)
+                inArea == 0 -> stringResource(Res.string.home_chip_no_peers)
+                else -> pluralStringResource(Res.plurals.home_chip_in_area, inArea, inArea)
+            }
         Bluetooth.Off -> stringResource(Res.string.home_chip_bluetooth_off)
         Bluetooth.NotAllowed -> stringResource(Res.string.home_chip_bluetooth_not_allowed)
         Bluetooth.LocationOff -> stringResource(Res.string.home_chip_location_off)
@@ -574,10 +585,10 @@ private fun SelectionBar(model: Model, selection: ChatsComponent.Selection, comp
     val allMuted = rows.isNotEmpty() && rows.all { it.muted }
     Row(
         // No fill of its own: the frosted band behind it carries the surface-container tint.
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = AppTokens.Spacing.space800)
-            .padding(horizontal = AppTokens.Spacing.space100),
+        modifier =
+            Modifier.fillMaxWidth()
+                .heightIn(min = AppTokens.Spacing.space800)
+                .padding(horizontal = AppTokens.Spacing.space100),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CircleIconButton(
@@ -592,10 +603,8 @@ private fun SelectionBar(model: Model, selection: ChatsComponent.Selection, comp
             color = colors.onSurface,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier
-                .weight(1f)
-                .padding(horizontal = AppTokens.Spacing.space100)
-                .semantics {
+            modifier =
+                Modifier.weight(1f).padding(horizontal = AppTokens.Spacing.space100).semantics {
                     heading()
                     liveRegion = LiveRegionMode.Polite
                 },
@@ -603,55 +612,64 @@ private fun SelectionBar(model: Model, selection: ChatsComponent.Selection, comp
         // One group can be left at a time: each has its own question.
         val leaves = rows.singleOrNull()?.canLeave == true
         val removed = rows.singleOrNull()?.membership == GroupMembership.Removed
-        ChatAction.entries.filter { it in model.actions && (it != ChatAction.Leave || leaves) }.forEach { action ->
-            CircleIconButton(
-                painter = painterResource(if (action == ChatAction.Leave && removed) Res.drawable.ic_delete else action.icon),
-                contentDescription = action.label(pinned = allPinned, muted = allMuted, removed = removed),
-                onClick = { component.onSelectionAction(action) },
-                elevated = false,
-            )
-        }
+        ChatAction.entries
+            .filter { it in model.actions && (it != ChatAction.Leave || leaves) }
+            .forEach { action ->
+                CircleIconButton(
+                    painter =
+                        painterResource(
+                            if (action == ChatAction.Leave && removed) Res.drawable.ic_delete else action.icon,
+                        ),
+                    contentDescription = action.label(pinned = allPinned, muted = allMuted, removed = removed),
+                    onClick = { component.onSelectionAction(action) },
+                    elevated = false,
+                )
+            }
     }
 }
 
 /** The filled card above the list while the mesh cannot run: Bluetooth off, not allowed, or location off. */
 @Composable
 private fun BluetoothCard(bluetooth: Bluetooth, onAction: () -> Unit) {
-    val card = when (bluetooth) {
-        Bluetooth.On -> return
-        Bluetooth.Off -> CardText(
-            icon = Res.drawable.ic_bluetooth_disabled,
-            title = Res.string.home_bt_off_title,
-            body = Res.string.home_bt_off_body,
-            // The app cannot turn it on, so there is no button.
-            action = null,
-            actionIcon = null,
-        )
-        Bluetooth.NotAllowed -> CardText(
-            icon = Res.drawable.ic_bluetooth_disabled,
-            title = Res.string.home_bt_denied_title,
-            body = Res.string.home_bt_denied_body,
-            action = Res.string.home_bt_denied_action,
-            actionIcon = Res.drawable.ic_bluetooth,
-        )
-        Bluetooth.LocationOff -> CardText(
-            icon = Res.drawable.ic_location_off,
-            title = Res.string.home_location_off_title,
-            body = Res.string.home_location_off_body,
-            action = Res.string.action_open_location,
-            actionIcon = null,
-        )
-    }
+    val card =
+        when (bluetooth) {
+            Bluetooth.On -> return
+            Bluetooth.Off ->
+                CardText(
+                    icon = Res.drawable.ic_bluetooth_disabled,
+                    title = Res.string.home_bt_off_title,
+                    body = Res.string.home_bt_off_body,
+                    // The app cannot turn it on, so there is no button.
+                    action = null,
+                    actionIcon = null,
+                )
+            Bluetooth.NotAllowed ->
+                CardText(
+                    icon = Res.drawable.ic_bluetooth_disabled,
+                    title = Res.string.home_bt_denied_title,
+                    body = Res.string.home_bt_denied_body,
+                    action = Res.string.home_bt_denied_action,
+                    actionIcon = Res.drawable.ic_bluetooth,
+                )
+            Bluetooth.LocationOff ->
+                CardText(
+                    icon = Res.drawable.ic_location_off,
+                    title = Res.string.home_location_off_title,
+                    body = Res.string.home_location_off_body,
+                    action = Res.string.action_open_location,
+                    actionIcon = null,
+                )
+        }
     val colors = MaterialTheme.colorScheme
     Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(
-                start = AppTokens.Spacing.space200,
-                end = AppTokens.Spacing.space200,
-                top = AppTokens.Spacing.space50,
-                bottom = AppTokens.Spacing.space100,
-            ),
+        modifier =
+            Modifier.fillMaxWidth()
+                .padding(
+                    start = AppTokens.Spacing.space200,
+                    end = AppTokens.Spacing.space200,
+                    top = AppTokens.Spacing.space50,
+                    bottom = AppTokens.Spacing.space100,
+                ),
     ) {
         Row(
             modifier = Modifier.padding(AppTokens.Spacing.space200),
@@ -668,32 +686,40 @@ private fun BluetoothCard(bluetooth: Bluetooth, onAction: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(AppTokens.Spacing.space50),
             ) {
                 Column(
-                    modifier = Modifier.semantics(mergeDescendants = true) { },
+                    modifier = Modifier.semantics(mergeDescendants = true) {},
                     verticalArrangement = Arrangement.spacedBy(AppTokens.Spacing.space50),
                 ) {
-                    Text(stringResource(card.title), style = MaterialTheme.typography.titleSmall, color = colors.onSurface)
+                    Text(
+                        stringResource(card.title),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = colors.onSurface,
+                    )
                     Text(
                         stringResource(card.body),
                         style = MaterialTheme.typography.bodyMedium,
                         color = colors.onSurfaceVariant,
                     )
                 }
-                if (card.action != null) Button(
-                    onClick = onAction,
-                    modifier = Modifier.padding(top = AppTokens.Spacing.space100),
-                    contentPadding = ButtonDefaults.SmallContentPadding,
-                ) {
-                    if (card.actionIcon != null) {
-                        Icon(
-                            painter = painterResource(card.actionIcon),
-                            contentDescription = null,
-                            modifier = Modifier.size(ButtonDefaults.SmallIconSize),
-                        )
-                        Text(stringResource(card.action), modifier = Modifier.padding(start = ButtonDefaults.IconSpacing))
-                    } else {
-                        Text(stringResource(card.action))
+                if (card.action != null)
+                    Button(
+                        onClick = onAction,
+                        modifier = Modifier.padding(top = AppTokens.Spacing.space100),
+                        contentPadding = ButtonDefaults.SmallContentPadding,
+                    ) {
+                        if (card.actionIcon != null) {
+                            Icon(
+                                painter = painterResource(card.actionIcon),
+                                contentDescription = null,
+                                modifier = Modifier.size(ButtonDefaults.SmallIconSize),
+                            )
+                            Text(
+                                stringResource(card.action),
+                                modifier = Modifier.padding(start = ButtonDefaults.IconSpacing),
+                            )
+                        } else {
+                            Text(stringResource(card.action))
+                        }
                     }
-                }
             }
         }
     }
@@ -715,32 +741,35 @@ private class CardText(
 private fun LiveAreaRow(live: ChatsComponent.LiveArea, bluetooth: Bluetooth, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val title = stringResource(Res.string.home_live_area)
-    val toJoin = when (bluetooth) {
-        Bluetooth.On -> when (live.inArea) {
-            null -> Res.string.live_public
-            0 -> Res.string.home_live_area_nobody
-            else -> null
-        }
-        Bluetooth.Off -> Res.string.home_live_area_bluetooth_off
-        Bluetooth.NotAllowed -> Res.string.home_live_area_not_allowed
-        Bluetooth.LocationOff -> Res.string.home_live_area_location_off
-    }?.let { stringResource(it) }
+    val toJoin =
+        when (bluetooth) {
+            Bluetooth.On ->
+                when (live.inArea) {
+                    null -> Res.string.live_public
+                    0 -> Res.string.home_live_area_nobody
+                    else -> null
+                }
+            Bluetooth.Off -> Res.string.home_live_area_bluetooth_off
+            Bluetooth.NotAllowed -> Res.string.home_live_area_not_allowed
+            Bluetooth.LocationOff -> Res.string.home_live_area_location_off
+        }?.let { stringResource(it) }
     val inArea = live.inArea ?: 0
     val sub = toJoin ?: pluralStringResource(Res.plurals.home_live_area_sub, inArea, inArea)
-    val label = if (live.inArea == null && bluetooth == Bluetooth.On) {
-        stringResource(Res.string.home_live_area_label_unknown)
-    } else if (toJoin != null) {
-        stringResource(Res.string.home_live_area_label_state, toJoin)
-    } else {
-        pluralStringResource(Res.plurals.home_live_area_label, inArea, inArea)
-    }
+    val label =
+        if (live.inArea == null && bluetooth == Bluetooth.On) {
+            stringResource(Res.string.home_live_area_label_unknown)
+        } else if (toJoin != null) {
+            stringResource(Res.string.home_live_area_label_state, toJoin)
+        } else {
+            pluralStringResource(Res.plurals.home_live_area_label, inArea, inArea)
+        }
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onClick)
-            .clearAndSetSemantics { contentDescription = label }
-            .heightIn(min = AppTokens.Spacing.space900)
-            .padding(horizontal = AppTokens.Spacing.space200, vertical = AppTokens.Spacing.space100),
+        modifier =
+            Modifier.fillMaxWidth()
+                .clickable(role = Role.Button, onClick = onClick)
+                .clearAndSetSemantics { contentDescription = label }
+                .heightIn(min = AppTokens.Spacing.space900)
+                .padding(horizontal = AppTokens.Spacing.space200, vertical = AppTokens.Spacing.space100),
         horizontalArrangement = Arrangement.spacedBy(AppTokens.Spacing.space200),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -784,75 +813,91 @@ private fun HomeRow(
     val canSelect = !selecting && actions.isNotEmpty()
     val pinLabel = ChatAction.Pin.label(pinned = row.pinned, muted = row.muted)
     val archiveLabel = ChatAction.Archive.label(pinned = row.pinned, muted = row.muted)
-    val actionLabels = ChatAction.entries.filter { it in actions }
-        .associateWith { it.label(pinned = row.pinned, muted = row.muted, removed = row.membership == GroupMembership.Removed) }
+    val actionLabels =
+        ChatAction.entries
+            .filter { it in actions }
+            .associateWith {
+                it.label(pinned = row.pinned, muted = row.muted, removed = row.membership == GroupMembership.Removed)
+            }
     ChatRow(
         row = row,
         onClick = { component.onChatClicked(row.id) },
         modifier = modifier,
-        onClickLabel = stringResource(
-            when {
-                !selecting -> Res.string.home_action_open
-                checked -> Res.string.home_action_unselect
-                else -> Res.string.home_action_select
-            },
-        ),
+        onClickLabel =
+            stringResource(
+                when {
+                    !selecting -> Res.string.home_action_open
+                    checked -> Res.string.home_action_unselect
+                    else -> Res.string.home_action_select
+                },
+            ),
         onLongClick = if (canSelect) ({ component.onChatLongClicked(row.id) }) else null,
         onLongClickLabel = if (canSelect) stringResource(Res.string.home_action_select) else null,
         selectionMode = selecting,
         checked = checked,
         highlighted = row.id == selected,
-        swipeRight = if (ChatAction.Pin in actions) {
-            SwipeAction(Res.drawable.ic_push_pin, pinLabel) { component.onChatAction(row.id, ChatAction.Pin) }
-        } else {
-            null
-        },
-        swipeLeft = if (ChatAction.Archive in actions) {
-            SwipeAction(Res.drawable.ic_archive, archiveLabel) { component.onChatAction(row.id, ChatAction.Archive) }
-        } else {
-            null
-        },
-        customActions = if (selecting) {
-            emptyList()
-        } else {
-            actionLabels.map { (action, label) ->
-                CustomAccessibilityAction(label) {
-                    component.onChatAction(row.id, action)
-                    true
+        swipeRight =
+            if (ChatAction.Pin in actions) {
+                SwipeAction(Res.drawable.ic_push_pin, pinLabel) { component.onChatAction(row.id, ChatAction.Pin) }
+            } else {
+                null
+            },
+        swipeLeft =
+            if (ChatAction.Archive in actions) {
+                SwipeAction(Res.drawable.ic_archive, archiveLabel) {
+                    component.onChatAction(row.id, ChatAction.Archive)
                 }
-            }
-        },
+            } else {
+                null
+            },
+        customActions =
+            if (selecting) {
+                emptyList()
+            } else {
+                actionLabels.map { (action, label) ->
+                    CustomAccessibilityAction(label) {
+                        component.onChatAction(row.id, action)
+                        true
+                    }
+                }
+            },
     )
 }
 
-private fun ChatsComponent.Row.allows(action: ChatAction): Boolean = when (action) {
-    ChatAction.Pin -> kind.capabilities.canPin
-    ChatAction.Mute -> kind.capabilities.canMute
-    ChatAction.Archive -> kind.capabilities.canArchive
-    ChatAction.Delete -> kind.capabilities.canDelete
-    ChatAction.Leave -> canLeave
-}
-
-private val ChatAction.icon: DrawableResource
-    get() = when (this) {
-        ChatAction.Pin -> Res.drawable.ic_push_pin
-        ChatAction.Mute -> Res.drawable.ic_notifications_off
-        ChatAction.Archive -> Res.drawable.ic_archive
-        ChatAction.Delete -> Res.drawable.ic_delete
-        ChatAction.Leave -> Res.drawable.ic_logout
+private fun ChatsComponent.Row.allows(action: ChatAction): Boolean =
+    when (action) {
+        ChatAction.Pin -> kind.capabilities.canPin
+        ChatAction.Mute -> kind.capabilities.canMute
+        ChatAction.Archive -> kind.capabilities.canArchive
+        ChatAction.Delete -> kind.capabilities.canDelete
+        ChatAction.Leave -> canLeave
     }
 
-/** Pin and Mute read Unpin and Unmute when the chat (or every selected chat) already is. Once you were [removed], leaving is "Delete chat". */
+private val ChatAction.icon: DrawableResource
+    get() =
+        when (this) {
+            ChatAction.Pin -> Res.drawable.ic_push_pin
+            ChatAction.Mute -> Res.drawable.ic_notifications_off
+            ChatAction.Archive -> Res.drawable.ic_archive
+            ChatAction.Delete -> Res.drawable.ic_delete
+            ChatAction.Leave -> Res.drawable.ic_logout
+        }
+
+/**
+ * Pin and Mute read Unpin and Unmute when the chat (or every selected chat) already is. Once you were [removed],
+ * leaving is "Delete chat".
+ */
 @Composable
-private fun ChatAction.label(pinned: Boolean, muted: Boolean, removed: Boolean = false): String = stringResource(
-    when (this) {
-        ChatAction.Pin -> if (pinned) Res.string.home_action_unpin else Res.string.home_action_pin
-        ChatAction.Mute -> if (muted) Res.string.home_action_unmute else Res.string.home_action_mute
-        ChatAction.Archive -> Res.string.home_action_archive
-        ChatAction.Delete -> Res.string.home_action_delete
-        ChatAction.Leave -> if (removed) Res.string.groups_delete_chat else Res.string.groups_leave_action
-    },
-)
+private fun ChatAction.label(pinned: Boolean, muted: Boolean, removed: Boolean = false): String =
+    stringResource(
+        when (this) {
+            ChatAction.Pin -> if (pinned) Res.string.home_action_unpin else Res.string.home_action_pin
+            ChatAction.Mute -> if (muted) Res.string.home_action_unmute else Res.string.home_action_mute
+            ChatAction.Archive -> Res.string.home_action_archive
+            ChatAction.Delete -> Res.string.home_action_delete
+            ChatAction.Leave -> if (removed) Res.string.groups_delete_chat else Res.string.groups_leave_action
+        },
+    )
 
 /**
  * The Archived row: [count] archived chats, or the neutral unread badge when they hold [unread] messages (archived
@@ -862,14 +907,15 @@ private fun ChatAction.label(pinned: Boolean, muted: Boolean, removed: Boolean =
 private fun ArchivedRow(count: Int, unread: Int, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val chats = pluralStringResource(Res.plurals.home_archived_label, count, count)
-    val label = if (unread > 0) "$chats. ${pluralStringResource(Res.plurals.home_row_unread, unread, unread)}" else chats
+    val label =
+        if (unread > 0) "$chats. ${pluralStringResource(Res.plurals.home_row_unread, unread, unread)}" else chats
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onClick)
-            .clearAndSetSemantics { contentDescription = label }
-            .heightIn(min = AppTokens.Spacing.space800)
-            .padding(horizontal = AppTokens.Spacing.space200, vertical = AppTokens.Spacing.space100),
+        modifier =
+            Modifier.fillMaxWidth()
+                .clickable(role = Role.Button, onClick = onClick)
+                .clearAndSetSemantics { contentDescription = label }
+                .heightIn(min = AppTokens.Spacing.space800)
+                .padding(horizontal = AppTokens.Spacing.space200, vertical = AppTokens.Spacing.space100),
         horizontalArrangement = Arrangement.spacedBy(AppTokens.Spacing.space200),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -909,38 +955,41 @@ private fun HomeEmpty(empty: ChatsComponent.Empty, model: Model, component: Chat
     when (empty) {
         ChatsComponent.Empty.NoChats -> {
             val inArea = model.network.inArea
-            val body = when {
-                inArea == null || inArea == 0 -> stringResource(Res.string.home_empty_body)
-                else -> pluralStringResource(Res.plurals.home_empty_peers, inArea, inArea)
-            }
+            val body =
+                when {
+                    inArea == null || inArea == 0 -> stringResource(Res.string.home_empty_body)
+                    else -> pluralStringResource(Res.plurals.home_empty_peers, inArea, inArea)
+                }
             EmptyState(
                 title = stringResource(Res.string.home_empty_title),
                 icon = painterResource(Res.drawable.ic_chat),
                 body = body,
-                action = if (model.liveArea != null) {
-                    {
-                        EmptyStateDefaults.ActionButton(
-                            text = stringResource(Res.string.home_empty_open_live),
-                            onClick = component::onLiveAreaClicked,
-                            icon = painterResource(Res.drawable.ic_public),
-                        )
-                    }
-                } else {
-                    null
-                },
+                action =
+                    if (model.liveArea != null) {
+                        {
+                            EmptyStateDefaults.ActionButton(
+                                text = stringResource(Res.string.home_empty_open_live),
+                                onClick = component::onLiveAreaClicked,
+                                icon = painterResource(Res.drawable.ic_public),
+                            )
+                        }
+                    } else {
+                        null
+                    },
             )
         }
-        ChatsComponent.Empty.NoResults -> EmptyState(
-            title = stringResource(Res.string.home_no_results_title),
-            icon = painterResource(Res.drawable.ic_search),
-            body = stringResource(Res.string.home_no_results_body, model.query),
-        )
+        ChatsComponent.Empty.NoResults ->
+            EmptyState(
+                title = stringResource(Res.string.home_no_results_title),
+                icon = painterResource(Res.drawable.ic_search),
+                body = stringResource(Res.string.home_no_results_body, model.query),
+            )
     }
 }
 
 /**
- * Shows the Model's snackbar: "2 chats deleted" with Undo (long), or "You left the area…" (short). The host
- * handles the screen-reader timeout and announces it politely; the result goes back to the component.
+ * Shows the Model's snackbar: "2 chats deleted" with Undo (long), or "You left the area…" (short). The host handles the
+ * screen-reader timeout and announces it politely; the result goes back to the component.
  */
 @Composable
 private fun SnackbarEffect(
@@ -948,22 +997,24 @@ private fun SnackbarEffect(
     hostState: SnackbarHostState,
     component: ChatsComponent,
 ) {
-    val message = when (snackbar) {
-        null -> null
-        is ChatsComponent.Snackbar.Deleted ->
-            pluralStringResource(Res.plurals.home_snackbar_deleted, snackbar.count, snackbar.count)
-        is ChatsComponent.Snackbar.LeftArea ->
-            pluralStringResource(Res.plurals.home_snackbar_left_area, snackbar.groups, snackbar.groups)
-    }
+    val message =
+        when (snackbar) {
+            null -> null
+            is ChatsComponent.Snackbar.Deleted ->
+                pluralStringResource(Res.plurals.home_snackbar_deleted, snackbar.count, snackbar.count)
+            is ChatsComponent.Snackbar.LeftArea ->
+                pluralStringResource(Res.plurals.home_snackbar_left_area, snackbar.groups, snackbar.groups)
+        }
     val undo = if (snackbar is ChatsComponent.Snackbar.Deleted) stringResource(Res.string.home_snackbar_undo) else null
     LaunchedEffect(snackbar, message) {
         if (message == null) return@LaunchedEffect
-        val result = hostState.showSnackbar(
-            message = message,
-            actionLabel = undo,
-            withDismissAction = false,
-            duration = if (undo != null) SnackbarDuration.Long else SnackbarDuration.Short,
-        )
+        val result =
+            hostState.showSnackbar(
+                message = message,
+                actionLabel = undo,
+                withDismissAction = false,
+                duration = if (undo != null) SnackbarDuration.Long else SnackbarDuration.Short,
+            )
         when (result) {
             SnackbarResult.ActionPerformed -> component.onSnackbarActionClicked()
             SnackbarResult.Dismissed -> component.onSnackbarDismissed()
@@ -990,14 +1041,10 @@ private fun HomeBluetoothOffPreview() {
 }
 
 /** The smallest phone, 320 dp: nobody in the area, then each thing that can be off. */
-@Preview(widthDp = 320)
-@Composable
-private fun HomeTopRowNarrowPhonePreview() = HomeTopRowPreview(rail = false)
+@Preview(widthDp = 320) @Composable private fun HomeTopRowNarrowPhonePreview() = HomeTopRowPreview(rail = false)
 
 /** The list pane of an open fold, with the search circle of the rail. */
-@Preview(widthDp = 300)
-@Composable
-private fun HomeTopRowFoldPanePreview() = HomeTopRowPreview(rail = true)
+@Preview(widthDp = 300) @Composable private fun HomeTopRowFoldPanePreview() = HomeTopRowPreview(rail = true)
 
 @Composable
 private fun HomeTopRowPreview(rail: Boolean) {
@@ -1005,23 +1052,24 @@ private fun HomeTopRowPreview(rail: Boolean) {
         Surface {
             Column {
                 listOf(
-                    ChatsComponent.NetworkChip(Bluetooth.On, inArea = 0),
-                    ChatsComponent.NetworkChip(Bluetooth.On, inArea = 128),
-                    ChatsComponent.NetworkChip(Bluetooth.Off, inArea = null),
-                    ChatsComponent.NetworkChip(Bluetooth.NotAllowed, inArea = null),
-                    ChatsComponent.NetworkChip(Bluetooth.LocationOff, inArea = null),
-                ).forEach { chip ->
-                    val chats = PreviewChatsComponent(network = chip)
-                    HomeTopRow(
-                        model = chats.model.value,
-                        countdown = WipeCountdown.Hidden,
-                        component = chats,
-                        search = if (rail) PreviewSearchComponent() else null,
-                        searching = false,
-                        create = if (rail) BarCreate(sheetOpen = false, onClick = {}) else null,
-                        onTouchRefused = {},
+                        ChatsComponent.NetworkChip(Bluetooth.On, inArea = 0),
+                        ChatsComponent.NetworkChip(Bluetooth.On, inArea = 128),
+                        ChatsComponent.NetworkChip(Bluetooth.Off, inArea = null),
+                        ChatsComponent.NetworkChip(Bluetooth.NotAllowed, inArea = null),
+                        ChatsComponent.NetworkChip(Bluetooth.LocationOff, inArea = null),
                     )
-                }
+                    .forEach { chip ->
+                        val chats = PreviewChatsComponent(network = chip)
+                        HomeTopRow(
+                            model = chats.model.value,
+                            countdown = WipeCountdown.Hidden,
+                            component = chats,
+                            search = if (rail) PreviewSearchComponent() else null,
+                            searching = false,
+                            create = if (rail) BarCreate(sheetOpen = false, onClick = {}) else null,
+                            onTouchRefused = {},
+                        )
+                    }
             }
         }
     }

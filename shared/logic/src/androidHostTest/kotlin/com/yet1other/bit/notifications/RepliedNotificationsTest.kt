@@ -1,6 +1,9 @@
 package com.yet1other.bit.notifications
 
 import com.yet1other.bit.domain.chat.ChatId
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -9,15 +12,15 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.time.Duration.Companion.milliseconds
 
 private val SAM = ChatId(1)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class RepliedNotificationsTest {
-    /** The notification of [SAM], as Android 15 treats it: one with the flag is not cancelled, and a new post takes the flag away. */
+    /**
+     * The notification of [SAM], as Android 15 treats it: one with the flag is not cancelled, and a new post takes the
+     * flag away.
+     */
     private var text: String? = "secret"
     private var flagged = false
     private val log = mutableListOf<String>()
@@ -26,21 +29,23 @@ class RepliedNotificationsTest {
         if (!flagged) text = null
     }
 
-    private val shade = object : RepliedNotifications.Shade {
-        override fun kept(chat: ChatId) = text?.let { flagged }
+    private val shade =
+        object : RepliedNotifications.Shade {
+            override fun kept(chat: ChatId) = text?.let { flagged }
 
-        override fun postAnswered(chat: ChatId) {
-            log += "post $text"
-            flagged = false
+            override fun postAnswered(chat: ChatId) {
+                log += "post $text"
+                flagged = false
+            }
+
+            override fun cancel(chat: ChatId) {
+                log += "cancel"
+                this@RepliedNotificationsTest.cancel()
+            }
         }
 
-        override fun cancel(chat: ChatId) {
-            log += "cancel"
-            this@RepliedNotificationsTest.cancel()
-        }
-    }
-
-    private fun TestScope.replied() = RepliedNotifications(CoroutineScope(UnconfinedTestDispatcher(testScheduler) + Job()), shade)
+    private fun TestScope.replied() =
+        RepliedNotifications(CoroutineScope(UnconfinedTestDispatcher(testScheduler) + Job()), shade)
 
     @Test
     fun oneThatWasRepliedToIsPostedOnceMoreAndGoes() = runTest {
@@ -80,16 +85,17 @@ class RepliedNotificationsTest {
         assertEquals(listOf("cancel", "cancel"), log)
     }
 
-    private suspend fun wipe() = clearForWipe(
-        cancelAll = ::cancel,
-        left = { listOfNotNull(text) },
-        kept = { flagged },
-        empty = {
-            text = ""
-            flagged = false
-            log += "empty"
-        },
-    )
+    private suspend fun wipe() =
+        clearForWipe(
+            cancelAll = ::cancel,
+            left = { listOfNotNull(text) },
+            kept = { flagged },
+            empty = {
+                text = ""
+                flagged = false
+                log += "empty"
+            },
+        )
 
     @Test
     fun theWipeEmptiesOneThatWasRepliedToAndTakesItAway() = runTest {

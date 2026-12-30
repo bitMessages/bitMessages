@@ -5,4 +5,5 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 
 /** A phone with [free] bytes to write. */
-internal fun space(dispatcher: CoroutineDispatcher = Dispatchers.Unconfined, free: () -> Long = { Long.MAX_VALUE }) = FreeSpace(dispatcher, free)
+internal fun space(dispatcher: CoroutineDispatcher = Dispatchers.Unconfined, free: () -> Long = { Long.MAX_VALUE }) =
+    FreeSpace(dispatcher, free)

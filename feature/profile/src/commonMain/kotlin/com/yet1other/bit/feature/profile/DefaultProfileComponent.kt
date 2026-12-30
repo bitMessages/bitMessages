@@ -27,13 +27,13 @@ import com.yet1other.bit.feature.profile.page.verify.VerifyComponent
 import com.yet1other.bit.feature.profile.store.ProfileStore
 import com.yet1other.bit.feature.profile.store.ProfileStoreFactory
 import dev.zacsweers.metro.Inject
+import kotlin.time.Clock
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.Serializable
-import kotlin.time.Clock
 
 internal class DefaultProfileComponent(
     componentContext: ComponentContext,
@@ -54,45 +54,51 @@ internal class DefaultProfileComponent(
 
     private val menuNavigation = SlotNavigation<MenuConfig>()
 
-    override val menuSlot: Value<ChildSlot<*, Menu>> = childSlot(
-        source = menuNavigation,
-        serializer = MenuConfig.serializer(),
-        key = "menu",
-        handleBackButton = true,
-        childFactory = { _, context -> Menu.More(moreMenu(context, listOf(ProfileMenuItem.RemoveVerification), ::onMenuOutput)) },
-    )
+    override val menuSlot: Value<ChildSlot<*, Menu>> =
+        childSlot(
+            source = menuNavigation,
+            serializer = MenuConfig.serializer(),
+            key = "menu",
+            handleBackButton = true,
+            childFactory = { _, context ->
+                Menu.More(moreMenu(context, listOf(ProfileMenuItem.RemoveVerification), ::onMenuOutput))
+            },
+        )
 
     private val dialogNavigation = SlotNavigation<DialogConfig>()
 
-    override val dialogSlot: Value<ChildSlot<*, Dialog>> = childSlot(
-        source = dialogNavigation,
-        serializer = DialogConfig.serializer(),
-        key = "dialog",
-        handleBackButton = true,
-        childFactory = ::dialog,
-    )
+    override val dialogSlot: Value<ChildSlot<*, Dialog>> =
+        childSlot(
+            source = dialogNavigation,
+            serializer = DialogConfig.serializer(),
+            key = "dialog",
+            handleBackButton = true,
+            childFactory = ::dialog,
+        )
 
     /** What a dialog says; the store says it for Unblock. */
     private val dialogNotSaved = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
-    override val notSaved: Flow<Unit> = merge(
-        dialogNotSaved,
-        store.labels.map { label ->
-            when (label) {
-                ProfileStore.Label.NotSaved -> Unit
-            }
-        },
-    )
+    override val notSaved: Flow<Unit> =
+        merge(
+            dialogNotSaved,
+            store.labels.map { label ->
+                when (label) {
+                    ProfileStore.Label.NotSaved -> Unit
+                }
+            },
+        )
 
     private val pageNavigation = SlotNavigation<PageConfig>()
 
-    override val pageSlot: Value<ChildSlot<*, Page>> = childSlot(
-        source = pageNavigation,
-        serializer = PageConfig.serializer(),
-        key = "page",
-        handleBackButton = true,
-        childFactory = ::page,
-    )
+    override val pageSlot: Value<ChildSlot<*, Page>> =
+        childSlot(
+            source = pageNavigation,
+            serializer = PageConfig.serializer(),
+            key = "page",
+            handleBackButton = true,
+            childFactory = ::page,
+        )
 
     override fun onBackClicked() = onOutput(Output.Back)
 
@@ -117,23 +123,26 @@ internal class DefaultProfileComponent(
 
     override fun onBlockClicked() {
         val peer = store.state.header?.peer ?: return
-        if (peer.blocked) store.accept(ProfileStore.Intent.Unblock) else dialogNavigation.activate(DialogConfig.Block(peer.id, peer.nickname))
+        if (peer.blocked) store.accept(ProfileStore.Intent.Unblock)
+        else dialogNavigation.activate(DialogConfig.Block(peer.id, peer.nickname))
     }
 
     private fun dialog(config: DialogConfig, context: ComponentContext): Dialog =
         when (config) {
-            is DialogConfig.Block -> Dialog.Block(
-                blockPeer(context, config.peer, config.nickname) { output ->
-                    dialogNavigation.dismiss()
-                    if (output == BlockPeerComponent.Output.NotSaved) dialogNotSaved.tryEmit(Unit)
-                },
-            )
-            is DialogConfig.Unverify -> Dialog.Unverify(
-                unverify(context, config.peer, config.nickname) { output ->
-                    dialogNavigation.dismiss()
-                    if (output == UnverifyComponent.Output.NotSaved) dialogNotSaved.tryEmit(Unit)
-                },
-            )
+            is DialogConfig.Block ->
+                Dialog.Block(
+                    blockPeer(context, config.peer, config.nickname) { output ->
+                        dialogNavigation.dismiss()
+                        if (output == BlockPeerComponent.Output.NotSaved) dialogNotSaved.tryEmit(Unit)
+                    },
+                )
+            is DialogConfig.Unverify ->
+                Dialog.Unverify(
+                    unverify(context, config.peer, config.nickname) { output ->
+                        dialogNavigation.dismiss()
+                        if (output == UnverifyComponent.Output.NotSaved) dialogNotSaved.tryEmit(Unit)
+                    },
+                )
         }
 
     private fun page(config: PageConfig, context: ComponentContext): Page =
@@ -146,7 +155,8 @@ internal class DefaultProfileComponent(
         when (output) {
             VerifyComponent.Output.Closed -> Unit
             VerifyComponent.Output.OpenChat -> onOutput(Output.OpenChat(chat))
-            is VerifyComponent.Output.Block -> dialogNavigation.activate(DialogConfig.Block(output.peer, output.nickname))
+            is VerifyComponent.Output.Block ->
+                dialogNavigation.activate(DialogConfig.Block(output.peer, output.nickname))
         }
     }
 
@@ -157,34 +167,33 @@ internal class DefaultProfileComponent(
     private fun onMenuOutput(output: ProfileMenuComponent.Output) {
         menuNavigation.dismiss()
         when (output) {
-            is ProfileMenuComponent.Output.ItemClicked -> when (output.item) {
-                ProfileMenuItem.RemoveVerification ->
-                    store.state.header?.peer?.let { dialogNavigation.activate(DialogConfig.Unverify(it.id, it.nickname)) }
-            }
+            is ProfileMenuComponent.Output.ItemClicked ->
+                when (output.item) {
+                    ProfileMenuItem.RemoveVerification ->
+                        store.state.header?.peer?.let {
+                            dialogNavigation.activate(DialogConfig.Unverify(it.id, it.nickname))
+                        }
+                }
             ProfileMenuComponent.Output.Dismissed -> Unit
         }
     }
 
     @Serializable
     private sealed interface MenuConfig {
-        @Serializable
-        data object More : MenuConfig
+        @Serializable data object More : MenuConfig
     }
 
     /** Only who: a new process starts the verification from the beginning. */
     @Serializable
     private sealed interface PageConfig {
-        @Serializable
-        data class Verify(val peer: PeerId) : PageConfig
+        @Serializable data class Verify(val peer: PeerId) : PageConfig
     }
 
     @Serializable
     private sealed interface DialogConfig {
-        @Serializable
-        data class Block(val peer: PeerId, val nickname: String?) : DialogConfig
+        @Serializable data class Block(val peer: PeerId, val nickname: String?) : DialogConfig
 
-        @Serializable
-        data class Unverify(val peer: PeerId, val nickname: String?) : DialogConfig
+        @Serializable data class Unverify(val peer: PeerId, val nickname: String?) : DialogConfig
     }
 }
 
@@ -196,6 +205,10 @@ internal class DefaultProfileComponentFactory(
     private val moreMenu: ProfileMenuComponent.Factory,
     private val unverify: UnverifyComponent.Factory,
 ) : ProfileComponent.Factory {
-    override fun invoke(componentContext: ComponentContext, chat: ChatId, onOutput: (Output) -> Unit): ProfileComponent =
+    override fun invoke(
+        componentContext: ComponentContext,
+        chat: ChatId,
+        onOutput: (Output) -> Unit,
+    ): ProfileComponent =
         DefaultProfileComponent(componentContext, storeFactory, blockPeer, verify, moreMenu, unverify, chat, onOutput)
 }

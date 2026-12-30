@@ -29,13 +29,14 @@ internal class DefaultBlockPeerComponent(
 
     init {
         scope.launch {
-            val shared = try {
-                groups.sharesGroupWith(peer)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                false // Without the note; blocking must work.
-            }
+            val shared =
+                try {
+                    groups.sharesGroupWith(peer)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    false // Without the note; blocking must work.
+                }
             state.value = state.value.copy(sharesGroup = shared, canBlock = true)
         }
     }
@@ -59,6 +60,10 @@ internal class DefaultBlockPeerComponentFactory(
     private val blocks: BlockRepository,
     private val groups: GroupRepository,
 ) : BlockPeerComponent.Factory {
-    override fun invoke(componentContext: ComponentContext, peer: PeerId, nickname: String?, onOutput: (Output) -> Unit): BlockPeerComponent =
-        DefaultBlockPeerComponent(componentContext, blocks, groups, peer, nickname, onOutput)
+    override fun invoke(
+        componentContext: ComponentContext,
+        peer: PeerId,
+        nickname: String?,
+        onOutput: (Output) -> Unit,
+    ): BlockPeerComponent = DefaultBlockPeerComponent(componentContext, blocks, groups, peer, nickname, onOutput)
 }

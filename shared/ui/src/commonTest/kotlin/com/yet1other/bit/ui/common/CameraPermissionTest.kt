@@ -4,9 +4,9 @@ import com.yet1other.bit.ui.common.CameraPermission.State
 import dev.brewkits.grant.AppGrant
 import dev.brewkits.grant.GrantStatus
 import dev.brewkits.grant.testing.MultiGrantFakeManager
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.coroutines.test.runTest
 
 class CameraPermissionTest {
     private val grants = MultiGrantFakeManager()
@@ -26,13 +26,18 @@ class CameraPermissionTest {
 
     @Test
     fun aQuestionWithoutAYesIsARefusal() = runTest {
-        for (answer in listOf(GrantStatus.DENIED, GrantStatus.DENIED_ALWAYS, GrantStatus.BUSY, GrantStatus.NOT_DETERMINED)) {
+        for (answer in
+            listOf(GrantStatus.DENIED, GrantStatus.DENIED_ALWAYS, GrantStatus.BUSY, GrantStatus.NOT_DETERMINED)) {
             grants.setRequestResult(AppGrant.CAMERA, answer)
             assertEquals(State.Refused, CameraPermission(grants, hasCamera = true).request(), "$answer")
         }
         grants.setStatus(AppGrant.CAMERA, GrantStatus.DENIED)
         grants.setRequestResult(AppGrant.CAMERA, GrantStatus.GRANTED)
-        assertEquals(State.Allowed, CameraPermission(grants, hasCamera = true).request(), "refused once, the system asks again")
+        assertEquals(
+            State.Allowed,
+            CameraPermission(grants, hasCamera = true).request(),
+            "refused once, the system asks again",
+        )
     }
 
     @Test

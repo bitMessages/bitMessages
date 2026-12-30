@@ -27,7 +27,10 @@ internal class OwnPeer(private val vault: KeyVault, private val identities: Iden
             id = PeerId.of(keys.peerId).toDomain(),
             received = own?.nickname,
             seed = own?.avatarSeed?.toLong(),
-            lastSeen = null, known = false, blocked = false, verified = false,
+            lastSeen = null,
+            known = false,
+            blocked = false,
+            verified = false,
         )
     }
 }

@@ -19,7 +19,10 @@ import com.yet1other.bit.transport.radio.BleRadio
 import com.yet1other.bit.transport.radio.RadioDeviceRef
 import com.yet1other.bit.transport.radio.RadioEvent
 import com.yet1other.bit.transport.radio.WriteResult
+import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.channels.Channel as KChannel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
@@ -28,9 +31,6 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlinx.coroutines.channels.Channel as KChannel
 
 /** The link manager over a radio the test scripts event by event. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -42,12 +42,19 @@ class LinkUpEventsTest {
     private class ScriptedRadio : BleRadio {
         val channel = KChannel<RadioEvent>(KChannel.UNLIMITED)
         override val events: Flow<RadioEvent> = channel.receiveAsFlow()
+
         override fun startScan() = Unit
+
         override fun stopScan() = Unit
+
         override fun startAdvertising() = Unit
+
         override fun stopAdvertising() = Unit
+
         override fun connect(ref: RadioDeviceRef.Remote) = Unit
+
         override fun disconnect(ref: RadioDeviceRef) = Unit
+
         override suspend fun write(ref: RadioDeviceRef, segment: ByteArray) = WriteResult.Sent
     }
 
@@ -73,11 +80,13 @@ class LinkUpEventsTest {
             test.runCurrent()
         }
 
-        fun control(timeMs: Long, ref: RadioDeviceRef, frame: ControlFrame) = on(
-            timeMs,
-            *Segments.split(Channel.Control, ControlFrame.encode(frame), 100, 0)
-                .map { RadioEvent.SegmentReceived(ref, it) }.toTypedArray(),
-        )
+        fun control(timeMs: Long, ref: RadioDeviceRef, frame: ControlFrame) =
+            on(
+                timeMs,
+                *Segments.split(Channel.Control, ControlFrame.encode(frame), 100, 0)
+                    .map { RadioEvent.SegmentReceived(ref, it) }
+                    .toTypedArray(),
+            )
 
         fun hello(timeMs: Long, ref: RadioDeviceRef, from: PeerId = PeerId(2)) =
             control(timeMs, ref, ControlFrame.Hello(1, 1, from, ByteArray(ControlFrame.NONCE_SIZE), 0, 2048))
@@ -91,16 +100,23 @@ class LinkUpEventsTest {
         fun take(): List<LinkUpEvent> = seen.toList().also { seen.clear() }
     }
 
-    private fun central(link: Long, phase: LinkUpPhase, atMs: Long) = LinkUpEvent(LinkId(link), phase, LinkRole.Central, atMs)
+    private fun central(link: Long, phase: LinkUpPhase, atMs: Long) =
+        LinkUpEvent(LinkId(link), phase, LinkRole.Central, atMs)
 
-    private fun peripheral(link: Long, phase: LinkUpPhase, atMs: Long) = LinkUpEvent(LinkId(link), phase, LinkRole.Peripheral, atMs)
+    private fun peripheral(link: Long, phase: LinkUpPhase, atMs: Long) =
+        LinkUpEvent(LinkId(link), phase, LinkRole.Peripheral, atMs)
 
     @Test
     fun aCentralReconnectHasEveryPhaseAtTheTimeItHappened() = runTest {
         val phone = Phone(this)
         phone.linkUpAsCentral()
         assertEquals(
-            listOf(central(1, AdvertisementSeen, 0), central(1, ConnectStarted, 0), central(1, GattReady, 100), central(1, Ready, 200)),
+            listOf(
+                central(1, AdvertisementSeen, 0),
+                central(1, ConnectStarted, 0),
+                central(1, GattReady, 100),
+                central(1, Ready, 200),
+            ),
             phone.take(),
         )
 
@@ -204,7 +220,11 @@ class LinkUpEventsTest {
         phone.on(14_500, RadioEvent.Discovered(newAddress))
 
         assertEquals(
-            listOf(central(2, ConnectStarted, 4_000), central(3, AdvertisementSeen, 5_000), central(3, ConnectStarted, 14_500)),
+            listOf(
+                central(2, ConnectStarted, 4_000),
+                central(3, AdvertisementSeen, 5_000),
+                central(3, ConnectStarted, 14_500),
+            ),
             phone.take(),
         )
     }

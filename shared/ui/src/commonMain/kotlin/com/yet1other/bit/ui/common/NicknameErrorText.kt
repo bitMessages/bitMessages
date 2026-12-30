@@ -10,10 +10,12 @@ import org.jetbrains.compose.resources.stringResource
 
 /** Why a nickname cannot be used, under its field. */
 @Composable
-internal fun nicknameErrorText(error: NicknameCheck): String = stringResource(
-    when (error) {
-        NicknameCheck.HasNumberSign -> Res.string.nickname_error_number_sign
-        NicknameCheck.TooLong -> Res.string.nickname_error_too_long
-        NicknameCheck.Empty, is NicknameCheck.Valid -> Res.string.ob_nickname_error
-    },
-)
+internal fun nicknameErrorText(error: NicknameCheck): String =
+    stringResource(
+        when (error) {
+            NicknameCheck.HasNumberSign -> Res.string.nickname_error_number_sign
+            NicknameCheck.TooLong -> Res.string.nickname_error_too_long
+            NicknameCheck.Empty,
+            is NicknameCheck.Valid -> Res.string.ob_nickname_error
+        },
+    )

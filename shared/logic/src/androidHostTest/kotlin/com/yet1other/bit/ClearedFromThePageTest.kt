@@ -24,15 +24,6 @@ import com.yet1other.bit.domain.storage.StoredKind
 import com.yet1other.bit.feature.tab.settings.page.data.DataStorageComponent
 import com.yet1other.bit.feature.tab.settings.page.data.storage.StorageComponent
 import dev.zacsweers.metro.createGraphFactory
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.asCoroutineDispatcher
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.setMain
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
 import java.util.concurrent.Executors
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -42,10 +33,19 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 
 /**
- * From the page Data and storage down to the real database: neither Clear nor a period removes what is in Saved messages or still waits in the
- * Outbox (ADR-063). Each kind by itself is in StorageRepositoryTest.
+ * From the page Data and storage down to the real database: neither Clear nor a period removes what is in Saved
+ * messages or still waits in the Outbox (ADR-063). Each kind by itself is in StorageRepositoryTest.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ClearedFromThePageTest {
@@ -54,6 +54,7 @@ class ClearedFromThePageTest {
     private val graph = createGraphFactory<TestAppGraph.Factory>().create(SilentRadio)
     private val peer = ByteArray(8) { 7 }
     private var next = 0
+
     private fun id() = ByteArray(16).also { it[15] = (++next).toByte() }
 
     @BeforeTest
@@ -76,8 +77,13 @@ class ClearedFromThePageTest {
         val at = (Clock.System.now() - 10.days).toEpochMilliseconds()
         val (id, part) = id() to id()
         val message = NewOutgoing(id, chat, peer, "", at, at + 1_000.days.inWholeMilliseconds, MessageStatus.SENDING)
-        val media = NewMedia("image/jpeg", size, parts = 1, sha256 = ByteArray(32), photo = NewPhoto(4, 3, "blur", null))
-        graph.messageDao.insertOutgoingPhotos(listOf(NewOwnPhoto(message, media, listOf(NewPart(0, part, ByteArray(size)))))) { _, _ -> ByteArray(1) }
+        val media =
+            NewMedia("image/jpeg", size, parts = 1, sha256 = ByteArray(32), photo = NewPhoto(4, 3, "blur", null))
+        graph.messageDao.insertOutgoingPhotos(
+            listOf(NewOwnPhoto(message, media, listOf(NewPart(0, part, ByteArray(size))))),
+        ) { _, _ ->
+            ByteArray(1)
+        }
         if (delivered) listOf(part, id).forEach { graph.messageDao.markDelivered(it, at) }
     }
 
@@ -89,10 +95,11 @@ class ClearedFromThePageTest {
         val saved = NewSaved(id(), "", (Clock.System.now() - 10.days).toEpochMilliseconds(), null)
         graph.savedDao.insertPhotos(listOf(NewSavedPhoto(saved, NewPhoto(4, 3, "blur", null), ByteArray(SAVED))))
 
-        val page = withContext(Dispatchers.Main) {
-            lifecycle.resume()
-            graph.dataStorageFactory(DefaultComponentContext(lifecycle)) { }
-        }
+        val page =
+            withContext(Dispatchers.Main) {
+                lifecycle.resume()
+                graph.dataStorageFactory(DefaultComponentContext(lifecycle)) {}
+            }
         withContext(Dispatchers.Main) { test(page) }
 
         val after = graph.storageRepository.usage().kinds
@@ -106,7 +113,13 @@ class ClearedFromThePageTest {
     }
 
     private suspend fun photosOf(chat: ChatId): List<PhotoState?> =
-        graph.chatHistory.history(chat, HistoryPlace.FirstUnread).window.first().entries.filterIsInstance<ChatMessage>().map { it.photo?.state }
+        graph.chatHistory
+            .history(chat, HistoryPlace.FirstUnread)
+            .window
+            .first()
+            .entries
+            .filterIsInstance<ChatMessage>()
+            .map { it.photo?.state }
 
     private suspend fun until(what: () -> Boolean) = withTimeout(30_000) { while (!what()) delay(20) }
 

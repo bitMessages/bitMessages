@@ -2,26 +2,27 @@ package com.yet1other.bit.feature.chat.share
 
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.common.state.WallClock
+import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CopyTimerTest {
     private var deleted = 0
     private var clockAhead = 0L
 
-    private fun TestScope.timer() = CopyTimer(
-        AppDispatchers(default = StandardTestDispatcher(testScheduler)),
-        object : WallClock {
-            override fun nowEpochMs(): Long = testScheduler.currentTime + clockAhead
-        },
-    )
+    private fun TestScope.timer() =
+        CopyTimer(
+            AppDispatchers(default = StandardTestDispatcher(testScheduler)),
+            object : WallClock {
+                override fun nowEpochMs(): Long = testScheduler.currentTime + clockAhead
+            },
+        )
 
     private fun TestScope.pass(ms: Long) {
         advanceTimeBy(ms)

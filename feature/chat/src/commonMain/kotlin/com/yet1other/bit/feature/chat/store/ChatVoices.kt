@@ -21,10 +21,10 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 
 /**
- * Owns a recorded note once Send is pressed, as [ChatSender] owns a text: the chat may close at once, and the note still
- * goes. The draft is deleted when it is sent or could not be. Also keeps which notes were played since the app started,
- * so the unplayed dot does not come back when the chat opens again, and makes the files the chat's [player] plays.
- * Lives for the app process, on the main thread.
+ * Owns a recorded note once Send is pressed, as [ChatSender] owns a text: the chat may close at once, and the note
+ * still goes. The draft is deleted when it is sent or could not be. Also keeps which notes were played since the app
+ * started, so the unplayed dot does not come back when the chat opens again, and makes the files the chat's [player]
+ * plays. Lives for the app process, on the main thread.
  */
 @SingleIn(AppScope::class)
 @Inject
@@ -77,12 +77,13 @@ internal class ChatVoices(
      */
     suspend fun fileOf(content: ByteArray, durationMs: Long, firstMs: Long? = null): String? {
         val path = drafts.newPath()
-        val written = try {
-            notes.decode(content, path, durationMs, firstMs)
-        } catch (e: CancellationException) {
-            drafts.delete(path)
-            throw e
-        }
+        val written =
+            try {
+                notes.decode(content, path, durationMs, firstMs)
+            } catch (e: CancellationException) {
+                drafts.delete(path)
+                throw e
+            }
         if (!written) drafts.delete(path)
         return path.takeIf { written }
     }

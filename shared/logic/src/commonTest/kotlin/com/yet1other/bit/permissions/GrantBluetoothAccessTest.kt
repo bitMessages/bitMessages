@@ -6,25 +6,26 @@ import dev.brewkits.grant.GrantStatus
 import dev.brewkits.grant.ServiceStatus
 import dev.brewkits.grant.testing.FakeServiceManager
 import dev.brewkits.grant.testing.MultiGrantFakeManager
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
 
 class GrantBluetoothAccessTest {
     private val grants = MultiGrantFakeManager()
     private val services = FakeServiceManager()
 
-    private fun TestScope.access(needsLocationServices: Boolean = false) = GrantBluetoothAccess(
-        grants = grants,
-        services = services,
-        needsLocationServices = needsLocationServices,
-        scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler)),
-    )
+    private fun TestScope.access(needsLocationServices: Boolean = false) =
+        GrantBluetoothAccess(
+            grants = grants,
+            services = services,
+            needsLocationServices = needsLocationServices,
+            scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler)),
+        )
 
     private fun set(bluetooth: GrantStatus, advertise: GrantStatus = bluetooth) {
         grants.setStatus(AppGrant.BLUETOOTH, bluetooth)

@@ -14,7 +14,14 @@ class PreviewDeleteMessagesComponent(
 ) : DeleteMessagesComponent {
 
     override val model: Value<DeleteMessagesComponent.Model> =
-        MutableValue(DeleteMessagesComponent.Model(count, peer, forEveryoneOffered = forEveryone != null, forEveryone = forEveryone == true))
+        MutableValue(
+            DeleteMessagesComponent.Model(
+                count,
+                peer,
+                forEveryoneOffered = forEveryone != null,
+                forEveryone = forEveryone == true,
+            ),
+        )
 
     override fun onForEveryoneToggled() = Unit
 

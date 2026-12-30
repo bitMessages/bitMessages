@@ -22,23 +22,25 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * iPhone Duo, open: the window is 951 dp wide and the system keeps a column at its right edge. On two panes only the page
- * touches that edge; the list left the column's width empty at its own right side, 115 of its 380 dp.
+ * iPhone Duo, open: the window is 951 dp wide and the system keeps a column at its right edge. On two panes only the
+ * page touches that edge; the list left the column's width empty at its own right side, 115 of its 380 dp.
  */
 @OptIn(ExperimentalTestApi::class)
 class PaneInsetsTest {
 
     @Test
-    fun onTwoPanesTheListKeepsClearOfTheStartOnlyAndThePageOfTheEndOnly() = panes(ChildPanelsMode.DUAL, page = true) {
-        assertEquals(START to LIST_WIDTH, sides(LIST))
-        assertEquals(LIST_WIDTH to WIDTH - END, sides(PAGE))
-    }
+    fun onTwoPanesTheListKeepsClearOfTheStartOnlyAndThePageOfTheEndOnly() =
+        panes(ChildPanelsMode.DUAL, page = true) {
+            assertEquals(START to LIST_WIDTH, sides(LIST))
+            assertEquals(LIST_WIDTH to WIDTH - END, sides(PAGE))
+        }
 
     @Test
-    fun thePlaceholderIsInThePlaceOfThePage() = panes(ChildPanelsMode.DUAL, page = false) {
-        assertEquals(START to LIST_WIDTH, sides(LIST))
-        assertEquals(LIST_WIDTH to WIDTH - END, sides(PLACEHOLDER))
-    }
+    fun thePlaceholderIsInThePlaceOfThePage() =
+        panes(ChildPanelsMode.DUAL, page = false) {
+            assertEquals(START to LIST_WIDTH, sides(LIST))
+            assertEquals(LIST_WIDTH to WIDTH - END, sides(PLACEHOLDER))
+        }
 
     @Test
     fun onOnePaneTheListAndThePageKeepClearOfBothSides() {
@@ -48,13 +50,14 @@ class PaneInsetsTest {
 
     private fun panes(mode: ChildPanelsMode, page: Boolean, check: SkikoComposeUiTest.() -> Unit) =
         runSkikoComposeUiTest(size = Size(WIDTH, 670f), density = Density(1f)) {
-            val panels = MutableValue(
-                ChildPanels<Any, Any, Any, Any, Any, Any>(
-                    main = Child.Created("list", "list"),
-                    details = if (page) Child.Created("page", "page") else null,
-                    mode = mode,
-                ),
-            )
+            val panels =
+                MutableValue(
+                    ChildPanels<Any, Any, Any, Any, Any, Any>(
+                        main = Child.Created("list", "list"),
+                        details = if (page) Child.Created("page", "page") else null,
+                        mode = mode,
+                    ),
+                )
             setContent {
                 AppChildPanels(
                     panels = panels,

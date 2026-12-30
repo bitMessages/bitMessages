@@ -26,8 +26,8 @@ import kotlinx.coroutines.launch
 
 /**
  * One voice note, from the press of the mic to Send, Delete or leaving the screen. Created on the press: it starts
- * recording at once, so the first word is kept, and throws the recording away if the finger is up within
- * [HOLD_TICKS] (a tap is never a recording: [Output.TooShort]). [handsFree] (a screen reader, a keyboard): no finger holds it, so it
+ * recording at once, so the first word is kept, and throws the recording away if the finger is up within [HOLD_TICKS]
+ * (a tap is never a recording: [Output.TooShort]). [handsFree] (a screen reader, a keyboard): no finger holds it, so it
  * starts in [Phase.Locked], with Delete, Pause and Send from the first moment.
  *
  * Time is counted in 100 ms ticks of a coroutine, one level per tick, so tests run on virtual time. 60 s stops into
@@ -47,9 +47,10 @@ internal class DefaultVoiceRecorderComponent(
 ) : VoiceRecorderComponent, ComponentContext by componentContext {
 
     private val scope = coroutineScope()
-    private val state = MutableValue(
-        Model(if (handsFree) Phase.Locked else Phase.Holding, elapsedOf(0), emptyList(), false, false, 0f),
-    )
+    private val state =
+        MutableValue(
+            Model(if (handsFree) Phase.Locked else Phase.Holding, elapsedOf(0), emptyList(), false, false, 0f),
+        )
     override val model: Value<Model> = state
 
     /** Finished parts, oldest first. One file whenever the phase is [Phase.Review]. */
@@ -114,7 +115,8 @@ internal class DefaultVoiceRecorderComponent(
         when (state.value.phase) {
             Phase.Holding -> finish(Output.TooShort)
             Phase.Recording -> send()
-            Phase.Locked, Phase.Review -> Unit
+            Phase.Locked,
+            Phase.Review -> Unit
         }
     }
 
@@ -122,8 +124,10 @@ internal class DefaultVoiceRecorderComponent(
         if (holdingBeforeStart()) endedBeforeStart = true
         if (recording == null || joining != null) return
         when (state.value.phase) {
-            Phase.Holding, Phase.Recording -> discard()
-            Phase.Locked, Phase.Review -> Unit
+            Phase.Holding,
+            Phase.Recording -> discard()
+            Phase.Locked,
+            Phase.Review -> Unit
         }
     }
 
@@ -171,7 +175,8 @@ internal class DefaultVoiceRecorderComponent(
                 stopPlayback()
                 finish(Output.Sent(elapsedOf(ticks), levels.toList(), parts.single()))
             }
-            Phase.Holding, Phase.Recording -> Unit
+            Phase.Holding,
+            Phase.Recording -> Unit
         }
     }
 
@@ -237,12 +242,13 @@ internal class DefaultVoiceRecorderComponent(
             else -> {
                 val target = drafts.newPath()
                 joining = scope.launch {
-                    val joined = try {
-                        joiner.join(parts.toList(), target)
-                    } finally {
-                        // Delete or leaving the screen cancelled the join; the platform may still have written it.
-                        if (finished || destroyed) drafts.delete(target)
-                    }
+                    val joined =
+                        try {
+                            joiner.join(parts.toList(), target)
+                        } finally {
+                            // Delete or leaving the screen cancelled the join; the platform may still have written it.
+                            if (finished || destroyed) drafts.delete(target)
+                        }
                     joining = null
                     if (joined) {
                         parts.forEach(drafts::delete)
@@ -370,12 +376,13 @@ internal class DefaultVoiceRecorderComponent(
     }
 
     private fun render(phase: Phase) {
-        state.value = state.value.copy(
-            phase = phase,
-            elapsed = elapsedOf(ticks),
-            levels = levels.toList(),
-            nearLimit = ticks >= WARN_TICKS,
-        )
+        state.value =
+            state.value.copy(
+                phase = phase,
+                elapsed = elapsedOf(ticks),
+                levels = levels.toList(),
+                nearLimit = ticks >= WARN_TICKS,
+            )
     }
 
     private fun share(at: Long, duration: Long): Float = (at.toFloat() / duration.coerceAtLeast(1)).coerceIn(0f, 1f)
@@ -408,5 +415,14 @@ internal class DefaultVoiceRecorderComponentFactory(
         handsFree: Boolean,
         onOutput: (Output) -> Unit,
     ): VoiceRecorderComponent =
-        DefaultVoiceRecorderComponent(componentContext, recorder, player, joiner, microphone, drafts, handsFree, onOutput)
+        DefaultVoiceRecorderComponent(
+            componentContext,
+            recorder,
+            player,
+            joiner,
+            microphone,
+            drafts,
+            handsFree,
+            onOutput,
+        )
 }

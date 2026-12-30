@@ -6,8 +6,8 @@ import com.yet1other.bit.feature.groups.info.GroupInfoComponent.Member
 import com.yet1other.bit.feature.groups.info.GroupInfoComponent.Model
 import com.yet1other.bit.feature.groups.info.store.GroupInfoStore
 import com.yet1other.bit.feature.groups.person.PersonReach
-import kotlinx.datetime.TimeZone
 import kotlin.time.Instant
+import kotlinx.datetime.TimeZone
 
 internal fun GroupInfoStore.State.toModel(zone: TimeZone, now: Instant): Model {
     val summary = group?.summary
@@ -30,13 +30,16 @@ internal fun GroupInfoStore.State.toModel(zone: TimeZone, now: Instant): Model {
     )
 }
 
-private fun GroupMember.toRow(zone: TimeZone, now: Instant) = Member(
-    id = peer.id,
-    name = peer.name,
-    avatar = peer.avatar,
-    // Blocked wins, as in the profile.
-    verified = peer.verified && !peer.blocked,
-    blocked = peer.blocked,
-    creator = creator,
-    state = if (joined) Member.State.Joined(PersonReach.of(peer, reachable && !you, zone, now)) else Member.State.Invited(invitationArrived),
-)
+private fun GroupMember.toRow(zone: TimeZone, now: Instant) =
+    Member(
+        id = peer.id,
+        name = peer.name,
+        avatar = peer.avatar,
+        // Blocked wins, as in the profile.
+        verified = peer.verified && !peer.blocked,
+        blocked = peer.blocked,
+        creator = creator,
+        state =
+            if (joined) Member.State.Joined(PersonReach.of(peer, reachable && !you, zone, now))
+            else Member.State.Invited(invitationArrived),
+    )

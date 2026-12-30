@@ -1,8 +1,8 @@
 package com.yet1other.bit.data.peer
 
-import com.yet1other.bit.database.peer.PeerDao
 import com.yet1other.bit.data.time.STEADY_MS
 import com.yet1other.bit.data.time.steadySince
+import com.yet1other.bit.database.peer.PeerDao
 import com.yet1other.bit.database.setting.SettingDao
 import com.yet1other.bit.domain.peer.Peer
 import com.yet1other.bit.messaging.Messaging
@@ -11,9 +11,9 @@ import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.first
 
 /**
- * Strangers go (ADR-055 §7.6). Every session stores a peer and a chat, so without this everybody who was ever near would stay.
- * A peer goes with its chat [KEEP_MS] after it was last seen, when the user never touched that chat (`chat.touched`), it is not
- * [Messaging.connected], and it does not [staysForGood]. Who comes back later is new.
+ * Strangers go (ADR-055 §7.6). Every session stores a peer and a chat, so without this everybody who was ever near
+ * would stay. A peer goes with its chat [KEEP_MS] after it was last seen, when the user never touched that chat
+ * (`chat.touched`), it is not [Messaging.connected], and it does not [staysForGood]. Who comes back later is new.
  */
 @Inject
 internal class PeerRetention(
@@ -36,9 +36,11 @@ internal class PeerRetention(
     }
 
     /**
-     * After every jump of the clock ([steadySince]) nobody goes for 30 days: until then a `last_seen` from before says nothing. It counts the sweeps on a later day than the last one counted, so days on which the app never ran do not count. A clock that went back
-     * counts nothing; when it is more than [STEADY_MS] behind the last day counted, that day was wrong, and the wait starts anew.
-     * Only a clock that jumps ahead again and again, and never back, could end it early.
+     * After every jump of the clock ([steadySince]) nobody goes for 30 days: until then a `last_seen` from before says
+     * nothing. It counts the sweeps on a later day than the last one counted, so days on which the app never ran do not
+     * count. A clock that went back counts nothing; when it is more than [STEADY_MS] behind the last day counted, that
+     * day was wrong, and the wait starts anew. Only a clock that jumps ahead again and again, and never back, could end
+     * it early.
      */
     private suspend fun waits(nowMs: Long): Boolean {
         val stored = settings.value(WAIT_KEY).first() ?: return false
@@ -74,8 +76,8 @@ internal class PeerRetention(
 }
 
 /**
- * The peers that are never swept, whatever happened or did not happen in their chat: a key the user compared, a contact, and a
- * blocked peer, whose block would else end after 30 days. A handshake is not "verified": nearly everybody made one. Whoever adds
- * another mark of the user to [Peer] decides here too.
+ * The peers that are never swept, whatever happened or did not happen in their chat: a key the user compared, a
+ * contact, and a blocked peer, whose block would else end after 30 days. A handshake is not "verified": nearly
+ * everybody made one. Whoever adds another mark of the user to [Peer] decides here too.
  */
 internal fun Peer.staysForGood(): Boolean = verified || favorite || blocked

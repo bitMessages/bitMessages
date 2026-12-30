@@ -14,18 +14,19 @@ import kotlinx.coroutines.MainScope
  * manager. Re-read each time the app becomes active ([lifecycle] resumes), back from Settings or from the system
  * prompt. Main thread.
  *
- * Grant reports Bluetooth as granted on the simulator by default; that is turned off so the simulator asks and
- * answers as it did before Grant.
+ * Grant reports Bluetooth as granted on the simulator by default; that is turned off so the simulator asks and answers
+ * as it did before Grant.
  */
 fun nativeBluetoothAccess(lifecycle: Lifecycle): BluetoothAccess {
     GrantBluetooth.initialize()
     SimulatorDetector.mockSimulatorGranted = false
-    val access = GrantBluetoothAccess(
-        grants = GrantFactory.create(null),
-        services = ServiceFactory.createServiceManager(),
-        needsLocationServices = false,
-        scope = MainScope(),
-    )
+    val access =
+        GrantBluetoothAccess(
+            grants = GrantFactory.create(null),
+            services = ServiceFactory.createServiceManager(),
+            needsLocationServices = false,
+            scope = MainScope(),
+        )
     lifecycle.doOnResume(block = access::refresh)
     return access
 }

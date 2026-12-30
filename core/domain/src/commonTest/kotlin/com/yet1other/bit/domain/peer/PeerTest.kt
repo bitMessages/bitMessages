@@ -21,16 +21,17 @@ class PeerTest {
 
     @Test
     fun printingAPeerTellsNothingAboutThem() {
-        val peer = Peer(
-            id = PeerId(0x3F2A_1234_5678_9ABCL),
-            nickname = "Alex",
-            avatar = Avatar.Letter(0),
-            verified = false,
-            favorite = false,
-            blocked = false,
-            lastSeen = null,
-            known = false,
-        )
+        val peer =
+            Peer(
+                id = PeerId(0x3F2A_1234_5678_9ABCL),
+                nickname = "Alex",
+                avatar = Avatar.Letter(0),
+                verified = false,
+                favorite = false,
+                blocked = false,
+                lastSeen = null,
+                known = false,
+            )
         val printed = "$peer ${peer.id}"
         assertFalse("Alex" in printed)
         assertFalse("3F2A" in printed)

@@ -4,7 +4,10 @@ import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.feature.groups.info.GroupInfoComponent.Member
 
-/** What a tap on a member opens: who they are, what a tap on an author in a chat offers, and Remove for the creator of the group. */
+/**
+ * What a tap on a member opens: who they are, what a tap on an author in a chat offers, and Remove for the creator of
+ * the group.
+ */
 interface MemberSheetComponent {
     val model: Value<Model>
 
@@ -18,7 +21,9 @@ interface MemberSheetComponent {
     enum class Item {
         /** Not for somebody who has not joined: the invitation is what they have to answer first. */
         MessagePrivately,
-        ViewProfile, Block, Unblock,
+        ViewProfile,
+        Block,
+        Unblock,
 
         /** "Remove from group". */
         Remove,
@@ -29,10 +34,15 @@ interface MemberSheetComponent {
 
     sealed interface Output {
         data class ItemClicked(val item: Item) : Output
+
         data object Dismissed : Output
     }
 
     fun interface Factory {
-        operator fun invoke(componentContext: ComponentContext, model: Model, onOutput: (Output) -> Unit): MemberSheetComponent
+        operator fun invoke(
+            componentContext: ComponentContext,
+            model: Model,
+            onOutput: (Output) -> Unit,
+        ): MemberSheetComponent
     }
 }

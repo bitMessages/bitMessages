@@ -44,27 +44,27 @@ import androidx.compose.ui.unit.dp
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
 import com.yet1other.bit.feature.chat.sheet.reactions.PreviewReactionsComponent
 import com.yet1other.bit.feature.chat.sheet.reactions.ReactionsComponent
+import com.yet1other.bit.resources.*
 import com.yet1other.bit.resources.AppTheme
 import com.yet1other.bit.resources.AppTokens
 import com.yet1other.bit.resources.Res
-import com.yet1other.bit.resources.*
 import com.yet1other.bit.ui.common.AppModalBottomSheet
 import com.yet1other.bit.ui.common.AvatarSize
 import com.yet1other.bit.ui.common.PeerAvatar
 import com.yet1other.bit.ui.common.PeerNameLine
 import com.yet1other.bit.ui.common.focusRing
 import com.yet1other.bit.ui.common.peerNameSpoken
+import com.yet1other.bit.ui.common.peerNameText
 import com.yet1other.bit.ui.screens.chat.sheet.SheetQuote
 import com.yet1other.bit.ui.screens.chat.sheet.sheetButtonShapes
-import com.yet1other.bit.ui.common.peerNameText
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Who reacted (Reactions-more, Chat.dc.html "reaction-sheet"): "7 reactions", the quoted message, then a row per
- * person (you first) with their emoji as chips. Your chips are secondary-container with a close icon and remove that
- * reaction; the peer's are outlined and read-only. "Add reaction" opens the emoji picker.
+ * Who reacted (Reactions-more, Chat.dc.html "reaction-sheet"): "7 reactions", the quoted message, then a row per person
+ * (you first) with their emoji as chips. Your chips are secondary-container with a close icon and remove that reaction;
+ * the peer's are outlined and read-only. "Add reaction" opens the emoji picker.
  *
  * Screen readers hear each chip's emoji as the platform names it; the Model carries no emoji names here.
  */
@@ -96,7 +96,8 @@ private fun ReactionsBody(component: ReactionsComponent) {
                 onClick = component::onAddClicked,
                 shapes = sheetButtonShapes(),
                 modifier = Modifier.heightIn(min = ButtonDefaults.MediumContainerHeight),
-                contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MediumContainerHeight, hasStartIcon = true),
+                contentPadding =
+                    ButtonDefaults.contentPaddingFor(ButtonDefaults.MediumContainerHeight, hasStartIcon = true),
             ) {
                 Icon(
                     painter = painterResource(Res.drawable.ic_add_reaction),
@@ -122,18 +123,19 @@ private fun ReactionRow(row: ReactionsComponent.Row, onRemove: (String) -> Unit)
     val spoken = peer?.let { peerNameSpoken(it) } ?: you
     val groupLabel = pluralStringResource(Res.plurals.chatsheet_reactions_row, row.emoji.size, spoken, row.emoji.size)
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 72.dp)
-            .semantics { contentDescription = groupLabel }
-            .padding(horizontal = 24.dp, vertical = 12.dp),
+        modifier =
+            Modifier.fillMaxWidth()
+                .heightIn(min = 72.dp)
+                .semantics { contentDescription = groupLabel }
+                .padding(horizontal = 24.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.Top,
     ) {
         PeerAvatar(row.avatar, row.initial, row.colorIndex, AvatarSize.Medium)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(Modifier.padding(top = 8.dp).clearAndSetSemantics { }) {
-                if (peer != null) PeerNameLine(peer, MaterialTheme.typography.bodyLarge) else Text(you, style = MaterialTheme.typography.bodyLarge)
+            Box(Modifier.padding(top = 8.dp).clearAndSetSemantics {}) {
+                if (peer != null) PeerNameLine(peer, MaterialTheme.typography.bodyLarge)
+                else Text(you, style = MaterialTheme.typography.bodyLarge)
             }
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -143,7 +145,10 @@ private fun ReactionRow(row: ReactionsComponent.Row, onRemove: (String) -> Unit)
                     if (row.mine) {
                         MyChip(emoji = emoji, onClick = { onRemove(emoji) })
                     } else {
-                        PeerChip(emoji = emoji, label = stringResource(Res.string.chatsheet_reactions_peer, name, emoji))
+                        PeerChip(
+                            emoji = emoji,
+                            label = stringResource(Res.string.chatsheet_reactions_peer, name, emoji),
+                        )
                     }
                 }
             }
@@ -164,29 +169,29 @@ private fun MyChip(emoji: String, onClick: () -> Unit) {
     val label = stringResource(Res.string.chatsheet_reactions_yours, emoji)
     val remove = stringResource(Res.string.chatsheet_reactions_remove)
     Box(
-        modifier = Modifier
-            .heightIn(min = AppTokens.Size.touchTarget)
-            .clickable(
-                interactionSource = interactions,
-                indication = null,
-                onClickLabel = remove,
-                role = Role.Button,
-                onClick = onClick,
-            )
-            .clearAndSetSemantics {
-                contentDescription = label
-                role = Role.Button
-            },
+        modifier =
+            Modifier.heightIn(min = AppTokens.Size.touchTarget)
+                .clickable(
+                    interactionSource = interactions,
+                    indication = null,
+                    onClickLabel = remove,
+                    role = Role.Button,
+                    onClick = onClick,
+                )
+                .clearAndSetSemantics {
+                    contentDescription = label
+                    role = Role.Button
+                },
         contentAlignment = Alignment.Center,
     ) {
         Row(
-            modifier = Modifier
-                .heightIn(min = 32.dp)
-                .focusRing(focused, shape, colors.primary)
-                .clip(shape)
-                .background(colors.secondaryContainer)
-                .indication(interactions, ripple())
-                .padding(start = 10.dp, end = 6.dp),
+            modifier =
+                Modifier.heightIn(min = 32.dp)
+                    .focusRing(focused, shape, colors.primary)
+                    .clip(shape)
+                    .background(colors.secondaryContainer)
+                    .indication(interactions, ripple())
+                    .padding(start = 10.dp, end = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -206,18 +211,19 @@ private fun MyChip(emoji: String, onClick: () -> Unit) {
 private fun PeerChip(emoji: String, label: String) {
     val shape = RoundedCornerShape(AppTokens.Corner.small)
     Box(
-        modifier = Modifier
-            .heightIn(min = AppTokens.Size.touchTarget)
-            .clearAndSetSemantics { contentDescription = label },
+        modifier =
+            Modifier.heightIn(min = AppTokens.Size.touchTarget).clearAndSetSemantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
         Box(
-            modifier = Modifier
-                .heightIn(min = 32.dp)
-                .border(BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), shape)
-                .padding(horizontal = 10.dp),
+            modifier =
+                Modifier.heightIn(min = 32.dp)
+                    .border(BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), shape)
+                    .padding(horizontal = 10.dp),
             contentAlignment = Alignment.Center,
-        ) { ChipEmoji(emoji) }
+        ) {
+            ChipEmoji(emoji)
+        }
     }
 }
 
@@ -244,7 +250,8 @@ private fun ReactionsLightPreview() = ReactionsPreviewFrame(dark = false, compon
 
 @Preview
 @Composable
-private fun ReactionsDarkPreview() = ReactionsPreviewFrame(
-    dark = true,
-    component = PreviewReactionsComponent(mine = listOf("🙏", "🔥"), peer = listOf("🙏", "❤️")),
-)
+private fun ReactionsDarkPreview() =
+    ReactionsPreviewFrame(
+        dark = true,
+        component = PreviewReactionsComponent(mine = listOf("🙏", "🔥"), peer = listOf("🙏", "❤️")),
+    )

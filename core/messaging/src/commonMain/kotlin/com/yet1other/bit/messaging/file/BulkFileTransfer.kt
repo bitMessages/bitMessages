@@ -26,8 +26,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
- * The chunks of files on the Bulk channel: [TransferReducer] in an [ActorStateOwner], and one worker each for what is sent, what goes to the disk and
- * what goes to the rows. [scope] runs one coroutine at a time.
+ * The chunks of files on the Bulk channel: [TransferReducer] in an [ActorStateOwner], and one worker each for what is
+ * sent, what goes to the disk and what goes to the rows. [scope] runs one coroutine at a time.
  */
 internal class BulkFileTransfer(
     private val scope: CoroutineScope,
@@ -39,7 +39,9 @@ internal class BulkFileTransfer(
     private val clock: MonotonicClock,
 ) : FileTransfer {
 
-    /** What [FileOffers] says, in order. Bound: one per change of a file by the user or a peer; each is taken at once. */
+    /**
+     * What [FileOffers] says, in order. Bound: one per change of a file by the user or a peer; each is taken at once.
+     */
     private val orders = Channel<TransferEvent>(Channel.UNLIMITED)
 
     /** Never full: one per link, and a link counts as filling until its worker is done. */
@@ -48,7 +50,10 @@ internal class BulkFileTransfer(
     /** Bound: [TransferReducer.MAX_WAITING_CHUNKS] and one opening for each file. */
     private val disk = Channel<TransferEffect>(Channel.UNLIMITED)
 
-    /** Bound: one per 16 KiB of a file, one when it cannot be read, and the asks, which come at a growing distance or after a chunk that came. */
+    /**
+     * Bound: one per 16 KiB of a file, one when it cannot be read, and the asks, which come at a growing distance or
+     * after a chunk that came.
+     */
     private val rows = Channel<TransferEffect>(Channel.UNLIMITED)
 
     private val mutableMoving = MutableStateFlow<Set<MessageId>>(emptySet())
@@ -56,7 +61,8 @@ internal class BulkFileTransfer(
 
     private val owner = ActorStateOwner(scope, TransferState(), TransferReducer(), interpret = ::interpret)
 
-    val counters: TransferCounters get() = owner.state.value.counters
+    val counters: TransferCounters
+        get() = owner.state.value.counters
 
     /** [peers]: the own Ready links of peers that have a session and take files. */
     fun start(peers: Flow<Map<PeerId, LinkId>>) {
@@ -71,17 +77,22 @@ internal class BulkFileTransfer(
         scope.launch { links.bulk.collect(::came) }
         scope.launch { owner.state.map { it.moving }.collect { mutableMoving.value = it } }
         scope.launch {
-            owner.state.map { it.busy }.distinctUntilChanged().collectLatest { busy ->
-                while (busy) {
-                    delay(TICK_MS)
-                    owner.offer(TransferEvent.Tick(clock.nowMs()))
+            owner.state
+                .map { it.busy }
+                .distinctUntilChanged()
+                .collectLatest { busy ->
+                    while (busy) {
+                        delay(TICK_MS)
+                        owner.offer(TransferEvent.Tick(clock.nowMs()))
+                    }
                 }
-            }
         }
     }
 
     override fun send(job: FileJob) = order(TransferEvent.Send(job))
+
     override fun receive(job: FileJob) = order(TransferEvent.Receive(job))
+
     override fun stop(id: MessageId) = order(TransferEvent.Stop(id, clock.nowMs()))
 
     private fun order(event: TransferEvent) {
@@ -98,8 +109,13 @@ internal class BulkFileTransfer(
             is TransferEffect.Fill -> fills.trySend(effect)
             // False: the link has ended, and its end is on the way here.
             is TransferEffect.Grant -> links.grantBulk(effect.link, effect.bytes)
-            is TransferEffect.Open, is TransferEffect.Write, is TransferEffect.Close -> disk.trySend(effect)
-            is TransferEffect.Store, is TransferEffect.Ask, is TransferEffect.Check, is TransferEffect.GiveUp -> rows.trySend(effect)
+            is TransferEffect.Open,
+            is TransferEffect.Write,
+            is TransferEffect.Close -> disk.trySend(effect)
+            is TransferEffect.Store,
+            is TransferEffect.Ask,
+            is TransferEffect.Check,
+            is TransferEffect.GiveUp -> rows.trySend(effect)
         }
     }
 
@@ -108,14 +124,19 @@ internal class BulkFileTransfer(
         val size = frame.bytes.size
         fun refused(why: TransferEvent.Refused.Why) = TransferEvent.Refused(frame.link, size, why, clock.nowMs())
         val chunk = FileChunk.decode(frame.bytes) ?: return submit(refused(TransferEvent.Refused.Why.Malformed))
-        val job = owner.state.value.receiving.firstOrNull { it.fileId == chunk.fileId }?.job ?: return submit(refused(TransferEvent.Refused.Why.Unwanted))
+        val job =
+            owner.state.value.receiving.firstOrNull { it.fileId == chunk.fileId }?.job
+                ?: return submit(refused(TransferEvent.Refused.Why.Unwanted))
         val clear = chunk.open(job.key) ?: return submit(refused(TransferEvent.Refused.Why.NotOpened))
         submit(TransferEvent.Came(frame.link, job, chunk.index, clear, size, clock.nowMs()))
     }
 
     private val sealer = ChunkSealer()
 
-    /** The last piece read, of [pieceOf] from [pieceAt] on: a block of the store is opened as a whole, and holds several chunks. */
+    /**
+     * The last piece read, of [pieceOf] from [pieceAt] on: a block of the store is opened as a whole, and holds several
+     * chunks.
+     */
     private var piece = ByteArray(0)
     private var pieceAt = 0L
     private var pieceOf: FileJob? = null
@@ -132,7 +153,10 @@ internal class BulkFileTransfer(
                     submit(TransferEvent.Unreadable(job))
                     break
                 }
-                val gone = { owner.offer(TransferEvent.Gone(fill.link, job.id, fill.run, index, clock.nowMs())); Unit }
+                val gone = {
+                    owner.offer(TransferEvent.Gone(fill.link, job.id, fill.run, index, clock.nowMs()))
+                    Unit
+                }
                 if (links.sendBulk(fill.link, sealer.frame(job.key, index, chunk), gone) != BulkSendResult.Queued) break
                 next++
             }

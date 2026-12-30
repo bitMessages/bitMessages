@@ -9,8 +9,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.datetime.LocalDate
 
 /**
- * The page Blocked people (ADR-060): each peer with the day of the block and Unblock, or "Nobody is blocked." Somebody unblocked leaves
- * the list, and [notices] offers Undo.
+ * The page Blocked people (ADR-060): each peer with the day of the block and Unblock, or "Nobody is blocked." Somebody
+ * unblocked leaves the list, and [notices] offers Undo.
  */
 interface BlockedPeersComponent {
     /** The newest block first. */

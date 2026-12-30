@@ -45,6 +45,15 @@ import com.yet1other.bit.feature.tab.chats.sheet.network.PreviewNetworkSheetComp
 import com.yet1other.bit.feature.tab.chats.sheet.newchat.NewChatComponent
 import com.yet1other.bit.feature.tab.chats.sheet.newchat.PreviewNewChatComponent
 import com.yet1other.bit.feature.tab.chats.store.ChatsStoreFactory
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -55,87 +64,109 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertIs
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
-import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ChatsComponentTest {
 
     private val at = Instant.parse("2026-11-27T18:00:00Z")
-    private val chats = MutableStateFlow(
-        listOf(
-            ChatSummary(ChatId(1), "AAAA", nearby = true, lastMessage = null, lastActivity = at),
-            ChatSummary(ChatId(2), "BBBB", nearby = true, lastMessage = null, lastActivity = at),
-        ),
-    )
+    private val chats =
+        MutableStateFlow(
+            listOf(
+                ChatSummary(ChatId(1), "AAAA", nearby = true, lastMessage = null, lastActivity = at),
+                ChatSummary(ChatId(2), "BBBB", nearby = true, lastMessage = null, lastActivity = at),
+            ),
+        )
     private val pinned = mutableListOf<Pair<Set<ChatId>, Boolean>>()
     private val archived = mutableListOf<Pair<Set<ChatId>, Boolean>>()
     private val muted = mutableListOf<Pair<Set<ChatId>, Boolean>>()
 
-    private val repository = object : ChatRepository {
-        override fun chats(): Flow<List<ChatSummary>> = chats
-        override fun chat(id: ChatId): Flow<ChatHeader?> = emptyFlow()
-        override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?) = SendResult.Committed
-        override suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>) = SetReactionsResult.Committed
-        override suspend fun deleteMessages(chat: ChatId, keys: List<MessageKey>, forEveryone: Boolean) = DeleteMessagesResult.Committed(0)
-        override suspend fun setTyping(chat: ChatId, typing: Boolean) = Unit
-        override suspend fun setPinned(chats: Set<ChatId>, on: Boolean) {
-            pinned += chats to on
-        }
-        override suspend fun setArchived(chats: Set<ChatId>, on: Boolean) {
-            archived += chats to on
-            this@ChatsComponentTest.chats.value =
-                this@ChatsComponentTest.chats.value.map { if (it.id in chats) it.copy(archived = on, pinned = false) else it }
-        }
-        override suspend fun setMuted(chats: Set<ChatId>, on: Boolean) {
-            muted += chats to on
-            this@ChatsComponentTest.chats.value =
-                this@ChatsComponentTest.chats.value.map { if (it.id in chats) it.copy(muted = on) else it }
-        }
-        override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = null
-    }
+    private val repository =
+        object : ChatRepository {
+            override fun chats(): Flow<List<ChatSummary>> = chats
 
-    private val bluetooth = object : BluetoothAccess {
-        override val permission = MutableStateFlow(BluetoothPermission.Granted)
-        override suspend fun request() = BluetoothPermission.Granted
-        override fun openSettings() = Unit
-        override fun openLocationSettings() = Unit
-    }
+            override fun chat(id: ChatId): Flow<ChatHeader?> = emptyFlow()
 
-    private val live = object : LiveAreaRepository {
-        override val area: Flow<LiveArea> = MutableStateFlow(LiveArea(inArea = 0, bluetoothOn = true))
-        override suspend fun chat() = ChatId(77)
-    }
+            override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?) = SendResult.Committed
+
+            override suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>) =
+                SetReactionsResult.Committed
+
+            override suspend fun deleteMessages(chat: ChatId, keys: List<MessageKey>, forEveryone: Boolean) =
+                DeleteMessagesResult.Committed(0)
+
+            override suspend fun setTyping(chat: ChatId, typing: Boolean) = Unit
+
+            override suspend fun setPinned(chats: Set<ChatId>, on: Boolean) {
+                pinned += chats to on
+            }
+
+            override suspend fun setArchived(chats: Set<ChatId>, on: Boolean) {
+                archived += chats to on
+                this@ChatsComponentTest.chats.value =
+                    this@ChatsComponentTest.chats.value.map {
+                        if (it.id in chats) it.copy(archived = on, pinned = false) else it
+                    }
+            }
+
+            override suspend fun setMuted(chats: Set<ChatId>, on: Boolean) {
+                muted += chats to on
+                this@ChatsComponentTest.chats.value =
+                    this@ChatsComponentTest.chats.value.map { if (it.id in chats) it.copy(muted = on) else it }
+            }
+
+            override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = null
+        }
+
+    private val bluetooth =
+        object : BluetoothAccess {
+            override val permission = MutableStateFlow(BluetoothPermission.Granted)
+
+            override suspend fun request() = BluetoothPermission.Granted
+
+            override fun openSettings() = Unit
+
+            override fun openLocationSettings() = Unit
+        }
+
+    private val live =
+        object : LiveAreaRepository {
+            override val area: Flow<LiveArea> = MutableStateFlow(LiveArea(inArea = 0, bluetoothOn = true))
+
+            override suspend fun chat() = ChatId(77)
+        }
 
     private val eraseSaved = MutableStateFlow(true)
-    private val saved = object : SavedMessagesRepository {
-        override suspend fun chat() = ChatId(99)
-        override val summary: Flow<SavedSummary> = emptyFlow()
-        override suspend fun save(items: List<SavedItem>) = true
-        override val eraseOnWipe: Flow<Boolean> = eraseSaved
-        override suspend fun setEraseOnWipe(erase: Boolean) = Unit
-    }
+    private val saved =
+        object : SavedMessagesRepository {
+            override suspend fun chat() = ChatId(99)
+
+            override val summary: Flow<SavedSummary> = emptyFlow()
+
+            override suspend fun save(items: List<SavedItem>) = true
+
+            override val eraseOnWipe: Flow<Boolean> = eraseSaved
+
+            override suspend fun setEraseOnWipe(erase: Boolean) = Unit
+        }
 
     private val networkSheet = NetworkSheetComponent.Factory { _, _, _ -> PreviewNetworkSheetComponent() }
     /** As `DefaultWipeService`, whose own tests cover the time: here a test moves the seconds itself. */
-    private val wipe = object : WipeService {
-        override val state = MutableStateFlow<WipeState>(WipeState.Idle)
-        override fun holdStarted() = error("the hold is C11's")
-        override fun holdReleased() = error("the hold is C11's")
-        override fun countdownStarted() {
-            if (state.value == WipeState.Idle) state.value = WipeState.CountingDown(WipeService.COUNTDOWN_SECONDS)
+    private val wipe =
+        object : WipeService {
+            override val state = MutableStateFlow<WipeState>(WipeState.Idle)
+
+            override fun holdStarted() = error("the hold is C11's")
+
+            override fun holdReleased() = error("the hold is C11's")
+
+            override fun countdownStarted() {
+                if (state.value == WipeState.Idle) state.value = WipeState.CountingDown(WipeService.COUNTDOWN_SECONDS)
+            }
+
+            override fun countdownCancelled() {
+                if (state.value is WipeState.CountingDown) state.value = WipeState.Idle
+            }
         }
-        override fun countdownCancelled() {
-            if (state.value is WipeState.CountingDown) state.value = WipeState.Idle
-        }
-    }
     private val lifecycle = LifecycleRegistry()
     private val back = BackDispatcher()
     private val outputs = mutableListOf<Output>()
@@ -157,11 +188,17 @@ class ChatsComponentTest {
         ChatsComponentFactory(
             ChatsStoreFactory(DefaultStoreFactory(), repository, bluetooth, live, saved, drafts),
             networkSheet,
-            { _, bluetooth, onOutput -> newChatBluetooth = bluetooth; newChatOutput = onOutput; PreviewNewChatComponent() },
+            { _, bluetooth, onOutput ->
+                newChatBluetooth = bluetooth
+                newChatOutput = onOutput
+                PreviewNewChatComponent()
+            },
             DefaultArchiveComponentFactory(ArchiveStoreFactory(DefaultStoreFactory(), repository, drafts)),
             wipe,
             saved,
-        )(DefaultComponentContext(lifecycle, backHandler = back)) { outputs += it }
+        )(DefaultComponentContext(lifecycle, backHandler = back)) {
+            outputs += it
+        }
 
     @AfterTest
     fun tearDown() {
@@ -212,13 +249,23 @@ class ChatsComponentTest {
         component.onChatClicked(ChatId(3))
         chats.value = chats.value.map { if (it.id == ChatId(3)) it.copy(archived = true) else it }
         component.onArchivedClicked()
-        assertIs<ChatsComponent.Page.Archive>(component.pageSlot.value.child?.instance).component.onChatClicked(ChatId(3))
+        assertIs<ChatsComponent.Page.Archive>(component.pageSlot.value.child?.instance)
+            .component
+            .onChatClicked(ChatId(3))
         assertEquals(List<Output>(2) { Output.OpenChat(ChatId(3), invited = true) }, outputs)
     }
 
     @Test
     fun theQuestionBeforeLeavingIsTheParents() {
-        chats.value += ChatSummary(ChatId(3), "", nearby = false, lastMessage = null, lastActivity = at, group = GroupSummary("Camp B", 1, 0, 0, GroupMembership.Member, avatar = Avatar.Letter(3)))
+        chats.value +=
+            ChatSummary(
+                ChatId(3),
+                "",
+                nearby = false,
+                lastMessage = null,
+                lastActivity = at,
+                group = GroupSummary("Camp B", 1, 0, 0, GroupMembership.Member, avatar = Avatar.Letter(3)),
+            )
         component.onChatAction(ChatId(3), ChatAction.Leave)
         component.onChatLongClicked(ChatId(3))
         component.onSelectionAction(ChatAction.Leave)

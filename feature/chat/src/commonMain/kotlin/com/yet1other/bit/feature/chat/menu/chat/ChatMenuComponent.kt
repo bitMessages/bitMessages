@@ -67,8 +67,8 @@ interface ChatMenuComponent {
 
     fun interface Factory {
         /**
-         * [can] decides View profile, Search, Mute and Clear history; [muted] shows Unmute in place of Mute; [peer] Block or Unblock, null:
-         * neither; [membership] Group info and Leave, or Delete chat, null: it is no group.
+         * [can] decides View profile, Search, Mute and Clear history; [muted] shows Unmute in place of Mute; [peer]
+         * Block or Unblock, null: neither; [membership] Group info and Leave, or Delete chat, null: it is no group.
          */
         operator fun invoke(
             componentContext: ComponentContext,

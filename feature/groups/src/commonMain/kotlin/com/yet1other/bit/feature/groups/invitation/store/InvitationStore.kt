@@ -7,6 +7,7 @@ internal interface InvitationStore : Store<InvitationStore.Intent, InvitationSto
 
     sealed interface Intent {
         data object Join : Intent
+
         data object Decline : Intent
     }
 
@@ -19,7 +20,9 @@ internal interface InvitationStore : Store<InvitationStore.Intent, InvitationSto
 
     sealed interface Label {
         data object Joined : Label
+
         data object Declined : Label
+
         data object NotSaved : Label
     }
 
@@ -29,7 +32,9 @@ internal interface InvitationStore : Store<InvitationStore.Intent, InvitationSto
 
     sealed interface Msg {
         data class Loaded(val group: Group) : Msg
+
         data class Answering(val on: Boolean) : Msg
+
         data object TakenBack : Msg
     }
 }

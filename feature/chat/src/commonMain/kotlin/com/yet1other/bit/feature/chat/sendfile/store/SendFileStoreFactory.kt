@@ -28,7 +28,8 @@ internal class SendFileStoreFactory(
 ) {
     /** Not kept in the state: [picked] is good for one reading, at once. */
     fun create(chat: ChatId, picked: PickedFile, replyTo: MessageKey?): SendFileStore =
-        object : SendFileStore,
+        object :
+            SendFileStore,
             Store<SendFileStore.Intent, SendFileStore.State, SendFileStore.Label> by storeFactory.create(
                 name = "SendFileStore",
                 initialState = SendFileStore.State(),
@@ -41,7 +42,14 @@ internal class SendFileStoreFactory(
         private val chat: ChatId,
         private val picked: PickedFile,
         private val replyTo: MessageKey?,
-    ) : CoroutineExecutor<SendFileStore.Intent, SendFileStore.Action, SendFileStore.State, SendFileStore.Msg, SendFileStore.Label>() {
+    ) :
+        CoroutineExecutor<
+            SendFileStore.Intent,
+            SendFileStore.Action,
+            SendFileStore.State,
+            SendFileStore.Msg,
+            SendFileStore.Label,
+        >() {
 
         /** The copy that goes; null until it is whole. Deleted with the page, or after the Send that still reads it. */
         private var copy: String? = null
@@ -58,13 +66,14 @@ internal class SendFileStoreFactory(
             var whole = false
             try {
                 return when (val result = withContext(dispatchers.io) { picked.copyTo(path) }) {
-                    is FileCopy.Done -> if (result.size > 0) {
-                        whole = true
-                        copy = path
-                        SendFileStore.Read.Ready(result.name?.let(FileName::clean) ?: NAMELESS, result.size)
-                    } else {
-                        SendFileStore.Read.Unreadable
-                    }
+                    is FileCopy.Done ->
+                        if (result.size > 0) {
+                            whole = true
+                            copy = path
+                            SendFileStore.Read.Ready(result.name?.let(FileName::clean) ?: NAMELESS, result.size)
+                        } else {
+                            SendFileStore.Read.Unreadable
+                        }
                     FileCopy.TooLarge -> SendFileStore.Read.TooLarge
                     FileCopy.Unreadable -> SendFileStore.Read.Unreadable
                 }
@@ -81,7 +90,8 @@ internal class SendFileStoreFactory(
 
         override fun executeIntent(intent: SendFileStore.Intent) {
             when (intent) {
-                is SendFileStore.Intent.ChangeCaption -> if (!state().sending) dispatch(SendFileStore.Msg.CaptionChanged(intent.caption))
+                is SendFileStore.Intent.ChangeCaption ->
+                    if (!state().sending) dispatch(SendFileStore.Msg.CaptionChanged(intent.caption))
                 SendFileStore.Intent.Send -> send()
             }
         }
@@ -96,8 +106,12 @@ internal class SendFileStoreFactory(
             scope.launch {
                 when (storing.await()) {
                     // OutOfArea is the Live area's, which takes no files; it is stored there.
-                    SendResult.Committed, SendResult.OutOfArea -> publish(SendFileStore.Label.Sent)
-                    SendResult.Invalid, SendResult.NoSuchChat, SendResult.NotAllowed, null -> dispatch(SendFileStore.Msg.NotSent)
+                    SendResult.Committed,
+                    SendResult.OutOfArea -> publish(SendFileStore.Label.Sent)
+                    SendResult.Invalid,
+                    SendResult.NoSuchChat,
+                    SendResult.NotAllowed,
+                    null -> dispatch(SendFileStore.Msg.NotSent)
                 }
             }
         }

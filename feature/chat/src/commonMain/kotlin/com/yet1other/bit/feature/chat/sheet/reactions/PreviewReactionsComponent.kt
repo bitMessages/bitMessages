@@ -9,8 +9,8 @@ import com.yet1other.bit.feature.chat.sheet.reactions.ReactionsComponent.Output
 import com.yet1other.bit.feature.chat.sheet.reactions.ReactionsComponent.Row
 
 /**
- * For Compose previews and UI tests: the design's "reaction-sheet" (you 6, Sam 1 on "Battery at 40%…"). Removing
- * one of yours updates the rows and reports [Output.Removed].
+ * For Compose previews and UI tests: the design's "reaction-sheet" (you 6, Sam 1 on "Battery at 40%…"). Removing one of
+ * yours updates the rows and reports [Output.Removed].
  */
 class PreviewReactionsComponent(
     mine: List<String> = listOf("🙏", "🔥", "😂", "❤️", "🎉", "👀"),
@@ -36,13 +36,30 @@ class PreviewReactionsComponent(
 
     override fun onDismissed() = onOutput(Output.Dismissed)
 
-    private fun modelOf() = ReactionsComponent.Model(
-        count = mine.size + peer.size,
-        body = body,
-        rows = listOfNotNull(
-            Row(mine = true, name = null, initial = "R", colorIndex = 4, avatar = Avatar.Shape(index = 3, color = 9), emoji = mine).takeIf { mine.isNotEmpty() },
-            Row(mine = false, name = PeerName("Sam K.", "7C41"), initial = "S", colorIndex = 5, avatar = Avatar.Emoji(index = 5, color = 13), emoji = peer)
-                .takeIf { peer.isNotEmpty() },
-        ),
-    )
+    private fun modelOf() =
+        ReactionsComponent.Model(
+            count = mine.size + peer.size,
+            body = body,
+            rows =
+                listOfNotNull(
+                    Row(
+                            mine = true,
+                            name = null,
+                            initial = "R",
+                            colorIndex = 4,
+                            avatar = Avatar.Shape(index = 3, color = 9),
+                            emoji = mine,
+                        )
+                        .takeIf { mine.isNotEmpty() },
+                    Row(
+                            mine = false,
+                            name = PeerName("Sam K.", "7C41"),
+                            initial = "S",
+                            colorIndex = 5,
+                            avatar = Avatar.Emoji(index = 5, color = 13),
+                            emoji = peer,
+                        )
+                        .takeIf { peer.isNotEmpty() },
+                ),
+        )
 }

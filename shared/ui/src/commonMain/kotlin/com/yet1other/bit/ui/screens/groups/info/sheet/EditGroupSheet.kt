@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -64,23 +63,36 @@ private fun Form(component: EditGroupComponent) {
             title = title,
             buttonLabel = stringResource(Res.string.avatar_close_label),
             onButtonClick = component::onCloseClicked,
-            end = { TextButton(component::onSaveClicked, ButtonDefaults.shapes()) { Text(stringResource(Res.string.groups_save)) } },
+            end = {
+                TextButton(component::onSaveClicked, ButtonDefaults.shapes()) {
+                    Text(stringResource(Res.string.groups_save))
+                }
+            },
         )
         Column(
-            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
+            modifier =
+                Modifier.fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            GroupAvatarEdit(model.name, model.avatar, component::onAvatarClicked, Modifier.align(Alignment.CenterHorizontally))
+            GroupAvatarEdit(
+                model.name,
+                model.avatar,
+                component::onAvatarClicked,
+                Modifier.align(Alignment.CenterHorizontally),
+            )
             GroupNameField(
                 name = model.name,
                 onNameChange = component::onNameChanged,
-                help = stringResource(
-                    when (model.hint) {
-                        Hint.Usual -> Res.string.groups_edit_help
-                        Hint.Missing -> Res.string.groups_name_missing
-                        Hint.Longest -> Res.string.groups_name_longest
-                    },
-                ),
+                help =
+                    stringResource(
+                        when (model.hint) {
+                            Hint.Usual -> Res.string.groups_edit_help
+                            Hint.Missing -> Res.string.groups_name_missing
+                            Hint.Longest -> Res.string.groups_name_longest
+                        },
+                    ),
                 isError = model.hint == Hint.Missing,
             )
             if (model.notSaved) NotSavedLine()
@@ -88,15 +100,18 @@ private fun Form(component: EditGroupComponent) {
     }
 }
 
-@Preview
-@Composable
-private fun EditGroupPreview() = GroupSheetPreview { EditGroupBody(PreviewEditGroupComponent()) }
+@Preview @Composable private fun EditGroupPreview() = GroupSheetPreview { EditGroupBody(PreviewEditGroupComponent()) }
 
 @Preview
 @Composable
-private fun EditGroupNotSavedDarkPreview() = GroupSheetPreview(dark = true) {
-    EditGroupBody(PreviewEditGroupComponent(EditGroupComponent.Model("", Avatar.Letter(color = 9), Hint.Missing, notSaved = true)))
-}
+private fun EditGroupNotSavedDarkPreview() =
+    GroupSheetPreview(dark = true) {
+        EditGroupBody(
+            PreviewEditGroupComponent(
+                EditGroupComponent.Model("", Avatar.Letter(color = 9), Hint.Missing, notSaved = true),
+            ),
+        )
+    }
 
 @Preview(fontScale = 2f)
 @Composable

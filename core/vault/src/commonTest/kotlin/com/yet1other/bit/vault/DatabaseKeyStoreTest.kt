@@ -2,7 +2,6 @@ package com.yet1other.bit.vault
 
 import com.yet1other.bit.common.bytes.toHex
 import com.yet1other.bit.common.state.RandomBytes
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -10,6 +9,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlinx.coroutines.test.runTest
 
 class DatabaseKeyStoreTest {
 
@@ -24,38 +24,41 @@ class DatabaseKeyStoreTest {
 
     private val random = RandomBytes { size -> ByteArray(size) { made.toByte() }.also { made++ } }
 
-    private val keys = DefaultDatabaseKeyStore(
-        store = object : SecretStore {
-            override suspend fun get(key: String): String? {
-                readError?.let { throw it }
-                return entry
-            }
+    private val keys =
+        DefaultDatabaseKeyStore(
+            store =
+                object : SecretStore {
+                    override suspend fun get(key: String): String? {
+                        readError?.let { throw it }
+                        return entry
+                    }
 
-            override suspend fun put(key: String, value: String) {
-                writeError?.let { throw it }
-                steps += "stored"
-                entry = value
-            }
-        },
-        clear = {
-            clearError?.let { throw it }
-            steps += "cleared"
-            entry = null
-        },
-        platform = object : PlatformKeys {
-            override fun exists(): Boolean {
-                platformError?.let { throw it }
-                return platformKey
-            }
+                    override suspend fun put(key: String, value: String) {
+                        writeError?.let { throw it }
+                        steps += "stored"
+                        entry = value
+                    }
+                },
+            clear = {
+                clearError?.let { throw it }
+                steps += "cleared"
+                entry = null
+            },
+            platform =
+                object : PlatformKeys {
+                    override fun exists(): Boolean {
+                        platformError?.let { throw it }
+                        return platformKey
+                    }
 
-            override fun destroy(): Boolean {
-                platformError?.let { throw it }
-                steps += "destroyed"
-                return false // the clear took it
-            }
-        },
-        random = random,
-    )
+                    override fun destroy(): Boolean {
+                        platformError?.let { throw it }
+                        steps += "destroyed"
+                        return false // the clear took it
+                    }
+                },
+            random = random,
+        )
 
     @Test
     fun aNewKeyIsStoredBeforeAnybodyHasItAndIsTheSameLater() = runTest {
@@ -78,7 +81,10 @@ class DatabaseKeyStoreTest {
         assertEquals(DatabaseKeyState.Absent, keys.read())
     }
 
-    /** KSafe has its platform key in memory after somebody deleted it. The new database could not be opened after the next start. */
+    /**
+     * KSafe has its platform key in memory after somebody deleted it. The new database could not be opened after the
+     * next start.
+     */
     @Test
     fun noDatabaseIsMadeWithAKeyWhosePlatformKeyIsGone() = runTest {
         platformKey = false
@@ -96,7 +102,12 @@ class DatabaseKeyStoreTest {
     @Test
     fun onlyProvenDamageIsDamage() = runTest {
         entry = ByteArray(32).toHex()
-        for (passing in listOf(SecretsLockedException(), IllegalStateException("KSafe: Keychain error -34018"), Exception("disk I/O error"))) {
+        for (passing in
+            listOf(
+                SecretsLockedException(),
+                IllegalStateException("KSafe: Keychain error -34018"),
+                Exception("disk I/O error"),
+            )) {
             readError = passing
             assertEquals(DatabaseKeyState.Unavailable, keys.read(), "$passing")
             assertEquals(DatabaseKeyState.Unavailable, keys.readOrMake(), "$passing")
@@ -144,7 +155,9 @@ class DatabaseKeyStoreTest {
         assertEquals(DatabaseKeyState.Absent, keys.read())
     }
 
-    /** On a full disk the store cannot be emptied. The platform key goes all the same, and with it what the store says. */
+    /**
+     * On a full disk the store cannot be emptied. The platform key goes all the same, and with it what the store says.
+     */
     @Test
     fun aStoreThatCannotBeEmptiedLosesItsPlatformKeyAndTheEraseFails() = runTest {
         keys.readOrMake()

@@ -4,10 +4,10 @@ import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.file.FileJob
 import com.yet1other.bit.messaging.file.FileProgress
 import com.yet1other.bit.messaging.file.FileTransfer
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.update
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 
 /** Knows what it was told to move, and moves nothing by itself: [bring] is the radio. */
 internal class FakeTransfer(val progress: FileProgress) : FileTransfer {
@@ -31,10 +31,16 @@ internal class FakeTransfer(val progress: FileProgress) : FileTransfer {
 }
 
 /**
- * [chunks] chunks of [id], all when it is null, from this phone to [to], from where the sender was asked to begin. Fails when the two do not agree on
- * the offer and its key. [change] is what a bad radio or a bad sender makes of the bytes.
+ * [chunks] chunks of [id], all when it is null, from this phone to [to], from where the sender was asked to begin.
+ * Fails when the two do not agree on the offer and its key. [change] is what a bad radio or a bad sender makes of the
+ * bytes.
  */
-internal suspend fun SimNode.bring(id: MessageId, to: SimNode, chunks: Int? = null, change: (ByteArray) -> ByteArray = { it }) {
+internal suspend fun SimNode.bring(
+    id: MessageId,
+    to: SimNode,
+    chunks: Int? = null,
+    change: (ByteArray) -> ByteArray = { it },
+) {
     val out = transfer.sending.getValue(id)
     val into = to.transfer.receiving.getValue(id)
     assertEquals(out.offer to out.chunkSize, into.offer to into.chunkSize)
@@ -45,7 +51,10 @@ internal suspend fun SimNode.bring(id: MessageId, to: SimNode, chunks: Int? = nu
     val writer = checkNotNull(to.fileStore.write(into.stored))
     val from = out.nextChunk * out.chunkSize
     check(from <= writer.kept) { "a gap: the receiver has ${writer.kept}" }
-    writer.append(checkNotNull(fileStore.read(out.stored, from, (minOf(size, end.toLong() * out.chunkSize) - from).toInt())).let(change))
+    writer.append(
+        checkNotNull(fileStore.read(out.stored, from, (minOf(size, end.toLong() * out.chunkSize) - from).toInt()))
+            .let(change),
+    )
     to.transfer.progress.arrived(into, end.toLong())
     if (end == all) to.transfer.progress.allArrived(into)
 }

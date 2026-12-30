@@ -52,9 +52,9 @@ internal object EmptyStateDefaults {
 }
 
 /**
- * An empty screen or list: [icon] in an expressive [iconShape] (secondary container), [title]
- * (title-medium, a heading for screen readers), [body] (body-medium, on-surface-variant) and an optional
- * [action] (see [EmptyStateDefaults.ActionButton]). In a list it stands in an [EmptyPage].
+ * An empty screen or list: [icon] in an expressive [iconShape] (secondary container), [title] (title-medium, a heading
+ * for screen readers), [body] (body-medium, on-surface-variant) and an optional [action] (see
+ * [EmptyStateDefaults.ActionButton]). In a list it stands in an [EmptyPage].
  */
 @Composable
 internal fun EmptyState(
@@ -75,11 +75,11 @@ internal fun EmptyState(
         if (icon != null) {
             if (iconShape != null) {
                 Box(
-                    modifier = Modifier
-                        .padding(bottom = 8.dp)
-                        .size(EmptyStateDefaults.IconContainerSize)
-                        .clip(iconShape)
-                        .background(colors.secondaryContainer),
+                    modifier =
+                        Modifier.padding(bottom = 8.dp)
+                            .size(EmptyStateDefaults.IconContainerSize)
+                            .clip(iconShape)
+                            .background(colors.secondaryContainer),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
@@ -105,7 +105,12 @@ internal fun EmptyState(
             modifier = Modifier.semantics { heading() },
         )
         if (body != null) {
-            Text(body, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
+            Text(
+                body,
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
         }
         if (action != null) {
             Box(Modifier.padding(top = 8.dp)) { action() }

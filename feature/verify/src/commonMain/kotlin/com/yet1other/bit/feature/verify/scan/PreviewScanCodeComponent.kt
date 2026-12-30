@@ -10,18 +10,23 @@ import com.yet1other.bit.feature.verify.toVerify
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 
-/** For Compose previews and UI tests: one [step], with Sam once it is known who that is. A UI test cannot show [Camera.Allowed]. */
+/**
+ * For Compose previews and UI tests: one [step], with Sam once it is known who that is. A UI test cannot show
+ * [Camera.Allowed].
+ */
 class PreviewScanCodeComponent(
     step: Step = Step.Scan(Camera.Asking),
     known: Boolean = false,
     private val onOutput: (Output) -> Unit = {},
 ) : ScanCodeComponent {
 
-    private val state = MutableValue(ScanCodeComponent.Model(PreviewConfirmCodeComponent.SAM.toVerify().takeIf { known }, step))
+    private val state =
+        MutableValue(ScanCodeComponent.Model(PreviewConfirmCodeComponent.SAM.toVerify().takeIf { known }, step))
     override val model: Value<ScanCodeComponent.Model> = state
     override val notSaved: Flow<Unit> = emptyFlow()
 
     override fun onBackClicked() = onOutput(Output.Back)
+
     override fun onCodeScanned(text: String) = Unit
 
     /** The camera of a preview is what [step] says. */

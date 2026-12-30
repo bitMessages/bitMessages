@@ -56,7 +56,9 @@ class GroupListRow(
     }
 }
 
-/** A line about the group. [sender]: the 16 bytes of who did it, null for you. [body]: the name, in CREATED and RENAMED. */
+/**
+ * A line about the group. [sender]: the 16 bytes of who did it, null for you. [body]: the name, in CREATED and RENAMED.
+ */
 class NewGroupLine(
     val messageId: ByteArray,
     val kind: String,
@@ -71,8 +73,8 @@ class NewGroupLine(
 class LinePerson(val fingerprint: ByteArray?, val name: String?)
 
 /**
- * A text of the group. [sender] is null for your own. [counter] is of its first part in the epoch, [parts] how many it has.
- * [receivedAtMs]: null for your own. [kind]: [GroupMessageKind.TEXT] or [GroupMessageKind.UNKNOWN].
+ * A text of the group. [sender] is null for your own. [counter] is of its first part in the epoch, [parts] how many it
+ * has. [receivedAtMs]: null for your own. [kind]: [GroupMessageKind.TEXT] or [GroupMessageKind.UNKNOWN].
  */
 class NewGroupText(
     val messageId: ByteArray,
@@ -88,8 +90,8 @@ class NewGroupText(
 )
 
 /**
- * A packet of the content chain as it goes over the air. [first] is below [counter] when its author skipped some. [atMs]: its author's time. [tried]: an own one that goes
- * to a link now, see [GroupDao.tried].
+ * A packet of the content chain as it goes over the air. [first] is below [counter] when its author skipped some.
+ * [atMs]: its author's time. [tried]: an own one that goes to a link now, see [GroupDao.tried].
  */
 class NewGroupPacket(
     val epoch: Long,
@@ -102,10 +104,17 @@ class NewGroupPacket(
 )
 
 /**
- * Own texts of [epoch] that never left this phone go: the packets from the counter [from] on. The texts among them that stay have new [packets] and are [renumbered]; with none,
- * the next own packet names the counters from [from] on as skipped.
+ * Own texts of [epoch] that never left this phone go: the packets from the counter [from] on. The texts among them that
+ * stay have new [packets] and are [renumbered]; with none, the next own packet names the counters from [from] on as
+ * skipped.
  */
-class Withdrawn(val epoch: Long, val author: Int, val from: Long, val packets: List<NewGroupPacket>, val renumbered: List<Renumbered>)
+class Withdrawn(
+    val epoch: Long,
+    val author: Int,
+    val from: Long,
+    val packets: List<NewGroupPacket>,
+    val renumbered: List<Renumbered>,
+)
 
 class Renumbered(val oldId: ByteArray, val newId: ByteArray, val counter: Long)
 
@@ -114,10 +123,11 @@ sealed interface GroupContent {
     class Text(val text: NewGroupText) : GroupContent
 
     /**
-     * One of [count] parts of a text; their counters follow each other. [whole] makes the text of all of them, in order, once they are here;
-     * null: together they are no text.
+     * One of [count] parts of a text; their counters follow each other. [whole] makes the text of all of them, in
+     * order, once they are here; null: together they are no text.
      */
-    class Part(val index: Int, val count: Int, val body: ByteArray, val whole: (List<ByteArray>) -> NewGroupText?) : GroupContent
+    class Part(val index: Int, val count: Int, val body: ByteArray, val whole: (List<ByteArray>) -> NewGroupText?) :
+        GroupContent
 
     class Joined(val line: NewGroupLine) : GroupContent
 
@@ -135,7 +145,10 @@ sealed interface GroupReceived {
     /** The epoch or the group went meanwhile. */
     data object NoEpoch : GroupReceived
 
-    /** [upTo]: nothing of this author is missing up to there now. [text]: a new text is in the chat, [hidden] when its author is blocked. */
+    /**
+     * [upTo]: nothing of this author is missing up to there now. [text]: a new text is in the chat, [hidden] when its
+     * author is blocked.
+     */
     class Stored(val upTo: Long, val text: NewGroupText?, val hidden: Boolean, val trimmed: Boolean) : GroupReceived
 }
 

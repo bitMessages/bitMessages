@@ -1,8 +1,8 @@
 package com.yet1other.bit.crypto
 
 /**
- * Identity fingerprint (ADR-018): `SHA-256("bitmessage/fp/1" ‖ noiseStaticKey ‖ signingKey)`. The first 8 bytes
- * are the `PeerId`; people see the first 16 bytes as 8 groups of 4 hex digits.
+ * Identity fingerprint (ADR-018): `SHA-256("bitmessage/fp/1" ‖ noiseStaticKey ‖ signingKey)`. The first 8 bytes are the
+ * `PeerId`; people see the first 16 bytes as 8 groups of 4 hex digits.
  */
 object Fingerprint {
     private val DOMAIN = "bitmessage/fp/1".encodeToByteArray()
@@ -29,8 +29,8 @@ object Fingerprint {
 }
 
 /**
- * The bind signature of ADR-029: `Ed25519(signingKey, "bitmessage/bind/1" ‖ h)`, h = the handshake hash right
- * before the payload is encrypted. It binds the signing key to this handshake and its static key.
+ * The bind signature of ADR-029: `Ed25519(signingKey, "bitmessage/bind/1" ‖ h)`, h = the handshake hash right before
+ * the payload is encrypted. It binds the signing key to this handshake and its static key.
  */
 object IdentityProof {
     private val DOMAIN = "bitmessage/bind/1".encodeToByteArray()

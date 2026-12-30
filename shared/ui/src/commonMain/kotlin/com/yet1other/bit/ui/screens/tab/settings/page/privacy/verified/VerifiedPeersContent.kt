@@ -50,7 +50,9 @@ internal fun VerifiedPeersContent(component: VerifiedPeersComponent, modifier: M
         onBack = { it.onBackClicked() },
         page = { QrCodeContent(it) },
         modifier = modifier,
-    ) { VerifiedPeersPage(component) }
+    ) {
+        VerifiedPeersPage(component)
+    }
 }
 
 @Composable
@@ -74,7 +76,9 @@ private fun VerifiedPeersPage(component: VerifiedPeersComponent) {
                 title = stringResource(Res.string.settings_verify),
                 onClick = component::onVerifySomebodyClicked,
                 modifier = Modifier.heightIn(min = SettingsRowMinHeight),
-                leadingContent = { SettingsRowIcon(painterResource(Res.drawable.ic_qr_code_scanner), SettingsTone.Primary) },
+                leadingContent = {
+                    SettingsRowIcon(painterResource(Res.drawable.ic_qr_code_scanner), SettingsTone.Primary)
+                },
                 supportingContent = { Text(stringResource(Res.string.settings_verify_summary)) },
                 trailingContent = { SettingsChevron() },
             )
@@ -87,7 +91,9 @@ private fun VerifiedPeersPage(component: VerifiedPeersComponent) {
             onClick = { component.onPeerClicked(item.peer) },
             onClickLabel = stringResource(Res.string.settings_open_profile_label, peerNameText(item.name)),
             summary = stringResource(Res.string.settings_verified_since, settingsDate(item.since)),
-        ) { PeerNameLine(item.name, MaterialTheme.typography.bodyLarge) }
+        ) {
+            PeerNameLine(item.name, MaterialTheme.typography.bodyLarge)
+        }
     }
 }
 

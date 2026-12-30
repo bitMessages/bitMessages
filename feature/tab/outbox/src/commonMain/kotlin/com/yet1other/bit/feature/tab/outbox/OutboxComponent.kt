@@ -9,14 +9,13 @@ import com.yet1other.bit.domain.peer.PeerName
 import kotlinx.coroutines.flow.Flow
 
 /**
- * C9 Outbox: the summary ("2 waiting · 1 failed" or "Nothing waiting"), one platform line, and a card per message
- * that waits: who it goes to, the text or "Photo", why it waits (with group progress), the time left, and
- * Cancel / Retry now (Delete / Send again once it failed). The failed count is the Outbox badge in the navigation
- * bar (TabComponent.Model.outboxFailed).
+ * C9 Outbox: the summary ("2 waiting · 1 failed" or "Nothing waiting"), one platform line, and a card per message that
+ * waits: who it goes to, the text or "Photo", why it waits (with group progress), the time left, and Cancel / Retry now
+ * (Delete / Send again once it failed). The failed count is the Outbox badge in the navigation bar
+ * (TabComponent.Model.outboxFailed).
  *
- * The Default has private texts and voice messages. [Reason.PeerOutOfRange] has no time, as nobody records when the peer
- * left. Groups (M6) and photos (M7) come later.
- * [PreviewOutboxComponent] draws the design.
+ * The Default has private texts and voice messages. [Reason.PeerOutOfRange] has no time, as nobody records when the
+ * peer left. Groups (M6) and photos (M7) come later. [PreviewOutboxComponent] draws the design.
  */
 interface OutboxComponent {
     val model: Value<Model>
@@ -55,11 +54,13 @@ interface OutboxComponent {
         val avatar: Avatar? = null,
     ) {
         /** Retry now or Send again; without it a failed card has only Delete. */
-        val canRetry: Boolean get() = timeLeft != TimeLeft.TooOldToSendAgain
+        val canRetry: Boolean
+            get() = timeLeft != TimeLeft.TooOldToSendAgain
     }
 
     sealed interface Recipient {
         data class Person(val name: PeerName) : Recipient
+
         data class Group(val title: String) : Recipient
     }
 
@@ -91,8 +92,8 @@ interface OutboxComponent {
         data object WaitingForRecipient : Reason
 
         /**
-         * "Peer in range, not sent yet": Queued while the peer is nearby (an Established session over a Ready link).
-         * It was just queued, waits out a backoff, or got no hop ack; it promises no next try. With no path at all the
+         * "Peer in range, not sent yet": Queued while the peer is nearby (an Established session over a Ready link). It
+         * was just queued, waits out a backoff, or got no hop ack; it promises no next try. With no path at all the
          * peer is not nearby, and the reason is [PeerOutOfRange].
          */
         data object InRangeNotSent : Reason

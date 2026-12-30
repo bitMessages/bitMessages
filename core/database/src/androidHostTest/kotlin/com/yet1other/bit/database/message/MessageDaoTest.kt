@@ -10,22 +10,23 @@ import com.yet1other.bit.database.foreignKeysOn
 import com.yet1other.bit.database.live.DefaultLiveDao
 import com.yet1other.bit.database.live.LiveKind
 import com.yet1other.bit.database.live.NewLiveEntry
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
 
 class MessageDaoTest {
 
-    private val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY, foreignKeysOn()).also {
-        AppDatabase.Schema.synchronous().create(it)
-    }
+    private val driver =
+        JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY, foreignKeysOn()).also {
+            AppDatabase.Schema.synchronous().create(it)
+        }
     private val database = AppDatabase(driver)
     private val peer = ByteArray(8) { 7 }
 
@@ -38,7 +39,9 @@ class MessageDaoTest {
 
     /** The caller's rule (§6.3) as Inbox gives it; InboxTest tests the rule itself. */
     private suspend fun DefaultMessageDao.insertIncoming(message: NewIncoming) =
-        insertIncoming(message) { previous -> maxOf(minOf(message.sentAtMs, message.receivedAtMs), previous ?: Long.MIN_VALUE) }
+        insertIncoming(message) { previous ->
+            maxOf(minOf(message.sentAtMs, message.receivedAtMs), previous ?: Long.MIN_VALUE)
+        }
 
     private suspend fun DefaultMessageDao.setOwnReactions(set: OwnReactions, encode: (Long) -> ByteArray) =
         setOwnReactions(set, { last -> maxOf(set.nowMs, (last ?: 0) + 1) }, encode)
@@ -69,12 +72,17 @@ class MessageDaoTest {
         assertEquals("b", chats.chatSummaries().first().single().last_body)
     }
 
-    /** The ack of a message can be stored after a read mark that came later: the order of the two writes does not matter. */
+    /**
+     * The ack of a message can be stored after a read mark that came later: the order of the two writes does not
+     * matter.
+     */
     @Test
     fun anAckStoredAfterALaterReadMarkMakesTheMessageRead() = runTest {
         val (chats, messages) = daos()
         val chat = chats.ensurePrivateChat(peer, 1)
-        for (n in 1..4) messages.insertOutgoing(NewOutgoing(id(n), chat, peer, "$n", 10L + n, 999, MessageStatus.SENDING))
+        for (n in 1..4) messages.insertOutgoing(
+            NewOutgoing(id(n), chat, peer, "$n", 10L + n, 999, MessageStatus.SENDING),
+        )
 
         messages.applyPeerRead(peer, id(3), atMs = 50)
         messages.markDelivered(id(1), atMs = 40) // came before the mark
@@ -120,7 +128,8 @@ class MessageDaoTest {
     fun aDuplicateIncomingMessageIsStoredOnceButOwedAnAckAgain() = runTest {
         val (chats, messages) = daos()
         val chat = chats.ensurePrivateChat(peer, 1)
-        val incoming = NewIncoming(id(9), chat, peer, senderSeq = 1, sentAtMs = 100, receivedAtMs = 105, body = "hi", hops = 0)
+        val incoming =
+            NewIncoming(id(9), chat, peer, senderSeq = 1, sentAtMs = 100, receivedAtMs = 105, body = "hi", hops = 0)
 
         assertTrue(messages.insertIncoming(incoming))
         messages.deletePendingAcks(peer, listOf(id(9)))
@@ -135,9 +144,13 @@ class MessageDaoTest {
         val (chats, messages) = daos()
         val chat = chats.ensurePrivateChat(peer, 1)
 
-        messages.insertIncoming(NewIncoming(id(1), chat, peer, 1, sentAtMs = 500, receivedAtMs = 600, body = "one", hops = 0))
+        messages.insertIncoming(
+            NewIncoming(id(1), chat, peer, 1, sentAtMs = 500, receivedAtMs = 600, body = "one", hops = 0),
+        )
         // Sender's clock went back: sent_at 200 < the first message's key; clamped to 500.
-        messages.insertIncoming(NewIncoming(id(2), chat, peer, 2, sentAtMs = 200, receivedAtMs = 700, body = "two", hops = 0))
+        messages.insertIncoming(
+            NewIncoming(id(2), chat, peer, 2, sentAtMs = 200, receivedAtMs = 700, body = "two", hops = 0),
+        )
 
         val rows = database.messagesOf(chat)
         assertEquals(listOf("one", "two"), rows.map { it.body })
@@ -148,10 +161,22 @@ class MessageDaoTest {
     fun aReplyCarriesTheQuotedMessageWhenThisPhoneHasIt() = runTest {
         val (chats, messages) = daos()
         val chat = chats.ensurePrivateChat(peer, 1)
-        messages.insertIncoming(NewIncoming(id(1), chat, peer, 1, sentAtMs = 100, receivedAtMs = 100, body = "lunch?", hops = 0))
+        messages.insertIncoming(
+            NewIncoming(id(1), chat, peer, 1, sentAtMs = 100, receivedAtMs = 100, body = "lunch?", hops = 0),
+        )
         messages.insertOutgoing(NewOutgoing(id(2), chat, peer, "yes", 200, 999, MessageStatus.QUEUED, replyTo = id(1)))
         messages.insertIncoming(
-            NewIncoming(id(3), chat, peer, 2, sentAtMs = 300, receivedAtMs = 300, body = "?", hops = 0, replyTo = id(7)),
+            NewIncoming(
+                id(3),
+                chat,
+                peer,
+                2,
+                sentAtMs = 300,
+                receivedAtMs = 300,
+                body = "?",
+                hops = 0,
+                replyTo = id(7),
+            ),
         )
 
         val (question, answer, orphan) = database.messagesOf(chat)
@@ -171,10 +196,11 @@ class MessageDaoTest {
         messages.insertOutgoing(NewOutgoing(id(1), chat, peer, "a", 10, 999, MessageStatus.SENDING))
         val encoded = mutableListOf<Long>()
 
-        val first = messages.setOwnReactions(OwnReactions(id(20), id(1), listOf("👍", "🔥"), nowMs = 100, expiresAtMs = 999)) {
-            encoded += it
-            byteArrayOf(4, it.toByte())
-        }
+        val first =
+            messages.setOwnReactions(OwnReactions(id(20), id(1), listOf("👍", "🔥"), nowMs = 100, expiresAtMs = 999)) {
+                encoded += it
+                byteArrayOf(4, it.toByte())
+            }
         assertIs<OwnReactionsResult.Committed>(first)
         assertContentEquals(peer, first.recipient)
         assertEquals(100, first.version)
@@ -185,16 +211,20 @@ class MessageDaoTest {
         assertTrue(shown.all { it.mine && it.pending }, "mine, not yet acked")
 
         // The clock stepped back: the version still grows. The unacked first set is superseded.
-        val second = messages.setOwnReactions(OwnReactions(id(21), id(1), listOf("🔥"), nowMs = 50, expiresAtMs = 999)) {
-            byteArrayOf(4)
-        }
+        val second =
+            messages.setOwnReactions(OwnReactions(id(21), id(1), listOf("🔥"), nowMs = 50, expiresAtMs = 999)) {
+                byteArrayOf(4)
+            }
         assertIs<OwnReactionsResult.Committed>(second)
         assertEquals(101, second.version)
         assertContentEquals(id(20), second.replaced)
         assertEquals(null, messages.eventToSend(id(20)), "the superseded event is not sent")
         assertEquals("DONE", database.outboxQueries.stateOf(id(20)).executeAsOne())
 
-        assertEquals(OwnReactionsResult.Unchanged, messages.setOwnReactions(OwnReactions(id(22), id(1), listOf("🔥"), 200, 999)) { ByteArray(0) })
+        assertEquals(
+            OwnReactionsResult.Unchanged,
+            messages.setOwnReactions(OwnReactions(id(22), id(1), listOf("🔥"), 200, 999)) { ByteArray(0) },
+        )
 
         messages.markDelivered(id(21), atMs = 300)
         assertFalse(database.reactionsOf(chat).single().pending, "acked by the peer")
@@ -220,16 +250,22 @@ class MessageDaoTest {
 
         assertEquals(
             PeerReactionsResult.Applied,
-            messages.applyPeerReactions(PeerReactions(id(30), id(1), peer, version = 5, emoji = listOf("❤️"), receivedAtMs = 20)),
+            messages.applyPeerReactions(
+                PeerReactions(id(30), id(1), peer, version = 5, emoji = listOf("❤️"), receivedAtMs = 20),
+            ),
         )
         assertEquals(
             PeerReactionsResult.Ignored,
-            messages.applyPeerReactions(PeerReactions(id(31), id(1), peer, version = 4, emoji = listOf("😂"), receivedAtMs = 21)),
+            messages.applyPeerReactions(
+                PeerReactions(id(31), id(1), peer, version = 4, emoji = listOf("😂"), receivedAtMs = 21),
+            ),
             "an older set that arrived late",
         )
         assertEquals(
             PeerReactionsResult.Ignored,
-            messages.applyPeerReactions(PeerReactions(id(32), id(1), stranger, version = 9, emoji = listOf("👎"), receivedAtMs = 22)),
+            messages.applyPeerReactions(
+                PeerReactions(id(32), id(1), stranger, version = 9, emoji = listOf("👎"), receivedAtMs = 22),
+            ),
             "a message outside the stranger's chat",
         )
 
@@ -241,7 +277,9 @@ class MessageDaoTest {
 
         assertEquals(
             PeerReactionsResult.Applied,
-            messages.applyPeerReactions(PeerReactions(id(33), id(1), peer, version = 6, emoji = emptyList(), receivedAtMs = 23)),
+            messages.applyPeerReactions(
+                PeerReactions(id(33), id(1), peer, version = 6, emoji = emptyList(), receivedAtMs = 23),
+            ),
         )
         assertEquals(emptyList(), database.reactionsOf(chat), "an empty set removes them")
     }
@@ -256,14 +294,20 @@ class MessageDaoTest {
 
         messages.insertIncoming(NewIncomingFrom(peer, chat, 2))
         messages.deletePendingAcks(peer, listOf(id(2), id(40)))
-        assertEquals(PeerReactionsResult.Applied, messages.applyPeerReactions(early, oweAck = false), "tried again once it came")
+        assertEquals(
+            PeerReactionsResult.Applied,
+            messages.applyPeerReactions(early, oweAck = false),
+            "tried again once it came",
+        )
         assertEquals(emptyList(), messages.pendingAcks(peer), "no second ack owed")
         assertEquals(listOf("👍"), database.reactionsOf(chat).map { it.emoji })
 
         messages.deleteOnThisPhone(listOf(id(2)), nowMs = 40)
         assertEquals(
             PeerReactionsResult.Ignored,
-            messages.applyPeerReactions(PeerReactions(id(41), id(2), peer, version = 2, emoji = listOf("😂"), receivedAtMs = 41)),
+            messages.applyPeerReactions(
+                PeerReactions(id(41), id(2), peer, version = 2, emoji = listOf("😂"), receivedAtMs = 41),
+            ),
             "deleted here: not worth waiting for",
         )
     }
@@ -286,18 +330,29 @@ class MessageDaoTest {
         messages.setOwnReactions(OwnReactions(id(20), id(1), listOf("👍"), 100, 999)) { byteArrayOf(4) }
         val named = mutableListOf<ByteArray>()
 
-        val result = messages.deleteForEveryone(OwnDelete(listOf(id(1), id(2), id(3), id(9)), 200, 999) { id(40) }) { event, targets ->
-            assertContentEquals(id(40), event)
-            named += targets
-            byteArrayOf(9, targets.size.toByte())
-        }
+        val result =
+            messages.deleteForEveryone(OwnDelete(listOf(id(1), id(2), id(3), id(9)), 200, 999) { id(40) }) {
+                event,
+                targets ->
+                assertContentEquals(id(40), event)
+                named += targets
+                byteArrayOf(9, targets.size.toByte())
+            }
 
         assertIs<DeleteResult.Committed>(result)
         assertEquals(3, result.deleted, "the unknown id is skipped")
         assertContentEquals(peer, result.recipient)
         assertEquals(listOf(id(40)).asLists(), result.events.asLists())
-        assertEquals(listOf(id(1), id(2), id(3)).asLists(), named.asLists(), "a queued one too: its send may be under way")
-        assertEquals(listOf(id(1), id(2), id(20)).asLists(), result.cancelled.asLists(), "open entries, the reaction's too")
+        assertEquals(
+            listOf(id(1), id(2), id(3)).asLists(),
+            named.asLists(),
+            "a queued one too: its send may be under way",
+        )
+        assertEquals(
+            listOf(id(1), id(2), id(20)).asLists(),
+            result.cancelled.asLists(),
+            "open entries, the reaction's too",
+        )
         assertContentEquals(byteArrayOf(9, 3), messages.eventToSend(id(40))?.payload)
         assertEquals(listOf("kept"), database.messagesOf(chat).map { it.body })
         assertEquals(emptyList(), database.reactionsOf(chat))
@@ -310,11 +365,19 @@ class MessageDaoTest {
         val chat = chats.ensurePrivateChat(peer, 1)
         val other = chats.ensurePrivateChat(ByteArray(8) { 9 }, 1)
         messages.insertOutgoing(NewOutgoing(id(1), chat, peer, "mine", 10, 999, MessageStatus.QUEUED))
-        messages.insertOutgoing(NewOutgoing(id(2), other, ByteArray(8) { 9 }, "mine elsewhere", 10, 999, MessageStatus.QUEUED))
+        messages.insertOutgoing(
+            NewOutgoing(id(2), other, ByteArray(8) { 9 }, "mine elsewhere", 10, 999, MessageStatus.QUEUED),
+        )
         messages.insertIncoming(NewIncomingFrom(peer, chat, 3))
 
-        assertEquals(DeleteResult.NotOwn, messages.deleteForEveryone(OwnDelete(listOf(id(1), id(3)), 20, 999) { id(40) }) { _, _ -> ByteArray(0) })
-        assertEquals(DeleteResult.NotOwn, messages.deleteForEveryone(OwnDelete(listOf(id(1), id(2)), 20, 999) { id(41) }) { _, _ -> ByteArray(0) })
+        assertEquals(
+            DeleteResult.NotOwn,
+            messages.deleteForEveryone(OwnDelete(listOf(id(1), id(3)), 20, 999) { id(40) }) { _, _ -> ByteArray(0) },
+        )
+        assertEquals(
+            DeleteResult.NotOwn,
+            messages.deleteForEveryone(OwnDelete(listOf(id(1), id(2)), 20, 999) { id(41) }) { _, _ -> ByteArray(0) },
+        )
         assertEquals(2, database.messagesOf(chat).size, "nothing removed")
 
         val queued = messages.deleteForEveryone(OwnDelete(listOf(id(1)), 20, 999) { id(42) }) { _, _ -> byteArrayOf(9) }
@@ -329,11 +392,18 @@ class MessageDaoTest {
         val (chats, messages) = daos()
         val chat = chats.ensurePrivateChat(peer, 1)
         val ids = (1..40).map { n -> ByteArray(16) { if (it == 0) n.toByte() else 1 } }
-        ids.forEach { messages.insertOutgoing(NewOutgoing(it, chat, peer, "m", 10, 999, MessageStatus.SENDING)); messages.markInFlight(it) }
+        ids.forEach {
+            messages.insertOutgoing(NewOutgoing(it, chat, peer, "m", 10, 999, MessageStatus.SENDING))
+            messages.markInFlight(it)
+        }
         var next = 100
         val sizes = mutableListOf<Int>()
 
-        val result = messages.deleteForEveryone(OwnDelete(ids, 20, 999) { id(next++) }) { _, targets -> sizes += targets.size; byteArrayOf(9) }
+        val result =
+            messages.deleteForEveryone(OwnDelete(ids, 20, 999) { id(next++) }) { _, targets ->
+                sizes += targets.size
+                byteArrayOf(9)
+            }
 
         assertIs<DeleteResult.Committed>(result)
         assertEquals(40, result.deleted)
@@ -354,7 +424,11 @@ class MessageDaoTest {
         val result = messages.applyPeerDelete(PeerDelete(id(50), peer, listOf(id(1), id(2), id(3)), receivedAtMs = 30))
 
         assertEquals(1, result.deleted, "this phone's own message stays")
-        assertEquals(listOf(id(20)).asLists(), result.cancelled.asLists(), "no point sending a reaction to a deleted message")
+        assertEquals(
+            listOf(id(20)).asLists(),
+            result.cancelled.asLists(),
+            "no point sending a reaction to a deleted message",
+        )
         assertEquals(listOf("mine"), database.messagesOf(chat).map { it.body })
         assertTrue(id(50).toList() in messages.pendingAcks(peer).map { it.toList() }, "the DELETE is acked")
 
@@ -362,7 +436,10 @@ class MessageDaoTest {
         assertFalse(messages.insertIncoming(NewIncomingFrom(peer, chat, 1)), "a resend of a deleted message")
         assertEquals(listOf("mine"), database.messagesOf(chat).map { it.body })
         assertTrue(id(3).toList() in messages.pendingAcks(peer).map { it.toList() }, "acked so the sender stops")
-        assertTrue(messages.insertIncoming(NewIncomingFrom(stranger, strangerChat, 3)), "a delete names only its sender's messages")
+        assertTrue(
+            messages.insertIncoming(NewIncomingFrom(stranger, strangerChat, 3)),
+            "a delete names only its sender's messages",
+        )
 
         messages.applyPeerDelete(PeerDelete(id(51), stranger, listOf(id(2)), receivedAtMs = 31))
         assertEquals(listOf("mine"), database.messagesOf(chat).map { it.body })
@@ -373,17 +450,34 @@ class MessageDaoTest {
         val (chats, messages) = daos()
         val chat = chats.ensurePrivateChat(peer, 1)
         messages.insertOutgoing(NewOutgoing(id(2), chat, peer, "mine", 10, 999, MessageStatus.SENDING))
-        val unknown = (0 until MAX_TOMBSTONES_PER_SENDER.toInt() + 5).map { n -> ByteArray(16) { i -> if (i < 4) (n shr (8 * i)).toByte() else 7 } }
+        val unknown =
+            (0 until MAX_TOMBSTONES_PER_SENDER.toInt() + 5).map { n ->
+                ByteArray(16) { i -> if (i < 4) (n shr (8 * i)).toByte() else 7 }
+            }
 
         unknown.chunked(MAX_DELETE_TARGETS).forEachIndexed { i, chunk ->
             messages.applyPeerDelete(PeerDelete(id(60 + i), peer, listOf(id(2)) + chunk, receivedAtMs = 30))
         }
 
         assertEquals(listOf("mine"), database.messagesOf(chat).map { it.body })
-        assertEquals(MAX_TOMBSTONES_PER_SENDER, database.deletedMessageQueries.countTombstonesOf(peer).awaitAsOne(), "capped")
-        assertEquals(0L, database.deletedMessageQueries.countTombstones(id(2), peer).awaitAsOne(), "no row for this phone's own message")
-        assertFalse(messages.insertIncoming(NewIncoming(unknown.first(), chat, peer, 1, 40, 40, "early", 0)), "remembered")
-        assertTrue(messages.insertIncoming(NewIncoming(unknown.last(), chat, peer, 2, 41, 41, "late", 0)), "past the cap: not remembered")
+        assertEquals(
+            MAX_TOMBSTONES_PER_SENDER,
+            database.deletedMessageQueries.countTombstonesOf(peer).awaitAsOne(),
+            "capped",
+        )
+        assertEquals(
+            0L,
+            database.deletedMessageQueries.countTombstones(id(2), peer).awaitAsOne(),
+            "no row for this phone's own message",
+        )
+        assertFalse(
+            messages.insertIncoming(NewIncoming(unknown.first(), chat, peer, 1, 40, 40, "early", 0)),
+            "remembered",
+        )
+        assertTrue(
+            messages.insertIncoming(NewIncoming(unknown.last(), chat, peer, 2, 41, 41, "late", 0)),
+            "past the cap: not remembered",
+        )
     }
 
     @Test
@@ -496,7 +590,9 @@ class MessageDaoTest {
         messages.insertOutgoing(NewOutgoing(id(1), chat, peer, "private", 10, 999, MessageStatus.SENT))
         val live = DefaultLiveDao(database, AppDispatchers(io = StandardTestDispatcher(testScheduler)))
 
-        assertFalse(live.insert(NewLiveEntry(id(1), ByteArray(16) { 7 }, "Alex", LiveKind.TEXT, "live", null, 11, 11), 11))
+        assertFalse(
+            live.insert(NewLiveEntry(id(1), ByteArray(16) { 7 }, "Alex", LiveKind.TEXT, "live", null, 11, 11), 11),
+        )
 
         assertEquals(listOf("private"), database.messageQueries.allMessages().executeAsList().map { it.body })
     }
@@ -511,8 +607,15 @@ class MessageDaoTest {
         live.insert(NewLiveEntry(id(1), null, null, LiveKind.TEXT, "my live", null, 10, null), 10)
         live.insert(NewLiveEntry(id(2), ByteArray(16) { 7 }, "Alex", LiveKind.TEXT, "their live", null, 11, 11), 11)
         messages.insertOutgoing(NewOutgoing(id(5), chat, peer, "private", 12, 999, MessageStatus.SENT))
-        suspend fun rows() = database.messageQueries.allMessages().executeAsList().filter { it.chat_id != chat }.map { it.body to it.status } to
-            live.entries().first().map { listOf(it.message_id.toList(), it.sender?.toList(), it.sender_name, it.kind, it.body, it.sort_key) }
+        suspend fun rows() =
+            database.messageQueries
+                .allMessages()
+                .executeAsList()
+                .filter { it.chat_id != chat }
+                .map { it.body to it.status } to
+                live.entries().first().map {
+                    listOf(it.message_id.toList(), it.sender?.toList(), it.sender_name, it.kind, it.body, it.sort_key)
+                }
         val before = rows()
         assertEquals(2, before.first.size)
 
@@ -537,8 +640,12 @@ class MessageDaoTest {
         withLiveRows { _, _, messages ->
             assertEquals(0, messages.applyPeerDelete(PeerDelete(id(20), peer, listOf(id(1), id(2)), 50)).deleted)
             assertEquals(0, database.deletedMessageQueries.countTombstonesOf(peer).executeAsOne())
-            assertEquals(0, assertIs<DeleteResult.Committed>(messages.deleteOnThisPhone(listOf(id(1), id(2)), 50)).deleted)
-            val everyone = messages.deleteForEveryone(OwnDelete(listOf(id(1)), 50, 999) { id(21) }) { _, _ -> byteArrayOf(1) }
+            assertEquals(
+                0,
+                assertIs<DeleteResult.Committed>(messages.deleteOnThisPhone(listOf(id(1), id(2)), 50)).deleted,
+            )
+            val everyone =
+                messages.deleteForEveryone(OwnDelete(listOf(id(1)), 50, 999) { id(21) }) { _, _ -> byteArrayOf(1) }
             assertEquals(0, assertIs<DeleteResult.Committed>(everyone).deleted)
             database.messageQueries.deleteMessage(id(1))
         }
@@ -547,7 +654,10 @@ class MessageDaoTest {
     @Test
     fun aReactionToALiveIdIsIgnoredNotHeld() = runTest {
         withLiveRows { _, _, messages ->
-            assertEquals(PeerReactionsResult.Ignored, messages.applyPeerReactions(PeerReactions(id(20), id(1), peer, 1, listOf("ok"), 50)))
+            assertEquals(
+                PeerReactionsResult.Ignored,
+                messages.applyPeerReactions(PeerReactions(id(20), id(1), peer, 1, listOf("ok"), 50)),
+            )
             val own = messages.setOwnReactions(OwnReactions(id(21), id(2), listOf("ok"), 50, 999)) { byteArrayOf(1) }
             assertEquals(OwnReactionsResult.NoSuchMessage, own)
             assertEquals(emptyList(), database.reactionQueries.reactionsOf(id(1), peer).executeAsList())
@@ -567,7 +677,10 @@ class MessageDaoTest {
     fun aPrivateReplyCannotQuoteALiveRowNorReplaceIt() = runTest {
         withLiveRows { chat, _, messages ->
             messages.insertIncoming(NewIncoming(id(6), chat, peer, 1, 60, 60, "see this", 0, replyTo = id(1)))
-            assertFalse(messages.insertIncoming(NewIncoming(id(1), chat, peer, 2, 70, 70, "same id", 0)), "acked, not stored")
+            assertFalse(
+                messages.insertIncoming(NewIncoming(id(1), chat, peer, 2, 70, 70, "same id", 0)),
+                "acked, not stored",
+            )
             val reply = database.messagesOf(chat).last()
             assertEquals("see this", reply.body)
             assertEquals(null, reply.reply_body)
@@ -587,7 +700,9 @@ class MessageDaoTest {
     fun receivedAtIsOnlyForTheSendersIncomingMessage() = runTest {
         val (chats, messages) = daos()
         val chat = chats.ensurePrivateChat(peer, 1)
-        messages.insertIncoming(NewIncoming(id(1), chat, peer, 1, sentAtMs = 100, receivedAtMs = 600, body = "in", hops = 0))
+        messages.insertIncoming(
+            NewIncoming(id(1), chat, peer, 1, sentAtMs = 100, receivedAtMs = 600, body = "in", hops = 0),
+        )
         messages.insertOutgoing(NewOutgoing(id(2), chat, peer, "own", 10, 999, MessageStatus.QUEUED))
 
         assertEquals(600L, messages.receivedAt(peer, id(1)))
@@ -603,12 +718,20 @@ class MessageDaoTest {
         messages.insertOutgoing(NewOutgoing(id(1), chat, peer, "mine", 10, 999, MessageStatus.SENDING))
         messages.markDelivered(id(1), atMs = 20)
         messages.applyPeerRead(peer, id(1), atMs = 30)
-        messages.insertIncoming(NewIncoming(id(2), chat, peer, 1, sentAtMs = 40, receivedAtMs = 45, body = "theirs", hops = 2))
+        messages.insertIncoming(
+            NewIncoming(id(2), chat, peer, 1, sentAtMs = 40, receivedAtMs = 45, body = "theirs", hops = 2),
+        )
 
         val own = messages.details(chat, id(1))
-        assertEquals(listOf<Long?>(10, null, 20, 30, null), listOf(own?.sent_at, own?.received_at, own?.delivered_at, own?.read_at, own?.hops))
+        assertEquals(
+            listOf<Long?>(10, null, 20, 30, null),
+            listOf(own?.sent_at, own?.received_at, own?.delivered_at, own?.read_at, own?.hops),
+        )
         val incoming = messages.details(chat, id(2))
-        assertEquals(listOf<Long?>(40, 45, null, null, 2), listOf(incoming?.sent_at, incoming?.received_at, incoming?.delivered_at, incoming?.read_at, incoming?.hops))
+        assertEquals(
+            listOf<Long?>(40, 45, null, null, 2),
+            listOf(incoming?.sent_at, incoming?.received_at, incoming?.delivered_at, incoming?.read_at, incoming?.hops),
+        )
         assertEquals(null, messages.details(chat + 1, id(1)), "another chat")
         assertEquals(null, messages.details(chat, id(9)), "no such message")
     }
@@ -616,7 +739,8 @@ class MessageDaoTest {
     @Test
     fun messageDetailsDoNotReadALiveRow() = runTest {
         withLiveRows { _, _, messages ->
-            val liveChat = database.messageQueries.allMessages().executeAsList().first { it.body == "their live" }.chat_id
+            val liveChat =
+                database.messageQueries.allMessages().executeAsList().first { it.body == "their live" }.chat_id
             assertEquals(null, messages.details(liveChat, id(2)))
         }
     }

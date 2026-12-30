@@ -37,11 +37,12 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The chat's more-options menu (Chat.dc.html "menu", "muted-menu"): View profile, Search, Mute or Unmute, Clear history on
- * this phone (error colour), Block or Unblock with the name; for a group Group info, Search, Mute and Leave. An M3 menu on surface-container-high with large corners, at least 248 dp wide.
+ * The chat's more-options menu (Chat.dc.html "menu", "muted-menu"): View profile, Search, Mute or Unmute, Clear history
+ * on this phone (error colour), Block or Unblock with the name; for a group Group info, Search, Mute and Leave. An M3
+ * menu on surface-container-high with large corners, at least 248 dp wide.
  *
- * It is a [DropdownMenu], so it opens under its parent's bounds: call it inside the Box that holds the More button.
- * The theme's motion scheme scales it in; under reduce motion it only fades.
+ * It is a [DropdownMenu], so it opens under its parent's bounds: call it inside the Box that holds the More button. The
+ * theme's motion scheme scales it in; under reduce motion it only fades.
  */
 @Composable
 internal fun ChatMenu(component: ChatMenuComponent, modifier: Modifier = Modifier) {
@@ -55,52 +56,61 @@ internal fun ChatMenu(component: ChatMenuComponent, modifier: Modifier = Modifie
         shadowElevation = AppTokens.Elevation.level2,
     ) {
         model.items.forEach { item ->
-            val error = item == ChatMenuItem.ClearHistory || item == ChatMenuItem.LeaveGroup || item == ChatMenuItem.DeleteChat
+            val error =
+                item == ChatMenuItem.ClearHistory || item == ChatMenuItem.LeaveGroup || item == ChatMenuItem.DeleteChat
             DropdownMenuItem(
                 text = { Text(label(item, model.peer), style = MaterialTheme.typography.bodyLarge) },
                 onClick = { component.onItemClicked(item) },
                 leadingIcon = {
-                    Icon(painterResource(item.icon), contentDescription = null, modifier = Modifier.size(AppTokens.Size.icon))
-                },
-                colors = if (error) {
-                    MenuDefaults.itemColors(
-                        textColor = MaterialTheme.colorScheme.error,
-                        leadingIconColor = MaterialTheme.colorScheme.error,
+                    Icon(
+                        painterResource(item.icon),
+                        contentDescription = null,
+                        modifier = Modifier.size(AppTokens.Size.icon),
                     )
-                } else {
-                    MenuDefaults.itemColors(leadingIconColor = MaterialTheme.colorScheme.onSurfaceVariant)
                 },
+                colors =
+                    if (error) {
+                        MenuDefaults.itemColors(
+                            textColor = MaterialTheme.colorScheme.error,
+                            leadingIconColor = MaterialTheme.colorScheme.error,
+                        )
+                    } else {
+                        MenuDefaults.itemColors(leadingIconColor = MaterialTheme.colorScheme.onSurfaceVariant)
+                    },
             )
         }
     }
 }
 
 @Composable
-private fun label(item: ChatMenuItem, peer: PeerName?): String = when (item) {
-    ChatMenuItem.ViewProfile -> stringResource(Res.string.chatsheet_menu_view_profile)
-    ChatMenuItem.GroupInfo -> stringResource(Res.string.groups_info)
-    ChatMenuItem.LeaveGroup -> stringResource(Res.string.groups_leave_action)
-    ChatMenuItem.DeleteChat -> stringResource(Res.string.groups_delete_chat)
-    ChatMenuItem.Search -> stringResource(Res.string.chatsheet_menu_search)
-    ChatMenuItem.Mute -> stringResource(Res.string.chatsheet_menu_mute)
-    ChatMenuItem.Unmute -> stringResource(Res.string.chatsheet_menu_unmute)
-    ChatMenuItem.ClearHistory -> stringResource(Res.string.chatsheet_menu_clear_history)
-    ChatMenuItem.Block -> stringResource(Res.string.profile_block, peer?.let { peerNameText(it) }.orEmpty())
-    ChatMenuItem.Unblock -> stringResource(Res.string.profile_unblock, peer?.let { peerNameText(it) }.orEmpty())
-}
+private fun label(item: ChatMenuItem, peer: PeerName?): String =
+    when (item) {
+        ChatMenuItem.ViewProfile -> stringResource(Res.string.chatsheet_menu_view_profile)
+        ChatMenuItem.GroupInfo -> stringResource(Res.string.groups_info)
+        ChatMenuItem.LeaveGroup -> stringResource(Res.string.groups_leave_action)
+        ChatMenuItem.DeleteChat -> stringResource(Res.string.groups_delete_chat)
+        ChatMenuItem.Search -> stringResource(Res.string.chatsheet_menu_search)
+        ChatMenuItem.Mute -> stringResource(Res.string.chatsheet_menu_mute)
+        ChatMenuItem.Unmute -> stringResource(Res.string.chatsheet_menu_unmute)
+        ChatMenuItem.ClearHistory -> stringResource(Res.string.chatsheet_menu_clear_history)
+        ChatMenuItem.Block -> stringResource(Res.string.profile_block, peer?.let { peerNameText(it) }.orEmpty())
+        ChatMenuItem.Unblock -> stringResource(Res.string.profile_unblock, peer?.let { peerNameText(it) }.orEmpty())
+    }
 
 private val ChatMenuItem.icon: DrawableResource
-    get() = when (this) {
-        ChatMenuItem.ViewProfile -> Res.drawable.ic_person
-        ChatMenuItem.GroupInfo -> Res.drawable.ic_info
-        ChatMenuItem.LeaveGroup -> Res.drawable.ic_logout
-        ChatMenuItem.DeleteChat -> Res.drawable.ic_delete
-        ChatMenuItem.Search -> Res.drawable.ic_search
-        ChatMenuItem.Mute -> Res.drawable.ic_notifications_off
-        ChatMenuItem.Unmute -> Res.drawable.ic_notifications_active
-        ChatMenuItem.ClearHistory -> Res.drawable.ic_delete_sweep
-        ChatMenuItem.Block, ChatMenuItem.Unblock -> Res.drawable.ic_block
-    }
+    get() =
+        when (this) {
+            ChatMenuItem.ViewProfile -> Res.drawable.ic_person
+            ChatMenuItem.GroupInfo -> Res.drawable.ic_info
+            ChatMenuItem.LeaveGroup -> Res.drawable.ic_logout
+            ChatMenuItem.DeleteChat -> Res.drawable.ic_delete
+            ChatMenuItem.Search -> Res.drawable.ic_search
+            ChatMenuItem.Mute -> Res.drawable.ic_notifications_off
+            ChatMenuItem.Unmute -> Res.drawable.ic_notifications_active
+            ChatMenuItem.ClearHistory -> Res.drawable.ic_delete_sweep
+            ChatMenuItem.Block,
+            ChatMenuItem.Unblock -> Res.drawable.ic_block
+        }
 
 @Composable
 private fun ChatMenuPreviewFrame(dark: Boolean, muted: Boolean) {
@@ -116,10 +126,6 @@ private fun ChatMenuPreviewFrame(dark: Boolean, muted: Boolean) {
     }
 }
 
-@Preview
-@Composable
-private fun ChatMenuLightPreview() = ChatMenuPreviewFrame(dark = false, muted = false)
+@Preview @Composable private fun ChatMenuLightPreview() = ChatMenuPreviewFrame(dark = false, muted = false)
 
-@Preview
-@Composable
-private fun ChatMenuDarkMutedPreview() = ChatMenuPreviewFrame(dark = true, muted = true)
+@Preview @Composable private fun ChatMenuDarkMutedPreview() = ChatMenuPreviewFrame(dark = true, muted = true)

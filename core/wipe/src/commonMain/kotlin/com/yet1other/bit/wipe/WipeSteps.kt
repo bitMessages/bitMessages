@@ -43,8 +43,8 @@ interface WipeMarker {
     fun exists(): Boolean
 
     /**
-     * Creates the marker, or changes it in place, and syncs it to disk. Throws if it could not. [earlierLeft]: something
-     * of an earlier wipe is still there, which must not be taken for what this wipe keeps.
+     * Creates the marker, or changes it in place, and syncs it to disk. Throws if it could not. [earlierLeft]:
+     * something of an earlier wipe is still there, which must not be taken for what this wipe keeps.
      */
     fun write(earlierLeft: Boolean = false)
 

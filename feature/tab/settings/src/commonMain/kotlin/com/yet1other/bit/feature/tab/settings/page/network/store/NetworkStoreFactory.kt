@@ -25,16 +25,24 @@ internal class NetworkStoreFactory(
     private val live: LiveAreaRepository,
 ) {
     fun create(): NetworkStore =
-        object : NetworkStore, Store<NetworkStore.Intent, NetworkStore.State, NetworkStore.Label> by storeFactory.create(
-            name = "NetworkStore",
-            initialState = NetworkStore.State(bluetooth = access.permission.value),
-            bootstrapper = SimpleBootstrapper(NetworkStore.Action.Observe),
-            executorFactory = ::ExecutorImpl,
-            reducer = ReducerImpl,
-        ) {}
+        object :
+            NetworkStore,
+            Store<NetworkStore.Intent, NetworkStore.State, NetworkStore.Label> by storeFactory.create(
+                name = "NetworkStore",
+                initialState = NetworkStore.State(bluetooth = access.permission.value),
+                bootstrapper = SimpleBootstrapper(NetworkStore.Action.Observe),
+                executorFactory = ::ExecutorImpl,
+                reducer = ReducerImpl,
+            ) {}
 
     private inner class ExecutorImpl :
-        CoroutineExecutor<NetworkStore.Intent, NetworkStore.Action, NetworkStore.State, NetworkStore.Msg, NetworkStore.Label>() {
+        CoroutineExecutor<
+            NetworkStore.Intent,
+            NetworkStore.Action,
+            NetworkStore.State,
+            NetworkStore.Msg,
+            NetworkStore.Label,
+        >() {
 
         override fun executeAction(action: NetworkStore.Action) {
             when (action) {
@@ -51,7 +59,9 @@ internal class NetworkStoreFactory(
                 NetworkStore.Intent.ToggleBackground -> {
                     val on = !state().background
                     scope.launch {
-                        storing(onNotStored = { publish(NetworkStore.Label.NotSaved) }) { settings.setBackgroundMesh(on) }
+                        storing(onNotStored = { publish(NetworkStore.Label.NotSaved) }) {
+                            settings.setBackgroundMesh(on)
+                        }
                     }
                 }
                 NetworkStore.Intent.Fix -> fix(state().bluetooth)
@@ -63,10 +73,13 @@ internal class NetworkStoreFactory(
             when (before) {
                 BluetoothPermission.Granted -> Unit
                 BluetoothPermission.LocationOff -> access.openLocationSettings()
-                BluetoothPermission.NotAsked, BluetoothPermission.Denied -> scope.launch {
-                    val after = access.request()
-                    if (before == BluetoothPermission.Denied && after == BluetoothPermission.Denied) access.openSettings()
-                }
+                BluetoothPermission.NotAsked,
+                BluetoothPermission.Denied ->
+                    scope.launch {
+                        val after = access.request()
+                        if (before == BluetoothPermission.Denied && after == BluetoothPermission.Denied)
+                            access.openSettings()
+                    }
             }
         }
     }

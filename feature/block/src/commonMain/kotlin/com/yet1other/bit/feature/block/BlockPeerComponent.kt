@@ -6,9 +6,9 @@ import com.yet1other.bit.domain.peer.PeerId
 import com.yet1other.bit.domain.peer.PeerName
 
 /**
- * "Block Sam?" (ADR-060; Profile.dc.html "block-confirm"): what a block does and what it does not, Cancel and Block. It takes a person
- * and not a chat: somebody who writes in the Live area may have none. The screen that opens it keeps it in its own dialog slot, closes it
- * on every [Output] and tells the user about [Output.NotSaved].
+ * "Block Sam?" (ADR-060; Profile.dc.html "block-confirm"): what a block does and what it does not, Cancel and Block. It
+ * takes a person and not a chat: somebody who writes in the Live area may have none. The screen that opens it keeps it
+ * in its own dialog slot, closes it on every [Output] and tells the user about [Output.NotSaved].
  */
 interface BlockPeerComponent {
     val model: Value<Model>
@@ -37,6 +37,11 @@ interface BlockPeerComponent {
 
     fun interface Factory {
         /** [nickname]: as the screen names them; null: by the code. */
-        operator fun invoke(componentContext: ComponentContext, peer: PeerId, nickname: String?, onOutput: (Output) -> Unit): BlockPeerComponent
+        operator fun invoke(
+            componentContext: ComponentContext,
+            peer: PeerId,
+            nickname: String?,
+            onOutput: (Output) -> Unit,
+        ): BlockPeerComponent
     }
 }

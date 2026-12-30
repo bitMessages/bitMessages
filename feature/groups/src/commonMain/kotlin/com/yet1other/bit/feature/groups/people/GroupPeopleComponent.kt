@@ -10,8 +10,9 @@ import com.yet1other.bit.feature.groups.person.PersonReach
 import kotlinx.coroutines.flow.Flow
 
 /**
- * People for a group (ADR-061, NewChat7 board): a step of New group, or "Add people" to a group of yours. Verified people, those in reach
- * first, then the others who are in the area now; whoever is chosen also stands as a chip. A tap on somebody chosen takes them off again.
+ * People for a group (ADR-061, NewChat7 board): a step of New group, or "Add people" to a group of yours. Verified
+ * people, those in reach first, then the others who are in the area now; whoever is chosen also stands as a chip. A tap
+ * on somebody chosen takes them off again.
  */
 interface GroupPeopleComponent {
     val model: Value<Model>
@@ -26,7 +27,10 @@ interface GroupPeopleComponent {
     /** Next, or "Send invitations". */
     fun onDoneClicked()
 
-    /** Back to the step before, or Close. While people are being added it waits for that, and then [Output.Invited] or [Output.NotInvited] ends it. */
+    /**
+     * Back to the step before, or Close. While people are being added it waits for that, and then [Output.Invited] or
+     * [Output.NotInvited] ends it.
+     */
     fun onCloseClicked()
 
     data class Model(
@@ -44,7 +48,8 @@ interface GroupPeopleComponent {
         val nobody: Boolean,
         val canFinish: Boolean,
     ) {
-        val full: Boolean get() = max > 0 && chosen.size >= max
+        val full: Boolean
+            get() = max > 0 && chosen.size >= max
     }
 
     data class Person(
@@ -88,6 +93,11 @@ interface GroupPeopleComponent {
 
     fun interface Factory {
         /** [group]: to add people to it; null for a new one, which starts with [chosen]. */
-        operator fun invoke(componentContext: ComponentContext, group: ChatId?, chosen: Set<PeerId>, onOutput: (Output) -> Unit): GroupPeopleComponent
+        operator fun invoke(
+            componentContext: ComponentContext,
+            group: ChatId?,
+            chosen: Set<PeerId>,
+            onOutput: (Output) -> Unit,
+        ): GroupPeopleComponent
     }
 }

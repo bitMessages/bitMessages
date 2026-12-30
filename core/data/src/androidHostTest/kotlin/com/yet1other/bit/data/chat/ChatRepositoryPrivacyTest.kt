@@ -1,12 +1,12 @@
 package com.yet1other.bit.data.chat
 
-import com.yet1other.bit.data.live.NoGroups
-import com.yet1other.bit.data.NoFiles
-import com.yet1other.bit.data.live.NoVault
-import com.yet1other.bit.data.live.NoLiveChat
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.common.state.WallClock
+import com.yet1other.bit.data.NoFiles
+import com.yet1other.bit.data.live.NoGroups
+import com.yet1other.bit.data.live.NoLiveChat
+import com.yet1other.bit.data.live.NoVault
 import com.yet1other.bit.data.saved.DefaultSavedMessagesRepository
 import com.yet1other.bit.database.ChatById
 import com.yet1other.bit.database.MessageDetails
@@ -31,16 +31,16 @@ import com.yet1other.bit.messaging.SetReactionsResult
 import com.yet1other.bit.messaging.VoiceNote
 import com.yet1other.bit.transport.PeerId
 import java.lang.reflect.Proxy
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.runTest
 
 /** Read receipts and typing are both ways: off, nothing goes out and the peer's marks are not shown. */
 class ChatRepositoryPrivacyTest {
@@ -48,26 +48,54 @@ class ChatRepositoryPrivacyTest {
     private val settings = FakeSettings()
     private val messaging = RecordingMessaging(peer)
 
-    private val repository = DefaultChatRepository(
-        chats = stub<ChatDao>("chat" to flowOf(ChatById(chat_id = 7, peer_id = peer.toBytes(), muted = 0, user_wrote = 0, nickname = null, avatar_seed = null, last_seen = 1, verified = false, blocked = false))),
-        messages = stub<MessageDao>(
-            "details" to MessageDetails(sent_at = 1, received_at = null, delivered_at = 2, read_at = 3, hops = null, edited_at = null, edit_waiting = false),
-        ),
-        messaging = messaging,
-        settings = settings,
-        saved = DefaultSavedMessagesRepository(
-            saved = stub<SavedDao>("isSavedChat" to false),
-            settings = stub<SettingDao>(),
+    private val repository =
+        DefaultChatRepository(
+            chats =
+                stub<ChatDao>(
+                    "chat" to
+                        flowOf(
+                            ChatById(
+                                chat_id = 7,
+                                peer_id = peer.toBytes(),
+                                muted = 0,
+                                user_wrote = 0,
+                                nickname = null,
+                                avatar_seed = null,
+                                last_seen = 1,
+                                verified = false,
+                                blocked = false,
+                            ),
+                        ),
+                ),
+            messages =
+                stub<MessageDao>(
+                    "details" to
+                        MessageDetails(
+                            sent_at = 1,
+                            received_at = null,
+                            delivered_at = 2,
+                            read_at = 3,
+                            hops = null,
+                            edited_at = null,
+                            edit_waiting = false,
+                        ),
+                ),
+            messaging = messaging,
+            settings = settings,
+            saved =
+                DefaultSavedMessagesRepository(
+                    saved = stub<SavedDao>("isSavedChat" to false),
+                    settings = stub<SettingDao>(),
+                    wall = WallClock { 0 },
+                    random = RandomBytes { ByteArray(it) },
+                    files = NoFiles,
+                ),
+            live = NoLiveChat,
+            groups = NoGroups,
+            vault = NoVault,
+            dispatchers = AppDispatchers(),
             wall = WallClock { 0 },
-            random = RandomBytes { ByteArray(it) },
-            files = NoFiles,
-        ),
-        live = NoLiveChat,
-        groups = NoGroups,
-        vault = NoVault,
-        dispatchers = AppDispatchers(),
-        wall = WallClock { 0 },
-    )
+        )
 
     @Test
     fun aMessageTheOutboxGaveUpOnIsFailedNotQueued() {
@@ -121,25 +149,37 @@ class ChatRepositoryPrivacyTest {
 
     private class FakeSettings : SettingsRepository {
         override val theme: Flow<ThemeMode> = MutableStateFlow(ThemeMode.System)
+
         override suspend fun setTheme(mode: ThemeMode) = Unit
+
         override val readReceipts = MutableStateFlow(true)
+
         override suspend fun setReadReceipts(on: Boolean) {
             readReceipts.value = on
         }
+
         override val typingIndicator = MutableStateFlow(true)
+
         override suspend fun setTypingIndicator(on: Boolean) {
             typingIndicator.value = on
         }
+
         override val liveHistory = MutableStateFlow(LiveHistory.ClearOnLeave)
+
         override suspend fun setLiveHistory(history: LiveHistory) {
             liveHistory.value = history
         }
+
         override val meshOn = MutableStateFlow(true)
+
         override suspend fun setMeshOn(on: Boolean) {
             meshOn.value = on
         }
+
         override val backgroundMesh = MutableStateFlow(true)
+
         override suspend fun setBackgroundMesh(on: Boolean) = Unit
+
         override val about = AboutInfo(version = "test", protocolVersion = 1)
     }
 
@@ -147,14 +187,22 @@ class ChatRepositoryPrivacyTest {
         val typingCalls = mutableListOf<Pair<Long, Boolean>>()
         override val nearby = MutableStateFlow(setOf(peer))
         override val typing = MutableStateFlow(emptySet<PeerId>())
+
         override suspend fun sendText(chatId: Long, text: String, replyTo: MessageId?) = SendTextResult.NoSuchChat
+
         override suspend fun sendVoice(chatId: Long, note: VoiceNote, replyTo: MessageId?) = SendVoiceResult.NoSuchChat
+
         override suspend fun setReactions(target: MessageId, emoji: List<String>) = SetReactionsResult.NoSuchMessage
-        override suspend fun deleteMessages(ids: List<MessageId>, forEveryone: Boolean) = DeleteMessagesResult.Committed(0)
+
+        override suspend fun deleteMessages(ids: List<MessageId>, forEveryone: Boolean) =
+            DeleteMessagesResult.Committed(0)
+
         override suspend fun markReadUpTo(chatId: Long, upTo: MessageId) = error("markReadUpTo")
+
         override suspend fun setTyping(chatId: Long, typing: Boolean) {
             typingCalls += chatId to typing
         }
+
         override suspend fun chatWith(peer: PeerId) = 0L
     }
 }

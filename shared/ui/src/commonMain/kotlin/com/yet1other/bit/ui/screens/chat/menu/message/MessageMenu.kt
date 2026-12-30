@@ -78,22 +78,22 @@ import com.yet1other.bit.ui.common.peerNameText
 import com.yet1other.bit.ui.common.rememberAppMotion
 import com.yet1other.bit.ui.screens.chat.component.BubbleDefaults
 import com.yet1other.bit.ui.screens.chat.component.emojiName
+import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import kotlin.math.roundToInt
 
 /**
- * The message menu, opened by a tap on a bubble as in Telegram for Android. The bubble itself stays in the
- * list (no copy of it is drawn): a 32 % scrim covers the screen except the bubble's own shape, the quick
- * reaction row sits just above the bubble ("+" opens the emoji picker) and the action list just under it, both
- * on the bubble's side. Near the bottom the list goes above the bubble. When neither fits (a long message that
- * fills the screen, wherever it was tapped) the menu goes to [tap]: the row just above it, the list just under it.
- * Everything stays inside the safe area (keyboard included). [anchor] is the bubble's bounds and [tap] the touch
- * point, both in this composable's coordinates (the chat screen passes them); no [tap] (keyboard, screen reader)
- * means the middle of the bubble's visible part, and no [anchor] centres the menu. The reaction row and the list
- * scale in from the bubble's side (0.85 to 1); under reduce motion everything fades.
+ * The message menu, opened by a tap on a bubble as in Telegram for Android. The bubble itself stays in the list (no
+ * copy of it is drawn): a 32 % scrim covers the screen except the bubble's own shape, the quick reaction row sits just
+ * above the bubble ("+" opens the emoji picker) and the action list just under it, both on the bubble's side. Near the
+ * bottom the list goes above the bubble. When neither fits (a long message that fills the screen, wherever it was
+ * tapped) the menu goes to [tap]: the row just above it, the list just under it. Everything stays inside the safe area
+ * (keyboard included). [anchor] is the bubble's bounds and [tap] the touch point, both in this composable's coordinates
+ * (the chat screen passes them); no [tap] (keyboard, screen reader) means the middle of the bubble's visible part, and
+ * no [anchor] centres the menu. The reaction row and the list scale in from the bubble's side (0.85 to 1); under reduce
+ * motion everything fades.
  *
  * Copy puts the text on the clipboard before it tells the component. The scrim, back and Escape dismiss.
  */
@@ -108,8 +108,7 @@ internal fun MessageMenu(
     val model by component.model.subscribeAsState()
     val motion = rememberAppMotion()
     val colors = MaterialTheme.colorScheme
-    @Suppress("DEPRECATION")
-    val clipboard = LocalClipboardManager.current
+    @Suppress("DEPRECATION") val clipboard = LocalClipboardManager.current
     val visible = remember { MutableTransitionState(false).apply { targetState = true } }
     val mine = model.bubble.mine
     val paneTitle = stringResource(Res.string.chat_message_actions)
@@ -119,33 +118,43 @@ internal fun MessageMenu(
     val scrimColor = colors.scrim.copy(alpha = AppTokens.Opacity.scrim)
 
     Box(
-        modifier = modifier
-            .fillMaxSize()
-            .semantics { this.paneTitle = paneTitle }
-            .onPreviewKeyEvent { event ->
-                if (event.key == Key.Escape && event.type == KeyEventType.KeyUp) {
-                    component.onDismissed()
-                    true
-                } else {
-                    false
-                }
-            },
+        modifier =
+            modifier
+                .fillMaxSize()
+                .semantics { this.paneTitle = paneTitle }
+                .onPreviewKeyEvent { event ->
+                    if (event.key == Key.Escape && event.type == KeyEventType.KeyUp) {
+                        component.onDismissed()
+                        true
+                    } else {
+                        false
+                    }
+                },
     ) {
         // Scrim (default effects in) with a hole in the bubble's shape, so the real bubble shows undimmed.
         // A tap dismisses; screen readers get a "Close message actions" button.
         AnimatedVisibility(visibleState = visible, enter = fadeIn(motion.defaultEffects())) {
             Box(
-                Modifier
-                    .fillMaxSize()
+                Modifier.fillMaxSize()
                     .drawWithCache {
-                        val scrim = Path().apply {
-                            fillType = PathFillType.EvenOdd
-                            addRect(Rect(Offset.Zero, size))
-                            if (anchor != null) {
-                                val hole = Path().apply { addOutline(bubbleShape.createOutline(anchor.size, layoutDirection, this@drawWithCache)) }
-                                addPath(hole, anchor.topLeft)
+                        val scrim =
+                            Path().apply {
+                                fillType = PathFillType.EvenOdd
+                                addRect(Rect(Offset.Zero, size))
+                                if (anchor != null) {
+                                    val hole =
+                                        Path().apply {
+                                            addOutline(
+                                                bubbleShape.createOutline(
+                                                    anchor.size,
+                                                    layoutDirection,
+                                                    this@drawWithCache,
+                                                ),
+                                            )
+                                        }
+                                    addPath(hole, anchor.topLeft)
+                                }
                             }
-                        }
                         onDrawBehind { drawPath(scrim, scrimColor) }
                     }
                     .clickable(
@@ -156,7 +165,10 @@ internal fun MessageMenu(
                     .clearAndSetSemantics {
                         contentDescription = closeLabel
                         role = Role.Button
-                        onClick { component.onDismissed(); true }
+                        onClick {
+                            component.onDismissed()
+                            true
+                        }
                     },
             )
         }
@@ -166,20 +178,21 @@ internal fun MessageMenu(
             mine = mine,
             topInset = { insets.getTop(it) },
             bottomInset = { insets.getBottom(it) },
-            reactions = if (model.reactions.isNotEmpty()) {
-                {
-                    AnimatedVisibility(visibleState = visible, enter = menuEnter(motion, mine, fromBelow = true)) {
-                        ReactionPicker(
-                            choices = model.reactions,
-                            more = model.moreReactions,
-                            onChoice = { component.onReactionClicked(it.reaction) },
-                            onMore = component::onMoreReactionsClicked,
-                        )
+            reactions =
+                if (model.reactions.isNotEmpty()) {
+                    {
+                        AnimatedVisibility(visibleState = visible, enter = menuEnter(motion, mine, fromBelow = true)) {
+                            ReactionPicker(
+                                choices = model.reactions,
+                                more = model.moreReactions,
+                                onChoice = { component.onReactionClicked(it.reaction) },
+                                onMore = component::onMoreReactionsClicked,
+                            )
+                        }
                     }
-                }
-            } else {
-                null
-            },
+                } else {
+                    null
+                },
             actions = {
                 AnimatedVisibility(visibleState = visible, enter = menuEnter(motion, mine, fromBelow = false)) {
                     ActionList(
@@ -210,9 +223,7 @@ private fun menuEnter(motion: AppMotion, mine: Boolean, fromBelow: Boolean) =
         ) + fadeIn(motion.fastEffects())
     }
 
-/**
- * Places the reaction row and the action list (vertically: [placeMenu]) on the bubble's side with 16 dp margins.
- */
+/** Places the reaction row and the action list (vertically: [placeMenu]) on the bubble's side with 16 dp margins. */
 @Composable
 private fun MenuLayout(
     anchor: Rect?,
@@ -236,16 +247,17 @@ private fun MenuLayout(
         val height = constraints.maxHeight
         val child = Constraints(maxWidth = (width - margin * 2).coerceAtLeast(0), maxHeight = height)
         val (reactionRow, list) = measurables.map { it.measure(child) }
-        val (rowTop, listTop) = placeMenu(
-            minTop = topInset(this) + gap,
-            maxBottom = height - bottomInset(this) - gap,
-            gap = gap,
-            rowHeight = reactionRow.height,
-            listHeight = list.height,
-            bubbleTop = anchor?.top?.roundToInt(),
-            bubbleBottom = anchor?.bottom?.roundToInt(),
-            tapY = tap?.y?.roundToInt(),
-        )
+        val (rowTop, listTop) =
+            placeMenu(
+                minTop = topInset(this) + gap,
+                maxBottom = height - bottomInset(this) - gap,
+                gap = gap,
+                rowHeight = reactionRow.height,
+                listHeight = list.height,
+                bubbleTop = anchor?.top?.roundToInt(),
+                bubbleBottom = anchor?.bottom?.roundToInt(),
+                tapY = tap?.y?.roundToInt(),
+            )
 
         fun xOf(w: Int, bubbleX: Int?): Int {
             val fallback = if (mine) width - margin - w else margin
@@ -268,11 +280,11 @@ internal data class MenuPlacement(val rowTop: Int, val listTop: Int)
 
 /**
  * The menu's vertical layout inside the safe area [minTop]..[maxBottom], [gap] from the bubble. The list goes just
- * under the bubble and the row just above it, or both above it when the list does not fit under it. When neither
- * fits (a bubble taller than the free space, often taller than the screen) the menu goes to the tap: the row ends
- * [gap] above [tapY] and the list starts at it, moved as a block to stay inside the safe area. No [tapY] means the
- * middle of the bubble's visible part; no bubble ([bubbleTop] null) centres the menu. A [rowHeight] of 0 (no
- * reactions) leaves no gap for the row.
+ * under the bubble and the row just above it, or both above it when the list does not fit under it. When neither fits
+ * (a bubble taller than the free space, often taller than the screen) the menu goes to the tap: the row ends [gap]
+ * above [tapY] and the list starts at it, moved as a block to stay inside the safe area. No [tapY] means the middle of
+ * the bubble's visible part; no bubble ([bubbleTop] null) centres the menu. A [rowHeight] of 0 (no reactions) leaves no
+ * gap for the row.
  */
 internal fun placeMenu(
     minTop: Int,
@@ -298,10 +310,12 @@ internal fun placeMenu(
     val above = bubbleTop - gap - listHeight
     return when {
         below + listHeight <= maxBottom && bubbleBottom >= minTop -> {
-            val rowTop = (bubbleTop - gap - rowHeight).coerceIn(minTop, (below - rowGap - rowHeight).coerceAtLeast(minTop))
+            val rowTop =
+                (bubbleTop - gap - rowHeight).coerceIn(minTop, (below - rowGap - rowHeight).coerceAtLeast(minTop))
             MenuPlacement(rowTop, below)
         }
-        above - rowGap - rowHeight >= minTop && bubbleTop <= maxBottom -> MenuPlacement(above - rowGap - rowHeight, above)
+        above - rowGap - rowHeight >= minTop && bubbleTop <= maxBottom ->
+            MenuPlacement(above - rowGap - rowHeight, above)
         else -> {
             val visibleTop = bubbleTop.coerceIn(minTop, maxBottom)
             val visibleBottom = bubbleBottom.coerceIn(minTop, maxBottom)
@@ -333,22 +347,26 @@ private fun ReactionPicker(
         ) {
             choices.forEach { choice ->
                 val name = emojiName(choice.reaction.emoji)
-                val label = if (choice.mine) {
-                    stringResource(Res.string.chat_menu_remove_reaction, name)
-                } else {
-                    stringResource(Res.string.chat_menu_react, name)
-                }
+                val label =
+                    if (choice.mine) {
+                        stringResource(Res.string.chat_menu_remove_reaction, name)
+                    } else {
+                        stringResource(Res.string.chat_menu_react, name)
+                    }
                 Box(
-                    modifier = Modifier
-                        .sizeIn(minWidth = AppTokens.Size.touchTarget, minHeight = AppTokens.Size.touchTarget)
-                        .clip(CircleShape)
-                        .background(if (choice.mine) colors.secondaryContainer else Color.Transparent)
-                        .clickable(role = Role.Button, onClick = { onChoice(choice) })
-                        .clearAndSetSemantics {
-                            contentDescription = label
-                            role = Role.Button
-                            onClick { onChoice(choice); true }
-                        },
+                    modifier =
+                        Modifier.sizeIn(minWidth = AppTokens.Size.touchTarget, minHeight = AppTokens.Size.touchTarget)
+                            .clip(CircleShape)
+                            .background(if (choice.mine) colors.secondaryContainer else Color.Transparent)
+                            .clickable(role = Role.Button, onClick = { onChoice(choice) })
+                            .clearAndSetSemantics {
+                                contentDescription = label
+                                role = Role.Button
+                                onClick {
+                                    onChoice(choice)
+                                    true
+                                }
+                            },
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(choice.reaction.emoji, style = MaterialTheme.typography.headlineMedium)
@@ -357,11 +375,11 @@ private fun ReactionPicker(
             if (more) {
                 val label = stringResource(Res.string.chat_menu_more_reactions)
                 Box(
-                    modifier = Modifier
-                        .size(AppTokens.Size.touchTarget)
-                        .clip(CircleShape)
-                        .clickable(role = Role.Button, onClickLabel = null, onClick = onMore)
-                        .semantics { contentDescription = label },
+                    modifier =
+                        Modifier.size(AppTokens.Size.touchTarget)
+                            .clip(CircleShape)
+                            .clickable(role = Role.Button, onClickLabel = null, onClick = onMore)
+                            .semantics { contentDescription = label },
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
@@ -376,7 +394,10 @@ private fun ReactionPicker(
     }
 }
 
-/** Reply, Copy, Select text, Forward, Info, Delete on this phone (error colour), Select, "Block Alex" ([author]): 48 dp rows, icon and body-large. */
+/**
+ * Reply, Copy, Select text, Forward, Info, Delete on this phone (error colour), Select, "Block Alex" ([author]): 48 dp
+ * rows, icon and body-large.
+ */
 @Composable
 private fun ActionList(actions: List<MessageAction>, author: String?, onAction: (MessageAction) -> Unit) {
     val colors = MaterialTheme.colorScheme
@@ -388,32 +409,35 @@ private fun ActionList(actions: List<MessageAction>, author: String?, onAction: 
         border = FloatingBarDefaults.border(),
     ) {
         Column(
-            modifier = Modifier
-                .widthIn(min = 232.dp)
-                .width(IntrinsicSize.Max)
-                .padding(vertical = 8.dp),
+            modifier = Modifier.widthIn(min = 232.dp).width(IntrinsicSize.Max).padding(vertical = 8.dp),
         ) {
             actions.forEach { action ->
                 val (icon, text) = action.visual()
                 val danger = action == MessageAction.Delete
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = AppTokens.Size.touchTarget)
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = ripple(),
-                            role = Role.Button,
-                            onClick = { onAction(action) },
-                        )
-                        .padding(horizontal = 16.dp),
+                    modifier =
+                        Modifier.fillMaxWidth()
+                            .heightIn(min = AppTokens.Size.touchTarget)
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = ripple(),
+                                role = Role.Button,
+                                onClick = { onAction(action) },
+                            )
+                            .padding(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     val tint = if (danger) colors.error else colors.onSurfaceVariant
-                    Icon(painterResource(icon), contentDescription = null, tint = tint, modifier = Modifier.size(AppTokens.Size.icon))
+                    Icon(
+                        painterResource(icon),
+                        contentDescription = null,
+                        tint = tint,
+                        modifier = Modifier.size(AppTokens.Size.icon),
+                    )
                     Text(
-                        if (action == MessageAction.Block) stringResource(text, author.orEmpty()) else stringResource(text),
+                        if (action == MessageAction.Block) stringResource(text, author.orEmpty())
+                        else stringResource(text),
                         style = MaterialTheme.typography.bodyLarge,
                         color = if (danger) colors.error else colors.onSurface,
                         modifier = Modifier.padding(vertical = 12.dp),
@@ -424,20 +448,21 @@ private fun ActionList(actions: List<MessageAction>, author: String?, onAction: 
     }
 }
 
-private fun MessageAction.visual(): Pair<DrawableResource, StringResource> = when (this) {
-    MessageAction.SendAgain -> Res.drawable.ic_send to Res.string.chat_send_again
-    MessageAction.Reply -> Res.drawable.ic_reply to Res.string.chat_action_reply
-    MessageAction.Copy -> Res.drawable.ic_content_copy to Res.string.chat_copy
-    MessageAction.SelectText -> Res.drawable.ic_text_select to Res.string.chat_action_select_text
-    MessageAction.Forward -> Res.drawable.ic_forward to Res.string.chat_forward
-    MessageAction.Share -> Res.drawable.ic_share to Res.string.chat_action_share
-    MessageAction.Save -> Res.drawable.ic_download to Res.string.chat_action_save
-    MessageAction.Edit -> Res.drawable.ic_edit to Res.string.chat_edit
-    MessageAction.Info -> Res.drawable.ic_info to Res.string.chat_action_info
-    MessageAction.Delete -> Res.drawable.ic_delete to Res.string.chat_delete_on_phone
-    MessageAction.Select -> Res.drawable.ic_check_circle to Res.string.chat_action_select
-    MessageAction.Block -> Res.drawable.ic_block to Res.string.profile_block
-}
+private fun MessageAction.visual(): Pair<DrawableResource, StringResource> =
+    when (this) {
+        MessageAction.SendAgain -> Res.drawable.ic_send to Res.string.chat_send_again
+        MessageAction.Reply -> Res.drawable.ic_reply to Res.string.chat_action_reply
+        MessageAction.Copy -> Res.drawable.ic_content_copy to Res.string.chat_copy
+        MessageAction.SelectText -> Res.drawable.ic_text_select to Res.string.chat_action_select_text
+        MessageAction.Forward -> Res.drawable.ic_forward to Res.string.chat_forward
+        MessageAction.Share -> Res.drawable.ic_share to Res.string.chat_action_share
+        MessageAction.Save -> Res.drawable.ic_download to Res.string.chat_action_save
+        MessageAction.Edit -> Res.drawable.ic_edit to Res.string.chat_edit
+        MessageAction.Info -> Res.drawable.ic_info to Res.string.chat_action_info
+        MessageAction.Delete -> Res.drawable.ic_delete to Res.string.chat_delete_on_phone
+        MessageAction.Select -> Res.drawable.ic_check_circle to Res.string.chat_action_select
+        MessageAction.Block -> Res.drawable.ic_block to Res.string.profile_block
+    }
 
 @Composable
 private fun MessageMenuPreview(component: MessageMenuComponent, dark: Boolean) {
@@ -448,27 +473,34 @@ private fun MessageMenuPreview(component: MessageMenuComponent, dark: Boolean) {
     }
 }
 
-private val PreviewBubble = MessageMenuComponent.Bubble(Body.Text("Battery at 40%. I stay near the tent."), "14:05", mine = false)
+private val PreviewBubble =
+    MessageMenuComponent.Bubble(Body.Text("Battery at 40%. I stay near the tent."), "14:05", mine = false)
 
 @Preview
 @Composable
-private fun MessageMenuLightPreview() = MessageMenuPreview(PreviewMessageMenuComponent(PreviewBubble, mine = emptySet()), dark = false)
+private fun MessageMenuLightPreview() =
+    MessageMenuPreview(PreviewMessageMenuComponent(PreviewBubble, mine = emptySet()), dark = false)
 
 @Preview
 @Composable
-private fun MessageMenuDarkPreview() = MessageMenuPreview(PreviewMessageMenuComponent(PreviewBubble, mine = emptySet()), dark = true)
+private fun MessageMenuDarkPreview() =
+    MessageMenuPreview(PreviewMessageMenuComponent(PreviewBubble, mine = emptySet()), dark = true)
 
 @Preview
 @Composable
 private fun MessageMenuReactedPreview() =
-    MessageMenuPreview(PreviewMessageMenuComponent(PreviewBubble, mine = setOf(QuickReaction.FoldedHands)), dark = false)
+    MessageMenuPreview(
+        PreviewMessageMenuComponent(PreviewBubble, mine = setOf(QuickReaction.FoldedHands)),
+        dark = false,
+    )
 
 @Preview
 @Composable
-private fun MessageMenuOwnPreview() = MessageMenuPreview(
-    PreviewMessageMenuComponent(
-        MessageMenuComponent.Bubble(Body.Text("Good. Meet at the north gate at 18:00"), "14:07", mine = true),
-        mine = emptySet(),
-    ),
-    dark = true,
-)
+private fun MessageMenuOwnPreview() =
+    MessageMenuPreview(
+        PreviewMessageMenuComponent(
+            MessageMenuComponent.Bubble(Body.Text("Good. Meet at the north gate at 18:00"), "14:07", mine = true),
+            mine = emptySet(),
+        ),
+        dark = true,
+    )

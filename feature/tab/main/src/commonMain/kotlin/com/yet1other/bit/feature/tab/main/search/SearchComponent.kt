@@ -10,9 +10,9 @@ import kotlinx.serialization.Serializable
 
 /**
  * N3 v3 search: a state of the Chats or People tab, not a page over it. A tap on the field over the bar opens it
- * ([onOpen]), the field types into it, and the tab's own list shows its results in place. Each searchable
- * tab owns one, kept while the tab lives; [origin] is that tab and sets the scope and the placeholder. Everything
- * runs on this phone, nothing goes over the radio.
+ * ([onOpen]), the field types into it, and the tab's own list shows its results in place. Each searchable tab owns one,
+ * kept while the tab lives; [origin] is that tab and sets the scope and the placeholder. Everything runs on this phone,
+ * nothing goes over the radio.
  */
 interface SearchComponent {
     /** The tab this search belongs to. */
@@ -21,9 +21,9 @@ interface SearchComponent {
     val model: Value<Model>
 
     /**
-     * Predictive back while open: 0 at rest, up to 1 while the gesture is held (the bar runs its open motion back).
-     * A finished gesture leaves it where the finger let go while the bar folds; it is 0 again on [onOpen]. A
-     * cancelled one drops to 0, and the UI springs to it.
+     * Predictive back while open: 0 at rest, up to 1 while the gesture is held (the bar runs its open motion back). A
+     * finished gesture leaves it where the finger let go while the bar folds; it is 0 again on [onOpen]. A cancelled
+     * one drops to 0, and the UI springs to it.
      */
     val backProgress: Value<Float>
 
@@ -49,7 +49,10 @@ interface SearchComponent {
     fun onCloseClicked()
 
     @Serializable
-    enum class Origin { Chats, People }
+    enum class Origin {
+        Chats,
+        People,
+    }
 
     data class Model(
         /** The field is open and the tab's list is in its search state. */
@@ -58,8 +61,8 @@ interface SearchComponent {
         /** Nothing typed: up to five queries of this tab, newest first. */
         val recents: List<String>,
         /**
-         * Nothing typed: the whole list under Recent ("All chats" on Chats, "Everyone" on People), most recent
-         * first. Empty while closed or typing.
+         * Nothing typed: the whole list under Recent ("All chats" on Chats, "Everyone" on People), most recent first.
+         * Empty while closed or typing.
          */
         val everyone: List<ChatHit>,
         /** The results below, or null while nothing is typed or the 150 ms after the last key has not passed. */
@@ -76,7 +79,8 @@ interface SearchComponent {
         /** People tab: people by nickname or code. */
         val people: List<ChatHit>,
     ) {
-        val count: Int get() = chats.size + people.size
+        val count: Int
+            get() = chats.size + people.size
     }
 
     data class ChatHit(
@@ -96,7 +100,9 @@ interface SearchComponent {
         val lineMatch: IntRange?,
         /** Null when it is not known: [initials] on [colorIndex]. */
         val avatar: Avatar?,
-        /** Saved messages (C16, [ChatKind.Saved]): no peer, so [name] is null and the UI shows its own name and icon. */
+        /**
+         * Saved messages (C16, [ChatKind.Saved]): no peer, so [name] is null and the UI shows its own name and icon.
+         */
         val kind: ChatKind,
         /** "0:12": the last message is a voice note of this length (Chats only). */
         val voice: String? = null,
@@ -112,7 +118,10 @@ interface SearchComponent {
         val group: String? = null,
         /** Who wrote [line] in a group: "Sam: …". Null for your own. */
         val author: PeerName? = null,
-        /** You are invited and have not answered: "Sam #7C41 invites you to this group", with who asks here, stands in place of [line]. */
+        /**
+         * You are invited and have not answered: "Sam #7C41 invites you to this group", with who asks here, stands in
+         * place of [line].
+         */
         val invitation: PeerName? = null,
         /** You blocked them: "Blocked" stands in place of [line], as on Chats and People. */
         val blocked: Boolean = false,

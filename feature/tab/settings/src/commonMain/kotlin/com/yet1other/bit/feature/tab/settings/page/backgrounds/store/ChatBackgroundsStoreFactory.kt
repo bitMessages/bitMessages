@@ -22,31 +22,38 @@ internal class ChatBackgroundsStoreFactory(
     private val appearance: AppearanceRepository,
 ) {
     fun create(): ChatBackgroundsStore =
-        object : ChatBackgroundsStore, Store<Intent, State, ChatBackgroundsStore.Label> by storeFactory.create(
-            name = "ChatBackgroundsStore",
-            initialState = State(),
-            bootstrapper = SimpleBootstrapper(ChatBackgroundsStore.Action.Observe),
-            executorFactory = ::ExecutorImpl,
-            reducer = ReducerImpl,
-        ) {}
+        object :
+            ChatBackgroundsStore,
+            Store<Intent, State, ChatBackgroundsStore.Label> by storeFactory.create(
+                name = "ChatBackgroundsStore",
+                initialState = State(),
+                bootstrapper = SimpleBootstrapper(ChatBackgroundsStore.Action.Observe),
+                executorFactory = ::ExecutorImpl,
+                reducer = ReducerImpl,
+            ) {}
 
-    private inner class ExecutorImpl : CoroutineExecutor<Intent, ChatBackgroundsStore.Action, State, Msg, ChatBackgroundsStore.Label>() {
+    private inner class ExecutorImpl :
+        CoroutineExecutor<Intent, ChatBackgroundsStore.Action, State, Msg, ChatBackgroundsStore.Label>() {
 
         override fun executeAction(action: ChatBackgroundsStore.Action) {
             when (action) {
-                ChatBackgroundsStore.Action.Observe -> scope.launch {
-                    appearance.appearance.map { it.chatBackground }.distinctUntilChanged()
-                        .collect { dispatch(Msg.Loaded(it)) }
-                }
+                ChatBackgroundsStore.Action.Observe ->
+                    scope.launch {
+                        appearance.appearance
+                            .map { it.chatBackground }
+                            .distinctUntilChanged()
+                            .collect { dispatch(Msg.Loaded(it)) }
+                    }
             }
         }
 
         override fun executeIntent(intent: Intent) {
             when (intent) {
-                is Intent.Set -> save {
-                    appearance.setChatBackground(intent.background)
-                    publish(ChatBackgroundsStore.Label.Stored)
-                }
+                is Intent.Set ->
+                    save {
+                        appearance.setChatBackground(intent.background)
+                        publish(ChatBackgroundsStore.Label.Stored)
+                    }
             }
         }
 

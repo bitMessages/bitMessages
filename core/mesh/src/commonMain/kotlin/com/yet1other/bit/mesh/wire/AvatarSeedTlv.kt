@@ -1,9 +1,9 @@
 package com.yet1other.bit.mesh.wire
 
 /**
- * The ANNOUNCE TLV 0x05 (ADR-055 §4): the avatar of the sender, 3 bytes, here in the low 24 bits of an Int. The mesh does
- * not look into them. Optional: absent or of another length means "no choice", never a malformed announce, so a later
- * build may send more.
+ * The ANNOUNCE TLV 0x05 (ADR-055 §4): the avatar of the sender, 3 bytes, here in the low 24 bits of an Int. The mesh
+ * does not look into them. Optional: absent or of another length means "no choice", never a malformed announce, so a
+ * later build may send more.
  */
 internal object AvatarSeedTlv {
     const val TYPE = 0x05

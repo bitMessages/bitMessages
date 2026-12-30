@@ -64,7 +64,10 @@ class EditProfileComponentTest {
         isAssertOnMainThreadEnabled = true
     }
 
-    private fun page(stateKeeper: StateKeeperDispatcher = StateKeeperDispatcher(), repository: IdentityRepository = identity): EditProfileComponent =
+    private fun page(
+        stateKeeper: StateKeeperDispatcher = StateKeeperDispatcher(),
+        repository: IdentityRepository = identity,
+    ): EditProfileComponent =
         DefaultEditProfileComponentFactory(
             EditProfileStoreFactory(DefaultStoreFactory(), repository),
             { _, start, onOutput ->
@@ -76,7 +79,9 @@ class EditProfileComponentTest {
                 qrSays = onOutput
                 PreviewQrCodeComponent()
             },
-        )(DefaultComponentContext(lifecycle, stateKeeper, backHandler = back)) { outputs += it }
+        )(DefaultComponentContext(lifecycle, stateKeeper, backHandler = back)) {
+            outputs += it
+        }
 
     private fun EditProfileComponent.now() = model.value
 
@@ -176,10 +181,12 @@ class EditProfileComponentTest {
     fun anAvatarThatFailsAfterTheNameIsNamedAndSavedAlone() {
         var refuses = true
         var renames = 0
-        val repository = object : IdentityRepository by identity {
-            override suspend fun rename(nickname: String) = identity.rename(nickname).also { renames++ }
-            override suspend fun setAvatar(avatar: Avatar) = if (refuses) false else identity.setAvatar(avatar)
-        }
+        val repository =
+            object : IdentityRepository by identity {
+                override suspend fun rename(nickname: String) = identity.rename(nickname).also { renames++ }
+
+                override suspend fun setAvatar(avatar: Avatar) = if (refuses) false else identity.setAvatar(avatar)
+            }
         val page = page(repository = repository)
         page.draw()
         page.onNameChanged("Sam")
@@ -199,13 +206,14 @@ class EditProfileComponentTest {
     fun aSecondTapWhileSavingAddsNothing() {
         val gate = CompletableDeferred<Unit>()
         var renames = 0
-        val repository = object : IdentityRepository by identity {
-            override suspend fun rename(nickname: String): Boolean {
-                renames++
-                gate.await()
-                return identity.rename(nickname)
+        val repository =
+            object : IdentityRepository by identity {
+                override suspend fun rename(nickname: String): Boolean {
+                    renames++
+                    gate.await()
+                    return identity.rename(nickname)
+                }
             }
-        }
         val page = page(repository = repository)
         page.onNameChanged("Sam")
         page.onSaveClicked()
@@ -307,7 +315,13 @@ class EditProfileComponentTest {
     fun theCounterShowsFromEightyPercentInCharactersOfTheLastKind() {
         val page = page()
         // 27 of 32 bytes; the last letter is Cyrillic (2 bytes), so 2 more fit. 26 bytes of Latin: 6 more fit.
-        val lefts = mapOf("Sam K." to null, "Мариам Беридзе" to 2, "Мариам Беридзе \uD83D\uDE42" to 0, "abcdefghijklmnopqrstuvwxyz" to 6)
+        val lefts =
+            mapOf(
+                "Sam K." to null,
+                "Мариам Беридзе" to 2,
+                "Мариам Беридзе \uD83D\uDE42" to 0,
+                "abcdefghijklmnopqrstuvwxyz" to 6,
+            )
         for ((text, left) in lefts) {
             page.onNameChanged(text)
             assertEquals(left, page.now().left, text)

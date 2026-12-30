@@ -1,6 +1,9 @@
 package com.yet1other.bit.notifications
 
-/** The words of the notifications in the language of the phone, each read when it is needed: the language can change while the app runs. */
+/**
+ * The words of the notifications in the language of the phone, each read when it is needed: the language can change
+ * while the app runs.
+ */
 interface NotificationTexts {
     suspend fun hidden(): HiddenLabels
 

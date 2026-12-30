@@ -10,11 +10,12 @@ import com.yet1other.bit.feature.chat.ChatComponent
 import kotlinx.coroutines.Deferred
 
 /**
- * Forward to (Chat.dc.html "forward", "forward-photo"): what is forwarded, a search field, then people and groups
- * with a checkbox each, and "Send to 1 chat".
+ * Forward to (Chat.dc.html "forward", "forward-photo"): what is forwarded, a search field, then people and groups with
+ * a checkbox each, and "Send to 1 chat".
  *
- * Texts and photos to private chats and Saved messages work ([DefaultForwardComponent], handoff task 5); groups take texts only. Saved messages is always the first target. A forwarded message is a new message of yours: it carries no reply,
- * reactions, original time or author, and the recipient cannot see that it was forwarded. Only a copy in Saved
+ * Texts and photos to private chats and Saved messages work ([DefaultForwardComponent], handoff task 5); groups take
+ * texts only. Saved messages is always the first target. A forwarded message is a new message of yours: it carries no
+ * reply, reactions, original time or author, and the recipient cannot see that it was forwarded. Only a copy in Saved
  * messages keeps its author's label, and only of a text.
  */
 interface ForwardComponent {
@@ -45,7 +46,9 @@ interface ForwardComponent {
     data class Target(
         val chat: ChatId,
         val kind: TargetKind,
-        /** The nickname, else the code; the group's name. Empty for [TargetKind.Saved]: the UI writes "Saved messages". */
+        /**
+         * The nickname, else the code; the group's name. Empty for [TargetKind.Saved]: the UI writes "Saved messages".
+         */
         val name: String,
         /** "N", "CB". */
         val initials: String,

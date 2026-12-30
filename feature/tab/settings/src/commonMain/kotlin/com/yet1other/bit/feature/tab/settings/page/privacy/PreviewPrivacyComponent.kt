@@ -17,7 +17,8 @@ import kotlinx.coroutines.flow.emptyFlow
 
 /** For Compose previews and UI tests: read receipts on, 1 blocked, 2 verified. The switches flip and the pages open. */
 class PreviewPrivacyComponent : PrivacyComponent {
-    private val state = MutableValue(Model(readReceipts = true, typingIndicator = true, eraseSaved = true, blocked = 1, verified = 2))
+    private val state =
+        MutableValue(Model(readReceipts = true, typingIndicator = true, eraseSaved = true, blocked = 1, verified = 2))
     override val model: Value<Model> = state
     override val notSaved: Flow<Unit> = emptyFlow()
 
@@ -38,9 +39,13 @@ class PreviewPrivacyComponent : PrivacyComponent {
     }
 
     override fun onBlockedClicked() = show(FullPage.Blocked(PreviewBlockedPeersComponent(count = 1) { close() }))
+
     override fun onVerifiedClicked() = show(FullPage.Verified(PreviewVerifiedPeersComponent { close() }))
+
     override fun onEditProfileClicked() = show(FullPage.EditProfile(PreviewEditProfileComponent()))
+
     override fun onBackClicked() = Unit
+
     override fun close(page: OwnPage) = Unit
 
     private fun show(page: FullPage) {

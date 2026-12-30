@@ -56,23 +56,31 @@ internal fun NetworkContent(component: NetworkComponent, modifier: Modifier = Mo
         notSaved = component.notSaved,
     ) {
         when (model.now) {
-            is Now.People, null -> Unit
+            is Now.People,
+            null -> Unit
             // No button: the app has no way to the switch.
-            Now.BluetoothOff -> SettingsWarning(
-                icon = painterResource(Res.drawable.ic_bluetooth_disabled),
-                title = stringResource(Res.string.home_bt_off_title),
-                text = stringResource(Res.string.settings_net_off_text),
-            )
-            Now.NoBluetooth -> SettingsWarning(
-                icon = painterResource(Res.drawable.ic_bluetooth_disabled),
-                title = stringResource(Res.string.settings_no_bluetooth),
-                text = stringResource(Res.string.settings_net_off_text),
-            ) { WarningButton(stringResource(Res.string.settings_net_allow), component::onFixClicked) }
-            Now.LocationOff -> SettingsWarning(
-                icon = painterResource(Res.drawable.ic_location_off),
-                title = stringResource(Res.string.settings_location_off),
-                text = stringResource(Res.string.settings_net_off_text),
-            ) { WarningButton(stringResource(Res.string.settings_net_turn_on), component::onFixClicked) }
+            Now.BluetoothOff ->
+                SettingsWarning(
+                    icon = painterResource(Res.drawable.ic_bluetooth_disabled),
+                    title = stringResource(Res.string.home_bt_off_title),
+                    text = stringResource(Res.string.settings_net_off_text),
+                )
+            Now.NoBluetooth ->
+                SettingsWarning(
+                    icon = painterResource(Res.drawable.ic_bluetooth_disabled),
+                    title = stringResource(Res.string.settings_no_bluetooth),
+                    text = stringResource(Res.string.settings_net_off_text),
+                ) {
+                    WarningButton(stringResource(Res.string.settings_net_allow), component::onFixClicked)
+                }
+            Now.LocationOff ->
+                SettingsWarning(
+                    icon = painterResource(Res.drawable.ic_location_off),
+                    title = stringResource(Res.string.settings_location_off),
+                    text = stringResource(Res.string.settings_net_off_text),
+                ) {
+                    WarningButton(stringResource(Res.string.settings_net_turn_on), component::onFixClicked)
+                }
         }
 
         model.now?.let { now -> SettingsGroup(stringResource(Res.string.settings_net_now)) { NowRow(now) } }
@@ -88,15 +96,25 @@ internal fun NetworkContent(component: NetworkComponent, modifier: Modifier = Mo
                     modifier = Modifier.heightIn(min = SettingsRowMinHeight),
                     leadingContent = { SettingsRowIcon(painterResource(Res.drawable.ic_sync), SettingsTone.Tertiary) },
                     supportingContent = {
-                        Text(stringResource(if (background) Res.string.settings_background_on else Res.string.settings_background_off))
+                        Text(
+                            stringResource(
+                                if (background) Res.string.settings_background_on
+                                else Res.string.settings_background_off,
+                            ),
+                        )
                     },
-                ) { Text(stringResource(Res.string.settings_background)) }
+                ) {
+                    Text(stringResource(Res.string.settings_background))
+                }
             }
         }
     }
 }
 
-/** "2 people near you", and under it who is only reached through other phones, when there is anybody; alone when nothing is known of the first. */
+/**
+ * "2 people near you", and under it who is only reached through other phones, when there is anybody; alone when nothing
+ * is known of the first.
+ */
 @Composable
 private fun NowRow(now: Now) {
     val people = now as? Now.People

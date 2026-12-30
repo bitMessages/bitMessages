@@ -25,8 +25,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 
 /**
- * For Compose previews and UI tests: verifying Sam K. [step] is where it starts, [confirm] opens the question of the scanned phone. The
- * camera is never on: a test has none. The intents walk the flow (a scan waits for Sam, "They match" verifies, the question gives a result).
+ * For Compose previews and UI tests: verifying Sam K. [step] is where it starts, [confirm] opens the question of the
+ * scanned phone. The camera is never on: a test has none. The intents walk the flow (a scan waits for Sam, "They match"
+ * verifies, the question gives a result).
  */
 class PreviewVerifyComponent(
     step: Step = Step.Scan(Camera.Asking),
@@ -69,7 +70,8 @@ class PreviewVerifyComponent(
             VerifyAction.TheyDoNotMatch -> go(Step.Result(VerifyResult.Mismatch))
             VerifyAction.TryAgain -> go(Step.Scan(Camera.Asking))
             VerifyAction.ShowMyCodeAgain -> go(MY_CODE)
-            VerifyAction.Cancel, VerifyAction.Done -> onOutput(Output.Closed)
+            VerifyAction.Cancel,
+            VerifyAction.Done -> onOutput(Output.Closed)
             VerifyAction.MessagePeer -> onOutput(Output.OpenChat)
             VerifyAction.BlockPeer -> onOutput(Output.Block(SAM.id, SAM.nickname))
         }
@@ -92,22 +94,38 @@ class PreviewVerifyComponent(
         current.value = modelOf(step)
     }
 
-    private fun modelOf(step: Step) = VerifyComponent.Model(SAM.toVerify(), step, canScan = true, actions = step.actions())
+    private fun modelOf(step: Step) =
+        VerifyComponent.Model(SAM.toVerify(), step, canScan = true, actions = step.actions())
 
     companion object {
-        val COMPARE: Step.Compare = Step.Compare(
-            SafetyNumberState.Ready(
-                listOf("37281", "04619", "88213", "59034", "12877", "60452", "93310", "47586", "21094", "75638", "04129", "66371"),
-            ),
-        )
+        val COMPARE: Step.Compare =
+            Step.Compare(
+                SafetyNumberState.Ready(
+                    listOf(
+                        "37281",
+                        "04619",
+                        "88213",
+                        "59034",
+                        "12877",
+                        "60452",
+                        "93310",
+                        "47586",
+                        "21094",
+                        "75638",
+                        "04129",
+                        "66371",
+                    ),
+                ),
+            )
 
-        val MY_CODE: Step.MyCode = Step.MyCode(
-            ShownCode(
-                // As long as a real one: 222 characters.
-                qrText = "BM1:" + "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ \$%*+-./:".repeat(5).take(218),
-                fingerprint = listOf("3F2A", "9C1E", "77B0", "D45A", "0E8C", "21F7", "B9A3", "6D0C"),
-            ),
-        )
+        val MY_CODE: Step.MyCode =
+            Step.MyCode(
+                ShownCode(
+                    // As long as a real one: 222 characters.
+                    qrText = "BM1:" + "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ \$%*+-./:".repeat(5).take(218),
+                    fingerprint = listOf("3F2A", "9C1E", "77B0", "D45A", "0E8C", "21F7", "B9A3", "6D0C"),
+                ),
+            )
 
         val WAITING: Step.Waiting = Step.Waiting(CHECK_CODE)
 

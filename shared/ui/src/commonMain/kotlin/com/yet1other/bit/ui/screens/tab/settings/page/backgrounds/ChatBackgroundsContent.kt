@@ -149,11 +149,12 @@ private fun GalleryTile(
     modifier: Modifier = Modifier,
 ) {
     val motion = rememberAppMotion()
-    val corner by animateDpAsState(
-        if (selected) AppTokens.Corner.extraLarge else AppTokens.Corner.large,
-        motion.fastSpatial(),
-        label = "tile",
-    )
+    val corner by
+        animateDpAsState(
+            if (selected) AppTokens.Corner.extraLarge else AppTokens.Corner.large,
+            motion.fastSpatial(),
+            label = "tile",
+        )
     val shape = RoundedCornerShape(corner)
     val name = stringResource(background.label)
     val description = buildString {
@@ -163,15 +164,15 @@ private fun GalleryTile(
     }
 
     Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(AppTokens.Corner.large))
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .semantics { contentDescription = description },
+        modifier =
+            modifier
+                .clip(RoundedCornerShape(AppTokens.Corner.large))
+                .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+                .semantics { contentDescription = description },
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Box(
-            Modifier
-                .fillMaxWidth()
+            Modifier.fillMaxWidth()
                 .height(224.dp)
                 .focusRing(visible = selected, shape = shape, color = MaterialTheme.colorScheme.primary)
                 .clip(shape)
@@ -189,8 +190,7 @@ private fun GalleryTile(
             }
             if (selected) {
                 Box(
-                    Modifier
-                        .align(Alignment.TopEnd)
+                    Modifier.align(Alignment.TopEnd)
                         .padding(8.dp)
                         .size(AppTokens.Size.reactionChip)
                         .clip(CircleShape)
@@ -210,7 +210,7 @@ private fun GalleryTile(
             text = name,
             style = MaterialTheme.typography.bodyMedium,
             textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().clearAndSetSemantics { },
+            modifier = Modifier.fillMaxWidth().clearAndSetSemantics {},
         )
     }
 }
@@ -237,38 +237,41 @@ private fun BackgroundPreview(component: BackgroundPreviewComponent, modifier: M
             },
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(bar)
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
-                .heightIn(min = 64.dp)
-                .padding(start = 8.dp, top = 8.dp, end = 16.dp, bottom = 8.dp),
+            modifier =
+                Modifier.fillMaxWidth()
+                    .background(bar)
+                    .windowInsetsPadding(
+                        WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+                    )
+                    .heightIn(min = 64.dp)
+                    .padding(start = 8.dp, top = 8.dp, end = 16.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             IconButton(onClick = component::onCancelClicked) {
-                Icon(painterResource(Res.drawable.ic_close), contentDescription = stringResource(Res.string.common_cancel))
+                Icon(
+                    painterResource(Res.drawable.ic_close),
+                    contentDescription = stringResource(Res.string.common_cancel),
+                )
             }
             Column {
                 Text(title, style = MaterialTheme.typography.titleLarge)
-                Text(name, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    name,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
 
         val sample = stringResource(Res.string.background_preview_sample)
         Box(
-            Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .semantics { contentDescription = sample },
+            Modifier.weight(1f).fillMaxWidth().semantics { contentDescription = sample },
         ) {
             ChatWallpaper(component.background, Modifier.matchParentSize())
             Column(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .windowInsetsPadding(sides)
-                    .padding(16.dp),
+                modifier =
+                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().windowInsetsPadding(sides).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 SampleChat()
@@ -276,11 +279,13 @@ private fun BackgroundPreview(component: BackgroundPreviewComponent, modifier: M
         }
 
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(bar)
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
-                .padding(16.dp),
+            modifier =
+                Modifier.fillMaxWidth()
+                    .background(bar)
+                    .windowInsetsPadding(
+                        WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
+                    )
+                    .padding(16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             FilledTonalButton(onClick = component::onCancelClicked, modifier = Modifier.weight(1f)) {
@@ -301,12 +306,12 @@ private fun ColumnScope.SampleChat() {
         text = stringResource(Res.string.chat_day_today),
         style = MaterialTheme.typography.labelMedium,
         color = scheme.onSurfaceVariant,
-        modifier = Modifier
-            .align(Alignment.CenterHorizontally)
-            .padding(bottom = 8.dp)
-            .clip(CircleShape)
-            .background(scheme.surfaceContainerHigh)
-            .padding(horizontal = 12.dp, vertical = 4.dp),
+        modifier =
+            Modifier.align(Alignment.CenterHorizontally)
+                .padding(bottom = 8.dp)
+                .clip(CircleShape)
+                .background(scheme.surfaceContainerHigh)
+                .padding(horizontal = 12.dp, vertical = 4.dp),
     )
     SampleBubble(Res.string.background_sample_1, "10:40", outgoing = false)
     SampleBubble(Res.string.background_sample_2, "10:42", outgoing = false)
@@ -339,21 +344,23 @@ private fun ColumnScope.SampleBubble(
     val scheme = MaterialTheme.colorScheme
     val big = 16.dp
     val small = AppTokens.Corner.extraSmall
-    val shape = if (outgoing) {
-        RoundedCornerShape(topStart = big, topEnd = big, bottomEnd = small, bottomStart = big)
-    } else {
-        RoundedCornerShape(topStart = big, topEnd = big, bottomEnd = big, bottomStart = small)
-    }
+    val shape =
+        if (outgoing) {
+            RoundedCornerShape(topStart = big, topEnd = big, bottomEnd = small, bottomStart = big)
+        } else {
+            RoundedCornerShape(topStart = big, topEnd = big, bottomEnd = big, bottomStart = small)
+        }
     val container = if (outgoing) scheme.primaryContainer else scheme.surfaceContainerHigh
     val content = if (outgoing) scheme.onPrimaryContainer else scheme.onSurface
 
     Column(
-        modifier = modifier
-            .align(if (outgoing) Alignment.End else Alignment.Start)
-            .widthIn(max = 288.dp)
-            .clip(shape)
-            .background(container)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+        modifier =
+            modifier
+                .align(if (outgoing) Alignment.End else Alignment.Start)
+                .widthIn(max = 288.dp)
+                .clip(shape)
+                .background(container)
+                .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Text(stringResource(text), style = messageTextStyle(), color = content)
@@ -364,7 +371,12 @@ private fun ColumnScope.SampleBubble(
         ) {
             Text(time, style = MaterialTheme.typography.labelSmall, color = content)
             if (status != null) {
-                Icon(status, contentDescription = null, tint = statusTint, modifier = Modifier.size(AppTokens.Size.iconMedium))
+                Icon(
+                    status,
+                    contentDescription = null,
+                    tint = statusTint,
+                    modifier = Modifier.size(AppTokens.Size.iconMedium),
+                )
             }
         }
     }
@@ -379,5 +391,7 @@ private fun ChatBackgroundsContentPreview() {
 @Preview
 @Composable
 private fun BackgroundPreviewDarkPreview() {
-    AppTheme(darkTheme = true) { BackgroundPreview(PreviewBackgroundPreviewComponent(ChatBackground.Signals), Modifier.fillMaxSize()) }
+    AppTheme(darkTheme = true) {
+        BackgroundPreview(PreviewBackgroundPreviewComponent(ChatBackground.Signals), Modifier.fillMaxSize())
+    }
 }

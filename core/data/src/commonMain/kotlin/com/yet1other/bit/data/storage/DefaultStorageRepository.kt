@@ -44,42 +44,61 @@ internal class DefaultStorageRepository(
     override suspend fun usage(): StorageUsage {
         val amounts = turn.withLock { stored { storage.amounts() } }
         val here = amounts.contents.filter { it.bytes > 0 }.associateBy { it.kind }
-        val kinds = StoredKind.entries.mapNotNull { kind -> here[kind.row]?.let { kind to StoredAmount(it.bytes, it.removable) } }.toMap()
-        val largest = amounts.chats.take(StorageUsage.LARGEST_CHATS).map { chat ->
-            fun count(kind: StoredKind) = chat.items[kind.row] ?: 0
-            ChatAmount(ChatId(chat.chatId), chat.bytes, photos = count(StoredKind.Photos), voice = count(StoredKind.Voice), files = count(StoredKind.Files))
-        }
+        val kinds =
+            StoredKind.entries
+                .mapNotNull { kind -> here[kind.row]?.let { kind to StoredAmount(it.bytes, it.removable) } }
+                .toMap()
+        val largest =
+            amounts.chats.take(StorageUsage.LARGEST_CHATS).map { chat ->
+                fun count(kind: StoredKind) = chat.items[kind.row] ?: 0
+                ChatAmount(
+                    ChatId(chat.chatId),
+                    chat.bytes,
+                    photos = count(StoredKind.Photos),
+                    voice = count(StoredKind.Voice),
+                    files = count(StoredKind.Files),
+                )
+            }
         return StorageUsage(kinds, amounts.other, space.left(), largest)
     }
 
     /** Not cancelled with the page: the person said so, and half of it would be hard to explain. */
-    override suspend fun clear(kinds: Set<StoredKind>): ClearedContent = withContext(NonCancellable) {
-        turn.withLock { contents.clear(kinds.map { it.row }) }
+    override suspend fun clear(kinds: Set<StoredKind>): ClearedContent =
+        withContext(NonCancellable) {
+            turn.withLock { contents.clear(kinds.map { it.row }) }
+        }
+
+    override val keeping: Flow<MediaKeeping> =
+        settings.value(ContentRetention.KEY).map(ContentRetention::keepingOf).shown(READ)
+
+    /**
+     * The sweep reads the choice itself, so this is also right for a longer period: nothing goes then that would have
+     * stayed.
+     */
+    override suspend fun setKeeping(keeping: MediaKeeping) =
+        withContext(NonCancellable) {
+            stored { settings.put(ContentRetention.KEY, ContentRetention.valueOf(keeping)) }
+            contents.sweep(wall.nowEpochMs())
+            contents.giveBack()
+        }
+
+    override val fileDownloads: Flow<FileDownloads> =
+        settings.value(FileDownloadsSetting.KEY).map(FileDownloadsSetting::of).shown(READ)
+
+    override suspend fun setFileDownloads(downloads: FileDownloads) = stored {
+        settings.put(FileDownloadsSetting.KEY, FileDownloadsSetting.valueOf(downloads))
     }
-
-    override val keeping: Flow<MediaKeeping> = settings.value(ContentRetention.KEY).map(ContentRetention::keepingOf).shown(READ)
-
-    /** The sweep reads the choice itself, so this is also right for a longer period: nothing goes then that would have stayed. */
-    override suspend fun setKeeping(keeping: MediaKeeping) = withContext(NonCancellable) {
-        stored { settings.put(ContentRetention.KEY, ContentRetention.valueOf(keeping)) }
-        contents.sweep(wall.nowEpochMs())
-        contents.giveBack()
-    }
-
-    override val fileDownloads: Flow<FileDownloads> = settings.value(FileDownloadsSetting.KEY).map(FileDownloadsSetting::of).shown(READ)
-
-    override suspend fun setFileDownloads(downloads: FileDownloads) =
-        stored { settings.put(FileDownloadsSetting.KEY, FileDownloadsSetting.valueOf(downloads)) }
 
     override val passedOn: Flow<Long> = relays.passedOn
 
     private val StoredKind.row: String
-        get() = when (this) {
-            StoredKind.Photos -> ContentKind.PHOTO
-            StoredKind.Voice -> ContentKind.VOICE
-            StoredKind.Files -> ContentKind.FILE
-            StoredKind.Saved -> ContentKind.SAVED
-        }
+        get() =
+            when (this) {
+                StoredKind.Photos -> ContentKind.PHOTO
+                StoredKind.Voice -> ContentKind.VOICE
+                StoredKind.Files -> ContentKind.FILE
+                StoredKind.Saved -> ContentKind.SAVED
+            }
 
     private companion object {
         const val READ = "read the settings"

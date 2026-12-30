@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.yet1other.bit.resources.AppTheme
 import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.groups_nobody_body
 import com.yet1other.bit.resources.groups_nobody_title
@@ -25,7 +26,6 @@ import com.yet1other.bit.resources.groups_not_found_title
 import com.yet1other.bit.resources.groups_search
 import com.yet1other.bit.resources.ic_group
 import com.yet1other.bit.resources.ic_person_search
-import com.yet1other.bit.resources.AppTheme
 import com.yet1other.bit.ui.common.AppSearchBar
 import com.yet1other.bit.ui.common.EmptyState
 import com.yet1other.bit.ui.common.SheetHandle
@@ -52,7 +52,10 @@ internal fun PeopleSection(title: String) {
         text = title,
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp).semantics { heading() },
+        modifier =
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp).semantics {
+                heading()
+            },
     )
 }
 
@@ -73,7 +76,11 @@ internal fun SheetFoot(text: String?, button: @Composable () -> Unit) {
     Column(Modifier.fillMaxWidth()) {
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         TextBesideButton(minTextWidth = 120.dp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-            Text(text.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                text.orEmpty(),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             Box { button() }
         }
     }

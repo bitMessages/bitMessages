@@ -30,7 +30,8 @@ internal class StoreCalls {
     private val running = MutableStateFlow(emptyList<Job>())
 
     /** A call that was left behind, or one that runs, is not over yet. */
-    val hangs: Boolean get() = running.value.any { !it.isCompleted }
+    val hangs: Boolean
+        get() = running.value.any { !it.isCompleted }
 
     /**
      * [call] after every older one. Null when there is no answer in [millis]; a call that did not start by then never
@@ -39,9 +40,10 @@ internal class StoreCalls {
     suspend fun <T : Any> inTurn(millis: Long, call: suspend () -> T): T? {
         val left = CompletableDeferred<Unit>()
         return within(millis) { older ->
-            older.joinAll()
-            if (left.isCompleted) null else call()
-        }.also { if (it == null) left.complete(Unit) }
+                older.joinAll()
+                if (left.isCompleted) null else call()
+            }
+            .also { if (it == null) left.complete(Unit) }
     }
 
     /** [call] at once: it only reads, so its late answer, which nobody gets, does no harm, and nothing waits for it. */
@@ -54,14 +56,15 @@ internal class StoreCalls {
      * [call] at once, also beside a call that hangs, since the key may go all the same. When there was one, again after
      * its end: it may have stored a key. False when all that took longer than [millis].
      */
-    suspend fun erase(millis: Long, call: suspend () -> Unit): Boolean = within(millis) { older ->
-        val late = older.filterNot { it.isCompleted }
-        call()
-        if (late.isNotEmpty()) {
-            late.joinAll()
+    suspend fun erase(millis: Long, call: suspend () -> Unit): Boolean =
+        within(millis) { older ->
+            val late = older.filterNot { it.isCompleted }
             call()
-        }
-    } != null
+            if (late.isNotEmpty()) {
+                late.joinAll()
+                call()
+            }
+        } != null
 
     private suspend fun <T : Any> within(millis: Long, body: suspend (older: List<Job>) -> T?): T? {
         var older = emptyList<Job>()

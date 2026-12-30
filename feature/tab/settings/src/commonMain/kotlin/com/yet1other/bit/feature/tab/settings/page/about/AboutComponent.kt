@@ -4,8 +4,8 @@ import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
 
 /**
- * C10 About subpage: Version, Protocol version, Privacy policy, Open-source licenses and Source code. The licenses
- * row opens the licenses page through [Output.OpenLicenses]; Privacy policy and Source code open in the browser.
+ * C10 About subpage: Version, Protocol version, Privacy policy, Open-source licenses and Source code. The licenses row
+ * opens the licenses page through [Output.OpenLicenses]; Privacy policy and Source code open in the browser.
  */
 interface AboutComponent {
     val model: Value<Model>

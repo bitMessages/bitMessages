@@ -11,8 +11,8 @@ import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.feature.chat.sheet.info.mapper.toModel
 import com.yet1other.bit.feature.chat.sheet.info.store.MessageInfoStoreFactory
 import dev.zacsweers.metro.Inject
-import kotlinx.datetime.TimeZone
 import kotlin.time.Instant
+import kotlinx.datetime.TimeZone
 
 internal class DefaultMessageInfoComponent(
     componentContext: ComponentContext,

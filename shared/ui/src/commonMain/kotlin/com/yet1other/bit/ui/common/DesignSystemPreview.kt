@@ -47,8 +47,12 @@ private fun DesignSystemSample() {
             SectionHeader("Floating top bar")
             FloatingTopBar(
                 windowInsets = WindowInsets(0, 0, 0, 0),
-                navigationIcon = { CircleIconButton(painterResource(Res.drawable.ic_arrow_back), "Back", onClick = {}) },
-                actions = { CircleIconButton(painterResource(Res.drawable.ic_more_vert), "More options", onClick = {}) },
+                navigationIcon = {
+                    CircleIconButton(painterResource(Res.drawable.ic_arrow_back), "Back", onClick = {})
+                },
+                actions = {
+                    CircleIconButton(painterResource(Res.drawable.ic_more_vert), "More options", onClick = {})
+                },
             ) {
                 FloatingTitlePill(
                     title = "Sam",
@@ -67,7 +71,9 @@ private fun DesignSystemSample() {
             }
             FloatingTopBar(
                 windowInsets = WindowInsets(0, 0, 0, 0),
-                navigationIcon = { CircleIconButton(painterResource(Res.drawable.ic_arrow_back), "Cancel selection", onClick = {}) },
+                navigationIcon = {
+                    CircleIconButton(painterResource(Res.drawable.ic_arrow_back), "Cancel selection", onClick = {})
+                },
             ) {
                 FloatingTitlePill(title = "3 selected")
             }
@@ -98,7 +104,12 @@ private fun DesignSystemSample() {
             FloatingComposerBar(
                 windowInsets = WindowInsets(0, 0, 0, 0),
                 actions = {
-                    CircleIconButton(painterResource(Res.drawable.ic_send), "Send", onClick = {}, style = CircleIconButtonStyle.Filled)
+                    CircleIconButton(
+                        painterResource(Res.drawable.ic_send),
+                        "Send",
+                        onClick = {},
+                        style = CircleIconButtonStyle.Filled,
+                    )
                 },
             ) {
                 FloatingComposerField(
@@ -128,9 +139,25 @@ private fun DesignSystemSample() {
             SectionHeader("Circle buttons")
             Row(Modifier.padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 CircleIconButton(painterResource(Res.drawable.ic_keyboard_arrow_down), "Tonal", onClick = {})
-                CircleIconButton(painterResource(Res.drawable.ic_more_vert), "Surface", onClick = {}, style = CircleIconButtonStyle.Surface)
-                CircleIconButton(painterResource(Res.drawable.ic_send), "Filled", onClick = {}, style = CircleIconButtonStyle.Filled)
-                CircleIconButton(painterResource(Res.drawable.ic_send), "Disabled", onClick = {}, enabled = false, style = CircleIconButtonStyle.Filled)
+                CircleIconButton(
+                    painterResource(Res.drawable.ic_more_vert),
+                    "Surface",
+                    onClick = {},
+                    style = CircleIconButtonStyle.Surface,
+                )
+                CircleIconButton(
+                    painterResource(Res.drawable.ic_send),
+                    "Filled",
+                    onClick = {},
+                    style = CircleIconButtonStyle.Filled,
+                )
+                CircleIconButton(
+                    painterResource(Res.drawable.ic_send),
+                    "Disabled",
+                    onClick = {},
+                    enabled = false,
+                    style = CircleIconButtonStyle.Filled,
+                )
             }
 
             SectionHeader("Avatars")
@@ -172,11 +199,31 @@ private fun DesignSystemSample() {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 ReactionChipRow(
-                    items = listOf(
-                        ReactionChipItem("1", "👍", 1, selected = false, contentDescription = "React with thumbs up"),
-                        ReactionChipItem("2", "❤️", 2, selected = true, contentDescription = "Your reaction: red heart, 2"),
-                        ReactionChipItem("3", "🙏", 1, selected = true, contentDescription = "Your reaction: folded hands", pending = true),
-                    ),
+                    items =
+                        listOf(
+                            ReactionChipItem(
+                                "1",
+                                "👍",
+                                1,
+                                selected = false,
+                                contentDescription = "React with thumbs up",
+                            ),
+                            ReactionChipItem(
+                                "2",
+                                "❤️",
+                                2,
+                                selected = true,
+                                contentDescription = "Your reaction: red heart, 2",
+                            ),
+                            ReactionChipItem(
+                                "3",
+                                "🙏",
+                                1,
+                                selected = true,
+                                contentDescription = "Your reaction: folded hands",
+                                pending = true,
+                            ),
+                        ),
                     onChipClick = {},
                     onOverflowClick = {},
                 )
@@ -184,7 +231,16 @@ private fun DesignSystemSample() {
             }
             Row(Modifier.padding(horizontal = 16.dp)) {
                 ReactionChipRow(
-                    items = List(7) { ReactionChipItem("$it", "😂", 1, selected = false, contentDescription = "Face with tears of joy") },
+                    items =
+                        List(7) {
+                            ReactionChipItem(
+                                "$it",
+                                "😂",
+                                1,
+                                selected = false,
+                                contentDescription = "Face with tears of joy",
+                            )
+                        },
                     onChipClick = {},
                     onOverflowClick = {},
                 )
@@ -192,12 +248,18 @@ private fun DesignSystemSample() {
 
             SectionHeader("Grouped list")
             Column(
-                Modifier.fillMaxWidth().background(GroupedListDefaults.pageColor).padding(horizontal = 16.dp, vertical = 8.dp),
+                Modifier.fillMaxWidth()
+                    .background(GroupedListDefaults.pageColor)
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
             ) {
                 GroupedListSection(header = "Privacy") {
-                    GroupedListItem(0, 3, onClick = {}, supportingContent = { Text("Everyone nearby") }) { Text("Who can find me") }
+                    GroupedListItem(0, 3, onClick = {}, supportingContent = { Text("Everyone nearby") }) {
+                        Text("Who can find me")
+                    }
                     GroupedSwitchListItem(1, 3, checked = true, onCheckedChange = {}) { Text("Read receipts") }
-                    GroupedListItem(2, 3, onClick = null, supportingContent = { Text("3F2A 91C0") }) { Text("Fingerprint") }
+                    GroupedListItem(2, 3, onClick = null, supportingContent = { Text("3F2A 91C0") }) {
+                        Text("Fingerprint")
+                    }
                 }
                 CollapsibleSectionHeader("Archived", expanded = false, onToggle = {})
             }

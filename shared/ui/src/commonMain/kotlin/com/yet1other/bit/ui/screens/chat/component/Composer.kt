@@ -101,23 +101,24 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The floating composer: Attach (when [Composer.canAttach]), the field (reply preview above the text, byte
- * counter below it), and Send while there is text, else the mic. Placeholder "Message (goes to Outbox)" while
- * the peer is out of range. [micModifier] goes on the mic when voice is available: the hold gesture
- * (VoiceRecorder.kt) starts there and takes every touch; [onMicClick] is the mic's click for screen readers and
- * keyboards (hands free). With a hardware keyboard, Ctrl+Enter (Cmd+Enter on an iPhone) sends when Send
- * could; a plain Enter stays a new line, as on the phone.
+ * The floating composer: Attach (when [Composer.canAttach]), the field (reply preview above the text, byte counter
+ * below it), and Send while there is text, else the mic. Placeholder "Message (goes to Outbox)" while the peer is out
+ * of range. [micModifier] goes on the mic when voice is available: the hold gesture (VoiceRecorder.kt) starts there and
+ * takes every touch; [onMicClick] is the mic's click for screen readers and keyboards (hands free). With a hardware
+ * keyboard, Ctrl+Enter (Cmd+Enter on an iPhone) sends when Send could; a plain Enter stays a new line, as on the phone.
  *
  * With [Composer.editing] the field has the text of a message: a strip above it names the message, a check mark takes
  * Send's place, and the keyboard opens once with the cursor at the end.
  *
- * [words] name whom the text is for. With nobody in the Live area, or without Bluetooth, a line above the text says so ([Composer.nobodyNear], [Composer.noBluetooth]);
- * the field stays on. A chat that takes no voice ([Voice.None]) shows Send at all times.
+ * [words] name whom the text is for. With nobody in the Live area, or without Bluetooth, a line above the text says so
+ * ([Composer.nobodyNear], [Composer.noBluetooth]); the field stays on. A chat that takes no voice ([Voice.None]) shows
+ * Send at all times.
  *
  * The emoji button at the field's end opens the emoji section ([emojiOpen]) in the keyboard's place; it then shows a
  * keyboard icon that brings the keyboard back. Opening the section takes focus from the field, so a tap on the field
- * focuses it again and [onFocused] closes the section. The attach button does the same for its section ([attachOpen]). [windowInsets] are the bar's (no bottom inset while the
- * section is open, since the section pads for the navigation bar).
+ * focuses it again and [onFocused] closes the section. The attach button does the same for its section ([attachOpen]).
+ * [windowInsets] are the bar's (no bottom inset while the section is open, since the section pads for the navigation
+ * bar).
  */
 @Composable
 internal fun ChatComposer(
@@ -146,16 +147,20 @@ internal fun ChatComposer(
     // The field owns its cursor; a text that came from elsewhere (the emoji section, Send) moves it along.
     // The text of an edit is another one: the cursor starts at its end, and at the draft's when that is back.
     val editing = composer.editing
-    var typed by rememberSaveable(editing?.key?.value, stateSaver = TextFieldValue.Saver) {
-        mutableStateOf(TextFieldValue(composer.text, TextRange(composer.text.length)))
-    }
-    val field = if (typed.text == composer.text) {
-        typed
-    } else {
-        TextFieldValue(composer.text, TextRange(cursorAfter(typed.text, typed.selection.max, composer.text)))
-    }
+    var typed by
+        rememberSaveable(editing?.key?.value, stateSaver = TextFieldValue.Saver) {
+            mutableStateOf(TextFieldValue(composer.text, TextRange(composer.text.length)))
+        }
+    val field =
+        if (typed.text == composer.text) {
+            typed
+        } else {
+            TextFieldValue(composer.text, TextRange(cursorAfter(typed.text, typed.selection.max, composer.text)))
+        }
     SideEffect { if (typed != field) typed = field }
-    LaunchedEffect(editing?.key, field.text, field.selection) { onCursorChange(field.selection.min, field.selection.max, editing?.key) }
+    LaunchedEffect(editing?.key, field.text, field.selection) {
+        onCursorChange(field.selection.min, field.selection.max, editing?.key)
+    }
     val focusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
@@ -186,13 +191,16 @@ internal fun ChatComposer(
         windowInsets = windowInsets,
         actions = {
             SendOrMic(
-                button = when {
-                    editing != null -> ComposerButton.Save
-                    composer.text.isNotEmpty() || composer.voice == Voice.None -> ComposerButton.Send
-                    else -> ComposerButton.Mic
-                },
+                button =
+                    when {
+                        editing != null -> ComposerButton.Save
+                        composer.text.isNotEmpty() || composer.voice == Voice.None -> ComposerButton.Send
+                        else -> ComposerButton.Mic
+                    },
                 canSend = composer.canSend,
-                label = if (counter?.over == true && editing == null) stringResource(Res.string.chat_send_too_long) else words.send,
+                label =
+                    if (counter?.over == true && editing == null) stringResource(Res.string.chat_send_too_long)
+                    else words.send,
                 voice = composer.voice,
                 onSendClick = onSendClick,
                 onMicClick = onMicClick,
@@ -210,38 +218,41 @@ internal fun ChatComposer(
                 },
                 placeholder = words.hint,
                 accessibilityLabel = words.label,
-                textFieldModifier = Modifier
-                    .focusRequester(focusRequester)
-                    .onFocusChanged { if (it.isFocused) onFocused() }
-                    .onPreviewKeyEvent { event ->
-                        if (!event.isSendShortcut()) return@onPreviewKeyEvent false
-                        if (composer.canSend) onSendClick()
-                        true
-                    },
+                textFieldModifier =
+                    Modifier.focusRequester(focusRequester)
+                        .onFocusChanged { if (it.isFocused) onFocused() }
+                        .onPreviewKeyEvent { event ->
+                            if (!event.isSendShortcut()) return@onPreviewKeyEvent false
+                            if (composer.canSend) onSendClick()
+                            true
+                        },
                 trailing = {
                     EmojiToggle(open = emojiOpen, onClick = { toggle(emojiOpen, onEmojiClick) })
                 },
-                leading = if (composer.canAttach) {
-                    { AttachToggle(open = attachOpen, onClick = { toggle(attachOpen, onAttachClick) }) }
-                } else {
-                    null
-                },
-                top = if (reply != null || editing != null || liveNote != null) {
-                    {
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            if (liveNote != null) ComposerNote(stringResource(liveNote))
-                            if (reply != null) ReplyPreview(reply, peerName, onReplyCancel)
-                            if (editing != null) EditStrip(editing, onEditedClick, onEditCancel)
+                leading =
+                    if (composer.canAttach) {
+                        { AttachToggle(open = attachOpen, onClick = { toggle(attachOpen, onAttachClick) }) }
+                    } else {
+                        null
+                    },
+                top =
+                    if (reply != null || editing != null || liveNote != null) {
+                        {
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                if (liveNote != null) ComposerNote(stringResource(liveNote))
+                                if (reply != null) ReplyPreview(reply, peerName, onReplyCancel)
+                                if (editing != null) EditStrip(editing, onEditedClick, onEditCancel)
+                            }
                         }
-                    }
-                } else {
-                    null
-                },
-                bottom = if (counter != null) {
-                    { ByteCounter(counter, words.tooLong, words.limitHint) }
-                } else {
-                    null
-                },
+                    } else {
+                        null
+                    },
+                bottom =
+                    if (counter != null) {
+                        { ByteCounter(counter, words.tooLong, words.limitHint) }
+                    } else {
+                        null
+                    },
             )
         },
     )
@@ -262,7 +273,8 @@ private fun EmojiToggle(open: Boolean, onClick: () -> Unit) {
     IconButton(onClick = onClick) {
         Icon(
             painterResource(if (open) Res.drawable.ic_keyboard else Res.drawable.ic_sentiment_satisfied),
-            contentDescription = stringResource(if (open) Res.string.chat_emoji_keyboard else Res.string.chat_emoji_open),
+            contentDescription =
+                stringResource(if (open) Res.string.chat_emoji_keyboard else Res.string.chat_emoji_open),
             modifier = Modifier.size(AppTokens.Size.icon),
         )
     }
@@ -285,11 +297,15 @@ private fun AttachToggle(open: Boolean, onClick: () -> Unit) {
 internal fun KeyEvent.isSendShortcut(): Boolean =
     type == KeyEventType.KeyDown && (key == Key.Enter || key == Key.NumPadEnter) && (isCtrlPressed || isMetaPressed)
 
-private enum class ComposerButton { Send, Save, Mic }
+private enum class ComposerButton {
+    Send,
+    Save,
+    Mic,
+}
 
 /**
- * Send (filled) while there is text, a check mark for an edit, the mic (tonal) otherwise. The mic leaves with fast effects to 60 %, Send
- * comes in on the expressive fast spring from 60 %; under reduce motion they swap at once.
+ * Send (filled) while there is text, a check mark for an edit, the mic (tonal) otherwise. The mic leaves with fast
+ * effects to 60 %, Send comes in on the expressive fast spring from 60 %; under reduce motion they swap at once.
  */
 @Composable
 private fun SendOrMic(
@@ -316,7 +332,8 @@ private fun SendOrMic(
     ) { shown ->
         if (shown != ComposerButton.Mic) {
             CircleIconButton(
-                painter = painterResource(if (shown == ComposerButton.Save) Res.drawable.ic_check else Res.drawable.ic_send),
+                painter =
+                    painterResource(if (shown == ComposerButton.Save) Res.drawable.ic_check else Res.drawable.ic_send),
                 contentDescription = label,
                 onClick = onSendClick,
                 enabled = canSend,
@@ -330,19 +347,20 @@ private fun SendOrMic(
 
 /**
  * The mic. [Voice.Available]: pressing it starts the recorder (the hold gesture lives in [modifier] and takes the
- * touch); a screen reader's double tap or a keyboard clicks it, [onMicClick], hands free. [Voice.NotAvailable] (ADR-017): drawn disabled; a tap or long press shows the
- * "Voice messages are not available yet" tooltip.
+ * touch); a screen reader's double tap or a keyboard clicks it, [onMicClick], hands free. [Voice.NotAvailable]
+ * (ADR-017): drawn disabled; a tap or long press shows the "Voice messages are not available yet" tooltip.
  */
 @Composable
 private fun MicButton(voice: Voice, onMicClick: () -> Unit, modifier: Modifier) {
     when (voice) {
         Voice.None -> Unit
-        Voice.Available -> CircleIconButton(
-            painter = painterResource(Res.drawable.ic_mic),
-            contentDescription = stringResource(Res.string.chat_record_voice),
-            onClick = onMicClick,
-            modifier = modifier,
-        )
+        Voice.Available ->
+            CircleIconButton(
+                painter = painterResource(Res.drawable.ic_mic),
+                contentDescription = stringResource(Res.string.chat_record_voice),
+                onClick = onMicClick,
+                modifier = modifier,
+            )
         Voice.NotAvailable -> {
             val tooltip = rememberTooltipState(isPersistent = false)
             val scope = rememberCoroutineScope()
@@ -353,14 +371,17 @@ private fun MicButton(voice: Voice, onMicClick: () -> Unit, modifier: Modifier) 
                 state = tooltip,
             ) {
                 Box(
-                    modifier = Modifier
-                        .pointerInput(Unit) { detectTapGestures(onTap = { scope.launch { tooltip.show() } }) }
-                        .clearAndSetSemantics {
-                            contentDescription = label
-                            role = Role.Button
-                            disabled()
-                            onClick { scope.launch { tooltip.show() }; true }
-                        },
+                    modifier =
+                        Modifier.pointerInput(Unit) { detectTapGestures(onTap = { scope.launch { tooltip.show() } }) }
+                            .clearAndSetSemantics {
+                                contentDescription = label
+                                role = Role.Button
+                                disabled()
+                                onClick {
+                                    scope.launch { tooltip.show() }
+                                    true
+                                }
+                            },
                 ) {
                     CircleIconButton(
                         painter = painterResource(Res.drawable.ic_mic),
@@ -395,17 +416,25 @@ private fun ReplyPreview(reply: Quote, peerName: String, onCancel: () -> Unit) {
         label = stringResource(Res.string.chat_replying_to, reply.who(peerName), text),
         cancelLabel = stringResource(Res.string.chat_cancel_reply),
         onCancel = onCancel,
-    ) { color -> QuoteWho(reply, peerName, color) }
+    ) { color ->
+        QuoteWho(reply, peerName, color)
+    }
 }
 
-/** "Edit message" or "Edit caption" with one line of the message as it still is in the chat. A tap shows that message. */
+/**
+ * "Edit message" or "Edit caption" with one line of the message as it still is in the chat. A tap shows that message.
+ */
 @Composable
 private fun EditStrip(editing: Editing, onClick: () -> Unit, onCancel: () -> Unit) {
     val text = bodySummary(editing.before)
     ComposerStrip(
         icon = Res.drawable.ic_edit,
         text = text,
-        label = stringResource(if (editing.caption) Res.string.chat_edit_caption_strip else Res.string.chat_edit_strip, text),
+        label =
+            stringResource(
+                if (editing.caption) Res.string.chat_edit_caption_strip else Res.string.chat_edit_strip,
+                text,
+            ),
         cancelLabel = stringResource(Res.string.chat_edit_cancel),
         onCancel = onCancel,
         onClick = onClick,
@@ -435,26 +464,29 @@ private fun ComposerStrip(
 ) {
     val colors = MaterialTheme.colorScheme
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(bottom = 4.dp)
-            .clip(RoundedCornerShape(AppTokens.Corner.medium))
-            .background(colors.surfaceContainerHighest)
-            .padding(start = 8.dp, top = 4.dp, end = 4.dp, bottom = 6.dp),
+        modifier =
+            Modifier.fillMaxWidth()
+                .padding(bottom = 4.dp)
+                .clip(RoundedCornerShape(AppTokens.Corner.medium))
+                .background(colors.surfaceContainerHighest)
+                .padding(start = 8.dp, top = 4.dp, end = 4.dp, bottom = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
-            modifier = Modifier
-                .weight(1f)
-                .clearAndSetSemantics {
-                    contentDescription = label
-                    if (onClick != null) {
-                        role = Role.Button
-                        onClick(label = clickLabel) { onClick(); true }
+            modifier =
+                Modifier.weight(1f)
+                    .clearAndSetSemantics {
+                        contentDescription = label
+                        if (onClick != null) {
+                            role = Role.Button
+                            onClick(label = clickLabel) {
+                                onClick()
+                                true
+                            }
+                        }
                     }
-                }
-                .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+                    .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -486,25 +518,24 @@ private fun ComposerStrip(
 }
 
 /**
- * From 80 % of the limit: "312 left", or "−24" in the error colour with "Too long to send. Shorten it or send
- * it in two parts." (Limits). Read politely as it changes.
+ * From 80 % of the limit: "312 left", or "−24" in the error colour with "Too long to send. Shorten it or send it in two
+ * parts." (Limits). Read politely as it changes.
  */
 @Composable
 internal fun ByteCounter(counter: Counter, tooLong: String, hint: String? = null) {
     val colors = MaterialTheme.colorScheme
-    val spoken = if (counter.over) {
-        spokenLine(
-            pluralStringResource(Res.plurals.chat_counter_over_label, -counter.left, -counter.left),
-            tooLong,
-        )
-    } else {
-        pluralStringResource(Res.plurals.chat_counter_left_label, counter.left, counter.left)
-    }
+    val spoken =
+        if (counter.over) {
+            spokenLine(
+                pluralStringResource(Res.plurals.chat_counter_over_label, -counter.left, -counter.left),
+                tooLong,
+            )
+        } else {
+            pluralStringResource(Res.plurals.chat_counter_left_label, counter.left, counter.left)
+        }
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 4.dp)
-            .clearAndSetSemantics {
+        modifier =
+            Modifier.fillMaxWidth().padding(top = 4.dp).clearAndSetSemantics {
                 contentDescription = spoken
                 liveRegion = LiveRegionMode.Polite
             },
@@ -527,11 +558,12 @@ internal fun ByteCounter(counter: Counter, tooLong: String, hint: String? = null
             )
         }
         Text(
-            text = if (counter.over) {
-                stringResource(Res.string.chat_counter_over, -counter.left)
-            } else {
-                stringResource(Res.string.chat_counter_left, counter.left)
-            },
+            text =
+                if (counter.over) {
+                    stringResource(Res.string.chat_counter_over, -counter.left)
+                } else {
+                    stringResource(Res.string.chat_counter_left, counter.left)
+                },
             style = MaterialTheme.typography.labelMedium,
             color = if (counter.over) colors.error else colors.onSurfaceVariant,
         )
@@ -546,29 +578,41 @@ internal fun ComposerPlace() {
 
 /** "You blocked Sam": in place of the composer, with Unblock. */
 @Composable
-internal fun BlockedComposer(peerName: String, onUnblockClick: () -> Unit, modifier: Modifier = Modifier) = NoComposer(
-    icon = Res.drawable.ic_block,
-    title = stringResource(Res.string.chat_blocked_title, peerName),
-    body = stringResource(Res.string.chat_blocked_body, peerName),
-    button = stringResource(Res.string.chat_unblock),
-    onClick = onUnblockClick,
-    modifier = modifier,
-)
+internal fun BlockedComposer(peerName: String, onUnblockClick: () -> Unit, modifier: Modifier = Modifier) =
+    NoComposer(
+        icon = Res.drawable.ic_block,
+        title = stringResource(Res.string.chat_blocked_title, peerName),
+        body = stringResource(Res.string.chat_blocked_body, peerName),
+        button = stringResource(Res.string.chat_unblock),
+        onClick = onUnblockClick,
+        modifier = modifier,
+    )
 
 /** "You are no longer in this group": in place of the composer, with Delete chat. */
 @Composable
-internal fun RemovedComposer(onDeleteClick: () -> Unit, modifier: Modifier = Modifier) = NoComposer(
-    icon = Res.drawable.ic_person_remove,
-    title = stringResource(Res.string.groups_removed_title),
-    body = stringResource(Res.string.groups_removed_body),
-    button = stringResource(Res.string.groups_delete_chat),
-    onClick = onDeleteClick,
-    modifier = modifier,
-)
+internal fun RemovedComposer(onDeleteClick: () -> Unit, modifier: Modifier = Modifier) =
+    NoComposer(
+        icon = Res.drawable.ic_person_remove,
+        title = stringResource(Res.string.groups_removed_title),
+        body = stringResource(Res.string.groups_removed_body),
+        button = stringResource(Res.string.groups_delete_chat),
+        onClick = onDeleteClick,
+        modifier = modifier,
+    )
 
-/** Why nothing can be written here, and the one [button] (tonal, small); it is under the text where that leaves no room for it. */
+/**
+ * Why nothing can be written here, and the one [button] (tonal, small); it is under the text where that leaves no room
+ * for it.
+ */
 @Composable
-private fun NoComposer(icon: DrawableResource, title: String, body: String, button: String, onClick: () -> Unit, modifier: Modifier) {
+private fun NoComposer(
+    icon: DrawableResource,
+    title: String,
+    body: String,
+    button: String,
+    onClick: () -> Unit,
+    modifier: Modifier,
+) {
     FloatingComposerBar(modifier = modifier) {
         FloatingComposerSurface {
             Icon(

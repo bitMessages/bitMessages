@@ -29,14 +29,19 @@ class MemberChains(val content: ChainKey, val state: ChainKey) {
 }
 
 /**
- * What this phone writes with. Written ahead: every counter below that of a chain here may have been used, so it is where a chain goes on after a
- * start. [epochKey]: on the creator's phone, until every member has it.
+ * What this phone writes with. Written ahead: every counter below that of a chain here may have been used, so it is
+ * where a chain goes on after a start. [epochKey]: on the creator's phone, until every member has it.
  */
 class OwnChains(val chains: MemberChains, val epochKey: ByteArray? = null) {
     override fun toString(): String = "OwnChains(***)"
 }
 
-class StoredGroupKeys(val tagKey: ByteArray, val headKey: ByteArray, val own: OwnChains, val others: Map<Int, MemberChains>) {
+class StoredGroupKeys(
+    val tagKey: ByteArray,
+    val headKey: ByteArray,
+    val own: OwnChains,
+    val others: Map<Int, MemberChains>,
+) {
     /** Zeroes them all: for keys that nobody took over. */
     fun destroy() {
         tagKey.fill(0)
@@ -50,14 +55,18 @@ class StoredGroupKeys(val tagKey: ByteArray, val headKey: ByteArray, val own: Ow
 }
 
 /**
- * The keys of groups (ADR-061), two entries for each epoch: the own chains, written before their counters are used, and the rest, written less often. A
- * function returns when the store has it. What the store refuses is thrown, as in [SecretStore].
+ * The keys of groups (ADR-061), two entries for each epoch: the own chains, written before their counters are used, and
+ * the rest, written less often. A function returns when the store has it. What the store refuses is thrown, as in
+ * [SecretStore].
  */
 interface GroupKeyStore {
     /** Erases every epoch but [ids], those that the tables have. An index that is damaged is written anew from them. */
     suspend fun keepOnly(ids: Set<GroupEpochId>)
 
-    /** Null when there is none, or it is not whole: a crash between its two entries, or damage, also when the key store cannot open it. Only a lock is thrown: after it the entry is there. */
+    /**
+     * Null when there is none, or it is not whole: a crash between its two entries, or damage, also when the key store
+     * cannot open it. Only a lock is thrown: after it the entry is there.
+     */
     suspend fun read(id: GroupEpochId): StoredGroupKeys?
 
     suspend fun create(id: GroupEpochId, keys: StoredGroupKeys)
@@ -70,8 +79,10 @@ interface GroupKeyStore {
 }
 
 /**
- * A wipe erases the whole store ([ErasableSecretStore.erase]), the identity with it. A write that was on its way then must leave nothing behind it: each looks for the identity before it and after it, and takes back what it
- * wrote when that is gone. From then on this store writes nothing, also when there is a new identity: it ends with a [CancellationException], as the sealed database does.
+ * A wipe erases the whole store ([ErasableSecretStore.erase]), the identity with it. A write that was on its way then
+ * must leave nothing behind it: each looks for the identity before it and after it, and takes back what it wrote when
+ * that is gone. From then on this store writes nothing, also when there is a new identity: it ends with a
+ * [CancellationException], as the sealed database does.
  */
 class DefaultGroupKeyStore(private val store: SecretStore) : GroupKeyStore {
 
@@ -94,7 +105,8 @@ class DefaultGroupKeyStore(private val store: SecretStore) : GroupKeyStore {
         withContext(NonCancellable) {
             for (id in ids) store.deleteKeys(id)
             // Of a new identity: only what is of this one goes.
-            if (store.get(DefaultKeyVault.IDENTITY_KEY).isNullOrEmpty()) store.delete(INDEX) else store.put(INDEX, (store.indexOrNull().orEmpty() - ids.toSet()).encoded())
+            if (store.get(DefaultKeyVault.IDENTITY_KEY).isNullOrEmpty()) store.delete(INDEX)
+            else store.put(INDEX, (store.indexOrNull().orEmpty() - ids.toSet()).encoded())
         }
         throw closed()
     }
@@ -129,9 +141,11 @@ class DefaultGroupKeyStore(private val store: SecretStore) : GroupKeyStore {
         }
     }
 
-    override suspend fun putOwn(id: GroupEpochId, own: OwnChains) = writing(listOf(id)) { store.put(id.own(), encode(own)) }
+    override suspend fun putOwn(id: GroupEpochId, own: OwnChains) =
+        writing(listOf(id)) { store.put(id.own(), encode(own)) }
 
-    override suspend fun putOthers(id: GroupEpochId, keys: StoredGroupKeys) = writing(listOf(id)) { store.put(id.rest(), encodeRest(keys)) }
+    override suspend fun putOthers(id: GroupEpochId, keys: StoredGroupKeys) =
+        writing(listOf(id)) { store.put(id.rest(), encodeRest(keys)) }
 
     override suspend fun delete(ids: Collection<GroupEpochId>) = lock.withLock {
         val gone = ids.toSet()
@@ -149,7 +163,11 @@ class DefaultGroupKeyStore(private val store: SecretStore) : GroupKeyStore {
 
     // version(1) tag(32) head(32) then index(1) content(36) state(36) for each
     private fun encodeRest(keys: StoredGroupKeys): String =
-        keys.others.entries.fold(byteArrayOf(VERSION) + keys.tagKey + keys.headKey) { all, (index, chains) -> all + index.toByte() + encode(chains) }.toHex()
+        keys.others.entries
+            .fold(byteArrayOf(VERSION) + keys.tagKey + keys.headKey) { all, (index, chains) ->
+                all + index.toByte() + encode(chains)
+            }
+            .toHex()
 
     private fun encode(chains: MemberChains) = encode(chains.content) + encode(chains.state)
 
@@ -159,7 +177,10 @@ class DefaultGroupKeyStore(private val store: SecretStore) : GroupKeyStore {
         require(own[0] == VERSION && rest[0] == VERSION)
         require(own.size == 1 + CHAINS || own.size == 1 + CHAINS + KEY)
         require((rest.size - 1 - 2 * KEY) % (1 + CHAINS) == 0)
-        val others = (1 + 2 * KEY until rest.size step 1 + CHAINS).associate { at -> (rest[at].toInt() and 0xFF) to chains(rest, at + 1) }
+        val others =
+            (1 + 2 * KEY until rest.size step 1 + CHAINS).associate { at ->
+                (rest[at].toInt() and 0xFF) to chains(rest, at + 1)
+            }
         return StoredGroupKeys(
             tagKey = rest.copyOfRange(1, 1 + KEY),
             headKey = rest.copyOfRange(1 + KEY, 1 + 2 * KEY),
@@ -183,7 +204,9 @@ class DefaultGroupKeyStore(private val store: SecretStore) : GroupKeyStore {
 }
 
 private const val INDEX = "group.index"
+
 private fun GroupEpochId.own() = "group.$groupId.$epoch.own"
+
 private fun GroupEpochId.rest() = "group.$groupId.$epoch"
 
 private fun Set<GroupEpochId>.encoded() = joinToString(",") { "${it.groupId}.${it.epoch}" }
@@ -196,20 +219,22 @@ private suspend fun SecretStore.indexOrNull(): Set<GroupEpochId>? = openOr(null)
 private suspend fun SecretStore.getOrNull(key: String): String? = openOr(null) { get(key) }
 
 /** [damaged] for what does not open today and will not tomorrow. A lock passes, so it is thrown. */
-private inline fun <T> openOr(damaged: T, read: () -> T): T = try {
-    read()
-} catch (e: SecretsLockedException) {
-    throw e
-} catch (e: CancellationException) {
-    throw e
-} catch (_: Exception) {
-    damaged
-}
+private inline fun <T> openOr(damaged: T, read: () -> T): T =
+    try {
+        read()
+    } catch (e: SecretsLockedException) {
+        throw e
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        damaged
+    }
 
-private fun parseIndex(entry: String?): Set<GroupEpochId> = entry.orEmpty().split(',').mapNotNullTo(LinkedHashSet()) { entry ->
-    val epoch = entry.substringAfter('.', "").toLongOrNull() ?: return@mapNotNullTo null
-    GroupEpochId(entry.substringBefore('.'), epoch)
-}
+private fun parseIndex(entry: String?): Set<GroupEpochId> =
+    entry.orEmpty().split(',').mapNotNullTo(LinkedHashSet()) { entry ->
+        val epoch = entry.substringAfter('.', "").toLongOrNull() ?: return@mapNotNullTo null
+        GroupEpochId(entry.substringBefore('.'), epoch)
+    }
 
 private suspend fun SecretStore.deleteKeys(id: GroupEpochId) {
     delete(id.own())

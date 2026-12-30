@@ -20,13 +20,15 @@ import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 
 /**
- * The pictures of one open chat: [read] gives a photo's JPEG, decoded off the main thread at the size it is shown, two at a time. The
- * last ones shown stay in memory up to [maxBytes], and all of them go with the chat. Main thread only.
+ * The pictures of one open chat: [read] gives a photo's JPEG, decoded off the main thread at the size it is shown, two
+ * at a time. The last ones shown stay in memory up to [maxBytes], and all of them go with the chat. Main thread only.
  */
 internal class PhotoPictures(
     private val maxBytes: Int = 32 * 1024 * 1024,
     private val work: CoroutineDispatcher = Dispatchers.Default,
-    private val decode: (jpeg: ByteArray, size: IntSize) -> ImageBitmap? = { jpeg, size -> decodePhoto(jpeg, size.width, size.height) },
+    private val decode: (jpeg: ByteArray, size: IntSize) -> ImageBitmap? = { jpeg, size ->
+        decodePhoto(jpeg, size.width, size.height)
+    },
     private val read: suspend (MessageKey) -> ByteArray?,
 ) {
     private data class Shown(val key: MessageKey, val size: IntSize)
@@ -44,11 +46,14 @@ internal class PhotoPictures(
 
     /** Null when there is none to show: it is not here, or cannot be read. */
     suspend fun load(key: MessageKey, size: IntSize): ImageBitmap? {
-        ready(key, size)?.let { return it }
-        val picture = decoding.withPermit {
-            val jpeg = read(key) ?: return null
-            withContext(work) { decode(jpeg, size) }
-        } ?: return null
+        ready(key, size)?.let {
+            return it
+        }
+        val picture =
+            decoding.withPermit {
+                val jpeg = read(key) ?: return null
+                withContext(work) { decode(jpeg, size) }
+            } ?: return null
         pictures.put(Shown(key, size), picture)?.let { bytes -= it.weight }
         bytes += picture.weight
         while (bytes > maxBytes && pictures.size > 1) {
@@ -58,7 +63,8 @@ internal class PhotoPictures(
         return picture
     }
 
-    private val ImageBitmap.weight: Int get() = width * height * 4
+    private val ImageBitmap.weight: Int
+        get() = width * height * 4
 }
 
 /** Null where photos show their blurred picture only (previews). */
@@ -78,19 +84,24 @@ internal sealed interface Picture {
 internal fun rememberPicture(key: MessageKey, size: IntSize, wanted: Boolean): Picture {
     val pictures = LocalPhotoPictures.current
     if (!wanted || pictures == null) return Picture.Loading
-    var picture by remember(key, size, pictures) { mutableStateOf(pictures.ready(key, size)?.let { Picture.Here(it, wasReady = true) } ?: Picture.Loading) }
+    var picture by
+        remember(key, size, pictures) {
+            mutableStateOf(pictures.ready(key, size)?.let { Picture.Here(it, wasReady = true) } ?: Picture.Loading)
+        }
     LaunchedEffect(key, size, pictures) {
-        if (picture !is Picture.Here) picture = pictures.load(key, size)?.let { Picture.Here(it, wasReady = false) } ?: Picture.Missing
+        if (picture !is Picture.Here)
+            picture = pictures.load(key, size)?.let { Picture.Here(it, wasReady = false) } ?: Picture.Missing
     }
     return picture
 }
 
 /** The blurred picture of a [blurhash], small: it is drawn larger. Null when it is none. */
 @Composable
-internal fun rememberBlur(blurhash: String, width: Int, height: Int): ImageBitmap? = remember(blurhash, width, height) {
-    val longer = maxOf(width, height).coerceAtLeast(1)
-    fun side(of: Int) = (of.toLong() * BLUR_SIDE / longer).toInt().coerceAtLeast(1)
-    Blurhash.decode(blurhash, side(width), side(height))?.let(::imageOf)
-}
+internal fun rememberBlur(blurhash: String, width: Int, height: Int): ImageBitmap? =
+    remember(blurhash, width, height) {
+        val longer = maxOf(width, height).coerceAtLeast(1)
+        fun side(of: Int) = (of.toLong() * BLUR_SIDE / longer).toInt().coerceAtLeast(1)
+        Blurhash.decode(blurhash, side(width), side(height))?.let(::imageOf)
+    }
 
 private const val BLUR_SIDE = 24

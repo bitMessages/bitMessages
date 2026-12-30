@@ -10,6 +10,5 @@ import dev.zacsweers.metro.ContributesTo
 @ContributesTo(AppScope::class)
 @BindingContainer
 abstract class WipeBindings {
-    @Binds
-    internal abstract val DefaultWipeComponentFactory.bindWipeComponentFactory: WipeComponent.Factory
+    @Binds internal abstract val DefaultWipeComponentFactory.bindWipeComponentFactory: WipeComponent.Factory
 }

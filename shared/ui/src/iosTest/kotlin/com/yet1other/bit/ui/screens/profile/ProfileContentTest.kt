@@ -31,25 +31,31 @@ class ProfileContentTest {
     private val outputs = mutableListOf<Output>()
 
     @Test
-    fun theTilesMessageMuteAndSearch() = show(State.NotVerified) {
-        onNodeWithText("Nearby").assertExists()
-        onNodeWithContentDescription("Message").performClick()
-        onNodeWithContentDescription("Mute the chat").performClick()
-        onNodeWithContentDescription("Unmute the chat").assertExists()
-        onNodeWithContentDescription("Search in the chat").performClick()
-        assertEquals(listOf(Output.OpenChat(ChatId(1)), Output.OpenSearch(ChatId(1))), outputs)
-    }
+    fun theTilesMessageMuteAndSearch() =
+        show(State.NotVerified) {
+            onNodeWithText("Nearby").assertExists()
+            onNodeWithContentDescription("Message").performClick()
+            onNodeWithContentDescription("Mute the chat").performClick()
+            onNodeWithContentDescription("Unmute the chat").assertExists()
+            onNodeWithContentDescription("Search in the chat").performClick()
+            assertEquals(listOf(Output.OpenChat(ChatId(1)), Output.OpenSearch(ChatId(1))), outputs)
+        }
 
     /** What is not possible is not there, rather than off. */
     @Test
-    fun beforeTheChatIsReadThereIsOnlyBack() = show(State.Unread) {
-        for (label in listOf("Message", "Mute the chat", "Search in the chat", "More options")) onNodeWithContentDescription(label).assertDoesNotExist()
-        onNodeWithText("Verify").assertDoesNotExist()
-        onNodeWithText("Block", substring = true).assertDoesNotExist()
-        onNodeWithText("End-to-end encrypted").assertDoesNotExist()
-        onNodeWithText("Out of range").assertDoesNotExist()
-        onNodeWithContentDescription("Back").assertIsDisplayed()
-    }
+    fun beforeTheChatIsReadThereIsOnlyBack() =
+        show(State.Unread) {
+            for (label in
+                listOf("Message", "Mute the chat", "Search in the chat", "More options")) onNodeWithContentDescription(
+                    label,
+                )
+                .assertDoesNotExist()
+            onNodeWithText("Verify").assertDoesNotExist()
+            onNodeWithText("Block", substring = true).assertDoesNotExist()
+            onNodeWithText("End-to-end encrypted").assertDoesNotExist()
+            onNodeWithText("Out of range").assertDoesNotExist()
+            onNodeWithContentDescription("Back").assertIsDisplayed()
+        }
 
     @Test
     fun verifyIsARowUntilThePersonIsVerified() {
@@ -66,31 +72,35 @@ class ProfileContentTest {
     }
 
     @Test
-    fun aBlockedPersonCanOnlyBeReadAndUnblocked() = show(State.Blocked) {
-        onNodeWithText("Blocked").assertExists()
-        onNodeWithText("Nearby").assertDoesNotExist()
-        onNodeWithText("Verify").assertDoesNotExist()
-        onNodeWithContentDescription("Message").assertExists()
-        onNodeWithText("Unblock", substring = true).performClick()
-        onNodeWithText("Nearby").assertExists()
-        onNodeWithText("Verify").assertExists()
-    }
+    fun aBlockedPersonCanOnlyBeReadAndUnblocked() =
+        show(State.Blocked) {
+            onNodeWithText("Blocked").assertExists()
+            onNodeWithText("Nearby").assertDoesNotExist()
+            onNodeWithText("Verify").assertDoesNotExist()
+            onNodeWithContentDescription("Message").assertExists()
+            onNodeWithText("Unblock", substring = true).performClick()
+            onNodeWithText("Nearby").assertExists()
+            onNodeWithText("Verify").assertExists()
+        }
 
     @Test
-    fun largeTextReachesEveryRow() = show(State.OutOfRange, fontScale = 2f) {
-        onNodeWithContentDescription("Out of range, Seen 13:05").assertExists()
-        val list = onNode(hasScrollToNodeAction())
-        list.performScrollToNode(hasText("Verify"))
-        list.performScrollToNode(hasText("Block", substring = true))
-        onNodeWithText("Block", substring = true).assertIsDisplayed()
-        onNodeWithContentDescription("Back").assertIsDisplayed()
-    }
+    fun largeTextReachesEveryRow() =
+        show(State.OutOfRange, fontScale = 2f) {
+            onNodeWithContentDescription("Out of range, Seen 13:05").assertExists()
+            val list = onNode(hasScrollToNodeAction())
+            list.performScrollToNode(hasText("Verify"))
+            list.performScrollToNode(hasText("Block", substring = true))
+            onNodeWithText("Block", substring = true).assertIsDisplayed()
+            onNodeWithContentDescription("Back").assertIsDisplayed()
+        }
 
     private fun show(state: State, fontScale: Float = 1f, test: ComposeUiTest.(PreviewProfileComponent) -> Unit) =
         runSkikoComposeUiTest(size = Size(375f, 667f)) {
             val component = PreviewProfileComponent(state) { outputs += it }
             setContent {
-                CompositionLocalProvider(LocalDensity provides Density(1f, fontScale)) { AppTheme(darkTheme = false) { ProfileContent(component) } }
+                CompositionLocalProvider(LocalDensity provides Density(1f, fontScale)) {
+                    AppTheme(darkTheme = false) { ProfileContent(component) }
+                }
             }
             test(component)
         }

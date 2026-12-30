@@ -27,8 +27,8 @@ import com.yet1other.bit.testing.SimAir
 import com.yet1other.bit.testing.inMemoryDatabaseDriverFactory
 import com.yet1other.bit.transport.LinkId
 import com.yet1other.bit.transport.LinkManager
-import com.yet1other.bit.transport.LinkNonces
 import com.yet1other.bit.transport.LinkManagerFactory
+import com.yet1other.bit.transport.LinkNonces
 import com.yet1other.bit.transport.PeerId
 import com.yet1other.bit.transport.link.DefaultLinkManager
 import com.yet1other.bit.transport.link.LinkBudget
@@ -37,6 +37,9 @@ import com.yet1other.bit.vault.DefaultGroupKeyStore
 import com.yet1other.bit.vault.DefaultKeyVault
 import com.yet1other.bit.vault.IdentityKeys
 import com.yet1other.bit.vault.KeyVaultResult
+import kotlin.random.Random
+import kotlin.test.assertIs
+import kotlin.test.fail
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -46,14 +49,11 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
-import kotlin.random.Random
-import kotlin.test.assertIs
-import kotlin.test.fail
 
 /**
  * The app's own runtime ([DefaultMessaging]: announce schedule, Noise sessions, Outbox, receiver, database) with
- * [MeshPeerDirectory] on the simulated air. Nothing tells a phone about another but what comes over the mesh.
- * [kill] ends the process and keeps the database and the keys; [start] is the next launch.
+ * [MeshPeerDirectory] on the simulated air. Nothing tells a phone about another but what comes over the mesh. [kill]
+ * ends the process and keeps the database and the keys; [start] is the next launch.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class StackPhone(
@@ -71,15 +71,18 @@ internal class StackPhone(
     private val clock = MonotonicClock { test.testScheduler.currentTime }
     private val wall = WallClock { 1_800_000_000_000L + test.testScheduler.currentTime }
     private val database = AppDatabase((inMemoryDatabaseDriverFactory().create() as DriverResult.Ok).driver)
-    private val daos = DatabaseDaos.create(database, AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher))
+    private val daos =
+        DatabaseDaos.create(database, AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher))
     private val store = MemorySecretStore()
     private val vault = DefaultKeyVault(store)
     private var job: Job? = null
 
     lateinit var directory: PeerDirectory
         private set
+
     lateinit var runtime: DefaultMessaging
         private set
+
     val live = mutableListOf<String>()
 
     /** When each text and each whole voice note of a peer was first seen here; [watch] fills it. */
@@ -100,28 +103,76 @@ internal class StackPhone(
         val run = Job(test.backgroundScope.coroutineContext[Job])
         job = run
         val scope = CoroutineScope(test.backgroundScope.coroutineContext + dispatcher + run)
-        runtime = DefaultMessaging(
-            vault, daos.identities, daos.chats, daos.peers, daos.messages, daos.files, daos.blocks, daos.verified, daos.settings,
-            daos.groups, DefaultGroupKeyStore(MemorySecretStore()),
-            linkManagers = LinkManagerFactory { self, s -> DefaultLinkManager(self, wrapRadio(air.radio(name)), s, clock, bytes, budget = LinkBudget(central = central)) },
-            routers = object : MeshRouterFactory {
-                override fun create(self: PeerId, links: LinkManager, scope: CoroutineScope) = fail("the runtime signs")
-                override fun createSigned(signer: PacketSigner, verifier: PacketVerifier, gate: AnnounceGate, links: LinkManager, scope: CoroutineScope) =
-                    DefaultMeshRouter(signer.self, links, scope, clock, wall, bytes, signer, verifier, gate)
-            },
-            sessions = object : SessionLayerFactory {
-                override fun create(identity: IdentityKeys, mesh: MeshRouter, scope: CoroutineScope) = fail("the runtime has a directory")
-                override fun create(
-                    identity: IdentityKeys, mesh: MeshRouter, scope: CoroutineScope, directory: PeerDirectory, known: (PeerId) -> Boolean,
-                    nonces: (LinkId) -> LinkNonces?,
-                ): SessionLayer = SessionManager(identity, mesh, scope, clock, known = known, directory = directory, random = bytes, nonces = nonces)
-            },
-            clock, wall, bytes, scope,
-            ownerDispatcher = { dispatcher },
-            directories = { mesh, owner -> MeshPeerDirectory(mesh, owner, clock, wall).also { directory = it } },
-            hasRoom = { true },
-            fileStore = NoFiles,
-        )
+        runtime =
+            DefaultMessaging(
+                vault,
+                daos.identities,
+                daos.chats,
+                daos.peers,
+                daos.messages,
+                daos.files,
+                daos.blocks,
+                daos.verified,
+                daos.settings,
+                daos.groups,
+                DefaultGroupKeyStore(MemorySecretStore()),
+                linkManagers =
+                    LinkManagerFactory { self, s ->
+                        DefaultLinkManager(
+                            self,
+                            wrapRadio(air.radio(name)),
+                            s,
+                            clock,
+                            bytes,
+                            budget = LinkBudget(central = central),
+                        )
+                    },
+                routers =
+                    object : MeshRouterFactory {
+                        override fun create(self: PeerId, links: LinkManager, scope: CoroutineScope) =
+                            fail("the runtime signs")
+
+                        override fun createSigned(
+                            signer: PacketSigner,
+                            verifier: PacketVerifier,
+                            gate: AnnounceGate,
+                            links: LinkManager,
+                            scope: CoroutineScope,
+                        ) = DefaultMeshRouter(signer.self, links, scope, clock, wall, bytes, signer, verifier, gate)
+                    },
+                sessions =
+                    object : SessionLayerFactory {
+                        override fun create(identity: IdentityKeys, mesh: MeshRouter, scope: CoroutineScope) =
+                            fail("the runtime has a directory")
+
+                        override fun create(
+                            identity: IdentityKeys,
+                            mesh: MeshRouter,
+                            scope: CoroutineScope,
+                            directory: PeerDirectory,
+                            known: (PeerId) -> Boolean,
+                            nonces: (LinkId) -> LinkNonces?,
+                        ): SessionLayer =
+                            SessionManager(
+                                identity,
+                                mesh,
+                                scope,
+                                clock,
+                                known = known,
+                                directory = directory,
+                                random = bytes,
+                                nonces = nonces,
+                            )
+                    },
+                clock,
+                wall,
+                bytes,
+                scope,
+                ownerDispatcher = { dispatcher },
+                directories = { mesh, owner -> MeshPeerDirectory(mesh, owner, clock, wall).also { directory = it } },
+                hasRoom = { true },
+                fileStore = NoFiles,
+            )
         scope.launch { runtime.live.events.collect { if (it is LiveStreamEvent.Message) live += it.text } }
         test.runCurrent()
         runtime.start()
@@ -134,17 +185,26 @@ internal class StackPhone(
         air.crash(name)
     }
 
-    val self: PeerId get() = runtime.self!!
-    val mesh: MeshCounters get() = runtime.diagnostics().mesh
+    val self: PeerId
+        get() = runtime.self!!
+
+    val mesh: MeshCounters
+        get() = runtime.diagnostics().mesh
+
     fun sees(other: StackPhone): Reachability? = directory.reachability.value[other.self]
+
     suspend fun say(text: String) = check(runtime.live.broadcast(bytes.next(16), text))
+
     suspend fun chatWith(other: StackPhone): Long = daos.chats.ensurePrivateChat(other.self.toBytes(), 0)
 
     suspend fun send(to: StackPhone, text: String): MessageId =
         assertIs<SendTextResult.Committed>(runtime.sendText(chatWith(to), text)).id
 
     suspend fun sendVoice(to: StackPhone, frames: ByteArray, durationMs: Long = 60_000): MessageId =
-        assertIs<SendVoiceResult.Committed>(runtime.sendVoice(chatWith(to), VoiceNote(frames, durationMs, List(32) { it * 8 }))).id
+        assertIs<SendVoiceResult.Committed>(
+                runtime.sendVoice(chatWith(to), VoiceNote(frames, durationMs, List(32) { it * 8 })),
+            )
+            .id
 
     suspend fun react(target: MessageId, vararg emoji: String) {
         assertIs<SetReactionsResult.Committed>(runtime.setReactions(target, emoji.toList()))
@@ -161,16 +221,23 @@ internal class StackPhone(
         shown.lastOrNull { it.mine != true }?.let { runtime.markReadUpTo(chat, MessageId.of(it.message_id)) }
     }
 
-    suspend fun reactions(other: StackPhone): List<String> = daos.history.reactions(chatWith(other), MessagePlace.FIRST, MessagePlace.LAST)
-        .map { (if (it.mine) "me" else "peer") + ":" + it.emoji + if (it.pending) "?" else "" }
+    suspend fun reactions(other: StackPhone): List<String> =
+        daos.history.reactions(chatWith(other), MessagePlace.FIRST, MessagePlace.LAST).map {
+            (if (it.mine) "me" else "peer") + ":" + it.emoji + if (it.pending) "?" else ""
+        }
 
     suspend fun mediaState(id: MessageId): String? = daos.messages.media(id.toBytes())?.state
+
     suspend fun mediaContent(id: MessageId): ByteArray? = daos.messages.mediaContent(id.toBytes())
+
     suspend fun mediaParts(id: MessageId): Long = database.mediaQueries.partCount(id.toBytes()).awaitAsOne()
 
     private suspend fun rows() = database.messageQueries.allMessages().awaitAsList()
+
     suspend fun received(): List<String> = rows().filter { it.status == "RECEIVED" }.map { it.body }
-    suspend fun status(text: String): String? = rows().firstOrNull { it.body == text && it.status != "RECEIVED" }?.status
+
+    suspend fun status(text: String): String? =
+        rows().firstOrNull { it.body == text && it.status != "RECEIVED" }?.status
 
     /** Notes the time of what is new here; call it in small steps. */
     suspend fun watch() {

@@ -32,12 +32,13 @@ internal class DefaultPeoplePanelComponent(
 ) : PeoplePanelComponent, ComponentContext by componentContext {
 
     /** The tab's search, kept while the tab lives; its recent queries are this tab's own. */
-    override val search: SearchComponent = search(
-        childContext(key = "search"),
-        SearchComponent.Origin.People,
-        instanceKeeper.getOrCreate("search.recents") { InMemoryRecentSearches() },
-        ::onSearchOutput,
-    )
+    override val search: SearchComponent =
+        search(
+            childContext(key = "search"),
+            SearchComponent.Origin.People,
+            instanceKeeper.getOrCreate("search.recents") { InMemoryRecentSearches() },
+            ::onSearchOutput,
+        )
 
     private val navigation = PanelsNavigation<Unit, ProfileConfig, Nothing>()
 
@@ -84,8 +85,7 @@ internal class DefaultPeoplePanelComponent(
 
     override fun onBackClicked() = navigation.dismissDetails()
 
-    @Serializable
-    private data class ProfileConfig(val chatId: Long)
+    @Serializable private data class ProfileConfig(val chatId: Long)
 }
 
 @Inject

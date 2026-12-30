@@ -4,8 +4,8 @@ import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.database.AppDatabase
-import com.yet1other.bit.database.driver.DriverResult
 import com.yet1other.bit.database.di.DatabaseDaos
+import com.yet1other.bit.database.driver.DriverResult
 import com.yet1other.bit.database.file.FileDao
 import com.yet1other.bit.database.file.NewFile
 import com.yet1other.bit.database.file.StoredAt
@@ -18,9 +18,15 @@ import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.SendFileResult
 import com.yet1other.bit.messaging.delivery.DeliveryEvent
 import com.yet1other.bit.messaging.inner.InnerPayload
-import com.yet1other.bit.testing.inMemoryDatabaseDriverFactory
 import com.yet1other.bit.messaging.sim.SimDisk
+import com.yet1other.bit.testing.inMemoryDatabaseDriverFactory
 import com.yet1other.bit.transport.PeerId
+import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -28,12 +34,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlin.random.Random
-import kotlin.test.Test
-import kotlin.test.assertContentEquals
-import kotlin.test.assertEquals
-import kotlin.test.assertIs
-import kotlin.test.assertNotNull
 
 /** Delivery hears of the changes in the order of the rows. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -42,7 +42,11 @@ class FileOffersTest {
     fun aCancelRightAfterTheSendReachesDeliveryAfterIt() = runTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val database = AppDatabase((inMemoryDatabaseDriverFactory().create() as DriverResult.Ok).driver)
-        val daos = DatabaseDaos.create(database, AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher))
+        val daos =
+            DatabaseDaos.create(
+                database,
+                AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher),
+            )
         val peer = PeerId(7)
         val chat = daos.chats.ensurePrivateChat(peer.toBytes(), 1)
         val random = Random(3)
@@ -53,15 +57,32 @@ class FileOffersTest {
         // The row is there, and the one who wrote it was not on yet.
         val written = CompletableDeferred<MessageId>()
         val goOn = CompletableDeferred<Unit>()
-        val rows = object : FileDao by daos.files {
-            override suspend fun offer(message: NewOutgoing, file: NewFile, stored: StoredAt, encode: (senderSeq: Long) -> ByteArray) {
-                daos.files.offer(message, file, stored, encode)
-                written.complete(MessageId.of(message.messageId))
-                goOn.await()
+        val rows =
+            object : FileDao by daos.files {
+                override suspend fun offer(
+                    message: NewOutgoing,
+                    file: NewFile,
+                    stored: StoredAt,
+                    encode: (senderSeq: Long) -> ByteArray,
+                ) {
+                    daos.files.offer(message, file, stored, encode)
+                    written.complete(MessageId.of(message.messageId))
+                    goOn.await()
+                }
             }
-        }
         val said = mutableListOf<DeliveryEvent>()
-        val offers = FileOffers(rows, DefaultFileStore(disk, bytes, wall, dispatcher), { true }, wall, bytes, Mutex(), { false }) { said += it }
+        val offers =
+            FileOffers(
+                rows,
+                DefaultFileStore(disk, bytes, wall, dispatcher),
+                { true },
+                wall,
+                bytes,
+                Mutex(),
+                { false },
+            ) {
+                said += it
+            }
 
         launch { offers.send(chat, peer, "/tmp/a", "a.pdf", "", replyTo = null) { MessageStatus.QUEUED } }
         val id = written.await()
@@ -80,7 +101,11 @@ class FileOffersTest {
     fun sendAgainOfAWaitingOfferKeepsItAndOfAnAckedOneDoesNothing() = runTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val database = AppDatabase((inMemoryDatabaseDriverFactory().create() as DriverResult.Ok).driver)
-        val daos = DatabaseDaos.create(database, AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher))
+        val daos =
+            DatabaseDaos.create(
+                database,
+                AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher),
+            )
         val peer = PeerId(7)
         val chat = daos.chats.ensurePrivateChat(peer.toBytes(), 1)
         val random = Random(4)
@@ -89,8 +114,23 @@ class FileOffersTest {
         val wall = WallClock { now }
         val disk = SimDisk().also { it.contents["/tmp/a"] = ByteArray(10) }
         val said = mutableListOf<DeliveryEvent>()
-        val offers = FileOffers(daos.files, DefaultFileStore(disk, bytes, wall, dispatcher), { true }, wall, bytes, Mutex(), { false }) { said += it }
-        val id = assertIs<SendFileResult.Committed>(offers.send(chat, peer, "/tmp/a", "a.pdf", "", replyTo = null) { MessageStatus.QUEUED }).id
+        val offers =
+            FileOffers(
+                daos.files,
+                DefaultFileStore(disk, bytes, wall, dispatcher),
+                { true },
+                wall,
+                bytes,
+                Mutex(),
+                { false },
+            ) {
+                said += it
+            }
+        val id =
+            assertIs<SendFileResult.Committed>(
+                    offers.send(chat, peer, "/tmp/a", "a.pdf", "", replyTo = null) { MessageStatus.QUEUED },
+                )
+                .id
         val row = assertNotNull(daos.files.file(id.toBytes()))
         val offer = MessageId.of(assertNotNull(row.offer_event))
         suspend fun again(): SendAgainResult? {
@@ -123,13 +163,42 @@ class FileOffersTest {
     fun anOfferStaysWhenAskingByItselfFails() = runTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val database = AppDatabase((inMemoryDatabaseDriverFactory().create() as DriverResult.Ok).driver)
-        val daos = DatabaseDaos.create(database, AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher))
+        val daos =
+            DatabaseDaos.create(
+                database,
+                AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher),
+            )
         val peer = PeerId(7)
         val chat = daos.chats.ensurePrivateChat(peer.toBytes(), 1)
         val bytes = RandomBytes { Random(5).nextBytes(it) }
         val wall = WallClock { 1_000_000 }
-        val offers = FileOffers(daos.files, DefaultFileStore(SimDisk(), bytes, wall, dispatcher), { true }, wall, bytes, Mutex(), { error("refused") }) { error("nothing to tell") }
-        val offer = InnerPayload.FileOffer(MessageId(1, 1), MessageId(2, 2), 1, 5, "a.pdf", 10, ByteArray(32), ByteArray(32), 1_024, 5, null, null)
+        val offers =
+            FileOffers(
+                daos.files,
+                DefaultFileStore(SimDisk(), bytes, wall, dispatcher),
+                { true },
+                wall,
+                bytes,
+                Mutex(),
+                { error("refused") },
+            ) {
+                error("nothing to tell")
+            }
+        val offer =
+            InnerPayload.FileOffer(
+                MessageId(1, 1),
+                MessageId(2, 2),
+                1,
+                5,
+                "a.pdf",
+                10,
+                ByteArray(32),
+                ByteArray(32),
+                1_024,
+                5,
+                null,
+                null,
+            )
         val message = NewIncoming(offer.messageId.toBytes(), chat, peer.toBytes(), 1, 5, 6, "", 0)
 
         assertEquals(true, offers.offered(message, offer) { 1 })

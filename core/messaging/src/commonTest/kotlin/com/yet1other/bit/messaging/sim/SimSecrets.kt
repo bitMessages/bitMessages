@@ -2,7 +2,10 @@ package com.yet1other.bit.messaging.sim
 
 import com.yet1other.bit.vault.SecretStore
 
-/** A key store that can stop at a write, as a process does that dies, and go back to an older state, as a restored phone does. */
+/**
+ * A key store that can stop at a write, as a process does that dies, and go back to an older state, as a restored phone
+ * does.
+ */
 internal class SimSecrets : SecretStore {
     private var values = emptyMap<String, String>()
 

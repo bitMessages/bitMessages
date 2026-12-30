@@ -13,7 +13,10 @@ class BroadcastSeenSetTest {
         val seen = BroadcastSeenSet()
         seen.record(PeerId(1), PacketId(9), inRange = false, nowMs = 0, timestampMs = 0)
 
-        assertTrue(seen.contains(PeerId(1), PacketId(9), nowMs = 30 * 60_000L), "a packet stamped 15 min ahead still passes the clock check")
+        assertTrue(
+            seen.contains(PeerId(1), PacketId(9), nowMs = 30 * 60_000L),
+            "a packet stamped 15 min ahead still passes the clock check",
+        )
         assertFalse(seen.contains(PeerId(1), PacketId(9), nowMs = 30 * 60_000L + 1))
     }
 
@@ -50,7 +53,10 @@ class BroadcastSeenSetTest {
         seen.record(PeerId(3), PacketId(1), inRange = true, nowMs = 1, timestampMs = 0)
         seen.record(PeerId(4), PacketId(1), inRange = true, nowMs = 1, timestampMs = 0)
         assertFalse(seen.hasRoom(PeerId(5), inRange = true, nowMs = 2), "the in-range pool has its own cap")
-        assertTrue(seen.hasRoom(PeerId(5), inRange = true, nowMs = 30 * 60_000L + 2), "the in-range pool frees with expiry")
+        assertTrue(
+            seen.hasRoom(PeerId(5), inRange = true, nowMs = 30 * 60_000L + 2),
+            "the in-range pool frees with expiry",
+        )
     }
 
     @Test
@@ -101,7 +107,10 @@ class BroadcastSeenSetTest {
         }
         assertEquals(4, seen.size)
         assertTrue(seen.isFull(nowMs = 1))
-        assertFalse(seen.hasRoom(PeerId(9), inRange = true, nowMs = 1), "the in-range pool is empty, but the set is full")
+        assertFalse(
+            seen.hasRoom(PeerId(9), inRange = true, nowMs = 1),
+            "the in-range pool is empty, but the set is full",
+        )
         assertFalse(seen.hasRoom(PeerId(9), inRange = false, nowMs = 1))
         assertTrue(seen.contains(PeerId(1), PacketId(1), nowMs = 1), "nothing evicted: a replay is a duplicate")
         assertFalse(seen.isFull(nowMs = 30 * 60_000L + 1), "free again once the entries expire")
@@ -112,12 +121,13 @@ class BroadcastSeenSetTest {
     private val nobody: (PeerId) -> Boolean = { false }
 
     /** A shared pool of 4 filled by senders 1, 2 (first seen in that order), 2 entries each, stamped 100 and 200. */
-    private fun fullShared(maxMarks: Int = 4_096) = BroadcastSeenSet(capacity = 4, perSender = 2, maxMarks = maxMarks).apply {
-        for (s in 1L..2L) {
-            record(PeerId(s), PacketId(1), inRange = false, nowMs = 0, timestampMs = 100)
-            record(PeerId(s), PacketId(2), inRange = false, nowMs = 0, timestampMs = 200)
+    private fun fullShared(maxMarks: Int = 4_096) =
+        BroadcastSeenSet(capacity = 4, perSender = 2, maxMarks = maxMarks).apply {
+            for (s in 1L..2L) {
+                record(PeerId(s), PacketId(1), inRange = false, nowMs = 0, timestampMs = 100)
+                record(PeerId(s), PacketId(2), inRange = false, nowMs = 0, timestampMs = 200)
+            }
         }
-    }
 
     @Test
     fun aFullPoolEvictsTheNewestFirstSeenSenderWhole() {

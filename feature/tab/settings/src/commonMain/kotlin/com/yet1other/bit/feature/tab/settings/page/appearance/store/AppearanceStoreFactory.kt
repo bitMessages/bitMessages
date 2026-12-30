@@ -15,8 +15,8 @@ import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.launch
 
 /**
- * Each choice writes its setting; the state follows the stored values, so the page never shows a choice that was
- * not saved. A palette picked while Wallpaper colours is on is ignored (its swatch is disabled).
+ * Each choice writes its setting; the state follows the stored values, so the page never shows a choice that was not
+ * saved. A palette picked while Wallpaper colours is on is ignored (its swatch is disabled).
  */
 @Inject
 internal class AppearanceStoreFactory(
@@ -25,15 +25,18 @@ internal class AppearanceStoreFactory(
     private val appearance: AppearanceRepository,
 ) {
     fun create(): AppearanceStore =
-        object : AppearanceStore, Store<Intent, State, AppearanceStore.Label> by storeFactory.create(
-            name = "AppearanceStore",
-            initialState = State(),
-            bootstrapper = SimpleBootstrapper(AppearanceStore.Action.Observe),
-            executorFactory = ::ExecutorImpl,
-            reducer = ReducerImpl,
-        ) {}
+        object :
+            AppearanceStore,
+            Store<Intent, State, AppearanceStore.Label> by storeFactory.create(
+                name = "AppearanceStore",
+                initialState = State(),
+                bootstrapper = SimpleBootstrapper(AppearanceStore.Action.Observe),
+                executorFactory = ::ExecutorImpl,
+                reducer = ReducerImpl,
+            ) {}
 
-    private inner class ExecutorImpl : CoroutineExecutor<Intent, AppearanceStore.Action, State, Msg, AppearanceStore.Label>() {
+    private inner class ExecutorImpl :
+        CoroutineExecutor<Intent, AppearanceStore.Action, State, Msg, AppearanceStore.Label>() {
 
         override fun executeAction(action: AppearanceStore.Action) {
             when (action) {

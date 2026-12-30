@@ -37,7 +37,10 @@ class MenuPlacementTest {
         val middle = place(bubbleTop = -2000, bubbleBottom = 4000, tapY = 200)
         assertOnScreen(middle)
         // Tapped in the middle: the row ends just above the touch and the list starts at it.
-        assertEquals(MenuPlacement(rowTop = 930, listTop = 1000), place(bubbleTop = -2000, bubbleBottom = 4000, tapY = 1000))
+        assertEquals(
+            MenuPlacement(rowTop = 930, listTop = 1000),
+            place(bubbleTop = -2000, bubbleBottom = 4000, tapY = 1000),
+        )
     }
 
     @Test

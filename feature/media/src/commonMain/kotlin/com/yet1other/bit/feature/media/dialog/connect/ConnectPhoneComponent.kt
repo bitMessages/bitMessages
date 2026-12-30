@@ -9,8 +9,8 @@ import com.arkivanov.decompose.value.Value
  * Cancel / Continue. After Continue, iOS shows its own "Join Wi-Fi network?" alert (system, not drawn by the app).
  * iPhone only: Android hosts the LocalOnlyHotspot and asks nothing.
  *
- * No Default yet: **M10** (`LocalLinkTransport` hotspot between Android and iPhone, `NEHotspotConfiguration`,
- * ADR-015). No store.
+ * No Default yet: **M10** (`LocalLinkTransport` hotspot between Android and iPhone, `NEHotspotConfiguration`, ADR-015).
+ * No store.
  */
 interface ConnectPhoneComponent {
     val model: Value<Model>

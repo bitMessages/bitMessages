@@ -33,6 +33,10 @@ interface AuthorMenuComponent {
     }
 
     fun interface Factory {
-        operator fun invoke(componentContext: ComponentContext, name: PeerName, onOutput: (Output) -> Unit): AuthorMenuComponent
+        operator fun invoke(
+            componentContext: ComponentContext,
+            name: PeerName,
+            onOutput: (Output) -> Unit,
+        ): AuthorMenuComponent
     }
 }

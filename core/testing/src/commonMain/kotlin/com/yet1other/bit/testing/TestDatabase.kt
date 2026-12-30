@@ -9,7 +9,9 @@ expect fun inMemoryDatabaseDriverFactory(): DatabaseDriverFactory
 /** A [SecretStore] in memory; survives a simulated restart when the same instance is reused. */
 class MemorySecretStore : SecretStore {
     private val values = HashMap<String, String>()
+
     override suspend fun get(key: String): String? = values[key]
+
     override suspend fun put(key: String, value: String) {
         values[key] = value
     }

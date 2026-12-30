@@ -35,10 +35,10 @@ import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.launch
 
 /**
- * Forward of texts and photos (handoff task 5, ADR-049): Saved messages first, then the private chats of `ChatRepository.chats()`
- * (Nearby, or out of range and waiting in the Outbox) and the groups you are in (texts only). Saved messages stays first whatever the search, as its name
- * is the UI's. Several messages go in list order; they are read when the sheet opens, and again to be sent, so
- * one deleted while the sheet is open is skipped. Send works once:
+ * Forward of texts and photos (handoff task 5, ADR-049): Saved messages first, then the private chats of
+ * `ChatRepository.chats()` (Nearby, or out of range and waiting in the Outbox) and the groups you are in (texts only).
+ * Saved messages stays first whatever the search, as its name is the UI's. Several messages go in list order; they are
+ * read when the sheet opens, and again to be sent, so one deleted while the sheet is open is skipped. Send works once:
  * [ForwardSender] owns the sending, so a double tap or a closed sheet changes nothing.
  */
 internal class DefaultForwardComponent(
@@ -83,7 +83,11 @@ internal class DefaultForwardComponent(
                 saved.summary.collect { summary -> update { copy(saved = summary) } }
             }
         }
-        scope.launch { chats.chat(source).collect { header -> update { copy(sourceCode = (header?.kind as? ChatKind.Private)?.peerCode?.ifEmpty { null }) } } }
+        scope.launch {
+            chats.chat(source).collect { header ->
+                update { copy(sourceCode = (header?.kind as? ChatKind.Private)?.peerCode?.ifEmpty { null }) }
+            }
+        }
         scope.launch {
             storing(onNotStored = { Log.w(TAG, "nothing to forward: the messages could not be read") }) {
                 val read = histories.messages(source, wanted)
@@ -117,59 +121,86 @@ internal class DefaultForwardComponent(
 
     override fun onDismissed() = onOutput(Output.Dismissed)
 
-    private suspend fun read(sourceCode: String?): List<ForwardItem> = histories.messages(source, wanted).inRows().map { row ->
-        val messages = row.filterIsInstance<ChatMessage>().inOrder()
-        val first = messages.first()
-        if (first.photo != null) {
-            ForwardItem.Photos(messages, messages.caption())
-        } else {
-            ForwardItem.Text(SavedItem(first.text, from = if (first.mine) first.forwardedFrom else first.author?.id?.code ?: sourceCode))
+    private suspend fun read(sourceCode: String?): List<ForwardItem> =
+        histories.messages(source, wanted).inRows().map { row ->
+            val messages = row.filterIsInstance<ChatMessage>().inOrder()
+            val first = messages.first()
+            if (first.photo != null) {
+                ForwardItem.Photos(messages, messages.caption())
+            } else {
+                ForwardItem.Text(
+                    SavedItem(
+                        first.text,
+                        from = if (first.mine) first.forwardedFrom else first.author?.id?.code ?: sourceCode,
+                    ),
+                )
+            }
         }
-    }
 
     /** An album goes with one caption: all of them, or the first where they are too long together. */
     private fun List<ChatMessage>.caption(): String =
-        captions().takeIf { it.encodeToByteArray().size <= PhotoLimits.MAX_CAPTION_BYTES } ?: captioned()?.text.orEmpty()
+        captions().takeIf { it.encodeToByteArray().size <= PhotoLimits.MAX_CAPTION_BYTES }
+            ?: captioned()?.text.orEmpty()
 
     private fun State.targets(): List<Target> {
         val needle = query.trim()
         // Forwarding from Saved messages to itself would only copy it again.
-        val savedTarget = saved?.takeIf { it.id != source }?.let {
-            Target(it.id, TargetKind.Saved, name = "", initials = "", colorIndex = null, TargetReach.OnThisPhone,
-                available = true, checked = it.id in checked)
-        }
-        val groups = chats.mapNotNull { row ->
-            val group = row.group?.takeIf { it.membership == GroupMembership.Member && it.name.contains(needle, ignoreCase = true) } ?: return@mapNotNull null
-            row.id to Target(
-                chat = row.id,
-                kind = TargetKind.Group,
-                name = group.name,
-                initials = avatarInitial(group.name),
-                colorIndex = null,
-                avatar = group.avatar,
-                reach = TargetReach.Members(group.members - group.invited),
-                available = messages.all { it.photo == null } || ChatKind.Group.capabilities.canAttach,
-                checked = row.id in checked,
-            )
-        }.toMap()
+        val savedTarget =
+            saved
+                ?.takeIf { it.id != source }
+                ?.let {
+                    Target(
+                        it.id,
+                        TargetKind.Saved,
+                        name = "",
+                        initials = "",
+                        colorIndex = null,
+                        TargetReach.OnThisPhone,
+                        available = true,
+                        checked = it.id in checked,
+                    )
+                }
+        val groups =
+            chats
+                .mapNotNull { row ->
+                    val group =
+                        row.group?.takeIf {
+                            it.membership == GroupMembership.Member && it.name.contains(needle, ignoreCase = true)
+                        } ?: return@mapNotNull null
+                    row.id to
+                        Target(
+                            chat = row.id,
+                            kind = TargetKind.Group,
+                            name = group.name,
+                            initials = avatarInitial(group.name),
+                            colorIndex = null,
+                            avatar = group.avatar,
+                            reach = TargetReach.Members(group.members - group.invited),
+                            available = messages.all { it.photo == null } || ChatKind.Group.capabilities.canAttach,
+                            checked = row.id in checked,
+                        )
+                }
+                .toMap()
         // Nothing goes to somebody who is blocked.
-        val people = chats.filter { it.group == null && it.peer?.blocked != true }
-            .map { it to (it.peer?.name ?: PeerName(nickname = null, code = it.peerCode)) }
-            .filter { (_, name) -> name.matches(needle) }
-            .map { (it, name) ->
-                Target(
-                    chat = it.id,
-                    kind = TargetKind.Person,
-                    name = name.nickname ?: name.code,
-                    initials = name.initial,
-                    colorIndex = identityColorOf(name.code),
-                    reach = if (it.nearby) TargetReach.Nearby else TargetReach.WaitsInOutbox,
-                    available = true,
-                    checked = it.id in checked,
-                    peer = name,
-                    avatar = it.peer?.avatar,
-                )
-            }
+        val people =
+            chats
+                .filter { it.group == null && it.peer?.blocked != true }
+                .map { it to (it.peer?.name ?: PeerName(nickname = null, code = it.peerCode)) }
+                .filter { (_, name) -> name.matches(needle) }
+                .map { (it, name) ->
+                    Target(
+                        chat = it.id,
+                        kind = TargetKind.Person,
+                        name = name.nickname ?: name.code,
+                        initials = name.initial,
+                        colorIndex = identityColorOf(name.code),
+                        reach = if (it.nearby) TargetReach.Nearby else TargetReach.WaitsInOutbox,
+                        available = true,
+                        checked = it.id in checked,
+                        peer = name,
+                        avatar = it.peer?.avatar,
+                    )
+                }
         // In the order of Chats.
         val byChat = people.associateBy { it.chat } + groups
         return listOfNotNull(savedTarget) + chats.mapNotNull { byChat[it.id] }
@@ -177,13 +208,18 @@ internal class DefaultForwardComponent(
 
     /** By nickname or code, the code also as the screen shows it ("#3F2A"). */
     private fun PeerName.matches(needle: String): Boolean =
-        needle.isEmpty() || nickname?.contains(needle, ignoreCase = true) == true ||
+        needle.isEmpty() ||
+            nickname?.contains(needle, ignoreCase = true) == true ||
             code.contains(if (needle.length > 1) needle.removePrefix("#") else needle, ignoreCase = true)
 
     private fun State.toModel(): ForwardComponent.Model {
         return ForwardComponent.Model(
-            body = messages.firstOrNull()?.takeIf { it.photo != null }?.let { ChatComponent.Body.Photos(emptyList(), it.text) }
-                ?: ChatComponent.Body.Text(messages.firstOrNull()?.text.orEmpty()),
+            body =
+                messages
+                    .firstOrNull()
+                    ?.takeIf { it.photo != null }
+                    ?.let { ChatComponent.Body.Photos(emptyList(), it.text) }
+                    ?: ChatComponent.Body.Text(messages.firstOrNull()?.text.orEmpty()),
             query = query,
             targets = targets(),
             checked = checked.size,
@@ -209,5 +245,6 @@ internal class DefaultForwardComponentFactory(
         chat: ChatId,
         keys: List<MessageKey>,
         onOutput: (Output) -> Unit,
-    ): ForwardComponent = DefaultForwardComponent(componentContext, chat, keys, chats, histories, saved, sender, onOutput)
+    ): ForwardComponent =
+        DefaultForwardComponent(componentContext, chat, keys, chats, histories, saved, sender, onOutput)
 }

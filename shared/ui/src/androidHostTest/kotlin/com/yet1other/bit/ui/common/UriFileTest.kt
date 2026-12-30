@@ -24,14 +24,21 @@ class UriFileTest {
     private val folder: File = Files.createTempDirectory("picked").toFile()
     private val target = File(folder, "1").path
     private val failures =
-        listOf(IllegalArgumentException("size"), SecurityException(), IllegalStateException(), NullPointerException(), FileNotFoundException())
+        listOf(
+            IllegalArgumentException("size"),
+            SecurityException(),
+            IllegalStateException(),
+            NullPointerException(),
+            FileNotFoundException(),
+        )
 
     @AfterTest
     fun tearDown() {
         folder.deleteRecursively()
     }
 
-    private fun file(size: Int, name: () -> String? = { "a.pdf" }) = UriFile(name) { ByteArrayInputStream(ByteArray(size) { it.toByte() }) }
+    private fun file(size: Int, name: () -> String? = { "a.pdf" }) =
+        UriFile(name) { ByteArrayInputStream(ByteArray(size) { it.toByte() }) }
 
     @Test
     fun itIsCopiedUpToTheLimit() = runBlocking {
@@ -45,10 +52,12 @@ class UriFileTest {
     @Test
     fun aFileWithoutAnEndIsNotReadToIt() = runBlocking {
         var given = 0L
-        val endless = object : InputStream() {
-            override fun read(): Int = 0
-            override fun read(bytes: ByteArray, from: Int, size: Int): Int = size.also { given += it }
-        }
+        val endless =
+            object : InputStream() {
+                override fun read(): Int = 0
+
+                override fun read(bytes: ByteArray, from: Int, size: Int): Int = size.also { given += it }
+            }
         assertEquals(FileCopy.TooLarge, UriFile({ "a" }) { endless }.copyTo(target))
         assertTrue(given < FileLimits.MAX_BYTES + 64 * 1024 && File(target).length() <= FileLimits.MAX_BYTES)
     }
@@ -64,23 +73,27 @@ class UriFileTest {
 
     @Test
     fun aCancelledCopyGoesOnAsCancelled() {
-        assertFailsWith<CancellationException> { runBlocking { UriFile({ "a" }) { throw CancellationException() }.copyTo(target) } }
+        assertFailsWith<CancellationException> {
+            runBlocking { UriFile({ "a" }) { throw CancellationException() }.copyTo(target) }
+        }
     }
 
     /** A document with [content]; null once it is deleted. Opening it truncates it. */
     private inner class Document(var content: String?) {
-        fun place(open: (ByteArrayOutputStream) -> OutputStream? = { it }, empty: () -> Boolean = { content == "" }) = UriPlace(
-            open = {
-                val written = object : ByteArrayOutputStream() {
-                    override fun close() {
-                        content = toString()
-                    }
-                }
-                open(written)?.also { content = "" }
-            },
-            empty = empty,
-            delete = { content = null },
-        )
+        fun place(open: (ByteArrayOutputStream) -> OutputStream? = { it }, empty: () -> Boolean = { content == "" }) =
+            UriPlace(
+                open = {
+                    val written =
+                        object : ByteArrayOutputStream() {
+                            override fun close() {
+                                content = toString()
+                            }
+                        }
+                    open(written)?.also { content = "" }
+                },
+                empty = empty,
+                delete = { content = null },
+            )
     }
 
     private val whole: suspend () -> String? = { target.also { File(it).writeText("map") } }
@@ -107,7 +120,9 @@ class UriFileTest {
 
     @Test
     fun aDocumentThatDoesNotOpenIsDeletedOnlyWhenItIsEmpty() = runBlocking {
-        for (open in listOf<(OutputStream) -> OutputStream?>({ null }) + failures.map { failure -> { _: OutputStream -> throw failure } }) {
+        for (open in
+            listOf<(OutputStream) -> OutputStream?>({ null }) +
+                failures.map { failure -> { _: OutputStream -> throw failure } }) {
             val (new, own) = Document("") to Document("own")
             assertFalse(new.place(open).save(whole))
             assertNull(new.content)
@@ -129,16 +144,21 @@ class UriFileTest {
     fun aDocumentWrittenInPartGoes() = runBlocking {
         for (failure in failures) {
             val document = Document("own")
-            val place = document.place(open = { written ->
-                object : OutputStream() {
-                    override fun write(byte: Int) = throw failure
-                    override fun write(bytes: ByteArray, from: Int, size: Int) {
-                        written.write(bytes, from, 1)
-                        throw failure
-                    }
-                    override fun close() = written.close()
-                }
-            })
+            val place =
+                document.place(
+                    open = { written ->
+                        object : OutputStream() {
+                            override fun write(byte: Int) = throw failure
+
+                            override fun write(bytes: ByteArray, from: Int, size: Int) {
+                                written.write(bytes, from, 1)
+                                throw failure
+                            }
+
+                            override fun close() = written.close()
+                        }
+                    },
+                )
             assertFalse(place.save(whole))
             assertNull(document.content, "$failure")
         }
@@ -146,6 +166,8 @@ class UriFileTest {
 
     @Test
     fun aDeleteThatFailsIsNoCrash() = runBlocking {
-        for (failure in failures) assertFalse(UriPlace(open = { null }, empty = { true }, delete = { throw failure }).save(whole))
+        for (failure in failures) assertFalse(
+            UriPlace(open = { null }, empty = { true }, delete = { throw failure }).save(whole),
+        )
     }
 }

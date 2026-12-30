@@ -29,13 +29,15 @@ internal class StorageStoreFactory(
     private val chats: ChatRepository,
 ) {
     fun create(): StorageStore =
-        object : StorageStore, Store<Intent, State, Label> by storeFactory.create(
-            name = "StorageStore",
-            initialState = State(),
-            bootstrapper = SimpleBootstrapper(Action.Read),
-            executorFactory = ::ExecutorImpl,
-            reducer = ReducerImpl,
-        ) {}
+        object :
+            StorageStore,
+            Store<Intent, State, Label> by storeFactory.create(
+                name = "StorageStore",
+                initialState = State(),
+                bootstrapper = SimpleBootstrapper(Action.Read),
+                executorFactory = ::ExecutorImpl,
+                reducer = ReducerImpl,
+            ) {}
 
     private inner class ExecutorImpl : CoroutineExecutor<Intent, Action, State, Msg, Label>() {
         private var naming: Job? = null
@@ -46,13 +48,17 @@ internal class StorageStoreFactory(
             }
         }
 
-        private suspend fun read() = storing(onNotStored = { dispatch(Msg.NotRead) }) {
-            val usage = storage.usage()
-            dispatch(Msg.Read(usage))
-            name(usage.largest.map { it.chat })
-        }
+        private suspend fun read() =
+            storing(onNotStored = { dispatch(Msg.NotRead) }) {
+                val usage = storage.usage()
+                dispatch(Msg.Read(usage))
+                name(usage.largest.map { it.chat })
+            }
 
-        /** Beside the sizes, each by itself: a chat that cannot be read asks again for ever ([ChatRepository.chat]), and neither the page nor the button waits for it. */
+        /**
+         * Beside the sizes, each by itself: a chat that cannot be read asks again for ever ([ChatRepository.chat]), and
+         * neither the page nor the button waits for it.
+         */
         private fun name(largest: List<ChatId>) {
             naming?.cancel()
             naming = scope.launch {
@@ -89,12 +95,14 @@ internal class StorageStoreFactory(
     }
 
     private object ReducerImpl : Reducer<State, Msg> {
-        override fun State.reduce(msg: Msg): State = when (msg) {
-            is Msg.Read -> copy(usage = msg.usage, unreadable = false)
-            is Msg.ChatRead -> copy(chats = if (msg.header == null) chats - msg.chat else chats + (msg.chat to msg.header))
-            Msg.NotRead -> copy(usage = null, chats = emptyMap(), unreadable = true)
-            is Msg.Ticked -> copy(ticked = msg.kinds)
-            is Msg.Clearing -> copy(clearing = msg.on)
-        }
+        override fun State.reduce(msg: Msg): State =
+            when (msg) {
+                is Msg.Read -> copy(usage = msg.usage, unreadable = false)
+                is Msg.ChatRead ->
+                    copy(chats = if (msg.header == null) chats - msg.chat else chats + (msg.chat to msg.header))
+                Msg.NotRead -> copy(usage = null, chats = emptyMap(), unreadable = true)
+                is Msg.Ticked -> copy(ticked = msg.kinds)
+                is Msg.Clearing -> copy(clearing = msg.on)
+            }
     }
 }

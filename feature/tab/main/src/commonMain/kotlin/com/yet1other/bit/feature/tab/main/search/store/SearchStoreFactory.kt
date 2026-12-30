@@ -27,21 +27,25 @@ internal class SearchStoreFactory(
         saved: SearchStore.Saved? = null,
         withSavedMessages: Boolean = false,
     ): SearchStore {
-        val actions = listOfNotNull(
-            SearchStore.Action.ObserveChats,
-            SearchStore.Action.ObserveRecents,
-            SearchStore.Action.ObserveSavedMessages.takeIf { withSavedMessages },
-        )
-        return object : SearchStore, Store<SearchStore.Intent, SearchStore.State, Nothing> by storeFactory.create(
-            name = "SearchStore",
-            initialState = SearchStore.State(
-                active = saved?.active == true,
-                recents = recents.items.value,
-            ),
-            bootstrapper = SimpleBootstrapper(*actions.toTypedArray()),
-            executorFactory = { ExecutorImpl(recents) },
-            reducer = ReducerImpl,
-        ) {}
+        val actions =
+            listOfNotNull(
+                SearchStore.Action.ObserveChats,
+                SearchStore.Action.ObserveRecents,
+                SearchStore.Action.ObserveSavedMessages.takeIf { withSavedMessages },
+            )
+        return object :
+            SearchStore,
+            Store<SearchStore.Intent, SearchStore.State, Nothing> by storeFactory.create(
+                name = "SearchStore",
+                initialState =
+                    SearchStore.State(
+                        active = saved?.active == true,
+                        recents = recents.items.value,
+                    ),
+                bootstrapper = SimpleBootstrapper(*actions.toTypedArray()),
+                executorFactory = { ExecutorImpl(recents) },
+                reducer = ReducerImpl,
+            ) {}
     }
 
     private inner class ExecutorImpl(

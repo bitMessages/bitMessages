@@ -25,10 +25,11 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * How a person is named on screen: the nickname, then "#3F2A" as an element of its own, muted and monospaced (ADR-055 §2).
- * They are never one string: a nickname that ends in a code, or that turns the text around it, cannot pass for the code.
- * A long nickname is cut, the code never is. Without a nickname the code is the name ("Peer 3F2A"), or in a list of chats
- * the code alone ([codeAlone], "3F2A"). A search marks what it found in the nickname ([nicknameMark]) or the code ([codeMark]).
+ * How a person is named on screen: the nickname, then "#3F2A" as an element of its own, muted and monospaced (ADR-055
+ * §2). They are never one string: a nickname that ends in a code, or that turns the text around it, cannot pass for the
+ * code. A long nickname is cut, the code never is. Without a nickname the code is the name ("Peer 3F2A"), or in a list
+ * of chats the code alone ([codeAlone], "3F2A"). A search marks what it found in the nickname ([nicknameMark]) or the
+ * code ([codeMark]).
  */
 @Composable
 internal fun PeerNameLine(
@@ -44,11 +45,12 @@ internal fun PeerNameLine(
     val nickname = name.nickname
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(
-            text = when {
-                nickname != null -> markedText(nickname, nicknameMark)
-                codeAlone -> markedText(name.code, codeMark)
-                else -> AnnotatedString(stringResource(Res.string.peer_name, name.code))
-            },
+            text =
+                when {
+                    nickname != null -> markedText(nickname, nicknameMark)
+                    codeAlone -> markedText(name.code, codeMark)
+                    else -> AnnotatedString(stringResource(Res.string.peer_name, name.code))
+                },
             style = style,
             color = color,
             maxLines = maxLines,
@@ -73,8 +75,8 @@ internal fun PeerCode(code: String, modifier: Modifier = Modifier, mark: IntRang
 }
 
 /**
- * The name inside a sentence ("Alex joined the area"): the nickname, else "Peer 3F2A". The nickname is isolated (FSI, PDI),
- * so one in another direction leaves the words around it in order.
+ * The name inside a sentence ("Alex joined the area"): the nickname, else "Peer 3F2A". The nickname is isolated (FSI,
+ * PDI), so one in another direction leaves the words around it in order.
  */
 @Composable
 internal fun peerNameText(name: PeerName): String =
@@ -84,9 +86,13 @@ internal fun peerNameText(name: PeerName): String =
 internal suspend fun peerNameString(name: PeerName): String =
     name.nickname?.let { "\u2068$it\u2069" } ?: getString(Res.string.peer_name, name.code)
 
-/** [peerNameText] with the code ("Alex #B71C"), for a sentence that may be about somebody with the same nickname. The code is always last. */
+/**
+ * [peerNameText] with the code ("Alex #B71C"), for a sentence that may be about somebody with the same nickname. The
+ * code is always last.
+ */
 @Composable
-internal fun peerNameWithCode(name: PeerName): String = if (name.nickname == null) peerNameText(name) else "${peerNameText(name)} #${name.code}"
+internal fun peerNameWithCode(name: PeerName): String =
+    if (name.nickname == null) peerNameText(name) else "${peerNameText(name)} #${name.code}"
 
 /** What a screen reader says for [PeerNameLine]: "Alex, verified, fingerprint starts B71C". */
 @Composable

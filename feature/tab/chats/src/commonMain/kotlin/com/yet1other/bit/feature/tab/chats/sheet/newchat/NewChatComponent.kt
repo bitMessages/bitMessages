@@ -12,9 +12,9 @@ import com.yet1other.bit.feature.tab.chats.sheet.newchat.message.NewMessageCompo
 import com.yet1other.bit.feature.verify.scan.ScanCodeComponent
 
 /**
- * The sheet behind the create button (NewChat7 board, ADR-061): somebody to write to, the QR code of a friend, or a new group in
- * three more steps. Back goes one step;
- * a drag down, the scrim and Close end all of it. What was chosen for the group outlives the process and a way back to the first step.
+ * The sheet behind the create button (NewChat7 board, ADR-061): somebody to write to, the QR code of a friend, or a new
+ * group in three more steps. Back goes one step; a drag down, the scrim and Close end all of it. What was chosen for
+ * the group outlives the process and a way back to the first step.
  */
 interface NewChatComponent {
     val stack: Value<ChildStack<*, Step>>
@@ -27,9 +27,13 @@ interface NewChatComponent {
 
     sealed interface Step {
         class Message(val component: NewMessageComponent) : Step
+
         class People(val component: GroupPeopleComponent) : Step
+
         class Name(val component: GroupNameComponent) : Step
+
         class Avatar(val component: AvatarPickerComponent) : Step
+
         class Scan(val component: ScanCodeComponent) : Step
     }
 
@@ -47,6 +51,10 @@ interface NewChatComponent {
     }
 
     fun interface Factory {
-        operator fun invoke(componentContext: ComponentContext, bluetooth: Value<ChatsComponent.Bluetooth>, onOutput: (Output) -> Unit): NewChatComponent
+        operator fun invoke(
+            componentContext: ComponentContext,
+            bluetooth: Value<ChatsComponent.Bluetooth>,
+            onOutput: (Output) -> Unit,
+        ): NewChatComponent
     }
 }

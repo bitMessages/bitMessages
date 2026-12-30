@@ -31,13 +31,13 @@ import com.yet1other.bit.ui.screens.tab.chats.page.archive.ArchiveContent
 import com.yet1other.bit.ui.screens.tab.main.search.SearchList
 import com.yet1other.bit.ui.screens.tab.outbox.OutboxContent
 import com.yet1other.bit.ui.screens.tab.people.PeopleContent
-import kotlinx.coroutines.runBlocking
-import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.getString
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.coroutines.runBlocking
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.getString
 
 /** R5c: an empty state stands in the middle of the screen, with and without the search field over the tab bar. */
 @OptIn(ExperimentalTestApi::class)
@@ -90,38 +90,52 @@ class EmptyPlaceTest {
     @Test
     fun aSearchWithNoResultIsInTheMiddle() {
         val nothing = PreviewSearchComponent.none()
-        isInTheMiddle(words(Res.string.search_no_results, nothing.query), words(Res.string.search_no_results_hint), BARE_ICON) {
+        isInTheMiddle(
+            words(Res.string.search_no_results, nothing.query),
+            words(Res.string.search_no_results_hint),
+            BARE_ICON,
+        ) {
             val below = LocalFloatingBarInsets.current.room
-            SearchList(PreviewSearchComponent(nothing), PaddingValues(), Modifier.fillMaxSize(), above = 72.dp, below = below)
+            SearchList(
+                PreviewSearchComponent(nothing),
+                PaddingValues(),
+                Modifier.fillMaxSize(),
+                above = 72.dp,
+                below = below,
+            )
         }
     }
 
     @Test
     fun theSearchFieldDoesNotMoveTheEmptyChats() {
         val title = words(Res.string.home_empty_title)
-        val places = listOf(BAR, BAR_AND_FIELD).map { room ->
-            lateinit var place: Any
-            runSkikoComposeUiTest(size = PHONE) {
-                show(room) { ChatsContent(PreviewChatsComponent(PreviewChatsComponent.State.Empty)) }
-                place = bounds(title)
+        val places =
+            listOf(BAR, BAR_AND_FIELD).map { room ->
+                lateinit var place: Any
+                runSkikoComposeUiTest(size = PHONE) {
+                    show(room) { ChatsContent(PreviewChatsComponent(PreviewChatsComponent.State.Empty)) }
+                    place = bounds(title)
+                }
+                place
             }
-            place
-        }
         assertEquals(places[0], places[1])
     }
 
     /** Too tall for the list: its end comes out from under the bar when it is scrolled. */
     @Test
-    fun onAShortScreenWithLargeTextItScrollsOutFromUnderTheField() = runSkikoComposeUiTest(size = SHORT) {
-        show(BAR_AND_FIELD, fontScale = 2f) { PeopleContent(PreviewPeopleComponent(PreviewPeopleComponent.State.Empty)) }
-        val body = words(Res.string.people_empty_body)
+    fun onAShortScreenWithLargeTextItScrollsOutFromUnderTheField() =
+        runSkikoComposeUiTest(size = SHORT) {
+            show(BAR_AND_FIELD, fontScale = 2f) {
+                PeopleContent(PreviewPeopleComponent(PreviewPeopleComponent.State.Empty))
+            }
+            val body = words(Res.string.people_empty_body)
 
-        repeat(3) { onRoot().performTouchInput { swipeUp() } }
-        waitForIdle()
+            repeat(3) { onRoot().performTouchInput { swipeUp() } }
+            waitForIdle()
 
-        assertTrue(bounds(body).bottom <= SHORT.height - BAR_AND_FIELD.value, "body at ${bounds(body)}")
-        assertTrue(bounds(body).height > 0f)
-    }
+            assertTrue(bounds(body).bottom <= SHORT.height - BAR_AND_FIELD.value, "body at ${bounds(body)}")
+            assertTrue(bounds(body).height > 0f)
+        }
 
     private companion object {
         val PHONE = Size(412f, 892f)

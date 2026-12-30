@@ -11,14 +11,14 @@ import com.yet1other.bit.domain.peer.PeerId
 import com.yet1other.bit.messaging.PeerBlocks
 import com.yet1other.bit.testing.inMemoryDatabaseDriverFactory
 import com.yet1other.bit.transport.PeerId as TransportPeerId
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.runTest
 
 /** Over a real database, on the JVM and on iOS. */
 class DefaultBlockRepositoryTest {
@@ -29,20 +29,25 @@ class DefaultBlockRepositoryTest {
     fun theNewestBlockIsFirstAsThePersonIsKnownNow() = runTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val dispatchers = AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher)
-        val daos = DatabaseDaos.create(AppDatabase((inMemoryDatabaseDriverFactory().create() as DriverResult.Ok).driver), dispatchers)
+        val daos =
+            DatabaseDaos.create(
+                AppDatabase((inMemoryDatabaseDriverFactory().create() as DriverResult.Ok).driver),
+                dispatchers,
+            )
         var now = 10L
-        val messaging = object : PeerBlocks {
-            override suspend fun block(peer: TransportPeerId): Boolean {
-                if (peer == alex.toTransport() && now == 0L) return false
-                daos.blocks.block(peer.toBytes(), now++)
-                return true
-            }
+        val messaging =
+            object : PeerBlocks {
+                override suspend fun block(peer: TransportPeerId): Boolean {
+                    if (peer == alex.toTransport() && now == 0L) return false
+                    daos.blocks.block(peer.toBytes(), now++)
+                    return true
+                }
 
-            override suspend fun unblock(peer: TransportPeerId): Boolean {
-                daos.blocks.unblock(peer.toBytes())
-                return true
+                override suspend fun unblock(peer: TransportPeerId): Boolean {
+                    daos.blocks.unblock(peer.toBytes())
+                    return true
+                }
             }
-        }
         val repository = DefaultBlockRepository(daos.blocks, messaging, dispatchers)
         daos.chats.ensurePrivateChat(alex.value.toBytes(), nowMs = 7)
 
@@ -52,7 +57,10 @@ class DefaultBlockRepositoryTest {
             assertEquals(listOf(alex), awaitItem().map { it.peer.id })
             assertTrue(repository.block(stranger))
             val both = awaitItem()
-            assertEquals(listOf(stranger to 11L, alex to 10L), both.map { it.peer.id to it.since.toEpochMilliseconds() })
+            assertEquals(
+                listOf(stranger to 11L, alex to 10L),
+                both.map { it.peer.id to it.since.toEpochMilliseconds() },
+            )
             assertTrue(both.all { it.peer.blocked })
             assertEquals(Instant.fromEpochMilliseconds(7), both.last().peer.lastSeen)
 

@@ -16,6 +16,7 @@ object AvatarSerializer : KSerializer<Avatar> {
     override fun serialize(encoder: Encoder, value: Avatar) = encoder.encodeInt(AvatarSeed.of(value).bits)
 
     // Any nickname: a letter is valid here, also while the person has not typed one yet.
-    override fun deserialize(decoder: Decoder): Avatar = AvatarSeed(decoder.decodeInt()).avatarOrNull(nickname = "?")
-        ?: throw SerializationException("not an avatar of this version")
+    override fun deserialize(decoder: Decoder): Avatar =
+        AvatarSeed(decoder.decodeInt()).avatarOrNull(nickname = "?")
+            ?: throw SerializationException("not an avatar of this version")
 }

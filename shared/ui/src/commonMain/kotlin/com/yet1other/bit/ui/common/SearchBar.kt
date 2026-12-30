@@ -55,9 +55,10 @@ internal object AppSearchBarDefaults {
 }
 
 /**
- * The tab screens' search app bar (M3 baseline search bar): 56 dp pill on surface-container-high, search
- * icon, the field, a clear button while there is a query, then [trailing] (usually a [NetworkChip]).
- * Grows with large text. [inSheet]: 48 dp on surface-container-highest, as in the New message sheet. [placeholder] ("Search chats") is the visible and spoken hint.
+ * The tab screens' search app bar (M3 baseline search bar): 56 dp pill on surface-container-high, search icon, the
+ * field, a clear button while there is a query, then [trailing] (usually a [NetworkChip]). Grows with large text.
+ * [inSheet]: 48 dp on surface-container-highest, as in the New message sheet. [placeholder] ("Search chats") is the
+ * visible and spoken hint.
  */
 @Composable
 internal fun AppSearchBar(
@@ -77,12 +78,18 @@ internal fun AppSearchBar(
     val colors = MaterialTheme.colorScheme
     val textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface)
     Row(
-        modifier = modifier
-            .heightIn(min = if (inSheet) AppTokens.Size.touchTarget else AppTokens.Size.searchBar)
-            .focusRing(focused, CircleShape, colors.primary)
-            .clip(CircleShape)
-            .background(if (inSheet) colors.surfaceContainerHighest else colors.surfaceContainerHigh)
-            .padding(start = 16.dp, end = 4.dp, top = if (inSheet) 0.dp else 4.dp, bottom = if (inSheet) 0.dp else 4.dp),
+        modifier =
+            modifier
+                .heightIn(min = if (inSheet) AppTokens.Size.touchTarget else AppTokens.Size.searchBar)
+                .focusRing(focused, CircleShape, colors.primary)
+                .clip(CircleShape)
+                .background(if (inSheet) colors.surfaceContainerHighest else colors.surfaceContainerHigh)
+                .padding(
+                    start = 16.dp,
+                    end = 4.dp,
+                    top = if (inSheet) 0.dp else 4.dp,
+                    bottom = if (inSheet) 0.dp else 4.dp,
+                ),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -95,9 +102,7 @@ internal fun AppSearchBar(
         BasicTextField(
             value = query,
             onValueChange = onQueryChange,
-            modifier = textFieldModifier
-                .weight(1f)
-                .padding(vertical = 12.dp),
+            modifier = textFieldModifier.weight(1f).padding(vertical = 12.dp),
             enabled = enabled,
             textStyle = textStyle,
             singleLine = true,
@@ -140,9 +145,9 @@ internal object NetworkChipDefaults {
 
 /**
  * The network chip at the end of the Chats top row: a 20 dp [icon] in [iconTint] and a short [text] in [textColor]
- * (none: the icon alone). 48 dp min, surface-container-highest, or [glass] over a blurred band (N6 top
- * row). [contentDescription] is the whole spoken state ("12 in this area. Bluetooth mesh and fast transfer on.");
- * the click hint is "Open network details".
+ * (none: the icon alone). 48 dp min, surface-container-highest, or [glass] over a blurred band (N6 top row).
+ * [contentDescription] is the whole spoken state ("12 in this area. Bluetooth mesh and fast transfer on."); the click
+ * hint is "Open network details".
  */
 @Composable
 internal fun NetworkChip(
@@ -160,19 +165,23 @@ internal fun NetworkChip(
     val focused by interactions.collectIsFocusedAsState()
     val colors = MaterialTheme.colorScheme
     Row(
-        modifier = modifier
-            .sizeIn(minWidth = AppTokens.Size.touchTarget, minHeight = AppTokens.Size.touchTarget)
-            .focusRing(focused, CircleShape, colors.primary)
-            .then(if (glass) Modifier.glassSurface(CircleShape) else Modifier.clip(CircleShape).background(colors.surfaceContainerHighest))
-            .clickable(
-                interactionSource = interactions,
-                indication = ripple(),
-                onClickLabel = stringResource(Res.string.common_network_details),
-                role = Role.Button,
-                onClick = onClick,
-            )
-            .semantics { this.contentDescription = contentDescription }
-            .padding(horizontal = NetworkChipDefaults.Padding),
+        modifier =
+            modifier
+                .sizeIn(minWidth = AppTokens.Size.touchTarget, minHeight = AppTokens.Size.touchTarget)
+                .focusRing(focused, CircleShape, colors.primary)
+                .then(
+                    if (glass) Modifier.glassSurface(CircleShape)
+                    else Modifier.clip(CircleShape).background(colors.surfaceContainerHighest),
+                )
+                .clickable(
+                    interactionSource = interactions,
+                    indication = ripple(),
+                    onClickLabel = stringResource(Res.string.common_network_details),
+                    role = Role.Button,
+                    onClick = onClick,
+                )
+                .semantics { this.contentDescription = contentDescription }
+                .padding(horizontal = NetworkChipDefaults.Padding),
         horizontalArrangement = Arrangement.spacedBy(NetworkChipDefaults.Gap, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -180,7 +189,7 @@ internal fun NetworkChip(
             painter = icon,
             contentDescription = null,
             tint = iconTint,
-            modifier = Modifier.size(AppTokens.Size.iconMedium).clearAndSetSemantics { },
+            modifier = Modifier.size(AppTokens.Size.iconMedium).clearAndSetSemantics {},
         )
         if (text != null) {
             Text(
@@ -188,7 +197,7 @@ internal fun NetworkChip(
                 style = NetworkChipDefaults.textStyle,
                 color = textColor,
                 maxLines = 1,
-                modifier = Modifier.clearAndSetSemantics { },
+                modifier = Modifier.clearAndSetSemantics {},
             )
         }
     }
@@ -209,22 +218,23 @@ internal fun SearchButton(
     val focused by interactions.collectIsFocusedAsState()
     val colors = MaterialTheme.colorScheme
     Box(
-        modifier = modifier
-            .size(AppTokens.Size.touchTarget)
-            .clickable(
-                interactionSource = interactions,
-                indication = null,
-                role = Role.Button,
-                onClick = onClick,
-            ),
+        modifier =
+            modifier
+                .size(AppTokens.Size.touchTarget)
+                .clickable(
+                    interactionSource = interactions,
+                    indication = null,
+                    role = Role.Button,
+                    onClick = onClick,
+                ),
         contentAlignment = Alignment.Center,
     ) {
         Box(
-            modifier = Modifier
-                .size(SearchButtonSize)
-                .focusRing(focused, CircleShape, colors.primary)
-                .glassSurface(CircleShape)
-                .indication(interactions, ripple()),
+            modifier =
+                Modifier.size(SearchButtonSize)
+                    .focusRing(focused, CircleShape, colors.primary)
+                    .glassSurface(CircleShape)
+                    .indication(interactions, ripple()),
             contentAlignment = Alignment.Center,
         ) {
             Icon(

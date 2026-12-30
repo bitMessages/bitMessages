@@ -11,10 +11,9 @@ import kotlinx.io.Source
 import kotlinx.io.readByteArray
 
 /**
- * TLV of architecture §5.4 / ADR-008: `type(1) length(LEB128, 1-2 bytes) value`.
- * Types below 0x80 are optional (unknown: skipped), 0x80 and above critical (unknown: the payload is
- * rejected). A repeated type rejects the payload. Every value is checked against its declared maximum
- * before it is read.
+ * TLV of architecture §5.4 / ADR-008: `type(1) length(LEB128, 1-2 bytes) value`. Types below 0x80 are optional
+ * (unknown: skipped), 0x80 and above critical (unknown: the payload is rejected). A repeated type rejects the payload.
+ * Every value is checked against its declared maximum before it is read.
  */
 object Tlv {
     /** The largest length two LEB128 bytes can hold. */
@@ -37,12 +36,13 @@ object Tlv {
     }
 
     /**
-     * Decodes a whole TLV sequence. [limits] names every known type with its maximum value size; unknown
-     * optional types are skipped, unknown critical ones reject the payload.
+     * Decodes a whole TLV sequence. [limits] names every known type with its maximum value size; unknown optional types
+     * are skipped, unknown critical ones reject the payload.
      */
-    fun decode(bytes: ByteArray, limits: Map<Int, Int>): Decoded<Map<Int, ByteArray>> = decodeTotal(bytes) {
-        readAll(limits)
-    }
+    fun decode(bytes: ByteArray, limits: Map<Int, Int>): Decoded<Map<Int, ByteArray>> =
+        decodeTotal(bytes) {
+            readAll(limits)
+        }
 
     /** Reads TLVs until the end of this source (used after a leading code byte). */
     fun Source.readAll(limits: Map<Int, Int>): Map<Int, ByteArray> {

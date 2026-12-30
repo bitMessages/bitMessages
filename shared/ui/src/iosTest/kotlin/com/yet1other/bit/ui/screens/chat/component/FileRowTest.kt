@@ -54,7 +54,16 @@ class FileRowTest {
     private fun string(resource: StringResource, vararg args: Any) = runBlocking { getString(resource, *args) }
 
     private fun file(state: FileState, tap: FileTap? = null, transfer: Transfer? = null) =
-        Body.File("trail-map.pdf", 840_000, photo = false, transport = null, transfer, caption = "Water points", state, tap)
+        Body.File(
+            "trail-map.pdf",
+            840_000,
+            photo = false,
+            transport = null,
+            transfer,
+            caption = "Water points",
+            state,
+            tap,
+        )
 
     private fun ComposeUiTest.show() {
         setContent {
@@ -117,16 +126,23 @@ class FileRowTest {
 
     @Test
     fun aScreenReaderHearsHowFarAFileIsInStepsOfTen() = runComposeUiTest {
-        fun moving(done: Long) = file(FileState.Transferring, transfer = Transfer(done / 100f, done, 100, transport = null, waiting = false, cancellable = true))
-        val bubble = hasContentDescription("trail-map.pdf", substring = true) and SemanticsMatcher.keyIsDefined(SemanticsActions.OnLongClick)
+        fun moving(done: Long) =
+            file(
+                FileState.Transferring,
+                transfer = Transfer(done / 100f, done, 100, transport = null, waiting = false, cancellable = true),
+            )
+        val bubble =
+            hasContentDescription("trail-map.pdf", substring = true) and
+                SemanticsMatcher.keyIsDefined(SemanticsActions.OnLongClick)
         fun state() = onNode(bubble).fetchSemanticsNode().config.getOrNull(SemanticsProperties.StateDescription)
         body.value = moving(0)
         show()
-        val said = (0L..100L step 7).map { done ->
-            body.value = moving(done)
-            waitForIdle()
-            state()
-        }
+        val said =
+            (0L..100L step 7).map { done ->
+                body.value = moving(done)
+                waitForIdle()
+                state()
+            }
         assertEquals((0..90 step 10).map { string(Res.string.file_downloading, it) }, said.distinct())
         onAllNodes(hasProgressBarRangeInfo(ProgressBarRangeInfo(0.98f, 0f..1f))).assertCountEquals(0)
 
@@ -143,7 +159,8 @@ class FileRowTest {
         val transfer = Transfer(0.4f, 320_000, 840_000, transport = null, waiting = true, cancellable = true)
         body.value = file(FileState.WaitingNearby, transfer = transfer)
         show()
-        onNode(hasContentDescription(string(Res.string.file_continues_near, "Sam"), substring = true)).assertIsDisplayed()
+        onNode(hasContentDescription(string(Res.string.file_continues_near, "Sam"), substring = true))
+            .assertIsDisplayed()
         onNodeWithContentDescription(string(Res.string.file_cancel_label, "trail-map.pdf")).performClick()
         assertEquals(1, cancels)
 

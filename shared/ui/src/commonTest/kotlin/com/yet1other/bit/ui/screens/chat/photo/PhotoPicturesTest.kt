@@ -8,13 +8,13 @@ import androidx.compose.ui.unit.IntSize
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.ui.common.MAX_DECODED_SIDE
 import com.yet1other.bit.ui.common.coveringSide
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
 
 class PhotoPicturesTest {
 
@@ -24,17 +24,31 @@ class PhotoPicturesTest {
         override val colorSpace: ColorSpace = ColorSpaces.Srgb
         override val config = ImageBitmapConfig.Argb8888
         override val hasAlpha = false
+
         override fun prepareToDraw() = Unit
-        override fun readPixels(buffer: IntArray, startX: Int, startY: Int, width: Int, height: Int, bufferOffset: Int, stride: Int) = Unit
+
+        override fun readPixels(
+            buffer: IntArray,
+            startX: Int,
+            startY: Int,
+            width: Int,
+            height: Int,
+            bufferOffset: Int,
+            stride: Int,
+        ) = Unit
     }
 
     /** Room for two pictures of 10 x 10. */
-    private fun TestScope.pictures(broken: Boolean = false) = PhotoPictures(
-        maxBytes = 800,
-        work = StandardTestDispatcher(testScheduler),
-        decode = { _, size -> if (broken) null else Picture(size.width, size.height) },
-        read = { key -> read += key.value; byteArrayOf(1).takeIf { key.value != "gone" } },
-    )
+    private fun TestScope.pictures(broken: Boolean = false) =
+        PhotoPictures(
+            maxBytes = 800,
+            work = StandardTestDispatcher(testScheduler),
+            decode = { _, size -> if (broken) null else Picture(size.width, size.height) },
+            read = { key ->
+                read += key.value
+                byteArrayOf(1).takeIf { key.value != "gone" }
+            },
+        )
 
     private val size = IntSize(10, 10)
 

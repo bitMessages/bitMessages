@@ -18,6 +18,9 @@ import com.yet1other.bit.protocol.SessionLayer
 import com.yet1other.bit.protocol.SessionSendResult
 import com.yet1other.bit.testing.inMemoryDatabaseDriverFactory
 import com.yet1other.bit.transport.PeerId
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
@@ -28,21 +31,23 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DeliveryEngineTest {
     private open class NoSession : SessionLayer {
         override val announced = PeerCapabilities.SUPPORTED
+
         override suspend fun send(to: PeerId, inner: ByteArray): SessionSendResult = SessionSendResult.NoRoute
+
         override val received = emptyFlow<Nothing>()
         override val established = MutableStateFlow(emptySet<PeerId>())
+
         override fun establishedPeer(peer: PeerId): EstablishedPeer? = null
+
         override val capabilities = MutableStateFlow(emptyMap<PeerId, PeerCapabilities>())
         override val peers = emptyFlow<EstablishedPeer>()
         override val counters = MutableStateFlow(SessionCounters())
+
         override fun close() = Unit
     }
 
@@ -51,17 +56,28 @@ class DeliveryEngineTest {
     fun theOutboxReadAtTheStartEntersAlsoAFullMailbox() = runTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val database = AppDatabase((inMemoryDatabaseDriverFactory().create() as DriverResult.Ok).driver)
-        val daos = DatabaseDaos.create(database, AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher))
-        val engine = DeliveryEngine(
-            CoroutineScope(backgroundScope.coroutineContext + dispatcher), NoSession(), daos.messages,
-            MonotonicClock { testScheduler.currentTime }, WallClock { testScheduler.currentTime },
-        )
+        val daos =
+            DatabaseDaos.create(
+                database,
+                AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher),
+            )
+        val engine =
+            DeliveryEngine(
+                CoroutineScope(backgroundScope.coroutineContext + dispatcher),
+                NoSession(),
+                daos.messages,
+                MonotonicClock { testScheduler.currentTime },
+                WallClock { testScheduler.currentTime },
+            )
         repeat(ActorStateOwner.DEFAULT_INBOX) { engine.offer(DeliveryEvent.RouteChanged) }
         assertFalse(engine.offer(DeliveryEvent.RouteChanged), "full")
 
         val id = MessageId(1, 2)
         // Before the actor's first turn: the mailbox is still full when it asks.
-        val restoring = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { engine.offerUntilTaken(DeliveryEvent.Restored(listOf(RestoredEntry(id, PeerId(9), sent = false)))) }
+        val restoring =
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                engine.offerUntilTaken(DeliveryEvent.Restored(listOf(RestoredEntry(id, PeerId(9), sent = false))))
+            }
         advanceTimeBy(1_000)
         assertEquals(setOf(id), engine.state.value.entries.keys)
         assertFalse(restoring.isActive)
@@ -72,23 +88,37 @@ class DeliveryEngineTest {
     fun aMessageIsStoredAsSendingWhenItsPeerComesAndNotFirstWhenItWasWritten() = runTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val database = AppDatabase((inMemoryDatabaseDriverFactory().create() as DriverResult.Ok).driver)
-        val daos = DatabaseDaos.create(database, AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher))
+        val daos =
+            DatabaseDaos.create(
+                database,
+                AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher),
+            )
         val peer = PeerId(9)
         val chat = daos.chats.ensurePrivateChat(peer.toBytes(), 1)
         val ids = List(DeliveryLimits.WINDOW + 1) { MessageId(1, it.toLong()) }
-        for (id in ids) daos.messages.insertOutgoing(NewOutgoing(id.toBytes(), chat, peer.toBytes(), "a", 1, 1_000_000, MessageStatus.QUEUED))
-        val slow = object : NoSession() {
-            override suspend fun send(to: PeerId, inner: ByteArray): SessionSendResult = awaitCancellation()
-        }
-        val engine = DeliveryEngine(
-            CoroutineScope(backgroundScope.coroutineContext + dispatcher), slow, daos.messages,
-            MonotonicClock { testScheduler.currentTime }, WallClock { testScheduler.currentTime },
+        for (id in ids) daos.messages.insertOutgoing(
+            NewOutgoing(id.toBytes(), chat, peer.toBytes(), "a", 1, 1_000_000, MessageStatus.QUEUED),
         )
+        val slow =
+            object : NoSession() {
+                override suspend fun send(to: PeerId, inner: ByteArray): SessionSendResult = awaitCancellation()
+            }
+        val engine =
+            DeliveryEngine(
+                CoroutineScope(backgroundScope.coroutineContext + dispatcher),
+                slow,
+                daos.messages,
+                MonotonicClock { testScheduler.currentTime },
+                WallClock { testScheduler.currentTime },
+            )
         engine.offer(DeliveryEvent.Restored(ids.map { RestoredEntry(it, peer, sent = false) }))
         engine.offer(DeliveryEvent.Reachable(setOf(peer)))
         advanceTimeBy(1_000)
 
         assertEquals(setOf(DeliveryStatus.Sending), engine.state.value.entries.values.map { it.status }.toSet())
-        for (id in ids) assertEquals(MessageStatus.SENDING, database.messageQueries.ownMessage(id.toBytes(), chat).awaitAsOne().status)
+        for (id in ids) assertEquals(
+            MessageStatus.SENDING,
+            database.messageQueries.ownMessage(id.toBytes(), chat).awaitAsOne().status,
+        )
     }
 }

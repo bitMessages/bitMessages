@@ -14,9 +14,9 @@ import com.yet1other.bit.ui.screens.tab.main.PanelPlaceholder
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The People tab: the list and the open profile. On one pane the profile covers the list; on two panes they sit
- * side by side at 40/60 and the open person's row shows as selected. Back closes the profile with the predictive
- * back animation.
+ * The People tab: the list and the open profile. On one pane the profile covers the list; on two panes they sit side by
+ * side at 40/60 and the open person's row shows as selected. Back closes the profile with the predictive back
+ * animation.
  */
 @Composable
 fun PeoplePanelContent(

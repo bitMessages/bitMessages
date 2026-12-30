@@ -36,23 +36,25 @@ internal class DefaultStorageComponent(
 
     override val model: Value<StorageComponent.Model> = store.asValue().map { it.toModel() }
 
-    override val notices: Flow<Notice> = store.labels.map { label ->
-        when (label) {
-            is StorageStore.Label.Cleared -> label.content.toNotice()
-        }
-    }
-
-    override val dialogSlot: Value<ChildSlot<*, Dialog>> = childSlot(
-        source = dialogNavigation,
-        serializer = DialogConfig.serializer(),
-        key = "dialog",
-        handleBackButton = true,
-        childFactory = { config, _ ->
-            when (config) {
-                is DialogConfig.Clear -> Dialog.Clear(config.bytes, config.kinds)
+    override val notices: Flow<Notice> =
+        store.labels.map { label ->
+            when (label) {
+                is StorageStore.Label.Cleared -> label.content.toNotice()
             }
-        },
-    )
+        }
+
+    override val dialogSlot: Value<ChildSlot<*, Dialog>> =
+        childSlot(
+            source = dialogNavigation,
+            serializer = DialogConfig.serializer(),
+            key = "dialog",
+            handleBackButton = true,
+            childFactory = { config, _ ->
+                when (config) {
+                    is DialogConfig.Clear -> Dialog.Clear(config.bytes, config.kinds)
+                }
+            },
+        )
 
     override fun onKindClicked(kind: StoredKind) = store.accept(StorageStore.Intent.Tick(kind))
 
@@ -81,13 +83,13 @@ internal class DefaultStorageComponent(
 
     @Serializable
     private sealed interface DialogConfig {
-        @Serializable
-        data class Clear(val bytes: Long, val kinds: Set<StoredKind>) : DialogConfig
+        @Serializable data class Clear(val bytes: Long, val kinds: Set<StoredKind>) : DialogConfig
     }
 }
 
 @Inject
-internal class DefaultStorageComponentFactory(private val storeFactory: StorageStoreFactory) : StorageComponent.Factory {
+internal class DefaultStorageComponentFactory(private val storeFactory: StorageStoreFactory) :
+    StorageComponent.Factory {
     override fun invoke(componentContext: ComponentContext, onOutput: (Output) -> Unit): StorageComponent =
         DefaultStorageComponent(componentContext, storeFactory, onOutput)
 }

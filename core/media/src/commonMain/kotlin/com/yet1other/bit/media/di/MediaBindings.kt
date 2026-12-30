@@ -15,7 +15,10 @@ import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
 
-/** Photos and files (ADR-049). The picture codecs and the disk come from the platform containers (AndroidMediaBindings, NativeMediaBindings). */
+/**
+ * Photos and files (ADR-049). The picture codecs and the disk come from the platform containers (AndroidMediaBindings,
+ * NativeMediaBindings).
+ */
 @ContributesTo(AppScope::class)
 @BindingContainer
 object MediaBindings {
@@ -28,6 +31,10 @@ object MediaBindings {
     /** One per graph: its lock is what a wipe waits for. */
     @SingleIn(AppScope::class)
     @Provides
-    internal fun provideFileStore(disk: FileDisk, random: RandomBytes, wall: WallClock, dispatchers: AppDispatchers): FileStore =
-        DefaultFileStore(disk, random, wall, dispatchers.io)
+    internal fun provideFileStore(
+        disk: FileDisk,
+        random: RandomBytes,
+        wall: WallClock,
+        dispatchers: AppDispatchers,
+    ): FileStore = DefaultFileStore(disk, random, wall, dispatchers.io)
 }

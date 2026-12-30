@@ -7,8 +7,8 @@ import com.yet1other.bit.transport.PeerId
  * The accepted announces (ADR-033 §4), in two caches so throwaway identities cannot push out a real neighbour:
  *
  * - **pinned**: senders in range (a Ready link, or a session the protocol side holds). Never evicted by others; an
- *   entry is unpinned [unpinAfterMs] (24 h) after its peer was last seen in range, and then moves to the others.
- *   At most [pinnedCapacity] (1 024): pinning rests on the LINK_HELLO hint, so cycling links could pin throwaway
+ *   entry is unpinned [unpinAfterMs] (24 h) after its peer was last seen in range, and then moves to the others. At
+ *   most [pinnedCapacity] (1 024): pinning rests on the LINK_HELLO hint, so cycling links could pin throwaway
  *   identities. At the cap, the pin not in range now with the oldest last-in-range moves to the others; only if every
  *   pin is in range now does the new peer go to the others (review 1.2, R3).
  * - **others**: every other sender, least recently used first out, at most [othersCapacity] (256). It can evict only
@@ -28,14 +28,19 @@ class AnnounceCache(
     private val pinned = HashMap<PeerId, Pin>()
     private val others = LinkedHashMap<PeerId, Announce>() // insertion order = least recently used first
 
-    val pinnedCount: Int get() = pinned.size
-    val othersCount: Int get() = others.size
+    val pinnedCount: Int
+        get() = pinned.size
+
+    val othersCount: Int
+        get() = others.size
 
     fun isPinned(peer: PeerId): Boolean = peer in pinned
 
     /** The accepted announce of [peer], if any. A hit in the others refreshes its place. */
     operator fun get(peer: PeerId): Announce? {
-        pinned[peer]?.let { return it.announce }
+        pinned[peer]?.let {
+            return it.announce
+        }
         val other = others.remove(peer) ?: return null
         others[peer] = other
         return other
@@ -45,7 +50,13 @@ class AnnounceCache(
      * Keeps [announce] (already accepted) for [peer]: pinned when [inRange] or already pinned, else in the others.
      * [inRangeNow] tells, at the cap, which pins may make room (default: none may).
      */
-    fun put(peer: PeerId, announce: Announce, inRange: Boolean, nowMs: Long, inRangeNow: (PeerId) -> Boolean = { true }) {
+    fun put(
+        peer: PeerId,
+        announce: Announce,
+        inRange: Boolean,
+        nowMs: Long,
+        inRangeNow: (PeerId) -> Boolean = { true },
+    ) {
         val pin = pinned[peer]
         when {
             pin != null -> {
@@ -58,8 +69,8 @@ class AnnounceCache(
     }
 
     /**
-     * Pins the others now [inRange], stamps the pinned ones in range, and unpins those out of range for
-     * [unpinAfterMs]. [wasInRange]: peers known to have been in range until now (a link that just went down).
+     * Pins the others now [inRange], stamps the pinned ones in range, and unpins those out of range for [unpinAfterMs].
+     * [wasInRange]: peers known to have been in range until now (a link that just went down).
      */
     fun refresh(nowMs: Long, inRange: (PeerId) -> Boolean, wasInRange: Set<PeerId> = emptySet()) {
         val unpin = ArrayList<PeerId>()

@@ -30,15 +30,16 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
-/** The menu of a link: the link as written, Open, Copy. A dropdown at the box it is put in, which stands at the touch. */
+/**
+ * The menu of a link: the link as written, Open, Copy. A dropdown at the box it is put in, which stands at the touch.
+ */
 @Composable
 internal fun LinkMenu(component: LinkMenuComponent) {
     val model by component.model.subscribeAsState()
     val colors = MaterialTheme.colorScheme
     val uriHandler = LocalUriHandler.current
 
-    @Suppress("DEPRECATION")
-    val clipboard = LocalClipboardManager.current
+    @Suppress("DEPRECATION") val clipboard = LocalClipboardManager.current
     DropdownMenu(
         expanded = true,
         onDismissRequest = component::onDismissed,
@@ -72,7 +73,9 @@ private fun LinkMenuItem(text: StringResource, icon: DrawableResource, onClick: 
     DropdownMenuItem(
         text = { Text(stringResource(text), style = MaterialTheme.typography.bodyLarge) },
         onClick = onClick,
-        leadingIcon = { Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(AppTokens.Size.icon)) },
+        leadingIcon = {
+            Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(AppTokens.Size.icon))
+        },
         colors = MenuDefaults.itemColors(textColor = colors.onSurface, leadingIconColor = colors.onSurfaceVariant),
         contentPadding = PaddingValues(horizontal = 12.dp),
     )

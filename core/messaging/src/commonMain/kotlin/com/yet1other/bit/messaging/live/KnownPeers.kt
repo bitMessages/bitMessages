@@ -6,10 +6,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 
 /**
- * The peers the user has a relationship with (`AnnounceGate.isKnownPeer`, Ruslan's rule), mirrored in memory: the
- * mesh asks on its own coroutine. Two sources: a private chat where the user sent a message
- * (a mark on the chat, so it stays when the messages are deleted), and a peer the user verified (ADR-013). Never a source: a `peer` row or
- * a chat row (every session makes both), an announce, an incoming message.
+ * The peers the user has a relationship with (`AnnounceGate.isKnownPeer`, Ruslan's rule), mirrored in memory: the mesh
+ * asks on its own coroutine. Two sources: a private chat where the user sent a message (a mark on the chat, so it stays
+ * when the messages are deleted), and a peer the user verified (ADR-013). Never a source: a `peer` row or a chat row
+ * (every session makes both), an announce, an incoming message.
  */
 internal class KnownPeers(private val chats: ChatDao) {
     private val peers = MutableStateFlow<Set<PeerId>>(emptySet())
@@ -33,6 +33,9 @@ internal class KnownPeers(private val chats: ChatDao) {
         verifiedPeers.value = peers
     }
 
-    /** Reads the stored marks, once per run. The verified peers come from [com.yet1other.bit.messaging.verify.Verifier.marked]. */
+    /**
+     * Reads the stored marks, once per run. The verified peers come from
+     * [com.yet1other.bit.messaging.verify.Verifier.marked].
+     */
     suspend fun load() = chats.peersUserWroteTo().forEach { add(PeerId.of(it)) }
 }

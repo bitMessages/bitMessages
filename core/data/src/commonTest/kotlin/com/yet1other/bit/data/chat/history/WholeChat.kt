@@ -11,4 +11,5 @@ import kotlinx.coroutines.flow.first
 internal suspend fun ChatHistoryRepository.entriesOf(chat: ChatId): List<ChatEntry> =
     history(chat, HistoryPlace.Newest).window.first().also { check(!it.hasOlder && !it.hasNewer) }.entries
 
-internal suspend fun ChatHistoryRepository.messagesOf(chat: ChatId): List<ChatMessage> = entriesOf(chat).filterIsInstance<ChatMessage>()
+internal suspend fun ChatHistoryRepository.messagesOf(chat: ChatId): List<ChatMessage> =
+    entriesOf(chat).filterIsInstance<ChatMessage>()

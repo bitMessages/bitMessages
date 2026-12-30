@@ -49,13 +49,15 @@ internal class ChatStoreFactory(
     private val networks: LiveNetworks,
 ) {
     fun create(chat: ChatId): ChatStore =
-        object : ChatStore, Store<ChatStore.Intent, ChatStore.State, ChatStore.Label> by storeFactory.create(
-            name = "ChatStore",
-            initialState = ChatStore.State(),
-            bootstrapper = SimpleBootstrapper(ChatStore.Action.Observe),
-            executorFactory = { ExecutorImpl(chat) },
-            reducer = ReducerImpl,
-        ) {}
+        object :
+            ChatStore,
+            Store<ChatStore.Intent, ChatStore.State, ChatStore.Label> by storeFactory.create(
+                name = "ChatStore",
+                initialState = ChatStore.State(),
+                bootstrapper = SimpleBootstrapper(ChatStore.Action.Observe),
+                executorFactory = { ExecutorImpl(chat) },
+                reducer = ReducerImpl,
+            ) {}
 
     private inner class ExecutorImpl(private val chat: ChatId) :
         CoroutineExecutor<ChatStore.Intent, ChatStore.Action, ChatStore.State, ChatStore.Msg, ChatStore.Label>() {
@@ -76,7 +78,10 @@ internal class ChatStoreFactory(
         /** What the chat shows when [leftAt] is gone: the window it opened with. */
         private var withheld: HistoryWindow? = null
 
-        /** The user or a sent message moved the list, maybe before the place the chat was left at is read: it comes too late then. */
+        /**
+         * The user or a sent message moved the list, maybe before the place the chat was left at is read: it comes too
+         * late then.
+         */
         private var movedOn = false
 
         /** The newest message of the peer that was on the screen while the chat was [visible]. */
@@ -110,18 +115,19 @@ internal class ChatStoreFactory(
          */
         private val typingChanges = Channel<Boolean>(Channel.CONFLATED)
 
-        private val voicePlayer = ChatVoicePlayer(
-            voices = voices,
-            scope = scope,
-            content = { key -> chats.voiceContent(chat, key) },
-            voiceOf = { key -> state().message(key)?.voice },
-            onChange = { dispatch(ChatStore.Msg.PlaybackChanged(it)) },
-            onPlayed = { key ->
-                voices.markPlayed(key)
-                dispatch(ChatStore.Msg.Played(setOf(key)))
-            },
-            onRefused = ::publish,
-        )
+        private val voicePlayer =
+            ChatVoicePlayer(
+                voices = voices,
+                scope = scope,
+                content = { key -> chats.voiceContent(chat, key) },
+                voiceOf = { key -> state().message(key)?.voice },
+                onChange = { dispatch(ChatStore.Msg.PlaybackChanged(it)) },
+                onPlayed = { key ->
+                    voices.markPlayed(key)
+                    dispatch(ChatStore.Msg.Played(setOf(key)))
+                },
+                onRefused = ::publish,
+            )
 
         override fun executeAction(action: ChatStore.Action) {
             when (action) {
@@ -145,7 +151,10 @@ internal class ChatStoreFactory(
             }
         }
 
-        /** When the peer is blocked or the group is over for you, what goes out stops. The draft and its reply stay for after an unblock. */
+        /**
+         * When the peer is blocked or the group is over for you, what goes out stops. The draft and its reply stay for
+         * after an unblock.
+         */
         private fun onHeader(header: ChatHeader?) {
             val before = state().silent
             dispatch(ChatStore.Msg.HeaderLoaded(header))
@@ -157,7 +166,10 @@ internal class ChatStoreFactory(
             if (state().editing != null) dispatch(ChatStore.Msg.EditChanged(null))
         }
 
-        /** Unread messages come first. Without them the chat goes to where it was left, and shows nothing before it is there. */
+        /**
+         * Unread messages come first. Without them the chat goes to where it was left, and shows nothing before it is
+         * there.
+         */
         private fun onWindow(window: HistoryWindow) {
             val place = leftAt ?: return show(window)
             val first = withheld
@@ -223,7 +235,8 @@ internal class ChatStoreFactory(
                 ChatStore.Intent.Send -> send()
                 ChatStore.Intent.Greet -> greet()
                 is ChatStore.Intent.ToggleSelection ->
-                    if (state().messages.any { it.key == intent.key }) dispatch(ChatStore.Msg.SelectionToggled(state().albumKeys(intent.key)))
+                    if (state().messages.any { it.key == intent.key })
+                        dispatch(ChatStore.Msg.SelectionToggled(state().albumKeys(intent.key)))
                 is ChatStore.Intent.Uncover -> dispatch(ChatStore.Msg.Uncovered(state().albumKeys(intent.key)))
                 ChatStore.Intent.ClearSelection -> dispatch(ChatStore.Msg.SelectionCleared)
                 ChatStore.Intent.OpenSearch -> {
@@ -247,10 +260,11 @@ internal class ChatStoreFactory(
                 ChatStore.Intent.ShowEdited -> showEdited()
                 is ChatStore.Intent.ShowOriginal -> showOriginal(intent.reply, intent.original)
                 is ChatStore.Intent.Placed -> dispatch(ChatStore.Msg.Placed(intent.move))
-                is ChatStore.Intent.Shown -> if (state().place == null) {
-                    shown = intent
-                    followShown()
-                }
+                is ChatStore.Intent.Shown ->
+                    if (state().place == null) {
+                        shown = intent
+                        followShown()
+                    }
                 is ChatStore.Intent.Stands -> if (state().place == null) stands = intent
                 ChatStore.Intent.GoDown -> goDown()
                 is ChatStore.Intent.ToggleReaction -> toggleReaction(intent.key, intent.emoji)
@@ -262,27 +276,36 @@ internal class ChatStoreFactory(
                 }
                 is ChatStore.Intent.SetMuted ->
                     if (state().can?.canMute == true) scope.launch { saving { chats.setMuted(setOf(chat), intent.on) } }
-                is ChatStore.Intent.MessagePrivately -> scope.launch {
-                    // Null: the keys cannot be read, the peer is you, or the new chat could not be stored.
-                    var private: ChatId? = null
-                    silently("private chat") { private = chats.privateChat(intent.peer) }
-                    publish(private?.let { if (intent.profile) ChatStore.Label.OpenProfile(it) else ChatStore.Label.OpenChat(it) } ?: ChatStore.Label.NoPrivateChat)
-                }
+                is ChatStore.Intent.MessagePrivately ->
+                    scope.launch {
+                        // Null: the keys cannot be read, the peer is you, or the new chat could not be stored.
+                        var private: ChatId? = null
+                        silently("private chat") { private = chats.privateChat(intent.peer) }
+                        publish(
+                            private?.let {
+                                if (intent.profile) ChatStore.Label.OpenProfile(it) else ChatStore.Label.OpenChat(it)
+                            } ?: ChatStore.Label.NoPrivateChat,
+                        )
+                    }
                 is ChatStore.Intent.Visible -> {
                     visible = intent.visible
                     if (visible) markSeen() else leave()
                 }
                 is ChatStore.Intent.SendVoice -> sendVoice(intent.draft)
-                is ChatStore.Intent.AcceptFile -> if (!state().blocked) scope.launch { saving { chats.acceptFile(chat, intent.key) } }
-                is ChatStore.Intent.CancelFile -> if (!state().blocked) scope.launch { saving { chats.cancelFile(chat, intent.key) } }
+                is ChatStore.Intent.AcceptFile ->
+                    if (!state().blocked) scope.launch { saving { chats.acceptFile(chat, intent.key) } }
+                is ChatStore.Intent.CancelFile ->
+                    if (!state().blocked) scope.launch { saving { chats.cancelFile(chat, intent.key) } }
                 is ChatStore.Intent.AttachmentSent -> {
                     if (state().replyTo == intent.replyTo) changeReply(null)
                     scope.launch { goToEnd() }
                 }
                 is ChatStore.Intent.ToggleVoice ->
-                    if (state().messages.any { it.key == intent.key && it.voice != null && !it.contentRemoved }) voicePlayer.toggle(intent.key)
+                    if (state().messages.any { it.key == intent.key && it.voice != null && !it.contentRemoved })
+                        voicePlayer.toggle(intent.key)
                 ChatStore.Intent.StopVoice -> voicePlayer.stop()
-                is ChatStore.Intent.Unblock -> scope.launch { if (!blocks.unblock(intent.peer)) publish(ChatStore.Label.NotSaved) }
+                is ChatStore.Intent.Unblock ->
+                    scope.launch { if (!blocks.unblock(intent.peer)) publish(ChatStore.Label.NotSaved) }
             }
         }
 
@@ -291,7 +314,10 @@ internal class ChatStoreFactory(
             super.dispose()
         }
 
-        /** A note that left the list or was removed from the phone stops; notes played in an earlier visit of the chat show as played. */
+        /**
+         * A note that left the list or was removed from the phone stops; notes played in an earlier visit of the chat
+         * show as played.
+         */
         private fun followVoices() {
             val messages = state().messages + state().kept
             voicePlayer.follow(messages.filterNot { it.contentRemoved }.mapTo(HashSet()) { it.key })
@@ -301,7 +327,8 @@ internal class ChatStoreFactory(
 
         /** The note goes even when the chat closes now; the reply clears once it is stored. */
         private fun sendVoice(draft: String) {
-            // A chat that takes no voice notes (or whose kind is not loaded yet) never sends one, whatever the screen did.
+            // A chat that takes no voice notes (or whose kind is not loaded yet) never sends one, whatever the screen
+            // did.
             if (state().can?.sendsVoice != true) {
                 voices.discard(draft)
                 publish(ChatStore.Label.VoiceSendRefused)
@@ -325,7 +352,8 @@ internal class ChatStoreFactory(
                 silently("messages out of the window") {
                     val found = histories.messages(chat, missing)
                     // The one edited now, not when the read began: the edit may have been left or saved meanwhile.
-                    val editedIsGone = state().editing?.key.let { key -> key in missing && found.none { it.key == key } }
+                    val editedIsGone =
+                        state().editing?.key.let { key -> key in missing && found.none { it.key == key } }
                     dispatch(ChatStore.Msg.KeptLoaded(missing, found))
                     // Deleted elsewhere than here: what was typed goes with it, so say why.
                     if (editedIsGone) publish(ChatStore.Label.MessageGone)
@@ -334,7 +362,10 @@ internal class ChatStoreFactory(
             }
         }
 
-        /** The list or the window changed: read marks, more entries near an edge, and the ways back that are not needed any more. */
+        /**
+         * The list or the window changed: read marks, more entries near an edge, and the ways back that are not needed
+         * any more.
+         */
         private fun followShown() {
             markSeen()
             val shown = shown ?: return
@@ -354,8 +385,8 @@ internal class ChatStoreFactory(
         }
 
         /**
-         * Everything of the peer up to the newest one on the screen is read: a late message can have come in above it. Only while the
-         * chat is in front, and never back.
+         * Everything of the peer up to the newest one on the screen is read: a late message can have come in above it.
+         * Only while the chat is in front, and never back.
          */
         private fun markSeen() {
             if (!visible || state().place != null) return
@@ -381,7 +412,8 @@ internal class ChatStoreFactory(
                         dispatch(ChatStore.Msg.OriginalShown(original))
                     }
                     GoTo.Gone -> publish(ChatStore.Label.MessageGone)
-                    GoTo.Overtaken, null -> Unit
+                    GoTo.Overtaken,
+                    null -> Unit
                 }
             }
         }
@@ -409,7 +441,10 @@ internal class ChatStoreFactory(
             goTo(HistoryPlace.Newest)
         }
 
-        /** Null when the phone could not read. A move wins over the place the chat was left at, and may have overtaken it. */
+        /**
+         * Null when the phone could not read. A move wins over the place the chat was left at, and may have overtaken
+         * it.
+         */
         private suspend fun goTo(place: HistoryPlace): GoTo? {
             movedOn = true
             val answer = ask(place)
@@ -437,7 +472,9 @@ internal class ChatStoreFactory(
         private suspend fun saving(write: suspend () -> Unit) =
             storing(onNotStored = { publish(ChatStore.Label.NotSaved) }) { write() }
 
-        /** [write] that nobody asked for by hand, so nobody is told when it could not be stored; [what] is for the log. */
+        /**
+         * [write] that nobody asked for by hand, so nobody is told when it could not be stored; [what] is for the log.
+         */
         private suspend fun silently(what: String, write: suspend () -> Unit) =
             storing(onNotStored = { Log.w(TAG, "$what not stored") }) { write() }
 
@@ -468,26 +505,32 @@ internal class ChatStoreFactory(
             if (most == 0) return
             val message = state().reacted(key, emoji) ?: return
             val mine = message.reactions.mine
-            val next = when {
-                emoji in mine -> mine - emoji
-                mine.size < most -> mine + emoji
-                else -> {
-                    publish(ChatStore.Label.ReactionLimitReached)
-                    return
+            val next =
+                when {
+                    emoji in mine -> mine - emoji
+                    mine.size < most -> mine + emoji
+                    else -> {
+                        publish(ChatStore.Label.ReactionLimitReached)
+                        return
+                    }
                 }
-            }
             scope.launch {
                 saving {
                     when (chats.setReactions(chat, message.key, next)) {
                         // A fast second tap sends the same set; a message the peer just deleted leaves the list.
-                        SetReactionsResult.Committed, SetReactionsResult.Unchanged, SetReactionsResult.NoSuchMessage -> Unit
+                        SetReactionsResult.Committed,
+                        SetReactionsResult.Unchanged,
+                        SetReactionsResult.NoSuchMessage -> Unit
                         SetReactionsResult.Invalid -> publish(ChatStore.Label.ReactionRefused)
                     }
                 }
             }
         }
 
-        /** From the last visit, or from before the app was closed; or what was typed since the chat opened, which comes first. */
+        /**
+         * From the last visit, or from before the app was closed; or what was typed since the chat opened, which comes
+         * first.
+         */
         private suspend fun restoreDraft() {
             val draft = drafts.load(chat)
             if (draft.isEmpty) return
@@ -533,7 +576,8 @@ internal class ChatStoreFactory(
                         dispatch(ChatStore.Msg.OriginalShown(key))
                     }
                     GoTo.Gone -> endEdit(key, ChatStore.Label.MessageGone)
-                    GoTo.Overtaken, null -> Unit
+                    GoTo.Overtaken,
+                    null -> Unit
                 }
             }
         }
@@ -547,7 +591,10 @@ internal class ChatStoreFactory(
         /** Tells the answer of the newest save from an older one. */
         private var lastSave = 0
 
-        /** The mode ends when the text is stored. When it is not, what was typed stays there to be copied or tried again. */
+        /**
+         * The mode ends when the text is stored. When it is not, what was typed stays there to be copied or tried
+         * again.
+         */
         private fun saveEdit() {
             val state = state()
             val edit = state.editing ?: return
@@ -570,15 +617,19 @@ internal class ChatStoreFactory(
                 // Also when it was left: the user believes the text is stored.
                 when (result) {
                     EditResult.NotAllowed -> publish(ChatStore.Label.EditRefused)
-                    EditResult.Invalid, null -> publish(ChatStore.Label.NotSaved)
-                    EditResult.Done, EditResult.Gone -> Unit
+                    EditResult.Invalid,
+                    null -> publish(ChatStore.Label.NotSaved)
+                    EditResult.Done,
+                    EditResult.Gone -> Unit
                 }
             }
         }
 
         private fun changeText(text: String, edited: MessageKey?) {
             if (edited != state().editing?.key) return
-            state().editing?.let { return dispatch(ChatStore.Msg.EditChanged(it.copy(text = text))) }
+            state().editing?.let {
+                return dispatch(ChatStore.Msg.EditChanged(it.copy(text = text)))
+            }
             dispatch(ChatStore.Msg.TextChanged(text))
             keepDraft()
             // Every change: messaging sends a start at most every 10 s, and a stop only after a start.
@@ -638,7 +689,9 @@ internal class ChatStoreFactory(
             follow(sender.send(chat, Greeting, replyTo = null, after = opening, greeting = true))
         }
 
-        /** The composer waits for [sending], also for one that was started before this chat was closed and opened again. */
+        /**
+         * The composer waits for [sending], also for one that was started before this chat was closed and opened again.
+         */
         private fun follow(sending: ChatSender.Sending) {
             dispatch(ChatStore.Msg.Committing(true))
             if (sending.greeting) greeted = true
@@ -652,8 +705,12 @@ internal class ChatStoreFactory(
                 if (!result.isStored) greeted = false
                 dispatch(ChatStore.Msg.Committing(false))
                 when (result) {
-                    SendResult.Committed, SendResult.OutOfArea -> goToEnd()
-                    SendResult.Invalid, SendResult.NoSuchChat, SendResult.NotAllowed, null ->
+                    SendResult.Committed,
+                    SendResult.OutOfArea -> goToEnd()
+                    SendResult.Invalid,
+                    SendResult.NoSuchChat,
+                    SendResult.NotAllowed,
+                    null ->
                         publish(if (sending.greeting) ChatStore.Label.GreetingRefused else ChatStore.Label.SendRefused)
                 }
             }
@@ -680,7 +737,8 @@ internal class ChatStoreFactory(
                     storing(onNotStored = { publish(ChatStore.Label.NotQueuedAgain) }) {
                         when (outbox.sendAgain(chat, key)) {
                             // Not there: delivered meanwhile or deleted, and the list shows it.
-                            SendAgainResult.Queued, SendAgainResult.NotInOutbox -> Unit
+                            SendAgainResult.Queued,
+                            SendAgainResult.NotInOutbox -> Unit
                             SendAgainResult.TooOld -> publish(ChatStore.Label.TooOldToSendAgain)
                         }
                     }
@@ -700,9 +758,17 @@ internal class ChatStoreFactory(
                             // It moved to the end of the chat.
                             SendResult.Committed -> goToEnd()
                             SendResult.OutOfArea ->
-                                publish(state().run { if (nobodyNear) ChatStore.Label.StillNobodyNear else ChatStore.Label.StillNotSent(network.missing) })
-                            // It is not waiting any more: sent by a tap before the list followed, or gone with the history.
-                            SendResult.NotAllowed, SendResult.Invalid, SendResult.NoSuchChat -> Unit
+                                publish(
+                                    state().run {
+                                        if (nobodyNear) ChatStore.Label.StillNobodyNear
+                                        else ChatStore.Label.StillNotSent(network.missing)
+                                    },
+                                )
+                            // It is not waiting any more: sent by a tap before the list followed, or gone with the
+                            // history.
+                            SendResult.NotAllowed,
+                            SendResult.Invalid,
+                            SendResult.NoSuchChat -> Unit
                         }
                     }
                 } finally {
@@ -724,7 +790,10 @@ internal class ChatStoreFactory(
                 is ChatStore.Msg.TextChanged -> copy(text = msg.text)
                 is ChatStore.Msg.Committing -> copy(committing = msg.on)
                 is ChatStore.Msg.SelectionToggled ->
-                    copy(selection = if (msg.keys.any { it in selection }) selection - msg.keys else selection + msg.keys)
+                    copy(
+                        selection =
+                            if (msg.keys.any { it in selection }) selection - msg.keys else selection + msg.keys,
+                    )
                 ChatStore.Msg.SelectionCleared -> copy(selection = emptySet())
                 is ChatStore.Msg.SearchChanged -> copy(search = msg.search)
                 is ChatStore.Msg.ReplyChanged -> copy(replyTo = msg.key)

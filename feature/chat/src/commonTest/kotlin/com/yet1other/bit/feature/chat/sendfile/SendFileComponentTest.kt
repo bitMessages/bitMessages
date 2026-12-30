@@ -46,25 +46,45 @@ class SendFileComponentTest {
     private var result: SendResult = SendResult.Committed
     private var full = false
     private var gate: CompletableDeferred<Unit>? = null
-    private val repository = object : ChatRepository {
-        override fun chats(): Flow<List<ChatSummary>> = emptyFlow()
-        override fun chat(id: ChatId): Flow<ChatHeader?> = emptyFlow()
-        override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = null
-        override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?) = SendResult.NotAllowed
-        override suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>) = SetReactionsResult.Invalid
-        override suspend fun deleteMessages(chat: ChatId, keys: List<MessageKey>, forEveryone: Boolean) = DeleteMessagesResult.NotOwn
-        override suspend fun setTyping(chat: ChatId, typing: Boolean) = Unit
-        override suspend fun setPinned(chats: Set<ChatId>, on: Boolean) = Unit
-        override suspend fun setArchived(chats: Set<ChatId>, on: Boolean) = Unit
-        override suspend fun setMuted(chats: Set<ChatId>, on: Boolean) = Unit
-        override suspend fun markOpened(chat: ChatId) = Unit
-        override suspend fun sendFile(chat: ChatId, path: String, name: String, caption: String, replyTo: MessageKey?): SendResult {
-            sent += Sent(path, name, caption, replyTo)
-            gate?.await()
-            if (full) throw NotStoredException(IllegalStateException())
-            return result
+    private val repository =
+        object : ChatRepository {
+            override fun chats(): Flow<List<ChatSummary>> = emptyFlow()
+
+            override fun chat(id: ChatId): Flow<ChatHeader?> = emptyFlow()
+
+            override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = null
+
+            override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?) = SendResult.NotAllowed
+
+            override suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>) =
+                SetReactionsResult.Invalid
+
+            override suspend fun deleteMessages(chat: ChatId, keys: List<MessageKey>, forEveryone: Boolean) =
+                DeleteMessagesResult.NotOwn
+
+            override suspend fun setTyping(chat: ChatId, typing: Boolean) = Unit
+
+            override suspend fun setPinned(chats: Set<ChatId>, on: Boolean) = Unit
+
+            override suspend fun setArchived(chats: Set<ChatId>, on: Boolean) = Unit
+
+            override suspend fun setMuted(chats: Set<ChatId>, on: Boolean) = Unit
+
+            override suspend fun markOpened(chat: ChatId) = Unit
+
+            override suspend fun sendFile(
+                chat: ChatId,
+                path: String,
+                name: String,
+                caption: String,
+                replyTo: MessageKey?,
+            ): SendResult {
+                sent += Sent(path, name, caption, replyTo)
+                gate?.await()
+                if (full) throw NotStoredException(IllegalStateException())
+                return result
+            }
         }
-    }
     private val lifecycle = LifecycleRegistry()
     private val back = BackDispatcher()
     private val outputs = mutableListOf<Output>()
@@ -83,7 +103,11 @@ class SendFileComponentTest {
         isAssertOnMainThreadEnabled = true
     }
 
-    private fun page(name: String? = "trail-map.pdf", size: Long = 840_000, copy: suspend () -> FileCopy = { FileCopy.Done(name, size) }): SendFileComponent {
+    private fun page(
+        name: String? = "trail-map.pdf",
+        size: Long = 840_000,
+        copy: suspend () -> FileCopy = { FileCopy.Done(name, size) },
+    ): SendFileComponent {
         val dispatchers = AppDispatchers(io = Dispatchers.Unconfined)
         val files = ChatFiles(repository, ChatOpener(repository, dispatchers), dispatchers)
         val picked = PickedFile { path ->
@@ -91,7 +115,13 @@ class SendFileComponentTest {
             copy()
         }
         return DefaultSendFileComponentFactory(SendFileStoreFactory(DefaultStoreFactory(), copies, files, dispatchers))
-            .invoke(DefaultComponentContext(lifecycle, backHandler = back), ChatId(1), picked, MessageKey("r"), outputs::add)
+            .invoke(
+                DefaultComponentContext(lifecycle, backHandler = back),
+                ChatId(1),
+                picked,
+                MessageKey("r"),
+                outputs::add,
+            )
     }
 
     @Test
@@ -118,7 +148,12 @@ class SendFileComponentTest {
 
     @Test
     fun whatCannotBeSentIsSaidAndLeavesNoCopy() {
-        for ((copy, shown) in listOf(FileCopy.TooLarge to File.TooLarge, FileCopy.Unreadable to File.Unreadable, FileCopy.Done("a", 0) to File.Unreadable)) {
+        for ((copy, shown) in
+            listOf(
+                FileCopy.TooLarge to File.TooLarge,
+                FileCopy.Unreadable to File.Unreadable,
+                FileCopy.Done("a", 0) to File.Unreadable,
+            )) {
             val page = page { copy }
             assertEquals(shown, page.model.value.file)
             assertFalse(page.model.value.canSend)

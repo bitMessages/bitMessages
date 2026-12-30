@@ -18,9 +18,10 @@ import com.yet1other.bit.feature.tab.settings.page.notifications.NotificationsCo
 import com.yet1other.bit.feature.tab.settings.page.privacy.PrivacyComponent
 
 /**
- * The Settings tab: the settings list (C10), the open subpage and a page opened from that subpage in the extra
- * panel (the open-source licenses, from About; the chat backgrounds, from Appearance; the profile of a verified peer, from Privacy). In [ChildPanelsMode.SINGLE] each covers the one before; in
- * [ChildPanelsMode.DUAL] the list stays beside the newest page. [backHandler] drives the back gesture animation.
+ * The Settings tab: the settings list (C10), the open subpage and a page opened from that subpage in the extra panel
+ * (the open-source licenses, from About; the chat backgrounds, from Appearance; the profile of a verified peer, from
+ * Privacy). In [ChildPanelsMode.SINGLE] each covers the one before; in [ChildPanelsMode.DUAL] the list stays beside the
+ * newest page. [backHandler] drives the back gesture animation.
  */
 interface SettingsPanelComponent : BackHandlerOwner {
     val panels: Value<ChildPanels<*, SettingsComponent, *, Details, *, Extra>>
@@ -30,22 +31,27 @@ interface SettingsPanelComponent : BackHandlerOwner {
     /** Closes the extra page if one is open, otherwise the subpage. */
     fun onBackClicked()
 
-    /**
-     * The open subpage; [page] lets the list mark it when both are shown. Only pages with a Default are here.
-     */
+    /** The open subpage; [page] lets the list mark it when both are shown. Only pages with a Default are here. */
     sealed class Details(val page: SettingsComponent.Page) {
         class Privacy(val component: PrivacyComponent) : Details(SettingsComponent.Page.Privacy)
+
         class Notifications(val component: NotificationsComponent) : Details(SettingsComponent.Page.Notifications)
+
         class Network(val component: NetworkComponent) : Details(SettingsComponent.Page.Network)
+
         class DataStorage(val component: DataStorageComponent) : Details(SettingsComponent.Page.DataStorage)
+
         class Appearance(val component: AppearanceComponent) : Details(SettingsComponent.Page.Appearance)
+
         class About(val component: AboutComponent) : Details(SettingsComponent.Page.About)
     }
 
     /** A page opened from a subpage. */
     sealed interface Extra {
         class Licenses(val component: LicensesComponent) : Extra
+
         class Backgrounds(val component: ChatBackgroundsComponent) : Extra
+
         class Profile(val component: ProfileComponent) : Extra
     }
 

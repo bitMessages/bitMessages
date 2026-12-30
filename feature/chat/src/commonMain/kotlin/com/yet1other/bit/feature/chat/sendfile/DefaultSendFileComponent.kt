@@ -56,7 +56,8 @@ internal class DefaultSendFileComponent(
 }
 
 @Inject
-internal class DefaultSendFileComponentFactory(private val storeFactory: SendFileStoreFactory) : SendFileComponent.Factory {
+internal class DefaultSendFileComponentFactory(private val storeFactory: SendFileStoreFactory) :
+    SendFileComponent.Factory {
     override fun invoke(
         componentContext: ComponentContext,
         chat: ChatId,

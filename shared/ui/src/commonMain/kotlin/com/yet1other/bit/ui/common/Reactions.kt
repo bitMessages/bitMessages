@@ -49,9 +49,9 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * One reaction chip. [key] is stable per emoji on the message; [count] above 1 shows the number;
- * [selected] means your reaction is in it (secondary container); [pending] is your reaction before the
- * delivery ack (50% opacity). [contentDescription] is the spoken label ("Your reaction: folded hands").
+ * One reaction chip. [key] is stable per emoji on the message; [count] above 1 shows the number; [selected] means your
+ * reaction is in it (secondary container); [pending] is your reaction before the delivery ack (50% opacity).
+ * [contentDescription] is the spoken label ("Your reaction: folded hands").
  */
 @Immutable
 internal data class ReactionChipItem(
@@ -64,10 +64,9 @@ internal data class ReactionChipItem(
 )
 
 /**
- * A reaction chip: 28 dp visual with a 2 dp ring in [ringColor] (the page colour, so it separates from the
- * bubble it overlaps), emoji 16 sp and count label-medium. Touch target is 48 dp: Compose widens small
- * pointer targets to 48 dp, so the layout stays 28 dp. Count changes cross-fade; width animates.
- * [onClick] null: only shown, no button.
+ * A reaction chip: 28 dp visual with a 2 dp ring in [ringColor] (the page colour, so it separates from the bubble it
+ * overlaps), emoji 16 sp and count label-medium. Touch target is 48 dp: Compose widens small pointer targets to 48 dp,
+ * so the layout stays 28 dp. Count changes cross-fade; width animates. [onClick] null: only shown, no button.
  */
 @Composable
 internal fun ReactionChip(
@@ -78,30 +77,32 @@ internal fun ReactionChip(
     onClickLabel: String? = null,
 ) {
     val motion = rememberAppMotion()
-    val alpha by animateFloatAsState(
-        targetValue = if (item.pending) AppTokens.Opacity.pending else 1f,
-        animationSpec = motion.defaultEffects(),
-    )
+    val alpha by
+        animateFloatAsState(
+            targetValue = if (item.pending) AppTokens.Opacity.pending else 1f,
+            animationSpec = motion.defaultEffects(),
+        )
     ChipSurface(
         selected = item.selected,
         onClick = onClick,
         ringColor = ringColor,
-        modifier = modifier
-            .graphicsLayer { this.alpha = alpha }
-            .semantics(mergeDescendants = true) {
-                contentDescription = item.contentDescription
-                if (onClick == null) return@semantics
-                selected = item.selected
-                role = Role.Button
-                if (onClickLabel != null) this.onClick(label = onClickLabel, action = null)
-            },
+        modifier =
+            modifier
+                .graphicsLayer { this.alpha = alpha }
+                .semantics(mergeDescendants = true) {
+                    contentDescription = item.contentDescription
+                    if (onClick == null) return@semantics
+                    selected = item.selected
+                    role = Role.Button
+                    if (onClickLabel != null) this.onClick(label = onClickLabel, action = null)
+                },
     ) {
-        Text(item.emoji, fontSize = 16.sp, lineHeight = 16.sp, modifier = Modifier.clearAndSetSemantics { })
+        Text(item.emoji, fontSize = 16.sp, lineHeight = 16.sp, modifier = Modifier.clearAndSetSemantics {})
         if (item.count > 1) {
             AnimatedContent(
                 targetState = item.count,
                 transitionSpec = { motion.fadeEnter() togetherWith motion.fadeExit() },
-                modifier = Modifier.clearAndSetSemantics { },
+                modifier = Modifier.clearAndSetSemantics {},
             ) { count ->
                 Text(count.toString(), style = MaterialTheme.typography.labelMedium)
             }
@@ -123,14 +124,15 @@ internal fun ReactionOverflowChip(
         selected = false,
         onClick = onClick,
         ringColor = ringColor,
-        modifier = modifier.semantics(mergeDescendants = true) {
-            contentDescription = label
-            if (onClick == null) return@semantics
-            role = Role.Button
-            this.onClick(label = clickLabel, action = null)
-        },
+        modifier =
+            modifier.semantics(mergeDescendants = true) {
+                contentDescription = label
+                if (onClick == null) return@semantics
+                role = Role.Button
+                this.onClick(label = clickLabel, action = null)
+            },
     ) {
-        Text("+$hiddenCount", style = MaterialTheme.typography.labelMedium, modifier = Modifier.clearAndSetSemantics { })
+        Text("+$hiddenCount", style = MaterialTheme.typography.labelMedium, modifier = Modifier.clearAndSetSemantics {})
     }
 }
 
@@ -152,10 +154,10 @@ private fun ChipSurface(
         val border = BorderStroke(2.dp, ringColor)
         val row: @Composable () -> Unit = {
             Row(
-                modifier = Modifier
-                    .animateContentSize(motion.fastSpatial())
-                    .defaultMinSize(minWidth = 36.dp, minHeight = AppTokens.Size.reactionChip)
-                    .padding(horizontal = 8.dp),
+                modifier =
+                    Modifier.animateContentSize(motion.fastSpatial())
+                        .defaultMinSize(minWidth = 36.dp, minHeight = AppTokens.Size.reactionChip)
+                        .padding(horizontal = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -180,10 +182,10 @@ private fun ChipSurface(
 }
 
 /**
- * The chips under a bubble: up to [maxChips]; with more, [maxChips] - 1 chips and a "+N" chip
- * ([onOverflowClick] opens the Reactions sheet). 4 dp apart. A chip added after the row first shows pops
- * in (scale 0.4 to 1, expressive fast spring); a removed chip fades out (fast effects) while the others
- * slide into place. Under reduce motion every step is a 150 ms fade.
+ * The chips under a bubble: up to [maxChips]; with more, [maxChips] - 1 chips and a "+N" chip ([onOverflowClick] opens
+ * the Reactions sheet). 4 dp apart. A chip added after the row first shows pops in (scale 0.4 to 1, expressive fast
+ * spring); a removed chip fades out (fast effects) while the others slide into place. Under reduce motion every step is
+ * a 150 ms fade.
  */
 @Composable
 internal fun ReactionChipRow(
@@ -206,15 +208,27 @@ internal fun ReactionChipRow(
             key(entry.item.key) {
                 AnimatedVisibility(
                     visibleState = entry.state,
-                    enter = motion.popEnter() + expandHorizontally(motion.fastSpatial(), expandFrom = Alignment.Start, clip = false),
-                    exit = motion.fadeExit() + shrinkHorizontally(motion.fastSpatial(), shrinkTowards = Alignment.Start, clip = false),
+                    enter =
+                        motion.popEnter() +
+                            expandHorizontally(motion.fastSpatial(), expandFrom = Alignment.Start, clip = false),
+                    exit =
+                        motion.fadeExit() +
+                            shrinkHorizontally(motion.fastSpatial(), shrinkTowards = Alignment.Start, clip = false),
                 ) {
-                    ReactionChip(entry.item, onClick = onChipClick?.let { click -> { click(entry.item) } }, ringColor = ringColor)
+                    ReactionChip(
+                        entry.item,
+                        onClick = onChipClick?.let { click -> { click(entry.item) } },
+                        ringColor = ringColor,
+                    )
                 }
             }
         }
         if (overflow) {
-            ReactionOverflowChip(items.size - shown.size, onClick = onOverflowClick.takeIf { onChipClick != null }, ringColor = ringColor)
+            ReactionOverflowChip(
+                items.size - shown.size,
+                onClick = onOverflowClick.takeIf { onChipClick != null },
+                ringColor = ringColor,
+            )
         }
     }
 }
@@ -232,17 +246,20 @@ private class ChipRowTracker {
 
     fun update(shown: List<ReactionChipItem>): List<ChipEntry> {
         val old = entries.associateBy { it.item.key }
-        val next = shown.mapTo(ArrayList()) { item ->
-            val previous = old[item.key]
-            val state = previous?.state?.takeIf { it.targetState }
-                ?: MutableTransitionState(first).apply { targetState = true }
-            ChipEntry(item, state)
-        }
+        val next =
+            shown.mapTo(ArrayList()) { item ->
+                val previous = old[item.key]
+                val state =
+                    previous?.state?.takeIf { it.targetState }
+                        ?: MutableTransitionState(first).apply { targetState = true }
+                ChipEntry(item, state)
+            }
         val shownKeys = shown.mapTo(HashSet()) { it.key }
         entries.forEachIndexed { index, entry ->
             val gone = entry.item.key !in shownKeys
             val finished = !entry.state.currentState && !entry.state.targetState && entry.state.isIdle
-            if (gone && !finished) next.add(index.coerceAtMost(next.size), ChipEntry(entry.item, entry.state, exiting = true))
+            if (gone && !finished)
+                next.add(index.coerceAtMost(next.size), ChipEntry(entry.item, entry.state, exiting = true))
         }
         first = false
         entries = next

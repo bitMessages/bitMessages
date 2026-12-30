@@ -16,7 +16,9 @@ import platform.UIKit.UIAccessibilityVoiceOverStatusDidChangeNotification
 /** VoiceOver; observed so turning it on or off applies at once. */
 @Composable
 internal actual fun rememberScreenReaderOn(): Boolean =
-    rememberAccessibilityFlag(UIAccessibilityVoiceOverStatusDidChangeNotification) { UIAccessibilityIsVoiceOverRunning() }
+    rememberAccessibilityFlag(UIAccessibilityVoiceOverStatusDidChangeNotification) {
+        UIAccessibilityIsVoiceOverRunning()
+    }
 
 /** Settings > Accessibility > Display & Text Size > Reduce Transparency. */
 @Composable

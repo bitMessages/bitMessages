@@ -33,6 +33,11 @@ import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.domain.wipe.WipeService
 import com.yet1other.bit.domain.wipe.WipeState
 import com.yet1other.bit.domain.wipe.WipeStep
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -46,11 +51,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNull
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class RootStoreTest {
@@ -101,12 +101,13 @@ class RootStoreTest {
         settings.theme.value = ThemeMode.Dark
         appearance.appearance.value = Appearance(pureBlack = true)
 
-        val expected = RootStore.State(
-            identity = ready,
-            wipe = WipeState.Erasing(WipeStep.Keys),
-            theme = ThemeMode.Dark,
-            appearance = Appearance(pureBlack = true),
-        )
+        val expected =
+            RootStore.State(
+                identity = ready,
+                wipe = WipeState.Erasing(WipeStep.Keys),
+                theme = ThemeMode.Dark,
+                appearance = Appearance(pureBlack = true),
+            )
         assertEquals(expected, store.state)
     }
 
@@ -242,44 +243,69 @@ class RootStoreTest {
 
     private class FakeIdentity : IdentityRepository {
         override val state = MutableStateFlow<IdentityState>(IdentityState.Loading)
+
         override suspend fun prepare(): IdentityKeysView? = null
+
         override suspend fun finish(nickname: String, avatar: Avatar?) = true
+
         override suspend fun rename(nickname: String) = true
+
         override suspend fun setAvatar(avatar: Avatar) = true
     }
 
     private class FakeWipe : WipeService {
         override val state = MutableStateFlow<WipeState>(WipeState.Idle)
+
         override fun holdStarted() = Unit
+
         override fun holdReleased() = Unit
+
         override fun countdownStarted() = Unit
+
         override fun countdownCancelled() = Unit
     }
 
     private class FakeSettings : SettingsRepository {
         override val theme = MutableStateFlow(ThemeMode.System)
+
         override suspend fun setTheme(mode: ThemeMode) = Unit
+
         override val readReceipts = MutableStateFlow(true)
+
         override suspend fun setReadReceipts(on: Boolean) = Unit
+
         override val typingIndicator = MutableStateFlow(true)
+
         override suspend fun setTypingIndicator(on: Boolean) = Unit
+
         override val liveHistory = MutableStateFlow(LiveHistory.ClearOnLeave)
+
         override suspend fun setLiveHistory(history: LiveHistory) = Unit
+
         override val meshOn = MutableStateFlow(true)
+
         override suspend fun setMeshOn(on: Boolean) = Unit
+
         override val backgroundMesh = MutableStateFlow(true)
+
         override suspend fun setBackgroundMesh(on: Boolean) {
             backgroundMesh.value = on
         }
+
         override val about = AboutInfo("1.0", 1)
     }
 
     private class FakeAppearance : AppearanceRepository {
         override val appearance = MutableStateFlow(Appearance())
+
         override suspend fun setPalette(palette: ColorPalette) = Unit
+
         override suspend fun setWallpaperColors(on: Boolean) = Unit
+
         override suspend fun setPureBlack(on: Boolean) = Unit
+
         override suspend fun setMessageTextSize(size: MessageTextSize) = Unit
+
         override suspend fun setChatBackground(background: ChatBackground) = Unit
     }
 
@@ -297,22 +323,42 @@ class RootStoreTest {
             if (full) throw NotStoredException(IllegalStateException())
             emit(
                 when (id.value) {
-                    1L, 2L -> ChatHeader(id, ChatKind.Private("3F2A"), nearby = false)
-                    3L -> ChatHeader(id, ChatKind.Group, nearby = false, group = GroupSummary("Camp B", 1, 0, 0, GroupMembership.Invited, avatar = Avatar.Letter(3)))
+                    1L,
+                    2L -> ChatHeader(id, ChatKind.Private("3F2A"), nearby = false)
+                    3L ->
+                        ChatHeader(
+                            id,
+                            ChatKind.Group,
+                            nearby = false,
+                            group = GroupSummary("Camp B", 1, 0, 0, GroupMembership.Invited, avatar = Avatar.Letter(3)),
+                        )
                     else -> null
                 },
             )
         }
+
         override fun chats(): Flow<List<ChatSummary>> = flowOf(emptyList())
+
         override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = null
-        override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?): SendResult = SendResult.NoSuchChat
+
+        override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?): SendResult =
+            SendResult.NoSuchChat
+
         override suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>): SetReactionsResult =
             SetReactionsResult.NoSuchMessage
-        override suspend fun deleteMessages(chat: ChatId, keys: List<MessageKey>, forEveryone: Boolean): DeleteMessagesResult =
-            DeleteMessagesResult.Committed(0)
+
+        override suspend fun deleteMessages(
+            chat: ChatId,
+            keys: List<MessageKey>,
+            forEveryone: Boolean,
+        ): DeleteMessagesResult = DeleteMessagesResult.Committed(0)
+
         override suspend fun setTyping(chat: ChatId, typing: Boolean) = Unit
+
         override suspend fun setPinned(chats: Set<ChatId>, on: Boolean) = Unit
+
         override suspend fun setArchived(chats: Set<ChatId>, on: Boolean) = Unit
+
         override suspend fun setMuted(chats: Set<ChatId>, on: Boolean) = Unit
     }
 }

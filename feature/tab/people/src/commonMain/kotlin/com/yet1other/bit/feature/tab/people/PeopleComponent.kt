@@ -9,12 +9,12 @@ import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 
 /**
- * C6 People: the search bar, the My QR code / Scan QR code button group and the people in sections (In this area
- * now, Favorites, Verified, Recently seen; each peer in one section only, moved after a 10 s delay). A row opens the
- * peer's profile ([Output.OpenProfile]); "Message" there opens the chat.
+ * C6 People: the search bar, the My QR code / Scan QR code button group and the people in sections (In this area now,
+ * Favorites, Verified, Recently seen; each peer in one section only, moved after a 10 s delay). A row opens the peer's
+ * profile ([Output.OpenProfile]); "Message" there opens the chat.
  *
- * The Default has In this area now and Recently seen. Its search, the QR buttons, Favorites, Verified and hops come later.
- * [PreviewPeopleComponent] draws the design.
+ * The Default has In this area now and Recently seen. Its search, the QR buttons, Favorites, Verified and hops come
+ * later. [PreviewPeopleComponent] draws the design.
  */
 interface PeopleComponent {
     val model: Value<Model>
@@ -72,6 +72,7 @@ interface PeopleComponent {
     /** "Nearby", "Via 2 hops", "Seen 14:32"; the avatar has the radar badge unless [Seen] or [Blocked]. */
     sealed interface Reach {
         data object Nearby : Reach
+
         data class ViaHops(val hops: Int) : Reach
 
         /** Not reachable now. [at] is null when the time is not known ("Not nearby"). */
@@ -84,7 +85,9 @@ interface PeopleComponent {
     /** The clock today, the weekday this week, else the date. */
     sealed interface Time {
         data class Today(val clock: String) : Time
+
         data class ThisWeek(val day: DayOfWeek) : Time
+
         data class Earlier(val date: LocalDate) : Time
     }
 

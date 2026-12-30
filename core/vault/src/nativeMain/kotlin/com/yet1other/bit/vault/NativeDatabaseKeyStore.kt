@@ -35,11 +35,12 @@ import platform.Security.kSecMatchLimitAll
 import platform.Security.kSecReturnAttributes
 
 /** One per process, as [nativeSecretStore]. */
-fun nativeDatabaseKeyStore(random: RandomBytes): DatabaseKeyStore = DefaultDatabaseKeyStore(
-    KSafe(fileName = DefaultDatabaseKeyStore.FILE),
-    KeychainKeys(DefaultDatabaseKeyStore.FILE),
-    random,
-)
+fun nativeDatabaseKeyStore(random: RandomBytes): DatabaseKeyStore =
+    DefaultDatabaseKeyStore(
+        KSafe(fileName = DefaultDatabaseKeyStore.FILE),
+        KeychainKeys(DefaultDatabaseKeyStore.FILE),
+        random,
+    )
 
 internal class KeychainKeys(private val file: String) : PlatformKeys {
     /** Null: a simulator where KSafe keeps its keys in a file, which nobody deletes behind its back. */
@@ -63,7 +64,8 @@ internal fun destroyKeychainKeys(prefix: String): Boolean {
 internal fun keychainAccounts(prefix: String): List<String>? {
     var accounts = emptyList<String>()
     val status = listKeychain { accounts = it }
-    // On a simulator an unsigned app may not use the Keychain; KSafe keeps its keys in a file there, and clears that itself.
+    // On a simulator an unsigned app may not use the Keychain; KSafe keeps its keys in a file there, and clears that
+    // itself.
     if (onSimulator && status == errSecMissingEntitlement) return null
     check(status == errSecSuccess || status == errSecItemNotFound) { "Keychain error $status" }
     return accounts.filter { it.startsWith(prefix) }
@@ -88,13 +90,14 @@ internal fun listKeychain(found: (List<String>) -> Unit): Int = autoreleasepool 
 internal fun deleteFromKeychain(account: String): Int = withDeleteQuery(account) { SecItemDelete(it) }
 
 @OptIn(ExperimentalForeignApi::class)
-internal fun <T> withListQuery(call: (CFDictionaryRef?) -> T): T = withQuery(
-    {
-        CFDictionarySetValue(it, kSecReturnAttributes, kCFBooleanTrue)
-        CFDictionarySetValue(it, kSecMatchLimit, kSecMatchLimitAll)
-    },
-    call,
-)
+internal fun <T> withListQuery(call: (CFDictionaryRef?) -> T): T =
+    withQuery(
+        {
+            CFDictionarySetValue(it, kSecReturnAttributes, kCFBooleanTrue)
+            CFDictionarySetValue(it, kSecMatchLimit, kSecMatchLimitAll)
+        },
+        call,
+    )
 
 @OptIn(ExperimentalForeignApi::class)
 internal fun <T> withDeleteQuery(account: String, call: (CFDictionaryRef?) -> T): T {
@@ -107,13 +110,14 @@ internal fun <T> withDeleteQuery(account: String, call: (CFDictionaryRef?) -> T)
 }
 
 /**
- * A Core Foundation dictionary filled by hand, not a Kotlin map: a Boolean of a map crosses as an NSNumber, and the Keychain answers a flag that is
- * no CFBoolean with errSecParam. The dictionary retains what is put in.
+ * A Core Foundation dictionary filled by hand, not a Kotlin map: a Boolean of a map crosses as an NSNumber, and the
+ * Keychain answers a flag that is no CFBoolean with errSecParam. The dictionary retains what is put in.
  */
 @OptIn(ExperimentalForeignApi::class)
 private fun <T> withQuery(more: (CFMutableDictionaryRef?) -> Unit, call: (CFDictionaryRef?) -> T): T {
     val service = CFBridgingRetain(KSAFE_SERVICE)
-    val query = CFDictionaryCreateMutable(null, 0, kCFTypeDictionaryKeyCallBacks.ptr, kCFTypeDictionaryValueCallBacks.ptr)
+    val query =
+        CFDictionaryCreateMutable(null, 0, kCFTypeDictionaryKeyCallBacks.ptr, kCFTypeDictionaryValueCallBacks.ptr)
     return try {
         CFDictionarySetValue(query, kSecClass, kSecClassGenericPassword)
         CFDictionarySetValue(query, kSecAttrService, service)

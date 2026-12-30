@@ -44,12 +44,19 @@ internal interface SettingsStore : Store<SettingsStore.Intent, SettingsStore.Sta
 
     sealed interface Msg {
         data class IdentityLoaded(val identity: MyIdentity?) : Msg
+
         data class AreaLoaded(val area: LiveArea) : Msg
+
         data class BluetoothRead(val permission: BluetoothPermission) : Msg
+
         data class ArchivedLoaded(val count: Int) : Msg
+
         data class BlockedLoaded(val count: Int) : Msg
+
         data class ThemeLoaded(val theme: ThemeMode) : Msg
+
         data class NotificationPermissionRead(val allowed: Boolean) : Msg
+
         data class NotifyMessagesLoaded(val on: Boolean) : Msg
     }
 }

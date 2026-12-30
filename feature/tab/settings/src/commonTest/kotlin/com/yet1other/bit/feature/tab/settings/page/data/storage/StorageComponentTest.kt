@@ -17,15 +17,6 @@ import com.yet1other.bit.feature.tab.settings.page.data.storage.StorageComponent
 import com.yet1other.bit.feature.tab.settings.page.data.storage.StorageComponent.Notice
 import com.yet1other.bit.feature.tab.settings.page.data.storage.StorageComponent.Usage
 import com.yet1other.bit.feature.tab.settings.page.data.storage.store.StorageStoreFactory
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -35,26 +26,43 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class StorageComponentTest {
-    private val storage = FakeStorage(
-        StoredKind.Saved to StoredAmount(47, 47),
-        StoredKind.Files to StoredAmount(39, 0),
-        StoredKind.Photos to StoredAmount(201, 200),
-    )
+    private val storage =
+        FakeStorage(
+            StoredKind.Saved to StoredAmount(47, 47),
+            StoredKind.Files to StoredAmount(39, 0),
+            StoredKind.Photos to StoredAmount(201, 200),
+        )
     private val chats = FakeChats(chatWith(1, "Sam"))
     private val outputs = mutableListOf<StorageComponent.Output>()
     private val notices = mutableListOf<Notice>()
 
     private fun page(): StorageComponent {
         val lifecycle = LifecycleRegistry().apply { resume() }
-        return DefaultStorageComponentFactory(StorageStoreFactory(DefaultStoreFactory(), storage, chats))(DefaultComponentContext(lifecycle)) { outputs += it }
+        return DefaultStorageComponentFactory(StorageStoreFactory(DefaultStoreFactory(), storage, chats))(
+                DefaultComponentContext(lifecycle),
+            ) {
+                outputs += it
+            }
             .also { page -> page.notices.onEach { notices += it }.launchIn(TestScope(UnconfinedTestDispatcher())) }
     }
 
-    private val StorageComponent.usage: Usage get() = assertNotNull(model.value.usage)
-    private val StorageComponent.ticked: Set<StoredKind> get() = usage.kinds.filter { it.ticked }.mapTo(HashSet()) { it.kind }
+    private val StorageComponent.usage: Usage
+        get() = assertNotNull(model.value.usage)
+
+    private val StorageComponent.ticked: Set<StoredKind>
+        get() = usage.kinds.filter { it.ticked }.mapTo(HashSet()) { it.kind }
 
     @BeforeTest
     fun setUp() {
@@ -72,7 +80,11 @@ class StorageComponentTest {
     fun savedMessagesAreNotTickedAndTheButtonCountsOnlyWhatCanGo() {
         val page = page()
 
-        assertEquals(listOf(StoredKind.Photos, StoredKind.Files, StoredKind.Saved), page.usage.kinds.map { it.kind }, "the kinds in their order")
+        assertEquals(
+            listOf(StoredKind.Photos, StoredKind.Files, StoredKind.Saved),
+            page.usage.kinds.map { it.kind },
+            "the kinds in their order",
+        )
         assertEquals(setOf(StoredKind.Photos), page.ticked, "of the files nothing can go")
         assertEquals(200, page.usage.clearable)
         assertEquals(387, page.usage.total)
@@ -150,7 +162,8 @@ class StorageComponentTest {
     /** The first part is gone for good, so "nothing" would not be true. */
     @Test
     fun theNoticeSaysWhatWentAndWhetherAllOfItDid() {
-        for ((refusedAfter, notice) in listOf(null to Notice.Cleared(200), 12L to Notice.Partly(12), 0L to Notice.NotCleared)) {
+        for ((refusedAfter, notice) in
+            listOf(null to Notice.Cleared(200), 12L to Notice.Partly(12), 0L to Notice.NotCleared)) {
             notices.clear()
             storage.refusedAfter = refusedAfter
             storage.usage = storage.usage.copy(kinds = mapOf(StoredKind.Photos to StoredAmount(200, 200)))
@@ -193,7 +206,10 @@ class StorageComponentTest {
 
     @Test
     fun theLargestChatsHaveTheirNamesAndOneThatIsGoneIsLeftOut() {
-        storage.usage = storage.usage.copy(largest = listOf(ChatAmount(ChatId(9), 100, 1, 0, 0), ChatAmount(ChatId(1), 90, 61, 40, 0)))
+        storage.usage =
+            storage.usage.copy(
+                largest = listOf(ChatAmount(ChatId(9), 100, 1, 0, 0), ChatAmount(ChatId(1), 90, 61, 40, 0)),
+            )
         val page = page()
 
         val chat = page.usage.chats.single()

@@ -26,8 +26,12 @@ class AvatarNamesTest {
 
     private fun names(folder: String, array: String): List<String> {
         val file = File("src/commonMain/composeResources/$folder/strings_avatar.xml")
-        val arrays = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file).getElementsByTagName("string-array")
-        val element = (0 until arrays.length).map { arrays.item(it) }.single { it.attributes.getNamedItem("name").nodeValue == array }
+        val arrays =
+            DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file).getElementsByTagName("string-array")
+        val element =
+            (0 until arrays.length)
+                .map { arrays.item(it) }
+                .single { it.attributes.getNamedItem("name").nodeValue == array }
         val children = (0 until element.childNodes.length).map { element.childNodes.item(it) }
         return children.filter { it.nodeName == "item" }.map { it.textContent }
     }

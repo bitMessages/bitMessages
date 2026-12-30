@@ -4,7 +4,9 @@ import com.arkivanov.mvikotlin.core.store.Store
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.MessageDetails
 
-/** One message of a chat, followed as it changes (its status moves on while the sheet is open), with its stored times. */
+/**
+ * One message of a chat, followed as it changes (its status moves on while the sheet is open), with its stored times.
+ */
 internal interface MessageInfoStore : Store<Nothing, MessageInfoStore.State, Nothing> {
 
     /**

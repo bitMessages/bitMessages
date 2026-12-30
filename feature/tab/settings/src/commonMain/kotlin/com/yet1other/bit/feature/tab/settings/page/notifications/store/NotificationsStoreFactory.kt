@@ -34,17 +34,25 @@ internal class NotificationsStoreFactory(
 
     private inner class ExecutorImpl :
         CoroutineExecutor<
-            NotificationsStore.Intent, NotificationsStore.Action, NotificationsStore.State, NotificationsStore.Msg, NotificationsStore.Label,
-            >() {
+            NotificationsStore.Intent,
+            NotificationsStore.Action,
+            NotificationsStore.State,
+            NotificationsStore.Msg,
+            NotificationsStore.Label,
+        >() {
 
         override fun executeAction(action: NotificationsStore.Action) {
             when (action) {
                 NotificationsStore.Action.Observe -> {
                     scope.launch { access.permission.collect { dispatch(NotificationsStore.Msg.PermissionRead(it)) } }
                     scope.launch { settings.messages.collect { dispatch(NotificationsStore.Msg.MessagesLoaded(it)) } }
-                    scope.launch { chats.mutedChats().collect { dispatch(NotificationsStore.Msg.MutedLoaded(it.size)) } }
                     scope.launch {
-                        settings.textOnLockScreen.collect { dispatch(NotificationsStore.Msg.TextOnLockScreenLoaded(it)) }
+                        chats.mutedChats().collect { dispatch(NotificationsStore.Msg.MutedLoaded(it.size)) }
+                    }
+                    scope.launch {
+                        settings.textOnLockScreen.collect {
+                            dispatch(NotificationsStore.Msg.TextOnLockScreenLoaded(it))
+                        }
                     }
                 }
             }
@@ -55,7 +63,8 @@ internal class NotificationsStoreFactory(
             when (intent) {
                 NotificationsStore.Intent.Allow -> scope.launch { allow(state.permission) }
                 NotificationsStore.Intent.ToggleMessages -> save { settings.setMessages(!state.messages) }
-                NotificationsStore.Intent.ToggleTextOnLockScreen -> save { settings.setTextOnLockScreen(!state.textOnLockScreen) }
+                NotificationsStore.Intent.ToggleTextOnLockScreen ->
+                    save { settings.setTextOnLockScreen(!state.textOnLockScreen) }
             }
         }
 

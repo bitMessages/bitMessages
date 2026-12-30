@@ -32,25 +32,31 @@ import com.yet1other.bit.ui.common.peerNameText
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
-/** "Leave Camp B?" (ADR-061), or "Delete the chat Camp B?" for somebody who was removed. Nothing is drawn until the group is read. */
+/**
+ * "Leave Camp B?" (ADR-061), or "Delete the chat Camp B?" for somebody who was removed. Nothing is drawn until the
+ * group is read.
+ */
 @Composable
 internal fun LeaveGroupDialog(component: LeaveGroupComponent) {
     val model by component.model.subscribeAsState()
     val name = "\u2068${model.name ?: return}\u2069"
     ConfirmDialog(
-        title = stringResource(if (model.removed) Res.string.groups_delete_title else Res.string.groups_leave_title, name),
-        text = stringResource(
-            when {
-                model.removed -> Res.string.groups_delete_body
-                model.yours -> Res.string.groups_leave_yours_body
-                model.creator == null -> Res.string.groups_leave_for_good_body
-                else -> Res.string.groups_leave_body
-            },
-            // Only the last one names them.
-            model.creator?.let { peerNameText(it) }.orEmpty(),
-        ),
+        title =
+            stringResource(if (model.removed) Res.string.groups_delete_title else Res.string.groups_leave_title, name),
+        text =
+            stringResource(
+                when {
+                    model.removed -> Res.string.groups_delete_body
+                    model.yours -> Res.string.groups_leave_yours_body
+                    model.creator == null -> Res.string.groups_leave_for_good_body
+                    else -> Res.string.groups_leave_body
+                },
+                // Only the last one names them.
+                model.creator?.let { peerNameText(it) }.orEmpty(),
+            ),
         icon = painterResource(if (model.removed) Res.drawable.ic_delete else Res.drawable.ic_logout),
-        confirmLabel = stringResource(if (model.removed) Res.string.groups_delete_confirm else Res.string.groups_leave_confirm),
+        confirmLabel =
+            stringResource(if (model.removed) Res.string.groups_delete_confirm else Res.string.groups_leave_confirm),
         onConfirm = component::onLeaveClicked,
         onDismissRequest = component::onCancelClicked,
         destructive = true,
@@ -77,5 +83,7 @@ private fun LeaveGroupLightPreview() {
 @Preview
 @Composable
 private fun LeaveYourGroupDarkPreview() {
-    AppTheme(darkTheme = true) { LeaveGroupDialog(PreviewLeaveGroupComponent(LeaveGroupComponent.Model("Camp B", yours = true))) }
+    AppTheme(darkTheme = true) {
+        LeaveGroupDialog(PreviewLeaveGroupComponent(LeaveGroupComponent.Model("Camp B", yours = true)))
+    }
 }

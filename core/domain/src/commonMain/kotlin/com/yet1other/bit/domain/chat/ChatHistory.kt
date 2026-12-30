@@ -1,14 +1,17 @@
 package com.yet1other.bit.domain.chat
 
-import kotlinx.coroutines.flow.Flow
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.Flow
 
 /**
- * The messages of a chat as an open chat reads them: a window around a place, never the whole chat. Works for every kind
- * of chat.
+ * The messages of a chat as an open chat reads them: a window around a place, never the whole chat. Works for every
+ * kind of chat.
  */
 interface ChatHistoryRepository {
-    /** One per open chat. Holds nothing until [ChatHistory.window] is collected. A [start] message that is gone opens the end. */
+    /**
+     * One per open chat. Holds nothing until [ChatHistory.window] is collected. A [start] message that is gone opens
+     * the end.
+     */
     fun history(chat: ChatId, start: HistoryPlace): ChatHistory
 
     /** One message, wherever it is: message info, who reacted, the quoted one. Null once it is gone. */
@@ -19,15 +22,16 @@ interface ChatHistoryRepository {
 
     /**
      * The messages of [chat] whose text holds [query], ignoring case, in display order: all of them, also out of the
-     * window. A message without a text is never one, a blank [query] finds nothing. Emits again when the answer changes. It reads every
-     * text of the chat, so wait until the user pauses, and stop collecting an old query.
+     * window. A message without a text is never one, a blank [query] finds nothing. Emits again when the answer
+     * changes. It reads every text of the chat, so wait until the user pauses, and stop collecting an old query.
      */
     fun search(chat: ChatId, query: String): Flow<List<MessageKey>>
 
     /**
-     * The peer's messages of [chat] up to and with [upTo], in display order, were on the screen: the unread count falls by
-     * those of them that were unread, and with read receipts on the peer gets a receipt for them, at most one a second. Never
-     * moves back; [upTo] that is gone or yours changes nothing. Cheap to repeat. The Live area counts nothing as unread.
+     * The peer's messages of [chat] up to and with [upTo], in display order, were on the screen: the unread count falls
+     * by those of them that were unread, and with read receipts on the peer gets a receipt for them, at most one a
+     * second. Never moves back; [upTo] that is gone or yours changes nothing. Cheap to repeat. The Live area counts
+     * nothing as unread.
      */
     suspend fun markRead(chat: ChatId, upTo: MessageKey)
 
@@ -37,9 +41,9 @@ interface ChatHistoryRepository {
 
 interface ChatHistory {
     /**
-     * The window; emits again after every change in it, after a move, and when [HistoryWindow.unreadNow]
-     * changes. A change in the window (a tick, a reaction, a part of a voice note) never moves it. While it reaches the end of the chat it grows
-     * with new messages, and drops the oldest ones past the limit. Collected once.
+     * The window; emits again after every change in it, after a move, and when [HistoryWindow.unreadNow] changes. A
+     * change in the window (a tick, a reaction, a part of a voice note) never moves it. While it reaches the end of the
+     * chat it grows with new messages, and drops the oldest ones past the limit. Collected once.
      */
     val window: Flow<HistoryWindow>
 
@@ -47,8 +51,9 @@ interface ChatHistory {
     suspend fun goTo(place: HistoryPlace): GoTo
 
     /**
-     * The user came near the first, or the last, entry of the window. Nothing at the end of the chat. Cheap to repeat. A full
-     * window drops entries at the other end; after [loadOlder] it keeps its first ones, also when new messages come.
+     * The user came near the first, or the last, entry of the window. Nothing at the end of the chat. Cheap to repeat.
+     * A full window drops entries at the other end; after [loadOlder] it keeps its first ones, also when new messages
+     * come.
      */
     fun loadOlder()
 
@@ -85,9 +90,9 @@ sealed interface HistoryPlace {
  *
  * [at]: the entry the last move was for, null for the end of the chat; the list goes there when [move] changed, and
  * stays where it is when only the rest did. [hasOlder], [hasNewer]: the chat goes on past the window; the button down
- * needs [hasNewer]. [unread]: what was unread when the chat opened, never changed after:
- * the line "N new messages" stands before it. Null: nothing was. [unreadNow]: how many messages of the peer in the whole chat are unread now,
- * in the window or not; 0 in Saved messages and the Live area.
+ * needs [hasNewer]. [unread]: what was unread when the chat opened, never changed after: the line "N new messages"
+ * stands before it. Null: nothing was. [unreadNow]: how many messages of the peer in the whole chat are unread now, in
+ * the window or not; 0 in Saved messages and the Live area.
  */
 data class HistoryWindow(
     val entries: List<ChatEntry>,

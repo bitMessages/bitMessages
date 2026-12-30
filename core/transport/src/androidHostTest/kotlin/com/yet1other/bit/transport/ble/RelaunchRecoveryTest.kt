@@ -24,6 +24,11 @@ import dev.bluefalcon.peripheral.GattCharacteristicId
 import dev.bluefalcon.peripheral.GattCharacteristicWriteRequest
 import dev.bluefalcon.peripheral.GattServiceId
 import dev.bluefalcon.peripheral.PeripheralManagerState
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -35,15 +40,10 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
-import kotlin.test.assertTrue
 
 /**
- * The relaunch of the V1 K runs (device results 2026-12-08), on BlueFalconRadio over a Blue Falcon 3.8.1 model.
- * The other phone's app is killed and started again 10 s later; it keeps its Bluetooth address.
+ * The relaunch of the V1 K runs (device results 2026-12-08), on BlueFalconRadio over a Blue Falcon 3.8.1 model. The
+ * other phone's app is killed and started again 10 s later; it keeps its Bluetooth address.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class RelaunchRecoveryTest {
@@ -164,8 +164,15 @@ class RelaunchRecoveryTest {
         advanceTimeBy(1_000)
 
         val ref = RadioDeviceRef.Session(ADDRESS)
-        val own = pixel.radioEvents.filter { (it is RadioEvent.Disconnected && it.ref == ref) || (it is RadioEvent.PeripheralReady && it.ref == ref) }
-        assertEquals(listOf("ready", "gone", "ready"), own.map { if (it is RadioEvent.Disconnected) "gone" else "ready" }, "$own")
+        val own =
+            pixel.radioEvents.filter {
+                (it is RadioEvent.Disconnected && it.ref == ref) || (it is RadioEvent.PeripheralReady && it.ref == ref)
+            }
+        assertEquals(
+            listOf("ready", "gone", "ready"),
+            own.map { if (it is RadioEvent.Disconnected) "gone" else "ready" },
+            "$own",
+        )
         assertTrue(gotHello(second), "the new session got no LINK_HELLO")
         assertEquals(1, pixel.links.links.value.size)
     }
@@ -194,7 +201,10 @@ class RelaunchRecoveryTest {
         assertTrue(second.received.size > 1, "nothing after the LINK_HELLO: ${second.received.size}")
         val ref = RadioDeviceRef.Session(ADDRESS)
         val last = pixel.radioEvents.indexOfLast { it is RadioEvent.PeripheralReady && it.ref == ref }
-        assertTrue(pixel.radioEvents.drop(last).none { it is RadioEvent.Disconnected && it.ref == ref }, "${pixel.radioEvents}")
+        assertTrue(
+            pixel.radioEvents.drop(last).none { it is RadioEvent.Disconnected && it.ref == ref },
+            "${pixel.radioEvents}",
+        )
         assertEquals(unexpectedBefore, pixel.links.state.value.unexpectedEvents)
     }
 
@@ -427,7 +437,11 @@ class RelaunchRecoveryTest {
 
         // Before: the cancelled notify returned Failed, the dropped writer offered Disconnected for the session,
         // and that ended the reopened link.
-        val reopened = assertNotNull(pixel.links.links.value.keys.singleOrNull(), "no link 1 s after the reopen: ${pixel.radioEvents}")
+        val reopened =
+            assertNotNull(
+                pixel.links.links.value.keys.singleOrNull(),
+                "no link 1 s after the reopen: ${pixel.radioEvents}",
+            )
         assertTrue(reopened != first)
         assertTrue(session.connected)
     }
@@ -444,9 +458,12 @@ class RelaunchRecoveryTest {
         advanceTimeBy(50) // our write is in flight
 
         val tx = FakeCharacteristic(GattProfile.TX) { null }
-        suspend fun peerSends(frame: ByteArray) = Segments.split(Channel.Control, frame, 182, 0).forEach {
-            pixel.engine.characteristicNotifications.emit(CharacteristicNotification(FakeDevice(FakeEngine.REMOTE), tx, it))
-        }
+        suspend fun peerSends(frame: ByteArray) =
+            Segments.split(Channel.Control, frame, 182, 0).forEach {
+                pixel.engine.characteristicNotifications.emit(
+                    CharacteristicNotification(FakeDevice(FakeEngine.REMOTE), tx, it),
+                )
+            }
         peerSends(ControlFrame.encode(hello(IPHONE, nonce = 8)))
         advanceTimeBy(50)
         peerSends(ControlFrame.encode(ControlFrame.KeepAlive))
@@ -532,7 +549,11 @@ class RelaunchRecoveryTest {
         // Before: the hang-up dropped our entry and its watch, so the late subscription went unseen and the central
         // waited out its hello timeout.
         val ref = RadioDeviceRef.Session(ADDRESS)
-        assertEquals(2, pixel.radioEvents.count { it is RadioEvent.PeripheralReady && it.ref == ref }, "${pixel.radioEvents}")
+        assertEquals(
+            2,
+            pixel.radioEvents.count { it is RadioEvent.PeripheralReady && it.ref == ref },
+            "${pixel.radioEvents}",
+        )
         assertTrue(gotHello(session), "no LINK_HELLO after the subscription")
     }
 
@@ -555,10 +576,18 @@ class RelaunchRecoveryTest {
 
         // Before: disconnect(Session) dropped our entry and its watch, so the new subscription went unseen.
         val ref = RadioDeviceRef.Session(ADDRESS)
-        assertEquals(2, pixel.radioEvents.count { it is RadioEvent.PeripheralReady && it.ref == ref }, "${pixel.radioEvents}")
+        assertEquals(
+            2,
+            pixel.radioEvents.count { it is RadioEvent.PeripheralReady && it.ref == ref },
+            "${pixel.radioEvents}",
+        )
         val reassembler = SegmentReassembler()
         val frame = session.received.drop(before).firstNotNullOfOrNull { reassembler.add(it) }
-        assertTrue(frame != null && ControlFrame.decode(frame.bytes).let { it is Decoded.Ok && it.value is ControlFrame.Hello }, "no new LINK_HELLO")
+        assertTrue(
+            frame != null &&
+                ControlFrame.decode(frame.bytes).let { it is Decoded.Ok && it.value is ControlFrame.Hello },
+            "no new LINK_HELLO",
+        )
     }
 
     @Test
@@ -589,13 +618,17 @@ class RelaunchRecoveryTest {
     fun aNotificationOfNoCentralConnectionIsNotEmitted() = runTest {
         val phone = CentralPhone(this)
         val tx = FakeCharacteristic(GattProfile.TX) { null }
-        phone.engine.characteristicNotifications.emit(CharacteristicNotification(FakeDevice(FakeEngine.REMOTE), tx, byteArrayOf(1)))
+        phone.engine.characteristicNotifications.emit(
+            CharacteristicNotification(FakeDevice(FakeEngine.REMOTE), tx, byteArrayOf(1)),
+        )
         phone.engine.appRunning = true
         phone.radio.connect(RadioDeviceRef.Remote(FakeEngine.REMOTE))
         advanceTimeBy(2_000)
         phone.engine.killApp()
         advanceTimeBy(100)
-        phone.engine.characteristicNotifications.emit(CharacteristicNotification(FakeDevice(FakeEngine.REMOTE), tx, byteArrayOf(2)))
+        phone.engine.characteristicNotifications.emit(
+            CharacteristicNotification(FakeDevice(FakeEngine.REMOTE), tx, byteArrayOf(2)),
+        )
         advanceTimeBy(100)
 
         // The link manager would open a reader for it that nothing closes (a Silent every 45 s).
@@ -632,8 +665,12 @@ class RelaunchRecoveryTest {
         advanceTimeBy(5_000)
 
         // The link manager's reader is asynchronous, so only the radio's own order shows this.
-        val order = phone.events.map { it.second }.filter { it is RadioEvent.CentralReady || it is RadioEvent.SegmentReceived }
-        assertEquals(listOf("ready", "1", "2", "3"), order.map { if (it is RadioEvent.SegmentReceived) it.bytes.single().toString() else "ready" })
+        val order =
+            phone.events.map { it.second }.filter { it is RadioEvent.CentralReady || it is RadioEvent.SegmentReceived }
+        assertEquals(
+            listOf("ready", "1", "2", "3"),
+            order.map { if (it is RadioEvent.SegmentReceived) it.bytes.single().toString() else "ready" },
+        )
     }
 
     @Test
@@ -684,7 +721,11 @@ class RelaunchRecoveryTest {
         // Review R7: with Blue Falcon 3.8.2 the held hang-up answers only after 5 s; our side must not wait for it.
         val gone = assertNotNull(goneAt, "the old link stayed")
         assertTrue(gone - droppedAt <= 200, "the old link went ${gone - droppedAt} ms after the drop")
-        val at = assertNotNull(readyAt, "no link in 30 s after the drop: ${pixel.linkUps.count { it.phase == LinkUpPhase.GattReady }} attempts")
+        val at =
+            assertNotNull(
+                readyAt,
+                "no link in 30 s after the drop: ${pixel.linkUps.count { it.phase == LinkUpPhase.GattReady }} attempts",
+            )
         assertTrue(at - droppedAt < 2_000, "Ready ${at - droppedAt} ms after the drop")
         assertEquals(1, pixel.links.links.value.size, "the new link did not stay")
         assertTrue(session.connected)
@@ -755,11 +796,15 @@ class RelaunchRecoveryTest {
     }
 
     @Test
-    fun aLateHangUpAnswerLeavesTheNewLinkToTheSameDeviceAlone() = runTest { lateAnswerLeavesTheNewLinkAlone(stale = false) }
+    fun aLateHangUpAnswerLeavesTheNewLinkToTheSameDeviceAlone() = runTest {
+        lateAnswerLeavesTheNewLinkAlone(stale = false)
+    }
 
     /** The late answer AlreadyDisconnected (a stale Blue Falcon token) must not end the newer link either. */
     @Test
-    fun aLateStaleHangUpAnswerLeavesTheNewLinkToTheSameDeviceAlone() = runTest { lateAnswerLeavesTheNewLinkAlone(stale = true) }
+    fun aLateStaleHangUpAnswerLeavesTheNewLinkToTheSameDeviceAlone() = runTest {
+        lateAnswerLeavesTheNewLinkAlone(stale = true)
+    }
 
     private fun TestScope.lateAnswerLeavesTheNewLinkAlone(stale: Boolean) {
         val pixel = ServerPhone(this)
@@ -770,7 +815,9 @@ class RelaunchRecoveryTest {
 
         // The central reopens on the same connection before Blue Falcon's answer: its LINK_HELLO, then mesh frames.
         advanceTimeBy(500)
-        backgroundScope.launch { centralSends(pixel.server, session, Channel.Control, ControlFrame.encode(hello(IPHONE, 21))) }
+        backgroundScope.launch {
+            centralSends(pixel.server, session, Channel.Control, ControlFrame.encode(hello(IPHONE, 21)))
+        }
         sendingCentral(pixel.server, session, firstSeq = 1, answerHellos = false)
         advanceTimeBy(1_000)
         val link = pixel.links.links.value.keys.singleOrNull()
@@ -779,7 +826,9 @@ class RelaunchRecoveryTest {
 
         // Before: the late answer ended "the session's link", which by then was the new one.
         assertEquals(setOf(link), pixel.links.links.value.keys, "the new link did not survive the late answer")
-        val late = inbound.count { (at, frame) -> at > hungUpAt + 5_500 && frame.link == link && frame.channel == Channel.Mesh }
+        val late = inbound.count { (at, frame) ->
+            at > hungUpAt + 5_500 && frame.link == link && frame.channel == Channel.Mesh
+        }
         assertTrue(late > 0, "no mesh frame on the new link after the late answer")
         assertTrue(session.connected)
     }
@@ -790,7 +839,7 @@ class RelaunchRecoveryTest {
         val clock = MonotonicClock { currentTime }
         val engine = FakeEngine(backgroundScope, clock::nowMs).apply { peripherals.value = emptySet() }
         val radio = BlueFalconRadio(engine, server, backgroundScope, engineDiscoversOnConnect = true, clock = clock)
-        backgroundScope.launch { radio.events.collect { } }
+        backgroundScope.launch { radio.events.collect {} }
         runCurrent()
         radio.startAdvertising()
         advanceTimeBy(100)
@@ -861,7 +910,7 @@ class RelaunchRecoveryTest {
         val clock = MonotonicClock { currentTime }
         val engine = FakeEngine(backgroundScope, clock::nowMs).apply { peripherals.value = emptySet() }
         val radio = BlueFalconRadio(engine, server, backgroundScope, engineDiscoversOnConnect = true, clock = clock)
-        backgroundScope.launch { radio.events.collect { } }
+        backgroundScope.launch { radio.events.collect {} }
         runCurrent()
         radio.startAdvertising()
         advanceTimeBy(100)
@@ -928,7 +977,12 @@ class RelaunchRecoveryTest {
 
         assertEquals(1, server.stops, "a second restart ran for a lane the first one retired")
         assertTrue(recovered.open, "the recovered session was ended")
-        assertTrue(events.none { (at, e) -> at > recoveredAt && e is RadioEvent.Disconnected && e.ref == RadioDeviceRef.Session(ADDRESS) }, "$events")
+        assertTrue(
+            events.none { (at, e) ->
+                at > recoveredAt && e is RadioEvent.Disconnected && e.ref == RadioDeviceRef.Session(ADDRESS)
+            },
+            "$events",
+        )
     }
 
     @Test
@@ -942,7 +996,15 @@ class RelaunchRecoveryTest {
         connectAsCentral(pixel.server, session)
         for (segment in Segments.split(Channel.Mesh, ByteArray(40) { 9 }, 182, 1)) {
             pixel.server.requests.emit(
-                GattCharacteristicWriteRequest(session, GattServiceId(GattProfile.SERVICE), GattCharacteristicId(GattProfile.RX), 0, segment, false, null),
+                GattCharacteristicWriteRequest(
+                    session,
+                    GattServiceId(GattProfile.SERVICE),
+                    GattCharacteristicId(GattProfile.RX),
+                    0,
+                    segment,
+                    false,
+                    null,
+                ),
             )
         }
         advanceTimeBy(1_000)
@@ -1020,7 +1082,8 @@ class RelaunchRecoveryTest {
         val server = FakeServer()
         private val clock = MonotonicClock { test.currentTime }
         val engine = FakeEngine(test.backgroundScope, clock::nowMs).apply { peripherals.value = emptySet() }
-        val radio = BlueFalconRadio(engine, server, test.backgroundScope, engineDiscoversOnConnect = true, clock = clock)
+        val radio =
+            BlueFalconRadio(engine, server, test.backgroundScope, engineDiscoversOnConnect = true, clock = clock)
         private val random = RandomBytes { size -> ByteArray(size) { 0x40 } }
         val radioEvents = ArrayList<RadioEvent>()
         val links = DefaultLinkManager(PIXEL, Recording(radio, radioEvents), test.backgroundScope, clock, random)
@@ -1039,7 +1102,8 @@ class RelaunchRecoveryTest {
     private class CentralPhone(test: TestScope) {
         private val clock = MonotonicClock { test.currentTime }
         val engine = FakeEngine(test.backgroundScope, clock::nowMs)
-        val radio = BlueFalconRadio(engine, FakeServer(), test.backgroundScope, engineDiscoversOnConnect = true, clock = clock)
+        val radio =
+            BlueFalconRadio(engine, FakeServer(), test.backgroundScope, engineDiscoversOnConnect = true, clock = clock)
         val events = ArrayList<Pair<Long, RadioEvent>>()
 
         init {
@@ -1051,11 +1115,14 @@ class RelaunchRecoveryTest {
     /** Our phone as a central under a link manager; the remote app answers our LINK_HELLO with its own. */
     private class CentralLinkPhone(test: TestScope) {
         private val clock = MonotonicClock { test.currentTime }
-        val engine = FakeEngine(test.backgroundScope, clock::nowMs).apply {
-            val hello = ControlFrame.Hello(1, 1, IPHONE, ByteArray(ControlFrame.NONCE_SIZE) { 7 }, 0, Segments.MAX_FRAME)
-            remoteHello = Segments.split(Channel.Control, ControlFrame.encode(hello), 182, 0)
-        }
-        private val radio = BlueFalconRadio(engine, FakeServer(), test.backgroundScope, engineDiscoversOnConnect = true, clock = clock)
+        val engine =
+            FakeEngine(test.backgroundScope, clock::nowMs).apply {
+                val hello =
+                    ControlFrame.Hello(1, 1, IPHONE, ByteArray(ControlFrame.NONCE_SIZE) { 7 }, 0, Segments.MAX_FRAME)
+                remoteHello = Segments.split(Channel.Control, ControlFrame.encode(hello), 182, 0)
+            }
+        private val radio =
+            BlueFalconRadio(engine, FakeServer(), test.backgroundScope, engineDiscoversOnConnect = true, clock = clock)
         private val random = RandomBytes { size -> ByteArray(size) { 0x40 } }
         val links = DefaultLinkManager(PIXEL, radio, test.backgroundScope, clock, random)
 
@@ -1072,34 +1139,66 @@ class RelaunchRecoveryTest {
     }
 
     /** The other phone's central on [session]: it subscribes to `tx`, then writes its LINK_HELLO to `rx`. */
-    private suspend fun connectAsCentral(server: FakeServer, session: FakeServer.Session, nonce: Byte = 1, peer: PeerId = IPHONE, subscribe: Boolean = true) {
+    private suspend fun connectAsCentral(
+        server: FakeServer,
+        session: FakeServer.Session,
+        nonce: Byte = 1,
+        peer: PeerId = IPHONE,
+        subscribe: Boolean = true,
+    ) {
         delay(100)
         if (subscribe) session.subscriptions.value = setOf(txId)
         delay(30)
         val hello = ControlFrame.Hello(1, 1, peer, ByteArray(ControlFrame.NONCE_SIZE) { nonce }, 0, Segments.MAX_FRAME)
         for (segment in Segments.split(Channel.Control, ControlFrame.encode(hello), 182, 0)) {
             server.requests.emit(
-                GattCharacteristicWriteRequest(session, GattServiceId(GattProfile.SERVICE), GattCharacteristicId(GattProfile.RX), 0, segment, false, null),
+                GattCharacteristicWriteRequest(
+                    session,
+                    GattServiceId(GattProfile.SERVICE),
+                    GattCharacteristicId(GattProfile.RX),
+                    0,
+                    segment,
+                    false,
+                    null,
+                ),
             )
         }
     }
 
     /** The other phone's central on [session] writes [frame] to `rx` (one segment frames: sequence 0). */
-    private suspend fun centralSends(server: FakeServer, session: FakeServer.Session, channel: Channel, frame: ByteArray) {
+    private suspend fun centralSends(
+        server: FakeServer,
+        session: FakeServer.Session,
+        channel: Channel,
+        frame: ByteArray,
+    ) {
         for (segment in Segments.split(channel, frame, 182, 0)) {
             server.requests.emit(
-                GattCharacteristicWriteRequest(session, GattServiceId(GattProfile.SERVICE), GattCharacteristicId(GattProfile.RX), 0, segment, false, null),
+                GattCharacteristicWriteRequest(
+                    session,
+                    GattServiceId(GattProfile.SERVICE),
+                    GattCharacteristicId(GattProfile.RX),
+                    0,
+                    segment,
+                    false,
+                    null,
+                ),
             )
         }
     }
 
-    private fun hello(peer: PeerId, nonce: Byte) = ControlFrame.Hello(1, 1, peer, ByteArray(ControlFrame.NONCE_SIZE) { nonce }, 0, Segments.MAX_FRAME)
+    private fun hello(peer: PeerId, nonce: Byte) =
+        ControlFrame.Hello(1, 1, peer, ByteArray(ControlFrame.NONCE_SIZE) { nonce }, 0, Segments.MAX_FRAME)
 
     /**
-     * The relaunched app as a central, as the link machine drives it: connect from [ADDRESS], wait 5 s for a
-     * LINK_HELLO (hello timeout), hang up, back off 1 s, again. Returns when it got one (null: not yet).
+     * The relaunched app as a central, as the link machine drives it: connect from [ADDRESS], wait 5 s for a LINK_HELLO
+     * (hello timeout), hang up, back off 1 s, again. Returns when it got one (null: not yet).
      */
-    private fun TestScope.relaunchedCentral(server: FakeServer, address: String = ADDRESS, peer: PeerId = IPHONE): () -> Long? {
+    private fun TestScope.relaunchedCentral(
+        server: FakeServer,
+        address: String = ADDRESS,
+        peer: PeerId = IPHONE,
+    ): () -> Long? {
         var helloAt: Long? = null
         backgroundScope.launch {
             var attempt = 0
@@ -1120,11 +1219,16 @@ class RelaunchRecoveryTest {
     }
 
     /**
-     * The iPhone of V2 D6 as central on [session]: it believes its link is Ready and writes a mesh frame every
-     * 300 ms. A LINK_HELLO from us with a new nonce reopens its link (its reducer), and it answers with its own
-     * LINK_HELLO after the mesh frame of that round.
+     * The iPhone of V2 D6 as central on [session]: it believes its link is Ready and writes a mesh frame every 300 ms.
+     * A LINK_HELLO from us with a new nonce reopens its link (its reducer), and it answers with its own LINK_HELLO
+     * after the mesh frame of that round.
      */
-    private fun TestScope.sendingCentral(server: FakeServer, session: FakeServer.Session, firstSeq: Int = 0, answerHellos: Boolean = true) {
+    private fun TestScope.sendingCentral(
+        server: FakeServer,
+        session: FakeServer.Session,
+        firstSeq: Int = 0,
+        answerHellos: Boolean = true,
+    ) {
         backgroundScope.launch {
             var seq = firstSeq
             var answered = hellos(session)
@@ -1133,7 +1237,15 @@ class RelaunchRecoveryTest {
                 seq += segments.size
                 segments.forEach {
                     server.requests.emit(
-                        GattCharacteristicWriteRequest(session, GattServiceId(GattProfile.SERVICE), GattCharacteristicId(GattProfile.RX), 0, it, false, null),
+                        GattCharacteristicWriteRequest(
+                            session,
+                            GattServiceId(GattProfile.SERVICE),
+                            GattCharacteristicId(GattProfile.RX),
+                            0,
+                            it,
+                            false,
+                            null,
+                        ),
                     )
                 }
             }
@@ -1142,7 +1254,15 @@ class RelaunchRecoveryTest {
                 val seen = hellos(session)
                 if (answerHellos && seen > answered) {
                     answered = seen
-                    val hello = ControlFrame.Hello(1, 1, IPHONE, ByteArray(ControlFrame.NONCE_SIZE) { (10 + seen).toByte() }, 0, Segments.MAX_FRAME)
+                    val hello =
+                        ControlFrame.Hello(
+                            1,
+                            1,
+                            IPHONE,
+                            ByteArray(ControlFrame.NONCE_SIZE) { (10 + seen).toByte() },
+                            0,
+                            Segments.MAX_FRAME,
+                        )
                     write(Channel.Control, ControlFrame.encode(hello))
                 }
                 delay(300)
@@ -1153,9 +1273,13 @@ class RelaunchRecoveryTest {
     /** LINK_HELLOs from us in what [session] received. */
     private fun hellos(session: FakeServer.Session): Int {
         val reassembler = SegmentReassembler()
-        return session.received.toList().mapNotNull { reassembler.add(it) }.count { frame ->
-            frame.channel == Channel.Control && ControlFrame.decode(frame.bytes).let { it is Decoded.Ok && it.value is ControlFrame.Hello }
-        }
+        return session.received
+            .toList()
+            .mapNotNull { reassembler.add(it) }
+            .count { frame ->
+                frame.channel == Channel.Control &&
+                    ControlFrame.decode(frame.bytes).let { it is Decoded.Ok && it.value is ControlFrame.Hello }
+            }
     }
 
     private fun gotHello(session: FakeServer.Session): Boolean {

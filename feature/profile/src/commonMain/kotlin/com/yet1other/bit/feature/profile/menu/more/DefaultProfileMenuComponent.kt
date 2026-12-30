@@ -22,6 +22,9 @@ internal class DefaultProfileMenuComponent(
 
 @Inject
 internal class DefaultProfileMenuComponentFactory : ProfileMenuComponent.Factory {
-    override fun invoke(componentContext: ComponentContext, items: List<ProfileMenuItem>, onOutput: (Output) -> Unit): ProfileMenuComponent =
-        DefaultProfileMenuComponent(componentContext, items, onOutput)
+    override fun invoke(
+        componentContext: ComponentContext,
+        items: List<ProfileMenuItem>,
+        onOutput: (Output) -> Unit,
+    ): ProfileMenuComponent = DefaultProfileMenuComponent(componentContext, items, onOutput)
 }

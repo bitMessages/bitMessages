@@ -3,6 +3,7 @@ package com.yet1other.bit.data.storage
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.common.state.WallClock
+import com.yet1other.bit.data.FailingDriver
 import com.yet1other.bit.data.NoFiles
 import com.yet1other.bit.data.chat.history.DefaultChatHistoryRepository
 import com.yet1other.bit.data.chat.history.messagesOf
@@ -47,8 +48,16 @@ import com.yet1other.bit.domain.storage.StoredAmount
 import com.yet1other.bit.domain.storage.StoredKind
 import com.yet1other.bit.media.file.FileStore
 import com.yet1other.bit.messaging.RelayCount
-import com.yet1other.bit.data.FailingDriver
 import com.yet1other.bit.testing.inMemoryDatabaseDriverFactory
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -59,17 +68,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
-import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
-import kotlin.time.Duration.Companion.days
-import kotlin.time.Duration.Companion.milliseconds
 
-/** "Data and storage" over a real database (ADR-063). Which row may go by its state is in StorageDaoTest; here: by kind, by period, and what a stop in between leaves. */
+/**
+ * "Data and storage" over a real database (ADR-063). Which row may go by its state is in StorageDaoTest; here: by kind,
+ * by period, and what a stop in between leaves.
+ */
 class StorageRepositoryTest {
     private val disk = FailingDriver((inMemoryDatabaseDriverFactory().create() as DriverResult.Ok).driver)
     private val database = AppDatabase(disk)
@@ -86,51 +89,88 @@ class StorageRepositoryTest {
 
     /** Set: the disk takes until then to delete. */
     private var hold: CompletableDeferred<Unit>? = null
-    private val store: FileStore = object : FileStore by NoFiles {
-        override suspend fun delete(names: Collection<String>): Set<String> {
-            hold?.await()
-            if (killedBeforeDelete) throw CancellationException("killed")
-            val gone = names.toSet() - setOfNotNull(stuck)
-            onDisk -= gone
-            if (killedAfterDelete) throw CancellationException("killed")
-            return gone
+    private val store: FileStore =
+        object : FileStore by NoFiles {
+            override suspend fun delete(names: Collection<String>): Set<String> {
+                hold?.await()
+                if (killedBeforeDelete) throw CancellationException("killed")
+                val gone = names.toSet() - setOfNotNull(stuck)
+                onDisk -= gone
+                if (killedAfterDelete) throw CancellationException("killed")
+                return gone
+            }
         }
-    }
     private val relayed = MutableStateFlow(0L)
-    private val relays = object : RelayCount {
-        override val passedOn: StateFlow<Long> = relayed
-    }
+    private val relays =
+        object : RelayCount {
+            override val passedOn: StateFlow<Long> = relayed
+        }
     private var free: Long? = 7
-    private val retention: ContentRetention = ContentRetention(DatabaseDaos.storage(database, disk, dispatchers), daos.files, store, daos.settings)
-    private val storage: StorageRepository = DefaultStorageRepository(
-        DatabaseDaos.storage(database, disk, dispatchers), retention, daos.settings, space { checkNotNull(free) }, wall, relays,
-    )
-    private val saved = DefaultSavedMessagesRepository(daos.saved, daos.settings, wall, RandomBytes { ByteArray(it) { 1 } }, NoFiles)
-    private val history = DefaultChatHistoryRepository(
-        daos.history, daos.messages, NoMessaging(), FakeSettingsRepository(), saved, NoLiveChat, NoGroups, space(), dispatchers, wall,
-    )
+    private val retention: ContentRetention =
+        ContentRetention(DatabaseDaos.storage(database, disk, dispatchers), daos.files, store, daos.settings)
+    private val storage: StorageRepository =
+        DefaultStorageRepository(
+            DatabaseDaos.storage(database, disk, dispatchers),
+            retention,
+            daos.settings,
+            space { checkNotNull(free) },
+            wall,
+            relays,
+        )
+    private val saved =
+        DefaultSavedMessagesRepository(daos.saved, daos.settings, wall, RandomBytes { ByteArray(it) { 1 } }, NoFiles)
+    private val history =
+        DefaultChatHistoryRepository(
+            daos.history,
+            daos.messages,
+            NoMessaging(),
+            FakeSettingsRepository(),
+            saved,
+            NoLiveChat,
+            NoGroups,
+            space(),
+            dispatchers,
+            wall,
+        )
 
     private val peer = ByteArray(8) { 7 }
     private var chat = 0L
     private var next = 0
-    private fun id() = ByteArray(16).also { it[14] = (++next shr 8).toByte(); it[15] = next.toByte() }
+
+    private fun id() =
+        ByteArray(16).also {
+            it[14] = (++next shr 8).toByte()
+            it[15] = next.toByte()
+        }
 
     private fun test(block: suspend () -> Unit) = runTest {
         chat = daos.chats.ensurePrivateChat(peer, 1)
         block()
     }
 
-    private fun media(photo: Boolean) = if (photo) {
-        NewMedia("image/jpeg", 10, parts = 1, sha256 = ByteArray(32), photo = NewPhoto(4, 3, "blur", null))
-    } else {
-        NewMedia("audio/opus", 10, parts = 1, sha256 = ByteArray(32), codec = 2, durationMs = 6_000, waveform = byteArrayOf(1, 2, 3))
-    }
+    private fun media(photo: Boolean) =
+        if (photo) {
+            NewMedia("image/jpeg", 10, parts = 1, sha256 = ByteArray(32), photo = NewPhoto(4, 3, "blur", null))
+        } else {
+            NewMedia(
+                "audio/opus",
+                10,
+                parts = 1,
+                sha256 = ByteArray(32),
+                codec = 2,
+                durationMs = 6_000,
+                waveform = byteArrayOf(1, 2, 3),
+            )
+        }
 
     private suspend fun own(photo: Boolean, at: Long, delivered: Boolean) {
         val (id, part) = id() to id()
         val message = NewOutgoing(id, chat, peer, "", at, at + 100, MessageStatus.SENDING)
         val parts = listOf(NewPart(0, part, ByteArray(10)))
-        if (photo) daos.messages.insertOutgoingPhotos(listOf(NewOwnPhoto(message, media(true), parts))) { _, _ -> ByteArray(1) }
+        if (photo)
+            daos.messages.insertOutgoingPhotos(listOf(NewOwnPhoto(message, media(true), parts))) { _, _ ->
+                ByteArray(1)
+            }
         else daos.messages.insertOutgoingMedia(message, media(false), parts, { ByteArray(1) }, { ByteArray(1) })
         if (delivered) listOf(part, id).forEach { daos.messages.markDelivered(it, at) }
     }
@@ -138,18 +178,33 @@ class StorageRepositoryTest {
     private suspend fun theirs(photo: Boolean, at: Long) {
         val id = id()
         daos.messages.insertIncomingMedia(NewIncoming(id, chat, peer, 1, at, at, "", 1), media(photo)) { at }
-        daos.messages.applyPeerPart(PeerPart(id(), id, peer, 0, ByteArray(10), at), { ByteArray(32) }, { _, _, _ -> true }, staleUpToMs = -1)
+        daos.messages.applyPeerPart(
+            PeerPart(id(), id, peer, 0, ByteArray(10), at),
+            { ByteArray(32) },
+            { _, _, _ -> true },
+            staleUpToMs = -1,
+        )
         read(id, at)
     }
 
-    private suspend fun read(id: ByteArray, at: Long) = daos.messages.markReadUpTo(chat, id, tellPeer = false, nowMs = at)
+    private suspend fun read(id: ByteArray, at: Long) =
+        daos.messages.markReadUpTo(chat, id, tellPeer = false, nowMs = at)
 
     private fun source(at: Long) = FileEventSource(at, at + 1_000, { id() }) { _, _, _, _ -> ByteArray(1) }
-    private fun file(at: Long) = NewFile(id(), "a.pdf", 1_000, ByteArray(32), ByteArray(32), 100, 5, expiresAtMs = at + 1_000)
+
+    private fun file(at: Long) =
+        NewFile(id(), "a.pdf", 1_000, ByteArray(32), ByteArray(32), 100, 5, expiresAtMs = at + 1_000)
+
     private fun stored() = "f${++next}".also { onDisk += it }
 
     private suspend fun ownFile(at: Long) =
-        daos.files.offer(NewOutgoing(id(), chat, peer, "", at, at + 100, MessageStatus.SENDING), file(at), StoredAt(stored(), ByteArray(32))) { ByteArray(1) }
+        daos.files.offer(
+            NewOutgoing(id(), chat, peer, "", at, at + 100, MessageStatus.SENDING),
+            file(at),
+            StoredAt(stored(), ByteArray(32)),
+        ) {
+            ByteArray(1)
+        }
 
     private suspend fun theirFile(at: Long) {
         val (id, name) = id() to stored()
@@ -161,7 +216,10 @@ class StorageRepositoryTest {
 
     /** At [at]: of each kind one that may go. */
     private suspend fun done(at: Long) {
-        for (photo in listOf(true, false)) { own(photo, at, delivered = true); theirs(photo, at) }
+        for (photo in listOf(true, false)) {
+            own(photo, at, delivered = true)
+            theirs(photo, at)
+        }
         theirFile(at)
     }
 
@@ -173,13 +231,18 @@ class StorageRepositoryTest {
 
     private suspend fun savedOnes() {
         daos.saved.insertVoice(NewSaved(id(), "", 1, null), NewSavedVoice(2, 1_000, byteArrayOf(1), ByteArray(3)))
-        daos.saved.insertPhotos(listOf(NewSavedPhoto(NewSaved(id(), "", 2, null), NewPhoto(4, 3, "blur", null), ByteArray(4))))
+        daos.saved.insertPhotos(
+            listOf(NewSavedPhoto(NewSaved(id(), "", 2, null), NewPhoto(4, 3, "blur", null), ByteArray(4))),
+        )
         daos.saved.insertFile(NewSavedFile(NewSaved(id(), "", 3, null), "s.pdf", 5, stored(), ByteArray(32)))
     }
 
     private suspend fun kinds() = storage.usage().kinds
+
     private suspend fun messages(chat: ChatId = ChatId(this.chat)): List<ChatMessage> = history.messagesOf(chat)
-    private fun ChatMessage.removed() = photo?.state == PhotoState.Removed || voice?.state == VoiceState.Removed || file?.state == FileState.Removed
+
+    private fun ChatMessage.removed() =
+        photo?.state == PhotoState.Removed || voice?.state == VoiceState.Removed || file?.state == FileState.Removed
 
     /** The bytes of a clear that nothing refused. */
     private fun ClearedContent.whole(): Long = bytes.also { assertTrue(all) }
@@ -188,17 +251,21 @@ class StorageRepositoryTest {
     fun theLargestChatsAreNamedAndGoWithTheirContent() = test {
         savedOnes()
         assertEquals(emptyList(), storage.usage().largest)
-        val ids = (1..5).map { n ->
-            chat = daos.chats.ensurePrivateChat(ByteArray(8) { (20 + n).toByte() }, 1)
-            repeat(n) { own(photo = true, at = 1, delivered = true) }
-            chat
-        }
+        val ids =
+            (1..5).map { n ->
+                chat = daos.chats.ensurePrivateChat(ByteArray(8) { (20 + n).toByte() }, 1)
+                repeat(n) { own(photo = true, at = 1, delivered = true) }
+                chat
+            }
         own(photo = false, at = 1, delivered = true)
         theirFile(1)
         val usage = storage.usage()
         assertEquals(ids.reversed().take(StorageUsage.LARGEST_CHATS), usage.largest.map { it.chat.value })
         assertEquals(ChatAmount(ChatId(chat), 1_060, photos = 5, voice = 1, files = 1), usage.largest.first())
-        assertEquals(usage.kinds.filterKeys { it != StoredKind.Saved }.values.sumOf { it.bytes }, usage.largest.sumOf { it.bytes } + 10)
+        assertEquals(
+            usage.kinds.filterKeys { it != StoredKind.Saved }.values.sumOf { it.bytes },
+            usage.largest.sumOf { it.bytes } + 10,
+        )
 
         storage.clear(setOf(StoredKind.Photos))
         assertEquals(listOf(ChatAmount(ChatId(chat), 1_010, photos = 0, voice = 1, files = 1)), storage.usage().largest)
@@ -212,10 +279,13 @@ class StorageRepositoryTest {
         done(at = 1)
         waiting(at = 1)
         savedOnes()
-        val all = mapOf(
-            StoredKind.Photos to StoredAmount(30, 20), StoredKind.Voice to StoredAmount(30, 20),
-            StoredKind.Files to StoredAmount(2_000, 1_000), StoredKind.Saved to StoredAmount(12, 12),
-        )
+        val all =
+            mapOf(
+                StoredKind.Photos to StoredAmount(30, 20),
+                StoredKind.Voice to StoredAmount(30, 20),
+                StoredKind.Files to StoredAmount(2_000, 1_000),
+                StoredKind.Saved to StoredAmount(12, 12),
+            )
         assertEquals(all, kinds())
         val outbox = daos.messages.outboxItems().first().size
         assertEquals(3, outbox)
@@ -224,7 +294,10 @@ class StorageRepositoryTest {
         var left = all
         for (kind in StoredKind.entries) {
             assertEquals(all.getValue(kind).clearable, storage.clear(setOf(kind)).whole(), "$kind")
-            left = (left + (kind to all.getValue(kind).run { StoredAmount(bytes - clearable, 0) })).filterValues { it.bytes > 0 }
+            left =
+                (left + (kind to all.getValue(kind).run { StoredAmount(bytes - clearable, 0) })).filterValues {
+                    it.bytes > 0
+                }
             assertEquals(left, kinds(), "after $kind")
         }
         assertEquals(outbox, daos.messages.outboxItems().first().size)
@@ -258,9 +331,21 @@ class StorageRepositoryTest {
             storage.setKeeping(keeping)
 
             val goes = if (keeping == MediaKeeping.Forever) 0 else 1
-            assertEquals(before.getValue(StoredKind.Photos).run { StoredAmount(bytes - 20 * goes, clearable - 20 * goes) }, kinds()[StoredKind.Photos], "$keeping")
-            assertEquals(before.getValue(StoredKind.Voice).run { StoredAmount(bytes - 20 * goes, clearable - 20 * goes) }, kinds()[StoredKind.Voice], "$keeping")
-            assertEquals(before.getValue(StoredKind.Files).run { StoredAmount(bytes - 1_000 * goes, clearable - 1_000 * goes) }, kinds()[StoredKind.Files], "$keeping")
+            assertEquals(
+                before.getValue(StoredKind.Photos).run { StoredAmount(bytes - 20 * goes, clearable - 20 * goes) },
+                kinds()[StoredKind.Photos],
+                "$keeping",
+            )
+            assertEquals(
+                before.getValue(StoredKind.Voice).run { StoredAmount(bytes - 20 * goes, clearable - 20 * goes) },
+                kinds()[StoredKind.Voice],
+                "$keeping",
+            )
+            assertEquals(
+                before.getValue(StoredKind.Files).run { StoredAmount(bytes - 1_000 * goes, clearable - 1_000 * goes) },
+                kinds()[StoredKind.Files],
+                "$keeping",
+            )
             assertEquals(StoredAmount(12, 12), kinds()[StoredKind.Saved], "$keeping")
             // For the next period only what waits is left.
             storage.clear(setOf(StoredKind.Photos, StoredKind.Voice, StoredKind.Files))
@@ -294,7 +379,8 @@ class StorageRepositoryTest {
     }
 
     /** At [atMs] by the clock: whether it was no jump, and whether the content is still there after it. */
-    private suspend fun sweepAt(atMs: Long): Pair<Boolean, Boolean> = retention.sweep(atMs) to (kinds()[StoredKind.Photos] != null)
+    private suspend fun sweepAt(atMs: Long): Pair<Boolean, Boolean> =
+        retention.sweep(atMs) to (kinds()[StoredKind.Photos] != null)
 
     private val refused = false to true
     private val nothingToRemove = true to true
@@ -344,7 +430,9 @@ class StorageRepositoryTest {
         assertEquals(refused, sweepAt(now + hour), "the way back from the past is a jump too")
     }
 
-    /** The one it goes back to is as good as any other clock: a jump ahead from there is refused as the first one was. */
+    /**
+     * The one it goes back to is as good as any other clock: a jump ahead from there is refused as the first one was.
+     */
     @Test
     fun aClockThatGoesBackTwoDaysAndMoreStartsAnew() = test {
         keepsAWeek()
@@ -374,7 +462,8 @@ class StorageRepositoryTest {
         disk.works()
         assertEquals(refused, sweepAt(at + 60_000))
         // Another process: all it knows is in the database.
-        val again = ContentRetention(DatabaseDaos.storage(database, disk, dispatchers), daos.files, store, daos.settings)
+        val again =
+            ContentRetention(DatabaseDaos.storage(database, disk, dispatchers), daos.files, store, daos.settings)
         // Killed after the clock was believed, before the first row went.
         disk.fails = { it.trimStart().startsWith("DELETE") || it.trimStart().startsWith("UPDATE") }
         again.sweep(at + 60_000 + hour)
@@ -432,17 +521,33 @@ class StorageRepositoryTest {
         assertEquals(0, daos.files.left().first().size)
     }
 
-    /** That the file gets smaller is in StorageDaoTest and NativeStorageTest: this database, in memory, has no pages to give back. */
+    /**
+     * That the file gets smaller is in StorageDaoTest and NativeStorageTest: this database, in memory, has no pages to
+     * give back.
+     */
     @Test
     fun spaceThatAStopLeftGoesBackWithTheNextStart() = test {
         var asked = 0
         val vacuum = { sql: String -> ("incremental_vacuum" in sql).also { if (it) asked++ } }
         retention.giveBack()
-        repeat(48) { daos.saved.insertPhotos(listOf(NewSavedPhoto(NewSaved(id(), "", 2, null), NewPhoto(4, 3, "blur", null), ByteArray(Photo.MAX_BYTES)))) }
+        repeat(48) {
+            daos.saved.insertPhotos(
+                listOf(
+                    NewSavedPhoto(
+                        NewSaved(id(), "", 2, null),
+                        NewPhoto(4, 3, "blur", null),
+                        ByteArray(Photo.MAX_BYTES),
+                    ),
+                ),
+            )
+        }
         disk.fails = { vacuum(it) }
         assertEquals(48L * Photo.MAX_BYTES, storage.clear(setOf(StoredKind.Saved)).whole())
         assertEquals(1, asked)
-        disk.fails = { vacuum(it); false }
+        disk.fails = {
+            vacuum(it)
+            false
+        }
         retention.sweep(now)
         assertEquals(1, asked, "not with the sweep, which is in the launch")
         retention.giveBack()
@@ -454,7 +559,10 @@ class StorageRepositoryTest {
     fun aDatabaseThatRefusesTheCleaningUpDoesNotFailTheClear() = test {
         done(at = 1)
         var refused = 0
-        disk.fails = { "incremental_vacuum" in it || "file_left" in it && it.trimStart().startsWith("SELECT") && true.also { refused++ } }
+        disk.fails = {
+            "incremental_vacuum" in it ||
+                "file_left" in it && it.trimStart().startsWith("SELECT") && true.also { refused++ }
+        }
         assertEquals(1_000, storage.clear(setOf(StoredKind.Files)).whole())
         assertEquals(1, refused)
         assertEquals(1, onDisk.size, "the file is still there")
@@ -505,7 +613,10 @@ class StorageRepositoryTest {
         assertEquals(emptySet(), onDisk)
     }
 
-    /** The phone is full at the photos: what is cheaper is gone by then, with its files, and what is after them is tried too. */
+    /**
+     * The phone is full at the photos: what is cheaper is gone by then, with its files, and what is after them is tried
+     * too.
+     */
     @Test
     fun aKindThatIsRefusedInTheMiddleDoesNotStopTheOthers() = test {
         done(at = 1)
@@ -520,15 +631,25 @@ class StorageRepositoryTest {
         var photos = 0
         var filesThen = -1
         // The two voice notes, 16 photos, and 4 more of the second batch.
-        disk.fails = { sql -> ("UPDATE media_message" in sql && ++photos > 2 + 20).also { if (it) filesThen = onDisk.size } }
+        disk.fails = { sql ->
+            ("UPDATE media_message" in sql && ++photos > 2 + 20).also { if (it) filesThen = onDisk.size }
+        }
 
         assertEquals(ClearedContent(1_000 + 20 + 160 + 12, all = false), storage.clear(StoredKind.entries.toSet()))
 
         assertEquals(2 + 21, photos, "one refusal, and no third batch")
-        assertEquals(2, filesThen, "the file of the first kind was gone from the disk before: the offered one and the saved one are left")
+        assertEquals(
+            2,
+            filesThen,
+            "the file of the first kind was gone from the disk before: the offered one and the saved one are left",
+        )
         disk.works()
         assertEquals(
-            mapOf(StoredKind.Photos to StoredAmount(250, 240), StoredKind.Voice to StoredAmount(10, 0), StoredKind.Files to StoredAmount(1_000, 0)),
+            mapOf(
+                StoredKind.Photos to StoredAmount(250, 240),
+                StoredKind.Voice to StoredAmount(10, 0),
+                StoredKind.Files to StoredAmount(1_000, 0),
+            ),
             kinds(),
         )
         assertEquals(1, onDisk.size, "the one that is offered")
@@ -548,10 +669,20 @@ class StorageRepositoryTest {
         disk.fails = { "UPDATE media_message" in it }
         assertEquals(ClearedContent(1_000, all = false), storage.clear(setOf(StoredKind.Photos, StoredKind.Files)))
         disk.works()
-        assertEquals(mapOf(StoredKind.Photos to StoredAmount(20, 20), StoredKind.Voice to StoredAmount(20, 20), StoredKind.Saved to StoredAmount(12, 12)), kinds())
+        assertEquals(
+            mapOf(
+                StoredKind.Photos to StoredAmount(20, 20),
+                StoredKind.Voice to StoredAmount(20, 20),
+                StoredKind.Saved to StoredAmount(12, 12),
+            ),
+            kinds(),
+        )
     }
 
-    /** A wipe seals the database, which ends every call with a cancellation: nothing is tried after it. A mistake of ours is not hidden either. */
+    /**
+     * A wipe seals the database, which ends every call with a cancellation: nothing is tried after it. A mistake of
+     * ours is not hidden either.
+     */
     @Test
     fun aSealedDatabaseAndAMistakeEndTheClear() = test {
         for (e in listOf(CancellationException("sealed"), IllegalStateException("ours"))) {
@@ -562,7 +693,10 @@ class StorageRepositoryTest {
                 if ("UPDATE file_message SET state = 'REMOVED'" in sql) throw e
                 false
             }
-            assertEquals(e.message, assertFailsWith<IllegalStateException> { storage.clear(StoredKind.entries.toSet()) }.message)
+            assertEquals(
+                e.message,
+                assertFailsWith<IllegalStateException> { storage.clear(StoredKind.entries.toSet()) }.message,
+            )
             assertEquals(0, after)
             disk.works()
             // The next one does not wait for the one that ended.
@@ -610,10 +744,22 @@ class StorageRepositoryTest {
         val after = messages() + messages(notes)
         assertEquals(before.map(ChatMessage::key), after.map(ChatMessage::key))
         assertTrue(after.all { it.removed() && !it.needsUpdate })
-        assertEquals(before.map { it.photo?.run { listOf(width, height, blurhash) } }, after.map { it.photo?.run { listOf(width, height, blurhash) } })
-        assertEquals(before.map { it.voice?.run { duration to waveform } }, after.map { it.voice?.run { duration to waveform } })
+        assertEquals(
+            before.map { it.photo?.run { listOf(width, height, blurhash) } },
+            after.map { it.photo?.run { listOf(width, height, blurhash) } },
+        )
+        assertEquals(
+            before.map { it.voice?.run { duration to waveform } },
+            after.map { it.voice?.run { duration to waveform } },
+        )
         assertEquals(before.map { it.file?.run { name to size } }, after.map { it.file?.run { name to size } })
-        assertTrue(after.all { (it.photo?.partsHere ?: it.voice?.partsHere ?: 0) == 0 && (it.file?.bytesHere ?: 0L) == 0L && it.file?.canAskAgain != true })
+        assertTrue(
+            after.all {
+                (it.photo?.partsHere ?: it.voice?.partsHere ?: 0) == 0 &&
+                    (it.file?.bytesHere ?: 0L) == 0L &&
+                    it.file?.canAskAgain != true
+            },
+        )
         // Whatever plays, shows or forwards them gets nothing.
         for (key in messages(notes).map(ChatMessage::key)) {
             assertNull(saved.voiceContent(key))

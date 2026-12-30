@@ -18,14 +18,16 @@ class WavJoiner(
     private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) : AudioJoiner {
 
-    override suspend fun join(parts: List<String>, target: String): Boolean = withContext(dispatcher) {
-        val out = Path(target)
-        if (files.exists(out)) return@withContext false
-        val joined = runCatching {
-            val bytes = parts.map { part -> files.source(Path(part)).buffered().use { it.readByteArray() } }
-            Wav.join(bytes)?.takeIf { file -> writes.write { files.sink(out).buffered().use { it.write(file) } } }
-        }.getOrNull()
-        if (joined == null) files.delete(out, mustExist = false)
-        joined != null
-    }
+    override suspend fun join(parts: List<String>, target: String): Boolean =
+        withContext(dispatcher) {
+            val out = Path(target)
+            if (files.exists(out)) return@withContext false
+            val joined = runCatching {
+                val bytes = parts.map { part -> files.source(Path(part)).buffered().use { it.readByteArray() } }
+                Wav.join(bytes)?.takeIf { file -> writes.write { files.sink(out).buffered().use { it.write(file) } } }
+            }
+                .getOrNull()
+            if (joined == null) files.delete(out, mustExist = false)
+            joined != null
+        }
 }

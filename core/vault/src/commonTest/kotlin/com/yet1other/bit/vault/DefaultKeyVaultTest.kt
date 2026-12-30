@@ -1,21 +1,23 @@
 package com.yet1other.bit.vault
 
 import com.yet1other.bit.crypto.Fingerprint
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlinx.coroutines.test.runTest
 
 class DefaultKeyVaultTest {
 
     private class MemoryStore(var trouble: Exception? = null) : SecretStore {
         val values = HashMap<String, String>()
+
         override suspend fun get(key: String): String? {
             trouble?.let { throw it }
             return values[key]
         }
+
         override suspend fun put(key: String, value: String) {
             trouble?.let { throw it }
             values[key] = value
@@ -63,10 +65,12 @@ class DefaultKeyVaultTest {
 
     @Test
     fun aLockWhileTheKeysAreWrittenIsUnavailable() = runTest {
-        val store = object : SecretStore {
-            override suspend fun get(key: String): String? = null
-            override suspend fun put(key: String, value: String) = throw SecretsLockedException()
-        }
+        val store =
+            object : SecretStore {
+                override suspend fun get(key: String): String? = null
+
+                override suspend fun put(key: String, value: String) = throw SecretsLockedException()
+            }
 
         assertEquals(KeyVaultResult.Unavailable, DefaultKeyVault(store).createIdentity())
     }

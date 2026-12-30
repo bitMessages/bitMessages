@@ -5,7 +5,9 @@ import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.domain.peer.PeerId
 import com.yet1other.bit.domain.peer.PeerName
 
-/** "Remove verification?" (ADR-013): on this phone only, and nobody is told. The profile closes it on every [Output]. */
+/**
+ * "Remove verification?" (ADR-013): on this phone only, and nobody is told. The profile closes it on every [Output].
+ */
 interface UnverifyComponent {
     val model: Value<Model>
 
@@ -26,6 +28,11 @@ interface UnverifyComponent {
     }
 
     fun interface Factory {
-        operator fun invoke(componentContext: ComponentContext, peer: PeerId, nickname: String?, onOutput: (Output) -> Unit): UnverifyComponent
+        operator fun invoke(
+            componentContext: ComponentContext,
+            peer: PeerId,
+            nickname: String?,
+            onOutput: (Output) -> Unit,
+        ): UnverifyComponent
     }
 }

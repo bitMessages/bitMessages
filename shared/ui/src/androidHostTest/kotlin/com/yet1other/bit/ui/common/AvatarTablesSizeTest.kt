@@ -7,7 +7,10 @@ import com.yet1other.bit.resources.AvatarShapes
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** core:domain says which indexes this build draws and core:resources holds the tables: an index without an entry would crash. */
+/**
+ * core:domain says which indexes this build draws and core:resources holds the tables: an index without an entry would
+ * crash.
+ */
 class AvatarTablesSizeTest {
     @Test
     fun everyIndexTheDomainAcceptsHasAnEntry() {

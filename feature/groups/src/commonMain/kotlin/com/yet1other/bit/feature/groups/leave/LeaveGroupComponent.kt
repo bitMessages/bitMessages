@@ -6,8 +6,9 @@ import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.peer.PeerName
 
 /**
- * "Leave Camp B?" (ADR-061): what goes from this phone and, when the group is yours, that nobody can add or remove any more. After you were
- * removed it is "Delete chat?". The screen that opens it keeps it in its own dialog slot and closes it on every [Output].
+ * "Leave Camp B?" (ADR-061): what goes from this phone and, when the group is yours, that nobody can add or remove any
+ * more. After you were removed it is "Delete chat?". The screen that opens it keeps it in its own dialog slot and
+ * closes it on every [Output].
  */
 interface LeaveGroupComponent {
     /** The question; its name is null for the moment until the group is read. */
@@ -39,6 +40,10 @@ interface LeaveGroupComponent {
     }
 
     fun interface Factory {
-        operator fun invoke(componentContext: ComponentContext, group: ChatId, onOutput: (Output) -> Unit): LeaveGroupComponent
+        operator fun invoke(
+            componentContext: ComponentContext,
+            group: ChatId,
+            onOutput: (Output) -> Unit,
+        ): LeaveGroupComponent
     }
 }

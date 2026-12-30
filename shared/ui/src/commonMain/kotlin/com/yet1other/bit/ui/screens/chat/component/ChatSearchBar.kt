@@ -27,9 +27,9 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Telegram's search in a chat, in place of the top bar: Close, the search field with "1 of 3" (or "No results")
- * at its end, then older (up) and newer (down). The field takes focus when it opens empty; the search key on the
- * keyboard puts the keyboard away so the match can be read. The count is a polite live region.
+ * Telegram's search in a chat, in place of the top bar: Close, the search field with "1 of 3" (or "No results") at its
+ * end, then older (up) and newer (down). The field takes focus when it opens empty; the search key on the keyboard puts
+ * the keyboard away so the match can be read. The count is a polite live region.
  */
 @Composable
 internal fun ChatSearchBar(
@@ -62,26 +62,27 @@ internal fun ChatSearchBar(
                 modifier = Modifier.padding(horizontal = 4.dp),
                 onSearch = { keyboard?.hide() },
                 textFieldModifier = Modifier.focusRequester(focus),
-                trailing = if (search.query.isBlank() || (search.finding && search.count == 0)) {
-                    null
-                } else {
-                    {
-                        val count = if (search.count == 0) {
-                            stringResource(Res.string.chat_search_none)
-                        } else {
-                            stringResource(Res.string.chat_search_position, search.position, search.count)
+                trailing =
+                    if (search.query.isBlank() || (search.finding && search.count == 0)) {
+                        null
+                    } else {
+                        {
+                            val count =
+                                if (search.count == 0) {
+                                    stringResource(Res.string.chat_search_none)
+                                } else {
+                                    stringResource(Res.string.chat_search_position, search.position, search.count)
+                                }
+                            Text(
+                                text = count,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                modifier =
+                                    Modifier.padding(end = 12.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                            )
                         }
-                        Text(
-                            text = count,
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            modifier = Modifier
-                                .padding(end = 12.dp)
-                                .semantics { liveRegion = LiveRegionMode.Polite },
-                        )
-                    }
-                },
+                    },
             )
         },
         actions = {
@@ -102,8 +103,8 @@ internal fun ChatSearchBar(
 }
 
 /**
- * [text] with every occurrence of [query] (trimmed, case ignored) marked by [style]; [text] as it is when the query
- * is blank or absent.
+ * [text] with every occurrence of [query] (trimmed, case ignored) marked by [style]; [text] as it is when the query is
+ * blank or absent.
  */
 internal fun searchHighlighted(text: String, query: String?, style: SpanStyle): AnnotatedString {
     val needle = query?.trim().orEmpty()

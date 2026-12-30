@@ -14,10 +14,13 @@ import kotlin.test.assertTrue
 class AnnounceAvatarTest {
     private val noise = ByteArray(32) { 0x11 }
     private val signing = ByteArray(32) { 0x22 }
-    private val without = "0104" + "416c6578" + "8220" + "11".repeat(32) + "8320" + "22".repeat(32) + "0404" + "01020304"
+    private val without =
+        "0104" + "416c6578" + "8220" + "11".repeat(32) + "8320" + "22".repeat(32) + "0404" + "01020304"
 
     private fun announce(seed: Int?, nickname: String = "Alex") = Announce(nickname, noise, signing, 0x01020304, seed)
+
     private fun decode(hex: String) = Announce.decode(hex.hexToByteArray())
+
     private fun seedOf(hex: String) = (decode(hex) as Decoded.Ok).value.avatarSeed
 
     @Test
@@ -35,14 +38,22 @@ class AnnounceAvatarTest {
     fun anotherLengthIsNoChoiceAndTheAnnounceIsAccepted() {
         // The length as it is on the wire (LEB128). 16 383 is the largest there is.
         for ((size, length) in mapOf(0 to "00", 1 to "01", 2 to "02", 4 to "04", 200 to "c801", 16_383 to "ff7f")) {
-            assertEquals(announce(null), (decode(without + "05" + length + "10".repeat(size)) as Decoded.Ok).value, "$size bytes")
+            assertEquals(
+                announce(null),
+                (decode(without + "05" + length + "10".repeat(size)) as Decoded.Ok).value,
+                "$size bytes",
+            )
         }
     }
 
     @Test
     fun aRepeatedOrTruncatedSeedIsMalformed() {
         assertEquals(Decoded.Malformed("duplicate tlv 5"), decode(without + "0503100501" + "0503100501"))
-        assertEquals(Decoded.Malformed("duplicate tlv 5"), decode(without + "0503100501" + "0500"), "also when the second one is no seed")
+        assertEquals(
+            Decoded.Malformed("duplicate tlv 5"),
+            decode(without + "0503100501" + "0500"),
+            "also when the second one is no seed",
+        )
         assertEquals(Decoded.Malformed("short tlv 5"), decode(without + "05031005"))
     }
 
@@ -76,10 +87,20 @@ class AnnounceAvatarTest {
         val payload = announce(0xFFFFFF, nickname = "a".repeat(32)).encode()
         assertEquals(34 + 34 + 34 + 6 + 5, payload.size)
 
-        val packet = MeshPacket(
-            PacketType.Announce, initialTtl = 7, hops = 0, padded = false, fragmentOfSigned = false, timestampMs = 0,
-            packetId = PacketId(1), sender = PeerId(1), recipient = null, payload = payload, signature = ByteArray(64),
-        )
+        val packet =
+            MeshPacket(
+                PacketType.Announce,
+                initialTtl = 7,
+                hops = 0,
+                padded = false,
+                fragmentOfSigned = false,
+                timestampMs = 0,
+                packetId = PacketId(1),
+                sender = PeerId(1),
+                recipient = null,
+                payload = payload,
+                signature = ByteArray(64),
+            )
         assertEquals(packet.encodedSize, PacketCodec.encode(packet).size)
         assertTrue(packet.encodedSize <= MeshPacket.MAX_SIZE, "${packet.encodedSize} B")
     }

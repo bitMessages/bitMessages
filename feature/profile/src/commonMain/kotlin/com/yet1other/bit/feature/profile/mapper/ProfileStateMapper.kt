@@ -11,27 +11,35 @@ import com.yet1other.bit.feature.profile.ProfileComponent.SeenTime
 import com.yet1other.bit.feature.profile.ProfileComponent.Tile
 import com.yet1other.bit.feature.profile.ProfileComponent.Verification
 import com.yet1other.bit.feature.profile.store.ProfileStore
+import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.toLocalDateTime
-import kotlin.time.Instant
 
 /**
- * What the kind of the chat allows is on a tile. Verify and Block need a peer whose identity is known. One who is blocked does not count as
- * nearby, cannot be verified and shows no badge; the block keeps a verification (ADR-013).
+ * What the kind of the chat allows is on a tile. Verify and Block need a peer whose identity is known. One who is
+ * blocked does not count as nearby, cannot be verified and shows no badge; the block keeps a verification (ADR-013).
  */
 internal fun ProfileStore.State.toModel(zone: TimeZone, now: Instant): ProfileComponent.Model {
     val peer = header?.peer
     val name = peer?.name ?: PeerName(nickname = null, code = (header?.kind as? ChatKind.Private)?.peerCode.orEmpty())
-    val verification = peer?.takeUnless { it.blocked }?.let { if (it.verified) Verification.Verified else Verification.NotVerified }
+    val verification =
+        peer?.takeUnless { it.blocked }?.let { if (it.verified) Verification.Verified else Verification.NotVerified }
     return ProfileComponent.Model(
         read = header != null,
-        peer = ProfileComponent.Peer(name = name, initial = name.initial, colorIndex = identityColorOf(name.code), avatar = peer?.avatar),
-        reach = when {
-            peer?.blocked == true -> Reach.Blocked
-            header?.nearby == true -> Reach.Nearby
-            else -> Reach.OutOfRange(peer?.lastSeen?.toSeenTime(zone, now))
-        },
+        peer =
+            ProfileComponent.Peer(
+                name = name,
+                initial = name.initial,
+                colorIndex = identityColorOf(name.code),
+                avatar = peer?.avatar,
+            ),
+        reach =
+            when {
+                peer?.blocked == true -> Reach.Blocked
+                header?.nearby == true -> Reach.Nearby
+                else -> Reach.OutOfRange(peer?.lastSeen?.toSeenTime(zone, now))
+            },
         tiles = header?.tiles().orEmpty(),
         verification = verification,
         block = peer?.let { if (it.blocked) BlockRow.Unblock else BlockRow.Block },

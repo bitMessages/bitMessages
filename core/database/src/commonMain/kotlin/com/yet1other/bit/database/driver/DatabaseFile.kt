@@ -1,6 +1,9 @@
 package com.yet1other.bit.database.driver
 
-/** `app.db` before anything opens it for writing. Both calls block and change nothing: no file, no migration, no checkpoint. */
+/**
+ * `app.db` before anything opens it for writing. Both calls block and change nothing: no file, no migration, no
+ * checkpoint.
+ */
 interface DatabaseFile {
     fun header(): DatabaseHeader
 
@@ -20,19 +23,19 @@ enum class DatabaseHeader {
     ENCRYPTED,
 
     /** The system does not give the file now. */
-    REFUSED,
-    ;
+    REFUSED;
 
     internal companion object {
         const val SIZE = 16
         private val SQLITE = "SQLite format 3\u0000".encodeToByteArray()
 
         /** [start] is at most the first [SIZE] bytes of the file. */
-        fun of(start: ByteArray): DatabaseHeader = when {
-            start.isEmpty() -> MISSING
-            start.contentEquals(SQLITE) -> PLAINTEXT
-            else -> ENCRYPTED
-        }
+        fun of(start: ByteArray): DatabaseHeader =
+            when {
+                start.isEmpty() -> MISSING
+                start.contentEquals(SQLITE) -> PLAINTEXT
+                else -> ENCRYPTED
+            }
     }
 }
 
@@ -40,28 +43,35 @@ enum class DatabaseHeader {
 sealed interface StoredVersion {
     data class Found(val version: Long) : StoredVersion
 
-    /** SQLite was stopped in the middle of a write that only a writable connection can take back. The key is not proven, the driver does it. */
+    /**
+     * SQLite was stopped in the middle of a write that only a writable connection can take back. The key is not proven,
+     * the driver does it.
+     */
     data object LeftToDriver : StoredVersion
 
     /** A wrong key or a damaged file; SQLCipher cannot tell them apart. No later try helps. */
     data object Unreadable : StoredVersion
 
-    /** The file was not given (an I/O error, a lock, no memory). A later try may help, so it is never said to be unreadable. */
+    /**
+     * The file was not given (an I/O error, a lock, no memory). A later try may help, so it is never said to be
+     * unreadable.
+     */
     data object Refused : StoredVersion
 
     companion object {
         /** [code] is the name of SQLite's error code, also an extended one. */
-        internal fun ofError(code: String): StoredVersion = when {
-            code.startsWith("SQLITE_NOTADB") || code.startsWith("SQLITE_CORRUPT") -> Unreadable
-            code.startsWith("SQLITE_READONLY") -> LeftToDriver
-            else -> Refused
-        }
+        internal fun ofError(code: String): StoredVersion =
+            when {
+                code.startsWith("SQLITE_NOTADB") || code.startsWith("SQLITE_CORRUPT") -> Unreadable
+                code.startsWith("SQLITE_READONLY") -> LeftToDriver
+                else -> Refused
+            }
     }
 }
 
 /**
- * What a launch does with the database (ADR-006 §4), decided before the app graph, the identity or the mesh service touches it. Without [Ready] nothing
- * may open the file: not migrated, not renamed, not deleted.
+ * What a launch does with the database (ADR-006 §4), decided before the app graph, the identity or the mesh service
+ * touches it. Without [Ready] nothing may open the file: not migrated, not renamed, not deleted.
  */
 sealed interface DatabaseOpening {
     /** Open it, or make it, with [key]. A file with an older schema is migrated by the driver. */

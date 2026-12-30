@@ -57,21 +57,33 @@ internal interface ChatsStore : Store<ChatsStore.Intent, ChatsStore.State, Chats
 
     sealed interface Action {
         data object ObserveChats : Action
+
         data object ObservePermission : Action
+
         data object ObserveLiveArea : Action
+
         data object ObserveSaved : Action
+
         data object ObserveTyping : Action
+
         data object ObserveDrafts : Action
     }
 
     sealed interface Msg {
         data class ChatsLoaded(val chats: List<ChatSummary>) : Msg
+
         data class PermissionChanged(val permission: BluetoothPermission) : Msg
+
         data class QueryChanged(val query: String) : Msg
+
         data class LiveAreaChanged(val area: LiveArea) : Msg
+
         data class SavedLoaded(val saved: SavedSummary) : Msg
+
         data class TypingChanged(val typing: Set<ChatId>) : Msg
+
         data class DraftsChanged(val drafts: Map<ChatId, ChatDraft>) : Msg
+
         data class SelectionChanged(val selection: Set<ChatId>) : Msg
     }
 }

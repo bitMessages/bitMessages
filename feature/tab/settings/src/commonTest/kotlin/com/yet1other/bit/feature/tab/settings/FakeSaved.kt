@@ -19,8 +19,11 @@ internal class FakeSaved : SavedMessagesRepository {
     }
 
     override val summary: Flow<SavedSummary> = emptyFlow()
+
     override suspend fun save(items: List<SavedItem>): Boolean = true
+
     override val eraseOnWipe = MutableStateFlow(true)
+
     override suspend fun setEraseOnWipe(erase: Boolean) {
         eraseOnWipe.value = erase
     }

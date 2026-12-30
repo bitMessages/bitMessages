@@ -65,7 +65,9 @@ internal fun BlockedPeersContent(component: BlockedPeersComponent, modifier: Mod
             actionLabel = stringResource(Res.string.settings_unblock_label, peerNameText(item.name)),
             onAction = { component.onUnblockClicked(item.peer) },
             summary = stringResource(Res.string.settings_blocked_since, settingsDate(item.since)),
-        ) { PeerNameLine(item.name, MaterialTheme.typography.bodyLarge) }
+        ) {
+            PeerNameLine(item.name, MaterialTheme.typography.bodyLarge)
+        }
     }
 }
 
@@ -76,14 +78,16 @@ private fun NoticeEffect(component: BlockedPeersComponent, host: SnackbarHostSta
         component.notices.collectLatest { notice ->
             when (notice) {
                 is Notice.Unblocked -> {
-                    val answer = host.showSnackbar(
-                        message = getString(Res.string.settings_unblocked, peerNameString(notice.name)),
-                        actionLabel = getString(Res.string.home_snackbar_undo),
-                        duration = SnackbarDuration.Long,
-                    )
+                    val answer =
+                        host.showSnackbar(
+                            message = getString(Res.string.settings_unblocked, peerNameString(notice.name)),
+                            actionLabel = getString(Res.string.home_snackbar_undo),
+                            duration = SnackbarDuration.Long,
+                        )
                     if (answer == SnackbarResult.ActionPerformed) component.onUndoClicked(notice.peer)
                 }
-                Notice.NotSaved -> host.showSnackbar(getString(Res.string.common_not_saved), duration = SnackbarDuration.Short)
+                Notice.NotSaved ->
+                    host.showSnackbar(getString(Res.string.common_not_saved), duration = SnackbarDuration.Short)
             }
         }
     }

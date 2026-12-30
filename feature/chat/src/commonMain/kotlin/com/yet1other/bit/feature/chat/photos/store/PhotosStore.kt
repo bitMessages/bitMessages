@@ -22,11 +22,15 @@ internal interface PhotosStore : Store<PhotosStore.Intent, PhotosStore.State, Ph
         val notSent: Boolean = false,
     ) {
         /** Those that go. */
-        val ready: List<Photo> get() = photos.mapNotNull { (it.result as? Result.Ready)?.photo }
+        val ready: List<Photo>
+            get() = photos.mapNotNull { (it.result as? Result.Ready)?.photo }
 
         val canSend: Boolean
-            get() = !sending && ready.isNotEmpty() && photos.none { it.result == null } &&
-                caption.trim().encodeToByteArray().size <= PhotoLimits.MAX_CAPTION_BYTES
+            get() =
+                !sending &&
+                    ready.isNotEmpty() &&
+                    photos.none { it.result == null } &&
+                    caption.trim().encodeToByteArray().size <= PhotoLimits.MAX_CAPTION_BYTES
 
         override fun toString(): String = "State(${photos.size} photos)"
     }

@@ -15,30 +15,70 @@ import kotlinx.io.Buffer
 import kotlinx.io.Source
 import kotlinx.io.readByteArray
 
-/** The list of a group that its creator signs (docs/architecture/05-group-packets.md §4). [people]: by index, the creator is 0. [avatar]: 3 bytes, never looked into here. */
-internal class GroupList(val name: String, val avatar: Int, val revision: Long, val epoch: Long, val people: List<GroupPerson>) {
+/**
+ * The list of a group that its creator signs (docs/architecture/05-group-packets.md §4). [people]: by index, the
+ * creator is 0. [avatar]: 3 bytes, never looked into here.
+ */
+internal class GroupList(
+    val name: String,
+    val avatar: Int,
+    val revision: Long,
+    val epoch: Long,
+    val people: List<GroupPerson>,
+) {
     val hash: ByteArray by lazy {
         val name = name.encodeToByteArray()
-        Sha256.hash(byteArrayOf(name.size.toByte()) + name + avatarBytes(avatar) + people.size.toByte() + encode(people))
+        Sha256.hash(
+            byteArrayOf(name.size.toByte()) + name + avatarBytes(avatar) + people.size.toByte() + encode(people),
+        )
     }
 
     /** What nobody may send, also the creator: a phone takes no such list. */
     val isSound: Boolean
-        get() = GroupLimits.normalizeName(name) == name && revision in 1..MAX_NUMBER && epoch in 1..revision && people.size in 1..GroupLimits.MAX_LIST &&
-            people.first().index == 0 && people.zipWithNext().all { (a, b) -> a.index < b.index } && people.all { it.since in 1..revision } &&
-            people.map { Fingerprint.peerId(it.fingerprint) }.toSet().size == people.size
+        get() =
+            GroupLimits.normalizeName(name) == name &&
+                revision in 1..MAX_NUMBER &&
+                epoch in 1..revision &&
+                people.size in 1..GroupLimits.MAX_LIST &&
+                people.first().index == 0 &&
+                people.zipWithNext().all { (a, b) -> a.index < b.index } &&
+                people.all { it.since in 1..revision } &&
+                people.map { Fingerprint.peerId(it.fingerprint) }.toSet().size == people.size
 
-    fun sign(signingKey: ByteArray, groupId: ByteArray, keyCheck: ByteArray): ByteArray = Ed25519.sign(signingKey, signed(groupId, revision, epoch, keyCheck, hash))
+    fun sign(signingKey: ByteArray, groupId: ByteArray, keyCheck: ByteArray): ByteArray =
+        Ed25519.sign(signingKey, signed(groupId, revision, epoch, keyCheck, hash))
 
     companion object {
         const val MAX_NUMBER = 0x7FFF_FFFFL
 
-        fun isSigned(creator: ByteArray, groupId: ByteArray, revision: Long, epoch: Long, keyCheck: ByteArray, hash: ByteArray, signature: ByteArray): Boolean =
-            Ed25519.verify(creator, signed(groupId, revision, epoch, keyCheck, hash), signature)
+        fun isSigned(
+            creator: ByteArray,
+            groupId: ByteArray,
+            revision: Long,
+            epoch: Long,
+            keyCheck: ByteArray,
+            hash: ByteArray,
+            signature: ByteArray,
+        ): Boolean = Ed25519.verify(creator, signed(groupId, revision, epoch, keyCheck, hash), signature)
 
-        private fun signed(groupId: ByteArray, revision: Long, epoch: Long, keyCheck: ByteArray, hash: ByteArray): ByteArray {
-            require(groupId.size == GroupEpochKeys.GROUP_ID_SIZE && keyCheck.size == GroupEpochKeys.KEY_CHECK_SIZE && hash.size == Sha256.SIZE)
-            return "bitmessage/group-list/1".encodeToByteArray() + groupId + u32(revision) + u32(epoch) + keyCheck + hash
+        private fun signed(
+            groupId: ByteArray,
+            revision: Long,
+            epoch: Long,
+            keyCheck: ByteArray,
+            hash: ByteArray,
+        ): ByteArray {
+            require(
+                groupId.size == GroupEpochKeys.GROUP_ID_SIZE &&
+                    keyCheck.size == GroupEpochKeys.KEY_CHECK_SIZE &&
+                    hash.size == Sha256.SIZE,
+            )
+            return "bitmessage/group-list/1".encodeToByteArray() +
+                groupId +
+                u32(revision) +
+                u32(epoch) +
+                keyCheck +
+                hash
         }
 
         const val AVATAR_SIZE = 3
@@ -72,8 +112,12 @@ internal class GroupList(val name: String, val avatar: Int, val revision: Long, 
                 val since = bytes(4, "since").u32At(0)
                 val noiseKey = bytes(KeyPair.KEY_SIZE, "noise key")
                 val signingKey = bytes(KeyPair.KEY_SIZE, "signing key")
-                val nickname = bytes(u8("nickname").also { if (it !in 1..Nickname.MAX_BYTES) malformed("nickname") }, "nickname")
-                val text = runCatching { nickname.decodeToString(throwOnInvalidSequence = true) }.getOrElse { malformed("nickname") }
+                val nickname =
+                    bytes(u8("nickname").also { if (it !in 1..Nickname.MAX_BYTES) malformed("nickname") }, "nickname")
+                val text = runCatching {
+                    nickname.decodeToString(throwOnInvalidSequence = true)
+                }
+                    .getOrElse { malformed("nickname") }
                 add(GroupPerson(index, since, Fingerprint.of(noiseKey, signingKey), noiseKey, signingKey, text))
             }
         }

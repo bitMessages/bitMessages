@@ -4,8 +4,9 @@ import com.yet1other.bit.crypto.ChaChaPoly
 import com.yet1other.bit.crypto.Sha256
 
 /**
- * FILE_CHUNK, one frame on the Bulk channel (ADR-049, amendment 1, part 4), without the header of a mesh packet: 0x40(1), [fileId](8), [index](4,
- * big-endian), then the chunk sealed with the key of the file and [index] as the nonce. A chunk that goes twice has the same bytes.
+ * FILE_CHUNK, one frame on the Bulk channel (ADR-049, amendment 1, part 4), without the header of a mesh packet:
+ * 0x40(1), [fileId](8), [index](4, big-endian), then the chunk sealed with the key of the file and [index] as the
+ * nonce. A chunk that goes twice has the same bytes.
  */
 internal class FileChunk(val fileId: Long, val index: Long, private val sealed: ByteArray) {
 
@@ -30,7 +31,10 @@ internal class FileChunk(val fileId: Long, val index: Long, private val sealed: 
         /** Through [ChunkSealer] for a chunk that may go again. */
         fun encode(key: ByteArray, index: Long, chunk: ByteArray): ByteArray {
             require(chunk.size in 1..MAX_BYTES && index in 0..MAX_INDEX) { "no chunk" }
-            return byteArrayOf(TYPE) + fileIdOf(key).toBytes(8) + index.toBytes(4) + ChaChaPoly.seal(key, nonceOf(index), NO_DATA, chunk)
+            return byteArrayOf(TYPE) +
+                fileIdOf(key).toBytes(8) +
+                index.toBytes(4) +
+                ChaChaPoly.seal(key, nonceOf(index), NO_DATA, chunk)
         }
 
         /** Null for anything but a FILE_CHUNK with 1 to [MAX_BYTES] bytes in it. */
@@ -41,17 +45,22 @@ internal class FileChunk(val fileId: Long, val index: Long, private val sealed: 
 
         private fun nonceOf(index: Long): ByteArray = index.toBytes(NONCE_BYTES)
 
-        private fun ByteArray.number(at: Int, size: Int): Long = (at until at + size).fold(0L) { all, i -> (all shl 8) or (this[i].toLong() and 0xFF) }
+        private fun ByteArray.number(at: Int, size: Int): Long =
+            (at until at + size).fold(0L) { all, i -> (all shl 8) or (this[i].toLong() and 0xFF) }
 
-        private fun Long.toBytes(size: Int) = ByteArray(size) { i -> (size - 1 - i).let { if (it < 8) (this ushr (8 * it)).toByte() else 0 } }
+        private fun Long.toBytes(size: Int) =
+            ByteArray(size) { i -> (size - 1 - i).let { if (it < 8) (this ushr (8 * it)).toByte() else 0 } }
     }
 }
 
 /**
- * Makes the frames of a sender. A chunk may have to go again, with the same key and nonce, and each cipher object of Java refuses those of its call
- * before. Which object a call gets is not ours to know, so a refused one is made after another call. Not for use by two at once.
+ * Makes the frames of a sender. A chunk may have to go again, with the same key and nonce, and each cipher object of
+ * Java refuses those of its call before. Which object a call gets is not ours to know, so a refused one is made after
+ * another call. Not for use by two at once.
  */
-internal class ChunkSealer(private val seal: (key: ByteArray, index: Long, chunk: ByteArray) -> ByteArray = FileChunk::encode) {
+internal class ChunkSealer(
+    private val seal: (key: ByteArray, index: Long, chunk: ByteArray) -> ByteArray = FileChunk::encode,
+) {
     /** The queue of a link was full: the same frame is tried again right away. */
     private var last: Triple<ByteArray, Long, ByteArray>? = null
     private var spent = 0L
@@ -66,7 +75,8 @@ internal class ChunkSealer(private val seal: (key: ByteArray, index: Long, chunk
             try {
                 return seal(key, index, chunk)
             } catch (_: Exception) {
-                // With a key of no file and an index that was not used before; one more each time, in case the objects take turns.
+                // With a key of no file and an index that was not used before; one more each time, in case the objects
+                // take turns.
                 repeat(before + 1) { runCatching { seal(NO_KEY, spent++, byteArrayOf(0)) } }
             }
         }

@@ -53,10 +53,10 @@ private val Half = (BubbleDefaults.MediaWidth - Gap) / 2
 private val ThirdRow = 100.dp
 
 /**
- * Photos in a grid (Album.dc.html): 264 dp wide, 2 dp gaps. 1 photo in its shape (height 120-320 dp), 2 side by side, 3 as one tall tile
- * and two stacked, 4 and more as 2 x 2 with "+N" on the last tile. Every tile is there at once with its blurred picture; the photo
- * takes its place when it is here. Covered photos stay blurred under "Show photo". Hidden from screen readers: the caller labels the
- * album as one. [tiles] learns where the photos are, for a tap.
+ * Photos in a grid (Album.dc.html): 264 dp wide, 2 dp gaps. 1 photo in its shape (height 120-320 dp), 2 side by side, 3
+ * as one tall tile and two stacked, 4 and more as 2 x 2 with "+N" on the last tile. Every tile is there at once with
+ * its blurred picture; the photo takes its place when it is here. Covered photos stay blurred under "Show photo".
+ * Hidden from screen readers: the caller labels the album as one. [tiles] learns where the photos are, for a tap.
  */
 @Composable
 internal fun PhotoGrid(body: Body.Photos, modifier: Modifier = Modifier, tiles: PhotoTiles? = null) {
@@ -65,34 +65,46 @@ internal fun PhotoGrid(body: Body.Photos, modifier: Modifier = Modifier, tiles: 
     val noSpace = photos.any { it.arrival == Arrival.NoSpace }
     val allRemoved = photos.isNotEmpty() && photos.all { it.arrival == Arrival.Removed }
     @Composable
-    fun tile(index: Int, width: Dp, height: Dp, more: Int? = null) = PhotoTile(photos[index], body.covered, marks = !body.covered && !noSpace && !allRemoved, width, height, tiles, more)
+    fun tile(index: Int, width: Dp, height: Dp, more: Int? = null) =
+        PhotoTile(
+            photos[index],
+            body.covered,
+            marks = !body.covered && !noSpace && !allRemoved,
+            width,
+            height,
+            tiles,
+            more,
+        )
 
-    Box(modifier.width(BubbleDefaults.MediaWidth).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
+    Box(modifier.width(BubbleDefaults.MediaWidth).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
         when (photos.size) {
             0 -> Unit
             1 -> tile(0, BubbleDefaults.MediaWidth, photos[0].height())
-            2 -> Row(horizontalArrangement = Arrangement.spacedBy(Gap)) {
-                tile(0, Half, Half)
-                tile(1, Half, Half)
-            }
-            3 -> Row(horizontalArrangement = Arrangement.spacedBy(Gap)) {
-                tile(0, Half, ThirdRow * 2 + Gap)
-                Column(verticalArrangement = Arrangement.spacedBy(Gap)) {
-                    tile(1, Half, ThirdRow)
-                    tile(2, Half, ThirdRow)
-                }
-            }
-            else -> Column(verticalArrangement = Arrangement.spacedBy(Gap)) {
+            2 ->
                 Row(horizontalArrangement = Arrangement.spacedBy(Gap)) {
                     tile(0, Half, Half)
                     tile(1, Half, Half)
                 }
+            3 ->
                 Row(horizontalArrangement = Arrangement.spacedBy(Gap)) {
-                    tile(2, Half, Half)
-                    // The last tile is one of those that are not shown.
-                    tile(3, Half, Half, more = (photos.size - 3).takeIf { photos.size > 4 })
+                    tile(0, Half, ThirdRow * 2 + Gap)
+                    Column(verticalArrangement = Arrangement.spacedBy(Gap)) {
+                        tile(1, Half, ThirdRow)
+                        tile(2, Half, ThirdRow)
+                    }
                 }
-            }
+            else ->
+                Column(verticalArrangement = Arrangement.spacedBy(Gap)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(Gap)) {
+                        tile(0, Half, Half)
+                        tile(1, Half, Half)
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(Gap)) {
+                        tile(2, Half, Half)
+                        // The last tile is one of those that are not shown.
+                        tile(3, Half, Half, more = (photos.size - 3).takeIf { photos.size > 4 })
+                    }
+                }
         }
         when {
             body.covered -> Chip(Res.drawable.ic_visibility, showPhotosText(photos.size))
@@ -120,15 +132,28 @@ internal class PhotoTiles {
         places -= key
     }
 
-    /** The photo under [tap] in [bubble]; null beside them, and for a click without a place (a keyboard, a screen reader). */
+    /**
+     * The photo under [tap] in [bubble]; null beside them, and for a click without a place (a keyboard, a screen
+     * reader).
+     */
     fun at(bubble: LayoutCoordinates?, tap: Offset?): MessageKey? {
         if (bubble == null || tap == null || !bubble.isAttached) return null
-        return places.entries.firstOrNull { (_, tile) -> tile.isAttached && bubble.localBoundingBoxOf(tile).contains(tap) }?.key
+        return places.entries
+            .firstOrNull { (_, tile) -> tile.isAttached && bubble.localBoundingBoxOf(tile).contains(tap) }
+            ?.key
     }
 }
 
 @Composable
-private fun PhotoTile(photo: Photo, covered: Boolean, marks: Boolean, width: Dp, height: Dp, tiles: PhotoTiles?, more: Int?) {
+private fun PhotoTile(
+    photo: Photo,
+    covered: Boolean,
+    marks: Boolean,
+    width: Dp,
+    height: Dp,
+    tiles: PhotoTiles?,
+    more: Int?,
+) {
     val colors = MaterialTheme.colorScheme
     val motion = rememberAppMotion()
     val size = with(LocalDensity.current) { IntSize(width.roundToPx(), height.roundToPx()) }
@@ -136,13 +161,14 @@ private fun PhotoTile(photo: Photo, covered: Boolean, marks: Boolean, width: Dp,
     val picture = rememberPicture(photo.key, size, wanted = !covered && photo.arrival == null)
     if (tiles != null) DisposableEffect(tiles, photo.key) { onDispose { tiles.remove(photo.key) } }
     Box(
-        modifier = Modifier
-            .size(width, height)
-            .background(colors.surfaceContainerHighest)
-            .then(if (tiles != null) Modifier.onPlaced { tiles.put(photo.key, it) } else Modifier),
+        modifier =
+            Modifier.size(width, height)
+                .background(colors.surfaceContainerHighest)
+                .then(if (tiles != null) Modifier.onPlaced { tiles.put(photo.key, it) } else Modifier),
         contentAlignment = Alignment.Center,
     ) {
-        if (blur != null) Image(blur, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        if (blur != null)
+            Image(blur, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         if (picture is Picture.Here) {
             // One that was read already is there at once; one that has just come fades in over its blurred picture.
             val alpha = remember(photo.key) { Animatable(if (picture.wasReady) 1f else 0f) }
@@ -188,10 +214,12 @@ private fun PartsProgress(arrival: Arrival.Partly) {
 
 /** One photo of an album that is not on this phone any more. */
 @Composable
-private fun RemovedMark() = Mark(Res.drawable.ic_delete, MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.colorScheme.onSurface)
+private fun RemovedMark() =
+    Mark(Res.drawable.ic_delete, MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.colorScheme.onSurface)
 
 @Composable
-private fun BrokenMark() = Mark(Res.drawable.ic_error, MaterialTheme.colorScheme.errorContainer, MaterialTheme.colorScheme.onErrorContainer)
+private fun BrokenMark() =
+    Mark(Res.drawable.ic_error, MaterialTheme.colorScheme.errorContainer, MaterialTheme.colorScheme.onErrorContainer)
 
 @Composable
 private fun Mark(icon: DrawableResource, container: Color, content: Color) {
@@ -206,7 +234,11 @@ private fun Mark(icon: DrawableResource, container: Color, content: Color) {
 
 @Composable
 private fun Chip(icon: DrawableResource, text: String) {
-    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh, contentColor = MaterialTheme.colorScheme.onSurface) {
+    Surface(
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+    ) {
         Row(
             modifier = Modifier.padding(start = 12.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -219,4 +251,5 @@ private fun Chip(icon: DrawableResource, text: String) {
 }
 
 @Composable
-internal fun showPhotosText(count: Int): String = stringResource(if (count > 1) Res.string.chat_photos_show else Res.string.chat_photo_show)
+internal fun showPhotosText(count: Int): String =
+    stringResource(if (count > 1) Res.string.chat_photos_show else Res.string.chat_photo_show)

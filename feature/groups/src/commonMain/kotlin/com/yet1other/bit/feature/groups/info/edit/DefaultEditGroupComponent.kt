@@ -36,19 +36,25 @@ internal class DefaultEditGroupComponent(
     private val onOutput: (Output) -> Unit,
 ) : EditGroupComponent, ComponentContext by componentContext {
 
-    private val state = MutableValue((stateKeeper.consume(KEY, Saved.serializer()) ?: Saved(start.name, start.avatar)).let { Model(it.name, it.avatar) })
+    private val state =
+        MutableValue(
+            (stateKeeper.consume(KEY, Saved.serializer()) ?: Saved(start.name, start.avatar)).let {
+                Model(it.name, it.avatar)
+            },
+        )
     override val model: Value<Model> = state
 
     private val navigation = StackNavigation<Config>()
 
-    override val stack: Value<ChildStack<*, Step>> = childStack(
-        source = navigation,
-        serializer = Config.serializer(),
-        initialConfiguration = if (start.avatarOnly) Config.Avatar else Config.Form,
-        key = "steps",
-        handleBackButton = true,
-        childFactory = ::step,
-    )
+    override val stack: Value<ChildStack<*, Step>> =
+        childStack(
+            source = navigation,
+            serializer = Config.serializer(),
+            initialConfiguration = if (start.avatarOnly) Config.Avatar else Config.Form,
+            key = "steps",
+            handleBackButton = true,
+            childFactory = ::step,
+        )
 
     private val scope = coroutineScope()
 
@@ -65,17 +71,25 @@ internal class DefaultEditGroupComponent(
         stateKeeper.register(KEY, Saved.serializer()) { Saved(state.value.name, state.value.avatar) }
     }
 
-    private fun step(config: Config, context: ComponentContext): Step = when (config) {
-        Config.Form -> Step.Form
-        Config.Avatar -> {
-            val now = state.value
-            val picker = AvatarPickerComponent.Start(now.name.trim(), now.avatar, start.default, AvatarPickerComponent.Owner.Group)
-            Step.Avatar(avatarPicker(context, picker, ::onAvatarOutput))
+    private fun step(config: Config, context: ComponentContext): Step =
+        when (config) {
+            Config.Form -> Step.Form
+            Config.Avatar -> {
+                val now = state.value
+                val picker =
+                    AvatarPickerComponent.Start(
+                        now.name.trim(),
+                        now.avatar,
+                        start.default,
+                        AvatarPickerComponent.Owner.Group,
+                    )
+                Step.Avatar(avatarPicker(context, picker, ::onAvatarOutput))
+            }
         }
-    }
 
     private fun onAvatarOutput(output: AvatarPickerComponent.Output) {
-        // The picker that has just left is still drawn, and a screen reader can press it: that would close or store the form.
+        // The picker that has just left is still drawn, and a screen reader can press it: that would close or store the
+        // form.
         if (stack.value.active.configuration != Config.Avatar) return
         if (output !is AvatarPickerComponent.Output.Chosen) return onBackClicked()
         state.value = state.value.copy(avatar = output.avatar, notSaved = false)
@@ -85,7 +99,8 @@ internal class DefaultEditGroupComponent(
     override fun onNameChanged(text: String) {
         if (saving) return
         val name = ByteLimit.fit(text, GroupLimits.MAX_NAME_BYTES)
-        state.value = state.value.copy(name = name, hint = if (name != text) Hint.Longest else Hint.Usual, notSaved = false)
+        state.value =
+            state.value.copy(name = name, hint = if (name != text) Hint.Longest else Hint.Usual, notSaved = false)
     }
 
     override fun onAvatarClicked() {
@@ -102,7 +117,8 @@ internal class DefaultEditGroupComponent(
         val avatar = state.value.avatar
         val renamed = name != stored.name
         val redrawn = avatar != stored.avatar
-        if (!renamed && !redrawn) return onOutput(if (stored == Saved(start.name, start.avatar)) Output.Closed else Output.Changed)
+        if (!renamed && !redrawn)
+            return onOutput(if (stored == Saved(start.name, start.avatar)) Output.Closed else Output.Changed)
         saving = true
         scope.launch {
             var result = if (renamed) groups.rename(group, name) else GroupChangeResult.Done
@@ -113,8 +129,10 @@ internal class DefaultEditGroupComponent(
                 if (result == GroupChangeResult.Done) stored = stored.copy(avatar = avatar)
             }
             when (result) {
-                GroupChangeResult.Done -> onOutput(if (stored.name == start.name) Output.AvatarChanged else Output.Changed)
-                GroupChangeResult.Invalid, GroupChangeResult.NotAllowed -> onOutput(Output.NotPossible)
+                GroupChangeResult.Done ->
+                    onOutput(if (stored.name == start.name) Output.AvatarChanged else Output.Changed)
+                GroupChangeResult.Invalid,
+                GroupChangeResult.NotAllowed -> onOutput(Output.NotPossible)
                 GroupChangeResult.NotStored -> onNotStored()
             }
         }
@@ -141,11 +159,9 @@ internal class DefaultEditGroupComponent(
 
     @Serializable
     private sealed interface Config {
-        @Serializable
-        data object Form : Config
+        @Serializable data object Form : Config
 
-        @Serializable
-        data object Avatar : Config
+        @Serializable data object Avatar : Config
     }
 
     private companion object {
@@ -158,6 +174,10 @@ internal class DefaultEditGroupComponentFactory(
     private val groups: GroupRepository,
     private val avatarPicker: AvatarPickerComponent.Factory,
 ) : EditGroupComponent.Factory {
-    override fun invoke(componentContext: ComponentContext, group: ChatId, start: Start, onOutput: (Output) -> Unit): EditGroupComponent =
-        DefaultEditGroupComponent(componentContext, groups, avatarPicker, group, start, onOutput)
+    override fun invoke(
+        componentContext: ComponentContext,
+        group: ChatId,
+        start: Start,
+        onOutput: (Output) -> Unit,
+    ): EditGroupComponent = DefaultEditGroupComponent(componentContext, groups, avatarPicker, group, start, onOutput)
 }

@@ -16,18 +16,19 @@ import com.yet1other.bit.ui.common.wallpaperColorScheme
 import com.yet1other.bit.ui.screens.root.RootContent
 
 /**
- * The app over its root, in the theme and C20 Appearance the user chose: what `LaunchContent` shows on a launch with
- * a graph.
+ * The app over its root, in the theme and C20 Appearance the user chose: what `LaunchContent` shows on a launch with a
+ * graph.
  */
 @Composable
 fun App(root: RootComponent) {
     val theme by root.theme.subscribeAsState()
     val appearance by root.appearance.subscribeAsState()
-    val dark = when (theme) {
-        ThemeMode.System -> isSystemInDarkTheme()
-        ThemeMode.Light -> false
-        ThemeMode.Dark -> true
-    }
+    val dark =
+        when (theme) {
+            ThemeMode.System -> isSystemInDarkTheme()
+            ThemeMode.Light -> false
+            ThemeMode.Dark -> true
+        }
     AppTheme(
         darkTheme = dark,
         reduceMotion = rememberReduceMotion(),

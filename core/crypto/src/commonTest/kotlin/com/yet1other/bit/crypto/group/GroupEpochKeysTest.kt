@@ -9,10 +9,14 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.measureTime
 
-/** The answers come from another implementation: Python's hmac and hashlib, and the ChaCha20-Poly1305 of its cryptography package (OpenSSL). */
+/**
+ * The answers come from another implementation: Python's hmac and hashlib, and the ChaCha20-Poly1305 of its
+ * cryptography package (OpenSSL).
+ */
 class GroupEpochKeysTest {
 
     private fun bytes(from: Int, count: Int) = ByteArray(count) { (from + it).toByte() }
+
     private fun ByteArray.hex() = joinToString("") { (it.toInt() and 0xFF).toString(16).padStart(2, '0') }
 
     private val creator = bytes(100, 32)
@@ -30,9 +34,15 @@ class GroupEpochKeysTest {
         assertEquals("5a3fb26e3d04a762863abcd43d268ff939980977f85996644966541a6a627277", keys.headKey.hex())
         assertEquals("30c80eedec25e94e", keys.keyCheck.hex())
         assertEquals("64306f222e3617d659e9ce2f9f9129aa4ffd03af69da378273bc163814df9cec", first.encoded().hex())
-        assertEquals("9fed2bc9edc0b0b15d078902959a89f405d7e6b5cdb921a9c358253348018bdd", keys.firstKey(GroupChain.State, 3, member).encoded().hex())
+        assertEquals(
+            "9fed2bc9edc0b0b15d078902959a89f405d7e6b5cdb921a9c358253348018bdd",
+            keys.firstKey(GroupChain.State, 3, member).encoded().hex(),
+        )
         assertEquals("6ad4d6541eef43c7c3fb0c4937de9834b771263a5448a0e21352ee93e2f3ce80", first.at(5).encoded().hex())
-        assertEquals("004cea59255999cba78383cd5cae76cfe7ee8cea4e2ae4ec51803180cdcf1bd8", first.at(5).withMessageKey { it.copyOf() }.hex())
+        assertEquals(
+            "004cea59255999cba78383cd5cae76cfe7ee8cea4e2ae4ec51803180cdcf1bd8",
+            first.at(5).withMessageKey { it.copyOf() }.hex(),
+        )
     }
 
     @Test
@@ -44,12 +54,17 @@ class GroupEpochKeysTest {
 
         assertNull(sender.open(GroupChain.State, key, sealed), "another chain")
         assertNull(sender.open(GroupChain.Content, first.at(6), sealed), "another counter")
-        assertNull(sender.open(GroupChain.Content, ChainKey(6, key.encoded()), sealed), "another counter with the same key")
+        assertNull(
+            sender.open(GroupChain.Content, ChainKey(6, key.encoded()), sealed),
+            "another counter with the same key",
+        )
         assertNull(GroupSender(groupId, epoch, 4, member).open(GroupChain.Content, key, sealed), "another index")
         assertNull(GroupSender(groupId, epoch, 3, creator).open(GroupChain.Content, key, sealed), "another person")
         assertNull(GroupSender(groupId, 8, 3, member).open(GroupChain.Content, key, sealed), "another epoch")
         assertNull(GroupSender(bytes(1, 16), epoch, 3, member).open(GroupChain.Content, key, sealed), "another group")
-        for (i in sealed.indices) assertNull(sender.open(GroupChain.Content, key, sealed.copyOf().also { it[i] = (it[i] + 1).toByte() }))
+        for (i in sealed.indices) assertNull(
+            sender.open(GroupChain.Content, key, sealed.copyOf().also { it[i] = (it[i] + 1).toByte() }),
+        )
         for (size in 0 until sealed.size) assertNull(sender.open(GroupChain.Content, key, sealed.copyOf(size)))
     }
 
@@ -123,10 +138,17 @@ class GroupEpochKeysTest {
     @Test
     fun everyMemberEpochAndGroupHasOtherKeys() {
         val all = buildList {
-            for (index in 0..2) for (chain in GroupChain.entries) add(keys.firstKey(chain, index, member).encoded().hex())
+            for (index in 0..2) for (chain in GroupChain.entries) add(
+                keys.firstKey(chain, index, member).encoded().hex(),
+            )
             add(keys.firstKey(GroupChain.Content, 0, creator).encoded().hex())
             add(GroupEpochKeys.of(groupId, 8, bytes(0, 32)).firstKey(GroupChain.Content, 0, member).encoded().hex())
-            add(GroupEpochKeys.of(bytes(1, 16), 7, bytes(0, 32)).firstKey(GroupChain.Content, 0, member).encoded().hex())
+            add(
+                GroupEpochKeys.of(bytes(1, 16), 7, bytes(0, 32))
+                    .firstKey(GroupChain.Content, 0, member)
+                    .encoded()
+                    .hex(),
+            )
             add(GroupEpochKeys.of(groupId, 7, bytes(1, 32)).firstKey(GroupChain.Content, 0, member).encoded().hex())
         }
         assertEquals(all.size, all.toSet().size)
@@ -146,7 +168,10 @@ class GroupEpochKeysTest {
         assertEquals("GroupEpochKeys(***) ChainKey(***) GroupSender(***)", shown)
     }
 
-    /** The far jump of somebody who was away for long (§3): once an hour for an author at the most, so its time only has to be bearable. */
+    /**
+     * The far jump of somebody who was away for long (§3): once an hour for an author at the most, so its time only has
+     * to be bearable.
+     */
     @Test
     fun sixtyFiveThousandStepsAreTheKnownOnesAndTakeATimeThatIsBearable() {
         var end = first

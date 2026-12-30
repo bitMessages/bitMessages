@@ -1,8 +1,8 @@
+import java.util.zip.ZipFile
 import org.gradle.api.artifacts.component.ProjectComponentIdentifier
 import org.gradle.api.artifacts.result.ResolvedComponentResult
 import org.gradle.api.artifacts.result.ResolvedDependencyResult
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-import java.util.zip.ZipFile
 
 plugins {
     alias(libs.plugins.androidApplication)
@@ -11,11 +11,15 @@ plugins {
 
 val basePackage = providers.gradleProperty("app.basePackage").get()
 
-// -Pbitmessage.minifiedCheck=true: the release build signed with the debug key, with the check of src/minifiedCheck in it
+// -Pbitmessage.minifiedCheck=true: the release build signed with the debug key, with the check of src/minifiedCheck in
+// it
 // (app/androidApp/check-minified.sh). Never for users, so it does not build where the release key is.
 val minifiedCheck = providers.gradleProperty("bitmessage.minifiedCheck").orNull.toBoolean()
+
 if (minifiedCheck && !System.getenv("KEYSTORE_PATH").isNullOrBlank()) {
-    throw GradleException("bitmessage.minifiedCheck puts test code into the release build: not together with KEYSTORE_PATH")
+    throw GradleException(
+        "bitmessage.minifiedCheck puts test code into the release build: not together with KEYSTORE_PATH",
+    )
 }
 
 kotlin {
@@ -44,9 +48,10 @@ dependencies {
 android {
     namespace = basePackage
     compileSdk {
-        version = release(libs.versions.android.compileSdk.get().toInt()) {
-            minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()
-        }
+        version =
+            release(libs.versions.android.compileSdk.get().toInt()) {
+                minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()
+            }
     }
     defaultConfig {
         applicationId = basePackage
@@ -127,15 +132,16 @@ fun ResolvedComponentResult.allComponentIds(seen: MutableSet<String> = mutableSe
     return seen
 }
 
-val checkReleaseHasNoDebugTools = tasks.register<CheckNoDebugToolsOnClasspath>("checkReleaseHasNoDebugTools") {
-    group = "verification"
-    description = "Fails if :core:debugtools is on the release runtime classpath."
-    components.set(
-        configurations.named("releaseRuntimeClasspath").flatMap { config ->
-            config.incoming.resolutionResult.rootComponent.map { it.allComponentIds().toList() }
-        },
-    )
-}
+val checkReleaseHasNoDebugTools =
+    tasks.register<CheckNoDebugToolsOnClasspath>("checkReleaseHasNoDebugTools") {
+        group = "verification"
+        description = "Fails if :core:debugtools is on the release runtime classpath."
+        components.set(
+            configurations.named("releaseRuntimeClasspath").flatMap { config ->
+                config.incoming.resolutionResult.rootComponent.map { it.allComponentIds().toList() }
+            },
+        )
+    }
 
 /** Scans the classes of a built APK for a forbidden package. */
 abstract class VerifyApkHasNoDebugTools : DefaultTask() {
@@ -148,12 +154,15 @@ abstract class VerifyApkHasNoDebugTools : DefaultTask() {
         if (apks.isEmpty()) throw GradleException("no release APK in ${apkDir.get()}")
         val needle = forbiddenPath.get().toByteArray()
         for (apk in apks) ZipFile(apk).use { zip ->
-            zip.entries().asSequence().filter { it.name.endsWith(".dex") }.forEach { entry ->
-                val bytes = zip.getInputStream(entry).readBytes()
-                if (bytes.indexOf(needle) >= 0) {
-                    throw GradleException("${apk.name}/${entry.name} contains ${forbiddenPath.get()}")
+            zip.entries()
+                .asSequence()
+                .filter { it.name.endsWith(".dex") }
+                .forEach { entry ->
+                    val bytes = zip.getInputStream(entry).readBytes()
+                    if (bytes.indexOf(needle) >= 0) {
+                        throw GradleException("${apk.name}/${entry.name} contains ${forbiddenPath.get()}")
+                    }
                 }
-            }
         }
         logger.lifecycle("No ${forbiddenPath.get()} in ${apks.joinToString { it.name }}")
     }

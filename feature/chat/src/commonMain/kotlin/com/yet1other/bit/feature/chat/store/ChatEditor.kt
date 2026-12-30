@@ -15,7 +15,9 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 
-/** Stores a changed text (ADR-048) for the app process: closing the chat right after the check mark must not stop it. */
+/**
+ * Stores a changed text (ADR-048) for the app process: closing the chat right after the check mark must not stop it.
+ */
 @SingleIn(AppScope::class)
 @Inject
 internal class ChatEditor(private val chats: ChatRepository, dispatchers: AppDispatchers) {

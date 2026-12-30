@@ -17,12 +17,12 @@ import com.yet1other.bit.feature.groups.people.mapper.toModel
 import com.yet1other.bit.feature.groups.people.store.GroupPeopleStore
 import com.yet1other.bit.feature.groups.people.store.GroupPeopleStoreFactory
 import dev.zacsweers.metro.Inject
+import kotlin.time.Clock
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.builtins.SetSerializer
-import kotlin.time.Clock
 
 internal class DefaultGroupPeopleComponent(
     componentContext: ComponentContext,
@@ -54,18 +54,22 @@ internal class DefaultGroupPeopleComponent(
                     is GroupPeopleStore.Label.ChosenChanged -> onOutput(Output.ChosenChanged(label.people))
                     GroupPeopleStore.Label.Next -> onOutput(Output.Next)
                     is GroupPeopleStore.Label.Invited -> onOutput(Output.Invited(label.people))
-                    GroupPeopleStore.Label.NotSaved, GroupPeopleStore.Label.NotPossible ->
+                    GroupPeopleStore.Label.NotSaved,
+                    GroupPeopleStore.Label.NotPossible ->
                         label.notice()?.takeIf { closed }?.let { onOutput(Output.NotInvited(it)) } // Else a notice.
                 }
             }
         }
     }
 
-    private fun GroupPeopleStore.Label.notice(): Notice? = when (this) {
-        GroupPeopleStore.Label.NotSaved -> Notice.NotSaved
-        GroupPeopleStore.Label.NotPossible -> Notice.NotPossible
-        is GroupPeopleStore.Label.ChosenChanged, is GroupPeopleStore.Label.Invited, GroupPeopleStore.Label.Next -> null
-    }
+    private fun GroupPeopleStore.Label.notice(): Notice? =
+        when (this) {
+            GroupPeopleStore.Label.NotSaved -> Notice.NotSaved
+            GroupPeopleStore.Label.NotPossible -> Notice.NotPossible
+            is GroupPeopleStore.Label.ChosenChanged,
+            is GroupPeopleStore.Label.Invited,
+            GroupPeopleStore.Label.Next -> null
+        }
 
     override fun onQueryChanged(query: String) = store.accept(GroupPeopleStore.Intent.ChangeQuery(query))
 
@@ -84,7 +88,12 @@ internal class DefaultGroupPeopleComponent(
 }
 
 @Inject
-internal class DefaultGroupPeopleComponentFactory(private val storeFactory: GroupPeopleStoreFactory) : GroupPeopleComponent.Factory {
-    override fun invoke(componentContext: ComponentContext, group: ChatId?, chosen: Set<PeerId>, onOutput: (Output) -> Unit): GroupPeopleComponent =
-        DefaultGroupPeopleComponent(componentContext, storeFactory, group, chosen, onOutput)
+internal class DefaultGroupPeopleComponentFactory(private val storeFactory: GroupPeopleStoreFactory) :
+    GroupPeopleComponent.Factory {
+    override fun invoke(
+        componentContext: ComponentContext,
+        group: ChatId?,
+        chosen: Set<PeerId>,
+        onOutput: (Output) -> Unit,
+    ): GroupPeopleComponent = DefaultGroupPeopleComponent(componentContext, storeFactory, group, chosen, onOutput)
 }

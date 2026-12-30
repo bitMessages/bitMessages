@@ -34,12 +34,15 @@ import com.yet1other.bit.resources.chat_link_open
 import com.yet1other.bit.ui.screens.chat.component.MessageLink
 import com.yet1other.bit.ui.screens.chat.component.MessageRow
 import com.yet1other.bit.ui.screens.chat.menu.link.LinkMenu
-import kotlinx.coroutines.runBlocking
-import org.jetbrains.compose.resources.getString
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.coroutines.runBlocking
+import org.jetbrains.compose.resources.getString
 
-/** B12: a touch on a link is the link's, a touch beside it the bubble's. The text is one line: "example.com and more words". */
+/**
+ * B12: a touch on a link is the link's, a touch beside it the bubble's. The text is one line: "example.com and more
+ * words".
+ */
 @OptIn(ExperimentalTestApi::class)
 class MessageLinkTouchTest {
 
@@ -51,17 +54,25 @@ class MessageLinkTouchTest {
     private val menuOpen = mutableStateOf(false)
 
     private fun ComposeUiTest.show() {
-        val uriHandler = object : UriHandler {
-            override fun openUri(uri: String) {
-                opened += uri
+        val uriHandler =
+            object : UriHandler {
+                override fun openUri(uri: String) {
+                    opened += uri
+                }
             }
-        }
         setContent {
             AppTheme(darkTheme = false, reduceMotion = true) {
                 CompositionLocalProvider(LocalDensity provides Density(1f), LocalUriHandler provides uriHandler) {
                     Box(Modifier.requiredSize(360.dp, 300.dp)) {
                         MessageRow(
-                            message = Item.Message(MessageKey("m"), mine = false, Body.Text("example.com and more words"), "14:02", status = null),
+                            message =
+                                Item.Message(
+                                    MessageKey("m"),
+                                    mine = false,
+                                    Body.Text("example.com and more words"),
+                                    "14:02",
+                                    status = null,
+                                ),
                             peerName = "Sam",
                             canReply = true,
                             selecting = selecting.value,
@@ -76,11 +87,20 @@ class MessageLinkTouchTest {
                                 menus += it
                                 menuOpen.value = true
                             },
-                            linkMenu = if (menuOpen.value) {
-                                { LinkMenu(PreviewLinkMenuComponent(LinkMenuComponent.Model("example.com", "https://example.com")) { menuOpen.value = false }) }
-                            } else {
-                                null
-                            },
+                            linkMenu =
+                                if (menuOpen.value) {
+                                    {
+                                        LinkMenu(
+                                            PreviewLinkMenuComponent(
+                                                LinkMenuComponent.Model("example.com", "https://example.com"),
+                                            ) {
+                                                menuOpen.value = false
+                                            },
+                                        )
+                                    }
+                                } else {
+                                    null
+                                },
                         )
                     }
                 }

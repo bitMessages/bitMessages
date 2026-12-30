@@ -16,11 +16,16 @@ class PreviewSendFileComponent(
     notSent: Boolean = false,
     private val onOutput: (Output) -> Unit = {},
 ) : SendFileComponent {
-    private val current = MutableValue(Model(file, caption, counterOf(caption, FileLimits.MAX_CAPTION_BYTES), canSend = false, sending, notSent).withSend())
+    private val current =
+        MutableValue(
+            Model(file, caption, counterOf(caption, FileLimits.MAX_CAPTION_BYTES), canSend = false, sending, notSent)
+                .withSend(),
+        )
     override val model: Value<Model> = current
 
     override fun onCaptionChanged(caption: String) {
-        current.value = current.value.copy(caption = caption, counter = counterOf(caption, FileLimits.MAX_CAPTION_BYTES)).withSend()
+        current.value =
+            current.value.copy(caption = caption, counter = counterOf(caption, FileLimits.MAX_CAPTION_BYTES)).withSend()
     }
 
     override fun onSendClicked() = onOutput(Output.Sent)

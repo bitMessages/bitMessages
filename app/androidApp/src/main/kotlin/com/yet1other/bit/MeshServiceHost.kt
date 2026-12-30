@@ -29,8 +29,8 @@ import kotlinx.coroutines.withTimeoutOrNull
  * Connects [MeshServiceController] to the process: the mode of the mesh, the started activities and the Bluetooth
  * permission go in, [MeshService] comes out. Main thread only.
  *
- * Without an activity the service runs only after [MeshSystemStart] said Go: from [startFromSystem] (the boot after
- * the first unlock, an update of the app) or from a sticky restart after a kill ([onStartCommand]).
+ * Without an activity the service runs only after [MeshSystemStart] said Go: from [startFromSystem] (the boot after the
+ * first unlock, an update of the app) or from a sticky restart after a kill ([onStartCommand]).
  */
 internal class MeshServiceHost(private val app: BitMessageApplication) {
     private val scope = MainScope()
@@ -42,59 +42,77 @@ internal class MeshServiceHost(private val app: BitMessageApplication) {
     /** The notification has its action: the mesh works in the background now (ADR-054, amendment 2026-12-25). */
     var canTurnOffInBackground: Boolean = false
         private set
+
     private var followingSetting: Job? = null
 
     private val wakeLock by lazy {
-        app.getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "bitMessages:mesh-stop")
+        app.getSystemService(PowerManager::class.java)
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "bitMessages:mesh-stop")
             .apply { setReferenceCounted(false) }
     }
-    private val stopWakeLock = MeshStopWakeLock(
-        acquire = { wakeLock.acquire(MeshStopWakeLock.LIMIT_MILLIS) },
-        release = { wakeLock.release() },
-    )
+    private val stopWakeLock =
+        MeshStopWakeLock(
+            acquire = { wakeLock.acquire(MeshStopWakeLock.LIMIT_MILLIS) },
+            release = { wakeLock.release() },
+        )
 
-    private val controller = MeshServiceController(
-        start = { app.startForegroundService(Intent(app, MeshService::class.java)) },
-        // No service here yet: the start is still on its way. Stopping it now would crash the app (the system wants
-        // startForeground after every startForegroundService), so [onStartCommand] stops it when it arrives.
-        stop = { service?.stopSelf() },
-    )
+    private val controller =
+        MeshServiceController(
+            start = { app.startForegroundService(Intent(app, MeshService::class.java)) },
+            // No service here yet: the start is still on its way. Stopping it now would crash the app (the system wants
+            // startForeground after every startForegroundService), so [onStartCommand] stops it when it arrives.
+            stop = { service?.stopSelf() },
+        )
 
-    private val follower = MeshServiceFollower(scope, controller) {
-        combine(app.graph.meshRuntime.mode, radioState.startedActivities, app.bluetooth.permission, comingUp()) { mode, started, permission, comingUp ->
-            MeshServiceFollower.Inputs(
-                mode = mode,
-                inForeground = started > 0,
-                // LocationOff (Android 10 and 11): the permission is granted, only scans have to wait.
-                permitted = permission == BluetoothPermission.Granted || permission == BluetoothPermission.LocationOff,
-                comingUp = comingUp,
-            )
+    private val follower =
+        MeshServiceFollower(scope, controller) {
+            combine(app.graph.meshRuntime.mode, radioState.startedActivities, app.bluetooth.permission, comingUp()) {
+                mode,
+                started,
+                permission,
+                comingUp ->
+                MeshServiceFollower.Inputs(
+                    mode = mode,
+                    inForeground = started > 0,
+                    // LocationOff (Android 10 and 11): the permission is granted, only scans have to wait.
+                    permitted =
+                        permission == BluetoothPermission.Granted || permission == BluetoothPermission.LocationOff,
+                    comingUp = comingUp,
+                )
+            }
         }
-    }
 
     /** Until the setting is read it counts as on: the first answer must not wait for the database. */
-    private fun comingUp() = combine(
-        app.graph.identityRepository.state,
-        app.graph.settingsRepository.meshOn.onStart { emit(true) }.catch { emit(false) },
-    ) { identity, on -> on && (identity is IdentityState.Loading || identity is IdentityState.Ready) }
+    private fun comingUp() =
+        combine(
+            app.graph.identityRepository.state,
+            app.graph.settingsRepository.meshOn.onStart { emit(true) }.catch { emit(false) },
+        ) { identity, on ->
+            on && (identity is IdentityState.Loading || identity is IdentityState.Ready)
+        }
 
-    private val systemStart = MeshSystemStart(
-        unlocked = { app.getSystemService(UserManager::class.java).isUserUnlocked },
-        // The first time this starts the launch: an unfinished wipe first, then the database, then the graph. A database that the phone did not
-        // give then is asked for again. No answer in time is a refusal; what the launch began goes on for as long as the process lives.
-        // The radio learns first that there is no activity: its default is the foreground.
-        appReady = {
-            radioState.startedBySystem()
-            app.launcher.askAgain() is AppStart.Ready
-        },
-        wiping = { follower.stoppedForWipe },
-        permitted = { app.bluetooth.permission.value == BluetoothPermission.Granted },
-        meshOn = { app.graph.settingsRepository.meshOn.first() },
-        // The graph exists once appReady said so.
-        backgroundMesh = flow { emitAll(app.graph.settingsRepository.backgroundMesh) },
-        identityReady = { app.graph.identityRepository.state.first { it !is IdentityState.Loading } is IdentityState.Ready },
-        meshRunning = { app.graph.meshRuntime.mode.first { it in SETTLED } == RuntimeMode.Foreground },
-    )
+    private val systemStart =
+        MeshSystemStart(
+            unlocked = { app.getSystemService(UserManager::class.java).isUserUnlocked },
+            // The first time this starts the launch: an unfinished wipe first, then the database, then the graph. A
+            // database that the phone did not
+            // give then is asked for again. No answer in time is a refusal; what the launch began goes on for as long
+            // as the process lives.
+            // The radio learns first that there is no activity: its default is the foreground.
+            appReady = {
+                radioState.startedBySystem()
+                app.launcher.askAgain() is AppStart.Ready
+            },
+            wiping = { follower.stoppedForWipe },
+            permitted = { app.bluetooth.permission.value == BluetoothPermission.Granted },
+            meshOn = { app.graph.settingsRepository.meshOn.first() },
+            // The graph exists once appReady said so.
+            backgroundMesh = flow { emitAll(app.graph.settingsRepository.backgroundMesh) },
+            identityReady = {
+                app.graph.identityRepository.state.first { it !is IdentityState.Loading } is IdentityState.Ready
+            },
+            meshRunning = { app.graph.meshRuntime.mode.first { it in SETTLED } == RuntimeMode.Foreground },
+        )
 
     /** The first one starts to observe, so a process without an activity never builds the graph for the service. */
     fun activityStarted() {
@@ -106,7 +124,8 @@ internal class MeshServiceHost(private val app: BitMessageApplication) {
         follower.follow()
         if (followingSetting != null || follower.stoppedForWipe) return
         followingSetting = scope.launch {
-            val backgroundMesh = app.graph.settingsRepository.backgroundMesh.catch { emit(false) }.distinctUntilChanged()
+            val backgroundMesh =
+                app.graph.settingsRepository.backgroundMesh.catch { emit(false) }.distinctUntilChanged()
             launch { stopWakeLock.follow(radioState.inFront, backgroundMesh, app.graph.meshRuntime.mode) }
             backgroundMesh.collect { on ->
                 canTurnOffInBackground = on
@@ -116,8 +135,8 @@ internal class MeshServiceHost(private val app: BitMessageApplication) {
     }
 
     /**
-     * The action of the notification ([MeshBackgroundReceiver]). It changes the setting alone; who owns the mesh stops it, at once when
-     * the app has been away for long, and the service ends with the mesh. [done] ends the broadcast.
+     * The action of the notification ([MeshBackgroundReceiver]). It changes the setting alone; who owns the mesh stops
+     * it, at once when the app has been away for long, and the service ends with the mesh. [done] ends the broadcast.
      */
     fun turnOffInBackground(done: () -> Unit) {
         radioState.startedBySystem()
@@ -134,7 +153,10 @@ internal class MeshServiceHost(private val app: BitMessageApplication) {
         }
     }
 
-    /** The app got its graph while its activity is not on screen: [activityStarted] comes later, and the radio's default is the foreground. */
+    /**
+     * The app got its graph while its activity is not on screen: [activityStarted] comes later, and the radio's default
+     * is the foreground.
+     */
     fun openedOutOfSight() = radioState.startedBySystem()
 
     fun activityStopped(recreating: Boolean) {
@@ -157,8 +179,8 @@ internal class MeshServiceHost(private val app: BitMessageApplication) {
     fun launchReady() = follower.launchReady()
 
     /**
-     * The boot after the first unlock, or an update of the app ([MeshRestartReceiver]): the service starts only
-     * when [MeshSystemStart] says Go. [done] ends the broadcast.
+     * The boot after the first unlock, or an update of the app ([MeshRestartReceiver]): the service starts only when
+     * [MeshSystemStart] says Go. [done] ends the broadcast.
      */
     fun startFromSystem(done: () -> Unit) {
         scope.launch {
@@ -175,25 +197,26 @@ internal class MeshServiceHost(private val app: BitMessageApplication) {
 
     /**
      * [goForeground] always comes first, the decision to stop after it (see the stop of the controller). [restarted]:
-     * the system restarted the sticky service after a kill, with no intent; it stays only if [MeshSystemStart] says
-     * Go. A refusal stops it, with no retry: the next time the app opens, it starts as usual.
+     * the system restarted the sticky service after a kill, with no intent; it stays only if [MeshSystemStart] says Go.
+     * A refusal stops it, with no retry: the next time the app opens, it starts as usual.
      */
     fun onStartCommand(started: MeshService, startId: Int, restarted: Boolean, goForeground: () -> Unit) {
         val shown = controller.attempt(goForeground)
         when {
             !shown -> started.stopSelf(startId)
             controller.wanted -> service = started
-            restarted -> scope.launch {
-                if (systemStart.decide() == MeshSystemStart.Result.Go) {
-                    controller.adopt()
-                    service = started
-                    follow()
-                    // The setting may be known already, and the first notification was made without it.
-                    started.showAgain()
-                } else if (service == null) {
-                    started.stopSelf(startId)
+            restarted ->
+                scope.launch {
+                    if (systemStart.decide() == MeshSystemStart.Result.Go) {
+                        controller.adopt()
+                        service = started
+                        follow()
+                        // The setting may be known already, and the first notification was made without it.
+                        started.showAgain()
+                    } else if (service == null) {
+                        started.stopSelf(startId)
+                    }
                 }
-            }
             else -> started.stopSelf(startId)
         }
     }
@@ -206,8 +229,8 @@ internal class MeshServiceHost(private val app: BitMessageApplication) {
         const val TAG = "MeshService"
 
         /**
-         * The modes a starting mesh ends in. Stopped is the mode before it starts, also after a stop in this process; a wait that a stop
-         * overtakes ends in [MeshSystemStart], with the setting or its time limit.
+         * The modes a starting mesh ends in. Stopped is the mode before it starts, also after a stop in this process; a
+         * wait that a stop overtakes ends in [MeshSystemStart], with the setting or its time limit.
          */
         val SETTLED = setOf(RuntimeMode.Foreground, RuntimeMode.NoIdentity, RuntimeMode.Locked, RuntimeMode.Failed)
     }

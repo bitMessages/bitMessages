@@ -12,10 +12,10 @@ import com.yet1other.bit.feature.tab.chats.page.archive.mapper.toModel
 import com.yet1other.bit.feature.tab.chats.page.archive.store.ArchiveStore
 import com.yet1other.bit.feature.tab.chats.page.archive.store.ArchiveStoreFactory
 import dev.zacsweers.metro.Inject
+import kotlin.time.Clock
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.datetime.TimeZone
-import kotlin.time.Clock
 
 /** The Archived page: the archived chats, Unarchive and Mute. Back and opening a chat go to the parent. */
 internal class DefaultArchiveComponent(
@@ -29,11 +29,12 @@ internal class DefaultArchiveComponent(
 
     override val model: Value<ArchiveComponent.Model> = store.asValue().map { it.toModel(zone, Clock.System.now()) }
 
-    override val notSaved: Flow<Unit> = store.labels.map { label ->
-        when (label) {
-            ArchiveStore.Label.NotSaved -> Unit
+    override val notSaved: Flow<Unit> =
+        store.labels.map { label ->
+            when (label) {
+                ArchiveStore.Label.NotSaved -> Unit
+            }
         }
-    }
 
     override fun onChatClicked(id: ChatId) = onOutput(Output.OpenChat(id))
 

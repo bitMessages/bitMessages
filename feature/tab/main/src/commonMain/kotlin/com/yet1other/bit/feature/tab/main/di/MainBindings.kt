@@ -18,12 +18,10 @@ import dev.zacsweers.metro.ContributesTo
 @ContributesTo(AppScope::class)
 @BindingContainer
 abstract class MainBindings {
-    @Binds
-    internal abstract val DefaultTabComponentFactory.bindTabComponentFactory: TabComponent.Factory
+    @Binds internal abstract val DefaultTabComponentFactory.bindTabComponentFactory: TabComponent.Factory
 
     @Binds
-    internal abstract val DefaultChatsPanelComponentFactory.bindChatsPanelComponentFactory:
-        ChatsPanelComponent.Factory
+    internal abstract val DefaultChatsPanelComponentFactory.bindChatsPanelComponentFactory: ChatsPanelComponent.Factory
 
     @Binds
     internal abstract val DefaultPeoplePanelComponentFactory.bindPeoplePanelComponentFactory:
@@ -33,6 +31,5 @@ abstract class MainBindings {
     internal abstract val DefaultSettingsPanelComponentFactory.bindSettingsPanelComponentFactory:
         SettingsPanelComponent.Factory
 
-    @Binds
-    internal abstract val DefaultSearchComponentFactory.bindSearchComponentFactory: SearchComponent.Factory
+    @Binds internal abstract val DefaultSearchComponentFactory.bindSearchComponentFactory: SearchComponent.Factory
 }

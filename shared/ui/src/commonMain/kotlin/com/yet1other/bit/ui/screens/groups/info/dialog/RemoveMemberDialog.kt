@@ -39,5 +39,7 @@ internal fun RemoveMemberDialog(component: RemoveMemberComponent) {
 @Preview
 @Composable
 private fun RemoveMemberPreview() {
-    AppTheme(darkTheme = false) { RemoveMemberDialog(PreviewRemoveMemberComponent(RemoveMemberComponent.Model(PeerName("Sam", "7C41")))) }
+    AppTheme(darkTheme = false) {
+        RemoveMemberDialog(PreviewRemoveMemberComponent(RemoveMemberComponent.Model(PeerName("Sam", "7C41"))))
+    }
 }

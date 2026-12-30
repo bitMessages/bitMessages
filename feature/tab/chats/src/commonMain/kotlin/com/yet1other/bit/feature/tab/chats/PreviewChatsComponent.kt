@@ -30,10 +30,10 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.datetime.DayOfWeek
 
 /**
- * For Compose previews and UI tests: every Home state of the design. Interactive: search filters the rows, long
- * press selects, the chip opens the network sheet, Archived opens the page.
- * The swipe offsets of [State.Swipe] are UI state; the Model only says which swipes exist ([Model.actions]).
- * [network] takes the place of what the state says about the radio.
+ * For Compose previews and UI tests: every Home state of the design. Interactive: search filters the rows, long press
+ * selects, the chip opens the network sheet, Archived opens the page. The swipe offsets of [State.Swipe] are UI state;
+ * the Model only says which swipes exist ([Model.actions]). [network] takes the place of what the state says about the
+ * radio.
  */
 class PreviewChatsComponent(
     state: State = State.Normal,
@@ -43,7 +43,11 @@ class PreviewChatsComponent(
     override val backHandler: BackDispatcher = BackDispatcher()
 
     enum class State {
-        Normal, Network, Swipe, Select, Deleted,
+        Normal,
+        Network,
+        Swipe,
+        Select,
+        Deleted,
 
         /** No chats yet, 3 peers in the area. */
         Empty,
@@ -74,54 +78,63 @@ class PreviewChatsComponent(
     private var beforeDelete: List<Row>? = if (state == State.Deleted) rows(State.Normal) else null
     private val initialEmpty: Empty? = if (state == State.Empty) Empty.NoChats else null
 
-    private val mutableModel = MutableValue(
-        Model(
-            query = "",
-            network = network ?: when (state) {
-                State.Empty -> ChatsComponent.NetworkChip(Bluetooth.On, inArea = 3)
-                State.NoPeers -> ChatsComponent.NetworkChip(Bluetooth.On, inArea = 0)
-                State.Error -> ChatsComponent.NetworkChip(Bluetooth.Off, inArea = null)
-                else -> ChatsComponent.NetworkChip(Bluetooth.On, inArea = 12)
-            },
-            liveArea = when (state) {
-                State.Empty -> ChatsComponent.LiveArea(inArea = 3)
-                State.NoPeers, State.Error -> ChatsComponent.LiveArea(inArea = 0)
-                else -> ChatsComponent.LiveArea(inArea = 12)
-            },
-            rows = shown(""),
-            archived = if (state == State.MutedArchive || state == State.Archived) 2 else null,
-            archivedUnread = if (state == State.MutedArchive) 3 else 0,
-            empty = initialEmpty,
-            selection = if (state == State.Select) ChatsComponent.Selection(setOf(SAM, CAMP_B)) else null,
-            actions = ChatAction.entries.toSet(),
-            snackbar = when (state) {
-                State.Deleted -> Snackbar.Deleted(count = 2)
-                State.NoPeers -> Snackbar.LeftArea(groups = 2)
-                else -> null
-            },
-        ),
-    )
+    private val mutableModel =
+        MutableValue(
+            Model(
+                query = "",
+                network =
+                    network
+                        ?: when (state) {
+                            State.Empty -> ChatsComponent.NetworkChip(Bluetooth.On, inArea = 3)
+                            State.NoPeers -> ChatsComponent.NetworkChip(Bluetooth.On, inArea = 0)
+                            State.Error -> ChatsComponent.NetworkChip(Bluetooth.Off, inArea = null)
+                            else -> ChatsComponent.NetworkChip(Bluetooth.On, inArea = 12)
+                        },
+                liveArea =
+                    when (state) {
+                        State.Empty -> ChatsComponent.LiveArea(inArea = 3)
+                        State.NoPeers,
+                        State.Error -> ChatsComponent.LiveArea(inArea = 0)
+                        else -> ChatsComponent.LiveArea(inArea = 12)
+                    },
+                rows = shown(""),
+                archived = if (state == State.MutedArchive || state == State.Archived) 2 else null,
+                archivedUnread = if (state == State.MutedArchive) 3 else 0,
+                empty = initialEmpty,
+                selection = if (state == State.Select) ChatsComponent.Selection(setOf(SAM, CAMP_B)) else null,
+                actions = ChatAction.entries.toSet(),
+                snackbar =
+                    when (state) {
+                        State.Deleted -> Snackbar.Deleted(count = 2)
+                        State.NoPeers -> Snackbar.LeftArea(groups = 2)
+                        else -> null
+                    },
+            ),
+        )
     override val model: Value<Model> = mutableModel
     override val notSaved: Flow<Unit> = emptyFlow()
 
-    private val mutableSheetSlot = MutableValue(
-        if (state == State.Network) networkSheet() else ChildSlot<Any, Sheet>(),
-    )
+    private val mutableSheetSlot =
+        MutableValue(
+            if (state == State.Network) networkSheet() else ChildSlot<Any, Sheet>(),
+        )
     override val sheetSlot: Value<ChildSlot<*, Sheet>> = mutableSheetSlot
 
-    private val mutablePageSlot = MutableValue(
-        if (state == State.Archived) archivePage() else ChildSlot<Any, Page>(),
-    )
+    private val mutablePageSlot =
+        MutableValue(
+            if (state == State.Archived) archivePage() else ChildSlot<Any, Page>(),
+        )
     override val pageSlot: Value<ChildSlot<*, Page>> = mutablePageSlot
 
     /** For tests: they play the countdown, as `WipeService` does in the app. */
-    val countdown = MutableValue<ChatsComponent.WipeCountdown>(
-        if (state == State.WipeCountdown) {
-            ChatsComponent.WipeCountdown.Running(secondsLeft = 4, seconds = 5, keepsSaved = false)
-        } else {
-            ChatsComponent.WipeCountdown.Hidden
-        },
-    )
+    val countdown =
+        MutableValue<ChatsComponent.WipeCountdown>(
+            if (state == State.WipeCountdown) {
+                ChatsComponent.WipeCountdown.Running(secondsLeft = 4, seconds = 5, keepsSaved = false)
+            } else {
+                ChatsComponent.WipeCountdown.Hidden
+            },
+        )
     override val wipeCountdown: Value<ChatsComponent.WipeCountdown> = countdown
 
     override fun onTitleLongPressed() {
@@ -201,7 +214,8 @@ class PreviewChatsComponent(
 
     private fun act(ids: Set<ChatId>, action: ChatAction) {
         when (action) {
-            ChatAction.Delete, ChatAction.Archive -> {
+            ChatAction.Delete,
+            ChatAction.Archive -> {
                 if (action == ChatAction.Delete) beforeDelete = all
                 all = all.filterNot { it.id in ids }
                 update {
@@ -232,8 +246,7 @@ class PreviewChatsComponent(
     /** The pinned rows stay at the top; [all] is newest first. */
     private fun shown(query: String): List<Row> {
         val needle = query.trim()
-        return all.filter { needle.isEmpty() || it.matches(needle) }
-            .sortedByDescending { it.pinned }
+        return all.filter { needle.isEmpty() || it.matches(needle) }.sortedByDescending { it.pinned }
     }
 
     private fun update(transform: Model.() -> Model) {
@@ -244,7 +257,12 @@ class PreviewChatsComponent(
         ChildSlot(Child.Created(configuration = "network", instance = Sheet.Network(PreviewNetworkSheetComponent())))
 
     private fun archivePage(): ChildSlot<Any, Page> =
-        ChildSlot(Child.Created(configuration = "archive", instance = Page.Archive(PreviewArchiveComponent(onOutput = ::onArchiveOutput))))
+        ChildSlot(
+            Child.Created(
+                configuration = "archive",
+                instance = Page.Archive(PreviewArchiveComponent(onOutput = ::onArchiveOutput)),
+            ),
+        )
 
     private fun onArchiveOutput(output: ArchiveComponent.Output) {
         if (output == ArchiveComponent.Output.Back) mutablePageSlot.value = ChildSlot()
@@ -260,19 +278,21 @@ class PreviewChatsComponent(
         val MARKET_SQUARE = ChatId(7)
         val SAVED = ChatId(8)
         val CODES = mapOf(MARIAM to "C7E1", SAM to "7C41", LEVAN to "0D44", NINO to "62A4")
-        val AVATARS = mapOf(
-            MARIAM to Avatar.Shape(index = 17, color = 0),
-            SAM to Avatar.Emoji(index = 5, color = 13),
-            LEVAN to Avatar.Letter(color = 11),
-            NINO to Avatar.Shape(index = 43, color = 22),
-        )
+        val AVATARS =
+            mapOf(
+                MARIAM to Avatar.Shape(index = 17, color = 0),
+                SAM to Avatar.Emoji(index = 5, color = 13),
+                LEVAN to Avatar.Letter(color = 11),
+                NINO to Avatar.Shape(index = 43, color = 22),
+            )
 
         fun Row.matches(needle: String): Boolean =
             name.contains(needle, ignoreCase = true) ||
                 (preview as? Preview.Message)?.text?.contains(needle, ignoreCase = true) == true
 
-        fun List<Row>.mapRows(ids: Set<ChatId>, transform: (Row) -> Row): List<Row> =
-            map { if (it.id in ids) transform(it) else it }
+        fun List<Row>.mapRows(ids: Set<ChatId>, transform: (Row) -> Row): List<Row> = map {
+            if (it.id in ids) transform(it) else it
+        }
 
         fun message(text: String, mine: Boolean = false, sender: String? = null, status: Status? = null) =
             Preview.Message(text, mine, sender, status)
@@ -289,53 +309,151 @@ class PreviewChatsComponent(
             pinned: Boolean = false,
             muted: Boolean = false,
             unread: Int = 0,
-        ) = Row(id, name, initials, colorIndex, kind, reach, pinned, muted, unread, preview, time,
-            peer = CODES[id]?.let { PeerName(name, it) }, avatar = AVATARS[id])
+        ) =
+            Row(
+                id,
+                name,
+                initials,
+                colorIndex,
+                kind,
+                reach,
+                pinned,
+                muted,
+                unread,
+                preview,
+                time,
+                peer = CODES[id]?.let { PeerName(name, it) },
+                avatar = AVATARS[id],
+            )
 
         /** In the order of the list: Saved messages and the pinned chat, then the others newest first. */
         fun rows(state: State): List<Row> {
             val off = state == State.NoPeers || state == State.Error
             val near = if (off) Reach.OutOfRange else Reach.Nearby
-            val pinned = row(
-                MARIAM, "Mariam Beridze", "M", 0, near, Time.Today("14:32"),
-                message(
-                    "See you at the north gate at 18:00",
-                    mine = true,
-                    status = if (off) Status.Queued else Status.Read,
-                ),
-                pinned = true,
-            )
-            val sam = if (state == State.Reaction) {
-                row(SAM, "Sam K.", "S", 5, Reach.ViaHops(2), Time.Today("14:31"),
-                    Preview.Reaction(reactor = "Sam", emoji = "👍", quote = "Bring the power bank"))
-            } else {
-                row(SAM, "Sam K.", "S", 5, if (off) Reach.OutOfRange else Reach.ViaHops(2), Time.Today("14:20"),
-                    message("Battery at 40%. I stay near the tent."), unread = 2)
-            }
-            val levan = row(LEVAN, "Levan", "L", 2, Reach.OutOfRange, Time.Today("13:05"),
-                message("Did you get the map photo?", mine = true,
-                    status = if (state == State.Error) Status.Failed else Status.Queued))
-            val nino = row(NINO, "Nino", "N", 3, near, Time.ThisWeek(DayOfWeek.MONDAY), message("Thanks, got it"))
-                .copy(draft = "Can you bring the second map to the gate?")
-            val campB = row(CAMP_B, "Camp B", "CB", 6, near, Time.Today("14:28"),
-                message("Water point moved to the east side", sender = "Ana"), kind = ChatKind.Group, unread = 5)
-            val hikeCrew = row(HIKE_CREW, "Hike crew", "HC", 1, near, Time.Today("12:40"),
-                message("We start at 07:00", mine = true, status = Status.Delivered), kind = ChatKind.Group)
-            val marketSquare = row(MARKET_SQUARE, "Market square", "MS", 7, Reach.OutOfRange,
-                Time.ThisWeek(DayOfWeek.SATURDAY), message("Closing in 10 minutes", sender = "Giorgi"), kind = ChatKind.Group)
-            val saved = Row(SAVED, "", "", null, ChatKind.Saved, Reach.OnThisPhone, true, false, 0,
-                message("Gate code for the north camp", mine = true), Time.Today("09:12"))
+            val pinned =
+                row(
+                    MARIAM,
+                    "Mariam Beridze",
+                    "M",
+                    0,
+                    near,
+                    Time.Today("14:32"),
+                    message(
+                        "See you at the north gate at 18:00",
+                        mine = true,
+                        status = if (off) Status.Queued else Status.Read,
+                    ),
+                    pinned = true,
+                )
+            val sam =
+                if (state == State.Reaction) {
+                    row(
+                        SAM,
+                        "Sam K.",
+                        "S",
+                        5,
+                        Reach.ViaHops(2),
+                        Time.Today("14:31"),
+                        Preview.Reaction(reactor = "Sam", emoji = "👍", quote = "Bring the power bank"),
+                    )
+                } else {
+                    row(
+                        SAM,
+                        "Sam K.",
+                        "S",
+                        5,
+                        if (off) Reach.OutOfRange else Reach.ViaHops(2),
+                        Time.Today("14:20"),
+                        message("Battery at 40%. I stay near the tent."),
+                        unread = 2,
+                    )
+                }
+            val levan =
+                row(
+                    LEVAN,
+                    "Levan",
+                    "L",
+                    2,
+                    Reach.OutOfRange,
+                    Time.Today("13:05"),
+                    message(
+                        "Did you get the map photo?",
+                        mine = true,
+                        status = if (state == State.Error) Status.Failed else Status.Queued,
+                    ),
+                )
+            val nino =
+                row(NINO, "Nino", "N", 3, near, Time.ThisWeek(DayOfWeek.MONDAY), message("Thanks, got it"))
+                    .copy(draft = "Can you bring the second map to the gate?")
+            val campB =
+                row(
+                    CAMP_B,
+                    "Camp B",
+                    "CB",
+                    6,
+                    near,
+                    Time.Today("14:28"),
+                    message("Water point moved to the east side", sender = "Ana"),
+                    kind = ChatKind.Group,
+                    unread = 5,
+                )
+            val hikeCrew =
+                row(
+                    HIKE_CREW,
+                    "Hike crew",
+                    "HC",
+                    1,
+                    near,
+                    Time.Today("12:40"),
+                    message("We start at 07:00", mine = true, status = Status.Delivered),
+                    kind = ChatKind.Group,
+                )
+            val marketSquare =
+                row(
+                    MARKET_SQUARE,
+                    "Market square",
+                    "MS",
+                    7,
+                    Reach.OutOfRange,
+                    Time.ThisWeek(DayOfWeek.SATURDAY),
+                    message("Closing in 10 minutes", sender = "Giorgi"),
+                    kind = ChatKind.Group,
+                )
+            val saved =
+                Row(
+                    SAVED,
+                    "",
+                    "",
+                    null,
+                    ChatKind.Saved,
+                    Reach.OnThisPhone,
+                    true,
+                    false,
+                    0,
+                    message("Gate code for the north camp", mine = true),
+                    Time.Today("09:12"),
+                )
             val normal = listOf(pinned, saved, sam, campB, levan, hikeCrew, nino, marketSquare)
             return when (state) {
                 State.Empty -> listOf(saved)
                 State.Archived -> emptyList()
-                State.MutedArchive -> listOf(
-                    campB,
-                    row(HIKE_CREW, "Hike crew", "HC", 1, Reach.Nearby, Time.Today("14:26"),
-                        message("Bring headlamps, we start before sunrise", sender = "Dato"),
-                        kind = ChatKind.Group, muted = true, unread = 3),
-                    marketSquare,
-                )
+                State.MutedArchive ->
+                    listOf(
+                        campB,
+                        row(
+                            HIKE_CREW,
+                            "Hike crew",
+                            "HC",
+                            1,
+                            Reach.Nearby,
+                            Time.Today("14:26"),
+                            message("Bring headlamps, we start before sunrise", sender = "Dato"),
+                            kind = ChatKind.Group,
+                            muted = true,
+                            unread = 3,
+                        ),
+                        marketSquare,
+                    )
                 State.Deleted -> normal.filterNot { it.id == SAM || it.id == CAMP_B }
                 // Sam's reaction (14:31) is newer than Camp B's message; in the other states Sam wrote at 14:20.
                 State.Reaction -> normal

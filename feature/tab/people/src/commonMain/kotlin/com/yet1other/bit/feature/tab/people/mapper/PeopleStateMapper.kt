@@ -7,27 +7,31 @@ import com.yet1other.bit.feature.tab.people.PeopleComponent.Section
 import com.yet1other.bit.feature.tab.people.PeopleComponent.SectionKind
 import com.yet1other.bit.feature.tab.people.PeopleComponent.Time
 import com.yet1other.bit.feature.tab.people.store.PeopleStore
+import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.toLocalDateTime
-import kotlin.time.Instant
 
 /**
  * "In this area now" by name, so a row keeps its place while links come and go; "Recently seen" is the rest, the newest
- * first. Somebody who just left still stands in the area, but as "Seen". Blocked people are never in the area. Favorites and Verified come with M5.
+ * first. Somebody who just left still stands in the area, but as "Seen". Blocked people are never in the area.
+ * Favorites and Verified come with M5.
  */
 internal fun PeopleStore.State.toModel(zone: TimeZone, now: Instant): PeopleComponent.Model {
     val (here, away) = people.orEmpty().partition { it.chat in inArea }
-    val sections = if (people.isNullOrEmpty()) {
-        emptyList()
-    } else {
-        listOfNotNull(
-            Section(SectionKind.InArea, here.sortedWith(ByName).map { it.toRow(zone, now) }),
-            away.takeIf { it.isNotEmpty() }?.let { seen ->
-                Section(SectionKind.RecentlySeen, seen.sortedWith(NewestSeenFirst).map { it.toRow(zone, now) })
-            },
-        )
-    }
+    val sections =
+        if (people.isNullOrEmpty()) {
+            emptyList()
+        } else {
+            listOfNotNull(
+                Section(SectionKind.InArea, here.sortedWith(ByName).map { it.toRow(zone, now) }),
+                away
+                    .takeIf { it.isNotEmpty() }
+                    ?.let { seen ->
+                        Section(SectionKind.RecentlySeen, seen.sortedWith(NewestSeenFirst).map { it.toRow(zone, now) })
+                    },
+            )
+        }
     return PeopleComponent.Model(
         query = "",
         sections = sections,
@@ -47,19 +51,21 @@ private val ByName: Comparator<Person> =
 private val NewestSeenFirst: Comparator<Person> =
     compareByDescending<Person> { it.peer.lastSeen ?: Instant.DISTANT_PAST }.then(ByName)
 
-private fun Person.toRow(zone: TimeZone, now: Instant) = PeopleComponent.Person(
-    chat = chat,
-    name = peer.name,
-    initial = peer.name.initial,
-    avatar = peer.avatar,
-    reach = when {
-        peer.blocked -> Reach.Blocked
-        nearby -> Reach.Nearby
-        else -> Reach.Seen(peer.lastSeen?.toTime(zone, now))
-    },
-    verified = peer.verified && !peer.blocked,
-    favorite = peer.favorite,
-)
+private fun Person.toRow(zone: TimeZone, now: Instant) =
+    PeopleComponent.Person(
+        chat = chat,
+        name = peer.name,
+        initial = peer.name.initial,
+        avatar = peer.avatar,
+        reach =
+            when {
+                peer.blocked -> Reach.Blocked
+                nearby -> Reach.Nearby
+                else -> Reach.Seen(peer.lastSeen?.toTime(zone, now))
+            },
+        verified = peer.verified && !peer.blocked,
+        favorite = peer.favorite,
+    )
 
 private fun Instant.toTime(zone: TimeZone, now: Instant): Time {
     val at = toLocalDateTime(zone)

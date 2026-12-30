@@ -20,16 +20,17 @@ interface SessionLayer {
     suspend fun send(to: PeerId, inner: ByteArray): SessionSendResult
 
     /**
-     * [send] only over the link that [to] proved to be at the other end of ([bound]): never over a relay or another link. NoRoute when there is none.
-     * The default, for test doubles of other modules, has none.
+     * [send] only over the link that [to] proved to be at the other end of ([bound]): never over a relay or another
+     * link. NoRoute when there is none. The default, for test doubles of other modules, has none.
      */
     suspend fun sendBound(to: PeerId, inner: ByteArray): SessionSendResult = SessionSendResult.NoRoute
 
     /**
-     * The Ready link of each peer that proved in its session, with LINK_BIND, to be at the other end of it (ADR-013). It is gone with the link and
-     * with the session, and stays over a renewal of the session with the same keys.
+     * The Ready link of each peer that proved in its session, with LINK_BIND, to be at the other end of it (ADR-013).
+     * It is gone with the link and with the session, and stays over a renewal of the session with the same keys.
      */
-    val bound: StateFlow<Map<PeerId, LinkId>> get() = NO_LINKS
+    val bound: StateFlow<Map<PeerId, LinkId>>
+        get() = NO_LINKS
 
     /** Opened inner payloads, after the replay window. */
     val received: Flow<InboundPayload>
@@ -43,9 +44,9 @@ interface SessionLayer {
 
     /**
      * Ends every session and handshake of a run that is over and zeroes their keys. What an earlier handshake or a
-     * crypto provider copied is left to the garbage collector, and the identity keys stay with their owner. Call it only once the scope of this layer
-     * is cancelled and joined: the keys have one owner. A [send] that still waits, or comes later, gets an answer and
-     * sends nothing. No default: an implementation with keys must not forget it.
+     * crypto provider copied is left to the garbage collector, and the identity keys stay with their owner. Call it
+     * only once the scope of this layer is cancelled and joined: the keys have one owner. A [send] that still waits, or
+     * comes later, gets an answer and sends nothing. No default: an implementation with keys must not forget it.
      */
     fun close()
 
@@ -63,28 +64,38 @@ interface SessionLayer {
 
     val counters: StateFlow<SessionCounters>
 
-    /** What this phone's handshake says it understands: whoever takes a payload that needs a feature asks this, so that saying it and doing it are one switch. */
+    /**
+     * What this phone's handshake says it understands: whoever takes a payload that needs a feature asks this, so that
+     * saying it and doing it are one switch.
+     */
     val announced: PeerCapabilities
 
     /**
-     * What each peer's app understands, from its latest handshake. Updated before [peers] and [established] show
-     * the session, so a send that follows either sees it. A peer never seen reads as [PeerCapabilities.NONE].
+     * What each peer's app understands, from its latest handshake. Updated before [peers] and [established] show the
+     * session, so a send that follows either sees it. A peer never seen reads as [PeerCapabilities.NONE].
      */
-    val capabilities: StateFlow<Map<PeerId, PeerCapabilities>> get() = NO_CAPABILITIES
+    val capabilities: StateFlow<Map<PeerId, PeerCapabilities>>
+        get() = NO_CAPABILITIES
 }
 
 private val NO_LINKS: StateFlow<Map<PeerId, LinkId>> = MutableStateFlow(emptyMap())
 private val NO_CAPABILITIES: StateFlow<Map<PeerId, PeerCapabilities>> = MutableStateFlow(emptyMap())
 
 /**
- * [bound]: it came over the link of [SessionLayer.bound], with no hop between, and opened with the keys of the current session. Only this says that
- * the peer is near: [hops] can be changed by any phone on the way.
+ * [bound]: it came over the link of [SessionLayer.bound], with no hop between, and opened with the keys of the current
+ * session. Only this says that the peer is near: [hops] can be changed by any phone on the way.
  */
-class InboundPayload(val from: PeerId, val hops: Int, val ingress: LinkId, val inner: ByteArray, val bound: Boolean = false)
+class InboundPayload(
+    val from: PeerId,
+    val hops: Int,
+    val ingress: LinkId,
+    val inner: ByteArray,
+    val bound: Boolean = false,
+)
 
 /**
- * A peer whose `PeerId` the handshake proved: fingerprint = SHA-256(domain ‖ noiseKey ‖ signingKey). [epoch]
- * names this session (first 4 bytes of the handshake hash, never 0): hop acks carry it (ADR-028).
+ * A peer whose `PeerId` the handshake proved: fingerprint = SHA-256(domain ‖ noiseKey ‖ signingKey). [epoch] names this
+ * session (first 4 bytes of the handshake hash, never 0): hop acks carry it (ADR-028).
  */
 class EstablishedPeer(
     val peer: PeerId,
@@ -98,8 +109,8 @@ class EstablishedPeer(
 
 sealed interface SessionSendResult {
     /**
-     * Queued on [link] (and [links]); the attempt is hop-acked when all [packetIds] are, by acks of the same [epoch] (the session
-     * it was sealed in, ADR-028).
+     * Queued on [link] (and [links]); the attempt is hop-acked when all [packetIds] are, by acks of the same [epoch]
+     * (the session it was sealed in, ADR-028).
      */
     data class Sent(
         val packetIds: List<Long>,
@@ -108,15 +119,17 @@ sealed interface SessionSendResult {
         /** Every link that took the whole attempt, [link] first; more than one only toward relays. */
         val links: List<LinkId> = listOf(link),
         /**
-         * It went over the peer's own link. Otherwise it went to neighbors that relay it, and their hop acks have epoch 0
-         * (custody: the recipient has not opened it yet, ADR-028 amendment 2026-12-13).
+         * It went over the peer's own link. Otherwise it went to neighbors that relay it, and their hop acks have epoch
+         * 0 (custody: the recipient has not opened it yet, ADR-028 amendment 2026-12-13).
          */
         val direct: Boolean = true,
     ) : SessionSendResult
 
     /** No Established session with the peer (yet). */
     data object NoSession : SessionSendResult
+
     data object NoRoute : SessionSendResult
+
     data object Backpressure : SessionSendResult
 }
 
@@ -141,7 +154,10 @@ data class SessionCounters(
     val doubtsDropped: Long = 0,
     /** New sessions never told to [SessionLayer.peers]. */
     val peersDropped: Long = 0,
-    /** LINK_BINDs that bound their link, and those that bound nothing: relayed, malformed, of an old session or with another nonce. */
+    /**
+     * LINK_BINDs that bound their link, and those that bound nothing: relayed, malformed, of an old session or with
+     * another nonce.
+     */
     val linksBound: Long = 0,
     val bindsRefused: Long = 0,
 )
@@ -152,8 +168,8 @@ fun interface SessionLayerFactory {
 
     /**
      * [directory]: who can be reached, so when a session ends. [known]: the user wrote to this peer (any thread), so
-     * strangers never take its place. [nonces]: those of a Ready link, null while it is not one. A factory without this one has sessions
-     * with neighbors only.
+     * strangers never take its place. [nonces]: those of a Ready link, null while it is not one. A factory without this
+     * one has sessions with neighbors only.
      */
     fun create(
         identity: IdentityKeys,

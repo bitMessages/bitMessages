@@ -16,9 +16,9 @@ import kotlinx.coroutines.launch
  * completed hold starts the erase in [scope], which a closed screen cannot cancel. Once the erase has started there is
  * no way back: a release is ignored.
  *
- * The time is that of [clock] since the press. The ticks only show it, so late ones on a slow phone make the ring
- * jump but the hold no longer. The countdown of the title runs the same way and ends in the same erase. Hold and
- * countdown share [timer], so only one of them can run.
+ * The time is that of [clock] since the press. The ticks only show it, so late ones on a slow phone make the ring jump
+ * but the hold no longer. The countdown of the title runs the same way and ends in the same erase. Hold and countdown
+ * share [timer], so only one of them can run.
  *
  * A release before the end wins even when the main thread was busy over the end and got to the timer first: see
  * [letWaitingInputIn].
@@ -49,8 +49,12 @@ class DefaultWipeService(
 
     override fun holdStarted() {
         when (mutableState.value) {
-            WipeState.Idle, is WipeState.Failed -> Unit
-            is WipeState.Holding, is WipeState.CountingDown, is WipeState.Erasing, WipeState.Done -> return
+            WipeState.Idle,
+            is WipeState.Failed -> Unit
+            is WipeState.Holding,
+            is WipeState.CountingDown,
+            is WipeState.Erasing,
+            WipeState.Done -> return
         }
         mutableState.value = WipeState.Holding(0f)
         eraseAfter(WipeService.HOLD_MILLIS) { left ->
@@ -82,8 +86,8 @@ class DefaultWipeService(
 
     /**
      * Erases once [millis] have passed since this call. Until then [show] gets what is left (more than 0) and answers
-     * how long it stays true. The last thing shown stays while [letWaitingInputIn] runs: nothing on screen says that
-     * it is over before it is.
+     * how long it stays true. The last thing shown stays while [letWaitingInputIn] runs: nothing on screen says that it
+     * is over before it is.
      */
     private fun eraseAfter(millis: Long, show: (left: Long) -> Long) {
         // Read here and not in the coroutine, which a busy main thread may start late.
@@ -101,11 +105,10 @@ class DefaultWipeService(
     }
 
     /**
-     * A main thread that was busy over the end has the timer and maybe a release waiting, in an order nobody
-     * promises. So the timer steps back once more: the main thread hands out the touches that wait before it comes to
-     * a timer set after them, and a release among them cancels [timer] here. If that step was late too, the main
-     * thread is still busy and it is repeated, but only [SETTLE_ROUNDS] times: a phone that is always slow must
-     * still erase.
+     * A main thread that was busy over the end has the timer and maybe a release waiting, in an order nobody promises.
+     * So the timer steps back once more: the main thread hands out the touches that wait before it comes to a timer set
+     * after them, and a release among them cancels [timer] here. If that step was late too, the main thread is still
+     * busy and it is repeated, but only [SETTLE_ROUNDS] times: a phone that is always slow must still erase.
      */
     private suspend fun letWaitingInputIn() {
         repeat(SETTLE_ROUNDS) {

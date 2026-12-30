@@ -24,8 +24,9 @@ import com.yet1other.bit.ui.common.peerNameSpoken
 import org.jetbrains.compose.resources.painterResource
 
 /**
- * Somebody in a group: avatar, with the radar badge while they are in [reach], name, code and badge, and [line] under them. One stop for a
- * screen reader: "Sam, verified, fingerprint starts 7C41. Invited". [spoken] says it in other words than [line].
+ * Somebody in a group: avatar, with the radar badge while they are in [reach], name, code and badge, and [line] under
+ * them. One stop for a screen reader: "Sam, verified, fingerprint starts 7C41. Invited". [spoken] says it in other
+ * words than [line].
  */
 @Composable
 internal fun GroupPersonLine(
@@ -44,13 +45,26 @@ internal fun GroupPersonLine(
         horizontalArrangement = Arrangement.spacedBy(AppTokens.Spacing.space200),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        PeerAvatar(avatar, name.initial, AvatarSize.Medium, badge = if (reach) ({ AvatarBadge(icon = radar) }) else null)
+        PeerAvatar(
+            avatar,
+            name.initial,
+            AvatarSize.Medium,
+            badge = if (reach) ({ AvatarBadge(icon = radar) }) else null,
+        )
         Column(Modifier.weight(1f)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(AppTokens.Spacing.space50), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(AppTokens.Spacing.space50),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 PeerNameLine(name, MaterialTheme.typography.bodyLarge, Modifier.weight(1f, fill = false))
                 if (verified) VerifiedIcon()
             }
-            if (line != null) Text(line, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (line != null)
+                Text(
+                    line,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
         }
     }
 }

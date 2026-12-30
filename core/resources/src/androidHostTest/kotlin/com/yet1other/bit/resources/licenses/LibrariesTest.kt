@@ -7,9 +7,9 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * The bundled library list covers every library in gradle/libs.versions.toml that ships in an app, and every library
- * in it comes with a license text. A new library fails here until `./gradlew :sharedUI:exportLibraryDefinitions` has
- * been run (the export itself fails on a license it has no text for, see shared/ui/build.gradle.kts).
+ * The bundled library list covers every library in gradle/libs.versions.toml that ships in an app, and every library in
+ * it comes with a license text. A new library fails here until `./gradlew :sharedUI:exportLibraryDefinitions` has been
+ * run (the export itself fails on a license it has no text for, see shared/ui/build.gradle.kts).
  */
 class LibrariesTest {
 
@@ -41,13 +41,21 @@ class LibrariesTest {
     /** Noto has no Maven artifact, so no export or catalog check would miss it. */
     @Test
     fun theAnimatedEmojiAndTheirPlayerCarryTheirCopyright() {
-        fun shown(id: String) = libraries.first { it.uniqueId == id }.noticeBlocks()
-            .filterIsInstance<NoticeBlock.Line>().joinToString("\n") { it.text }
+        fun shown(id: String) =
+            libraries
+                .first { it.uniqueId == id }
+                .noticeBlocks()
+                .filterIsInstance<NoticeBlock.Line>()
+                .joinToString("\n") { it.text }
 
         val noto = shown("bitmessage:noto-animated-emoji")
         assertTrue("Google LLC" in noto && "unchanged" in noto && "Attribution 4.0 International" in noto)
-        listOf("compottie" to 2023, "compottie-core" to 2023, "keight" to 2025, "keight-core" to 2025).forEach { (artifact, year) ->
-            assertTrue("Copyright (c) $year Alexander Zhirkevich" in shown("io.github.alexzhirkevich:$artifact"), artifact)
+        listOf("compottie" to 2023, "compottie-core" to 2023, "keight" to 2025, "keight-core" to 2025).forEach {
+            (artifact, year) ->
+            assertTrue(
+                "Copyright (c) $year Alexander Zhirkevich" in shown("io.github.alexzhirkevich:$artifact"),
+                artifact,
+            )
         }
     }
 
@@ -57,10 +65,12 @@ class LibrariesTest {
 
         assertTrue(blocks.none { it.style == LineStyle.License && it.text.lines().size > MAX_BLOCK_LINES })
         val shown = blocks.flatMap { it.text.lines() }.map(String::trimEnd).toSet()
-        val missing = libraries.flatMap { it.licenseTexts }
-            .flatMap { it.licenseContent.orEmpty().lines() }
-            .map(String::trimEnd)
-            .filter { it.isNotBlank() && it !in shown }
+        val missing =
+            libraries
+                .flatMap { it.licenseTexts }
+                .flatMap { it.licenseContent.orEmpty().lines() }
+                .map(String::trimEnd)
+                .filter { it.isNotBlank() && it !in shown }
         assertEquals(emptyList(), missing.distinct())
     }
 
@@ -70,22 +80,23 @@ class LibrariesTest {
         const val LIBRARIES_PATH = "src/commonMain/composeResources/$LIBRARIES_FILE"
 
         /** Catalog aliases that never ship in an app: tests and the build. */
-        val NOT_SHIPPED = setOf(
-            "sqldelight-driver", // JDBC driver for host tests
-            "orgJson", // the real org.json for host tests (Android has its own)
-            "kotlin-test",
-            "kotlin-testJunit",
-            "kotlin-test-annotations",
-            "kotlinx-coroutines-test",
-            "turbine",
-            "grant-testing", // Grant's fakes for host and iOS tests
-            "compose-uiTest", // iOS simulator tests of :sharedUI
-            "android-gradlePlugin",
-            "kotlin-gradlePlugin",
-            "compose-gradlePlugin",
-            "compose-compiler-gradlePlugin",
-            "sqldelight-gradlePlugin",
-        )
+        val NOT_SHIPPED =
+            setOf(
+                "sqldelight-driver", // JDBC driver for host tests
+                "orgJson", // the real org.json for host tests (Android has its own)
+                "kotlin-test",
+                "kotlin-testJunit",
+                "kotlin-test-annotations",
+                "kotlinx-coroutines-test",
+                "turbine",
+                "grant-testing", // Grant's fakes for host and iOS tests
+                "compose-uiTest", // iOS simulator tests of :sharedUI
+                "android-gradlePlugin",
+                "kotlin-gradlePlugin",
+                "compose-gradlePlugin",
+                "compose-compiler-gradlePlugin",
+                "sqldelight-gradlePlugin",
+            )
 
         private val LIBRARY = Regex("""^([A-Za-z0-9_.-]+)\s*=\s*\{(.*)}\s*$""")
         private val MODULE = Regex("""module\s*=\s*"([^"]+)"""")
@@ -104,8 +115,9 @@ class LibrariesTest {
                 }
                 if (!inLibraries || line.isEmpty()) continue
                 val (alias, body) = LIBRARY.find(line)?.destructured ?: fail("cannot read catalog line: $raw")
-                val module = MODULE.find(body)?.groupValues?.get(1)
-                    ?: "${GROUP.find(body)?.groupValues?.get(1)}:${NAME.find(body)?.groupValues?.get(1)}"
+                val module =
+                    MODULE.find(body)?.groupValues?.get(1)
+                        ?: "${GROUP.find(body)?.groupValues?.get(1)}:${NAME.find(body)?.groupValues?.get(1)}"
                 out[alias] = module
             }
             return out

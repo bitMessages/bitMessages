@@ -25,14 +25,16 @@ internal class DefaultBlockedPeersComponent(
 
     private val store = instanceKeeper.getStore { storeFactory.create() }
 
-    override val model: Value<BlockedPeersComponent.Model> = store.asValue().map { it.toModel(TimeZone.currentSystemDefault()) }
+    override val model: Value<BlockedPeersComponent.Model> =
+        store.asValue().map { it.toModel(TimeZone.currentSystemDefault()) }
 
-    override val notices: Flow<Notice> = store.labels.map { label ->
-        when (label) {
-            is BlockedPeersStore.Label.Unblocked -> Notice.Unblocked(label.peer.id, label.peer.name)
-            BlockedPeersStore.Label.NotSaved -> Notice.NotSaved
+    override val notices: Flow<Notice> =
+        store.labels.map { label ->
+            when (label) {
+                is BlockedPeersStore.Label.Unblocked -> Notice.Unblocked(label.peer.id, label.peer.name)
+                BlockedPeersStore.Label.NotSaved -> Notice.NotSaved
+            }
         }
-    }
 
     override fun onUnblockClicked(peer: PeerId) = store.accept(BlockedPeersStore.Intent.Unblock(peer))
 
@@ -42,7 +44,8 @@ internal class DefaultBlockedPeersComponent(
 }
 
 @Inject
-internal class DefaultBlockedPeersComponentFactory(private val storeFactory: BlockedPeersStoreFactory) : BlockedPeersComponent.Factory {
+internal class DefaultBlockedPeersComponentFactory(private val storeFactory: BlockedPeersStoreFactory) :
+    BlockedPeersComponent.Factory {
     override fun invoke(
         componentContext: ComponentContext,
         onOutput: (Output) -> Unit,

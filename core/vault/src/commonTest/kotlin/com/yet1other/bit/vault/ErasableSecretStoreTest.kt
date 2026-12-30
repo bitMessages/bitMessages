@@ -1,10 +1,6 @@
 package com.yet1other.bit.vault
 
 import com.yet1other.bit.common.state.RandomBytes
-import kotlinx.coroutines.async
-import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.yield
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -13,6 +9,10 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.async
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.yield
 
 /** The crypto-erase of the identity (ADR-039, ADR-052), over a phone whose stores behave as KSafe's do. */
 class ErasableSecretStoreTest {
@@ -32,6 +32,7 @@ class ErasableSecretStoreTest {
                 field = value
                 step = 0
             }
+
         var fullDisk = false
         var refuses: Exception? = null
 
@@ -47,13 +48,15 @@ class ErasableSecretStoreTest {
         fun newKey(file: String): Int = keys.getOrPut(file) { ++made }
 
         /** What somebody with [copy] of a file and the keys that are on the phone now can read. */
-        fun opens(copy: Map<String, Pair<Int, String>>) = copy.values.filter { it.first in keys.values }.map { it.second }
+        fun opens(copy: Map<String, Pair<Int, String>>) =
+            copy.values.filter { it.first in keys.values }.map { it.second }
     }
 
     /** One KSafe instance: it keeps the platform key in memory until [clear]. */
     private class Safe(private val phone: Phone, private val file: String) : SecretStore, PlatformKeys {
         private var memory: Int? = phone.keys[file]
-        private val entries get() = phone.files.getOrPut(file) { HashMap() }
+        private val entries
+            get() = phone.files.getOrPut(file) { HashMap() }
 
         override suspend fun get(key: String): String? {
             val (closedWith, value) = entries[key] ?: return null
@@ -86,6 +89,7 @@ class ErasableSecretStoreTest {
         }
 
         override fun exists(): Boolean = phone.refuses?.let { throw it } ?: (file in phone.keys)
+
         override fun destroy(): Boolean {
             phone.refuses?.let { throw it }
             val found = file in phone.keys
@@ -98,13 +102,20 @@ class ErasableSecretStoreTest {
     private class App(phone: Phone) {
         private var next = 0
         private val random = RandomBytes { size -> ByteArray(size) { (++next).toByte() } }
-        private fun store(phone: Phone, file: String): ErasableSecretStore = Safe(phone, file).let { DefaultErasableSecretStore(file, it, it::clear, it) }
+
+        private fun store(phone: Phone, file: String): ErasableSecretStore =
+            Safe(phone, file).let { DefaultErasableSecretStore(file, it, it::clear, it) }
+
         val secrets = store(phone, SECRETS_FILE)
         val keep = store(phone, SAVED_KEEP_FILE)
-        val database: DatabaseKeyStore = Safe(phone, DefaultDatabaseKeyStore.FILE).let { DefaultDatabaseKeyStore(it, it::clear, it, random) }
+        val database: DatabaseKeyStore =
+            Safe(phone, DefaultDatabaseKeyStore.FILE).let { DefaultDatabaseKeyStore(it, it::clear, it, random) }
         val vault = DefaultKeyVault(secrets)
 
-        /** The rules of ADR-052 and ADR-006 §5 as the app's wipe has them: the copy first, and not again once the key of the database is gone. */
+        /**
+         * The rules of ADR-052 and ADR-006 §5 as the app's wipe has them: the copy first, and not again once the key of
+         * the database is gone.
+         */
         suspend fun wipe(notes: String?) {
             if (database.read() is DatabaseKeyState.Present) {
                 keep.erase()
@@ -115,11 +126,12 @@ class ErasableSecretStoreTest {
         }
     }
 
-    private suspend fun lived(phone: Phone): IdentityKeys = App(phone).run {
-        database.readOrMake()
-        secrets.put("group.index", "groups")
-        assertIs<KeyVaultResult.Present<IdentityKeys>>(vault.createIdentity()).value
-    }
+    private suspend fun lived(phone: Phone): IdentityKeys =
+        App(phone).run {
+            database.readOrMake()
+            secrets.put("group.index", "groups")
+            assertIs<KeyVaultResult.Present<IdentityKeys>>(vault.createIdentity()).value
+        }
 
     @Test
     fun aCopyOfTheFileFromBeforeTheEraseCannotBeRead() = runTest {
@@ -212,7 +224,10 @@ class ErasableSecretStoreTest {
         assertEquals(KeyVaultResult.Absent, app.vault.identity())
     }
 
-    /** KSafe goes on with the key in its memory then. An identity closed with that would be there after the next start and never open. */
+    /**
+     * KSafe goes on with the key in its memory then. An identity closed with that would be there after the next start
+     * and never open.
+     */
     @Test
     fun nothingIsStoredWithAKeyThatIsGone() = runTest {
         val phone = Phone()
@@ -231,7 +246,10 @@ class ErasableSecretStoreTest {
         assertIs<KeyVaultResult.Present<IdentityKeys>>(next.vault.createIdentity())
 
         app.secrets.erase()
-        assertIs<KeyVaultResult.Present<IdentityKeys>>(app.vault.createIdentity(), "and so is an erase that goes through")
+        assertIs<KeyVaultResult.Present<IdentityKeys>>(
+            app.vault.createIdentity(),
+            "and so is an erase that goes through",
+        )
         assertIs<KeyVaultResult.Present<IdentityKeys>>(App(phone).vault.identity())
     }
 
@@ -239,7 +257,8 @@ class ErasableSecretStoreTest {
     fun aKeyStoreThatRefusesFailsTheEraseAndHoldsBackAnIdentity() = runTest {
         val phone = Phone()
         val app = App(phone)
-        for (refusal in listOf(IllegalStateException("Keychain error -25308"), IllegalStateException("Keychain error -25291"))) {
+        for (refusal in
+            listOf(IllegalStateException("Keychain error -25308"), IllegalStateException("Keychain error -25291"))) {
             phone.refuses = refusal
             assertEquals(KeyVaultResult.Unavailable, app.vault.createIdentity())
             assertTrue(assertFailsWith<KeyNotErased> { app.secrets.erase() }.platformKeyLeft)
@@ -250,7 +269,9 @@ class ErasableSecretStoreTest {
         assertIs<KeyVaultResult.Present<IdentityKeys>>(app.vault.createIdentity())
     }
 
-    /** A write between the two halves of the erase would make a key that the second half deletes behind KSafe's back. */
+    /**
+     * A write between the two halves of the erase would make a key that the second half deletes behind KSafe's back.
+     */
     @Test
     fun aWriteThatComesDuringTheEraseWaitsForItsEnd() = runTest {
         for (waits in 0..3) {
@@ -288,7 +309,9 @@ class ErasableSecretStoreTest {
     fun theFilesHaveNamesThatKSafeTakesAndNoneIsTheStartOfAnother() {
         val files = listOf(SECRETS_FILE, SAVED_KEEP_FILE, DefaultDatabaseKeyStore.FILE)
         for (file in files) assertTrue(file.matches(Regex("[a-z][a-z0-9_]*")), file)
-        for (one in files) for (other in files - one) assertTrue(!platformKeyName(one).startsWith(platformKeyPrefix(other)))
+        for (one in files) for (other in files - one) assertTrue(
+            !platformKeyName(one).startsWith(platformKeyPrefix(other)),
+        )
     }
 
     private companion object {

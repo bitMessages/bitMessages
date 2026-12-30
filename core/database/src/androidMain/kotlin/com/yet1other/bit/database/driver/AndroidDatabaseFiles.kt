@@ -7,8 +7,8 @@ import java.io.File
 import java.io.IOException
 
 /**
- * Emergency wipe, step 3 (architecture §6.6): removes the app's database and its side files. The open connection is
- * not closed: unlinking leaves it writing to files that no longer have a name, so whatever still runs cannot crash on a
+ * Emergency wipe, step 3 (architecture §6.6): removes the app's database and its side files. The open connection is not
+ * closed: unlinking leaves it writing to files that no longer have a name, so whatever still runs cannot crash on a
  * closed driver, and the next process opens an empty database. Erasing what is already gone succeeds.
  */
 fun deleteAndroidDatabase(context: Context) = deleteDatabaseFiles(context.getDatabasePath(DATABASE_NAME))

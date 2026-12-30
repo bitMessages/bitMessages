@@ -38,7 +38,10 @@ internal fun storageColor(kind: StoredKind?): Color {
 /** A part never gets thinner than this share, or nobody sees it. */
 private const val MIN_SHARE = 0.02f
 
-/** What the used space is made of. The sizes are in words beside it, so a screen reader skips it. What is cleared shrinks away. */
+/**
+ * What the used space is made of. The sizes are in words beside it, so a screen reader skips it. What is cleared
+ * shrinks away.
+ */
 @Composable
 internal fun StorageBar(kinds: Map<StoredKind, Long>, other: Long, height: Dp, modifier: Modifier = Modifier) {
     val total = (kinds.values.sum() + other).coerceAtLeast(1)
@@ -46,10 +49,11 @@ internal fun StorageBar(kinds: Map<StoredKind, Long>, other: Long, height: Dp, m
     Row(modifier.fillMaxWidth().height(height).clip(CircleShape), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         for (kind in StoredKind.entries + null) key(kind) {
             val bytes = if (kind == null) other else kinds[kind] ?: 0
-            val share by animateFloatAsState(
-                targetValue = if (bytes > 0) (bytes.toFloat() / total).coerceAtLeast(MIN_SHARE) else 0f,
-                animationSpec = motion.defaultSpatial(),
-            )
+            val share by
+                animateFloatAsState(
+                    targetValue = if (bytes > 0) (bytes.toFloat() / total).coerceAtLeast(MIN_SHARE) else 0f,
+                    animationSpec = motion.defaultSpatial(),
+                )
             if (share > 0.001f) Box(Modifier.weight(share).fillMaxHeight().background(storageColor(kind)))
         }
     }

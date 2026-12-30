@@ -6,10 +6,21 @@ import com.yet1other.bit.database.FileOf
 import com.yet1other.bit.database.block.isBlocked
 import com.yet1other.bit.database.message.EventEntry
 
-/** What this phone tells the peer about a file (ADR-049 §3). [OVER]: a cancel because the offer ended, not by the user. */
-enum class FileSays { ACCEPT, DECLINE, COMPLETE, CANCEL, OVER }
+/**
+ * What this phone tells the peer about a file (ADR-049 §3). [OVER]: a cancel because the offer ended, not by the user.
+ */
+enum class FileSays {
+    ACCEPT,
+    DECLINE,
+    COMPLETE,
+    CANCEL,
+    OVER,
+}
 
-/** How a transaction that decides to tell the peer something makes the event: a new id, and the payload once the version is known. */
+/**
+ * How a transaction that decides to tell the peer something makes the event: a new id, and the payload once the version
+ * is known.
+ */
 class FileEventSource(
     val nowMs: Long,
     val expiresAtMs: Long,
@@ -17,7 +28,10 @@ class FileEventSource(
     val encode: (eventId: ByteArray, file: FileOf, version: Long, says: FileSays) -> ByteArray,
 )
 
-/** What a change of a file queued: [event] goes to the peer now, [replaced] was not acked yet and must not be sent any more. */
+/**
+ * What a change of a file queued: [event] goes to the peer now, [replaced] was not acked yet and must not be sent any
+ * more.
+ */
 class QueuedFileEvent(val event: EventEntry, val replaced: ByteArray?)
 
 /** The changes of file_message that more than one DAO makes. Each function runs inside a transaction. */
@@ -27,7 +41,10 @@ internal class FileRows(private val database: AppDatabase) {
 
     suspend fun of(messageId: ByteArray): FileOf? = files.fileOf(messageId).awaitAsOneOrNull()
 
-    /** [file]'s event takes the place of the one before it. Null when there is nobody to tell: no peer, or a blocked one. */
+    /**
+     * [file]'s event takes the place of the one before it. Null when there is nobody to tell: no peer, or a blocked
+     * one.
+     */
     suspend fun say(file: FileOf, says: FileSays, source: FileEventSource): QueuedFileEvent? {
         val peer = file.peer_id?.takeUnless { database.isBlocked(it) } ?: return null
         val replaced = close(file)
@@ -45,7 +62,10 @@ internal class FileRows(private val database: AppDatabase) {
 
     suspend fun closeEntry(id: ByteArray): Boolean = isOpen(id).also { if (it) outbox.markDone(id) }
 
-    /** Before the row goes from this phone only: the peer must not wait for what cannot come, or go on sending. Null when nobody waits. */
+    /**
+     * Before the row goes from this phone only: the peer must not wait for what cannot come, or go on sending. Null
+     * when nobody waits.
+     */
     suspend fun endWithItsRow(messageId: ByteArray, source: FileEventSource): QueuedFileEvent? {
         val file = of(messageId) ?: return null
         val own = file.sender == null

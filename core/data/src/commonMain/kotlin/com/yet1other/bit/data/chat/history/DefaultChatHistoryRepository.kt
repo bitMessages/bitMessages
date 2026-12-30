@@ -48,19 +48,24 @@ internal class DefaultChatHistoryRepository(
     private val wall: WallClock,
 ) : ChatHistoryRepository {
 
-    private suspend fun rowsOf(chat: ChatId): HistoryRows = when {
-        saved.isSaved(chat) -> ListRows(saved.messages())
-        live.isLive(chat) -> ListRows(live.lines())
-        groups.isGroup(chat) -> groups.rows(chat)
-        else -> PrivateRows(chat, dao, settings, space, messaging.movingFiles)
-    }
+    private suspend fun rowsOf(chat: ChatId): HistoryRows =
+        when {
+            saved.isSaved(chat) -> ListRows(saved.messages())
+            live.isLive(chat) -> ListRows(live.lines())
+            groups.isGroup(chat) -> groups.rows(chat)
+            else -> PrivateRows(chat, dao, settings, space, messaging.movingFiles)
+        }
 
-    override fun history(chat: ChatId, start: HistoryPlace): ChatHistory = WindowedChatHistory(start, dispatchers) { rowsOf(chat) }
+    override fun history(chat: ChatId, start: HistoryPlace): ChatHistory =
+        WindowedChatHistory(start, dispatchers) { rowsOf(chat) }
 
     override fun message(chat: ChatId, key: MessageKey): Flow<ChatMessage?> = flow {
         val rows = rowsOf(chat)
         emitAll(rows.changes().conflate().map { rows.message(key)?.second })
-    }.distinctUntilChanged().flowOn(dispatchers.default).shown("read a message")
+    }
+        .distinctUntilChanged()
+        .flowOn(dispatchers.default)
+        .shown("read a message")
 
     override suspend fun messages(chat: ChatId, keys: Set<MessageKey>): List<ChatMessage> = stored {
         val rows = rowsOf(chat)
@@ -83,7 +88,8 @@ internal class DefaultChatHistoryRepository(
         // Nobody is told: a group has no read receipts (ADR-061).
         if (groups.isGroup(chat)) return@stored groups.markRead(chat, upTo)
         val id = upTo.toMessageId() ?: return@stored
-        if (settings.readReceipts.now()) messaging.markReadUpTo(chat.value, id) else {
+        if (settings.readReceipts.now()) messaging.markReadUpTo(chat.value, id)
+        else {
             messages.markReadUpTo(chat.value, id.toBytes(), tellPeer = false, nowMs = wall.nowEpochMs())
             Unit
         }

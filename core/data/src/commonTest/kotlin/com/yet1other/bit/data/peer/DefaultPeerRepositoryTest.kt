@@ -18,6 +18,12 @@ import com.yet1other.bit.domain.peer.Peer
 import com.yet1other.bit.domain.peer.PeerId
 import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.testing.inMemoryDatabaseDriverFactory
+import kotlin.coroutines.CoroutineContext
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Runnable
@@ -29,12 +35,6 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlin.coroutines.CoroutineContext
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
-import kotlin.time.Instant
 
 /** Over a real database, on the JVM and on iOS. */
 class DefaultPeerRepositoryTest {
@@ -53,9 +53,17 @@ class DefaultPeerRepositoryTest {
 
     private fun bytes(id: PeerId) = id.value.toBytes()
 
-    private fun nobody(id: PeerId, avatar: Avatar) = Peer(
-        id, nickname = null, avatar = avatar, verified = false, favorite = false, blocked = false, lastSeen = null, known = false,
-    )
+    private fun nobody(id: PeerId, avatar: Avatar) =
+        Peer(
+            id,
+            nickname = null,
+            avatar = avatar,
+            verified = false,
+            favorite = false,
+            blocked = false,
+            lastSeen = null,
+            known = false,
+        )
 
     @Test
     fun aPeerNobodyStoredIsTheCodeAndTheDefaultAvatarUntilTheRowComes() = runTest {
@@ -66,11 +74,19 @@ class DefaultPeerRepositoryTest {
             assertEquals(PeerName(null, "3F2A"), unknown.name)
 
             daos.chats.ensurePrivateChat(bytes(alex), nowMs = 7)
-            assertEquals(unknown.copy(lastSeen = Instant.fromEpochMilliseconds(7)), awaitItem(), "a row alone does not make a peer known")
+            assertEquals(
+                unknown.copy(lastSeen = Instant.fromEpochMilliseconds(7)),
+                awaitItem(),
+                "a row alone does not make a peer known",
+            )
 
             daos.peers.setAnnounced(AnnouncedPeer(bytes(alex).copyOf(32), "Alex #0102", 0x100501, sequence = 1))
             assertEquals(
-                unknown.copy(nickname = "Alex", avatar = Avatar.Emoji(5, 1), lastSeen = Instant.fromEpochMilliseconds(7)),
+                unknown.copy(
+                    nickname = "Alex",
+                    avatar = Avatar.Emoji(5, 1),
+                    lastSeen = Instant.fromEpochMilliseconds(7),
+                ),
                 awaitItem(),
             )
         }
@@ -96,7 +112,9 @@ class DefaultPeerRepositoryTest {
         val repository = DefaultPeerRepository(daos.peers, daos.blocks, dispatchers())
         assertFalse(repository.peer(alex).first().known)
 
-        daos.messages.insertOutgoing(NewOutgoing(ByteArray(16) { 1 }, chat, bytes(alex), "hi", 10, 999, MessageStatus.QUEUED))
+        daos.messages.insertOutgoing(
+            NewOutgoing(ByteArray(16) { 1 }, chat, bytes(alex), "hi", 10, 999, MessageStatus.QUEUED),
+        )
 
         assertTrue(repository.peer(alex).first().known)
         assertTrue(repository.peers(setOf(alex)).first().getValue(alex).known)
@@ -141,7 +159,10 @@ class DefaultPeerRepositoryTest {
         assertEquals(setOf(alex), blocked())
     }
 
-    /** Every session and message writes to the two tables, and an announce the UI cannot tell from the last one may come. */
+    /**
+     * Every session and message writes to the two tables, and an announce the UI cannot tell from the last one may
+     * come.
+     */
     @Test
     fun whatChangesNothingShownIsNotEmitted() = runTest {
         val daos = daos()
@@ -158,7 +179,9 @@ class DefaultPeerRepositoryTest {
         runCurrent()
         daos.chats.ensurePrivateChat(bytes(PeerId(5)), nowMs = 8) // somebody else
         runCurrent()
-        daos.peers.setAnnounced(AnnouncedPeer(bytes(alex).copyOf(32), "Alex #3F2A", 0x000C03, sequence = 2)) // shown as before
+        daos.peers.setAnnounced(
+            AnnouncedPeer(bytes(alex).copyOf(32), "Alex #3F2A", 0x000C03, sequence = 2),
+        ) // shown as before
         runCurrent()
         assertEquals(1 to 1, one.size to set.size)
 
@@ -172,17 +195,18 @@ class DefaultPeerRepositoryTest {
     private class Marked(private val real: CoroutineDispatcher) : CoroutineDispatcher() {
         var running = false
 
-        override fun dispatch(context: CoroutineContext, block: Runnable) = real.dispatch(
-            context,
-            Runnable {
-                running = true
-                try {
-                    block.run()
-                } finally {
-                    running = false
-                }
-            },
-        )
+        override fun dispatch(context: CoroutineContext, block: Runnable) =
+            real.dispatch(
+                context,
+                Runnable {
+                    running = true
+                    try {
+                        block.run()
+                    } finally {
+                        running = false
+                    }
+                },
+            )
     }
 
     /** A store collects on the main thread, and the rows come again after every write to a peer or a chat. */
@@ -190,23 +214,32 @@ class DefaultPeerRepositoryTest {
     fun theRowsAreNotMappedOnTheCollectorsThread() = runTest {
         val default = Marked(StandardTestDispatcher(testScheduler))
         val readOnDefault = mutableListOf<Boolean>()
-        val rows = object : AbstractList<PeersByIds>() {
-            override val size = 1
-            override fun get(index: Int): PeersByIds {
-                readOnDefault += default.running
-                return PeersByIds(bytes(alex), "Alex", null, 7, false, false, false)
-            }
-        }
-        val dao = object : PeerDao by NoPeers {
-            override fun peer(peerId: ByteArray): Flow<PeersByIds?> = error("not used")
-            override fun peers(peerIds: Collection<ByteArray>): Flow<List<PeersByIds>> = flowOf(rows)
-            override fun ids(): Flow<List<ByteArray>> = error("not used")
-            override fun people(): Flow<List<People>> = error("not used")
-            override suspend fun setAnnounced(announced: AnnouncedPeer) = error("not used")
-            override suspend fun setSeen(announced: AnnouncedPeer, seenAtMs: Long) = error("not used")
-        }
+        val rows =
+            object : AbstractList<PeersByIds>() {
+                override val size = 1
 
-        val peers = DefaultPeerRepository(dao, daos().blocks, AppDispatchers(default = default)).peers(setOf(alex)).first()
+                override fun get(index: Int): PeersByIds {
+                    readOnDefault += default.running
+                    return PeersByIds(bytes(alex), "Alex", null, 7, false, false, false)
+                }
+            }
+        val dao =
+            object : PeerDao by NoPeers {
+                override fun peer(peerId: ByteArray): Flow<PeersByIds?> = error("not used")
+
+                override fun peers(peerIds: Collection<ByteArray>): Flow<List<PeersByIds>> = flowOf(rows)
+
+                override fun ids(): Flow<List<ByteArray>> = error("not used")
+
+                override fun people(): Flow<List<People>> = error("not used")
+
+                override suspend fun setAnnounced(announced: AnnouncedPeer) = error("not used")
+
+                override suspend fun setSeen(announced: AnnouncedPeer, seenAtMs: Long) = error("not used")
+            }
+
+        val peers =
+            DefaultPeerRepository(dao, daos().blocks, AppDispatchers(default = default)).peers(setOf(alex)).first()
 
         assertEquals("Alex", peers.getValue(alex).nickname)
         assertEquals(setOf(true), readOnDefault.toSet())

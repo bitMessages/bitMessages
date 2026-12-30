@@ -3,7 +3,6 @@ package com.yet1other.bit.feature.onboarding.store
 import com.arkivanov.mvikotlin.core.utils.isAssertOnMainThreadEnabled
 import com.arkivanov.mvikotlin.extensions.coroutines.labels
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
-import com.yet1other.bit.domain.identity.NicknameCheck
 import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.BluetoothPermission
 import com.yet1other.bit.domain.device.NotificationAccess
@@ -11,11 +10,18 @@ import com.yet1other.bit.domain.device.NotificationPermission
 import com.yet1other.bit.domain.identity.IdentityKeysView
 import com.yet1other.bit.domain.identity.IdentityRepository
 import com.yet1other.bit.domain.identity.IdentityState
+import com.yet1other.bit.domain.identity.NicknameCheck
 import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.feature.onboarding.OnboardingComponent.Step
 import com.yet1other.bit.feature.onboarding.mapper.toModel
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,12 +31,6 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class OnboardingStoreTest {
@@ -46,42 +46,53 @@ class OnboardingStoreTest {
     private var full = false
     private var vaultFull = false
 
-    private val bluetooth = object : BluetoothAccess {
-        override val permission = this@OnboardingStoreTest.permission
-        override suspend fun request(): BluetoothPermission = answer.also { permission.value = it }
-        override fun openSettings() {
-            settingsOpened++
+    private val bluetooth =
+        object : BluetoothAccess {
+            override val permission = this@OnboardingStoreTest.permission
+
+            override suspend fun request(): BluetoothPermission = answer.also { permission.value = it }
+
+            override fun openSettings() {
+                settingsOpened++
+            }
         }
-    }
 
     private var notificationAnswer = NotificationPermission.Granted
     private var notificationRequests = 0
 
-    private val notifications = object : NotificationAccess {
-        override val permission = MutableStateFlow(NotificationPermission.NotAsked)
-        override val controlsLockScreenText = true
-        override suspend fun request(): NotificationPermission {
-            notificationRequests++
-            return notificationAnswer.also { permission.value = it }
-        }
-        override fun openSettings() = Unit
-    }
+    private val notifications =
+        object : NotificationAccess {
+            override val permission = MutableStateFlow(NotificationPermission.NotAsked)
+            override val controlsLockScreenText = true
 
-    private val identity = object : IdentityRepository {
-        override val state = MutableStateFlow<IdentityState>(IdentityState.NeedsOnboarding)
-        override suspend fun prepare(): IdentityKeysView? {
-            prepared++
-            if (vaultFull) return null
-            if (full) throw NotStoredException(IllegalStateException())
-            return IdentityKeysView("3F2A 9C1E", colorIndex = 5, defaultAvatar = fromKey)
+            override suspend fun request(): NotificationPermission {
+                notificationRequests++
+                return notificationAnswer.also { permission.value = it }
+            }
+
+            override fun openSettings() = Unit
         }
-        override suspend fun finish(nickname: String, avatar: Avatar?): Boolean {
-            if (full) throw NotStoredException(IllegalStateException())
-            return finished.add(nickname to avatar)
+
+    private val identity =
+        object : IdentityRepository {
+            override val state = MutableStateFlow<IdentityState>(IdentityState.NeedsOnboarding)
+
+            override suspend fun prepare(): IdentityKeysView? {
+                prepared++
+                if (vaultFull) return null
+                if (full) throw NotStoredException(IllegalStateException())
+                return IdentityKeysView("3F2A 9C1E", colorIndex = 5, defaultAvatar = fromKey)
+            }
+
+            override suspend fun finish(nickname: String, avatar: Avatar?): Boolean {
+                if (full) throw NotStoredException(IllegalStateException())
+                return finished.add(nickname to avatar)
+            }
+
+            override suspend fun rename(nickname: String) = true
+
+            override suspend fun setAvatar(avatar: Avatar) = true
         }
-        override suspend fun rename(nickname: String) = true
-        override suspend fun setAvatar(avatar: Avatar) = true
-    }
 
     private fun store() = OnboardingStoreFactory(DefaultStoreFactory(), identity, bluetooth, notifications).create()
 
@@ -122,7 +133,11 @@ class OnboardingStoreTest {
         store.accept(OnboardingStore.Intent.ChangeNickname("  Ruslan "))
         assertEquals("R", store.state.toModel().initial)
         store.accept(OnboardingStore.Intent.Primary)
-        assertEquals(listOf<Pair<String, Avatar?>>("  Ruslan " to null), finished, "nothing chosen, so nothing is stored")
+        assertEquals(
+            listOf<Pair<String, Avatar?>>("  Ruslan " to null),
+            finished,
+            "nothing chosen, so nothing is stored",
+        )
     }
 
     @Test

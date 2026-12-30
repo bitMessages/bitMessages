@@ -35,10 +35,17 @@ internal fun testPhotos(
     encode: suspend (path: String) -> PhotoResult = { PhotoResult.Done(testPhoto(1)) },
 ): PhotosComponent.Factory {
     val dispatchers = AppDispatchers(io = io)
-    val encoder = object : PhotoEncoder {
-        override suspend fun encode(path: String): PhotoResult = encode(path)
-    }
+    val encoder =
+        object : PhotoEncoder {
+            override suspend fun encode(path: String): PhotoResult = encode(path)
+        }
     return DefaultPhotosComponentFactory(
-        PhotosStoreFactory(DefaultStoreFactory(), encoder, copies, PhotosSender(chats, ChatOpener(chats, dispatchers), dispatchers), dispatchers),
+        PhotosStoreFactory(
+            DefaultStoreFactory(),
+            encoder,
+            copies,
+            PhotosSender(chats, ChatOpener(chats, dispatchers), dispatchers),
+            dispatchers,
+        ),
     )
 }

@@ -25,9 +25,10 @@ import kotlinx.coroutines.test.runTest
 /** The C2 unread badge (task 6): peer messages since the user last had the chat's newest messages on screen. */
 class UnreadCountTest {
 
-    private val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY, foreignKeysOn()).also {
-        AppDatabase.Schema.synchronous().create(it)
-    }
+    private val driver =
+        JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY, foreignKeysOn()).also {
+            AppDatabase.Schema.synchronous().create(it)
+        }
     private val database = AppDatabase(driver)
     private val peer = ByteArray(8) { 7 }
     private val other = ByteArray(8) { 8 }
@@ -40,13 +41,25 @@ class UnreadCountTest {
     private fun id(n: Int) = ByteArray(16) { n.toByte() }
 
     private fun incoming(chat: Long, n: Int, from: ByteArray = peer) =
-        NewIncoming(id(n), chat, from, senderSeq = n.toLong(), sentAtMs = 10L + n, receivedAtMs = 10L + n, body = "in $n", hops = 0)
+        NewIncoming(
+            id(n),
+            chat,
+            from,
+            senderSeq = n.toLong(),
+            sentAtMs = 10L + n,
+            receivedAtMs = 10L + n,
+            body = "in $n",
+            hops = 0,
+        )
 
     /** The caller's rule (§6.3) as Inbox gives it; InboxTest tests the rule itself. */
     private suspend fun DefaultMessageDao.insertIncoming(message: NewIncoming) =
-        insertIncoming(message) { previous -> maxOf(minOf(message.sentAtMs, message.receivedAtMs), previous ?: Long.MIN_VALUE) }
+        insertIncoming(message) { previous ->
+            maxOf(minOf(message.sentAtMs, message.receivedAtMs), previous ?: Long.MIN_VALUE)
+        }
 
-    private suspend fun DefaultChatDao.unread(chat: Long): Long = chatSummaries().first().single { it.chat_id == chat }.unread
+    private suspend fun DefaultChatDao.unread(chat: Long): Long =
+        chatSummaries().first().single { it.chat_id == chat }.unread
 
     @Test
     fun eachNewPeerMessageCountsOnceAndADuplicateDoesNot() = runTest {
@@ -171,7 +184,9 @@ class UnreadCountTest {
         database.readAll(chat, tellPeer = false)
         (3..5).forEach { messages.insertIncoming(incoming(chat, it)) }
 
-        messages.applyPeerDelete(PeerDelete(ByteArray(16) { 44 }, peer, listOf(id(1), id(4), id(5), id(99)), receivedAtMs = 100))
+        messages.applyPeerDelete(
+            PeerDelete(ByteArray(16) { 44 }, peer, listOf(id(1), id(4), id(5), id(99)), receivedAtMs = 100),
+        )
 
         assertEquals(1, chats.unread(chat))
     }
@@ -235,7 +250,9 @@ class UnreadCountTest {
         assertNull(messages.owedReadMark(peer))
     }
 
-    /** The peer's clock went back after 1: 2 stands above it, and a READ for 2 would tell the peer that 1 was read too. */
+    /**
+     * The peer's clock went back after 1: 2 stands above it, and a READ for 2 would tell the peer that 1 was read too.
+     */
     @Test
     fun theReadMarkStopsBelowAnUnreadMessageAlsoWhenThePeersClockWentBack() = runTest {
         val (chats, messages) = daos()
@@ -251,7 +268,10 @@ class UnreadCountTest {
         assertEquals(0, chats.unread(chat))
     }
 
-    /** The peer's clock is ahead: 3 came first, and 2, late, stands below it. Read in that order, both are read at the peer. */
+    /**
+     * The peer's clock is ahead: 3 came first, and 2, late, stands below it. Read in that order, both are read at the
+     * peer.
+     */
     @Test
     fun onceAllIsReadTheMarkIsTheHighestNumberNotTheLastShown() = runTest {
         val (chats, messages) = daos()

@@ -1,10 +1,10 @@
 package com.yet1other.bit.transport.ble
 
-import dev.bluefalcon.core.BluetoothManagerState
 import com.yet1other.bit.common.state.MonotonicClock
 import com.yet1other.bit.transport.radio.RadioDeviceRef
 import com.yet1other.bit.transport.radio.RadioEvent
 import com.yet1other.bit.transport.radio.WriteResult
+import dev.bluefalcon.core.BluetoothManagerState
 import dev.bluefalcon.core.CharacteristicNotification
 import dev.bluefalcon.core.CharacteristicWriteCapability
 import dev.bluefalcon.core.CharacteristicWriteKey
@@ -13,6 +13,10 @@ import dev.bluefalcon.core.ConnectionPriority
 import dev.bluefalcon.peripheral.GattCharacteristicId
 import dev.bluefalcon.peripheral.NotificationReadinessState
 import dev.bluefalcon.peripheral.PeripheralSessionId
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -21,15 +25,10 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 
 /**
  * BlueFalconRadio at the edge to the platform: how long one segment may wait (review 2026-12-09, finding 4) and the
- * connection priority of a central (finding 6).
- * Same Blue Falcon 3.8.1 model as [RelaunchRecoveryTest].
+ * connection priority of a central (finding 6). Same Blue Falcon 3.8.1 model as [RelaunchRecoveryTest].
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class RadioEdgeTest {
@@ -42,7 +41,8 @@ class RadioEdgeTest {
     @Test
     fun aBackpressuredCentralWriteGivesUpWithinTheBudget() = runTest {
         val phone = readyCentral()
-        phone.engine.characteristicWriteCapabilities.value = mapOf(writeKey to CharacteristicWriteCapability(182, ready = false, supported = true))
+        phone.engine.characteristicWriteCapabilities.value =
+            mapOf(writeKey to CharacteristicWriteCapability(182, ready = false, supported = true))
 
         val startedAt = currentTime
         val result = phone.radio.write(remote, ByteArray(10))
@@ -52,16 +52,21 @@ class RadioEdgeTest {
         // Before: 20 waits of 5 s, so 100 s for one segment while the hop-ack and silence timers had long fired.
         assertEquals(WriteResult.Failed("backpressured"), result)
         assertTrue(waited in BUDGET_RANGE, "gave up after $waited ms")
-        assertTrue(phone.events.any { it is RadioEvent.Disconnected && it.ref == remote }, "the stuck connection is still up")
+        assertTrue(
+            phone.events.any { it is RadioEvent.Disconnected && it.ref == remote },
+            "the stuck connection is still up",
+        )
     }
 
     @Test
     fun aCentralWriteThatGetsReadyInsideTheBudgetIsSent() = runTest {
         val phone = readyCentral()
-        phone.engine.characteristicWriteCapabilities.value = mapOf(writeKey to CharacteristicWriteCapability(182, ready = false, supported = true))
+        phone.engine.characteristicWriteCapabilities.value =
+            mapOf(writeKey to CharacteristicWriteCapability(182, ready = false, supported = true))
         backgroundScope.launch {
             delay(3_000)
-            phone.engine.characteristicWriteCapabilities.value = mapOf(writeKey to CharacteristicWriteCapability(182, ready = true, supported = true))
+            phone.engine.characteristicWriteCapabilities.value =
+                mapOf(writeKey to CharacteristicWriteCapability(182, ready = true, supported = true))
         }
 
         val result = phone.radio.write(remote, ByteArray(10))
@@ -96,7 +101,8 @@ class RadioEdgeTest {
             var epoch = 0L
             while (true) {
                 delay(100)
-                server.notificationReadinessState.value = NotificationReadinessState(sessionEpochs = mapOf(OTHER to ++epoch))
+                server.notificationReadinessState.value =
+                    NotificationReadinessState(sessionEpochs = mapOf(OTHER to ++epoch))
             }
         }
 
@@ -140,7 +146,11 @@ class RadioEdgeTest {
         // Before: Android kept the connection at BALANCED (no request at all).
         assertEquals(listOf(ConnectionPriority.High), phone.priorities())
         advanceTimeBy(4_000)
-        assertEquals(listOf(ConnectionPriority.High), phone.priorities(), "lowered while the link was busy a moment ago")
+        assertEquals(
+            listOf(ConnectionPriority.High),
+            phone.priorities(),
+            "lowered while the link was busy a moment ago",
+        )
         advanceTimeBy(2_000)
         assertEquals(listOf(ConnectionPriority.High, ConnectionPriority.Balanced), phone.priorities())
     }
@@ -149,7 +159,11 @@ class RadioEdgeTest {
     fun aBurstOfNotificationsRaisesThePriority() = runTest {
         val phone = readyCentral()
         val tx = FakeCharacteristic(GattProfile.TX) { null }
-        repeat(BURST) { phone.engine.characteristicNotifications.emit(CharacteristicNotification(FakeDevice(FakeEngine.REMOTE), tx, byteArrayOf(1))) }
+        repeat(BURST) {
+            phone.engine.characteristicNotifications.emit(
+                CharacteristicNotification(FakeDevice(FakeEngine.REMOTE), tx, byteArrayOf(1)),
+            )
+        }
         advanceTimeBy(100)
 
         assertEquals(listOf(ConnectionPriority.High), phone.priorities())
@@ -271,17 +285,35 @@ class RadioEdgeTest {
     fun offIsSaidOnlyWhenItStays() = runTest {
         suspend fun said(change: suspend (FakeEngine) -> Unit): List<Pair<Long, Boolean>> {
             val start = currentTime
-            val engine = FakeEngine(backgroundScope, { currentTime }).apply { managerState.value = BluetoothManagerState.NotReady }
-            val radio = BlueFalconRadio(engine, FakeServer(), backgroundScope, engineDiscoversOnConnect = true, clock = { currentTime })
+            val engine =
+                FakeEngine(backgroundScope, { currentTime }).apply {
+                    managerState.value = BluetoothManagerState.NotReady
+                }
+            val radio =
+                BlueFalconRadio(
+                    engine,
+                    FakeServer(),
+                    backgroundScope,
+                    engineDiscoversOnConnect = true,
+                    clock = { currentTime },
+                )
             val said = ArrayList<Pair<Long, Boolean>>()
-            backgroundScope.launch { radio.events.collect { if (it is RadioEvent.AdapterChanged) said += currentTime - start to it.on } }
+            backgroundScope.launch {
+                radio.events.collect { if (it is RadioEvent.AdapterChanged) said += currentTime - start to it.on }
+            }
             change(engine)
             delay(5_000)
             return said
         }
 
         assertEquals(listOf(1_000L to false), said {}, "off at the start is said")
-        assertEquals(listOf(50L to true), said { delay(50); it.managerState.value = BluetoothManagerState.Ready })
+        assertEquals(
+            listOf(50L to true),
+            said {
+                delay(50)
+                it.managerState.value = BluetoothManagerState.Ready
+            },
+        )
         assertEquals(
             listOf(1_000L to false, 1_500L to true, 1_600L to false),
             said {
@@ -299,7 +331,8 @@ class RadioEdgeTest {
     private class Central(test: TestScope) {
         private val clock = MonotonicClock { test.currentTime }
         val engine = FakeEngine(test.backgroundScope, clock::nowMs).apply { appRunning = true }
-        val radio = BlueFalconRadio(engine, FakeServer(), test.backgroundScope, engineDiscoversOnConnect = true, clock = clock)
+        val radio =
+            BlueFalconRadio(engine, FakeServer(), test.backgroundScope, engineDiscoversOnConnect = true, clock = clock)
         val events = ArrayList<RadioEvent>()
 
         init {

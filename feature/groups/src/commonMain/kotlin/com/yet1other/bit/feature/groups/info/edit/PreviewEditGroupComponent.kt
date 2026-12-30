@@ -14,7 +14,10 @@ import com.yet1other.bit.feature.groups.info.edit.EditGroupComponent.Output
 import com.yet1other.bit.feature.groups.info.edit.EditGroupComponent.Step
 
 /** For Compose previews and UI tests: the form, and the picker one step further. */
-class PreviewEditGroupComponent(model: Model = Model("Camp B", Avatar.Shape(index = 24, color = 3)), private val onOutput: (Output) -> Unit = {}) : EditGroupComponent {
+class PreviewEditGroupComponent(
+    model: Model = Model("Camp B", Avatar.Shape(index = 24, color = 3)),
+    private val onOutput: (Output) -> Unit = {},
+) : EditGroupComponent {
 
     private val state = MutableValue(model)
     override val model: Value<Model> = state
@@ -27,7 +30,14 @@ class PreviewEditGroupComponent(model: Model = Model("Camp B", Avatar.Shape(inde
     }
 
     override fun onAvatarClicked() {
-        val picker = PreviewAvatarPickerComponent(state.value.avatar, nickname = state.value.name, owner = AvatarPickerComponent.Owner.Group) { onBackClicked() }
+        val picker =
+            PreviewAvatarPickerComponent(
+                state.value.avatar,
+                nickname = state.value.name,
+                owner = AvatarPickerComponent.Owner.Group,
+            ) {
+                onBackClicked()
+            }
         steps.value = ChildStack(active = Child.Created("avatar", Step.Avatar(picker)), backStack = listOf(FORM.active))
     }
 

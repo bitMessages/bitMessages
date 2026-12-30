@@ -25,22 +25,26 @@ internal class EditProfileStoreFactory(
     private val identity: IdentityRepository,
 ) {
     fun create(draft: EditProfileStore.Draft?): EditProfileStore =
-        object : EditProfileStore, Store<Intent, State, Label> by storeFactory.create(
-            name = "EditProfileStore",
-            // Read at once: the page must not open with an empty field that fills later.
-            initialState = State((identity.state.value as? IdentityState.Ready)?.identity, draft?.name, draft?.avatar),
-            bootstrapper = SimpleBootstrapper(Action.Observe),
-            executorFactory = ::ExecutorImpl,
-            reducer = ReducerImpl,
-        ) {}
+        object :
+            EditProfileStore,
+            Store<Intent, State, Label> by storeFactory.create(
+                name = "EditProfileStore",
+                // Read at once: the page must not open with an empty field that fills later.
+                initialState =
+                    State((identity.state.value as? IdentityState.Ready)?.identity, draft?.name, draft?.avatar),
+                bootstrapper = SimpleBootstrapper(Action.Observe),
+                executorFactory = ::ExecutorImpl,
+                reducer = ReducerImpl,
+            ) {}
 
     private inner class ExecutorImpl : CoroutineExecutor<Intent, Action, State, Msg, Label>() {
 
         override fun executeAction(action: Action) {
             when (action) {
-                Action.Observe -> scope.launch {
-                    identity.state.collect { dispatch(Msg.IdentityLoaded((it as? IdentityState.Ready)?.identity)) }
-                }
+                Action.Observe ->
+                    scope.launch {
+                        identity.state.collect { dispatch(Msg.IdentityLoaded((it as? IdentityState.Ready)?.identity)) }
+                    }
             }
         }
 
@@ -61,8 +65,10 @@ internal class EditProfileStoreFactory(
             dispatch(Msg.Saving)
             scope.launch {
                 when {
-                    now.nameChanged && !stores { identity.rename(now.shownName) } -> dispatch(Msg.NotStored(NotSaved.Name))
-                    now.avatarChanged && !stores { identity.setAvatar(avatar) } -> dispatch(Msg.NotStored(NotSaved.Avatar))
+                    now.nameChanged && !stores { identity.rename(now.shownName) } ->
+                        dispatch(Msg.NotStored(NotSaved.Name))
+                    now.avatarChanged && !stores { identity.setAvatar(avatar) } ->
+                        dispatch(Msg.NotStored(NotSaved.Avatar))
                     else -> publish(Label.Saved)
                 }
             }
@@ -76,12 +82,13 @@ internal class EditProfileStoreFactory(
     }
 
     private object ReducerImpl : Reducer<State, Msg> {
-        override fun State.reduce(msg: Msg): State = when (msg) {
-            is Msg.IdentityLoaded -> copy(identity = msg.identity)
-            is Msg.NameChanged -> copy(name = msg.name, notSaved = null)
-            is Msg.AvatarChanged -> copy(avatar = msg.avatar, notSaved = null)
-            Msg.Saving -> copy(saving = true, notSaved = null)
-            is Msg.NotStored -> copy(saving = false, notSaved = msg.what)
-        }
+        override fun State.reduce(msg: Msg): State =
+            when (msg) {
+                is Msg.IdentityLoaded -> copy(identity = msg.identity)
+                is Msg.NameChanged -> copy(name = msg.name, notSaved = null)
+                is Msg.AvatarChanged -> copy(avatar = msg.avatar, notSaved = null)
+                Msg.Saving -> copy(saving = true, notSaved = null)
+                is Msg.NotStored -> copy(saving = false, notSaved = msg.what)
+            }
     }
 }

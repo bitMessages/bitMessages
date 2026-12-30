@@ -43,34 +43,33 @@ internal const val NEW_MESSAGES_ID: String = "new"
 /**
  * C3 private conversation (Chat.dc.html, Chat-states, Msgact, Msgact2, Reactions, Composer, Limits, Album).
  *
- * The Model carries what the current domain can do; the UI draws whatever it holds (capabilities, not dead
- * buttons). In the code today (M2): the header (code, identity colour, nearby or out of range, Bluetooth while
- * nearby), text messages with Queued / Sending / Sent / Delivered, day separators, bubble runs, the "Queued in
- * the Outbox" note, the composer with the byte counter (4 096 B, Limits) and Send, selection with Copy, and the
- * overlays [Menu.Message] (Copy, Info, Select), [Menu.Chat] (View profile) and [Sheet.Info] (status and time).
+ * The Model carries what the current domain can do; the UI draws whatever it holds (capabilities, not dead buttons). In
+ * the code today (M2): the header (code, identity colour, nearby or out of range, Bluetooth while nearby), text
+ * messages with Queued / Sending / Sent / Delivered, day separators, bubble runs, the "Queued in the Outbox" note, the
+ * composer with the byte counter (4 096 B, Limits) and Send, selection with Copy, and the overlays [Menu.Message]
+ * (Copy, Info, Select), [Menu.Chat] (View profile) and [Sheet.Info] (status and time).
  *
  * Beyond the code, filled only by [PreviewChatComponent] (docs/architecture/12-milestones.md):
  * - M3: nicknames (announces, ADR-029), "via N hops", "seen 14:20", the no-peers banner, system lines from
  *   reachability.
- * - M4: Read and Failed, the Outbox time limit and Send again, reply and quotes, reactions (the quick six),
- *   per-step times in message info, Delete on this phone ([Dialog.DeleteMessages]).
+ * - M4: Read and Failed, the Outbox time limit and Send again, reply and quotes, reactions (the quick six), per-step
+ *   times in message info, Delete on this phone ([Dialog.DeleteMessages]).
  * - In the code although not in the milestones: Mute in the chat menu, and Clear history on this phone
  *   ([Dialog.ClearHistory]), which deletes the chat's messages here as Delete on this phone does.
  * - M5: verified, favorite.
  * - M7: files, albums and transfers, the attachment sheet ([Sheet.Attach]), avatar photos (ADR-016).
  * - M10: fast transfer ([Transport.FastTransfer], "Needs fast transfer").
  * - Not in the milestones (design only): Forward of photos, files and to groups ([Sheet.Forward] sends texts to private
- *   chats and Saved messages), and
- *   Pass 5 reactions (any emoji, several per person: [Sheet.EmojiPicker],
+ *   chats and Saved messages), and Pass 5 reactions (any emoji, several per person: [Sheet.EmojiPicker],
  *   [Sheet.Reactions]).
  * - Voice messages: private chats record in [recorderSlot] and send the note in parts (ADR-040 amendment); Saved
  *   messages keep it on this phone (ADR-052 amendment 1), Live has none.
  *
  * Search in the chat ([Model.search]) works on the messages on this phone; it needs nothing from the peer.
  *
- * Overlays are child components in slots: [menuSlot] (long press, chat menu), [sheetSlot], [dialogSlot],
- * [recorderSlot] (the recorder replaces the composer row while the mic is held or locked) and [panelSlot] (the emoji
- * section takes the keyboard's place under the composer).
+ * Overlays are child components in slots: [menuSlot] (long press, chat menu), [sheetSlot], [dialogSlot], [recorderSlot]
+ * (the recorder replaces the composer row while the mic is held or locked) and [panelSlot] (the emoji section takes the
+ * keyboard's place under the composer).
  */
 interface ChatComponent : BackHandlerOwner {
     val model: Value<Model>
@@ -90,9 +89,9 @@ interface ChatComponent : BackHandlerOwner {
     val pageSlot: Value<ChildSlot<*, Page>>
 
     /**
-     * One-off notices the chat shows once as a short message (a snackbar), such as why a reaction was refused. Not
-     * in [model]: a notice that nobody collects when it happens is dropped, so it never comes back after a rotation
-     * or when the chat opens again.
+     * One-off notices the chat shows once as a short message (a snackbar), such as why a reaction was refused. Not in
+     * [model]: a notice that nobody collects when it happens is dropped, so it never comes back after a rotation or
+     * when the chat opens again.
      */
     val notices: Flow<Notice>
 
@@ -105,33 +104,37 @@ interface ChatComponent : BackHandlerOwner {
     fun onListPlaced(move: Int)
 
     /**
-     * The [Item.id] of the [oldest] and of the [newest] line on the screen, days and the "new messages" line left out: when one of
-     * them changes, and once after [onListPlaced]. Decides what is read and when more of the chat is loaded.
+     * The [Item.id] of the [oldest] and of the [newest] line on the screen, days and the "new messages" line left out:
+     * when one of them changes, and once after [onListPlaced]. Decides what is read and when more of the chat is
+     * loaded.
      */
     fun onRowsShown(oldest: String, newest: String)
 
     /**
-     * Where the list stands, each time it moves: the [Item.id] of the last message on the screen and how much of it is [below] the
-     * edge, in dp; null at the end of the chat. The chat opens there again.
+     * Where the list stands, each time it moves: the [Item.id] of the last message on the screen and how much of it is
+     * [below] the edge, in dp; null at the end of the chat. The chat opens there again.
      */
     fun onListStands(item: String?, below: Int)
 
     /**
-     * The button down: back to the reply whose quote brought the user here, else to the first unread message below, else to the
-     * newest message.
+     * The button down: back to the reply whose quote brought the user here, else to the first unread message below,
+     * else to the newest message.
      */
     fun onDownClicked()
 
-    /** The title pill (avatar and name): the profile ([Output.OpenProfile]), or the page of a group you are in ([Output.OpenGroup]). */
+    /**
+     * The title pill (avatar and name): the profile ([Output.OpenProfile]), or the page of a group you are in
+     * ([Output.OpenGroup]).
+     */
     fun onTitleClicked()
 
     /** More options: the chat menu. Only when [Model.hasMenu]. */
     fun onMoreClicked()
 
     /**
-     * A tap on a bubble (or the screen reader's double tap): the message menu, as in Telegram for Android;
-     * toggles the message while [Model.selection] is on. A message of big emoji ([Body.Text.bigEmoji]) opens its menu
-     * on a long press instead, since a tap plays the emoji; the UI calls this for both.
+     * A tap on a bubble (or the screen reader's double tap): the message menu, as in Telegram for Android; toggles the
+     * message while [Model.selection] is on. A message of big emoji ([Body.Text.bigEmoji]) opens its menu on a long
+     * press instead, since a tap plays the emoji; the UI calls this for both.
      */
     fun onMessageClicked(key: MessageKey)
 
@@ -139,8 +142,8 @@ interface ChatComponent : BackHandlerOwner {
     fun onAuthorClicked(key: MessageKey)
 
     /**
-     * Long press on a link in the text of [key]: its menu. [text] is the link as written, [url] what it opens; the UI finds
-     * them, as it draws them.
+     * Long press on a link in the text of [key]: its menu. [text] is the link as written, [url] what it opens; the UI
+     * finds them, as it draws them.
      */
     fun onLinkLongPressed(key: MessageKey, text: String, url: String)
 
@@ -150,7 +153,9 @@ interface ChatComponent : BackHandlerOwner {
     /** Swipe left past the threshold: reply. Only when [Model.canReply] and [Item.Message.canReply]. */
     fun onMessageSwiped(key: MessageKey)
 
-    /** Tap on the quote inside [key]'s bubble: the list goes to the original and highlights it, or [Notice.MessageGone]. */
+    /**
+     * Tap on the quote inside [key]'s bubble: the list goes to the original and highlights it, or [Notice.MessageGone].
+     */
     fun onQuoteClicked(key: MessageKey)
 
     /**
@@ -172,17 +177,20 @@ interface ChatComponent : BackHandlerOwner {
     fun onVoiceClicked(key: MessageKey)
 
     /**
-     * A tap on the photo [key] ([Photo.key]): it opens in full size ([Page.Viewer]). A covered one is shown first, with the rest of its
-     * album, until the chat is closed. Nothing for one that is not here ([Photo.arrival]).
+     * A tap on the photo [key] ([Photo.key]): it opens in full size ([Page.Viewer]). A covered one is shown first, with
+     * the rest of its album, until the chat is closed. Nothing for one that is not here ([Photo.arrival]).
      */
     fun onPhotoClicked(key: MessageKey)
 
     /**
-     * A tap on the file [key], as [Body.File.tap] says: the peer's phone is asked for it, or [FileRequest.Open]. Nothing without one.
+     * A tap on the file [key], as [Body.File.tap] says: the peer's phone is asked for it, or [FileRequest.Open].
+     * Nothing without one.
      */
     fun onFileClicked(key: MessageKey)
 
-    /** Cancel under the file [key] ([Transfer.cancellable]): it stops on both phones, and what came of it is deleted. */
+    /**
+     * Cancel under the file [key] ([Transfer.cancellable]): it stops on both phones, and what came of it is deleted.
+     */
     fun onFileCancelClicked(key: MessageKey)
 
     /** The system has no app for the file [key]: [Notice.NoAppForFile]. */
@@ -194,12 +202,16 @@ interface ChatComponent : BackHandlerOwner {
     /** The user chose where [FileRequest.Save] goes. [Notice.FileSaved], or [Notice.FileNotSaved]. */
     fun onFilePlaceChosen(key: MessageKey, place: FilePlace)
 
-    /** The JPEG of the photo [key], checked; null until it is all here, when it is broken, and while it is [Body.Photos.covered]. */
+    /**
+     * The JPEG of the photo [key], checked; null until it is all here, when it is broken, and while it is
+     * [Body.Photos.covered].
+     */
     suspend fun photo(key: MessageKey): ByteArray?
 
     /**
-     * The whole text after typing. The cursor counts as at its end until [onCursorChanged] says otherwise. [edited] is the message
-     * whose text it is ([Composer.editing] of the field that was typed in), null for the draft; ignored when that is not the present one.
+     * The whole text after typing. The cursor counts as at its end until [onCursorChanged] says otherwise. [edited] is
+     * the message whose text it is ([Composer.editing] of the field that was typed in), null for the draft; ignored
+     * when that is not the present one.
      */
     fun onTextChanged(text: String, edited: MessageKey?)
 
@@ -209,7 +221,10 @@ interface ChatComponent : BackHandlerOwner {
      */
     fun onCursorChanged(start: Int, end: Int, edited: MessageKey?)
 
-    /** The emoji button in the composer: opens the emoji section ([panelSlot]) in place of the keyboard or the attach section, or closes it for the keyboard. */
+    /**
+     * The emoji button in the composer: opens the emoji section ([panelSlot]) in place of the keyboard or the attach
+     * section, or closes it for the keyboard.
+     */
     fun onEmojiPanelClicked()
 
     /** The text field was focused (the keyboard is coming up): the open section closes. */
@@ -221,8 +236,9 @@ interface ChatComponent : BackHandlerOwner {
     fun onGreetingClicked()
 
     /**
-     * The attach button: opens the attach section ([panelSlot]) with [items] in place of the keyboard or the emoji section, or closes it
-     * for the keyboard. Only when [Composer.canAttach]. With nothing but the system's picker to offer, the UI opens that at once instead.
+     * The attach button: opens the attach section ([panelSlot]) with [items] in place of the keyboard or the emoji
+     * section, or closes it for the keyboard. Only when [Composer.canAttach]. With nothing but the system's picker to
+     * offer, the UI opens that at once instead.
      */
     fun onAttachClicked(items: List<AttachPanelComponent.Item>)
 
@@ -230,8 +246,8 @@ interface ChatComponent : BackHandlerOwner {
     fun onCameraUnavailable()
 
     /**
-     * [photos] from the system's picker, in the order they were picked, from the camera or from the clipboard; none when it was cancelled.
-     * Only when [Composer.canAttach].
+     * [photos] from the system's picker, in the order they were picked, from the camera or from the clipboard; none
+     * when it was cancelled. Only when [Composer.canAttach].
      */
     fun onPhotosPicked(photos: List<PickedPhoto>)
 
@@ -253,7 +269,10 @@ interface ChatComponent : BackHandlerOwner {
 
     fun onReplyCancelled()
 
-    /** The cross of the strip over an edit ([Composer.editing]), as Back does: nothing changes, and the draft is in the field again. */
+    /**
+     * The cross of the strip over an edit ([Composer.editing]), as Back does: nothing changes, and the draft is in the
+     * field again.
+     */
     fun onEditCancelled()
 
     /** The strip itself: the list goes to the message that is edited. */
@@ -271,8 +290,8 @@ interface ChatComponent : BackHandlerOwner {
     fun onSelectionCancelled()
 
     /**
-     * An action of the selection bar ([Selection.actions]). For [SelectionAction.Copy] the UI puts
-     * [Selection.copyText] on the clipboard first, then calls this; the selection ends.
+     * An action of the selection bar ([Selection.actions]). For [SelectionAction.Copy] the UI puts [Selection.copyText]
+     * on the clipboard first, then calls this; the selection ends.
      */
     fun onSelectionActionClicked(action: SelectionAction)
 
@@ -293,11 +312,12 @@ interface ChatComponent : BackHandlerOwner {
 
     data class Model(
         /**
-         * What kind of chat this is; null until its header is loaded, and then nothing that depends on it is offered, no composer either.
+         * What kind of chat this is; null until its header is loaded, and then nothing that depends on it is offered,
+         * no composer either.
          *
-         * Saved messages (C16, ADR-052): notes and forwarded copies on this phone only. The header reads
-         * "Saved messages · Only on this phone" with no reach, typing, transport or profile; messages have no
-         * status, and the reactions are yours only; the composer says "Note to yourself"; the list opens with "Only on this phone.
+         * Saved messages (C16, ADR-052): notes and forwarded copies on this phone only. The header reads "Saved
+         * messages · Only on this phone" with no reach, typing, transport or profile; messages have no status, and the
+         * reactions are yours only; the composer says "Note to yourself"; the list opens with "Only on this phone.
          * Nothing here is sent."
          *
          * The Live area (C5, ADR-044 §8): public. The header reads "Live area · 12 in this area · Public" ([inArea]);
@@ -326,7 +346,9 @@ interface ChatComponent : BackHandlerOwner {
         val canReply: Boolean,
         /** A tap on a reaction adds or takes back yours, and "+N" opens who reacted. Off while the peer is blocked. */
         val canReact: Boolean = true,
-        /** A part of the chat in display order, oldest first. Empty: the empty state ("No messages yet"), once [loaded]. */
+        /**
+         * A part of the chat in display order, oldest first. Empty: the empty state ("No messages yet"), once [loaded].
+         */
         val items: List<Item>,
         /** Where the list has to go now; null: it stays where it is, whatever changes in [items]. */
         val place: ListPlace? = null,
@@ -342,21 +364,23 @@ interface ChatComponent : BackHandlerOwner {
         /** Selection mode: the selection bar replaces the top bar. Null when not selecting. */
         val selection: Selection?,
         /**
-         * Search in this chat (Telegram's "Search" in the chat menu): the search bar replaces the top bar while
-         * not selecting. The current match is the message with [Item.Message.highlighted]. Null when closed.
+         * Search in this chat (Telegram's "Search" in the chat menu): the search bar replaces the top bar while not
+         * selecting. The current match is the message with [Item.Message.highlighted]. Null when closed.
          */
         val search: Search? = null,
     )
 
     /**
-     * The list goes to the item with the id [item], or to the newest message when it is null. Each [move] is another one. [below]: the
-     * item is the last one on the screen with so much of it below the edge, in dp, as the user left it; null: it comes near the top.
+     * The list goes to the item with the id [item], or to the newest message when it is null. Each [move] is another
+     * one. [below]: the item is the last one on the screen with so much of it below the edge, in dp, as the user left
+     * it; null: it comes near the top.
      */
     data class ListPlace(val move: Int, val item: String?, val below: Int? = null)
 
     /**
-     * [finding]: the numbers are still those of the query before. [count] messages hold [query]; [position] is the current one counted from the newest ("1 of 3"), 0 when
-     * nothing matches. Matches are whole text messages, case ignored.
+     * [finding]: the numbers are still those of the query before. [count] messages hold [query]; [position] is the
+     * current one counted from the newest ("1 of 3"), 0 when nothing matches. Matches are whole text messages, case
+     * ignored.
      */
     data class Search(
         val query: String,
@@ -383,7 +407,13 @@ interface ChatComponent : BackHandlerOwner {
     )
 
     /** "8 members · 4 in reach". */
-    data class GroupHeader(val name: String, val avatar: Avatar?, val members: Int, val reachable: Int, val membership: GroupMembership)
+    data class GroupHeader(
+        val name: String,
+        val avatar: Avatar?,
+        val members: Int,
+        val reachable: Int,
+        val membership: GroupMembership,
+    )
 
     /** Reach of the peer (status icon map: radar, route, link_off). */
     sealed interface Reach {
@@ -397,22 +427,31 @@ interface ChatComponent : BackHandlerOwner {
     }
 
     /** [Off]: the switch of the phone. [LocationOff]: Android 10 and 11, where scans find nothing without it. */
-    enum class NoBluetooth { Off, NotAllowed, LocationOff }
+    enum class NoBluetooth {
+        Off,
+        NotAllowed,
+        LocationOff,
+    }
 
     /** Status icon map: bluetooth, wifi_tethering. */
-    enum class Transport { Bluetooth, FastTransfer }
+    enum class Transport {
+        Bluetooth,
+        FastTransfer,
+    }
 
     sealed interface Item {
         /** Stable key for the list. */
         val id: String
 
         data class Day(val day: DayLabel) : Item {
-            override val id: String get() = "day:$day"
+            override val id: String
+                get() = "day:$day"
         }
 
         /** "2 new messages" divider above the message that was the first unread one when the chat opened. */
         data class NewMessages(val count: Int) : Item {
-            override val id: String get() = NEW_MESSAGES_ID
+            override val id: String
+                get() = NEW_MESSAGES_ID
         }
 
         /** A centred system line with its icon (M3 reachability, M5 block). [time]: "14:20" where it has one. */
@@ -459,7 +498,8 @@ interface ChatComponent : BackHandlerOwner {
             /** "edited" before the time: its text was changed after it was sent. */
             val edited: Boolean = false,
         ) : Item {
-            override val id: String get() = key.value
+            override val id: String
+                get() = key.value
         }
     }
 
@@ -496,20 +536,22 @@ interface ChatComponent : BackHandlerOwner {
 
     sealed interface Body {
         /** What Copy takes and Select text shows; null when there is no text. */
-        val words: String? get() = null
+        val words: String?
+            get() = null
 
         /**
          * [bigEmoji]: the one to three emoji of a text that is nothing else, when the message has no quote or
          * "Forwarded from" line (Big-emoji.dc.html): drawn large without a bubble. Empty for any other text.
          */
         data class Text(val text: String, val bigEmoji: List<String> = emptyList()) : Body {
-            override val words: String get() = text
+            override val words: String
+                get() = text
         }
 
         /**
-         * A file, or one large photo as a file row (M7), with its [caption] under it. [transfer]: while it moves; null when done. [bytes]: null in a
-         * quote, which knows only the name. [state]: how far it is, for a message of the list; null where only the file is named. [tap]: what
-         * a tap on it does; null opens the menu, as on any bubble.
+         * A file, or one large photo as a file row (M7), with its [caption] under it. [transfer]: while it moves; null
+         * when done. [bytes]: null in a quote, which knows only the name. [state]: how far it is, for a message of the
+         * list; null where only the file is named. [tap]: what a tap on it does; null opens the menu, as on any bubble.
          */
         data class File(
             val name: String,
@@ -521,21 +563,25 @@ interface ChatComponent : BackHandlerOwner {
             val state: FileState? = null,
             val tap: FileTap? = null,
         ) : Body {
-            override val words: String? get() = caption.ifEmpty { null }
+            override val words: String?
+                get() = caption.ifEmpty { null }
         }
 
         /**
-         * A photo, or an album as a grid (ADR-049, Album.dc.html): 1 photo in its shape (height clamped 120-320 dp), 2 side by side, 3 as
-         * 1 + 2, 4 as 2 x 2, 5 and more as 4 tiles with "+N" on the last. [caption] stands under them. In a quote, a menu or a sheet,
-         * where only the words are shown, [photos] is empty.
+         * A photo, or an album as a grid (ADR-049, Album.dc.html): 1 photo in its shape (height clamped 120-320 dp), 2
+         * side by side, 3 as 1 + 2, 4 as 2 x 2, 5 and more as 4 tiles with "+N" on the last. [caption] stands under
+         * them. In a quote, a menu or a sheet, where only the words are shown, [photos] is empty.
          */
         data class Photos(
             val photos: List<Photo>,
             val caption: String,
-            /** From a peer you never wrote to: only the blurred shapes, until a tap ([ChatComponent.onPhotoClicked]). */
+            /**
+             * From a peer you never wrote to: only the blurred shapes, until a tap ([ChatComponent.onPhotoClicked]).
+             */
             val covered: Boolean = false,
         ) : Body {
-            override val words: String? get() = caption.ifEmpty { null }
+            override val words: String?
+                get() = caption.ifEmpty { null }
         }
 
         /** A voice message (Voice-recorder phase 7). */
@@ -551,7 +597,10 @@ interface ChatComponent : BackHandlerOwner {
             val progress: Float?,
             /** It plays now: the circle shows pause. Paused keeps [position] and [progress]. */
             val playing: Boolean = false,
-            /** A note that is not here: an incoming one that is still coming, or any that was removed. Null when it is, and for your own that is stored. */
+            /**
+             * A note that is not here: an incoming one that is still coming, or any that was removed. Null when it is,
+             * and for your own that is stored.
+             */
             val arrival: Arrival? = null,
         ) : Body
 
@@ -578,11 +627,16 @@ interface ChatComponent : BackHandlerOwner {
         /** Asks for the peer's file, also once more after it was stopped or came damaged. */
         Download,
 
-        /** The system shows it. Never for a file that could install or run something ([com.yet1other.bit.domain.file.FileName.canBeOpened]). */
+        /**
+         * The system shows it. Never for a file that could install or run something
+         * ([com.yet1other.bit.domain.file.FileName.canBeOpened]).
+         */
         Open,
     }
 
-    /** For the system's own screens; [path] is a readable copy that stays for a few minutes, under the name of the file. */
+    /**
+     * For the system's own screens; [path] is a readable copy that stays for a few minutes, under the name of the file.
+     */
     sealed interface FileRequest {
         val key: MessageKey
         val path: String
@@ -609,8 +663,8 @@ interface ChatComponent : BackHandlerOwner {
     )
 
     /**
-     * [width], [height] and [blurhash] are the sender's claim: the shape and the blurred picture until [ChatComponent.photo] gives the
-     * real one.
+     * [width], [height] and [blurhash] are the sender's claim: the shape and the blurred picture until
+     * [ChatComponent.photo] gives the real one.
      */
     data class Photo(
         val key: MessageKey,
@@ -631,7 +685,9 @@ interface ChatComponent : BackHandlerOwner {
         /** "This photo goes when Sam is nearby." / "This file goes …" by the body (M7, ADR-023). */
         data object WaitsForNearby : Note
 
-        /** "Not delivered." in the error colour: its time in the Outbox ended (M4), or a block cancelled it (ADR-060). */
+        /**
+         * "Not delivered." in the error colour: its time in the Outbox ended (M4), or a block cancelled it (ADR-060).
+         */
         data object Failed : Note
 
         /** "Not delivered. Too old to send again." in the error colour: failed, and past the limit for Send again. */
@@ -648,8 +704,9 @@ interface ChatComponent : BackHandlerOwner {
     }
 
     /**
-     * A quoted message: in a bubble, and as the reply draft above the composer. [from] is the author of a forwarded copy
-     * in Saved messages, shown in place of "You" or the peer's name. [author]: who wrote it, when it is not you; null for a peer nothing is known of.
+     * A quoted message: in a bubble, and as the reply draft above the composer. [from] is the author of a forwarded
+     * copy in Saved messages, shown in place of "You" or the peer's name. [author]: who wrote it, when it is not you;
+     * null for a peer nothing is known of.
      */
     data class Quote(
         val key: MessageKey,
@@ -697,19 +754,21 @@ interface ChatComponent : BackHandlerOwner {
         /** The Live area without Bluetooth: said there in place of [nobodyNear]. */
         val noBluetooth: NoBluetooth? = null,
         /**
-         * One of your messages is edited: [text] is its text, a check mark stands for Send, and there is no mic and no [reply]. The
-         * draft waits behind it. Null: the composer is for a new message.
+         * One of your messages is edited: [text] is its text, a check mark stands for Send, and there is no mic and no
+         * [reply]. The draft waits behind it. Null: the composer is for a new message.
          */
         val editing: Editing? = null,
     )
 
-    /** The strip "Edit message" above the field: the message [key] as it still is in the chat. [caption]: of a photo, and it may be empty. */
+    /**
+     * The strip "Edit message" above the field: the message [key] as it still is in the chat. [caption]: of a photo,
+     * and it may be empty.
+     */
     data class Editing(val key: MessageKey, val before: Body, val caption: Boolean = false)
 
     /**
-     * Characters you can still type: bytes left ÷ bytes of the last character (Latin 1, Cyrillic 2, emoji 4).
-     * [over]: [left] is negative, Send is off and the hint shows ("Too long to send. Shorten it or send it in
-     * two parts.").
+     * Characters you can still type: bytes left ÷ bytes of the last character (Latin 1, Cyrillic 2, emoji 4). [over]:
+     * [left] is negative, Send is off and the hint shows ("Too long to send. Shorten it or send it in two parts.").
      */
     data class Counter(val left: Int, val over: Boolean)
 
@@ -726,13 +785,21 @@ interface ChatComponent : BackHandlerOwner {
 
     data class Selection(
         val count: Int,
-        /** The selection bar's actions; Default: Copy, Edit (exactly one, or one album, that can be edited), Forward (texts, and photos that are here) and Delete. */
+        /**
+         * The selection bar's actions; Default: Copy, Edit (exactly one, or one album, that can be edited), Forward
+         * (texts, and photos that are here) and Delete.
+         */
         val actions: List<SelectionAction>,
         /** The selected texts in list order, one per line: what Copy puts on the clipboard. */
         val copyText: String,
     )
 
-    enum class SelectionAction { Copy, Edit, Forward, Delete }
+    enum class SelectionAction {
+        Copy,
+        Edit,
+        Forward,
+        Delete,
+    }
 
     sealed interface Menu {
         class Message(val component: MessageMenuComponent) : Menu
@@ -859,7 +926,9 @@ interface ChatComponent : BackHandlerOwner {
         /** This voice message cannot be played: it arrived broken or does not decode. */
         data object VoiceNotPlayable : Notice
 
-        /** The hold recorded nothing ([com.yet1other.bit.feature.chat.voice.VoiceRecorderComponent.Output.Unavailable]). */
+        /**
+         * The hold recorded nothing ([com.yet1other.bit.feature.chat.voice.VoiceRecorderComponent.Output.Unavailable]).
+         */
         data class VoiceUnavailable(val reason: VoiceRecorderComponent.Reason) : Notice
 
         /** A tap on the mic records nothing: "Hold to record" ([VoiceRecorderComponent.Output.TooShort]). */
@@ -875,8 +944,8 @@ interface ChatComponent : BackHandlerOwner {
         data class ForwardFailed(val some: Boolean, val toSavedOnly: Boolean) : Notice
 
         /**
-         * "Alex blocked" with Undo ([onUndoBlockClicked]), in the Live area: their messages are gone from it. A private chat says it in place
-         * of the composer.
+         * "Alex blocked" with Undo ([onUndoBlockClicked]), in the Live area: their messages are gone from it. A private
+         * chat says it in place of the composer.
          */
         data class Blocked(val peer: PeerId, val name: PeerName) : Notice
 
@@ -895,7 +964,10 @@ interface ChatComponent : BackHandlerOwner {
         /** Message privately: the private chat of somebody who writes here. */
         data class OpenChat(val chat: ChatId) : Output
 
-        /** You are invited to the group [chat], again if you were removed: its invitation is answered over the list, and this chat closes. */
+        /**
+         * You are invited to the group [chat], again if you were removed: its invitation is answered over the list, and
+         * this chat closes.
+         */
         data class OpenInvitation(val chat: ChatId) : Output
 
         /** The page of the group [chat]. */

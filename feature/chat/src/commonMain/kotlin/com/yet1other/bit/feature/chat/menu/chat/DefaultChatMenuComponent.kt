@@ -9,7 +9,10 @@ import com.yet1other.bit.feature.chat.menu.chat.ChatMenuComponent.ChatMenuItem
 import com.yet1other.bit.feature.chat.menu.chat.ChatMenuComponent.Output
 import dev.zacsweers.metro.Inject
 
-/** What works today: View profile, Search, Mute or Unmute, Clear history and Block or Unblock, and Group info and Leave of a group, where the chat has them. */
+/**
+ * What works today: View profile, Search, Mute or Unmute, Clear history and Block or Unblock, and Group info and Leave
+ * of a group, where the chat has them.
+ */
 internal class DefaultChatMenuComponent(
     componentContext: ComponentContext,
     can: ChatCapabilities,
@@ -19,21 +22,22 @@ internal class DefaultChatMenuComponent(
     private val onOutput: (Output) -> Unit,
 ) : ChatMenuComponent, ComponentContext by componentContext {
 
-    override val model: Value<ChatMenuComponent.Model> = MutableValue(
-        ChatMenuComponent.Model(
-            listOfNotNull(
-                ChatMenuItem.ViewProfile.takeIf { can.hasProfile },
-                ChatMenuItem.GroupInfo.takeIf { membership == GroupMembership.Member },
-                ChatMenuItem.Search.takeIf { can.canSearch },
-                (if (muted) ChatMenuItem.Unmute else ChatMenuItem.Mute).takeIf { can.canMute },
-                ChatMenuItem.ClearHistory.takeIf { can.canDelete && can.canDeleteMessages },
-                ChatMenuItem.LeaveGroup.takeIf { membership == GroupMembership.Member },
-                ChatMenuItem.DeleteChat.takeIf { membership == GroupMembership.Removed },
-                peer?.let { if (it.blocked) ChatMenuItem.Unblock else ChatMenuItem.Block },
+    override val model: Value<ChatMenuComponent.Model> =
+        MutableValue(
+            ChatMenuComponent.Model(
+                listOfNotNull(
+                    ChatMenuItem.ViewProfile.takeIf { can.hasProfile },
+                    ChatMenuItem.GroupInfo.takeIf { membership == GroupMembership.Member },
+                    ChatMenuItem.Search.takeIf { can.canSearch },
+                    (if (muted) ChatMenuItem.Unmute else ChatMenuItem.Mute).takeIf { can.canMute },
+                    ChatMenuItem.ClearHistory.takeIf { can.canDelete && can.canDeleteMessages },
+                    ChatMenuItem.LeaveGroup.takeIf { membership == GroupMembership.Member },
+                    ChatMenuItem.DeleteChat.takeIf { membership == GroupMembership.Removed },
+                    peer?.let { if (it.blocked) ChatMenuItem.Unblock else ChatMenuItem.Block },
+                ),
+                peer = peer?.name,
             ),
-            peer = peer?.name,
-        ),
-    )
+        )
 
     override fun onItemClicked(item: ChatMenuItem) {
         if (item in model.value.items) onOutput(Output.ItemClicked(item))

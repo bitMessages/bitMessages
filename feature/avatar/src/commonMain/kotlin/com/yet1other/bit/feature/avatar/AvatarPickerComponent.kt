@@ -10,8 +10,8 @@ import kotlinx.serialization.Serializable
  * letter of the nickname), the 28 colours and the pictures of the kind in the chosen colour. Use default goes back to
  * the avatar made from the key.
  *
- * It only chooses. The parent keeps it in its sheet slot and stores [Output.Chosen]: Settings at once, the first
- * launch together with the nickname.
+ * It only chooses. The parent keeps it in its sheet slot and stores [Output.Chosen]: Settings at once, the first launch
+ * together with the nickname.
  */
 interface AvatarPickerComponent {
     val model: Value<Model>
@@ -35,7 +35,11 @@ interface AvatarPickerComponent {
     /** Close, Back, or a swipe of the sheet: nothing changes. */
     fun onDismissed()
 
-    enum class Kind { Shape, Emoji, Letter }
+    enum class Kind {
+        Shape,
+        Emoji,
+        Letter,
+    }
 
     data class Model(
         /** The nickname, or the name of the group. */
@@ -77,13 +81,18 @@ interface AvatarPickerComponent {
     }
 
     fun interface Factory {
-        operator fun invoke(componentContext: ComponentContext, start: Start, onOutput: (Output) -> Unit): AvatarPickerComponent
+        operator fun invoke(
+            componentContext: ComponentContext,
+            start: Start,
+            onOutput: (Output) -> Unit,
+        ): AvatarPickerComponent
     }
 }
 
 val Avatar.kind: AvatarPickerComponent.Kind
-    get() = when (this) {
-        is Avatar.Shape -> AvatarPickerComponent.Kind.Shape
-        is Avatar.Emoji -> AvatarPickerComponent.Kind.Emoji
-        is Avatar.Letter -> AvatarPickerComponent.Kind.Letter
-    }
+    get() =
+        when (this) {
+            is Avatar.Shape -> AvatarPickerComponent.Kind.Shape
+            is Avatar.Emoji -> AvatarPickerComponent.Kind.Emoji
+            is Avatar.Letter -> AvatarPickerComponent.Kind.Letter
+        }

@@ -12,6 +12,7 @@ import com.yet1other.bit.database.peer.AnnouncedPeer
 import com.yet1other.bit.database.peer.PeerDao
 import com.yet1other.bit.mesh.ReceivedBroadcast
 import com.yet1other.bit.transport.PeerId
+import kotlin.concurrent.Volatile
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
@@ -22,7 +23,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import kotlin.concurrent.Volatile
 
 /**
  * The one writer of what announces say about peers (ADR-055 §7): [PeerWriterReducer] in an [ActorStateOwner], and one
@@ -40,28 +40,34 @@ internal class PeerWriter(
 
     /** Never full: one write per followed peer. */
     private val writes = Channel<PeerWriterEffect.Write>(PeerWriterReducer.MAX_PEERS)
-    private val leaving = Timers<PeerId>(this.scope, clock) { peer -> this.scope.launch { submit(PeerWriterEvent.Left(peer)) } }
+    private val leaving =
+        Timers<PeerId>(this.scope, clock) { peer -> this.scope.launch { submit(PeerWriterEvent.Left(peer)) } }
 
     /** Announces lost because this owner was too far behind. The next one of that peer makes up for it. */
     @Volatile
     var dropped = 0L
         private set
 
-    /** Writes that failed (the peer's next announce tries again) and reads of the peer ids that did (read again after a pause). */
+    /**
+     * Writes that failed (the peer's next announce tries again) and reads of the peer ids that did (read again after a
+     * pause).
+     */
     @Volatile
     var failed = 0L
         private set
 
-    private val owner = ActorStateOwner(
-        scope = this.scope,
-        initial = PeerWriterState(),
-        reducer = PeerWriterReducer(),
-        onDrop = { if (it is PeerWriterEvent.Announced) dropped++ },
-        interpret = ::interpret,
-    )
+    private val owner =
+        ActorStateOwner(
+            scope = this.scope,
+            initial = PeerWriterState(),
+            reducer = PeerWriterReducer(),
+            onDrop = { if (it is PeerWriterEvent.Announced) dropped++ },
+            interpret = ::interpret,
+        )
 
     /** For tests. */
-    internal val snapshot: PeerWriterState get() = owner.state.value
+    internal val snapshot: PeerWriterState
+        get() = owner.state.value
 
     /** Subscribed when it returns, so nothing that comes after is missed. */
     fun start(broadcasts: Flow<ReceivedBroadcast>, neighbors: StateFlow<Set<PeerId>>) {
@@ -69,22 +75,27 @@ internal class PeerWriter(
         scope.launch { neighbors.collect { submit(PeerWriterEvent.Near(it)) } }
         scope.launch {
             // Whatever made a row, a handshake or the user, this sees it.
-            peers.ids().map { ids -> ids.mapTo(HashSet<PeerId>()) { PeerId.of(it) } }.distinctUntilChanged()
+            peers
+                .ids()
+                .map { ids -> ids.mapTo(HashSet<PeerId>()) { PeerId.of(it) } }
+                .distinctUntilChanged()
                 .readAgain("read the peers") { failed++ }
                 .collect { submit(PeerWriterEvent.Rows(it)) }
         }
-        scope.launch { for (write in writes) submit(PeerWriterEvent.Done(write, write(write))) }
+        scope
+            .launch { for (write in writes) submit(PeerWriterEvent.Done(write, write(write))) }
             // The wipe sealed the database: nothing is kept for later either.
             .invokeOnCompletion { job.cancel() }
     }
 
     /** Never waits: the mesh would, and every link with it. */
     private fun heard(broadcast: ReceivedBroadcast) {
-        val announce = when (broadcast) {
-            is ReceivedBroadcast.AnnounceReceived -> broadcast.announce
-            // Verified with the announce the mesh keeps for its sender.
-            is ReceivedBroadcast.LiveReceived -> broadcast.author
-        }
+        val announce =
+            when (broadcast) {
+                is ReceivedBroadcast.AnnounceReceived -> broadcast.announce
+                // Verified with the announce the mesh keeps for its sender.
+                is ReceivedBroadcast.LiveReceived -> broadcast.author
+            }
         owner.offer(PeerWriterEvent.Announced(broadcast.sender, Heard(announce, wall.nowEpochMs(), clock.nowMs())))
     }
 
@@ -96,21 +107,24 @@ internal class PeerWriter(
     private fun interpret(effect: PeerWriterEffect) {
         when (effect) {
             is PeerWriterEffect.Write -> writes.trySend(effect)
-            is PeerWriterEffect.StartLeaving -> leaving.start(effect.peer, clock.nowMs() + PeerWriterReducer.LEFT_AFTER_MS)
+            is PeerWriterEffect.StartLeaving ->
+                leaving.start(effect.peer, clock.nowMs() + PeerWriterReducer.LEFT_AFTER_MS)
         }
     }
 
     private suspend fun write(write: PeerWriterEffect.Write): AnnounceWrite? {
         val announce = write.heard.announce
-        val peer = AnnouncedPeer(
-            fingerprint = Fingerprint.of(announce.noiseStaticKey, announce.signingKey),
-            nickname = announce.nickname,
-            avatarSeed = announce.avatarSeed,
-            sequence = announce.announceSeq,
-        )
+        val peer =
+            AnnouncedPeer(
+                fingerprint = Fingerprint.of(announce.noiseStaticKey, announce.signingKey),
+                nickname = announce.nickname,
+                avatarSeed = announce.avatarSeed,
+                sequence = announce.announceSeq,
+            )
         return databaseCall("store a peer", { failed++ }) {
-            if (write.seen) peers.setSeen(peer, write.heard.atMs) else peers.setAnnounced(peer)
-        }.getOrNull()
+                if (write.seen) peers.setSeen(peer, write.heard.atMs) else peers.setAnnounced(peer)
+            }
+            .getOrNull()
     }
 
     private companion object {

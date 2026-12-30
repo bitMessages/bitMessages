@@ -60,10 +60,10 @@ import com.yet1other.bit.feature.chat.sheet.emoji.EmojiPickerComponent.Emoji
 import com.yet1other.bit.feature.chat.sheet.emoji.EmojiPickerComponent.EmojiCategory
 import com.yet1other.bit.feature.chat.sheet.emoji.EmojiPickerComponent.GroupTitle
 import com.yet1other.bit.feature.chat.sheet.emoji.PreviewEmojiPickerComponent
+import com.yet1other.bit.resources.*
 import com.yet1other.bit.resources.AppTheme
 import com.yet1other.bit.resources.AppTokens
 import com.yet1other.bit.resources.Res
-import com.yet1other.bit.resources.*
 import com.yet1other.bit.ui.common.AppModalBottomSheet
 import com.yet1other.bit.ui.common.AppSearchBar
 import com.yet1other.bit.ui.common.focusRing
@@ -77,9 +77,9 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The emoji picker for reactions (Reactions-more, Chat.dc.html "reaction-picker", "reaction-picker-search"): "Add a
- * reaction", the search field, the category tabs while browsing, then the groups as a grid of 48 dp cells (at most
- * 392 dp high, scrolling). Your emoji are highlighted on secondary-container; a tap adds an emoji or removes yours.
- * A tab scrolls the grid to its group. The footer explains the tap.
+ * reaction", the search field, the category tabs while browsing, then the groups as a grid of 48 dp cells (at most 392
+ * dp high, scrolling). Your emoji are highlighted on secondary-container; a tap adds an emoji or removes yours. A tab
+ * scrolls the grid to its group. The footer explains the tap.
  */
 @Composable
 internal fun EmojiPickerSheet(component: EmojiPickerComponent) {
@@ -117,7 +117,8 @@ private fun EmojiPickerBody(component: EmojiPickerComponent) {
                     val index = headerIndex(model.groups, category)
                     if (index != null) {
                         scope.launch {
-                            if (motion.reduceMotion) gridState.scrollToItem(index) else gridState.animateScrollToItem(index)
+                            if (motion.reduceMotion) gridState.scrollToItem(index)
+                            else gridState.animateScrollToItem(index)
                         }
                     }
                 },
@@ -130,7 +131,11 @@ private fun EmojiPickerBody(component: EmojiPickerComponent) {
             modifier = Modifier.weight(1f, fill = false).heightIn(max = 392.dp),
         )
         Text(
-            text = stringResource(if (model.searching) Res.string.chatsheet_emoji_footer_search else Res.string.chatsheet_emoji_footer_browse),
+            text =
+                stringResource(
+                    if (model.searching) Res.string.chatsheet_emoji_footer_search
+                    else Res.string.chatsheet_emoji_footer_browse,
+                ),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 16.dp),
@@ -139,8 +144,8 @@ private fun EmojiPickerBody(component: EmojiPickerComponent) {
 }
 
 /**
- * The tab row (role tab, label = category name): 48 dp cells, the selected one a secondary-container pill. Shared
- * with the composer's emoji section ([com.yet1other.bit.ui.screens.chat.component.EmojiPanel]).
+ * The tab row (role tab, label = category name): 48 dp cells, the selected one a secondary-container pill. Shared with
+ * the composer's emoji section ([com.yet1other.bit.ui.screens.chat.component.EmojiPanel]).
  */
 @Composable
 internal fun CategoryTabs(
@@ -151,11 +156,12 @@ internal fun CategoryTabs(
 ) {
     val label = stringResource(Res.string.chatsheet_emoji_categories)
     Row(
-        modifier = modifier
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 12.dp)
-            .semantics { contentDescription = label }
-            .selectableGroup(),
+        modifier =
+            modifier
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 12.dp)
+                .semantics { contentDescription = label }
+                .selectableGroup(),
     ) {
         categories.forEach { category ->
             CategoryTab(category = category, selected = category == selected, onClick = { onClick(category) })
@@ -170,26 +176,26 @@ private fun CategoryTab(category: EmojiCategory, selected: Boolean, onClick: () 
     val focused by interactions.collectIsFocusedAsState()
     val name = stringResource(category.label)
     Box(
-        modifier = Modifier
-            .size(AppTokens.Size.touchTarget)
-            .selectable(
-                selected = selected,
-                onClick = onClick,
-                role = Role.Tab,
-                interactionSource = interactions,
-                indication = null,
-            )
-            .semantics { contentDescription = name },
+        modifier =
+            Modifier.size(AppTokens.Size.touchTarget)
+                .selectable(
+                    selected = selected,
+                    onClick = onClick,
+                    role = Role.Tab,
+                    interactionSource = interactions,
+                    indication = null,
+                )
+                .semantics { contentDescription = name },
         contentAlignment = Alignment.Center,
     ) {
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(4.dp)
-                .focusRing(focused, CircleShape, colors.primary)
-                .clip(CircleShape)
-                .background(if (selected) colors.secondaryContainer else Color.Transparent)
-                .indication(interactions, ripple()),
+            modifier =
+                Modifier.fillMaxSize()
+                    .padding(4.dp)
+                    .focusRing(focused, CircleShape, colors.primary)
+                    .clip(CircleShape)
+                    .background(if (selected) colors.secondaryContainer else Color.Transparent)
+                    .indication(interactions, ripple()),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
@@ -235,23 +241,25 @@ internal fun EmojiGrid(
 @Composable
 private fun GroupHeader(title: GroupTitle) {
     Text(
-        text = when (title) {
-            is GroupTitle.Category -> stringResource(title.category.label)
-            is GroupTitle.Results -> pluralStringResource(Res.plurals.chatsheet_emoji_results, title.count, title.count)
-        },
+        text =
+            when (title) {
+                is GroupTitle.Category -> stringResource(title.category.label)
+                is GroupTitle.Results ->
+                    pluralStringResource(Res.plurals.chatsheet_emoji_results, title.count, title.count)
+            },
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 4.dp)
-            .semantics { heading() },
+        modifier =
+            Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 4.dp).semantics {
+                heading()
+            },
     )
 }
 
 /**
  * A 48 dp emoji cell: the emoji at 28 dp (it does not grow with the font scale, the cell is fixed), yours on a
- * secondary-container square with large corners. The press shrinks it to 88 % with medium corners (the motion
- * scheme's fast spatial spring; instant under reduce motion). Read as its name, "selected" when yours.
+ * secondary-container square with large corners. The press shrinks it to 88 % with medium corners (the motion scheme's
+ * fast spatial spring; instant under reduce motion). Read as its name, "selected" when yours.
  */
 @Composable
 private fun EmojiCell(emoji: Emoji, insert: Boolean, onClick: () -> Unit) {
@@ -261,45 +269,48 @@ private fun EmojiCell(emoji: Emoji, insert: Boolean, onClick: () -> Unit) {
     val pressed by interactions.collectIsPressedAsState()
     val focused by interactions.collectIsFocusedAsState()
     val scale by animateFloatAsState(if (pressed) 0.88f else 1f, motion.fastSpatial(), label = "emojiScale")
-    val corner by animateDpAsState(
-        targetValue = when {
-            pressed -> AppTokens.Corner.medium
-            emoji.mine -> AppTokens.Corner.large
-            else -> AppTokens.Size.touchTarget / 2
-        },
-        animationSpec = motion.fastSpatial(),
-        label = "emojiCorner",
-    )
+    val corner by
+        animateDpAsState(
+            targetValue =
+                when {
+                    pressed -> AppTokens.Corner.medium
+                    emoji.mine -> AppTokens.Corner.large
+                    else -> AppTokens.Size.touchTarget / 2
+                },
+            animationSpec = motion.fastSpatial(),
+            label = "emojiCorner",
+        )
     val shape = RoundedCornerShape(corner)
-    val action = stringResource(
-        when {
-            insert -> Res.string.chat_emoji_insert
-            emoji.mine -> Res.string.chatsheet_emoji_remove
-            else -> Res.string.chatsheet_emoji_react
-        },
-    )
+    val action =
+        stringResource(
+            when {
+                insert -> Res.string.chat_emoji_insert
+                emoji.mine -> Res.string.chatsheet_emoji_remove
+                else -> Res.string.chatsheet_emoji_react
+            },
+        )
     val emojiSize = with(LocalDensity.current) { 28.dp.toSp() }
     Box(
-        modifier = Modifier
-            .size(AppTokens.Size.touchTarget)
-            .focusRing(focused, shape, colors.primary)
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            }
-            .clip(shape)
-            .background(if (emoji.mine) colors.secondaryContainer else Color.Transparent)
-            .clickable(
-                interactionSource = interactions,
-                indication = ripple(),
-                onClickLabel = action,
-                role = Role.Button,
-                onClick = onClick,
-            )
-            .semantics {
-                contentDescription = emoji.name
-                selected = emoji.mine
-            },
+        modifier =
+            Modifier.size(AppTokens.Size.touchTarget)
+                .focusRing(focused, shape, colors.primary)
+                .graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                }
+                .clip(shape)
+                .background(if (emoji.mine) colors.secondaryContainer else Color.Transparent)
+                .clickable(
+                    interactionSource = interactions,
+                    indication = ripple(),
+                    onClickLabel = action,
+                    role = Role.Button,
+                    onClick = onClick,
+                )
+                .semantics {
+                    contentDescription = emoji.name
+                    selected = emoji.mine
+                },
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -307,7 +318,7 @@ private fun EmojiCell(emoji: Emoji, insert: Boolean, onClick: () -> Unit) {
             fontSize = emojiSize,
             textAlign = TextAlign.Center,
             maxLines = 1,
-            modifier = Modifier.clearAndSetSemantics { },
+            modifier = Modifier.clearAndSetSemantics {},
         )
     }
 }
@@ -324,43 +335,46 @@ internal fun headerIndex(groups: List<EmojiPickerComponent.Group>, category: Emo
 }
 
 private val EmojiCategory.label: StringResource
-    get() = when (this) {
-        EmojiCategory.Recent -> Res.string.chatsheet_emoji_cat_recent
-        EmojiCategory.Smileys -> Res.string.chatsheet_emoji_cat_smileys
-        EmojiCategory.Animals -> Res.string.chatsheet_emoji_cat_animals
-        EmojiCategory.Food -> Res.string.chatsheet_emoji_cat_food
-        EmojiCategory.Travel -> Res.string.chatsheet_emoji_cat_travel
-        EmojiCategory.Activities -> Res.string.chatsheet_emoji_cat_activities
-        EmojiCategory.Objects -> Res.string.chatsheet_emoji_cat_objects
-        EmojiCategory.Symbols -> Res.string.chatsheet_emoji_cat_symbols
-        EmojiCategory.Flags -> Res.string.chatsheet_emoji_cat_flags
-    }
+    get() =
+        when (this) {
+            EmojiCategory.Recent -> Res.string.chatsheet_emoji_cat_recent
+            EmojiCategory.Smileys -> Res.string.chatsheet_emoji_cat_smileys
+            EmojiCategory.Animals -> Res.string.chatsheet_emoji_cat_animals
+            EmojiCategory.Food -> Res.string.chatsheet_emoji_cat_food
+            EmojiCategory.Travel -> Res.string.chatsheet_emoji_cat_travel
+            EmojiCategory.Activities -> Res.string.chatsheet_emoji_cat_activities
+            EmojiCategory.Objects -> Res.string.chatsheet_emoji_cat_objects
+            EmojiCategory.Symbols -> Res.string.chatsheet_emoji_cat_symbols
+            EmojiCategory.Flags -> Res.string.chatsheet_emoji_cat_flags
+        }
 
 private val EmojiCategory.icon: DrawableResource
-    get() = when (this) {
-        EmojiCategory.Recent -> Res.drawable.ic_schedule
-        EmojiCategory.Smileys -> Res.drawable.ic_sentiment_satisfied
-        EmojiCategory.Animals -> Res.drawable.ic_emoji_nature
-        EmojiCategory.Food -> Res.drawable.ic_emoji_food_beverage
-        EmojiCategory.Travel -> Res.drawable.ic_emoji_transportation
-        EmojiCategory.Activities -> Res.drawable.ic_emoji_events
-        EmojiCategory.Objects -> Res.drawable.ic_emoji_objects
-        EmojiCategory.Symbols -> Res.drawable.ic_emoji_symbols
-        EmojiCategory.Flags -> Res.drawable.ic_emoji_flags
-    }
+    get() =
+        when (this) {
+            EmojiCategory.Recent -> Res.drawable.ic_schedule
+            EmojiCategory.Smileys -> Res.drawable.ic_sentiment_satisfied
+            EmojiCategory.Animals -> Res.drawable.ic_emoji_nature
+            EmojiCategory.Food -> Res.drawable.ic_emoji_food_beverage
+            EmojiCategory.Travel -> Res.drawable.ic_emoji_transportation
+            EmojiCategory.Activities -> Res.drawable.ic_emoji_events
+            EmojiCategory.Objects -> Res.drawable.ic_emoji_objects
+            EmojiCategory.Symbols -> Res.drawable.ic_emoji_symbols
+            EmojiCategory.Flags -> Res.drawable.ic_emoji_flags
+        }
 
 private val EmojiCategory.filledIcon: DrawableResource
-    get() = when (this) {
-        EmojiCategory.Recent -> Res.drawable.ic_schedule_filled
-        EmojiCategory.Smileys -> Res.drawable.ic_sentiment_satisfied_filled
-        EmojiCategory.Animals -> Res.drawable.ic_emoji_nature_filled
-        EmojiCategory.Food -> Res.drawable.ic_emoji_food_beverage_filled
-        EmojiCategory.Travel -> Res.drawable.ic_emoji_transportation_filled
-        EmojiCategory.Activities -> Res.drawable.ic_emoji_events_filled
-        EmojiCategory.Objects -> Res.drawable.ic_emoji_objects_filled
-        EmojiCategory.Symbols -> Res.drawable.ic_emoji_symbols_filled
-        EmojiCategory.Flags -> Res.drawable.ic_emoji_flags_filled
-    }
+    get() =
+        when (this) {
+            EmojiCategory.Recent -> Res.drawable.ic_schedule_filled
+            EmojiCategory.Smileys -> Res.drawable.ic_sentiment_satisfied_filled
+            EmojiCategory.Animals -> Res.drawable.ic_emoji_nature_filled
+            EmojiCategory.Food -> Res.drawable.ic_emoji_food_beverage_filled
+            EmojiCategory.Travel -> Res.drawable.ic_emoji_transportation_filled
+            EmojiCategory.Activities -> Res.drawable.ic_emoji_events_filled
+            EmojiCategory.Objects -> Res.drawable.ic_emoji_objects_filled
+            EmojiCategory.Symbols -> Res.drawable.ic_emoji_symbols_filled
+            EmojiCategory.Flags -> Res.drawable.ic_emoji_flags_filled
+        }
 
 /** The sheet's content on its container, since a modal sheet does not render in a static preview. */
 @Composable
@@ -372,10 +386,6 @@ private fun EmojiPickerPreviewFrame(dark: Boolean, query: String) {
     }
 }
 
-@Preview
-@Composable
-private fun EmojiPickerLightPreview() = EmojiPickerPreviewFrame(dark = false, query = "")
+@Preview @Composable private fun EmojiPickerLightPreview() = EmojiPickerPreviewFrame(dark = false, query = "")
 
-@Preview
-@Composable
-private fun EmojiPickerDarkSearchPreview() = EmojiPickerPreviewFrame(dark = true, query = "fire")
+@Preview @Composable private fun EmojiPickerDarkSearchPreview() = EmojiPickerPreviewFrame(dark = true, query = "fire")

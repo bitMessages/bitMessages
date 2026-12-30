@@ -1,7 +1,6 @@
 package com.yet1other.bit.database.driver
 
 import com.yet1other.bit.database.AppDatabase
-import net.zetetic.database.sqlcipher.SQLiteNotADatabaseException
 import java.io.File
 import java.nio.file.Files
 import java.sql.DriverManager
@@ -13,10 +12,11 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import net.zetetic.database.sqlcipher.SQLiteNotADatabaseException
 
 /**
- * What the launch asks the file on Android. SQLCipher's library runs on a phone only (check-minified.sh), so here a read-only JDBC connection to
- * a database in the clear stands in for it; nativeTest has the real one.
+ * What the launch asks the file on Android. SQLCipher's library runs on a phone only (check-minified.sh), so here a
+ * read-only JDBC connection to a database in the clear stands in for it; nativeTest has the real one.
  */
 class FileOnDiskTest {
 
@@ -95,7 +95,10 @@ class FileOnDiskTest {
         fun answer(error: Exception) = onDisk { throw error }.version(key)
 
         assertEquals(StoredVersion.Unreadable, answer(SQLiteNotADatabaseException("file is not a database (code 26)")))
-        assertEquals(StoredVersion.Unreadable, answer(SQLException("[SQLITE_CORRUPT] The database disk image is malformed")))
+        assertEquals(
+            StoredVersion.Unreadable,
+            answer(SQLException("[SQLITE_CORRUPT] The database disk image is malformed")),
+        )
         for (passing in listOf("SQLITE_IOERR_READ", "SQLITE_BUSY", "SQLITE_CANTOPEN", "SQLITE_NOMEM")) {
             assertEquals(StoredVersion.Refused, answer(SQLException("[$passing] not now")), passing)
         }

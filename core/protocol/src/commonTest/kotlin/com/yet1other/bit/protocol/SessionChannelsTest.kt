@@ -6,11 +6,16 @@ import com.yet1other.bit.mesh.Reachability
 import com.yet1other.bit.mesh.wire.PacketType
 import com.yet1other.bit.transport.LinkId
 import com.yet1other.bit.transport.PeerId
+import kotlin.coroutines.CoroutineContext
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.Delay
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Delay
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.InternalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -23,11 +28,6 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlin.coroutines.CoroutineContext
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertIs
-import kotlin.test.assertTrue
 
 /** Runs nothing while [paused]; then everything in the order it came. The owner is behind, the world goes on. */
 internal class PausingDispatcher(private val test: TestDispatcher) : CoroutineDispatcher(), Delay by (test as Delay) {
@@ -57,7 +57,8 @@ class SessionChannelsTest {
     /** A's owner stands still until `pause.resume()`; both know each other over hops only. */
     private fun TestScope.behind(linked: Boolean = false): Pair<SessionPair, PausingDispatcher> {
         val pause = PausingDispatcher(StandardTestDispatcher(testScheduler))
-        val pair = sessionPair(linked = linked, contextA = pause) { ma, _ -> ma.heardOf(nobody, Reachability.OutOfRange(0)) }
+        val pair =
+            sessionPair(linked = linked, contextA = pause) { ma, _ -> ma.heardOf(nobody, Reachability.OutOfRange(0)) }
         runCurrent()
         return pair to pause
     }
@@ -175,7 +176,12 @@ class SessionChannelsTest {
         establish(p)
         val slow = CompletableDeferred<Unit>()
         val got = mutableListOf<Int>()
-        backgroundScope.launch { p.a.received.collect { got += it.inner[0].toInt() shl 8 or (it.inner[1].toInt() and 0xFF); slow.await() } }
+        backgroundScope.launch {
+            p.a.received.collect {
+                got += it.inner[0].toInt() shl 8 or (it.inner[1].toInt() and 0xFF)
+                slow.await()
+            }
+        }
         runCurrent()
         val acked = p.ma.acked.size
 
@@ -202,7 +208,12 @@ class SessionChannelsTest {
         advanceTimeBy(SessionManager.FALLBACK_MS + 1)
         val slow = CompletableDeferred<Unit>()
         val told = mutableListOf<Int>()
-        backgroundScope.launch { p.a.peers.collect { told += it.epoch; slow.await() } }
+        backgroundScope.launch {
+            p.a.peers.collect {
+                told += it.epoch
+                slow.await()
+            }
+        }
         runCurrent()
         repeat(70) {
             p.restartB()
@@ -236,7 +247,9 @@ class SessionChannelsTest {
 
         pause.paused = true
         val waiting = fill(a)
-        repeat(200) { p.mb.sendDirected(p.ma.self, PacketType.NoiseTransport, ByteArray(200) { i -> (it + i).toByte() }, false) }
+        repeat(200) {
+            p.mb.sendDirected(p.ma.self, PacketType.NoiseTransport, ByteArray(200) { i -> (it + i).toByte() }, false)
+        }
         p.ma.links.value = mapOf(p.mb.self to LinkId(1))
         pause.resume()
         runCurrent()
@@ -250,7 +263,10 @@ class SessionChannelsTest {
     fun aStopAnswersThoseWhoWait() = runTest {
         val job = Job(backgroundScope.coroutineContext[Job])
         val pause = PausingDispatcher(StandardTestDispatcher(testScheduler))
-        val p = sessionPair(linked = false, contextA = pause + job) { ma, _ -> ma.heardOf(nobody, Reachability.OutOfRange(0)) }
+        val p =
+            sessionPair(linked = false, contextA = pause + job) { ma, _ ->
+                ma.heardOf(nobody, Reachability.OutOfRange(0))
+            }
         runCurrent()
         pause.paused = true
         val before = backgroundScope.async(start = CoroutineStart.UNDISPATCHED) { p.a.send(nobody, byteArrayOf(1)) }

@@ -30,9 +30,9 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * Delete (Chat.dc.html "delete-confirm"): "Delete this message on this phone?" or "Delete 2 messages on this phone?",
- * "It stays on Sam's phone. You cannot undo this.", Cancel and Delete in the error colour. When every message is
- * yours, an "Also delete for Sam" checkbox; ticked, the title says "for everyone" and the text that it also goes from
- * Sam's phone once that phone is in range.
+ * "It stays on Sam's phone. You cannot undo this.", Cancel and Delete in the error colour. When every message is yours,
+ * an "Also delete for Sam" checkbox; ticked, the title says "for everyone" and the text that it also goes from Sam's
+ * phone once that phone is in range.
  */
 @Composable
 internal fun DeleteMessagesDialog(component: DeleteMessagesComponent) {
@@ -41,36 +41,43 @@ internal fun DeleteMessagesDialog(component: DeleteMessagesComponent) {
     val one = model.count <= 1
     val everyone = model.forEveryone
     ConfirmDialog(
-        title = when {
-            everyone && one -> stringResource(Res.string.chatsheet_delete_everyone_one_title)
-            everyone -> pluralStringResource(Res.plurals.chatsheet_delete_everyone_many_title, model.count, model.count)
-            one -> stringResource(Res.string.chatsheet_delete_one_title)
-            else -> pluralStringResource(Res.plurals.chatsheet_delete_many_title, model.count, model.count)
-        },
-        text = if (peer == null) stringResource(
+        title =
             when {
-                !model.inGroup -> Res.string.chatsheet_delete_alone_body
-                one -> Res.string.groups_delete_one_body
-                else -> Res.string.groups_delete_many_body
+                everyone && one -> stringResource(Res.string.chatsheet_delete_everyone_one_title)
+                everyone ->
+                    pluralStringResource(Res.plurals.chatsheet_delete_everyone_many_title, model.count, model.count)
+                one -> stringResource(Res.string.chatsheet_delete_one_title)
+                else -> pluralStringResource(Res.plurals.chatsheet_delete_many_title, model.count, model.count)
             },
-        ) else stringResource(
-            when {
-                everyone && one -> Res.string.chatsheet_delete_everyone_one_body
-                everyone -> Res.string.chatsheet_delete_everyone_many_body
-                one -> Res.string.chatsheet_delete_one_body
-                else -> Res.string.chatsheet_delete_many_body
-            },
-            peer,
-        ),
+        text =
+            if (peer == null)
+                stringResource(
+                    when {
+                        !model.inGroup -> Res.string.chatsheet_delete_alone_body
+                        one -> Res.string.groups_delete_one_body
+                        else -> Res.string.groups_delete_many_body
+                    },
+                )
+            else
+                stringResource(
+                    when {
+                        everyone && one -> Res.string.chatsheet_delete_everyone_one_body
+                        everyone -> Res.string.chatsheet_delete_everyone_many_body
+                        one -> Res.string.chatsheet_delete_one_body
+                        else -> Res.string.chatsheet_delete_many_body
+                    },
+                    peer,
+                ),
         confirmLabel = stringResource(Res.string.chatsheet_delete_confirm),
         onConfirm = component::onDeleteClicked,
         onDismissRequest = component::onCancelClicked,
         destructive = true,
-        extra = if (model.forEveryoneOffered && peer != null) {
-            { ForEveryoneOption(peer, checked = everyone, onToggle = component::onForEveryoneToggled) }
-        } else {
-            null
-        },
+        extra =
+            if (model.forEveryoneOffered && peer != null) {
+                { ForEveryoneOption(peer, checked = everyone, onToggle = component::onForEveryoneToggled) }
+            } else {
+                null
+            },
     )
 }
 
@@ -78,10 +85,10 @@ internal fun DeleteMessagesDialog(component: DeleteMessagesComponent) {
 @Composable
 private fun ForEveryoneOption(peer: String, checked: Boolean, onToggle: () -> Unit) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = AppTokens.Spacing.space150)
-            .toggleable(value = checked, role = Role.Checkbox, onValueChange = { onToggle() }),
+        modifier =
+            Modifier.fillMaxWidth()
+                .padding(top = AppTokens.Spacing.space150)
+                .toggleable(value = checked, role = Role.Checkbox, onValueChange = { onToggle() }),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Checkbox(checked = checked, onCheckedChange = null)

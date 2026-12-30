@@ -38,29 +38,35 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * A voice message inside its bubble (Voice-recorder phase 7): a 40 dp play circle and the bars, then the
- * duration ("0:05 / 0:12" while playing), the primary dot while an incoming one is not played, the time and
- * the status. [onPlay] makes the circle a button that plays or pauses, its tap taken before the bubble's; screen
- * readers get the same as an action of the message row, so the circle itself stays out of their way.
+ * A voice message inside its bubble (Voice-recorder phase 7): a 40 dp play circle and the bars, then the duration
+ * ("0:05 / 0:12" while playing), the primary dot while an incoming one is not played, the time and the status. [onPlay]
+ * makes the circle a button that plays or pauses, its tap taken before the bubble's; screen readers get the same as an
+ * action of the message row, so the circle itself stays out of their way.
  */
 @Composable
-internal fun VoiceBody(body: Body.Voice, mine: Boolean, time: String, status: MessageStatus?, onPlay: (() -> Unit)? = null) {
+internal fun VoiceBody(
+    body: Body.Voice,
+    mine: Boolean,
+    time: String,
+    status: MessageStatus?,
+    onPlay: (() -> Unit)? = null,
+) {
     val colors = MaterialTheme.colorScheme
     val playing = body.playing
     val removed = body.arrival is Arrival.Removed
     val accent = if (mine) colors.onPrimaryContainer else colors.primary
     val onAccent = if (mine) colors.primaryContainer else colors.onPrimary
     Row(
-        modifier = Modifier.width(BubbleDefaults.VoiceWidth - 24.dp).clearAndSetSemantics { },
+        modifier = Modifier.width(BubbleDefaults.VoiceWidth - 24.dp).clearAndSetSemantics {},
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            modifier = Modifier
-                .size(40.dp)
-                .clip(CircleShape)
-                .background(if (removed) accent.copy(alpha = 0.38f) else accent)
-                .then(if (onPlay != null) Modifier.clickable(onClick = onPlay) else Modifier),
+            modifier =
+                Modifier.size(40.dp)
+                    .clip(CircleShape)
+                    .background(if (removed) accent.copy(alpha = 0.38f) else accent)
+                    .then(if (onPlay != null) Modifier.clickable(onClick = onPlay) else Modifier),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
@@ -78,14 +84,12 @@ internal fun VoiceBody(body: Body.Voice, mine: Boolean, time: String, status: Me
         )
     }
     Row(
-        modifier = Modifier
-            .width(BubbleDefaults.VoiceWidth - 24.dp)
-            .padding(start = 48.dp)
-            .clearAndSetSemantics { },
+        modifier = Modifier.width(BubbleDefaults.VoiceWidth - 24.dp).padding(start = 48.dp).clearAndSetSemantics {},
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val duration = body.position?.let { stringResource(Res.string.chat_voice_position, it, body.duration) } ?: body.duration
+        val duration =
+            body.position?.let { stringResource(Res.string.chat_voice_position, it, body.duration) } ?: body.duration
         Text(duration, style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"), maxLines = 1)
         val arrival = body.arrival?.takeUnless { removed }?.let { arrivalText(it) }
         if (arrival != null) {
@@ -108,25 +112,25 @@ internal fun VoiceBody(body: Body.Voice, mine: Boolean, time: String, status: Me
         Text(
             stringResource(Res.string.chat_removed),
             style = MaterialTheme.typography.labelSmall,
-            modifier = Modifier.width(BubbleDefaults.VoiceWidth - 24.dp).padding(start = 48.dp).clearAndSetSemantics { },
+            modifier = Modifier.width(BubbleDefaults.VoiceWidth - 24.dp).padding(start = 48.dp).clearAndSetSemantics {},
         )
     }
 }
 
 /** "3 of 12 received", "Not received", "Removed from this phone". */
 @Composable
-internal fun arrivalText(arrival: Arrival): String = when (arrival) {
-    is Arrival.Partly -> stringResource(Res.string.chat_voice_received_parts, arrival.here, arrival.of)
-    Arrival.NotReceived -> stringResource(Res.string.chat_voice_not_received)
-    Arrival.NoSpace -> stringResource(Res.string.chat_no_space)
-    Arrival.Removed -> stringResource(Res.string.chat_removed)
-}
+internal fun arrivalText(arrival: Arrival): String =
+    when (arrival) {
+        is Arrival.Partly -> stringResource(Res.string.chat_voice_received_parts, arrival.here, arrival.of)
+        Arrival.NotReceived -> stringResource(Res.string.chat_voice_not_received)
+        Arrival.NoSpace -> stringResource(Res.string.chat_no_space)
+        Arrival.Removed -> stringResource(Res.string.chat_removed)
+    }
 
 /**
- * Voice bars: 3 dp wide, 2 dp apart, 4 to 24 dp tall from [levels] (0..1), centred on the height. With
- * [played] (0..1) the bars up to it are full [color] and the rest 40 %; null: all full. [alignEnd] keeps the
- * newest bars at the end (the live recorder) and drops the oldest that do not fit; [fadeStart] fades the
- * first bars out. Decorative.
+ * Voice bars: 3 dp wide, 2 dp apart, 4 to 24 dp tall from [levels] (0..1), centred on the height. With [played] (0..1)
+ * the bars up to it are full [color] and the rest 40 %; null: all full. [alignEnd] keeps the newest bars at the end
+ * (the live recorder) and drops the oldest that do not fit; [fadeStart] fades the first bars out. Decorative.
  */
 @Composable
 internal fun Waveform(
@@ -145,11 +149,12 @@ internal fun Waveform(
         val maxHeight = minOf(24.dp.toPx(), size.height)
         val fit = ((size.width + gap) / (bar + gap)).toInt().coerceAtLeast(0)
         if (fit == 0 || levels.isEmpty()) return@Canvas
-        val shown: List<Float> = when {
-            alignEnd -> levels.takeLast(fit)
-            levels.size <= fit -> levels
-            else -> List(fit) { i -> levels[(i.toLong() * levels.size / fit).toInt()] }
-        }
+        val shown: List<Float> =
+            when {
+                alignEnd -> levels.takeLast(fit)
+                levels.size <= fit -> levels
+                else -> List(fit) { i -> levels[(i.toLong() * levels.size / fit).toInt()] }
+            }
         val total = shown.size * bar + (shown.size - 1).coerceAtLeast(0) * gap
         val startX = if (alignEnd) size.width - total else 0f
         val playedBars = played?.let { (it.coerceIn(0f, 1f) * shown.size).toInt() }
@@ -160,7 +165,8 @@ internal fun Waveform(
             val x = startX + index * (bar + gap)
             val left = if (rtl) size.width - x - bar else x
             val base = if (playedBars == null || index < playedBars) color else unplayed
-            val alpha = if (fadeStart && index < fadeBars && shown.size > fadeBars) (index + 1f) / (fadeBars + 1f) else 1f
+            val alpha =
+                if (fadeStart && index < fadeBars && shown.size > fadeBars) (index + 1f) / (fadeBars + 1f) else 1f
             drawRoundRect(
                 color = base.copy(alpha = base.alpha * alpha),
                 topLeft = Offset(left, (size.height - height) / 2f),

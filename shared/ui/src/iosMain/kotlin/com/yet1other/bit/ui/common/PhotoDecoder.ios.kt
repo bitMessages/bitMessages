@@ -55,7 +55,9 @@ import platform.ImageIO.kCGImageSourceThumbnailMaxPixelSize
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 internal actual fun decodePhoto(jpeg: ByteArray, width: Int, height: Int): ImageBitmap? = autoreleasepool {
     if (jpeg.isEmpty()) return@autoreleasepool null
-    val data = jpeg.usePinned { CFDataCreate(null, it.addressOf(0).reinterpret(), jpeg.size.toLong()) } ?: return@autoreleasepool null
+    val data =
+        jpeg.usePinned { CFDataCreate(null, it.addressOf(0).reinterpret(), jpeg.size.toLong()) }
+            ?: return@autoreleasepool null
     val source = CGImageSourceCreateWithData(data, null)
     try {
         val (fromWidth, fromHeight) = source?.size() ?: return@autoreleasepool null
@@ -89,7 +91,8 @@ private fun CGImageSourceRef.size(): Pair<Int, Int>? {
 private fun CGImageSourceRef.thumbnail(maxSide: Int): CGImageRef? = memScoped {
     val side = alloc<LongVar>().also { it.value = maxSide.toLong() }
     val number = CFNumberCreate(null, kCFNumberLongLongType, side.ptr)
-    val options = CFDictionaryCreateMutable(null, 0, kCFTypeDictionaryKeyCallBacks.ptr, kCFTypeDictionaryValueCallBacks.ptr)
+    val options =
+        CFDictionaryCreateMutable(null, 0, kCFTypeDictionaryKeyCallBacks.ptr, kCFTypeDictionaryValueCallBacks.ptr)
     CFDictionaryAddValue(options, kCGImageSourceCreateThumbnailFromImageAlways, kCFBooleanTrue)
     CFDictionaryAddValue(options, kCGImageSourceThumbnailMaxPixelSize, number)
     try {
@@ -108,9 +111,16 @@ private fun CGImageRef.toBitmap(): ImageBitmap? {
     val bytes = ByteArray(width * height * 4)
     val space = CGColorSpaceCreateWithName(kCGColorSpaceSRGB) ?: return null
     val drawn = bytes.usePinned { pinned ->
-        val context = CGBitmapContextCreate(
-            pinned.addressOf(0), width.toULong(), height.toULong(), 8u, (width * 4).toULong(), space, CGImageAlphaInfo.kCGImageAlphaNoneSkipLast.value,
-        )
+        val context =
+            CGBitmapContextCreate(
+                pinned.addressOf(0),
+                width.toULong(),
+                height.toULong(),
+                8u,
+                (width * 4).toULong(),
+                space,
+                CGImageAlphaInfo.kCGImageAlphaNoneSkipLast.value,
+            )
         if (context != null) {
             CGContextDrawImage(context, CGRectMake(0.0, 0.0, width.toDouble(), height.toDouble()), this)
             CGContextRelease(context)
@@ -121,13 +131,17 @@ private fun CGImageRef.toBitmap(): ImageBitmap? {
     return if (drawn) bitmap(width, height, ColorType.RGBA_8888, bytes) else null
 }
 
-internal actual fun imageOf(pixels: Pixels): ImageBitmap = bitmap(
-    pixels.width, pixels.height, ColorType.BGRA_8888,
-    ByteArray(pixels.argb.size * 4) { (pixels.argb[it / 4] ushr (it % 4 * 8)).toByte() },
-)
+internal actual fun imageOf(pixels: Pixels): ImageBitmap =
+    bitmap(
+        pixels.width,
+        pixels.height,
+        ColorType.BGRA_8888,
+        ByteArray(pixels.argb.size * 4) { (pixels.argb[it / 4] ushr (it % 4 * 8)).toByte() },
+    )
 
-private fun bitmap(width: Int, height: Int, type: ColorType, bytes: ByteArray): ImageBitmap = Bitmap().run {
-    installPixels(ImageInfo(width, height, type, ColorAlphaType.OPAQUE), bytes, width * 4)
-    setImmutable()
-    asComposeImageBitmap()
-}
+private fun bitmap(width: Int, height: Int, type: ColorType, bytes: ByteArray): ImageBitmap =
+    Bitmap().run {
+        installPixels(ImageInfo(width, height, type, ColorAlphaType.OPAQUE), bytes, width * 4)
+        setImmutable()
+        asComposeImageBitmap()
+    }

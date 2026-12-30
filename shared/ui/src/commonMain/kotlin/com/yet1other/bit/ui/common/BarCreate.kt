@@ -43,15 +43,14 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The create button of the [FloatingTabBar] on Chats, in the row of the closed search field. [sheetOpen]: its sheet covers the bar, which
- * leaves the screen meanwhile.
+ * The create button of the [FloatingTabBar] on Chats, in the row of the closed search field. [sheetOpen]: its sheet
+ * covers the bar, which leaves the screen meanwhile.
  */
-@Immutable
-internal data class BarCreate(val sheetOpen: Boolean, val onClick: () -> Unit)
+@Immutable internal data class BarCreate(val sheetOpen: Boolean, val onClick: () -> Unit)
 
 /**
- * The plus, "New message or new group": pressed it shrinks to 90 %, and it turns by 90 degrees while its sheet is open. Closing the sheet
- * gives the focus back to it. Under reduce motion only the press tint shows.
+ * The plus, "New message or new group": pressed it shrinks to 90 %, and it turns by 90 degrees while its sheet is open.
+ * Closing the sheet gives the focus back to it. Under reduce motion only the press tint shows.
  */
 @Composable
 internal fun CreateButton(sheetOpen: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
@@ -102,12 +101,19 @@ private const val PressedSize = 0.9f
 private const val SheetTurn = 90f
 
 /**
- * The [CreateButton] as the bar shows it. It leaves at once, before the field that opens takes its place, and comes back once the field gave
- * that place back; a back gesture on the open search ([backProgress]) brings it along with the field ([fold]). [create] is null where there
- * is none: on the other tabs, while chats are selected and while the wipe counts down.
+ * The [CreateButton] as the bar shows it. It leaves at once, before the field that opens takes its place, and comes
+ * back once the field gave that place back; a back gesture on the open search ([backProgress]) brings it along with the
+ * field ([fold]). [create] is null where there is none: on the other tabs, while chats are selected and while the wipe
+ * counts down.
  */
 @Composable
-internal fun FadingCreateButton(create: BarCreate?, searchOpen: Boolean, backProgress: Float, fold: () -> Float, modifier: Modifier = Modifier) {
+internal fun FadingCreateButton(
+    create: BarCreate?,
+    searchOpen: Boolean,
+    backProgress: Float,
+    fold: () -> Float,
+    modifier: Modifier = Modifier,
+) {
     val motion = rememberAppMotion()
     val shown = create != null && !searchOpen
     val alpha = remember { Animatable(if (shown) 1f else 0f) }
@@ -141,12 +147,13 @@ internal fun FadingCreateButton(create: BarCreate?, searchOpen: Boolean, backPro
     CreateButton(
         sheetOpen = drawn.sheetOpen,
         onClick = { if (shown) drawn.onClick() },
-        modifier = modifier.graphicsLayer {
-            this.alpha = maxOf(alpha.value, hand())
-            val scale = if (motion.reduceMotion) 1f else lerp(GoneSize, 1f, maxOf(size.value, hand()))
-            scaleX = scale
-            scaleY = scale
-        },
+        modifier =
+            modifier.graphicsLayer {
+                this.alpha = maxOf(alpha.value, hand())
+                val scale = if (motion.reduceMotion) 1f else lerp(GoneSize, 1f, maxOf(size.value, hand()))
+                scaleX = scale
+                scaleY = scale
+            },
     )
 }
 

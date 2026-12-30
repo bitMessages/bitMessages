@@ -28,6 +28,7 @@ import com.yet1other.bit.ui.common.AppNotificationTexts
 import com.yet1other.bit.ui.common.SystemScreen
 import com.yet1other.bit.ui.common.uiApplication
 import com.yet1other.bit.ui.screens.root.launch.LaunchContent
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -38,7 +39,6 @@ import platform.Foundation.NSOperationQueue
 import platform.UIKit.UIApplicationProtectedDataDidBecomeAvailable
 import platform.UIKit.UIViewController
 import platform.UserNotifications.UNNotificationResponse
-import kotlin.time.Duration.Companion.seconds
 
 /**
  * The iOS entry point, owned by the Swift `AppDelegate` (`IosApp()`). Only the UIKit parts live here
@@ -57,34 +57,37 @@ class IosApp {
     private var messageActions: MessageActions? = null
 
     /** No [AppRoot] before the first unlock after a restart: iOS keeps the keys and the database closed until then. */
-    private val gate = nativeUnlockGate(
-        protectedDataAvailable = { uiApplication()?.protectedDataAvailable == true },
-        create = ::makeRoot,
-    )
+    private val gate =
+        nativeUnlockGate(
+            protectedDataAvailable = { uiApplication()?.protectedDataAvailable == true },
+            create = ::makeRoot,
+        )
 
     // The radio and the permission controllers are made only if the database can be opened (package A).
-    private fun makeRoot() = AppRoot(
-        lifecycle = lifecycle,
-        radio = { appleBleRadio() },
-        bluetooth = { nativeBluetoothAccess(lifecycle) },
-        notifications = { nativeNotificationAccess(lifecycle) },
-        inFront = inFront,
-        graphStarted = { graph ->
-            // Never locked here: the system hides the text itself ("Show Previews").
-            messageActions = graph.notifyAboutMessages(
-                messageNotifications,
-                inFront = inFront,
-                locked = flowOf(false),
-                texts = AppNotificationTexts,
-            )
-            graph.followOpenFiles(inFront)
-            graph.deliverInBackground(lifecycle, IosBackgroundTime())
-        },
-        graphEnded = {
-            messageActions?.end()
-            messageActions = null
-        },
-    )
+    private fun makeRoot() =
+        AppRoot(
+            lifecycle = lifecycle,
+            radio = { appleBleRadio() },
+            bluetooth = { nativeBluetoothAccess(lifecycle) },
+            notifications = { nativeNotificationAccess(lifecycle) },
+            inFront = inFront,
+            graphStarted = { graph ->
+                // Never locked here: the system hides the text itself ("Show Previews").
+                messageActions =
+                    graph.notifyAboutMessages(
+                        messageNotifications,
+                        inFront = inFront,
+                        locked = flowOf(false),
+                        texts = AppNotificationTexts,
+                    )
+                graph.followOpenFiles(inFront)
+                graph.deliverInBackground(lifecycle, IosBackgroundTime())
+            },
+            graphEnded = {
+                messageActions?.end()
+                messageActions = null
+            },
+        )
 
     /** `application(_:didFinishLaunchingWithOptions:)` */
     fun start() {
@@ -108,25 +111,31 @@ class IosApp {
     fun openLink(url: String) = gate.whenOpen { it.openLink(url) }
 
     /**
-     * An action of a notification (ADR-058). [done] answers the system, once: after everything is stored, or when the time in the
-     * background is over. The action itself waits for the unlock like everything else.
+     * An action of a notification (ADR-058). [done] answers the system, once: after everything is stored, or when the
+     * time in the background is over. The action itself waits for the unlock like everything else.
      */
     fun answerNotification(response: UNNotificationResponse, done: () -> Unit) {
         val finish = IosBackgroundTime().cover(done)
         gate.whenOpen { root ->
             scope.launch {
                 withTimeoutOrNull(ANSWER_LIMIT) { root.askAgain() }
-                val lost: suspend () -> Unit = { messageNotifications.showReplyLost(response, AppNotificationTexts.notSent(kept = false)) }
-                messageActions?.answer(response, lost, finish) ?: try {
-                    lost()
-                } finally {
-                    finish()
+                val lost: suspend () -> Unit = {
+                    messageNotifications.showReplyLost(response, AppNotificationTexts.notSent(kept = false))
                 }
+                messageActions?.answer(response, lost, finish)
+                    ?: try {
+                        lost()
+                    } finally {
+                        finish()
+                    }
             }
         }
     }
 
-    /** The Home Screen quick action "Emergency wipe" (cold launch or while running): C11, in front of whatever the system shows over the app. */
+    /**
+     * The Home Screen quick action "Emergency wipe" (cold launch or while running): C11, in front of whatever the
+     * system shows over the app.
+     */
     fun openWipe() {
         SystemScreen.close()
         gate.whenOpen(AppRoot::openWipe)
@@ -144,8 +153,8 @@ class IosApp {
     }
 
     /**
-     * [AppRoot.launch]: the app, or the one screen of a launch without a graph, until a wipe changes it. Empty while the
-     * app waits for the unlock, when nobody can see it, and until the launch has its answer.
+     * [AppRoot.launch]: the app, or the one screen of a launch without a graph, until a wipe changes it. Empty while
+     * the app waits for the unlock, when nobody can see it, and until the launch has its answer.
      */
     fun mainViewController(): UIViewController = ComposeUIViewController {
         val appRoot by gate.app.collectAsState()
@@ -162,7 +171,8 @@ class IosApp {
             modifier = Modifier.fillMaxSize(),
         ) {
             val start by appRoot.start.collectAsState()
-            // Until the launch has its answer: the color of the launch screen, which the system draws in its own background color.
+            // Until the launch has its answer: the color of the launch screen, which the system draws in its own
+            // background color.
             remember(start) { appRoot.launch() }?.let { LaunchContent(it) }
                 ?: Spacer(Modifier.fillMaxSize().background(if (isSystemInDarkTheme()) Color.Black else Color.White))
         }

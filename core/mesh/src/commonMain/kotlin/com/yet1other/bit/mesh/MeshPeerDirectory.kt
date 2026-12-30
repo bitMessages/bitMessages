@@ -26,8 +26,8 @@ import kotlinx.coroutines.launch
  * new stranger, so a flood of throwaway names does not push out a peer that was here. A neighbor and a peer the user
  * knows ([known], any thread) always find a place: the newest stranger goes.
  *
- * The hop count and the neighbor's name are not authenticated, so nothing here is proof of anything.
- * [scope] must run one coroutine at a time, as the router's. Create it before the links come up.
+ * The hop count and the neighbor's name are not authenticated, so nothing here is proof of anything. [scope] must run
+ * one coroutine at a time, as the router's. Create it before the links come up.
  */
 class MeshPeerDirectory(
     mesh: MeshRouter,
@@ -93,12 +93,19 @@ class MeshPeerDirectory(
 
     private fun newEntry(peer: PeerId, near: Boolean): Entry? {
         if (entries.size >= capacity) {
-            val victim = entries.entries.filter { it.value.shown is Reachability.OutOfRange && !known(it.key) }.minByOrNull { it.value.heardAt }
-                ?: if (near || known(peer)) entries.entries.lastOrNull { !it.value.near && !known(it.key) } else null
+            val victim =
+                entries.entries
+                    .filter { it.value.shown is Reachability.OutOfRange && !known(it.key) }
+                    .minByOrNull { it.value.heardAt }
+                    ?: if (near || known(peer)) entries.entries.lastOrNull { !it.value.near && !known(it.key) }
+                    else null
             if (victim == null && !near) return null
             victim?.key?.let(entries::remove)
         }
-        return Entry().also { it.near = near; entries[peer] = it } // near now, so the next new one does not push it out
+        return Entry().also {
+            it.near = near
+            entries[peer] = it
+        } // near now, so the next new one does not push it out
     }
 
     /** Shows what changed in [changed] and sets the timer for what waits. */
@@ -129,7 +136,8 @@ class MeshPeerDirectory(
             entry.next = null
             return false
         }
-        val atOnce = shown == null || shown is Reachability.OutOfRange || current is Reachability.Nearby || isSilent(entry, now)
+        val atOnce =
+            shown == null || shown is Reachability.OutOfRange || current is Reachability.Nearby || isSilent(entry, now)
         if (!atOnce) {
             if (current != entry.next) {
                 entry.next = current
@@ -153,11 +161,12 @@ class MeshPeerDirectory(
     private fun isSilent(entry: Entry, now: Long) = !entry.near && now - entry.heardAt >= SILENT_MS
 
     /** When [entry] changes if nothing more is heard. */
-    private fun wakeAt(entry: Entry): Long = when {
-        entry.next != null -> minOf(entry.nextSince + HOLD_MS, entry.heardAt + SILENT_MS)
-        entry.near || entry.shown is Reachability.OutOfRange -> Long.MAX_VALUE
-        else -> entry.heardAt + SILENT_MS
-    }
+    private fun wakeAt(entry: Entry): Long =
+        when {
+            entry.next != null -> minOf(entry.nextSince + HOLD_MS, entry.heardAt + SILENT_MS)
+            entry.near || entry.shown is Reachability.OutOfRange -> Long.MAX_VALUE
+            else -> entry.heardAt + SILENT_MS
+        }
 
     companion object {
         const val MAX_PEERS = 1_024
@@ -165,7 +174,9 @@ class MeshPeerDirectory(
         /** The 10 s rule of the app's design: a changed distance is shown only after it held this long. */
         const val HOLD_MS = 10_000L
 
-        /** Three normal announce intervals. A phone that announces less often is judged by its latest announce alone. */
+        /**
+         * Three normal announce intervals. A phone that announces less often is judged by its latest announce alone.
+         */
         const val RECENT_MS = 3 * AnnounceTiming.ANNOUNCE_INTERVAL_MS
 
         /** Three announce intervals of the slowest battery profile. */

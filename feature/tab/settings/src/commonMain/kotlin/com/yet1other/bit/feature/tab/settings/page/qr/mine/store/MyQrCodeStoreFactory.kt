@@ -26,16 +26,24 @@ internal class MyQrCodeStoreFactory(
     private val identity: IdentityRepository,
 ) {
     fun create(): MyQrCodeStore =
-        object : MyQrCodeStore, Store<MyQrCodeStore.Intent, MyQrCodeStore.State, Nothing> by storeFactory.create(
-            name = "MyQrCodeStore",
-            initialState = MyQrCodeStore.State(),
-            bootstrapper = SimpleBootstrapper(MyQrCodeStore.Action.Observe),
-            executorFactory = ::ExecutorImpl,
-            reducer = ReducerImpl,
-        ) {}
+        object :
+            MyQrCodeStore,
+            Store<MyQrCodeStore.Intent, MyQrCodeStore.State, Nothing> by storeFactory.create(
+                name = "MyQrCodeStore",
+                initialState = MyQrCodeStore.State(),
+                bootstrapper = SimpleBootstrapper(MyQrCodeStore.Action.Observe),
+                executorFactory = ::ExecutorImpl,
+                reducer = ReducerImpl,
+            ) {}
 
     private inner class ExecutorImpl :
-        CoroutineExecutor<MyQrCodeStore.Intent, MyQrCodeStore.Action, MyQrCodeStore.State, MyQrCodeStore.Msg, Nothing>() {
+        CoroutineExecutor<
+            MyQrCodeStore.Intent,
+            MyQrCodeStore.Action,
+            MyQrCodeStore.State,
+            MyQrCodeStore.Msg,
+            Nothing,
+        >() {
 
         private var showing: Job? = null
         private val started = MutableStateFlow(false)
@@ -43,7 +51,11 @@ internal class MyQrCodeStoreFactory(
         override fun executeAction(action: MyQrCodeStore.Action) {
             when (action) {
                 MyQrCodeStore.Action.Observe -> {
-                    scope.launch { identity.state.collect { dispatch(MyQrCodeStore.Msg.IdentityChanged((it as? IdentityState.Ready)?.identity)) } }
+                    scope.launch {
+                        identity.state.collect {
+                            dispatch(MyQrCodeStore.Msg.IdentityChanged((it as? IdentityState.Ready)?.identity))
+                        }
+                    }
                     show()
                 }
             }
@@ -66,13 +78,15 @@ internal class MyQrCodeStoreFactory(
         private fun show() {
             showing?.cancel()
             showing = scope.launch {
-                combine(presence.onScreen, started) { app, page -> app && page }.distinctUntilChanged().collectLatest { seen ->
-                    if (seen) {
-                        verification.myCode.collect { dispatch(MyQrCodeStore.Msg.CodeChanged(it)) }
-                    } else {
-                        dispatch(MyQrCodeStore.Msg.CodeChanged(null))
+                combine(presence.onScreen, started) { app, page -> app && page }
+                    .distinctUntilChanged()
+                    .collectLatest { seen ->
+                        if (seen) {
+                            verification.myCode.collect { dispatch(MyQrCodeStore.Msg.CodeChanged(it)) }
+                        } else {
+                            dispatch(MyQrCodeStore.Msg.CodeChanged(null))
+                        }
                     }
-                }
             }
         }
     }

@@ -25,16 +25,16 @@ import com.yet1other.bit.feature.tab.chats.sheet.newchat.message.NewMessageCompo
 import com.yet1other.bit.feature.tab.chats.sheet.newchat.message.PreviewNewMessageComponent
 import com.yet1other.bit.feature.verify.scan.PreviewScanCodeComponent
 import com.yet1other.bit.feature.verify.scan.ScanCodeComponent
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class NewChatComponentTest {
@@ -73,13 +73,33 @@ class NewChatComponentTest {
     private fun sheet(before: StateKeeperDispatcher? = null): NewChatComponent {
         keeper = StateKeeperDispatcher(before?.save())
         return DefaultNewChatComponentFactory(
-            message = { _, _, onOutput -> message = onOutput; PreviewNewMessageComponent() },
-            people = { _, group, chosen, onOutput -> made += "people $group ${chosen.map { it.code }}"; people = onOutput; PreviewGroupPeopleComponent() },
-            name = { _, chosen, text, picture, onOutput -> made += "name ${chosen.map { it.code }} $text $picture"; name = onOutput; PreviewGroupNameComponent(text, onOutput = { if (!holdsName) onOutput(it) }) },
-            avatarPicker = { _, start, onOutput -> starts += start; avatar = onOutput; PreviewAvatarPickerComponent() },
-            scan = { _, _, onOutput -> scan = onOutput; PreviewScanCodeComponent() },
+            message = { _, _, onOutput ->
+                message = onOutput
+                PreviewNewMessageComponent()
+            },
+            people = { _, group, chosen, onOutput ->
+                made += "people $group ${chosen.map { it.code }}"
+                people = onOutput
+                PreviewGroupPeopleComponent()
+            },
+            name = { _, chosen, text, picture, onOutput ->
+                made += "name ${chosen.map { it.code }} $text $picture"
+                name = onOutput
+                PreviewGroupNameComponent(text, onOutput = { if (!holdsName) onOutput(it) })
+            },
+            avatarPicker = { _, start, onOutput ->
+                starts += start
+                avatar = onOutput
+                PreviewAvatarPickerComponent()
+            },
+            scan = { _, _, onOutput ->
+                scan = onOutput
+                PreviewScanCodeComponent()
+            },
             randomAvatar = { FIRST },
-        )(DefaultComponentContext(lifecycle, keeper, backHandler = back), MutableValue(Bluetooth.On)) { outputs += it }
+        )(DefaultComponentContext(lifecycle, keeper, backHandler = back), MutableValue(Bluetooth.On)) {
+            outputs += it
+        }
     }
 
     private fun NewChatComponent.steps() = stack.value.items.map { it.instance::class.simpleName }
@@ -187,7 +207,10 @@ class NewChatComponentTest {
         name(GroupNameComponent.Output.ChooseAvatar)
         val again = sheet(before = keeper)
         assertEquals(listOf<String?>("Message", "People", "Name", "Avatar"), again.steps())
-        assertEquals(AvatarPickerComponent.Start("Camp B", CHOSEN, default = FIRST, AvatarPickerComponent.Owner.NewGroup), starts.last())
+        assertEquals(
+            AvatarPickerComponent.Start("Camp B", CHOSEN, default = FIRST, AvatarPickerComponent.Owner.NewGroup),
+            starts.last(),
+        )
         assertTrue("name [7C41] Camp B $CHOSEN" in made.takeLast(2))
     }
 

@@ -6,9 +6,9 @@ import dev.brewkits.grant.camera.GrantCamera
 import platform.Foundation.NSBundle
 
 /**
- * The audio session's record permission through Grant. Asking without NSMicrophoneUsageDescription in Info.plist
- * ends the app, and the app has none while the mic is disabled (ADR-017): then the answer is denied and Grant is not
- * called. The PR of package C has the Info.plist text for M7.
+ * The audio session's record permission through Grant. Asking without NSMicrophoneUsageDescription in Info.plist ends
+ * the app, and the app has none while the mic is disabled (ADR-017): then the answer is denied and Grant is not called.
+ * The PR of package C has the Info.plist text for M7.
  */
 internal fun nativeMicrophoneAccess(): MicrophoneAccess {
     GrantCamera.initialize()

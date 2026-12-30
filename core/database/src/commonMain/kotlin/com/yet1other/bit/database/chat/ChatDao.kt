@@ -18,30 +18,44 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
 
 /** Peers and their private chats. */
-/** Keys proven by a Noise handshake (ADR-029), and what the peer's app knows, as it said there; null: leave what is stored. */
-class ProvenPeer(val peerId: ByteArray, val fingerprint: ByteArray, val noiseKey: ByteArray, val signingKey: ByteArray, val capabilities: Int? = null)
+/**
+ * Keys proven by a Noise handshake (ADR-029), and what the peer's app knows, as it said there; null: leave what is
+ * stored.
+ */
+class ProvenPeer(
+    val peerId: ByteArray,
+    val fingerprint: ByteArray,
+    val noiseKey: ByteArray,
+    val signingKey: ByteArray,
+    val capabilities: Int? = null,
+)
 
 interface ChatDao {
     /**
      * Records the peer as seen and makes sure its private chat exists (one transaction). Returns the chat id. Throws
-     * [com.yet1other.bit.database.block.PeerBlocked] when there is no chat and the peer is blocked: none is made for it (ADR-060).
+     * [com.yet1other.bit.database.block.PeerBlocked] when there is no chat and the peer is blocked: none is made for it
+     * (ADR-060).
      */
     suspend fun ensurePrivateChat(peerId: ByteArray, nowMs: Long): Long
 
     /**
-     * A peer whose keys a handshake proved (ADR-029): the peer row with its keys and its private chat, in one transaction.
-     * Of a blocked peer only the row: no chat is made or brought up (ADR-060), and null when there is none.
+     * A peer whose keys a handshake proved (ADR-029): the peer row with its keys and its private chat, in one
+     * transaction. Of a blocked peer only the row: no chat is made or brought up (ADR-060), and null when there is
+     * none.
      */
     suspend fun recordPeer(peer: ProvenPeer, nowMs: Long): Long?
 
     /**
-     * The private chat with [peerId], made with its peer row when there is none (one transaction), because the user asked for
-     * it. The peer is not marked as seen, and [chatSummaries] leaves a new chat out until it has a message or
+     * The private chat with [peerId], made with its peer row when there is none (one transaction), because the user
+     * asked for it. The peer is not marked as seen, and [chatSummaries] leaves a new chat out until it has a message or
      * [recordPeer] its peer.
      */
     suspend fun openPrivateChat(peerId: ByteArray, nowMs: Long): Long
 
-    /** The user opened a private chat: it is never swept. Writes only the first time, and nothing for a chat of another kind. */
+    /**
+     * The user opened a private chat: it is never swept. Writes only the first time, and nothing for a chat of another
+     * kind.
+     */
     suspend fun markOpened(chatId: Long)
 
     fun chatSummaries(): Flow<List<ChatSummaries>>
@@ -63,8 +77,8 @@ interface ChatDao {
     suspend fun setPinned(chatIds: Collection<Long>, on: Boolean)
 
     /**
-     * Archives (and unpins) or unarchives private chats. An archived chat comes back by itself with a new message
-     * from its peer unless muted, and with a message you send (`MessageDao.insertIncoming`, `insertOutgoing`).
+     * Archives (and unpins) or unarchives private chats. An archived chat comes back by itself with a new message from
+     * its peer unless muted, and with a message you send (`MessageDao.insertIncoming`, `insertOutgoing`).
      */
     suspend fun setArchived(chatIds: Collection<Long>, on: Boolean)
 
@@ -78,45 +92,53 @@ internal class DefaultChatDao(
     private val dispatchers: AppDispatchers,
 ) : ChatDao {
 
-    override suspend fun ensurePrivateChat(peerId: ByteArray, nowMs: Long): Long = withContext(dispatchers.io) {
-        database.transactionWithResult {
-            if (database.isBlocked(peerId)) return@transactionWithResult database.chatQueries.chatIdForPeer(peerId).awaitAsOneOrNull() ?: throw PeerBlocked()
-            database.chatQueries.insertPeer(peerId, nowMs)
-            database.chatQueries.touchPeer(nowMs, peerId)
-            database.chatQueries.insertPrivateChat(peerId, nowMs)
-            database.chatQueries.chatIdForPeer(peerId).awaitAsOne()
-        }
-    }
-
-    override suspend fun recordPeer(peer: ProvenPeer, nowMs: Long): Long? = withContext(dispatchers.io) {
-        database.transactionWithResult {
-            database.chatQueries.insertPeer(peer.peerId, nowMs)
-            database.chatQueries.touchPeer(nowMs, peer.peerId)
-            database.chatQueries.setPeerKeys(peer.fingerprint, peer.noiseKey, peer.signingKey, peer.peerId)
-            peer.capabilities?.let { database.chatQueries.setCapabilities(it.toLong(), peer.peerId, peer.fingerprint) }
-            database.verifiedQueries.endVerifiedOfOtherKeys(peer_id = peer.peerId, fingerprint = peer.fingerprint)
-            if (!database.isBlocked(peer.peerId)) {
-                database.chatQueries.insertPrivateChat(peer.peerId, nowMs)
-                database.chatQueries.showOpenedChat(now = nowMs, peer_id = peer.peerId)
+    override suspend fun ensurePrivateChat(peerId: ByteArray, nowMs: Long): Long =
+        withContext(dispatchers.io) {
+            database.transactionWithResult {
+                if (database.isBlocked(peerId))
+                    return@transactionWithResult database.chatQueries.chatIdForPeer(peerId).awaitAsOneOrNull()
+                        ?: throw PeerBlocked()
+                database.chatQueries.insertPeer(peerId, nowMs)
+                database.chatQueries.touchPeer(nowMs, peerId)
+                database.chatQueries.insertPrivateChat(peerId, nowMs)
+                database.chatQueries.chatIdForPeer(peerId).awaitAsOne()
             }
-            database.chatQueries.chatIdForPeer(peer.peerId).awaitAsOneOrNull()
         }
-    }
 
-    override suspend fun openPrivateChat(peerId: ByteArray, nowMs: Long): Long = withContext(dispatchers.io) {
-        database.transactionWithResult {
-            database.chatQueries.insertPeerFromLive(peer_id = peerId, now = nowMs)
-            database.chatQueries.insertOpenedChat(peerId)
-            database.chatQueries.chatIdForPeer(peerId).awaitAsOne().also { database.chatQueries.touch(it) }
+    override suspend fun recordPeer(peer: ProvenPeer, nowMs: Long): Long? =
+        withContext(dispatchers.io) {
+            database.transactionWithResult {
+                database.chatQueries.insertPeer(peer.peerId, nowMs)
+                database.chatQueries.touchPeer(nowMs, peer.peerId)
+                database.chatQueries.setPeerKeys(peer.fingerprint, peer.noiseKey, peer.signingKey, peer.peerId)
+                peer.capabilities?.let {
+                    database.chatQueries.setCapabilities(it.toLong(), peer.peerId, peer.fingerprint)
+                }
+                database.verifiedQueries.endVerifiedOfOtherKeys(peer_id = peer.peerId, fingerprint = peer.fingerprint)
+                if (!database.isBlocked(peer.peerId)) {
+                    database.chatQueries.insertPrivateChat(peer.peerId, nowMs)
+                    database.chatQueries.showOpenedChat(now = nowMs, peer_id = peer.peerId)
+                }
+                database.chatQueries.chatIdForPeer(peer.peerId).awaitAsOneOrNull()
+            }
         }
-    }
 
-    override suspend fun markOpened(chatId: Long) = withContext(dispatchers.io) {
-        database.transaction {
-            database.chatQueries.touch(chatId)
-            if (database.groupQueries.isUnseen(chatId).awaitAsOne()) database.groupQueries.seeInvitation(chatId)
+    override suspend fun openPrivateChat(peerId: ByteArray, nowMs: Long): Long =
+        withContext(dispatchers.io) {
+            database.transactionWithResult {
+                database.chatQueries.insertPeerFromLive(peer_id = peerId, now = nowMs)
+                database.chatQueries.insertOpenedChat(peerId)
+                database.chatQueries.chatIdForPeer(peerId).awaitAsOne().also { database.chatQueries.touch(it) }
+            }
         }
-    }
+
+    override suspend fun markOpened(chatId: Long) =
+        withContext(dispatchers.io) {
+            database.transaction {
+                database.chatQueries.touch(chatId)
+                if (database.groupQueries.isUnseen(chatId).awaitAsOne()) database.groupQueries.seeInvitation(chatId)
+            }
+        }
 
     override fun chatSummaries(): Flow<List<ChatSummaries>> =
         database.chatQueries.chatSummaries(only_muted = 0).asFlow().mapToList(dispatchers.io)
@@ -127,13 +149,15 @@ internal class DefaultChatDao(
     override fun chat(chatId: Long): Flow<ChatById?> =
         database.chatQueries.chatById(chatId).asFlow().mapToOneOrNull(dispatchers.io)
 
-    override suspend fun peerOf(chatId: Long): ByteArray? = withContext(dispatchers.io) {
-        database.chatQueries.chatById(chatId).awaitAsOneOrNull()?.peer_id
-    }
+    override suspend fun peerOf(chatId: Long): ByteArray? =
+        withContext(dispatchers.io) {
+            database.chatQueries.chatById(chatId).awaitAsOneOrNull()?.peer_id
+        }
 
-    override suspend fun peersUserWroteTo(): List<ByteArray> = withContext(dispatchers.io) {
-        database.chatQueries.peersUserWroteTo().awaitAsList()
-    }
+    override suspend fun peersUserWroteTo(): List<ByteArray> =
+        withContext(dispatchers.io) {
+            database.chatQueries.peersUserWroteTo().awaitAsList()
+        }
 
     override suspend fun setPinned(chatIds: Collection<Long>, on: Boolean) {
         if (chatIds.isEmpty()) return

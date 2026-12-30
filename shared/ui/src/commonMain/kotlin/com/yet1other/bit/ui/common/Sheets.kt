@@ -40,22 +40,25 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.yet1other.bit.resources.AppTokens
 import com.yet1other.bit.resources.ReducedMotionScheme
 import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.ic_arrow_back
 import com.yet1other.bit.resources.ic_close
-import com.yet1other.bit.resources.AppTokens
 import org.jetbrains.compose.resources.painterResource
 
 /** A modal sheet state that opens fully (no half-open stop): the design's sheets are short. */
 @Composable
 internal fun rememberAppSheetState(): SheetState =
-    rememberBottomSheetState(initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded))
+    rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+    )
 
 /**
- * The app's modal bottom sheet (network, pairing, attachments, reactions): M3 sheet with the drag handle
- * and the 32% scrim. Slides up on the theme's motion; under reduce motion it appears in place with a
- * 100 ms fade (A11y-motion canvas). Show it with `if (open)`; dismiss through [onDismissRequest].
+ * The app's modal bottom sheet (network, pairing, attachments, reactions): M3 sheet with the drag handle and the 32%
+ * scrim. Slides up on the theme's motion; under reduce motion it appears in place with a 100 ms fade (A11y-motion
+ * canvas). Show it with `if (open)`; dismiss through [onDismissRequest].
  */
 @Composable
 internal fun AppModalBottomSheet(
@@ -72,9 +75,7 @@ internal fun AppModalBottomSheet(
     }
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
-        modifier = modifier
-            .statusBarsPadding()
-            .graphicsLayer { this.alpha = alpha.value },
+        modifier = modifier.statusBarsPadding().graphicsLayer { this.alpha = alpha.value },
         sheetState = sheetState,
         dragHandle = dragHandle,
         content = content,
@@ -82,11 +83,16 @@ internal fun AppModalBottomSheet(
 }
 
 /**
- * A sheet that a component keeps in its `ChildSlot`: it also goes down on the theme's motion when [sheet] becomes null, on Close or once its
- * work is done. Meanwhile its component is gone already, so it is only a picture: nothing in it can be pressed.
+ * A sheet that a component keeps in its `ChildSlot`: it also goes down on the theme's motion when [sheet] becomes null,
+ * on Close or once its work is done. Meanwhile its component is gone already, so it is only a picture: nothing in it
+ * can be pressed.
  */
 @Composable
-internal fun <T : Any> AppSheetSlot(sheet: T?, onDismissRequest: () -> Unit, content: @Composable ColumnScope.(T) -> Unit) {
+internal fun <T : Any> AppSheetSlot(
+    sheet: T?,
+    onDismissRequest: () -> Unit,
+    content: @Composable ColumnScope.(T) -> Unit,
+) {
     var shown by remember { mutableStateOf(sheet) }
     if (sheet != null && sheet !== shown) shown = sheet
     val last = shown ?: return
@@ -105,7 +111,7 @@ internal fun <T : Any> AppSheetSlot(sheet: T?, onDismissRequest: () -> Unit, con
         sheetState = state,
         dragHandle = { SheetHandle() },
     ) {
-        Column(if (sheet == null) Modifier.clearAndSetSemantics { }.refuseTouches() else Modifier) { content(last) }
+        Column(if (sheet == null) Modifier.clearAndSetSemantics {}.refuseTouches() else Modifier) { content(last) }
     }
 }
 
@@ -117,7 +123,9 @@ internal fun SheetHandle() {
     }
 }
 
-/** The first row of a sheet: Close, or the arrow to the step before with [back], the title and what stands at its end. */
+/**
+ * The first row of a sheet: Close, or the arrow to the step before with [back], the title and what stands at its end.
+ */
 @Composable
 internal fun SheetHead(
     title: String,
@@ -133,15 +141,19 @@ internal fun SheetHead(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClick = onButtonClick, modifier = Modifier.size(AppTokens.Size.touchTarget)) {
-            Icon(painterResource(if (back) Res.drawable.ic_arrow_back else Res.drawable.ic_close), contentDescription = buttonLabel)
+            Icon(
+                painterResource(if (back) Res.drawable.ic_arrow_back else Res.drawable.ic_close),
+                contentDescription = buttonLabel,
+            )
         }
         Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f).semantics { heading() })
         end?.invoke()
     }
 }
 
-private fun Modifier.refuseTouches(): Modifier = pointerInput(Unit) {
-    awaitPointerEventScope {
-        while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+private fun Modifier.refuseTouches(): Modifier =
+    pointerInput(Unit) {
+        awaitPointerEventScope {
+            while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+        }
     }
-}

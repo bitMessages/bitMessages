@@ -1,8 +1,6 @@
 package com.yet1other.bit.vault
 
 import com.yet1other.bit.crypto.group.ChainKey
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -10,6 +8,8 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.test.runTest
 
 class GroupKeyStoreTest {
 
@@ -19,20 +19,26 @@ class GroupKeyStoreTest {
         var refuse = Int.MAX_VALUE
         var writes = 0
         var before: suspend (Int) -> Unit = {}
+
         private suspend fun write(change: () -> Unit) {
             before(writes + 1)
             check(++writes < refuse) { "refused" }
             change()
         }
+
         var trouble: Exception? = null
 
         /** Entries that the key store has and cannot open. */
         val damaged = HashMap<String, Exception>()
-        override suspend fun get(key: String) = (trouble ?: damaged[key])?.let { throw it } ?: map[key]?.ifEmpty { null }
+
+        override suspend fun get(key: String) =
+            (trouble ?: damaged[key])?.let { throw it } ?: map[key]?.ifEmpty { null }
+
         override suspend fun put(key: String, value: String) = write {
             map[key] = value
             damaged.remove(key)
         }
+
         override suspend fun delete(key: String) = write { map.remove(key) }
     }
 
@@ -41,10 +47,16 @@ class GroupKeyStoreTest {
     private val hike = GroupEpochId(ByteArray(16) { 1 }, 1)
 
     private fun chains(seed: Int, content: Long = 1, state: Long = 1) =
-        MemberChains(ChainKey(content, ByteArray(32) { seed.toByte() }), ChainKey(state, ByteArray(32) { (seed + 1).toByte() }))
+        MemberChains(
+            ChainKey(content, ByteArray(32) { seed.toByte() }),
+            ChainKey(state, ByteArray(32) { (seed + 1).toByte() }),
+        )
 
-    private fun keys(epochKey: ByteArray? = null, others: Map<Int, MemberChains> = mapOf(0 to chains(10), 254 to chains(20, content = ChainKey.MAX_COUNTER, state = 7))) =
-        StoredGroupKeys(ByteArray(32) { 3 }, ByteArray(32) { 4 }, OwnChains(chains(30, 17, 33), epochKey), others)
+    private fun keys(
+        epochKey: ByteArray? = null,
+        others: Map<Int, MemberChains> =
+            mapOf(0 to chains(10), 254 to chains(20, content = ChainKey.MAX_COUNTER, state = 7)),
+    ) = StoredGroupKeys(ByteArray(32) { 3 }, ByteArray(32) { 4 }, OwnChains(chains(30, 17, 33), epochKey), others)
 
     @Test
     fun whatIsWrittenIsRead() = runTest {
@@ -98,7 +110,8 @@ class GroupKeyStoreTest {
     fun aDamagedEntryIsNone() = runTest {
         store.create(hike, keys())
         val whole = LinkedHashMap(entries.map)
-        for (name in whole.keys - "group.index" - DefaultKeyVault.IDENTITY_KEY) for (value in listOf("", "zz", "01", "02" + whole.getValue(name).drop(2), whole.getValue(name).dropLast(2))) {
+        for (name in whole.keys - "group.index" - DefaultKeyVault.IDENTITY_KEY) for (value in
+            listOf("", "zz", "01", "02" + whole.getValue(name).drop(2), whole.getValue(name).dropLast(2))) {
             entries.map.putAll(whole)
             entries.map[name] = value
             assertNull(store.read(hike), "$name $value".take(60).length.toString())
@@ -155,13 +168,14 @@ class GroupKeyStoreTest {
     /** The wipe comes right before the nth write of what the engine was doing. */
     @Test
     fun aWriteThatWasOnItsWayLeavesNoKeyBehindTheWipe() = runTest {
-        val works = listOf<suspend (GroupKeyStore) -> Unit>(
-            { it.create(hike.copy(epoch = 2), keys()) },
-            { it.putOwn(hike, OwnChains(chains(30, 49, 33))) },
-            { it.putOthers(hike, keys()) },
-            { it.delete(listOf(hike)) },
-            { it.keepOnly(setOf(hike)) },
-        )
+        val works =
+            listOf<suspend (GroupKeyStore) -> Unit>(
+                { it.create(hike.copy(epoch = 2), keys()) },
+                { it.putOwn(hike, OwnChains(chains(30, 49, 33))) },
+                { it.putOthers(hike, keys()) },
+                { it.delete(listOf(hike)) },
+                { it.keepOnly(setOf(hike)) },
+            )
         for (work in works) for (at in 1..3) {
             entries.map.clear()
             newIdentity()

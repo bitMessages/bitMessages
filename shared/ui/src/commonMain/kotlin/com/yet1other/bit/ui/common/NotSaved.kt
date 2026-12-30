@@ -13,11 +13,15 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
 import org.jetbrains.compose.resources.getString
 
-/** "Not saved" in [host] for each change the phone could not store; a new one takes the place of one that is showing. */
+/**
+ * "Not saved" in [host] for each change the phone could not store; a new one takes the place of one that is showing.
+ */
 @Composable
 internal fun NotSavedEffect(notSaved: Flow<Unit>, host: SnackbarHostState) {
     LaunchedEffect(notSaved, host) {
-        notSaved.collectLatest { host.showSnackbar(getString(Res.string.common_not_saved), duration = SnackbarDuration.Short) }
+        notSaved.collectLatest {
+            host.showSnackbar(getString(Res.string.common_not_saved), duration = SnackbarDuration.Short)
+        }
     }
 }
 

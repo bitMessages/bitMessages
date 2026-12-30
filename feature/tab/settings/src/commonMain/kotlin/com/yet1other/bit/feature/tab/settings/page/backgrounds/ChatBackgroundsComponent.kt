@@ -9,8 +9,8 @@ import kotlinx.coroutines.flow.Flow
 
 /**
  * C21 Chat backgrounds, opened from More backgrounds on Appearance: every background as a big tile, like a photo
- * gallery, the one in use marked. A tile opens its full-screen preview in [previewSlot]; Set background there
- * stores it and leaves with [Output.BackgroundSet], Cancel goes back to the gallery.
+ * gallery, the one in use marked. A tile opens its full-screen preview in [previewSlot]; Set background there stores it
+ * and leaves with [Output.BackgroundSet], Cancel goes back to the gallery.
  */
 interface ChatBackgroundsComponent {
     val model: Value<Model>
@@ -44,6 +44,7 @@ interface ChatBackgroundsComponent {
     }
 
     companion object {
-        val Order: List<ChatBackground> = ChatBackground.entries.filter { it != ChatBackground.None } + ChatBackground.None
+        val Order: List<ChatBackground> =
+            ChatBackground.entries.filter { it != ChatBackground.None } + ChatBackground.None
     }
 }

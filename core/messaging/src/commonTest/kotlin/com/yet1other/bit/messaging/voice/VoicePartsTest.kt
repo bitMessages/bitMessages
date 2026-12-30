@@ -11,7 +11,9 @@ class VoicePartsTest {
 
     /** [count] frames of [size] bytes, as the recorder writes them. */
     private fun frames(count: Int, size: Int = 30) =
-        (0 until count).fold(ByteArray(0)) { all, i -> all + byteArrayOf(size.toByte()) + ByteArray(size) { (i + it).toByte() } }
+        (0 until count).fold(ByteArray(0)) { all, i ->
+            all + byteArrayOf(size.toByte()) + ByteArray(size) { (i + it).toByte() }
+        }
 
     @Test
     fun sixtySecondsOfTwentyMillisecondFramesFitTwelveParts() {

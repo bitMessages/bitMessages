@@ -11,6 +11,10 @@ import com.yet1other.bit.mesh.wire.PacketType
 import com.yet1other.bit.transport.LinkId
 import com.yet1other.bit.transport.PeerId
 import com.yet1other.bit.vault.IdentityKeys
+import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -18,10 +22,6 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlin.random.Random
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertIs
 
 /**
  * Review 3.5 finding 4: every limit of ADR-030 amendment 2 with its numbers written out, so that a changed constant
@@ -45,18 +45,22 @@ class HandshakeLimitsPinTest {
 
     private fun junkMessage3() = byteArrayOf(3) + Random.nextBytes(96)
 
-    private fun FakeMesh.answersTo(match: (PeerId) -> Boolean) =
-        sentTo.count { (to, packet, _) -> match(to) && isHandshake(2, packet.type, packet.payload) }
+    private fun FakeMesh.answersTo(match: (PeerId) -> Boolean) = sentTo.count { (to, packet, _) ->
+        match(to) && isHandshake(2, packet.type, packet.payload)
+    }
 
     private fun SessionPair.limited() = b.counters.value.handshakesLimited
 
     /**
-     * B's links: A on 1, a relay on each of 50..69 (relays have high ids: B never waits on them), and [more]. 2 s first:
-     * the session with A took 2 of the cap.
+     * B's links: A on 1, a relay on each of 50..69 (relays have high ids: B never waits on them), and [more]. 2 s
+     * first: the session with A took 2 of the cap.
      */
     private fun TestScope.linkUp(p: SessionPair, more: Map<PeerId, LinkId> = emptyMap()) {
         advanceTimeBy(2_000)
-        p.mb.links.value = mapOf(p.ma.self to LinkId(1)) + (0 until 20).associate { PeerId(Long.MAX_VALUE - it) to LinkId(50L + it) } + more
+        p.mb.links.value =
+            mapOf(p.ma.self to LinkId(1)) +
+                (0 until 20).associate { PeerId(Long.MAX_VALUE - it) to LinkId(50L + it) } +
+                more
         runCurrent()
     }
 
@@ -81,7 +85,12 @@ class HandshakeLimitsPinTest {
     fun onlyHops0OnTheLinkOfTheSendersHelloIsDirect() = runTest {
         // Each case: the relayed part of the cap is used up, then one message 1 in neighbour 0's name. Only a direct
         // one can take the reserve.
-        for ((case, answered) in listOf(Triple(LinkId(81), 0, "hops 0 on another link") to 0, Triple(LinkId(80), 2, "hops 2 on its link") to 0, Triple(LinkId(80), 0, "hops 0 on its link") to 1)) {
+        for ((case, answered) in
+            listOf(
+                Triple(LinkId(81), 0, "hops 0 on another link") to 0,
+                Triple(LinkId(80), 2, "hops 2 on its link") to 0,
+                Triple(LinkId(80), 0, "hops 0 on its link") to 1,
+            )) {
             val (ingress, hops, what) = case
             val p = sessionPair()
             runCurrent()
@@ -167,10 +176,17 @@ class HandshakeLimitsPinTest {
         runCurrent()
         val m2 = p.mb.sentTo.last { it.first == from }.second.payload
         assertIs<HandshakeStep.Read>(handshake.readMessage(m2.copyOfRange(1, m2.size)))
-        val m3 = byteArrayOf(3) + assertIs<HandshakeStep.Write>(handshake.writeMessage(X25519.generate()) { h -> provenPayload(keys.signing, h) }).message
+        val m3 =
+            byteArrayOf(3) +
+                assertIs<HandshakeStep.Write>(
+                        handshake.writeMessage(X25519.generate()) { h -> provenPayload(keys.signing, h) },
+                    )
+                    .message
         p.mb.inject(packet(from, m3, LinkId(50), hops = 2))
         runCurrent()
-        val confirmations = { p.mb.sentTo.count { (to, packet, _) -> to == from && packet.type == PacketType.NoiseTransport } }
+        val confirmations = {
+            p.mb.sentTo.count { (to, packet, _) -> to == from && packet.type == PacketType.NoiseTransport }
+        }
         assertEquals(1, confirmations())
         repeat(100) {
             p.mb.inject(packet(from, m3, LinkId(50), hops = 2))
@@ -184,7 +200,8 @@ class HandshakeLimitsPinTest {
 
     @Test
     fun junkMessages2InAPeersNameOnOneLinkDoNotHoldBackItsRealOnesOnAnother() = runTest {
-        // Review 3.5 finding 6: A starts a handshake with P (B here) over relays; its answers come in on link 99. Someone
+        // Review 3.5 finding 6: A starts a handshake with P (B here) over relays; its answers come in on link 99.
+        // Someone
         // on link 1 sends made-up messages 2 in P's name every 50 ms; link 1's own limit lets 4/s through, and each
         // takes P's read the moment it is free again. P's answers come 30 ms after A's message 1 and its repeats.
         val p = sessionPair(linked = false)

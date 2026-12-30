@@ -1,27 +1,36 @@
 package com.yet1other.bit.audio
 
 import com.yet1other.bit.audio.wav.Wav
-import kotlinx.io.buffered
-import kotlinx.io.files.Path
-import kotlinx.io.files.SystemFileSystem
-import kotlinx.io.files.SystemTemporaryDirectory
 import kotlin.math.PI
 import kotlin.math.sin
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.io.buffered
+import kotlinx.io.files.Path
+import kotlinx.io.files.SystemFileSystem
+import kotlinx.io.files.SystemTemporaryDirectory
 
 /**
- * AVAudioPlayer with the audio session counted instead of taken: on the simulator in CI and on a Mac. A machine with
- * no sound output (a CI Mac) cannot start a player at all, and then there is nothing to measure: the test says so in
- * the log and checks only that the failed play gave back what it took.
+ * AVAudioPlayer with the audio session counted instead of taken: on the simulator in CI and on a Mac. A machine with no
+ * sound output (a CI Mac) cannot start a player at all, and then there is nothing to measure: the test says so in the
+ * log and checks only that the failed play gave back what it took.
  */
 class NativeAudioPlayerTest {
 
     private val file = Path(SystemTemporaryDirectory, "native-player-test.wav")
     private val events = mutableListOf<String>()
-    private val player = NativeAudioPlayer(AudioHold(onTake = { events += "take"; true }, onGiveBack = { events += "give back" }))
+    private val player =
+        NativeAudioPlayer(
+            AudioHold(
+                onTake = {
+                    events += "take"
+                    true
+                },
+                onGiveBack = { events += "give back" },
+            ),
+        )
 
     @AfterTest
     fun cleanUp() {

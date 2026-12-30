@@ -15,22 +15,34 @@ internal class VerifiedPeersStoreFactory(
     private val verification: VerificationRepository,
 ) {
     fun create(): VerifiedPeersStore =
-        object : VerifiedPeersStore, Store<Nothing, VerifiedPeersStore.State, Nothing> by storeFactory.create(
-            name = "VerifiedPeersStore",
-            initialState = VerifiedPeersStore.State(),
-            bootstrapper = SimpleBootstrapper(VerifiedPeersStore.Action.Observe),
-            executorFactory = ::ExecutorImpl,
-            reducer = ReducerImpl,
-        ) {}
+        object :
+            VerifiedPeersStore,
+            Store<Nothing, VerifiedPeersStore.State, Nothing> by storeFactory.create(
+                name = "VerifiedPeersStore",
+                initialState = VerifiedPeersStore.State(),
+                bootstrapper = SimpleBootstrapper(VerifiedPeersStore.Action.Observe),
+                executorFactory = ::ExecutorImpl,
+                reducer = ReducerImpl,
+            ) {}
 
-    private inner class ExecutorImpl : CoroutineExecutor<Nothing, VerifiedPeersStore.Action, VerifiedPeersStore.State, VerifiedPeersStore.Msg, Nothing>() {
+    private inner class ExecutorImpl :
+        CoroutineExecutor<
+            Nothing,
+            VerifiedPeersStore.Action,
+            VerifiedPeersStore.State,
+            VerifiedPeersStore.Msg,
+            Nothing,
+        >() {
 
         override fun executeAction(action: VerifiedPeersStore.Action) {
             when (action) {
-                VerifiedPeersStore.Action.Observe -> scope.launch {
-                    // As everywhere: the mark of a blocked person stays stored and does not show.
-                    verification.verified.collect { all -> dispatch(VerifiedPeersStore.Msg.Loaded(all.filterNot { it.peer.blocked })) }
-                }
+                VerifiedPeersStore.Action.Observe ->
+                    scope.launch {
+                        // As everywhere: the mark of a blocked person stays stored and does not show.
+                        verification.verified.collect { all ->
+                            dispatch(VerifiedPeersStore.Msg.Loaded(all.filterNot { it.peer.blocked }))
+                        }
+                    }
             }
         }
     }

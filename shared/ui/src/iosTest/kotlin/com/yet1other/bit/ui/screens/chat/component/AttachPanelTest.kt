@@ -31,14 +31,14 @@ import com.yet1other.bit.feature.chat.panel.attach.AttachPanelComponent.Item
 import com.yet1other.bit.feature.chat.panel.attach.PreviewAttachPanelComponent
 import com.yet1other.bit.resources.*
 import com.yet1other.bit.ui.screens.chat.ChatContent
-import kotlinx.coroutines.runBlocking
-import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.getString
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.runBlocking
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.getString
 
 @OptIn(ExperimentalTestApi::class)
 class AttachPanelTest {
@@ -61,7 +61,11 @@ class AttachPanelTest {
     fun aTapGivesTheItemAndNothingIsShownThatThePhoneDoesNotHave() = runComposeUiTest {
         val clicked = mutableListOf<Item>()
         val panel = PreviewAttachPanelComponent(listOf(Item.Photos, Item.Paste))
-        setContent { AppTheme(darkTheme = false) { AttachPanel(panel, onItemClick = { clicked += it }, Modifier.size(360.dp, 280.dp)) } }
+        setContent {
+            AppTheme(darkTheme = false) {
+                AttachPanel(panel, onItemClick = { clicked += it }, Modifier.size(360.dp, 280.dp))
+            }
+        }
 
         onNodeWithText(string(Res.string.chat_attach_camera)).assertDoesNotExist()
         onNodeWithText(string(Res.string.chat_attach_paste)).performClick()
@@ -77,7 +81,9 @@ class AttachPanelTest {
     fun aLowSectionWithALargeTextScrollsToTheLastItem() = runComposeUiTest {
         setContent {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f)) {
-                AppTheme(darkTheme = false) { AttachPanel(PreviewAttachPanelComponent(), onItemClick = {}, Modifier.size(320.dp, 130.dp)) }
+                AppTheme(darkTheme = false) {
+                    AttachPanel(PreviewAttachPanelComponent(), onItemClick = {}, Modifier.size(320.dp, 130.dp))
+                }
             }
         }
         onNode(hasScrollToNodeAction()).performScrollToNode(hasText(string(Res.string.chat_attach_paste)))
@@ -86,7 +92,15 @@ class AttachPanelTest {
 
     @Test
     fun theColumnsFollowTheWidthAndTheText() {
-        assertEquals(listOf(4, 4, 3, 2), listOf(attachColumns(456.dp, 1f), attachColumns(296.dp, 1f), attachColumns(336.dp, 1.5f), attachColumns(296.dp, 2f)))
+        assertEquals(
+            listOf(4, 4, 3, 2),
+            listOf(
+                attachColumns(456.dp, 1f),
+                attachColumns(296.dp, 1f),
+                attachColumns(336.dp, 1.5f),
+                attachColumns(296.dp, 2f),
+            ),
+        )
     }
 
     /** The composer stands still while the sections take turns, and Escape closes this one. */

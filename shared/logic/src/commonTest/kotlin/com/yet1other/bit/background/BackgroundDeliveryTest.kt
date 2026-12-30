@@ -6,6 +6,8 @@ import com.arkivanov.essenty.lifecycle.start
 import com.arkivanov.essenty.lifecycle.stop
 import com.yet1other.bit.domain.wipe.WipeState
 import com.yet1other.bit.domain.wipe.WipeStep
+import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -14,8 +16,6 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
 
 /** iOS ends an app that keeps a background task past its time, and a task ended twice is another one's by then. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -53,8 +53,13 @@ class BackgroundDeliveryTest {
     private fun TestScope.onScreen() {
         lifecycle.resume()
         BackgroundDelivery(
-            lifecycle, delivering, wipe, time, CoroutineScope(StandardTestDispatcher(testScheduler) + Job()),
-        ).start()
+                lifecycle,
+                delivering,
+                wipe,
+                time,
+                CoroutineScope(StandardTestDispatcher(testScheduler) + Job()),
+            )
+            .start()
         runCurrent()
     }
 

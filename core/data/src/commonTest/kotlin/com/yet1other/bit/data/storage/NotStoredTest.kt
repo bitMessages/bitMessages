@@ -1,27 +1,25 @@
 package com.yet1other.bit.data.storage
 
-import com.yet1other.bit.data.live.NoGroups
-import com.yet1other.bit.data.NoFiles
-import com.yet1other.bit.data.space
-import com.yet1other.bit.data.chat.history.DefaultChatHistoryRepository
-import com.yet1other.bit.data.chat.history.messagesOf
-import com.yet1other.bit.domain.chat.HistoryPlace
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.common.bytes.toBytes
 import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.common.state.SystemClocks
 import com.yet1other.bit.common.state.WallClock
-import com.yet1other.bit.data.identity.FakeAppPresence
 import com.yet1other.bit.data.FailingDriver
+import com.yet1other.bit.data.NoFiles
 import com.yet1other.bit.data.chat.DefaultChatDraftRepository
 import com.yet1other.bit.data.chat.DefaultChatRepository
+import com.yet1other.bit.data.chat.history.DefaultChatHistoryRepository
+import com.yet1other.bit.data.chat.history.messagesOf
 import com.yet1other.bit.data.identity.DefaultIdentityRepository
+import com.yet1other.bit.data.identity.FakeAppPresence
 import com.yet1other.bit.data.live.DefaultLiveAreaRepository
 import com.yet1other.bit.data.live.LiveEvent
 import com.yet1other.bit.data.live.LiveOutgoing
 import com.yet1other.bit.data.live.LiveRecording
 import com.yet1other.bit.data.live.LiveRetention
 import com.yet1other.bit.data.live.LiveSource
+import com.yet1other.bit.data.live.NoGroups
 import com.yet1other.bit.data.outbox.DefaultOutboxRepository
 import com.yet1other.bit.data.peer.DefaultBlockRepository
 import com.yet1other.bit.data.peer.DefaultPeerRepository
@@ -31,6 +29,7 @@ import com.yet1other.bit.data.saved.DefaultSavedMessagesRepository
 import com.yet1other.bit.data.settings.DefaultAppearanceRepository
 import com.yet1other.bit.data.settings.DefaultNotificationSettingsRepository
 import com.yet1other.bit.data.settings.DefaultSettingsRepository
+import com.yet1other.bit.data.space
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.di.DatabaseDaos
 import com.yet1other.bit.database.driver.DatabaseGate
@@ -41,10 +40,11 @@ import com.yet1other.bit.domain.chat.ChatDraft
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.ChatPlace
+import com.yet1other.bit.domain.chat.HistoryPlace
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.BluetoothPermission
-import com.yet1other.bit.domain.settings.LiveHistory
+import com.yet1other.bit.domain.live.LiveArea
 import com.yet1other.bit.domain.outbox.SendAgainResult
 import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.peer.PeerId
@@ -52,6 +52,7 @@ import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.domain.settings.AppVersion
 import com.yet1other.bit.domain.settings.ChatBackground
 import com.yet1other.bit.domain.settings.ColorPalette
+import com.yet1other.bit.domain.settings.LiveHistory
 import com.yet1other.bit.domain.settings.MessageTextSize
 import com.yet1other.bit.domain.settings.ThemeMode
 import com.yet1other.bit.domain.storage.ClearedContent
@@ -59,8 +60,6 @@ import com.yet1other.bit.domain.storage.FileDownloads
 import com.yet1other.bit.domain.storage.MediaKeeping
 import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.domain.storage.StoredKind
-import com.yet1other.bit.messaging.RelayCount
-import com.yet1other.bit.domain.live.LiveArea
 import com.yet1other.bit.messaging.DeleteMessagesResult
 import com.yet1other.bit.messaging.EditTextResult
 import com.yet1other.bit.messaging.MeshRuntime
@@ -68,6 +67,7 @@ import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.Messaging
 import com.yet1other.bit.messaging.OutboxControl
 import com.yet1other.bit.messaging.PeerBlocks
+import com.yet1other.bit.messaging.RelayCount
 import com.yet1other.bit.messaging.RuntimeMode
 import com.yet1other.bit.messaging.SendFileResult
 import com.yet1other.bit.messaging.SendTextResult
@@ -77,6 +77,12 @@ import com.yet1other.bit.messaging.VoiceNote
 import com.yet1other.bit.testing.MemorySecretStore
 import com.yet1other.bit.testing.inMemoryDatabaseDriverFactory
 import com.yet1other.bit.vault.DefaultKeyVault
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+import kotlin.time.Instant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -86,21 +92,17 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
-import kotlin.test.assertNotNull
-import kotlin.test.assertTrue
-import kotlin.time.Instant
-import kotlinx.coroutines.flow.flowOf
 
-/** Every repository over a real database that refuses for a while: what the features see of it (`NotStoredException`). */
+/**
+ * Every repository over a real database that refuses for a while: what the features see of it (`NotStoredException`).
+ */
 @OptIn(ExperimentalCoroutinesApi::class)
 class NotStoredTest {
     private val gate = DatabaseGate()
@@ -115,30 +117,57 @@ class NotStoredTest {
     /** Each function writes, as the real one does. */
     private class WritingMessaging(private val daos: DatabaseDaos) : Messaging, OutboxControl {
         private suspend fun write() = daos.settings.put("test", "1")
+
         override val nearby = MutableStateFlow(emptySet<com.yet1other.bit.transport.PeerId>())
         override val typing = MutableStateFlow(emptySet<com.yet1other.bit.transport.PeerId>())
-        override suspend fun sendText(chatId: Long, text: String, replyTo: MessageId?): SendTextResult = SendTextResult.Invalid.also { write() }
-        override suspend fun sendVoice(chatId: Long, note: VoiceNote, replyTo: MessageId?): SendVoiceResult = SendVoiceResult.Invalid.also { write() }
-        override suspend fun sendFile(chatId: Long, path: String, name: String, caption: String, replyTo: MessageId?): SendFileResult = SendFileResult.Invalid.also { write() }
+
+        override suspend fun sendText(chatId: Long, text: String, replyTo: MessageId?): SendTextResult =
+            SendTextResult.Invalid.also { write() }
+
+        override suspend fun sendVoice(chatId: Long, note: VoiceNote, replyTo: MessageId?): SendVoiceResult =
+            SendVoiceResult.Invalid.also { write() }
+
+        override suspend fun sendFile(
+            chatId: Long,
+            path: String,
+            name: String,
+            caption: String,
+            replyTo: MessageId?,
+        ): SendFileResult = SendFileResult.Invalid.also { write() }
+
         override suspend fun acceptFile(chatId: Long, id: MessageId) = write()
+
         override suspend fun cancelFile(chatId: Long, id: MessageId) = write()
-        override suspend fun setReactions(target: MessageId, emoji: List<String>): SetReactionsResult = SetReactionsResult.Unchanged.also { write() }
-        override suspend fun editText(chatId: Long, id: MessageId, text: String): EditTextResult = EditTextResult.Done.also { write() }
-        override suspend fun deleteMessages(ids: List<MessageId>, forEveryone: Boolean): DeleteMessagesResult = DeleteMessagesResult.NotOwn.also { write() }
+
+        override suspend fun setReactions(target: MessageId, emoji: List<String>): SetReactionsResult =
+            SetReactionsResult.Unchanged.also { write() }
+
+        override suspend fun editText(chatId: Long, id: MessageId, text: String): EditTextResult =
+            EditTextResult.Done.also { write() }
+
+        override suspend fun deleteMessages(ids: List<MessageId>, forEveryone: Boolean): DeleteMessagesResult =
+            DeleteMessagesResult.NotOwn.also { write() }
+
         override suspend fun markReadUpTo(chatId: Long, upTo: MessageId) = write()
+
         override suspend fun setTyping(chatId: Long, typing: Boolean) = write()
+
         override suspend fun chatWith(peer: com.yet1other.bit.transport.PeerId) = 0L
-        override suspend fun sendAgain(chatId: Long, id: MessageId): SendAgainResult = SendAgainResult.Queued.also { write() }
+
+        override suspend fun sendAgain(chatId: Long, id: MessageId): SendAgainResult =
+            SendAgainResult.Queued.also { write() }
     }
 
     private object NoBlocks : PeerBlocks {
         override suspend fun block(peer: com.yet1other.bit.transport.PeerId) = false
+
         override suspend fun unblock(peer: com.yet1other.bit.transport.PeerId) = false
     }
 
     private object Air : LiveSource {
         override val events = MutableSharedFlow<LiveEvent>()
         override val area = flowOf(LiveArea(0, bluetoothOn = null))
+
         override suspend fun broadcast(message: LiveOutgoing) = true
     }
 
@@ -152,41 +181,90 @@ class NotStoredTest {
         val notifications = DefaultNotificationSettingsRepository(daos.settings)
         val appearance = DefaultAppearanceRepository(daos.settings)
         val saved = DefaultSavedMessagesRepository(daos.saved, daos.settings, wall, random, NoFiles)
-        val live = DefaultLiveAreaRepository(
-            daos.live, Air, LiveRetention(daos.live, daos.settings), PeerRetention(daos.peers, messaging, daos.settings), wall, random, dispatchers,
-        )
-        val chats = DefaultChatRepository(daos.chats, daos.messages, messaging, settings, saved, live, NoGroups, vault, dispatchers, wall)
-        val history = DefaultChatHistoryRepository(daos.history, daos.messages, messaging, settings, saved, live, NoGroups, space(), dispatchers, WallClock { 1 })
+        val live =
+            DefaultLiveAreaRepository(
+                daos.live,
+                Air,
+                LiveRetention(daos.live, daos.settings),
+                PeerRetention(daos.peers, messaging, daos.settings),
+                wall,
+                random,
+                dispatchers,
+            )
+        val chats =
+            DefaultChatRepository(
+                daos.chats,
+                daos.messages,
+                messaging,
+                settings,
+                saved,
+                live,
+                NoGroups,
+                vault,
+                dispatchers,
+                wall,
+            )
+        val history =
+            DefaultChatHistoryRepository(
+                daos.history,
+                daos.messages,
+                messaging,
+                settings,
+                saved,
+                live,
+                NoGroups,
+                space(),
+                dispatchers,
+                WallClock { 1 },
+            )
         val drafts = DefaultChatDraftRepository(daos.drafts, dispatchers)
         val outbox = DefaultOutboxRepository(daos.messages, messaging, messaging, dispatchers)
         val peers = DefaultPeerRepository(daos.peers, daos.blocks, dispatchers)
         val people = DefaultPeopleRepository(daos.peers, messaging, dispatchers)
         val blocks = DefaultBlockRepository(daos.blocks, NoBlocks, dispatchers)
-        val storage = DatabaseDaos.storage(AppDatabase(driver), driver, dispatchers).let { rows ->
-            DefaultStorageRepository(rows, ContentRetention(rows, daos.files, NoFiles, daos.settings), daos.settings, space(), wall, object : RelayCount {
-                override val passedOn = MutableStateFlow(0L)
-            })
-        }
-        val identity = DefaultIdentityRepository(
-            vault, daos.identities,
-            object : MeshRuntime {
-                override val mode = MutableStateFlow(RuntimeMode.Stopped)
-                override fun start() = Unit
-                override suspend fun stop() = Unit
-            },
-            object : LiveRecording {
-                override fun start() = Unit
-            },
-            object : StorageSweep by NoSweep {
-                override suspend fun sweep(nowMs: Long): Boolean = awaitCancellation() // the sweeps never end
-            },
-            object : BluetoothAccess {
-                override val permission = MutableStateFlow(BluetoothPermission.Denied)
-                override suspend fun request() = BluetoothPermission.Denied
-                override fun openSettings() = Unit
-            },
-            settings, wall, FakeAppPresence(), SystemClocks.monotonic, dispatchers,
-        )
+        val storage =
+            DatabaseDaos.storage(AppDatabase(driver), driver, dispatchers).let { rows ->
+                DefaultStorageRepository(
+                    rows,
+                    ContentRetention(rows, daos.files, NoFiles, daos.settings),
+                    daos.settings,
+                    space(),
+                    wall,
+                    object : RelayCount {
+                        override val passedOn = MutableStateFlow(0L)
+                    },
+                )
+            }
+        val identity =
+            DefaultIdentityRepository(
+                vault,
+                daos.identities,
+                object : MeshRuntime {
+                    override val mode = MutableStateFlow(RuntimeMode.Stopped)
+
+                    override fun start() = Unit
+
+                    override suspend fun stop() = Unit
+                },
+                object : LiveRecording {
+                    override fun start() = Unit
+                },
+                object : StorageSweep by NoSweep {
+                    override suspend fun sweep(nowMs: Long): Boolean = awaitCancellation() // the sweeps never end
+                },
+                object : BluetoothAccess {
+                    override val permission = MutableStateFlow(BluetoothPermission.Denied)
+
+                    override suspend fun request() = BluetoothPermission.Denied
+
+                    override fun openSettings() = Unit
+                },
+                settings,
+                wall,
+                FakeAppPresence(),
+                SystemClocks.monotonic,
+                dispatchers,
+            )
     }
 
     private val message = ByteArray(16) { 2 }
@@ -202,7 +280,8 @@ class NotStoredTest {
     /** By name, what a screen asks for and waits. */
     private suspend fun App.calls(): Map<String, suspend () -> Any?> {
         val chat = withAMessage()
-        val untouched = ChatId(daos.chats.ensurePrivateChat(PeerId(8).value.toBytes(), 1)) // opening writes the first time only
+        val untouched =
+            ChatId(daos.chats.ensurePrivateChat(PeerId(8).value.toBytes(), 1)) // opening writes the first time only
         val notes = saved.chat()
         chats.sendText(notes, "a", null)
         val note = history.messagesOf(notes).single().key
@@ -277,24 +356,27 @@ class NotStoredTest {
     fun aReadTheDatabaseRefusesFailsTheCallToo() = runTest {
         val app = App(this)
         val chat = app.withAMessage()
-        val calls = mapOf<String, suspend () -> Any?>(
-            "messageDetails" to { app.chats.messageDetails(chat, key) },
-            "markRead" to { app.history.markRead(chat, key) },
-            "setTyping" to { app.chats.setTyping(chat, true) },
-        )
+        val calls =
+            mapOf<String, suspend () -> Any?>(
+                "messageDetails" to { app.chats.messageDetails(chat, key) },
+                "markRead" to { app.history.markRead(chat, key) },
+                "setTyping" to { app.chats.setTyping(chat, true) },
+            )
         disk.fails = { "SELECT value FROM setting" in it }
         assertEquals(calls.mapValues { "NotStoredException" }, calls.outcomes())
         disk.fails = { it.trimStart().startsWith("SELECT") }
-        val more = calls + mapOf(
-            "messages" to { app.history.messages(chat, setOf(key)) },
-            "voiceContent" to { app.chats.voiceContent(chat, key) },
-            "openableFile" to { app.chats.openableFile(chat, key) },
-            "sendAgain" to { app.chats.sendAgain(chat, key) },
-            "draft" to { app.drafts.draft(chat) },
-            "place" to { app.drafts.place(chat) },
-            "prepare" to { app.identity.prepare() },
-            "usage" to { app.storage.usage() },
-        )
+        val more =
+            calls +
+                mapOf(
+                    "messages" to { app.history.messages(chat, setOf(key)) },
+                    "voiceContent" to { app.chats.voiceContent(chat, key) },
+                    "openableFile" to { app.chats.openableFile(chat, key) },
+                    "sendAgain" to { app.chats.sendAgain(chat, key) },
+                    "draft" to { app.drafts.draft(chat) },
+                    "place" to { app.drafts.place(chat) },
+                    "prepare" to { app.identity.prepare() },
+                    "usage" to { app.storage.usage() },
+                )
         assertEquals(more.mapValues { "NotStoredException" }, more.outcomes())
         // Only a clear says it itself: what went before the refusal is gone.
         assertEquals(ClearedContent(0, all = false), app.storage.clear(StoredKind.entries.toSet()))
@@ -308,7 +390,9 @@ class NotStoredTest {
         val app = App(this)
         val calls = app.calls()
         assertFailsWith<IllegalStateException> { stored { error("a mistake") } }
-        assertFailsWith<Exception> { app.settings.run { stored { throw Exception("[SQLITE_CONSTRAINT_UNIQUE] failed") } } }
+        assertFailsWith<Exception> {
+                app.settings.run { stored { throw Exception("[SQLITE_CONSTRAINT_UNIQUE] failed") } }
+            }
             .also { assertTrue(it !is NotStoredException) }
         assertFailsWith<IllegalStateException> { flow<Int> { error("a mistake") }.shown("read").first() }
 
@@ -348,37 +432,40 @@ class NotStoredTest {
         val chat = app.withAMessage()
         val notes = app.saved.chat()
         val area = app.live.chat()
-        val flows: Map<String, Flow<Any?>> = mapOf(
-            "chats" to app.chats.chats(),
-            "chat" to app.chats.chat(chat),
-            "messages" to app.history.history(chat, HistoryPlace.Newest).window,
-            "message" to app.history.message(chat, key),
-            "search" to app.history.search(chat, "a"),
-            "notes" to app.history.history(notes, HistoryPlace.Newest).window,
-            "Live entries" to app.history.history(area, HistoryPlace.Newest).window,
-            "drafts" to app.drafts.drafts,
-            "saved" to app.saved.summary,
-            "outbox" to app.outbox.items,
-            "peer" to app.peers.peer(alex),
-            "peers" to app.peers.peers(setOf(alex)),
-            "people" to app.people.people,
-            "blocked" to app.blocks.blocked,
-            "theme" to app.settings.theme,
-            "readReceipts" to app.settings.readReceipts,
-            "typingIndicator" to app.settings.typingIndicator,
-            "liveHistory" to app.settings.liveHistory,
-            "meshOn" to app.settings.meshOn,
-            "keeping" to app.storage.keeping,
-            "fileDownloads" to app.storage.fileDownloads,
-            "notify" to app.notifications.messages,
-            "lock screen" to app.notifications.textOnLockScreen,
-            "appearance" to app.appearance.appearance,
-        )
+        val flows: Map<String, Flow<Any?>> =
+            mapOf(
+                "chats" to app.chats.chats(),
+                "chat" to app.chats.chat(chat),
+                "messages" to app.history.history(chat, HistoryPlace.Newest).window,
+                "message" to app.history.message(chat, key),
+                "search" to app.history.search(chat, "a"),
+                "notes" to app.history.history(notes, HistoryPlace.Newest).window,
+                "Live entries" to app.history.history(area, HistoryPlace.Newest).window,
+                "drafts" to app.drafts.drafts,
+                "saved" to app.saved.summary,
+                "outbox" to app.outbox.items,
+                "peer" to app.peers.peer(alex),
+                "peers" to app.peers.peers(setOf(alex)),
+                "people" to app.people.people,
+                "blocked" to app.blocks.blocked,
+                "theme" to app.settings.theme,
+                "readReceipts" to app.settings.readReceipts,
+                "typingIndicator" to app.settings.typingIndicator,
+                "liveHistory" to app.settings.liveHistory,
+                "meshOn" to app.settings.meshOn,
+                "keeping" to app.storage.keeping,
+                "fileDownloads" to app.storage.fileDownloads,
+                "notify" to app.notifications.messages,
+                "lock screen" to app.notifications.textOnLockScreen,
+                "appearance" to app.appearance.appearance,
+            )
         val seen = mutableMapOf<String, Int>()
         val thrown = mutableListOf<String>()
         disk.fails = { it.trimStart().startsWith("SELECT") }
         flows.forEach { (name, flow) ->
-            backgroundScope.launch(CoroutineExceptionHandler { _, e -> thrown += "$name: $e" }) { flow.collect { seen[name] = (seen[name] ?: 0) + 1 } }
+            backgroundScope.launch(CoroutineExceptionHandler { _, e -> thrown += "$name: $e" }) {
+                flow.collect { seen[name] = (seen[name] ?: 0) + 1 }
+            }
         }
         advanceTimeBy(5_000)
         assertEquals(emptyMap(), seen)
@@ -389,7 +476,10 @@ class NotStoredTest {
         // Shown already, then a write whose read again fails.
         disk.fails = { "media_arrived" in it }
         val before = seen.toMap()
-        app.daos.messages.insertIncoming(NewIncoming(ByteArray(16) { 3 }, chat.value, alex.value.toBytes(), 2, 11, 11, "b", 0)) { 11 }
+        app.daos.messages
+            .insertIncoming(NewIncoming(ByteArray(16) { 3 }, chat.value, alex.value.toBytes(), 2, 11, 11, "b", 0)) {
+                11
+            }
             .let { assertTrue(it) }
         advanceTimeBy(500)
         disk.works()

@@ -28,9 +28,13 @@ internal class GrantMicrophoneAccess(
         return grants.request(AppGrant.MICROPHONE).toPermission()
     }
 
-    private fun GrantStatus.toPermission(): MicrophonePermission = when (this) {
-        GrantStatus.GRANTED -> MicrophonePermission.Granted
-        GrantStatus.NOT_DETERMINED, GrantStatus.BUSY -> MicrophonePermission.NotAsked
-        GrantStatus.DENIED, GrantStatus.DENIED_ALWAYS, GrantStatus.PARTIAL_GRANTED -> MicrophonePermission.Denied
-    }
+    private fun GrantStatus.toPermission(): MicrophonePermission =
+        when (this) {
+            GrantStatus.GRANTED -> MicrophonePermission.Granted
+            GrantStatus.NOT_DETERMINED,
+            GrantStatus.BUSY -> MicrophonePermission.NotAsked
+            GrantStatus.DENIED,
+            GrantStatus.DENIED_ALWAYS,
+            GrantStatus.PARTIAL_GRANTED -> MicrophonePermission.Denied
+        }
 }

@@ -28,28 +28,32 @@ internal class WipeEraser(private val marker: WipeMarker, private val steps: Wip
         return failed
     }
 
-    private suspend fun finishes(step: WipeStep): Boolean = try {
-        run(step)
-        true
-    } catch (e: Throwable) {
-        // The end of the wipe's own coroutine, and only that. A sealed database and a time limit throw a cancellation
-        // too, and an Error (no memory, a library that does not load) would come back at every launch and keep the rest
-        // for ever.
-        currentCoroutineContext().ensureActive()
-        // The step's name only: wipe_failures{step} (architecture §9). Never what it was erasing.
-        Log.w(TAG, "wipe step failed: ${step.name} (${e::class.simpleName})")
-        false
-    }
+    private suspend fun finishes(step: WipeStep): Boolean =
+        try {
+            run(step)
+            true
+        } catch (e: Throwable) {
+            // The end of the wipe's own coroutine, and only that. A sealed database and a time limit throw a
+            // cancellation
+            // too, and an Error (no memory, a library that does not load) would come back at every launch and keep the
+            // rest
+            // for ever.
+            currentCoroutineContext().ensureActive()
+            // The step's name only: wipe_failures{step} (architecture §9). Never what it was erasing.
+            Log.w(TAG, "wipe step failed: ${step.name} (${e::class.simpleName})")
+            false
+        }
 
-    private suspend fun run(step: WipeStep) = when (step) {
-        WipeStep.Marker -> mark()
-        WipeStep.StopRuntime -> steps.stopRuntime()
-        WipeStep.Keys -> steps.eraseKeys()
-        WipeStep.Database -> steps.eraseDatabase()
-        WipeStep.Files -> steps.eraseFiles()
-        WipeStep.SystemTraces -> steps.clearSystemTraces()
-        WipeStep.Finish -> marker.delete()
-    }
+    private suspend fun run(step: WipeStep) =
+        when (step) {
+            WipeStep.Marker -> mark()
+            WipeStep.StopRuntime -> steps.stopRuntime()
+            WipeStep.Keys -> steps.eraseKeys()
+            WipeStep.Database -> steps.eraseDatabase()
+            WipeStep.Files -> steps.eraseFiles()
+            WipeStep.SystemTraces -> steps.clearSystemTraces()
+            WipeStep.Finish -> marker.delete()
+        }
 
     /**
      * A wipe that is done again has its marker. It is written anew, but a disk that refuses that does not stop what has

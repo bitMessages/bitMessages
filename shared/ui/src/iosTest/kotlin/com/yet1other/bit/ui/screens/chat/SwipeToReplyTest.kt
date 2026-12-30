@@ -40,11 +40,11 @@ import com.yet1other.bit.resources.AppTheme
 import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.chat_action_reply
 import com.yet1other.bit.ui.screens.chat.component.MessageRow
-import kotlinx.coroutines.runBlocking
-import org.jetbrains.compose.resources.getString
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.coroutines.runBlocking
+import org.jetbrains.compose.resources.getString
 
 /** B6: a swipe to the left replies, whatever the reading direction, and a swipe to the right stays free. */
 @OptIn(ExperimentalTestApi::class)
@@ -58,11 +58,12 @@ class SwipeToReplyTest {
     private var backs = 0
 
     private fun ComposeUiTest.show(direction: LayoutDirection, mine: Boolean, author: Author? = null) {
-        val haptics = object : HapticFeedback {
-            override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
-                ticks += hapticFeedbackType
+        val haptics =
+            object : HapticFeedback {
+                override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
+                    ticks += hapticFeedbackType
+                }
             }
-        }
         val back = BackDispatcher().apply { register(BackCallback { backs++ }) }
         setContent {
             AppTheme(darkTheme = false, reduceMotion = true) {
@@ -71,10 +72,26 @@ class SwipeToReplyTest {
                     LocalLayoutDirection provides direction,
                     LocalHapticFeedback provides haptics,
                 ) {
-                    PredictiveBackGestureOverlay(back, backIcon = null, endEdgeEnabled = false, modifier = Modifier.requiredSize(360.dp, 200.dp)) {
-                        Box(Modifier.draggable(rememberDraggableState { parentMoved += it }, Orientation.Horizontal).testTag("row")) {
+                    PredictiveBackGestureOverlay(
+                        back,
+                        backIcon = null,
+                        endEdgeEnabled = false,
+                        modifier = Modifier.requiredSize(360.dp, 200.dp),
+                    ) {
+                        Box(
+                            Modifier.draggable(rememberDraggableState { parentMoved += it }, Orientation.Horizontal)
+                                .testTag("row"),
+                        ) {
                             MessageRow(
-                                message = Item.Message(MessageKey("m"), mine, Body.Text("Water at the gate"), "14:02", status = null, author = author),
+                                message =
+                                    Item.Message(
+                                        MessageKey("m"),
+                                        mine,
+                                        Body.Text("Water at the gate"),
+                                        "14:02",
+                                        status = null,
+                                        author = author,
+                                    ),
                                 peerName = "Sam",
                                 canReply = true,
                                 selecting = false,
@@ -95,7 +112,9 @@ class SwipeToReplyTest {
     }
 
     private fun ComposeUiTest.drag(fromX: Float, by: Float) {
-        onNodeWithTag("row").performTouchInput { swipe(Offset(fromX, centerY), Offset(fromX + by, centerY), durationMillis = 200) }
+        onNodeWithTag("row").performTouchInput {
+            swipe(Offset(fromX, centerY), Offset(fromX + by, centerY), durationMillis = 200)
+        }
         waitForIdle()
     }
 
@@ -118,17 +137,13 @@ class SwipeToReplyTest {
         assertEquals(0, backs)
     }
 
-    @Test
-    fun aPeersMessage() = check(LayoutDirection.Ltr, mine = false)
+    @Test fun aPeersMessage() = check(LayoutDirection.Ltr, mine = false)
 
-    @Test
-    fun yourMessage() = check(LayoutDirection.Ltr, mine = true)
+    @Test fun yourMessage() = check(LayoutDirection.Ltr, mine = true)
 
-    @Test
-    fun withTheAvatarBesideTheBubble() = check(LayoutDirection.Ltr, mine = false, author = AUTHOR)
+    @Test fun withTheAvatarBesideTheBubble() = check(LayoutDirection.Ltr, mine = false, author = AUTHOR)
 
-    @Test
-    fun rightToLeftIsAlsoToTheLeft() = check(LayoutDirection.Rtl, mine = false, author = AUTHOR)
+    @Test fun rightToLeftIsAlsoToTheLeft() = check(LayoutDirection.Rtl, mine = false, author = AUTHOR)
 
     @Test
     fun aSwipeThatComesBackDoesNotReply() = runComposeUiTest {
@@ -147,10 +162,11 @@ class SwipeToReplyTest {
     /** The two meet only in a right-to-left language, whose back gesture starts at the right edge: there back wins. */
     @Test
     fun atTheEdgeTheBackGestureWins() {
-        for ((direction, from, by) in listOf(
-            Triple(LayoutDirection.Ltr, 4f, 200f),
-            Triple(LayoutDirection.Rtl, 356f, -200f),
-        )) runComposeUiTest {
+        for ((direction, from, by) in
+            listOf(
+                Triple(LayoutDirection.Ltr, 4f, 200f),
+                Triple(LayoutDirection.Rtl, 356f, -200f),
+            )) runComposeUiTest {
             backs = 0
             show(direction, mine = false)
             onRoot().performTouchInput { swipe(Offset(from, 30f), Offset(from + by, 30f), durationMillis = 200) }

@@ -29,11 +29,12 @@ internal class DefaultAppearanceComponent(
 
     override val model: Value<AppearanceComponent.Model> = store.asValue().map { it.toModel() }
 
-    override val notSaved: Flow<Unit> = store.labels.map { label ->
-        when (label) {
-            AppearanceStore.Label.NotSaved -> Unit
+    override val notSaved: Flow<Unit> =
+        store.labels.map { label ->
+            when (label) {
+                AppearanceStore.Label.NotSaved -> Unit
+            }
         }
-    }
 
     override fun onThemeSelected(mode: ThemeMode) = store.accept(Intent.SelectTheme(mode))
 

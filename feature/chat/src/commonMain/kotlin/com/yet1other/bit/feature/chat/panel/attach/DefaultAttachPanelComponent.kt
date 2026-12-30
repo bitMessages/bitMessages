@@ -25,6 +25,9 @@ internal class DefaultAttachPanelComponent(
 
 @Inject
 internal class DefaultAttachPanelComponentFactory : AttachPanelComponent.Factory {
-    override fun invoke(componentContext: ComponentContext, items: List<Item>, onClosed: () -> Unit): AttachPanelComponent =
-        DefaultAttachPanelComponent(componentContext, items, onClosed)
+    override fun invoke(
+        componentContext: ComponentContext,
+        items: List<Item>,
+        onClosed: () -> Unit,
+    ): AttachPanelComponent = DefaultAttachPanelComponent(componentContext, items, onClosed)
 }

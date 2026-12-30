@@ -15,11 +15,12 @@ class DrawableXmlTest {
 
     @Test
     fun everyXmlDrawableIsAWellFormedVector() {
-        val files = File(RESOURCES_PATH)
-            .listFiles { dir -> dir.isDirectory && (dir.name == "drawable" || dir.name.startsWith("drawable-")) }
-            .orEmpty()
-            .flatMap { dir -> dir.walk().filter { it.isFile && it.extension == "xml" } }
-            .sorted()
+        val files =
+            File(RESOURCES_PATH)
+                .listFiles { dir -> dir.isDirectory && (dir.name == "drawable" || dir.name.startsWith("drawable-")) }
+                .orEmpty()
+                .flatMap { dir -> dir.walk().filter { it.isFile && it.extension == "xml" } }
+                .sorted()
         assertTrue(files.isNotEmpty(), "no XML drawables found in ${File(RESOURCES_PATH).absolutePath}")
 
         val bad = files.mapNotNull { file ->
@@ -29,18 +30,19 @@ class DrawableXmlTest {
     }
 
     /** What is wrong with [file], or null. */
-    private fun problem(file: File): String? = try {
-        val root = parsers.newDocumentBuilder().parse(file).documentElement
-        val text = root.textContent.trim()
-        when {
-            root.tagName != "vector" -> "the root is <${root.tagName}>, not <vector>"
-            // A ">" too early: the attributes after it become text and do nothing.
-            text.isNotEmpty() -> "text outside a tag: $text"
-            else -> null
+    private fun problem(file: File): String? =
+        try {
+            val root = parsers.newDocumentBuilder().parse(file).documentElement
+            val text = root.textContent.trim()
+            when {
+                root.tagName != "vector" -> "the root is <${root.tagName}>, not <vector>"
+                // A ">" too early: the attributes after it become text and do nothing.
+                text.isNotEmpty() -> "text outside a tag: $text"
+                else -> null
+            }
+        } catch (e: SAXException) {
+            e.toString()
         }
-    } catch (e: SAXException) {
-        e.toString()
-    }
 
     private companion object {
         /** The tests run in core/resources. */

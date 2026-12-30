@@ -21,17 +21,29 @@ class MessageInfoSheetTest {
 
     /** A full group has 49 others: only those on screen are drawn, and the last one can be reached. */
     @Test
-    fun aFullGroupIsDrawnAsItIsScrolled() = runSkikoComposeUiTest(size = Size(400f, 600f)) {
-        val receipts = (1..49).map {
-            MessageInfoComponent.Receipt(PeerId(it.toLong()), PeerName("Sam$it.", "7C41"), Avatar.Letter(color = 1), verified = false, delivered = it % 2 == 0)
-        }
-        setContent { AppTheme(darkTheme = false) { MessageInfoBody(PreviewMessageInfoComponent.SAMPLE.copy(receipts = receipts)) } }
+    fun aFullGroupIsDrawnAsItIsScrolled() =
+        runSkikoComposeUiTest(size = Size(400f, 600f)) {
+            val receipts =
+                (1..49).map {
+                    MessageInfoComponent.Receipt(
+                        PeerId(it.toLong()),
+                        PeerName("Sam$it.", "7C41"),
+                        Avatar.Letter(color = 1),
+                        verified = false,
+                        delivered = it % 2 == 0,
+                    )
+                }
+            setContent {
+                AppTheme(darkTheme = false) {
+                    MessageInfoBody(PreviewMessageInfoComponent.SAMPLE.copy(receipts = receipts))
+                }
+            }
 
-        val people = hasContentDescription("Sam", substring = true)
-        assertTrue(onAllNodes(people).fetchSemanticsNodes().size < 20)
-        val last = hasContentDescription("Sam48.", substring = true)
-        assertEquals(0, onAllNodes(last).fetchSemanticsNodes().size)
-        onNode(hasScrollToNodeAction()).performScrollToNode(last)
-        assertEquals(1, onAllNodes(last).fetchSemanticsNodes().size)
-    }
+            val people = hasContentDescription("Sam", substring = true)
+            assertTrue(onAllNodes(people).fetchSemanticsNodes().size < 20)
+            val last = hasContentDescription("Sam48.", substring = true)
+            assertEquals(0, onAllNodes(last).fetchSemanticsNodes().size)
+            onNode(hasScrollToNodeAction()).performScrollToNode(last)
+            assertEquals(1, onAllNodes(last).fetchSemanticsNodes().size)
+        }
 }

@@ -1,16 +1,16 @@
 package com.yet1other.bit.transport.link
 
-import com.yet1other.bit.transport.SendResult
-import com.yet1other.bit.transport.LinkId
-import com.yet1other.bit.transport.AnnounceRequest
-import com.yet1other.bit.transport.BulkSendResult
+import com.yet1other.bit.common.bytes.Decoded
 import com.yet1other.bit.common.state.MonotonicClock
 import com.yet1other.bit.common.state.RandomBytes
-import com.yet1other.bit.common.bytes.Decoded
+import com.yet1other.bit.transport.AnnounceRequest
+import com.yet1other.bit.transport.BulkSendResult
 import com.yet1other.bit.transport.Channel
 import com.yet1other.bit.transport.InboundFrame
-import com.yet1other.bit.transport.TrafficClass
+import com.yet1other.bit.transport.LinkId
 import com.yet1other.bit.transport.PeerId
+import com.yet1other.bit.transport.SendResult
+import com.yet1other.bit.transport.TrafficClass
 import com.yet1other.bit.transport.frame.CloseReason
 import com.yet1other.bit.transport.frame.ControlFrame
 import com.yet1other.bit.transport.frame.SegmentReassembler
@@ -19,7 +19,14 @@ import com.yet1other.bit.transport.radio.BleRadio
 import com.yet1other.bit.transport.radio.RadioDeviceRef
 import com.yet1other.bit.transport.radio.RadioEvent
 import com.yet1other.bit.transport.radio.WriteResult
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.channels.Channel as KChannel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -30,17 +37,10 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNotEquals
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
-import kotlinx.coroutines.channels.Channel as KChannel
 
 /**
- * The link manager's reader (one per radio ref) over a radio the test scripts frame by frame. Its `disconnect`
- * does nothing, so a reader lives on until the test sends the radio's `Disconnected`.
+ * The link manager's reader (one per radio ref) over a radio the test scripts frame by frame. Its `disconnect` does
+ * nothing, so a reader lives on until the test sends the radio's `Disconnected`.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class LinkReaderTest {
@@ -51,11 +51,17 @@ class LinkReaderTest {
     private class ScriptedRadio : BleRadio {
         val channel = KChannel<RadioEvent>(KChannel.UNLIMITED)
         override val events: Flow<RadioEvent> = channel.receiveAsFlow()
+
         override fun startScan() = Unit
+
         override fun stopScan() = Unit
+
         override fun startAdvertising() = Unit
+
         override fun stopAdvertising() = Unit
+
         override fun connect(ref: RadioDeviceRef.Remote) = Unit
+
         override fun disconnect(ref: RadioDeviceRef) = Unit
 
         /** Our writes, per ref, in order. Writes to a ref in [blocked] wait until it leaves the set. */
@@ -75,7 +81,14 @@ class LinkReaderTest {
 
         val radio = ScriptedRadio()
         private val seq = HashMap<RadioDeviceRef, Int>()
-        val links = DefaultLinkManager(SELF, radio, test.backgroundScope, MonotonicClock { test.currentTime }, RandomBytes { ByteArray(it) { 0x40 } })
+        val links =
+            DefaultLinkManager(
+                SELF,
+                radio,
+                test.backgroundScope,
+                MonotonicClock { test.currentTime },
+                RandomBytes { ByteArray(it) { 0x40 } },
+            )
         val inbound = ArrayList<InboundFrame>()
 
         init {
@@ -94,17 +107,23 @@ class LinkReaderTest {
         /** One frame of the neighbor on [ref], in segments of [maxSegment] bytes, numbered on from its last frame. */
         fun split(ref: RadioDeviceRef, frame: Pair<Channel, ByteArray>, maxSegment: Int): List<ByteArray> {
             val start = seq[ref] ?: 0
-            return Segments.split(frame.first, frame.second, maxSegment, start).also { seq[ref] = (start + it.size) and 0x3F }
+            return Segments.split(frame.first, frame.second, maxSegment, start).also {
+                seq[ref] = (start + it.size) and 0x3F
+            }
         }
 
         /** The neighbor's frames on [ref], back to back, at [timeMs]. */
-        fun frames(timeMs: Long, ref: RadioDeviceRef, vararg frames: Pair<Channel, ByteArray>) = on(
-            timeMs,
-            *frames.flatMap { (channel, bytes) ->
-                val start = seq[ref] ?: 0
-                Segments.split(channel, bytes, 100, start).also { seq[ref] = (start + it.size) and 0x3F }
-            }.map { RadioEvent.SegmentReceived(ref, it) }.toTypedArray(),
-        )
+        fun frames(timeMs: Long, ref: RadioDeviceRef, vararg frames: Pair<Channel, ByteArray>) =
+            on(
+                timeMs,
+                *frames
+                    .flatMap { (channel, bytes) ->
+                        val start = seq[ref] ?: 0
+                        Segments.split(channel, bytes, 100, start).also { seq[ref] = (start + it.size) and 0x3F }
+                    }
+                    .map { RadioEvent.SegmentReceived(ref, it) }
+                    .toTypedArray(),
+            )
 
         fun phase(ref: RadioDeviceRef) = links.state.value.linkFor(ref)?.phase
 
@@ -113,25 +132,32 @@ class LinkReaderTest {
         /** The frames we wrote to [ref], by kind: "hello", "keepalive", "close", "ack", "mesh". */
         fun sent(ref: RadioDeviceRef): List<String> {
             val reassembler = SegmentReassembler()
-            return radio.written[ref].orEmpty().mapNotNull { reassembler.add(it) }.map { frame ->
-                if (frame.channel != Channel.Control) {
-                    frame.channel.name.lowercase()
-                } else {
-                    when ((ControlFrame.decode(frame.bytes) as Decoded.Ok).value) {
-                        is ControlFrame.Hello -> "hello"
-                        ControlFrame.KeepAlive -> "keepalive"
-                        is ControlFrame.Close -> "close"
-                        is ControlFrame.Ack -> "ack"
-                        is ControlFrame.AnnounceRequest -> "announce request"
-                        is ControlFrame.Credit -> "credit ${(ControlFrame.decode(frame.bytes) as Decoded.Ok).value.let { (it as ControlFrame.Credit).totalBytes }}"
+            return radio.written[ref]
+                .orEmpty()
+                .mapNotNull { reassembler.add(it) }
+                .map { frame ->
+                    if (frame.channel != Channel.Control) {
+                        frame.channel.name.lowercase()
+                    } else {
+                        when ((ControlFrame.decode(frame.bytes) as Decoded.Ok).value) {
+                            is ControlFrame.Hello -> "hello"
+                            ControlFrame.KeepAlive -> "keepalive"
+                            is ControlFrame.Close -> "close"
+                            is ControlFrame.Ack -> "ack"
+                            is ControlFrame.AnnounceRequest -> "announce request"
+                            is ControlFrame.Credit ->
+                                "credit ${(ControlFrame.decode(frame.bytes) as Decoded.Ok).value.let { (it as ControlFrame.Credit).totalBytes }}"
+                        }
                     }
                 }
-            }
         }
     }
 
     private fun hello(nonce: Int) =
-        Channel.Control to ControlFrame.encode(ControlFrame.Hello(1, 1, NEIGHBOR, ByteArray(ControlFrame.NONCE_SIZE) { nonce.toByte() }, 0, 2048))
+        Channel.Control to
+            ControlFrame.encode(
+                ControlFrame.Hello(1, 1, NEIGHBOR, ByteArray(ControlFrame.NONCE_SIZE) { nonce.toByte() }, 0, 2048),
+            )
 
     private fun mesh() = Channel.Mesh to ByteArray(40) { 7 }
 
@@ -178,12 +204,23 @@ class LinkReaderTest {
         val unexpected = phone.links.state.value.unexpectedEvents
 
         // Its mesh frames and its LINK_CLOSE were already on the way.
-        phone.frames(1_200, session, mesh(), mesh(), mesh(), Channel.Control to ControlFrame.encode(ControlFrame.Close(CloseReason.Duplicate)))
+        phone.frames(
+            1_200,
+            session,
+            mesh(),
+            mesh(),
+            mesh(),
+            Channel.Control to ControlFrame.encode(ControlFrame.Close(CloseReason.Duplicate)),
+        )
         phone.on(2_200)
 
         // The LINK_CLOSE reaches the link machine (a close for a link already gone counts as unexpected). Before,
         // each mesh frame waited 5 s for a Ready that never came, so the LINK_CLOSE came 15 s late.
-        assertEquals(unexpected + 1, phone.links.state.value.unexpectedEvents, "the LINK_CLOSE did not reach the link machine in 1 s")
+        assertEquals(
+            unexpected + 1,
+            phone.links.state.value.unexpectedEvents,
+            "the LINK_CLOSE did not reach the link machine in 1 s",
+        )
         assertEquals(LinkPhase.Ready, phone.phase(remote))
     }
 
@@ -210,7 +247,11 @@ class LinkReaderTest {
         assertEquals(LinkPhase.Ready, phone.phase(session))
         phone.links.send(phone.link(session)!!, Channel.Mesh, ByteArray(30), TrafficClass.Directed)
         phone.on(2_100)
-        assertEquals(listOf("hello", "keepalive", "mesh", "hello", "keepalive", "mesh"), phone.sent(session), "reopen path")
+        assertEquals(
+            listOf("hello", "keepalive", "mesh", "hello", "keepalive", "mesh"),
+            phone.sent(session),
+            "reopen path",
+        )
     }
 
     @Test
@@ -244,7 +285,11 @@ class LinkReaderTest {
 
         phone.frames(2_000, session, hello(2), Channel.Control to ControlFrame.encode(ControlFrame.Ack(1, listOf(42L))))
 
-        assertEquals(LinkPhase.Ready, phone.phase(session), "a hop ack (it bypasses the link machine) did not count as proof")
+        assertEquals(
+            LinkPhase.Ready,
+            phone.phase(session),
+            "a hop ack (it bypasses the link machine) did not count as proof",
+        )
     }
 
     // --- ADR-033 §6-7: ANNOUNCE_REQUEST -----------------------------------------------------------------------
@@ -268,7 +313,12 @@ class LinkReaderTest {
 
         // Behind a reopening HELLO the link is not Ready yet when the request is read: the request is proof (as a
         // hop ack is) but is not surfaced; the asker's held message times out or a later request is answered.
-        phone.frames(2_000, session, hello(2), Channel.Control to ControlFrame.encode(ControlFrame.AnnounceRequest(SELF)))
+        phone.frames(
+            2_000,
+            session,
+            hello(2),
+            Channel.Control to ControlFrame.encode(ControlFrame.AnnounceRequest(SELF)),
+        )
 
         assertEquals(LinkPhase.Ready, phone.phase(session), "an announce request did not count as proof")
     }
@@ -326,7 +376,11 @@ class LinkReaderTest {
 
         // The HELLO on a Closing link counts as unexpected: it reached the link machine, the LINK_CLOSE before it too.
         assertEquals(LinkPhase.Closing, phone.phase(session), "the link left Closing")
-        assertEquals(unexpected + 1, phone.links.state.value.unexpectedEvents, "the frames behind the mesh frames did not reach the link machine in 1 s")
+        assertEquals(
+            unexpected + 1,
+            phone.links.state.value.unexpectedEvents,
+            "the frames behind the mesh frames did not reach the link machine in 1 s",
+        )
     }
 
     // --- ADR-031, B2: LINK_HELLO does not count for the silence window ---------------------------------------
@@ -349,7 +403,10 @@ class LinkReaderTest {
     fun helloOnlyTrafficDoesNotPutOffTheCloseOfALinkThatAwaitsAHopAck() = runTest {
         val phone = Phone(this)
         phone.readyPeripheral()
-        assertEquals(SendResult.Queued, phone.links.sendAwaitingHopAck(phone.link(session)!!, ByteArray(40), packetId = 9))
+        assertEquals(
+            SendResult.Queued,
+            phone.links.sendAwaitingHopAck(phone.link(session)!!, ByteArray(40), packetId = 9),
+        )
         for (at in 2_000L..11_000L step 3_000L) phone.frames(at, session, hello(1))
         phone.on(11_000)
         assertEquals(LinkPhase.Ready, phone.phase(session))
@@ -390,7 +447,9 @@ class LinkReaderTest {
         val segments = phone.split(session, Channel.Mesh to ByteArray(2_000) { 3 }, 100)
         assertEquals(21, segments.size)
 
-        segments.forEachIndexed { i, segment -> phone.on(2_000L + i * 2_500L, RadioEvent.SegmentReceived(session, segment)) }
+        segments.forEachIndexed { i, segment ->
+            phone.on(2_000L + i * 2_500L, RadioEvent.SegmentReceived(session, segment))
+        }
         phone.on(52_100)
 
         assertEquals(LinkPhase.Ready, phone.phase(session), "Silent while a long frame was arriving")
@@ -460,10 +519,11 @@ class LinkReaderTest {
 
     private fun credit(total: Long) = Channel.Control to ControlFrame.encode(ControlFrame.Credit(total))
 
-    private fun TestScope.bulkOf(phone: Phone) = ArrayList<InboundFrame>().also { got ->
-        backgroundScope.launch { phone.links.bulk.collect { got += it } }
-        runCurrent()
-    }
+    private fun TestScope.bulkOf(phone: Phone) =
+        ArrayList<InboundFrame>().also { got ->
+            backgroundScope.launch { phone.links.bulk.collect { got += it } }
+            runCurrent()
+        }
 
     @Test
     fun bulkFramesBeyondTheGrantAreDroppedAndCountedAndTheLinkStays() = runTest {

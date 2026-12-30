@@ -44,25 +44,24 @@ class VoiceRecorderComponentTest {
     private val outputs = mutableListOf<Output>()
     private val lifecycles = mutableListOf<LifecycleRegistry>()
 
-    @BeforeTest
-    fun setUp() = Dispatchers.setMain(StandardTestDispatcher(scheduler))
+    @BeforeTest fun setUp() = Dispatchers.setMain(StandardTestDispatcher(scheduler))
 
-    @AfterTest
-    fun tearDown() = Dispatchers.resetMain()
+    @AfterTest fun tearDown() = Dispatchers.resetMain()
 
     private fun recorder(handsFree: Boolean = false): VoiceRecorderComponent {
         val lifecycle = LifecycleRegistry().also { it.resume() }
         lifecycles += lifecycle
-        val component = DefaultVoiceRecorderComponent(
-            DefaultComponentContext(lifecycle),
-            recorder,
-            player,
-            joiner,
-            microphone,
-            drafts,
-            handsFree,
-            outputs::add,
-        )
+        val component =
+            DefaultVoiceRecorderComponent(
+                DefaultComponentContext(lifecycle),
+                recorder,
+                player,
+                joiner,
+                microphone,
+                drafts,
+                handsFree,
+                outputs::add,
+            )
         scheduler.runCurrent()
         return component
     }
@@ -73,7 +72,8 @@ class VoiceRecorderComponentTest {
         scheduler.runCurrent()
     }
 
-    private val VoiceRecorderComponent.now get() = model.value
+    private val VoiceRecorderComponent.now
+        get() = model.value
 
     @Test
     fun holding_turns_into_recording_after_200_ms() {
@@ -626,6 +626,7 @@ class VoiceRecorderComponentTest {
         var succeeds = true
         val joined = mutableListOf<List<String>>()
         var lastTarget: String? = null
+
         override suspend fun join(parts: List<String>, target: String): Boolean {
             joined += parts
             lastTarget = target

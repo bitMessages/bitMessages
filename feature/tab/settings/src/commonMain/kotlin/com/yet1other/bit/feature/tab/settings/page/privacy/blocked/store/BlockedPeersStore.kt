@@ -5,10 +5,12 @@ import com.yet1other.bit.domain.peer.BlockedPeer
 import com.yet1other.bit.domain.peer.Peer
 import com.yet1other.bit.domain.peer.PeerId
 
-internal interface BlockedPeersStore : Store<BlockedPeersStore.Intent, BlockedPeersStore.State, BlockedPeersStore.Label> {
+internal interface BlockedPeersStore :
+    Store<BlockedPeersStore.Intent, BlockedPeersStore.State, BlockedPeersStore.Label> {
 
     sealed interface Intent {
         data class Unblock(val peer: PeerId) : Intent
+
         data class BlockAgain(val peer: PeerId) : Intent
     }
 
@@ -17,6 +19,7 @@ internal interface BlockedPeersStore : Store<BlockedPeersStore.Intent, BlockedPe
 
     sealed interface Label {
         data class Unblocked(val peer: Peer) : Label
+
         data object NotSaved : Label
     }
 

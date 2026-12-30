@@ -4,6 +4,7 @@ import com.yet1other.bit.transport.radio.BleRadio
 import com.yet1other.bit.transport.radio.RadioDeviceRef
 import com.yet1other.bit.transport.radio.RadioEvent
 import com.yet1other.bit.transport.radio.WriteResult
+import kotlin.concurrent.Volatile
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -15,17 +16,16 @@ import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlin.concurrent.Volatile
 
 /**
  * The one platform radio, handed to the graph as a generation that the emergency wipe can switch off (step 1 of
  * architecture §6.6). The stop of the mesh cannot do that: it closes links in turn and does not say when the radio is
  * silent, so it only comes after ([MeshSwitch]).
  *
- * [fence] stops scanning and advertising, disconnects every link of the current generation, and from then on drops
- * its commands and events, so the runtime of the wiped identity can neither send nor receive. On iOS, [next] makes
- * a new generation for the graph built after the wipe; the platform radio's events are collected once (Blue Falcon's
- * flow allows one collector) and go to the current generation only.
+ * [fence] stops scanning and advertising, disconnects every link of the current generation, and from then on drops its
+ * commands and events, so the runtime of the wiped identity can neither send nor receive. On iOS, [next] makes a new
+ * generation for the graph built after the wipe; the platform radio's events are collected once (Blue Falcon's flow
+ * allows one collector) and go to the current generation only.
  *
  * The platform radio is made on first use, as before: a launch over a newer database never makes one.
  */
@@ -49,8 +49,7 @@ internal class RadioSwitch(create: () -> BleRadio, private val scope: CoroutineS
     }
 
     private inner class Generation : BleRadio {
-        @Volatile
-        private var fenced = false
+        @Volatile private var fenced = false
         private val inbox = Channel<RadioEvent>(Channel.UNLIMITED)
 
         /** Links this generation opened or accepted and has not seen close: the ones a fence disconnects. */
@@ -64,11 +63,12 @@ internal class RadioSwitch(create: () -> BleRadio, private val scope: CoroutineS
 
         fun deliver(event: RadioEvent) {
             if (fenced) return
-            val opened = when (event) {
-                is RadioEvent.CentralConnected -> event.ref
-                is RadioEvent.PeripheralReady -> event.ref
-                else -> null
-            }
+            val opened =
+                when (event) {
+                    is RadioEvent.CentralConnected -> event.ref
+                    is RadioEvent.PeripheralReady -> event.ref
+                    else -> null
+                }
             when {
                 opened != null -> links.update { it + opened }
                 event is RadioEvent.Disconnected -> links.update { it - event.ref }
@@ -91,9 +91,9 @@ internal class RadioSwitch(create: () -> BleRadio, private val scope: CoroutineS
         }
 
         /**
-         * Runs [act] unless the generation is fenced, then [undo] if the fence came while [act] ran (another thread
-         * can fence between the check and the act): a scan, an advert or a link that a racing command started does
-         * not outlive the fence (review of PR 13, finding 2).
+         * Runs [act] unless the generation is fenced, then [undo] if the fence came while [act] ran (another thread can
+         * fence between the check and the act): a scan, an advert or a link that a racing command started does not
+         * outlive the fence (review of PR 13, finding 2).
          */
         private inline fun command(act: BleRadio.() -> Unit, undo: BleRadio.() -> Unit = {}) {
             if (fenced) return
@@ -103,8 +103,11 @@ internal class RadioSwitch(create: () -> BleRadio, private val scope: CoroutineS
         }
 
         override fun startScan() = command(act = { startScan() }, undo = { stopScan() })
+
         override fun stopScan() = command(act = { stopScan() })
+
         override fun startAdvertising() = command(act = { startAdvertising() }, undo = { stopAdvertising() })
+
         override fun stopAdvertising() = command(act = { stopAdvertising() })
 
         override fun connect(ref: RadioDeviceRef.Remote) {

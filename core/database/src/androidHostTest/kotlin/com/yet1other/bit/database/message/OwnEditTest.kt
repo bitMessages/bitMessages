@@ -7,18 +7,21 @@ import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.chat.DefaultChatDao
 import com.yet1other.bit.database.foreignKeysOn
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.runTest
 
 /** ADR-048 §3: when an own text changes only here, when its peer is told, and what closes the event. */
 class OwnEditTest {
-    private val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY, foreignKeysOn()).also { AppDatabase.Schema.synchronous().create(it) }
+    private val driver =
+        JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY, foreignKeysOn()).also {
+            AppDatabase.Schema.synchronous().create(it)
+        }
     private val database = AppDatabase(driver)
     private val peer = ByteArray(8) { 7 }
 
@@ -27,23 +30,41 @@ class OwnEditTest {
     private fun edits(block: suspend Fixture.() -> Unit) = runTest {
         val dispatchers = AppDispatchers(io = StandardTestDispatcher(testScheduler))
         val chats = DefaultChatDao(database, dispatchers)
-        Fixture(DefaultMessageDao(database, dispatchers), chats.ensurePrivateChat(peer, 1), chats.ensurePrivateChat(ByteArray(8) { 8 }, 1)).block()
+        Fixture(
+                DefaultMessageDao(database, dispatchers),
+                chats.ensurePrivateChat(peer, 1),
+                chats.ensurePrivateChat(ByteArray(8) { 8 }, 1),
+            )
+            .block()
     }
 
     private fun id(n: Int) = ByteArray(16) { n.toByte() }
+
     private fun hex(n: Int) = "X'" + n.toString(16).padStart(2, '0').repeat(16) + "'"
 
-    private fun rows(sql: String): List<String?> = driver.executeQuery(null, sql, { cursor ->
-        QueryResult.Value(buildList { while (cursor.next().value) add(cursor.getString(0)) })
-    }, 0).value
+    private fun rows(sql: String): List<String?> =
+        driver
+            .executeQuery(
+                null,
+                sql,
+                { cursor ->
+                    QueryResult.Value(buildList { while (cursor.next().value) add(cursor.getString(0)) })
+                },
+                0,
+            )
+            .value
 
-    private fun entry(n: Int) = rows("SELECT state || ' ' || coalesce(nullif(hex(payload), ''), '-') FROM outbox WHERE message_id = ${hex(n)}").singleOrNull()
+    private fun entry(n: Int) =
+        rows("SELECT state || ' ' || coalesce(nullif(hex(payload), ''), '-') FROM outbox WHERE message_id = ${hex(n)}")
+            .singleOrNull()
 
     /** Body, edited_at, edit_version and the first byte of edit_event. */
-    private fun row(n: Int) = rows(
-        "SELECT body || ' ' || coalesce(edited_at, '-') || ' ' || coalesce(edit_version, '-') || ' ' || " +
-            "coalesce(nullif(substr(hex(edit_event), 1, 2), ''), '-') FROM private_message WHERE message_id = ${hex(n)}",
-    ).single()
+    private fun row(n: Int) =
+        rows(
+                "SELECT body || ' ' || coalesce(edited_at, '-') || ' ' || coalesce(edit_version, '-') || ' ' || " +
+                    "coalesce(nullif(substr(hex(edit_event), 1, 2), ''), '-') FROM private_message WHERE message_id = ${hex(n)}",
+            )
+            .single()
 
     private suspend fun Fixture.text(n: Int, expiresAtMs: Long = 1_000) =
         messages.insertOutgoing(NewOutgoing(id(n), chat, peer, "old", n.toLong(), expiresAtMs, MessageStatus.QUEUED))
@@ -55,13 +76,26 @@ class OwnEditTest {
     }
 
     /** The payload is the version, so [entry] shows it. */
-    private suspend fun Fixture.edit(n: Int, event: Int, text: String?, now: Long = 10, inChat: Long = chat, oldestMs: Long = 0, caption: String? = null) = messages.editOwn(
-        OwnEdit(inChat, id(n), text, id(event), now, expiresAtMs = 9_000, caption),
-        allowed = { it >= oldestMs },
-        nextVersion = { last -> maxOf(now, (last ?: 0) + 1) },
-    ) { version, _ -> byteArrayOf(version.toByte()) }
+    private suspend fun Fixture.edit(
+        n: Int,
+        event: Int,
+        text: String?,
+        now: Long = 10,
+        inChat: Long = chat,
+        oldestMs: Long = 0,
+        caption: String? = null,
+    ) =
+        messages.editOwn(
+            OwnEdit(inChat, id(n), text, id(event), now, expiresAtMs = 9_000, caption),
+            allowed = { it >= oldestMs },
+            nextVersion = { last -> maxOf(now, (last ?: 0) + 1) },
+        ) { version, _ ->
+            byteArrayOf(version.toByte())
+        }
 
-    private fun eventOf(result: OwnEditResult) = assertIs<OwnEditResult.Committed>(result).event?.eventId?.first()?.toInt()
+    private fun eventOf(result: OwnEditResult) =
+        assertIs<OwnEditResult.Committed>(result).event?.eventId?.first()?.toInt()
+
     private fun replacedBy(result: OwnEditResult) = assertIs<OwnEditResult.Committed>(result).replaced?.first()?.toInt()
 
     @Test
@@ -89,7 +123,11 @@ class OwnEditTest {
         assertEquals("new 10 10 51", row(1))
         assertEquals("WAITING 0A", entry(0x51))
         assertNull(messages.eventToSend(id(0x51)))
-        assertEquals(listOf(1), messages.openOutbox().map { it.message_id.first().toInt() }, "a restart does not send it either")
+        assertEquals(
+            listOf(1),
+            messages.openOutbox().map { it.message_id.first().toInt() },
+            "a restart does not send it either",
+        )
         assertEquals("new", messages.outgoingForSend(id(1))?.body, "the next attempt has the new text")
 
         messages.markInFlight(id(1))
@@ -121,7 +159,11 @@ class OwnEditTest {
 
         assertContentEquals(id(0x52), next.eventId)
         assertContentEquals(peer, next.recipient)
-        assertEquals(listOf("WAITING 0A", "PENDING 0A"), listOf(entry(0x51), entry(0x52)), "the first is not confirmed: the peer may not have it")
+        assertEquals(
+            listOf("WAITING 0A", "PENDING 0A"),
+            listOf(entry(0x51), entry(0x52)),
+            "the first is not confirmed: the peer may not have it",
+        )
         assertNull(messages.applyPeerRead(peer, id(2), 7).edit, "once")
         assertNull(messages.markDelivered(id(2), 8), "nor by its ack")
         assertNotNull(messages.markDelivered(id(1), 8))
@@ -170,7 +212,10 @@ class OwnEditTest {
         assertNull(entry(0x51))
     }
 
-    /** The peer may hold the text of a try before the failure, so Send again and its ack do not make the event superfluous. */
+    /**
+     * The peer may hold the text of a try before the failure, so Send again and its ack do not make the event
+     * superfluous.
+     */
     @Test
     fun aFailedTextKeepsItsWaitingEditThroughSendAgain() = edits {
         text(1)
@@ -210,12 +255,18 @@ class OwnEditTest {
         assertEquals("new", messages.outgoingForSend(id(1))?.body)
     }
 
-    private suspend fun Fixture.sendAgain(n: Int) = assertIs<SentAgain.Waits>(
-        messages.sendAgain(
-            chat, id(n), expiresAtMs = 5_000, allowed = { true }, status = { MessageStatus.QUEUED },
-            encodeMessage = { _, _ -> error("no media") }, encodePart = { error("no media") },
-        ),
-    )
+    private suspend fun Fixture.sendAgain(n: Int) =
+        assertIs<SentAgain.Waits>(
+            messages.sendAgain(
+                chat,
+                id(n),
+                expiresAtMs = 5_000,
+                allowed = { true },
+                status = { MessageStatus.QUEUED },
+                encodeMessage = { _, _ -> error("no media") },
+                encodePart = { error("no media") },
+            ),
+        )
 
     /** Every delete goes through these two: of one message, of a selection, and "Clear history". */
     @Test
@@ -229,14 +280,19 @@ class OwnEditTest {
             edit(n + 1, event = 0x51 + n, "new")
             val both = listOf(id(n), id(n + 1))
 
-            val result = if (everyone) {
-                messages.deleteForEveryone(OwnDelete(both, 20, 9_000) { id(0x60) }) { _, _ -> byteArrayOf(9) }
-            } else {
-                messages.deleteOnThisPhone(both, 20)
-            }
+            val result =
+                if (everyone) {
+                    messages.deleteForEveryone(OwnDelete(both, 20, 9_000) { id(0x60) }) { _, _ -> byteArrayOf(9) }
+                } else {
+                    messages.deleteOnThisPhone(both, 20)
+                }
 
             assertEquals(listOf("DONE -", "DONE -"), listOf(entry(0x50 + n), entry(0x51 + n)))
-            assertEquals(true, assertIs<DeleteResult.Committed>(result).cancelled.any { it.contentEquals(id(0x51 + n)) }, "delivery drops it")
+            assertEquals(
+                true,
+                assertIs<DeleteResult.Committed>(result).cancelled.any { it.contentEquals(id(0x51 + n)) },
+                "delivery drops it",
+            )
             assertNull(messages.markDelivered(id(n), 30))
         }
     }
@@ -246,7 +302,15 @@ class OwnEditTest {
         messages.insertIncoming(NewIncoming(id(1), chat, peer, 1, 1, 1, "theirs", hops = 0)) { 1 }
         messages.insertOutgoingMedia(
             NewOutgoing(id(2), chat, peer, "", 2, 1_000, MessageStatus.QUEUED),
-            NewMedia("audio/opus", 3, parts = 1, sha256 = ByteArray(32), codec = 2, durationMs = 6_000, waveform = byteArrayOf(1)),
+            NewMedia(
+                "audio/opus",
+                3,
+                parts = 1,
+                sha256 = ByteArray(32),
+                codec = 2,
+                durationMs = 6_000,
+                waveform = byteArrayOf(1),
+            ),
             listOf(NewPart(0, id(0x40), byteArrayOf(1, 2, 3))),
             encodeMessage = { byteArrayOf(0x13) },
             encodePart = { it.data },
@@ -264,15 +328,18 @@ class OwnEditTest {
         assertEquals(listOf("theirs - - -", " - - -", "old - - -", "old - - -"), (1..4).map { row(it) })
     }
 
-    private suspend fun Fixture.photo(n: Int) = messages.insertOutgoingPhotos(
-        listOf(
-            NewOwnPhoto(
-                NewOutgoing(id(n), chat, peer, "old", n.toLong(), 1_000, MessageStatus.QUEUED),
-                NewMedia("image/jpeg", 1, parts = 1, sha256 = ByteArray(32), photo = NewPhoto(1, 1, "LEHV6n")),
-                listOf(NewPart(0, id(0x40 + n), byteArrayOf(1))),
+    private suspend fun Fixture.photo(n: Int) =
+        messages.insertOutgoingPhotos(
+            listOf(
+                NewOwnPhoto(
+                    NewOutgoing(id(n), chat, peer, "old", n.toLong(), 1_000, MessageStatus.QUEUED),
+                    NewMedia("image/jpeg", 1, parts = 1, sha256 = ByteArray(32), photo = NewPhoto(1, 1, "LEHV6n")),
+                    listOf(NewPart(0, id(0x40 + n), byteArrayOf(1))),
+                ),
             ),
-        ),
-    ) { _, part -> part.data }
+        ) { _, part ->
+            part.data
+        }
 
     @Test
     fun aCaptionChangesAsATextDoesAndCanBeTakenAway() = edits {

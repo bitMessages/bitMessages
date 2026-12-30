@@ -8,11 +8,11 @@ import com.yet1other.bit.protocol.di.DefaultSessionLayerFactory
 import com.yet1other.bit.transport.LinkId
 import com.yet1other.bit.transport.PeerId
 import com.yet1other.bit.vault.IdentityKeys
+import kotlin.test.Test
+import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlin.test.Test
-import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SessionLayerFactoryTest {
@@ -20,7 +20,10 @@ class SessionLayerFactoryTest {
     fun theFactoryGivesTheSessionLayerTheAppsRandomBytes() = runTest {
         // Review 3.5 finding 13: without them production would lose the jitter and every test would still pass.
         var asked = 0
-        val random = RandomBytes { size -> asked++; ByteArray(size) { 1 } }
+        val random = RandomBytes { size ->
+            asked++
+            ByteArray(size) { 1 }
+        }
         val a = IdentityKeys(X25519.generate(), Ed25519.generate())
         val b = IdentityKeys(X25519.generate(), Ed25519.generate())
         val ma = FakeMesh(PeerId.of(a.peerId), backgroundScope)

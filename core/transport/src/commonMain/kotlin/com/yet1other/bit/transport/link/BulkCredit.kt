@@ -5,15 +5,15 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 
 /**
- * How many bytes of Bulk frames one side sends without a credit coming back (ADR-022, option B). To be measured
- * between 8 and 64 KiB on the phones; change it only with those numbers in the ADR.
+ * How many bytes of Bulk frames one side sends without a credit coming back (ADR-022, option B). To be measured between
+ * 8 and 64 KiB on the phones; change it only with those numbers in the ADR.
  */
 const val BULK_CREDIT_WINDOW_BYTES = 16 * 1_024
 
 /**
- * The credit of one link, in both directions (ADR-049, amendment 1, part 4). Bytes are those of the Bulk frames, without
- * the header of the link frame. All totals count from the link's start. [grant] may come from any thread; everything
- * else runs on the link manager's serial scope.
+ * The credit of one link, in both directions (ADR-049, amendment 1, part 4). Bytes are those of the Bulk frames,
+ * without the header of the link frame. All totals count from the link's start. [grant] may come from any thread;
+ * everything else runs on the link manager's serial scope.
  */
 internal class BulkCredit {
     // What we send.
@@ -28,7 +28,8 @@ internal class BulkCredit {
     private var toldTotal = 0L
     private var receivedTotal = 0L
 
-    val granted: Long get() = grantedTotal.value
+    val granted: Long
+        get() = grantedTotal.value
 
     /** The neighbor's total. False: not higher than the last one, so nothing changed. */
     fun credited(totalBytes: Long): Boolean {

@@ -24,6 +24,13 @@ import com.yet1other.bit.feature.chat.Moment
 import com.yet1other.bit.feature.chat.TestHistory
 import com.yet1other.bit.feature.chat.sheet.info.MessageInfoComponent
 import com.yet1other.bit.feature.chat.sheet.info.mapper.toModel
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -33,38 +40,54 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.TimeZone
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
-import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MessageInfoStoreTest {
 
     private val at = Instant.parse("2026-11-27T14:03:00Z")
-    private val messages = MutableStateFlow(
-        listOf(
-            ChatMessage(MessageKey("a"), "hi", mine = false, status = null, at = at),
-            ChatMessage(MessageKey("b"), "On my way", mine = true, status = DeliveryStatus.Sent, at = at),
-        ),
-    )
+    private val messages =
+        MutableStateFlow(
+            listOf(
+                ChatMessage(MessageKey("a"), "hi", mine = false, status = null, at = at),
+                ChatMessage(MessageKey("b"), "On my way", mine = true, status = DeliveryStatus.Sent, at = at),
+            ),
+        )
     /** What the message table keeps, by key; read again when the message changes. */
     private val details = mutableMapOf<String, MessageDetails>()
-    private val repository = object : ChatRepository {
-        override fun chats(): Flow<List<ChatSummary>> = emptyFlow()
-        override fun chat(id: ChatId): Flow<ChatHeader?> = emptyFlow()
-        override suspend fun sendText(chat: ChatId, text: String, replyTo: com.yet1other.bit.domain.chat.MessageKey?): SendResult = SendResult.Committed
-        override suspend fun setReactions(chat: ChatId, key: com.yet1other.bit.domain.chat.MessageKey, emoji: List<String>) = SetReactionsResult.Committed
-        override suspend fun setTyping(chat: com.yet1other.bit.domain.chat.ChatId, typing: Boolean) = Unit
-        override suspend fun setPinned(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) = Unit
-        override suspend fun setArchived(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) = Unit
-        override suspend fun setMuted(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) = Unit
-        override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = details[key.value]
-        override suspend fun deleteMessages(chat: ChatId, keys: List<com.yet1other.bit.domain.chat.MessageKey>, forEveryone: Boolean) = DeleteMessagesResult.Committed(0)
-    }
+    private val repository =
+        object : ChatRepository {
+            override fun chats(): Flow<List<ChatSummary>> = emptyFlow()
+
+            override fun chat(id: ChatId): Flow<ChatHeader?> = emptyFlow()
+
+            override suspend fun sendText(
+                chat: ChatId,
+                text: String,
+                replyTo: com.yet1other.bit.domain.chat.MessageKey?,
+            ): SendResult = SendResult.Committed
+
+            override suspend fun setReactions(
+                chat: ChatId,
+                key: com.yet1other.bit.domain.chat.MessageKey,
+                emoji: List<String>,
+            ) = SetReactionsResult.Committed
+
+            override suspend fun setTyping(chat: com.yet1other.bit.domain.chat.ChatId, typing: Boolean) = Unit
+
+            override suspend fun setPinned(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) = Unit
+
+            override suspend fun setArchived(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) = Unit
+
+            override suspend fun setMuted(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) = Unit
+
+            override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = details[key.value]
+
+            override suspend fun deleteMessages(
+                chat: ChatId,
+                keys: List<com.yet1other.bit.domain.chat.MessageKey>,
+                forEveryone: Boolean,
+            ) = DeleteMessagesResult.Committed(0)
+        }
     private val stores = mutableListOf<MessageInfoStore>()
 
     @BeforeTest
@@ -81,7 +104,9 @@ class MessageInfoStoreTest {
     }
 
     private fun store(key: String): MessageInfoStore =
-        MessageInfoStoreFactory(DefaultStoreFactory(), repository, TestHistory { messages }).create(ChatId(1), MessageKey(key)).also { stores += it }
+        MessageInfoStoreFactory(DefaultStoreFactory(), repository, TestHistory { messages })
+            .create(ChatId(1), MessageKey(key))
+            .also { stores += it }
 
     @Test
     fun itShowsTheMessageItsStatusAndTime() {
@@ -116,12 +141,28 @@ class MessageInfoStoreTest {
     @Test
     fun yourTextInAGroupSaysWhoHasIt() {
         fun peer(id: Long, nickname: String) =
-            Peer(PeerId(id), nickname, Avatar.Shape(0, 0), verified = false, favorite = false, blocked = false, lastSeen = null, known = true)
-        val receipts = listOf(GroupReceipt(peer(0x371C_0000_0000_0001, "Alex"), false), GroupReceipt(peer(0x7C41_0000_0000_0002, "Sam"), true))
+            Peer(
+                PeerId(id),
+                nickname,
+                Avatar.Shape(0, 0),
+                verified = false,
+                favorite = false,
+                blocked = false,
+                lastSeen = null,
+                known = true,
+            )
+        val receipts =
+            listOf(
+                GroupReceipt(peer(0x371C_0000_0000_0001, "Alex"), false),
+                GroupReceipt(peer(0x7C41_0000_0000_0002, "Sam"), true),
+            )
         details["b"] = MessageDetails(sentAt = at, receipts = receipts)
         details["a"] = MessageDetails(sentAt = at, receipts = receipts)
 
-        assertEquals(listOf("Alex" to false, "Sam" to true), store("b").state.toModel(TimeZone.UTC, NOW).receipts.map { it.name.nickname to it.delivered })
+        assertEquals(
+            listOf("Alex" to false, "Sam" to true),
+            store("b").state.toModel(TimeZone.UTC, NOW).receipts.map { it.name.nickname to it.delivered },
+        )
         assertEquals(emptyList(), store("a").state.toModel(TimeZone.UTC, NOW).receipts)
     }
 
@@ -150,11 +191,12 @@ class MessageInfoStoreTest {
 
     @Test
     fun anOwnMessageShowsItsStepsWithTheirStoredTimes() {
-        details["b"] = MessageDetails(
-            sentAt = Instant.parse("2026-11-27T14:03:00Z"),
-            deliveredAt = Instant.parse("2026-11-27T14:05:00Z"),
-            readAt = Instant.parse("2026-11-27T14:09:00Z"),
-        )
+        details["b"] =
+            MessageDetails(
+                sentAt = Instant.parse("2026-11-27T14:03:00Z"),
+                deliveredAt = Instant.parse("2026-11-27T14:05:00Z"),
+                readAt = Instant.parse("2026-11-27T14:09:00Z"),
+            )
         val store = store("b")
 
         assertEquals(
@@ -176,11 +218,12 @@ class MessageInfoStoreTest {
 
     @Test
     fun aReadTimeIsShownOnlyOnceTheMessageIsRead() {
-        details["b"] = MessageDetails(
-            sentAt = Instant.parse("2026-11-27T14:03:00Z"),
-            deliveredAt = Instant.parse("2026-11-27T14:05:00Z"),
-            readAt = Instant.parse("2026-11-27T14:04:00Z"),
-        )
+        details["b"] =
+            MessageDetails(
+                sentAt = Instant.parse("2026-11-27T14:03:00Z"),
+                deliveredAt = Instant.parse("2026-11-27T14:05:00Z"),
+                readAt = Instant.parse("2026-11-27T14:04:00Z"),
+            )
         messages.value = messages.value.map { if (it.mine) it.copy(status = DeliveryStatus.Delivered) else it }
 
         assertEquals(

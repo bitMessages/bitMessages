@@ -43,12 +43,13 @@ internal class DefaultRootComponent(
     private val store = instanceKeeper.getStore { storeFactory.create() }
     private val navigation = StackNavigation<Config>()
 
-    override val stack: Value<ChildStack<*, RootComponent.Child>> = childStack(
-        source = navigation,
-        serializer = Config.serializer(),
-        initialConfiguration = Config.Waiting(blocked = false, startChatId = startLink?.chat?.value),
-        childFactory = ::child,
-    )
+    override val stack: Value<ChildStack<*, RootComponent.Child>> =
+        childStack(
+            source = navigation,
+            serializer = Config.serializer(),
+            initialConfiguration = Config.Waiting(blocked = false, startChatId = startLink?.chat?.value),
+            childFactory = ::child,
+        )
 
     override val theme: Value<ThemeMode> = store.asValue().map { it.theme }
 
@@ -56,14 +57,18 @@ internal class DefaultRootComponent(
 
     private val wipeNavigation = SlotNavigation<WipeConfig>()
 
-    override val wipeSlot: Value<ChildSlot<*, WipeComponent>> = childSlot(
-        source = wipeNavigation,
-        serializer = WipeConfig.serializer(),
-        key = "wipe",
-        // A wipe failed in this process and the activity was made again: C11's error frame, to hold again (architecture §3.7).
-        initialConfiguration = { if (store.state.wipe is WipeState.Failed) WipeConfig else null },
-        handleBackButton = false,
-    ) { _, context -> factories.wipe(context, ::onWipeOutput) }
+    override val wipeSlot: Value<ChildSlot<*, WipeComponent>> =
+        childSlot(
+            source = wipeNavigation,
+            serializer = WipeConfig.serializer(),
+            key = "wipe",
+            // A wipe failed in this process and the activity was made again: C11's error frame, to hold again
+            // (architecture §3.7).
+            initialConfiguration = { if (store.state.wipe is WipeState.Failed) WipeConfig else null },
+            handleBackButton = false,
+        ) { _, context ->
+            factories.wipe(context, ::onWipeOutput)
+        }
 
     override fun openWipe() {
         if (wipeSlot.value.child == null) wipeNavigation.activate(WipeConfig)
@@ -72,7 +77,8 @@ internal class DefaultRootComponent(
     private fun onWipeOutput(output: WipeComponent.Output) {
         when (output) {
             // Wiped: the identity is gone, so the stack is already on its way to C1 (Android restarts first).
-            WipeComponent.Output.Close, WipeComponent.Output.Wiped -> wipeNavigation.dismiss()
+            WipeComponent.Output.Close,
+            WipeComponent.Output.Wiped -> wipeNavigation.dismiss()
         }
     }
 
@@ -92,9 +98,10 @@ internal class DefaultRootComponent(
     }
 
     private val AppLink.chat: ChatId
-        get() = when (this) {
-            is AppLink.Chat -> id
-        }
+        get() =
+            when (this) {
+                is AppLink.Chat -> id
+            }
 
     private fun top(): Config = stack.value.active.configuration as Config
 
@@ -105,7 +112,9 @@ internal class DefaultRootComponent(
             store.labels.collect { label ->
                 when (label) {
                     is RootStore.Label.OpenChat ->
-                        (stack.value.active.instance as? RootComponent.Child.Tab)?.component?.openChat(label.id, label.invited)
+                        (stack.value.active.instance as? RootComponent.Child.Tab)
+                            ?.component
+                            ?.openChat(label.id, label.invited)
                 }
             }
         }
@@ -116,20 +125,21 @@ internal class DefaultRootComponent(
     }
 
     /**
-     * Onboarding until Ready; restored tabs stay as they are. The stack always holds one destination. The countdown
-     * of the title of Chats has no wipe screen of its own: from its zero on, C11 shows the steps and a failed one
-     * with its second try (ADR-039, amendment of 2026-12-22). The hold has C11 open already.
+     * Onboarding until Ready; restored tabs stay as they are. The stack always holds one destination. The countdown of
+     * the title of Chats has no wipe screen of its own: from its zero on, C11 shows the steps and a failed one with its
+     * second try (ADR-039, amendment of 2026-12-22). The hold has C11 open already.
      */
     private fun follow(state: RootStore.State) {
         if (state.wipe is WipeState.Erasing || state.wipe is WipeState.Failed) openWipe()
         val top = top()
-        val next = when (state.identity) {
-            IdentityState.Loading -> top
-            IdentityState.NeedsOnboarding -> Config.Onboarding
-            is IdentityState.Ready -> if (top is Config.Tab) top else firstTabs(state.startChat) ?: top
-            IdentityState.Locked -> Config.Waiting(blocked = true, startChatId = waitingChatId())
-            IdentityState.Failed -> Config.Waiting(blocked = true, startChatId = waitingChatId(), failed = true)
-        }
+        val next =
+            when (state.identity) {
+                IdentityState.Loading -> top
+                IdentityState.NeedsOnboarding -> Config.Onboarding
+                is IdentityState.Ready -> if (top is Config.Tab) top else firstTabs(state.startChat) ?: top
+                IdentityState.Locked -> Config.Waiting(blocked = true, startChatId = waitingChatId())
+                IdentityState.Failed -> Config.Waiting(blocked = true, startChatId = waitingChatId(), failed = true)
+            }
         if (next != top) navigation.replaceAll(next)
     }
 
@@ -145,7 +155,13 @@ internal class DefaultRootComponent(
             is Config.Waiting -> RootComponent.Child.Waiting(config.blocked, config.failed)
             Config.Onboarding -> RootComponent.Child.Onboarding(factories.onboarding(context))
             is Config.Tab ->
-                RootComponent.Child.Tab(factories.tab(context, config.startChatId?.let { TabComponent.StartChat(ChatId(it), config.invited) }, ::onTabOutput))
+                RootComponent.Child.Tab(
+                    factories.tab(
+                        context,
+                        config.startChatId?.let { TabComponent.StartChat(ChatId(it), config.invited) },
+                        ::onTabOutput,
+                    ),
+                )
         }
 
     private fun onTabOutput(output: TabComponent.Output) {
@@ -154,8 +170,7 @@ internal class DefaultRootComponent(
         }
     }
 
-    @Serializable
-    private data object WipeConfig
+    @Serializable private data object WipeConfig
 
     /**
      * The chat the app was asked for goes from [Waiting] to [Tab] when the identity is ready. It waits here and not in
@@ -166,11 +181,9 @@ internal class DefaultRootComponent(
         @Serializable
         data class Waiting(val blocked: Boolean, val startChatId: Long? = null, val failed: Boolean = false) : Config
 
-        @Serializable
-        data object Onboarding : Config
+        @Serializable data object Onboarding : Config
 
-        @Serializable
-        data class Tab(val startChatId: Long? = null, val invited: Boolean = false) : Config
+        @Serializable data class Tab(val startChatId: Long? = null, val invited: Boolean = false) : Config
     }
 }
 

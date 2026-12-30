@@ -10,7 +10,8 @@ import kotlin.test.assertTrue
 
 class WallColorsTest {
 
-    private fun near(expected: Float, actual: Float) = assertTrue(abs(expected - actual) < 0.002f, "$expected vs $actual")
+    private fun near(expected: Float, actual: Float) =
+        assertTrue(abs(expected - actual) < 0.002f, "$expected vs $actual")
 
     @Test
     fun mix_is_a_straight_srgb_mix_like_css_color_mix() {

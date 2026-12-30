@@ -84,55 +84,100 @@ class NotSavedTest {
 
     @Test
     fun theSettingsList() = check {
-        SettingsContent(object : SettingsComponent by PreviewSettingsComponent() { override val notSaved = failed })
+        SettingsContent(
+            object : SettingsComponent by PreviewSettingsComponent() {
+                override val notSaved = failed
+            },
+        )
     }
 
     @Test
-    fun privacy() = check { PrivacyContent(object : PrivacyComponent by PreviewPrivacyComponent() { override val notSaved = failed }) }
+    fun privacy() = check {
+        PrivacyContent(
+            object : PrivacyComponent by PreviewPrivacyComponent() {
+                override val notSaved = failed
+            },
+        )
+    }
 
     @Test
     fun verifiedPeople() = check {
-        VerifiedPeersContent(object : VerifiedPeersComponent by PreviewVerifiedPeersComponent() { override val notSaved = failed })
+        VerifiedPeersContent(
+            object : VerifiedPeersComponent by PreviewVerifiedPeersComponent() {
+                override val notSaved = failed
+            },
+        )
     }
 
     @Test
     fun notifications() = check {
-        NotificationsContent(object : NotificationsComponent by PreviewNotificationsComponent() { override val notSaved = failed })
+        NotificationsContent(
+            object : NotificationsComponent by PreviewNotificationsComponent() {
+                override val notSaved = failed
+            },
+        )
     }
 
     @Test
     fun dataStorage() = check {
-        DataStorageContent(object : DataStorageComponent by PreviewDataStorageComponent() { override val notSaved = failed })
+        DataStorageContent(
+            object : DataStorageComponent by PreviewDataStorageComponent() {
+                override val notSaved = failed
+            },
+        )
     }
 
     @Test
     fun appearance() = check {
-        AppearanceContent(object : AppearanceComponent by PreviewAppearanceComponent() { override val notSaved = failed })
+        AppearanceContent(
+            object : AppearanceComponent by PreviewAppearanceComponent() {
+                override val notSaved = failed
+            },
+        )
     }
 
     @Test
     fun chatBackgrounds() = check {
-        ChatBackgroundsContent(object : ChatBackgroundsComponent by PreviewChatBackgroundsComponent() { override val notSaved = failed })
+        ChatBackgroundsContent(
+            object : ChatBackgroundsComponent by PreviewChatBackgroundsComponent() {
+                override val notSaved = failed
+            },
+        )
     }
 
     @Test
     fun onboarding() = check {
         OnboardingContent(
-            object : OnboardingComponent by PreviewOnboardingComponent(OnboardingComponent.Step.Identity) { override val notSaved = failed },
+            object : OnboardingComponent by PreviewOnboardingComponent(OnboardingComponent.Step.Identity) {
+                override val notSaved = failed
+            },
         )
     }
 
     @Test
-    fun chats() = check { ChatsContent(object : ChatsComponent by PreviewChatsComponent() { override val notSaved = failed }) }
+    fun chats() = check {
+        ChatsContent(
+            object : ChatsComponent by PreviewChatsComponent() {
+                override val notSaved = failed
+            },
+        )
+    }
 
     @Test
-    fun theArchive() = check { ArchiveContent(object : ArchiveComponent by PreviewArchiveComponent() { override val notSaved = failed }) }
+    fun theArchive() = check {
+        ArchiveContent(
+            object : ArchiveComponent by PreviewArchiveComponent() {
+                override val notSaved = failed
+            },
+        )
+    }
 
     @Test
     fun aChat() = runComposeUiTest {
-        val chat = object : ChatComponent by PreviewChatComponent() {
-            override val notices: Flow<ChatComponent.Notice> = flowOf(ChatComponent.Notice.NotSaved)
-        }
+        val chat =
+            object : ChatComponent by PreviewChatComponent() {
+                override val notices: Flow<ChatComponent.Notice> = flowOf(ChatComponent.Notice.NotSaved)
+            }
         mainClock.autoAdvance = false
         setContent { AppTheme(darkTheme = false, reduceMotion = true) { ChatContent(chat) } }
         said()
@@ -140,7 +185,11 @@ class NotSavedTest {
 
     @Test
     fun aProfileKeepsTheText() = runComposeUiTest {
-        setContent { AppTheme(darkTheme = false) { EditProfileContent(PreviewEditProfileComponent("Sam", notSaved = EditProfileComponent.NotSaved.Name)) } }
+        setContent {
+            AppTheme(darkTheme = false) {
+                EditProfileContent(PreviewEditProfileComponent("Sam", notSaved = EditProfileComponent.NotSaved.Name))
+            }
+        }
         waitForIdle()
         onNodeWithText(words, useUnmergedTree = true).assertExists()
         // The line about the code has the name too.

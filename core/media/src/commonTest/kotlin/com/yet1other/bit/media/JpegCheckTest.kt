@@ -11,7 +11,9 @@ class JpegCheckTest {
     private val good = listOf(SampleJpegs.BASELINE, SampleJpegs.PROGRESSIVE, SampleJpegs.GRAY)
 
     /** Where the segments of a sample start, by their second byte. */
-    private fun ByteArray.find(marker: Int) = indices.first { this[it] == 0xFF.toByte() && this[it + 1] == marker.toByte() }
+    private fun ByteArray.find(marker: Int) = indices.first {
+        this[it] == 0xFF.toByte() && this[it + 1] == marker.toByte()
+    }
 
     private fun ByteArray.with(index: Int, value: Int) = copyOf().also { it[index] = value.toByte() }
 
@@ -31,11 +33,19 @@ class JpegCheckTest {
         refused(SampleJpegs.withHeader(jpeg, SampleJpegs.exif(6)), "EXIF")
         val allowed = setOf(0xC0, 0xC2, 0xC4, 0xDA, 0xDB, 0xDD) // looked at below; 0xDD of two bytes is one
         for (marker in 0..0xFF) {
-            if (marker !in allowed) refused(SampleJpegs.withHeader(jpeg, SampleJpegs.segment(marker, byteArrayOf(1, 2))), "0x${marker.toString(16)}")
+            if (marker !in allowed)
+                refused(
+                    SampleJpegs.withHeader(jpeg, SampleJpegs.segment(marker, byteArrayOf(1, 2))),
+                    "0x${marker.toString(16)}",
+                )
         }
         for (marker in 0..0xFF) {
             val isData = marker == 0 || marker in 0xD0..0xD7 // part of the scan before it
-            if (!isData && marker != 0xDD) refused(jpeg.insert(jpeg.size - 2, SampleJpegs.segment(marker, byteArrayOf(1, 2))), "after the scan: 0x${marker.toString(16)}")
+            if (!isData && marker != 0xDD)
+                refused(
+                    jpeg.insert(jpeg.size - 2, SampleJpegs.segment(marker, byteArrayOf(1, 2))),
+                    "after the scan: 0x${marker.toString(16)}",
+                )
         }
     }
 
@@ -65,12 +75,24 @@ class JpegCheckTest {
         for (marker in listOf(JpegMarker.QUANTIZATION, JpegMarker.HUFFMAN)) {
             val at = jpeg.find(marker)
             val length = jpeg[at + 3].toInt() and 0xFF
-            refused(jpeg.insert(at + 2 + length, byteArrayOf(0x55)).with(at + 3, length + 1), "a byte behind table $marker")
+            refused(
+                jpeg.insert(at + 2 + length, byteArrayOf(0x55)).with(at + 3, length + 1),
+                "a byte behind table $marker",
+            )
             refused(jpeg.with(at + 4, 0x44), "no such table $marker")
             refused(SampleJpegs.withHeader(jpeg, SampleJpegs.segment(marker, ByteArray(0))), "empty $marker")
         }
-        refused(SampleJpegs.withHeader(jpeg, SampleJpegs.segment(0xDD, ByteArray(3))), "a restart interval of three bytes")
-        refused(SampleJpegs.withHeader(jpeg, SampleJpegs.segment(0xC4, ByteArray(17) { if (it == 0) 0 else -1 } + ByteArray(16 * 255))), "4080 codes")
+        refused(
+            SampleJpegs.withHeader(jpeg, SampleJpegs.segment(0xDD, ByteArray(3))),
+            "a restart interval of three bytes",
+        )
+        refused(
+            SampleJpegs.withHeader(
+                jpeg,
+                SampleJpegs.segment(0xC4, ByteArray(17) { if (it == 0) 0 else -1 } + ByteArray(16 * 255)),
+            ),
+            "4080 codes",
+        )
     }
 
     @Test
@@ -90,14 +112,19 @@ class JpegCheckTest {
         refused(jpeg.copyOf(frame) + jpeg.copyOfRange(end, jpeg.size), "none")
         refused(jpeg.copyOf(jpeg.find(JpegMarker.SCAN)) + jpeg.takeLast(2), "no scan")
         val huge = jpeg.with(frame + 5, 0xFF).with(frame + 6, 0xFF).with(frame + 7, 0xFF).with(frame + 8, 0xFF)
-        assertEquals(65_535 to 65_535, JpegCheck.sizeOf(huge)?.let { it.width to it.height }, "the caller has the limit")
+        assertEquals(
+            65_535 to 65_535,
+            JpegCheck.sizeOf(huge)?.let { it.width to it.height },
+            "the caller has the limit",
+        )
     }
 
     /** A decoder goes over the whole picture for each scan: some bytes each would keep a phone busy for minutes. */
     @Test
     fun aPictureOfVeryManyScansIsRefused() {
         val jpeg = SampleJpegs.PROGRESSIVE
-        val count = jpeg.indices.count { it + 1 < jpeg.size && jpeg[it] == 0xFF.toByte() && jpeg[it + 1] == 0xDA.toByte() }
+        val count =
+            jpeg.indices.count { it + 1 < jpeg.size && jpeg[it] == 0xFF.toByte() && jpeg[it + 1] == 0xDA.toByte() }
         val scan = SampleJpegs.segment(0xDA, byteArrayOf(1, 1, 0, 1, 1, 0x10)) + byteArrayOf(0)
         fun more(n: Int) = (0 until n).fold(jpeg.copyOf(jpeg.size - 2)) { all, _ -> all + scan } + jpeg.takeLast(2)
         assertNotNull(JpegCheck.sizeOf(more(JpegCheck.MAX_SCANS - count)))
@@ -131,7 +158,8 @@ class JpegCheckTest {
         repeat(100_000) { round ->
             var bytes = good[round % good.size].copyOf()
             repeat(random.nextInt(1, 5)) { bytes[random.nextInt(bytes.size)] = random.nextInt().toByte() }
-            if (random.nextInt(4) == 0) bytes = bytes.insert(random.nextInt(bytes.size), random.nextBytes(random.nextInt(1, 40)))
+            if (random.nextInt(4) == 0)
+                bytes = bytes.insert(random.nextInt(bytes.size), random.nextBytes(random.nextInt(1, 40)))
             JpegCheck.sizeOf(bytes)?.let { size ->
                 passed++
                 assertTrue(size.width in 1..0xFFFF && size.height in 1..0xFFFF)

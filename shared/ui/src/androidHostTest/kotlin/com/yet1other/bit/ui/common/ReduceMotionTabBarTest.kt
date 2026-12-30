@@ -5,14 +5,13 @@ import androidx.compose.animation.core.SpringSpec
 import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.MonotonicFrameClock
 import com.yet1other.bit.resources.ReducedMotionScheme
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.yield
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.yield
 
 /** PR #7 review, minor 6: under reduce motion the navigation does not slide and the tab fill still fades. */
 class ReduceMotionTabBarTest {
@@ -29,9 +28,10 @@ class ReduceMotionTabBarTest {
         val icon = TabIconAnimation(initialFill = 0f)
         icon.scale.snapTo(0.5f)
 
-        val play = launch(clock) {
-            icon.playSelect(TabIconMotion.Chats, AppMotion(reduceMotion = true, scheme = ReducedMotionScheme))
-        }
+        val play =
+            launch(clock) {
+                icon.playSelect(TabIconMotion.Chats, AppMotion(reduceMotion = true, scheme = ReducedMotionScheme))
+            }
         // Two frames into the 100 ms fade: the fill is on its way, the glyph already at rest.
         repeat(2) { clock.frame() }
 
@@ -49,9 +49,13 @@ class ReduceMotionTabBarTest {
         val clock = ManualFrameClock()
         val icon = TabIconAnimation(initialFill = 0f)
 
-        val play = launch(clock) {
-            icon.playSelect(TabIconMotion.People, AppMotion(reduceMotion = false, scheme = MotionScheme.expressive()))
-        }
+        val play =
+            launch(clock) {
+                icon.playSelect(
+                    TabIconMotion.People,
+                    AppMotion(reduceMotion = false, scheme = MotionScheme.expressive()),
+                )
+            }
         repeat(2) { clock.frame() }
 
         assertTrue(icon.fill.value < 1f)

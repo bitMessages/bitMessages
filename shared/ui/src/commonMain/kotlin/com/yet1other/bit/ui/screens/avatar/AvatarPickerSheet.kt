@@ -118,8 +118,9 @@ import org.jetbrains.compose.resources.stringArrayResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Choose an avatar (AvatarPicker.dc.html): the preview with Shuffle, the kind, the 28 colours and the pictures of the kind
- * in the chosen colour, over Use default and Save. Settings and the first launch show it from their own sheet slot.
+ * Choose an avatar (AvatarPicker.dc.html): the preview with Shuffle, the kind, the 28 colours and the pictures of the
+ * kind in the chosen colour, over Use default and Save. Settings and the first launch show it from their own sheet
+ * slot.
  */
 @Composable
 internal fun AvatarPickerSheet(component: AvatarPickerComponent) {
@@ -129,8 +130,7 @@ internal fun AvatarPickerSheet(component: AvatarPickerComponent) {
 }
 
 /** The picker as a step of another sheet: it fills it, and its first button leads back. */
-@Composable
-internal fun AvatarPickerStep(component: AvatarPickerComponent) = AvatarPickerBody(component, isStep = true)
+@Composable internal fun AvatarPickerStep(component: AvatarPickerComponent) = AvatarPickerBody(component, isStep = true)
 
 /** What stands over the pictures stays in view when there is room for a few rows under it; else all of it scrolls. */
 @Composable
@@ -142,7 +142,8 @@ private fun AvatarPickerBody(component: AvatarPickerComponent, isStep: Boolean =
         Column {
             TopRow(title, isStep, component::onDismissed)
             if (pinned) Choices(model, component, Modifier.padding(horizontal = ContentPadding))
-            // Pinned, the grid holds only pictures: it opens on the chosen one, and Shuffle brings the next one into view.
+            // Pinned, the grid holds only pictures: it opens on the chosen one, and Shuffle brings the next one into
+            // view.
             val grid = rememberPictureGridState(model.avatar.takeIf { pinned })
             PictureGrid(model, component, grid, Modifier.weight(1f, fill = isStep)) {
                 if (!pinned) item(key = "choices", span = { GridItemSpan(maxLineSpan) }) { Choices(model, component) }
@@ -162,7 +163,10 @@ private fun TopRow(title: String, isStep: Boolean, onClose: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClick = onClose, modifier = Modifier.size(AppTokens.Size.touchTarget)) {
-            Icon(painterResource(if (isStep) Res.drawable.ic_arrow_back else Res.drawable.ic_close), contentDescription = closeLabel)
+            Icon(
+                painterResource(if (isStep) Res.drawable.ic_arrow_back else Res.drawable.ic_close),
+                contentDescription = closeLabel,
+            )
         }
         Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f).semantics { heading() })
     }
@@ -170,7 +174,11 @@ private fun TopRow(title: String, isStep: Boolean, onClose: () -> Unit) {
 
 /** The preview, the kind and the colour. */
 @Composable
-private fun Choices(model: AvatarPickerComponent.Model, component: AvatarPickerComponent, modifier: Modifier = Modifier) {
+private fun Choices(
+    model: AvatarPickerComponent.Model,
+    component: AvatarPickerComponent,
+    modifier: Modifier = Modifier,
+) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         PreviewRow(model, component::onShuffleClicked)
         KindButtons(model.avatar.kind, component::onKindClicked)
@@ -190,10 +198,11 @@ private fun ColumnScope.PreviewRow(model: AvatarPickerComponent.Model, onShuffle
     ) {
         Box(
             // Said again after each change, so Shuffle and the grid tell what they did.
-            modifier = Modifier.size(136.dp).background(colors.surfaceContainerHigh, CircleShape).semantics {
-                contentDescription = label
-                liveRegion = LiveRegionMode.Polite
-            },
+            modifier =
+                Modifier.size(136.dp).background(colors.surfaceContainerHigh, CircleShape).semantics {
+                    contentDescription = label
+                    liveRegion = LiveRegionMode.Polite
+                },
             contentAlignment = Alignment.Center,
         ) {
             PeerAvatar(model.avatar, model.initial, 120.dp)
@@ -208,13 +217,18 @@ private fun ColumnScope.PreviewRow(model: AvatarPickerComponent.Model, onShuffle
                 )
             }
             Text(
-                text = stringResource(
-                    when (model.owner) {
-                        Owner.You -> if (model.isDefault) Res.string.avatar_caption_default else Res.string.avatar_caption_chosen
-                        Owner.NewGroup -> Res.string.avatar_group_caption_new
-                        Owner.Group -> if (model.isDefault) Res.string.avatar_group_caption_default else Res.string.avatar_group_caption_chosen
-                    },
-                ),
+                text =
+                    stringResource(
+                        when (model.owner) {
+                            Owner.You ->
+                                if (model.isDefault) Res.string.avatar_caption_default
+                                else Res.string.avatar_caption_chosen
+                            Owner.NewGroup -> Res.string.avatar_group_caption_new
+                            Owner.Group ->
+                                if (model.isDefault) Res.string.avatar_group_caption_default
+                                else Res.string.avatar_group_caption_chosen
+                        },
+                    ),
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -236,16 +250,21 @@ private fun ColumnScope.PreviewRow(model: AvatarPickerComponent.Model, onShuffle
 @Composable
 internal fun avatarLabel(avatar: Avatar, initial: String, owner: Owner = Owner.You): String {
     val colorName = stringArrayResource(Res.array.avatar_color_names)[avatar.color].lowercase()
-    return stringResource(if (owner == Owner.You) Res.string.avatar_preview_label else Res.string.avatar_group_preview_label, pictureName(avatar, initial), colorName)
+    return stringResource(
+        if (owner == Owner.You) Res.string.avatar_preview_label else Res.string.avatar_group_preview_label,
+        pictureName(avatar, initial),
+        colorName,
+    )
 }
 
 /** What the picture is called, without its colour. */
 @Composable
-private fun pictureName(avatar: Avatar, initial: String): String = when (avatar) {
-    is Avatar.Shape -> stringArrayResource(Res.array.avatar_shape_names)[avatar.index]
-    is Avatar.Emoji -> stringResource(Res.string.avatar_emoji_label, AvatarEmoji.all[avatar.index])
-    is Avatar.Letter -> stringResource(Res.string.avatar_letter_label, initial)
-}
+private fun pictureName(avatar: Avatar, initial: String): String =
+    when (avatar) {
+        is Avatar.Shape -> stringArrayResource(Res.array.avatar_shape_names)[avatar.index]
+        is Avatar.Emoji -> stringResource(Res.string.avatar_emoji_label, AvatarEmoji.all[avatar.index])
+        is Avatar.Letter -> stringResource(Res.string.avatar_letter_label, initial)
+    }
 
 @Composable
 private fun KindButtons(selected: Kind, onSelected: (Kind) -> Unit) {
@@ -259,7 +278,11 @@ private fun KindButtons(selected: Kind, onSelected: (Kind) -> Unit) {
                     SegmentedButtonDefaults.Icon(
                         active = kind == selected,
                         activeContent = {
-                            Icon(painterResource(Res.drawable.ic_check), null, Modifier.size(SegmentedButtonDefaults.IconSize))
+                            Icon(
+                                painterResource(Res.drawable.ic_check),
+                                null,
+                                Modifier.size(SegmentedButtonDefaults.IconSize),
+                            )
                         },
                     )
                 },
@@ -270,11 +293,12 @@ private fun KindButtons(selected: Kind, onSelected: (Kind) -> Unit) {
 }
 
 private val Kind.label: StringResource
-    get() = when (this) {
-        Kind.Shape -> Res.string.avatar_kind_shapes
-        Kind.Emoji -> Res.string.avatar_kind_emoji
-        Kind.Letter -> Res.string.avatar_kind_letter
-    }
+    get() =
+        when (this) {
+            Kind.Shape -> Res.string.avatar_kind_shapes
+            Kind.Emoji -> Res.string.avatar_kind_emoji
+            Kind.Letter -> Res.string.avatar_kind_letter
+        }
 
 /** "Colour" with the name of the chosen one, and the 28 colours in two rows that scroll sideways. */
 @Composable
@@ -283,12 +307,21 @@ private fun ColorSection(selected: Int, onSelected: (Int) -> Unit) {
     val header = stringResource(Res.string.avatar_color)
     Column(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(header, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f).semantics { heading() })
-            Text(names[selected], style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                header,
+                style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.weight(1f).semantics { heading() },
+            )
+            Text(
+                names[selected],
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
         Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberSwatchScroll(selected)).selectableGroup()
-                .semantics { contentDescription = header },
+            Modifier.fillMaxWidth().horizontalScroll(rememberSwatchScroll(selected)).selectableGroup().semantics {
+                contentDescription = header
+            },
         ) {
             SwatchOrder.chunked(2).forEach { pair ->
                 Column {
@@ -299,7 +332,9 @@ private fun ColorSection(selected: Int, onSelected: (Int) -> Unit) {
                             size = AppTokens.Size.touchTarget,
                             circle = SwatchSize,
                             onClick = { onSelected(color) },
-                        ) { Swatch(color, checked = color == selected) }
+                        ) {
+                            Swatch(color, checked = color == selected)
+                        }
                     }
                 }
             }
@@ -328,24 +363,35 @@ private fun rememberSwatchScroll(selected: Int): ScrollState {
 private fun BoxScope.Swatch(color: Int, checked: Boolean) {
     val colors = AvatarPalette.colors[color]
     Box(
-        modifier = Modifier.matchParentSize().background(colors.container, CircleShape)
-            .border(1.dp, if (colors.deep) Color.Transparent else Color.Black.copy(alpha = 0.06f), CircleShape),
+        modifier =
+            Modifier.matchParentSize()
+                .background(colors.container, CircleShape)
+                .border(1.dp, if (colors.deep) Color.Transparent else Color.Black.copy(alpha = 0.06f), CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         if (checked) {
-            Icon(painterResource(Res.drawable.ic_check), null, Modifier.size(AppTokens.Size.iconMedium), tint = colors.onContainer)
+            Icon(
+                painterResource(Res.drawable.ic_check),
+                null,
+                Modifier.size(AppTokens.Size.iconMedium),
+                tint = colors.onContainer,
+            )
         }
     }
 }
 
-/** The scroll of the pictures, one per kind. It follows [avatar]; null: it starts at the top and stays where it is put. */
+/**
+ * The scroll of the pictures, one per kind. It follows [avatar]; null: it starts at the top and stays where it is put.
+ */
 @Composable
 private fun rememberPictureGridState(avatar: Avatar?): LazyGridState {
-    val picture = when (avatar) {
-        is Avatar.Shape -> avatar.index
-        is Avatar.Emoji -> avatar.index
-        is Avatar.Letter, null -> 0
-    }
+    val picture =
+        when (avatar) {
+            is Avatar.Shape -> avatar.index
+            is Avatar.Emoji -> avatar.index
+            is Avatar.Letter,
+            null -> 0
+        }
     val state = key(avatar?.kind) { rememberLazyGridState(initialFirstVisibleItemIndex = picture) }
     LaunchedEffect(state, picture) {
         val shown = state.layoutInfo.visibleItemsInfo
@@ -354,7 +400,9 @@ private fun rememberPictureGridState(avatar: Avatar?): LazyGridState {
     return state
 }
 
-/** The shapes or the emoji on the chosen colour; for the letter, how it works. [header] comes first and scrolls along. */
+/**
+ * The shapes or the emoji on the chosen colour; for the letter, how it works. [header] comes first and scrolls along.
+ */
 @Composable
 private fun PictureGrid(
     model: AvatarPickerComponent.Model,
@@ -375,17 +423,19 @@ private fun PictureGrid(
     ) {
         header()
         when (avatar) {
-            is Avatar.Shape -> items(Avatar.SHAPES, key = { it }, contentType = { Kind.Shape }) { index ->
-                PictureCell(Avatar.Shape(index, avatar.color), index == avatar.index, shapeNames[index]) {
-                    component.onPictureClicked(index)
+            is Avatar.Shape ->
+                items(Avatar.SHAPES, key = { it }, contentType = { Kind.Shape }) { index ->
+                    PictureCell(Avatar.Shape(index, avatar.color), index == avatar.index, shapeNames[index]) {
+                        component.onPictureClicked(index)
+                    }
                 }
-            }
-            is Avatar.Emoji -> items(Avatar.EMOJI, key = { it }, contentType = { Kind.Emoji }) { index ->
-                val label = stringResource(Res.string.avatar_emoji_label, AvatarEmoji.all[index])
-                PictureCell(Avatar.Emoji(index, avatar.color), index == avatar.index, label) {
-                    component.onPictureClicked(index)
+            is Avatar.Emoji ->
+                items(Avatar.EMOJI, key = { it }, contentType = { Kind.Emoji }) { index ->
+                    val label = stringResource(Res.string.avatar_emoji_label, AvatarEmoji.all[index])
+                    PictureCell(Avatar.Emoji(index, avatar.color), index == avatar.index, label) {
+                        component.onPictureClicked(index)
+                    }
                 }
-            }
             is Avatar.Letter -> item(key = "letter", span = { GridItemSpan(maxLineSpan) }) { LetterNote(model) }
         }
     }
@@ -415,21 +465,24 @@ private fun Choice(
     val focused by interactions.collectIsFocusedAsState()
     val primary = MaterialTheme.colorScheme.primary
     Box(
-        modifier = Modifier
-            .size(size)
-            .focusRing(focused, CircleShape, primary, offset = 0.dp)
-            .clip(CircleShape)
-            .selectable(
-                selected = selected,
-                interactionSource = interactions,
-                indication = ripple(),
-                role = Role.RadioButton,
-                onClick = onClick,
-            )
-            .semantics { contentDescription = label },
+        modifier =
+            Modifier.size(size)
+                .focusRing(focused, CircleShape, primary, offset = 0.dp)
+                .clip(CircleShape)
+                .selectable(
+                    selected = selected,
+                    interactionSource = interactions,
+                    indication = ripple(),
+                    role = Role.RadioButton,
+                    onClick = onClick,
+                )
+                .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
-        Box(Modifier.size(circle).focusRing(selected, CircleShape, primary, width = 2.dp, offset = 2.dp), content = content)
+        Box(
+            Modifier.size(circle).focusRing(selected, CircleShape, primary, width = 2.dp, offset = 2.dp),
+            content = content,
+        )
     }
 }
 
@@ -438,11 +491,18 @@ private fun Choice(
 private fun LetterNote(model: AvatarPickerComponent.Model) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text(
-            text = stringResource(if (model.owner == Owner.You) Res.string.avatar_letter_text else Res.string.avatar_group_letter_text),
+            text =
+                stringResource(
+                    if (model.owner == Owner.You) Res.string.avatar_letter_text
+                    else Res.string.avatar_group_letter_text,
+                ),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             LetterSampleColors.forEach { PeerAvatar(Avatar.Letter(it), model.initial, AvatarSize.Medium) }
         }
     }
@@ -507,7 +567,9 @@ private fun AvatarPickerLetterPreview() = AvatarPickerPreviewFrame(dark = false,
 private fun AvatarPickerGroupPreview() {
     AppTheme(darkTheme = false) {
         Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
-            AvatarPickerStep(PreviewAvatarPickerComponent(Avatar.Letter(color = 9), nickname = "Camp B", owner = Owner.NewGroup))
+            AvatarPickerStep(
+                PreviewAvatarPickerComponent(Avatar.Letter(color = 9), nickname = "Camp B", owner = Owner.NewGroup),
+            )
         }
     }
 }

@@ -4,8 +4,8 @@ import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.common.state.MonotonicClock
 import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.data.live.LiveRecording
-import com.yet1other.bit.data.storage.StorageSweep
 import com.yet1other.bit.data.settings.FakeSettingsRepository
+import com.yet1other.bit.data.storage.StorageSweep
 import com.yet1other.bit.database.identity.IdentityDao
 import com.yet1other.bit.database.identity.OwnProfile
 import com.yet1other.bit.domain.device.BluetoothAccess
@@ -17,10 +17,12 @@ import com.yet1other.bit.testing.MemorySecretStore
 import com.yet1other.bit.vault.DefaultKeyVault
 import com.yet1other.bit.vault.KeyVault
 import com.yet1other.bit.vault.KeyVaultResult
+import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emitAll
@@ -32,8 +34,6 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
 
 /** When the mesh stops and starts again (ADR-054, amendment "Work in the background" can be switched off). */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -43,38 +43,49 @@ class MeshBackgroundTest {
     private var running = false
 
     /** As the real one: a start does nothing while it runs. */
-    private val runtime = object : MeshRuntime {
-        override val mode = MutableStateFlow(RuntimeMode.Stopped)
-        override fun start() {
-            if (!running) calls += "start"
-            running = true
-        }
+    private val runtime =
+        object : MeshRuntime {
+            override val mode = MutableStateFlow(RuntimeMode.Stopped)
 
-        override suspend fun stop() {
-            calls += "stop"
-            delay(stopTakesMs)
-            calls += "stopped"
-            running = false
+            override fun start() {
+                if (!running) calls += "start"
+                running = true
+            }
+
+            override suspend fun stop() {
+                calls += "stop"
+                delay(stopTakesMs)
+                calls += "stopped"
+                running = false
+            }
         }
-    }
-    private val live = object : LiveRecording {
-        override fun start() {
-            if (!running) calls += "record"
+    private val live =
+        object : LiveRecording {
+            override fun start() {
+                if (!running) calls += "record"
+            }
         }
-    }
     private val profile = MutableStateFlow<OwnProfile?>(OwnProfile("Me", null))
-    private val identities = object : IdentityDao {
-        override suspend fun exists() = true
-        override fun own(): Flow<OwnProfile?> = profile
-        override suspend fun create(nickname: String, avatarSeed: Int?, nowMs: Long) = Unit
-        override suspend fun setNickname(nickname: String) = Unit
-        override suspend fun setAvatarSeed(seed: Int) = true
-    }
-    private val bluetooth = object : BluetoothAccess {
-        override val permission = MutableStateFlow(BluetoothPermission.Granted)
-        override suspend fun request() = BluetoothPermission.Granted
-        override fun openSettings() = Unit
-    }
+    private val identities =
+        object : IdentityDao {
+            override suspend fun exists() = true
+
+            override fun own(): Flow<OwnProfile?> = profile
+
+            override suspend fun create(nickname: String, avatarSeed: Int?, nowMs: Long) = Unit
+
+            override suspend fun setNickname(nickname: String) = Unit
+
+            override suspend fun setAvatarSeed(seed: Int) = true
+        }
+    private val bluetooth =
+        object : BluetoothAccess {
+            override val permission = MutableStateFlow(BluetoothPermission.Granted)
+
+            override suspend fun request() = BluetoothPermission.Granted
+
+            override fun openSettings() = Unit
+        }
     private val presence = FakeAppPresence()
     private var refused = false
     private var sweeps = 0
@@ -83,31 +94,43 @@ class MeshBackgroundTest {
     /** The last one does not return: a test runs what is left when it ends, and the sweeps never end. */
     private var lastSweep = 1
     private var refusedSweeps = emptySet<Int>()
-    private val sweep = object : StorageSweep {
-        override suspend fun sweep(nowMs: Long): Boolean {
-            order += "sweep"
-            if (++sweeps >= lastSweep) awaitCancellation()
-            return sweeps !in refusedSweeps
-        }
+    private val sweep =
+        object : StorageSweep {
+            override suspend fun sweep(nowMs: Long): Boolean {
+                order += "sweep"
+                if (++sweeps >= lastSweep) awaitCancellation()
+                return sweeps !in refusedSweeps
+            }
 
-        override suspend fun giveBack() {
-            order += "space"
+            override suspend fun giveBack() {
+                order += "space"
+            }
         }
-    }
 
     /** How far the clock is ahead of the delays: a suspended process. */
     private var asleepMs = 0L
 
     private suspend fun TestScope.app(settings: SettingsRepository): DefaultIdentityRepository {
         val real = DefaultKeyVault(MemorySecretStore()).also { it.createIdentity() }
-        val vault = object : KeyVault by real {
-            override suspend fun identity() = if (refused) KeyVaultResult.Unavailable else real.identity()
-        }
+        val vault =
+            object : KeyVault by real {
+                override suspend fun identity() = if (refused) KeyVaultResult.Unavailable else real.identity()
+            }
         val dispatcher = StandardTestDispatcher(testScheduler)
         return DefaultIdentityRepository(
-            vault, identities, runtime, live, sweep, bluetooth, settings, WallClock { 1_000 }, presence,
-            MonotonicClock { testScheduler.currentTime + asleepMs }, AppDispatchers(default = dispatcher),
-        ).also { runCurrent() }
+                vault,
+                identities,
+                runtime,
+                live,
+                sweep,
+                bluetooth,
+                settings,
+                WallClock { 1_000 },
+                presence,
+                MonotonicClock { testScheduler.currentTime + asleepMs },
+                AppDispatchers(default = dispatcher),
+            )
+            .also { runCurrent() }
     }
 
     private fun TestScope.show(onScreen: Boolean) {
@@ -209,7 +232,10 @@ class MeshBackgroundTest {
         assertEquals(emptyList(), told())
     }
 
-    /** The process was suspended in the wait, and goes on because the user comes back: the screen is told a moment later. */
+    /**
+     * The process was suspended in the wait, and goes on because the user comes back: the screen is told a moment
+     * later.
+     */
     @Test
     fun aReturnAfterASuspendedWaitDoesNotStopFirst() = runTest {
         app(FakeSettingsRepository(backgroundMesh = false))
@@ -286,10 +312,13 @@ class MeshBackgroundTest {
         assertEquals(emptyList(), told())
     }
 
-    /** Settings whose reads fail from the moment [failing] is set, as a database sealed by a wipe, or from the start. */
+    /**
+     * Settings whose reads fail from the moment [failing] is set, as a database sealed by a wipe, or from the start.
+     */
     private inner class Failing(private val with: Exception, mesh: Boolean = false, background: Boolean = false) :
         SettingsRepository by FakeSettingsRepository() {
         val failing = MutableStateFlow(false)
+
         private fun read(fails: Boolean): Flow<Boolean> = flow {
             if (fails) {
                 emitAll(failing.takeWhile { !it }.map { true })
@@ -335,7 +364,10 @@ class MeshBackgroundTest {
         assertEquals(emptyList(), told(), "it may say on")
     }
 
-    /** How long photos and files are kept (ADR-063 §3) does not depend on the mesh; without an identity there is nothing to look at. */
+    /**
+     * How long photos and files are kept (ADR-063 §3) does not depend on the mesh; without an identity there is nothing
+     * to look at.
+     */
     @Test
     fun theStorageIsLookedAtAtTheStartAndEverySixHoursAlsoWithTheMeshOff() = runTest {
         lastSweep = 5

@@ -4,12 +4,12 @@ import com.yet1other.bit.domain.chat.DeliveryStatus
 import com.yet1other.bit.feature.chat.DayLabel
 import com.yet1other.bit.feature.chat.MessageStatus
 import com.yet1other.bit.feature.chat.Moment
+import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.toLocalDateTime
-import kotlin.time.Instant
 
 /** "14:03": 24 h; the UI may re-format for a 12 h locale later. */
 internal fun clockOf(at: LocalDateTime): String =
@@ -41,8 +41,8 @@ internal fun DeliveryStatus.toStatus(): MessageStatus =
     }
 
 /**
- * The identity colour index 0-7: the first fingerprint byte mod 8 (13-ui-coverage, C1). The peer code is the first 2 bytes
- * of the PeerId, which are the first fingerprint bytes, so its first two hex digits are that byte. Null when the
+ * The identity colour index 0-7: the first fingerprint byte mod 8 (13-ui-coverage, C1). The peer code is the first 2
+ * bytes of the PeerId, which are the first fingerprint bytes, so its first two hex digits are that byte. Null when the
  * code is not hex.
  */
 internal fun identityColorOf(code: String): Int? = code.take(2).takeIf { it.length == 2 }?.toIntOrNull(16)?.rem(8)

@@ -3,12 +3,16 @@ package com.yet1other.bit.audio.voice
 import com.yet1other.bit.audio.DraftWrites
 import com.yet1other.bit.audio.wav.Pcm
 import com.yet1other.bit.audio.wav.Wav
+import com.yet1other.bit.common.Log
 import com.yet1other.bit.domain.audio.EncodedVoice
 import com.yet1other.bit.domain.audio.SpeechCodec
 import com.yet1other.bit.domain.audio.SpeechFormat
-import com.yet1other.bit.domain.audio.VoiceNoteFiles
 import com.yet1other.bit.domain.audio.VoiceFormat
-import com.yet1other.bit.common.Log
+import com.yet1other.bit.domain.audio.VoiceNoteFiles
+import kotlin.math.abs
+import kotlin.math.log10
+import kotlin.math.roundToInt
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -17,10 +21,6 @@ import kotlinx.io.files.FileSystem
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import kotlinx.io.readByteArray
-import kotlin.math.abs
-import kotlin.math.log10
-import kotlin.math.roundToInt
-import kotlin.time.TimeSource
 
 /**
  * Turns a WAV draft into the content of a voice note and back (draft ADR-040 amendment 1). Decoding takes any prefix of
@@ -38,21 +38,22 @@ class VoiceNotes(
      * than [VoiceFormat.MAX_MS] (a recording stops at the limit a little late, or later when the phone was busy) is cut
      * to [VoiceFormat.MAX_MS]: a note that reached the limit is sent, never lost for its length.
      */
-    override suspend fun encode(draft: String): EncodedVoice? = withContext(dispatcher) {
-        val whole = runCatching { read(draft) }.getOrNull()?.let(Wav::read) ?: return@withContext null
-        if (whole.sampleRate != SpeechFormat.SAMPLE_RATE || whole.samples.isEmpty()) return@withContext null
-        val pcm = whole.cutTo(VoiceFormat.MAX_MS)
-        val frames = codec.encode(pcm.samples) ?: return@withContext null
-        if (frames.isEmpty() || frames.any { it.isEmpty() || it.size > MAX_FRAME_BYTES }) return@withContext null
-        val content = ByteArray(frames.sumOf { it.size + 1 })
-        var at = 0
-        for (frame in frames) {
-            content[at++] = frame.size.toByte()
-            frame.copyInto(content, at)
-            at += frame.size
+    override suspend fun encode(draft: String): EncodedVoice? =
+        withContext(dispatcher) {
+            val whole = runCatching { read(draft) }.getOrNull()?.let(Wav::read) ?: return@withContext null
+            if (whole.sampleRate != SpeechFormat.SAMPLE_RATE || whole.samples.isEmpty()) return@withContext null
+            val pcm = whole.cutTo(VoiceFormat.MAX_MS)
+            val frames = codec.encode(pcm.samples) ?: return@withContext null
+            if (frames.isEmpty() || frames.any { it.isEmpty() || it.size > MAX_FRAME_BYTES }) return@withContext null
+            val content = ByteArray(frames.sumOf { it.size + 1 })
+            var at = 0
+            for (frame in frames) {
+                content[at++] = frame.size.toByte()
+                frame.copyInto(content, at)
+                at += frame.size
+            }
+            EncodedVoice(content, minOf(pcm.durationMs, frames.size.toLong() * SpeechFormat.FRAME_MS), waveform(pcm))
         }
-        EncodedVoice(content, minOf(pcm.durationMs, frames.size.toLong() * SpeechFormat.FRAME_MS), waveform(pcm))
-    }
 
     /**
      * Writes the samples of [content], or of its first whole frames, as a WAV file at [target]. False on any failure,

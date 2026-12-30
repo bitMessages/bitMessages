@@ -2,17 +2,19 @@ package com.yet1other.bit.notifications
 
 import android.app.Notification
 import com.yet1other.bit.domain.chat.ChatId
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlin.time.Duration.Companion.milliseconds
 
 /**
- * Since Android 15 the system does not cancel a notification that was just replied to: it stays with its text, until the app posts it
- * once more. The value is `Notification.FLAG_LIFETIME_EXTENDED_BY_DIRECT_REPLY`, which is not in the SDK.
+ * Since Android 15 the system does not cancel a notification that was just replied to: it stays with its text, until
+ * the app posts it once more. The value is `Notification.FLAG_LIFETIME_EXTENDED_BY_DIRECT_REPLY`, which is not in the
+ * SDK.
  */
-val Notification.keptAfterReply: Boolean get() = flags and 0x00010000 != 0
+val Notification.keptAfterReply: Boolean
+    get() = flags and 0x00010000 != 0
 
 /** What the system needs to post, cancel or mark one. */
 private val SETTLE = 300.milliseconds
@@ -21,8 +23,8 @@ private val SETTLE = 300.milliseconds
 private const val TRIES = 5
 
 /**
- * Takes the notification of a chat away, also one that was replied to. The system marks it a moment after our receiver ran, so this
- * looks again after [clear]. Main thread.
+ * Takes the notification of a chat away, also one that was replied to. The system marks it a moment after our receiver
+ * ran, so this looks again after [clear]. Main thread.
  */
 class RepliedNotifications(private val scope: CoroutineScope, private val shade: Shade) {
     interface Shade {
@@ -69,10 +71,15 @@ class RepliedNotifications(private val scope: CoroutineScope, private val shade:
 }
 
 /**
- * The emergency wipe: every notification goes, and no name and no text stays in one that was replied to. [cancelAll] skips those, so
- * each is replaced with an [empty] one first, and then looked at again. [left]: what is still there.
+ * The emergency wipe: every notification goes, and no name and no text stays in one that was replied to. [cancelAll]
+ * skips those, so each is replaced with an [empty] one first, and then looked at again. [left]: what is still there.
  */
-internal suspend fun <T> clearForWipe(cancelAll: () -> Unit, left: () -> List<T>, kept: (T) -> Boolean, empty: (T) -> Unit) {
+internal suspend fun <T> clearForWipe(
+    cancelAll: () -> Unit,
+    left: () -> List<T>,
+    kept: (T) -> Boolean,
+    empty: (T) -> Unit,
+) {
     cancelAll()
     repeat(TRIES) {
         val there = left()

@@ -12,7 +12,8 @@ internal class SimDisk : FileDisk {
 
     override fun makeFolder(folder: String) = Unit
 
-    override fun list(folder: String) = contents.keys.filter { it.startsWith("$folder/") }.map { it.removePrefix("$folder/") }
+    override fun list(folder: String) =
+        contents.keys.filter { it.startsWith("$folder/") }.map { it.removePrefix("$folder/") }
 
     override fun delete(path: String) {
         contents.keys.removeAll { it == path || it.startsWith("$path/") }
@@ -30,7 +31,8 @@ internal class SimDisk : FileDisk {
 
             override fun write(at: Long, data: ByteArray) {
                 val all = contents.getValue(path)
-                contents[path] = all.copyOf(maxOf(all.size, at.toInt() + data.size)).also { data.copyInto(it, at.toInt()) }
+                contents[path] =
+                    all.copyOf(maxOf(all.size, at.toInt() + data.size)).also { data.copyInto(it, at.toInt()) }
             }
 
             override fun truncate(size: Long) {
@@ -38,6 +40,7 @@ internal class SimDisk : FileDisk {
             }
 
             override fun sync() = Unit
+
             override fun close() = Unit
         }
     }

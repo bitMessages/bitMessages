@@ -1,12 +1,12 @@
 package com.yet1other.bit.ui.screens.chat.voice
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
@@ -22,18 +22,18 @@ import com.yet1other.bit.feature.chat.voice.VoiceRecorderComponent.Model
 import com.yet1other.bit.feature.chat.voice.VoiceRecorderComponent.Phase
 import com.yet1other.bit.resources.*
 import com.yet1other.bit.ui.screens.chat.ChatContent
+import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
-import kotlin.test.Test
-import kotlin.test.assertEquals
 
 /**
  * The real mic of the chat screen (ChatContent, ChatComposer's button) under a finger, as on the phone: the press marks
- * the finger, the bottom area follows it after the recorder takes the composer's place, and the recorder's buttons
- * work once it is locked. The recorder is a fake that logs what the gesture told it; its own rules are tested in
+ * the finger, the bottom area follows it after the recorder takes the composer's place, and the recorder's buttons work
+ * once it is locked. The recorder is a fake that logs what the gesture told it; its own rules are tested in
  * feature:chat (VoiceRecorderComponentTest).
  */
 @OptIn(ExperimentalTestApi::class)
@@ -80,7 +80,9 @@ class MicHoldTest {
         assertEquals(listOf("sent"), chat.outputs)
     }
 
-    /** The rest of the touch does nothing: no send, no lock, no hint; the mic is back while the finger is still down. */
+    /**
+     * The rest of the touch does nothing: no send, no lock, no hint; the mic is back while the finger is still down.
+     */
     @Test
     fun slidingLeftCancelsAtOnceAndTheNextHoldRecords() = runComposeUiTest {
         show()
@@ -192,7 +194,8 @@ class MicHoldTest {
     fun aScreenReaderOpensTheRecorderHandsFree() = runComposeUiTest {
         show()
 
-        onNodeWithContentDescription(words(Res.string.chat_record_voice)).performSemanticsAction(SemanticsActions.OnClick)
+        onNodeWithContentDescription(words(Res.string.chat_record_voice))
+            .performSemanticsAction(SemanticsActions.OnClick)
         waitForIdle()
         onNodeWithContentDescription(words(Res.string.chat_rec_send)).performClick()
         waitForIdle()
@@ -219,7 +222,8 @@ class MicHoldTest {
             when (state.value.phase) {
                 Phase.Holding -> onOutput("tap")
                 Phase.Recording -> onOutput("sent")
-                Phase.Locked, Phase.Review -> Unit
+                Phase.Locked,
+                Phase.Review -> Unit
             }
         }
 
@@ -286,11 +290,12 @@ class MicHoldTest {
 
         private fun open(phase: Phase) {
             if (slot.value.child != null) return
-            val recorder = ScriptedRecorder(phase, calls) { output ->
-                outputs += output
-                if (output == "tap") shown.tryEmit(ChatComponent.Notice.HoldToRecord)
-                slot.value = ChildSlot()
-            }
+            val recorder =
+                ScriptedRecorder(phase, calls) { output ->
+                    outputs += output
+                    if (output == "tap") shown.tryEmit(ChatComponent.Notice.HoldToRecord)
+                    slot.value = ChildSlot()
+                }
             slot.value = ChildSlot(Child.Created("recorder", recorder))
         }
     }

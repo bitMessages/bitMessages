@@ -6,6 +6,12 @@ import com.yet1other.bit.transport.PeerId
 import com.yet1other.bit.transport.frame.ControlFrame
 import com.yet1other.bit.transport.frame.Segments
 import com.yet1other.bit.transport.radio.RadioDeviceRef
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -13,20 +19,17 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNotEquals
-import kotlin.test.assertNotNull
-import kotlin.test.assertTrue
 
-/** The LINK_HELLO nonces of a link, as LINK_BIND needs them (ADR-013). The duplicate link is in [StaleDuplicateTest]. */
+/**
+ * The LINK_HELLO nonces of a link, as LINK_BIND needs them (ADR-013). The duplicate link is in [StaleDuplicateTest].
+ */
 @OptIn(ExperimentalCoroutinesApi::class)
 class LinkNoncesTest {
 
     /** Two phones, linked. The peripheral is not told when its central leaves (iOS), so a reconnect is a reopen. */
     private class Pair(private val test: TestScope) {
-        val air = PairAir(test.backgroundScope) { test.currentTime }.apply { peripheral.toldOfCentralDisconnect = false }
+        val air =
+            PairAir(test.backgroundScope) { test.currentTime }.apply { peripheral.toldOfCentralDisconnect = false }
         val central = air.Phone(air.central, PeerId(1))
         val peripheral = air.Phone(air.peripheral, PeerId(2))
 
@@ -35,7 +38,9 @@ class LinkNoncesTest {
 
         init {
             for ((phone, values) in seen) test.backgroundScope.launch {
-                phone.links.links.collect { links -> links.values.forEach { values.getOrPut(it.id) { HashSet() } += it.nonces } }
+                phone.links.links.collect { links ->
+                    links.values.forEach { values.getOrPut(it.id) { HashSet() } += it.nonces }
+                }
             }
             waitFor { central.ready() != null && peripheral.ready() != null }
         }
@@ -124,11 +129,16 @@ class LinkNoncesTest {
         val session = RadioDeviceRef.Session("s")
         val own = List(16) { 5.toByte() }
         val hello = ControlFrame.Hello(1, 1, PeerId(2), ByteArray(16) { 6 }, 0, 2_048)
-        val state = LinkManagerState(self = PeerId(1), running = true, adapterOn = true, deadSessions = mapOf(session to 100))
+        val state =
+            LinkManagerState(self = PeerId(1), running = true, adapterOn = true, deadSessions = mapOf(session to 100))
         val next = LinkReducer().reduce(state, LinkEvent.Control(session, hello, own))
         val nonces = next.state.readyLinks.values.single().nonces
         assertEquals(LinkNonces(ByteArray(16) { 5 }, ByteArray(16) { 6 }), nonces)
-        assertEquals(own, next.effects.filterIsInstance<LinkEffect.OpenLink>().single().ownNonce, "the one that goes out")
+        assertEquals(
+            own,
+            next.effects.filterIsInstance<LinkEffect.OpenLink>().single().ownNonce,
+            "the one that goes out",
+        )
     }
 
     @Test

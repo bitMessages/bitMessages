@@ -16,11 +16,12 @@ import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 
 /**
- * C7 peer profile, with the bones of the group page: the hero (avatar, name, verified badge, reach), the tiles Message, Mute and Search,
- * whether they are verified, how the chat is encrypted, and Block. Shown in the chats panel's extra pane, on People and on Privacy.
+ * C7 peer profile, with the bones of the group page: the hero (avatar, name, verified badge, reach), the tiles Message,
+ * Mute and Search, whether they are verified, how the chat is encrypted, and Block. Shown in the chats panel's extra
+ * pane, on People and on Privacy.
  *
- * Verifying is a page of its own ([Page.Verify], ADR-013), Block asks first ([Dialog.Block], ADR-060), and the menu of a verified peer takes the
- * verification back ([Dialog.Unverify]).
+ * Verifying is a page of its own ([Page.Verify], ADR-013), Block asks first ([Dialog.Block], ADR-060), and the menu of
+ * a verified peer takes the verification back ([Dialog.Unverify]).
  */
 interface ProfileComponent : BackHandlerOwner {
     val model: Value<Model>
@@ -94,12 +95,23 @@ interface ProfileComponent : BackHandlerOwner {
         data class Earlier(val date: LocalDate) : SeenTime
     }
 
-    enum class Tile { Message, Mute, Unmute, Search }
+    enum class Tile {
+        Message,
+        Mute,
+        Unmute,
+        Search,
+    }
 
-    enum class Verification { NotVerified, Verified }
+    enum class Verification {
+        NotVerified,
+        Verified,
+    }
 
     /** "Block Sam" / "Unblock Sam". */
-    enum class BlockRow { Block, Unblock }
+    enum class BlockRow {
+        Block,
+        Unblock,
+    }
 
     sealed interface Menu {
         class More(val component: ProfileMenuComponent) : Menu
@@ -131,6 +143,10 @@ interface ProfileComponent : BackHandlerOwner {
     }
 
     fun interface Factory {
-        operator fun invoke(componentContext: ComponentContext, chat: ChatId, onOutput: (Output) -> Unit): ProfileComponent
+        operator fun invoke(
+            componentContext: ComponentContext,
+            chat: ChatId,
+            onOutput: (Output) -> Unit,
+        ): ProfileComponent
     }
 }

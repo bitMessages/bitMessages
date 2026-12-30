@@ -16,11 +16,15 @@ object FileLimits {
 /** The name of a file as somebody else chose it: it is shown and written to disk, so it is cleaned before both. */
 object FileName {
     /**
-     * [raw] without a path, control characters and the marks that turn text around ("gpj.exe" that reads "exe.jpg"), at most
-     * [FileLimits.MAX_NAME_BYTES] with its ending kept. Null when nothing is left, or only dots.
+     * [raw] without a path, control characters and the marks that turn text around ("gpj.exe" that reads "exe.jpg"), at
+     * most [FileLimits.MAX_NAME_BYTES] with its ending kept. Null when nothing is left, or only dots.
      */
     fun clean(raw: String): String? {
-        val name = raw.substringAfterLast('/').substringAfterLast('\\').filterNot { it.isISOControl() || it in DIRECTION }.trim()
+        val name =
+            raw.substringAfterLast('/')
+                .substringAfterLast('\\')
+                .filterNot { it.isISOControl() || it in DIRECTION }
+                .trim()
         if (name.all { it == '.' }) return null
         if (name.utf8() <= FileLimits.MAX_NAME_BYTES) return name
         val ending = name.substringAfterLast('.', "").let { if (it.isEmpty() || it.length > MAX_ENDING) "" else ".$it" }
@@ -34,8 +38,9 @@ object FileName {
     }
 
     /**
-     * It may be opened from the chat; otherwise it is only saved or shared, because opening it could install or run something, or
-     * add a certificate. Dots and spaces at the end hide nothing: some systems drop them from "game.apk. ".
+     * It may be opened from the chat; otherwise it is only saved or shared, because opening it could install or run
+     * something, or add a certificate. Dots and spaces at the end hide nothing: some systems drop them from "game.apk.
+     * ".
      */
     fun canBeOpened(name: String): Boolean =
         name.trimEnd { it == '.' || it.isWhitespace() }.substringAfterLast('.', "").trim().lowercase() !in RUNS
@@ -46,9 +51,48 @@ object FileName {
 
     private val DIRECTION = ('\u200E'..'\u200F') + ('\u202A'..'\u202E') + ('\u2066'..'\u2069') + '\u061C'
 
-    private val RUNS = setOf(
-        "apk", "apks", "apkm", "xapk", "aab", "dex", "jar", "ipa", "exe", "msi", "bat", "cmd", "com", "scr", "ps1", "vbs", "js", "sh", "command",
-        "app", "pkg", "dmg", "deb", "rpm", "mobileconfig", "mobileprovision", "html", "htm", "shtml", "xhtml", "xht", "mht", "mhtml", "webarchive", "svg", "svgz",
-        "xml", "crt", "cer", "p12", "pfx",
-    )
+    private val RUNS =
+        setOf(
+            "apk",
+            "apks",
+            "apkm",
+            "xapk",
+            "aab",
+            "dex",
+            "jar",
+            "ipa",
+            "exe",
+            "msi",
+            "bat",
+            "cmd",
+            "com",
+            "scr",
+            "ps1",
+            "vbs",
+            "js",
+            "sh",
+            "command",
+            "app",
+            "pkg",
+            "dmg",
+            "deb",
+            "rpm",
+            "mobileconfig",
+            "mobileprovision",
+            "html",
+            "htm",
+            "shtml",
+            "xhtml",
+            "xht",
+            "mht",
+            "mhtml",
+            "webarchive",
+            "svg",
+            "svgz",
+            "xml",
+            "crt",
+            "cer",
+            "p12",
+            "pfx",
+        )
 }

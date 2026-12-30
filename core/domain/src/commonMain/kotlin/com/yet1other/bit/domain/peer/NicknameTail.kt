@@ -16,7 +16,9 @@ object NicknameTail {
         var end = nickname.length
         var last = seen.size
         while (true) {
-            while (last > 0 && seen[last - 1].kind.let { it == Kind.Space || it == Kind.Mark || it == Kind.Hash }) last--
+            while (
+                last > 0 && seen[last - 1].kind.let { it == Kind.Space || it == Kind.Mark || it == Kind.Hash }
+            ) last--
             val hash = last - CODE_DIGITS - 1
             if (hash < 0 || seen[hash].kind != Kind.Hash) break
             if ((hash + 1..<last).any { seen[it].kind != Kind.Digit }) break
@@ -28,7 +30,13 @@ object NicknameTail {
     }
 
     /** Punctuation is a [Mark]: "#3F2A." reads as a code too. */
-    private enum class Kind { Space, Mark, Hash, Digit, Other }
+    private enum class Kind {
+        Space,
+        Mark,
+        Hash,
+        Digit,
+        Other,
+    }
 
     private class Seen(val start: Int, val kind: Kind)
 
@@ -47,16 +55,17 @@ object NicknameTail {
         }
     }
 
-    private fun kindOf(c: Char): Kind = when {
-        c.isWhitespace() -> Kind.Space
-        c in HASHES -> Kind.Hash
-        // Digits of every script: Arabic-Indic and others stay themselves in NFKC.
-        c.isDigit() || c in 'A'..'F' || c in 'a'..'f' -> Kind.Digit
-        c in '\uFF21'..'\uFF26' || c in '\uFF41'..'\uFF46' -> Kind.Digit
-        c in LIKE_HEX_LETTERS -> Kind.Digit
-        c.category in PUNCTUATION -> Kind.Mark
-        else -> Kind.Other
-    }
+    private fun kindOf(c: Char): Kind =
+        when {
+            c.isWhitespace() -> Kind.Space
+            c in HASHES -> Kind.Hash
+            // Digits of every script: Arabic-Indic and others stay themselves in NFKC.
+            c.isDigit() || c in 'A'..'F' || c in 'a'..'f' -> Kind.Digit
+            c in '\uFF21'..'\uFF26' || c in '\uFF41'..'\uFF46' -> Kind.Digit
+            c in LIKE_HEX_LETTERS -> Kind.Digit
+            c.category in PUNCTUATION -> Kind.Mark
+            else -> Kind.Other
+        }
 
     /** The number sign, its wide and small forms, the music sharp and the viewdata square. */
     private const val HASHES = "#\uFF03\uFE5F\u266F\u2317"
@@ -66,9 +75,14 @@ object NicknameTail {
 
     private val COMBINING = setOf(CharCategory.NON_SPACING_MARK, CharCategory.ENCLOSING_MARK)
 
-    private val PUNCTUATION = setOf(
-        CharCategory.CONNECTOR_PUNCTUATION, CharCategory.DASH_PUNCTUATION, CharCategory.START_PUNCTUATION,
-        CharCategory.END_PUNCTUATION, CharCategory.INITIAL_QUOTE_PUNCTUATION, CharCategory.FINAL_QUOTE_PUNCTUATION,
-        CharCategory.OTHER_PUNCTUATION,
-    )
+    private val PUNCTUATION =
+        setOf(
+            CharCategory.CONNECTOR_PUNCTUATION,
+            CharCategory.DASH_PUNCTUATION,
+            CharCategory.START_PUNCTUATION,
+            CharCategory.END_PUNCTUATION,
+            CharCategory.INITIAL_QUOTE_PUNCTUATION,
+            CharCategory.FINAL_QUOTE_PUNCTUATION,
+            CharCategory.OTHER_PUNCTUATION,
+        )
 }

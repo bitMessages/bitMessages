@@ -95,14 +95,14 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * C6 People: the search bar, the My QR code / Scan QR code button group and the people in sections (In this area
- * now, Favorites, Verified, Recently seen, or the search results). Pull down scans the area again when the Model
- * allows it. "No people yet" replaces the search and the sections. [selected] is the person whose profile is open
- * in the other pane.
+ * C6 People: the search bar, the My QR code / Scan QR code button group and the people in sections (In this area now,
+ * Favorites, Verified, Recently seen, or the search results). Pull down scans the area again when the Model allows it.
+ * "No people yet" replaces the search and the sections. [selected] is the person whose profile is open in the other
+ * pane.
  *
- * [search] (N3 v3) is this tab's search. While it is open the list switches to its search state in place
- * ([SearchList]) and the QR buttons fade out; with the floating bar the list starts 8 dp under the status bar, on
- * the rail the search widens in the top row.
+ * [search] (N3 v3) is this tab's search. While it is open the list switches to its search state in place ([SearchList])
+ * and the QR buttons fade out; with the floating bar the list starts 8 dp under the status bar, on the rail the search
+ * widens in the top row.
  */
 @Composable
 fun PeopleContent(
@@ -124,13 +124,13 @@ fun PeopleContent(
         PullToRefreshBox(
             isRefreshing = model.refreshing,
             onRefresh = component::onRefresh,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(
-                    start = padding.calculateStartPadding(layoutDirection),
-                    end = padding.calculateEndPadding(layoutDirection),
-                    top = padding.calculateTopPadding(),
-                ),
+            modifier =
+                Modifier.fillMaxSize()
+                    .padding(
+                        start = padding.calculateStartPadding(layoutDirection),
+                        end = padding.calculateEndPadding(layoutDirection),
+                        top = padding.calculateTopPadding(),
+                    ),
             enabled = model.canRefresh,
         ) {
             TabHeading(stringResource(Res.string.tab_people))
@@ -150,7 +150,11 @@ fun PeopleContent(
                     var topRow by remember { mutableIntStateOf(0) }
                     Column(Modifier.fillMaxSize()) {
                         topRowSearch?.let {
-                            TopRowSearch(it, Modifier.onSizeChanged { size -> topRow = size.height }.padding(AppSearchBarDefaults.OuterPadding))
+                            TopRowSearch(
+                                it,
+                                Modifier.onSizeChanged { size -> topRow = size.height }
+                                    .padding(AppSearchBarDefaults.OuterPadding),
+                            )
                         }
                         SearchList(
                             component = search,
@@ -243,16 +247,20 @@ private fun LazyListScope.peopleSections(
                 when (section.kind) {
                     PeopleComponent.SectionKind.Results ->
                         PeopleNote(stringResource(Res.string.people_no_results, model.query), icon = null)
-                    else -> PeopleNote(
-                        text = stringResource(
-                            if (model.canRefresh) Res.string.people_no_one_refresh else Res.string.people_no_one,
-                        ),
-                        icon = Res.drawable.ic_radar,
-                    )
+                    else ->
+                        PeopleNote(
+                            text =
+                                stringResource(
+                                    if (model.canRefresh) Res.string.people_no_one_refresh
+                                    else Res.string.people_no_one,
+                                ),
+                            icon = Res.drawable.ic_radar,
+                        )
                 }
             }
         }
-        items(section.people, key = { "p-${section.kind.name}-${it.chat.value}" }, contentType = { "person" }) { person ->
+        items(section.people, key = { "p-${section.kind.name}-${it.chat.value}" }, contentType = { "person" }) { person
+            ->
             PersonRow(
                 person = person,
                 onClick = { component.onPersonClicked(person.chat) },
@@ -294,9 +302,7 @@ internal fun InAreaHeader(count: Int) {
 internal fun PeopleHeader(text: String, label: String = text) {
     SectionHeader(
         text = text,
-        modifier = Modifier
-            .padding(top = AppTokens.Spacing.space100)
-            .semantics { contentDescription = label },
+        modifier = Modifier.padding(top = AppTokens.Spacing.space100).semantics { contentDescription = label },
     )
 }
 
@@ -305,10 +311,10 @@ internal fun PeopleHeader(text: String, label: String = text) {
 internal fun PeopleNote(text: String, icon: DrawableResource?) {
     val colors = MaterialTheme.colorScheme
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = AppTokens.Spacing.space700)
-            .padding(horizontal = AppTokens.Spacing.space200, vertical = AppTokens.Spacing.space100),
+        modifier =
+            Modifier.fillMaxWidth()
+                .heightIn(min = AppTokens.Spacing.space700)
+                .padding(horizontal = AppTokens.Spacing.space200, vertical = AppTokens.Spacing.space100),
         horizontalArrangement = Arrangement.spacedBy(AppTokens.Spacing.space200),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -336,11 +342,12 @@ private fun QrButtons(onMyQrCode: (() -> Unit)?, onScan: (() -> Unit)?) {
         if (onMyQrCode != null) add(QrButton(myQr, Res.drawable.ic_qr_code, onMyQrCode))
         if (onScan != null) add(QrButton(scan, Res.drawable.ic_qr_code_scanner, onScan))
     }
-    val padding = Modifier.padding(
-        start = AppTokens.Spacing.space200,
-        end = AppTokens.Spacing.space200,
-        bottom = AppTokens.Spacing.space100,
-    )
+    val padding =
+        Modifier.padding(
+            start = AppTokens.Spacing.space200,
+            end = AppTokens.Spacing.space200,
+            bottom = AppTokens.Spacing.space100,
+        )
     if (isLargeText) {
         Column(
             modifier = padding.fillMaxWidth(),

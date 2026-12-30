@@ -5,6 +5,11 @@ import com.yet1other.bit.transport.LinkId
 import com.yet1other.bit.transport.PeerId
 import com.yet1other.bit.transport.SendResult
 import com.yet1other.bit.transport.TrafficClass
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
@@ -13,11 +18,6 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNotEquals
-import kotlin.test.assertNotNull
-import kotlin.test.assertTrue
 
 /** §8.1: with a hop ack outstanding a link closes after 10 s without an inbound frame; every other link keeps 45 s. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -45,7 +45,10 @@ class HopAckLivenessTest {
         /** Sends packet [n] on [from]'s link; the returned function gives the time its write ended, or null. */
         fun send(from: PairAir.Phone, n: Int, size: Int = 60): () -> Long? {
             var writtenAt: Long? = null
-            val result = from.links.sendAwaitingHopAck(from.ready()!!, PairAir.frame(n, size), n.toLong()) { writtenAt = test.currentTime }
+            val result =
+                from.links.sendAwaitingHopAck(from.ready()!!, PairAir.frame(n, size), n.toLong()) {
+                    writtenAt = test.currentTime
+                }
             assertEquals(SendResult.Queued, result)
             return { writtenAt }
         }
@@ -91,12 +94,14 @@ class HopAckLivenessTest {
     }
 
     @Test
-    fun aStalledLinkOfTheCentralClosesTenSecondsAfterTheWriteAndIsReplaced() =
-        runTest { stalledLinkIsReplaced({ it.central }, { it.peripheral }) }
+    fun aStalledLinkOfTheCentralClosesTenSecondsAfterTheWriteAndIsReplaced() = runTest {
+        stalledLinkIsReplaced({ it.central }, { it.peripheral })
+    }
 
     @Test
-    fun aStalledLinkOfThePeripheralClosesTenSecondsAfterTheWriteAndIsReplaced() =
-        runTest { stalledLinkIsReplaced({ it.peripheral }, { it.central }) }
+    fun aStalledLinkOfThePeripheralClosesTenSecondsAfterTheWriteAndIsReplaced() = runTest {
+        stalledLinkIsReplaced({ it.peripheral }, { it.central })
+    }
 
     @Test
     fun laterWritesDoNotPutOffTheClose() = runTest {
@@ -154,7 +159,12 @@ class HopAckLivenessTest {
         pair.send(pair.central, 1)
         repeat(5) {
             pair.run(8_000)
-            pair.peripheral.links.send(pair.peripheral.ready()!!, Channel.Mesh, PairAir.frame(it), TrafficClass.Directed)
+            pair.peripheral.links.send(
+                pair.peripheral.ready()!!,
+                Channel.Mesh,
+                PairAir.frame(it),
+                TrafficClass.Directed,
+            )
         }
         pair.run(9_000)
         assertEquals(link, pair.central.ready(), "49 s without the ack, never 10 s without a frame")
@@ -215,10 +225,11 @@ class HopAckLivenessTest {
     fun pastTheCapTheOldestStillCountsAndAnAckForTheNewestStillEndsTheWait() = runTest {
         val pair = pair()
         val link = pair.central.ready()!!
-        fun sendMany() = repeat(300) {
-            pair.send(pair.central, it)
-            pair.run(20)
-        }
+        fun sendMany() =
+            repeat(300) {
+                pair.send(pair.central, it)
+                pair.run(20)
+            }
         sendMany()
         pair.peripheral.links.sendHopAck(pair.peripheral.ready()!!, listOf(299), epoch = 1)
         pair.run(18_000)

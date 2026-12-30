@@ -8,28 +8,27 @@ import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.feature.media.dialog.connect.ConnectPhoneComponent
 
 /**
- * C12 media viewer (design: Media, Media-states): one photo of a message, opened from a bubble or an album tile.
- * Always dark. Top bar: Close, sender and "Today 14:10 · 18 MB", Share (the system share sheet gets the photo
- * file only: no text, no link). The photo is full width, pinch to zoom.
+ * C12 media viewer (design: Media, Media-states): one photo of a message, opened from a bubble or an album tile. Always
+ * dark. Top bar: Close, sender and "Today 14:10 · 18 MB", Share (the system share sheet gets the photo file only: no
+ * text, no link). The photo is full width, pinch to zoom.
  *
- * The photo may not be here yet, so the Model also covers the C12 request and transfer states: the request
- * ("Sam wants to send a photo", "IMG_2041.jpg · Original quality · 18 MB", Decline / Accept, the Bluetooth 1 MB
- * note and "Pair for fast transfer" for Favorite and Verified peers only), the transfer ("7.6 of 18 MB · Fast
- * transfer", Cancel), paused ("Paused: Sam is out of range. Resumes when Sam is back."), failed (Retry). Between
- * an iPhone and an Android phone, fast transfer uses a local hotspot: the app asks first ([dialogSlot],
- * "Connect to Sam's phone?"), then iOS shows its own "Join Wi-Fi network?" alert. The UI never says "Wi-Fi
- * Aware", only "Fast transfer".
+ * The photo may not be here yet, so the Model also covers the C12 request and transfer states: the request ("Sam wants
+ * to send a photo", "IMG_2041.jpg · Original quality · 18 MB", Decline / Accept, the Bluetooth 1 MB note and "Pair for
+ * fast transfer" for Favorite and Verified peers only), the transfer ("7.6 of 18 MB · Fast transfer", Cancel), paused
+ * ("Paused: Sam is out of range. Resumes when Sam is back."), failed (Retry). Between an iPhone and an Android phone,
+ * fast transfer uses a local hotspot: the app asks first ([dialogSlot], "Connect to Sam's phone?"), then iOS shows its
+ * own "Join Wi-Fi network?" alert. The UI never says "Wi-Fi Aware", only "Fast transfer".
  *
- * The sender-side "Needs fast transfer" dialog (a file over 1 MB while only Bluetooth reaches the peer) belongs to
- * the chat's attachment flow, not to the viewer.
+ * The sender-side "Needs fast transfer" dialog (a file over 1 MB while only Bluetooth reaches the peer) belongs to the
+ * chat's attachment flow, not to the viewer.
  *
  * No Default yet: files and media come with **M7** (direct link only, up to 1 MB over Bluetooth, ADR-023), fast
- * transfer and the hotspot dialog with **M10**. The Default needs, in `core:domain`: the photo of a message
- * (file, blurhash, size, name, sender, time) and its transfer state from `FileTransfer.progress` (§4.5: Offered,
- * Accepted / WaitingNearby, Transferring with bytes and bearer, Paused, Failed, Completed); `accept`, `decline`,
- * `cancel`, retry; the peer's trust and the `wifiAwareNeedsPairing` capability (PEER_STATE, ADR-015) for "Pair for
- * fast transfer"; `FastTransferAvailability` (`LocalLinkTransport.availability`) and whether the bearer is the
- * hotspot (iPhone with Android); a platform share service that passes the file only.
+ * transfer and the hotspot dialog with **M10**. The Default needs, in `core:domain`: the photo of a message (file,
+ * blurhash, size, name, sender, time) and its transfer state from `FileTransfer.progress` (§4.5: Offered, Accepted /
+ * WaitingNearby, Transferring with bytes and bearer, Paused, Failed, Completed); `accept`, `decline`, `cancel`, retry;
+ * the peer's trust and the `wifiAwareNeedsPairing` capability (PEER_STATE, ADR-015) for "Pair for fast transfer";
+ * `FastTransferAvailability` (`LocalLinkTransport.availability`) and whether the bearer is the hotspot (iPhone with
+ * Android); a platform share service that passes the file only.
  */
 interface MediaViewerComponent {
     val model: Value<Model>
@@ -118,7 +117,10 @@ interface MediaViewerComponent {
     }
 
     /** "Bluetooth mesh" (up to 1 MB, direct link only) or "Fast transfer". */
-    enum class Bearer { Bluetooth, FastTransfer }
+    enum class Bearer {
+        Bluetooth,
+        FastTransfer,
+    }
 
     sealed interface Dialog {
         class ConnectPhone(val component: ConnectPhoneComponent) : Dialog

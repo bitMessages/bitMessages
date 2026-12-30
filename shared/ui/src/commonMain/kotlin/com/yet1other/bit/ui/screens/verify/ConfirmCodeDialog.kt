@@ -32,11 +32,11 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The phone whose code was scanned (Profile.dc.html "scanned-confirm"): "Sam scanned your code.", the peer with the
- * start of the fingerprint, "Check that Sam's screen shows the same code:", the check code, then "Codes are
- * different" (text) and "Codes match" (filled).
+ * start of the fingerprint, "Check that Sam's screen shows the same code:", the check code, then "Codes are different"
+ * (text) and "Codes match" (filled).
  *
- * The component has no dismiss intent, so the scrim and back do not close it: one of the two answers does, or the end of the request.
- * Show it in a `key` of the component: a question is a dialog of its own.
+ * The component has no dismiss intent, so the scrim and back do not close it: one of the two answers does, or the end
+ * of the request. Show it in a `key` of the component: a question is a dialog of its own.
  */
 @Composable
 internal fun ConfirmCodeDialog(component: ConfirmCodeComponent) {

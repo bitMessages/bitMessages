@@ -61,7 +61,10 @@ internal class EmojiPlayback(
     /** The emoji under [tap], a point in [message]'s coordinates. */
     fun indexAt(message: LayoutCoordinates?, tap: Offset): Int? {
         if (message == null || !message.isAttached) return null
-        return indexAt(places.map { place -> place?.takeIf { it.isAttached }?.let { message.localBoundingBoxOf(it) } }, tap)
+        return indexAt(
+            places.map { place -> place?.takeIf { it.isAttached }?.let { message.localBoundingBoxOf(it) } },
+            tap,
+        )
     }
 }
 

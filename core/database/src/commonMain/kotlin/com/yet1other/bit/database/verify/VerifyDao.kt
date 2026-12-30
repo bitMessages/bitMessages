@@ -12,11 +12,14 @@ import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
 
-/** Whom the user verified (ADR-013). Read by `:core:data`; the writes belong to messaging, which knows how the user did it. */
+/**
+ * Whom the user verified (ADR-013). Read by `:core:data`; the writes belong to messaging, which knows how the user did
+ * it.
+ */
 interface VerifyDao {
     /**
-     * The user checked in person that [fingerprint], the whole one, is that of [peerId]; again: the time is the new one. False, and nothing changed:
-     * no session proved these keys here, or the peer is blocked.
+     * The user checked in person that [fingerprint], the whole one, is that of [peerId]; again: the time is the new
+     * one. False, and nothing changed: no session proved these keys here, or the peer is blocked.
      */
     suspend fun verify(peerId: ByteArray, fingerprint: ByteArray, atMs: Long): Boolean
 
@@ -36,16 +39,19 @@ internal class DefaultVerifyDao(
     private val database: AppDatabase,
     private val dispatchers: AppDispatchers,
 ) : VerifyDao {
-    private val rows get() = database.verifiedQueries
+    private val rows
+        get() = database.verifiedQueries
 
-    override suspend fun verify(peerId: ByteArray, fingerprint: ByteArray, atMs: Long): Boolean = withContext(dispatchers.io) {
-        rows.setVerified(at = atMs, peer_id = peerId, fingerprint = fingerprint) > 0
-    }
+    override suspend fun verify(peerId: ByteArray, fingerprint: ByteArray, atMs: Long): Boolean =
+        withContext(dispatchers.io) {
+            rows.setVerified(at = atMs, peer_id = peerId, fingerprint = fingerprint) > 0
+        }
 
-    override suspend fun unverify(peerId: ByteArray) = withContext(dispatchers.io) {
-        rows.clearVerified(peerId)
-        Unit
-    }
+    override suspend fun unverify(peerId: ByteArray) =
+        withContext(dispatchers.io) {
+            rows.clearVerified(peerId)
+            Unit
+        }
 
     override fun verified(): Flow<List<VerifiedPeers>> = rows.verifiedPeers().asFlow().mapToList(dispatchers.io)
 

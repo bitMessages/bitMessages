@@ -7,8 +7,8 @@ import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.feature.chat.ChatComponent.Counter
 
 /**
- * The photos that were just picked, before they are sent: each as the other phone will get it, with a caption for all of them. A page
- * over the chat. Nothing of it is in saved state: after the app was closed the photos are picked again.
+ * The photos that were just picked, before they are sent: each as the other phone will get it, with a caption for all
+ * of them. A page over the chat. Nothing of it is in saved state: after the app was closed the photos are picked again.
  */
 interface PhotosComponent {
     val model: Value<Model>

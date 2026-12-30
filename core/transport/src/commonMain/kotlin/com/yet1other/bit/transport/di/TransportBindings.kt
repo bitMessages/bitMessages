@@ -18,8 +18,7 @@ import kotlinx.coroutines.CoroutineScope
 @ContributesTo(AppScope::class)
 @BindingContainer
 abstract class TransportBindings {
-    @Binds
-    internal abstract val DefaultLinkManagerFactory.bindLinkManagerFactory: LinkManagerFactory
+    @Binds internal abstract val DefaultLinkManagerFactory.bindLinkManagerFactory: LinkManagerFactory
 }
 
 @Inject

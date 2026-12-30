@@ -17,14 +17,17 @@ class MeshSwitchTest {
     private var stops = 0
 
     /** Its stop hangs. */
-    private val mesh = object : MeshRuntime {
-        override val mode = MutableStateFlow(RuntimeMode.Foreground)
-        override fun start() = Unit
-        override suspend fun stop() {
-            stops++
-            awaitCancellation()
+    private val mesh =
+        object : MeshRuntime {
+            override val mode = MutableStateFlow(RuntimeMode.Foreground)
+
+            override fun start() = Unit
+
+            override suspend fun stop() {
+                stops++
+                awaitCancellation()
+            }
         }
-    }
 
     @Test
     fun theWipedMeshIsStoppedOnceAndNobodyWaitsForIt() = runTest {

@@ -22,19 +22,19 @@ class BitMessageApplication : Application() {
         private set
 
     /**
-     * The first use starts the launch, before anything else touches the database (package A). Until its answer, and unless that is [AppStart.Ready], the
-     * activity's `LaunchComponent` shows only one screen and the app
-     * never reads [graph], [bluetooth] or [debugLinks], nor starts [meshService]. A later try may still open it.
+     * The first use starts the launch, before anything else touches the database (package A). Until its answer, and
+     * unless that is [AppStart.Ready], the activity's `LaunchComponent` shows only one screen and the app never reads
+     * [graph], [bluetooth] or [debugLinks], nor starts [meshService]. A later try may still open it.
      */
     val launcher: AppLauncher by lazy {
         startAndroidApp(
-            context = this,
-            bluetooth = { bluetooth },
-            notifications = { androidNotificationAccess(this) },
-            radioState = meshService.radioState,
-            stopMeshService = meshService::stopForWipe,
-            restartApp = ::restart,
-        )
+                context = this,
+                bluetooth = { bluetooth },
+                notifications = { androidNotificationAccess(this) },
+                radioState = meshService.radioState,
+                stopMeshService = meshService::stopForWipe,
+                restartApp = ::restart,
+            )
             // Here, not in the activity: the system may start the process with none (MeshRestartReceiver).
             .also { it.onOpened(closed = ::closed, action = ::opened) }
     }
@@ -43,21 +43,26 @@ class BitMessageApplication : Application() {
         // A launch that finished an interrupted wipe stopped the service on the way; the new graph may run it again.
         meshService.launchReady()
         app.graph.followOpenFiles(meshService.radioState.inFront)
-        messageActions = app.graph.notifyAboutMessages(
-            messageNotifications,
-            inFront = meshService.radioState.inFront,
-            locked = phoneLocked(),
-            texts = AppNotificationTexts,
-        )
+        messageActions =
+            app.graph.notifyAboutMessages(
+                messageNotifications,
+                inFront = meshService.radioState.inFront,
+                locked = phoneLocked(),
+                texts = AppNotificationTexts,
+            )
     }
 
-    /** The database was found damaged: the screen that says so is all that is left of the app. The mesh service is stopped already. */
+    /**
+     * The database was found damaged: the screen that says so is all that is left of the app. The mesh service is
+     * stopped already.
+     */
     private fun closed() {
         messageActions?.end()
         messageActions = null
     }
 
-    val start: AppStart get() = launcher.start.value
+    val start: AppStart
+        get() = launcher.start.value
 
     /** Only over [AppStart.Ready]. */
     val graph: AppGraph by lazy { (start as AppStart.Ready).graph }
@@ -65,8 +70,8 @@ class BitMessageApplication : Application() {
     val debugLinks: (String) -> Unit by lazy { BuildMode.debugLinks(graph) }
 
     /**
-     * After an emergency wipe: a new process on C1. The old one holds the wiped identity and a mesh runtime cut
-     * off from the radio in memory, so it ends here. MeshService was stopped at the start of the wipe; if the system still
+     * After an emergency wipe: a new process on C1. The old one holds the wiped identity and a mesh runtime cut off
+     * from the radio in memory, so it ends here. MeshService was stopped at the start of the wipe; if the system still
      * restarts it (sticky), the new process finds no identity and the service stops at once.
      */
     private fun restart() {

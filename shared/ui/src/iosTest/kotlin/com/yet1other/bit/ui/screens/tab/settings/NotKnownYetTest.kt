@@ -11,17 +11,17 @@ import com.yet1other.bit.feature.tab.settings.list.PreviewSettingsComponent
 import com.yet1other.bit.feature.tab.settings.page.network.PreviewNetworkComponent
 import com.yet1other.bit.feature.tab.settings.page.privacy.PreviewPrivacyComponent
 import com.yet1other.bit.feature.tab.settings.page.privacy.PrivacyComponent
+import com.yet1other.bit.resources.AppTheme
 import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.settings_near_nobody
 import com.yet1other.bit.resources.settings_none
-import com.yet1other.bit.resources.AppTheme
 import com.yet1other.bit.ui.screens.tab.settings.list.SettingsContent
 import com.yet1other.bit.ui.screens.tab.settings.page.network.NetworkContent
 import com.yet1other.bit.ui.screens.tab.settings.page.privacy.PrivacyContent
+import kotlin.test.Test
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
-import kotlin.test.Test
 
 /** What is not known is left out: it is neither "None" nor "Nobody near you". */
 @OptIn(ExperimentalTestApi::class)
@@ -35,18 +35,22 @@ class NotKnownYetTest {
     }
 
     @Test
-    fun theCountsOfPrivacy() = without(Res.string.settings_none) {
-        val known = PreviewPrivacyComponent()
-        PrivacyContent(
-            object : PrivacyComponent by known {
-                override val model: Value<PrivacyComponent.Model> = MutableValue(known.model.value.copy(blocked = null, verified = null))
-            },
-        )
-    }
+    fun theCountsOfPrivacy() =
+        without(Res.string.settings_none) {
+            val known = PreviewPrivacyComponent()
+            PrivacyContent(
+                object : PrivacyComponent by known {
+                    override val model: Value<PrivacyComponent.Model> =
+                        MutableValue(known.model.value.copy(blocked = null, verified = null))
+                },
+            )
+        }
 
     @Test
-    fun whoIsNearOnTheList() = without(Res.string.settings_near_nobody) { SettingsContent(PreviewSettingsComponent(near = null)) }
+    fun whoIsNearOnTheList() =
+        without(Res.string.settings_near_nobody) { SettingsContent(PreviewSettingsComponent(near = null)) }
 
     @Test
-    fun whoIsNearOnNetwork() = without(Res.string.settings_near_nobody) { NetworkContent(PreviewNetworkComponent(now = null)) }
+    fun whoIsNearOnNetwork() =
+        without(Res.string.settings_near_nobody) { NetworkContent(PreviewNetworkComponent(now = null)) }
 }

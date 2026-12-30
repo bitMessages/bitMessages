@@ -43,7 +43,8 @@ class PhotoViewerContentTest {
         waitForIdle()
     }
 
-    private val shown get() = component.model.value.current.value
+    private val shown
+        get() = component.model.value.current.value
 
     @Test
     fun aSwipeGoesToTheNextPhotoAndItsCaptionLeaves() = runComposeUiTest {

@@ -6,6 +6,15 @@ import com.yet1other.bit.domain.photo.PhotoResult
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.DependencyGraph
 import dev.zacsweers.metro.createGraph
+import kotlin.math.abs
+import kotlin.random.Random
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.usePinned
@@ -31,20 +40,12 @@ import platform.Foundation.NSURL
 import platform.ImageIO.CGImageDestinationAddImage
 import platform.ImageIO.CGImageDestinationCreateWithURL
 import platform.ImageIO.CGImageDestinationFinalize
-import kotlin.math.abs
-import kotlin.random.Random
-import kotlin.test.AfterTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertIs
-import kotlin.test.assertNotNull
-import kotlin.test.assertTrue
 
 /** Real encodes by ImageIO, through the bindings, of pictures the test draws itself. */
 @OptIn(ExperimentalForeignApi::class, ExperimentalUnsignedTypes::class)
 class NativePhotoEncoderTest {
-    private val folder = Path(SystemTemporaryDirectory, "native-photo-encoder-test").also { SystemFileSystem.createDirectories(it) }
+    private val folder =
+        Path(SystemTemporaryDirectory, "native-photo-encoder-test").also { SystemFileSystem.createDirectories(it) }
     private val encoder = createGraph<MediaGraph>().encoder
 
     @AfterTest
@@ -59,7 +60,14 @@ class NativePhotoEncoderTest {
     private fun bytesOf(path: String) = SystemFileSystem.source(Path(path)).buffered().use { it.readByteArray() }
 
     /** A file of [type] with [colour] (0xAARRGGBB, not multiplied) at each place, written by ImageIO. */
-    private fun drawn(name: String, type: String, width: Int, height: Int, space: CFStringRef? = kCGColorSpaceSRGB, colour: (x: Int, y: Int) -> Int): String {
+    private fun drawn(
+        name: String,
+        type: String,
+        width: Int,
+        height: Int,
+        space: CFStringRef? = kCGColorSpaceSRGB,
+        colour: (x: Int, y: Int) -> Int,
+    ): String {
         val bytes = UByteArray(width * height * 4)
         for (i in 0 until width * height) {
             val argb = colour(i % width, i / width)
@@ -70,9 +78,16 @@ class NativePhotoEncoderTest {
         val path = Path(folder, name).toString()
         bytes.usePinned { pinned ->
             val colours = CGColorSpaceCreateWithName(space)
-            val context = CGBitmapContextCreate(
-                pinned.addressOf(0), width.toULong(), height.toULong(), 8u, (width * 4).toULong(), colours, CGImageAlphaInfo.kCGImageAlphaPremultipliedLast.value,
-            )
+            val context =
+                CGBitmapContextCreate(
+                    pinned.addressOf(0),
+                    width.toULong(),
+                    height.toULong(),
+                    8u,
+                    (width * 4).toULong(),
+                    colours,
+                    CGImageAlphaInfo.kCGImageAlphaPremultipliedLast.value,
+                )
             val image = CGBitmapContextCreateImage(context)
             @Suppress("UNCHECKED_CAST") val url = CFBridgingRetain(NSURL.fileURLWithPath(path)) as CFURLRef
             @Suppress("UNCHECKED_CAST") val uti = CFBridgingRetain(type) as CFStringRef
@@ -93,22 +108,26 @@ class NativePhotoEncoderTest {
         val before = bytesOf(path)
         val photo = assertIs<PhotoResult.Done>(encoder.encode(path)).photo
         assertTrue(before.contentEquals(bytesOf(path)), "the picked file is not changed")
-        assertNotNull(JpegCheck.sizeOf(photo.jpeg)).let { assertEquals(photo.width to photo.height, it.width to it.height) }
+        assertNotNull(JpegCheck.sizeOf(photo.jpeg)).let {
+            assertEquals(photo.width to photo.height, it.width to it.height)
+        }
         assertNotNull(Blurhash.decode(photo.blurhash, 8, 8))
         return photo
     }
 
     /** The colour at a place given as parts of the sides. */
     private fun Photo.at(x: Double, y: Double): Int {
-        val pixels = assertNotNull(NativePictureReader().read(file("result.jpg", jpeg), Photo.MAX_SIDE)).use { it.pixels() }
+        val pixels =
+            assertNotNull(NativePictureReader().read(file("result.jpg", jpeg), Photo.MAX_SIDE)).use { it.pixels() }
         assertEquals(width to height, pixels.width to pixels.height)
         return pixels.argb[(y * height).toInt() * width + (x * width).toInt()]
     }
 
-    private fun assertNear(expected: Int, seen: Int, what: String) = assertTrue(
-        listOf(16, 8, 0).all { abs((expected shr it and 0xFF) - (seen shr it and 0xFF)) <= 8 },
-        "$what: ${expected.toUInt().toString(16)}, was ${seen.toUInt().toString(16)}",
-    )
+    private fun assertNear(expected: Int, seen: Int, what: String) =
+        assertTrue(
+            listOf(16, 8, 0).all { abs((expected shr it and 0xFF) - (seen shr it and 0xFF)) <= 8 },
+            "$what: ${expected.toUInt().toString(16)}, was ${seen.toUInt().toString(16)}",
+        )
 
     @Test
     fun a_picture_is_turned_upright_and_keeps_nothing_of_its_exif() = runTest {
@@ -123,12 +142,18 @@ class NativePhotoEncoderTest {
         assertEquals(960 to 1_280, photo.width to photo.height)
         assertNear(RED, photo.at(0.9, 0.5), "right")
         assertNear(BLUE, photo.at(0.1, 0.5), "left")
-        for (trace in listOf(SampleJpegs.PLACE, "Exif", "MM", "ICC_PROFILE", "http")) assertFalse(photo.jpeg.contains(trace), trace)
+        for (trace in listOf(SampleJpegs.PLACE, "Exif", "MM", "ICC_PROFILE", "http")) assertFalse(
+            photo.jpeg.contains(trace),
+            trace,
+        )
     }
 
     @Test
     fun transparent_parts_become_white() = runTest {
-        val path = drawn("clear.png", "public.png", 300, 200) { x, _ -> if (x < 100) 0 else if (x < 200) BLUE else (0x80 shl 24) or (RED and 0xFFFFFF) }
+        val path =
+            drawn("clear.png", "public.png", 300, 200) { x, _ ->
+                if (x < 100) 0 else if (x < 200) BLUE else (0x80 shl 24) or (RED and 0xFFFFFF)
+            }
 
         val photo = encoded(path)
 
@@ -141,7 +166,8 @@ class NativePhotoEncoderTest {
     @Test
     fun a_noisy_picture_of_twelve_megapixels_fits() = runTest {
         val random = Random(12)
-        val photo = encoded(drawn("noise.jpg", "public.jpeg", 4_000, 3_000) { _, _ -> random.nextInt() or (0xFF shl 24) })
+        val photo =
+            encoded(drawn("noise.jpg", "public.jpeg", 4_000, 3_000) { _, _ -> random.nextInt() or (0xFF shl 24) })
 
         assertTrue(photo.jpeg.size <= Photo.MAX_BYTES, "${photo.jpeg.size}")
         println("Noise of 12 MP: ${photo.width} x ${photo.height}, ${photo.jpeg.size} B")
@@ -162,18 +188,28 @@ class NativePhotoEncoderTest {
 
     @Test
     fun a_very_long_picture_keeps_a_pixel() = runTest {
-        assertEquals(1_280 to 1, encoded(drawn("line.png", "public.png", 10_000, 3) { _, _ -> RED }).let { it.width to it.height })
+        assertEquals(
+            1_280 to 1,
+            encoded(drawn("line.png", "public.png", 10_000, 3) { _, _ -> RED }).let { it.width to it.height },
+        )
     }
 
     @Test
     fun what_is_no_picture_is_unreadable() = runTest {
         val good = bytesOf(drawn("good.jpg", "public.jpeg", 800, 600) { x, y -> (0xFF shl 24) or (x * y) })
-        val bad = mapOf(
-            "text" to "no picture at all".encodeToByteArray(), "empty" to ByteArray(0), "noise" to Random(1).nextBytes(10_000),
-            "a header" to good.copyOf(300),
-        )
+        val bad =
+            mapOf(
+                "text" to "no picture at all".encodeToByteArray(),
+                "empty" to ByteArray(0),
+                "noise" to Random(1).nextBytes(10_000),
+                "a header" to good.copyOf(300),
+            )
         for ((what, bytes) in bad) assertEquals(PhotoResult.Unreadable, encoder.encode(file("bad", bytes)), what)
-        for (path in listOf(Path(folder, "missing").toString(), folder.toString(), "")) assertEquals(PhotoResult.Unreadable, encoder.encode(path), path)
+        for (path in listOf(Path(folder, "missing").toString(), folder.toString(), "")) assertEquals(
+            PhotoResult.Unreadable,
+            encoder.encode(path),
+            path,
+        )
     }
 
     /** ImageIO shows what is there. What matters: no crash, and still nothing but a picture. */

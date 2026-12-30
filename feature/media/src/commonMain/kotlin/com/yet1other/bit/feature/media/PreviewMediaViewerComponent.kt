@@ -14,9 +14,9 @@ import com.yet1other.bit.feature.media.dialog.connect.ConnectPhoneComponent
 import com.yet1other.bit.feature.media.dialog.connect.PreviewConnectPhoneComponent
 
 /**
- * For Compose previews and UI tests: IMG_2041.jpg, 18 MB, original quality. [state] picks a frame of
- * Media-states; [hotspot] makes Accept take the iPhone-with-Android path (the Connect dialog first). Every intent
- * moves the model the way the transfer would.
+ * For Compose previews and UI tests: IMG_2041.jpg, 18 MB, original quality. [state] picks a frame of Media-states;
+ * [hotspot] makes Accept take the iPhone-with-Android path (the Connect dialog first). Every intent moves the model the
+ * way the transfer would.
  */
 class PreviewMediaViewerComponent(
     state: State = State.Viewer,
@@ -25,32 +25,44 @@ class PreviewMediaViewerComponent(
 ) : MediaViewerComponent {
 
     /**
-     * The drawn frames: viewer; request from a verified peer over Bluetooth (pair offered); request from an
-     * unknown peer (no pair); transfer progress; paused; the iPhone "Connect to Sam's phone?" step; failed tile.
+     * The drawn frames: viewer; request from a verified peer over Bluetooth (pair offered); request from an unknown
+     * peer (no pair); transfer progress; paused; the iPhone "Connect to Sam's phone?" step; failed tile.
      */
-    enum class State { Viewer, Request, RequestUnknown, Transfer, Paused, ConnectPhone, Failed }
+    enum class State {
+        Viewer,
+        Request,
+        RequestUnknown,
+        Transfer,
+        Paused,
+        ConnectPhone,
+        Failed,
+    }
 
     private val offer: MediaViewerComponent.State.Offered =
         MediaViewerComponent.State.Offered(needsFastTransfer = true, canPair = state != State.RequestUnknown)
 
-    private val current = MutableValue(
-        MediaViewerComponent.Model(
-            sender = if (state == State.RequestUnknown) "Giorgi" else "Sam K.",
-            time = "Today 14:10",
-            fileName = "IMG_2041.jpg",
-            bytes = BYTES,
-            originalQuality = true,
-            picture = Picture(file = null, blurhash = null, aspectRatio = 0.75f, placeholderColor = 5),
-            state = when (state) {
-                State.Viewer -> MediaViewerComponent.State.Ready
-                State.Request, State.RequestUnknown -> offer
-                State.Transfer -> MediaViewerComponent.State.Transferring(doneBytes = BYTES * 42 / 100, Bearer.FastTransfer)
-                State.Paused -> MediaViewerComponent.State.Paused
-                State.ConnectPhone -> MediaViewerComponent.State.Waiting(WaitReason.Connecting)
-                State.Failed -> MediaViewerComponent.State.Failed
-            },
-        ),
-    )
+    private val current =
+        MutableValue(
+            MediaViewerComponent.Model(
+                sender = if (state == State.RequestUnknown) "Giorgi" else "Sam K.",
+                time = "Today 14:10",
+                fileName = "IMG_2041.jpg",
+                bytes = BYTES,
+                originalQuality = true,
+                picture = Picture(file = null, blurhash = null, aspectRatio = 0.75f, placeholderColor = 5),
+                state =
+                    when (state) {
+                        State.Viewer -> MediaViewerComponent.State.Ready
+                        State.Request,
+                        State.RequestUnknown -> offer
+                        State.Transfer ->
+                            MediaViewerComponent.State.Transferring(doneBytes = BYTES * 42 / 100, Bearer.FastTransfer)
+                        State.Paused -> MediaViewerComponent.State.Paused
+                        State.ConnectPhone -> MediaViewerComponent.State.Waiting(WaitReason.Connecting)
+                        State.Failed -> MediaViewerComponent.State.Failed
+                    },
+            ),
+        )
     override val model: Value<MediaViewerComponent.Model> = current
 
     private val dialogs = MutableValue<ChildSlot<Any, Dialog>>(ChildSlot())
@@ -87,12 +99,14 @@ class PreviewMediaViewerComponent(
 
     private fun openConnect() {
         val name = current.value.sender ?: return
-        dialogs.value = ChildSlot(
-            Child.Created(
-                configuration = CONNECT,
-                instance = Dialog.ConnectPhone(PreviewConnectPhoneComponent(name.substringBefore(' '), ::onConnectOutput)),
-            ),
-        )
+        dialogs.value =
+            ChildSlot(
+                Child.Created(
+                    configuration = CONNECT,
+                    instance =
+                        Dialog.ConnectPhone(PreviewConnectPhoneComponent(name.substringBefore(' '), ::onConnectOutput)),
+                ),
+            )
     }
 
     private fun onConnectOutput(output: ConnectPhoneComponent.Output) {

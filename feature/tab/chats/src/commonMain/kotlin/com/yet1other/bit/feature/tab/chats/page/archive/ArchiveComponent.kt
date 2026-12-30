@@ -33,10 +33,15 @@ interface ArchiveComponent {
         val empty: Boolean = rows.isEmpty(),
     )
 
-    enum class Action { Unarchive, Mute, Delete }
+    enum class Action {
+        Unarchive,
+        Mute,
+        Delete,
+    }
 
     sealed interface Output {
         data object Back : Output
+
         data class OpenChat(val id: ChatId) : Output
     }
 

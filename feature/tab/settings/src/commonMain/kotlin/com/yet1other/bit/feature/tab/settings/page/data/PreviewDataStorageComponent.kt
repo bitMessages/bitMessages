@@ -11,7 +11,6 @@ import com.yet1other.bit.domain.storage.FileDownloads
 import com.yet1other.bit.domain.storage.MediaKeeping
 import com.yet1other.bit.domain.storage.StorageUsage
 import com.yet1other.bit.domain.storage.StoredAmount
-import com.yet1other.bit.domain.storage.StoredKind
 import com.yet1other.bit.feature.tab.settings.dialog.choice.PreviewChoiceComponent
 import com.yet1other.bit.feature.tab.settings.page.data.DataStorageComponent.Dialog
 import com.yet1other.bit.feature.tab.settings.page.data.DataStorageComponent.Model
@@ -23,7 +22,11 @@ import kotlinx.coroutines.flow.emptyFlow
 /** For Compose previews and UI tests: the numbers of the board. [dialog] opens one of the choices. */
 class PreviewDataStorageComponent(model: Model = Full, dialog: DialogKind? = null) : DataStorageComponent {
 
-    enum class DialogKind { FileDownloads, Keeping, LiveHistory }
+    enum class DialogKind {
+        FileDownloads,
+        Keeping,
+        LiveHistory,
+    }
 
     override val backHandler: BackHandler = BackDispatcher()
 
@@ -43,8 +46,11 @@ class PreviewDataStorageComponent(model: Model = Full, dialog: DialogKind? = nul
     }
 
     override fun onFileDownloadsClicked() = open(DialogKind.FileDownloads)
+
     override fun onKeepingClicked() = open(DialogKind.Keeping)
+
     override fun onLiveHistoryClicked() = open(DialogKind.LiveHistory)
+
     override fun onBackClicked() = Unit
 
     override fun onDialogDismissed() {
@@ -57,28 +63,36 @@ class PreviewDataStorageComponent(model: Model = Full, dialog: DialogKind? = nul
 
     private fun slot(kind: DialogKind): ChildSlot<Any, Dialog> {
         val model = state.value
-        val dialog = when (kind) {
-            DialogKind.FileDownloads -> Dialog.FileDownloadsChoice(PreviewChoiceComponent(FileDownloads.entries, model.fileDownloads))
-            DialogKind.Keeping -> Dialog.KeepingChoice(PreviewChoiceComponent(MediaKeeping.entries, model.keeping))
-            DialogKind.LiveHistory -> Dialog.LiveHistoryChoice(PreviewChoiceComponent(LiveHistory.entries, model.liveHistory))
-        }
+        val dialog =
+            when (kind) {
+                DialogKind.FileDownloads ->
+                    Dialog.FileDownloadsChoice(PreviewChoiceComponent(FileDownloads.entries, model.fileDownloads))
+                DialogKind.Keeping -> Dialog.KeepingChoice(PreviewChoiceComponent(MediaKeeping.entries, model.keeping))
+                DialogKind.LiveHistory ->
+                    Dialog.LiveHistoryChoice(PreviewChoiceComponent(LiveHistory.entries, model.liveHistory))
+            }
         return ChildSlot(Child.Created(configuration = kind, instance = dialog))
     }
 
     companion object {
-        val Full = Model(
-            usage = StorageUsage(
-                kinds = PreviewStorageComponent.Full.kinds.associate { it.kind to StoredAmount(it.bytes, it.clearable) },
-                other = PreviewStorageComponent.Full.other,
-                free = PreviewStorageComponent.Full.free,
-                largest = emptyList(),
-            ),
-            low = false,
-            fileDownloads = FileDownloads.AfterTap,
-            keeping = MediaKeeping.Forever,
-            liveHistory = LiveHistory.ClearOnLeave,
-            passedOn = 312,
-        )
+        val Full =
+            Model(
+                usage =
+                    StorageUsage(
+                        kinds =
+                            PreviewStorageComponent.Full.kinds.associate {
+                                it.kind to StoredAmount(it.bytes, it.clearable)
+                            },
+                        other = PreviewStorageComponent.Full.other,
+                        free = PreviewStorageComponent.Full.free,
+                        largest = emptyList(),
+                    ),
+                low = false,
+                fileDownloads = FileDownloads.AfterTap,
+                keeping = MediaKeeping.Forever,
+                liveHistory = LiveHistory.ClearOnLeave,
+                passedOn = 312,
+            )
 
         val Low = Full.copy(usage = Full.usage?.copy(free = PreviewStorageComponent.Low.free), low = true)
     }

@@ -66,7 +66,10 @@ interface LiveDao {
     /** The message with this id; null for a system line and for an id of another chat. */
     suspend fun details(messageId: ByteArray): LiveDetails?
 
-    /** Oldest first, without what a blocked peer wrote or did; emits again after every change, also one of any peer or chat. */
+    /**
+     * Oldest first, without what a blocked peer wrote or did; emits again after every change, also one of any peer or
+     * chat.
+     */
     fun entries(): Flow<List<LiveEntries>>
 
     /**
@@ -79,8 +82,8 @@ interface LiveDao {
     suspend fun notSent(messageId: ByteArray): NotSent?
 
     /**
-     * [entry], your message that was [notSent], went out: it is sent now and has the time of [entry]. It is written anew if the
-     * history was cleared meanwhile, as others have it. Works for an id seen before.
+     * [entry], your message that was [notSent], went out: it is sent now and has the time of [entry]. It is written
+     * anew if the history was cleared meanwhile, as others have it. Works for an id seen before.
      */
     suspend fun markSent(entry: NewLiveEntry)
 
@@ -100,47 +103,56 @@ internal class DefaultLiveDao(
     private val dispatchers: AppDispatchers,
 ) : LiveDao {
 
-    private val live get() = database.liveQueries
+    private val live
+        get() = database.liveQueries
 
-    override suspend fun ensureChat(nowMs: Long): Long = withContext(dispatchers.io) {
-        database.transactionWithResult {
-            database.chatQueries.insertLiveChat(nowMs)
-            database.chatQueries.liveChatId().awaitAsOne()
+    override suspend fun ensureChat(nowMs: Long): Long =
+        withContext(dispatchers.io) {
+            database.transactionWithResult {
+                database.chatQueries.insertLiveChat(nowMs)
+                database.chatQueries.liveChatId().awaitAsOne()
+            }
         }
-    }
 
-    override suspend fun isLiveChat(chatId: Long): Boolean = withContext(dispatchers.io) {
-        database.chatQueries.liveChatId().awaitAsList().contains(chatId)
-    }
+    override suspend fun isLiveChat(chatId: Long): Boolean =
+        withContext(dispatchers.io) {
+            database.chatQueries.liveChatId().awaitAsList().contains(chatId)
+        }
 
-    override suspend fun details(messageId: ByteArray): LiveDetails? = withContext(dispatchers.io) {
-        live.liveDetails(messageId).awaitAsOneOrNull()
-    }
+    override suspend fun details(messageId: ByteArray): LiveDetails? =
+        withContext(dispatchers.io) {
+            live.liveDetails(messageId).awaitAsOneOrNull()
+        }
 
     override fun entries(): Flow<List<LiveEntries>> = live.liveEntries().asFlow().mapToList(dispatchers.io)
 
-    override suspend fun insert(entry: NewLiveEntry, seenAtMs: Long): Boolean = withContext(dispatchers.io) {
-        database.transactionWithResult {
-            if (entry.sender?.let { database.isBlocked(it.copyOf(PEER_ID_SIZE)) } == true) return@transactionWithResult false
-            if (live.countSeen(entry.messageId).awaitAsOne() > 0) return@transactionWithResult false
-            if (database.messageQueries.countById(entry.messageId).awaitAsOne() > 0) return@transactionWithResult false
-            live.insertSeen(entry.messageId, seenAtMs)
-            database.chatQueries.insertLiveChat(entry.atMs)
-            insertRow(entry)
-            true
+    override suspend fun insert(entry: NewLiveEntry, seenAtMs: Long): Boolean =
+        withContext(dispatchers.io) {
+            database.transactionWithResult {
+                if (entry.sender?.let { database.isBlocked(it.copyOf(PEER_ID_SIZE)) } == true)
+                    return@transactionWithResult false
+                if (live.countSeen(entry.messageId).awaitAsOne() > 0) return@transactionWithResult false
+                if (database.messageQueries.countById(entry.messageId).awaitAsOne() > 0)
+                    return@transactionWithResult false
+                live.insertSeen(entry.messageId, seenAtMs)
+                database.chatQueries.insertLiveChat(entry.atMs)
+                insertRow(entry)
+                true
+            }
         }
-    }
 
-    override suspend fun notSent(messageId: ByteArray): NotSent? = withContext(dispatchers.io) {
-        live.notSent(messageId).awaitAsOneOrNull()
-    }
-
-    override suspend fun markSent(entry: NewLiveEntry) = withContext(dispatchers.io) {
-        database.transaction {
-            live.markSent(at = entry.atMs, message_id = entry.messageId)
-            insertRow(entry) // Does nothing while the row is there.
+    override suspend fun notSent(messageId: ByteArray): NotSent? =
+        withContext(dispatchers.io) {
+            live.notSent(messageId).awaitAsOneOrNull()
         }
-    }
+
+    override suspend fun markSent(entry: NewLiveEntry) =
+        withContext(dispatchers.io) {
+            database.transaction {
+                live.markSent(at = entry.atMs, message_id = entry.messageId)
+                insertRow(entry) // Does nothing while the row is there.
+            }
+        }
 
     private suspend fun insertRow(entry: NewLiveEntry) {
         live.insertEntry(
@@ -151,31 +163,35 @@ internal class DefaultLiveDao(
             sort_key = entry.atMs,
             kind = entry.kind,
             body = entry.body,
-            status = when {
-                !entry.sent -> LiveStatus.NOT_SENT
-                entry.receivedAtMs == null -> LiveStatus.SENT
-                else -> LiveStatus.RECEIVED
-            },
+            status =
+                when {
+                    !entry.sent -> LiveStatus.NOT_SENT
+                    entry.receivedAtMs == null -> LiveStatus.SENT
+                    else -> LiveStatus.RECEIVED
+                },
             reply_to = entry.replyTo,
             sender_name = entry.senderName,
             avatar_seed = entry.avatarSeed?.toLong(),
         )
     }
 
-    override suspend fun forgetSeenBefore(cutMs: Long) = withContext(dispatchers.io) {
-        live.forgetSeenBefore(cutMs)
-        Unit
-    }
+    override suspend fun forgetSeenBefore(cutMs: Long) =
+        withContext(dispatchers.io) {
+            live.forgetSeenBefore(cutMs)
+            Unit
+        }
 
-    override suspend fun deleteBefore(cutMs: Long) = withContext(dispatchers.io) {
-        live.deleteBefore(cutMs)
-        Unit
-    }
+    override suspend fun deleteBefore(cutMs: Long) =
+        withContext(dispatchers.io) {
+            live.deleteBefore(cutMs)
+            Unit
+        }
 
-    override suspend fun clearHistory() = withContext(dispatchers.io) {
-        live.clearHistory()
-        Unit
-    }
+    override suspend fun clearHistory() =
+        withContext(dispatchers.io) {
+            live.clearHistory()
+            Unit
+        }
 
     private companion object {
         /** A peer id is the start of the fingerprint. */

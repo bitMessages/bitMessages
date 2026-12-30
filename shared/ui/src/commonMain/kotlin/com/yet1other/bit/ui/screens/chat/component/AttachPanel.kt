@@ -60,9 +60,9 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The composer's attach section, in the keyboard's place as [EmojiPanel]: a round button with a word under it for everything that can
- * be attached. It fills the room [BelowComposer] gives it; what does not fit there scrolls, and ends above the navigation bar.
- * It takes the focus from the field, so that Escape on a keyboard comes here.
+ * The composer's attach section, in the keyboard's place as [EmojiPanel]: a round button with a word under it for
+ * everything that can be attached. It fills the room [BelowComposer] gives it; what does not fit there scrolls, and
+ * ends above the navigation bar. It takes the focus from the field, so that Escape on a keyboard comes here.
  */
 @Composable
 internal fun AttachPanel(component: AttachPanelComponent, onItemClick: (Item) -> Unit, modifier: Modifier = Modifier) {
@@ -71,28 +71,36 @@ internal fun AttachPanel(component: AttachPanelComponent, onItemClick: (Item) ->
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
     Surface(
-        modifier = modifier
-            .fillMaxSize()
-            .semantics { paneTitle = title }
-            .onKeyEvent { event ->
-                if (event.key != Key.Escape) return@onKeyEvent false
-                if (event.type == KeyEventType.KeyUp) component.onCloseClicked()
-                true
-            }
-            .focusRequester(focus)
-            .focusable(),
+        modifier =
+            modifier
+                .fillMaxSize()
+                .semantics { paneTitle = title }
+                .onKeyEvent { event ->
+                    if (event.key != Key.Escape) return@onKeyEvent false
+                    if (event.type == KeyEventType.KeyUp) component.onCloseClicked()
+                    true
+                }
+                .focusRequester(focus)
+                .focusable(),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
-        Box(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)), Alignment.TopCenter) {
+        Box(
+            Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
+            Alignment.TopCenter,
+        ) {
             BoxWithConstraints(Modifier.widthIn(max = 600.dp)) {
                 val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
                 LazyVerticalGrid(
-                    columns = GridCells.Fixed(attachColumns(maxWidth - SidePadding * 2, LocalDensity.current.fontScale)),
+                    columns =
+                        GridCells.Fixed(attachColumns(maxWidth - SidePadding * 2, LocalDensity.current.fontScale)),
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = SidePadding, end = SidePadding, top = 12.dp, bottom = 12.dp + bottom),
+                    contentPadding =
+                        PaddingValues(start = SidePadding, end = SidePadding, top = 12.dp, bottom = 12.dp + bottom),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    items(model.items, key = { it.name }) { item -> AttachButton(item, onClick = { onItemClick(item) }) }
+                    items(model.items, key = { it.name }) { item ->
+                        AttachButton(item, onClick = { onItemClick(item) })
+                    }
                 }
             }
         }
@@ -102,28 +110,35 @@ internal fun AttachPanel(component: AttachPanelComponent, onItemClick: (Item) ->
 private val SidePadding = 12.dp
 
 /** Four, or fewer where the words of a large text would not have room for themselves. */
-internal fun attachColumns(width: Dp, fontScale: Float): Int = (width / (68.dp * fontScale.coerceAtLeast(1f))).toInt().coerceIn(2, 4)
+internal fun attachColumns(width: Dp, fontScale: Float): Int =
+    (width / (68.dp * fontScale.coerceAtLeast(1f))).toInt().coerceIn(2, 4)
 
 @Composable
 private fun AttachButton(item: Item, onClick: () -> Unit) {
-    val (icon, text, hue) = when (item) {
-        Item.Photos -> Triple(Res.drawable.ic_photo_library_filled, Res.string.chat_attach_photos, 5)
-        Item.Camera -> Triple(Res.drawable.ic_photo_camera_filled, Res.string.chat_attach_camera, 0)
-        Item.File -> Triple(Res.drawable.ic_description_filled, Res.string.chat_attach_file, 6)
-        Item.Paste -> Triple(Res.drawable.ic_content_paste_filled, Res.string.chat_attach_paste, 3)
-    }
+    val (icon, text, hue) =
+        when (item) {
+            Item.Photos -> Triple(Res.drawable.ic_photo_library_filled, Res.string.chat_attach_photos, 5)
+            Item.Camera -> Triple(Res.drawable.ic_photo_camera_filled, Res.string.chat_attach_camera, 0)
+            Item.File -> Triple(Res.drawable.ic_description_filled, Res.string.chat_attach_file, 6)
+            Item.Paste -> Triple(Res.drawable.ic_content_paste_filled, Res.string.chat_attach_paste, 3)
+        }
     // The hues of the people: they are the same in every colour palette, and each has a colour that is read on it.
     val colors = IdentityColors.of(hue, LocalDarkTheme.current)
     Column(
-        modifier = Modifier
-            .clip(RoundedCornerShape(AppTokens.Corner.large))
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 2.dp, vertical = 8.dp),
+        modifier =
+            Modifier.clip(RoundedCornerShape(AppTokens.Corner.large))
+                .clickable(role = Role.Button, onClick = onClick)
+                .padding(horizontal = 2.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Box(Modifier.size(60.dp).background(colors.container, CircleShape), Alignment.Center) {
-            Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(28.dp), tint = colors.onContainer)
+            Icon(
+                painterResource(icon),
+                contentDescription = null,
+                modifier = Modifier.size(28.dp),
+                tint = colors.onContainer,
+            )
         }
         Text(
             stringResource(text),

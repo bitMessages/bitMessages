@@ -8,8 +8,8 @@ import kotlinx.coroutines.flow.StateFlow
  * source of "reachable" for sessions, delivery and the app once packets are relayed (M3 phase 3).
  *
  * A peer leaves only after a time that also holds for the slowest battery profile
- * ([com.yet1other.bit.transport.PowerProfile.SLOWEST_ANNOUNCE_INTERVAL_MS]): silence for one of our own intervals
- * does not mean it is gone.
+ * ([com.yet1other.bit.transport.PowerProfile.SLOWEST_ANNOUNCE_INTERVAL_MS]): silence for one of our own intervals does
+ * not mean it is gone.
  */
 interface PeerDirectory {
     /** Every peer heard of since the start. A peer that is not in the map was never heard of. */
@@ -21,8 +21,9 @@ sealed interface Reachability {
     data object Nearby : Reachability
 
     /**
-     * Through [relays] other phones, at least 1. It is the shortest path heard lately. 1 also while nothing has come over
-     * relays since the peer's own link went. Information for the user only, never for trust: the hop count is not signed.
+     * Through [relays] other phones, at least 1. It is the shortest path heard lately. 1 also while nothing has come
+     * over relays since the peer's own link went. Information for the user only, never for trust: the hop count is not
+     * signed.
      */
     data class ViaHops(val relays: Int) : Reachability {
         init {
@@ -34,4 +35,5 @@ sealed interface Reachability {
     data class OutOfRange(val lastSeenMs: Long) : Reachability
 }
 
-val Reachability.isReachable: Boolean get() = this !is Reachability.OutOfRange
+val Reachability.isReachable: Boolean
+    get() = this !is Reachability.OutOfRange

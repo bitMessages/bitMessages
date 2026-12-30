@@ -9,8 +9,9 @@ import com.yet1other.bit.feature.verify.scan.ScanCodeComponent
 import kotlinx.serialization.Serializable
 
 /**
- * The QR page of Settings: My code and Scan, one at a time. The other half does not exist meanwhile, so the camera runs only for Scan, and
- * the code of this phone, which is good once, is there only for My code (ADR-013). A full page in the `ChildSlot` of the component that shows it.
+ * The QR page of Settings: My code and Scan, one at a time. The other half does not exist meanwhile, so the camera runs
+ * only for Scan, and the code of this phone, which is good once, is there only for My code (ADR-013). A full page in
+ * the `ChildSlot` of the component that shows it.
  */
 interface QrCodeComponent {
     /** Always one child. */
@@ -22,10 +23,14 @@ interface QrCodeComponent {
     fun onBackClicked()
 
     @Serializable
-    enum class Half { MyCode, Scan }
+    enum class Half {
+        MyCode,
+        Scan,
+    }
 
     sealed interface Child {
         class MyCode(val component: MyQrCodeComponent) : Child
+
         class Scan(val component: ScanCodeComponent) : Child
     }
 
@@ -37,12 +42,17 @@ interface QrCodeComponent {
     }
 
     fun interface Factory {
-        operator fun invoke(componentContext: ComponentContext, start: Half, onOutput: (Output) -> Unit): QrCodeComponent
+        operator fun invoke(
+            componentContext: ComponentContext,
+            start: Half,
+            onOutput: (Output) -> Unit,
+        ): QrCodeComponent
     }
 }
 
 val QrCodeComponent.Child.half: QrCodeComponent.Half
-    get() = when (this) {
-        is QrCodeComponent.Child.MyCode -> QrCodeComponent.Half.MyCode
-        is QrCodeComponent.Child.Scan -> QrCodeComponent.Half.Scan
-    }
+    get() =
+        when (this) {
+            is QrCodeComponent.Child.MyCode -> QrCodeComponent.Half.MyCode
+            is QrCodeComponent.Child.Scan -> QrCodeComponent.Half.Scan
+        }

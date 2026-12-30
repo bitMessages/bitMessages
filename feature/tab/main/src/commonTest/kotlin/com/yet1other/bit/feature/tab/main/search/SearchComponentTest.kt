@@ -25,6 +25,13 @@ import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.saved.SavedSummary
 import com.yet1other.bit.feature.tab.main.search.store.SearchStoreFactory
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -36,38 +43,48 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
-import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SearchComponentTest {
 
     private val rows = MutableStateFlow(emptyList<ChatSummary>())
-    private val repository = object : ChatRepository {
-        override fun chats(): Flow<List<ChatSummary>> = rows
-        override fun chat(id: ChatId): Flow<ChatHeader?> = emptyFlow()
-        override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?) = SendResult.Committed
-        override suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>) = SetReactionsResult.Committed
-        override suspend fun deleteMessages(chat: ChatId, keys: List<MessageKey>, forEveryone: Boolean) = DeleteMessagesResult.Committed(0)
-        override suspend fun setTyping(chat: ChatId, typing: Boolean) = Unit
-        override suspend fun setPinned(chats: Set<ChatId>, on: Boolean) = Unit
-        override suspend fun setArchived(chats: Set<ChatId>, on: Boolean) = Unit
-        override suspend fun setMuted(chats: Set<ChatId>, on: Boolean) = Unit
-        override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = null
-    }
+    private val repository =
+        object : ChatRepository {
+            override fun chats(): Flow<List<ChatSummary>> = rows
 
-    private val savedMessages = object : SavedMessagesRepository {
-        override suspend fun chat() = ChatId(99)
-        override val summary: Flow<SavedSummary> = emptyFlow()
-        override suspend fun save(items: List<SavedItem>) = true
-        override val eraseOnWipe: Flow<Boolean> = flowOf(true)
-        override suspend fun setEraseOnWipe(erase: Boolean) = Unit
-    }
+            override fun chat(id: ChatId): Flow<ChatHeader?> = emptyFlow()
+
+            override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?) = SendResult.Committed
+
+            override suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>) =
+                SetReactionsResult.Committed
+
+            override suspend fun deleteMessages(chat: ChatId, keys: List<MessageKey>, forEveryone: Boolean) =
+                DeleteMessagesResult.Committed(0)
+
+            override suspend fun setTyping(chat: ChatId, typing: Boolean) = Unit
+
+            override suspend fun setPinned(chats: Set<ChatId>, on: Boolean) = Unit
+
+            override suspend fun setArchived(chats: Set<ChatId>, on: Boolean) = Unit
+
+            override suspend fun setMuted(chats: Set<ChatId>, on: Boolean) = Unit
+
+            override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = null
+        }
+
+    private val savedMessages =
+        object : SavedMessagesRepository {
+            override suspend fun chat() = ChatId(99)
+
+            override val summary: Flow<SavedSummary> = emptyFlow()
+
+            override suspend fun save(items: List<SavedItem>) = true
+
+            override val eraseOnWipe: Flow<Boolean> = flowOf(true)
+
+            override suspend fun setEraseOnWipe(erase: Boolean) = Unit
+        }
 
     private val back = BackDispatcher()
     private val outputs = mutableListOf<SearchComponent.Output>()
@@ -113,27 +130,55 @@ class SearchComponentTest {
 
     @Test
     fun aFoundInvitationSaysThatItIsOne() {
-        val group = GroupSummary("Camp B", members = 3, invited = 1, reachable = 0, membership = GroupMembership.Invited, avatar = Avatar.Letter(3))
-        rows.value = listOf(ChatSummary(ChatId(5), "", nearby = false, lastMessage = null, lastActivity = Instant.fromEpochSeconds(0), group = group))
+        val group =
+            GroupSummary(
+                "Camp B",
+                members = 3,
+                invited = 1,
+                reachable = 0,
+                membership = GroupMembership.Invited,
+                avatar = Avatar.Letter(3),
+            )
+        rows.value =
+            listOf(
+                ChatSummary(
+                    ChatId(5),
+                    "",
+                    nearby = false,
+                    lastMessage = null,
+                    lastActivity = Instant.fromEpochSeconds(0),
+                    group = group,
+                ),
+            )
         val search = search(SearchComponent.Origin.Chats)
         search.onOpen()
         search.onResultClicked(ChatId(5))
         search.onResultClicked(ChatId(6))
-        assertEquals(listOf<SearchComponent.Output>(SearchComponent.Output.OpenChat(ChatId(5), invited = true), SearchComponent.Output.OpenChat(ChatId(6))), outputs)
+        assertEquals(
+            listOf<SearchComponent.Output>(
+                SearchComponent.Output.OpenChat(ChatId(5), invited = true),
+                SearchComponent.Output.OpenChat(ChatId(6)),
+            ),
+            outputs,
+        )
     }
 
     /** The shape saved before the query was dropped from saved state (key "search"). */
-    @Serializable
-    private data class SavedWithQuery(val active: Boolean, val query: String)
+    @Serializable private data class SavedWithQuery(val active: Boolean, val query: String)
 
     @Test
     fun stateSavedWithAQueryByAnEarlierBuildIsIgnoredNotACrash() {
         val earlier = StateKeeperDispatcher()
-        earlier.register("search", SavedWithQuery.serializer()) { SavedWithQuery(active = true, query = "private name") }
+        earlier.register("search", SavedWithQuery.serializer()) {
+            SavedWithQuery(active = true, query = "private name")
+        }
 
         // Through JSON, as the platform stores it, so the entry is decoded and not handed back as the same object.
         val stored = Json.encodeToString(SerializableContainer.serializer(), earlier.save())
-        val restored = search(stateKeeper = StateKeeperDispatcher(Json.decodeFromString(SerializableContainer.serializer(), stored)))
+        val restored =
+            search(
+                stateKeeper = StateKeeperDispatcher(Json.decodeFromString(SerializableContainer.serializer(), stored)),
+            )
 
         assertFalse(restored.model.value.active)
         assertEquals("", restored.model.value.query)

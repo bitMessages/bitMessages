@@ -54,13 +54,14 @@ internal class CupertinoTransition(private val isMotionReduced: () -> Boolean) {
     /** The pages that a Back moves without the finger: the one that leaves and the one it uncovers. */
     private var popped = 0
 
-    val animator: StackAnimator = CupertinoStackAnimator(
-        isMotionReduced = isMotionReduced,
-        onPushStarted = { push = it },
-        onPushEnded = { if (push === it) push = null },
-        onPopStarted = { popped++ },
-        onPopEnded = { popped-- },
-    )
+    val animator: StackAnimator =
+        CupertinoStackAnimator(
+            isMotionReduced = isMotionReduced,
+            onPushStarted = { push = it },
+            onPushEnded = { if (push === it) push = null },
+            onPopStarted = { popped++ },
+            onPopEnded = { popped-- },
+        )
 
     fun isPushRunning(): Boolean = push != null
 
@@ -89,7 +90,7 @@ internal fun rememberCupertinoTransition(): CupertinoTransition {
  */
 @Composable
 internal fun LeavingPage(closed: Boolean, content: @Composable () -> Unit) {
-    Box(Modifier.fillMaxSize().then(if (closed) Modifier.clearAndSetSemantics { } else Modifier)) { content() }
+    Box(Modifier.fillMaxSize().then(if (closed) Modifier.clearAndSetSemantics {} else Modifier)) { content() }
 }
 
 /** Can't be anonymous: https://github.com/JetBrains/compose-jb/issues/2688 */
@@ -106,12 +107,13 @@ private class CupertinoStackAnimator(
         val reduceMotion = isMotionReduced()
         // The same scale as the gesture's: 0 = the top page is in place, 1 = it is gone. Both pages must animate it,
         // moving or not: a page without a running animation leaves the composition at once.
-        val progress = transition.animateFloat(
-            transitionSpec = { if (reduceMotion) ReducedFade else PushSpec },
-            label = "page",
-        ) { state ->
-            if ((state == EnterExitState.Visible) == direction.isFront) 0f else 1f
-        }
+        val progress =
+            transition.animateFloat(
+                transitionSpec = { if (reduceMotion) ReducedFade else PushSpec },
+                label = "page",
+            ) { state ->
+                if ((state == EnterExitState.Visible) == direction.isFront) 0f else 1f
+            }
         if (direction == Direction.ENTER_FRONT) {
             DisposableEffect(progress) {
                 onPushStarted(progress)
@@ -130,7 +132,8 @@ private class CupertinoStackAnimator(
         return if (direction.isFront) {
             place.under = 0f
             if (start > 0f) {
-                Modifier.pageUnder(reduceMotion) { 1f - start * (1f - progress.value) }.topPage(reduceMotion) { progress.value }
+                Modifier.pageUnder(reduceMotion) { 1f - start * (1f - progress.value) }
+                    .topPage(reduceMotion) { progress.value }
             } else {
                 Modifier.topPage(reduceMotion) { progress.value }
             }
@@ -173,7 +176,9 @@ private class CupertinoPredictiveBackAnimatable(
     private fun settleSpec(): FiniteAnimationSpec<Float> = if (reduceMotion) ReducedFade else spring()
 }
 
-/** The page that comes and goes; [progress] 0 = in place, 1 = gone. Its values may overshoot: nothing here can throw. */
+/**
+ * The page that comes and goes; [progress] 0 = in place, 1 = gone. Its values may overshoot: nothing here can throw.
+ */
 private fun Modifier.topPage(reduceMotion: Boolean, progress: () -> Float): Modifier =
     if (reduceMotion) {
         graphicsLayer { alpha = (1f - progress()).coerceIn(0f, 1f) }

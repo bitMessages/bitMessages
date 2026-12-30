@@ -5,8 +5,8 @@ import kotlinx.coroutines.flow.StateFlow
 /**
  * Emergency wipe (M9, C11; architecture §2.7, §3.7, §6.6) as its two ways in see it: the 3 s hold of the wipe screen
  * and the 5 s countdown of the title of Chats (ADR-039, amendment of 2026-12-22). Both are timed here, not in the UI,
- * so a screen that is recreated or closed can never start a wipe by itself. They exclude each other: while one runs,
- * a start of the other is ignored.
+ * so a screen that is recreated or closed can never start a wipe by itself. They exclude each other: while one runs, a
+ * start of the other is ignored.
  *
  * Implemented in `:core:wipe`; resuming an unfinished wipe at launch is the app's start-up path, not the screen's.
  */
@@ -51,8 +51,8 @@ sealed interface WipeState {
     data class Erasing(val step: WipeStep) : WipeState
 
     /**
-     * [step] was the first to fail: "Wipe did not finish". The later ones ran all the same, so only what refused is left.
-     * The marker stays, so the next try or launch runs the wipe again before anything else (§6.6).
+     * [step] was the first to fail: "Wipe did not finish". The later ones ran all the same, so only what refused is
+     * left. The marker stays, so the next try or launch runs the wipe again before anything else (§6.6).
      */
     data class Failed(val step: WipeStep) : WipeState
 

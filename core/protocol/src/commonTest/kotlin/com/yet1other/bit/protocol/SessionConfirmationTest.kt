@@ -4,31 +4,31 @@ import com.yet1other.bit.crypto.Ed25519
 import com.yet1other.bit.crypto.HandshakeStep
 import com.yet1other.bit.crypto.NoiseRole
 import com.yet1other.bit.crypto.NoiseXxHandshake
+import com.yet1other.bit.crypto.TransportCipher
 import com.yet1other.bit.crypto.X25519
+import com.yet1other.bit.mesh.ReceivedPacket
+import com.yet1other.bit.mesh.wire.PacketId
 import com.yet1other.bit.mesh.wire.PacketType
 import com.yet1other.bit.transport.LinkId
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.async
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.advanceTimeBy
-import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
-import kotlin.random.Random
-import kotlin.test.Test
-import com.yet1other.bit.mesh.wire.PacketId
 import com.yet1other.bit.transport.PeerId
 import com.yet1other.bit.vault.IdentityKeys
-import com.yet1other.bit.crypto.TransportCipher
-import kotlinx.coroutines.test.TestScope
-import com.yet1other.bit.mesh.ReceivedPacket
-import kotlin.test.assertNotNull
+import kotlin.random.Random
+import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 
 /** ADR-030: the initiator repeats message 3 until a transport packet of the responder opens. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -65,7 +65,10 @@ class SessionConfirmationTest {
 
     @Test
     fun message3LostOnceIsRepeatedWithTheSameBytes() = runTest {
-        val p = sessionPair { ma, mb -> ma.lose(1, message3); mb.lose(1, message3) }
+        val p = sessionPair { ma, mb ->
+            ma.lose(1, message3)
+            mb.lose(1, message3)
+        }
         advanceTimeBy(999)
         runCurrent()
         assertEquals(emptySet(), p.a.established.value + p.b.established.value, "unconfirmed is not Established")
@@ -82,7 +85,10 @@ class SessionConfirmationTest {
 
     @Test
     fun message3AlwaysLostFailsAfter20SecondsAndStartsAgain() = runTest {
-        val p = sessionPair { ma, mb -> ma.drop = message3; mb.drop = message3 }
+        val p = sessionPair { ma, mb ->
+            ma.drop = message3
+            mb.drop = message3
+        }
         runCurrent()
         val sentAt = mutableListOf<Long>()
         while (testScheduler.currentTime < 19_999) {
@@ -154,7 +160,10 @@ class SessionConfirmationTest {
 
     @Test
     fun aForgedMessage3DoesNotEndThePendingHandshake() = runTest {
-        val p = sessionPair { ma, mb -> ma.lose(1, message3); mb.lose(1, message3) }
+        val p = sessionPair { ma, mb ->
+            ma.lose(1, message3)
+            mb.lose(1, message3)
+        }
         runCurrent()
         val real = p.initiatorMesh.handshakes(3).single().payload
         // In the static key; in the payload, after the static key decrypted; truncated; empty.
@@ -172,7 +181,10 @@ class SessionConfirmationTest {
 
     @Test
     fun aValidMessage3OfAnotherIdentityEndsOnlyItsOwnHandshake() = runTest {
-        val p = sessionPair { ma, mb -> ma.lose(1, message3); mb.lose(1, message3) }
+        val p = sessionPair { ma, mb ->
+            ma.lose(1, message3)
+            mb.lose(1, message3)
+        }
         runCurrent()
         // Mallory runs a whole handshake in the initiator's name, with her own keys.
         val signing = Ed25519.generate()
@@ -182,7 +194,8 @@ class SessionConfirmationTest {
         runCurrent()
         val m2 = p.responderMesh.handshakes(2).last().payload
         assertIs<HandshakeStep.Read>(mallory.readMessage(m2.copyOfRange(1, m2.size)))
-        val m3 = assertIs<HandshakeStep.Write>(mallory.writeMessage(X25519.generate()) { h -> provenPayload(signing, h) })
+        val m3 =
+            assertIs<HandshakeStep.Write>(mallory.writeMessage(X25519.generate()) { h -> provenPayload(signing, h) })
         repeat(2) { p.responderMesh.injectFromOther(PacketType.NoiseHandshake, byteArrayOf(3) + m3.message) }
         runCurrent()
         assertEquals(emptySet(), p.responder.established.value)
@@ -265,7 +278,10 @@ class SessionConfirmationTest {
             meshes.forEach { it.links.value = mapOf(it.other.self to LinkId(2)) }
 
             val from = testScheduler.currentTime
-            val opened = listOf(p.a, p.b).map { backgroundScope.async(start = CoroutineStart.UNDISPATCHED) { it.received.first() } }
+            val opened =
+                listOf(p.a, p.b).map {
+                    backgroundScope.async(start = CoroutineStart.UNDISPATCHED) { it.received.first() }
+                }
             while (true) {
                 runCurrent()
                 p.a.send(p.mb.self, byteArrayOf(1))
@@ -362,7 +378,8 @@ class SessionConfirmationTest {
         val p = sessionPair { ma, mb ->
             listOf(ma, mb).forEach { m ->
                 m.drop = { type, _ ->
-                    if (type == PacketType.NoiseTransport && m === responderMesh && confirmation == null) confirmation = m.sent.last()
+                    if (type == PacketType.NoiseTransport && m === responderMesh && confirmation == null)
+                        confirmation = m.sent.last()
                     type == PacketType.NoiseTransport || (!handshakes && type == PacketType.NoiseHandshake)
                 }
             }
@@ -396,14 +413,39 @@ class SessionConfirmationTest {
             val m1 = p.ma.sentTo.last { it.first == peer }.second.payload
             val handshake = NoiseXxHandshake(NoiseRole.Responder, keys.noiseStatic, SessionManager.PROLOGUE)
             assertIs<HandshakeStep.Read>(handshake.readMessage(m1.copyOfRange(1, m1.size)))
-            val m2 = assertIs<HandshakeStep.Write>(handshake.writeMessage(X25519.generate()) { h -> provenPayload(keys.signing, h) })
-            p.ma.inject(ReceivedPacket(PacketType.NoiseHandshake, peer, PacketId(-3_000_000 - peers.indexOf(keys).toLong()), 2, LinkId(99), byteArrayOf(2) + m2.message, 0))
+            val m2 =
+                assertIs<HandshakeStep.Write>(
+                    handshake.writeMessage(X25519.generate()) { h -> provenPayload(keys.signing, h) },
+                )
+            p.ma.inject(
+                ReceivedPacket(
+                    PacketType.NoiseHandshake,
+                    peer,
+                    PacketId(-3_000_000 - peers.indexOf(keys).toLong()),
+                    2,
+                    LinkId(99),
+                    byteArrayOf(2) + m2.message,
+                    0,
+                ),
+            )
             runCurrent()
-            val m3 = p.ma.sentTo.last { it.first == peer && isHandshake(3, it.second.type, it.second.payload) }.second.payload
+            val m3 =
+                p.ma.sentTo
+                    .last { it.first == peer && isHandshake(3, it.second.type, it.second.payload) }
+                    .second
+                    .payload
             val read = assertIs<HandshakeStep.Read>(handshake.readMessage(m3.copyOfRange(1, m3.size)))
             val cipher = TransportCipher(assertNotNull(read.result).keys)
             advanceTimeBy(250)
-            ReceivedPacket(PacketType.NoiseTransport, peer, PacketId(-4_000_000 - peers.indexOf(keys).toLong()), 2, LinkId(99), cipher.seal(TransportPadding.pad(ByteArray(0)).first), 0)
+            ReceivedPacket(
+                PacketType.NoiseTransport,
+                peer,
+                PacketId(-4_000_000 - peers.indexOf(keys).toLong()),
+                2,
+                LinkId(99),
+                cipher.seal(TransportPadding.pad(ByteArray(0)).first),
+                0,
+            )
         }
         advanceTimeBy(SessionManager.HANDSHAKE_TIMEOUT_MS)
         runCurrent()
@@ -420,7 +462,10 @@ class SessionConfirmationTest {
 
     @Test
     fun aLostLinkDropsTheUnconfirmedSession() = runTest {
-        val p = sessionPair { ma, mb -> ma.drop = message3; mb.drop = message3 }
+        val p = sessionPair { ma, mb ->
+            ma.drop = message3
+            mb.drop = message3
+        }
         runCurrent()
         p.initiatorMesh.links.value = emptyMap()
         advanceTimeBy(60_000)
@@ -436,7 +481,10 @@ class SessionConfirmationTest {
 
     @Test
     fun theFallbackOfTheResponderDoesNotCollideWithARepeat() = runTest {
-        val p = sessionPair { ma, mb -> ma.lose(3, message3); mb.lose(3, message3) } // the repeat at 7 s arrives
+        val p = sessionPair { ma, mb ->
+            ma.lose(3, message3)
+            mb.lose(3, message3)
+        } // the repeat at 7 s arrives
         advanceTimeBy(6_999)
         runCurrent()
         assertEquals(1, p.responder.counters.value.handshakesStarted, "the 5 s fallback")
@@ -448,9 +496,10 @@ class SessionConfirmationTest {
 
     @Test
     fun twoMessages3ThatCrossEndOnTheSessionOfTheLowerPeerId() = runTest {
-        val p = sessionPair(fallbackMs = 1_000) { ma, mb ->
-            (if (ma.self < mb.self) ma else mb).drop = { type, payload -> isHandshake(1, type, payload) }
-        }
+        val p =
+            sessionPair(fallbackMs = 1_000) { ma, mb ->
+                (if (ma.self < mb.self) ma else mb).drop = { type, payload -> isHandshake(1, type, payload) }
+            }
         advanceTimeBy(20_500) // the lower one gave up and tries again at 25 s
         p.responderMesh.drop = message3
         p.responderMesh.links.value = emptyMap()
@@ -472,9 +521,10 @@ class SessionConfirmationTest {
 
     @Test
     fun aLateMessage3OfAHandshakeThePeerGaveUpIsIgnored() = runTest {
-        val p = sessionPair(fallbackMs = 21_000) { ma, mb ->
-            (if (ma.self < mb.self) ma else mb).delayMs = { 3_000 } // so the responder gives up 3 s later
-        }
+        val p =
+            sessionPair(fallbackMs = 21_000) { ma, mb ->
+                (if (ma.self < mb.self) ma else mb).delayMs = { 3_000 } // so the responder gives up 3 s later
+            }
         runCurrent()
         p.initiatorMesh.drop = { type, payload -> message3(type, payload) || transport(type, payload) }
         advanceTimeBy(20_500)
@@ -507,7 +557,8 @@ class SessionConfirmationTest {
                 val session = if (mesh === p.ma) p.a else p.b
                 when (random.nextInt(10)) {
                     0 -> mesh.links.value = emptyMap()
-                    1, 2 -> mesh.links.value = mapOf(mesh.other.self to LinkId(random.nextLong(1, 9)))
+                    1,
+                    2 -> mesh.links.value = mapOf(mesh.other.self to LinkId(random.nextLong(1, 9)))
                     3 -> mesh.other.handshakes(1).randomOrNull(random)?.let(mesh::inject)
                     4 -> mesh.injectFromOther(PacketType.NoiseHandshake, madeUpMessage1())
                     5 -> mesh.other.handshakes(3).randomOrNull(random)?.let(mesh::inject)

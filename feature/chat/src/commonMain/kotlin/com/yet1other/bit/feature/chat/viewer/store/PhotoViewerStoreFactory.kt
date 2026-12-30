@@ -33,8 +33,14 @@ internal class PhotoViewerStoreFactory(
     private val export: PhotoExport,
     private val shared: SharedPhotos,
 ) {
-    fun create(chat: ChatId, first: MessageKey, known: List<ChatMessage>, uncovered: Set<MessageKey>): PhotoViewerStore =
-        object : PhotoViewerStore,
+    fun create(
+        chat: ChatId,
+        first: MessageKey,
+        known: List<ChatMessage>,
+        uncovered: Set<MessageKey>,
+    ): PhotoViewerStore =
+        object :
+            PhotoViewerStore,
             Store<PhotoViewerStore.Intent, PhotoViewerStore.State, PhotoViewerStore.Label> by storeFactory.create(
                 name = "PhotoViewerStore",
                 initialState = PhotoViewerStore.State(known.viewed(uncovered), first),
@@ -48,7 +54,14 @@ internal class PhotoViewerStoreFactory(
         private val chat: ChatId,
         first: MessageKey,
         private val uncovered: Set<MessageKey>,
-    ) : CoroutineExecutor<PhotoViewerStore.Intent, PhotoViewerStore.Action, PhotoViewerStore.State, PhotoViewerStore.Msg, PhotoViewerStore.Label>() {
+    ) :
+        CoroutineExecutor<
+            PhotoViewerStore.Intent,
+            PhotoViewerStore.Action,
+            PhotoViewerStore.State,
+            PhotoViewerStore.Msg,
+            PhotoViewerStore.Label,
+        >() {
         private val history: ChatHistory = histories.history(chat, HistoryPlace.Message(first))
         private var window: HistoryWindow? = null
 
@@ -63,7 +76,12 @@ internal class PhotoViewerStoreFactory(
             val photos = next.entries.viewed(uncovered)
             val here = photos.any { it.key == current }
             // Out of the window, which holds only so much: it comes back around the photo.
-            if (!here && next.entries.none { it.key == current } && history.goTo(HistoryPlace.Message(current)) != GoTo.Gone) return
+            if (
+                !here &&
+                    next.entries.none { it.key == current } &&
+                    history.goTo(HistoryPlace.Message(current)) != GoTo.Gone
+            )
+                return
             window = next
             if (here) {
                 val changed = photos != state().photos
@@ -75,11 +93,18 @@ internal class PhotoViewerStoreFactory(
             val before = state().photos.map { it.key }
             val at = before.indexOf(current)
             val left = photos.mapTo(HashSet()) { it.key }
-            val near = (before.drop(at + 1).firstOrNull { it in left }) ?: before.take(at.coerceAtLeast(0)).lastOrNull { it in left } ?: photos.lastOrNull()?.key
-            if (near == null) publish(PhotoViewerStore.Label.Empty) else dispatch(PhotoViewerStore.Msg.Photos(photos, near))
+            val near =
+                (before.drop(at + 1).firstOrNull { it in left })
+                    ?: before.take(at.coerceAtLeast(0)).lastOrNull { it in left }
+                    ?: photos.lastOrNull()?.key
+            if (near == null) publish(PhotoViewerStore.Label.Empty)
+            else dispatch(PhotoViewerStore.Msg.Photos(photos, near))
         }
 
-        /** One step at the first photo that is known, and one at the last: a long stretch without photos is not read to its end. */
+        /**
+         * One step at the first photo that is known, and one at the last: a long stretch without photos is not read to
+         * its end.
+         */
         private fun loadMore() {
             val now = window ?: return
             val state = state()
@@ -95,16 +120,18 @@ internal class PhotoViewerStoreFactory(
                     dispatch(PhotoViewerStore.Msg.Shown(intent.key))
                     loadMore()
                 }
-                PhotoViewerStore.Intent.Save -> withPhoto(onFailed = PhotoViewerStore.Label.SaveFailed) { jpeg ->
-                    when (export.save(jpeg)) {
-                        SaveResult.Saved -> PhotoViewerStore.Label.Saved
-                        SaveResult.NotAllowed -> PhotoViewerStore.Label.SaveNotAllowed
-                        SaveResult.Failed -> PhotoViewerStore.Label.SaveFailed
+                PhotoViewerStore.Intent.Save ->
+                    withPhoto(onFailed = PhotoViewerStore.Label.SaveFailed) { jpeg ->
+                        when (export.save(jpeg)) {
+                            SaveResult.Saved -> PhotoViewerStore.Label.Saved
+                            SaveResult.NotAllowed -> PhotoViewerStore.Label.SaveNotAllowed
+                            SaveResult.Failed -> PhotoViewerStore.Label.SaveFailed
+                        }
                     }
-                }
-                PhotoViewerStore.Intent.Share -> withPhoto(onFailed = PhotoViewerStore.Label.ShareFailed) { jpeg ->
-                    shared.copy(jpeg)?.let { PhotoViewerStore.Label.Share(it) }
-                }
+                PhotoViewerStore.Intent.Share ->
+                    withPhoto(onFailed = PhotoViewerStore.Label.ShareFailed) { jpeg ->
+                        shared.copy(jpeg)?.let { PhotoViewerStore.Label.Share(it) }
+                    }
             }
         }
 

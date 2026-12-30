@@ -16,8 +16,9 @@ expect fun fileWipeMarker(path: String): WipeMarker
 internal const val THIS_WIPE = 1
 internal const val EARLIER_LEFT = 2
 
-internal fun earlierLeft(byte: Int): Boolean? = when (byte) {
-    THIS_WIPE -> false
-    EARLIER_LEFT -> true
-    else -> null
-}
+internal fun earlierLeft(byte: Int): Boolean? =
+    when (byte) {
+        THIS_WIPE -> false
+        EARLIER_LEFT -> true
+        else -> null
+    }

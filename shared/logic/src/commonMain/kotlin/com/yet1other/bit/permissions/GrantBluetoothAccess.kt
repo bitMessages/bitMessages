@@ -27,8 +27,8 @@ import kotlinx.coroutines.launch
  *
  * [refresh] re-reads the state; the platform factories call it when the app comes back to the foreground (from the
  * system settings, for one). The first read starts undispatched in the constructor: Grant answers without suspending on
- * both platforms when called on the main thread, so [permission] holds the real state as soon as this object exists,
- * as the screens and the mesh service expect when they read its value once.
+ * both platforms when called on the main thread, so [permission] holds the real state as soon as this object exists, as
+ * the screens and the mesh service expect when they read its value once.
  */
 internal class GrantBluetoothAccess(
     private val grants: GrantManager,
@@ -64,8 +64,10 @@ internal class GrantBluetoothAccess(
         val statuses = GRANTS.map { grants.checkStatus(it) }
         return when {
             statuses.all { it == GrantStatus.GRANTED } ->
-                if (needsLocationServices && locationOff()) BluetoothPermission.LocationOff else BluetoothPermission.Granted
-            // Asked and refused, now or for good (also a "Nearby devices" half granted): the screens offer the settings.
+                if (needsLocationServices && locationOff()) BluetoothPermission.LocationOff
+                else BluetoothPermission.Granted
+            // Asked and refused, now or for good (also a "Nearby devices" half granted): the screens offer the
+            // settings.
             statuses.any { it in REFUSED } -> BluetoothPermission.Denied
             // Never asked, or a request still open (BUSY): the screens offer the system dialog.
             else -> BluetoothPermission.NotAsked

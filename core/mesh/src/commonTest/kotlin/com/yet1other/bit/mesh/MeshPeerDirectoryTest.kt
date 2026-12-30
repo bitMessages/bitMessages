@@ -7,6 +7,10 @@ import com.yet1other.bit.mesh.wire.SignedBroadcast
 import com.yet1other.bit.transport.HopAck
 import com.yet1other.bit.transport.LinkId
 import com.yet1other.bit.transport.PeerId
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,10 +21,6 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 /** Who is shown, how far, and when it changes (architecture §4.1, the 10 s rule). */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -34,10 +34,16 @@ class MeshPeerDirectoryTest {
         override val counters = MutableStateFlow(MeshCounters())
         override val hopAcks = emptyFlow<HopAck>()
         override val written = emptyFlow<Long>()
+
         override fun ackOpened(packet: ReceivedPacket, epoch: Int) = Unit
-        override fun sendDirected(to: PeerId, type: PacketType, payload: ByteArray, padded: Boolean) = MeshSendResult.NoRoute
+
+        override fun sendDirected(to: PeerId, type: PacketType, payload: ByteArray, padded: Boolean) =
+            MeshSendResult.NoRoute
+
         override fun broadcast(payload: SignedBroadcast) = BroadcastResult.NoNeighbors
+
         override fun setAnnounce(announce: Announce) = Unit
+
         override fun announceOn(link: LinkId) = BroadcastResult.NoNeighbors
     }
 
@@ -46,7 +52,8 @@ class MeshPeerDirectoryTest {
     private val relay = PeerId(20)
 
     private fun TestScope.directory(capacity: Int = 1_024, known: Set<PeerId> = emptySet()) =
-        MeshPeerDirectory(mesh, backgroundScope, { currentTime }, { WALL + currentTime }, capacity) { it in known }.also { runCurrent() }
+        MeshPeerDirectory(mesh, backgroundScope, { currentTime }, { WALL + currentTime }, capacity) { it in known }
+            .also { runCurrent() }
 
     private fun TestScope.links(peers: Set<PeerId>) {
         mesh.neighborLinks.value = peers.associateWith { LinkId(it.value) }
@@ -55,7 +62,9 @@ class MeshPeerDirectoryTest {
 
     private suspend fun TestScope.hear(peer: PeerId, hops: Int) {
         val announce = Announce("n", ByteArray(32), ByteArray(32), 1)
-        mesh.broadcasts.emit(ReceivedBroadcast.AnnounceReceived(peer, PacketId(0), hops, LinkId(20), WALL + currentTime, announce))
+        mesh.broadcasts.emit(
+            ReceivedBroadcast.AnnounceReceived(peer, PacketId(0), hops, LinkId(20), WALL + currentTime, announce),
+        )
         runCurrent()
     }
 
@@ -134,7 +143,11 @@ class MeshPeerDirectoryTest {
         assertEquals(Reachability.ViaHops(1), directory.reachability.value[sam])
         hear(sam, hops = 3)
         pass(10_000)
-        assertEquals(Reachability.ViaHops(3), directory.reachability.value[sam], "its own announce over the old link does not count")
+        assertEquals(
+            Reachability.ViaHops(3),
+            directory.reachability.value[sam],
+            "its own announce over the old link does not count",
+        )
     }
 
     @Test
@@ -150,7 +163,11 @@ class MeshPeerDirectoryTest {
         assertEquals(0, directory.reachability.value.values.count { it.isReachable })
         pass(30_000)
         links(setOf(relay))
-        assertEquals(Reachability.ViaHops(2), directory.reachability.value[sam], "heard 41 s ago: no need to wait for its next announce")
+        assertEquals(
+            Reachability.ViaHops(2),
+            directory.reachability.value[sam],
+            "heard 41 s ago: no need to wait for its next announce",
+        )
     }
 
     @Test
@@ -182,7 +199,10 @@ class MeshPeerDirectoryTest {
         links(setOf(relay))
         repeat(50) { hear(PeerId(1_000L + it), hops = 1) }
         links(setOf(relay, PeerId(78), PeerId(79)))
-        assertEquals(setOf(relay, PeerId(78), PeerId(79)), directory.reachability.value.filterValues { it is Reachability.Nearby }.keys)
+        assertEquals(
+            setOf(relay, PeerId(78), PeerId(79)),
+            directory.reachability.value.filterValues { it is Reachability.Nearby }.keys,
+        )
         assertEquals(8, directory.reachability.value.size)
     }
 

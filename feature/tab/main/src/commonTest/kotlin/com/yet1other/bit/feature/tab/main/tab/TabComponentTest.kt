@@ -29,13 +29,6 @@ import com.yet1other.bit.feature.tab.main.search.FakeSearchComponent
 import com.yet1other.bit.feature.tab.main.search.SearchComponent
 import com.yet1other.bit.feature.tab.main.tab.store.TabStoreFactory
 import com.yet1other.bit.feature.tab.outbox.PreviewOutboxComponent
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -46,6 +39,13 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.time.Instant
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TabComponentTest {
@@ -66,10 +66,12 @@ class TabComponentTest {
     private val peopleSearch = FakeSearchComponent(SearchComponent.Origin.People) {}
 
     private val outboxItems = MutableStateFlow(emptyList<OutboxItem>())
-    private val outbox = object : OutboxRepository {
-        override val items: Flow<List<OutboxItem>> = outboxItems
-        override suspend fun sendAgain(chat: ChatId, key: MessageKey) = SendAgainResult.NotInOutbox
-    }
+    private val outbox =
+        object : OutboxRepository {
+            override val items: Flow<List<OutboxItem>> = outboxItems
+
+            override suspend fun sendAgain(chat: ChatId, key: MessageKey) = SendAgainResult.NotInOutbox
+        }
 
     @BeforeTest
     fun setUp() {
@@ -89,15 +91,23 @@ class TabComponentTest {
         return DefaultTabComponentFactory(
             TabStoreFactory(DefaultStoreFactory(), outbox),
             TabFactories(
-                chats = { _, chat -> startChats += chat; FakeChats(openedChats, searchedChats, { archivedOpened++ }, chatsSearch) { modes["chats"] = it } },
+                chats = { _, chat ->
+                    startChats += chat
+                    FakeChats(openedChats, searchedChats, { archivedOpened++ }, chatsSearch) { modes["chats"] = it }
+                },
                 people = { _, onOutput ->
                     peopleOutput = onOutput
                     FakePeople(peopleSearch) { modes["people"] = it }
                 },
                 outbox = { PreviewOutboxComponent() },
-                settings = { _, onOutput -> settingsOutput = onOutput; FakeSettings { modes["settings"] = it } },
+                settings = { _, onOutput ->
+                    settingsOutput = onOutput
+                    FakeSettings { modes["settings"] = it }
+                },
             ),
-        )(DefaultComponentContext(lifecycle, keeper, backHandler = back), startChat) { tabOutputs += it }
+        )(DefaultComponentContext(lifecycle, keeper, backHandler = back), startChat) {
+            tabOutputs += it
+        }
     }
 
     @Test
@@ -246,17 +256,25 @@ class TabComponentTest {
         val tabs = tabs()
         assertEquals(0, tabs.model.value.outboxFailed)
 
-        outboxItems.value = listOf(item("a", DeliveryStatus.Failed), item("b", DeliveryStatus.Queued), item("c", DeliveryStatus.Failed))
+        outboxItems.value =
+            listOf(item("a", DeliveryStatus.Failed), item("b", DeliveryStatus.Queued), item("c", DeliveryStatus.Failed))
         assertEquals(2, tabs.model.value.outboxFailed)
 
         outboxItems.value = listOf(item("a", DeliveryStatus.Queued))
         assertEquals(0, tabs.model.value.outboxFailed)
     }
 
-    private fun item(key: String, status: DeliveryStatus) = OutboxItem(
-        MessageKey(key), ChatId(1), PeerId(1), nearby = false, OutboxContent.Text("hi"), status,
-        sentAt = Instant.DISTANT_PAST, expiresAt = Instant.DISTANT_PAST,
-    )
+    private fun item(key: String, status: DeliveryStatus) =
+        OutboxItem(
+            MessageKey(key),
+            ChatId(1),
+            PeerId(1),
+            nearby = false,
+            OutboxContent.Text("hi"),
+            status,
+            sentAt = Instant.DISTANT_PAST,
+            expiresAt = Instant.DISTANT_PAST,
+        )
 
     @Test
     fun theBarSearchIsTheShownTabsOwnAndNoneOnOutboxOrSettings() {
@@ -312,18 +330,27 @@ class TabComponentTest {
         override val search: SearchComponent,
         private val onMode: (ChildPanelsMode) -> Unit,
     ) : ChatsPanelComponent {
-        override val panels get() = error("unused")
+        override val panels
+            get() = error("unused")
+
         override val backHandler: BackHandler = BackDispatcher()
+
         override fun setMode(mode: ChildPanelsMode) = onMode(mode)
+
         override fun onBackClicked() = Unit
+
         override fun openChat(id: ChatId, invited: Boolean) {
             opened += id
         }
+
         override fun openSearch(id: ChatId) {
             searched += id
         }
+
         override fun openProfile(chat: ChatId) = Unit
+
         override fun openArchived() = onArchived()
+
         override val dialogSlot = MutableValue(ChildSlot<Any, LeaveGroupComponent>())
         override val invitationSlot = MutableValue(ChildSlot<Any, InvitationComponent>())
     }
@@ -332,16 +359,24 @@ class TabComponentTest {
         override val search: SearchComponent,
         private val onMode: (ChildPanelsMode) -> Unit,
     ) : PeoplePanelComponent {
-        override val panels get() = error("unused")
+        override val panels
+            get() = error("unused")
+
         override val backHandler: BackHandler = BackDispatcher()
+
         override fun setMode(mode: ChildPanelsMode) = onMode(mode)
+
         override fun onBackClicked() = Unit
     }
 
     private class FakeSettings(private val onMode: (ChildPanelsMode) -> Unit) : SettingsPanelComponent {
-        override val panels get() = error("unused")
+        override val panels
+            get() = error("unused")
+
         override val backHandler: BackHandler = BackDispatcher()
+
         override fun setMode(mode: ChildPanelsMode) = onMode(mode)
+
         override fun onBackClicked() = Unit
     }
 }

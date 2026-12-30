@@ -12,8 +12,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
-import com.yet1other.bit.domain.file.FileLimits
 import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.file.FileLimits
 import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.PreviewChatComponent
 import com.yet1other.bit.feature.chat.sendfile.FileCopy
@@ -84,11 +84,12 @@ class SendFileContentTest {
     fun aFileThatNoAppOpensCanBeShared() = runComposeUiTest {
         var shared: MessageKey? = null
         val preview = PreviewChatComponent()
-        val chat = object : ChatComponent by preview {
-            override fun onFileShareClicked(key: MessageKey) {
-                shared = key
+        val chat =
+            object : ChatComponent by preview {
+                override fun onFileShareClicked(key: MessageKey) {
+                    shared = key
+                }
             }
-        }
         setContent { AppTheme(darkTheme = false, reduceMotion = true) { ChatContent(chat) } }
         waitForIdle()
         preview.onFileNotOpened(MessageKey("f"))

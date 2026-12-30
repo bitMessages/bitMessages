@@ -19,12 +19,12 @@ import com.yet1other.bit.feature.chat.photos.PickedPhoto
 import com.yet1other.bit.feature.chat.photos.PreviewPhotosComponent
 import com.yet1other.bit.resources.*
 import com.yet1other.bit.ui.screens.chat.ChatContent
+import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
-import kotlin.test.Test
-import kotlin.test.assertEquals
 
 @OptIn(ExperimentalTestApi::class)
 class PhotosContentTest {
@@ -55,8 +55,17 @@ class PhotosContentTest {
 
     @Test
     fun aCaptionThatIsTooLongAndPhotosLeftOutAreSaid() = runComposeUiTest {
-        show(PreviewPhotosComponent(listOf(Photo("0", PhotoStatus.Ready, 960, 1280)), caption = "a".repeat(PhotoLimits.MAX_CAPTION_BYTES), leftOut = true, notSent = true))
-        val left = runBlocking { getPluralString(Res.plurals.photos_left_out, PhotoLimits.MAX_ALBUM, PhotoLimits.MAX_ALBUM) }
+        show(
+            PreviewPhotosComponent(
+                listOf(Photo("0", PhotoStatus.Ready, 960, 1280)),
+                caption = "a".repeat(PhotoLimits.MAX_CAPTION_BYTES),
+                leftOut = true,
+                notSent = true,
+            ),
+        )
+        val left = runBlocking {
+            getPluralString(Res.plurals.photos_left_out, PhotoLimits.MAX_ALBUM, PhotoLimits.MAX_ALBUM)
+        }
         onNodeWithText(left).assertIsDisplayed()
         onNodeWithText(string(Res.string.photos_not_sent)).assertIsDisplayed()
 

@@ -38,8 +38,9 @@ import com.yet1other.bit.ui.common.GroupedListDefaults
 import com.yet1other.bit.ui.common.TextBesideButton
 
 /**
- * A page that is one list of people or chats (Settings7 board): [items] with a [note] under them, [empty] when there are none, and nothing while
- * they are null (not loaded). [footer] stands under both. The one who leaves the list goes with an animation.
+ * A page that is one list of people or chats (Settings7 board): [items] with a [note] under them, [empty] when there
+ * are none, and nothing while they are null (not loaded). [footer] stands under both. The one who leaves the list goes
+ * with an animation.
  */
 @Composable
 internal fun <T> SettingsListPage(
@@ -59,7 +60,9 @@ internal fun <T> SettingsListPage(
         SettingsLazyPage(title, onBack) {
             if (items != null) {
                 itemsIndexed(items, key = { _, item -> key(item) }) { index, item ->
-                    Box(Modifier.animateItem().padding(bottom = GroupedListDefaults.Gap)) { row(index, items.size, item) }
+                    Box(Modifier.animateItem().padding(bottom = GroupedListDefaults.Gap)) {
+                        row(index, items.size, item)
+                    }
                 }
                 item(key = "note", contentType = "note") {
                     if (items.isEmpty()) {
@@ -79,9 +82,10 @@ internal fun <T> SettingsListPage(
         if (snackbars != null) {
             SnackbarHost(
                 snackbars,
-                Modifier
-                    .align(Alignment.BottomCenter)
-                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)),
+                Modifier.align(Alignment.BottomCenter)
+                    .windowInsetsPadding(
+                        WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
+                    ),
             )
         }
     }
@@ -110,7 +114,9 @@ internal fun SettingsPersonRow(
                 shapes = settingsButtonShapes(),
                 modifier = Modifier.semantics { contentDescription = actionLabel },
                 contentPadding = PaddingValues(horizontal = ButtonInset, vertical = 8.dp),
-            ) { Text(action) }
+            ) {
+                Text(action)
+            }
         }
     }
 }
@@ -127,8 +133,7 @@ internal fun SettingsPersonRow(
     name: @Composable () -> Unit,
 ) {
     PersonRow(
-        Modifier
-            .clip(GroupedListDefaults.shape(index, count))
+        Modifier.clip(GroupedListDefaults.shape(index, count))
             .background(GroupedListDefaults.rowColor)
             .clickable(onClickLabel = onClickLabel, role = Role.Button, onClick = onClick),
         avatar,
@@ -141,7 +146,8 @@ internal fun SettingsPersonRow(
 @Composable
 private fun PersonRow(modifier: Modifier, avatar: @Composable () -> Unit, content: @Composable RowScope.() -> Unit) {
     Row(
-        modifier = modifier.fillMaxWidth().heightIn(min = SettingsRowMinHeight).padding(horizontal = 16.dp, vertical = 8.dp),
+        modifier =
+            modifier.fillMaxWidth().heightIn(min = SettingsRowMinHeight).padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -152,10 +158,14 @@ private fun PersonRow(modifier: Modifier, avatar: @Composable () -> Unit, conten
 
 @Composable
 private fun NameAndSummary(name: @Composable () -> Unit, summary: String?) {
-    Column(Modifier.semantics(mergeDescendants = true) { }) {
+    Column(Modifier.semantics(mergeDescendants = true) {}) {
         name()
         if (summary != null) {
-            Text(summary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                summary,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

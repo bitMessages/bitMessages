@@ -4,6 +4,11 @@ import com.yet1other.bit.common.state.MonotonicClock
 import com.yet1other.bit.domain.wipe.WipeService
 import com.yet1other.bit.domain.wipe.WipeState
 import com.yet1other.bit.domain.wipe.WipeStep
+import kotlin.coroutines.CoroutineContext
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -19,11 +24,6 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlin.coroutines.CoroutineContext
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DefaultWipeServiceTest {
@@ -36,16 +36,23 @@ class DefaultWipeServiceTest {
     /** How far the clock is ahead of the timers: a main thread that was busy for that long. */
     private var stalled = 0L
 
-    private fun TestScope.service() = DefaultWipeService(marker, steps, backgroundScope, clock()) { calls += "afterWipe"; wiped++ }
+    private fun TestScope.service() =
+        DefaultWipeService(marker, steps, backgroundScope, clock()) {
+            calls += "afterWipe"
+            wiped++
+        }
 
     private fun TestScope.clock() = MonotonicClock { testScheduler.currentTime + stalled }
 
-    private fun TestScope.lateService(late: Long) = DefaultWipeService(
-        marker,
-        steps,
-        backgroundScope + LateTimers(late, StandardTestDispatcher(testScheduler)),
-        clock(),
-    ) { wiped++ }
+    private fun TestScope.lateService(late: Long) =
+        DefaultWipeService(
+            marker,
+            steps,
+            backgroundScope + LateTimers(late, StandardTestDispatcher(testScheduler)),
+            clock(),
+        ) {
+            wiped++
+        }
 
     /** The hold and the erase run in backgroundScope, which advanceUntilIdle does not wait for. */
     private fun TestScope.finishHold() {
@@ -63,8 +70,14 @@ class DefaultWipeServiceTest {
 
         assertEquals(
             listOf(
-                "marker.write", "stopRuntime", "eraseKeys", "eraseDatabase", "eraseFiles", "clearSystemTraces",
-                "marker.delete", "afterWipe",
+                "marker.write",
+                "stopRuntime",
+                "eraseKeys",
+                "eraseDatabase",
+                "eraseFiles",
+                "clearSystemTraces",
+                "marker.delete",
+                "afterWipe",
             ),
             calls,
         )
@@ -217,8 +230,16 @@ class DefaultWipeServiceTest {
 
     @Test
     fun each_step_may_fail_and_the_others_still_run() = runTest {
-        val troubles = listOf(IllegalStateException("refused"), CancellationException("sealed"), Error("a library that does not load"))
-        val names = STEPS.zip(listOf(WipeStep.StopRuntime, WipeStep.Keys, WipeStep.Database, WipeStep.Files, WipeStep.SystemTraces))
+        val troubles =
+            listOf(
+                IllegalStateException("refused"),
+                CancellationException("sealed"),
+                Error("a library that does not load"),
+            )
+        val names =
+            STEPS.zip(
+                listOf(WipeStep.StopRuntime, WipeStep.Keys, WipeStep.Database, WipeStep.Files, WipeStep.SystemTraces),
+            )
         for ((name, step) in names) for (trouble in troubles) {
             calls.clear()
             marker.present = true
@@ -275,7 +296,10 @@ class DefaultWipeServiceTest {
         assertEquals(listOf("marker.write"), calls)
     }
 
-    /** What is left of an earlier wipe is known only at the start of this one, so the marker carries it to every later try. */
+    /**
+     * What is left of an earlier wipe is known only at the start of this one, so the marker carries it to every later
+     * try.
+     */
     @Test
     fun the_marker_remembers_what_the_start_could_not_clear() = runTest {
         for (left in listOf(true, false)) {
@@ -399,8 +423,14 @@ class DefaultWipeServiceTest {
 
         assertEquals(
             listOf(
-                "marker.write", "stopRuntime", "eraseKeys", "eraseDatabase", "eraseFiles", "clearSystemTraces",
-                "marker.delete", "afterWipe",
+                "marker.write",
+                "stopRuntime",
+                "eraseKeys",
+                "eraseDatabase",
+                "eraseFiles",
+                "clearSystemTraces",
+                "marker.delete",
+                "afterWipe",
             ),
             calls,
         )
@@ -594,6 +624,7 @@ private class FakeMarker(private val calls: MutableList<String>) : WipeMarker {
     var earlier: Boolean? = false
 
     override fun exists() = present
+
     override fun earlierLeft() = earlier.takeIf { present }
 
     override fun write(earlierLeft: Boolean) {
@@ -628,9 +659,14 @@ private class FakeSteps(private val calls: MutableList<String>) : WipeSteps {
     }
 
     override suspend fun begin() = earlierLeft
+
     override suspend fun stopRuntime() = step("stopRuntime")
+
     override suspend fun eraseKeys() = step("eraseKeys")
+
     override suspend fun eraseDatabase() = step("eraseDatabase")
+
     override suspend fun eraseFiles() = step("eraseFiles")
+
     override suspend fun clearSystemTraces() = step("clearSystemTraces")
 }

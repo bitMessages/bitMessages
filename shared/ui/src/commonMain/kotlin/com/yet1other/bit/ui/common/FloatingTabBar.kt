@@ -111,18 +111,18 @@ import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.blur.HazeBlurStyle
 import dev.chrisbanes.haze.blur.HazeColorEffect
 import dev.chrisbanes.haze.blur.hazeBlur
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
-import kotlin.math.abs
-import kotlin.math.roundToInt
 
 /**
- * One tab of the [FloatingTabBar]. [label] is the name in the bubble; [contentDescription] is what a screen reader
- * says (the name, plus the failed count for Outbox). [badge] draws at the icon's top end and is not read out:
- * put its meaning in [contentDescription].
+ * One tab of the [FloatingTabBar]. [label] is the name in the bubble; [contentDescription] is what a screen reader says
+ * (the name, plus the failed count for Outbox). [badge] draws at the icon's top end and is not read out: put its
+ * meaning in [contentDescription].
  */
 @Immutable
 internal class FloatingTabItem(
@@ -135,10 +135,11 @@ internal class FloatingTabItem(
 )
 
 /**
- * Room the floating tab bar takes above the system navigation inset, for the content under it. [room] is what a
- * list adds to its end padding so its last row can scroll above the bar (bar and gap: 72 dp, and 56 dp more for the
- * closed search field of a tab that has one; the list keeps its own 16 dp of air on top). [current] follows the bar as it
- * hides and shows ([room] or 0), for things that ride on it such as a snackbar. Both are 0 where the rail is shown instead, and while a subpage covers the tab.
+ * Room the floating tab bar takes above the system navigation inset, for the content under it. [room] is what a list
+ * adds to its end padding so its last row can scroll above the bar (bar and gap: 72 dp, and 56 dp more for the closed
+ * search field of a tab that has one; the list keeps its own 16 dp of air on top). [current] follows the bar as it
+ * hides and shows ([room] or 0), for things that ride on it such as a snackbar. Both are 0 where the rail is shown
+ * instead, and while a subpage covers the tab.
  */
 @Immutable
 internal class FloatingBarInsets(val room: Dp, val current: Dp) {
@@ -169,19 +170,19 @@ internal object FloatingTabBarDefaults {
     const val HoldMillis = 400L
 
     /**
-     * The bar and its gap: [FloatingBarInsets.room], and [FloatingBarInsets.current] while the bar shows.
-     * [withField] adds the closed search field over the tabs; the open one is in their row.
+     * The bar and its gap: [FloatingBarInsets.room], and [FloatingBarInsets.current] while the bar shows. [withField]
+     * adds the closed search field over the tabs; the open one is in their row.
      */
     fun room(withField: Boolean): Dp = Height + BottomGap + if (withField) BarSearchDefaults.Room else 0.dp
 }
 
 /**
  * Hides the [FloatingTabBar] on downward scroll and shows it again (design N6, "Scroll"): it hides after 24 dp of
- * downward scroll and shows on any upward scroll, at the top of the list, on tab change and when focus enters the
- * bar. A list that fits the screen never scrolls, so the bar stays. Attach [nestedScroll] above the tab content.
- * [keepVisible] (screen reader on) overrides everything. While [pinned] (search open, the bar holds the field and
- * its Close button) scrolling never hides the bar, and unpinning shows it again, so closing search over a short
- * list that cannot scroll never leaves the tabs off screen.
+ * downward scroll and shows on any upward scroll, at the top of the list, on tab change and when focus enters the bar.
+ * A list that fits the screen never scrolls, so the bar stays. Attach [nestedScroll] above the tab content.
+ * [keepVisible] (screen reader on) overrides everything. While [pinned] (search open, the bar holds the field and its
+ * Close button) scrolling never hides the bar, and unpinning shows it again, so closing search over a short list that
+ * cannot scroll never leaves the tabs off screen.
  */
 @Stable
 internal class FloatingTabBarState(private val hideAfterPx: Float) {
@@ -202,7 +203,8 @@ internal class FloatingTabBarState(private val hideAfterPx: Float) {
             show()
         }
 
-    val visible: Boolean get() = keepVisible || pinnedState || !scrolledAway
+    val visible: Boolean
+        get() = keepVisible || pinnedState || !scrolledAway
 
     fun show() {
         downward = 0f
@@ -213,21 +215,22 @@ internal class FloatingTabBarState(private val hideAfterPx: Float) {
         scrolledAway = true
     }
 
-    val nestedScroll: NestedScrollConnection = object : NestedScrollConnection {
-        override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-            if (pinnedState) return Offset.Zero
-            when {
-                consumed.y < 0f -> {
-                    downward += -consumed.y
-                    if (downward >= hideAfterPx) hide()
+    val nestedScroll: NestedScrollConnection =
+        object : NestedScrollConnection {
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                if (pinnedState) return Offset.Zero
+                when {
+                    consumed.y < 0f -> {
+                        downward += -consumed.y
+                        if (downward >= hideAfterPx) hide()
+                    }
+                    consumed.y > 0f -> show()
                 }
-                consumed.y > 0f -> show()
+                // At the top of the list a pull down is left over: the list cannot scroll up any more.
+                if (available.y > 0f) show()
+                return Offset.Zero
             }
-            // At the top of the list a pull down is left over: the list cannot scroll up any more.
-            if (available.y > 0f) show()
-            return Offset.Zero
         }
-    }
 }
 
 @Composable
@@ -237,29 +240,29 @@ internal fun rememberFloatingTabBarState(): FloatingTabBarState {
 }
 
 /**
- * The floating tab bar (design N6, boards N1 and N2): four icons without labels float 8 dp above the system
- * navigation inset over the content, which a progressive [HazeBand] softens. Only the selected tab has a surface,
- * a glass pill whose edges move on two springs (the leading edge on fast spatial, the trailing on default
- * spatial), so it stretches toward the new tab and settles.
+ * The floating tab bar (design N6, boards N1 and N2): four icons without labels float 8 dp above the system navigation
+ * inset over the content, which a progressive [HazeBand] softens. Only the selected tab has a surface, a glass pill
+ * whose edges move on two springs (the leading edge on fast spatial, the trailing on default spatial), so it stretches
+ * toward the new tab and settles.
  *
  * - Tap: content switches at once and the new icon plays its motion ([AnimatedTabIcon]).
  * - Press: a 10 % state layer in the pill shape, the icon shrinks to 0.86 and springs back.
- * - Slide past the touch slop: the pill becomes a clearer, bigger lens that follows the finger, with the tab name
- *   in a bubble above it and a haptic tick at each tab; letting go switches to the nearest tab at once
- *   and the pill settles there.
+ * - Slide past the touch slop: the pill becomes a clearer, bigger lens that follows the finger, with the tab name in a
+ *   bubble above it and a haptic tick at each tab; letting go switches to the nearest tab at once and the pill settles
+ *   there.
  * - Hold 400 ms: the lens and the name appear over the held tab; letting go keeps the current tab.
- * - Hides on scroll ([FloatingTabBarState]) and while the keyboard is up, unless search is open: then it rides
- *   8 dp above the keyboard.
+ * - Hides on scroll ([FloatingTabBarState]) and while the keyboard is up, unless search is open: then it rides 8 dp
+ *   above the keyboard.
  * - [search], on a tab that has it: a glass field over the tabs, which stay in the centre of the screen. Opened, it
  *   comes down into their row while the tab group folds into one Close circle holding the current tab's icon
  *   ([BarSearch]). One float runs it, on default spatial, and a back gesture runs it backwards. Under reduce motion the
  *   two states cross-fade. The field hides and shows with the bar, as one piece.
- * - [create], on Chats: the create button at the end of the field's row ([FadingCreateButton]). While its sheet is open the whole bar goes
- *   24 dp down and fades.
+ * - [create], on Chats: the create button at the end of the field's row ([FadingCreateButton]). While its sheet is open
+ *   the whole bar goes 24 dp down and fades.
  *
- * [hazeState] is the state the tab content is a `hazeSource` of; [bandColor] is the wash the band fades to and
- * should match the page behind the tab (Settings uses its surface-container page). Selecting from outside the bar (deep link, Back)
- * moves the pill without playing the icon motion.
+ * [hazeState] is the state the tab content is a `hazeSource` of; [bandColor] is the wash the band fades to and should
+ * match the page behind the tab (Settings uses its surface-container page). Selecting from outside the bar (deep link,
+ * Back) moves the pill without playing the icon motion.
  */
 @Composable
 internal fun FloatingTabBar(
@@ -309,14 +312,19 @@ internal fun FloatingTabBar(
     val hiddenOffset = remember { Animatable(0f) }
     LaunchedEffect(shown, hideBy) { hiddenOffset.animateTo(if (shown) 0f else hideBy, motion.defaultSpatial()) }
     val createRoom by animateFloatAsState(if (create != null) 1f else 0f, motion.defaultSpatial())
-    val underSheet by animateFloatAsState(
-        if (create?.sheetOpen == true) 1f else 0f,
-        tween(if (motion.reduceMotion) ReducedMotionScheme.FastFadeMillis else UnderSheetMillis, easing = LinearEasing),
-    )
-    val bandAbove by animateDpAsState(
-        if (shown) room + FloatingTabBarDefaults.BandAboveBar else FloatingTabBarDefaults.BandAboveInsetHidden,
-        motion.defaultSpatial(),
-    )
+    val underSheet by
+        animateFloatAsState(
+            if (create?.sheetOpen == true) 1f else 0f,
+            tween(
+                if (motion.reduceMotion) ReducedMotionScheme.FastFadeMillis else UnderSheetMillis,
+                easing = LinearEasing,
+            ),
+        )
+    val bandAbove by
+        animateDpAsState(
+            if (shown) room + FloatingTabBarDefaults.BandAboveBar else FloatingTabBarDefaults.BandAboveInsetHidden,
+            motion.defaultSpatial(),
+        )
 
     Box(modifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
         HazeBand(
@@ -326,8 +334,7 @@ internal fun FloatingTabBar(
             color = bandColor,
         )
         Box(
-            Modifier
-                .windowInsetsPadding(bottomInset)
+            Modifier.windowInsetsPadding(bottomInset)
                 .padding(bottom = FloatingTabBarDefaults.BottomGap)
                 .offset { IntOffset(0, hiddenOffset.value.roundToInt()) }
                 .graphicsLayer {
@@ -373,10 +380,10 @@ internal fun FloatingTabBar(
                 searchOpen = searchOpen,
                 backProgress = backProgress,
                 fold = fold,
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(bottom = FloatingTabBarDefaults.Height + BarSearchDefaults.Gap)
-                    .onFocusChanged { if (it.hasFocus) state.show() },
+                modifier =
+                    Modifier.align(Alignment.BottomEnd)
+                        .padding(bottom = FloatingTabBarDefaults.Height + BarSearchDefaults.Gap)
+                        .onFocusChanged { if (it.hasFocus) state.show() },
             )
         }
     }
@@ -466,80 +473,85 @@ private fun TabBarRow(
     }
 
     fun pick(index: Int) {
-        // The selection is of the last frame. A pick made since then is not in it yet, and going back from that is a pick.
+        // The selection is of the last frame. A pick made since then is not in it yet, and going back from that is a
+        // pick.
         val changed = index != currentSelected || (pickedHere >= 0 && pickedHere != index)
         pickedHere = index
         if (changed) currentOnSelect(index)
     }
 
-    val gestures = Modifier.pointerInput(tabs.size, slotPx, rtl) {
-        coroutineScope {
-            // The lens on its way back to a pill. A new lens stops it, so it can't end the new gesture's state.
-            var release: Job? = null
-            awaitEachGesture {
-                val down = awaitFirstDown()
-                val start = nearest(fromStart(down.position.x))
-                pressedIndex = start
-                var held = false
-                val hold: Job = launch {
-                    delay(FloatingTabBarDefaults.HoldMillis)
-                    release?.cancel()
-                    held = true
+    val gestures =
+        Modifier.pointerInput(tabs.size, slotPx, rtl) {
+            coroutineScope {
+                // The lens on its way back to a pill. A new lens stops it, so it can't end the new gesture's state.
+                var release: Job? = null
+                awaitEachGesture {
+                    val down = awaitFirstDown()
+                    val start = nearest(fromStart(down.position.x))
+                    pressedIndex = start
+                    var held = false
+                    val hold: Job = launch {
+                        delay(FloatingTabBarDefaults.HoldMillis)
+                        release?.cancel()
+                        held = true
+                        pressedIndex = -1
+                        lensIndex = start
+                        bubble.targetState = true
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        pill.lens(centerOf(start), pillPx, motion)
+                    }
+                    val slide = awaitTouchSlopOrCancellation(down.id) { change, _ -> change.consume() }
+                    hold.cancel()
                     pressedIndex = -1
-                    lensIndex = start
+                    if (slide == null) {
+                        val lifted = currentEvent.changes.fastAll { !it.pressed && !it.isConsumed }
+                        if (held) {
+                            // A hold only shows the name: letting go keeps the current tab.
+                            lensIndex = -1
+                            bubble.targetState = false
+                            launch { pill.release(centerOf(currentSelected), pillPx, motion) }
+                        } else if (lifted) {
+                            // From here the selection moves the pill, also out of a release that still runs.
+                            lensIndex = -1
+                            pick(start)
+                        }
+                        return@awaitEachGesture
+                    }
+                    release?.cancel()
+                    val slideX = fromStart(slide.position.x)
+                    lensIndex = nearest(slideX)
                     bubble.targetState = true
-                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                    pill.lens(centerOf(start), pillPx, motion)
-                }
-                val slide = awaitTouchSlopOrCancellation(down.id) { change, _ -> change.consume() }
-                hold.cancel()
-                pressedIndex = -1
-                if (slide == null) {
-                    val lifted = currentEvent.changes.fastAll { !it.pressed && !it.isConsumed }
-                    if (held) {
-                        // A hold only shows the name: letting go keeps the current tab.
-                        lensIndex = -1
-                        bubble.targetState = false
-                        launch { pill.release(centerOf(currentSelected), pillPx, motion) }
-                    } else if (lifted) {
-                        // From here the selection moves the pill, also out of a release that still runs.
-                        lensIndex = -1
-                        pick(start)
+                    launch { pill.lens(slideX.coerceIn(centerOf(0), centerOf(tabs.lastIndex)), pillPx, motion) }
+                    val lifted =
+                        drag(slide.id) { change ->
+                            change.consume()
+                            val x = fromStart(change.position.x).coerceIn(centerOf(0), centerOf(tabs.lastIndex))
+                            launch { pill.follow(x, pillPx) }
+                            val over = nearest(x)
+                            if (over != lensIndex) {
+                                lensIndex = over
+                                haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                            }
+                        }
+                    bubble.targetState = false
+                    // The tab switches at the lift, not when the pill has settled: the next touch may come before that.
+                    // A gesture taken away (a system gesture, a call) picks nothing.
+                    val target = if (lifted) lensIndex else currentSelected
+                    lensIndex = target
+                    if (lifted) pick(target)
+                    // Not in the gesture's scope: opening search ends that one and would leave the lens behind.
+                    release = scope.launch {
+                        // The new selection leaves the pill alone while the lens is over a tab, so nothing pulls at it
+                        // twice.
+                        pill.release(centerOf(target), pillPx, motion)
+                        if (lensIndex == target) lensIndex = -1
+                        // The selection went elsewhere meanwhile.
+                        if (lensIndex < 0 && currentSelected != target)
+                            pill.moveTo(centerOf(currentSelected), pillPx, motion)
                     }
-                    return@awaitEachGesture
-                }
-                release?.cancel()
-                val slideX = fromStart(slide.position.x)
-                lensIndex = nearest(slideX)
-                bubble.targetState = true
-                launch { pill.lens(slideX.coerceIn(centerOf(0), centerOf(tabs.lastIndex)), pillPx, motion) }
-                val lifted = drag(slide.id) { change ->
-                    change.consume()
-                    val x = fromStart(change.position.x).coerceIn(centerOf(0), centerOf(tabs.lastIndex))
-                    launch { pill.follow(x, pillPx) }
-                    val over = nearest(x)
-                    if (over != lensIndex) {
-                        lensIndex = over
-                        haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                    }
-                }
-                bubble.targetState = false
-                // The tab switches at the lift, not when the pill has settled: the next touch may come before that.
-                // A gesture taken away (a system gesture, a call) picks nothing.
-                val target = if (lifted) lensIndex else currentSelected
-                lensIndex = target
-                if (lifted) pick(target)
-                // Not in the gesture's scope: opening search ends that one and would leave the lens behind.
-                release = scope.launch {
-                    // The new selection leaves the pill alone while the lens is over a tab, so nothing pulls at it twice.
-                    pill.release(centerOf(target), pillPx, motion)
-                    if (lensIndex == target) lensIndex = -1
-                    // The selection went elsewhere meanwhile.
-                    if (lensIndex < 0 && currentSelected != target) pill.moveTo(centerOf(currentSelected), pillPx, motion)
                 }
             }
         }
-    }
 
     val platformApple = isApplePlatform
     val colors = MaterialTheme.colorScheme
@@ -621,8 +633,8 @@ internal fun tabIndexAt(xFromStart: Float, slotPx: Float, count: Int): Int =
     (xFromStart / slotPx).toInt().coerceIn(0, count - 1)
 
 /**
- * Where the pill is: its two edges in px from the bar's inner start, and how far it has turned into the lens
- * (0 pill, 1 lens). Moving right, the right edge leads on fast spatial and the left trails on default spatial.
+ * Where the pill is: its two edges in px from the bar's inner start, and how far it has turned into the lens (0 pill, 1
+ * lens). Moving right, the right edge leads on fast spatial and the left trails on default spatial.
  */
 @Stable
 private class PillState {
@@ -631,7 +643,8 @@ private class PillState {
     val lens = Animatable(0f)
     val alpha = Animatable(1f)
 
-    val center: Float get() = (left.value + right.value) / 2f
+    val center: Float
+        get() = (left.value + right.value) / 2f
 
     suspend fun snapTo(center: Float, width: Float) {
         left.snapTo(center - width / 2f)
@@ -677,10 +690,10 @@ private class PillState {
 }
 
 /**
- * The selected tab's glass pill, 64 x 44 dp, and the lens it becomes while sliding (design N1, "Selected pill"
- * and "Slide"). Android tints it secondary-container 62 %, iOS on-surface 9 %; as a lens it is clearer (30 %, iOS
- * 4 %), 1.16 x 1.24 bigger, with a brighter rim, a second gloss and a deeper shadow. Its own blur is 16 dp with
- * saturation 1.8; with no blur (or Reduce Transparency, [solid]) it is a solid pill.
+ * The selected tab's glass pill, 64 x 44 dp, and the lens it becomes while sliding (design N1, "Selected pill" and
+ * "Slide"). Android tints it secondary-container 62 %, iOS on-surface 9 %; as a lens it is clearer (30 %, iOS 4 %),
+ * 1.16 x 1.24 bigger, with a brighter rim, a second gloss and a deeper shadow. Its own blur is 16 dp with saturation
+ * 1.8; with no blur (or Reduce Transparency, [solid]) it is a solid pill.
  *
  * Folded it is the Close circle beside the open search field, and with [fold] it takes on the field's surface and rim
  * ([glassSurface]): it stands over the list, where the thin tint of a tab lets names and avatars through.
@@ -705,15 +718,16 @@ private fun GlassPill(
     val saturation = remember { ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(1.8f) }) }
     // At once and not with the fold: a blur of another radius per frame is dear, and the tint covers the step.
     val blur = if (folded) OwnGlassBlur else PillBlur
-    val style = remember(colors.surface, solidColor, blur) {
-        HazeBlurStyle {
-            blurRadius(blur)
-            noiseFactor(0f)
-            backgroundColor(colors.surface)
-            colorEffects(listOf(HazeColorEffect.colorFilter(saturation)))
-            fallbackColorEffect(HazeColorEffect.tint(solidColor))
+    val style =
+        remember(colors.surface, solidColor, blur) {
+            HazeBlurStyle {
+                blurRadius(blur)
+                noiseFactor(0f)
+                backgroundColor(colors.surface)
+                colorEffects(listOf(HazeColorEffect.colorFilter(saturation)))
+                fallbackColorEffect(HazeColorEffect.tint(solidColor))
+            }
         }
-    }
     val stateLayer = colors.onSurface.copy(alpha = AppTokens.Opacity.pressed)
     val foldedTint = if (solid) colors.surfaceContainerHigh else ownGlassTint(colors)
     val foldedRim = glassRim(colors, dark)
@@ -722,8 +736,7 @@ private fun GlassPill(
     val pillTop = (FloatingTabBarDefaults.SlotHeight - FloatingTabBarDefaults.PillHeight) / 2
 
     Box(
-        Modifier
-            .layout { measurable, _ ->
+        Modifier.layout { measurable, _ ->
                 // Folded (search open), the pill is the 48 dp circle at the bar's start. Edges count from the start,
                 // so the pill is placed relative: mirrored in a right-to-left layout.
                 val f = fold()
@@ -753,7 +766,10 @@ private fun GlassPill(
                 color = Color.Black.copy(alpha = 0.08f * (1f - pill.lens.value))
             }
             .clip(CircleShape)
-            .then(if (solid) Modifier.background(solidColor) else Modifier.hazeBlur(HazeInput.Sources(hazeState), style = style))
+            .then(
+                if (solid) Modifier.background(solidColor)
+                else Modifier.hazeBlur(HazeInput.Sources(hazeState), style = style),
+            )
             .drawWithContent {
                 drawContent()
                 val t = pill.lens.value
@@ -782,11 +798,12 @@ private fun GlassPill(
                 // 1 dp inner top line.
                 val line = 1.dp.toPx()
                 drawRoundRect(
-                    brush = Brush.verticalGradient(
-                        // Light from above; in the light theme it would wipe the circle's rim out.
-                        0f to Color.White.copy(alpha = if (dark) highlight else highlight * (1f - f)),
-                        0.35f to Color.Transparent,
-                    ),
+                    brush =
+                        Brush.verticalGradient(
+                            // Light from above; in the light theme it would wipe the circle's rim out.
+                            0f to Color.White.copy(alpha = if (dark) highlight else highlight * (1f - f)),
+                            0.35f to Color.Transparent,
+                        ),
                     topLeft = Offset(line / 2f, line / 2f),
                     size = androidx.compose.ui.geometry.Size(size.width - line, size.height - line),
                     cornerRadius = radius,
@@ -810,8 +827,7 @@ private fun GlassPill(
 private fun PressLayer(centerPx: Float, pillPx: Float) {
     val pillTop = (FloatingTabBarDefaults.SlotHeight - FloatingTabBarDefaults.PillHeight) / 2
     Box(
-        Modifier
-            .offset { IntOffset((centerPx - pillPx / 2f).roundToInt(), pillTop.roundToPx()) }
+        Modifier.offset { IntOffset((centerPx - pillPx / 2f).roundToInt(), pillTop.roundToPx()) }
             .size(FloatingTabBarDefaults.PillWidth, FloatingTabBarDefaults.PillHeight)
             .clip(CircleShape)
             .background(MaterialTheme.colorScheme.onSurface.copy(alpha = AppTokens.Opacity.pressed)),
@@ -831,9 +847,9 @@ private const val PressedIconScale = 0.86f
 private const val LensIconScale = 1.14f
 
 /**
- * One 72 x 56 dp slot. Touch goes through the bar's gesture handler; here are the parts a keyboard and a screen
- * reader use: a tab role, the selected state, the name (and failed count) as the description, Enter or Space to
- * select, and a 3 dp primary focus ring in the pill shape.
+ * One 72 x 56 dp slot. Touch goes through the bar's gesture handler; here are the parts a keyboard and a screen reader
+ * use: a tab role, the selected state, the name (and failed count) as the description, Enter or Space to select, and a
+ * 3 dp primary focus ring in the pill shape.
  */
 @Composable
 private fun TabSlot(
@@ -852,22 +868,25 @@ private fun TabSlot(
     val interactions = remember { MutableInteractionSource() }
     val focused by interactions.collectIsFocusedAsState()
     val iconTint by animateColorAsState(tint, motion.fastEffects())
-    val scale by animateFloatAsState(
-        when {
-            pressed -> PressedIconScale
-            underLens -> LensIconScale
-            else -> 1f
-        },
-        motion.fastSpatial(),
-    )
+    val scale by
+        animateFloatAsState(
+            when {
+                pressed -> PressedIconScale
+                underLens -> LensIconScale
+                else -> 1f
+            },
+            motion.fastSpatial(),
+        )
     Box(
-        Modifier
-            .size(FloatingTabBarDefaults.SlotWidth, FloatingTabBarDefaults.SlotHeight)
+        Modifier.size(FloatingTabBarDefaults.SlotWidth, FloatingTabBarDefaults.SlotHeight)
             .clearAndSetSemantics {
                 role = Role.Tab
                 this.selected = selected
                 contentDescription = tab.contentDescription
-                onClick { onPick(); true }
+                onClick {
+                    onPick()
+                    true
+                }
             }
             .onKeyEvent { event ->
                 val activate = event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar
@@ -883,8 +902,7 @@ private fun TabSlot(
         contentAlignment = Alignment.Center,
     ) {
         Box(
-            Modifier
-                .size(FloatingTabBarDefaults.PillWidth, FloatingTabBarDefaults.PillHeight)
+            Modifier.size(FloatingTabBarDefaults.PillWidth, FloatingTabBarDefaults.PillHeight)
                 .focusRing(focused, CircleShape, MaterialTheme.colorScheme.primary, offset = 0.dp),
         )
         BadgedBox(badge = { tab.badge?.invoke(this) }) {
@@ -902,9 +920,9 @@ private fun TabSlot(
 }
 
 /**
- * The tab name above the lens (design N1, "Name bubble"): title small on inverse surface, 32 dp tall, 10 dp above
- * the lens and moving with it, but never closer than 8 dp to the window's sides. In: scale 0.85 to 1 and a 6 dp rise on fast spatial; out: a 100 ms fade. Screen
- * readers skip it: the tab already says its name.
+ * The tab name above the lens (design N1, "Name bubble"): title small on inverse surface, 32 dp tall, 10 dp above the
+ * lens and moving with it, but never closer than 8 dp to the window's sides. In: scale 0.85 to 1 and a 6 dp rise on
+ * fast spatial; out: a 100 ms fade. Screen readers skip it: the tab already says its name.
  */
 @Composable
 private fun NameBubble(visibleState: MutableTransitionState<Boolean>, label: String, centerX: () -> Float) {
@@ -916,40 +934,41 @@ private fun NameBubble(visibleState: MutableTransitionState<Boolean>, label: Str
     val riseBy = with(density) { 6.dp.roundToPx() }
     AnimatedVisibility(
         visibleState = visibleState,
-        enter = if (motion.reduceMotion) {
-            fadeIn(motion.fastEffects())
-        } else {
-            scaleIn(motion.fastSpatial(), initialScale = 0.85f) +
-                slideInVertically(motion.fastSpatial()) { riseBy } +
+        enter =
+            if (motion.reduceMotion) {
                 fadeIn(motion.fastEffects())
-        },
-        exit = fadeOut(tween(BubbleFadeOutMillis)),
-        modifier = Modifier
-            .clearAndSetSemantics {}
-            .layout { measurable, constraints ->
-                val placeable = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
-                layout(0, 0) {
-                    val center = if (layoutDirection == LayoutDirection.Rtl) -centerX() else centerX()
-                    val here = coordinates
-                    val x = if (here == null) {
-                        center - placeable.width / 2f
-                    } else {
-                        bubbleLeft(
-                            center = center,
-                            width = placeable.width,
-                            origin = here.positionInRoot().x,
-                            windowWidth = here.findRootCoordinates().size.width,
-                            margin = AppTokens.Spacing.space100.toPx(),
-                        )
-                    }
-                    val y = (lensTop - 10.dp).roundToPx() - placeable.height
-                    placeable.place(x.roundToInt(), y)
-                }
+            } else {
+                scaleIn(motion.fastSpatial(), initialScale = 0.85f) +
+                    slideInVertically(motion.fastSpatial()) { riseBy } +
+                    fadeIn(motion.fastEffects())
             },
+        exit = fadeOut(tween(BubbleFadeOutMillis)),
+        modifier =
+            Modifier.clearAndSetSemantics {}
+                .layout { measurable, constraints ->
+                    val placeable = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
+                    layout(0, 0) {
+                        val center = if (layoutDirection == LayoutDirection.Rtl) -centerX() else centerX()
+                        val here = coordinates
+                        val x =
+                            if (here == null) {
+                                center - placeable.width / 2f
+                            } else {
+                                bubbleLeft(
+                                    center = center,
+                                    width = placeable.width,
+                                    origin = here.positionInRoot().x,
+                                    windowWidth = here.findRootCoordinates().size.width,
+                                    margin = AppTokens.Spacing.space100.toPx(),
+                                )
+                            }
+                        val y = (lensTop - 10.dp).roundToPx() - placeable.height
+                        placeable.place(x.roundToInt(), y)
+                    }
+                },
     ) {
         Box(
-            Modifier
-                .heightIn(min = 32.dp)
+            Modifier.heightIn(min = 32.dp)
                 .clip(CircleShape)
                 .background(MaterialTheme.colorScheme.inverseSurface)
                 .padding(horizontal = 12.dp),

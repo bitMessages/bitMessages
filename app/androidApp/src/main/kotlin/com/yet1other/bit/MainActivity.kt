@@ -19,11 +19,14 @@ import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
 
-    private val app get() = application as BitMessageApplication
+    private val app
+        get() = application as BitMessageApplication
+
     private var launch: LaunchComponent? = null
 
     /** False while the launch has no graph ([AppStart]): only one screen, and nothing here may reach the graph. */
-    private val ready get() = app.start is AppStart.Ready
+    private val ready
+        get() = app.start is AppStart.Ready
 
     /** Between onStart and onStop, and whether [MeshServiceHost] counts it: that needs the graph. */
     private var started = false
@@ -35,20 +38,25 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         // First of all, so that the launch runs while the activity is made.
         val launcher = app.launcher
-        // It takes the activity from the splash theme to Theme.BitMessage, and stays until the launch has something to show.
+        // It takes the activity from the splash theme to Theme.BitMessage, and stays until the launch has something to
+        // show.
         installSplashScreen().setKeepOnScreenCondition { launch == null }
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        // An activity made again keeps its intent, which was answered already, unless the one before had to wait with it.
-        waiting = savedInstanceState?.let { BundleCompat.getParcelable(it, WAITING, Intent::class.java) }
-            ?: intent?.takeIf { isNewLaunchRequest(restored = savedInstanceState != null, intentFlags = it.flags) }
+        // An activity made again keeps its intent, which was answered already, unless the one before had to wait with
+        // it.
+        waiting =
+            savedInstanceState?.let { BundleCompat.getParcelable(it, WAITING, Intent::class.java) }
+                ?: intent?.takeIf { isNewLaunchRequest(restored = savedInstanceState != null, intentFlags = it.flags) }
         if (launcher.start.value !is AppStart.Opening) lifecycleScope.launch { launcher.askAgain() }
         // At once when the launch is over: a turn shows no empty frame.
         launcher.start.value.launch?.let(::makeTree)
-        // Not the immediate dispatcher of the scope: it would draw the first screen inside the resumption of this coroutine, where the texts of that screen,
+        // Not the immediate dispatcher of the scope: it would draw the first screen inside the resumption of this
+        // coroutine, where the texts of that screen,
         // which are read while the main thread waits, never arrive.
         lifecycleScope.launch(Dispatchers.Main) {
-            // A later try opens the app, the user's or one that a start by the system made; a damaged database closes it.
+            // A later try opens the app, the user's or one that a start by the system made; a damaged database closes
+            // it.
             launcher.start.collect { now -> now.launch?.let { launch?.show(it) ?: makeTree(it) } }
         }
         lifecycleScope.launch {
@@ -61,12 +69,13 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
-     * The tree picks the screen (LaunchComponent): without a graph, the one that says why, and a
-     * recreated activity lands on the same one. Retained across configuration changes; back presses reach the
-     * stack through its back handler. LaunchComponent also drops a saved instance state from before a wipe: the
-     * system keeps one when the process dies, or cannot start the activity again, during or after the wipe.
+     * The tree picks the screen (LaunchComponent): without a graph, the one that says why, and a recreated activity
+     * lands on the same one. Retained across configuration changes; back presses reach the stack through its back
+     * handler. LaunchComponent also drops a saved instance state from before a wipe: the system keeps one when the
+     * process dies, or cannot start the activity again, during or after the wipe.
      *
-     * It may come after onCreate, also in an activity that is stopped by then: saved state that nobody has taken is saved again.
+     * It may come after onCreate, also in an activity that is stopped by then: saved state that nobody has taken is
+     * saved again.
      */
     private fun makeTree(first: LaunchComponent.Start) {
         val asked = waiting

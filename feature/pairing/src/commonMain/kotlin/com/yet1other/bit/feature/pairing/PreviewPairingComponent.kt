@@ -6,9 +6,9 @@ import com.yet1other.bit.feature.pairing.PairingComponent.Output
 import com.yet1other.bit.feature.pairing.PairingComponent.Step
 
 /**
- * For Compose previews and UI tests: pairing with Sam. [state] picks a Pairing-states frame and [method] the
- * platform row (iOS system sheet, Android shows the PIN, Android enters the PIN). Pair moves through the steps;
- * on the PIN-entry path, a full PIN ending in 0 fails, so both endings can be tried.
+ * For Compose previews and UI tests: pairing with Sam. [state] picks a Pairing-states frame and [method] the platform
+ * row (iOS system sheet, Android shows the PIN, Android enters the PIN). Pair moves through the steps; on the PIN-entry
+ * path, a full PIN ending in 0 fails, so both endings can be tried.
  */
 class PreviewPairingComponent(
     state: State = State.Ask,
@@ -17,23 +17,35 @@ class PreviewPairingComponent(
 ) : PairingComponent {
 
     /** The drawn frames (Pairing.dc.html `state`). */
-    enum class State { Ask, Pin, Waiting, Success, Failure }
+    enum class State {
+        Ask,
+        Pin,
+        Waiting,
+        Success,
+        Failure,
+    }
 
     /** How this phone handles the PIN: the iOS system sheet, or the app's Android PIN UI. */
-    enum class Method { SystemSheet, ShowPin, EnterPin }
+    enum class Method {
+        SystemSheet,
+        ShowPin,
+        EnterPin,
+    }
 
-    private val current = MutableValue(
-        PairingComponent.Model(
-            peerName = "Sam",
-            step = when (state) {
-                State.Ask -> Step.Ask
-                State.Pin -> pinStep()
-                State.Waiting -> Step.Waiting
-                State.Success -> Step.Success
-                State.Failure -> Step.Failure
-            },
-        ),
-    )
+    private val current =
+        MutableValue(
+            PairingComponent.Model(
+                peerName = "Sam",
+                step =
+                    when (state) {
+                        State.Ask -> Step.Ask
+                        State.Pin -> pinStep()
+                        State.Waiting -> Step.Waiting
+                        State.Success -> Step.Success
+                        State.Failure -> Step.Failure
+                    },
+            ),
+        )
     override val model: Value<PairingComponent.Model> = current
 
     override fun onPairClicked() {
@@ -56,11 +68,12 @@ class PreviewPairingComponent(
 
     override fun onTryAgainClicked() = moveTo(pinStep())
 
-    private fun pinStep(): Step = when (method) {
-        Method.SystemSheet -> Step.SystemSheet
-        Method.ShowPin -> Step.ShowPin(PIN)
-        Method.EnterPin -> Step.EnterPin("4829", canPair = false)
-    }
+    private fun pinStep(): Step =
+        when (method) {
+            Method.SystemSheet -> Step.SystemSheet
+            Method.ShowPin -> Step.ShowPin(PIN)
+            Method.EnterPin -> Step.EnterPin("4829", canPair = false)
+        }
 
     private fun moveTo(step: Step) {
         current.value = current.value.copy(step = step)

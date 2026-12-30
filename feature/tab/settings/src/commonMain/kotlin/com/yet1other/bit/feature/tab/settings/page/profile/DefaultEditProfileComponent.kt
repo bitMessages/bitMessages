@@ -36,7 +36,9 @@ internal class DefaultEditProfileComponent(
     private val onOutput: (Output) -> Unit,
 ) : EditProfileComponent, ComponentContext by componentContext {
 
-    private val store = instanceKeeper.getStore { storeFactory.create(stateKeeper.consume(KEY, EditProfileStore.Draft.serializer())) }
+    private val store = instanceKeeper.getStore {
+        storeFactory.create(stateKeeper.consume(KEY, EditProfileStore.Draft.serializer()))
+    }
     private val dialogNavigation = SlotNavigation<DialogConfig>()
     private val sheetNavigation = SlotNavigation<SheetConfig>()
     private val pageNavigation = SlotNavigation<PageConfig>()
@@ -47,7 +49,9 @@ internal class DefaultEditProfileComponent(
     private val changesBack = BackCallback(isEnabled = false) { onBackClicked() }
 
     init {
-        stateKeeper.register(KEY, EditProfileStore.Draft.serializer()) { store.state.let { EditProfileStore.Draft(it.name, it.avatar) } }
+        stateKeeper.register(KEY, EditProfileStore.Draft.serializer()) {
+            store.state.let { EditProfileStore.Draft(it.name, it.avatar) }
+        }
         // Registered before the slots: Back goes to the newest one first.
         backHandler.register(changesBack)
         lifecycle.doOnDestroy(store.asValue().subscribe { changesBack.isEnabled = it.changed }::cancel)
@@ -60,51 +64,56 @@ internal class DefaultEditProfileComponent(
         }
     }
 
-    override val dialogSlot: Value<ChildSlot<*, Dialog>> = childSlot(
-        source = dialogNavigation,
-        serializer = DialogConfig.serializer(),
-        key = "dialog",
-        handleBackButton = true,
-        childFactory = { config, _ ->
-            when (config) {
-                DialogConfig.DiscardChanges -> Dialog.DiscardChanges
-            }
-        },
-    )
+    override val dialogSlot: Value<ChildSlot<*, Dialog>> =
+        childSlot(
+            source = dialogNavigation,
+            serializer = DialogConfig.serializer(),
+            key = "dialog",
+            handleBackButton = true,
+            childFactory = { config, _ ->
+                when (config) {
+                    DialogConfig.DiscardChanges -> Dialog.DiscardChanges
+                }
+            },
+        )
 
-    override val sheetSlot: Value<ChildSlot<*, Sheet>> = childSlot(
-        source = sheetNavigation,
-        serializer = SheetConfig.serializer(),
-        key = "sheet",
-        handleBackButton = true,
-        childFactory = { config, context ->
-            when (config) {
-                is SheetConfig.AvatarPicker -> Sheet.AvatarPicker(avatarPicker(context, config.start, ::onAvatarPickerOutput))
-            }
-        },
-    )
+    override val sheetSlot: Value<ChildSlot<*, Sheet>> =
+        childSlot(
+            source = sheetNavigation,
+            serializer = SheetConfig.serializer(),
+            key = "sheet",
+            handleBackButton = true,
+            childFactory = { config, context ->
+                when (config) {
+                    is SheetConfig.AvatarPicker ->
+                        Sheet.AvatarPicker(avatarPicker(context, config.start, ::onAvatarPickerOutput))
+                }
+            },
+        )
 
-    override val pageSlot: Value<ChildSlot<*, FullPage>> = childSlot(
-        source = pageNavigation,
-        serializer = PageConfig.serializer(),
-        key = "page",
-        handleBackButton = true,
-        childFactory = { config, context ->
-            when (config) {
-                PageConfig.QrCode -> FullPage.QrCode(qrCode(context, QrCodeComponent.Half.MyCode, ::onQrCodeOutput))
-            }
-        },
-    )
+    override val pageSlot: Value<ChildSlot<*, FullPage>> =
+        childSlot(
+            source = pageNavigation,
+            serializer = PageConfig.serializer(),
+            key = "page",
+            handleBackButton = true,
+            childFactory = { config, context ->
+                when (config) {
+                    PageConfig.QrCode -> FullPage.QrCode(qrCode(context, QrCodeComponent.Half.MyCode, ::onQrCodeOutput))
+                }
+            },
+        )
 
     private fun onAvatarPickerOutput(output: AvatarPickerComponent.Output) {
         if (output is AvatarPickerComponent.Output.Chosen) store.accept(Intent.ChangeAvatar(output.avatar))
         sheetNavigation.dismiss()
     }
 
-    private fun onQrCodeOutput(output: QrCodeComponent.Output) = when (output) {
-        QrCodeComponent.Output.Back -> pageNavigation.dismiss()
-        is QrCodeComponent.Output.OpenChat -> onOutput(Output.OpenChat(output.id))
-    }
+    private fun onQrCodeOutput(output: QrCodeComponent.Output) =
+        when (output) {
+            QrCodeComponent.Output.Back -> pageNavigation.dismiss()
+            is QrCodeComponent.Output.OpenChat -> onOutput(Output.OpenChat(output.id))
+        }
 
     override fun onNameChanged(text: String) = store.accept(Intent.ChangeName(text))
 
@@ -112,7 +121,9 @@ internal class DefaultEditProfileComponent(
         val now = store.state
         val avatar = now.shownAvatar ?: return
         val identity = now.identity ?: return
-        sheetNavigation.activate(SheetConfig.AvatarPicker(AvatarPickerComponent.Start(now.shownName, avatar, identity.keys.defaultAvatar)))
+        sheetNavigation.activate(
+            SheetConfig.AvatarPicker(AvatarPickerComponent.Start(now.shownName, avatar, identity.keys.defaultAvatar)),
+        )
     }
 
     override fun onSaveClicked() = store.accept(Intent.Save)
@@ -140,20 +151,17 @@ internal class DefaultEditProfileComponent(
 
     @Serializable
     private sealed interface DialogConfig {
-        @Serializable
-        data object DiscardChanges : DialogConfig
+        @Serializable data object DiscardChanges : DialogConfig
     }
 
     @Serializable
     private sealed interface SheetConfig {
-        @Serializable
-        data class AvatarPicker(val start: AvatarPickerComponent.Start) : SheetConfig
+        @Serializable data class AvatarPicker(val start: AvatarPickerComponent.Start) : SheetConfig
     }
 
     @Serializable
     private sealed interface PageConfig {
-        @Serializable
-        data object QrCode : PageConfig
+        @Serializable data object QrCode : PageConfig
     }
 
     private companion object {

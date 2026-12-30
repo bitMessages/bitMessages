@@ -15,9 +15,7 @@ import dev.zacsweers.metro.SingleIn
 @ContributesTo(AppScope::class)
 @BindingContainer
 object VaultBindings {
-    @SingleIn(AppScope::class)
-    @Provides
-    fun provideKeyVault(store: SecretStore): KeyVault = DefaultKeyVault(store)
+    @SingleIn(AppScope::class) @Provides fun provideKeyVault(store: SecretStore): KeyVault = DefaultKeyVault(store)
 
     @SingleIn(AppScope::class)
     @Provides

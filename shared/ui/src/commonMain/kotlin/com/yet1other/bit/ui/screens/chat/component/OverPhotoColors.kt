@@ -4,7 +4,10 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 
-/** What lies on a photo looks the same in both themes: light on a dark, slightly transparent pill, readable over a white photo too. */
+/**
+ * What lies on a photo looks the same in both themes: light on a dark, slightly transparent pill, readable over a white
+ * photo too.
+ */
 internal object OverPhotoColors {
     val container = Color.Black.copy(alpha = 0.6f)
     val content = Color.White

@@ -92,8 +92,8 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * "bitMessages" at the left of the top row (Chats2.dc.html). A press of half a second starts the countdown to the wipe
- * (ADR-039, amendment of 2026-12-22); the finger may lift then. While it runs the title fills with the error colour from
- * the left. Nothing on screen hints at the press; a screen reader hears it and has it as an action.
+ * (ADR-039, amendment of 2026-12-22); the finger may lift then. While it runs the title fills with the error colour
+ * from the left. Nothing on screen hints at the press; a screen reader hears it and has it as an action.
  *
  * A touch through another app's window starts nothing ([refuseCoveredTouches]), and [onTouchRefused] says why.
  */
@@ -114,34 +114,36 @@ internal fun WipeTitle(
     val pressed by rememberUpdatedState(onLongPressed)
     val timeLeft = rememberTimeLeft(countdown)
     Box(
-        modifier = modifier
-            .heightIn(min = AppTokens.Size.touchTarget)
-            .clearAndSetSemantics {
-                contentDescription = label
-                heading()
-                getTextLayoutResult { results -> layout?.let(results::add) ?: false }
-                onLongClick {
-                    pressed()
-                    true
-                }
-            }
-            .refuseCoveredTouches(onTouchRefused)
-            .pointerInput(Unit) {
-                awaitEachGesture {
-                    awaitFirstDown()
-                    val ended = withTimeoutOrNull(LONG_PRESS_MILLIS) {
-                        waitForUpOrCancellation()
+        modifier =
+            modifier
+                .heightIn(min = AppTokens.Size.touchTarget)
+                .clearAndSetSemantics {
+                    contentDescription = label
+                    heading()
+                    getTextLayoutResult { results -> layout?.let(results::add) ?: false }
+                    onLongClick {
+                        pressed()
                         true
                     }
-                    if (ended == null) {
-                        pressed()
-                        do {
-                            val event = awaitPointerEvent()
-                            event.changes.forEach { it.consume() }
-                        } while (event.changes.any { it.pressed })
-                    }
                 }
-            },
+                .refuseCoveredTouches(onTouchRefused)
+                .pointerInput(Unit) {
+                    awaitEachGesture {
+                        awaitFirstDown()
+                        val ended =
+                            withTimeoutOrNull(LONG_PRESS_MILLIS) {
+                                waitForUpOrCancellation()
+                                true
+                            }
+                        if (ended == null) {
+                            pressed()
+                            do {
+                                val event = awaitPointerEvent()
+                                event.changes.forEach { it.consume() }
+                            } while (event.changes.any { it.pressed })
+                        }
+                    }
+                },
         contentAlignment = Alignment.CenterStart,
     ) {
         Text(
@@ -161,9 +163,10 @@ internal fun WipeTitle(
                 autoSize = autoSize,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.drawWithContent {
-                    clipRect(right = size.width * (1f - timeLeft.value)) { this@drawWithContent.drawContent() }
-                },
+                modifier =
+                    Modifier.drawWithContent {
+                        clipRect(right = size.width * (1f - timeLeft.value)) { this@drawWithContent.drawContent() }
+                    },
             )
         }
     }
@@ -192,11 +195,12 @@ internal fun WipeSnackbar(
     modifier: Modifier = Modifier,
 ) {
     val motion = rememberAppMotion()
-    val shown = when (countdown) {
-        is WipeCountdown.Running -> Shown.Counting(countdown)
-        is WipeCountdown.Stopped -> Shown.Stopped(countdown.leftScreen)
-        WipeCountdown.Hidden -> if (touchRefused) Shown.Refused else null
-    }
+    val shown =
+        when (countdown) {
+            is WipeCountdown.Running -> Shown.Counting(countdown)
+            is WipeCountdown.Stopped -> Shown.Stopped(countdown.leftScreen)
+            WipeCountdown.Hidden -> if (touchRefused) Shown.Refused else null
+        }
     AnimatedContent(
         targetState = shown,
         modifier = modifier,
@@ -207,12 +211,14 @@ internal fun WipeSnackbar(
     ) { content ->
         when (content) {
             is Shown.Counting -> CountdownSnackbar(content.countdown, onCancel)
-            is Shown.Stopped -> Notice(
-                text = stringResource(
-                    if (content.leftScreen) Res.string.home_wipe_stopped_left else Res.string.home_wipe_stopped,
-                ),
-                onDismissed = onNoticeDismissed,
-            )
+            is Shown.Stopped ->
+                Notice(
+                    text =
+                        stringResource(
+                            if (content.leftScreen) Res.string.home_wipe_stopped_left else Res.string.home_wipe_stopped,
+                        ),
+                    onDismissed = onNoticeDismissed,
+                )
             Shown.Refused -> Notice(stringResource(Res.string.wipe_covered), onDismissed = onRefusalDismissed)
             null -> Spacer(Modifier.fillMaxWidth())
         }
@@ -221,7 +227,9 @@ internal fun WipeSnackbar(
 
 private sealed interface Shown {
     data class Counting(val countdown: WipeCountdown.Running) : Shown
+
     data class Stopped(val leftScreen: Boolean) : Shown
+
     data object Refused : Shown
 }
 
@@ -241,7 +249,7 @@ private fun CountdownSnackbar(countdown: WipeCountdown.Running, onCancel: () -> 
     }
     SwipeToDismissBox(
         state = swipe,
-        backgroundContent = { },
+        backgroundContent = {},
         modifier = Modifier.padding(horizontal = AppTokens.Spacing.space200, vertical = AppTokens.Spacing.space200),
     ) {
         CountdownCard(countdown, onCancel)
@@ -266,42 +274,46 @@ private fun CountdownCard(countdown: WipeCountdown.Running, onCancel: () -> Unit
     ) {
         Column {
             Row(
-                modifier = Modifier
-                    .heightIn(min = 68.dp)
-                    .padding(start = 12.dp, end = AppTokens.Spacing.space100, top = 10.dp, bottom = 10.dp),
+                modifier =
+                    Modifier.heightIn(min = 68.dp)
+                        .padding(start = 12.dp, end = AppTokens.Spacing.space100, top = 10.dp, bottom = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
-                    modifier = Modifier
-                        .sizeIn(minWidth = 40.dp, minHeight = 40.dp)
-                        .border(3.dp, danger, CircleShape)
-                        .clearAndSetSemantics { },
+                    modifier =
+                        Modifier.sizeIn(minWidth = 40.dp, minHeight = 40.dp)
+                            .border(3.dp, danger, CircleShape)
+                            .clearAndSetSemantics {},
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(seconds.toString(), style = typography.titleLargeEmphasized)
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        text = stringResource(
-                            if (countdown.keepsSaved) {
-                                Res.string.home_wipe_counting_keep_saved
-                            } else {
-                                Res.string.home_wipe_counting
-                            },
-                            seconds,
-                        ),
+                        text =
+                            stringResource(
+                                if (countdown.keepsSaved) {
+                                    Res.string.home_wipe_counting_keep_saved
+                                } else {
+                                    Res.string.home_wipe_counting
+                                },
+                                seconds,
+                            ),
                         style = typography.titleSmall,
                         // Read again every second, so in as few words as it takes.
-                        modifier = Modifier.clearAndSetSemantics {
-                            contentDescription = spoken
-                            liveRegion = LiveRegionMode.Assertive
-                        },
+                        modifier =
+                            Modifier.clearAndSetSemantics {
+                                contentDescription = spoken
+                                liveRegion = LiveRegionMode.Assertive
+                            },
                     )
                     Text(
-                        text = stringResource(
-                            if (countdown.keepsSaved) Res.string.home_wipe_body_keep_saved else Res.string.home_wipe_body,
-                        ),
+                        text =
+                            stringResource(
+                                if (countdown.keepsSaved) Res.string.home_wipe_body_keep_saved
+                                else Res.string.home_wipe_body,
+                            ),
                         style = typography.bodySmall,
                         color = colors.inverseOnSurface.copy(alpha = 0.8f),
                     )
@@ -312,15 +324,13 @@ private fun CountdownCard(countdown: WipeCountdown.Running, onCancel: () -> Unit
                     modifier = Modifier.semantics { contentDescription = cancelLabel },
                     colors = ButtonDefaults.textButtonColors(contentColor = colors.inversePrimary),
                 ) {
-                    Text(stringResource(Res.string.common_cancel), Modifier.clearAndSetSemantics { })
+                    Text(stringResource(Res.string.common_cancel), Modifier.clearAndSetSemantics {})
                 }
             }
             Spacer(
-                Modifier
-                    .fillMaxWidth()
-                    .height(4.dp)
-                    .background(danger.copy(alpha = 0.3f))
-                    .drawBehind { drawRect(danger, size = Size(size.width * timeLeft.value, size.height)) },
+                Modifier.fillMaxWidth().height(4.dp).background(danger.copy(alpha = 0.3f)).drawBehind {
+                    drawRect(danger, size = Size(size.width * timeLeft.value, size.height))
+                },
             )
         }
     }
@@ -334,14 +344,13 @@ private fun Notice(text: String, onDismissed: () -> Unit) {
     val accessibility = LocalAccessibilityManager.current
     LaunchedEffect(text, onScreen) {
         if (!onScreen) return@LaunchedEffect
-        val millis = accessibility?.calculateRecommendedTimeoutMillis(NOTICE_MILLIS, containsText = true) ?: NOTICE_MILLIS
+        val millis =
+            accessibility?.calculateRecommendedTimeoutMillis(NOTICE_MILLIS, containsText = true) ?: NOTICE_MILLIS
         delay(millis)
         dismissed()
     }
     Snackbar(
-        modifier = Modifier
-            .padding(AppTokens.Spacing.space200)
-            .semantics { liveRegion = LiveRegionMode.Polite },
+        modifier = Modifier.padding(AppTokens.Spacing.space200).semantics { liveRegion = LiveRegionMode.Polite },
     ) {
         Text(text)
     }

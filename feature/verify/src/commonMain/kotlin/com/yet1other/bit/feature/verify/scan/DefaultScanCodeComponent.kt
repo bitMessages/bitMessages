@@ -55,7 +55,11 @@ internal class DefaultScanCodeComponent(
 }
 
 @Inject
-internal class DefaultScanCodeComponentFactory(private val storeFactory: ScanCodeStoreFactory) : ScanCodeComponent.Factory {
-    override fun invoke(componentContext: ComponentContext, after: AfterVerified, onOutput: (Output) -> Unit): ScanCodeComponent =
-        DefaultScanCodeComponent(componentContext, storeFactory, after, onOutput)
+internal class DefaultScanCodeComponentFactory(private val storeFactory: ScanCodeStoreFactory) :
+    ScanCodeComponent.Factory {
+    override fun invoke(
+        componentContext: ComponentContext,
+        after: AfterVerified,
+        onOutput: (Output) -> Unit,
+    ): ScanCodeComponent = DefaultScanCodeComponent(componentContext, storeFactory, after, onOutput)
 }

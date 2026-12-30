@@ -39,6 +39,16 @@ import com.yet1other.bit.feature.tab.chats.page.archive.ArchiveComponent
 import com.yet1other.bit.feature.tab.chats.page.archive.mapper.toModel
 import com.yet1other.bit.feature.tab.chats.page.archive.store.ArchiveStore
 import com.yet1other.bit.feature.tab.chats.page.archive.store.ArchiveStoreFactory
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -56,49 +66,61 @@ import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ChatsStoreTest {
 
     private val chats = MutableStateFlow(emptyList<ChatSummary>())
-    private val repository = object : ChatRepository {
-        override fun chats(): Flow<List<ChatSummary>> = chats
-        override fun chat(id: ChatId): Flow<ChatHeader?> = typing.map { now ->
-            headersRead += id
-            ChatHeader(id, ChatKind.Private("3F2A"), nearby = true, typing = id in now)
+    private val repository =
+        object : ChatRepository {
+            override fun chats(): Flow<List<ChatSummary>> = chats
+
+            override fun chat(id: ChatId): Flow<ChatHeader?> = typing.map { now ->
+                headersRead += id
+                ChatHeader(id, ChatKind.Private("3F2A"), nearby = true, typing = id in now)
+            }
+
+            override suspend fun sendText(
+                chat: ChatId,
+                text: String,
+                replyTo: com.yet1other.bit.domain.chat.MessageKey?,
+            ) = SendResult.Committed
+
+            override suspend fun setReactions(
+                chat: ChatId,
+                key: com.yet1other.bit.domain.chat.MessageKey,
+                emoji: List<String>,
+            ) = SetReactionsResult.Committed
+
+            override suspend fun setTyping(chat: com.yet1other.bit.domain.chat.ChatId, typing: Boolean) = Unit
+
+            // Like the database: an archived chat is not pinned, and archiving unpins.
+            override suspend fun setPinned(chats: Set<ChatId>, on: Boolean) {
+                if (full) throw NotStoredException(IllegalStateException())
+                calls += "pin $on ${chats.ids()}"
+                update(chats) { if (on && it.archived) it else it.copy(pinned = on) }
+            }
+
+            override suspend fun setArchived(chats: Set<ChatId>, on: Boolean) {
+                if (full) throw NotStoredException(IllegalStateException())
+                calls += "archive $on ${chats.ids()}"
+                update(chats) { it.copy(archived = on, pinned = if (on) false else it.pinned) }
+            }
+
+            override suspend fun setMuted(chats: Set<ChatId>, on: Boolean) {
+                if (full) throw NotStoredException(IllegalStateException())
+                calls += "mute $on ${chats.ids()}"
+                update(chats) { it.copy(muted = on) }
+            }
+
+            override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = null
+
+            override suspend fun deleteMessages(
+                chat: ChatId,
+                keys: List<com.yet1other.bit.domain.chat.MessageKey>,
+                forEveryone: Boolean,
+            ) = DeleteMessagesResult.Committed(0)
         }
-        override suspend fun sendText(chat: ChatId, text: String, replyTo: com.yet1other.bit.domain.chat.MessageKey?) = SendResult.Committed
-        override suspend fun setReactions(chat: ChatId, key: com.yet1other.bit.domain.chat.MessageKey, emoji: List<String>) = SetReactionsResult.Committed
-        override suspend fun setTyping(chat: com.yet1other.bit.domain.chat.ChatId, typing: Boolean) = Unit
-        // Like the database: an archived chat is not pinned, and archiving unpins.
-        override suspend fun setPinned(chats: Set<ChatId>, on: Boolean) {
-            if (full) throw NotStoredException(IllegalStateException())
-            calls += "pin $on ${chats.ids()}"
-            update(chats) { if (on && it.archived) it else it.copy(pinned = on) }
-        }
-        override suspend fun setArchived(chats: Set<ChatId>, on: Boolean) {
-            if (full) throw NotStoredException(IllegalStateException())
-            calls += "archive $on ${chats.ids()}"
-            update(chats) { it.copy(archived = on, pinned = if (on) false else it.pinned) }
-        }
-        override suspend fun setMuted(chats: Set<ChatId>, on: Boolean) {
-            if (full) throw NotStoredException(IllegalStateException())
-            calls += "mute $on ${chats.ids()}"
-            update(chats) { it.copy(muted = on) }
-        }
-        override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = null
-        override suspend fun deleteMessages(chat: ChatId, keys: List<com.yet1other.bit.domain.chat.MessageKey>, forEveryone: Boolean) = DeleteMessagesResult.Committed(0)
-    }
 
     private val typing = MutableStateFlow(emptySet<ChatId>())
     private val headersRead = mutableSetOf<ChatId>()
@@ -118,32 +140,44 @@ class ChatsStoreTest {
     private var answer = BluetoothPermission.Granted
     private var settingsOpened = 0
     private var locationOpened = 0
-    private val bluetooth = object : BluetoothAccess {
-        override val permission = this@ChatsStoreTest.permission
-        override suspend fun request(): BluetoothPermission = answer.also { permission.value = it }
-        override fun openSettings() {
-            settingsOpened++
+    private val bluetooth =
+        object : BluetoothAccess {
+            override val permission = this@ChatsStoreTest.permission
+
+            override suspend fun request(): BluetoothPermission = answer.also { permission.value = it }
+
+            override fun openSettings() {
+                settingsOpened++
+            }
+
+            override fun openLocationSettings() {
+                locationOpened++
+            }
         }
-        override fun openLocationSettings() {
-            locationOpened++
-        }
-    }
 
     private val liveArea = MutableStateFlow(LiveArea(inArea = 4, bluetoothOn = true))
-    private val live = object : LiveAreaRepository {
-        override val area: Flow<LiveArea> = liveArea
-        override suspend fun chat(): ChatId = if (full) throw NotStoredException(IllegalStateException()) else ChatId(77)
-    }
+    private val live =
+        object : LiveAreaRepository {
+            override val area: Flow<LiveArea> = liveArea
+
+            override suspend fun chat(): ChatId =
+                if (full) throw NotStoredException(IllegalStateException()) else ChatId(77)
+        }
 
     /** Null: the Saved row has not loaded, so the tests about private chats see only them. */
     private val savedSummary = MutableStateFlow<SavedSummary?>(null)
-    private val saved = object : SavedMessagesRepository {
-        override suspend fun chat() = ChatId(99)
-        override val summary: Flow<SavedSummary> = savedSummary.filterNotNull()
-        override suspend fun save(items: List<SavedItem>) = true
-        override val eraseOnWipe: Flow<Boolean> = emptyFlow()
-        override suspend fun setEraseOnWipe(erase: Boolean) = Unit
-    }
+    private val saved =
+        object : SavedMessagesRepository {
+            override suspend fun chat() = ChatId(99)
+
+            override val summary: Flow<SavedSummary> = savedSummary.filterNotNull()
+
+            override suspend fun save(items: List<SavedItem>) = true
+
+            override val eraseOnWipe: Flow<Boolean> = emptyFlow()
+
+            override suspend fun setEraseOnWipe(erase: Boolean) = Unit
+        }
 
     private val now = Instant.parse("2026-11-27T18:00:00Z") // a Friday
     private val drafts = TestDrafts()
@@ -178,22 +212,31 @@ class ChatsStoreTest {
         muted: Boolean = false,
         unread: Int = 0,
         peer: Peer? = null,
-    ) = ChatSummary(
-        ChatId(id),
-        code,
-        nearby,
-        text?.let { LastMessage(MessageKey("m"), it, mine = false, status = null, at = at) },
-        lastActivity = at,
-        pinned = pinned,
-        archived = archived,
-        muted = muted,
-        unread = unread,
-        peer = peer,
-    )
+    ) =
+        ChatSummary(
+            ChatId(id),
+            code,
+            nearby,
+            text?.let { LastMessage(MessageKey("m"), it, mine = false, status = null, at = at) },
+            lastActivity = at,
+            pinned = pinned,
+            archived = archived,
+            muted = muted,
+            unread = unread,
+            peer = peer,
+        )
 
-    private fun peer(code: String, nickname: String?, avatar: Avatar = Avatar.Shape(index = 3, color = 9)) = Peer(
-        PeerId(code.toLong(16) shl 48), nickname, avatar, verified = false, favorite = false, blocked = false, lastSeen = null, known = true,
-    )
+    private fun peer(code: String, nickname: String?, avatar: Avatar = Avatar.Shape(index = 3, color = 9)) =
+        Peer(
+            PeerId(code.toLong(16) shl 48),
+            nickname,
+            avatar,
+            verified = false,
+            favorite = false,
+            blocked = false,
+            lastSeen = null,
+            known = true,
+        )
 
     @Test
     fun aBlockedPeerIsNeitherNearbyNorTypingAndTheRowSaysBlocked() {
@@ -215,7 +258,11 @@ class ChatsStoreTest {
 
     @Test
     fun aRowHasTheNicknameTheCodeAndTheAvatarOfItsPeerAndFollowsThem() {
-        chats.value = listOf(summary(1, "3F2A", "hi", peer = peer("3F2A", "nino")), summary(2, "91C0", "ok", peer = peer("91C0", null)))
+        chats.value =
+            listOf(
+                summary(1, "3F2A", "hi", peer = peer("3F2A", "nino")),
+                summary(2, "91C0", "ok", peer = peer("91C0", null)),
+            )
 
         assertEquals(listOf(PeerName("nino", "3F2A"), PeerName(null, "91C0")), rows().map { it.peer })
         assertEquals(listOf("N", "9"), rows().map { it.initials })
@@ -250,7 +297,11 @@ class ChatsStoreTest {
 
     @Test
     fun aSearchFindsTheNicknameAndTheCode() {
-        chats.value = listOf(summary(1, "3F2A", "a", peer = peer("3F2A", "Nino")), summary(2, "91C0", "b", peer = peer("91C0", "Sam")))
+        chats.value =
+            listOf(
+                summary(1, "3F2A", "a", peer = peer("3F2A", "Nino")),
+                summary(2, "91C0", "b", peer = peer("91C0", "Sam")),
+            )
         fun found(query: String): List<ChatId> {
             store.accept(ChatsStore.Intent.Search(query))
             return rows().map { it.id }
@@ -265,10 +316,17 @@ class ChatsStoreTest {
     @Test
     fun rowsFollowTheRepositoryWithTheOwnStatusAndTime() {
         val at = Instant.parse("2026-11-27T14:04:00Z")
-        chats.value = listOf(
-            ChatSummary(ChatId(1), "3F2A", nearby = true, LastMessage(MessageKey("m"), "hi", mine = true, DeliveryStatus.Sent, at), at),
-            ChatSummary(ChatId(2), "91C0", nearby = false, lastMessage = null, lastActivity = at),
-        )
+        chats.value =
+            listOf(
+                ChatSummary(
+                    ChatId(1),
+                    "3F2A",
+                    nearby = true,
+                    LastMessage(MessageKey("m"), "hi", mine = true, DeliveryStatus.Sent, at),
+                    at,
+                ),
+                ChatSummary(ChatId(2), "91C0", nearby = false, lastMessage = null, lastActivity = at),
+            )
 
         val model = model()
         val rows = rows()
@@ -289,7 +347,10 @@ class ChatsStoreTest {
 
     @Test
     fun aVoiceNoteShowsItsLengthRoundedUp() {
-        chats.value = listOf(summary(1, "3F2A", "").let { it.copy(lastMessage = it.lastMessage?.copy(voice = 12_400.milliseconds)) })
+        chats.value =
+            listOf(
+                summary(1, "3F2A", "").let { it.copy(lastMessage = it.lastMessage?.copy(voice = 12_400.milliseconds)) },
+            )
 
         assertEquals("0:13", (rows().single().preview as ChatsComponent.Preview.Message).voice)
         assertEquals(listOf("0:01", "1:00", "1:01"), listOf(1, 60_000, 60_001).map { voiceLength(it.milliseconds) })
@@ -297,7 +358,8 @@ class ChatsStoreTest {
 
     @Test
     fun contentThisBuildCannotOpenAsksForAnUpdate() {
-        chats.value = listOf(summary(1, "3F2A", "").let { it.copy(lastMessage = it.lastMessage?.copy(needsUpdate = true)) })
+        chats.value =
+            listOf(summary(1, "3F2A", "").let { it.copy(lastMessage = it.lastMessage?.copy(needsUpdate = true)) })
 
         val preview = rows().single().preview as ChatsComponent.Preview.Message
         assertEquals(true to null, preview.needsUpdate to preview.voice)
@@ -312,11 +374,12 @@ class ChatsStoreTest {
 
     @Test
     fun theTimeIsTheClockTodayTheWeekdayThisWeekAndTheDateBefore() {
-        chats.value = listOf(
-            summary(1, "3F2A", "a", at = Instant.parse("2026-11-27T09:05:00Z")),
-            summary(2, "91C0", "b", at = Instant.parse("2026-11-23T10:00:00Z")),
-            summary(3, "0A0B", "c", at = Instant.parse("2026-11-20T10:00:00Z")),
-        )
+        chats.value =
+            listOf(
+                summary(1, "3F2A", "a", at = Instant.parse("2026-11-27T09:05:00Z")),
+                summary(2, "91C0", "b", at = Instant.parse("2026-11-23T10:00:00Z")),
+                summary(3, "0A0B", "c", at = Instant.parse("2026-11-20T10:00:00Z")),
+            )
 
         assertEquals(
             listOf(
@@ -330,11 +393,12 @@ class ChatsStoreTest {
 
     @Test
     fun searchFiltersByNameAndLastMessageIgnoringCase() {
-        chats.value = listOf(
-            summary(1, "3F2A", "See you at the north gate"),
-            summary(2, "91C0", "Bring the power bank"),
-            summary(3, "C0DE", null),
-        )
+        chats.value =
+            listOf(
+                summary(1, "3F2A", "See you at the north gate"),
+                summary(2, "91C0", "Bring the power bank"),
+                summary(3, "C0DE", null),
+            )
 
         store.accept(ChatsStore.Intent.Search("3f2a"))
         assertEquals(listOf("3F2A"), rows().map { it.name })
@@ -366,11 +430,12 @@ class ChatsStoreTest {
 
     @Test
     fun theChipCountsNearbyPeersOnlyWhileBluetoothIsAllowed() {
-        chats.value = listOf(
-            summary(1, "3F2A", null, nearby = true),
-            summary(2, "91C0", null, nearby = true),
-            summary(3, "C0DE", null, nearby = false),
-        )
+        chats.value =
+            listOf(
+                summary(1, "3F2A", null, nearby = true),
+                summary(2, "91C0", null, nearby = true),
+                summary(3, "C0DE", null, nearby = false),
+            )
 
         assertEquals(ChatsComponent.NetworkChip(ChatsComponent.Bluetooth.On, inArea = 2), model().network)
         assertEquals(2, store.state.toNetworkSheetModel().nearby)
@@ -436,13 +501,24 @@ class ChatsStoreTest {
 
         liveArea.value = LiveArea(0, bluetoothOn = true)
 
-        assertEquals(ChatsComponent.LiveArea(0), model().liveArea, "out of the area the row stays: the history is readable")
+        assertEquals(
+            ChatsComponent.LiveArea(0),
+            model().liveArea,
+            "out of the area the row stays: the history is readable",
+        )
     }
 
     @Test
     fun aPhotoIsNamedInItsRowAlsoInSavedMessages() {
-        chats.value = listOf(summary(1, "3F2A", "Water point").let { it.copy(lastMessage = it.lastMessage?.copy(photo = true)) })
-        savedSummary.value = SavedSummary(ChatId(99), lastText = "", lastActivity = Instant.parse("2026-11-27T09:12:00Z"), lastPhoto = true)
+        chats.value =
+            listOf(summary(1, "3F2A", "Water point").let { it.copy(lastMessage = it.lastMessage?.copy(photo = true)) })
+        savedSummary.value =
+            SavedSummary(
+                ChatId(99),
+                lastText = "",
+                lastActivity = Instant.parse("2026-11-27T09:12:00Z"),
+                lastPhoto = true,
+            )
 
         val previews = rows().map { it.preview as ChatsComponent.Preview.Message }
         assertEquals(setOf("Water point", ""), previews.filter { it.photo }.map { it.text }.toSet())
@@ -450,8 +526,19 @@ class ChatsStoreTest {
 
     @Test
     fun aFileIsNamedInItsRowAndFoundByItsName() {
-        chats.value = listOf(summary(1, "3F2A", "Water point").let { it.copy(lastMessage = it.lastMessage?.copy(file = "trail-map.pdf")) })
-        savedSummary.value = SavedSummary(ChatId(99), lastText = "", lastActivity = Instant.parse("2026-11-27T09:12:00Z"), lastFile = "camp.txt")
+        chats.value =
+            listOf(
+                summary(1, "3F2A", "Water point").let {
+                    it.copy(lastMessage = it.lastMessage?.copy(file = "trail-map.pdf"))
+                },
+            )
+        savedSummary.value =
+            SavedSummary(
+                ChatId(99),
+                lastText = "",
+                lastActivity = Instant.parse("2026-11-27T09:12:00Z"),
+                lastFile = "camp.txt",
+            )
 
         fun files() = rows().map { it.preview as ChatsComponent.Preview.Message }.map { it.file to it.text }.toSet()
         assertEquals(setOf<Pair<String?, String>>("trail-map.pdf" to "Water point", "camp.txt" to ""), files())
@@ -461,7 +548,13 @@ class ChatsStoreTest {
 
     @Test
     fun aVoiceNoteInSavedMessagesShowsItsLengthInItsRow() {
-        savedSummary.value = SavedSummary(ChatId(99), lastText = "", lastActivity = Instant.parse("2026-11-27T09:12:00Z"), lastVoice = 12_300.milliseconds)
+        savedSummary.value =
+            SavedSummary(
+                ChatId(99),
+                lastText = "",
+                lastActivity = Instant.parse("2026-11-27T09:12:00Z"),
+                lastVoice = 12_300.milliseconds,
+            )
 
         assertEquals(
             ChatsComponent.Preview.Message("", mine = true, sender = null, status = null, voice = "0:13"),
@@ -471,17 +564,25 @@ class ChatsStoreTest {
 
     @Test
     fun savedMessagesStaysAboveTheNoChatsStateAndAboveTheChatsThatAreNotPinned() {
-        savedSummary.value = SavedSummary(ChatId(99), lastText = "Gate code", lastActivity = Instant.parse("2026-11-27T09:12:00Z"))
+        savedSummary.value =
+            SavedSummary(ChatId(99), lastText = "Gate code", lastActivity = Instant.parse("2026-11-27T09:12:00Z"))
 
         val model = model()
         val row = model.rows.single()
         assertEquals(ChatKind.Saved, row.kind)
         assertEquals(ChatsComponent.Reach.OnThisPhone, row.reach)
-        assertEquals(ChatsComponent.Preview.Message("Gate code", mine = true, sender = null, status = null), row.preview)
+        assertEquals(
+            ChatsComponent.Preview.Message("Gate code", mine = true, sender = null, status = null),
+            row.preview,
+        )
         assertEquals(ChatsComponent.Empty.NoChats, model.empty, "the onboarding stays under the Saved row")
 
         chats.value = listOf(summary(1, "3F2A", "hello"))
-        assertEquals(listOf(ChatId(99), ChatId(1)), rows().map { it.id }, "Saved is older than the chat and still first")
+        assertEquals(
+            listOf(ChatId(99), ChatId(1)),
+            rows().map { it.id },
+            "Saved is older than the chat and still first",
+        )
         assertNull(model().empty)
     }
 
@@ -506,19 +607,23 @@ class ChatsStoreTest {
     @Test
     fun savedAndPinnedComeFirstThenTheOthersEachNewestFirstAndArchivedChatsAreOnlyCounted() {
         savedSummary.value = SavedSummary(ChatId(99), lastText = "note", lastActivity = at(11))
-        chats.value = listOf(
-            summary(1, "AAAA", "a", at = at(9)),
-            summary(2, "BBBB", "b", at = at(10), pinned = true),
-            summary(3, "CCCC", "c", at = at(12)),
-            summary(4, "DDDD", "d", at = at(14), pinned = true, muted = true),
-            summary(5, "EEEE", "e", at = at(15), archived = true),
-            summary(6, "FFFF", "f", at = at(8), archived = true, muted = true),
-        )
+        chats.value =
+            listOf(
+                summary(1, "AAAA", "a", at = at(9)),
+                summary(2, "BBBB", "b", at = at(10), pinned = true),
+                summary(3, "CCCC", "c", at = at(12)),
+                summary(4, "DDDD", "d", at = at(14), pinned = true, muted = true),
+                summary(5, "EEEE", "e", at = at(15), archived = true),
+                summary(6, "FFFF", "f", at = at(8), archived = true, muted = true),
+            )
 
         // "" is Saved messages: among the pinned chats by its own last activity, whatever the others' times are.
         assertEquals(listOf("DDDD", "", "BBBB", "CCCC", "AAAA"), rows().map { it.name })
         assertEquals(2, model().archived)
-        assertEquals(listOf("DDDD" to true, "" to false, "BBBB" to false), rows().filter { it.pinned }.map { it.name to it.muted })
+        assertEquals(
+            listOf("DDDD" to true, "" to false, "BBBB" to false),
+            rows().filter { it.pinned }.map { it.name to it.muted },
+        )
     }
 
     @Test
@@ -526,29 +631,67 @@ class ChatsStoreTest {
         chats.value = listOf(summary(1, "AAAA", "a"))
 
         assertEquals(
-            setOf(ChatsComponent.ChatAction.Pin, ChatsComponent.ChatAction.Mute, ChatsComponent.ChatAction.Archive, ChatsComponent.ChatAction.Leave),
+            setOf(
+                ChatsComponent.ChatAction.Pin,
+                ChatsComponent.ChatAction.Mute,
+                ChatsComponent.ChatAction.Archive,
+                ChatsComponent.ChatAction.Leave,
+            ),
             model().actions,
         )
         assertNull(model().archived, "no Archived row while nothing is archived")
         assertFalse(rows().single().canLeave, "a chat with a person is not left")
     }
 
-    private fun group(id: Long, name: String, membership: GroupMembership = GroupMembership.Member, last: LastMessage? = null, unread: Int = 0) =
-        ChatSummary(ChatId(id), "", nearby = true, lastMessage = last, lastActivity = now, unread = unread, group = GroupSummary(name, members = 8, invited = 0, reachable = 4, membership = membership, avatar = Avatar.Letter(3), inviter = peer("Sam").takeIf { membership == GroupMembership.Invited }))
+    private fun group(
+        id: Long,
+        name: String,
+        membership: GroupMembership = GroupMembership.Member,
+        last: LastMessage? = null,
+        unread: Int = 0,
+    ) =
+        ChatSummary(
+            ChatId(id),
+            "",
+            nearby = true,
+            lastMessage = last,
+            lastActivity = now,
+            unread = unread,
+            group =
+                GroupSummary(
+                    name,
+                    members = 8,
+                    invited = 0,
+                    reachable = 4,
+                    membership = membership,
+                    avatar = Avatar.Letter(3),
+                    inviter = peer("Sam").takeIf { membership == GroupMembership.Invited },
+                ),
+        )
 
     private fun peer(nickname: String?) =
-        Peer(PeerId(0x7C41L shl 48), nickname, Avatar.Letter(0), verified = false, favorite = false, blocked = false, lastSeen = null, known = true)
+        Peer(
+            PeerId(0x7C41L shl 48),
+            nickname,
+            Avatar.Letter(0),
+            verified = false,
+            favorite = false,
+            blocked = false,
+            lastSeen = null,
+            known = true,
+        )
 
     private fun last(text: String, mine: Boolean = false, author: Peer? = null) =
         LastMessage(MessageKey("m1"), text, mine, status = null, at = now, author = author)
 
     @Test
     fun aGroupHasItsNameAndTheAuthorOfItsLastText() {
-        chats.value = listOf(
-            group(1, "Camp B", last = last("tea is ready", author = peer("Sam")), unread = 2),
-            group(2, "Camp C", last = last("on my way", mine = true)),
-            group(3, "Camp D", last = last("hi", author = peer(null))),
-        )
+        chats.value =
+            listOf(
+                group(1, "Camp B", last = last("tea is ready", author = peer("Sam")), unread = 2),
+                group(2, "Camp C", last = last("on my way", mine = true)),
+                group(3, "Camp D", last = last("hi", author = peer(null))),
+            )
 
         assertEquals(listOf("Camp B", "Camp C", "Camp D"), rows().map { it.name })
         assertEquals(listOf("Sam", null, "7C41"), rows().map { (it.preview as ChatsComponent.Preview.Message).sender })
@@ -558,7 +701,8 @@ class ChatsStoreTest {
 
     @Test
     fun anInvitationIsARowThatIsOnlyAnswered() {
-        chats.value = listOf(group(1, "Camp B", GroupMembership.Invited, unread = 1), group(2, "Camp C", GroupMembership.Removed))
+        chats.value =
+            listOf(group(1, "Camp B", GroupMembership.Invited, unread = 1), group(2, "Camp C", GroupMembership.Removed))
 
         val (invited, removed) = rows()
         assertEquals(ChatsComponent.Preview.Invitation(PeerName("Sam", "7C41")), invited.preview)
@@ -568,7 +712,8 @@ class ChatsStoreTest {
 
     @Test
     fun theSearchFindsAGroupByItsNameAndItsLastText() {
-        chats.value = listOf(group(1, "Camp B", last = last("tea is ready", author = peer("Sam"))), summary(2, "3F2A", "hello"))
+        chats.value =
+            listOf(group(1, "Camp B", last = last("tea is ready", author = peer("Sam"))), summary(2, "3F2A", "hello"))
 
         store.accept(ChatsStore.Intent.Search("camp"))
         assertEquals(listOf("Camp B"), rows().map { it.name })
@@ -587,14 +732,15 @@ class ChatsStoreTest {
     @Test
     fun rowsShowTheirUnreadCountAndTheArchivedRowAddsUpTheArchivedOnes() {
         savedSummary.value = SavedSummary(ChatId(99), lastText = "note", lastActivity = now)
-        chats.value = listOf(
-            summary(1, "AAAA", "a", unread = 2),
-            summary(2, "BBBB", "b", pinned = true, muted = true, unread = 1),
-            summary(3, "CCCC", "c"),
-            summary(4, "DDDD", "d", archived = true, muted = true, unread = 3),
-            summary(5, "EEEE", "e", archived = true, muted = true, unread = 4),
-            summary(6, "FFFF", "f", archived = true),
-        )
+        chats.value =
+            listOf(
+                summary(1, "AAAA", "a", unread = 2),
+                summary(2, "BBBB", "b", pinned = true, muted = true, unread = 1),
+                summary(3, "CCCC", "c"),
+                summary(4, "DDDD", "d", archived = true, muted = true, unread = 3),
+                summary(5, "EEEE", "e", archived = true, muted = true, unread = 4),
+                summary(6, "FFFF", "f", archived = true),
+            )
 
         assertEquals(mapOf("" to 0, "AAAA" to 2, "BBBB" to 1, "CCCC" to 0), rows().associate { it.name to it.unread })
         assertEquals(true, rows().single { it.name == "BBBB" }.muted, "a muted chat's badge is neutral")
@@ -750,9 +896,10 @@ class ChatsStoreTest {
     /** The first look at the summary makes the chat. */
     @Test
     fun withNoRoomForTheSavedChatTheOtherRowsAreThere() {
-        val broken = object : SavedMessagesRepository by saved {
-            override val summary: Flow<SavedSummary> = flow { throw NotStoredException(IllegalStateException()) }
-        }
+        val broken =
+            object : SavedMessagesRepository by saved {
+                override val summary: Flow<SavedSummary> = flow { throw NotStoredException(IllegalStateException()) }
+            }
         store = ChatsStoreFactory(DefaultStoreFactory(), repository, bluetooth, live, broken, drafts).create()
         val labels = labelsOf(store)
         chats.value = listOf(summary(1, "AAAA", "a"))
@@ -784,12 +931,13 @@ class ChatsStoreTest {
 
     @Test
     fun aPeerThatTypesShowsInTheRowAlsoWhenMutedOrArchived() {
-        chats.value = listOf(
-            summary(1, "AAAA", "a", muted = true),
-            summary(2, "BBBB", "b", archived = true),
-            summary(3, "CCCC", "c"),
-            summary(4, "DDDD", "d", nearby = false),
-        )
+        chats.value =
+            listOf(
+                summary(1, "AAAA", "a", muted = true),
+                summary(2, "BBBB", "b", archived = true),
+                summary(3, "CCCC", "c"),
+                summary(4, "DDDD", "d", nearby = false),
+            )
         val archive = ArchiveStoreFactory(DefaultStoreFactory(), repository, drafts).create()
         assertEquals(emptyList(), typingRows())
 
@@ -808,26 +956,34 @@ class ChatsStoreTest {
         assertEquals(emptyList(), typingRows(), "gone out of range while typing")
     }
 
-    private fun typingRows(): List<Long> = store.state.toModel(TimeZone.UTC, now).rows.filter { it.typing }.map { it.id.value }
+    private fun typingRows(): List<Long> =
+        store.state.toModel(TimeZone.UTC, now).rows.filter { it.typing }.map { it.id.value }
 
     /** The order and the times are those of the messages: a draft moves nothing. */
     @Test
     fun aDraftShowsInTheRowAndMovesNothing() {
-        savedSummary.value = SavedSummary(ChatId(99), lastText = "note", lastVoice = null, lastActivity = now - 1.minutes)
-        chats.value = listOf(
-            summary(1, "AAAA", "a", at = now - 3.minutes),
-            summary(2, "BBBB", "b", at = now - 2.minutes),
-            summary(3, "CCCC", "c", unread = 2),
-            summary(4, "DDDD", "d", archived = true),
-        )
+        savedSummary.value =
+            SavedSummary(ChatId(99), lastText = "note", lastVoice = null, lastActivity = now - 1.minutes)
+        chats.value =
+            listOf(
+                summary(1, "AAAA", "a", at = now - 3.minutes),
+                summary(2, "BBBB", "b", at = now - 2.minutes),
+                summary(3, "CCCC", "c", unread = 2),
+                summary(4, "DDDD", "d", archived = true),
+            )
         val archive = ArchiveStoreFactory(DefaultStoreFactory(), repository, drafts).create()
         val before = rows()
 
-        drafts.drafts.value = listOf(1L, 3L, 4L, 99L).associate { ChatId(it) to ChatDraft(" to $it \n\n and more", null, now) } +
-            (ChatId(2) to ChatDraft("", MessageKey("k"), now))
+        drafts.drafts.value =
+            listOf(1L, 3L, 4L, 99L).associate { ChatId(it) to ChatDraft(" to $it \n\n and more", null, now) } +
+                (ChatId(2) to ChatDraft("", MessageKey("k"), now))
 
         val shown = mapOf(ChatId(99) to "to 99 and more", ChatId(1) to "to 1 and more")
-        assertEquals(before.map { it.copy(draft = shown[it.id]) }, rows(), "not over unread messages, nor for a reply without a text")
+        assertEquals(
+            before.map { it.copy(draft = shown[it.id]) },
+            rows(),
+            "not over unread messages, nor for a reply without a text",
+        )
         assertEquals(listOf<String?>("to 4 and more"), archive.state.toModel(TimeZone.UTC, now).rows.map { it.draft })
 
         chats.value = chats.value.map { it.copy(unread = 0) }

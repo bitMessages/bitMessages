@@ -25,19 +25,20 @@ class PreviewEditProfileComponent(
 ) : EditProfileComponent {
     override val backHandler: BackHandler = BackDispatcher()
 
-    override val model: Value<Model> = MutableValue(
-        Model(
-            name = name,
-            initial = avatarInitial(name),
-            avatar = Avatar.Shape(3, 9),
-            error = error,
-            left = left,
-            canSave = canSave,
-            notSaved = notSaved,
-            code = "3F2A",
-            fingerprint = "3F2A 9C1E 77B0 D45A 0E8C 21F7 B9A3 6D0C",
-        ),
-    )
+    override val model: Value<Model> =
+        MutableValue(
+            Model(
+                name = name,
+                initial = avatarInitial(name),
+                avatar = Avatar.Shape(3, 9),
+                error = error,
+                left = left,
+                canSave = canSave,
+                notSaved = notSaved,
+                code = "3F2A",
+                fingerprint = "3F2A 9C1E 77B0 D45A 0E8C 21F7 B9A3 6D0C",
+            ),
+        )
 
     override val dialogSlot: Value<ChildSlot<*, Dialog>> =
         MutableValue(ChildSlot<Any, Dialog>(dialog?.let { Child.Created(configuration = it, instance = it) }))
@@ -45,11 +46,18 @@ class PreviewEditProfileComponent(
     override val pageSlot: Value<ChildSlot<*, FullPage>> = MutableValue(ChildSlot<Any, FullPage>(null))
 
     override fun onNameChanged(text: String) = Unit
+
     override fun onAvatarClicked() = Unit
+
     override fun onSaveClicked() = Unit
+
     override fun onMyQrCodeClicked() = Unit
+
     override fun closeQrCode() = Unit
+
     override fun onBackClicked() = Unit
+
     override fun onDiscardClicked() = Unit
+
     override fun onDialogDismissed() = Unit
 }

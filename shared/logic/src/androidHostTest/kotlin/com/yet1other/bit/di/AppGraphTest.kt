@@ -44,6 +44,9 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.DependencyGraph
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.createGraphFactory
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -55,24 +58,38 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertIs
 
 /** A radio that never sees anything: enough to build the real graph on the JVM. */
 internal object SilentRadio : BleRadio {
     override val events: Flow<RadioEvent> = emptyFlow()
+
     override fun startScan() = Unit
+
     override fun stopScan() = Unit
+
     override fun startAdvertising() = Unit
+
     override fun stopAdvertising() = Unit
+
     override fun connect(ref: RadioDeviceRef.Remote) = Unit
+
     override fun disconnect(ref: RadioDeviceRef) = Unit
+
     override suspend fun write(ref: RadioDeviceRef, segment: ByteArray) = WriteResult.Disconnected
 }
 
 /** The real graph with every module's contributions, over in-memory platform parts. */
-@DependencyGraph(AppScope::class, excludes = [AndroidAudioBindings::class, AndroidChatBindings::class, AndroidMediaBindings::class, AndroidFileBindings::class, MediaBindings::class])
+@DependencyGraph(
+    AppScope::class,
+    excludes =
+        [
+            AndroidAudioBindings::class,
+            AndroidChatBindings::class,
+            AndroidMediaBindings::class,
+            AndroidFileBindings::class,
+            MediaBindings::class,
+        ],
+)
 internal interface TestAppGraph : AppGraph, HostAudio, HostPhotos {
     /** To put content into the database, and the page over it, without a screen or a radio. */
     val chatDao: ChatDao
@@ -82,17 +99,17 @@ internal interface TestAppGraph : AppGraph, HostAudio, HostPhotos {
     val savedMessages: SavedMessagesRepository
     val dataStorageFactory: DataStorageComponent.Factory
 
-    @Provides
-    fun presence(): AppPresence = ScreenPresence(MutableStateFlow(true))
+    @Provides fun presence(): AppPresence = ScreenPresence(MutableStateFlow(true))
+
+    @Provides fun backgroundWork(): BackgroundWork = BackgroundWork(chosenByUser = true)
 
     @Provides
-    fun backgroundWork(): BackgroundWork = BackgroundWork(chosenByUser = true)
+    fun appLanguage(): AppLanguage =
+        object : AppLanguage {
+            override val isChoosable = true
 
-    @Provides
-    fun appLanguage(): AppLanguage = object : AppLanguage {
-        override val isChoosable = true
-        override fun open() = Unit
-    }
+            override fun open() = Unit
+        }
 
     @Provides
     fun databaseDriverFactory(): DatabaseDriverFactory = DatabaseDriverFactory {
@@ -101,43 +118,55 @@ internal interface TestAppGraph : AppGraph, HostAudio, HostPhotos {
     }
 
     @Provides
-    fun secrets(): SecretStore = object : SecretStore {
-        private val values = HashMap<String, String>()
-        override suspend fun get(key: String) = values[key]
-        override suspend fun put(key: String, value: String) {
-            values[key] = value
+    fun secrets(): SecretStore =
+        object : SecretStore {
+            private val values = HashMap<String, String>()
+
+            override suspend fun get(key: String) = values[key]
+
+            override suspend fun put(key: String, value: String) {
+                values[key] = value
+            }
         }
-    }
 
     @Provides
-    fun bluetooth(): BluetoothAccess = object : BluetoothAccess {
-        override val permission = MutableStateFlow(BluetoothPermission.Granted)
-        override suspend fun request() = BluetoothPermission.Granted
-        override fun openSettings() = Unit
-    }
+    fun bluetooth(): BluetoothAccess =
+        object : BluetoothAccess {
+            override val permission = MutableStateFlow(BluetoothPermission.Granted)
+
+            override suspend fun request() = BluetoothPermission.Granted
+
+            override fun openSettings() = Unit
+        }
 
     @Provides
-    fun notifications(): NotificationAccess = object : NotificationAccess {
-        override val permission = MutableStateFlow(NotificationPermission.Granted)
-        override val controlsLockScreenText = true
-        override suspend fun request() = NotificationPermission.Granted
-        override fun openSettings() = Unit
-    }
+    fun notifications(): NotificationAccess =
+        object : NotificationAccess {
+            override val permission = MutableStateFlow(NotificationPermission.Granted)
+            override val controlsLockScreenText = true
+
+            override suspend fun request() = NotificationPermission.Granted
+
+            override fun openSettings() = Unit
+        }
+
+    @Provides fun version(): AppVersion = AppVersion("test")
+
+    @Provides fun fileDisk(): FileDisk = MemoryFileDisk()
 
     @Provides
-    fun version(): AppVersion = AppVersion("test")
+    fun wipe(): WipeService =
+        object : WipeService {
+            override val state = MutableStateFlow<WipeState>(WipeState.Idle)
 
-    @Provides
-    fun fileDisk(): FileDisk = MemoryFileDisk()
+            override fun holdStarted() = Unit
 
-    @Provides
-    fun wipe(): WipeService = object : WipeService {
-        override val state = MutableStateFlow<WipeState>(WipeState.Idle)
-        override fun holdStarted() = Unit
-        override fun holdReleased() = Unit
-        override fun countdownStarted() = Unit
-        override fun countdownCancelled() = Unit
-    }
+            override fun holdReleased() = Unit
+
+            override fun countdownStarted() = Unit
+
+            override fun countdownCancelled() = Unit
+        }
 
     @DependencyGraph.Factory
     fun interface Factory {
@@ -165,7 +194,10 @@ class AppGraphTest {
 
     @Test
     fun onboardingMakesTheIdentityAndAMessageWithoutASessionStaysQueued() = runTest {
-        assertEquals(IdentityState.NeedsOnboarding, graph.identityRepository.state.filter { it != IdentityState.Loading }.first())
+        assertEquals(
+            IdentityState.NeedsOnboarding,
+            graph.identityRepository.state.filter { it != IdentityState.Loading }.first(),
+        )
         val keys = graph.identityRepository.prepare()!!
         assertEquals(keys, graph.identityRepository.prepare(), "the keys are made once")
         assertEquals(true, graph.identityRepository.finish("Alex", avatar = null))
@@ -178,7 +210,13 @@ class AppGraphTest {
 
         graph.chatRepository.sendText(com.yet1other.bit.domain.chat.ChatId(chat), "  hello ")
 
-        val message = graph.chatHistory.history(com.yet1other.bit.domain.chat.ChatId(chat), HistoryPlace.Newest).window.first().entries.single() as ChatMessage
+        val message =
+            graph.chatHistory
+                .history(com.yet1other.bit.domain.chat.ChatId(chat), HistoryPlace.Newest)
+                .window
+                .first()
+                .entries
+                .single() as ChatMessage
         assertEquals("hello", message.text)
         assertEquals(com.yet1other.bit.domain.chat.DeliveryStatus.Queued, message.status)
         assertEquals("3F2A", graph.chatRepository.chats().first().single().peerCode)

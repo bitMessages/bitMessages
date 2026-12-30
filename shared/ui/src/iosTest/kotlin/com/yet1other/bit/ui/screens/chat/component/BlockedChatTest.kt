@@ -24,10 +24,16 @@ import kotlin.test.assertEquals
 class BlockedChatTest {
     @Test
     fun reactionsAreOnlyShownWhereATapDoesNothing() = runComposeUiTest {
-        val reactions = ChatComponent.Reactions(listOf(ChatComponent.ReactionChip("👍", count = 2, mine = true, pending = false)), more = 3)
+        val reactions =
+            ChatComponent.Reactions(
+                listOf(ChatComponent.ReactionChip("👍", count = 2, mine = true, pending = false)),
+                more = 3,
+            )
         val onClick = mutableStateOf<((String) -> Unit)?>({})
         setContent {
-            AppTheme(darkTheme = false, reduceMotion = true) { MessageReactions(reactions, "Sam", onClick.value, onMoreClick = {}) }
+            AppTheme(darkTheme = false, reduceMotion = true) {
+                MessageReactions(reactions, "Sam", onClick.value, onMoreClick = {})
+            }
         }
         onAllNodes(hasClickAction()).assertCountEquals(2)
 
@@ -42,17 +48,33 @@ class BlockedChatTest {
     fun theComposerComesInTheRoomThatWasKeptForIt() = runComposeUiTest {
         var kept = 0
         var composer = 0
-        val empty = ChatComponent.Composer(
-            text = "", canSend = false, counter = null, reply = null, toOutbox = false, canAttach = true, voice = ChatComponent.Voice.Available, blocked = false,
-        )
+        val empty =
+            ChatComponent.Composer(
+                text = "",
+                canSend = false,
+                counter = null,
+                reply = null,
+                toOutbox = false,
+                canAttach = true,
+                voice = ChatComponent.Voice.Available,
+                blocked = false,
+            )
         setContent {
             AppTheme(darkTheme = false, reduceMotion = true) {
                 Column(Modifier.requiredWidth(360.dp)) {
                     Box(Modifier.onSizeChanged { kept = it.height }) { ComposerPlace() }
                     Box(Modifier.onSizeChanged { composer = it.height }) {
                         ChatComposer(
-                            empty, composerWords(ChatKind.Private("3F2A"), empty, "Sam"), "Sam",
-                            onTextChange = { _, _ -> }, onSendClick = {}, onAttachClick = {}, onMicClick = {}, onReplyCancel = {}, onEditCancel = {}, onEditedClick = {},
+                            empty,
+                            composerWords(ChatKind.Private("3F2A"), empty, "Sam"),
+                            "Sam",
+                            onTextChange = { _, _ -> },
+                            onSendClick = {},
+                            onAttachClick = {},
+                            onMicClick = {},
+                            onReplyCancel = {},
+                            onEditCancel = {},
+                            onEditedClick = {},
                             windowInsets = WindowInsets(0),
                         )
                     }

@@ -35,6 +35,14 @@ import com.yet1other.bit.feature.chat.TestHistory
 import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent.Output
 import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent.TargetKind
 import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent.TargetReach
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -45,14 +53,6 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertIs
-import kotlin.test.assertTrue
-import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ForwardComponentTest {
@@ -65,20 +65,22 @@ class ForwardComponentTest {
     private val gone = ChatId(12)
     private val live = ChatId(14)
 
-    private val messages = MutableStateFlow(
-        listOf(
-            ChatMessage(MessageKey("a"), "Are you at the gate?", mine = false, status = null, at = at),
-            ChatMessage(MessageKey("b"), "On my way", mine = true, status = null, at = at),
-            ChatMessage(MessageKey("c"), "Battery at 40%", mine = false, status = null, at = at),
-        ),
-    )
-    private val summaries = MutableStateFlow(
-        listOf(
-            ChatSummary(gone, "Mariam", nearby = true, lastMessage = null, lastActivity = at),
-            ChatSummary(nino, "Nino", nearby = true, lastMessage = null, lastActivity = at),
-            ChatSummary(levan, "Levan", nearby = false, lastMessage = null, lastActivity = at),
-        ),
-    )
+    private val messages =
+        MutableStateFlow(
+            listOf(
+                ChatMessage(MessageKey("a"), "Are you at the gate?", mine = false, status = null, at = at),
+                ChatMessage(MessageKey("b"), "On my way", mine = true, status = null, at = at),
+                ChatMessage(MessageKey("c"), "Battery at 40%", mine = false, status = null, at = at),
+            ),
+        )
+    private val summaries =
+        MutableStateFlow(
+            listOf(
+                ChatSummary(gone, "Mariam", nearby = true, lastMessage = null, lastActivity = at),
+                ChatSummary(nino, "Nino", nearby = true, lastMessage = null, lastActivity = at),
+                ChatSummary(levan, "Levan", nearby = false, lastMessage = null, lastActivity = at),
+            ),
+        )
     private val sent = mutableListOf<Pair<ChatId, String>>()
     private val savedItems = mutableListOf<SavedItem>()
 
@@ -88,50 +90,75 @@ class ForwardComponentTest {
     private var hold: CompletableDeferred<Unit>? = null
     private var broken = false
 
-    private val chats = object : ChatRepository {
-        override fun chats(): Flow<List<ChatSummary>> = summaries
-        override fun chat(id: ChatId): Flow<ChatHeader?> = MutableStateFlow(
-            if (id == live) ChatHeader(id, ChatKind.Live, nearby = false, inArea = 3) else ChatHeader(id, ChatKind.Private("3F2A"), nearby = true),
-        )
-        override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?): SendResult {
-            sent += chat to text
-            return if (chat == gone) SendResult.NoSuchChat else SendResult.Committed
+    private val chats =
+        object : ChatRepository {
+            override fun chats(): Flow<List<ChatSummary>> = summaries
+
+            override fun chat(id: ChatId): Flow<ChatHeader?> =
+                MutableStateFlow(
+                    if (id == live) ChatHeader(id, ChatKind.Live, nearby = false, inArea = 3)
+                    else ChatHeader(id, ChatKind.Private("3F2A"), nearby = true),
+                )
+
+            override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?): SendResult {
+                sent += chat to text
+                return if (chat == gone) SendResult.NoSuchChat else SendResult.Committed
+            }
+
+            override suspend fun photoContent(chat: ChatId, key: MessageKey): ByteArray? =
+                if (key in unreadable) null else byteArrayOf(key.value.last().code.toByte())
+
+            override suspend fun sendPhotos(
+                chat: ChatId,
+                photos: List<Photo>,
+                caption: String,
+                replyTo: MessageKey?,
+            ): SendResult {
+                sent += chat to "${photos.map { it.jpeg.single().toInt().toChar() }} $caption"
+                return if (chat == gone) SendResult.NoSuchChat else SendResult.Committed
+            }
+
+            override suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>) =
+                SetReactionsResult.Committed
+
+            override suspend fun setTyping(chat: ChatId, typing: Boolean) = Unit
+
+            override suspend fun setPinned(chats: Set<ChatId>, on: Boolean) = Unit
+
+            override suspend fun setArchived(chats: Set<ChatId>, on: Boolean) = Unit
+
+            override suspend fun setMuted(chats: Set<ChatId>, on: Boolean) = Unit
+
+            override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = null
+
+            override suspend fun deleteMessages(chat: ChatId, keys: List<MessageKey>, forEveryone: Boolean) =
+                DeleteMessagesResult.Committed(0)
         }
-        override suspend fun photoContent(chat: ChatId, key: MessageKey): ByteArray? =
-            if (key in unreadable) null else byteArrayOf(key.value.last().code.toByte())
-        override suspend fun sendPhotos(chat: ChatId, photos: List<Photo>, caption: String, replyTo: MessageKey?): SendResult {
-            sent += chat to "${photos.map { it.jpeg.single().toInt().toChar() }} $caption"
-            return if (chat == gone) SendResult.NoSuchChat else SendResult.Committed
-        }
-        override suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>) = SetReactionsResult.Committed
-        override suspend fun setTyping(chat: ChatId, typing: Boolean) = Unit
-        override suspend fun setPinned(chats: Set<ChatId>, on: Boolean) = Unit
-        override suspend fun setArchived(chats: Set<ChatId>, on: Boolean) = Unit
-        override suspend fun setMuted(chats: Set<ChatId>, on: Boolean) = Unit
-        override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = null
-        override suspend fun deleteMessages(chat: ChatId, keys: List<MessageKey>, forEveryone: Boolean) = DeleteMessagesResult.Committed(0)
-    }
     private var noSavedChat = false
-    private val saved = object : SavedMessagesRepository {
-        override suspend fun chat(): ChatId = savedId
-        override val summary: Flow<SavedSummary> = flow {
-            if (noSavedChat) throw NotStoredException(IllegalStateException())
-            emit(SavedSummary(savedId, lastText = null, lastActivity = at))
+    private val saved =
+        object : SavedMessagesRepository {
+            override suspend fun chat(): ChatId = savedId
+
+            override val summary: Flow<SavedSummary> = flow {
+                if (noSavedChat) throw NotStoredException(IllegalStateException())
+                emit(SavedSummary(savedId, lastText = null, lastActivity = at))
+            }
+
+            override suspend fun save(items: List<SavedItem>): Boolean {
+                savedItems += items
+                hold?.await()
+                if (broken) throw NotStoredException(IllegalStateException())
+                return items.none { it.text.isBlank() }
+            }
+
+            override val eraseOnWipe: Flow<Boolean> = MutableStateFlow(true)
+
+            override suspend fun setEraseOnWipe(erase: Boolean) = Unit
         }
-        override suspend fun save(items: List<SavedItem>): Boolean {
-            savedItems += items
-            hold?.await()
-            if (broken) throw NotStoredException(IllegalStateException())
-            return items.none { it.text.isBlank() }
-        }
-        override val eraseOnWipe: Flow<Boolean> = MutableStateFlow(true)
-        override suspend fun setEraseOnWipe(erase: Boolean) = Unit
-    }
     private val lifecycle = LifecycleRegistry()
     private val outputs = mutableListOf<Output>()
 
-    @BeforeTest
-    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+    @BeforeTest fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
     @AfterTest
     fun tearDown() {
@@ -143,15 +170,27 @@ class ForwardComponentTest {
         lifecycle.resume()
         val sender = ForwardSender(chats, saved, AppDispatchers(default = Dispatchers.Unconfined))
         return DefaultForwardComponentFactory(chats, TestHistory { messages }, saved, sender)(
-            DefaultComponentContext(lifecycle), from, keys.map(::MessageKey),
-        ) { outputs += it }
+            DefaultComponentContext(lifecycle),
+            from,
+            keys.map(::MessageKey),
+        ) {
+            outputs += it
+        }
     }
 
     @Test
     fun somebodyBlockedAfterTheyWereTickedGetsNothing() {
-        val peer = Peer(
-            PeerId(0x62A4_0000_0000_0003), "Nino", Avatar.Shape(0, 0), verified = false, favorite = false, blocked = true, lastSeen = null, known = true,
-        )
+        val peer =
+            Peer(
+                PeerId(0x62A4_0000_0000_0003),
+                "Nino",
+                Avatar.Shape(0, 0),
+                verified = false,
+                favorite = false,
+                blocked = true,
+                lastSeen = null,
+                known = true,
+            )
         val forward = forward(listOf("a"))
         forward.onTargetClicked(nino)
         forward.onTargetClicked(levan)
@@ -165,9 +204,15 @@ class ForwardComponentTest {
     @Test
     fun aGroupYouAreInTakesTextsAndNoPhotos() {
         val camp = ChatId(20)
-        fun row(membership: GroupMembership) = ChatSummary(
-            camp, "Camp B", nearby = false, lastMessage = null, lastActivity = at, group = GroupSummary("Camp B", 8, 0, 4, membership, avatar = Avatar.Letter(3)),
-        )
+        fun row(membership: GroupMembership) =
+            ChatSummary(
+                camp,
+                "Camp B",
+                nearby = false,
+                lastMessage = null,
+                lastActivity = at,
+                group = GroupSummary("Camp B", 8, 0, 4, membership, avatar = Avatar.Letter(3)),
+            )
         summaries.value = listOf(row(GroupMembership.Member)) + summaries.value
         val forward = forward(listOf("a"))
         val target = forward.model.value.targets.first { it.chat == camp }
@@ -203,11 +248,20 @@ class ForwardComponentTest {
     @Test
     fun aPersonIsFoundByTheNicknameAndTheCodeAndFollowsAChange() {
         val fox = Avatar.Emoji(index = 5, color = 1)
-        val peer = Peer(
-            PeerId(0x62A4_0000_0000_0003), "Nino", fox, verified = false, favorite = false, blocked = false, lastSeen = null, known = true,
-        )
+        val peer =
+            Peer(
+                PeerId(0x62A4_0000_0000_0003),
+                "Nino",
+                fox,
+                verified = false,
+                favorite = false,
+                blocked = false,
+                lastSeen = null,
+                known = true,
+            )
         val named = ChatSummary(nino, "62A4", nearby = true, lastMessage = null, lastActivity = at, peer = peer)
-        summaries.value = listOf(named, ChatSummary(levan, "0D44", nearby = false, lastMessage = null, lastActivity = at))
+        summaries.value =
+            listOf(named, ChatSummary(levan, "0D44", nearby = false, lastMessage = null, lastActivity = at))
         val forward = forward(listOf("a"))
         fun found(query: String): List<ChatId> {
             forward.onQueryChanged(query)
@@ -250,7 +304,12 @@ class ForwardComponentTest {
         forward.onSendClicked()
 
         assertEquals(
-            listOf(nino to "Are you at the gate?", nino to "Battery at 40%", levan to "Are you at the gate?", levan to "Battery at 40%"),
+            listOf(
+                nino to "Are you at the gate?",
+                nino to "Battery at 40%",
+                levan to "Are you at the gate?",
+                levan to "Battery at 40%",
+            ),
             sent,
         )
         assertEquals(listOf(SavedItem("Are you at the gate?", "3F2A"), SavedItem("Battery at 40%", "3F2A")), savedItems)
@@ -296,9 +355,12 @@ class ForwardComponentTest {
     /** Not offered by the sheet; refused all the same (ADR-044 §12). */
     @Test
     fun nothingIsForwardedIntoTheLiveArea() = runTest {
-        val result = ForwardSender(chats, saved, AppDispatchers(default = Dispatchers.Unconfined))
-            .send(source, listOf(live, gone), savedChat = savedId) { listOf(ForwardItem.Text(SavedItem("a", from = null))) }
-            .await()
+        val result =
+            ForwardSender(chats, saved, AppDispatchers(default = Dispatchers.Unconfined))
+                .send(source, listOf(live, gone), savedChat = savedId) {
+                    listOf(ForwardItem.Text(SavedItem("a", from = null)))
+                }
+                .await()
 
         assertEquals(0, result.stored)
         assertEquals(listOf(gone), sent.map { it.first }, "the Live area was never asked")
@@ -353,21 +415,38 @@ class ForwardComponentTest {
         assertEquals(listOf(gone, nino, levan), forward(listOf("a")).model.value.targets.map { it.chat })
     }
 
-    private fun photo(key: String, caption: String = "", side: Int = 1280, album: PhotoAlbum? = PhotoAlbum("x", 0, 2)) = ChatMessage(
-        MessageKey(key), caption, mine = false, status = null, at = at,
-        photo = MessagePhoto(side, 960, "blur", PhotoState.Complete, 3, 3, album),
-    )
+    private fun photo(key: String, caption: String = "", side: Int = 1280, album: PhotoAlbum? = PhotoAlbum("x", 0, 2)) =
+        ChatMessage(
+            MessageKey(key),
+            caption,
+            mine = false,
+            status = null,
+            at = at,
+            photo = MessagePhoto(side, 960, "blur", PhotoState.Complete, 3, 3, album),
+        )
 
     @Test
     fun anAlbumGoesAsOneWithItsCaptionBetweenTheTexts() {
-        messages.value = listOf(messages.value.first(), photo("p", "Water point"), photo("q"), photo("r", album = null), messages.value.last())
+        messages.value =
+            listOf(
+                messages.value.first(),
+                photo("p", "Water point"),
+                photo("q"),
+                photo("r", album = null),
+                messages.value.last(),
+            )
         val forward = forward(listOf("a", "p", "q", "r", "c"))
         forward.onTargetClicked(nino)
         forward.onTargetClicked(savedId)
         forward.onSendClicked()
 
         assertEquals(
-            listOf(nino to "Are you at the gate?", nino to "[p, q] Water point", nino to "[r] ", nino to "Battery at 40%"),
+            listOf(
+                nino to "Are you at the gate?",
+                nino to "[p, q] Water point",
+                nino to "[r] ",
+                nino to "Battery at 40%",
+            ),
             sent.filter { it.first == nino },
         )
         assertEquals(listOf("[p, q] Water point", "[r] "), sent.filter { it.first == savedId }.map { it.second })
@@ -376,7 +455,8 @@ class ForwardComponentTest {
 
     @Test
     fun anAlbumGoesInTheOrderItWasChosen() {
-        messages.value = listOf(photo("q", album = PhotoAlbum("x", 1, 2)), photo("p", "Camp", album = PhotoAlbum("x", 0, 2)))
+        messages.value =
+            listOf(photo("q", album = PhotoAlbum("x", 1, 2)), photo("p", "Camp", album = PhotoAlbum("x", 0, 2)))
         val forward = forward(listOf("q", "p"))
         forward.onTargetClicked(nino)
         forward.onSendClicked()
@@ -399,9 +479,10 @@ class ForwardComponentTest {
 
     @Test
     fun noPhotoIsForwardedIntoTheLiveArea() = runTest {
-        val result = ForwardSender(chats, saved, AppDispatchers(default = Dispatchers.Unconfined))
-            .send(source, listOf(live), savedChat = savedId) { listOf(ForwardItem.Photos(listOf(photo("p")), "")) }
-            .await()
+        val result =
+            ForwardSender(chats, saved, AppDispatchers(default = Dispatchers.Unconfined))
+                .send(source, listOf(live), savedChat = savedId) { listOf(ForwardItem.Photos(listOf(photo("p")), "")) }
+                .await()
 
         assertEquals(0 to 1, result.stored to result.asked)
         assertTrue(sent.isEmpty())

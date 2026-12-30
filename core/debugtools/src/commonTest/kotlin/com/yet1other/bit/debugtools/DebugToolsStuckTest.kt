@@ -3,10 +3,10 @@ package com.yet1other.bit.debugtools
 import com.yet1other.bit.messaging.Messaging
 import com.yet1other.bit.messaging.SendTextResult
 import com.yet1other.bit.transport.PeerId
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 
 /** ADR-031 decision item 1: `bitmessage://debug/stuck?on=1|0` drives the forced D6 toggle and logs its state. */
 class DebugToolsStuckTest {
@@ -41,16 +41,28 @@ class DebugToolsStuckTest {
 
     private object NoMessaging : Messaging {
         override val nearby: StateFlow<Set<PeerId>> = MutableStateFlow(emptySet())
-        override suspend fun sendText(chatId: Long, text: String, replyTo: com.yet1other.bit.messaging.MessageId?) = SendTextResult.NoSuchChat
-        override suspend fun sendVoice(chatId: Long, note: com.yet1other.bit.messaging.VoiceNote, replyTo: com.yet1other.bit.messaging.MessageId?) =
-            com.yet1other.bit.messaging.SendVoiceResult.NoSuchChat
+
+        override suspend fun sendText(chatId: Long, text: String, replyTo: com.yet1other.bit.messaging.MessageId?) =
+            SendTextResult.NoSuchChat
+
+        override suspend fun sendVoice(
+            chatId: Long,
+            note: com.yet1other.bit.messaging.VoiceNote,
+            replyTo: com.yet1other.bit.messaging.MessageId?,
+        ) = com.yet1other.bit.messaging.SendVoiceResult.NoSuchChat
+
         override suspend fun setReactions(target: com.yet1other.bit.messaging.MessageId, emoji: List<String>) =
             com.yet1other.bit.messaging.SetReactionsResult.NoSuchMessage
+
         override val typing = kotlinx.coroutines.flow.MutableStateFlow(emptySet<com.yet1other.bit.transport.PeerId>())
+
         override suspend fun markReadUpTo(chatId: Long, upTo: com.yet1other.bit.messaging.MessageId) = Unit
+
         override suspend fun setTyping(chatId: Long, typing: Boolean) = Unit
+
         override suspend fun deleteMessages(ids: List<com.yet1other.bit.messaging.MessageId>, forEveryone: Boolean) =
             com.yet1other.bit.messaging.DeleteMessagesResult.Committed(0)
+
         override suspend fun chatWith(peer: PeerId) = 0L
     }
 }

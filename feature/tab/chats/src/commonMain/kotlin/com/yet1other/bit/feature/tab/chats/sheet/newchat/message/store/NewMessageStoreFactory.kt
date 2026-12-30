@@ -13,21 +13,33 @@ import kotlinx.coroutines.launch
 internal class NewMessageStoreFactory(private val storeFactory: StoreFactory, private val people: PeopleRepository) {
 
     fun create(): NewMessageStore =
-        object : NewMessageStore, Store<NewMessageStore.Intent, NewMessageStore.State, Nothing> by storeFactory.create(
-            name = "NewMessageStore",
-            initialState = NewMessageStore.State(),
-            bootstrapper = SimpleBootstrapper(NewMessageStore.Action.Observe),
-            executorFactory = ::ExecutorImpl,
-            reducer = ReducerImpl,
-        ) {}
+        object :
+            NewMessageStore,
+            Store<NewMessageStore.Intent, NewMessageStore.State, Nothing> by storeFactory.create(
+                name = "NewMessageStore",
+                initialState = NewMessageStore.State(),
+                bootstrapper = SimpleBootstrapper(NewMessageStore.Action.Observe),
+                executorFactory = ::ExecutorImpl,
+                reducer = ReducerImpl,
+            ) {}
 
-    private inner class ExecutorImpl : CoroutineExecutor<NewMessageStore.Intent, NewMessageStore.Action, NewMessageStore.State, NewMessageStore.Msg, Nothing>() {
+    private inner class ExecutorImpl :
+        CoroutineExecutor<
+            NewMessageStore.Intent,
+            NewMessageStore.Action,
+            NewMessageStore.State,
+            NewMessageStore.Msg,
+            Nothing,
+        >() {
 
         override fun executeAction(action: NewMessageStore.Action) {
             when (action) {
-                NewMessageStore.Action.Observe -> scope.launch {
-                    people.people.collect { all -> dispatch(NewMessageStore.Msg.PeopleLoaded(all.filterNot { it.peer.blocked })) }
-                }
+                NewMessageStore.Action.Observe ->
+                    scope.launch {
+                        people.people.collect { all ->
+                            dispatch(NewMessageStore.Msg.PeopleLoaded(all.filterNot { it.peer.blocked }))
+                        }
+                    }
             }
         }
 

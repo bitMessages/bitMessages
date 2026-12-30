@@ -4,9 +4,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.yet1other.bit.feature.chat.dialog.clear.ClearHistoryComponent
 import com.yet1other.bit.feature.chat.dialog.clear.PreviewClearHistoryComponent
+import com.yet1other.bit.resources.*
 import com.yet1other.bit.resources.AppTheme
 import com.yet1other.bit.resources.Res
-import com.yet1other.bit.resources.*
 import com.yet1other.bit.ui.common.ConfirmDialog
 import com.yet1other.bit.ui.common.peerNameText
 import org.jetbrains.compose.resources.stringResource

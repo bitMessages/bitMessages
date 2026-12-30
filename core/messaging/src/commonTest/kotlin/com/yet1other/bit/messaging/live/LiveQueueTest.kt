@@ -9,16 +9,22 @@ import kotlin.test.assertTrue
 
 class LiveQueueTest {
     private fun sender(n: Int) = LiveSender(PeerId(n.toLong()), ByteArray(16), "$n", avatarSeed = null)
+
     private fun LiveQueue.say(n: Int, text: String) =
         text(LiveStreamEvent.Message(sender(n), ByteArray(16), text, null, 0))
 
-    private fun LiveQueue.drain(): List<String> = generateSequence { next() }.flatten().map {
-        when (it) {
-            is LiveStreamEvent.AreaChanged -> "area ${it.inArea}"
-            is LiveStreamEvent.Joined -> "joined ${it.sender.nickname}"
-            is LiveStreamEvent.Message -> "${it.sender.nickname}: ${it.text}"
+    private fun LiveQueue.drain(): List<String> = generateSequence {
+        next()
+    }
+        .flatten()
+        .map {
+            when (it) {
+                is LiveStreamEvent.AreaChanged -> "area ${it.inArea}"
+                is LiveStreamEvent.Joined -> "joined ${it.sender.nickname}"
+                is LiveStreamEvent.Message -> "${it.sender.nickname}: ${it.text}"
+            }
         }
-    }.toList()
+        .toList()
 
     @Test
     fun oneSenderKeepsAtMost32AndLeavesRoomForOthers() {

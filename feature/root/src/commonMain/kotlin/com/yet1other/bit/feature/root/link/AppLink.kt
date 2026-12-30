@@ -11,7 +11,8 @@ sealed interface AppLink {
 
     /** `bitmessage://chat/<id>`. The id is of this phone's database, so the link means nothing on another phone. */
     data class Chat(val id: ChatId) : AppLink {
-        override val url: String get() = "$CHAT${id.value}"
+        override val url: String
+            get() = "$CHAT${id.value}"
     }
 
     companion object {

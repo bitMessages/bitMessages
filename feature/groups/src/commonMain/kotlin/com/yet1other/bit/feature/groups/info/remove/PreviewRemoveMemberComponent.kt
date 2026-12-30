@@ -8,6 +8,8 @@ import com.yet1other.bit.feature.groups.info.remove.RemoveMemberComponent.Output
 /** For Compose previews and UI tests. */
 class PreviewRemoveMemberComponent(model: Model, private val onOutput: (Output) -> Unit = {}) : RemoveMemberComponent {
     override val model: Value<Model> = MutableValue(model)
+
     override fun onRemoveClicked() = onOutput(Output.Removed)
+
     override fun onCancelClicked() = onOutput(Output.Cancelled)
 }

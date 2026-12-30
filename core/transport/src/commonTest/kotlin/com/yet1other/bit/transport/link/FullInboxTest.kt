@@ -11,6 +11,10 @@ import com.yet1other.bit.transport.radio.BleRadio
 import com.yet1other.bit.transport.radio.RadioDeviceRef
 import com.yet1other.bit.transport.radio.RadioEvent
 import com.yet1other.bit.transport.radio.WriteResult
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel as KChannel
 import kotlinx.coroutines.flow.Flow
@@ -20,10 +24,6 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 
 /** Start, Stop and Drained arrive, in order, when the link manager's inbox takes nothing more. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -37,18 +37,40 @@ class FullInboxTest {
         var advertising = false
         val hungUp = ArrayList<RadioDeviceRef>()
         var onHangUp: () -> Unit = {}
-        override fun startScan() { scanning = true }
-        override fun stopScan() { scanning = false }
-        override fun startAdvertising() { advertising = true }
-        override fun stopAdvertising() { advertising = false }
+
+        override fun startScan() {
+            scanning = true
+        }
+
+        override fun stopScan() {
+            scanning = false
+        }
+
+        override fun startAdvertising() {
+            advertising = true
+        }
+
+        override fun stopAdvertising() {
+            advertising = false
+        }
+
         override fun connect(ref: RadioDeviceRef.Remote) = Unit
+
         override fun disconnect(ref: RadioDeviceRef) {
             hungUp += ref
             onHangUp()
         }
+
         override suspend fun write(ref: RadioDeviceRef, segment: ByteArray) = WriteResult.Sent
 
-        val links = DefaultLinkManager(PeerId(1), this, test.backgroundScope, MonotonicClock { test.currentTime }, RandomBytes { ByteArray(it) { 0x40 } })
+        val links =
+            DefaultLinkManager(
+                PeerId(1),
+                this,
+                test.backgroundScope,
+                MonotonicClock { test.currentTime },
+                RandomBytes { ByteArray(it) { 0x40 } },
+            )
 
         init {
             test.runCurrent()
@@ -58,9 +80,12 @@ class FullInboxTest {
         }
 
         fun link() {
-            val hello = ControlFrame.Hello(1, 1, PeerId(2), ByteArray(ControlFrame.NONCE_SIZE) { 1 }, 0, Segments.MAX_FRAME)
+            val hello =
+                ControlFrame.Hello(1, 1, PeerId(2), ByteArray(ControlFrame.NONCE_SIZE) { 1 }, 0, Segments.MAX_FRAME)
             channel.trySend(RadioEvent.PeripheralReady(SESSION, 182))
-            Segments.split(Channel.Control, ControlFrame.encode(hello), 182, 0).forEach { channel.trySend(RadioEvent.SegmentReceived(SESSION, it)) }
+            Segments.split(Channel.Control, ControlFrame.encode(hello), 182, 0).forEach {
+                channel.trySend(RadioEvent.SegmentReceived(SESSION, it))
+            }
             test.advanceTimeBy(100)
             assertEquals(1, links.links.value.size)
         }

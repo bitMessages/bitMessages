@@ -29,6 +29,12 @@ import com.yet1other.bit.feature.profile.page.verify.VerifyComponent.VerifyResul
 import com.yet1other.bit.feature.profile.page.verify.store.VerifyStoreFactory
 import com.yet1other.bit.feature.verify.ConfirmCodeComponent
 import com.yet1other.bit.feature.verify.PreviewConfirmCodeComponent
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -40,12 +46,6 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class VerifyComponentTest {
@@ -53,14 +53,17 @@ class VerifyComponentTest {
     private val verification = FakeVerification()
     private val sam = MutableStateFlow(person(0x7C41_E0B2_0000_0001, "Sam"))
     private val nino = person(0x1B09_0000_0000_0002, "Nino")
-    private val peers = object : PeerRepository {
-        override fun peer(id: PeerId): Flow<Peer> = sam
-        override fun peers(ids: Set<PeerId>): Flow<Map<PeerId, Peer>> = emptyFlow()
-    }
+    private val peers =
+        object : PeerRepository {
+            override fun peer(id: PeerId): Flow<Peer> = sam
+
+            override fun peers(ids: Set<PeerId>): Flow<Map<PeerId, Peer>> = emptyFlow()
+        }
     private val onScreen = MutableStateFlow(true)
-    private val presence = object : AppPresence {
-        override val onScreen = this@VerifyComponentTest.onScreen
-    }
+    private val presence =
+        object : AppPresence {
+            override val onScreen = this@VerifyComponentTest.onScreen
+        }
     private var lifecycle = LifecycleRegistry()
     private val outputs = mutableListOf<Output>()
 
@@ -95,23 +98,40 @@ class VerifyComponentTest {
         isAssertOnMainThreadEnabled = true
     }
 
-    private fun person(id: Long, name: String) = Peer(
-        PeerId(id), name, Avatar.Shape(index = 3, color = 9),
-        verified = false, favorite = false, blocked = false, lastSeen = null, known = true,
-    )
+    private fun person(id: Long, name: String) =
+        Peer(
+            PeerId(id),
+            name,
+            Avatar.Shape(index = 3, color = 9),
+            verified = false,
+            favorite = false,
+            blocked = false,
+            lastSeen = null,
+            known = true,
+        )
 
     private fun page(state: StateKeeperDispatcher = StateKeeperDispatcher()): VerifyComponent =
-        DefaultVerifyComponentFactory(VerifyStoreFactory(DefaultStoreFactory(), peers, verification, presence), confirm, verification)(
+        DefaultVerifyComponentFactory(
+            VerifyStoreFactory(DefaultStoreFactory(), peers, verification, presence),
+            confirm,
+            verification,
+        )(
             DefaultComponentContext(lifecycle, stateKeeper = state),
             sam.value.id,
-        ) { outputs += it }
+        ) {
+            outputs += it
+        }
 
     private fun scanner(): VerifyComponent = page().also { it.onCameraChanged(CameraAccess.Allowed) }
 
-    private val VerifyComponent.step get() = model.value.step
-    private val VerifyComponent.result get() = (step as? Step.Result)?.result
+    private val VerifyComponent.step
+        get() = model.value.step
 
-    private fun request(id: Long, peer: Peer = sam.value) = VerifyRequest(id, peer, List(8) { "7C41" }, CheckCode(listOf("A7F3", "09C2")))
+    private val VerifyComponent.result
+        get() = (step as? Step.Result)?.result
+
+    private fun request(id: Long, peer: Peer = sam.value) =
+        VerifyRequest(id, peer, List(8) { "7C41" }, CheckCode(listOf("A7F3", "09C2")))
 
     private fun test(block: suspend TestScope.() -> Unit) = runTest(UnconfinedTestDispatcher(), testBody = block)
 
@@ -138,17 +158,18 @@ class VerifyComponentTest {
 
     @Test
     fun everyEndOfAScanHasItsResultAndTryAgainScans() = test {
-        val ends = mapOf(
-            ScanStep.SawDifferentCode(sam.value) to VerifyResult.TheySawDifferentCode,
-            ScanStep.OtherPerson(nino) to VerifyResult.OtherPerson,
-            ScanStep.Failed.NotACode to VerifyResult.NotACode,
-            ScanStep.Failed.Yours to VerifyResult.Yours,
-            ScanStep.Failed.NotNear to VerifyResult.NotNear,
-            ScanStep.Failed.TooOld to VerifyResult.TooOld,
-            ScanStep.Failed.NoAnswer to VerifyResult.NoAnswer,
-            ScanStep.Failed.NotStored to VerifyResult.NotStored,
-            ScanStep.Failed.Blocked to VerifyResult.Blocked,
-        )
+        val ends =
+            mapOf(
+                ScanStep.SawDifferentCode(sam.value) to VerifyResult.TheySawDifferentCode,
+                ScanStep.OtherPerson(nino) to VerifyResult.OtherPerson,
+                ScanStep.Failed.NotACode to VerifyResult.NotACode,
+                ScanStep.Failed.Yours to VerifyResult.Yours,
+                ScanStep.Failed.NotNear to VerifyResult.NotNear,
+                ScanStep.Failed.TooOld to VerifyResult.TooOld,
+                ScanStep.Failed.NoAnswer to VerifyResult.NoAnswer,
+                ScanStep.Failed.NotStored to VerifyResult.NotStored,
+                ScanStep.Failed.Blocked to VerifyResult.Blocked,
+            )
         val page = scanner()
 
         ends.forEach { (end, result) ->
@@ -157,7 +178,10 @@ class VerifyComponentTest {
             verification.steps.emit(end)
 
             assertEquals(result, page.result)
-            assertEquals("Nino".takeIf { result == VerifyResult.OtherPerson }, (page.step as Step.Result).other?.nickname)
+            assertEquals(
+                "Nino".takeIf { result == VerifyResult.OtherPerson },
+                (page.step as Step.Result).other?.nickname,
+            )
             assertEquals(result == VerifyResult.OtherPerson, (page.step as Step.Result).withCodes)
             assertEquals("Sam", page.model.value.peer.name.nickname)
             if (result != VerifyResult.Blocked) {

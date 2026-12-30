@@ -14,8 +14,8 @@ import kotlinx.io.Buffer
 import kotlinx.io.readByteArray
 
 /**
- * GATT segments of architecture §5.2. Segment header: `F L C C C C C C` (first, last, 6-bit sequence that
- * wraps). A first segment then carries `channel(1) length(2)`. Frames of one direction are never interleaved.
+ * GATT segments of architecture §5.2. Segment header: `F L C C C C C C` (first, last, 6-bit sequence that wraps). A
+ * first segment then carries `channel(1) length(2)`. Frames of one direction are never interleaved.
  */
 object Segments {
     const val MAX_FRAME = 2_048
@@ -28,12 +28,13 @@ object Segments {
     const val MIN_SEGMENT = 20
 
     /**
-     * Whether [segment] starts a LINK_HELLO frame: its channel (byte 1) is Control and the frame's first byte
-     * (byte 4) is the hello code. Null for a segment that starts no frame (a continuation). ADR-031, B2.
+     * Whether [segment] starts a LINK_HELLO frame: its channel (byte 1) is Control and the frame's first byte (byte 4)
+     * is the hello code. Null for a segment that starts no frame (a continuation). ADR-031, B2.
      */
     fun startsHello(segment: ByteArray): Boolean? {
         if (segment.isEmpty() || segment[0].toInt() and FIRST == 0) return null
-        return segment.size > FIRST_HEADER && segment[1].toInt() == Channel.Control.code &&
+        return segment.size > FIRST_HEADER &&
+            segment[1].toInt() == Channel.Control.code &&
             segment[FIRST_HEADER].toInt() == ControlFrame.HELLO_CODE
     }
 
@@ -45,22 +46,28 @@ object Segments {
         var offset = 0
         var seq = firstSeq
         val firstData = minOf(frame.size, maxSegment - FIRST_HEADER)
-        out += Buffer().apply {
-            val last = firstData == frame.size
-            writeByte((FIRST or (if (last) LAST else 0) or (seq and SEQ_MASK)).toByte())
-            writeByte(channel.code.toByte())
-            writeShort(frame.size.toShort())
-            write(frame, 0, firstData)
-        }.readByteArray()
+        out +=
+            Buffer()
+                .apply {
+                    val last = firstData == frame.size
+                    writeByte((FIRST or (if (last) LAST else 0) or (seq and SEQ_MASK)).toByte())
+                    writeByte(channel.code.toByte())
+                    writeShort(frame.size.toShort())
+                    write(frame, 0, firstData)
+                }
+                .readByteArray()
         offset += firstData
         while (offset < frame.size) {
             seq++
             val size = minOf(frame.size - offset, maxSegment - 1)
             val last = offset + size == frame.size
-            out += Buffer().apply {
-                writeByte(((if (last) LAST else 0) or (seq and SEQ_MASK)).toByte())
-                write(frame, offset, offset + size)
-            }.readByteArray()
+            out +=
+                Buffer()
+                    .apply {
+                        writeByte(((if (last) LAST else 0) or (seq and SEQ_MASK)).toByte())
+                        write(frame, offset, offset + size)
+                    }
+                    .readByteArray()
             offset += size
         }
         return out
@@ -71,8 +78,8 @@ object Segments {
 class Frame(val channel: Channel, val bytes: ByteArray)
 
 /**
- * Inbound segments of one link direction. A sequence gap or a malformed segment drops the frame in
- * progress and waits for the next first segment, so one lost write costs one frame, never the link.
+ * Inbound segments of one link direction. A sequence gap or a malformed segment drops the frame in progress and waits
+ * for the next first segment, so one lost write costs one frame, never the link.
  */
 class SegmentReassembler {
     private var expectedSeq: Int? = null
@@ -124,7 +131,10 @@ class SegmentReassembler {
     }
 }
 
-/** Control frames on channel 0 (architecture §5.2). M1: hello, keepalive, close; M2: ack; M3: announce request; files: credit. */
+/**
+ * Control frames on channel 0 (architecture §5.2). M1: hello, keepalive, close; M2: ack; M3: announce request; files:
+ * credit.
+ */
 sealed interface ControlFrame {
     data class Hello(
         val protoMin: Int,
@@ -138,9 +148,14 @@ sealed interface ControlFrame {
             require(linkNonce.size == NONCE_SIZE) { "link nonce is 16 bytes" }
         }
 
-        override fun equals(other: Any?) = other is Hello && protoMin == other.protoMin &&
-            protoMax == other.protoMax && peerIdHint == other.peerIdHint &&
-            linkNonce.contentEquals(other.linkNonce) && l2capPsm == other.l2capPsm && maxFrame == other.maxFrame
+        override fun equals(other: Any?) =
+            other is Hello &&
+                protoMin == other.protoMin &&
+                protoMax == other.protoMax &&
+                peerIdHint == other.peerIdHint &&
+                linkNonce.contentEquals(other.linkNonce) &&
+                l2capPsm == other.l2capPsm &&
+                maxFrame == other.maxFrame
 
         override fun hashCode() = peerIdHint.hashCode() * 31 + linkNonce.contentHashCode()
     }
@@ -150,8 +165,8 @@ sealed interface ControlFrame {
     data class Close(val reason: CloseReason) : ControlFrame
 
     /**
-     * LINK_ACK (ADR-028): hop ack of mesh packets received on this link, by packet id. [epoch]: the session in
-     * which the recipient opened them; 0 = custody only (a relay).
+     * LINK_ACK (ADR-028): hop ack of mesh packets received on this link, by packet id. [epoch]: the session in which
+     * the recipient opened them; 0 = custody only (a relay).
      */
     data class Ack(val epoch: Int, val packetIds: List<Long>) : ControlFrame {
         init {
@@ -160,8 +175,8 @@ sealed interface ControlFrame {
     }
 
     /**
-     * ANNOUNCE_REQUEST (ADR-033 §7): "send the announce of [peerId]" on this link. Sent when a LIVE_MESSAGE comes
-     * from a sender whose announce we have not accepted; a phone answers for its own `PeerId`.
+     * ANNOUNCE_REQUEST (ADR-033 §7): "send the announce of [peerId]" on this link. Sent when a LIVE_MESSAGE comes from
+     * a sender whose announce we have not accepted; a phone answers for its own `PeerId`.
      */
     data class AnnounceRequest(val peerId: PeerId) : ControlFrame
 
@@ -191,63 +206,68 @@ sealed interface ControlFrame {
         /** The highest total of a LINK_CREDIT. */
         const val MAX_CREDIT = 0xFFFF_FFFFL
 
-        fun encode(frame: ControlFrame): ByteArray = Buffer().apply {
-            when (frame) {
-                is Hello -> {
-                    writeByte(HELLO.toByte())
-                    writeByte(frame.protoMin.toByte())
-                    writeByte(frame.protoMax.toByte())
-                    writeLong(frame.peerIdHint.value)
-                    write(frame.linkNonce)
-                    writeShort(frame.l2capPsm.toShort())
-                    writeShort(frame.maxFrame.toShort())
+        fun encode(frame: ControlFrame): ByteArray =
+            Buffer()
+                .apply {
+                    when (frame) {
+                        is Hello -> {
+                            writeByte(HELLO.toByte())
+                            writeByte(frame.protoMin.toByte())
+                            writeByte(frame.protoMax.toByte())
+                            writeLong(frame.peerIdHint.value)
+                            write(frame.linkNonce)
+                            writeShort(frame.l2capPsm.toShort())
+                            writeShort(frame.maxFrame.toShort())
+                        }
+                        KeepAlive -> writeByte(KEEPALIVE.toByte())
+                        is Close -> {
+                            writeByte(CLOSE.toByte())
+                            writeByte(frame.reason.code.toByte())
+                        }
+                        is Ack -> {
+                            writeByte(ACK.toByte())
+                            writeInt(frame.epoch)
+                            writeByte(frame.packetIds.size.toByte())
+                            frame.packetIds.forEach { writeLong(it) }
+                        }
+                        is AnnounceRequest -> {
+                            writeByte(ANNOUNCE_REQUEST.toByte())
+                            writeLong(frame.peerId.value)
+                        }
+                        is Credit -> {
+                            writeByte(CREDIT.toByte())
+                            writeInt(frame.totalBytes.toInt())
+                        }
+                    }
                 }
-                KeepAlive -> writeByte(KEEPALIVE.toByte())
-                is Close -> {
-                    writeByte(CLOSE.toByte())
-                    writeByte(frame.reason.code.toByte())
-                }
-                is Ack -> {
-                    writeByte(ACK.toByte())
-                    writeInt(frame.epoch)
-                    writeByte(frame.packetIds.size.toByte())
-                    frame.packetIds.forEach { writeLong(it) }
-                }
-                is AnnounceRequest -> {
-                    writeByte(ANNOUNCE_REQUEST.toByte())
-                    writeLong(frame.peerId.value)
-                }
-                is Credit -> {
-                    writeByte(CREDIT.toByte())
-                    writeInt(frame.totalBytes.toInt())
-                }
-            }
-        }.readByteArray()
+                .readByteArray()
 
         /** Unknown codes are malformed. */
-        fun decode(bytes: ByteArray): Decoded<ControlFrame> = decodeTotal(bytes) {
-            when (u8("control code")) {
-                HELLO -> Hello(
-                    protoMin = u8("protoMin"),
-                    protoMax = u8("protoMax"),
-                    peerIdHint = PeerId(s64("peerIdHint")),
-                    linkNonce = bytes(NONCE_SIZE, "linkNonce"),
-                    l2capPsm = u16("l2capPsm"),
-                    maxFrame = u16("maxFrame"),
-                )
-                KEEPALIVE -> KeepAlive
-                CREDIT -> Credit(s32("bulkBytes").toLong() and MAX_CREDIT)
-                CLOSE -> Close(CloseReason.of(u8("reason")))
-                ACK -> {
-                    val epoch = s32("epoch")
-                    val count = u8("ack count")
-                    if (count !in 1..MAX_ACK_IDS) malformed("ack count")
-                    Ack(epoch, List(count) { s64("packetId") })
+        fun decode(bytes: ByteArray): Decoded<ControlFrame> =
+            decodeTotal(bytes) {
+                when (u8("control code")) {
+                    HELLO ->
+                        Hello(
+                            protoMin = u8("protoMin"),
+                            protoMax = u8("protoMax"),
+                            peerIdHint = PeerId(s64("peerIdHint")),
+                            linkNonce = bytes(NONCE_SIZE, "linkNonce"),
+                            l2capPsm = u16("l2capPsm"),
+                            maxFrame = u16("maxFrame"),
+                        )
+                    KEEPALIVE -> KeepAlive
+                    CREDIT -> Credit(s32("bulkBytes").toLong() and MAX_CREDIT)
+                    CLOSE -> Close(CloseReason.of(u8("reason")))
+                    ACK -> {
+                        val epoch = s32("epoch")
+                        val count = u8("ack count")
+                        if (count !in 1..MAX_ACK_IDS) malformed("ack count")
+                        Ack(epoch, List(count) { s64("packetId") })
+                    }
+                    ANNOUNCE_REQUEST -> AnnounceRequest(PeerId(s64("peerId")))
+                    else -> malformed("control code")
                 }
-                ANNOUNCE_REQUEST -> AnnounceRequest(PeerId(s64("peerId")))
-                else -> malformed("control code")
             }
-        }
     }
 }
 
@@ -256,8 +276,7 @@ enum class CloseReason(val code: Int) {
     Duplicate(1),
     Busy(2),
     Version(3),
-    Shutdown(4),
-    ;
+    Shutdown(4);
 
     companion object {
         fun of(code: Int): CloseReason = entries.firstOrNull { it.code == code } ?: Other

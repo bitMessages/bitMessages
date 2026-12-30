@@ -20,34 +20,42 @@ data class FragmentPayload(
     val originalType: PacketType,
     val bytes: ByteArray,
 ) {
-    fun encode(): ByteArray = Buffer().apply {
-        writeLong(fragmentId)
-        writeShort(index.toShort())
-        writeShort(count.toShort())
-        writeByte(originalType.code.toByte())
-        write(bytes)
-    }.readByteArray()
+    fun encode(): ByteArray =
+        Buffer()
+            .apply {
+                writeLong(fragmentId)
+                writeShort(index.toShort())
+                writeShort(count.toShort())
+                writeByte(originalType.code.toByte())
+                write(bytes)
+            }
+            .readByteArray()
 
     override fun equals(other: Any?): Boolean =
-        other is FragmentPayload && fragmentId == other.fragmentId && index == other.index &&
-            count == other.count && originalType == other.originalType && bytes.contentEquals(other.bytes)
+        other is FragmentPayload &&
+            fragmentId == other.fragmentId &&
+            index == other.index &&
+            count == other.count &&
+            originalType == other.originalType &&
+            bytes.contentEquals(other.bytes)
 
     override fun hashCode(): Int = (fragmentId.hashCode() * 31 + index) * 31 + bytes.contentHashCode()
 
     companion object {
         const val HEADER = 13
 
-        fun decode(payload: ByteArray): Decoded<FragmentPayload> = decodeTotal(payload) {
-            val id = s64("fragmentId")
-            val index = u16("index")
-            val count = u16("count")
-            val type = PacketType(u8("origType"))
-            if (count !in 2..Fragments.MAX_COUNT || index >= count) malformed("fragment index/count")
-            if (type == PacketType.Fragment) malformed("nested fragment")
-            val data = rest()
-            if (data.isEmpty() || data.size > Fragments.MAX_DATA) malformed("fragment data size")
-            FragmentPayload(id, index, count, type, data)
-        }
+        fun decode(payload: ByteArray): Decoded<FragmentPayload> =
+            decodeTotal(payload) {
+                val id = s64("fragmentId")
+                val index = u16("index")
+                val count = u16("count")
+                val type = PacketType(u8("origType"))
+                if (count !in 2..Fragments.MAX_COUNT || index >= count) malformed("fragment index/count")
+                if (type == PacketType.Fragment) malformed("nested fragment")
+                val data = rest()
+                if (data.isEmpty() || data.size > Fragments.MAX_DATA) malformed("fragment data size")
+                FragmentPayload(id, index, count, type, data)
+            }
     }
 }
 
@@ -59,15 +67,16 @@ object Fragments {
     const val MAX_COUNT = (MAX_MESSAGE + MAX_DATA - 1) / MAX_DATA
 
     /**
-     * From this many fragments on a packet is large: it goes behind small ones on every link. The longest text (4 096 B) has
-     * 5 fragments, a full part of a voice note 9.
+     * From this many fragments on a packet is large: it goes behind small ones on every link. The longest text (4 096
+     * B) has 5 fragments, a full part of a voice note 9.
      */
     const val LARGE_COUNT = 6
 
     fun isLarge(fragments: Int): Boolean = fragments >= LARGE_COUNT
 
     /** The same for a relay, from the FRAGMENT [payload] of another phone. */
-    fun isPartOfLarge(payload: ByteArray): Boolean = (FragmentPayload.decode(payload) as? Decoded.Ok)?.value?.count?.let(::isLarge) ?: false
+    fun isPartOfLarge(payload: ByteArray): Boolean =
+        (FragmentPayload.decode(payload) as? Decoded.Ok)?.value?.count?.let(::isLarge) ?: false
 
     /** Whether [payload] of a packet with [recipient] fits one packet without fragments. */
     fun fitsOnePacket(payloadSize: Int, directed: Boolean): Boolean =
@@ -78,7 +87,9 @@ object Fragments {
         require(payload.size <= MAX_MESSAGE) { "message over 64 KiB" }
         val chunks = payload.toList().chunked(MAX_DATA).map { it.toByteArray() }
         require(chunks.size >= 2) { "one packet is enough" }
-        return chunks.mapIndexed { index, chunk -> FragmentPayload(fragmentId, index, chunks.size, originalType, chunk) }
+        return chunks.mapIndexed { index, chunk ->
+            FragmentPayload(fragmentId, index, chunks.size, originalType, chunk)
+        }
     }
 }
 
@@ -96,9 +107,9 @@ data class Reassembled(
 )
 
 /**
- * Receiver-side reassembly (§5.6): at most [perSender] assemblies per sender and [total] in all, each
- * dropped [timeoutMs] after its first fragment, at most 64 KiB. When full, the oldest assembly goes first.
- * Time is an input ([nowMs]). Not thread-safe: one owner uses it.
+ * Receiver-side reassembly (§5.6): at most [perSender] assemblies per sender and [total] in all, each dropped
+ * [timeoutMs] after its first fragment, at most 64 KiB. When full, the oldest assembly goes first. Time is an input
+ * ([nowMs]). Not thread-safe: one owner uses it.
  */
 class FragmentAssembler(
     private val perSender: Int = 16,
@@ -107,6 +118,7 @@ class FragmentAssembler(
 ) {
     private class Key(val sender: PeerId, val fragmentId: Long) {
         override fun equals(other: Any?) = other is Key && sender == other.sender && fragmentId == other.fragmentId
+
         override fun hashCode() = sender.hashCode() * 31 + fragmentId.hashCode()
     }
 
@@ -130,17 +142,27 @@ class FragmentAssembler(
     var timeouts: Long = 0
         private set
 
-    val size: Int get() = assemblies.size
+    val size: Int
+        get() = assemblies.size
 
     /** Adds one fragment; returns the whole packet once its last fragment arrived, else null. */
     fun add(packet: MeshPacket, fragment: FragmentPayload, nowMs: Long): Reassembled? {
         expire(nowMs)
         val key = Key(packet.sender, fragment.fragmentId)
-        val assembly = assemblies[key] ?: run {
-            makeRoom(packet.sender)
-            Assembly(fragment.count, fragment.originalType, packet.recipient, packet.hops, packet.timestampMs, nowMs)
-                .also { assemblies[key] = it }
-        }
+        val assembly =
+            assemblies[key]
+                ?: run {
+                    makeRoom(packet.sender)
+                    Assembly(
+                            fragment.count,
+                            fragment.originalType,
+                            packet.recipient,
+                            packet.hops,
+                            packet.timestampMs,
+                            nowMs,
+                        )
+                        .also { assemblies[key] = it }
+                }
         if (assembly.count != fragment.count || assembly.type != fragment.originalType) {
             assemblies.remove(key) // inconsistent fragments: drop the whole assembly
             return null

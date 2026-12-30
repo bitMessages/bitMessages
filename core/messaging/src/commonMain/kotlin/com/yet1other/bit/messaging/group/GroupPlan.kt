@@ -34,6 +34,7 @@ internal sealed interface GroupJob {
 
     /** Write the chains of the others. */
     data object Store : GroupJob
+
     data object Sweep : GroupJob
 }
 
@@ -45,38 +46,51 @@ internal sealed interface PlanEvent {
 
     /** At [atMs], whatever was planned. */
     data class At(val job: GroupJob, val atMs: Long) : PlanEvent
+
     data class Fired(val nowMs: Long) : PlanEvent
+
     data class Gone(val chatId: Long) : PlanEvent
+
     data object Clear : PlanEvent
 }
 
 internal sealed interface PlanEffect {
     data class Run(val job: GroupJob) : PlanEffect
+
     data class Wake(val atMs: Long) : PlanEffect
+
     data object NoWake : PlanEffect
 }
 
 /** One timer for all of them, so that a timer event lost anywhere is one that the next wish makes up for. */
 internal object GroupPlanReducer : Reducer<GroupPlan, PlanEvent, PlanEffect> {
-    override fun reduce(state: GroupPlan, event: PlanEvent): Next<GroupPlan, PlanEffect> = when (event) {
-        is PlanEvent.Soon -> state.next(state.due + (event.job to minOf(event.atMs, state.due[event.job] ?: Long.MAX_VALUE)))
-        is PlanEvent.At -> state.next(state.due + (event.job to event.atMs))
-        is PlanEvent.Gone -> state.next(state.due.filterKeys { (it as? GroupJob.OfGroup)?.chatId != event.chatId })
-        PlanEvent.Clear -> state.next(emptyMap())
-        is PlanEvent.Fired -> {
-            val (now, later) = state.due.entries.partition { it.value <= event.nowMs }
-            // The timer is over: what is left needs a new one, also at the same time as before.
-            state.copy(wakeAtMs = null).next(later.associate { it.toPair() }, now.sortedBy { it.value }.map { PlanEffect.Run(it.key) })
+    override fun reduce(state: GroupPlan, event: PlanEvent): Next<GroupPlan, PlanEffect> =
+        when (event) {
+            is PlanEvent.Soon ->
+                state.next(state.due + (event.job to minOf(event.atMs, state.due[event.job] ?: Long.MAX_VALUE)))
+            is PlanEvent.At -> state.next(state.due + (event.job to event.atMs))
+            is PlanEvent.Gone -> state.next(state.due.filterKeys { (it as? GroupJob.OfGroup)?.chatId != event.chatId })
+            PlanEvent.Clear -> state.next(emptyMap())
+            is PlanEvent.Fired -> {
+                val (now, later) = state.due.entries.partition { it.value <= event.nowMs }
+                // The timer is over: what is left needs a new one, also at the same time as before.
+                state
+                    .copy(wakeAtMs = null)
+                    .next(later.associate { it.toPair() }, now.sortedBy { it.value }.map { PlanEffect.Run(it.key) })
+            }
         }
-    }
 
-    private fun GroupPlan.next(due: Map<GroupJob, Long>, effects: List<PlanEffect> = emptyList()): Next<GroupPlan, PlanEffect> {
+    private fun GroupPlan.next(
+        due: Map<GroupJob, Long>,
+        effects: List<PlanEffect> = emptyList(),
+    ): Next<GroupPlan, PlanEffect> {
         val wake = due.values.minOrNull()
-        val timer = when (wake) {
-            wakeAtMs -> null
-            null -> PlanEffect.NoWake
-            else -> PlanEffect.Wake(wake)
-        }
+        val timer =
+            when (wake) {
+                wakeAtMs -> null
+                null -> PlanEffect.NoWake
+                else -> PlanEffect.Wake(wake)
+            }
         return Next(GroupPlan(due, wake), effects + listOfNotNull(timer))
     }
 }

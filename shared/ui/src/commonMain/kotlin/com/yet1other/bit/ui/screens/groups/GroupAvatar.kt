@@ -8,7 +8,10 @@ import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.peer.avatarInitial
 import com.yet1other.bit.ui.common.PeerAvatar
 
-/** A group (ADR-061), drawn as a person; a letter is the first of its [name]. [avatar] is null only until the group is read. */
+/**
+ * A group (ADR-061), drawn as a person; a letter is the first of its [name]. [avatar] is null only until the group is
+ * read.
+ */
 @Composable
 internal fun GroupAvatar(
     name: String,

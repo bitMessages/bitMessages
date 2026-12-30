@@ -27,18 +27,20 @@ import com.yet1other.bit.feature.chat.PreviewChatComponent.State
 import com.yet1other.bit.feature.chat.voice.PreviewVoiceRecorderComponent
 import com.yet1other.bit.feature.chat.voice.VoiceRecorderComponent
 import com.yet1other.bit.resources.*
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertIs
-import kotlin.test.assertNull
 
-/** ADR-044: one screen for every kind of chat; what it offers follows the capabilities, what it says follows the kind. */
+/**
+ * ADR-044: one screen for every kind of chat; what it offers follows the capabilities, what it says follows the kind.
+ */
 @OptIn(ExperimentalTestApi::class)
 class ChatKindsTest {
 
@@ -121,9 +123,10 @@ class ChatKindsTest {
     }
 
     private fun ComposeUiTest.showNotice(state: State, notice: ChatComponent.Notice) {
-        val chat = object : ChatComponent by PreviewChatComponent(state) {
-            override val notices: Flow<ChatComponent.Notice> = flowOf(notice)
-        }
+        val chat =
+            object : ChatComponent by PreviewChatComponent(state) {
+                override val notices: Flow<ChatComponent.Notice> = flowOf(notice)
+            }
         // Stopped, so the snackbar does not leave before the check.
         mainClock.autoAdvance = false
         setContent { AppTheme(darkTheme = false) { ChatContent(chat) } }
@@ -137,17 +140,22 @@ class ChatKindsTest {
     }
 
     @Test
-    fun theSendButtonsOfAPrivateChatSend() =
-        runComposeUiTest {
-            sendButtons(State.Normal, Res.string.chat_send_message, Res.string.chat_rec_send, Res.string.chat_rec_review)
-        }
+    fun theSendButtonsOfAPrivateChatSend() = runComposeUiTest {
+        sendButtons(State.Normal, Res.string.chat_send_message, Res.string.chat_rec_send, Res.string.chat_rec_review)
+    }
 
-    private fun ComposeUiTest.sendButtons(state: State, text: StringResource, voice: StringResource, review: StringResource) {
+    private fun ComposeUiTest.sendButtons(
+        state: State,
+        text: StringResource,
+        voice: StringResource,
+        review: StringResource,
+    ) {
         val chat = PreviewChatComponent(state)
         val recorder = MutableValue<ChildSlot<*, VoiceRecorderComponent>>(ChildSlot<Unit, VoiceRecorderComponent>())
-        val shown = object : ChatComponent by chat {
-            override val recorderSlot: Value<ChildSlot<*, VoiceRecorderComponent>> = recorder
-        }
+        val shown =
+            object : ChatComponent by chat {
+                override val recorderSlot: Value<ChildSlot<*, VoiceRecorderComponent>> = recorder
+            }
         chat.onTextChanged("Gate code", edited = null)
         setContent { AppTheme(darkTheme = false, reduceMotion = true) { ChatContent(shown) } }
         waitForIdle()
@@ -167,11 +175,17 @@ class ChatKindsTest {
         offers(more = false, attach = false, mic = false)
         described(words(Res.string.chat_encrypted), 0)
         // The first line of the history; the list opens at the newest message.
-        onNode(hasScrollToIndexAction()).performScrollToNode(hasContentDescription(words(Res.string.live_banner_public)))
-        onNodeWithText(runBlocking { getPluralString(Res.plurals.live_in_area, 12, 12) }, useUnmergedTree = true).assertExists()
+        onNode(hasScrollToIndexAction())
+            .performScrollToNode(hasContentDescription(words(Res.string.live_banner_public)))
+        onNodeWithText(runBlocking { getPluralString(Res.plurals.live_in_area, 12, 12) }, useUnmergedTree = true)
+            .assertExists()
         described(words(Res.string.live_composer_placeholder), 1)
         onNodeWithContentDescription(words(Res.string.live_send)).assertIsNotEnabled()
-        for (tick in listOf(Res.string.status_sent, Res.string.status_delivered, Res.string.chat_status_read)) described(words(tick) + ".", 0)
+        for (tick in
+            listOf(Res.string.status_sent, Res.string.status_delivered, Res.string.chat_status_read)) described(
+            words(tick) + ".",
+            0,
+        )
     }
 
     @Test
@@ -186,9 +200,11 @@ class ChatKindsTest {
         val chat = show(State.Live)
 
         // One line per run: the second bubble of the first Alex has none.
-        val first = onNodeWithContentDescription(words(Res.string.live_nickname_fingerprint, "\u2068Alex\u2069", "371C"))
+        val first =
+            onNodeWithContentDescription(words(Res.string.live_nickname_fingerprint, "\u2068Alex\u2069", "371C"))
         first.assertExists()
-        onNodeWithContentDescription(words(Res.string.live_nickname_fingerprint, "\u2068Alex\u2069", "50E0")).assertExists()
+        onNodeWithContentDescription(words(Res.string.live_nickname_fingerprint, "\u2068Alex\u2069", "50E0"))
+            .assertExists()
         onNodeWithContentDescription(words(Res.string.peer_name, "19D3")).assertExists()
 
         first.performClick()
@@ -223,7 +239,10 @@ class ChatKindsTest {
         waitForIdle()
 
         assertEquals("", chat.model.value.composer.text)
-        onNode(hasContentDescription("I wait until 15:00", substring = true) and hasContentDescription(words(Res.string.live_not_sent), substring = true))
+        onNode(
+                hasContentDescription("I wait until 15:00", substring = true) and
+                    hasContentDescription(words(Res.string.live_not_sent), substring = true),
+            )
             .assertExists()
     }
 
@@ -244,7 +263,11 @@ class ChatKindsTest {
         val again = words(Res.string.chat_send_again_label, "Is anyone at the gate?")
 
         onAllNodesWithText(words(Res.string.status_sent), substring = true, useUnmergedTree = true).assertCountEquals(0)
-        val row = onNode(hasContentDescription("Is anyone at the gate?", substring = true) and hasContentDescription(words(Res.string.live_not_sent), substring = true))
+        val row =
+            onNode(
+                hasContentDescription("Is anyone at the gate?", substring = true) and
+                    hasContentDescription(words(Res.string.live_not_sent), substring = true),
+            )
         row.assertExists()
         row.performClick()
         waitForIdle()

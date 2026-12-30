@@ -16,11 +16,9 @@ import dev.zacsweers.metro.Provides
 @ContributesTo(AppScope::class)
 @BindingContainer
 object NativeMediaBindings {
-    @Provides
-    internal fun providePictureReader(): PictureReader = NativePictureReader()
+    @Provides internal fun providePictureReader(): PictureReader = NativePictureReader()
 
-    @Provides
-    internal fun provideFileDisk(): FileDisk = NativeFileDisk()
+    @Provides internal fun provideFileDisk(): FileDisk = NativeFileDisk()
 
     @Provides
     internal fun provideFreeSpace(dispatchers: AppDispatchers): FreeSpace = FreeSpace(dispatchers.io, ::appBytesFree)

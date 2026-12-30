@@ -10,8 +10,8 @@ import com.yet1other.bit.feature.tab.settings.ChatTitle
 import kotlinx.coroutines.flow.Flow
 
 /**
- * Storage (Storage7 board, ADR-063): what takes space on this phone, the kinds to clear and the largest chats. Only what nobody needs any more
- * can go, and the messages stay. Clear asks first.
+ * Storage (Storage7 board, ADR-063): what takes space on this phone, the kinds to clear and the largest chats. Only
+ * what nobody needs any more can go, and the messages stay. Clear asks first.
  */
 interface StorageComponent {
     val model: Value<Model>
@@ -38,7 +38,9 @@ interface StorageComponent {
     /** [usage]: null until it is read. [unreadable]: the phone could not say. */
     data class Model(val usage: Usage?, val unreadable: Boolean, val clearing: Boolean)
 
-    /** [other]: texts and keys. [free]: null when the phone does not say. [low]: nothing new comes until more is free. */
+    /**
+     * [other]: texts and keys. [free]: null when the phone does not say. [low]: nothing new comes until more is free.
+     */
     data class Usage(
         val total: Long,
         val free: Long?,
@@ -51,18 +53,28 @@ interface StorageComponent {
         val chats: List<LargeChat>,
     ) {
         /** There is something to tick. */
-        val canClear: Boolean get() = kinds.any { it.clearable > 0 }
+        val canClear: Boolean
+            get() = kinds.any { it.clearable > 0 }
     }
 
     /** [clearable] of [bytes] can go now; a kind with nothing that can has no tick. */
     data class Kind(val kind: StoredKind, val bytes: Long, val clearable: Long, val ticked: Boolean)
 
-    data class LargeChat(val chat: ChatId, val title: ChatTitle, val avatar: Avatar?, val bytes: Long, val photos: Int, val voice: Int, val files: Int)
+    data class LargeChat(
+        val chat: ChatId,
+        val title: ChatTitle,
+        val avatar: Avatar?,
+        val bytes: Long,
+        val photos: Int,
+        val voice: Int,
+        val files: Int,
+    )
 
     sealed interface Dialog {
         /** "Clear 41.4 MB?" */
         data class Clear(val bytes: Long, val kinds: Set<StoredKind>) : Dialog {
-            val savedToo: Boolean get() = StoredKind.Saved in kinds
+            val savedToo: Boolean
+                get() = StoredKind.Saved in kinds
         }
     }
 

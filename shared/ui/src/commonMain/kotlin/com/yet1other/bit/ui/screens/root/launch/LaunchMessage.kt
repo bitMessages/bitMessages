@@ -33,7 +33,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.yet1other.bit.resources.AppTokens
 
-/** A launch without the app: [icon] in a circle of the [container] color, why, and what can be done, centred. Scrolls under large text. */
+/**
+ * A launch without the app: [icon] in a circle of the [container] color, why, and what can be done, centred. Scrolls
+ * under large text.
+ */
 @Composable
 internal fun LaunchMessage(
     icon: Painter,
@@ -49,11 +52,11 @@ internal fun LaunchMessage(
         color = colors.surface,
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .windowInsetsPadding(WindowInsets.safeDrawing)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = AppTokens.Spacing.space400, vertical = AppTokens.Spacing.space200),
+            modifier =
+                Modifier.fillMaxSize()
+                    .windowInsetsPadding(WindowInsets.safeDrawing)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = AppTokens.Spacing.space400, vertical = AppTokens.Spacing.space200),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(AppTokens.Spacing.space200, Alignment.CenterVertically),
         ) {

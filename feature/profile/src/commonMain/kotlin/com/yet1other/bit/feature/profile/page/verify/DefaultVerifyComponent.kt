@@ -38,14 +38,21 @@ internal class DefaultVerifyComponent(
 
     override val model: Value<VerifyComponent.Model> = store.asValue().map { it.toModel() }
 
-    override val notSaved: Flow<Unit> = store.labels.map { label ->
-        when (label) {
-            VerifyStore.Label.NotSaved -> Unit
+    override val notSaved: Flow<Unit> =
+        store.labels.map { label ->
+            when (label) {
+                VerifyStore.Label.NotSaved -> Unit
+            }
         }
-    }
 
     override val dialogSlot: Value<ChildSlot<*, Dialog>> =
-        confirmCodeSlot(key = "dialog", verification, confirmCode, dialog = Dialog::ConfirmCode, onAnswered = ::onAnswered)
+        confirmCodeSlot(
+            key = "dialog",
+            verification,
+            confirmCode,
+            dialog = Dialog::ConfirmCode,
+            onAnswered = ::onAnswered,
+        )
 
     init {
         lifecycle.subscribe(
@@ -54,23 +61,27 @@ internal class DefaultVerifyComponent(
         )
     }
 
-    private fun onAnswered(answer: ConfirmCodeComponent.Output.Answered) = store.accept(
-        when (answer) {
-            is ConfirmCodeComponent.Output.Matched -> VerifyStore.Intent.Answered(VerifyResult.VerifiedEachOther, answer.peer)
-            is ConfirmCodeComponent.Output.Different ->
-                VerifyStore.Intent.Answered(VerifyResult.CodesDifferent, answer.peer, markStays = answer.markStays)
-            is ConfirmCodeComponent.Output.TooLate -> VerifyStore.Intent.Answered(VerifyResult.AnswerTooLate, answer.peer)
-        },
-    )
+    private fun onAnswered(answer: ConfirmCodeComponent.Output.Answered) =
+        store.accept(
+            when (answer) {
+                is ConfirmCodeComponent.Output.Matched ->
+                    VerifyStore.Intent.Answered(VerifyResult.VerifiedEachOther, answer.peer)
+                is ConfirmCodeComponent.Output.Different ->
+                    VerifyStore.Intent.Answered(VerifyResult.CodesDifferent, answer.peer, markStays = answer.markStays)
+                is ConfirmCodeComponent.Output.TooLate ->
+                    VerifyStore.Intent.Answered(VerifyResult.AnswerTooLate, answer.peer)
+            },
+        )
 
     override fun onCloseClicked() = onOutput(Output.Closed)
 
-    override fun onMethodSelected(method: Method) = store.accept(
-        when (method) {
-            Method.ScanCode -> VerifyStore.Intent.Scan
-            Method.MyCode -> VerifyStore.Intent.ShowMyCode
-        },
-    )
+    override fun onMethodSelected(method: Method) =
+        store.accept(
+            when (method) {
+                Method.ScanCode -> VerifyStore.Intent.Scan
+                Method.MyCode -> VerifyStore.Intent.ShowMyCode
+            },
+        )
 
     override fun onCompareClicked() = store.accept(VerifyStore.Intent.Compare)
 
@@ -89,7 +100,8 @@ internal class DefaultVerifyComponent(
             VerifyAction.TheyDoNotMatch -> store.accept(VerifyStore.Intent.NumbersDiffer)
             VerifyAction.TryAgain -> store.accept(VerifyStore.Intent.Scan)
             VerifyAction.ShowMyCodeAgain -> store.accept(VerifyStore.Intent.ShowMyCode)
-            VerifyAction.Cancel, VerifyAction.Done -> onOutput(Output.Closed)
+            VerifyAction.Cancel,
+            VerifyAction.Done -> onOutput(Output.Closed)
             VerifyAction.MessagePeer -> onOutput(Output.OpenChat)
             VerifyAction.BlockPeer -> {
                 val about = (store.state.step as? VerifyStore.Step.Result)?.about

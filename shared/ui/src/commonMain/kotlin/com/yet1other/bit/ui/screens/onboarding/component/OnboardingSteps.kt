@@ -70,11 +70,16 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * A step's hero (Onboarding.dc.html): a 64 dp circle with a 32 dp icon (primary-container, or error-container
- * when the step blocks), the headline-medium title and the body-large text.
+ * A step's hero (Onboarding.dc.html): a 64 dp circle with a 32 dp icon (primary-container, or error-container when the
+ * step blocks), the headline-medium title and the body-large text.
  */
 @Composable
-internal fun OnboardingHero(icon: DrawableResource, title: StringResource, body: StringResource, error: Boolean = false) {
+internal fun OnboardingHero(
+    icon: DrawableResource,
+    title: StringResource,
+    body: StringResource,
+    error: Boolean = false,
+) {
     val colors = MaterialTheme.colorScheme
     Surface(
         modifier = Modifier.size(64.dp),
@@ -158,10 +163,7 @@ internal fun PermissionsStep() {
 private fun PermissionItem(icon: DrawableResource, name: String, need: String, why: String) {
     val label = "$name. $need. $why"
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 8.dp)
-            .clearAndSetSemantics { contentDescription = label },
+        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).clearAndSetSemantics { contentDescription = label },
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.Top,
     ) {
@@ -240,7 +242,7 @@ private fun AvatarRow(model: OnboardingComponent.Model, onAvatarClick: () -> Uni
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             // The button says the same to a screen reader.
-            modifier = Modifier.weight(1f).clearAndSetSemantics { },
+            modifier = Modifier.weight(1f).clearAndSetSemantics {},
         )
     }
 }
@@ -248,7 +250,8 @@ private fun AvatarRow(model: OnboardingComponent.Model, onAvatarClick: () -> Uni
 /** Your QR code: title, where the live code is and the fingerprint (title-medium mono; spelled for screen readers). */
 @Composable
 internal fun ColumnScope.MyQrCodeStep(model: OnboardingComponent.Model) {
-    val spelled = model.fingerprint.split(' ').filter { it.isNotEmpty() }.joinToString(", ") { it.toList().joinToString(" ") }
+    val spelled =
+        model.fingerprint.split(' ').filter { it.isNotEmpty() }.joinToString(", ") { it.toList().joinToString(" ") }
     val fingerprintLabel = stringResource(Res.string.onboarding_fingerprint_label, spelled)
     OnboardingTitle(Res.string.ob_qr_title)
     Text(
@@ -260,9 +263,9 @@ internal fun ColumnScope.MyQrCodeStep(model: OnboardingComponent.Model) {
     FingerprintBlock(
         label = stringResource(Res.string.fingerprint),
         fingerprint = model.fingerprint,
-        modifier = Modifier
-            .align(Alignment.CenterHorizontally)
-            .widthIn(max = 288.dp)
-            .clearAndSetSemantics { contentDescription = fingerprintLabel },
+        modifier =
+            Modifier.align(Alignment.CenterHorizontally).widthIn(max = 288.dp).clearAndSetSemantics {
+                contentDescription = fingerprintLabel
+            },
     )
 }

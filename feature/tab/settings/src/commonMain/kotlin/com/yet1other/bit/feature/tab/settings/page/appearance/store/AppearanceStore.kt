@@ -11,10 +11,15 @@ internal interface AppearanceStore : Store<AppearanceStore.Intent, AppearanceSto
 
     sealed interface Intent {
         data class SelectTheme(val mode: ThemeMode) : Intent
+
         data class SetPureBlack(val on: Boolean) : Intent
+
         data class SetWallpaperColors(val on: Boolean) : Intent
+
         data class SelectPalette(val palette: ColorPalette) : Intent
+
         data class SelectTextSize(val size: MessageTextSize) : Intent
+
         data class SelectBackground(val background: ChatBackground) : Intent
     }
 
@@ -34,6 +39,7 @@ internal interface AppearanceStore : Store<AppearanceStore.Intent, AppearanceSto
 
     sealed interface Msg {
         data class ThemeLoaded(val theme: ThemeMode) : Msg
+
         data class AppearanceLoaded(val appearance: Appearance) : Msg
     }
 }

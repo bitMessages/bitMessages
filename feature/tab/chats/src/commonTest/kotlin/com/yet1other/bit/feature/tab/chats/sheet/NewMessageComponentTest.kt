@@ -19,25 +19,26 @@ import com.yet1other.bit.feature.tab.chats.sheet.newchat.message.NewMessageCompo
 import com.yet1other.bit.feature.tab.chats.sheet.newchat.message.NewMessageComponent.Empty
 import com.yet1other.bit.feature.tab.chats.sheet.newchat.message.NewMessageComponent.Output
 import com.yet1other.bit.feature.tab.chats.sheet.newchat.message.store.NewMessageStoreFactory
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNull
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class NewMessageComponentTest {
 
     private val everybody = MutableStateFlow<List<Person>>(emptyList())
-    private val people = object : PeopleRepository {
-        override val people = everybody
-    }
+    private val people =
+        object : PeopleRepository {
+            override val people = everybody
+        }
     private val bluetooth = MutableValue(Bluetooth.On)
     private val outputs = mutableListOf<Output>()
 
@@ -56,21 +57,48 @@ class NewMessageComponentTest {
     }
 
     private fun step() =
-        DefaultNewMessageComponentFactory(NewMessageStoreFactory(DefaultStoreFactory(), people))(DefaultComponentContext(lifecycle), bluetooth) { outputs += it }
+        DefaultNewMessageComponentFactory(NewMessageStoreFactory(DefaultStoreFactory(), people))(
+            DefaultComponentContext(lifecycle),
+            bluetooth,
+        ) {
+            outputs += it
+        }
 
-    private fun person(code: Long, name: String, verified: Boolean = true, near: Boolean = false, blocked: Boolean = false) = Person(
-        Peer(PeerId(code shl 48), name, Avatar.Letter(0), verified, favorite = false, blocked, lastSeen = null, known = true),
-        ChatId(code), near,
-    )
+    private fun person(
+        code: Long,
+        name: String,
+        verified: Boolean = true,
+        near: Boolean = false,
+        blocked: Boolean = false,
+    ) =
+        Person(
+            Peer(
+                PeerId(code shl 48),
+                name,
+                Avatar.Letter(0),
+                verified,
+                favorite = false,
+                blocked,
+                lastSeen = null,
+                known = true,
+            ),
+            ChatId(code),
+            near,
+        )
 
-    private fun NewMessageComponent.names() = model.value.run { verified.map { it.name.nickname } to inArea.map { it.name.nickname } }
+    private fun NewMessageComponent.names() =
+        model.value.run { verified.map { it.name.nickname } to inArea.map { it.name.nickname } }
 
     @Test
     fun verifiedPeopleThenTheAreaAndNobodyWhoIsBlocked() {
-        everybody.value = listOf(
-            person(1, "Zura", near = true), person(2, "Ana"), person(3, "Nino", verified = false, near = true),
-            person(4, "Far", verified = false), person(5, "Bad", near = true, blocked = true),
-        )
+        everybody.value =
+            listOf(
+                person(1, "Zura", near = true),
+                person(2, "Ana"),
+                person(3, "Nino", verified = false, near = true),
+                person(4, "Far", verified = false),
+                person(5, "Bad", near = true, blocked = true),
+            )
         val step = step()
         assertEquals(listOf<String?>("Zura", "Ana") to listOf<String?>("Nino"), step.names())
         assertNull(step.model.value.empty)

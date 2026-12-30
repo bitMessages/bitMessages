@@ -4,15 +4,15 @@ import com.yet1other.bit.common.bytes.Decoded
 import com.yet1other.bit.mesh.wire.Tlv
 
 /**
- * What a peer's app understands beyond M2 (ADR draft 2026-12-11, chat extensions): the value of the handshake
- * payload's CAPABILITIES TLV (0x04), itself a TLV. Field 0x01 chatFeatures is one byte: [REACTIONS], [DELETE],
- * [TYPING], [READ] and [VOICE]; bit 4 (0x10) is held for live talk (ADR-047). Field 0x02 moreFeatures (ADR-048) has 1..8 bytes,
- * bit 0 the lowest bit of the first byte: [EDIT], [PHOTO] and [FILE]; a short field has zeros for the bits it leaves out. An M2 build sends no
- * CAPABILITIES and ignores ours, so it reads as [NONE]: nothing new is
- * sent to it. Unknown optional fields are skipped and unknown bits ignored, so later builds can add more.
+ * What a peer's app understands beyond M2 (ADR draft 2026-12-11, chat extensions): the value of the handshake payload's
+ * CAPABILITIES TLV (0x04), itself a TLV. Field 0x01 chatFeatures is one byte: [REACTIONS], [DELETE], [TYPING], [READ]
+ * and [VOICE]; bit 4 (0x10) is held for live talk (ADR-047). Field 0x02 moreFeatures (ADR-048) has 1..8 bytes, bit 0
+ * the lowest bit of the first byte: [EDIT], [PHOTO] and [FILE]; a short field has zeros for the bits it leaves out. An
+ * M2 build sends no CAPABILITIES and ignores ours, so it reads as [NONE]: nothing new is sent to it. Unknown optional
+ * fields are skipped and unknown bits ignored, so later builds can add more.
  *
- * [features] holds both fields, so that one constant names a feature of either: bits 0..7 are chatFeatures, bit 8 is bit 0 of
- * moreFeatures. There is room for 24 of its bits; those after them are not known to this build.
+ * [features] holds both fields, so that one constant names a feature of either: bits 0..7 are chatFeatures, bit 8 is
+ * bit 0 of moreFeatures. There is room for 24 of its bits; those after them are not known to this build.
  */
 data class PeerCapabilities(val features: Int) {
 
@@ -21,7 +21,8 @@ data class PeerCapabilities(val features: Int) {
     /** moreFeatures only when it has a bit, in the fewest bytes. */
     fun encode(): ByteArray {
         val fields = Tlv.Writer().put(CHAT_FEATURES, byteArrayOf(features.toByte()))
-        val more = generateSequence(features ushr MORE_SHIFT) { it ushr 8 }.takeWhile { it != 0 }.map { it.toByte() }.toList()
+        val more =
+            generateSequence(features ushr MORE_SHIFT) { it ushr 8 }.takeWhile { it != 0 }.map { it.toByte() }.toList()
         if (more.isNotEmpty()) fields.put(MORE_FEATURES, more.toByteArray())
         return fields.toByteArray()
     }
@@ -54,7 +55,8 @@ data class PeerCapabilities(val features: Int) {
         val NONE = PeerCapabilities(0)
 
         /** What this build sends: only the features it can handle end to end. */
-        val SUPPORTED = PeerCapabilities(REACTIONS or DELETE or TYPING or READ or VOICE or EDIT or PHOTO or FILE or GROUPS)
+        val SUPPORTED =
+            PeerCapabilities(REACTIONS or DELETE or TYPING or READ or VOICE or EDIT or PHOTO or FILE or GROUPS)
 
         private const val CHAT_FEATURES = 0x01
         private const val MORE_FEATURES = 0x02
@@ -71,7 +73,9 @@ data class PeerCapabilities(val features: Int) {
             val more = fields[MORE_FEATURES]?.takeIf { it.size in 1..8 } ?: ByteArray(0)
             return PeerCapabilities(
                 // The first three bytes: what [features] has room for.
-                more.take(3).foldIndexed(chat[0].toInt() and 0xFF) { i, all, byte -> all or ((byte.toInt() and 0xFF) shl (MORE_SHIFT + 8 * i)) },
+                more.take(3).foldIndexed(chat[0].toInt() and 0xFF) { i, all, byte ->
+                    all or ((byte.toInt() and 0xFF) shl (MORE_SHIFT + 8 * i))
+                },
             )
         }
     }

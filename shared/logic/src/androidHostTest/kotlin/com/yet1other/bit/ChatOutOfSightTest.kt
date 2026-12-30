@@ -25,6 +25,12 @@ import com.yet1other.bit.transport.radio.BleRadio
 import com.yet1other.bit.transport.radio.RadioDeviceRef
 import com.yet1other.bit.transport.radio.WriteResult
 import dev.zacsweers.metro.createGraphFactory
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -38,12 +44,6 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertIs
-import kotlin.test.assertNotNull
 
 /**
  * A message for a chat that is open but out of sight stays unread, and its sender hears nothing until the user sees it.
@@ -58,8 +58,10 @@ class ChatOutOfSightTest {
     private val airScope = CoroutineScope(SupervisorJob() + airThread)
 
     /** No delay in the air: it keeps the order of the segments by whole milliseconds, too coarse for real time. */
-    private val air = SimAir(airScope, seed = 1, now = { System.nanoTime() / 1_000_000 })
-        .apply { impairment = Impairment(delayMs = 0..0) }
+    private val air =
+        SimAir(airScope, seed = 1, now = { System.nanoTime() / 1_000_000 }).apply {
+            impairment = Impairment(delayMs = 0..0)
+        }
 
     private val lifecycle = LifecycleRegistry()
     private lateinit var me: AppGraph
@@ -123,7 +125,8 @@ class ChatOutOfSightTest {
         chat = me.awaitRow { it.nearby }.id
         val root = onMain { me.rootComponentFactory(DefaultComponentContext(lifecycle), startLink = null) }
         onMain { lifecycle.resume() }
-        tabs = await("the tabs") { onMain { (root.stack.value.active.instance as? RootComponent.Child.Tab)?.component } }
+        tabs =
+            await("the tabs") { onMain { (root.stack.value.active.instance as? RootComponent.Child.Tab)?.component } }
         onMain { tabs.openChat(chat) }
         onMain { showEveryLine() }
 
@@ -134,7 +137,10 @@ class ChatOutOfSightTest {
         test()
     }
 
-    /** What the chat's list does on a screen that holds all of it. It goes on while the chat is out of sight: only the component knows that. */
+    /**
+     * What the chat's list does on a screen that holds all of it. It goes on while the chat is out of sight: only the
+     * component knows that.
+     */
     private fun showEveryLine() {
         val chats = assertIs<TabComponent.MainChild.ChatsChild>(tabs.childStack.value.active.instance).component
         val screen = assertNotNull(chats.panels.value.details).instance.component
@@ -144,7 +150,8 @@ class ChatOutOfSightTest {
                 val model = screen.model.value
                 val lines = model.items.filterIsInstance<ChatComponent.Item.Message>()
                 val place = model.place
-                if (place != null) screen.onListPlaced(place.move) else if (lines.isNotEmpty()) screen.onRowsShown(lines.first().id, lines.last().id)
+                if (place != null) screen.onListPlaced(place.move)
+                else if (lines.isNotEmpty()) screen.onRowsShown(lines.first().id, lines.last().id)
             }
         }
     }
@@ -153,7 +160,9 @@ class ChatOutOfSightTest {
     private suspend fun receiveUnseen(text: String) {
         send(text)
         me.awaitRow { it.lastMessage?.text == text }
-        await("the delivery") { statusAtThePeer(text).takeIf { it == DeliveryStatus.Delivered || it == DeliveryStatus.Read } }
+        await("the delivery") {
+            statusAtThePeer(text).takeIf { it == DeliveryStatus.Delivered || it == DeliveryStatus.Read }
+        }
         assertStillUnseen()
         assertEquals(DeliveryStatus.Delivered, statusAtThePeer(text))
     }
@@ -187,8 +196,14 @@ class ChatOutOfSightTest {
         assertEquals<SendResult>(SendResult.Committed, peer.chatRepository.sendText(peer.awaitRow { true }.id, text))
 
     private suspend fun statusAtThePeer(text: String): DeliveryStatus? =
-        peer.chatHistory.history(peer.awaitRow { true }.id, HistoryPlace.Newest).window.first().entries
-            .filterIsInstance<ChatMessage>().first { it.text == text }.status
+        peer.chatHistory
+            .history(peer.awaitRow { true }.id, HistoryPlace.Newest)
+            .window
+            .first()
+            .entries
+            .filterIsInstance<ChatMessage>()
+            .first { it.text == text }
+            .status
 
     /** Read marks that left for the peer, alone or on a delivery ack. */
     private fun receiptsSent(): Long = inbox(me).let { it.readsSent + it.readMarksOnAcks }
@@ -203,28 +218,36 @@ class ChatOutOfSightTest {
 
     private suspend fun <T> onMain(block: suspend () -> T): T = withContext(Dispatchers.Main) { block() }
 
-    private suspend fun <T : Any> await(what: String, read: suspend () -> T?): T = try {
-        withTimeout(TIMEOUT_MS) {
-            var value = read()
-            while (value == null) {
-                delay(POLL_MS)
-                value = read()
+    private suspend fun <T : Any> await(what: String, read: suspend () -> T?): T =
+        try {
+            withTimeout(TIMEOUT_MS) {
+                var value = read()
+                while (value == null) {
+                    delay(POLL_MS)
+                    value = read()
+                }
+                value
             }
-            value
+        } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
+            throw AssertionError("waited in vain for $what", e)
         }
-    } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
-        throw AssertionError("waited in vain for $what", e)
-    }
 
     /** The simulated air is made for one thread; the graph calls its radio from several. */
     private inner class OnAirThread(private val radio: BleRadio) : BleRadio {
         override val events = radio.events
+
         override fun startScan() = post { startScan() }
+
         override fun stopScan() = post { stopScan() }
+
         override fun startAdvertising() = post { startAdvertising() }
+
         override fun stopAdvertising() = post { stopAdvertising() }
+
         override fun connect(ref: RadioDeviceRef.Remote) = post { connect(ref) }
+
         override fun disconnect(ref: RadioDeviceRef) = post { disconnect(ref) }
+
         override suspend fun write(ref: RadioDeviceRef, segment: ByteArray): WriteResult =
             withContext(airThread) { radio.write(ref, segment) }
 

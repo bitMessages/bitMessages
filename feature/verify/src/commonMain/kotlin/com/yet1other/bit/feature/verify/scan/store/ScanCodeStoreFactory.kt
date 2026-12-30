@@ -28,14 +28,17 @@ internal class ScanCodeStoreFactory(
     private val chats: ChatRepository,
 ) {
     fun create(after: AfterVerified): ScanCodeStore =
-        object : ScanCodeStore, Store<Intent, State, Label> by storeFactory.create(
-            name = "ScanCodeStore",
-            initialState = State(),
-            executorFactory = { ExecutorImpl(after) },
-            reducer = ReducerImpl,
-        ) {}
+        object :
+            ScanCodeStore,
+            Store<Intent, State, Label> by storeFactory.create(
+                name = "ScanCodeStore",
+                initialState = State(),
+                executorFactory = { ExecutorImpl(after) },
+                reducer = ReducerImpl,
+            ) {}
 
-    private inner class ExecutorImpl(private val after: AfterVerified) : CoroutineExecutor<Intent, Nothing, State, Msg, Label>() {
+    private inner class ExecutorImpl(private val after: AfterVerified) :
+        CoroutineExecutor<Intent, Nothing, State, Msg, Label>() {
         private var opening: Job? = null
 
         override fun executeIntent(intent: Intent) {
@@ -55,10 +58,11 @@ internal class ScanCodeStoreFactory(
                 verification.scan(text, expected = null).collect { now ->
                     when (now) {
                         is ScanStep.Waiting -> dispatch(Msg.Asked(now.peer, now.checkCode))
-                        is ScanStep.Verified -> when (after) {
-                            AfterVerified.OpenChat -> open(now.peer)
-                            AfterVerified.ShowResult -> dispatch(Msg.Ended(ScanResult.Verified, now.peer))
-                        }
+                        is ScanStep.Verified ->
+                            when (after) {
+                                AfterVerified.OpenChat -> open(now.peer)
+                                AfterVerified.ShowResult -> dispatch(Msg.Ended(ScanResult.Verified, now.peer))
+                            }
                         is ScanStep.SawDifferentCode -> dispatch(Msg.Ended(ScanResult.TheySawDifferentCode, now.peer))
                         // Only when somebody was expected.
                         is ScanStep.OtherPerson -> dispatch(Msg.Ended(ScanResult.NotACode))
@@ -87,21 +91,23 @@ internal class ScanCodeStoreFactory(
     }
 
     private object ReducerImpl : Reducer<State, Msg> {
-        override fun State.reduce(msg: Msg): State = when (msg) {
-            is Msg.CameraKnown -> copy(camera = msg.camera)
-            is Msg.Started -> copy(step = msg.step, peer = null)
-            is Msg.Asked -> copy(step = Step.Waiting(msg.checkCode), peer = msg.peer)
-            is Msg.Ended -> copy(step = Step.Result(msg.result), peer = msg.peer ?: peer)
-        }
+        override fun State.reduce(msg: Msg): State =
+            when (msg) {
+                is Msg.CameraKnown -> copy(camera = msg.camera)
+                is Msg.Started -> copy(step = msg.step, peer = null)
+                is Msg.Asked -> copy(step = Step.Waiting(msg.checkCode), peer = msg.peer)
+                is Msg.Ended -> copy(step = Step.Result(msg.result), peer = msg.peer ?: peer)
+            }
     }
 }
 
-private fun ScanStep.Failed.toResult(): ScanResult = when (this) {
-    ScanStep.Failed.NotACode -> ScanResult.NotACode
-    ScanStep.Failed.Yours -> ScanResult.Yours
-    ScanStep.Failed.NotNear -> ScanResult.NotNear
-    ScanStep.Failed.TooOld -> ScanResult.TooOld
-    ScanStep.Failed.NoAnswer -> ScanResult.NoAnswer
-    ScanStep.Failed.NotStored -> ScanResult.NotStored
-    ScanStep.Failed.Blocked -> ScanResult.Blocked
-}
+private fun ScanStep.Failed.toResult(): ScanResult =
+    when (this) {
+        ScanStep.Failed.NotACode -> ScanResult.NotACode
+        ScanStep.Failed.Yours -> ScanResult.Yours
+        ScanStep.Failed.NotNear -> ScanResult.NotNear
+        ScanStep.Failed.TooOld -> ScanResult.TooOld
+        ScanStep.Failed.NoAnswer -> ScanResult.NoAnswer
+        ScanStep.Failed.NotStored -> ScanResult.NotStored
+        ScanStep.Failed.Blocked -> ScanResult.Blocked
+    }

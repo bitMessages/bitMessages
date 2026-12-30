@@ -7,9 +7,9 @@ import com.yet1other.bit.feature.verify.PersonToVerify
 import kotlinx.coroutines.flow.Flow
 
 /**
- * Scan the QR code of anybody who is near (ADR-013), when the user has not said who it is: the camera, waiting for the other person with the
- * check code, and how it ended. When both are verified the chat with them opens, or the result stays with Message on it ([AfterVerified]).
- * A part of the sheet or the page of another component, which owns Back.
+ * Scan the QR code of anybody who is near (ADR-013), when the user has not said who it is: the camera, waiting for the
+ * other person with the check code, and how it ended. When both are verified the chat with them opens, or the result
+ * stays with Message on it ([AfterVerified]). A part of the sheet or the page of another component, which owns Back.
  *
  * Leaving ends the wait. A new process starts at the camera: no old code comes back.
  */
@@ -100,9 +100,16 @@ interface ScanCodeComponent {
     }
 
     /** What follows when both are verified. */
-    enum class AfterVerified { OpenChat, ShowResult }
+    enum class AfterVerified {
+        OpenChat,
+        ShowResult,
+    }
 
     fun interface Factory {
-        operator fun invoke(componentContext: ComponentContext, after: AfterVerified, onOutput: (Output) -> Unit): ScanCodeComponent
+        operator fun invoke(
+            componentContext: ComponentContext,
+            after: AfterVerified,
+            onOutput: (Output) -> Unit,
+        ): ScanCodeComponent
     }
 }

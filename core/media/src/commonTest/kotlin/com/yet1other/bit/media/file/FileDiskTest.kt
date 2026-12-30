@@ -4,8 +4,6 @@ import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.crypto.Sha256
 import com.yet1other.bit.domain.file.FileLimits
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.test.runTest
 import kotlin.random.Random
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -13,15 +11,15 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.test.runTest
 
 /** What every platform's disk has to do, and the store over it. */
 abstract class FileDiskTest {
     /** Over an empty folder of the test. */
     protected abstract val disk: FileDisk
 
-    @AfterTest
-    fun clean() = listOf(disk.files, disk.copies).forEach(disk::delete)
+    @AfterTest fun clean() = listOf(disk.files, disk.copies).forEach(disk::delete)
 
     @Test
     fun aFileIsWrittenReadCutAndDeleted() {

@@ -21,8 +21,9 @@ import com.yet1other.bit.ui.screens.tab.settings.page.privacy.PrivacyContent
 
 /**
  * The Settings tab: the list, the open subpage and a page opened from it (the licenses, from About; the chat
- * backgrounds, from Appearance; a verified peer's profile, from Privacy), one over the other or side by side (the component's mode). Side by side, the open
- * page's row shows as selected and the subpage has no back button; a page opened from it always has one.
+ * backgrounds, from Appearance; a verified peer's profile, from Privacy), one over the other or side by side (the
+ * component's mode). Side by side, the open page's row shows as selected and the subpage has no back button; a page
+ * opened from it always has one.
  */
 @Composable
 fun SettingsPanelContent(

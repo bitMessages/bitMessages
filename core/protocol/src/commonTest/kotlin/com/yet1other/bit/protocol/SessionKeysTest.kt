@@ -1,10 +1,8 @@
 package com.yet1other.bit.protocol
 
-import com.yet1other.bit.common.state.MonotonicClock
 import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.crypto.Ed25519
 import com.yet1other.bit.crypto.HandshakeStep
-import com.yet1other.bit.crypto.KeyPair
 import com.yet1other.bit.crypto.NoiseRole
 import com.yet1other.bit.crypto.NoiseXxHandshake
 import com.yet1other.bit.crypto.X25519
@@ -12,6 +10,10 @@ import com.yet1other.bit.mesh.Reachability
 import com.yet1other.bit.mesh.wire.PacketType
 import com.yet1other.bit.transport.LinkId
 import com.yet1other.bit.vault.IdentityKeys
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -19,12 +21,11 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertIs
-import kotlin.test.assertTrue
 
-/** Keys whose time is over do not stay in the memory, whichever way they went; and a session whose keys are old gets new ones. */
+/**
+ * Keys whose time is over do not stay in the memory, whichever way they went; and a session whose keys are old gets new
+ * ones.
+ */
 @OptIn(ExperimentalCoroutinesApi::class)
 class SessionKeysTest {
     private val message2: (PacketType, ByteArray) -> Boolean = { type, payload -> isHandshake(2, type, payload) }
@@ -74,7 +75,13 @@ class SessionKeysTest {
     @Test
     fun aHandshakeThatEndsWithItsLinkTakesItsKeysWithIt() = runTest {
         for (lost in listOf(message2, message3)) {
-            val p = sessionPair(before = { a, b -> a.drop = lost; b.drop = lost })
+            val p =
+                sessionPair(
+                    before = { a, b ->
+                        a.drop = lost
+                        b.drop = lost
+                    },
+                )
             runCurrent()
             p.assertNoOldKeys("in progress")
             p.dropOnBoth { _, _ -> true }
@@ -104,7 +111,13 @@ class SessionKeysTest {
 
     @Test
     fun aNewHandshakeInPlaceOfOneInProgressEndsIt() = runTest {
-        val p = sessionPair(before = { a, b -> a.drop = message2; b.drop = message2 })
+        val p =
+            sessionPair(
+                before = { a, b ->
+                    a.drop = message2
+                    b.drop = message2
+                },
+            )
         runCurrent()
         repeat(3) { n ->
             p.assertNoOldKeys("link $n")
@@ -118,7 +131,13 @@ class SessionKeysTest {
 
     @Test
     fun aHandshakeThatTimesOutKeepsNothing() = runTest {
-        val p = sessionPair(before = { a, b -> a.drop = message2; b.drop = message2 })
+        val p =
+            sessionPair(
+                before = { a, b ->
+                    a.drop = message2
+                    b.drop = message2
+                },
+            )
         runCurrent()
         p.assertNoOldKeys()
         p.dropOnBoth { _, _ -> true }
@@ -130,10 +149,20 @@ class SessionKeysTest {
     /** Nothing of the peer comes any more: the handshakes it asked for go by themselves. */
     @Test
     fun answeredHandshakesGoWhenTheirTimeIsOver() = runTest {
-        val p = sessionPair(fallbackMs = 60 * 60_000L, before = { a, b -> a.drop = message3; b.drop = message3 })
+        val p =
+            sessionPair(
+                fallbackMs = 60 * 60_000L,
+                before = { a, b ->
+                    a.drop = message3
+                    b.drop = message3
+                },
+            )
         runCurrent()
         after(4_000)
-        repeat(2) { p.responderMesh.injectFromOther(PacketType.NoiseHandshake, madeUpMessage1()); after(1_000) }
+        repeat(2) {
+            p.responderMesh.injectFromOther(PacketType.NoiseHandshake, madeUpMessage1())
+            after(1_000)
+        }
         p.dropOnBoth { _, _ -> true }
         val open = p.responder.handshakes().size
         assertTrue(open >= 2, "$open")
@@ -148,10 +177,23 @@ class SessionKeysTest {
 
     @Test
     fun junkAndHandshakesThatArePushedOutKeepNoKeys() = runTest {
-        val p = sessionPair(before = { a, b -> a.drop = message2; b.drop = message2 })
+        val p =
+            sessionPair(
+                before = { a, b ->
+                    a.drop = message2
+                    b.drop = message2
+                },
+            )
         runCurrent()
         val before = p.responder.counters.value.openFailures
-        for (bad in listOf(byteArrayOf(1), byteArrayOf(1) + ByteArray(32), byteArrayOf(1) + ByteArray(31), byteArrayOf(2) + ByteArray(96), byteArrayOf(3) + ByteArray(64))) {
+        for (bad in
+            listOf(
+                byteArrayOf(1),
+                byteArrayOf(1) + ByteArray(32),
+                byteArrayOf(1) + ByteArray(31),
+                byteArrayOf(2) + ByteArray(96),
+                byteArrayOf(3) + ByteArray(64),
+            )) {
             p.responderMesh.injectFromOther(PacketType.NoiseHandshake, bad)
             p.initiatorMesh.injectFromOther(PacketType.NoiseHandshake, bad)
             after(1_100)
@@ -169,13 +211,22 @@ class SessionKeysTest {
     /** Messages 2 and 3 that open but prove another identity. */
     @Test
     fun whoDoesNotProveItsNameLeavesNoKeys() = runTest {
-        val p = sessionPair(fallbackMs = 60 * 60_000L, before = { a, b -> a.drop = { _, _ -> true }; b.drop = { _, _ -> true } })
+        val p =
+            sessionPair(
+                fallbackMs = 60 * 60_000L,
+                before = { a, b ->
+                    a.drop = { _, _ -> true }
+                    b.drop = { _, _ -> true }
+                },
+            )
         runCurrent()
         val mallory = IdentityKeys(X25519.generate(), Ed25519.generate())
         val answer = NoiseXxHandshake(NoiseRole.Responder, mallory.noiseStatic, SessionManager.PROLOGUE)
         val m1 = p.initiatorMesh.handshakes(1).first().payload
         assertIs<HandshakeStep.Read>(answer.readMessage(m1.copyOfRange(1, m1.size)))
-        val m2 = assertIs<HandshakeStep.Write>(answer.writeMessage(X25519.generate()) { provenPayload(mallory.signing, it) }).message
+        val m2 =
+            assertIs<HandshakeStep.Write>(answer.writeMessage(X25519.generate()) { provenPayload(mallory.signing, it) })
+                .message
         p.initiatorMesh.injectFromOther(PacketType.NoiseHandshake, byteArrayOf(2) + m2)
         runCurrent()
         assertEquals(1, p.initiator.counters.value.identityBindFailures)
@@ -188,7 +239,9 @@ class SessionKeysTest {
         runCurrent()
         val second = p.responderMesh.handshakes(2).last().payload
         assertIs<HandshakeStep.Read>(ask.readMessage(second.copyOfRange(1, second.size)))
-        val third = assertIs<HandshakeStep.Write>(ask.writeMessage(X25519.generate()) { provenPayload(mallory.signing, it) }).message
+        val third =
+            assertIs<HandshakeStep.Write>(ask.writeMessage(X25519.generate()) { provenPayload(mallory.signing, it) })
+                .message
         p.responderMesh.injectFromOther(PacketType.NoiseHandshake, byteArrayOf(3) + third)
         runCurrent()
         assertEquals(1, p.responder.counters.value.identityBindFailures)
@@ -199,7 +252,11 @@ class SessionKeysTest {
     /** Its message 3 was never confirmed, and the session the peer made with it ends another way. */
     @Test
     fun unconfirmedAndLateKeysGo() = runTest {
-        val p = sessionPair(fallbackMs = 60 * 60_000L, before = { a, b -> (if (a.self < b.self) b else a).drop = transport })
+        val p =
+            sessionPair(
+                fallbackMs = 60 * 60_000L,
+                before = { a, b -> (if (a.self < b.self) b else a).drop = transport },
+            )
         runCurrent()
         assertEquals(1, p.initiator.ciphers().size, "unconfirmed")
         p.assertNoOldKeys("unconfirmed")
@@ -214,7 +271,13 @@ class SessionKeysTest {
 
     @Test
     fun theCloseZeroesEverything() = runTest {
-        val p = sessionPair(before = { a, b -> a.drop = message3; b.drop = message3 })
+        val p =
+            sessionPair(
+                before = { a, b ->
+                    a.drop = message3
+                    b.drop = message3
+                },
+            )
         after(5_500) // both have a handshake of their own and one of the other
         p.assertNoOldKeys("before")
         p.a.close()
@@ -273,7 +336,10 @@ class SessionKeysTest {
         val started = { p.a.counters.value.handshakesStarted + p.b.counters.value.handshakesStarted }
         val before = started()
         after(SessionManager.REKEY_AFTER_MS - 1_000)
-        repeat(5) { says(p, p.a); says(p, p.b) }
+        repeat(5) {
+            says(p, p.a)
+            says(p, p.b)
+        }
         after(500)
         assertEquals(before, started())
     }
@@ -319,7 +385,10 @@ class SessionKeysTest {
             after(1_000)
         }
         val started = p.a.counters.value.handshakesStarted - before
-        assertTrue(started in 30..50, "$started in an hour with 3600 packets each way: 20 s until it fails, and a pause of 5, 15, then 60 s")
+        assertTrue(
+            started in 30..50,
+            "$started in an hour with 3600 packets each way: 20 s until it fails, and a pause of 5, 15, then 60 s",
+        )
         assertEquals(epoch, p.a.establishedPeer(p.mb.self)?.epoch)
         p.dropOnBoth(nothing)
         assertWorks(p, "still the session")
@@ -327,18 +396,26 @@ class SessionKeysTest {
     }
 
     /**
-     * The peer took the new keys and its confirmation was lost: after a minute neither opens the other. The lot of [SessionManager.REKEY_SPREAD_MS] is for sessions that
-     * work, so this one does not wait for it, also when the air is bad for longer than the late keys live.
+     * The peer took the new keys and its confirmation was lost: after a minute neither opens the other. The lot of
+     * [SessionManager.REKEY_SPREAD_MS] is for sessions that work, so this one does not wait for it, also when the air
+     * is bad for longer than the late keys live.
      */
     @Test
     fun aRekeyWhoseConfirmationIsLostDoesNotWaitForTheLot() = runTest {
         val sealed = transport
         val everything: (PacketType, ByteArray) -> Boolean = { _, _ -> true }
-        for (linked in listOf(true, false)) for (lowerSends in listOf(true, false)) for ((what, lost) in listOf("sealed" to sealed, "everything" to everything)) {
+        for (linked in listOf(true, false)) for (lowerSends in listOf(true, false)) for ((what, lost) in
+            listOf("sealed" to sealed, "everything" to everything)) {
             val case = "linked $linked, the lower one sends $lowerSends, lost: $what"
             lateinit var quiet: FakeMesh
             // The middle of the 5 minutes for the one that sends, the end for the other.
-            val p = sessionPair(linked = linked, random = { mesh -> RandomBytes { ByteArray(it) { if (mesh === quiet) -1 else 0x40 } } }) { a, b -> quiet = if ((a.self < b.self) == lowerSends) b else a }
+            val p =
+                sessionPair(
+                    linked = linked,
+                    random = { mesh -> RandomBytes { ByteArray(it) { if (mesh === quiet) -1 else 0x40 } } },
+                ) { a, b ->
+                    quiet = if ((a.self < b.self) == lowerSends) b else a
+                }
             val (from, to) = if (lowerSends) p.initiator to p.responder else p.responder to p.initiator
             val toMesh = quiet
             from.send(toMesh.self, byteArrayOf(1))
@@ -356,14 +433,22 @@ class SessionKeysTest {
                 after(1_000)
             }
             toMesh.drop = lost
-            repeat(3 * 60) { says(p, from); after(1_000) }
+            repeat(3 * 60) {
+                says(p, from)
+                after(1_000)
+            }
 
             toMesh.drop = nothing
             val opened = mutableListOf<Long>()
             backgroundScope.launch { to.received.collect { opened += testScheduler.currentTime } }
             runCurrent()
             val start = testScheduler.currentTime
-            repeat(400) { if (opened.isEmpty()) { says(p, from); after(1_000) } }
+            repeat(400) {
+                if (opened.isEmpty()) {
+                    says(p, from)
+                    after(1_000)
+                }
+            }
             val waited = opened.firstOrNull()?.minus(start)
             assertTrue(waited != null && waited <= 2_000, "$case: $waited ms")
 
@@ -372,13 +457,18 @@ class SessionKeysTest {
             val started = p.a.counters.value.handshakesStarted + p.b.counters.value.handshakesStarted
             says(p, from)
             after(60_000)
-            assertEquals(started, p.a.counters.value.handshakesStarted + p.b.counters.value.handshakesStarted, "$case: a day later")
+            assertEquals(
+                started,
+                p.a.counters.value.handshakesStarted + p.b.counters.value.handshakesStarted,
+                "$case: a day later",
+            )
         }
     }
 
     /**
-     * The same with keys that are not old: nothing else would make them new. [SessionManager.LATE_KEYS_MS] are over, the last handshakes of the one that is not sure got no answer,
-     * and the messages wait. Who sends: the one that is not sure, or only the one with the new keys, which sees nothing wrong.
+     * The same with keys that are not old: nothing else would make them new. [SessionManager.LATE_KEYS_MS] are over,
+     * the last handshakes of the one that is not sure got no answer, and the messages wait. Who sends: the one that is
+     * not sure, or only the one with the new keys, which sees nothing wrong.
      */
     @Test
     fun aYoungSessionWhoseConfirmationIsLostHealsByItself() = runTest {
@@ -392,7 +482,8 @@ class SessionKeysTest {
             assertWorks(p, "$case: first")
             after(if (linked) 1_000 else 40_000)
 
-            // A link that comes back after silence, or a doubt: a new handshake, and from its answer on nothing more of the peer arrives.
+            // A link that comes back after silence, or a doubt: a new handshake, and from its answer on nothing more of
+            // the peer arrives.
             val epoch = sure.establishedPeer(unsureMesh.self)?.epoch
             sureMesh.drop = transport
             if (linked) {
@@ -405,15 +496,24 @@ class SessionKeysTest {
                 unsure.doubt(sureMesh.self)
             }
             after(1_000)
-            assertTrue(sure.establishedPeer(unsureMesh.self)?.epoch.let { it != null && it != epoch }, "$case: new keys")
+            assertTrue(
+                sure.establishedPeer(unsureMesh.self)?.epoch.let { it != null && it != epoch },
+                "$case: new keys",
+            )
             assertEquals(epoch, unsure.establishedPeer(sureMesh.self)?.epoch, case)
             sureMesh.drop = { _, _ -> true }
             after(3 * 60_000L)
             if (unsureSends) {
                 val before = unsure.counters.value.handshakesStarted
-                repeat(30 * 60) { says(p, unsure); after(1_000) }
+                repeat(30 * 60) {
+                    says(p, unsure)
+                    after(1_000)
+                }
                 val tries = unsure.counters.value.handshakesStarted - before
-                assertTrue(tries in 15..30, "$case: $tries in half an hour with a packet each second: 20 s until it fails, and a pause of 60 s")
+                assertTrue(
+                    tries in 15..30,
+                    "$case: $tries in half an hour with a packet each second: 20 s until it fails, and a pause of 60 s",
+                )
             }
             sureMesh.drop = nothing
 
@@ -437,8 +537,15 @@ class SessionKeysTest {
             after(SessionManager.LATE_KEYS_MS + SessionManager.PREVIOUS_KEYS_MS)
             p.assertNoOldKeys(case)
             val started = p.a.counters.value.handshakesStarted + p.b.counters.value.handshakesStarted
-            repeat(600) { says(p, from); after(1_000) }
-            assertEquals(started, p.a.counters.value.handshakesStarted + p.b.counters.value.handshakesStarted, "$case: and then it is quiet")
+            repeat(600) {
+                says(p, from)
+                after(1_000)
+            }
+            assertEquals(
+                started,
+                p.a.counters.value.handshakesStarted + p.b.counters.value.handshakesStarted,
+                "$case: and then it is quiet",
+            )
         }
     }
 
@@ -468,7 +575,10 @@ class SessionKeysTest {
         assertWorks(p, "after")
     }
 
-    /** A timer that fired while the handshake was on its way in: what it was for is gone, and in its place are keys that packets on the way need. */
+    /**
+     * A timer that fired while the handshake was on its way in: what it was for is gone, and in its place are keys that
+     * packets on the way need.
+     */
     @Test
     fun aTimerOfOlderKeysTakesNoNewerOnes() = runTest {
         val pause = PausingDispatcher(StandardTestDispatcher(testScheduler))
@@ -483,7 +593,10 @@ class SessionKeysTest {
         assertEquals(2, p.a.ciphers().size)
 
         // A third handshake, from B, whose message 3 reaches A in the millisecond in which the timer fires.
-        p.mb.drop = { type, payload -> if (isHandshake(3, type, payload)) p.mb.hold = true; false }
+        p.mb.drop = { type, payload ->
+            if (isHandshake(3, type, payload)) p.mb.hold = true
+            false
+        }
         p.b.doubt(p.ma.self)
         runCurrent()
         assertTrue(p.mb.hold)
@@ -500,13 +613,19 @@ class SessionKeysTest {
         p.assertNoOldKeys()
     }
 
-    /** The same for the keys of two handshakes of ours that nothing confirmed: the time of the first ends while the owner is behind with the failure of the second. */
+    /**
+     * The same for the keys of two handshakes of ours that nothing confirmed: the time of the first ends while the
+     * owner is behind with the failure of the second.
+     */
     @Test
     fun aTimerOfOlderLateKeysTakesNoNewerOnes() = runTest {
         var pair: Pair<SessionPair, PausingDispatcher>? = null
         while (pair == null) {
             val pause = PausingDispatcher(StandardTestDispatcher(testScheduler))
-            val p = sessionPair(fallbackMs = 60 * 60_000L, contextA = pause) { a, b -> (if (a.self < b.self) b else a).drop = transport }
+            val p =
+                sessionPair(fallbackMs = 60 * 60_000L, contextA = pause) { a, b ->
+                    (if (a.self < b.self) b else a).drop = transport
+                }
             if (p.initiator === p.a) pair = p to pause
         }
         val (p, pause) = pair
@@ -534,7 +653,9 @@ class SessionKeysTest {
         runCurrent()
         pairs.forEach { assertWorks(it, "first") }
         after(25 * 60 * 60_000L)
-        fun started() = pairs.count { (it.a.counters.value.handshakesStarted + it.b.counters.value.handshakesStarted) > 1 }
+        fun started() = pairs.count {
+            (it.a.counters.value.handshakesStarted + it.b.counters.value.handshakesStarted) > 1
+        }
         assertEquals(0, started())
         pairs.forEach { says(it, it.a) }
         val byTenSeconds = mutableListOf<Int>()

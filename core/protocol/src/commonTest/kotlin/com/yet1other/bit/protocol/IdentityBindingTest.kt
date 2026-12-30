@@ -23,14 +23,27 @@ class IdentityBindingTest {
     }
 
     /** What the initiator reads as message 2, with the responder's payload made from h by [payloadFor]. */
-    private class Message2(val remoteStatic: ByteArray, val payload: ByteArray, val hashBeforePayload: ByteArray, val writerHash: ByteArray)
+    private class Message2(
+        val remoteStatic: ByteArray,
+        val payload: ByteArray,
+        val hashBeforePayload: ByteArray,
+        val writerHash: ByteArray,
+    )
 
     private fun message2(responder: Identity, payloadFor: (ByteArray) -> ByteArray): Message2 {
         val initiator = NoiseXxHandshake(NoiseRole.Initiator, X25519.generate(), SessionManager.PROLOGUE)
         val respond = NoiseXxHandshake(NoiseRole.Responder, responder.static, SessionManager.PROLOGUE)
-        respond.readMessage(assertIs<HandshakeStep.Write>(initiator.writeMessage(X25519.generate()) { ByteArray(0) }).message)
+        respond.readMessage(
+            assertIs<HandshakeStep.Write>(initiator.writeMessage(X25519.generate()) { ByteArray(0) }).message,
+        )
         var writerHash = ByteArray(0)
-        val m2 = assertIs<HandshakeStep.Write>(respond.writeMessage(X25519.generate()) { h -> writerHash = h; payloadFor(h) })
+        val m2 =
+            assertIs<HandshakeStep.Write>(
+                respond.writeMessage(X25519.generate()) { h ->
+                    writerHash = h
+                    payloadFor(h)
+                },
+            )
         val read = assertIs<HandshakeStep.Read>(initiator.readMessage(m2.message))
         return Message2(initiator.remoteStaticKey!!, read.payload, read.hashBeforePayload, writerHash)
     }
@@ -55,7 +68,14 @@ class IdentityBindingTest {
         val malloryKeyA = Ed25519.generate()
         val m = message2(bob) { h -> payload(malloryKeyA, IdentityProof.sign(malloryKeyA.privateKey, h)) }
 
-        assertEquals(true, IdentityProof.verify(malloryKeyA.publicKey, m.hashBeforePayload, HandshakePayload.decode(m.payload)!!.bindSignature))
+        assertEquals(
+            true,
+            IdentityProof.verify(
+                malloryKeyA.publicKey,
+                m.hashBeforePayload,
+                HandshakePayload.decode(m.payload)!!.bindSignature,
+            ),
+        )
         assertNull(IdentityBinding.prove(bob.peerId, m.remoteStatic, m.payload, m.hashBeforePayload))
     }
 
@@ -64,7 +84,8 @@ class IdentityBindingTest {
         // Carol's honest payload from her own handshake, replayed by a phone with a different static key
         // that claims Carol's PeerId: the signature covers the other handshake's hash.
         val carol = Identity()
-        val carolsPayload = message2(carol) { h -> payload(carol.signing, IdentityProof.sign(carol.signing.privateKey, h)) }.payload
+        val carolsPayload =
+            message2(carol) { h -> payload(carol.signing, IdentityProof.sign(carol.signing.privateKey, h)) }.payload
         val impostor = Identity()
         val m = message2(impostor) { carolsPayload }
 

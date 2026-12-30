@@ -21,8 +21,8 @@ internal class RateLimit(burst: Int, private val everyMs: Long) {
 }
 
 /**
- * Who a handshake packet comes from, as far as we can tell: the sender field is not authenticated (ADR-030). Each
- * has limits of its own, so a flood in one cannot use up the others.
+ * Who a handshake packet comes from, as far as we can tell: the sender field is not authenticated (ADR-030). Each has
+ * limits of its own, so a flood in one cannot use up the others.
  */
 internal enum class HandshakeRoute {
     /** Straight over the sender's own Ready link: nobody further away can send here. */
@@ -53,11 +53,11 @@ internal class HandshakeLimits private constructor(val answers: RateLimit, val r
 
 /**
  * Everything a stranger can make us send (ADR-030, amendment 2026-12-13): a message 2, the same one again, a session
- * confirmation. The claimed sender can change with every request, so the bound is one cap for the whole phone,
- * checked before any Noise work: [CAP] at once, then [PER_SECOND]. Each ingress link has two shares of it: one for the
- * requests it relays ([LINK_SHARE], then [LINK_PER_SECOND]) and one for its neighbor's own ([OWN_SHARE], then
- * [OWN_PER_SECOND]), so a stranger far away cannot use up an honest relay's own handshake. Relayed requests leave
- * [RESERVE] of the cap to direct neighbors.
+ * confirmation. The claimed sender can change with every request, so the bound is one cap for the whole phone, checked
+ * before any Noise work: [CAP] at once, then [PER_SECOND]. Each ingress link has two shares of it: one for the requests
+ * it relays ([LINK_SHARE], then [LINK_PER_SECOND]) and one for its neighbor's own ([OWN_SHARE], then [OWN_PER_SECOND]),
+ * so a stranger far away cannot use up an honest relay's own handshake. Relayed requests leave [RESERVE] of the cap to
+ * direct neighbors.
  */
 internal class AnswerCap {
     private val all = RateLimit(burst = CAP, everyMs = 1_000L / PER_SECOND)
@@ -65,9 +65,11 @@ internal class AnswerCap {
 
     /** Takes one answer for a request that came in on [ingress]; [direct] = from the neighbor of that link itself. */
     fun take(ingress: LinkId, direct: Boolean, nowMs: Long): Boolean {
-        val share = links.getOrPut(ingress to direct) {
-            if (direct) RateLimit(burst = OWN_SHARE, everyMs = 1_000L / OWN_PER_SECOND) else RateLimit(burst = LINK_SHARE, everyMs = 1_000L / LINK_PER_SECOND)
-        }
+        val share =
+            links.getOrPut(ingress to direct) {
+                if (direct) RateLimit(burst = OWN_SHARE, everyMs = 1_000L / OWN_PER_SECOND)
+                else RateLimit(burst = LINK_SHARE, everyMs = 1_000L / LINK_PER_SECOND)
+            }
         if (!share.allows(nowMs) || !all.allows(nowMs, keep = if (direct) 0 else RESERVE)) return false
         share.take(nowMs)
         all.take(nowMs)
@@ -92,9 +94,9 @@ internal class AnswerCap {
 }
 
 /**
- * Sends a directed packet on one given link only: an answer to a handshake request goes back the way the request
- * came, never on every link. [SessionManager]'s default is `MeshRouter.sendDirected(..., via)`, which answers NoRoute
- * when [via] is no longer Ready; tests put a fake mesh here.
+ * Sends a directed packet on one given link only: an answer to a handshake request goes back the way the request came,
+ * never on every link. [SessionManager]'s default is `MeshRouter.sendDirected(..., via)`, which answers NoRoute when
+ * [via] is no longer Ready; tests put a fake mesh here.
  */
 fun interface LinkSender {
     fun send(to: PeerId, type: PacketType, payload: ByteArray, padded: Boolean, via: LinkId): MeshSendResult

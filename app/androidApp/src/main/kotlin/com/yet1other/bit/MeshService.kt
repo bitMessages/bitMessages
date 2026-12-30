@@ -18,14 +18,16 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 
 /**
- * Keeps the process running in the background while the mesh is on (architecture §7.3), with an ongoing
- * notification. It owns neither the mesh nor the graph; [MeshServiceHost] decides when it runs. Sticky: after a kill
- * the system starts it again with no intent, and it stays only if the mesh can run (see [MeshServiceHost.onStartCommand]).
- * The notification says only that the mesh is on: no names, messages, peers or counts. "Turn off in background" is its one action. Without POST_NOTIFICATIONS the
- * service runs and the system hides the notification.
+ * Keeps the process running in the background while the mesh is on (architecture §7.3), with an ongoing notification.
+ * It owns neither the mesh nor the graph; [MeshServiceHost] decides when it runs. Sticky: after a kill the system
+ * starts it again with no intent, and it stays only if the mesh can run (see [MeshServiceHost.onStartCommand]). The
+ * notification says only that the mesh is on: no names, messages, peers or counts. "Turn off in background" is its one
+ * action. Without POST_NOTIFICATIONS the service runs and the system hides the notification.
  */
 internal class MeshService : Service() {
-    private val host get() = (application as BitMessageApplication).meshService
+    private val host
+        get() = (application as BitMessageApplication).meshService
+
     private val scope = MainScope()
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -33,7 +35,11 @@ internal class MeshService : Service() {
         scope.launch {
             val texts = texts()
             host.onStartCommand(this@MeshService, startId, restarted = intent == null) {
-                startForeground(NOTIFICATION_ID, notification(texts), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
+                startForeground(
+                    NOTIFICATION_ID,
+                    notification(texts),
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE,
+                )
             }
         }
         return START_STICKY
@@ -57,20 +63,24 @@ internal class MeshService : Service() {
 
     private class Texts(val channel: String, val title: String, val turnOff: String)
 
-    private suspend fun texts() = Texts(
-        channel = getString(Res.string.service_mesh_channel),
-        title = getString(Res.string.service_mesh_title),
-        turnOff = getString(Res.string.service_mesh_turn_off),
-    )
+    private suspend fun texts() =
+        Texts(
+            channel = getString(Res.string.service_mesh_channel),
+            title = getString(Res.string.service_mesh_title),
+            turnOff = getString(Res.string.service_mesh_turn_off),
+        )
 
     private fun notification(texts: Texts): Notification {
         getSystemService(NotificationManager::class.java)
-            .createNotificationChannel(NotificationChannel(CHANNEL_ID, texts.channel, NotificationManager.IMPORTANCE_LOW))
+            .createNotificationChannel(
+                NotificationChannel(CHANNEL_ID, texts.channel, NotificationManager.IMPORTANCE_LOW),
+            )
         // The launcher's intent: brings the running task back instead of a second activity.
-        val open = Intent(this, MainActivity::class.java)
-            .setAction(Intent.ACTION_MAIN)
-            .addCategory(Intent.CATEGORY_LAUNCHER)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val open =
+            Intent(this, MainActivity::class.java)
+                .setAction(Intent.ACTION_MAIN)
+                .addCategory(Intent.CATEGORY_LAUNCHER)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification_mesh)
             .setContentTitle(texts.title)
@@ -84,7 +94,13 @@ internal class MeshService : Service() {
 
     /** Works on a locked phone: it only makes this phone quieter. */
     private fun turnOffAction(label: String): Notification.Action {
-        val tap = PendingIntent.getBroadcast(this, 0, Intent(this, MeshBackgroundReceiver::class.java), PendingIntent.FLAG_IMMUTABLE)
+        val tap =
+            PendingIntent.getBroadcast(
+                this,
+                0,
+                Intent(this, MeshBackgroundReceiver::class.java),
+                PendingIntent.FLAG_IMMUTABLE,
+            )
         return Notification.Action.Builder(null, label, tap).build()
     }
 

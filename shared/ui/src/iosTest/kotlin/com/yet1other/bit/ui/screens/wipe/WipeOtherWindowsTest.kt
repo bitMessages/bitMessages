@@ -58,7 +58,10 @@ class WipeOtherWindowsTest {
 
     @Test
     fun whileC11IsAloneAfterAFailedResume() {
-        launch.show("wipe", LaunchComponent.Child.WipeUnfinished(PreviewWipeComponent(PreviewWipeComponent.State.Error)))
+        launch.show(
+            "wipe",
+            LaunchComponent.Child.WipeUnfinished(PreviewWipeComponent(PreviewWipeComponent.State.Error)),
+        )
         runLaunch {
             assertEquals(listOf("first true"), calls)
             launch.show("new", LaunchComponent.Child.Main(Root()))
@@ -88,29 +91,38 @@ class WipeOtherWindowsTest {
     private class Launch : LaunchComponent {
         val root = Root()
         override val backHandler: BackHandler = BackDispatcher()
-        override val stack = MutableValue<ChildStack<*, LaunchComponent.Child>>(
-            ChildStack<Any, LaunchComponent.Child>(Child.Created("main", LaunchComponent.Child.Main(root))),
-        )
+        override val stack =
+            MutableValue<ChildStack<*, LaunchComponent.Child>>(
+                ChildStack<Any, LaunchComponent.Child>(Child.Created("main", LaunchComponent.Child.Main(root))),
+            )
 
         fun show(key: String, child: LaunchComponent.Child) {
             stack.value = ChildStack<Any, LaunchComponent.Child>(Child.Created(key, child))
         }
 
         override fun openWipe() = Unit
+
         override fun openLink(link: AppLink) = Unit
+
         override fun show(start: LaunchComponent.Start) = Unit
     }
 
     private class Root : RootComponent {
         override val backHandler: BackHandler = BackDispatcher()
-        override val stack = MutableValue<ChildStack<*, RootComponent.Child>>(
-            ChildStack<Any, RootComponent.Child>(Child.Created("waiting", RootComponent.Child.Waiting(blocked = true))),
-        )
+        override val stack =
+            MutableValue<ChildStack<*, RootComponent.Child>>(
+                ChildStack<Any, RootComponent.Child>(
+                    Child.Created("waiting", RootComponent.Child.Waiting(blocked = true)),
+                ),
+            )
         override val theme = MutableValue(ThemeMode.Light)
         override val appearance = MutableValue(Appearance())
         override val wipeSlot = MutableValue<ChildSlot<*, WipeComponent>>(ChildSlot<Any, WipeComponent>())
+
         override fun onBackClicked() = Unit
+
         override fun openWipe() = Unit
+
         override fun openLink(link: AppLink) = Unit
     }
 }

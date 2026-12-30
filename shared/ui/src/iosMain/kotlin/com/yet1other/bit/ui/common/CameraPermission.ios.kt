@@ -10,5 +10,8 @@ import platform.AVFoundation.AVMediaTypeVideo
 @Composable
 internal actual fun rememberCameraPermission(): CameraPermission = remember {
     GrantCamera.initialize()
-    CameraPermission(GrantFactory.create(null), hasCamera = AVCaptureDevice.defaultDeviceWithMediaType(AVMediaTypeVideo) != null)
+    CameraPermission(
+        GrantFactory.create(null),
+        hasCamera = AVCaptureDevice.defaultDeviceWithMediaType(AVMediaTypeVideo) != null,
+    )
 }

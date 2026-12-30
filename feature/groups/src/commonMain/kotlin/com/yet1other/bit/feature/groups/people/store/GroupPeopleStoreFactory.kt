@@ -18,28 +18,49 @@ import kotlinx.coroutines.launch
 @Inject
 internal class GroupPeopleStoreFactory(private val storeFactory: StoreFactory, private val groups: GroupRepository) {
 
-    /** [group]: null for a new one. [chosen]: who of them still can be in it is asked anew, as [GroupPeopleStore.State.candidates] come. */
+    /**
+     * [group]: null for a new one. [chosen]: who of them still can be in it is asked anew, as
+     * [GroupPeopleStore.State.candidates] come.
+     */
     fun create(group: ChatId?, chosen: Set<PeerId>): GroupPeopleStore =
-        object : GroupPeopleStore, Store<GroupPeopleStore.Intent, GroupPeopleStore.State, GroupPeopleStore.Label> by storeFactory.create(
-            name = "GroupPeopleStore",
-            initialState = GroupPeopleStore.State(isNew = group == null, chosen = chosen, room = if (group == null) GroupLimits.MAX_MEMBERS - 1 else 0),
-            bootstrapper = SimpleBootstrapper(GroupPeopleStore.Action.Observe),
-            executorFactory = { ExecutorImpl(group) },
-            reducer = ReducerImpl,
-        ) {}
+        object :
+            GroupPeopleStore,
+            Store<GroupPeopleStore.Intent, GroupPeopleStore.State, GroupPeopleStore.Label> by storeFactory.create(
+                name = "GroupPeopleStore",
+                initialState =
+                    GroupPeopleStore.State(
+                        isNew = group == null,
+                        chosen = chosen,
+                        room = if (group == null) GroupLimits.MAX_MEMBERS - 1 else 0,
+                    ),
+                bootstrapper = SimpleBootstrapper(GroupPeopleStore.Action.Observe),
+                executorFactory = { ExecutorImpl(group) },
+                reducer = ReducerImpl,
+            ) {}
 
     private inner class ExecutorImpl(private val group: ChatId?) :
-        CoroutineExecutor<GroupPeopleStore.Intent, GroupPeopleStore.Action, GroupPeopleStore.State, GroupPeopleStore.Msg, GroupPeopleStore.Label>() {
+        CoroutineExecutor<
+            GroupPeopleStore.Intent,
+            GroupPeopleStore.Action,
+            GroupPeopleStore.State,
+            GroupPeopleStore.Msg,
+            GroupPeopleStore.Label,
+        >() {
 
         override fun executeAction(action: GroupPeopleStore.Action) {
             when (action) {
                 GroupPeopleStore.Action.Observe -> {
                     scope.launch { groups.candidates(group).collect(::show) }
-                    if (group != null) scope.launch {
-                        groups.group(group).filterNotNull().collect {
-                            dispatch(GroupPeopleStore.Msg.RoomChanged((GroupLimits.MAX_MEMBERS - it.summary.members).coerceAtLeast(0)))
+                    if (group != null)
+                        scope.launch {
+                            groups.group(group).filterNotNull().collect {
+                                dispatch(
+                                    GroupPeopleStore.Msg.RoomChanged(
+                                        (GroupLimits.MAX_MEMBERS - it.summary.members).coerceAtLeast(0),
+                                    ),
+                                )
+                            }
                         }
-                    }
                 }
             }
         }
@@ -65,7 +86,9 @@ internal class GroupPeopleStoreFactory(private val storeFactory: StoreFactory, p
             val state = state()
             when {
                 id in state.chosen -> choose(state.chosen - id)
-                state.chosen.size < state.room && state.candidates.orEmpty().any { it.peer.id == id && it.obstacle == null } -> choose(state.chosen + id)
+                state.chosen.size < state.room &&
+                    state.candidates.orEmpty().any { it.peer.id == id && it.obstacle == null } ->
+                    choose(state.chosen + id)
             }
         }
 
@@ -83,14 +106,19 @@ internal class GroupPeopleStoreFactory(private val storeFactory: StoreFactory, p
                 return
             }
             val state = state()
-            val names = state.chosen.mapNotNull { id -> state.candidates.orEmpty().firstOrNull { it.peer.id == id }?.peer?.name }
+            val names =
+                state.chosen.mapNotNull { id ->
+                    state.candidates.orEmpty().firstOrNull { it.peer.id == id }?.peer?.name
+                }
             dispatch(GroupPeopleStore.Msg.Working(true))
             scope.launch {
-                val label = when (groups.add(group, state.chosen)) {
-                    GroupChangeResult.Done -> GroupPeopleStore.Label.Invited(names)
-                    GroupChangeResult.Invalid, GroupChangeResult.NotAllowed -> GroupPeopleStore.Label.NotPossible
-                    GroupChangeResult.NotStored -> GroupPeopleStore.Label.NotSaved
-                }
+                val label =
+                    when (groups.add(group, state.chosen)) {
+                        GroupChangeResult.Done -> GroupPeopleStore.Label.Invited(names)
+                        GroupChangeResult.Invalid,
+                        GroupChangeResult.NotAllowed -> GroupPeopleStore.Label.NotPossible
+                        GroupChangeResult.NotStored -> GroupPeopleStore.Label.NotSaved
+                    }
                 // Invited: the sheet goes, and a second tap on the way must not do it again.
                 if (label !is GroupPeopleStore.Label.Invited) dispatch(GroupPeopleStore.Msg.Working(false))
                 publish(label)
@@ -102,10 +130,11 @@ internal class GroupPeopleStoreFactory(private val storeFactory: StoreFactory, p
         override fun GroupPeopleStore.State.reduce(msg: GroupPeopleStore.Msg): GroupPeopleStore.State =
             when (msg) {
                 is GroupPeopleStore.Msg.QueryChanged -> copy(query = msg.query)
-                is GroupPeopleStore.Msg.CandidatesLoaded -> copy(
-                    candidates = msg.candidates,
-                    met = msg.candidates.filter { it.reachable }.mapTo(met.toHashSet()) { it.peer.id },
-                )
+                is GroupPeopleStore.Msg.CandidatesLoaded ->
+                    copy(
+                        candidates = msg.candidates,
+                        met = msg.candidates.filter { it.reachable }.mapTo(met.toHashSet()) { it.peer.id },
+                    )
                 is GroupPeopleStore.Msg.ChosenChanged -> copy(chosen = msg.chosen)
                 is GroupPeopleStore.Msg.RoomChanged -> copy(room = msg.room)
                 is GroupPeopleStore.Msg.Working -> copy(working = msg.on)

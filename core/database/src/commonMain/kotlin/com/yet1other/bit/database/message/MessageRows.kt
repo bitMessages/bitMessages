@@ -29,22 +29,31 @@ internal class MessageRows(private val database: AppDatabase) {
         return seq
     }
 
-    /** The chat after an own message: up in the list, out of the archive, and its peer is somebody this user wrote to. */
+    /**
+     * The chat after an own message: up in the list, out of the archive, and its peer is somebody this user wrote to.
+     */
     suspend fun wrote(message: NewOutgoing) {
         chats.touchChat(message.nowMs, message.chatId)
         chats.setUserWrote(message.chatId)
         chats.unarchiveForOwnMessage(message.chatId)
     }
 
-    /** A peer's message, with its ack owed: of [ack], the id its sender's Outbox has it under. False when it is here already or was deleted. Throws for a blocked sender. */
-    suspend fun incoming(message: NewIncoming, sortKey: (previousMax: Long?) -> Long, ack: ByteArray = message.messageId): Boolean {
+    /**
+     * A peer's message, with its ack owed: of [ack], the id its sender's Outbox has it under. False when it is here
+     * already or was deleted. Throws for a blocked sender.
+     */
+    suspend fun incoming(
+        message: NewIncoming,
+        sortKey: (previousMax: Long?) -> Long,
+        ack: ByteArray = message.messageId,
+    ): Boolean {
         database.refuseBlocked(message.sender)
         outbox.insertPendingAck(ack, message.sender, message.receivedAtMs)
         if (messages.countById(message.messageId).awaitAsOne() > 0) return false
         // Deleted by its sender before it got here, or deleted here and resent: acked, not shown.
         if (deleted.countTombstones(message.messageId, message.sender).awaitAsOne() > 0) return false
-        val previous = messages.maxSortKeyBefore(message.chatId, message.sender, message.senderSeq)
-            .awaitAsOneOrNull()?.max_key
+        val previous =
+            messages.maxSortKeyBefore(message.chatId, message.sender, message.senderSeq).awaitAsOneOrNull()?.max_key
         val key = sortKey(previous)
         messages.insertIncoming(
             message_id = message.messageId,

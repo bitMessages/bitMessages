@@ -23,6 +23,8 @@ import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.domain.wipe.WipeState
 import com.yet1other.bit.domain.wipe.WipeStep
 import com.yet1other.bit.feature.chat.UnsentTexts
+import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -33,13 +35,13 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
 
 private val SAM = ChatId(1)
 private val KEY = MessageKey("shown")
 
-/** What each action did, in order: "send", "read", "draft", and what the notification heard; "done" comes last, once. */
+/**
+ * What each action did, in order: "send", "read", "draft", and what the notification heard; "done" comes last, once.
+ */
 class MessageActionsTest {
     private val log = mutableListOf<String>()
     private val wipe = MutableStateFlow<WipeState>(WipeState.Idle)
@@ -54,79 +56,111 @@ class MessageActionsTest {
     private var sending = CompletableDeferred(Unit)
     private var drawing = CompletableDeferred(Unit)
 
-    private fun peer(blocked: Boolean) = Peer(
-        id = PeerId(0x3F2A_0000_0000_0001),
-        nickname = "Sam",
-        avatar = Avatar.Shape(index = 0, color = 0),
-        verified = false,
-        favorite = false,
-        blocked = blocked,
-        lastSeen = null,
-        known = true,
-    )
+    private fun peer(blocked: Boolean) =
+        Peer(
+            id = PeerId(0x3F2A_0000_0000_0001),
+            nickname = "Sam",
+            avatar = Avatar.Shape(index = 0, color = 0),
+            verified = false,
+            favorite = false,
+            blocked = blocked,
+            lastSeen = null,
+            known = true,
+        )
 
     /** The gate of the database refuses everything. */
     private var sealed = false
     private var sealedAfterSend = false
 
-    private val chats = object : ChatRepository {
-        override fun chats(): Flow<List<ChatSummary>> = error("unused")
-        override fun chat(id: ChatId) = flowOf(
-            group?.let { ChatHeader(id, ChatKind.Group, nearby = false, group = it) } ?:
-            peer?.takeIf { id == SAM }?.let { ChatHeader(id, ChatKind.Private("3F2A"), nearby = false, peer = it) })
+    private val chats =
+        object : ChatRepository {
+            override fun chats(): Flow<List<ChatSummary>> = error("unused")
 
-        override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails = error("unused")
-        override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?): SendResult {
-            sending.await()
-            if (sealed) throw CancellationException("sealed")
-            if (sendFull) throw NotStoredException(IllegalStateException())
-            log += "send $text quoting ${replyTo?.value}"
-            return result
-        }
+            override fun chat(id: ChatId) =
+                flowOf(
+                    group?.let { ChatHeader(id, ChatKind.Group, nearby = false, group = it) }
+                        ?: peer
+                            ?.takeIf { id == SAM }
+                            ?.let { ChatHeader(id, ChatKind.Private("3F2A"), nearby = false, peer = it) },
+                )
 
-        override suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>): SetReactionsResult = error("unused")
-        override suspend fun deleteMessages(chat: ChatId, keys: List<MessageKey>, forEveryone: Boolean): DeleteMessagesResult = error("unused")
-        override suspend fun setTyping(chat: ChatId, typing: Boolean) = error("unused")
-        override suspend fun setPinned(chats: Set<ChatId>, on: Boolean) = error("unused")
-        override suspend fun setArchived(chats: Set<ChatId>, on: Boolean) = error("unused")
-        override suspend fun setMuted(chats: Set<ChatId>, on: Boolean) = error("unused")
-    }
-    private val history = object : ChatHistoryRepository {
-        override fun history(chat: ChatId, start: HistoryPlace): ChatHistory = error("unused")
-        override fun message(chat: ChatId, key: MessageKey): Flow<ChatMessage?> = error("unused")
-        override suspend fun messages(chat: ChatId, keys: Set<MessageKey>): List<ChatMessage> = error("unused")
-        override fun search(chat: ChatId, query: String): Flow<List<MessageKey>> = error("unused")
-        override suspend fun clear(chat: ChatId): DeleteMessagesResult = error("unused")
-        override suspend fun markRead(chat: ChatId, upTo: MessageKey) {
-            if (sealedAfterSend) throw CancellationException("sealed")
-            if (readFull) throw NotStoredException(IllegalStateException())
-            log += "read ${upTo.value}"
+            override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails = error("unused")
+
+            override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?): SendResult {
+                sending.await()
+                if (sealed) throw CancellationException("sealed")
+                if (sendFull) throw NotStoredException(IllegalStateException())
+                log += "send $text quoting ${replyTo?.value}"
+                return result
+            }
+
+            override suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>): SetReactionsResult =
+                error("unused")
+
+            override suspend fun deleteMessages(
+                chat: ChatId,
+                keys: List<MessageKey>,
+                forEveryone: Boolean,
+            ): DeleteMessagesResult = error("unused")
+
+            override suspend fun setTyping(chat: ChatId, typing: Boolean) = error("unused")
+
+            override suspend fun setPinned(chats: Set<ChatId>, on: Boolean) = error("unused")
+
+            override suspend fun setArchived(chats: Set<ChatId>, on: Boolean) = error("unused")
+
+            override suspend fun setMuted(chats: Set<ChatId>, on: Boolean) = error("unused")
         }
-    }
+    private val history =
+        object : ChatHistoryRepository {
+            override fun history(chat: ChatId, start: HistoryPlace): ChatHistory = error("unused")
+
+            override fun message(chat: ChatId, key: MessageKey): Flow<ChatMessage?> = error("unused")
+
+            override suspend fun messages(chat: ChatId, keys: Set<MessageKey>): List<ChatMessage> = error("unused")
+
+            override fun search(chat: ChatId, query: String): Flow<List<MessageKey>> = error("unused")
+
+            override suspend fun clear(chat: ChatId): DeleteMessagesResult = error("unused")
+
+            override suspend fun markRead(chat: ChatId, upTo: MessageKey) {
+                if (sealedAfterSend) throw CancellationException("sealed")
+                if (readFull) throw NotStoredException(IllegalStateException())
+                log += "read ${upTo.value}"
+            }
+        }
     private val unsent = UnsentTexts { _, text ->
         if (!draftFull) log += "draft $text"
         !draftFull
     }
-    private val notifications = object : AnsweredNotifications {
-        override fun sent(chat: ChatId) {
-            log += "sent"
-        }
+    private val notifications =
+        object : AnsweredNotifications {
+            override fun sent(chat: ChatId) {
+                log += "sent"
+            }
 
-        override suspend fun notSent(chat: ChatId, kept: Boolean) {
-            drawing.await()
-            log += "not sent, kept $kept"
-        }
+            override suspend fun notSent(chat: ChatId, kept: Boolean) {
+                drawing.await()
+                log += "not sent, kept $kept"
+            }
 
-        override suspend fun drawAgain(chat: ChatId) {
-            drawing.await()
-            log += "again"
-        }
+            override suspend fun drawAgain(chat: ChatId) {
+                drawing.await()
+                log += "again"
+            }
 
-        override fun end() = Unit
-    }
+            override fun end() = Unit
+        }
 
     private fun TestScope.actions() =
-        MessageActions(chats, history, unsent, wipe, notifications, CoroutineScope(UnconfinedTestDispatcher(testScheduler) + Job()))
+        MessageActions(
+            chats,
+            history,
+            unsent,
+            wipe,
+            notifications,
+            CoroutineScope(UnconfinedTestDispatcher(testScheduler) + Job()),
+        )
 
     private fun TestScope.reply(text: String = "hi", chat: ChatId = SAM): List<String> {
         log.clear()
@@ -202,7 +236,13 @@ class MessageActionsTest {
 
     @Test
     fun nothingHappensDuringAWipeItsHoldAndItsCountdown() = runTest {
-        for (state in listOf(WipeState.Holding(0.5f), WipeState.CountingDown(3), WipeState.Erasing(WipeStep.Keys), WipeState.Failed(WipeStep.Keys))) {
+        for (state in
+            listOf(
+                WipeState.Holding(0.5f),
+                WipeState.CountingDown(3),
+                WipeState.Erasing(WipeStep.Keys),
+                WipeState.Failed(WipeStep.Keys),
+            )) {
             wipe.value = state
             assertEquals(listOf("again", "done"), reply(), "$state")
             assertEquals(listOf("again", "done"), markRead(), "$state")
@@ -221,7 +261,15 @@ class MessageActionsTest {
 
     @Test
     fun aGroupIsAnsweredWhileYouAreInIt() = runTest {
-        group = GroupSummary("Camp B", members = 3, invited = 0, reachable = 0, membership = GroupMembership.Member, avatar = Avatar.Letter(3))
+        group =
+            GroupSummary(
+                "Camp B",
+                members = 3,
+                invited = 0,
+                reachable = 0,
+                membership = GroupMembership.Member,
+                avatar = Avatar.Letter(3),
+            )
         assertEquals(listOf("send hi quoting null", "sent", "read shown", "done"), reply())
         group = group?.copy(membership = GroupMembership.Removed)
         assertEquals(listOf("again", "done"), reply())

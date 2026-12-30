@@ -20,14 +20,18 @@ class FileJob(
 }
 
 /**
- * Moves the content of files, in chunks, only over a direct link (ADR-049 §3). It decides nothing about a file: [FileOffers] says which one moves, and
- * hears through [FileProgress] what came. No call here waits for the radio or the disk.
+ * Moves the content of files, in chunks, only over a direct link (ADR-049 §3). It decides nothing about a file:
+ * [FileOffers] says which one moves, and hears through [FileProgress] what came. No call here waits for the radio or
+ * the disk.
  */
 interface FileTransfer {
     /** The files whose bytes come or go now. */
     val moving: StateFlow<Set<MessageId>>
 
-    /** The peer asked for this phone's file just now, from [FileJob.nextChunk] on; for one that goes already: on from there. */
+    /**
+     * The peer asked for this phone's file just now, from [FileJob.nextChunk] on; for one that goes already: on from
+     * there.
+     */
     fun send(job: FileJob)
 
     /** This phone asked for the peer's file, or did before a restart. */
@@ -38,10 +42,14 @@ interface FileTransfer {
 }
 
 /**
- * What a [FileTransfer] tells about a [FileJob]. Each call is stored when it returns, and one about a job that was stopped meanwhile changes nothing.
+ * What a [FileTransfer] tells about a [FileJob]. Each call is stored when it returns, and one about a job that was
+ * stopped meanwhile changes nothing.
  */
 interface FileProgress {
-    /** The chunks before [nextChunk] are at the receiver. Lower than before after a restart, when the last ones had not gone to the disk. */
+    /**
+     * The chunks before [nextChunk] are at the receiver. Lower than before after a restart, when the last ones had not
+     * gone to the disk.
+     */
     suspend fun arrived(job: FileJob, nextChunk: Long)
 
     /** Every chunk came and is on the disk: the whole is checked now. */
@@ -57,7 +65,10 @@ interface FileProgress {
 /** Before the runtime runs: every file waits. */
 internal object NothingMoves : FileTransfer {
     override val moving: StateFlow<Set<MessageId>> = MutableStateFlow(emptySet())
+
     override fun send(job: FileJob) = Unit
+
     override fun receive(job: FileJob) = Unit
+
     override fun stop(id: MessageId) = Unit
 }

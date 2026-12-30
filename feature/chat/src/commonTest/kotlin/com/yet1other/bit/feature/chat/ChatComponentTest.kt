@@ -106,6 +106,20 @@ import com.yet1other.bit.feature.chat.viewer.PhotoViewerComponent
 import com.yet1other.bit.feature.chat.viewer.PreviewPhotoViewerComponent
 import com.yet1other.bit.feature.chat.voice.PreviewVoiceRecorderComponent
 import com.yet1other.bit.feature.chat.voice.VoiceRecorderComponent
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -122,134 +136,218 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertContentEquals
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertIs
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.days
-import kotlin.time.Duration.Companion.seconds
-import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ChatComponentTest {
 
     private val at = Instant.parse("2026-11-27T14:03:00Z")
     private val network = MutableStateFlow(LiveNetwork(BluetoothPermission.Granted, bluetoothOn = true))
-    private val repository = object : ChatRepository {
-        override fun chats(): Flow<List<ChatSummary>> = emptyFlow()
-        override fun chat(id: ChatId): Flow<ChatHeader?> = headerLate ?: when {
-            liveChat -> MutableStateFlow(ChatHeader(id, ChatKind.Live, nearby = false, inArea = 12))
-            savedChat -> MutableStateFlow(ChatHeader(id, ChatKind.Saved, nearby = false))
-            // Follows setMuted, as the repository's chat flow does.
-            else -> privateHeader
-        }
-        override suspend fun privateChat(peer: PeerId): ChatId? {
-            askedPrivate += peer
-            return privateChat
-        }
-        override suspend fun acceptFile(chat: ChatId, key: MessageKey) {
-            fileCalls += "accept ${key.value}"
-        }
-        override suspend fun cancelFile(chat: ChatId, key: MessageKey) {
-            fileCalls += "cancel ${key.value}"
-        }
-        override suspend fun openableFile(chat: ChatId, key: MessageKey): String? {
-            fileCalls += "copy ${key.value}"
-            return copyPath
-        }
-        override suspend fun sendPhotos(chat: ChatId, photos: List<Photo>, caption: String, replyTo: MessageKey?): SendResult {
-            photosSent += replyTo
-            photosGate?.await()
-            return SendResult.Committed
-        }
-        override suspend fun photoContent(chat: ChatId, key: MessageKey): ByteArray? {
-            photosRead += key
-            if (outboxFails) throw NotStoredException(IllegalStateException())
-            return byteArrayOf(7)
-        }
-        override suspend fun voiceContent(chat: ChatId, key: MessageKey): ByteArray? = byteArrayOf(9).takeIf { voiceIn }
-        override suspend fun sendVoice(chat: ChatId, voice: EncodedVoice, replyTo: MessageKey?): SendResult {
-            voicesSent += voice to replyTo
-            return voiceResult
-        }
-        override suspend fun sendText(chat: ChatId, text: String, replyTo: com.yet1other.bit.domain.chat.MessageKey?): SendResult {
-            textsSent += text
-            return sendResult
-        }
-        override suspend fun sendAgain(chat: ChatId, key: MessageKey): SendResult {
-            sentAgain += key
-            againGate?.await()
-            return againResult
-        }
-        override suspend fun setReactions(chat: ChatId, key: com.yet1other.bit.domain.chat.MessageKey, emoji: List<String>): SetReactionsResult {
-            askedIn += chat
-            reacted += key to emoji
-            return reactionResult
-        }
+    private val repository =
+        object : ChatRepository {
+            override fun chats(): Flow<List<ChatSummary>> = emptyFlow()
 
-        override suspend fun setTyping(chat: com.yet1other.bit.domain.chat.ChatId, typing: Boolean) { typingSent += typing }
-        override suspend fun setPinned(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) = Unit
-        override suspend fun setArchived(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) = Unit
-        override suspend fun setMuted(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) {
-            mutedAsked += chats to on
-            privateHeader.value = privateHeader.value.copy(muted = on)
+            override fun chat(id: ChatId): Flow<ChatHeader?> =
+                headerLate
+                    ?: when {
+                        liveChat -> MutableStateFlow(ChatHeader(id, ChatKind.Live, nearby = false, inArea = 12))
+                        savedChat -> MutableStateFlow(ChatHeader(id, ChatKind.Saved, nearby = false))
+                        // Follows setMuted, as the repository's chat flow does.
+                        else -> privateHeader
+                    }
+
+            override suspend fun privateChat(peer: PeerId): ChatId? {
+                askedPrivate += peer
+                return privateChat
+            }
+
+            override suspend fun acceptFile(chat: ChatId, key: MessageKey) {
+                fileCalls += "accept ${key.value}"
+            }
+
+            override suspend fun cancelFile(chat: ChatId, key: MessageKey) {
+                fileCalls += "cancel ${key.value}"
+            }
+
+            override suspend fun openableFile(chat: ChatId, key: MessageKey): String? {
+                fileCalls += "copy ${key.value}"
+                return copyPath
+            }
+
+            override suspend fun sendPhotos(
+                chat: ChatId,
+                photos: List<Photo>,
+                caption: String,
+                replyTo: MessageKey?,
+            ): SendResult {
+                photosSent += replyTo
+                photosGate?.await()
+                return SendResult.Committed
+            }
+
+            override suspend fun photoContent(chat: ChatId, key: MessageKey): ByteArray? {
+                photosRead += key
+                if (outboxFails) throw NotStoredException(IllegalStateException())
+                return byteArrayOf(7)
+            }
+
+            override suspend fun voiceContent(chat: ChatId, key: MessageKey): ByteArray? =
+                byteArrayOf(9).takeIf { voiceIn }
+
+            override suspend fun sendVoice(chat: ChatId, voice: EncodedVoice, replyTo: MessageKey?): SendResult {
+                voicesSent += voice to replyTo
+                return voiceResult
+            }
+
+            override suspend fun sendText(
+                chat: ChatId,
+                text: String,
+                replyTo: com.yet1other.bit.domain.chat.MessageKey?,
+            ): SendResult {
+                textsSent += text
+                return sendResult
+            }
+
+            override suspend fun sendAgain(chat: ChatId, key: MessageKey): SendResult {
+                sentAgain += key
+                againGate?.await()
+                return againResult
+            }
+
+            override suspend fun setReactions(
+                chat: ChatId,
+                key: com.yet1other.bit.domain.chat.MessageKey,
+                emoji: List<String>,
+            ): SetReactionsResult {
+                askedIn += chat
+                reacted += key to emoji
+                return reactionResult
+            }
+
+            override suspend fun setTyping(chat: com.yet1other.bit.domain.chat.ChatId, typing: Boolean) {
+                typingSent += typing
+            }
+
+            override suspend fun setPinned(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) = Unit
+
+            override suspend fun setArchived(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) = Unit
+
+            override suspend fun setMuted(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) {
+                mutedAsked += chats to on
+                privateHeader.value = privateHeader.value.copy(muted = on)
+            }
+
+            override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = null
+
+            override suspend fun editText(chat: ChatId, key: MessageKey, text: String): EditResult {
+                edited += key to text
+                return editResult
+            }
+
+            override suspend fun deleteMessages(
+                chat: ChatId,
+                keys: List<MessageKey>,
+                forEveryone: Boolean,
+            ): DeleteMessagesResult {
+                askedIn += chat
+                deleted += keys to forEveryone
+                return if (refuseDelete) DeleteMessagesResult.NotOwn else DeleteMessagesResult.Committed(keys.size)
+            }
         }
-        override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = null
-        override suspend fun editText(chat: ChatId, key: MessageKey, text: String): EditResult {
-            edited += key to text
-            return editResult
-        }
-        override suspend fun deleteMessages(chat: ChatId, keys: List<MessageKey>, forEveryone: Boolean): DeleteMessagesResult {
-            askedIn += chat
-            deleted += keys to forEveryone
-            return if (refuseDelete) DeleteMessagesResult.NotOwn else DeleteMessagesResult.Committed(keys.size)
-        }
-    }
 
     /** What the chat has, as the repository gives it. */
-    private fun entries(): Flow<List<ChatEntry>> = if (!liveChat) messages() else liveLines ?: MutableStateFlow(
-        listOfNotNull(
-            ChatMessage(MessageKey("a"), "Is the water point open?", mine = false, status = null, at = at, author = alex),
-            ChatNote.Joined(MessageKey("j"), at, alex),
-            ChatMessage(MessageKey("b"), "Until 20:00", mine = true, status = null, at = at),
-            ChatMessage(MessageKey("n"), "Anyone at the gate?", mine = true, status = null, at = at, notSent = true).takeIf { notSent },
-        ),
-    )
+    private fun entries(): Flow<List<ChatEntry>> =
+        if (!liveChat) messages()
+        else
+            liveLines
+                ?: MutableStateFlow(
+                    listOfNotNull(
+                        ChatMessage(
+                            MessageKey("a"),
+                            "Is the water point open?",
+                            mine = false,
+                            status = null,
+                            at = at,
+                            author = alex,
+                        ),
+                        ChatNote.Joined(MessageKey("j"), at, alex),
+                        ChatMessage(MessageKey("b"), "Until 20:00", mine = true, status = null, at = at),
+                        ChatMessage(
+                                MessageKey("n"),
+                                "Anyone at the gate?",
+                                mine = true,
+                                status = null,
+                                at = at,
+                                notSent = true,
+                            )
+                            .takeIf { notSent },
+                    ),
+                )
 
-    private fun messages(): Flow<List<ChatMessage>> = MutableStateFlow(
-        // As the repository gives them: a note is yours and has no status.
-        if (savedChat) listOf(
-            ChatMessage(MessageKey("a"), "from the gate", mine = true, status = null, at = at, forwardedFrom = "3F2A"),
-            ChatMessage(MessageKey("b"), "a note", mine = true, status = null, at = at),
-        ) + listOfNotNull(
-            ChatMessage(
-                MessageKey("v"), "", mine = true, status = null, at = at,
-                voice = MessageVoice(4.seconds, listOf(0, 128, 255), VoiceState.Complete, partsHere = 1, parts = 1),
-            ).takeIf { voiceIn },
-        ) else listOf(
-            ChatMessage(MessageKey("a"), "Are you at the gate?", mine = false, status = null, at = at),
-            ChatMessage(
-                MessageKey("b"),
-                "On my way",
-                mine = true,
-                status = statusOfB,
-                at = at - ageOfB,
-                reactions = com.yet1other.bit.domain.chat.MessageReactions(listOf("🔥"), mineOnB, emptySet()),
-            ),
-        ) + listOfNotNull(
-            ChatMessage(
-                MessageKey("v"), "", mine = false, status = null, at = at,
-                voice = MessageVoice(4.seconds, listOf(0, 128, 255), VoiceState.Complete, partsHere = 2, parts = 2),
-            ).takeIf { voiceIn },
-        ) + photos,
-    )
+    private fun messages(): Flow<List<ChatMessage>> =
+        MutableStateFlow(
+            // As the repository gives them: a note is yours and has no status.
+            if (savedChat)
+                listOf(
+                    ChatMessage(
+                        MessageKey("a"),
+                        "from the gate",
+                        mine = true,
+                        status = null,
+                        at = at,
+                        forwardedFrom = "3F2A",
+                    ),
+                    ChatMessage(MessageKey("b"), "a note", mine = true, status = null, at = at),
+                ) +
+                    listOfNotNull(
+                        ChatMessage(
+                                MessageKey("v"),
+                                "",
+                                mine = true,
+                                status = null,
+                                at = at,
+                                voice =
+                                    MessageVoice(
+                                        4.seconds,
+                                        listOf(0, 128, 255),
+                                        VoiceState.Complete,
+                                        partsHere = 1,
+                                        parts = 1,
+                                    ),
+                            )
+                            .takeIf { voiceIn },
+                    )
+            else
+                listOf(
+                    ChatMessage(MessageKey("a"), "Are you at the gate?", mine = false, status = null, at = at),
+                    ChatMessage(
+                        MessageKey("b"),
+                        "On my way",
+                        mine = true,
+                        status = statusOfB,
+                        at = at - ageOfB,
+                        reactions = com.yet1other.bit.domain.chat.MessageReactions(listOf("🔥"), mineOnB, emptySet()),
+                    ),
+                ) +
+                    listOfNotNull(
+                        ChatMessage(
+                                MessageKey("v"),
+                                "",
+                                mine = false,
+                                status = null,
+                                at = at,
+                                voice =
+                                    MessageVoice(
+                                        4.seconds,
+                                        listOf(0, 128, 255),
+                                        VoiceState.Complete,
+                                        partsHere = 2,
+                                        parts = 2,
+                                    ),
+                            )
+                            .takeIf { voiceIn },
+                    ) +
+                    photos,
+        )
 
     /** After the others. */
     private var photos = emptyList<ChatMessage>()
@@ -257,26 +355,44 @@ class ChatComponentTest {
     private val photosRead = mutableListOf<MessageKey>()
 
     private val history = TestHistory { entries() }
-    private val identity = object : IdentityRepository {
-        override val state = MutableStateFlow<IdentityState>(
-            IdentityState.Ready(MyIdentity("Ruslan", IdentityKeysView("fingerprint", colorIndex = 4, Avatar.Shape(0, 0)), Avatar.Shape(0, 0))),
-        )
-        override suspend fun prepare(): IdentityKeysView? = null
-        override suspend fun finish(nickname: String, avatar: Avatar?) = true
-        override suspend fun rename(nickname: String) = true
-        override suspend fun setAvatar(avatar: Avatar) = true
-    }
-    private val saved = object : SavedMessagesRepository {
-        override suspend fun chat(): ChatId = ChatId(9)
-        override val summary: Flow<SavedSummary> = MutableStateFlow(SavedSummary(ChatId(9), lastText = null, lastActivity = at))
-        override suspend fun save(items: List<SavedItem>): Boolean {
-            savedItems += items
-            hold?.await()
-            return items.none { it.text in refused }
+    private val identity =
+        object : IdentityRepository {
+            override val state =
+                MutableStateFlow<IdentityState>(
+                    IdentityState.Ready(
+                        MyIdentity(
+                            "Ruslan",
+                            IdentityKeysView("fingerprint", colorIndex = 4, Avatar.Shape(0, 0)),
+                            Avatar.Shape(0, 0),
+                        ),
+                    ),
+                )
+
+            override suspend fun prepare(): IdentityKeysView? = null
+
+            override suspend fun finish(nickname: String, avatar: Avatar?) = true
+
+            override suspend fun rename(nickname: String) = true
+
+            override suspend fun setAvatar(avatar: Avatar) = true
         }
-        override val eraseOnWipe: Flow<Boolean> = MutableStateFlow(true)
-        override suspend fun setEraseOnWipe(erase: Boolean) = Unit
-    }
+    private val saved =
+        object : SavedMessagesRepository {
+            override suspend fun chat(): ChatId = ChatId(9)
+
+            override val summary: Flow<SavedSummary> =
+                MutableStateFlow(SavedSummary(ChatId(9), lastText = null, lastActivity = at))
+
+            override suspend fun save(items: List<SavedItem>): Boolean {
+                savedItems += items
+                hold?.await()
+                return items.none { it.text in refused }
+            }
+
+            override val eraseOnWipe: Flow<Boolean> = MutableStateFlow(true)
+
+            override suspend fun setEraseOnWipe(erase: Boolean) = Unit
+        }
     private val savedItems = mutableListOf<SavedItem>()
 
     /** Saving waits for this; the texts in [refused] are not stored. */
@@ -295,10 +411,17 @@ class ChatComponentTest {
 
     /** The chat is the Live area; a test sets it before [chat]. */
     private var liveChat = false
-    private val alex = Peer(
-        PeerId(0x371C_0000_0000_0001), "Alex", Avatar.Shape(0, 0),
-        verified = false, favorite = false, blocked = false, lastSeen = null, known = false,
-    )
+    private val alex =
+        Peer(
+            PeerId(0x371C_0000_0000_0001),
+            "Alex",
+            Avatar.Shape(0, 0),
+            verified = false,
+            favorite = false,
+            blocked = false,
+            lastSeen = null,
+            known = false,
+        )
     private var privateChat: ChatId? = ChatId(7)
     private val askedPrivate = mutableListOf<PeerId>()
     private var sendResult: SendResult = SendResult.Committed
@@ -310,15 +433,17 @@ class ChatComponentTest {
     private var outboxFails = false
     private var queuedAgainResult = SendAgainResult.Queued
     private val queuedAgain = mutableListOf<Pair<ChatId, MessageKey>>()
-    private val outbox = object : OutboxRepository {
-        override val items: Flow<List<OutboxItem>> = emptyFlow()
-        override suspend fun sendAgain(chat: ChatId, key: MessageKey): SendAgainResult {
-            queuedAgain += chat to key
-            againGate?.await()
-            if (outboxFails) throw NotStoredException(IllegalStateException())
-            return queuedAgainResult
+    private val outbox =
+        object : OutboxRepository {
+            override val items: Flow<List<OutboxItem>> = emptyFlow()
+
+            override suspend fun sendAgain(chat: ChatId, key: MessageKey): SendAgainResult {
+                queuedAgain += chat to key
+                againGate?.await()
+                if (outboxFails) throw NotStoredException(IllegalStateException())
+                return queuedAgainResult
+            }
         }
-    }
 
     /** The Live area has your message "n" that nobody took. */
     private var notSent = false
@@ -386,7 +511,22 @@ class ChatComponentTest {
         val wallClock = WallClock { clock.toEpochMilliseconds() }
         lifecycle.resume()
         return DefaultChatComponentFactory(
-            storeFactory = ChatStoreFactory(storeFactory, repository, history, drafts, ChatSender(repository, drafts, AppDispatchers()), testChatVoices(repository, player), ChatClearer(history, AppDispatchers()), ChatEditor(repository, AppDispatchers()), ChatOpener(repository, AppDispatchers()), outbox, testChatPlaces(), blocks, testNetworks(network)),
+            storeFactory =
+                ChatStoreFactory(
+                    storeFactory,
+                    repository,
+                    history,
+                    drafts,
+                    ChatSender(repository, drafts, AppDispatchers()),
+                    testChatVoices(repository, player),
+                    ChatClearer(history, AppDispatchers()),
+                    ChatEditor(repository, AppDispatchers()),
+                    ChatOpener(repository, AppDispatchers()),
+                    outbox,
+                    testChatPlaces(),
+                    blocks,
+                    testNetworks(network),
+                ),
             chats = repository,
             wallClock = wallClock,
             messageMenu = DefaultMessageMenuComponentFactory(),
@@ -394,38 +534,63 @@ class ChatComponentTest {
             authorMenu = DefaultAuthorMenuComponentFactory(),
             linkMenu = DefaultLinkMenuComponentFactory(),
             selectText = DefaultSelectTextComponentFactory(history),
-            messageInfo = DefaultMessageInfoComponentFactory(MessageInfoStoreFactory(storeFactory, repository, history), wallClock),
+            messageInfo =
+                DefaultMessageInfoComponentFactory(
+                    MessageInfoStoreFactory(storeFactory, repository, history),
+                    wallClock,
+                ),
             emojiPicker = DefaultEmojiPickerComponentFactory(EmojiPickerStoreFactory(storeFactory)),
             emojiPanel = DefaultEmojiPanelComponentFactory(EmojiPickerStoreFactory(storeFactory)),
             attachPanel = DefaultAttachPanelComponentFactory(),
-            reactions = DefaultReactionsComponentFactory(ReactionsStoreFactory(storeFactory, repository, history, identity)),
+            reactions =
+                DefaultReactionsComponentFactory(ReactionsStoreFactory(storeFactory, repository, history, identity)),
             deleteMessages = DefaultDeleteMessagesComponentFactory(),
             clearHistory = DefaultClearHistoryComponentFactory(),
-            forward = DefaultForwardComponentFactory(repository, history, saved, ForwardSender(repository, saved, AppDispatchers(default = Dispatchers.Unconfined))),
-            recorder = VoiceRecorderComponent.Factory { _, _, handsFree, onOutput ->
-                recorderHandsFree += handsFree
-                recorderOutput = onOutput
-                PreviewVoiceRecorderComponent(onOutput = onOutput)
-            },
+            forward =
+                DefaultForwardComponentFactory(
+                    repository,
+                    history,
+                    saved,
+                    ForwardSender(repository, saved, AppDispatchers(default = Dispatchers.Unconfined)),
+                ),
+            recorder =
+                VoiceRecorderComponent.Factory { _, _, handsFree, onOutput ->
+                    recorderHandsFree += handsFree
+                    recorderOutput = onOutput
+                    PreviewVoiceRecorderComponent(onOutput = onOutput)
+                },
             photos = testPhotos(repository),
-            viewer = PhotoViewerComponent.Factory { _, _, first, known, uncovered, _, _, onClosed ->
-                viewed += Triple(first.value, known.count { it.photo != null }, uncovered.map { it.value }.toSet())
-                PreviewPhotoViewerComponent(onClosed = onClosed)
-            },
-            sendFile = SendFileComponent.Factory { _, _, picked, replyTo, onOutput ->
-                pickedFiles += picked to replyTo
-                PreviewSendFileComponent(onOutput = onOutput)
-            },
-            files = ChatFiles(repository, ChatOpener(repository, AppDispatchers()), AppDispatchers(io = Dispatchers.Unconfined)),
-            blockPeer = BlockPeerComponent.Factory { context, peer, nickname, onOutput ->
-                // As the real one: it stores in its own scope, which ends with the dialog.
-                val scope = context.coroutineScope()
-                PreviewBlockPeerComponent(PeerName(nickname, peer.code)) { output ->
-                    if (output != BlockPeerComponent.Output.Blocked) return@PreviewBlockPeerComponent onOutput(output)
-                    scope.launch { onOutput(if (blocks.block(peer)) output else BlockPeerComponent.Output.NotSaved) }
-                }
-            },
-        )(context, ChatId(1)) { outputs += it }
+            viewer =
+                PhotoViewerComponent.Factory { _, _, first, known, uncovered, _, _, onClosed ->
+                    viewed += Triple(first.value, known.count { it.photo != null }, uncovered.map { it.value }.toSet())
+                    PreviewPhotoViewerComponent(onClosed = onClosed)
+                },
+            sendFile =
+                SendFileComponent.Factory { _, _, picked, replyTo, onOutput ->
+                    pickedFiles += picked to replyTo
+                    PreviewSendFileComponent(onOutput = onOutput)
+                },
+            files =
+                ChatFiles(
+                    repository,
+                    ChatOpener(repository, AppDispatchers()),
+                    AppDispatchers(io = Dispatchers.Unconfined),
+                ),
+            blockPeer =
+                BlockPeerComponent.Factory { context, peer, nickname, onOutput ->
+                    // As the real one: it stores in its own scope, which ends with the dialog.
+                    val scope = context.coroutineScope()
+                    PreviewBlockPeerComponent(PeerName(nickname, peer.code)) { output ->
+                        if (output != BlockPeerComponent.Output.Blocked)
+                            return@PreviewBlockPeerComponent onOutput(output)
+                        scope.launch {
+                            onOutput(if (blocks.block(peer)) output else BlockPeerComponent.Output.NotSaved)
+                        }
+                    }
+                },
+        )(context, ChatId(1)) {
+            outputs += it
+        }
     }
 
     private val sam = alex.copy(id = PeerId(0x3F2A_0000_0000_0001), nickname = "Sam")
@@ -436,19 +601,33 @@ class ChatComponentTest {
     private val campB = MutableStateFlow<ChatHeader?>(null)
 
     private fun groupHeader(membership: GroupMembership) =
-        ChatHeader(ChatId(1), ChatKind.Group, nearby = false, group = GroupSummary("Camp B", members = 3, invited = 0, reachable = 1, membership, avatar = Avatar.Letter(3)))
+        ChatHeader(
+            ChatId(1),
+            ChatKind.Group,
+            nearby = false,
+            group =
+                GroupSummary("Camp B", members = 3, invited = 0, reachable = 1, membership, avatar = Avatar.Letter(3)),
+        )
 
     /** Alex's group with you as [membership], and one text of theirs and one of yours in it. */
     private fun group(membership: GroupMembership) {
         campB.value = groupHeader(membership)
         headerLate = campB
         liveChat = true
-        liveLines = MutableStateFlow(
-            listOf(
-                ChatMessage(MessageKey("a"), "At the gate", mine = false, status = null, at = at, author = alex),
-                ChatMessage(MessageKey("b"), "On my way", mine = true, status = DeliveryStatus.Sent, at = at, groupDelivery = GroupDelivery(1, 2)),
-            ),
-        )
+        liveLines =
+            MutableStateFlow(
+                listOf(
+                    ChatMessage(MessageKey("a"), "At the gate", mine = false, status = null, at = at, author = alex),
+                    ChatMessage(
+                        MessageKey("b"),
+                        "On my way",
+                        mine = true,
+                        status = DeliveryStatus.Sent,
+                        at = at,
+                        groupDelivery = GroupDelivery(1, 2),
+                    ),
+                ),
+            )
     }
 
     @Test
@@ -458,17 +637,28 @@ class ChatComponentTest {
         chat.onMoreClicked()
         val items = chat.chatMenu().model.value.items
         assertEquals(
-            listOf(ChatMenuComponent.ChatMenuItem.GroupInfo, ChatMenuComponent.ChatMenuItem.Search, ChatMenuComponent.ChatMenuItem.Mute, ChatMenuComponent.ChatMenuItem.LeaveGroup),
+            listOf(
+                ChatMenuComponent.ChatMenuItem.GroupInfo,
+                ChatMenuComponent.ChatMenuItem.Search,
+                ChatMenuComponent.ChatMenuItem.Mute,
+                ChatMenuComponent.ChatMenuItem.LeaveGroup,
+            ),
             items,
         )
         chat.chatMenu().onItemClicked(ChatMenuComponent.ChatMenuItem.LeaveGroup)
         chat.onTitleClicked()
-        assertEquals(listOf(ChatComponent.Output.LeaveGroup(ChatId(1)), ChatComponent.Output.OpenGroup(ChatId(1))), outputs)
+        assertEquals(
+            listOf(ChatComponent.Output.LeaveGroup(ChatId(1)), ChatComponent.Output.OpenGroup(ChatId(1))),
+            outputs,
+        )
 
         chat.onMessageClicked(MessageKey("a"))
         val menu = chat.messageMenu().model.value
         assertEquals(emptyList(), menu.reactions)
-        assertTrue(MessageMenuComponent.MessageAction.Reply in menu.actions && MessageMenuComponent.MessageAction.Edit !in menu.actions)
+        assertTrue(
+            MessageMenuComponent.MessageAction.Reply in menu.actions &&
+                MessageMenuComponent.MessageAction.Edit !in menu.actions,
+        )
         chat.messageMenu().onDismissed()
         chat.onAttachClicked(emptyList())
         assertNull(chat.panelSlot.value.child)
@@ -500,7 +690,11 @@ class ChatComponentTest {
         chat.onTitleClicked()
         chat.onMoreClicked()
         assertEquals(
-            listOf(ChatMenuComponent.ChatMenuItem.Search, ChatMenuComponent.ChatMenuItem.Mute, ChatMenuComponent.ChatMenuItem.DeleteChat),
+            listOf(
+                ChatMenuComponent.ChatMenuItem.Search,
+                ChatMenuComponent.ChatMenuItem.Mute,
+                ChatMenuComponent.ChatMenuItem.DeleteChat,
+            ),
             chat.chatMenu().model.value.items,
         )
         chat.onDeleteChatClicked()
@@ -512,11 +706,20 @@ class ChatComponentTest {
     fun aRestoredMenuOfAGroupHasNoRightsOfAPrivateChat() {
         group(GroupMembership.Member)
         val state = StateKeeperDispatcher()
-        chat(DefaultComponentContext(lifecycle, state, InstanceKeeperDispatcher(), BackDispatcher())).onMessageClicked(MessageKey("b"))
+        chat(DefaultComponentContext(lifecycle, state, InstanceKeeperDispatcher(), BackDispatcher()))
+            .onMessageClicked(MessageKey("b"))
         val header = campB.value
         campB.value = null
 
-        val again = chat(DefaultComponentContext(lifecycle, StateKeeperDispatcher(state.save()), InstanceKeeperDispatcher(), BackDispatcher()))
+        val again =
+            chat(
+                DefaultComponentContext(
+                    lifecycle,
+                    StateKeeperDispatcher(state.save()),
+                    InstanceKeeperDispatcher(),
+                    BackDispatcher(),
+                ),
+            )
         val menu = again.messageMenu()
         assertEquals(emptyList(), menu.model.value.reactions)
         assertTrue(MessageMenuComponent.MessageAction.Edit !in menu.model.value.actions)
@@ -544,7 +747,8 @@ class ChatComponentTest {
         assertFalse(chat.model.value.hasMenu)
     }
 
-    private fun ChatComponent.blockDialog() = (dialogSlot.value.child?.instance as? ChatComponent.Dialog.Block)?.component
+    private fun ChatComponent.blockDialog() =
+        (dialogSlot.value.child?.instance as? ChatComponent.Dialog.Block)?.component
 
     private fun ChatComponent.chatMenu() = assertIs<ChatComponent.Menu.Chat>(menuSlot.value.child?.instance).component
 
@@ -567,7 +771,10 @@ class ChatComponentTest {
 
         privateHeader.value = privateHeader.value.copy(peer = null)
         chat.onMoreClicked()
-        assertTrue(ChatMenuComponent.ChatMenuItem.Block !in chat.chatMenu().model.value.items, "nobody is known behind the code")
+        assertTrue(
+            ChatMenuComponent.ChatMenuItem.Block !in chat.chatMenu().model.value.items,
+            "nobody is known behind the code",
+        )
     }
 
     @Test
@@ -591,13 +798,20 @@ class ChatComponentTest {
 
     @Test
     fun whatWasOpenIsRestoredAndClosesWhenTheHeaderSaysBlocked() {
-        val open = listOf<Pair<(ChatComponent) -> Unit, (ChatComponent) -> Any?>>(
-            { it: ChatComponent -> it.onMessageClicked(MessageKey("b")) } to { it.menuSlot.value.child },
-            { it: ChatComponent -> it.onEmojiPanelClicked() } to { it.panelSlot.value.child },
-            { it: ChatComponent -> it.onAttachClicked(emptyList()) } to { it.panelSlot.value.child },
-            { it: ChatComponent -> it.onMessageClicked(MessageKey("b")); it.messageMenu().onMoreReactionsClicked() } to { it.sheetSlot.value.child },
-            { it: ChatComponent -> it.onMessageClicked(MessageKey("b")); it.messageMenu().onActionClicked(MessageMenuComponent.MessageAction.Delete) } to { it.dialogSlot.value.child },
-        )
+        val open =
+            listOf<Pair<(ChatComponent) -> Unit, (ChatComponent) -> Any?>>(
+                { it: ChatComponent -> it.onMessageClicked(MessageKey("b")) } to { it.menuSlot.value.child },
+                { it: ChatComponent -> it.onEmojiPanelClicked() } to { it.panelSlot.value.child },
+                { it: ChatComponent -> it.onAttachClicked(emptyList()) } to { it.panelSlot.value.child },
+                { it: ChatComponent ->
+                    it.onMessageClicked(MessageKey("b"))
+                    it.messageMenu().onMoreReactionsClicked()
+                } to { it.sheetSlot.value.child },
+                { it: ChatComponent ->
+                    it.onMessageClicked(MessageKey("b"))
+                    it.messageMenu().onActionClicked(MessageMenuComponent.MessageAction.Delete)
+                } to { it.dialogSlot.value.child },
+            )
         for ((index, step) in open.withIndex()) {
             headerLate = MutableStateFlow(privateHeader.value.copy(peer = sam))
             val state = StateKeeperDispatcher()
@@ -607,7 +821,15 @@ class ChatComponentTest {
 
             val header = MutableStateFlow<ChatHeader?>(null)
             headerLate = header
-            val again = chat(DefaultComponentContext(lifecycle, StateKeeperDispatcher(state.save()), InstanceKeeperDispatcher(), BackDispatcher()))
+            val again =
+                chat(
+                    DefaultComponentContext(
+                        lifecycle,
+                        StateKeeperDispatcher(state.save()),
+                        InstanceKeeperDispatcher(),
+                        BackDispatcher(),
+                    ),
+                )
             assertNotNull(step.second(again), "$index, restored")
             header.value = privateHeader.value.copy(peer = sam.copy(blocked = true))
             assertNull(step.second(again), "$index, blocked")
@@ -626,14 +848,15 @@ class ChatComponentTest {
     fun whatIsOpenAndGoesToThePeerClosesWithABlock() {
         privateHeader.value = privateHeader.value.copy(peer = sam)
         val chat = chat()
-        val open = listOf<Pair<() -> Unit, () -> Any?>>(
-            { chat.onMessageClicked(MessageKey("b")) } to { chat.menuSlot.value.child },
-            { chat.onEmojiPanelClicked() } to { chat.panelSlot.value.child },
-            { chat.onAttachClicked(emptyList()) } to { chat.panelSlot.value.child },
-            { chat.onMicClicked() } to { chat.recorderSlot.value.child },
-            { chat.onFilePicked { FileCopy.TooLarge } } to { chat.pageSlot.value.child },
-            { chat.onMoreReactionsClicked(MessageKey("b")) } to { chat.sheetSlot.value.child },
-        )
+        val open =
+            listOf<Pair<() -> Unit, () -> Any?>>(
+                { chat.onMessageClicked(MessageKey("b")) } to { chat.menuSlot.value.child },
+                { chat.onEmojiPanelClicked() } to { chat.panelSlot.value.child },
+                { chat.onAttachClicked(emptyList()) } to { chat.panelSlot.value.child },
+                { chat.onMicClicked() } to { chat.recorderSlot.value.child },
+                { chat.onFilePicked { FileCopy.TooLarge } } to { chat.pageSlot.value.child },
+                { chat.onMoreReactionsClicked(MessageKey("b")) } to { chat.sheetSlot.value.child },
+            )
         for ((index, step) in open.withIndex()) {
             step.first()
             assertNotNull(step.second(), "$index")
@@ -657,52 +880,61 @@ class ChatComponentTest {
         assertEquals(emptyList(), menu.reactions)
         assertEquals(
             setOf(
-                MessageMenuComponent.MessageAction.Copy, MessageMenuComponent.MessageAction.SelectText, MessageMenuComponent.MessageAction.Forward,
-                MessageMenuComponent.MessageAction.Info, MessageMenuComponent.MessageAction.Select, MessageMenuComponent.MessageAction.Delete,
+                MessageMenuComponent.MessageAction.Copy,
+                MessageMenuComponent.MessageAction.SelectText,
+                MessageMenuComponent.MessageAction.Forward,
+                MessageMenuComponent.MessageAction.Info,
+                MessageMenuComponent.MessageAction.Select,
+                MessageMenuComponent.MessageAction.Delete,
             ),
             menu.actions.toSet(),
         )
     }
 
     @Test
-    fun somebodyInTheLiveAreaIsBlockedFromTheirMessageOrNameWithUndo() = runTest(main) {
-        liveChat = true
-        val lines = MutableStateFlow<List<ChatEntry>>(emptyList())
-        liveLines = lines
-        val theirs = ChatMessage(MessageKey("a"), "Buy now", mine = false, status = null, at = at, author = alex)
-        val yours = ChatMessage(MessageKey("b"), "No", mine = true, status = null, at = at)
-        blocks.onChange = { _, on -> lines.value = if (on) listOf(yours) else listOf(theirs, yours) }
-        lines.value = listOf(theirs, yours)
-        val chat = chat()
-        val notices = mutableListOf<ChatComponent.Notice>()
-        backgroundScope.launch { chat.notices.collect { notices += it } }
+    fun somebodyInTheLiveAreaIsBlockedFromTheirMessageOrNameWithUndo() =
+        runTest(main) {
+            liveChat = true
+            val lines = MutableStateFlow<List<ChatEntry>>(emptyList())
+            liveLines = lines
+            val theirs = ChatMessage(MessageKey("a"), "Buy now", mine = false, status = null, at = at, author = alex)
+            val yours = ChatMessage(MessageKey("b"), "No", mine = true, status = null, at = at)
+            blocks.onChange = { _, on -> lines.value = if (on) listOf(yours) else listOf(theirs, yours) }
+            lines.value = listOf(theirs, yours)
+            val chat = chat()
+            val notices = mutableListOf<ChatComponent.Notice>()
+            backgroundScope.launch { chat.notices.collect { notices += it } }
 
-        chat.onMessageClicked(MessageKey("b"))
-        assertFalse(MessageMenuComponent.MessageAction.Block in chat.messageMenu().model.value.actions, "yours")
-        chat.messageMenu().onDismissed()
+            chat.onMessageClicked(MessageKey("b"))
+            assertFalse(MessageMenuComponent.MessageAction.Block in chat.messageMenu().model.value.actions, "yours")
+            chat.messageMenu().onDismissed()
 
-        chat.onMessageClicked(MessageKey("a"))
-        assertEquals(PeerName("Alex", "371C"), chat.messageMenu().model.value.author)
-        chat.messageMenu().onActionClicked(MessageMenuComponent.MessageAction.Block)
-        assertNotNull(chat.blockDialog()).onBlockClicked()
-        assertEquals(listOf<ChatComponent.Notice>(ChatComponent.Notice.Blocked(alex.id, PeerName("Alex", "371C"))), notices)
-        chat.onUndoBlockClicked(alex.id)
-        assertEquals(listOf(alex.id to true, alex.id to false), blocks.asked)
+            chat.onMessageClicked(MessageKey("a"))
+            assertEquals(PeerName("Alex", "371C"), chat.messageMenu().model.value.author)
+            chat.messageMenu().onActionClicked(MessageMenuComponent.MessageAction.Block)
+            assertNotNull(chat.blockDialog()).onBlockClicked()
+            assertEquals(
+                listOf<ChatComponent.Notice>(ChatComponent.Notice.Blocked(alex.id, PeerName("Alex", "371C"))),
+                notices,
+            )
+            chat.onUndoBlockClicked(alex.id)
+            assertEquals(listOf(alex.id to true, alex.id to false), blocks.asked)
 
-        blocks.stores = false
-        chat.onAuthorClicked(MessageKey("a"))
-        chat.authorMenu().component.onBlockClicked()
-        assertNotNull(chat.blockDialog()).onBlockClicked()
-        assertNull(chat.blockDialog())
-        assertEquals<ChatComponent.Notice>(ChatComponent.Notice.NotSaved, notices.last())
-    }
+            blocks.stores = false
+            chat.onAuthorClicked(MessageKey("a"))
+            chat.authorMenu().component.onBlockClicked()
+            assertNotNull(chat.blockDialog()).onBlockClicked()
+            assertNull(chat.blockDialog())
+            assertEquals<ChatComponent.Notice>(ChatComponent.Notice.NotSaved, notices.last())
+        }
 
     @Test
     fun whatWasOpenOnAMessageOfSomebodyBlockedInTheLiveAreaCloses() {
         liveChat = true
-        val lines = MutableStateFlow<List<ChatEntry>>(
-            listOf(ChatMessage(MessageKey("a"), "Buy now", mine = false, status = null, at = at, author = alex)),
-        )
+        val lines =
+            MutableStateFlow<List<ChatEntry>>(
+                listOf(ChatMessage(MessageKey("a"), "Buy now", mine = false, status = null, at = at, author = alex)),
+            )
         liveLines = lines
         val chat = chat()
         chat.onMessageSwiped(MessageKey("a"))
@@ -831,7 +1063,15 @@ class ChatComponentTest {
         first.onEmojiPanelClicked()
         first.onMessageClicked(MessageKey("a"))
 
-        val again = chat(DefaultComponentContext(lifecycle, StateKeeperDispatcher(state.save()), InstanceKeeperDispatcher(), back))
+        val again =
+            chat(
+                DefaultComponentContext(
+                    lifecycle,
+                    StateKeeperDispatcher(state.save()),
+                    InstanceKeeperDispatcher(),
+                    back,
+                ),
+            )
         again.emojiPanel()
         again.messageMenu()
         assertTrue(back.back())
@@ -862,7 +1102,11 @@ class ChatComponentTest {
             menu.actions,
         )
         assertEquals(QuickReaction.entries, menu.reactions.map { it.reaction })
-        assertEquals(listOf(QuickReaction.ThumbsUp), menu.reactions.filter { it.mine }.map { it.reaction }, "yours pressed")
+        assertEquals(
+            listOf(QuickReaction.ThumbsUp),
+            menu.reactions.filter { it.mine }.map { it.reaction },
+            "yours pressed",
+        )
         assertTrue(menu.moreReactions, "the \"+\" opens the emoji picker")
     }
 
@@ -923,7 +1167,14 @@ class ChatComponentTest {
         assertEquals(ChatComponent.Body.Text("On my way"), model.body)
         assertEquals(
             listOf(
-                ReactionsComponent.Row(mine = true, name = null, initial = "R", colorIndex = 4, avatar = Avatar.Shape(0, 0), emoji = listOf("👍")),
+                ReactionsComponent.Row(
+                    mine = true,
+                    name = null,
+                    initial = "R",
+                    colorIndex = 4,
+                    avatar = Avatar.Shape(0, 0),
+                    emoji = listOf("👍"),
+                ),
                 ReactionsComponent.Row(
                     mine = false,
                     name = PeerName(nickname = null, code = "3F2A"),
@@ -949,7 +1200,11 @@ class ChatComponentTest {
         val row = sheet.model.value.rows.last()
         assertEquals(PeerName("Alex", "371C") to fox, row.name to row.avatar)
         assertEquals("A", row.initial)
-        assertEquals(PeerName("Alex", "371C") to fox, chat.model.value.peer.let { it.name to it.avatar }, "the header too")
+        assertEquals(
+            PeerName("Alex", "371C") to fox,
+            chat.model.value.peer.let { it.name to it.avatar },
+            "the header too",
+        )
     }
 
     @Test
@@ -971,7 +1226,19 @@ class ChatComponentTest {
     @Test
     fun selectTextPutsTheTextOnASheetThatClosesWithItsMessage() {
         liveChat = true
-        val lines = MutableStateFlow<List<ChatEntry>>(listOf(ChatMessage(MessageKey("a"), "Gate 4, code 77", mine = false, status = null, at = at, author = alex)))
+        val lines =
+            MutableStateFlow<List<ChatEntry>>(
+                listOf(
+                    ChatMessage(
+                        MessageKey("a"),
+                        "Gate 4, code 77",
+                        mine = false,
+                        status = null,
+                        at = at,
+                        author = alex,
+                    ),
+                ),
+            )
         liveLines = lines
         val chat = chat()
         fun open(): SelectTextComponent {
@@ -995,9 +1262,19 @@ class ChatComponentTest {
     @Test
     fun theTextSheetStaysWhileItsMessageIsOnlyOutOfTheWindow() {
         liveChat = true
-        val lines = MutableStateFlow<List<ChatEntry>>(
-            List(20) { ChatMessage(MessageKey("m$it"), "line $it", mine = false, status = null, at = at + it.seconds, author = alex) },
-        )
+        val lines =
+            MutableStateFlow<List<ChatEntry>>(
+                List(20) {
+                    ChatMessage(
+                        MessageKey("m$it"),
+                        "line $it",
+                        mine = false,
+                        status = null,
+                        at = at + it.seconds,
+                        author = alex,
+                    )
+                },
+            )
         liveLines = lines
         history.side = 5
         val chat = chat()
@@ -1015,7 +1292,10 @@ class ChatComponentTest {
     @Test
     fun aRestoredTextSheetWithoutItsMessageCloses() {
         liveChat = true
-        val lines = MutableStateFlow<List<ChatEntry>>(listOf(ChatMessage(MessageKey("a"), "Gate 4", mine = false, status = null, at = at, author = alex)))
+        val lines =
+            MutableStateFlow<List<ChatEntry>>(
+                listOf(ChatMessage(MessageKey("a"), "Gate 4", mine = false, status = null, at = at, author = alex)),
+            )
         liveLines = lines
         val state = StateKeeperDispatcher()
         val first = chat(DefaultComponentContext(lifecycle, state, InstanceKeeperDispatcher(), BackDispatcher()))
@@ -1024,7 +1304,15 @@ class ChatComponentTest {
         val saved = state.save()
 
         lines.value = emptyList()
-        val again = chat(DefaultComponentContext(lifecycle, StateKeeperDispatcher(saved), InstanceKeeperDispatcher(), BackDispatcher()))
+        val again =
+            chat(
+                DefaultComponentContext(
+                    lifecycle,
+                    StateKeeperDispatcher(saved),
+                    InstanceKeeperDispatcher(),
+                    BackDispatcher(),
+                ),
+            )
 
         assertNull(again.sheetSlot.value.child)
     }
@@ -1057,13 +1345,26 @@ class ChatComponentTest {
     @Test
     fun theLinkMenuIsRestoredAndClosesWithItsMessage() {
         liveChat = true
-        val lines = MutableStateFlow<List<ChatEntry>>(listOf(ChatMessage(MessageKey("a"), "example.com", mine = false, status = null, at = at, author = alex)))
+        val lines =
+            MutableStateFlow<List<ChatEntry>>(
+                listOf(
+                    ChatMessage(MessageKey("a"), "example.com", mine = false, status = null, at = at, author = alex),
+                ),
+            )
         liveLines = lines
         val state = StateKeeperDispatcher()
         chat(DefaultComponentContext(lifecycle, state, InstanceKeeperDispatcher(), BackDispatcher()))
             .onLinkLongPressed(MessageKey("a"), "example.com", "https://example.com")
 
-        val again = chat(DefaultComponentContext(lifecycle, StateKeeperDispatcher(state.save()), InstanceKeeperDispatcher(), BackDispatcher()))
+        val again =
+            chat(
+                DefaultComponentContext(
+                    lifecycle,
+                    StateKeeperDispatcher(state.save()),
+                    InstanceKeeperDispatcher(),
+                    BackDispatcher(),
+                ),
+            )
         assertEquals("https://example.com", again.linkMenu().component.model.value.url)
         lines.value = emptyList()
         assertNull(again.menuSlot.value.child)
@@ -1169,7 +1470,11 @@ class ChatComponentTest {
         assertNull(chat.sheetSlot.value.child, "the sheet closes on Send")
         assertEquals(emptyList(), notices, "no success before the text is stored")
         hold?.complete(Unit)
-        assertEquals(listOf(SavedItem("Are you at the gate?", from = "3F2A")), savedItems, "the peer's message keeps its author")
+        assertEquals(
+            listOf(SavedItem("Are you at the gate?", from = "3F2A")),
+            savedItems,
+            "the peer's message keeps its author",
+        )
         assertEquals(listOf<ChatComponent.Notice>(ChatComponent.Notice.Forwarded(1, toSavedOnly = true)), notices)
     }
 
@@ -1206,7 +1511,11 @@ class ChatComponentTest {
         chat.onMessageLongPressed(MessageKey("b"))
         chat.onMessageClicked(MessageKey("a"))
         assertEquals(
-            listOf(ChatComponent.SelectionAction.Copy, ChatComponent.SelectionAction.Forward, ChatComponent.SelectionAction.Delete),
+            listOf(
+                ChatComponent.SelectionAction.Copy,
+                ChatComponent.SelectionAction.Forward,
+                ChatComponent.SelectionAction.Delete,
+            ),
             chat.model.value.selection?.actions,
         )
 
@@ -1236,7 +1545,8 @@ class ChatComponentTest {
         val chat = chat()
 
         chat.onMoreClicked()
-        assertIs<ChatComponent.Menu.Chat>(chat.menuSlot.value.child?.instance).component
+        assertIs<ChatComponent.Menu.Chat>(chat.menuSlot.value.child?.instance)
+            .component
             .onItemClicked(ChatMenuComponent.ChatMenuItem.Mute)
 
         assertNull(chat.menuSlot.value.child)
@@ -1258,7 +1568,8 @@ class ChatComponentTest {
         val chat = chat()
 
         chat.onMoreClicked()
-        assertIs<ChatComponent.Menu.Chat>(chat.menuSlot.value.child?.instance).component
+        assertIs<ChatComponent.Menu.Chat>(chat.menuSlot.value.child?.instance)
+            .component
             .onItemClicked(ChatMenuComponent.ChatMenuItem.ClearHistory)
         assertNull(chat.menuSlot.value.child)
         val cancel = assertIs<ChatComponent.Dialog.ClearHistory>(chat.dialogSlot.value.child?.instance).component
@@ -1269,7 +1580,8 @@ class ChatComponentTest {
         assertEquals(emptyList(), history.cleared, "Cancel deletes nothing")
 
         chat.onMoreClicked()
-        assertIs<ChatComponent.Menu.Chat>(chat.menuSlot.value.child?.instance).component
+        assertIs<ChatComponent.Menu.Chat>(chat.menuSlot.value.child?.instance)
+            .component
             .onItemClicked(ChatMenuComponent.ChatMenuItem.ClearHistory)
         assertIs<ChatComponent.Dialog.ClearHistory>(chat.dialogSlot.value.child?.instance).component.onClearClicked()
 
@@ -1296,7 +1608,13 @@ class ChatComponentTest {
         menu.onItemClicked(ChatMenuComponent.ChatMenuItem.ViewProfile)
 
         assertNull(chat.menuSlot.value.child)
-        assertEquals(listOf<ChatComponent.Output>(ChatComponent.Output.OpenProfile(ChatId(1)), ChatComponent.Output.OpenProfile(ChatId(1))), outputs)
+        assertEquals(
+            listOf<ChatComponent.Output>(
+                ChatComponent.Output.OpenProfile(ChatId(1)),
+                ChatComponent.Output.OpenProfile(ChatId(1)),
+            ),
+            outputs,
+        )
     }
 
     @Test
@@ -1316,7 +1634,14 @@ class ChatComponentTest {
         val state = StateKeeperDispatcher()
         open(chat(DefaultComponentContext(lifecycle, state, InstanceKeeperDispatcher(), BackDispatcher())))
         headerLate = MutableStateFlow(null)
-        return chat(DefaultComponentContext(lifecycle, StateKeeperDispatcher(state.save()), InstanceKeeperDispatcher(), BackDispatcher()))
+        return chat(
+            DefaultComponentContext(
+                lifecycle,
+                StateKeeperDispatcher(state.save()),
+                InstanceKeeperDispatcher(),
+                BackDispatcher(),
+            ),
+        )
     }
 
     @Test
@@ -1325,7 +1650,10 @@ class ChatComponentTest {
             it.onMessageClicked(MessageKey("b"))
             it.messageMenu().onActionClicked(MessageMenuComponent.MessageAction.Delete)
         }
-        assertEquals(DeleteMessagesComponent.Model(1, PeerName(null, "3F2A"), forEveryoneOffered = true), chat.deleteDialog().model.value)
+        assertEquals(
+            DeleteMessagesComponent.Model(1, PeerName(null, "3F2A"), forEveryoneOffered = true),
+            chat.deleteDialog().model.value,
+        )
     }
 
     @Test
@@ -1344,7 +1672,10 @@ class ChatComponentTest {
             it.onMoreClicked()
             it.chatMenu().onItemClicked(ChatMenuComponent.ChatMenuItem.ClearHistory)
         }
-        assertEquals(PeerName(null, "3F2A"), assertIs<ChatComponent.Dialog.ClearHistory>(chat.dialogSlot.value.child?.instance).component.peer)
+        assertEquals(
+            PeerName(null, "3F2A"),
+            assertIs<ChatComponent.Dialog.ClearHistory>(chat.dialogSlot.value.child?.instance).component.peer,
+        )
     }
 
     private fun ChatComponent.deleteDialog(): DeleteMessagesComponent =
@@ -1359,7 +1690,10 @@ class ChatComponentTest {
 
         assertNull(chat.menuSlot.value.child)
         val dialog = chat.deleteDialog()
-        assertEquals(DeleteMessagesComponent.Model(1, PeerName(null, "3F2A"), forEveryoneOffered = true), dialog.model.value)
+        assertEquals(
+            DeleteMessagesComponent.Model(1, PeerName(null, "3F2A"), forEveryoneOffered = true),
+            dialog.model.value,
+        )
         dialog.onForEveryoneToggled()
         assertTrue(dialog.model.value.forEveryone)
         dialog.onDeleteClicked()
@@ -1459,7 +1793,12 @@ class ChatComponentTest {
         recorderOutput!!(VoiceRecorderComponent.Output.Unavailable(VoiceRecorderComponent.Reason.MicrophoneDenied))
 
         assertNull(chat.recorderSlot.value.child)
-        assertEquals(listOf<ChatComponent.Notice>(ChatComponent.Notice.VoiceUnavailable(VoiceRecorderComponent.Reason.MicrophoneDenied)), notices)
+        assertEquals(
+            listOf<ChatComponent.Notice>(
+                ChatComponent.Notice.VoiceUnavailable(VoiceRecorderComponent.Reason.MicrophoneDenied),
+            ),
+            notices,
+        )
     }
 
     @Test
@@ -1487,7 +1826,8 @@ class ChatComponentTest {
 
     private fun ChatComponent.openSearch() {
         onMoreClicked()
-        assertIs<ChatComponent.Menu.Chat>(menuSlot.value.child?.instance).component
+        assertIs<ChatComponent.Menu.Chat>(menuSlot.value.child?.instance)
+            .component
             .onItemClicked(ChatMenuComponent.ChatMenuItem.Search)
     }
 
@@ -1502,7 +1842,10 @@ class ChatComponentTest {
 
         assertNull(chat.menuSlot.value.child)
         val search = chat.model.value.search
-        assertEquals(ChatComponent.Search(query = "", count = 0, position = 0, canGoOlder = false, canGoNewer = false), search)
+        assertEquals(
+            ChatComponent.Search(query = "", count = 0, position = 0, canGoOlder = false, canGoNewer = false),
+            search,
+        )
         assertEquals(emptyList(), chat.highlighted())
     }
 
@@ -1515,7 +1858,10 @@ class ChatComponentTest {
         main.scheduler.advanceTimeBy(300)
 
         // "Are you at the gate?" and "On my way" both hold an "o"; the newest is current, "1 of 2".
-        assertEquals(ChatComponent.Search("  O ", count = 2, position = 1, canGoOlder = true, canGoNewer = false), chat.model.value.search)
+        assertEquals(
+            ChatComponent.Search("  O ", count = 2, position = 1, canGoOlder = true, canGoNewer = false),
+            chat.model.value.search,
+        )
         assertEquals(listOf(MessageKey("b")), chat.highlighted())
 
         chat.onSearchOlderClicked()
@@ -1536,7 +1882,10 @@ class ChatComponentTest {
         chat.onSearchQueryChanged("tent")
         main.scheduler.advanceTimeBy(300)
 
-        assertEquals(ChatComponent.Search("tent", count = 0, position = 0, canGoOlder = false, canGoNewer = false), chat.model.value.search)
+        assertEquals(
+            ChatComponent.Search("tent", count = 0, position = 0, canGoOlder = false, canGoNewer = false),
+            chat.model.value.search,
+        )
         assertEquals(emptyList(), chat.highlighted())
     }
 
@@ -1654,7 +2003,11 @@ class ChatComponentTest {
 
         assertTrue(after.isEmpty(), "the old refusal does not come back")
         again.onReactionClicked(MessageKey("b"), "🔥")
-        assertEquals(listOf<ChatComponent.Notice>(ChatComponent.Notice.ReactionLimit(8)), after, "a new tap still says why")
+        assertEquals(
+            listOf<ChatComponent.Notice>(ChatComponent.Notice.ReactionLimit(8)),
+            after,
+            "a new tap still says why",
+        )
     }
 
     private fun noticesOf(chat: ChatComponent): List<ChatComponent.Notice> {
@@ -1703,7 +2056,10 @@ class ChatComponentTest {
         val model = chat.model.value
         assertEquals(ChatKind.Saved, model.kind)
         assertTrue(model.canReply)
-        assertEquals(ChatComponent.SystemEvent.OnlyOnThisPhone, (model.items.first() as ChatComponent.Item.System).event)
+        assertEquals(
+            ChatComponent.SystemEvent.OnlyOnThisPhone,
+            (model.items.first() as ChatComponent.Item.System).event,
+        )
         val messages = model.items.filterIsInstance<ChatComponent.Item.Message>()
         assertTrue(messages.all { it.mine && it.status == null }, "a note has no status")
         assertEquals(listOf("3F2A", null), messages.map { it.forwardedFrom })
@@ -1798,9 +2154,10 @@ class ChatComponentTest {
         assertEquals(listOf<ChatComponent.Notice>(ChatComponent.Notice.VoiceSendFailed), notices)
     }
 
-    private fun ChatComponent.voiceBody(key: String): ChatComponent.Body.Voice = assertIs(
-        model.value.items.filterIsInstance<ChatComponent.Item.Message>().single { it.key == MessageKey(key) }.body,
-    )
+    private fun ChatComponent.voiceBody(key: String): ChatComponent.Body.Voice =
+        assertIs(
+            model.value.items.filterIsInstance<ChatComponent.Item.Message>().single { it.key == MessageKey(key) }.body,
+        )
 
     private fun ChatComponent.authorMenu() = assertIs<ChatComponent.Menu.Author>(menuSlot.value.child?.instance)
 
@@ -1813,7 +2170,9 @@ class ChatComponentTest {
 
         val model = chat.model.value
         assertEquals(12, model.inArea)
-        assertFalse(model.hasMenu || model.canSelect || model.typing || model.composer.canAttach || model.composer.toOutbox)
+        assertFalse(
+            model.hasMenu || model.canSelect || model.typing || model.composer.canAttach || model.composer.toOutbox,
+        )
         assertEquals(ChatComponent.Voice.None, model.composer.voice)
 
         chat.onTitleClicked()
@@ -1832,7 +2191,11 @@ class ChatComponentTest {
         assertNull(chat.menuSlot.value.child)
         assertNull(chat.model.value.selection)
 
-        for (action in MessageMenuComponent.MessageAction.entries - MessageMenuComponent.MessageAction.Copy - MessageMenuComponent.MessageAction.SelectText - MessageMenuComponent.MessageAction.Reply) {
+        for (action in
+            MessageMenuComponent.MessageAction.entries -
+                MessageMenuComponent.MessageAction.Copy -
+                MessageMenuComponent.MessageAction.SelectText -
+                MessageMenuComponent.MessageAction.Reply) {
             chat.onMessageClicked(key)
             chat.messageMenu().onActionClicked(action)
         }
@@ -1907,7 +2270,15 @@ class ChatComponentTest {
 
         chat.onMessageClicked(MessageKey("a"))
         val menu = chat.messageMenu()
-        assertEquals(listOf(MessageMenuComponent.MessageAction.Reply, MessageMenuComponent.MessageAction.Copy, MessageMenuComponent.MessageAction.SelectText, MessageMenuComponent.MessageAction.Block), menu.model.value.actions)
+        assertEquals(
+            listOf(
+                MessageMenuComponent.MessageAction.Reply,
+                MessageMenuComponent.MessageAction.Copy,
+                MessageMenuComponent.MessageAction.SelectText,
+                MessageMenuComponent.MessageAction.Block,
+            ),
+            menu.model.value.actions,
+        )
         assertTrue(menu.model.value.reactions.isEmpty())
         menu.onActionClicked(MessageMenuComponent.MessageAction.Reply)
         assertEquals(PeerName("Alex", "371C"), chat.model.value.composer.reply?.author)
@@ -1950,7 +2321,15 @@ class ChatComponentTest {
     @Test
     fun theAuthorMenuClosesWithItsMessage() {
         liveChat = true
-        val first = ChatMessage(MessageKey("a"), "Is the water point open?", mine = false, status = null, at = at, author = alex)
+        val first =
+            ChatMessage(
+                MessageKey("a"),
+                "Is the water point open?",
+                mine = false,
+                status = null,
+                at = at,
+                author = alex,
+            )
         val lines = MutableStateFlow<List<ChatEntry>>(listOf(first, first.copy(key = MessageKey("c"))))
         liveLines = lines
         val chat = chat()
@@ -1966,11 +2345,20 @@ class ChatComponentTest {
     fun aRestoredAuthorMenuWaitsForTheMessagesAndClosesWithoutItsOwn() {
         liveChat = true
         val state = StateKeeperDispatcher()
-        chat(DefaultComponentContext(lifecycle, state, InstanceKeeperDispatcher(), BackDispatcher())).onAuthorClicked(MessageKey("a"))
+        chat(DefaultComponentContext(lifecycle, state, InstanceKeeperDispatcher(), BackDispatcher()))
+            .onAuthorClicked(MessageKey("a"))
         val lines = MutableSharedFlow<List<ChatEntry>>(extraBufferCapacity = 1)
         liveLines = lines
 
-        val again = chat(DefaultComponentContext(lifecycle, StateKeeperDispatcher(state.save()), InstanceKeeperDispatcher(), BackDispatcher()))
+        val again =
+            chat(
+                DefaultComponentContext(
+                    lifecycle,
+                    StateKeeperDispatcher(state.save()),
+                    InstanceKeeperDispatcher(),
+                    BackDispatcher(),
+                ),
+            )
         again.authorMenu()
         assertTrue(lines.tryEmit(emptyList()))
         assertNull(again.menuSlot.value.child)
@@ -1997,14 +2385,30 @@ class ChatComponentTest {
             open(chat(DefaultComponentContext(lifecycle, state, InstanceKeeperDispatcher(), BackDispatcher())))
             // The header of the restored chat is not loaded yet.
             headerLate = MutableStateFlow(null)
-            val again = chat(DefaultComponentContext(lifecycle, StateKeeperDispatcher(state.save()), InstanceKeeperDispatcher(), BackDispatcher()))
+            val again =
+                chat(
+                    DefaultComponentContext(
+                        lifecycle,
+                        StateKeeperDispatcher(state.save()),
+                        InstanceKeeperDispatcher(),
+                        BackDispatcher(),
+                    ),
+                )
             headerLate = null
             return again
         }
 
-        assertEquals(PeerName("Alex", "371C"), reopened { it.onAuthorClicked(MessageKey("a")) }.authorMenu().component.model.value.name)
         assertEquals(
-            listOf(MessageMenuComponent.MessageAction.Reply, MessageMenuComponent.MessageAction.Copy, MessageMenuComponent.MessageAction.SelectText, MessageMenuComponent.MessageAction.Block),
+            PeerName("Alex", "371C"),
+            reopened { it.onAuthorClicked(MessageKey("a")) }.authorMenu().component.model.value.name,
+        )
+        assertEquals(
+            listOf(
+                MessageMenuComponent.MessageAction.Reply,
+                MessageMenuComponent.MessageAction.Copy,
+                MessageMenuComponent.MessageAction.SelectText,
+                MessageMenuComponent.MessageAction.Block,
+            ),
             reopened { it.onMessageClicked(MessageKey("a")) }.messageMenu().model.value.actions,
         )
     }
@@ -2016,7 +2420,15 @@ class ChatComponentTest {
         first.onMessageClicked(MessageKey("b"))
         first.messageMenu().onActionClicked(MessageMenuComponent.MessageAction.Forward)
 
-        val again = chat(DefaultComponentContext(lifecycle, StateKeeperDispatcher(state.save()), InstanceKeeperDispatcher(), BackDispatcher()))
+        val again =
+            chat(
+                DefaultComponentContext(
+                    lifecycle,
+                    StateKeeperDispatcher(state.save()),
+                    InstanceKeeperDispatcher(),
+                    BackDispatcher(),
+                ),
+            )
         assertIs<ChatComponent.Sheet.Forward>(again.sheetSlot.value.child?.instance)
     }
 
@@ -2033,7 +2445,11 @@ class ChatComponentTest {
         val composer = chat.model.value.composer
         assertEquals("" to null, composer.text to composer.reply)
         assertEquals(emptyList(), notices, "the message itself says that it was not sent")
-        assertEquals("", chat(DefaultComponentContext(lifecycle, backHandler = BackDispatcher())).model.value.composer.text, "it came back as a draft")
+        assertEquals(
+            "",
+            chat(DefaultComponentContext(lifecycle, backHandler = BackDispatcher())).model.value.composer.text,
+            "it came back as a draft",
+        )
     }
 
     @Test
@@ -2059,7 +2475,14 @@ class ChatComponentTest {
         chat.onSendAgainClicked(MessageKey("n"))
         chat.onMessageClicked(MessageKey("n"))
         val menu = chat.messageMenu()
-        assertEquals(listOf(MessageMenuComponent.MessageAction.SendAgain, MessageMenuComponent.MessageAction.Copy, MessageMenuComponent.MessageAction.SelectText), menu.model.value.actions)
+        assertEquals(
+            listOf(
+                MessageMenuComponent.MessageAction.SendAgain,
+                MessageMenuComponent.MessageAction.Copy,
+                MessageMenuComponent.MessageAction.SelectText,
+            ),
+            menu.model.value.actions,
+        )
         menu.onActionClicked(MessageMenuComponent.MessageAction.SendAgain)
 
         assertNull(chat.menuSlot.value.child)
@@ -2073,7 +2496,10 @@ class ChatComponentTest {
         chat.onMessageClicked(MessageKey("b"))
         val menu = chat.messageMenu()
         assertEquals(MessageMenuComponent.MessageAction.SendAgain, menu.model.value.actions.first())
-        assertTrue(MessageMenuComponent.MessageAction.Reply in menu.model.value.actions, "it is in the chat like any other")
+        assertTrue(
+            MessageMenuComponent.MessageAction.Reply in menu.model.value.actions,
+            "it is in the chat like any other",
+        )
 
         menu.onActionClicked(MessageMenuComponent.MessageAction.SendAgain)
 
@@ -2087,7 +2513,8 @@ class ChatComponentTest {
         statusOfB = DeliveryStatus.Failed
         againGate = CompletableDeferred()
         val chat = chat()
-        val failed = chat.model.value.items.filterIsInstance<ChatComponent.Item.Message>().single { it.key == MessageKey("b") }
+        val failed =
+            chat.model.value.items.filterIsInstance<ChatComponent.Item.Message>().single { it.key == MessageKey("b") }
         assertEquals(ChatComponent.Note.Failed to true, failed.note to failed.sendAgain)
 
         chat.onSendAgainClicked(MessageKey("b"))
@@ -2109,7 +2536,10 @@ class ChatComponentTest {
         chat.onSendAgainClicked(MessageKey("b"))
         chat.onSendAgainClicked(MessageKey("b"))
 
-        assertEquals(listOf<ChatComponent.Notice>(ChatComponent.Notice.SendAgainFailed, ChatComponent.Notice.SendAgainFailed), notices)
+        assertEquals(
+            listOf<ChatComponent.Notice>(ChatComponent.Notice.SendAgainFailed, ChatComponent.Notice.SendAgainFailed),
+            notices,
+        )
     }
 
     @Test
@@ -2200,9 +2630,18 @@ class ChatComponentTest {
         liveChat = true
         notSent = true
         val state = StateKeeperDispatcher()
-        chat(DefaultComponentContext(lifecycle, state, InstanceKeeperDispatcher(), BackDispatcher())).onMessageClicked(MessageKey("n"))
+        chat(DefaultComponentContext(lifecycle, state, InstanceKeeperDispatcher(), BackDispatcher()))
+            .onMessageClicked(MessageKey("n"))
 
-        val again = chat(DefaultComponentContext(lifecycle, StateKeeperDispatcher(state.save()), InstanceKeeperDispatcher(), BackDispatcher()))
+        val again =
+            chat(
+                DefaultComponentContext(
+                    lifecycle,
+                    StateKeeperDispatcher(state.save()),
+                    InstanceKeeperDispatcher(),
+                    BackDispatcher(),
+                ),
+            )
         again.messageMenu().onActionClicked(MessageMenuComponent.MessageAction.SendAgain)
         assertEquals(listOf(MessageKey("n")), sentAgain)
     }
@@ -2244,12 +2683,14 @@ class ChatComponentTest {
         val chat = chat()
         val notices = noticesOf(chat)
 
-        for ((now, why) in listOf(
-            LiveNetwork(BluetoothPermission.Granted, bluetoothOn = false) to ChatComponent.NoBluetooth.Off,
-            LiveNetwork(BluetoothPermission.Denied, bluetoothOn = false) to ChatComponent.NoBluetooth.NotAllowed,
-            LiveNetwork(BluetoothPermission.LocationOff, bluetoothOn = true) to ChatComponent.NoBluetooth.LocationOff,
-            LiveNetwork(BluetoothPermission.Granted, bluetoothOn = null) to null,
-        )) {
+        for ((now, why) in
+            listOf(
+                LiveNetwork(BluetoothPermission.Granted, bluetoothOn = false) to ChatComponent.NoBluetooth.Off,
+                LiveNetwork(BluetoothPermission.Denied, bluetoothOn = false) to ChatComponent.NoBluetooth.NotAllowed,
+                LiveNetwork(BluetoothPermission.LocationOff, bluetoothOn = true) to
+                    ChatComponent.NoBluetooth.LocationOff,
+                LiveNetwork(BluetoothPermission.Granted, bluetoothOn = null) to null,
+            )) {
             network.value = now
             val model = chat.model.value
             assertEquals(why, model.noBluetooth)
@@ -2372,15 +2813,32 @@ class ChatComponentTest {
         assertNull(chat.model.value.composer.editing)
     }
 
-    private fun album(mine: Boolean = true, covered: Boolean = false, status: DeliveryStatus = DeliveryStatus.Sent) = listOf("p0", "p1", "p2").mapIndexed { index, key ->
-        ChatMessage(
-            MessageKey(key), if (index == 0) "Camp" else "", mine = mine, status = status.takeIf { mine }, at = at,
-            photo = MessagePhoto(1280, 960, "blur", PhotoState.Complete, partsHere = 1, parts = 1, PhotoAlbum("x", index, count = 3), covered),
-        )
-    }
+    private fun album(mine: Boolean = true, covered: Boolean = false, status: DeliveryStatus = DeliveryStatus.Sent) =
+        listOf("p0", "p1", "p2").mapIndexed { index, key ->
+            ChatMessage(
+                MessageKey(key),
+                if (index == 0) "Camp" else "",
+                mine = mine,
+                status = status.takeIf { mine },
+                at = at,
+                photo =
+                    MessagePhoto(
+                        1280,
+                        960,
+                        "blur",
+                        PhotoState.Complete,
+                        partsHere = 1,
+                        parts = 1,
+                        PhotoAlbum("x", index, count = 3),
+                        covered,
+                    ),
+            )
+        }
 
     private fun ChatComponent.photos(): ChatComponent.Body.Photos =
-        model.value.items.filterIsInstance<ChatComponent.Item.Message>().firstNotNullOf { it.body as? ChatComponent.Body.Photos }
+        model.value.items.filterIsInstance<ChatComponent.Item.Message>().firstNotNullOf {
+            it.body as? ChatComponent.Body.Photos
+        }
 
     @Test
     fun aCoveredAlbumGivesNoPictureUntilATapAndIsCoveredAgainInTheNextVisit() = runTest {
@@ -2399,7 +2857,10 @@ class ChatComponentTest {
 
     @Test
     fun aTapOnAPhotoOpensItInFullSizeOnceItIsUncoveredAndHere() {
-        photos = album(mine = false, covered = true).mapIndexed { i, it -> if (i == 2) it.copy(photo = it.photo?.copy(state = PhotoState.Receiving)) else it }
+        photos =
+            album(mine = false, covered = true).mapIndexed { i, it ->
+                if (i == 2) it.copy(photo = it.photo?.copy(state = PhotoState.Receiving)) else it
+            }
         val chat = chat()
 
         chat.onPhotoClicked(MessageKey("p1"))
@@ -2460,17 +2921,26 @@ class ChatComponentTest {
         chat.onPhotoClicked(MessageKey("p1"))
         chat.onMessageClicked(MessageKey("p0"))
         chat.messageMenu().onActionClicked(MessageMenuComponent.MessageAction.Forward)
-        assertEquals(3, assertIs<ChatComponent.Sheet.Forward>(chat.sheetSlot.value.child?.instance).component.model.value.count)
+        assertEquals(
+            3,
+            assertIs<ChatComponent.Sheet.Forward>(chat.sheetSlot.value.child?.instance).component.model.value.count,
+        )
     }
 
     @Test
     fun infoOfAnAlbumIsAboutThePhotoWhoseStatusTheBubbleShows() {
-        photos = album().mapIndexed { i, it -> it.copy(status = listOf(DeliveryStatus.Delivered, DeliveryStatus.Read, DeliveryStatus.Failed)[i]) }
+        photos =
+            album().mapIndexed { i, it ->
+                it.copy(status = listOf(DeliveryStatus.Delivered, DeliveryStatus.Read, DeliveryStatus.Failed)[i])
+            }
         val chat = chat()
         chat.onMessageClicked(MessageKey("p0"))
         chat.messageMenu().onActionClicked(MessageMenuComponent.MessageAction.Info)
 
-        assertEquals(MessageStatus.Failed, assertIs<ChatComponent.Sheet.Info>(chat.sheetSlot.value.child?.instance).component.model.value.status)
+        assertEquals(
+            MessageStatus.Failed,
+            assertIs<ChatComponent.Sheet.Info>(chat.sheetSlot.value.child?.instance).component.model.value.status,
+        )
     }
 
     @Test
@@ -2490,12 +2960,25 @@ class ChatComponentTest {
 
     @Test
     fun theMenuOfAFileShowsItAndForwardsAndEditsNothing() {
-        photos = album().take(1).map { it.copy(photo = null, file = MessageFile("trail-map.pdf", 840_000, FileState.Complete)) }
+        photos =
+            album().take(1).map {
+                it.copy(photo = null, file = MessageFile("trail-map.pdf", 840_000, FileState.Complete))
+            }
         val chat = chat()
         chat.onMessageClicked(MessageKey("p0"))
         val menu = chat.messageMenu().model.value
 
-        assertEquals(ChatComponent.Body.File("trail-map.pdf", 840_000, photo = false, transport = null, transfer = null, caption = "Camp"), menu.bubble.body)
+        assertEquals(
+            ChatComponent.Body.File(
+                "trail-map.pdf",
+                840_000,
+                photo = false,
+                transport = null,
+                transfer = null,
+                caption = "Camp",
+            ),
+            menu.bubble.body,
+        )
         assertTrue(MessageMenuComponent.MessageAction.Copy in menu.actions)
         assertFalse(MessageMenuComponent.MessageAction.Forward in menu.actions)
         assertFalse(MessageMenuComponent.MessageAction.Edit in menu.actions)
@@ -2508,68 +2991,83 @@ class ChatComponentTest {
     private val key = MessageKey("p0")
 
     @Test
-    fun aTapOnAFileAsksForItOrOpensItOnce() = runTest(main) {
-        showFile(state = FileState.Offered)
-        val asked = chat(DefaultComponentContext(LifecycleRegistry(), backHandler = back))
-        asked.onFileClicked(key)
-        asked.onFileCancelClicked(key)
-        assertEquals(listOf("accept p0", "cancel p0"), fileCalls)
+    fun aTapOnAFileAsksForItOrOpensItOnce() =
+        runTest(main) {
+            showFile(state = FileState.Offered)
+            val asked = chat(DefaultComponentContext(LifecycleRegistry(), backHandler = back))
+            asked.onFileClicked(key)
+            asked.onFileCancelClicked(key)
+            assertEquals(listOf("accept p0", "cancel p0"), fileCalls)
 
-        fileCalls.clear()
-        showFile()
-        val chat = chat()
-        val requests = mutableListOf<ChatComponent.FileRequest>()
-        backgroundScope.launch { chat.fileRequests.collect { requests += it } }
-        chat.onFileClicked(key)
-        chat.onFileClicked(key)
-        assertEquals(listOf<ChatComponent.FileRequest>(ChatComponent.FileRequest.Open(key, "/cache/trail-map.pdf")), requests, "a second tap opens no second screen")
-        testScheduler.advanceTimeBy(1_000)
-        chat.onFileClicked(key)
-        assertEquals(2, requests.size)
+            fileCalls.clear()
+            showFile()
+            val chat = chat()
+            val requests = mutableListOf<ChatComponent.FileRequest>()
+            backgroundScope.launch { chat.fileRequests.collect { requests += it } }
+            chat.onFileClicked(key)
+            chat.onFileClicked(key)
+            assertEquals(
+                listOf<ChatComponent.FileRequest>(ChatComponent.FileRequest.Open(key, "/cache/trail-map.pdf")),
+                requests,
+                "a second tap opens no second screen",
+            )
+            testScheduler.advanceTimeBy(1_000)
+            chat.onFileClicked(key)
+            assertEquals(2, requests.size)
 
-        chat.onMessageLongPressed(key)
-        testScheduler.advanceTimeBy(1_000)
-        chat.onFileClicked(key)
-        assertNull(chat.model.value.selection, "while selecting a tap selects")
-        assertEquals(2, requests.size)
-    }
-
-    @Test
-    fun anInstallerIsSharedAndSavedButNeverOpened() = runTest(main) {
-        showFile("Game.apk")
-        val chat = chat()
-        val requests = mutableListOf<ChatComponent.FileRequest>()
-        backgroundScope.launch { chat.fileRequests.collect { requests += it } }
-        chat.onFileClicked(key)
-        assertEquals(emptyList(), requests)
-
-        chat.onMessageClicked(key)
-        chat.messageMenu().onActionClicked(MessageMenuComponent.MessageAction.Share)
-        testScheduler.advanceTimeBy(1_000)
-        chat.onMessageClicked(key)
-        chat.messageMenu().onActionClicked(MessageMenuComponent.MessageAction.Save)
-        assertEquals(
-            listOf(ChatComponent.FileRequest.Share(key, "/cache/trail-map.pdf"), ChatComponent.FileRequest.Save(key, "/cache/trail-map.pdf", "Game.apk")),
-            requests,
-        )
-    }
+            chat.onMessageLongPressed(key)
+            testScheduler.advanceTimeBy(1_000)
+            chat.onFileClicked(key)
+            assertNull(chat.model.value.selection, "while selecting a tap selects")
+            assertEquals(2, requests.size)
+        }
 
     @Test
-    fun whatBecameOfAFileIsSaid() = runTest(main) {
-        showFile()
-        val chat = chat()
-        val notices = mutableListOf<ChatComponent.Notice>()
-        backgroundScope.launch { chat.notices.collect { notices += it } }
-        chat.onFileNotOpened(key)
-        chat.onFilePlaceChosen(key) { copy -> copy() == "/cache/trail-map.pdf" }
-        chat.onFilePlaceChosen(key) { false }
-        copyPath = null
-        chat.onFileShareClicked(key)
-        assertEquals(
-            listOf(ChatComponent.Notice.NoAppForFile(key), ChatComponent.Notice.FileSaved, ChatComponent.Notice.FileNotSaved, ChatComponent.Notice.FileUnreadable),
-            notices,
-        )
-    }
+    fun anInstallerIsSharedAndSavedButNeverOpened() =
+        runTest(main) {
+            showFile("Game.apk")
+            val chat = chat()
+            val requests = mutableListOf<ChatComponent.FileRequest>()
+            backgroundScope.launch { chat.fileRequests.collect { requests += it } }
+            chat.onFileClicked(key)
+            assertEquals(emptyList(), requests)
+
+            chat.onMessageClicked(key)
+            chat.messageMenu().onActionClicked(MessageMenuComponent.MessageAction.Share)
+            testScheduler.advanceTimeBy(1_000)
+            chat.onMessageClicked(key)
+            chat.messageMenu().onActionClicked(MessageMenuComponent.MessageAction.Save)
+            assertEquals(
+                listOf(
+                    ChatComponent.FileRequest.Share(key, "/cache/trail-map.pdf"),
+                    ChatComponent.FileRequest.Save(key, "/cache/trail-map.pdf", "Game.apk"),
+                ),
+                requests,
+            )
+        }
+
+    @Test
+    fun whatBecameOfAFileIsSaid() =
+        runTest(main) {
+            showFile()
+            val chat = chat()
+            val notices = mutableListOf<ChatComponent.Notice>()
+            backgroundScope.launch { chat.notices.collect { notices += it } }
+            chat.onFileNotOpened(key)
+            chat.onFilePlaceChosen(key) { copy -> copy() == "/cache/trail-map.pdf" }
+            chat.onFilePlaceChosen(key) { false }
+            copyPath = null
+            chat.onFileShareClicked(key)
+            assertEquals(
+                listOf(
+                    ChatComponent.Notice.NoAppForFile(key),
+                    ChatComponent.Notice.FileSaved,
+                    ChatComponent.Notice.FileNotSaved,
+                    ChatComponent.Notice.FileUnreadable,
+                ),
+                notices,
+            )
+        }
 
     @Test
     fun aPickedFileOpensItsPageAndASentOneUsesTheReplyUp() {
@@ -2596,7 +3094,10 @@ class ChatComponentTest {
         val chat = chat()
         chat.edit("p0")
         assertEquals("Camp", chat.model.value.composer.text)
-        assertEquals(ChatComponent.Editing(MessageKey("p0"), ChatComponent.Body.Photos(emptyList(), "Camp"), caption = true), chat.model.value.composer.editing)
+        assertEquals(
+            ChatComponent.Editing(MessageKey("p0"), ChatComponent.Body.Photos(emptyList(), "Camp"), caption = true),
+            chat.model.value.composer.editing,
+        )
 
         chat.type("  ")
         assertTrue(chat.model.value.composer.canSend)
@@ -2617,7 +3118,10 @@ class ChatComponentTest {
         assertTrue(assertNotNull(chat.model.value.composer.counter).over)
         chat.type("a".repeat(PhotoLimits.MAX_CAPTION_BYTES))
         chat.onSendClicked()
-        assertEquals(MessageKey("p1") to PhotoLimits.MAX_CAPTION_BYTES, edited.single().let { it.first to it.second.length })
+        assertEquals(
+            MessageKey("p1") to PhotoLimits.MAX_CAPTION_BYTES,
+            edited.single().let { it.first to it.second.length },
+        )
     }
 
     @Test
@@ -2630,9 +3134,15 @@ class ChatComponentTest {
 
     @Test
     fun aReactionOnAnAlbumIsTakenBackFromThePhotoThatHasIt() {
-        photos = album().map {
-            if (it.key.value == "p1") it.copy(reactions = com.yet1other.bit.domain.chat.MessageReactions(emptyList(), listOf("🔥"), emptySet())) else it
-        }
+        photos =
+            album().map {
+                if (it.key.value == "p1")
+                    it.copy(
+                        reactions =
+                            com.yet1other.bit.domain.chat.MessageReactions(emptyList(), listOf("🔥"), emptySet()),
+                    )
+                else it
+            }
         val chat = chat()
 
         chat.onReactionClicked(MessageKey("p0"), "🔥")
@@ -2642,7 +3152,10 @@ class ChatComponentTest {
 
     @Test
     fun sendAgainOnAnAlbumGoesForEveryPhotoThatFailed() {
-        photos = album(status = DeliveryStatus.Failed).mapIndexed { index, it -> if (index == 1) it.copy(status = DeliveryStatus.Delivered) else it }
+        photos =
+            album(status = DeliveryStatus.Failed).mapIndexed { index, it ->
+                if (index == 1) it.copy(status = DeliveryStatus.Delivered) else it
+            }
 
         chat().onSendAgainClicked(MessageKey("p0"))
 
@@ -2711,7 +3224,8 @@ class ChatComponentTest {
         assertEquals(1, edited.size)
     }
 
-    private fun ChatComponent.photosPage(): PhotosComponent = assertIs<ChatComponent.Page.Photos>(pageSlot.value.child?.instance).component
+    private fun ChatComponent.photosPage(): PhotosComponent =
+        assertIs<ChatComponent.Page.Photos>(pageSlot.value.child?.instance).component
 
     @Test
     fun pickedPhotosOpenAPageThatSendsThemAsTheReply() {
@@ -2764,10 +3278,12 @@ class ChatComponentTest {
     private class CountedPhoto : PickedPhoto {
         var read = 0
         var discarded = 0
+
         override suspend fun copyTo(path: String): Boolean {
             read++
             return true
         }
+
         override fun discard() {
             discarded++
         }
@@ -2873,14 +3389,20 @@ class ChatComponentTest {
         assertNull(chat.panelSlot.value.child)
     }
 
-    private fun ChatComponent.attachPanel() = assertIs<ChatComponent.Panel.Attach>(panelSlot.value.child?.instance).component
+    private fun ChatComponent.attachPanel() =
+        assertIs<ChatComponent.Panel.Attach>(panelSlot.value.child?.instance).component
 
     @Test
     fun theAttachSectionHasWhatThePhoneHasAndTheButtonTheFieldBackAndEscapeCloseIt() {
         val chat = chat()
         chat.type("draft")
         chat.onMessageSwiped(MessageKey("a"))
-        listOf({ chat.onAttachClicked(Item.entries) }, { chat.onComposerFocused() }, { back.back() }, { chat.attachPanel().onCloseClicked() })
+        listOf(
+                { chat.onAttachClicked(Item.entries) },
+                { chat.onComposerFocused() },
+                { back.back() },
+                { chat.attachPanel().onCloseClicked() },
+            )
             .forEach { close ->
                 chat.onAttachClicked(listOf(Item.Photos, Item.Camera))
                 assertEquals(listOf(Item.Photos, Item.Camera), chat.attachPanel().model.value.items)

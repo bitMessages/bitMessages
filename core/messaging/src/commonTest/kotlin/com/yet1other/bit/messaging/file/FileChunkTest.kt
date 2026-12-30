@@ -52,7 +52,9 @@ class FileChunkTest {
         assertContentEquals(first, sealer.frame(key, 7, chunk))
     }
 
-    /** Whoever used the cipher before, also another part of the app: here another sealer, of the run before a restart. */
+    /**
+     * Whoever used the cipher before, also another part of the app: here another sealer, of the run before a restart.
+     */
     @Test
     fun aChunkGoesAgainWhicheverCipherObjectIsNext() {
         val first = ChunkSealer().frame(key, 21, chunk)
@@ -86,7 +88,10 @@ class FileChunkTest {
         val frame = FileChunk.encode(key, 3, chunk)
         assertNull(FileChunk.decode(frame)?.open(ByteArray(32)))
         for (at in listOf(12, 13, frame.lastIndex)) {
-            assertNull(assertNotNull(FileChunk.decode(frame.copyOf().also { it[at] = (it[at] + 1).toByte() })).open(key), "byte $at")
+            assertNull(
+                assertNotNull(FileChunk.decode(frame.copyOf().also { it[at] = (it[at] + 1).toByte() })).open(key),
+                "byte $at",
+            )
         }
         assertNull(assertNotNull(FileChunk.decode(frame.copyOf(frame.size - 1))).open(key))
     }

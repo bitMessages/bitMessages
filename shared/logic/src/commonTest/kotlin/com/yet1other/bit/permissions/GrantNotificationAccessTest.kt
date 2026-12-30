@@ -4,26 +4,27 @@ import com.yet1other.bit.domain.device.NotificationPermission
 import dev.brewkits.grant.AppGrant
 import dev.brewkits.grant.GrantStatus
 import dev.brewkits.grant.testing.MultiGrantFakeManager
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 class GrantNotificationAccessTest {
     private val grants = MultiGrantFakeManager()
     private var enabledInSystem = true
     private var settingsOpened = 0
 
-    private fun TestScope.access() = GrantNotificationAccess(
-        grants = grants,
-        controlsLockScreenText = true,
-        enabledInSystem = { enabledInSystem },
-        openSystemSettings = { settingsOpened++ },
-        scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler)),
-    )
+    private fun TestScope.access() =
+        GrantNotificationAccess(
+            grants = grants,
+            controlsLockScreenText = true,
+            enabledInSystem = { enabledInSystem },
+            openSystemSettings = { settingsOpened++ },
+            scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler)),
+        )
 
     @Test
     fun theStateIsReadWhenTheAccessIsMade() = runTest {

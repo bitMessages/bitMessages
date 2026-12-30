@@ -26,16 +26,6 @@ import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.feature.tab.main.search.mapper.toModel
 import com.yet1other.bit.feature.tab.main.search.store.SearchStore
 import com.yet1other.bit.feature.tab.main.search.store.SearchStoreFactory
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -46,45 +36,74 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SearchStoreTest {
 
-    private val chats = MutableStateFlow(
-        listOf(
-            chat(1, "Levan · 0D44", nearby = true, text = "Sam is with me"),
-            chat(2, "Nika · 91C0", nearby = false, text = "ok"),
-            chat(3, "Sara · 3F2A", nearby = true, text = null),
-            chat(4, "Tsasha · 12AB", nearby = true, text = "water"),
-        ),
-    )
-    private val repository = object : ChatRepository {
-        override fun chats(): Flow<List<ChatSummary>> = chats
-        override fun chat(id: ChatId): Flow<ChatHeader?> = emptyFlow()
-        override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?) = SendResult.Committed
-        override suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>) = SetReactionsResult.Committed
-        override suspend fun deleteMessages(chat: ChatId, keys: List<MessageKey>, forEveryone: Boolean) = DeleteMessagesResult.Committed(0)
-        override suspend fun setTyping(chat: ChatId, typing: Boolean) = Unit
-        override suspend fun setPinned(chats: Set<ChatId>, on: Boolean) = Unit
-        override suspend fun setArchived(chats: Set<ChatId>, on: Boolean) = Unit
-        override suspend fun setMuted(chats: Set<ChatId>, on: Boolean) = Unit
-        override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = null
-    }
+    private val chats =
+        MutableStateFlow(
+            listOf(
+                chat(1, "Levan · 0D44", nearby = true, text = "Sam is with me"),
+                chat(2, "Nika · 91C0", nearby = false, text = "ok"),
+                chat(3, "Sara · 3F2A", nearby = true, text = null),
+                chat(4, "Tsasha · 12AB", nearby = true, text = "water"),
+            ),
+        )
+    private val repository =
+        object : ChatRepository {
+            override fun chats(): Flow<List<ChatSummary>> = chats
+
+            override fun chat(id: ChatId): Flow<ChatHeader?> = emptyFlow()
+
+            override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?) = SendResult.Committed
+
+            override suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>) =
+                SetReactionsResult.Committed
+
+            override suspend fun deleteMessages(chat: ChatId, keys: List<MessageKey>, forEveryone: Boolean) =
+                DeleteMessagesResult.Committed(0)
+
+            override suspend fun setTyping(chat: ChatId, typing: Boolean) = Unit
+
+            override suspend fun setPinned(chats: Set<ChatId>, on: Boolean) = Unit
+
+            override suspend fun setArchived(chats: Set<ChatId>, on: Boolean) = Unit
+
+            override suspend fun setMuted(chats: Set<ChatId>, on: Boolean) = Unit
+
+            override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = null
+        }
 
     private val savedNote = MutableStateFlow(SavedSummary(SAVED, lastText = "buy water", lastActivity = at))
-    private val savedMessages = object : SavedMessagesRepository {
-        override suspend fun chat() = SAVED
-        override val summary: Flow<SavedSummary> = savedNote
-        override suspend fun save(items: List<SavedItem>) = true
-        override val eraseOnWipe: Flow<Boolean> = flowOf(true)
-        override suspend fun setEraseOnWipe(erase: Boolean) = Unit
-    }
+    private val savedMessages =
+        object : SavedMessagesRepository {
+            override suspend fun chat() = SAVED
+
+            override val summary: Flow<SavedSummary> = savedNote
+
+            override suspend fun save(items: List<SavedItem>) = true
+
+            override val eraseOnWipe: Flow<Boolean> = flowOf(true)
+
+            override suspend fun setEraseOnWipe(erase: Boolean) = Unit
+        }
 
     private val dispatcher = StandardTestDispatcher()
     private val recents = InMemoryRecentSearches()
     private lateinit var store: SearchStore
 
-    private val model get() = store.state.toModel(SearchComponent.Origin.Chats)
+    private val model
+        get() = store.state.toModel(SearchComponent.Origin.Chats)
 
     @BeforeTest
     fun setUp() {
@@ -117,9 +136,10 @@ class SearchStoreTest {
     /** The first look at the summary makes the chat. */
     @Test
     fun withNoRoomForTheSavedChatTheSearchFindsTheOthers() {
-        val broken = object : SavedMessagesRepository by savedMessages {
-            override val summary: Flow<SavedSummary> = flow { throw NotStoredException(IllegalStateException()) }
-        }
+        val broken =
+            object : SavedMessagesRepository by savedMessages {
+                override val summary: Flow<SavedSummary> = flow { throw NotStoredException(IllegalStateException()) }
+            }
         store = SearchStoreFactory(DefaultStoreFactory(), repository, broken).create(InMemoryRecentSearches())
         store.accept(SearchStore.Intent.Open)
         dispatcher.scheduler.runCurrent()
@@ -174,8 +194,9 @@ class SearchStoreTest {
 
     @Test
     fun aRestoredSearchComesBackOpenAndEmpty() {
-        val restored = SearchStoreFactory(DefaultStoreFactory(), repository, savedMessages)
-            .create(recents, SearchStore.Saved(active = true))
+        val restored =
+            SearchStoreFactory(DefaultStoreFactory(), repository, savedMessages)
+                .create(recents, SearchStore.Saved(active = true))
         dispatcher.scheduler.advanceTimeBy(SearchStore.DEBOUNCE_MILLIS + 1)
         dispatcher.scheduler.runCurrent()
 
@@ -188,12 +209,32 @@ class SearchStoreTest {
     @Test
     fun aGroupIsFoundByItsNameAndItsTextsAndIsNobody() {
         val sam = peerOf(chats.value.first())
-        chats.value += listOf(
-            chat(7, "Q · 1234", nearby = true, text = "the stove is here").let {
-                it.copy(peer = null, peerCode = "", lastMessage = it.lastMessage?.copy(author = sam), group = GroupSummary("Camp Sahara", 3, 0, 1, GroupMembership.Member, avatar = Avatar.Letter(3)))
-            },
-            chat(8, "Q · 1234", nearby = false, text = null).copy(peer = null, peerCode = "", group = GroupSummary("Kitchen", 3, 0, 1, GroupMembership.Invited, avatar = Avatar.Letter(3), inviter = sam)),
-        )
+        chats.value +=
+            listOf(
+                chat(7, "Q · 1234", nearby = true, text = "the stove is here").let {
+                    it.copy(
+                        peer = null,
+                        peerCode = "",
+                        lastMessage = it.lastMessage?.copy(author = sam),
+                        group = GroupSummary("Camp Sahara", 3, 0, 1, GroupMembership.Member, avatar = Avatar.Letter(3)),
+                    )
+                },
+                chat(8, "Q · 1234", nearby = false, text = null)
+                    .copy(
+                        peer = null,
+                        peerCode = "",
+                        group =
+                            GroupSummary(
+                                "Kitchen",
+                                3,
+                                0,
+                                1,
+                                GroupMembership.Invited,
+                                avatar = Avatar.Letter(3),
+                                inviter = sam,
+                            ),
+                    ),
+            )
         search("sahara")
         val hit = model.results!!.chats.single()
         assertEquals("Camp Sahara" to 5..10, hit.group to hit.nicknameMatch)
@@ -213,8 +254,13 @@ class SearchStoreTest {
     /** Its texts are still on the phone; only writing is over. */
     @Test
     fun aGroupThatEndedForYouIsStillFound() {
-        chats.value += chat(7, "Q · 1234", nearby = false, text = "the stove is here")
-            .copy(peer = null, peerCode = "", group = GroupSummary("Kitchen", 3, 0, 0, GroupMembership.Removed, avatar = Avatar.Letter(3)))
+        chats.value +=
+            chat(7, "Q · 1234", nearby = false, text = "the stove is here")
+                .copy(
+                    peer = null,
+                    peerCode = "",
+                    group = GroupSummary("Kitchen", 3, 0, 0, GroupMembership.Removed, avatar = Avatar.Letter(3)),
+                )
         search("kitchen")
         val hit = model.results!!.chats.single()
         assertEquals("Kitchen" to ChatKind.Group, hit.group to hit.kind)
@@ -278,7 +324,11 @@ class SearchStoreTest {
 
     @Test
     fun aPeerWithoutANicknameIsFoundByTheCode() {
-        chats.value = listOf(chat(5, "77B1", nearby = false, text = null), chat(6, "91C0", nearby = false, text = null).copy(peer = null))
+        chats.value =
+            listOf(
+                chat(5, "77B1", nearby = false, text = null),
+                chat(6, "91C0", nearby = false, text = null).copy(peer = null),
+            )
         search("77")
         assertEquals(PeerName(null, "77B1") to 0..1, model.results!!.chats.single().let { it.name to it.codeMatch })
 
@@ -292,7 +342,11 @@ class SearchStoreTest {
     fun aHitFollowsANewNicknameAndAvatar() {
         search("sara")
         val thumb = Avatar.Shape(index = 3, color = 9)
-        chats.value = chats.value.map { chat -> if (chat.id == ChatId(3)) chat.copy(peer = chat.peer!!.copy(nickname = "Sarah", avatar = thumb)) else chat }
+        chats.value =
+            chats.value.map { chat ->
+                if (chat.id == ChatId(3)) chat.copy(peer = chat.peer!!.copy(nickname = "Sarah", avatar = thumb))
+                else chat
+            }
         dispatcher.scheduler.runCurrent()
 
         assertEquals(PeerName("Sarah", "3F2A") to thumb, model.results!!.chats.single().let { it.name to it.avatar })
@@ -300,7 +354,10 @@ class SearchStoreTest {
 
     @Test
     fun aBlockedPeerIsFoundAndSaysSo() {
-        chats.value = chats.value.map { chat -> if (chat.id == ChatId(3)) chat.copy(nearby = true, peer = chat.peer!!.copy(blocked = true)) else chat }
+        chats.value =
+            chats.value.map { chat ->
+                if (chat.id == ChatId(3)) chat.copy(nearby = true, peer = chat.peer!!.copy(blocked = true)) else chat
+            }
         search("sara")
         val hit = model.results!!.chats.single()
         assertTrue(hit.blocked)
@@ -374,7 +431,8 @@ class SearchStoreTest {
 
     @Test
     fun anArchivedChatIsFoundToo() {
-        chats.value = chats.value + chat(5, "Giorgi · 77B1", nearby = false, text = null).copy(archived = true, muted = true)
+        chats.value =
+            chats.value + chat(5, "Giorgi · 77B1", nearby = false, text = null).copy(archived = true, muted = true)
         dispatcher.scheduler.runCurrent()
 
         search("giorgi")
@@ -410,17 +468,23 @@ class SearchStoreTest {
 
     @Test
     fun aVoiceNoteAsTheLastMessageShowsItsLengthAndNotAnEmptyLine() {
-        chats.value = listOf(
-            chat(1, "Levan · 0D44", nearby = true, text = "").voice(12_300.milliseconds),
-            chat(2, "Nika · 91C0", nearby = false, text = "").let { it.copy(lastMessage = it.lastMessage?.copy(needsUpdate = true)) },
-        )
+        chats.value =
+            listOf(
+                chat(1, "Levan · 0D44", nearby = true, text = "").voice(12_300.milliseconds),
+                chat(2, "Nika · 91C0", nearby = false, text = "").let {
+                    it.copy(lastMessage = it.lastMessage?.copy(needsUpdate = true))
+                },
+            )
         savedNote.value = savedNote.value.copy(lastText = "", lastVoice = 4_000.milliseconds)
         val search = openWithSavedMessages()
 
         val everyone = search.state.toModel(SearchComponent.Origin.Chats).everyone
         assertEquals(listOf<String?>("0:04", "0:13", null), everyone.map { it.voice })
         assertEquals(listOf(false, false, true), everyone.map { it.needsUpdate })
-        assertEquals(listOf<String?>(null, null), search.state.toModel(SearchComponent.Origin.People).everyone.map { it.voice })
+        assertEquals(
+            listOf<String?>(null, null),
+            search.state.toModel(SearchComponent.Origin.People).everyone.map { it.voice },
+        )
 
         search.search("Levan")
         assertEquals("0:13", search.state.toModel(SearchComponent.Origin.Chats).results?.chats?.single()?.voice)
@@ -430,10 +494,18 @@ class SearchStoreTest {
 
     @Test
     fun aFileIsFoundByItsNameAndByItsCaption() {
-        chats.value = listOf(chat(1, "Levan · 0D44", nearby = true, text = "Water point").let { it.copy(lastMessage = it.lastMessage?.copy(file = "trail-map.pdf")) })
+        chats.value =
+            listOf(
+                chat(1, "Levan · 0D44", nearby = true, text = "Water point").let {
+                    it.copy(lastMessage = it.lastMessage?.copy(file = "trail-map.pdf"))
+                },
+            )
         savedNote.value = savedNote.value.copy(lastText = "", lastFile = "map.txt")
         val search = openWithSavedMessages()
-        fun found() = search.state.toModel(SearchComponent.Origin.Chats).results!!.chats.map { listOf(it.file, it.fileMatch, it.lineMatch) }
+        fun found() =
+            search.state.toModel(SearchComponent.Origin.Chats).results!!.chats.map {
+                listOf(it.file, it.fileMatch, it.lineMatch)
+            }
 
         search.search("map")
         assertEquals(listOf(listOf("map.txt", 0..2, null), listOf("trail-map.pdf", 6..8, null)), found())
@@ -454,7 +526,9 @@ class SearchStoreTest {
     @Test
     fun peopleNeverShowsSavedMessages() {
         val peopleSearch = openWithSavedMessages()
-        assertFalse(peopleSearch.state.toModel(SearchComponent.Origin.People).everyone.any { it.kind == ChatKind.Saved })
+        assertFalse(
+            peopleSearch.state.toModel(SearchComponent.Origin.People).everyone.any { it.kind == ChatKind.Saved },
+        )
 
         peopleSearch.search("water")
         assertEquals(emptyList(), peopleSearch.state.toModel(SearchComponent.Origin.People).results?.people)
@@ -483,17 +557,25 @@ class SearchStoreTest {
     private fun ChatSummary.voice(length: Duration) = copy(lastMessage = lastMessage?.copy(voice = length))
 
     /** [name]: "Levan · 0D44", or "0D44" for a peer without a nickname. */
-    private fun chat(id: Long, name: String, nearby: Boolean, text: String?) = ChatSummary(
-        id = ChatId(id),
-        peerCode = name.takeLast(4),
-        nearby = nearby,
-        lastMessage = text?.let { LastMessage(MessageKey("m"), it, mine = false, status = null, at = at) },
-        lastActivity = at,
-        peer = Peer(
-            PeerId(name.takeLast(4).toLong(16) shl 48), name.dropLast(7).ifEmpty { null }, FOX,
-            verified = false, favorite = false, blocked = false, lastSeen = null, known = true,
-        ),
-    )
+    private fun chat(id: Long, name: String, nearby: Boolean, text: String?) =
+        ChatSummary(
+            id = ChatId(id),
+            peerCode = name.takeLast(4),
+            nearby = nearby,
+            lastMessage = text?.let { LastMessage(MessageKey("m"), it, mine = false, status = null, at = at) },
+            lastActivity = at,
+            peer =
+                Peer(
+                    PeerId(name.takeLast(4).toLong(16) shl 48),
+                    name.dropLast(7).ifEmpty { null },
+                    FOX,
+                    verified = false,
+                    favorite = false,
+                    blocked = false,
+                    lastSeen = null,
+                    known = true,
+                ),
+        )
 
     private companion object {
         val FOX = Avatar.Emoji(index = 5, color = 1)

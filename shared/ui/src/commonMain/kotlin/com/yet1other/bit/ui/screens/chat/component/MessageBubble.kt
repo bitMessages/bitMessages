@@ -75,26 +75,36 @@ internal object BubbleDefaults {
         if (mine) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
 
     /**
-     * 16 dp corners with a 4 dp tail at the bottom on the sender's side; a bubble that joins the one above
-     * ([joined]) also gets a 4 dp corner at the top on that side.
+     * 16 dp corners with a 4 dp tail at the bottom on the sender's side; a bubble that joins the one above ([joined])
+     * also gets a 4 dp corner at the top on that side.
      */
     fun shape(mine: Boolean, joined: Boolean): Shape {
         val big = AppTokens.Corner.large
         val small = AppTokens.Corner.extraSmall
         return if (mine) {
-            RoundedCornerShape(topStart = big, topEnd = if (joined) small else big, bottomEnd = small, bottomStart = big)
+            RoundedCornerShape(
+                topStart = big,
+                topEnd = if (joined) small else big,
+                bottomEnd = small,
+                bottomStart = big,
+            )
         } else {
-            RoundedCornerShape(topStart = if (joined) small else big, topEnd = big, bottomEnd = big, bottomStart = small)
+            RoundedCornerShape(
+                topStart = if (joined) small else big,
+                topEnd = big,
+                bottomEnd = big,
+                bottomStart = small,
+            )
         }
     }
 }
 
 /**
- * One chat bubble as the list and the message menu draw it: [body] with the time and, for own messages, the
- * [status] icon. Draws only; the caller adds clicks, the screen reader label and the selection. Photos fill
- * the bubble shape edge to edge ([PhotoBubble]). Hidden from screen readers: the caller labels it.
- * [searchQuery]: while searching the chat, its occurrences in a text are marked. Web addresses in a text open on
- * tap (their tap wins over the caller's bubble tap) where the caller passes [links].
+ * One chat bubble as the list and the message menu draw it: [body] with the time and, for own messages, the [status]
+ * icon. Draws only; the caller adds clicks, the screen reader label and the selection. Photos fill the bubble shape
+ * edge to edge ([PhotoBubble]). Hidden from screen readers: the caller labels it. [searchQuery]: while searching the
+ * chat, its occurrences in a text are marked. Web addresses in a text open on tap (their tap wins over the caller's
+ * bubble tap) where the caller passes [links].
  */
 @Composable
 internal fun MessageBubble(
@@ -123,67 +133,73 @@ internal fun MessageBubble(
 ) {
     val shape = BubbleDefaults.shape(mine, joined)
     when {
-        body is Body.Photos -> PhotoBubble(body, mine, time, status, shape, modifier, searchQuery, links, header, edited, tiles)
-        body is Body.Text && body.bigEmoji.isNotEmpty() && header == null -> BigEmoji(body, mine, time, status, modifier, playback, edited)
-        else -> Column(
-            modifier = modifier
-                .widthIn(max = if (body is Body.Voice) BubbleDefaults.VoiceWidth else BubbleDefaults.MaxWidth)
-                .clip(shape)
-                .background(BubbleDefaults.containerColor(mine))
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            CompositionLocalProvider(LocalContentColor provides BubbleDefaults.contentColor(mine)) {
-                if (header != null) BubbleHeader(header)
-                when (body) {
-                    is Body.Text -> {
-                        BubbleText(body.text, searchQuery, links)
-                        BubbleTimeRow(time, status, Modifier.align(Alignment.End), edited = edited)
+        body is Body.Photos ->
+            PhotoBubble(body, mine, time, status, shape, modifier, searchQuery, links, header, edited, tiles)
+        body is Body.Text && body.bigEmoji.isNotEmpty() && header == null ->
+            BigEmoji(body, mine, time, status, modifier, playback, edited)
+        else ->
+            Column(
+                modifier =
+                    modifier
+                        .widthIn(max = if (body is Body.Voice) BubbleDefaults.VoiceWidth else BubbleDefaults.MaxWidth)
+                        .clip(shape)
+                        .background(BubbleDefaults.containerColor(mine))
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                CompositionLocalProvider(LocalContentColor provides BubbleDefaults.contentColor(mine)) {
+                    if (header != null) BubbleHeader(header)
+                    when (body) {
+                        is Body.Text -> {
+                            BubbleText(body.text, searchQuery, links)
+                            BubbleTimeRow(time, status, Modifier.align(Alignment.End), edited = edited)
+                        }
+                        is Body.File -> {
+                            FileBody(body, mine, fileWords, fileModifier)
+                            if (body.caption.isNotEmpty()) BubbleText(body.caption, searchQuery, links)
+                            BubbleTimeRow(time, status, Modifier.align(Alignment.End))
+                        }
+                        is Body.Voice -> VoiceBody(body, mine, time, status, onVoiceClick)
+                        Body.NeedsUpdate -> {
+                            Text(
+                                stringResource(Res.string.chat_body_needs_update),
+                                style = messageTextStyle(),
+                                fontStyle = FontStyle.Italic,
+                                modifier = Modifier.clearAndSetSemantics {},
+                            )
+                            BubbleTimeRow(time, status, Modifier.align(Alignment.End))
+                        }
+                        is Body.Photos -> Unit
                     }
-                    is Body.File -> {
-                        FileBody(body, mine, fileWords, fileModifier)
-                        if (body.caption.isNotEmpty()) BubbleText(body.caption, searchQuery, links)
-                        BubbleTimeRow(time, status, Modifier.align(Alignment.End))
-                    }
-                    is Body.Voice -> VoiceBody(body, mine, time, status, onVoiceClick)
-                    Body.NeedsUpdate -> {
-                        Text(
-                            stringResource(Res.string.chat_body_needs_update),
-                            style = messageTextStyle(),
-                            fontStyle = FontStyle.Italic,
-                            modifier = Modifier.clearAndSetSemantics { },
-                        )
-                        BubbleTimeRow(time, status, Modifier.align(Alignment.End))
-                    }
-                    is Body.Photos -> Unit
                 }
             }
-        }
     }
 }
 
 /** The text of a message, or a photo's caption: what is searched for is marked, links open on a tap. */
 @Composable
 private fun BubbleText(text: String, searchQuery: String?, links: MessageLinks?, modifier: Modifier = Modifier) {
-    val match = SpanStyle(
-        background = MaterialTheme.colorScheme.tertiaryContainer,
-        color = MaterialTheme.colorScheme.onTertiaryContainer,
-    )
+    val match =
+        SpanStyle(
+            background = MaterialTheme.colorScheme.tertiaryContainer,
+            color = MaterialTheme.colorScheme.onTertiaryContainer,
+        )
     val linkStyles = TextLinkStyles(SpanStyle(textDecoration = TextDecoration.Underline))
-    val shown = remember(text, searchQuery, match, links) {
-        searchHighlighted(text, searchQuery, match).withLinks(links?.found.orEmpty(), linkStyles)
-    }
+    val shown =
+        remember(text, searchQuery, match, links) {
+            searchHighlighted(text, searchQuery, match).withLinks(links?.found.orEmpty(), linkStyles)
+        }
     Text(
         shown,
         style = messageTextStyle(),
         onTextLayout = { links?.layout = it },
-        modifier = modifier.onPlaced { links?.place = it }.clearAndSetSemantics { },
+        modifier = modifier.onPlaced { links?.place = it }.clearAndSetSemantics {},
     )
 }
 
 /**
- * Photos with the time on a pill over them; a caption stands under them in the bubble's colour, with the time as in any bubble.
- * [header]: "Forwarded from Sam", above them.
+ * Photos with the time on a pill over them; a caption stands under them in the bubble's colour, with the time as in any
+ * bubble. [header]: "Forwarded from Sam", above them.
  */
 @Composable
 private fun PhotoBubble(
@@ -201,10 +217,12 @@ private fun PhotoBubble(
 ) {
     CompositionLocalProvider(LocalContentColor provides BubbleDefaults.contentColor(mine)) {
         Column(modifier.width(BubbleDefaults.MediaWidth).clip(shape).background(BubbleDefaults.containerColor(mine))) {
-            if (header != null) BubbleHeader(header, Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 6.dp))
+            if (header != null)
+                BubbleHeader(header, Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 6.dp))
             Box {
                 PhotoGrid(body, tiles = tiles)
-                if (body.caption.isEmpty()) TimePill(time, status, Modifier.align(Alignment.BottomEnd).padding(6.dp), edited)
+                if (body.caption.isEmpty())
+                    TimePill(time, status, Modifier.align(Alignment.BottomEnd).padding(6.dp), edited)
             }
             if (body.caption.isNotEmpty()) {
                 Column(
@@ -225,7 +243,7 @@ private fun BubbleHeader(text: String, modifier: Modifier = Modifier) {
         text,
         style = MaterialTheme.typography.labelMedium,
         color = MaterialTheme.colorScheme.primary,
-        modifier = modifier.clearAndSetSemantics { },
+        modifier = modifier.clearAndSetSemantics {},
     )
 }
 
@@ -262,20 +280,21 @@ internal fun BubbleTimeRow(
     edited: Boolean = false,
 ) {
     Row(
-        modifier = modifier.clearAndSetSemantics { },
+        modifier = modifier.clearAndSetSemantics {},
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (edited) Text(stringResource(Res.string.chat_edited), style = MaterialTheme.typography.labelSmall, maxLines = 1)
+        if (edited)
+            Text(stringResource(Res.string.chat_edited), style = MaterialTheme.typography.labelSmall, maxLines = 1)
         Text(time, style = MaterialTheme.typography.labelSmall, maxLines = 1)
         if (status != null) MessageStatusIcon(status, size = iconSize, readTint = readTint, failedTint = failedTint)
     }
 }
 
 /**
- * The status icon map (13-ui-coverage): Queued outbox, Sending schedule, Sent check, Delivered done_all,
- * Read done_all in primary, Failed error in the error colour. A change cross-fades (instant under reduce
- * motion). Decorative: the bubble label says the status.
+ * The status icon map (13-ui-coverage): Queued outbox, Sending schedule, Sent check, Delivered done_all, Read done_all
+ * in primary, Failed error in the error colour. A change cross-fades (instant under reduce motion). Decorative: the
+ * bubble label says the status.
  */
 @Composable
 internal fun MessageStatusIcon(
@@ -287,38 +306,45 @@ internal fun MessageStatusIcon(
 ) {
     val motion = rememberAppMotion()
     val base = LocalContentColor.current
-    Crossfade(targetState = status, modifier = modifier.size(size), animationSpec = motion.stateChange(), label = "status") { shown ->
-        val tint = when (shown) {
-            MessageStatus.Read -> readTint
-            MessageStatus.Failed -> failedTint
-            else -> base
-        }
+    Crossfade(
+        targetState = status,
+        modifier = modifier.size(size),
+        animationSpec = motion.stateChange(),
+        label = "status",
+    ) { shown ->
+        val tint =
+            when (shown) {
+                MessageStatus.Read -> readTint
+                MessageStatus.Failed -> failedTint
+                else -> base
+            }
         Icon(painterResource(statusIcon(shown)), contentDescription = null, modifier = Modifier.size(size), tint = tint)
     }
 }
 
-private fun statusIcon(status: MessageStatus): DrawableResource = when (status) {
-    MessageStatus.Queued -> Res.drawable.ic_status_queued
-    MessageStatus.Sending -> Res.drawable.ic_status_sending
-    MessageStatus.Sent -> Res.drawable.ic_status_sent
-    MessageStatus.Delivered, MessageStatus.Read -> Res.drawable.ic_status_delivered
-    MessageStatus.Failed -> Res.drawable.ic_error
-}
+private fun statusIcon(status: MessageStatus): DrawableResource =
+    when (status) {
+        MessageStatus.Queued -> Res.drawable.ic_status_queued
+        MessageStatus.Sending -> Res.drawable.ic_status_sending
+        MessageStatus.Sent -> Res.drawable.ic_status_sent
+        MessageStatus.Delivered,
+        MessageStatus.Read -> Res.drawable.ic_status_delivered
+        MessageStatus.Failed -> Res.drawable.ic_error
+    }
 
-/** A file row (40 dp tile, name, "840 KB · Tap to download") and, while it moves, the transfer bar in place of the size. */
+/**
+ * A file row (40 dp tile, name, "840 KB · Tap to download") and, while it moves, the transfer bar in place of the size.
+ */
 @Composable
 private fun FileBody(body: Body.File, mine: Boolean, words: String?, modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
     Row(
-        modifier = modifier.padding(vertical = 4.dp).clearAndSetSemantics { },
+        modifier = modifier.padding(vertical = 4.dp).clearAndSetSemantics {},
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            modifier = Modifier
-                .size(40.dp)
-                .clip(RoundedCornerShape(AppTokens.Corner.small))
-                .background(colors.surface),
+            modifier = Modifier.size(40.dp).clip(RoundedCornerShape(AppTokens.Corner.small)).background(colors.surface),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
@@ -340,24 +366,26 @@ private fun FileBody(body: Body.File, mine: Boolean, words: String?, modifier: M
             Text(body.name, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
             // The bar says how much of the size is here.
             if (body.state == FileState.Transferring) return@Column
-            val kind = when {
-                words != null -> words
-                body.photo -> stringResource(Res.string.chat_kind_photo)
-                body.transport != null -> transportText(body.transport!!)
-                else -> stringResource(Res.string.chat_kind_file)
-            }
+            val kind =
+                when {
+                    words != null -> words
+                    body.photo -> stringResource(Res.string.chat_kind_photo)
+                    body.transport != null -> transportText(body.transport!!)
+                    else -> stringResource(Res.string.chat_kind_file)
+                }
             Text(
                 body.bytes?.let { stringResource(Res.string.chat_meta_join, bytesText(it), kind) } ?: kind,
                 style = MaterialTheme.typography.bodySmall,
             )
         }
     }
-    if (body.state == null || body.state == FileState.Transferring) body.transfer?.let { TransferBar(it, mine, spoken = body.state == null) }
+    if (body.state == null || body.state == FileState.Transferring)
+        body.transfer?.let { TransferBar(it, mine, spoken = body.state == null) }
 }
 
 /**
- * The transfer bar: wavy while fast transfer moves it, flat for Bluetooth and under reduce motion, with
- * "7.6 of 18 MB · Fast transfer" or "Waiting to connect". Screen readers get "Download progress, 42 percent" when [spoken]; the row of
+ * The transfer bar: wavy while fast transfer moves it, flat for Bluetooth and under reduce motion, with "7.6 of 18 MB ·
+ * Fast transfer" or "Waiting to connect". Screen readers get "Download progress, 42 percent" when [spoken]; the row of
  * a message says it itself ([fileProgressText]).
  */
 @Composable
@@ -365,24 +393,33 @@ private fun TransferBar(transfer: Transfer, mine: Boolean, spoken: Boolean) {
     val motion = rememberAppMotion()
     val percent = (transfer.progress.coerceIn(0f, 1f) * 100).toInt()
     val amount = bytesOfText(transfer.doneBytes, transfer.totalBytes)
-    val label = stringResource(if (mine) Res.string.chat_progress_upload else Res.string.chat_progress_download, percent, amount)
+    val label =
+        stringResource(
+            if (mine) Res.string.chat_progress_upload else Res.string.chat_progress_download,
+            percent,
+            amount,
+        )
     Column(
-        modifier = Modifier
-            .padding(top = 4.dp, bottom = 2.dp)
-            .width(BubbleDefaults.MediaWidth),
+        modifier = Modifier.padding(top = 4.dp, bottom = 2.dp).width(BubbleDefaults.MediaWidth),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        val barModifier = Modifier.fillMaxWidth().then(if (spoken) Modifier.semantics { contentDescription = label } else Modifier.clearAndSetSemantics { })
+        val barModifier =
+            Modifier.fillMaxWidth()
+                .then(
+                    if (spoken) Modifier.semantics { contentDescription = label } else Modifier.clearAndSetSemantics {},
+                )
         if (transfer.transport == Transport.FastTransfer && !transfer.waiting && !motion.reduceMotion) {
             LinearWavyProgressIndicator(progress = { transfer.progress }, modifier = barModifier)
         } else {
             LinearProgressIndicator(progress = { transfer.progress }, modifier = barModifier)
         }
-        val line = when {
-            transfer.waiting -> stringResource(Res.string.chat_transfer_waiting)
-            transfer.transport != null -> stringResource(Res.string.chat_meta_join, amount, transportText(transfer.transport!!))
-            else -> amount
-        }
-        Text(line, style = MaterialTheme.typography.bodySmall, modifier = Modifier.clearAndSetSemantics { })
+        val line =
+            when {
+                transfer.waiting -> stringResource(Res.string.chat_transfer_waiting)
+                transfer.transport != null ->
+                    stringResource(Res.string.chat_meta_join, amount, transportText(transfer.transport!!))
+                else -> amount
+            }
+        Text(line, style = MaterialTheme.typography.bodySmall, modifier = Modifier.clearAndSetSemantics {})
     }
 }

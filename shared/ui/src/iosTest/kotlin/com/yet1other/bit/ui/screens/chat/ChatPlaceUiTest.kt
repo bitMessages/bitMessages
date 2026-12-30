@@ -39,13 +39,13 @@ import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.chat_new_messages
 import com.yet1other.bit.resources.chat_scroll_latest
 import com.yet1other.bit.resources.chat_scroll_latest_new
-import kotlinx.coroutines.runBlocking
-import org.jetbrains.compose.resources.getPluralString
-import org.jetbrains.compose.resources.getString
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.coroutines.runBlocking
+import org.jetbrains.compose.resources.getPluralString
+import org.jetbrains.compose.resources.getString
 
 /** Where the list stands: at the place the component gave, and nowhere else by itself (work order 3, B1 to B5). */
 @OptIn(ExperimentalTestApi::class)
@@ -56,20 +56,27 @@ class ChatPlaceUiTest {
     private val stands = mutableListOf<Pair<String?, Int>>()
     private var downs = 0
 
-    /** Messages of the peer by number; the component of the test only gives models and writes down what the list tells it. */
+    /**
+     * Messages of the peer by number; the component of the test only gives models and writes down what the list tells
+     * it.
+     */
     private inner class Chat(first: Model) : ChatComponent by PreviewChatComponent() {
         val models = MutableValue(first)
         override val model: Value<Model> = models
+
         override fun onListPlaced(move: Int) {
             placed += move
             models.update { if (it.place?.move == move) it.copy(place = null) else it }
         }
+
         override fun onRowsShown(oldest: String, newest: String) {
             shown += number(oldest) to number(newest)
         }
+
         override fun onListStands(item: String?, below: Int) {
             stands += item to below
         }
+
         override fun onDownClicked() {
             downs++
         }
@@ -81,12 +88,24 @@ class ChatPlaceUiTest {
         add(Item.Day(DayLabel.Today))
         for (n in numbers) {
             if (n == unreadFrom) add(Item.NewMessages(numbers.last - n + 1))
-            add(Item.Message(MessageKey("m$n"), mine = false, ChatComponent.Body.Text("message $n."), "14:00", status = null))
+            add(
+                Item.Message(
+                    MessageKey("m$n"),
+                    mine = false,
+                    ChatComponent.Body.Text("message $n."),
+                    "14:00",
+                    status = null,
+                ),
+            )
         }
     }
 
-    private fun model(items: List<Item>, place: ListPlace? = ListPlace(0, null), hasNewer: Boolean = false, unread: Int = 0) =
-        PreviewChatComponent().model.value.copy(items = items, place = place, hasNewer = hasNewer, unreadBelow = unread)
+    private fun model(
+        items: List<Item>,
+        place: ListPlace? = ListPlace(0, null),
+        hasNewer: Boolean = false,
+        unread: Int = 0,
+    ) = PreviewChatComponent().model.value.copy(items = items, place = place, hasNewer = hasNewer, unreadBelow = unread)
 
     private fun ComposeUiTest.show(model: Model, direction: LayoutDirection = LayoutDirection.Ltr): Chat {
         val chat = Chat(model)
@@ -117,15 +136,14 @@ class ChatPlaceUiTest {
         assertEquals(1, shown.size, "told once, when the list stood in its place")
         assertTrue(shown.single().second in 41..70)
         assertEquals(null, chat.models.value.place)
-        onNodeWithContentDescription(runBlocking { getPluralString(Res.plurals.chat_scroll_latest_new, 60, 60) }).performClick()
+        onNodeWithContentDescription(runBlocking { getPluralString(Res.plurals.chat_scroll_latest_new, 60, 60) })
+            .performClick()
         assertEquals(1, downs)
     }
 
-    @Test
-    fun moreUnreadThanAScreenOpenAtTheLine() = runComposeUiTest { opensAtTheLine(LayoutDirection.Ltr) }
+    @Test fun moreUnreadThanAScreenOpenAtTheLine() = runComposeUiTest { opensAtTheLine(LayoutDirection.Ltr) }
 
-    @Test
-    fun rightToLeftItIsTheSame() = runComposeUiTest { opensAtTheLine(LayoutDirection.Rtl) }
+    @Test fun rightToLeftItIsTheSame() = runComposeUiTest { opensAtTheLine(LayoutDirection.Rtl) }
 
     @Test
     fun oneUnreadShowsTheEndOfTheChat() = runComposeUiTest {
@@ -204,7 +222,11 @@ class ChatPlaceUiTest {
 
         chat.models.update { it.copy(place = ListPlace(4, "gone")) }
         waitForIdle()
-        assertEquals(listOf(0, 1, 2, 3, 4), placed, "an item that is not there is told as well: the chat must not wait for it")
+        assertEquals(
+            listOf(0, 1, 2, 3, 4),
+            placed,
+            "an item that is not there is told as well: the chat must not wait for it",
+        )
     }
 
     @Test
@@ -230,7 +252,9 @@ class ChatPlaceUiTest {
 
         chat.models.update { it.copy(place = ListPlace(1, "m80")) }
         repeat(3) { mainClock.advanceTimeByFrame() }
-        chat.models.update { it.copy(items = it.items.filter { item -> item.id != "m80" }, place = ListPlace(1, "m81")) }
+        chat.models.update {
+            it.copy(items = it.items.filter { item -> item.id != "m80" }, place = ListPlace(1, "m81"))
+        }
         repeat(3) { mainClock.advanceTimeByFrame() }
         assertEquals(listOf(0), placed, "still on the way")
 

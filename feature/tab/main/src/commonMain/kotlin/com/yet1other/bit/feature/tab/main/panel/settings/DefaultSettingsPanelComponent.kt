@@ -25,7 +25,6 @@ import com.yet1other.bit.feature.tab.settings.page.network.NetworkComponent
 import com.yet1other.bit.feature.tab.settings.page.notifications.NotificationsComponent
 import com.yet1other.bit.feature.tab.settings.page.privacy.PrivacyComponent
 import dev.zacsweers.metro.Inject
-import kotlinx.coroutines.flow.catch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.builtins.serializer
@@ -59,28 +58,32 @@ internal class DefaultSettingsPanelComponent(
             detailsFactory = { page, context ->
                 when (page) {
                     Page.Privacy -> Details.Privacy(privacy(context, ::onPrivacyOutput))
-                    Page.Notifications -> Details.Notifications(
-                        notifications(context) { output ->
-                            when (output) {
-                                NotificationsComponent.Output.Back -> onBackClicked()
-                            }
-                        },
-                    )
-                    Page.Network -> Details.Network(
-                        network(context) { output ->
-                            when (output) {
-                                NetworkComponent.Output.Back -> onBackClicked()
-                            }
-                        },
-                    )
-                    Page.DataStorage -> Details.DataStorage(
-                        dataStorage(context) { output ->
-                            when (output) {
-                                DataStorageComponent.Output.Back -> onBackClicked()
-                                is DataStorageComponent.Output.OpenChat -> onOutput(SettingsPanelComponent.Output.OpenChat(output.chat))
-                            }
-                        },
-                    )
+                    Page.Notifications ->
+                        Details.Notifications(
+                            notifications(context) { output ->
+                                when (output) {
+                                    NotificationsComponent.Output.Back -> onBackClicked()
+                                }
+                            },
+                        )
+                    Page.Network ->
+                        Details.Network(
+                            network(context) { output ->
+                                when (output) {
+                                    NetworkComponent.Output.Back -> onBackClicked()
+                                }
+                            },
+                        )
+                    Page.DataStorage ->
+                        Details.DataStorage(
+                            dataStorage(context) { output ->
+                                when (output) {
+                                    DataStorageComponent.Output.Back -> onBackClicked()
+                                    is DataStorageComponent.Output.OpenChat ->
+                                        onOutput(SettingsPanelComponent.Output.OpenChat(output.chat))
+                                }
+                            },
+                        )
                     Page.Appearance -> Details.Appearance(appearance(context, ::onAppearanceOutput))
                     Page.About -> Details.About(about(context, ::onAboutOutput))
                 }
@@ -88,16 +91,16 @@ internal class DefaultSettingsPanelComponent(
             extraFactory = { config, context ->
                 when (config) {
                     ExtraConfig.Licenses -> Extra.Licenses(licenses(context, onBack = ::onBackClicked))
-                    ExtraConfig.Backgrounds -> Extra.Backgrounds(
-                        backgrounds(context) { output ->
-                            when (output) {
-                                // Back to Appearance either way; it confirms a background that was set.
-                                ChatBackgroundsComponent.Output.Back,
-                                ChatBackgroundsComponent.Output.BackgroundSet,
-                                -> onBackClicked()
-                            }
-                        },
-                    )
+                    ExtraConfig.Backgrounds ->
+                        Extra.Backgrounds(
+                            backgrounds(context) { output ->
+                                when (output) {
+                                    // Back to Appearance either way; it confirms a background that was set.
+                                    ChatBackgroundsComponent.Output.Back,
+                                    ChatBackgroundsComponent.Output.BackgroundSet -> onBackClicked()
+                                }
+                            },
+                        )
                     is ExtraConfig.Profile -> Extra.Profile(profile(context, ChatId(config.chatId), ::onProfileOutput))
                 }
             },
@@ -157,8 +160,7 @@ internal class DefaultSettingsPanelComponent(
 
     override fun setMode(mode: ChildPanelsMode) = navigation.setMode(mode)
 
-    override fun onBackClicked() =
-        navigate { if (it.extra != null) it.copy(extra = null) else it.copy(details = null) }
+    override fun onBackClicked() = navigate { if (it.extra != null) it.copy(extra = null) else it.copy(details = null) }
 
     private fun navigate(transform: (Panels<Unit, Page, ExtraConfig>) -> Panels<Unit, Page, ExtraConfig>) {
         navigation.navigate(transform) { _, _ -> }
@@ -174,14 +176,11 @@ internal class DefaultSettingsPanelComponent(
 
     @Serializable
     private sealed interface ExtraConfig {
-        @Serializable
-        data object Licenses : ExtraConfig
+        @Serializable data object Licenses : ExtraConfig
 
-        @Serializable
-        data object Backgrounds : ExtraConfig
+        @Serializable data object Backgrounds : ExtraConfig
 
-        @Serializable
-        data class Profile(val chatId: Long) : ExtraConfig
+        @Serializable data class Profile(val chatId: Long) : ExtraConfig
     }
 
     private companion object {
@@ -207,7 +206,17 @@ internal class DefaultSettingsPanelComponentFactory(
         onOutput: (SettingsPanelComponent.Output) -> Unit,
     ): SettingsPanelComponent =
         DefaultSettingsPanelComponent(
-            componentContext, settings, privacy, notifications, network, dataStorage, appearance, about, licenses,
-            backgrounds, profile, onOutput,
+            componentContext,
+            settings,
+            privacy,
+            notifications,
+            network,
+            dataStorage,
+            appearance,
+            about,
+            licenses,
+            backgrounds,
+            profile,
+            onOutput,
         )
 }

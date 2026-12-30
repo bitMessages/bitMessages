@@ -23,7 +23,9 @@ object NativeChatBindings {
 
     @SingleIn(AppScope::class)
     @Provides
-    fun providePhotoExport(dispatchers: AppDispatchers): PhotoExport = NativePhotoExport("${caches()}/${PhotoExport.FOLDER}", dispatchers)
+    fun providePhotoExport(dispatchers: AppDispatchers): PhotoExport =
+        NativePhotoExport("${caches()}/${PhotoExport.FOLDER}", dispatchers)
 
-    private fun caches() = NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, true).first() as String
+    private fun caches() =
+        NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, true).first() as String
 }

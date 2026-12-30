@@ -18,8 +18,16 @@ import com.yet1other.bit.feature.tab.settings.page.data.storage.StorageComponent
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 
-/** For Compose previews and UI tests: the numbers of the board. A tap ticks a kind, and Clear takes the ticked ones away. */
-class PreviewStorageComponent(usage: Usage? = Full, dialog: Boolean = false, unreadable: Boolean = false, private val onBack: () -> Unit = {}) : StorageComponent {
+/**
+ * For Compose previews and UI tests: the numbers of the board. A tap ticks a kind, and Clear takes the ticked ones
+ * away.
+ */
+class PreviewStorageComponent(
+    usage: Usage? = Full,
+    dialog: Boolean = false,
+    unreadable: Boolean = false,
+    private val onBack: () -> Unit = {},
+) : StorageComponent {
     private val state = MutableValue(Model(usage, unreadable, clearing = false))
     override val model: Value<Model> = state
 
@@ -33,7 +41,9 @@ class PreviewStorageComponent(usage: Usage? = Full, dialog: Boolean = false, unr
         if (dialog) onClearClicked()
     }
 
-    override fun onKindClicked(kind: StoredKind) = change { kinds -> kinds.map { if (it.kind == kind) it.copy(ticked = !it.ticked) else it } }
+    override fun onKindClicked(kind: StoredKind) = change { kinds ->
+        kinds.map { if (it.kind == kind) it.copy(ticked = !it.ticked) else it }
+    }
 
     override fun onClearClicked() {
         val usage = state.value.usage ?: return
@@ -44,7 +54,11 @@ class PreviewStorageComponent(usage: Usage? = Full, dialog: Boolean = false, unr
     override fun onClearConfirmed() {
         val gone = state.value.usage?.clearable ?: return
         onDialogDismissed()
-        change { kinds -> kinds.map { if (it.ticked) it.copy(bytes = it.bytes - it.clearable, clearable = 0, ticked = false) else it }.filter { it.bytes > 0 } }
+        change { kinds ->
+            kinds
+                .map { if (it.ticked) it.copy(bytes = it.bytes - it.clearable, clearable = 0, ticked = false) else it }
+                .filter { it.bytes > 0 }
+        }
         events.tryEmit(Notice.Cleared(gone))
     }
 
@@ -62,36 +76,86 @@ class PreviewStorageComponent(usage: Usage? = Full, dialog: Boolean = false, unr
     }
 
     companion object {
-        private fun usageOf(kinds: List<Kind>, free: Long?, low: Boolean = false, chats: List<LargeChat> = emptyList()) = Usage(
-            total = OTHER + kinds.sumOf { it.bytes }, free, low, kinds, OTHER, clearable = kinds.filter { it.ticked }.sumOf { it.clearable }, chats,
-        )
+        private fun usageOf(
+            kinds: List<Kind>,
+            free: Long?,
+            low: Boolean = false,
+            chats: List<LargeChat> = emptyList(),
+        ) =
+            Usage(
+                total = OTHER + kinds.sumOf { it.bytes },
+                free,
+                low,
+                kinds,
+                OTHER,
+                clearable = kinds.filter { it.ticked }.sumOf { it.clearable },
+                chats,
+            )
 
         private const val OTHER = 2_100_000L
 
-        private val kinds = listOf(
-            Kind(StoredKind.Photos, bytes = 20_100_000, clearable = 18_900_000, ticked = true),
-            Kind(StoredKind.Voice, bytes = 17_400_000, clearable = 17_400_000, ticked = true),
-            Kind(StoredKind.Files, bytes = 3_900_000, clearable = 3_900_000, ticked = true),
-            Kind(StoredKind.Saved, bytes = 4_700_000, clearable = 4_700_000, ticked = false),
-        )
+        private val kinds =
+            listOf(
+                Kind(StoredKind.Photos, bytes = 20_100_000, clearable = 18_900_000, ticked = true),
+                Kind(StoredKind.Voice, bytes = 17_400_000, clearable = 17_400_000, ticked = true),
+                Kind(StoredKind.Files, bytes = 3_900_000, clearable = 3_900_000, ticked = true),
+                Kind(StoredKind.Saved, bytes = 4_700_000, clearable = 4_700_000, ticked = false),
+            )
 
-        val Full = usageOf(
-            kinds,
-            free = 21_000_000_000,
-            chats = listOf(
-                LargeChat(ChatId(1), ChatTitle.Group("Camp B"), Avatar.Emoji(index = 5, color = 27), 18_600_000, photos = 61, voice = 40, files = 0),
-                LargeChat(ChatId(2), ChatTitle.Person(PeerName("Mia", "7C42")), Avatar.Shape(index = 3, color = 9), 9_800_000, photos = 38, voice = 12, files = 0),
-                LargeChat(ChatId(3), ChatTitle.Person(PeerName(null, "2208")), Avatar.Shape(index = 7, color = 4), 7_000_000, photos = 22, voice = 0, files = 3),
-                LargeChat(ChatId(4), ChatTitle.Person(PeerName("Sam", "371D")), Avatar.Shape(index = 1, color = 2), 4_100_000, photos = 0, voice = 17, files = 0),
-            ),
-        )
+        val Full =
+            usageOf(
+                kinds,
+                free = 21_000_000_000,
+                chats =
+                    listOf(
+                        LargeChat(
+                            ChatId(1),
+                            ChatTitle.Group("Camp B"),
+                            Avatar.Emoji(index = 5, color = 27),
+                            18_600_000,
+                            photos = 61,
+                            voice = 40,
+                            files = 0,
+                        ),
+                        LargeChat(
+                            ChatId(2),
+                            ChatTitle.Person(PeerName("Mia", "7C42")),
+                            Avatar.Shape(index = 3, color = 9),
+                            9_800_000,
+                            photos = 38,
+                            voice = 12,
+                            files = 0,
+                        ),
+                        LargeChat(
+                            ChatId(3),
+                            ChatTitle.Person(PeerName(null, "2208")),
+                            Avatar.Shape(index = 7, color = 4),
+                            7_000_000,
+                            photos = 22,
+                            voice = 0,
+                            files = 3,
+                        ),
+                        LargeChat(
+                            ChatId(4),
+                            ChatTitle.Person(PeerName("Sam", "371D")),
+                            Avatar.Shape(index = 1, color = 2),
+                            4_100_000,
+                            photos = 0,
+                            voice = 17,
+                            files = 0,
+                        ),
+                    ),
+            )
 
-        val WithSaved = Full.let { full -> usageOf(full.kinds.map { it.copy(ticked = true) }, full.free, chats = full.chats) }
+        val WithSaved = Full.let { full ->
+            usageOf(full.kinds.map { it.copy(ticked = true) }, full.free, chats = full.chats)
+        }
 
         val Low = usageOf(kinds, free = 180_000_000, low = true, Full.chats)
 
         /** Everything waits to be sent. */
-        val Waiting = usageOf(listOf(Kind(StoredKind.Photos, bytes = 1_200_000, clearable = 0, ticked = false)), Full.free)
+        val Waiting =
+            usageOf(listOf(Kind(StoredKind.Photos, bytes = 1_200_000, clearable = 0, ticked = false)), Full.free)
 
         val Empty = usageOf(emptyList(), Full.free)
     }

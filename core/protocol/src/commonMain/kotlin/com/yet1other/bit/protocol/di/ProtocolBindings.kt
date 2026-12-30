@@ -21,8 +21,7 @@ import kotlinx.coroutines.CoroutineScope
 @ContributesTo(AppScope::class)
 @BindingContainer
 abstract class ProtocolBindings {
-    @Binds
-    internal abstract val DefaultSessionLayerFactory.bindSessionLayerFactory: SessionLayerFactory
+    @Binds internal abstract val DefaultSessionLayerFactory.bindSessionLayerFactory: SessionLayerFactory
 }
 
 @Inject
@@ -40,5 +39,15 @@ internal class DefaultSessionLayerFactory(
         directory: PeerDirectory,
         known: (PeerId) -> Boolean,
         nonces: (LinkId) -> LinkNonces?,
-    ): SessionLayer = SessionManager(identity, mesh, scope, clock, directory = directory, known = known, nonces = nonces, random = random)
+    ): SessionLayer =
+        SessionManager(
+            identity,
+            mesh,
+            scope,
+            clock,
+            directory = directory,
+            known = known,
+            nonces = nonces,
+            random = random,
+        )
 }

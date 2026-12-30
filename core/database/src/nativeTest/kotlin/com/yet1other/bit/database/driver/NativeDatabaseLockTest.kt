@@ -46,18 +46,25 @@ class NativeDatabaseLockTest {
     private fun databaseWithAChat() {
         val driver = nativeDriver(dir, testKey())
         driver.execute(null, "INSERT INTO peer(peer_id, last_seen) VALUES (x'0102030405060708', 42)", 0)
-        driver.execute(null, "INSERT INTO chat(kind, peer_id, last_activity) VALUES ('PRIVATE', x'0102030405060708', 3)", 0)
+        driver.execute(
+            null,
+            "INSERT INTO chat(kind, peer_id, last_activity) VALUES ('PRIVATE', x'0102030405060708', 3)",
+            0,
+        )
         driver.close()
     }
 
     private fun lastActivity(): Long? {
         val driver = nativeDriver(dir, testKey())
-        return driver.executeQuery(
-            null,
-            "SELECT last_activity FROM chat WHERE peer_id = x'0102030405060708'",
-            { cursor -> QueryResult.Value(if (cursor.next().value) cursor.getLong(0) else null) },
-            0,
-        ).value.also { driver.close() }
+        return driver
+            .executeQuery(
+                null,
+                "SELECT last_activity FROM chat WHERE peer_id = x'0102030405060708'",
+                { cursor -> QueryResult.Value(if (cursor.next().value) cursor.getLong(0) else null) },
+                0,
+            )
+            .value
+            .also { driver.close() }
     }
 
     private fun fileNumber() = files.attributesOfItemAtPath(path, error = null)?.get(NSFileSystemFileNumber)

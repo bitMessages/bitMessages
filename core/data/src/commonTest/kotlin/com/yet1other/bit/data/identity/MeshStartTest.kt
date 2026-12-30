@@ -18,6 +18,8 @@ import com.yet1other.bit.testing.MemorySecretStore
 import com.yet1other.bit.vault.DefaultKeyVault
 import com.yet1other.bit.vault.KeyVault
 import com.yet1other.bit.vault.KeyVaultResult
+import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -27,41 +29,62 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
-import kotlin.test.Test
-import kotlin.test.assertEquals
 
 /** The repository is the only caller of [MeshRuntime.start]; the mesh setting decides whether it calls it. */
 class MeshStartTest {
 
     private val starts = MutableStateFlow(0)
-    private val runtime = object : MeshRuntime {
-        override val mode = MutableStateFlow(RuntimeMode.Stopped)
-        override suspend fun stop() = Unit
+    private val runtime =
+        object : MeshRuntime {
+            override val mode = MutableStateFlow(RuntimeMode.Stopped)
 
-        override fun start() {
-            starts.value++
+            override suspend fun stop() = Unit
+
+            override fun start() {
+                starts.value++
+            }
         }
-    }
-    private val live = object : LiveRecording {
-        override fun start() = Unit
-    }
-    private val identities = object : IdentityDao {
-        override suspend fun exists() = true
-        override fun own(): Flow<OwnProfile?> = MutableStateFlow(OwnProfile("Me", null))
-        override suspend fun create(nickname: String, avatarSeed: Int?, nowMs: Long) = Unit
-        override suspend fun setNickname(nickname: String) = Unit
-        override suspend fun setAvatarSeed(seed: Int) = true
-    }
-    private val bluetooth = object : BluetoothAccess {
-        override val permission = MutableStateFlow(BluetoothPermission.Granted)
-        override suspend fun request() = BluetoothPermission.Granted
-        override fun openSettings() = Unit
-    }
+    private val live =
+        object : LiveRecording {
+            override fun start() = Unit
+        }
+    private val identities =
+        object : IdentityDao {
+            override suspend fun exists() = true
+
+            override fun own(): Flow<OwnProfile?> = MutableStateFlow(OwnProfile("Me", null))
+
+            override suspend fun create(nickname: String, avatarSeed: Int?, nowMs: Long) = Unit
+
+            override suspend fun setNickname(nickname: String) = Unit
+
+            override suspend fun setAvatarSeed(seed: Int) = true
+        }
+    private val bluetooth =
+        object : BluetoothAccess {
+            override val permission = MutableStateFlow(BluetoothPermission.Granted)
+
+            override suspend fun request() = BluetoothPermission.Granted
+
+            override fun openSettings() = Unit
+        }
 
     private suspend fun vault(): KeyVault = DefaultKeyVault(MemorySecretStore()).also { it.createIdentity() }
 
     private suspend fun repository(settings: SettingsRepository, vault: KeyVault? = null) =
-        DefaultIdentityRepository(vault ?: vault(), identities, runtime, live, NoSweep, bluetooth, settings, WallClock { 1_000 }, FakeAppPresence(), SystemClocks.monotonic, AppDispatchers())
+        DefaultIdentityRepository(
+            vault ?: vault(),
+            identities,
+            runtime,
+            live,
+            NoSweep,
+            bluetooth,
+            settings,
+            WallClock { 1_000 },
+            FakeAppPresence(),
+            SystemClocks.monotonic,
+            AppDispatchers(),
+        )
 
     @Test
     fun theMeshStartsWhenItIsOn() = runTest {
@@ -103,9 +126,12 @@ class MeshStartTest {
     @Test
     fun aSettingThatCannotBeReadKeepsTheMeshOffWithoutACrash() = runTest {
         // runTest fails on an exception that escapes the repository's scope, so this also checks there is none.
-        val settings = object : SettingsRepository by FakeSettingsRepository() {
-            override val meshOn: Flow<Boolean> = flow { throw IllegalStateException("setting table cannot be read") }
-        }
+        val settings =
+            object : SettingsRepository by FakeSettingsRepository() {
+                override val meshOn: Flow<Boolean> = flow {
+                    throw IllegalStateException("setting table cannot be read")
+                }
+            }
         val repository = repository(settings)
 
         withContext(Dispatchers.Default) {
@@ -120,9 +146,10 @@ class MeshStartTest {
     fun refusedKeysAreReadAgainAfterTheUnlockAndTheMeshStarts() = runTest {
         val refused = MutableStateFlow(true)
         val vault = vault()
-        val refusing = object : KeyVault by vault {
-            override suspend fun identity() = if (refused.value) KeyVaultResult.Unavailable else vault.identity()
-        }
+        val refusing =
+            object : KeyVault by vault {
+                override suspend fun identity() = if (refused.value) KeyVaultResult.Unavailable else vault.identity()
+            }
         val repository = repository(FakeSettingsRepository(meshOn = true), refusing)
 
         withContext(Dispatchers.Default) {

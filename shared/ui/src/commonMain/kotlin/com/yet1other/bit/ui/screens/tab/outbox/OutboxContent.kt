@@ -124,10 +124,10 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * C9 Outbox: "Nothing waiting" in the middle of the screen, or the summary ("2 waiting · 1 failed") with one line under it, then an outlined
- * card per message that waits, oldest first: who it goes to, the text or "Photo · Water point", why it waits (with the
- * group's progress), the time left, and Cancel / Retry now, or Delete / Send again once it failed. Each card is
- * one stop for screen readers, then its two buttons. What went wrong shows in a snackbar.
+ * C9 Outbox: "Nothing waiting" in the middle of the screen, or the summary ("2 waiting · 1 failed") with one line under
+ * it, then an outlined card per message that waits, oldest first: who it goes to, the text or "Photo · Water point",
+ * why it waits (with the group's progress), the time left, and Cancel / Retry now, or Delete / Send again once it
+ * failed. Each card is one stop for screen readers, then its two buttons. What went wrong shows in a snackbar.
  */
 @Composable
 fun OutboxContent(component: OutboxComponent, modifier: Modifier = Modifier) {
@@ -146,12 +146,13 @@ fun OutboxContent(component: OutboxComponent, modifier: Modifier = Modifier) {
             val below = LocalFloatingBarInsets.current.room + AppTokens.Spacing.space200
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(
-                    start = padding.calculateStartPadding(layoutDirection) + AppTokens.Spacing.space200,
-                    end = padding.calculateEndPadding(layoutDirection) + AppTokens.Spacing.space200,
-                    top = padding.calculateTopPadding(),
-                    bottom = padding.calculateBottomPadding() + below,
-                ),
+                contentPadding =
+                    PaddingValues(
+                        start = padding.calculateStartPadding(layoutDirection) + AppTokens.Spacing.space200,
+                        end = padding.calculateEndPadding(layoutDirection) + AppTokens.Spacing.space200,
+                        top = padding.calculateTopPadding(),
+                        bottom = padding.calculateBottomPadding() + below,
+                    ),
                 verticalArrangement = Arrangement.spacedBy(AppTokens.Spacing.space150),
             ) {
                 if (model.items.isEmpty()) {
@@ -205,24 +206,25 @@ private fun NoticeEffect(component: OutboxComponent, host: SnackbarHostState) {
 private fun Summary(model: OutboxComponent.Model) {
     val colors = MaterialTheme.colorScheme
     val waiting = pluralStringResource(Res.plurals.outbox_waiting, model.waiting, model.waiting)
-    val failed = if (model.failed > 0) pluralStringResource(Res.plurals.outbox_failed, model.failed, model.failed) else null
+    val failed =
+        if (model.failed > 0) pluralStringResource(Res.plurals.outbox_failed, model.failed, model.failed) else null
     val title = if (failed != null) stringResource(Res.string.outbox_summary, waiting, failed) else waiting
     val label = if (failed != null) stringResource(Res.string.outbox_summary_label, waiting, failed) else title
     val line = if (isApplePlatform) Res.string.outbox_line_ios else Res.string.outbox_line_android
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = AppTokens.Spacing.space200, bottom = AppTokens.Spacing.space50),
+        modifier =
+            Modifier.fillMaxWidth().padding(top = AppTokens.Spacing.space200, bottom = AppTokens.Spacing.space50),
         verticalArrangement = Arrangement.spacedBy(AppTokens.Spacing.space50),
     ) {
         Text(
             text = title,
             style = MaterialTheme.typography.headlineSmall,
             color = colors.onSurface,
-            modifier = Modifier.semantics {
-                heading()
-                contentDescription = label
-            },
+            modifier =
+                Modifier.semantics {
+                    heading()
+                    contentDescription = label
+                },
         )
         Text(text = stringResource(line), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
     }
@@ -241,12 +243,13 @@ private fun OutboxCard(
     val timeLeft = item.timeLeft
     val name = item.recipient.text()
     val reasonText = reason.text(name)
-    val label = stringResource(
-        if (item.recipient is Recipient.Group) Res.string.outbox_card_group_label else Res.string.outbox_card_label,
-        (item.recipient as? Recipient.Person)?.let { peerNameSpoken(it.name) } ?: name,
-        item.preview.label(),
-        listOfNotNull(reasonText.trimEnd('.'), timeLeft?.label()).joinToString(". "),
-    )
+    val label =
+        stringResource(
+            if (item.recipient is Recipient.Group) Res.string.outbox_card_group_label else Res.string.outbox_card_label,
+            (item.recipient as? Recipient.Person)?.let { peerNameSpoken(it.name) } ?: name,
+            item.preview.label(),
+            listOfNotNull(reasonText.trimEnd('.'), timeLeft?.label()).joinToString(". "),
+        )
     OutlinedCard(modifier = modifier.fillMaxWidth().semantics { isTraversalGroup = true }) {
         Column(
             modifier = Modifier.padding(AppTokens.Spacing.space200),
@@ -304,22 +307,24 @@ private fun RecipientName(recipient: Recipient) {
     val color = MaterialTheme.colorScheme.onSurface
     when (recipient) {
         is Recipient.Person -> PeerNameLine(recipient.name, style, color = color)
-        is Recipient.Group -> Text(
-            text = recipient.title,
-            style = style,
-            color = color,
-            maxLines = if (isLargeText) 2 else 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        is Recipient.Group ->
+            Text(
+                text = recipient.title,
+                style = style,
+                color = color,
+                maxLines = if (isLargeText) 2 else 1,
+                overflow = TextOverflow.Ellipsis,
+            )
     }
 }
 
 /** The name inside a sentence. */
 @Composable
-private fun Recipient.text(): String = when (this) {
-    is Recipient.Person -> peerNameText(name)
-    is Recipient.Group -> title
-}
+private fun Recipient.text(): String =
+    when (this) {
+        is Recipient.Person -> peerNameText(name)
+        is Recipient.Group -> title
+    }
 
 /** A body-small line with its 20 dp icon: why it waits, or the time left. */
 @Composable
@@ -338,20 +343,25 @@ private fun InfoLine(icon: DrawableResource, text: String, color: Color) {
     }
 }
 
-/** Cancel / Retry now (tonal) while it waits; Delete / Send again (filled) once it failed, only Delete when it is too old. They wrap with large text. */
+/**
+ * Cancel / Retry now (tonal) while it waits; Delete / Send again (filled) once it failed, only Delete when it is too
+ * old. They wrap with large text.
+ */
 @Composable
 private fun CardButtons(item: OutboxComponent.Item, name: String, onCancel: () -> Unit, onRetry: () -> Unit) {
     val reason = item.reason
-    val cancelLabel = stringResource(
-        if (item.failed) Res.string.outbox_delete_label else Res.string.outbox_cancel_label,
-        name,
-    )
-    val retryLabel = when {
-        !item.failed -> stringResource(Res.string.outbox_retry_label, name)
-        item.recipient is Recipient.Group && reason is Reason.NotDeliveredTo ->
-            pluralStringResource(Res.plurals.outbox_send_again_group_label, reason.members, reason.members, name)
-        else -> stringResource(Res.string.outbox_send_again_label, name)
-    }
+    val cancelLabel =
+        stringResource(
+            if (item.failed) Res.string.outbox_delete_label else Res.string.outbox_cancel_label,
+            name,
+        )
+    val retryLabel =
+        when {
+            !item.failed -> stringResource(Res.string.outbox_retry_label, name)
+            item.recipient is Recipient.Group && reason is Reason.NotDeliveredTo ->
+                pluralStringResource(Res.plurals.outbox_send_again_group_label, reason.members, reason.members, name)
+            else -> stringResource(Res.string.outbox_send_again_label, name)
+        }
     FlowRow(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(AppTokens.Spacing.space100, Alignment.End),
@@ -387,69 +397,78 @@ private fun CardButtons(item: OutboxComponent.Item, name: String, onCancel: () -
 
 /** The message text, "Voice message, 0:12" or "Photo · Water point". */
 @Composable
-private fun OutboxComponent.Preview.text(): String = when (this) {
-    is OutboxComponent.Preview.Text -> text
-    is OutboxComponent.Preview.Voice -> stringResource(Res.string.home_preview_voice, length)
-    is OutboxComponent.Preview.Photo -> photoText(caption)
-    is OutboxComponent.Preview.File -> fileText(name, caption)
-}
+private fun OutboxComponent.Preview.text(): String =
+    when (this) {
+        is OutboxComponent.Preview.Text -> text
+        is OutboxComponent.Preview.Voice -> stringResource(Res.string.home_preview_voice, length)
+        is OutboxComponent.Preview.Photo -> photoText(caption)
+        is OutboxComponent.Preview.File -> fileText(name, caption)
+    }
 
 /** As [text], read "Photo, Water point". */
 @Composable
-private fun OutboxComponent.Preview.label(): String = when (this) {
-    is OutboxComponent.Preview.Text -> text
-    is OutboxComponent.Preview.Voice -> stringResource(Res.string.home_preview_voice, length)
-    is OutboxComponent.Preview.Photo -> photoSpoken(caption)
-    is OutboxComponent.Preview.File -> fileSpoken(name, caption)
-}
+private fun OutboxComponent.Preview.label(): String =
+    when (this) {
+        is OutboxComponent.Preview.Text -> text
+        is OutboxComponent.Preview.Voice -> stringResource(Res.string.home_preview_voice, length)
+        is OutboxComponent.Preview.Photo -> photoSpoken(caption)
+        is OutboxComponent.Preview.File -> fileSpoken(name, caption)
+    }
 
 /** "Peer out of range since 13:05", "Delivered to 3 of 7", "Not delivered"… */
 @Composable
-private fun Reason.text(name: String): String = when (this) {
-    is Reason.PeerOutOfRange ->
-        since?.let { stringResource(Res.string.outbox_reason_out_of_range, it) }
-            ?: stringResource(Res.string.outbox_reason_out_of_range_now)
-    Reason.Sending -> stringResource(Res.string.outbox_reason_sending)
-    Reason.WaitingForRecipient -> stringResource(Res.string.outbox_reason_waiting_recipient)
-    Reason.InRangeNotSent -> stringResource(Res.string.outbox_reason_in_range_not_sent)
-    is Reason.NoPeersNearby -> stringResource(Res.string.outbox_reason_no_peers, since)
-    Reason.WaitsUntilNearby -> stringResource(Res.string.outbox_reason_photo, name)
-    is Reason.DeliveredTo -> stringResource(Res.string.outbox_reason_delivered, delivered, members)
-    is Reason.WaitingForMembers -> pluralStringResource(Res.plurals.outbox_reason_waiting_members, members, members)
-    Reason.NotDelivered -> stringResource(Res.string.outbox_reason_failed)
-    is Reason.NotDeliveredTo -> pluralStringResource(Res.plurals.outbox_reason_not_delivered, members, members)
-}
+private fun Reason.text(name: String): String =
+    when (this) {
+        is Reason.PeerOutOfRange ->
+            since?.let { stringResource(Res.string.outbox_reason_out_of_range, it) }
+                ?: stringResource(Res.string.outbox_reason_out_of_range_now)
+        Reason.Sending -> stringResource(Res.string.outbox_reason_sending)
+        Reason.WaitingForRecipient -> stringResource(Res.string.outbox_reason_waiting_recipient)
+        Reason.InRangeNotSent -> stringResource(Res.string.outbox_reason_in_range_not_sent)
+        is Reason.NoPeersNearby -> stringResource(Res.string.outbox_reason_no_peers, since)
+        Reason.WaitsUntilNearby -> stringResource(Res.string.outbox_reason_photo, name)
+        is Reason.DeliveredTo -> stringResource(Res.string.outbox_reason_delivered, delivered, members)
+        is Reason.WaitingForMembers -> pluralStringResource(Res.plurals.outbox_reason_waiting_members, members, members)
+        Reason.NotDelivered -> stringResource(Res.string.outbox_reason_failed)
+        is Reason.NotDeliveredTo -> pluralStringResource(Res.plurals.outbox_reason_not_delivered, members, members)
+    }
 
 /**
  * link_off out of range, radar while nobody is near, group for members, the Sending status icon on the way, the Sent
  * one while the recipient's phone has not confirmed it, schedule while it waits in range; a failed card shows error
  * instead.
  */
-private fun Reason.icon(): DrawableResource = when (this) {
-    is Reason.PeerOutOfRange -> Res.drawable.ic_link_off
-    Reason.Sending -> Res.drawable.ic_status_sending
-    Reason.WaitingForRecipient -> Res.drawable.ic_status_sent
-    Reason.InRangeNotSent -> Res.drawable.ic_schedule
-    is Reason.NoPeersNearby, Reason.WaitsUntilNearby -> Res.drawable.ic_radar
-    is Reason.DeliveredTo, is Reason.WaitingForMembers -> Res.drawable.ic_group
-    Reason.NotDelivered, is Reason.NotDeliveredTo -> Res.drawable.ic_error
-}
+private fun Reason.icon(): DrawableResource =
+    when (this) {
+        is Reason.PeerOutOfRange -> Res.drawable.ic_link_off
+        Reason.Sending -> Res.drawable.ic_status_sending
+        Reason.WaitingForRecipient -> Res.drawable.ic_status_sent
+        Reason.InRangeNotSent -> Res.drawable.ic_schedule
+        is Reason.NoPeersNearby,
+        Reason.WaitsUntilNearby -> Res.drawable.ic_radar
+        is Reason.DeliveredTo,
+        is Reason.WaitingForMembers -> Res.drawable.ic_group
+        Reason.NotDelivered,
+        is Reason.NotDeliveredTo -> Res.drawable.ic_error
+    }
 
 /** "Fails in 70 h", "Too old to send again", "Delivered to 3 of 7. The Outbox time limit ended". */
 @Composable
-private fun TimeLeft.text(): String = when (this) {
-    is TimeLeft.FailsIn -> stringResource(Res.string.outbox_fails_in, hours)
-    TimeLeft.TooOldToSendAgain -> stringResource(Res.string.outbox_too_old)
-    is TimeLeft.PartlyDelivered -> stringResource(Res.string.outbox_partly_delivered, delivered, members)
-}
+private fun TimeLeft.text(): String =
+    when (this) {
+        is TimeLeft.FailsIn -> stringResource(Res.string.outbox_fails_in, hours)
+        TimeLeft.TooOldToSendAgain -> stringResource(Res.string.outbox_too_old)
+        is TimeLeft.PartlyDelivered -> stringResource(Res.string.outbox_partly_delivered, delivered, members)
+    }
 
 /** As [text] with the hours in words ("Fails in 70 hours"). */
 @Composable
-private fun TimeLeft.label(): String = when (this) {
-    is TimeLeft.FailsIn -> pluralStringResource(Res.plurals.outbox_fails_in_label, hours, hours)
-    TimeLeft.TooOldToSendAgain -> stringResource(Res.string.outbox_too_old)
-    is TimeLeft.PartlyDelivered -> stringResource(Res.string.outbox_partly_delivered, delivered, members)
-}
+private fun TimeLeft.label(): String =
+    when (this) {
+        is TimeLeft.FailsIn -> pluralStringResource(Res.plurals.outbox_fails_in_label, hours, hours)
+        TimeLeft.TooOldToSendAgain -> stringResource(Res.string.outbox_too_old)
+        is TimeLeft.PartlyDelivered -> stringResource(Res.string.outbox_partly_delivered, delivered, members)
+    }
 
 @Preview
 @Composable

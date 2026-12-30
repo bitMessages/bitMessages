@@ -5,23 +5,25 @@ import com.yet1other.bit.domain.settings.Appearance
 import com.yet1other.bit.domain.settings.ChatBackground
 import com.yet1other.bit.domain.settings.ColorPalette
 import com.yet1other.bit.domain.settings.MessageTextSize
+import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.runTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
 
 /** Appearance is five plain `setting` rows; a missing or unknown value reads as the default. */
 class AppearanceRepositoryTest {
     private val values = MutableStateFlow(emptyMap<String, String>())
-    private val settingDao = object : SettingDao {
-        override fun value(key: String): Flow<String?> = values.map { it[key] }
-        override suspend fun put(key: String, value: String) {
-            values.value += key to value
+    private val settingDao =
+        object : SettingDao {
+            override fun value(key: String): Flow<String?> = values.map { it[key] }
+
+            override suspend fun put(key: String, value: String) {
+                values.value += key to value
+            }
         }
-    }
     private val repository = DefaultAppearanceRepository(settingDao)
 
     @Test

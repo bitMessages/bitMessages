@@ -19,22 +19,31 @@ internal class ProfileStoreFactory(
     private val blocks: BlockRepository,
 ) {
     fun create(chat: ChatId): ProfileStore =
-        object : ProfileStore, Store<ProfileStore.Intent, ProfileStore.State, ProfileStore.Label> by storeFactory.create(
-            name = "ProfileStore",
-            initialState = ProfileStore.State(),
-            bootstrapper = SimpleBootstrapper(ProfileStore.Action.Observe),
-            executorFactory = { ExecutorImpl(chat) },
-            reducer = ReducerImpl,
-        ) {}
+        object :
+            ProfileStore,
+            Store<ProfileStore.Intent, ProfileStore.State, ProfileStore.Label> by storeFactory.create(
+                name = "ProfileStore",
+                initialState = ProfileStore.State(),
+                bootstrapper = SimpleBootstrapper(ProfileStore.Action.Observe),
+                executorFactory = { ExecutorImpl(chat) },
+                reducer = ReducerImpl,
+            ) {}
 
     private inner class ExecutorImpl(private val chat: ChatId) :
-        CoroutineExecutor<ProfileStore.Intent, ProfileStore.Action, ProfileStore.State, ProfileStore.Msg, ProfileStore.Label>() {
+        CoroutineExecutor<
+            ProfileStore.Intent,
+            ProfileStore.Action,
+            ProfileStore.State,
+            ProfileStore.Msg,
+            ProfileStore.Label,
+        >() {
 
         override fun executeAction(action: ProfileStore.Action) {
             when (action) {
-                ProfileStore.Action.Observe -> scope.launch {
-                    chats.chat(chat).collect { dispatch(ProfileStore.Msg.HeaderLoaded(it)) }
-                }
+                ProfileStore.Action.Observe ->
+                    scope.launch {
+                        chats.chat(chat).collect { dispatch(ProfileStore.Msg.HeaderLoaded(it)) }
+                    }
             }
         }
 
@@ -44,9 +53,12 @@ internal class ProfileStoreFactory(
                     val peer = state().header?.peer?.takeIf { it.blocked } ?: return
                     scope.launch { if (!blocks.unblock(peer.id)) publish(ProfileStore.Label.NotSaved) }
                 }
-                is ProfileStore.Intent.SetMuted -> scope.launch {
-                    storing(onNotStored = { publish(ProfileStore.Label.NotSaved) }) { chats.setMuted(setOf(chat), intent.on) }
-                }
+                is ProfileStore.Intent.SetMuted ->
+                    scope.launch {
+                        storing(onNotStored = { publish(ProfileStore.Label.NotSaved) }) {
+                            chats.setMuted(setOf(chat), intent.on)
+                        }
+                    }
             }
         }
     }

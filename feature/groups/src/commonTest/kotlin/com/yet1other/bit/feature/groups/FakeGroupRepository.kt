@@ -29,7 +29,9 @@ internal class FakeGroupRepository : GroupRepository {
     val calls = mutableListOf<String>()
 
     override fun group(chat: ChatId): Flow<Group?> = group
+
     override fun candidates(chat: ChatId?): Flow<List<GroupCandidate>> = candidates
+
     override suspend fun create(name: String, avatar: Avatar?, people: Set<PeerId>): CreateGroupResult {
         calls += "create $name $avatar ${people.codes()}"
         gate?.await()
@@ -42,9 +44,18 @@ internal class FakeGroupRepository : GroupRepository {
         return changed
     }
 
-    override suspend fun remove(chat: ChatId, member: PeerId): GroupChangeResult = changed.also { calls += "remove ${member.code}" }
-    override suspend fun rename(chat: ChatId, name: String): GroupChangeResult = changed.also { calls += "rename $name" }
-    override suspend fun setAvatar(chat: ChatId, avatar: Avatar?): GroupChangeResult = changed.also { calls += "avatar $avatar" }
+    override suspend fun remove(chat: ChatId, member: PeerId): GroupChangeResult = changed.also {
+        calls += "remove ${member.code}"
+    }
+
+    override suspend fun rename(chat: ChatId, name: String): GroupChangeResult = changed.also {
+        calls += "rename $name"
+    }
+
+    override suspend fun setAvatar(chat: ChatId, avatar: Avatar?): GroupChangeResult = changed.also {
+        calls += "avatar $avatar"
+    }
+
     override suspend fun sharesGroupWith(peer: PeerId): Boolean = error("not here")
 
     override suspend fun join(chat: ChatId): Boolean {
@@ -70,6 +81,16 @@ internal class FakeGroupRepository : GroupRepository {
 }
 
 /** Somebody whose code is [code] in hex. */
-internal fun peer(code: Long, nickname: String): Peer = PeerId(code shl 48).let {
-    Peer(it, nickname, Avatar.Letter(color = it.colorIndex), verified = false, favorite = false, blocked = false, lastSeen = null, known = true)
-}
+internal fun peer(code: Long, nickname: String): Peer =
+    PeerId(code shl 48).let {
+        Peer(
+            it,
+            nickname,
+            Avatar.Letter(color = it.colorIndex),
+            verified = false,
+            favorite = false,
+            blocked = false,
+            lastSeen = null,
+            known = true,
+        )
+    }

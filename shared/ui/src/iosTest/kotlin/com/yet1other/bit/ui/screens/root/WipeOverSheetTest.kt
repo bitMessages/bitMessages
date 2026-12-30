@@ -51,24 +51,35 @@ class WipeOverSheetTest {
         onNodeWithText(IN_SHEET).assertIsDisplayed()
     }
 
-    private fun ComposeUiTest.holdButton() = onNode(hasContentDescription("Erase", substring = true) and !hasContentDescription("Close without erasing"))
+    private fun ComposeUiTest.holdButton() =
+        onNode(hasContentDescription("Erase", substring = true) and !hasContentDescription("Close without erasing"))
 
-    private class Onboarding(preview: PreviewOnboardingComponent = PreviewOnboardingComponent()) : OnboardingComponent by preview {
-        override val sheetSlot = MutableValue<ChildSlot<*, OnboardingComponent.Sheet>>(
-            ChildSlot(Child.Created("avatar", OnboardingComponent.Sheet.AvatarPicker(PreviewAvatarPickerComponent()))),
-        )
+    private class Onboarding(preview: PreviewOnboardingComponent = PreviewOnboardingComponent()) :
+        OnboardingComponent by preview {
+        override val sheetSlot =
+            MutableValue<ChildSlot<*, OnboardingComponent.Sheet>>(
+                ChildSlot(
+                    Child.Created("avatar", OnboardingComponent.Sheet.AvatarPicker(PreviewAvatarPickerComponent())),
+                ),
+            )
     }
 
     private class Root : RootComponent {
         override val backHandler: BackHandler = BackDispatcher()
-        override val stack = MutableValue<ChildStack<*, RootComponent.Child>>(
-            ChildStack<Any, RootComponent.Child>(Child.Created("onboarding", RootComponent.Child.Onboarding(Onboarding()))),
-        )
+        override val stack =
+            MutableValue<ChildStack<*, RootComponent.Child>>(
+                ChildStack<Any, RootComponent.Child>(
+                    Child.Created("onboarding", RootComponent.Child.Onboarding(Onboarding())),
+                ),
+            )
         override val theme = MutableValue(ThemeMode.Light)
         override val appearance = MutableValue(Appearance())
         override val wipeSlot = MutableValue<ChildSlot<*, WipeComponent>>(ChildSlot<Any, WipeComponent>())
+
         override fun onBackClicked() = Unit
+
         override fun openWipe() = Unit
+
         override fun openLink(link: AppLink) = Unit
     }
 

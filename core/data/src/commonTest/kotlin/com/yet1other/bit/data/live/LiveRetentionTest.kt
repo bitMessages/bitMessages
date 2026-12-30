@@ -3,10 +3,10 @@ package com.yet1other.bit.data.live
 import com.yet1other.bit.database.live.LiveKind
 import com.yet1other.bit.database.live.NewLiveEntry
 import com.yet1other.bit.domain.settings.LiveHistory
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
 
 class LiveRetentionTest {
 
@@ -14,7 +14,10 @@ class LiveRetentionTest {
     private val retention = LiveRetention(dao, FakeSettingDao())
 
     private suspend fun insert(n: Int, atMs: Long) {
-        dao.insert(NewLiveEntry(ByteArray(16) { n.toByte() }, null, null, LiveKind.TEXT, "text $n", null, atMs, null), atMs)
+        dao.insert(
+            NewLiveEntry(ByteArray(16) { n.toByte() }, null, null, LiveKind.TEXT, "text $n", null, atMs, null),
+            atMs,
+        )
     }
 
     private suspend fun bodies() = dao.entries().first().map { it.body }

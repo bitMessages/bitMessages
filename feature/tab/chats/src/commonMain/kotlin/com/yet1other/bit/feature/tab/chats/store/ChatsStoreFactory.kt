@@ -30,20 +30,23 @@ internal class ChatsStoreFactory(
     private val drafts: ChatDraftRepository,
 ) {
     fun create(): ChatsStore =
-        object : ChatsStore, Store<ChatsStore.Intent, ChatsStore.State, ChatsStore.Label> by storeFactory.create(
-            name = "ChatsStore",
-            initialState = ChatsStore.State(permission = bluetooth.permission.value),
-            bootstrapper = SimpleBootstrapper(
-                ChatsStore.Action.ObserveChats,
-                ChatsStore.Action.ObservePermission,
-                ChatsStore.Action.ObserveLiveArea,
-                ChatsStore.Action.ObserveSaved,
-                ChatsStore.Action.ObserveTyping,
-                ChatsStore.Action.ObserveDrafts,
-            ),
-            executorFactory = ::ExecutorImpl,
-            reducer = ReducerImpl,
-        ) {}
+        object :
+            ChatsStore,
+            Store<ChatsStore.Intent, ChatsStore.State, ChatsStore.Label> by storeFactory.create(
+                name = "ChatsStore",
+                initialState = ChatsStore.State(permission = bluetooth.permission.value),
+                bootstrapper =
+                    SimpleBootstrapper(
+                        ChatsStore.Action.ObserveChats,
+                        ChatsStore.Action.ObservePermission,
+                        ChatsStore.Action.ObserveLiveArea,
+                        ChatsStore.Action.ObserveSaved,
+                        ChatsStore.Action.ObserveTyping,
+                        ChatsStore.Action.ObserveDrafts,
+                    ),
+                executorFactory = ::ExecutorImpl,
+                reducer = ReducerImpl,
+            ) {}
 
     private inner class ExecutorImpl :
         CoroutineExecutor<ChatsStore.Intent, ChatsStore.Action, ChatsStore.State, ChatsStore.Msg, ChatsStore.Label>() {
@@ -73,7 +76,8 @@ internal class ChatsStoreFactory(
 
                 ChatsStore.Action.ObserveSaved ->
                     scope.launch {
-                        // The first look makes the chat; without room for it the row is not there, and nothing else is lost.
+                        // The first look makes the chat; without room for it the row is not there, and nothing else is
+                        // lost.
                         storing(onNotStored = { Log.w(TAG, "no Saved messages row: not stored") }) {
                             saved.summary.collect { dispatch(ChatsStore.Msg.SavedLoaded(it)) }
                         }
@@ -157,7 +161,10 @@ internal class ChatsStoreFactory(
 
         /** A selected chat that left the list (deleted, archived, or out of a search that ended) is unselected. */
         private fun ChatsStore.State.keepListedSelection(): ChatsStore.State =
-            copy(selection = selection.filterTo(mutableSetOf()) { id -> chats.any { it.id == id && it.listedFor(query) } })
+            copy(
+                selection =
+                    selection.filterTo(mutableSetOf()) { id -> chats.any { it.id == id && it.listedFor(query) } },
+            )
     }
 
     private companion object {

@@ -31,8 +31,8 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * Your code of now (248 dp tile), the 30 s line under it (hidden from screen readers; restarts when the code changes,
- * steps once a second under reduce motion) and "The code changes every 30 seconds." The screen stays on. Without a [text] the tile and
- * the line are empty.
+ * steps once a second under reduce motion) and "The code changes every 30 seconds." The screen stays on. Without a
+ * [text] the tile and the line are empty.
  */
 @Composable
 internal fun RotatingQrCode(text: String?, modifier: Modifier = Modifier) {
@@ -50,7 +50,7 @@ internal fun RotatingQrCode(text: String?, modifier: Modifier = Modifier) {
         Spacer(Modifier.height(0.dp))
         LinearProgressIndicator(
             progress = { remaining.value },
-            modifier = Modifier.width(248.dp).clearAndSetSemantics { },
+            modifier = Modifier.width(248.dp).clearAndSetSemantics {},
             color = MaterialTheme.colorScheme.primary,
             trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
             strokeCap = ProgressIndicatorDefaults.LinearStrokeCap,
@@ -74,10 +74,11 @@ internal fun rememberQrTime(text: String?): Animatable<Float, AnimationVector1D>
     LaunchedEffect(text, reduce) {
         when {
             text == null -> Unit
-            reduce -> for (second in QR_SECONDS downTo 0) {
-                remaining.snapTo(second / QR_SECONDS.toFloat())
-                delay(1_000)
-            }
+            reduce ->
+                for (second in QR_SECONDS downTo 0) {
+                    remaining.snapTo(second / QR_SECONDS.toFloat())
+                    delay(1_000)
+                }
             else -> {
                 remaining.snapTo(1f)
                 remaining.animateTo(0f, tween(QR_SECONDS * 1_000, easing = LinearEasing))

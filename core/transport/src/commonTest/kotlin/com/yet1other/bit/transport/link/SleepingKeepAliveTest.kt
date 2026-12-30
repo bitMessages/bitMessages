@@ -1,15 +1,15 @@
 package com.yet1other.bit.transport.link
 
 import com.yet1other.bit.transport.PeerId
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
-import kotlin.test.assertTrue
 
 /**
  * The Pixel asleep overnight (core phone check, 2026-12-17): its own timers do not run, a packet from the neighbor
@@ -20,7 +20,10 @@ class SleepingKeepAliveTest {
 
     private val asleep = LinkLimits(keepAliveAfterMs = 24 * 60 * 60_000L)
 
-    private fun TestScope.pair(central: LinkLimits = LinkLimits(), peripheral: LinkLimits = LinkLimits()): Triple<PairAir, PairAir.Phone, PairAir.Phone> {
+    private fun TestScope.pair(
+        central: LinkLimits = LinkLimits(),
+        peripheral: LinkLimits = LinkLimits(),
+    ): Triple<PairAir, PairAir.Phone, PairAir.Phone> {
         val air = PairAir(backgroundScope) { currentTime }
         val a = air.Phone(air.central, PeerId(1), central)
         val b = air.Phone(air.peripheral, PeerId(2), peripheral)
@@ -64,7 +67,10 @@ class SleepingKeepAliveTest {
         val from = air.central.writes + air.peripheral.writes
         advanceTimeBy(10 * 60_000L)
         // Each side writes a keepalive at most every 10 s (the answer limit); a loop writes thousands.
-        assertTrue(air.central.writes + air.peripheral.writes - from <= 2 * 60 + 4, "${air.central.writes} / ${air.peripheral.writes}")
+        assertTrue(
+            air.central.writes + air.peripheral.writes - from <= 2 * 60 + 4,
+            "${air.central.writes} / ${air.peripheral.writes}",
+        )
         assertEquals(1, air.connects)
     }
 
@@ -74,6 +80,9 @@ class SleepingKeepAliveTest {
         val from = air.central.writes + air.peripheral.writes
         advanceTimeBy(10 * 60_000L)
         // Nobody starts a keepalive, as before: the link ends at the silence window and is made again; no storm.
-        assertTrue(air.central.writes + air.peripheral.writes - from <= 400, "${air.central.writes} / ${air.peripheral.writes}")
+        assertTrue(
+            air.central.writes + air.peripheral.writes - from <= 400,
+            "${air.central.writes} / ${air.peripheral.writes}",
+        )
     }
 }

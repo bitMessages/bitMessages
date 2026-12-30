@@ -21,6 +21,7 @@ internal class LiveQueue(
     private val maxArea: Int = 256,
 ) {
     private sealed interface Item
+
     private class Text(val message: LiveStreamEvent.Message) : Item
 
     /** [sender] null: the peer left, or this phone's mesh [stopped]. */
@@ -37,7 +38,8 @@ internal class LiveQueue(
     var dropped = 0L
         private set
 
-    val size: Int get() = items.size
+    val size: Int
+        get() = items.size
 
     fun came(sender: LiveSender) = change(Change(sender.peer, sender))
 

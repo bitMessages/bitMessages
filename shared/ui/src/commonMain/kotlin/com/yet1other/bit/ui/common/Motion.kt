@@ -22,16 +22,15 @@ import com.yet1other.bit.resources.LocalReduceMotion
 import com.yet1other.bit.resources.ReducedMotionScheme
 
 /**
- * True when the platform asks for less motion: Android "Remove animations" (animator duration scale 0),
- * iOS Reduce Motion. Follows the setting while the app runs. Call it once (App.kt) and pass it to AppTheme;
- * components read [rememberAppMotion] instead.
+ * True when the platform asks for less motion: Android "Remove animations" (animator duration scale 0), iOS Reduce
+ * Motion. Follows the setting while the app runs. Call it once (App.kt) and pass it to AppTheme; components read
+ * [rememberAppMotion] instead.
  */
-@Composable
-internal expect fun rememberReduceMotion(): Boolean
+@Composable internal expect fun rememberReduceMotion(): Boolean
 
 /**
- * Animation specs from MaterialTheme.motionScheme that also honour reduce motion (A11y-motion canvas):
- * spatial motion snaps, effects become linear fades of 150 ms or less, enter/exit transitions fade only.
+ * Animation specs from MaterialTheme.motionScheme that also honour reduce motion (A11y-motion canvas): spatial motion
+ * snaps, effects become linear fades of 150 ms or less, enter/exit transitions fade only.
  */
 @Immutable
 internal class AppMotion(val reduceMotion: Boolean, private val scheme: MotionScheme) {
@@ -53,9 +52,11 @@ internal class AppMotion(val reduceMotion: Boolean, private val scheme: MotionSc
     fun <T> stateChange(): FiniteAnimationSpec<T> = if (reduceMotion) snap() else scheme.fastEffectsSpec()
 
     /** Plain fade in (expressive fast effects); 150 ms linear under reduce motion. */
-    fun fadeEnter(): EnterTransition = fadeIn(if (reduceMotion) reducedFade<Float>() else scheme.fastEffectsSpec<Float>())
+    fun fadeEnter(): EnterTransition =
+        fadeIn(if (reduceMotion) reducedFade<Float>() else scheme.fastEffectsSpec<Float>())
 
-    fun fadeExit(): ExitTransition = fadeOut(if (reduceMotion) reducedFade<Float>() else scheme.fastEffectsSpec<Float>())
+    fun fadeExit(): ExitTransition =
+        fadeOut(if (reduceMotion) reducedFade<Float>() else scheme.fastEffectsSpec<Float>())
 
     /** Reaction pop: scale 0.4 to 1 on the expressive fast spring, with a fade. */
     fun popEnter(): EnterTransition =

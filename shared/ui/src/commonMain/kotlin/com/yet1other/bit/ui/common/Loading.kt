@@ -21,9 +21,9 @@ import com.yet1other.bit.resources.common_loading
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The M3 Expressive loading indicator (shape morph), 48 dp. [contained] puts it on a primary-container
- * disc. Under reduce motion it shows one static shape instead of the looping morph (A11y-motion canvas):
- * pair it with text that says what is happening. [contentDescription] defaults to "Loading".
+ * The M3 Expressive loading indicator (shape morph), 48 dp. [contained] puts it on a primary-container disc. Under
+ * reduce motion it shows one static shape instead of the looping morph (A11y-motion canvas): pair it with text that
+ * says what is happening. [contentDescription] defaults to "Loading".
  */
 @Composable
 internal fun AppLoadingIndicator(
@@ -35,11 +35,12 @@ internal fun AppLoadingIndicator(
     val colors = MaterialTheme.colorScheme
     val described = modifier.semantics { this.contentDescription = contentDescription }
     when {
-        motion.reduceMotion -> StaticIndicator(
-            modifier = described,
-            shapeColor = if (contained) colors.onPrimaryContainer else colors.primary,
-            containerColor = if (contained) colors.primaryContainer else Color.Transparent,
-        )
+        motion.reduceMotion ->
+            StaticIndicator(
+                modifier = described,
+                shapeColor = if (contained) colors.onPrimaryContainer else colors.primary,
+                containerColor = if (contained) colors.primaryContainer else Color.Transparent,
+            )
         contained -> ContainedLoadingIndicator(modifier = described)
         else -> LoadingIndicator(modifier = described)
     }
@@ -49,10 +50,11 @@ internal fun AppLoadingIndicator(
 private fun StaticIndicator(modifier: Modifier, shapeColor: Color, containerColor: Color) {
     val shape = MaterialShapes.SoftBurst.toShape()
     Box(
-        modifier = modifier
-            .size(LoadingIndicatorDefaults.ContainerWidth, LoadingIndicatorDefaults.ContainerHeight)
-            .clip(LoadingIndicatorDefaults.containerShape)
-            .background(containerColor),
+        modifier =
+            modifier
+                .size(LoadingIndicatorDefaults.ContainerWidth, LoadingIndicatorDefaults.ContainerHeight)
+                .clip(LoadingIndicatorDefaults.containerShape)
+                .background(containerColor),
         contentAlignment = Alignment.Center,
     ) {
         Box(Modifier.size(LoadingIndicatorDefaults.IndicatorSize).clip(shape).background(shapeColor))

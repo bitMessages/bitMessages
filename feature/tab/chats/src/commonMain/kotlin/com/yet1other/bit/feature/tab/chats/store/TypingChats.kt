@@ -17,12 +17,20 @@ import kotlinx.coroutines.flow.map
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 internal fun ChatRepository.typingIn(nearby: Flow<Set<ChatId>>): Flow<Set<ChatId>> =
-    nearby.distinctUntilChanged().flatMapLatest { ids ->
-        if (ids.isEmpty()) return@flatMapLatest flowOf(emptySet())
-        combine(ids.map { id -> chat(id).map { it?.takeIf { it.typing && it.kind.capabilities.showsTyping }?.id } }) { typing ->
-            typing.filterNotNull().toSet()
+    nearby
+        .distinctUntilChanged()
+        .flatMapLatest { ids ->
+            if (ids.isEmpty()) return@flatMapLatest flowOf(emptySet())
+            combine(
+                ids.map { id -> chat(id).map { it?.takeIf { it.typing && it.kind.capabilities.showsTyping }?.id } },
+            ) { typing ->
+                typing.filterNotNull().toSet()
+            }
         }
-    }.distinctUntilChanged()
+        .distinctUntilChanged()
 
 /** People, so no groups. A blocked peer is not shown as nearby (ADR-060). */
-internal fun List<ChatSummary>.nearbyIds(): Set<ChatId> = filter { it.nearby && it.group == null && it.peer?.blocked != true }.mapTo(mutableSetOf()) { it.id }
+internal fun List<ChatSummary>.nearbyIds(): Set<ChatId> = filter {
+    it.nearby && it.group == null && it.peer?.blocked != true
+}
+    .mapTo(mutableSetOf()) { it.id }

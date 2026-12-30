@@ -13,6 +13,7 @@ import com.yet1other.bit.transport.LinkId
 import com.yet1other.bit.transport.LinkInfo
 import com.yet1other.bit.transport.PeerId
 import com.yet1other.bit.vault.IdentityKeys
+import kotlin.concurrent.Volatile
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.delay
@@ -22,14 +23,13 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlin.concurrent.Volatile
 
 /**
  * Sends our ANNOUNCE (ADR-033 §5): on every new or reopened Ready link at once, on every Ready link each
  * [AnnounceTiming.ANNOUNCE_INTERVAL_MS], and when the nickname or the avatar changes (both in one write: one announce).
  * Each of these carries a new sequence (§2): a receiver takes an equal one for a duplicate, so a peer that came back
- * would otherwise not see us join again. The avatar always goes along, the default of our key too (ADR-055 §4).
- * Nothing goes, and nothing is stored, while there is no Ready link or no identity yet.
+ * would otherwise not see us join again. The avatar always goes along, the default of our key too (ADR-055 §4). Nothing
+ * goes, and nothing is stored, while there is no Ready link or no identity yet.
  */
 internal class AnnounceSchedule(
     private val keys: IdentityKeys,
@@ -93,7 +93,15 @@ internal class AnnounceSchedule(
             Log.w(TAG, "no announce sequence")
             return
         }
-        send(Announce(name, keys.noiseStatic.publicKey, keys.signing.publicKey, seq, profile.avatarSeed ?: defaultAvatar))
+        send(
+            Announce(
+                name,
+                keys.noiseStatic.publicKey,
+                keys.signing.publicKey,
+                seq,
+                profile.avatarSeed ?: defaultAvatar,
+            ),
+        )
     }
 
     private companion object {

@@ -15,19 +15,20 @@ import kotlinx.coroutines.MainScope
  */
 fun androidNotificationAccess(application: Application): NotificationAccess {
     val manager = application.getSystemService(NotificationManager::class.java)
-    val access = GrantNotificationAccess(
-        grants = GrantFactory.create(application, SharedPreferencesGrantStore(application)),
-        controlsLockScreenText = true,
-        enabledInSystem = manager::areNotificationsEnabled,
-        openSystemSettings = {
-            application.startActivity(
-                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                    .putExtra(Settings.EXTRA_APP_PACKAGE, application.packageName)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-            )
-        },
-        scope = MainScope(),
-    )
+    val access =
+        GrantNotificationAccess(
+            grants = GrantFactory.create(application, SharedPreferencesGrantStore(application)),
+            controlsLockScreenText = true,
+            enabledInSystem = manager::areNotificationsEnabled,
+            openSystemSettings = {
+                application.startActivity(
+                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        .putExtra(Settings.EXTRA_APP_PACKAGE, application.packageName)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                )
+            },
+            scope = MainScope(),
+        )
     application.registerActivityLifecycleCallbacks(OnResumed(access::refresh))
     return access
 }

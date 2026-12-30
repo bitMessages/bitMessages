@@ -24,24 +24,29 @@ import com.yet1other.bit.database.message.NewMedia
 import com.yet1other.bit.database.message.NewOutgoing
 import com.yet1other.bit.database.message.NewPart
 import com.yet1other.bit.database.message.PeerPart
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNull
 
 class PeerDaoTest {
 
-    private val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY, foreignKeysOn()).also { AppDatabase.Schema.synchronous().create(it) }
+    private val driver =
+        JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY, foreignKeysOn()).also {
+            AppDatabase.Schema.synchronous().create(it)
+        }
     private val database = AppDatabase(driver)
     private val alex = 1L.toBytes()
 
     private fun TestScope.dispatchers() = AppDispatchers(io = StandardTestDispatcher(testScheduler))
+
     private fun TestScope.dao() = DefaultPeerDao(database, dispatchers())
+
     private fun TestScope.chats() = DefaultChatDao(database, dispatchers())
 
     private fun announced(nickname: String, seed: Int?, sequence: Long, peer: ByteArray = alex) =
@@ -55,14 +60,34 @@ class PeerDaoTest {
         chats().ensurePrivateChat(alex, nowMs = 1)
         assertEquals(null to null, dao.shown())
 
-        assertEquals(AnnounceWrite.Written, dao.setAnnounced(announced("Alex", 0x000C03, sequence = 5)), "the first announce")
-        assertEquals(AnnounceWrite.OldSequence, dao.setAnnounced(announced("Old", 0x000C04, sequence = 4)), "an older one")
-        assertEquals(AnnounceWrite.OldSequence, dao.setAnnounced(announced("Same", 0x000C05, sequence = 5)), "an equal one")
+        assertEquals(
+            AnnounceWrite.Written,
+            dao.setAnnounced(announced("Alex", 0x000C03, sequence = 5)),
+            "the first announce",
+        )
+        assertEquals(
+            AnnounceWrite.OldSequence,
+            dao.setAnnounced(announced("Old", 0x000C04, sequence = 4)),
+            "an older one",
+        )
+        assertEquals(
+            AnnounceWrite.OldSequence,
+            dao.setAnnounced(announced("Same", 0x000C05, sequence = 5)),
+            "an equal one",
+        )
         assertEquals("Alex" to 0x000C03L, dao.shown())
 
         // The whole range of the wire: 4 bytes unsigned.
-        assertEquals(AnnounceWrite.Written, dao.setAnnounced(announced("Sasha", 0xFFFFFF, sequence = 0xFFFF_FFFF)), "a newer one")
-        assertEquals(AnnounceWrite.OldSequence, dao.setAnnounced(announced("Alex", 0x000C03, sequence = 6)), "older than the last one")
+        assertEquals(
+            AnnounceWrite.Written,
+            dao.setAnnounced(announced("Sasha", 0xFFFFFF, sequence = 0xFFFF_FFFF)),
+            "a newer one",
+        )
+        assertEquals(
+            AnnounceWrite.OldSequence,
+            dao.setAnnounced(announced("Alex", 0x000C03, sequence = 6)),
+            "older than the last one",
+        )
         assertEquals("Sasha" to 0xFFFFFFL, dao.shown())
     }
 
@@ -91,7 +116,11 @@ class PeerDaoTest {
         assertEquals("Alex" to 1L, dao.shown())
         assertEquals(200L, dao.peer(alex).first()?.last_seen, "an old announce is no sign of life")
 
-        assertEquals(AnnounceWrite.Written, dao.setSeen(announced("Alex", 1, sequence = 30), seenAtMs = 400), "an equal one is")
+        assertEquals(
+            AnnounceWrite.Written,
+            dao.setSeen(announced("Alex", 1, sequence = 30), seenAtMs = 400),
+            "an equal one is",
+        )
         dao.setSeen(announced("Alex", 1, sequence = 31), seenAtMs = 50)
         assertEquals(400L, dao.peer(alex).first()?.last_seen, "never back, whatever the clock says")
         assertEquals(AnnounceWrite.NoRow, dao.setSeen(announced("Stranger", 1, 1, peer = 2L.toBytes()), seenAtMs = 1))
@@ -102,7 +131,11 @@ class PeerDaoTest {
     @Test
     fun anotherKeyWithTheSamePeerIdChangesNothing() = runTest {
         val dao = dao()
-        val whole = alex.copyOf(32).also { it[8] = 1; it[20] = 2 }
+        val whole =
+            alex.copyOf(32).also {
+                it[8] = 1
+                it[20] = 2
+            }
         chats().recordPeer(ProvenPeer(alex, whole, ByteArray(32), ByteArray(32)), nowMs = 100)
 
         assertEquals(AnnounceWrite.OtherKey, dao.setAnnounced(announced("Mallory", 1, sequence = 9)))
@@ -128,17 +161,31 @@ class PeerDaoTest {
         chats.recordPeer(ProvenPeer(alex, whole, ByteArray(32), ByteArray(32)), nowMs = 3)
         assertEquals(null to null, dao.shown(), "what another key said is gone")
         assertEquals(AnnounceWrite.OtherKey, dao.setAnnounced(AnnouncedPeer(mallory, "Mallory", 1, sequence = 11)))
-        assertEquals(AnnounceWrite.Written, dao.setAnnounced(AnnouncedPeer(whole, "Alex", 2, sequence = 1)), "its sequence too")
+        assertEquals(
+            AnnounceWrite.Written,
+            dao.setAnnounced(AnnouncedPeer(whole, "Alex", 2, sequence = 1)),
+            "its sequence too",
+        )
 
         chats.recordPeer(ProvenPeer(alex, whole, ByteArray(32), ByteArray(32)), nowMs = 4)
         assertEquals("Alex" to 2L, dao.shown(), "the next session changes nothing")
     }
 
-    private fun keys(): String? = driver.executeQuery(null, "SELECT hex(fingerprint) || hex(noise_key) || hex(signing_key) FROM peer", { cursor ->
-        QueryResult.Value(if (cursor.next().value) cursor.getString(0) else null)
-    }, 0).value
+    private fun keys(): String? =
+        driver
+            .executeQuery(
+                null,
+                "SELECT hex(fingerprint) || hex(noise_key) || hex(signing_key) FROM peer",
+                { cursor ->
+                    QueryResult.Value(if (cursor.next().value) cursor.getString(0) else null)
+                },
+                0,
+            )
+            .value
 
-    /** The keys of a row are proven once. A second key with the same first 8 bytes never takes it, whatever it proves. */
+    /**
+     * The keys of a row are proven once. A second key with the same first 8 bytes never takes it, whatever it proves.
+     */
     @Test
     fun aHandshakeOfAnotherKeyNeverTakesAProvenRow() = runTest {
         val dao = dao()
@@ -182,10 +229,15 @@ class PeerDaoTest {
 
     private suspend fun TestScope.met(n: Long): Long {
         val id = n.toBytes()
-        return checkNotNull(chats().recordPeer(ProvenPeer(id, id.copyOf(32), ByteArray(32), ByteArray(32)), nowMs = 100))
+        return checkNotNull(
+            chats().recordPeer(ProvenPeer(id, id.copyOf(32), ByteArray(32), ByteArray(32)), nowMs = 100),
+        )
     }
 
-    private suspend fun TestScope.swept(seenBefore: Long = 101, stays: (PeersByIds) -> Boolean = { false }): List<Long> {
+    private suspend fun TestScope.swept(
+        seenBefore: Long = 101,
+        stays: (PeersByIds) -> Boolean = { false },
+    ): List<Long> {
         val dao = dao()
         val before = dao.ids().first().map { it.toLong() }.toSet()
         val count = dao.deleteUntouched(seenBefore, stays)
@@ -195,9 +247,17 @@ class PeerDaoTest {
         return gone.sorted()
     }
 
-    private fun violations(): List<String?> = driver.executeQuery(null, "PRAGMA foreign_key_check", { cursor ->
-        QueryResult.Value(buildList { while (cursor.next().value) add(cursor.getString(0)) })
-    }, 0).value
+    private fun violations(): List<String?> =
+        driver
+            .executeQuery(
+                null,
+                "PRAGMA foreign_key_check",
+                { cursor ->
+                    QueryResult.Value(buildList { while (cursor.next().value) add(cursor.getString(0)) })
+                },
+                0,
+            )
+            .value
 
     private fun ByteArray.toLong() = fold(0L) { all, byte -> (all shl 8) or (byte.toLong() and 0xFF) }
 
@@ -217,7 +277,11 @@ class PeerDaoTest {
     fun aChatWithAMessageStaysWhateverItsFlagSays() = runTest {
         val chat = met(1)
         met(2)
-        DefaultMessageDao(database, dispatchers()).insertIncoming(NewIncoming(ByteArray(16) { 1 }, chat, 1L.toBytes(), 1, 0, 0, "hi", 0)) { 0 }
+        DefaultMessageDao(database, dispatchers()).insertIncoming(
+            NewIncoming(ByteArray(16) { 1 }, chat, 1L.toBytes(), 1, 0, 0, "hi", 0),
+        ) {
+            0
+        }
         driver.execute(null, "UPDATE chat SET touched = 0", 0)
 
         assertEquals(listOf(2L), swept())
@@ -233,10 +297,13 @@ class PeerDaoTest {
         chats.openPrivateChat(2L.toBytes(), nowMs = 100) // before the session
         met(2)
         chats.markOpened(made.getValue(3))
-        fun mine(n: Int, chat: Long) = NewOutgoing(ByteArray(16) { n.toByte() }, chat, n.toLong().toBytes(), "hi", 10, 999, MessageStatus.QUEUED)
+        fun mine(n: Int, chat: Long) =
+            NewOutgoing(ByteArray(16) { n.toByte() }, chat, n.toLong().toBytes(), "hi", 10, 999, MessageStatus.QUEUED)
         messages.insertOutgoing(mine(4, made.getValue(4)))
         messages.deleteOnThisPhone(listOf(ByteArray(16) { 4 }), 11)
-        messages.insertIncoming(NewIncoming(ByteArray(16) { 5 }, made.getValue(5), 5L.toBytes(), 1, 0, 0, "hi", 0)) { 0 }
+        messages.insertIncoming(NewIncoming(ByteArray(16) { 5 }, made.getValue(5), 5L.toBytes(), 1, 0, 0, "hi", 0)) {
+            0
+        }
         messages.deleteOnThisPhone(listOf(ByteArray(16) { 5 }), 11)
         for (on in listOf(true, false)) { // undone is still touched
             chats.setPinned(listOf(made.getValue(6)), on)
@@ -268,15 +335,34 @@ class PeerDaoTest {
         val messages = DefaultMessageDao(database, dispatchers())
         val made = (1L..6L).associateWith { met(it) }
         fun id(n: Long) = ByteArray(16) { n.toByte() }
-        fun note(sha: ByteArray) = NewMedia("audio/opus", size = 2, parts = 2, sha256 = sha, codec = 2, durationMs = 10, waveform = byteArrayOf(1))
+        fun note(sha: ByteArray) =
+            NewMedia(
+                "audio/opus",
+                size = 2,
+                parts = 2,
+                sha256 = sha,
+                codec = 2,
+                durationMs = 10,
+                waveform = byteArrayOf(1),
+            )
         val right = ByteArray(32)
         suspend fun theirs(n: Long, parts: Int, sha: ByteArray = right) {
-            messages.insertIncomingMedia(NewIncoming(id(n), made.getValue(n), n.toBytes(), 1, 5, 5, "", 0), note(sha)) { 5 }
-            for (i in 0 until parts) messages.applyPeerPart(PeerPart(id(0x10 * n + i), id(n), n.toBytes(), i, byteArrayOf(1), 6), { right }, { _, _, _ -> true }, staleUpToMs = 0)
+            messages.insertIncomingMedia(NewIncoming(id(n), made.getValue(n), n.toBytes(), 1, 5, 5, "", 0), note(sha)) {
+                5
+            }
+            for (i in 0 until parts) messages.applyPeerPart(
+                PeerPart(id(0x10 * n + i), id(n), n.toBytes(), i, byteArrayOf(1), 6),
+                { right },
+                { _, _, _ -> true },
+                staleUpToMs = 0,
+            )
         }
         messages.insertOutgoingMedia(
-            NewOutgoing(id(1), made.getValue(1), 1L.toBytes(), "", 5, 999, MessageStatus.QUEUED), note(right),
-            List(2) { NewPart(it, id(0x10L + it), byteArrayOf(1)) }, encodeMessage = { byteArrayOf(1) }, encodePart = { byteArrayOf(2) },
+            NewOutgoing(id(1), made.getValue(1), 1L.toBytes(), "", 5, 999, MessageStatus.QUEUED),
+            note(right),
+            List(2) { NewPart(it, id(0x10L + it), byteArrayOf(1)) },
+            encodeMessage = { byteArrayOf(1) },
+            encodePart = { byteArrayOf(2) },
         )
         theirs(2, parts = 2)
         theirs(3, parts = 1)
@@ -296,24 +382,39 @@ class PeerDaoTest {
         assertEquals(0L, rowCount("media_message WHERE message_id NOT IN (SELECT message_id FROM private_message)"))
     }
 
-    private fun rowCount(from: String): Long? = driver.executeQuery(null, "SELECT count(*) FROM $from", { cursor ->
-        cursor.next()
-        QueryResult.Value(cursor.getLong(0))
-    }, 0).value
+    private fun rowCount(from: String): Long? =
+        driver
+            .executeQuery(
+                null,
+                "SELECT count(*) FROM $from",
+                { cursor ->
+                    cursor.next()
+                    QueryResult.Value(cursor.getLong(0))
+                },
+                0,
+            )
+            .value
 
     /** M5 fills `verified`, `favorite` and `blocked` in the mapper; the rule over them must be the only way out. */
     @Test
     fun nobodyGoesWithoutTheRule() = runTest {
         (1L..3L).forEach { met(it) }
         val asked = mutableListOf<Long>()
-        assertEquals(listOf(1L, 3L), swept { row -> asked += row.peer_id.toLong(); row.peer_id.toLong() == 2L })
+        assertEquals(
+            listOf(1L, 3L),
+            swept { row ->
+                asked += row.peer_id.toLong()
+                row.peer_id.toLong() == 2L
+            },
+        )
         assertEquals(listOf(1L, 2L, 3L), asked.sorted())
         assertEquals(emptyList(), swept { true })
     }
 
     @Test
     fun aSweepOfMoreThanTheBindLimit() = runTest {
-        val connection = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY, foreignKeysOn().apply { put("limit_variable_number", "999") })
+        val connection =
+            JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY, foreignKeysOn().apply { put("limit_variable_number", "999") })
         AppDatabase.Schema.synchronous().create(connection)
         val limited = AppDatabase(connection)
         limited.transaction {
@@ -334,7 +435,12 @@ class PeerDaoTest {
             met(1)
             var chat = 0L
             val sweep: suspend () -> Unit = { dao().deleteUntouched(seenBeforeMs = 500) { false } }
-            val session: suspend () -> Unit = { chat = checkNotNull(chats().recordPeer(ProvenPeer(alex, whole, ByteArray(32), ByteArray(32)), nowMs = 1_000)) }
+            val session: suspend () -> Unit = {
+                chat =
+                    checkNotNull(
+                        chats().recordPeer(ProvenPeer(alex, whole, ByteArray(32), ByteArray(32)), nowMs = 1_000),
+                    )
+            }
             (if (sweepFirst) listOf(sweep, session) else listOf(session, sweep)).map { launch { it() } }.joinAll()
 
             assertEquals(1_000L, dao().peer(alex).first()?.last_seen, "$sweepFirst")
@@ -385,7 +491,8 @@ class PeerDaoTest {
     /** Android 10 binds at most 999 values in one statement. The driver here is told the same. */
     @Test
     fun aSetLargerThanTheBindLimitReadsEveryRow() = runTest {
-        val connection = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY, foreignKeysOn().apply { put("limit_variable_number", "999") })
+        val connection =
+            JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY, foreignKeysOn().apply { put("limit_variable_number", "999") })
         AppDatabase.Schema.synchronous().create(connection)
         val limited = AppDatabase(connection)
         val ids = (1L..2_500L).map { it.toBytes() }

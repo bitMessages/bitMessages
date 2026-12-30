@@ -12,9 +12,9 @@ import com.yet1other.bit.domain.device.AppPresence
 import com.yet1other.bit.feature.tab.settings.FakeIdentity
 import com.yet1other.bit.feature.tab.settings.FakeVerified
 import com.yet1other.bit.feature.tab.settings.page.qr.QrCodeComponent.Half
+import com.yet1other.bit.feature.tab.settings.page.qr.QrCodeComponent.Output
 import com.yet1other.bit.feature.tab.settings.page.qr.mine.DefaultMyQrCodeComponentFactory
 import com.yet1other.bit.feature.tab.settings.page.qr.mine.store.MyQrCodeStoreFactory
-import com.yet1other.bit.feature.tab.settings.page.qr.QrCodeComponent.Output
 import com.yet1other.bit.feature.verify.scan.PreviewScanCodeComponent
 import com.yet1other.bit.feature.verify.scan.ScanCodeComponent
 import kotlin.test.AfterTest
@@ -53,27 +53,30 @@ class QrCodeComponentTest {
         isAssertOnMainThreadEnabled = true
     }
 
-    private fun page(start: Half): QrCodeComponent = DefaultQrCodeComponentFactory(
-        DefaultMyQrCodeComponentFactory(
-            MyQrCodeStoreFactory(
-                DefaultStoreFactory(),
+    private fun page(start: Half): QrCodeComponent =
+        DefaultQrCodeComponentFactory(
+            DefaultMyQrCodeComponentFactory(
+                MyQrCodeStoreFactory(
+                    DefaultStoreFactory(),
+                    verification,
+                    object : AppPresence {
+                        override val onScreen = MutableStateFlow(true)
+                    },
+                    FakeIdentity("Alex"),
+                ),
+                { _, _, _ -> error("Nobody scans") },
+                { _, _, _, _ -> error("Nobody to block") },
                 verification,
-                object : AppPresence {
-                    override val onScreen = MutableStateFlow(true)
-                },
-                FakeIdentity("Alex"),
             ),
-            { _, _, _ -> error("Nobody scans") },
-            { _, _, _, _ -> error("Nobody to block") },
-            verification,
-        ),
-        { context, after, onOutput ->
-            assertEquals(ScanCodeComponent.AfterVerified.ShowResult, after)
-            scans += context.lifecycle
-            scanSays = onOutput
-            PreviewScanCodeComponent()
-        },
-    )(DefaultComponentContext(lifecycle), start) { outputs += it }
+            { context, after, onOutput ->
+                assertEquals(ScanCodeComponent.AfterVerified.ShowResult, after)
+                scans += context.lifecycle
+                scanSays = onOutput
+                PreviewScanCodeComponent()
+            },
+        )(DefaultComponentContext(lifecycle), start) {
+            outputs += it
+        }
 
     /** The code is good once, so it must not be there while the camera is; the camera ends with its half (ADR-013). */
     @Test

@@ -44,7 +44,9 @@ class PageSlotTransitionTest {
             page = hasContentDescriptionExactly("Back to chats"),
             back = chats.backHandler,
             open = chats::onArchivedClicked,
-            close = { (chats.pageSlot.value.child?.instance as? ChatsComponent.Page.Archive)?.component?.onBackClicked() },
+            close = {
+                (chats.pageSlot.value.child?.instance as? ChatsComponent.Page.Archive)?.component?.onBackClicked()
+            },
             content = { ChatsContent(chats) },
         )
     }
@@ -56,43 +58,41 @@ class PageSlotTransitionTest {
             page = hasContentDescriptionExactly("Close"),
             back = profile.backHandler,
             open = { profile.onVerifyClicked() },
-            close = { (profile.pageSlot.value.child?.instance as? ProfileComponent.Page.Verify)?.component?.onCloseClicked() },
+            close = {
+                (profile.pageSlot.value.child?.instance as? ProfileComponent.Page.Verify)?.component?.onCloseClicked()
+            },
             content = { ProfileContent(profile) },
         )
     }
 
-    @Test
-    fun archivedSlidesInAndOut() = slides(archived())
+    @Test fun archivedSlidesInAndOut() = slides(archived())
+
+    @Test fun verifySlidesInAndOut() = slides(verify())
+
+    @Test fun archivedFollowsTheGesture() = followsGesture(archived())
+
+    @Test fun verifyFollowsTheGesture() = followsGesture(verify())
 
     @Test
-    fun verifySlidesInAndOut() = slides(verify())
+    fun reduceMotionDoesNotSlideArchived() =
+        run(archived(), reduceMotion = true) { case ->
+            val under = x(case.under)
+            case.open()
+            frames(4)
+            val opening = x(case.page)
+            assertEquals(under, x(case.under))
+            frames(60)
+            assertEquals(x(case.page), opening)
 
-    @Test
-    fun archivedFollowsTheGesture() = followsGesture(archived())
+            case.gesture(0.5f, this)
+            assertEquals(opening, x(case.page))
+            case.back.back()
+            frames(60)
+            assertEquals(0, count(case.page))
+            assertEquals(under, x(case.under))
+        }
 
-    @Test
-    fun verifyFollowsTheGesture() = followsGesture(verify())
-
-    @Test
-    fun reduceMotionDoesNotSlideArchived() = run(archived(), reduceMotion = true) { case ->
-        val under = x(case.under)
-        case.open()
-        frames(4)
-        val opening = x(case.page)
-        assertEquals(under, x(case.under))
-        frames(60)
-        assertEquals(x(case.page), opening)
-
-        case.gesture(0.5f, this)
-        assertEquals(opening, x(case.page))
-        case.back.back()
-        frames(60)
-        assertEquals(0, count(case.page))
-        assertEquals(under, x(case.under))
-    }
-
-    @Test
-    fun onTwoPanesArchivedChangesAtOnce() = run(archived(), twoPanes = true) { case -> changesAtOnce(case) }
+    @Test fun onTwoPanesArchivedChangesAtOnce() = run(archived(), twoPanes = true) { case -> changesAtOnce(case) }
 
     private fun ComposeUiTest.changesAtOnce(case: Case) {
         val under = x(case.under)
@@ -108,43 +108,45 @@ class PageSlotTransitionTest {
         assertEquals(0, count(case.page))
     }
 
-    private fun slides(new: Case) = run(new) { case ->
-        val under = x(case.under)
-        case.open()
-        frames(MID)
-        val opening = x(case.page)
-        assertTrue(x(case.under) < under, "the content under the page stays")
-        frames(60)
-        assertTrue(opening > x(case.page), "the page does not slide in")
-        assertEquals(0, count(case.under))
+    private fun slides(new: Case) =
+        run(new) { case ->
+            val under = x(case.under)
+            case.open()
+            frames(MID)
+            val opening = x(case.page)
+            assertTrue(x(case.under) < under, "the content under the page stays")
+            frames(60)
+            assertTrue(opening > x(case.page), "the page does not slide in")
+            assertEquals(0, count(case.under))
 
-        case.close()
-        frames(MID)
-        assertTrue(x(case.under) < under, "the content does not come back from the side")
-        frames(60)
-        assertEquals(under, x(case.under))
-        assertEquals(0, count(case.page))
-    }
+            case.close()
+            frames(MID)
+            assertTrue(x(case.under) < under, "the content does not come back from the side")
+            frames(60)
+            assertEquals(under, x(case.under))
+            assertEquals(0, count(case.page))
+        }
 
-    private fun followsGesture(new: Case) = run(new) { case ->
-        val under = x(case.under)
-        case.open()
-        frames(60)
-        val atRest = x(case.page)
+    private fun followsGesture(new: Case) =
+        run(new) { case ->
+            val under = x(case.under)
+            case.open()
+            frames(60)
+            val atRest = x(case.page)
 
-        case.gesture(0.4f, this)
-        assertEquals(atRest + 0.4f * width(), x(case.page), absoluteTolerance = 1f)
-        case.back.cancelPredictiveBack()
-        frames(60)
-        assertEquals(atRest, x(case.page))
-        assertEquals(0, count(case.under))
+            case.gesture(0.4f, this)
+            assertEquals(atRest + 0.4f * width(), x(case.page), absoluteTolerance = 1f)
+            case.back.cancelPredictiveBack()
+            frames(60)
+            assertEquals(atRest, x(case.page))
+            assertEquals(0, count(case.under))
 
-        case.gesture(0.5f, this)
-        case.back.back()
-        frames(60)
-        assertEquals(0, count(case.page))
-        assertEquals(under, x(case.under))
-    }
+            case.gesture(0.5f, this)
+            case.back.back()
+            frames(60)
+            assertEquals(0, count(case.page))
+            assertEquals(under, x(case.under))
+        }
 
     private fun Case.gesture(progress: Float, test: ComposeUiTest) {
         back.startPredictiveBack(BackEvent(progress = 0f))
@@ -152,17 +154,21 @@ class PageSlotTransitionTest {
         test.frames(2)
     }
 
-    private fun run(case: Case, reduceMotion: Boolean = false, twoPanes: Boolean = false, test: ComposeUiTest.(Case) -> Unit) =
-        runComposeUiTest {
-            mainClock.autoAdvance = false
-            setContent {
-                AppTheme(darkTheme = false, reduceMotion = reduceMotion) {
-                    CompositionLocalProvider(LocalTwoPanes provides twoPanes, content = case.content)
-                }
+    private fun run(
+        case: Case,
+        reduceMotion: Boolean = false,
+        twoPanes: Boolean = false,
+        test: ComposeUiTest.(Case) -> Unit,
+    ) = runComposeUiTest {
+        mainClock.autoAdvance = false
+        setContent {
+            AppTheme(darkTheme = false, reduceMotion = reduceMotion) {
+                CompositionLocalProvider(LocalTwoPanes provides twoPanes, content = case.content)
             }
-            frames(60)
-            test(case)
         }
+        frames(60)
+        test(case)
+    }
 
     private fun ComposeUiTest.frames(count: Int) = repeat(count) { mainClock.advanceTimeByFrame() }
 

@@ -4,8 +4,8 @@ import com.yet1other.bit.common.state.MonotonicClock
 
 /**
  * Turns advertisements into radio events: [RadioEvent.Discovered] at most once per [THROTTLE_MS] and device, and,
- * before that throttle, [RadioEvent.Advertised] for the first one of a device since its last link loss.
- * Not thread-safe.
+ * before that throttle, [RadioEvent.Advertised] for the first one of a device since its last link loss. Not
+ * thread-safe.
  */
 internal class Sightings(private val clock: MonotonicClock) {
     private val discoveredAt = HashMap<RadioDeviceRef.Remote, Long>()
@@ -30,8 +30,8 @@ internal class Sightings(private val clock: MonotonicClock) {
     }
 
     /**
-     * For a platform that reports a device once per scan: the first report of the new scan passes the throttle, as
-     * no second one follows it.
+     * For a platform that reports a device once per scan: the first report of the new scan passes the throttle, as no
+     * second one follows it.
      */
     fun onFreshScan() = discoveredAt.clear()
 

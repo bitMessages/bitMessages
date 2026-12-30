@@ -15,16 +15,17 @@ import com.yet1other.bit.feature.chat.sheet.emoji.store.EmojiPickerStore
 internal fun EmojiPickerStore.State.toModel(mine: Set<String>): EmojiPickerComponent.Model {
     fun emoji(value: String, name: String = EmojiCatalog.nameOf(value)) = Emoji(value, name, value in mine)
     val searching = query.isNotBlank()
-    val groups = if (searching) {
-        val found = EmojiCatalog.search(query).map { emoji(it.emoji, it.name) }
-        listOf(Group(GroupTitle.Results(found.size), found))
-    } else {
-        val recent = (mine.filter { it !in EmojiCatalog.recent } + EmojiCatalog.recent).map { emoji(it) }
-        listOf(Group(GroupTitle.Category(EmojiCategory.Recent), recent)) +
-            EmojiCatalog.categories.map { (category, entries) ->
-                Group(GroupTitle.Category(category), entries.map { emoji(it.emoji, it.name) })
-            }
-    }
+    val groups =
+        if (searching) {
+            val found = EmojiCatalog.search(query).map { emoji(it.emoji, it.name) }
+            listOf(Group(GroupTitle.Results(found.size), found))
+        } else {
+            val recent = (mine.filter { it !in EmojiCatalog.recent } + EmojiCatalog.recent).map { emoji(it) }
+            listOf(Group(GroupTitle.Category(EmojiCategory.Recent), recent)) +
+                EmojiCatalog.categories.map { (category, entries) ->
+                    Group(GroupTitle.Category(category), entries.map { emoji(it.emoji, it.name) })
+                }
+        }
     return EmojiPickerComponent.Model(
         query = query,
         searching = searching,

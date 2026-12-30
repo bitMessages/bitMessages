@@ -23,23 +23,26 @@ internal class DefaultQrCodeComponent(
 
     private val navigation = StackNavigation<Half>()
 
-    override val stack: Value<ChildStack<*, Child>> = childStack(
-        source = navigation,
-        serializer = Half.serializer(),
-        initialConfiguration = start,
-        key = "half",
-        childFactory = ::child,
-    )
+    override val stack: Value<ChildStack<*, Child>> =
+        childStack(
+            source = navigation,
+            serializer = Half.serializer(),
+            initialConfiguration = start,
+            key = "half",
+            childFactory = ::child,
+        )
 
-    private fun child(half: Half, context: ComponentContext): Child = when (half) {
-        Half.MyCode -> Child.MyCode(myCode(context))
-        Half.Scan -> Child.Scan(scan(context, ScanCodeComponent.AfterVerified.ShowResult, ::onScanOutput))
-    }
+    private fun child(half: Half, context: ComponentContext): Child =
+        when (half) {
+            Half.MyCode -> Child.MyCode(myCode(context))
+            Half.Scan -> Child.Scan(scan(context, ScanCodeComponent.AfterVerified.ShowResult, ::onScanOutput))
+        }
 
-    private fun onScanOutput(output: ScanCodeComponent.Output) = when (output) {
-        ScanCodeComponent.Output.Back -> onOutput(Output.Back)
-        is ScanCodeComponent.Output.OpenChat -> onOutput(Output.OpenChat(output.id))
-    }
+    private fun onScanOutput(output: ScanCodeComponent.Output) =
+        when (output) {
+            ScanCodeComponent.Output.Back -> onOutput(Output.Back)
+            is ScanCodeComponent.Output.OpenChat -> onOutput(Output.OpenChat(output.id))
+        }
 
     override fun onHalfClicked(half: Half) = navigation.replaceAll(half)
 

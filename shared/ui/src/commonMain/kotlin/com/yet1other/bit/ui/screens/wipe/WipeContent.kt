@@ -99,20 +99,19 @@ import com.yet1other.bit.ui.common.WindowFocusLostEffect
 import com.yet1other.bit.ui.common.focusRing
 import com.yet1other.bit.ui.common.refuseCoveredTouches
 import com.yet1other.bit.ui.common.rememberAppMotion
+import kotlin.math.ceil
+import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
-import kotlin.math.ceil
-import kotlin.math.roundToInt
 
 /**
- * C11 emergency wipe (Wipe.dc.html, Wipe-states): Close ("Close without erasing"; not shown after a failed wipe,
- * like Cancel, since only a new hold can end that screen), the delete_forever circle (the error icon after a failed
- * wipe), "Erase everything?" or "Wipe did not finish" and the body, then the 96 dp
- * "Hold to erase" button in the error colour with the hold progress above it while it runs, and Cancel. The hold
- * is timed by the component: pressing calls [WipeComponent.onHoldStarted], lifting the finger (or leaving the
- * button) [WipeComponent.onHoldReleased]. One strong haptic when erasing starts; the corner morph is dropped
- * under reduce motion, the progress bar stays.
+ * C11 emergency wipe (Wipe.dc.html, Wipe-states): Close ("Close without erasing"; not shown after a failed wipe, like
+ * Cancel, since only a new hold can end that screen), the delete_forever circle (the error icon after a failed wipe),
+ * "Erase everything?" or "Wipe did not finish" and the body, then the 96 dp "Hold to erase" button in the error colour
+ * with the hold progress above it while it runs, and Cancel. The hold is timed by the component: pressing calls
+ * [WipeComponent.onHoldStarted], lifting the finger (or leaving the button) [WipeComponent.onHoldReleased]. One strong
+ * haptic when erasing starts; the corner morph is dropped under reduce motion, the progress bar stays.
  *
  * Opened while the countdown of the bitMessages title runs (ADR-039, amendment of 2026-12-22), the screen shows that
  * countdown: the hold button is off, and Close, Cancel and Back stop it.
@@ -158,22 +157,25 @@ fun WipeContent(component: WipeComponent, modifier: Modifier = Modifier) {
             WipeMessage(
                 failed = failed,
                 keepsSaved = model.keepsSaved,
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(start = 32.dp, end = 32.dp, top = 16.dp, bottom = 16.dp),
+                modifier =
+                    Modifier.weight(1f)
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(start = 32.dp, end = 32.dp, top = 16.dp, bottom = 16.dp),
             )
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
-                    .padding(start = 32.dp, end = 32.dp, bottom = 32.dp),
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .windowInsetsPadding(
+                            WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
+                        )
+                        .padding(start = 32.dp, end = 32.dp, bottom = 32.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 when (state) {
-                    State.Ready, State.Failed -> Unit
+                    State.Ready,
+                    State.Failed -> Unit
                     is State.Holding -> WipeProgress(state.progress, secondsLeft(state.progress, model.holdMillis))
                     is State.CountingDown ->
                         WipeProgress(1f - state.secondsLeft.toFloat() / state.seconds, state.secondsLeft)
@@ -223,33 +225,36 @@ private fun WipeMessage(failed: Boolean, keepsSaved: Boolean, modifier: Modifier
             )
         }
         Column(
-            modifier = if (failed) {
-                Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Assertive }
-            } else {
-                Modifier
-            },
+            modifier =
+                if (failed) {
+                    Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Assertive }
+                } else {
+                    Modifier
+                },
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(
-                text = stringResource(
-                    when {
-                        failed -> Res.string.wipe_failed_title
-                        keepsSaved -> Res.string.wipe_title_keep_saved
-                        else -> Res.string.wipe_title
-                    },
-                ),
+                text =
+                    stringResource(
+                        when {
+                            failed -> Res.string.wipe_failed_title
+                            keepsSaved -> Res.string.wipe_title_keep_saved
+                            else -> Res.string.wipe_title
+                        },
+                    ),
                 style = MaterialTheme.typography.headlineSmall,
                 color = colors.onSurface,
                 modifier = Modifier.semantics { heading() },
             )
             Text(
-                text = stringResource(
-                    when {
-                        failed -> Res.string.wipe_failed_body
-                        keepsSaved -> Res.string.wipe_body_keep_saved
-                        else -> Res.string.wipe_body
-                    },
-                ),
+                text =
+                    stringResource(
+                        when {
+                            failed -> Res.string.wipe_failed_body
+                            keepsSaved -> Res.string.wipe_body_keep_saved
+                            else -> Res.string.wipe_body
+                        },
+                    ),
                 style = MaterialTheme.typography.bodyLarge,
                 color = colors.onSurfaceVariant,
             )
@@ -270,9 +275,8 @@ private fun WipeProgress(progress: Float, secondsLeft: Int?) {
     val motion = rememberAppMotion()
     val label = stringResource(Res.string.wipe_progress)
     val left = secondsLeft?.let { pluralStringResource(Res.plurals.wipe_progress_left, it, it) }
-    val barModifier = Modifier
-        .fillMaxWidth()
-        .semantics {
+    val barModifier =
+        Modifier.fillMaxWidth().semantics {
             contentDescription = label
             if (left != null) stateDescription = left
             liveRegion = LiveRegionMode.Assertive
@@ -305,11 +309,12 @@ private fun CoveredLine() {
 }
 
 /**
- * "Hold to erase": 96 dp high, full width, error / on-error, extra-large corners that tighten to large while the
- * hold runs (not under reduce motion). Pointer down starts the hold and up or leaving the button releases it; a
- * keyboard's Space or Enter does the same. A cancelled gesture, a lost focus or the button leaving the composition
- * also releases it, so a hold never outlives the press across a rotation. Screen readers hear "Erase all data. Double tap and hold for 3
- * seconds." (with Saved messages kept, "Erase chats and your identity...") and get no click action: the hold is the confirmation.
+ * "Hold to erase": 96 dp high, full width, error / on-error, extra-large corners that tighten to large while the hold
+ * runs (not under reduce motion). Pointer down starts the hold and up or leaving the button releases it; a keyboard's
+ * Space or Enter does the same. A cancelled gesture, a lost focus or the button leaving the composition also releases
+ * it, so a hold never outlives the press across a rotation. Screen readers hear "Erase all data. Double tap and hold
+ * for 3 seconds." (with Saved messages kept, "Erase chats and your identity...") and get no click action: the hold is
+ * the confirmation.
  */
 @Composable
 private fun HoldButton(
@@ -323,19 +328,21 @@ private fun HoldButton(
 ) {
     val motion = rememberAppMotion()
     val colors = MaterialTheme.colorScheme
-    val corner by animateDpAsState(
-        targetValue = if (holding && !motion.reduceMotion) AppTokens.Corner.large else AppTokens.Corner.extraLarge,
-        animationSpec = motion.fastSpatial(),
-    )
+    val corner by
+        animateDpAsState(
+            targetValue = if (holding && !motion.reduceMotion) AppTokens.Corner.large else AppTokens.Corner.extraLarge,
+            animationSpec = motion.fastSpatial(),
+        )
     val shape = RoundedCornerShape(corner)
     val interactions = remember { MutableInteractionSource() }
     val focused by interactions.collectIsFocusedAsState()
     val seconds = (holdMillis / 1000.0).roundToInt()
-    val description = pluralStringResource(
-        if (keepsSaved) Res.plurals.wipe_hold_description_keep_saved else Res.plurals.wipe_hold_description,
-        seconds,
-        seconds,
-    )
+    val description =
+        pluralStringResource(
+            if (keepsSaved) Res.plurals.wipe_hold_description_keep_saved else Res.plurals.wipe_hold_description,
+            seconds,
+            seconds,
+        )
     val currentEnabled by rememberUpdatedState(enabled)
     val start by rememberUpdatedState(onHoldStarted)
     val release by rememberUpdatedState(onHoldReleased)
@@ -347,59 +354,64 @@ private fun HoldButton(
     val container = if (enabled) colors.error else colors.onSurface.copy(alpha = AppTokens.Opacity.disabledContainer)
     val content = if (enabled) colors.onError else colors.onSurface.copy(alpha = AppTokens.Opacity.disabledContent)
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 96.dp)
-            .focusRing(focused, shape, colors.primary)
-            .clip(shape)
-            .background(container)
-            .clearAndSetSemantics {
-                contentDescription = description
-                role = Role.Button
-                if (!enabled) disabled()
-            }
-            .onKeyEvent { event ->
-                val holdKey = event.key == Key.Spacebar || event.key == Key.Enter ||
-                    event.key == Key.NumPadEnter || event.key == Key.DirectionCenter
-                if (!holdKey || !currentEnabled) return@onKeyEvent false
-                when (event.type) {
-                    KeyEventType.KeyDown -> if (!keyHeld) {
-                        keyHeld = true
-                        start()
+        modifier =
+            Modifier.fillMaxWidth()
+                .heightIn(min = 96.dp)
+                .focusRing(focused, shape, colors.primary)
+                .clip(shape)
+                .background(container)
+                .clearAndSetSemantics {
+                    contentDescription = description
+                    role = Role.Button
+                    if (!enabled) disabled()
+                }
+                .onKeyEvent { event ->
+                    val holdKey =
+                        event.key == Key.Spacebar ||
+                            event.key == Key.Enter ||
+                            event.key == Key.NumPadEnter ||
+                            event.key == Key.DirectionCenter
+                    if (!holdKey || !currentEnabled) return@onKeyEvent false
+                    when (event.type) {
+                        KeyEventType.KeyDown ->
+                            if (!keyHeld) {
+                                keyHeld = true
+                                start()
+                            }
+                        KeyEventType.KeyUp ->
+                            if (keyHeld) {
+                                keyHeld = false
+                                release()
+                            }
                     }
-                    KeyEventType.KeyUp -> if (keyHeld) {
+                    true
+                }
+                .onFocusChanged { focus ->
+                    // A key hold that loses focus before its KeyUp would never be released.
+                    if (!focus.isFocused && keyHeld) {
                         keyHeld = false
                         release()
                     }
                 }
-                true
-            }
-            .onFocusChanged { focus ->
-                // A key hold that loses focus before its KeyUp would never be released.
-                if (!focus.isFocused && keyHeld) {
-                    keyHeld = false
-                    release()
-                }
-            }
-            .focusable(enabled = enabled, interactionSource = interactions)
-            .refuseCoveredTouches(onTouchRefused)
-            .pointerInput(Unit) {
-                awaitEachGesture {
-                    val down = awaitFirstDown()
-                    if (!currentEnabled) return@awaitEachGesture
-                    down.consume()
-                    try {
-                        start()
-                        waitForUpOrCancellation()?.consume()
-                    } finally {
-                        // Also when the gesture is cancelled because the view goes (a rotation, a theme change):
-                        // the press must not outlive the finger that made it. Once erasing has started the release
-                        // changes nothing.
-                        release()
+                .focusable(enabled = enabled, interactionSource = interactions)
+                .refuseCoveredTouches(onTouchRefused)
+                .pointerInput(Unit) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown()
+                        if (!currentEnabled) return@awaitEachGesture
+                        down.consume()
+                        try {
+                            start()
+                            waitForUpOrCancellation()?.consume()
+                        } finally {
+                            // Also when the gesture is cancelled because the view goes (a rotation, a theme change):
+                            // the press must not outlive the finger that made it. Once erasing has started the release
+                            // changes nothing.
+                            release()
+                        }
                     }
                 }
-            }
-            .padding(horizontal = 24.dp, vertical = 16.dp),
+                .padding(horizontal = 24.dp, vertical = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -425,30 +437,18 @@ private fun WipePreview(state: PreviewWipeComponent.State, dark: Boolean, keepsS
     }
 }
 
-@Preview
-@Composable
-private fun WipeReadyPreview() = WipePreview(PreviewWipeComponent.State.Ready, dark = false)
+@Preview @Composable private fun WipeReadyPreview() = WipePreview(PreviewWipeComponent.State.Ready, dark = false)
 
-@Preview
-@Composable
-private fun WipeReadyDarkPreview() = WipePreview(PreviewWipeComponent.State.Ready, dark = true)
+@Preview @Composable private fun WipeReadyDarkPreview() = WipePreview(PreviewWipeComponent.State.Ready, dark = true)
 
 @Preview
 @Composable
 private fun WipeKeepsSavedPreview() = WipePreview(PreviewWipeComponent.State.Ready, dark = false, keepsSaved = true)
 
-@Preview
-@Composable
-private fun WipeHoldingPreview() = WipePreview(PreviewWipeComponent.State.Holding, dark = false)
+@Preview @Composable private fun WipeHoldingPreview() = WipePreview(PreviewWipeComponent.State.Holding, dark = false)
 
-@Preview
-@Composable
-private fun WipeHoldingDarkPreview() = WipePreview(PreviewWipeComponent.State.Holding, dark = true)
+@Preview @Composable private fun WipeHoldingDarkPreview() = WipePreview(PreviewWipeComponent.State.Holding, dark = true)
 
-@Preview
-@Composable
-private fun WipeErrorPreview() = WipePreview(PreviewWipeComponent.State.Error, dark = false)
+@Preview @Composable private fun WipeErrorPreview() = WipePreview(PreviewWipeComponent.State.Error, dark = false)
 
-@Preview
-@Composable
-private fun WipeErrorDarkPreview() = WipePreview(PreviewWipeComponent.State.Error, dark = true)
+@Preview @Composable private fun WipeErrorDarkPreview() = WipePreview(PreviewWipeComponent.State.Error, dark = true)

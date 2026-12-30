@@ -10,12 +10,12 @@ import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.feature.tab.people.mapper.toModel
 import com.yet1other.bit.feature.tab.people.store.PeopleStoreFactory
 import dev.zacsweers.metro.Inject
-import kotlinx.datetime.TimeZone
 import kotlin.time.Instant
+import kotlinx.datetime.TimeZone
 
 /**
- * The people in the area and those seen before. No search here yet, the QR codes come with pairing (M5), and there is no
- * refresh: the Model hides them, and their intents do nothing.
+ * The people in the area and those seen before. No search here yet, the QR codes come with pairing (M5), and there is
+ * no refresh: the Model hides them, and their intents do nothing.
  */
 internal class DefaultPeopleComponent(
     componentContext: ComponentContext,

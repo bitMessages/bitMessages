@@ -17,21 +17,22 @@ class AppLinkTest {
 
     @Test
     fun anythingElseIsNoLink() {
-        val others = listOf(
-            "",
-            "bitmessage://chat",
-            "bitmessage://chat/",
-            "bitmessage://chat/0",
-            "bitmessage://chat/-1",
-            "bitmessage://chat/+1",
-            "bitmessage://chat/1/profile",
-            "bitmessage://chat/1?from=web",
-            "bitmessage://chat/ 1",
-            "bitmessage://chat/٣",
-            "bitmessage://chat/9223372036854775808",
-            "bitmessage://debug/burst?count=100",
-            "https://example.com/chat/1",
-        )
+        val others =
+            listOf(
+                "",
+                "bitmessage://chat",
+                "bitmessage://chat/",
+                "bitmessage://chat/0",
+                "bitmessage://chat/-1",
+                "bitmessage://chat/+1",
+                "bitmessage://chat/1/profile",
+                "bitmessage://chat/1?from=web",
+                "bitmessage://chat/ 1",
+                "bitmessage://chat/٣",
+                "bitmessage://chat/9223372036854775808",
+                "bitmessage://debug/burst?count=100",
+                "https://example.com/chat/1",
+            )
         for (url in others) assertNull(AppLink.parse(url), url)
     }
 }

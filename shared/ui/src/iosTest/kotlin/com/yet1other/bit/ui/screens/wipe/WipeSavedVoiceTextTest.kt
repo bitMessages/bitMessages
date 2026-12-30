@@ -8,7 +8,9 @@ import com.yet1other.bit.feature.wipe.WipeComponent
 import com.yet1other.bit.resources.AppTheme
 import kotlin.test.Test
 
-/** C11 with "Also erase Saved messages" off: the body says that the voice notes there go anyway (ADR-052 amendment 1). */
+/**
+ * C11 with "Also erase Saved messages" off: the body says that the voice notes there go anyway (ADR-052 amendment 1).
+ */
 @OptIn(ExperimentalTestApi::class)
 class WipeSavedVoiceTextTest {
 
@@ -22,10 +24,15 @@ class WipeSavedVoiceTextTest {
     }
 
     private class Component : WipeComponent {
-        override val model = MutableValue(WipeComponent.Model(WipeComponent.State.Ready, holdMillis = 3_000, keepsSaved = true))
+        override val model =
+            MutableValue(WipeComponent.Model(WipeComponent.State.Ready, holdMillis = 3_000, keepsSaved = true))
+
         override fun onWindowFocusLost() = Unit
+
         override fun onHoldStarted() = Unit
+
         override fun onHoldReleased() = Unit
+
         override fun onCloseClicked() = Unit
     }
 }

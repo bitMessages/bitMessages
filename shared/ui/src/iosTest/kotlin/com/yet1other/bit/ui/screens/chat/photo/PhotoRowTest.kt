@@ -28,13 +28,13 @@ import com.yet1other.bit.feature.chat.ChatComponent.Photo
 import com.yet1other.bit.resources.AppTheme
 import com.yet1other.bit.ui.common.decodePhoto
 import com.yet1other.bit.ui.screens.chat.component.MessageRow
-import org.jetbrains.skia.EncodedImageFormat
-import org.jetbrains.skia.Surface
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.jetbrains.skia.EncodedImageFormat
+import org.jetbrains.skia.Surface
 
 /** A row of photos, 264 dp wide from 16 dp; two of them side by side are 131 dp each. */
 @OptIn(ExperimentalTestApi::class)
@@ -46,12 +46,14 @@ class PhotoRowTest {
     private var longPresses = 0
     private val body = mutableStateOf(Body.Photos(emptyList(), ""))
 
-    private fun red(width: Int = 640, height: Int = 480): ByteArray = Surface.makeRasterN32Premul(width, height).run {
-        canvas.clear(0xFFFF0000.toInt())
-        assertNotNull(makeImageSnapshot().encodeToData(EncodedImageFormat.JPEG, 90)).bytes
-    }
+    private fun red(width: Int = 640, height: Int = 480): ByteArray =
+        Surface.makeRasterN32Premul(width, height).run {
+            canvas.clear(0xFFFF0000.toInt())
+            assertNotNull(makeImageSnapshot().encodeToData(EncodedImageFormat.JPEG, 90)).bytes
+        }
 
-    private fun photo(key: String, arrival: Arrival? = null) = Photo(MessageKey(key), 640, 480, "LEHV6nWB2yk8pyo0adR*.7kCMdnj", arrival)
+    private fun photo(key: String, arrival: Arrival? = null) =
+        Photo(MessageKey(key), 640, 480, "LEHV6nWB2yk8pyo0adR*.7kCMdnj", arrival)
 
     private fun ComposeUiTest.show(photos: Body.Photos) {
         body.value = photos

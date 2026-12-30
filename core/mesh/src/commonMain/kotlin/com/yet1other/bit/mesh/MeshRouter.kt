@@ -25,9 +25,9 @@ interface MeshRouter : GroupPackets {
     val received: Flow<ReceivedPacket>
 
     /**
-     * Signed broadcasts for everyone (ANNOUNCE, LIVE_MESSAGE; for GROUP_MESSAGE see [groupPackets]) that passed the checks: version, the 15 min clock
-     * window, dedup by `(sender, packetId)`, the signature, and for ANNOUNCE its keys naming its sender. A
-     * LIVE_MESSAGE is taken only from a sender whose ANNOUNCE this router verified before.
+     * Signed broadcasts for everyone (ANNOUNCE, LIVE_MESSAGE; for GROUP_MESSAGE see [groupPackets]) that passed the
+     * checks: version, the 15 min clock window, dedup by `(sender, packetId)`, the signature, and for ANNOUNCE its keys
+     * naming its sender. A LIVE_MESSAGE is taken only from a sender whose ANNOUNCE this router verified before.
      */
     val broadcasts: Flow<ReceivedBroadcast>
 
@@ -46,8 +46,8 @@ interface MeshRouter : GroupPackets {
     val written: Flow<Long>
 
     /**
-     * The session layer opened [packet] (addressed to us) in the session with [epoch]: hop-ack it and every
-     * fragment that carried it (ADR-028). Packets for us are never acked before this.
+     * The session layer opened [packet] (addressed to us) in the session with [epoch]: hop-ack it and every fragment
+     * that carried it (ADR-028). Packets for us are never acked before this.
      */
     fun ackOpened(packet: ReceivedPacket, epoch: Int)
 
@@ -65,13 +65,18 @@ interface MeshRouter : GroupPackets {
      *
      * The default, for test doubles of other modules, ignores [via]; [DefaultMeshRouter] implements it.
      */
-    fun sendDirected(to: PeerId, type: PacketType, payload: ByteArray, padded: Boolean = false, via: LinkId?): MeshSendResult =
-        sendDirected(to, type, payload, padded)
+    fun sendDirected(
+        to: PeerId,
+        type: PacketType,
+        payload: ByteArray,
+        padded: Boolean = false,
+        via: LinkId?,
+    ): MeshSendResult = sendDirected(to, type, payload, padded)
 
     /**
      * Signs [payload] with the router's [PacketSigner] and queues it once on every Ready link, initial TTL 7
-     * (architecture §5.5, §5.7). Never suspends. No hop ack, no retry: a broadcast is fire and forget (ADR-011:
-     * never in the Outbox). Throws [IllegalStateException] on a router made without a signer (a wiring error).
+     * (architecture §5.5, §5.7). Never suspends. No hop ack, no retry: a broadcast is fire and forget (ADR-011: never
+     * in the Outbox). Throws [IllegalStateException] on a router made without a signer (a wiring error).
      */
     fun broadcast(payload: SignedBroadcast): BroadcastResult
 
@@ -84,15 +89,17 @@ interface MeshRouter : GroupPackets {
     fun setAnnounce(announce: Announce)
 
     /**
-     * Sends the current announce on [link] only (a new Ready link, ADR-033 §5). NoNeighbors if the link is not
-     * Ready. Throws [IllegalStateException] before [setAnnounce].
+     * Sends the current announce on [link] only (a new Ready link, ADR-033 §5). NoNeighbors if the link is not Ready.
+     * Throws [IllegalStateException] before [setAnnounce].
      */
     fun announceOn(link: LinkId): BroadcastResult
 }
 
 /** ADR-033 timing, in one place. Messaging reads [ANNOUNCE_INTERVAL_MS] for its schedule. */
 object AnnounceTiming {
-    /** Our ANNOUNCE on every Ready link this often (§5; §8.6 "Normal, foreground"; phase 3 profiles replace it here). */
+    /**
+     * Our ANNOUNCE on every Ready link this often (§5; §8.6 "Normal, foreground"; phase 3 profiles replace it here).
+     */
     const val ANNOUNCE_INTERVAL_MS = 15_000L
 
     /** A LIVE_MESSAGE from an unknown signer waits this long for its sender's announce (§6). */
@@ -134,9 +141,9 @@ sealed interface ReceivedBroadcast {
     val packetId: PacketId
 
     /**
-     * The hop count as received. Not authenticated: `ttl` is outside the signature (relays change it, ADR-032), so
-     * any phone in range can present a packet with any hop count, and a relay could raise the initial TTL.
-     * 0 means "nearby" only as a hint, never as a security signal (not for verification, not for trust).
+     * The hop count as received. Not authenticated: `ttl` is outside the signature (relays change it, ADR-032), so any
+     * phone in range can present a packet with any hop count, and a relay could raise the initial TTL. 0 means "nearby"
+     * only as a hint, never as a security signal (not for verification, not for trust).
      */
     val hops: Int
     val ingress: LinkId
@@ -166,14 +173,16 @@ sealed interface ReceivedBroadcast {
 
 sealed interface MeshSendResult {
     /**
-     * Queued on [link] toward the peer. [packetIds]: every packet of this attempt (one unless fragmented); the
-     * attempt is hop-acked when all of them are (ADR-028). [links]: every link that took the whole attempt, [link]
-     * first; more than one only when the peer is not a neighbor. The hop ack of a relay has epoch 0.
+     * Queued on [link] toward the peer. [packetIds]: every packet of this attempt (one unless fragmented); the attempt
+     * is hop-acked when all of them are (ADR-028). [links]: every link that took the whole attempt, [link] first; more
+     * than one only when the peer is not a neighbor. The hop ack of a relay has epoch 0.
      */
-    data class Sent(val packetIds: List<PacketId>, val link: LinkId, val links: List<LinkId> = listOf(link)) : MeshSendResult
+    data class Sent(val packetIds: List<PacketId>, val link: LinkId, val links: List<LinkId> = listOf(link)) :
+        MeshSendResult
 
     /** No Ready link at all. Sent does not mean that a route to the peer exists: only its session knows. */
     data object NoRoute : MeshSendResult
+
     data object Backpressure : MeshSendResult
 }
 
@@ -193,15 +202,15 @@ data class MeshCounters(
      */
     val broadcastBudgetDrops: Long = 0,
     /**
-     * The same for senders in range (a Ready link, or a peer the user knows), who have their own pool (review 1.2, R2). Above zero
-     * only if a neighbour itself floods past its 1 024 budget, or 16 senders in range at the same time fill their pool:
-     * the entries of a sender whose link went move to the shared pool (review 1.2, S2).
+     * The same for senders in range (a Ready link, or a peer the user knows), who have their own pool (review 1.2, R2).
+     * Above zero only if a neighbour itself floods past its 1 024 budget, or 16 senders in range at the same time fill
+     * their pool: the entries of a sender whose link went move to the shared pool (review 1.2, S2).
      */
     val broadcastBudgetDropsInRange: Long = 0,
     /**
      * Broadcasts refused because the whole broadcast seen-set is at its hard cap (65 536, review 1.2, T1), in either
-     * pool. Above zero means about 48 short links with throwaway hints within 30 min: memory stays bounded, and
-     * every broadcast waits until entries expire. Counted instead of the two budget counters.
+     * pool. Above zero means about 48 short links with throwaway hints within 30 min: memory stays bounded, and every
+     * broadcast waits until entries expire. Counted instead of the two budget counters.
      */
     val broadcastSetFullDrops: Long = 0,
     /**
@@ -215,13 +224,15 @@ data class MeshCounters(
      */
     val evictedReplayDrops: Long = 0,
     /**
-     * `bad_signature_drops`: a broadcast that is unsigned, whose signature fails, or an ANNOUNCE whose keys do not
-     * name its sender (ADR-011, ADR-018).
+     * `bad_signature_drops`: a broadcast that is unsigned, whose signature fails, or an ANNOUNCE whose keys do not name
+     * its sender (ADR-011, ADR-018).
      */
     val badSignatureDrops: Long = 0,
     /** GROUP_MESSAGEs whose collector was too far behind. They were relayed; a repeat or a sync brings them again. */
     val groupPacketsDropped: Long = 0,
-    /** `stale_announce_drops`: a verified ANNOUNCE with a lower sequence than the one kept for its sender (ADR-033 §2). */
+    /**
+     * `stale_announce_drops`: a verified ANNOUNCE with a lower sequence than the one kept for its sender (ADR-033 §2).
+     */
     val staleAnnounceDrops: Long = 0,
     /**
      * `unknown_signer_drops`: a LIVE_MESSAGE whose sender's announce was not accepted within the 5 s hold, or that
@@ -271,7 +282,10 @@ data class MeshCounters(
     val broadcastSenderLimitDrops: Long = 0,
     /** Frames of broadcasts refused: their part of the link's queue is full. */
     val broadcastQueueDrops: Long = 0,
-    /** Our own packets for peers that are not neighbors refused as Backpressure: over our share ([RelayLimits.ownOther]). */
+    /**
+     * Our own packets for peers that are not neighbors refused as Backpressure: over our share
+     * ([RelayLimits.ownOther]).
+     */
     val ownFloodLimitDrops: Long = 0,
 )
 
@@ -285,8 +299,8 @@ interface MeshRouterFactory {
     fun create(self: PeerId, links: LinkManager, scope: CoroutineScope): MeshRouter
 
     /**
-     * A router that signs its broadcasts with [signer] (its `self` is [PacketSigner.self]) and delivers only
-     * broadcasts that [verifier] checks and whose announce [gate] accepted (M3).
+     * A router that signs its broadcasts with [signer] (its `self` is [PacketSigner.self]) and delivers only broadcasts
+     * that [verifier] checks and whose announce [gate] accepted (M3).
      */
     fun createSigned(
         signer: PacketSigner,

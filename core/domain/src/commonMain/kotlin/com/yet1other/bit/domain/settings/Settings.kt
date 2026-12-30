@@ -3,7 +3,11 @@ package com.yet1other.bit.domain.settings
 import kotlinx.coroutines.flow.Flow
 
 /** C10 Appearance: Same as system, Light, Dark. */
-enum class ThemeMode { System, Light, Dark }
+enum class ThemeMode {
+    System,
+    Light,
+    Dark,
+}
 
 /**
  * C10 Data and storage, "Live area history" (architecture §6.4). Either way every Live row older than one day goes;
@@ -24,8 +28,8 @@ data class AboutInfo(val version: String, val protocolVersion: Int)
 data class AppVersion(val name: String)
 
 /**
- * Each choice is one `setting` row (architecture §6.1): the theme, read receipts, the typing indicator, the Live
- * area history, the Bluetooth mesh and its work in the background.
+ * Each choice is one `setting` row (architecture §6.1): the theme, read receipts, the typing indicator, the Live area
+ * history, the Bluetooth mesh and its work in the background.
  */
 interface SettingsRepository {
     val theme: Flow<ThemeMode>
@@ -33,8 +37,8 @@ interface SettingsRepository {
     suspend fun setTheme(mode: ThemeMode)
 
     /**
-     * C10 Privacy, on by default. Both ways, as in Telegram: off, this phone sends no read receipts and shows no
-     * Read status on its own messages (they show Delivered).
+     * C10 Privacy, on by default. Both ways, as in Telegram: off, this phone sends no read receipts and shows no Read
+     * status on its own messages (they show Delivered).
      */
     val readReceipts: Flow<Boolean>
 
@@ -49,8 +53,8 @@ interface SettingsRepository {
     val liveHistory: Flow<LiveHistory>
 
     /**
-     * Deletes nothing at once: with [LiveHistory.ClearOnLeave] the history goes on the next entry into an area after
-     * a while out of one, as it always does.
+     * Deletes nothing at once: with [LiveHistory.ClearOnLeave] the history goes on the next entry into an area after a
+     * while out of one, as it always does.
      */
     suspend fun setLiveHistory(history: LiveHistory)
 
@@ -64,7 +68,8 @@ interface SettingsRepository {
 
     /**
      * C10 Network, "Work in the background", on by default (ADR-054). Off: the mesh runs only while the app is in front
-     * of the user ([com.yet1other.bit.domain.device.AppPresence]), and the system does not start it. [meshOn] off wins over it.
+     * of the user ([com.yet1other.bit.domain.device.AppPresence]), and the system does not start it. [meshOn] off wins
+     * over it.
      */
     val backgroundMesh: Flow<Boolean>
 

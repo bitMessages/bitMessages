@@ -8,7 +8,8 @@ import com.yet1other.bit.feature.profile.dialog.unverify.UnverifyComponent.Outpu
 /** For Compose previews and UI tests. */
 class PreviewUnverifyComponent(private val onOutput: (Output) -> Unit = {}) : UnverifyComponent {
 
-    override val model: Value<UnverifyComponent.Model> = MutableValue(UnverifyComponent.Model(PeerName("Sam K.", "7C41")))
+    override val model: Value<UnverifyComponent.Model> =
+        MutableValue(UnverifyComponent.Model(PeerName("Sam K.", "7C41")))
 
     override fun onRemoveClicked() = onOutput(Output.Removed)
 

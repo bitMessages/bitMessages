@@ -28,14 +28,20 @@ import com.yet1other.bit.transport.LinkId
 import com.yet1other.bit.transport.LinkNonces
 import com.yet1other.bit.transport.PeerId
 import com.yet1other.bit.vault.IdentityKeys
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+import kotlin.test.fail
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.ExperimentalForInheritanceCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.ExperimentalForInheritanceCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -49,12 +55,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
-import kotlin.coroutines.CoroutineContext
-import kotlin.coroutines.EmptyCoroutineContext
-import kotlin.test.assertEquals
-import kotlin.test.assertIs
-import kotlin.test.assertTrue
-import kotlin.test.fail
 
 /** A one-hop in-memory mesh between two session managers: no radio, no loss unless [drop] says so. */
 internal class FakeMesh(val self: PeerId, private val scope: CoroutineScope) : MeshRouter {
@@ -74,9 +74,11 @@ internal class FakeMesh(val self: PeerId, private val scope: CoroutineScope) : M
     /** What the peer directory says. A Ready link counts as Nearby without an entry here. */
     val reachability = MutableStateFlow<Map<PeerId, Reachability>>(emptyMap())
 
-    val directory = object : PeerDirectory {
-        override val reachability get() = this@FakeMesh.reachability
-    }
+    val directory =
+        object : PeerDirectory {
+            override val reachability
+                get() = this@FakeMesh.reachability
+        }
 
     fun heardOf(peer: PeerId, how: Reachability = Reachability.ViaHops(2)) = reachability.update { it + (peer to how) }
 
@@ -103,18 +105,19 @@ internal class FakeMesh(val self: PeerId, private val scope: CoroutineScope) : M
     private val seals = HashMap<String, String>()
 
     /**
-     * Finds nonce reuse without the keys. Test messages are short, so this part of a transport packet is padding
-     * zeros: its ciphertext is the key stream of this key and nonce. Handshake messages 2 and 3 of one handshake
-     * start with the same bytes and may only go out again unchanged.
+     * Finds nonce reuse without the keys. Test messages are short, so this part of a transport packet is padding zeros:
+     * its ciphertext is the key stream of this key and nonce. Handshake messages 2 and 3 of one handshake start with
+     * the same bytes and may only go out again unchanged.
      */
     private fun checkNonce(type: PacketType, payload: ByteArray) {
         val transport = type == PacketType.NoiseTransport
-        val keyAndNonce = when {
-            transport -> payload.copyOf(TransportCipher.NONCE_SIZE) + payload.copyOfRange(120, 152)
-            isHandshake(2, type, payload) -> payload.copyOf(1 + 32)
-            isHandshake(3, type, payload) -> payload.copyOf(1 + 48)
-            else -> return
-        }
+        val keyAndNonce =
+            when {
+                transport -> payload.copyOf(TransportCipher.NONCE_SIZE) + payload.copyOfRange(120, 152)
+                isHandshake(2, type, payload) -> payload.copyOf(1 + 32)
+                isHandshake(3, type, payload) -> payload.copyOf(1 + 48)
+                else -> return
+            }
         val data = if (transport) "" else payload.toHexString()
         val before = seals.put(keyAndNonce.toHexString(), data)
         if (before != null && (transport || before != data)) onNonceReuse()
@@ -126,13 +129,16 @@ internal class FakeMesh(val self: PeerId, private val scope: CoroutineScope) : M
     var linksNow: Map<PeerId, LinkId>? = null
 
     @OptIn(ExperimentalForInheritanceCoroutinesApi::class)
-    override val neighborLinks: StateFlow<Map<PeerId, LinkId>> = object : StateFlow<Map<PeerId, LinkId>> by links {
-        override val value get() = linksNow ?: links.value
-    }
+    override val neighborLinks: StateFlow<Map<PeerId, LinkId>> =
+        object : StateFlow<Map<PeerId, LinkId>> by links {
+            override val value
+                get() = linksNow ?: links.value
+        }
 
     /** The link the other side's packets come in on, when it is not the one of [links]. */
     var arrivesOn: LinkId? = null
-    override val neighbors: StateFlow<Set<PeerId>> = links.map { it.keys }.stateIn(scope, SharingStarted.Eagerly, emptySet())
+    override val neighbors: StateFlow<Set<PeerId>> =
+        links.map { it.keys }.stateIn(scope, SharingStarted.Eagerly, emptySet())
     override val counters: StateFlow<MeshCounters> = MutableStateFlow(MeshCounters())
     private val hopAckFlow = MutableSharedFlow<HopAck>(extraBufferCapacity = 256)
     override val hopAcks: Flow<HopAck> = hopAckFlow
@@ -146,12 +152,16 @@ internal class FakeMesh(val self: PeerId, private val scope: CoroutineScope) : M
         nonces[link] = LinkNonces(sent = own(this), received = own(other))
         links.value = mapOf(other.self to link)
     }
+
     override val written: Flow<Long> = emptyFlow()
 
     // The session layer has no broadcasts. Written out, so the interface needs no defaults for this fake.
     override val broadcasts: Flow<ReceivedBroadcast> = emptyFlow()
+
     override fun broadcast(payload: SignedBroadcast): BroadcastResult = fail("no broadcasts here")
+
     override fun setAnnounce(announce: Announce) = fail("no announces here")
+
     override fun announceOn(link: LinkId): BroadcastResult = fail("no announces here")
 
     override fun sendDirected(to: PeerId, type: PacketType, payload: ByteArray, padded: Boolean): MeshSendResult {
@@ -160,7 +170,13 @@ internal class FakeMesh(val self: PeerId, private val scope: CoroutineScope) : M
         return deliver(to, type, payload, link, via = null)
     }
 
-    override fun sendDirected(to: PeerId, type: PacketType, payload: ByteArray, padded: Boolean, via: LinkId?): MeshSendResult =
+    override fun sendDirected(
+        to: PeerId,
+        type: PacketType,
+        payload: ByteArray,
+        padded: Boolean,
+        via: LinkId?,
+    ): MeshSendResult =
         if (via == null) sendDirected(to, type, payload, padded) else sendVia(to, type, payload, padded, via)
 
     /** [MeshRouter.sendDirected] on one link: [via] must be one of ours, a neighbor's or the relay. */
@@ -174,7 +190,9 @@ internal class FakeMesh(val self: PeerId, private val scope: CoroutineScope) : M
         val id = PacketId(nextId++)
         // As the other side sees it: over its own link to us, or from its relay.
         val direct = links.value[to] == link && ::other.isInitialized && self in other.links.value
-        val ingress = if (direct) other.arrivesOn ?: other.links.value.getValue(self) else if (::other.isInitialized) other.relay ?: LinkId(99) else link
+        val ingress =
+            if (direct) other.arrivesOn ?: other.links.value.getValue(self)
+            else if (::other.isInitialized) other.relay ?: LinkId(99) else link
         val packet = ReceivedPacket(type, self, id, if (direct) 0 else 2, ingress, payload, 0)
         sentTo += Triple(to, packet, via)
         if (to != other.self) return MeshSendResult.Sent(listOf(id), link)
@@ -182,13 +200,15 @@ internal class FakeMesh(val self: PeerId, private val scope: CoroutineScope) : M
         when {
             drop(type, payload) -> Unit
             hold -> held += packet
-            else -> when (val ms = delayMs()) {
-                0L -> other.inbox.tryEmit(packet)
-                else -> scope.launch {
-                    delay(ms)
-                    other.inbox.tryEmit(packet)
+            else ->
+                when (val ms = delayMs()) {
+                    0L -> other.inbox.tryEmit(packet)
+                    else ->
+                        scope.launch {
+                            delay(ms)
+                            other.inbox.tryEmit(packet)
+                        }
                 }
-            }
         }
         return MeshSendResult.Sent(listOf(id), link)
     }
@@ -198,7 +218,8 @@ internal class FakeMesh(val self: PeerId, private val scope: CoroutineScope) : M
 
     override fun ackOpened(packet: ReceivedPacket, epoch: Int) {
         acked += packet.parts.map { it.value } to epoch
-        if (::other.isInitialized) other.hopAckFlow.tryEmit(HopAck(packet.ingress, packet.parts.map { it.value }, epoch))
+        if (::other.isInitialized)
+            other.hopAckFlow.tryEmit(HopAck(packet.ingress, packet.parts.map { it.value }, epoch))
     }
 
     /** Puts [packet] into this side's inbox as if it came over the air. */
@@ -223,7 +244,12 @@ internal fun madeUpMessage1(): ByteArray = byteArrayOf(1) + X25519.generate().pu
 
 /** A correct payload of message 2 or 3 for the identity [signing]. */
 internal fun provenPayload(signing: KeyPair, handshakeHash: ByteArray): ByteArray =
-    HandshakePayload(SessionManager.PROTOCOL_VERSION, signing.publicKey, IdentityProof.sign(signing.privateKey, handshakeHash)).encode()
+    HandshakePayload(
+            SessionManager.PROTOCOL_VERSION,
+            signing.publicKey,
+            IdentityProof.sign(signing.privateKey, handshakeHash),
+        )
+        .encode()
 
 internal fun ByteArray.flip(at: Int): ByteArray = copyOf().also { it[at] = (it[at].toInt() xor 1).toByte() }
 
@@ -240,14 +266,20 @@ internal class SessionPair(
         b = newB()
     }
 
-    /** On both sides every key that is not in use any more is zeroed, and none that is. Call it when nothing is running. */
+    /**
+     * On both sides every key that is not in use any more is zeroed, and none that is. Call it when nothing is running.
+     */
     fun assertNoOldKeys(message: String? = null) = watches().forEach { it.check(message) }
 
     private val aFirst = ma.self < mb.self
 
     /** The lower PeerId starts the first handshake. */
-    val initiator get() = if (aFirst) a else b
-    val responder get() = if (aFirst) b else a
+    val initiator
+        get() = if (aFirst) a else b
+
+    val responder
+        get() = if (aFirst) b else a
+
     val initiatorMesh = if (aFirst) ma else mb
     val responderMesh = if (aFirst) mb else ma
 }
@@ -270,10 +302,22 @@ internal class KeyWatch {
         val handshakesNow = session.handshakes()
         for (cipher in ciphersNow) if (ciphers.none { it === cipher }) ciphers += cipher
         for (handshake in handshakesNow) if (handshakes.none { it === handshake }) handshakes += handshake
-        for (cipher in ciphers) assertEquals(ciphersNow.none { it === cipher }, cipher.isDestroyed, "$message: a cipher")
-        for (handshake in handshakes) assertEquals(handshakesNow.none { it === handshake }, handshake.isErased, "$message: a handshake")
+        for (cipher in ciphers) assertEquals(
+            ciphersNow.none { it === cipher },
+            cipher.isDestroyed,
+            "$message: a cipher",
+        )
+        for (handshake in handshakes) assertEquals(
+            handshakesNow.none { it === handshake },
+            handshake.isErased,
+            "$message: a handshake",
+        )
         // Also of handshakes that no check has seen: copies apart, each one in use has one ephemeral key.
-        assertEquals(handshakesNow.size, ephemerals.count { pair -> pair.privateKey.any { it != 0.toByte() } }, "$message: ephemeral keys")
+        assertEquals(
+            handshakesNow.size,
+            ephemerals.count { pair -> pair.privateKey.any { it != 0.toByte() } },
+            "$message: ephemeral keys",
+        )
         assertEquals(0, copies.count { !it.isErased }, "$message: copies")
     }
 }
@@ -311,7 +355,9 @@ internal fun TestScope.sessionPair(
     capabilitiesB: PeerCapabilities = PeerCapabilities.SUPPORTED,
     linked: Boolean = true,
     knownB: (PeerId) -> Boolean = { false },
-    /** The peer directory of each side; the fake one ([FakeMesh.reachability]) unless a test gives the production one. */
+    /**
+     * The peer directory of each side; the fake one ([FakeMesh.reachability]) unless a test gives the production one.
+     */
     directory: (FakeMesh) -> PeerDirectory = { it.directory },
     /** The random bytes of each manager; exact times unless a test spreads them. */
     random: (FakeMesh) -> RandomBytes = { NO_JITTER },
@@ -330,14 +376,42 @@ internal fun TestScope.sessionPair(
     before(ma, mb)
     val watchA = KeyWatch()
     var watchB = KeyWatch()
-    val sa = SessionManager(a, ma, CoroutineScope(backgroundScope.coroutineContext + contextA), clock, watchA::newEphemeral, fallbackMs = fallbackMs, ownCapabilities = capabilitiesA, directory = directory(ma), linkSender = LinkSender(ma::sendVia), random = random(ma), nonces = ma.nonces::get, copyOf = watchA::newCopy)
+    val sa =
+        SessionManager(
+            a,
+            ma,
+            CoroutineScope(backgroundScope.coroutineContext + contextA),
+            clock,
+            watchA::newEphemeral,
+            fallbackMs = fallbackMs,
+            ownCapabilities = capabilitiesA,
+            directory = directory(ma),
+            linkSender = LinkSender(ma::sendVia),
+            random = random(ma),
+            nonces = ma.nonces::get,
+            copyOf = watchA::newCopy,
+        )
     var runB: Job? = null
     val newB = {
         runB?.cancel()
         val job = Job(backgroundScope.coroutineContext[Job]).also { runB = it }
         val scope = CoroutineScope(backgroundScope.coroutineContext + job)
         val watch = KeyWatch().also { watchB = it }
-        SessionManager(b, mb, scope, clock, watch::newEphemeral, fallbackMs, capabilitiesB, knownB, directory(mb), LinkSender(mb::sendVia), random(mb), mb.nonces::get, watch::newCopy)
+        SessionManager(
+                b,
+                mb,
+                scope,
+                clock,
+                watch::newEphemeral,
+                fallbackMs,
+                capabilitiesB,
+                knownB,
+                directory(mb),
+                LinkSender(mb::sendVia),
+                random(mb),
+                mb.nonces::get,
+                watch::newCopy,
+            )
             .also {
                 watch.session = it
                 scope.clearSharedCipherAfterFailedOpens(it)

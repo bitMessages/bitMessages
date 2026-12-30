@@ -1,127 +1,135 @@
 package com.yet1other.bit.data.saved
 
-import com.yet1other.bit.data.live.NoGroups
-import com.yet1other.bit.data.NoFiles
-import com.yet1other.bit.domain.chat.FileState
-import com.yet1other.bit.domain.chat.MessageFile
-import com.yet1other.bit.media.file.FileStore
-import com.yet1other.bit.media.file.KeptFile
-import com.yet1other.bit.media.file.StoredFile
-import com.yet1other.bit.data.space
-import kotlin.test.assertNotNull
-import kotlin.io.encoding.Base64
-import com.yet1other.bit.domain.chat.PhotoState
-import com.yet1other.bit.domain.chat.PhotoAlbum
-import com.yet1other.bit.domain.chat.MessagePhoto
-import com.yet1other.bit.domain.photo.Photo
-import com.yet1other.bit.data.chat.history.DefaultChatHistoryRepository
-import com.yet1other.bit.data.chat.history.messagesOf
-import com.yet1other.bit.data.live.NoVault
-import com.yet1other.bit.data.live.NoLiveChat
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.common.bytes.hexToBytes
 import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.common.state.WallClock
+import com.yet1other.bit.data.NoFiles
 import com.yet1other.bit.data.chat.DefaultChatRepository
+import com.yet1other.bit.data.chat.history.DefaultChatHistoryRepository
+import com.yet1other.bit.data.chat.history.messagesOf
+import com.yet1other.bit.data.live.NoGroups
+import com.yet1other.bit.data.live.NoLiveChat
+import com.yet1other.bit.data.live.NoVault
+import com.yet1other.bit.data.space
 import com.yet1other.bit.database.AppDatabase
-import com.yet1other.bit.database.chat.ChatDao
 import com.yet1other.bit.database.di.DatabaseDaos
 import com.yet1other.bit.database.driver.DriverResult
-import com.yet1other.bit.database.message.MessageDao
 import com.yet1other.bit.database.setting.SettingDao
 import com.yet1other.bit.domain.audio.EncodedVoice
-import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.DeleteMessagesResult
 import com.yet1other.bit.domain.chat.EditResult
+import com.yet1other.bit.domain.chat.FileState
+import com.yet1other.bit.domain.chat.MessageFile
 import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.chat.MessagePhoto
 import com.yet1other.bit.domain.chat.MessageVoice
+import com.yet1other.bit.domain.chat.PhotoAlbum
+import com.yet1other.bit.domain.chat.PhotoState
 import com.yet1other.bit.domain.chat.QuotedMessage
 import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.chat.SetReactionsResult
 import com.yet1other.bit.domain.chat.VoiceState
+import com.yet1other.bit.domain.photo.Photo
 import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.domain.settings.SettingsRepository
+import com.yet1other.bit.media.file.FileStore
+import com.yet1other.bit.media.file.KeptFile
+import com.yet1other.bit.media.file.StoredFile
 import com.yet1other.bit.messaging.Messaging
 import com.yet1other.bit.testing.inMemoryDatabaseDriverFactory
 import java.lang.reflect.Proxy
+import kotlin.io.encoding.Base64
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.runTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
-import kotlin.time.Duration.Companion.milliseconds
 
 /** Saved messages over a real database: notes and copies stay on this phone; nothing reaches messaging. */
 class SavedMessagesRepositoryTest {
     private val database = AppDatabase((inMemoryDatabaseDriverFactory().create() as DriverResult.Ok).driver)
-    private val dao = DatabaseDaos.create(
-        database,
-        AppDispatchers(io = Dispatchers.Unconfined),
-    ).saved
+    private val dao =
+        DatabaseDaos.create(
+                database,
+                AppDispatchers(io = Dispatchers.Unconfined),
+            )
+            .saved
     private val values = MutableStateFlow(emptyMap<String, String>())
-    private val settingDao = object : SettingDao {
-        override fun value(key: String): Flow<String?> = values.map { it[key] }
-        override suspend fun put(key: String, value: String) {
-            values.value += key to value
+    private val settingDao =
+        object : SettingDao {
+            override fun value(key: String): Flow<String?> = values.map { it[key] }
+
+            override suspend fun put(key: String, value: String) {
+                values.value += key to value
+            }
         }
-    }
     private var next = 0
 
     /** The names kept on the disk; a path names its content's size. */
     private val onDisk = mutableSetOf<String>()
-    private val files = object : FileStore by NoFiles {
-        override suspend fun keep(path: String, maxBytes: Long): KeptFile? {
-            val size = path.substringAfterLast('/').toLong().takeIf { it in 1..maxBytes } ?: return null
-            val name = "s${onDisk.size}".also { onDisk += it }
-            return KeptFile(StoredFile(name, ByteArray(32) { 5 }, size), ByteArray(32))
+    private val files =
+        object : FileStore by NoFiles {
+            override suspend fun keep(path: String, maxBytes: Long): KeptFile? {
+                val size = path.substringAfterLast('/').toLong().takeIf { it in 1..maxBytes } ?: return null
+                val name = "s${onDisk.size}".also { onDisk += it }
+                return KeptFile(StoredFile(name, ByteArray(32) { 5 }, size), ByteArray(32))
+            }
+
+            override suspend fun copy(file: StoredFile, name: String) =
+                "open/${file.name}/$name ${file.size}".takeIf { file.name in onDisk && file.key[0] == 5.toByte() }
+
+            override suspend fun delete(names: Collection<String>): Set<String> {
+                onDisk -= names.toSet()
+                return names.toSet()
+            }
         }
-        override suspend fun copy(file: StoredFile, name: String) = "open/${file.name}/$name ${file.size}".takeIf { file.name in onDisk && file.key[0] == 5.toByte() }
-        override suspend fun delete(names: Collection<String>): Set<String> {
-            onDisk -= names.toSet()
-            return names.toSet()
-        }
-    }
-    private val saved = DefaultSavedMessagesRepository(
-        saved = dao,
-        settings = settingDao,
-        wall = WallClock { 1_000 },
-        random = RandomBytes { size -> ByteArray(size) { (++next).toByte() } },
-        files = files,
-    )
+    private val saved =
+        DefaultSavedMessagesRepository(
+            saved = dao,
+            settings = settingDao,
+            wall = WallClock { 1_000 },
+            random = RandomBytes { size -> ByteArray(size) { (++next).toByte() } },
+            files = files,
+        )
 
     /** Any call to messaging, the other DAOs or the settings fails the test. */
-    private val chats = DefaultChatRepository(
-        chats = forbidden(),
-        messages = forbidden(),
-        messaging = forbidden<Messaging>(),
-        settings = forbidden<SettingsRepository>(),
-        saved = saved,
-        live = NoLiveChat,
-        groups = NoGroups,
-        vault = NoVault,
-        dispatchers = AppDispatchers(),
-        wall = WallClock { 0 },
-    )
+    private val chats =
+        DefaultChatRepository(
+            chats = forbidden(),
+            messages = forbidden(),
+            messaging = forbidden<Messaging>(),
+            settings = forbidden<SettingsRepository>(),
+            saved = saved,
+            live = NoLiveChat,
+            groups = NoGroups,
+            vault = NoVault,
+            dispatchers = AppDispatchers(),
+            wall = WallClock { 0 },
+        )
 
-    private val history = DefaultChatHistoryRepository(
-        dao = forbidden(),
-        messages = forbidden(),
-        messaging = forbidden<Messaging>(),
-        settings = forbidden<SettingsRepository>(),
-        saved = saved,
-        live = NoLiveChat,
-        groups = NoGroups,
-        space = space(),
-        dispatchers = AppDispatchers(),
-        wall = WallClock { 1_000 },
-    )
+    private val history =
+        DefaultChatHistoryRepository(
+            dao = forbidden(),
+            messages = forbidden(),
+            messaging = forbidden<Messaging>(),
+            settings = forbidden<SettingsRepository>(),
+            saved = saved,
+            live = NoLiveChat,
+            groups = NoGroups,
+            space = space(),
+            dispatchers = AppDispatchers(),
+            wall = WallClock { 1_000 },
+        )
 
     @Test
     fun aNoteIsStoredAndNeverSent() = runTest {
@@ -195,7 +203,10 @@ class SavedMessagesRepositoryTest {
         val before = history.messagesOf(id)
 
         for (row in before) assertEquals(EditResult.NotAllowed, chats.editText(id, row.key, "new"))
-        for (gone in listOf(MessageKey("7f".repeat(16)), MessageKey("no id"))) assertEquals(EditResult.Gone, chats.editText(id, gone, "new"))
+        for (gone in listOf(MessageKey("7f".repeat(16)), MessageKey("no id"))) assertEquals(
+            EditResult.Gone,
+            chats.editText(id, gone, "new"),
+        )
 
         assertEquals(before, history.messagesOf(id))
     }
@@ -221,7 +232,10 @@ class SavedMessagesRepositoryTest {
         assertEquals(emptyList(), database.outboxQueries.openEntries().executeAsList())
 
         chats.deleteMessages(id, listOf(one), forEveryone = false)
-        assertEquals(emptyList(), database.reactionQueries.reactionsOf(one.value.hexToBytes(), ByteArray(0)).executeAsList())
+        assertEquals(
+            emptyList(),
+            database.reactionQueries.reactionsOf(one.value.hexToBytes(), ByteArray(0)).executeAsList(),
+        )
     }
 
     @Test
@@ -252,7 +266,11 @@ class SavedMessagesRepositoryTest {
 
     @Test
     fun aTextThatCannotBeStoredDoesNotStopTheOthers() = runTest {
-        assertFalse(saved.save(listOf(SavedItem("one", from = null), SavedItem("  ", from = "3F2A"), SavedItem("two", from = null))))
+        assertFalse(
+            saved.save(
+                listOf(SavedItem("one", from = null), SavedItem("  ", from = "3F2A"), SavedItem("two", from = null)),
+            ),
+        )
         assertFalse(saved.save(listOf(SavedItem(" ", from = null))))
 
         assertEquals(listOf("one", "two"), history.messagesOf(saved.chat()).map { it.text })
@@ -264,7 +282,10 @@ class SavedMessagesRepositoryTest {
         val key = history.messagesOf(saved.chat()).single().key
 
         val gone = MessageKey("7f".repeat(16))
-        assertEquals(DeleteMessagesResult.Committed(1), chats.deleteMessages(saved.chat(), listOf(key, gone, key), forEveryone = true))
+        assertEquals(
+            DeleteMessagesResult.Committed(1),
+            chats.deleteMessages(saved.chat(), listOf(key, gone, key), forEveryone = true),
+        )
         assertTrue(history.messagesOf(saved.chat()).isEmpty())
     }
 
@@ -277,13 +298,23 @@ class SavedMessagesRepositoryTest {
         chats.sendText(id, "buy bread", replyTo = null)
         val text = history.messagesOf(id).single().key
 
-        assertEquals(SendResult.Committed, chats.sendVoice(id, EncodedVoice(frames, durationMs = 1_200, waveform = listOf(0, 128, 255)), replyTo = text))
+        assertEquals(
+            SendResult.Committed,
+            chats.sendVoice(
+                id,
+                EncodedVoice(frames, durationMs = 1_200, waveform = listOf(0, 128, 255)),
+                replyTo = text,
+            ),
+        )
 
         val note = history.messagesOf(id).last()
         assertEquals("", note.text)
         assertTrue(note.mine)
         assertNull(note.status, "no ticks: it is saved")
-        assertEquals(MessageVoice(1_200.milliseconds, listOf(0, 128, 255), VoiceState.Complete, partsHere = 1, parts = 1), note.voice)
+        assertEquals(
+            MessageVoice(1_200.milliseconds, listOf(0, 128, 255), VoiceState.Complete, partsHere = 1, parts = 1),
+            note.voice,
+        )
         assertEquals(QuotedMessage(text, "buy bread", mine = true), note.replyTo)
         assertEquals(frames.toList(), chats.voiceContent(id, note.key)?.toList())
         assertNull(chats.voiceContent(id, text), "a text has no voice")
@@ -295,17 +326,18 @@ class SavedMessagesRepositoryTest {
     @Test
     fun aVoiceNoteThatCannotBeIsRefusedAndNothingIsStored() = runTest {
         val id = saved.chat()
-        val bad = listOf(
-            EncodedVoice(ByteArray(0), 1_000, listOf(1)),
-            EncodedVoice(byteArrayOf(3, 1, 2), 1_000, listOf(1)) /* the last frame is cut */,
-            EncodedVoice(byteArrayOf(0), 1_000, listOf(1)) /* an empty frame */,
-            EncodedVoice(frames, 0, listOf(1)),
-            EncodedVoice(frames, 60_001, listOf(1)),
-            EncodedVoice(frames, 1_000, emptyList()),
-            EncodedVoice(frames, 1_000, List(65) { 1 }),
-            EncodedVoice(frames, 1_000, listOf(256)),
-            EncodedVoice(ByteArray(93 * 1024 + 2) { if (it % 2 == 0) 1 else 0 }, 60_000, listOf(1)) /* too big */,
-        )
+        val bad =
+            listOf(
+                EncodedVoice(ByteArray(0), 1_000, listOf(1)),
+                EncodedVoice(byteArrayOf(3, 1, 2), 1_000, listOf(1)) /* the last frame is cut */,
+                EncodedVoice(byteArrayOf(0), 1_000, listOf(1)) /* an empty frame */,
+                EncodedVoice(frames, 0, listOf(1)),
+                EncodedVoice(frames, 60_001, listOf(1)),
+                EncodedVoice(frames, 1_000, emptyList()),
+                EncodedVoice(frames, 1_000, List(65) { 1 }),
+                EncodedVoice(frames, 1_000, listOf(256)),
+                EncodedVoice(ByteArray(93 * 1024 + 2) { if (it % 2 == 0) 1 else 0 }, 60_000, listOf(1)), /* too big */
+            )
         for (voice in bad) assertEquals(SendResult.Invalid, chats.sendVoice(id, voice))
         assertTrue(history.messagesOf(id).isEmpty())
 
@@ -328,12 +360,14 @@ class SavedMessagesRepositoryTest {
     }
 
     /** 24 x 16, written by libjpeg. */
-    private val jpeg = Base64.decode(
-        "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABALDA4MChAODQ4SERATGCgaGBYWGDEjJR0oOjM9PDkzODdASFxOQERXRTc4UG1RV19iZ2hnPk1xeXBkeFxlZ2P/" +
-        "wAALCAAQABgBAREA/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEI" +
-        "I0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ip" +
-        "qrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/9oACAEBAAA/AOUhsfar0Nh7Vdh072q1BY+1aMFh04q8loE425PpX//Z",
-    )
+    private val jpeg =
+        Base64.decode(
+            "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABALDA4MChAODQ4SERATGCgaGBYWGDEjJR0oOjM9PDkzODdASFxOQERXRTc4UG1RV19iZ2hnPk1xeXBkeFxlZ2P/" +
+                "wAALCAAQABgBAREA/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEI" +
+                "I0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ip" +
+                "qrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/9oACAEBAAA/AOUhsfar0Nh7Vdh072q1BY+1aMFh04q8loE425PpX//Z",
+        )
+
     private fun photo(jpeg: ByteArray = this.jpeg, width: Int = 24) = Photo(jpeg, width, 16, "LEHV6nWB2yk8")
 
     @Test
@@ -348,7 +382,10 @@ class SavedMessagesRepositoryTest {
         assertEquals(listOf("the sea", ""), listOf(first.text, second.text))
         assertEquals(text to null, first.replyTo?.key to second.replyTo?.key)
         val shown = assertNotNull(first.photo)
-        assertEquals(MessagePhoto(24, 16, "LEHV6nWB2yk8", PhotoState.Complete, 1, 1, PhotoAlbum(shown.album!!.id, 0, 2)), shown)
+        assertEquals(
+            MessagePhoto(24, 16, "LEHV6nWB2yk8", PhotoState.Complete, 1, 1, PhotoAlbum(shown.album!!.id, 0, 2)),
+            shown,
+        )
         assertEquals(PhotoAlbum(shown.album!!.id, 1, 2), second.photo?.album)
         assertEquals(jpeg.toList(), chats.photoContent(id, second.key)?.toList())
         assertNull(chats.photoContent(id, text), "a text has none")
@@ -356,7 +393,11 @@ class SavedMessagesRepositoryTest {
         assertEquals(emptyList(), database.outboxQueries.openEntries().executeAsList())
 
         chats.sendText(id, "look", replyTo = first.key)
-        assertEquals("look" to false, saved.summary.first().let { it.lastText to it.lastPhoto }, "the newest is a text again")
+        assertEquals(
+            "look" to false,
+            saved.summary.first().let { it.lastText to it.lastPhoto },
+            "the newest is a text again",
+        )
         assertEquals("the sea" to true, history.messagesOf(id).last().replyTo?.let { it.text to it.photo })
         chats.deleteMessages(id, listOf(second.key), forEveryone = false)
         assertNull(chats.photoContent(id, second.key))
@@ -366,9 +407,13 @@ class SavedMessagesRepositoryTest {
     fun aPhotoThatIsNotCleanIsRefusedAndNothingIsStored() = runTest {
         val id = saved.chat()
         val comment = jpeg.copyOf(2) + byteArrayOf(-1, 0xFE.toByte(), 0, 4, 65, 65) + jpeg.copyOfRange(2, jpeg.size)
-        val bad = mapOf(
-            "none" to emptyList(), "eleven" to List(11) { photo() }, "a comment" to listOf(photo(), photo(comment)), "another size" to listOf(photo(width = 25)),
-        )
+        val bad =
+            mapOf(
+                "none" to emptyList(),
+                "eleven" to List(11) { photo() },
+                "a comment" to listOf(photo(), photo(comment)),
+                "another size" to listOf(photo(width = 25)),
+            )
         for ((what, photos) in bad) assertEquals(SendResult.Invalid, chats.sendPhotos(id, photos), what)
         assertEquals(SendResult.Invalid, chats.sendPhotos(id, listOf(photo()), "a".repeat(1_025)))
         assertTrue(history.messagesOf(id).isEmpty())

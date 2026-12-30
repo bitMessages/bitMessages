@@ -16,23 +16,25 @@ import kotlinx.coroutines.withTimeoutOrNull
 /** What of a [PowerProfile] the platform scan takes; only a change of these restarts it. */
 internal data class ScanSettings(val platformFilter: Boolean, val power: RadioPower)
 
-internal val PowerProfile.scanSettings get() = ScanSettings(platformScanFilter, scanPower)
+internal val PowerProfile.scanSettings
+    get() = ScanSettings(platformScanFilter, scanPower)
 
 /**
- * The only place that starts and stops the platform scan, so both happen in the order they were asked for and
- * every start counts against one limit.
+ * The only place that starts and stops the platform scan, so both happen in the order they were asked for and every
+ * start counts against one limit.
  *
  * Android silently ignores the 6th scan start of an app in 30 s: the scan then finds nothing. We start at most
- * [MAX_STARTS] times in any [windowMs]; a start over the limit waits, it is not lost. The newest request wins:
- * requests that come while a start waits add no second start, and [stop] cancels it.
+ * [MAX_STARTS] times in any [windowMs]; a start over the limit waits, it is not lost. The newest request wins: requests
+ * that come while a start waits add no second start, and [stop] cancels it.
  *
- * The last of these starts is only for a filtered scan. Android suspends an unfiltered one when the screen goes off, and
- * then the CPU may sleep through the wait: so whenever an unfiltered scan runs, the change to the filtered one need not wait.
+ * The last of these starts is only for a filtered scan. Android suspends an unfiltered one when the screen goes off,
+ * and then the CPU may sleep through the wait: so whenever an unfiltered scan runs, the change to the filtered one need
+ * not wait.
  *
- * A running scan is refreshed every [refreshMs], because Android makes an unfiltered scan "opportunistic"
- * after 30 min: it then sees nothing unless another app scans (device run 2026-12-01: no reconnect for 400 s).
- * Null: no refresh. iOS has no such rule, and its refresh would stop the scan [SETTLE_MS] before it starts it again:
- * an app suspended in between has no scan and nothing that wakes it (ADR-041).
+ * A running scan is refreshed every [refreshMs], because Android makes an unfiltered scan "opportunistic" after 30 min:
+ * it then sees nothing unless another app scans (device run 2026-12-01: no reconnect for 400 s). Null: no refresh. iOS
+ * has no such rule, and its refresh would stop the scan [SETTLE_MS] before it starts it again: an app suspended in
+ * between has no scan and nothing that wakes it (ADR-041).
  *
  * The scan follows [profile]: other [ScanSettings] restart it, under the same limit. A change that is taken back while
  * its restart waits needs none.
@@ -82,12 +84,13 @@ internal class ScanLoop(
                 continue
             }
             if (request == served && wanted == running) {
-                val unchanged = if (refreshMs == null) {
-                    awaitChange(request, wanted)
-                    false
-                } else {
-                    withTimeoutOrNull(refreshMs) { awaitChange(request, wanted) } == null
-                }
+                val unchanged =
+                    if (refreshMs == null) {
+                        awaitChange(request, wanted)
+                        false
+                    } else {
+                        withTimeoutOrNull(refreshMs) { awaitChange(request, wanted) } == null
+                    }
                 if (unchanged) {
                     // The unfiltered scan keeps the gap it always had. A filtered one runs with the screen off, where
                     // the CPU may sleep inside the gap and leave no scan: the start below swaps it at once.

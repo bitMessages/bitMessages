@@ -29,7 +29,8 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The author's menu (Live-states "Tap nickname"): a 232 dp dropdown at the name above the bubble (put it in the name's
- * Box), titled with the name for screen readers. View profile (person), Message privately (lock) and "Block Alex" (block).
+ * Box), titled with the name for screen readers. View profile (person), Message privately (lock) and "Block Alex"
+ * (block).
  */
 @Composable
 internal fun AuthorMenu(component: AuthorMenuComponent) {
@@ -45,28 +46,52 @@ internal fun AuthorMenu(component: AuthorMenuComponent) {
         shadowElevation = AppTokens.Elevation.level2,
     ) {
         DropdownMenuItem(
-            text = { Text(stringResource(Res.string.chatsheet_menu_view_profile), style = MaterialTheme.typography.bodyLarge) },
+            text = {
+                Text(stringResource(Res.string.chatsheet_menu_view_profile), style = MaterialTheme.typography.bodyLarge)
+            },
             onClick = component::onViewProfileClicked,
             leadingIcon = {
-                Icon(painterResource(Res.drawable.ic_person), contentDescription = null, modifier = Modifier.size(AppTokens.Size.icon))
+                Icon(
+                    painterResource(Res.drawable.ic_person),
+                    contentDescription = null,
+                    modifier = Modifier.size(AppTokens.Size.icon),
+                )
             },
             colors = MenuDefaults.itemColors(textColor = colors.onSurface, leadingIconColor = colors.onSurfaceVariant),
             contentPadding = PaddingValues(horizontal = 12.dp),
         )
         DropdownMenuItem(
-            text = { Text(stringResource(Res.string.live_action_message_privately), style = MaterialTheme.typography.bodyLarge) },
+            text = {
+                Text(
+                    stringResource(Res.string.live_action_message_privately),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+            },
             onClick = component::onMessagePrivatelyClicked,
             leadingIcon = {
-                Icon(painterResource(Res.drawable.ic_lock), contentDescription = null, modifier = Modifier.size(AppTokens.Size.icon))
+                Icon(
+                    painterResource(Res.drawable.ic_lock),
+                    contentDescription = null,
+                    modifier = Modifier.size(AppTokens.Size.icon),
+                )
             },
             colors = MenuDefaults.itemColors(textColor = colors.onSurface, leadingIconColor = colors.onSurfaceVariant),
             contentPadding = PaddingValues(horizontal = 12.dp),
         )
         DropdownMenuItem(
-            text = { Text(stringResource(Res.string.profile_block, peerNameText(model.name)), style = MaterialTheme.typography.bodyLarge) },
+            text = {
+                Text(
+                    stringResource(Res.string.profile_block, peerNameText(model.name)),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+            },
             onClick = component::onBlockClicked,
             leadingIcon = {
-                Icon(painterResource(Res.drawable.ic_block), contentDescription = null, modifier = Modifier.size(AppTokens.Size.icon))
+                Icon(
+                    painterResource(Res.drawable.ic_block),
+                    contentDescription = null,
+                    modifier = Modifier.size(AppTokens.Size.icon),
+                )
             },
             colors = MenuDefaults.itemColors(textColor = colors.onSurface, leadingIconColor = colors.onSurfaceVariant),
             contentPadding = PaddingValues(horizontal = 12.dp),

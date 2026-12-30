@@ -9,23 +9,31 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 
 /**
- * The phases of a recovery, for the device tests and the simulations (no identifiers, architecture §9.2):
- * a link drop detected, a link Ready again, a Noise session Established or gone, the first resend of a message,
- * and the steps of every link that comes up (from `LinkManager.linkUps`, with the role and the local link id).
- * Bounded; times are the monotonic clock in ms.
+ * The phases of a recovery, for the device tests and the simulations (no identifiers, architecture §9.2): a link drop
+ * detected, a link Ready again, a Noise session Established or gone, the first resend of a message, and the steps of
+ * every link that comes up (from `LinkManager.linkUps`, with the role and the local link id). Bounded; times are the
+ * monotonic clock in ms.
  *
  * Kept in time order: a link step comes with its own time, and AdvertisementSeen is published only with the
- * ConnectStarted it led to, after entries that happened later. An entry goes in after every entry with the same
- * or an earlier time, so entries of one time keep the order in which they were recorded.
+ * ConnectStarted it led to, after entries that happened later. An entry goes in after every entry with the same or an
+ * earlier time, so entries of one time keep the order in which they were recorded.
  */
 class Timeline(private val clock: MonotonicClock, private val capacity: Int = 300) {
     /**
-     * [Mark]: a device-test disruption starts now (debug tools). [AdvertisementSeen], [ConnectStarted],
-     * [GattReady] and [LinkReady] are the `LinkUpPhase`s of one link ([LinkReady]: LINK_HELLO exchanged).
+     * [Mark]: a device-test disruption starts now (debug tools). [AdvertisementSeen], [ConnectStarted], [GattReady] and
+     * [LinkReady] are the `LinkUpPhase`s of one link ([LinkReady]: LINK_HELLO exchanged).
      */
     enum class Phase {
-        Mark, LinkDown, LinkUp, SessionDown, SessionUp, Resend,
-        AdvertisementSeen, ConnectStarted, GattReady, LinkReady,
+        Mark,
+        LinkDown,
+        LinkUp,
+        SessionDown,
+        SessionUp,
+        Resend,
+        AdvertisementSeen,
+        ConnectStarted,
+        GattReady,
+        LinkReady,
     }
 
     /**
@@ -54,10 +62,11 @@ class Timeline(private val clock: MonotonicClock, private val capacity: Int = 30
         }
     }
 
-    private fun LinkUpPhase.toPhase() = when (this) {
-        LinkUpPhase.AdvertisementSeen -> Phase.AdvertisementSeen
-        LinkUpPhase.ConnectStarted -> Phase.ConnectStarted
-        LinkUpPhase.GattReady -> Phase.GattReady
-        LinkUpPhase.Ready -> Phase.LinkReady
-    }
+    private fun LinkUpPhase.toPhase() =
+        when (this) {
+            LinkUpPhase.AdvertisementSeen -> Phase.AdvertisementSeen
+            LinkUpPhase.ConnectStarted -> Phase.ConnectStarted
+            LinkUpPhase.GattReady -> Phase.GattReady
+            LinkUpPhase.Ready -> Phase.LinkReady
+        }
 }

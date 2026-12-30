@@ -37,15 +37,16 @@ internal class DefaultChatBackgroundsComponent(
     override val model: Value<ChatBackgroundsComponent.Model> =
         store.asValue().map { ChatBackgroundsComponent.Model(current = it.current) }
 
-    override val notSaved: Flow<Unit> = store.labels.filterIsInstance<ChatBackgroundsStore.Label.NotSaved>().map { }
+    override val notSaved: Flow<Unit> = store.labels.filterIsInstance<ChatBackgroundsStore.Label.NotSaved>().map {}
 
-    override val previewSlot: Value<ChildSlot<*, BackgroundPreviewComponent>> = childSlot(
-        source = previewNavigation,
-        serializer = PreviewConfig.serializer(),
-        key = "preview",
-        handleBackButton = true,
-        childFactory = { config, _ -> Preview(config.background) },
-    )
+    override val previewSlot: Value<ChildSlot<*, BackgroundPreviewComponent>> =
+        childSlot(
+            source = previewNavigation,
+            serializer = PreviewConfig.serializer(),
+            key = "preview",
+            handleBackButton = true,
+            childFactory = { config, _ -> Preview(config.background) },
+        )
 
     init {
         // The gallery stays when the background was not stored: "Not saved" shows here.
@@ -54,8 +55,7 @@ internal class DefaultChatBackgroundsComponent(
         }
     }
 
-    override fun onBackgroundClicked(background: ChatBackground) =
-        previewNavigation.activate(PreviewConfig(background))
+    override fun onBackgroundClicked(background: ChatBackground) = previewNavigation.activate(PreviewConfig(background))
 
     override fun onPreviewDismissed() = previewNavigation.dismiss()
 
@@ -70,8 +70,7 @@ internal class DefaultChatBackgroundsComponent(
         override fun onCancelClicked() = previewNavigation.dismiss()
     }
 
-    @Serializable
-    private data class PreviewConfig(val background: ChatBackground)
+    @Serializable private data class PreviewConfig(val background: ChatBackground)
 }
 
 @Inject

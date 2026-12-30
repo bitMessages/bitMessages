@@ -5,11 +5,11 @@ import com.yet1other.bit.common.state.MonotonicClock
 import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.database.AppDatabase
+import com.yet1other.bit.database.chat.ProvenPeer
 import com.yet1other.bit.database.di.DatabaseDaos
 import com.yet1other.bit.database.driver.DriverResult
 import com.yet1other.bit.database.message.MessageStatus
 import com.yet1other.bit.database.message.NewOutgoing
-import com.yet1other.bit.database.chat.ProvenPeer
 import com.yet1other.bit.mesh.DefaultMeshRouter
 import com.yet1other.bit.mesh.MeshCounters
 import com.yet1other.bit.mesh.Reachability
@@ -25,11 +25,19 @@ import com.yet1other.bit.testing.inMemoryDatabaseDriverFactory
 import com.yet1other.bit.transport.LinkId
 import com.yet1other.bit.transport.PeerId
 import com.yet1other.bit.transport.link.LinkManagerState
+import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
@@ -39,29 +47,33 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlin.random.Random
-import kotlin.test.Test
-import kotlin.test.assertContentEquals
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
-import kotlinx.coroutines.flow.MutableStateFlow
 
 /** [LiveFeed] and [KnownPeers] over the real router, the real signatures and fake links. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class LiveFeedTest {
     private val own = seededKeys(1)
 
-    private inner class Phone(val test: TestScope, known: KnownPeers? = null, seen: BroadcastSeenSet = BroadcastSeenSet()) {
+    private inner class Phone(
+        val test: TestScope,
+        known: KnownPeers? = null,
+        seen: BroadcastSeenSet = BroadcastSeenSet(),
+    ) {
         private val dispatcher = StandardTestDispatcher(test.testScheduler)
         private val random = Random(1)
         val links = FakeLinks(PeerId.of(own.peerId))
-        val router = DefaultMeshRouter(
-            links.state.value.self, links, CoroutineScope(test.backgroundScope.coroutineContext + dispatcher),
-            MonotonicClock { test.testScheduler.currentTime }, WallClock { test.wall() }, RandomBytes { random.nextBytes(it) },
-            IdentityPacketSigner(own), IdentityPacketVerifier, PinningAnnounceGate { known?.contains(it) == true }, seen,
-        )
+        val router =
+            DefaultMeshRouter(
+                links.state.value.self,
+                links,
+                CoroutineScope(test.backgroundScope.coroutineContext + dispatcher),
+                MonotonicClock { test.testScheduler.currentTime },
+                WallClock { test.wall() },
+                RandomBytes { random.nextBytes(it) },
+                IdentityPacketSigner(own),
+                IdentityPacketVerifier,
+                PinningAnnounceGate { known?.contains(it) == true },
+                seen,
+            )
         val feed = LiveFeed()
         val events = mutableListOf<LiveStreamEvent>()
         val reach = MutableStateFlow(emptyMap<PeerId, Reachability>())
@@ -69,7 +81,12 @@ class LiveFeedTest {
         fun start() = feed.start(test.backgroundScope, dispatcher, router, links.links, links.state, reach)
 
         fun collect(each: suspend (LiveStreamEvent) -> Unit = {}) {
-            test.backgroundScope.launch(dispatcher, CoroutineStart.UNDISPATCHED) { feed.events.collect { each(it); events += it } }
+            test.backgroundScope.launch(dispatcher, CoroutineStart.UNDISPATCHED) {
+                feed.events.collect {
+                    each(it)
+                    events += it
+                }
+            }
         }
 
         fun started() = apply {
@@ -88,8 +105,11 @@ class LiveFeedTest {
     }
 
     private fun TestScope.wall() = 1_800_000_000_000L + testScheduler.currentTime
+
     private fun TestScope.remote(seed: Int) = Remote(seed) { wall() }
-    private fun live(n: Int, text: String, replyTo: ByteArray? = null) = LiveMessage(ByteArray(16) { n.toByte() }, text, replyTo)
+
+    private fun live(n: Int, text: String, replyTo: ByteArray? = null) =
+        LiveMessage(ByteArray(16) { n.toByte() }, text, replyTo)
 
     @Test
     fun startReturnsSubscribedToTheSource() = runTest {
@@ -164,7 +184,9 @@ class LiveFeedTest {
         assertEquals(0, phone.feed.around.value.overOthers, "no mesh")
     }
 
-    /** Every value there is, from the start with Bluetooth off to a stop: on never stands beside who was there before. */
+    /**
+     * Every value there is, from the start with Bluetooth off to a stop: on never stands beside who was there before.
+     */
     @Test
     fun nobodyOfBeforeIsCountedOnceBluetoothWasOff() = runTest {
         val phone = Phone(this)
@@ -188,7 +210,8 @@ class LiveFeedTest {
         }
         comes(1, alex)
         comes(2, nino)
-        phone.reach.value = mapOf(alex.peer to Reachability.Nearby, nino.peer to Reachability.Nearby, far to Reachability.ViaHops(1))
+        phone.reach.value =
+            mapOf(alex.peer to Reachability.Nearby, nino.peer to Reachability.Nearby, far to Reachability.ViaHops(1))
         runCurrent()
         assertEquals(LiveAround(2, 1, true), seen.last())
 
@@ -199,7 +222,10 @@ class LiveFeedTest {
             if (seenByUs) runCurrent()
             phone.links.bluetooth(on = true)
             runCurrent()
-            assertEquals(listOf(LiveAround(0, 0, false), LiveAround(0, 0, true)).filter { seenByUs || it.bluetoothOn == true }, seen)
+            assertEquals(
+                listOf(LiveAround(0, 0, false), LiveAround(0, 0, true)).filter { seenByUs || it.bluetoothOn == true },
+                seen,
+            )
             assertEquals("area 2", phone.shown().last { it.startsWith("area") }, "the chat keeps them for its 10 s")
 
             phone.links.ready(id, alex.peer)
@@ -367,8 +393,10 @@ class LiveFeedTest {
         hung.complete(Unit)
         runCurrent()
         assertEquals(
-            listOf("area 1", "joined Flood") + (1..32).map { "Flood: f$it" } +
-                listOf("area 2", "joined Kim") + (1..10).map { "Kim: k$it" },
+            listOf("area 1", "joined Flood") +
+                (1..32).map { "Flood: f$it" } +
+                listOf("area 2", "joined Kim") +
+                (1..10).map { "Kim: k$it" },
             phone.shown(),
         )
     }
@@ -387,7 +415,9 @@ class LiveFeedTest {
         val packet = phone.links.sent.last().second
         assertTrue(
             IdentityPacketVerifier.verify(
-                own.signing.publicKey, PacketCodec.signedBytes(packet), packet.signature!!,
+                own.signing.publicKey,
+                PacketCodec.signedBytes(packet),
+                packet.signature!!,
             ),
         )
         assertContentEquals(LiveMessage(ByteArray(16) { 5 }, "hi", ByteArray(16) { 6 }).encode(), packet.payload)
@@ -404,16 +434,27 @@ class LiveFeedTest {
     private suspend fun TestScope.replayAfterFlood(known: Boolean, verified: Boolean = false): MeshCounters {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val database = AppDatabase((inMemoryDatabaseDriverFactory().create() as DriverResult.Ok).driver)
-        val daos = DatabaseDaos.create(database, AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher))
+        val daos =
+            DatabaseDaos.create(
+                database,
+                AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher),
+            )
         val late = remote(500)
         val id = late.keys.peerId
         val chat = daos.chats.ensurePrivateChat(id, 0)
         if (known) daos.messages.insertOutgoing(NewOutgoing(ByteArray(16), chat, id, "hi", 0, 1, MessageStatus.QUEUED))
         if (verified) {
-            daos.chats.recordPeer(ProvenPeer(id, late.keys.fingerprint, late.keys.noiseStatic.publicKey, late.keys.signing.publicKey), 0)
+            daos.chats.recordPeer(
+                ProvenPeer(id, late.keys.fingerprint, late.keys.noiseStatic.publicKey, late.keys.signing.publicKey),
+                0,
+            )
             check(daos.verified.verify(id, late.keys.fingerprint, 0))
         }
-        val peers = KnownPeers(daos.chats).also { known -> known.load(); known.setVerified(daos.verified.ids().mapTo(HashSet()) { PeerId.of(it) }) }
+        val peers =
+            KnownPeers(daos.chats).also { known ->
+                known.load()
+                known.setVerified(daos.verified.ids().mapTo(HashSet()) { PeerId.of(it) })
+            }
         val phone = Phone(this, peers, BroadcastSeenSet(capacity = 8, perSender = 4)).started()
         val link = phone.links.ready(1, PeerId(99))
         for (seed in 100..120) phone.links.deliver(link, remote(seed).announce("x"))

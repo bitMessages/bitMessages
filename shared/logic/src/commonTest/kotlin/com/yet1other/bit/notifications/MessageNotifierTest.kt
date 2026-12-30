@@ -17,6 +17,15 @@ import com.yet1other.bit.domain.peer.Peer
 import com.yet1other.bit.domain.peer.PeerId
 import com.yet1other.bit.domain.wipe.WipeState
 import com.yet1other.bit.domain.wipe.WipeStep
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -28,15 +37,6 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.seconds
-import kotlin.time.Instant
 
 private val SAM = ChatId(1)
 private val ALEX = ChatId(2)
@@ -44,34 +44,50 @@ private val AT = Instant.fromEpochSeconds(1_000)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MessageNotifierTest {
-    private val inputs = MutableStateFlow(
-        MessageNotifier.Inputs(chats = emptyList(), messagesOn = true, textOnLockScreen = false, inFront = false, locked = false),
-    )
+    private val inputs =
+        MutableStateFlow(
+            MessageNotifier.Inputs(
+                chats = emptyList(),
+                messagesOn = true,
+                textOnLockScreen = false,
+                inFront = false,
+                locked = false,
+            ),
+        )
     private val wipe = MutableStateFlow<WipeState>(WipeState.Idle)
     private val presenter = FakePresenter()
     private var label = CompletableDeferred("New message")
 
     private lateinit var notifier: MessageNotifier
-    private val texts = object : NotificationTexts {
-        override suspend fun hidden() = HiddenLabels(message = label.await(), invitation = "Invitation to a group")
-        override suspend fun voiceMessage(length: String) = "Voice message, $length"
-        override suspend fun needsUpdate() = "Update bitMessages to open this"
-        override suspend fun photoMessage(caption: String) = "Photo:$caption"
-        override suspend fun fileMessage(name: String, caption: String) = "$name:$caption"
-        override suspend fun invitation(by: String) = "$by invites you to this group"
-        override suspend fun actions() = ActionLabels("Reply", "Message", "Send", "Mark as read")
-        override suspend fun notSent(kept: Boolean) = if (kept) "Not sent, kept" else "Not sent"
-    }
+    private val texts =
+        object : NotificationTexts {
+            override suspend fun hidden() = HiddenLabels(message = label.await(), invitation = "Invitation to a group")
+
+            override suspend fun voiceMessage(length: String) = "Voice message, $length"
+
+            override suspend fun needsUpdate() = "Update bitMessages to open this"
+
+            override suspend fun photoMessage(caption: String) = "Photo:$caption"
+
+            override suspend fun fileMessage(name: String, caption: String) = "$name:$caption"
+
+            override suspend fun invitation(by: String) = "$by invites you to this group"
+
+            override suspend fun actions() = ActionLabels("Reply", "Message", "Send", "Mark as read")
+
+            override suspend fun notSent(kept: Boolean) = if (kept) "Not sent, kept" else "Not sent"
+        }
 
     private fun TestScope.start(vararg chats: ChatSummary) {
         inputs.update { it.copy(chats = chats.toList()) }
-        notifier = MessageNotifier(
-            inputs = inputs,
-            wipe = wipe,
-            presenter = presenter,
-            texts = texts,
-            scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler) + Job()),
-        )
+        notifier =
+            MessageNotifier(
+                inputs = inputs,
+                wipe = wipe,
+                presenter = presenter,
+                texts = texts,
+                scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler) + Job()),
+            )
         notifier.start()
     }
 
@@ -87,27 +103,40 @@ class MessageNotifierTest {
         file: String? = null,
         peer: Peer? = null,
         key: String = text,
-    ) = ChatSummary(
-        id = id,
-        peerCode = "3F2A",
-        nearby = true,
-        lastMessage = LastMessage(key = MessageKey(key), text = text, mine = mine, status = null, at = AT, voice = voice, needsUpdate = needsUpdate, photo = photo, file = file),
-        lastActivity = AT,
-        muted = muted,
-        unread = unread,
-        peer = peer,
-    )
+    ) =
+        ChatSummary(
+            id = id,
+            peerCode = "3F2A",
+            nearby = true,
+            lastMessage =
+                LastMessage(
+                    key = MessageKey(key),
+                    text = text,
+                    mine = mine,
+                    status = null,
+                    at = AT,
+                    voice = voice,
+                    needsUpdate = needsUpdate,
+                    photo = photo,
+                    file = file,
+                ),
+            lastActivity = AT,
+            muted = muted,
+            unread = unread,
+            peer = peer,
+        )
 
-    private fun peer(nickname: String?, blocked: Boolean = false) = Peer(
-        id = PeerId(0x3F2A_0000_0000_0001),
-        nickname = nickname,
-        avatar = Avatar.Shape(index = 0, color = 0),
-        verified = false,
-        favorite = false,
-        blocked = blocked,
-        lastSeen = null,
-        known = false,
-    )
+    private fun peer(nickname: String?, blocked: Boolean = false) =
+        Peer(
+            id = PeerId(0x3F2A_0000_0000_0001),
+            nickname = nickname,
+            avatar = Avatar.Shape(index = 0, color = 0),
+            verified = false,
+            favorite = false,
+            blocked = blocked,
+            lastSeen = null,
+            known = false,
+        )
 
     private fun group(
         unread: Int,
@@ -115,13 +144,23 @@ class MessageNotifierTest {
         author: Peer? = peer("Sam"),
         mine: Boolean = false,
         text: String? = "hello",
-    ) = chat(unread = unread, text = text.orEmpty(), mine = mine).let { chat ->
-        chat.copy(
-            peerCode = "",
-            lastMessage = chat.lastMessage?.copy(author = author)?.takeIf { text != null },
-            group = GroupSummary("Camp B", members = 3, invited = 0, reachable = 1, membership = membership, avatar = Avatar.Letter(3), inviter = peer("Sam").takeIf { membership == GroupMembership.Invited }),
-        )
-    }
+    ) =
+        chat(unread = unread, text = text.orEmpty(), mine = mine).let { chat ->
+            chat.copy(
+                peerCode = "",
+                lastMessage = chat.lastMessage?.copy(author = author)?.takeIf { text != null },
+                group =
+                    GroupSummary(
+                        "Camp B",
+                        members = 3,
+                        invited = 0,
+                        reachable = 1,
+                        membership = membership,
+                        avatar = Avatar.Letter(3),
+                        inviter = peer("Sam").takeIf { membership == GroupMembership.Invited },
+                    ),
+            )
+        }
 
     private fun inFront(value: Boolean) = inputs.update { it.copy(inFront = value) }
 
@@ -161,7 +200,10 @@ class MessageNotifierTest {
 
         chats(chat(unread = 1, peer = peer("Alex")))
 
-        assertEquals(listOf("3F2A" to true, "\u2068Alex\u2069 #3F2A" to false), presenter.log.map { it.name to it.alert })
+        assertEquals(
+            listOf("3F2A" to true, "\u2068Alex\u2069 #3F2A" to false),
+            presenter.log.map { it.name to it.alert },
+        )
     }
 
     @Test
@@ -374,12 +416,13 @@ class MessageNotifierTest {
 
     @Test
     fun itGoesAwayWhenTheChatIsReadMutedDeletedOrMessagesAreSwitchedOff() = runTest {
-        val reasons = mapOf<String, (MessageNotifier.Inputs) -> MessageNotifier.Inputs>(
-            "read" to { it.copy(chats = listOf(chat())) },
-            "muted" to { it.copy(chats = listOf(chat(unread = 1, muted = true))) },
-            "deleted" to { it.copy(chats = emptyList()) },
-            "switched off" to { it.copy(messagesOn = false) },
-        )
+        val reasons =
+            mapOf<String, (MessageNotifier.Inputs) -> MessageNotifier.Inputs>(
+                "read" to { it.copy(chats = listOf(chat())) },
+                "muted" to { it.copy(chats = listOf(chat(unread = 1, muted = true))) },
+                "deleted" to { it.copy(chats = emptyList()) },
+                "switched off" to { it.copy(messagesOn = false) },
+            )
         val clean = inputs.value.copy(chats = listOf(chat()))
         start(chat())
 
@@ -475,7 +518,10 @@ class MessageNotifierTest {
         assertEquals(listOf<MessageKey?>(null, null), presenter.log.takeLast(2).map { it.answers })
 
         inputs.update { it.copy(textOnLockScreen = true) }
-        assertEquals(listOf<String?>("hello", "\u2068Sam\u2069 #3F2A invites you to this group"), presenter.log.takeLast(2).map { it.text })
+        assertEquals(
+            listOf<String?>("hello", "\u2068Sam\u2069 #3F2A invites you to this group"),
+            presenter.log.takeLast(2).map { it.text },
+        )
         assertEquals(listOf(MessageKey("hello"), null), presenter.log.takeLast(2).map { it.answers })
     }
 
@@ -487,7 +533,10 @@ class MessageNotifierTest {
         val invitation = group(unread = 1, membership = GroupMembership.Invited, text = null)
         chats(invitation.copy(group = invitation.group?.copy(name = "Alex #3F2A")), group(unread = 1).copy(id = ALEX))
         val (invited, message) = presenter.log
-        assertEquals(listOf("\u2068Alex #3F2A\u2069", null, "Invitation to a group"), listOf(invited.name, invited.text, invited.label))
+        assertEquals(
+            listOf("\u2068Alex #3F2A\u2069", null, "Invitation to a group"),
+            listOf(invited.name, invited.text, invited.label),
+        )
         assertEquals("New message", message.label)
     }
 
@@ -496,7 +545,10 @@ class MessageNotifierTest {
         start()
         chats(group(unread = 1, membership = GroupMembership.Invited, text = null))
         val last = presenter.log.last()
-        assertEquals(listOf("\u2068Camp B\u2069", "\u2068Sam\u2069 #3F2A invites you to this group", null, true), listOf(last.name, last.text, last.answers, last.alert))
+        assertEquals(
+            listOf("\u2068Camp B\u2069", "\u2068Sam\u2069 #3F2A invites you to this group", null, true),
+            listOf(last.name, last.text, last.answers, last.alert),
+        )
     }
 
     @Test
@@ -552,10 +604,11 @@ class MessageNotifierTest {
     @Test
     fun whatShowsNoMessageOfThePeerOffersNoActions() = runTest {
         start(chat(), chat(ALEX))
-        val none = listOf(
-            "your own" to chat(unread = 1, text = "mine", mine = true),
-            "cannot be opened" to chat(unread = 2, text = "", needsUpdate = true),
-        )
+        val none =
+            listOf(
+                "your own" to chat(unread = 1, text = "mine", mine = true),
+                "cannot be opened" to chat(unread = 2, text = "", needsUpdate = true),
+            )
         for ((why, chat) in none) {
             chats(chat)
             assertNull(presenter.log.last().answers, why)
@@ -574,7 +627,10 @@ class MessageNotifierTest {
         presenter.onPhone.clear()
 
         notifier.notSent(SAM, kept = true)
-        assertEquals(Triple("one", "Not sent, kept", true), presenter.log.last().let { Triple(it.text, it.notSent, it.alert) })
+        assertEquals(
+            Triple("one", "Not sent, kept", true),
+            presenter.log.last().let { Triple(it.text, it.notSent, it.alert) },
+        )
 
         inputs.update { it.copy(locked = true) }
         assertEquals("Not sent, kept" to false, presenter.log.last().let { it.notSent to it.alert })
@@ -592,7 +648,11 @@ class MessageNotifierTest {
         notifier.notSent(SAM, kept = true)
 
         notifier.drawAgain(SAM)
-        assertEquals("Not sent, kept" to false, presenter.log.last().let { it.notSent to it.alert }, "a Mark as read that was refused")
+        assertEquals(
+            "Not sent, kept" to false,
+            presenter.log.last().let { it.notSent to it.alert },
+            "a Mark as read that was refused",
+        )
 
         inFront(true)
         notifier.notSent(SAM, kept = false)

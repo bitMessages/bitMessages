@@ -13,13 +13,13 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 
 /**
- * The app theme: Material 3 Expressive with the design's tokens (colors, type, shapes) and the expressive
- * motion scheme. With [reduceMotion] (iOS Reduce Motion, Android "Remove animations") the motion scheme is
+ * The app theme: Material 3 Expressive with the design's tokens (colors, type, shapes) and the expressive motion
+ * scheme. With [reduceMotion] (iOS Reduce Motion, Android "Remove animations") the motion scheme is
  * [ReducedMotionScheme]: no movement, short linear fades. shared/ui reads the platform setting with
  * rememberReduceMotion() and passes it here.
  *
- * Colours (C20 Appearance): [palette], or [wallpaperColors] (the Android 12+ dynamic scheme for this brightness)
- * when given; [pureBlack] turns the dark theme's background black and does nothing in the light theme.
+ * Colours (C20 Appearance): [palette], or [wallpaperColors] (the Android 12+ dynamic scheme for this brightness) when
+ * given; [pureBlack] turns the dark theme's background black and does nothing in the light theme.
  */
 @Composable
 fun AppTheme(
@@ -55,8 +55,8 @@ val LocalPureBlack = staticCompositionLocalOf { false }
 val LocalReduceMotion = staticCompositionLocalOf { false }
 
 /**
- * Motion for reduce motion (A11y-motion canvas): spatial motion jumps to the end state, effects are linear
- * fades of 100 to 150 ms that never bounce. M3 components read it through MaterialTheme.motionScheme.
+ * Motion for reduce motion (A11y-motion canvas): spatial motion jumps to the end state, effects are linear fades of 100
+ * to 150 ms that never bounce. M3 components read it through MaterialTheme.motionScheme.
  */
 object ReducedMotionScheme : MotionScheme {
     /** Fast fades (sheets, dialogs, menus). */

@@ -9,8 +9,9 @@ fun interface BackgroundTime {
     fun borrow(onExpired: () -> Unit): Loan?
 
     /**
-     * Covers one piece of work that has to end with [done], as the system asks for an answer. The result ends it: call it when the
-     * work is stored. When the time is over first, [done] runs then, and the work goes on for as long as the system lets it.
+     * Covers one piece of work that has to end with [done], as the system asks for an answer. The result ends it: call
+     * it when the work is stored. When the time is over first, [done] runs then, and the work goes on for as long as
+     * the system lets it.
      */
     fun cover(done: () -> Unit): () -> Unit {
         var over = false

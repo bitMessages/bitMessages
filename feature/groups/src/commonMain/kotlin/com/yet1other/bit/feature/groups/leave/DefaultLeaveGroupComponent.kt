@@ -32,12 +32,13 @@ internal class DefaultLeaveGroupComponent(
         scope.launch {
             groups.group(group).collect {
                 if (it != null) {
-                    state.value = state.value.copy(
-                        name = it.summary.name,
-                        yours = it.yours,
-                        creator = it.members.firstOrNull { member -> member.creator && !member.you }?.peer?.name,
-                        removed = it.summary.membership == GroupMembership.Removed,
-                    )
+                    state.value =
+                        state.value.copy(
+                            name = it.summary.name,
+                            yours = it.yours,
+                            creator = it.members.firstOrNull { member -> member.creator && !member.you }?.peer?.name,
+                            removed = it.summary.membership == GroupMembership.Removed,
+                        )
                 } else {
                     // Gone without this question: without a name nothing is drawn, and nobody could cancel it.
                     onCancelClicked()
@@ -69,6 +70,9 @@ internal class DefaultLeaveGroupComponent(
 
 @Inject
 internal class DefaultLeaveGroupComponentFactory(private val groups: GroupRepository) : LeaveGroupComponent.Factory {
-    override fun invoke(componentContext: ComponentContext, group: ChatId, onOutput: (Output) -> Unit): LeaveGroupComponent =
-        DefaultLeaveGroupComponent(componentContext, groups, group, onOutput)
+    override fun invoke(
+        componentContext: ComponentContext,
+        group: ChatId,
+        onOutput: (Output) -> Unit,
+    ): LeaveGroupComponent = DefaultLeaveGroupComponent(componentContext, groups, group, onOutput)
 }

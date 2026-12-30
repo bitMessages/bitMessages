@@ -8,16 +8,16 @@ import com.yet1other.bit.mesh.wire.Tlv.readAll
 /**
  * The payload of a LIVE_MESSAGE packet (architecture §5.5, ADR-011): public, signed, not encrypted.
  *
- * TLV: 0x81 messageId (16), 0x82 text (1..500 B UTF-8), 0x03 replyTo (16, optional). The text fits one packet
- * (§5.8), so a live message is never fragmented. An empty text is malformed: no sender produces one
- * (`LiveText.normalize`).
+ * TLV: 0x81 messageId (16), 0x82 text (1..500 B UTF-8), 0x03 replyTo (16, optional). The text fits one packet (§5.8),
+ * so a live message is never fragmented. An empty text is malformed: no sender produces one (`LiveText.normalize`).
  */
 class LiveMessage(
     val messageId: ByteArray,
     val text: String,
     val replyTo: ByteArray?,
 ) : SignedBroadcast {
-    override val type: PacketType get() = PacketType.LiveMessage
+    override val type: PacketType
+        get() = PacketType.LiveMessage
 
     init {
         require(messageId.size == ID_SIZE) { "message id is $ID_SIZE bytes" }
@@ -25,14 +25,19 @@ class LiveMessage(
         require(replyTo == null || replyTo.size == ID_SIZE) { "replyTo is $ID_SIZE bytes" }
     }
 
-    override fun encode(): ByteArray = Tlv.Writer().apply {
-        put(MESSAGE_ID, messageId)
-        put(TEXT, text.encodeToByteArray())
-        replyTo?.let { put(REPLY_TO, it) }
-    }.toByteArray()
+    override fun encode(): ByteArray =
+        Tlv.Writer()
+            .apply {
+                put(MESSAGE_ID, messageId)
+                put(TEXT, text.encodeToByteArray())
+                replyTo?.let { put(REPLY_TO, it) }
+            }
+            .toByteArray()
 
     override fun equals(other: Any?): Boolean =
-        other is LiveMessage && messageId.contentEquals(other.messageId) && text == other.text &&
+        other is LiveMessage &&
+            messageId.contentEquals(other.messageId) &&
+            text == other.text &&
             (replyTo?.contentEquals(other.replyTo ?: return false) ?: (other.replyTo == null))
 
     override fun hashCode(): Int = messageId.contentHashCode()
@@ -50,16 +55,17 @@ class LiveMessage(
 
         private val LIMITS = mapOf(MESSAGE_ID to ID_SIZE, TEXT to MAX_TEXT_BYTES, REPLY_TO to ID_SIZE)
 
-        fun decode(bytes: ByteArray): Decoded<LiveMessage> = decodeTotal(bytes) {
-            val tlv = readAll(LIMITS)
-            val id = tlv[MESSAGE_ID] ?: malformed("missing message id")
-            val text = tlv[TEXT] ?: malformed("missing text")
-            if (text.isEmpty()) malformed("empty text")
-            LiveMessage(
-                messageId = id.exactly(ID_SIZE, "message id"),
-                text = utf8(text, "text"),
-                replyTo = tlv[REPLY_TO]?.exactly(ID_SIZE, "replyTo"),
-            )
-        }
+        fun decode(bytes: ByteArray): Decoded<LiveMessage> =
+            decodeTotal(bytes) {
+                val tlv = readAll(LIMITS)
+                val id = tlv[MESSAGE_ID] ?: malformed("missing message id")
+                val text = tlv[TEXT] ?: malformed("missing text")
+                if (text.isEmpty()) malformed("empty text")
+                LiveMessage(
+                    messageId = id.exactly(ID_SIZE, "message id"),
+                    text = utf8(text, "text"),
+                    replyTo = tlv[REPLY_TO]?.exactly(ID_SIZE, "replyTo"),
+                )
+            }
     }
 }

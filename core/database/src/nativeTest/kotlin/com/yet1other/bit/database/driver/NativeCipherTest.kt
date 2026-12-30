@@ -5,6 +5,13 @@ import app.cash.sqldelight.db.SqlDriver
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.failure.databaseCode
 import com.yet1other.bit.database.failure.isDatabaseRefusal
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
+import kotlin.test.assertFails
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.usePinned
@@ -17,13 +24,6 @@ import platform.Foundation.create
 import platform.Foundation.dataWithContentsOfFile
 import platform.Foundation.writeToFile
 import platform.posix.memcpy
-import kotlin.test.AfterTest
-import kotlin.test.Test
-import kotlin.test.assertContentEquals
-import kotlin.test.assertEquals
-import kotlin.test.assertFails
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 
 /** The app's own driver over our SQLCipher: what is on the disk, and who can read it (ADR-006). */
 @OptIn(ExperimentalForeignApi::class)
@@ -79,7 +79,16 @@ class NativeCipherTest {
     @Test
     fun everyConnectionHasTheCipherTheForeignKeysAndTheFullSync() = runTest {
         val driver = nativeDriver(folder, testKey())
-        fun asked() = listOf("cipher_version", "foreign_keys", "journal_mode", "synchronous", "auto_vacuum", "checkpoint_fullfsync").map { driver.one("PRAGMA $it") }
+        fun asked() =
+            listOf(
+                    "cipher_version",
+                    "foreign_keys",
+                    "journal_mode",
+                    "synchronous",
+                    "auto_vacuum",
+                    "checkpoint_fullfsync",
+                )
+                .map { driver.one("PRAGMA $it") }
 
         val reader = asked()
         val writer = AppDatabase(driver).transactionWithResult { asked() }
@@ -91,14 +100,24 @@ class NativeCipherTest {
         }
     }
 
-    /** Nobody asks for it yet. The pragma frees one page a step, so it has to be read to its end; in a transaction it is on the connection that writes. */
+    /**
+     * Nobody asks for it yet. The pragma frees one page a step, so it has to be read to its end; in a transaction it is
+     * on the connection that writes.
+     */
     @Test
     fun theFileGetsSmallerAfterADeleteWhenAsked() = runTest {
         val driver = nativeDriver(folder, testKey())
         val database = AppDatabase(driver)
         driver.put(MARK)
-        for (key in 1..CONTENTS) driver.execute(null, "INSERT INTO setting(key, value) VALUES ('$key', hex(randomblob(50000)))", 0)
-        fun checkpoint() = driver.executeQuery(null, "PRAGMA wal_checkpoint(TRUNCATE)", { QueryResult.Value(it.next().value) }, 0).value
+        for (key in 1..CONTENTS) driver.execute(
+            null,
+            "INSERT INTO setting(key, value) VALUES ('$key', hex(randomblob(50000)))",
+            0,
+        )
+        fun checkpoint() =
+            driver
+                .executeQuery(null, "PRAGMA wal_checkpoint(TRUNCATE)", { QueryResult.Value(it.next().value) }, 0)
+                .value
         checkpoint()
         val full = bytes(path).size
 
@@ -106,7 +125,15 @@ class NativeCipherTest {
         checkpoint()
         assertEquals(full, bytes(path).size, "a delete alone gives nothing back")
         database.transactionWithResult {
-            driver.executeQuery(null, "PRAGMA incremental_vacuum", { while (it.next().value) Unit; QueryResult.Unit }, 0)
+            driver.executeQuery(
+                null,
+                "PRAGMA incremental_vacuum",
+                {
+                    while (it.next().value) Unit
+                    QueryResult.Unit
+                },
+                0,
+            )
         }
         checkpoint()
 
@@ -125,15 +152,19 @@ class NativeCipherTest {
         }
         val before = bytes(path)
 
-        val errors = listOf(
-            assertFails { nativeDriver(folder, testKey(2)).one("SELECT count(*) FROM setting") },
-            assertFails { nativeDriver(folder, testKey(2)).put("another") },
-            assertFails { readSavedToKeep(path, testKey(2)) },
-        )
+        val errors =
+            listOf(
+                assertFails { nativeDriver(folder, testKey(2)).one("SELECT count(*) FROM setting") },
+                assertFails { nativeDriver(folder, testKey(2)).put("another") },
+                assertFails { readSavedToKeep(path, testKey(2)) },
+            )
 
         val wrong = testKey(2).raw().decodeToString().drop(2).dropLast(1)
         for (error in errors) {
-            assertEquals("SQLITE_NOTADB", if (error is SqliteRefused) error.code else (error as Exception).databaseCode())
+            assertEquals(
+                "SQLITE_NOTADB",
+                if (error is SqliteRefused) error.code else (error as Exception).databaseCode(),
+            )
             assertFalse((error as Exception).isDatabaseRefusal(), "a query must not wait for the key to become right")
             assertFalse(wrong in error.stackTraceToString() || hex in error.stackTraceToString(), "no key in an error")
         }
@@ -144,7 +175,10 @@ class NativeCipherTest {
         }
     }
 
-    /** What a phone from before the encryption has. Its key would be taken and the file read as garbage, not as an empty database. */
+    /**
+     * What a phone from before the encryption has. Its key would be taken and the file read as garbage, not as an empty
+     * database.
+     */
     @Test
     fun aDatabaseInTheClearIsNotOpenedAndStaysAsItIs() {
         plaintext(path)
@@ -156,22 +190,31 @@ class NativeCipherTest {
         assertEquals(DatabaseHeader.PLAINTEXT, FileOnDisk(path).header())
     }
 
-    /** What a power loss can leave: part of a page is of another time, so its HMAC is wrong. The launch reads the first page only. */
+    /**
+     * What a power loss can leave: part of a page is of another time, so its HMAC is wrong. The launch reads the first
+     * page only.
+     */
     @Test
     fun aTornPageShowsAtTheLaunchOrAtTheQueryThatReadsItAndTheFileStays() {
         nativeDriver(folder, testKey()).run {
-            for (key in 1..CONTENTS) execute(null, "INSERT INTO setting(key, value) VALUES ('$key', hex(randomblob(5000)))", 0)
+            for (key in 1..CONTENTS) execute(
+                null,
+                "INSERT INTO setting(key, value) VALUES ('$key', hex(randomblob(5000)))",
+                0,
+            )
             close()
         }
         val whole = bytes(path)
-        val answers = (0 until whole.size / PAGE).map { page ->
-            val torn = whole.copyOf().also { it[page * PAGE + PAGE / 2] = (it[page * PAGE + PAGE / 2] + 1).toByte() }
-            write(torn)
-            val version = FileOnDisk(path).version(testKey())
-            val query = if (version == StoredVersion.Unreadable) null else queried()
-            assertContentEquals(torn, bytes(path), "page $page")
-            version to query
-        }
+        val answers =
+            (0 until whole.size / PAGE).map { page ->
+                val torn =
+                    whole.copyOf().also { it[page * PAGE + PAGE / 2] = (it[page * PAGE + PAGE / 2] + 1).toByte() }
+                write(torn)
+                val version = FileOnDisk(path).version(testKey())
+                val query = if (version == StoredVersion.Unreadable) null else queried()
+                assertContentEquals(torn, bytes(path), "page $page")
+                version to query
+            }
 
         assertEquals(StoredVersion.Unreadable, answers.first().first)
         val later = answers.drop(1)
@@ -200,7 +243,10 @@ class NativeCipherTest {
     fun theKeyPrintsNothing() {
         assertEquals("DatabaseKey(***)", testKey().toString())
         assertFails { DatabaseKey(ByteArray(31)) }
-        assertEquals("x'${"0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20"}'", testKey().raw().decodeToString())
+        assertEquals(
+            "x'${"0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20"}'",
+            testKey().raw().decodeToString(),
+        )
         assertFails("plain SQLite answers with nothing") { checkCipher(null) }
         assertFails { checkCipher("") }
     }

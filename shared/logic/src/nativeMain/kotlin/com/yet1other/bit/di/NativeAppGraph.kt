@@ -27,8 +27,8 @@ import platform.Foundation.preferredLanguages
 internal interface NativeAppGraph : AppGraph {
 
     /**
-     * Cleaned once when the graph is made: a draft still there at launch was left by a kill or a crash
-     * mid-recording (ADR-040), so it goes before anything can record.
+     * Cleaned once when the graph is made: a draft still there at launch was left by a kill or a crash mid-recording
+     * (ADR-040), so it goes before anything can record.
      */
     val voiceDrafts: VoiceDrafts
 
@@ -41,23 +41,26 @@ internal interface NativeAppGraph : AppGraph {
         AppVersion(NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String ?: "")
 
     /** Not yet (ADR-059). */
-    @Provides
-    fun backgroundWork(): BackgroundWork = BackgroundWork(chosenByUser = false)
+    @Provides fun backgroundWork(): BackgroundWork = BackgroundWork(chosenByUser = false)
 
     /**
-     * The app's page in Settings, the one [bluetooth] opens, has the language on it when the phone has two preferred languages or more, or one was
-     * chosen for this app already.
+     * The app's page in Settings, the one [bluetooth] opens, has the language on it when the phone has two preferred
+     * languages or more, or one was chosen for this app already.
      */
     @Provides
-    fun appLanguage(bluetooth: BluetoothAccess): AppLanguage = object : AppLanguage {
-        override val isChoosable: Boolean
-            get() = NSLocale.preferredLanguages.size > 1 || chosenHere
-        private val chosenHere: Boolean
-            get() = NSBundle.mainBundle.bundleIdentifier
-                ?.let { NSUserDefaults.standardUserDefaults.persistentDomainForName(it) }
-                ?.containsKey("AppleLanguages") == true
-        override fun open() = bluetooth.openSettings()
-    }
+    fun appLanguage(bluetooth: BluetoothAccess): AppLanguage =
+        object : AppLanguage {
+            override val isChoosable: Boolean
+                get() = NSLocale.preferredLanguages.size > 1 || chosenHere
+
+            private val chosenHere: Boolean
+                get() =
+                    NSBundle.mainBundle.bundleIdentifier
+                        ?.let { NSUserDefaults.standardUserDefaults.persistentDomainForName(it) }
+                        ?.containsKey("AppleLanguages") == true
+
+            override fun open() = bluetooth.openSettings()
+        }
 
     @DependencyGraph.Factory
     fun interface Factory {
@@ -74,9 +77,9 @@ internal interface NativeAppGraph : AppGraph {
 }
 
 /**
- * [radio], [bluetooth] and [notifications] are platform parts (CoreBluetooth and UserNotifications on iOS), [presence] comes from the life cycle of the app. [radio],
- * [database], [secrets] and [wipe] come from [AppRoot]: after an emergency wipe it builds a new graph over the same
- * store, a new radio generation and a new database gate.
+ * [radio], [bluetooth] and [notifications] are platform parts (CoreBluetooth and UserNotifications on iOS), [presence]
+ * comes from the life cycle of the app. [radio], [database], [secrets] and [wipe] come from [AppRoot]: after an
+ * emergency wipe it builds a new graph over the same store, a new radio generation and a new database gate.
  */
 internal fun createNativeAppGraph(
     radio: BleRadio,
@@ -87,7 +90,8 @@ internal fun createNativeAppGraph(
     secrets: SecretStore,
     wipe: WipeService,
 ): AppGraph =
-    createGraphFactory<NativeAppGraph.Factory>().create(radio, bluetooth, notifications, presence, database, secrets, wipe)
+    createGraphFactory<NativeAppGraph.Factory>()
+        .create(radio, bluetooth, notifications, presence, database, secrets, wipe)
         .also {
             it.voiceDrafts.clean()
             it.photoCopies.clean()

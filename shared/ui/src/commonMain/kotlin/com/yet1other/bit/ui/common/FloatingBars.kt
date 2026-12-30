@@ -44,17 +44,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -62,9 +62,9 @@ import com.yet1other.bit.resources.AppTokens
 import com.yet1other.bit.resources.LocalDarkTheme
 
 /**
- * Floating bars (canvas G3): controls float over edge-to-edge content with no bar background. Each piece is
- * opaque surface-container-high (circle buttons are tonal), elevation level 2, and a 1 dp outline-variant
- * border in dark theme. Visual margins and gaps are 8 dp: every control sits in a 48 dp slot.
+ * Floating bars (canvas G3): controls float over edge-to-edge content with no bar background. Each piece is opaque
+ * surface-container-high (circle buttons are tonal), elevation level 2, and a 1 dp outline-variant border in dark
+ * theme. Visual margins and gaps are 8 dp: every control sits in a 48 dp slot.
  */
 internal object FloatingBarDefaults {
     val ShadowElevation: Dp = AppTokens.Elevation.level2
@@ -101,9 +101,9 @@ internal enum class CircleIconButtonStyle {
 }
 
 /**
- * A 40 dp circle icon button in a 48 dp touch slot. [elevated] adds the floating shadow (level 2) and the
- * dark-theme border; turn it off for a circle inside another surface. The press shows a state layer; no
- * shape morph, so reduce motion needs nothing extra.
+ * A 40 dp circle icon button in a 48 dp touch slot. [elevated] adds the floating shadow (level 2) and the dark-theme
+ * border; turn it off for a circle inside another surface. The press shows a state layer; no shape morph, so reduce
+ * motion needs nothing extra.
  */
 @Composable
 internal fun CircleIconButton(
@@ -119,34 +119,38 @@ internal fun CircleIconButton(
     val interactions = interactionSource ?: remember { MutableInteractionSource() }
     val focused by interactions.collectIsFocusedAsState()
     val colors = MaterialTheme.colorScheme
-    val (container, contentColor) = when (style) {
-        CircleIconButtonStyle.Tonal -> colors.secondaryContainer to colors.onSecondaryContainer
-        CircleIconButtonStyle.Surface -> colors.surfaceContainerHigh to colors.onSurfaceVariant
-        CircleIconButtonStyle.Filled -> colors.primary to colors.onPrimary
-    }
+    val (container, contentColor) =
+        when (style) {
+            CircleIconButtonStyle.Tonal -> colors.secondaryContainer to colors.onSecondaryContainer
+            CircleIconButtonStyle.Surface -> colors.surfaceContainerHigh to colors.onSurfaceVariant
+            CircleIconButtonStyle.Filled -> colors.primary to colors.onPrimary
+        }
     val border = if (elevated) FloatingBarDefaults.border() else null
     Box(
-        modifier = modifier
-            .minimumInteractiveComponentSize()
-            .clickable(
-                interactionSource = interactions,
-                indication = null,
-                enabled = enabled,
-                onClickLabel = onClickLabel,
-                role = Role.Button,
-                onClick = onClick,
-            ),
+        modifier =
+            modifier
+                .minimumInteractiveComponentSize()
+                .clickable(
+                    interactionSource = interactions,
+                    indication = null,
+                    enabled = enabled,
+                    onClickLabel = onClickLabel,
+                    role = Role.Button,
+                    onClick = onClick,
+                ),
         contentAlignment = Alignment.Center,
     ) {
         Box(
-            modifier = Modifier
-                .size(AppTokens.Size.floatingControl)
-                .focusRing(focused, CircleShape, colors.primary)
-                .shadow(if (elevated && enabled) FloatingBarDefaults.ShadowElevation else 0.dp, CircleShape)
-                .clip(CircleShape)
-                .background(if (enabled) container else colors.onSurface.copy(alpha = AppTokens.Opacity.disabledContainer))
-                .then(if (border != null) Modifier.border(border, CircleShape) else Modifier)
-                .indication(interactions, ripple()),
+            modifier =
+                Modifier.size(AppTokens.Size.floatingControl)
+                    .focusRing(focused, CircleShape, colors.primary)
+                    .shadow(if (elevated && enabled) FloatingBarDefaults.ShadowElevation else 0.dp, CircleShape)
+                    .clip(CircleShape)
+                    .background(
+                        if (enabled) container else colors.onSurface.copy(alpha = AppTokens.Opacity.disabledContainer),
+                    )
+                    .then(if (border != null) Modifier.border(border, CircleShape) else Modifier)
+                    .indication(interactions, ripple()),
             contentAlignment = Alignment.Center,
         ) {
             val tint = if (enabled) contentColor else colors.onSurface.copy(alpha = AppTokens.Opacity.disabledContent)
@@ -180,9 +184,9 @@ internal fun CircleIconButton(
 }
 
 /**
- * The floating top bar: [navigationIcon] (a back [CircleIconButton]), [title] (usually a
- * [FloatingTitlePill]; it gets the remaining width) and [actions]. No background: content scrolls under it.
- * Pads for the status bar and cutouts ([windowInsets]).
+ * The floating top bar: [navigationIcon] (a back [CircleIconButton]), [title] (usually a [FloatingTitlePill]; it gets
+ * the remaining width) and [actions]. No background: content scrolls under it. Pads for the status bar and cutouts
+ * ([windowInsets]).
  */
 @Composable
 internal fun FloatingTopBar(
@@ -193,10 +197,7 @@ internal fun FloatingTopBar(
     title: (@Composable () -> Unit)? = null,
 ) {
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .windowInsetsPadding(windowInsets)
-            .padding(FloatingBarDefaults.BarPadding),
+        modifier = modifier.fillMaxWidth().windowInsetsPadding(windowInsets).padding(FloatingBarDefaults.BarPadding),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         navigationIcon?.invoke()
@@ -210,14 +211,14 @@ internal fun FloatingTopBar(
 }
 
 /**
- * The title pill: 40 dp high (grows with large text), 48 dp touch target, surface-container-high, level 2.
- * It fills the width it gets (in [FloatingTopBar]: what the circles leave). [avatar] is a 32 dp
- * IdentityAvatar. [titleIcons] are 16 dp icons after the name (verified, favourite, muted). [titleContent] draws the title itself (a name with
- * its code), in the style it is given. [status] is the
- * status line ([FloatingTitlePillDefaults] has its pieces); large text takes a second row there, and the pill grows.
+ * The title pill: 40 dp high (grows with large text), 48 dp touch target, surface-container-high, level 2. It fills the
+ * width it gets (in [FloatingTopBar]: what the circles leave). [avatar] is a 32 dp IdentityAvatar. [titleIcons] are 16
+ * dp icons after the name (verified, favourite, muted). [titleContent] draws the title itself (a name with its code),
+ * in the style it is given. [status] is the status line ([FloatingTitlePillDefaults] has its pieces); large text takes
+ * a second row there, and the pill grows.
  *
- * Screen readers get one node: [contentDescription] (the whole spoken line, default [title]) with
- * [onClickLabel]. Without [onClick] the pill is static (e.g. "3 selected").
+ * Screen readers get one node: [contentDescription] (the whole spoken line, default [title]) with [onClickLabel].
+ * Without [onClick] the pill is static (e.g. "3 selected").
  */
 @Composable
 internal fun FloatingTitlePill(
@@ -238,45 +239,51 @@ internal fun FloatingTitlePill(
     val border = FloatingBarDefaults.border()
     val label = contentDescription ?: title
     Box(
-        modifier = modifier
-            .padding(horizontal = 4.dp)
-            .heightIn(min = AppTokens.Size.touchTarget)
-            .then(
-                if (onClick != null) {
-                    Modifier.clickable(
-                        interactionSource = interactions,
-                        indication = null,
-                        onClickLabel = onClickLabel,
-                        role = Role.Button,
-                        onClick = onClick,
-                    )
-                } else {
-                    Modifier
-                },
-            )
-            .semantics(mergeDescendants = true) { this.contentDescription = label },
+        modifier =
+            modifier
+                .padding(horizontal = 4.dp)
+                .heightIn(min = AppTokens.Size.touchTarget)
+                .then(
+                    if (onClick != null) {
+                        Modifier.clickable(
+                            interactionSource = interactions,
+                            indication = null,
+                            onClickLabel = onClickLabel,
+                            role = Role.Button,
+                            onClick = onClick,
+                        )
+                    } else {
+                        Modifier
+                    },
+                )
+                .semantics(mergeDescendants = true) { this.contentDescription = label },
         contentAlignment = Alignment.CenterStart,
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .focusRing(focused, CircleShape, colors.primary)
-                .shadow(FloatingBarDefaults.ShadowElevation, CircleShape)
-                .clip(CircleShape)
-                .background(FloatingBarDefaults.containerColor)
-                .then(if (border != null) Modifier.border(border, CircleShape) else Modifier)
-                .then(if (onClick != null) Modifier.indication(interactions, ripple()) else Modifier)
-                .heightIn(min = AppTokens.Size.floatingControl)
-                .padding(start = if (avatar != null) 4.dp else 12.dp, end = 12.dp, top = 2.dp, bottom = 2.dp)
-                .clearAndSetSemantics { },
+            modifier =
+                Modifier.fillMaxWidth()
+                    .focusRing(focused, CircleShape, colors.primary)
+                    .shadow(FloatingBarDefaults.ShadowElevation, CircleShape)
+                    .clip(CircleShape)
+                    .background(FloatingBarDefaults.containerColor)
+                    .then(if (border != null) Modifier.border(border, CircleShape) else Modifier)
+                    .then(if (onClick != null) Modifier.indication(interactions, ripple()) else Modifier)
+                    .heightIn(min = AppTokens.Size.floatingControl)
+                    .padding(start = if (avatar != null) 4.dp else 12.dp, end = 12.dp, top = 2.dp, bottom = 2.dp)
+                    .clearAndSetSemantics {},
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             CompositionLocalProvider(LocalContentColor provides colors.onSurface) {
                 avatar?.invoke()
                 Column(Modifier.weight(1f)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        val style = if (status == null) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        val style =
+                            if (status == null) MaterialTheme.typography.titleMedium
+                            else MaterialTheme.typography.titleSmall
                         if (titleContent != null) {
                             titleContent(style)
                         } else {
@@ -289,7 +296,9 @@ internal fun FloatingTitlePill(
                             )
                         }
                         if (titleIcons != null) {
-                            CompositionLocalProvider(LocalContentColor provides colors.onSurfaceVariant) { titleIcons() }
+                            CompositionLocalProvider(LocalContentColor provides colors.onSurfaceVariant) {
+                                titleIcons()
+                            }
                         }
                     }
                     if (status != null) {
@@ -312,7 +321,13 @@ internal object FloatingTitlePillDefaults {
 
     @Composable
     fun StatusText(text: String, modifier: Modifier = Modifier) {
-        Text(text, modifier = modifier, style = MaterialTheme.typography.bodySmall, maxLines = if (isLargeText) 2 else 1, overflow = TextOverflow.Ellipsis)
+        Text(
+            text,
+            modifier = modifier,
+            style = MaterialTheme.typography.bodySmall,
+            maxLines = if (isLargeText) 2 else 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 
     @Composable
@@ -329,8 +344,8 @@ internal object FloatingTitlePillDefaults {
 
 /**
  * The floating bottom bar of Chat, Group and the Live area: [field] (a [FloatingComposerField] or a
- * [FloatingComposerSurface]) takes the width, [actions] (Send / mic [CircleIconButton]) follow,
- * bottom-aligned so they stay at the field's last line. Pads for navigation bar and keyboard.
+ * [FloatingComposerSurface]) takes the width, [actions] (Send / mic [CircleIconButton]) follow, bottom-aligned so they
+ * stay at the field's last line. Pads for navigation bar and keyboard.
  */
 @Composable
 internal fun FloatingComposerBar(
@@ -340,10 +355,7 @@ internal fun FloatingComposerBar(
     field: @Composable () -> Unit,
 ) {
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .windowInsetsPadding(windowInsets)
-            .padding(FloatingBarDefaults.BarPadding),
+        modifier = modifier.fillMaxWidth().windowInsetsPadding(windowInsets).padding(FloatingBarDefaults.BarPadding),
         verticalAlignment = Alignment.Bottom,
     ) {
         Box(Modifier.weight(1f).padding(4.dp), propagateMinConstraints = true) { field() }
@@ -366,9 +378,9 @@ internal fun FloatingComposerSurface(
         border = FloatingBarDefaults.border(),
     ) {
         Row(
-            modifier = Modifier
-                .heightIn(min = AppTokens.Size.composerField)
-                .padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
+            modifier =
+                Modifier.heightIn(min = AppTokens.Size.composerField)
+                    .padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
             content = content,
@@ -377,11 +389,10 @@ internal fun FloatingComposerSurface(
 }
 
 /**
- * The composer field: a 48 dp pill (28 dp corners) that grows to [maxLines] lines, then scrolls inside.
- * [leading] / [trailing] take 48 dp icon buttons (attach); [top] sits above the text (reply preview),
- * [bottom] below it (length counter). No chat logic: value in, changes out. [accessibilityLabel] names the
- * empty field for screen readers ("Message to Sam"); [placeholder] is the visible hint. The focus ring shows
- * while the field has focus.
+ * The composer field: a 48 dp pill (28 dp corners) that grows to [maxLines] lines, then scrolls inside. [leading] /
+ * [trailing] take 48 dp icon buttons (attach); [top] sits above the text (reply preview), [bottom] below it (length
+ * counter). No chat logic: value in, changes out. [accessibilityLabel] names the empty field for screen readers
+ * ("Message to Sam"); [placeholder] is the visible hint. The focus ring shows while the field has focus.
  */
 @Composable
 internal fun FloatingComposerField(
@@ -492,13 +503,15 @@ private fun ComposerFieldFrame(
     bottom: (@Composable () -> Unit)?,
     textFieldModifier: Modifier,
     interactionSource: MutableInteractionSource?,
-    field: @Composable (
-        modifier: Modifier,
-        textStyle: TextStyle,
-        interactions: MutableInteractionSource,
-        cursorBrush: Brush,
-        decorationBox: @Composable (innerTextField: @Composable () -> Unit) -> Unit,
-    ) -> Unit,
+    field:
+        @Composable
+        (
+            modifier: Modifier,
+            textStyle: TextStyle,
+            interactions: MutableInteractionSource,
+            cursorBrush: Brush,
+            decorationBox: @Composable (innerTextField: @Composable () -> Unit) -> Unit,
+        ) -> Unit,
 ) {
     val interactions = interactionSource ?: remember { MutableInteractionSource() }
     val focused by interactions.collectIsFocusedAsState()
@@ -514,17 +527,14 @@ private fun ComposerFieldFrame(
         border = FloatingBarDefaults.border(),
     ) {
         Row(
-            modifier = Modifier
-                .heightIn(min = AppTokens.Size.composerField)
-                .padding(start = if (leading == null) 16.dp else 0.dp, end = if (trailing == null) 16.dp else 0.dp),
+            modifier =
+                Modifier.heightIn(min = AppTokens.Size.composerField)
+                    .padding(start = if (leading == null) 16.dp else 0.dp, end = if (trailing == null) 16.dp else 0.dp),
             verticalAlignment = Alignment.Bottom,
         ) {
             leading?.invoke()
             Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = AppTokens.Size.composerField)
-                    .padding(vertical = 12.dp),
+                modifier = Modifier.weight(1f).heightIn(min = AppTokens.Size.composerField).padding(vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
             ) {
                 top?.invoke()

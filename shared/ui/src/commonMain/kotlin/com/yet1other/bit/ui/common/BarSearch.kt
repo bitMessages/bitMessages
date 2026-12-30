@@ -88,9 +88,9 @@ internal object BarSearchDefaults {
 
 /**
  * The field: over the tabs and as wide as the bar's room ([fold] 0), or in the tabs' row beside the Close circle
- * ([fold] 1). Closed it leaves the end of the row to the create button ([createRoom] 1), and takes that room as it opens. [fieldAlpha] dims it under reduce motion, where the back gesture is opacity only.
- * [enabled] is off while it fades out on a tab that has no search. It blurs the page of [hazeState] by itself: the bar's
- * band ends at its height.
+ * ([fold] 1). Closed it leaves the end of the row to the create button ([createRoom] 1), and takes that room as it
+ * opens. [fieldAlpha] dims it under reduce motion, where the back gesture is opacity only. [enabled] is off while it
+ * fades out on a tab that has no search. It blurs the page of [hazeState] by itself: the bar's band ends at its height.
  */
 @Composable
 internal fun BarSearchField(
@@ -114,10 +114,11 @@ internal fun BarSearchField(
                 val end = (beside * createRoom() * (1f - open)).roundToInt()
                 val width = (constraints.maxWidth - start - end).coerceIn(0, constraints.maxWidth - start)
                 val tabs = FloatingTabBarDefaults.Height.toPx()
-                val placeable = measurable.measure(
-                    // A large font may make it taller, up to the bar's own height.
-                    Constraints(width, width, BarSearchDefaults.Circle.roundToPx(), tabs.roundToInt()),
-                )
+                val placeable =
+                    measurable.measure(
+                        // A large font may make it taller, up to the bar's own height.
+                        Constraints(width, width, BarSearchDefaults.Circle.roundToPx(), tabs.roundToInt()),
+                    )
                 val overTabs = constraints.maxHeight - tabs - BarSearchDefaults.Gap.toPx() - placeable.height
                 val inTabs = constraints.maxHeight - (tabs + placeable.height) / 2f
                 layout(constraints.maxWidth, constraints.maxHeight) {
@@ -139,13 +140,14 @@ internal fun BarSearchField(
         } else {
             ClosedSearchField(
                 placeholder = search.placeholder,
-                modifier = Modifier.clickable(
-                    interactionSource = interactions,
-                    indication = ripple(),
-                    enabled = enabled,
-                    role = Role.Button,
-                    onClick = search.onOpen,
-                ),
+                modifier =
+                    Modifier.clickable(
+                        interactionSource = interactions,
+                        indication = ripple(),
+                        enabled = enabled,
+                        role = Role.Button,
+                        onClick = search.onOpen,
+                    ),
             )
         }
     }
@@ -179,8 +181,8 @@ private fun ClosedSearchField(placeholder: String, modifier: Modifier = Modifier
 private val FieldStart = 14.dp
 
 /**
- * The folded tab circle while search is open: the Close button over the 48 dp pill, which holds the current tab's
- * icon. [description] is "Close search, back to Chats".
+ * The folded tab circle while search is open: the Close button over the 48 dp pill, which holds the current tab's icon.
+ * [description] is "Close search, back to Chats".
  */
 @Composable
 internal fun BarSearchClose(description: String, onClose: () -> Unit, modifier: Modifier = Modifier) {
@@ -197,10 +199,11 @@ internal fun BarSearchClose(description: String, onClose: () -> Unit, modifier: 
 }
 
 /**
- * The compact search field (N3 v3), 48 dp tall at rest and taller when the font is large: search icon 20 dp, the text in body large, a clear button once
- * there is text. No back arrow: Close is next to it. It takes focus and asks for the keyboard as it appears; Esc
- * closes, the keyboard's search key submits, and clearing keeps focus in the field. The editable text has no content
- * description of its own, so a screen reader reads what was typed; the hint is the field's placeholder text.
+ * The compact search field (N3 v3), 48 dp tall at rest and taller when the font is large: search icon 20 dp, the text
+ * in body large, a clear button once there is text. No back arrow: Close is next to it. It takes focus and asks for the
+ * keyboard as it appears; Esc closes, the keyboard's search key submits, and clearing keeps focus in the field. The
+ * editable text has no content description of its own, so a screen reader reads what was typed; the hint is the field's
+ * placeholder text.
  */
 @Composable
 internal fun CompactSearchField(
@@ -230,11 +233,9 @@ internal fun CompactSearchField(
         BasicTextField(
             value = query,
             onValueChange = onQueryChange,
-            modifier = Modifier
-                .weight(1f)
-                .padding(start = 10.dp, end = 4.dp)
-                .focusRequester(focus)
-                .onPreviewKeyEvent { event ->
+            modifier =
+                Modifier.weight(1f).padding(start = 10.dp, end = 4.dp).focusRequester(focus).onPreviewKeyEvent { event
+                    ->
                     if (event.key == Key.Escape && event.type == KeyEventType.KeyDown) {
                         onClose()
                         true
@@ -258,12 +259,10 @@ internal fun CompactSearchField(
         )
         if (query.isNotEmpty()) {
             Box(
-                Modifier
-                    .size(BarSearchDefaults.Circle)
-                    .clickable(role = Role.Button) {
-                        onQueryChange("")
-                        focus.requestFocus()
-                    },
+                Modifier.size(BarSearchDefaults.Circle).clickable(role = Role.Button) {
+                    onQueryChange("")
+                    focus.requestFocus()
+                },
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(

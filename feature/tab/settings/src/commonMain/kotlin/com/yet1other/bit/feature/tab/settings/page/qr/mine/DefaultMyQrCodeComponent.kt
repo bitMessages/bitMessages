@@ -35,17 +35,26 @@ internal class DefaultMyQrCodeComponent(
     override val model: Value<MyQrCodeComponent.Model> = store.asValue().map { it.toModel() }
 
     override val dialogSlot: Value<ChildSlot<*, Dialog>> =
-        confirmCodeSlot(key = "dialog", verification, confirmCode, dialog = Dialog::ConfirmCode, onAnswered = ::onAnswered)
+        confirmCodeSlot(
+            key = "dialog",
+            verification,
+            confirmCode,
+            dialog = Dialog::ConfirmCode,
+            onAnswered = ::onAnswered,
+        )
 
     private val blockNavigation = SlotNavigation<Outcome>()
 
     /** Never saved, as the [Outcome] it is about. */
-    override val blockSlot: Value<ChildSlot<*, BlockPeerComponent>> = childSlot(
-        source = blockNavigation,
-        serializer = null,
-        key = "block",
-        childFactory = { about, context -> blockPeer(context, about.peer, about.name.nickname) { onBlockOutput(about, it) } },
-    )
+    override val blockSlot: Value<ChildSlot<*, BlockPeerComponent>> =
+        childSlot(
+            source = blockNavigation,
+            serializer = null,
+            key = "block",
+            childFactory = { about, context ->
+                blockPeer(context, about.peer, about.name.nickname) { onBlockOutput(about, it) }
+            },
+        )
 
     init {
         lifecycle.subscribe(
@@ -55,19 +64,23 @@ internal class DefaultMyQrCodeComponent(
     }
 
     private fun onAnswered(answer: ConfirmCodeComponent.Output.Answered) {
-        val kind = when (answer) {
-            is ConfirmCodeComponent.Output.Matched -> Outcome.Kind.Verified
-            is ConfirmCodeComponent.Output.Different -> if (answer.markStays) Outcome.Kind.DifferentMarkStays else Outcome.Kind.Different
-            is ConfirmCodeComponent.Output.TooLate -> Outcome.Kind.TooLate
-        }
+        val kind =
+            when (answer) {
+                is ConfirmCodeComponent.Output.Matched -> Outcome.Kind.Verified
+                is ConfirmCodeComponent.Output.Different ->
+                    if (answer.markStays) Outcome.Kind.DifferentMarkStays else Outcome.Kind.Different
+                is ConfirmCodeComponent.Output.TooLate -> Outcome.Kind.TooLate
+            }
         store.accept(MyQrCodeStore.Intent.OutcomeChanged(Outcome(kind, answer.peer.id, answer.peer.name)))
     }
 
     private fun onBlockOutput(about: Outcome, output: BlockPeerComponent.Output) {
         blockNavigation.dismiss()
         when (output) {
-            BlockPeerComponent.Output.Blocked -> store.accept(MyQrCodeStore.Intent.OutcomeChanged(about.copy(kind = Outcome.Kind.Blocked)))
-            BlockPeerComponent.Output.NotSaved -> store.accept(MyQrCodeStore.Intent.OutcomeChanged(about.copy(blockNotSaved = true)))
+            BlockPeerComponent.Output.Blocked ->
+                store.accept(MyQrCodeStore.Intent.OutcomeChanged(about.copy(kind = Outcome.Kind.Blocked)))
+            BlockPeerComponent.Output.NotSaved ->
+                store.accept(MyQrCodeStore.Intent.OutcomeChanged(about.copy(blockNotSaved = true)))
             BlockPeerComponent.Output.Cancelled -> Unit
         }
     }

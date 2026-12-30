@@ -23,6 +23,7 @@ import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.peer.AvatarSeed
 import com.yet1other.bit.domain.settings.SettingsRepository
 import com.yet1other.bit.messaging.MeshRuntime
+import com.yet1other.bit.transport.PeerId as TransportPeerId
 import com.yet1other.bit.vault.IdentityKeys
 import com.yet1other.bit.vault.KeyVault
 import com.yet1other.bit.vault.KeyVaultResult
@@ -42,15 +43,15 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import com.yet1other.bit.transport.PeerId as TransportPeerId
 
 /**
  * The identity of this phone: keys in the vault, nickname and avatar in the `identity` row. Onboarding makes the keys
- * ([prepare], only when the vault has none, ADR-005) and then the row ([finish]). This class also starts and
- * stops the mesh, by the rule of [meshWish], so neither app has to, and starts the Live area's recording with it. This is the only caller of
- * [MeshRuntime.start] and [MeshRuntime.stop]: with the mesh off, opening the app or a system restart of the Android service starts nothing. A wipe
- * does not go through here: it cuts the radio itself. After [unlocked] it tries again what refused keys held back.
- * As the one object that every start of the app makes, it also runs the [StorageSweep].
+ * ([prepare], only when the vault has none, ADR-005) and then the row ([finish]). This class also starts and stops the
+ * mesh, by the rule of [meshWish], so neither app has to, and starts the Live area's recording with it. This is the
+ * only caller of [MeshRuntime.start] and [MeshRuntime.stop]: with the mesh off, opening the app or a system restart of
+ * the Android service starts nothing. A wipe does not go through here: it cuts the radio itself. After [unlocked] it
+ * tries again what refused keys held back. As the one object that every start of the app makes, it also runs the
+ * [StorageSweep].
  */
 @SingleIn(AppScope::class)
 @Inject
@@ -86,7 +87,9 @@ internal class DefaultIdentityRepository(
             var on = false
             combine(meshWish(mutableState, bluetooth, settings, presence, clock), unlocks, ::Pair)
                 // An unlock counts only for a mesh that should run.
-                .distinctUntilChanged { (before, unlock), (now, nextUnlock) -> before == now && (now != MeshWish.Run || unlock == nextUnlock) }
+                .distinctUntilChanged { (before, unlock), (now, nextUnlock) ->
+                    before == now && (now != MeshWish.Run || unlock == nextUnlock)
+                }
                 .collect { (wish, _) ->
                     when (wish) {
                         MeshWish.Run -> {
@@ -98,10 +101,11 @@ internal class DefaultIdentityRepository(
                         }
                         MeshWish.Keep -> Unit
                         // A start that is asked for meanwhile waits: the runtime would do it after the stop too.
-                        MeshWish.Stop -> if (on) {
-                            runtime.stop()
-                            on = false
-                        }
+                        MeshWish.Stop ->
+                            if (on) {
+                                runtime.stop()
+                                on = false
+                            }
                     }
                 }
         }
@@ -135,26 +139,30 @@ internal class DefaultIdentityRepository(
 
     /** Under [lock]. */
     private suspend fun read(own: OwnProfile?) {
-        mutableState.value = when (val result = vault.identity()) {
-            is KeyVaultResult.Present -> {
-                keys = result.value
-                if (own == null) IdentityState.NeedsOnboarding else IdentityState.Ready(identity(own, result.value))
+        mutableState.value =
+            when (val result = vault.identity()) {
+                is KeyVaultResult.Present -> {
+                    keys = result.value
+                    if (own == null) IdentityState.NeedsOnboarding else IdentityState.Ready(identity(own, result.value))
+                }
+                // No keys: onboarding. A row without keys is the runtime's Failed case (ADR-005), never a new identity.
+                KeyVaultResult.Absent -> if (own == null) IdentityState.NeedsOnboarding else IdentityState.Failed
+                KeyVaultResult.Unavailable -> IdentityState.Locked
+                is KeyVaultResult.Failed -> IdentityState.Failed
             }
-            // No keys: onboarding. A row without keys is the runtime's Failed case (ADR-005), never a new identity.
-            KeyVaultResult.Absent -> if (own == null) IdentityState.NeedsOnboarding else IdentityState.Failed
-            KeyVaultResult.Unavailable -> IdentityState.Locked
-            is KeyVaultResult.Failed -> IdentityState.Failed
-        }
     }
 
     override suspend fun prepare(): IdentityKeysView? = lock.withLock {
-        keys?.let { return@withLock view(it) }
+        keys?.let {
+            return@withLock view(it)
+        }
         if (stored { identities.exists() }) return@withLock null
-        val made = when (val current = vault.identity()) {
-            is KeyVaultResult.Present -> current.value
-            KeyVaultResult.Absent -> (vault.createIdentity() as? KeyVaultResult.Present)?.value
-            else -> null
-        } ?: return@withLock null
+        val made =
+            when (val current = vault.identity()) {
+                is KeyVaultResult.Present -> current.value
+                KeyVaultResult.Absent -> (vault.createIdentity() as? KeyVaultResult.Present)?.value
+                else -> null
+            } ?: return@withLock null
         keys = made
         view(made)
     }
@@ -173,29 +181,36 @@ internal class DefaultIdentityRepository(
         return true
     }
 
-    override suspend fun setAvatar(avatar: Avatar): Boolean = stored { identities.setAvatarSeed(AvatarSeed.of(avatar).bits) }
+    override suspend fun setAvatar(avatar: Avatar): Boolean = stored {
+        identities.setAvatarSeed(AvatarSeed.of(avatar).bits)
+    }
 
-    private fun identity(own: OwnProfile, keys: IdentityKeys) = MyIdentity(
-        nickname = own.nickname,
-        keys = view(keys),
-        // Over the nickname as others see it, so a letter is the same letter on every phone.
-        avatar = avatar(keys, own.avatarSeed, Nickname.shown(own.nickname)),
-    )
+    private fun identity(own: OwnProfile, keys: IdentityKeys) =
+        MyIdentity(
+            nickname = own.nickname,
+            keys = view(keys),
+            // Over the nickname as others see it, so a letter is the same letter on every phone.
+            avatar = avatar(keys, own.avatarSeed, Nickname.shown(own.nickname)),
+        )
 
     private fun avatar(keys: IdentityKeys, seed: Int?, nickname: String?) =
         avatarOf(TransportPeerId.of(keys.peerId).toDomain(), seed?.toLong(), nickname)
 
-    private fun view(keys: IdentityKeys) = IdentityKeysView(
-        fingerprint = Fingerprint.display(keys.fingerprint),
-        colorIndex = (keys.fingerprint[0].toInt() and 0xFF) % IDENTITY_COLORS,
-        defaultAvatar = avatar(keys, seed = null, nickname = null),
-    )
+    private fun view(keys: IdentityKeys) =
+        IdentityKeysView(
+            fingerprint = Fingerprint.display(keys.fingerprint),
+            colorIndex = (keys.fingerprint[0].toInt() and 0xFF) % IDENTITY_COLORS,
+            defaultAvatar = avatar(keys, seed = null, nickname = null),
+        )
 
     private companion object {
         const val IDENTITY_COLORS = 8
         const val SWEEP_EVERY_MS = 6L * 60 * 60 * 1000
 
-        /** After a sweep that a jump of the clock refused. With [GIVE_BACK_AFTER_MS] a little more than the hour that the clock must have gone on. */
+        /**
+         * After a sweep that a jump of the clock refused. With [GIVE_BACK_AFTER_MS] a little more than the hour that
+         * the clock must have gone on.
+         */
         const val SWEEP_AGAIN_MS = 60L * 60 * 1000
         const val GIVE_BACK_AFTER_MS = 60_000L
         const val READ = "read the own profile"

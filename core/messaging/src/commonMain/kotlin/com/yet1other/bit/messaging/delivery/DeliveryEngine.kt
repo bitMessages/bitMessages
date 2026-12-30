@@ -29,9 +29,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
- * The single owner of delivery state (architecture §2.5): [DeliveryReducer] in an [ActorStateOwner].
- * Transmits run one at a time on a worker (load the row, encode, hand to the session layer); persists run
- * one at a time on another, so the status writes of one message keep their order (Sent before Delivered).
+ * The single owner of delivery state (architecture §2.5): [DeliveryReducer] in an [ActorStateOwner]. Transmits run one
+ * at a time on a worker (load the row, encode, hand to the session layer); persists run one at a time on another, so
+ * the status writes of one message keep their order (Sent before Delivered).
  */
 class DeliveryEngine(
     private val scope: CoroutineScope,
@@ -40,8 +40,9 @@ class DeliveryEngine(
     private val clock: MonotonicClock,
     private val wall: WallClock,
     /**
-     * The runtime's lock around a write that closes or opens Outbox entries and its event to delivery, so delivery hears of an entry in
-     * the order of the writes: an edit opened here ([persist], [peerRead]) can be closed by a newer one at once.
+     * The runtime's lock around a write that closes or opens Outbox entries and its event to delivery, so delivery
+     * hears of an entry in the order of the writes: an edit opened here ([persist], [peerRead]) can be closed by a
+     * newer one at once.
      */
     private val outboxLock: Mutex = Mutex(),
     /** A message that was written before is transmitted again (the recovery timeline). */
@@ -56,23 +57,28 @@ class DeliveryEngine(
     private val persists = Channel<Persist>(Channel.UNLIMITED)
 
     /**
-     * One the database failed is written later: nothing brings an ack a second time, and an entry acked has left the state. A
-     * Delivered that waits is not replaced: its row still looks open, so Send again can put the message into the state once more.
+     * One the database failed is written later: nothing brings an ack a second time, and an entry acked has left the
+     * state. A Delivered that waits is not replaced: its row still looks open, so Send again can put the message into
+     * the state once more.
      */
-    private val statuses = UntilStored<MessageId, Persist>(
-        scope,
-        "store a delivery state",
-        newer = { kept, next -> if (kept.effect.status == DeliveryStatus.Delivered) kept else next },
-    ) { _, state -> persist(state.effect, state.atMs) }
+    private val statuses =
+        UntilStored<MessageId, Persist>(
+            scope,
+            "store a delivery state",
+            newer = { kept, next -> if (kept.effect.status == DeliveryStatus.Delivered) kept else next },
+        ) { _, state ->
+            persist(state.effect, state.atMs)
+        }
     private val timers = Timers<DeliveryTimer>(scope, clock) { offer(DeliveryEvent.Timer(it)) }
 
-    private val owner = ActorStateOwner(
-        scope = scope,
-        initial = DeliveryState(),
-        reducer = DeliveryReducer(),
-        onDrop = { Log.w(TAG, "inbox full, dropped ${it::class.simpleName}") },
-        interpret = ::interpret,
-    )
+    private val owner =
+        ActorStateOwner(
+            scope = scope,
+            initial = DeliveryState(),
+            reducer = DeliveryReducer(),
+            onDrop = { Log.w(TAG, "inbox full, dropped ${it::class.simpleName}") },
+            interpret = ::interpret,
+        )
 
     override val state: StateFlow<DeliveryState> = owner.state
 
@@ -85,8 +91,9 @@ class DeliveryEngine(
     private val persisting = scope.launch { for (p in persists) statuses.put(p.effect.id, p) }
 
     /**
-     * Ends the run: returns when the Outbox holds the last state ([DeliveryEvent.Stopped]), also what the database refused before.
-     * What it refuses now too is lost: a Delivered then shows as Queued, goes again, and the peer drops the copy. Cancel the scope after it.
+     * Ends the run: returns when the Outbox holds the last state ([DeliveryEvent.Stopped]), also what the database
+     * refused before. What it refuses now too is lost: a Delivered then shows as Queued, goes again, and the peer drops
+     * the copy. Cancel the scope after it.
      */
     suspend fun finish() {
         offerUntilTaken(DeliveryEvent.Stopped)
@@ -95,8 +102,8 @@ class DeliveryEngine(
     }
 
     /**
-     * For an event with no second chance, such as the open entries of the Outbox read from the database: a full mailbox is asked
-     * again until it takes it, or the engine ends.
+     * For an event with no second chance, such as the open entries of the Outbox read from the database: a full mailbox
+     * is asked again until it takes it, or the engine ends.
      */
     suspend fun offerUntilTaken(event: DeliveryEvent) {
         while (!offer(event) && scope.isActive) delay(FULL_PAUSE_MS)
@@ -122,24 +129,30 @@ class DeliveryEngine(
         // Asked once: the row is noted as tried only when it goes.
         var takesMessage = true
         // An event first: a voice note is a message row too, but goes as its stored payload.
-        val (event, message) = databaseCall("read a message to send") {
-            val event = messages.eventToSend(id)
-            event to if (event == null) {
-                messages.outgoingForSend(id) { photo -> (!photo || peerHas(effect.to, PeerCapabilities.PHOTO)).also { takesMessage = it } }
-            } else {
-                null
-            }
-        }.getOrElse {
-            // Not a missing message: the same short wait as for a full queue, then it is read again.
-            offer(DeliveryEvent.Transmitted(effect.id, SessionSendResult.Backpressure))
-            return
-        }
+        val (event, message) =
+            databaseCall("read a message to send") {
+                    val event = messages.eventToSend(id)
+                    event to
+                        if (event == null) {
+                            messages.outgoingForSend(id) { photo ->
+                                (!photo || peerHas(effect.to, PeerCapabilities.PHOTO)).also { takesMessage = it }
+                            }
+                        } else {
+                            null
+                        }
+                }
+                .getOrElse {
+                    // Not a missing message: the same short wait as for a full queue, then it is read again.
+                    offer(DeliveryEvent.Transmitted(effect.id, SessionSendResult.Backpressure))
+                    return
+                }
         val payload = event?.payload
-        val inner = when {
-            payload != null -> encodeEvent(effect, payload, photo = event.kind == KIND_PHOTO_PART)
-            message != null -> if (takesMessage) encodeMessage(effect.id, message) else park(effect)
-            else -> null
-        }
+        val inner =
+            when {
+                payload != null -> encodeEvent(effect, payload, photo = event.kind == KIND_PHOTO_PART)
+                message != null -> if (takesMessage) encodeMessage(effect.id, message) else park(effect)
+                else -> null
+            }
         if (inner === NOT_NOW) return
         if (inner == null) {
             offer(DeliveryEvent.Transmitted(effect.id, SessionSendResult.NoRoute))
@@ -152,24 +165,31 @@ class DeliveryEngine(
 
     /** Null: a photo's message without its photo. It is never sent as a text. */
     private fun encodeMessage(id: MessageId, row: OutgoingForSend): ByteArray? {
-        val message = if (row.mime != null) photoMessage(id, row) else InnerPayload.PrivateMessage(
-            messageId = id,
-            senderSeq = row.sender_seq,
-            sentAtMs = row.sent_at,
-            text = row.body,
-            replyTo = row.reply_to?.let(MessageId::of),
-        )
+        val message =
+            if (row.mime != null) photoMessage(id, row)
+            else
+                InnerPayload.PrivateMessage(
+                    messageId = id,
+                    senderSeq = row.sender_seq,
+                    sentAtMs = row.sent_at,
+                    text = row.body,
+                    replyTo = row.reply_to?.let(MessageId::of),
+                )
         return message?.let(InnerPayload::encode)
     }
 
     private fun photoMessage(id: MessageId, row: OutgoingForSend): InnerPayload? {
-        val photo = InnerPayload.Photo(
-            width = row.width?.toInt() ?: return null,
-            height = row.height?.toInt() ?: return null,
-            blurhash = row.blurhash ?: return null,
-            caption = row.body.ifEmpty { null },
-            album = row.album_id?.let { InnerPayload.Album(it, row.album_index?.toInt() ?: 0, row.album_count?.toInt() ?: 1) },
-        )
+        val photo =
+            InnerPayload.Photo(
+                width = row.width?.toInt() ?: return null,
+                height = row.height?.toInt() ?: return null,
+                blurhash = row.blurhash ?: return null,
+                caption = row.body.ifEmpty { null },
+                album =
+                    row.album_id?.let {
+                        InnerPayload.Album(it, row.album_index?.toInt() ?: 0, row.album_count?.toInt() ?: 1)
+                    },
+            )
         return InnerPayload.MediaMessage(
             messageId = id,
             senderSeq = row.sender_seq,
@@ -191,8 +211,9 @@ class DeliveryEngine(
     }
 
     /**
-     * An event entry (a reaction set, a delete, an edit, a read mark, a voice note and its parts, the parts of a photo): its stored payload, sent only to a peer that announced
-     * the feature in its handshake. For any other peer it is parked until the peer's next session.
+     * An event entry (a reaction set, a delete, an edit, a read mark, a voice note and its parts, the parts of a
+     * photo): its stored payload, sent only to a peer that announced the feature in its handshake. For any other peer
+     * it is parked until the peer's next session.
      */
     private fun encodeEvent(effect: DeliveryEffect.Transmit, payload: ByteArray, photo: Boolean): ByteArray? {
         val feature = InnerPayload.featureOf(payload, photo) ?: return null
@@ -203,24 +224,28 @@ class DeliveryEngine(
         val id = effect.id.toBytes()
         when (effect.status) {
             DeliveryStatus.Queued -> messages.markPending(id, MessageStatus.QUEUED)
-            DeliveryStatus.Sending -> if (effect.packetId != null) messages.markInFlight(id) else messages.markPending(id, MessageStatus.SENDING)
+            DeliveryStatus.Sending ->
+                if (effect.packetId != null) messages.markInFlight(id)
+                else messages.markPending(id, MessageStatus.SENDING)
             DeliveryStatus.Sent -> messages.markSent(id)
-            DeliveryStatus.Delivered -> outboxLock.withLock {
-                messages.markDelivered(id, atMs)?.let { released(it) }
-            }
+            DeliveryStatus.Delivered ->
+                outboxLock.withLock {
+                    messages.markDelivered(id, atMs)?.let { released(it) }
+                }
         }
     }
 
     /**
-     * [peer] read up to [mark]. Here for the edit that waited for the marked message: the mark says that the peer has it, also when its own
-     * ack is never stored.
+     * [peer] read up to [mark]. Here for the edit that waited for the marked message: the mark says that the peer has
+     * it, also when its own ack is never stored.
      */
     suspend fun peerRead(peer: PeerId, mark: MessageId, atMs: Long) = outboxLock.withLock {
         messages.applyPeerRead(peer.toBytes(), mark.toBytes(), atMs).edit?.let { released(it) }
         Unit
     }
 
-    private suspend fun released(edit: EventEntry) = offerUntilTaken(DeliveryEvent.Enqueued(MessageId.of(edit.eventId), PeerId.of(edit.recipient)))
+    private suspend fun released(edit: EventEntry) =
+        offerUntilTaken(DeliveryEvent.Enqueued(MessageId.of(edit.eventId), PeerId.of(edit.recipient)))
 
     private companion object {
         const val TAG = "Delivery"

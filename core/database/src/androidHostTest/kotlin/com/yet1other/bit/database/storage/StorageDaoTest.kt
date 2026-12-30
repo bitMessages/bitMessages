@@ -27,19 +27,25 @@ import com.yet1other.bit.database.saved.NewSaved
 import com.yet1other.bit.database.saved.NewSavedFile
 import com.yet1other.bit.database.saved.NewSavedPhoto
 import com.yet1other.bit.database.saved.NewSavedVoice
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
 
-/** What may go from this phone and what stays (ADR-063 §1), for a clear and for a keep period alike, and that nothing of it comes back (§2). */
+/**
+ * What may go from this phone and what stays (ADR-063 §1), for a clear and for a keep period alike, and that nothing of
+ * it comes back (§2).
+ */
 class StorageDaoTest {
-    private val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY, foreignKeysOn()).also { AppDatabase.Schema.synchronous().create(it) }
+    private val driver =
+        JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY, foreignKeysOn()).also {
+            AppDatabase.Schema.synchronous().create(it)
+        }
     private val database = AppDatabase(driver)
     private val dispatchers = AppDispatchers(io = Dispatchers.Unconfined)
     private val daos = DatabaseDaos.create(database, dispatchers)
@@ -60,11 +66,26 @@ class StorageDaoTest {
     private val content = ByteArray(9_000) { (it % 251).toByte() }
     private val chunks = listOf(content.copyOfRange(0, 8_192), content.copyOfRange(8_192, 9_000))
 
-    private fun media(photo: Boolean) = if (photo) {
-        NewMedia("image/jpeg", content.size, parts = 2, sha256 = ByteArray(32), photo = NewPhoto(4, 3, "blur", null))
-    } else {
-        NewMedia("audio/opus", content.size, parts = 2, sha256 = ByteArray(32), codec = 2, durationMs = 6_000, waveform = byteArrayOf(1, 2, 3))
-    }
+    private fun media(photo: Boolean) =
+        if (photo) {
+            NewMedia(
+                "image/jpeg",
+                content.size,
+                parts = 2,
+                sha256 = ByteArray(32),
+                photo = NewPhoto(4, 3, "blur", null),
+            )
+        } else {
+            NewMedia(
+                "audio/opus",
+                content.size,
+                parts = 2,
+                sha256 = ByteArray(32),
+                codec = 2,
+                durationMs = 6_000,
+                waveform = byteArrayOf(1, 2, 3),
+            )
+        }
 
     private class Own(val id: ByteArray, val parts: List<ByteArray>)
 
@@ -72,17 +93,33 @@ class StorageDaoTest {
         val new = Own(id(), listOf(id(), id()))
         val message = NewOutgoing(new.id, chat, peer, "", sentAt, sentAt + 100, MessageStatus.SENDING)
         val parts = chunks.mapIndexed { i, data -> NewPart(i, new.parts[i], data) }
-        if (photo) messages.insertOutgoingPhotos(listOf(NewOwnPhoto(message, media(true), parts))) { _, _ -> ByteArray(1) }
+        if (photo)
+            messages.insertOutgoingPhotos(listOf(NewOwnPhoto(message, media(true), parts))) { _, _ -> ByteArray(1) }
         else messages.insertOutgoingMedia(message, media(false), parts, { ByteArray(1) }, { ByteArray(1) })
         return new
     }
 
     private suspend fun Own.delivered() = apply { (parts + id).forEach { messages.markDelivered(it, atMs = 20) } }
 
-    private suspend fun again(id: ByteArray) = messages.sendAgain(chat, id, 999, { true }, { MessageStatus.SENDING }, { _, _ -> ByteArray(1) }, { ByteArray(1) })
+    private suspend fun again(id: ByteArray) =
+        messages.sendAgain(
+            chat,
+            id,
+            999,
+            { true },
+            { MessageStatus.SENDING },
+            { _, _ -> ByteArray(1) },
+            { ByteArray(1) },
+        )
 
     /** [parts] of it came. */
-    private suspend fun theirs(photo: Boolean, parts: Int = 2, cameAt: Long = 12, id: ByteArray = id(), partIds: List<ByteArray> = listOf(id(), id())): ByteArray {
+    private suspend fun theirs(
+        photo: Boolean,
+        parts: Int = 2,
+        cameAt: Long = 12,
+        id: ByteArray = id(),
+        partIds: List<ByteArray> = listOf(id(), id()),
+    ): ByteArray {
         message(id, photo)
         for (i in 0 until parts) part(id, i, cameAt, partIds[i])
         seen(id)
@@ -93,18 +130,39 @@ class StorageDaoTest {
         messages.insertIncomingMedia(NewIncoming(id, chat, peer, 1, 10, at, "", 1), media(photo)) { 10 }
 
     private suspend fun part(message: ByteArray, index: Int, at: Long = 12, id: ByteArray = id()) =
-        messages.applyPeerPart(PeerPart(id, message, peer, index, chunks[index], at), { ByteArray(32) }, { _, _, _ -> true }, staleUpToMs = -1)
+        messages.applyPeerPart(
+            PeerPart(id, message, peer, index, chunks[index], at),
+            { ByteArray(32) },
+            { _, _, _ -> true },
+            staleUpToMs = -1,
+        )
 
-    private fun source(nowMs: Long) = FileEventSource(nowMs, nowMs + 1_000, { id() }) { _, _, _, says -> says.name.encodeToByteArray() }
+    private fun source(nowMs: Long) =
+        FileEventSource(nowMs, nowMs + 1_000, { id() }) { _, _, _, says -> says.name.encodeToByteArray() }
 
     private fun file(event: ByteArray = id(), version: Long = 5, sha: Int = 0) =
-        NewFile(event, "a.pdf", SIZE, ByteArray(32) { sha.toByte() }, ByteArray(32) { version.toByte() }, 10, version, expiresAtMs = 1_000)
+        NewFile(
+            event,
+            "a.pdf",
+            SIZE,
+            ByteArray(32) { sha.toByte() },
+            ByteArray(32) { version.toByte() },
+            10,
+            version,
+            expiresAtMs = 1_000,
+        )
 
     private class OwnFile(val id: ByteArray, val offer: ByteArray)
 
     private suspend fun ownFile(sentAt: Long = 10): OwnFile {
         val new = OwnFile(id(), id())
-        files.offer(NewOutgoing(new.id, chat, peer, "", sentAt, sentAt + 100, MessageStatus.SENDING), file(new.offer), StoredAt("own-${next++}", ByteArray(32))) { ByteArray(1) }
+        files.offer(
+            NewOutgoing(new.id, chat, peer, "", sentAt, sentAt + 100, MessageStatus.SENDING),
+            file(new.offer),
+            StoredAt("own-${next++}", ByteArray(32)),
+        ) {
+            ByteArray(1)
+        }
         return new
     }
 
@@ -124,29 +182,43 @@ class StorageDaoTest {
     /** Read long ago, so that only the coming counts. */
     private fun seen(id: ByteArray, yes: Boolean = true) {
         val unread = if (yes) 0 else 1
-        driver.execute(null, "UPDATE private_message SET unread = $unread WHERE hex(message_id) = '${id.toHexString().uppercase()}'", 0)
+        driver.execute(
+            null,
+            "UPDATE private_message SET unread = $unread WHERE hex(message_id) = '${id.toHexString().uppercase()}'",
+            0,
+        )
     }
 
-    private suspend fun says(says: FileSays, about: ByteArray, version: Long = 9) = files.apply(PeerFileEvent(id(), about, peer, 5, version, says), source(20))
+    private suspend fun says(says: FileSays, about: ByteArray, version: Long = 9) =
+        files.apply(PeerFileEvent(id(), about, peer, 5, version, says), source(20))
 
     private suspend fun saved(n: Int = 1) {
         daos.saved.insertVoice(NewSaved(id(), "", 1, null), NewSavedVoice(2, 1_000, byteArrayOf(1), ByteArray(100 * n)))
-        daos.saved.insertPhotos(listOf(NewSavedPhoto(NewSaved(id(), "caption", 2, null), NewPhoto(4, 3, "blur", null), ByteArray(200 * n))))
-        daos.saved.insertFile(NewSavedFile(NewSaved(id(), "", 3, null), "s.pdf", 300L * n, "saved-${next++}", ByteArray(32)))
+        daos.saved.insertPhotos(
+            listOf(NewSavedPhoto(NewSaved(id(), "caption", 2, null), NewPhoto(4, 3, "blur", null), ByteArray(200 * n))),
+        )
+        daos.saved.insertFile(
+            NewSavedFile(NewSaved(id(), "", 3, null), "s.pdf", 300L * n, "saved-${next++}", ByteArray(32)),
+        )
     }
 
-    private suspend fun amount(kind: String) = storage.amounts().contents.firstOrNull { it.kind == kind }?.let { it.bytes to it.removable }
+    private suspend fun amount(kind: String) =
+        storage.amounts().contents.firstOrNull { it.kind == kind }?.let { it.bytes to it.removable }
 
     private suspend fun clear(vararg kinds: String) = kinds.sumOf { kind ->
         var sum = 0L
-        do { val batch = storage.removeBatch(kind).also { sum += it.bytes } } while (batch.items > 0)
+        do {
+            val batch = storage.removeBatch(kind).also { sum += it.bytes }
+        } while (batch.items > 0)
         sum
     }
 
     /** Everything a period may take: the time is far ahead. */
     private suspend fun keepPeriod(before: Long = Long.MAX_VALUE): Long {
         var sum = 0L
-        do { val batch = storage.removeBatchBefore("keep") { before }.also { sum += it.bytes } } while (batch.items > 0)
+        do {
+            val batch = storage.removeBatchBefore("keep") { before }.also { sum += it.bytes }
+        } while (batch.items > 0)
         return sum
     }
 
@@ -223,7 +295,10 @@ class StorageDaoTest {
         assertIs<SentAgain.Waits>(again(photo.id))
         assertIs<SentAgain.Waits>(again(voice.id))
         assertContentEquals(content, messages.mediaContent(photo.id))
-        val change = files.offerAgain(chat, file.id, { MessageStatus.SENDING }) { com.yet1other.bit.database.file.NewOffer(file(version = 6), ByteArray(1)) }
+        val change =
+            files.offerAgain(chat, file.id, { MessageStatus.SENDING }) {
+                com.yet1other.bit.database.file.NewOffer(file(version = 6), ByteArray(1))
+            }
         assertNotNull(assertNotNull(change).file.stored_name)
         for (kind in PRIVATE) stays(kind, "sent again")
     }
@@ -264,7 +339,10 @@ class StorageDaoTest {
         assertNotNull(says(FileSays.COMPLETE, file.id, 4))
         assertEquals(SIZE to SIZE, amount(ContentKind.FILE))
         assertEquals(SIZE, clear(ContentKind.FILE))
-        for (says in listOf(FileSays.CANCEL, FileSays.DECLINE, FileSays.OVER, FileSays.COMPLETE)) assertNull(says(says, file.id, 5), "$says")
+        for (says in listOf(FileSays.CANCEL, FileSays.DECLINE, FileSays.OVER, FileSays.COMPLETE)) assertNull(
+            says(says, file.id, 5),
+            "$says",
+        )
         assertEquals("REMOVED", files.file(file.id)?.state)
     }
 
@@ -298,7 +376,9 @@ class StorageDaoTest {
     fun savedMessagesGoOnlyWhenTheyAreChosen() = test {
         saved()
         assertEquals(600L to 600L, amount(ContentKind.SAVED))
-        for (choice in 0 until (1 shl PRIVATE.size)) clear(*PRIVATE.filterIndexed { i, _ -> choice shr i and 1 == 1 }.toTypedArray())
+        for (choice in 0 until (1 shl PRIVATE.size)) clear(
+            *PRIVATE.filterIndexed { i, _ -> choice shr i and 1 == 1 }.toTypedArray(),
+        )
         for (before in listOf(0L, 5L, Long.MAX_VALUE)) assertEquals(0, keepPeriod(before))
         assertEquals(600L to 600L, amount(ContentKind.SAVED))
 
@@ -312,7 +392,8 @@ class StorageDaoTest {
     }
 
     /** Each chat with the bytes and the items that have content here. */
-    private suspend fun chats() = storage.amounts().chats.map { Triple(it.chatId, it.bytes, it.items.filterValues { n -> n > 0 }) }
+    private suspend fun chats() =
+        storage.amounts().chats.map { Triple(it.chatId, it.bytes, it.items.filterValues { n -> n > 0 }) }
 
     @Test
     fun theChatsHaveWhatIsHereOfThem() = test {
@@ -327,7 +408,11 @@ class StorageDaoTest {
         theirs(photo = true, parts = 1)
         theirs(photo = false, parts = 0)
         theirFile(came = false)
-        assertEquals(listOf(Triple(small, 8_192L, mapOf(ContentKind.PHOTO to 1))), chats(), "a part counts with what came of it, and nothing is no item")
+        assertEquals(
+            listOf(Triple(small, 8_192L, mapOf(ContentKind.PHOTO to 1))),
+            chats(),
+            "a part counts with what came of it, and nothing is no item",
+        )
 
         chat = equal
         peer = ByteArray(8) { 9 }
@@ -340,10 +425,16 @@ class StorageDaoTest {
         theirs(photo = true)
         own(photo = false)
         ownFile()
-        assertEquals(Triple(large, 27_000 + SIZE, mapOf(ContentKind.PHOTO to 2, ContentKind.VOICE to 1, ContentKind.FILE to 1)), chats().first())
+        assertEquals(
+            Triple(large, 27_000 + SIZE, mapOf(ContentKind.PHOTO to 2, ContentKind.VOICE to 1, ContentKind.FILE to 1)),
+            chats().first(),
+        )
         assertEquals(listOf(large, small, equal), chats().map { it.first })
         val all = storage.amounts()
-        assertEquals(all.contents.filter { it.kind != ContentKind.SAVED }.sumOf { it.bytes }, all.chats.sumOf { it.bytes })
+        assertEquals(
+            all.contents.filter { it.kind != ContentKind.SAVED }.sumOf { it.bytes },
+            all.chats.sumOf { it.bytes },
+        )
     }
 
     @Test
@@ -400,11 +491,17 @@ class StorageDaoTest {
         assertEquals(0, keepPeriod(before = 100), "not before the end of the period")
         assertEquals(9_000 + SIZE + 9_000, keepPeriod(before = 101))
 
-        assertEquals(listOf("COMPLETE", "REMOVED", "REMOVED", "COMPLETE"), listOf(late, early, ownOld.id, ownNew.id).map { messages.media(it)?.state })
+        assertEquals(
+            listOf("COMPLETE", "REMOVED", "REMOVED", "COMPLETE"),
+            listOf(late, early, ownOld.id, ownNew.id).map { messages.media(it)?.state },
+        )
         assertEquals(listOf("COMPLETE", "REMOVED"), listOf(lateFile, earlyFile).map { files.file(it)?.state })
     }
 
-    /** What the user never saw stays, however old it is, and then the time counts from the reading. A clear is asked for, so it takes it. */
+    /**
+     * What the user never saw stays, however old it is, and then the time counts from the reading. A clear is asked
+     * for, so it takes it.
+     */
     @Test
     fun aPeriodLeavesWhatIsNotReadAndCountsFromTheReading() = test {
         val photo = theirs(photo = true, cameAt = 100).also { seen(it, yes = false) }
@@ -445,7 +542,10 @@ class StorageDaoTest {
         val (now, later) = List(2) { theirs(photo = true, cameAt = 100).also { seen(it, yes = false) } }
         messages.markReadUpTo(chat, now, tellPeer = false, nowMs = 500)
         assertEquals(9_000, keepPeriod(before = 101))
-        assertEquals(listOf("REMOVED", "COMPLETE", "COMPLETE"), listOf(read, now, later).map { messages.media(it)?.state })
+        assertEquals(
+            listOf("REMOVED", "COMPLETE", "COMPLETE"),
+            listOf(read, now, later).map { messages.media(it)?.state },
+        )
         assertEquals(9_000, keepPeriod(), "the last one is not read")
         assertEquals("COMPLETE", messages.media(later)?.state)
     }
@@ -482,7 +582,11 @@ class StorageDaoTest {
         val photo = own(photo = true)
         val voice = own(photo = false)
         val file = ownFile()
-        val asked = ownFile().also { messages.markDelivered(it.offer, 20); assertNotNull(says(FileSays.ACCEPT, it.id, 1)) }
+        val asked =
+            ownFile().also {
+                messages.markDelivered(it.offer, 20)
+                assertNotNull(says(FileSays.ACCEPT, it.id, 1))
+            }
         daos.blocks.block(peer, nowMs = 30)
         val waited = amount(ContentKind.FILE)
         assertEquals(2 * SIZE to SIZE, waited, "the one whose offer had come is over")
@@ -494,7 +598,10 @@ class StorageDaoTest {
         for (kind in PRIVATE) stays(kind, "unblocked")
         assertIs<SentAgain.Waits>(again(photo.id))
         assertIs<SentAgain.Waits>(again(voice.id))
-        val change = files.offerAgain(chat, file.id, { MessageStatus.SENDING }) { com.yet1other.bit.database.file.NewOffer(file(version = 6), ByteArray(1)) }
+        val change =
+            files.offerAgain(chat, file.id, { MessageStatus.SENDING }) {
+                com.yet1other.bit.database.file.NewOffer(file(version = 6), ByteArray(1))
+            }
         assertNotNull(assertNotNull(change).file.stored_name)
         for (kind in PRIVATE) stays(kind, "sent again")
     }
@@ -548,8 +655,13 @@ class StorageDaoTest {
         assertIs<PeerOffer.Known>(offered(id, other))
         assertEquals(true, other.event.toList() in owed(), "acked")
         assertEquals(6, files.file(id)?.offer)
-        assertNull(files.accept(chat, id, StoredAt("new", ByteArray(32)), room = true, source(30)), "it cannot be asked for")
-        for (says in listOf(FileSays.CANCEL, FileSays.OVER)) assertNull(files.apply(PeerFileEvent(id(), id, peer, 6, 9, says), source(30)))
+        assertNull(
+            files.accept(chat, id, StoredAt("new", ByteArray(32)), room = true, source(30)),
+            "it cannot be asked for",
+        )
+        for (says in listOf(FileSays.CANCEL, FileSays.OVER)) assertNull(
+            files.apply(PeerFileEvent(id(), id, peer, 6, 9, says), source(30)),
+        )
         assertEquals(emptyList(), files.end(5_000))
         assertEquals("REMOVED", files.file(id)?.state)
     }
@@ -561,7 +673,10 @@ class StorageDaoTest {
         clear(ContentKind.FILE)
         val change = assertNotNull(says(FileSays.ACCEPT, own.id))
         assertEquals("OVER", payload(assertNotNull(change.event).event.eventId))
-        for (says in listOf(FileSays.COMPLETE, FileSays.CANCEL, FileSays.DECLINE, FileSays.OVER)) assertNull(says(says, own.id, version = 10), "$says")
+        for (says in listOf(FileSays.COMPLETE, FileSays.CANCEL, FileSays.DECLINE, FileSays.OVER)) assertNull(
+            says(says, own.id, version = 10),
+            "$says",
+        )
         assertEquals("REMOVED", files.file(own.id)?.state)
         assertNull(files.offerAgain(chat, own.id, { MessageStatus.SENDING }) { error("not asked") })
         assertNull(files.cancel(chat, own.id, source(30)))
@@ -573,7 +688,10 @@ class StorageDaoTest {
         own(photo = true).delivered()
         theirs(photo = false)
         theirFile()
-        ownFile().also { messages.markDelivered(it.offer, 20); says(FileSays.COMPLETE, it.id) }
+        ownFile().also {
+            messages.markDelivered(it.offer, 20)
+            says(FileSays.COMPLETE, it.id)
+        }
         val before = count("outbox") to count("pending_ack")
         clear(*KINDS)
         assertEquals(before, count("outbox") to count("pending_ack"))
@@ -591,9 +709,13 @@ class StorageDaoTest {
         messages.markDelivered(own.parts[0], 30)
         assertEquals("REMOVED", messages.media(own.id)?.state)
         val react = com.yet1other.bit.database.message.OwnReactions(id(), theirs, listOf("x"), 1, 2)
-        assertIs<com.yet1other.bit.database.message.OwnReactionsResult.Committed>(messages.setOwnReactions(react, { 1 }) { ByteArray(1) })
+        assertIs<com.yet1other.bit.database.message.OwnReactionsResult.Committed>(
+            messages.setOwnReactions(react, { 1 }) { ByteArray(1) },
+        )
         val edit = com.yet1other.bit.database.message.OwnEdit(chat, own.id, null, id(), 40, 50, caption = "new")
-        assertIs<com.yet1other.bit.database.message.OwnEditResult.Committed>(messages.editOwn(edit, { true }, { 1 }) { _, _ -> ByteArray(1) })
+        assertIs<com.yet1other.bit.database.message.OwnEditResult.Committed>(
+            messages.editOwn(edit, { true }, { 1 }) { _, _ -> ByteArray(1) },
+        )
         val deleted = messages.deleteOnThisPhone(listOf(own.id, theirs), 60)
         assertEquals(2, assertIs<com.yet1other.bit.database.message.DeleteResult.Committed>(deleted).deleted)
         assertEquals(0, count("media_message"))
@@ -601,9 +723,11 @@ class StorageDaoTest {
 
     private suspend fun owed() = messages.pendingAcks(peer).mapTo(HashSet()) { it.toList() }
 
-    private fun status(id: ByteArray) = one("SELECT status FROM private_message WHERE hex(message_id) = '${id.toHexString().uppercase()}'")
+    private fun status(id: ByteArray) =
+        one("SELECT status FROM private_message WHERE hex(message_id) = '${id.toHexString().uppercase()}'")
 
-    private fun payload(event: ByteArray) = one("SELECT CAST(payload AS TEXT) FROM outbox WHERE hex(message_id) = '${event.toHexString().uppercase()}'")
+    private fun payload(event: ByteArray) =
+        one("SELECT CAST(payload AS TEXT) FROM outbox WHERE hex(message_id) = '${event.toHexString().uppercase()}'")
 
     private fun count(table: String) = one("SELECT count(*) FROM $table")?.toInt()
 

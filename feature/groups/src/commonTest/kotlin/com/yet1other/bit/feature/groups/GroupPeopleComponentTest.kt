@@ -22,6 +22,12 @@ import com.yet1other.bit.feature.groups.people.GroupPeopleComponent.Notice
 import com.yet1other.bit.feature.groups.people.GroupPeopleComponent.Output
 import com.yet1other.bit.feature.groups.people.store.GroupPeopleStoreFactory
 import com.yet1other.bit.feature.groups.person.PersonReach
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -29,12 +35,6 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class GroupPeopleComponentTest {
@@ -56,34 +56,63 @@ class GroupPeopleComponentTest {
         Dispatchers.resetMain()
     }
 
-    private fun step(group: ChatId? = null, chosen: Set<PeerId> = emptySet(), keeper: StateKeeperDispatcher = StateKeeperDispatcher()) =
-        DefaultGroupPeopleComponentFactory(GroupPeopleStoreFactory(DefaultStoreFactory(), groups))(DefaultComponentContext(lifecycle, keeper), group, chosen) { outputs += it }
+    private fun step(
+        group: ChatId? = null,
+        chosen: Set<PeerId> = emptySet(),
+        keeper: StateKeeperDispatcher = StateKeeperDispatcher(),
+    ) =
+        DefaultGroupPeopleComponentFactory(GroupPeopleStoreFactory(DefaultStoreFactory(), groups))(
+            DefaultComponentContext(lifecycle, keeper),
+            group,
+            chosen,
+        ) {
+            outputs += it
+        }
 
-    private fun candidate(code: Long, name: String, verified: Boolean = true, near: Boolean = false, obstacle: GroupCandidate.Obstacle? = null, blocked: Boolean = false) =
-        GroupCandidate(peer(code, name).copy(verified = verified, blocked = blocked), near, obstacle)
+    private fun candidate(
+        code: Long,
+        name: String,
+        verified: Boolean = true,
+        near: Boolean = false,
+        obstacle: GroupCandidate.Obstacle? = null,
+        blocked: Boolean = false,
+    ) = GroupCandidate(peer(code, name).copy(verified = verified, blocked = blocked), near, obstacle)
 
     private fun GroupPeopleComponent.verified() = model.value.verified.map { it.name.nickname }
+
     private fun GroupPeopleComponent.inArea() = model.value.inArea.map { it.name.nickname }
+
     private fun GroupPeopleComponent.chosen() = model.value.chosen.map { it.name.nickname }
 
     private fun people(count: Int) = (1..count).map { candidate(it.toLong(), "Sam$it") }
 
-    private fun camp(members: Int) = Group(
-        GroupSummary("Camp B", members, invited = 0, reachable = 0, membership = GroupMembership.Member, avatar = Avatar.Letter(3)),
-        yours = true, members = emptyList(), defaultAvatar = Avatar.Letter(3),
-    )
+    private fun camp(members: Int) =
+        Group(
+            GroupSummary(
+                "Camp B",
+                members,
+                invited = 0,
+                reachable = 0,
+                membership = GroupMembership.Member,
+                avatar = Avatar.Letter(3),
+            ),
+            yours = true,
+            members = emptyList(),
+            defaultAvatar = Avatar.Letter(3),
+        )
 
     @Test
     fun verifiedPeopleComeFirstThoseInReachOnTopThenTheOthersOfTheArea() {
-        groups.candidates.value = listOf(
-            candidate(1, "Zura", near = true),
-            candidate(2, "Ana"),
-            candidate(3, "Mariam", near = true),
-            candidate(4, "Nino", verified = false, near = true),
-            candidate(5, "Far", verified = false),
-            candidate(6, "Blocked", near = true, blocked = true),
-            candidate(7, "In", near = true, obstacle = GroupCandidate.Obstacle.AlreadyIn),
-        )
+        groups.candidates.value =
+            listOf(
+                candidate(1, "Zura", near = true),
+                candidate(2, "Ana"),
+                candidate(3, "Mariam", near = true),
+                candidate(4, "Nino", verified = false, near = true),
+                candidate(5, "Far", verified = false),
+                candidate(6, "Blocked", near = true, blocked = true),
+                candidate(7, "In", near = true, obstacle = GroupCandidate.Obstacle.AlreadyIn),
+            )
         val step = step()
         assertEquals(listOf<String?>("Mariam", "Zura", "Ana"), step.verified())
         assertEquals(listOf<String?>("Nino"), step.inArea())
@@ -125,7 +154,15 @@ class GroupPeopleComponentTest {
         step.onDoneClicked()
 
         val (one, two) = listOf(1L, 2L).map { PeerId(it shl 48) }
-        assertEquals(listOf(Output.ChosenChanged(setOf(two)), Output.ChosenChanged(setOf(two, one)), Output.ChosenChanged(setOf(one)), Output.Next), outputs)
+        assertEquals(
+            listOf(
+                Output.ChosenChanged(setOf(two)),
+                Output.ChosenChanged(setOf(two, one)),
+                Output.ChosenChanged(setOf(one)),
+                Output.Next,
+            ),
+            outputs,
+        )
         assertEquals("", step.model.value.query, "the way back finds everybody")
         assertEquals(emptyList(), groups.calls)
     }
@@ -161,10 +198,17 @@ class GroupPeopleComponentTest {
     fun whoWasChosenOutlivesTheProcessUnlessTheyWereBlocked() {
         groups.candidates.value = people(3)
         val before = StateKeeperDispatcher()
-        step(keeper = before).run { onPersonClicked(PeerId(1L shl 48)); onPersonClicked(PeerId(2L shl 48)) }
+        step(keeper = before).run {
+            onPersonClicked(PeerId(1L shl 48))
+            onPersonClicked(PeerId(2L shl 48))
+        }
         groups.candidates.value = people(3).drop(1)
         assertEquals(listOf<String?>("Sam2"), step(keeper = StateKeeperDispatcher(before.save())).chosen())
-        assertEquals(listOf<String?>("Sam3"), step(chosen = setOf(PeerId(3L shl 48))).chosen(), "the owner of the steps kept them")
+        assertEquals(
+            listOf<String?>("Sam3"),
+            step(chosen = setOf(PeerId(3L shl 48))).chosen(),
+            "the owner of the steps kept them",
+        )
     }
 
     @Test
@@ -191,30 +235,34 @@ class GroupPeopleComponentTest {
         sheet.onDoneClicked()
         sheet.onDoneClicked()
         assertEquals(List(3) { "add [0001, 0002]" }, groups.calls, "a second tap adds nothing")
-        assertEquals(listOf<Output>(Output.Invited(listOf(PeerName("Sam1", "0001"), PeerName("Sam2", "0002")))), outputs)
+        assertEquals(
+            listOf<Output>(Output.Invited(listOf(PeerName("Sam1", "0001"), PeerName("Sam2", "0002")))),
+            outputs,
+        )
     }
 
     /** The core adds them all the same, so nobody may miss what came of it. */
     @Test
     fun closedWhilePeopleAreAddedItStillTellsWhatCameOfIt() {
         listOf(
-            GroupChangeResult.Done to Output.Invited(listOf(peer(1, "Ana").name)),
-            GroupChangeResult.NotStored to Output.NotInvited(Notice.NotSaved),
-            GroupChangeResult.NotAllowed to Output.NotInvited(Notice.NotPossible),
-        ).forEach { (result, output) ->
-            outputs.clear()
-            val gate = CompletableDeferred<Unit>().also { groups.gate = it }
-            groups.candidates.value = listOf(candidate(1, "Ana"))
-            groups.group.value = camp(members = 3)
-            groups.changed = result
-            val step = step(group = ChatId(5))
-            step.onPersonClicked(PeerId(1L shl 48))
-            outputs.clear()
-            step.onDoneClicked()
-            step.onCloseClicked()
-            assertEquals(emptyList(), outputs)
-            gate.complete(Unit)
-            assertEquals(listOf(output), outputs)
-        }
+                GroupChangeResult.Done to Output.Invited(listOf(peer(1, "Ana").name)),
+                GroupChangeResult.NotStored to Output.NotInvited(Notice.NotSaved),
+                GroupChangeResult.NotAllowed to Output.NotInvited(Notice.NotPossible),
+            )
+            .forEach { (result, output) ->
+                outputs.clear()
+                val gate = CompletableDeferred<Unit>().also { groups.gate = it }
+                groups.candidates.value = listOf(candidate(1, "Ana"))
+                groups.group.value = camp(members = 3)
+                groups.changed = result
+                val step = step(group = ChatId(5))
+                step.onPersonClicked(PeerId(1L shl 48))
+                outputs.clear()
+                step.onDoneClicked()
+                step.onCloseClicked()
+                assertEquals(emptyList(), outputs)
+                gate.complete(Unit)
+                assertEquals(listOf(output), outputs)
+            }
     }
 }

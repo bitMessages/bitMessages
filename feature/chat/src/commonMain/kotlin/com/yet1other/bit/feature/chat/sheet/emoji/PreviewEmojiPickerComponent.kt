@@ -44,16 +44,17 @@ class PreviewEmojiPickerComponent(
 
     private fun modelOf(query: String): EmojiPickerComponent.Model {
         val searching = query.isNotBlank()
-        val groups = if (searching) {
-            val found = PreviewEmojiCatalog.search(query).map { Emoji(it.emoji, it.name, it.emoji in mine) }
-            listOf(Group(GroupTitle.Results(found.size), found))
-        } else {
-            val recent = PreviewEmojiCatalog.recent.map { Emoji(it, PreviewEmojiCatalog.nameOf(it), it in mine) }
-            listOf(Group(GroupTitle.Category(EmojiCategory.Recent), recent)) +
-                PreviewEmojiCatalog.categories.map { (category, entries) ->
-                    Group(GroupTitle.Category(category), entries.map { Emoji(it.emoji, it.name, it.emoji in mine) })
-                }
-        }
+        val groups =
+            if (searching) {
+                val found = PreviewEmojiCatalog.search(query).map { Emoji(it.emoji, it.name, it.emoji in mine) }
+                listOf(Group(GroupTitle.Results(found.size), found))
+            } else {
+                val recent = PreviewEmojiCatalog.recent.map { Emoji(it, PreviewEmojiCatalog.nameOf(it), it in mine) }
+                listOf(Group(GroupTitle.Category(EmojiCategory.Recent), recent)) +
+                    PreviewEmojiCatalog.categories.map { (category, entries) ->
+                        Group(GroupTitle.Category(category), entries.map { Emoji(it.emoji, it.name, it.emoji in mine) })
+                    }
+            }
         return EmojiPickerComponent.Model(
             query = query,
             searching = searching,

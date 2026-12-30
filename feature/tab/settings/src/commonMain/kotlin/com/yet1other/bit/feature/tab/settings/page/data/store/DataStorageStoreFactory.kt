@@ -26,13 +26,15 @@ internal class DataStorageStoreFactory(
     private val storage: StorageRepository,
 ) {
     fun create(): DataStorageStore =
-        object : DataStorageStore, Store<Intent, State, Label> by storeFactory.create(
-            name = "DataStorageStore",
-            initialState = State(),
-            bootstrapper = SimpleBootstrapper(Action.Observe),
-            executorFactory = ::ExecutorImpl,
-            reducer = ReducerImpl,
-        ) {}
+        object :
+            DataStorageStore,
+            Store<Intent, State, Label> by storeFactory.create(
+                name = "DataStorageStore",
+                initialState = State(),
+                bootstrapper = SimpleBootstrapper(Action.Observe),
+                executorFactory = ::ExecutorImpl,
+                reducer = ReducerImpl,
+            ) {}
 
     private inner class ExecutorImpl : CoroutineExecutor<Intent, Action, State, Msg, Label>() {
         private var reading: Job? = null
@@ -56,11 +58,12 @@ internal class DataStorageStoreFactory(
             when (intent) {
                 Intent.ReadUsage -> readUsage()
                 is Intent.SelectFileDownloads -> save { storage.setFileDownloads(intent.downloads) }
-                is Intent.SelectKeeping -> save {
-                    storage.setKeeping(intent.keeping)
-                    // A shorter period has removed something by now.
-                    readUsage()
-                }
+                is Intent.SelectKeeping ->
+                    save {
+                        storage.setKeeping(intent.keeping)
+                        // A shorter period has removed something by now.
+                        readUsage()
+                    }
                 is Intent.SelectLiveHistory -> save { settings.setLiveHistory(intent.history) }
             }
         }
@@ -79,12 +82,13 @@ internal class DataStorageStoreFactory(
     }
 
     private object ReducerImpl : Reducer<State, Msg> {
-        override fun State.reduce(msg: Msg): State = when (msg) {
-            is Msg.UsageRead -> copy(usage = msg.usage)
-            is Msg.FileDownloadsLoaded -> copy(fileDownloads = msg.downloads)
-            is Msg.KeepingLoaded -> copy(keeping = msg.keeping)
-            is Msg.LiveHistoryLoaded -> copy(liveHistory = msg.history)
-            is Msg.PassedOnCounted -> copy(passedOn = msg.packets)
-        }
+        override fun State.reduce(msg: Msg): State =
+            when (msg) {
+                is Msg.UsageRead -> copy(usage = msg.usage)
+                is Msg.FileDownloadsLoaded -> copy(fileDownloads = msg.downloads)
+                is Msg.KeepingLoaded -> copy(keeping = msg.keeping)
+                is Msg.LiveHistoryLoaded -> copy(liveHistory = msg.history)
+                is Msg.PassedOnCounted -> copy(passedOn = msg.packets)
+            }
     }
 }

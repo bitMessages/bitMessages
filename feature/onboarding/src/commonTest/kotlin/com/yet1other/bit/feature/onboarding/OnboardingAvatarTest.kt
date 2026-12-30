@@ -19,12 +19,6 @@ import com.yet1other.bit.feature.avatar.AvatarPickerComponent
 import com.yet1other.bit.feature.avatar.PreviewAvatarPickerComponent
 import com.yet1other.bit.feature.onboarding.OnboardingComponent.Step
 import com.yet1other.bit.feature.onboarding.store.OnboardingStoreFactory
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -32,6 +26,12 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
 
 /** The avatar picker over the identity step, in the component's sheet slot. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -109,35 +109,47 @@ class OnboardingAvatarTest {
     private fun OnboardingComponent.toIdentity() = repeat(3) { onPrimaryClicked() }
 
     private fun onboarding(stateKeeper: StateKeeperDispatcher = StateKeeperDispatcher()): OnboardingComponent {
-        val factory = DefaultOnboardingComponentFactory(
-            OnboardingStoreFactory(DefaultStoreFactory(), identity, bluetooth, notifications),
-            avatarPicker = { _, start, onOutput ->
-                this.start = start
-                pickerOutput = onOutput
-                PreviewAvatarPickerComponent()
-            },
-        )
+        val factory =
+            DefaultOnboardingComponentFactory(
+                OnboardingStoreFactory(DefaultStoreFactory(), identity, bluetooth, notifications),
+                avatarPicker = { _, start, onOutput ->
+                    this.start = start
+                    pickerOutput = onOutput
+                    PreviewAvatarPickerComponent()
+                },
+            )
         return factory(DefaultComponentContext(LifecycleRegistry().apply { resume() }, stateKeeper, backHandler = back))
     }
 
-    private val identity = object : IdentityRepository {
-        override val state = MutableStateFlow<IdentityState>(IdentityState.NeedsOnboarding)
-        override suspend fun prepare() = IdentityKeysView("3F2A 9C1E", colorIndex = 5, defaultAvatar = fromKey)
-        override suspend fun finish(nickname: String, avatar: Avatar?) = true
-        override suspend fun rename(nickname: String) = true
-        override suspend fun setAvatar(avatar: Avatar) = true
-    }
+    private val identity =
+        object : IdentityRepository {
+            override val state = MutableStateFlow<IdentityState>(IdentityState.NeedsOnboarding)
 
-    private val bluetooth = object : BluetoothAccess {
-        override val permission = MutableStateFlow(BluetoothPermission.NotAsked)
-        override suspend fun request() = BluetoothPermission.Granted.also { permission.value = it }
-        override fun openSettings() = Unit
-    }
+            override suspend fun prepare() = IdentityKeysView("3F2A 9C1E", colorIndex = 5, defaultAvatar = fromKey)
 
-    private val notifications = object : NotificationAccess {
-        override val permission = MutableStateFlow(NotificationPermission.NotAsked)
-        override val controlsLockScreenText = true
-        override suspend fun request() = NotificationPermission.Granted.also { permission.value = it }
-        override fun openSettings() = Unit
-    }
+            override suspend fun finish(nickname: String, avatar: Avatar?) = true
+
+            override suspend fun rename(nickname: String) = true
+
+            override suspend fun setAvatar(avatar: Avatar) = true
+        }
+
+    private val bluetooth =
+        object : BluetoothAccess {
+            override val permission = MutableStateFlow(BluetoothPermission.NotAsked)
+
+            override suspend fun request() = BluetoothPermission.Granted.also { permission.value = it }
+
+            override fun openSettings() = Unit
+        }
+
+    private val notifications =
+        object : NotificationAccess {
+            override val permission = MutableStateFlow(NotificationPermission.NotAsked)
+            override val controlsLockScreenText = true
+
+            override suspend fun request() = NotificationPermission.Granted.also { permission.value = it }
+
+            override fun openSettings() = Unit
+        }
 }

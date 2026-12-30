@@ -4,12 +4,11 @@ import com.yet1other.bit.transport.PeerId
 import kotlin.jvm.JvmInline
 
 /** 8 random bytes per transmission attempt (architecture §5.7). Drives mesh dedup; never the message identity. */
-@JvmInline
-value class PacketId(val value: Long)
+@JvmInline value class PacketId(val value: Long)
 
 /**
- * A packet type byte (architecture §5.5). Open on purpose: unknown types decode fine and are dropped by
- * the router (§5.9), and a debug-only module may name its own type (raw mode, ADR-027).
+ * A packet type byte (architecture §5.5). Open on purpose: unknown types decode fine and are dropped by the router
+ * (§5.9), and a debug-only module may name its own type (raw mode, ADR-027).
  */
 @JvmInline
 value class PacketType(val code: Int) {
@@ -29,8 +28,8 @@ value class PacketType(val code: Int) {
 }
 
 /**
- * One mesh packet (architecture §5.3). [initialTtl] and [hops] share the `ttl` byte; [signature] is present
- * only for signed packets (M3 onwards; M1 never signs).
+ * One mesh packet (architecture §5.3). [initialTtl] and [hops] share the `ttl` byte; [signature] is present only for
+ * signed packets (M3 onwards; M1 never signs).
  */
 class MeshPacket(
     val type: PacketType,
@@ -52,23 +51,55 @@ class MeshPacket(
     }
 
     /** This packet with [signature] (and SIGNED on the wire). */
-    fun withSignature(signature: ByteArray): MeshPacket = MeshPacket(
-        type, initialTtl, hops, padded, fragmentOfSigned, timestampMs, packetId, sender, recipient, payload, signature,
-    )
+    fun withSignature(signature: ByteArray): MeshPacket =
+        MeshPacket(
+            type,
+            initialTtl,
+            hops,
+            padded,
+            fragmentOfSigned,
+            timestampMs,
+            packetId,
+            sender,
+            recipient,
+            payload,
+            signature,
+        )
 
     /** This packet with another hop count. The signature does not cover it. */
-    fun withHops(hops: Int): MeshPacket = MeshPacket(
-        type, initialTtl, hops, padded, fragmentOfSigned, timestampMs, packetId, sender, recipient, payload, signature,
-    )
+    fun withHops(hops: Int): MeshPacket =
+        MeshPacket(
+            type,
+            initialTtl,
+            hops,
+            padded,
+            fragmentOfSigned,
+            timestampMs,
+            packetId,
+            sender,
+            recipient,
+            payload,
+            signature,
+        )
 
-    val headerSize: Int get() = if (recipient != null) DIRECTED_HEADER else BROADCAST_HEADER
-    val encodedSize: Int get() = headerSize + payload.size + (signature?.size ?: 0)
+    val headerSize: Int
+        get() = if (recipient != null) DIRECTED_HEADER else BROADCAST_HEADER
+
+    val encodedSize: Int
+        get() = headerSize + payload.size + (signature?.size ?: 0)
 
     override fun equals(other: Any?): Boolean =
-        other is MeshPacket && type == other.type && initialTtl == other.initialTtl && hops == other.hops &&
-            padded == other.padded && fragmentOfSigned == other.fragmentOfSigned &&
-            timestampMs == other.timestampMs && packetId == other.packetId && sender == other.sender &&
-            recipient == other.recipient && payload.contentEquals(other.payload) &&
+        other is MeshPacket &&
+            type == other.type &&
+            initialTtl == other.initialTtl &&
+            hops == other.hops &&
+            padded == other.padded &&
+            fragmentOfSigned == other.fragmentOfSigned &&
+            timestampMs == other.timestampMs &&
+            packetId == other.packetId &&
+            sender == other.sender &&
+            recipient == other.recipient &&
+            payload.contentEquals(other.payload) &&
             (signature?.contentEquals(other.signature ?: return false) ?: (other.signature == null))
 
     override fun hashCode(): Int = packetId.hashCode() * 31 + payload.contentHashCode()

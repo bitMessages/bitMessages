@@ -13,11 +13,15 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
- * The one owner of the set of blocked peers in memory (ADR-060), for whoever asks on a coroutine of its own and cannot wait for the database. It never
- * lacks a peer that the table has: a block is here before the row and an unblock after it. The transactions that store ask the table itself.
+ * The one owner of the set of blocked peers in memory (ADR-060), for whoever asks on a coroutine of its own and cannot
+ * wait for the database. It never lacks a peer that the table has: a block is here before the row and an unblock after
+ * it. The transactions that store ask the table itself.
  */
 internal class Blocks(private val rows: BlockDao) {
-    /** [load], [block] and [unblock] one at a time: each is a change of the table and of the memory. Taken inside the runtime's lock of the Outbox. */
+    /**
+     * [load], [block] and [unblock] one at a time: each is a change of the table and of the memory. Taken inside the
+     * runtime's lock of the Outbox.
+     */
     private val lock = Mutex()
     private val mutablePeers = MutableStateFlow<Set<PeerId>>(emptySet())
     val peers: StateFlow<Set<PeerId>> = mutablePeers.asStateFlow()
@@ -48,8 +52,12 @@ internal class Blocks(private val rows: BlockDao) {
     }
 }
 
-/** Nothing of this phone goes to a blocked peer, as if there were no session: no ack, read mark or typing either. The session itself stays. */
-internal class SessionPastBlocks(private val session: SessionLayer, private val blocks: Blocks) : SessionLayer by session {
+/**
+ * Nothing of this phone goes to a blocked peer, as if there were no session: no ack, read mark or typing either. The
+ * session itself stays.
+ */
+internal class SessionPastBlocks(private val session: SessionLayer, private val blocks: Blocks) :
+    SessionLayer by session {
     override suspend fun send(peer: PeerId, inner: ByteArray): SessionSendResult =
         if (peer in blocks) SessionSendResult.NoSession else session.send(peer, inner)
 

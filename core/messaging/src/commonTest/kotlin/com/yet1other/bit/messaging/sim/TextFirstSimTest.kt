@@ -7,15 +7,15 @@ import com.yet1other.bit.messaging.voice.VoiceParts
 import com.yet1other.bit.protocol.PeerCapabilities
 import com.yet1other.bit.testing.Impairment
 import com.yet1other.bit.testing.SimAir
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.advanceTimeBy
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runTest
 
 /** ADR-049: messages and events go before the parts of an album or a voice note, so a text never waits for one. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -24,10 +24,16 @@ class TextFirstSimTest {
 
     private suspend fun TestScope.nodes(seed: Long, relayed: Boolean): Triple<SimAir, SimNode, SimNode> {
         val air = SimAir(backgroundScope, seed) { testScheduler.currentTime }
-        val all = listOf("A", "B", "R").mapIndexed { n, name -> SimNode(name, air, this, seed * 31 + n, capabilities = takesPhotos) }
+        val all =
+            listOf("A", "B", "R").mapIndexed { n, name ->
+                SimNode(name, air, this, seed * 31 + n, capabilities = takesPhotos)
+            }
         val (a, b, r) = all
-        a.start(); b.start()
-        awaitUntil("a session", maxMs = 60_000) { a.runtime.nearby.value.isNotEmpty() && b.runtime.nearby.value.isNotEmpty() }
+        a.start()
+        b.start()
+        awaitUntil("a session", maxMs = 60_000) {
+            a.runtime.nearby.value.isNotEmpty() && b.runtime.nearby.value.isNotEmpty()
+        }
         if (relayed) {
             r.start()
             advanceTimeBy(20_000)
@@ -38,7 +44,11 @@ class TextFirstSimTest {
     }
 
     /** [writeMs] for each write of 182 bytes. The first text comes when the album's own messages are out. */
-    private suspend fun TestScope.textsWaitOneSecondAtMost(writeMs: Long, relayed: Boolean = false, restart: Boolean = false) {
+    private suspend fun TestScope.textsWaitOneSecondAtMost(
+        writeMs: Long,
+        relayed: Boolean = false,
+        restart: Boolean = false,
+    ) {
         val (air, a, b) = nodes(151, relayed)
         air.impairment = Impairment(writeDelayMs = writeMs)
         val chat = a.chatWith(b)
@@ -79,40 +89,44 @@ class TextFirstSimTest {
 
     /** Five notes: were their parts taken for messages, they would fill the window to the peer. */
     @Test
-    fun aTextGoesBeforeThePartsOfVoiceNotes() = runTest(timeout = 10.minutes) {
-        val (air, a, b) = nodes(159, relayed = false)
-        air.impairment = Impairment(writeDelayMs = 60)
-        val chat = a.chatWith(b)
-        aTextGoesFirst(a, b, chat, List(5) { a.sendVoice(chat, note) })
-    }
-
-    @Test
-    fun aTextGoesBeforeThePartsOfNotesSentAgain() = runTest(timeout = 10.minutes) {
-        val (air, a, b) = nodes(160, relayed = false)
-        val chat = a.chatWith(b)
-        air.setInRange("A", "B", false)
-        advanceTimeBy(60_000)
-        val notes = List(5) { a.sendVoice(chat, note) }
-        repeat(4) {
-            listOf(a, b).forEach { it.wallShiftMs += VoiceParts.PERIOD_MS / 4 }
-            advanceTimeBy(VoiceParts.EXPIRY_CHECK_MS + 1_000)
+    fun aTextGoesBeforeThePartsOfVoiceNotes() =
+        runTest(timeout = 10.minutes) {
+            val (air, a, b) = nodes(159, relayed = false)
+            air.impairment = Impairment(writeDelayMs = 60)
+            val chat = a.chatWith(b)
+            aTextGoesFirst(a, b, chat, List(5) { a.sendVoice(chat, note) })
         }
-        notes.forEach { assertEquals("FAILED", a.status(it)) }
-        air.setInRange("A", "B", true)
-        awaitUntil("a session again") { a.runtime.nearby.value.isNotEmpty() && b.runtime.nearby.value.isNotEmpty() }
-        advanceTimeBy(5_000)
-        air.impairment = Impairment(writeDelayMs = 60)
-
-        notes.forEach { assertTrue(a.sendAgain(chat, it)) }
-        aTextGoesFirst(a, b, chat, notes)
-    }
 
     @Test
-    fun aTextAfterAnAlbumWaitsASecondAtMostOnASlowLink() = runTest(timeout = 10.minutes) { textsWaitOneSecondAtMost(writeMs = 60) }
+    fun aTextGoesBeforeThePartsOfNotesSentAgain() =
+        runTest(timeout = 10.minutes) {
+            val (air, a, b) = nodes(160, relayed = false)
+            val chat = a.chatWith(b)
+            air.setInRange("A", "B", false)
+            advanceTimeBy(60_000)
+            val notes = List(5) { a.sendVoice(chat, note) }
+            repeat(4) {
+                listOf(a, b).forEach { it.wallShiftMs += VoiceParts.PERIOD_MS / 4 }
+                advanceTimeBy(VoiceParts.EXPIRY_CHECK_MS + 1_000)
+            }
+            notes.forEach { assertEquals("FAILED", a.status(it)) }
+            air.setInRange("A", "B", true)
+            awaitUntil("a session again") { a.runtime.nearby.value.isNotEmpty() && b.runtime.nearby.value.isNotEmpty() }
+            advanceTimeBy(5_000)
+            air.impairment = Impairment(writeDelayMs = 60)
+
+            notes.forEach { assertTrue(a.sendAgain(chat, it)) }
+            aTextGoesFirst(a, b, chat, notes)
+        }
+
+    @Test
+    fun aTextAfterAnAlbumWaitsASecondAtMostOnASlowLink() =
+        runTest(timeout = 10.minutes) { textsWaitOneSecondAtMost(writeMs = 60) }
 
     @Test
     fun theSameOverARelay() = runTest(timeout = 10.minutes) { textsWaitOneSecondAtMost(writeMs = 20, relayed = true) }
 
     @Test
-    fun theSameAfterARestart() = runTest(timeout = 10.minutes) { textsWaitOneSecondAtMost(writeMs = 60, restart = true) }
+    fun theSameAfterARestart() =
+        runTest(timeout = 10.minutes) { textsWaitOneSecondAtMost(writeMs = 60, restart = true) }
 }

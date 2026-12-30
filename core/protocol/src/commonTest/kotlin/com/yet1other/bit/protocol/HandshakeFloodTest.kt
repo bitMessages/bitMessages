@@ -11,15 +11,15 @@ import com.yet1other.bit.mesh.wire.PacketType
 import com.yet1other.bit.transport.LinkId
 import com.yet1other.bit.transport.PeerId
 import com.yet1other.bit.vault.IdentityKeys
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertIs
-import kotlin.test.assertTrue
 
 /** The sender of a handshake packet is not authenticated: what made-up senders can cost (ADR-030 amendment 2). */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -74,14 +74,22 @@ class HandshakeFloodTest {
         runCurrent()
         val d = neighbourThatStarts(p.mb.self)
         val dId = PeerId.of(d.peerId)
-        p.mb.links.value = (0 until 20).associate { PeerId(500L + it) to LinkId(50L + it) } + (p.ma.self to LinkId(1)) + (dId to LinkId(4))
+        p.mb.links.value =
+            (0 until 20).associate { PeerId(500L + it) to LinkId(50L + it) } +
+                (p.ma.self to LinkId(1)) +
+                (dId to LinkId(4))
         runCurrent()
         repeat(60) { second ->
             repeat(10) { burst ->
-                repeat(20) { link -> p.mb.inject(relayed(stranger(10_000 * second + 100 * burst + link), madeUpMessage1(), LinkId(50L + link))) }
+                repeat(20) { link ->
+                    p.mb.inject(
+                        relayed(stranger(10_000 * second + 100 * burst + link), madeUpMessage1(), LinkId(50L + link)),
+                    )
+                }
                 advanceTimeBy(100)
             }
-            if (second == 30) assertTrue(handshakeWith(p.mb, d, hops = 0, ingress = LinkId(4)), "the reserve for direct neighbours")
+            if (second == 30)
+                assertTrue(handshakeWith(p.mb, d, hops = 0, ingress = LinkId(4)), "the reserve for direct neighbours")
         }
         val answers = p.mb.answersTo { it != p.ma.self && it != dId }
         // The cap without its reserve: 16 - 8 at once, then 8 per s for 60 s, less what D and A took.
@@ -92,7 +100,8 @@ class HandshakeFloodTest {
 
     @Test
     fun aNeighbourThatSendsMessages1UnderHundredsOfNamesIsHeldToItsShare() = runTest {
-        // Peer 66 floods over its own link 6; A is another neighbour with a session, D one that starts during the flood.
+        // Peer 66 floods over its own link 6; A is another neighbour with a session, D one that starts during the
+        // flood.
         val p = sessionPair()
         runCurrent()
         val d = neighbourThatStarts(p.mb.self)
@@ -111,9 +120,15 @@ class HandshakeFloodTest {
             advanceTimeBy(1_000)
         }
         val names = (0 until 20).flatMap { second -> (0 until 50).map { stranger(1_000 * second + it) } }.toSet()
-        val flood = p.mb.sentTo.drop(before).filter { (to, packet, _) -> to in names && isHandshake(2, packet.type, packet.payload) }
+        val flood =
+            p.mb.sentTo.drop(before).filter { (to, packet, _) ->
+                to in names && isHandshake(2, packet.type, packet.payload)
+            }
         assertTrue(flood.size <= 4 + 20 * 2, "${flood.size}")
-        assertTrue(flood.all { it.third == LinkId(6) }, "only on the link the requests came in on: ${flood.map { it.third }.toSet()}")
+        assertTrue(
+            flood.all { it.third == LinkId(6) },
+            "only on the link the requests came in on: ${flood.map { it.third }.toSet()}",
+        )
         assertTrue(p.b.sessionCount <= flood.size + 3, "no entry for a request that was refused: ${p.b.sessionCount}")
         assertTrue(dId in p.b.established.value)
     }
@@ -133,7 +148,8 @@ class HandshakeFloodTest {
         repeat(10) { second ->
             repeat(4) { p.mb.inject(relayed(stranger(10 * second + it), madeUpMessage1(), LinkId(6), hops = 3)) }
             runCurrent()
-            if (second == 5) assertTrue(handshakeWith(p.mb, r, hops = 0, ingress = LinkId(6)), "R's own message 1 is answered")
+            if (second == 5)
+                assertTrue(handshakeWith(p.mb, r, hops = 0, ingress = LinkId(6)), "R's own message 1 is answered")
             advanceTimeBy(1_000)
         }
         assertTrue(rId in p.b.established.value)
@@ -182,7 +198,9 @@ class HandshakeFloodTest {
 
     @Test
     fun relayedMessages1InTheNameOfANeighbourDoNotShutItOut() = runTest {
-        val p = sessionPair { ma, mb -> listOf(ma, mb).forEach { it.drop = { type, payload -> isHandshake(3, type, payload) } } }
+        val p = sessionPair { ma, mb ->
+            listOf(ma, mb).forEach { it.drop = { type, payload -> isHandshake(3, type, payload) } }
+        }
         runCurrent()
         flood(p.responderMesh, seconds = 4, perSecond = 50) { p.initiatorMesh.self }
         listOf(p.ma, p.mb).forEach { it.drop = { _, _ -> false } }
@@ -224,13 +242,25 @@ class HandshakeFloodTest {
 
     /** A neighbour whose PeerId is lower, so it starts the handshake on its link and we answer. */
     private fun neighbourThatStarts(self: PeerId): IdentityKeys {
-        while (true) IdentityKeys(X25519.generate(), Ed25519.generate()).let { if (PeerId.of(it.peerId) < self) return it }
+        while (true) IdentityKeys(X25519.generate(), Ed25519.generate()).let {
+            if (PeerId.of(it.peerId) < self) return it
+        }
     }
 
-    private fun FakeMesh.answersTo(match: (PeerId) -> Boolean) = sentTo.count { (to, packet, _) -> match(to) && isHandshake(2, packet.type, packet.payload) }
+    private fun FakeMesh.answersTo(match: (PeerId) -> Boolean) = sentTo.count { (to, packet, _) ->
+        match(to) && isHandshake(2, packet.type, packet.payload)
+    }
 
-    /** A whole handshake of [keys] with the phone behind [mesh], over relays unless [hops] is 0. False = message 1 got no answer. */
-    private fun TestScope.handshakeWith(mesh: FakeMesh, keys: IdentityKeys, hops: Int = 2, ingress: LinkId = LinkId(1)): Boolean {
+    /**
+     * A whole handshake of [keys] with the phone behind [mesh], over relays unless [hops] is 0. False = message 1 got
+     * no answer.
+     */
+    private fun TestScope.handshakeWith(
+        mesh: FakeMesh,
+        keys: IdentityKeys,
+        hops: Int = 2,
+        ingress: LinkId = LinkId(1),
+    ): Boolean {
         val from = PeerId.of(keys.peerId)
         val before = mesh.sentTo.size
         val handshake = NoiseXxHandshake(NoiseRole.Initiator, keys.noiseStatic, SessionManager.PROLOGUE)
@@ -239,7 +269,10 @@ class HandshakeFloodTest {
         runCurrent()
         val m2 = mesh.sentTo.drop(before).firstOrNull { it.first == from }?.second?.payload ?: return false
         assertIs<HandshakeStep.Read>(handshake.readMessage(m2.copyOfRange(1, m2.size)))
-        val m3 = assertIs<HandshakeStep.Write>(handshake.writeMessage(X25519.generate()) { h -> provenPayload(keys.signing, h) })
+        val m3 =
+            assertIs<HandshakeStep.Write>(
+                handshake.writeMessage(X25519.generate()) { h -> provenPayload(keys.signing, h) },
+            )
         mesh.inject(relayed(from, byteArrayOf(3) + m3.message, ingress, hops))
         runCurrent()
         return true

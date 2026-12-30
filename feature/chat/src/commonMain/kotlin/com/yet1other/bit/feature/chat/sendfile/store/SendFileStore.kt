@@ -21,7 +21,10 @@ internal interface SendFileStore : Store<SendFileStore.Intent, SendFileStore.Sta
         val notSent: Boolean = false,
     ) {
         val canSend: Boolean
-            get() = !sending && file is Read.Ready && caption.trim().encodeToByteArray().size <= FileLimits.MAX_CAPTION_BYTES
+            get() =
+                !sending &&
+                    file is Read.Ready &&
+                    caption.trim().encodeToByteArray().size <= FileLimits.MAX_CAPTION_BYTES
 
         override fun toString(): String = "State(***)"
     }

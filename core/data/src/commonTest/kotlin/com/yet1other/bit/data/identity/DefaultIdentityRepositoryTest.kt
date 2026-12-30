@@ -28,6 +28,12 @@ import com.yet1other.bit.vault.DefaultKeyVault
 import com.yet1other.bit.vault.IdentityKeys
 import com.yet1other.bit.vault.KeyVault
 import com.yet1other.bit.vault.KeyVaultResult
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -39,12 +45,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
-import kotlin.test.assertFalse
-import kotlin.test.assertIs
-import kotlin.test.assertTrue
 
 /** Your own nickname and avatar, over a real database, on the JVM and on iOS. */
 class DefaultIdentityRepositoryTest {
@@ -55,35 +55,47 @@ class DefaultIdentityRepositoryTest {
     private val daos = DatabaseDaos.create(database, AppDispatchers(default = io, io = io, unconfined = io))
 
     /** Another one over the same vault and database is a restart. */
-    private fun repository(vault: KeyVault = this.vault) = DefaultIdentityRepository(
-        vault,
-        daos.identities,
-        object : MeshRuntime {
-            override val mode = MutableStateFlow(RuntimeMode.Stopped)
-            override fun start() = Unit
-            override suspend fun stop() = Unit
-        },
-        object : LiveRecording {
-            override fun start() = Unit
-        },
-        NoSweep,
-        object : BluetoothAccess {
-            override val permission = MutableStateFlow(BluetoothPermission.Denied)
-            override suspend fun request() = BluetoothPermission.Denied
-            override fun openSettings() = Unit
-        },
-        FakeSettingsRepository(meshOn = false),
-        WallClock { 1_000 },
-        FakeAppPresence(), SystemClocks.monotonic, AppDispatchers(),
-    )
+    private fun repository(vault: KeyVault = this.vault) =
+        DefaultIdentityRepository(
+            vault,
+            daos.identities,
+            object : MeshRuntime {
+                override val mode = MutableStateFlow(RuntimeMode.Stopped)
+
+                override fun start() = Unit
+
+                override suspend fun stop() = Unit
+            },
+            object : LiveRecording {
+                override fun start() = Unit
+            },
+            NoSweep,
+            object : BluetoothAccess {
+                override val permission = MutableStateFlow(BluetoothPermission.Denied)
+
+                override suspend fun request() = BluetoothPermission.Denied
+
+                override fun openSettings() = Unit
+            },
+            FakeSettingsRepository(meshOn = false),
+            WallClock { 1_000 },
+            FakeAppPresence(),
+            SystemClocks.monotonic,
+            AppDispatchers(),
+        )
 
     private suspend fun DefaultIdentityRepository.await(what: String, matches: (MyIdentity) -> Boolean): MyIdentity =
         withContext(Dispatchers.Default) {
             checkNotNull(
                 runCatching {
-                    withTimeout(10_000) { state.filterIsInstance<IdentityState.Ready>().first { matches(it.identity) }.identity }
-                }.getOrNull(),
-            ) { "timed out: $what, at ${state.value::class.simpleName}" }
+                    withTimeout(10_000) {
+                        state.filterIsInstance<IdentityState.Ready>().first { matches(it.identity) }.identity
+                    }
+                }
+                    .getOrNull(),
+            ) {
+                "timed out: $what, at ${state.value::class.simpleName}"
+            }
         }
 
     @Test
@@ -127,9 +139,10 @@ class DefaultIdentityRepositoryTest {
     /** The phone is unlocked while the database cannot be read: that wait holds nobody else up. */
     @Test
     fun anUnlockThatWaitsForTheDatabaseDoesNotHoldUpPrepare() = runTest {
-        val locked = object : KeyVault by vault {
-            override suspend fun identity() = KeyVaultResult.Unavailable
-        }
+        val locked =
+            object : KeyVault by vault {
+                override suspend fun identity() = KeyVaultResult.Unavailable
+            }
         val repository = repository(locked)
         withContext(Dispatchers.Default) {
             withTimeout(10_000) { repository.state.first { it == IdentityState.Locked } }
@@ -203,7 +216,10 @@ class DefaultIdentityRepositoryTest {
         val repository = repository()
         repository.prepare()
         val profiles = async(start = CoroutineStart.UNDISPATCHED) { daos.identities.own().filterNotNull().first() }
-        val states = async(start = CoroutineStart.UNDISPATCHED) { repository.state.filterIsInstance<IdentityState.Ready>().first() }
+        val states =
+            async(start = CoroutineStart.UNDISPATCHED) {
+                repository.state.filterIsInstance<IdentityState.Ready>().first()
+            }
 
         assertTrue(repository.finish("Kim", Avatar.Emoji(index = 5, color = 1)))
 

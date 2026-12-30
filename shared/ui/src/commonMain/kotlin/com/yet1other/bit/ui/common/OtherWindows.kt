@@ -10,8 +10,7 @@ internal fun interface OtherWindows {
 }
 
 /** Android 12 and later; does nothing on older versions and on iOS, which has no such windows. */
-@Composable
-internal expect fun rememberOtherWindows(): OtherWindows
+@Composable internal expect fun rememberOtherWindows(): OtherWindows
 
 /** Tests record the calls with it. */
 internal val LocalOtherWindows = staticCompositionLocalOf<OtherWindows?> { null }

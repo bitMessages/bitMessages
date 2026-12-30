@@ -41,7 +41,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
-/** ADR-055, step F: who writes in the Live area. The name stands above a run of bubbles, the avatar beside its last one. */
+/**
+ * ADR-055, step F: who writes in the Live area. The name stands above a run of bubbles, the avatar beside its last one.
+ */
 @OptIn(ExperimentalTestApi::class)
 class LiveAuthorsTest {
 
@@ -63,18 +65,27 @@ class LiveAuthorsTest {
     private fun ComposeUiTest.pixels(): PixelMap = onNodeWithTag("chat").captureToImage().toPixelMap()
 
     private fun ComposeUiTest.bubble(text: String): Rect =
-        onNode(hasContentDescription(text, substring = true) and hasContentDescription("14:1", substring = true)).fetchSemanticsNode().boundsInRoot
+        onNode(hasContentDescription(text, substring = true) and hasContentDescription("14:1", substring = true))
+            .fetchSemanticsNode()
+            .boundsInRoot
 
-    /** The circles of [author] beside the bubbles, from top to bottom: where the left edge of one crosses a line of pixels. */
+    /**
+     * The circles of [author] beside the bubbles, from top to bottom: where the left edge of one crosses a line of
+     * pixels.
+     */
     private fun PixelMap.avatars(author: Author): List<IntRange> {
         val circle = AvatarPalette.colors[author.avatar.color].container
-        val rows = (0..<height).filter { y ->
-            val at = this[AVATAR_EDGE, y]
-            listOf(at.red - circle.red, at.green - circle.green, at.blue - circle.blue).all { it in -0.02f..0.02f }
-        }
-        return rows.fold(emptyList<IntRange>()) { runs, y ->
-            if (runs.lastOrNull()?.last == y - 1) runs.dropLast(1) + listOf(runs.last().first..y) else runs + listOf(y..y)
-        }.filter { it.last - it.first > 8 } // Not a pixel of something else that has the colour by chance.
+        val rows =
+            (0..<height).filter { y ->
+                val at = this[AVATAR_EDGE, y]
+                listOf(at.red - circle.red, at.green - circle.green, at.blue - circle.blue).all { it in -0.02f..0.02f }
+            }
+        return rows
+            .fold(emptyList<IntRange>()) { runs, y ->
+                if (runs.lastOrNull()?.last == y - 1) runs.dropLast(1) + listOf(runs.last().first..y)
+                else runs + listOf(y..y)
+            }
+            .filter { it.last - it.first > 8 } // Not a pixel of something else that has the colour by chance.
     }
 
     private fun checkAvatars(state: State) {
@@ -82,15 +93,23 @@ class LiveAuthorsTest {
             runComposeUiTest {
                 val messages = show(state, dark).messages()
                 val pixels = pixels()
-                val ends = messages.filterIndexed { i, message -> message.author != null && messages.getOrNull(i + 1)?.joined != true }
+                val ends = messages.filterIndexed { i, message ->
+                    message.author != null && messages.getOrNull(i + 1)?.joined != true
+                }
                 assertTrue(ends.size < messages.count { it.author != null }, "a run of several bubbles is in the list")
                 for (author in ends.mapNotNull { it.author }.distinct()) {
-                    val beside = ends.filter { it.author == author }.map { bubble((it.body as ChatComponent.Body.Text).text) }
+                    val beside =
+                        ends.filter { it.author == author }.map { bubble((it.body as ChatComponent.Body.Text).text) }
                     val avatars = pixels.avatars(author)
                     assertEquals(beside.size, avatars.size, "${author.name}, dark $dark: $avatars")
                     beside.zip(avatars).forEach { (bubble, avatar) ->
                         val middle = (avatar.first + avatar.last) / 2f
-                        assertEquals(bubble.bottom - 16f, middle, absoluteTolerance = 2f, message = "${author.name}, dark $dark")
+                        assertEquals(
+                            bubble.bottom - 16f,
+                            middle,
+                            absoluteTolerance = 2f,
+                            message = "${author.name}, dark $dark",
+                        )
                         assertEquals(16f + 32f + 8f, bubble.left, "the bubble leaves room for the avatar")
                     }
                 }
@@ -98,11 +117,9 @@ class LiveAuthorsTest {
         }
     }
 
-    @Test
-    fun theAvatarStandsOnceBesideTheLastBubbleOfARun() = checkAvatars(State.Live)
+    @Test fun theAvatarStandsOnceBesideTheLastBubbleOfARun() = checkAvatars(State.Live)
 
-    @Test
-    fun aLongARightToLeftAndNoNicknameHaveTheirAvatarToo() = checkAvatars(State.LiveNames)
+    @Test fun aLongARightToLeftAndNoNicknameHaveTheirAvatarToo() = checkAvatars(State.LiveNames)
 
     @Test
     fun aTapOnTheAvatarOpensTheAuthorsMenu() = runComposeUiTest {
@@ -130,7 +147,13 @@ class LiveAuthorsTest {
                             Box(Modifier.requiredSize(ROOM.dp, 80.dp).testTag("line")) {
                                 if (quoted) {
                                     QuoteWho(
-                                        ChatComponent.Quote(message.key, mine = false, message.body, author = author.name, avatar = author.avatar),
+                                        ChatComponent.Quote(
+                                            message.key,
+                                            mine = false,
+                                            message.body,
+                                            author = author.name,
+                                            avatar = author.avatar,
+                                        ),
                                         peerName = "",
                                         color = Color.Gray,
                                     )
@@ -144,15 +167,22 @@ class LiveAuthorsTest {
                 waitForIdle()
                 val line = onNodeWithTag("line").fetchSemanticsNode()
                 val texts = line.texts()
-                if (quoted) assertTrue(texts.first().boundsInRoot.left >= line.boundsInRoot.left + 20f, "$case: no avatar")
+                if (quoted)
+                    assertTrue(texts.first().boundsInRoot.left >= line.boundsInRoot.left + 20f, "$case: no avatar")
                 if (author.name.nickname == null) {
                     assertTrue(author.name.code in texts.last().text(), case)
                 } else {
                     val (nickname, code) = texts.takeLast(2)
                     assertEquals(author.name.nickname, nickname.text(), case)
                     assertEquals("#${author.name.code}", code.text(), case)
-                    assertTrue(nickname.boundsInRoot.right <= code.boundsInRoot.left, "$case: the code is not behind the nickname")
-                    assertTrue(code.layout().let { !it.isLineEllipsized(0) && it.getLineRight(0) <= it.size.width }, "$case: the code is cut")
+                    assertTrue(
+                        nickname.boundsInRoot.right <= code.boundsInRoot.left,
+                        "$case: the code is not behind the nickname",
+                    )
+                    assertTrue(
+                        code.layout().let { !it.isLineEllipsized(0) && it.getLineRight(0) <= it.size.width },
+                        "$case: the code is cut",
+                    )
                     assertTrue(code.boundsInRoot.right <= line.boundsInRoot.left + ROOM, "$case: the code ends outside")
                 }
             }
@@ -160,14 +190,18 @@ class LiveAuthorsTest {
     }
 
     /** The texts under this node; an avatar has none for screen readers. */
-    private fun SemanticsNode.texts(): List<SemanticsNode> =
-        children.flatMap { child -> if (SemanticsActions.GetTextLayoutResult in child.config) listOf(child) else child.texts() }
+    private fun SemanticsNode.texts(): List<SemanticsNode> = children.flatMap { child ->
+        if (SemanticsActions.GetTextLayoutResult in child.config) listOf(child) else child.texts()
+    }
 
     private fun SemanticsNode.text() = layout().layoutInput.text.text
 
-    private fun SemanticsNode.layout(): TextLayoutResult = mutableListOf<TextLayoutResult>().also {
-        config[SemanticsActions.GetTextLayoutResult].action!!(it)
-    }.single()
+    private fun SemanticsNode.layout(): TextLayoutResult =
+        mutableListOf<TextLayoutResult>()
+            .also {
+                config[SemanticsActions.GetTextLayoutResult].action!!(it)
+            }
+            .single()
 
     private companion object {
         const val WIDTH = 320f

@@ -40,23 +40,21 @@ import dev.zacsweers.metro.ContributesTo
 @ContributesTo(AppScope::class)
 @BindingContainer
 abstract class SettingsBindings {
-    @Binds
-    internal abstract val DefaultSettingsComponentFactory.bindSettingsComponentFactory: SettingsComponent.Factory
+    @Binds internal abstract val DefaultSettingsComponentFactory.bindSettingsComponentFactory: SettingsComponent.Factory
+
+    @Binds internal abstract val DefaultAboutComponentFactory.bindAboutComponentFactory: AboutComponent.Factory
+
+    @Binds internal abstract val DefaultLicensesComponentFactory.bindLicensesComponentFactory: LicensesComponent.Factory
+
+    @Binds internal abstract val DefaultPrivacyComponentFactory.bindPrivacyComponentFactory: PrivacyComponent.Factory
 
     @Binds
-    internal abstract val DefaultAboutComponentFactory.bindAboutComponentFactory: AboutComponent.Factory
+    internal abstract val DefaultBlockedPeersComponentFactory.bindBlockedPeersComponentFactory:
+        BlockedPeersComponent.Factory
 
     @Binds
-    internal abstract val DefaultLicensesComponentFactory.bindLicensesComponentFactory: LicensesComponent.Factory
-
-    @Binds
-    internal abstract val DefaultPrivacyComponentFactory.bindPrivacyComponentFactory: PrivacyComponent.Factory
-
-    @Binds
-    internal abstract val DefaultBlockedPeersComponentFactory.bindBlockedPeersComponentFactory: BlockedPeersComponent.Factory
-
-    @Binds
-    internal abstract val DefaultVerifiedPeersComponentFactory.bindVerifiedPeersComponentFactory: VerifiedPeersComponent.Factory
+    internal abstract val DefaultVerifiedPeersComponentFactory.bindVerifiedPeersComponentFactory:
+        VerifiedPeersComponent.Factory
 
     @Binds
     internal abstract val DefaultNotificationsComponentFactory.bindNotificationsComponentFactory:
@@ -65,15 +63,13 @@ abstract class SettingsBindings {
     @Binds
     internal abstract val DefaultMutedChatsComponentFactory.bindMutedChatsComponentFactory: MutedChatsComponent.Factory
 
-    @Binds
-    internal abstract val DefaultNetworkComponentFactory.bindNetworkComponentFactory: NetworkComponent.Factory
+    @Binds internal abstract val DefaultNetworkComponentFactory.bindNetworkComponentFactory: NetworkComponent.Factory
 
     @Binds
     internal abstract val DefaultDataStorageComponentFactory.bindDataStorageComponentFactory:
         DataStorageComponent.Factory
 
-    @Binds
-    internal abstract val DefaultStorageComponentFactory.bindStorageComponentFactory: StorageComponent.Factory
+    @Binds internal abstract val DefaultStorageComponentFactory.bindStorageComponentFactory: StorageComponent.Factory
 
     @Binds
     internal abstract val DefaultAppearanceComponentFactory.bindAppearanceComponentFactory: AppearanceComponent.Factory
@@ -86,9 +82,7 @@ abstract class SettingsBindings {
     internal abstract val DefaultEditProfileComponentFactory.bindEditProfileComponentFactory:
         EditProfileComponent.Factory
 
-    @Binds
-    internal abstract val DefaultMyQrCodeComponentFactory.bindMyQrCodeComponentFactory: MyQrCodeComponent.Factory
+    @Binds internal abstract val DefaultMyQrCodeComponentFactory.bindMyQrCodeComponentFactory: MyQrCodeComponent.Factory
 
-    @Binds
-    internal abstract val DefaultQrCodeComponentFactory.bindQrCodeComponentFactory: QrCodeComponent.Factory
+    @Binds internal abstract val DefaultQrCodeComponentFactory.bindQrCodeComponentFactory: QrCodeComponent.Factory
 }

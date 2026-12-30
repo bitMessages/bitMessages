@@ -66,7 +66,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -183,11 +182,11 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * C20 Appearance (Appearance.html, prototype scenario 24): two live chat previews to swipe between (Light, Dark),
- * the chat background row with More backgrounds, Theme (System, Light, Dark, Pure black), Colour (Wallpaper colours
- * on Android 12 and later, eight palettes) and Messages (text size in chats). Every choice applies at once.
- * "Chat background set" shows when the background changes, here or from the gallery; it is UI only, like the hint
- * under a disabled palette. [showBack]: false when the page sits beside the settings list.
+ * C20 Appearance (Appearance.html, prototype scenario 24): two live chat previews to swipe between (Light, Dark), the
+ * chat background row with More backgrounds, Theme (System, Light, Dark, Pure black), Colour (Wallpaper colours on
+ * Android 12 and later, eight palettes) and Messages (text size in chats). Every choice applies at once. "Chat
+ * background set" shows when the background changes, here or from the gallery; it is UI only, like the hint under a
+ * disabled palette. [showBack]: false when the page sits beside the settings list.
  */
 @Composable
 internal fun AppearanceContent(
@@ -239,15 +238,19 @@ internal fun AppearanceContent(
 
         SnackbarHost(
             hostState = snackbar,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
-                .padding(AppTokens.Spacing.space200),
+            modifier =
+                Modifier.align(Alignment.BottomCenter)
+                    .windowInsetsPadding(
+                        WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
+                    )
+                    .padding(AppTokens.Spacing.space200),
         )
     }
 }
 
-/** Shows "Chat background set" for about 2 s whenever the background changes; not for the value the page opened with. */
+/**
+ * Shows "Chat background set" for about 2 s whenever the background changes; not for the value the page opened with.
+ */
 @Composable
 private fun BackgroundSetSnackbar(background: ChatBackground, host: SnackbarHostState) {
     val text = stringResource(Res.string.appearance_background_set)
@@ -272,9 +275,9 @@ private const val PhoneScale = 0.4513f
 private val CarouselHeight = 420.dp
 
 /**
- * The two previews: the real chat screen at phone size, scaled down and inert, in this page's palette, pure black
- * and background. The one in front is centred; a swipe of 32 px or a tap on the other brings it in. It starts on
- * the effective theme and goes back to it when the theme changes.
+ * The two previews: the real chat screen at phone size, scaled down and inert, in this page's palette, pure black and
+ * background. The one in front is centred; a swipe of 32 px or a tap on the other brings it in. It starts on the
+ * effective theme and goes back to it when the theme changes.
  */
 @Composable
 private fun ThemePreviews(model: AppearanceComponent.Model, modifier: Modifier = Modifier) {
@@ -302,15 +305,17 @@ private fun ThemePreviews(model: AppearanceComponent.Model, modifier: Modifier =
     ) {
         val target = (maxWidth - CardWidth) / 2 - (CardWidth + CardGap) * current
         val trackX by animateDpAsState(target, motion.defaultSpatial(), label = "track")
-        val labels = listOf(
-            stringResource(Res.string.theme_light),
-            if (model.pureBlack) stringResource(Res.string.appearance_preview_dark_black) else stringResource(Res.string.theme_dark),
-        )
+        val labels =
+            listOf(
+                stringResource(Res.string.theme_light),
+                if (model.pureBlack) stringResource(Res.string.appearance_preview_dark_black)
+                else stringResource(Res.string.theme_dark),
+            )
         val group = stringResource(Res.string.appearance_preview_group)
         Row(
-            modifier = Modifier
-                .semantics { contentDescription = group }
-                .offset { androidx.compose.ui.unit.IntOffset((trackX.roundToPx() + drag.roundToInt() / 3), 0) },
+            modifier =
+                Modifier.semantics { contentDescription = group }
+                    .offset { androidx.compose.ui.unit.IntOffset((trackX.roundToPx() + drag.roundToInt() / 3), 0) },
             horizontalArrangement = Arrangement.spacedBy(CardGap),
         ) {
             labels.forEachIndexed { index, label ->
@@ -342,13 +347,16 @@ private fun PreviewCard(
     val screenShape = RoundedCornerShape(AppTokens.Corner.largeIncreased)
 
     Column(
-        modifier = Modifier
-            .width(CardWidth)
-            .clearAndSetSemantics {
+        modifier =
+            Modifier.width(CardWidth).clearAndSetSemantics {
                 contentDescription = description
                 role = Role.Button
                 selected = current
-                if (!current) onClick(label = showLabel) { onClick(); true }
+                if (!current)
+                    onClick(label = showLabel) {
+                        onClick()
+                        true
+                    }
             },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -359,13 +367,17 @@ private fun PreviewCard(
             color = if (current) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Box(
-            Modifier
-                .size(CardWidth, ScreenHeight)
+            Modifier.size(CardWidth, ScreenHeight)
                 .alpha(alpha)
                 .drawBehind {
                     // The 1 dp ring outside the screen (CSS box-shadow 0 0 0 1px).
                     val px = 1.dp.toPx()
-                    val outline = screenShape.createOutline(Size(size.width + px * 2, size.height + px * 2), layoutDirection, this)
+                    val outline =
+                        screenShape.createOutline(
+                            Size(size.width + px * 2, size.height + px * 2),
+                            layoutDirection,
+                            this,
+                        )
                     translate(-px, -px) { drawOutline(outline, ring, style = Stroke(px * 2)) }
                 }
                 .clip(screenShape),
@@ -380,8 +392,7 @@ private fun PreviewCard(
             ) {
                 val chat = remember { PreviewChatComponent(PreviewChatComponent.State.Normal) }
                 Box(
-                    Modifier
-                        .matchParentSize()
+                    Modifier.matchParentSize()
                         .background(MaterialTheme.colorScheme.surface)
                         .wrapContentSize(Alignment.TopStart, unbounded = true)
                         .requiredSize(PhoneWidth, PhoneHeight)
@@ -396,9 +407,7 @@ private fun PreviewCard(
             }
             // Over the chat, so the chat gets no touches: a tap picks the card, a swipe goes to the carousel.
             Box(
-                Modifier
-                    .matchParentSize()
-                    .clickable(interactionSource = null, indication = null, onClick = onClick),
+                Modifier.matchParentSize().clickable(interactionSource = null, indication = null, onClick = onClick),
             )
         }
     }
@@ -433,12 +442,12 @@ private fun BackgroundRow(
             .padding(top = 16.dp, bottom = 4.dp),
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .semantics { contentDescription = group }
-                .selectableGroup()
-                .horizontalScroll(scroll)
-                .padding(horizontal = 16.dp),
+            modifier =
+                Modifier.fillMaxWidth()
+                    .semantics { contentDescription = group }
+                    .selectableGroup()
+                    .horizontalScroll(scroll)
+                    .padding(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             order.forEach { background ->
@@ -452,7 +461,11 @@ private fun BackgroundRow(
             modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
             shape = CircleShape,
         ) {
-            Icon(painterResource(Res.drawable.ic_photo_library), contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
+            Icon(
+                painterResource(Res.drawable.ic_photo_library),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurface,
+            )
             Spacer(Modifier.width(12.dp))
             Text(
                 stringResource(Res.string.appearance_more_backgrounds),
@@ -466,8 +479,14 @@ private fun BackgroundRow(
 @Composable
 private fun BackgroundTile(background: ChatBackground, selected: Boolean, onClick: () -> Unit) {
     val motion = rememberAppMotion()
-    val width by animateDpAsState(if (selected) TileWidthSelected else TileWidth, motion.defaultSpatial(), label = "tile")
-    val corner by animateDpAsState(if (selected) AppTokens.Corner.extraLarge else TileWidth / 2, motion.defaultSpatial(), label = "corner")
+    val width by
+        animateDpAsState(if (selected) TileWidthSelected else TileWidth, motion.defaultSpatial(), label = "tile")
+    val corner by
+        animateDpAsState(
+            if (selected) AppTokens.Corner.extraLarge else TileWidth / 2,
+            motion.defaultSpatial(),
+            label = "corner",
+        )
     val shape = RoundedCornerShape(corner)
     val ring = MaterialTheme.colorScheme.outlineVariant
     val name = stringResource(background.label)
@@ -475,11 +494,11 @@ private fun BackgroundTile(background: ChatBackground, selected: Boolean, onClic
         add(name)
         if (background == ChatBackground.None) add(stringResource(Res.string.appearance_background_plain))
         if (selected) add(stringResource(Res.string.appearance_background_in_use))
-    }.joinToString(", ")
+    }
+        .joinToString(", ")
 
     Box(
-        Modifier
-            .size(width, TileHeight)
+        Modifier.size(width, TileHeight)
             .clip(shape)
             .background(MaterialTheme.colorScheme.surface)
             .selectable(selected = selected, role = Role.RadioButton, onClick = { if (!selected) onClick() })
@@ -500,16 +519,20 @@ private fun BackgroundTile(background: ChatBackground, selected: Boolean, onClic
                 style = MaterialTheme.typography.titleMedium,
                 color = Color.White,
                 maxLines = 1,
-                modifier = Modifier
-                    .clearAndSetSemantics { }
-                    .align(Alignment.BottomStart)
-                    .fillMaxWidth()
-                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.48f))))
-                    .padding(start = 16.dp, top = 28.dp, end = 16.dp, bottom = 14.dp),
+                modifier =
+                    Modifier.clearAndSetSemantics {}
+                        .align(Alignment.BottomStart)
+                        .fillMaxWidth()
+                        .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.48f))))
+                        .padding(start = 16.dp, top = 28.dp, end = 16.dp, bottom = 14.dp),
             )
         }
         // The 1 dp inset ring (CSS inset box-shadow), over the picture.
-        Box(Modifier.matchParentSize().drawBehind { drawOutline(shape.createOutline(size, layoutDirection, this), ring, style = Stroke(2.dp.toPx())) })
+        Box(
+            Modifier.matchParentSize().drawBehind {
+                drawOutline(shape.createOutline(size, layoutDirection, this), ring, style = Stroke(2.dp.toPx()))
+            },
+        )
     }
 }
 
@@ -543,7 +566,9 @@ private fun ThemeSection(model: AppearanceComponent.Model, component: Appearance
                     ),
                 )
             },
-        ) { Text(stringResource(Res.string.appearance_pure_black)) }
+        ) {
+            Text(stringResource(Res.string.appearance_pure_black))
+        }
     }
 }
 
@@ -557,11 +582,12 @@ private fun ThemeButtons(selected: ThemeMode, onSelected: (ThemeMode) -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
     ) {
         modes.forEachIndexed { index, mode ->
-            val shapes = when (index) {
-                0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                modes.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-            }.let { if (reduce) ToggleButtonShapes(it.shape, it.shape, it.checkedShape) else it }
+            val shapes =
+                when (index) {
+                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                    modes.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                }.let { if (reduce) ToggleButtonShapes(it.shape, it.shape, it.checkedShape) else it }
             val label = stringResource(mode.label)
             ToggleButton(
                 checked = mode == selected,
@@ -569,7 +595,11 @@ private fun ThemeButtons(selected: ThemeMode, onSelected: (ThemeMode) -> Unit) {
                 shapes = shapes,
                 modifier = Modifier.weight(1f),
             ) {
-                Icon(painterResource(mode.icon), contentDescription = null, modifier = Modifier.size(AppTokens.Size.iconMedium))
+                Icon(
+                    painterResource(mode.icon),
+                    contentDescription = null,
+                    modifier = Modifier.size(AppTokens.Size.iconMedium),
+                )
                 Spacer(Modifier.width(8.dp))
                 Text(label, maxLines = 1)
             }
@@ -578,18 +608,20 @@ private fun ThemeButtons(selected: ThemeMode, onSelected: (ThemeMode) -> Unit) {
 }
 
 private val ThemeMode.label: StringResource
-    get() = when (this) {
-        ThemeMode.System -> Res.string.theme_system
-        ThemeMode.Light -> Res.string.theme_light
-        ThemeMode.Dark -> Res.string.theme_dark
-    }
+    get() =
+        when (this) {
+            ThemeMode.System -> Res.string.theme_system
+            ThemeMode.Light -> Res.string.theme_light
+            ThemeMode.Dark -> Res.string.theme_dark
+        }
 
 private val ThemeMode.icon
-    get() = when (this) {
-        ThemeMode.System -> Res.drawable.ic_brightness_auto
-        ThemeMode.Light -> Res.drawable.ic_light_mode
-        ThemeMode.Dark -> Res.drawable.ic_dark_mode
-    }
+    get() =
+        when (this) {
+            ThemeMode.System -> Res.drawable.ic_brightness_auto
+            ThemeMode.Light -> Res.drawable.ic_light_mode
+            ThemeMode.Dark -> Res.drawable.ic_dark_mode
+        }
 
 @Composable
 private fun ColourSection(
@@ -615,7 +647,9 @@ private fun ColourSection(
                         ),
                     )
                 },
-            ) { Text(stringResource(Res.string.appearance_wallpaper_colours)) }
+            ) {
+                Text(stringResource(Res.string.appearance_wallpaper_colours))
+            }
         }
         StaticRow(index = count - 1, count = count) {
             PaletteGrid(
@@ -672,42 +706,51 @@ private fun Swatch(
     val motion = rememberAppMotion()
     val dark = LocalDarkTheme.current
     val scheme = remember(palette, dark) { appColorScheme(palette.toAppPalette(), dark) }
-    val corner by animateDpAsState(if (selected) AppTokens.Corner.large else 26.dp, motion.fastSpatial(), label = "swatch")
+    val corner by
+        animateDpAsState(if (selected) AppTokens.Corner.large else 26.dp, motion.fastSpatial(), label = "swatch")
     val shape = RoundedCornerShape(corner)
     val name = stringResource(palette.label)
     val description = buildString {
-        append(if (palette == Appearance().palette) stringResource(Res.string.appearance_palette_default, name) else name)
+        append(
+            if (palette == Appearance().palette) stringResource(Res.string.appearance_palette_default, name) else name,
+        )
         if (disabled) append(". ").append(stringResource(Res.string.appearance_palette_hint))
     }
 
     Column(
-        modifier = modifier
-            .heightIn(min = 48.dp)
-            .clip(RoundedCornerShape(AppTokens.Corner.medium))
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .semantics { contentDescription = description }
-            .alpha(if (disabled) 0.38f else 1f)
-            // The ring of the selected dot stands out of it by 6 dp and must stay inside the clip.
-            .padding(vertical = 8.dp),
+        modifier =
+            modifier
+                .heightIn(min = 48.dp)
+                .clip(RoundedCornerShape(AppTokens.Corner.medium))
+                .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+                .semantics { contentDescription = description }
+                .alpha(if (disabled) 0.38f else 1f)
+                // The ring of the selected dot stands out of it by 6 dp and must stay inside the clip.
+                .padding(vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Box(
-            Modifier
-                .size(52.dp)
+            Modifier.size(52.dp)
                 .focusRing(visible = selected, shape = shape, color = MaterialTheme.colorScheme.primary, offset = 3.dp)
                 .clip(shape)
                 .drawBehind {
                     val half = size.height / 2
                     drawRect(scheme.primary, size = Size(size.width, half))
                     drawRect(scheme.secondaryContainer, topLeft = Offset(0f, half), size = Size(size.width / 2, half))
-                    drawRect(scheme.tertiaryContainer, topLeft = Offset(size.width / 2, half), size = Size(size.width / 2, half))
+                    drawRect(
+                        scheme.tertiaryContainer,
+                        topLeft = Offset(size.width / 2, half),
+                        size = Size(size.width / 2, half),
+                    )
                 },
             contentAlignment = Alignment.Center,
         ) {
             if (selected) {
                 Box(
-                    Modifier.size(AppTokens.Size.reactionChip).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceBright),
+                    Modifier.size(AppTokens.Size.reactionChip)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surfaceBright),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
@@ -719,22 +762,28 @@ private fun Swatch(
                 }
             }
         }
-        Text(name, style = MaterialTheme.typography.labelMedium, maxLines = 1, modifier = Modifier.clearAndSetSemantics { })
+        Text(
+            name,
+            style = MaterialTheme.typography.labelMedium,
+            maxLines = 1,
+            modifier = Modifier.clearAndSetSemantics {},
+        )
     }
 }
 
 private val ColorPalette.label: StringResource
-    get() = when (this) {
-        ColorPalette.BitMessages -> Res.string.app_name
-        ColorPalette.Purple -> Res.string.appearance_palette_purple
-        ColorPalette.Blue -> Res.string.appearance_palette_blue
-        ColorPalette.Teal -> Res.string.appearance_palette_teal
-        ColorPalette.Green -> Res.string.appearance_palette_green
-        ColorPalette.Amber -> Res.string.appearance_palette_amber
-        ColorPalette.Red -> Res.string.appearance_palette_red
-        ColorPalette.Pink -> Res.string.appearance_palette_pink
-        ColorPalette.Grey -> Res.string.appearance_palette_grey
-    }
+    get() =
+        when (this) {
+            ColorPalette.BitMessages -> Res.string.app_name
+            ColorPalette.Purple -> Res.string.appearance_palette_purple
+            ColorPalette.Blue -> Res.string.appearance_palette_blue
+            ColorPalette.Teal -> Res.string.appearance_palette_teal
+            ColorPalette.Green -> Res.string.appearance_palette_green
+            ColorPalette.Amber -> Res.string.appearance_palette_amber
+            ColorPalette.Red -> Res.string.appearance_palette_red
+            ColorPalette.Pink -> Res.string.appearance_palette_pink
+            ColorPalette.Grey -> Res.string.appearance_palette_grey
+        }
 
 /** Text size in chats: the value above a full-width slider of the five sizes, a small and a big A under it. */
 @Composable
@@ -756,7 +805,11 @@ private fun MessagesSection(size: MessageTextSize, onSelected: (MessageTextSize)
                         style = MaterialTheme.typography.bodyLarge,
                         modifier = Modifier.weight(1f),
                     )
-                    Text(value, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        value,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
                 Slider(
                     value = position,
@@ -767,21 +820,24 @@ private fun MessagesSection(size: MessageTextSize, onSelected: (MessageTextSize)
                     },
                     valueRange = 0f..sizes.lastIndex.toFloat(),
                     steps = sizes.size - 2,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .semantics {
+                    modifier =
+                        Modifier.fillMaxWidth().semantics {
                             contentDescription = sliderLabel
                             stateDescription = value
                         },
                 )
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp).clearAndSetSemantics { },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp).clearAndSetSemantics {},
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     val color = MaterialTheme.colorScheme.onSurfaceVariant
                     Text("A", style = MaterialTheme.typography.labelMedium, color = color)
-                    Text("A", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Normal), color = color)
+                    Text(
+                        "A",
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Normal),
+                        color = color,
+                    )
                 }
             }
         }
@@ -790,13 +846,14 @@ private fun MessagesSection(size: MessageTextSize, onSelected: (MessageTextSize)
 }
 
 private val MessageTextSize.label: StringResource
-    get() = when (this) {
-        MessageTextSize.Small -> Res.string.appearance_text_small
-        MessageTextSize.Default -> Res.string.appearance_text_default
-        MessageTextSize.Large -> Res.string.appearance_text_large
-        MessageTextSize.Larger -> Res.string.appearance_text_larger
-        MessageTextSize.Largest -> Res.string.appearance_text_largest
-    }
+    get() =
+        when (this) {
+            MessageTextSize.Small -> Res.string.appearance_text_small
+            MessageTextSize.Default -> Res.string.appearance_text_default
+            MessageTextSize.Large -> Res.string.appearance_text_large
+            MessageTextSize.Larger -> Res.string.appearance_text_larger
+            MessageTextSize.Largest -> Res.string.appearance_text_largest
+        }
 
 // endregion
 
@@ -806,12 +863,13 @@ private val MessageTextSize.label: StringResource
 @Composable
 private fun StaticRow(index: Int, count: Int, content: @Composable () -> Unit) {
     Box(
-        Modifier
-            .fillMaxWidth()
+        Modifier.fillMaxWidth()
             .clip(GroupedListDefaults.shape(index, count))
             .background(GroupedListDefaults.rowColor)
             .padding(horizontal = 16.dp, vertical = 12.dp),
-    ) { content() }
+    ) {
+        content()
+    }
 }
 
 /** A note under a group, 8 dp closer to it than the group's own bottom spacing (design margin-top −8). */
@@ -834,9 +892,10 @@ private fun Modifier.pullUp(by: Dp): Modifier = layout { measurable, constraints
 /** Wider than the page's 16 dp side padding by [by] on each side (design margin 0 −16). */
 private fun Modifier.bleed(by: Dp): Modifier = layout { measurable, constraints ->
     val px = by.roundToPx()
-    val placeable = measurable.measure(
-        constraints.copy(minWidth = constraints.minWidth + px * 2, maxWidth = constraints.maxWidth + px * 2),
-    )
+    val placeable =
+        measurable.measure(
+            constraints.copy(minWidth = constraints.minWidth + px * 2, maxWidth = constraints.maxWidth + px * 2),
+        )
     layout(placeable.width - px * 2, placeable.height) { placeable.place(-px, 0) }
 }
 
@@ -854,7 +913,11 @@ private fun AppearanceContentDarkPreview() {
     AppTheme(darkTheme = true, pureBlack = true) {
         AppearanceContent(
             PreviewAppearanceComponent(
-                PreviewAppearanceComponent.Design.copy(pureBlack = true, palette = ColorPalette.Teal, chatBackground = ChatBackground.Aurora),
+                PreviewAppearanceComponent.Design.copy(
+                    pureBlack = true,
+                    palette = ColorPalette.Teal,
+                    chatBackground = ChatBackground.Aurora,
+                ),
             ),
         )
     }

@@ -82,7 +82,10 @@ class WipeCoveredTest {
         covered = true
         // Close, then the hold button.
         onRoot().performKeyInput { repeat(2) { pressKey(Key.Tab) } }
-        onRoot().performKeyInput { keyDown(Key.Enter); keyUp(Key.Enter) }
+        onRoot().performKeyInput {
+            keyDown(Key.Enter)
+            keyUp(Key.Enter)
+        }
         assertEquals(listOf("start", "release"), calls)
     }
 
@@ -95,15 +98,26 @@ class WipeCoveredTest {
         test()
     }
 
-    private fun ComposeUiTest.button() = onNode(hasContentDescription("Erase", substring = true) and !hasContentDescription("Close without erasing"))
+    private fun ComposeUiTest.button() =
+        onNode(hasContentDescription("Erase", substring = true) and !hasContentDescription("Close without erasing"))
 
     private fun ComposeUiTest.line() = onNodeWithText("Another app covers the screen. Close it to erase.")
 
     private inner class Component : WipeComponent {
         override val model = MutableValue(WipeComponent.Model(WipeComponent.State.Ready, holdMillis = 3_000))
+
         override fun onWindowFocusLost() = Unit
-        override fun onHoldStarted() { calls += "start" }
-        override fun onHoldReleased() { calls += "release" }
-        override fun onCloseClicked() { calls += "close" }
+
+        override fun onHoldStarted() {
+            calls += "start"
+        }
+
+        override fun onHoldReleased() {
+            calls += "release"
+        }
+
+        override fun onCloseClicked() {
+            calls += "close"
+        }
     }
 }

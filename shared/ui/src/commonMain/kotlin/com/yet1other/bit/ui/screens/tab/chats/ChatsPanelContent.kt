@@ -18,9 +18,9 @@ import com.yet1other.bit.ui.screens.tab.main.PanelPlaceholder
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The Chats tab: the list (Home), the open chat, and the peer's profile or the group's page. On one pane each covers the one before; on
- * two panes the list and the chat are side by side at 40/60 (the profile then sits beside the chat). Back closes
- * the profile first, then the chat, with the predictive back animation.
+ * The Chats tab: the list (Home), the open chat, and the peer's profile or the group's page. On one pane each covers
+ * the one before; on two panes the list and the chat are side by side at 40/60 (the profile then sits beside the chat).
+ * Back closes the profile first, then the chat, with the predictive back animation.
  */
 @Composable
 fun ChatsPanelContent(
@@ -53,5 +53,7 @@ fun ChatsPanelContent(
     )
 
     component.dialogSlot.subscribeAsState().value.child?.instance?.let { LeaveGroupDialog(it) }
-    InvitationSheet(component.invitationSlot.subscribeAsState().value.child?.instance) { component.invitationSlot.value.child?.instance?.onCloseClicked() }
+    InvitationSheet(component.invitationSlot.subscribeAsState().value.child?.instance) {
+        component.invitationSlot.value.child?.instance?.onCloseClicked()
+    }
 }

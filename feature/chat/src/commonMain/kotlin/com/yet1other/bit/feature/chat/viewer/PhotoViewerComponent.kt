@@ -12,8 +12,8 @@ import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent
 import kotlinx.coroutines.flow.Flow
 
 /**
- * C12 for photos (Media.dc.html, ADR-049): one photo at a time, always dark, swiped through the photos around it in the chat. Only
- * photos that are all here, and no covered one. Save, share and forward are for the photo on the screen.
+ * C12 for photos (Media.dc.html, ADR-049): one photo at a time, always dark, swiped through the photos around it in the
+ * chat. Only photos that are all here, and no covered one. Save, share and forward are for the photo on the screen.
  */
 interface PhotoViewerComponent {
     val model: Value<Model>
@@ -35,7 +35,10 @@ interface PhotoViewerComponent {
     /** [Event.Share] follows. */
     fun onShareClicked()
 
-    /** The system is done with the file of [Event.Share]. Not every system says so, and a file nobody speaks of goes in 10 minutes. */
+    /**
+     * The system is done with the file of [Event.Share]. Not every system says so, and a file nobody speaks of goes in
+     * 10 minutes.
+     */
     fun onShareEnded(path: String)
 
     fun onForwardClicked()
@@ -83,7 +86,10 @@ interface PhotoViewerComponent {
     }
 
     fun interface Factory {
-        /** Opens on [first]. [known]: the photos the chat shows now, [first] among them. [uncovered]: those the user tapped to see. */
+        /**
+         * Opens on [first]. [known]: the photos the chat shows now, [first] among them. [uncovered]: those the user
+         * tapped to see.
+         */
         operator fun invoke(
             componentContext: ComponentContext,
             chat: ChatId,

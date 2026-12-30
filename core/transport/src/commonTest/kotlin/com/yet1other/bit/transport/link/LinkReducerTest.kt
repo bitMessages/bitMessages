@@ -22,9 +22,16 @@ class LinkReducerTest {
 
     private class Run(val reducer: LinkReducer, var state: LinkManagerState) {
         val effects = mutableListOf<LinkEffect>()
+
         fun on(vararg events: LinkEvent) = apply {
-            events.forEach { e -> reducer.reduce(state, e).also { state = it.state; effects += it.effects } }
+            events.forEach { e ->
+                reducer.reduce(state, e).also {
+                    state = it.state
+                    effects += it.effects
+                }
+            }
         }
+
         fun take(): List<LinkEffect> = effects.toList().also { effects.clear() }
     }
 
@@ -34,20 +41,27 @@ class LinkReducerTest {
     private val own = List(16) { 0x40.toByte() }
 
     private fun centralReady(ref: RadioDeviceRef.Remote, maxSegment: Int) = LinkEvent.CentralReady(ref, maxSegment, own)
-    private fun peripheralReady(ref: RadioDeviceRef.Session, maxSegment: Int) = LinkEvent.PeripheralReady(ref, maxSegment, own)
+
+    private fun peripheralReady(ref: RadioDeviceRef.Session, maxSegment: Int) =
+        LinkEvent.PeripheralReady(ref, maxSegment, own)
+
     private fun peerFrame(ref: RadioDeviceRef) = LinkEvent.PeerFrame(ref, own)
+
     private fun control(ref: RadioDeviceRef, frame: ControlFrame) = LinkEvent.Control(ref, frame, own)
-    private fun openLink(link: LinkId, ref: RadioDeviceRef, maxSegment: Int) = LinkEffect.OpenLink(link, ref, maxSegment, own)
+
+    private fun openLink(link: LinkId, ref: RadioDeviceRef, maxSegment: Int) =
+        LinkEffect.OpenLink(link, ref, maxSegment, own)
 
     private fun hello(from: PeerId, min: Int = 1, max: Int = 1, nonce: Byte = 0) =
         ControlFrame.Hello(min, max, from, ByteArray(16) { nonce }, 0, 2048)
 
-    private fun Run.readyCentral(ref: RadioDeviceRef.Remote = remote, neighbor: PeerId = high) = on(
-        LinkEvent.Discovered(ref, 0),
-        LinkEvent.CentralConnected(ref),
-        centralReady(ref, 180),
-        control(ref, hello(neighbor)),
-    )
+    private fun Run.readyCentral(ref: RadioDeviceRef.Remote = remote, neighbor: PeerId = high) =
+        on(
+            LinkEvent.Discovered(ref, 0),
+            LinkEvent.CentralConnected(ref),
+            centralReady(ref, 180),
+            control(ref, hello(neighbor)),
+        )
 
     @Test
     fun startScansAndAdvertisesOnceTheAdapterIsOn() {
@@ -130,7 +144,10 @@ class LinkReducerTest {
         assertEquals(1, p.state.links.size, "the stale link is gone")
         val effects = p.take()
         assertTrue(LinkEffect.DropLink(stale.id) in effects)
-        assertTrue(effects.any { it is LinkEffect.OpenLink && it.link == fresh.id }, "our HELLO goes out on the new link")
+        assertTrue(
+            effects.any { it is LinkEffect.OpenLink && it.link == fresh.id },
+            "our HELLO goes out on the new link",
+        )
 
         p.on(control(session, hello(high, nonce = 2)))
         assertEquals(fresh.id, p.state.linkFor(session)!!.id, "the same HELLO again changes nothing")
@@ -184,7 +201,10 @@ class LinkReducerTest {
         assertNull(c.state.linkFor(remote))
         val effects = c.take()
         assertTrue(LinkEffect.Disconnect(remote) in effects)
-        assertTrue(effects.any { it is LinkEffect.StartTimer && it.timer is LinkTimer.BackoffDone }, "a central backs off: $effects")
+        assertTrue(
+            effects.any { it is LinkEffect.StartTimer && it.timer is LinkTimer.BackoffDone },
+            "a central backs off: $effects",
+        )
     }
 
     @Test
@@ -198,8 +218,14 @@ class LinkReducerTest {
 
         q.on(peerFrame(session))
 
-        assertEquals(LinkPhase.Closing, q.state.linkFor(session)!!.phase, "the reopened link loses the tie-break at Ready")
-        assertTrue(q.take().any { it is LinkEffect.CloseLink && it.ref == session && it.reason == CloseReason.Duplicate })
+        assertEquals(
+            LinkPhase.Closing,
+            q.state.linkFor(session)!!.phase,
+            "the reopened link loses the tie-break at Ready",
+        )
+        assertTrue(
+            q.take().any { it is LinkEffect.CloseLink && it.ref == session && it.reason == CloseReason.Duplicate },
+        )
     }
 
     @Test
@@ -216,7 +242,10 @@ class LinkReducerTest {
         assertEquals(List(16) { 3.toByte() }, link.peerNonce)
         val effects = p.take()
         assertEquals(
-            listOf(openLink(fresh, session, 100), LinkEffect.StartTimer(LinkTimer.ReopenQuiet(session), LinkTimeouts.REOPEN_QUIET_MS)),
+            listOf(
+                openLink(fresh, session, 100),
+                LinkEffect.StartTimer(LinkTimer.ReopenQuiet(session), LinkTimeouts.REOPEN_QUIET_MS),
+            ),
             effects,
             "our new HELLO goes out and the damping window opens again; the hello timeout is not restarted",
         )
@@ -262,7 +291,10 @@ class LinkReducerTest {
         assertNull(c.state.linkFor(remote))
         val effects = c.take()
         assertTrue(LinkEffect.Disconnect(remote) in effects)
-        assertTrue(effects.any { it is LinkEffect.StartTimer && it.timer is LinkTimer.BackoffDone }, "a central backs off: $effects")
+        assertTrue(
+            effects.any { it is LinkEffect.StartTimer && it.timer is LinkTimer.BackoffDone },
+            "a central backs off: $effects",
+        )
     }
 
     @Test
@@ -298,7 +330,11 @@ class LinkReducerTest {
         p.on(LinkEvent.Silent(session))
         assertNull(p.state.linkFor(session))
         p.on(peerFrame(session))
-        assertEquals(LinkPhase.Hello, p.state.linkFor(session)?.phase, "a silent peripheral link: the next frame opens a new one")
+        assertEquals(
+            LinkPhase.Hello,
+            p.state.linkFor(session)?.phase,
+            "a silent peripheral link: the next frame opens a new one",
+        )
 
         // The radio's Disconnected forgets the connection: a frame after it opens nothing.
         p.on(LinkEvent.Timer(LinkTimer.HelloTimeout(p.state.linkFor(session)!!.id), 60_000))
@@ -329,16 +365,18 @@ class LinkReducerTest {
     @Test
     fun aReadyLinkThatRefusedADuplicateGivesWayToTheNextOneForThirtySeconds() {
         val sessions = (1..3).map { RadioDeviceRef.Session("H-central-$it") }
-        fun Run.neighborConnects(n: Int) = on(
-            peripheralReady(sessions[n], 100),
-            control(sessions[n], hello(high, nonce = (n + 1).toByte())),
-        )
+        fun Run.neighborConnects(n: Int) =
+            on(
+                peripheralReady(sessions[n], 100),
+                control(sessions[n], hello(high, nonce = (n + 1).toByte())),
+            )
         val r = run(self = low).on(LinkEvent.Start, LinkEvent.AdapterChanged(true)).readyCentral(neighbor = high)
         val kept = r.state.links.values.single().id
         r.neighborConnects(0)
         assertEquals(kept, r.state.readyLinks.keys.single(), "the first one is an ordinary duplicate")
 
-        val late = Run(reducer, r.state).on(LinkEvent.Timer(LinkTimer.DuplicateRefused(kept), 30_000)).also { it.take() }
+        val late =
+            Run(reducer, r.state).on(LinkEvent.Timer(LinkTimer.DuplicateRefused(kept), 30_000)).also { it.take() }
         late.neighborConnects(1)
         assertEquals(kept, late.state.readyLinks.keys.single(), "refused again once the window is over")
 
@@ -370,8 +408,12 @@ class LinkReducerTest {
         val hReady = h.state.links.values.single { it.phase == LinkPhase.Ready }
         assertEquals(LinkRole.Central, lReady.role)
         assertEquals(LinkRole.Peripheral, hReady.role)
-        assertTrue(l.take().any { it is LinkEffect.CloseLink && it.ref == lSessionH && it.reason == CloseReason.Duplicate })
-        assertTrue(h.take().any { it is LinkEffect.CloseLink && it.ref == hRemoteL && it.reason == CloseReason.Duplicate })
+        assertTrue(
+            l.take().any { it is LinkEffect.CloseLink && it.ref == lSessionH && it.reason == CloseReason.Duplicate },
+        )
+        assertTrue(
+            h.take().any { it is LinkEffect.CloseLink && it.ref == hRemoteL && it.reason == CloseReason.Duplicate },
+        )
 
         // H does not connect to L's advertisement again while the kept link lives.
         h.on(LinkEvent.Drained(h.state.links.values.single { it.phase == LinkPhase.Closing }.id))
@@ -404,7 +446,8 @@ class LinkReducerTest {
         val delays = mutableListOf<Long>()
         repeat(7) { i ->
             r.on(LinkEvent.Disconnected(remote))
-            delays += r.take().filterIsInstance<LinkEffect.StartTimer>().single { it.timer is LinkTimer.BackoffDone }.delayMs
+            delays +=
+                r.take().filterIsInstance<LinkEffect.StartTimer>().single { it.timer is LinkTimer.BackoffDone }.delayMs
             r.on(LinkEvent.Discovered(remote, i * 1000L), LinkEvent.Timer(LinkTimer.BackoffDone(key), i * 1000L))
             r.on(LinkEvent.CentralConnected(remote), centralReady(remote, 180), control(remote, hello(high)))
         }
@@ -460,11 +503,12 @@ class LinkReducerTest {
             if (phase == LinkPhase.Hello) r.on(centralReady(remote, 180))
             r.take()
             val id = r.state.links.values.single().id
-            val timer = when (phase) {
-                LinkPhase.Connecting -> LinkTimer.ConnectTimeout(id)
-                LinkPhase.GattSetup -> LinkTimer.SetupTimeout(id)
-                else -> LinkTimer.HelloTimeout(id)
-            }
+            val timer =
+                when (phase) {
+                    LinkPhase.Connecting -> LinkTimer.ConnectTimeout(id)
+                    LinkPhase.GattSetup -> LinkTimer.SetupTimeout(id)
+                    else -> LinkTimer.HelloTimeout(id)
+                }
 
             r.on(LinkEvent.Timer(timer, 20_000))
 
@@ -550,7 +594,10 @@ class LinkReducerTest {
         r.on(LinkEvent.AdapterChanged(false))
         assertEquals(false, r.state.bluetoothOn)
         assertEquals(emptyList(), r.take())
-        val seen = listOf(false, true, true, false).map { r.on(LinkEvent.AdapterChanged(it)).state.run { bluetoothOn to adapterChanges } }
+        val seen =
+            listOf(false, true, true, false).map {
+                r.on(LinkEvent.AdapterChanged(it)).state.run { bluetoothOn to adapterChanges }
+            }
         assertEquals(listOf(false to 1, true to 2, true to 2, false to 3), seen)
         r.on(LinkEvent.Stop)
         assertEquals(false, r.state.bluetoothOn)
@@ -573,7 +620,8 @@ class LinkReducerTest {
 
     @Test
     fun aCentralConnectionWithoutALinkIsHungUp() {
-        for (stopped in listOf(true, false)) for (late in listOf(LinkEvent.CentralConnected(remote), centralReady(remote, 180))) {
+        for (stopped in listOf(true, false)) for (late in
+            listOf(LinkEvent.CentralConnected(remote), centralReady(remote, 180))) {
             val r = run().on(LinkEvent.Start, LinkEvent.AdapterChanged(true), LinkEvent.Discovered(remote, 0))
             val link = r.state.links.keys.single()
             r.on(if (stopped) LinkEvent.Stop else LinkEvent.Timer(LinkTimer.ConnectTimeout(link), 10_000)).take()
@@ -598,12 +646,17 @@ class LinkReducerTest {
 
     @Test
     fun replayingTheSameEventsGivesTheSameStateAndEffects() {
-        val events = listOf(
-            LinkEvent.Start, LinkEvent.AdapterChanged(true), LinkEvent.Discovered(remote, 0),
-            LinkEvent.CentralConnected(remote), centralReady(remote, 180),
-            control(remote, hello(high)), LinkEvent.Disconnected(remote),
-            LinkEvent.Timer(LinkTimer.BackoffDone(BackoffKey.Peer(high)), 1_000),
-        )
+        val events =
+            listOf(
+                LinkEvent.Start,
+                LinkEvent.AdapterChanged(true),
+                LinkEvent.Discovered(remote, 0),
+                LinkEvent.CentralConnected(remote),
+                centralReady(remote, 180),
+                control(remote, hello(high)),
+                LinkEvent.Disconnected(remote),
+                LinkEvent.Timer(LinkTimer.BackoffDone(BackoffKey.Peer(high)), 1_000),
+            )
         val a = run().on(*events.toTypedArray())
         val b = run().on(*events.toTypedArray())
 

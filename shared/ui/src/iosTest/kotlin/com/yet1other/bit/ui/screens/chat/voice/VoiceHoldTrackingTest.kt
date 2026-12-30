@@ -70,17 +70,18 @@ class VoiceHoldTrackingTest {
 
     /** Right to left the start is on the right. */
     @Test
-    fun rightToLeftTheFingerSlidesRightToCancel() = runHold(rtl = true) { _ ->
-        onNodeWithTag(MIC).performTouchInput { down(center) }
-        onNodeWithTag(MIC).performTouchInput { moveBy(Offset(-130.dp.toPx(), 0f)) }
-        waitForIdle()
-        assertEquals(emptyList(), recorder.calls)
+    fun rightToLeftTheFingerSlidesRightToCancel() =
+        runHold(rtl = true) { _ ->
+            onNodeWithTag(MIC).performTouchInput { down(center) }
+            onNodeWithTag(MIC).performTouchInput { moveBy(Offset(-130.dp.toPx(), 0f)) }
+            waitForIdle()
+            assertEquals(emptyList(), recorder.calls)
 
-        onNodeWithTag(MIC).performTouchInput { moveBy(Offset(260.dp.toPx(), 0f)) }
-        waitForIdle()
-        assertEquals(listOf("cancelled"), recorder.calls)
-        onNodeWithTag(MIC).performTouchInput { up() }
-    }
+            onNodeWithTag(MIC).performTouchInput { moveBy(Offset(260.dp.toPx(), 0f)) }
+            waitForIdle()
+            assertEquals(listOf("cancelled"), recorder.calls)
+            onNodeWithTag(MIC).performTouchInput { up() }
+        }
 
     @Test
     fun theBottomAreaLeavingTheScreenMidHoldCancelsIt() = runHold { hide ->
@@ -98,13 +99,14 @@ class VoiceHoldTrackingTest {
      * consumed here before the bottom area sees it.
      */
     @Test
-    fun anUpThatComesConsumedLikeACancelledTouchCancelsTheHold() = runHold(consumeUps = true) { _ ->
-        onNodeWithTag(MIC).performTouchInput { down(center) }
-        onNodeWithTag(MIC).performTouchInput { up() }
-        waitForIdle()
+    fun anUpThatComesConsumedLikeACancelledTouchCancelsTheHold() =
+        runHold(consumeUps = true) { _ ->
+            onNodeWithTag(MIC).performTouchInput { down(center) }
+            onNodeWithTag(MIC).performTouchInput { up() }
+            waitForIdle()
 
-        assertEquals(listOf("cancelled"), recorder.calls, "never sent")
-    }
+            assertEquals(listOf("cancelled"), recorder.calls, "never sent")
+        }
 
     private fun runHold(
         consumeUps: Boolean = false,
@@ -125,16 +127,20 @@ class VoiceHoldTrackingTest {
     }
 
     /** In the first pass, before the bottom area: marks every lift as consumed, as a cancelled touch arrives. */
-    private fun Modifier.consumeUpsFirst(): Modifier = pointerInput(Unit) {
-        awaitPointerEventScope {
-            while (true) {
-                awaitPointerEvent(PointerEventPass.Initial).changes.forEach { if (!it.pressed && it.previousPressed) it.consume() }
+    private fun Modifier.consumeUpsFirst(): Modifier =
+        pointerInput(Unit) {
+            awaitPointerEventScope {
+                while (true) {
+                    awaitPointerEvent(PointerEventPass.Initial).changes.forEach {
+                        if (!it.pressed && it.previousPressed) it.consume()
+                    }
+                }
             }
         }
-    }
 
     private class CountingHaptics : HapticFeedback {
         var ticks = 0
+
         override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
             ticks++
         }
@@ -142,24 +148,40 @@ class VoiceHoldTrackingTest {
 
     private class CountingRecorder : VoiceRecorderComponent {
         val calls = mutableListOf<String>()
-        override val model: Value<VoiceRecorderComponent.Model> = MutableValue(
-            VoiceRecorderComponent.Model(
-                phase = VoiceRecorderComponent.Phase.Recording,
-                elapsed = "0:01",
-                levels = emptyList(),
-                nearLimit = false,
-                playing = false,
-                position = 0f,
-            ),
-        )
-        override fun onReleased() { calls += "released" }
-        override fun onHoldCancelled() { calls += "cancelled" }
-        override fun onLocked() { calls += "locked" }
+        override val model: Value<VoiceRecorderComponent.Model> =
+            MutableValue(
+                VoiceRecorderComponent.Model(
+                    phase = VoiceRecorderComponent.Phase.Recording,
+                    elapsed = "0:01",
+                    levels = emptyList(),
+                    nearLimit = false,
+                    playing = false,
+                    position = 0f,
+                ),
+            )
+
+        override fun onReleased() {
+            calls += "released"
+        }
+
+        override fun onHoldCancelled() {
+            calls += "cancelled"
+        }
+
+        override fun onLocked() {
+            calls += "locked"
+        }
+
         override fun onStopClicked() = Unit
+
         override fun onDeleteClicked() = Unit
+
         override fun onPlayClicked() = Unit
+
         override fun onSeek(position: Float) = Unit
+
         override fun onRecordMoreClicked() = Unit
+
         override fun onSendClicked() = Unit
     }
 

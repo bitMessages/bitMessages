@@ -55,16 +55,16 @@ import com.yet1other.bit.feature.chat.sheet.attach.AttachComponent
 import com.yet1other.bit.feature.chat.sheet.attach.AttachComponent.Access
 import com.yet1other.bit.feature.chat.sheet.attach.AttachComponent.OriginalQuality
 import com.yet1other.bit.feature.chat.sheet.attach.PreviewAttachComponent
+import com.yet1other.bit.resources.*
 import com.yet1other.bit.resources.AppTheme
 import com.yet1other.bit.resources.AppTokens
 import com.yet1other.bit.resources.IdentityColors
 import com.yet1other.bit.resources.LocalDarkTheme
 import com.yet1other.bit.resources.Res
-import com.yet1other.bit.resources.*
 import com.yet1other.bit.ui.common.AppModalBottomSheet
 import com.yet1other.bit.ui.common.focusRing
-import com.yet1other.bit.ui.screens.chat.sheet.sheetBytes
 import com.yet1other.bit.ui.screens.chat.sheet.sheetButtonShapes
+import com.yet1other.bit.ui.screens.chat.sheet.sheetBytes
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
@@ -75,8 +75,8 @@ import org.jetbrains.compose.resources.stringResource
  * the partial-access and Bluetooth-only notices, the recent photos as a 3-column grid with selection numbers (or the
  * allow-access state), the Original quality switch, then "2 selected" and "Send 2 · 1.4 MB".
  *
- * Photos show their identity-colour placeholder until the library loads them (M7). The Bluetooth notice does not
- * name the peer: the Model has no name.
+ * Photos show their identity-colour placeholder until the library loads them (M7). The Bluetooth notice does not name
+ * the peer: the Model has no name.
  */
 @Composable
 internal fun AttachSheet(component: AttachComponent) {
@@ -91,25 +91,34 @@ private fun AttachBody(component: AttachComponent) {
     val title = stringResource(Res.string.chatsheet_attach_title)
     val showGrid = model.access !is Access.None
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .semantics { paneTitle = title }
-            .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+        modifier =
+            Modifier.fillMaxWidth().semantics { paneTitle = title }.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Header(onGallery = component::onGalleryClicked, onFiles = component::onFilesClicked)
-        Notice(icon = Res.drawable.ic_description, text = stringResource(Res.string.chatsheet_attach_files_note), small = true)
+        Notice(
+            icon = Res.drawable.ic_description,
+            text = stringResource(Res.string.chatsheet_attach_files_note),
+            small = true,
+        )
         when (val access = model.access) {
-            is Access.Partial -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Notice(
-                    icon = Res.drawable.ic_info,
-                    text = pluralStringResource(Res.plurals.chatsheet_attach_partial, access.count, access.count),
-                    modifier = Modifier.weight(1f),
-                )
-                TextButton(onClick = component::onManageClicked, shapes = sheetButtonShapes(ButtonDefaults.MinHeight)) {
-                    Text(stringResource(Res.string.chatsheet_attach_manage))
+            is Access.Partial ->
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Notice(
+                        icon = Res.drawable.ic_info,
+                        text = pluralStringResource(Res.plurals.chatsheet_attach_partial, access.count, access.count),
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(
+                        onClick = component::onManageClicked,
+                        shapes = sheetButtonShapes(ButtonDefaults.MinHeight),
+                    ) {
+                        Text(stringResource(Res.string.chatsheet_attach_manage))
+                    }
                 }
-            }
             else -> Unit
         }
         if (model.bluetoothOnly && showGrid) {
@@ -147,7 +156,12 @@ private fun Header(onGallery: () -> Unit, onFiles: () -> Unit) {
             onGallery,
             Modifier.align(Alignment.CenterVertically),
         )
-        HeaderChip(Res.drawable.ic_folder, stringResource(Res.string.chatsheet_attach_files), onFiles, Modifier.align(Alignment.CenterVertically))
+        HeaderChip(
+            Res.drawable.ic_folder,
+            stringResource(Res.string.chatsheet_attach_files),
+            onFiles,
+            Modifier.align(Alignment.CenterVertically),
+        )
     }
 }
 
@@ -210,38 +224,44 @@ private fun PhotoTile(photo: AttachComponent.Photo, onClick: () -> Unit) {
     val focused by interactions.collectIsFocusedAsState()
     val size = sheetBytes(photo.bytes)
     val number = photo.number
-    val label = if (number != null) {
-        stringResource(Res.string.chatsheet_attach_photo_selected, size, number)
-    } else {
-        stringResource(Res.string.chatsheet_attach_photo, size)
-    }
+    val label =
+        if (number != null) {
+            stringResource(Res.string.chatsheet_attach_photo_selected, size, number)
+        } else {
+            stringResource(Res.string.chatsheet_attach_photo, size)
+        }
     Box(
-        modifier = Modifier
-            .aspectRatio(1f)
-            .focusRing(focused, RectangleShape, colors.primary)
-            .background(IdentityColors.of(photo.placeholder, LocalDarkTheme.current).container)
-            .toggleable(
-                value = number != null,
-                interactionSource = interactions,
-                indication = ripple(),
-                role = Role.Checkbox,
-                onValueChange = { onClick() },
-            )
-            .clearAndSetSemantics { contentDescription = label },
+        modifier =
+            Modifier.aspectRatio(1f)
+                .focusRing(focused, RectangleShape, colors.primary)
+                .background(IdentityColors.of(photo.placeholder, LocalDarkTheme.current).container)
+                .toggleable(
+                    value = number != null,
+                    interactionSource = interactions,
+                    indication = ripple(),
+                    role = Role.Checkbox,
+                    onValueChange = { onClick() },
+                )
+                .clearAndSetSemantics { contentDescription = label },
     ) {
         Box(
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(6.dp)
-                .sizeIn(minWidth = 28.dp, minHeight = 28.dp)
-                .clip(CircleShape)
-                .background(if (number != null) colors.primary else Color.Transparent)
-                .border(2.dp, if (number != null) colors.primary else colors.surface, CircleShape)
-                .padding(horizontal = 4.dp),
+            modifier =
+                Modifier.align(Alignment.TopEnd)
+                    .padding(6.dp)
+                    .sizeIn(minWidth = 28.dp, minHeight = 28.dp)
+                    .clip(CircleShape)
+                    .background(if (number != null) colors.primary else Color.Transparent)
+                    .border(2.dp, if (number != null) colors.primary else colors.surface, CircleShape)
+                    .padding(horizontal = 4.dp),
             contentAlignment = Alignment.Center,
         ) {
             if (number != null) {
-                Text(number.toString(), style = MaterialTheme.typography.labelLarge, color = colors.onPrimary, textAlign = TextAlign.Center)
+                Text(
+                    number.toString(),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = colors.onPrimary,
+                    textAlign = TextAlign.Center,
+                )
             }
         }
     }
@@ -257,10 +277,10 @@ private fun OriginalQualityRow(quality: OriginalQuality, onClick: () -> Unit) {
     val on = quality == OriginalQuality.On
     val contentAlpha = if (enabled) 1f else AppTokens.Opacity.disabledContent
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .toggleable(value = on, enabled = enabled, role = Role.Switch, onValueChange = { onClick() }),
+        modifier =
+            Modifier.fillMaxWidth()
+                .heightIn(min = 56.dp)
+                .toggleable(value = on, enabled = enabled, role = Role.Switch, onValueChange = { onClick() }),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -273,13 +293,14 @@ private fun OriginalQualityRow(quality: OriginalQuality, onClick: () -> Unit) {
         Column(Modifier.weight(1f).alpha(contentAlpha)) {
             Text(stringResource(Res.string.chatsheet_attach_original), style = MaterialTheme.typography.bodyLarge)
             Text(
-                text = stringResource(
-                    when (quality) {
-                        OriginalQuality.Off -> Res.string.chatsheet_attach_original_off
-                        OriginalQuality.On -> Res.string.chatsheet_attach_original_on
-                        OriginalQuality.NeedsFastTransfer -> Res.string.chatsheet_attach_original_needs_fast
-                    },
-                ),
+                text =
+                    stringResource(
+                        when (quality) {
+                            OriginalQuality.Off -> Res.string.chatsheet_attach_original_off
+                            OriginalQuality.On -> Res.string.chatsheet_attach_original_on
+                            OriginalQuality.NeedsFastTransfer -> Res.string.chatsheet_attach_original_needs_fast
+                        },
+                    ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -297,18 +318,23 @@ private fun Footer(model: AttachComponent.Model, onSend: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
-            text = if (model.selected > 0) {
-                pluralStringResource(Res.plurals.chatsheet_attach_selected, model.selected, model.selected)
-            } else {
-                stringResource(Res.string.chatsheet_attach_select)
-            },
+            text =
+                if (model.selected > 0) {
+                    pluralStringResource(Res.plurals.chatsheet_attach_selected, model.selected, model.selected)
+                } else {
+                    stringResource(Res.string.chatsheet_attach_select)
+                },
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f).align(Alignment.CenterVertically),
         )
         val size = sheetBytes(model.totalBytes)
-        val shown = if (model.selected > 0) stringResource(Res.string.chatsheet_attach_send_count, model.selected, size) else stringResource(Res.string.chatsheet_attach_send)
-        val spoken = if (model.selected > 0) stringResource(Res.string.chatsheet_attach_send_count_a11y, model.selected, size) else shown
+        val shown =
+            if (model.selected > 0) stringResource(Res.string.chatsheet_attach_send_count, model.selected, size)
+            else stringResource(Res.string.chatsheet_attach_send)
+        val spoken =
+            if (model.selected > 0) stringResource(Res.string.chatsheet_attach_send_count_a11y, model.selected, size)
+            else shown
         Button(
             onClick = onSend,
             shapes = sheetButtonShapes(ButtonDefaults.MinHeight),
@@ -383,7 +409,8 @@ private fun AttachLightPreview() = AttachPreviewFrame(dark = false, mode = Previ
 
 @Preview
 @Composable
-private fun AttachDarkBluetoothPreview() = AttachPreviewFrame(dark = true, mode = PreviewAttachComponent.Mode.BluetoothOnly)
+private fun AttachDarkBluetoothPreview() =
+    AttachPreviewFrame(dark = true, mode = PreviewAttachComponent.Mode.BluetoothOnly)
 
 @Preview
 @Composable

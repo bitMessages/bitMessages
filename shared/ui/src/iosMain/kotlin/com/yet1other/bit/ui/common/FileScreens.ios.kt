@@ -34,8 +34,11 @@ import platform.posix.write
 internal actual fun rememberFilePicker(onPicked: (PickedFile) -> Unit): () -> Unit = {
     val delegate = DocumentDelegate { onPicked(UrlFile(it)) }
     SystemScreen.open(delegate) {
-        // Not as a copy: the system would copy all of a large file first. UTTypeData is a file, not a folder that looks like one.
-        UIDocumentPickerViewController(forOpeningContentTypes = listOf(UTTypeData), asCopy = false).also { it.delegate = delegate }
+        // Not as a copy: the system would copy all of a large file first. UTTypeData is a file, not a folder that looks
+        // like one.
+        UIDocumentPickerViewController(forOpeningContentTypes = listOf(UTTypeData), asCopy = false).also {
+            it.delegate = delegate
+        }
     }
 }
 
@@ -67,7 +70,10 @@ internal class UrlFile(private val url: NSURL) : PickedFile {
     }
 }
 
-/** How much was read: more than [most] when there is more, and then it stopped there. Null when it cannot be read or written. No size is asked for. */
+/**
+ * How much was read: more than [most] when there is more, and then it stopped there. Null when it cannot be read or
+ * written. No size is asked for.
+ */
 @OptIn(ExperimentalForeignApi::class)
 internal fun copyAtMost(from: String, to: String, most: Long): Long? {
     val source = open(from, O_RDONLY)
@@ -118,12 +124,16 @@ internal actual fun rememberFileOpener(): (path: String) -> Boolean = { path ->
     }
 }
 
-private class PreviewSource(path: String) : NSObject(), QLPreviewControllerDataSourceProtocol, QLPreviewControllerDelegateProtocol {
+private class PreviewSource(path: String) :
+    NSObject(), QLPreviewControllerDataSourceProtocol, QLPreviewControllerDelegateProtocol {
     val item = PreviewItem(NSURL.fileURLWithPath(path))
 
     override fun numberOfPreviewItemsInPreviewController(controller: QLPreviewController): NSInteger = 1
 
-    override fun previewController(controller: QLPreviewController, previewItemAtIndex: NSInteger): QLPreviewItemProtocol = item
+    override fun previewController(
+        controller: QLPreviewController,
+        previewItemAtIndex: NSInteger,
+    ): QLPreviewItemProtocol = item
 
     override fun previewControllerDidDismiss(controller: QLPreviewController) = SystemScreen.ended(this)
 }
@@ -134,9 +144,13 @@ private class PreviewItem(private val url: NSURL) : NSObject(), QLPreviewItemPro
 
 /** The system copies the file to the place itself, under its own name. */
 @Composable
-internal actual fun rememberFileSaver(onChosen: (MessageKey, FilePlace) -> Unit): (key: MessageKey, path: String, name: String) -> Unit = { key, path, _ ->
+internal actual fun rememberFileSaver(
+    onChosen: (MessageKey, FilePlace) -> Unit,
+): (key: MessageKey, path: String, name: String) -> Unit = { key, path, _ ->
     val delegate = DocumentDelegate { onChosen(key) { true } }
     SystemScreen.open(delegate) {
-        UIDocumentPickerViewController(forExportingURLs = listOf(NSURL.fileURLWithPath(path)), asCopy = true).also { it.delegate = delegate }
+        UIDocumentPickerViewController(forExportingURLs = listOf(NSURL.fileURLWithPath(path)), asCopy = true).also {
+            it.delegate = delegate
+        }
     }
 }

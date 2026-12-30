@@ -48,18 +48,22 @@ internal class SettingsStoreFactory(
     private val sources: SettingsSources,
 ) {
     fun create(): SettingsStore =
-        object : SettingsStore, Store<Intent, State, Label> by storeFactory.create(
-            name = "SettingsStore",
-            // Read at once, so the first frame shows neither a wrong permission nor an empty top.
-            initialState = State(
-                identity = sources.identity.state.value.mine,
-                bluetooth = sources.bluetooth.permission.value,
-                notificationsAllowed = sources.notificationAccess.permission.value == NotificationPermission.Granted,
-            ),
-            bootstrapper = SimpleBootstrapper(Action.Observe),
-            executorFactory = ::ExecutorImpl,
-            reducer = ReducerImpl,
-        ) {}
+        object :
+            SettingsStore,
+            Store<Intent, State, Label> by storeFactory.create(
+                name = "SettingsStore",
+                // Read at once, so the first frame shows neither a wrong permission nor an empty top.
+                initialState =
+                    State(
+                        identity = sources.identity.state.value.mine,
+                        bluetooth = sources.bluetooth.permission.value,
+                        notificationsAllowed =
+                            sources.notificationAccess.permission.value == NotificationPermission.Granted,
+                    ),
+                bootstrapper = SimpleBootstrapper(Action.Observe),
+                executorFactory = ::ExecutorImpl,
+                reducer = ReducerImpl,
+            ) {}
 
     private inner class ExecutorImpl : CoroutineExecutor<Intent, Action, State, Msg, Label>() {
 
@@ -72,7 +76,9 @@ internal class SettingsStoreFactory(
                     show(sources.chats.chats()) { all -> Msg.ArchivedLoaded(all.count { it.archived }) }
                     show(sources.blocks.blocked) { Msg.BlockedLoaded(it.size) }
                     show(sources.settings.theme, Msg::ThemeLoaded)
-                    show(sources.notificationAccess.permission) { Msg.NotificationPermissionRead(it == NotificationPermission.Granted) }
+                    show(sources.notificationAccess.permission) {
+                        Msg.NotificationPermissionRead(it == NotificationPermission.Granted)
+                    }
                     show(sources.notifications.messages, Msg::NotifyMessagesLoaded)
                 }
             }
@@ -89,7 +95,10 @@ internal class SettingsStoreFactory(
             }
         }
 
-        /** The top follows identity.state. The avatar in use is not written again, so a default that was never changed stays one. */
+        /**
+         * The top follows identity.state. The avatar in use is not written again, so a default that was never changed
+         * stays one.
+         */
         private fun setAvatar(avatar: Avatar) {
             if (avatar == state().identity?.avatar) return
             save { if (!sources.identity.setAvatar(avatar)) publish(Label.NotSaved) }
@@ -102,16 +111,17 @@ internal class SettingsStoreFactory(
     }
 
     private object ReducerImpl : Reducer<State, Msg> {
-        override fun State.reduce(msg: Msg): State = when (msg) {
-            is Msg.IdentityLoaded -> copy(identity = msg.identity)
-            is Msg.AreaLoaded -> copy(area = msg.area)
-            is Msg.BluetoothRead -> copy(bluetooth = msg.permission)
-            is Msg.ArchivedLoaded -> copy(archived = msg.count)
-            is Msg.BlockedLoaded -> copy(blocked = msg.count)
-            is Msg.ThemeLoaded -> copy(theme = msg.theme)
-            is Msg.NotificationPermissionRead -> copy(notificationsAllowed = msg.allowed)
-            is Msg.NotifyMessagesLoaded -> copy(notifyMessages = msg.on)
-        }
+        override fun State.reduce(msg: Msg): State =
+            when (msg) {
+                is Msg.IdentityLoaded -> copy(identity = msg.identity)
+                is Msg.AreaLoaded -> copy(area = msg.area)
+                is Msg.BluetoothRead -> copy(bluetooth = msg.permission)
+                is Msg.ArchivedLoaded -> copy(archived = msg.count)
+                is Msg.BlockedLoaded -> copy(blocked = msg.count)
+                is Msg.ThemeLoaded -> copy(theme = msg.theme)
+                is Msg.NotificationPermissionRead -> copy(notificationsAllowed = msg.allowed)
+                is Msg.NotifyMessagesLoaded -> copy(notifyMessages = msg.on)
+            }
     }
 }
 

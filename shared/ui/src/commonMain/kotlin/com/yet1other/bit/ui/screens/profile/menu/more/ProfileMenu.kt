@@ -30,9 +30,8 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The profile's more-options menu "Remove verification". An M3 menu on
- * surface-container-high with extra-small corners, at least 232 dp wide. It anchors to its parent: ProfileContent
- * calls it inside the Box of the More button.
+ * The profile's more-options menu "Remove verification". An M3 menu on surface-container-high with extra-small corners,
+ * at least 232 dp wide. It anchors to its parent: ProfileContent calls it inside the Box of the More button.
  */
 @Composable
 internal fun ProfileMenu(component: ProfileMenuComponent, modifier: Modifier = Modifier) {
@@ -46,9 +45,10 @@ internal fun ProfileMenu(component: ProfileMenuComponent, modifier: Modifier = M
         shadowElevation = AppTokens.Elevation.level2,
     ) {
         model.items.forEach { item ->
-            val [label, icon] = when (item) {
-                ProfileMenuItem.RemoveVerification -> Res.string.profile_menu_unverify to Res.drawable.ic_gpp_bad
-            }
+            val [label, icon] =
+                when (item) {
+                    ProfileMenuItem.RemoveVerification -> Res.string.profile_menu_unverify to Res.drawable.ic_gpp_bad
+                }
             DropdownMenuItem(
                 text = { Text(stringResource(label), style = MaterialTheme.typography.bodyLarge) },
                 onClick = { component.onItemClicked(item) },
@@ -79,10 +79,6 @@ private fun ProfileMenuPreviewFrame(dark: Boolean) {
     }
 }
 
-@Preview
-@Composable
-private fun ProfileMenuLightPreview() = ProfileMenuPreviewFrame(dark = false)
+@Preview @Composable private fun ProfileMenuLightPreview() = ProfileMenuPreviewFrame(dark = false)
 
-@Preview
-@Composable
-private fun ProfileMenuDarkPreview() = ProfileMenuPreviewFrame(dark = true)
+@Preview @Composable private fun ProfileMenuDarkPreview() = ProfileMenuPreviewFrame(dark = true)

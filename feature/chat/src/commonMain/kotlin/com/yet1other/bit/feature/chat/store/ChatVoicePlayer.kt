@@ -4,20 +4,20 @@ import com.yet1other.bit.common.Log
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.MessageVoice
 import com.yet1other.bit.domain.chat.VoiceState
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlin.time.TimeMark
-import kotlin.time.TimeSource
 
 /**
  * Plays one voice note at a time for one chat's store, on the main thread. The note's circle shows Pause as soon as it
- * is tapped. A note longer than [FIRST_MS] twice over starts on a file of its first [FIRST_MS] ([ChatVoices.fileOf]) and
- * moves to the whole note, decoded while that plays, at the same place shortly before the end of the first file: a play
- * that replaces the one before keeps the phone's audio, so music another app paused does not start in between. A note
- * still arriving is decoded again as soon as more parts came, and moved to the same way. The whole file of each of the
- * last [KEPT] notes played is kept while the chat is open, so a second play starts at once; it goes when more parts
+ * is tapped. A note longer than [FIRST_MS] twice over starts on a file of its first [FIRST_MS] ([ChatVoices.fileOf])
+ * and moves to the whole note, decoded while that plays, at the same place shortly before the end of the first file: a
+ * play that replaces the one before keeps the phone's audio, so music another app paused does not start in between. A
+ * note still arriving is decoded again as soon as more parts came, and moved to the same way. The whole file of each of
+ * the last [KEPT] notes played is kept while the chat is open, so a second play starts at once; it goes when more parts
  * replace it, when the note leaves the list, when [KEPT] others were played since and when the chat closes ([close]).
  * Every other file goes when the player has moved off it, when the note stops or when another one plays. The files live
  * in the drafts folder, which the emergency wipe empties.
@@ -39,7 +39,9 @@ internal class ChatVoicePlayer(
      */
     private class NoteFile(val key: MessageKey, val path: String, val parts: Int, val ms: Long, val whole: Boolean)
 
-    private val player get() = voices.player
+    private val player
+        get() = voices.player
+
     private var job: Job? = null
     private var current: ChatStore.Playback? = null
 
@@ -52,7 +54,9 @@ internal class ChatVoicePlayer(
     /** The parts count a decode while playing failed for; not tried again until more come. */
     private var failedParts = -1
 
-    /** The newest whole file of each of the last [KEPT] notes played while the chat is open, played longest ago first. */
+    /**
+     * The newest whole file of each of the last [KEPT] notes played while the chat is open, played longest ago first.
+     */
     private val kept = LinkedHashMap<MessageKey, NoteFile>()
 
     fun toggle(key: MessageKey) {
@@ -112,12 +116,15 @@ internal class ChatVoicePlayer(
         dropNext()
         val voice = voiceOf(key) ?: return stop()
         if (voice.state == VoiceState.Broken) return refuse(ChatStore.Label.VoiceNotPlayable)
-        val ready = listOfNotNull(file, kept[key]).firstOrNull {
-            it.key == key && it.parts >= voice.partsHere && (it.whole || fromMs + MOVE_MS < it.ms)
-        }
+        val ready =
+            listOfNotNull(file, kept[key]).firstOrNull {
+                it.key == key && it.parts >= voice.partsHere && (it.whole || fromMs + MOVE_MS < it.ms)
+            }
         ready?.takeIf { it.whole }?.let(::keep)
-        val note = ready ?: decode(key, voice, first = fromMs == 0L && hereMs(voice) > 2 * FIRST_MS)
-            ?: return refuse(labelFor(voice))
+        val note =
+            ready
+                ?: decode(key, voice, first = fromMs == 0L && hereMs(voice) > 2 * FIRST_MS)
+                ?: return refuse(labelFor(voice))
         // Paused at the end of what was here, and nothing came since: from the start.
         if (!start(note, if (note.whole && fromMs >= note.ms) 0L else fromMs)) return
         Log.d(TAG, "voice start: ${tapped.elapsedNow().inWholeMilliseconds} ms after the tap, ${describe(note, ready)}")
@@ -152,8 +159,8 @@ internal class ChatVoicePlayer(
     }
 
     /**
-     * The note as the list has it, when the file that plays is not all of it: only its first seconds, or fewer parts than
-     * are here now (a broken note plays what was whole).
+     * The note as the list has it, when the file that plays is not all of it: only its first seconds, or fewer parts
+     * than are here now (a broken note plays what was whole).
      */
     private fun behind(key: MessageKey, playing: NoteFile): MessageVoice? {
         val voice = voiceOf(key) ?: return null
@@ -184,8 +191,8 @@ internal class ChatVoicePlayer(
     }
 
     /**
-     * [note] is the newest whole file of its note and the note played last; the one it replaces goes, and so does the file
-     * of the note played longest ago once more than [KEPT] are kept.
+     * [note] is the newest whole file of its note and the note played last; the one it replaces goes, and so does the
+     * file of the note played longest ago once more than [KEPT] are kept.
      */
     private fun keep(note: NoteFile) {
         val before = kept.remove(note.key)
@@ -219,11 +226,12 @@ internal class ChatVoicePlayer(
         return NoteFile(key, path, voice.partsHere, player.durationMs(path) ?: fallback, whole = !first)
     }
 
-    private fun describe(note: NoteFile, ready: NoteFile?): String = when {
-        ready != null -> "file kept"
-        note.whole -> "whole note decoded"
-        else -> "first seconds decoded"
-    }
+    private fun describe(note: NoteFile, ready: NoteFile?): String =
+        when {
+            ready != null -> "file kept"
+            note.whole -> "whole note decoded"
+            else -> "first seconds decoded"
+        }
 
     private fun labelFor(voice: MessageVoice): ChatStore.Label =
         if (voice.partsHere == 0) ChatStore.Label.VoiceNotHereYet else ChatStore.Label.VoiceNotPlayable

@@ -6,8 +6,8 @@ import kotlin.math.ceil
 import kotlin.math.max
 
 /**
- * The picture in [jpeg], just large enough to cover [width] x [height] pixels and never larger than it is. Null when it cannot be read.
- * Takes time: never on the main thread.
+ * The picture in [jpeg], just large enough to cover [width] x [height] pixels and never larger than it is. Null when it
+ * cannot be read. Takes time: never on the main thread.
  */
 internal expect fun decodePhoto(jpeg: ByteArray, width: Int, height: Int): ImageBitmap?
 

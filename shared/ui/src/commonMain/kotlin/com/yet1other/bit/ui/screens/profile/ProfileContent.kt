@@ -68,9 +68,9 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * C7 peer profile with the parts of the group page: the hero (avatar, name with the verified badge, reach), the tiles, whether they are
- * verified, how the chat is encrypted, and Block or Unblock. The menu, the dialogs and the verification page ([AppPageSlot], over the profile)
- * come from the component's slots.
+ * C7 peer profile with the parts of the group page: the hero (avatar, name with the verified badge, reach), the tiles,
+ * whether they are verified, how the chat is encrypted, and Block or Unblock. The menu, the dialogs and the
+ * verification page ([AppPageSlot], over the profile) come from the component's slots.
  */
 @Composable
 fun ProfileContent(component: ProfileComponent, modifier: Modifier = Modifier) {
@@ -100,7 +100,9 @@ fun ProfileContent(component: ProfileComponent, modifier: Modifier = Modifier) {
             snackbars = snackbars,
             titlePill = { onClick -> TitlePill(model, onClick) },
             actions = { if (model.hasMenu) MoreButton(component) },
-        ) { if (model.read) page(model, component) }
+        ) {
+            if (model.read) page(model, component)
+        }
     }
     when (val dialog = dialogSlot.child?.instance) {
         is Dialog.Block -> BlockPeerDialog(dialog.component)
@@ -127,30 +129,42 @@ private fun MoreButton(component: ProfileComponent) {
 
 private fun LazyListScope.page(model: Model, component: ProfileComponent) {
     item(key = "hero", contentType = "hero") { Hero(model) }
-    if (model.tiles.isNotEmpty()) item(key = "tiles", contentType = "tiles") { Tiles(model.tiles, component::onTileClicked) }
+    if (model.tiles.isNotEmpty())
+        item(key = "tiles", contentType = "tiles") { Tiles(model.tiles, component::onTileClicked) }
     model.verification?.let { verification ->
-        item(key = "verification", contentType = "note") { VerificationNote(verification, peerNameText(model.peer.name), component::onVerifyClicked) }
+        item(key = "verification", contentType = "note") {
+            VerificationNote(verification, peerNameText(model.peer.name), component::onVerifyClicked)
+        }
     }
     item(key = "encryption", contentType = "note") {
-        DetailsNote(Res.drawable.ic_lock, stringResource(Res.string.chat_encrypted), stringResource(Res.string.profile_encryption_body))
+        DetailsNote(
+            Res.drawable.ic_lock,
+            stringResource(Res.string.chat_encrypted),
+            stringResource(Res.string.profile_encryption_body),
+        )
     }
     model.block?.let { block ->
         item(key = "block", contentType = "block") {
             val text = if (block == BlockRow.Block) Res.string.profile_block else Res.string.profile_unblock
-            DetailsDangerRow(Res.drawable.ic_block, stringResource(text, peerNameText(model.peer.name)), component::onBlockClicked)
+            DetailsDangerRow(
+                Res.drawable.ic_block,
+                stringResource(text, peerNameText(model.peer.name)),
+                component::onBlockClicked,
+            )
         }
     }
 }
 
 /** Paler while they are blocked. */
 @Composable
-private fun Avatar(model: Model, size: Dp) = PeerAvatar(
-    avatar = model.peer.avatar,
-    initial = model.peer.initial,
-    colorIndex = model.peer.colorIndex,
-    size = size,
-    modifier = Modifier.alpha(if (model.reach == Reach.Blocked) AppTokens.Opacity.disabledContent else 1f),
-)
+private fun Avatar(model: Model, size: Dp) =
+    PeerAvatar(
+        avatar = model.peer.avatar,
+        initial = model.peer.initial,
+        colorIndex = model.peer.colorIndex,
+        size = size,
+        modifier = Modifier.alpha(if (model.reach == Reach.Blocked) AppTokens.Opacity.disabledContent else 1f),
+    )
 
 /** The nickname wraps here and is never cut. */
 @Composable
@@ -159,10 +173,11 @@ private fun Hero(model: Model) {
     val spoken = peerNameSpoken(model.peer.name, verified)
     DetailsHero(avatar = { Avatar(model, AvatarSize.Hero) }, words = reachWords(model.reach)) {
         Row(
-            modifier = Modifier.clearAndSetSemantics {
-                contentDescription = spoken
-                heading()
-            },
+            modifier =
+                Modifier.clearAndSetSemantics {
+                    contentDescription = spoken
+                    heading()
+                },
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -190,14 +205,15 @@ private fun TitlePill(model: Model, onClick: () -> Unit) {
         onClickLabel = stringResource(Res.string.profile_scroll_top),
         contentDescription = "${peerNameSpoken(model.peer.name, verified)}. ${words.joinToString(", ")}",
         avatar = { Avatar(model, AvatarSize.Small) },
-        titleIcons = if (verified || muted) {
-            {
-                if (verified) FloatingTitlePillDefaults.TitleIcon(painterResource(Res.drawable.ic_verified))
-                if (muted) FloatingTitlePillDefaults.TitleIcon(painterResource(Res.drawable.ic_notifications_off))
-            }
-        } else {
-            null
-        },
+        titleIcons =
+            if (verified || muted) {
+                {
+                    if (verified) FloatingTitlePillDefaults.TitleIcon(painterResource(Res.drawable.ic_verified))
+                    if (muted) FloatingTitlePillDefaults.TitleIcon(painterResource(Res.drawable.ic_notifications_off))
+                }
+            } else {
+                null
+            },
         status = { FloatingTitlePillDefaults.StatusText(words.joinToString(" · ")) },
     )
 }
@@ -206,40 +222,71 @@ private fun TitlePill(model: Model, onClick: () -> Unit) {
 private fun Tiles(tiles: List<Tile>, onClick: (Tile) -> Unit) = DetailsTiles {
     tiles.forEach { tile ->
         val message = stringResource(Res.string.profile_action_message)
-        val [icon, text, label] = when (tile) {
-            Tile.Message -> Triple(Res.drawable.ic_chat, message, message)
-            Tile.Mute -> Triple(Res.drawable.ic_notifications, stringResource(Res.string.groups_mute), stringResource(Res.string.profile_mute_label))
-            Tile.Unmute -> Triple(Res.drawable.ic_notifications_off, stringResource(Res.string.groups_unmute), stringResource(Res.string.profile_unmute_label))
-            Tile.Search -> Triple(Res.drawable.ic_search, stringResource(Res.string.groups_search_tile), stringResource(Res.string.groups_search_label))
-        }
+        val [icon, text, label] =
+            when (tile) {
+                Tile.Message -> Triple(Res.drawable.ic_chat, message, message)
+                Tile.Mute ->
+                    Triple(
+                        Res.drawable.ic_notifications,
+                        stringResource(Res.string.groups_mute),
+                        stringResource(Res.string.profile_mute_label),
+                    )
+                Tile.Unmute ->
+                    Triple(
+                        Res.drawable.ic_notifications_off,
+                        stringResource(Res.string.groups_unmute),
+                        stringResource(Res.string.profile_unmute_label),
+                    )
+                Tile.Search ->
+                    Triple(
+                        Res.drawable.ic_search,
+                        stringResource(Res.string.groups_search_tile),
+                        stringResource(Res.string.groups_search_label),
+                    )
+            }
         DetailsTile(icon, text, label, { onClick(tile) })
     }
 }
 
 /** Taking a verification back is in the menu. */
 @Composable
-private fun VerificationNote(verification: Verification, name: String, onVerify: () -> Unit) = when (verification) {
-    Verification.NotVerified ->
-        DetailsNote(Res.drawable.ic_qr_code_scanner, stringResource(Res.string.profile_action_verify), stringResource(Res.string.profile_verify_why, name), onVerify)
-    Verification.Verified ->
-        DetailsNote(Res.drawable.ic_verified, stringResource(Res.string.profile_trust_verified), stringResource(Res.string.profile_verified_body, name))
-}
+private fun VerificationNote(verification: Verification, name: String, onVerify: () -> Unit) =
+    when (verification) {
+        Verification.NotVerified ->
+            DetailsNote(
+                Res.drawable.ic_qr_code_scanner,
+                stringResource(Res.string.profile_action_verify),
+                stringResource(Res.string.profile_verify_why, name),
+                onVerify,
+            )
+        Verification.Verified ->
+            DetailsNote(
+                Res.drawable.ic_verified,
+                stringResource(Res.string.profile_trust_verified),
+                stringResource(Res.string.profile_verified_body, name),
+            )
+    }
 
 /** "Nearby", "Blocked", or "Out of range" and "Seen 13:05". */
 @Composable
-private fun reachWords(reach: Reach): List<String> = when (reach) {
-    Reach.Nearby -> listOf(stringResource(Res.string.reach_nearby))
-    Reach.Blocked -> listOf(stringResource(Res.string.profile_trust_blocked))
-    is Reach.OutOfRange ->
-        listOfNotNull(stringResource(Res.string.reach_not_nearby), reach.lastSeen?.let { stringResource(Res.string.people_seen, it.text()) })
-}
+private fun reachWords(reach: Reach): List<String> =
+    when (reach) {
+        Reach.Nearby -> listOf(stringResource(Res.string.reach_nearby))
+        Reach.Blocked -> listOf(stringResource(Res.string.profile_trust_blocked))
+        is Reach.OutOfRange ->
+            listOfNotNull(
+                stringResource(Res.string.reach_not_nearby),
+                reach.lastSeen?.let { stringResource(Res.string.people_seen, it.text()) },
+            )
+    }
 
 @Composable
-private fun SeenTime.text(): String = when (this) {
-    is SeenTime.Today -> clock
-    is SeenTime.ThisWeek -> weekdayText(day)
-    is SeenTime.Earlier -> dateText(date)
-}
+private fun SeenTime.text(): String =
+    when (this) {
+        is SeenTime.Today -> clock
+        is SeenTime.ThisWeek -> weekdayText(day)
+        is SeenTime.Earlier -> dateText(date)
+    }
 
 @Composable
 private fun ProfilePreview(
@@ -251,54 +298,33 @@ private fun ProfilePreview(
     AppTheme(darkTheme = dark) { ProfileContent(PreviewProfileComponent(state, overlay, verify)) }
 }
 
-@Preview
-@Composable
-private fun ProfileNotVerifiedPreview() = ProfilePreview(State.NotVerified)
+@Preview @Composable private fun ProfileNotVerifiedPreview() = ProfilePreview(State.NotVerified)
+
+@Preview @Composable private fun ProfileNotVerifiedDarkPreview() = ProfilePreview(State.NotVerified, dark = true)
+
+@Preview @Composable private fun ProfileVerifiedPreview() = ProfilePreview(State.Verified)
+
+@Preview @Composable private fun ProfileVerifiedDarkPreview() = ProfilePreview(State.Verified, dark = true)
+
+@Preview @Composable private fun ProfileOutOfRangePreview() = ProfilePreview(State.OutOfRange)
+
+@Preview @Composable private fun ProfileMutedPreview() = ProfilePreview(State.Muted)
+
+@Preview @Composable private fun ProfileBlockedPreview() = ProfilePreview(State.Blocked)
+
+@Preview @Composable private fun ProfileBlockedDarkPreview() = ProfilePreview(State.Blocked, dark = true)
+
+@Preview @Composable private fun ProfileUnreadPreview() = ProfilePreview(State.Unread)
+
+@Preview @Composable private fun ProfileMenuOpenPreview() = ProfilePreview(State.Verified, overlay = Overlay.Menu)
 
 @Preview
 @Composable
-private fun ProfileNotVerifiedDarkPreview() = ProfilePreview(State.NotVerified, dark = true)
-
-@Preview
-@Composable
-private fun ProfileVerifiedPreview() = ProfilePreview(State.Verified)
-
-@Preview
-@Composable
-private fun ProfileVerifiedDarkPreview() = ProfilePreview(State.Verified, dark = true)
-
-@Preview
-@Composable
-private fun ProfileOutOfRangePreview() = ProfilePreview(State.OutOfRange)
-
-@Preview
-@Composable
-private fun ProfileMutedPreview() = ProfilePreview(State.Muted)
-
-@Preview
-@Composable
-private fun ProfileBlockedPreview() = ProfilePreview(State.Blocked)
-
-@Preview
-@Composable
-private fun ProfileBlockedDarkPreview() = ProfilePreview(State.Blocked, dark = true)
-
-@Preview
-@Composable
-private fun ProfileUnreadPreview() = ProfilePreview(State.Unread)
-
-@Preview
-@Composable
-private fun ProfileMenuOpenPreview() = ProfilePreview(State.Verified, overlay = Overlay.Menu)
-
-@Preview
-@Composable
-private fun ProfileBlockConfirmDarkPreview() = ProfilePreview(State.NotVerified, dark = true, overlay = Overlay.BlockConfirm)
+private fun ProfileBlockConfirmDarkPreview() =
+    ProfilePreview(State.NotVerified, dark = true, overlay = Overlay.BlockConfirm)
 
 @Preview
 @Composable
 private fun ProfileVerifyPagePreview() = ProfilePreview(State.NotVerified, verify = PreviewVerifyComponent.COMPARE)
 
-@Preview(fontScale = 2f)
-@Composable
-private fun ProfileLargeTextPreview() = ProfilePreview(State.OutOfRange)
+@Preview(fontScale = 2f) @Composable private fun ProfileLargeTextPreview() = ProfilePreview(State.OutOfRange)

@@ -89,8 +89,9 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * People for a group (NewChat7 board): the search, a chip for everybody chosen, "Verified" and "In this area now" with a check box each, and
- * Next or "Send invitations". Somebody with an older app is grey and says why. It fills its sheet.
+ * People for a group (NewChat7 board): the search, a chip for everybody chosen, "Verified" and "In this area now" with
+ * a check box each, and Next or "Send invitations". Somebody with an older app is grey and says why. It fills its
+ * sheet.
  */
 @Composable
 internal fun GroupPeopleContent(component: GroupPeopleComponent, modifier: Modifier = Modifier) {
@@ -104,7 +105,8 @@ internal fun GroupPeopleContent(component: GroupPeopleComponent, modifier: Modif
         Column {
             SheetHead(
                 title = title,
-                buttonLabel = stringResource(if (model.isNew) Res.string.groups_back_to_message else Res.string.common_close),
+                buttonLabel =
+                    stringResource(if (model.isNew) Res.string.groups_back_to_message else Res.string.common_close),
                 onButtonClick = component::onCloseClicked,
                 back = model.isNew,
                 end = { Count(model) },
@@ -120,14 +122,18 @@ internal fun GroupPeopleContent(component: GroupPeopleComponent, modifier: Modif
                 }
             }
             SheetFoot(
-                text = when {
-                    model.chosen.isEmpty() -> stringResource(Res.string.groups_choose_somebody)
-                    model.isNew -> null
-                    else -> stringResource(Res.string.groups_they_get_invitation)
-                },
+                text =
+                    when {
+                        model.chosen.isEmpty() -> stringResource(Res.string.groups_choose_somebody)
+                        model.isNew -> null
+                        else -> stringResource(Res.string.groups_they_get_invitation)
+                    },
             ) {
                 Button(component::onDoneClicked, ButtonDefaults.shapes(), enabled = model.canFinish) {
-                    Text(if (model.isNew) stringResource(Res.string.groups_next) else pluralStringResource(Res.plurals.groups_send_invitations, model.chosen.size))
+                    Text(
+                        if (model.isNew) stringResource(Res.string.groups_next)
+                        else pluralStringResource(Res.plurals.groups_send_invitations, model.chosen.size),
+                    )
                 }
             }
         }
@@ -136,10 +142,11 @@ internal fun GroupPeopleContent(component: GroupPeopleComponent, modifier: Modif
 }
 
 private val GroupPeopleComponent.Notice.text: StringResource
-    get() = when (this) {
-        GroupPeopleComponent.Notice.NotSaved -> Res.string.common_not_saved
-        GroupPeopleComponent.Notice.NotPossible -> Res.string.groups_not_possible
-    }
+    get() =
+        when (this) {
+            GroupPeopleComponent.Notice.NotSaved -> Res.string.common_not_saved
+            GroupPeopleComponent.Notice.NotPossible -> Res.string.groups_not_possible
+        }
 
 /** "3 of 49". */
 @Composable
@@ -159,7 +166,10 @@ private fun FullNote() {
         text = stringResource(Res.string.groups_everybody, GroupLimits.MAX_MEMBERS),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
+        modifier =
+            Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp).semantics {
+                liveRegion = LiveRegionMode.Polite
+            },
     )
 }
 
@@ -182,20 +192,41 @@ private fun Chips(chosen: List<GroupPeopleComponent.Chosen>, onClick: (PeerId) -
             InputChip(
                 selected = true,
                 onClick = { onClick(person.id) },
-                label = { Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 160.dp)) },
-                modifier = Modifier.animateItem().clearAndSetSemantics {
-                    contentDescription = remove
-                    role = Role.Button
-                    onClick { onClick(person.id); true }
+                label = {
+                    Text(
+                        name,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.widthIn(max = 160.dp),
+                    )
                 },
+                modifier =
+                    Modifier.animateItem().clearAndSetSemantics {
+                        contentDescription = remove
+                        role = Role.Button
+                        onClick {
+                            onClick(person.id)
+                            true
+                        }
+                    },
                 avatar = { PeerAvatar(person.avatar, person.name.initial, 24.dp) },
-                trailingIcon = { Icon(painterResource(Res.drawable.ic_close), contentDescription = null, modifier = Modifier.size(18.dp)) },
+                trailingIcon = {
+                    Icon(
+                        painterResource(Res.drawable.ic_close),
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                },
             )
         }
     }
 }
 
-private fun LazyListScope.people(title: StringResource, people: List<GroupPeopleComponent.Person>, onClick: (PeerId) -> Unit) {
+private fun LazyListScope.people(
+    title: StringResource,
+    people: List<GroupPeopleComponent.Person>,
+    onClick: (PeerId) -> Unit,
+) {
     if (people.isEmpty()) return
     item(key = title.key, contentType = "section") { PeopleSection(stringResource(title)) }
     items(people, key = { it.id.value }, contentType = { "person" }) { person ->
@@ -208,11 +239,17 @@ private fun LazyListScope.people(title: StringResource, people: List<GroupPeople
 private fun ChoiceRow(person: GroupPeopleComponent.Person, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val line = if (person.needsUpdate) stringResource(Res.string.groups_obstacle_update) else person.reach.text()
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .toggleable(value = person.chosen, enabled = person.enabled, role = Role.Checkbox, onValueChange = { onClick() })
-            .heightIn(min = 64.dp)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .toggleable(
+                    value = person.chosen,
+                    enabled = person.enabled,
+                    role = Role.Checkbox,
+                    onValueChange = { onClick() },
+                )
+                .heightIn(min = 64.dp)
+                .padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -221,7 +258,9 @@ private fun ChoiceRow(person: GroupPeopleComponent.Person, onClick: () -> Unit, 
             avatar = person.avatar,
             verified = person.verified,
             line = line,
-            modifier = Modifier.weight(1f).then(if (person.enabled) Modifier else Modifier.alpha(AppTokens.Opacity.disabledContent)),
+            modifier =
+                Modifier.weight(1f)
+                    .then(if (person.enabled) Modifier else Modifier.alpha(AppTokens.Opacity.disabledContent)),
             reach = person.reach == PersonReach.Nearby,
         )
         Checkbox(checked = person.chosen, onCheckedChange = null, enabled = person.enabled)
@@ -238,11 +277,14 @@ private fun PeopleChosenPreview() = GroupSheetPreview { GroupPeopleContent(Previ
 
 @Preview
 @Composable
-private fun PeopleChosenDarkPreview() = GroupSheetPreview(dark = true) { GroupPeopleContent(PreviewGroupPeopleComponent(chosen = 3)) }
+private fun PeopleChosenDarkPreview() =
+    GroupSheetPreview(dark = true) { GroupPeopleContent(PreviewGroupPeopleComponent(chosen = 3)) }
 
 @Preview
 @Composable
-private fun PeopleEverybodyPreview() = GroupSheetPreview { GroupPeopleContent(PreviewGroupPeopleComponent(chosen = 4, max = 4)) }
+private fun PeopleEverybodyPreview() = GroupSheetPreview {
+    GroupPeopleContent(PreviewGroupPeopleComponent(chosen = 4, max = 4))
+}
 
 @Preview
 @Composable
@@ -250,7 +292,9 @@ private fun PeopleNobodyPreview() = GroupSheetPreview { GroupPeopleContent(Previ
 
 @Preview
 @Composable
-private fun PeopleAddPreview() = GroupSheetPreview { GroupPeopleContent(PreviewGroupPeopleComponent(isNew = false, chosen = 1)) }
+private fun PeopleAddPreview() = GroupSheetPreview {
+    GroupPeopleContent(PreviewGroupPeopleComponent(isNew = false, chosen = 1))
+}
 
 @Preview(fontScale = 2f)
 @Composable

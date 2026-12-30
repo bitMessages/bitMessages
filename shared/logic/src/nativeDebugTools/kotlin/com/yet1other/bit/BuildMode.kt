@@ -1,7 +1,7 @@
 package com.yet1other.bit
 
-import com.yet1other.bit.di.AppGraph
 import com.yet1other.bit.debugtools.DebugTools
+import com.yet1other.bit.di.AppGraph
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.Foundation.NSApplicationSupportDirectory
 import platform.Foundation.NSFileManager
@@ -28,8 +28,11 @@ internal object BuildMode {
     /** Application Support/diagnostics.txt, read by `devicectl device copy from` in the device tests. */
     @OptIn(ExperimentalForeignApi::class, kotlinx.cinterop.BetaInteropApi::class)
     private fun writeReport(text: String) {
-        val dir = NSFileManager.defaultManager.URLsForDirectory(NSApplicationSupportDirectory, NSUserDomainMask)
-            .firstOrNull()?.let { (it as platform.Foundation.NSURL).path } ?: return
+        val dir =
+            NSFileManager.defaultManager
+                .URLsForDirectory(NSApplicationSupportDirectory, NSUserDomainMask)
+                .firstOrNull()
+                ?.let { (it as platform.Foundation.NSURL).path } ?: return
         NSFileManager.defaultManager.createDirectoryAtPath(dir, true, null, null)
         NSString.create(string = text).writeToFile("$dir/diagnostics.txt", true, NSUTF8StringEncoding, null)
     }
