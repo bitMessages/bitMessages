@@ -17,16 +17,19 @@ import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.toList
 
-/** The chats of the list in [all]. */
-internal class FakeChats(vararg chats: ChatSummary) : ChatRepository {
+/** All chats in [all]; those in [withoutMessage] are not on the list of Chats, as in the real repository. */
+internal class FakeChats(vararg chats: ChatSummary, private val withoutMessage: Set<ChatId> = emptySet()) : ChatRepository {
     val all = MutableStateFlow(chats.toList())
 
     /** No room left on the phone: every write throws. */
     var full = false
 
-    override fun chats(): Flow<List<ChatSummary>> = all
+    override fun chats(): Flow<List<ChatSummary>> = all.map { list -> list.filterNot { it.id in withoutMessage } }
+
+    override fun mutedChats(): Flow<List<ChatSummary>> = all.map { list -> list.filter { it.muted } }
 
     override suspend fun setMuted(chats: Set<ChatId>, on: Boolean) {
         if (full) throw NotStoredException(IllegalStateException())
