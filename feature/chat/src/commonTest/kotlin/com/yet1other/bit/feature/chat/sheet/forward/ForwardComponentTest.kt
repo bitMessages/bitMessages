@@ -30,8 +30,8 @@ import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.saved.SavedSummary
 import com.yet1other.bit.domain.storage.NotStoredException
-import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.TestHistory
+import com.yet1other.bit.feature.chat.main.ChatComponent
 import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent.Output
 import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent.TargetKind
 import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent.TargetReach

@@ -12,13 +12,13 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.yet1other.bit.domain.photo.PhotoLimits
-import com.yet1other.bit.feature.chat.PreviewChatComponent
+import com.yet1other.bit.feature.chat.main.PreviewChatComponent
 import com.yet1other.bit.feature.chat.photos.PhotosComponent.Photo
 import com.yet1other.bit.feature.chat.photos.PhotosComponent.PhotoStatus
 import com.yet1other.bit.feature.chat.photos.PickedPhoto
 import com.yet1other.bit.feature.chat.photos.PreviewPhotosComponent
 import com.yet1other.bit.resources.*
-import com.yet1other.bit.ui.screens.chat.ChatContent
+import com.yet1other.bit.ui.screens.chat.main.ChatContent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.coroutines.runBlocking

@@ -4,8 +4,8 @@ import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.domain.chat.model.ChatCapabilities
 import com.yet1other.bit.domain.peer.model.PeerName
-import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.QuickReaction
+import com.yet1other.bit.feature.chat.main.ChatComponent
 
 /**
  * The message menu (MsgMenu.dc.html, Msgact and Reactions boards): the pressed bubble lifted over a scrim, the quick

@@ -20,17 +20,17 @@ import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.saved.SavedSummary
 import com.yet1other.bit.domain.storage.storing
-import com.yet1other.bit.feature.chat.ChatComponent
-import com.yet1other.bit.feature.chat.mapper.captions
+import com.yet1other.bit.feature.chat.main.ChatComponent
+import com.yet1other.bit.feature.chat.main.mapper.captions
+import com.yet1other.bit.feature.chat.main.store.captioned
+import com.yet1other.bit.feature.chat.main.store.inOrder
+import com.yet1other.bit.feature.chat.main.store.inRows
+import com.yet1other.bit.feature.chat.main.store.isOutside
 import com.yet1other.bit.feature.chat.mapper.identityColorOf
 import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent.Output
 import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent.Target
 import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent.TargetKind
 import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent.TargetReach
-import com.yet1other.bit.feature.chat.store.captioned
-import com.yet1other.bit.feature.chat.store.inOrder
-import com.yet1other.bit.feature.chat.store.inRows
-import com.yet1other.bit.feature.chat.store.isOutside
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.launch
 

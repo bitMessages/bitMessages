@@ -10,8 +10,8 @@ import com.arkivanov.essenty.lifecycle.resume
 import com.arkivanov.essenty.statekeeper.SerializableContainer
 import com.arkivanov.essenty.statekeeper.StateKeeperDispatcher
 import com.yet1other.bit.domain.chat.model.ChatId
-import com.yet1other.bit.feature.chat.ChatComponent
-import com.yet1other.bit.feature.chat.PreviewChatComponent
+import com.yet1other.bit.feature.chat.main.ChatComponent
+import com.yet1other.bit.feature.chat.main.PreviewChatComponent
 import com.yet1other.bit.feature.groups.info.GroupInfoComponent
 import com.yet1other.bit.feature.groups.info.PreviewGroupInfoComponent
 import com.yet1other.bit.feature.groups.invitation.InvitationComponent

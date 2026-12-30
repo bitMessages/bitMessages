@@ -7,9 +7,9 @@ import com.yet1other.bit.domain.chat.model.MessageKey
 import com.yet1other.bit.domain.peer.model.Avatar
 import com.yet1other.bit.domain.peer.model.PeerId
 import com.yet1other.bit.domain.peer.model.PeerName
-import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.MessageStatus
 import com.yet1other.bit.feature.chat.Moment
+import com.yet1other.bit.feature.chat.main.ChatComponent
 
 /**
  * Message info sheet (Chat.dc.html "msg-info"): "Message info", the quoted text, then the rows Sent, Delivered, Read,

@@ -19,7 +19,7 @@ import com.arkivanov.essenty.backhandler.BackCallback
 import com.arkivanov.essenty.instancekeeper.getOrCreate
 import com.arkivanov.essenty.statekeeper.SerializableContainer
 import com.yet1other.bit.domain.chat.model.ChatId
-import com.yet1other.bit.feature.chat.ChatComponent
+import com.yet1other.bit.feature.chat.main.ChatComponent
 import com.yet1other.bit.feature.groups.info.GroupInfoComponent
 import com.yet1other.bit.feature.groups.invitation.InvitationComponent
 import com.yet1other.bit.feature.groups.leave.LeaveGroupComponent

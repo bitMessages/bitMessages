@@ -3,7 +3,7 @@ package com.yet1other.bit.feature.chat.sendfile
 import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.domain.file.FileLimits
-import com.yet1other.bit.feature.chat.mapper.counterOf
+import com.yet1other.bit.feature.chat.main.mapper.counterOf
 import com.yet1other.bit.feature.chat.sendfile.SendFileComponent.File
 import com.yet1other.bit.feature.chat.sendfile.SendFileComponent.Model
 import com.yet1other.bit.feature.chat.sendfile.SendFileComponent.Output

@@ -17,8 +17,8 @@ import com.yet1other.bit.domain.chat.model.HistoryWindow
 import com.yet1other.bit.domain.chat.model.MessageKey
 import com.yet1other.bit.domain.chat.model.PhotoState
 import com.yet1other.bit.domain.storage.storing
-import com.yet1other.bit.feature.chat.store.inOrder
-import com.yet1other.bit.feature.chat.store.inRows
+import com.yet1other.bit.feature.chat.main.store.inOrder
+import com.yet1other.bit.feature.chat.main.store.inRows
 import com.yet1other.bit.feature.chat.viewer.PhotoExport
 import com.yet1other.bit.feature.chat.viewer.SaveResult
 import com.yet1other.bit.feature.chat.viewer.SharedPhotos

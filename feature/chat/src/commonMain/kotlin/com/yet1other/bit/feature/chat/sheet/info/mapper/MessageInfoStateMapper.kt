@@ -3,8 +3,8 @@ package com.yet1other.bit.feature.chat.sheet.info.mapper
 import com.yet1other.bit.domain.chat.model.ChatMessage
 import com.yet1other.bit.domain.chat.model.DeliveryStatus
 import com.yet1other.bit.domain.chat.model.MessageDetails
+import com.yet1other.bit.feature.chat.main.mapper.quotedBody
 import com.yet1other.bit.feature.chat.mapper.momentOf
-import com.yet1other.bit.feature.chat.mapper.quotedBody
 import com.yet1other.bit.feature.chat.mapper.toStatus
 import com.yet1other.bit.feature.chat.sheet.info.MessageInfoComponent
 import com.yet1other.bit.feature.chat.sheet.info.MessageInfoComponent.Path

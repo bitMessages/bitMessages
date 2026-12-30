@@ -3,7 +3,7 @@ package com.yet1other.bit.feature.chat.photos
 import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.domain.photo.PhotoLimits
-import com.yet1other.bit.feature.chat.mapper.counterOf
+import com.yet1other.bit.feature.chat.main.mapper.counterOf
 import com.yet1other.bit.feature.chat.photos.PhotosComponent.Model
 import com.yet1other.bit.feature.chat.photos.PhotosComponent.Output
 import com.yet1other.bit.feature.chat.photos.PhotosComponent.Photo

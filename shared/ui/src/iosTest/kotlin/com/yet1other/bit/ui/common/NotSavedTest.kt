@@ -9,8 +9,8 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.v2.runComposeUiTest
-import com.yet1other.bit.feature.chat.ChatComponent
-import com.yet1other.bit.feature.chat.PreviewChatComponent
+import com.yet1other.bit.feature.chat.main.ChatComponent
+import com.yet1other.bit.feature.chat.main.PreviewChatComponent
 import com.yet1other.bit.feature.onboarding.OnboardingComponent
 import com.yet1other.bit.feature.onboarding.PreviewOnboardingComponent
 import com.yet1other.bit.feature.tab.chats.main.ChatsComponent
@@ -36,7 +36,7 @@ import com.yet1other.bit.feature.tab.settings.page.profile.PreviewEditProfileCom
 import com.yet1other.bit.resources.AppTheme
 import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.common_not_saved
-import com.yet1other.bit.ui.screens.chat.ChatContent
+import com.yet1other.bit.ui.screens.chat.main.ChatContent
 import com.yet1other.bit.ui.screens.onboarding.OnboardingContent
 import com.yet1other.bit.ui.screens.tab.chats.main.ChatsContent
 import com.yet1other.bit.ui.screens.tab.chats.page.archive.ArchiveContent

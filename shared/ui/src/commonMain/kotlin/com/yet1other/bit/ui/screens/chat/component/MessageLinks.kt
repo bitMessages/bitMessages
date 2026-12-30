@@ -11,7 +11,7 @@ import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
-import com.yet1other.bit.feature.chat.ChatComponent.Body
+import com.yet1other.bit.feature.chat.main.ChatComponent.Body
 
 /** A link found in a message: where it sits in the text, the [text] as written and the address it opens. */
 internal data class MessageLink(val range: IntRange, val text: String, val url: String)

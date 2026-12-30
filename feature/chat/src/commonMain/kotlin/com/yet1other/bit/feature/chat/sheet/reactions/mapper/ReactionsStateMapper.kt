@@ -2,9 +2,9 @@ package com.yet1other.bit.feature.chat.sheet.reactions.mapper
 
 import com.yet1other.bit.domain.peer.avatarInitial
 import com.yet1other.bit.domain.peer.model.PeerName
-import com.yet1other.bit.feature.chat.ChatComponent
+import com.yet1other.bit.feature.chat.main.ChatComponent
+import com.yet1other.bit.feature.chat.main.mapper.quotedBody
 import com.yet1other.bit.feature.chat.mapper.identityColorOf
-import com.yet1other.bit.feature.chat.mapper.quotedBody
 import com.yet1other.bit.feature.chat.sheet.reactions.ReactionsComponent
 import com.yet1other.bit.feature.chat.sheet.reactions.store.ReactionsStore
 

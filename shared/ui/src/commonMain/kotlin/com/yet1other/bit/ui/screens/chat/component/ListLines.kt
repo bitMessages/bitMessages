@@ -26,9 +26,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.yet1other.bit.domain.chat.model.GroupEvent
 import com.yet1other.bit.domain.peer.model.PeerName
-import com.yet1other.bit.feature.chat.ChatComponent.Item
-import com.yet1other.bit.feature.chat.ChatComponent.SystemEvent
 import com.yet1other.bit.feature.chat.DayLabel
+import com.yet1other.bit.feature.chat.main.ChatComponent.Item
+import com.yet1other.bit.feature.chat.main.ChatComponent.SystemEvent
 import com.yet1other.bit.resources.*
 import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.groups_event_avatar

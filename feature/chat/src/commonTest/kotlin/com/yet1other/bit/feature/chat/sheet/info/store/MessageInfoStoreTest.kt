@@ -17,11 +17,11 @@ import com.yet1other.bit.domain.group.model.GroupReceipt
 import com.yet1other.bit.domain.peer.model.Avatar
 import com.yet1other.bit.domain.peer.model.Peer
 import com.yet1other.bit.domain.peer.model.PeerId
-import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.DayLabel
 import com.yet1other.bit.feature.chat.MessageStatus
 import com.yet1other.bit.feature.chat.Moment
 import com.yet1other.bit.feature.chat.TestHistory
+import com.yet1other.bit.feature.chat.main.ChatComponent
 import com.yet1other.bit.feature.chat.sheet.info.MessageInfoComponent
 import com.yet1other.bit.feature.chat.sheet.info.mapper.toModel
 import kotlin.test.AfterTest

@@ -6,7 +6,7 @@ import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.domain.chat.model.MessageKey
 import com.yet1other.bit.domain.peer.model.Avatar
 import com.yet1other.bit.domain.peer.model.PeerName
-import com.yet1other.bit.feature.chat.ChatComponent
+import com.yet1other.bit.feature.chat.main.ChatComponent
 
 /**
  * Who reacted (Reactions-more "+2 opens who reacted", Chat.dc.html "reaction-sheet"): "7 reactions", the quoted

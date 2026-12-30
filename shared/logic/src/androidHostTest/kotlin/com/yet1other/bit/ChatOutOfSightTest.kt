@@ -15,7 +15,7 @@ import com.yet1other.bit.domain.chat.model.DeliveryStatus
 import com.yet1other.bit.domain.chat.model.HistoryPlace
 import com.yet1other.bit.domain.chat.model.SendResult
 import com.yet1other.bit.domain.identity.IdentityState
-import com.yet1other.bit.feature.chat.ChatComponent
+import com.yet1other.bit.feature.chat.main.ChatComponent
 import com.yet1other.bit.feature.root.main.RootComponent
 import com.yet1other.bit.feature.tab.main.tab.TabComponent
 import com.yet1other.bit.messaging.runtime.DefaultMessaging

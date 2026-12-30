@@ -19,9 +19,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.yet1other.bit.feature.chat.ChatComponent.Body
 import com.yet1other.bit.feature.chat.DayLabel
 import com.yet1other.bit.feature.chat.Moment
+import com.yet1other.bit.feature.chat.main.ChatComponent.Body
 import com.yet1other.bit.resources.*
 import com.yet1other.bit.resources.AppTokens
 import com.yet1other.bit.resources.Res

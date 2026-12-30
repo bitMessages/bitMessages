@@ -29,9 +29,9 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import com.yet1other.bit.feature.chat.ChatComponent.Arrival
-import com.yet1other.bit.feature.chat.ChatComponent.Body
 import com.yet1other.bit.feature.chat.MessageStatus
+import com.yet1other.bit.feature.chat.main.ChatComponent.Arrival
+import com.yet1other.bit.feature.chat.main.ChatComponent.Body
 import com.yet1other.bit.resources.*
 import com.yet1other.bit.resources.chat_removed
 import org.jetbrains.compose.resources.painterResource

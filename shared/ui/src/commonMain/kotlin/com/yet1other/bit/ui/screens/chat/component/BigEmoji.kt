@@ -22,8 +22,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.yet1other.bit.feature.chat.ChatComponent.Body
 import com.yet1other.bit.feature.chat.MessageStatus
+import com.yet1other.bit.feature.chat.main.ChatComponent.Body
 import com.yet1other.bit.resources.AppTheme
 
 /**

@@ -14,14 +14,14 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.yet1other.bit.domain.chat.model.MessageKey
 import com.yet1other.bit.domain.file.FileLimits
-import com.yet1other.bit.feature.chat.ChatComponent
-import com.yet1other.bit.feature.chat.PreviewChatComponent
+import com.yet1other.bit.feature.chat.main.ChatComponent
+import com.yet1other.bit.feature.chat.main.PreviewChatComponent
 import com.yet1other.bit.feature.chat.sendfile.FileCopy
 import com.yet1other.bit.feature.chat.sendfile.PickedFile
 import com.yet1other.bit.feature.chat.sendfile.PreviewSendFileComponent
 import com.yet1other.bit.feature.chat.sendfile.SendFileComponent.File
 import com.yet1other.bit.resources.*
-import com.yet1other.bit.ui.screens.chat.ChatContent
+import com.yet1other.bit.ui.screens.chat.main.ChatContent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.coroutines.runBlocking

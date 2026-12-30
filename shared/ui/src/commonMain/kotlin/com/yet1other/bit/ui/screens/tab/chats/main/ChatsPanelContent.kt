@@ -9,7 +9,7 @@ import com.yet1other.bit.feature.tab.main.panel.chats.ChatsPanelComponent
 import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.chats_no_selection
 import com.yet1other.bit.ui.common.AppChildPanels
-import com.yet1other.bit.ui.screens.chat.ChatContent
+import com.yet1other.bit.ui.screens.chat.main.ChatContent
 import com.yet1other.bit.ui.screens.groups.LeaveGroupDialog
 import com.yet1other.bit.ui.screens.groups.info.GroupInfoContent
 import com.yet1other.bit.ui.screens.groups.invitation.InvitationSheet

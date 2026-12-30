@@ -9,9 +9,9 @@ import kotlinx.serialization.Serializable
  * the emoji section.
  *
  * The system's screens (the photo picker, the camera, the file picker) belong to the UI, which opens them from here;
- * what comes back goes to [com.yet1other.bit.feature.chat.ChatComponent.onPhotosPicked] or onFilePicked, and only that
- * closes the section: after a cancelled one it is still open. It lives in
- * [com.yet1other.bit.feature.chat.ChatComponent.panelSlot]; the chat owns whether it is open.
+ * what comes back goes to [com.yet1other.bit.feature.chat.main.ChatComponent.onPhotosPicked] or onFilePicked, and only
+ * that closes the section: after a cancelled one it is still open. It lives in
+ * [com.yet1other.bit.feature.chat.main.ChatComponent.panelSlot]; the chat owns whether it is open.
  */
 interface AttachPanelComponent {
     val model: Value<Model>

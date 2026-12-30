@@ -1,7 +1,7 @@
 package com.yet1other.bit.feature.chat.sendfile.mapper
 
 import com.yet1other.bit.domain.file.FileLimits
-import com.yet1other.bit.feature.chat.mapper.counterOf
+import com.yet1other.bit.feature.chat.main.mapper.counterOf
 import com.yet1other.bit.feature.chat.sendfile.SendFileComponent
 import com.yet1other.bit.feature.chat.sendfile.store.SendFileStore
 

@@ -13,9 +13,9 @@ import androidx.compose.ui.draw.clip
 import com.yet1other.bit.domain.chat.model.ChatKind
 import com.yet1other.bit.domain.group.model.GroupMembership
 import com.yet1other.bit.domain.peer.model.Avatar
-import com.yet1other.bit.feature.chat.ChatComponent.Composer
-import com.yet1other.bit.feature.chat.ChatComponent.Model
-import com.yet1other.bit.feature.chat.ChatComponent.NoBluetooth
+import com.yet1other.bit.feature.chat.main.ChatComponent.Composer
+import com.yet1other.bit.feature.chat.main.ChatComponent.Model
+import com.yet1other.bit.feature.chat.main.ChatComponent.NoBluetooth
 import com.yet1other.bit.resources.*
 import com.yet1other.bit.resources.AppTokens
 import com.yet1other.bit.resources.Res
