@@ -11,6 +11,7 @@ import com.yet1other.bit.database.driver.testKey
 import com.yet1other.bit.database.message.model.NewPhoto
 import com.yet1other.bit.database.saved.model.NewSaved
 import com.yet1other.bit.database.saved.model.NewSavedPhoto
+import com.yet1other.bit.database.storage.model.ContentKind
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

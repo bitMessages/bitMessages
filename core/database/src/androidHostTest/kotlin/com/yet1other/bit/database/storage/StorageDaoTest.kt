@@ -27,6 +27,7 @@ import com.yet1other.bit.database.saved.model.NewSaved
 import com.yet1other.bit.database.saved.model.NewSavedFile
 import com.yet1other.bit.database.saved.model.NewSavedPhoto
 import com.yet1other.bit.database.saved.model.NewSavedVoice
+import com.yet1other.bit.database.storage.model.ContentKind
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
