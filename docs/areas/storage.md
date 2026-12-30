@@ -259,5 +259,10 @@ on an iPhone. Compare again with each new SQLCipher.
 
 ### A torn page (2026-12-29, measured on the iOS simulator)
 - The launch reads the first page only (`PRAGMA user_version`). Torn there: SQLITE_NOTADB, `Unreadable(WRONG_KEY_OR_DAMAGED_FILE)`. Any other torn page passes the launch, and the query
-  that reads it gets SQLITE_CORRUPT, which `isDatabaseRefusal` counts as passing: the query is asked again for ever, with a pause of up to a minute. Nothing changes the file in either case.
+  that reads it gets SQLITE_CORRUPT, which `isDatabaseRefusal` counts as passing: the query is asked again, with a pause of up to a minute. Nothing changes the file in either case.
+- 2026-12-30: `DatabaseGate` tells `DatabaseHealth` of each SQLITE_CORRUPT and SQLITE_NOTADB, whoever asked. Only then `PRAGMA quick_check(1)` reads the file (`DatabaseCheck`), and damage counts when a second read after 5 s
+  finds it again, or when three checks find nothing and the error stays. `isDamaged` stays true; the app stops the mesh, seals the gate and shows the screen.
+- `quick_check` finds every torn page in use, also a changed letter that breaks no order: SQLCipher refuses the page by its HMAC. A plaintext file with that letter passes it. A free page is not read. An error that passes
+  (IOERR, NOMEM, INTERRUPT) comes as a row of the answer with its code, not as an exception: `conditionOf` reads the code, else a busy phone would call its file damaged.
+- The check is stopped on Android by a `CancellationSignal`, on iOS by a progress handler that reads a flag. `sqlite3_interrupt` from another thread could meet a connection that is closed already.
 - `header()` opens and closes the file outside SQLite, which drops SQLite's locks of this process: never while the driver is open. `version(key)` goes through SQLite and may be asked then.
