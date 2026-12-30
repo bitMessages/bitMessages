@@ -712,7 +712,7 @@ class DefaultMessaging(
         writer.start(mesh.broadcasts, mesh.neighbors)
         announces.start(CoroutineScope(scope.coroutineContext + ownerDispatcher()))
         scope.launch { FileCleaner(files, fileStore).run() }
-        val transfer = transfers?.invoke(offers) ?: bulkTransfer(scope, links, mesh, session)
+        val transfer = transfers?.invoke(offers) ?: bulkTransfer(scope, links, session)
         scope.launch { transfer.moving.collect { mutableMovingFiles.value = it } }
         scope.launch { databaseCallUntilDone("read the files on their way") { offers.attach(transfer) } }
         scope.launch { databaseCallUntilDone("read the known peers") { known.load() } }
@@ -798,7 +798,6 @@ class DefaultMessaging(
     private fun bulkTransfer(
         scope: CoroutineScope,
         links: LinkManager,
-        mesh: MeshRouter,
         session: SessionLayer,
     ): FileTransfer {
         val transfer =
@@ -812,7 +811,7 @@ class DefaultMessaging(
             )
         chunks = transfer
         transfer.start(
-            combine(mesh.neighborLinks, session.established, session.capabilities, blocks.peers) {
+            combine(session.bound, session.established, session.capabilities, blocks.peers) {
                 near,
                 established,
                 capabilities,
