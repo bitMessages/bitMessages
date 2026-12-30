@@ -89,5 +89,3 @@ private fun osStatus(text: String): Int? = OS_STATUS.find(text)?.groupValues?.ge
 
 private val OS_STATUS = Regex("""(?:error |status[=: ]+)(-\d{1,6})\b""", RegexOption.IGNORE_CASE)
 private val LOCKED = setOf(-25308, -25291, -25293)
-
-internal const val SECRETS_FILE = "secrets"
