@@ -61,7 +61,7 @@ Clean Architecture, SOLID, KISS, YAGNI. In practice:
 | `:feature:tab:chats` | `feature/tab/chats` | C2 Chats: the chat rows, and behind the create button the sheet New message: a stack of steps over `:feature:groups`, `:feature:avatar` and `:feature:verify` |
 | `:feature:tab:people` | `feature/tab/people` | C6 People (content with M3) |
 | `:feature:tab:outbox` | `feature/tab/outbox` | C9 Outbox (content with M4) |
-| `:feature:tab:settings` | `feature/tab/settings` | C10 Settings list with Edit profile and My code / Scan as full pages in its `ChildSlot`; the pages Notifications, Privacy and security, Network, Appearance, Chats and media, About |
+| `:feature:tab:settings` | `feature/tab/settings` | C10 Settings list with Edit profile and My code / Scan as full pages in its `ChildSlot`; the pages Notifications, Privacy and security, Network, Appearance, Data and storage (`page/data`, with Storage over it in `page/data/storage`), About |
 
 KMP targets: Android, `iosArm64`, `iosSimulatorArm64` (set once in `configureKotlinMultiplatform`).
 
