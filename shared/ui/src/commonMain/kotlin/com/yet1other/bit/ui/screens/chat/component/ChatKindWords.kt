@@ -15,6 +15,7 @@ import com.yet1other.bit.domain.group.GroupMembership
 import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.feature.chat.ChatComponent.Composer
 import com.yet1other.bit.feature.chat.ChatComponent.Model
+import com.yet1other.bit.feature.chat.ChatComponent.NoBluetooth
 import com.yet1other.bit.resources.*
 import com.yet1other.bit.resources.AppTokens
 import com.yet1other.bit.resources.Res
@@ -54,6 +55,21 @@ internal class ChatPlace(
     val muted: Boolean = false,
 )
 
+private val NoBluetooth.title: StringResource
+    get() = when (this) {
+        NoBluetooth.Off -> Res.string.home_bt_off_title
+        NoBluetooth.NotAllowed -> Res.string.home_bt_denied_title
+        NoBluetooth.LocationOff -> Res.string.home_location_off_title
+    }
+
+/** As a sentence, above the field and in a snackbar. */
+internal val NoBluetooth.sentence: StringResource
+    get() = when (this) {
+        NoBluetooth.Off -> Res.string.home_chip_bluetooth_off
+        NoBluetooth.NotAllowed -> Res.string.home_chip_bluetooth_not_allowed
+        NoBluetooth.LocationOff -> Res.string.home_chip_location_off
+    }
+
 /** Null for a chat with a person, whose title is their name and reach. */
 @Composable
 internal fun chatPlace(model: Model): ChatPlace? = when (model.kind) {
@@ -62,14 +78,26 @@ internal fun chatPlace(model: Model): ChatPlace? = when (model.kind) {
         ChatPlace(stringResource(Res.string.saved_title), { PlaceAvatar(Res.drawable.ic_bookmark) }, here, here, Res.drawable.ic_smartphone)
     }
     ChatKind.Live -> {
-        val inArea = model.inArea ?: 0
-        val away = stringResource(Res.string.live_out_of_range)
+        val inArea = model.inArea
+        val missing = model.noBluetooth
+        // Without a number, what is known: what is in the way, else only that the chat is public.
+        val words = when {
+            missing != null -> stringResource(missing.title)
+            inArea == null -> stringResource(Res.string.live_public)
+            inArea == 0 -> stringResource(Res.string.live_out_of_range)
+            else -> null
+        }
         ChatPlace(
             title = stringResource(Res.string.live_title),
             avatar = { PlaceAvatar(Res.drawable.ic_public) },
-            status = if (inArea == 0) away else pluralStringResource(Res.plurals.live_in_area, inArea, inArea),
-            statusSpoken = if (inArea == 0) away else pluralStringResource(Res.plurals.live_in_area_description, inArea, inArea),
-            statusIcon = if (inArea == 0) Res.drawable.ic_link_off else Res.drawable.ic_radar,
+            status = words ?: pluralStringResource(Res.plurals.live_in_area, inArea ?: 0, inArea ?: 0),
+            statusSpoken = words ?: pluralStringResource(Res.plurals.live_in_area_description, inArea ?: 0, inArea ?: 0),
+            statusIcon = when {
+                missing == NoBluetooth.LocationOff -> Res.drawable.ic_location_off
+                missing != null -> Res.drawable.ic_bluetooth_disabled
+                inArea == 0 -> Res.drawable.ic_link_off
+                else -> Res.drawable.ic_radar
+            },
         )
     }
     ChatKind.Group -> model.group?.let { group ->

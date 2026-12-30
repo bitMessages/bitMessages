@@ -69,7 +69,7 @@ internal class ChatsStoreFactory(
                     scope.launch { bluetooth.permission.collect { dispatch(ChatsStore.Msg.PermissionChanged(it)) } }
 
                 ChatsStore.Action.ObserveLiveArea ->
-                    scope.launch { live.area.collect { dispatch(ChatsStore.Msg.LiveAreaChanged(it.inArea)) } }
+                    scope.launch { live.area.collect { dispatch(ChatsStore.Msg.LiveAreaChanged(it)) } }
 
                 ChatsStore.Action.ObserveSaved ->
                     scope.launch {
@@ -131,6 +131,7 @@ internal class ChatsStoreFactory(
                     scope.launch { dispatch(ChatsStore.Msg.PermissionChanged(bluetooth.request())) }
                 BluetoothPermission.Denied -> bluetooth.openSettings()
                 BluetoothPermission.LocationOff -> bluetooth.openLocationSettings()
+                // Off is the switch of the phone: no part of the app can turn it, so the card has no button then.
                 BluetoothPermission.Granted -> Unit
             }
         }
@@ -147,7 +148,7 @@ internal class ChatsStoreFactory(
                 is ChatsStore.Msg.ChatsLoaded -> copy(chats = msg.chats).keepListedSelection()
                 is ChatsStore.Msg.PermissionChanged -> copy(permission = msg.permission)
                 is ChatsStore.Msg.QueryChanged -> copy(query = msg.query).keepListedSelection()
-                is ChatsStore.Msg.LiveAreaChanged -> copy(liveInArea = msg.inArea)
+                is ChatsStore.Msg.LiveAreaChanged -> copy(area = msg.area)
                 is ChatsStore.Msg.SavedLoaded -> copy(saved = msg.saved)
                 is ChatsStore.Msg.TypingChanged -> copy(typing = msg.typing)
                 is ChatsStore.Msg.DraftsChanged -> copy(drafts = msg.drafts)

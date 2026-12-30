@@ -4,7 +4,7 @@
     <string name="avatar_close_label">Закрыть без сохранения</string>
     <string name="avatar_preview_label">Ваш аватар: %1$s, %2$s</string>
     <string name="avatar_caption_default">По умолчанию, создан из вашего ключа</string>
-    <string name="avatar_caption_chosen">Люди рядом скоро его увидят</string>
+    <string name="avatar_caption_chosen">Скоро его увидят все в Bluetooth-сети</string>
     <string name="avatar_shuffle">Случайный</string>
     <string name="avatar_kind_shapes">Фигуры</string>
     <string name="avatar_kind_emoji">Эмодзи</string>

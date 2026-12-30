@@ -15,6 +15,7 @@ import com.yet1other.bit.domain.chat.MessageText
 import com.yet1other.bit.domain.group.GroupMembership
 import com.yet1other.bit.domain.peer.PeerId
 import com.yet1other.bit.domain.photo.PhotoLimits
+import com.yet1other.bit.feature.chat.ChatComponent
 
 internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStore.Label> {
 
@@ -151,6 +152,8 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
 
     data class State(
         val header: ChatHeader? = null,
+        /** Of the Live area; every other chat leaves it as it is. */
+        val network: LiveNetwork = LiveNetwork(),
         /** The part of the chat the list has, oldest first: messages, and in the Live area the notes between them. */
         val entries: List<ChatEntry> = emptyList(),
         /** [entries] are the chat's, not the empty start. */
@@ -217,7 +220,10 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
         val can: ChatCapabilities? get() = header?.kind?.capabilities?.let { if (silent) it.withoutPeer() else it }
 
         /** Nobody is in the Live area: what you send is kept as not sent. */
-        val nobodyNear: Boolean get() = header?.inArea == 0
+        val nobodyNear: Boolean get() = inArea == 0
+
+        /** Phones in the Live area; null when that is not known. */
+        val inArea: Int? get() = header?.inArea?.takeIf { network.missing == null && (it > 0 || network.counts) }
 
         val canSend: Boolean
             get() = editing == null && !committing && !silent && normalized(text) != null
@@ -298,6 +304,9 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
         /** Send again found nobody either; the message stays as it is. */
         data object StillNobodyNear : Label
 
+        /** As [StillNobodyNear], when nothing is known about people. [why]: null when that is not known either. */
+        data class StillNotSent(val why: ChatComponent.NoBluetooth?) : Label
+
         /** A failed message could not go back to the Outbox; it is still failed. */
         data object NotQueuedAgain : Label
 
@@ -331,6 +340,7 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
 
     sealed interface Msg {
         data class HeaderLoaded(val header: ChatHeader?) : Msg
+        data class NetworkChanged(val network: LiveNetwork) : Msg
         /** [offset]: of its place ([Place.offset]), when it is the stored one. */
         data class WindowLoaded(val window: HistoryWindow, val offset: Int? = null) : Msg
 
