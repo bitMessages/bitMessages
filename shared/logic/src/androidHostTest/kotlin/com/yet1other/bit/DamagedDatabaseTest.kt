@@ -111,9 +111,9 @@ class DamagedDatabaseTest {
 
         condition = FileCondition.Damaged
         pageIsBad = true
-        // Whatever reads it: a list that would ask again for ever.
+        // Whatever asks: here the write that finds the chat of Saved messages.
         val reader = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-        reader.launch { texts(graphs.single()) }
+        reader.launch { runCatching { texts(graphs.single()) } }
         runBlocking { withTimeout(10_000) { while (!met) Thread.sleep(5) } }
         testScheduler.advanceTimeBy(20_000)
         assertEquals(Why.Damaged, assertIs<AppStart.DatabaseClosed>(launcher.start.value).launch.why)
