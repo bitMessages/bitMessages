@@ -13,7 +13,6 @@ import java.util.concurrent.TimeUnit
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.coroutines.startCoroutine
-import kotlinx.coroutines.Dispatchers
 
 /**
  * For app/androidApp/check-minified.sh, on an emulator: the encrypted database as R8 leaves it, which calls SQLCipher's
@@ -101,7 +100,7 @@ private fun findsATornPage(context: Context, file: File, key: DatabaseKey): Stri
     return if (file.readBytes().contentEquals(bytes)) null else "a damaged file was changed"
 }
 
-private val dispatchers = AppDispatchers(io = Dispatchers.Default)
+private val dispatchers = AppDispatchers()
 
 /** Null: not within 20 s. */
 private fun <T> finish(work: suspend () -> T): Result<T>? {
