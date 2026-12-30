@@ -7,17 +7,14 @@ import com.yet1other.bit.vault.KeyVault
 import com.yet1other.bit.vault.SecretStore
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.Binds
 import dev.zacsweers.metro.ContributesTo
-import dev.zacsweers.metro.Provides
-import dev.zacsweers.metro.SingleIn
 
 /** The platform graphs provide [SecretStore] (KSafe with a Context on Android). */
 @ContributesTo(AppScope::class)
 @BindingContainer
-object VaultBindings {
-    @SingleIn(AppScope::class) @Provides fun provideKeyVault(store: SecretStore): KeyVault = DefaultKeyVault(store)
+abstract class VaultBindings {
+    @Binds internal abstract val DefaultKeyVault.bindKeyVault: KeyVault
 
-    @SingleIn(AppScope::class)
-    @Provides
-    fun provideGroupKeyStore(store: SecretStore): GroupKeyStore = DefaultGroupKeyStore(store)
+    @Binds internal abstract val DefaultGroupKeyStore.bindGroupKeyStore: GroupKeyStore
 }
