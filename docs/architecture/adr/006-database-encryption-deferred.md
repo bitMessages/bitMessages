@@ -78,4 +78,9 @@ his library; what it says of SQLCipher holds, what it proposes about the library
 10. **The migrations are deleted and the schema starts at version 1** (the one reset that ADR-027 allows before the beta). It lands together with the encryption, never before it: a phone
    with a plaintext database of version 20 then gets the screen of 6 and not "Update". From the first beta on every change of the schema is a migration with a test again.
 
+11. **Damage found later** (2026-12-30). SQLite's codes for damage are only a sign: a check that reads the file (`quick_check`; SQLCipher compares the HMAC of each page it reads; `cipher_integrity_check` does not see the log and cannot be stopped) decides, after a
+   second read 5 s later or three that find nothing while the error stays. An I/O error, no memory or a lock is never damage. Then the whole app stops and shows a screen of its own with "Try again" and "Erase and
+   start over". No repair: a repaired file can lack messages without a word. The app writes nothing to the file or beside it, so after a restart it opens until a query meets the page again.
+   500 MB take about 10 s a read on the emulator; the app can write meanwhile.
+
 **Consequence:** a build from before M11, installed over a newer one on Android, replaces the encrypted database with an empty one without a word. Test phones never go back to an older build.

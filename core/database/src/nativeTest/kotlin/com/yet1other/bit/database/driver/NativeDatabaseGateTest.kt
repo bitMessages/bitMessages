@@ -2,7 +2,9 @@ package com.yet1other.bit.database.driver
 
 import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.driver.native.NativeSqliteDriver
+import com.yet1other.bit.database.AppDatabase
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.coroutines.runBlocking
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSUUID
@@ -10,6 +12,9 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.measureTime
 
 /**
  * The review's case on the real native driver: driver A has used only its reader pool when the files are deleted and
@@ -35,6 +40,25 @@ class NativeDatabaseGateTest {
         assertEquals(before, tableCount(fresh))
         fresh.close()
         NSFileManager.defaultManager.removeItemAtPath(dir, null)
+    }
+
+    /** The real driver tells of the end of each transaction; else the wait would take its whole second. */
+    @Test
+    fun a_gate_whose_transactions_have_ended_is_idle_at_once() = runBlocking {
+        val dir = NSTemporaryDirectory() + NSUUID().UUIDString
+        NSFileManager.defaultManager.createDirectoryAtPath(dir, true, null, null)
+        val gate = DatabaseGate()
+        val driver = (gate.wrap { DriverResult.Ok(nativeDriver(dir, testKey())) }.create() as DriverResult.Ok).driver
+        val database = AppDatabase(driver)
+        database.transaction { database.transaction { database.settingQueries.put("kept", "1") } }
+        assertTrue(runCatching { database.transaction { error("undone") } }.isFailure)
+
+        gate.seal()
+        val took = measureTime { gate.awaitIdle() }
+        assertTrue(took < 500.milliseconds, "$took")
+        driver.close()
+        NSFileManager.defaultManager.removeItemAtPath(dir, null)
+        Unit
     }
 
     private fun tableCount(driver: NativeSqliteDriver): Long =

@@ -39,6 +39,9 @@ internal class AndroidWipe(context: Context, stopMeshService: () -> Unit, restar
     val keep = SavedKeep(androidSavedKeepStore(context), CoroutineScope(SupervisorJob() + Dispatchers.IO), wipePending = marker::exists)
     val audio = AudioSwitch()
     val files = FileSwitch(AndroidFileDisk(context))
+
+    /** Only for a damaged database. A wipe needs it not: the mesh ends with the process. */
+    val mesh = MeshSwitch(CoroutineScope(SupervisorJob() + Dispatchers.Default))
     val service = DefaultWipeService(
         marker = marker,
         steps = AppWipeSteps(secrets, databaseKeys, keyCalls, radio, database, keep, marker, AndroidPlatformWipe(context, stopMeshService), audio, files),

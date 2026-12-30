@@ -23,6 +23,7 @@ import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.domain.wipe.WipeState
 import com.yet1other.bit.domain.wipe.WipeStep
 import com.yet1other.bit.feature.chat.UnsentTexts
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -64,6 +65,10 @@ class MessageActionsTest {
         known = true,
     )
 
+    /** The gate of the database refuses everything. */
+    private var sealed = false
+    private var sealedAfterSend = false
+
     private val chats = object : ChatRepository {
         override fun chats(): Flow<List<ChatSummary>> = error("unused")
         override fun chat(id: ChatId) = flowOf(
@@ -73,6 +78,7 @@ class MessageActionsTest {
         override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails = error("unused")
         override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?): SendResult {
             sending.await()
+            if (sealed) throw CancellationException("sealed")
             if (sendFull) throw NotStoredException(IllegalStateException())
             log += "send $text quoting ${replyTo?.value}"
             return result
@@ -92,6 +98,7 @@ class MessageActionsTest {
         override fun search(chat: ChatId, query: String): Flow<List<MessageKey>> = error("unused")
         override suspend fun clear(chat: ChatId): DeleteMessagesResult = error("unused")
         override suspend fun markRead(chat: ChatId, upTo: MessageKey) {
+            if (sealedAfterSend) throw CancellationException("sealed")
             if (readFull) throw NotStoredException(IllegalStateException())
             log += "read ${upTo.value}"
         }
@@ -114,6 +121,8 @@ class MessageActionsTest {
             drawing.await()
             log += "again"
         }
+
+        override fun end() = Unit
     }
 
     private fun TestScope.actions() =
@@ -121,7 +130,7 @@ class MessageActionsTest {
 
     private fun TestScope.reply(text: String = "hi", chat: ChatId = SAM): List<String> {
         log.clear()
-        actions().reply(chat, KEY, text) { log += "done" }
+        actions().reply(chat, KEY, text, lost = { log += "lost" }) { log += "done" }
         return log.toList()
     }
 
@@ -226,6 +235,40 @@ class MessageActionsTest {
         actions().refuseLocked(SAM, reply = false) { log += "done" }
 
         assertEquals(listOf("not sent, kept false", "done", "again", "done"), log)
+    }
+
+    /** The app closes over a damaged database, and its own notifications go with it. */
+    @Test
+    fun aReplyThatMeetsAClosedDatabaseIsSaidToBeLost() = runTest {
+        sealed = true
+        assertEquals(listOf("lost", "done"), reply())
+
+        // On its way when the database closes.
+        sealed = false
+        sending = CompletableDeferred()
+        actions().reply(SAM, KEY, "hi", lost = { log += "lost" }) { log += "done" }
+        log.clear()
+        sealed = true
+        sending.complete(Unit)
+        assertEquals(listOf("lost", "done"), log)
+    }
+
+    @Test
+    fun aReplyThatIsStoredBeforeTheDatabaseClosesIsNotSaidToBeLost() = runTest {
+        sealedAfterSend = true
+        assertEquals(listOf("send hi quoting null", "sent", "done"), reply())
+        assertEquals(listOf("done"), markRead())
+    }
+
+    /** The wipe seals the database too, and nothing of the app may appear then. */
+    @Test
+    fun aReplyThatTheWipeCutsOffSaysNothing() = runTest {
+        sending = CompletableDeferred()
+        actions().reply(SAM, KEY, "hi", lost = { log += "lost" }) { log += "done" }
+        sealed = true
+        wipe.value = WipeState.Erasing(WipeStep.Keys)
+        sending.complete(Unit)
+        assertEquals(listOf("done"), log)
     }
 
     @Test

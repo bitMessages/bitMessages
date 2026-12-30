@@ -1,13 +1,19 @@
 package com.yet1other.bit
 
 import com.yet1other.bit.common.state.MonotonicClock
+import com.yet1other.bit.database.driver.DatabaseDriverFactory
 import com.yet1other.bit.database.driver.DatabaseKey
 import com.yet1other.bit.database.driver.DatabaseOpening
 import com.yet1other.bit.database.driver.DatabaseOpening.Reason
+import com.yet1other.bit.database.driver.DriverResult
+import com.yet1other.bit.database.health.DatabaseCheck
+import com.yet1other.bit.database.health.FileCondition
 import com.yet1other.bit.di.AppGraph
 import com.yet1other.bit.domain.wipe.WipeState
 import com.yet1other.bit.feature.root.RootComponent
 import com.yet1other.bit.feature.root.launch.DatabaseClosedComponent.Why
+import com.yet1other.bit.transport.radio.RadioDeviceRef
+import com.yet1other.bit.transport.radio.WriteResult
 import com.yet1other.bit.wipe.DatabaseSwitch
 import com.yet1other.bit.wipe.DefaultWipeService
 import com.yet1other.bit.wipe.MemoryMarker
@@ -15,13 +21,17 @@ import com.yet1other.bit.wipe.QuietRadio
 import com.yet1other.bit.wipe.RadioSwitch
 import com.yet1other.bit.wipe.StoreCalls
 import com.yet1other.bit.wipe.WipeSteps
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
@@ -54,7 +64,18 @@ class AppLauncherTest {
 
     private fun ready() = DatabaseOpening.Ready(DatabaseKey(ByteArray(DatabaseKey.SIZE)))
 
-    private fun TestScope.launcher(): AppLauncher {
+    private lateinit var databases: DatabaseSwitch
+    private lateinit var radios: RadioSwitch
+
+    /** What the check of the whole file says. */
+    private var read: suspend () -> FileCondition = { fail("nothing is damaged") }
+    private var stops = 0
+    private var stopped: () -> Unit = {}
+
+    /** The database of the last graph. Each statement of it meets a damaged page. */
+    private var damaged: DatabaseDriverFactory? = null
+
+    private fun TestScope.launcher(restart: (() -> Unit)? = null): AppLauncher {
         val steps = object : WipeSteps {
             override suspend fun stopRuntime() = stepRuns()
             override suspend fun eraseKeys() = Unit
@@ -63,18 +84,32 @@ class AppLauncherTest {
             override suspend fun clearSystemTraces() = Unit
         }
         service = DefaultWipeService(marker, steps, backgroundScope, MonotonicClock { testScheduler.currentTime }) {}
+        radios = RadioSwitch({ QuietRadio }, CoroutineScope(SupervisorJob() + Dispatchers.Default))
+        databases = DatabaseSwitch(StandardTestDispatcher(testScheduler))
+        val check = DatabaseCheck { read() }
         return AppLauncher(
             wipe = service,
-            radios = RadioSwitch({ QuietRadio }, CoroutineScope(SupervisorJob() + Dispatchers.Default)),
-            databases = DatabaseSwitch(),
+            radios = radios,
+            databases = databases,
             keyCalls = StoreCalls(),
+            scope = backgroundScope,
             open = {
                 asked++
                 onOpen()
                 answer
             },
             databaseExists = { databaseExists },
-            createGraph = { graphs++; unusedGraph() },
+            check = { check },
+            stopApp = {
+                stops++
+                stopped()
+            },
+            restart = restart,
+            createGraph = {
+                graphs++
+                damaged = databases.current({ DriverResult.Failed(IllegalStateException("[SQLITE_CORRUPT] malformed")) }, check)
+                unusedGraph()
+            },
         )
     }
 
@@ -84,7 +119,7 @@ class AppLauncherTest {
     fun aNewerDatabaseCreatesNoGraph() = runTest {
         answer = DatabaseOpening.Newer(stored = 8, supported = 7)
 
-        assertEquals(AppStart.DatabaseNewer, launcher().start.value)
+        assertIs<AppStart.DatabaseNewer>(launcher().start.value)
         assertEquals(0, graphs)
     }
 
@@ -262,6 +297,226 @@ class AppLauncherTest {
 
         answer = ready()
         assertFalse(assertIs<AppStart.Ready>(launcher.askAgain()).launch.restoresState)
+    }
+
+    private fun meetDamage() = assertIs<DriverResult.Failed>(checkNotNull(damaged).create()).cause
+
+    /** An app that ran until its database was found damaged. */
+    private suspend fun TestScope.damagedLauncher(restart: (() -> Unit)? = null): AppLauncher {
+        answer = ready()
+        val launcher = launcher(restart)
+        read = { FileCondition.Damaged }
+        meetDamage()
+        testScheduler.advanceTimeBy(20_000)
+        assertEquals(Why.Damaged, launcher.closed.launch.why)
+        return launcher
+    }
+
+    @Test
+    fun aDamagedDatabaseClosesTheApp() = runTest {
+        answer = ready()
+        val launcher = launcher()
+        val app = launcher.start.value
+        var ended = 0
+        launcher.onOpened(closed = { ended++ }) {}
+        read = { FileCondition.Damaged }
+        val radio = radios.current()
+        stopped = {
+            assertIs<CancellationException>(meetDamage(), "the database is sealed before anything else ends")
+            assertSame(app, launcher.start.value, "the screen comes last")
+        }
+
+        meetDamage()
+        testScheduler.advanceTimeBy(4_000)
+        assertSame(app, launcher.start.value, "found once is not enough")
+        assertEquals(0, stops)
+        testScheduler.advanceTimeBy(20_000)
+
+        assertEquals(Why.Damaged, launcher.closed.launch.why)
+        assertFalse(launcher.closed.opensLater, "a start by the system does not open it")
+        assertEquals(1, stops)
+        assertEquals(1, ended)
+        assertEquals(WriteResult.Disconnected, radio.write(RadioDeviceRef.Remote("a"), ByteArray(1)))
+
+        // The next start by the system, or the next screen.
+        assertIs<AppStart.DatabaseClosed>(launcher.askAgain())
+        assertEquals(1, asked)
+        assertEquals(1, graphs)
+    }
+
+    @Test
+    fun aFaultThatPassesChangesNothing() = runTest {
+        answer = ready()
+        val launcher = launcher()
+        read = { FileCondition.Whole }
+        meetDamage()
+        testScheduler.advanceTimeBy(60_000)
+
+        assertIs<AppStart.Ready>(launcher.start.value)
+        assertEquals(0, stops)
+    }
+
+    @Test
+    fun aTryReadsTheWholeFileAndOpensUnlessItIsDamagedStill() = runTest {
+        for (condition in FileCondition.entries) {
+            graphs = 0
+            val launcher = damagedLauncher()
+            val screen = launcher.start.value
+            var reads = 0
+            read = {
+                reads++
+                assertEquals(1, graphs, "nothing uses the file before the check is done")
+                condition
+            }
+
+            val next = launcher.tryAgain()
+
+            if (condition == FileCondition.Damaged) {
+                assertSame(screen, next)
+                assertEquals(2, reads)
+                assertEquals(1, graphs)
+            } else {
+                assertTrue(assertIs<AppStart.Ready>(next).launch.restoresState, "nothing was wiped")
+                assertEquals(2, graphs)
+                assertIs<IllegalStateException>(meetDamage(), "a gate that is open")
+                // The new one is watched as the first was.
+                read = { FileCondition.Damaged }
+                testScheduler.advanceTimeBy(20_000)
+                assertEquals(Why.Damaged, launcher.closed.launch.why)
+            }
+        }
+    }
+
+    /** The key store may refuse now, or the first page is gone too: it does not get better by another screen, and a later start must not open the file without the check. */
+    @Test
+    fun aDamagedDatabaseThatDoesNotOpenStaysDamaged() = runTest {
+        val launcher = damagedLauncher()
+        val screen = launcher.start.value
+        read = { fail("there is no key to read it with") }
+        for (found in listOf(DatabaseOpening.TryAgain, DatabaseOpening.Unreadable(Reason.WRONG_KEY_OR_DAMAGED_FILE))) {
+            answer = found
+            assertSame(screen, launcher.tryAgain())
+        }
+        assertEquals(1, graphs)
+    }
+
+    /** Android has one graph for each process. */
+    @Test
+    fun whereTheProcessStartsAnewNoSecondGraphIsMade() = runTest {
+        var restarts = 0
+        val launcher = damagedLauncher(restart = { restarts++ })
+        launcher.tryAgain()
+        assertEquals(0, restarts, "damaged still")
+
+        read = { FileCondition.Whole }
+        launcher.tryAgain()
+
+        assertEquals(1, restarts)
+        assertEquals(1, graphs)
+        assertIs<AppStart.DatabaseClosed>(launcher.start.value)
+    }
+
+    /** C11 is open: whoever asked for the try takes it back. */
+    @Test
+    fun aTryThatIsTakenBackEndsTheCheckAndRestartsNothing() = runTest {
+        var restarts = 0
+        val launcher = damagedLauncher(restart = { restarts++ })
+        val screen = launcher.start.value
+        val began = CompletableDeferred<Unit>()
+        var ended = false
+        read = {
+            began.complete(Unit)
+            try {
+                delay(10_000)
+                FileCondition.Whole
+            } finally {
+                ended = true
+            }
+        }
+        val trying = launch { launcher.tryAgain() }
+        began.await()
+        testScheduler.advanceTimeBy(9_000)
+        trying.cancel()
+        testScheduler.advanceTimeBy(60_000)
+
+        assertTrue(ended)
+        assertEquals(0, restarts)
+        assertSame(screen, launcher.start.value)
+
+        launcher.tryAgain()
+        assertEquals(1, restarts, "the next one is not blocked")
+    }
+
+    /** The file goes away under the check, and it must not hold up the wipe. */
+    @Test
+    fun aHoldEndsTheCheckOfATryAndNothingOpens() = runTest {
+        val launcher = damagedLauncher()
+        val screen = launcher.start.value
+        val began = CompletableDeferred<Unit>()
+        var ended = false
+        read = {
+            began.complete(Unit)
+            try {
+                awaitCancellation()
+            } finally {
+                ended = true
+            }
+        }
+        val trying = async { launcher.tryAgain() }
+        began.await()
+
+        service.holdStarted()
+
+        assertSame(screen, trying.await())
+        assertTrue(ended)
+        assertEquals(1, graphs)
+    }
+
+    @Test
+    fun aWipeDuringTheFirstCheckEndsItAndNoScreenComes() = runTest {
+        answer = ready()
+        val launcher = launcher()
+        val app = launcher.start.value
+        var ended = false
+        read = {
+            try {
+                awaitCancellation()
+            } finally {
+                ended = true
+            }
+        }
+        stepRuns = { databases.seal() }
+        meetDamage()
+        testScheduler.advanceTimeBy(1_000)
+        assertFalse(ended)
+
+        service.holdStarted()
+        testScheduler.advanceTimeBy(60_000)
+
+        assertTrue(ended)
+        assertEquals(WipeState.Idle, service.state.value, "the wipe is done")
+        assertSame(app, launcher.start.value)
+        assertEquals(0, stops)
+    }
+
+    /** C11 does not go away under the finger; what the app still does over the damaged file ends at once. */
+    @Test
+    fun theScreenWaitsForAHoldThatMayStillEnd() = runTest {
+        answer = ready()
+        val launcher = launcher()
+        read = { FileCondition.Damaged }
+        meetDamage()
+        testScheduler.advanceTimeBy(4_000)
+        service.countdownStarted()
+        testScheduler.advanceTimeBy(3_000)
+
+        assertEquals(1, stops)
+        assertIs<CancellationException>(meetDamage())
+        assertIs<AppStart.Ready>(launcher.start.value)
+
+        service.countdownCancelled()
+        testScheduler.advanceTimeBy(1)
+        assertEquals(Why.Damaged, launcher.closed.launch.why)
     }
 
     /** A stand-in nobody uses: the gate only hands on what the tree will need. */

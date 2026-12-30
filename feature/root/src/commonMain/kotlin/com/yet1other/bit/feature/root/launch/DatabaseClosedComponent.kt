@@ -3,7 +3,7 @@ package com.yet1other.bit.feature.root.launch
 import com.arkivanov.decompose.value.Value
 
 /**
- * The launch could not open the database (ADR-006 §4 and §6). Nothing of the app exists under it: no graph, no identity, no radio. "Try again"
+ * The launch could not open the database (ADR-006 §4 and §6), or the app was closed because it is damaged. Nothing of the app exists under it: no graph, no identity, no radio. "Try again"
  * runs the whole opening once more; when it goes through, the [LaunchComponent] puts the app in the place of this screen.
  */
 interface DatabaseClosedComponent {
@@ -12,7 +12,7 @@ interface DatabaseClosedComponent {
     /** One try at a time: a second tap while one runs changes nothing. */
     fun onTryAgainClicked()
 
-    /** Opens the emergency wipe with its hold. Ignored where nothing is lost ([Model.canErase]) and while a try runs. */
+    /** Opens the emergency wipe with its hold. Ignored where nothing is lost ([Model.canErase]) and, but for a damaged database, while a try runs ([Model.eraseEnabled]). */
     fun onEraseClicked()
 
     data class Model(
@@ -22,6 +22,9 @@ interface DatabaseClosedComponent {
     ) {
         /** Never while the phone only does not give the data now: it is fine. */
         val canErase: Boolean get() = !why.passes
+
+        /** Reading a large file twice takes half a minute, and nobody has to wait for it: C11 ends it. The other tries are over in seconds. */
+        val eraseEnabled: Boolean get() = canErase && (!trying || why == Why.Damaged)
     }
 
     /** [passes]: nothing is lost, and the app also asks by itself when it comes to the front. */
@@ -37,6 +40,12 @@ interface DatabaseClosedComponent {
 
         /** Nobody can read the database any more. */
         Unreadable,
+
+        /**
+         * Found while the app ran: some of what is stored cannot be read, and a write could make it worse. The rest is there, so nothing is said to be lost before
+         * the user erases it. "Try again" reads everything first.
+         */
+        Damaged,
 
         /** The database is from a test version without encryption. */
         OlderVersion,

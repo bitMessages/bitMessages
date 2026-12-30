@@ -5,6 +5,7 @@ import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.db.SqlDriver
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.database.AppDatabase
+import com.yet1other.bit.database.health.FileCondition
 import com.yet1other.bit.database.storage.DefaultStorageDao
 import kotlinx.coroutines.Dispatchers
 import java.io.File
@@ -46,6 +47,7 @@ fun checkEncryption(context: Context): String? {
         val error = generateSequence(opened.exceptionOrNull()) { it.cause }.joinToString { it.toString() }
         if ("0202" in error) return "the key is in the error"
         if (onDisk().version(right) !is StoredVersion.Found) return "a wrong key has harmed the file"
+        findsATornPage(context, File(path), right)?.let { return it }
         return null
     } finally {
         folder.deleteRecursively()
@@ -58,16 +60,39 @@ private fun givesNothingBack(driver: SqlDriver): String? {
     driver.execute(null, "INSERT INTO setting(key, value) VALUES ('big', hex(zeroblob(2000000)))", 0)
     val full = bytes()
     driver.execute(null, "DELETE FROM setting WHERE key = 'big'", 0)
-    var done: Result<Unit>? = null
-    val dispatchers = AppDispatchers(io = Dispatchers.Default)
+    val done = finish { DefaultStorageDao(AppDatabase(driver), driver, dispatchers).giveBack() }
+    val free = driver.first("PRAGMA freelist_count")
+    return if (done?.isSuccess == true && free == "0" && bytes() < full / 2) null else "no space given back: $done, $free free, $full -> ${bytes()} pages"
+}
+
+/** The check of the whole file, over SQLCipher as the app has it: one changed byte in the last page. */
+private fun findsATornPage(context: Context, file: File, key: DatabaseKey): String? {
+    val whole = finish { fileCheck(file.path, key, dispatchers).read() }?.getOrThrow()
+    if (whole != FileCondition.Whole) return "a file that is fine is $whole"
+    val bytes = file.readBytes()
+    bytes[bytes.size - 2_000]++
+    file.writeBytes(bytes)
+    val torn = finish { fileCheck(file.path, key, dispatchers).read() }?.getOrThrow()
+    if (torn != FileCondition.Damaged) return "a file with a torn page is $torn"
+    // The same page met by the app's own connection: the statement fails, and nothing deletes or repairs the file.
+    val asked = runCatching { encryptedDriver(context, file.path, key).use { driver -> driver.first("PRAGMA quick_check(1)").also { driver.first("SELECT sum(length(value)) FROM setting") } } }
+    if (asked.getOrNull() == "ok") return "the driver finds a torn page right"
+    if (!file.exists()) return "the driver has deleted a damaged file"
+    return if (file.readBytes().contentEquals(bytes)) null else "a damaged file was changed"
+}
+
+private val dispatchers = AppDispatchers(io = Dispatchers.Default)
+
+/** Null: not within 20 s. */
+private fun <T> finish(work: suspend () -> T): Result<T>? {
+    var done: Result<T>? = null
     val over = CountDownLatch(1)
-    suspend { DefaultStorageDao(AppDatabase(driver), driver, dispatchers).giveBack() }.startCoroutine(Continuation(EmptyCoroutineContext) {
+    work.startCoroutine(Continuation(EmptyCoroutineContext) {
         done = it
         over.countDown()
     })
     over.await(20, TimeUnit.SECONDS)
-    val free = driver.first("PRAGMA freelist_count")
-    return if (done?.isSuccess == true && free == "0" && bytes() < full / 2) null else "no space given back: $done, $free free, $full -> ${bytes()} pages"
+    return done
 }
 
 private inline fun <T> SqlDriver.use(block: (SqlDriver) -> T): T = try {

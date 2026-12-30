@@ -10,7 +10,10 @@ import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.domain.storage.storing
 import com.yet1other.bit.domain.wipe.WipeState
 import com.yet1other.bit.feature.chat.UnsentTexts
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -25,6 +28,9 @@ internal interface AnsweredNotifications {
 
     /** Nothing changed: the notification of [chat] has to stand as it was. Returns when it does, or after a while. */
     suspend fun drawAgain(chat: ChatId)
+
+    /** The app over the database ends: the notifications go, and none comes any more. */
+    fun end()
 }
 
 /**
@@ -45,24 +51,31 @@ class MessageActions internal constructor(
 ) {
     fun markRead(chat: ChatId, upTo: MessageKey, done: () -> Unit) = act(chat, done) { read(chat, upTo) }
 
-    /** [text] is sent whole or not at all; one that is not goes to the composer of [chat]. */
-    fun reply(chat: ChatId, upTo: MessageKey, text: String, done: () -> Unit) = act(chat, done) {
-        val result = try {
-            chats.sendText(chat, text)
-        } catch (_: NotStoredException) {
-            null
-        }
-        when (result) {
-            // OutOfArea is in the chat too, as not sent; only the Live area gives it, which has no notification.
-            SendResult.Committed, SendResult.OutOfArea -> {
-                notifications.sent(chat)
-                read(chat, upTo)
+    /**
+     * [text] is sent whole or not at all; one that is not goes to the composer of [chat]. [lost]: the database was found damaged and is closed. The notifications of
+     * this app end with it, so the platform says "Not sent" itself, as when there is no app.
+     */
+    fun reply(chat: ChatId, upTo: MessageKey, text: String, lost: suspend () -> Unit, done: () -> Unit) {
+        var stored = false
+        act(chat, done, closed = { if (!stored) lost() }) {
+            val result = try {
+                chats.sendText(chat, text)
+            } catch (_: NotStoredException) {
+                null
             }
-            // Deleted meanwhile: its notification goes with it.
-            SendResult.NoSuchChat -> notifications.drawAgain(chat)
-            // Empty, too long, or no room on the phone.
-            SendResult.Invalid, SendResult.NotAllowed, null ->
-                notifications.notSent(chat, kept = text.isNotBlank() && unsent.add(chat, text))
+            when (result) {
+                // OutOfArea is in the chat too, as not sent; only the Live area gives it, which has no notification.
+                SendResult.Committed, SendResult.OutOfArea -> {
+                    stored = true
+                    notifications.sent(chat)
+                    read(chat, upTo)
+                }
+                // Deleted meanwhile: its notification goes with it.
+                SendResult.NoSuchChat -> notifications.drawAgain(chat)
+                // Empty, too long, or no room on the phone.
+                SendResult.Invalid, SendResult.NotAllowed, null ->
+                    notifications.notSent(chat, kept = text.isNotBlank() && unsent.add(chat, text))
+            }
         }
     }
 
@@ -79,13 +92,20 @@ class MessageActions internal constructor(
         }
     }
 
+    /** The database is damaged, so there is no app that could answer or show a chat. An action that comes now has nobody who stores it. */
+    fun end() = notifications.end()
+
     private suspend fun read(chat: ChatId, upTo: MessageKey) =
         storing(onNotStored = { notifications.drawAgain(chat) }) { history.markRead(chat, upTo) }
 
-    private fun act(chat: ChatId, done: () -> Unit, action: suspend () -> Unit) {
+    /** A sealed database ends every call with a cancellation, though nobody cancelled this job. A wipe seals it too, and says nothing: only a damaged one is [closed] while no wipe runs. */
+    private fun act(chat: ChatId, done: () -> Unit, closed: suspend () -> Unit = {}, action: suspend () -> Unit) {
         scope.launch {
             try {
                 if (mayAct(chat)) action() else notifications.drawAgain(chat)
+            } catch (_: CancellationException) {
+                currentCoroutineContext().ensureActive()
+                if (wipe.value is WipeState.Idle) closed()
             } finally {
                 done()
             }

@@ -11,9 +11,11 @@ import com.yet1other.bit.common.state.SystemClocks
 import com.yet1other.bit.data.storage.openDatabase
 import com.yet1other.bit.database.driver.DatabaseKey
 import com.yet1other.bit.database.driver.DatabaseOpening
+import com.yet1other.bit.database.driver.nativeDatabaseCheck
 import com.yet1other.bit.database.driver.nativeDatabaseDriverFactory
 import com.yet1other.bit.database.driver.nativeDatabaseExists
 import com.yet1other.bit.database.driver.nativeDatabaseFile
+import com.yet1other.bit.database.health.DatabaseCheck
 import com.yet1other.bit.di.AppGraph
 import com.yet1other.bit.di.createNativeAppGraph
 import com.yet1other.bit.domain.device.BluetoothAccess
@@ -59,7 +61,8 @@ import platform.Foundation.NSCoder
  * An unfinished emergency wipe is finished first (architecture §7.5), then the database is opened ([AppLauncher]). When
  * the wipe fails again, or the database cannot be opened, no graph, radio or Bluetooth access is made, [start]
  * and [openUrl] do nothing, the link of [openLink] waits, and [launch] shows only the one screen that says so. From there a hold that finishes the wipe leads on as
- * any wipe does. A database that the phone does not give now is asked for again ([askAgain]).
+ * any wipe does. A database that the phone does not give now is asked for again ([askAgain]). One that is found damaged while the app runs closes the app: its screen takes the
+ * place of the root, and a try that finds the file whole makes a new graph, as after a wipe.
  *
  * [launch] takes the restored state out of the state keeper and alone decides whether it may be used or saved: not
  * without a graph, not while a wipe runs, and never across a wipe.
@@ -78,6 +81,8 @@ class AppRoot(
     /** The app is on screen, for the life of the process: the graph that a wipe makes takes the same. */
     private val inFront: StateFlow<Boolean>,
     private val graphStarted: (AppGraph) -> Unit,
+    /** The app was closed over a damaged database: what [graphStarted] started ends. */
+    private val graphEnded: () -> Unit,
 ) {
 
     private val secrets: ErasableSecretStore = nativeSecretStore()
@@ -98,7 +103,21 @@ class AppRoot(
         afterWipe = ::reset,
     )
 
-    private val launcher = AppLauncher(wipe, radios, databases, keyCalls, ::openDatabase, ::nativeDatabaseExists, createGraph = ::newGraph)
+    private val launcher = AppLauncher(
+        wipe,
+        radios,
+        databases,
+        keyCalls,
+        scope = MainScope(),
+        open = ::openDatabase,
+        databaseExists = ::nativeDatabaseExists,
+        check = ::check,
+        stopApp = {
+            mesh.end()
+            audio.stop()
+        },
+        createGraph = ::newGraph,
+    )
     private val graph: AppGraph? get() = (launcher.start.value as? AppStart.Ready)?.graph
     private var debugLinks: (String) -> Unit = {}
     private var stateKeeper = StateKeeperDispatcher(savedState = null)
@@ -123,10 +142,16 @@ class AppRoot(
     val launch: LaunchComponent by madeLaunch
 
     /** Reads the identity; the mesh starts once it exists and Bluetooth is allowed. Without a graph this waits until a later try opens the app. */
-    fun start() = launcher.onOpened { app ->
+    fun start() = launcher.onOpened(closed = ::close) { app ->
         debugLinks = BuildMode.debugLinks(app.graph)
         app.graph.identityRepository
         graphStarted(app.graph)
+    }
+
+    private fun close() {
+        debugLinks = {}
+        graphEnded()
+        showStart()
     }
 
     /**
@@ -171,13 +196,15 @@ class AppRoot(
 
     private suspend fun openDatabase(): DatabaseOpening = openDatabase(nativeDatabaseFile(), databaseKeys)
 
+    private fun check(key: DatabaseKey): DatabaseCheck = nativeDatabaseCheck(key, CommonBindings.provideAppDispatchers())
+
     /** A graph over the current radio generation and database gate. */
     private fun newGraph(key: DatabaseKey): AppGraph = createNativeAppGraph(
         radio = radios.current(),
         bluetooth = bluetooth(),
         notifications = notifications(),
         presence = ScreenPresence(inFront),
-        database = databases.current(nativeDatabaseDriverFactory(key)),
+        database = databases.current(nativeDatabaseDriverFactory(key), check(key)),
         secrets = secrets,
         wipe = wipe,
     ).also {

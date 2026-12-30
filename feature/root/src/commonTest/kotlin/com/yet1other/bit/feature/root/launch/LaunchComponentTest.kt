@@ -17,11 +17,14 @@ import com.yet1other.bit.domain.settings.ThemeMode
 import com.yet1other.bit.domain.wipe.WipeState
 import com.yet1other.bit.domain.wipe.WipeStep
 import com.yet1other.bit.feature.root.RootComponent
+import com.yet1other.bit.feature.root.launch.DatabaseClosedComponent.Why
 import com.yet1other.bit.feature.root.launch.LaunchComponent.Child
 import com.yet1other.bit.feature.root.launch.LaunchComponent.Start
 import com.yet1other.bit.feature.root.link.AppLink
 import com.yet1other.bit.feature.wipe.PreviewWipeComponent
 import com.yet1other.bit.feature.wipe.WipeComponent
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -29,10 +32,16 @@ import kotlin.test.assertNotSame
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class LaunchComponentTest {
 
     private val lifecycle = LifecycleRegistry().apply { resume() }
@@ -40,7 +49,21 @@ class LaunchComponentTest {
     private var wipesMade = 0
 
     private val rootFactory = RootComponent.Factory { context, startLink -> FakeRoot(context, startLink).also { roots += it } }
-    private val wipeFactory = WipeComponent.Factory { _, _ -> wipesMade++; PreviewWipeComponent() }
+    private var wipeOutput: (WipeComponent.Output) -> Unit = {}
+    private val wipeFactory = WipeComponent.Factory { _, onOutput ->
+        wipesMade++
+        wipeOutput = onOutput
+        PreviewWipeComponent()
+    }
+
+    /** The screen of a closed database has a scope of its own. */
+    @BeforeTest
+    fun setMain() = Dispatchers.setMain(StandardTestDispatcher())
+
+    @AfterTest
+    fun resetMain() = Dispatchers.resetMain()
+
+    private val newer = Start.DatabaseNewer(wipeFactory)
 
     private val wipeState = MutableStateFlow<WipeState>(WipeState.Idle)
 
@@ -63,7 +86,7 @@ class LaunchComponentTest {
     fun aLinkReachesTheAppsRootAndNoOtherScreen() {
         val link = AppLink.Chat(ChatId(1))
 
-        launch(Start.DatabaseNewer).openLink(link)
+        launch(newer).openLink(link)
         val launch = launch(Start.WipeUnfinished(wipeFactory))
         launch.openLink(link)
         assertTrue(roots.isEmpty())
@@ -109,11 +132,49 @@ class LaunchComponentTest {
 
     @Test
     fun aNewerDatabaseShowsOnlyItsScreen() {
-        val launch = launch(Start.DatabaseNewer)
+        val launch = launch(newer)
 
         assertEquals(Child.DatabaseNewer, launch.stack.value.active.instance)
         assertTrue(roots.isEmpty())
         assertEquals(0, wipesMade)
+    }
+
+    /** The screen has no button for it, the app shortcut and the quick action do. */
+    @Test
+    fun theShortcutOpensC11OverTheScreenOfANewerDatabase() {
+        val launch = launch(newer)
+
+        launch.openWipe()
+        launch.openWipe()
+
+        assertIs<Child.Erase>(launch.stack.value.active.instance)
+        assertEquals(2, launch.stack.value.items.size)
+        assertEquals(1, wipesMade)
+        assertTrue(roots.isEmpty())
+
+        wipeOutput(WipeComponent.Output.Close)
+        assertEquals(Child.DatabaseNewer, launch.stack.value.active.instance)
+
+        // Apple goes on in the same process after the wipe.
+        launch.openWipe()
+        launch.show(ready(restoresState = false))
+        assertIs<Child.Main>(launch.stack.value.active.instance)
+        assertEquals(1, launch.stack.value.items.size)
+        assertEquals(0, roots.single().wipesOpened)
+    }
+
+    /** Found while the app ran: the root goes with its state, and a process that dies meanwhile starts as if it had never been saved. */
+    @Test
+    fun aDamagedDatabaseTakesThePlaceOfTheAppAndNothingOfItIsSaved() {
+        val damaged = Start.DatabaseClosed(Why.Damaged, wipeFactory) { error("no try") }
+        val saved = process(savedApp("old"), ready()) { launch ->
+            launch.show(damaged)
+
+            assertEquals(Lifecycle.State.DESTROYED, roots.last().lifecycle.state)
+            assertEquals(Why.Damaged, assertIs<Child.DatabaseClosed>(launch.stack.value.active.instance).component.model.value.why)
+            assertEquals(1, launch.stack.value.items.size, "no way back to the app")
+        }
+        assertNothingSavedIn(saved, "a damaged database")
     }
 
     @Test
@@ -226,7 +287,7 @@ class LaunchComponentTest {
             process(saved, Start.WipeUnfinished(wipeFactory)) {
                 assertIs<Child.WipeUnfinished>(it.stack.value.active.instance)
             }
-            process(saved, Start.DatabaseNewer) { assertEquals(Child.DatabaseNewer, it.stack.value.active.instance) }
+            process(saved, newer) { assertEquals(Child.DatabaseNewer, it.stack.value.active.instance) }
         }
     }
 
@@ -235,7 +296,7 @@ class LaunchComponentTest {
         val old = savedApp("old")
 
         assertNothingSavedIn(process(old, Start.WipeUnfinished(wipeFactory)), "no graph")
-        assertNothingSavedIn(process(old, Start.DatabaseNewer), "a newer database")
+        assertNothingSavedIn(process(old, newer), "a newer database")
     }
 
     @Test

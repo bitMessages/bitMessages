@@ -2,15 +2,19 @@ package com.yet1other.bit.database.driver
 
 import android.content.Context
 import android.database.Cursor
+import android.database.sqlite.SQLiteException
 import androidx.sqlite.db.SupportSQLiteDatabase
+import androidx.sqlite.db.SupportSQLiteOpenHelper
 import app.cash.sqldelight.async.coroutines.synchronous
 import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 import com.yet1other.bit.database.AppDatabase
+import net.zetetic.database.DatabaseErrorHandler
 import net.zetetic.database.sqlcipher.SQLiteConnection
+import net.zetetic.database.sqlcipher.SQLiteDatabase
 import net.zetetic.database.sqlcipher.SQLiteDatabaseHook
-import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
+import net.zetetic.database.sqlcipher.SQLiteOpenHelper
 import kotlin.concurrent.Volatile
 
 /** SQLCipher under SQLDelight's Android driver (ADR-006), in WAL mode. [key] stays with the driver: its pool opens connections later too. */
@@ -25,7 +29,7 @@ internal fun encryptedDriver(context: Context, name: String, key: DatabaseKey): 
         AppDatabase.Schema.synchronous(),
         context,
         name,
-        factory = SupportOpenHelperFactory(key.raw(), AutoVacuum, true),
+        factory = { AppOpenHelper(it, key.raw()) },
         callback = callback,
     )
     return AndroidTransactions(driver) {
@@ -35,6 +39,31 @@ internal fun encryptedDriver(context: Context, name: String, key: DatabaseKey): 
             checkNotNull(callback.opened) { "the database is open" }
         }
     }
+}
+
+/** Opens `app.db` for the app, in place of SQLCipher's `SupportOpenHelperFactory`: that one has no place for an error handler, and gets the default one. */
+internal class AppOpenHelper(configuration: SupportSQLiteOpenHelper.Configuration, key: ByteArray) :
+    SQLiteOpenHelper(configuration.context, configuration.name, key, null, configuration.callback.version, 0, KeepsTheFile, AutoVacuum, true) {
+
+    private val callback = configuration.callback
+
+    override fun onConfigure(db: SQLiteDatabase) = callback.onConfigure(db)
+
+    override fun onCreate(db: SQLiteDatabase) = callback.onCreate(db)
+
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = callback.onUpgrade(db, oldVersion, newVersion)
+
+    override fun onDowngrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = callback.onDowngrade(db, oldVersion, newVersion)
+
+    override fun onOpen(db: SQLiteDatabase) = callback.onOpen(db)
+}
+
+/**
+ * What a connection does when it meets a damaged page: nothing. The statement fails all the same, and [DatabaseGate] hears of it. SQLCipher's default handler deletes the file, except
+ * in a library with the codec (read in 4.22.0), and it writes the path to the log. Only the user erases (ADR-006).
+ */
+internal object KeepsTheFile : DatabaseErrorHandler {
+    override fun onCorruption(database: SQLiteDatabase, exception: SQLiteException) = Unit
 }
 
 /**

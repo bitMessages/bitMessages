@@ -1,6 +1,7 @@
 # Draft: a database that is damaged while the app runs
 
-For the lead; it would become a part of ADR-006 (§4 and §6). No code yet.
+For the lead; it would become a part of ADR-006 (§4 and §6). §1 is in `core:database` since 2026-12-30 (`health/DatabaseHealth.kt`, `health/DatabaseCheck.kt`); §2 on the side of the
+launch and §3 are for the app. Decided: `quick_check` instead of `cipher_integrity_check`, the screen with "Try again" and "Erase and start over", no repair and no third button before the beta.
 
 ## What happens today
 - The launch reads only the first page. A damaged page behind it passes the launch (measured, `aTornPageShowsAtTheLaunchOrAtTheQueryThatReadsItAndTheFileStays`).
@@ -14,22 +15,34 @@ A full disk, a lock and an I/O error (`FULL`, `BUSY`, `LOCKED`, `IOERR`, `NOMEM`
 read is wrong. It passes only when the read itself went wrong once. So:
 
 1. The first `SQLITE_CORRUPT` (or `SQLITE_NOTADB`) starts one check, never two at a time.
-2. The check opens a **new read-only connection**, as the one for the copy of Saved messages, and runs `PRAGMA cipher_integrity_check`. It compares the HMAC of every page with the file,
-   gives the bad ones back as rows and writes nothing.
-3. It finds a page: done again after 5 s. The same page is bad in both: **lasting**.
-4. It finds none: `PRAGMA quick_check` on the same connection. That is for a page that is whole and says something wrong (a fault of SQLite or of the memory). Not "ok": lasting.
-5. Both say it is fine: a passing fault, one line in the log (the code only), and the query is asked again as today. After three such rounds in one process it counts as lasting, so that
-   nothing goes round for ever.
+2. The check opens a **new read-only connection**, as the one for the copy of Saved messages, and runs `PRAGMA quick_check(1)`. It reads every page in use, and SQLCipher compares the HMAC of
+   each on the way, so a changed letter is found too, which breaks no order and no index. It reads the log with the file, in one snapshot, and can be stopped.
+3. It finds something: done again after 5 s, over a new connection. Found again: **lasting**.
+4. It could not read to the end (I/O error, no memory, a lock): that says nothing about the file. It waits 10 s, and the next error starts a new check.
+5. It is fine: a passing fault, one line in the log, and the query is asked again as today. After three such checks within 10 minutes it counts as lasting, so that nothing goes round for ever.
 
-Open: how long the check takes. It reads the whole file, so 500 MB may be many seconds. It must be measured on the Pixel before this is decided. Pages that are still in the log need
-a look too: I do not know if the pragma reads them there.
+Why not `cipher_integrity_check`, as this draft said first: it reads the file alone, so a damaged page in the log is not seen, and what the log has already made good is still called damaged. It cannot be stopped,
+so a wipe would wait for it. It compares free pages too, which nothing reads before they are written. It is a little faster on Android and slower on the Mac, which decides nothing here:
+
+| 500 MB, one check | `quick_check` | `cipher_integrity_check` |
+|---|---|---|
+| Android emulator, release build, 6 and 4 runs | 9.3 to 9.9 s, once 15.9 s | 6.9 to 7.2 s |
+| Mac, 5 and 3 runs | 1.6 to 1.7 s, the first 3.2 s | 1.9 to 2.0 s |
+
+One case needs it all the same: the row "Failed to read ptrmap" of `quick_check` is the same for a torn page and for one that could not be read. Only then `cipher_integrity_check` runs too and says which of the two it is.
+
+So "Try again" over such a file waits about 10 s when it is fine, and the screen must say that it works. A damaged file needs two reads and the 5 s between, at most 25 s on the emulator (calculated); the check
+ends at the first error, so mostly less. The app goes on writing meanwhile, and a wipe stops the check in 2 ms. No phone was measured: the Pixel can be slower.
+
+The check never runs without an error first, at no launch and by no timer. "Try again" is the one exception: the user asks for it.
 
 Not `REINDEX`, not `VACUUM`, no repair: each writes into a file we do not understand.
 
 ## 2. Who tells the launch?
 Every statement of a graph already goes through `DatabaseGate`. It is the one place that sees each error, whichever job asked, so features and repositories stay as they are.
 
-- `core:database`: the gate reports the code to a `DatabaseHealth`, which runs the check and has `state: StateFlow<Fine | Damaged>`. It is made once per process beside the gate, not in the graph.
+- `core:database`: `gate.wrap(factory, health)` reports each error of that kind to a `DatabaseHealth`, which runs the check and has `isDamaged: StateFlow<Boolean>`. It is made once for each database that is opened,
+  beside its gate, not in the graph: after a wipe there is a new one. Its scope ends when the gate is sealed, and a check that runs ends with it.
 - `shared/logic`: `launchApp` gives that state to `LaunchComponent`. On `Damaged` it replaces the root by the screen, the way it swaps the root after a wipe.
 - After a restart the launch passes again, since the first page is fine. The first query then finds the damage, and the check runs again. A mark on the disk that says "damaged" would be
   quicker, but it can be wrong after a repair of the file system. I would leave it out.
@@ -40,7 +53,7 @@ The order, all by things we have:
 1. The mesh stops first: nothing more is acked that could not be stored. Messages for this user wait at their senders (72 h).
 2. `gate.seal()`, `awaitIdle()`: no statement writes into the damaged file any more. SQLite can spread the damage when it writes with a wrong page.
 3. The root goes, the screen comes. **The file, its log and the key stay as they are.** No checkpoint: it would write the log into the file.
-4. "Try again" is a new launch: a new gate, the version, then the whole check of §1, not only the first page. Fine: the app opens.
+4. "Try again" is a new launch: a new gate, the version, then the whole check of §1 (`readTwice()`), not only the first page. Fine: the app opens. `Unknown` opens it too: the first error starts the check again.
 5. "Erase and start over" is the emergency wipe with its hold, as in ADR-006 §6.
 
 The text of ADR-006 §6 says that the messages cannot be recovered. **Here that is not true:** the key is there, and most pages are whole. So this case needs a third button.

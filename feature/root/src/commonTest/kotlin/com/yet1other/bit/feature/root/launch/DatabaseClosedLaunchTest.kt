@@ -23,6 +23,7 @@ import com.yet1other.bit.feature.wipe.WipeComponent
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -150,7 +151,7 @@ class DatabaseClosedLaunchTest {
 
         assertEquals(Why.Unreadable, launch.closed.model.value.why)
         assertEquals(1, launch.stack.value.items.size)
-        answer = { Start.DatabaseNewer }
+        answer = { Start.DatabaseNewer(wipes) }
         launch.closed.onTryAgainClicked()
         testScheduler.runCurrent()
         assertEquals(Child.DatabaseNewer, launch.shown)
@@ -181,6 +182,7 @@ class DatabaseClosedLaunchTest {
         launch(closed(Why.Unreadable))
         launch(closed(Why.OlderVersion))
         launch(closed(Why.DamagedKey))
+        launch(closed(Why.Damaged))
         lifecycle.resume()
         testScheduler.runCurrent()
 
@@ -240,6 +242,87 @@ class DatabaseClosedLaunchTest {
         assertEquals(1, assertIs<Root>(assertIs<Child.Main>(launch.shown).root).wipesOpened)
     }
 
+    /** Somebody is about to erase when the damage is found: C11 stays in front, and Close leads to the screen that says why the app is gone. */
+    @Test
+    fun theWipeOfTheAppStaysInFrontWhenItsDatabaseIsFoundDamaged() = test {
+        val launch = launch(ready())
+        assertIs<Root>(assertIs<Child.Main>(launch.shown).root).wipe.value = ChildSlot(com.arkivanov.decompose.Child.Created(Unit, PreviewWipeComponent()))
+
+        launch.show(closed(Why.Damaged))
+        assertIs<Child.Erase>(launch.shown)
+
+        wipeOutput(WipeComponent.Output.Close)
+        assertEquals(Why.Damaged, launch.closed.model.value.why)
+    }
+
+    /** The whole file is read first, which takes a while; the same answer again is the same screen. */
+    @Test
+    fun aDamagedDatabaseIsTriedAgainAndOpensWhenItIsWhole() = test {
+        val launch = launch(ready())
+        val damaged = closed(Why.Damaged)
+        launch.show(damaged)
+        lifecycle.resume()
+        testScheduler.runCurrent()
+        assertEquals(0, tries, "only the user asks")
+        val screen = launch.closed
+        assertTrue(screen.model.value.canErase)
+
+        answer = { delay(20_000); damaged }
+        screen.onTryAgainClicked()
+        assertTrue(screen.model.value.trying, "seen at once")
+        advanceTimeBy(19_000)
+        screen.onTryAgainClicked()
+        assertEquals(1, tries, "one at a time")
+        assertTrue(screen.model.value.trying)
+        advanceTimeBy(2_000)
+        assertSame(screen, launch.closed)
+        assertFalse(screen.model.value.trying)
+
+        val links = mutableListOf<AppLink?>()
+        launch.openLink(AppLink.Chat(ChatId(1)))
+        answer = { ready(restoresState = true, links) }
+        screen.onTryAgainClicked()
+        testScheduler.runCurrent()
+        assertIs<Child.Main>(launch.shown)
+        assertEquals(listOf<AppLink?>(AppLink.Chat(ChatId(1))), links, "asked for while the screen was there")
+    }
+
+    /** On Android the end of the check restarts the app, and C11 would be gone under the finger. */
+    @Test
+    fun anOpenC11EndsTheCheckAndStaysUntilItIsClosed() = test {
+        for (open in listOf<(LaunchComponent) -> Unit>({ it.closed.onEraseClicked() }, { it.openWipe() })) {
+            val launch = launch(closed(Why.Damaged))
+            var ended = false
+            var opened = false
+            answer = {
+                try {
+                    delay(20_000)
+                    opened = true
+                    ready()
+                } finally {
+                    ended = true
+                }
+            }
+            val screen = launch.closed
+            screen.onTryAgainClicked()
+            advanceTimeBy(10_000)
+
+            open(launch)
+            assertIs<Child.Erase>(launch.shown)
+            advanceTimeBy(60_000)
+            assertTrue(ended)
+            assertFalse(opened)
+            assertIs<Child.Erase>(launch.shown, "until the person closes it")
+
+            wipeOutput(WipeComponent.Output.Close)
+            assertSame(screen, launch.closed)
+            assertFalse(screen.model.value.trying)
+            screen.onTryAgainClicked()
+            advanceTimeBy(21_000)
+            assertIs<Child.Main>(launch.shown, "it can be tried again")
+        }
+    }
+
     @Test
     fun afterAWipeTheNewAppOpensNoSecondOne() = test {
         val launch = launch(closed(Why.NotNow))
@@ -294,7 +377,8 @@ class DatabaseClosedLaunchTest {
             MutableValue(ChildStack(configuration = Unit, instance = RootComponent.Child.Waiting(blocked = false)))
         override val theme: Value<ThemeMode> = MutableValue(ThemeMode.System)
         override val appearance: Value<Appearance> = MutableValue(Appearance())
-        override val wipeSlot: Value<ChildSlot<*, WipeComponent>> = MutableValue(ChildSlot<Unit, WipeComponent>())
+        val wipe = MutableValue(ChildSlot<Unit, WipeComponent>())
+        override val wipeSlot: Value<ChildSlot<*, WipeComponent>> = wipe
         override fun onBackClicked() = Unit
         override fun openWipe() {
             wipesOpened++

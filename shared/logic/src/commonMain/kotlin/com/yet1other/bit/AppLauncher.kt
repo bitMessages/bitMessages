@@ -4,6 +4,9 @@ import com.yet1other.bit.common.Log
 import com.yet1other.bit.database.driver.DatabaseKey
 import com.yet1other.bit.database.driver.DatabaseOpening
 import com.yet1other.bit.database.driver.DatabaseOpening.Reason
+import com.yet1other.bit.database.health.DatabaseCheck
+import com.yet1other.bit.database.health.FileCondition
+import com.yet1other.bit.database.health.readTwice
 import com.yet1other.bit.di.AppGraph
 import com.yet1other.bit.domain.wipe.WipeState
 import com.yet1other.bit.feature.root.launch.DatabaseClosedComponent.Why
@@ -13,12 +16,22 @@ import com.yet1other.bit.wipe.DatabaseSwitch
 import com.yet1other.bit.wipe.DefaultWipeService
 import com.yet1other.bit.wipe.RadioSwitch
 import com.yet1other.bit.wipe.StoreCalls
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * The launch on every platform (architecture §7.5), run by the constructor: an unfinished wipe first, then the database ([open]), then the graph,
@@ -26,7 +39,9 @@ import kotlinx.coroutines.sync.withLock
  * that finished the graph gets fresh ones; after one that failed they stay off.
  *
  * One per process. A database that could not be opened can be asked for again, by the user or by whatever needs the app next ([askAgain]): until it
- * opens there is no graph, so nothing was made that would have to be undone. Main thread only.
+ * opens there is no graph, so nothing was made that would have to be undone.
+ *
+ * A database that is found damaged while the app runs closes the app again ([closeDamaged]). The file, its log and its key stay. Main thread only.
  */
 class AppLauncher internal constructor(
     private val wipe: DefaultWipeService,
@@ -34,13 +49,23 @@ class AppLauncher internal constructor(
     private val databases: DatabaseSwitch,
     /** The key of the database is asked for through these, as in the wipe. */
     private val keyCalls: StoreCalls,
+    /** On the main thread, for the life of the process. */
+    private val scope: CoroutineScope,
     private val open: suspend () -> DatabaseOpening,
     private val databaseExists: () -> Boolean,
+    /** Reads the whole file, with the key that opens it. */
+    private val check: (DatabaseKey) -> DatabaseCheck,
+    /** Ends what runs beside the radio and the database of the graph: the mesh, the voice, the Android service. It waits for nothing. */
+    private val stopApp: () -> Unit,
+    /** Android makes one graph per process: over a damaged database that is whole again the app starts anew. Null: a new graph in this process. */
+    private val restart: (() -> Unit)? = null,
     private val createGraph: (DatabaseKey) -> AppGraph,
 ) {
     /** What the system saved of the screens is from before a wipe. */
     private var wiped = false
     private var opened: (AppStart.Ready) -> Unit = {}
+    private var ended: () -> Unit = {}
+    private var watching: Job? = null
     private val opening = Mutex()
     private val mutableStart = MutableStateFlow(launch())
 
@@ -53,9 +78,13 @@ class AppLauncher internal constructor(
         return answer(runBlocking { open(BLOCKED_MILLIS) })
     }
 
-    /** [action] gets each app that is opened, the one that is there already too: here the platform starts what works over a graph. */
-    fun onOpened(action: (AppStart.Ready) -> Unit) {
+    /**
+     * [action] gets each app that is opened, the one that is there already too: here the platform starts what works over a graph. [closed] ends it, when
+     * the app is closed over a damaged database. A wipe does not come here: it ends the process, or the next app follows.
+     */
+    fun onOpened(closed: () -> Unit = {}, action: (AppStart.Ready) -> Unit) {
         opened = action
+        ended = closed
         (start.value as? AppStart.Ready)?.let(action)
     }
 
@@ -80,9 +109,62 @@ class AppLauncher internal constructor(
             val found = open(limit)
             // An erase that began meanwhile goes first. One that is over already has opened the next app ([openAfterWipe]), and what was found
             // here is from before it.
-            if (wipe.state.value == WipeState.Idle && start.value === before) put(answer(found))
+            // The damage may be in any page, and the opening reads only the first: so the whole file, before anything uses it.
+            val wasDamaged = before.launch.why == Why.Damaged
+            val opens = !wasDamaged || (found is DatabaseOpening.Ready && isNotDamaged(found.key))
+            if (opens && wipe.state.value == WipeState.Idle && start.value === before) {
+                if (wasDamaged) reopen(found) else put(answer(found))
+            }
         }
         start.value
+    }
+
+    /** A check that could not read to the end says nothing against the file: the app opens, and the first error asks again. False when a hold or a wipe came first: it ends the check. */
+    private suspend fun isNotDamaged(key: DatabaseKey): Boolean = coroutineScope {
+        val reading = async { check(key).readTwice() }
+        val wiping = launch {
+            wipe.state.first { it != WipeState.Idle }
+            reading.cancel()
+        }
+        try {
+            reading.await() != FileCondition.Damaged
+        } catch (_: CancellationException) {
+            currentCoroutineContext().ensureActive()
+            false
+        } finally {
+            wiping.cancel()
+        }
+    }
+
+    private fun reopen(found: DatabaseOpening) {
+        if (restart != null) return restart()
+        freshSwitches()
+        put(answer(found))
+    }
+
+    /**
+     * The database under [app] is damaged for good. The app is cut off as in a wipe: the radio first, so nothing more is acked that could not be stored; then the database, since a
+     * write over a wrong page can spread the damage. The file, its log and its key stay as they are: no checkpoint, no repair.
+     *
+     * A wipe that is on its way goes first, also a hold that may still end: C11 must not go away under the finger.
+     */
+    private suspend fun closeDamaged(app: AppStart.Ready) {
+        radios.fence()
+        databases.seal()
+        stopApp()
+        if (withTimeoutOrNull(IDLE_MILLIS) { databases.awaitIdle() } == null) Log.w(TAG, "a statement still runs over the damaged database")
+        wipe.state.first { it == WipeState.Idle }
+        if (start.value !== app) return
+        put(closed("damaged", Why.Damaged))
+        ended()
+    }
+
+    private fun watch(app: AppStart.Ready) {
+        watching?.cancel()
+        watching = scope.launch {
+            databases.awaitDamage()
+            closeDamaged(app)
+        }
     }
 
     /** After a wipe in a process that goes on (Apple): over a new radio generation and a new database gate. */
@@ -109,8 +191,8 @@ class AppLauncher internal constructor(
     }
 
     private fun answer(found: DatabaseOpening): AppStart = when (found) {
-        is DatabaseOpening.Ready -> AppStart.Ready(createGraph(found.key), restoresState = !wiped)
-        is DatabaseOpening.Newer -> AppStart.DatabaseNewer
+        is DatabaseOpening.Ready -> AppStart.Ready(createGraph(found.key), restoresState = !wiped).also(::watch)
+        is DatabaseOpening.Newer -> AppStart.DatabaseNewer(LaunchComponent.Start.DatabaseNewer(wipeComponentFactory(wipe)))
         DatabaseOpening.TryAgain -> closed("not given now", if (databaseExists()) Why.NotNow else Why.NotReady)
         is DatabaseOpening.Unreadable ->
             closed(
@@ -142,5 +224,8 @@ class AppLauncher internal constructor(
 
         /** While a screen says that it tries. For a key store that is only slow. */
         const val TRY_MILLIS = 10_000L
+
+        /** As in the wipe, for a statement that was running. The screen does not wait longer for it. */
+        const val IDLE_MILLIS = 3_000L
     }
 }

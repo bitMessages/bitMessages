@@ -35,7 +35,17 @@ internal class DefaultDatabaseClosedComponent(
     }
 
     override fun onEraseClicked() {
-        if (mutableModel.value.canErase && !mutableModel.value.trying) onErase()
+        if (mutableModel.value.eraseEnabled) onErase()
+    }
+
+    /**
+     * C11 is open, from here or by the app shortcut. The check of a damaged database ends as with a hold, so that nothing opens or restarts the app under somebody who is about to
+     * erase it. The short tries go on: they leave C11 in front.
+     */
+    fun eraseOpened() {
+        if (mutableModel.value.why != Why.Damaged) return
+        running?.cancel()
+        mutableModel.value = mutableModel.value.copy(trying = false)
     }
 
     private fun ask() {

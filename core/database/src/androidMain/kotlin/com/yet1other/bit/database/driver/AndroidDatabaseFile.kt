@@ -3,7 +3,6 @@ package com.yet1other.bit.database.driver
 import android.content.Context
 import android.database.Cursor
 import com.yet1other.bit.database.failure.databaseCode
-import net.zetetic.database.DatabaseErrorHandler
 import net.zetetic.database.sqlcipher.SQLiteDatabase
 import java.io.File
 import java.io.IOException
@@ -64,7 +63,7 @@ internal fun <T> readOnly(path: String, key: DatabaseKey, read: (SQLiteDatabase)
             raw,
             null,
             SQLiteDatabase.OPEN_READONLY or SQLiteDatabase.NO_LOCALIZED_COLLATORS,
-            DatabaseErrorHandler { _, _ -> },
+            KeepsTheFile,
             null,
         )
         return database.use {

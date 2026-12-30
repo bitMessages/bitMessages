@@ -72,14 +72,17 @@ class UnfinishedWipeLaunchTest {
 
     private fun TestScope.service() = DefaultWipeService(marker, steps, backgroundScope, MonotonicClock { testScheduler.currentTime }) { finished++ }
 
-    private fun launchWithoutGraph(service: DefaultWipeService): AppStart.WipeUnfinished = assertIs(
+    private fun TestScope.launchWithoutGraph(service: DefaultWipeService): AppStart.WipeUnfinished = assertIs(
         AppLauncher(
             service,
             radios,
             databases,
             StoreCalls(),
+            backgroundScope,
             open = { fail("the database must not be looked at") },
             databaseExists = { fail("nothing is closed") },
+            check = { fail("nothing is damaged") },
+            stopApp = { fail("nothing runs") },
             createGraph = { fail("no graph after a wipe that failed") },
         ).start.value,
     )
@@ -127,12 +130,15 @@ class UnfinishedWipeLaunchTest {
             radios,
             databases,
             StoreCalls(),
+            backgroundScope,
             open = { checked++; DatabaseOpening.Newer(stored = 8, supported = 7) },
             databaseExists = { fail("nothing is closed") },
+            check = { fail("nothing is damaged") },
+            stopApp = { fail("nothing runs") },
             createGraph = { fail("the check said no") },
         ).start.value
 
-        assertEquals(AppStart.DatabaseNewer, start)
+        assertIs<AppStart.DatabaseNewer>(start)
         assertEquals(1, checked, "the normal start follows")
         assertNotSame(fenced, radios.current(), "with a radio that works")
         assertEquals(0, finished, "a resume needs no restart")
