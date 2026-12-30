@@ -1,6 +1,6 @@
 <resources>
     <!-- C10 Settings (shared/ui screens/tab/settings). Older keys still in strings.xml: settings_title, settings_my_qr,
-         settings_no_recovery, settings_appearance, settings_about, settings_version, theme_*, about_*, nickname_title. -->
+         settings_no_recovery, settings_appearance, settings_about, theme_*, about_*. -->
 
     <!-- Rows -->
     <string name="settings_privacy">Privacy and security</string>
