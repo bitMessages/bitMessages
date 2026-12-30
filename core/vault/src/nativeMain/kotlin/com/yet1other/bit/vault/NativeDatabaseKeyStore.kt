@@ -41,20 +41,22 @@ fun nativeDatabaseKeyStore(random: RandomBytes): DatabaseKeyStore = DefaultDatab
     random,
 )
 
-private class KeychainKeys(private val file: String) : PlatformKeys {
+internal class KeychainKeys(private val file: String) : PlatformKeys {
     /** Null: a simulator where KSafe keeps its keys in a file, which nobody deletes behind its back. */
     override fun exists(): Boolean = keychainAccounts(platformKeyPrefix(file))?.contains(platformKeyName(file)) ?: true
 
-    override fun destroy() = destroyKeychainKeys(platformKeyPrefix(file))
+    override fun destroy(): Boolean = destroyKeychainKeys(platformKeyPrefix(file))
 }
 
 /** KSafe's keys are generic passwords of its own service; the name of the key is the account. */
-internal fun destroyKeychainKeys(prefix: String) {
-    for (account in keychainAccounts(prefix).orEmpty()) {
+internal fun destroyKeychainKeys(prefix: String): Boolean {
+    val found = keychainAccounts(prefix).orEmpty()
+    for (account in found) {
         val status = deleteFromKeychain(account)
         check(status == errSecSuccess || status == errSecItemNotFound) { "Keychain error $status" }
     }
     check(keychainAccounts(prefix).isNullOrEmpty()) { "a key is left in the Keychain" }
+    return found.isNotEmpty()
 }
 
 /** Null where there is no Keychain. Throws when it does not answer: then nobody knows whether a key is left. */

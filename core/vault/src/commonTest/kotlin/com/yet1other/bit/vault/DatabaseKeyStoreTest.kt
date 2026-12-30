@@ -48,9 +48,10 @@ class DatabaseKeyStoreTest {
                 return platformKey
             }
 
-            override fun destroy() {
+            override fun destroy(): Boolean {
                 platformError?.let { throw it }
                 steps += "destroyed"
+                return false // the clear took it
             }
         },
         random = random,
@@ -159,12 +160,13 @@ class DatabaseKeyStoreTest {
     fun theDatabaseKeyGoesBeforeTheIdentityAndARefusalOfOneDoesNotKeepTheOther() = runTest {
         val identity = mutableMapOf(DefaultKeyVault.IDENTITY_KEY to "keys")
         var refuses = true
-        val secrets = object : SecretStore {
+        val secrets = object : ErasableSecretStore {
             override suspend fun get(key: String) = identity[key]
-            override suspend fun put(key: String, value: String) {
+            override suspend fun put(key: String, value: String) = error("a wipe writes nothing")
+            override suspend fun erase() {
                 if (refuses) throw SecretsLockedException()
                 steps += "identity"
-                identity[key] = value
+                identity.clear()
             }
         }
         keys.readOrMake()
@@ -177,7 +179,7 @@ class DatabaseKeyStoreTest {
         platformError = IllegalStateException("a key is left in the Keystore")
         steps.clear()
         assertFailsWith<KeyNotErased> { eraseKeys(keys, secrets) }
-        assertEquals("", identity[DefaultKeyVault.IDENTITY_KEY])
+        assertEquals(null, identity[DefaultKeyVault.IDENTITY_KEY])
 
         platformError = null
         steps.clear()

@@ -124,7 +124,7 @@ class GroupKeyStoreTest {
     }
 
     @Test
-    fun aDamagedIndexIsWrittenAnewFromTheTablesAndTheWipeFindsAll() = runTest {
+    fun aDamagedIndexIsWrittenAnewFromTheTables() = runTest {
         newIdentity()
         val store = DefaultGroupKeyStore(entries)
         val other = hike.copy(epoch = 2)
@@ -144,50 +144,7 @@ class GroupKeyStoreTest {
         // One that opens and says less than the tables.
         entries.map["group.index"] = "nonsense"
         store.keepOnly(setOf(hike))
-        entries.eraseKeys()
-        assertEquals(emptySet(), entries.map.filterValues { it.isNotEmpty() }.keys)
-    }
-
-    @Test
-    fun theWipeTakesTheIdentityAndEveryGroupAndLeavesTheRest() = runTest {
-        newIdentity()
-        entries.put("saved-keep", "x")
-        store.create(hike, keys())
-        store.create(hike.copy(epoch = 2), keys())
-        entries.eraseKeys()
-        assertEquals(setOf("saved-keep"), entries.map.filterValues { it.isNotEmpty() }.keys)
-        assertEquals(KeyVaultResult.Absent, DefaultKeyVault(entries).identity())
-        entries.eraseKeys()
-    }
-
-    @Test
-    fun aWipeThatWasRefusedEndsWhenItIsDoneAgain() = runTest {
-        for (refuse in 1..6) {
-            entries.map.clear()
-            entries.refuse = Int.MAX_VALUE
-            newIdentity()
-            val store = DefaultGroupKeyStore(entries)
-            store.create(hike, keys())
-            store.create(hike.copy(epoch = 2), keys())
-            entries.writes = 0
-            entries.refuse = refuse
-            assertFailsWith<IllegalStateException> { entries.eraseKeys() }
-            entries.refuse = Int.MAX_VALUE
-            entries.eraseKeys()
-            assertEquals(emptySet(), entries.map.filterValues { it.isNotEmpty() }.keys)
-        }
-    }
-
-    @Test
-    fun aDamagedIndexDoesNotHoldUpTheWipeAndALockDoes() = runTest {
-        newIdentity()
-        store.create(hike, keys())
-        entries.trouble = SecretsLockedException()
-        assertFailsWith<SecretsLockedException> { entries.eraseKeys() }
-        assertEquals("group.index" in entries.map, true)
-        entries.trouble = IllegalStateException("cannot be opened")
-        entries.eraseKeys()
-        assertTrue("group.index" !in entries.map)
+        assertEquals(setOf(hike), store.epochs())
     }
 
     private suspend fun newIdentity() {
@@ -216,7 +173,7 @@ class GroupKeyStoreTest {
             entries.before = { n ->
                 if (n == at && !isWiped) {
                     isWiped = true
-                    entries.eraseKeys()
+                    entries.map.clear() // ErasableSecretStore.erase
                 }
             }
             val ended = runCatching { work(store) }.exceptionOrNull()

@@ -42,6 +42,15 @@ class NativeDatabaseKeyStoreTest {
         assertTrue(assertFailsWith<KeyNotErased> { keys.erase() }.platformKeyLeft)
     }
 
+    @Test
+    fun aKeychainThatRefusesGivesNoIdentityAndNoEraseOfIt() = runTest {
+        for (store in listOf(nativeSecretStore(), nativeSavedKeepStore())) {
+            assertEquals(KeyVaultResult.Unavailable, DefaultKeyVault(store).createIdentity())
+            assertEquals(null, store.get(DefaultKeyVault.IDENTITY_KEY))
+            assertTrue(assertFailsWith<KeyNotErased> { store.erase() }.platformKeyLeft)
+        }
+    }
+
     /** The Keychain may refuse here, but it must understand what it is asked. In a test of Gradle it refuses before it reads the query: see the next test. */
     @Test
     fun theKeychainTakesOurQueries() {

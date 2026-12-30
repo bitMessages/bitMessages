@@ -11,7 +11,7 @@
 | Opening with a key that does not open: three reads | about 2 s |
 | Opening, a key store that does not answer (`AppLauncher.BLOCKED_MILLIS`) | 4 s |
 | Resumed wipe, a key store that does not answer (`AppWipeSteps.KEY_WAIT_MILLIS`) | 3 s |
-| Resumed wipe, the notes that are kept (`SavedKeep.KEEP_MILLIS`) | 1.5 s each for the clear and the copy |
+| Resumed wipe, the notes that are kept: clear, copy (`SavedKeep.KEEP_MILLIS`, 2.5 s), clear after a failure (`AppWipeSteps.COPY_MILLIS`) | 7.5 s |
 | Resumed wipe, each of the two key stores that does not answer the erase (`AppWipeSteps.STORE_MILLIS`) | 5 s |
 | Resumed wipe, the version read before the copy | about 2 s |
 | Resumed wipe, deleting the files | not limited |

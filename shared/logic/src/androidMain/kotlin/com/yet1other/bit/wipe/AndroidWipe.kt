@@ -7,8 +7,9 @@ import com.yet1other.bit.media.file.AndroidFileDisk
 import com.yet1other.bit.transport.DefaultPowerProfiles
 import com.yet1other.bit.transport.ble.androidBleRadio
 import com.yet1other.bit.vault.DatabaseKeyStore
-import com.yet1other.bit.vault.SecretStore
+import com.yet1other.bit.vault.ErasableSecretStore
 import com.yet1other.bit.vault.androidDatabaseKeyStore
+import com.yet1other.bit.vault.androidSavedKeepStore
 import com.yet1other.bit.vault.androidSecretStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -24,7 +25,7 @@ import java.io.File
  * identity end with it). [stopMeshService] is the foreground service's stop; both run on the main thread.
  */
 internal class AndroidWipe(context: Context, stopMeshService: () -> Unit, restart: () -> Unit) {
-    val secrets: SecretStore = androidSecretStore(context)
+    val secrets: ErasableSecretStore = androidSecretStore(context)
     val databaseKeys: DatabaseKeyStore = androidDatabaseKeyStore(context, CommonBindings.provideRandomBytes())
 
     /** What the launch and the wipe ask of [databaseKeys]. */
@@ -35,7 +36,7 @@ internal class AndroidWipe(context: Context, stopMeshService: () -> Unit, restar
     val radio = RadioSwitch({ androidBleRadio(context, powerProfiles) }, CoroutineScope(SupervisorJob() + Dispatchers.Default))
     val database = DatabaseSwitch()
     private val marker = fileWipeMarker(File(context.noBackupFilesDir, MARKER).path)
-    val keep = SavedKeep(secrets, CoroutineScope(SupervisorJob() + Dispatchers.IO), wipePending = marker::exists)
+    val keep = SavedKeep(androidSavedKeepStore(context), CoroutineScope(SupervisorJob() + Dispatchers.IO), wipePending = marker::exists)
     val audio = AudioSwitch()
     val files = FileSwitch(AndroidFileDisk(context))
     val service = DefaultWipeService(
