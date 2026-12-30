@@ -212,6 +212,8 @@
 - 2026-12-29: A test that leaves a component tree over a running graph breaks a later test of the same process ("Dispatchers.Main was accessed"). Destroy its lifecycle, and do not reset the main dispatcher at once.
 - 2026-12-30 (ADR-052): A wipe has three stores of keys: the database key, the identity with the groups, and the kept Saved messages. Each is erased as a whole with its platform key and has a `StoreCalls` of its own, so one that hangs costs only what is in it. The Keys step never touches the third.
 - 2026-12-30: The limits of `AppWipeSteps` leave room for `eraseStore`, which clears up to five times when KSafe makes its keys at the same time (a wipe that goes on at the launch). Do not make `STORE_MILLIS` shorter without measuring that on a slow phone.
+- 2026-12-30: `runCurrent()` runs until its queue is empty, so an answer from `Dispatchers.IO` can still slip in while it runs. A test that needs "not answered yet" holds the call with a `CompletableDeferred` and releases it right before a blocking call, with no suspension in between.
+- 2026-12-30 (ADR-058): What a platform has to read for its notifications (the name of the Android channel) goes in `MessageNotificationPresenter.prepare()`, so `show()` suspends nowhere and blocks nothing. A part of an action broadcast that has to tell the user something goes through `ActionBroadcast.telling`.
 
 ## Open items
 - 2026-12-26: Open: an app that is left before its first frame gets no service (Android refuses), and the mesh still starts and is frozen with its radio on. With work in the background off, core:data could help: in the 30 s after a leave the wish is Keep, not Run.

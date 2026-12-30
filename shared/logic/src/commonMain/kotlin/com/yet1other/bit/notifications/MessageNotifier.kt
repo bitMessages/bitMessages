@@ -144,6 +144,7 @@ internal class MessageNotifier(
                     notSentKept = texts.notSent(kept = true),
                     textShows = presenter.showsText(),
                 )
+                presenter.prepare()
                 val shown = presenter.shown()
                 if (wipe.value.mayNotify()) update(now, words, shown)
             }
