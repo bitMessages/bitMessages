@@ -4,13 +4,16 @@ import com.arkivanov.decompose.Child
 import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
+import com.arkivanov.essenty.backhandler.BackDispatcher
+import com.arkivanov.essenty.backhandler.BackHandler
 import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.settings.LiveHistory
 import com.yet1other.bit.domain.settings.ThemeMode
 import com.yet1other.bit.feature.avatar.PreviewAvatarPickerComponent
 import com.yet1other.bit.feature.tab.settings.dialog.nickname.PreviewEditNicknameComponent
-import com.yet1other.bit.feature.tab.settings.dialog.qr.PreviewMyQrCodeComponent
+import com.yet1other.bit.feature.tab.settings.page.qr.PreviewQrCodeComponent
 import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.Dialog
+import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.FullPage
 import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.Row
 import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.Sheet
 import com.yet1other.bit.feature.tab.settings.page.chats.ChatsAndMediaComponent
@@ -27,7 +30,7 @@ class PreviewSettingsComponent(
     sheet: Boolean = false,
 ) : SettingsComponent {
 
-    enum class DialogKind { MyQrCode, EditNickname }
+    enum class DialogKind { EditNickname }
 
     private val state = MutableValue(
         SettingsComponent.Model(
@@ -62,11 +65,15 @@ class PreviewSettingsComponent(
     private val sheets = MutableValue(if (sheet) avatarSheet() else ChildSlot<Any, Sheet>())
     override val sheetSlot: Value<ChildSlot<*, Sheet>> = sheets
 
+    private val pages = MutableValue(ChildSlot<Any, FullPage>())
+    override val pageSlot: Value<ChildSlot<*, FullPage>> = pages
+    override val backHandler: BackHandler = BackDispatcher()
+
     override fun onFingerprintToggled() {
         state.value = state.value.copy(fingerprintOpen = !state.value.fingerprintOpen)
     }
 
-    override fun onMyQrCodeClicked() = open(DialogKind.MyQrCode)
+    override fun onMyQrCodeClicked() = show(FullPage.QrCode(PreviewQrCodeComponent { pages.value = ChildSlot() }))
     override fun onEditClicked() = open(DialogKind.EditNickname)
 
     override fun onAvatarClicked() {
@@ -91,10 +98,13 @@ class PreviewSettingsComponent(
 
     private fun dialogFor(kind: DialogKind): ChildSlot<Any, Dialog> {
         val dialog = when (kind) {
-            DialogKind.MyQrCode -> Dialog.MyQrCode(PreviewMyQrCodeComponent())
             DialogKind.EditNickname -> Dialog.EditNickname(PreviewEditNicknameComponent())
         }
         return ChildSlot(Child.Created(configuration = kind, instance = dialog))
+    }
+
+    private fun show(page: FullPage) {
+        pages.value = ChildSlot(Child.Created(configuration = page, instance = page))
     }
 
     private fun avatarSheet(): ChildSlot<Any, Sheet> =

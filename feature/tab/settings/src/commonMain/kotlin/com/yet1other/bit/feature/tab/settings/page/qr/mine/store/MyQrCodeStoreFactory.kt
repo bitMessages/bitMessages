@@ -1,4 +1,4 @@
-package com.yet1other.bit.feature.tab.settings.dialog.qr.store
+package com.yet1other.bit.feature.tab.settings.page.qr.mine.store
 
 import com.arkivanov.mvikotlin.core.store.Reducer
 import com.arkivanov.mvikotlin.core.store.SimpleBootstrapper
@@ -6,6 +6,8 @@ import com.arkivanov.mvikotlin.core.store.Store
 import com.arkivanov.mvikotlin.core.store.StoreFactory
 import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
 import com.yet1other.bit.domain.device.AppPresence
+import com.yet1other.bit.domain.identity.IdentityRepository
+import com.yet1other.bit.domain.identity.IdentityState
 import com.yet1other.bit.domain.verify.VerificationRepository
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.Job
@@ -21,6 +23,7 @@ internal class MyQrCodeStoreFactory(
     private val storeFactory: StoreFactory,
     private val verification: VerificationRepository,
     private val presence: AppPresence,
+    private val identity: IdentityRepository,
 ) {
     fun create(): MyQrCodeStore =
         object : MyQrCodeStore, Store<MyQrCodeStore.Intent, MyQrCodeStore.State, Nothing> by storeFactory.create(
@@ -39,7 +42,10 @@ internal class MyQrCodeStoreFactory(
 
         override fun executeAction(action: MyQrCodeStore.Action) {
             when (action) {
-                MyQrCodeStore.Action.Observe -> show()
+                MyQrCodeStore.Action.Observe -> {
+                    scope.launch { identity.state.collect { dispatch(MyQrCodeStore.Msg.IdentityChanged((it as? IdentityState.Ready)?.identity)) } }
+                    show()
+                }
             }
         }
 
@@ -74,6 +80,7 @@ internal class MyQrCodeStoreFactory(
     private object ReducerImpl : Reducer<MyQrCodeStore.State, MyQrCodeStore.Msg> {
         override fun MyQrCodeStore.State.reduce(msg: MyQrCodeStore.Msg): MyQrCodeStore.State =
             when (msg) {
+                is MyQrCodeStore.Msg.IdentityChanged -> copy(identity = msg.identity)
                 is MyQrCodeStore.Msg.CodeChanged -> copy(code = msg.code)
                 // An old code never shows again.
                 is MyQrCodeStore.Msg.OutcomeChanged -> copy(code = null, outcome = msg.outcome)

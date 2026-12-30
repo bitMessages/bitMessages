@@ -1,6 +1,7 @@
 package com.yet1other.bit.ui.screens.verify
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
@@ -35,21 +36,7 @@ import org.jetbrains.compose.resources.stringResource
  */
 @Composable
 internal fun RotatingQrCode(text: String?, modifier: Modifier = Modifier) {
-    val reduce = rememberAppMotion().reduceMotion
-    val remaining = remember(text) { Animatable(if (text == null) 0f else 1f) }
-    LaunchedEffect(text, reduce) {
-        when {
-            text == null -> Unit
-            reduce -> for (second in QR_SECONDS downTo 0) {
-                remaining.snapTo(second / QR_SECONDS.toFloat())
-                delay(1_000)
-            }
-            else -> {
-                remaining.snapTo(1f)
-                remaining.animateTo(0f, tween(QR_SECONDS * 1_000, easing = LinearEasing))
-            }
-        }
-    }
+    val remaining = rememberQrTime(text)
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -77,6 +64,27 @@ internal fun RotatingQrCode(text: String?, modifier: Modifier = Modifier) {
             textAlign = TextAlign.Center,
         )
     }
+}
+
+/** What is left of the 30 seconds of the code [text], 1 to 0; under reduce motion it steps once a second. */
+@Composable
+internal fun rememberQrTime(text: String?): Animatable<Float, AnimationVector1D> {
+    val reduce = rememberAppMotion().reduceMotion
+    val remaining = remember(text) { Animatable(if (text == null) 0f else 1f) }
+    LaunchedEffect(text, reduce) {
+        when {
+            text == null -> Unit
+            reduce -> for (second in QR_SECONDS downTo 0) {
+                remaining.snapTo(second / QR_SECONDS.toFloat())
+                delay(1_000)
+            }
+            else -> {
+                remaining.snapTo(1f)
+                remaining.animateTo(0f, tween(QR_SECONDS * 1_000, easing = LinearEasing))
+            }
+        }
+    }
+    return remaining
 }
 
 private const val QR_SECONDS = 30

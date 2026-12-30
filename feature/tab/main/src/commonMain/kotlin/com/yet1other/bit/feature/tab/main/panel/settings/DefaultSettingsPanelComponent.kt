@@ -103,6 +103,7 @@ internal class DefaultSettingsPanelComponent(
     private fun onSettingsOutput(output: SettingsComponent.Output) {
         when (output) {
             is SettingsComponent.Output.OpenPage -> navigate { it.copy(details = output.page, extra = null) }
+            is SettingsComponent.Output.OpenChat -> onOutput(SettingsPanelComponent.Output.OpenChat(output.chat))
             SettingsComponent.Output.EmergencyWipe -> onOutput(SettingsPanelComponent.Output.EmergencyWipe)
         }
     }

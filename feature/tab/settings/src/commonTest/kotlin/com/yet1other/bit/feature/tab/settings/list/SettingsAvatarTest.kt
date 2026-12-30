@@ -9,7 +9,6 @@ import com.arkivanov.essenty.statekeeper.StateKeeperDispatcher
 import com.arkivanov.mvikotlin.core.utils.isAssertOnMainThreadEnabled
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.yet1other.bit.domain.identity.IdentityKeysView
-import com.yet1other.bit.domain.identity.IdentityRepository
 import com.yet1other.bit.domain.identity.IdentityState
 import com.yet1other.bit.domain.identity.MyIdentity
 import com.yet1other.bit.domain.peer.Avatar
@@ -17,15 +16,15 @@ import com.yet1other.bit.domain.settings.AboutInfo
 import com.yet1other.bit.domain.settings.LiveHistory
 import com.yet1other.bit.domain.settings.SettingsRepository
 import com.yet1other.bit.domain.settings.ThemeMode
-import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.feature.avatar.AvatarPickerComponent
 import com.yet1other.bit.feature.avatar.PreviewAvatarPickerComponent
 import com.yet1other.bit.feature.tab.settings.FakeBlocks
+import com.yet1other.bit.feature.tab.settings.FakeIdentity
 import com.yet1other.bit.feature.tab.settings.FakeNotificationAccess
 import com.yet1other.bit.feature.tab.settings.FakeNotificationSettings
 import com.yet1other.bit.feature.tab.settings.FakeVerified
 import com.yet1other.bit.feature.tab.settings.dialog.nickname.EditNicknameComponent
-import com.yet1other.bit.feature.tab.settings.dialog.qr.MyQrCodeComponent
+import com.yet1other.bit.feature.tab.settings.page.qr.QrCodeComponent
 import com.yet1other.bit.feature.tab.settings.list.store.SettingsStoreFactory
 import com.yet1other.bit.feature.tab.settings.page.network.BackgroundWork
 import kotlinx.coroutines.Dispatchers
@@ -161,7 +160,7 @@ class SettingsAvatarTest {
         val factory = DefaultSettingsComponentFactory(
             SettingsStoreFactory(DefaultStoreFactory(), identity, Preferences, FakeNotificationSettings(), access, FakeBlocks(), FakeVerified()),
             SettingsChildFactories(
-                myQrCode = MyQrCodeComponent.Factory { _, _, _ -> error("No dialog here") },
+                qrCode = QrCodeComponent.Factory { _, _, _ -> error("No page here") },
                 editNickname = EditNicknameComponent.Factory { _, _, _ -> error("No dialog here") },
                 avatarPicker = AvatarPickerComponent.Factory { _, start, onOutput ->
                     this.start = start
@@ -179,24 +178,6 @@ class SettingsAvatarTest {
             backHandler = back,
         )
         return factory(context) {}
-    }
-
-    private class FakeIdentity(me: MyIdentity) : IdentityRepository {
-        override val state = MutableStateFlow<IdentityState>(IdentityState.Ready(me))
-        val stored = mutableListOf<Avatar>()
-
-        /** No room left on the phone. */
-        var full = false
-        override suspend fun prepare(): IdentityKeysView? = null
-        override suspend fun finish(nickname: String, avatar: Avatar?) = true
-        override suspend fun rename(nickname: String) = true
-        override suspend fun setAvatar(avatar: Avatar): Boolean {
-            if (full) throw NotStoredException(IllegalStateException())
-            stored += avatar
-            val me = (state.value as IdentityState.Ready).identity
-            state.value = IdentityState.Ready(me.copy(avatar = avatar))
-            return true
-        }
     }
 
     private object Preferences : SettingsRepository {

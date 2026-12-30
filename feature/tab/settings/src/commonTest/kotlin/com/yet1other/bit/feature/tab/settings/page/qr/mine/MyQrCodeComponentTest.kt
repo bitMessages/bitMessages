@@ -1,7 +1,6 @@
-package com.yet1other.bit.feature.tab.settings.dialog.qr
+package com.yet1other.bit.feature.tab.settings.page.qr.mine
 
 import com.arkivanov.decompose.DefaultComponentContext
-import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.essenty.lifecycle.Lifecycle
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.destroy
@@ -11,14 +10,16 @@ import com.arkivanov.mvikotlin.core.utils.isAssertOnMainThreadEnabled
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.yet1other.bit.domain.device.AppPresence
 import com.yet1other.bit.domain.peer.PeerId
+import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.domain.verify.CheckCode
 import com.yet1other.bit.domain.verify.MyCode
 import com.yet1other.bit.domain.verify.VerifyRequest
 import com.yet1other.bit.feature.block.BlockPeerComponent
 import com.yet1other.bit.feature.block.PreviewBlockPeerComponent
+import com.yet1other.bit.feature.tab.settings.FakeIdentity
 import com.yet1other.bit.feature.tab.settings.FakeVerified
-import com.yet1other.bit.feature.tab.settings.dialog.qr.MyQrCodeComponent.Outcome
-import com.yet1other.bit.feature.tab.settings.dialog.qr.store.MyQrCodeStoreFactory
+import com.yet1other.bit.feature.tab.settings.page.qr.mine.MyQrCodeComponent.Outcome
+import com.yet1other.bit.feature.tab.settings.page.qr.mine.store.MyQrCodeStoreFactory
 import com.yet1other.bit.feature.verify.ConfirmCodeComponent
 import com.yet1other.bit.feature.verify.PreviewConfirmCodeComponent
 import kotlinx.coroutines.Dispatchers
@@ -43,7 +44,7 @@ class MyQrCodeComponentTest {
     private val presence = object : AppPresence {
         override val onScreen = this@MyQrCodeComponentTest.onScreen
     }
-    private val identity = MutableValue(MyQrCodeComponent.Identity("Ruslan", "R", avatar = null, fingerprint = "3F2A 9C1E"))
+    private val identity = FakeIdentity("Ruslan")
     private val lifecycle = LifecycleRegistry()
     private val sam = PreviewConfirmCodeComponent.SAM
     private var markStays = false
@@ -65,7 +66,7 @@ class MyQrCodeComponentTest {
     }
 
     private fun dialog(): MyQrCodeComponent = DefaultMyQrCodeComponentFactory(
-        MyQrCodeStoreFactory(DefaultStoreFactory(), verification, presence),
+        MyQrCodeStoreFactory(DefaultStoreFactory(), verification, presence, identity),
         ConfirmCodeComponent.Factory { _, _, onOutput ->
             PreviewConfirmCodeComponent { onOutput(if (it is ConfirmCodeComponent.Output.Different) it.copy(markStays = markStays) else it) }
         },
@@ -74,7 +75,7 @@ class MyQrCodeComponentTest {
             PreviewBlockPeerComponent { onOutput(blockEnds) }
         },
         verification,
-    )(DefaultComponentContext(lifecycle), identity) {}
+    )(DefaultComponentContext(lifecycle))
 
     @Test
     fun theCodeIsThereOnlyWhileSomebodyCanSeeItAndTheNameFollows() = runTest(UnconfinedTestDispatcher()) {
@@ -89,8 +90,9 @@ class MyQrCodeComponentTest {
         onScreen.value = true
         assertEquals(1, verification.showing)
 
-        identity.value = identity.value.copy(nickname = "Rus")
-        assertEquals("Rus", dialog.model.value.identity.nickname)
+        assertEquals(PeerName("Ruslan", "3F2A"), dialog.model.value.identity?.name)
+        identity.rename("Rus")
+        assertEquals("Rus", dialog.model.value.identity?.name?.nickname)
 
         lifecycle.destroy()
         assertEquals(0, verification.showing)

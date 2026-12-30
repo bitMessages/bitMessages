@@ -207,4 +207,14 @@
     <string name="settings_crop_zoom">Масштаб</string>
     <string name="settings_crop_note">Сохраняется как 128 × 128 пикс., не больше 8 КБ.</string>
     <string name="settings_crop_use">Использовать фото</string>
+
+    <!-- The QR page: My code and Scan. The two words are the halves of one switch. -->
+    <string name="settings_qr_scan">Сканировать</string>
+    <string name="settings_qr_scan_title">Сканировать код</string>
+    <string name="settings_qr_scan_point">Наведите камеру на код в телефоне друга</string>
+    <string name="settings_qr_camera_busy">Возможно, камеру занимает другое приложение. Закройте его и попробуйте снова.</string>
+    <string name="settings_qr_no_camera_body">Пусть друг отсканирует ваш код. Он в разделе «Мой код».</string>
+    <string name="settings_qr_verified">Проверка пройдена: %1$s</string>
+    <string name="settings_qr_verified_body">Ключ на этом телефоне принадлежит человеку перед вами.</string>
+    <string name="settings_qr_scan_another">Сканировать ещё</string>
 </resources>

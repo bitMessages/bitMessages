@@ -1,22 +1,21 @@
-package com.yet1other.bit.feature.tab.settings.dialog.qr
+package com.yet1other.bit.feature.tab.settings.page.qr.mine
 
 import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.domain.peer.Avatar
+import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.feature.block.BlockPeerComponent
-import com.yet1other.bit.feature.tab.settings.dialog.qr.MyQrCodeComponent.Dialog
-import com.yet1other.bit.feature.tab.settings.dialog.qr.MyQrCodeComponent.Outcome
+import com.yet1other.bit.feature.tab.settings.page.qr.mine.MyQrCodeComponent.Dialog
+import com.yet1other.bit.feature.tab.settings.page.qr.mine.MyQrCodeComponent.Outcome
 
 /** For Compose previews and UI tests: the code, or [outcome]. */
 class PreviewMyQrCodeComponent(outcome: Outcome? = null) : MyQrCodeComponent {
     private val state = MutableValue(
         MyQrCodeComponent.Model(
             identity = MyQrCodeComponent.Identity(
-                nickname = "Ruslan",
-                initial = "R",
+                name = PeerName("Ruslan", "3F2A"),
                 avatar = Avatar.Shape(index = 19, color = 15),
-                fingerprint = "3F2A 9C1E 77B0 D45A 0E8C 21F7 B9A3 6D0C",
             ),
             // As long as a real one: 222 characters.
             qrText = "BM1:" + "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ \$%*+-./:".repeat(5).take(218),
@@ -34,6 +33,4 @@ class PreviewMyQrCodeComponent(outcome: Outcome? = null) : MyQrCodeComponent {
     override fun onShowCodeClicked() {
         state.value = state.value.copy(outcome = null)
     }
-
-    override fun onCloseClicked() = Unit
 }

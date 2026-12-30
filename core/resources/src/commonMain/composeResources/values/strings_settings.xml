@@ -193,4 +193,14 @@
     <string name="settings_crop_zoom">Zoom</string>
     <string name="settings_crop_note">Saved as 128 × 128 px, 8 KB at most.</string>
     <string name="settings_crop_use">Use photo</string>
+
+    <!-- The QR page: My code and Scan. The two words are the halves of one switch. -->
+    <string name="settings_qr_scan">Scan</string>
+    <string name="settings_qr_scan_title">Scan a code</string>
+    <string name="settings_qr_scan_point">Point the camera at the code on their phone</string>
+    <string name="settings_qr_camera_busy">Another app may be using it. Close that app and try again.</string>
+    <string name="settings_qr_no_camera_body">Let your friend scan your code instead. It is on My code.</string>
+    <string name="settings_qr_verified">%1$s is verified</string>
+    <string name="settings_qr_verified_body">The key on this phone belongs to the person in front of you.</string>
+    <string name="settings_qr_scan_another">Scan another</string>
 </resources>

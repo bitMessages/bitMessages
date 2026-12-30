@@ -115,7 +115,7 @@ internal fun ScanCodeContent(component: ScanCodeComponent, modifier: Modifier = 
     }
 }
 
-private fun CameraPermission.State.toCamera(): Camera? = when (this) {
+internal fun CameraPermission.State.toCamera(): Camera? = when (this) {
     CameraPermission.State.NotAsked -> null
     CameraPermission.State.Allowed -> Camera.Allowed
     CameraPermission.State.Refused -> Camera.Refused
@@ -143,7 +143,7 @@ private fun CameraStep(camera: Camera, component: ScanCodeComponent, onOpenSetti
 
 /** A code was read, and it is not known yet whose it is. */
 @Composable
-private fun Checking() {
+internal fun Checking() {
     Row(
         modifier = Modifier.fillMaxWidth().padding(top = 48.dp).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
         horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
@@ -174,7 +174,7 @@ private fun ColumnScope.Buttons(step: Step, component: ScanCodeComponent) {
     }
 }
 
-private val ScanResult.tone: ResultTone
+internal val ScanResult.tone: ResultTone
     get() = when (this) {
         ScanResult.Verified -> ResultTone.Good
         ScanResult.TheySawDifferentCode -> ResultTone.Danger
@@ -184,7 +184,7 @@ private val ScanResult.tone: ResultTone
 
 /** What happened, and the next step. [name]: of the person, once it is known whose code it was. */
 @Composable
-private fun resultText(result: ScanResult, name: String?): Pair<String, String> = when (result) {
+internal fun resultText(result: ScanResult, name: String?): Pair<String, String> = when (result) {
     ScanResult.Verified -> stringResource(Res.string.profile_verify_each_other_title, name.orEmpty()) to
         stringResource(Res.string.profile_verify_each_other_body, name.orEmpty())
     ScanResult.TheySawDifferentCode ->

@@ -3,12 +3,14 @@ package com.yet1other.bit.feature.tab.settings.list
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.value.Value
+import com.arkivanov.essenty.backhandler.BackHandlerOwner
+import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.settings.LiveHistory
 import com.yet1other.bit.domain.settings.ThemeMode
 import com.yet1other.bit.feature.avatar.AvatarPickerComponent
 import com.yet1other.bit.feature.tab.settings.dialog.nickname.EditNicknameComponent
-import com.yet1other.bit.feature.tab.settings.dialog.qr.MyQrCodeComponent
+import com.yet1other.bit.feature.tab.settings.page.qr.QrCodeComponent
 import com.yet1other.bit.feature.tab.settings.page.chats.ChatsAndMediaComponent
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.Serializable
@@ -23,10 +25,10 @@ import kotlinx.serialization.Serializable
  * history), Appearance (page: theme, colour, chat background and text size) and About (page).
  * Emergency wipe opens C11 (feature:wipe, M9). [PreviewSettingsComponent] draws every row.
  *
- * Dialogs live in [dialogSlot], the avatar picker in [sheetSlot]. A subpage ([Page]) leaves through
+ * Dialogs live in [dialogSlot], the avatar picker in [sheetSlot] and the pages about you in [pageSlot]. A subpage ([Page]) leaves through
  * [Output.OpenPage]; the parent shows it over the list on a phone and beside it on a wide window.
  */
-interface SettingsComponent {
+interface SettingsComponent : BackHandlerOwner {
     val model: Value<Model>
 
     /** A choice the phone could not store; [model] shows the stored one again. */
@@ -35,6 +37,9 @@ interface SettingsComponent {
     val dialogSlot: Value<ChildSlot<*, Dialog>>
 
     val sheetSlot: Value<ChildSlot<*, Sheet>>
+
+    /** A page over the whole list. */
+    val pageSlot: Value<ChildSlot<*, FullPage>>
 
     fun onFingerprintToggled()
 
@@ -123,7 +128,6 @@ interface SettingsComponent {
     }
 
     sealed interface Dialog {
-        class MyQrCode(val component: MyQrCodeComponent) : Dialog
         class EditNickname(val component: EditNicknameComponent) : Dialog
     }
 
@@ -131,8 +135,14 @@ interface SettingsComponent {
         class AvatarPicker(val component: AvatarPickerComponent) : Sheet
     }
 
+    sealed interface FullPage {
+        class QrCode(val component: QrCodeComponent) : FullPage
+    }
+
     sealed interface Output {
         data class OpenPage(val page: Page) : Output
+
+        data class OpenChat(val chat: ChatId) : Output
 
         /** Emergency wipe: the root opens C11 over everything (M9). */
         data object EmergencyWipe : Output

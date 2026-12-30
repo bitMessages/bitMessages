@@ -49,6 +49,7 @@ import com.yet1other.bit.domain.settings.LiveHistory
 import com.yet1other.bit.domain.settings.ThemeMode
 import com.yet1other.bit.feature.tab.settings.list.PreviewSettingsComponent
 import com.yet1other.bit.feature.tab.settings.list.SettingsComponent
+import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.FullPage
 import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.Row as SettingsRow
 import com.yet1other.bit.resources.AppTheme
 import com.yet1other.bit.resources.AppTokens
@@ -107,6 +108,7 @@ import com.yet1other.bit.resources.settings_wipe_summary
 import com.yet1other.bit.resources.theme_dark
 import com.yet1other.bit.resources.theme_light
 import com.yet1other.bit.resources.theme_system_summary
+import com.yet1other.bit.ui.common.AppPageSlot
 import com.yet1other.bit.ui.common.GroupedListDefaults
 import com.yet1other.bit.ui.common.GroupedListSection
 import com.yet1other.bit.ui.common.LocalFloatingBarInsets
@@ -121,7 +123,7 @@ import com.yet1other.bit.ui.screens.tab.settings.component.SettingsRowIcon
 import com.yet1other.bit.ui.screens.tab.settings.component.SettingsRowMinHeight
 import com.yet1other.bit.ui.screens.tab.settings.component.settingsButtonShapes
 import com.yet1other.bit.ui.screens.tab.settings.dialog.nickname.EditNicknameDialog
-import com.yet1other.bit.ui.screens.tab.settings.dialog.qr.MyQrCodeDialog
+import com.yet1other.bit.ui.screens.tab.settings.page.qr.QrCodeContent
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -137,11 +139,30 @@ internal fun SettingsContent(
     modifier: Modifier = Modifier,
     selected: SettingsComponent.Page? = null,
 ) {
+    AppPageSlot(
+        slot = component.pageSlot,
+        backHandler = component.backHandler,
+        onBack = { page ->
+            when (page) {
+                is FullPage.QrCode -> page.component.onBackClicked()
+            }
+        },
+        page = { page ->
+            when (page) {
+                is FullPage.QrCode -> QrCodeContent(page.component)
+            }
+        },
+        modifier = modifier,
+    ) { SettingsList(component, selected) }
+}
+
+@Composable
+private fun SettingsList(component: SettingsComponent, selected: SettingsComponent.Page?) {
     val model by component.model.subscribeAsState()
     val title = stringResource(Res.string.settings_title)
 
     Box(
-        modifier
+        Modifier
             .fillMaxSize()
             .background(GroupedListDefaults.pageColor)
             .semantics { paneTitle = title },
@@ -209,7 +230,6 @@ internal fun SettingsContent(
         val dialogSlot by component.dialogSlot.subscribeAsState()
         dialogSlot.child?.instance?.let { dialog ->
             when (dialog) {
-                is SettingsComponent.Dialog.MyQrCode -> MyQrCodeDialog(dialog.component)
                 is SettingsComponent.Dialog.EditNickname -> EditNicknameDialog(dialog.component)
             }
         }

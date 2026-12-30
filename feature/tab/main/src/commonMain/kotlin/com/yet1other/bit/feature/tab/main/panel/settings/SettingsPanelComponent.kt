@@ -53,7 +53,7 @@ interface SettingsPanelComponent : BackHandlerOwner {
         /** From the list's Emergency wipe row: the root opens C11. */
         data object EmergencyWipe : Output
 
-        /** Message on a profile. */
+        /** Message on a profile or after a scan. */
         data class OpenChat(val chat: ChatId) : Output
 
         /** Search on a profile. */

@@ -1,4 +1,4 @@
-package com.yet1other.bit.feature.tab.settings.dialog.qr
+package com.yet1other.bit.feature.tab.settings.page.qr.mine
 
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.router.slot.ChildSlot
@@ -7,17 +7,17 @@ import com.arkivanov.decompose.router.slot.activate
 import com.arkivanov.decompose.router.slot.childSlot
 import com.arkivanov.decompose.router.slot.dismiss
 import com.arkivanov.decompose.value.Value
+import com.arkivanov.decompose.value.operator.map
 import com.arkivanov.essenty.lifecycle.subscribe
 import com.arkivanov.mvikotlin.core.instancekeeper.getStore
 import com.yet1other.bit.common.decompose.asValue
-import com.yet1other.bit.common.decompose.combine
 import com.yet1other.bit.domain.verify.VerificationRepository
 import com.yet1other.bit.feature.block.BlockPeerComponent
-import com.yet1other.bit.feature.tab.settings.dialog.qr.MyQrCodeComponent.Dialog
-import com.yet1other.bit.feature.tab.settings.dialog.qr.MyQrCodeComponent.Outcome
-import com.yet1other.bit.feature.tab.settings.dialog.qr.mapper.toModel
-import com.yet1other.bit.feature.tab.settings.dialog.qr.store.MyQrCodeStore
-import com.yet1other.bit.feature.tab.settings.dialog.qr.store.MyQrCodeStoreFactory
+import com.yet1other.bit.feature.tab.settings.page.qr.mine.MyQrCodeComponent.Dialog
+import com.yet1other.bit.feature.tab.settings.page.qr.mine.MyQrCodeComponent.Outcome
+import com.yet1other.bit.feature.tab.settings.page.qr.mine.mapper.toModel
+import com.yet1other.bit.feature.tab.settings.page.qr.mine.store.MyQrCodeStore
+import com.yet1other.bit.feature.tab.settings.page.qr.mine.store.MyQrCodeStoreFactory
 import com.yet1other.bit.feature.verify.ConfirmCodeComponent
 import com.yet1other.bit.feature.verify.confirmCodeSlot
 import dev.zacsweers.metro.Inject
@@ -28,13 +28,11 @@ internal class DefaultMyQrCodeComponent(
     confirmCode: ConfirmCodeComponent.Factory,
     private val blockPeer: BlockPeerComponent.Factory,
     verification: VerificationRepository,
-    identity: Value<MyQrCodeComponent.Identity>,
-    private val onClose: () -> Unit,
 ) : MyQrCodeComponent, ComponentContext by componentContext {
 
     private val store = instanceKeeper.getStore { storeFactory.create() }
 
-    override val model: Value<MyQrCodeComponent.Model> = combine(store.asValue(), identity) { state, own -> state.toModel(own) }
+    override val model: Value<MyQrCodeComponent.Model> = store.asValue().map { it.toModel() }
 
     override val dialogSlot: Value<ChildSlot<*, Dialog>> =
         confirmCodeSlot(key = "dialog", verification, confirmCode, dialog = Dialog::ConfirmCode, onAnswered = ::onAnswered)
@@ -79,8 +77,6 @@ internal class DefaultMyQrCodeComponent(
     }
 
     override fun onShowCodeClicked() = store.accept(MyQrCodeStore.Intent.ShowCode)
-
-    override fun onCloseClicked() = onClose()
 }
 
 @Inject
@@ -90,10 +86,6 @@ internal class DefaultMyQrCodeComponentFactory(
     private val blockPeer: BlockPeerComponent.Factory,
     private val verification: VerificationRepository,
 ) : MyQrCodeComponent.Factory {
-    override fun invoke(
-        componentContext: ComponentContext,
-        identity: Value<MyQrCodeComponent.Identity>,
-        onClose: () -> Unit,
-    ): MyQrCodeComponent =
-        DefaultMyQrCodeComponent(componentContext, storeFactory, confirmCode, blockPeer, verification, identity, onClose)
+    override fun invoke(componentContext: ComponentContext): MyQrCodeComponent =
+        DefaultMyQrCodeComponent(componentContext, storeFactory, confirmCode, blockPeer, verification)
 }

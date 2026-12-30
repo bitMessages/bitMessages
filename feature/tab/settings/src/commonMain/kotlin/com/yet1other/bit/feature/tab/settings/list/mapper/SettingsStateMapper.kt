@@ -2,7 +2,6 @@ package com.yet1other.bit.feature.tab.settings.list.mapper
 
 import com.yet1other.bit.domain.peer.avatarInitial
 import com.yet1other.bit.domain.settings.AboutInfo
-import com.yet1other.bit.feature.tab.settings.dialog.qr.MyQrCodeComponent
 import com.yet1other.bit.feature.tab.settings.list.SettingsComponent
 import com.yet1other.bit.feature.tab.settings.list.store.SettingsStore
 
@@ -39,11 +38,4 @@ internal fun SettingsStore.State.toModel(
         SettingsComponent.Row.About(about.version),
     ),
     canEmergencyWipe = true,
-)
-
-internal fun SettingsStore.State.toQrIdentity() = MyQrCodeComponent.Identity(
-    nickname = identity?.nickname.orEmpty(),
-    initial = avatarInitial(identity?.nickname.orEmpty()),
-    avatar = identity?.avatar,
-    fingerprint = identity?.keys?.fingerprint.orEmpty(),
 )

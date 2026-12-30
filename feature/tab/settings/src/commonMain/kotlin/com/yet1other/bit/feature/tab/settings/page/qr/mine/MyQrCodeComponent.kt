@@ -1,4 +1,4 @@
-package com.yet1other.bit.feature.tab.settings.dialog.qr
+package com.yet1other.bit.feature.tab.settings.page.qr.mine
 
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.router.slot.ChildSlot
@@ -10,7 +10,7 @@ import com.yet1other.bit.feature.block.BlockPeerComponent
 import com.yet1other.bit.feature.verify.ConfirmCodeComponent
 
 /**
- * C10 My QR code dialog: your avatar, the nickname, the QR code of now and the fingerprint (ADR-013). While it is open and the app is in
+ * The My code half of the QR page: the QR code of now with your avatar, and the name (ADR-013). While it is open and the app is in
  * front somebody can scan the code: then [dialogSlot] asks for the check code, and the answer takes the place of the code.
  */
 interface MyQrCodeComponent {
@@ -28,10 +28,9 @@ interface MyQrCodeComponent {
     /** After an [Outcome]: the code again. */
     fun onShowCodeClicked()
 
-    fun onCloseClicked()
-
     data class Model(
-        val identity: Identity,
+        /** Null until it is read. */
+        val identity: Identity?,
         /** Null until there is one, and while nobody can see it. Good for a minute, and once. */
         val qrText: String?,
         /** Null while the code shows. */
@@ -41,11 +40,8 @@ interface MyQrCodeComponent {
     }
 
     data class Identity(
-        val nickname: String,
-        val initial: String,
-        val avatar: Avatar?,
-        /** 8 groups of 4 hex digits. */
-        val fingerprint: String,
+        val name: PeerName,
+        val avatar: Avatar,
     )
 
     /** What came of the question about [peer]. Anybody may have scanned, so the UI shows the code with the nickname. */
@@ -81,11 +77,6 @@ interface MyQrCodeComponent {
     }
 
     fun interface Factory {
-        /** [identity]: as the parent knows it, so the dialog follows a rename. */
-        operator fun invoke(
-            componentContext: ComponentContext,
-            identity: Value<Identity>,
-            onClose: () -> Unit,
-        ): MyQrCodeComponent
+        operator fun invoke(componentContext: ComponentContext): MyQrCodeComponent
     }
 }

@@ -15,13 +15,13 @@ import com.yet1other.bit.domain.device.NotificationAccess
 import com.yet1other.bit.domain.settings.SettingsRepository
 import com.yet1other.bit.feature.avatar.AvatarPickerComponent
 import com.yet1other.bit.feature.tab.settings.dialog.nickname.EditNicknameComponent
-import com.yet1other.bit.feature.tab.settings.dialog.qr.MyQrCodeComponent
+import com.yet1other.bit.feature.tab.settings.page.qr.QrCodeComponent
 import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.Dialog
+import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.FullPage
 import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.Output
 import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.Page
 import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.Sheet
 import com.yet1other.bit.feature.tab.settings.list.mapper.toModel
-import com.yet1other.bit.feature.tab.settings.list.mapper.toQrIdentity
 import com.yet1other.bit.feature.tab.settings.list.store.SettingsStore
 import com.yet1other.bit.feature.tab.settings.list.store.SettingsStoreFactory
 import com.yet1other.bit.feature.tab.settings.page.network.BackgroundWork
@@ -47,6 +47,7 @@ internal class DefaultSettingsComponent(
     private val store = instanceKeeper.getStore { storeFactory.create() }
     private val dialogNavigation = SlotNavigation<DialogConfig>()
     private val sheetNavigation = SlotNavigation<SheetConfig>()
+    private val pageNavigation = SlotNavigation<PageConfig>()
 
     override val model: Value<SettingsComponent.Model> =
         store.asValue().map { it.toModel(settings.about, notifications.controlsLockScreenText, backgroundWork.chosenByUser) }
@@ -73,11 +74,28 @@ internal class DefaultSettingsComponent(
         childFactory = ::sheet,
     )
 
+    override val pageSlot: Value<ChildSlot<*, FullPage>> = childSlot(
+        source = pageNavigation,
+        serializer = PageConfig.serializer(),
+        key = "page",
+        handleBackButton = true,
+        childFactory = ::page,
+    )
+
+    private fun page(config: PageConfig, context: ComponentContext): FullPage =
+        when (config) {
+            is PageConfig.QrCode -> FullPage.QrCode(children.qrCode(context, config.start, ::onQrCodeOutput))
+        }
+
+    private fun onQrCodeOutput(output: QrCodeComponent.Output) =
+        when (output) {
+            QrCodeComponent.Output.Back -> pageNavigation.dismiss()
+            // The page stays under the chat: back in Settings the next friend can be scanned.
+            is QrCodeComponent.Output.OpenChat -> onOutput(Output.OpenChat(output.id))
+        }
+
     private fun dialog(config: DialogConfig, context: ComponentContext): Dialog =
         when (config) {
-            DialogConfig.MyQrCode -> Dialog.MyQrCode(
-                children.myQrCode(context, store.asValue().map { it.toQrIdentity() }, onClose = dialogNavigation::dismiss),
-            )
             is DialogConfig.EditNickname -> Dialog.EditNickname(
                 children.editNickname(context, config.nickname, onFinished = dialogNavigation::dismiss),
             )
@@ -95,7 +113,7 @@ internal class DefaultSettingsComponent(
 
     override fun onFingerprintToggled() = store.accept(SettingsStore.Intent.ToggleFingerprint)
 
-    override fun onMyQrCodeClicked() = dialogNavigation.activate(DialogConfig.MyQrCode)
+    override fun onMyQrCodeClicked() = pageNavigation.activate(PageConfig.QrCode(QrCodeComponent.Half.MyCode))
 
     override fun onEditClicked() =
         dialogNavigation.activate(DialogConfig.EditNickname(store.state.identity?.nickname.orEmpty()))
@@ -124,12 +142,15 @@ internal class DefaultSettingsComponent(
 
     @Serializable
     private sealed interface DialogConfig {
-        @Serializable
-        data object MyQrCode : DialogConfig
-
         /** [nickname]: the text the field starts with. */
         @Serializable
         data class EditNickname(val nickname: String) : DialogConfig
+    }
+
+    @Serializable
+    private sealed interface PageConfig {
+        @Serializable
+        data class QrCode(val start: QrCodeComponent.Half) : PageConfig
     }
 
     @Serializable
@@ -139,10 +160,10 @@ internal class DefaultSettingsComponent(
     }
 }
 
-/** The factories of the dialogs and the sheet, so the component factory takes one dependency for them. */
+/** The factories of the children, so the component factory takes one dependency for them. */
 @Inject
 internal class SettingsChildFactories(
-    val myQrCode: MyQrCodeComponent.Factory,
+    val qrCode: QrCodeComponent.Factory,
     val editNickname: EditNicknameComponent.Factory,
     val avatarPicker: AvatarPickerComponent.Factory,
 )
