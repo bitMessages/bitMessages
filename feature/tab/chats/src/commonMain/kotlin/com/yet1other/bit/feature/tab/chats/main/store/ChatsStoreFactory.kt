@@ -1,4 +1,4 @@
-package com.yet1other.bit.feature.tab.chats.store
+package com.yet1other.bit.feature.tab.chats.main.store
 
 import com.arkivanov.mvikotlin.core.store.Reducer
 import com.arkivanov.mvikotlin.core.store.SimpleBootstrapper
@@ -15,7 +15,7 @@ import com.yet1other.bit.domain.device.BluetoothPermission
 import com.yet1other.bit.domain.live.LiveAreaRepository
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.storage.storing
-import com.yet1other.bit.feature.tab.chats.ChatsComponent.ChatAction
+import com.yet1other.bit.feature.tab.chats.main.ChatsComponent.ChatAction
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch

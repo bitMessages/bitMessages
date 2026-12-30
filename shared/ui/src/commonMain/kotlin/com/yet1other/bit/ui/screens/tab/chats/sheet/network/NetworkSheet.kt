@@ -21,7 +21,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
-import com.yet1other.bit.feature.tab.chats.ChatsComponent
+import com.yet1other.bit.feature.tab.chats.main.ChatsComponent
 import com.yet1other.bit.feature.tab.chats.sheet.network.NetworkSheetComponent
 import com.yet1other.bit.feature.tab.chats.sheet.network.PreviewNetworkSheetComponent
 import com.yet1other.bit.resources.AppTheme

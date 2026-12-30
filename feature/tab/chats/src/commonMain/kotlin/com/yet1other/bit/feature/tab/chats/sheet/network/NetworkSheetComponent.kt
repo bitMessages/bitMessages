@@ -2,7 +2,7 @@ package com.yet1other.bit.feature.tab.chats.sheet.network
 
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
-import com.yet1other.bit.feature.tab.chats.ChatsComponent
+import com.yet1other.bit.feature.tab.chats.main.ChatsComponent
 
 /**
  * The network details sheet that the Home network chip opens: In this area, Nearby (1 hop), Via hops (up to 7),

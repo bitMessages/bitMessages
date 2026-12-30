@@ -1,6 +1,6 @@
 package com.yet1other.bit.feature.tab.chats.page.archive.mapper
 
-import com.yet1other.bit.feature.tab.chats.mapper.toRow
+import com.yet1other.bit.feature.tab.chats.main.mapper.toRow
 import com.yet1other.bit.feature.tab.chats.page.archive.ArchiveComponent
 import com.yet1other.bit.feature.tab.chats.page.archive.store.ArchiveStore
 import kotlin.time.Instant

@@ -9,9 +9,9 @@ import com.yet1other.bit.domain.chat.ChatDraftRepository
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.domain.storage.storing
+import com.yet1other.bit.feature.tab.chats.main.store.nearbyIds
+import com.yet1other.bit.feature.tab.chats.main.store.typingIn
 import com.yet1other.bit.feature.tab.chats.page.archive.ArchiveComponent.Action as RowAction
-import com.yet1other.bit.feature.tab.chats.store.nearbyIds
-import com.yet1other.bit.feature.tab.chats.store.typingIn
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map

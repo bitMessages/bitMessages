@@ -1,4 +1,4 @@
-package com.yet1other.bit.feature.tab.chats
+package com.yet1other.bit.feature.tab.chats.main
 
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.router.slot.ChildSlot

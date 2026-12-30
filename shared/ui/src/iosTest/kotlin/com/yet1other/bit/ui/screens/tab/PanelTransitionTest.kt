@@ -21,8 +21,8 @@ import com.yet1other.bit.feature.chat.PreviewChatComponent
 import com.yet1other.bit.feature.groups.invitation.InvitationComponent
 import com.yet1other.bit.feature.groups.leave.LeaveGroupComponent
 import com.yet1other.bit.feature.profile.main.PreviewProfileComponent
-import com.yet1other.bit.feature.tab.chats.ChatsComponent
-import com.yet1other.bit.feature.tab.chats.PreviewChatsComponent
+import com.yet1other.bit.feature.tab.chats.main.ChatsComponent
+import com.yet1other.bit.feature.tab.chats.main.PreviewChatsComponent
 import com.yet1other.bit.feature.tab.main.panel.chats.ChatsPanelComponent
 import com.yet1other.bit.feature.tab.main.panel.people.PeoplePanelComponent
 import com.yet1other.bit.feature.tab.main.panel.settings.SettingsPanelComponent
@@ -34,7 +34,7 @@ import com.yet1other.bit.feature.tab.settings.list.SettingsComponent
 import com.yet1other.bit.feature.tab.settings.page.about.PreviewAboutComponent
 import com.yet1other.bit.feature.tab.settings.page.licenses.PreviewLicensesComponent
 import com.yet1other.bit.resources.AppTheme
-import com.yet1other.bit.ui.screens.tab.chats.ChatsPanelContent
+import com.yet1other.bit.ui.screens.tab.chats.main.ChatsPanelContent
 import com.yet1other.bit.ui.screens.tab.people.PeoplePanelContent
 import com.yet1other.bit.ui.screens.tab.settings.SettingsPanelContent
 import kotlin.test.Test

@@ -20,8 +20,8 @@ import com.yet1other.bit.feature.groups.leave.LeaveGroupComponent
 import com.yet1other.bit.feature.groups.leave.PreviewLeaveGroupComponent
 import com.yet1other.bit.feature.profile.main.PreviewProfileComponent
 import com.yet1other.bit.feature.profile.main.ProfileComponent
-import com.yet1other.bit.feature.tab.chats.ChatsComponent
-import com.yet1other.bit.feature.tab.chats.PreviewChatsComponent
+import com.yet1other.bit.feature.tab.chats.main.ChatsComponent
+import com.yet1other.bit.feature.tab.chats.main.PreviewChatsComponent
 import com.yet1other.bit.feature.tab.main.panel.chats.ChatsPanelComponent
 import com.yet1other.bit.feature.tab.main.panel.chats.DefaultChatsPanelComponentFactory
 import com.yet1other.bit.feature.tab.main.search.FakeSearchComponent

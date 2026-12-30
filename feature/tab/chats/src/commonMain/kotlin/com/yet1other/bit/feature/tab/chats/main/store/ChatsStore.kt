@@ -1,4 +1,4 @@
-package com.yet1other.bit.feature.tab.chats.store
+package com.yet1other.bit.feature.tab.chats.main.store
 
 import com.arkivanov.mvikotlin.core.store.Store
 import com.yet1other.bit.domain.chat.model.ChatDraft
@@ -7,7 +7,7 @@ import com.yet1other.bit.domain.chat.model.ChatSummary
 import com.yet1other.bit.domain.device.BluetoothPermission
 import com.yet1other.bit.domain.live.LiveArea
 import com.yet1other.bit.domain.saved.SavedSummary
-import com.yet1other.bit.feature.tab.chats.ChatsComponent.ChatAction
+import com.yet1other.bit.feature.tab.chats.main.ChatsComponent.ChatAction
 
 internal interface ChatsStore : Store<ChatsStore.Intent, ChatsStore.State, ChatsStore.Label> {
 

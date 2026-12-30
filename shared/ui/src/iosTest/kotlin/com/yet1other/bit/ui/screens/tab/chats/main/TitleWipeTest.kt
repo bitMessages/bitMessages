@@ -1,4 +1,4 @@
-package com.yet1other.bit.ui.screens.tab.chats
+package com.yet1other.bit.ui.screens.tab.chats.main
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -23,9 +23,9 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.test.swipeRight
 import com.yet1other.bit.domain.chat.model.ChatId
-import com.yet1other.bit.feature.tab.chats.ChatsComponent
-import com.yet1other.bit.feature.tab.chats.ChatsComponent.WipeCountdown
-import com.yet1other.bit.feature.tab.chats.PreviewChatsComponent
+import com.yet1other.bit.feature.tab.chats.main.ChatsComponent
+import com.yet1other.bit.feature.tab.chats.main.ChatsComponent.WipeCountdown
+import com.yet1other.bit.feature.tab.chats.main.PreviewChatsComponent
 import com.yet1other.bit.resources.AppTheme
 import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.home_title_label

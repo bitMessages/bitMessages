@@ -8,7 +8,7 @@ import com.yet1other.bit.domain.peer.model.PeerId
 import com.yet1other.bit.domain.peer.model.PeerName
 import com.yet1other.bit.feature.groups.person.PersonReach
 import com.yet1other.bit.feature.groups.person.SeenTime
-import com.yet1other.bit.feature.tab.chats.ChatsComponent.Bluetooth
+import com.yet1other.bit.feature.tab.chats.main.ChatsComponent.Bluetooth
 import com.yet1other.bit.feature.tab.chats.sheet.newchat.message.NewMessageComponent.Empty
 import com.yet1other.bit.feature.tab.chats.sheet.newchat.message.NewMessageComponent.Output
 import com.yet1other.bit.feature.tab.chats.sheet.newchat.message.NewMessageComponent.Person

@@ -1,4 +1,4 @@
-package com.yet1other.bit.feature.tab.chats.store
+package com.yet1other.bit.feature.tab.chats.main.store
 
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.model.ChatId

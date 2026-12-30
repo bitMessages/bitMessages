@@ -57,8 +57,8 @@ import com.yet1other.bit.ui.common.TabIconMotion
 import com.yet1other.bit.ui.common.rememberAppMotion
 import com.yet1other.bit.ui.common.rememberAppNavigationType
 import com.yet1other.bit.ui.common.rememberFloatingTabBarState
-import com.yet1other.bit.ui.screens.tab.chats.ChatsPanelContent
-import com.yet1other.bit.ui.screens.tab.chats.rememberCreate
+import com.yet1other.bit.ui.screens.tab.chats.main.ChatsPanelContent
+import com.yet1other.bit.ui.screens.tab.chats.main.rememberCreate
 import com.yet1other.bit.ui.screens.tab.main.search.LocalSearchInTopRow
 import com.yet1other.bit.ui.screens.tab.main.search.rememberBackProgress
 import com.yet1other.bit.ui.screens.tab.main.search.searchPlaceholder

@@ -13,8 +13,8 @@ import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.PreviewChatComponent
 import com.yet1other.bit.feature.onboarding.OnboardingComponent
 import com.yet1other.bit.feature.onboarding.PreviewOnboardingComponent
-import com.yet1other.bit.feature.tab.chats.ChatsComponent
-import com.yet1other.bit.feature.tab.chats.PreviewChatsComponent
+import com.yet1other.bit.feature.tab.chats.main.ChatsComponent
+import com.yet1other.bit.feature.tab.chats.main.PreviewChatsComponent
 import com.yet1other.bit.feature.tab.chats.page.archive.ArchiveComponent
 import com.yet1other.bit.feature.tab.chats.page.archive.PreviewArchiveComponent
 import com.yet1other.bit.feature.tab.settings.list.PreviewSettingsComponent
@@ -38,7 +38,7 @@ import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.common_not_saved
 import com.yet1other.bit.ui.screens.chat.ChatContent
 import com.yet1other.bit.ui.screens.onboarding.OnboardingContent
-import com.yet1other.bit.ui.screens.tab.chats.ChatsContent
+import com.yet1other.bit.ui.screens.tab.chats.main.ChatsContent
 import com.yet1other.bit.ui.screens.tab.chats.page.archive.ArchiveContent
 import com.yet1other.bit.ui.screens.tab.settings.list.SettingsContent
 import com.yet1other.bit.ui.screens.tab.settings.page.appearance.AppearanceContent

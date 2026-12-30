@@ -1,4 +1,4 @@
-package com.yet1other.bit.feature.tab.chats
+package com.yet1other.bit.feature.tab.chats.main
 
 import app.cash.turbine.test
 import com.arkivanov.decompose.DefaultComponentContext
@@ -33,10 +33,12 @@ import com.yet1other.bit.domain.saved.SavedSummary
 import com.yet1other.bit.domain.wipe.WipeService
 import com.yet1other.bit.domain.wipe.WipeState
 import com.yet1other.bit.domain.wipe.WipeStep
-import com.yet1other.bit.feature.tab.chats.ChatsComponent.Bluetooth
-import com.yet1other.bit.feature.tab.chats.ChatsComponent.ChatAction
-import com.yet1other.bit.feature.tab.chats.ChatsComponent.Output
-import com.yet1other.bit.feature.tab.chats.ChatsComponent.WipeCountdown
+import com.yet1other.bit.feature.tab.chats.TestDrafts
+import com.yet1other.bit.feature.tab.chats.main.ChatsComponent.Bluetooth
+import com.yet1other.bit.feature.tab.chats.main.ChatsComponent.ChatAction
+import com.yet1other.bit.feature.tab.chats.main.ChatsComponent.Output
+import com.yet1other.bit.feature.tab.chats.main.ChatsComponent.WipeCountdown
+import com.yet1other.bit.feature.tab.chats.main.store.ChatsStoreFactory
 import com.yet1other.bit.feature.tab.chats.page.archive.ArchiveComponent
 import com.yet1other.bit.feature.tab.chats.page.archive.DefaultArchiveComponentFactory
 import com.yet1other.bit.feature.tab.chats.page.archive.store.ArchiveStoreFactory
@@ -44,7 +46,6 @@ import com.yet1other.bit.feature.tab.chats.sheet.network.NetworkSheetComponent
 import com.yet1other.bit.feature.tab.chats.sheet.network.PreviewNetworkSheetComponent
 import com.yet1other.bit.feature.tab.chats.sheet.newchat.NewChatComponent
 import com.yet1other.bit.feature.tab.chats.sheet.newchat.PreviewNewChatComponent
-import com.yet1other.bit.feature.tab.chats.store.ChatsStoreFactory
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test

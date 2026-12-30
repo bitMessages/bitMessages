@@ -13,12 +13,12 @@ import com.arkivanov.essenty.backhandler.BackDispatcher
 import com.arkivanov.essenty.backhandler.BackEvent
 import com.yet1other.bit.feature.profile.main.PreviewProfileComponent
 import com.yet1other.bit.feature.profile.main.ProfileComponent
-import com.yet1other.bit.feature.tab.chats.ChatsComponent
-import com.yet1other.bit.feature.tab.chats.PreviewChatsComponent
+import com.yet1other.bit.feature.tab.chats.main.ChatsComponent
+import com.yet1other.bit.feature.tab.chats.main.PreviewChatsComponent
 import com.yet1other.bit.resources.AppTheme
 import com.yet1other.bit.ui.common.LocalTwoPanes
 import com.yet1other.bit.ui.screens.profile.main.ProfileContent
-import com.yet1other.bit.ui.screens.tab.chats.ChatsContent
+import com.yet1other.bit.ui.screens.tab.chats.main.ChatsContent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue

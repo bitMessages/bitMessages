@@ -1,4 +1,4 @@
-package com.yet1other.bit.feature.tab.chats
+package com.yet1other.bit.feature.tab.chats.main
 
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.router.slot.ChildSlot
@@ -23,18 +23,18 @@ import com.yet1other.bit.domain.group.model.GroupMembership
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.wipe.WipeService
 import com.yet1other.bit.domain.wipe.WipeState
-import com.yet1other.bit.feature.tab.chats.ChatsComponent.ChatAction
-import com.yet1other.bit.feature.tab.chats.ChatsComponent.Output
-import com.yet1other.bit.feature.tab.chats.ChatsComponent.Page
-import com.yet1other.bit.feature.tab.chats.ChatsComponent.Sheet
-import com.yet1other.bit.feature.tab.chats.ChatsComponent.WipeCountdown
-import com.yet1other.bit.feature.tab.chats.mapper.toModel
-import com.yet1other.bit.feature.tab.chats.mapper.toNetworkSheetModel
+import com.yet1other.bit.feature.tab.chats.main.ChatsComponent.ChatAction
+import com.yet1other.bit.feature.tab.chats.main.ChatsComponent.Output
+import com.yet1other.bit.feature.tab.chats.main.ChatsComponent.Page
+import com.yet1other.bit.feature.tab.chats.main.ChatsComponent.Sheet
+import com.yet1other.bit.feature.tab.chats.main.ChatsComponent.WipeCountdown
+import com.yet1other.bit.feature.tab.chats.main.mapper.toModel
+import com.yet1other.bit.feature.tab.chats.main.mapper.toNetworkSheetModel
+import com.yet1other.bit.feature.tab.chats.main.store.ChatsStore
+import com.yet1other.bit.feature.tab.chats.main.store.ChatsStoreFactory
 import com.yet1other.bit.feature.tab.chats.page.archive.ArchiveComponent
 import com.yet1other.bit.feature.tab.chats.sheet.network.NetworkSheetComponent
 import com.yet1other.bit.feature.tab.chats.sheet.newchat.NewChatComponent
-import com.yet1other.bit.feature.tab.chats.store.ChatsStore
-import com.yet1other.bit.feature.tab.chats.store.ChatsStoreFactory
 import dev.zacsweers.metro.Inject
 import kotlin.time.Clock
 import kotlinx.coroutines.channels.BufferOverflow

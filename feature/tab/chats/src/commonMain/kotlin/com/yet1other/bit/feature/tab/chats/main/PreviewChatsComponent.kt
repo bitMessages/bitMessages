@@ -1,4 +1,4 @@
-package com.yet1other.bit.feature.tab.chats
+package com.yet1other.bit.feature.tab.chats.main
 
 import com.arkivanov.decompose.Child
 import com.arkivanov.decompose.router.slot.ChildSlot
@@ -9,18 +9,18 @@ import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.domain.chat.model.ChatKind
 import com.yet1other.bit.domain.peer.model.Avatar
 import com.yet1other.bit.domain.peer.model.PeerName
-import com.yet1other.bit.feature.tab.chats.ChatsComponent.Bluetooth
-import com.yet1other.bit.feature.tab.chats.ChatsComponent.ChatAction
-import com.yet1other.bit.feature.tab.chats.ChatsComponent.Empty
-import com.yet1other.bit.feature.tab.chats.ChatsComponent.Model
-import com.yet1other.bit.feature.tab.chats.ChatsComponent.Page
-import com.yet1other.bit.feature.tab.chats.ChatsComponent.Preview
-import com.yet1other.bit.feature.tab.chats.ChatsComponent.Reach
-import com.yet1other.bit.feature.tab.chats.ChatsComponent.Row
-import com.yet1other.bit.feature.tab.chats.ChatsComponent.Sheet
-import com.yet1other.bit.feature.tab.chats.ChatsComponent.Snackbar
-import com.yet1other.bit.feature.tab.chats.ChatsComponent.Status
-import com.yet1other.bit.feature.tab.chats.ChatsComponent.Time
+import com.yet1other.bit.feature.tab.chats.main.ChatsComponent.Bluetooth
+import com.yet1other.bit.feature.tab.chats.main.ChatsComponent.ChatAction
+import com.yet1other.bit.feature.tab.chats.main.ChatsComponent.Empty
+import com.yet1other.bit.feature.tab.chats.main.ChatsComponent.Model
+import com.yet1other.bit.feature.tab.chats.main.ChatsComponent.Page
+import com.yet1other.bit.feature.tab.chats.main.ChatsComponent.Preview
+import com.yet1other.bit.feature.tab.chats.main.ChatsComponent.Reach
+import com.yet1other.bit.feature.tab.chats.main.ChatsComponent.Row
+import com.yet1other.bit.feature.tab.chats.main.ChatsComponent.Sheet
+import com.yet1other.bit.feature.tab.chats.main.ChatsComponent.Snackbar
+import com.yet1other.bit.feature.tab.chats.main.ChatsComponent.Status
+import com.yet1other.bit.feature.tab.chats.main.ChatsComponent.Time
 import com.yet1other.bit.feature.tab.chats.page.archive.ArchiveComponent
 import com.yet1other.bit.feature.tab.chats.page.archive.PreviewArchiveComponent
 import com.yet1other.bit.feature.tab.chats.sheet.network.PreviewNetworkSheetComponent

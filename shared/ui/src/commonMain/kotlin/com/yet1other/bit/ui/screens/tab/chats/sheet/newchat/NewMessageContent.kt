@@ -36,7 +36,7 @@ import com.arkivanov.decompose.extensions.compose.subscribeAsState
 import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.domain.group.GroupLimits
 import com.yet1other.bit.feature.groups.person.PersonReach
-import com.yet1other.bit.feature.tab.chats.ChatsComponent.Bluetooth
+import com.yet1other.bit.feature.tab.chats.main.ChatsComponent.Bluetooth
 import com.yet1other.bit.feature.tab.chats.sheet.newchat.message.NewMessageComponent
 import com.yet1other.bit.feature.tab.chats.sheet.newchat.message.NewMessageComponent.Empty
 import com.yet1other.bit.feature.tab.chats.sheet.newchat.message.PreviewNewMessageComponent

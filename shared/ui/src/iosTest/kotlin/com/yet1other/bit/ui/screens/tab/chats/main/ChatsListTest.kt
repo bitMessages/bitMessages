@@ -1,4 +1,4 @@
-package com.yet1other.bit.ui.screens.tab.chats
+package com.yet1other.bit.ui.screens.tab.chats.main
 
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -15,9 +15,9 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.test.swipeUp
 import com.yet1other.bit.domain.chat.model.ChatId
-import com.yet1other.bit.feature.tab.chats.ChatsComponent
-import com.yet1other.bit.feature.tab.chats.PreviewChatsComponent
-import com.yet1other.bit.feature.tab.chats.PreviewChatsComponent.State
+import com.yet1other.bit.feature.tab.chats.main.ChatsComponent
+import com.yet1other.bit.feature.tab.chats.main.PreviewChatsComponent
+import com.yet1other.bit.feature.tab.chats.main.PreviewChatsComponent.State
 import com.yet1other.bit.resources.AppTheme
 import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.home_chip_bluetooth_off

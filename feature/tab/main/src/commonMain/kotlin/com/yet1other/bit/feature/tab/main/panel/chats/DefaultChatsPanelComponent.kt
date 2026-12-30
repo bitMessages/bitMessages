@@ -24,7 +24,7 @@ import com.yet1other.bit.feature.groups.info.GroupInfoComponent
 import com.yet1other.bit.feature.groups.invitation.InvitationComponent
 import com.yet1other.bit.feature.groups.leave.LeaveGroupComponent
 import com.yet1other.bit.feature.profile.main.ProfileComponent
-import com.yet1other.bit.feature.tab.chats.ChatsComponent
+import com.yet1other.bit.feature.tab.chats.main.ChatsComponent
 import com.yet1other.bit.feature.tab.main.panel.chats.ChatsPanelComponent.Details
 import com.yet1other.bit.feature.tab.main.panel.chats.ChatsPanelComponent.Extra
 import com.yet1other.bit.feature.tab.main.search.InMemoryRecentSearches

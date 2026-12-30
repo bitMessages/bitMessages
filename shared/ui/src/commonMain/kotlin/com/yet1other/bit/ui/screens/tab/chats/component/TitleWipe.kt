@@ -69,7 +69,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
-import com.yet1other.bit.feature.tab.chats.ChatsComponent.WipeCountdown
+import com.yet1other.bit.feature.tab.chats.main.ChatsComponent.WipeCountdown
 import com.yet1other.bit.resources.AppTokens
 import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.common_cancel

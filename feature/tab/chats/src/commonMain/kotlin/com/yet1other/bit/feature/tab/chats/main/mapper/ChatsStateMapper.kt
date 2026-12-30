@@ -1,4 +1,4 @@
-package com.yet1other.bit.feature.tab.chats.mapper
+package com.yet1other.bit.feature.tab.chats.main.mapper
 
 import com.yet1other.bit.domain.chat.model.ChatDraft
 import com.yet1other.bit.domain.chat.model.ChatKind
@@ -11,15 +11,15 @@ import com.yet1other.bit.domain.group.model.GroupSummary
 import com.yet1other.bit.domain.peer.avatarInitial
 import com.yet1other.bit.domain.peer.model.PeerName
 import com.yet1other.bit.domain.saved.SavedSummary
-import com.yet1other.bit.feature.tab.chats.ChatsComponent
-import com.yet1other.bit.feature.tab.chats.ChatsComponent.Bluetooth
-import com.yet1other.bit.feature.tab.chats.ChatsComponent.ChatAction
-import com.yet1other.bit.feature.tab.chats.ChatsComponent.Empty
-import com.yet1other.bit.feature.tab.chats.ChatsComponent.Time
+import com.yet1other.bit.feature.tab.chats.main.ChatsComponent
+import com.yet1other.bit.feature.tab.chats.main.ChatsComponent.Bluetooth
+import com.yet1other.bit.feature.tab.chats.main.ChatsComponent.ChatAction
+import com.yet1other.bit.feature.tab.chats.main.ChatsComponent.Empty
+import com.yet1other.bit.feature.tab.chats.main.ChatsComponent.Time
+import com.yet1other.bit.feature.tab.chats.main.store.ChatsStore
+import com.yet1other.bit.feature.tab.chats.main.store.listedFor
+import com.yet1other.bit.feature.tab.chats.main.store.nearbyIds
 import com.yet1other.bit.feature.tab.chats.sheet.network.NetworkSheetComponent
-import com.yet1other.bit.feature.tab.chats.store.ChatsStore
-import com.yet1other.bit.feature.tab.chats.store.listedFor
-import com.yet1other.bit.feature.tab.chats.store.nearbyIds
 import kotlin.time.Duration
 import kotlin.time.Instant
 import kotlinx.datetime.TimeZone

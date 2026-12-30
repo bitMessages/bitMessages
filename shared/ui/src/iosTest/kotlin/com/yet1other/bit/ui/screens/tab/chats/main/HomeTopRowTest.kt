@@ -1,4 +1,4 @@
-package com.yet1other.bit.ui.screens.tab.chats
+package com.yet1other.bit.ui.screens.tab.chats.main
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Size
@@ -11,9 +11,9 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
-import com.yet1other.bit.feature.tab.chats.ChatsComponent.Bluetooth
-import com.yet1other.bit.feature.tab.chats.ChatsComponent.NetworkChip
-import com.yet1other.bit.feature.tab.chats.PreviewChatsComponent
+import com.yet1other.bit.feature.tab.chats.main.ChatsComponent.Bluetooth
+import com.yet1other.bit.feature.tab.chats.main.ChatsComponent.NetworkChip
+import com.yet1other.bit.feature.tab.chats.main.PreviewChatsComponent
 import com.yet1other.bit.feature.tab.main.search.PreviewSearchComponent
 import com.yet1other.bit.resources.AppTheme
 import com.yet1other.bit.resources.Res

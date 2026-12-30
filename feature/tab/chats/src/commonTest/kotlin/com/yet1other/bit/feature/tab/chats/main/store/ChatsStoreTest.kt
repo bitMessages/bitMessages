@@ -1,4 +1,4 @@
-package com.yet1other.bit.feature.tab.chats.store
+package com.yet1other.bit.feature.tab.chats.main.store
 
 import com.arkivanov.mvikotlin.core.utils.isAssertOnMainThreadEnabled
 import com.arkivanov.mvikotlin.extensions.coroutines.labels
@@ -30,11 +30,11 @@ import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.saved.SavedSummary
 import com.yet1other.bit.domain.storage.NotStoredException
-import com.yet1other.bit.feature.tab.chats.ChatsComponent
 import com.yet1other.bit.feature.tab.chats.TestDrafts
-import com.yet1other.bit.feature.tab.chats.mapper.toModel
-import com.yet1other.bit.feature.tab.chats.mapper.toNetworkSheetModel
-import com.yet1other.bit.feature.tab.chats.mapper.voiceLength
+import com.yet1other.bit.feature.tab.chats.main.ChatsComponent
+import com.yet1other.bit.feature.tab.chats.main.mapper.toModel
+import com.yet1other.bit.feature.tab.chats.main.mapper.toNetworkSheetModel
+import com.yet1other.bit.feature.tab.chats.main.mapper.voiceLength
 import com.yet1other.bit.feature.tab.chats.page.archive.ArchiveComponent
 import com.yet1other.bit.feature.tab.chats.page.archive.mapper.toModel
 import com.yet1other.bit.feature.tab.chats.page.archive.store.ArchiveStore

@@ -1,4 +1,4 @@
-package com.yet1other.bit.ui.screens.tab.chats
+package com.yet1other.bit.ui.screens.tab.chats.main
 
 import androidx.compose.ui.unit.dp
 import kotlin.test.Test
