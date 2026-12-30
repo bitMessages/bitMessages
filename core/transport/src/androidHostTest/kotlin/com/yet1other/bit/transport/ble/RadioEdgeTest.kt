@@ -1,5 +1,6 @@
 package com.yet1other.bit.transport.ble
 
+import dev.bluefalcon.core.BluetoothManagerState
 import com.yet1other.bit.common.state.MonotonicClock
 import com.yet1other.bit.transport.radio.RadioDeviceRef
 import com.yet1other.bit.transport.radio.RadioEvent
@@ -261,6 +262,36 @@ class RadioEdgeTest {
             assertTrue(scripts.matches(priorityRequestLine(priority, null)), "$priority")
             assertTrue(scripts.matches(priorityRequestLine(priority, RuntimeException())), "$priority")
         }
+    }
+
+    // --- Bluetooth on or off -----------------------------------------------------------------------------------
+
+    /** Blue Falcon starts with NotReady on both platforms, and on iOS the true state comes a little later. */
+    @Test
+    fun offIsSaidOnlyWhenItStays() = runTest {
+        suspend fun said(change: suspend (FakeEngine) -> Unit): List<Pair<Long, Boolean>> {
+            val start = currentTime
+            val engine = FakeEngine(backgroundScope, { currentTime }).apply { managerState.value = BluetoothManagerState.NotReady }
+            val radio = BlueFalconRadio(engine, FakeServer(), backgroundScope, engineDiscoversOnConnect = true, clock = { currentTime })
+            val said = ArrayList<Pair<Long, Boolean>>()
+            backgroundScope.launch { radio.events.collect { if (it is RadioEvent.AdapterChanged) said += currentTime - start to it.on } }
+            change(engine)
+            delay(5_000)
+            return said
+        }
+
+        assertEquals(listOf(1_000L to false), said {}, "off at the start is said")
+        assertEquals(listOf(50L to true), said { delay(50); it.managerState.value = BluetoothManagerState.Ready })
+        assertEquals(
+            listOf(1_000L to false, 1_500L to true, 1_600L to false),
+            said {
+                delay(1_500)
+                it.managerState.value = BluetoothManagerState.Ready
+                delay(100)
+                it.managerState.value = BluetoothManagerState.NotReady
+            },
+            "later it is said at once",
+        )
     }
 
     // --- the phone ---------------------------------------------------------------------------------------------

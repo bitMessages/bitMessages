@@ -46,7 +46,7 @@
     <string name="groups_not_possible">Не получилось. Кто-то из выбранных сейчас не может быть в группе.</string>
 
     <!-- The row on Chats -->
-    <string name="groups_row_invitation">%1$s приглашает вас в группу</string>
+    <string name="groups_row_invitation">%1$s приглашает вас в эту группу</string>
     <string name="groups_row_new">Новое</string>
     <string name="groups_empty_hint">Участники видят ваше имя и то, что вы пишете.</string>
     <string name="groups_leave_action">Выйти из группы</string>

@@ -129,7 +129,7 @@ class ChatsStoreTest {
         }
     }
 
-    private val liveArea = MutableStateFlow(LiveArea(inArea = 4))
+    private val liveArea = MutableStateFlow(LiveArea(inArea = 4, bluetoothOn = true))
     private val live = object : LiveAreaRepository {
         override val area: Flow<LiveArea> = liveArea
         override suspend fun chat(): ChatId = if (full) throw NotStoredException(IllegalStateException()) else ChatId(77)
@@ -403,7 +403,7 @@ class ChatsStoreTest {
     fun theLiveAreaRowFollowsTheAreaCount() {
         assertEquals(ChatsComponent.LiveArea(4), model().liveArea)
 
-        liveArea.value = LiveArea(0)
+        liveArea.value = LiveArea(0, bluetoothOn = true)
 
         assertEquals(ChatsComponent.LiveArea(0), model().liveArea, "out of the area the row stays: the history is readable")
     }

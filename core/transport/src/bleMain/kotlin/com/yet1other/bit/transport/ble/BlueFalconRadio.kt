@@ -170,6 +170,11 @@ class BlueFalconRadio(
 
     init {
         scope.launch {
+            // Blue Falcon says NotReady from the start, on iOS also with Bluetooth on: CoreBluetooth answers a little later. So the first "off" waits for that answer.
+            if (engine.managerState.value != BluetoothManagerState.Ready) {
+                serverGone = true
+                withTimeoutOrNull(FIRST_OFF_MS) { engine.managerState.first { it == BluetoothManagerState.Ready } }
+            }
             var last: Boolean? = null
             engine.managerState.collect { state ->
                 val on = state == BluetoothManagerState.Ready
@@ -920,6 +925,9 @@ class BlueFalconRadio(
     private companion object {
         const val TAG = "BleRadio"
         const val EVENT_BUFFER = 1_024
+
+        /** For CoreBluetooth to say its first state; it takes well under a second. */
+        const val FIRST_OFF_MS = 1_000L
         const val CONNECT_TIMEOUT_MS = 10_000L
         const val SETUP_TIMEOUT_MS = 15_000L
         const val MTU_WAIT_MS = 2_000L

@@ -28,9 +28,7 @@
     <string name="action_start">Начать</string>
     <string name="action_show_qr">Показать мой QR-код</string>
     <string name="action_ok">ОК</string>
-    <string name="action_cancel">Отмена</string>
     <string name="action_save">Сохранить</string>
-    <string name="action_edit">Изменить</string>
     <string name="ob_step">Шаг %1$d из 4</string>
     <string name="ob_welcome_title">Общайтесь с людьми рядом</string>
     <string name="ob_welcome_body">Сообщения идут от телефона к телефону по Bluetooth и Wi-Fi. Без интернета, без аккаунта и без номера телефона.</string>
@@ -65,7 +63,6 @@
     <string name="settings_no_recovery">Ваша личность есть только на этом телефоне. Восстановить её нельзя. Если удалить приложение, личность пропадёт.</string>
     <string name="settings_appearance">Оформление</string>
     <string name="settings_about">О приложении</string>
-    <string name="settings_version">Версия %1$s</string>
     <string name="fingerprint_show">Показать весь отпечаток</string>
     <string name="fingerprint_hide">Скрыть отпечаток</string>
     <string name="theme_title">Тема</string>
@@ -77,7 +74,6 @@
     <string name="about_protocol">Версия протокола</string>
     <string name="nickname_error_number_sign">В имени не может быть «#»</string>
     <string name="nickname_error_too_long">Это имя слишком длинное</string>
-    <string name="nickname_title">Имя</string>
     <string name="ob_location_title">Включите геолокацию</string>
     <string name="ob_location_body">На Android 11 и старше Bluetooth не находит телефоны, пока геолокация выключена. Приложение не использует ваше местоположение.</string>
     <string name="action_open_location">Открыть настройки геолокации</string>

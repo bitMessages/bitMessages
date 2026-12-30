@@ -67,6 +67,7 @@ class ChatsPanelComponentTest {
     private val groupPages = mutableListOf<GroupInfoComponent>()
 
     private var keeper = StateKeeperDispatcher()
+    private var archivedOpened = 0
 
     private fun panel(saved: SerializableContainer? = null, startChat: ChatId? = null, invited: Boolean = false): ChatsPanelComponent {
         keeper = StateKeeperDispatcher(saved)
@@ -74,7 +75,11 @@ class ChatsPanelComponentTest {
             chats = { context, onOutput ->
                 chatsOutput = onOutput
                 listBack?.let(context.backHandler::register)
-                PreviewChatsComponent()
+                object : ChatsComponent by PreviewChatsComponent() {
+                    override fun onArchivedClicked() {
+                        archivedOpened++
+                    }
+                }
             },
             chat = { context, id, onOutput ->
                 made += id
@@ -286,6 +291,31 @@ class ChatsPanelComponentTest {
         panel.openChat(ChatId(3))
         assertEquals(ChatId(3), panel.chat())
         assertNull(panel.panels.value.extra)
+    }
+
+    @Test
+    fun theArchiveOpensInTheListWithNothingOverIt() {
+        val panel = panel()
+        panel.openChat(ChatId(5))
+        panel.openProfile(ChatId(5))
+
+        panel.openArchived()
+
+        assertNull(panel.panels.value.details)
+        assertNull(panel.panels.value.extra)
+        assertEquals(1, archivedOpened)
+    }
+
+    @Test
+    fun besideTheListTheChatStaysWhenTheArchiveOpens() {
+        val panel = panel()
+        panel.setMode(ChildPanelsMode.DUAL)
+        panel.openChat(ChatId(5))
+
+        panel.openArchived()
+
+        assertEquals(ChatId(5), panel.chat())
+        assertEquals(1, archivedOpened)
     }
 
     /** The page goes, so the search is not under it. */

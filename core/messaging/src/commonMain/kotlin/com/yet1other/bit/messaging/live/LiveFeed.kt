@@ -3,15 +3,19 @@ package com.yet1other.bit.messaging.live
 import com.yet1other.bit.crypto.Fingerprint
 import com.yet1other.bit.mesh.BroadcastResult
 import com.yet1other.bit.mesh.MeshRouter
+import com.yet1other.bit.mesh.Reachability
 import com.yet1other.bit.mesh.ReceivedBroadcast
 import com.yet1other.bit.mesh.wire.Announce
 import com.yet1other.bit.mesh.wire.LiveMessage
+import com.yet1other.bit.messaging.LiveAround
 import com.yet1other.bit.messaging.LiveSender
 import com.yet1other.bit.messaging.LiveStream
 import com.yet1other.bit.messaging.LiveStreamEvent
 import com.yet1other.bit.transport.LinkId
 import com.yet1other.bit.transport.LinkInfo
 import com.yet1other.bit.transport.PeerId
+import com.yet1other.bit.transport.link.LinkManagerState
+import kotlin.concurrent.Volatile
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -19,15 +23,18 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import kotlin.concurrent.Volatile
 
 /**
  * [LiveStream] over the verified broadcasts of the mesh. Two flows feed it, the broadcasts and the Ready links. Both
@@ -40,7 +47,12 @@ import kotlin.concurrent.Volatile
  * loss, is not shown.
  */
 internal class LiveFeed : LiveStream {
-    private class Run(val mesh: MeshRouter, val dispatcher: CoroutineDispatcher)
+    private class Run(
+        val mesh: MeshRouter,
+        val dispatcher: CoroutineDispatcher,
+        val links: StateFlow<LinkManagerState>,
+        val reachability: StateFlow<Map<PeerId, Reachability>>,
+    )
 
     /** No buffer and no replay: [MutableSharedFlow.emit] waits for the collectors. */
     private val mutableEvents = MutableSharedFlow<LiveStreamEvent>()
@@ -50,7 +62,17 @@ internal class LiveFeed : LiveStream {
     internal val subscriptions: StateFlow<Int> get() = mutableEvents.subscriptionCount
 
     private val turn = Mutex()
-    private val inArea = HashSet<PeerId>()
+    private val inArea = MutableStateFlow(emptySet<PeerId>())
+
+    private val mutableAround = MutableStateFlow(LiveAround())
+    override val around: StateFlow<LiveAround> = mutableAround.asStateFlow()
+
+    /** Peers of [inArea] from before Bluetooth went off, without a link since. Under [turn], as the two below. */
+    private var notBack = emptySet<PeerId>()
+
+    /** No link at all since Bluetooth went off: nobody passes anything on to us. */
+    private var isCutOff = false
+    private var adapterChanges = 0
 
     /** Peers of [inArea] without a Ready link, each with the timer that ends its grace. */
     private val leaving = HashMap<PeerId, Job>()
@@ -74,14 +96,22 @@ internal class LiveFeed : LiveStream {
         dispatcher: CoroutineDispatcher,
         mesh: MeshRouter,
         ready: StateFlow<Map<LinkId, LinkInfo>>,
+        links: StateFlow<LinkManagerState>,
+        reachability: StateFlow<Map<PeerId, Reachability>>,
         process: CoroutineScope = scope,
     ) {
-        run = Run(mesh, dispatcher)
+        run = Run(mesh, dispatcher, links, reachability)
         scope.launch(dispatcher, CoroutineStart.UNDISPATCHED) {
             mesh.broadcasts.collect { change { received(it, ready, scope) } }
         }
         scope.launch(dispatcher, CoroutineStart.UNDISPATCHED) {
             ready.collect { change { links(ready, scope) } }
+        }
+        scope.launch(dispatcher) {
+            links.map { it.adapterChanges to it.neighbors() }.distinctUntilChanged().collect { turn.withLock { look() } }
+        }
+        scope.launch(dispatcher) {
+            reachability.collect { turn.withLock { look() } }
         }
         if (pump?.isActive != true) pump = process.launch(dispatcher) {
             for (signal in wake) {
@@ -101,10 +131,33 @@ internal class LiveFeed : LiveStream {
         run = null
         change {
             leaving.clear() // their timers ended with the scope
-            inArea.forEach { queue.left(it, stopped = true) }
-            inArea.clear()
+            inArea.value.forEach { queue.left(it, stopped = true) }
+            inArea.value = emptySet()
         }
     }
+
+    /** What [around] says now. All of it is read here, in one turn: Bluetooth on beside the peers of before would name people who may be gone. */
+    private fun look() {
+        val run = run
+        if (run == null) {
+            mutableAround.value = LiveAround()
+            return
+        }
+        val links = run.links.value
+        if (links.bluetoothOn != true || links.adapterChanges != adapterChanges) {
+            adapterChanges = links.adapterChanges
+            notBack = inArea.value
+            isCutOff = true
+        }
+        val near = links.neighbors()
+        if (near.isNotEmpty()) isCutOff = false
+        notBack = notBack - near
+        val here = inArea.value - notBack
+        val overOthers = if (isCutOff) 0 else run.reachability.value.count { (peer, how) -> how is Reachability.ViaHops && peer !in here }
+        mutableAround.value = LiveAround(here.size, overOthers, links.bluetoothOn)
+    }
+
+    private fun LinkManagerState.neighbors(): Set<PeerId> = readyLinks.values.mapTo(HashSet()) { it.neighborHint }
 
     override suspend fun broadcast(messageId: ByteArray, text: String, replyTo: ByteArray?): Boolean {
         val message = LiveMessage(messageId, text, replyTo)
@@ -113,7 +166,12 @@ internal class LiveFeed : LiveStream {
     }
 
     private suspend inline fun <T> change(block: () -> T): T {
-        val result = turn.withLock { block().also { textsDropped = queue.dropped } }
+        val result = turn.withLock {
+            block().also {
+                textsDropped = queue.dropped
+                look()
+            }
+        }
         wake.trySend(Unit)
         return result
     }
@@ -126,7 +184,8 @@ internal class LiveFeed : LiveStream {
         }
         val sender = senderOf(broadcast.sender, announce)
         // A live message counts its sender too: the mesh verified it with the announce it keeps for that peer.
-        if (broadcast.sender in near(ready) && inArea.add(broadcast.sender)) {
+        if (broadcast.sender in near(ready) && broadcast.sender !in inArea.value) {
+            inArea.value += broadcast.sender
             queue.came(sender)
         }
         if (broadcast is ReceivedBroadcast.LiveReceived) {
@@ -142,7 +201,7 @@ internal class LiveFeed : LiveStream {
     /** Starts the grace of peers that lost their last Ready link and ends it for those that have one again. */
     private fun links(ready: StateFlow<Map<LinkId, LinkInfo>>, scope: CoroutineScope) {
         val near = near(ready)
-        for (peer in inArea) {
+        for (peer in inArea.value) {
             if (peer in near) {
                 leaving.remove(peer)?.cancel()
             } else if (peer !in leaving) {
@@ -160,7 +219,7 @@ internal class LiveFeed : LiveStream {
         if (leaving[peer] !== timer) return true // cancelled while it waited for its turn
         if (peer in near(ready)) return false
         leaving.remove(peer)
-        inArea.remove(peer)
+        inArea.value -= peer
         queue.left(peer)
         return true
     }

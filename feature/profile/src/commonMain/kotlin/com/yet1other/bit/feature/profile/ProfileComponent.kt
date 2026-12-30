@@ -44,6 +44,9 @@ interface ProfileComponent : BackHandlerOwner {
     /** Only while [Verification.NotVerified]. */
     fun onVerifyClicked()
 
+    /** Your code opens in the other pane: the page Verify, which shows it too, goes here. */
+    fun closeVerify()
+
     /** The Block / Unblock row ([Model.block]): Block asks first, Unblock is at once. */
     fun onBlockClicked()
 
@@ -119,6 +122,9 @@ interface ProfileComponent : BackHandlerOwner {
 
         /** Message: that chat (the panel closes the profile). */
         data class OpenChat(val chat: ChatId) : Output
+
+        /** The page Verify opens here, so your code must not stay in the other pane. */
+        data object OpeningVerify : Output
 
         /** That chat with its search open. */
         data class OpenSearch(val chat: ChatId) : Output

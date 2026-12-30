@@ -71,10 +71,11 @@ internal class DefaultLiveAreaRepository(
     private val scope = CoroutineScope(SupervisorJob() + dispatchers.default)
     private val started = MutableStateFlow(false)
 
-    /** The in-area count from the last [LiveEvent.AreaChanged] recorded: what Send and the screen go by. */
+    /** The in-area count from the last [LiveEvent.AreaChanged] recorded: what Send and the chat go by. */
     private val inAreaNow = MutableStateFlow(0)
 
-    override val area: Flow<LiveArea> = inAreaNow.map(::LiveArea)
+    /** Beside the recording: what is reached now, without what was before Bluetooth went off. */
+    override val area: Flow<LiveArea> = source.area
 
     override suspend fun chat(): ChatId = stored { ChatId(live.ensureChat(wall.nowEpochMs())) }
 

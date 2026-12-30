@@ -1,9 +1,12 @@
 package com.yet1other.bit.feature.tab.main.panel
 
+import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.DefaultComponentContext
+import com.arkivanov.decompose.router.panels.ChildPanelsMode
 import com.arkivanov.decompose.router.panels.Panels
 import com.arkivanov.decompose.router.panels.PanelsNavigation
 import com.arkivanov.decompose.router.panels.childPanels
+import com.arkivanov.essenty.backhandler.BackCallback
 import com.arkivanov.essenty.backhandler.BackDispatcher
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.resume
@@ -16,6 +19,7 @@ import com.yet1other.bit.feature.tab.main.panel.settings.DefaultSettingsPanelCom
 import com.yet1other.bit.feature.tab.main.panel.settings.SettingsPanelComponent
 import com.yet1other.bit.feature.tab.settings.list.PreviewSettingsComponent
 import com.yet1other.bit.feature.tab.settings.list.SettingsComponent
+import com.yet1other.bit.feature.tab.settings.page.OwnPage
 import com.yet1other.bit.feature.tab.settings.page.about.AboutComponent
 import com.yet1other.bit.feature.tab.settings.page.about.PreviewAboutComponent
 import com.yet1other.bit.feature.tab.settings.page.appearance.AppearanceComponent
@@ -31,14 +35,14 @@ import com.yet1other.bit.feature.tab.settings.page.notifications.NotificationsCo
 import com.yet1other.bit.feature.tab.settings.page.notifications.PreviewNotificationsComponent
 import com.yet1other.bit.feature.tab.settings.page.privacy.PreviewPrivacyComponent
 import com.yet1other.bit.feature.tab.settings.page.privacy.PrivacyComponent
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.builtins.serializer
-import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.json.Json
 
 class SettingsPanelComponentTest {
 
@@ -46,6 +50,7 @@ class SettingsPanelComponentTest {
     private var settingsOutput: ((SettingsComponent.Output) -> Unit)? = null
     private var aboutOutput: ((AboutComponent.Output) -> Unit)? = null
     private var licensesBack: (() -> Unit)? = null
+    private var privacyContext: ComponentContext? = null
     private var privacyOutput: ((PrivacyComponent.Output) -> Unit)? = null
     private var notificationsOutput: ((NotificationsComponent.Output) -> Unit)? = null
     private var networkOutput: ((NetworkComponent.Output) -> Unit)? = null
@@ -56,10 +61,28 @@ class SettingsPanelComponentTest {
     private var profileOutput: ((ProfileComponent.Output) -> Unit)? = null
     private val panelOutputs = mutableListOf<SettingsPanelComponent.Output>()
 
+    /** Who was told to close which page. */
+    private val closed = mutableListOf<String>()
+    private val list = object : SettingsComponent by PreviewSettingsComponent() {
+        override fun close(page: OwnPage) {
+            closed += "list $page"
+        }
+    }
+    private val privacy = object : PrivacyComponent by PreviewPrivacyComponent() {
+        override fun close(page: OwnPage) {
+            closed += "privacy $page"
+        }
+    }
+    private val profile = object : ProfileComponent by PreviewProfileComponent() {
+        override fun closeVerify() {
+            closed += "verify"
+        }
+    }
+
     private fun panel(state: StateKeeperDispatcher = StateKeeperDispatcher()): SettingsPanelComponent =
         DefaultSettingsPanelComponentFactory(
-            settings = { _, onOutput -> settingsOutput = onOutput; PreviewSettingsComponent() },
-            privacy = { _, onOutput -> privacyOutput = onOutput; PreviewPrivacyComponent() },
+            settings = { _, onOutput -> settingsOutput = onOutput; list },
+            privacy = { context, onOutput -> privacyContext = context; privacyOutput = onOutput; privacy },
             notifications = { _, onOutput -> notificationsOutput = onOutput; PreviewNotificationsComponent() },
             network = { _, onOutput -> networkOutput = onOutput; PreviewNetworkComponent() },
             chatsAndMedia = { _, onOutput -> chatsAndMediaOutput = onOutput; PreviewChatsAndMediaComponent() },
@@ -67,7 +90,7 @@ class SettingsPanelComponentTest {
             about = { _, onOutput -> aboutOutput = onOutput; PreviewAboutComponent() },
             licenses = { _, onBack -> licensesBack = onBack; PreviewLicensesComponent() },
             backgrounds = { _, onOutput -> backgroundsOutput = onOutput; PreviewChatBackgroundsComponent() },
-            profile = { _, chat, onOutput -> openedProfile = chat; profileOutput = onOutput; PreviewProfileComponent() },
+            profile = { _, chat, onOutput -> openedProfile = chat; profileOutput = onOutput; profile },
         )(DefaultComponentContext(LifecycleRegistry().apply { resume() }, stateKeeper = state, backHandler = back)) { panelOutputs += it }
 
     @Test
@@ -218,6 +241,54 @@ class SettingsPanelComponentTest {
         profileOutput!!(ProfileComponent.Output.Back)
         assertNull(panel.panels.value.extra)
         assertIs<SettingsPanelComponent.Details.Privacy>(panel.panels.value.details?.instance)
+    }
+
+    /** The page Verify of a profile shows your code too. OneCodeOnTwoPanesTest has the real components. */
+    @Test
+    fun aPageAboutYouThatOpensInOnePaneClosesInTheOther() {
+        val panel = panel()
+        panel.setMode(ChildPanelsMode.DUAL)
+        settingsOutput!!(SettingsComponent.Output.Opening(OwnPage.QrCode))
+        assertEquals(emptyList(), closed)
+
+        settingsOutput!!(SettingsComponent.Output.OpenPage(SettingsComponent.Page.Privacy))
+        privacyOutput!!(PrivacyComponent.Output.Opening(OwnPage.EditProfile))
+        settingsOutput!!(SettingsComponent.Output.Opening(OwnPage.EditProfile))
+        assertEquals(listOf("list EditProfile", "privacy EditProfile"), closed)
+
+        closed.clear()
+        privacyOutput!!(PrivacyComponent.Output.OpenProfile(ChatId(7)))
+        profileOutput!!(ProfileComponent.Output.OpeningVerify)
+        assertEquals(listOf("list QrCode"), closed)
+        settingsOutput!!(SettingsComponent.Output.Opening(OwnPage.QrCode))
+        assertEquals(listOf("list QrCode", "privacy QrCode", "verify"), closed)
+    }
+
+    @Test
+    fun backClosesTheProfileBeforeTheListUnderIt() {
+        val panel = panel()
+        settingsOutput!!(SettingsComponent.Output.OpenPage(SettingsComponent.Page.Privacy))
+        var closed = 0
+        privacyContext!!.backHandler.register(BackCallback { closed++ }) // The page Verified people of Privacy.
+        privacyOutput!!(PrivacyComponent.Output.OpenProfile(ChatId(7)))
+
+        assertTrue(back.back())
+        assertNull(panel.panels.value.extra)
+        assertEquals(0, closed)
+
+        assertTrue(back.back())
+        assertEquals(1, closed)
+        assertIs<SettingsPanelComponent.Details.Privacy>(panel.panels.value.details?.instance)
+    }
+
+    @Test
+    fun savedAndArchivedAreScreensOfChats() {
+        panel()
+
+        settingsOutput!!(SettingsComponent.Output.OpenChat(ChatId(7)))
+        settingsOutput!!(SettingsComponent.Output.OpenArchived)
+
+        assertEquals(listOf(SettingsPanelComponent.Output.OpenChat(ChatId(7)), SettingsPanelComponent.Output.OpenArchived), panelOutputs)
     }
 
     @Test

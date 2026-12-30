@@ -4,15 +4,20 @@ import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.feature.verify.PersonToVerify
+import kotlinx.coroutines.flow.Flow
 
 /**
  * Scan the QR code of anybody who is near (ADR-013), when the user has not said who it is: the camera, waiting for the other person with the
- * check code, and how it ended. When both are verified the chat with them opens. A step in the sheet of another component, which owns Back.
+ * check code, and how it ended. When both are verified the chat with them opens, or the result stays with Message on it ([AfterVerified]).
+ * A part of the sheet or the page of another component, which owns Back.
  *
  * Leaving ends the wait. A new process starts at the camera: no old code comes back.
  */
 interface ScanCodeComponent {
     val model: Value<Model>
+
+    /** The chat of [onMessageClicked] could not be opened: the phone could not store it. */
+    val notSaved: Flow<Unit>
 
     fun onBackClicked()
 
@@ -24,6 +29,9 @@ interface ScanCodeComponent {
 
     /** From a [Step.Result] to the camera. */
     fun onTryAgainClicked()
+
+    /** The chat with the person of a [ScanResult.Verified]. */
+    fun onMessageClicked()
 
     data class Model(
         /** Whose code it was; null until that is known. */
@@ -56,7 +64,7 @@ interface ScanCodeComponent {
     }
 
     enum class ScanResult {
-        /** You verified each other, but the chat did not open. */
+        /** You verified each other. */
         Verified,
 
         /** They saw a different code: maybe not their phone. */
@@ -87,11 +95,14 @@ interface ScanCodeComponent {
     sealed interface Output {
         data object Back : Output
 
-        /** You verified each other: the chat with them. */
+        /** The chat with somebody you verified. */
         data class OpenChat(val id: ChatId) : Output
     }
 
+    /** What follows when both are verified. */
+    enum class AfterVerified { OpenChat, ShowResult }
+
     fun interface Factory {
-        operator fun invoke(componentContext: ComponentContext, onOutput: (Output) -> Unit): ScanCodeComponent
+        operator fun invoke(componentContext: ComponentContext, after: AfterVerified, onOutput: (Output) -> Unit): ScanCodeComponent
     }
 }

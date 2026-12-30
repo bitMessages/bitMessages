@@ -249,7 +249,11 @@ class ProfileComponentTest {
 
         profile.onVerifyClicked()
         assertNotNull(profile.verifyPage()).onActionClicked(VerifyComponent.VerifyAction.MessagePeer)
-        assertEquals(listOf<ProfileComponent.Output>(ProfileComponent.Output.OpenChat(ChatId(3))), outputs)
+        assertEquals(listOf(ProfileComponent.Output.OpeningVerify, ProfileComponent.Output.OpenChat(ChatId(3))), outputs)
+        assertNull(profile.verifyPage())
+
+        profile.onVerifyClicked()
+        profile.closeVerify()
         assertNull(profile.verifyPage())
 
         profile.onVerifyClicked()

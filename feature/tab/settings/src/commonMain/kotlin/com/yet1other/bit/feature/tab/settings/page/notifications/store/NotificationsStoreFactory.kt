@@ -5,6 +5,7 @@ import com.arkivanov.mvikotlin.core.store.SimpleBootstrapper
 import com.arkivanov.mvikotlin.core.store.Store
 import com.arkivanov.mvikotlin.core.store.StoreFactory
 import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
+import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.device.NotificationAccess
 import com.yet1other.bit.domain.device.NotificationPermission
 import com.yet1other.bit.domain.settings.NotificationSettingsRepository
@@ -18,6 +19,7 @@ internal class NotificationsStoreFactory(
     private val storeFactory: StoreFactory,
     private val settings: NotificationSettingsRepository,
     private val access: NotificationAccess,
+    private val chats: ChatRepository,
 ) {
     fun create(): NotificationsStore =
         object :
@@ -40,6 +42,7 @@ internal class NotificationsStoreFactory(
                 NotificationsStore.Action.Observe -> {
                     scope.launch { access.permission.collect { dispatch(NotificationsStore.Msg.PermissionRead(it)) } }
                     scope.launch { settings.messages.collect { dispatch(NotificationsStore.Msg.MessagesLoaded(it)) } }
+                    scope.launch { chats.mutedChats().collect { dispatch(NotificationsStore.Msg.MutedLoaded(it.size)) } }
                     scope.launch {
                         settings.textOnLockScreen.collect { dispatch(NotificationsStore.Msg.TextOnLockScreenLoaded(it)) }
                     }
@@ -77,6 +80,7 @@ internal class NotificationsStoreFactory(
                 is NotificationsStore.Msg.PermissionRead -> copy(permission = msg.permission)
                 is NotificationsStore.Msg.MessagesLoaded -> copy(messages = msg.on)
                 is NotificationsStore.Msg.TextOnLockScreenLoaded -> copy(textOnLockScreen = msg.on)
+                is NotificationsStore.Msg.MutedLoaded -> copy(muted = msg.count)
             }
     }
 }

@@ -17,8 +17,6 @@
     <!-- The list went off the screen while the countdown ran: a dark screen, another app, another tab. -->
     <string name="home_wipe_stopped_left">Stopped when you left this screen. Nothing erased</string>
 
-    <string name="home_search">Search chats</string>
-
     <!-- The network chip's spoken state; the click hint is common_network_details. -->
     <plurals name="home_chip_in_area">
         <item quantity="one">%1$d peer in this area. Bluetooth mesh on.</item>

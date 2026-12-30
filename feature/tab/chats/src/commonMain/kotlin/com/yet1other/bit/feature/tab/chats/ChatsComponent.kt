@@ -212,7 +212,7 @@ interface ChatsComponent : BackHandlerOwner {
             val file: String? = null,
         ) : Preview
 
-        /** "Sam #7C41 invites you to a group": the group's name is its creator's words, so who asks is said with their code. */
+        /** "Sam #7C41 invites you to this group": the group's name is its creator's words, so who asks is said with their code. */
         data class Invitation(val by: PeerName) : Preview
 
         /** "Sam reacted 👍 to “Bring the power bank”": stays until the next message (pass 4). */
