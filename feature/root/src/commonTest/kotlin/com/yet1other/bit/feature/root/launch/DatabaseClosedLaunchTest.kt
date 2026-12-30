@@ -269,8 +269,14 @@ class DatabaseClosedLaunchTest {
 
         answer = { delay(20_000); damaged }
         screen.onTryAgainClicked()
+        assertTrue(screen.model.value.trying, "seen at once")
         advanceTimeBy(19_000)
+        screen.onTryAgainClicked()
+        assertEquals(1, tries, "one at a time")
         assertTrue(screen.model.value.trying)
+        screen.onEraseClicked()
+        assertIs<Child.Erase>(launch.shown, "nobody has to wait for the check to erase")
+        wipeOutput(WipeComponent.Output.Close)
         advanceTimeBy(2_000)
         assertSame(screen, launch.closed)
         assertFalse(screen.model.value.trying)

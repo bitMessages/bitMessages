@@ -3,8 +3,11 @@ package com.yet1other.bit.ui.screens.root.launch
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -86,12 +89,19 @@ fun DatabaseClosedContent(component: DatabaseClosedComponent, modifier: Modifier
                 enabled = !model.trying,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             ) {
+                if (model.trying) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.padding(end = 8.dp).size(18.dp),
+                        color = LocalContentColor.current,
+                        strokeWidth = 2.dp,
+                    )
+                }
                 Text(stringResource(if (model.trying) Res.string.database_trying else Res.string.database_try_again), textAlign = TextAlign.Center)
             }
             if (model.canErase) {
                 TextButton(
                     onClick = component::onEraseClicked,
-                    enabled = !model.trying,
+                    enabled = model.eraseEnabled,
                     colors = ButtonDefaults.textButtonColors(contentColor = colors.error),
                 ) {
                     Text(stringResource(Res.string.database_erase), textAlign = TextAlign.Center)
@@ -165,6 +175,10 @@ private fun DamagedPreview() = ClosedPreview(Why.Damaged)
 @Preview
 @Composable
 private fun DamagedDarkPreview() = ClosedPreview(Why.Damaged, dark = true)
+
+@Preview
+@Composable
+private fun DamagedTryingPreview() = ClosedPreview(Why.Damaged, trying = true)
 
 @Preview(widthDp = 320, heightDp = 568, fontScale = 2f)
 @Composable

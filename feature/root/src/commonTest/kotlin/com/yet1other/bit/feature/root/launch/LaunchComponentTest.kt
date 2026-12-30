@@ -23,6 +23,8 @@ import com.yet1other.bit.feature.root.launch.LaunchComponent.Start
 import com.yet1other.bit.feature.root.link.AppLink
 import com.yet1other.bit.feature.wipe.PreviewWipeComponent
 import com.yet1other.bit.feature.wipe.WipeComponent
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -30,10 +32,16 @@ import kotlin.test.assertNotSame
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class LaunchComponentTest {
 
     private val lifecycle = LifecycleRegistry().apply { resume() }
@@ -47,6 +55,13 @@ class LaunchComponentTest {
         wipeOutput = onOutput
         PreviewWipeComponent()
     }
+
+    /** The screen of a closed database has a scope of its own. */
+    @BeforeTest
+    fun setMain() = Dispatchers.setMain(StandardTestDispatcher())
+
+    @AfterTest
+    fun resetMain() = Dispatchers.resetMain()
 
     private val newer = Start.DatabaseNewer(wipeFactory)
 

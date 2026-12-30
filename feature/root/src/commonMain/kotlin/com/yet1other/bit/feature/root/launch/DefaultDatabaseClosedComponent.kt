@@ -35,7 +35,7 @@ internal class DefaultDatabaseClosedComponent(
     }
 
     override fun onEraseClicked() {
-        if (mutableModel.value.canErase && !mutableModel.value.trying) onErase()
+        if (mutableModel.value.eraseEnabled) onErase()
     }
 
     private fun ask() {

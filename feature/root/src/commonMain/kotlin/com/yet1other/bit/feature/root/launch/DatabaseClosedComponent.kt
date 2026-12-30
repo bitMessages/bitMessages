@@ -12,7 +12,7 @@ interface DatabaseClosedComponent {
     /** One try at a time: a second tap while one runs changes nothing. */
     fun onTryAgainClicked()
 
-    /** Opens the emergency wipe with its hold. Ignored where nothing is lost ([Model.canErase]) and while a try runs. */
+    /** Opens the emergency wipe with its hold. Ignored where nothing is lost ([Model.canErase]) and, but for a damaged database, while a try runs ([Model.eraseEnabled]). */
     fun onEraseClicked()
 
     data class Model(
@@ -22,6 +22,9 @@ interface DatabaseClosedComponent {
     ) {
         /** Never while the phone only does not give the data now: it is fine. */
         val canErase: Boolean get() = !why.passes
+
+        /** Reading a large file twice takes half a minute, and nobody has to wait for it: the hold ends it. The other tries are over in seconds. */
+        val eraseEnabled: Boolean get() = canErase && (!trying || why == Why.Damaged)
     }
 
     /** [passes]: nothing is lost, and the app also asks by itself when it comes to the front. */
