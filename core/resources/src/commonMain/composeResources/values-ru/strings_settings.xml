@@ -31,7 +31,7 @@
     <string name="settings_read_receipts">Отчёты о прочтении</string>
     <string name="settings_read_receipts_summary">Если выключить, вы тоже не увидите, когда прочитали ваши</string>
     <string name="settings_typing_indicator">Индикатор набора</string>
-    <string name="settings_typing_indicator_summary">Если выключить, вы тоже не увидите, когда вам пишут</string>
+    <string name="settings_typing_indicator_summary">Если выключить, вы тоже не увидите, когда собеседник печатает</string>
     <string name="settings_blocked">Заблокированные</string>
     <string name="settings_verified_header">Проверенные</string>
     <string name="settings_verified_since">Проверен(а) %1$s</string>
@@ -138,13 +138,13 @@
     <string name="profile_edit_title">Изменить профиль</string>
     <string name="profile_edit_avatar">Сменить аватар</string>
     <string name="profile_edit_name">Имя</string>
-    <string name="profile_edit_name_help">Его видят все рядом</string>
+    <string name="profile_edit_name_help">Его видят все в Bluetooth-сети</string>
     <string name="profile_edit_name_longest">Длиннее имя быть не может</string>
     <string name="profile_edit_name_old">Пока остаётся старое имя. Попробуйте ещё раз.</string>
     <string name="profile_edit_avatar_old">Пока остаётся старый аватар. Попробуйте ещё раз.</string>
     <string name="profile_edit_identity">Ваш ключ</string>
     <!-- 1: the name in the field. Under the code "#3F2A". -->
-    <string name="profile_edit_code">Отличает вас от других с именем %1$s. Код берётся из вашего ключа и не меняется.</string>
+    <string name="profile_edit_code">Помогает отличить вас от других с именем %1$s. Код берётся из вашего ключа.</string>
     <string name="profile_edit_fingerprint">Отпечаток ключа</string>
     <string name="profile_edit_qr">По нему друзья проверяют вас</string>
     <string name="profile_edit_discard_title">Не сохранять изменения?</string>
@@ -201,16 +201,16 @@
     <string name="settings_people">Люди</string>
     <string name="settings_others_see">Что видят другие</string>
     <string name="settings_name_avatar">Имя и аватар</string>
-    <string name="settings_name_avatar_summary">Их видят все, кто рядом</string>
+    <string name="settings_name_avatar_summary">Их видят все в Bluetooth-сети</string>
     <string name="settings_encryption">Шифрование</string>
     <string name="settings_encryption_chats">Личные чаты и группы</string>
     <string name="settings_encryption_chats_summary">Сквозное шифрование. Прочитать могут только участники чата</string>
-    <string name="settings_encryption_live">Не шифруется. Прочитать может любой, кто рядом</string>
+    <string name="settings_encryption_live">Не шифруется. Прочитать может любой в Bluetooth-сети</string>
     <string name="settings_verify">Проверить человека</string>
     <string name="settings_verify_summary">Отсканируйте код на его телефоне</string>
 
     <!-- Network -->
-    <string name="settings_net_off_text">Приложение не может находить людей и отправлять сообщения. Они ждут в Исходящих.</string>
+    <string name="settings_net_off_text">Приложение не может находить людей и отправлять сообщения. Они ждут в Исходящих до 72 часов.</string>
     <string name="settings_net_allow">Разрешить</string>
     <string name="settings_net_turn_on">Включить</string>
     <string name="settings_net_now">Сейчас</string>
@@ -224,5 +224,5 @@
     </plurals>
     <string name="settings_net_bluetooth">Bluetooth</string>
     <string name="settings_background_on">Ещё и передаёт сообщения других</string>
-    <string name="settings_background_off">Сообщения приходят, только пока приложение открыто</string>
+    <string name="settings_background_off">Пока приложение закрыто, сообщения не приходят, не уходят и не передаются дальше</string>
 </resources>
