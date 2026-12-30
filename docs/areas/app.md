@@ -234,6 +234,7 @@
 - 2026-12-30: Nothing on the disk says "damaged". After process death the app opens and the first query that meets the page brings the screen back.
 - 2026-12-30: Whatever the platform starts over a graph must end in `AppLauncher.onOpened(closed)`: notifications, their actions, the mesh notification.
 - 2026-12-30: The emergency shortcut opens C11 over every `Start.Closed`, also over "Update the app". The slot of the root is left alone when the root is gone.
+- 2026-12-30: "Try again" on the screen of a damaged database reads the file up to twice (25 s for 500 MB), so there "Erase and start over" stays usable meanwhile (`Model.eraseEnabled`); a hold ends the check.
 
 ## Open items
 - 2026-12-26: Open: an app that is left before its first frame gets no service (Android refuses), and the mesh still starts and is frozen with its radio on. With work in the background off, core:data could help: in the 30 s after a leave the wish is Keep, not Run.
