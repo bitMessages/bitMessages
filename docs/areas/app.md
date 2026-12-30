@@ -220,6 +220,8 @@
 - 2026-12-30: A preview or a test hook that draws a settings page in dark needs a `Surface` around it: the pages take their text colour from outside, and without one it is black.
 - 2026-12-30: `runCurrent()` runs until its queue is empty, so an answer from `Dispatchers.IO` can still slip in while it runs. A test that needs "not answered yet" holds the call with a `CompletableDeferred` and releases it right before a blocking call, with no suspension in between.
 - 2026-12-30 (ADR-058): What a platform has to read for its notifications (the name of the Android channel) goes in `MessageNotificationPresenter.prepare()`, so `show()` suspends nowhere and blocks nothing. A part of an action broadcast that has to tell the user something goes through `ActionBroadcast.telling`.
+- 2026-12-30: Settings differs from its boards where the app has less than they draw. Notifications has one switch for private chats and groups and none for reactions, since one setting is stored. Network says "No access to Bluetooth" or "Location is off" and never "Bluetooth is off": `BluetoothAccess` does not know the switch of the adapter. It has no switch for the mesh and no battery mode.
+- 2026-12-30: `AppLanguage.isChoosable` is read each time Settings is resumed: on an iPhone it depends on the preferred languages of the phone, which the user can change meanwhile.
 
 ## Open items
 - 2026-12-26: Open: an app that is left before its first frame gets no service (Android refuses), and the mesh still starts and is frozen with its radio on. With work in the background off, core:data could help: in the 30 s after a leave the wish is Keep, not Run.
