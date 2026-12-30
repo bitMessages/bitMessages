@@ -235,8 +235,8 @@ private fun PageTitle(title: String, titleStart: Dp, titleEnd: Dp = 16.dp, botto
         modifier = Modifier
             .fillMaxWidth()
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
-            .heightIn(min = TopLineHeight)
-            .padding(start = titleStart, end = titleEnd, bottom = bottomGap),
+            .padding(start = titleStart, end = titleEnd, bottom = bottomGap)
+            .heightIn(min = TopLineHeight),
         contentAlignment = Alignment.CenterStart,
     ) {
         Text(
