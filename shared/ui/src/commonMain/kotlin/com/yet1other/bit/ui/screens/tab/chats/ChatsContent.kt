@@ -125,6 +125,7 @@ import com.yet1other.bit.resources.home_live_area
 import com.yet1other.bit.resources.home_live_area_bluetooth_off
 import com.yet1other.bit.resources.home_live_area_label
 import com.yet1other.bit.resources.home_live_area_label_state
+import com.yet1other.bit.resources.home_live_area_label_unknown
 import com.yet1other.bit.resources.home_live_area_location_off
 import com.yet1other.bit.resources.home_live_area_nobody
 import com.yet1other.bit.resources.home_live_area_not_allowed
@@ -155,6 +156,7 @@ import com.yet1other.bit.resources.ic_public
 import com.yet1other.bit.resources.ic_push_pin
 import com.yet1other.bit.resources.ic_radar
 import com.yet1other.bit.resources.ic_search
+import com.yet1other.bit.resources.live_public
 import com.yet1other.bit.resources.tab_chats
 import com.yet1other.bit.ui.common.AppPageSlot
 import com.yet1other.bit.ui.common.AppSearchBarDefaults
@@ -714,16 +716,23 @@ private fun LiveAreaRow(live: ChatsComponent.LiveArea, bluetooth: Bluetooth, onC
     val colors = MaterialTheme.colorScheme
     val title = stringResource(Res.string.home_live_area)
     val toJoin = when (bluetooth) {
-        Bluetooth.On -> if (live.inArea == 0) Res.string.home_live_area_nobody else null
+        Bluetooth.On -> when (live.inArea) {
+            null -> Res.string.live_public
+            0 -> Res.string.home_live_area_nobody
+            else -> null
+        }
         Bluetooth.Off -> Res.string.home_live_area_bluetooth_off
         Bluetooth.NotAllowed -> Res.string.home_live_area_not_allowed
         Bluetooth.LocationOff -> Res.string.home_live_area_location_off
     }?.let { stringResource(it) }
-    val sub = toJoin ?: pluralStringResource(Res.plurals.home_live_area_sub, live.inArea, live.inArea)
-    val label = if (toJoin != null) {
+    val inArea = live.inArea ?: 0
+    val sub = toJoin ?: pluralStringResource(Res.plurals.home_live_area_sub, inArea, inArea)
+    val label = if (live.inArea == null && bluetooth == Bluetooth.On) {
+        stringResource(Res.string.home_live_area_label_unknown)
+    } else if (toJoin != null) {
         stringResource(Res.string.home_live_area_label_state, toJoin)
     } else {
-        pluralStringResource(Res.plurals.home_live_area_label, live.inArea, live.inArea)
+        pluralStringResource(Res.plurals.home_live_area_label, inArea, inArea)
     }
     Row(
         modifier = Modifier

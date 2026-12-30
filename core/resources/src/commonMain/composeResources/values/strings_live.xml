@@ -7,6 +7,8 @@
         <item quantity="other">%1$d in this area · Public</item>
     </plurals>
     <string name="live_out_of_range">Out of range</string>
+    <!-- Instead of the number while it is not known; also on the row of the list. -->
+    <string name="live_public">Public chat</string>
     <plurals name="live_in_area_description">
         <item quantity="one">%1$d in this area, public</item>
         <item quantity="other">%1$d in this area, public</item>

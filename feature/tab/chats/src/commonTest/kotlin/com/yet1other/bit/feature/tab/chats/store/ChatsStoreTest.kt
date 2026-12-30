@@ -408,6 +408,7 @@ class ChatsStoreTest {
     fun whileTheSwitchIsNotKnownNothingIsOffAndNobodyIsNotSaid() {
         liveArea.value = LiveArea(0, bluetoothOn = null)
         assertEquals(ChatsComponent.NetworkChip(ChatsComponent.Bluetooth.On, inArea = null), model().network)
+        assertEquals(ChatsComponent.LiveArea(null), model().liveArea)
 
         liveArea.value = LiveArea(0, bluetoothOn = true)
         assertEquals(ChatsComponent.NetworkChip(ChatsComponent.Bluetooth.On, inArea = 0), model().network)

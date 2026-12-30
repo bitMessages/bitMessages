@@ -48,7 +48,7 @@ internal fun ChatsStore.State.toModel(zone: TimeZone, now: Instant): ChatsCompon
     return ChatsComponent.Model(
         query = query,
         network = ChatsComponent.NetworkChip(bluetooth = bluetooth(), inArea = inArea()),
-        liveArea = area?.let { ChatsComponent.LiveArea(it.inArea) },
+        liveArea = area?.let { live -> ChatsComponent.LiveArea(live.inArea.takeIf { it > 0 || live.bluetoothOn == true }) },
         rows = top.sortedByDescending { (at, _) -> at }.map { (_, row) -> row } + others.map { it.toRow(zone, now, typing = it.id in typing, draft = shown[it.id]) },
         archived = archivedCount,
         archivedUnread = if (archivedCount == null) 0 else chats.filter { it.archived }.sumOf { it.unread },

@@ -9,6 +9,8 @@
         <item quantity="other">%1$d в этой зоне · Общий</item>
     </plurals>
     <string name="live_out_of_range">Вне зоны</string>
+    <!-- Instead of the number while it is not known; also on the row of the list. -->
+    <string name="live_public">Общий чат</string>
     <plurals name="live_in_area_description">
         <item quantity="one">%1$d в этой зоне, общий чат</item>
         <item quantity="few">%1$d в этой зоне, общий чат</item>

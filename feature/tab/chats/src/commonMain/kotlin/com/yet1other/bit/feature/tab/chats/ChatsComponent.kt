@@ -136,8 +136,8 @@ interface ChatsComponent : BackHandlerOwner {
      */
     enum class Bluetooth { On, Off, NotAllowed, LocationOff }
 
-    /** "Live area · 12 in this area · Public". */
-    data class LiveArea(val inArea: Int)
+    /** "Live area · 12 in this area · Public". [inArea]: null while it is not known. */
+    data class LiveArea(val inArea: Int?)
 
     data class Row(
         val id: ChatId,
