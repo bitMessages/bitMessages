@@ -80,6 +80,7 @@ stateDiagram-v2
   Responding --> Failed: timeout 20 s / bad message
   Established --> Established: transport message (explicit nonce, replay window 1024)
   Established --> Rekeying: 24 h (on the next send or receive, within 5 min) or 2^20 messages
+  Established --> Rekeying: our last handshake was never confirmed: on a link by a timer, over hops with the next packet, pauses 5, 15, 60 s
   Rekeying --> Established: new handshake done (old keys kept 60 s for in-flight packets)
   Established --> None: peer restarted (msg 1 from the same static key) / app restart / wipe
   Failed --> None: backoff 5, 15, 60 s
