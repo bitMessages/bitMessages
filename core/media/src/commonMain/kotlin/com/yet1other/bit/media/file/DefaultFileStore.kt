@@ -168,22 +168,25 @@ class DefaultFileStore(
             (0 until blocksOf(file.size)).all { index -> block(file, source, index)?.also(take) != null }
     } ?: false
 
-    override suspend fun delete(names: Collection<String>) {
-        if (names.isEmpty()) return
-        onDisk("delete files") {
-            deleteEach(names)
+    override suspend fun delete(names: Collection<String>): Set<String> {
+        if (names.isEmpty()) return emptySet()
+        return onDisk("delete files") {
+            val gone = deleteEach(names)
             // One that stays goes with all the others soon.
             for (folder in names.flatMap { copies.remove(it).orEmpty() }) runCatching { disk.delete(folder) }
-        }
+            gone
+        }.orEmpty()
     }
 
     override suspend fun keepOnly(names: Set<String>) {
         onDisk("delete files without a row") { deleteEach(disk.list(disk.files).filter { it !in names && it !in made }) }
     }
 
-    private fun deleteEach(names: Collection<String>) {
-        val left = names.count { name -> name.any { it !in NAME_CHARS } || runCatching { disk.delete(pathOf(name)) }.isFailure }
-        if (left > 0) Log.w(TAG, "$left files not deleted")
+    /** Those that are gone now. */
+    private fun deleteEach(names: Collection<String>): Set<String> {
+        val gone = names.filterTo(mutableSetOf()) { name -> name.all { it in NAME_CHARS } && runCatching { disk.delete(pathOf(name)) }.isSuccess }
+        if (gone.size < names.size) Log.w(TAG, "${names.size - gone.size} files not deleted")
+        return gone
     }
 
     override suspend fun follow(visible: Flow<Boolean>) {

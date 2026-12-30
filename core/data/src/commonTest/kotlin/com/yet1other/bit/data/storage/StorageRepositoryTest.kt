@@ -74,11 +74,14 @@ class StorageRepositoryTest {
     private val onDisk = mutableSetOf<String>()
     private var killedBeforeDelete = false
     private var killedAfterDelete = false
+    private var stuck: String? = null
     private val store: FileStore = object : FileStore by NoFiles {
-        override suspend fun delete(names: Collection<String>) {
+        override suspend fun delete(names: Collection<String>): Set<String> {
             if (killedBeforeDelete) throw CancellationException("killed")
-            onDisk -= names.toSet()
+            val gone = names.toSet() - setOfNotNull(stuck)
+            onDisk -= gone
             if (killedAfterDelete) throw CancellationException("killed")
+            return gone
         }
     }
     private val relayed = MutableStateFlow(0L)

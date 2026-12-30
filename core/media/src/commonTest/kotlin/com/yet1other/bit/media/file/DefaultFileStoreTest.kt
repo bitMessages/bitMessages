@@ -248,6 +248,23 @@ class DefaultFileStoreTest {
     }
 
     @Test
+    fun aDeleteSaysWhichFilesAreGone() = runTest {
+        var stuck = ""
+        val disk = object : FileDisk by disk {
+            override fun delete(path: String) = if (path.endsWith(stuck)) error("stuck") else disk.delete(path)
+        }
+        val store = DefaultFileStore(disk, RandomBytes(random::nextBytes), WallClock { now }, StandardTestDispatcher(testScheduler))
+        val (a, b, c) = List(3) { store.kept(1).file.name }
+        stuck = b
+        assertEquals(setOf(a, c), store.delete(listOf(a, b, c)))
+        assertEquals(listOf(b), disk.list(disk.files))
+        stuck = "nothing"
+        assertEquals(setOf(a, b), store.delete(listOf(a, b)), "also one that was gone before")
+        store.wipe()
+        assertEquals(emptySet(), store.delete(listOf(c)))
+    }
+
+    @Test
     fun afterAWipeNothingIsLeftAndNothingComesBack() = runTest {
         val store = store()
         val file = store.kept(BLOCK).file

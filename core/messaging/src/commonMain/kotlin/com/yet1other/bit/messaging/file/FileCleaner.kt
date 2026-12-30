@@ -15,22 +15,22 @@ internal class FileCleaner(private val rows: FileDao, private val store: FileSto
     suspend fun run() {
         store.keepOnly(databaseCallUntilDone("read the names of the stored files") { rows.storedNames() })
         rows.left().readAgain("read the files to delete").collect { names ->
-            store.deleteLeft(names) { databaseCallUntilDone("forget the deleted files") { rows.forgetLeft(names) } }
+            store.deleteLeft(names) { gone -> databaseCallUntilDone("forget the deleted files") { rows.forgetLeft(gone) } }
         }
     }
 }
 
 /**
- * One turn of [FileCleaner], for a clear while the mesh is off (ADR-063 §3). Both may do it at once: a name is never used again, and what is gone
+ * One turn of [FileCleaner], for a clear or a sweep while the mesh is off (ADR-063 §3). Both may do it at once: a name is never used again, and what is gone
  * is deleted once more for nothing.
  */
 suspend fun FileStore.deleteLeft(rows: FileDao) {
     val names = rows.left().first()
-    deleteLeft(names) { rows.forgetLeft(names) }
+    deleteLeft(names) { rows.forgetLeft(it) }
 }
 
-private suspend inline fun FileStore.deleteLeft(names: List<String>, forget: () -> Unit) {
-    if (names.isEmpty()) return
-    delete(names)
-    forget()
+/** One that the disk does not delete stays on the list, for the next turn: only the list still knows it. */
+private suspend inline fun FileStore.deleteLeft(names: List<String>, forget: (List<String>) -> Unit) {
+    val gone = if (names.isEmpty()) emptySet() else delete(names)
+    if (gone.isNotEmpty()) forget(gone.toList())
 }
