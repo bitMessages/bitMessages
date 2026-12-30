@@ -307,10 +307,10 @@
     <ID>TooGenericExceptionCaught:DatabaseFailure.kt:e: Exception</ID>
     <ID>TooGenericExceptionCaught:DatabaseGate.kt:DatabaseGate$e: Exception</ID>
     <ID>TooGenericExceptionCaught:DatabaseHealth.kt:DatabaseHealth$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:DefaultErasableSecretStore.kt:DefaultErasableSecretStore$e: Exception</ID>
     <ID>TooGenericExceptionCaught:DefaultFileStore.kt:DefaultFileStore$e: Exception</ID>
     <ID>TooGenericExceptionCaught:DefaultPhotoEncoder.kt:DefaultPhotoEncoder$e: Throwable</ID>
     <ID>TooGenericExceptionCaught:DefaultSavedMessagesRepository.kt:DefaultSavedMessagesRepository$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:ErasableSecretStore.kt:DefaultErasableSecretStore$e: Exception</ID>
     <ID>TooGenericExceptionCaught:ErasableSecretStore.kt:e: Exception</ID>
     <ID>TooGenericExceptionCaught:FileOffers.kt:FileOffers$e: Exception</ID>
     <ID>TooGenericExceptionCaught:FileWipeMarker.android.kt:FileWipeMarker$e: Exception</ID>
