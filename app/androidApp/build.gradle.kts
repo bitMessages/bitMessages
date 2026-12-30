@@ -38,6 +38,7 @@ dependencies {
     debugImplementation(projects.core.debugtools)
     if (minifiedCheck) releaseImplementation(projects.core.crypto)
     if (minifiedCheck) releaseImplementation(projects.core.database)
+    if (minifiedCheck) releaseImplementation(projects.core.vault)
 }
 
 android {
