@@ -3,8 +3,11 @@ package com.yet1other.bit.domain.live
 import com.yet1other.bit.domain.chat.ChatId
 import kotlinx.coroutines.flow.Flow
 
-/** [inArea]: other phones in the area now (M3 phase 1: direct links only). 0 = out of the area. */
-data class LiveArea(val inArea: Int)
+/**
+ * [inArea]: other phones in the area now, those with a direct link. 0 = out of the area. [overOthers]: phones that can
+ * be reached now only through other phones; none of them is also in [inArea].
+ */
+data class LiveArea(val inArea: Int, val overOthers: Int = 0)
 
 /**
  * The Live area beside its chat, as [com.yet1other.bit.domain.saved.SavedMessagesRepository] for Saved messages. Its lines

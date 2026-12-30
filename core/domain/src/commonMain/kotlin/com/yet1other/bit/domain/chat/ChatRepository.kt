@@ -7,10 +7,14 @@ import com.yet1other.bit.domain.photo.Photo
 import com.yet1other.bit.domain.photo.PhotoLimits
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 
 interface ChatRepository {
     /** Home rows, most recent activity first; emits again after every change. */
     fun chats(): Flow<List<ChatSummary>>
+
+    /** Every muted chat, in the order of [chats], also one without a message, which [chats] leaves out. */
+    fun mutedChats(): Flow<List<ChatSummary>> = chats().map { all -> all.filter { it.muted } }
 
     fun chat(id: ChatId): Flow<ChatHeader?>
 
