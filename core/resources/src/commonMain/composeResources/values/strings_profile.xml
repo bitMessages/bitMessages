@@ -33,7 +33,6 @@
     <string name="profile_verify_title">Verify %1$s</string>
     <string name="profile_verify_my_code_title">My QR code</string>
     <string name="profile_verify_compare_title">Compare safety number</string>
-    <string name="profile_verify_method">Scan or show code</string>
     <string name="profile_verify_scan_code">Scan code</string>
     <string name="profile_verify_my_code">My code</string>
 

@@ -15,7 +15,6 @@
     <string name="home_wipe_stopped">Ничего не стёрто</string>
     <!-- The list went off the screen while the countdown ran: a dark screen, another app, another tab. -->
     <string name="home_wipe_stopped_left">Остановлено, когда вы ушли с этого экрана. Ничего не стёрто</string>
-    <string name="home_search">Поиск по чатам</string>
 
     <plurals name="home_chip_in_area">
         <item quantity="one">%1$d собеседник в этой зоне. Bluetooth-сеть включена.</item>

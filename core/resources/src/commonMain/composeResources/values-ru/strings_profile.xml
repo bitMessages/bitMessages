@@ -30,7 +30,6 @@
     <string name="profile_verify_title">Проверка: %1$s</string>
     <string name="profile_verify_my_code_title">Мой QR-код</string>
     <string name="profile_verify_compare_title">Сравнить номер безопасности</string>
-    <string name="profile_verify_method">Сканировать или показать код</string>
     <string name="profile_verify_scan_code">Сканировать</string>
     <string name="profile_verify_my_code">Мой код</string>
 
