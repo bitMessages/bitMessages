@@ -18,6 +18,7 @@ import com.yet1other.bit.feature.verify.scan.store.ScanCodeStore.Msg
 import com.yet1other.bit.feature.verify.scan.store.ScanCodeStore.State
 import com.yet1other.bit.feature.verify.scan.store.ScanCodeStore.Step
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 @Inject
@@ -35,6 +36,7 @@ internal class ScanCodeStoreFactory(
         ) {}
 
     private inner class ExecutorImpl(private val after: AfterVerified) : CoroutineExecutor<Intent, Nothing, State, Msg, Label>() {
+        private var opening: Job? = null
 
         override fun executeIntent(intent: Intent) {
             when (intent) {
@@ -71,8 +73,10 @@ internal class ScanCodeStoreFactory(
         }
 
         private fun message() {
+            // The result stays on screen meanwhile: a second tap must not open the chat again.
+            if (opening?.isActive == true) return
             val peer = state().peer?.takeIf { state().step == Step.Result(ScanResult.Verified) } ?: return
-            scope.launch { publish(chatWith(peer)?.let(Label::OpenChat) ?: Label.NotSaved) }
+            opening = scope.launch { publish(chatWith(peer)?.let(Label::OpenChat) ?: Label.NotSaved) }
         }
 
         private suspend fun chatWith(peer: Peer): ChatId? {
