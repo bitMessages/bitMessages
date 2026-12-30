@@ -40,7 +40,7 @@ class StoredGroupKeys(val tagKey: ByteArray, val headKey: ByteArray, val own: Ow
  * function returns when the store has it. What the store refuses is thrown, as in [SecretStore].
  */
 interface GroupKeyStore {
-    /** Erases every epoch but [ids], those that the tables have. An index that is damaged is written anew from them, so that a wipe finds their entries. */
+    /** Erases every epoch but [ids], those that the tables have. An index that is damaged is written anew from them. */
     suspend fun keepOnly(ids: Set<GroupEpochId>)
 
     /** Null when there is none, or it is not whole: a crash between its two entries, or damage, also when the key store cannot open it. Only a lock is thrown: after it the entry is there. */
@@ -56,7 +56,7 @@ interface GroupKeyStore {
 }
 
 /**
- * A wipe erases the identity first ([eraseKeys]). A write that was on its way then must leave nothing behind it: each looks for the identity before it and after it, and takes back what it
+ * A wipe erases the whole store ([ErasableSecretStore.erase]), the identity with it. A write that was on its way then must leave nothing behind it: each looks for the identity before it and after it, and takes back what it
  * wrote when that is gone. From then on this store writes nothing, also when there is a new identity: it ends with a [CancellationException], as the sealed database does.
  */
 class DefaultGroupKeyStore(private val store: SecretStore) : GroupKeyStore {
@@ -106,7 +106,7 @@ class DefaultGroupKeyStore(private val store: SecretStore) : GroupKeyStore {
     }
 
     override suspend fun create(id: GroupEpochId, keys: StoredGroupKeys) = lock.withLock {
-        // The index first: an entry it does not name would outlive the group and the wipe.
+        // The index first: an entry it does not name would outlive the group.
         writing(listOf(id)) {
             val index = store.index()
             if (id !in index) store.put(INDEX, (index + id).encoded())
@@ -200,26 +200,4 @@ private fun parseIndex(entry: String?): Set<GroupEpochId> = entry.orEmpty().spli
 private suspend fun SecretStore.deleteKeys(id: GroupEpochId) {
     delete(id.own())
     delete(id.rest())
-}
-
-/**
- * The first step of a wipe (§6.6): the identity, then the keys of every group. What else is in the store stays, the Saved messages that the user keeps
- * are in it. A refusal is thrown at the end, after every entry was tried; done again it goes on with what is left.
- */
-suspend fun SecretStore.eraseKeys() {
-    var refused: Exception? = null
-    suspend fun trying(step: suspend () -> Unit) = try {
-        step()
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        refused = refused ?: e
-    }
-    trying { put(DefaultKeyVault.IDENTITY_KEY, "") }
-    var groups = emptySet<GroupEpochId>()
-    // A damaged one must not hold up the wipe for ever. The groups write it anew at every start of theirs ([GroupKeyStore.keepOnly]).
-    trying { groups = indexOrNull().orEmpty() }
-    for (id in groups) trying { deleteKeys(id) }
-    refused?.let { throw it }
-    delete(INDEX)
 }

@@ -81,27 +81,7 @@ internal class DefaultDatabaseKeyStore(
         }
     }
 
-    /**
-     * KSafe itself only logs a platform key that it could not delete, so they are looked for here. They go also when the store could not be emptied (a
-     * full disk): without them nobody opens what is left in it. Nothing may be stored after that before an erase went through, since KSafe still has
-     * the old key in memory; the wipe's marker sees to it.
-     */
-    override suspend fun erase() {
-        val notCleared = errorOf("clear") { clear() }
-        val notDestroyed = errorOf("destroy") { platform.destroy() }
-        val error = notDestroyed ?: notCleared ?: return
-        throw KeyNotErased(platformKeyLeft = notDestroyed != null, error)
-    }
-
-    private inline fun errorOf(operation: String, call: () -> Unit): Exception? = try {
-        call()
-        null
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        Log.w(TAG, "$operation of the database key failed: ${e.keyStoreCode()}")
-        e
-    }
+    override suspend fun erase() = eraseStore(FILE, clear, platform)
 
     private fun parse(stored: String): ByteArray? =
         runCatching { stored.hexToBytes() }.getOrNull()?.takeIf { it.size == KEY_SIZE }
@@ -114,31 +94,13 @@ internal class DefaultDatabaseKeyStore(
     }
 }
 
-/** [platformKeyLeft]: what encrypts the key of the database is still in the Keystore or the Keychain, so the database can still be read. */
-class KeyNotErased(val platformKeyLeft: Boolean, cause: Throwable) :
-    Exception(if (platformKeyLeft) "the platform key of the database key is left" else "the store of the database key is not emptied", cause)
-
-/** The keys that KSafe made in the Keystore or the Keychain for one store. */
-internal interface PlatformKeys {
-    /** Whether the one is there that KSafe encrypts the entries of the store with. Throws when that cannot be told. */
-    fun exists(): Boolean
-
-    /** Deletes them and looks again. Throws when one is left, or when that cannot be told. */
-    fun destroy()
-}
-
-/** The start of the names of those keys, as KSafe 3.3.2 makes them (`KSafeAliasFormat`): a new version must be compared with it. */
-internal fun platformKeyPrefix(file: String): String = "eu.anifantakis.ksafe.$file."
-
-/** The whole name of the one that encrypts the entries (`KSafeReservedKeys.MASTER`). The store never changes its keys, so it has no generation in it. */
-internal fun platformKeyName(file: String): String = platformKeyPrefix(file) + "__ksafe_master__"
-
 /**
- * The key step of the wipe (§6.6): the key of the database first, then the identity and the keys of the groups. Both are tried, and the first refusal
- * is thrown at the end; done again it goes on with what is left. After a kill in between the database cannot be read any more, and a key that is
- * [DatabaseKeyState.Absent] beside its file says so: the copy of Saved messages was made before this step and must not be made again (ADR-006 §5).
+ * The key step of the wipe (§6.6): the key of the database first, then the identity and the keys of the groups, each with the platform key behind it. Both are
+ * tried, and the first refusal is thrown at the end; done again it goes on with what is left. After a kill in between the database cannot be read any more,
+ * and a key that is [DatabaseKeyState.Absent] beside its file says so: the copy of Saved messages was made before this step and must not be made again
+ * (ADR-006 §5). That copy is in a store of its own, which this step never touches (ADR-052).
  */
-suspend fun eraseKeys(database: DatabaseKeyStore, secrets: SecretStore) {
+suspend fun eraseKeys(database: DatabaseKeyStore, secrets: ErasableSecretStore) {
     val refused = try {
         database.erase()
         null
@@ -147,6 +109,6 @@ suspend fun eraseKeys(database: DatabaseKeyStore, secrets: SecretStore) {
     } catch (e: Exception) {
         e
     }
-    secrets.eraseKeys()
+    secrets.erase()
     refused?.let { throw it }
 }
