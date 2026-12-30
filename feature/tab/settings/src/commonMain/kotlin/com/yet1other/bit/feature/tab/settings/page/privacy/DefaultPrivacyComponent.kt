@@ -11,6 +11,7 @@ import com.arkivanov.decompose.value.operator.map
 import com.arkivanov.mvikotlin.core.instancekeeper.getStore
 import com.arkivanov.mvikotlin.extensions.coroutines.labels
 import com.yet1other.bit.common.decompose.asValue
+import com.yet1other.bit.feature.tab.settings.page.OwnPage
 import com.yet1other.bit.feature.tab.settings.page.privacy.PrivacyComponent.FullPage
 import com.yet1other.bit.feature.tab.settings.page.privacy.blocked.BlockedPeersComponent
 import com.yet1other.bit.feature.tab.settings.page.privacy.mapper.toModel
@@ -64,11 +65,13 @@ internal class DefaultPrivacyComponent(
         VerifiedPeersComponent.Output.Back -> pageNavigation.dismiss()
         is VerifiedPeersComponent.Output.OpenProfile -> onOutput(PrivacyComponent.Output.OpenProfile(output.chat))
         is VerifiedPeersComponent.Output.OpenChat -> onOutput(PrivacyComponent.Output.OpenChat(output.chat))
+        VerifiedPeersComponent.Output.OpeningQrCode -> onOutput(PrivacyComponent.Output.Opening(OwnPage.QrCode))
     }
 
     private fun onEditProfileOutput(output: EditProfileComponent.Output) = when (output) {
         EditProfileComponent.Output.Closed -> pageNavigation.dismiss()
         is EditProfileComponent.Output.OpenChat -> onOutput(PrivacyComponent.Output.OpenChat(output.id))
+        EditProfileComponent.Output.OpeningQrCode -> onOutput(PrivacyComponent.Output.Opening(OwnPage.QrCode))
     }
 
     override fun onReadReceiptsToggled() = store.accept(PrivacyStore.Intent.ToggleReadReceipts)
@@ -81,7 +84,19 @@ internal class DefaultPrivacyComponent(
 
     override fun onVerifiedClicked() = pageNavigation.activate(PageConfig.Verified)
 
-    override fun onEditProfileClicked() = pageNavigation.activate(PageConfig.EditProfile)
+    override fun onEditProfileClicked() {
+        onOutput(PrivacyComponent.Output.Opening(OwnPage.EditProfile))
+        pageNavigation.activate(PageConfig.EditProfile)
+    }
+
+    override fun close(page: OwnPage) = when (val open = pageSlot.value.child?.instance) {
+        is FullPage.EditProfile -> when (page) {
+            OwnPage.QrCode -> open.component.closeQrCode()
+            OwnPage.EditProfile -> pageNavigation.dismiss()
+        }
+        is FullPage.Verified -> if (page == OwnPage.QrCode) open.component.closeQrCode() else Unit
+        is FullPage.Blocked, null -> Unit
+    }
 
     override fun onBackClicked() = onOutput(PrivacyComponent.Output.Back)
 

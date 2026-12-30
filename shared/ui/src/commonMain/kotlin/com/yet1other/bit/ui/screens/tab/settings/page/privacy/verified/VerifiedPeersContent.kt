@@ -2,9 +2,11 @@ package com.yet1other.bit.ui.screens.tab.settings.page.privacy.verified
 
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
@@ -23,6 +25,7 @@ import com.yet1other.bit.resources.settings_verify
 import com.yet1other.bit.resources.settings_verify_summary
 import com.yet1other.bit.ui.common.AppPageSlot
 import com.yet1other.bit.ui.common.AvatarSize
+import com.yet1other.bit.ui.common.NotSavedEffect
 import com.yet1other.bit.ui.common.PeerAvatar
 import com.yet1other.bit.ui.common.PeerNameLine
 import com.yet1other.bit.ui.common.peerNameText
@@ -53,6 +56,8 @@ internal fun VerifiedPeersContent(component: VerifiedPeersComponent, modifier: M
 @Composable
 private fun VerifiedPeersPage(component: VerifiedPeersComponent) {
     val model by component.model.subscribeAsState()
+    val snackbars = remember { SnackbarHostState() }
+    NotSavedEffect(component.notSaved, snackbars)
     SettingsListPage(
         title = stringResource(Res.string.settings_verified_header),
         onBack = component::onBackClicked,
@@ -61,6 +66,7 @@ private fun VerifiedPeersPage(component: VerifiedPeersComponent) {
         note = stringResource(Res.string.settings_verified_body),
         empty = stringResource(Res.string.settings_verified_empty),
         emptyIcon = painterResource(Res.drawable.ic_verified_user),
+        snackbars = snackbars,
         footer = {
             SettingsNavRow(
                 index = 0,

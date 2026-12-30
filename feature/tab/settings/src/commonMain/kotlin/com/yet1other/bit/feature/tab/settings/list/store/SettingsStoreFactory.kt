@@ -51,7 +51,11 @@ internal class SettingsStoreFactory(
         object : SettingsStore, Store<Intent, State, Label> by storeFactory.create(
             name = "SettingsStore",
             // Read at once, so the first frame shows neither a wrong permission nor an empty top.
-            initialState = State(identity = sources.identity.state.value.mine, bluetooth = sources.bluetooth.permission.value),
+            initialState = State(
+                identity = sources.identity.state.value.mine,
+                bluetooth = sources.bluetooth.permission.value,
+                notificationsAllowed = sources.notificationAccess.permission.value == NotificationPermission.Granted,
+            ),
             bootstrapper = SimpleBootstrapper(Action.Observe),
             executorFactory = ::ExecutorImpl,
             reducer = ReducerImpl,

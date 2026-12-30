@@ -41,11 +41,13 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -110,11 +112,24 @@ class SettingsComponentTest {
     @Test
     fun thePeopleNearAreThoseWithADirectLink() {
         val component = component()
-        assertEquals<Near>(Near.People(2), component.model.value.near)
+        assertEquals<Near?>(Near.People(2), component.model.value.near)
 
-        live.area.value = LiveArea(inArea = 0, overOthers = 3)
+        live.area.value = LiveArea(inArea = 0, overOthers = 3, bluetoothOn = true)
 
-        assertEquals<Near>(Near.People(0), component.model.value.near)
+        assertEquals<Near?>(Near.People(0), component.model.value.near)
+    }
+
+    @Test
+    fun withBluetoothOffOrUnknownTheTopDoesNotSayThatNobodyIsNear() {
+        val component = component()
+
+        live.area.value = LiveArea(inArea = 0, bluetoothOn = false)
+        assertEquals<Near?>(Near.BluetoothOff, component.model.value.near)
+        assertTrue(Row.Network(Near.BluetoothOff) in component.rows())
+
+        live.area.value = LiveArea(inArea = 0, bluetoothOn = null)
+        assertNull(component.model.value.near)
+        assertTrue(Row.Network(problem = null) in component.rows())
     }
 
     @Test
@@ -141,6 +156,13 @@ class SettingsComponentTest {
 
         access.permission.value = NotificationPermission.Denied
         assertTrue(Row.Notifications(Notifying.OffInSystem) in component.rows())
+    }
+
+    /** The first frame, before anything else is read. */
+    @Test
+    fun beforeTheSwitchIsReadTheRowDoesNotSayOffInTheSystem() {
+        Dispatchers.setMain(StandardTestDispatcher())
+        assertTrue(Row.Notifications(state = null) in component().rows())
     }
 
     @Test

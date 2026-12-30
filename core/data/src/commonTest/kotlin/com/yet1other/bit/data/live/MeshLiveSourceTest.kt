@@ -1,5 +1,6 @@
 package com.yet1other.bit.data.live
 
+import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.common.state.SystemClocks
@@ -16,6 +17,7 @@ import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.BluetoothPermission
+import com.yet1other.bit.messaging.LiveAround
 import com.yet1other.bit.messaging.LiveStream
 import com.yet1other.bit.messaging.LiveStreamEvent
 import com.yet1other.bit.messaging.MeshRuntime
@@ -46,7 +48,7 @@ import com.yet1other.bit.messaging.LiveSender as MeshLiveSender
 
 private class FakeLiveStream : LiveStream {
     override val events = MutableSharedFlow<LiveStreamEvent>(extraBufferCapacity = 16)
-    override val overOthers = MutableStateFlow(2)
+    override val around = MutableStateFlow(LiveAround())
     val sent = mutableListOf<Triple<ByteArray, String, ByteArray?>>()
     var accepts = true
 
@@ -173,7 +175,7 @@ class MeshLiveSourceTest {
         try {
             repository.start()
             stream.events.emit(LiveStreamEvent.AreaChanged(1))
-            withContext(Dispatchers.Default) { withTimeout(10_000) { repository.area.first { it.inArea == 1 } } }
+            withContext(Dispatchers.Default) { withTimeout(10_000) { repository.header(ChatId(1)).first { it.inArea == 1 } } }
             stream.accepts = false
 
             assertEquals(SendResult.OutOfArea, repository.sendText("hello", null))

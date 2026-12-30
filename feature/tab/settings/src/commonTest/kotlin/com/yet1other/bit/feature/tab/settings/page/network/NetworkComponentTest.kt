@@ -57,9 +57,28 @@ class NetworkComponentTest {
         val network = network()
         assertEquals(Now.People(direct = 2, overOthers = 0), network.model.value.now)
 
-        area.area.value = LiveArea(inArea = 1, overOthers = 3)
+        area.area.value = LiveArea(inArea = 1, overOthers = 3, bluetoothOn = true)
 
         assertEquals(Now.People(direct = 1, overOthers = 3), network.model.value.now)
+    }
+
+    @Test
+    fun onlyARadioThatRunsSaysThatNobodyIsThere() {
+        val network = network()
+        for ((now, shown) in listOf(
+            LiveArea(inArea = 0, bluetoothOn = true) to Now.People(direct = 0, overOthers = 0),
+            LiveArea(inArea = 0, bluetoothOn = false) to Now.BluetoothOff,
+            LiveArea(inArea = 0, bluetoothOn = null) to null,
+            LiveArea(inArea = 0, overOthers = 3, bluetoothOn = null) to Now.People(direct = null, overOthers = 3),
+            LiveArea(inArea = 2, bluetoothOn = null) to Now.People(direct = 2, overOthers = 0),
+        )) {
+            area.area.value = now
+            assertEquals(shown, network.model.value.now)
+        }
+        // Why it cannot run comes first.
+        area.area.value = LiveArea(inArea = 0, bluetoothOn = false)
+        bluetooth.permission.value = BluetoothPermission.Denied
+        assertEquals(Now.NoBluetooth, network.model.value.now)
     }
 
     @Test

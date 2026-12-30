@@ -12,6 +12,8 @@ import com.yet1other.bit.domain.peer.PeerId
 import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.feature.tab.settings.page.qr.PreviewQrCodeComponent
 import com.yet1other.bit.feature.tab.settings.page.qr.QrCodeComponent
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.take
 import kotlinx.datetime.LocalDate
 
@@ -32,12 +34,18 @@ class PreviewVerifiedPeersComponent(count: Int = 2, private val onOutput: (Verif
         ),
     )
 
+    override val notSaved: Flow<Unit> = emptyFlow()
+
     private val pages = MutableValue(ChildSlot<Any, QrCodeComponent>())
     override val pageSlot: Value<ChildSlot<*, QrCodeComponent>> = pages
     override val backHandler: BackHandler = BackDispatcher()
 
     override fun onVerifySomebodyClicked() {
         pages.value = ChildSlot(Child.Created(configuration = "scan", instance = PreviewQrCodeComponent { pages.value = ChildSlot() }))
+    }
+
+    override fun closeQrCode() {
+        pages.value = ChildSlot()
     }
 
     override fun onPeerClicked(peer: PeerId) = onOutput(VerifiedPeersComponent.Output.OpenProfile(ChatId(peer.value)))

@@ -171,6 +171,8 @@ internal class DefaultChatsPanelComponent(
             ProfileComponent.Output.Back -> navigate { it.copy(extra = it.extra?.under()) }
             // "Message" on the profile: that chat, with the profile closed (often the chat it was opened from).
             is ProfileComponent.Output.OpenChat -> openChat(output.chat)
+            // Nothing here shows your code beside a profile.
+            ProfileComponent.Output.OpeningVerify -> Unit
             is ProfileComponent.Output.OpenSearch -> openSearch(output.chat)
         }
     }

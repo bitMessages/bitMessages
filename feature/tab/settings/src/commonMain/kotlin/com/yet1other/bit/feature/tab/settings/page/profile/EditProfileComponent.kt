@@ -32,6 +32,9 @@ interface EditProfileComponent : BackHandlerOwner {
 
     fun onMyQrCodeClicked()
 
+    /** The QR page opens in the other pane: it goes here. */
+    fun closeQrCode()
+
     /** Asks first when there are changes. */
     fun onBackClicked()
 
@@ -86,6 +89,9 @@ interface EditProfileComponent : BackHandlerOwner {
     sealed interface Output {
         /** Saved, or left without changes. */
         data object Closed : Output
+
+        /** The QR page opens here, so it must not stay in the other pane. */
+        data object OpeningQrCode : Output
 
         data class OpenChat(val id: ChatId) : Output
     }

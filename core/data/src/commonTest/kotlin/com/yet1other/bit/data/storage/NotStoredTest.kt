@@ -59,6 +59,7 @@ import com.yet1other.bit.domain.storage.MediaKeeping
 import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.domain.storage.StoredKind
 import com.yet1other.bit.messaging.RelayCount
+import com.yet1other.bit.domain.live.LiveArea
 import com.yet1other.bit.messaging.DeleteMessagesResult
 import com.yet1other.bit.messaging.EditTextResult
 import com.yet1other.bit.messaging.MeshRuntime
@@ -136,7 +137,7 @@ class NotStoredTest {
 
     private object Air : LiveSource {
         override val events = MutableSharedFlow<LiveEvent>()
-        override val overOthers = flowOf(0)
+        override val area = flowOf(LiveArea(0, bluetoothOn = null))
         override suspend fun broadcast(message: LiveOutgoing) = true
     }
 

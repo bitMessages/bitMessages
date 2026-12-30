@@ -1,6 +1,6 @@
 <resources>
     <!-- C10 Settings (shared/ui screens/tab/settings). Older keys still in strings.xml: settings_title, settings_my_qr,
-         settings_no_recovery, settings_appearance, settings_about, settings_version, theme_*, about_*, nickname_title. -->
+         settings_no_recovery, settings_appearance, settings_about, theme_*, about_*. -->
 
     <!-- Rows -->
     <string name="settings_privacy">Privacy and security</string>
@@ -132,13 +132,13 @@
     <string name="profile_edit_title">Edit profile</string>
     <string name="profile_edit_avatar">Change avatar</string>
     <string name="profile_edit_name">Name</string>
-    <string name="profile_edit_name_help">Everybody near you sees it</string>
+    <string name="profile_edit_name_help">Anyone the mesh reaches can see it</string>
     <string name="profile_edit_name_longest">This is the longest name</string>
     <string name="profile_edit_name_old">Your old name is still in use. Try again.</string>
     <string name="profile_edit_avatar_old">Your old avatar is still in use. Try again.</string>
     <string name="profile_edit_identity">Your identity</string>
     <!-- 1: the name in the field. Under the code "#3F2A". -->
-    <string name="profile_edit_code">Tells you apart from others called %1$s. It comes from your key and never changes.</string>
+    <string name="profile_edit_code">Helps to tell you apart from others called %1$s. It comes from your key.</string>
     <string name="profile_edit_fingerprint">Key fingerprint</string>
     <string name="profile_edit_qr">Friends scan it to verify you</string>
     <string name="profile_edit_discard_title">Discard changes?</string>
@@ -191,16 +191,16 @@
     <string name="settings_people">People</string>
     <string name="settings_others_see">What others see</string>
     <string name="settings_name_avatar">Name and avatar</string>
-    <string name="settings_name_avatar_summary">Everybody near you sees them</string>
+    <string name="settings_name_avatar_summary">Anyone the mesh reaches can see them</string>
     <string name="settings_encryption">Encryption</string>
     <string name="settings_encryption_chats">Private chats and groups</string>
     <string name="settings_encryption_chats_summary">End-to-end encrypted. Only the people in the chat can read them</string>
-    <string name="settings_encryption_live">Not encrypted. Anyone near can read it</string>
+    <string name="settings_encryption_live">Not encrypted. Anyone the mesh reaches can read it</string>
     <string name="settings_verify">Verify somebody</string>
     <string name="settings_verify_summary">Scan the code on their phone</string>
 
     <!-- Network -->
-    <string name="settings_net_off_text">The app cannot find people or send messages. Messages wait in the Outbox.</string>
+    <string name="settings_net_off_text">The app cannot find people or send messages. Messages wait in the Outbox for up to 72 hours.</string>
     <string name="settings_net_allow">Allow</string>
     <string name="settings_net_turn_on">Turn on</string>
     <string name="settings_net_now">Now</string>
@@ -212,5 +212,5 @@
     </plurals>
     <string name="settings_net_bluetooth">Bluetooth</string>
     <string name="settings_background_on">Also passes on messages of others</string>
-    <string name="settings_background_off">Messages come only while the app is open</string>
+    <string name="settings_background_off">While the app is closed, nothing arrives, is sent or passed on</string>
 </resources>

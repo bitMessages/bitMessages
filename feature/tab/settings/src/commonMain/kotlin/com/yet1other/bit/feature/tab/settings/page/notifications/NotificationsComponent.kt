@@ -40,8 +40,8 @@ interface NotificationsComponent : BackHandlerOwner {
         val allowed: Boolean,
         /** Of private chats and groups. */
         val messages: Boolean,
-        /** How many chats are muted. */
-        val muted: Int,
+        /** How many chats are muted; null until it is known. */
+        val muted: Int?,
         /** Null where the system decides (iPhone). */
         val textOnLockScreen: Boolean?,
     )

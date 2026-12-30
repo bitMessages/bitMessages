@@ -15,7 +15,7 @@ internal interface NetworkStore : Store<NetworkStore.Intent, NetworkStore.State,
 
     data class State(
         val bluetooth: BluetoothPermission,
-        val area: LiveArea = LiveArea(inArea = 0),
+        val area: LiveArea = LiveArea(inArea = 0, bluetoothOn = null),
         val background: Boolean = true,
     )
 

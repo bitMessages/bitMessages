@@ -243,7 +243,7 @@ internal fun SettingsNavRow(
 
 /** A row that opens a list, with how many are on it at the end: "2", or "None". */
 @Composable
-internal fun CountRow(index: Int, count: Int, icon: DrawableResource, tone: SettingsTone, title: String, number: Int, onClick: () -> Unit) {
+internal fun CountRow(index: Int, count: Int, icon: DrawableResource, tone: SettingsTone, title: String, number: Int?, onClick: () -> Unit) {
     SettingsNavRow(
         index = index,
         count = count,
@@ -251,7 +251,7 @@ internal fun CountRow(index: Int, count: Int, icon: DrawableResource, tone: Sett
         onClick = onClick,
         modifier = Modifier.heightIn(min = SettingsRowMinHeight),
         leadingContent = { SettingsRowIcon(painterResource(icon), tone) },
-        value = if (number > 0) number.toString() else stringResource(Res.string.settings_none),
+        value = number?.let { if (it > 0) it.toString() else stringResource(Res.string.settings_none) },
         trailingContent = { SettingsChevron() },
     )
 }

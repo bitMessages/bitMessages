@@ -12,6 +12,7 @@ import com.yet1other.bit.feature.tab.settings.page.network.NetworkComponent.Now
 import com.yet1other.bit.feature.tab.settings.page.network.PreviewNetworkComponent
 import com.yet1other.bit.resources.AppTheme
 import com.yet1other.bit.resources.Res
+import com.yet1other.bit.resources.home_bt_off_title
 import com.yet1other.bit.resources.ic_bluetooth_disabled
 import com.yet1other.bit.resources.ic_location_off
 import com.yet1other.bit.resources.ic_radar
@@ -55,7 +56,13 @@ internal fun NetworkContent(component: NetworkComponent, modifier: Modifier = Mo
         notSaved = component.notSaved,
     ) {
         when (model.now) {
-            is Now.People -> Unit
+            is Now.People, null -> Unit
+            // No button: the app has no way to the switch.
+            Now.BluetoothOff -> SettingsWarning(
+                icon = painterResource(Res.drawable.ic_bluetooth_disabled),
+                title = stringResource(Res.string.home_bt_off_title),
+                text = stringResource(Res.string.settings_net_off_text),
+            )
             Now.NoBluetooth -> SettingsWarning(
                 icon = painterResource(Res.drawable.ic_bluetooth_disabled),
                 title = stringResource(Res.string.settings_no_bluetooth),
@@ -68,7 +75,7 @@ internal fun NetworkContent(component: NetworkComponent, modifier: Modifier = Mo
             ) { WarningButton(stringResource(Res.string.settings_net_turn_on), component::onFixClicked) }
         }
 
-        SettingsGroup(stringResource(Res.string.settings_net_now)) { NowRow(model.now) }
+        model.now?.let { now -> SettingsGroup(stringResource(Res.string.settings_net_now)) { NowRow(now) } }
 
         val background = model.background
         if (background != null) {
@@ -89,27 +96,24 @@ internal fun NetworkContent(component: NetworkComponent, modifier: Modifier = Mo
     }
 }
 
-/** "2 people near you", and under it who is only reached through other phones, when there is anybody. */
+/** "2 people near you", and under it who is only reached through other phones, when there is anybody; alone when nothing is known of the first. */
 @Composable
 private fun NowRow(now: Now) {
     val people = now as? Now.People
     val over = people?.overOthers ?: 0
+    val overText = if (over > 0) pluralStringResource(Res.plurals.settings_net_over, over, over) else null
     SettingsInfoRow(
         index = 0,
         count = 1,
         icon = painterResource(Res.drawable.ic_radar),
         tone = if (people != null) SettingsTone.Primary else SettingsTone.Neutral,
-        supportingContent = if (over > 0) {
-            { Text(pluralStringResource(Res.plurals.settings_net_over, over, over)) }
-        } else {
-            null
-        },
+        supportingContent = overText?.takeIf { people?.direct != null }?.let { { Text(it) } },
     ) {
         Text(
-            when {
-                people == null -> stringResource(Res.string.settings_net_nobody_found)
-                people.direct == 0 -> stringResource(Res.string.settings_near_nobody)
-                else -> pluralStringResource(Res.plurals.settings_near, people.direct, people.direct)
+            when (val direct = people?.direct) {
+                null -> overText ?: stringResource(Res.string.settings_net_nobody_found)
+                0 -> stringResource(Res.string.settings_near_nobody)
+                else -> pluralStringResource(Res.plurals.settings_near, direct, direct)
             },
         )
     }
@@ -125,6 +129,12 @@ private fun NetworkLightPreview() {
 @Composable
 private fun NetworkDarkPreview() {
     AppTheme(darkTheme = true) { NetworkContent(PreviewNetworkComponent()) }
+}
+
+@Preview
+@Composable
+private fun NetworkBluetoothOffPreview() {
+    AppTheme(darkTheme = true) { NetworkContent(PreviewNetworkComponent(now = Now.BluetoothOff)) }
 }
 
 @Preview

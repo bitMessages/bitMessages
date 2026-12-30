@@ -65,6 +65,8 @@ data class LinkManagerState(
     val self: PeerId,
     val running: Boolean = false,
     val adapterOn: Boolean = false,
+    /** How often the radio has said something new about the adapter, so 0: nothing yet. Whoever sees only some of the states knows by it that Bluetooth was off in between. */
+    val adapterChanges: Int = 0,
     val links: Map<LinkId, Link> = emptyMap(),
     val backoff: Map<BackoffKey, BackoffEntry> = emptyMap(),
     /** Neighbor named by the last hello on a remote ref: a ref of a linked neighbor is not connected again. */
@@ -95,6 +97,9 @@ data class LinkManagerState(
      */
     val recentReopens: Set<RadioDeviceRef> = emptySet(),
 ) {
+    /** Null until the radio has said it. */
+    val bluetoothOn: Boolean? get() = adapterOn.takeIf { adapterChanges > 0 }
+
     fun linkFor(ref: RadioDeviceRef): Link? = links.values.firstOrNull { it.ref == ref }
 
     val readyLinks: Map<LinkId, LinkInfo>
@@ -273,10 +278,11 @@ class LinkReducer : Reducer<LinkManagerState, LinkEvent, LinkEffect> {
     }
 
     private fun adapter(state: LinkManagerState, on: Boolean): Next<LinkManagerState, LinkEffect> {
-        if (on == state.adapterOn) return Next(state)
+        if (on == state.adapterOn) return Next(if (state.bluetoothOn == null) state.copy(adapterChanges = 1) else state)
+        val changes = state.adapterChanges + 1
         if (on) {
             val effects = if (state.running) listOf(LinkEffect.StartAdvertising, LinkEffect.StartScan) else emptyList()
-            return Next(state.copy(adapterOn = true), effects)
+            return Next(state.copy(adapterOn = true, adapterChanges = changes), effects)
         }
         // Bluetooth off: every link is gone at once, backoff and sightings are void (architecture §7.5).
         val effects = mutableListOf<LinkEffect>()
@@ -289,6 +295,7 @@ class LinkReducer : Reducer<LinkManagerState, LinkEvent, LinkEffect> {
         return Next(
             state.copy(
                 adapterOn = false,
+                adapterChanges = changes,
                 links = emptyMap(),
                 backoff = emptyMap(),
                 lastSeen = emptyMap(),

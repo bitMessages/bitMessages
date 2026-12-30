@@ -48,7 +48,8 @@ class MutedChatsComponentTest {
         muted = true,
         group = GroupSummary("Market square", members = 4, invited = 0, reachable = 0, GroupMembership.Member, Avatar.Shape(1, 2)),
     )
-    private val chats = FakeChats(chatWith(1, "Alex", muted = true), chatWith(2, "Sam"), group)
+    /** Nobody wrote to Alex yet, so Chats has no row of them. */
+    private val chats = FakeChats(chatWith(1, "Alex", muted = true), chatWith(2, "Sam"), group, withoutMessage = setOf(ChatId(1)))
 
     private fun page(): NotificationsComponent {
         lifecycle.resume()
@@ -77,8 +78,10 @@ class MutedChatsComponentTest {
     }
 
     @Test
-    fun peopleAndGroupsAreOnTheList() = runTest(main) {
-        val titles = page().muted().model.value.chats?.map { it.title }
+    fun peopleAndGroupsAreOnTheListAlsoWithoutAMessage() = runTest(main) {
+        val page = page()
+        assertEquals(2, page.model.value.muted)
+        val titles = page.muted().model.value.chats?.map { it.title }
 
         assertEquals(listOf(ChatTitle.Person(PeerName("Alex", "0001")), ChatTitle.Group("Market square")), titles)
     }

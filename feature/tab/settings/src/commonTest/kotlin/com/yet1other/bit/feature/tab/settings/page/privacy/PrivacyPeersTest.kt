@@ -24,8 +24,10 @@ import com.yet1other.bit.domain.settings.AboutInfo
 import com.yet1other.bit.domain.settings.LiveHistory
 import com.yet1other.bit.domain.settings.SettingsRepository
 import com.yet1other.bit.domain.settings.ThemeMode
+import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.feature.tab.settings.FakeBlocks
 import com.yet1other.bit.feature.tab.settings.FakeVerified
+import com.yet1other.bit.feature.tab.settings.page.OwnPage
 import com.yet1other.bit.feature.tab.settings.page.privacy.blocked.BlockedPeersComponent
 import com.yet1other.bit.feature.tab.settings.page.privacy.blocked.DefaultBlockedPeersComponentFactory
 import com.yet1other.bit.feature.tab.settings.page.privacy.blocked.store.BlockedPeersStoreFactory
@@ -80,10 +82,14 @@ class PrivacyPeersTest {
         PreviewEditProfileComponent()
     }
 
+    /** No room left on the phone: a chat that is not there yet cannot be made. */
+    private var full = false
+
     private val chats = object : ChatRepository {
         override fun chats(): Flow<List<ChatSummary>> = emptyFlow()
         override fun chat(id: ChatId): Flow<ChatHeader?> = emptyFlow()
-        override suspend fun privateChat(peer: PeerId): ChatId? = ChatId(peer.value ushr 48)
+        override suspend fun privateChat(peer: PeerId): ChatId? =
+            if (full) throw NotStoredException(IllegalStateException()) else ChatId(peer.value ushr 48)
         override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?): SendResult = SendResult.Committed
         override suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>) = SetReactionsResult.Committed
         override suspend fun setTyping(chat: ChatId, typing: Boolean) = Unit
@@ -219,6 +225,21 @@ class PrivacyPeersTest {
     }
 
     @Test
+    fun aProfileWhoseChatCannotBeStoredDoesNotOpenAndSaysSo() = runTest(main) {
+        full = true
+        val page = page()
+        page.onVerifiedClicked()
+        val list = assertIs<PrivacyComponent.FullPage.Verified>(page.pageSlot.value.child?.instance).component
+        var told = 0
+        backgroundScope.launch { list.notSaved.collect { told++ } }
+
+        list.onPeerClicked(PeerId(SAM shl 48))
+
+        assertEquals(1, told)
+        assertEquals(emptyList(), outputs)
+    }
+
+    @Test
     fun aBlockedPersonIsNotOnTheListOfTheVerifiedUntilUnblocked() = runTest(main) {
         verified.andBlocked(EVE, "Eve")
         val page = page()
@@ -241,7 +262,7 @@ class PrivacyPeersTest {
         list.onVerifySomebodyClicked()
         assertEquals(listOf(QrCodeComponent.Half.Scan), halves)
         fromScan(QrCodeComponent.Output.OpenChat(ChatId(SAM)))
-        assertEquals(listOf<PrivacyComponent.Output>(PrivacyComponent.Output.OpenChat(ChatId(SAM))), outputs)
+        assertEquals(listOf(PrivacyComponent.Output.Opening(OwnPage.QrCode), PrivacyComponent.Output.OpenChat(ChatId(SAM))), outputs)
 
         // Back goes one page at a time: the camera, the list, and only then Privacy.
         assertTrue(back.back())

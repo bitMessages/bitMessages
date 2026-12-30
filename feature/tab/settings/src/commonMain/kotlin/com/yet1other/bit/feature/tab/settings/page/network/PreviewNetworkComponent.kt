@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 
 /** For Compose previews and UI tests. [background]: null draws the iPhone. The switch flips. */
-class PreviewNetworkComponent(now: Now = Now.People(direct = 2, overOthers = 2), background: Boolean? = true) : NetworkComponent {
+class PreviewNetworkComponent(now: Now? = Now.People(direct = 2, overOthers = 2), background: Boolean? = true) : NetworkComponent {
     private val state = MutableValue(Model(now, background))
     override val model: Value<Model> = state
     override val notSaved: Flow<Unit> = emptyFlow()

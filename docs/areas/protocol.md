@@ -349,3 +349,10 @@
 - 2026-12-29 (ADR-063): a file that comes without a tap is asked for in the turn that stores its offer, by the same call as the tap (`FileOffers.ask`). An offer that comes once more is asked for only when
   the file was on its way, else a file the user had stopped would come back. What fails there leaves the offer and the tap; its ack is owed already.
 - 2026-12-29 (ADR-063): each run of the mesh has a router whose counters start from 0. A number for the user has to add them up (`RelayCount`).
+
+### What is around now (2026-12-30)
+- `LiveStream.around` is one snapshot: near, over others, Bluetooth. All three are read from the state of the link manager in one turn of `LiveFeed`, never combined from flows: combined, a moment
+  shows Bluetooth on beside the peers of before. After an off nobody of before counts until its next link, although the Live chat keeps them for its 10 s ("You left the area" stays as it was).
+- It does not go through the recorder of the Live area, so a busy database does not hold it up. Send and the chat's header go by the recorded count.
+- `adapterChanges` counts: a conflated state flow can hide an off between two ons.
+- `bluetoothOn = false` is also what both platforms say when the app has no permission for Bluetooth. Ask for the permission first.

@@ -117,7 +117,12 @@ internal class DefaultEditProfileComponent(
 
     override fun onSaveClicked() = store.accept(Intent.Save)
 
-    override fun onMyQrCodeClicked() = pageNavigation.activate(PageConfig.QrCode)
+    override fun onMyQrCodeClicked() {
+        onOutput(Output.OpeningQrCode)
+        pageNavigation.activate(PageConfig.QrCode)
+    }
+
+    override fun closeQrCode() = pageNavigation.dismiss()
 
     override fun onBackClicked() {
         val now = store.state

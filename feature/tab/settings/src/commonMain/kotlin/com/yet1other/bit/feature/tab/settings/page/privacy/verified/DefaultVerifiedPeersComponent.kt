@@ -13,11 +13,14 @@ import com.yet1other.bit.common.decompose.asValue
 import com.yet1other.bit.common.decompose.coroutineScope
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.peer.PeerId
+import com.yet1other.bit.domain.storage.storing
 import com.yet1other.bit.feature.tab.settings.page.privacy.verified.VerifiedPeersComponent.Output
 import com.yet1other.bit.feature.tab.settings.page.privacy.verified.mapper.toModel
 import com.yet1other.bit.feature.tab.settings.page.privacy.verified.store.VerifiedPeersStoreFactory
 import com.yet1other.bit.feature.tab.settings.page.qr.QrCodeComponent
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.Serializable
@@ -35,6 +38,9 @@ internal class DefaultVerifiedPeersComponent(
     private val pageNavigation = SlotNavigation<PageConfig>()
 
     override val model: Value<VerifiedPeersComponent.Model> = store.asValue().map { it.toModel(TimeZone.currentSystemDefault()) }
+
+    private val profileNotStored = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    override val notSaved: Flow<Unit> = profileNotStored
 
     override val pageSlot: Value<ChildSlot<*, QrCodeComponent>> = childSlot(
         source = pageNavigation,
@@ -55,10 +61,19 @@ internal class DefaultVerifiedPeersComponent(
 
     /** A profile is opened by its chat. Only you have none, and you are not on the list. */
     override fun onPeerClicked(peer: PeerId) {
-        scope.launch { chats.privateChat(peer)?.let { onOutput(Output.OpenProfile(it)) } }
+        scope.launch {
+            storing(onNotStored = { profileNotStored.tryEmit(Unit) }) {
+                chats.privateChat(peer)?.let { onOutput(Output.OpenProfile(it)) }
+            }
+        }
     }
 
-    override fun onVerifySomebodyClicked() = pageNavigation.activate(PageConfig.Scan)
+    override fun onVerifySomebodyClicked() {
+        onOutput(Output.OpeningQrCode)
+        pageNavigation.activate(PageConfig.Scan)
+    }
+
+    override fun closeQrCode() = pageNavigation.dismiss()
 
     override fun onBackClicked() = onOutput(Output.Back)
 

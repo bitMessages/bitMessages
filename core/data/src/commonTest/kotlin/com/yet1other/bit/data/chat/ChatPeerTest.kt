@@ -33,6 +33,7 @@ import com.yet1other.bit.domain.chat.ChatSummary
 import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.peer.PeerId
 import com.yet1other.bit.domain.peer.PeerName
+import com.yet1other.bit.domain.live.LiveArea
 import com.yet1other.bit.testing.inMemoryDatabaseDriverFactory
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -237,6 +238,6 @@ private fun PeerId.bytes(): ByteArray = value.toBytes()
 
 private object QuietLive : LiveSource {
     override val events: Flow<LiveEvent> = emptyFlow()
-    override val overOthers = flowOf(0)
+    override val area = flowOf(LiveArea(0, bluetoothOn = null))
     override suspend fun broadcast(message: LiveOutgoing) = false
 }
