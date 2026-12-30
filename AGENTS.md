@@ -176,6 +176,8 @@ one line `TEAM_ID=<your Apple team id>`; git ignores it, and the team is never c
 
 ## Rules for agents
 
+- Before you create a file, read "Files and folders" in [CONTRIBUTING.md](CONTRIBUTING.md#files-and-folders): one type per file, folders by
+  topic, `model/` and `main/`.
 - Verify a change with the narrowest Gradle task that covers it; run the iOS compile task too when you change
   `commonMain` or `iosMain`.
 - Never log, print or persist secrets.
