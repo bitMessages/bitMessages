@@ -212,6 +212,7 @@ class StorageRepositoryTest {
             val period = keeping.period ?: 1_000.days
             now += 2_000.days.inWholeMilliseconds
             storage.setKeeping(MediaKeeping.Forever) // also sees the jump of the clock
+            now += 1.days.inWholeMilliseconds
             done(at = now - (period + 1.milliseconds).inWholeMilliseconds)
             done(at = now - period.inWholeMilliseconds)
             waiting(at = 1)
@@ -246,37 +247,117 @@ class StorageRepositoryTest {
         }
     }
 
-    /** An hour with a wrong clock must not cost the photos. */
-    @Test
-    fun aClockThatJumpedRemovesNothing() = test {
+    private val hour = 60 * 60_000L
+    private val day = 24 * hour
+
+    /** A phone whose clock was right at [now], and content of now that a period of a week keeps until then. */
+    private suspend fun keepsAWeek() {
         storage.setKeeping(MediaKeeping.Week)
         done(at = now)
-        val all = kinds()
-        val right = now
-        for (jump in listOf(400.days, 60.days, (-90).days, 8.days)) {
-            retention.sweep(right + jump.inWholeMilliseconds)
-            assertEquals(all, kinds(), "$jump")
-            retention.sweep(right)
-            assertEquals(all, kinds(), "back from $jump")
+    }
+
+    /** At [atMs] by the clock: whether it was no jump, and whether the content is still there after it. */
+    private suspend fun sweepAt(atMs: Long): Pair<Boolean, Boolean> = retention.sweep(atMs) to (kinds()[StoredKind.Photos] != null)
+
+    private val refused = false to true
+    private val nothingToRemove = true to true
+    private val removed = true to false
+
+    @Test
+    fun whoOpensTheAppOnceAWeekGetsTheCleaningToo() = test {
+        keepsAWeek()
+        assertEquals(refused, sweepAt(now + 8 * day))
+        assertEquals(removed, sweepAt(now + 15 * day))
+        done(at = now + 15 * day)
+        assertEquals(refused, sweepAt(now + 24 * day), "not twice in a row, and not never")
+        assertEquals(removed, sweepAt(now + 31 * day))
+    }
+
+    @Test
+    fun theSweepAfterARefusedOneNeedsAnHourOfTheClock() = test {
+        keepsAWeek()
+        val at = now + 9 * day
+        assertEquals(refused, sweepAt(at))
+        assertEquals(refused, sweepAt(at - 1), "before the last one")
+        assertEquals(refused, sweepAt(at - 2 * day), "a little before it is no new start")
+        // Many short starts neither remove nor put it off.
+        for (minutes in listOf(0, 1, 30, 59)) assertEquals(refused, sweepAt(at + minutes * 60_000L), "$minutes")
+        assertEquals(refused, sweepAt(at + hour - 1))
+        assertEquals(removed, sweepAt(at + hour))
+    }
+
+    /** An hour with a wrong clock must not cost the photos. */
+    @Test
+    fun aClockThatWasAYearAheadAndIsRightAgainRemovesNothing() = test {
+        keepsAWeek()
+        assertEquals(refused, sweepAt(now + 365 * day))
+        assertEquals(refused, sweepAt(now + hour), "far back")
+        assertEquals(nothingToRemove, sweepAt(now + 2 * hour))
+        assertEquals(nothingToRemove, sweepAt(now + 7 * day / 4))
+    }
+
+    @Test
+    fun aClockThatGoesBackAndForthRemovesNothing() = test {
+        keepsAWeek()
+        for (ahead in listOf(8L, 60, 365, 5_000)) {
+            assertEquals(refused, sweepAt(now + ahead * day), "$ahead days ahead")
+            assertEquals(refused, sweepAt(now + hour), "back from $ahead")
         }
-        // By small steps the time is over, and the first sweep after a phone that was off for long waits for one more.
-        retention.sweep(right + 9.days.inWholeMilliseconds)
-        assertEquals(all, kinds())
-        retention.sweep(right + 9.days.inWholeMilliseconds + 1)
-        assertEquals(emptyMap(), kinds())
+        assertEquals(refused, sweepAt(now - 90 * day))
+        assertEquals(refused, sweepAt(now + hour), "the way back from the past is a jump too")
+    }
+
+    /** The one it goes back to is as good as any other clock: a jump ahead from there is refused as the first one was. */
+    @Test
+    fun aClockThatGoesBackTwoDaysAndMoreStartsAnew() = test {
+        keepsAWeek()
+        val ahead = now + 60 * day
+        assertEquals(refused, sweepAt(ahead))
+        assertEquals(refused, sweepAt(ahead - 2 * day - 1))
+        assertEquals(refused, sweepAt(ahead + 2 * day), "not the one after a refused one")
+        assertEquals(removed, sweepAt(ahead + 2 * day + hour))
+    }
+
+    /** What is accepted: nobody can tell it from a phone that was off. */
+    @Test
+    fun aClockThatStaysWrongForAnHourIsBelieved() = test {
+        keepsAWeek()
+        assertEquals(refused, sweepAt(now + 365 * day))
+        assertEquals(removed, sweepAt(now + 365 * day + hour))
+    }
+
+    /** Also with a kill before it removed anything: the next one is not refused for ever. */
+    @Test
+    fun aKillBetweenLeavesTheRefusalOrTheNextSweep() = test {
+        keepsAWeek()
+        val at = now + 9 * day
+        // Killed before it could store that it was refused: as if it had not run.
+        disk.fails = { "setting" in it && !it.trimStart().startsWith("SELECT") }
+        retention.sweep(at)
+        disk.works()
+        assertEquals(refused, sweepAt(at + 60_000))
+        // Another process: all it knows is in the database.
+        val again = ContentRetention(DatabaseDaos.storage(database, disk, dispatchers), daos.files, store, daos.settings)
+        // Killed after the clock was believed, before the first row went.
+        disk.fails = { it.trimStart().startsWith("DELETE") || it.trimStart().startsWith("UPDATE") }
+        again.sweep(at + 60_000 + hour)
+        disk.works()
+        assertEquals(StoredAmount(20, 20), kinds()[StoredKind.Photos])
+        assertEquals(removed, sweepAt(at + 120_000 + hour))
     }
 
     @Test
     fun aTimeOfTheLastSweepThatCannotBeReadIsAJump() = test {
-        storage.setKeeping(MediaKeeping.Week)
-        done(at = 1)
-        daos.settings.put(ContentRetention.SWEPT_KEY, "yesterday")
-        retention.sweep(now)
-        assertEquals(StoredAmount(20, 20), kinds()[StoredKind.Photos])
-        retention.sweep(now)
-        assertEquals(emptyMap(), kinds())
+        for (stored in listOf("yesterday", "", " waits", "12 waits waits")) {
+            storage.setKeeping(MediaKeeping.Week)
+            done(at = 1)
+            daos.settings.put(ContentRetention.SWEPT_KEY, stored)
+            assertEquals(refused, sweepAt(now), stored)
+            assertEquals(removed, sweepAt(now + hour), stored)
+        }
     }
 
+    /** By small steps the time is over. */
     @Test
     fun theSweepGoesByTheTimeItIsGiven() = test {
         storage.setKeeping(MediaKeeping.Week)

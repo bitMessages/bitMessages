@@ -82,10 +82,12 @@ class MeshBackgroundTest {
 
     /** The last one does not return: a test runs what is left when it ends, and the sweeps never end. */
     private var lastSweep = 1
+    private var refusedSweeps = emptySet<Int>()
     private val sweep = object : StorageSweep {
-        override suspend fun sweep(nowMs: Long) {
+        override suspend fun sweep(nowMs: Long): Boolean {
             order += "sweep"
             if (++sweeps >= lastSweep) awaitCancellation()
+            return sweeps !in refusedSweeps
         }
 
         override suspend fun giveBack() {
@@ -352,5 +354,24 @@ class MeshBackgroundTest {
         after(18 * 60 * 60_000 + 1)
         assertEquals(5, sweeps)
         assertEquals(emptyList(), told())
+    }
+
+    /** A little over an hour later: the clock of the phone must have gone on by a whole one. */
+    @Test
+    fun afterASweepThatAJumpOfTheClockRefusedTheNextOneIsAnHourLater() = runTest {
+        lastSweep = 5
+        refusedSweeps = setOf(1, 2)
+        app(FakeSettingsRepository(meshOn = false))
+        val again = 61 * 60_000L
+        after(again - 1)
+        assertEquals(1, sweeps)
+        after(1)
+        assertEquals(2, sweeps)
+        after(again)
+        assertEquals(3, sweeps)
+        after(again)
+        assertEquals(3, sweeps, "six hours again")
+        after(5 * 60 * 60_000L - 60_000)
+        assertEquals(4, sweeps)
     }
 }

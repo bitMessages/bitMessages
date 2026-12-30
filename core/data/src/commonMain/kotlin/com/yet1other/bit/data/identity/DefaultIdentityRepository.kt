@@ -112,11 +112,11 @@ internal class DefaultIdentityRepository(
         scope.launch {
             mutableState.first { it is IdentityState.Ready }
             while (true) {
-                contents.sweep(wall.nowEpochMs())
+                val done = contents.sweep(wall.nowEpochMs())
                 // Not with the launch, when the links and the Outbox need the database.
                 delay(GIVE_BACK_AFTER_MS)
                 contents.giveBack()
-                delay(SWEEP_EVERY_MS - GIVE_BACK_AFTER_MS)
+                delay(if (done) SWEEP_EVERY_MS - GIVE_BACK_AFTER_MS else SWEEP_AGAIN_MS)
             }
         }
     }
@@ -194,6 +194,9 @@ internal class DefaultIdentityRepository(
     private companion object {
         const val IDENTITY_COLORS = 8
         const val SWEEP_EVERY_MS = 6L * 60 * 60 * 1000
+
+        /** After a sweep that a jump of the clock refused. With [GIVE_BACK_AFTER_MS] a little more than the hour that the clock must have gone on. */
+        const val SWEEP_AGAIN_MS = 60L * 60 * 1000
         const val GIVE_BACK_AFTER_MS = 60_000L
         const val READ = "read the own profile"
     }

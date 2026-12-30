@@ -174,7 +174,7 @@ class NotStoredTest {
                 override fun start() = Unit
             },
             object : StorageSweep by NoSweep {
-                override suspend fun sweep(nowMs: Long) = awaitCancellation() // the sweeps never end
+                override suspend fun sweep(nowMs: Long): Boolean = awaitCancellation() // the sweeps never end
             },
             object : BluetoothAccess {
                 override val permission = MutableStateFlow(BluetoothPermission.Denied)

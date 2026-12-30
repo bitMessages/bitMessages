@@ -228,8 +228,11 @@ on an iPhone. Compare again with each new SQLCipher.
 - `markReadUpTo` moves `kept_since` of what is read now in its transaction. It asks for those rows first: an UPDATE that matches nothing still makes every open chat read again.
 - `file_message.wanted`: a peer's file was asked for and the user did not stop it. It outlives the end of an offer, unlike the state, so a later offer is fetched by itself again. A new way
   for the user to stop a file sets it to 0. With the setting "After a tap" a later offer still waits for a tap.
-- Clock: a sweep more than two days after the last one, or before it, removes nothing (`steadySince`, shared with the forgetting of peers). The next one, six hours later, goes by the same clock.
-  So a phone whose app never runs for six hours, and is opened less often than every two days, removes nothing.
+- Clock: a sweep more than two days after the last one is refused, since the clock may have jumped, and only once: the next one at least an hour later by the clock removes, however
+  far it is. So somebody who opens the app once a week gets the cleaning one start late. Sooner ones change nothing, so short starts do not put it off. In a running app the next one is
+  an hour later, not six. When the clock goes back by more than two days that sweep is refused too, and counting starts anew: a jump ahead from there is refused again.
+  `media_swept` holds the time and, after it, ` waits`: one value, so no kill parts them. Accepted: a clock that is wrong by a month and stays so for an hour takes what is not saved, as nobody
+  can tell it from a phone that was off. So does a phone that was off for days (refused) and whose clock then jumps before the next sweep. The forgetting of peers keeps its own rule (`steadySince`).
 - Order: rows (16 a transaction), files, pages. Everything after the rows may fail or stop: the triggers keep the names in `file_left`, and the next sweep finishes it.
   `FileStore.delete` answers with the names that are gone; only those leave the list. Pages: only from 4 MiB on unless something was just removed, since SQLite uses free pages again.
 - Giving pages back holds the writer, so it goes in steps of 64 pages with a pause as long as the step, and one minute after the sweep, not in the launch. A page that is in use has to be
