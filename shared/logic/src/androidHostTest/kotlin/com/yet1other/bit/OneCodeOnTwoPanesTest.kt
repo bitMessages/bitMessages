@@ -12,7 +12,7 @@ import com.yet1other.bit.domain.identity.IdentityState
 import com.yet1other.bit.feature.root.main.RootComponent
 import com.yet1other.bit.feature.tab.main.panel.settings.SettingsPanelComponent
 import com.yet1other.bit.feature.tab.main.tab.TabComponent
-import com.yet1other.bit.feature.tab.settings.list.SettingsComponent
+import com.yet1other.bit.feature.tab.settings.main.SettingsComponent
 import com.yet1other.bit.feature.tab.settings.page.privacy.PrivacyComponent
 import com.yet1other.bit.feature.tab.settings.page.profile.EditProfileComponent
 import com.yet1other.bit.feature.tab.settings.page.qr.QrCodeComponent

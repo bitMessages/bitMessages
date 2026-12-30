@@ -7,7 +7,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.runComposeUiTest
 import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
-import com.yet1other.bit.feature.tab.settings.list.PreviewSettingsComponent
+import com.yet1other.bit.feature.tab.settings.main.PreviewSettingsComponent
 import com.yet1other.bit.feature.tab.settings.page.network.PreviewNetworkComponent
 import com.yet1other.bit.feature.tab.settings.page.privacy.PreviewPrivacyComponent
 import com.yet1other.bit.feature.tab.settings.page.privacy.PrivacyComponent
@@ -15,7 +15,7 @@ import com.yet1other.bit.resources.AppTheme
 import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.settings_near_nobody
 import com.yet1other.bit.resources.settings_none
-import com.yet1other.bit.ui.screens.tab.settings.list.SettingsContent
+import com.yet1other.bit.ui.screens.tab.settings.main.SettingsContent
 import com.yet1other.bit.ui.screens.tab.settings.page.network.NetworkContent
 import com.yet1other.bit.ui.screens.tab.settings.page.privacy.PrivacyContent
 import kotlin.test.Test

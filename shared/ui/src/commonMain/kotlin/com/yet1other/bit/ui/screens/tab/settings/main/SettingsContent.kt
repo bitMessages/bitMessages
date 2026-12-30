@@ -1,4 +1,4 @@
-package com.yet1other.bit.ui.screens.tab.settings.list
+package com.yet1other.bit.ui.screens.tab.settings.main
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.LinearEasing
@@ -52,15 +52,15 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
 import com.yet1other.bit.domain.settings.model.ThemeMode
-import com.yet1other.bit.feature.tab.settings.list.PreviewSettingsComponent
-import com.yet1other.bit.feature.tab.settings.list.SettingsComponent
-import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.FullPage
-import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.Me
-import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.Near
-import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.Notifying
-import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.Page
-import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.Row
-import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.Sheet
+import com.yet1other.bit.feature.tab.settings.main.PreviewSettingsComponent
+import com.yet1other.bit.feature.tab.settings.main.SettingsComponent
+import com.yet1other.bit.feature.tab.settings.main.SettingsComponent.FullPage
+import com.yet1other.bit.feature.tab.settings.main.SettingsComponent.Me
+import com.yet1other.bit.feature.tab.settings.main.SettingsComponent.Near
+import com.yet1other.bit.feature.tab.settings.main.SettingsComponent.Notifying
+import com.yet1other.bit.feature.tab.settings.main.SettingsComponent.Page
+import com.yet1other.bit.feature.tab.settings.main.SettingsComponent.Row
+import com.yet1other.bit.feature.tab.settings.main.SettingsComponent.Sheet
 import com.yet1other.bit.resources.AppTheme
 import com.yet1other.bit.resources.AppTokens
 import com.yet1other.bit.resources.Res

@@ -1,4 +1,4 @@
-package com.yet1other.bit.feature.tab.settings.list
+package com.yet1other.bit.feature.tab.settings.main
 
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.DefaultComponentContext
@@ -23,8 +23,8 @@ import com.yet1other.bit.feature.tab.settings.FakeLiveArea
 import com.yet1other.bit.feature.tab.settings.FakeNotificationAccess
 import com.yet1other.bit.feature.tab.settings.FakeNotificationSettings
 import com.yet1other.bit.feature.tab.settings.FakeSaved
-import com.yet1other.bit.feature.tab.settings.list.store.SettingsSources
-import com.yet1other.bit.feature.tab.settings.list.store.SettingsStoreFactory
+import com.yet1other.bit.feature.tab.settings.main.store.SettingsSources
+import com.yet1other.bit.feature.tab.settings.main.store.SettingsStoreFactory
 import com.yet1other.bit.feature.tab.settings.page.appearance.FakeAppearanceSettings
 import com.yet1other.bit.feature.tab.settings.page.profile.EditProfileComponent
 import com.yet1other.bit.feature.tab.settings.page.qr.QrCodeComponent

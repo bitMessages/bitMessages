@@ -1,4 +1,4 @@
-package com.yet1other.bit.feature.tab.settings.list
+package com.yet1other.bit.feature.tab.settings.main
 
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.router.slot.ChildSlot

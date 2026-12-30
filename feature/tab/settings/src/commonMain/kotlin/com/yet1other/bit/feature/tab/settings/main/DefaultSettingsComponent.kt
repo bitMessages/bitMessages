@@ -1,4 +1,4 @@
-package com.yet1other.bit.feature.tab.settings.list
+package com.yet1other.bit.feature.tab.settings.main
 
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.router.slot.ChildSlot
@@ -17,14 +17,14 @@ import com.yet1other.bit.common.decompose.coroutineScope
 import com.yet1other.bit.domain.settings.SettingsRepository
 import com.yet1other.bit.feature.avatar.AvatarPickerComponent
 import com.yet1other.bit.feature.tab.settings.AppLanguage
-import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.FullPage
-import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.Output
-import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.Page
-import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.Row
-import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.Sheet
-import com.yet1other.bit.feature.tab.settings.list.mapper.toModel
-import com.yet1other.bit.feature.tab.settings.list.store.SettingsStore
-import com.yet1other.bit.feature.tab.settings.list.store.SettingsStoreFactory
+import com.yet1other.bit.feature.tab.settings.main.SettingsComponent.FullPage
+import com.yet1other.bit.feature.tab.settings.main.SettingsComponent.Output
+import com.yet1other.bit.feature.tab.settings.main.SettingsComponent.Page
+import com.yet1other.bit.feature.tab.settings.main.SettingsComponent.Row
+import com.yet1other.bit.feature.tab.settings.main.SettingsComponent.Sheet
+import com.yet1other.bit.feature.tab.settings.main.mapper.toModel
+import com.yet1other.bit.feature.tab.settings.main.store.SettingsStore
+import com.yet1other.bit.feature.tab.settings.main.store.SettingsStoreFactory
 import com.yet1other.bit.feature.tab.settings.page.OwnPage
 import com.yet1other.bit.feature.tab.settings.page.profile.EditProfileComponent
 import com.yet1other.bit.feature.tab.settings.page.qr.QrCodeComponent

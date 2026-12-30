@@ -17,8 +17,8 @@ import com.yet1other.bit.feature.tab.chats.main.ChatsComponent
 import com.yet1other.bit.feature.tab.chats.main.PreviewChatsComponent
 import com.yet1other.bit.feature.tab.chats.page.archive.ArchiveComponent
 import com.yet1other.bit.feature.tab.chats.page.archive.PreviewArchiveComponent
-import com.yet1other.bit.feature.tab.settings.list.PreviewSettingsComponent
-import com.yet1other.bit.feature.tab.settings.list.SettingsComponent
+import com.yet1other.bit.feature.tab.settings.main.PreviewSettingsComponent
+import com.yet1other.bit.feature.tab.settings.main.SettingsComponent
 import com.yet1other.bit.feature.tab.settings.page.appearance.AppearanceComponent
 import com.yet1other.bit.feature.tab.settings.page.appearance.PreviewAppearanceComponent
 import com.yet1other.bit.feature.tab.settings.page.backgrounds.ChatBackgroundsComponent
@@ -40,7 +40,7 @@ import com.yet1other.bit.ui.screens.chat.ChatContent
 import com.yet1other.bit.ui.screens.onboarding.OnboardingContent
 import com.yet1other.bit.ui.screens.tab.chats.main.ChatsContent
 import com.yet1other.bit.ui.screens.tab.chats.page.archive.ArchiveContent
-import com.yet1other.bit.ui.screens.tab.settings.list.SettingsContent
+import com.yet1other.bit.ui.screens.tab.settings.main.SettingsContent
 import com.yet1other.bit.ui.screens.tab.settings.page.appearance.AppearanceContent
 import com.yet1other.bit.ui.screens.tab.settings.page.backgrounds.ChatBackgroundsContent
 import com.yet1other.bit.ui.screens.tab.settings.page.data.DataStorageContent

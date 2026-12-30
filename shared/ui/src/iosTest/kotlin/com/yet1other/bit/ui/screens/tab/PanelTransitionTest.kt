@@ -29,8 +29,8 @@ import com.yet1other.bit.feature.tab.main.panel.settings.SettingsPanelComponent
 import com.yet1other.bit.feature.tab.main.search.PreviewSearchComponent
 import com.yet1other.bit.feature.tab.people.PeopleComponent
 import com.yet1other.bit.feature.tab.people.PreviewPeopleComponent
-import com.yet1other.bit.feature.tab.settings.list.PreviewSettingsComponent
-import com.yet1other.bit.feature.tab.settings.list.SettingsComponent
+import com.yet1other.bit.feature.tab.settings.main.PreviewSettingsComponent
+import com.yet1other.bit.feature.tab.settings.main.SettingsComponent
 import com.yet1other.bit.feature.tab.settings.page.about.PreviewAboutComponent
 import com.yet1other.bit.feature.tab.settings.page.licenses.PreviewLicensesComponent
 import com.yet1other.bit.resources.AppTheme

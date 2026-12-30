@@ -1,11 +1,11 @@
-package com.yet1other.bit.feature.tab.settings.list.mapper
+package com.yet1other.bit.feature.tab.settings.main.mapper
 
 import com.yet1other.bit.domain.device.BluetoothPermission
-import com.yet1other.bit.feature.tab.settings.list.SettingsComponent
-import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.Near
-import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.Notifying
-import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.Row
-import com.yet1other.bit.feature.tab.settings.list.store.SettingsStore
+import com.yet1other.bit.feature.tab.settings.main.SettingsComponent
+import com.yet1other.bit.feature.tab.settings.main.SettingsComponent.Near
+import com.yet1other.bit.feature.tab.settings.main.SettingsComponent.Notifying
+import com.yet1other.bit.feature.tab.settings.main.SettingsComponent.Row
+import com.yet1other.bit.feature.tab.settings.main.store.SettingsStore
 import com.yet1other.bit.feature.tab.settings.name
 
 internal fun SettingsStore.State.toModel(version: String, choosesLanguage: Boolean): SettingsComponent.Model {

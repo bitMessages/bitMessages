@@ -17,8 +17,8 @@ import com.yet1other.bit.feature.profile.main.PreviewProfileComponent
 import com.yet1other.bit.feature.profile.main.ProfileComponent
 import com.yet1other.bit.feature.tab.main.panel.settings.DefaultSettingsPanelComponentFactory
 import com.yet1other.bit.feature.tab.main.panel.settings.SettingsPanelComponent
-import com.yet1other.bit.feature.tab.settings.list.PreviewSettingsComponent
-import com.yet1other.bit.feature.tab.settings.list.SettingsComponent
+import com.yet1other.bit.feature.tab.settings.main.PreviewSettingsComponent
+import com.yet1other.bit.feature.tab.settings.main.SettingsComponent
 import com.yet1other.bit.feature.tab.settings.page.OwnPage
 import com.yet1other.bit.feature.tab.settings.page.about.AboutComponent
 import com.yet1other.bit.feature.tab.settings.page.about.PreviewAboutComponent

@@ -1,4 +1,4 @@
-package com.yet1other.bit.feature.tab.settings.list.store
+package com.yet1other.bit.feature.tab.settings.main.store
 
 import com.arkivanov.mvikotlin.core.store.Reducer
 import com.arkivanov.mvikotlin.core.store.SimpleBootstrapper
@@ -19,11 +19,11 @@ import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.settings.NotificationSettingsRepository
 import com.yet1other.bit.domain.settings.SettingsRepository
 import com.yet1other.bit.domain.storage.storing
-import com.yet1other.bit.feature.tab.settings.list.store.SettingsStore.Action
-import com.yet1other.bit.feature.tab.settings.list.store.SettingsStore.Intent
-import com.yet1other.bit.feature.tab.settings.list.store.SettingsStore.Label
-import com.yet1other.bit.feature.tab.settings.list.store.SettingsStore.Msg
-import com.yet1other.bit.feature.tab.settings.list.store.SettingsStore.State
+import com.yet1other.bit.feature.tab.settings.main.store.SettingsStore.Action
+import com.yet1other.bit.feature.tab.settings.main.store.SettingsStore.Intent
+import com.yet1other.bit.feature.tab.settings.main.store.SettingsStore.Label
+import com.yet1other.bit.feature.tab.settings.main.store.SettingsStore.Msg
+import com.yet1other.bit.feature.tab.settings.main.store.SettingsStore.State
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch

@@ -1,4 +1,4 @@
-package com.yet1other.bit.feature.tab.settings.list
+package com.yet1other.bit.feature.tab.settings.main
 
 import com.arkivanov.decompose.Child
 import com.arkivanov.decompose.router.slot.ChildSlot
@@ -10,13 +10,13 @@ import com.yet1other.bit.domain.peer.model.Avatar
 import com.yet1other.bit.domain.peer.model.PeerName
 import com.yet1other.bit.domain.settings.model.ThemeMode
 import com.yet1other.bit.feature.avatar.PreviewAvatarPickerComponent
-import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.FullPage
-import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.Me
-import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.Model
-import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.Near
-import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.Notifying
-import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.Row
-import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.Sheet
+import com.yet1other.bit.feature.tab.settings.main.SettingsComponent.FullPage
+import com.yet1other.bit.feature.tab.settings.main.SettingsComponent.Me
+import com.yet1other.bit.feature.tab.settings.main.SettingsComponent.Model
+import com.yet1other.bit.feature.tab.settings.main.SettingsComponent.Near
+import com.yet1other.bit.feature.tab.settings.main.SettingsComponent.Notifying
+import com.yet1other.bit.feature.tab.settings.main.SettingsComponent.Row
+import com.yet1other.bit.feature.tab.settings.main.SettingsComponent.Sheet
 import com.yet1other.bit.feature.tab.settings.page.OwnPage
 import com.yet1other.bit.feature.tab.settings.page.profile.PreviewEditProfileComponent
 import com.yet1other.bit.feature.tab.settings.page.qr.PreviewQrCodeComponent

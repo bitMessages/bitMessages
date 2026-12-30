@@ -1,4 +1,4 @@
-package com.yet1other.bit.feature.tab.settings.list
+package com.yet1other.bit.feature.tab.settings.main
 
 import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
@@ -23,14 +23,14 @@ import com.yet1other.bit.feature.tab.settings.FakeNotificationAccess
 import com.yet1other.bit.feature.tab.settings.FakeNotificationSettings
 import com.yet1other.bit.feature.tab.settings.FakeSaved
 import com.yet1other.bit.feature.tab.settings.chatWith
-import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.FullPage
-import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.Near
-import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.Notifying
-import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.Output
-import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.Page
-import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.Row
-import com.yet1other.bit.feature.tab.settings.list.store.SettingsSources
-import com.yet1other.bit.feature.tab.settings.list.store.SettingsStoreFactory
+import com.yet1other.bit.feature.tab.settings.main.SettingsComponent.FullPage
+import com.yet1other.bit.feature.tab.settings.main.SettingsComponent.Near
+import com.yet1other.bit.feature.tab.settings.main.SettingsComponent.Notifying
+import com.yet1other.bit.feature.tab.settings.main.SettingsComponent.Output
+import com.yet1other.bit.feature.tab.settings.main.SettingsComponent.Page
+import com.yet1other.bit.feature.tab.settings.main.SettingsComponent.Row
+import com.yet1other.bit.feature.tab.settings.main.store.SettingsSources
+import com.yet1other.bit.feature.tab.settings.main.store.SettingsStoreFactory
 import com.yet1other.bit.feature.tab.settings.page.appearance.FakeAppearanceSettings
 import com.yet1other.bit.feature.tab.settings.page.profile.PreviewEditProfileComponent
 import com.yet1other.bit.feature.tab.settings.page.qr.PreviewQrCodeComponent
