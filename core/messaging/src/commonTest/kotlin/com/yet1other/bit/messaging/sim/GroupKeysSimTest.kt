@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 
 /** The keys of a group that are passed do not stay in the memory, and the ones in use are never taken with them. */
@@ -258,6 +259,64 @@ class GroupKeysSimTest {
         assertEquals(1, a.engineEpochs().count { !it.isDestroyed })
         assertEquals(chat, a.group()!!.chat_id)
         assertEquals(0, a.runtime.diagnostics().groups.failures)
+    }
+
+    /** Else a text that was deleted before anybody had it goes out: only so many counters can be named as skipped. */
+    @Test
+    fun aTextWithTheMeshOffTakesOneCounter() = runTest(timeout = 3.minutes) {
+        val air = SimAir(backgroundScope, 92) { testScheduler.currentTime }
+        val a = groupNode("A", air, this, 921)
+        val b = groupNode("B", air, this, 922)
+        group(a, b)
+        a.runtime.stop()
+        val start = a.epochs().open.single().own.content.counter
+        repeat(70) { a.say("off $it") }
+        assertEquals(start + 70, a.epochs().open.single().own.content.counter)
+
+        assertEquals(1, a.unsay("off 0"))
+        a.start()
+        awaitUntil("the others are there") { b.groupTexts().size >= 69 }
+        advanceTimeBy(120_000)
+        assertEquals((1 until 70).map { "off $it" }, b.groupTexts())
+
+        // Over restarts too, of which each may lose what was written ahead in its run.
+        b.runtime.stop()
+        a.runtime.stop()
+        runCurrent()
+        val before = a.epochs().open.single().own.content.counter
+        repeat(3) { round ->
+            repeat(10) { a.say("round $round, $it") }
+            a.kill()
+            a.start()
+            a.runtime.stop()
+            runCurrent()
+        }
+        val used = a.epochs().open.single().own.content.counter - before
+        assertTrue(used in 30..30 + 16, "$used for 30 texts")
+    }
+
+    /** Whatever is written ahead: before a key is given out the store has the place behind it, so who is killed right after never gives it again. */
+    @Test
+    fun noCounterIsGivenTwice() = runTest(timeout = 3.minutes) {
+        val air = SimAir(backgroundScope, 93) { testScheduler.currentTime }
+        val a = groupNode("A", air, this, 931)
+        val b = groupNode("B", air, this, 932)
+        group(a, b)
+        a.runtime.stop()
+        runCurrent()
+        var last = 0L
+        for (isRunning in listOf(false, false, true, false, true, true, false)) for (count in listOf(1, 20)) {
+            val epochs = a.epochsOver(a.storedGroupKeys)
+            epochs.writesAhead = isRunning
+            epochs.load()
+            val epoch = epochs.open.single()
+            repeat(2) {
+                val keys = epochs.take(epoch, GroupChain.Content, count)
+                assertTrue(keys.first().counter > last)
+                last = keys.last().counter
+                assertTrue(a.storedGroupKeys.read(epoch.id)!!.own.chains.content.counter > last)
+            }
+        }
     }
 
     /** The last words of a group that was left wait for the next run, with two keys. After a wipe there is none. */

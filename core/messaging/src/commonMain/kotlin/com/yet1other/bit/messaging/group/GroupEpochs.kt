@@ -146,6 +146,9 @@ internal class GroupEpochs(private val rows: GroupDao, private val store: GroupK
     val broken: Int get() = leftOut.size
     private val leftOut = HashSet<Long>()
 
+    /** Off while the keys are read for each turn anew: a place written ahead would be skipped each time, and a deleted text can name only so many. */
+    var writesAhead = true
+
     /** Some chain is behind what the database counts as had: [catchUp] is to run. */
     var isBehind = false
     private val groups = LinkedHashMap<Long, GroupNow>()
@@ -250,7 +253,7 @@ internal class GroupEpochs(private val rows: GroupDao, private val store: GroupK
         val next = epoch.own.of(chain)
         val behind = next.counter + count
         if (behind > epoch.stored.of(chain).counter) {
-            val ahead = next.at(next.counter + maxOf(count, AHEAD))
+            val ahead = next.at(next.counter + if (writesAhead) maxOf(count, AHEAD) else count)
             val stored = epoch.stored.with(chain, ahead)
             orElse(ahead::destroy) {
                 writing { store.putOwn(epoch.id, OwnChains(stored, epoch.key)) }
@@ -441,7 +444,7 @@ internal class GroupEpochs(private val rows: GroupDao, private val store: GroupK
     }
 
     companion object {
-        /** Own keys written ahead. */
+        /** Own keys written ahead in a run, so that not each text waits for the key store. */
         const val AHEAD = 16
         private const val DAY_MS = 86_400_000L
 

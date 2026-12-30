@@ -95,6 +95,7 @@ internal class GroupContext(
      */
     suspend fun <T> turn(work: suspend () -> T): T = scope.async {
         lock.withLock {
+            epochs.writesAhead = run != null
             epochs.load()
             try {
                 work()
