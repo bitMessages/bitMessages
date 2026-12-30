@@ -1,6 +1,7 @@
 package com.yet1other.bit.audio
 
 import com.yet1other.bit.domain.audio.VoiceDrafts
+import dev.zacsweers.metro.Inject
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.Foundation.NSApplicationSupportDirectory
 import platform.Foundation.NSFileManager
@@ -12,6 +13,7 @@ import platform.Foundation.NSUserDomainMask
 
 /** Application Support/voice-drafts, marked as excluded from iCloud and computer backups. */
 @OptIn(ExperimentalForeignApi::class)
+@Inject
 internal class NativeDraftFolder : DraftFolder {
 
     private val folder: String by lazy {

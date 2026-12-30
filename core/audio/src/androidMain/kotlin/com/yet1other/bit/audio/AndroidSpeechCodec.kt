@@ -7,6 +7,7 @@ import android.media.MediaFormat
 import com.yet1other.bit.audio.wav.Resample
 import com.yet1other.bit.domain.audio.SpeechCodec
 import com.yet1other.bit.domain.audio.SpeechFormat
+import dev.zacsweers.metro.Inject
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlinx.coroutines.Dispatchers
@@ -18,6 +19,7 @@ import kotlinx.coroutines.withContext
  * sent. The decoder needs that header, so it gets one of ours, built from the fixed settings; it gives 48 kHz, which is
  * brought back to 16 kHz.
  */
+@Inject
 internal class AndroidSpeechCodec : SpeechCodec {
 
     override suspend fun encode(pcm: ShortArray): List<ByteArray>? =

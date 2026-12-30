@@ -18,6 +18,7 @@ import com.yet1other.bit.domain.audio.MicrophoneAccess
 import com.yet1other.bit.domain.audio.SpeechCodec
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.Binds
 import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
@@ -25,26 +26,28 @@ import dev.zacsweers.metro.SingleIn
 /** The Android audio parts, from the application Context the app graph provides. */
 @ContributesTo(AppScope::class)
 @BindingContainer
-object AndroidAudioBindings {
-    /** The player and the recorder behind the wipe's stop: one of each per graph. */
-    @SingleIn(AppScope::class)
-    @Provides
-    internal fun provideAudioGate(context: Context, writes: DraftWrites): AudioGate =
-        AudioGate(AndroidAudioPlayer(context), AndroidAudioRecorder(context), writes)
+abstract class AndroidAudioBindings {
+    @Binds internal abstract val AudioGate.bindAudioShutdown: AudioShutdown
 
-    @Provides internal fun provideAudioRecorder(gate: AudioGate): AudioRecorder = gate.recorder
+    @Binds internal abstract val AndroidSpeechCodec.bindSpeechCodec: SpeechCodec
 
-    @Provides internal fun provideAudioPlayer(gate: AudioGate): AudioPlayer = gate.player
+    @Binds internal abstract val AndroidDraftFolder.bindDraftFolder: DraftFolder
 
-    @Provides internal fun provideAudioShutdown(gate: AudioGate): AudioShutdown = gate
+    companion object {
+        /** The player and the recorder behind the wipe's stop: one of each per graph. */
+        @SingleIn(AppScope::class)
+        @Provides
+        internal fun provideAudioGate(context: Context, writes: DraftWrites): AudioGate =
+            AudioGate(AndroidAudioPlayer(context), AndroidAudioRecorder(context), writes)
 
-    @Provides fun provideAudioJoiner(writes: DraftWrites): AudioJoiner = WavJoiner(writes)
+        @Provides internal fun provideAudioRecorder(gate: AudioGate): AudioRecorder = gate.recorder
 
-    @SingleIn(AppScope::class)
-    @Provides
-    fun provideMicrophoneAccess(context: Context): MicrophoneAccess = androidMicrophoneAccess(context)
+        @Provides internal fun provideAudioPlayer(gate: AudioGate): AudioPlayer = gate.player
 
-    @Provides fun provideSpeechCodec(): SpeechCodec = AndroidSpeechCodec()
+        @Provides fun provideAudioJoiner(writes: DraftWrites): AudioJoiner = WavJoiner(writes)
 
-    @Provides fun provideDraftFolder(context: Context): DraftFolder = AndroidDraftFolder(context)
+        @SingleIn(AppScope::class)
+        @Provides
+        fun provideMicrophoneAccess(context: Context): MicrophoneAccess = androidMicrophoneAccess(context)
+    }
 }

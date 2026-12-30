@@ -2,6 +2,7 @@ package com.yet1other.bit.audio
 
 import com.yet1other.bit.domain.audio.SpeechCodec
 import com.yet1other.bit.domain.audio.SpeechFormat
+import dev.zacsweers.metro.Inject
 import kotlinx.cinterop.ByteVar
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
@@ -30,6 +31,7 @@ import platform.posix.memcpy
  * which takes the samples in one buffer and gives the frames as packets.
  */
 @OptIn(ExperimentalForeignApi::class)
+@Inject
 internal class NativeSpeechCodec : SpeechCodec {
 
     override suspend fun encode(pcm: ShortArray): List<ByteArray>? =

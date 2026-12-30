@@ -1,5 +1,9 @@
 package com.yet1other.bit.audio
 
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
+
 /**
  * Every file the voice notes write by themselves (a decoded note, joined parts) goes through [write], so the emergency
  * wipe can end them (ADR-052 amendment 1, rule 8). A decode that runs when the erase starts would otherwise write its
@@ -7,6 +11,8 @@ package com.yet1other.bit.audio
  *
  * One per graph. [write] runs on a background thread, [shutDown] on the main thread.
  */
+@SingleIn(AppScope::class)
+@Inject
 class DraftWrites {
     private val lock = draftLock()
 

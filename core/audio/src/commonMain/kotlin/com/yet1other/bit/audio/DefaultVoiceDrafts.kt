@@ -3,8 +3,13 @@ package com.yet1other.bit.audio
 import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.domain.audio.VoiceDrafts
 import com.yet1other.bit.domain.audio.VoiceFormat
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 
 /** [VoiceDrafts] in a platform [DraftFolder], file names from [RandomBytes]. */
+@SingleIn(AppScope::class)
+@Inject
 class DefaultVoiceDrafts(private val folder: DraftFolder, private val random: RandomBytes) : VoiceDrafts {
     private var cleaned = false
 
