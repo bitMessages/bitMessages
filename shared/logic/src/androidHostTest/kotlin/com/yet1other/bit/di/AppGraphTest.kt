@@ -8,8 +8,11 @@ import com.arkivanov.mvikotlin.core.utils.isAssertOnMainThreadEnabled
 import com.yet1other.bit.audio.di.AndroidAudioBindings
 import com.yet1other.bit.background.ScreenPresence
 import com.yet1other.bit.database.AppDatabase
+import com.yet1other.bit.database.chat.ChatDao
 import com.yet1other.bit.database.driver.DatabaseDriverFactory
 import com.yet1other.bit.database.driver.DriverResult
+import com.yet1other.bit.database.message.MessageDao
+import com.yet1other.bit.database.saved.SavedDao
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.HistoryPlace
 import com.yet1other.bit.domain.device.AppPresence
@@ -18,12 +21,15 @@ import com.yet1other.bit.domain.device.BluetoothPermission
 import com.yet1other.bit.domain.device.NotificationAccess
 import com.yet1other.bit.domain.device.NotificationPermission
 import com.yet1other.bit.domain.identity.IdentityState
+import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.settings.AppVersion
+import com.yet1other.bit.domain.storage.StorageRepository
 import com.yet1other.bit.domain.wipe.WipeService
 import com.yet1other.bit.domain.wipe.WipeState
 import com.yet1other.bit.feature.chat.di.AndroidChatBindings
 import com.yet1other.bit.feature.root.RootComponent
 import com.yet1other.bit.feature.tab.settings.AppLanguage
+import com.yet1other.bit.feature.tab.settings.page.data.DataStorageComponent
 import com.yet1other.bit.feature.tab.settings.page.network.BackgroundWork
 import com.yet1other.bit.media.di.AndroidFileBindings
 import com.yet1other.bit.media.di.AndroidMediaBindings
@@ -54,7 +60,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 
 /** A radio that never sees anything: enough to build the real graph on the JVM. */
-private object SilentRadio : BleRadio {
+internal object SilentRadio : BleRadio {
     override val events: Flow<RadioEvent> = emptyFlow()
     override fun startScan() = Unit
     override fun stopScan() = Unit
@@ -68,6 +74,14 @@ private object SilentRadio : BleRadio {
 /** The real graph with every module's contributions, over in-memory platform parts. */
 @DependencyGraph(AppScope::class, excludes = [AndroidAudioBindings::class, AndroidChatBindings::class, AndroidMediaBindings::class, AndroidFileBindings::class, MediaBindings::class])
 internal interface TestAppGraph : AppGraph, HostAudio, HostPhotos {
+    /** To put content into the database, and the page over it, without a screen or a radio. */
+    val chatDao: ChatDao
+    val messageDao: MessageDao
+    val savedDao: SavedDao
+    val storageRepository: StorageRepository
+    val savedMessages: SavedMessagesRepository
+    val dataStorageFactory: DataStorageComponent.Factory
+
     @Provides
     fun presence(): AppPresence = ScreenPresence(MutableStateFlow(true))
 
