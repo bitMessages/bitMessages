@@ -21,7 +21,6 @@ import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -44,10 +43,8 @@ import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -70,15 +67,12 @@ import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.layout
@@ -94,7 +88,6 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -118,126 +111,6 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
-
-/**
- * One tab of the [FloatingTabBar]. [label] is the name in the bubble; [contentDescription] is what a screen reader says
- * (the name, plus the failed count for Outbox). [badge] draws at the icon's top end and is not read out: put its
- * meaning in [contentDescription].
- */
-@Immutable
-internal class FloatingTabItem(
-    val label: String,
-    val contentDescription: String,
-    val motion: TabIconMotion,
-    val outline: Painter?,
-    val filled: Painter?,
-    val badge: (@Composable BoxScope.() -> Unit)? = null,
-)
-
-/**
- * Room the floating tab bar takes above the system navigation inset, for the content under it. [room] is what a list
- * adds to its end padding so its last row can scroll above the bar (bar and gap: 72 dp, and 56 dp more for the closed
- * search field of a tab that has one; the list keeps its own 16 dp of air on top). [current] follows the bar as it
- * hides and shows ([room] or 0), for things that ride on it such as a snackbar. Both are 0 where the rail is shown
- * instead, and while a subpage covers the tab.
- */
-@Immutable
-internal class FloatingBarInsets(val room: Dp, val current: Dp) {
-    companion object {
-        val None = FloatingBarInsets(0.dp, 0.dp)
-    }
-}
-
-internal val LocalFloatingBarInsets = compositionLocalOf { FloatingBarInsets.None }
-
-/** Sizes from design N6. */
-internal object FloatingTabBarDefaults {
-    val SlotWidth = 72.dp
-    val SlotHeight = 56.dp
-    val Padding = 4.dp
-    val Height = SlotHeight + Padding * 2
-    val PillWidth = 64.dp
-    val PillHeight = 44.dp
-
-    /** Between the bar and the system navigation inset. */
-    val BottomGap = 8.dp
-
-    /** The bottom haze band ends this far over the bar, and 16 dp over the inset when the bar hides. */
-    val BandAboveBar = 40.dp
-    val BandAboveInsetHidden = 16.dp
-
-    val HideAfterScroll = 24.dp
-    const val HoldMillis = 400L
-
-    /**
-     * The bar and its gap: [FloatingBarInsets.room], and [FloatingBarInsets.current] while the bar shows. [withField]
-     * adds the closed search field over the tabs; the open one is in their row.
-     */
-    fun room(withField: Boolean): Dp = Height + BottomGap + if (withField) BarSearchDefaults.Room else 0.dp
-}
-
-/**
- * Hides the [FloatingTabBar] on downward scroll and shows it again (design N6, "Scroll"): it hides after 24 dp of
- * downward scroll and shows on any upward scroll, at the top of the list, on tab change and when focus enters the bar.
- * A list that fits the screen never scrolls, so the bar stays. Attach [nestedScroll] above the tab content.
- * [keepVisible] (screen reader on) overrides everything. While [pinned] (search open, the bar holds the field and its
- * Close button) scrolling never hides the bar, and unpinning shows it again, so closing search over a short list that
- * cannot scroll never leaves the tabs off screen.
- */
-@Stable
-internal class FloatingTabBarState(private val hideAfterPx: Float) {
-    private var scrolledAway by mutableStateOf(false)
-    private var downward = 0f
-
-    /** Set while a screen reader runs: the bar never hides then. */
-    var keepVisible by mutableStateOf(false)
-
-    private var pinnedState by mutableStateOf(false)
-
-    /** Set while search is open in the bar: scrolling the results leaves the bar where it is. */
-    var pinned: Boolean
-        get() = pinnedState
-        set(value) {
-            if (pinnedState == value) return
-            pinnedState = value
-            show()
-        }
-
-    val visible: Boolean
-        get() = keepVisible || pinnedState || !scrolledAway
-
-    fun show() {
-        downward = 0f
-        scrolledAway = false
-    }
-
-    fun hide() {
-        scrolledAway = true
-    }
-
-    val nestedScroll: NestedScrollConnection =
-        object : NestedScrollConnection {
-            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-                if (pinnedState) return Offset.Zero
-                when {
-                    consumed.y < 0f -> {
-                        downward += -consumed.y
-                        if (downward >= hideAfterPx) hide()
-                    }
-                    consumed.y > 0f -> show()
-                }
-                // At the top of the list a pull down is left over: the list cannot scroll up any more.
-                if (available.y > 0f) show()
-                return Offset.Zero
-            }
-        }
-}
-
-@Composable
-internal fun rememberFloatingTabBarState(): FloatingTabBarState {
-    val density = LocalDensity.current
-    return remember(density) { FloatingTabBarState(with(density) { FloatingTabBarDefaults.HideAfterScroll.toPx() }) }
-}
 
 /**
  * The floating tab bar (design N6, boards N1 and N2): four icons without labels float 8 dp above the system navigation
