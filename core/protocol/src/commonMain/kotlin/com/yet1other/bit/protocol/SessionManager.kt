@@ -394,7 +394,13 @@ class SessionManager(
                 PacketType.NoiseHandshake -> handshakePacket(command.packet)
                 else -> transportPacket(command.packet)
             }
-            is Command.Send -> command.reply.complete(send(command))
+            is Command.Send -> try {
+                command.reply.complete(send(command))
+            } catch (e: Throwable) {
+                // The owner ends with it. Whoever waits for the answer must not wait for ever.
+                command.reply.completeExceptionally(e)
+                throw e
+            }
             is Command.TimerFired -> timer(command.timer)
         }
     }
