@@ -235,6 +235,9 @@
 - 2026-12-30: Whatever the platform starts over a graph must end in `AppLauncher.onOpened(closed)`: notifications, their actions, the mesh notification.
 - 2026-12-30: The emergency shortcut opens C11 over every `Start.Closed`, also over "Update the app". The slot of the root is left alone when the root is gone.
 - 2026-12-30: "Try again" on the screen of a damaged database reads the file up to twice (25 s for 500 MB), so there "Erase and start over" stays usable meanwhile (`Model.eraseEnabled`); a hold ends the check.
+- 2026-12-30: Edit profile opened in one pane closes the one in the other pane, and its draft goes without a question (decided by the lead).
+- 2026-12-30: Bluetooth off (`Bluetooth.Off`) comes from `LiveArea.bluetoothOn` and has no button in Chats, New message or Network: `BluetoothAccess` cannot turn it on nor open its page.
+- 2026-12-30: In the Live chat `LiveNetwork` says whether a number of people means anything: the permission first, then the switch. Without it the header, the line above the field and Send again name what is missing (`NoBluetooth`), and nothing about people.
 
 ## Open items
 - 2026-12-26: Open: an app that is left before its first frame gets no service (Android refuses), and the mesh still starts and is frozen with its radio on. With work in the background off, core:data could help: in the 30 s after a leave the wish is Keep, not Run.

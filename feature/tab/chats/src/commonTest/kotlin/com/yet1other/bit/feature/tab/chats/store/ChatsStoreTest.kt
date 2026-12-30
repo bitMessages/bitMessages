@@ -384,6 +384,37 @@ class ChatsStoreTest {
     }
 
     @Test
+    fun bluetoothOffIsSaidOnTheChipAndInTheSheetAndNobodyIsCounted() {
+        chats.value = listOf(summary(1, "3F2A", null, nearby = true))
+
+        liveArea.value = LiveArea(0, bluetoothOn = false)
+        assertEquals(ChatsComponent.NetworkChip(ChatsComponent.Bluetooth.Off, inArea = null), model().network)
+        assertEquals(ChatsComponent.Bluetooth.Off, store.state.toNetworkSheetModel().bluetooth)
+        assertNull(store.state.toNetworkSheetModel().inArea)
+
+        liveArea.value = LiveArea(1, bluetoothOn = true)
+        assertEquals(ChatsComponent.NetworkChip(ChatsComponent.Bluetooth.On, inArea = 1), model().network)
+    }
+
+    @Test
+    fun withoutThePermissionTheCardAsksForThatFirst() {
+        permission.value = BluetoothPermission.Denied
+        liveArea.value = LiveArea(0, bluetoothOn = false)
+
+        assertEquals(ChatsComponent.Bluetooth.NotAllowed, model().network.bluetooth)
+    }
+
+    @Test
+    fun whileTheSwitchIsNotKnownNothingIsOffAndNobodyIsNotSaid() {
+        liveArea.value = LiveArea(0, bluetoothOn = null)
+        assertEquals(ChatsComponent.NetworkChip(ChatsComponent.Bluetooth.On, inArea = null), model().network)
+        assertEquals(ChatsComponent.LiveArea(null), model().liveArea)
+
+        liveArea.value = LiveArea(0, bluetoothOn = true)
+        assertEquals(ChatsComponent.NetworkChip(ChatsComponent.Bluetooth.On, inArea = 0), model().network)
+    }
+
+    @Test
     fun theBluetoothButtonAsksThenOpensTheSystemPageThatFixesIt() {
         permission.value = BluetoothPermission.NotAsked
         answer = BluetoothPermission.Denied

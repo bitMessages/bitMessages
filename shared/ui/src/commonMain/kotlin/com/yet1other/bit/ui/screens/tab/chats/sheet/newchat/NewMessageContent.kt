@@ -47,7 +47,6 @@ import com.yet1other.bit.resources.groups_new_title
 import com.yet1other.bit.resources.groups_section_area
 import com.yet1other.bit.resources.groups_section_verified
 import com.yet1other.bit.resources.home_bt_denied_action
-import com.yet1other.bit.resources.home_bt_off_action
 import com.yet1other.bit.resources.home_new_bt_denied
 import com.yet1other.bit.resources.home_new_bt_off
 import com.yet1other.bit.resources.home_new_group_size
@@ -148,19 +147,19 @@ private fun LazyListScope.people(title: StringResource, people: List<NewMessageC
     }
 }
 
-/** Why nobody nearby is here. The button does what the one on the Bluetooth card of the list does. */
+/** Why nobody nearby is here. The button does what the one on the Bluetooth card of the list does; Bluetooth off has none in both. */
 @Composable
 private fun BluetoothNote(bluetooth: Bluetooth, onClick: () -> Unit) {
     val (text, action) = when (bluetooth) {
         Bluetooth.NotAllowed -> Res.string.home_new_bt_denied to Res.string.home_bt_denied_action
         Bluetooth.LocationOff -> Res.string.home_new_location_off to Res.string.action_open_location
-        Bluetooth.On, Bluetooth.Off -> Res.string.home_new_bt_off to Res.string.home_bt_off_action
+        Bluetooth.On, Bluetooth.Off -> Res.string.home_new_bt_off to null // The app cannot turn it on.
     }
     Column {
         PeopleSection(stringResource(Res.string.groups_section_area))
         Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            FilledTonalButton(onClick, ButtonDefaults.shapes()) {
+            if (action != null) FilledTonalButton(onClick, ButtonDefaults.shapes()) {
                 val icon = if (bluetooth == Bluetooth.LocationOff) Res.drawable.ic_location_off else Res.drawable.ic_bluetooth
                 Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(20.dp))
                 Text(stringResource(action), Modifier.padding(start = 8.dp))

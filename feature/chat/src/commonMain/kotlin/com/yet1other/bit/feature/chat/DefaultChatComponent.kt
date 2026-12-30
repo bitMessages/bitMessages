@@ -198,6 +198,7 @@ internal class DefaultChatComponent(
                 ChatStore.Label.SendRefused -> Notice.SendFailed
                 ChatStore.Label.GreetingRefused -> Notice.GreetingFailed
                 ChatStore.Label.StillNobodyNear -> Notice.StillNobodyNear
+                is ChatStore.Label.StillNotSent -> Notice.StillNotSent(label.why)
                 ChatStore.Label.NotQueuedAgain -> Notice.SendAgainFailed
                 ChatStore.Label.TooOldToSendAgain -> Notice.TooOldToSendAgain
                 ChatStore.Label.NoPrivateChat -> Notice.NoPrivateChat

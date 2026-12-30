@@ -43,6 +43,29 @@ class GroupPayloadTest {
         assertTrue(GroupList("Camp", 7, 9, 7, people).isSound)
     }
 
+    /** The decoder gets zeros in place of the key, and a broken payload is zeroed as well as a good one. */
+    @Test
+    fun theKeyOfAnEpochGoesPastTheBuffers() {
+        val key = ByteArray(32) { (it + 100).toByte() }
+        val people = List(9) { person(it) }
+        val invite = InnerPayload.encode(GroupPayload.Invite(event, ByteArray(16) { 4 }, 9, 7, "Camp", 0, key, people, signature, setOf(0)))
+        val update = InnerPayload.encode(GroupPayload.KeyUpdate(event, group, 9, 7, ByteArray(8), ByteArray(32), signature, base = 8, key = key, added = people))
+        for (bytes in listOf(invite, update)) {
+            assertEquals(1, key.toHex().toRegex().findAll(bytes.toHex()).count())
+            val before = bytes.copyOf()
+            val (rest, found) = GroupPayload.apart(bytes)
+            assertContentEquals(key, found)
+            assertEquals(bytes.toHex().replace(key.toHex(), "00".repeat(32)), rest.toHex())
+            assertContentEquals(before, bytes, "a decoder changes nothing")
+            for (size in listOf(1, 40, bytes.size)) assertTrue(bytes.copyOf(size).also(GroupPayload::forget).all { it == 0.toByte() }, "$size B")
+            for (size in 0..bytes.size) GroupPayload.apart(bytes.copyOf(size))
+        }
+        assertContentEquals(key, back(GroupPayload.Invite(event, ByteArray(16), 1, 1, "Camp", 0, key, people, signature, setOf(0))).key)
+        assertContentEquals(key, back(GroupPayload.KeyUpdate(event, group, 9, 7, ByteArray(8), ByteArray(32), signature, base = 8, key = key)).key)
+        val answer = InnerPayload.encode(GroupPayload.Answer(event, group, 1, declined = true))
+        assertContentEquals(answer, answer.copyOf().also(GroupPayload::forget), "only what can have a key")
+    }
+
     @Test
     fun anUpdateHasThreeUses() {
         val change = back(

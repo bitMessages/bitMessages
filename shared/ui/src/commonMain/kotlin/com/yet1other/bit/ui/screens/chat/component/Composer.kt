@@ -111,7 +111,7 @@ import org.jetbrains.compose.resources.stringResource
  * With [Composer.editing] the field has the text of a message: a strip above it names the message, a check mark takes
  * Send's place, and the keyboard opens once with the cursor at the end.
  *
- * [words] name whom the text is for. With nobody in the Live area a line above the text says so ([Composer.nobodyNear]);
+ * [words] name whom the text is for. With nobody in the Live area, or without Bluetooth, a line above the text says so ([Composer.nobodyNear], [Composer.noBluetooth]);
  * the field stays on. A chat that takes no voice ([Voice.None]) shows Send at all times.
  *
  * The emoji button at the field's end opens the emoji section ([emojiOpen]) in the keyboard's place; it then shows a
@@ -142,6 +142,7 @@ internal fun ChatComposer(
 ) {
     val reply = composer.reply
     val counter = composer.counter
+    val liveNote = composer.noBluetooth?.sentence ?: Res.string.live_nobody_near.takeIf { composer.nobodyNear }
     // The field owns its cursor; a text that came from elsewhere (the emoji section, Send) moves it along.
     // The text of an edit is another one: the cursor starts at its end, and at the draft's when that is back.
     val editing = composer.editing
@@ -225,10 +226,10 @@ internal fun ChatComposer(
                 } else {
                     null
                 },
-                top = if (reply != null || editing != null || composer.nobodyNear) {
+                top = if (reply != null || editing != null || liveNote != null) {
                     {
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            if (composer.nobodyNear) ComposerNote(stringResource(Res.string.live_nobody_near))
+                            if (liveNote != null) ComposerNote(stringResource(liveNote))
                             if (reply != null) ReplyPreview(reply, peerName, onReplyCancel)
                             if (editing != null) EditStrip(editing, onEditedClick, onEditCancel)
                         }

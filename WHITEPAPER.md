@@ -93,8 +93,8 @@ The number of handshakes that a stranger can make a phone answer is limited, for
 
 Texts, delivery and read marks, reactions, edits, deletions, voice notes and photos all go inside the session.
 
-**Forward secrecy** is that of the session, not of each message: somebody who reads the memory of a running phone can open all packets of the present session, and maybe of ones that ended not long ago, since the app does
-not yet erase every old key from memory at once. It protects what was recorded from the air. The messages that the phone still stores can be read with the key of its database.
+**Forward secrecy** is that of the session, not of each message: somebody who reads the memory of a running phone can open all packets of the present session, and for up to a minute of the one before it.
+The app overwrites old keys with zeros as far as the system lets it; copies that the crypto libraries or the system made can stay longer. A session gets new keys after 24 hours of use. It protects what was recorded from the air. The messages that the phone still stores can be read with the key of its database.
 
 ### 5.3 Messages to somebody who is away
 
@@ -215,7 +215,7 @@ There is no server, so there is no central place that knows all contacts. For th
 7. The first contact is trusted until you verify it.
 8. A stolen identity cannot be declared invalid.
 9. A person removed from a group can read on until each member has the new key.
-10. Old session keys can stay in the memory of the running app for a while.
+10. Old keys are overwritten in memory, but copies made by the crypto libraries or the system can stay in the running app for a while.
 
 ## 12. Read further
 

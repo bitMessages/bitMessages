@@ -141,6 +141,9 @@ class PreviewChatComponent(
 
         /** You left the area: a message that was not sent, and the next one in the field. */
         LiveLeft,
+
+        /** Bluetooth is switched off. */
+        LiveNoBluetooth,
     }
 
     /** What opens over the frame. */
@@ -157,6 +160,7 @@ class PreviewChatComponent(
     private val kind: ChatKind = kindOf(state)
     private val can = kind.capabilities
     private val inArea: Int? = inAreaOf(state)
+    private val noBluetooth: ChatComponent.NoBluetooth? = ChatComponent.NoBluetooth.Off.takeIf { state == State.LiveNoBluetooth }
 
     private var entries: List<PreviewEntry> = entriesOf(state)
     private val reach: Reach = reachOf(state)
@@ -354,8 +358,8 @@ class PreviewChatComponent(
     }
 
     override fun onSendAgainClicked(key: MessageKey) =
-        if (inArea == 0) {
-            noticeEvents.tryEmit(Notice.StillNobodyNear)
+        if (inArea == 0 || noBluetooth != null) {
+            noticeEvents.tryEmit(noBluetooth?.let(Notice::StillNotSent) ?: Notice.StillNobodyNear)
             Unit
         } else {
             updateMessage(key) { it.copy(status = MessageStatus.Sending.takeIf { can.hasDeliveryInfo }, note = null, sendAgain = false) }
@@ -444,7 +448,7 @@ class PreviewChatComponent(
     }
 
     private fun ownMessage(text: String, reply: MessageKey?): PreviewEntry.Message {
-        val nobody = inArea == 0
+        val nobody = inArea == 0 || noBluetooth != null
         return PreviewEntry.Message(
             key = MessageKey("p${nextKey++}"),
             mine = true,
@@ -808,6 +812,7 @@ class PreviewChatComponent(
             transport = transport,
             noPeers = noPeers,
             inArea = inArea,
+            noBluetooth = noBluetooth,
             greeting = Greeting.takeIf { can.hasGreeting && entries.isEmpty() && !blocked },
             hasMenu = can.hasMenu,
             canSelect = can.canSelect,
@@ -825,6 +830,7 @@ class PreviewChatComponent(
                 voice = if (kind == ChatKind.Live || editing != null) Voice.None else voice,
                 blocked = blocked,
                 nobodyNear = inArea == 0,
+                noBluetooth = noBluetooth,
                 editing = editing?.let { key -> ChatComponent.Editing(key, messageOf(key)?.body ?: Body.Text("")) },
             ),
             selection = if (selected.isEmpty()) {
@@ -927,6 +933,7 @@ private fun kindOf(state: PreviewChatComponent.State): ChatKind = when (state) {
     PreviewChatComponent.State.LiveNames,
     PreviewChatComponent.State.LiveNotSent,
     PreviewChatComponent.State.LiveLeft,
+    PreviewChatComponent.State.LiveNoBluetooth,
     -> ChatKind.Live
     else -> ChatKind.Private(SAM.code)
 }
@@ -934,6 +941,7 @@ private fun kindOf(state: PreviewChatComponent.State): ChatKind = when (state) {
 private fun inAreaOf(state: PreviewChatComponent.State): Int? = when {
     kindOf(state) != ChatKind.Live -> null
     state == PreviewChatComponent.State.LiveLeft -> 0
+    state == PreviewChatComponent.State.LiveNoBluetooth -> null
     else -> 12
 }
 
@@ -1156,7 +1164,7 @@ private fun entriesOf(state: PreviewChatComponent.State): List<PreviewEntry> {
             text("s1", mine = true, "Meet at the north gate at 18:00", "14:02").copy(forwardedFrom = "3F2A"),
             text("s2", mine = true, "Bring the map", "14:05").copy(quote = MessageKey("s1")),
         )
-        PreviewChatComponent.State.SavedEmpty, PreviewChatComponent.State.LiveEmpty -> emptyList()
+        PreviewChatComponent.State.SavedEmpty, PreviewChatComponent.State.LiveEmpty, PreviewChatComponent.State.LiveNoBluetooth -> emptyList()
         PreviewChatComponent.State.Live -> live()
         PreviewChatComponent.State.LiveNames -> liveNames()
         PreviewChatComponent.State.LiveNotSent -> live() + notSent()
