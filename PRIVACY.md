@@ -14,7 +14,7 @@ bitMessages sends messages directly between nearby phones over Bluetooth. We hav
 - Your encryption keys.
 - The people you met in the app, whom of them you blocked or verified, your chats and groups, voice messages, photos, files and Saved messages.
 
-We cannot see any of this. The app keeps its data out of Android cloud backup and marks its chat database as excluded from iPhone backup. A few technical settings, for example which permissions the app has asked for, can be part of an iPhone backup, which Apple handles under its own terms. The app itself does not yet encrypt the chat database on the phone.
+We cannot see any of this. The app keeps its data out of Android cloud backup and marks its chat database as excluded from iPhone backup. A few technical settings, for example which permissions the app has asked for, and a file with your encrypted keys can be part of an iPhone backup, which Apple handles under its own terms. What opens these keys stays on the phone. The chat database and the files in your chats are encrypted on the phone. [How this works](WHITEPAPER.md).
 
 ## What other phones receive
 
@@ -39,7 +39,7 @@ We do not sell data or share it with third parties. If you share, save or open s
 ## How long data is kept, and how to delete it
 
 - **Chats and groups** stay on your phone until you delete them. A message you delete in a group stays on the phones of the others.
-- **Live area** messages are deleted after one day at the latest. By default the app also clears them when you come to another area after some time away.
+- **Live area** messages are hidden after one day and deleted soon after. By default the app also clears them when you come to another area after some time away.
 - **Emergency wipe** erases your chats and groups, the files in them, the people you met, and your keys. It also erases Saved messages, unless you choose in Settings to keep the text notes there.
 - **Removing the app** removes its data from an Android phone. On an iPhone, some keys may stay in the system's secure storage.
 
