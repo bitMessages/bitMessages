@@ -32,7 +32,7 @@ class GroupEpochKeysTest {
         assertEquals("64306f222e3617d659e9ce2f9f9129aa4ffd03af69da378273bc163814df9cec", first.encoded().hex())
         assertEquals("9fed2bc9edc0b0b15d078902959a89f405d7e6b5cdb921a9c358253348018bdd", keys.firstKey(GroupChain.State, 3, member).encoded().hex())
         assertEquals("6ad4d6541eef43c7c3fb0c4937de9834b771263a5448a0e21352ee93e2f3ce80", first.at(5).encoded().hex())
-        assertEquals("004cea59255999cba78383cd5cae76cfe7ee8cea4e2ae4ec51803180cdcf1bd8", first.at(5).messageKey().hex())
+        assertEquals("004cea59255999cba78383cd5cae76cfe7ee8cea4e2ae4ec51803180cdcf1bd8", first.at(5).withMessageKey { it.copyOf() }.hex())
     }
 
     @Test
@@ -51,6 +51,53 @@ class GroupEpochKeysTest {
         assertNull(GroupSender(bytes(1, 16), epoch, 3, member).open(GroupChain.Content, key, sealed), "another group")
         for (i in sealed.indices) assertNull(sender.open(GroupChain.Content, key, sealed.copyOf().also { it[i] = (it[i] + 1).toByte() }))
         for (size in 0 until sealed.size) assertNull(sender.open(GroupChain.Content, key, sealed.copyOf(size)))
+    }
+
+    /** Zeros must never encrypt, nor give the next key. */
+    @Test
+    fun aDestroyedKeyThrowsAndTakesNoOtherWithIt() {
+        // A counter of its own: BouncyCastle refuses to seal with one key and nonce again.
+        val key = first.at(11)
+        val same = key.at(11)
+        val next = key.at(12)
+        val sealed = sender.seal(GroupChain.Content, same, byteArrayOf(1))
+        key.destroy()
+        assertFailsWith<IllegalStateException> { sender.seal(GroupChain.Content, key, byteArrayOf(1)) }
+        assertFailsWith<IllegalStateException> { sender.open(GroupChain.Content, key, sealed) }
+        assertFailsWith<IllegalStateException> { key.at(11) }
+        assertFailsWith<IllegalStateException> { key.at(12) }
+        assertFailsWith<IllegalStateException> { key.encoded() }
+        assertContentEquals(byteArrayOf(1), sender.open(GroupChain.Content, same, sealed))
+        assertContentEquals(first.at(12).encoded(), next.encoded())
+
+        val taken = bytes(1, 32)
+        ChainKey(1, taken).destroy()
+        assertContentEquals(ByteArray(32), taken)
+    }
+
+    @Test
+    fun theKeyOfAMessageIsZeroedAfterItsUseAlsoWhenThatFails() {
+        lateinit var used: ByteArray
+        first.withMessageKey { used = it }
+        assertContentEquals(ByteArray(32), used)
+        assertFailsWith<IllegalArgumentException> {
+            first.withMessageKey {
+                used = it
+                require(false)
+            }
+        }
+        assertContentEquals(ByteArray(32), used)
+    }
+
+    @Test
+    fun aDestroyedEpochGivesNoChainAndKeepsWhatItGave() {
+        val gone = GroupEpochKeys.of(groupId, epoch, bytes(0, 32))
+        val chain = gone.firstKey(GroupChain.Content, 3, member)
+        gone.destroy()
+        assertFailsWith<IllegalStateException> { gone.firstKey(GroupChain.Content, 3, member) }
+        assertContentEquals(first.encoded(), chain.encoded())
+        assertContentEquals(keys.tagKey, gone.tagKey)
+        assertContentEquals(keys.headKey, gone.headKey)
     }
 
     @Test

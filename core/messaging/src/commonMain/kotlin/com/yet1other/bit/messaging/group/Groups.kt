@@ -73,10 +73,17 @@ internal class Groups(
             store().also { isStored -> if (isStored && answer != null) enqueued(MessageId.of(answer.eventId), PeerId.of(answer.creator)) }
         }
     }
-    private val farewells = ArrayList<GroupTexts.Farewell>()
-    private val incoming = Channel<Incoming>(MAILBOX)
+
+    /** Changed in a turn, or when the database is sealed and no turn works any more. Tests look at them. */
+    internal val farewells = ArrayList<GroupTexts.Farewell>()
+
+    /** What a run that ends had just taken out is undelivered. */
+    private val incoming = Channel<Incoming>(MAILBOX, onUndeliveredElement = ::forget)
 
     val counters: StateFlow<GroupCounters> get() = on.counters
+
+    /** The epochs in the memory of this engine, for tests. */
+    internal suspend fun open(): List<GroupEpoch> = on.turn { on.epochs.open }
 
     // --- the plan ----------------------------------------------------------------------------------------
 
@@ -133,9 +140,13 @@ internal class Groups(
     fun attach(run: GroupRun) {
         on.run = run
         // From before the run: their sessions are gone.
-        while (incoming.tryReceive().isSuccess) Unit
+        forgetWaiting()
         run.scope.launch { run.mesh.groupPackets.collect { offer(Incoming.Air(it)) } }
-        run.scope.launch { for (item in incoming) take(item) }
+        run.scope.launch { for (item in incoming) try {
+            take(item)
+        } finally {
+            forget(item)
+        } }
         run.scope.launch {
             on.soon(GroupJob.Sweep, 0)
             // Of a group left while the mesh was off.
@@ -152,14 +163,24 @@ internal class Groups(
         }
     }
 
-    /** The coroutines of the run are over. Waits for no turn: one that is on its way ends by itself, and the keys are written after it. A wipe that sealed the database ends both. */
+    /**
+     * The coroutines of the run are over. Waits for no turn: one that is on its way ends by itself, and after it the keys are written and leave the memory. Only what is to be
+     * said of a group that was left ([farewells]) waits for the next run, with two keys of its own; when a wipe sealed the database, they go too. Safe to repeat.
+     */
     suspend fun detach() {
         on.run = null
         on.able = emptySet()
         on.near = emptySet()
+        forgetWaiting()
         plan(PlanEvent.Clear)
-        if (on.epochs.isLoaded) scope.launch { on.tryTurn("store the keys of groups") { on.epochs.flush() } }
+        scope.launch {
+            if (on.rest()) return@launch
+            farewells.forEach(GroupTexts.Farewell::destroy)
+            farewells.clear()
+        }
     }
+
+    private fun forgetWaiting() = generateSequence { incoming.tryReceive().getOrNull() }.forEach(::forget)
 
     private suspend fun watchSessions(run: GroupRun) {
         // Of the run before.
@@ -187,12 +208,22 @@ internal class Groups(
     }
 
     private fun offer(item: Incoming) {
-        if (incoming.trySend(item).isFailure) on.count { it.copy(dropped = it.dropped + 1) }
+        if (incoming.trySend(item).isFailure) {
+            forget(item)
+            on.count { it.copy(dropped = it.dropped + 1) }
+        }
+    }
+
+    /** It may have the key of an epoch in it. */
+    private fun forget(item: Incoming) {
+        if (item is Incoming.Payload) item.payload.forgetKey()
     }
 
     /** From the inbox: it came in the session with [from]. A build that does not announce groups takes nothing of them: it has no screen that could end what comes. */
     override fun received(from: PeerId, payload: GroupPayload) {
-        if (on.run?.session?.announced?.has(PeerCapabilities.GROUPS) == true) offer(Incoming.Payload(from, payload)) else on.count { it.copy(unasked = it.unasked + 1) }
+        if (on.run?.session?.announced?.has(PeerCapabilities.GROUPS) == true) return offer(Incoming.Payload(from, payload))
+        payload.forgetKey()
+        on.count { it.copy(unasked = it.unasked + 1) }
     }
 
     /** [ids]: of a DELIVERY_ACK. Most are of private messages. */
@@ -289,7 +320,7 @@ internal class Groups(
     private suspend fun sayFarewell() {
         // With nobody near it waits for somebody: [met].
         val heard = farewells.filter { it.say(on) !is BroadcastResult.NoNeighbors }.onEach { it.times++ }
-        farewells.removeAll { it.times >= FAREWELLS_MS.size }
+        farewells.removeAll { farewell -> (farewell.times >= FAREWELLS_MS.size).also { if (it) farewell.destroy() } }
         heard.filter { it in farewells }.maxOfOrNull { FAREWELLS_MS[it.times] }?.let { on.soon(GroupJob.Farewell, it) }
     }
 

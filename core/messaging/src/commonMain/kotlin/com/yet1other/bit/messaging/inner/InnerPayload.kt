@@ -554,7 +554,12 @@ sealed interface InnerPayload {
         }
 
         /** Unknown codes are [Decoded.Malformed]; the caller drops and counts them. */
-        fun decode(bytes: ByteArray): Decoded<InnerPayload> = decodeTotal(bytes) {
+        fun decode(bytes: ByteArray): Decoded<InnerPayload> {
+            val (rest, key) = GroupPayload.apart(bytes)
+            return decode(rest, key).also { if (it is Decoded.Malformed) key?.fill(0) }
+        }
+
+        private fun decode(bytes: ByteArray, key: ByteArray?): Decoded<InnerPayload> = decodeTotal(bytes) {
             when (val code = u8("inner code")) {
                 PRIVATE_MESSAGE -> {
                     val fields = readAll(messageLimits)
@@ -654,7 +659,7 @@ sealed interface InnerPayload {
                         },
                     )
                 }
-                in GroupPayload.CODES -> GroupPayload.decode(code, rest())
+                in GroupPayload.CODES -> GroupPayload.decode(code, rest(), key)
                 else -> malformed("inner code")
             }
         }
