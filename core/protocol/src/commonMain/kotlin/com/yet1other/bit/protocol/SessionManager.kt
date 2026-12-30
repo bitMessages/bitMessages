@@ -661,7 +661,7 @@ class SessionManager(
         session.unconfirmed?.let { makeLate(session, it) }
         session.unconfirmed = null
         countersFlow.update { it.copy(handshakesStarted = it.handshakesStarted + 1) }
-        sendHandshake(session.peer, STAGE_1, step.message)
+        sendHandshakeFirst(session, STAGE_1, step.message)
         scheduleMessage1(session)
         timers.start(
             SessionTimer.HandshakeTimeout(session.peer, session.generation),
@@ -847,7 +847,8 @@ class SessionManager(
     /** The same bytes every time: again 1, 3, 7 and 15 s after the first, until the session is confirmed (ADR-030). */
     private fun sendMessage3(session: PeerSession) {
         val unconfirmed = session.unconfirmed ?: return
-        sendHandshake(session.peer, STAGE_3, unconfirmed.message3)
+        if (unconfirmed.sent == 0) sendHandshakeFirst(session, STAGE_3, unconfirmed.message3)
+        else sendHandshake(session.peer, STAGE_3, unconfirmed.message3)
         timers.start(
             SessionTimer.Message3(session.peer, session.generation),
             clock.nowMs() + spread(MESSAGE_3_MS shl unconfirmed.sent++),
@@ -994,6 +995,16 @@ class SessionManager(
         val bytes = byteArrayOf(stage.toByte()) + message
         if (via == null) mesh.sendDirected(to, PacketType.NoiseHandshake, bytes)
         else linkSender.send(to, PacketType.NoiseHandshake, bytes, false, via)
+    }
+
+    /**
+     * The first time only on the link that names the peer, when there is one: it is not bound before the handshake, and
+     * a crowd need not relay what a neighbor gets at once. A repeat takes every way (ADR-064).
+     */
+    private fun sendHandshakeFirst(session: PeerSession, stage: Int, message: ByteArray) {
+        val bytes = byteArrayOf(stage.toByte()) + message
+        val sent = session.link?.let { linkSender.send(session.peer, PacketType.NoiseHandshake, bytes, false, it) }
+        if (sent !is MeshSendResult.Sent) sendHandshake(session.peer, stage, message)
     }
 
     // --- which link is whose (ADR-013) --------------------------------------------------------------------

@@ -27,7 +27,16 @@ class RelayBoundsTest {
     private var nextId = 0L
 
     private fun TestScope.relay(limits: RelayLimits) =
-        Relay(PeerId(1), links, backgroundScope, { currentTime }, limits, { counters = counters.it() }, { _, _ -> })
+        Relay(
+            PeerId(1),
+            links,
+            backgroundScope,
+            { currentTime },
+            limits,
+            { emptyMap() },
+            { counters = counters.it() },
+            { _, _ -> },
+        )
 
     private fun Relay.take(from: LinkId, sender: Long) {
         val packet =

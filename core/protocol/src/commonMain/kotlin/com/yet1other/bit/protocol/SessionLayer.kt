@@ -116,7 +116,7 @@ sealed interface SessionSendResult {
         val packetIds: List<Long>,
         val link: LinkId,
         val epoch: Int = 0,
-        /** Every link that took the whole attempt, [link] first; more than one only toward relays. */
+        /** Every link that took the whole attempt, [link] first; one when the peer's link is bound (ADR-064). */
         val links: List<LinkId> = listOf(link),
         /**
          * It went over the peer's own link. Otherwise it went to neighbors that relay it, and their hop acks have epoch

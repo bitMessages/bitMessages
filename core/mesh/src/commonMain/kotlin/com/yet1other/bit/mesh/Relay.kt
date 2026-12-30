@@ -77,12 +77,18 @@ data class RelayLimits(
 }
 
 /**
- * Where a directed packet goes (ADR-020 B): only to the recipient if it is a Ready neighbor, otherwise to every Ready
- * link; never to [except], the link it came from.
+ * Where a directed packet goes (ADR-020 B, ADR-064): only to the recipient if [bound] has its Ready link, otherwise to
+ * every Ready link, the one that names the recipient first; never to [except], the link it came from.
  */
-internal fun route(ready: Collection<LinkInfo>, to: PeerId, except: (LinkInfo) -> Boolean = { false }): List<LinkInfo> {
-    val direct = ready.filter { it.neighborHint == to }
-    return if (direct.isEmpty()) ready.filterNot(except) else direct.filterNot(except).take(1)
+internal fun route(
+    ready: Map<LinkId, LinkInfo>,
+    to: PeerId,
+    bound: Map<PeerId, LinkId>,
+    except: (LinkInfo) -> Boolean = { false },
+): List<LinkInfo> {
+    val own = bound[to]?.let(ready::get)?.takeIf { it.neighborHint == to }
+    if (own != null) return listOf(own).filterNot(except)
+    return ready.values.filterNot(except).sortedByDescending { it.neighborHint == to }
 }
 
 /**
@@ -101,6 +107,8 @@ internal class Relay(
     private val scope: CoroutineScope,
     private val clock: MonotonicClock,
     private val limits: RelayLimits,
+    /** The links of [MeshRouter.setBound], as they are now. */
+    private val bound: () -> Map<PeerId, LinkId>,
     private val count: (MeshCounters.() -> MeshCounters) -> Unit,
     private val ackCustody: (LinkId, PacketId) -> Unit,
 ) {
@@ -197,7 +205,7 @@ internal class Relay(
                 links.links.value[ingress]?.neighborHint,
             )
         val targets = targets(forward)
-        if (packet.hops + 1 == packet.initialTtl && targets.none { it.neighborHint == packet.recipient }) {
+        if (targets.isEmpty() && packet.isOnItsLastHop()) {
             // Our neighbors could only drop it.
             return count { copy(relayTtlDrops = relayTtlDrops + 1) }
         }
@@ -329,11 +337,17 @@ internal class Relay(
         }
     }
 
-    /** The neighbor it came from is excluded by name too: it may have another link, or a new one by a resend. */
-    private fun targets(forward: Forward): List<LinkInfo> =
-        route(links.links.value.values, forward.packet.recipient!!) {
-            it.id == forward.ingress || it.neighborHint == forward.from
-        }
+    /**
+     * The neighbor it came from is excluded by name too: it may have another link, or a new one by a resend. On its
+     * last hop a packet is of use only to the recipient.
+     */
+    private fun targets(forward: Forward): List<LinkInfo> {
+        val to = forward.packet.recipient!!
+        val all = route(links.links.value, to, bound()) { it.id == forward.ingress || it.neighborHint == forward.from }
+        return if (forward.packet.isOnItsLastHop()) all.filter { it.neighborHint == to } else all
+    }
+
+    private fun MeshPacket.isOnItsLastHop() = hops + 1 == initialTtl
 
     /** True if at least one link queue took it. */
     private fun send(forward: Forward, targets: List<LinkInfo>, round: Int = 0): Boolean {
@@ -371,7 +385,7 @@ internal class Relay(
     private fun awaitsAck(packet: MeshPacket, targets: List<LinkInfo>): Boolean =
         packet.type == PacketType.NoiseTransport ||
             packet.type == PacketType.Fragment ||
-            targets.none { it.neighborHint == packet.recipient }
+            targets.any { it.neighborHint != packet.recipient }
 
     private suspend fun watch(forward: Forward) {
         repeat(limits.resends) { round ->

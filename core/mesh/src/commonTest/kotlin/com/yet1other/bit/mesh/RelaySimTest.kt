@@ -77,6 +77,8 @@ class RelaySimTest {
                     }
                 }
                 test.backgroundScope.launch { router.hopAcks.collect { acked += it.packetIds } }
+                // In place of the session layer: every link is bound as soon as it is Ready.
+                test.backgroundScope.launch { router.neighborLinks.collect(router::setBound) }
                 links.start()
             }
 

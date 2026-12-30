@@ -59,8 +59,8 @@ interface MeshRouter : GroupPackets {
     fun setBound(links: Map<PeerId, LinkId>) = Unit
 
     /**
-     * Directed send: on the link to [to] if it is a neighbor, otherwise on every Ready link, for the neighbors to
-     * relay. Fragments when the packet would exceed 1 024 B. Never suspends.
+     * Directed send: on the bound link of [to] alone ([setBound]), otherwise on every Ready link, for the neighbors to
+     * relay, with the link that names [to] first. Fragments when the packet would exceed 1 024 B. Never suspends.
      */
     fun sendDirected(to: PeerId, type: PacketType, payload: ByteArray, padded: Boolean = false): MeshSendResult
 
@@ -181,8 +181,8 @@ sealed interface ReceivedBroadcast {
 sealed interface MeshSendResult {
     /**
      * Queued on [link] toward the peer. [packetIds]: every packet of this attempt (one unless fragmented); the attempt
-     * is hop-acked when all of them are (ADR-028). [links]: every link that took the whole attempt, [link] first; more
-     * than one only when the peer is not a neighbor. The hop ack of a relay has epoch 0.
+     * is hop-acked when all of them are (ADR-028). [links]: every link that took the whole attempt, [link] first; one
+     * when the peer has a bound link ([MeshRouter.setBound]). The hop ack of a relay has epoch 0.
      */
     data class Sent(val packetIds: List<PacketId>, val link: LinkId, val links: List<LinkId> = listOf(link)) :
         MeshSendResult

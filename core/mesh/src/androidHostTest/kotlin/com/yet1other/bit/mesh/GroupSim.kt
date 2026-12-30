@@ -286,6 +286,8 @@ internal class GroupSim(private val test: TestScope, private val case: GroupCase
             test.backgroundScope.launch {
                 var before = emptySet<LinkId>()
                 router.neighborLinks.collect { all ->
+                    // In place of the session layer: every link is bound as soon as it is Ready.
+                    router.setBound(all)
                     for ((peer, link) in all) if (link !in before) {
                         router.setAnnounce(announce())
                         router.announceOn(link)
