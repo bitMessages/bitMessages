@@ -33,6 +33,7 @@ import com.yet1other.bit.feature.chat.TestHistory
 import com.yet1other.bit.feature.chat.mapper.toModel
 import com.yet1other.bit.feature.chat.testChatDrafts
 import com.yet1other.bit.feature.chat.testChatPlaces
+import com.yet1other.bit.feature.chat.testNetworks
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -123,7 +124,7 @@ class ChatPlaceTest {
         val drafts = testChatDrafts(stored)
         val store = ChatStoreFactory(
             DefaultStoreFactory(), repository, history, drafts, ChatSender(repository, drafts, AppDispatchers()),
-            testChatVoices(repository, TestAudioPlayer()), ChatClearer(history, AppDispatchers()), ChatEditor(repository, AppDispatchers()), ChatOpener(repository, AppDispatchers()), outbox, places, TestBlocks(),
+            testChatVoices(repository, TestAudioPlayer()), ChatClearer(history, AppDispatchers()), ChatEditor(repository, AppDispatchers()), ChatOpener(repository, AppDispatchers()), outbox, places, TestBlocks(), testNetworks(),
         ).create(ChatId(1))
         opened = store
         store.labels.onEach { labels += it }.launchIn(TestScope(UnconfinedTestDispatcher()))

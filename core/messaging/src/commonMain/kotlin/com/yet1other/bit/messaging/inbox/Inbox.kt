@@ -294,7 +294,15 @@ class Inbox internal constructor(
     }
 
     init {
-        scope.launch { session.received.collect { receive(it) } }
+        scope.launch {
+            session.received.collect {
+                try {
+                    receive(it)
+                } finally {
+                    GroupPayload.forget(it.inner)
+                }
+            }
+        }
         scope.launch { batchAcks() }
         scope.launch {
             session.capabilities.collect { all ->

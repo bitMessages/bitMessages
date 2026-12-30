@@ -515,6 +515,7 @@ class SessionConfirmationTest {
                     else -> session.send(mesh.other.self, byteArrayOf(1))
                 }
                 advanceTimeBy(random.nextLong(0, 4_000))
+                p.assertNoOldKeys("seed $seed")
             }
             for (mesh in listOf(p.ma, p.mb)) {
                 mesh.drop = { _, _ -> false }
@@ -524,6 +525,11 @@ class SessionConfirmationTest {
             advanceTimeBy(120_000) // past every deadline, the longest retry and the 60 s of the previous keys
             runCurrent()
             assertWorks(p, "seed $seed")
+            advanceTimeBy(150_000) // a handshake that ended late leaves previous or late keys for a minute more
+            runCurrent()
+            assertEquals(1, p.a.ciphers().size, "seed $seed: only the session in use")
+            assertEquals(1, p.b.ciphers().size, "seed $seed")
+            p.assertNoOldKeys("seed $seed, the end")
         }
     }
 

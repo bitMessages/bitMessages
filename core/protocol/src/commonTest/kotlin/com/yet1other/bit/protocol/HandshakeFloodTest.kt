@@ -177,6 +177,7 @@ class HandshakeFloodTest {
         p.mb.links.value = mapOf(p.ma.self to LinkId(2))
         runCurrent()
         assertWorks(p, "after")
+        p.assertNoOldKeys()
     }
 
     @Test
@@ -188,6 +189,7 @@ class HandshakeFloodTest {
         advanceTimeBy(4_000) // the repeat of message 3 at 7 s
         runCurrent()
         assertWorks(p, "after")
+        p.assertNoOldKeys()
     }
 
     @Test
@@ -208,6 +210,7 @@ class HandshakeFloodTest {
         runCurrent()
         assertEquals(first.map { PeerId.of(it.peerId) }.toSet() + p.ma.self, p.b.established.value)
         assertWorks(p, "after")
+        p.assertNoOldKeys()
     }
 
     @Test

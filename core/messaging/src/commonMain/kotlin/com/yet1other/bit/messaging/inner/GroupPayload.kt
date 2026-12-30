@@ -27,6 +27,9 @@ import kotlinx.io.readByteArray
 /** Between two members of a group, inside their session (docs/architecture/05-group-packets.md §5). None of them prints what it has. */
 sealed interface GroupPayload : InnerPayload {
 
+    /** Zeroes the key of an epoch in one that came in, when it was taken over, refused or dropped. */
+    fun forgetKey() = Unit
+
     /** The whole list and the key of the epoch, from the creator. Asks Join or Decline, unless this phone is in the group. */
     class Invite(
         val eventId: MessageId,
@@ -40,7 +43,11 @@ sealed interface GroupPayload : InnerPayload {
         val signature: ByteArray,
         /** The indices of who has joined. */
         val joined: Set<Int>,
-    ) : GroupPayload
+    ) : GroupPayload {
+        override fun forgetKey() {
+            key.fill(0)
+        }
+    }
 
     /** A newer list as the difference to revision [base]. Without [base] and [key]: you are out. [key] only for a new epoch, [name] and [avatar] only when they may be new. */
     class KeyUpdate(
@@ -58,7 +65,11 @@ sealed interface GroupPayload : InnerPayload {
         val added: List<GroupPerson> = emptyList(),
         val removed: Set<Int> = emptySet(),
         val joined: Set<Int> = emptySet(),
-    ) : GroupPayload
+    ) : GroupPayload {
+        override fun forgetKey() {
+            key?.fill(0)
+        }
+    }
 
     /** What its sender has: epoch to author to counter. [answer]: send yours too. */
     class Inventory(val groupId: ByteArray, val answer: Boolean, val epochs: Map<Long, Map<Int, Long>>) : GroupPayload
@@ -132,12 +143,56 @@ sealed interface GroupPayload : InnerPayload {
         /** Above this many the change does not fit an update: the whole list goes. */
         const val MAX_ADDED = PEOPLE_IN_ONE
 
+        /** Where the key of an epoch is in an encoded payload; null: it has none, or is broken. */
+        private fun keyAt(bytes: ByteArray): Int? {
+            fun at(index: Int) = bytes[index].toInt() and 0xFF
+            val key = when (bytes.firstOrNull()?.toInt()) {
+                INVITE -> T_KEY
+                KEY_UPDATE -> T_NEW_KEY
+                else -> return null
+            }
+            var next = 1
+            while (next + 2 < bytes.size) {
+                val type = at(next)
+                var length = at(next + 1)
+                next += 2
+                if (length and 0x80 != 0) length = (length and 0x7F) or (at(next++) shl 7)
+                if (type == key) return next.takeIf { length == GroupEpochKeys.KEY_SIZE && next + length <= bytes.size }
+                next += length
+            }
+            return null
+        }
+
+        /**
+         * The key of an epoch out of an encoded payload, and the payload with zeros in its place: the buffers that decode it go back to a pool with what was in them. Changes nothing
+         * in [bytes].
+         */
+        internal fun apart(bytes: ByteArray): Pair<ByteArray, ByteArray?> {
+            val at = keyAt(bytes) ?: return bytes to null
+            val key = bytes.copyOfRange(at, at + GroupEpochKeys.KEY_SIZE)
+            return bytes.copyOf().also { it.fill(0, at, at + key.size) } to key
+        }
+
+        /** Zeroes an encoded payload that can have the key of an epoch in it, also a broken one. */
+        internal fun forget(bytes: ByteArray) {
+            if (bytes.firstOrNull()?.toInt().let { it == INVITE || it == KEY_UPDATE }) bytes.fill(0)
+        }
+
         internal fun encode(payload: GroupPayload): ByteArray {
+            val key = (payload as? Invite)?.key ?: (payload as? KeyUpdate)?.key
+            val bytes = encodeAll(payload)
+            // Not through the buffers, see [apart].
+            key?.copyInto(bytes, checkNotNull(keyAt(bytes)))
+            return bytes
+        }
+
+        /** With zeros as the key. */
+        private fun encodeAll(payload: GroupPayload): ByteArray {
             val tlv = Tlv.Writer()
             val code = when (payload) {
                 is Invite -> {
                     tlv.put(T_EVENT, payload.eventId.toBytes()).put(T_GROUP, payload.nonce).put(T_NUMBERS, u32(payload.revision) + u32(payload.epoch))
-                        .put(T_NAME, payload.name.encodeToByteArray()).put(T_KEY, payload.key).put(T_PEOPLE, GroupList.encode(payload.people.take(PEOPLE_IN_ONE)))
+                        .put(T_NAME, payload.name.encodeToByteArray()).put(T_KEY, ByteArray(payload.key.size)).put(T_PEOPLE, GroupList.encode(payload.people.take(PEOPLE_IN_ONE)))
                     if (payload.people.size > PEOPLE_IN_ONE) tlv.put(T_MORE_PEOPLE, GroupList.encode(payload.people.drop(PEOPLE_IN_ONE)))
                     tlv.put(T_SIGNATURE, payload.signature).put(T_JOINED, bitmap(payload.joined)).put(T_AVATAR, GroupList.avatarBytes(payload.avatar))
                     INVITE
@@ -146,7 +201,7 @@ sealed interface GroupPayload : InnerPayload {
                     tlv.put(T_EVENT, payload.eventId.toBytes()).put(T_GROUP, payload.groupId).put(T_NUMBERS, u32(payload.revision) + u32(payload.epoch))
                         .put(T_KEY_CHECK, payload.keyCheck).put(T_LIST_HASH, payload.listHash).put(T_UPDATE_SIGNATURE, payload.signature)
                     payload.base?.let { tlv.put(T_BASE, u32(it)) }
-                    payload.key?.let { tlv.put(T_NEW_KEY, it) }
+                    payload.key?.let { tlv.put(T_NEW_KEY, ByteArray(it.size)) }
                     payload.name?.let { tlv.put(T_NEW_NAME, it.encodeToByteArray()) }
                     if (payload.added.isNotEmpty()) tlv.put(T_ADDED, GroupList.encode(payload.added))
                     if (payload.removed.isNotEmpty()) tlv.put(T_REMOVED, payload.removed.map { it.toByte() }.toByteArray())
@@ -177,8 +232,8 @@ sealed interface GroupPayload : InnerPayload {
             return byteArrayOf(code.toByte()) + tlv.toByteArray()
         }
 
-        /** [fields]: the bytes after [code]. */
-        internal fun decode(code: Int, fields: ByteArray): GroupPayload = when (code) {
+        /** [fields]: the bytes after [code], and the [key] that was in them ([apart]). */
+        internal fun decode(code: Int, fields: ByteArray, key: ByteArray?): GroupPayload = when (code) {
             INVITE -> {
                 val all = read(fields, inviteLimits)
                 val more = all[T_MORE_PEOPLE]?.let(::people).orEmpty()
@@ -189,7 +244,7 @@ sealed interface GroupPayload : InnerPayload {
                     epoch = all.exact(T_NUMBERS, 8).u32At(4),
                     name = name(all[T_NAME] ?: malformed("no name")),
                     avatar = GroupList.avatar(all.exact(T_AVATAR, GroupList.AVATAR_SIZE)),
-                    key = all.exact(T_KEY, GroupEpochKeys.KEY_SIZE),
+                    key = all.exact(T_KEY, GroupEpochKeys.KEY_SIZE).let { key ?: malformed("key") },
                     people = people(all[T_PEOPLE] ?: malformed("no people")) + more,
                     signature = all.exact(T_SIGNATURE, Ed25519.SIGNATURE_SIZE),
                     joined = all[T_JOINED]?.let(::indices).orEmpty(),
@@ -208,7 +263,7 @@ sealed interface GroupPayload : InnerPayload {
                     listHash = all.exact(T_LIST_HASH, Sha256.SIZE),
                     signature = all.exact(T_UPDATE_SIGNATURE, Ed25519.SIGNATURE_SIZE),
                     base = all.optional(T_BASE, 4)?.u32At(0),
-                    key = all.optional(T_NEW_KEY, GroupEpochKeys.KEY_SIZE),
+                    key = all.optional(T_NEW_KEY, GroupEpochKeys.KEY_SIZE)?.let { key ?: malformed("key") },
                     name = all[T_NEW_NAME]?.let(::name),
                     avatar = all.optional(T_NEW_AVATAR, GroupList.AVATAR_SIZE)?.let(GroupList::avatar),
                     added = all[T_ADDED]?.let(::people).orEmpty(),

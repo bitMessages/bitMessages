@@ -37,6 +37,7 @@ import com.yet1other.bit.domain.chat.PhotoState
 import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.chat.SetReactionsResult
 import com.yet1other.bit.domain.chat.VoiceState
+import com.yet1other.bit.domain.device.BluetoothPermission
 import com.yet1other.bit.domain.group.Group
 import com.yet1other.bit.domain.group.GroupDelivery
 import com.yet1other.bit.domain.group.GroupMembership
@@ -98,6 +99,7 @@ import com.yet1other.bit.feature.chat.store.ChatEditor
 import com.yet1other.bit.feature.chat.store.ChatOpener
 import com.yet1other.bit.feature.chat.store.ChatSender
 import com.yet1other.bit.feature.chat.store.ChatStoreFactory
+import com.yet1other.bit.feature.chat.store.LiveNetwork
 import com.yet1other.bit.feature.chat.store.TestAudioPlayer
 import com.yet1other.bit.feature.chat.store.testChatVoices
 import com.yet1other.bit.feature.chat.viewer.PhotoViewerComponent
@@ -139,6 +141,7 @@ import kotlin.time.Instant
 class ChatComponentTest {
 
     private val at = Instant.parse("2026-11-27T14:03:00Z")
+    private val network = MutableStateFlow(LiveNetwork(BluetoothPermission.Granted, bluetoothOn = true))
     private val repository = object : ChatRepository {
         override fun chats(): Flow<List<ChatSummary>> = emptyFlow()
         override fun chat(id: ChatId): Flow<ChatHeader?> = headerLate ?: when {
@@ -383,7 +386,7 @@ class ChatComponentTest {
         val wallClock = WallClock { clock.toEpochMilliseconds() }
         lifecycle.resume()
         return DefaultChatComponentFactory(
-            storeFactory = ChatStoreFactory(storeFactory, repository, history, drafts, ChatSender(repository, drafts, AppDispatchers()), testChatVoices(repository, player), ChatClearer(history, AppDispatchers()), ChatEditor(repository, AppDispatchers()), ChatOpener(repository, AppDispatchers()), outbox, testChatPlaces(), blocks),
+            storeFactory = ChatStoreFactory(storeFactory, repository, history, drafts, ChatSender(repository, drafts, AppDispatchers()), testChatVoices(repository, player), ChatClearer(history, AppDispatchers()), ChatEditor(repository, AppDispatchers()), ChatOpener(repository, AppDispatchers()), outbox, testChatPlaces(), blocks, testNetworks(network)),
             chats = repository,
             wallClock = wallClock,
             messageMenu = DefaultMessageMenuComponentFactory(),
@@ -2149,6 +2152,7 @@ class ChatComponentTest {
         liveChat = true
         notSent = true
         againResult = SendResult.OutOfArea
+        headerLate = MutableStateFlow(ChatHeader(ChatId(1), ChatKind.Live, nearby = false, inArea = 0))
         val chat = chat()
         val notices = noticesOf(chat)
         chat.onSendAgainClicked(MessageKey("n"))
@@ -2229,6 +2233,43 @@ class ChatComponentTest {
         assertEquals("hello", composer.text)
         assertTrue(composer.nobodyNear)
         assertTrue(composer.canSend)
+    }
+
+    @Test
+    fun withoutBluetoothTheLiveAreaSaysWhyAndNothingAboutPeople() {
+        liveChat = true
+        notSent = true
+        againResult = SendResult.OutOfArea
+        headerLate = MutableStateFlow(ChatHeader(ChatId(1), ChatKind.Live, nearby = false, inArea = 0))
+        val chat = chat()
+        val notices = noticesOf(chat)
+
+        for ((now, why) in listOf(
+            LiveNetwork(BluetoothPermission.Granted, bluetoothOn = false) to ChatComponent.NoBluetooth.Off,
+            LiveNetwork(BluetoothPermission.Denied, bluetoothOn = false) to ChatComponent.NoBluetooth.NotAllowed,
+            LiveNetwork(BluetoothPermission.LocationOff, bluetoothOn = true) to ChatComponent.NoBluetooth.LocationOff,
+            LiveNetwork(BluetoothPermission.Granted, bluetoothOn = null) to null,
+        )) {
+            network.value = now
+            val model = chat.model.value
+            assertEquals(why, model.noBluetooth)
+            assertEquals(why, model.composer.noBluetooth)
+            assertNull(model.inArea, "$now")
+            assertFalse(model.composer.nobodyNear, "$now")
+            chat.onSendAgainClicked(MessageKey("n"))
+            assertEquals<ChatComponent.Notice>(ChatComponent.Notice.StillNotSent(why), notices.last())
+        }
+
+        network.value = LiveNetwork(BluetoothPermission.Granted, bluetoothOn = true)
+        assertEquals(0, chat.model.value.inArea)
+        assertTrue(chat.model.value.composer.nobodyNear)
+    }
+
+    @Test
+    fun aPrivateChatSaysNothingAboutBluetooth() {
+        network.value = LiveNetwork(BluetoothPermission.Granted, bluetoothOn = false)
+
+        assertNull(chat().model.value.noBluetooth)
     }
 
     private fun ChatComponent.edit(key: String) {

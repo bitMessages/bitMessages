@@ -443,7 +443,7 @@ class DefaultMessaging(
                     run = null
                     mutableMode.value = RuntimeMode.Stopped
                     Log.i(TAG, "stopped")
-                }
+                } ?: groupEngine.detach() // a wipe with the mesh off: what a group that was left keeps for the next run goes
             } finally {
                 command.done.complete(Unit)
             }

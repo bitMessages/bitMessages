@@ -47,8 +47,8 @@ internal fun ChatsStore.State.toModel(zone: TimeZone, now: Instant): ChatsCompon
     val archivedCount = chats.count { it.archived }.takeIf { it > 0 && query.isBlank() }
     return ChatsComponent.Model(
         query = query,
-        network = ChatsComponent.NetworkChip(bluetooth = permission.toBluetooth(), inArea = inArea()),
-        liveArea = liveInArea?.let(ChatsComponent::LiveArea),
+        network = ChatsComponent.NetworkChip(bluetooth = bluetooth(), inArea = inArea()),
+        liveArea = area?.let { live -> ChatsComponent.LiveArea(live.inArea.takeIf { it > 0 || live.bluetoothOn == true }) },
         rows = top.sortedByDescending { (at, _) -> at }.map { (_, row) -> row } + others.map { it.toRow(zone, now, typing = it.id in typing, draft = shown[it.id]) },
         archived = archivedCount,
         archivedUnread = if (archivedCount == null) 0 else chats.filter { it.archived }.sumOf { it.unread },
@@ -71,24 +71,27 @@ internal fun ChatsStore.State.toNetworkSheetModel(): NetworkSheetComponent.Model
         inArea = inArea,
         nearby = inArea,
         viaHops = null,
-        bluetooth = permission.toBluetooth(),
+        bluetooth = bluetooth(),
         fastTransfer = null,
         battery = null,
         canOpenNetworkSettings = false,
     )
 }
 
-/** Peers in the area, no groups: a private chat exists for every proven peer, and M2 reaches only direct (1 hop) peers. */
+/**
+ * Peers in the area, no groups: a private chat exists for every proven peer, and M2 reaches only direct (1 hop) peers. A 0 means that
+ * nobody is there only when the phone has said that Bluetooth is on; until then the number is not known.
+ */
 private fun ChatsStore.State.inArea(): Int? =
-    if (permission == BluetoothPermission.Granted) chats.nearbyIds().size else null
+    if (bluetooth() == Bluetooth.On) chats.nearbyIds().size.takeIf { it > 0 || area?.bluetoothOn == true } else null
 
 /**
- * The adapter switch is not in the domain yet, so [Bluetooth.Off] never comes from here. Before the user answers the
- * prompt the mesh cannot run, which the chip draws like a refusal.
+ * The permission first: without it nobody can say whether Bluetooth is on. Before the user answers the prompt the mesh cannot run, which
+ * the chip draws like a refusal. While the switch is not known nothing is reported as off.
  */
-private fun BluetoothPermission.toBluetooth(): Bluetooth =
-    when (this) {
-        BluetoothPermission.Granted -> Bluetooth.On
+private fun ChatsStore.State.bluetooth(): Bluetooth =
+    when (permission) {
+        BluetoothPermission.Granted -> if (area?.bluetoothOn == false) Bluetooth.Off else Bluetooth.On
         BluetoothPermission.NotAsked, BluetoothPermission.Denied -> Bluetooth.NotAllowed
         BluetoothPermission.LocationOff -> Bluetooth.LocationOff
     }

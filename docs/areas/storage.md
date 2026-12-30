@@ -249,7 +249,7 @@ on an iPhone. Compare again with each new SQLCipher.
 - Three files, each with platform keys of its own: `secrets` (the identity and the keys of the groups), `database` (the key of `app.db`) and `saved_keep` (only the copy of Saved messages
   that a wipe keeps, ADR-052). One instance of each per process. KSafe takes only `[a-z][a-z0-9_]*` as a name and throws for any other at the start of the app, so it is not `saved-keep`.
 - `ErasableSecretStore.erase` takes the entries and the platform keys; nothing in `secrets` may have to outlive a wipe. The key step of the wipe erases the
-  database key first, then `secrets`, both tried, each with its own limit (`AppWipeSteps`). `saved_keep` goes only where the wipe clears the copy, and after the restore.
+  database key first, then `secrets`, both tried, each with its own limit (`AppWipeSteps.eraseKeys`). `saved_keep` goes only where the wipe clears the copy, and after the restore.
 - KSafe makes its two platform keys by itself soon after a store is opened. For a wipe that goes on at the launch they came in the middle of the erase, on the emulator each time: the check
   found a key and the wipe had failed. So a key found after the clear is deleted and the clear is done again, up to five times. Only `clearAll` takes a key out of KSafe's memory; one that
   is deleted behind its back stays there, and what is stored with it cannot be read after a restart.
