@@ -31,6 +31,7 @@ import com.yet1other.bit.vault.GroupKeyStore
 import com.yet1other.bit.vault.KeyVault
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.Binds
 import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
@@ -38,67 +39,69 @@ import dev.zacsweers.metro.SingleIn
 /** [SessionLayerFactory] comes from `:core:protocol` (Noise XX in every build since M2). */
 @ContributesTo(AppScope::class)
 @BindingContainer
-object MessagingBindings {
-    @SingleIn(AppScope::class)
-    @Provides
-    fun provideDefaultMessaging(
-        vault: KeyVault,
-        identities: IdentityDao,
-        chats: ChatDao,
-        peers: PeerDao,
-        messages: MessageDao,
-        files: FileDao,
-        blocks: BlockDao,
-        verified: VerifyDao,
-        settings: SettingDao,
-        groups: GroupDao,
-        groupKeys: GroupKeyStore,
-        linkManagers: LinkManagerFactory,
-        routers: MeshRouterFactory,
-        sessions: SessionLayerFactory,
-        clock: MonotonicClock,
-        wall: WallClock,
-        random: RandomBytes,
-        space: FreeSpace,
-        fileStore: FileStore,
-    ): DefaultMessaging =
-        DefaultMessaging(
-            vault,
-            identities,
-            chats,
-            peers,
-            messages,
-            files,
-            blocks,
-            verified,
-            settings,
-            groups,
-            groupKeys,
-            linkManagers,
-            routers,
-            sessions,
-            clock,
-            wall,
-            random,
-            hasRoom = space::isEnough,
-            fileStore = fileStore,
-        )
+abstract class MessagingBindings {
+    @Binds internal abstract val DefaultMessaging.bindMessaging: Messaging
 
-    @Provides fun provideMessaging(messaging: DefaultMessaging): Messaging = messaging
+    @Binds internal abstract val DefaultMessaging.bindOutboxControl: OutboxControl
 
-    @Provides fun provideOutboxControl(messaging: DefaultMessaging): OutboxControl = messaging
+    @Binds internal abstract val DefaultMessaging.bindPeerBlocks: PeerBlocks
 
-    @Provides fun providePeerBlocks(messaging: DefaultMessaging): PeerBlocks = messaging
+    @Binds internal abstract val DefaultMessaging.bindMeshRuntime: MeshRuntime
 
-    @Provides fun provideVerification(messaging: DefaultMessaging): Verification = messaging.verification
+    @Binds internal abstract val DefaultMessaging.bindDeliveryProgress: DeliveryProgress
 
-    @Provides fun provideGroupMessaging(messaging: DefaultMessaging): GroupMessaging = messaging.groups
+    @Binds internal abstract val DefaultMessaging.bindRelayCount: RelayCount
 
-    @Provides fun provideMeshRuntime(messaging: DefaultMessaging): MeshRuntime = messaging
+    companion object {
+        @SingleIn(AppScope::class)
+        @Provides
+        fun provideDefaultMessaging(
+            vault: KeyVault,
+            identities: IdentityDao,
+            chats: ChatDao,
+            peers: PeerDao,
+            messages: MessageDao,
+            files: FileDao,
+            blocks: BlockDao,
+            verified: VerifyDao,
+            settings: SettingDao,
+            groups: GroupDao,
+            groupKeys: GroupKeyStore,
+            linkManagers: LinkManagerFactory,
+            routers: MeshRouterFactory,
+            sessions: SessionLayerFactory,
+            clock: MonotonicClock,
+            wall: WallClock,
+            random: RandomBytes,
+            space: FreeSpace,
+            fileStore: FileStore,
+        ): DefaultMessaging =
+            DefaultMessaging(
+                vault,
+                identities,
+                chats,
+                peers,
+                messages,
+                files,
+                blocks,
+                verified,
+                settings,
+                groups,
+                groupKeys,
+                linkManagers,
+                routers,
+                sessions,
+                clock,
+                wall,
+                random,
+                hasRoom = space::isEnough,
+                fileStore = fileStore,
+            )
 
-    @Provides fun provideDeliveryProgress(messaging: DefaultMessaging): DeliveryProgress = messaging
+        @Provides fun provideVerification(messaging: DefaultMessaging): Verification = messaging.verification
 
-    @Provides fun provideRelayCount(messaging: DefaultMessaging): RelayCount = messaging
+        @Provides fun provideGroupMessaging(messaging: DefaultMessaging): GroupMessaging = messaging.groups
 
-    @Provides fun provideLiveStream(messaging: DefaultMessaging): LiveStream = messaging.live
+        @Provides fun provideLiveStream(messaging: DefaultMessaging): LiveStream = messaging.live
+    }
 }

@@ -1,13 +1,14 @@
 package com.yet1other.bit.media.file
 
 import android.content.Context
+import dev.zacsweers.metro.Inject
 import java.io.File
 import java.io.IOException
 import java.io.RandomAccessFile
 
 /** `files` in noBackupFilesDir, so in no backup to the cloud or to another phone, and the copies in the cache. */
 class AndroidFileDisk internal constructor(private val base: File, cache: File) : FileDisk {
-    constructor(context: Context) : this(context.noBackupFilesDir, context.cacheDir)
+    @Inject constructor(context: Context) : this(context.noBackupFilesDir, context.cacheDir)
 
     override val files: String = File(base, "files").path
     override val copies: String = File(cache, "open-files").path

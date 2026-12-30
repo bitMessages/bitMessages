@@ -4,6 +4,9 @@ import com.yet1other.bit.common.bytes.hexToBytes
 import com.yet1other.bit.common.bytes.toHex
 import com.yet1other.bit.crypto.group.ChainKey
 import com.yet1other.bit.crypto.group.GroupEpochKeys
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import kotlin.concurrent.Volatile
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
@@ -84,6 +87,8 @@ interface GroupKeyStore {
  * that is gone. From then on this store writes nothing, also when there is a new identity: it ends with a
  * [CancellationException], as the sealed database does.
  */
+@SingleIn(AppScope::class)
+@Inject
 class DefaultGroupKeyStore(private val store: SecretStore) : GroupKeyStore {
 
     private val lock = Mutex()

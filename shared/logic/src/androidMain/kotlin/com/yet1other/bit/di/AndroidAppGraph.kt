@@ -16,6 +16,7 @@ import com.yet1other.bit.feature.tab.settings.page.network.BackgroundWork
 import com.yet1other.bit.transport.radio.BleRadio
 import com.yet1other.bit.vault.SecretStore
 import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.Binds
 import dev.zacsweers.metro.DependencyGraph
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.createGraphFactory
@@ -44,7 +45,7 @@ internal interface AndroidAppGraph : AppGraph {
     /** The service lets the user choose. */
     @Provides fun backgroundWork(): BackgroundWork = BackgroundWork(chosenByUser = true)
 
-    @Provides fun appLanguage(context: Context): AppLanguage = AndroidAppLanguage(context)
+    @Binds val AndroidAppLanguage.bindAppLanguage: AppLanguage
 
     @DependencyGraph.Factory
     fun interface Factory {

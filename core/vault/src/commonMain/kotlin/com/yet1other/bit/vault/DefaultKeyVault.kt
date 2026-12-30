@@ -5,6 +5,9 @@ import com.yet1other.bit.common.bytes.toHex
 import com.yet1other.bit.crypto.Ed25519
 import com.yet1other.bit.crypto.KeyPair
 import com.yet1other.bit.crypto.X25519
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CancellationException
 
 /**
@@ -12,6 +15,8 @@ import kotlinx.coroutines.CancellationException
  * store and [KeyVaultResult.Failed] for any other error, which the store logs. Both private keys live in one entry, so
  * a crash can never leave half an identity. New keys come from the crypto provider's secure random.
  */
+@SingleIn(AppScope::class)
+@Inject
 class DefaultKeyVault(private val store: SecretStore) : KeyVault {
 
     override suspend fun identity(): KeyVaultResult<IdentityKeys> {

@@ -9,17 +9,21 @@ import com.yet1other.bit.media.space.FreeSpace
 import com.yet1other.bit.media.space.appBytesFree
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.Binds
 import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.Provides
 
 /** The picture codecs, the disk and the free space of Apple. */
 @ContributesTo(AppScope::class)
 @BindingContainer
-object NativeMediaBindings {
-    @Provides internal fun providePictureReader(): PictureReader = NativePictureReader()
+abstract class NativeMediaBindings {
+    @Binds internal abstract val NativePictureReader.bindPictureReader: PictureReader
 
-    @Provides internal fun provideFileDisk(): FileDisk = NativeFileDisk()
+    @Binds internal abstract val NativeFileDisk.bindFileDisk: FileDisk
 
-    @Provides
-    internal fun provideFreeSpace(dispatchers: AppDispatchers): FreeSpace = FreeSpace(dispatchers.io, ::appBytesFree)
+    companion object {
+        @Provides
+        internal fun provideFreeSpace(dispatchers: AppDispatchers): FreeSpace =
+            FreeSpace(dispatchers.io, ::appBytesFree)
+    }
 }
