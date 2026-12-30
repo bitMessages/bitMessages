@@ -13,6 +13,8 @@ import com.yet1other.bit.mesh.wire.PacketType
 import com.yet1other.bit.transport.LinkId
 import com.yet1other.bit.vault.IdentityKeys
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -322,6 +324,114 @@ class SessionKeysTest {
         p.dropOnBoth(nothing)
         assertWorks(p, "still the session")
         p.assertNoOldKeys()
+    }
+
+    /**
+     * The peer took the new keys and its confirmation was lost: after a minute neither opens the other. The lot of [SessionManager.REKEY_SPREAD_MS] is for sessions that
+     * work, so this one does not wait for it, also when the air is bad for longer than the late keys live.
+     */
+    @Test
+    fun aRekeyWhoseConfirmationIsLostDoesNotWaitForTheLot() = runTest {
+        val sealed = transport
+        val everything: (PacketType, ByteArray) -> Boolean = { _, _ -> true }
+        for (linked in listOf(true, false)) for (lowerSends in listOf(true, false)) for ((what, lost) in listOf("sealed" to sealed, "everything" to everything)) {
+            val case = "linked $linked, the lower one sends $lowerSends, lost: $what"
+            lateinit var quiet: FakeMesh
+            // The middle of the 5 minutes for the one that sends, the end for the other.
+            val p = sessionPair(linked = linked, random = { mesh -> RandomBytes { ByteArray(it) { if (mesh === quiet) -1 else 0x40 } } }) { a, b -> quiet = if ((a.self < b.self) == lowerSends) b else a }
+            val (from, to) = if (lowerSends) p.initiator to p.responder else p.responder to p.initiator
+            val toMesh = quiet
+            from.send(toMesh.self, byteArrayOf(1))
+            after(10_000)
+            assertWorks(p, "$case: first")
+            after(25 * 60 * 60_000L)
+
+            // From its answer on nothing more of the peer arrives.
+            val epoch = to.establishedPeer(toMesh.other.self)?.epoch
+            toMesh.drop = sealed
+            var changed = 0
+            while (to.establishedPeer(toMesh.other.self)?.epoch == epoch) {
+                check(++changed < 400) { "$case: no rekey" }
+                says(p, from)
+                after(1_000)
+            }
+            toMesh.drop = lost
+            repeat(3 * 60) { says(p, from); after(1_000) }
+
+            toMesh.drop = nothing
+            val opened = mutableListOf<Long>()
+            backgroundScope.launch { to.received.collect { opened += testScheduler.currentTime } }
+            runCurrent()
+            val start = testScheduler.currentTime
+            repeat(400) { if (opened.isEmpty()) { says(p, from); after(1_000) } }
+            val waited = opened.firstOrNull()?.minus(start)
+            assertTrue(waited != null && waited <= 2_000, "$case: $waited ms")
+
+            // The two have the same keys again: the next time it is for the lot.
+            after(25 * 60 * 60_000L)
+            val started = p.a.counters.value.handshakesStarted + p.b.counters.value.handshakesStarted
+            says(p, from)
+            after(60_000)
+            assertEquals(started, p.a.counters.value.handshakesStarted + p.b.counters.value.handshakesStarted, "$case: a day later")
+        }
+    }
+
+    /** A timer that fired while the handshake was on its way in: what it was for is gone, and in its place are keys that packets on the way need. */
+    @Test
+    fun aTimerOfOlderKeysTakesNoNewerOnes() = runTest {
+        val pause = PausingDispatcher(StandardTestDispatcher(testScheduler))
+        val p = sessionPair(linked = false, contextA = pause)
+        assertIs<SessionSendResult.NoSession>(p.a.send(p.mb.self, byteArrayOf(1)))
+        after(1_000)
+        assertWorks(p, "first")
+        after(SessionManager.REKEY_AFTER_MS)
+        assertWorks(p, "second")
+        after(SessionManager.PREVIOUS_KEYS_MS - 1)
+        val current = p.a.ciphers().first()
+        assertEquals(2, p.a.ciphers().size)
+
+        // A third handshake, from B, whose message 3 reaches A in the millisecond in which the timer fires.
+        p.mb.drop = { type, payload -> if (isHandshake(3, type, payload)) p.mb.hold = true; false }
+        p.b.doubt(p.ma.self)
+        runCurrent()
+        assertTrue(p.mb.hold)
+        pause.paused = true
+        p.mb.release()
+        after(1)
+        pause.resume()
+        runCurrent()
+
+        assertEquals(2, p.a.ciphers().size)
+        assertTrue(p.a.ciphers()[1] === current && !current.isDestroyed, "the keys of before stay to open")
+        after(SessionManager.PREVIOUS_KEYS_MS)
+        assertEquals(1, p.a.ciphers().size, "for their own minute")
+        p.assertNoOldKeys()
+    }
+
+    /** The same for the keys of two handshakes of ours that nothing confirmed: the time of the first ends while the owner is behind with the failure of the second. */
+    @Test
+    fun aTimerOfOlderLateKeysTakesNoNewerOnes() = runTest {
+        var pair: Pair<SessionPair, PausingDispatcher>? = null
+        while (pair == null) {
+            val pause = PausingDispatcher(StandardTestDispatcher(testScheduler))
+            val p = sessionPair(fallbackMs = 60 * 60_000L, contextA = pause) { a, b -> (if (a.self < b.self) b else a).drop = transport }
+            if (p.initiator === p.a) pair = p to pause
+        }
+        val (p, pause) = pair
+        after(SessionManager.HANDSHAKE_TIMEOUT_MS + 100)
+        val first = p.a.ciphers().single()
+        while (p.a.ciphers().size == 1) after(100)
+        val second = p.a.ciphers().single { it !== first }
+        assertTrue(!first.isDestroyed && !second.isDestroyed)
+
+        pause.paused = true
+        after(SessionManager.LATE_KEYS_MS)
+        pause.resume()
+        runCurrent()
+        assertTrue(first.isDestroyed)
+        assertTrue(!second.isDestroyed, "its own time begins with its failure")
+        after(SessionManager.LATE_KEYS_MS)
+        assertTrue(second.isDestroyed)
     }
 
     /** 50 people met on one evening, and a day later each says something at once. */

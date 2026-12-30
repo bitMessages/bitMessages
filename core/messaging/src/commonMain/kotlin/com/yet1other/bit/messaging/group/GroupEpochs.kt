@@ -56,8 +56,8 @@ internal class GroupEpoch(
     row: Group_epoch,
     val id: GroupEpochId,
     val people: Map<Int, GroupMate>,
-    val tagKey: ByteArray,
-    val headKey: ByteArray,
+    private val tag: ByteArray,
+    private val head: ByteArray,
     val others: MutableMap<Int, MemberChains>,
     /** The next own counters. */
     var own: MemberChains,
@@ -78,6 +78,13 @@ internal class GroupEpoch(
 
     /** When a newer one came; null: in use. */
     var replacedAtMs = row.replaced_at
+
+    var isDestroyed = false
+        private set
+
+    /** Zeros would make a tag and a head too: throws after [destroy], as the keys of the chains do. */
+    val tagKey: ByteArray get() = tag.also { check(!isDestroyed) { "destroyed" } }
+    val headKey: ByteArray get() = head.also { check(!isDestroyed) { "destroyed" } }
     val byPeer: Map<PeerId, Int> = people.entries.associate { (index, mate) -> mate.peer to index }
 
     /** [others] moved since they were written. */
@@ -110,8 +117,9 @@ internal class GroupEpoch(
         others.values.forEach(MemberChains::destroy)
         key?.fill(0)
         key = null
-        tagKey.fill(0)
-        headKey.fill(0)
+        isDestroyed = true
+        tag.fill(0)
+        head.fill(0)
     }
 
     /** What this phone has of everybody, without zeros. */
@@ -137,6 +145,9 @@ internal class GroupEpochs(private val rows: GroupDao, private val store: GroupK
     /** Groups whose rows make no sense, at the last [load]: they are as if they were not here, and only [GroupLists.leave] takes them. */
     val broken: Int get() = leftOut.size
     private val leftOut = HashSet<Long>()
+
+    /** Off while the keys are read for each turn anew: a place written ahead would be skipped each time, and a deleted text can name only so many. */
+    var writesAhead = true
 
     /** Some chain is behind what the database counts as had: [catchUp] is to run. */
     var isBehind = false
@@ -168,6 +179,13 @@ internal class GroupEpochs(private val rows: GroupDao, private val store: GroupK
         writing { store.keepOnly(named.keys) }
         for ((id, row) in named) if (row.chat_id in groups) kept { store.read(id) }?.let { put(row, id, it) }
         isLoaded = true
+    }
+
+    /** The keys leave the memory: the next [load] reads them again. What moved and was not written by [flush] is made good by [catchUp]. */
+    fun release() {
+        isLoaded = false
+        isStale = false
+        drop { true }
     }
 
     /** What changes the tables or the keys together with the memory. When it fails, only they say what is so: the next [load] reads them. */
@@ -235,9 +253,12 @@ internal class GroupEpochs(private val rows: GroupDao, private val store: GroupK
         val next = epoch.own.of(chain)
         val behind = next.counter + count
         if (behind > epoch.stored.of(chain).counter) {
-            val stored = epoch.stored.with(chain, next.at(next.counter + maxOf(count, AHEAD)))
-            writing { store.putOwn(epoch.id, OwnChains(stored, epoch.key)) }
-            if (chain == GroupChain.State) rows.stateCounter(epoch.chatId, epoch.epoch, stored.state.counter - 1)
+            val ahead = next.at(next.counter + if (writesAhead) maxOf(count, AHEAD) else count)
+            val stored = epoch.stored.with(chain, ahead)
+            orElse(ahead::destroy) {
+                writing { store.putOwn(epoch.id, OwnChains(stored, epoch.key)) }
+                if (chain == GroupChain.State) rows.stateCounter(epoch.chatId, epoch.epoch, stored.state.counter - 1)
+            }
             // Last: what one of the two refused is written again before a key is given out.
             epoch.stored.of(chain).destroy()
             epoch.stored = stored
@@ -286,9 +307,11 @@ internal class GroupEpochs(private val rows: GroupDao, private val store: GroupK
     suspend fun restore(group: GroupNow, keys: GroupEpochKeys, people: List<GroupPerson>) = whole {
         val id = GroupEpochId(group.row.group_id, group.row.epoch)
         val made = keys.first(people, group.me, key = null)
-        writing { store.create(id, made) }
-        // The own chain goes on after the counters in the tables.
-        put(rows.epochsWithKeys().first { it.chat_id == group.chatId && it.epoch == group.row.epoch }, id, made)
+        orElse(made::destroy) {
+            writing { store.create(id, made) }
+            // The own chain goes on after the counters in the tables.
+            put(rows.epochsWithKeys().first { it.chat_id == group.chatId && it.epoch == group.row.epoch }, id, made)
+        }
     }
 
     private fun GroupEpochKeys.first(people: List<GroupPerson>, me: Int, key: ByteArray?): StoredGroupKeys {
@@ -301,8 +324,11 @@ internal class GroupEpochs(private val rows: GroupDao, private val store: GroupK
 
     /** Puts the keys of an epoch into the store and then [write]s its row. False when that did not want it. */
     suspend fun create(groupId: ByteArray, keys: GroupEpochKeys, epoch: Long, people: List<GroupPerson>, me: Int, key: ByteArray?, write: suspend () -> Long?): Long? = whole {
-        val id = GroupEpochId(groupId, epoch)
         val made = keys.first(people, me, key)
+        orElse(made::destroy) { create(GroupEpochId(groupId, epoch), made, write) }
+    }
+
+    private suspend fun create(id: GroupEpochId, made: StoredGroupKeys, write: suspend () -> Long?): Long? {
         writing { store.create(id, made) }
         var chatId: Long? = null
         try {
@@ -311,12 +337,12 @@ internal class GroupEpochs(private val rows: GroupDao, private val store: GroupK
             // Also when it threw; what stays here all the same goes at the next start.
             if (chatId == null) withContext(NonCancellable) { runCatching { store.delete(listOf(id)) } }
         }
-        if (chatId == null) return@whole null.also { made.destroy() }
+        if (chatId == null) return null.also { made.destroy() }
         refresh(chatId)
         val all = rows.epochsWithKeys().filter { it.chat_id == chatId }
         for (row in all) epochs[chatId to row.epoch]?.replacedAtMs = row.replaced_at
-        put(all.first { it.epoch == epoch }, id, made)
-        chatId
+        put(all.first { it.epoch == id.epoch }, id, made)
+        return chatId
     }
 
     suspend fun eraseKey(epoch: GroupEpoch) {
@@ -367,16 +393,16 @@ internal class GroupEpochs(private val rows: GroupDao, private val store: GroupK
             epoch.others[author]?.content?.takeIf { counter + 1 > it.counter }?.let { Triple(author, it, counter + 1) }
         }
 
-    /** Takes [keys] for itself. */
-    private suspend fun put(row: Group_epoch, id: GroupEpochId, keys: StoredGroupKeys) {
-        val groupId = (groups[row.chat_id] ?: return keys.destroy()).row.group_id
+    /** Takes [keys] for itself, also when it throws. */
+    private suspend fun put(row: Group_epoch, id: GroupEpochId, keys: StoredGroupKeys) = orElse(keys::destroy) {
+        val groupId = (groups[row.chat_id] ?: return@orElse keys.destroy()).row.group_id
         val me = row.me.toInt()
         val people = rows.peopleOf(row.chat_id, row.epoch).associate {
             val index = it.idx.toInt()
             index to GroupMate(PeerId.of(it.peer_id), it.fingerprint, it.signing_key, it.nickname, GroupSender(groupId, row.epoch, index, it.fingerprint))
         }
         // As in [read], of an old epoch.
-        if (people[me]?.peer != self) return keys.destroy()
+        if (people[me]?.peer != self) return@orElse keys.destroy()
         val last = rows.seenOfAuthor(row.chat_id, row.epoch, me)[me] ?: 0
         val stored = keys.own.chains
         // A key store older than the database, restored or a write that got lost, must not give a counter out again.
@@ -389,6 +415,16 @@ internal class GroupEpochs(private val rows: GroupDao, private val store: GroupK
 
     /** A copy also when it is far enough. */
     private fun ChainKey.notBefore(counter: Long) = at(maxOf(counter, this.counter))
+
+    /** When [work] throws, [destroy] ends the keys that nobody took over. */
+    private suspend fun <T> orElse(destroy: () -> Unit, work: suspend () -> T): T {
+        var isDone = false
+        try {
+            return work().also { isDone = true }
+        } finally {
+            if (!isDone) destroy()
+        }
+    }
 
     /** What the key store refuses is one failure for the features, as what the database refuses. */
     private suspend fun <T> kept(call: suspend () -> T): T = try {
@@ -408,7 +444,7 @@ internal class GroupEpochs(private val rows: GroupDao, private val store: GroupK
     }
 
     companion object {
-        /** Own keys written ahead. */
+        /** Own keys written ahead in a run, so that not each text waits for the key store. */
         const val AHEAD = 16
         private const val DAY_MS = 86_400_000L
 

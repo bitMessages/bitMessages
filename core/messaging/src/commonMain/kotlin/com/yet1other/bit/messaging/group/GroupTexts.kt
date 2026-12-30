@@ -200,9 +200,16 @@ internal class GroupTexts(
     class Farewell(private val tagKey: ByteArray, private val headKey: ByteArray, private val counter: Long, private val ciphertext: ByteArray) {
         var times = 0
 
-        fun say(on: GroupContext) = on.say(tagKey, headKey, GroupChain.Content, counter, ciphertext)
+        var isDestroyed = false
+            private set
+
+        fun say(on: GroupContext): BroadcastResult {
+            check(!isDestroyed) { "destroyed" }
+            return on.say(tagKey, headKey, GroupChain.Content, counter, ciphertext)
+        }
 
         fun destroy() {
+            isDestroyed = true
             tagKey.fill(0)
             headKey.fill(0)
         }
@@ -490,8 +497,16 @@ internal class GroupTexts(
         val from = chain.at(chain.counter)
         run.scope.launch {
             val there = from.at(head.counter)
-            on.tryTurn("take a text after a long time") {
-                listOf(there).used { if (take(packet, frame, isSynced, there)) neighbors.forEach { on.soon(GroupJob.Sync(it, answer = false), 1_000) } }
+            // The turn goes on when the run ends, and one that waited for its place may begin after that.
+            var isTaken = false
+            try {
+                on.tryTurn("take a text after a long time") {
+                    if (there.isDestroyed) return@tryTurn
+                    isTaken = true
+                    listOf(there).used { if (take(packet, frame, isSynced, there)) neighbors.forEach { on.soon(GroupJob.Sync(it, answer = false), 1_000) } }
+                }
+            } finally {
+                if (!isTaken) there.destroy()
             }
         }.invokeOnCompletion { from.destroy() }
     }

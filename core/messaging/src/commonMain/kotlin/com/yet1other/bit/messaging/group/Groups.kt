@@ -73,8 +73,12 @@ internal class Groups(
             store().also { isStored -> if (isStored && answer != null) enqueued(MessageId.of(answer.eventId), PeerId.of(answer.creator)) }
         }
     }
-    private val farewells = ArrayList<GroupTexts.Farewell>()
-    private val incoming = Channel<Incoming>(MAILBOX)
+
+    /** Changed in a turn, or when the database is sealed and no turn works any more. Tests look at them. */
+    internal val farewells = ArrayList<GroupTexts.Farewell>()
+
+    /** What a run that ends had just taken out is undelivered. */
+    private val incoming = Channel<Incoming>(MAILBOX, onUndeliveredElement = ::forget)
 
     val counters: StateFlow<GroupCounters> get() = on.counters
 
@@ -136,7 +140,7 @@ internal class Groups(
     fun attach(run: GroupRun) {
         on.run = run
         // From before the run: their sessions are gone.
-        generateSequence { incoming.tryReceive().getOrNull() }.forEach(::forget)
+        forgetWaiting()
         run.scope.launch { run.mesh.groupPackets.collect { offer(Incoming.Air(it)) } }
         run.scope.launch { for (item in incoming) try {
             take(item)
@@ -159,14 +163,24 @@ internal class Groups(
         }
     }
 
-    /** The coroutines of the run are over. Waits for no turn: one that is on its way ends by itself, and the keys are written after it. A wipe that sealed the database ends both. */
+    /**
+     * The coroutines of the run are over. Waits for no turn: one that is on its way ends by itself, and after it the keys are written and leave the memory. Only what is to be
+     * said of a group that was left ([farewells]) waits for the next run, with two keys of its own; when a wipe sealed the database, they go too. Safe to repeat.
+     */
     suspend fun detach() {
         on.run = null
         on.able = emptySet()
         on.near = emptySet()
+        forgetWaiting()
         plan(PlanEvent.Clear)
-        if (on.epochs.isLoaded) scope.launch { on.tryTurn("store the keys of groups") { on.epochs.flush() } }
+        scope.launch {
+            if (on.rest()) return@launch
+            farewells.forEach(GroupTexts.Farewell::destroy)
+            farewells.clear()
+        }
     }
+
+    private fun forgetWaiting() = generateSequence { incoming.tryReceive().getOrNull() }.forEach(::forget)
 
     private suspend fun watchSessions(run: GroupRun) {
         // Of the run before.
