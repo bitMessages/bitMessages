@@ -50,7 +50,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
-import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.feature.tab.main.search.SearchComponent
 import com.yet1other.bit.feature.tab.people.PeopleComponent
 import com.yet1other.bit.feature.tab.people.PreviewPeopleComponent

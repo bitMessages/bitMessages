@@ -9,7 +9,7 @@ import com.arkivanov.decompose.value.Value
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.resume
 import com.arkivanov.essenty.lifecycle.stop
-import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.domain.settings.Appearance
 import com.yet1other.bit.domain.settings.ThemeMode
 import com.yet1other.bit.domain.wipe.WipeState

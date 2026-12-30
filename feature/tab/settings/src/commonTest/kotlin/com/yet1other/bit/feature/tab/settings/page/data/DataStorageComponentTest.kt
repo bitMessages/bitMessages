@@ -5,7 +5,7 @@ import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.resume
 import com.arkivanov.mvikotlin.core.utils.isAssertOnMainThreadEnabled
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
-import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.domain.file.FileLimits
 import com.yet1other.bit.domain.settings.AboutInfo
 import com.yet1other.bit.domain.settings.LiveHistory

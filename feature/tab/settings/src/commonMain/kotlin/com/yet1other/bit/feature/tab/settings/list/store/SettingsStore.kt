@@ -1,7 +1,7 @@
 package com.yet1other.bit.feature.tab.settings.list.store
 
 import com.arkivanov.mvikotlin.core.store.Store
-import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.domain.device.BluetoothPermission
 import com.yet1other.bit.domain.identity.MyIdentity
 import com.yet1other.bit.domain.live.LiveArea

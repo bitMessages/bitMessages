@@ -1,7 +1,7 @@
 package com.yet1other.bit.notifications
 
 import android.app.Notification
-import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.model.ChatId
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job

@@ -2,7 +2,7 @@ package com.yet1other.bit.feature.tab.chats.page.archive
 
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
-import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.feature.tab.chats.ChatsComponent
 import kotlinx.coroutines.flow.Flow
 

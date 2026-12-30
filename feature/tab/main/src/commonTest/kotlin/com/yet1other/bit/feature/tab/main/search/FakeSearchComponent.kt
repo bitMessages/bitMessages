@@ -3,7 +3,7 @@ package com.yet1other.bit.feature.tab.main.search
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
-import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.model.ChatId
 
 /** A search that only opens and closes, and hands results to its tab, for the panel and tab tests. */
 internal class FakeSearchComponent(

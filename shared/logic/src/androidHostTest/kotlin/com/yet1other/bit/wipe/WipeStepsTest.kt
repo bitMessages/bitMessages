@@ -31,10 +31,10 @@ import com.yet1other.bit.di.HostPhotos
 import com.yet1other.bit.di.MemoryFileDisk
 import com.yet1other.bit.domain.audio.EncodedVoice
 import com.yet1other.bit.domain.chat.ChatDraftRepository
-import com.yet1other.bit.domain.chat.ChatMessage
-import com.yet1other.bit.domain.chat.ChatPlace
-import com.yet1other.bit.domain.chat.HistoryPlace
-import com.yet1other.bit.domain.chat.SendResult
+import com.yet1other.bit.domain.chat.model.ChatMessage
+import com.yet1other.bit.domain.chat.model.ChatPlace
+import com.yet1other.bit.domain.chat.model.HistoryPlace
+import com.yet1other.bit.domain.chat.model.SendResult
 import com.yet1other.bit.domain.device.AppPresence
 import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.BluetoothPermission

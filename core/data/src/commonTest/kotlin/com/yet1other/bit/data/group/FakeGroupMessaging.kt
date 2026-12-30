@@ -1,6 +1,6 @@
 package com.yet1other.bit.data.group
 
-import com.yet1other.bit.domain.chat.SendResult
+import com.yet1other.bit.domain.chat.model.SendResult
 import com.yet1other.bit.domain.group.CreateGroupResult
 import com.yet1other.bit.domain.group.GroupChangeResult
 import com.yet1other.bit.messaging.GroupMessaging

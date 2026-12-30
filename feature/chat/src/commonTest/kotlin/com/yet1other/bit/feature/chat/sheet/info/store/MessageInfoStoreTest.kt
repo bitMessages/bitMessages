@@ -2,17 +2,17 @@ package com.yet1other.bit.feature.chat.sheet.info.store
 
 import com.arkivanov.mvikotlin.core.utils.isAssertOnMainThreadEnabled
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
-import com.yet1other.bit.domain.chat.ChatHeader
-import com.yet1other.bit.domain.chat.ChatId
-import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.ChatRepository
-import com.yet1other.bit.domain.chat.ChatSummary
-import com.yet1other.bit.domain.chat.DeleteMessagesResult
-import com.yet1other.bit.domain.chat.DeliveryStatus
-import com.yet1other.bit.domain.chat.MessageDetails
-import com.yet1other.bit.domain.chat.MessageKey
-import com.yet1other.bit.domain.chat.SendResult
-import com.yet1other.bit.domain.chat.SetReactionsResult
+import com.yet1other.bit.domain.chat.model.ChatHeader
+import com.yet1other.bit.domain.chat.model.ChatId
+import com.yet1other.bit.domain.chat.model.ChatMessage
+import com.yet1other.bit.domain.chat.model.ChatSummary
+import com.yet1other.bit.domain.chat.model.DeleteMessagesResult
+import com.yet1other.bit.domain.chat.model.DeliveryStatus
+import com.yet1other.bit.domain.chat.model.MessageDetails
+import com.yet1other.bit.domain.chat.model.MessageKey
+import com.yet1other.bit.domain.chat.model.SendResult
+import com.yet1other.bit.domain.chat.model.SetReactionsResult
 import com.yet1other.bit.domain.group.GroupReceipt
 import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.peer.Peer
@@ -63,28 +63,28 @@ class MessageInfoStoreTest {
             override suspend fun sendText(
                 chat: ChatId,
                 text: String,
-                replyTo: com.yet1other.bit.domain.chat.MessageKey?,
+                replyTo: com.yet1other.bit.domain.chat.model.MessageKey?,
             ): SendResult = SendResult.Committed
 
             override suspend fun setReactions(
                 chat: ChatId,
-                key: com.yet1other.bit.domain.chat.MessageKey,
+                key: com.yet1other.bit.domain.chat.model.MessageKey,
                 emoji: List<String>,
             ) = SetReactionsResult.Committed
 
-            override suspend fun setTyping(chat: com.yet1other.bit.domain.chat.ChatId, typing: Boolean) = Unit
+            override suspend fun setTyping(chat: com.yet1other.bit.domain.chat.model.ChatId, typing: Boolean) = Unit
 
-            override suspend fun setPinned(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) = Unit
+            override suspend fun setPinned(chats: Set<com.yet1other.bit.domain.chat.model.ChatId>, on: Boolean) = Unit
 
-            override suspend fun setArchived(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) = Unit
+            override suspend fun setArchived(chats: Set<com.yet1other.bit.domain.chat.model.ChatId>, on: Boolean) = Unit
 
-            override suspend fun setMuted(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) = Unit
+            override suspend fun setMuted(chats: Set<com.yet1other.bit.domain.chat.model.ChatId>, on: Boolean) = Unit
 
             override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = details[key.value]
 
             override suspend fun deleteMessages(
                 chat: ChatId,
-                keys: List<com.yet1other.bit.domain.chat.MessageKey>,
+                keys: List<com.yet1other.bit.domain.chat.model.MessageKey>,
                 forEveryone: Boolean,
             ) = DeleteMessagesResult.Committed(0)
         }

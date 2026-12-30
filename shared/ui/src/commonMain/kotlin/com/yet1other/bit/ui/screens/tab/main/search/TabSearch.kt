@@ -49,7 +49,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
-import com.yet1other.bit.domain.chat.ChatKind
+import com.yet1other.bit.domain.chat.model.ChatKind
 import com.yet1other.bit.feature.tab.main.search.PreviewSearchComponent
 import com.yet1other.bit.feature.tab.main.search.SearchComponent
 import com.yet1other.bit.resources.AppTheme

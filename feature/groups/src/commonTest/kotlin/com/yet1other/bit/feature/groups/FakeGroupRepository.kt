@@ -1,6 +1,6 @@
 package com.yet1other.bit.feature.groups
 
-import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.domain.group.CreateGroupResult
 import com.yet1other.bit.domain.group.Group
 import com.yet1other.bit.domain.group.GroupCandidate

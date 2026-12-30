@@ -1,6 +1,6 @@
 package com.yet1other.bit.domain.storage
 
-import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.model.ChatId
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlinx.coroutines.flow.Flow

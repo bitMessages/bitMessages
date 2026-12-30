@@ -18,7 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.yet1other.bit.domain.chat.DeliveryStatus
+import com.yet1other.bit.domain.chat.model.DeliveryStatus
 import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.resources.AppTheme
 import com.yet1other.bit.resources.Res

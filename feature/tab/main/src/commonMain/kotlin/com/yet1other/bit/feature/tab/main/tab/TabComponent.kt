@@ -4,7 +4,7 @@ import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.router.panels.ChildPanelsMode
 import com.arkivanov.decompose.router.stack.ChildStack
 import com.arkivanov.decompose.value.Value
-import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.feature.tab.main.panel.chats.ChatsPanelComponent
 import com.yet1other.bit.feature.tab.main.panel.people.PeoplePanelComponent
 import com.yet1other.bit.feature.tab.main.panel.settings.SettingsPanelComponent

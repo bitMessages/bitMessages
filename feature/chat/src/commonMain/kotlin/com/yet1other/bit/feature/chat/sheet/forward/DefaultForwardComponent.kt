@@ -6,12 +6,12 @@ import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.common.Log
 import com.yet1other.bit.common.decompose.coroutineScope
 import com.yet1other.bit.domain.chat.ChatHistoryRepository
-import com.yet1other.bit.domain.chat.ChatId
-import com.yet1other.bit.domain.chat.ChatKind
-import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.ChatRepository
-import com.yet1other.bit.domain.chat.ChatSummary
-import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.chat.model.ChatId
+import com.yet1other.bit.domain.chat.model.ChatKind
+import com.yet1other.bit.domain.chat.model.ChatMessage
+import com.yet1other.bit.domain.chat.model.ChatSummary
+import com.yet1other.bit.domain.chat.model.MessageKey
 import com.yet1other.bit.domain.group.GroupMembership
 import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.domain.peer.avatarInitial

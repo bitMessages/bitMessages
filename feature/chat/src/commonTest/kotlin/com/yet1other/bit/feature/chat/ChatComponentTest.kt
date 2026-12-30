@@ -14,29 +14,29 @@ import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.common.decompose.coroutineScope
 import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.domain.audio.EncodedVoice
-import com.yet1other.bit.domain.chat.ChatEntry
-import com.yet1other.bit.domain.chat.ChatHeader
-import com.yet1other.bit.domain.chat.ChatId
-import com.yet1other.bit.domain.chat.ChatKind
-import com.yet1other.bit.domain.chat.ChatMessage
-import com.yet1other.bit.domain.chat.ChatNote
 import com.yet1other.bit.domain.chat.ChatRepository
-import com.yet1other.bit.domain.chat.ChatSummary
-import com.yet1other.bit.domain.chat.DeleteMessagesResult
-import com.yet1other.bit.domain.chat.DeliveryStatus
-import com.yet1other.bit.domain.chat.EditResult
-import com.yet1other.bit.domain.chat.FileState
-import com.yet1other.bit.domain.chat.HistoryPlace
-import com.yet1other.bit.domain.chat.MessageDetails
-import com.yet1other.bit.domain.chat.MessageFile
-import com.yet1other.bit.domain.chat.MessageKey
-import com.yet1other.bit.domain.chat.MessagePhoto
-import com.yet1other.bit.domain.chat.MessageVoice
-import com.yet1other.bit.domain.chat.PhotoAlbum
-import com.yet1other.bit.domain.chat.PhotoState
-import com.yet1other.bit.domain.chat.SendResult
-import com.yet1other.bit.domain.chat.SetReactionsResult
-import com.yet1other.bit.domain.chat.VoiceState
+import com.yet1other.bit.domain.chat.model.ChatEntry
+import com.yet1other.bit.domain.chat.model.ChatHeader
+import com.yet1other.bit.domain.chat.model.ChatId
+import com.yet1other.bit.domain.chat.model.ChatKind
+import com.yet1other.bit.domain.chat.model.ChatMessage
+import com.yet1other.bit.domain.chat.model.ChatNote
+import com.yet1other.bit.domain.chat.model.ChatSummary
+import com.yet1other.bit.domain.chat.model.DeleteMessagesResult
+import com.yet1other.bit.domain.chat.model.DeliveryStatus
+import com.yet1other.bit.domain.chat.model.EditResult
+import com.yet1other.bit.domain.chat.model.FileState
+import com.yet1other.bit.domain.chat.model.HistoryPlace
+import com.yet1other.bit.domain.chat.model.MessageDetails
+import com.yet1other.bit.domain.chat.model.MessageFile
+import com.yet1other.bit.domain.chat.model.MessageKey
+import com.yet1other.bit.domain.chat.model.MessagePhoto
+import com.yet1other.bit.domain.chat.model.MessageVoice
+import com.yet1other.bit.domain.chat.model.PhotoAlbum
+import com.yet1other.bit.domain.chat.model.PhotoState
+import com.yet1other.bit.domain.chat.model.SendResult
+import com.yet1other.bit.domain.chat.model.SetReactionsResult
+import com.yet1other.bit.domain.chat.model.VoiceState
 import com.yet1other.bit.domain.device.BluetoothPermission
 import com.yet1other.bit.domain.group.Group
 import com.yet1other.bit.domain.group.GroupDelivery
@@ -201,7 +201,7 @@ class ChatComponentTest {
             override suspend fun sendText(
                 chat: ChatId,
                 text: String,
-                replyTo: com.yet1other.bit.domain.chat.MessageKey?,
+                replyTo: com.yet1other.bit.domain.chat.model.MessageKey?,
             ): SendResult {
                 textsSent += text
                 return sendResult
@@ -215,7 +215,7 @@ class ChatComponentTest {
 
             override suspend fun setReactions(
                 chat: ChatId,
-                key: com.yet1other.bit.domain.chat.MessageKey,
+                key: com.yet1other.bit.domain.chat.model.MessageKey,
                 emoji: List<String>,
             ): SetReactionsResult {
                 askedIn += chat
@@ -223,15 +223,15 @@ class ChatComponentTest {
                 return reactionResult
             }
 
-            override suspend fun setTyping(chat: com.yet1other.bit.domain.chat.ChatId, typing: Boolean) {
+            override suspend fun setTyping(chat: com.yet1other.bit.domain.chat.model.ChatId, typing: Boolean) {
                 typingSent += typing
             }
 
-            override suspend fun setPinned(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) = Unit
+            override suspend fun setPinned(chats: Set<com.yet1other.bit.domain.chat.model.ChatId>, on: Boolean) = Unit
 
-            override suspend fun setArchived(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) = Unit
+            override suspend fun setArchived(chats: Set<com.yet1other.bit.domain.chat.model.ChatId>, on: Boolean) = Unit
 
-            override suspend fun setMuted(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) {
+            override suspend fun setMuted(chats: Set<com.yet1other.bit.domain.chat.model.ChatId>, on: Boolean) {
                 mutedAsked += chats to on
                 privateHeader.value = privateHeader.value.copy(muted = on)
             }
@@ -325,7 +325,8 @@ class ChatComponentTest {
                         mine = true,
                         status = statusOfB,
                         at = at - ageOfB,
-                        reactions = com.yet1other.bit.domain.chat.MessageReactions(listOf("🔥"), mineOnB, emptySet()),
+                        reactions =
+                            com.yet1other.bit.domain.chat.model.MessageReactions(listOf("🔥"), mineOnB, emptySet()),
                     ),
                 ) +
                     listOfNotNull(
@@ -3139,7 +3140,7 @@ class ChatComponentTest {
                 if (it.key.value == "p1")
                     it.copy(
                         reactions =
-                            com.yet1other.bit.domain.chat.MessageReactions(emptyList(), listOf("🔥"), emptySet()),
+                            com.yet1other.bit.domain.chat.model.MessageReactions(emptyList(), listOf("🔥"), emptySet()),
                     )
                 else it
             }

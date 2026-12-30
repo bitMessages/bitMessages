@@ -1,6 +1,6 @@
 package com.yet1other.bit.feature.tab.outbox.mapper
 
-import com.yet1other.bit.domain.chat.DeliveryStatus
+import com.yet1other.bit.domain.chat.model.DeliveryStatus
 import com.yet1other.bit.domain.outbox.OutboxContent
 import com.yet1other.bit.domain.outbox.OutboxItem
 import com.yet1other.bit.domain.outbox.OutboxTimeLimit

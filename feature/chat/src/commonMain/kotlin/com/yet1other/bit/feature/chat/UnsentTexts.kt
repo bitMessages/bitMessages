@@ -1,6 +1,6 @@
 package com.yet1other.bit.feature.chat
 
-import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.model.ChatId
 
 /**
  * Where a text for a chat goes that was written outside of it and could not be sent (a reply in a notification,

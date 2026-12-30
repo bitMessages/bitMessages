@@ -2,8 +2,8 @@ package com.yet1other.bit.feature.chat.sendfile
 
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
-import com.yet1other.bit.domain.chat.ChatId
-import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.chat.model.ChatId
+import com.yet1other.bit.domain.chat.model.MessageKey
 import com.yet1other.bit.feature.chat.ChatComponent.Counter
 
 /**

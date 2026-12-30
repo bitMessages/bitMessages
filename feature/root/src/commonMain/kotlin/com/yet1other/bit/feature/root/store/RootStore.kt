@@ -1,7 +1,7 @@
 package com.yet1other.bit.feature.root.store
 
 import com.arkivanov.mvikotlin.core.store.Store
-import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.domain.identity.IdentityState
 import com.yet1other.bit.domain.settings.Appearance
 import com.yet1other.bit.domain.settings.ThemeMode

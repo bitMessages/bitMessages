@@ -1,15 +1,15 @@
 package com.yet1other.bit.feature.chat
 
-import com.yet1other.bit.domain.chat.ChatEntry
 import com.yet1other.bit.domain.chat.ChatHistory
 import com.yet1other.bit.domain.chat.ChatHistoryRepository
-import com.yet1other.bit.domain.chat.ChatId
-import com.yet1other.bit.domain.chat.ChatMessage
-import com.yet1other.bit.domain.chat.DeleteMessagesResult
-import com.yet1other.bit.domain.chat.GoTo
-import com.yet1other.bit.domain.chat.HistoryPlace
-import com.yet1other.bit.domain.chat.HistoryWindow
-import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.chat.model.ChatEntry
+import com.yet1other.bit.domain.chat.model.ChatId
+import com.yet1other.bit.domain.chat.model.ChatMessage
+import com.yet1other.bit.domain.chat.model.DeleteMessagesResult
+import com.yet1other.bit.domain.chat.model.GoTo
+import com.yet1other.bit.domain.chat.model.HistoryPlace
+import com.yet1other.bit.domain.chat.model.HistoryWindow
+import com.yet1other.bit.domain.chat.model.MessageKey
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine

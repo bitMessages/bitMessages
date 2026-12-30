@@ -14,7 +14,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
-import com.yet1other.bit.domain.chat.ChatKind
+import com.yet1other.bit.domain.chat.model.ChatKind
 import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.resources.AppTheme
 import kotlin.test.Test

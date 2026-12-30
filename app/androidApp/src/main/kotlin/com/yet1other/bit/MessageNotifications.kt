@@ -14,8 +14,8 @@ import android.content.IntentFilter
 import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
-import com.yet1other.bit.domain.chat.ChatId
-import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.chat.model.ChatId
+import com.yet1other.bit.domain.chat.model.MessageKey
 import com.yet1other.bit.feature.root.link.AppLink
 import com.yet1other.bit.notifications.MessageNotification
 import com.yet1other.bit.notifications.MessageNotificationPresenter

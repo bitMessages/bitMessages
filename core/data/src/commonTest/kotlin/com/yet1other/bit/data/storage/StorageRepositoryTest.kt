@@ -31,11 +31,11 @@ import com.yet1other.bit.database.saved.model.NewSaved
 import com.yet1other.bit.database.saved.model.NewSavedFile
 import com.yet1other.bit.database.saved.model.NewSavedPhoto
 import com.yet1other.bit.database.saved.model.NewSavedVoice
-import com.yet1other.bit.domain.chat.ChatId
-import com.yet1other.bit.domain.chat.ChatMessage
-import com.yet1other.bit.domain.chat.FileState
-import com.yet1other.bit.domain.chat.PhotoState
-import com.yet1other.bit.domain.chat.VoiceState
+import com.yet1other.bit.domain.chat.model.ChatId
+import com.yet1other.bit.domain.chat.model.ChatMessage
+import com.yet1other.bit.domain.chat.model.FileState
+import com.yet1other.bit.domain.chat.model.PhotoState
+import com.yet1other.bit.domain.chat.model.VoiceState
 import com.yet1other.bit.domain.photo.Photo
 import com.yet1other.bit.domain.storage.ChatAmount
 import com.yet1other.bit.domain.storage.ClearedContent

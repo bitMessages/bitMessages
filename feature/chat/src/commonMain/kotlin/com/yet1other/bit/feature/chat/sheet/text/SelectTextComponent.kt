@@ -2,8 +2,8 @@ package com.yet1other.bit.feature.chat.sheet.text
 
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
-import com.yet1other.bit.domain.chat.ChatId
-import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.chat.model.ChatId
+import com.yet1other.bit.domain.chat.model.MessageKey
 
 /**
  * One message's text on a sheet, to select a part of it. The system's own selection menu copies it. It dismisses itself

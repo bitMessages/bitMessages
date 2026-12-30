@@ -1,6 +1,6 @@
 package com.yet1other.bit.domain.live
 
-import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.model.ChatId
 import kotlinx.coroutines.flow.Flow
 
 /**

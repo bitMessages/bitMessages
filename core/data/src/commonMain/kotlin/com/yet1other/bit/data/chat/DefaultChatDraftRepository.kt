@@ -7,11 +7,11 @@ import com.yet1other.bit.data.storage.stored
 import com.yet1other.bit.database.chat.ChatDraftDao
 import com.yet1other.bit.database.chat.StoredDraft
 import com.yet1other.bit.database.chat.StoredPlace
-import com.yet1other.bit.domain.chat.ChatDraft
 import com.yet1other.bit.domain.chat.ChatDraftRepository
-import com.yet1other.bit.domain.chat.ChatId
-import com.yet1other.bit.domain.chat.ChatPlace
-import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.chat.model.ChatDraft
+import com.yet1other.bit.domain.chat.model.ChatId
+import com.yet1other.bit.domain.chat.model.ChatPlace
+import com.yet1other.bit.domain.chat.model.MessageKey
 import dev.zacsweers.metro.Inject
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow

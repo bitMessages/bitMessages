@@ -1,7 +1,7 @@
 package com.yet1other.bit.feature.tab.outbox.store
 
 import com.arkivanov.mvikotlin.core.store.Store
-import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.chat.model.MessageKey
 import com.yet1other.bit.domain.outbox.OutboxItem
 import com.yet1other.bit.domain.peer.Peer
 import com.yet1other.bit.domain.peer.PeerId

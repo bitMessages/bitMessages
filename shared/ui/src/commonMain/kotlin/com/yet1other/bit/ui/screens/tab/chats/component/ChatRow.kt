@@ -51,7 +51,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.yet1other.bit.domain.chat.ChatKind
+import com.yet1other.bit.domain.chat.model.ChatKind
 import com.yet1other.bit.feature.tab.chats.ChatsComponent
 import com.yet1other.bit.resources.AppTokens
 import com.yet1other.bit.resources.Res

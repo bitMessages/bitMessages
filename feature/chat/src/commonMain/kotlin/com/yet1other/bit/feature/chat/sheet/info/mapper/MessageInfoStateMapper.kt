@@ -1,8 +1,8 @@
 package com.yet1other.bit.feature.chat.sheet.info.mapper
 
-import com.yet1other.bit.domain.chat.ChatMessage
-import com.yet1other.bit.domain.chat.DeliveryStatus
-import com.yet1other.bit.domain.chat.MessageDetails
+import com.yet1other.bit.domain.chat.model.ChatMessage
+import com.yet1other.bit.domain.chat.model.DeliveryStatus
+import com.yet1other.bit.domain.chat.model.MessageDetails
 import com.yet1other.bit.feature.chat.mapper.momentOf
 import com.yet1other.bit.feature.chat.mapper.quotedBody
 import com.yet1other.bit.feature.chat.mapper.toStatus

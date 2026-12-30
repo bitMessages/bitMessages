@@ -14,7 +14,7 @@ import com.arkivanov.mvikotlin.extensions.coroutines.labels
 import com.yet1other.bit.common.decompose.asValue
 import com.yet1other.bit.common.decompose.combine
 import com.yet1other.bit.common.decompose.coroutineScope
-import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.domain.peer.PeerId
 import com.yet1other.bit.feature.block.BlockPeerComponent
 import com.yet1other.bit.feature.groups.invitation.InvitationComponent.Output

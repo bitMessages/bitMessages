@@ -26,10 +26,10 @@ import com.yet1other.bit.database.message.model.NewIncoming
 import com.yet1other.bit.database.message.model.NewOutgoing
 import com.yet1other.bit.database.peer.AnnounceWrite
 import com.yet1other.bit.database.peer.AnnouncedPeer
-import com.yet1other.bit.domain.chat.ChatHeader
-import com.yet1other.bit.domain.chat.ChatId
-import com.yet1other.bit.domain.chat.ChatKind
-import com.yet1other.bit.domain.chat.ChatSummary
+import com.yet1other.bit.domain.chat.model.ChatHeader
+import com.yet1other.bit.domain.chat.model.ChatId
+import com.yet1other.bit.domain.chat.model.ChatKind
+import com.yet1other.bit.domain.chat.model.ChatSummary
 import com.yet1other.bit.domain.live.LiveArea
 import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.peer.PeerId

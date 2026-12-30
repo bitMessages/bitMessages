@@ -7,12 +7,12 @@ import com.yet1other.bit.database.LiveDetails
 import com.yet1other.bit.database.LiveEntries
 import com.yet1other.bit.database.live.LiveKind
 import com.yet1other.bit.database.live.LiveStatus
-import com.yet1other.bit.domain.chat.ChatEntry
-import com.yet1other.bit.domain.chat.ChatMessage
-import com.yet1other.bit.domain.chat.ChatNote
-import com.yet1other.bit.domain.chat.MessageDetails
-import com.yet1other.bit.domain.chat.MessageKey
-import com.yet1other.bit.domain.chat.QuotedMessage
+import com.yet1other.bit.domain.chat.model.ChatEntry
+import com.yet1other.bit.domain.chat.model.ChatMessage
+import com.yet1other.bit.domain.chat.model.ChatNote
+import com.yet1other.bit.domain.chat.model.MessageDetails
+import com.yet1other.bit.domain.chat.model.MessageKey
+import com.yet1other.bit.domain.chat.model.QuotedMessage
 import com.yet1other.bit.domain.peer.Peer
 import com.yet1other.bit.transport.PeerId as TransportPeerId
 import kotlin.time.Instant

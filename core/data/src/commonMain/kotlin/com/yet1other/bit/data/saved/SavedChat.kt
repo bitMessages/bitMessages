@@ -1,13 +1,13 @@
 package com.yet1other.bit.data.saved
 
 import com.yet1other.bit.domain.audio.EncodedVoice
-import com.yet1other.bit.domain.chat.ChatHeader
-import com.yet1other.bit.domain.chat.ChatId
-import com.yet1other.bit.domain.chat.ChatMessage
-import com.yet1other.bit.domain.chat.EditResult
-import com.yet1other.bit.domain.chat.MessageKey
-import com.yet1other.bit.domain.chat.SendResult
-import com.yet1other.bit.domain.chat.SetReactionsResult
+import com.yet1other.bit.domain.chat.model.ChatHeader
+import com.yet1other.bit.domain.chat.model.ChatId
+import com.yet1other.bit.domain.chat.model.ChatMessage
+import com.yet1other.bit.domain.chat.model.EditResult
+import com.yet1other.bit.domain.chat.model.MessageKey
+import com.yet1other.bit.domain.chat.model.SendResult
+import com.yet1other.bit.domain.chat.model.SetReactionsResult
 import com.yet1other.bit.domain.photo.Photo
 import kotlinx.coroutines.flow.Flow
 

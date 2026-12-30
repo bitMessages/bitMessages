@@ -35,8 +35,8 @@ import com.yet1other.bit.database.peer.PeerDao
 import com.yet1other.bit.database.setting.SettingDao
 import com.yet1other.bit.database.verify.VerifyDao
 import com.yet1other.bit.domain.audio.VoiceCodec
-import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.MessageText
+import com.yet1other.bit.domain.chat.model.ChatMessage
 import com.yet1other.bit.domain.outbox.OutboxTimeLimit
 import com.yet1other.bit.domain.outbox.SendAgainLimit
 import com.yet1other.bit.domain.outbox.SendAgainResult

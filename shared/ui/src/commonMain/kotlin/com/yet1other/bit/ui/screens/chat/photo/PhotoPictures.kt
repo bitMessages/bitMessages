@@ -9,7 +9,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.IntSize
-import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.chat.model.MessageKey
 import com.yet1other.bit.media.Blurhash
 import com.yet1other.bit.ui.common.decodePhoto
 import com.yet1other.bit.ui.common.imageOf

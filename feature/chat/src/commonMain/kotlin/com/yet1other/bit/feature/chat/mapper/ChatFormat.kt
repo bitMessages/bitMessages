@@ -1,6 +1,6 @@
 package com.yet1other.bit.feature.chat.mapper
 
-import com.yet1other.bit.domain.chat.DeliveryStatus
+import com.yet1other.bit.domain.chat.model.DeliveryStatus
 import com.yet1other.bit.feature.chat.DayLabel
 import com.yet1other.bit.feature.chat.MessageStatus
 import com.yet1other.bit.feature.chat.Moment

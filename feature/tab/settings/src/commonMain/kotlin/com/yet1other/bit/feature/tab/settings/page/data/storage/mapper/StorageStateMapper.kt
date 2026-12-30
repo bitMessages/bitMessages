@@ -1,7 +1,7 @@
 package com.yet1other.bit.feature.tab.settings.page.data.storage.mapper
 
-import com.yet1other.bit.domain.chat.ChatHeader
-import com.yet1other.bit.domain.chat.ChatKind
+import com.yet1other.bit.domain.chat.model.ChatHeader
+import com.yet1other.bit.domain.chat.model.ChatKind
 import com.yet1other.bit.domain.file.FileLimits
 import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.domain.storage.ClearedContent

@@ -7,7 +7,7 @@ import com.arkivanov.decompose.value.operator.map
 import com.arkivanov.essenty.backhandler.BackCallback
 import com.arkivanov.mvikotlin.core.instancekeeper.getStore
 import com.yet1other.bit.common.decompose.asValue
-import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.domain.group.GroupMembership
 import com.yet1other.bit.feature.tab.main.search.mapper.toModel
 import com.yet1other.bit.feature.tab.main.search.store.SearchStore

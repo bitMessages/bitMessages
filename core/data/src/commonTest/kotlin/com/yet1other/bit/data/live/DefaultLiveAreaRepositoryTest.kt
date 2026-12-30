@@ -10,11 +10,11 @@ import com.yet1other.bit.database.live.LiveDao
 import com.yet1other.bit.database.live.LiveKind
 import com.yet1other.bit.database.live.NewLiveEntry
 import com.yet1other.bit.database.peer.PeerDao
-import com.yet1other.bit.domain.chat.ChatId
-import com.yet1other.bit.domain.chat.ChatMessage
-import com.yet1other.bit.domain.chat.ChatNote
-import com.yet1other.bit.domain.chat.MessageKey
-import com.yet1other.bit.domain.chat.SendResult
+import com.yet1other.bit.domain.chat.model.ChatId
+import com.yet1other.bit.domain.chat.model.ChatMessage
+import com.yet1other.bit.domain.chat.model.ChatNote
+import com.yet1other.bit.domain.chat.model.MessageKey
+import com.yet1other.bit.domain.chat.model.SendResult
 import com.yet1other.bit.domain.live.LiveArea
 import com.yet1other.bit.domain.settings.LiveHistory
 import com.yet1other.bit.transport.PeerId

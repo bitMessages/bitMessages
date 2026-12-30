@@ -1,8 +1,8 @@
 package com.yet1other.bit.domain.outbox
 
-import com.yet1other.bit.domain.chat.ChatId
-import com.yet1other.bit.domain.chat.DeliveryStatus
-import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.chat.model.ChatId
+import com.yet1other.bit.domain.chat.model.DeliveryStatus
+import com.yet1other.bit.domain.chat.model.MessageKey
 import com.yet1other.bit.domain.peer.PeerId
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days

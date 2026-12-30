@@ -2,7 +2,7 @@ package com.yet1other.bit.feature.chat.voice
 
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
-import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.model.ChatId
 
 /**
  * The voice recorder that replaces the composer row while the mic is held (Voice-recorder.dc.html, phases 2-6). Hold to

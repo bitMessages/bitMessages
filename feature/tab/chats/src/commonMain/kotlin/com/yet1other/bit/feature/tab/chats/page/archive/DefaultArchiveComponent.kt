@@ -6,7 +6,7 @@ import com.arkivanov.decompose.value.operator.map
 import com.arkivanov.mvikotlin.core.instancekeeper.getStore
 import com.arkivanov.mvikotlin.extensions.coroutines.labels
 import com.yet1other.bit.common.decompose.asValue
-import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.feature.tab.chats.page.archive.ArchiveComponent.Output
 import com.yet1other.bit.feature.tab.chats.page.archive.mapper.toModel
 import com.yet1other.bit.feature.tab.chats.page.archive.store.ArchiveStore

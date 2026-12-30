@@ -15,10 +15,10 @@ import com.yet1other.bit.database.saved.model.NewSaved
 import com.yet1other.bit.database.saved.model.NewSavedPhoto
 import com.yet1other.bit.di.SilentRadio
 import com.yet1other.bit.di.TestAppGraph
-import com.yet1other.bit.domain.chat.ChatId
-import com.yet1other.bit.domain.chat.ChatMessage
-import com.yet1other.bit.domain.chat.HistoryPlace
-import com.yet1other.bit.domain.chat.PhotoState
+import com.yet1other.bit.domain.chat.model.ChatId
+import com.yet1other.bit.domain.chat.model.ChatMessage
+import com.yet1other.bit.domain.chat.model.HistoryPlace
+import com.yet1other.bit.domain.chat.model.PhotoState
 import com.yet1other.bit.domain.storage.MediaKeeping
 import com.yet1other.bit.domain.storage.StoredKind
 import com.yet1other.bit.feature.tab.settings.page.data.DataStorageComponent

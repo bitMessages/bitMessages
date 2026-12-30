@@ -9,8 +9,8 @@ import com.yet1other.bit.database.driver.DriverResult
 import com.yet1other.bit.database.message.model.MessagePlace
 import com.yet1other.bit.database.message.model.MessageStatus
 import com.yet1other.bit.database.message.model.NewOutgoing
-import com.yet1other.bit.domain.chat.ChatId
-import com.yet1other.bit.domain.chat.HistoryPlace
+import com.yet1other.bit.domain.chat.model.ChatId
+import com.yet1other.bit.domain.chat.model.HistoryPlace
 import com.yet1other.bit.testing.inMemoryDatabaseDriverFactory
 import kotlin.test.Test
 import kotlin.test.assertEquals

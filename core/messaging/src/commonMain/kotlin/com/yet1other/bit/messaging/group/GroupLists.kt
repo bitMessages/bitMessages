@@ -12,7 +12,7 @@ import com.yet1other.bit.database.group.model.GroupPerson
 import com.yet1other.bit.database.group.model.GroupState
 import com.yet1other.bit.database.group.model.LinePerson
 import com.yet1other.bit.database.group.model.NewGroupLine
-import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.domain.group.CreateGroupResult
 import com.yet1other.bit.domain.group.GroupChangeResult
 import com.yet1other.bit.domain.group.GroupLimits

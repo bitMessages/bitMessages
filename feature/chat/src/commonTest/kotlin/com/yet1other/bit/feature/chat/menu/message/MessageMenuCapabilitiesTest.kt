@@ -2,8 +2,8 @@ package com.yet1other.bit.feature.chat.menu.message
 
 import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
-import com.yet1other.bit.domain.chat.ChatCapabilities
-import com.yet1other.bit.domain.chat.ChatKind
+import com.yet1other.bit.domain.chat.model.ChatCapabilities
+import com.yet1other.bit.domain.chat.model.ChatKind
 import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.QuickReaction

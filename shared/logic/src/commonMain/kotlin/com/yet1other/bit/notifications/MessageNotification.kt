@@ -1,7 +1,7 @@
 package com.yet1other.bit.notifications
 
-import com.yet1other.bit.domain.chat.ChatId
-import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.chat.model.ChatId
+import com.yet1other.bit.domain.chat.model.MessageKey
 import kotlin.time.Instant
 
 /** What the notification of one chat shows (ADR-058). There is one per chat; a new message replaces it. */

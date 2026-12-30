@@ -13,7 +13,7 @@ import com.yet1other.bit.domain.audio.MicrophoneAccess
 import com.yet1other.bit.domain.audio.MicrophonePermission
 import com.yet1other.bit.domain.audio.VoiceDrafts
 import com.yet1other.bit.domain.audio.VoiceFormat
-import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.feature.chat.voice.VoiceRecorderComponent.Model
 import com.yet1other.bit.feature.chat.voice.VoiceRecorderComponent.Output
 import com.yet1other.bit.feature.chat.voice.VoiceRecorderComponent.Phase

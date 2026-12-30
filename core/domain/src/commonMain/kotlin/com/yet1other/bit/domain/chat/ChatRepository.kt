@@ -1,6 +1,20 @@
 package com.yet1other.bit.domain.chat
 
 import com.yet1other.bit.domain.audio.EncodedVoice
+import com.yet1other.bit.domain.chat.model.ChatCapabilities
+import com.yet1other.bit.domain.chat.model.ChatHeader
+import com.yet1other.bit.domain.chat.model.ChatId
+import com.yet1other.bit.domain.chat.model.ChatMessage
+import com.yet1other.bit.domain.chat.model.ChatSummary
+import com.yet1other.bit.domain.chat.model.DeleteMessagesResult
+import com.yet1other.bit.domain.chat.model.EditResult
+import com.yet1other.bit.domain.chat.model.FileState
+import com.yet1other.bit.domain.chat.model.MessageDetails
+import com.yet1other.bit.domain.chat.model.MessageKey
+import com.yet1other.bit.domain.chat.model.PhotoState
+import com.yet1other.bit.domain.chat.model.SendResult
+import com.yet1other.bit.domain.chat.model.SetReactionsResult
+import com.yet1other.bit.domain.chat.model.VoiceState
 import com.yet1other.bit.domain.file.FileLimits
 import com.yet1other.bit.domain.peer.PeerId
 import com.yet1other.bit.domain.photo.Photo
@@ -159,22 +173,6 @@ interface ChatRepository {
     suspend fun setMuted(chats: Set<ChatId>, on: Boolean)
 }
 
-sealed interface SendResult {
-    data object Committed : SendResult
-
-    data object Invalid : SendResult
-
-    data object NoSuchChat : SendResult
-
-    /** The Live area: nobody took it. The message is in the chat as [ChatMessage.notSent]. */
-    data object OutOfArea : SendResult
-
-    /**
-     * [forwardText] into a chat that takes none, [ChatRepository.sendAgain] of a message that is not waiting for it.
-     */
-    data object NotAllowed : SendResult
-}
-
 /**
  * Sends a copy of a message to [chat]. Every forward goes through here and not through [ChatRepository.sendText], so
  * the rule of [ChatCapabilities.acceptsForwards] holds whatever a screen offers (ADR-044 §12).
@@ -182,40 +180,4 @@ sealed interface SendResult {
 suspend fun ChatRepository.forwardText(chat: ChatId, text: String): SendResult {
     val kind = chat(chat).first()?.kind ?: return SendResult.NoSuchChat
     return if (kind.capabilities.acceptsForwards) sendText(chat, text) else SendResult.NotAllowed
-}
-
-/** The outcome of [ChatRepository.setReactions]. */
-sealed interface SetReactionsResult {
-    data object Committed : SetReactionsResult
-
-    /** The same set as stored: nothing sent. */
-    data object Unchanged : SetReactionsResult
-
-    data object NoSuchMessage : SetReactionsResult
-
-    /** Too many, a duplicate, or not an emoji (see [MessageReactions.MAX_PER_PERSON]). */
-    data object Invalid : SetReactionsResult
-}
-
-/** The outcome of [ChatRepository.deleteMessages]. */
-sealed interface DeleteMessagesResult {
-    /** [deleted] messages were removed from this phone; fewer than asked when some were already gone. */
-    data class Committed(val deleted: Int) : DeleteMessagesResult
-
-    /** Delete for everyone named a message that is not this phone's own; nothing was deleted. */
-    data object NotOwn : DeleteMessagesResult
-}
-
-enum class EditResult {
-    /** Stored; also when [ChatRepository.editText] got the text the message already has. */
-    Done,
-
-    /** The text is empty or too long: nothing changed. */
-    Invalid,
-
-    /** Not your text message or photo, too old ([ChatMessage.EDIT_TIME]), or a chat without edits. */
-    NotAllowed,
-
-    /** The message is not there any more. */
-    Gone,
 }

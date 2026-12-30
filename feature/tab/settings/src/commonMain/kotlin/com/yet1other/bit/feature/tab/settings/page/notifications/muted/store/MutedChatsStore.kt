@@ -1,8 +1,8 @@
 package com.yet1other.bit.feature.tab.settings.page.notifications.muted.store
 
 import com.arkivanov.mvikotlin.core.store.Store
-import com.yet1other.bit.domain.chat.ChatId
-import com.yet1other.bit.domain.chat.ChatSummary
+import com.yet1other.bit.domain.chat.model.ChatId
+import com.yet1other.bit.domain.chat.model.ChatSummary
 
 internal interface MutedChatsStore : Store<MutedChatsStore.Intent, MutedChatsStore.State, MutedChatsStore.Label> {
 

@@ -2,7 +2,7 @@ package com.yet1other.bit.feature.chat.menu.message
 
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
-import com.yet1other.bit.domain.chat.ChatCapabilities
+import com.yet1other.bit.domain.chat.model.ChatCapabilities
 import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.QuickReaction
@@ -113,7 +113,7 @@ interface MessageMenuComponent {
             notSent: Boolean,
             /** Its Outbox time limit ended, and it is not too old to send again: Send again. */
             canRetry: Boolean,
-            /** It can still be edited ([com.yet1other.bit.domain.chat.ChatMessage.canBeEdited]): Edit. */
+            /** It can still be edited ([com.yet1other.bit.domain.chat.model.ChatMessage.canBeEdited]): Edit. */
             canEdit: Boolean,
             /** A file that is here whole: Share and Save. */
             hasFile: Boolean,

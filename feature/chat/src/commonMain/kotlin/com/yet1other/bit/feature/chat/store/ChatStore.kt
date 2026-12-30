@@ -1,19 +1,19 @@
 package com.yet1other.bit.feature.chat.store
 
 import com.arkivanov.mvikotlin.core.store.Store
-import com.yet1other.bit.domain.chat.ChatCapabilities
-import com.yet1other.bit.domain.chat.ChatEntry
-import com.yet1other.bit.domain.chat.ChatHeader
-import com.yet1other.bit.domain.chat.ChatId
-import com.yet1other.bit.domain.chat.ChatMessage
-import com.yet1other.bit.domain.chat.ChatPlace
-import com.yet1other.bit.domain.chat.DeliveryStatus
-import com.yet1other.bit.domain.chat.FileState
-import com.yet1other.bit.domain.chat.HistoryWindow
-import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.MessageText
-import com.yet1other.bit.domain.chat.PhotoState
-import com.yet1other.bit.domain.chat.VoiceState
+import com.yet1other.bit.domain.chat.model.ChatCapabilities
+import com.yet1other.bit.domain.chat.model.ChatEntry
+import com.yet1other.bit.domain.chat.model.ChatHeader
+import com.yet1other.bit.domain.chat.model.ChatId
+import com.yet1other.bit.domain.chat.model.ChatMessage
+import com.yet1other.bit.domain.chat.model.ChatPlace
+import com.yet1other.bit.domain.chat.model.DeliveryStatus
+import com.yet1other.bit.domain.chat.model.FileState
+import com.yet1other.bit.domain.chat.model.HistoryWindow
+import com.yet1other.bit.domain.chat.model.MessageKey
+import com.yet1other.bit.domain.chat.model.PhotoState
+import com.yet1other.bit.domain.chat.model.VoiceState
 import com.yet1other.bit.domain.group.GroupMembership
 import com.yet1other.bit.domain.peer.PeerId
 import com.yet1other.bit.domain.photo.PhotoLimits
@@ -370,7 +370,8 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
         data object VoiceNotHereYet : Label
 
         /**
-         * The note arrived damaged ([com.yet1other.bit.domain.chat.VoiceState.Broken]) or this phone cannot play it.
+         * The note arrived damaged ([com.yet1other.bit.domain.chat.model.VoiceState.Broken]) or this phone cannot play
+         * it.
          */
         data object VoiceNotPlayable : Label
     }

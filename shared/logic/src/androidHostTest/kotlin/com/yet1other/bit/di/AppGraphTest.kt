@@ -13,8 +13,8 @@ import com.yet1other.bit.database.driver.DatabaseDriverFactory
 import com.yet1other.bit.database.driver.DriverResult
 import com.yet1other.bit.database.message.MessageDao
 import com.yet1other.bit.database.saved.SavedDao
-import com.yet1other.bit.domain.chat.ChatMessage
-import com.yet1other.bit.domain.chat.HistoryPlace
+import com.yet1other.bit.domain.chat.model.ChatMessage
+import com.yet1other.bit.domain.chat.model.HistoryPlace
 import com.yet1other.bit.domain.device.AppPresence
 import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.BluetoothPermission
@@ -208,17 +208,17 @@ class AppGraphTest {
         // A chat exists once a peer's session was Established; here the graph's messaging makes it directly.
         val chat = graph.messaging.chatWith(com.yet1other.bit.transport.PeerId(0x3F2A000000000001))
 
-        graph.chatRepository.sendText(com.yet1other.bit.domain.chat.ChatId(chat), "  hello ")
+        graph.chatRepository.sendText(com.yet1other.bit.domain.chat.model.ChatId(chat), "  hello ")
 
         val message =
             graph.chatHistory
-                .history(com.yet1other.bit.domain.chat.ChatId(chat), HistoryPlace.Newest)
+                .history(com.yet1other.bit.domain.chat.model.ChatId(chat), HistoryPlace.Newest)
                 .window
                 .first()
                 .entries
                 .single() as ChatMessage
         assertEquals("hello", message.text)
-        assertEquals(com.yet1other.bit.domain.chat.DeliveryStatus.Queued, message.status)
+        assertEquals(com.yet1other.bit.domain.chat.model.DeliveryStatus.Queued, message.status)
         assertEquals("3F2A", graph.chatRepository.chats().first().single().peerCode)
     }
 }

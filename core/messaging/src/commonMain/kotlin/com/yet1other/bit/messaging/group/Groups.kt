@@ -6,7 +6,7 @@ import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.common.state.Timers
 import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.database.group.GroupDao
-import com.yet1other.bit.domain.chat.SendResult
+import com.yet1other.bit.domain.chat.model.SendResult
 import com.yet1other.bit.domain.group.CreateGroupResult
 import com.yet1other.bit.domain.group.GroupChangeResult
 import com.yet1other.bit.mesh.BroadcastResult

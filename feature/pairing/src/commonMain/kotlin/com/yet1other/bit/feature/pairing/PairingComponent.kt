@@ -2,7 +2,7 @@ package com.yet1other.bit.feature.pairing
 
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
-import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.model.ChatId
 
 /**
  * C13 fast transfer pairing (design: Pairing, Pairing-states), a bottom sheet over the screen that asked for it. **On

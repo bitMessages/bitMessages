@@ -1,7 +1,7 @@
 package com.yet1other.bit.feature.chat.sheet.reactions.store
 
 import com.arkivanov.mvikotlin.core.store.Store
-import com.yet1other.bit.domain.chat.ChatMessage
+import com.yet1other.bit.domain.chat.model.ChatMessage
 import com.yet1other.bit.domain.identity.MyIdentity
 import com.yet1other.bit.domain.peer.Peer
 

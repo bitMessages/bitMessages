@@ -1,8 +1,8 @@
 package com.yet1other.bit.feature.chat.store
 
-import com.yet1other.bit.domain.chat.ChatMessage
-import com.yet1other.bit.domain.chat.HistoryWindow
-import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.chat.model.ChatMessage
+import com.yet1other.bit.domain.chat.model.HistoryWindow
+import com.yet1other.bit.domain.chat.model.MessageKey
 
 /**
  * The state with the next [window] of the chat. What it shows changes; what the user picked stays, in the window or

@@ -2,10 +2,10 @@ package com.yet1other.bit.feature.chat
 
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.common.state.WallClock
-import com.yet1other.bit.domain.chat.ChatDraft
 import com.yet1other.bit.domain.chat.ChatDraftRepository
-import com.yet1other.bit.domain.chat.ChatId
-import com.yet1other.bit.domain.chat.ChatPlace
+import com.yet1other.bit.domain.chat.model.ChatDraft
+import com.yet1other.bit.domain.chat.model.ChatId
+import com.yet1other.bit.domain.chat.model.ChatPlace
 import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.feature.chat.store.ChatDrafts
 import com.yet1other.bit.feature.chat.store.ChatPlaces
