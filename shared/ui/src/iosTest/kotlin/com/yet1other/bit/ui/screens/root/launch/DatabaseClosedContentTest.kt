@@ -59,7 +59,9 @@ class DatabaseClosedContentTest {
 
     @Test
     fun aDamagedDatabaseOffersATryAndSaysWhatAnEraseTakes() = test(Why.Damaged) {
-        onNodeWithText("identity", substring = true).assertExists()
+        onNodeWithText("Some messages", substring = true).assertExists()
+        onNodeWithText("restart the phone first", substring = true).assertExists()
+        onNodeWithText("your identity are gone", substring = true).assertExists()
         onNodeWithText("Try again").performScrollTo().performClick()
         onNodeWithText("Erase and start over").performScrollTo().performClick()
         assertEquals(listOf("try", "erase"), clicks)
