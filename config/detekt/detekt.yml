@@ -1,0 +1,54 @@
+# Only what differs from detekt's own defaults (scripts/detekt.sh builds upon them).
+# Old findings are in baseline.xml. CI fails on a new one: fix it, don't add it to the baseline.
+
+complexity:
+  # A screen is a tree of calls: its length and its defaults say little about how hard it is to read.
+  CyclomaticComplexMethod:
+    ignoreAnnotated: ['Composable']
+  LongMethod:
+    ignoreAnnotated: ['Composable']
+  LongParameterList:
+    ignoreAnnotated: ['Composable']
+  TooManyFunctions:
+    allowedFunctionsPerFile: 20
+    allowedFunctionsPerClass: 20
+    allowedFunctionsPerInterface: 20
+    allowedFunctionsPerObject: 20
+    ignoreOverridden: true
+    ignorePrivate: true
+
+coroutines:
+  GlobalCoroutineUsage:
+    active: true
+
+naming:
+  FunctionNaming:
+    ignoreAnnotated: ['Composable']
+  # Compose writes constants in PascalCase (BarHeight), the rest of the code in capitals.
+  TopLevelPropertyNaming:
+    constantPattern: '[A-Z][_A-Za-z0-9]*'
+
+style:
+  # AppDispatchers is injected so that a test can replace the dispatcher; runBlocking stops the thread it runs on.
+  ForbiddenImport:
+    active: true
+    excludes: ['**/*Test/**', '**/test/**', '**/core/testing/**']
+    forbiddenImports:
+      - value: 'kotlinx.coroutines.Dispatchers'
+        reason: 'Take AppDispatchers (core:common), so that a test can replace it.'
+      - value: 'kotlinx.coroutines.runBlocking'
+        reason: 'It stops the thread. Launch in a scope or make the function suspend.'
+  # Sizes, colours and offsets of the protocol: a name for each would say less than the number.
+  MagicNumber:
+    active: false
+  # ktfmt breaks the lines; what stays longer is a string or a link.
+  MaxLineLength:
+    active: false
+  # Early returns are the style of this code.
+  ReturnCount:
+    active: false
+  StringShouldBeRawString:
+    active: false
+  WildcardImport:
+    excludeImports:
+      - 'com.yet1other.bit.resources.*'

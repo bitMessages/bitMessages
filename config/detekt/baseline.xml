@@ -1,0 +1,346 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ComplexCondition:AppChildPanels.kt:isOpened &amp;&amp; open.mode == ChildPanelsMode.SINGLE &amp;&amp; (transition.isPopRunning() || pageBack.isPictureHeld)</ID>
+    <ID>ComplexCondition:ChatContent.kt:coordinates != null &amp;&amp; coordinates.isAttached &amp;&amp; screen != null &amp;&amp; screen.isAttached</ID>
+    <ID>ComplexCondition:ChatContent.kt:notice !is Notice.NotSaved &amp;&amp; notice !is Notice.ForwardFailed &amp;&amp; notice !is Notice.DeleteFailed &amp;&amp; notice !is Notice.SendFailed &amp;&amp; notice !is Notice.GreetingFailed &amp;&amp; notice !is Notice.SendAgainFailed &amp;&amp; notice !is Notice.TooOldToSendAgain &amp;&amp; notice !is Notice.NoPrivateChat &amp;&amp; notice !is Notice.VoiceSendFailed &amp;&amp; notice !is Notice.VoiceUnavailable &amp;&amp; notice !is Notice.HoldToRecord &amp;&amp; notice !is Notice.TooOldToEdit &amp;&amp; notice !is Notice.MessageGone &amp;&amp; notice !is Notice.CameraUnavailable &amp;&amp; notice !is Notice.NoAppForFile &amp;&amp; notice !is Notice.FileUnreadable &amp;&amp; notice !is Notice.FileSaved &amp;&amp; notice !is Notice.FileNotSaved &amp;&amp; notice !is Notice.Blocked</ID>
+    <ID>ComplexCondition:DefaultChatComponent.kt:DefaultChatComponent$selecting() || store.state.editing != null || !can { it.sendsVoice } || recorderSlot.value.child != null</ID>
+    <ID>ComplexCondition:DeliveryReducer.kt:DeliveryReducer$entry.to != peer || entry.transmitting || entry.written || entry.status == DeliveryStatus.Sent</ID>
+    <ID>ComplexCondition:FakeBlueFalcon.kt:FakeEngine$appRunning &amp;&amp; (!reportsOncePerScan || (isScanning &amp;&amp; !reported))</ID>
+    <ID>ComplexCondition:FakeBlueFalcon.kt:FakeEngine$enabled &amp;&amp; helloOnSubscribe &amp;&amp; appRunning &amp;&amp; characteristic.uuid == GattProfile.TX &amp;&amp; !answered</ID>
+    <ID>ComplexCondition:GroupDao.kt:DefaultGroupDao$group.membership == GroupState.REMOVED &amp;&amp; membership == null || group.membership != GroupState.MEMBER &amp;&amp; isOfBlocked(list)</ID>
+    <ID>ComplexCondition:GroupDao.kt:DefaultGroupDao$person.idx == me || person.joined_epoch == null || member != null &amp;&amp; person.idx != member.toLong()</ID>
+    <ID>ComplexCondition:GroupLists.kt:GroupLists$!isNewEpoch &amp;&amp; (!keyCheck.contentEquals(row.key_check) || isAnew) || !isNext(group, list)</ID>
+    <ID>ComplexCondition:GroupLists.kt:GroupLists$!isOut &amp;&amp; epoch.key == null &amp;&amp; (told.isWhole || person.has_revision &lt; epoch.revision)</ID>
+    <ID>ComplexCondition:GroupLists.kt:GroupLists$!list.isSound || !list.people.first().fingerprint.contentEquals(creator.fingerprint) || me == null || me.index == 0 || !GroupList.isSigned( creator.signingKey, groupId, list.revision, list.epoch, keys.keyCheck, list.hash, invite.signature, )</ID>
+    <ID>ComplexCondition:GroupLists.kt:GroupLists$group == null || !group.isMine || !group.isMember || person == null</ID>
+    <ID>ComplexCondition:GroupLists.kt:GroupLists$group.isMine || PeerId.of(creator.peer_id) != from || on.run?.session?.establishedPeer(from)?.fingerprint?.contentEquals(creator.fingerprint) != true || !GroupList.isSigned( creator.signing_key, update.groupId, update.revision, update.epoch, update.keyCheck, update.listHash, update.signature, )</ID>
+    <ID>ComplexCondition:GroupLists.kt:GroupLists$update.revision == row.revision &amp;&amp; update.listHash.contentEquals(row.list_hash) &amp;&amp; row.membership != GroupState.REMOVED &amp;&amp; !epochs.isLost(group)</ID>
+    <ID>ComplexCondition:GroupPeopleContent.kt:model.nobody || (model.query.isNotBlank() &amp;&amp; model.verified.isEmpty() &amp;&amp; model.inArea.isEmpty())</ID>
+    <ID>ComplexCondition:GroupSim.kt:GroupSim.Phone$case.groupTalks &amp;&amp; !case.live &amp;&amp; member &amp;&amp; other &lt; case.members &amp;&amp; index &lt; other</ID>
+    <ID>ComplexCondition:GroupSim.kt:GroupSim.Phone$what.text.author != index &amp;&amp; (take(what.text) || case.rules.copyIsNews &amp;&amp; index in what.lack)</ID>
+    <ID>ComplexCondition:GroupTexts.kt:GroupTexts$head.counter - chain.counter > MAX_JUMP || epoch.jumps[key]?.let { now - it &lt; JUMP_EVERY_MS } == true || (isContent &amp;&amp; (!isOld || on.rows.packetsAfter(epoch.chatId, epoch.epoch, index, 0, 1).isNotEmpty()))</ID>
+    <ID>ComplexCondition:JpegCheck.kt:JpegCheck.Reader$width == 0 || height == 0 || (count != 1 &amp;&amp; count != 3) || end - from != 6 + 3 * count</ID>
+    <ID>ComplexCondition:LinkReducer.kt:LinkReducer$link.role == LinkRole.Central &amp;&amp; !onPurpose &amp;&amp; state.running &amp;&amp; state.adapterOn</ID>
+    <ID>ComplexCondition:LossyRelaySimTest.kt:LossyRelaySimTest.&lt;no name provided>$forwarded(frame, cls) &amp;&amp; (lose &amp;&amp; toA || loseToB &amp;&amp; !toA)</ID>
+    <ID>ComplexCondition:MarkedText.kt:mark == null || mark.isEmpty() || mark.first &lt; 0 || mark.last >= text.length</ID>
+    <ID>ComplexCondition:MeshServiceFollower.kt:MeshServiceFollower$stoppedForWipe || controller.wanted || now.mode != RuntimeMode.Stopped || !now.comingUp || !now.permitted</ID>
+    <ID>ComplexCondition:MessageDao.kt:DefaultMessageDao$!row.mine || (row.has_media &amp;&amp; !row.is_photo) || recipient == null || !allowed(row.sent_at)</ID>
+    <ID>ComplexCondition:MessageLinks.kt:text.none { it == '.' || it == '@' || it == '+' || it == ':' || it == '-' || it.isAsciiDigit() }</ID>
+    <ID>ComplexCondition:MessageNotifier.kt:MessageNotifier$isNew || redraw != null || (chat.id in shown &amp;&amp; notification != drawn[chat.id])</ID>
+    <ID>ComplexCondition:MessageRow.kt:CoordinatesHolder$bubble == null || tap == null || !bubble.isAttached || !part.isAttached</ID>
+    <ID>ComplexCondition:NicknameTail.kt:NicknameTail$last > 0 &amp;&amp; seen[last - 1].kind.let { it == Kind.Space || it == Kind.Mark || it == Kind.Hash }</ID>
+    <ID>ComplexCondition:Relay.kt:Relay$it !== packet &amp;&amp; it.from == packet.from &amp;&amp; it.ingress != null &amp;&amp; it.goes[link.id] == true &amp;&amp; now - it.at &lt; HELD_MS</ID>
+    <ID>ComplexCondition:Relay.kt:Relay$known.refused.isNotEmpty() &amp;&amp; (known.from != forward.from || packet.packetId.value in known.refused || known.refused.size >= known.count)</ID>
+    <ID>ComplexCondition:SessionManager.kt:SessionManager$session.transport == null || session.link != null || session.ownHandshake || !mayReach(session)</ID>
+    <ID>CyclomaticComplexMethod:AndroidSpeechCodec.kt:AndroidSpeechCodec$private inline fun pump: Unit?</ID>
+    <ID>CyclomaticComplexMethod:AppPalette.kt:private fun AppPalette.scheme: ColorScheme</ID>
+    <ID>CyclomaticComplexMethod:BlueFalconRadio.kt:BlueFalconRadio$private suspend fun notifySession: WriteResult</ID>
+    <ID>CyclomaticComplexMethod:BlueFalconRadio.kt:BlueFalconRadio$private suspend fun restartServerSoon</ID>
+    <ID>CyclomaticComplexMethod:BlueFalconRadio.kt:BlueFalconRadio$private suspend fun setUpCentral: Int</ID>
+    <ID>CyclomaticComplexMethod:BroadcastSeenSet.kt:BroadcastSeenSet$private fun expire</ID>
+    <ID>CyclomaticComplexMethod:ChatCapabilitiesTest.kt:ChatCapabilitiesTest$private fun of: Set&lt;String></ID>
+    <ID>CyclomaticComplexMethod:ChatStateMapper.kt:internal fun ChatStore.State.toModel: Model</ID>
+    <ID>CyclomaticComplexMethod:ChatStateMapper.kt:internal fun fileBody: Body.File</ID>
+    <ID>CyclomaticComplexMethod:ChatStateMapper.kt:private fun itemsOf: List&lt;Item></ID>
+    <ID>CyclomaticComplexMethod:ChatStoreFactory.kt:ChatStoreFactory.ExecutorImpl$override fun executeIntent</ID>
+    <ID>CyclomaticComplexMethod:ChatStoreFactory.kt:ChatStoreFactory.ExecutorImpl$private fun saveEdit</ID>
+    <ID>CyclomaticComplexMethod:ChatStoreFactory.kt:ChatStoreFactory.ReducerImpl$override fun ChatStore.State.reduce: ChatStore.State</ID>
+    <ID>CyclomaticComplexMethod:ChatVoicePlayer.kt:ChatVoicePlayer$private suspend fun play</ID>
+    <ID>CyclomaticComplexMethod:ChatsStateMapper.kt:internal fun ChatsStore.State.toModel: ChatsComponent.Model</ID>
+    <ID>CyclomaticComplexMethod:DefaultChatComponent.kt:DefaultChatComponent$private fun menu: Menu</ID>
+    <ID>CyclomaticComplexMethod:DefaultChatComponent.kt:DefaultChatComponent$private fun onMessageMenuOutput</ID>
+    <ID>CyclomaticComplexMethod:DefaultChatRepository.kt:private fun MessagesBetween.file: MessageFile?</ID>
+    <ID>CyclomaticComplexMethod:DefaultGroupInfoComponent.kt:DefaultGroupInfoComponent$private fun sheet: Sheet</ID>
+    <ID>CyclomaticComplexMethod:DefaultLinkManager.kt:DefaultLinkManager$private fun interpret</ID>
+    <ID>CyclomaticComplexMethod:DefaultLinkManager.kt:DefaultLinkManager.LinkReader$private suspend fun run</ID>
+    <ID>CyclomaticComplexMethod:DefaultLinkManager.kt:DefaultLinkManager.LinkWriter$@OptIn(ExperimentalCoroutinesApi::class) // Channel.isEmpty: only this coroutine receives private fun queuedFrame: Pair&lt;Channel, Outgoing>?</ID>
+    <ID>CyclomaticComplexMethod:DefaultLinkManager.kt:DefaultLinkManager.LinkWriter$private suspend fun run</ID>
+    <ID>CyclomaticComplexMethod:DefaultMeshRouter.kt:DefaultMeshRouter$override fun sendDirected: MeshSendResult</ID>
+    <ID>CyclomaticComplexMethod:DefaultMeshRouter.kt:DefaultMeshRouter$private suspend fun onAnnounce</ID>
+    <ID>CyclomaticComplexMethod:DefaultMeshRouter.kt:DefaultMeshRouter$private suspend fun onFrame</ID>
+    <ID>CyclomaticComplexMethod:DeliveryReducer.kt:DeliveryReducer$override fun reduce: Next&lt;DeliveryState, DeliveryEffect></ID>
+    <ID>CyclomaticComplexMethod:DeliveryReducer.kt:DeliveryReducer$private fun settle: DeliveryState</ID>
+    <ID>CyclomaticComplexMethod:DeliveryReducerTest.kt:DeliveryReducerTest$private fun deliveryTime: Long?</ID>
+    <ID>CyclomaticComplexMethod:EmojiText.kt:EmojiText$private fun isBmpPresentation: Boolean</ID>
+    <ID>CyclomaticComplexMethod:EmojiText.kt:EmojiText$private fun isPictographic: Boolean</ID>
+    <ID>CyclomaticComplexMethod:EncryptionCheck.kt:fun checkEncryption: String?</ID>
+    <ID>CyclomaticComplexMethod:GroupDao.kt:DefaultGroupDao$override suspend fun change: Boolean</ID>
+    <ID>CyclomaticComplexMethod:GroupDao.kt:DefaultGroupDao$override suspend fun received: GroupReceived</ID>
+    <ID>CyclomaticComplexMethod:GroupInner.kt:GroupInner.Companion$fun decode: Decoded&lt;GroupInner></ID>
+    <ID>CyclomaticComplexMethod:GroupLists.kt:GroupLists$private suspend fun invited</ID>
+    <ID>CyclomaticComplexMethod:GroupLists.kt:GroupLists$private suspend fun take: Boolean</ID>
+    <ID>CyclomaticComplexMethod:GroupLists.kt:GroupLists$suspend fun answered</ID>
+    <ID>CyclomaticComplexMethod:GroupLists.kt:GroupLists$suspend fun tell</ID>
+    <ID>CyclomaticComplexMethod:GroupLists.kt:GroupLists$suspend fun updated</ID>
+    <ID>CyclomaticComplexMethod:GroupMapper.kt:internal fun GroupMessagesBetween.toDomain: ChatEntry?</ID>
+    <ID>CyclomaticComplexMethod:GroupPayload.kt:GroupPayload.Companion$internal fun decode: GroupPayload</ID>
+    <ID>CyclomaticComplexMethod:GroupPayload.kt:GroupPayload.Companion$private fun encodeAll: ByteArray</ID>
+    <ID>CyclomaticComplexMethod:GroupSim.kt:GroupSim$fun run: GroupResult</ID>
+    <ID>CyclomaticComplexMethod:GroupSim.kt:GroupSim.Phone$private fun onGroup</ID>
+    <ID>CyclomaticComplexMethod:GroupSim.kt:GroupSim.Phone$private suspend fun onDirect</ID>
+    <ID>CyclomaticComplexMethod:GroupSync.kt:GroupSync$private suspend fun give</ID>
+    <ID>CyclomaticComplexMethod:GroupTexts.kt:GroupTexts$private fun content: GroupContent</ID>
+    <ID>CyclomaticComplexMethod:GroupTexts.kt:GroupTexts$private suspend fun jump</ID>
+    <ID>CyclomaticComplexMethod:GroupTexts.kt:GroupTexts$private suspend fun opened: Boolean</ID>
+    <ID>CyclomaticComplexMethod:GroupTexts.kt:GroupTexts$suspend fun repeat</ID>
+    <ID>CyclomaticComplexMethod:GroupTexts.kt:GroupTexts$suspend fun take: Boolean</ID>
+    <ID>CyclomaticComplexMethod:HopChainSimTest.kt:HopChainSimTest$@Test fun twoGroupsSplitQueueWithoutSpinningAndRejoinThroughOneRelayExactlyOnce</ID>
+    <ID>CyclomaticComplexMethod:Inbox.kt:Inbox$private suspend fun receive</ID>
+    <ID>CyclomaticComplexMethod:Inbox.kt:Inbox$private suspend fun send: SessionSendResult</ID>
+    <ID>CyclomaticComplexMethod:InnerPayload.kt:InnerPayload.Companion$fun encode: ByteArray</ID>
+    <ID>CyclomaticComplexMethod:InnerPayload.kt:InnerPayload.Companion$private fun decode: Decoded&lt;InnerPayload></ID>
+    <ID>CyclomaticComplexMethod:InnerPayload.kt:InnerPayload.Companion$private fun mediaMessage: MediaMessage</ID>
+    <ID>CyclomaticComplexMethod:JpegCheck.kt:JpegCheck.Reader$fun read: JpegSize?</ID>
+    <ID>CyclomaticComplexMethod:LinkFrames.kt:SegmentReassembler$fun add: Frame?</ID>
+    <ID>CyclomaticComplexMethod:LinkReducer.kt:LinkReducer$override fun reduce: Next&lt;LinkManagerState, LinkEffect></ID>
+    <ID>CyclomaticComplexMethod:LinkUpRecorder.kt:LinkUpRecorder$private fun observe</ID>
+    <ID>CyclomaticComplexMethod:ListPlacing.kt:private fun LazyListState.wayTo: Way?</ID>
+    <ID>CyclomaticComplexMethod:MessageDao.kt:DefaultMessageDao$override suspend fun editOwn: OwnEditResult</ID>
+    <ID>CyclomaticComplexMethod:MessageDao.kt:DefaultMessageDao$override suspend fun sendAgain: SentAgain</ID>
+    <ID>CyclomaticComplexMethod:MessageDao.kt:DefaultMessageDao$private suspend fun storePart: PartResult</ID>
+    <ID>CyclomaticComplexMethod:MessageLinks.kt:internal fun findLinks: List&lt;MessageLink></ID>
+    <ID>CyclomaticComplexMethod:MessageLinks.kt:private fun addressLink: MessageLink?</ID>
+    <ID>CyclomaticComplexMethod:MessageNotifier.kt:MessageNotifier$private fun update</ID>
+    <ID>CyclomaticComplexMethod:NativeSpeechCodec.kt:NativeSpeechCodec$private fun encodeAll: List&lt;ByteArray>?</ID>
+    <ID>CyclomaticComplexMethod:Noise.kt:NoiseXxHandshake$fun readMessage: HandshakeStep</ID>
+    <ID>CyclomaticComplexMethod:OnboardingStoreFactory.kt:OnboardingStoreFactory.ExecutorImpl$override fun executeIntent</ID>
+    <ID>CyclomaticComplexMethod:PreviewChatComponent.kt:PreviewChatComponent$override fun onMessageClicked</ID>
+    <ID>CyclomaticComplexMethod:PreviewChatComponent.kt:PreviewChatComponent$private fun modelOf: Model</ID>
+    <ID>CyclomaticComplexMethod:PreviewChatComponent.kt:PreviewChatComponent$private fun onMessageMenuOutput</ID>
+    <ID>CyclomaticComplexMethod:PreviewChatComponent.kt:private fun entriesOf: List&lt;PreviewEntry></ID>
+    <ID>CyclomaticComplexMethod:ReactionEmoji.kt:ReactionEmoji$private fun isZwjSequence: Boolean</ID>
+    <ID>CyclomaticComplexMethod:Relay.kt:Relay$fun onPacket</ID>
+    <ID>CyclomaticComplexMethod:SearchStateMapper.kt:internal fun List&lt;ChatSummary>.search: List&lt;SearchComponent.ChatHit></ID>
+    <ID>CyclomaticComplexMethod:SessionConfirmationTest.kt:SessionConfirmationTest$@Test fun bothSidesAlwaysEndOnOneSession</ID>
+    <ID>CyclomaticComplexMethod:SessionManager.kt:SessionManager$private fun answer: Boolean</ID>
+    <ID>CyclomaticComplexMethod:SessionManager.kt:SessionManager$private fun reach</ID>
+    <ID>CyclomaticComplexMethod:SessionManager.kt:SessionManager$private fun readMessage3</ID>
+    <ID>CyclomaticComplexMethod:SessionManager.kt:SessionManager$private fun timer</ID>
+    <ID>CyclomaticComplexMethod:TransferReducer.kt:TransferReducer$override fun reduce: Next&lt;TransferState, TransferEffect></ID>
+    <ID>CyclomaticComplexMethod:VerifyReducer.kt:VerifyReducer$override fun reduce: Step</ID>
+    <ID>CyclomaticComplexMethod:VerifyReducer.kt:VerifyReducer$private fun request: Step</ID>
+    <ID>CyclomaticComplexMethod:VerifyStateMapper.kt:internal fun VerifyStore.State.toModel: VerifyComponent.Model</ID>
+    <ID>CyclomaticComplexMethod:VerifyStoreFactory.kt:VerifyStoreFactory.ExecutorImpl$override fun executeIntent</ID>
+    <ID>CyclomaticComplexMethod:VoiceRecorder.kt:internal fun Modifier.voiceHoldTracking: Modifier</ID>
+    <ID>ExplicitItLambdaMultipleParameters:Blurhash.kt:Blurhash${ all, it -> (all shl 8) or toSrgb(it) }</ID>
+    <ID>ExplicitItLambdaMultipleParameters:Blurhash.kt:Blurhash${ all, it -> all * 19 + (signedPower(it / scale, 0.5) * 9 + 9.5).toInt().coerceIn(0, 18) }</ID>
+    <ID>ExplicitItLambdaMultipleParameters:ChatComponentTest.kt:ChatComponentTest${ i, it -> if (i == 2) it.copy(photo = it.photo?.copy(state = PhotoState.Receiving)) else it }</ID>
+    <ID>ExplicitItLambdaMultipleParameters:ChatComponentTest.kt:ChatComponentTest${ i, it -> it.copy(status = listOf(DeliveryStatus.Delivered, DeliveryStatus.Read, DeliveryStatus.Failed)[i]) }</ID>
+    <ID>ExplicitItLambdaMultipleParameters:ChatComponentTest.kt:ChatComponentTest${ index, it -> if (index == 1) it.copy(status = DeliveryStatus.Delivered) else it }</ID>
+    <ID>ExplicitItLambdaMultipleParameters:GroupInfoContent.kt:{ _, it -> it.id.value }</ID>
+    <ID>ExplicitItLambdaMultipleParameters:MessageDao.kt:DefaultMessageDao${ all, it -> all + it.data_ }</ID>
+    <ID>ExplicitItLambdaMultipleParameters:VoicePartsTest.kt:VoicePartsTest${ all, it -> all + it }</ID>
+    <ID>ExplicitItLambdaParameter:ChatComponentTest.kt:ChatComponentTest${ it: ChatComponent -> it.onAttachClicked(emptyList()) }</ID>
+    <ID>ExplicitItLambdaParameter:ChatComponentTest.kt:ChatComponentTest${ it: ChatComponent -> it.onEmojiPanelClicked() }</ID>
+    <ID>ExplicitItLambdaParameter:ChatComponentTest.kt:ChatComponentTest${ it: ChatComponent -> it.onMessageClicked(MessageKey("b")) it.messageMenu().onActionClicked(MessageMenuComponent.MessageAction.Delete) }</ID>
+    <ID>ExplicitItLambdaParameter:ChatComponentTest.kt:ChatComponentTest${ it: ChatComponent -> it.onMessageClicked(MessageKey("b")) it.messageMenu().onMoreReactionsClicked() }</ID>
+    <ID>ExplicitItLambdaParameter:ChatComponentTest.kt:ChatComponentTest${ it: ChatComponent -> it.onMessageClicked(MessageKey("b")) }</ID>
+    <ID>ExplicitItLambdaParameter:NativeDatabaseCheck.kt:{ it -> if (it!!.asStableRef&lt;AtomicBoolean>().get().load()) 1 else 0 }</ID>
+    <ID>ForbiddenImport:AndroidBleRadio.kt:import kotlinx.coroutines.Dispatchers</ID>
+    <ID>ForbiddenImport:AndroidSpeechCodec.kt:import kotlinx.coroutines.Dispatchers</ID>
+    <ID>ForbiddenImport:AndroidWipe.kt:import kotlinx.coroutines.Dispatchers</ID>
+    <ID>ForbiddenImport:AnimatedEmoji.kt:import kotlinx.coroutines.Dispatchers</ID>
+    <ID>ForbiddenImport:AppDispatchers.android.kt:import kotlinx.coroutines.Dispatchers</ID>
+    <ID>ForbiddenImport:AppDispatchers.kt:import kotlinx.coroutines.Dispatchers</ID>
+    <ID>ForbiddenImport:AppDispatchers.native.kt:import kotlinx.coroutines.Dispatchers</ID>
+    <ID>ForbiddenImport:AppRoot.kt:import kotlinx.coroutines.Dispatchers</ID>
+    <ID>ForbiddenImport:AppWipeSteps.kt:import kotlinx.coroutines.Dispatchers</ID>
+    <ID>ForbiddenImport:AppleBleRadio.kt:import kotlinx.coroutines.Dispatchers</ID>
+    <ID>ForbiddenImport:DatabaseSwitch.kt:import kotlinx.coroutines.Dispatchers</ID>
+    <ID>ForbiddenImport:DebugTools.kt:import kotlinx.coroutines.Dispatchers</ID>
+    <ID>ForbiddenImport:DefaultDatabaseClosedComponent.kt:import kotlinx.coroutines.Dispatchers</ID>
+    <ID>ForbiddenImport:DefaultMessaging.kt:import kotlinx.coroutines.Dispatchers</ID>
+    <ID>ForbiddenImport:DefaultVoiceRecorderComponent.kt:import kotlinx.coroutines.Dispatchers</ID>
+    <ID>ForbiddenImport:EncryptionCheck.kt:import kotlinx.coroutines.Dispatchers</ID>
+    <ID>ForbiddenImport:FileSwitch.kt:import kotlinx.coroutines.Dispatchers</ID>
+    <ID>ForbiddenImport:LicensesContent.kt:import kotlinx.coroutines.Dispatchers</ID>
+    <ID>ForbiddenImport:MainActivity.kt:import kotlinx.coroutines.Dispatchers</ID>
+    <ID>ForbiddenImport:MinifiedCheck.kt:import kotlinx.coroutines.runBlocking</ID>
+    <ID>ForbiddenImport:NativeSpeechCodec.kt:import kotlinx.coroutines.Dispatchers</ID>
+    <ID>ForbiddenImport:PhotoPictures.kt:import kotlinx.coroutines.Dispatchers</ID>
+    <ID>ForbiddenImport:PhotosContent.kt:import kotlinx.coroutines.Dispatchers</ID>
+    <ID>ForbiddenImport:RootStoreFactory.kt:import kotlinx.coroutines.Dispatchers</ID>
+    <ID>ForbiddenImport:StoreCalls.kt:import kotlinx.coroutines.Dispatchers</ID>
+    <ID>ForbiddenImport:VoiceNotes.kt:import kotlinx.coroutines.Dispatchers</ID>
+    <ID>ForbiddenImport:WavJoiner.kt:import kotlinx.coroutines.Dispatchers</ID>
+    <ID>ForbiddenImport:coroutineScope.kt:import kotlinx.coroutines.Dispatchers</ID>
+    <ID>FunctionNaming:NativeDatabaseBackupTest.kt:NativeDatabaseBackupTest$@Test fun a_database_of_an_older_build_is_marked_at_the_next_launch_and_keeps_its_rows</ID>
+    <ID>FunctionNaming:NativeDatabaseBackupTest.kt:NativeDatabaseBackupTest$@Test fun the_folder_is_made_and_marked_with_the_first_database</ID>
+    <ID>FunctionNaming:NativeDatabaseBackupTest.kt:NativeDatabaseBackupTest$@Test fun the_mark_stays_after_a_wipe_and_covers_the_new_database</ID>
+    <ID>FunctionNaming:NativeDatabaseBackupTest.kt:NativeDatabaseBackupTest$@Test fun the_side_files_are_inside_the_marked_folder</ID>
+    <ID>FunctionNaming:NativeDatabaseFilesTest.kt:NativeDatabaseFilesTest$@Test fun a_crash_after_the_database_went_is_finished</ID>
+    <ID>FunctionNaming:NativeDatabaseFilesTest.kt:NativeDatabaseFilesTest$@Test fun a_file_that_is_no_database_is_an_error_and_a_missing_one_is_not_created</ID>
+    <ID>FunctionNaming:NativeDatabaseFilesTest.kt:NativeDatabaseFilesTest$@Test fun a_row_that_names_a_missing_row_is_refused</ID>
+    <ID>FunctionNaming:NativeDatabaseFilesTest.kt:NativeDatabaseFilesTest$@Test fun deletes_the_database_and_its_side_files_and_succeeds_when_they_are_gone</ID>
+    <ID>FunctionNaming:NativeDatabaseFilesTest.kt:NativeDatabaseFilesTest$@Test fun the_side_files_stay_while_the_database_itself_cannot_be_deleted</ID>
+    <ID>FunctionNaming:NativeDatabaseFilesTest.kt:NativeDatabaseFilesTest$@Test fun the_wipes_own_connection_reads_what_the_open_database_has_only_in_its_wal</ID>
+    <ID>FunctionNaming:NativeDatabaseGateTest.kt:NativeDatabaseGateTest$@Test fun a_gate_whose_transactions_have_ended_is_idle_at_once</ID>
+    <ID>FunctionNaming:NativeDatabaseGateTest.kt:NativeDatabaseGateTest$@Test fun a_sealed_native_driver_never_opens_the_new_database</ID>
+    <ID>FunctionNaming:NativePhotoEncoderTest.kt:NativePhotoEncoderTest$@Test fun a_file_that_ends_too_early_is_clean_or_unreadable</ID>
+    <ID>FunctionNaming:NativePhotoEncoderTest.kt:NativePhotoEncoderTest$@Test fun a_noisy_picture_of_twelve_megapixels_fits</ID>
+    <ID>FunctionNaming:NativePhotoEncoderTest.kt:NativePhotoEncoderTest$@Test fun a_picture_is_turned_upright_and_keeps_nothing_of_its_exif</ID>
+    <ID>FunctionNaming:NativePhotoEncoderTest.kt:NativePhotoEncoderTest$@Test fun a_picture_that_would_fill_the_memory_is_refused</ID>
+    <ID>FunctionNaming:NativePhotoEncoderTest.kt:NativePhotoEncoderTest$@Test fun a_very_long_picture_keeps_a_pixel</ID>
+    <ID>FunctionNaming:NativePhotoEncoderTest.kt:NativePhotoEncoderTest$@Test fun heic_and_webp_become_jpeg</ID>
+    <ID>FunctionNaming:NativePhotoEncoderTest.kt:NativePhotoEncoderTest$@Test fun the_colours_of_a_wide_picture_are_turned_into_srgb</ID>
+    <ID>FunctionNaming:NativePhotoEncoderTest.kt:NativePhotoEncoderTest$@Test fun transparent_parts_become_white</ID>
+    <ID>FunctionNaming:NativePhotoEncoderTest.kt:NativePhotoEncoderTest$@Test fun what_is_no_picture_is_unreadable</ID>
+    <ID>FunctionNaming:NativeWipeFoldersTest.kt:NativeWipeFoldersTest$@Test fun the_saved_screens_go_and_a_refusal_does_not_fail_the_step</ID>
+    <ID>FunctionNaming:NativeWipeFoldersTest.kt:NativeWipeFoldersTest$@Test fun the_voice_drafts_are_in_the_wipe_and_application_support_itself_is_not</ID>
+    <ID>LargeClass:AvatarShapes.kt:AvatarShapes</ID>
+    <ID>LargeClass:BlueFalconRadio.kt:BlueFalconRadio : BleRadio</ID>
+    <ID>LargeClass:ChatComponentTest.kt:ChatComponentTest</ID>
+    <ID>LargeClass:ChatHistoryTest.kt:ChatHistoryTest</ID>
+    <ID>LargeClass:ChatStateMapperTest.kt:ChatStateMapperTest</ID>
+    <ID>LargeClass:ChatStoreTest.kt:ChatStoreTest</ID>
+    <ID>LargeClass:ChatsStoreTest.kt:ChatsStoreTest</ID>
+    <ID>LargeClass:DefaultChatComponent.kt:DefaultChatComponent : ChatComponentComponentContext</ID>
+    <ID>LargeClass:DefaultMessaging.kt:DefaultMessaging : MessagingOutboxControlPeerBlocksMeshRuntimeDeliveryProgressRelayCount</ID>
+    <ID>LargeClass:DeliveryReducerTest.kt:DeliveryReducerTest</ID>
+    <ID>LargeClass:EmojiCatalog.kt:EmojiCatalog</ID>
+    <ID>LargeClass:GroupDaoTest.kt:GroupDaoTest</ID>
+    <ID>LargeClass:GroupFaultSimTest.kt:GroupFaultSimTest</ID>
+    <ID>LargeClass:GroupLiarSimTest.kt:GroupLiarSimTest</ID>
+    <ID>LargeClass:GroupLists.kt:GroupLists</ID>
+    <ID>LargeClass:Inbox.kt:Inbox</ID>
+    <ID>LargeClass:InboxTest.kt:InboxTest</ID>
+    <ID>LargeClass:LiveChatTest.kt:LiveChatTest</ID>
+    <ID>LargeClass:MessageDao.kt:DefaultMessageDao : MessageDao</ID>
+    <ID>LargeClass:MessageDaoTest.kt:MessageDaoTest</ID>
+    <ID>LargeClass:MessageNotifierTest.kt:MessageNotifierTest</ID>
+    <ID>LargeClass:PreviewChatComponent.kt:PreviewChatComponent : ChatComponent</ID>
+    <ID>LargeClass:RelaunchRecoveryTest.kt:RelaunchRecoveryTest</ID>
+    <ID>LargeClass:SessionManager.kt:SessionManager : SessionLayer</ID>
+    <ID>LargeClass:WipeStepsTest.kt:WipeStepsTest</ID>
+    <ID>LongMethod:AvatarTablesTest.kt:AvatarTablesTest$@Test fun theEmojiKeepTheirPlaces</ID>
+    <ID>LongMethod:AvatarTablesTest.kt:AvatarTablesTest$@Test fun theShapesKeepTheirPlaces</ID>
+    <ID>LongMethod:BlockDaoTest.kt:BlockDaoTest$@Test fun aBlockEndsWhatWaitsForThePeerAndNothingElse</ID>
+    <ID>LongMethod:BlockDaoTest.kt:BlockDaoTest$@Test fun nothingIsQueuedForABlockedPeer</ID>
+    <ID>LongMethod:BlueFalconRadio.kt:BlueFalconRadio$private suspend fun notifySession: WriteResult</ID>
+    <ID>LongMethod:BlueFalconRadio.kt:BlueFalconRadio$private suspend fun setUpCentral: Int</ID>
+    <ID>LongMethod:ChatComponentTest.kt:ChatComponentTest$private fun chat: ChatComponent</ID>
+    <ID>LongMethod:ChatComponentTest.kt:ChatComponentTest$private fun messages: Flow&lt;List&lt;ChatMessage>></ID>
+    <ID>LongMethod:ChatHistoryTest.kt:ChatHistoryTest$@Test fun aFileIsInTheWindowWithItsStateAndQuotedByItsName</ID>
+    <ID>LongMethod:ChatRepositoryRoutingTest.kt:ChatRepositoryRoutingTest$@Test fun theChatListRowOfContentThisBuildCannotOpenAsksForAnUpdate</ID>
+    <ID>LongMethod:ChatStateMapper.kt:internal fun ChatStore.State.toModel: Model</ID>
+    <ID>LongMethod:ChatStateMapper.kt:private fun itemsOf: List&lt;Item></ID>
+    <ID>LongMethod:ChatStoreFactory.kt:ChatStoreFactory.ExecutorImpl$override fun executeIntent</ID>
+    <ID>LongMethod:ChatWallpaper.kt:private fun wallOf: Wall?</ID>
+    <ID>LongMethod:DefaultChatComponent.kt:DefaultChatComponent$private fun menu: Menu</ID>
+    <ID>LongMethod:DefaultLinkManager.kt:DefaultLinkManager.LinkReader$private suspend fun run</ID>
+    <ID>LongMethod:DefaultMeshRouter.kt:DefaultMeshRouter$private suspend fun onAnnounce</ID>
+    <ID>LongMethod:DefaultMeshRouter.kt:DefaultMeshRouter$private suspend fun onFrame</ID>
+    <ID>LongMethod:DefaultMessaging.kt:DefaultMessaging$private suspend fun build</ID>
+    <ID>LongMethod:GroupFaultSimTest.kt:GroupFaultSimTest$@Test fun aKeyEntryThatDoesNotOpenStopsOnlyItsOwnEpochAndNoKeyIsUsedTwice</ID>
+    <ID>LongMethod:GroupFaultSimTest.kt:GroupFaultSimTest$@Test fun strangersFormerMembersAndLiarsChangeNothing</ID>
+    <ID>LongMethod:GroupLists.kt:GroupLists$suspend fun tell</ID>
+    <ID>LongMethod:GroupLists.kt:GroupLists$suspend fun updated</ID>
+    <ID>LongMethod:GroupMapper.kt:internal fun GroupSummaries.toDomain: ChatSummary</ID>
+    <ID>LongMethod:GroupPayload.kt:GroupPayload.Companion$internal fun decode: GroupPayload</ID>
+    <ID>LongMethod:GroupPayload.kt:GroupPayload.Companion$private fun encodeAll: ByteArray</ID>
+    <ID>LongMethod:GroupSim.kt:GroupSim$fun run: GroupResult</ID>
+    <ID>LongMethod:HopChainSimTest.kt:HopChainSimTest$@Test fun aChainOf7HopsDeliversEveryTextExactlyOnceWithLossOnTheLinks</ID>
+    <ID>LongMethod:HopChainSimTest.kt:HopChainSimTest$@Test fun twoGroupsSplitQueueWithoutSpinningAndRejoinThroughOneRelayExactlyOnce</ID>
+    <ID>LongMethod:Inbox.kt:Inbox$private suspend fun send: SessionSendResult</ID>
+    <ID>LongMethod:InnerPayload.kt:InnerPayload.Companion$fun encode: ByteArray</ID>
+    <ID>LongMethod:InnerPayload.kt:InnerPayload.Companion$private fun decode: Decoded&lt;InnerPayload></ID>
+    <ID>LongMethod:LiveChatTest.kt:LiveChatTest$private fun live</ID>
+    <ID>LongMethod:LiveTwoPhonesTest.kt:LiveTwoPhonesTest$@Test fun theLiveAreaAsAChatOnTwoPhones</ID>
+    <ID>LongMethod:LiveTwoPhonesTest.kt:LiveTwoPhonesTest$private suspend fun TestScope.phone: Phone</ID>
+    <ID>LongMethod:PreviewChatComponent.kt:PreviewChatComponent$private fun modelOf: Model</ID>
+    <ID>LongMethod:PreviewChatComponent.kt:private fun entriesOf: List&lt;PreviewEntry></ID>
+    <ID>LongMethod:PreviewChatsComponent.kt:PreviewChatsComponent.Companion$fun rows: List&lt;Row></ID>
+    <ID>LongMethod:SessionKeysTest.kt:SessionKeysTest$@Test fun aYoungSessionWhoseConfirmationIsLostHealsByItself</ID>
+    <ID>LongMethod:TestMesh.kt:internal fun TestScope.sessionPair: SessionPair</ID>
+    <ID>LoopWithTooManyJumpStatements:BroadcastSeenSet.kt:BroadcastSeenSet$for</ID>
+    <ID>LoopWithTooManyJumpStatements:BroadcastSeenSet.kt:BroadcastSeenSet$while</ID>
+    <ID>LoopWithTooManyJumpStatements:BulkFileTransfer.kt:BulkFileTransfer$while</ID>
+    <ID>LoopWithTooManyJumpStatements:ChatStateMapper.kt:for</ID>
+    <ID>LoopWithTooManyJumpStatements:ChatVoicePlayer.kt:ChatVoicePlayer$while</ID>
+    <ID>LoopWithTooManyJumpStatements:DefaultLinkManager.kt:DefaultLinkManager.LinkReader$while</ID>
+    <ID>LoopWithTooManyJumpStatements:DefaultLinkManager.kt:DefaultLinkManager.LinkWriter$while</ID>
+    <ID>LoopWithTooManyJumpStatements:DeliveryReducer.kt:DeliveryReducer$for</ID>
+    <ID>LoopWithTooManyJumpStatements:FileScreens.ios.kt:while</ID>
+    <ID>LoopWithTooManyJumpStatements:FloatingTabBarTest.kt:FloatingTabBarTest$for</ID>
+    <ID>LoopWithTooManyJumpStatements:GroupLists.kt:GroupLists$for</ID>
+    <ID>LoopWithTooManyJumpStatements:Inbox.kt:Inbox$for</ID>
+    <ID>LoopWithTooManyJumpStatements:LibrariesTest.kt:LibrariesTest.Companion$for</ID>
+    <ID>LoopWithTooManyJumpStatements:MessageDao.kt:DefaultMessageDao$for</ID>
+    <ID>LoopWithTooManyJumpStatements:NicknameTail.kt:NicknameTail$while</ID>
+    <ID>LoopWithTooManyJumpStatements:PhotosStoreFactory.kt:PhotosStoreFactory.ExecutorImpl$while</ID>
+    <ID>LoopWithTooManyJumpStatements:ScanLoop.kt:ScanLoop$while</ID>
+    <ID>LoopWithTooManyJumpStatements:SessionManager.kt:SessionManager$for</ID>
+    <ID>LoopWithTooManyJumpStatements:VoiceRecorder.kt:while</ID>
+    <ID>LoopWithTooManyJumpStatements:WipeEraser.kt:WipeEraser$for</ID>
+    <ID>MatchingDeclarationName:AppNavigationSuiteScaffold.kt:AppNavigationType</ID>
+    <ID>MatchingDeclarationName:BelowComposer.kt:BelowComposerState</ID>
+    <ID>MatchingDeclarationName:CacophonyVectors.kt:CacophonyXx</ID>
+    <ID>MatchingDeclarationName:ChatWallpaper.kt:WallColors</ID>
+    <ID>MatchingDeclarationName:CupertinoPredictiveBack.kt:CupertinoTransition</ID>
+    <ID>MatchingDeclarationName:EmptyState.kt:EmptyStateDefaults</ID>
+    <ID>MatchingDeclarationName:HazeBand.kt:HazeBandEdge</ID>
+    <ID>MatchingDeclarationName:Identity.kt:AvatarSize</ID>
+    <ID>MatchingDeclarationName:MessageBubble.kt:BubbleDefaults</ID>
+    <ID>MatchingDeclarationName:MessageNotifications.kt:AndroidMessageNotifications : MessageNotificationPresenter</ID>
+    <ID>MatchingDeclarationName:NativeReadOnly.kt:SqliteRefused : IllegalStateException</ID>
+    <ID>MatchingDeclarationName:NotificationSettings.kt:NotificationSettingsRepository</ID>
+    <ID>MatchingDeclarationName:Reactions.kt:ReactionChipItem</ID>
+    <ID>MatchingDeclarationName:TestPhotos.kt:TestPhotoCopies : PhotoCopies</ID>
+    <ID>NestedBlockDepth:ChatStateMapper.kt:private fun itemsOf: List&lt;Item></ID>
+    <ID>NestedBlockDepth:DefaultLinkManager.kt:DefaultLinkManager.LinkReader$private suspend fun run</ID>
+    <ID>NestedBlockDepth:EmptyCardColorTest.kt:EmptyCardColorTest$@Test fun theTextIsReadableOverAnyBackground</ID>
+    <ID>SwallowedException:MeshSystemStart.kt:MeshSystemStart$e: Exception</ID>
+    <ID>SwallowedException:Noise.kt:NoiseXxHandshake$e: Exception</ID>
+    <ID>SwallowedException:Noise.kt:NoiseXxHandshake$e: MalformedHandshake</ID>
+    <ID>SwallowedException:StateKeeperUtils.kt:e: Exception</ID>
+    <ID>ThrowsCount:AndroidAudioRecorder.kt:AndroidAudioRecorder$@SuppressLint("MissingPermission") override fun start: Boolean</ID>
+    <ID>TooGenericExceptionCaught:ActionBroadcast.kt:ActionBroadcast$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:AndroidDatabaseCheck.kt:e: Exception</ID>
+    <ID>TooGenericExceptionCaught:AndroidDatabaseFile.kt:FileOnDisk$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:AndroidTransactions.kt:AndroidTransactions.Transaction$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:AppWipeSteps.kt:AppWipeSteps$e: Throwable</ID>
+    <ID>TooGenericExceptionCaught:AudioSwitch.kt:AudioSwitch$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:BlueFalconRadio.kt:BlueFalconRadio$e: Throwable</ID>
+    <ID>TooGenericExceptionCaught:BulkFileTransfer.kt:BulkFileTransfer$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:DatabaseFailure.kt:e: Exception</ID>
+    <ID>TooGenericExceptionCaught:DatabaseGate.kt:DatabaseGate$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:DatabaseHealth.kt:DatabaseHealth$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:DefaultFileStore.kt:DefaultFileStore$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:DefaultPhotoEncoder.kt:DefaultPhotoEncoder$e: Throwable</ID>
+    <ID>TooGenericExceptionCaught:DefaultSavedMessagesRepository.kt:DefaultSavedMessagesRepository$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:ErasableSecretStore.kt:DefaultErasableSecretStore$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:ErasableSecretStore.kt:e: Exception</ID>
+    <ID>TooGenericExceptionCaught:FileOffers.kt:FileOffers$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:FileWipeMarker.android.kt:FileWipeMarker$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:GroupEpochs.kt:GroupEpochs$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:Inbox.kt:Inbox$e: Throwable</ID>
+    <ID>TooGenericExceptionCaught:KSafeSecretStore.kt:KSafeSecretStore$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:MeshSystemStart.kt:MeshSystemStart$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:NativeCipherTest.kt:NativeCipherTest$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:NativeDatabaseCheckTest.kt:NativeDatabaseCheckTest$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:NativeDatabaseDriverFactory.kt:e: Exception</ID>
+    <ID>TooGenericExceptionCaught:Noise.kt:NoiseXxHandshake$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:SessionManager.kt:SessionManager$e: Throwable</ID>
+    <ID>TooGenericExceptionCaught:StateKeeperUtils.kt:e: Exception</ID>
+    <ID>TooGenericExceptionCaught:Stored.kt:e: Exception</ID>
+    <ID>TooGenericExceptionCaught:WindowedChatHistory.kt:WindowedChatHistory$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:WipeEraser.kt:WipeEraser$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:WipeEraser.kt:WipeEraser$e: Throwable</ID>
+    <ID>TooGenericExceptionThrown:AnnounceTest.kt:AnnounceTest.FailingSettings$throw Exception("[SQLITE_FULL]")</ID>
+    <ID>TooGenericExceptionThrown:FailingDriver.kt:FailingDriver$throw Exception("[SQLITE_FULL] database or disk is full")</ID>
+    <ID>TooGenericExceptionThrown:NotStoredTest.kt:NotStoredTest$throw Exception("[SQLITE_CONSTRAINT_UNIQUE] failed")</ID>
+    <ID>TooGenericExceptionThrown:WatchedPeers.kt:WatchedPeers$throw Exception("[SQLITE_BUSY]")</ID>
+    <ID>TooManyFunctions:ChatComponent.kt:ChatComponent : BackHandlerOwner</ID>
+    <ID>TooManyFunctions:ChatRepository.kt:ChatRepository</ID>
+    <ID>TooManyFunctions:GroupDao.kt:GroupDao</ID>
+    <ID>TooManyFunctions:GroupEpochs.kt:GroupEpochs</ID>
+    <ID>TooManyFunctions:MessageDao.kt:MessageDao</ID>
+    <ID>VariableNaming:build.gradle.kts:/** * What SQLCipher is compiled with. The first six are asked for by its README and by the checks at the top of its * source. */ val SQLCIPHER_FLAGS = listOf( // The encryption itself; without it this would be plain SQLite. "-DSQLITE_HAS_CODEC", // CommonCrypto of the system does the cryptography: no OpenSSL to ship and to update. "-DSQLCIPHER_CRYPTO_CC", // Sets up the provider and the memory for keys. MUTEXED does it under SQLite's own lock, so two first // connections cannot race // (since 4.21); the plain one must be there too. "-DSQLITE_EXTRA_INIT_MUTEXED=sqlcipher_extra_init", "-DSQLITE_EXTRA_INIT=sqlcipher_extra_init", "-DSQLITE_EXTRA_SHUTDOWN=sqlcipher_extra_shutdown", // Temporary tables and sorts stay in memory: a temporary file would hold rows in the clear. "-DSQLITE_TEMP_STORE=2", // A new file can give space back, when somebody asks (PRAGMA incremental_vacuum). Only a file without a table // can still choose this, so it is the // default of the library and comes before everything the driver does. Android: AutoVacuum in // AndroidDatabaseDriverFactory.kt. "-DSQLITE_DEFAULT_AUTOVACUUM=2", // As Apple builds its own: a checkpoint has the drive write app.db (F_FULLFSYNC) before the WAL starts anew. A // plain fsync does not order the writes // in the drive, and one page torn by a power loss fails its HMAC, so that nobody could open the file any more. "-DSQLITE_DEFAULT_CKPTFULLFSYNC=1", // Serialized. The connections of the driver's pool are used from several threads. "-DSQLITE_THREADSAFE=1", // SQLCipher would write its warnings to the console of the phone. What is worth a line, the app logs itself, by // code. "-DSQLCIPHER_OMIT_DEFAULT_LOGGING", // No code from a file: nothing needs it, and an injected statement could not use it either. "-DSQLITE_OMIT_LOAD_EXTENSION", // POSIX locks only. The other styles are for network volumes of macOS, and need a function that iOS does not // have. "-DSQLITE_ENABLE_LOCKING_STYLE=0", // The source says at each compile that it does without a function that only those styles use. "-Wno-#warnings", // SQLite's own advice for its amalgamation; the rest of what it can do is off, our SQL needs no FTS, R-Tree or // session. "-O2", )</ID>
+    <ID>WildcardImport:NativeAudioPlayer.kt:import platform.AVFAudio.*</ID>
+    <ID>WildcardImport:NativeAudioRecorder.kt:import platform.AVFAudio.*</ID>
+    <ID>WildcardImport:NativeAudioRecorder.kt:import platform.Foundation.*</ID>
+    <ID>WildcardImport:NativeSpeechCodec.kt:import platform.AVFAudio.*</ID>
+  </CurrentIssues>
+</SmellBaseline>
