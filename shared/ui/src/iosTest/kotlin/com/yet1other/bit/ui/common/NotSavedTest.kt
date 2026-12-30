@@ -4,6 +4,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.v2.runComposeUiTest
@@ -141,6 +143,7 @@ class NotSavedTest {
         setContent { AppTheme(darkTheme = false) { EditProfileContent(PreviewEditProfileComponent("Sam", notSaved = EditProfileComponent.NotSaved.Name)) } }
         waitForIdle()
         onNodeWithText(words, useUnmergedTree = true).assertExists()
-        onNodeWithText("Sam", substring = true).assertExists()
+        // The line about the code has the name too.
+        onNode(hasSetTextAction() and hasText("Sam")).assertExists()
     }
 }
