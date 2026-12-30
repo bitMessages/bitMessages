@@ -23,7 +23,7 @@ interface DatabaseClosedComponent {
         /** Never while the phone only does not give the data now: it is fine. */
         val canErase: Boolean get() = !why.passes
 
-        /** Reading a large file twice takes half a minute, and nobody has to wait for it: the hold ends it. The other tries are over in seconds. */
+        /** Reading a large file twice takes half a minute, and nobody has to wait for it: C11 ends it. The other tries are over in seconds. */
         val eraseEnabled: Boolean get() = canErase && (!trying || why == Why.Damaged)
     }
 

@@ -30,6 +30,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -413,6 +414,37 @@ class AppLauncherTest {
         assertEquals(1, restarts)
         assertEquals(1, graphs)
         assertIs<AppStart.DatabaseClosed>(launcher.start.value)
+    }
+
+    /** C11 is open: whoever asked for the try takes it back. */
+    @Test
+    fun aTryThatIsTakenBackEndsTheCheckAndRestartsNothing() = runTest {
+        var restarts = 0
+        val launcher = damagedLauncher(restart = { restarts++ })
+        val screen = launcher.start.value
+        val began = CompletableDeferred<Unit>()
+        var ended = false
+        read = {
+            began.complete(Unit)
+            try {
+                delay(10_000)
+                FileCondition.Whole
+            } finally {
+                ended = true
+            }
+        }
+        val trying = launch { launcher.tryAgain() }
+        began.await()
+        testScheduler.advanceTimeBy(9_000)
+        trying.cancel()
+        testScheduler.advanceTimeBy(60_000)
+
+        assertTrue(ended)
+        assertEquals(0, restarts)
+        assertSame(screen, launcher.start.value)
+
+        launcher.tryAgain()
+        assertEquals(1, restarts, "the next one is not blocked")
     }
 
     /** The file goes away under the check, and it must not hold up the wipe. */

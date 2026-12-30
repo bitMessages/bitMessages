@@ -274,9 +274,6 @@ class DatabaseClosedLaunchTest {
         screen.onTryAgainClicked()
         assertEquals(1, tries, "one at a time")
         assertTrue(screen.model.value.trying)
-        screen.onEraseClicked()
-        assertIs<Child.Erase>(launch.shown, "nobody has to wait for the check to erase")
-        wipeOutput(WipeComponent.Output.Close)
         advanceTimeBy(2_000)
         assertSame(screen, launch.closed)
         assertFalse(screen.model.value.trying)
@@ -288,6 +285,42 @@ class DatabaseClosedLaunchTest {
         testScheduler.runCurrent()
         assertIs<Child.Main>(launch.shown)
         assertEquals(listOf<AppLink?>(AppLink.Chat(ChatId(1))), links, "asked for while the screen was there")
+    }
+
+    /** On Android the end of the check restarts the app, and C11 would be gone under the finger. */
+    @Test
+    fun anOpenC11EndsTheCheckAndStaysUntilItIsClosed() = test {
+        for (open in listOf<(LaunchComponent) -> Unit>({ it.closed.onEraseClicked() }, { it.openWipe() })) {
+            val launch = launch(closed(Why.Damaged))
+            var ended = false
+            var opened = false
+            answer = {
+                try {
+                    delay(20_000)
+                    opened = true
+                    ready()
+                } finally {
+                    ended = true
+                }
+            }
+            val screen = launch.closed
+            screen.onTryAgainClicked()
+            advanceTimeBy(10_000)
+
+            open(launch)
+            assertIs<Child.Erase>(launch.shown)
+            advanceTimeBy(60_000)
+            assertTrue(ended)
+            assertFalse(opened)
+            assertIs<Child.Erase>(launch.shown, "until the person closes it")
+
+            wipeOutput(WipeComponent.Output.Close)
+            assertSame(screen, launch.closed)
+            assertFalse(screen.model.value.trying)
+            screen.onTryAgainClicked()
+            advanceTimeBy(21_000)
+            assertIs<Child.Main>(launch.shown, "it can be tried again")
+        }
     }
 
     @Test

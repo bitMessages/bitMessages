@@ -31,6 +31,9 @@ internal class DefaultLaunchComponent(
     private var shown: Start = start
     private var generations = 0
 
+    /** The last one made. */
+    private var closedScreen: DefaultDatabaseClosedComponent? = null
+
     /** The app over the current graph. Null while the launch has no graph. */
     private val app: Start.Ready? get() = shown as? Start.Ready
 
@@ -84,7 +87,9 @@ internal class DefaultLaunchComponent(
     private fun root(): RootComponent? = (stack.value.active.instance as? Child.Main)?.root
 
     private fun openErase() {
-        if (shown is Start.Closed) navigation.bringToFront(Config.Erase)
+        if (shown !is Start.Closed) return
+        navigation.bringToFront(Config.Erase)
+        if (shown is Start.DatabaseClosed) closedScreen?.eraseOpened()
     }
 
     override fun show(start: Start) {
@@ -124,7 +129,7 @@ internal class DefaultLaunchComponent(
                 why = closed().why,
                 tryAgain = { show(closed().tryAgain()) },
                 onErase = ::openErase,
-            ),
+            ).also { closedScreen = it },
         )
         Config.Erase -> Child.Erase(
             (shown as Start.Closed).erase(context) { output ->
