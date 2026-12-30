@@ -23,6 +23,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import java.sql.SQLException
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -91,7 +92,11 @@ class DatabaseHealthTest {
     fun whatIsGoneAtTheSecondReadWasAFaultThatPassed() = runTest {
         answer(Damaged, Whole)
         val health = DatabaseHealth(backgroundScope, check)
-        repeat(3) { health.damageSeen() }
+        health.damageSeen()
+        repeat(10) {
+            after(1_000)
+            health.damageSeen()
+        }
         after(24 * 60 * 60_000L)
         assertFalse(health.isDamaged.value)
         assertEquals(2, reads, "the errors during the check ask for no other one")
@@ -163,8 +168,7 @@ class DatabaseHealthTest {
         val reading = launch(io) {
             stoppable(io, stop = stopped::countDown) {
                 started.countDown()
-                stopped.await()
-                hasEnded = true
+                hasEnded = stopped.await(20, TimeUnit.SECONDS)
             }
         }
         withContext(io) { started.await() }
