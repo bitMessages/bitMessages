@@ -122,16 +122,5 @@ object Nickname {
         )
 }
 
-/** The outcome of [Nickname.check]. */
-sealed interface NicknameCheck {
-    data class Valid(val nickname: String) : NicknameCheck
-
-    data object Empty : NicknameCheck
-
-    data object HasNumberSign : NicknameCheck
-
-    data object TooLong : NicknameCheck
-}
-
 /** Unicode's compatibility composition, by the platform. Newer characters may stay as they are on an older system. */
 internal expect fun nfkc(text: String): String
