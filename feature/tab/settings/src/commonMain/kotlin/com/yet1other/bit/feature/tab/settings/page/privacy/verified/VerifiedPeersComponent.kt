@@ -23,6 +23,9 @@ interface VerifiedPeersComponent : BackHandlerOwner {
 
     fun onVerifySomebodyClicked()
 
+    /** The QR page opens in the other pane: it goes here. */
+    fun closeQrCode()
+
     fun onBackClicked()
 
     /** [peers] is null until they are loaded. */
@@ -39,6 +42,9 @@ interface VerifiedPeersComponent : BackHandlerOwner {
 
     sealed interface Output {
         data object Back : Output
+
+        /** The QR page opens here, so it must not stay in the other pane. */
+        data object OpeningQrCode : Output
 
         data class OpenProfile(val chat: ChatId) : Output
 

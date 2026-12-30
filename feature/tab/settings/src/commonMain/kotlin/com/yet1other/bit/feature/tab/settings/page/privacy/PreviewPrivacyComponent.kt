@@ -6,6 +6,7 @@ import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
 import com.arkivanov.essenty.backhandler.BackDispatcher
 import com.arkivanov.essenty.backhandler.BackHandler
+import com.yet1other.bit.feature.tab.settings.page.OwnPage
 import com.yet1other.bit.feature.tab.settings.page.privacy.PrivacyComponent.FullPage
 import com.yet1other.bit.feature.tab.settings.page.privacy.PrivacyComponent.Model
 import com.yet1other.bit.feature.tab.settings.page.privacy.blocked.PreviewBlockedPeersComponent
@@ -40,6 +41,7 @@ class PreviewPrivacyComponent : PrivacyComponent {
     override fun onVerifiedClicked() = show(FullPage.Verified(PreviewVerifiedPeersComponent { close() }))
     override fun onEditProfileClicked() = show(FullPage.EditProfile(PreviewEditProfileComponent()))
     override fun onBackClicked() = Unit
+    override fun close(page: OwnPage) = Unit
 
     private fun show(page: FullPage) {
         pages.value = ChildSlot(Child.Created(configuration = page, instance = page))

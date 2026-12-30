@@ -276,7 +276,7 @@ class EditProfileComponentTest {
         page.onMyQrCodeClicked()
         assertIs<EditProfileComponent.FullPage.QrCode>(page.pageSlot.value.child?.instance)
         qrSays(QrCodeComponent.Output.OpenChat(ChatId(7)))
-        assertEquals(listOf<Output>(Output.OpenChat(ChatId(7))), outputs)
+        assertEquals(listOf(Output.OpeningQrCode, Output.OpenChat(ChatId(7))), outputs)
         qrSays(QrCodeComponent.Output.Back)
         assertNull(page.pageSlot.value.child)
     }

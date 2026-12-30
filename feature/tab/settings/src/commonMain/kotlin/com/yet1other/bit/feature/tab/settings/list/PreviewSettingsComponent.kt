@@ -17,6 +17,7 @@ import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.Near
 import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.Notifying
 import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.Row
 import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.Sheet
+import com.yet1other.bit.feature.tab.settings.page.OwnPage
 import com.yet1other.bit.feature.tab.settings.page.profile.PreviewEditProfileComponent
 import com.yet1other.bit.feature.tab.settings.page.qr.PreviewQrCodeComponent
 import kotlinx.coroutines.flow.Flow
@@ -60,6 +61,7 @@ class PreviewSettingsComponent(
     override fun onScanClicked() = onMyQrCodeClicked()
     override fun onEditProfileClicked() = show(FullPage.EditProfile(PreviewEditProfileComponent()))
     override fun onRowClicked(row: Row) = Unit
+    override fun close(page: OwnPage) = Unit
 
     private fun show(page: FullPage) {
         pages.value = ChildSlot(Child.Created(configuration = page, instance = page))

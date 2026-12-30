@@ -9,6 +9,7 @@ import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.domain.settings.ThemeMode
 import com.yet1other.bit.feature.avatar.AvatarPickerComponent
+import com.yet1other.bit.feature.tab.settings.page.OwnPage
 import com.yet1other.bit.feature.tab.settings.page.profile.EditProfileComponent
 import com.yet1other.bit.feature.tab.settings.page.qr.QrCodeComponent
 import kotlinx.coroutines.flow.Flow
@@ -40,6 +41,9 @@ interface SettingsComponent : BackHandlerOwner {
     fun onEditProfileClicked()
 
     fun onRowClicked(row: Row)
+
+    /** The other pane opens [page]: it goes here. */
+    fun close(page: OwnPage)
 
     /** The settings subpages. */
     @Serializable
@@ -107,6 +111,9 @@ interface SettingsComponent : BackHandlerOwner {
         data class OpenPage(val page: Page) : Output
 
         data class OpenChat(val chat: ChatId) : Output
+
+        /** [page] opens here, so it must not stay in the other pane. */
+        data class Opening(val page: OwnPage) : Output
 
         /** The page Archived of Chats. */
         data object OpenArchived : Output

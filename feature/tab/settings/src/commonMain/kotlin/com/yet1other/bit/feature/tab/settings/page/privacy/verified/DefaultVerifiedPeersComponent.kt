@@ -58,7 +58,12 @@ internal class DefaultVerifiedPeersComponent(
         scope.launch { chats.privateChat(peer)?.let { onOutput(Output.OpenProfile(it)) } }
     }
 
-    override fun onVerifySomebodyClicked() = pageNavigation.activate(PageConfig.Scan)
+    override fun onVerifySomebodyClicked() {
+        onOutput(Output.OpeningQrCode)
+        pageNavigation.activate(PageConfig.Scan)
+    }
+
+    override fun closeQrCode() = pageNavigation.dismiss()
 
     override fun onBackClicked() = onOutput(Output.Back)
 

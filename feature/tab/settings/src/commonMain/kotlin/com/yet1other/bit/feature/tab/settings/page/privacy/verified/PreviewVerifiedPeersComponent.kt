@@ -40,6 +40,10 @@ class PreviewVerifiedPeersComponent(count: Int = 2, private val onOutput: (Verif
         pages.value = ChildSlot(Child.Created(configuration = "scan", instance = PreviewQrCodeComponent { pages.value = ChildSlot() }))
     }
 
+    override fun closeQrCode() {
+        pages.value = ChildSlot()
+    }
+
     override fun onPeerClicked(peer: PeerId) = onOutput(VerifiedPeersComponent.Output.OpenProfile(ChatId(peer.value)))
 
     override fun onBackClicked() = onOutput(VerifiedPeersComponent.Output.Back)

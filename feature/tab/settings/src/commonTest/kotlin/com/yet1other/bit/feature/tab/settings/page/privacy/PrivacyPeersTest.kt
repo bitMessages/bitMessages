@@ -26,6 +26,7 @@ import com.yet1other.bit.domain.settings.SettingsRepository
 import com.yet1other.bit.domain.settings.ThemeMode
 import com.yet1other.bit.feature.tab.settings.FakeBlocks
 import com.yet1other.bit.feature.tab.settings.FakeVerified
+import com.yet1other.bit.feature.tab.settings.page.OwnPage
 import com.yet1other.bit.feature.tab.settings.page.privacy.blocked.BlockedPeersComponent
 import com.yet1other.bit.feature.tab.settings.page.privacy.blocked.DefaultBlockedPeersComponentFactory
 import com.yet1other.bit.feature.tab.settings.page.privacy.blocked.store.BlockedPeersStoreFactory
@@ -241,7 +242,7 @@ class PrivacyPeersTest {
         list.onVerifySomebodyClicked()
         assertEquals(listOf(QrCodeComponent.Half.Scan), halves)
         fromScan(QrCodeComponent.Output.OpenChat(ChatId(SAM)))
-        assertEquals(listOf<PrivacyComponent.Output>(PrivacyComponent.Output.OpenChat(ChatId(SAM))), outputs)
+        assertEquals(listOf(PrivacyComponent.Output.Opening(OwnPage.QrCode), PrivacyComponent.Output.OpenChat(ChatId(SAM))), outputs)
 
         // Back goes one page at a time: the camera, the list, and only then Privacy.
         assertTrue(back.back())

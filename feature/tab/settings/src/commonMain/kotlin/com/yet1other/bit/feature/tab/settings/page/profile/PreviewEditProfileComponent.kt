@@ -48,6 +48,7 @@ class PreviewEditProfileComponent(
     override fun onAvatarClicked() = Unit
     override fun onSaveClicked() = Unit
     override fun onMyQrCodeClicked() = Unit
+    override fun closeQrCode() = Unit
     override fun onBackClicked() = Unit
     override fun onDiscardClicked() = Unit
     override fun onDialogDismissed() = Unit

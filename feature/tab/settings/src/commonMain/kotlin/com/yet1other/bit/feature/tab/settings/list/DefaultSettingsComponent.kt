@@ -25,6 +25,7 @@ import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.Sheet
 import com.yet1other.bit.feature.tab.settings.list.mapper.toModel
 import com.yet1other.bit.feature.tab.settings.list.store.SettingsStore
 import com.yet1other.bit.feature.tab.settings.list.store.SettingsStoreFactory
+import com.yet1other.bit.feature.tab.settings.page.OwnPage
 import com.yet1other.bit.feature.tab.settings.page.profile.EditProfileComponent
 import com.yet1other.bit.feature.tab.settings.page.qr.QrCodeComponent
 import dev.zacsweers.metro.Inject
@@ -98,6 +99,7 @@ internal class DefaultSettingsComponent(
         when (output) {
             EditProfileComponent.Output.Closed -> pageNavigation.dismiss()
             is EditProfileComponent.Output.OpenChat -> onOutput(Output.OpenChat(output.id))
+            EditProfileComponent.Output.OpeningQrCode -> onOutput(Output.Opening(OwnPage.QrCode))
         }
 
     private fun sheet(config: SheetConfig, context: ComponentContext): Sheet =
@@ -110,11 +112,26 @@ internal class DefaultSettingsComponent(
         sheetNavigation.dismiss()
     }
 
-    override fun onMyQrCodeClicked() = pageNavigation.activate(PageConfig.QrCode(QrCodeComponent.Half.MyCode))
+    override fun onMyQrCodeClicked() = open(OwnPage.QrCode, PageConfig.QrCode(QrCodeComponent.Half.MyCode))
 
-    override fun onScanClicked() = pageNavigation.activate(PageConfig.QrCode(QrCodeComponent.Half.Scan))
+    override fun onScanClicked() = open(OwnPage.QrCode, PageConfig.QrCode(QrCodeComponent.Half.Scan))
 
-    override fun onEditProfileClicked() = pageNavigation.activate(PageConfig.EditProfile)
+    override fun onEditProfileClicked() = open(OwnPage.EditProfile, PageConfig.EditProfile)
+
+    /** The other pane hears it first, so there are never two. */
+    private fun open(page: OwnPage, config: PageConfig) {
+        onOutput(Output.Opening(page))
+        pageNavigation.activate(config)
+    }
+
+    override fun close(page: OwnPage) = when (val open = pageSlot.value.child?.instance) {
+        is FullPage.QrCode -> if (page == OwnPage.QrCode) pageNavigation.dismiss() else Unit
+        is FullPage.EditProfile -> when (page) {
+            OwnPage.QrCode -> open.component.closeQrCode()
+            OwnPage.EditProfile -> pageNavigation.dismiss()
+        }
+        null -> Unit
+    }
 
     override fun onAvatarClicked() {
         val identity = store.state.identity ?: return

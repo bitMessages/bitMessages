@@ -108,8 +108,12 @@ internal class DefaultProfileComponent(
 
     override fun onVerifyClicked() {
         if (model.value.verification != ProfileComponent.Verification.NotVerified) return
-        store.state.header?.peer?.let { pageNavigation.activate(PageConfig.Verify(it.id)) }
+        val peer = store.state.header?.peer ?: return
+        onOutput(Output.OpeningVerify)
+        pageNavigation.activate(PageConfig.Verify(peer.id))
     }
+
+    override fun closeVerify() = pageNavigation.dismiss()
 
     override fun onBlockClicked() {
         val peer = store.state.header?.peer ?: return

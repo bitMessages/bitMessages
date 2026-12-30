@@ -93,6 +93,10 @@ class PreviewProfileComponent(
 
     override fun onVerifyClicked() = openVerify(VerifyComponent.Step.Scan(VerifyComponent.Camera.Asking))
 
+    override fun closeVerify() {
+        pages.value = ChildSlot()
+    }
+
     override fun onBlockClicked() {
         if (blocked) {
             blocked = false

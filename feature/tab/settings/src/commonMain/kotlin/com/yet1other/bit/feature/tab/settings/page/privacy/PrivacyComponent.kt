@@ -5,6 +5,7 @@ import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.value.Value
 import com.arkivanov.essenty.backhandler.BackHandlerOwner
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.feature.tab.settings.page.OwnPage
 import com.yet1other.bit.feature.tab.settings.page.privacy.blocked.BlockedPeersComponent
 import com.yet1other.bit.feature.tab.settings.page.privacy.verified.VerifiedPeersComponent
 import com.yet1other.bit.feature.tab.settings.page.profile.EditProfileComponent
@@ -39,6 +40,9 @@ interface PrivacyComponent : BackHandlerOwner {
 
     fun onBackClicked()
 
+    /** The other pane opens [page]: it goes here. */
+    fun close(page: OwnPage)
+
     data class Model(
         val readReceipts: Boolean,
         val typingIndicator: Boolean,
@@ -60,6 +64,9 @@ interface PrivacyComponent : BackHandlerOwner {
         data object Back : Output
         data class OpenProfile(val chat: ChatId) : Output
         data class OpenChat(val chat: ChatId) : Output
+
+        /** [page] opens here, so it must not stay in the other pane. */
+        data class Opening(val page: OwnPage) : Output
     }
 
     fun interface Factory {
