@@ -178,6 +178,13 @@ internal class GroupEpochs(private val rows: GroupDao, private val store: GroupK
         isLoaded = true
     }
 
+    /** The keys leave the memory: the next [load] reads them again. What moved and was not written by [flush] is made good by [catchUp]. */
+    fun release() {
+        isLoaded = false
+        isStale = false
+        drop { true }
+    }
+
     /** What changes the tables or the keys together with the memory. When it fails, only they say what is so: the next [load] reads them. */
     private suspend fun <T> whole(change: suspend () -> T): T {
         val done = isLoaded
@@ -327,12 +334,12 @@ internal class GroupEpochs(private val rows: GroupDao, private val store: GroupK
             // Also when it threw; what stays here all the same goes at the next start.
             if (chatId == null) withContext(NonCancellable) { runCatching { store.delete(listOf(id)) } }
         }
-        if (chatId == null) return@whole null.also { made.destroy() }
+        if (chatId == null) return null.also { made.destroy() }
         refresh(chatId)
         val all = rows.epochsWithKeys().filter { it.chat_id == chatId }
         for (row in all) epochs[chatId to row.epoch]?.replacedAtMs = row.replaced_at
-        put(all.first { it.epoch == epoch }, id, made)
-        chatId
+        put(all.first { it.epoch == id.epoch }, id, made)
+        return chatId
     }
 
     suspend fun eraseKey(epoch: GroupEpoch) {

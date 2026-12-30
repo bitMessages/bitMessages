@@ -42,6 +42,7 @@ class GroupKeysSimTest {
     private class Seen(private val node: SimNode) {
         private val keys = mutableListOf<ChainKey>()
         val passed get() = keys.count { it.isDestroyed }
+        val allPassed get() = keys.all { it.isDestroyed }
 
         private fun MemberChains.both() = listOf(content, state)
         private fun GroupEpoch.keys() = own.both() + stored.both() + others.values.flatMap { it.both() }
@@ -220,6 +221,71 @@ class GroupKeysSimTest {
         seen.check("left")
         awaitUntil("A reads the last words, which need both keys") { a.runtime.diagnostics().groups.received == before + 1 }
         awaitUntil("and knows") { a.groups.peopleNow(a.group()!!.chat_id).none { it.idx != 0L && it.left_epoch == null } }
+    }
+
+    /** They are read again for each thing that the user does meanwhile, and that goes out with the next run. */
+    @Test
+    fun withTheMeshOffNoKeyIsInTheMemory() = runTest(timeout = 3.minutes) {
+        val air = SimAir(backgroundScope, 87) { testScheduler.currentTime }
+        val a = groupNode("A", air, this, 871)
+        val b = groupNode("B", air, this, 872)
+        val chat = group(a, b)
+        a.say("on")
+        // By a HAVE of B: the place of that chain is only in the memory until it is stored.
+        awaitUntil("it opens there") { b.groupTexts() == listOf("on") && a.receipt("on") == "1/1" }
+        val seen = Seen(a)
+        seen.check("the start")
+        val epoch = a.engineEpochs().single()
+        val outer = listOf(epoch.tagKey, epoch.headKey)
+        val counter = epoch.others.values.single().state.counter
+
+        assertTrue(a.epochs().open.single().others.values.single().state.counter < counter)
+        a.runtime.stop()
+        runCurrent()
+        assertTrue(epoch.isDestroyed)
+        outer.forEach { assertContentEquals(ByteArray(32), it) }
+        assertTrue(seen.allPassed)
+
+        repeat(3) { a.say("off $it") }
+        val again = a.engineEpochs().single()
+        assertTrue(again !== epoch && again.isDestroyed, "read for one turn")
+        assertTrue(again.others.values.single().state.counter >= counter, "what moved in the run was stored")
+
+        a.start()
+        awaitUntil("it goes on") { b.groupTexts() == listOf("on", "off 0", "off 1", "off 2") && a.receipt("off 2") == "1/1" }
+        b.say("and back")
+        awaitUntil("both ways") { "and back" in a.groupTexts() }
+        assertEquals(1, a.engineEpochs().count { !it.isDestroyed })
+        assertEquals(chat, a.group()!!.chat_id)
+        assertEquals(0, a.runtime.diagnostics().groups.failures)
+    }
+
+    /** The last words of a group that was left wait for the next run, with two keys. After a wipe there is none. */
+    @Test
+    fun theWipeTakesTheKeysOfGroupsToo() = runTest(timeout = 3.minutes) {
+        for (isOn in listOf(true, false)) {
+            val air = SimAir(backgroundScope, 88) { testScheduler.currentTime }
+            val a = groupNode("A", air, this, 881)
+            val b = groupNode("B", air, this, 882)
+            group(a, b)
+            val engine = a.runtime.groups as Groups
+            val epoch = a.engineEpochs().single()
+            if (!isOn) a.runtime.stop()
+            val left = if (isOn) null else {
+                a.runtime.groups.leave(a.group()!!.chat_id)
+                a.runtime.stop()
+                runCurrent()
+                engine.farewells.single().also { assertTrue(!it.isDestroyed, "it is for the next run") }
+            }
+
+            a.wipeGate.seal()
+            a.runtime.stop()
+            runCurrent()
+            assertTrue(epoch.isDestroyed, "on $isOn")
+            assertEquals(!isOn, left?.isDestroyed == true)
+            assertEquals(0, engine.farewells.size)
+            b.runtime.stop()
+        }
     }
 
     /** What an epoch was made of goes when it does not come to be. */
