@@ -87,22 +87,29 @@ internal fun VoiceBody(body: Body.Voice, mine: Boolean, time: String, status: Me
     ) {
         val duration = body.position?.let { stringResource(Res.string.chat_voice_position, it, body.duration) } ?: body.duration
         Text(duration, style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"), maxLines = 1)
-        val arrival = body.arrival?.let { arrivalText(it) }
+        val arrival = body.arrival?.takeUnless { removed }?.let { arrivalText(it) }
         if (arrival != null) {
             Text(
                 arrival,
                 style = MaterialTheme.typography.labelSmall,
                 color = if (body.arrival is Arrival.NotReceived) colors.error else LocalContentColor.current,
-                // The one that stays: it is read whole, on two lines if it must be.
-                maxLines = if (removed) Int.MAX_VALUE else 1,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false),
             )
-        } else if (!mine && !body.played) {
+        } else if (!mine && !body.played && !removed) {
             Box(Modifier.size(8.dp).clip(CircleShape).background(colors.primary))
         }
         Spacer(Modifier.weight(1f))
         BubbleTimeRow(time, status, iconSize = AppTokens.Size.iconSmall)
+    }
+    // This one stays, so it is read whole: beside the duration and the time there is no room for it.
+    if (removed) {
+        Text(
+            stringResource(Res.string.chat_removed),
+            style = MaterialTheme.typography.labelSmall,
+            modifier = Modifier.width(BubbleDefaults.VoiceWidth - 24.dp).padding(start = 48.dp).clearAndSetSemantics { },
+        )
     }
 }
 
