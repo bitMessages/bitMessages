@@ -16,7 +16,7 @@ internal interface StorageStore : Store<StorageStore.Intent, StorageStore.State,
     data class State(
         val usage: StorageUsage? = null,
         val unreadable: Boolean = false,
-        /** Of the largest chats; one that was deleted is missing. */
+        /** Of the largest chats, once they are read; one that was deleted is missing. */
         val chats: Map<ChatId, ChatHeader> = emptyMap(),
         val ticked: Set<StoredKind> = TICKED,
         val clearing: Boolean = false,
@@ -36,7 +36,8 @@ internal interface StorageStore : Store<StorageStore.Intent, StorageStore.State,
     }
 
     sealed interface Msg {
-        data class Read(val usage: StorageUsage, val chats: Map<ChatId, ChatHeader>) : Msg
+        data class Read(val usage: StorageUsage) : Msg
+        data class ChatRead(val chat: ChatId, val header: ChatHeader?) : Msg
         data object NotRead : Msg
         data class Ticked(val kinds: Set<StoredKind>) : Msg
         data class Clearing(val on: Boolean) : Msg

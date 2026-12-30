@@ -47,6 +47,7 @@ interface StorageComponent {
         val other: Long,
         /** What goes with the kinds that are ticked. */
         val clearable: Long,
+        /** Each comes when its name is read, a little after the sizes. */
         val chats: List<LargeChat>,
     ) {
         /** There is something to tick. */
