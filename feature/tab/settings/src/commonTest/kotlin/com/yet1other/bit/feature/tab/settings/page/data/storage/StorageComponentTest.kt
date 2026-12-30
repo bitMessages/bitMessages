@@ -147,6 +147,50 @@ class StorageComponentTest {
         assertNull(page.model.value.usage)
     }
 
+    /** The first part is gone for good, so "nothing" would not be true. */
+    @Test
+    fun theNoticeSaysWhatWentAndWhetherAllOfItDid() {
+        for ((refusedAfter, notice) in listOf(null to Notice.Cleared(200), 12L to Notice.Partly(12), 0L to Notice.NotCleared)) {
+            notices.clear()
+            storage.refusedAfter = refusedAfter
+            storage.usage = storage.usage.copy(kinds = mapOf(StoredKind.Photos to StoredAmount(200, 200)))
+            page().run {
+                onClearClicked()
+                onClearConfirmed()
+                assertFalse(model.value.clearing)
+            }
+            assertEquals(listOf(notice), notices)
+        }
+    }
+
+    /** A period was faster than the answer to the question. */
+    @Test
+    fun nothingLeftIsNoFailure() {
+        val page = page()
+        page.onClearClicked()
+        storage.usage = storage.usage.copy(kinds = emptyMap())
+        page.onClearConfirmed()
+
+        assertEquals(listOf<Notice>(Notice.NothingLeft), notices)
+    }
+
+    /** The flow of a chat that the database refuses asks again and says nothing. */
+    @Test
+    fun aNameThatCannotBeReadKeepsNeitherTheSizesNorTheOtherNamesNorTheButtonWaiting() {
+        val largest = listOf(ChatAmount(ChatId(2), 100, 1, 0, 0), ChatAmount(ChatId(1), 90, 61, 40, 0))
+        storage.usage = storage.usage.copy(largest = largest)
+        chats.refused += ChatId(2)
+        val page = page()
+
+        assertEquals(387, page.usage.total)
+        assertEquals(listOf(ChatId(1)), page.usage.chats.map { it.chat })
+
+        page.onClearClicked()
+        page.onClearConfirmed()
+        assertFalse(page.model.value.clearing)
+        assertEquals(listOf<Notice>(Notice.Cleared(200)), notices)
+    }
+
     @Test
     fun theLargestChatsHaveTheirNamesAndOneThatIsGoneIsLeftOut() {
         storage.usage = storage.usage.copy(largest = listOf(ChatAmount(ChatId(9), 100, 1, 0, 0), ChatAmount(ChatId(1), 90, 61, 40, 0)))

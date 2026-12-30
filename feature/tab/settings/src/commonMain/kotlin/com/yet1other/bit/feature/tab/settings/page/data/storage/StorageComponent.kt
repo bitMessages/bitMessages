@@ -47,6 +47,7 @@ interface StorageComponent {
         val other: Long,
         /** What goes with the kinds that are ticked. */
         val clearable: Long,
+        /** Each comes when its name is read, a little after the sizes. */
         val chats: List<LargeChat>,
     ) {
         /** There is something to tick. */
@@ -67,10 +68,17 @@ interface StorageComponent {
 
     /** A snackbar. */
     sealed interface Notice {
+        /** All that was asked for went. */
         data class Cleared(val bytes: Long) : Notice
 
-        /** Nothing, or not all of it, went. */
+        /** [bytes] went, and the phone refused the rest. */
+        data class Partly(val bytes: Long) : Notice
+
+        /** The phone refused, and nothing went. */
         data object NotCleared : Notice
+
+        /** It was gone already, for example by a period. */
+        data object NothingLeft : Notice
     }
 
     sealed interface Output {

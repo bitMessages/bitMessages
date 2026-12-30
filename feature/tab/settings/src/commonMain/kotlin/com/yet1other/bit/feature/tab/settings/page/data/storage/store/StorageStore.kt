@@ -3,6 +3,7 @@ package com.yet1other.bit.feature.tab.settings.page.data.storage.store
 import com.arkivanov.mvikotlin.core.store.Store
 import com.yet1other.bit.domain.chat.ChatHeader
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.storage.ClearedContent
 import com.yet1other.bit.domain.storage.StorageUsage
 import com.yet1other.bit.domain.storage.StoredKind
 
@@ -16,7 +17,7 @@ internal interface StorageStore : Store<StorageStore.Intent, StorageStore.State,
     data class State(
         val usage: StorageUsage? = null,
         val unreadable: Boolean = false,
-        /** Of the largest chats; one that was deleted is missing. */
+        /** Of the largest chats, once they are read; one that was deleted is missing. */
         val chats: Map<ChatId, ChatHeader> = emptyMap(),
         val ticked: Set<StoredKind> = TICKED,
         val clearing: Boolean = false,
@@ -27,8 +28,7 @@ internal interface StorageStore : Store<StorageStore.Intent, StorageStore.State,
     }
 
     sealed interface Label {
-        data class Cleared(val bytes: Long) : Label
-        data object NotCleared : Label
+        data class Cleared(val content: ClearedContent) : Label
     }
 
     sealed interface Action {
@@ -36,7 +36,8 @@ internal interface StorageStore : Store<StorageStore.Intent, StorageStore.State,
     }
 
     sealed interface Msg {
-        data class Read(val usage: StorageUsage, val chats: Map<ChatId, ChatHeader>) : Msg
+        data class Read(val usage: StorageUsage) : Msg
+        data class ChatRead(val chat: ChatId, val header: ChatHeader?) : Msg
         data object NotRead : Msg
         data class Ticked(val kinds: Set<StoredKind>) : Msg
         data class Clearing(val on: Boolean) : Msg

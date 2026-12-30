@@ -1,6 +1,6 @@
 # ADR-063: Data and storage: what may be cleared, and what never
 
-Status: **Accepted** 2026-12-29 (the design by Ruslan; the rules below by the lead). Not implemented.
+Status: **Accepted** 2026-12-29 (the design by Ruslan; the rules below by the lead). Implemented 2026-12-30.
 Uses [ADR-049](049-photos-and-files.md) and amends its §3: a file may be asked for without a tap when the user chose that. The interface is
 `StorageRepository` in `core:domain/storage`.
 
