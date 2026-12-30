@@ -1,6 +1,6 @@
 # ADR-052: Saved messages stay on this phone, and what a wipe keeps
 
-Status: Accepted 2026-12-16 (PR 18, merged); amendment 1 accepted 2026-12-23. The wipe rules are in the code; the separate store and key are not yet, see
+Status: Accepted 2026-12-16 (PR 18, merged); amendment 1 accepted 2026-12-23. The wipe rules and the separate store are in the code, see
 "State of the code". Not device-verified.
 
 ## Context
@@ -35,9 +35,9 @@ the secret store. PR 18 puts the kept copy in that same store, so both cannot ho
 5. **The next launch** puts the notes back, switches the setting off again, and clears the copy.
 
 ## Decision: key destruction and the kept copy
-- The kept copy moves to **its own KSafe store, `saved-keep`, with its own platform key**. `KeyVault.wipeAll()` destroys
-  every entry and the key of the `secrets` store and never touches `saved-keep`.
-- Clearing the kept copy means `clearAll()` on `saved-keep`: the value and its key. So with the switch on, nothing
+- The kept copy moves to **its own KSafe store, `saved_keep`, with its own platform key**. `KeyVault.wipeAll()` destroys
+  every entry and the key of the `secrets` store and never touches `saved_keep`.
+- Clearing the kept copy means `clearAll()` on `saved_keep`: the value and its key. So with the switch on, nothing
   readable is left of an older copy either, and after a restore the copy's key is gone as well.
 - The purge at the first launch after an install on iOS (ADR-039) covers both stores.
 - To verify when it is built, on both platforms: `clearAll()` on one store leaves the other store's key working.
@@ -63,7 +63,7 @@ Rejected:
 |---|---|
 | The chat, no path to the mesh | in PR 18 |
 | Wipe rules 1-5; Forward reports after storing | in the code since the fixes of PR 18's review (`docs/reviews/2026-12-16-saved-wipe-fix.md`) |
-| Own store and key | with `KeyVault.wipeAll()`: protocol engineer. Until then the copy is `saved.keep.v1` in `secrets` |
+| Own store and key | in the code since 2026-12-30, with the encryption of the database (`ErasableSecretStore`) |
 
 ## Amendment 1 (2026-12-23, accepted by Ruslan): voice notes in Saved messages
 In the code since schema 12 (2026-12-23). It answers the open point of "Consequences" for voice notes; files are still without a rule.

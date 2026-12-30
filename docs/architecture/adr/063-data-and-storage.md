@@ -42,8 +42,8 @@ the next start deletes them. The readable copies of the removed files in the cac
 ### 4. Keep photos, voice and files
 Forever is the default. With a period the rule of §1 runs at start, every 6 hours while the app runs, and when the period gets shorter. The age counts from when
 the content was whole on this phone (`media_message` and `file_message` store it: a file tapped after 71 hours must not go an hour later), or when an own
-message was sent, by the clock of this phone. A clock that jumped ahead removes nothing by itself: the sweep has the guard of the
-strangers list (`PeerRetention.steady`).
+message was sent, by the clock of this phone. A clock that jumped ahead removes nothing by itself: a sweep more than two days after
+the last one is refused. The next one, at least an hour later, removes again, so somebody who opens the app once a week gets the cleaning too, one start later.
 
 What the user has not seen stays: a period never removes the content of an unread message, and the age counts from the later of "whole" and "read".
 A clear by hand takes it, since the user asks for it then.

@@ -12,6 +12,7 @@ import com.yet1other.bit.feature.root.launch.LaunchComponent
 import com.yet1other.bit.feature.root.launch.launchComponent
 import com.yet1other.bit.feature.root.link.AppLink
 import com.yet1other.bit.ui.screens.root.launch.LaunchContent
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -19,39 +20,56 @@ class MainActivity : ComponentActivity() {
     private val app get() = application as BitMessageApplication
     private var launch: LaunchComponent? = null
 
-    /** False when the launch has no graph ([AppStart]): only one screen, and nothing here may reach the graph. */
+    /** False while the launch has no graph ([AppStart]): only one screen, and nothing here may reach the graph. */
     private val ready get() = app.start is AppStart.Ready
+
+    /** Between onStart and onStop, and whether [MeshServiceHost] counts it: that needs the graph. */
+    private var started = false
+    private var counted = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // First: it takes the activity from the splash theme to Theme.BitMessage.
         installSplashScreen()
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        // The tree picks the screen (LaunchComponent): without a graph, C11 alone or the newer-database screen, and a
+        // The tree picks the screen (LaunchComponent): without a graph, the one that says why, and a
         // recreated activity lands on the same one. Retained across configuration changes; back presses reach the
         // stack through its back handler. LaunchComponent also drops a saved instance state from before a wipe: the
         // system keeps one when the process dies, or cannot start the activity again, during or after the wipe.
         // An activity made again keeps its intent, which was answered already.
         val asked = intent?.takeIf { isNewLaunchRequest(restored = savedInstanceState != null, intentFlags = it.flags) }
         val startLink = asked?.let(::chatLink)
+        app.launcher.askAgain()
         val launch = retainedComponent { context -> launchComponent(context, app.start.launch, startLink) }
         this.launch = launch
         setContent { LaunchContent(launch) }
-        if (!ready) return
-
-        // Onboarding (C1) asks for Bluetooth; the mesh starts once there is an identity and the permission.
-        app.graph.identityRepository
-        lifecycleScope.launch { app.graph.settingsRepository.theme.collect(::keepNightMode) }
+        // At once when the app is open. Otherwise when a later try opens it, the user's or one that a start by the system made.
+        lifecycleScope.launch {
+            launch.show(app.launcher.start.first { it is AppStart.Ready }.launch)
+            // Onboarding (C1) asks for Bluetooth; the mesh starts once there is an identity and the permission.
+            app.graph.identityRepository
+            countStarted()
+            app.graph.settingsRepository.theme.collect(::keepNightMode)
+        }
         if (asked != null && startLink == null) handle(asked)
     }
 
     override fun onStart() {
         super.onStart()
-        if (ready) app.meshService.activityStarted()
+        started = true
+        countStarted()
+    }
+
+    private fun countStarted() {
+        if (!started || counted || !ready) return
+        counted = true
+        app.meshService.activityStarted()
     }
 
     override fun onStop() {
-        if (ready) app.meshService.activityStopped(isChangingConfigurations)
+        started = false
+        if (counted) app.meshService.activityStopped(isChangingConfigurations)
+        counted = false
         super.onStop()
     }
 
@@ -65,14 +83,14 @@ class MainActivity : ComponentActivity() {
 
     /** What an intent asks of the app that is there. A link the app starts with goes into the tree instead. */
     private fun handle(intent: Intent) {
-        if (!ready) return
         // The "Emergency wipe" app shortcut (res/xml/shortcuts.xml): C11, over whatever the app shows.
         if (intent.action == ACTION_EMERGENCY_WIPE) {
             launch?.openWipe()
             return
         }
+        // The tree keeps it while the database is closed.
         val link = chatLink(intent)
-        if (link != null) launch?.openLink(link) else intent.dataString?.let(app.debugLinks)
+        if (link != null) launch?.openLink(link) else if (ready) intent.dataString?.let(app.debugLinks)
     }
 
     private companion object {

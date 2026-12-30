@@ -241,6 +241,18 @@ on an iPhone. Compare again with each new SQLCipher.
   when the test ends, unless its `StorageSweep` suspends at the last one.
 - The in-memory driver of the tests has no `auto_vacuum`; that the file gets smaller is tested in `StorageDaoTest` (JVM) and `NativeStorageTest` (iOS), for Android in `EncryptionCheck`.
 
+### Stores of KSafe and how they are erased (2026-12-30)
+- Three files, each with platform keys of its own: `secrets` (the identity and the keys of the groups), `database` (the key of `app.db`) and `saved_keep` (only the copy of Saved messages
+  that a wipe keeps, ADR-052). One instance of each per process. KSafe takes only `[a-z][a-z0-9_]*` as a name and throws for any other at the start of the app, so it is not `saved-keep`.
+- `ErasableSecretStore.erase` takes the entries and the platform keys; nothing in `secrets` may have to outlive a wipe. The key step of the wipe erases the
+  database key first, then `secrets`, both tried, each with its own limit (`AppWipeSteps`). `saved_keep` goes only where the wipe clears the copy, and after the restore.
+- KSafe makes its two platform keys by itself soon after a store is opened. For a wipe that goes on at the launch they came in the middle of the erase, on the emulator each time: the check
+  found a key and the wipe had failed. So a key found after the clear is deleted and the clear is done again, up to five times. Only `clearAll` takes a key out of KSafe's memory; one that
+  is deleted behind its back stays there, and what is stored with it cannot be read after a restart.
+- So nothing secret is stored before the platform key is seen in the Keystore or the Keychain. Where there is none, a word that is no secret goes first; if there is still none, the store
+  says locked. An erase and a write never overlap (one lock).
+- All KSafe instances of one file in one process share their keys in memory. That an entry cannot be read without its key shows only after a restart.
+
 ### A torn page (2026-12-29, measured on the iOS simulator)
 - The launch reads the first page only (`PRAGMA user_version`). Torn there: SQLITE_NOTADB, `Unreadable(WRONG_KEY_OR_DAMAGED_FILE)`. Any other torn page passes the launch, and the query
   that reads it gets SQLITE_CORRUPT, which `isDatabaseRefusal` counts as passing: the query is asked again for ever, with a pause of up to a minute. Nothing changes the file in either case.

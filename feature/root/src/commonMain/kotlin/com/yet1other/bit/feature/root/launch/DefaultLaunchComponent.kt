@@ -4,7 +4,9 @@ import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.decompose.router.stack.ChildStack
 import com.arkivanov.decompose.router.stack.StackNavigation
+import com.arkivanov.decompose.router.stack.bringToFront
 import com.arkivanov.decompose.router.stack.childStack
+import com.arkivanov.decompose.router.stack.pop
 import com.arkivanov.decompose.router.stack.replaceAll
 import com.arkivanov.decompose.value.Value
 import com.arkivanov.essenty.statekeeper.SerializableContainer
@@ -14,6 +16,7 @@ import com.yet1other.bit.feature.root.RootComponent
 import com.yet1other.bit.feature.root.launch.LaunchComponent.Child
 import com.yet1other.bit.feature.root.launch.LaunchComponent.Start
 import com.yet1other.bit.feature.root.link.AppLink
+import com.yet1other.bit.feature.wipe.WipeComponent
 import kotlinx.serialization.Serializable
 
 internal class DefaultLaunchComponent(
@@ -24,9 +27,12 @@ internal class DefaultLaunchComponent(
 
     private val navigation = StackNavigation<Config>()
 
-    /** The app over the current graph; replaced by [showApp]. Null while the launch has no graph. */
-    private var app: Start.Ready? = start as? Start.Ready
-    private val wipeFactory = (start as? Start.WipeUnfinished)?.wipe
+    /** Replaced by [show]. */
+    private var shown: Start = start
+    private var generations = 0
+
+    /** The app over the current graph. Null while the launch has no graph. */
+    private val app: Start.Ready? get() = shown as? Start.Ready
 
     /**
      * The state of the whole tree, one entry of the platform's state. What was saved is always taken out of the
@@ -37,8 +43,11 @@ internal class DefaultLaunchComponent(
         ?.takeIf { app?.restoresState == true }
     private val treeState = StateKeeperDispatcher(savedState = savedTree)
 
-    /** For the first root of a new tree only. Saved navigation would hide it, so a restored tree is told afterwards. */
-    private var firstRootLink: AppLink? = startLink.takeIf { app != null && savedTree == null }
+    /**
+     * For the first root of a new tree only: the newest link until there is one, also while the database is closed. Saved navigation would hide it,
+     * so a restored tree is told afterwards.
+     */
+    private var firstRootLink: AppLink? = startLink.takeIf { savedTree == null }
 
     init {
         // Saved only over a graph with no wipe running, so a restored configuration is always [Config.Main].
@@ -55,11 +64,7 @@ internal class DefaultLaunchComponent(
     ).childStack(
         source = navigation,
         serializer = Config.serializer(),
-        initialConfiguration = when (start) {
-            is Start.Ready -> Config.Main(generation = 0)
-            is Start.WipeUnfinished -> Config.WipeUnfinished
-            Start.DatabaseNewer -> Config.DatabaseNewer
-        },
+        initialConfiguration = configuration(start, generation = 0),
         childFactory = ::child,
     )
 
@@ -68,33 +73,72 @@ internal class DefaultLaunchComponent(
     }
 
     override fun openWipe() {
-        root()?.openWipe()
+        root()?.openWipe() ?: openErase()
     }
 
     override fun openLink(link: AppLink) {
-        root()?.openLink(link)
+        val root = root()
+        if (root != null) root.openLink(link) else firstRootLink = link
     }
 
     private fun root(): RootComponent? = (stack.value.active.instance as? Child.Main)?.root
 
-    override fun showApp(app: Start.Ready) {
-        this.app = app
-        firstRootLink = null
-        // A new configuration, so the old root is destroyed and the new one starts with no saved state.
-        val generation = (stack.value.active.configuration as? Config.Main)?.generation?.plus(1) ?: 0
-        navigation.replaceAll(Config.Main(generation))
+    private fun openErase() {
+        if (shown is Start.DatabaseClosed) navigation.bringToFront(Config.Erase)
     }
+
+    override fun show(start: Start) {
+        val before = shown
+        if (start === before) return
+        shown = start
+        // The screen that says it is there already, maybe with C11 over it.
+        if (before is Start.DatabaseClosed && start is Start.DatabaseClosed && before.why == start.why) return
+        // What a link names went with a wipe, and a root that was there has had its own.
+        if (before !is Start.DatabaseClosed || (start as? Start.Ready)?.restoresState == false) firstRootLink = null
+        val next = configuration(start, ++generations)
+        val erasing = stack.value.active.instance is Child.Erase
+        // A new configuration, so the old child is destroyed and the new one starts with no saved state.
+        if (erasing && start is Start.DatabaseClosed) navigation.replaceAll(next, Config.Erase) else navigation.replaceAll(next)
+        // Somebody is about to erase, and a try that ran opened the app under C11: it stays in front. After a wipe there is nothing left to erase.
+        if (erasing && start is Start.Ready && start.restoresState) root()?.openWipe()
+    }
+
+    private fun configuration(start: Start, generation: Int): Config = when (start) {
+        is Start.Ready -> Config.Main(generation)
+        is Start.WipeUnfinished -> Config.WipeUnfinished
+        Start.DatabaseNewer -> Config.DatabaseNewer
+        is Start.DatabaseClosed -> Config.DatabaseClosed(generation)
+    }
+
+    private fun closed(): Start.DatabaseClosed = shown as Start.DatabaseClosed
 
     private fun child(config: Config, context: ComponentContext): Child = when (config) {
         is Config.Main -> Child.Main(checkNotNull(app) { "No app graph" }.root(context, firstRootLink))
-        // Its outputs need nothing here: it cannot be left, and a finished wipe restarts (Android) or calls showApp.
-        Config.WipeUnfinished -> Child.WipeUnfinished(checkNotNull(wipeFactory) { "No wipe service" }(context) {})
+        // Its outputs need nothing here: it cannot be left, and a finished wipe restarts (Android) or calls [show].
+        Config.WipeUnfinished -> Child.WipeUnfinished((shown as Start.WipeUnfinished).wipe(context) {})
         Config.DatabaseNewer -> Child.DatabaseNewer
+        is Config.DatabaseClosed -> Child.DatabaseClosed(
+            DefaultDatabaseClosedComponent(
+                componentContext = context,
+                why = closed().why,
+                tryAgain = { show(closed().tryAgain()) },
+                onErase = ::openErase,
+            ),
+        )
+        Config.Erase -> Child.Erase(
+            closed().erase(context) { output ->
+                when (output) {
+                    WipeComponent.Output.Close -> navigation.pop()
+                    // As above.
+                    WipeComponent.Output.Wiped -> Unit
+                }
+            },
+        )
     }
 
     @Serializable
     private sealed interface Config {
-        /** [generation] grows with each [showApp], so every root after a wipe is a new child. */
+        /** [generation] grows with each [show], so every root after a wipe is a new child. */
         @Serializable
         data class Main(val generation: Int) : Config
 
@@ -103,6 +147,13 @@ internal class DefaultLaunchComponent(
 
         @Serializable
         data object DatabaseNewer : Config
+
+        /** [generation]: as in [Main], since a later try can find another reason. */
+        @Serializable
+        data class DatabaseClosed(val generation: Int) : Config
+
+        @Serializable
+        data object Erase : Config
     }
 
     private companion object {

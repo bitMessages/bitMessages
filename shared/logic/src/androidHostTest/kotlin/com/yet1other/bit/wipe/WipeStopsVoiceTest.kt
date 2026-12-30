@@ -2,20 +2,24 @@ package com.yet1other.bit.wipe
 
 import com.yet1other.bit.common.state.MonotonicClock
 import com.yet1other.bit.common.state.SystemClocks
+import com.yet1other.bit.database.driver.DatabaseFile
+import com.yet1other.bit.database.driver.DatabaseHeader
+import com.yet1other.bit.database.driver.DatabaseKey
+import com.yet1other.bit.database.driver.StoredVersion
 import com.yet1other.bit.database.saved.SavedToKeep
 import com.yet1other.bit.di.MemoryFileDisk
 import com.yet1other.bit.domain.audio.AudioShutdown
 import com.yet1other.bit.domain.wipe.WipeState
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
 import java.io.File
@@ -102,7 +106,7 @@ class WipeStopsVoiceTest {
         assertTrue(wipe().resumeIfMarked())
 
         assertFalse(marker.exists(), "the wipe finished")
-        assertEquals(listOf("databaseExists", "shutDown", "stopService", "deleteDatabase", "deleteFiles"), log)
+        assertEquals(listOf("shutDown", "stopService", "databaseExists", "deleteDatabase", "deleteFiles"), log)
         assertEquals(emptyList(), drafts.listFiles().orEmpty().toList())
     }
 
@@ -110,13 +114,13 @@ class WipeStopsVoiceTest {
     fun a_wipe_with_no_graph_and_nothing_playing_stops_nothing() = runTest {
         assertTrue(wipe().resumeIfMarked())
 
-        assertEquals(listOf("databaseExists", "stopService", "deleteDatabase", "deleteFiles"), log)
+        assertEquals(listOf("stopService", "databaseExists", "deleteDatabase", "deleteFiles"), log)
     }
 
     private fun assertStoppedFirstAndNothingLeft() {
-        // After the radio fence and the database seal (both in step 1, before the database is checked again, see
+        // After the radio fence and the database seal (both first in step 1, see
         // AppWipeSteps), before the database and the files are deleted.
-        assertEquals(listOf("databaseExists", "shutDown", "stopService", "deleteDatabase", "deleteFiles"), log.filter { it != "after" })
+        assertEquals(listOf("shutDown", "stopService", "databaseExists", "deleteDatabase", "deleteFiles"), log.filter { it != "after" })
         assertEquals(emptyList(), drafts.listFiles().orEmpty().toList(), "no voice file is left")
     }
 
@@ -126,16 +130,23 @@ class WipeStopsVoiceTest {
 
     private fun steps() = AppWipeSteps(
         MapSecretStore(),
+        ProcessKeys(KeyOnDisk()),
+        StoreCalls(),
         RadioSwitch({ QuietRadio }, scope),
         databases,
         SavedKeep(MapSecretStore(), scope, wipePending = marker::exists),
+        marker,
         object : PlatformWipe {
             override fun stopService() { log += "stopService" }
+            override val databaseFile = object : DatabaseFile {
+                override fun header() = DatabaseHeader.MISSING
+                override fun version(key: DatabaseKey) = StoredVersion.Refused
+            }
             override fun databaseExists(): Boolean {
                 log += "databaseExists"
                 return false
             }
-            override suspend fun savedToKeep(): List<SavedToKeep>? = null
+            override suspend fun savedToKeep(key: DatabaseKey): List<SavedToKeep>? = null
             override fun deleteDatabase() { log += "deleteDatabase" }
             override fun deleteFiles() {
                 log += "deleteFiles"

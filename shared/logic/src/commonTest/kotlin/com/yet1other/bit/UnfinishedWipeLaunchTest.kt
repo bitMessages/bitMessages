@@ -1,9 +1,9 @@
 package com.yet1other.bit
 
-import com.yet1other.bit.common.state.MonotonicClock
 import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.resume
+import com.yet1other.bit.common.state.MonotonicClock
 import com.yet1other.bit.database.driver.DatabaseOpening
 import com.yet1other.bit.domain.wipe.WipeState
 import com.yet1other.bit.domain.wipe.WipeStep
@@ -11,6 +11,7 @@ import com.yet1other.bit.feature.wipe.WipeComponent
 import com.yet1other.bit.wipe.DatabaseSwitch
 import com.yet1other.bit.wipe.DefaultWipeService
 import com.yet1other.bit.wipe.RadioSwitch
+import com.yet1other.bit.wipe.StoreCalls
 import com.yet1other.bit.wipe.WipeMarker
 import com.yet1other.bit.wipe.WipeSteps
 import kotlinx.coroutines.Dispatchers
@@ -40,7 +41,8 @@ class UnfinishedWipeLaunchTest {
     private val marker = object : WipeMarker {
         var present = true
         override fun exists() = present
-        override fun write() {
+        override fun earlierLeft() = false
+        override fun write(earlierLeft: Boolean) {
             present = true
         }
         override fun delete() {
@@ -71,13 +73,15 @@ class UnfinishedWipeLaunchTest {
     private fun TestScope.service() = DefaultWipeService(marker, steps, backgroundScope, MonotonicClock { testScheduler.currentTime }) { finished++ }
 
     private fun launchWithoutGraph(service: DefaultWipeService): AppStart.WipeUnfinished = assertIs(
-        launchApp(
+        AppLauncher(
             service,
             radios,
             databases,
+            StoreCalls(),
             open = { fail("the database must not be looked at") },
+            databaseExists = { fail("nothing is closed") },
             createGraph = { fail("no graph after a wipe that failed") },
-        ),
+        ).start.value,
     )
 
     @Test
@@ -118,13 +122,15 @@ class UnfinishedWipeLaunchTest {
         filesFail = false
         val fenced = radios.current()
         var checked = 0
-        val start = launchApp(
+        val start = AppLauncher(
             service(),
             radios,
             databases,
+            StoreCalls(),
             open = { checked++; DatabaseOpening.Newer(stored = 8, supported = 7) },
+            databaseExists = { fail("nothing is closed") },
             createGraph = { fail("the check said no") },
-        )
+        ).start.value
 
         assertEquals(AppStart.DatabaseNewer, start)
         assertEquals(1, checked, "the normal start follows")

@@ -1,17 +1,18 @@
 package com.yet1other.bit
 
-import com.yet1other.bit.domain.chat.ChatMessage
-import com.yet1other.bit.domain.chat.HistoryPlace
 import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
+import com.arkivanov.essenty.lifecycle.destroy
 import com.arkivanov.essenty.lifecycle.resume
 import com.arkivanov.essenty.lifecycle.stop
 import com.arkivanov.mvikotlin.core.utils.isAssertOnMainThreadEnabled
 import com.yet1other.bit.di.AppGraph
 import com.yet1other.bit.di.TestAppGraph
 import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.ChatSummary
 import com.yet1other.bit.domain.chat.DeliveryStatus
+import com.yet1other.bit.domain.chat.HistoryPlace
 import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.identity.IdentityState
 import com.yet1other.bit.feature.chat.ChatComponent
@@ -34,7 +35,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.newSingleThreadContext
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
@@ -75,8 +75,11 @@ class ChatOutOfSightTest {
 
     @AfterTest
     fun tearDown() {
+        // The mesh of a graph goes on after the test: no screen may still listen to it once there is no main thread.
+        runBlocking { onMain { lifecycle.destroy() } }
         airScope.cancel()
-        Dispatchers.resetMain()
+        // Not reset: what the screens cancelled ends on it a moment later, and would fail a later test without it.
+        Dispatchers.setMain(Dispatchers.Unconfined)
         isAssertOnMainThreadEnabled = true
         main.close()
         airThread.close()

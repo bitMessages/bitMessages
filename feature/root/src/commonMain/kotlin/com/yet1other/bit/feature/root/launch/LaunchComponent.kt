@@ -13,8 +13,8 @@ import kotlinx.coroutines.flow.StateFlow
 /**
  * The top of the component tree (architecture §7.5). The launch decides its [Start] once, before anything touches the
  * database; the stack then holds one screen: the app ([Child.Main]), C11 alone when an unfinished wipe failed again
- * at launch ([Child.WipeUnfinished]), or the screen that says the database was saved by a newer build
- * ([Child.DatabaseNewer]). The [RootComponent] comes from the app graph and is made only for [Child.Main], so without
+ * at launch ([Child.WipeUnfinished]), the screen that says the database was saved by a newer build
+ * ([Child.DatabaseNewer]), or the one that says it cannot be opened ([Child.DatabaseClosed]). The [RootComponent] comes from the app graph and is made only for [Child.Main], so without
  * [Start.Ready] nothing in the tree can reach the graph, the database or the radio.
  *
  * Saved state never outlives its identity: the tree is saved only over a graph with no wipe running, and restored only
@@ -25,18 +25,18 @@ import kotlinx.coroutines.flow.StateFlow
 interface LaunchComponent : BackHandlerOwner {
     val stack: Value<ChildStack<*, Child>>
 
-    /** The Android app shortcut and the iOS quick action: C11 over the app. The other screens have none to open. */
+    /** The Android app shortcut and the iOS quick action: C11 over the app, or over a database that is closed for whatever reason. The other screens have none to open. */
     fun openWipe()
 
-    /** A tap on a notification in a running app (ADR-057): it opens what [link] names. The other screens ignore it. */
+    /** A tap on a notification in a running app (ADR-057): it opens what [link] names. While the database is closed the newest one waits for the app. */
     fun openLink(link: AppLink)
 
     /**
-     * Apple platforms, after a wipe that finished: there is no process restart, so a new root over the new
-     * graph takes the place of whatever was shown, on C1 with nothing of the old root kept. From here on the new
-     * root's state is the one that is saved.
+     * The launch has another answer than the one it started with; the same one again changes nothing. A new root takes the place of whatever was
+     * shown, with nothing of an old root kept, and from here on its state is the one that is saved. This happens when a later try opened the
+     * database, and on Apple platforms after a wipe that finished, since there is no process restart: the new root is on C1.
      */
-    fun showApp(app: Start.Ready)
+    fun show(start: Start)
 
     sealed class Child {
         class Main(val root: RootComponent) : Child()
@@ -45,6 +45,11 @@ interface LaunchComponent : BackHandlerOwner {
         class WipeUnfinished(val wipe: WipeComponent) : Child()
 
         data object DatabaseNewer : Child()
+
+        class DatabaseClosed(val component: DatabaseClosedComponent) : Child()
+
+        /** "Erase and start over" or the shortcut, over [DatabaseClosed]: C11 with its hold. Close goes back; once a step has failed there is no way back. */
+        class Erase(val wipe: WipeComponent) : Child()
     }
 
     /** What the launch found, decided before anything touches the database. */
@@ -63,12 +68,22 @@ interface LaunchComponent : BackHandlerOwner {
         class WipeUnfinished(val wipe: WipeComponent.Factory) : Start
 
         data object DatabaseNewer : Start
+
+        /**
+         * No graph: the database cannot be opened. [erase] is C11 over the wipe service; the screen itself offers it only where the data is lost. [tryAgain] opens once more, on
+         * the main thread, and gives the answer to [show]; it gives this one again when nothing changed.
+         */
+        class DatabaseClosed(
+            val why: DatabaseClosedComponent.Why,
+            val erase: WipeComponent.Factory,
+            val tryAgain: suspend () -> Start,
+        ) : Start
     }
 }
 
 /**
  * Made by the platform before any app graph exists, so not through Metro. Main thread. [startLink] is what the app was
- * started with (ADR-057): the first root gets it through its factory. A launch without a graph ignores it.
+ * started with (ADR-057): the first root gets it through its factory, also when the database opens only at a later try. A wipe ends it.
  */
 fun launchComponent(
     componentContext: ComponentContext,

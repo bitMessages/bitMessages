@@ -34,6 +34,7 @@ own repository or published artifact, never typed from memory:
 - **MVIKotlin**: arkivanov/MVIKotlin 4.4.0: LICENSE
 - **Metro**: ZacSweers/metro 1.6.1: LICENSE.txt
 - **SQLDelight**: sqldelight/sqldelight 2.4.1: LICENSE.txt
+- **SQLCipher**: sqlcipher/sqlcipher v4.22.0: LICENSE.md, the copy beside its source in core/database/src/nativeInterop/sqlcipher. Android gets it as net.zetetic:sqlcipher-android, iOS from that source. The POM gives the license no name, so its key is a hash of the link.
 - **SQLiter**: touchlab/SQLiter 1.3.3: sqliter-driver/LICENSE.txt
 - **Stately**: touchlab/Stately 2.1.0: LICENSE.txt
 - **Okio**: square/okio 3.9.1: LICENSE.txt (Compottie lifts the resolved version to 3.18.2, same Apache-2.0 text)

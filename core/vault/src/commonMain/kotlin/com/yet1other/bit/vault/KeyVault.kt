@@ -42,7 +42,7 @@ sealed interface KeyVaultResult<out T> {
 }
 
 /**
- * The one KSafe store the vault uses (`fileName = "secrets"`). Values are strings. [get] is null only when there is no such
+ * A KSafe store. Values are strings. [get] is null only when there is no such
  * entry or it is empty. An entry that cannot be read throws: [SecretsLockedException] when an unlock or a later try may
  * help, [SecretDamagedException] when none will, anything else when it is a fault of the store.
  */
