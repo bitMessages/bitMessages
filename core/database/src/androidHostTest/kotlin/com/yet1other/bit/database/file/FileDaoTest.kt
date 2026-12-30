@@ -265,6 +265,32 @@ class FileDaoTest {
         assertNotNull(files.accept(chat, theirs, at("s4"), room = true, source()), "a new offer")
     }
 
+    /** Who asked for it and did not stop it gets the next offer without a tap, however the one before ended. */
+    @Test
+    fun aLaterOfferKnowsWhetherTheFileWasOnItsWay() = test {
+        suspend fun ask() = assertNotNull(files.accept(chat, theirs, at("s${next++}"), room = true, source()))
+        val ends = listOf<Triple<String, Boolean, suspend () -> Unit>>(
+            Triple("still on its way", true) { ask() },
+            Triple("its time was over", true) { ask(); files.end(nowMs = 50_000) },
+            Triple("the sender stopped it", true) { ask(); says(FileSays.CANCEL, about = theirs, version = 90, offer = version) },
+            Triple("over at the sender", true) { ask(); says(FileSays.OVER, about = theirs, version = 90, offer = version) },
+            Triple("never asked for since", true) { files.end(nowMs = 50_000) },
+            Triple("the user stopped it", false) { ask(); assertNotNull(files.cancel(chat, theirs, source())) },
+            Triple("stopped, and then over", false) { ask(); files.cancel(chat, theirs, source()); files.end(nowMs = 50_000) },
+            Triple("declined", false) { assertNotNull(files.cancel(chat, theirs, source())) },
+            Triple("blocked", false) { ask(); daos.blocks.block(peer, 1); daos.blocks.unblock(peer) },
+            Triple("asked for once more after a stop", true) { files.cancel(chat, theirs, source()); ask() },
+        )
+        offered(file(version = version)).let { assertEquals(false, assertIs<PeerOffer.Again>(it).wasComing, "never asked for") }
+        for ((why, coming, end) in ends) {
+            end()
+            version++
+            assertEquals(coming, assertIs<PeerOffer.Again>(offered(file(version = version))).wasComing, why)
+        }
+    }
+
+    private var version = 6L
+
     /** The screen offers what the row says, so a clock set ahead must not make the button do nothing. */
     @Test
     fun askingGoesByTheRowAndNotByTheClock() = test {

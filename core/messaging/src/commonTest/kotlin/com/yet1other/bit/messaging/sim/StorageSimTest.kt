@@ -183,7 +183,13 @@ class StorageSimTest {
 
     /** Whoever stopped a file does not get it because its sender offers it once more; one that was on its way goes on. */
     @Test
-    fun aLaterOfferComesByItselfOnlyWhenTheFileWasComing() = runTest(timeout = 10.minutes) {
+    fun aLaterOfferComesByItselfOnlyWhenTheFileWasComing() = offeredOnceMore(overHereToo = false)
+
+    /** Also when the offer has ended at both. */
+    @Test
+    fun aLaterOfferComesByItselfAlsoWhenTheFirstOneIsOverHere() = offeredOnceMore(overHereToo = true)
+
+    private fun offeredOnceMore(overHereToo: Boolean) = runTest(timeout = 10.minutes) {
         val p = linked(198)
         p.b.choose(FileDownloads.Known)
         p.b.send(p.chatB, "hi")
@@ -199,6 +205,10 @@ class StorageSimTest {
         p.air.setInRange("A", "B", false)
         later(p, 60 * 60_000)
         assertEquals(listOf("EXPIRED", "EXPIRED", "CANCELLED", "WANTED"), listOf(p.a.state(stopped), p.a.state(coming), p.b.state(stopped), p.b.state(coming)))
+        if (overHereToo) {
+            later(p, VoiceParts.PERIOD_MS)
+            assertEquals(listOf("EXPIRED", "EXPIRED"), listOf(p.b.state(stopped), p.b.state(coming)))
+        }
         for (id in listOf(stopped, coming)) assertTrue(p.a.sendAgain(p.chatA, id))
         p.air.setInRange("A", "B", true)
 

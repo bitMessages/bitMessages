@@ -161,7 +161,7 @@ internal class FileOffers(
             is PeerOffer.Inserted -> true.also { askByItself(message, offer.size) }
             is PeerOffer.Again -> {
                 follow(result.change)
-                // One that the user had stopped, or never asked for, waits for the user.
+                // One that the user had stopped, or never asked for, waits for the user. One that was on its way comes again, also when its offer ended here first.
                 if (result.wasComing) askByItself(message, offer.size)
                 false
             }

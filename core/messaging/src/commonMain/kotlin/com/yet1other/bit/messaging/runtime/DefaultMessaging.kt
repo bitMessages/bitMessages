@@ -1094,7 +1094,7 @@ class DefaultMessaging(
 
     override suspend fun markReadUpTo(chatId: Long, upTo: MessageId) {
         // Stored even before the runtime runs: an owed mark goes at the peer's next session.
-        tellRead { messages.markReadUpTo(chatId, upTo.toBytes(), tellPeer = true) }
+        tellRead { messages.markReadUpTo(chatId, upTo.toBytes(), tellPeer = true, nowMs = wall.nowEpochMs()) }
     }
 
     /**

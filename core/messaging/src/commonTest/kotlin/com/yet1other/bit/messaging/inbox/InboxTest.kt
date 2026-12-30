@@ -649,7 +649,7 @@ class InboxTest {
         val chat = f.daos.chats.ensurePrivateChat(peer.toBytes(), 0)
 
         for (id in scrolled) {
-            assertNotNull(f.daos.messages.markReadUpTo(chat, id.toBytes(), tellPeer = true))
+            assertNotNull(f.daos.messages.markReadUpTo(chat, id.toBytes(), tellPeer = true, nowMs = 1))
             f.inbox.readMarked(peer)
             advanceTimeBy(100)
         }
@@ -665,7 +665,7 @@ class InboxTest {
         val inner = InnerPayload.encode(InnerPayload.PrivateMessage(next, senderSeq = 30, sentAtMs = 1_800_000_000_900L, text = "next"))
         f.session.inbound.emit(InboundPayload(peer, hops = 0, ingress = LinkId(1), inner = inner))
         advanceTimeBy(300)
-        f.daos.messages.markReadUpTo(chat, next.toBytes(), tellPeer = true)
+        f.daos.messages.markReadUpTo(chat, next.toBytes(), tellPeer = true, nowMs = 1)
         f.inbox.readMarked(peer)
         advanceTimeBy(500)
         runCurrent()

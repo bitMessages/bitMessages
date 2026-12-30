@@ -150,7 +150,7 @@ class LiveChatTest {
             val self = (vault.createIdentity() as KeyVaultResult.Present).value.peerId
             val saved = DefaultSavedMessagesRepository(daos.saved, daos.settings, wall, random, NoFiles)
             val chats = DefaultChatRepository(daos.chats, daos.messages, NoMessaging(), FakeSettingsRepository(), saved, area, NoGroups, vault, dispatchers, wall)
-            val history = DefaultChatHistoryRepository(daos.history, daos.messages, NoMessaging(), FakeSettingsRepository(), saved, area, NoGroups, space(), dispatchers)
+            val history = DefaultChatHistoryRepository(daos.history, daos.messages, NoMessaging(), FakeSettingsRepository(), saved, area, NoGroups, space(), dispatchers, WallClock { 1 })
             area.start()
             runCurrent()
             val fixture = Fixture(this, source, daos, area, chats, history, area.chat(), driver, self, keysReadable, saved.chat())

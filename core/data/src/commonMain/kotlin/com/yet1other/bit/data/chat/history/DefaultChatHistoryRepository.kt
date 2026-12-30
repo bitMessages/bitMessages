@@ -1,6 +1,7 @@
 package com.yet1other.bit.data.chat.history
 
 import com.yet1other.bit.common.AppDispatchers
+import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.data.chat.toMessageId
 import com.yet1other.bit.data.group.GroupChat
 import com.yet1other.bit.data.live.LiveChat
@@ -44,6 +45,7 @@ internal class DefaultChatHistoryRepository(
     private val groups: GroupChat,
     private val space: FreeSpace,
     private val dispatchers: AppDispatchers,
+    private val wall: WallClock,
 ) : ChatHistoryRepository {
 
     private suspend fun rowsOf(chat: ChatId): HistoryRows = when {
@@ -82,7 +84,7 @@ internal class DefaultChatHistoryRepository(
         if (groups.isGroup(chat)) return@stored groups.markRead(chat, upTo)
         val id = upTo.toMessageId() ?: return@stored
         if (settings.readReceipts.now()) messaging.markReadUpTo(chat.value, id) else {
-            messages.markReadUpTo(chat.value, id.toBytes(), tellPeer = false)
+            messages.markReadUpTo(chat.value, id.toBytes(), tellPeer = false, nowMs = wall.nowEpochMs())
             Unit
         }
     }

@@ -3,7 +3,8 @@
 -- state: RECEIVING (parts missing), COMPLETE (every part in, sizes and SHA-256 match), BROKEN (they did not, or parts
 -- were still missing 72 h after the message came, or a photo is no clean JPEG: parts gone, until the sender sends it again).
 -- REMOVED (Storage.sq): it was whole, the user let the content go from this phone, and it never comes back. The list is not in a CHECK, which ALTER TABLE cannot change.
--- whole_at: when the last part of a peer's content was here, by this phone's clock. Null for an own one and for one that is not COMPLETE.
+-- kept_since: from when the keep period counts (ADR-063 §4), by this phone's clock: the later of when the last part of a peer's content was here and when the user
+-- read the message. Null for an own one and for one that is not COMPLETE.
 -- codec, duration_ms and waveform are set for audio only, all three or none. A photo has a row in media_photo; a picture without one is
 -- content this build does not show.
 CREATE TABLE media_message (
@@ -16,7 +17,7 @@ CREATE TABLE media_message (
     duration_ms INTEGER,
     waveform BLOB,
     state TEXT NOT NULL,
-    whole_at INTEGER,
+    kept_since INTEGER,
     CHECK (parts BETWEEN 1 AND 16),
     CHECK (size BETWEEN parts AND parts * 8192),
     CHECK (length(sha256) = 32),
@@ -126,10 +127,10 @@ SELECT mm.message_id, m.sender FROM media_message mm JOIN private_message m ON m
 WHERE mm.state = 'RECEIVING' AND m.sender IS NOT NULL AND m.received_at <= :upTo;
 
 setState:
-UPDATE media_message SET state = :state, whole_at = NULL WHERE message_id = :message_id;
+UPDATE media_message SET state = :state, kept_since = NULL WHERE message_id = :message_id;
 
 setWhole:
-UPDATE media_message SET state = 'COMPLETE', whole_at = :at WHERE message_id = :message_id;
+UPDATE media_message SET state = 'COMPLETE', kept_since = :at WHERE message_id = :message_id;
 
 -- Before deleteParts: what is still owed for the parts of a peer's note would tell the sender that they are here.
 deletePartAcks:

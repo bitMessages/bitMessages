@@ -85,6 +85,7 @@ class StorageDaoTest {
     private suspend fun theirs(photo: Boolean, parts: Int = 2, cameAt: Long = 12, id: ByteArray = id(), partIds: List<ByteArray> = listOf(id(), id())): ByteArray {
         message(id, photo)
         for (i in 0 until parts) part(id, i, cameAt, partIds[i])
+        seen(id)
         return id
     }
 
@@ -116,7 +117,14 @@ class StorageDaoTest {
         val name = "their-${next++}"
         if (wanted) assertNotNull(files.accept(chat, id, StoredAt(name, ByteArray(32)), room = true, source(at)))
         if (came) assertNotNull(files.came(id, 5, name, matches = true, source(at)))
+        seen(id)
         return id
+    }
+
+    /** Read long ago, so that only the coming counts. */
+    private fun seen(id: ByteArray, yes: Boolean = true) {
+        val unread = if (yes) 0 else 1
+        driver.execute(null, "UPDATE private_message SET unread = $unread WHERE hex(message_id) = '${id.toHexString().uppercase()}'", 0)
     }
 
     private suspend fun says(says: FileSays, about: ByteArray, version: Long = 9) = files.apply(PeerFileEvent(id(), about, peer, 5, version, says), source(20))
@@ -347,6 +355,101 @@ class StorageDaoTest {
 
         assertEquals(listOf("COMPLETE", "REMOVED", "REMOVED", "COMPLETE"), listOf(late, early, ownOld.id, ownNew.id).map { messages.media(it)?.state })
         assertEquals(listOf("COMPLETE", "REMOVED"), listOf(lateFile, earlyFile).map { files.file(it)?.state })
+    }
+
+    /** What the user never saw stays, however old it is, and then the time counts from the reading. A clear is asked for, so it takes it. */
+    @Test
+    fun aPeriodLeavesWhatIsNotReadAndCountsFromTheReading() = test {
+        val photo = theirs(photo = true, cameAt = 100).also { seen(it, yes = false) }
+        val voice = theirs(photo = false, cameAt = 100).also { seen(it, yes = false) }
+        val file = theirFile(at = 100).also { seen(it, yes = false) }
+        val all = listOf(ContentKind.PHOTO, ContentKind.VOICE, ContentKind.FILE).map { amount(it) }
+        assertEquals(listOf(9_000L to 9_000L, 9_000L to 9_000L, SIZE to SIZE), all, "a clear may take it")
+        assertEquals(0, keepPeriod())
+
+        for (id in listOf(photo, voice, file)) messages.markReadUpTo(chat, id, tellPeer = false, nowMs = 500)
+
+        assertEquals(0, keepPeriod(before = 500))
+        assertEquals(18_000 + SIZE, keepPeriod(before = 501))
+        theirs(photo = true).also { seen(it, yes = false) }
+        assertEquals(9_000, clear(ContentKind.PHOTO))
+    }
+
+    /** The later of the two: whole after the reading, and a reading under a clock that went back. */
+    @Test
+    fun theReadingNeverMakesItOlder() = test {
+        val id = id()
+        message(id, photo = true)
+        part(id, 0, at = 100)
+        messages.markReadUpTo(chat, id, tellPeer = false, nowMs = 200)
+        assertEquals("RECEIVING", messages.media(id)?.state)
+        part(id, 1, at = 300)
+        assertEquals(0, keepPeriod(before = 300), "whole at 300")
+        val back = theirs(photo = false, cameAt = 300).also { seen(it, yes = false) }
+        messages.markReadUpTo(chat, back, tellPeer = false, nowMs = 50)
+        assertEquals(0, keepPeriod(before = 300))
+        assertEquals(18_000, keepPeriod(before = 301))
+    }
+
+    /** Only up to the place on the screen; what was read before is not read once more. */
+    @Test
+    fun onlyWhatIsReadNowCountsFromNow() = test {
+        val read = theirs(photo = true, cameAt = 100)
+        val (now, later) = List(2) { theirs(photo = true, cameAt = 100).also { seen(it, yes = false) } }
+        messages.markReadUpTo(chat, now, tellPeer = false, nowMs = 500)
+        assertEquals(9_000, keepPeriod(before = 101))
+        assertEquals(listOf("REMOVED", "COMPLETE", "COMPLETE"), listOf(read, now, later).map { messages.media(it)?.state })
+        assertEquals(9_000, keepPeriod(), "the last one is not read")
+        assertEquals("COMPLETE", messages.media(later)?.state)
+    }
+
+    /** Whole or sent after now, by a clock that was ahead for a while. */
+    @Test
+    fun whatIsFromTheFutureStays() = test {
+        theirs(photo = true, cameAt = 900)
+        theirFile(at = 900)
+        own(photo = false, sentAt = 900).delivered()
+        assertEquals(0, keepPeriod(before = 500))
+        assertEquals(listOf(9_000L to 9_000L, 9_000L to 9_000L, SIZE to SIZE), PRIVATE.map { amount(it) })
+    }
+
+    /** The peer may have read the message while the ack of a part is not here: the part is still to be sent. */
+    @Test
+    fun anOpenEntryOfAPartIsEnoughToStay() = test {
+        for (photo in listOf(true, false)) {
+            val own = own(photo)
+            messages.markDelivered(own.id, 20)
+            messages.markDelivered(own.parts[0], 20)
+            for (status in listOf("DELIVERED", "READ")) {
+                driver.execute(null, "UPDATE private_message SET status = '$status'", 0)
+                stays(kindOf(photo), "$status with a part to go")
+            }
+            messages.markDelivered(own.parts[1], 20)
+            assertEquals(9_000, clear(kindOf(photo)))
+        }
+    }
+
+    /** A block ends what waits; after an unblock Send again needs it. */
+    @Test
+    fun whatABlockEndedStays() = test {
+        val photo = own(photo = true)
+        val voice = own(photo = false)
+        val file = ownFile()
+        val asked = ownFile().also { messages.markDelivered(it.offer, 20); assertNotNull(says(FileSays.ACCEPT, it.id, 1)) }
+        daos.blocks.block(peer, nowMs = 30)
+        val waited = amount(ContentKind.FILE)
+        assertEquals(2 * SIZE to SIZE, waited, "the one whose offer had come is over")
+        assertEquals(SIZE, clear(*KINDS))
+        assertEquals("REMOVED", files.file(asked.id)?.state)
+        for (kind in PRIVATE) stays(kind, "blocked")
+
+        daos.blocks.unblock(peer)
+        for (kind in PRIVATE) stays(kind, "unblocked")
+        assertIs<SentAgain.Waits>(again(photo.id))
+        assertIs<SentAgain.Waits>(again(voice.id))
+        val change = files.offerAgain(chat, file.id, { MessageStatus.SENDING }) { com.yet1other.bit.database.file.NewOffer(file(version = 6), ByteArray(1)) }
+        assertNotNull(assertNotNull(change).file.stored_name)
+        for (kind in PRIVATE) stays(kind, "sent again")
     }
 
     /** The period is read in the transaction that removes. */

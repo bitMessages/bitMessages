@@ -152,7 +152,7 @@ class NotStoredTest {
             daos.live, Air, LiveRetention(daos.live, daos.settings), PeerRetention(daos.peers, messaging, daos.settings), wall, random, dispatchers,
         )
         val chats = DefaultChatRepository(daos.chats, daos.messages, messaging, settings, saved, live, NoGroups, vault, dispatchers, wall)
-        val history = DefaultChatHistoryRepository(daos.history, daos.messages, messaging, settings, saved, live, NoGroups, space(), dispatchers)
+        val history = DefaultChatHistoryRepository(daos.history, daos.messages, messaging, settings, saved, live, NoGroups, space(), dispatchers, WallClock { 1 })
         val drafts = DefaultChatDraftRepository(daos.drafts, dispatchers)
         val outbox = DefaultOutboxRepository(daos.messages, messaging, messaging, dispatchers)
         val peers = DefaultPeerRepository(daos.peers, daos.blocks, dispatchers)

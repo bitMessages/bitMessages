@@ -88,9 +88,10 @@ internal class DefaultBlockDao(
             next_chunk = 0,
             stored_name = file.stored_name.takeIf { own },
             stored_key = file.stored_key.takeIf { own },
-            whole_at = null,
+            kept_since = null,
             message_id = messageId,
         )
+        files.setWanted(wanted = 0, message_id = messageId)
     }
 
     override suspend fun unblock(peerId: ByteArray) = withContext(dispatchers.io) {

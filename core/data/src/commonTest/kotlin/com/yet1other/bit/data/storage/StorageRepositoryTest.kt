@@ -95,7 +95,7 @@ class StorageRepositoryTest {
     )
     private val saved = DefaultSavedMessagesRepository(daos.saved, daos.settings, wall, RandomBytes { ByteArray(it) { 1 } }, NoFiles)
     private val history = DefaultChatHistoryRepository(
-        daos.history, daos.messages, NoMessaging(), FakeSettingsRepository(), saved, NoLiveChat, NoGroups, space(), dispatchers,
+        daos.history, daos.messages, NoMessaging(), FakeSettingsRepository(), saved, NoLiveChat, NoGroups, space(), dispatchers, wall,
     )
 
     private val peer = ByteArray(8) { 7 }
@@ -127,7 +127,10 @@ class StorageRepositoryTest {
         val id = id()
         daos.messages.insertIncomingMedia(NewIncoming(id, chat, peer, 1, at, at, "", 1), media(photo)) { at }
         daos.messages.applyPeerPart(PeerPart(id(), id, peer, 0, ByteArray(10), at), { ByteArray(32) }, { _, _, _ -> true }, staleUpToMs = -1)
+        read(id, at)
     }
+
+    private suspend fun read(id: ByteArray, at: Long) = daos.messages.markReadUpTo(chat, id, tellPeer = false, nowMs = at)
 
     private fun source(at: Long) = FileEventSource(at, at + 1_000, { id() }) { _, _, _, _ -> ByteArray(1) }
     private fun file(at: Long) = NewFile(id(), "a.pdf", 1_000, ByteArray(32), ByteArray(32), 100, 5, expiresAtMs = at + 1_000)
@@ -141,6 +144,7 @@ class StorageRepositoryTest {
         daos.files.offered(NewIncoming(id, chat, peer, 1, 1, at, "", 0), file(at), source(at)) { 1 }
         assertNotNull(daos.files.accept(chat, id, StoredAt(name, ByteArray(32)), room = true, source(at)))
         assertNotNull(daos.files.came(id, 5, name, matches = true, source(at)))
+        read(id, at)
     }
 
     /** At [at]: of each kind one that may go. */

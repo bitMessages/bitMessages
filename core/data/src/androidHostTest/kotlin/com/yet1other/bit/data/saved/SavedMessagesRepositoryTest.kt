@@ -120,6 +120,7 @@ class SavedMessagesRepositoryTest {
         groups = NoGroups,
         space = space(),
         dispatchers = AppDispatchers(),
+        wall = WallClock { 1_000 },
     )
 
     @Test

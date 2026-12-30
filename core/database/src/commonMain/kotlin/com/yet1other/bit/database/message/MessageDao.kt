@@ -514,7 +514,7 @@ interface MessageDao {
      * unread. With [tellPeer] the read mark moves on (never owed to a blocked peer), to a message before every one still unread, and is owed to the peer until a
      * packet carrying it is hop-acked. Returns the peer when a new mark is owed. A [messageId] that is gone or this phone's own changes nothing.
      */
-    suspend fun markReadUpTo(chatId: Long, messageId: ByteArray, tellPeer: Boolean): ByteArray?
+    suspend fun markReadUpTo(chatId: Long, messageId: ByteArray, tellPeer: Boolean, nowMs: Long): ByteArray?
 
     /** The read mark still owed to [peer], or null. */
     suspend fun owedReadMark(peer: ByteArray): ByteArray?
@@ -1012,10 +1012,14 @@ internal class DefaultMessageDao(
         Unit
     }
 
-    override suspend fun markReadUpTo(chatId: Long, messageId: ByteArray, tellPeer: Boolean): ByteArray? = withContext(dispatchers.io) {
+    override suspend fun markReadUpTo(chatId: Long, messageId: ByteArray, tellPeer: Boolean, nowMs: Long): ByteArray? = withContext(dispatchers.io) {
         database.transactionWithResult {
             val place = messages.peerMessagePlace(messageId, chatId).awaitAsOneOrNull() ?: return@transactionWithResult null
             if (chats.unreadUpTo(chatId, place.sort_key, place.sender_seq, messageId).awaitAsOne() > 0) {
+                for (read in database.storageQueries.readNowUpTo(chatId, place.sort_key, place.sender_seq, messageId).awaitAsList()) {
+                    if (read.is_file == 1L) database.storageQueries.fileReadAt(now = nowMs, message_id = read.message_id)
+                    else database.storageQueries.mediaReadAt(now = nowMs, message_id = read.message_id)
+                }
                 chats.clearUnreadUpTo(chat_id = chatId, sort_key = place.sort_key, sender_seq = place.sender_seq, message_id = messageId)
             }
             if (tellPeer) moveReadMark(chatId) else null

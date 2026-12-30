@@ -88,7 +88,7 @@ class GroupChatTest {
         private val groups = DefaultGroupChat(daos.groups, daos.groupHistory, engine, OwnPeer(OwnVault, daos.identities))
         val repository = DefaultGroupRepository(daos.groups, engine, OwnPeer(OwnVault, daos.identities), dispatchers)
         val chats = DefaultChatRepository(daos.chats, daos.messages, messaging, FakeSettingsRepository(), saved, NoLiveChat, groups, OwnVault, dispatchers, wall)
-        val history = DefaultChatHistoryRepository(daos.history, daos.messages, messaging, FakeSettingsRepository(), saved, NoLiveChat, groups, space(), dispatchers)
+        val history = DefaultChatHistoryRepository(daos.history, daos.messages, messaging, FakeSettingsRepository(), saved, NoLiveChat, groups, space(), dispatchers, WallClock { 1 })
         val drafts = DefaultChatDraftRepository(daos.drafts, dispatchers)
 
         fun id(n: Int) = ByteArray(16) { n.toByte() }

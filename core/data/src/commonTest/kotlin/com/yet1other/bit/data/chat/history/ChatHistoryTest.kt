@@ -1,5 +1,6 @@
 package com.yet1other.bit.data.chat.history
 
+import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.data.live.NoGroups
 import com.yet1other.bit.domain.file.FileLimits
 import com.yet1other.bit.data.space
@@ -109,7 +110,7 @@ class ChatHistoryTest {
         val settings = FakeSettingsRepository()
         var free = Long.MAX_VALUE
         val space = space(dispatchers.io) { free }
-        val repository = DefaultChatHistoryRepository(daos.history, daos.messages, told, settings, NoSaved, NoLiveChat, NoGroups, space, dispatchers)
+        val repository = DefaultChatHistoryRepository(daos.history, daos.messages, told, settings, NoSaved, NoLiveChat, NoGroups, space, dispatchers, WallClock { 1 })
         var chat = ChatId(0)
         val rows get() = PrivateRows(chat, daos.history, settings, space, told.movingFiles)
 
@@ -188,7 +189,7 @@ class ChatHistoryTest {
 
     @Test
     fun opensAtTheFirstUnreadAndTheLineStaysOnceTheyAreRead() = chat(1..20) {
-        daos.messages.markReadUpTo(chat.value, id(8), tellPeer = false)
+        daos.messages.markReadUpTo(chat.value, id(8), tellPeer = false, nowMs = 1)
 
         val screen = open(history(HistoryPlace.FirstUnread))
 
@@ -209,20 +210,20 @@ class ChatHistoryTest {
     /** Only the count tells of them: nothing in the window or after it changed. */
     @Test
     fun aLateMessageAboveTheWindowAndReadingItAreEmitted() = chat(1..20) {
-        daos.messages.markReadUpTo(chat.value, id(20), tellPeer = false)
+        daos.messages.markReadUpTo(chat.value, id(20), tellPeer = false, nowMs = 1)
         mine(30)
         val screen = open(history())
         assertEquals(0, screen.now.unreadNow)
 
         theirs(31, at = 2)
         assertEquals(listOf(0, 1), screen.now.let { screen.windows.map(HistoryWindow::unreadNow) })
-        daos.messages.markReadUpTo(chat.value, id(31), tellPeer = false)
+        daos.messages.markReadUpTo(chat.value, id(31), tellPeer = false, nowMs = 1)
         assertEquals(listOf(0, 1, 0), screen.now.let { screen.windows.map(HistoryWindow::unreadNow) })
     }
 
     @Test
     fun withNothingUnreadItOpensAtTheEnd() = chat(1..20) {
-        daos.messages.markReadUpTo(chat.value, id(20), tellPeer = false)
+        daos.messages.markReadUpTo(chat.value, id(20), tellPeer = false, nowMs = 1)
 
         val screen = open(history(HistoryPlace.FirstUnread))
 
@@ -350,7 +351,7 @@ class ChatHistoryTest {
         val first = open(history(HistoryPlace.FirstUnread))
         assertEquals(key(1), first.now.unread?.first)
         first.close()
-        daos.messages.markReadUpTo(chat.value, id(30), tellPeer = false)
+        daos.messages.markReadUpTo(chat.value, id(30), tellPeer = false, nowMs = 1)
 
         assertEquals(GoTo.Shown, first.history.goTo(HistoryPlace.Message(key(20))))
         val second = open(first.history)
@@ -395,7 +396,7 @@ class ChatHistoryTest {
 
     @Test
     fun aDeletedAnchorFirstUnreadOrWholeWindowLeavesAWindow() = chat(1..30) {
-        daos.messages.markReadUpTo(chat.value, id(9), tellPeer = false)
+        daos.messages.markReadUpTo(chat.value, id(9), tellPeer = false, nowMs = 1)
         val screen = open(history(HistoryPlace.FirstUnread))
         assertEquals(numbers(7..13), screen.shown)
 
@@ -421,7 +422,7 @@ class ChatHistoryTest {
     fun aChangeInTheWindowShowsAndOneOutsideEmitsNothing() = chat(1..20) {
         mine(21, "mine")
         mine(22, "mine too")
-        daos.messages.markReadUpTo(chat.value, id(20), tellPeer = false)
+        daos.messages.markReadUpTo(chat.value, id(20), tellPeer = false, nowMs = 1)
         val screen = open(history())
         assertEquals(DeliveryStatus.Sending, (screen.now.entries.last() as ChatMessage).status)
 
@@ -575,7 +576,7 @@ class ChatHistoryTest {
 
         for (state in listOf("OFFERED", "WANTED", "CANCELLED", "EXPIRED", "BROKEN", "COMPLETE")) for (withdrawn in 0L..1L) for (n in 1..2) {
             val name = "$state, withdrawn $withdrawn, ${if (n == 1) "the peer's" else "own"}"
-            files.setFileState(state, withdrawn, next_chunk = 0, stored_name = "f$n", stored_key = ByteArray(32), whole_at = null, message_id = id(n))
+            files.setFileState(state, withdrawn, next_chunk = 0, stored_name = "f$n", stored_key = ByteArray(32), kept_since = null, message_id = id(n))
             val shown = file(n).canAskAgain
             assertEquals(n == 1 && withdrawn == 0L && state in setOf("CANCELLED", "BROKEN"), shown, name)
             val taken = daos.files.accept(chat.value, id(n), StoredAt("s", ByteArray(32)), room = false, events) != null
@@ -603,10 +604,10 @@ class ChatHistoryTest {
             "WANTED" to (FileState.WaitingNearby to 8L), "CANCELLED" to (FileState.Cancelled to 8L), "EXPIRED" to (FileState.Expired to 8L),
             "BROKEN" to (FileState.Broken to 8L), "COMPLETE" to (FileState.Complete to 10L),
         )) {
-            files.setFileState(state, withdrawn = 0, next_chunk = 2, stored_name = "s1", stored_key = ByteArray(32), whole_at = null, message_id = id(1))
+            files.setFileState(state, withdrawn = 0, next_chunk = 2, stored_name = "s1", stored_key = ByteArray(32), kept_since = null, message_id = id(1))
             assertEquals(shown, message(0).file?.let { it.state to it.bytesHere }, state)
         }
-        files.setFileState("WANTED", withdrawn = 0, next_chunk = 1, stored_name = "s1", stored_key = ByteArray(32), whole_at = null, message_id = id(1))
+        files.setFileState("WANTED", withdrawn = 0, next_chunk = 1, stored_name = "s1", stored_key = ByteArray(32), kept_since = null, message_id = id(1))
         assertEquals(FileState.WaitingNearby to 4L, message(0).file?.let { it.state to it.bytesHere })
         told.movingFiles.value = setOf(MessageId.of(id(1)))
         assertEquals(FileState.Transferring, message(0).file?.state)
