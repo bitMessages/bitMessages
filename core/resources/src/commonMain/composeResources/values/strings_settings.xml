@@ -142,7 +142,7 @@
     <string name="profile_edit_fingerprint">Key fingerprint</string>
     <string name="profile_edit_qr">Friends scan it to verify you</string>
     <string name="profile_edit_discard_title">Discard changes?</string>
-    <string name="profile_edit_discard_body">Your name and avatar stay as they were.</string>
+    <string name="profile_edit_discard_body">Changes you did not save will be lost.</string>
     <string name="profile_edit_keep">Keep editing</string>
     <string name="profile_edit_discard">Discard</string>
 

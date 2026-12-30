@@ -148,7 +148,7 @@
     <string name="profile_edit_fingerprint">Отпечаток ключа</string>
     <string name="profile_edit_qr">По нему друзья проверяют вас</string>
     <string name="profile_edit_discard_title">Не сохранять изменения?</string>
-    <string name="profile_edit_discard_body">Имя и аватар останутся прежними.</string>
+    <string name="profile_edit_discard_body">Несохранённые изменения пропадут.</string>
     <string name="profile_edit_keep">Продолжить</string>
     <string name="profile_edit_discard">Не сохранять</string>
 
