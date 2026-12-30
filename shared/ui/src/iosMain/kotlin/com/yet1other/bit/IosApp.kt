@@ -23,6 +23,7 @@ import com.yet1other.bit.notifications.inFront
 import com.yet1other.bit.notifications.notifyAboutMessages
 import com.yet1other.bit.permissions.nativeBluetoothAccess
 import com.yet1other.bit.permissions.nativeNotificationAccess
+import com.yet1other.bit.transport.ble.SERVER_RESTORATION_ID
 import com.yet1other.bit.transport.ble.appleBleRadio
 import com.yet1other.bit.ui.common.AppNotificationTexts
 import com.yet1other.bit.ui.common.SystemScreen
@@ -53,6 +54,8 @@ class IosApp {
     private val messageNotifications = NativeMessageNotifications()
     private val scope = MainScope()
 
+    private var serverRestored = false
+
     /** Of the newest graph; null while there is none. */
     private var messageActions: MessageActions? = null
 
@@ -71,6 +74,7 @@ class IosApp {
             bluetooth = { nativeBluetoothAccess(lifecycle) },
             notifications = { nativeNotificationAccess(lifecycle) },
             inFront = inFront,
+            serverRestored = serverRestored,
             graphStarted = { graph ->
                 // Never locked here: the system hides the text itself ("Show Previews").
                 messageActions =
@@ -89,8 +93,12 @@ class IosApp {
             },
         )
 
-    /** `application(_:didFinishLaunchingWithOptions:)` */
-    fun start() {
+    /**
+     * `application(_:didFinishLaunchingWithOptions:)`. [restoredServers]: the names of the GATT servers that iOS kept,
+     * when it launched the app for one of them.
+     */
+    fun start(restoredServers: List<String>) {
+        serverRestored = SERVER_RESTORATION_ID in restoredServers
         // Before the first try, so an unlock right after it is not missed.
         NSNotificationCenter.defaultCenter.addObserverForName(
             name = UIApplicationProtectedDataDidBecomeAvailable,

@@ -23,6 +23,7 @@ import com.yet1other.bit.domain.device.NotificationAccess
 import com.yet1other.bit.feature.root.launch.LaunchComponent
 import com.yet1other.bit.feature.root.link.AppLink
 import com.yet1other.bit.media.file.NativeFileDisk
+import com.yet1other.bit.permissions.nativeBluetoothAllowed
 import com.yet1other.bit.transport.DefaultPowerProfiles
 import com.yet1other.bit.transport.PowerProfiles
 import com.yet1other.bit.transport.radio.BleRadio
@@ -84,6 +85,8 @@ class AppRoot(
     private val notifications: () -> NotificationAccess,
     /** The app is on screen, for the life of the process: the graph that a wipe makes takes the same. */
     private val inFront: StateFlow<Boolean>,
+    /** iOS launched the app and kept its GATT server for it (ADR-059). */
+    serverRestored: Boolean,
     private val graphStarted: (AppGraph) -> Unit,
     /** The app was closed over a damaged database: what [graphStarted] started ends. */
     private val graphEnded: () -> Unit,
@@ -103,6 +106,13 @@ class AppRoot(
     }
 
     private val radios = RadioSwitch({ radio(profiles) }, CoroutineScope(SupervisorJob() + Dispatchers.Default))
+
+    init {
+        // iOS hands back what it kept only to managers made during the launch, and the graph comes too late for it.
+        // Not before the answer: making a manager asks the question.
+        if (nativeBluetoothAllowed()) radios.prepare(advertise = serverRestored)
+    }
+
     private val databases = DatabaseSwitch()
     private val marker = fileWipeMarker(NativePlatformWipe.markerPath())
     private val keep =

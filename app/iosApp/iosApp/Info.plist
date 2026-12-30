@@ -16,6 +16,13 @@
 	<string>bitMessages adds a photo to your library when you save it from a chat.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>bitMessages records a voice message while you hold the mic in a chat.</string>
+	<!-- Messages go from phone to phone: the app scans, advertises and keeps its links in the background (ADR-059). The
+	     restoration identifiers of AppleBleRadio.kt need both modes. -->
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>bluetooth-central</string>
+		<string>bluetooth-peripheral</string>
+	</array>
 	<!-- Home screen quick action: opens the emergency wipe screen. The title is localized in */InfoPlist.strings. -->
 	<key>UIApplicationShortcutItems</key>
 	<array>
