@@ -26,14 +26,18 @@ internal class MessageActionReceiver : BroadcastReceiver() {
         val text = RemoteInput.getResultsFromIntent(intent)?.getCharSequence(TEXT)?.toString().orEmpty()
         val app = context.applicationContext as BitMessageApplication
         val keyguard = context.getSystemService(KeyguardManager::class.java)
-        ActionBroadcast(MainScope(), locked = { keyguard.isDeviceLocked }, finish = goAsync()::finish).answer(
+        val broadcast = ActionBroadcast(MainScope(), locked = { keyguard.isDeviceLocked }, finish = goAsync()::finish)
+        /** Nothing was stored. Somebody typed a reply, so they hear that it is lost. */
+        fun notStored(done: () -> Unit) =
+            if (intent.action == REPLY) broadcast.telling(done) { app.messageNotifications.showReplyLost(chat) } else done()
+        broadcast.answer(
             unlockLimit = if (intent.action == REPLY) REPLY_WAITS_FOR_UNLOCK else WAIT_FOR_UNLOCK,
-            refused = { done -> app.actions()?.refuseLocked(chat, reply = intent.action == REPLY, done) ?: app.notStored(intent, chat, done) },
+            refused = { done -> app.actions()?.refuseLocked(chat, reply = intent.action == REPLY, done) ?: notStored(done) },
             work = listOf(
                 { done ->
                     val actions = app.actions()
                     when {
-                        actions == null -> app.notStored(intent, chat, done)
+                        actions == null -> notStored(done)
                         intent.action == REPLY -> actions.reply(chat, upTo, text, done)
                         intent.action == MARK_READ -> actions.markRead(chat, upTo, done)
                         else -> done()
@@ -44,12 +48,6 @@ internal class MessageActionReceiver : BroadcastReceiver() {
                 { done -> app.meshService.startFromSystem(done) },
             ),
         )
-    }
-
-    /** Somebody typed a reply, so they hear that it is lost. */
-    private fun BitMessageApplication.notStored(intent: Intent, chat: ChatId, done: () -> Unit) {
-        if (intent.action == REPLY) messageNotifications.showReplyLost(chat)
-        done()
     }
 
     /** Null without a graph (a wipe that did not finish, a database that cannot be opened): there is nothing to act on. */

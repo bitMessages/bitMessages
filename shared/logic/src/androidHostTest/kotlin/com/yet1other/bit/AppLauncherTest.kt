@@ -237,13 +237,14 @@ class AppLauncherTest {
         answer = DatabaseOpening.TryAgain
         val launcher = launcher()
         answer = ready()
-        val opened = CompletableDeferred<Unit>()
-        onOpen = { opened.complete(Unit) }
+        val release = CompletableDeferred<Unit>()
+        onOpen = { release.await() }
 
         val old = async { launcher.tryAgain() }
         testScheduler.runCurrent()
-        // The try has its answer, and before it gets the main thread the wipe finishes.
-        opened.await()
+        // The try asks on a thread of its own and gets its answer only now, while this thread goes straight on to the wipe, which waits for that
+        // answer itself. Nothing suspends in between, so the try cannot get this thread before the wipe is done.
+        release.complete(Unit)
         launcher.openAfterWipe()
         val next = assertIs<AppStart.Ready>(launcher.start.value)
 
