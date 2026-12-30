@@ -19,7 +19,7 @@
 
 ---
 
-> ⚠️ **Status:** In active development. There is no public beta yet. The app has not been independently security-audited, so do not rely on it for critical safety or high-risk communications.
+> ⚠️ **Status:** In active development. There is no public beta yet. The app has not been independently security-audited, so do not rely on it for critical safety or high-risk communications. How it protects your messages, and what it does not protect: [whitepaper](WHITEPAPER.md).
 
 ## 📱 Screenshots
 
