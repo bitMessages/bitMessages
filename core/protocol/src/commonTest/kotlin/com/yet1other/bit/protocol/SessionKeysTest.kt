@@ -13,6 +13,8 @@ import com.yet1other.bit.mesh.wire.PacketType
 import com.yet1other.bit.transport.LinkId
 import com.yet1other.bit.vault.IdentityKeys
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -322,6 +324,64 @@ class SessionKeysTest {
         p.dropOnBoth(nothing)
         assertWorks(p, "still the session")
         p.assertNoOldKeys()
+    }
+
+    /** A timer that fired while the handshake was on its way in: what it was for is gone, and in its place are keys that packets on the way need. */
+    @Test
+    fun aTimerOfOlderKeysTakesNoNewerOnes() = runTest {
+        val pause = PausingDispatcher(StandardTestDispatcher(testScheduler))
+        val p = sessionPair(linked = false, contextA = pause)
+        assertIs<SessionSendResult.NoSession>(p.a.send(p.mb.self, byteArrayOf(1)))
+        after(1_000)
+        assertWorks(p, "first")
+        after(SessionManager.REKEY_AFTER_MS)
+        assertWorks(p, "second")
+        after(SessionManager.PREVIOUS_KEYS_MS - 1)
+        val current = p.a.ciphers().first()
+        assertEquals(2, p.a.ciphers().size)
+
+        // A third handshake, from B, whose message 3 reaches A in the millisecond in which the timer fires.
+        p.mb.drop = { type, payload -> if (isHandshake(3, type, payload)) p.mb.hold = true; false }
+        p.b.doubt(p.ma.self)
+        runCurrent()
+        assertTrue(p.mb.hold)
+        pause.paused = true
+        p.mb.release()
+        after(1)
+        pause.resume()
+        runCurrent()
+
+        assertEquals(2, p.a.ciphers().size)
+        assertTrue(p.a.ciphers()[1] === current && !current.isDestroyed, "the keys of before stay to open")
+        after(SessionManager.PREVIOUS_KEYS_MS)
+        assertEquals(1, p.a.ciphers().size, "for their own minute")
+        p.assertNoOldKeys()
+    }
+
+    /** The same for the keys of two handshakes of ours that nothing confirmed: the time of the first ends while the owner is behind with the failure of the second. */
+    @Test
+    fun aTimerOfOlderLateKeysTakesNoNewerOnes() = runTest {
+        var pair: Pair<SessionPair, PausingDispatcher>? = null
+        while (pair == null) {
+            val pause = PausingDispatcher(StandardTestDispatcher(testScheduler))
+            val p = sessionPair(fallbackMs = 60 * 60_000L, contextA = pause) { a, b -> (if (a.self < b.self) b else a).drop = transport }
+            if (p.initiator === p.a) pair = p to pause
+        }
+        val (p, pause) = pair
+        after(SessionManager.HANDSHAKE_TIMEOUT_MS + 100)
+        val first = p.a.ciphers().single()
+        while (p.a.ciphers().size == 1) after(100)
+        val second = p.a.ciphers().single { it !== first }
+        assertTrue(!first.isDestroyed && !second.isDestroyed)
+
+        pause.paused = true
+        after(SessionManager.LATE_KEYS_MS)
+        pause.resume()
+        runCurrent()
+        assertTrue(first.isDestroyed)
+        assertTrue(!second.isDestroyed, "its own time begins with its failure")
+        after(SessionManager.LATE_KEYS_MS)
+        assertTrue(second.isDestroyed)
     }
 
     /** 50 people met on one evening, and a day later each says something at once. */

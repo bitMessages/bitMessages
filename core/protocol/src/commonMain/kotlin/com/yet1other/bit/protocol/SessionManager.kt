@@ -1046,8 +1046,9 @@ class SessionManager(
             is SessionTimer.Retry -> if (session.link != null || session.wanted) initiateIfNeeded(session)
             is SessionTimer.Fallback -> initiateIfNeeded(session)
             is SessionTimer.Unreported -> unreported(session)
-            is SessionTimer.LateKeys -> dropLate(session)
-            is SessionTimer.PreviousKeys -> session.dropPrevious()
+            // Either can have fired just before a new handshake put other keys in that place, which have a timer of their own.
+            is SessionTimer.LateKeys -> if (clock.nowMs() >= session.lateUntilMs) dropLate(session)
+            is SessionTimer.PreviousKeys -> if (clock.nowMs() >= session.previousUntilMs) session.dropPrevious()
             is SessionTimer.Responses -> endResponses(session)
             is SessionTimer.Rekey -> {
                 session.rekeyAtMs = null
