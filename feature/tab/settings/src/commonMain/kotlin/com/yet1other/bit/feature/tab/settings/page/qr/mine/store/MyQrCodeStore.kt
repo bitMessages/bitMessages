@@ -26,6 +26,7 @@ internal interface MyQrCodeStore : Store<MyQrCodeStore.Intent, MyQrCodeStore.Sta
 
     sealed interface Msg {
         data class IdentityChanged(val identity: MyIdentity?) : Msg
+
         data class CodeChanged(val code: MyCode?) : Msg
 
         /** Null: back to the code. */

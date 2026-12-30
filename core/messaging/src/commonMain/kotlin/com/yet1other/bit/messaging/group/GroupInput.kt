@@ -12,6 +12,7 @@ interface GroupInput {
 
     object None : GroupInput {
         override fun received(from: PeerId, payload: GroupPayload) = Unit
+
         override fun acked(from: PeerId, ids: List<MessageId>) = Unit
     }
 }

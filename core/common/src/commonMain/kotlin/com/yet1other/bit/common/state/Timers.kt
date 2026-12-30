@@ -6,9 +6,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * Runs the timer effects of one owner (architecture §4: `StartTimer(key, atMs)`, `CancelTimer(key)`).
- * A fired timer comes back to the owner as an event through [fire]. Starting a key that runs replaces it.
- * Used only from the owner's coroutine, like the owner's state.
+ * Runs the timer effects of one owner (architecture §4: `StartTimer(key, atMs)`, `CancelTimer(key)`). A fired timer
+ * comes back to the owner as an event through [fire]. Starting a key that runs replaces it. Used only from the owner's
+ * coroutine, like the owner's state.
  */
 class Timers<K>(
     private val scope: CoroutineScope,

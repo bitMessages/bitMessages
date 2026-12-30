@@ -24,26 +24,28 @@ internal class AudioGate(
     private var recording = false
     private val stopped = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
-    val player: AudioPlayer = object : AudioPlayer by platformPlayer {
-        override fun play(path: String, fromMs: Long): Boolean = !shut && platformPlayer.play(path, fromMs)
-    }
-
-    val recorder: AudioRecorder = object : AudioRecorder {
-        override fun start(path: String): Boolean {
-            if (shut) return false
-            return platformRecorder.start(path).also { recording = it }
+    val player: AudioPlayer =
+        object : AudioPlayer by platformPlayer {
+            override fun play(path: String, fromMs: Long): Boolean = !shut && platformPlayer.play(path, fromMs)
         }
 
-        override fun level(): Float = if (shut) 0f else platformRecorder.level()
+    val recorder: AudioRecorder =
+        object : AudioRecorder {
+            override fun start(path: String): Boolean {
+                if (shut) return false
+                return platformRecorder.start(path).also { recording = it }
+            }
 
-        override fun stop(): Boolean {
-            if (shut) return false
-            recording = false
-            return platformRecorder.stop()
+            override fun level(): Float = if (shut) 0f else platformRecorder.level()
+
+            override fun stop(): Boolean {
+                if (shut) return false
+                recording = false
+                return platformRecorder.stop()
+            }
+
+            override val interruptions: Flow<Unit> = merge(platformRecorder.interruptions, stopped)
         }
-
-        override val interruptions: Flow<Unit> = merge(platformRecorder.interruptions, stopped)
-    }
 
     override fun shutDown() {
         if (shut) return

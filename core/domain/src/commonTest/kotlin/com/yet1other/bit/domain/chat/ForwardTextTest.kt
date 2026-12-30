@@ -10,22 +10,33 @@ import kotlinx.coroutines.test.runTest
 class ForwardTextTest {
     private val sent = mutableListOf<Pair<ChatId, String>>()
 
-    private fun repository(kind: ChatKind?) = object : ChatRepository {
-        override fun chats(): Flow<List<ChatSummary>> = flowOf(emptyList())
-        override fun chat(id: ChatId): Flow<ChatHeader?> = flowOf(kind?.let { ChatHeader(id, it, nearby = true) })
-        override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = null
-        override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?): SendResult {
-            sent += chat to text
-            return SendResult.Committed
+    private fun repository(kind: ChatKind?) =
+        object : ChatRepository {
+            override fun chats(): Flow<List<ChatSummary>> = flowOf(emptyList())
+
+            override fun chat(id: ChatId): Flow<ChatHeader?> = flowOf(kind?.let { ChatHeader(id, it, nearby = true) })
+
+            override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = null
+
+            override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?): SendResult {
+                sent += chat to text
+                return SendResult.Committed
+            }
+
+            override suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>) =
+                SetReactionsResult.Unchanged
+
+            override suspend fun deleteMessages(chat: ChatId, keys: List<MessageKey>, forEveryone: Boolean) =
+                DeleteMessagesResult.Committed(0)
+
+            override suspend fun setTyping(chat: ChatId, typing: Boolean) = Unit
+
+            override suspend fun setPinned(chats: Set<ChatId>, on: Boolean) = Unit
+
+            override suspend fun setArchived(chats: Set<ChatId>, on: Boolean) = Unit
+
+            override suspend fun setMuted(chats: Set<ChatId>, on: Boolean) = Unit
         }
-        override suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>) = SetReactionsResult.Unchanged
-        override suspend fun deleteMessages(chat: ChatId, keys: List<MessageKey>, forEveryone: Boolean) =
-            DeleteMessagesResult.Committed(0)
-        override suspend fun setTyping(chat: ChatId, typing: Boolean) = Unit
-        override suspend fun setPinned(chats: Set<ChatId>, on: Boolean) = Unit
-        override suspend fun setArchived(chats: Set<ChatId>, on: Boolean) = Unit
-        override suspend fun setMuted(chats: Set<ChatId>, on: Boolean) = Unit
-    }
 
     @Test
     fun aForwardIntoTheLiveAreaIsRefused() = runTest {

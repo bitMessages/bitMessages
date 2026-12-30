@@ -10,11 +10,11 @@ import kotlinx.coroutines.flow.Flow
 
 /**
  * C20 Appearance: two live previews of a chat (Light, Dark), the chat background row with More backgrounds, Theme
- * (System, Light, Dark and Pure black), Colour (Wallpaper colours on Android 12 and later, eight palettes) and
- * Messages (text size in chats). Every choice applies at once to the whole app; there is no OK.
+ * (System, Light, Dark and Pure black), Colour (Wallpaper colours on Android 12 and later, eight palettes) and Messages
+ * (text size in chats). Every choice applies at once to the whole app; there is no OK.
  *
- * Whether the phone has wallpaper colours is a platform fact, so the UI decides if that row shows; the palette
- * swatches are disabled while [Model.wallpaperColors] is on, and [onPaletteSelected] then does nothing.
+ * Whether the phone has wallpaper colours is a platform fact, so the UI decides if that row shows; the palette swatches
+ * are disabled while [Model.wallpaperColors] is on, and [onPaletteSelected] then does nothing.
  */
 interface AppearanceComponent {
     val model: Value<Model>

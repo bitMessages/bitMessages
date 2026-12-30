@@ -13,11 +13,11 @@ import com.yet1other.bit.feature.tab.main.tab.TabComponent
 import com.yet1other.bit.feature.wipe.WipeComponent
 
 /**
- * The app's root. It follows the identity: onboarding (C1) until the identity is Ready, then the tabs, which
- * own everything after onboarding (chats, settings and their subpages). C11 Emergency wipe opens in [wipeSlot] over
- * whatever the stack shows: from Settings, from the app shortcut / quick action ([openWipe]), and when the
- * root is made again in a process whose wipe has failed (architecture §3.7). A launch whose resumed wipe fails has no
- * root: `LaunchComponent` shows C11 alone.
+ * The app's root. It follows the identity: onboarding (C1) until the identity is Ready, then the tabs, which own
+ * everything after onboarding (chats, settings and their subpages). C11 Emergency wipe opens in [wipeSlot] over
+ * whatever the stack shows: from Settings, from the app shortcut / quick action ([openWipe]), and when the root is made
+ * again in a process whose wipe has failed (architecture §3.7). A launch whose resumed wipe fails has no root:
+ * `LaunchComponent` shows C11 alone.
  */
 interface RootComponent : BackHandlerOwner {
     val stack: Value<ChildStack<*, Child>>
@@ -37,18 +37,20 @@ interface RootComponent : BackHandlerOwner {
     fun openWipe()
 
     /**
-     * Opens what [link] names in a running app (ADR-057). While the identity is not ready it takes the place of the start
-     * link; onboarding drops it. Ignored when the chat does not exist, or once a wipe started. C11 stays on top.
+     * Opens what [link] names in a running app (ADR-057). While the identity is not ready it takes the place of the
+     * start link; onboarding drops it. Ignored when the chat does not exist, or once a wipe started. C11 stays on top.
      */
     fun openLink(link: AppLink)
 
     sealed class Child {
         /**
-         * Before the identity is known; [blocked] when the keys cannot be read. [failed]: for another reason than a locked
-         * phone, so unlocking it does not help.
+         * Before the identity is known; [blocked] when the keys cannot be read. [failed]: for another reason than a
+         * locked phone, so unlocking it does not help.
          */
         data class Waiting(val blocked: Boolean, val failed: Boolean = false) : Child()
+
         class Onboarding(val component: OnboardingComponent) : Child()
+
         class Tab(val component: TabComponent) : Child()
     }
 

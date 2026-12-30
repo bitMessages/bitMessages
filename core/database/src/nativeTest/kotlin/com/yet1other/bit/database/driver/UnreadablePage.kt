@@ -18,7 +18,10 @@ import kotlinx.cinterop.sizeOf
 import kotlinx.cinterop.staticCFunction
 import platform.posix.memcpy
 
-/** While [run] runs, storage gives an I/O error for page [page] (from 0) of each database file that is opened. Its log can be read. */
+/**
+ * While [run] runs, storage gives an I/O error for page [page] (from 0) of each database file that is opened. Its log
+ * can be read.
+ */
 @OptIn(ExperimentalForeignApi::class)
 internal fun <T> withUnreadablePage(page: Int, run: () -> T): T {
     val system = checkNotNull(sqlite3_vfs_find(null)).pointed
@@ -51,11 +54,10 @@ private fun readOrRefuse(file: CPointer<sqlite3_file>?, into: COpaquePointer?, b
 
 private var refused = -1L
 
-@OptIn(ExperimentalForeignApi::class)
-private var realOpen = sqlite3_vfs_find(null)!!.pointed.xOpen
+@OptIn(ExperimentalForeignApi::class) private var realOpen = sqlite3_vfs_find(null)!!.pointed.xOpen
+
+@OptIn(ExperimentalForeignApi::class) private var realRead: ReadPage? = null
 
 @OptIn(ExperimentalForeignApi::class)
-private var realRead: ReadPage? = null
-
-@OptIn(ExperimentalForeignApi::class)
-private typealias ReadPage = CPointer<kotlinx.cinterop.CFunction<(CPointer<sqlite3_file>?, COpaquePointer?, Int, Long) -> Int>>
+private typealias ReadPage =
+    CPointer<kotlinx.cinterop.CFunction<(CPointer<sqlite3_file>?, COpaquePointer?, Int, Long) -> Int>>

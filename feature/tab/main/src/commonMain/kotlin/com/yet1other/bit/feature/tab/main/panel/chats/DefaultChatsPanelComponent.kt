@@ -47,12 +47,13 @@ internal class DefaultChatsPanelComponent(
 ) : ChatsPanelComponent, ComponentContext by componentContext {
 
     /** The tab's search, kept while the tab lives; its recent queries are this tab's own. */
-    override val search: SearchComponent = search(
-        childContext(key = "search"),
-        SearchComponent.Origin.Chats,
-        instanceKeeper.getOrCreate("search.recents") { InMemoryRecentSearches() },
-        ::onSearchOutput,
-    )
+    override val search: SearchComponent =
+        search(
+            childContext(key = "search"),
+            SearchComponent.Origin.Chats,
+            instanceKeeper.getOrCreate("search.recents") { InMemoryRecentSearches() },
+            ::onSearchOutput,
+        )
 
     private var list: ChatsComponent? = null
 
@@ -61,7 +62,12 @@ internal class DefaultChatsPanelComponent(
     override val panels: Value<ChildPanels<*, ChatsComponent, *, Details, *, Extra>> =
         childPanels(
             source = navigation,
-            initialPanels = { Panels(main = Unit, details = startChat?.takeIf { !it.invited }?.let { DetailsConfig.Chat(it.id.value) }) },
+            initialPanels = {
+                Panels(
+                    main = Unit,
+                    details = startChat?.takeIf { !it.invited }?.let { DetailsConfig.Chat(it.id.value) },
+                )
+            },
             savePanels = { SerializableContainer(it, panelsSerializer) },
             restorePanels = { it.consume(panelsSerializer)?.withoutLivePage() },
             handleBackButton = true,
@@ -87,14 +93,18 @@ internal class DefaultChatsPanelComponent(
         )
 
     /**
-     * A countdown to the wipe that nobody sees must not run (ADR-039). On one pane the list stops it by leaving the screen. On two it goes on
-     * beside a chat, whose sheets, dialogs and menus lie over both. A page stays in its pane, but what it opens does not.
+     * A countdown to the wipe that nobody sees must not run (ADR-039). On one pane the list stops it by leaving the
+     * screen. On two it goes on beside a chat, whose sheets, dialogs and menus lie over both. A page stays in its pane,
+     * but what it opens does not.
      */
     private fun ComponentContext.stopsCountdown(vararg slots: Value<ChildSlot<*, *>>) = slots.forEach { slot ->
         slot.subscribe(lifecycle) { if (it.child != null) list?.onWipeCancelled() }
     }
 
-    /** The system's Back from a profile that was opened from a group's page; the panels alone would close it down to the chat. */
+    /**
+     * The system's Back from a profile that was opened from a group's page; the panels alone would close it down to the
+     * chat.
+     */
     private val backToGroup = BackCallback(isEnabled = false) { onBackClicked() }
 
     init {
@@ -105,7 +115,9 @@ internal class DefaultChatsPanelComponent(
     private val dialogs = SlotNavigation<LeaveConfig>()
 
     override val dialogSlot: Value<ChildSlot<*, LeaveGroupComponent>> =
-        childSlot(source = dialogs, serializer = LeaveConfig.serializer(), key = "dialog", handleBackButton = false) { config, context ->
+        childSlot(source = dialogs, serializer = LeaveConfig.serializer(), key = "dialog", handleBackButton = false) {
+            config,
+            context ->
             leave(context, ChatId(config.chatId)) { output ->
                 dialogs.dismiss()
                 if (output == LeaveGroupComponent.Output.Left) closeChat(config.chatId)
@@ -161,7 +173,8 @@ internal class DefaultChatsPanelComponent(
             // Message privately: the peer's chat takes the Live area's place.
             is ChatComponent.Output.OpenChat -> openChat(output.chat)
             is ChatComponent.Output.OpenInvitation -> openChat(output.chat, invited = true)
-            is ChatComponent.Output.OpenGroup -> navigate { it.copy(extra = ExtraConfig(output.chat.value, group = true)) }
+            is ChatComponent.Output.OpenGroup ->
+                navigate { it.copy(extra = ExtraConfig(output.chat.value, group = true)) }
             is ChatComponent.Output.LeaveGroup -> askToLeave(output.chat)
         }
     }
@@ -180,7 +193,8 @@ internal class DefaultChatsPanelComponent(
     private fun onInfoOutput(group: ChatId, output: GroupInfoComponent.Output) {
         when (output) {
             GroupInfoComponent.Output.Back -> navigate { it.copy(extra = null) }
-            is GroupInfoComponent.Output.OpenProfile -> navigate { it.copy(extra = ExtraConfig(output.chat.value, from = group.value)) }
+            is GroupInfoComponent.Output.OpenProfile ->
+                navigate { it.copy(extra = ExtraConfig(output.chat.value, from = group.value)) }
             is GroupInfoComponent.Output.OpenChat -> openChat(output.chat)
             GroupInfoComponent.Output.Search -> openSearch(group)
             GroupInfoComponent.Output.Leave -> askToLeave(group)
@@ -189,14 +203,16 @@ internal class DefaultChatsPanelComponent(
 
     override fun setMode(mode: ChildPanelsMode) = navigation.setMode(mode)
 
-    override fun onBackClicked() =
-        navigate { if (it.extra != null) it.copy(extra = it.extra?.under()) else it.copy(details = null) }
+    override fun onBackClicked() = navigate {
+        if (it.extra != null) it.copy(extra = it.extra?.under()) else it.copy(details = null)
+    }
 
     /**
      * One pane: an open search closes under the chat, so it does not keep focus and the keyboard behind it, and back
      * from the chat lands on the list. Two panes: the chat opens beside the results, which stay. Every way in takes
-     * this path: a search result, a row, another tab, a link, a notification. What stood over the panels would hide the chat, or ask
-     * about another one, so it goes. An invitation stands over the list: on one pane, and when it is of the open chat, that chat closes.
+     * this path: a search result, a row, another tab, a link, a notification. What stood over the panels would hide the
+     * chat, or ask about another one, so it goes. An invitation stands over the list: on one pane, and when it is of
+     * the open chat, that chat closes.
      */
     override fun openChat(id: ChatId, invited: Boolean) {
         if (panels.value.mode == ChildPanelsMode.SINGLE) search.onCloseClicked()
@@ -205,7 +221,8 @@ internal class DefaultChatsPanelComponent(
         if (invited) {
             list?.onWipeCancelled() // The sheet covers it.
             invitations.activate(InvitationConfig(id.value))
-            if (panels.value.mode == ChildPanelsMode.SINGLE) navigate { it.copy(details = null, extra = null) } else closeChat(id.value)
+            if (panels.value.mode == ChildPanelsMode.SINGLE) navigate { it.copy(details = null, extra = null) }
+            else closeChat(id.value)
         } else {
             invitations.dismiss()
             navigate { it.copy(details = DetailsConfig.Chat(id.value), extra = null) }
@@ -230,8 +247,9 @@ internal class DefaultChatsPanelComponent(
     }
 
     /** The chat is gone: so is what stood over it. */
-    private fun closeChat(id: Long) =
-        navigate { if ((it.details as? DetailsConfig.Chat)?.chatId == id) it.copy(details = null, extra = null) else it }
+    private fun closeChat(id: Long) = navigate {
+        if ((it.details as? DetailsConfig.Chat)?.chatId == id) it.copy(details = null, extra = null) else it
+    }
 
     private fun navigate(
         transform: (Panels<Unit, DetailsConfig, ExtraConfig>) -> Panels<Unit, DetailsConfig, ExtraConfig>,
@@ -241,28 +259,28 @@ internal class DefaultChatsPanelComponent(
 
     @Serializable
     private sealed interface DetailsConfig {
-        @Serializable
-        data class Chat(val chatId: Long) : DetailsConfig
+        @Serializable data class Chat(val chatId: Long) : DetailsConfig
 
         /** The Live area had a page of its own until 2026-12-22; only a state saved before that still names it. */
-        @Serializable
-        data object Live : DetailsConfig
+        @Serializable data object Live : DetailsConfig
     }
 
-    @Serializable
-    private data class LeaveConfig(val chatId: Long)
+    @Serializable private data class LeaveConfig(val chatId: Long)
 
-    @Serializable
-    private data class InvitationConfig(val chatId: Long)
+    @Serializable private data class InvitationConfig(val chatId: Long)
 
-    /** A profile, or the page of a [group]. [from]: the group whose page the profile was opened from. States saved before groups have only the first. */
+    /**
+     * A profile, or the page of a [group]. [from]: the group whose page the profile was opened from. States saved
+     * before groups have only the first.
+     */
     @Serializable
     private data class ExtraConfig(val chatId: Long, val group: Boolean = false, val from: Long? = null) {
         fun under(): ExtraConfig? = from?.let { ExtraConfig(it, group = true) }
     }
 
     private companion object {
-        val panelsSerializer = Panels.serializer(Unit.serializer(), DetailsConfig.serializer(), ExtraConfig.serializer())
+        val panelsSerializer =
+            Panels.serializer(Unit.serializer(), DetailsConfig.serializer(), ExtraConfig.serializer())
 
         /** An older saved state opens on the list instead of failing to load. */
         fun Panels<Unit, DetailsConfig, ExtraConfig>.withoutLivePage() =

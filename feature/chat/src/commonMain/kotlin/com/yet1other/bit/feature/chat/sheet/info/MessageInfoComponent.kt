@@ -12,13 +12,13 @@ import com.yet1other.bit.feature.chat.MessageStatus
 import com.yet1other.bit.feature.chat.Moment
 
 /**
- * Message info sheet (Chat.dc.html "msg-info"): "Message info", the quoted text, then the rows Sent, Delivered,
- * Read, Transport and Path, each with its time or value.
+ * Message info sheet (Chat.dc.html "msg-info"): "Message info", the quoted text, then the rows Sent, Delivered, Read,
+ * Transport and Path, each with its time or value.
  *
  * In the code: the text, the side, the status, [Model.at] (when it was written, or when it arrived), the steps of an
  * own message from its stored times ([Model.steps]: Sent at the time it was written, Delivered and Read when they
- * reached this phone) and the Path of the peer's message from the hop count it came with ([Model.path]). Filled only
- * by [PreviewMessageInfoComponent]: [Model.transport] (the bearer is not stored) and "Waited in Outbox" (M4).
+ * reached this phone) and the Path of the peer's message from the hop count it came with ([Model.path]). Filled only by
+ * [PreviewMessageInfoComponent]: [Model.transport] (the bearer is not stored) and "Waited in Outbox" (M4).
  */
 interface MessageInfoComponent {
     val model: Value<Model>
@@ -35,9 +35,9 @@ interface MessageInfoComponent {
         /** When it was written (own) or arrived (the peer's): "Today", "14:03". */
         val at: Moment?,
         /**
-         * The design's rows with their times, in order (check Sent, done_all Delivered, visibility Read). Empty for
-         * the peer's message, an own message still Queued or Sending, and while loading: the UI shows one row for
-         * [status] (or "Received") at [at].
+         * The design's rows with their times, in order (check Sent, done_all Delivered, visibility Read). Empty for the
+         * peer's message, an own message still Queued or Sending, and while loading: the UI shows one row for [status]
+         * (or "Received") at [at].
          */
         val steps: List<Step>,
         /** Transport row: bluetooth "Bluetooth mesh", wifi_tethering "Fast transfer". Null: no row. */
@@ -47,7 +47,10 @@ interface MessageInfoComponent {
          * it, so it is shown and never used to decide. Null: no row (own messages keep no count).
          */
         val path: Path?,
-        /** "Edited" row: when its text was last changed. Null: no row (never edited, or the time is not stored, as in Saved messages). */
+        /**
+         * "Edited" row: when its text was last changed. Null: no row (never edited, or the time is not stored, as in
+         * Saved messages).
+         */
         val editedAt: Moment? = null,
         /** "The other person has not received the change yet". */
         val editWaiting: Boolean = false,
@@ -55,11 +58,21 @@ interface MessageInfoComponent {
         val receipts: List<Receipt> = emptyList(),
     )
 
-    data class Receipt(val id: PeerId, val name: PeerName, val avatar: Avatar, val verified: Boolean, val delivered: Boolean)
+    data class Receipt(
+        val id: PeerId,
+        val name: PeerName,
+        val avatar: Avatar,
+        val verified: Boolean,
+        val delivered: Boolean,
+    )
 
     data class Step(val kind: StepKind, val at: Moment)
 
-    enum class StepKind { Sent, Delivered, Read }
+    enum class StepKind {
+        Sent,
+        Delivered,
+        Read,
+    }
 
     sealed interface Path {
         /** "Direct". */

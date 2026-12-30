@@ -19,6 +19,10 @@ import com.yet1other.bit.testing.inMemoryDatabaseDriverFactory
 import com.yet1other.bit.transport.LinkId
 import com.yet1other.bit.transport.PeerId
 import com.yet1other.bit.vault.IdentityKeys
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -31,10 +35,6 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 /** ADR-055 §7, over a real database. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -46,7 +46,11 @@ class PeerWriterTest {
         private val driver = (inMemoryDatabaseDriverFactory().create() as DriverResult.Ok).driver
         val gate = DatabaseGate()
         private val dispatchers = AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher)
-        val daos = DatabaseDaos.create(AppDatabase((gate.wrap { DriverResult.Ok(driver) }.create() as DriverResult.Ok).driver), dispatchers)
+        val daos =
+            DatabaseDaos.create(
+                AppDatabase((gate.wrap { DriverResult.Ok(driver) }.create() as DriverResult.Ok).driver),
+                dispatchers,
+            )
 
         /** Past the gate. */
         val disk = DatabaseDaos.create(AppDatabase(driver), dispatchers)
@@ -61,10 +65,13 @@ class PeerWriterTest {
         /** Again after [Job.cancel]: a restart, which forgets all but the database. */
         fun start() {
             job = Job(test.backgroundScope.coroutineContext[Job])
-            writer = PeerWriter(
-                CoroutineScope(test.backgroundScope.coroutineContext + dispatcher + job), peers,
-                MonotonicClock { test.testScheduler.currentTime }, WallClock { wall() },
-            )
+            writer =
+                PeerWriter(
+                    CoroutineScope(test.backgroundScope.coroutineContext + dispatcher + job),
+                    peers,
+                    MonotonicClock { test.testScheduler.currentTime },
+                    WallClock { wall() },
+                )
             writer.start(broadcasts, near)
             test.runCurrent()
         }
@@ -78,23 +85,38 @@ class PeerWriterTest {
             Announce(name, keys.noiseStatic.publicKey, keys.signing.publicKey, seq, seed)
 
         fun announced(keys: IdentityKeys, name: String, seq: Long, seed: Int? = 1) =
-            ReceivedBroadcast.AnnounceReceived(PeerId.of(keys.peerId), PacketId(seq), 0, LinkId(1), wall(), announce(keys, name, seq, seed))
+            ReceivedBroadcast.AnnounceReceived(
+                PeerId.of(keys.peerId),
+                PacketId(seq),
+                0,
+                LinkId(1),
+                wall(),
+                announce(keys, name, seq, seed),
+            )
 
         suspend fun handshake(keys: IdentityKeys) {
-            daos.chats.recordPeer(ProvenPeer(keys.peerId, keys.fingerprint, keys.noiseStatic.publicKey, keys.signing.publicKey), wall())
+            daos.chats.recordPeer(
+                ProvenPeer(keys.peerId, keys.fingerprint, keys.noiseStatic.publicKey, keys.signing.publicKey),
+                wall(),
+            )
             test.runCurrent()
         }
 
         /** Hex. */
-        fun fingerprint(keys: IdentityKeys): String? = driver.executeQuery(
-            identifier = null,
-            sql = "SELECT lower(hex(fingerprint)) FROM peer WHERE peer_id = X'${keys.peerId.toHex()}'",
-            mapper = { cursor -> QueryResult.Value(if (cursor.next().value) cursor.getString(0) else null) },
-            parameters = 0,
-        ).value
+        fun fingerprint(keys: IdentityKeys): String? =
+            driver
+                .executeQuery(
+                    identifier = null,
+                    sql = "SELECT lower(hex(fingerprint)) FROM peer WHERE peer_id = X'${keys.peerId.toHex()}'",
+                    mapper = { cursor -> QueryResult.Value(if (cursor.next().value) cursor.getString(0) else null) },
+                    parameters = 0,
+                )
+                .value
 
         suspend fun row(keys: IdentityKeys) = disk.peers.peer(keys.peerId).first()
+
         suspend fun shown(keys: IdentityKeys) = row(keys)?.let { it.nickname to it.avatar_seed }
+
         fun pass(ms: Long) {
             test.advanceTimeBy(ms)
             test.runCurrent()
@@ -240,7 +262,11 @@ class PeerWriterTest {
 
         assertEquals("Alex" to 5L, shown(alex))
         assertEquals("Nino" to 6L, shown(byHandshake))
-        assertEquals(alex.fingerprint.toHex(), fingerprint(alex), "with the whole key, so no other one can take the row")
+        assertEquals(
+            alex.fingerprint.toHex(),
+            fingerprint(alex),
+            "with the whole key, so no other one can take the row",
+        )
         assertEquals(false, row(alex)!!.user_wrote, "not known by that")
         assertEquals(listOf("Alex seen", "Nino seen"), peers.writes)
         assertTrue(row(byHandshake)!!.last_seen > heard, "the handshake is newer than the announce")
@@ -280,7 +306,15 @@ class PeerWriterTest {
         val message = LiveMessage(ByteArray(16), "hi", null)
         val oldest = strangers[44]
         broadcasts.emit(
-            ReceivedBroadcast.LiveReceived(PeerId.of(oldest.peerId), PacketId(9), 0, LinkId(1), wall(), message, announce(oldest, "S", 1, 1)),
+            ReceivedBroadcast.LiveReceived(
+                PeerId.of(oldest.peerId),
+                PacketId(9),
+                0,
+                LinkId(1),
+                wall(),
+                message,
+                announce(oldest, "S", 1, 1),
+            ),
         )
         hear(seededKeys(9_999), "S", 1)
 

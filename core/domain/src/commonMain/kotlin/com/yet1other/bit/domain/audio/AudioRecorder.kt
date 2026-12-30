@@ -14,14 +14,14 @@ interface AudioRecorder {
     fun level(): Float
 
     /**
-     * Ends the part. False when the platform could not finish a playable file. After an [interruptions] event the
-     * part is already ended, and this only says whether it was kept.
+     * Ends the part. False when the platform could not finish a playable file. After an [interruptions] event the part
+     * is already ended, and this only says whether it was kept.
      */
     fun stop(): Boolean
 
     /**
-     * The system ended the recording on its own: a call, another app taking audio, an unplugged headset or a
-     * recorder error. The part is ended and, where the platform finished it, kept; call [stop] for the answer.
+     * The system ended the recording on its own: a call, another app taking audio, an unplugged headset or a recorder
+     * error. The part is ended and, where the platform finished it, kept; call [stop] for the answer.
      */
     val interruptions: Flow<Unit>
 }

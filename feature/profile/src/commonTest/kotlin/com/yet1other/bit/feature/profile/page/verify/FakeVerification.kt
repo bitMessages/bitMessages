@@ -26,16 +26,21 @@ internal class FakeVerification : VerificationRepository {
     var stored = true
 
     /** How many wait for an answer to a scan now. */
-    val waiting: Int get() = steps.subscriptionCount.value
+    val waiting: Int
+        get() = steps.subscriptionCount.value
 
     /** How many show the code of this phone now. */
-    val showing: Int get() = codes.subscriptionCount.value
+    val showing: Int
+        get() = codes.subscriptionCount.value
 
     override val myCode: Flow<MyCode> = codes
 
     override fun scan(text: String, expected: PeerId?): Flow<ScanStep> {
         scanned += text to expected
-        return steps.transformWhile { emit(it); it !is ScanStep.Over }
+        return steps.transformWhile {
+            emit(it)
+            it !is ScanStep.Over
+        }
     }
 
     override val request: Flow<VerifyRequest?> = asked

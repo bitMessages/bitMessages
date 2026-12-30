@@ -23,8 +23,9 @@ internal class DefaultSettingDao(
     override fun value(key: String): Flow<String?> =
         database.settingQueries.valueOf(key).asFlow().mapToOneOrNull(dispatchers.io)
 
-    override suspend fun put(key: String, value: String) = withContext(dispatchers.io) {
-        database.settingQueries.put(key, value)
-        Unit
-    }
+    override suspend fun put(key: String, value: String) =
+        withContext(dispatchers.io) {
+            database.settingQueries.put(key, value)
+            Unit
+        }
 }

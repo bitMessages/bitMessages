@@ -1,8 +1,9 @@
 package com.yet1other.bit.media
 
 /**
- * The JPEG a phone's own encoder wrote, without what the encoder adds (its JFIF header, EXIF, a colour profile, a gain map after the
- * end). It only leaves out: whether the rest is clean is for [JpegCheck]. Null when it cannot be read as segments.
+ * The JPEG a phone's own encoder wrote, without what the encoder adds (its JFIF header, EXIF, a colour profile, a gain
+ * map after the end). It only leaves out: whether the rest is clean is for [JpegCheck]. Null when it cannot be read as
+ * segments.
  */
 internal fun stripped(jpeg: ByteArray): ByteArray? {
     if (jpeg.size < 2 || jpeg.marker(0) != JpegMarker.START) return null
@@ -29,10 +30,15 @@ internal fun stripped(jpeg: ByteArray): ByteArray? {
     }
 }
 
-private fun ByteArray.marker(at: Int): Int? = if (at + 2 <= size && this[at] == 0xFF.toByte()) this[at + 1].toInt() and 0xFF else null
+private fun ByteArray.marker(at: Int): Int? =
+    if (at + 2 <= size && this[at] == 0xFF.toByte()) this[at + 1].toInt() and 0xFF else null
 
 private val APPLICATION = 0xE0..0xEF
 private const val COMMENT = 0xFE
 
-/** The start, then "JFIF" 1.1 with square pixels: it says that the colours are YCbCr, and nothing of where the file comes from. */
-private val PLAIN_JFIF = byteArrayOf(-1, 0xD8.toByte(), -1, 0xE0.toByte(), 0, 16, 0x4A, 0x46, 0x49, 0x46, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0)
+/**
+ * The start, then "JFIF" 1.1 with square pixels: it says that the colours are YCbCr, and nothing of where the file
+ * comes from.
+ */
+private val PLAIN_JFIF =
+    byteArrayOf(-1, 0xD8.toByte(), -1, 0xE0.toByte(), 0, 16, 0x4A, 0x46, 0x49, 0x46, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0)

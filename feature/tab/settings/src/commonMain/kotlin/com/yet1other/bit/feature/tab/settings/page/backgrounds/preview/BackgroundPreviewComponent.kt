@@ -16,5 +16,6 @@ class PreviewBackgroundPreviewComponent(
     override val background: ChatBackground = ChatBackground.Aurora,
 ) : BackgroundPreviewComponent {
     override fun onSetClicked() = Unit
+
     override fun onCancelClicked() = Unit
 }

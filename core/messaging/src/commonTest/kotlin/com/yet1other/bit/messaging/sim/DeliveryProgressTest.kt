@@ -2,25 +2,29 @@ package com.yet1other.bit.messaging.sim
 
 import com.yet1other.bit.protocol.PeerCapabilities
 import com.yet1other.bit.testing.SimAir
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 
 /** `delivering` is what an iPhone stays awake for: true until the last ack, never for what cannot go now. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class DeliveryProgressTest {
 
-    private suspend fun TestScope.pair(of: PeerCapabilities = PeerCapabilities.SUPPORTED): Triple<SimNode, SimNode, SimAir> {
+    private suspend fun TestScope.pair(
+        of: PeerCapabilities = PeerCapabilities.SUPPORTED,
+    ): Triple<SimNode, SimNode, SimAir> {
         val air = SimAir(backgroundScope, 7) { testScheduler.currentTime }
         val a = SimNode("A", air, this, 71).also { it.start() }
         val b = SimNode("B", air, this, 72, capabilities = of).also { it.start() }
-        awaitUntil("a session", maxMs = 60_000) { a.runtime.nearby.value.isNotEmpty() && b.runtime.nearby.value.isNotEmpty() }
+        awaitUntil("a session", maxMs = 60_000) {
+            a.runtime.nearby.value.isNotEmpty() && b.runtime.nearby.value.isNotEmpty()
+        }
         settle()
         return Triple(a, b, air)
     }
@@ -43,7 +47,8 @@ class DeliveryProgressTest {
         awaitUntil("the last ack", maxMs = 30_000, stepMs = 1) {
             val open = a.sentStatus().values.any { it != "DELIVERED" }
             // The entry goes a moment before the row says so.
-            if (!a.runtime.delivering.value) assertEquals(0, a.runtime.diagnostics().openDeliveries, "open, but not delivering")
+            if (!a.runtime.delivering.value)
+                assertEquals(0, a.runtime.diagnostics().openDeliveries, "open, but not delivering")
             !open
         }
         assertFalse(a.runtime.delivering.value)

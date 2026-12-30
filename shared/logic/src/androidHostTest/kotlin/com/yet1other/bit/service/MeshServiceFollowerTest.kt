@@ -2,15 +2,15 @@ package com.yet1other.bit.service
 
 import com.yet1other.bit.messaging.RuntimeMode
 import com.yet1other.bit.service.MeshServiceFollower.Inputs
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MeshServiceFollowerTest {
@@ -18,15 +18,23 @@ class MeshServiceFollowerTest {
     private var stops = 0
     private var inputsBuilt = 0
     private val controller = MeshServiceController(start = { starts++ }, stop = { stops++ })
-    private val state = MutableStateFlow(Inputs(RuntimeMode.Stopped, inForeground = true, permitted = true, comingUp = true))
+    private val state =
+        MutableStateFlow(Inputs(RuntimeMode.Stopped, inForeground = true, permitted = true, comingUp = true))
     private val scope = TestScope(UnconfinedTestDispatcher())
-    private val follower = MeshServiceFollower(scope, controller) {
-        inputsBuilt++
-        state
-    }
+    private val follower =
+        MeshServiceFollower(scope, controller) {
+            inputsBuilt++
+            state
+        }
 
     private fun mesh(running: Boolean) {
-        state.value = Inputs(if (running) RuntimeMode.Foreground else RuntimeMode.Stopped, inForeground = true, permitted = true, comingUp = true)
+        state.value =
+            Inputs(
+                if (running) RuntimeMode.Foreground else RuntimeMode.Stopped,
+                inForeground = true,
+                permitted = true,
+                comingUp = true,
+            )
     }
 
     @Test
@@ -62,7 +70,12 @@ class MeshServiceFollowerTest {
         assertTrue(follower.stoppedForWipe)
     }
 
-    private fun mode(mode: RuntimeMode, inForeground: Boolean = true, permitted: Boolean = true, comingUp: Boolean = true) {
+    private fun mode(
+        mode: RuntimeMode,
+        inForeground: Boolean = true,
+        permitted: Boolean = true,
+        comingUp: Boolean = true,
+    ) {
         state.value = Inputs(mode, inForeground, permitted, comingUp)
     }
 

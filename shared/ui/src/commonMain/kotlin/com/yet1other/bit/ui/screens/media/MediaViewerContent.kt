@@ -114,10 +114,10 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * C12 media viewer (Media.dc.html, Media-states), always dark: Close, the sender with "Today 14:10 · 18 MB" and
- * Share (only once the photo is here), the photo full width with pinch to zoom, and, while the photo is not here,
- * the request or transfer card under it (request with the Bluetooth note and Pair, waiting, progress, paused,
- * failed). Between an iPhone and an Android phone the "Connect to Sam’s phone?" dialog comes first.
+ * C12 media viewer (Media.dc.html, Media-states), always dark: Close, the sender with "Today 14:10 · 18 MB" and Share
+ * (only once the photo is here), the photo full width with pinch to zoom, and, while the photo is not here, the request
+ * or transfer card under it (request with the Bluetooth note and Pair, waiting, progress, paused, failed). Between an
+ * iPhone and an Android phone the "Connect to Sam’s phone?" dialog comes first.
  */
 @Composable
 fun MediaViewerContent(component: MediaViewerComponent, modifier: Modifier = Modifier) {
@@ -127,13 +127,14 @@ fun MediaViewerContent(component: MediaViewerComponent, modifier: Modifier = Mod
     AppTheme(darkTheme = true, reduceMotion = LocalReduceMotion.current) {
         Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surfaceContainerLowest) {
             Column(Modifier.fillMaxSize()) {
-                ViewerTopBar(model, onCloseClicked = component::onCloseClicked, onShareClicked = component::onShareClicked)
+                ViewerTopBar(
+                    model,
+                    onCloseClicked = component::onCloseClicked,
+                    onShareClicked = component::onShareClicked,
+                )
                 val ready = model.state == State.Ready
                 Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .padding(bottom = if (ready) 64.dp else 16.dp),
+                    modifier = Modifier.weight(1f).fillMaxWidth().padding(bottom = if (ready) 64.dp else 16.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     ZoomablePhoto(zoomable = ready) { ViewerPhoto(model) }
@@ -142,12 +143,16 @@ fun MediaViewerContent(component: MediaViewerComponent, modifier: Modifier = Mod
                     TransferCard(
                         model = model,
                         component = component,
-                        modifier = Modifier
-                            .align(Alignment.CenterHorizontally)
-                            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
-                            .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
-                            .widthIn(max = 480.dp)
-                            .fillMaxWidth(),
+                        modifier =
+                            Modifier.align(Alignment.CenterHorizontally)
+                                .windowInsetsPadding(
+                                    WindowInsets.safeDrawing.only(
+                                        WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal,
+                                    ),
+                                )
+                                .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
+                                .widthIn(max = 480.dp)
+                                .fillMaxWidth(),
                     )
                 }
             }
@@ -169,11 +174,13 @@ private fun ViewerTopBar(model: Model, onCloseClicked: () -> Unit, onShareClicke
     val size = bytesText(model.bytes)
     val description = stringResource(Res.string.media_title_description, sender, model.time, size)
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
-            .heightIn(min = 64.dp)
-            .padding(horizontal = 4.dp),
+        modifier =
+            Modifier.fillMaxWidth()
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+                )
+                .heightIn(min = 64.dp)
+                .padding(horizontal = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -184,14 +191,19 @@ private fun ViewerTopBar(model: Model, onCloseClicked: () -> Unit, onShareClicke
             elevated = false,
         )
         Column(
-            modifier = Modifier
-                .weight(1f)
-                .clearAndSetSemantics {
+            modifier =
+                Modifier.weight(1f).clearAndSetSemantics {
                     contentDescription = description
                     heading()
                 },
         ) {
-            Text(sender, style = MaterialTheme.typography.titleMedium, color = colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                sender,
+                style = MaterialTheme.typography.titleMedium,
+                color = colors.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
             Text(
                 text = stringResource(Res.string.media_subtitle, model.time, size),
                 style = MaterialTheme.typography.bodySmall,
@@ -218,19 +230,20 @@ private fun ViewerPhoto(model: Model) {
     val picture = model.picture
     val identity = IdentityColors.of(picture.placeholderColor, dark = true)
     val sender = model.sender
-    val description = if (sender != null) {
-        stringResource(Res.string.media_photo_description, sender, model.fileName)
-    } else {
-        stringResource(Res.string.media_photo_own_description, model.fileName)
-    }
+    val description =
+        if (sender != null) {
+            stringResource(Res.string.media_photo_description, sender, model.fileName)
+        } else {
+            stringResource(Res.string.media_photo_own_description, model.fileName)
+        }
     Box(
-        modifier = Modifier
-            .aspectRatio(picture.aspectRatio.takeIf { it > 0f } ?: 1f)
-            .background(identity.container)
-            .semantics {
-                contentDescription = description
-                role = Role.Image
-            },
+        modifier =
+            Modifier.aspectRatio(picture.aspectRatio.takeIf { it > 0f } ?: 1f)
+                .background(identity.container)
+                .semantics {
+                    contentDescription = description
+                    role = Role.Image
+                },
         contentAlignment = Alignment.Center,
     ) {
         if (model.state != State.Ready) {
@@ -250,26 +263,27 @@ private fun ZoomablePhoto(zoomable: Boolean, content: @Composable () -> Unit) {
     var scale by remember { mutableFloatStateOf(1f) }
     var offset by remember { mutableStateOf(Offset.Zero) }
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .clipToBounds()
-            .then(
-                if (zoomable) {
-                    Modifier.pointerInput(Unit) {
-                        detectTransformGestures { _, pan, zoom, _ ->
-                            scale = (scale * zoom).coerceIn(1f, MaxZoom)
-                            val maxX = size.width * (scale - 1f) / 2f
-                            val maxY = size.height * (scale - 1f) / 2f
-                            offset = Offset(
-                                x = (offset.x + pan.x).coerceIn(-maxX, maxX),
-                                y = (offset.y + pan.y).coerceIn(-maxY, maxY),
-                            )
+        modifier =
+            Modifier.fillMaxSize()
+                .clipToBounds()
+                .then(
+                    if (zoomable) {
+                        Modifier.pointerInput(Unit) {
+                            detectTransformGestures { _, pan, zoom, _ ->
+                                scale = (scale * zoom).coerceIn(1f, MaxZoom)
+                                val maxX = size.width * (scale - 1f) / 2f
+                                val maxY = size.height * (scale - 1f) / 2f
+                                offset =
+                                    Offset(
+                                        x = (offset.x + pan.x).coerceIn(-maxX, maxX),
+                                        y = (offset.y + pan.y).coerceIn(-maxY, maxY),
+                                    )
+                            }
                         }
-                    }
-                } else {
-                    Modifier
-                },
-            ),
+                    } else {
+                        Modifier
+                    },
+                ),
         contentAlignment = Alignment.Center,
     ) {
         Box(
@@ -280,15 +294,17 @@ private fun ZoomablePhoto(zoomable: Boolean, content: @Composable () -> Unit) {
                 translationX = if (zoomable) offset.x else 0f
                 translationY = if (zoomable) offset.y else 0f
             },
-        ) { content() }
+        ) {
+            content()
+        }
     }
 }
 
 private const val MaxZoom = 4f
 
 /**
- * The card while the photo is not here (the C12 request and transfer states of Chat.dc.html): the request with
- * Decline / Accept, the Bluetooth 1 MB note and Pair; waiting or progress with Cancel; paused; failed with Retry.
+ * The card while the photo is not here (the C12 request and transfer states of Chat.dc.html): the request with Decline
+ * / Accept, the Bluetooth 1 MB note and Pair; waiting or progress with Cancel; paused; failed with Retry.
  */
 @Composable
 private fun TransferCard(model: Model, component: MediaViewerComponent, modifier: Modifier) {
@@ -299,23 +315,26 @@ private fun TransferCard(model: Model, component: MediaViewerComponent, modifier
         ) {
             when (val state = model.state) {
                 is State.Offered -> RequestBody(model, state, component)
-                is State.Waiting -> ProgressBody(
-                    model = model,
-                    progress = 0f,
-                    label = stringResource(
-                        when (state.reason) {
-                            WaitReason.Connecting -> Res.string.media_waiting_connect
-                            WaitReason.FastTransfer -> Res.string.media_waiting_fast
-                        },
-                    ),
-                    moving = false,
-                    onCancelClicked = component::onCancelClicked,
-                )
+                is State.Waiting ->
+                    ProgressBody(
+                        model = model,
+                        progress = 0f,
+                        label =
+                            stringResource(
+                                when (state.reason) {
+                                    WaitReason.Connecting -> Res.string.media_waiting_connect
+                                    WaitReason.FastTransfer -> Res.string.media_waiting_fast
+                                },
+                            ),
+                        moving = false,
+                        onCancelClicked = component::onCancelClicked,
+                    )
                 is State.Transferring -> {
                     val amount = bytesOfText(state.doneBytes, model.bytes)
                     ProgressBody(
                         model = model,
-                        progress = if (model.bytes > 0) (state.doneBytes.toFloat() / model.bytes).coerceIn(0f, 1f) else 0f,
+                        progress =
+                            if (model.bytes > 0) (state.doneBytes.toFloat() / model.bytes).coerceIn(0f, 1f) else 0f,
                         label = stringResource(Res.string.media_progress, amount, bearerText(state.bearer)),
                         moving = true,
                         onCancelClicked = component::onCancelClicked,
@@ -337,7 +356,9 @@ private fun TransferCard(model: Model, component: MediaViewerComponent, modifier
     }
 }
 
-/** "Sam wants to send a photo", "IMG_2041.jpg · Original quality · 18 MB", the Bluetooth note, Pair, Decline / Accept. */
+/**
+ * "Sam wants to send a photo", "IMG_2041.jpg · Original quality · 18 MB", the Bluetooth note, Pair, Decline / Accept.
+ */
 @Composable
 private fun RequestBody(model: Model, state: State.Offered, component: MediaViewerComponent) {
     val colors = MaterialTheme.colorScheme
@@ -353,11 +374,12 @@ private fun RequestBody(model: Model, state: State.Offered, component: MediaView
         Column(Modifier.weight(1f)) {
             Text(stringResource(Res.string.media_request_title, sender), style = MaterialTheme.typography.titleSmall)
             Text(
-                text = if (model.originalQuality) {
-                    stringResource(Res.string.media_request_details, model.fileName, size)
-                } else {
-                    stringResource(Res.string.media_request_details_plain, model.fileName, size)
-                },
+                text =
+                    if (model.originalQuality) {
+                        stringResource(Res.string.media_request_details, model.fileName, size)
+                    } else {
+                        stringResource(Res.string.media_request_details_plain, model.fileName, size)
+                    },
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.onSurfaceVariant,
             )
@@ -372,11 +394,12 @@ private fun RequestBody(model: Model, state: State.Offered, component: MediaView
                 modifier = Modifier.size(AppTokens.Size.iconMedium),
             )
             Text(
-                text = if (state.canPair) {
-                    stringResource(Res.string.media_bluetooth_pair)
-                } else {
-                    stringResource(Res.string.media_bluetooth_wait, shortName(model))
-                },
+                text =
+                    if (state.canPair) {
+                        stringResource(Res.string.media_bluetooth_pair)
+                    } else {
+                        stringResource(Res.string.media_bluetooth_wait, shortName(model))
+                    },
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.onSurfaceVariant,
                 modifier = Modifier.weight(1f),
@@ -389,7 +412,10 @@ private fun RequestBody(model: Model, state: State.Offered, component: MediaView
                     contentDescription = null,
                     modifier = Modifier.size(ButtonDefaults.SmallIconSize),
                 )
-                Text(stringResource(Res.string.media_pair), modifier = Modifier.padding(start = ButtonDefaults.IconSpacing))
+                Text(
+                    stringResource(Res.string.media_pair),
+                    modifier = Modifier.padding(start = ButtonDefaults.IconSpacing),
+                )
             }
         }
     }
@@ -402,17 +428,21 @@ private fun RequestBody(model: Model, state: State.Offered, component: MediaView
         TextButton(
             onClick = component::onDeclineClicked,
             modifier = Modifier.semantics { contentDescription = declineDescription },
-        ) { Text(stringResource(Res.string.media_decline)) }
+        ) {
+            Text(stringResource(Res.string.media_decline))
+        }
         TextButton(
             onClick = component::onAcceptClicked,
             modifier = Modifier.semantics { contentDescription = acceptDescription },
-        ) { Text(stringResource(Res.string.media_accept)) }
+        ) {
+            Text(stringResource(Res.string.media_accept))
+        }
     }
 }
 
 /**
- * The file, a progress bar and its line ("7.6 of 18 MB · Fast transfer" or "Waiting to connect"), and Cancel. The
- * bar is wavy while bytes move, flat under reduce motion and while waiting.
+ * The file, a progress bar and its line ("7.6 of 18 MB · Fast transfer" or "Waiting to connect"), and Cancel. The bar
+ * is wavy while bytes move, flat under reduce motion and while waiting.
  */
 @Composable
 private fun ProgressBody(
@@ -438,7 +468,7 @@ private fun ProgressBody(
             text = label,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.clearAndSetSemantics { },
+            modifier = Modifier.clearAndSetSemantics {},
         )
     }
     val cancelDescription = stringResource(Res.string.media_cancel_description, model.fileName)
@@ -447,7 +477,11 @@ private fun ProgressBody(
         contentPadding = ButtonDefaults.TextButtonWithIconContentPadding,
         modifier = Modifier.semantics { contentDescription = cancelDescription },
     ) {
-        Icon(painterResource(Res.drawable.ic_close), contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+        Icon(
+            painterResource(Res.drawable.ic_close),
+            contentDescription = null,
+            modifier = Modifier.size(ButtonDefaults.IconSize),
+        )
         Text(stringResource(Res.string.media_cancel), modifier = Modifier.padding(start = ButtonDefaults.IconSpacing))
     }
 }
@@ -473,13 +507,18 @@ private fun FailedBody(model: Model, onRetryClicked: () -> Unit) {
 private fun FileHeader(model: Model, icon: DrawableResource) {
     val size = bytesText(model.bytes)
     Row(
-        modifier = Modifier.semantics(mergeDescendants = true) { },
+        modifier = Modifier.semantics(mergeDescendants = true) {},
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconTile(icon)
         Column {
-            Text(model.fileName, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                model.fileName,
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
             Text(size, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
@@ -490,13 +529,18 @@ private fun FileHeader(model: Model, icon: DrawableResource) {
 private fun IconTile(icon: DrawableResource) {
     val colors = MaterialTheme.colorScheme
     Box(
-        modifier = Modifier
-            .size(AppTokens.Size.floatingControl)
-            .clip(RoundedCornerShape(AppTokens.Corner.small))
-            .background(colors.surface),
+        modifier =
+            Modifier.size(AppTokens.Size.floatingControl)
+                .clip(RoundedCornerShape(AppTokens.Corner.small))
+                .background(colors.surface),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(painterResource(icon), contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(AppTokens.Size.icon))
+        Icon(
+            painterResource(icon),
+            contentDescription = null,
+            tint = colors.onSurfaceVariant,
+            modifier = Modifier.size(AppTokens.Size.icon),
+        )
     }
 }
 
@@ -506,12 +550,13 @@ private fun shortName(model: Model): String =
     model.sender?.substringBefore(' ')?.ifEmpty { null } ?: model.sender ?: stringResource(Res.string.media_you)
 
 @Composable
-private fun bearerText(bearer: Bearer): String = stringResource(
-    when (bearer) {
-        Bearer.Bluetooth -> Res.string.media_bearer_bluetooth
-        Bearer.FastTransfer -> Res.string.media_bearer_fast
-    },
-)
+private fun bearerText(bearer: Bearer): String =
+    stringResource(
+        when (bearer) {
+            Bearer.Bluetooth -> Res.string.media_bearer_bluetooth
+            Bearer.FastTransfer -> Res.string.media_bearer_fast
+        },
+    )
 
 @Composable
 private fun MediaPreview(state: PreviewMediaViewerComponent.State) {
@@ -521,30 +566,20 @@ private fun MediaPreview(state: PreviewMediaViewerComponent.State) {
     }
 }
 
-@Preview
-@Composable
-private fun MediaViewerPreview() = MediaPreview(PreviewMediaViewerComponent.State.Viewer)
+@Preview @Composable private fun MediaViewerPreview() = MediaPreview(PreviewMediaViewerComponent.State.Viewer)
 
-@Preview
-@Composable
-private fun MediaRequestPreview() = MediaPreview(PreviewMediaViewerComponent.State.Request)
+@Preview @Composable private fun MediaRequestPreview() = MediaPreview(PreviewMediaViewerComponent.State.Request)
 
 @Preview
 @Composable
 private fun MediaRequestUnknownPreview() = MediaPreview(PreviewMediaViewerComponent.State.RequestUnknown)
 
-@Preview
-@Composable
-private fun MediaTransferPreview() = MediaPreview(PreviewMediaViewerComponent.State.Transfer)
+@Preview @Composable private fun MediaTransferPreview() = MediaPreview(PreviewMediaViewerComponent.State.Transfer)
 
-@Preview
-@Composable
-private fun MediaPausedPreview() = MediaPreview(PreviewMediaViewerComponent.State.Paused)
+@Preview @Composable private fun MediaPausedPreview() = MediaPreview(PreviewMediaViewerComponent.State.Paused)
 
 @Preview
 @Composable
 private fun MediaConnectPhonePreview() = MediaPreview(PreviewMediaViewerComponent.State.ConnectPhone)
 
-@Preview
-@Composable
-private fun MediaFailedPreview() = MediaPreview(PreviewMediaViewerComponent.State.Failed)
+@Preview @Composable private fun MediaFailedPreview() = MediaPreview(PreviewMediaViewerComponent.State.Failed)

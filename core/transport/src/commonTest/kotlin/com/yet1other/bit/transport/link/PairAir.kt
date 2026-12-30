@@ -14,18 +14,18 @@ import com.yet1other.bit.transport.radio.RadioEvent
 import com.yet1other.bit.transport.radio.WriteResult
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel as KChannel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.channels.Channel as KChannel
 
 /**
- * Two phones on one simulated GATT connection, at the [com.yet1other.bit.transport.radio.BleRadio] level, each under
- * a real [DefaultLinkManager] (virtual time of [scope]). Only the central scans and only the peripheral advertises.
- * What the radios do on a hang-up is set per side ([Hold]), to model V2 D6 (Android's `cancelConnection` held by
- * another GATT server) and iOS (a peripheral cannot hang up and is not told that its central left).
+ * Two phones on one simulated GATT connection, at the [com.yet1other.bit.transport.radio.BleRadio] level, each under a
+ * real [DefaultLinkManager] (virtual time of [scope]). Only the central scans and only the peripheral advertises. What
+ * the radios do on a hang-up is set per side ([Hold]), to model V2 D6 (Android's `cancelConnection` held by another
+ * GATT server) and iOS (a peripheral cannot hang up and is not told that its central left).
  */
 internal class PairAir(private val scope: CoroutineScope, private val now: () -> Long) {
 
@@ -35,8 +35,8 @@ internal class PairAir(private val scope: CoroutineScope, private val now: () ->
         None,
 
         /**
-         * Blue Falcon on Android when another GATT server holds the link (V2 D6): this side reports Disconnected,
-         * the connection stays, and the central's next write opens the session again (PeripheralReady first).
+         * Blue Falcon on Android when another GATT server holds the link (V2 D6): this side reports Disconnected, the
+         * connection stays, and the central's next write opens the session again (PeripheralReady first).
          */
         Retrack,
 
@@ -137,10 +137,11 @@ internal class PairAir(private val scope: CoroutineScope, private val now: () ->
                 when (hold) {
                     Hold.None -> close(c)
                     Hold.Silent -> Unit
-                    Hold.Retrack -> if (!isCentral && c.peripheralReported) {
-                        c.peripheralReported = false
-                        deliver(RadioEvent.Disconnected(sessionRef))
-                    }
+                    Hold.Retrack ->
+                        if (!isCentral && c.peripheralReported) {
+                            c.peripheralReported = false
+                            deliver(RadioEvent.Disconnected(sessionRef))
+                        }
                 }
             }
         }
@@ -148,7 +149,8 @@ internal class PairAir(private val scope: CoroutineScope, private val now: () ->
         private fun close(c: Connection) {
             c.open = false
             central.deliver(RadioEvent.Disconnected(remoteRef))
-            if (peripheral.toldOfCentralDisconnect && c.peripheralReported) peripheral.deliver(RadioEvent.Disconnected(sessionRef))
+            if (peripheral.toldOfCentralDisconnect && c.peripheralReported)
+                peripheral.deliver(RadioEvent.Disconnected(sessionRef))
         }
 
         /** A sleeping phone: the delay of each write, in turn, instead of [writeMs]. */
@@ -164,8 +166,9 @@ internal class PairAir(private val scope: CoroutineScope, private val now: () ->
         override suspend fun write(ref: RadioDeviceRef, segment: ByteArray): WriteResult {
             writes++
             delay(wakeDelays?.let { it[writes % it.size] } ?: writeMs) // one connection event per write
-            val c = connection?.takeIf { it.open }
-                ?: return if (!isCentral && !toldOfCentralDisconnect) WriteResult.Sent else WriteResult.Disconnected
+            val c =
+                connection?.takeIf { it.open }
+                    ?: return if (!isCentral && !toldOfCentralDisconnect) WriteResult.Sent else WriteResult.Disconnected
             val arrival: Long
             if (isCentral) {
                 arrival = maxOf(now() + latencyMs, c.lastToPeripheral).also { c.lastToPeripheral = it }
@@ -194,7 +197,16 @@ internal class PairAir(private val scope: CoroutineScope, private val now: () ->
 
     /** A phone: [radio] under a link manager, with what it received. */
     inner class Phone(val radio: Radio, self: PeerId, limits: LinkLimits = LinkLimits()) {
-        val links = DefaultLinkManager(self, radio, scope, MonotonicClock(now), counting(tag = self.value.toByte()), limits, bootClock = MonotonicClock(now))
+        val links =
+            DefaultLinkManager(
+                self,
+                radio,
+                scope,
+                MonotonicClock(now),
+                counting(tag = self.value.toByte()),
+                limits,
+                bootClock = MonotonicClock(now),
+            )
         val inbound = ArrayList<Pair<Long, InboundFrame>>()
 
         init {
@@ -210,7 +222,11 @@ internal class PairAir(private val scope: CoroutineScope, private val now: () ->
             scope.launch {
                 while (isActive) {
                     val link = ready()
-                    if (link != null && links.send(link, Channel.Mesh, frame(sent), TrafficClass.Directed) == SendResult.Queued) sent++
+                    if (
+                        link != null &&
+                            links.send(link, Channel.Mesh, frame(sent), TrafficClass.Directed) == SendResult.Queued
+                    )
+                        sent++
                     delay(periodMs)
                 }
             }
@@ -220,12 +236,19 @@ internal class PairAir(private val scope: CoroutineScope, private val now: () ->
 
     companion object {
         /** Frame number [n] in its first two bytes, [size] bytes in all. */
-        fun frame(n: Int, size: Int = 60) = ByteArray(size) { (n shr 8).toByte() }.also { it[0] = n.toByte(); it[1] = (n shr 8).toByte() }
+        fun frame(n: Int, size: Int = 60) =
+            ByteArray(size) { (n shr 8).toByte() }
+                .also {
+                    it[0] = n.toByte()
+                    it[1] = (n shr 8).toByte()
+                }
 
         /** Distinct nonces for each new link and phone (a constant source would make every HELLO look the same). */
         private fun counting(tag: Byte): RandomBytes {
             var n = 0
-            return RandomBytes { size -> ByteArray(size) { i -> if (i < 4) (n shr (8 * i)).toByte() else tag }.also { n++ } }
+            return RandomBytes { size ->
+                ByteArray(size) { i -> if (i < 4) (n shr (8 * i)).toByte() else tag }.also { n++ }
+            }
         }
     }
 }

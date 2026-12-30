@@ -19,14 +19,17 @@ import com.yet1other.bit.messaging.Messaging
 import com.yet1other.bit.messaging.OutboxControl
 import com.yet1other.bit.transport.PeerId
 import dev.zacsweers.metro.Inject
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Instant
 
-/** The Outbox tab over the message and Outbox rows, one query. The rows come after every write; only a change is passed on. */
+/**
+ * The Outbox tab over the message and Outbox rows, one query. The rows come after every write; only a change is passed
+ * on.
+ */
 @Inject
 internal class DefaultOutboxRepository(
     private val messages: MessageDao,
@@ -35,9 +38,13 @@ internal class DefaultOutboxRepository(
     private val dispatchers: AppDispatchers,
 ) : OutboxRepository {
 
-    override val items: Flow<List<OutboxItem>> = combine(messages.outboxItems(), messaging.nearby) { rows, nearby ->
-        rows.mapNotNull { it.toDomain(nearby) }
-    }.distinctUntilChanged().flowOn(dispatchers.default).shown("read the Outbox list")
+    override val items: Flow<List<OutboxItem>> =
+        combine(messages.outboxItems(), messaging.nearby) { rows, nearby ->
+                rows.mapNotNull { it.toDomain(nearby) }
+            }
+            .distinctUntilChanged()
+            .flowOn(dispatchers.default)
+            .shown("read the Outbox list")
 
     /** Saved messages and the Live area have no message that messaging finds, so they need no question of their own. */
     override suspend fun sendAgain(chat: ChatId, key: MessageKey): SendAgainResult {

@@ -26,7 +26,8 @@ data class TransferCounters(
     /** Chunks that came while too many waited for the disk already. */
     val overrun: Long = 0,
 ) {
-    val dropped: Long get() = malformed + unwanted + notOpened + repeated + gaps + overrun
+    val dropped: Long
+        get() = malformed + unwanted + notOpened + repeated + gaps + overrun
 }
 
 /** A file on its way to a peer. */
@@ -47,7 +48,8 @@ internal data class Sending(
     /** Since when it is its turn and nothing of it goes; 0: not known yet. */
     val stillMs: Long = 0,
 ) {
-    val waits: Boolean get() = asked && next < job.chunks
+    val waits: Boolean
+        get() = asked && next < job.chunks
 }
 
 /** A file on its way here. */
@@ -62,7 +64,10 @@ internal data class Receiving(
     val askedOn: LinkId? = null,
     /** A chunk is missing, and the peer was asked for it. */
     val gap: Boolean = false,
-    /** The frames of the last chunks before [next], which the disk does not have yet: their bytes are granted again when it does. */
+    /**
+     * The frames of the last chunks before [next], which the disk does not have yet: their bytes are granted again when
+     * it does.
+     */
     val held: List<Int> = emptyList(),
     val moves: Boolean = false,
     val lastMs: Long = 0,
@@ -71,7 +76,12 @@ internal data class Receiving(
     val fileId: Long = FileChunk.fileIdOf(job.key)
 
     /** [Full]: refused, tried again from time to time. [Whole]: all is there and is checked. */
-    enum class Disk { Opening, Open, Full, Whole }
+    enum class Disk {
+        Opening,
+        Open,
+        Full,
+        Whole,
+    }
 }
 
 /** What a neighbor may send, on one link. */
@@ -96,16 +106,22 @@ internal data class TransferState(
     val filling: Map<LinkId, Boolean> = emptyMap(),
     val counters: TransferCounters = TransferCounters(),
 ) {
-    val moving: Set<MessageId> get() = (sending.filter { it.moves }.map { it.job.id } + receiving.filter { it.moves }.map { it.job.id }).toSet()
+    val moving: Set<MessageId>
+        get() =
+            (sending.filter { it.moves }.map { it.job.id } + receiving.filter { it.moves }.map { it.job.id }).toSet()
 
     /** There is something to look after from time to time. */
-    val busy: Boolean get() = sending.any { it.job.peer in links } || receiving.any { it.job.peer in links }
+    val busy: Boolean
+        get() = sending.any { it.job.peer in links } || receiving.any { it.job.peer in links }
 }
 
 internal sealed interface TransferEvent {
     data class Send(val job: FileJob) : TransferEvent
+
     data class Receive(val job: FileJob) : TransferEvent
+
     data class Stop(val id: MessageId, val nowMs: Long) : TransferEvent
+
     data class Links(val links: Map<PeerId, LinkId>, val nowMs: Long) : TransferEvent
 
     /** Some of [id] is on the queue of [link] now, all before [next]. */
@@ -118,34 +134,52 @@ internal sealed interface TransferEvent {
     data class Gone(val link: LinkId, val id: MessageId, val run: Int, val index: Long, val nowMs: Long) : TransferEvent
 
     /** An authentic chunk of [job], in a frame of [frameBytes]. */
-    class Came(val link: LinkId, val job: FileJob, val index: Long, val chunk: ByteArray, val frameBytes: Int, val nowMs: Long) : TransferEvent
+    class Came(
+        val link: LinkId,
+        val job: FileJob,
+        val index: Long,
+        val chunk: ByteArray,
+        val frameBytes: Int,
+        val nowMs: Long,
+    ) : TransferEvent
 
     /** A frame that is no chunk of a file on its way here. */
     data class Refused(val link: LinkId, val frameBytes: Int, val why: Why, val nowMs: Long) : TransferEvent {
-        enum class Why { Malformed, Unwanted, NotOpened }
+        enum class Why {
+            Malformed,
+            Unwanted,
+            NotOpened,
+        }
     }
 
     /** The disk has the first [bytes] of [job]; after an opening, that is where it goes on. */
     data class Opened(val job: FileJob, val bytes: Long, val nowMs: Long) : TransferEvent
+
     data class Kept(val job: FileJob, val bytes: Long, val nowMs: Long) : TransferEvent
+
     data class NotKept(val job: FileJob, val nowMs: Long) : TransferEvent
+
     data class Tick(val nowMs: Long) : TransferEvent
 }
 
 internal sealed interface TransferEffect {
     /** Chunks of [job] from [from] on, as many as the queue takes; ends with [TransferEvent.Filled]. */
     data class Fill(val link: LinkId, val job: FileJob, val run: Int, val from: Long) : TransferEffect
+
     data class Grant(val link: LinkId, val bytes: Int) : TransferEffect
 
     /** Ends with [TransferEvent.Opened] or [TransferEvent.NotKept]. */
     data class Open(val job: FileJob) : TransferEffect
+
     class Write(val job: FileJob, val chunk: ByteArray) : TransferEffect
+
     data class Close(val id: MessageId) : TransferEffect
 
     data class Store(val job: FileJob, val nextChunk: Long) : TransferEffect
 
     /** The accept takes the next chunk from the row, so [Store] goes before it. */
     data class Ask(val job: FileJob) : TransferEffect
+
     data class Check(val job: FileJob) : TransferEffect
 
     /** The file of this phone is no more to be had. */
@@ -153,29 +187,31 @@ internal sealed interface TransferEffect {
 }
 
 /**
- * Which chunk goes where (ADR-049, amendment 1, part 4). The receiver leads: it asks on each new link, after a gap and after a silence, and grants
- * what it has dealt with. The sender goes on only after it was asked on the link that is there.
+ * Which chunk goes where (ADR-049, amendment 1, part 4). The receiver leads: it asks on each new link, after a gap and
+ * after a silence, and grants what it has dealt with. The sender goes on only after it was asked on the link that is
+ * there.
  */
 internal class TransferReducer : Reducer<TransferState, TransferEvent, TransferEffect> {
 
-    override fun reduce(state: TransferState, event: TransferEvent): Next<TransferState, TransferEffect> = with(Step(state)) {
-        when (event) {
-            is TransferEvent.Send -> send(event.job)
-            is TransferEvent.Receive -> receive(event.job)
-            is TransferEvent.Stop -> stop(event)
-            is TransferEvent.Links -> links(event.links, event.nowMs)
-            is TransferEvent.Filled -> filled(event)
-            is TransferEvent.Unreadable -> unreadable(event.job)
-            is TransferEvent.Gone -> gone(event)
-            is TransferEvent.Came -> came(event)
-            is TransferEvent.Refused -> refused(event)
-            is TransferEvent.Opened -> opened(event)
-            is TransferEvent.Kept -> kept(event)
-            is TransferEvent.NotKept -> notKept(event)
-            is TransferEvent.Tick -> tick(event.nowMs)
+    override fun reduce(state: TransferState, event: TransferEvent): Next<TransferState, TransferEffect> =
+        with(Step(state)) {
+            when (event) {
+                is TransferEvent.Send -> send(event.job)
+                is TransferEvent.Receive -> receive(event.job)
+                is TransferEvent.Stop -> stop(event)
+                is TransferEvent.Links -> links(event.links, event.nowMs)
+                is TransferEvent.Filled -> filled(event)
+                is TransferEvent.Unreadable -> unreadable(event.job)
+                is TransferEvent.Gone -> gone(event)
+                is TransferEvent.Came -> came(event)
+                is TransferEvent.Refused -> refused(event)
+                is TransferEvent.Opened -> opened(event)
+                is TransferEvent.Kept -> kept(event)
+                is TransferEvent.NotKept -> notKept(event)
+                is TransferEvent.Tick -> tick(event.nowMs)
+            }
+            Next(this.state, effects)
         }
-        Next(this.state, effects)
-    }
 
     private class Step(var state: TransferState) {
         val effects = mutableListOf<TransferEffect>()
@@ -185,7 +221,17 @@ internal class TransferReducer : Reducer<TransferState, TransferEvent, TransferE
         fun send(job: FileJob) {
             val known = state.sending.firstOrNull { it.job.same(job) }
             if (known != null) {
-                update(known) { copy(job = job, next = job.nextChunk, gone = job.nextChunk, stored = job.nextChunk, run = run + 1, asked = true, stillMs = 0) }
+                update(known) {
+                    copy(
+                        job = job,
+                        next = job.nextChunk,
+                        gone = job.nextChunk,
+                        stored = job.nextChunk,
+                        run = run + 1,
+                        asked = true,
+                        stillMs = 0,
+                    )
+                }
             } else {
                 state = state.copy(sending = state.sending.filter { it.job.id != job.id } + Sending(job))
             }
@@ -214,7 +260,15 @@ internal class TransferReducer : Reducer<TransferState, TransferEvent, TransferE
             if (file != null) {
                 val gone = event.index + 1
                 val store = gone == file.job.chunks || (gone - file.stored) * file.job.chunkSize >= STORE_BYTES
-                update(file) { copy(gone = gone, stored = if (store) gone else stored, moves = true, lastMs = event.nowMs, stillMs = event.nowMs) }
+                update(file) {
+                    copy(
+                        gone = gone,
+                        stored = if (store) gone else stored,
+                        moves = true,
+                        lastMs = event.nowMs,
+                        stillMs = event.nowMs,
+                    )
+                }
                 if (store) effects += TransferEffect.Store(file.job, gone)
             }
             fill(event.link, peer)
@@ -249,7 +303,14 @@ internal class TransferReducer : Reducer<TransferState, TransferEvent, TransferE
             val file = of(event.job)?.takeIf { it.disk == Receiving.Disk.Opening } ?: return
             val next = event.bytes.chunksOf(file.job)
             // What the peer was told is what the row said.
-            update(file) { copy(next = next, disk = Receiving.Disk.Open, askedOn = askedOn.takeIf { next == file.job.nextChunk }, lastMs = event.nowMs) }
+            update(file) {
+                copy(
+                    next = next,
+                    disk = Receiving.Disk.Open,
+                    askedOn = askedOn.takeIf { next == file.job.nextChunk },
+                    lastMs = event.nowMs,
+                )
+            }
             if (event.bytes == file.job.stored.size) whole(event.job) else comeOn(file.job.peer, event.nowMs)
         }
 
@@ -257,7 +318,8 @@ internal class TransferReducer : Reducer<TransferState, TransferEvent, TransferE
             val file = of(event.job)?.takeIf { it.disk == Receiving.Disk.Open }
             when {
                 file == null -> drop(event) { copy(unwanted = unwanted + 1) }
-                event.index < file.next -> drop(event) { copy(repeated = repeated + 1) }.also { heard(event.link, event.nowMs) }
+                event.index < file.next ->
+                    drop(event) { copy(repeated = repeated + 1) }.also { heard(event.link, event.nowMs) }
                 event.index > file.next -> {
                     drop(event) { copy(gaps = gaps + 1) }
                     if (!file.gap) state.links[file.job.peer]?.let { ask(of(event.job) ?: return, it, event.nowMs) }
@@ -269,7 +331,9 @@ internal class TransferReducer : Reducer<TransferState, TransferEvent, TransferE
                     heard(event.link, event.nowMs)
                     // A frame of a former link was paid for there.
                     val paid = if (state.links[file.job.peer] == event.link) event.frameBytes else 0
-                    update(file) { copy(next = next + 1, gap = false, held = held + paid, moves = true, lastMs = event.nowMs) }
+                    update(file) {
+                        copy(next = next + 1, gap = false, held = held + paid, moves = true, lastMs = event.nowMs)
+                    }
                     effects += TransferEffect.Write(file.job, event.chunk)
                 }
             }
@@ -281,15 +345,17 @@ internal class TransferReducer : Reducer<TransferState, TransferEvent, TransferE
         }
 
         fun refused(event: TransferEvent.Refused) {
-            state = state.copy(
-                counters = state.counters.run {
-                    when (event.why) {
-                        TransferEvent.Refused.Why.Malformed -> copy(malformed = malformed + 1)
-                        TransferEvent.Refused.Why.Unwanted -> copy(unwanted = unwanted + 1)
-                        TransferEvent.Refused.Why.NotOpened -> copy(notOpened = notOpened + 1)
-                    }
-                },
-            )
+            state =
+                state.copy(
+                    counters =
+                        state.counters.run {
+                            when (event.why) {
+                                TransferEvent.Refused.Why.Malformed -> copy(malformed = malformed + 1)
+                                TransferEvent.Refused.Why.Unwanted -> copy(unwanted = unwanted + 1)
+                                TransferEvent.Refused.Why.NotOpened -> copy(notOpened = notOpened + 1)
+                            }
+                        },
+                )
             owe(event.link, event.frameBytes)
         }
 
@@ -314,13 +380,25 @@ internal class TransferReducer : Reducer<TransferState, TransferEvent, TransferE
 
         fun notKept(event: TransferEvent.NotKept) {
             val file = of(event.job)?.takeIf { it.disk != Receiving.Disk.Whole } ?: return
-            update(file) { copy(disk = Receiving.Disk.Full, askedOn = null, gap = false, held = emptyList(), moves = false, lastMs = event.nowMs) }
+            update(file) {
+                copy(
+                    disk = Receiving.Disk.Full,
+                    askedOn = null,
+                    gap = false,
+                    held = emptyList(),
+                    moves = false,
+                    lastMs = event.nowMs,
+                )
+            }
             state = state.copy(counters = state.counters.run { copy(notKept = notKept + 1) })
             state.links[file.job.peer]?.let { owe(it, file.held.sum()) }
             comeOn(file.job.peer, event.nowMs)
         }
 
-        /** The first file of [peer] that can come is asked for, if it was not since the link came up, and the link has its first grant. */
+        /**
+         * The first file of [peer] that can come is asked for, if it was not since the link came up, and the link has
+         * its first grant.
+         */
         private fun comeOn(peer: PeerId, nowMs: Long) {
             val link = state.links[peer] ?: return
             val file = first(peer) ?: return
@@ -342,7 +420,8 @@ internal class TransferReducer : Reducer<TransferState, TransferEvent, TransferE
         private fun heard(link: LinkId, nowMs: Long) = window(link) { copy(lastMs = nowMs, silences = 0) }
 
         /**
-         * [bytes] of [link] are dealt with. While no file is to come they are not granted again: a sender that has not heard of it yet stops by itself.
+         * [bytes] of [link] are dealt with. While no file is to come they are not granted again: a sender that has not
+         * heard of it yet stops by itself.
          */
         private fun owe(link: LinkId, bytes: Int) {
             window(link) { copy(owed = owed + bytes) }
@@ -353,7 +432,8 @@ internal class TransferReducer : Reducer<TransferState, TransferEvent, TransferE
             effects += TransferEffect.Grant(link, owed)
         }
 
-        private fun first(peer: PeerId) = state.receiving.firstOrNull { it.job.peer == peer && it.disk == Receiving.Disk.Open }
+        private fun first(peer: PeerId) =
+            state.receiving.firstOrNull { it.job.peer == peer && it.disk == Receiving.Disk.Open }
 
         // Both.
 
@@ -374,15 +454,21 @@ internal class TransferReducer : Reducer<TransferState, TransferEvent, TransferE
             val before = state.links
             fun moved(peer: PeerId) = peer in before && before[peer] != links[peer]
             val alive = links.values.toSet()
-            state = state.copy(
-                links = links,
-                // One that was asked for while there was no link goes with the first link; one that went before is asked for anew.
-                sending = state.sending.map { if (moved(it.job.peer)) it.copy(asked = false, moves = false) else it },
-                receiving = state.receiving.map {
-                    if (moved(it.job.peer)) it.copy(askedOn = null, gap = false, moves = false, held = it.held.map { 0 }) else it
-                },
-                windows = state.windows.filterKeys { it in alive },
-            )
+            state =
+                state.copy(
+                    links = links,
+                    // One that was asked for while there was no link goes with the first link; one that went before is
+                    // asked for anew.
+                    sending =
+                        state.sending.map { if (moved(it.job.peer)) it.copy(asked = false, moves = false) else it },
+                    receiving =
+                        state.receiving.map {
+                            if (moved(it.job.peer))
+                                it.copy(askedOn = null, gap = false, moves = false, held = it.held.map { 0 })
+                            else it
+                        },
+                    windows = state.windows.filterKeys { it in alive },
+                )
             for ((peer, link) in links) {
                 if (before[peer] == link) continue
                 comeOn(peer, nowMs)
@@ -392,28 +478,42 @@ internal class TransferReducer : Reducer<TransferState, TransferEvent, TransferE
 
         fun tick(nowMs: Long) {
             for ((peer, link) in state.links) {
-                state.receiving.filter { it.job.peer == peer && it.disk == Receiving.Disk.Full && nowMs - it.lastMs >= FULL_MS }.forEach { file ->
-                    update(file) { copy(disk = Receiving.Disk.Opening) }
-                    effects += TransferEffect.Open(file.job)
-                }
+                state.receiving
+                    .filter { it.job.peer == peer && it.disk == Receiving.Disk.Full && nowMs - it.lastMs >= FULL_MS }
+                    .forEach { file ->
+                        update(file) { copy(disk = Receiving.Disk.Opening) }
+                        effects += TransferEffect.Open(file.job)
+                    }
                 silence(peer, link, nowMs)
                 turn(peer, link, nowMs)
             }
-            state = state.copy(
-                sending = state.sending.map { if (it.moves && nowMs - it.lastMs >= STILL_MS) it.copy(moves = false) else it },
-                receiving = state.receiving.map { if (it.moves && nowMs - it.lastMs >= STILL_MS) it.copy(moves = false) else it },
-            )
+            state =
+                state.copy(
+                    sending =
+                        state.sending.map {
+                            if (it.moves && nowMs - it.lastMs >= STILL_MS) it.copy(moves = false) else it
+                        },
+                    receiving =
+                        state.receiving.map {
+                            if (it.moves && nowMs - it.lastMs >= STILL_MS) it.copy(moves = false) else it
+                        },
+                )
         }
 
-        /** Nothing came for a while: a chunk, the accept or a credit may be lost, or the sender is busy with its messages. */
+        /**
+         * Nothing came for a while: a chunk, the accept or a credit may be lost, or the sender is busy with its
+         * messages.
+         */
         private fun silence(peer: PeerId, link: LinkId, nowMs: Long) {
             val window = state.windows[link] ?: return
             val file = first(peer) ?: return
             if (nowMs - window.lastMs < minOf(SILENCE_MS shl minOf(window.silences, 10), MAX_SILENCE_MS)) return
             state = state.copy(counters = state.counters.run { copy(silences = silences + 1) })
             window(link) { copy(silences = silences + 1) }
-            // Always: the bytes of lost frames count as under way at the sender until more is granted, and from here they look like
-            // bytes that did not go yet. So a sender may have more granted than a window; it still has no more than that under way.
+            // Always: the bytes of lost frames count as under way at the sender until more is granted, and from here
+            // they look like
+            // bytes that did not go yet. So a sender may have more granted than a window; it still has no more than
+            // that under way.
             effects += TransferEffect.Grant(link, BULK_CREDIT_WINDOW_BYTES)
             ask(file, link, nowMs)
         }
@@ -423,7 +523,11 @@ internal class TransferReducer : Reducer<TransferState, TransferEvent, TransferE
             val file = state.sending.firstOrNull { it.job.peer == peer && it.waits } ?: return
             if (file.stillMs == 0L) return update(file) { copy(stillMs = nowMs) }
             if (nowMs - file.stillMs < SILENCE_MS) return
-            state = state.copy(sending = (state.sending - file + file).map { if (it.job.peer == peer) it.copy(stillMs = 0) else it })
+            state =
+                state.copy(
+                    sending =
+                        (state.sending - file + file).map { if (it.job.peer == peer) it.copy(stillMs = 0) else it },
+                )
             // Also if the word that there is room was lost.
             fill(link, peer)
         }
@@ -457,15 +561,21 @@ internal class TransferReducer : Reducer<TransferState, TransferEvent, TransferE
         /** How much of a file goes between two writes of its row, which wake up the chat on the screen. */
         const val STORE_BYTES = 16 * 1_024L
 
-        /** The most chunks of a file that wait for the disk: a sender that saved up its grants could send them all at once. */
+        /**
+         * The most chunks of a file that wait for the disk: a sender that saved up its grants could send them all at
+         * once.
+         */
         const val MAX_WAITING_CHUNKS = 64
 
-        private fun FileJob.same(other: FileJob) = id == other.id && offer == other.offer && stored.name == other.stored.name
+        private fun FileJob.same(other: FileJob) =
+            id == other.id && offer == other.offer && stored.name == other.stored.name
 
-        private fun Long.chunksOf(job: FileJob): Long = if (this == job.stored.size) job.chunks else this / job.chunkSize
+        private fun Long.chunksOf(job: FileJob): Long =
+            if (this == job.stored.size) job.chunks else this / job.chunkSize
     }
 }
 
-internal val FileJob.chunks: Long get() = (stored.size + chunkSize - 1) / chunkSize
+internal val FileJob.chunks: Long
+    get() = (stored.size + chunkSize - 1) / chunkSize
 
 internal fun FileJob.sizeOf(index: Long): Int = minOf(chunkSize.toLong(), stored.size - index * chunkSize).toInt()

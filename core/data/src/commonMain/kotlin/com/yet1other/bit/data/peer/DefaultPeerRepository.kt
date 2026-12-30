@@ -28,16 +28,19 @@ internal class DefaultPeerRepository(
 ) : PeerRepository {
 
     override fun peer(id: PeerId): Flow<Peer> =
-        combine(peers.peer(id.toTransport().toBytes()), blocked()) { row, blocked -> row.toDomain(id, id in blocked) }.toShow()
+        combine(peers.peer(id.toTransport().toBytes()), blocked()) { row, blocked -> row.toDomain(id, id in blocked) }
+            .toShow()
 
     override fun peers(ids: Set<PeerId>): Flow<Map<PeerId, Peer>> =
         combine(peers.peers(ids.map { it.toTransport().toBytes() }), blocked()) { rows, blocked ->
-            val byId = rows.associateBy { TransportPeerId.of(it.peer_id).toDomain() }
-            ids.associateWith { byId[it].toDomain(it, it in blocked) }
-        }.toShow()
+                val byId = rows.associateBy { TransportPeerId.of(it.peer_id).toDomain() }
+                ids.associateWith { byId[it].toDomain(it, it in blocked) }
+            }
+            .toShow()
 
     /** Also those without a row: an author of the Live area. */
-    private fun blocked(): Flow<Set<PeerId>> = blocks.blockedIds().map { ids -> ids.mapTo(HashSet()) { TransportPeerId.of(it).toDomain() } }
+    private fun blocked(): Flow<Set<PeerId>> =
+        blocks.blockedIds().map { ids -> ids.mapTo(HashSet()) { TransportPeerId.of(it).toDomain() } }
 
     private fun <T> Flow<T>.toShow(): Flow<T> = distinctUntilChanged().flowOn(dispatchers.default).shown("read a peer")
 }

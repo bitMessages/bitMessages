@@ -55,9 +55,9 @@ import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
@@ -76,25 +76,26 @@ import com.yet1other.bit.ui.common.CircleIconButton
 import com.yet1other.bit.ui.common.FloatingBarDefaults
 import com.yet1other.bit.ui.common.rememberAppMotion
 import com.yet1other.bit.ui.screens.chat.component.Waveform
+import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import kotlin.math.roundToInt
 
 /** Slide left this far to cancel, up this far to lock (Voice-recorder.dc.html). */
 private val CancelDistance = 120.dp
 private val LockDistance = 80.dp
 
 /**
- * The finger that holds the mic. The mic marks it on press ([voiceHoldStart]); the bottom area that holds both
- * the composer and the recorder follows it ([voiceHoldTracking]), so the gesture survives the composer being
- * replaced by the recorder. [dragX] / [dragY] (px, start-negative / up-negative) move the recorder's mic.
+ * The finger that holds the mic. The mic marks it on press ([voiceHoldStart]); the bottom area that holds both the
+ * composer and the recorder follows it ([voiceHoldTracking]), so the gesture survives the composer being replaced by
+ * the recorder. [dragX] / [dragY] (px, start-negative / up-negative) move the recorder's mic.
  */
 @Stable
 internal class VoiceHoldState {
     internal var pointer: PointerId? = null
     var dragX by mutableFloatStateOf(0f)
         internal set
+
     var dragY by mutableFloatStateOf(0f)
         internal set
 
@@ -109,8 +110,7 @@ internal class VoiceHoldState {
     }
 }
 
-@Composable
-internal fun rememberVoiceHoldState(): VoiceHoldState = remember { VoiceHoldState() }
+@Composable internal fun rememberVoiceHoldState(): VoiceHoldState = remember { VoiceHoldState() }
 
 /**
  * On the mic: a press marks the finger and calls [onPress] (the recorder opens in Holding). The press is taken in the
@@ -131,66 +131,67 @@ internal fun Modifier.voiceHoldStart(state: VoiceHoldState, onPress: () -> Unit)
     }
 
 /**
- * On the bottom area: follows the finger [VoiceHoldState] marked. 120 dp toward the start cancels at
- * once (a tick; the rest of the touch does nothing), 80 dp up locks (a tick, then hands free), lifting the finger
- * releases. One move past both lines cancels. A touch the
- * system cancels (it arrives as an up already consumed) cancels the hold, and so does the gesture ending any other way
- * (the finger's pointer gone from the event, the bottom area leaving the screen, the tracking restarting): a hold that
- * neither released nor locked never goes on recording and is never sent.
- * [recorder] must read the slot directly (Decompose `Value.value`), so a quick tap still reaches it.
+ * On the bottom area: follows the finger [VoiceHoldState] marked. 120 dp toward the start cancels at once (a tick; the
+ * rest of the touch does nothing), 80 dp up locks (a tick, then hands free), lifting the finger releases. One move past
+ * both lines cancels. A touch the system cancels (it arrives as an up already consumed) cancels the hold, and so does
+ * the gesture ending any other way (the finger's pointer gone from the event, the bottom area leaving the screen, the
+ * tracking restarting): a hold that neither released nor locked never goes on recording and is never sent. [recorder]
+ * must read the slot directly (Decompose `Value.value`), so a quick tap still reaches it.
  */
 internal fun Modifier.voiceHoldTracking(
     state: VoiceHoldState,
     haptics: HapticFeedback,
     rtl: Boolean,
     recorder: () -> VoiceRecorderComponent?,
-): Modifier = pointerInput(state, rtl) {
-    val cancelPx = CancelDistance.toPx()
-    val lockPx = LockDistance.toPx()
-    awaitEachGesture {
-        val down = awaitFirstDown(requireUnconsumed = false)
-        if (state.pointer != down.id) return@awaitEachGesture
-        // Released, locked or slid away: the recorder was told. Anything else that ends the gesture cancels the hold.
-        var settled = false
-        try {
-            while (true) {
-                val event = awaitPointerEvent()
-                val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                if (!change.pressed) {
-                    settled = true
-                    // An up that comes consumed is the system cancelling the touch, not the finger: never a send.
-                    if (change.isConsumed) recorder()?.onHoldCancelled() else recorder()?.onReleased()
+): Modifier =
+    pointerInput(state, rtl) {
+        val cancelPx = CancelDistance.toPx()
+        val lockPx = LockDistance.toPx()
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            if (state.pointer != down.id) return@awaitEachGesture
+            // Released, locked or slid away: the recorder was told. Anything else that ends the gesture cancels the
+            // hold.
+            var settled = false
+            try {
+                while (true) {
+                    val event = awaitPointerEvent()
+                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                    if (!change.pressed) {
+                        settled = true
+                        // An up that comes consumed is the system cancelling the touch, not the finger: never a send.
+                        if (change.isConsumed) recorder()?.onHoldCancelled() else recorder()?.onReleased()
+                        change.consume()
+                        break
+                    }
                     change.consume()
-                    break
+                    val dx = (change.position.x - down.position.x).let { if (rtl) -it else it }
+                    val dy = change.position.y - down.position.y
+                    state.dragX = dx.coerceAtMost(0f)
+                    state.dragY = dy.coerceAtMost(0f)
+                    if (-dx >= cancelPx) {
+                        settled = true
+                        haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+                        state.reset()
+                        state.cancelled = true
+                        recorder()?.onHoldCancelled()
+                        consumeUntilLifted(down.id)
+                        break
+                    }
+                    if (-dy >= lockPx) {
+                        settled = true
+                        haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+                        recorder()?.onLocked()
+                        break
+                    }
                 }
-                change.consume()
-                val dx = (change.position.x - down.position.x).let { if (rtl) -it else it }
-                val dy = change.position.y - down.position.y
-                state.dragX = dx.coerceAtMost(0f)
-                state.dragY = dy.coerceAtMost(0f)
-                if (-dx >= cancelPx) {
-                    settled = true
-                    haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
-                    state.reset()
-                    state.cancelled = true
-                    recorder()?.onHoldCancelled()
-                    consumeUntilLifted(down.id)
-                    break
-                }
-                if (-dy >= lockPx) {
-                    settled = true
-                    haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
-                    recorder()?.onLocked()
-                    break
-                }
+            } finally {
+                // Also when the gesture's coroutine is cancelled: the bottom area left the screen mid-hold.
+                if (!settled) recorder()?.onHoldCancelled()
+                state.reset()
             }
-        } finally {
-            // Also when the gesture's coroutine is cancelled: the bottom area left the screen mid-hold.
-            if (!settled) recorder()?.onHoldCancelled()
-            state.reset()
         }
     }
-}
 
 /** Takes the rest of the touch of [pointer], so that nothing under the finger or around it reacts to it. */
 private suspend fun AwaitPointerEventScope.consumeUntilLifted(pointer: PointerId) {
@@ -201,12 +202,12 @@ private suspend fun AwaitPointerEventScope.consumeUntilLifted(pointer: PointerId
 }
 
 /**
- * The voice recorder in place of the composer row (Voice-recorder.dc.html phases 2-6). Holding: "Hold to
- * record…" while the mic grows to 64 dp. Recording: red dot, timer, live waveform and "‹ Cancel", the lock pill
- * above the mic and a ring that follows the level.
- * Locked: two rows with Delete, Pause and Send. Review: play and the whole waveform, then Delete, record more
- * and Send. Under reduce motion: no ring, no blink, no scrolling; the waveform fills in place and phases fade.
- * [sendLabel] names Send for a screen reader, [reviewLabel] the finished recording (with its length). [holdState] moves the mic with the finger (the screen passes the one its gesture uses).
+ * The voice recorder in place of the composer row (Voice-recorder.dc.html phases 2-6). Holding: "Hold to record…" while
+ * the mic grows to 64 dp. Recording: red dot, timer, live waveform and "‹ Cancel", the lock pill above the mic and a
+ * ring that follows the level. Locked: two rows with Delete, Pause and Send. Review: play and the whole waveform, then
+ * Delete, record more and Send. Under reduce motion: no ring, no blink, no scrolling; the waveform fills in place and
+ * phases fade. [sendLabel] names Send for a screen reader, [reviewLabel] the finished recording (with its length).
+ * [holdState] moves the mic with the finger (the screen passes the one its gesture uses).
  */
 @Composable
 internal fun VoiceRecorder(
@@ -221,10 +222,11 @@ internal fun VoiceRecorder(
     val twoRows = model.phase == Phase.Locked || model.phase == Phase.Review
     AnimatedContent(
         targetState = twoRows,
-        modifier = modifier
-            .fillMaxWidth()
-            .windowInsetsPadding(FloatingBarDefaults.bottomWindowInsets)
-            .padding(FloatingBarDefaults.BarPadding),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .windowInsetsPadding(FloatingBarDefaults.bottomWindowInsets)
+                .padding(FloatingBarDefaults.BarPadding),
         transitionSpec = { fadeIn(motion.defaultEffects()) togetherWith fadeOut(motion.fastEffects()) },
         label = "recorderRows",
     ) { expanded ->
@@ -244,14 +246,15 @@ private fun HoldRow(model: VoiceRecorderComponent.Model, holdState: VoiceHoldSta
     Row(verticalAlignment = Alignment.Bottom) {
         RecorderPill(Modifier.weight(1f).padding(4.dp)) {
             when (model.phase) {
-                Phase.Holding -> Text(
-                    stringResource(Res.string.chat_rec_hold),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = colors.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
+                Phase.Holding ->
+                    Text(
+                        stringResource(Res.string.chat_rec_hold),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = colors.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
                 else -> {
                     RecordingDot()
                     Timer(model.elapsed, model.nearLimit)
@@ -263,11 +266,12 @@ private fun HoldRow(model: VoiceRecorderComponent.Model, holdState: VoiceHoldSta
                         modifier = Modifier.weight(1f).height(24.dp),
                     )
                     Row(
-                        modifier = Modifier.graphicsLayer {
-                            // The hint fades as the finger slides toward it (first 60 dp).
-                            val drag = -(holdState?.dragX ?: 0f)
-                            alpha = 1f - 0.6f * (drag / 60.dp.toPx()).coerceIn(0f, 1f)
-                        },
+                        modifier =
+                            Modifier.graphicsLayer {
+                                // The hint fades as the finger slides toward it (first 60 dp).
+                                val drag = -(holdState?.dragX ?: 0f)
+                                alpha = 1f - 0.6f * (drag / 60.dp.toPx()).coerceIn(0f, 1f)
+                            },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
@@ -300,18 +304,15 @@ private fun HoldMic(model: VoiceRecorderComponent.Model, holdState: VoiceHoldSta
     val level = model.levels.lastOrNull() ?: 0f
     val ring by animateFloatAsState(1f + 0.5f * level.coerceIn(0f, 1f), motion.fastEffects(), label = "ring")
     Box(
-        modifier = Modifier
-            .size(72.dp)
-            .offset { IntOffset((holdState?.dragX ?: 0f).roundToInt(), 0) }
-            .clearAndSetSemantics { },
+        modifier =
+            Modifier.size(72.dp).offset { IntOffset((holdState?.dragX ?: 0f).roundToInt(), 0) }.clearAndSetSemantics {},
         contentAlignment = Alignment.Center,
     ) {
         if (model.phase == Phase.Recording) {
             LockPill(Modifier.offset { IntOffset(0, (-84.dp.toPx() + (holdState?.dragY ?: 0f)).roundToInt()) })
             if (!motion.reduceMotion) {
                 Box(
-                    Modifier
-                        .size(64.dp)
+                    Modifier.size(64.dp)
                         .graphicsLayer {
                             scaleX = ring
                             scaleY = ring
@@ -322,15 +323,15 @@ private fun HoldMic(model: VoiceRecorderComponent.Model, holdState: VoiceHoldSta
             }
         }
         Box(
-            modifier = Modifier
-                .graphicsLayer {
-                    val scale = grow.value / 64f
-                    scaleX = scale
-                    scaleY = scale
-                }
-                .size(64.dp)
-                .clip(CircleShape)
-                .background(colors.primary),
+            modifier =
+                Modifier.graphicsLayer {
+                        val scale = grow.value / 64f
+                        scaleX = scale
+                        scaleY = scale
+                    }
+                    .size(64.dp)
+                    .clip(CircleShape)
+                    .background(colors.primary),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
@@ -359,8 +360,16 @@ private fun LockPill(modifier: Modifier) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
         ) {
-            Icon(painterResource(Res.drawable.ic_lock_open), contentDescription = null, modifier = Modifier.size(AppTokens.Size.iconMedium))
-            Icon(painterResource(Res.drawable.ic_keyboard_arrow_up), contentDescription = null, modifier = Modifier.size(AppTokens.Size.iconMedium))
+            Icon(
+                painterResource(Res.drawable.ic_lock_open),
+                contentDescription = null,
+                modifier = Modifier.size(AppTokens.Size.iconMedium),
+            )
+            Icon(
+                painterResource(Res.drawable.ic_keyboard_arrow_up),
+                contentDescription = null,
+                modifier = Modifier.size(AppTokens.Size.iconMedium),
+            )
         }
     }
 }
@@ -375,20 +384,20 @@ private fun Modifier.seekable(position: Float, onSeek: (Float) -> Unit): Modifie
     return seekable(position, rtl, onSeek)
 }
 
-private fun Modifier.seekable(position: Float, rtl: Boolean, onSeek: (Float) -> Unit): Modifier = this
-    .pointerInput(onSeek, rtl) {
-        detectTapGestures { offset -> onSeek(share(offset.x, size.width, rtl)) }
-    }
-    .pointerInput(onSeek, rtl) {
-        detectHorizontalDragGestures { change, _ -> onSeek(share(change.position.x, size.width, rtl)) }
-    }
-    .semantics {
-        progressBarRangeInfo = ProgressBarRangeInfo(position, 0f..1f)
-        setProgress { target ->
-            onSeek(target.coerceIn(0f, 1f))
-            true
+private fun Modifier.seekable(position: Float, rtl: Boolean, onSeek: (Float) -> Unit): Modifier =
+    this.pointerInput(onSeek, rtl) {
+            detectTapGestures { offset -> onSeek(share(offset.x, size.width, rtl)) }
         }
-    }
+        .pointerInput(onSeek, rtl) {
+            detectHorizontalDragGestures { change, _ -> onSeek(share(change.position.x, size.width, rtl)) }
+        }
+        .semantics {
+            progressBarRangeInfo = ProgressBarRangeInfo(position, 0f..1f)
+            setProgress { target ->
+                onSeek(target.coerceIn(0f, 1f))
+                true
+            }
+        }
 
 private fun share(x: Float, width: Int, rtl: Boolean): Float {
     if (width <= 0) return 0f
@@ -417,17 +426,19 @@ private fun HandsFreePanel(
     ) {
         Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = AppTokens.Size.touchTarget)
-                    .padding(horizontal = 8.dp),
+                modifier =
+                    Modifier.fillMaxWidth().heightIn(min = AppTokens.Size.touchTarget).padding(horizontal = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (review) {
                     CircleIconButton(
-                        painter = painterResource(if (model.playing) Res.drawable.ic_pause_filled else Res.drawable.ic_play_arrow_filled),
-                        contentDescription = stringResource(if (model.playing) Res.string.chat_rec_pause else Res.string.chat_rec_play),
+                        painter =
+                            painterResource(
+                                if (model.playing) Res.drawable.ic_pause_filled else Res.drawable.ic_play_arrow_filled,
+                            ),
+                        contentDescription =
+                            stringResource(if (model.playing) Res.string.chat_rec_pause else Res.string.chat_rec_play),
                         onClick = component::onPlayClicked,
                         elevated = false,
                     )
@@ -435,11 +446,10 @@ private fun HandsFreePanel(
                         levels = model.levels,
                         color = colors.primary,
                         played = model.position,
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(24.dp)
-                            .seekable(model.position, component::onSeek)
-                            .semantics { contentDescription = label },
+                        modifier =
+                            Modifier.weight(1f).height(24.dp).seekable(model.position, component::onSeek).semantics {
+                                contentDescription = label
+                            },
                     )
                     Timer(model.elapsed, model.nearLimit)
                 } else {
@@ -520,10 +530,10 @@ private fun RecorderPill(modifier: Modifier, content: @Composable RowScope.() ->
         border = FloatingBarDefaults.border(),
     ) {
         Row(
-            modifier = Modifier
-                .heightIn(min = AppTokens.Size.composerField)
-                .padding(horizontal = 16.dp, vertical = 12.dp)
-                .clearAndSetSemantics { },
+            modifier =
+                Modifier.heightIn(min = AppTokens.Size.composerField)
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                    .clearAndSetSemantics {},
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
             content = content,
@@ -535,21 +545,22 @@ private fun RecorderPill(modifier: Modifier, content: @Composable RowScope.() ->
 @Composable
 private fun RecordingDot() {
     val motion = rememberAppMotion()
-    val alpha = if (motion.reduceMotion) {
-        1f
-    } else {
-        val blink = rememberInfiniteTransition(label = "dot")
-        val value by blink.animateFloat(
-            initialValue = 1f,
-            targetValue = 0.2f,
-            animationSpec = infiniteRepeatable(tween(500, easing = LinearEasing), RepeatMode.Reverse),
-            label = "dotAlpha",
-        )
-        value
-    }
+    val alpha =
+        if (motion.reduceMotion) {
+            1f
+        } else {
+            val blink = rememberInfiniteTransition(label = "dot")
+            val value by
+                blink.animateFloat(
+                    initialValue = 1f,
+                    targetValue = 0.2f,
+                    animationSpec = infiniteRepeatable(tween(500, easing = LinearEasing), RepeatMode.Reverse),
+                    label = "dotAlpha",
+                )
+            value
+        }
     Box(
-        Modifier
-            .size(10.dp)
+        Modifier.size(10.dp)
             .graphicsLayer { this.alpha = alpha }
             .clip(CircleShape)
             .background(MaterialTheme.colorScheme.error),
@@ -581,30 +592,16 @@ private fun RecorderPreview(phase: Phase, dark: Boolean) {
     }
 }
 
-@Preview
-@Composable
-private fun VoiceRecorderHoldingPreview() = RecorderPreview(Phase.Holding, dark = false)
+@Preview @Composable private fun VoiceRecorderHoldingPreview() = RecorderPreview(Phase.Holding, dark = false)
 
-@Preview
-@Composable
-private fun VoiceRecorderRecordingPreview() = RecorderPreview(Phase.Recording, dark = false)
+@Preview @Composable private fun VoiceRecorderRecordingPreview() = RecorderPreview(Phase.Recording, dark = false)
 
-@Preview
-@Composable
-private fun VoiceRecorderRecordingDarkPreview() = RecorderPreview(Phase.Recording, dark = true)
+@Preview @Composable private fun VoiceRecorderRecordingDarkPreview() = RecorderPreview(Phase.Recording, dark = true)
 
-@Preview
-@Composable
-private fun VoiceRecorderLockedPreview() = RecorderPreview(Phase.Locked, dark = false)
+@Preview @Composable private fun VoiceRecorderLockedPreview() = RecorderPreview(Phase.Locked, dark = false)
 
-@Preview
-@Composable
-private fun VoiceRecorderLockedDarkPreview() = RecorderPreview(Phase.Locked, dark = true)
+@Preview @Composable private fun VoiceRecorderLockedDarkPreview() = RecorderPreview(Phase.Locked, dark = true)
 
-@Preview
-@Composable
-private fun VoiceRecorderReviewPreview() = RecorderPreview(Phase.Review, dark = false)
+@Preview @Composable private fun VoiceRecorderReviewPreview() = RecorderPreview(Phase.Review, dark = false)
 
-@Preview
-@Composable
-private fun VoiceRecorderReviewDarkPreview() = RecorderPreview(Phase.Review, dark = true)
+@Preview @Composable private fun VoiceRecorderReviewDarkPreview() = RecorderPreview(Phase.Review, dark = true)

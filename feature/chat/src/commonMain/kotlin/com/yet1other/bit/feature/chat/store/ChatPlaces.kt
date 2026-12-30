@@ -14,8 +14,9 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 /**
- * Stores where the list of a chat stood when it was left (order 3, B4), which may be the last thing the chat does. Held here until
- * stored, so a chat that opens again at once has it. Lives for the app process, on the main thread like [ChatDrafts].
+ * Stores where the list of a chat stood when it was left (order 3, B4), which may be the last thing the chat does. Held
+ * here until stored, so a chat that opens again at once has it. Lives for the app process, on the main thread like
+ * [ChatDrafts].
  */
 @SingleIn(AppScope::class)
 @Inject
@@ -28,7 +29,9 @@ internal class ChatPlaces(private val repository: ChatDraftRepository, dispatche
 
     /** Null at the end of the chat, and when the phone cannot read. */
     suspend fun load(chat: ChatId): ChatPlace? {
-        left[chat]?.let { return it.place }
+        left[chat]?.let {
+            return it.place
+        }
         var place: ChatPlace? = null
         storing(onNotStored = { Log.w(TAG, "place not read") }) { place = repository.place(chat) }
         return place
@@ -47,7 +50,9 @@ internal class ChatPlaces(private val repository: ChatDraftRepository, dispatche
                             Log.w(TAG, "place not stored")
                             return@launch
                         },
-                    ) { repository.setPlace(chat, next.place) }
+                    ) {
+                        repository.setPlace(chat, next.place)
+                    }
                     if (left[chat] === next) left -= chat
                 }
             } finally {

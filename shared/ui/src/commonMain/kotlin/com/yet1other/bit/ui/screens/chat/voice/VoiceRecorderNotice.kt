@@ -8,7 +8,8 @@ import org.jetbrains.compose.resources.StringResource
 
 /** The snackbar after a hold that recorded nothing (Output.Unavailable, the chat's Notice.VoiceUnavailable). */
 internal val Reason.message: StringResource
-    get() = when (this) {
-        Reason.MicrophoneDenied -> Res.string.voice_microphone_denied
-        Reason.RecordingFailed -> Res.string.voice_recording_failed
-    }
+    get() =
+        when (this) {
+            Reason.MicrophoneDenied -> Res.string.voice_microphone_denied
+            Reason.RecordingFailed -> Res.string.voice_recording_failed
+        }

@@ -4,6 +4,12 @@ import com.yet1other.bit.crypto.HandshakeFailure
 import com.yet1other.bit.crypto.HandshakeStep
 import com.yet1other.bit.crypto.OpenResult
 import com.yet1other.bit.mesh.wire.PacketType
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
@@ -11,12 +17,6 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
-import kotlin.test.assertIs
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 /** The end of a run ([SessionLayer.close]): the session keys go, and nobody is left waiting. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -51,7 +51,13 @@ class SessionCloseTest {
     @Test
     fun theKeysOfAnUnconfirmedHandshakeGoToo() = runTest {
         val lost: (PacketType, ByteArray) -> Boolean = { type, payload -> isHandshake(3, type, payload) }
-        val p = sessionPair(before = { a, b -> a.drop = lost; b.drop = lost })
+        val p =
+            sessionPair(
+                before = { a, b ->
+                    a.drop = lost
+                    b.drop = lost
+                },
+            )
         advanceTimeBy(500)
         runCurrent()
         val cipher = p.initiator.ciphers().single()
@@ -64,7 +70,13 @@ class SessionCloseTest {
     @Test
     fun handshakesInProgressEndOnBothSides() = runTest {
         val lost: (PacketType, ByteArray) -> Boolean = { type, payload -> isHandshake(2, type, payload) }
-        val p = sessionPair(before = { a, b -> a.drop = lost; b.drop = lost })
+        val p =
+            sessionPair(
+                before = { a, b ->
+                    a.drop = lost
+                    b.drop = lost
+                },
+            )
         advanceTimeBy(500)
         runCurrent()
         val handshakes = listOf(p.a, p.b).map { it.handshakes().also { all -> assertTrue(all.isNotEmpty()) } }
@@ -72,7 +84,9 @@ class SessionCloseTest {
         p.a.close()
         p.b.close()
 
-        handshakes.flatten().forEach { assertEquals(HandshakeFailure.State, assertIs<HandshakeStep.Failed>(it.readMessage(ByteArray(96))).reason) }
+        handshakes.flatten().forEach {
+            assertEquals(HandshakeFailure.State, assertIs<HandshakeStep.Failed>(it.readMessage(ByteArray(96))).reason)
+        }
         assertEquals(emptyList(), p.a.handshakes() + p.b.handshakes())
     }
 

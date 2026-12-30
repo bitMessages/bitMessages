@@ -6,20 +6,23 @@ import app.cash.turbine.test
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.foreignKeysOn
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.runTest
 
 class IdentityDaoTest {
-    private val database = AppDatabase(
-        JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY, foreignKeysOn()).also { AppDatabase.Schema.synchronous().create(it) },
-    )
+    private val database =
+        AppDatabase(
+            JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY, foreignKeysOn()).also {
+                AppDatabase.Schema.synchronous().create(it)
+            },
+        )
 
     @Test
     fun theAvatarIsStoredBesideTheNicknameOnceThereIsAnIdentity() = runTest {
@@ -40,7 +43,9 @@ class IdentityDaoTest {
     fun aSeedThatIsNotThreeBytesIsRefused() = runTest {
         val dao = DefaultIdentityDao(database, AppDispatchers(io = StandardTestDispatcher(testScheduler)))
         dao.create("Kim", avatarSeed = null, nowMs = 1)
-        for (seed in listOf(0x1000000, -1)) assertFailsWith<IllegalArgumentException>("$seed") { dao.setAvatarSeed(seed) }
+        for (seed in listOf(0x1000000, -1)) assertFailsWith<IllegalArgumentException>("$seed") {
+            dao.setAvatarSeed(seed)
+        }
         assertNull(dao.own().first()?.avatarSeed)
 
         for (seed in listOf(0xFFFFFF, 0)) {
@@ -52,7 +57,9 @@ class IdentityDaoTest {
     @Test
     fun theFirstRowHasTheChosenAvatarWithTheNickname() = runTest {
         val dao = DefaultIdentityDao(database, AppDispatchers(io = StandardTestDispatcher(testScheduler)))
-        for (seed in listOf(0x1000000, -1)) assertFailsWith<IllegalArgumentException>("$seed") { dao.create("Kim", seed, nowMs = 1) }
+        for (seed in listOf(0x1000000, -1)) assertFailsWith<IllegalArgumentException>("$seed") {
+            dao.create("Kim", seed, nowMs = 1)
+        }
         assertNull(dao.own().first())
 
         dao.own().test {

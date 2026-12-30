@@ -38,28 +38,39 @@ internal class FakeStorage(vararg kinds: Pair<StoredKind, StoredAmount>) : Stora
         usage
     }
 
-    override suspend fun clear(kinds: Set<StoredKind>): ClearedContent = withContext(NonCancellable) { clearing.withLock { remove(kinds) } }
+    override suspend fun clear(kinds: Set<StoredKind>): ClearedContent =
+        withContext(NonCancellable) { clearing.withLock { remove(kinds) } }
 
     private suspend fun remove(kinds: Set<StoredKind>): ClearedContent {
         cleared += kinds
         hold?.await()
         if (broken) throw NotStoredException(IllegalStateException())
-        refusedAfter?.let { return ClearedContent(it, all = false) }
+        refusedAfter?.let {
+            return ClearedContent(it, all = false)
+        }
         val gone = usage.kinds.filterKeys { it in kinds }.values.sumOf { it.clearable }
-        usage = usage.copy(
-            kinds = usage.kinds.mapValues { (kind, amount) -> if (kind in kinds) StoredAmount(amount.bytes - amount.clearable, 0) else amount }.filterValues { it.bytes > 0 },
-            largest = emptyList(),
-        )
+        usage =
+            usage.copy(
+                kinds =
+                    usage.kinds
+                        .mapValues { (kind, amount) ->
+                            if (kind in kinds) StoredAmount(amount.bytes - amount.clearable, 0) else amount
+                        }
+                        .filterValues { it.bytes > 0 },
+                largest = emptyList(),
+            )
         return ClearedContent(gone, all = true)
     }
 
     override val keeping = MutableStateFlow(MediaKeeping.Forever)
+
     override suspend fun setKeeping(keeping: MediaKeeping) {
         if (broken) throw NotStoredException(IllegalStateException())
         this.keeping.value = keeping
     }
 
     override val fileDownloads = MutableStateFlow(FileDownloads.AfterTap)
+
     override suspend fun setFileDownloads(downloads: FileDownloads) {
         if (broken) throw NotStoredException(IllegalStateException())
         fileDownloads.value = downloads

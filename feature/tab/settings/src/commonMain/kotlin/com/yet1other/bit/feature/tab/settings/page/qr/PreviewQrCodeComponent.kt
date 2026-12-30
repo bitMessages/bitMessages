@@ -28,10 +28,11 @@ class PreviewQrCodeComponent(
     override fun onBackClicked() = onOutput(Output.Back)
 
     private fun stackOf(half: Half): ChildStack<Any, QrCodeComponent.Child> {
-        val child = when (half) {
-            Half.MyCode -> QrCodeComponent.Child.MyCode(mine)
-            Half.Scan -> QrCodeComponent.Child.Scan(scan)
-        }
+        val child =
+            when (half) {
+                Half.MyCode -> QrCodeComponent.Child.MyCode(mine)
+                Half.Scan -> QrCodeComponent.Child.Scan(scan)
+            }
         return ChildStack(Child.Created(configuration = half, instance = child))
     }
 }

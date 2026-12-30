@@ -5,11 +5,11 @@ import com.yet1other.bit.audio.AndroidAudioPlayer
 import com.yet1other.bit.audio.AndroidAudioRecorder
 import com.yet1other.bit.audio.AndroidDraftFolder
 import com.yet1other.bit.audio.AndroidSpeechCodec
-import com.yet1other.bit.audio.androidMicrophoneAccess
-import com.yet1other.bit.audio.wav.WavJoiner
 import com.yet1other.bit.audio.AudioGate
 import com.yet1other.bit.audio.DraftFolder
 import com.yet1other.bit.audio.DraftWrites
+import com.yet1other.bit.audio.androidMicrophoneAccess
+import com.yet1other.bit.audio.wav.WavJoiner
 import com.yet1other.bit.domain.audio.AudioJoiner
 import com.yet1other.bit.domain.audio.AudioPlayer
 import com.yet1other.bit.domain.audio.AudioRecorder
@@ -32,25 +32,19 @@ object AndroidAudioBindings {
     internal fun provideAudioGate(context: Context, writes: DraftWrites): AudioGate =
         AudioGate(AndroidAudioPlayer(context), AndroidAudioRecorder(context), writes)
 
-    @Provides
-    internal fun provideAudioRecorder(gate: AudioGate): AudioRecorder = gate.recorder
+    @Provides internal fun provideAudioRecorder(gate: AudioGate): AudioRecorder = gate.recorder
 
-    @Provides
-    internal fun provideAudioPlayer(gate: AudioGate): AudioPlayer = gate.player
+    @Provides internal fun provideAudioPlayer(gate: AudioGate): AudioPlayer = gate.player
 
-    @Provides
-    internal fun provideAudioShutdown(gate: AudioGate): AudioShutdown = gate
+    @Provides internal fun provideAudioShutdown(gate: AudioGate): AudioShutdown = gate
 
-    @Provides
-    fun provideAudioJoiner(writes: DraftWrites): AudioJoiner = WavJoiner(writes)
+    @Provides fun provideAudioJoiner(writes: DraftWrites): AudioJoiner = WavJoiner(writes)
 
     @SingleIn(AppScope::class)
     @Provides
     fun provideMicrophoneAccess(context: Context): MicrophoneAccess = androidMicrophoneAccess(context)
 
-    @Provides
-    fun provideSpeechCodec(): SpeechCodec = AndroidSpeechCodec()
+    @Provides fun provideSpeechCodec(): SpeechCodec = AndroidSpeechCodec()
 
-    @Provides
-    fun provideDraftFolder(context: Context): DraftFolder = AndroidDraftFolder(context)
+    @Provides fun provideDraftFolder(context: Context): DraftFolder = AndroidDraftFolder(context)
 }

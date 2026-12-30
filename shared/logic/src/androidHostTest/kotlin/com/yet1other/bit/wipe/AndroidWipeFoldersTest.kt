@@ -26,13 +26,37 @@ class AndroidWipeFoldersTest {
 
     @Test
     fun the_voice_drafts_and_the_app_folders_are_emptied_and_the_marker_stays() {
-        val draft = File(noBackup, "${VoiceDrafts.FOLDER}/draft-1.wav").also { it.parentFile.mkdirs(); it.writeText("a") }
+        val draft =
+            File(noBackup, "${VoiceDrafts.FOLDER}/draft-1.wav").also {
+                it.parentFile.mkdirs()
+                it.writeText("a")
+            }
         val marker = File(noBackup, "wipe.marker").also { it.writeText("1") }
-        val file = File(noBackup, "files/0a").also { it.parentFile.mkdirs(); it.writeText("f") }
-        val media = File(files, "media/photo.jpg").also { it.parentFile.mkdirs(); it.writeText("b") }
-        val picked = File(cache, "${PhotoCopies.FOLDER}/1").also { it.parentFile.mkdirs(); it.writeText("d") }
-        val shared = File(cache, "${PhotoExport.FOLDER}/photo-1.jpg").also { it.parentFile.mkdirs(); it.writeText("e") }
-        val cached = File(cache, "c/d.bin").also { it.parentFile.mkdirs(); it.writeText("c") }
+        val file =
+            File(noBackup, "files/0a").also {
+                it.parentFile.mkdirs()
+                it.writeText("f")
+            }
+        val media =
+            File(files, "media/photo.jpg").also {
+                it.parentFile.mkdirs()
+                it.writeText("b")
+            }
+        val picked =
+            File(cache, "${PhotoCopies.FOLDER}/1").also {
+                it.parentFile.mkdirs()
+                it.writeText("d")
+            }
+        val shared =
+            File(cache, "${PhotoExport.FOLDER}/photo-1.jpg").also {
+                it.parentFile.mkdirs()
+                it.writeText("e")
+            }
+        val cached =
+            File(cache, "c/d.bin").also {
+                it.parentFile.mkdirs()
+                it.writeText("c")
+            }
 
         val left = androidWipeFolders(files, noBackup, cache, codeCache).count { !emptyOrGone(it) }
 

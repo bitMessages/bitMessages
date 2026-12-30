@@ -5,9 +5,9 @@ import com.arkivanov.mvikotlin.core.store.SimpleBootstrapper
 import com.arkivanov.mvikotlin.core.store.Store
 import com.arkivanov.mvikotlin.core.store.StoreFactory
 import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
+import com.yet1other.bit.domain.chat.ChatHistoryRepository
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatKind
-import com.yet1other.bit.domain.chat.ChatHistoryRepository
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.identity.IdentityRepository
@@ -26,13 +26,15 @@ internal class ReactionsStoreFactory(
     private val identity: IdentityRepository,
 ) {
     fun create(chat: ChatId, key: MessageKey): ReactionsStore =
-        object : ReactionsStore, Store<Nothing, ReactionsStore.State, Nothing> by storeFactory.create(
-            name = "ReactionsStore",
-            initialState = ReactionsStore.State(),
-            bootstrapper = SimpleBootstrapper(ReactionsStore.Action.Observe),
-            executorFactory = { ExecutorImpl(chat, key) },
-            reducer = ReducerImpl,
-        ) {}
+        object :
+            ReactionsStore,
+            Store<Nothing, ReactionsStore.State, Nothing> by storeFactory.create(
+                name = "ReactionsStore",
+                initialState = ReactionsStore.State(),
+                bootstrapper = SimpleBootstrapper(ReactionsStore.Action.Observe),
+                executorFactory = { ExecutorImpl(chat, key) },
+                reducer = ReducerImpl,
+            ) {}
 
     private inner class ExecutorImpl(private val chat: ChatId, private val key: MessageKey) :
         CoroutineExecutor<Nothing, ReactionsStore.Action, ReactionsStore.State, ReactionsStore.Msg, Nothing>() {
@@ -41,13 +43,19 @@ internal class ReactionsStoreFactory(
             when (action) {
                 ReactionsStore.Action.Observe -> {
                     scope.launch {
-                        histories.message(chat, key)
-                            .distinctUntilChanged()
-                            .collect { dispatch(ReactionsStore.Msg.MessageLoaded(it)) }
+                        histories.message(chat, key).distinctUntilChanged().collect {
+                            dispatch(ReactionsStore.Msg.MessageLoaded(it))
+                        }
                     }
                     scope.launch {
-                        chats.chat(chat)
-                            .map { ReactionsStore.Msg.PeerLoaded((it?.kind as? ChatKind.Private)?.peerCode.orEmpty(), it?.peer) }
+                        chats
+                            .chat(chat)
+                            .map {
+                                ReactionsStore.Msg.PeerLoaded(
+                                    (it?.kind as? ChatKind.Private)?.peerCode.orEmpty(),
+                                    it?.peer,
+                                )
+                            }
                             .distinctUntilChanged()
                             .collect(::dispatch)
                     }

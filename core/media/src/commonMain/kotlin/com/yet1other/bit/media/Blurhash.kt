@@ -15,9 +15,9 @@ class Pixels(val width: Int, val height: Int, val argb: IntArray) {
 }
 
 /**
- * A picture as some 28 letters, shown blurred until its bytes are there (ADR-049 §2). The public blurhash format: the picture is a sum of
- * 4 x 3 or 3 x 4 cosine waves in linear light. One letter for the number of waves, one for the largest amplitude, four for the
- * average colour, two for each other wave, all in base 83.
+ * A picture as some 28 letters, shown blurred until its bytes are there (ADR-049 §2). The public blurhash format: the
+ * picture is a sum of 4 x 3 or 3 x 4 cosine waves in linear light. One letter for the number of waves, one for the
+ * largest amplitude, four for the average colour, two for each other wave, all in base 83.
  */
 object Blurhash {
     /** What the wire takes (0x0C): 1 to 18 waves. */
@@ -36,7 +36,12 @@ object Blurhash {
             letters(step, 1)
             letters(waves[0].fold(0) { all, it -> (all shl 8) or toSrgb(it) }, 4)
             for (wave in waves.drop(1)) {
-                letters(wave.fold(0) { all, it -> all * 19 + (signedPower(it / scale, 0.5) * 9 + 9.5).toInt().coerceIn(0, 18) }, 2)
+                letters(
+                    wave.fold(0) { all, it ->
+                        all * 19 + (signedPower(it / scale, 0.5) * 9 + 9.5).toInt().coerceIn(0, 18)
+                    },
+                    2,
+                )
             }
         }
     }
@@ -53,23 +58,29 @@ object Blurhash {
         val average = number(2, 4)
         if (average > 0xFFFFFF) return null
         val scale = (codes[1] + 1) / 166.0
-        val waves = Array(across * down) { i ->
-            if (i == 0) return@Array DoubleArray(3) { TO_LINEAR[average shr (16 - 8 * it) and 0xFF] }
-            val value = number(4 + 2 * i, 2)
-            if (value >= 19 * 19 * 19) return null
-            DoubleArray(3) { signedPower((value / intArrayOf(361, 19, 1)[it] % 19 - 9) / 9.0, 2.0) * scale }
-        }
+        val waves =
+            Array(across * down) { i ->
+                if (i == 0) return@Array DoubleArray(3) { TO_LINEAR[average shr (16 - 8 * it) and 0xFF] }
+                val value = number(4 + 2 * i, 2)
+                if (value >= 19 * 19 * 19) return null
+                DoubleArray(3) { signedPower((value / intArrayOf(361, 19, 1)[it] % 19 - 9) / 9.0, 2.0) * scale }
+            }
         val x = cosines(across, width)
         val y = cosines(down, height)
-        return Pixels(width, height, IntArray(width * height) { at ->
-            var argb = 0xFF
-            for (colour in 0..2) {
-                var light = 0.0
-                for (i in waves.indices) light += waves[i][colour] * x[i % across][at % width] * y[i / across][at / width]
-                argb = (argb shl 8) or toSrgb(light)
-            }
-            argb
-        })
+        return Pixels(
+            width,
+            height,
+            IntArray(width * height) { at ->
+                var argb = 0xFF
+                for (colour in 0..2) {
+                    var light = 0.0
+                    for (i in waves.indices) light +=
+                        waves[i][colour] * x[i % across][at % width] * y[i / across][at / width]
+                    argb = (argb shl 8) or toSrgb(light)
+                }
+                argb
+            },
+        )
     }
 
     /** How much of the wave of [across] and [down] half turns is in each colour. */
@@ -88,14 +99,16 @@ object Blurhash {
     }
 
     /** At the middle of each pixel: there one colour has no wave but the average. */
-    private fun cosines(waves: Int, size: Int) = Array(waves) { wave -> DoubleArray(size) { cos(PI * wave * (it + 0.5) / size) } }
+    private fun cosines(waves: Int, size: Int) =
+        Array(waves) { wave -> DoubleArray(size) { cos(PI * wave * (it + 0.5) / size) } }
 
     private fun signedPower(value: Double, power: Double) = abs(value).pow(power) * sign(value)
 
-    private val TO_LINEAR = DoubleArray(256) {
-        val value = it / 255.0
-        if (value <= 0.04045) value / 12.92 else ((value + 0.055) / 1.055).pow(2.4)
-    }
+    private val TO_LINEAR =
+        DoubleArray(256) {
+            val value = it / 255.0
+            if (value <= 0.04045) value / 12.92 else ((value + 0.055) / 1.055).pow(2.4)
+        }
 
     private fun toSrgb(linear: Double): Int {
         val value = linear.coerceIn(0.0, 1.0)

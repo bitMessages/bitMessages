@@ -12,14 +12,15 @@ interface KeyVault {
 }
 
 /**
- * The identity: an X25519 static key pair (Noise) and an Ed25519 signing key pair. The fingerprint and the
- * `PeerId` derive from the two public keys (ADR-018). Never printed.
+ * The identity: an X25519 static key pair (Noise) and an Ed25519 signing key pair. The fingerprint and the `PeerId`
+ * derive from the two public keys (ADR-018). Never printed.
  */
 class IdentityKeys(val noiseStatic: KeyPair, val signing: KeyPair) {
     val fingerprint: ByteArray = Fingerprint.of(noiseStatic.publicKey, signing.publicKey)
 
     /** First 8 bytes of the fingerprint. */
-    val peerId: ByteArray get() = fingerprint.copyOf(PEER_ID_SIZE)
+    val peerId: ByteArray
+        get() = fingerprint.copyOf(PEER_ID_SIZE)
 
     override fun toString(): String = "IdentityKeys(***)"
 
@@ -42,12 +43,13 @@ sealed interface KeyVaultResult<out T> {
 }
 
 /**
- * A KSafe store. Values are strings. [get] is null only when there is no such
- * entry or it is empty. An entry that cannot be read throws: [SecretsLockedException] when an unlock or a later try may
- * help, [SecretDamagedException] when none will, anything else when it is a fault of the store.
+ * A KSafe store. Values are strings. [get] is null only when there is no such entry or it is empty. An entry that
+ * cannot be read throws: [SecretsLockedException] when an unlock or a later try may help, [SecretDamagedException] when
+ * none will, anything else when it is a fault of the store.
  */
 interface SecretStore {
     suspend fun get(key: String): String?
+
     suspend fun put(key: String, value: String)
 
     /** Done when the store has it. No such entry: nothing to do. */
@@ -57,5 +59,8 @@ interface SecretStore {
 /** The key store does not answer before the device is unlocked, or for now. */
 class SecretsLockedException(cause: Throwable? = null) : Exception("the key store is locked", cause)
 
-/** The entry is there and stayed closed at several reads, without a word of a lock: it is damaged, or its platform key is gone. */
+/**
+ * The entry is there and stayed closed at several reads, without a word of a lock: it is damaged, or its platform key
+ * is gone.
+ */
 class SecretDamagedException : IllegalStateException("the entry cannot be opened")

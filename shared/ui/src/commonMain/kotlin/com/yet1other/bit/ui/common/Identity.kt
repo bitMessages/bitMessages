@@ -76,10 +76,9 @@ internal object AvatarSize {
 }
 
 /**
- * The identity circle: [photo] when there is one, else [initial] on the identity colour
- * (fingerprint[0] mod 8); neutral before the key exists ([colorIndex] null). [selected] covers it with a
- * primary check. [badge] draws over the bottom-end corner (see [AvatarBadge]). Decorative for screen
- * readers: the name next to it is read.
+ * The identity circle: [photo] when there is one, else [initial] on the identity colour (fingerprint[0] mod 8); neutral
+ * before the key exists ([colorIndex] null). [selected] covers it with a primary check. [badge] draws over the
+ * bottom-end corner (see [AvatarBadge]). Decorative for screen readers: the name next to it is read.
  */
 @Composable
 internal fun IdentityAvatar(
@@ -107,9 +106,9 @@ internal fun IdentityAvatar(
 }
 
 /**
- * The generated avatar of a person (ADR-055 §8): a shape, an emoji or the [initial] of the nickname on a circle that has the
- * same colours in both themes. [selected] and [badge] work as in [IdentityAvatar], and it is decorative for screen
- * readers too: the name next to it is read.
+ * The generated avatar of a person (ADR-055 §8): a shape, an emoji or the [initial] of the nickname on a circle that
+ * has the same colours in both themes. [selected] and [badge] work as in [IdentityAvatar], and it is decorative for
+ * screen readers too: the name next to it is read.
  */
 @Composable
 internal fun PeerAvatar(
@@ -131,7 +130,10 @@ internal fun PeerAvatar(
     }
 }
 
-/** The avatar of somebody whose [avatar] may not be known yet: then the [initial] on their identity colour, as before ADR-055. */
+/**
+ * The avatar of somebody whose [avatar] may not be known yet: then the [initial] on their identity colour, as before
+ * ADR-055.
+ */
 @Composable
 internal fun PeerAvatar(
     avatar: Avatar?,
@@ -149,18 +151,21 @@ internal fun PeerAvatar(
     }
 }
 
-/** What stands on the circle of [PeerAvatar]: [height] is a part of the avatar, so it does not grow with the font scale. */
+/**
+ * What stands on the circle of [PeerAvatar]: [height] is a part of the avatar, so it does not grow with the font scale.
+ */
 @Composable
 private fun AvatarText(text: String, height: Dp, color: Color) {
     val fontSize = with(LocalDensity.current) { height.toSp() }
     Text(
         text = text,
-        style = MaterialTheme.typography.titleMedium.copy(
-            fontSize = fontSize,
-            lineHeight = fontSize,
-            fontWeight = FontWeight.SemiBold,
-            letterSpacing = 0.sp,
-        ),
+        style =
+            MaterialTheme.typography.titleMedium.copy(
+                fontSize = fontSize,
+                lineHeight = fontSize,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 0.sp,
+            ),
         color = color,
         maxLines = 1,
         softWrap = false,
@@ -180,27 +185,31 @@ private fun Modifier.avatarBackground(avatar: Avatar, colors: AvatarColor, edge:
 }
 
 private fun DrawScope.drawAvatarPath(path: AvatarPath, colors: AvatarColor) {
-    val color = when (path.ink) {
-        AvatarInk.Glyph -> colors.onContainer
-        AvatarInk.Background -> colors.container
-    }
+    val color =
+        when (path.ink) {
+            AvatarInk.Glyph -> colors.onContainer
+            AvatarInk.Background -> colors.container
+        }
     val style = path.strokeWidth?.let { Stroke(it, cap = StrokeCap.Round, join = StrokeJoin.Round) } ?: Fill
     drawPath(path.path, color, style = style)
 }
 
 /** Keeps the circle apart from a page of nearly its own lightness: soft on light, deep on dark. Else there is none. */
-private fun avatarEdge(deep: Boolean, dark: Boolean): Color = when {
-    !deep && !dark -> Color.Black.copy(alpha = 0.06f)
-    deep && dark -> Color.White.copy(alpha = 0.16f)
-    else -> Color.Unspecified
-}
+private fun avatarEdge(deep: Boolean, dark: Boolean): Color =
+    when {
+        !deep && !dark -> Color.Black.copy(alpha = 0.06f)
+        deep && dark -> Color.White.copy(alpha = 0.16f)
+        else -> Color.Unspecified
+    }
 
 /** Parts of the avatar's size (ADR-055 §8). */
 private const val EMOJI_SIZE = 0.56f
 private const val INITIALS_SIZE = 0.38f
 private const val LETTER_SIZE = 0.46f
 
-/** The circle of [IdentityAvatar] and [PeerAvatar]: [background] under [content], the check over it, the badge outside. */
+/**
+ * The circle of [IdentityAvatar] and [PeerAvatar]: [background] under [content], the check over it, the badge outside.
+ */
 @Composable
 private fun AvatarCircle(
     size: Dp,
@@ -210,7 +219,7 @@ private fun AvatarCircle(
     badge: (@Composable BoxScope.() -> Unit)?,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    Box(modifier.size(size).clearAndSetSemantics { }) {
+    Box(modifier.size(size).clearAndSetSemantics {}) {
         Box(
             modifier = Modifier.fillMaxSize().clip(CircleShape).then(background),
             contentAlignment = Alignment.Center,
@@ -241,8 +250,12 @@ private fun AvatarCircle(
 @Composable
 internal fun SavedAvatar(size: Dp, modifier: Modifier = Modifier) {
     Box(
-        modifier = modifier.size(size).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer)
-            .clearAndSetSemantics { },
+        modifier =
+            modifier
+                .size(size)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primaryContainer)
+                .clearAndSetSemantics {},
         contentAlignment = Alignment.Center,
     ) {
         Icon(
@@ -268,9 +281,9 @@ private fun avatarTextStyle(size: Dp): TextStyle {
 }
 
 /**
- * A round badge on an avatar's bottom-end corner, 4 dp outside it, with a 2 dp [ringColor] ring (the page
- * colour behind the avatar). Use it in [IdentityAvatar]'s badge slot: reachability (radar) on lists,
- * the camera on your own avatar in Settings.
+ * A round badge on an avatar's bottom-end corner, 4 dp outside it, with a 2 dp [ringColor] ring (the page colour behind
+ * the avatar). Use it in [IdentityAvatar]'s badge slot: reachability (radar) on lists, the camera on your own avatar in
+ * Settings.
  */
 @Composable
 internal fun BoxScope.AvatarBadge(
@@ -283,13 +296,14 @@ internal fun BoxScope.AvatarBadge(
     contentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
 ) {
     Box(
-        modifier = modifier
-            .align(Alignment.BottomEnd)
-            .offset(x = 4.dp, y = 4.dp)
-            .size(size)
-            .clip(CircleShape)
-            .background(containerColor)
-            .border(2.dp, ringColor, CircleShape),
+        modifier =
+            modifier
+                .align(Alignment.BottomEnd)
+                .offset(x = 4.dp, y = 4.dp)
+                .size(size)
+                .clip(CircleShape)
+                .background(containerColor)
+                .border(2.dp, ringColor, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, contentDescription = null, tint = contentColor, modifier = Modifier.size(iconSize))
@@ -300,21 +314,27 @@ internal fun BoxScope.AvatarBadge(
 @Composable
 internal fun QrTile(text: String, description: String, modifier: Modifier = Modifier) {
     Box(
-        modifier = modifier
-            .size(248.dp)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(AppTokens.Corner.large))
-            .background(Color.White, RoundedCornerShape(AppTokens.Corner.large))
-            .padding(16.dp),
+        modifier =
+            modifier
+                .size(248.dp)
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(AppTokens.Corner.large))
+                .background(Color.White, RoundedCornerShape(AppTokens.Corner.large))
+                .padding(16.dp),
         contentAlignment = Alignment.Center,
     ) {
-        if (text.isNotEmpty()) Image(rememberQrCodePainter(text), contentDescription = description, modifier = Modifier.size(216.dp))
+        if (text.isNotEmpty())
+            Image(rememberQrCodePainter(text), contentDescription = description, modifier = Modifier.size(216.dp))
     }
 }
 
 /** "Fingerprint" and its 8 groups in mono. */
 @Composable
 internal fun FingerprintBlock(label: String, fingerprint: String, modifier: Modifier = Modifier) {
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(
+        modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(
             fingerprint,

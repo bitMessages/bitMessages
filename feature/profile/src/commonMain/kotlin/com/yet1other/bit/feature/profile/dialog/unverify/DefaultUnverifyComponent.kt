@@ -19,7 +19,8 @@ internal class DefaultUnverifyComponent(
     private val onOutput: (Output) -> Unit,
 ) : UnverifyComponent, ComponentContext by componentContext {
 
-    override val model: Value<UnverifyComponent.Model> = MutableValue(UnverifyComponent.Model(PeerName(nickname, peer.code)))
+    override val model: Value<UnverifyComponent.Model> =
+        MutableValue(UnverifyComponent.Model(PeerName(nickname, peer.code)))
 
     private val scope = coroutineScope()
 
@@ -38,7 +39,12 @@ internal class DefaultUnverifyComponent(
 }
 
 @Inject
-internal class DefaultUnverifyComponentFactory(private val verification: VerificationRepository) : UnverifyComponent.Factory {
-    override fun invoke(componentContext: ComponentContext, peer: PeerId, nickname: String?, onOutput: (Output) -> Unit): UnverifyComponent =
-        DefaultUnverifyComponent(componentContext, verification, peer, nickname, onOutput)
+internal class DefaultUnverifyComponentFactory(private val verification: VerificationRepository) :
+    UnverifyComponent.Factory {
+    override fun invoke(
+        componentContext: ComponentContext,
+        peer: PeerId,
+        nickname: String?,
+        onOutput: (Output) -> Unit,
+    ): UnverifyComponent = DefaultUnverifyComponent(componentContext, verification, peer, nickname, onOutput)
 }

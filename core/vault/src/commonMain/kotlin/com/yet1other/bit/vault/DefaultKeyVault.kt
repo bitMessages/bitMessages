@@ -8,31 +8,36 @@ import com.yet1other.bit.crypto.X25519
 import kotlinx.coroutines.CancellationException
 
 /**
- * [KeyVault] over a [SecretStore]. A read that throws is never Absent: it is [KeyVaultResult.Unavailable] for a
- * locked store and [KeyVaultResult.Failed] for any other error, which the store logs. Both private keys live in one entry, so a crash can never leave half an identity. New keys come from the crypto provider's
- * secure random.
+ * [KeyVault] over a [SecretStore]. A read that throws is never Absent: it is [KeyVaultResult.Unavailable] for a locked
+ * store and [KeyVaultResult.Failed] for any other error, which the store logs. Both private keys live in one entry, so
+ * a crash can never leave half an identity. New keys come from the crypto provider's secure random.
  */
 class DefaultKeyVault(private val store: SecretStore) : KeyVault {
 
     override suspend fun identity(): KeyVaultResult<IdentityKeys> {
-        val stored = try {
-            store.get(IDENTITY_KEY)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: SecretsLockedException) {
-            return KeyVaultResult.Unavailable
-        } catch (_: Exception) {
-            return KeyVaultResult.Failed("key store error")
-        }
+        val stored =
+            try {
+                store.get(IDENTITY_KEY)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: SecretsLockedException) {
+                return KeyVaultResult.Unavailable
+            } catch (_: Exception) {
+                return KeyVaultResult.Failed("key store error")
+            }
         if (stored.isNullOrEmpty()) return KeyVaultResult.Absent
         return runCatching {
-            val bytes = stored.hexToBytes()
-            require(bytes.size == 2 * KeyPair.KEY_SIZE)
-            IdentityKeys(
-                noiseStatic = X25519.keyPair(bytes.copyOfRange(0, KeyPair.KEY_SIZE)),
-                signing = Ed25519.keyPair(bytes.copyOfRange(KeyPair.KEY_SIZE, 2 * KeyPair.KEY_SIZE)),
+                val bytes = stored.hexToBytes()
+                require(bytes.size == 2 * KeyPair.KEY_SIZE)
+                IdentityKeys(
+                    noiseStatic = X25519.keyPair(bytes.copyOfRange(0, KeyPair.KEY_SIZE)),
+                    signing = Ed25519.keyPair(bytes.copyOfRange(KeyPair.KEY_SIZE, 2 * KeyPair.KEY_SIZE)),
+                )
+            }
+            .fold(
+                onSuccess = { KeyVaultResult.Present(it) },
+                onFailure = { KeyVaultResult.Failed("stored identity unreadable") },
             )
-        }.fold(onSuccess = { KeyVaultResult.Present(it) }, onFailure = { KeyVaultResult.Failed("stored identity unreadable") })
     }
 
     override suspend fun createIdentity(): KeyVaultResult<IdentityKeys> {

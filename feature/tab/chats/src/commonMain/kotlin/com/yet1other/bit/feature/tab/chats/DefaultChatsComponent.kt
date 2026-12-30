@@ -36,6 +36,7 @@ import com.yet1other.bit.feature.tab.chats.sheet.newchat.NewChatComponent
 import com.yet1other.bit.feature.tab.chats.store.ChatsStore
 import com.yet1other.bit.feature.tab.chats.store.ChatsStoreFactory
 import dev.zacsweers.metro.Inject
+import kotlin.time.Clock
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -48,11 +49,11 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.Serializable
-import kotlin.time.Clock
 
 /**
- * Private chats, groups, search, the network chip and its sheet, the Bluetooth card, the Live area row (M3), and pin, mute and
- * archive by swipe, custom action or selection. The Model leaves out what the domain cannot do yet (Delete, snackbars), so the intents for them are never called from the UI and do nothing here.
+ * Private chats, groups, search, the network chip and its sheet, the Bluetooth card, the Live area row (M3), and pin,
+ * mute and archive by swipe, custom action or selection. The Model leaves out what the domain cannot do yet (Delete,
+ * snackbars), so the intents for them are never called from the UI and do nothing here.
  */
 internal class DefaultChatsComponent(
     componentContext: ComponentContext,
@@ -74,9 +75,11 @@ internal class DefaultChatsComponent(
     override val model: Value<ChatsComponent.Model> = store.asValue().map { it.toModel(zone, Clock.System.now()) }
 
     /** What a sheet that is closed by now could not store. */
-    private val sheetNotSaved = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    private val sheetNotSaved =
+        MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
-    override val notSaved: Flow<Unit> = merge(store.labels.filterIsInstance<ChatsStore.Label.NotSaved>().map { }, sheetNotSaved)
+    override val notSaved: Flow<Unit> =
+        merge(store.labels.filterIsInstance<ChatsStore.Label.NotSaved>().map {}, sheetNotSaved)
 
     /** Back ends selection mode before it leaves the tab. */
     private val selectionBack = BackCallback(isEnabled = false) { store.accept(ChatsStore.Intent.ClearSelection) }
@@ -103,7 +106,9 @@ internal class DefaultChatsComponent(
         }
         // As in the wipe itself, a choice that cannot be read counts as erase (ADR-052, rule 1).
         val eraseSaved = saved.eraseOnWipe.catch { emit(true) }.onStart { emit(true) }
-        scope.launch { combine(wipe.state, eraseSaved, ::Pair).collect { (state, erase) -> onWipeState(state, !erase) } }
+        scope.launch {
+            combine(wipe.state, eraseSaved, ::Pair).collect { (state, erase) -> onWipeState(state, !erase) }
+        }
         // In the call itself, not in a collector: a collector may run only after the app is back (ADR-039). This is
         // the list leaving the screen for any reason: a dark screen, another app, another tab, a chat over the list.
         lifecycle.doOnStop { stopWipe(leftScreen = true) }
@@ -132,63 +137,68 @@ internal class DefaultChatsComponent(
         showWipe(WipeCountdown.Stopped(leftScreen))
     }
 
-    override val sheetSlot: Value<ChildSlot<*, Sheet>> = childSlot(
-        source = sheetNavigation,
-        serializer = SheetConfig.serializer(),
-        key = "sheet",
-        handleBackButton = true,
-        childFactory = ::sheet,
-    )
+    override val sheetSlot: Value<ChildSlot<*, Sheet>> =
+        childSlot(
+            source = sheetNavigation,
+            serializer = SheetConfig.serializer(),
+            key = "sheet",
+            handleBackButton = true,
+            childFactory = ::sheet,
+        )
 
     /** The Archived page over the list; back closes it. */
-    override val pageSlot: Value<ChildSlot<*, Page>> = childSlot(
-        source = pageNavigation,
-        serializer = PageConfig.serializer(),
-        key = "page",
-        handleBackButton = true,
-        childFactory = ::page,
-    )
+    override val pageSlot: Value<ChildSlot<*, Page>> =
+        childSlot(
+            source = pageNavigation,
+            serializer = PageConfig.serializer(),
+            key = "page",
+            handleBackButton = true,
+            childFactory = ::page,
+        )
 
     private fun sheet(config: SheetConfig, context: ComponentContext): Sheet =
         when (config) {
-            SheetConfig.Network -> Sheet.Network(
-                networkSheet(context, store.asValue().map { it.toNetworkSheetModel() }) { output ->
-                    when (output) {
-                        // Settings > Network comes with M3; the Model keeps its button hidden until then.
-                        NetworkSheetComponent.Output.Close, NetworkSheetComponent.Output.OpenNetworkSettings ->
-                            sheetNavigation.dismiss()
-                    }
-                },
-            )
-            SheetConfig.NewChat -> Sheet.NewChat(
-                newChat(context, model.map { it.network.bluetooth }) { output ->
-                    when (output) {
-                        NewChatComponent.Output.Close -> sheetNavigation.dismiss()
-                        NewChatComponent.Output.NotSaved -> {
-                            sheetNavigation.dismiss()
-                            sheetNotSaved.tryEmit(Unit)
+            SheetConfig.Network ->
+                Sheet.Network(
+                    networkSheet(context, store.asValue().map { it.toNetworkSheetModel() }) { output ->
+                        when (output) {
+                            // Settings > Network comes with M3; the Model keeps its button hidden until then.
+                            NetworkSheetComponent.Output.Close,
+                            NetworkSheetComponent.Output.OpenNetworkSettings -> sheetNavigation.dismiss()
                         }
-                        NewChatComponent.Output.FixBluetooth -> onBluetoothActionClicked()
-                        is NewChatComponent.Output.OpenChat -> {
-                            sheetNavigation.dismiss()
-                            onOutput(Output.OpenChat(output.id))
+                    },
+                )
+            SheetConfig.NewChat ->
+                Sheet.NewChat(
+                    newChat(context, model.map { it.network.bluetooth }) { output ->
+                        when (output) {
+                            NewChatComponent.Output.Close -> sheetNavigation.dismiss()
+                            NewChatComponent.Output.NotSaved -> {
+                                sheetNavigation.dismiss()
+                                sheetNotSaved.tryEmit(Unit)
+                            }
+                            NewChatComponent.Output.FixBluetooth -> onBluetoothActionClicked()
+                            is NewChatComponent.Output.OpenChat -> {
+                                sheetNavigation.dismiss()
+                                onOutput(Output.OpenChat(output.id))
+                            }
                         }
-                    }
-                },
-            )
+                    },
+                )
         }
 
     private fun page(config: PageConfig, context: ComponentContext): Page =
         when (config) {
-            PageConfig.Archive -> Page.Archive(
-                archive(context) { output ->
-                    when (output) {
-                        ArchiveComponent.Output.Back -> pageNavigation.dismiss()
-                        // The page stays under the chat, so back from the chat returns to it.
-                        is ArchiveComponent.Output.OpenChat -> open(output.id)
-                    }
-                },
-            )
+            PageConfig.Archive ->
+                Page.Archive(
+                    archive(context) { output ->
+                        when (output) {
+                            ArchiveComponent.Output.Back -> pageNavigation.dismiss()
+                            // The page stays under the chat, so back from the chat returns to it.
+                            is ArchiveComponent.Output.OpenChat -> open(output.id)
+                        }
+                    },
+                )
         }
 
     override fun onSearchChanged(query: String) = store.accept(ChatsStore.Intent.Search(query))
@@ -207,7 +217,8 @@ internal class DefaultChatsComponent(
     }
 
     override fun onChatAction(id: ChatId, action: ChatAction) =
-        if (action == ChatAction.Leave) onOutput(Output.LeaveGroup(id)) else store.accept(ChatsStore.Intent.Act(id, action))
+        if (action == ChatAction.Leave) onOutput(Output.LeaveGroup(id))
+        else store.accept(ChatsStore.Intent.Act(id, action))
 
     override fun onSelectionAction(action: ChatAction) {
         if (action != ChatAction.Leave) return store.accept(ChatsStore.Intent.ActOnSelection(action))
@@ -251,8 +262,8 @@ internal class DefaultChatsComponent(
     override fun onSheetDismissed() = sheetNavigation.dismiss()
 
     /**
-     * The title is not there while rows are selected. A press that arrives after the app lost the front starts
-     * nothing: its onPause has already gone by and would not stop it.
+     * The title is not there while rows are selected. A press that arrives after the app lost the front starts nothing:
+     * its onPause has already gone by and would not stop it.
      */
     override fun onTitleLongPressed() {
         if (selecting() || lifecycle.state < Lifecycle.State.RESUMED) return
@@ -269,17 +280,14 @@ internal class DefaultChatsComponent(
 
     @Serializable
     private sealed interface SheetConfig {
-        @Serializable
-        data object Network : SheetConfig
+        @Serializable data object Network : SheetConfig
 
-        @Serializable
-        data object NewChat : SheetConfig
+        @Serializable data object NewChat : SheetConfig
     }
 
     @Serializable
     private sealed interface PageConfig {
-        @Serializable
-        data object Archive : PageConfig
+        @Serializable data object Archive : PageConfig
     }
 }
 

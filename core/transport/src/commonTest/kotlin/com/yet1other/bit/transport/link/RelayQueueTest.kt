@@ -4,13 +4,13 @@ import com.yet1other.bit.transport.Channel
 import com.yet1other.bit.transport.PeerId
 import com.yet1other.bit.transport.SendResult
 import com.yet1other.bit.transport.TrafficClass
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 /** Relayed frames have their own queue behind ours (§8.5). */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -29,7 +29,10 @@ class RelayQueueTest {
         val own = (200 until 230).map { from.links.send(link, Channel.Mesh, PairAir.frame(it), TrafficClass.Directed) }
 
         assertEquals(64, relayed.count { it == SendResult.Queued })
-        assertTrue(relayed.drop(64).all { it == SendResult.QueueFull }, "the newest are refused, so nothing accepted is lost")
+        assertTrue(
+            relayed.drop(64).all { it == SendResult.QueueFull },
+            "the newest are refused, so nothing accepted is lost",
+        )
         assertTrue(own.all { it == SendResult.Queued }, "our queue is untouched")
 
         advanceTimeBy(5_000)
@@ -47,7 +50,8 @@ class RelayQueueTest {
         while (from.ready() == null || to.ready() == null) advanceTimeBy(10)
         val link = from.ready()!!
         val relayed = (0 until 10).map { from.links.send(link, Channel.Mesh, PairAir.frame(it), TrafficClass.Relay) }
-        val flooded = (100 until 170).map { from.links.send(link, Channel.Mesh, PairAir.frame(it), TrafficClass.Flooded) }
+        val flooded =
+            (100 until 170).map { from.links.send(link, Channel.Mesh, PairAir.frame(it), TrafficClass.Flooded) }
         val own = (200 until 210).map { from.links.send(link, Channel.Mesh, PairAir.frame(it), TrafficClass.Directed) }
         assertEquals(64, flooded.count { it == SendResult.Queued }, "bounded on its own")
         assertTrue((relayed + own).all { it == SendResult.Queued })
@@ -67,9 +71,12 @@ class RelayQueueTest {
         while (from.ready() == null || to.ready() == null) advanceTimeBy(10)
         val link = from.ready()!!
         val written = mutableListOf<Int>()
-        val large = (0 until 7).map { n ->
-            from.links.sendWhole(link, List(9) { PairAir.frame(100 * n + it) }, awaitedPacketId = null) { written += 100 * n + it }
-        }
+        val large =
+            (0 until 7).map { n ->
+                from.links.sendWhole(link, List(9) { PairAir.frame(100 * n + it) }, awaitedPacketId = null) {
+                    written += 100 * n + it
+                }
+            }
         // The writer may have taken one already.
         val taken = large.count { it == SendResult.Queued }
         assertTrue(taken in 5..6, "$large")
@@ -79,7 +86,11 @@ class RelayQueueTest {
         }
         advanceTimeBy(20_000)
         val got = to.inbound.map { (_, f) -> number(f.bytes) }
-        assertEquals((0 until taken).flatMap { n -> List(9) { 100 * n + it } }, got.filter { it < 1_000 }, "in order, nothing of a refused one")
+        assertEquals(
+            (0 until taken).flatMap { n -> List(9) { 100 * n + it } },
+            got.filter { it < 1_000 },
+            "in order, nothing of a refused one",
+        )
         assertEquals(got.filter { it < 1_000 }, written)
         assertTrue(got.indexOfLast { it >= 1_000 } <= 4, "the small ones first: $got")
     }

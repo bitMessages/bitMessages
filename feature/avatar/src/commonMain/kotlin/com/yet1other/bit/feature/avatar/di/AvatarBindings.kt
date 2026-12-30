@@ -13,8 +13,8 @@ import dev.zacsweers.metro.ContributesTo
 @BindingContainer
 abstract class AvatarBindings {
     @Binds
-    internal abstract val DefaultAvatarPickerComponentFactory.bindAvatarPickerComponentFactory: AvatarPickerComponent.Factory
+    internal abstract val DefaultAvatarPickerComponentFactory.bindAvatarPickerComponentFactory:
+        AvatarPickerComponent.Factory
 
-    @Binds
-    internal abstract val AvatarShuffler.bindRandomAvatar: RandomAvatar
+    @Binds internal abstract val AvatarShuffler.bindRandomAvatar: RandomAvatar
 }

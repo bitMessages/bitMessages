@@ -53,7 +53,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.util.fastFirst
-import androidx.window.core.layout.WindowSizeClass
 import com.yet1other.bit.resources.LocalReduceMotion
 
 /** The navigation the window gets (design N6, "Type mapping"). */
@@ -65,17 +64,18 @@ internal enum class AppNavigationType {
     RailCollapsed,
 
     /** 1200 dp and wider: Material's expanded wide rail. */
-    RailExpanded,
-    ;
+    RailExpanded;
 
-    val isRail: Boolean get() = this != FloatingBar
+    val isRail: Boolean
+        get() = this != FloatingBar
 
     val suiteType: NavigationSuiteType
-        get() = when (this) {
-            FloatingBar -> NavigationSuiteType.None
-            RailCollapsed -> NavigationSuiteType.WideNavigationRailCollapsed
-            RailExpanded -> NavigationSuiteType.WideNavigationRailExpanded
-        }
+        get() =
+            when (this) {
+                FloatingBar -> NavigationSuiteType.None
+                RailCollapsed -> NavigationSuiteType.WideNavigationRailCollapsed
+                RailExpanded -> NavigationSuiteType.WideNavigationRailExpanded
+            }
 }
 
 /**
@@ -96,12 +96,12 @@ internal fun rememberAppNavigationType(): AppNavigationType {
 private const val ExpandedRailMinWidthDp = 1200
 
 /**
- * The app's navigation suite scaffold (design N6): on a compact window [floatingBar] (the [FloatingTabBar]) floats
- * over the full-size [content]; on wider windows Material's wide rail with [railItems] (typically
- * `NavigationSuiteItem`s) and [railHeader] (the New chat button) sits beside it. [state] hides either one, for
- * screens that cover the navigation: the rail slides out to the start, the floating bar drops below the screen
- * edge. The content pads itself for the floating bar ([LocalFloatingBarInsets]); for the rail the start insets
- * are consumed here, as in Material's scaffold.
+ * The app's navigation suite scaffold (design N6): on a compact window [floatingBar] (the [FloatingTabBar]) floats over
+ * the full-size [content]; on wider windows Material's wide rail with [railItems] (typically `NavigationSuiteItem`s)
+ * and [railHeader] (the New chat button) sits beside it. [state] hides either one, for screens that cover the
+ * navigation: the rail slides out to the start, the floating bar drops below the screen edge. The content pads itself
+ * for the floating bar ([LocalFloatingBarInsets]); for the rail the start insets are consumed here, as in Material's
+ * scaffold.
  */
 @Composable
 internal fun AppNavigationSuiteScaffold(
@@ -142,8 +142,8 @@ internal fun AppNavigationSuiteScaffold(
 }
 
 /**
- * Lays out the navigation and the content. Rail: beside the content, which shrinks by the rail's width (times the
- * show progress). Floating bar: over the content at the bottom; hidden, it moves down by its own height.
+ * Lays out the navigation and the content. Rail: beside the content, which shrinks by the rail's width (times the show
+ * progress). Floating bar: over the content at the bottom; hidden, it moves down by its own height.
  */
 @Composable
 private fun AppNavigationSuiteScaffoldLayout(
@@ -173,18 +173,28 @@ private fun AppNavigationSuiteScaffoldLayout(
 
         if (type.isRail) {
             val railWidth = (navigationPlaceable.width * animationProgress).toInt()
-            val contentPlaceable = contentMeasurable.measure(
-                constraints.copy(minWidth = layoutWidth - railWidth, maxWidth = layoutWidth - railWidth),
-            )
+            val contentPlaceable =
+                contentMeasurable.measure(
+                    constraints.copy(minWidth = layoutWidth - railWidth, maxWidth = layoutWidth - railWidth),
+                )
             layout(layoutWidth, layoutHeight) {
                 // Place the rail at the start of the screen, and the content beside it.
-                navigationPlaceable.placeRelative((0 - (navigationPlaceable.width * (1f - animationProgress))).toInt(), 0)
+                navigationPlaceable.placeRelative(
+                    (0 - (navigationPlaceable.width * (1f - animationProgress))).toInt(),
+                    0,
+                )
                 contentPlaceable.placeRelative(railWidth, 0)
             }
         } else {
-            val contentPlaceable = contentMeasurable.measure(
-                constraints.copy(minWidth = layoutWidth, maxWidth = layoutWidth, minHeight = layoutHeight, maxHeight = layoutHeight),
-            )
+            val contentPlaceable =
+                contentMeasurable.measure(
+                    constraints.copy(
+                        minWidth = layoutWidth,
+                        maxWidth = layoutWidth,
+                        minHeight = layoutHeight,
+                        maxHeight = layoutHeight,
+                    ),
+                )
             layout(layoutWidth, layoutHeight) {
                 contentPlaceable.placeRelative(0, 0)
                 // The floating bar sits over the content at the bottom; hidden, below the screen edge.
@@ -217,5 +227,4 @@ private val ShowSpring: SpringSpec<Float> =
     spring(dampingRatio = SpringDefaultSpatialDamping, stiffness = SpringDefaultSpatialStiffness)
 
 /** How the rail or the floating bar hides and shows: Material's spring, or at once under reduce motion. */
-internal fun navigationShowSpec(reduceMotion: Boolean): AnimationSpec<Float> =
-    if (reduceMotion) snap() else ShowSpring
+internal fun navigationShowSpec(reduceMotion: Boolean): AnimationSpec<Float> = if (reduceMotion) snap() else ShowSpring

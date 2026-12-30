@@ -5,12 +5,12 @@ import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.domain.chat.ChatId
 
 /**
- * Attach photos or files (Attach.dc.html, Attach-states): Recent photos as a grid with selection numbers, Gallery
- * and Files, the access notice, the Bluetooth-only notice, the Original quality switch, then "2 selected" and
- * "Send 2 · 1.4 MB". Photos only in v1; files are sent as they are.
+ * Attach photos or files (Attach.dc.html, Attach-states): Recent photos as a grid with selection numbers, Gallery and
+ * Files, the access notice, the Bluetooth-only notice, the Original quality switch, then "2 selected" and "Send 2 · 1.4
+ * MB". Photos only in v1; files are sent as they are.
  *
- * Beyond the code (M7, FILE_OFFER and media, ADR-023): no Default. The photo library, the system pickers and the
- * access dialog are platform calls the UI makes for the intents below.
+ * Beyond the code (M7, FILE_OFFER and media, ADR-023): no Default. The photo library, the system pickers and the access
+ * dialog are platform calls the UI makes for the intents below.
  */
 interface AttachComponent {
     val model: Value<Model>
@@ -41,7 +41,10 @@ interface AttachComponent {
         val access: Access,
         /** Recent photos, newest first; empty without access. */
         val photos: List<Photo>,
-        /** "Only Bluetooth reaches Sam now. Photos are compressed to under 1 MB each. Files over 1 MB need fast transfer." */
+        /**
+         * "Only Bluetooth reaches Sam now. Photos are compressed to under 1 MB each. Files over 1 MB need fast
+         * transfer."
+         */
         val bluetoothOnly: Boolean,
         val originalQuality: OriginalQuality,
         /** "2 selected"; 0: "Select photos". */
@@ -89,6 +92,10 @@ interface AttachComponent {
     }
 
     fun interface Factory {
-        operator fun invoke(componentContext: ComponentContext, chat: ChatId, onOutput: (Output) -> Unit): AttachComponent
+        operator fun invoke(
+            componentContext: ComponentContext,
+            chat: ChatId,
+            onOutput: (Output) -> Unit,
+        ): AttachComponent
     }
 }

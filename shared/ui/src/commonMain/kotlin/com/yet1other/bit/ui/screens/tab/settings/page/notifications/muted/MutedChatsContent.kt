@@ -41,10 +41,11 @@ internal fun MutedChatsContent(component: MutedChatsComponent, modifier: Modifie
     val snackbars = remember { SnackbarHostState() }
     LaunchedEffect(component) {
         component.notices.collectLatest { notice ->
-            val text = when (notice) {
-                is Notice.Unmuted -> getString(Res.string.settings_unmuted, notice.title.string())
-                Notice.NotSaved -> getString(Res.string.common_not_saved)
-            }
+            val text =
+                when (notice) {
+                    is Notice.Unmuted -> getString(Res.string.settings_unmuted, notice.title.string())
+                    Notice.NotSaved -> getString(Res.string.common_not_saved)
+                }
             snackbars.showSnackbar(text, duration = SnackbarDuration.Short)
         }
     }
@@ -68,14 +69,17 @@ internal fun MutedChatsContent(component: MutedChatsComponent, modifier: Modifie
             action = stringResource(Res.string.settings_unmute),
             actionLabel = stringResource(Res.string.settings_unmute_label, name),
             onAction = { component.onUnmuteClicked(item.chat) },
-        ) { ChatTitleLine(item.title) }
+        ) {
+            ChatTitleLine(item.title)
+        }
     }
 }
 
-private suspend fun ChatTitle.string(): String = when (this) {
-    is ChatTitle.Person -> peerNameString(name)
-    is ChatTitle.Group -> "\u2068$name\u2069"
-}
+private suspend fun ChatTitle.string(): String =
+    when (this) {
+        is ChatTitle.Person -> peerNameString(name)
+        is ChatTitle.Group -> "\u2068$name\u2069"
+    }
 
 @Preview
 @Composable

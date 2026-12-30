@@ -19,9 +19,10 @@ internal fun Project.configureKotlinMultiplatform(
     extensions.configure<KotlinMultiplatformAndroidLibraryExtension>("android") {
         namespace = derivedNamespace
         compileSdk {
-            version = release(libs.findVersion("android-compileSdk").get().requiredVersion.toInt()) {
-                minorApiLevel = libs.findVersion("android-compileSdkMinor").get().requiredVersion.toInt()
-            }
+            version =
+                release(libs.findVersion("android-compileSdk").get().requiredVersion.toInt()) {
+                    minorApiLevel = libs.findVersion("android-compileSdkMinor").get().requiredVersion.toInt()
+                }
         }
         minSdk = libs.versionInt("android-minSdk")
         // Android host (JVM) unit tests: `./gradlew testAndroidHostTest`.

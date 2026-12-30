@@ -37,29 +37,30 @@ internal fun messageTextStyle(size: MessageTextSize): TextStyle {
 }
 
 private val MessageTextSize.lineHeight: Int
-    get() = when (this) {
-        MessageTextSize.Small -> 20
-        MessageTextSize.Default -> 24
-        MessageTextSize.Large -> 26
-        MessageTextSize.Larger -> 28
-        MessageTextSize.Largest -> 32
-    }
+    get() =
+        when (this) {
+            MessageTextSize.Small -> 20
+            MessageTextSize.Default -> 24
+            MessageTextSize.Large -> 26
+            MessageTextSize.Larger -> 28
+            MessageTextSize.Largest -> 32
+        }
 
-internal fun ColorPalette.toAppPalette(): AppPalette = when (this) {
-    ColorPalette.BitMessages -> AppPalette.BitMessages
-    ColorPalette.Purple -> AppPalette.Purple
-    ColorPalette.Blue -> AppPalette.Blue
-    ColorPalette.Teal -> AppPalette.Teal
-    ColorPalette.Green -> AppPalette.Green
-    ColorPalette.Amber -> AppPalette.Amber
-    ColorPalette.Red -> AppPalette.Red
-    ColorPalette.Pink -> AppPalette.Pink
-    ColorPalette.Grey -> AppPalette.Grey
-}
+internal fun ColorPalette.toAppPalette(): AppPalette =
+    when (this) {
+        ColorPalette.BitMessages -> AppPalette.BitMessages
+        ColorPalette.Purple -> AppPalette.Purple
+        ColorPalette.Blue -> AppPalette.Blue
+        ColorPalette.Teal -> AppPalette.Teal
+        ColorPalette.Green -> AppPalette.Green
+        ColorPalette.Amber -> AppPalette.Amber
+        ColorPalette.Red -> AppPalette.Red
+        ColorPalette.Pink -> AppPalette.Pink
+        ColorPalette.Grey -> AppPalette.Grey
+    }
 
 /** Android 12 and later: the phone can give its wallpaper colours (dynamic colour). Never on iPhone. */
 internal expect val wallpaperColorsSupported: Boolean
 
 /** The phone's wallpaper scheme for this brightness, or null where [wallpaperColorsSupported] is false. */
-@Composable
-internal expect fun wallpaperColorScheme(dark: Boolean): ColorScheme?
+@Composable internal expect fun wallpaperColorScheme(dark: Boolean): ColorScheme?

@@ -31,25 +31,17 @@ object NativeAudioBindings {
     internal fun provideAudioGate(writes: DraftWrites): AudioGate =
         AudioGate(NativeAudioPlayer(), NativeAudioRecorder(NativeAudioPlayer()), writes)
 
-    @Provides
-    internal fun provideAudioRecorder(gate: AudioGate): AudioRecorder = gate.recorder
+    @Provides internal fun provideAudioRecorder(gate: AudioGate): AudioRecorder = gate.recorder
 
-    @Provides
-    internal fun provideAudioPlayer(gate: AudioGate): AudioPlayer = gate.player
+    @Provides internal fun provideAudioPlayer(gate: AudioGate): AudioPlayer = gate.player
 
-    @Provides
-    internal fun provideAudioShutdown(gate: AudioGate): AudioShutdown = gate
+    @Provides internal fun provideAudioShutdown(gate: AudioGate): AudioShutdown = gate
 
-    @Provides
-    fun provideAudioJoiner(writes: DraftWrites): AudioJoiner = WavJoiner(writes)
+    @Provides fun provideAudioJoiner(writes: DraftWrites): AudioJoiner = WavJoiner(writes)
 
-    @SingleIn(AppScope::class)
-    @Provides
-    fun provideMicrophoneAccess(): MicrophoneAccess = nativeMicrophoneAccess()
+    @SingleIn(AppScope::class) @Provides fun provideMicrophoneAccess(): MicrophoneAccess = nativeMicrophoneAccess()
 
-    @Provides
-    fun provideSpeechCodec(): SpeechCodec = NativeSpeechCodec()
+    @Provides fun provideSpeechCodec(): SpeechCodec = NativeSpeechCodec()
 
-    @Provides
-    fun provideDraftFolder(): DraftFolder = NativeDraftFolder()
+    @Provides fun provideDraftFolder(): DraftFolder = NativeDraftFolder()
 }

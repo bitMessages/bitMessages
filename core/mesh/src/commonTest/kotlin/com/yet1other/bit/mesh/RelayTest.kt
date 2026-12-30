@@ -10,6 +10,12 @@ import com.yet1other.bit.mesh.wire.PacketType
 import com.yet1other.bit.transport.LinkId
 import com.yet1other.bit.transport.PeerId
 import com.yet1other.bit.transport.TrafficClass
+import kotlin.test.Test
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -17,12 +23,6 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
-import kotlin.test.Test
-import kotlin.test.assertContentEquals
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertIs
-import kotlin.test.assertTrue
 
 /** One relay and its links: what goes where, what is acked, and the limits (§5.7, ADR-020 B, ADR-028). */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -53,7 +53,22 @@ class RelayTest {
         hops: Int = 0,
         ttl: Int = 7,
         sentAt: Long = NOW,
-    ) = PacketCodec.encode(MeshPacket(type, ttl, hops, true, false, sentAt, PacketId(id), from, to, ByteArray(200) { it.toByte() }, null))
+    ) =
+        PacketCodec.encode(
+            MeshPacket(
+                type,
+                ttl,
+                hops,
+                true,
+                false,
+                sentAt,
+                PacketId(id),
+                from,
+                to,
+                ByteArray(200) { it.toByte() },
+                null,
+            ),
+        )
 
     private fun sentOn() = links.sent.map { it.link }
 
@@ -265,7 +280,11 @@ class RelayTest {
         assertEquals(66, links.sent.size)
         advanceTimeBy(1_000)
         repeat(100) { links.deliver(fromAlice, packet(it + 2_000L, to = carol)) }
-        assertEquals(8, links.sent.count { it.idIn(2_000L until 2_100L) && it.cls == TrafficClass.Relay }, "8 more after a second")
+        assertEquals(
+            8,
+            links.sent.count { it.idIn(2_000L until 2_100L) && it.cls == TrafficClass.Relay },
+            "8 more after a second",
+        )
     }
 
     @Test
@@ -331,15 +350,31 @@ class RelayTest {
     // --- large packets --------------------------------------------------------------------------------------
 
     /** Fragment [index] of nine of the large packet [whole]. */
-    private fun part(whole: Long, index: Int, to: PeerId = carol, from: PeerId = alice, count: Int = 9) = PacketCodec.encode(
-        MeshPacket(
-            PacketType.Fragment, 7, 0, false, false, NOW, PacketId(whole * 100 + index), from, to,
-            FragmentPayload(whole, index, count, PacketType.NoiseTransport, ByteArray(200)).encode(), null,
-        ),
-    )
+    private fun part(whole: Long, index: Int, to: PeerId = carol, from: PeerId = alice, count: Int = 9) =
+        PacketCodec.encode(
+            MeshPacket(
+                PacketType.Fragment,
+                7,
+                0,
+                false,
+                false,
+                NOW,
+                PacketId(whole * 100 + index),
+                from,
+                to,
+                FragmentPayload(whole, index, count, PacketType.NoiseTransport, ByteArray(200)).encode(),
+                null,
+            ),
+        )
 
     /** The whole large packet, or the rest of it; how many of its fragments we took. */
-    private suspend fun DefaultMeshRouter.give(whole: Long, over: LinkId = fromAlice, to: PeerId = carol, from: PeerId = alice, indexes: IntRange = 0..8): Int {
+    private suspend fun DefaultMeshRouter.give(
+        whole: Long,
+        over: LinkId = fromAlice,
+        to: PeerId = carol,
+        from: PeerId = alice,
+        indexes: IntRange = 0..8,
+    ): Int {
         val before = counters.value.relayedPackets
         for (index in indexes) links.deliver(over, part(whole, index, to, from))
         return (counters.value.relayedPackets - before).toInt()
@@ -401,15 +436,17 @@ class RelayTest {
             val fromDave = links.ready(10 + name, dave)
             val router = this@test.router(RelayLimits(partsQueue = 45)) // 15 for each of alice, bob and dave
             router.give(name, over = fromDave, from = dave, indexes = 0..3) // written: holds 4 more
-            val before = router.give(name + 1, over = fromDave, from = dave, indexes = 0..3) // 9 fit beside 4, holds 4 too
+            val before =
+                router.give(name + 1, over = fromDave, from = dave, indexes = 0..3) // 9 fit beside 4, holds 4 too
             assertEquals(4, before)
             assertEquals(0, router.give(name + 2, over = fromDave, from = dave), "9 do not fit beside 8")
-            val over = if (drop) {
-                links.gone(fromDave)
-                links.ready(20 + name, dave)
-            } else {
-                fromDave
-            }
+            val over =
+                if (drop) {
+                    links.gone(fromDave)
+                    links.ready(20 + name, dave)
+                } else {
+                    fromDave
+                }
             advanceTimeBy(waitMs)
             return router.give(name + 2, over = over, from = dave).also { links.gone(over) }
         }
@@ -497,17 +534,30 @@ class RelayTest {
         repeat(40) { router.sendDirected(PeerId(500L + it), PacketType.NoiseHandshake, ByteArray(100)) }
         assertEquals(16 * 3, links.sent.size, "16 answers, one per link")
         assertEquals(24, router.counters.value.ownFloodLimitDrops)
-        assertIs<MeshSendResult.Sent>(router.sendDirected(far, PacketType.NoiseTransport, ByteArray(100)), "texts have their own share")
-        repeat(100) { assertIs<MeshSendResult.Sent>(router.sendDirected(bob, PacketType.NoiseTransport, ByteArray(100))) }
-        assertEquals(MeshSendResult.Backpressure, router.sendDirected(PeerId(777), PacketType.NoiseHandshake, ByteArray(100)))
+        assertIs<MeshSendResult.Sent>(
+            router.sendDirected(far, PacketType.NoiseTransport, ByteArray(100)),
+            "texts have their own share",
+        )
+        repeat(100) {
+            assertIs<MeshSendResult.Sent>(router.sendDirected(bob, PacketType.NoiseTransport, ByteArray(100)))
+        }
+        assertEquals(
+            MeshSendResult.Backpressure,
+            router.sendDirected(PeerId(777), PacketType.NoiseHandshake, ByteArray(100)),
+        )
         advanceTimeBy(500)
-        assertIs<MeshSendResult.Sent>(router.sendDirected(PeerId(777), PacketType.NoiseHandshake, ByteArray(100)), "2/s again")
+        assertIs<MeshSendResult.Sent>(
+            router.sendDirected(PeerId(777), PacketType.NoiseHandshake, ByteArray(100)),
+            "2/s again",
+        )
     }
 
     @Test
     fun aFragmentedPacketForAFarPeerTakesItsShareWhole() = test {
         val router = router()
-        repeat(9) { assertIs<MeshSendResult.Sent>(router.sendDirected(far, PacketType.NoiseTransport, ByteArray(4_096))) }
+        repeat(9) {
+            assertIs<MeshSendResult.Sent>(router.sendDirected(far, PacketType.NoiseTransport, ByteArray(4_096)))
+        }
         assertEquals(MeshSendResult.Backpressure, router.sendDirected(far, PacketType.NoiseTransport, ByteArray(4_096)))
     }
 
@@ -516,10 +566,16 @@ class RelayTest {
     @Test
     fun viaALinkGoesOnlyThereAlsoForAPeerThatIsNotItsNeighbor() = test {
         val router = router()
-        val toFar = assertIs<MeshSendResult.Sent>(router.sendDirected(far, PacketType.NoiseHandshake, ByteArray(100), via = toBob))
+        val toFar =
+            assertIs<MeshSendResult.Sent>(
+                router.sendDirected(far, PacketType.NoiseHandshake, ByteArray(100), via = toBob),
+            )
         assertEquals(listOf(toBob), toFar.links)
         assertEquals(TrafficClass.Flooded, links.sent.single().cls)
-        val toCarolViaBob = assertIs<MeshSendResult.Sent>(router.sendDirected(carol, PacketType.NoiseTransport, ByteArray(100), via = toBob))
+        val toCarolViaBob =
+            assertIs<MeshSendResult.Sent>(
+                router.sendDirected(carol, PacketType.NoiseTransport, ByteArray(100), via = toBob),
+            )
         assertEquals(listOf(toBob), toCarolViaBob.links, "not on carol's own link")
         assertEquals(emptyList(), links.awaitedAcks, "a relayed route: no 10 s watch")
         router.sendDirected(bob, PacketType.NoiseTransport, ByteArray(100), via = toBob)
@@ -531,15 +587,24 @@ class RelayTest {
     fun viaAGoneLinkIsNoRouteWithNoOtherLink() = test {
         val router = router()
         links.gone(toBob)
-        assertEquals(MeshSendResult.NoRoute, router.sendDirected(bob, PacketType.NoiseHandshake, ByteArray(100), via = toBob))
-        assertEquals(MeshSendResult.NoRoute, router.sendDirected(far, PacketType.NoiseTransport, ByteArray(4_096), via = toBob))
+        assertEquals(
+            MeshSendResult.NoRoute,
+            router.sendDirected(bob, PacketType.NoiseHandshake, ByteArray(100), via = toBob),
+        )
+        assertEquals(
+            MeshSendResult.NoRoute,
+            router.sendDirected(far, PacketType.NoiseTransport, ByteArray(4_096), via = toBob),
+        )
         assertEquals(emptyList(), links.sent)
     }
 
     @Test
     fun viaALinkFragmentsGoThereToo() = test {
         val router = router()
-        val sent = assertIs<MeshSendResult.Sent>(router.sendDirected(far, PacketType.NoiseTransport, ByteArray(4_096), via = toCarol))
+        val sent =
+            assertIs<MeshSendResult.Sent>(
+                router.sendDirected(far, PacketType.NoiseTransport, ByteArray(4_096), via = toCarol),
+            )
         assertTrue(sent.packetIds.size > 1)
         assertEquals(List(sent.packetIds.size) { toCarol }, sentOn())
     }

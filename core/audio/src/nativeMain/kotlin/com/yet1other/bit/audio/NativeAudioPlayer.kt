@@ -2,11 +2,11 @@ package com.yet1other.bit.audio
 
 import com.yet1other.bit.common.Log
 import com.yet1other.bit.domain.audio.AudioPlayer
+import kotlin.time.TimeSource
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.AVFAudio.*
 import platform.Foundation.NSURL
 import platform.darwin.NSObject
-import kotlin.time.TimeSource
 
 /**
  * AVAudioPlayer for one file. The system pauses it on an interruption; it stays where it was. The audio session is
@@ -21,11 +21,12 @@ internal class NativeAudioPlayer(
     private var player: AVAudioPlayer? = null
 
     /** Held here: the player keeps its delegate weakly. */
-    private val finished = object : NSObject(), AVAudioPlayerDelegateProtocol {
-        override fun audioPlayerDidFinishPlaying(player: AVAudioPlayer, successfully: Boolean) {
-            if (player === this@NativeAudioPlayer.player) hold.giveBack()
+    private val finished =
+        object : NSObject(), AVAudioPlayerDelegateProtocol {
+            override fun audioPlayerDidFinishPlaying(player: AVAudioPlayer, successfully: Boolean) {
+                if (player === this@NativeAudioPlayer.player) hold.giveBack()
+            }
         }
-    }
 
     override fun play(path: String, fromMs: Long): Boolean {
         drop()
@@ -44,7 +45,10 @@ internal class NativeAudioPlayer(
             hold.giveBack()
             return false
         }
-        Log.d(TAG, "voice play: prepare ${prepared.inWholeMilliseconds} ms, start ${start.elapsedNow().inWholeMilliseconds} ms")
+        Log.d(
+            TAG,
+            "voice play: prepare ${prepared.inWholeMilliseconds} ms, start ${start.elapsedNow().inWholeMilliseconds} ms",
+        )
         player = created
         return true
     }
@@ -74,7 +78,8 @@ internal class NativeAudioPlayer(
 
     override fun durationMs(path: String): Long? = open(path)?.let { (it.duration * MS_PER_SECOND).toLong() }
 
-    private fun open(path: String): AVAudioPlayer? = AVAudioPlayer(contentsOfURL = NSURL.fileURLWithPath(path), error = null)
+    private fun open(path: String): AVAudioPlayer? =
+        AVAudioPlayer(contentsOfURL = NSURL.fileURLWithPath(path), error = null)
 
     private companion object {
         const val MS_PER_SECOND = 1_000.0
@@ -95,9 +100,10 @@ private fun takeAudioSession(): Boolean {
  */
 @OptIn(ExperimentalForeignApi::class)
 internal fun releaseAudioSession() {
-    AVAudioSession.sharedInstance().setActive(
-        false,
-        withOptions = AVAudioSessionSetActiveOptionNotifyOthersOnDeactivation,
-        error = null,
-    )
+    AVAudioSession.sharedInstance()
+        .setActive(
+            false,
+            withOptions = AVAudioSessionSetActiveOptionNotifyOthersOnDeactivation,
+            error = null,
+        )
 }

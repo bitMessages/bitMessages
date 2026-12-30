@@ -9,13 +9,17 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class BlurhashTest {
-    private fun picture(width: Int, height: Int, colour: (x: Int, y: Int) -> Int) = Pixels(width, height, IntArray(width * height) { colour(it % width, it / width) })
+    private fun picture(width: Int, height: Int, colour: (x: Int, y: Int) -> Int) =
+        Pixels(width, height, IntArray(width * height) { colour(it % width, it / width) })
 
     private fun IntArray.isNear(other: IntArray, by: Int) = indices.all { i ->
         listOf(16, 8, 0).all { abs((this[i] shr it and 0xFF) - (other[i] shr it and 0xFF)) <= by }
     }
 
-    /** The format, written out: 4 x 3 waves is "L", no amplitude "0", white 0xFFFFFF "TSUA", and "fQ" is no wave (9, 9, 9). */
+    /**
+     * The format, written out: 4 x 3 waves is "L", no amplitude "0", white 0xFFFFFF "TSUA", and "fQ" is no wave (9, 9,
+     * 9).
+     */
     @Test
     fun oneColourIsItsAverageAndNoWaves() {
         assertEquals("L0TSUA" + "fQ".repeat(11), Blurhash.encode(picture(32, 24) { _, _ -> -1 }))
@@ -39,12 +43,17 @@ class BlurhashTest {
         val red = 0xFFE02020.toInt()
         val blue = 0xFF2020E0.toInt()
         for ((width, height) in listOf(64 to 40, 40 to 64)) {
-            val hash = Blurhash.encode(picture(width, height) { x, y -> if (x < width / 2 == y < height / 2) red else blue })
+            val hash =
+                Blurhash.encode(picture(width, height) { x, y -> if (x < width / 2 == y < height / 2) red else blue })
             assertEquals(28, hash.length)
             assertTrue(hash.all { it.code in 33..126 })
             val blur = assertNotNull(Blurhash.decode(hash, 20, 20))
             fun isRed(x: Int, y: Int) = blur.argb[y * 20 + x].let { (it shr 16 and 0xFF) > (it and 0xFF) }
-            assertEquals(listOf(true, false, false, true), listOf(isRed(3, 3), isRed(16, 3), isRed(3, 16), isRed(16, 16)), "$width x $height")
+            assertEquals(
+                listOf(true, false, false, true),
+                listOf(isRed(3, 3), isRed(16, 3), isRed(3, 16), isRed(16, 16)),
+                "$width x $height",
+            )
         }
     }
 
@@ -59,12 +68,20 @@ class BlurhashTest {
     @Test
     fun aBadStringIsRefused() {
         val good = "LEHV6nWB2yk8pyo0adR*.7kCMdnj"
-        val bad = mapOf(
-            "empty" to "", "short" to "00000", "one letter less" to good.dropLast(1), "one more" to good + "0", "two more" to good + "00",
-            "no letter of the 83" to good.replace('y', '"'), "not ASCII" to good.replace('y', 'é'), "a line end" to good.replace('y', '\n'),
-            "an average over white" to "00" + "~~~~", "a wave over the last one" to good.dropLast(2) + "~~",
-            "9 x 9 waves, as long as it says" to "~0" + "0".repeat(164),
-        )
+        val bad =
+            mapOf(
+                "empty" to "",
+                "short" to "00000",
+                "one letter less" to good.dropLast(1),
+                "one more" to good + "0",
+                "two more" to good + "00",
+                "no letter of the 83" to good.replace('y', '"'),
+                "not ASCII" to good.replace('y', 'é'),
+                "a line end" to good.replace('y', '\n'),
+                "an average over white" to "00" + "~~~~",
+                "a wave over the last one" to good.dropLast(2) + "~~",
+                "9 x 9 waves, as long as it says" to "~0" + "0".repeat(164),
+            )
         for ((why, hash) in bad) assertNull(Blurhash.decode(hash, 8, 8), why)
     }
 

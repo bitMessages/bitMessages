@@ -8,8 +8,8 @@ import com.yet1other.bit.feature.tab.settings.page.notifications.muted.MutedChat
 import kotlinx.coroutines.flow.Flow
 
 /**
- * C10 Notifications (Settings7 board): what notifies, what never does with the page Muted chats, the notification settings of the system, and
- * the text on the lock screen. Every notification is made on this phone (ADR-058).
+ * C10 Notifications (Settings7 board): what notifies, what never does with the page Muted chats, the notification
+ * settings of the system, and the text on the lock screen. Every notification is made on this phone (ADR-058).
  */
 interface NotificationsComponent : BackHandlerOwner {
     val model: Value<Model>
@@ -20,7 +20,10 @@ interface NotificationsComponent : BackHandlerOwner {
     /** Muted chats, over the whole page. */
     val pageSlot: Value<ChildSlot<*, MutedChatsComponent>>
 
-    /** Asks for the permission, or opens the system settings once the system no longer asks. Only when not [Model.allowed]. */
+    /**
+     * Asks for the permission, or opens the system settings once the system no longer asks. Only when not
+     * [Model.allowed].
+     */
     fun onAllowClicked()
 
     fun onMessagesToggled()

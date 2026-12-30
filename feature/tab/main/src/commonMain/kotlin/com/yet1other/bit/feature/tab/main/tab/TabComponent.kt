@@ -12,8 +12,8 @@ import com.yet1other.bit.feature.tab.main.search.SearchComponent
 import com.yet1other.bit.feature.tab.outbox.OutboxComponent
 
 /**
- * The app after onboarding: the Chats, People, Outbox and Settings tabs. A tab keeps its state (an open chat,
- * an open subpage) while another tab is shown; back returns to the tab shown before. Tabs switch instantly.
+ * The app after onboarding: the Chats, People, Outbox and Settings tabs. A tab keeps its state (an open chat, an open
+ * subpage) while another tab is shown; back returns to the tab shown before. Tabs switch instantly.
  */
 interface TabComponent {
     val childStack: Value<ChildStack<*, MainChild>>
@@ -35,12 +35,15 @@ interface TabComponent {
 
     fun openSettings()
 
-    /** Shows the Chats tab with this chat open (from a profile in People, or a link in a running app), or with its invitation when you are [invited]. */
+    /**
+     * Shows the Chats tab with this chat open (from a profile in People, or a link in a running app), or with its
+     * invitation when you are [invited].
+     */
     fun openChat(id: ChatId, invited: Boolean = false)
 
     /**
-     * One pane, or list and details side by side. The UI sets it from the window width; every tab with
-     * details follows it, the ones not shown too, so a tab never opens in the wrong layout.
+     * One pane, or list and details side by side. The UI sets it from the window width; every tab with details follows
+     * it, the ones not shown too, so a tab never opens in the wrong layout.
      */
     fun setPanelsMode(mode: ChildPanelsMode)
 
@@ -54,8 +57,11 @@ interface TabComponent {
 
     sealed class MainChild {
         class ChatsChild(val component: ChatsPanelComponent) : MainChild()
+
         class PeopleChild(val component: PeoplePanelComponent) : MainChild()
+
         class OutboxChild(val component: OutboxComponent) : MainChild()
+
         class SettingsChild(val component: SettingsPanelComponent) : MainChild()
     }
 

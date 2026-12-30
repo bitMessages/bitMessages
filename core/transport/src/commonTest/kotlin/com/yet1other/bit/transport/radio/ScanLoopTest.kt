@@ -5,16 +5,16 @@ import com.yet1other.bit.transport.AppRadioState
 import com.yet1other.bit.transport.DefaultPowerProfiles
 import com.yet1other.bit.transport.PowerProfile
 import com.yet1other.bit.transport.RadioPower
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ScanLoopTest {
@@ -34,22 +34,23 @@ class ScanLoopTest {
         /** The settings of the scan that runs, or ran last. */
         var settings: ScanSettings? = null
 
-        val loop = ScanLoop(
-            scope = test.backgroundScope,
-            clock = MonotonicClock { test.currentTime },
-            profile = conditions.current,
-            startEngine = {
-                settings = it
-                if (scanning) refused += test.currentTime else starts += test.currentTime
-                scanning = true
-            },
-            stopEngine = {
-                if (scanning) stops++
-                scanning = false
-            },
-            refreshMs = refreshMs,
-            windowMs = windowMs,
-        )
+        val loop =
+            ScanLoop(
+                scope = test.backgroundScope,
+                clock = MonotonicClock { test.currentTime },
+                profile = conditions.current,
+                startEngine = {
+                    settings = it
+                    if (scanning) refused += test.currentTime else starts += test.currentTime
+                    scanning = true
+                },
+                stopEngine = {
+                    if (scanning) stops++
+                    scanning = false
+                },
+                refreshMs = refreshMs,
+                windowMs = windowMs,
+            )
 
         fun at(timeMs: Long) {
             test.advanceTimeBy(timeMs - test.currentTime)
@@ -57,11 +58,12 @@ class ScanLoopTest {
         }
 
         /** Three starts, at 0, 1 and 2 s: the limit of the unfiltered scan is used up until 30 s. */
-        fun useUpTheLimit() = repeat(3) {
-            at(it * 1_000L)
-            loop.start()
-            test.runCurrent()
-        }
+        fun useUpTheLimit() =
+            repeat(3) {
+                at(it * 1_000L)
+                loop.start()
+                test.runCurrent()
+            }
     }
 
     @Test
@@ -298,7 +300,11 @@ class ScanLoopTest {
         p.at(6_000)
         p.conditions.update(AppRadioState.Foreground)
         p.at(8_000)
-        assertEquals(PowerProfile.BACKGROUND.scanSettings, p.settings, "the way back waits, with the filtered scan running")
+        assertEquals(
+            PowerProfile.BACKGROUND.scanSettings,
+            p.settings,
+            "the way back waits, with the filtered scan running",
+        )
         p.conditions.update(AppRadioState.BackgroundScreenOff)
 
         p.at(100_000)
@@ -318,7 +324,10 @@ class ScanLoopTest {
                 p.at(currentTime + random.nextLong(6_000))
                 when (random.nextInt(4)) {
                     0 -> p.conditions.update(AppRadioState.Foreground)
-                    1 -> { p.loop.stop(); p.loop.start() }
+                    1 -> {
+                        p.loop.stop()
+                        p.loop.start()
+                    }
                     2 -> p.loop.restart()
                     else -> p.loop.start()
                 }
@@ -328,7 +337,8 @@ class ScanLoopTest {
             val unfilteredRuns = p.scanning && p.settings?.platformFilter == false
             p.conditions.update(AppRadioState.BackgroundScreenOff)
             p.at(currentTime + ScanLoop.SETTLE_MS)
-            if (unfilteredRuns) assertEquals(PowerProfile.BACKGROUND.scanSettings, p.settings, "${p.starts.map { it - from }}")
+            if (unfilteredRuns)
+                assertEquals(PowerProfile.BACKGROUND.scanSettings, p.settings, "${p.starts.map { it - from }}")
             assertTrue(p.starts.windowed(5).all { it.last() - it.first() >= 30_000 }, "${p.starts}")
             p.loop.stop()
         }
@@ -380,14 +390,30 @@ class ScanLoopTest {
     fun nothingStartsAfterAStopWheneverItComes() = runTest {
         // While the scan runs, inside the gap of the refresh, right after its start, and while a restart waits.
         val refresh = ScanLoop.SETTLE_MS + ScanLoop.REFRESH_MS
-        for (stopAt in listOf(100L, 10_000, refresh - 1, refresh, refresh + 250, refresh + 499, refresh + 500, refresh + 501, refresh + 5_000)) {
+        for (stopAt in
+            listOf(
+                100L,
+                10_000,
+                refresh - 1,
+                refresh,
+                refresh + 250,
+                refresh + 499,
+                refresh + 500,
+                refresh + 501,
+                refresh + 5_000,
+            )) {
             for (state in listOf(AppRadioState.Foreground, AppRadioState.BackgroundScreenOff)) {
                 val p = Platform(this)
                 val from = currentTime
                 p.conditions.update(state)
                 p.loop.start()
                 p.at(from + stopAt)
-                if (stopAt == refresh + 5_000) repeat(6) { p.loop.restart(); runCurrent(); p.at(currentTime + 600) }
+                if (stopAt == refresh + 5_000)
+                    repeat(6) {
+                        p.loop.restart()
+                        runCurrent()
+                        p.at(currentTime + 600)
+                    }
 
                 p.loop.stop()
                 p.at(currentTime + 2 * ScanLoop.SETTLE_MS)

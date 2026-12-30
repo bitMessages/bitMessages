@@ -1,9 +1,9 @@
 package com.yet1other.bit.crypto
 
 /**
- * Noise transport with an explicit 8-byte nonce and a replay window (ADR-004), so the mesh may lose, duplicate
- * and reorder packets: `seal` = `nonce(8, big-endian) ‖ ciphertext ‖ tag(16)`; the ChaChaPoly nonce is the
- * Noise encoding of the same counter. Associated data is empty, as in Noise transport messages.
+ * Noise transport with an explicit 8-byte nonce and a replay window (ADR-004), so the mesh may lose, duplicate and
+ * reorder packets: `seal` = `nonce(8, big-endian) ‖ ciphertext ‖ tag(16)`; the ChaChaPoly nonce is the Noise encoding
+ * of the same counter. Associated data is empty, as in Noise transport messages.
  *
  * Not thread-safe: one owner (the session manager) uses it.
  */
@@ -22,7 +22,8 @@ class TransportCipher(keys: TransportKeys) {
         private set
 
     /** Messages sealed so far (rekey after 2^20, ADR-004). */
-    val sealed: Long get() = nextNonce
+    val sealed: Long
+        get() = nextNonce
 
     fun seal(plaintext: ByteArray): ByteArray {
         check(!isDestroyed) { "destroyed" }
@@ -39,8 +40,9 @@ class TransportCipher(keys: TransportKeys) {
         for (i in 0 until NONCE_SIZE) n = (n shl 8) or (message[i].toLong() and 0xFF)
         if (n < 0 || n >= MAX_NONCE) return OpenResult.Invalid
         if (seen(n)) return OpenResult.Replay
-        val plaintext = ChaChaPoly.open(receiveKey, noiseNonce(n), EMPTY, message.copyOfRange(NONCE_SIZE, message.size))
-            ?: return OpenResult.Invalid
+        val plaintext =
+            ChaChaPoly.open(receiveKey, noiseNonce(n), EMPTY, message.copyOfRange(NONCE_SIZE, message.size))
+                ?: return OpenResult.Invalid
         mark(n)
         return OpenResult.Ok(plaintext)
     }
@@ -97,6 +99,8 @@ class TransportCipher(keys: TransportKeys) {
 
 sealed interface OpenResult {
     class Ok(val plaintext: ByteArray) : OpenResult
+
     data object Replay : OpenResult
+
     data object Invalid : OpenResult
 }

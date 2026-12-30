@@ -11,8 +11,7 @@ class PreviewProfileMenuComponent(
     private val onOutput: (Output) -> Unit = {},
 ) : ProfileMenuComponent {
 
-    override val model: Value<ProfileMenuComponent.Model> =
-        MutableValue(ProfileMenuComponent.Model(items))
+    override val model: Value<ProfileMenuComponent.Model> = MutableValue(ProfileMenuComponent.Model(items))
 
     override fun onItemClicked(item: ProfileMenuItem) = onOutput(Output.ItemClicked(item))
 

@@ -3,8 +3,8 @@ package com.yet1other.bit.feature.tab.chats.page.archive.mapper
 import com.yet1other.bit.feature.tab.chats.mapper.toRow
 import com.yet1other.bit.feature.tab.chats.page.archive.ArchiveComponent
 import com.yet1other.bit.feature.tab.chats.page.archive.store.ArchiveStore
-import kotlinx.datetime.TimeZone
 import kotlin.time.Instant
+import kotlinx.datetime.TimeZone
 
 /** What an archived row can do. Delete chat comes later, as on Home. */
 internal val ArchiveActions = setOf(ArchiveComponent.Action.Unarchive, ArchiveComponent.Action.Mute)

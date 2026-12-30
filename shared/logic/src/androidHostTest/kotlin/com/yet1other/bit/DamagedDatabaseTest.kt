@@ -58,7 +58,10 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 
-/** The real graph over a file with a page that cannot be read (ADR-006): the app closes, and the file waits as it was for the next try. */
+/**
+ * The real graph over a file with a page that cannot be read (ADR-006): the app closes, and the file waits as it was
+ * for the next try.
+ */
 class DamagedDatabaseTest {
 
     private val dir: File = Files.createTempDirectory("damaged").toFile()
@@ -76,15 +79,26 @@ class DamagedDatabaseTest {
     private fun TestScope.launcher(): AppLauncher {
         val databases = DatabaseSwitch(StandardTestDispatcher(testScheduler))
         val check = DatabaseCheck { condition }
-        val steps = object : WipeSteps {
-            override suspend fun stopRuntime() = fail("nothing is wiped")
-            override suspend fun eraseKeys() = fail("the key stays")
-            override suspend fun eraseDatabase() = fail("the file stays")
-            override suspend fun eraseFiles() = fail("the files stay")
-            override suspend fun clearSystemTraces() = fail("nothing is wiped")
-        }
+        val steps =
+            object : WipeSteps {
+                override suspend fun stopRuntime() = fail("nothing is wiped")
+
+                override suspend fun eraseKeys() = fail("the key stays")
+
+                override suspend fun eraseDatabase() = fail("the file stays")
+
+                override suspend fun eraseFiles() = fail("the files stay")
+
+                override suspend fun clearSystemTraces() = fail("nothing is wiped")
+            }
         return AppLauncher(
-            wipe = DefaultWipeService(MemoryMarker(), steps, backgroundScope, MonotonicClock { testScheduler.currentTime }) {},
+            wipe =
+                DefaultWipeService(
+                    MemoryMarker(),
+                    steps,
+                    backgroundScope,
+                    MonotonicClock { testScheduler.currentTime },
+                ) {},
             radios = RadioSwitch({ QuietRadio }, CoroutineScope(SupervisorJob() + Dispatchers.Default)),
             databases = databases,
             keyCalls = StoreCalls(),
@@ -94,36 +108,75 @@ class DamagedDatabaseTest {
             check = { check },
             stopApp = {},
             createGraph = {
-                val factory = databases.current(
-                    { DriverResult.Ok(BadPage(JdbcSqliteDriver("jdbc:sqlite:${file.path}", Properties(), AppDatabase.Schema.synchronous()))) },
-                    check,
-                )
-                createGraphFactory<WipeTestGraph.Factory>().create(factory, MapSecretStore(), MemoryFileDisk()).also { graphs += it }
+                val factory =
+                    databases.current(
+                        {
+                            DriverResult.Ok(
+                                BadPage(
+                                    JdbcSqliteDriver(
+                                        "jdbc:sqlite:${file.path}",
+                                        Properties(),
+                                        AppDatabase.Schema.synchronous(),
+                                    ),
+                                ),
+                            )
+                        },
+                        check,
+                    )
+                createGraphFactory<WipeTestGraph.Factory>().create(factory, MapSecretStore(), MemoryFileDisk()).also {
+                    graphs += it
+                }
             },
         )
     }
 
-    private suspend fun texts(graph: WipeTestGraph) = withContext(Dispatchers.Default) {
-        withTimeout(10_000) {
-            graph.chatHistory.history(graph.savedMessages.chat(), HistoryPlace.Newest).window.first().entries.filterIsInstance<ChatMessage>().map { it.text }
+    private suspend fun texts(graph: WipeTestGraph) =
+        withContext(Dispatchers.Default) {
+            withTimeout(10_000) {
+                graph.chatHistory
+                    .history(graph.savedMessages.chat(), HistoryPlace.Newest)
+                    .window
+                    .first()
+                    .entries
+                    .filterIsInstance<ChatMessage>()
+                    .map { it.text }
+            }
         }
-    }
 
-    private suspend fun save(graph: WipeTestGraph, text: String) = withContext(Dispatchers.Default) { graph.savedMessages.save(listOf(SavedItem(text, from = null))) }
+    private suspend fun save(graph: WipeTestGraph, text: String) =
+        withContext(Dispatchers.Default) { graph.savedMessages.save(listOf(SavedItem(text, from = null))) }
 
     /** One that was on its way when the app closed: it still has the old graph. */
-    private suspend fun replyFromANotification(graph: WipeTestGraph, chat: ChatId): String = withContext(Dispatchers.Default) {
-        val notifications = object : AnsweredNotifications {
-            override fun sent(chat: ChatId) = fail("nothing is stored")
-            override suspend fun notSent(chat: ChatId, kept: Boolean) = fail("this one goes with the app")
-            override suspend fun drawAgain(chat: ChatId) = fail("the person has to hear of it")
-            override fun end() = Unit
+    private suspend fun replyFromANotification(graph: WipeTestGraph, chat: ChatId): String =
+        withContext(Dispatchers.Default) {
+            val notifications =
+                object : AnsweredNotifications {
+                    override fun sent(chat: ChatId) = fail("nothing is stored")
+
+                    override suspend fun notSent(chat: ChatId, kept: Boolean) = fail("this one goes with the app")
+
+                    override suspend fun drawAgain(chat: ChatId) = fail("the person has to hear of it")
+
+                    override fun end() = Unit
+                }
+            val said = CompletableDeferred<String>()
+            MessageActions(
+                    graph.chatRepository,
+                    graph.chatHistory,
+                    graph.unsentTexts,
+                    MutableStateFlow(WipeState.Idle),
+                    notifications,
+                    CoroutineScope(SupervisorJob() + Dispatchers.Default),
+                )
+                .reply(
+                    chat,
+                    MessageKey("shown"),
+                    "On my way",
+                    lost = { said.complete("lost") },
+                    done = { said.complete("nothing") },
+                )
+            withTimeout(10_000) { said.await() }
         }
-        val said = CompletableDeferred<String>()
-        MessageActions(graph.chatRepository, graph.chatHistory, graph.unsentTexts, MutableStateFlow(WipeState.Idle), notifications, CoroutineScope(SupervisorJob() + Dispatchers.Default))
-            .reply(chat, MessageKey("shown"), "On my way", lost = { said.complete("lost") }, done = { said.complete("nothing") })
-        withTimeout(10_000) { said.await() }
-    }
 
     @Test
     fun theFileStaysAsItWasAndOpensWhenItIsWholeAgain() = runTest {
@@ -170,7 +223,12 @@ class DamagedDatabaseTest {
             throw IllegalStateException("[SQLITE_CORRUPT] The database disk image is malformed")
         }
 
-        override fun execute(identifier: Int?, sql: String, parameters: Int, binders: (SqlPreparedStatement.() -> Unit)?): QueryResult<Long> {
+        override fun execute(
+            identifier: Int?,
+            sql: String,
+            parameters: Int,
+            binders: (SqlPreparedStatement.() -> Unit)?,
+        ): QueryResult<Long> {
             check()
             return driver.execute(identifier, sql, parameters, binders)
         }

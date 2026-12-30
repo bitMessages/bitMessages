@@ -40,10 +40,11 @@ class ChatRowSwipeTest {
                                 row = ROW,
                                 onClick = {},
                                 modifier = Modifier.testTag(TAG),
-                                swipeRight = SwipeAction(Res.drawable.ic_archive, "Archive") {
-                                    archived++
-                                    shown = false
-                                },
+                                swipeRight =
+                                    SwipeAction(Res.drawable.ic_archive, "Archive") {
+                                        archived++
+                                        shown = false
+                                    },
                             )
                         }
                     }
@@ -63,18 +64,19 @@ class ChatRowSwipeTest {
 
     private companion object {
         const val TAG = "row"
-        val ROW = ChatsComponent.Row(
-            id = ChatId(7),
-            name = "Sam",
-            initials = "S",
-            colorIndex = 0,
-            kind = ChatKind.Private(peerCode = "3F2A"),
-            reach = ChatsComponent.Reach.OutOfRange,
-            pinned = false,
-            muted = false,
-            unread = 0,
-            preview = null,
-            time = ChatsComponent.Time.Today("14:20"),
-        )
+        val ROW =
+            ChatsComponent.Row(
+                id = ChatId(7),
+                name = "Sam",
+                initials = "S",
+                colorIndex = 0,
+                kind = ChatKind.Private(peerCode = "3F2A"),
+                reach = ChatsComponent.Reach.OutOfRange,
+                pinned = false,
+                muted = false,
+                unread = 0,
+                preview = null,
+                time = ChatsComponent.Time.Today("14:20"),
+            )
     }
 }

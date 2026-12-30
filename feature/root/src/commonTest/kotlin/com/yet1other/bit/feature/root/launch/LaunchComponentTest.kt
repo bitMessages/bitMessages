@@ -48,7 +48,9 @@ class LaunchComponentTest {
     private val roots = mutableListOf<FakeRoot>()
     private var wipesMade = 0
 
-    private val rootFactory = RootComponent.Factory { context, startLink -> FakeRoot(context, startLink).also { roots += it } }
+    private val rootFactory = RootComponent.Factory { context, startLink ->
+        FakeRoot(context, startLink).also { roots += it }
+    }
     private var wipeOutput: (WipeComponent.Output) -> Unit = {}
     private val wipeFactory = WipeComponent.Factory { _, onOutput ->
         wipesMade++
@@ -57,11 +59,9 @@ class LaunchComponentTest {
     }
 
     /** The screen of a closed database has a scope of its own. */
-    @BeforeTest
-    fun setMain() = Dispatchers.setMain(StandardTestDispatcher())
+    @BeforeTest fun setMain() = Dispatchers.setMain(StandardTestDispatcher())
 
-    @AfterTest
-    fun resetMain() = Dispatchers.resetMain()
+    @AfterTest fun resetMain() = Dispatchers.resetMain()
 
     private val newer = Start.DatabaseNewer(wipeFactory)
 
@@ -175,17 +175,24 @@ class LaunchComponentTest {
         assertEquals(0, roots.single().wipesOpened)
     }
 
-    /** Found while the app ran: the root goes with its state, and a process that dies meanwhile starts as if it had never been saved. */
+    /**
+     * Found while the app ran: the root goes with its state, and a process that dies meanwhile starts as if it had
+     * never been saved.
+     */
     @Test
     fun aDamagedDatabaseTakesThePlaceOfTheAppAndNothingOfItIsSaved() {
         val damaged = Start.DatabaseClosed(Why.Damaged, wipeFactory) { error("no try") }
-        val saved = process(savedApp("old"), ready()) { launch ->
-            launch.show(damaged)
+        val saved =
+            process(savedApp("old"), ready()) { launch ->
+                launch.show(damaged)
 
-            assertEquals(Lifecycle.State.DESTROYED, roots.last().lifecycle.state)
-            assertEquals(Why.Damaged, assertIs<Child.DatabaseClosed>(launch.stack.value.active.instance).component.model.value.why)
-            assertEquals(1, launch.stack.value.items.size, "no way back to the app")
-        }
+                assertEquals(Lifecycle.State.DESTROYED, roots.last().lifecycle.state)
+                assertEquals(
+                    Why.Damaged,
+                    assertIs<Child.DatabaseClosed>(launch.stack.value.active.instance).component.model.value.why,
+                )
+                assertEquals(1, launch.stack.value.items.size, "no way back to the app")
+            }
         assertNothingSavedIn(saved, "a damaged database")
     }
 
@@ -220,7 +227,9 @@ class LaunchComponentTest {
         block: (LaunchComponent) -> Unit = {},
     ): String {
         val keeper = StateKeeperDispatcher(saved?.let { Json.decodeFromString(SerializableContainer.serializer(), it) })
-        block(launchComponent(DefaultComponentContext(LifecycleRegistry().apply { resume() }, keeper), start, startLink))
+        block(
+            launchComponent(DefaultComponentContext(LifecycleRegistry().apply { resume() }, keeper), start, startLink),
+        )
         return Json.encodeToString(SerializableContainer.serializer(), keeper.save())
     }
 
@@ -280,10 +289,11 @@ class LaunchComponentTest {
 
     @Test
     fun afterAWipeFromTheFailedScreenTheNewAppIsSavedAndRestored() {
-        val after = process(savedApp("old"), Start.WipeUnfinished(wipeFactory)) {
-            it.show(ready())
-            roots.last().screens = "new"
-        }
+        val after =
+            process(savedApp("old"), Start.WipeUnfinished(wipeFactory)) {
+                it.show(ready())
+                roots.last().screens = "new"
+            }
 
         process(after, ready())
 
@@ -313,10 +323,11 @@ class LaunchComponentTest {
 
     @Test
     fun aLaunchThatFinishedTheWipeDropsTheOldStateAndSavesItsOwn() {
-        val after = process(savedApp("old"), ready(restoresState = false)) {
-            assertNull(roots.last().screens)
-            roots.last().screens = "new"
-        }
+        val after =
+            process(savedApp("old"), ready(restoresState = false)) {
+                assertNull(roots.last().screens)
+                roots.last().screens = "new"
+            }
 
         process(after, ready())
 
@@ -325,11 +336,12 @@ class LaunchComponentTest {
 
     @Test
     fun aWipeOfARunningAppSavesOnlyTheNewRoot() {
-        val after = process(savedApp("old"), ready()) {
-            it.show(ready())
-            assertNull(roots.last().screens)
-            roots.last().screens = "new"
-        }
+        val after =
+            process(savedApp("old"), ready()) {
+                it.show(ready())
+                assertNull(roots.last().screens)
+                roots.last().screens = "new"
+            }
 
         process(after, ready())
 
@@ -346,7 +358,8 @@ class LaunchComponentTest {
         }
     }
 
-    private class FakeRoot(context: ComponentContext, val startLink: AppLink?) : RootComponent, ComponentContext by context {
+    private class FakeRoot(context: ComponentContext, val startLink: AppLink?) :
+        RootComponent, ComponentContext by context {
         var wipesOpened = 0
         val links = mutableListOf<AppLink>()
 
@@ -362,10 +375,13 @@ class LaunchComponentTest {
         override val theme: Value<ThemeMode> = MutableValue(ThemeMode.System)
         override val appearance: Value<Appearance> = MutableValue(Appearance())
         override val wipeSlot: Value<ChildSlot<*, WipeComponent>> = MutableValue(ChildSlot<Unit, WipeComponent>())
+
         override fun onBackClicked() = Unit
+
         override fun openWipe() {
             wipesOpened++
         }
+
         override fun openLink(link: AppLink) {
             links += link
         }

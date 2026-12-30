@@ -25,38 +25,56 @@ internal class FakeAppearanceSettings : SettingsRepository, AppearanceRepository
     }
 
     override val theme = MutableStateFlow(ThemeMode.System)
+
     override suspend fun setTheme(mode: ThemeMode) {
         room()
         writes += mode
         theme.value = mode
     }
+
     override val readReceipts = MutableStateFlow(true)
+
     override suspend fun setReadReceipts(on: Boolean) = Unit
+
     override val typingIndicator = MutableStateFlow(true)
+
     override suspend fun setTypingIndicator(on: Boolean) = Unit
+
     override val liveHistory = MutableStateFlow(LiveHistory.ClearOnLeave)
+
     override suspend fun setLiveHistory(history: LiveHistory) = Unit
+
     override val meshOn = MutableStateFlow(true)
+
     override suspend fun setMeshOn(on: Boolean) {
         meshOn.value = on
     }
+
     override val backgroundMesh = MutableStateFlow(true)
+
     override suspend fun setBackgroundMesh(on: Boolean) {
         room()
         backgroundMesh.value = on
     }
+
     override val about = AboutInfo("1.0", 1)
 
     override val appearance = MutableStateFlow(Appearance())
+
     private fun write(value: Any, change: (Appearance) -> Appearance) {
         room()
         writes += value
         appearance.update(change)
     }
+
     override suspend fun setPalette(palette: ColorPalette) = write(palette) { it.copy(palette = palette) }
+
     override suspend fun setWallpaperColors(on: Boolean) = write("wallpaper $on") { it.copy(wallpaperColors = on) }
+
     override suspend fun setPureBlack(on: Boolean) = write("black $on") { it.copy(pureBlack = on) }
+
     override suspend fun setMessageTextSize(size: MessageTextSize) = write(size) { it.copy(messageTextSize = size) }
+
     override suspend fun setChatBackground(background: ChatBackground) =
         write(background) { it.copy(chatBackground = background) }
 }

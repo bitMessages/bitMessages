@@ -31,6 +31,7 @@ import com.yet1other.bit.feature.groups.info.store.GroupInfoStore
 import com.yet1other.bit.feature.groups.info.store.GroupInfoStoreFactory
 import com.yet1other.bit.feature.groups.people.GroupPeopleComponent
 import dev.zacsweers.metro.Inject
+import kotlin.time.Clock
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -38,7 +39,6 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
-import kotlin.time.Clock
 
 internal class DefaultGroupInfoComponent(
     componentContext: ComponentContext,
@@ -58,25 +58,39 @@ internal class DefaultGroupInfoComponent(
 
     override val model: Value<GroupInfoComponent.Model> = store.asValue().map { it.toModel(zone, Clock.System.now()) }
 
-    private val noticeEvents = MutableSharedFlow<Notice>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    private val noticeEvents =
+        MutableSharedFlow<Notice>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     override val notices: Flow<Notice> = noticeEvents
 
     private val sheets = SlotNavigation<SheetConfig>()
 
-    /** The sheet of a member is not saved: what is in it depends on the group, which a restored page has not read yet. */
-    override val sheetSlot: Value<ChildSlot<*, Sheet>> = childSlot(
-        source = sheets,
-        saveConfiguration = { config -> config?.takeIf { it !is SheetConfig.Member }?.let { SerializableContainer(it, SheetConfig.serializer()) } },
-        restoreConfiguration = { it.consume(SheetConfig.serializer()) },
-        key = "sheet",
-        handleBackButton = true,
-        childFactory = ::sheet,
-    )
+    /**
+     * The sheet of a member is not saved: what is in it depends on the group, which a restored page has not read yet.
+     */
+    override val sheetSlot: Value<ChildSlot<*, Sheet>> =
+        childSlot(
+            source = sheets,
+            saveConfiguration = { config ->
+                config
+                    ?.takeIf { it !is SheetConfig.Member }
+                    ?.let { SerializableContainer(it, SheetConfig.serializer()) }
+            },
+            restoreConfiguration = { it.consume(SheetConfig.serializer()) },
+            key = "sheet",
+            handleBackButton = true,
+            childFactory = ::sheet,
+        )
 
     private val dialogs = SlotNavigation<DialogConfig>()
 
     override val dialogSlot: Value<ChildSlot<*, Dialog>> =
-        childSlot(source = dialogs, serializer = DialogConfig.serializer(), key = "dialog", handleBackButton = false, childFactory = ::dialog)
+        childSlot(
+            source = dialogs,
+            serializer = DialogConfig.serializer(),
+            key = "dialog",
+            handleBackButton = false,
+            childFactory = ::dialog,
+        )
 
     init {
         coroutineScope().launch { store.labels.collect(::onLabel) }
@@ -110,7 +124,11 @@ internal class DefaultGroupInfoComponent(
 
     private fun edit(avatarOnly: Boolean) {
         val group = store.state.group?.takeIf { it.yours } ?: return
-        sheets.activate(SheetConfig.Edit(EditGroupComponent.Start(group.summary.name, group.summary.avatar, group.defaultAvatar, avatarOnly)))
+        sheets.activate(
+            SheetConfig.Edit(
+                EditGroupComponent.Start(group.summary.name, group.summary.avatar, group.defaultAvatar, avatarOnly),
+            ),
+        )
     }
 
     override fun onLeaveClicked() = onOutput(Output.Leave)
@@ -136,9 +154,11 @@ internal class DefaultGroupInfoComponent(
             Item.ViewProfile -> store.accept(GroupInfoStore.Intent.OpenPrivate(member.id, profile = true))
             Item.MessagePrivately -> store.accept(GroupInfoStore.Intent.OpenPrivate(member.id, profile = false))
             Item.Remove -> dialogs.activate(DialogConfig.Remove(member.id.value, member.name.nickname))
-            // Not asked first: they can be invited again. The sheet shows them as they were, and who has joined meanwhile is removed.
+            // Not asked first: they can be invited again. The sheet shows them as they were, and who has joined
+            // meanwhile is removed.
             Item.CancelInvitation ->
-                if (hasJoined(member.id)) onItem(member, Item.Remove) else store.accept(GroupInfoStore.Intent.CancelInvitation(member.id))
+                if (hasJoined(member.id)) onItem(member, Item.Remove)
+                else store.accept(GroupInfoStore.Intent.CancelInvitation(member.id))
             Item.Block -> dialogs.activate(DialogConfig.Block(member.id.value, member.name.nickname))
             Item.Unblock -> store.accept(GroupInfoStore.Intent.Unblock(member.id))
         }
@@ -146,69 +166,77 @@ internal class DefaultGroupInfoComponent(
 
     private fun hasJoined(id: PeerId) = store.state.group?.members.orEmpty().any { it.peer.id == id && it.joined }
 
-    private fun sheet(config: SheetConfig, context: ComponentContext): Sheet = when (config) {
-        is SheetConfig.Member -> {
-            val model = checkNotNull(config.model) { "it is never restored" }
-            Sheet.Member(
-                memberSheet(context, model) { output ->
-                    sheets.dismiss()
-                    if (output is MemberSheetComponent.Output.ItemClicked) onItem(model.member, output.item)
-                },
-            )
+    private fun sheet(config: SheetConfig, context: ComponentContext): Sheet =
+        when (config) {
+            is SheetConfig.Member -> {
+                val model = checkNotNull(config.model) { "it is never restored" }
+                Sheet.Member(
+                    memberSheet(context, model) { output ->
+                        sheets.dismiss()
+                        if (output is MemberSheetComponent.Output.ItemClicked) onItem(model.member, output.item)
+                    },
+                )
+            }
+            is SheetConfig.Edit ->
+                Sheet.Edit(
+                    edit(context, group, config.start) { output ->
+                        sheets.dismiss()
+                        when (output) {
+                            EditGroupComponent.Output.Closed -> Unit
+                            EditGroupComponent.Output.Changed -> noticeEvents.tryEmit(Notice.Changed)
+                            EditGroupComponent.Output.AvatarChanged -> noticeEvents.tryEmit(Notice.AvatarChanged)
+                            EditGroupComponent.Output.NotSaved -> noticeEvents.tryEmit(Notice.NotSaved)
+                            EditGroupComponent.Output.NotPossible -> noticeEvents.tryEmit(Notice.NotPossible)
+                        }
+                    },
+                )
+            SheetConfig.Add ->
+                Sheet.Add(
+                    people(context, group, emptySet()) { output ->
+                        when (output) {
+                            GroupPeopleComponent.Output.Closed -> sheets.dismiss()
+                            is GroupPeopleComponent.Output.Invited -> {
+                                sheets.dismiss()
+                                noticeEvents.tryEmit(Notice.Invited(output.people))
+                            }
+                            is GroupPeopleComponent.Output.NotInvited -> {
+                                sheets.dismiss()
+                                noticeEvents.tryEmit(
+                                    when (output.why) {
+                                        GroupPeopleComponent.Notice.NotSaved -> Notice.NotSaved
+                                        GroupPeopleComponent.Notice.NotPossible -> Notice.NotPossible
+                                    },
+                                )
+                            }
+                            is GroupPeopleComponent.Output.ChosenChanged,
+                            GroupPeopleComponent.Output.Next -> Unit // Of a new group.
+                        }
+                    },
+                )
         }
-        is SheetConfig.Edit -> Sheet.Edit(
-            edit(context, group, config.start) { output ->
-                sheets.dismiss()
-                when (output) {
-                    EditGroupComponent.Output.Closed -> Unit
-                    EditGroupComponent.Output.Changed -> noticeEvents.tryEmit(Notice.Changed)
-                    EditGroupComponent.Output.AvatarChanged -> noticeEvents.tryEmit(Notice.AvatarChanged)
-                    EditGroupComponent.Output.NotSaved -> noticeEvents.tryEmit(Notice.NotSaved)
-                    EditGroupComponent.Output.NotPossible -> noticeEvents.tryEmit(Notice.NotPossible)
-                }
-            },
-        )
-        SheetConfig.Add -> Sheet.Add(
-            people(context, group, emptySet()) { output ->
-                when (output) {
-                    GroupPeopleComponent.Output.Closed -> sheets.dismiss()
-                    is GroupPeopleComponent.Output.Invited -> {
-                        sheets.dismiss()
-                        noticeEvents.tryEmit(Notice.Invited(output.people))
-                    }
-                    is GroupPeopleComponent.Output.NotInvited -> {
-                        sheets.dismiss()
-                        noticeEvents.tryEmit(
-                            when (output.why) {
-                                GroupPeopleComponent.Notice.NotSaved -> Notice.NotSaved
-                                GroupPeopleComponent.Notice.NotPossible -> Notice.NotPossible
-                            },
-                        )
-                    }
-                    is GroupPeopleComponent.Output.ChosenChanged, GroupPeopleComponent.Output.Next -> Unit // Of a new group.
-                }
-            },
-        )
-    }
 
-    private fun dialog(config: DialogConfig, context: ComponentContext): Dialog = when (config) {
-        is DialogConfig.Remove -> Dialog.Remove(
-            remove(context, group, PeerId(config.id), config.nickname) { output ->
-                dialogs.dismiss()
-                when (output) {
-                    RemoveMemberComponent.Output.Cancelled -> Unit
-                    RemoveMemberComponent.Output.Removed -> noticeEvents.tryEmit(Notice.Removed(PeerName(config.nickname, PeerId(config.id).code)))
-                    RemoveMemberComponent.Output.NotPossible -> noticeEvents.tryEmit(Notice.NotPossible)
-                }
-            },
-        )
-        is DialogConfig.Block -> Dialog.Block(
-            block(context, PeerId(config.id), config.nickname) { output ->
-                dialogs.dismiss()
-                if (output == BlockPeerComponent.Output.NotSaved) noticeEvents.tryEmit(Notice.NotSaved)
-            },
-        )
-    }
+    private fun dialog(config: DialogConfig, context: ComponentContext): Dialog =
+        when (config) {
+            is DialogConfig.Remove ->
+                Dialog.Remove(
+                    remove(context, group, PeerId(config.id), config.nickname) { output ->
+                        dialogs.dismiss()
+                        when (output) {
+                            RemoveMemberComponent.Output.Cancelled -> Unit
+                            RemoveMemberComponent.Output.Removed ->
+                                noticeEvents.tryEmit(Notice.Removed(PeerName(config.nickname, PeerId(config.id).code)))
+                            RemoveMemberComponent.Output.NotPossible -> noticeEvents.tryEmit(Notice.NotPossible)
+                        }
+                    },
+                )
+            is DialogConfig.Block ->
+                Dialog.Block(
+                    block(context, PeerId(config.id), config.nickname) { output ->
+                        dialogs.dismiss()
+                        if (output == BlockPeerComponent.Output.NotSaved) noticeEvents.tryEmit(Notice.NotSaved)
+                    },
+                )
+        }
 
     @Serializable
     private sealed interface SheetConfig {
@@ -216,20 +244,16 @@ internal class DefaultGroupInfoComponent(
         @Serializable
         data class Member(val id: Long, @Transient val model: MemberSheetComponent.Model? = null) : SheetConfig
 
-        @Serializable
-        data class Edit(val start: EditGroupComponent.Start) : SheetConfig
+        @Serializable data class Edit(val start: EditGroupComponent.Start) : SheetConfig
 
-        @Serializable
-        data object Add : SheetConfig
+        @Serializable data object Add : SheetConfig
     }
 
     @Serializable
     private sealed interface DialogConfig {
-        @Serializable
-        data class Remove(val id: Long, val nickname: String?) : DialogConfig
+        @Serializable data class Remove(val id: Long, val nickname: String?) : DialogConfig
 
-        @Serializable
-        data class Block(val id: Long, val nickname: String?) : DialogConfig
+        @Serializable data class Block(val id: Long, val nickname: String?) : DialogConfig
     }
 }
 
@@ -242,6 +266,20 @@ internal class DefaultGroupInfoComponentFactory(
     private val remove: RemoveMemberComponent.Factory,
     private val block: BlockPeerComponent.Factory,
 ) : GroupInfoComponent.Factory {
-    override fun invoke(componentContext: ComponentContext, group: ChatId, onOutput: (Output) -> Unit): GroupInfoComponent =
-        DefaultGroupInfoComponent(componentContext, storeFactory, memberSheet, edit, people, remove, block, group, onOutput)
+    override fun invoke(
+        componentContext: ComponentContext,
+        group: ChatId,
+        onOutput: (Output) -> Unit,
+    ): GroupInfoComponent =
+        DefaultGroupInfoComponent(
+            componentContext,
+            storeFactory,
+            memberSheet,
+            edit,
+            people,
+            remove,
+            block,
+            group,
+            onOutput,
+        )
 }

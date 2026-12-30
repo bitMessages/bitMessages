@@ -22,19 +22,20 @@ import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.PreviewChatComponent
 import com.yet1other.bit.feature.chat.PreviewChatComponent.State
 import com.yet1other.bit.resources.*
-import kotlinx.coroutines.runBlocking
-import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.getString
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.coroutines.runBlocking
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.getString
 
 /**
  * The card of an empty chat, and the wave in it (R5c).
  *
- * With the v2 test API: the first one runs a coroutine at once on the thread that resumes it, so work that comes back from
- * another dispatcher (the wave's animation is loaded off the main thread) could lay out or draw on that thread and fail.
+ * With the v2 test API: the first one runs a coroutine at once on the thread that resumes it, so work that comes back
+ * from another dispatcher (the wave's animation is loaded off the main thread) could lay out or draw on that thread and
+ * fail.
  */
 @OptIn(ExperimentalTestApi::class)
 class ChatEmptyTest {
@@ -43,7 +44,11 @@ class ChatEmptyTest {
 
     private val wave = words(Res.string.chat_greeting)
 
-    private fun ComposeUiTest.show(state: State, fontScale: Float = 1f, reduceMotion: Boolean = true): PreviewChatComponent {
+    private fun ComposeUiTest.show(
+        state: State,
+        fontScale: Float = 1f,
+        reduceMotion: Boolean = true,
+    ): PreviewChatComponent {
         val chat = PreviewChatComponent(state)
         setContent {
             AppTheme(darkTheme = false, reduceMotion = reduceMotion) {
@@ -55,36 +60,39 @@ class ChatEmptyTest {
     }
 
     @Test
-    fun aTapOnTheWaveSendsItAndLeavesTheDraft() = runSkikoComposeUiTest(size = PHONE) {
-        val chat = show(State.Empty)
-        chat.onTextChanged("half a sent", edited = null)
-        waitForIdle()
+    fun aTapOnTheWaveSendsItAndLeavesTheDraft() =
+        runSkikoComposeUiTest(size = PHONE) {
+            val chat = show(State.Empty)
+            chat.onTextChanged("half a sent", edited = null)
+            waitForIdle()
 
-        onNodeWithContentDescription(wave)
-            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
-            .performClick()
-        waitForIdle()
+            onNodeWithContentDescription(wave)
+                .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+                .performClick()
+            waitForIdle()
 
-        val sent = chat.model.value.items.filterIsInstance<ChatComponent.Item.Message>().single()
-        assertEquals("\uD83D\uDC4B", (sent.body as ChatComponent.Body.Text).text)
-        assertEquals("half a sent", chat.model.value.composer.text)
-        onAllNodesWithContentDescription(wave).assertCountEquals(0)
-    }
+            val sent = chat.model.value.items.filterIsInstance<ChatComponent.Item.Message>().single()
+            assertEquals("\uD83D\uDC4B", (sent.body as ChatComponent.Body.Text).text)
+            assertEquals("half a sent", chat.model.value.composer.text)
+            onAllNodesWithContentDescription(wave).assertCountEquals(0)
+        }
 
     @Test
-    fun theWaveCanBeTappedWhileItMoves() = runSkikoComposeUiTest(size = PHONE) {
-        mainClock.autoAdvance = false
-        val chat = show(State.Empty, reduceMotion = false)
-        repeat(10) { mainClock.advanceTimeByFrame() }
+    fun theWaveCanBeTappedWhileItMoves() =
+        runSkikoComposeUiTest(size = PHONE) {
+            mainClock.autoAdvance = false
+            val chat = show(State.Empty, reduceMotion = false)
+            repeat(10) { mainClock.advanceTimeByFrame() }
 
-        onNodeWithContentDescription(wave).performClick()
+            onNodeWithContentDescription(wave).performClick()
 
-        assertEquals(1, chat.model.value.items.filterIsInstance<ChatComponent.Item.Message>().size)
-    }
+            assertEquals(1, chat.model.value.items.filterIsInstance<ChatComponent.Item.Message>().size)
+        }
 
     @Test
     fun savedMessagesAndTheLiveAreaHaveNoWave() {
-        for ((state, hint) in listOf(State.SavedEmpty to Res.string.saved_empty_hint, State.LiveEmpty to Res.string.live_empty_hint)) {
+        for ((state, hint) in
+            listOf(State.SavedEmpty to Res.string.saved_empty_hint, State.LiveEmpty to Res.string.live_empty_hint)) {
             runSkikoComposeUiTest(size = PHONE) {
                 show(state)
                 onNodeWithText(words(hint)).assertIsDisplayed()

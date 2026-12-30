@@ -50,7 +50,11 @@ class NoiseXxTest {
             val (payload, ciphertext) = v.MESSAGES[i]
             val (sender, receiver) = if (i % 2 == 0) initCipher to respCipher else respCipher to initCipher
             val sealed = sender.seal(payload.hex())
-            assertEquals(ciphertext, sealed.copyOfRange(TransportCipher.NONCE_SIZE, sealed.size).toHexString(), "transport $i")
+            assertEquals(
+                ciphertext,
+                sealed.copyOfRange(TransportCipher.NONCE_SIZE, sealed.size).toHexString(),
+                "transport $i",
+            )
             assertEquals(payload, assertIs<OpenResult.Ok>(receiver.open(sealed)).plaintext.toHexString())
         }
     }
@@ -104,13 +108,14 @@ class NoiseXxTest {
     fun everyKeyOfAHandshakeIsZeroedWhenTheNextOneTakesItsPlace() {
         val seen = mutableListOf<ByteArray>()
         var now = emptyList<NoiseXxHandshake>()
-        val (a, b) = handshake { both ->
-            now = both
-            val used = both.filter { !it.isErased }.flatMap { it.secrets }
-            used.forEach { secret -> assertFalse(secret.all { it == 0.toByte() }, "in use") }
-            for (old in seen) if (used.none { it === old }) assertZero(listOf(old))
-            for (secret in used) if (seen.none { it === secret }) seen += secret
-        }
+        val (a, b) =
+            handshake { both ->
+                now = both
+                val used = both.filter { !it.isErased }.flatMap { it.secrets }
+                used.forEach { secret -> assertFalse(secret.all { it == 0.toByte() }, "in use") }
+                for (old in seen) if (used.none { it === old }) assertZero(listOf(old))
+                for (secret in used) if (seen.none { it === secret }) seen += secret
+            }
         // Of each side: the first chaining key, the ephemeral key, and the chaining key and cipher key of message 2.
         assertEquals(8, seen.size)
         assertTrue(now.all { it.isErased })
@@ -134,7 +139,13 @@ class NoiseXxTest {
         val m1 = assertIs<HandshakeStep.Write>(alice.writeMessage(X25519.generate()) { ByteArray(0) })
         assertIs<HandshakeStep.Read>(bob.readMessage(m1.message))
         val m2 = assertIs<HandshakeStep.Write>(bob.writeMessage(X25519.generate()) { ByteArray(0) }).message
-        for (bad in listOf(m2.copyOf().also { it[40] = (it[40] + 1).toByte() }, m2.copyOf().also { it[m2.lastIndex] = (it[m2.lastIndex] + 1).toByte() }, m2.copyOf(20), ByteArray(m2.size))) {
+        for (bad in
+            listOf(
+                m2.copyOf().also { it[40] = (it[40] + 1).toByte() },
+                m2.copyOf().also { it[m2.lastIndex] = (it[m2.lastIndex] + 1).toByte() },
+                m2.copyOf(20),
+                ByteArray(m2.size),
+            )) {
             val copy = alice.copy()
             val before = copy.secrets
             assertIs<HandshakeStep.Failed>(copy.readMessage(bad))
@@ -157,11 +168,17 @@ class NoiseXxTest {
 
         val m1 = assertIs<HandshakeStep.Write>(alice.writeMessage(X25519.generate()) { ByteArray(0) })
         assertIs<HandshakeStep.Read>(bob.readMessage(m1.message))
-        val m2 = assertIs<HandshakeStep.Write>(bob.writeMessage(X25519.generate()) { h -> IdentityProof.sign(bobSigning.privateKey, h) })
+        val m2 =
+            assertIs<HandshakeStep.Write>(
+                bob.writeMessage(X25519.generate()) { h -> IdentityProof.sign(bobSigning.privateKey, h) },
+            )
         val r2 = assertIs<HandshakeStep.Read>(alice.readMessage(m2.message))
         assertTrue(IdentityProof.verify(bobSigning.publicKey, r2.hashBeforePayload, r2.payload), "Bob's binding")
         assertFalse(IdentityProof.verify(aliceSigning.publicKey, r2.hashBeforePayload, r2.payload), "wrong key")
-        val m3 = assertIs<HandshakeStep.Write>(alice.writeMessage(X25519.generate()) { h -> IdentityProof.sign(aliceSigning.privateKey, h) })
+        val m3 =
+            assertIs<HandshakeStep.Write>(
+                alice.writeMessage(X25519.generate()) { h -> IdentityProof.sign(aliceSigning.privateKey, h) },
+            )
         val r3 = assertIs<HandshakeStep.Read>(bob.readMessage(m3.message))
         assertTrue(IdentityProof.verify(aliceSigning.publicKey, r3.hashBeforePayload, r3.payload), "Alice's binding")
 
@@ -171,7 +188,10 @@ class NoiseXxTest {
         assertContentEquals(bobStatic.publicKey, a.remoteStatic)
         assertContentEquals(aliceStatic.publicKey, b.remoteStatic)
         val text = "hello".encodeToByteArray()
-        assertContentEquals(text, assertIs<OpenResult.Ok>(TransportCipher(b.keys).open(TransportCipher(a.keys).seal(text))).plaintext)
+        assertContentEquals(
+            text,
+            assertIs<OpenResult.Ok>(TransportCipher(b.keys).open(TransportCipher(a.keys).seal(text))).plaintext,
+        )
     }
 
     @Test
@@ -187,7 +207,10 @@ class NoiseXxTest {
         val m2 = assertIs<HandshakeStep.Write>(bob2.writeMessage(X25519.generate()) { "payload".encodeToByteArray() })
         val tampered = m2.message.copyOf().also { it[40] = (it[40].toInt() xor 1).toByte() }
         assertEquals(HandshakeStep.Failed(HandshakeFailure.Decrypt), alice2.readMessage(tampered))
-        assertEquals(HandshakeStep.Failed(HandshakeFailure.Malformed), NoiseXxHandshake(NoiseRole.Responder, X25519.generate(), ByteArray(0)).readMessage(ByteArray(10)))
+        assertEquals(
+            HandshakeStep.Failed(HandshakeFailure.Malformed),
+            NoiseXxHandshake(NoiseRole.Responder, X25519.generate(), ByteArray(0)).readMessage(ByteArray(10)),
+        )
         assertNull(alice.let { null })
     }
 
@@ -252,19 +275,28 @@ class NoiseXxTest {
         val alice = X25519.keyPair("77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a".hex())
         assertEquals("8520f0098930a754748b7ddcb43ef75a0dbf3a0d26381af4eba4a98eaa9b4e6a", alice.publicKey.toHexString())
         val bobPublic = "de9edb7d7b7dc1b4d35b61c2ece435373f8343c85b78674dadfc7e146f882b4f".hex()
-        assertEquals("4a5d9d5ba4ce2de1728e3bf480350f25e07e21c947d19e3376f09b3c1e161742", X25519.dh(alice.privateKey, bobPublic).toHexString())
+        assertEquals(
+            "4a5d9d5ba4ce2de1728e3bf480350f25e07e21c947d19e3376f09b3c1e161742",
+            X25519.dh(alice.privateKey, bobPublic).toHexString(),
+        )
         // RFC 8032 §7.1 test 1 (empty message)
         val ed = Ed25519.keyPair("9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60".hex())
         assertEquals("d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a", ed.publicKey.toHexString())
         assertTrue(
             Ed25519.verify(
-                ed.publicKey, ByteArray(0),
+                ed.publicKey,
+                ByteArray(0),
                 ("e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e06522490155" +
-                    "5fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b").hex(),
+                        "5fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b")
+                    .hex(),
             ),
         )
-        assertTrue(Ed25519.verify(ed.publicKey, "m".encodeToByteArray(), Ed25519.sign(ed.privateKey, "m".encodeToByteArray())))
-        assertFalse(Ed25519.verify(ed.publicKey, "n".encodeToByteArray(), Ed25519.sign(ed.privateKey, "m".encodeToByteArray())))
+        assertTrue(
+            Ed25519.verify(ed.publicKey, "m".encodeToByteArray(), Ed25519.sign(ed.privateKey, "m".encodeToByteArray())),
+        )
+        assertFalse(
+            Ed25519.verify(ed.publicKey, "n".encodeToByteArray(), Ed25519.sign(ed.privateKey, "m".encodeToByteArray())),
+        )
     }
 }
 

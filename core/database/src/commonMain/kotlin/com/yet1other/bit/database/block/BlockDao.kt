@@ -14,8 +14,15 @@ import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
 
-/** What ended with a block: Outbox [entries] that delivery must drop, messages whose [files] must not move any more, and [invitations], by chat, whose keys must go. */
-class BlockEnds(val entries: List<ByteArray> = emptyList(), val files: List<ByteArray> = emptyList(), val invitations: List<Long> = emptyList())
+/**
+ * What ended with a block: Outbox [entries] that delivery must drop, messages whose [files] must not move any more, and
+ * [invitations], by chat, whose keys must go.
+ */
+class BlockEnds(
+    val entries: List<ByteArray> = emptyList(),
+    val files: List<ByteArray> = emptyList(),
+    val invitations: List<Long> = emptyList(),
+)
 
 /** Whom this phone blocks (ADR-060). The transactions of the other DAOs ask the same table ([PeerBlocked]). */
 interface BlockDao {
@@ -28,9 +35,10 @@ interface BlockDao {
     suspend fun ids(): List<ByteArray>
 
     /**
-     * Blocks [peerId] and ends in the same transaction what is under way: own messages that wait fail, as when their time is over; events for the
-     * peer are dropped, and the acks and the read mark it is owed; files stop; an open invitation of theirs to a group
-     * ends as with Decline. Nothing tells the peer. One that is blocked already stays as it is.
+     * Blocks [peerId] and ends in the same transaction what is under way: own messages that wait fail, as when their
+     * time is over; events for the peer are dropped, and the acks and the read mark it is owed; files stop; an open
+     * invitation of theirs to a group ends as with Decline. Nothing tells the peer. One that is blocked already stays
+     * as it is.
      */
     suspend fun block(peerId: ByteArray, nowMs: Long): BlockEnds
 
@@ -43,10 +51,17 @@ internal class DefaultBlockDao(
     private val database: AppDatabase,
     private val dispatchers: AppDispatchers,
 ) : BlockDao {
-    private val rows get() = database.blockedQueries
-    private val outbox get() = database.outboxQueries
-    private val messages get() = database.messageQueries
-    private val files get() = database.fileQueries
+    private val rows
+        get() = database.blockedQueries
+
+    private val outbox
+        get() = database.outboxQueries
+
+    private val messages
+        get() = database.messageQueries
+
+    private val files
+        get() = database.fileQueries
 
     override fun blocked(): Flow<List<BlockedPeers>> = rows.blockedPeers().asFlow().mapToList(dispatchers.io)
 
@@ -54,26 +69,37 @@ internal class DefaultBlockDao(
 
     override suspend fun ids(): List<ByteArray> = withContext(dispatchers.io) { rows.blockedIds().awaitAsList() }
 
-    override suspend fun block(peerId: ByteArray, nowMs: Long): BlockEnds = withContext(dispatchers.io) {
-        database.transactionWithResult {
-            if (database.isBlocked(peerId)) return@transactionWithResult BlockEnds()
-            rows.insertBlocked(peer_id = peerId, since = nowMs)
-            val entries = rows.openEntriesTo(peerId).awaitAsList()
-            for (entry in entries) if (entry.kind in EVENTS) drop(entry.message_id) else fail(entry.message_id)
-            rows.deleteAcksTo(peerId)
-            rows.dropReadMarkTo(peerId)
-            BlockEnds(entries.map { it.message_id }, rows.filesUnderWay(peerId).awaitAsList().onEach { stop(it) }, database.endInvitationsOf(peerId, nowMs))
+    override suspend fun block(peerId: ByteArray, nowMs: Long): BlockEnds =
+        withContext(dispatchers.io) {
+            database.transactionWithResult {
+                if (database.isBlocked(peerId)) return@transactionWithResult BlockEnds()
+                rows.insertBlocked(peer_id = peerId, since = nowMs)
+                val entries = rows.openEntriesTo(peerId).awaitAsList()
+                for (entry in entries) if (entry.kind in EVENTS) drop(entry.message_id) else fail(entry.message_id)
+                rows.deleteAcksTo(peerId)
+                rows.dropReadMarkTo(peerId)
+                BlockEnds(
+                    entries.map { it.message_id },
+                    rows.filesUnderWay(peerId).awaitAsList().onEach { stop(it) },
+                    database.endInvitationsOf(peerId, nowMs),
+                )
+            }
         }
-    }
 
     private suspend fun drop(event: ByteArray) {
         outbox.markDone(event)
         messages.messageOfEdit(event).awaitAsOneOrNull()?.let { messages.editAcked(it) }
     }
 
-    /** The entry of a message, of a part of one or of a file's offer. EXPIRED, so that Send again finds it after an unblock. */
+    /**
+     * The entry of a message, of a part of one or of a file's offer. EXPIRED, so that Send again finds it after an
+     * unblock.
+     */
     private suspend fun fail(entry: ByteArray) {
-        val message = database.mediaQueries.ownMessageOfPart(entry).awaitAsOneOrNull() ?: files.messageOfOffer(entry).awaitAsOneOrNull() ?: entry
+        val message =
+            database.mediaQueries.ownMessageOfPart(entry).awaitAsOneOrNull()
+                ?: files.messageOfOffer(entry).awaitAsOneOrNull()
+                ?: entry
         outbox.markExpired(entry)
         messages.setFailed(message)
     }
@@ -94,10 +120,11 @@ internal class DefaultBlockDao(
         files.setWanted(wanted = 0, message_id = messageId)
     }
 
-    override suspend fun unblock(peerId: ByteArray) = withContext(dispatchers.io) {
-        rows.deleteBlocked(peerId)
-        Unit
-    }
+    override suspend fun unblock(peerId: ByteArray) =
+        withContext(dispatchers.io) {
+            rows.deleteBlocked(peerId)
+            Unit
+        }
 
     private companion object {
         /** The Outbox kinds that are about a message, not one. */

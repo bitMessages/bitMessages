@@ -34,13 +34,16 @@ internal interface OutboxStore : Store<OutboxStore.Intent, OutboxStore.State, Ou
 
     sealed interface Msg {
         data class ItemsLoaded(val items: List<OutboxItem>, val now: Instant) : Msg
+
         data class PeersLoaded(val peers: Map<PeerId, Peer>) : Msg
+
         data class TimeChanged(val now: Instant) : Msg
     }
 
     sealed interface Label {
         /** Still in the Outbox, as it was. */
         data object NotCancelled : Label
+
         data object NotSentAgain : Label
 
         /** Past the limit for Send again; still failed. */

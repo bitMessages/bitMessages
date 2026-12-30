@@ -28,7 +28,8 @@ internal class DefaultEmojiPickerComponent(
 
     override fun onQueryCleared() = onQueryChanged("")
 
-    override fun onCategoryClicked(category: EmojiCategory) = store.accept(EmojiPickerStore.Intent.SelectCategory(category))
+    override fun onCategoryClicked(category: EmojiCategory) =
+        store.accept(EmojiPickerStore.Intent.SelectCategory(category))
 
     override fun onEmojiClicked(emoji: String) = onOutput(Output.Toggled(emoji))
 

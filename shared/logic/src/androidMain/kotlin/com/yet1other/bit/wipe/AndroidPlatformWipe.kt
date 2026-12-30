@@ -32,7 +32,8 @@ internal class AndroidPlatformWipe(
     override fun deleteDatabase() = deleteAndroidDatabase(context)
 
     override fun deleteFiles() {
-        val folders = androidWipeFolders(context.filesDir, context.noBackupFilesDir, context.cacheDir, context.codeCacheDir)
+        val folders =
+            androidWipeFolders(context.filesDir, context.noBackupFilesDir, context.cacheDir, context.codeCacheDir)
         val left = folders.count { !emptyOrGone(it) }
         if (left > 0) throw IOException("$left folders not emptied")
     }
@@ -47,7 +48,9 @@ internal class AndroidPlatformWipe(
                 if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) {
                     emptyList()
                 } else {
-                    notifications.activeNotifications.filter { it.notification.flags and Notification.FLAG_FOREGROUND_SERVICE == 0 }
+                    notifications.activeNotifications.filter {
+                        it.notification.flags and Notification.FLAG_FOREGROUND_SERVICE == 0
+                    }
                 }
             },
             kept = { it.notification.keptAfterReply },
@@ -56,22 +59,25 @@ internal class AndroidPlatformWipe(
     }
 
     /** Says nothing: no name, no text, no link to the chat, and no sound. */
-    private fun empty(old: Notification): Notification = Notification.Builder(context, old.channelId)
-        .setSmallIcon(old.smallIcon)
-        .setOnlyAlertOnce(true)
-        .setLocalOnly(true)
-        .setVisibility(Notification.VISIBILITY_SECRET)
-        .build()
+    private fun empty(old: Notification): Notification =
+        Notification.Builder(context, old.channelId)
+            .setSmallIcon(old.smallIcon)
+            .setOnlyAlertOnce(true)
+            .setLocalOnly(true)
+            .setVisibility(Notification.VISIBILITY_SECRET)
+            .build()
 }
 
 /**
  * Architecture §6.6, step 4: the folders the wipe empties. Under filesDir what later milestones keep (media, partial,
- * avatar); under noBackupFilesDir the voice drafts (ADR-040) and the
- * files of the chats (ADR-049, gone before the database already), but not the folder itself, which holds the wipe marker;
- * and the caches.
+ * avatar); under noBackupFilesDir the voice drafts (ADR-040) and the files of the chats (ADR-049, gone before the
+ * database already), but not the folder itself, which holds the wipe marker; and the caches.
  */
 internal fun androidWipeFolders(files: File, noBackup: File, cache: File, codeCache: File): List<File> =
-    listOf("media", "partial", "avatar").map { File(files, it) } + listOf(VoiceDrafts.FOLDER, "files").map { File(noBackup, it) } + cache + codeCache
+    listOf("media", "partial", "avatar").map { File(files, it) } +
+        listOf(VoiceDrafts.FOLDER, "files").map { File(noBackup, it) } +
+        cache +
+        codeCache
 
 /** Removes what is inside [folder] (the folder itself may stay); true when nothing is left in it. */
 internal fun emptyOrGone(folder: File): Boolean {

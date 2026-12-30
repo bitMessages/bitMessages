@@ -24,10 +24,16 @@ import platform.darwin.NSObject
 import platform.darwin.dispatch_async
 import platform.darwin.dispatch_get_main_queue
 
-/** The system asks for the camera the first time, with the text of Info.plist. Refused, it would show a black picture. */
+/**
+ * The system asks for the camera the first time, with the text of Info.plist. Refused, it would show a black picture.
+ */
 @Composable
 internal actual fun rememberPhotoCamera(onTaken: (PickedPhoto) -> Unit, onUnavailable: () -> Unit): (() -> Unit)? {
-    val hasCamera = remember { UIImagePickerController.isSourceTypeAvailable(UIImagePickerControllerSourceType.UIImagePickerControllerSourceTypeCamera) }
+    val hasCamera = remember {
+        UIImagePickerController.isSourceTypeAvailable(
+            UIImagePickerControllerSourceType.UIImagePickerControllerSourceTypeCamera,
+        )
+    }
     if (!hasCamera) return null
     val chat = remember { ChatOnScreen() }
     DisposableEffect(chat) { onDispose { chat.left = true } }
@@ -44,12 +50,13 @@ internal actual fun rememberPhotoCamera(onTaken: (PickedPhoto) -> Unit, onUnavai
         when (AVCaptureDevice.authorizationStatusForMediaType(AVMediaTypeVideo)) {
             AVAuthorizationStatusAuthorized -> open()
             // Asked before the camera opens: behind the question it would be black, and stay so after a No.
-            AVAuthorizationStatusNotDetermined -> AVCaptureDevice.requestAccessForMediaType(AVMediaTypeVideo) { granted ->
-                // The answer comes on a thread of the system.
-                dispatch_async(dispatch_get_main_queue()) {
-                    if (!chat.left) if (granted) open() else onUnavailable()
+            AVAuthorizationStatusNotDetermined ->
+                AVCaptureDevice.requestAccessForMediaType(AVMediaTypeVideo) { granted ->
+                    // The answer comes on a thread of the system.
+                    dispatch_async(dispatch_get_main_queue()) {
+                        if (!chat.left) if (granted) open() else onUnavailable()
+                    }
                 }
-            }
             else -> onUnavailable()
         }
     }
@@ -66,7 +73,9 @@ private class CameraDelegate(private val onTaken: (PickedPhoto) -> Unit) :
     override fun imagePickerController(picker: UIImagePickerController, didFinishPickingMediaWithInfo: Map<Any?, *>) {
         picker.dismissViewControllerAnimated(true, completion = null)
         SystemScreen.ended(this)
-        (didFinishPickingMediaWithInfo[UIImagePickerControllerOriginalImage] as? UIImage)?.let { onTaken(TakenPhoto(it)) }
+        (didFinishPickingMediaWithInfo[UIImagePickerControllerOriginalImage] as? UIImage)?.let {
+            onTaken(TakenPhoto(it))
+        }
     }
 
     override fun imagePickerControllerDidCancel(picker: UIImagePickerController) {
@@ -77,21 +86,23 @@ private class CameraDelegate(private val onTaken: (PickedPhoto) -> Unit) :
 
 /** In memory until it is copied; the encoder makes the small JPEG from the copy. */
 private class TakenPhoto(private val image: UIImage) : PickedPhoto {
-    override suspend fun copyTo(path: String): Boolean = UIImageJPEGRepresentation(image, QUALITY)?.writeToFile(path, atomically = false) == true
+    override suspend fun copyTo(path: String): Boolean =
+        UIImageJPEGRepresentation(image, QUALITY)?.writeToFile(path, atomically = false) == true
 
     private companion object {
         const val QUALITY = 0.95
     }
 }
 
-@Composable
-internal actual fun rememberPhotoClipboard(): PhotoClipboard = SystemPhotoClipboard
+@Composable internal actual fun rememberPhotoClipboard(): PhotoClipboard = SystemPhotoClipboard
 
 private object SystemPhotoClipboard : PhotoClipboard {
     override fun hasPhotos(): Boolean = UIPasteboard.generalPasteboard.hasImages
 
     /** What the system asks the user about is the reading, in [ProviderPhoto.copyTo]. */
-    override fun photos(): List<PickedPhoto> = UIPasteboard.generalPasteboard.itemProviders.filterIsInstance<NSItemProvider>()
-        .filter { it.hasItemConformingToTypeIdentifier(ProviderPhoto.IMAGE) }
-        .map(::ProviderPhoto)
+    override fun photos(): List<PickedPhoto> =
+        UIPasteboard.generalPasteboard.itemProviders
+            .filterIsInstance<NSItemProvider>()
+            .filter { it.hasItemConformingToTypeIdentifier(ProviderPhoto.IMAGE) }
+            .map(::ProviderPhoto)
 }

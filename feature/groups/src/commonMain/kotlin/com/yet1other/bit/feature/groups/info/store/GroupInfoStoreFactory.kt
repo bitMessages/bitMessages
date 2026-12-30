@@ -26,22 +26,32 @@ internal class GroupInfoStoreFactory(
 ) {
 
     fun create(chat: ChatId): GroupInfoStore =
-        object : GroupInfoStore, Store<GroupInfoStore.Intent, GroupInfoStore.State, GroupInfoStore.Label> by storeFactory.create(
-            name = "GroupInfoStore",
-            initialState = GroupInfoStore.State(),
-            bootstrapper = SimpleBootstrapper(GroupInfoStore.Action.Observe),
-            executorFactory = { ExecutorImpl(chat) },
-            reducer = ReducerImpl,
-        ) {}
+        object :
+            GroupInfoStore,
+            Store<GroupInfoStore.Intent, GroupInfoStore.State, GroupInfoStore.Label> by storeFactory.create(
+                name = "GroupInfoStore",
+                initialState = GroupInfoStore.State(),
+                bootstrapper = SimpleBootstrapper(GroupInfoStore.Action.Observe),
+                executorFactory = { ExecutorImpl(chat) },
+                reducer = ReducerImpl,
+            ) {}
 
     private inner class ExecutorImpl(private val chat: ChatId) :
-        CoroutineExecutor<GroupInfoStore.Intent, GroupInfoStore.Action, GroupInfoStore.State, GroupInfoStore.Msg, GroupInfoStore.Label>() {
+        CoroutineExecutor<
+            GroupInfoStore.Intent,
+            GroupInfoStore.Action,
+            GroupInfoStore.State,
+            GroupInfoStore.Msg,
+            GroupInfoStore.Label,
+        >() {
 
         override fun executeAction(action: GroupInfoStore.Action) {
             when (action) {
                 GroupInfoStore.Action.Observe -> {
                     scope.launch { groups.group(chat).collect(::onGroup) }
-                    scope.launch { chats.chat(chat).filterNotNull().collect { dispatch(GroupInfoStore.Msg.MutedLoaded(it.muted)) } }
+                    scope.launch {
+                        chats.chat(chat).filterNotNull().collect { dispatch(GroupInfoStore.Msg.MutedLoaded(it.muted)) }
+                    }
                 }
             }
         }
@@ -68,15 +78,18 @@ internal class GroupInfoStoreFactory(
                                 },
                             )
                         }
-                        is GroupInfoStore.Intent.CancelInvitation -> publish(
-                            when (groups.remove(chat, intent.peer)) {
-                                // Invalid: it is over already.
-                                GroupChangeResult.Done, GroupChangeResult.Invalid -> GroupInfoStore.Label.InvitationCancelled
-                                GroupChangeResult.NotAllowed -> GroupInfoStore.Label.NotPossible
-                                GroupChangeResult.NotStored -> GroupInfoStore.Label.NotSaved
-                            },
-                        )
-                        is GroupInfoStore.Intent.Unblock -> if (!blocks.unblock(intent.peer)) publish(GroupInfoStore.Label.NotSaved)
+                        is GroupInfoStore.Intent.CancelInvitation ->
+                            publish(
+                                when (groups.remove(chat, intent.peer)) {
+                                    // Invalid: it is over already.
+                                    GroupChangeResult.Done,
+                                    GroupChangeResult.Invalid -> GroupInfoStore.Label.InvitationCancelled
+                                    GroupChangeResult.NotAllowed -> GroupInfoStore.Label.NotPossible
+                                    GroupChangeResult.NotStored -> GroupInfoStore.Label.NotSaved
+                                },
+                            )
+                        is GroupInfoStore.Intent.Unblock ->
+                            if (!blocks.unblock(intent.peer)) publish(GroupInfoStore.Label.NotSaved)
                     }
                 }
             }

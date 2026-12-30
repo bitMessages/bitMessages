@@ -3,8 +3,8 @@ package com.yet1other.bit.feature.tab.settings.page.profile.store
 import com.yet1other.bit.domain.identity.Nickname
 
 /**
- * The nickname field's hard stop and counter (Limits board): the limit is [Nickname.MAX_BYTES] of UTF-8, people
- * count characters. Characters are code points here, so a cut never splits a surrogate pair (an emoji).
+ * The nickname field's hard stop and counter (Limits board): the limit is [Nickname.MAX_BYTES] of UTF-8, people count
+ * characters. Characters are code points here, so a cut never splits a surrogate pair (an emoji).
  */
 internal object NicknameLimit {
     private const val MAX_BYTES = Nickname.MAX_BYTES
@@ -33,11 +33,12 @@ internal object NicknameLimit {
     fun left(text: String): Int? {
         val bytes = utf8Size(text)
         if (bytes * 100 < MAX_BYTES * COUNTER_FROM_PERCENT) return null
-        val last = when {
-            text.length >= 2 && isPair(text, text.length - 2) -> 4
-            text.isNotEmpty() -> charSize(text.last())
-            else -> 1
-        }
+        val last =
+            when {
+                text.length >= 2 && isPair(text, text.length - 2) -> 4
+                text.isNotEmpty() -> charSize(text.last())
+                else -> 1
+            }
         return (MAX_BYTES - bytes).coerceAtLeast(0) / last
     }
 

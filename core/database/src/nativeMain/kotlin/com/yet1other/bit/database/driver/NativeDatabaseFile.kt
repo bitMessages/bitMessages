@@ -13,8 +13,8 @@ import platform.posix.fopen
 import platform.posix.fread
 
 /**
- * `app.db` of the app, asked at launch before the graph exists. The wipe must not ask for its [DatabaseFile.header] while the driver is open: closing
- * the file drops the locks that SQLite has on it in this process.
+ * `app.db` of the app, asked at launch before the graph exists. The wipe must not ask for its [DatabaseFile.header]
+ * while the driver is open: closing the file drops the locks that SQLite has on it in this process.
  */
 fun nativeDatabaseFile(): DatabaseFile = FileOnDisk(nativeDatabasePath())
 
@@ -25,7 +25,8 @@ fun nativeDatabaseFile(): DatabaseFile = FileOnDisk(nativeDatabasePath())
 internal fun nativeDatabasePath(): String = "${nativeDatabaseFolder()}/$DATABASE_NAME"
 
 internal fun nativeDatabaseFolder(): String {
-    val support = NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, true).first() as String
+    val support =
+        NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, true).first() as String
     return "$support/databases"
 }
 
@@ -45,9 +46,10 @@ internal class FileOnDisk(private val path: String) : DatabaseFile {
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    override fun version(key: DatabaseKey): StoredVersion = try {
-        StoredVersion.Found(readOnly(path, key) { rows(it, "PRAGMA user_version") }.single().single()!!.toLong())
-    } catch (e: SqliteRefused) {
-        StoredVersion.ofError(e.code)
-    }
+    override fun version(key: DatabaseKey): StoredVersion =
+        try {
+            StoredVersion.Found(readOnly(path, key) { rows(it, "PRAGMA user_version") }.single().single()!!.toLong())
+        } catch (e: SqliteRefused) {
+            StoredVersion.ofError(e.code)
+        }
 }

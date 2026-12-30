@@ -11,7 +11,6 @@ import com.yet1other.bit.feature.avatar.AvatarPickerComponent.Kind
 import com.yet1other.bit.feature.avatar.AvatarPickerComponent.Output
 import com.yet1other.bit.feature.avatar.AvatarPickerComponent.Start
 import com.yet1other.bit.feature.avatar.store.AvatarPickerStoreFactory
-import kotlinx.serialization.json.Json
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -19,6 +18,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
+import kotlinx.serialization.json.Json
 
 class AvatarPickerComponentTest {
 
@@ -91,7 +91,11 @@ class AvatarPickerComponentTest {
     fun shuffleReachesTheWholeTable() {
         val shuffler = AvatarShuffler(randomBytes)
         var avatar: Avatar = fromKey
-        val seen = List(20_000) { avatar = shuffler.shuffled(avatar); avatar as Avatar.Shape }
+        val seen =
+            List(20_000) {
+                avatar = shuffler.shuffled(avatar)
+                avatar as Avatar.Shape
+            }
 
         assertEquals((0 until Avatar.SHAPES).toSet(), seen.map { it.index }.toSet())
         assertEquals((0 until Avatar.COLORS).toSet(), seen.map { it.color }.toSet())
@@ -101,7 +105,12 @@ class AvatarPickerComponentTest {
     @Test
     fun theFirstAvatarOfAGroupIsAnyShapeInAnyColour() {
         var state = 1
-        val longPeriod = RandomBytes { size -> ByteArray(size) { state = state * 1_103_515_245 + 12_345; (state ushr 16).toByte() } }
+        val longPeriod = RandomBytes { size ->
+            ByteArray(size) {
+                state = state * 1_103_515_245 + 12_345
+                (state ushr 16).toByte()
+            }
+        }
         val first: RandomAvatar = AvatarShuffler(longPeriod)
         val seen = List(20_000) { first() as Avatar.Shape }
         assertEquals((0 until Avatar.SHAPES).toSet(), seen.map { it.index }.toSet())
@@ -136,13 +145,20 @@ class AvatarPickerComponentTest {
     fun theStartIsSerializable() {
         listOf(Avatar.Shape(79, 27), Avatar.Emoji(0, 0), Avatar.Letter(16)).forEach { avatar ->
             val start = Start("Ruslan", avatar, default = fromKey)
-            assertEquals(start, Json.decodeFromString(Start.serializer(), Json.encodeToString(Start.serializer(), start)))
+            assertEquals(
+                start,
+                Json.decodeFromString(Start.serializer(), Json.encodeToString(Start.serializer(), start)),
+            )
         }
     }
 
     private fun picker(avatar: Avatar): AvatarPickerComponent =
-        DefaultAvatarPickerComponentFactory(AvatarPickerStoreFactory(DefaultStoreFactory(), AvatarShuffler(randomBytes)))(
+        DefaultAvatarPickerComponentFactory(
+            AvatarPickerStoreFactory(DefaultStoreFactory(), AvatarShuffler(randomBytes)),
+        )(
             DefaultComponentContext(LifecycleRegistry().apply { resume() }),
             Start("Ruslan", avatar, default = fromKey),
-        ) { outputs += it }
+        ) {
+            outputs += it
+        }
 }

@@ -1,14 +1,14 @@
 package com.yet1other.bit.protocol
 
 import com.yet1other.bit.mesh.wire.PacketType
+import kotlin.test.Test
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlin.test.Test
-import kotlin.test.assertContentEquals
-import kotlin.test.assertEquals
 
 /** ADR-030 "Handshakes over several hops": lost, repeated and late messages 1 and 2. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -20,9 +20,10 @@ class HandshakeRepeatTest {
 
     private fun SessionPair.stopLoss() = listOf(ma, mb).forEach { it.drop = { _, _ -> false } }
 
-    private fun TestScope.pairLosing(stage: Int) = sessionPair(fallbackMs = never) { ma, mb ->
-        listOf(ma, mb).forEach { it.drop = { type, payload -> isHandshake(stage, type, payload) } }
-    }
+    private fun TestScope.pairLosing(stage: Int) =
+        sessionPair(fallbackMs = never) { ma, mb ->
+            listOf(ma, mb).forEach { it.drop = { type, payload -> isHandshake(stage, type, payload) } }
+        }
 
     @Test
     fun message1GoesAgainAfter3And6And12SecondsWithTheSameBytes() = runTest {
@@ -84,7 +85,11 @@ class HandshakeRepeatTest {
             runCurrent()
         }
         assertEquals(7, p.responderMesh.handshakes(2).size, "4 at once, then 1 per 5 s, never closer than 2 s")
-        assertEquals(1, p.responderMesh.handshakes(2).map { it.payload.toHexString() }.toSet().size, "never a new handshake")
+        assertEquals(
+            1,
+            p.responderMesh.handshakes(2).map { it.payload.toHexString() }.toSet().size,
+            "never a new handshake",
+        )
     }
 
     @Test

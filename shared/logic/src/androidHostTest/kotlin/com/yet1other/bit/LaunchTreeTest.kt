@@ -6,7 +6,6 @@ import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.resume
 import com.arkivanov.essenty.statekeeper.SerializableContainer
-import com.yet1other.bit.di.AppGraph
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.wipe.WipeService
 import com.yet1other.bit.domain.wipe.WipeState
@@ -15,13 +14,6 @@ import com.yet1other.bit.feature.root.launch.LaunchComponent
 import com.yet1other.bit.feature.root.link.AppLink
 import com.yet1other.bit.feature.wipe.PreviewWipeComponent
 import com.yet1other.bit.feature.wipe.WipeComponent
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.serialization.builtins.serializer
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -30,6 +22,13 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.test.fail
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.serialization.builtins.serializer
 
 /** What an Apple app is asked while its launch has no answer yet. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -45,33 +44,40 @@ class LaunchTreeTest {
         var wipesOpened = 0
     }
 
-    private fun tree(scope: CoroutineScope = CoroutineScope(UnconfinedTestDispatcher())) = LaunchTree(start, scope) { stateKeeper ->
-        DefaultComponentContext(LifecycleRegistry().apply { resume() }, stateKeeper = stateKeeper)
-    }
+    private fun tree(scope: CoroutineScope = CoroutineScope(UnconfinedTestDispatcher())) =
+        LaunchTree(start, scope) { stateKeeper ->
+            DefaultComponentContext(LifecycleRegistry().apply { resume() }, stateKeeper = stateKeeper)
+        }
 
     private val c11 = LaunchComponent.Start.WipeUnfinished(WipeComponent.Factory { _, _ -> PreviewWipeComponent() })
 
-    private fun ready(restoresState: Boolean = true, screen: String = "chat") = AppStart.Ready(
-        graph = proxy { name, _ ->
-            when (name) {
-                "getRootComponentFactory" -> RootComponent.Factory { context, link ->
-                    val root = Root(link, context.stateKeeper.consume(KEY, String.serializer())).also { roots += it }
-                    context.stateKeeper.register(KEY, String.serializer()) { screen }
-                    proxy { call, arguments ->
-                        when (call) {
-                            "openLink" -> Unit.also { root.links += arguments!!.single() as AppLink }
-                            "openWipe" -> Unit.also { root.wipesOpened++ }
-                            "getWipeSlot" -> MutableValue(ChildSlot<Any, Any>())
-                            else -> fail(call)
-                        }
+    private fun ready(restoresState: Boolean = true, screen: String = "chat") =
+        AppStart.Ready(
+            graph =
+                proxy { name, _ ->
+                    when (name) {
+                        "getRootComponentFactory" ->
+                            RootComponent.Factory { context, link ->
+                                val root =
+                                    Root(link, context.stateKeeper.consume(KEY, String.serializer())).also {
+                                        roots += it
+                                    }
+                                context.stateKeeper.register(KEY, String.serializer()) { screen }
+                                proxy { call, arguments ->
+                                    when (call) {
+                                        "openLink" -> Unit.also { root.links += arguments!!.single() as AppLink }
+                                        "openWipe" -> Unit.also { root.wipesOpened++ }
+                                        "getWipeSlot" -> MutableValue(ChildSlot<Any, Any>())
+                                        else -> fail(call)
+                                    }
+                                }
+                            }
+                        "getWipeService" -> proxy<WipeService> { _, _ -> wipeState }
+                        else -> fail(name)
                     }
-                }
-                "getWipeService" -> proxy<WipeService> { _, _ -> wipeState }
-                else -> fail(name)
-            }
-        },
-        restoresState = restoresState,
-    )
+                },
+            restoresState = restoresState,
+        )
 
     @Test
     fun nothingIsMadeUntilThereIsAnAnswerAndSomebodyWhoDraws() {
@@ -165,7 +171,10 @@ class LaunchTreeTest {
     }
 
     private inline fun <reified T : Any> proxy(crossinline answer: (String, Array<Any?>?) -> Any): T =
-        java.lang.reflect.Proxy.newProxyInstance(T::class.java.classLoader, arrayOf(T::class.java)) { _, method, arguments ->
+        java.lang.reflect.Proxy.newProxyInstance(T::class.java.classLoader, arrayOf(T::class.java)) {
+            _,
+            method,
+            arguments ->
             answer(method.name, arguments)
         } as T
 

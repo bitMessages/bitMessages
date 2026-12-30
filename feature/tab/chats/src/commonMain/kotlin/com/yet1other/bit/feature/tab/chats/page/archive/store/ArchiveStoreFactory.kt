@@ -24,28 +24,43 @@ internal class ArchiveStoreFactory(
     private val drafts: ChatDraftRepository,
 ) {
     fun create(): ArchiveStore =
-        object : ArchiveStore, Store<ArchiveStore.Intent, ArchiveStore.State, ArchiveStore.Label> by storeFactory.create(
-            name = "ArchiveStore",
-            initialState = ArchiveStore.State(),
-            bootstrapper = SimpleBootstrapper(ArchiveStore.Action.ObserveChats, ArchiveStore.Action.ObserveTyping, ArchiveStore.Action.ObserveDrafts),
-            executorFactory = ::ExecutorImpl,
-            reducer = ReducerImpl,
-        ) {}
+        object :
+            ArchiveStore,
+            Store<ArchiveStore.Intent, ArchiveStore.State, ArchiveStore.Label> by storeFactory.create(
+                name = "ArchiveStore",
+                initialState = ArchiveStore.State(),
+                bootstrapper =
+                    SimpleBootstrapper(
+                        ArchiveStore.Action.ObserveChats,
+                        ArchiveStore.Action.ObserveTyping,
+                        ArchiveStore.Action.ObserveDrafts,
+                    ),
+                executorFactory = ::ExecutorImpl,
+                reducer = ReducerImpl,
+            ) {}
 
     private inner class ExecutorImpl :
-        CoroutineExecutor<ArchiveStore.Intent, ArchiveStore.Action, ArchiveStore.State, ArchiveStore.Msg, ArchiveStore.Label>() {
+        CoroutineExecutor<
+            ArchiveStore.Intent,
+            ArchiveStore.Action,
+            ArchiveStore.State,
+            ArchiveStore.Msg,
+            ArchiveStore.Label,
+        >() {
         private val nearby = MutableStateFlow(emptySet<ChatId>())
 
         override fun executeAction(action: ArchiveStore.Action) {
             when (action) {
-                ArchiveStore.Action.ObserveChats -> scope.launch {
-                    chats.chats()
-                        .map { all -> all.filter { it.archived }.sortedByDescending { it.lastActivity } }
-                        .collect {
-                            dispatch(ArchiveStore.Msg.ChatsLoaded(it))
-                            nearby.value = it.nearbyIds()
-                        }
-                }
+                ArchiveStore.Action.ObserveChats ->
+                    scope.launch {
+                        chats
+                            .chats()
+                            .map { all -> all.filter { it.archived }.sortedByDescending { it.lastActivity } }
+                            .collect {
+                                dispatch(ArchiveStore.Msg.ChatsLoaded(it))
+                                nearby.value = it.nearbyIds()
+                            }
+                    }
 
                 ArchiveStore.Action.ObserveTyping ->
                     scope.launch { chats.typingIn(nearby).collect { dispatch(ArchiveStore.Msg.TypingChanged(it)) } }

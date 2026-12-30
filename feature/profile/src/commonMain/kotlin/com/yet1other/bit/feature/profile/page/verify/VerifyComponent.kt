@@ -10,12 +10,13 @@ import com.yet1other.bit.feature.verify.PersonToVerify
 import kotlinx.coroutines.flow.Flow
 
 /**
- * Verify a peer (Profile.dc.html scan states, Flow-verify, ADR-013): the mutual scan (Scan code / My code), the
- * camera permission, the safety number to compare, waiting for the peer with the check code, the question on
- * the scanned phone, and the results with their actions.
+ * Verify a peer (Profile.dc.html scan states, Flow-verify, ADR-013): the mutual scan (Scan code / My code), the camera
+ * permission, the safety number to compare, waiting for the peer with the check code, the question on the scanned
+ * phone, and the results with their actions.
  *
- * "Scan any" (a QR code from Settings or People, no peer yet) is not here: this page always verifies one peer. Anybody can scan the code it
- * shows, though, so a result can be about somebody else ([Model.peer]). A new process starts at [Step.Scan]: no old code comes back.
+ * "Scan any" (a QR code from Settings or People, no peer yet) is not here: this page always verifies one peer. Anybody
+ * can scan the code it shows, though, so a result can be about somebody else ([Model.peer]). A new process starts at
+ * [Step.Scan]: no old code comes back.
  */
 interface VerifyComponent {
     val model: Value<Model>
@@ -32,7 +33,10 @@ interface VerifyComponent {
     /** The segmented button on [Step.Scan] and [Step.MyCode]. */
     fun onMethodSelected(method: Method)
 
-    /** "Compare safety number instead", at [Step.Scan] in every state of the camera, and at [Step.MyCode] of a phone without one. */
+    /**
+     * "Compare safety number instead", at [Step.Scan] in every state of the camera, and at [Step.MyCode] of a phone
+     * without one.
+     */
     fun onCompareClicked()
 
     /** The camera found a QR code; [text] is what it holds, unchanged. Only [Step.Scan] takes it, and only one. */
@@ -67,8 +71,8 @@ interface VerifyComponent {
         data class Compare(val number: SafetyNumberState) : Step
 
         /**
-         * "Show this code to Sam:", the check code (2 groups of 4 hex), "Waiting for Sam to confirm…". [checkCode] is null while it is
-         * computed: up to a second on a slow phone.
+         * "Show this code to Sam:", the check code (2 groups of 4 hex), "Waiting for Sam to confirm…". [checkCode] is
+         * null while it is computed: up to a second on a slow phone.
          */
         data class Waiting(val checkCode: List<String>?) : Step
 
@@ -76,7 +80,10 @@ interface VerifyComponent {
         data class Result(
             val result: VerifyResult,
             val other: PeerName? = null,
-            /** Somebody else than the person of the page is in it, maybe with the same nickname: every name goes with its code. */
+            /**
+             * Somebody else than the person of the page is in it, maybe with the same nickname: every name goes with
+             * its code.
+             */
             val withCodes: Boolean = false,
             /** [VerifyResult.CodesDifferent]: an earlier mark is still there, the phone could not remove it. */
             val markStays: Boolean = false,
@@ -107,7 +114,9 @@ interface VerifyComponent {
         /** Refused: the camera area explains and offers the system settings (the UI opens them). */
         Refused,
 
-        /** Allowed, but it does not open: another app has it, or it is broken. Try again says [CameraAccess.Allowed]. */
+        /**
+         * Allowed, but it does not open: another app has it, or it is broken. Try again says [CameraAccess.Allowed].
+         */
         Failed,
     }
 
@@ -122,7 +131,10 @@ interface VerifyComponent {
         Failed,
     }
 
-    enum class Method { ScanCode, MyCode }
+    enum class Method {
+        ScanCode,
+        MyCode,
+    }
 
     enum class VerifyResult {
         /** verified: "You and Sam verified each other." */
@@ -199,6 +211,10 @@ interface VerifyComponent {
     }
 
     fun interface Factory {
-        operator fun invoke(componentContext: ComponentContext, peer: PeerId, onOutput: (Output) -> Unit): VerifyComponent
+        operator fun invoke(
+            componentContext: ComponentContext,
+            peer: PeerId,
+            onOutput: (Output) -> Unit,
+        ): VerifyComponent
     }
 }

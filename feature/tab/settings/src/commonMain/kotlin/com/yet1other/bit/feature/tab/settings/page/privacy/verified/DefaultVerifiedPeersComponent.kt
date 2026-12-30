@@ -37,27 +37,30 @@ internal class DefaultVerifiedPeersComponent(
     private val scope = coroutineScope()
     private val pageNavigation = SlotNavigation<PageConfig>()
 
-    override val model: Value<VerifiedPeersComponent.Model> = store.asValue().map { it.toModel(TimeZone.currentSystemDefault()) }
+    override val model: Value<VerifiedPeersComponent.Model> =
+        store.asValue().map { it.toModel(TimeZone.currentSystemDefault()) }
 
     private val profileNotStored = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     override val notSaved: Flow<Unit> = profileNotStored
 
-    override val pageSlot: Value<ChildSlot<*, QrCodeComponent>> = childSlot(
-        source = pageNavigation,
-        serializer = PageConfig.serializer(),
-        key = "page",
-        handleBackButton = true,
-        childFactory = { config, context ->
-            when (config) {
-                PageConfig.Scan -> qrCode(context, QrCodeComponent.Half.Scan, ::onQrCodeOutput)
-            }
-        },
-    )
+    override val pageSlot: Value<ChildSlot<*, QrCodeComponent>> =
+        childSlot(
+            source = pageNavigation,
+            serializer = PageConfig.serializer(),
+            key = "page",
+            handleBackButton = true,
+            childFactory = { config, context ->
+                when (config) {
+                    PageConfig.Scan -> qrCode(context, QrCodeComponent.Half.Scan, ::onQrCodeOutput)
+                }
+            },
+        )
 
-    private fun onQrCodeOutput(output: QrCodeComponent.Output) = when (output) {
-        QrCodeComponent.Output.Back -> pageNavigation.dismiss()
-        is QrCodeComponent.Output.OpenChat -> onOutput(Output.OpenChat(output.id))
-    }
+    private fun onQrCodeOutput(output: QrCodeComponent.Output) =
+        when (output) {
+            QrCodeComponent.Output.Back -> pageNavigation.dismiss()
+            is QrCodeComponent.Output.OpenChat -> onOutput(Output.OpenChat(output.id))
+        }
 
     /** A profile is opened by its chat. Only you have none, and you are not on the list. */
     override fun onPeerClicked(peer: PeerId) {
@@ -79,8 +82,7 @@ internal class DefaultVerifiedPeersComponent(
 
     @Serializable
     private sealed interface PageConfig {
-        @Serializable
-        data object Scan : PageConfig
+        @Serializable data object Scan : PageConfig
     }
 }
 

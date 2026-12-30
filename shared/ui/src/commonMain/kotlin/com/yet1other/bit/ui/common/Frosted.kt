@@ -12,9 +12,9 @@ import dev.chrisbanes.haze.blur.HazeColorEffect
 import dev.chrisbanes.haze.blur.hazeBlur
 
 /**
- * The frosted bar look, as in Telegram: what scrolls under the bar is blurred 24 dp and tinted with [color]
- * at 70 %. Below Android 12, and with iOS Reduce Transparency ([blur] false), there is no blur, so the tint goes to
- * 94 % to keep the bar readable.
+ * The frosted bar look, as in Telegram: what scrolls under the bar is blurred 24 dp and tinted with [color] at 70 %.
+ * Below Android 12, and with iOS Reduce Transparency ([blur] false), there is no blur, so the tint goes to 94 % to keep
+ * the bar readable.
  */
 internal fun frostedBarStyle(color: Color, blur: Boolean = true): HazeBlurStyle = HazeBlurStyle {
     if (!blur) blurEnabled(false)
@@ -26,8 +26,8 @@ internal fun frostedBarStyle(color: Color, blur: Boolean = true): HazeBlurStyle 
 }
 
 /**
- * A frosted background for a bar over content that carries `hazeSource(state)`: the bar's whole box (status
- * bar or navigation bar area included, when the bar pads for them itself) shows the content blurred.
+ * A frosted background for a bar over content that carries `hazeSource(state)`: the bar's whole box (status bar or
+ * navigation bar area included, when the bar pads for them itself) shows the content blurred.
  */
 @Composable
 internal fun Modifier.frostedBar(state: HazeState, color: Color): Modifier {

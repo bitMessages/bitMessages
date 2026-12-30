@@ -81,11 +81,11 @@ import com.yet1other.bit.feature.chat.sheet.text.PreviewSelectTextComponent
 import com.yet1other.bit.feature.chat.store.Greeting
 import com.yet1other.bit.feature.chat.voice.PreviewVoiceRecorderComponent
 import com.yet1other.bit.feature.chat.voice.VoiceRecorderComponent
+import kotlin.time.Instant
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.emptyFlow
-import kotlin.time.Instant
 
 /**
  * For Compose previews and UI tests: the chat with Sam K. from Chat.dc.html. [state] picks a frame of the Chat,
@@ -101,7 +101,13 @@ class PreviewChatComponent(
 
     /** The design's frames. */
     enum class State {
-        Normal, Empty, NoPeers, OutOfRange, Error, Typing, TypingLong,
+        Normal,
+        Empty,
+        NoPeers,
+        OutOfRange,
+        Error,
+        Typing,
+        TypingLong,
 
         /** 3 784 B typed: "312 left". */
         LimitNear,
@@ -114,7 +120,16 @@ class PreviewChatComponent(
         Editing,
 
         /** Your last text says "edited". */
-        Edited, ReplySent, QuoteJump, Reactions, ReactionPending, ReactionsMany, Unread, Select, Blocked, Muted,
+        Edited,
+        ReplySent,
+        QuoteJump,
+        Reactions,
+        ReactionPending,
+        ReactionsMany,
+        Unread,
+        Select,
+        Blocked,
+        Muted,
 
         /** Search in the chat for "the": 4 matches, the newest current. */
         Search,
@@ -122,16 +137,24 @@ class PreviewChatComponent(
         /** The mic is on with a received and a playing voice message. */
         Voice,
         /** A file in each of its states: those of the peer, and yours. */
-        FilesOfPeer, FilesOfYours,
+        FilesOfPeer,
+        FilesOfYours,
         /** What was cleared from this phone (ADR-063). */
         Removed,
-        Albums, AlbumTiles, AlbumQueued, QueuedMedia, MediaTransfer, MediaPaused,
+        Albums,
+        AlbumTiles,
+        AlbumQueued,
+        QueuedMedia,
+        MediaTransfer,
+        MediaPaused,
 
         /** Saved messages (C16): your note, a forwarded copy and a reply to it. */
-        Saved, SavedEmpty,
+        Saved,
+        SavedEmpty,
 
         /** The Live area (C5): two people called Alex, a peer without a nickname, a reply, "joined the area". */
-        Live, LiveEmpty,
+        Live,
+        LiveEmpty,
 
         /** The Live area: a long nickname, one that runs right to left, and none. */
         LiveNames,
@@ -148,10 +171,28 @@ class PreviewChatComponent(
 
     /** What opens over the frame. */
     enum class Overlay {
-        MessageMenu, ReactionMenu, ChatMenu, MessageInfo, EmojiPicker, EmojiSearch, ReactionsSheet,
-        AttachFull, AttachPartial, AttachNone, AttachBluetooth, AttachOriginal, Forward, ForwardPhoto,
-        DeleteOne, DeleteMany, RecorderHold, RecorderRecording, RecorderLocked, RecorderReview,
-        EmojiPanel, AttachPanel,
+        MessageMenu,
+        ReactionMenu,
+        ChatMenu,
+        MessageInfo,
+        EmojiPicker,
+        EmojiSearch,
+        ReactionsSheet,
+        AttachFull,
+        AttachPartial,
+        AttachNone,
+        AttachBluetooth,
+        AttachOriginal,
+        Forward,
+        ForwardPhoto,
+        DeleteOne,
+        DeleteMany,
+        RecorderHold,
+        RecorderRecording,
+        RecorderLocked,
+        RecorderReview,
+        EmojiPanel,
+        AttachPanel,
 
         /** The Live area: the menu of the first author. */
         AuthorMenu,
@@ -160,7 +201,8 @@ class PreviewChatComponent(
     private val kind: ChatKind = kindOf(state)
     private val can = kind.capabilities
     private val inArea: Int? = inAreaOf(state)
-    private val noBluetooth: ChatComponent.NoBluetooth? = ChatComponent.NoBluetooth.Off.takeIf { state == State.LiveNoBluetooth }
+    private val noBluetooth: ChatComponent.NoBluetooth? =
+        ChatComponent.NoBluetooth.Off.takeIf { state == State.LiveNoBluetooth }
 
     private var entries: List<PreviewEntry> = entriesOf(state)
     private val reach: Reach = reachOf(state)
@@ -205,7 +247,8 @@ class PreviewChatComponent(
 
     override val backHandler: BackDispatcher = BackDispatcher()
 
-    private val noticeEvents = MutableSharedFlow<Notice>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    private val noticeEvents =
+        MutableSharedFlow<Notice>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     override val notices: Flow<Notice> = noticeEvents
 
     init {
@@ -237,7 +280,10 @@ class PreviewChatComponent(
             Overlay.RecorderReview -> openRecorder(VoiceRecorderComponent.Phase.Review)
             Overlay.EmojiPanel -> onEmojiPanelClicked()
             Overlay.AttachPanel -> onAttachClicked(AttachPanelComponent.Item.entries)
-            Overlay.AuthorMenu -> onAuthorClicked(entries.firstNotNullOf { (it as? PreviewEntry.Message)?.takeIf { m -> m.author != null }?.key })
+            Overlay.AuthorMenu ->
+                onAuthorClicked(
+                    entries.firstNotNullOf { (it as? PreviewEntry.Message)?.takeIf { m -> m.author != null }?.key },
+                )
         }
     }
 
@@ -268,34 +314,49 @@ class PreviewChatComponent(
 
     override fun onMoreClicked() {
         if (!can.hasMenu) return
-        menus.value = previewSlot(Menu.Chat(PreviewChatMenuComponent(muted = muted, searchOnly = !can.hasProfile, blocked = blocked, onOutput = ::onChatMenuOutput)))
+        menus.value =
+            previewSlot(
+                Menu.Chat(
+                    PreviewChatMenuComponent(
+                        muted = muted,
+                        searchOnly = !can.hasProfile,
+                        blocked = blocked,
+                        onOutput = ::onChatMenuOutput,
+                    ),
+                ),
+            )
     }
 
     override fun onMessageClicked(key: MessageKey) {
         if (selection.isNotEmpty()) return toggleSelection(key)
         val message = messageOf(key) ?: return
-        val menu = PreviewMessageMenuComponent(
-            bubble = MessageMenuComponent.Bubble(message.body, message.time, message.mine),
-            mine = message.mineRx.mapNotNull { QuickReaction.of(it) }.toSet(),
-            reactions = can.canReact,
-            actions = MessageMenuComponent.MessageAction.entries.filter { action ->
-                when (action) {
-                    MessageMenuComponent.MessageAction.SendAgain -> message.note == Note.NotSent
-                    MessageMenuComponent.MessageAction.Reply -> can.canReply && message.note != Note.NotSent
-                    MessageMenuComponent.MessageAction.Copy -> message.body.words != null
-                    MessageMenuComponent.MessageAction.SelectText -> message.body.words != null
-                    MessageMenuComponent.MessageAction.Forward -> can.canForward
-                    MessageMenuComponent.MessageAction.Share, MessageMenuComponent.MessageAction.Save -> (message.body as? Body.File)?.state == FileState.Complete
-                    MessageMenuComponent.MessageAction.Edit -> can.canEdit && message.mine && message.body is Body.Text
-                    MessageMenuComponent.MessageAction.Info -> can.hasDeliveryInfo
-                    MessageMenuComponent.MessageAction.Select -> can.canSelect
-                    MessageMenuComponent.MessageAction.Delete -> can.canDeleteMessages
-                    MessageMenuComponent.MessageAction.Block -> message.author != null
-                }
-            },
-            author = message.author?.name,
-            onOutput = { onMessageMenuOutput(key, it) },
-        )
+        val menu =
+            PreviewMessageMenuComponent(
+                bubble = MessageMenuComponent.Bubble(message.body, message.time, message.mine),
+                mine = message.mineRx.mapNotNull { QuickReaction.of(it) }.toSet(),
+                reactions = can.canReact,
+                actions =
+                    MessageMenuComponent.MessageAction.entries.filter { action ->
+                        when (action) {
+                            MessageMenuComponent.MessageAction.SendAgain -> message.note == Note.NotSent
+                            MessageMenuComponent.MessageAction.Reply -> can.canReply && message.note != Note.NotSent
+                            MessageMenuComponent.MessageAction.Copy -> message.body.words != null
+                            MessageMenuComponent.MessageAction.SelectText -> message.body.words != null
+                            MessageMenuComponent.MessageAction.Forward -> can.canForward
+                            MessageMenuComponent.MessageAction.Share,
+                            MessageMenuComponent.MessageAction.Save ->
+                                (message.body as? Body.File)?.state == FileState.Complete
+                            MessageMenuComponent.MessageAction.Edit ->
+                                can.canEdit && message.mine && message.body is Body.Text
+                            MessageMenuComponent.MessageAction.Info -> can.hasDeliveryInfo
+                            MessageMenuComponent.MessageAction.Select -> can.canSelect
+                            MessageMenuComponent.MessageAction.Delete -> can.canDeleteMessages
+                            MessageMenuComponent.MessageAction.Block -> message.author != null
+                        }
+                    },
+                author = message.author?.name,
+                onOutput = { onMessageMenuOutput(key, it) },
+            )
         menus.value = previewSlot(Menu.Message(menu))
     }
 
@@ -305,24 +366,27 @@ class PreviewChatComponent(
 
     override fun onAuthorClicked(key: MessageKey) {
         val author = messageOf(key)?.author ?: return
-        val menu = PreviewAuthorMenuComponent(author.name) { output ->
-            closeMenu()
-            when (output) {
-                AuthorMenuComponent.Output.ViewProfile -> onOutput(Output.OpenProfile(CHAT))
-                AuthorMenuComponent.Output.MessagePrivately -> onOutput(Output.OpenChat(CHAT))
-                AuthorMenuComponent.Output.Block -> openBlock(author.name) { noticeEvents.tryEmit(Notice.Blocked(author.id, author.name)) }
-                AuthorMenuComponent.Output.Dismissed -> Unit
+        val menu =
+            PreviewAuthorMenuComponent(author.name) { output ->
+                closeMenu()
+                when (output) {
+                    AuthorMenuComponent.Output.ViewProfile -> onOutput(Output.OpenProfile(CHAT))
+                    AuthorMenuComponent.Output.MessagePrivately -> onOutput(Output.OpenChat(CHAT))
+                    AuthorMenuComponent.Output.Block ->
+                        openBlock(author.name) { noticeEvents.tryEmit(Notice.Blocked(author.id, author.name)) }
+                    AuthorMenuComponent.Output.Dismissed -> Unit
+                }
             }
-        }
         menus.value = previewSlot(Menu.Author(key, menu))
     }
 
     override fun onLinkLongPressed(key: MessageKey, text: String, url: String) {
         if (selection.isNotEmpty()) return
-        val menu = PreviewLinkMenuComponent(LinkMenuComponent.Model(text, url)) { output ->
-            closeMenu()
-            if (output == LinkMenuComponent.Output.Copied) noticeEvents.tryEmit(Notice.Copied)
-        }
+        val menu =
+            PreviewLinkMenuComponent(LinkMenuComponent.Model(text, url)) { output ->
+                closeMenu()
+                if (output == LinkMenuComponent.Output.Copied) noticeEvents.tryEmit(Notice.Copied)
+            }
         menus.value = previewSlot(Menu.Link(key, menu))
     }
 
@@ -342,18 +406,19 @@ class PreviewChatComponent(
 
     override fun onMoreReactionsClicked(key: MessageKey) {
         val message = messageOf(key) ?: return
-        val sheet = PreviewReactionsComponent(
-            mine = message.mineRx,
-            peer = message.peerRx,
-            body = message.body,
-            onOutput = { output ->
-                when (output) {
-                    ReactionsComponent.Output.Dismissed -> closeSheet()
-                    is ReactionsComponent.Output.Removed -> toggleReaction(key, output.emoji)
-                    ReactionsComponent.Output.AddReaction -> openEmojiPicker(key, query = "")
-                }
-            },
-        )
+        val sheet =
+            PreviewReactionsComponent(
+                mine = message.mineRx,
+                peer = message.peerRx,
+                body = message.body,
+                onOutput = { output ->
+                    when (output) {
+                        ReactionsComponent.Output.Dismissed -> closeSheet()
+                        is ReactionsComponent.Output.Removed -> toggleReaction(key, output.emoji)
+                        ReactionsComponent.Output.AddReaction -> openEmojiPicker(key, query = "")
+                    }
+                },
+            )
         sheets.value = previewSlot(Sheet.Reactions(sheet))
     }
 
@@ -362,7 +427,9 @@ class PreviewChatComponent(
             noticeEvents.tryEmit(noBluetooth?.let(Notice::StillNotSent) ?: Notice.StillNobodyNear)
             Unit
         } else {
-            updateMessage(key) { it.copy(status = MessageStatus.Sending.takeIf { can.hasDeliveryInfo }, note = null, sendAgain = false) }
+            updateMessage(key) {
+                it.copy(status = MessageStatus.Sending.takeIf { can.hasDeliveryInfo }, note = null, sendAgain = false)
+            }
         }
 
     /** The preview does not play; the circle does nothing. */
@@ -370,7 +437,10 @@ class PreviewChatComponent(
 
     /** [key] is a photo's; its message shows. */
     override fun onPhotoClicked(key: MessageKey) {
-        val message = entries.filterIsInstance<PreviewEntry.Message>().firstOrNull { entry -> (entry.body as? Body.Photos)?.photos?.any { it.key == key } == true }
+        val message =
+            entries.filterIsInstance<PreviewEntry.Message>().firstOrNull { entry ->
+                (entry.body as? Body.Photos)?.photos?.any { it.key == key } == true
+            }
         val body = message?.body as? Body.Photos ?: return
         if (body.covered) updateMessage(message.key) { it.copy(body = body.copy(covered = false)) }
         render()
@@ -412,10 +482,11 @@ class PreviewChatComponent(
             return
         }
         val panel = PreviewEmojiPanelComponent { output ->
-            text = when (output) {
-                is EmojiPanelComponent.Output.Picked -> text + output.emoji
-                EmojiPanelComponent.Output.Backspace -> EmojiText.dropLast(text)
-            }
+            text =
+                when (output) {
+                    is EmojiPanelComponent.Output.Picked -> text + output.emoji
+                    EmojiPanelComponent.Output.Backspace -> EmojiText.dropLast(text)
+                }
             render()
         }
         panels.value = previewSlot(Panel.Emoji(panel))
@@ -454,27 +525,30 @@ class PreviewChatComponent(
             mine = true,
             body = Body.Text(text, bigEmoji = EmojiText.bigEmoji(text)),
             time = nextTime(),
-            status = when {
-                !can.hasDeliveryInfo -> null
-                reach is Reach.OutOfRange -> MessageStatus.Queued
-                else -> MessageStatus.Sending
-            },
-            note = when {
-                nobody -> Note.NotSent
-                can.hasDeliveryInfo && reach is Reach.OutOfRange -> Note.Queued(failsInHours = 48)
-                else -> null
-            },
+            status =
+                when {
+                    !can.hasDeliveryInfo -> null
+                    reach is Reach.OutOfRange -> MessageStatus.Queued
+                    else -> MessageStatus.Sending
+                },
+            note =
+                when {
+                    nobody -> Note.NotSent
+                    can.hasDeliveryInfo && reach is Reach.OutOfRange -> Note.Queued(failsInHours = 48)
+                    else -> null
+                },
             sendAgain = nobody,
             quote = reply,
         )
     }
 
     override fun onAttachClicked(items: List<AttachPanelComponent.Item>) {
-        panels.value = if (panels.value.child?.instance is Panel.Attach) {
-            ChildSlot()
-        } else {
-            previewSlot(Panel.Attach(PreviewAttachPanelComponent(items) { panels.value = ChildSlot() }))
-        }
+        panels.value =
+            if (panels.value.child?.instance is Panel.Attach) {
+                ChildSlot()
+            } else {
+                previewSlot(Panel.Attach(PreviewAttachPanelComponent(items) { panels.value = ChildSlot() }))
+            }
     }
 
     override fun onCameraUnavailable() {
@@ -531,10 +605,11 @@ class PreviewChatComponent(
     override fun onUndoBlockClicked(peer: PeerId) = Unit
 
     private fun openBlock(name: PeerName, onBlocked: () -> Unit) {
-        val dialog = PreviewBlockPeerComponent(name) { output ->
-            dialogs.value = ChildSlot()
-            if (output == BlockPeerComponent.Output.Blocked) onBlocked()
-        }
+        val dialog =
+            PreviewBlockPeerComponent(name) { output ->
+                dialogs.value = ChildSlot()
+                if (output == BlockPeerComponent.Output.Blocked) onBlocked()
+            }
         dialogs.value = previewSlot(Dialog.Block(dialog))
     }
 
@@ -606,24 +681,29 @@ class PreviewChatComponent(
             MessageMenuComponent.Output.Dismissed -> Unit
             is MessageMenuComponent.Output.ReactionToggled -> toggleReaction(key, output.reaction.emoji)
             MessageMenuComponent.Output.MoreReactions -> openEmojiPicker(key, query = "")
-            is MessageMenuComponent.Output.ActionClicked -> when (output.action) {
-                MessageMenuComponent.MessageAction.SendAgain -> onSendAgainClicked(key)
-                MessageMenuComponent.MessageAction.Reply -> onMessageSwiped(key)
-                MessageMenuComponent.MessageAction.Share, MessageMenuComponent.MessageAction.Save -> Unit
-                MessageMenuComponent.MessageAction.Copy -> noticeEvents.tryEmit(Notice.Copied)
-                MessageMenuComponent.MessageAction.SelectText -> (messageOf(key)?.body as? Body.Text)?.let {
-                    sheets.value = previewSlot(Sheet.SelectText(PreviewSelectTextComponent(it.text, ::closeSheet)))
+            is MessageMenuComponent.Output.ActionClicked ->
+                when (output.action) {
+                    MessageMenuComponent.MessageAction.SendAgain -> onSendAgainClicked(key)
+                    MessageMenuComponent.MessageAction.Reply -> onMessageSwiped(key)
+                    MessageMenuComponent.MessageAction.Share,
+                    MessageMenuComponent.MessageAction.Save -> Unit
+                    MessageMenuComponent.MessageAction.Copy -> noticeEvents.tryEmit(Notice.Copied)
+                    MessageMenuComponent.MessageAction.SelectText ->
+                        (messageOf(key)?.body as? Body.Text)?.let {
+                            sheets.value =
+                                previewSlot(Sheet.SelectText(PreviewSelectTextComponent(it.text, ::closeSheet)))
+                        }
+                    MessageMenuComponent.MessageAction.Forward ->
+                        openForward(listOf(key), photo = messageOf(key)?.body !is Body.Text)
+                    MessageMenuComponent.MessageAction.Edit -> edit(key)
+                    MessageMenuComponent.MessageAction.Info -> openInfo(key)
+                    MessageMenuComponent.MessageAction.Delete -> openDelete(listOf(key))
+                    MessageMenuComponent.MessageAction.Select -> toggleSelection(key)
+                    MessageMenuComponent.MessageAction.Block ->
+                        messageOf(key)?.author?.let { author ->
+                            openBlock(author.name) { noticeEvents.tryEmit(Notice.Blocked(author.id, author.name)) }
+                        }
                 }
-                MessageMenuComponent.MessageAction.Forward ->
-                    openForward(listOf(key), photo = messageOf(key)?.body !is Body.Text)
-                MessageMenuComponent.MessageAction.Edit -> edit(key)
-                MessageMenuComponent.MessageAction.Info -> openInfo(key)
-                MessageMenuComponent.MessageAction.Delete -> openDelete(listOf(key))
-                MessageMenuComponent.MessageAction.Select -> toggleSelection(key)
-                MessageMenuComponent.MessageAction.Block -> messageOf(key)?.author?.let { author ->
-                    openBlock(author.name) { noticeEvents.tryEmit(Notice.Blocked(author.id, author.name)) }
-                }
-            }
         }
     }
 
@@ -633,7 +713,8 @@ class PreviewChatComponent(
         when (output.item) {
             ChatMenuComponent.ChatMenuItem.ViewProfile -> onOutput(Output.OpenProfile(CHAT))
             ChatMenuComponent.ChatMenuItem.GroupInfo -> onOutput(Output.OpenGroup(CHAT))
-            ChatMenuComponent.ChatMenuItem.LeaveGroup, ChatMenuComponent.ChatMenuItem.DeleteChat -> onDeleteChatClicked()
+            ChatMenuComponent.ChatMenuItem.LeaveGroup,
+            ChatMenuComponent.ChatMenuItem.DeleteChat -> onDeleteChatClicked()
             ChatMenuComponent.ChatMenuItem.Search -> {
                 selection = emptySet()
                 if (searchQuery == null) searchQuery = ""
@@ -645,10 +726,11 @@ class PreviewChatComponent(
                 selection = emptySet()
                 reply = null
             }
-            ChatMenuComponent.ChatMenuItem.Block -> openBlock(current.value.peer.name) {
-                blocked = true
-                render()
-            }
+            ChatMenuComponent.ChatMenuItem.Block ->
+                openBlock(current.value.peer.name) {
+                    blocked = true
+                    render()
+                }
             ChatMenuComponent.ChatMenuItem.Unblock -> blocked = false
         }
         render()
@@ -656,103 +738,121 @@ class PreviewChatComponent(
 
     private fun openInfo(key: MessageKey) {
         val message = messageOf(key) ?: return
-        val info = if (key == MessageKey("2")) {
-            PreviewMessageInfoComponent.SAMPLE
-        } else {
-            val at = Moment(DayLabel.Today, message.time)
-            val steps = when (message.status) {
-                MessageStatus.Sent -> listOf(MessageInfoComponent.StepKind.Sent)
-                MessageStatus.Delivered -> listOf(MessageInfoComponent.StepKind.Sent, MessageInfoComponent.StepKind.Delivered)
-                MessageStatus.Read -> MessageInfoComponent.StepKind.entries
-                else -> emptyList()
+        val info =
+            if (key == MessageKey("2")) {
+                PreviewMessageInfoComponent.SAMPLE
+            } else {
+                val at = Moment(DayLabel.Today, message.time)
+                val steps =
+                    when (message.status) {
+                        MessageStatus.Sent -> listOf(MessageInfoComponent.StepKind.Sent)
+                        MessageStatus.Delivered ->
+                            listOf(MessageInfoComponent.StepKind.Sent, MessageInfoComponent.StepKind.Delivered)
+                        MessageStatus.Read -> MessageInfoComponent.StepKind.entries
+                        else -> emptyList()
+                    }
+                MessageInfoComponent.Model(
+                    body = message.body,
+                    mine = message.mine,
+                    status = message.status,
+                    at = at,
+                    steps = steps.map { MessageInfoComponent.Step(it, at) },
+                    transport = transport,
+                    path =
+                        when (reach) {
+                            Reach.Nearby -> MessageInfoComponent.Path.Direct
+                            is Reach.ViaHops -> MessageInfoComponent.Path.ViaHops(reach.hops)
+                            is Reach.OutOfRange -> null
+                        },
+                )
             }
-            MessageInfoComponent.Model(
-                body = message.body,
-                mine = message.mine,
-                status = message.status,
-                at = at,
-                steps = steps.map { MessageInfoComponent.Step(it, at) },
-                transport = transport,
-                path = when (reach) {
-                    Reach.Nearby -> MessageInfoComponent.Path.Direct
-                    is Reach.ViaHops -> MessageInfoComponent.Path.ViaHops(reach.hops)
-                    is Reach.OutOfRange -> null
-                },
-            )
-        }
         sheets.value = previewSlot(Sheet.Info(PreviewMessageInfoComponent(info, onDismissedCallback = ::closeSheet)))
     }
 
     private fun openEmojiPicker(key: MessageKey, query: String) {
         val message = messageOf(key) ?: return
-        val picker = PreviewEmojiPickerComponent(
-            query = query,
-            mine = message.mineRx.toSet(),
-            onOutput = { output ->
-                closeSheet()
-                if (output is EmojiPickerComponent.Output.Toggled) toggleReaction(key, output.emoji)
-            },
-        )
+        val picker =
+            PreviewEmojiPickerComponent(
+                query = query,
+                mine = message.mineRx.toSet(),
+                onOutput = { output ->
+                    closeSheet()
+                    if (output is EmojiPickerComponent.Output.Toggled) toggleReaction(key, output.emoji)
+                },
+            )
         sheets.value = previewSlot(Sheet.EmojiPicker(picker))
     }
 
     private fun openAttach(mode: PreviewAttachComponent.Mode) {
         if (blocked) return
-        val attach = PreviewAttachComponent(mode) { output ->
-            closeSheet()
-            if (output is AttachComponent.Output.Sent) {
-                val album = PreviewEntry.Message(
-                    key = MessageKey("p${nextKey++}"),
-                    mine = true,
-                    body = photos("p$nextKey", output.count),
-                    time = nextTime(),
-                    status = MessageStatus.Sending,
-                )
-                entries = entries + album
-                render()
+        val attach =
+            PreviewAttachComponent(mode) { output ->
+                closeSheet()
+                if (output is AttachComponent.Output.Sent) {
+                    val album =
+                        PreviewEntry.Message(
+                            key = MessageKey("p${nextKey++}"),
+                            mine = true,
+                            body = photos("p$nextKey", output.count),
+                            time = nextTime(),
+                            status = MessageStatus.Sending,
+                        )
+                    entries = entries + album
+                    render()
+                }
             }
-        }
         sheets.value = previewSlot(Sheet.Attach(attach))
     }
 
     private fun openForward(keys: List<MessageKey>, photo: Boolean) {
         if (keys.isEmpty()) return
-        val forward = PreviewForwardComponent(photo = photo) { output ->
-            closeSheet()
-            if (output is ForwardComponent.Output.Sent) onSelectionCancelled()
-        }
+        val forward =
+            PreviewForwardComponent(photo = photo) { output ->
+                closeSheet()
+                if (output is ForwardComponent.Output.Sent) onSelectionCancelled()
+            }
         sheets.value = previewSlot(Sheet.Forward(forward))
     }
 
     private fun openDelete(keys: List<MessageKey>) {
         if (keys.isEmpty()) return
-        val dialog = PreviewDeleteMessagesComponent(count = keys.size, peer = SAM) { output ->
-            dialogs.value = ChildSlot()
-            if (output is DeleteMessagesComponent.Output.Deleted) {
-                entries = entries.filterNot { it is PreviewEntry.Message && it.key in keys }
-                selection = emptySet()
-                if (keys.any { it == reply }) reply = null
-                render()
+        val dialog =
+            PreviewDeleteMessagesComponent(count = keys.size, peer = SAM) { output ->
+                dialogs.value = ChildSlot()
+                if (output is DeleteMessagesComponent.Output.Deleted) {
+                    entries = entries.filterNot { it is PreviewEntry.Message && it.key in keys }
+                    selection = emptySet()
+                    if (keys.any { it == reply }) reply = null
+                    render()
+                }
             }
-        }
         dialogs.value = previewSlot(Dialog.DeleteMessages(dialog))
     }
 
     private fun openRecorder(phase: VoiceRecorderComponent.Phase) {
-        val component = PreviewVoiceRecorderComponent(phase) { output ->
-            recorder.value = ChildSlot()
-            if (output is VoiceRecorderComponent.Output.Sent) {
-                val sent = PreviewEntry.Message(
-                    key = MessageKey("p${nextKey++}"),
-                    mine = true,
-                    body = Body.Voice(output.duration, output.levels.takeLast(40), played = true, position = null, progress = null),
-                    time = nextTime(),
-                    status = if (reach is Reach.OutOfRange) MessageStatus.Queued else MessageStatus.Sending,
-                )
-                entries = entries + sent
-                render()
+        val component =
+            PreviewVoiceRecorderComponent(phase) { output ->
+                recorder.value = ChildSlot()
+                if (output is VoiceRecorderComponent.Output.Sent) {
+                    val sent =
+                        PreviewEntry.Message(
+                            key = MessageKey("p${nextKey++}"),
+                            mine = true,
+                            body =
+                                Body.Voice(
+                                    output.duration,
+                                    output.levels.takeLast(40),
+                                    played = true,
+                                    position = null,
+                                    progress = null,
+                                ),
+                            time = nextTime(),
+                            status = if (reach is Reach.OutOfRange) MessageStatus.Queued else MessageStatus.Sending,
+                        )
+                    entries = entries + sent
+                    render()
+                }
             }
-        }
         recorder.value = previewSlot(component)
     }
 
@@ -807,7 +907,16 @@ class PreviewChatComponent(
         val selected = messages.filter { it.key in selection }
         return Model(
             kind = kind,
-            peer = Peer(name = SAM, initial = "S", colorIndex = 5, verified = true, favorite = true, muted = muted, avatar = SAM_AVATAR),
+            peer =
+                Peer(
+                    name = SAM,
+                    initial = "S",
+                    colorIndex = 5,
+                    verified = true,
+                    favorite = true,
+                    muted = muted,
+                    avatar = SAM_AVATAR,
+                ),
             reach = reach,
             transport = transport,
             noPeers = noPeers,
@@ -820,39 +929,48 @@ class PreviewChatComponent(
             canReact = !blocked && can.canReact,
             items = itemsOf(messages),
             place = place,
-            composer = Composer(
-                text = text,
-                canSend = !blocked && MessageText.normalize(text, can.maxTextBytes) != null,
-                counter = counterOf(text, can.maxTextBytes),
-                reply = reply.takeIf { editing == null }?.let { key -> messages.firstOrNull { it.key == key }?.toQuote() },
-                toOutbox = editing == null && can.hasDeliveryInfo && reach is Reach.OutOfRange,
-                canAttach = editing == null && can.canAttach,
-                voice = if (kind == ChatKind.Live || editing != null) Voice.None else voice,
-                blocked = blocked,
-                nobodyNear = inArea == 0,
-                noBluetooth = noBluetooth,
-                editing = editing?.let { key -> ChatComponent.Editing(key, messageOf(key)?.body ?: Body.Text("")) },
-            ),
-            selection = if (selected.isEmpty()) {
-                null
-            } else {
-                Selection(
-                    count = selected.size,
-                    actions = SelectionAction.entries.filter { it != SelectionAction.Edit || can.canEdit && selected.singleOrNull()?.mine == true },
-                    copyText = selected.mapNotNull { (it.body as? Body.Text)?.text }.joinToString("\n"),
-                )
-            },
-            search = searchQuery?.let { query ->
-                val matches = searchMatches(query)
-                val index = matches.indexOf(searchCurrent)
-                ChatComponent.Search(
-                    query = query,
-                    count = matches.size,
-                    position = if (index < 0) 0 else matches.size - index,
-                    canGoOlder = index > 0,
-                    canGoNewer = index >= 0 && index < matches.lastIndex,
-                )
-            },
+            composer =
+                Composer(
+                    text = text,
+                    canSend = !blocked && MessageText.normalize(text, can.maxTextBytes) != null,
+                    counter = counterOf(text, can.maxTextBytes),
+                    reply =
+                        reply
+                            .takeIf { editing == null }
+                            ?.let { key -> messages.firstOrNull { it.key == key }?.toQuote() },
+                    toOutbox = editing == null && can.hasDeliveryInfo && reach is Reach.OutOfRange,
+                    canAttach = editing == null && can.canAttach,
+                    voice = if (kind == ChatKind.Live || editing != null) Voice.None else voice,
+                    blocked = blocked,
+                    nobodyNear = inArea == 0,
+                    noBluetooth = noBluetooth,
+                    editing = editing?.let { key -> ChatComponent.Editing(key, messageOf(key)?.body ?: Body.Text("")) },
+                ),
+            selection =
+                if (selected.isEmpty()) {
+                    null
+                } else {
+                    Selection(
+                        count = selected.size,
+                        actions =
+                            SelectionAction.entries.filter {
+                                it != SelectionAction.Edit || can.canEdit && selected.singleOrNull()?.mine == true
+                            },
+                        copyText = selected.mapNotNull { (it.body as? Body.Text)?.text }.joinToString("\n"),
+                    )
+                },
+            search =
+                searchQuery?.let { query ->
+                    val matches = searchMatches(query)
+                    val index = matches.indexOf(searchCurrent)
+                    ChatComponent.Search(
+                        query = query,
+                        count = matches.size,
+                        position = if (index < 0) 0 else matches.size - index,
+                        canGoOlder = index > 0,
+                        canGoNewer = index >= 0 && index < matches.lastIndex,
+                    )
+                },
         )
     }
 
@@ -862,29 +980,32 @@ class PreviewChatComponent(
         firstLineOf(kind)?.let { items += it }
         items += Item.Day(DayLabel.Today)
         for (entry in entries) {
-            items += when (entry) {
-                is PreviewEntry.Line -> entry.item
-                is PreviewEntry.Message -> Item.Message(
-                    key = entry.key,
-                    mine = entry.mine,
-                    body = entry.body,
-                    time = entry.time,
-                    status = entry.status,
-                    note = entry.note,
-                    quote = entry.quote?.let { key ->
-                        messages.firstOrNull { it.key == key }?.toQuote()
-                    },
-                    reactions = reactionsOf(entry.peerRx, entry.mineRx, entry.pendingRx),
-                    selected = entry.key in selection,
-                    highlighted = entry.key == highlighted || entry.key == searchCurrent,
-                    highlight = if (entry.key == highlighted || entry.key == searchCurrent) moves else 0,
-                    sendAgain = entry.sendAgain,
-                    canReply = entry.note != Note.NotSent,
-                    forwardedFrom = entry.forwardedFrom,
-                    author = entry.author,
-                    edited = entry.edited,
-                )
-            }
+            items +=
+                when (entry) {
+                    is PreviewEntry.Line -> entry.item
+                    is PreviewEntry.Message ->
+                        Item.Message(
+                            key = entry.key,
+                            mine = entry.mine,
+                            body = entry.body,
+                            time = entry.time,
+                            status = entry.status,
+                            note = entry.note,
+                            quote =
+                                entry.quote?.let { key ->
+                                    messages.firstOrNull { it.key == key }?.toQuote()
+                                },
+                            reactions = reactionsOf(entry.peerRx, entry.mineRx, entry.pendingRx),
+                            selected = entry.key in selection,
+                            highlighted = entry.key == highlighted || entry.key == searchCurrent,
+                            highlight = if (entry.key == highlighted || entry.key == searchCurrent) moves else 0,
+                            sendAgain = entry.sendAgain,
+                            canReply = entry.note != Note.NotSent,
+                            forwardedFrom = entry.forwardedFrom,
+                            author = entry.author,
+                            edited = entry.edited,
+                        )
+                }
         }
         return joinRuns(items)
     }
@@ -916,7 +1037,8 @@ private sealed interface PreviewEntry {
         val author: Author? = null,
         val edited: Boolean = false,
     ) : PreviewEntry {
-        fun toQuote() = Quote(key, mine && forwardedFrom == null, body, forwardedFrom, author?.name, avatar = author?.avatar)
+        fun toQuote() =
+            Quote(key, mine && forwardedFrom == null, body, forwardedFrom, author?.name, avatar = author?.avatar)
     }
 }
 
@@ -926,24 +1048,26 @@ private fun text(key: String, mine: Boolean, text: String, time: String, status:
 private fun notSent() =
     text("n1", mine = true, "Is anyone at the gate?", "14:41").copy(note = Note.NotSent, sendAgain = true)
 
-private fun kindOf(state: PreviewChatComponent.State): ChatKind = when (state) {
-    PreviewChatComponent.State.Saved, PreviewChatComponent.State.SavedEmpty -> ChatKind.Saved
-    PreviewChatComponent.State.Live,
-    PreviewChatComponent.State.LiveEmpty,
-    PreviewChatComponent.State.LiveNames,
-    PreviewChatComponent.State.LiveNotSent,
-    PreviewChatComponent.State.LiveLeft,
-    PreviewChatComponent.State.LiveNoBluetooth,
-    -> ChatKind.Live
-    else -> ChatKind.Private(SAM.code)
-}
+private fun kindOf(state: PreviewChatComponent.State): ChatKind =
+    when (state) {
+        PreviewChatComponent.State.Saved,
+        PreviewChatComponent.State.SavedEmpty -> ChatKind.Saved
+        PreviewChatComponent.State.Live,
+        PreviewChatComponent.State.LiveEmpty,
+        PreviewChatComponent.State.LiveNames,
+        PreviewChatComponent.State.LiveNotSent,
+        PreviewChatComponent.State.LiveLeft,
+        PreviewChatComponent.State.LiveNoBluetooth -> ChatKind.Live
+        else -> ChatKind.Private(SAM.code)
+    }
 
-private fun inAreaOf(state: PreviewChatComponent.State): Int? = when {
-    kindOf(state) != ChatKind.Live -> null
-    state == PreviewChatComponent.State.LiveLeft -> 0
-    state == PreviewChatComponent.State.LiveNoBluetooth -> null
-    else -> 12
-}
+private fun inAreaOf(state: PreviewChatComponent.State): Int? =
+    when {
+        kindOf(state) != ChatKind.Live -> null
+        state == PreviewChatComponent.State.LiveLeft -> 0
+        state == PreviewChatComponent.State.LiveNoBluetooth -> null
+        else -> 12
+    }
 
 private fun author(id: Long, nickname: String?, avatar: Avatar, verified: Boolean = false): Author {
     val peer = PeerId(id)
@@ -957,85 +1081,129 @@ private val ALEX = author(0x371C_0000_0000_0001, "Alex", Avatar.Shape(index = 12
 private val OTHER_ALEX = author(0x50E0_0000_0000_0002, "Alex", Avatar.Emoji(index = 27, color = 1))
 private val NINO = author(0x62A4_0000_0000_0003, "Nino", Avatar.Letter(color = 18), verified = true)
 private val NAMELESS = author(0x19D3_0000_0000_0004, null, Avatar.Shape(index = 42, color = 5))
-private val LONG_NAME = author(0x2B8D_0000_0000_0005, "Mariam Beridze from the north side", Avatar.Emoji(index = 22, color = 15))
+private val LONG_NAME =
+    author(0x2B8D_0000_0000_0005, "Mariam Beridze from the north side", Avatar.Emoji(index = 22, color = 15))
 private val RIGHT_TO_LEFT = author(0x48F1_0000_0000_0006, "\u05E0\u05D5\u05E2\u05D4", Avatar.Letter(color = 12))
 
-private fun liveNames(): List<PreviewEntry> = listOf(
-    text("l1", mine = false, "Who has a map of the north side?", "14:10").copy(author = LONG_NAME),
-    text("l2", mine = false, "Paper is fine", "14:10").copy(author = LONG_NAME),
-    text("l3", mine = false, "I have one", "14:11").copy(author = RIGHT_TO_LEFT, quote = MessageKey("l1")),
-    text("l4", mine = false, "Me too", "14:12").copy(author = NAMELESS, quote = MessageKey("l3")),
-)
+private fun liveNames(): List<PreviewEntry> =
+    listOf(
+        text("l1", mine = false, "Who has a map of the north side?", "14:10").copy(author = LONG_NAME),
+        text("l2", mine = false, "Paper is fine", "14:10").copy(author = LONG_NAME),
+        text("l3", mine = false, "I have one", "14:11").copy(author = RIGHT_TO_LEFT, quote = MessageKey("l1")),
+        text("l4", mine = false, "Me too", "14:12").copy(author = NAMELESS, quote = MessageKey("l3")),
+    )
 
-private fun live(): List<PreviewEntry> = listOf(
-    text("l1", mine = false, "Does anyone have a power bank?", "14:10").copy(author = ALEX),
-    text("l2", mine = false, "Mine is at 5%", "14:10").copy(author = ALEX),
-    text("l3", mine = false, "Yes, at tent 4", "14:11").copy(author = NINO, quote = MessageKey("l1")),
-    PreviewEntry.Line(Item.System("l4", SystemEvent.JoinedArea, null, OTHER_ALEX.name)),
-    text("l5", mine = false, "Is the water point open?", "14:12").copy(author = OTHER_ALEX),
-    text("l6", mine = false, "Until 20:00", "14:13").copy(author = NAMELESS),
-    text("l7", mine = true, "Thanks, I am on my way", "14:14"),
-)
+private fun live(): List<PreviewEntry> =
+    listOf(
+        text("l1", mine = false, "Does anyone have a power bank?", "14:10").copy(author = ALEX),
+        text("l2", mine = false, "Mine is at 5%", "14:10").copy(author = ALEX),
+        text("l3", mine = false, "Yes, at tent 4", "14:11").copy(author = NINO, quote = MessageKey("l1")),
+        PreviewEntry.Line(Item.System("l4", SystemEvent.JoinedArea, null, OTHER_ALEX.name)),
+        text("l5", mine = false, "Is the water point open?", "14:12").copy(author = OTHER_ALEX),
+        text("l6", mine = false, "Until 20:00", "14:13").copy(author = NAMELESS),
+        text("l7", mine = true, "Thanks, I am on my way", "14:14"),
+    )
 
 private fun line(id: String, event: SystemEvent, time: String?) = PreviewEntry.Line(Item.System(id, event, time))
 
 /** The design's `base`: 1 in, 2 out (read), 3 in. */
-private fun base(): List<PreviewEntry.Message> = listOf(
-    text("1", mine = false, "Are you still at the camp?", "14:02"),
-    text("2", mine = true, "Yes, at the east side near the water point", "14:03", MessageStatus.Read)
-        .copy(note = Note.Read("14:04")),
-    text("3", mine = false, "Battery at 40%. I stay near the tent.", "14:05"),
-)
+private fun base(): List<PreviewEntry.Message> =
+    listOf(
+        text("1", mine = false, "Are you still at the camp?", "14:02"),
+        text("2", mine = true, "Yes, at the east side near the water point", "14:03", MessageStatus.Read)
+            .copy(note = Note.Read("14:04")),
+        text("3", mine = false, "Battery at 40%. I stay near the tent.", "14:05"),
+    )
 
 /** The design's `more`: a file and two texts going out. */
-private fun more(): List<PreviewEntry.Message> = listOf(
-    PreviewEntry.Message(
-        key = MessageKey("4"),
-        mine = true,
-        body = Body.File("trail-map.pdf", bytes = 840_000, photo = false, transport = Transport.FastTransfer, transfer = null),
-        time = "14:06",
-        status = MessageStatus.Delivered,
-    ),
-    text("5", mine = true, "Good. Meet at the north gate at 18:00", "14:07", MessageStatus.Sent),
-    text("6", mine = true, "Bring the power bank", "14:08", MessageStatus.Sending),
-)
+private fun more(): List<PreviewEntry.Message> =
+    listOf(
+        PreviewEntry.Message(
+            key = MessageKey("4"),
+            mine = true,
+            body =
+                Body.File(
+                    "trail-map.pdf",
+                    bytes = 840_000,
+                    photo = false,
+                    transport = Transport.FastTransfer,
+                    transfer = null,
+                ),
+            time = "14:06",
+            status = MessageStatus.Delivered,
+        ),
+        text("5", mine = true, "Good. Meet at the north gate at 18:00", "14:07", MessageStatus.Sent),
+        text("6", mine = true, "Bring the power bank", "14:08", MessageStatus.Sending),
+    )
 
 private fun quoteReply() =
     text("7", mine = true, "I bring the power bank", "14:09", MessageStatus.Sent).copy(quote = BATTERY)
 
 /** Shapes and blurred pictures of photos that are not here; the UI shows them as covered or arriving ones. */
-private val SAMPLES = listOf(
-    Photo(MessageKey(""), 1280, 960, "LEHV6nWB2yk8pyo0adR*.7kCMdnj"),
-    Photo(MessageKey(""), 960, 1280, "LGF5]+Yk^6#M@-5c,1J5@[or[Q6."),
-    Photo(MessageKey(""), 1280, 720, "L6PZfSi_.AyE_3t7t7R**0o#DgR4"),
-    Photo(MessageKey(""), 1000, 1000, "LKO2:N%2Tw=w]~RBVZRi};RPxuwH"),
-)
+private val SAMPLES =
+    listOf(
+        Photo(MessageKey(""), 1280, 960, "LEHV6nWB2yk8pyo0adR*.7kCMdnj"),
+        Photo(MessageKey(""), 960, 1280, "LGF5]+Yk^6#M@-5c,1J5@[or[Q6."),
+        Photo(MessageKey(""), 1280, 720, "L6PZfSi_.AyE_3t7t7R**0o#DgR4"),
+        Photo(MessageKey(""), 1000, 1000, "LKO2:N%2Tw=w]~RBVZRi};RPxuwH"),
+    )
 
-private fun photos(key: String, count: Int, caption: String = "", covered: Boolean = false, arrivals: List<Arrival?> = emptyList()): Body.Photos =
+private fun photos(
+    key: String,
+    count: Int,
+    caption: String = "",
+    covered: Boolean = false,
+    arrivals: List<Arrival?> = emptyList(),
+): Body.Photos =
     Body.Photos(
-        photos = List(count) { SAMPLES[it % SAMPLES.size].copy(key = MessageKey("$key-$it"), arrival = arrivals.getOrNull(it)) },
+        photos =
+            List(count) {
+                SAMPLES[it % SAMPLES.size].copy(key = MessageKey("$key-$it"), arrival = arrivals.getOrNull(it))
+            },
         caption = caption,
         covered = covered,
     )
 
 private fun album(key: String, mine: Boolean, count: Int, time: String, status: MessageStatus?, caption: String = "") =
-    PreviewEntry.Message(key = MessageKey(key), mine = mine, body = photos(key, count, caption), time = time, status = status)
+    PreviewEntry.Message(
+        key = MessageKey(key),
+        mine = mine,
+        body = photos(key, count, caption),
+        time = time,
+        status = status,
+    )
 
 private fun file(state: FileState, mine: Boolean, askAgain: Boolean = false): PreviewEntry.Message {
     val key = MessageKey("file-$state-$askAgain")
     val file = MessageFile("trail-map.pdf", size = 840_000, state, bytesHere = 320_000, canAskAgain = askAgain)
-    val message = ChatMessage(key, text = if (state == FileState.Complete) "Water points are marked" else "", mine, status = null, at = Instant.fromEpochMilliseconds(0), file = file)
+    val message =
+        ChatMessage(
+            key,
+            text = if (state == FileState.Complete) "Water points are marked" else "",
+            mine,
+            status = null,
+            at = Instant.fromEpochMilliseconds(0),
+            file = file,
+        )
     val status = if (!mine) null else if (state == FileState.Complete) MessageStatus.Read else MessageStatus.Delivered
     return PreviewEntry.Message(key, mine, fileBody(message, file, blocked = false), time = "14:10", status = status)
 }
 
-private fun photoFile(note: Note?, transfer: Transfer?) = PreviewEntry.Message(
-    key = MessageKey("img"),
-    mine = false,
-    body = Body.File("IMG_2041.jpg", bytes = 18_000_000, photo = true, transport = Transport.FastTransfer, transfer = transfer),
-    time = "14:10",
-    note = note,
-)
+private fun photoFile(note: Note?, transfer: Transfer?) =
+    PreviewEntry.Message(
+        key = MessageKey("img"),
+        mine = false,
+        body =
+            Body.File(
+                "IMG_2041.jpg",
+                bytes = 18_000_000,
+                photo = true,
+                transport = Transport.FastTransfer,
+                transfer = transfer,
+            ),
+        time = "14:10",
+        note = note,
+    )
 
 private fun entriesOf(state: PreviewChatComponent.State): List<PreviewEntry> {
     val base = base()
@@ -1047,132 +1215,215 @@ private fun entriesOf(state: PreviewChatComponent.State): List<PreviewEntry> {
         PreviewChatComponent.State.TypingLong,
         PreviewChatComponent.State.Replying,
         PreviewChatComponent.State.Editing,
-        PreviewChatComponent.State.Muted,
-        -> base + more
-        PreviewChatComponent.State.Edited -> base + more.dropLast(1) + text("6", mine = true, "OK", "14:08", MessageStatus.Read).copy(edited = true)
+        PreviewChatComponent.State.Muted -> base + more
+        PreviewChatComponent.State.Edited ->
+            base + more.dropLast(1) + text("6", mine = true, "OK", "14:08", MessageStatus.Read).copy(edited = true)
         PreviewChatComponent.State.Empty -> emptyList()
-        PreviewChatComponent.State.NoPeers -> base +
-            text("8", mine = true, "Meet at the north gate at 18:00", "14:07", MessageStatus.Queued)
-                .copy(note = Note.Queued(failsInHours = null))
-        PreviewChatComponent.State.OutOfRange -> base + listOf(
-            line("out", SystemEvent.WentOutOfRange, "14:20"),
-            text("8", mine = true, "Did you get the map photo?", "14:24", MessageStatus.Queued),
-            text("9", mine = true, "Reply when you are back in range", "14:25", MessageStatus.Queued)
-                .copy(note = Note.Queued(failsInHours = 47)),
-        )
-        PreviewChatComponent.State.Error -> base +
-            text("8", mine = true, "Meet at the north gate at 18:00", "13:58", MessageStatus.Failed)
-                .copy(note = Note.Failed, sendAgain = true)
-        PreviewChatComponent.State.LimitNear, PreviewChatComponent.State.LimitOver -> base + more.take(2)
+        PreviewChatComponent.State.NoPeers ->
+            base +
+                text("8", mine = true, "Meet at the north gate at 18:00", "14:07", MessageStatus.Queued)
+                    .copy(note = Note.Queued(failsInHours = null))
+        PreviewChatComponent.State.OutOfRange ->
+            base +
+                listOf(
+                    line("out", SystemEvent.WentOutOfRange, "14:20"),
+                    text("8", mine = true, "Did you get the map photo?", "14:24", MessageStatus.Queued),
+                    text("9", mine = true, "Reply when you are back in range", "14:25", MessageStatus.Queued)
+                        .copy(note = Note.Queued(failsInHours = 47)),
+                )
+        PreviewChatComponent.State.Error ->
+            base +
+                text("8", mine = true, "Meet at the north gate at 18:00", "13:58", MessageStatus.Failed)
+                    .copy(note = Note.Failed, sendAgain = true)
+        PreviewChatComponent.State.LimitNear,
+        PreviewChatComponent.State.LimitOver -> base + more.take(2)
         PreviewChatComponent.State.ReplySent -> base + more + quoteReply()
         PreviewChatComponent.State.QuoteJump -> base + quoteReply()
-        PreviewChatComponent.State.Reactions -> listOf(
-            base[0],
-            base[1].copy(peerRx = listOf(QuickReaction.ThumbsUp.emoji)),
-            base[2].copy(mineRx = listOf(QuickReaction.FoldedHands.emoji)),
-        ) + more
-        PreviewChatComponent.State.ReactionPending -> listOf(
-            base[0],
-            base[1],
-            base[2].copy(mineRx = listOf("🙏"), pendingRx = setOf("🙏")),
-            line("out", SystemEvent.WentOutOfRange, "14:20"),
-            text("9", mine = true, "Reply when you are back in range", "14:25", MessageStatus.Queued)
-                .copy(note = Note.Queued(failsInHours = 47)),
-        )
-        PreviewChatComponent.State.ReactionsMany -> listOf(
-            base[0],
-            base[1].copy(peerRx = listOf("👍", "🔥"), mineRx = listOf("👍")),
-            base[2].copy(peerRx = listOf("🙏"), mineRx = listOf("🙏", "🔥", "😂", "❤️", "🎉", "👀")),
-        ) + more
-        PreviewChatComponent.State.Unread -> base.drop(1) + more + listOf(
-            PreviewEntry.Line(Item.NewMessages(2)),
-            text("10", mine = false, "I see your torch from here", "14:12"),
-            text("11", mine = false, "Coming to the gate now", "14:13"),
-        )
+        PreviewChatComponent.State.Reactions ->
+            listOf(
+                base[0],
+                base[1].copy(peerRx = listOf(QuickReaction.ThumbsUp.emoji)),
+                base[2].copy(mineRx = listOf(QuickReaction.FoldedHands.emoji)),
+            ) + more
+        PreviewChatComponent.State.ReactionPending ->
+            listOf(
+                base[0],
+                base[1],
+                base[2].copy(mineRx = listOf("🙏"), pendingRx = setOf("🙏")),
+                line("out", SystemEvent.WentOutOfRange, "14:20"),
+                text("9", mine = true, "Reply when you are back in range", "14:25", MessageStatus.Queued)
+                    .copy(note = Note.Queued(failsInHours = 47)),
+            )
+        PreviewChatComponent.State.ReactionsMany ->
+            listOf(
+                base[0],
+                base[1].copy(peerRx = listOf("👍", "🔥"), mineRx = listOf("👍")),
+                base[2].copy(peerRx = listOf("🙏"), mineRx = listOf("🙏", "🔥", "😂", "❤️", "🎉", "👀")),
+            ) + more
+        PreviewChatComponent.State.Unread ->
+            base.drop(1) +
+                more +
+                listOf(
+                    PreviewEntry.Line(Item.NewMessages(2)),
+                    text("10", mine = false, "I see your torch from here", "14:12"),
+                    text("11", mine = false, "Coming to the gate now", "14:13"),
+                )
         PreviewChatComponent.State.Select -> base + more
         PreviewChatComponent.State.Blocked -> base + line("block", SystemEvent.Blocked, "14:30")
-        PreviewChatComponent.State.Voice -> base + listOf(
-            PreviewEntry.Message(
-                key = MessageKey("v1"),
-                mine = false,
-                body = Body.Voice("0:21", VOICE_LEVELS, played = false, position = null, progress = null),
-                time = "14:31",
-            ),
-            PreviewEntry.Message(
-                key = MessageKey("v2"),
-                mine = true,
-                body = Body.Voice("0:12", VOICE_LEVELS, played = true, position = "0:05", progress = 0.4f),
-                time = "14:32",
-                status = MessageStatus.Delivered,
-            ),
-        )
-        PreviewChatComponent.State.Removed -> listOf(
-            PreviewEntry.Message(MessageKey("r1"), mine = false, photos("r1", 1, "Camp", arrivals = listOf(Arrival.Removed)), time = "14:02"),
-            PreviewEntry.Message(MessageKey("r2"), mine = false, photos("r2", 4, arrivals = listOf(null, Arrival.Removed, null, Arrival.Removed)), time = "14:03"),
-            PreviewEntry.Message(MessageKey("r3"), mine = false, Body.Voice("0:21", VOICE_LEVELS, played = true, position = null, progress = null, arrival = Arrival.Removed), time = "14:04"),
-            PreviewEntry.Message(MessageKey("r4"), mine = true, Body.Voice("0:12", VOICE_LEVELS, played = true, position = null, progress = null, arrival = Arrival.Removed), time = "14:05", status = MessageStatus.Read),
-            file(FileState.Removed, mine = false),
-        )
-        PreviewChatComponent.State.Albums -> listOf(
-            album("a1", mine = true, 1, "14:10", MessageStatus.Delivered),
-            album("a2", mine = false, 2, "14:12", null, caption = "The water point is behind the red tent"),
-            album("a3", mine = true, 3, "14:14", MessageStatus.Sent),
-            album("a4", mine = false, 4, "14:16", null),
-            album("a6", mine = true, 6, "14:18", MessageStatus.Delivered, caption = "From the trail"),
-        )
-        PreviewChatComponent.State.AlbumTiles -> listOf(
-            text("t1", mine = false, "Photos from the trail", "14:20"),
-            PreviewEntry.Message(
-                key = MessageKey("t2"),
-                mine = false,
-                body = photos("t2", 4, arrivals = listOf(Arrival.Partly(0, 34), Arrival.Partly(12, 34), Arrival.NotReceived, null)),
-                time = "14:20",
-            ),
-            PreviewEntry.Message(key = MessageKey("t3"), mine = false, body = photos("t3", 1, covered = true), time = "14:21"),
-        )
-        PreviewChatComponent.State.AlbumQueued -> base.take(2) + listOf(
-            line("out", SystemEvent.WentOutOfRange, "14:20"),
-            album("q1", mine = true, 2, "14:24", MessageStatus.Queued).copy(note = Note.Queued(failsInHours = 47)),
-        )
-        PreviewChatComponent.State.QueuedMedia -> base.take(2) + listOf(
-            album("q1", mine = true, 1, "14:24", MessageStatus.Queued),
-            PreviewEntry.Message(
-                key = MessageKey("q2"),
-                mine = true,
-                body = Body.File("water-points.pdf", bytes = 2_400_000, photo = false, transport = null, transfer = null),
-                time = "14:25",
-                status = MessageStatus.Queued,
-                note = Note.WaitsForNearby,
-            ),
-        )
-        PreviewChatComponent.State.MediaTransfer -> base.take(2) + photoFile(
-            note = null,
-            transfer = Transfer(
-                progress = 0.42f,
-                doneBytes = 7_600_000,
-                totalBytes = 18_000_000,
-                transport = Transport.FastTransfer,
-                waiting = false,
-                cancellable = true,
-            ),
-        )
-        PreviewChatComponent.State.FilesOfPeer -> FileState.entries.map { file(it, mine = false) } +
-            file(FileState.Cancelled, mine = false, askAgain = true) + file(FileState.Broken, mine = false, askAgain = true)
+        PreviewChatComponent.State.Voice ->
+            base +
+                listOf(
+                    PreviewEntry.Message(
+                        key = MessageKey("v1"),
+                        mine = false,
+                        body = Body.Voice("0:21", VOICE_LEVELS, played = false, position = null, progress = null),
+                        time = "14:31",
+                    ),
+                    PreviewEntry.Message(
+                        key = MessageKey("v2"),
+                        mine = true,
+                        body = Body.Voice("0:12", VOICE_LEVELS, played = true, position = "0:05", progress = 0.4f),
+                        time = "14:32",
+                        status = MessageStatus.Delivered,
+                    ),
+                )
+        PreviewChatComponent.State.Removed ->
+            listOf(
+                PreviewEntry.Message(
+                    MessageKey("r1"),
+                    mine = false,
+                    photos("r1", 1, "Camp", arrivals = listOf(Arrival.Removed)),
+                    time = "14:02",
+                ),
+                PreviewEntry.Message(
+                    MessageKey("r2"),
+                    mine = false,
+                    photos("r2", 4, arrivals = listOf(null, Arrival.Removed, null, Arrival.Removed)),
+                    time = "14:03",
+                ),
+                PreviewEntry.Message(
+                    MessageKey("r3"),
+                    mine = false,
+                    Body.Voice(
+                        "0:21",
+                        VOICE_LEVELS,
+                        played = true,
+                        position = null,
+                        progress = null,
+                        arrival = Arrival.Removed,
+                    ),
+                    time = "14:04",
+                ),
+                PreviewEntry.Message(
+                    MessageKey("r4"),
+                    mine = true,
+                    Body.Voice(
+                        "0:12",
+                        VOICE_LEVELS,
+                        played = true,
+                        position = null,
+                        progress = null,
+                        arrival = Arrival.Removed,
+                    ),
+                    time = "14:05",
+                    status = MessageStatus.Read,
+                ),
+                file(FileState.Removed, mine = false),
+            )
+        PreviewChatComponent.State.Albums ->
+            listOf(
+                album("a1", mine = true, 1, "14:10", MessageStatus.Delivered),
+                album("a2", mine = false, 2, "14:12", null, caption = "The water point is behind the red tent"),
+                album("a3", mine = true, 3, "14:14", MessageStatus.Sent),
+                album("a4", mine = false, 4, "14:16", null),
+                album("a6", mine = true, 6, "14:18", MessageStatus.Delivered, caption = "From the trail"),
+            )
+        PreviewChatComponent.State.AlbumTiles ->
+            listOf(
+                text("t1", mine = false, "Photos from the trail", "14:20"),
+                PreviewEntry.Message(
+                    key = MessageKey("t2"),
+                    mine = false,
+                    body =
+                        photos(
+                            "t2",
+                            4,
+                            arrivals = listOf(Arrival.Partly(0, 34), Arrival.Partly(12, 34), Arrival.NotReceived, null),
+                        ),
+                    time = "14:20",
+                ),
+                PreviewEntry.Message(
+                    key = MessageKey("t3"),
+                    mine = false,
+                    body = photos("t3", 1, covered = true),
+                    time = "14:21",
+                ),
+            )
+        PreviewChatComponent.State.AlbumQueued ->
+            base.take(2) +
+                listOf(
+                    line("out", SystemEvent.WentOutOfRange, "14:20"),
+                    album("q1", mine = true, 2, "14:24", MessageStatus.Queued)
+                        .copy(note = Note.Queued(failsInHours = 47)),
+                )
+        PreviewChatComponent.State.QueuedMedia ->
+            base.take(2) +
+                listOf(
+                    album("q1", mine = true, 1, "14:24", MessageStatus.Queued),
+                    PreviewEntry.Message(
+                        key = MessageKey("q2"),
+                        mine = true,
+                        body =
+                            Body.File(
+                                "water-points.pdf",
+                                bytes = 2_400_000,
+                                photo = false,
+                                transport = null,
+                                transfer = null,
+                            ),
+                        time = "14:25",
+                        status = MessageStatus.Queued,
+                        note = Note.WaitsForNearby,
+                    ),
+                )
+        PreviewChatComponent.State.MediaTransfer ->
+            base.take(2) +
+                photoFile(
+                    note = null,
+                    transfer =
+                        Transfer(
+                            progress = 0.42f,
+                            doneBytes = 7_600_000,
+                            totalBytes = 18_000_000,
+                            transport = Transport.FastTransfer,
+                            waiting = false,
+                            cancellable = true,
+                        ),
+                )
+        PreviewChatComponent.State.FilesOfPeer ->
+            FileState.entries.map { file(it, mine = false) } +
+                file(FileState.Cancelled, mine = false, askAgain = true) +
+                file(FileState.Broken, mine = false, askAgain = true)
         PreviewChatComponent.State.FilesOfYours ->
             (FileState.entries - setOf(FileState.NoSpace, FileState.Broken)).map { file(it, mine = true) }
-        PreviewChatComponent.State.Saved -> listOf(
-            text("s1", mine = true, "Meet at the north gate at 18:00", "14:02").copy(forwardedFrom = "3F2A"),
-            text("s2", mine = true, "Bring the map", "14:05").copy(quote = MessageKey("s1")),
-        )
-        PreviewChatComponent.State.SavedEmpty, PreviewChatComponent.State.LiveEmpty, PreviewChatComponent.State.LiveNoBluetooth -> emptyList()
+        PreviewChatComponent.State.Saved ->
+            listOf(
+                text("s1", mine = true, "Meet at the north gate at 18:00", "14:02").copy(forwardedFrom = "3F2A"),
+                text("s2", mine = true, "Bring the map", "14:05").copy(quote = MessageKey("s1")),
+            )
+        PreviewChatComponent.State.SavedEmpty,
+        PreviewChatComponent.State.LiveEmpty,
+        PreviewChatComponent.State.LiveNoBluetooth -> emptyList()
         PreviewChatComponent.State.Live -> live()
         PreviewChatComponent.State.LiveNames -> liveNames()
         PreviewChatComponent.State.LiveNotSent -> live() + notSent()
         PreviewChatComponent.State.LiveLeft -> live() + line("left", SystemEvent.LeftArea, "14:40") + notSent()
-        PreviewChatComponent.State.MediaPaused -> base.take(2) + listOf(
-            line("out", SystemEvent.WentOutOfRange, "14:12"),
-            photoFile(note = Note.Paused, transfer = null),
-        )
+        PreviewChatComponent.State.MediaPaused ->
+            base.take(2) +
+                listOf(
+                    line("out", SystemEvent.WentOutOfRange, "14:12"),
+                    photoFile(note = Note.Paused, transfer = null),
+                )
     }
 }
 
@@ -1181,10 +1432,10 @@ private fun reachOf(state: PreviewChatComponent.State): Reach =
         PreviewChatComponent.State.NoPeers -> Reach.OutOfRange(lastSeen = null)
         PreviewChatComponent.State.OutOfRange,
         PreviewChatComponent.State.ReactionPending,
-        PreviewChatComponent.State.AlbumQueued,
-        -> Reach.OutOfRange(lastSeen = "14:20")
+        PreviewChatComponent.State.AlbumQueued -> Reach.OutOfRange(lastSeen = "14:20")
         PreviewChatComponent.State.MediaPaused -> Reach.OutOfRange(lastSeen = "14:12")
-        PreviewChatComponent.State.Error, PreviewChatComponent.State.QueuedMedia -> Reach.ViaHops(2)
+        PreviewChatComponent.State.Error,
+        PreviewChatComponent.State.QueuedMedia -> Reach.ViaHops(2)
         else -> Reach.Nearby
     }
 
@@ -1197,7 +1448,8 @@ private fun transportOf(state: PreviewChatComponent.State): Transport? =
 
 private fun textOf(state: PreviewChatComponent.State): String =
     when (state) {
-        PreviewChatComponent.State.Typing, PreviewChatComponent.State.Replying -> "On my way, 5 minutes"
+        PreviewChatComponent.State.Typing,
+        PreviewChatComponent.State.Replying -> "On my way, 5 minutes"
         PreviewChatComponent.State.TypingLong ->
             "On my way. I take the path along the river, then past the water point and the first aid tent. " +
                 "If the bridge is closed I go round by the north gate. Wait for me at the tent."
@@ -1214,6 +1466,7 @@ private fun longText(bytes: Int): String {
     return if (raw.last() == ' ') raw.dropLast(1) + "." else raw
 }
 
-private val VOICE_LEVELS: List<Float> = List(40) { i ->
-    listOf(0.25f, 0.6f, 0.9f, 0.5f, 0.35f, 0.8f, 1f, 0.45f)[i % 8] * if (i % 13 < 2) 0.4f else 1f
-}
+private val VOICE_LEVELS: List<Float> =
+    List(40) { i ->
+        listOf(0.25f, 0.6f, 0.9f, 0.5f, 0.35f, 0.8f, 1f, 0.45f)[i % 8] * if (i % 13 < 2) 0.4f else 1f
+    }

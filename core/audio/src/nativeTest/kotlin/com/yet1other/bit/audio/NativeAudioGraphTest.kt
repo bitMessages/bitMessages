@@ -1,33 +1,34 @@
 package com.yet1other.bit.audio
 
+import com.yet1other.bit.audio.wav.Wav
 import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.domain.audio.AudioJoiner
 import com.yet1other.bit.domain.audio.AudioShutdown
 import com.yet1other.bit.domain.audio.VoiceNoteFiles
-import com.yet1other.bit.audio.wav.Wav
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.DependencyGraph
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.createGraph
-import kotlinx.coroutines.test.runTest
-import kotlinx.io.buffered
-import kotlinx.io.files.Path
-import kotlinx.io.files.SystemFileSystem
-import kotlinx.io.files.SystemTemporaryDirectory
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.test.runTest
+import kotlinx.io.buffered
+import kotlinx.io.files.Path
+import kotlinx.io.files.SystemFileSystem
+import kotlinx.io.files.SystemTemporaryDirectory
 
 /**
- * The app's own bindings on Apple, where the process goes on after a wipe: the stop that the wipe gets from a graph ends the
- * writes of the decoder and the joiner of that graph, and not those of the graph made after the wipe.
+ * The app's own bindings on Apple, where the process goes on after a wipe: the stop that the wipe gets from a graph
+ * ends the writes of the decoder and the joiner of that graph, and not those of the graph made after the wipe.
  */
 class NativeAudioGraphTest {
 
-    private val folder = Path(SystemTemporaryDirectory, "native-audio-graph-test").also { SystemFileSystem.createDirectories(it) }
+    private val folder =
+        Path(SystemTemporaryDirectory, "native-audio-graph-test").also { SystemFileSystem.createDirectories(it) }
 
     @AfterTest
     fun cleanUp() {
@@ -41,7 +42,8 @@ class NativeAudioGraphTest {
         val draft = Path(folder, "draft.wav")
         SystemFileSystem.sink(draft).buffered().use { it.write(Wav.of(ShortArray(16_000) { 1_000 }, 16_000)) }
         val note = assertNotNull(graph.files.encode(draft.toString()))
-        suspend fun AudioGraph.decodes(name: String) = files.decode(note.content, Path(folder, name).toString(), durationMs = 1_000)
+        suspend fun AudioGraph.decodes(name: String) =
+            files.decode(note.content, Path(folder, name).toString(), durationMs = 1_000)
         assertTrue(graph.decodes("before.wav"))
 
         graph.shutdown.shutDown()
@@ -59,6 +61,5 @@ internal interface AudioGraph {
     val joiner: AudioJoiner
     val shutdown: AudioShutdown
 
-    @Provides
-    fun random(): RandomBytes = RandomBytes { ByteArray(it) }
+    @Provides fun random(): RandomBytes = RandomBytes { ByteArray(it) }
 }

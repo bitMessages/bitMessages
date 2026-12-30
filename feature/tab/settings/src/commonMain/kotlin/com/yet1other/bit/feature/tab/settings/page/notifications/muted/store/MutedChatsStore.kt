@@ -15,6 +15,7 @@ internal interface MutedChatsStore : Store<MutedChatsStore.Intent, MutedChatsSto
 
     sealed interface Label {
         data class Unmuted(val chat: ChatSummary) : Label
+
         data object NotSaved : Label
     }
 

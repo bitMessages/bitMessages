@@ -1,6 +1,8 @@
 package com.yet1other.bit.service
 
 import com.yet1other.bit.service.MeshSystemStart.Result
+import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
@@ -13,13 +15,11 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
 
 @OptIn(ExperimentalCoroutinesApi::class)
 /**
- * The starts the system makes without an activity: the sticky restart after a kill, the boot after the first unlock
- * and the update of the app all go through [MeshSystemStart]; the cases are the ones the lead named.
+ * The starts the system makes without an activity: the sticky restart after a kill, the boot after the first unlock and
+ * the update of the app all go through [MeshSystemStart]; the cases are the ones the lead named.
  */
 class MeshSystemStartTest {
     private val asked = mutableListOf<String>()
@@ -35,34 +35,54 @@ class MeshSystemStartTest {
     private var meshRunning = true
     private var meshNeverStarts = false
 
-    private fun check() = MeshSystemStart(
-        unlocked = { asked += "unlocked"; unlocked },
-        appReady = {
-            asked += "app"
-            if (launchHangs) awaitCancellation()
-            appReady
-        },
-        wiping = { asked += "wipe"; wiping },
-        permitted = { asked += "permission"; permitted },
-        meshOn = {
-            asked += "meshOn"
-            meshOnFails?.let { throw it }
-            meshOn
-        },
-        backgroundMesh = flow { asked += "background"; emitAll(backgroundMesh) },
-        identityReady = { asked += "identity"; identityReady },
-        meshRunning = {
-            asked += "mode"
-            if (meshNeverStarts) awaitCancellation()
-            meshRunning
-        },
-        timeoutMillis = 1_000,
-    )
+    private fun check() =
+        MeshSystemStart(
+            unlocked = {
+                asked += "unlocked"
+                unlocked
+            },
+            appReady = {
+                asked += "app"
+                if (launchHangs) awaitCancellation()
+                appReady
+            },
+            wiping = {
+                asked += "wipe"
+                wiping
+            },
+            permitted = {
+                asked += "permission"
+                permitted
+            },
+            meshOn = {
+                asked += "meshOn"
+                meshOnFails?.let { throw it }
+                meshOn
+            },
+            backgroundMesh =
+                flow {
+                    asked += "background"
+                    emitAll(backgroundMesh)
+                },
+            identityReady = {
+                asked += "identity"
+                identityReady
+            },
+            meshRunning = {
+                asked += "mode"
+                if (meshNeverStarts) awaitCancellation()
+                meshRunning
+            },
+            timeoutMillis = 1_000,
+        )
 
     @Test
     fun aKilledOrRebootedAppWithEverythingInPlaceKeepsTheMesh() = runTest {
         assertEquals(Result.Go, check().decide())
-        assertEquals(listOf("unlocked", "app", "wipe", "permission", "meshOn", "background", "identity", "mode", "wipe"), asked)
+        assertEquals(
+            listOf("unlocked", "app", "wipe", "permission", "meshOn", "background", "identity", "mode", "wipe"),
+            asked,
+        )
     }
 
     @Test
@@ -82,7 +102,10 @@ class MeshSystemStartTest {
         assertEquals(listOf("unlocked", "app"), asked)
     }
 
-    /** A key store that hangs, or a resumed wipe that takes long: the caller stops the service instead of waiting with it. */
+    /**
+     * A key store that hangs, or a resumed wipe that takes long: the caller stops the service instead of waiting with
+     * it.
+     */
     @Test
     fun aLaunchWithNoAnswerIsARefusalInTime() = runTest {
         launchHangs = true
@@ -102,19 +125,20 @@ class MeshSystemStartTest {
 
     @Test
     fun aWipeThatStartsWhileTheMeshStartsStillWins() = runTest {
-        val start = MeshSystemStart(
-            unlocked = { true },
-            appReady = { true },
-            wiping = { wiping },
-            permitted = { true },
-            meshOn = { true },
-            backgroundMesh = flowOf(true),
-            identityReady = { true },
-            meshRunning = {
-                wiping = true
-                true
-            },
-        )
+        val start =
+            MeshSystemStart(
+                unlocked = { true },
+                appReady = { true },
+                wiping = { wiping },
+                permitted = { true },
+                meshOn = { true },
+                backgroundMesh = flowOf(true),
+                identityReady = { true },
+                meshRunning = {
+                    wiping = true
+                    true
+                },
+            )
 
         assertEquals(Result.Wiping, start.decide())
     }

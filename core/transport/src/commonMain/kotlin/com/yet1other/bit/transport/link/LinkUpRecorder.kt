@@ -41,7 +41,8 @@ internal class LinkUpRecorder(private val clock: MonotonicClock) {
                 }
                 LinkPhase.Hello -> emit(link, LinkUpPhase.GattReady, gattReadyAt(event) ?: clock.nowMs())
                 LinkPhase.Ready -> emit(link, LinkUpPhase.Ready, clock.nowMs())
-                LinkPhase.GattSetup, LinkPhase.Closing -> Unit
+                LinkPhase.GattSetup,
+                LinkPhase.Closing -> Unit
             }
         }
     }
@@ -52,11 +53,12 @@ internal class LinkUpRecorder(private val clock: MonotonicClock) {
         if (lost.neighbor != null) firstSeen.keys.removeAll { state.knownPeer[it] == lost.neighbor }
     }
 
-    private fun gattReadyAt(event: LinkEvent): Long? = when (event) {
-        is LinkEvent.CentralReady -> event.atMs
-        is LinkEvent.PeripheralReady -> event.atMs
-        else -> null
-    }
+    private fun gattReadyAt(event: LinkEvent): Long? =
+        when (event) {
+            is LinkEvent.CentralReady -> event.atMs
+            is LinkEvent.PeripheralReady -> event.atMs
+            else -> null
+        }
 
     private fun emit(link: Link, phase: LinkUpPhase, atMs: Long) {
         flow.tryEmit(LinkUpEvent(link.id, phase, link.role, atMs))

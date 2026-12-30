@@ -4,14 +4,6 @@ import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.crypto.Sha256
 import com.yet1other.bit.domain.file.FileLimits
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.advanceTimeBy
-import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -21,16 +13,27 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DefaultFileStoreTest {
     private val disk = MemoryDisk()
 
     /** One for all tests: Java refuses a key and nonce that the test before had. */
-    private val random get() = RANDOM
+    private val random
+        get() = RANDOM
+
     private var now = 0L
 
-    private fun TestScope.store() = DefaultFileStore(disk, RandomBytes(random::nextBytes), WallClock { now }, StandardTestDispatcher(testScheduler))
+    private fun TestScope.store() =
+        DefaultFileStore(disk, RandomBytes(random::nextBytes), WallClock { now }, StandardTestDispatcher(testScheduler))
 
     private fun bytes(size: Int) = ByteArray(size) { (it * 31 + it / 256).toByte() }
 
@@ -39,7 +42,8 @@ class DefaultFileStoreTest {
         return assertNotNull(keep("/picked", FileLimits.MAX_BYTES))
     }
 
-    private val onlyFile get() = disk.contents.keys.single { it.startsWith("/files/") }
+    private val onlyFile
+        get() = disk.contents.keys.single { it.startsWith("/files/") }
 
     @Test
     fun aFileComesBackAsItWasAndIsNotReadableOnTheDisk() = runTest {
@@ -63,7 +67,10 @@ class DefaultFileStoreTest {
         val store = store()
         val file = store.kept(3 * BLOCK + 5).file
         for ((at, size) in listOf(0 to 10, BLOCK - 3 to 6, 100 to 2 * BLOCK, 3 * BLOCK to 100)) {
-            assertContentEquals(bytes(3 * BLOCK + 5).drop(at).take(size).toByteArray(), store.read(file, at.toLong(), size))
+            assertContentEquals(
+                bytes(3 * BLOCK + 5).drop(at).take(size).toByteArray(),
+                store.read(file, at.toLong(), size),
+            )
         }
         assertNull(store.read(file, file.size, 1))
         assertNull(store.read(file, -1, 1))
@@ -75,14 +82,18 @@ class DefaultFileStoreTest {
         val file = store.kept(2 * BLOCK + 100).file
         val good = disk.contents.getValue(onlyFile)
         val sealed = BLOCK + 20
-        val bad = mapOf(
-            "one bit" to good.copyOf().also { it[sealed + 5] = (it[sealed + 5].toInt() xor 1).toByte() },
-            "cut at a block" to good.copyOf(2 * sealed),
-            "cut in a block" to good.copyOf(good.size - 1),
-            "longer" to good + 0,
-            "blocks changed over" to good.copyOfRange(sealed, 2 * sealed) + good.copyOf(sealed) + good.copyOfRange(2 * sealed, good.size),
-            "empty" to ByteArray(0),
-        )
+        val bad =
+            mapOf(
+                "one bit" to good.copyOf().also { it[sealed + 5] = (it[sealed + 5].toInt() xor 1).toByte() },
+                "cut at a block" to good.copyOf(2 * sealed),
+                "cut in a block" to good.copyOf(good.size - 1),
+                "longer" to good + 0,
+                "blocks changed over" to
+                    good.copyOfRange(sealed, 2 * sealed) +
+                        good.copyOf(sealed) +
+                        good.copyOfRange(2 * sealed, good.size),
+                "empty" to ByteArray(0),
+            )
         for ((what, content) in bad) {
             disk.contents[onlyFile] = content
             assertNull(store.sha256(file), what)
@@ -118,7 +129,8 @@ class DefaultFileStoreTest {
     fun aFileThatComesInPiecesGoesOnWhereItWasAfterAStop() = runTest {
         val whole = bytes(3 * BLOCK + 10)
         val file = store().reserve(whole.size.toLong())
-        fun pieces(from: Int, count: Int) = List(count) { whole.copyOfRange(from + it * BLOCK / 4, minOf(from + (it + 1) * BLOCK / 4, whole.size)) }
+        fun pieces(from: Int, count: Int) =
+            List(count) { whole.copyOfRange(from + it * BLOCK / 4, minOf(from + (it + 1) * BLOCK / 4, whole.size)) }
 
         val first = assertNotNull(store().write(file))
         assertEquals(0, first.kept)
@@ -163,10 +175,11 @@ class DefaultFileStoreTest {
     fun aBlockWrittenOnceMoreHasAnotherNonce() = runTest {
         val store = store()
         val file = store.reserve(1)
-        val sealed = List(2) {
-            assertTrue(assertNotNull(store.write(file)).append(byteArrayOf(5)))
-            disk.contents.remove("/files/${file.name}")!!.toList()
-        }
+        val sealed =
+            List(2) {
+                assertTrue(assertNotNull(store.write(file)).append(byteArrayOf(5)))
+                disk.contents.remove("/files/${file.name}")!!.toList()
+            }
         assertTrue(sealed[0].take(4) != sealed[1].take(4) && sealed[0].drop(4) != sealed[1].drop(4))
     }
 
@@ -250,10 +263,17 @@ class DefaultFileStoreTest {
     @Test
     fun aDeleteSaysWhichFilesAreGone() = runTest {
         var stuck = ""
-        val disk = object : FileDisk by disk {
-            override fun delete(path: String) = if (path.endsWith(stuck)) error("stuck") else disk.delete(path)
-        }
-        val store = DefaultFileStore(disk, RandomBytes(random::nextBytes), WallClock { now }, StandardTestDispatcher(testScheduler))
+        val disk =
+            object : FileDisk by disk {
+                override fun delete(path: String) = if (path.endsWith(stuck)) error("stuck") else disk.delete(path)
+            }
+        val store =
+            DefaultFileStore(
+                disk,
+                RandomBytes(random::nextBytes),
+                WallClock { now },
+                StandardTestDispatcher(testScheduler),
+            )
         val (a, b, c) = List(3) { store.kept(1).file.name }
         stuck = b
         assertEquals(setOf(a, c), store.delete(listOf(a, b, c)))
@@ -286,11 +306,18 @@ class DefaultFileStoreTest {
 
     @Test
     fun aWipeThatLeavesSomethingFailsButDeletesTheRest() = runTest {
-        val stuck = object : FileDisk by disk {
-            override fun delete(path: String) = if (path == files) error("stuck") else disk.delete(path)
-        }
+        val stuck =
+            object : FileDisk by disk {
+                override fun delete(path: String) = if (path == files) error("stuck") else disk.delete(path)
+            }
         disk.contents["/copies/x/a"] = byteArrayOf(1)
-        val store = DefaultFileStore(stuck, RandomBytes(random::nextBytes), WallClock { now }, StandardTestDispatcher(testScheduler))
+        val store =
+            DefaultFileStore(
+                stuck,
+                RandomBytes(random::nextBytes),
+                WallClock { now },
+                StandardTestDispatcher(testScheduler),
+            )
         assertFailsWith<IllegalStateException> { store.wipe() }
         assertTrue(disk.contents.isEmpty())
     }

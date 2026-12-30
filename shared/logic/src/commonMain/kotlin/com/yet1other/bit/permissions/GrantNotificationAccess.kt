@@ -46,12 +46,14 @@ internal class GrantNotificationAccess(
 
     override fun openSettings() = openSystemSettings()
 
-    private suspend fun read(): NotificationPermission = when (grants.checkStatus(AppGrant.NOTIFICATION)) {
-        // Partial is iOS's provisional authorization: notifications are shown, quietly.
-        in GRANTED -> if (enabledInSystem()) NotificationPermission.Granted else NotificationPermission.Denied
-        GrantStatus.DENIED, GrantStatus.DENIED_ALWAYS -> NotificationPermission.Denied
-        else -> NotificationPermission.NotAsked
-    }
+    private suspend fun read(): NotificationPermission =
+        when (grants.checkStatus(AppGrant.NOTIFICATION)) {
+            // Partial is iOS's provisional authorization: notifications are shown, quietly.
+            in GRANTED -> if (enabledInSystem()) NotificationPermission.Granted else NotificationPermission.Denied
+            GrantStatus.DENIED,
+            GrantStatus.DENIED_ALWAYS -> NotificationPermission.Denied
+            else -> NotificationPermission.NotAsked
+        }
 
     private companion object {
         val GRANTED = setOf(GrantStatus.GRANTED, GrantStatus.PARTIAL_GRANTED)

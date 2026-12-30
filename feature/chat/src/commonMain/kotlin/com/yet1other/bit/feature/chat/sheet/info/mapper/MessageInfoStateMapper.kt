@@ -12,10 +12,10 @@ import com.yet1other.bit.feature.chat.sheet.info.MessageInfoComponent.Receipt
 import com.yet1other.bit.feature.chat.sheet.info.MessageInfoComponent.Step
 import com.yet1other.bit.feature.chat.sheet.info.MessageInfoComponent.StepKind
 import com.yet1other.bit.feature.chat.sheet.info.store.MessageInfoStore
+import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
-import kotlin.time.Instant
 
 /**
  * The steps of an own message from its stored times; the peer's message gets its arrival time and its Path. No
@@ -35,9 +35,14 @@ internal fun MessageInfoStore.State.toModel(zone: TimeZone, now: Instant): Messa
         path = details?.takeIf { found?.mine == false }?.hops?.let(::pathOf),
         editedAt = details?.editedAt?.takeIf { found != null }?.let { momentOf(it, zone, today) },
         editWaiting = found?.mine == true && details?.editWaiting == true,
-        receipts = details?.takeIf { found?.mine == true }?.receipts.orEmpty().map { (peer, delivered) ->
-            Receipt(peer.id, peer.name, peer.avatar, peer.verified, delivered)
-        },
+        receipts =
+            details
+                ?.takeIf { found?.mine == true }
+                ?.receipts
+                .orEmpty()
+                .map { (peer, delivered) ->
+                    Receipt(peer.id, peer.name, peer.avatar, peer.verified, delivered)
+                },
     )
 }
 
@@ -48,20 +53,28 @@ internal fun MessageInfoStore.State.toModel(zone: TimeZone, now: Instant): Messa
  */
 private fun stepsOf(message: ChatMessage, details: MessageDetails?, zone: TimeZone, today: LocalDate): List<Step> {
     if (!message.mine || details == null) return emptyList()
-    if (message.status != DeliveryStatus.Sent && message.status != DeliveryStatus.Delivered && message.status != DeliveryStatus.Read) {
+    if (
+        message.status != DeliveryStatus.Sent &&
+            message.status != DeliveryStatus.Delivered &&
+            message.status != DeliveryStatus.Read
+    ) {
         return emptyList()
     }
     return buildList {
         add(Step(StepKind.Sent, momentOf(details.sentAt, zone, today)))
-        details.deliveredAt?.takeIf { message.status != DeliveryStatus.Sent }
+        details.deliveredAt
+            ?.takeIf { message.status != DeliveryStatus.Sent }
             ?.let { add(Step(StepKind.Delivered, momentOf(it, zone, today))) }
-        details.readAt?.takeIf { message.status == DeliveryStatus.Read }?.let { add(Step(StepKind.Read, momentOf(it, zone, today))) }
+        details.readAt
+            ?.takeIf { message.status == DeliveryStatus.Read }
+            ?.let { add(Step(StepKind.Read, momentOf(it, zone, today))) }
     }
 }
 
 /** The relays' own count, not verified (relays change it): shown, never used to decide anything. */
-private fun pathOf(hops: Int): Path? = when {
-    hops < 0 -> null
-    hops == 0 -> Path.Direct
-    else -> Path.ViaHops(hops)
-}
+private fun pathOf(hops: Int): Path? =
+    when {
+        hops < 0 -> null
+        hops == 0 -> Path.Direct
+        else -> Path.ViaHops(hops)
+    }

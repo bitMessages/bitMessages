@@ -25,5 +25,4 @@ internal actual fun rememberScreenReaderOn(): Boolean {
     return on
 }
 
-@Composable
-internal actual fun rememberReduceTransparency(): Boolean = false
+@Composable internal actual fun rememberReduceTransparency(): Boolean = false

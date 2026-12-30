@@ -21,30 +21,83 @@ class PreviewForwardComponent(
     private val onOutput: (Output) -> Unit = {},
 ) : ForwardComponent {
 
-    private val body: ChatComponent.Body = if (photo) {
-        ChatComponent.Body.File(name = "IMG_2041.jpg", bytes = 800_000, photo = true, transport = null, transfer = null)
-    } else {
-        ChatComponent.Body.Text("Battery at 40%. I stay near the tent.")
-    }
-
-    private val all: List<Target> = listOf(
-        Target(ChatId(11), TargetKind.Person, "Nino", "N", 3, TargetReach.Nearby, available = true, checked = true,
-            peer = PeerName("Nino", "62A4"), avatar = Avatar.Shape(index = 43, color = 22)),
-        Target(ChatId(12), TargetKind.Person, "Mariam Beridze", "M", 0, TargetReach.Nearby, available = true, checked = false,
-            peer = PeerName("Mariam Beridze", "C7E1"), avatar = Avatar.Shape(index = 17, color = 0)),
+    private val body: ChatComponent.Body =
         if (photo) {
-            Target(ChatId(13), TargetKind.Person, "Levan", "L", 2, TargetReach.PhotosOnlyNearby, available = false, checked = false,
-            peer = PeerName("Levan", "0D44"), avatar = Avatar.Letter(color = 11))
+            ChatComponent.Body.File(
+                name = "IMG_2041.jpg",
+                bytes = 800_000,
+                photo = true,
+                transport = null,
+                transfer = null,
+            )
         } else {
-            Target(ChatId(13), TargetKind.Person, "Levan", "L", 2, TargetReach.WaitsInOutbox, available = true, checked = false,
-            peer = PeerName("Levan", "0D44"), avatar = Avatar.Letter(color = 11))
-        },
-        Target(
-            ChatId(14), TargetKind.Group, "Camp B", "CB", 6,
-            if (photo) TargetReach.MembersInRange(4) else TargetReach.Members(8),
-            available = true, checked = false,
-        ),
-    )
+            ChatComponent.Body.Text("Battery at 40%. I stay near the tent.")
+        }
+
+    private val all: List<Target> =
+        listOf(
+            Target(
+                ChatId(11),
+                TargetKind.Person,
+                "Nino",
+                "N",
+                3,
+                TargetReach.Nearby,
+                available = true,
+                checked = true,
+                peer = PeerName("Nino", "62A4"),
+                avatar = Avatar.Shape(index = 43, color = 22),
+            ),
+            Target(
+                ChatId(12),
+                TargetKind.Person,
+                "Mariam Beridze",
+                "M",
+                0,
+                TargetReach.Nearby,
+                available = true,
+                checked = false,
+                peer = PeerName("Mariam Beridze", "C7E1"),
+                avatar = Avatar.Shape(index = 17, color = 0),
+            ),
+            if (photo) {
+                Target(
+                    ChatId(13),
+                    TargetKind.Person,
+                    "Levan",
+                    "L",
+                    2,
+                    TargetReach.PhotosOnlyNearby,
+                    available = false,
+                    checked = false,
+                    peer = PeerName("Levan", "0D44"),
+                    avatar = Avatar.Letter(color = 11),
+                )
+            } else {
+                Target(
+                    ChatId(13),
+                    TargetKind.Person,
+                    "Levan",
+                    "L",
+                    2,
+                    TargetReach.WaitsInOutbox,
+                    available = true,
+                    checked = false,
+                    peer = PeerName("Levan", "0D44"),
+                    avatar = Avatar.Letter(color = 11),
+                )
+            },
+            Target(
+                ChatId(14),
+                TargetKind.Group,
+                "Camp B",
+                "CB",
+                6,
+                if (photo) TargetReach.MembersInRange(4) else TargetReach.Members(8),
+                available = true,
+                checked = false,
+            ),
+        )
 
     private var checked: Set<ChatId> = all.filter { it.checked }.map { it.chat }.toSet()
     private val current = MutableValue(modelOf(""))
@@ -62,7 +115,8 @@ class PreviewForwardComponent(
 
     override fun onSendClicked() {
         if (checked.isEmpty()) return
-        val result = ForwardResult(chats = checked.size, asked = checked.size, stored = checked.size, toSavedOnly = false)
+        val result =
+            ForwardResult(chats = checked.size, asked = checked.size, stored = checked.size, toSavedOnly = false)
         onOutput(Output.Sent(CompletableDeferred(result)))
     }
 
@@ -73,9 +127,9 @@ class PreviewForwardComponent(
         return ForwardComponent.Model(
             body = body,
             query = query,
-            targets = all
-                .filter { q.isEmpty() || it.name.contains(q, ignoreCase = true) }
-                .map { it.copy(checked = it.chat in checked) },
+            targets =
+                all.filter { q.isEmpty() || it.name.contains(q, ignoreCase = true) }
+                    .map { it.copy(checked = it.chat in checked) },
             checked = checked.size,
             canSend = checked.isNotEmpty(),
         )

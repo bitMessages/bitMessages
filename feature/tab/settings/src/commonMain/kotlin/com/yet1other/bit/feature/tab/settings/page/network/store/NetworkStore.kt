@@ -30,7 +30,9 @@ internal interface NetworkStore : Store<NetworkStore.Intent, NetworkStore.State,
 
     sealed interface Msg {
         data class BackgroundLoaded(val on: Boolean) : Msg
+
         data class BluetoothRead(val permission: BluetoothPermission) : Msg
+
         data class AreaLoaded(val area: LiveArea) : Msg
     }
 }

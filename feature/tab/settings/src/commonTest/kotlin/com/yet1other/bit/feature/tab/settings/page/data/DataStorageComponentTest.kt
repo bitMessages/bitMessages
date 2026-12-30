@@ -47,30 +47,43 @@ class DataStorageComponentTest {
     private var full = false
     private val storage = FakeStorage(StoredKind.Photos to StoredAmount(500, 400))
 
-    private val settings = object : SettingsRepository {
-        override val theme = MutableStateFlow(ThemeMode.System)
-        override suspend fun setTheme(mode: ThemeMode) = Unit
-        override val readReceipts = MutableStateFlow(true)
-        override suspend fun setReadReceipts(on: Boolean) = Unit
-        override val typingIndicator = MutableStateFlow(true)
-        override suspend fun setTypingIndicator(on: Boolean) = Unit
-        override val liveHistory = MutableStateFlow(LiveHistory.ClearOnLeave)
-        val written = mutableListOf<LiveHistory>()
-        override suspend fun setLiveHistory(history: LiveHistory) {
-            if (full) throw NotStoredException(IllegalStateException())
-            written += history
-            liveHistory.value = history
+    private val settings =
+        object : SettingsRepository {
+            override val theme = MutableStateFlow(ThemeMode.System)
+
+            override suspend fun setTheme(mode: ThemeMode) = Unit
+
+            override val readReceipts = MutableStateFlow(true)
+
+            override suspend fun setReadReceipts(on: Boolean) = Unit
+
+            override val typingIndicator = MutableStateFlow(true)
+
+            override suspend fun setTypingIndicator(on: Boolean) = Unit
+
+            override val liveHistory = MutableStateFlow(LiveHistory.ClearOnLeave)
+            val written = mutableListOf<LiveHistory>()
+
+            override suspend fun setLiveHistory(history: LiveHistory) {
+                if (full) throw NotStoredException(IllegalStateException())
+                written += history
+                liveHistory.value = history
+            }
+
+            override val meshOn = MutableStateFlow(true)
+
+            override suspend fun setMeshOn(on: Boolean) {
+                meshOn.value = on
+            }
+
+            override val backgroundMesh = MutableStateFlow(true)
+
+            override suspend fun setBackgroundMesh(on: Boolean) {
+                backgroundMesh.value = on
+            }
+
+            override val about = AboutInfo("1.0", 1)
         }
-        override val meshOn = MutableStateFlow(true)
-        override suspend fun setMeshOn(on: Boolean) {
-            meshOn.value = on
-        }
-        override val backgroundMesh = MutableStateFlow(true)
-        override suspend fun setBackgroundMesh(on: Boolean) {
-            backgroundMesh.value = on
-        }
-        override val about = AboutInfo("1.0", 1)
-    }
 
     private val outputs = mutableListOf<DataStorageComponent.Output>()
 
@@ -80,7 +93,9 @@ class DataStorageComponentTest {
         val storagePage = DefaultStorageComponentFactory(StorageStoreFactory(stores, storage, FakeChats()))
         return DefaultDataStorageComponentFactory(DataStorageStoreFactory(stores, settings, storage), storagePage)(
             DefaultComponentContext(lifecycle),
-        ) { outputs += it }
+        ) {
+            outputs += it
+        }
     }
 
     private fun DataStorageComponent.liveDialog() =
@@ -106,7 +121,15 @@ class DataStorageComponentTest {
         storage.passedOn.value = 312
         val page = page()
 
-        val expected = DataStorageComponent.Model(storage.usage, low = false, FileDownloads.Known, MediaKeeping.Week, LiveHistory.OneDay, passedOn = 312)
+        val expected =
+            DataStorageComponent.Model(
+                storage.usage,
+                low = false,
+                FileDownloads.Known,
+                MediaKeeping.Week,
+                LiveHistory.OneDay,
+                passedOn = 312,
+            )
         assertEquals(expected, page.model.value)
         storage.passedOn.value = 313
         assertEquals(313, page.model.value.passedOn)
@@ -114,7 +137,8 @@ class DataStorageComponentTest {
 
     @Test
     fun lowSaysSoFrom200MegabytesDownAndNotWhenThePhoneDoesNotKnow() {
-        for ((free, low) in listOf(FileLimits.MIN_FREE_BYTES - 1 to true, FileLimits.MIN_FREE_BYTES to false, null to false)) {
+        for ((free, low) in
+            listOf(FileLimits.MIN_FREE_BYTES - 1 to true, FileLimits.MIN_FREE_BYTES to false, null to false)) {
             storage.usage = storage.usage.copy(free = free)
             assertEquals(low, page().model.value.low, "$free")
         }

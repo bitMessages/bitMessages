@@ -10,8 +10,9 @@ import com.yet1other.bit.feature.block.BlockPeerComponent
 import com.yet1other.bit.feature.verify.ConfirmCodeComponent
 
 /**
- * The My code half of the QR page: the QR code of now with your avatar, and the name (ADR-013). While it is open and the app is in
- * front somebody can scan the code: then [dialogSlot] asks for the check code, and the answer takes the place of the code.
+ * The My code half of the QR page: the QR code of now with your avatar, and the name (ADR-013). While it is open and
+ * the app is in front somebody can scan the code: then [dialogSlot] asks for the check code, and the answer takes the
+ * place of the code.
  */
 interface MyQrCodeComponent {
     val model: Value<Model>
@@ -52,7 +53,8 @@ interface MyQrCodeComponent {
         /** The phone could not store the block. */
         val blockNotSaved: Boolean = false,
     ) {
-        val canBlock: Boolean get() = kind == Kind.Different || kind == Kind.DifferentMarkStays
+        val canBlock: Boolean
+            get() = kind == Kind.Different || kind == Kind.DifferentMarkStays
 
         enum class Kind {
             /** You verified each other. */

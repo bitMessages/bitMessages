@@ -12,19 +12,20 @@ import com.yet1other.bit.database.message.MessageStatus
 import com.yet1other.bit.database.message.NewIncoming
 import com.yet1other.bit.database.message.NewOutgoing
 import com.yet1other.bit.database.message.PeerReactions
+import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
 
 /** C2 pin, archive and mute on the chat row, and the messages that bring an archived chat back. */
 class ChatFlagsTest {
 
-    private val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY, foreignKeysOn()).also {
-        AppDatabase.Schema.synchronous().create(it)
-    }
+    private val driver =
+        JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY, foreignKeysOn()).also {
+            AppDatabase.Schema.synchronous().create(it)
+        }
     private val database = AppDatabase(driver)
     private val peer = ByteArray(8) { 7 }
     private val other = ByteArray(8) { 8 }
@@ -37,23 +38,44 @@ class ChatFlagsTest {
     private fun id(n: Int) = ByteArray(16) { n.toByte() }
 
     private fun incoming(chat: Long, n: Int) =
-        NewIncoming(id(n), chat, peer, senderSeq = n.toLong(), sentAtMs = 10L + n, receivedAtMs = 10L + n, body = "in $n", hops = 0)
+        NewIncoming(
+            id(n),
+            chat,
+            peer,
+            senderSeq = n.toLong(),
+            sentAtMs = 10L + n,
+            receivedAtMs = 10L + n,
+            body = "in $n",
+            hops = 0,
+        )
 
     /** The caller's rule (§6.3) as Inbox gives it; InboxTest tests the rule itself. */
     private suspend fun DefaultMessageDao.insertIncoming(message: NewIncoming) =
-        insertIncoming(message) { previous -> maxOf(minOf(message.sentAtMs, message.receivedAtMs), previous ?: Long.MIN_VALUE) }
+        insertIncoming(message) { previous ->
+            maxOf(minOf(message.sentAtMs, message.receivedAtMs), previous ?: Long.MIN_VALUE)
+        }
 
     /** (pinned, archived, muted) of one chat. */
     private suspend fun DefaultChatDao.flags(chat: Long): Triple<Boolean, Boolean, Boolean> =
-        chatSummaries().first().single { it.chat_id == chat }.let { Triple(it.pinned == 1L, it.archived == 1L, it.muted == 1L) }
+        chatSummaries()
+            .first()
+            .single { it.chat_id == chat }
+            .let { Triple(it.pinned == 1L, it.archived == 1L, it.muted == 1L) }
 
     /** "pinned,archived,muted" of any chat row, Saved and Live included. */
-    private fun rawFlags(kind: String): String = driver.executeQuery(
-        null,
-        "SELECT pinned || ',' || archived || ',' || muted FROM chat WHERE kind = '$kind'",
-        { cursor -> cursor.next(); QueryResult.Value(cursor.getString(0)) },
-        0,
-    ).value.orEmpty()
+    private fun rawFlags(kind: String): String =
+        driver
+            .executeQuery(
+                null,
+                "SELECT pinned || ',' || archived || ',' || muted FROM chat WHERE kind = '$kind'",
+                { cursor ->
+                    cursor.next()
+                    QueryResult.Value(cursor.getString(0))
+                },
+                0,
+            )
+            .value
+            .orEmpty()
 
     @Test
     fun aNewChatHasNoFlagsAndEachOneTurnsOnAndOff() = runTest {
@@ -144,7 +166,9 @@ class ChatFlagsTest {
         chats.setArchived(listOf(chat), on = true)
 
         messages.insertIncoming(incoming(chat, 1)) // the same message again
-        messages.applyPeerReactions(PeerReactions(id(30), id(2), peer, version = 1, emoji = listOf("👍"), receivedAtMs = 30))
+        messages.applyPeerReactions(
+            PeerReactions(id(30), id(2), peer, version = 1, emoji = listOf("👍"), receivedAtMs = 30),
+        )
         messages.markDelivered(id(2), atMs = 31)
         messages.applyPeerRead(peer, id(2), 32)
 

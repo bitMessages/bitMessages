@@ -91,12 +91,12 @@ import org.jetbrains.compose.resources.stringResource
  * C13 fast transfer pairing (Pairing, Pairing-states): a modal bottom sheet over the screen that asked for it. Each
  * step has a 56 dp badge (wifi_tethering on primary container; the loading indicator while waiting; error on error
  * container), the title (headline-small, a heading), the body (body-large), the PIN box or the PIN field, and the
- * buttons docked at the bottom (Cancel, then the step's filled button). The steps cross-fade and the sheet resizes
- * on the theme's spatial spring; under reduce motion they fade in 100 ms and the sheet snaps.
+ * buttons docked at the bottom (Cancel, then the step's filled button). The steps cross-fade and the sheet resizes on
+ * the theme's spatial spring; under reduce motion they fade in 100 ms and the sheet snaps.
  *
- * On iPhone the iOS system sheet shows or asks for the PIN ([Step.SystemSheet]); the app cannot restyle it, so
- * under it this sheet shows the waiting content. Drag down, back and Cancel call [PairingComponent.onCancelClicked];
- * after success a drag down counts as Done. At the largest text sizes the content scrolls and the buttons stay.
+ * On iPhone the iOS system sheet shows or asks for the PIN ([Step.SystemSheet]); the app cannot restyle it, so under it
+ * this sheet shows the waiting content. Drag down, back and Cancel call [PairingComponent.onCancelClicked]; after
+ * success a drag down counts as Done. At the largest text sizes the content scrolls and the buttons stay.
  */
 @Composable
 fun PairingContent(component: PairingComponent, modifier: Modifier = Modifier) {
@@ -126,22 +126,20 @@ private fun PairingBody(model: PairingComponent.Model, component: PairingCompone
             contentKey = { it::class },
         ) { step ->
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 24.dp),
+                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 StepBadge(step)
                 StepText(model.peerName, step)
                 when (step) {
                     is Step.ShowPin -> PinBox(step.pin)
-                    is Step.EnterPin -> PinField(
-                        peerName = model.peerName,
-                        step = step,
-                        onPinChanged = component::onPinChanged,
-                        onPairClicked = component::onPairClicked,
-                    )
+                    is Step.EnterPin ->
+                        PinField(
+                            peerName = model.peerName,
+                            step = step,
+                            onPinChanged = component::onPinChanged,
+                            onPairClicked = component::onPairClicked,
+                        )
                     else -> Unit
                 }
             }
@@ -161,16 +159,16 @@ private fun StepBadge(step: Step) {
     val loading = step.isWaiting
     val failed = step == Step.Failure
     Box(
-        modifier = Modifier
-            .size(56.dp)
-            .clip(CircleShape)
-            .background(
-                when {
-                    loading -> colors.surfaceContainerHigh
-                    failed -> colors.errorContainer
-                    else -> colors.primaryContainer
-                },
-            ),
+        modifier =
+            Modifier.size(56.dp)
+                .clip(CircleShape)
+                .background(
+                    when {
+                        loading -> colors.surfaceContainerHigh
+                        failed -> colors.errorContainer
+                        else -> colors.primaryContainer
+                    },
+                ),
         contentAlignment = Alignment.Center,
     ) {
         if (loading) {
@@ -195,31 +193,40 @@ private fun StepBadge(step: Step) {
  */
 @Composable
 private fun StepText(peerName: String, step: Step) {
-    val (title, body) = when (step) {
-        Step.Ask -> stringResource(Res.string.pairing_ask_title) to
-            stringResource(Res.string.pairing_ask_body, peerName)
-        is Step.ShowPin -> stringResource(Res.string.pairing_show_title, peerName) to
-            stringResource(Res.string.pairing_show_body)
-        is Step.EnterPin -> stringResource(Res.string.pairing_enter_title, peerName) to
-            stringResource(Res.string.pairing_enter_body, peerName)
-        Step.SystemSheet, Step.Waiting -> stringResource(Res.string.pairing_waiting_title, peerName) to
-            stringResource(Res.string.pairing_waiting_body)
-        Step.Success -> stringResource(Res.string.pairing_success_title) to
-            stringResource(Res.string.pairing_success_body, peerName)
-        Step.Failure -> stringResource(Res.string.pairing_failure_title) to
-            stringResource(Res.string.pairing_failure_body)
-    }
-    val announce = when (step) {
-        Step.SystemSheet, Step.Waiting, Step.Success -> LiveRegionMode.Polite
-        Step.Failure -> LiveRegionMode.Assertive
-        else -> null
-    }
+    val (title, body) =
+        when (step) {
+            Step.Ask ->
+                stringResource(Res.string.pairing_ask_title) to stringResource(Res.string.pairing_ask_body, peerName)
+            is Step.ShowPin ->
+                stringResource(Res.string.pairing_show_title, peerName) to stringResource(Res.string.pairing_show_body)
+            is Step.EnterPin ->
+                stringResource(Res.string.pairing_enter_title, peerName) to
+                    stringResource(Res.string.pairing_enter_body, peerName)
+            Step.SystemSheet,
+            Step.Waiting ->
+                stringResource(Res.string.pairing_waiting_title, peerName) to
+                    stringResource(Res.string.pairing_waiting_body)
+            Step.Success ->
+                stringResource(Res.string.pairing_success_title) to
+                    stringResource(Res.string.pairing_success_body, peerName)
+            Step.Failure ->
+                stringResource(Res.string.pairing_failure_title) to stringResource(Res.string.pairing_failure_body)
+        }
+    val announce =
+        when (step) {
+            Step.SystemSheet,
+            Step.Waiting,
+            Step.Success -> LiveRegionMode.Polite
+            Step.Failure -> LiveRegionMode.Assertive
+            else -> null
+        }
     Column(
-        modifier = if (announce == null) {
-            Modifier
-        } else {
-            Modifier.semantics(mergeDescendants = true) { liveRegion = announce }
-        },
+        modifier =
+            if (announce == null) {
+                Modifier
+            } else {
+                Modifier.semantics(mergeDescendants = true) { liveRegion = announce }
+            },
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text(
@@ -236,9 +243,9 @@ private fun StepText(peerName: String, step: Step) {
 }
 
 /**
- * The PIN for the other phone, display-small mono in a surface-container-highest box: "482 913" (3 + 3). The space
- * is the only break, so at large text it wraps between the two groups and never truncates. Read digit by digit:
- * "PIN: 4 8 2, 9 1 3".
+ * The PIN for the other phone, display-small mono in a surface-container-highest box: "482 913" (3 + 3). The space is
+ * the only break, so at large text it wraps between the two groups and never truncates. Read digit by digit: "PIN: 4 8
+ * 2, 9 1 3".
  */
 @Composable
 private fun PinBox(pin: String) {
@@ -250,22 +257,22 @@ private fun PinBox(pin: String) {
             text = groups.joinToString(" "),
             style = MaterialTheme.typography.displaySmall.copy(fontFamily = FontFamily.Monospace),
             textAlign = TextAlign.Center,
-            modifier = Modifier
-                .clip(MaterialTheme.shapes.large)
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                .clearAndSetSemantics {
-                    contentDescription = description
-                    liveRegion = LiveRegionMode.Polite
-                }
-                .padding(horizontal = 24.dp, vertical = 16.dp),
+            modifier =
+                Modifier.clip(MaterialTheme.shapes.large)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                    .clearAndSetSemantics {
+                        contentDescription = description
+                        liveRegion = LiveRegionMode.Polite
+                    }
+                    .padding(horizontal = 24.dp, vertical = 16.dp),
         )
     }
 }
 
 /**
- * The numeric PIN field ("6-digit PIN", headline-small mono) with "Shown on Sam’s phone · 4 of 6 digits" under it.
- * It takes focus when the step opens, so the number keyboard comes up (A11y-focus). Done on the keyboard pairs once
- * all 6 digits are in.
+ * The numeric PIN field ("6-digit PIN", headline-small mono) with "Shown on Sam’s phone · 4 of 6 digits" under it. It
+ * takes focus when the step opens, so the number keyboard comes up (A11y-focus). Done on the keyboard pairs once all 6
+ * digits are in.
  */
 @Composable
 private fun PinField(
@@ -283,7 +290,8 @@ private fun PinField(
         value = step.pin,
         onValueChange = onPinChanged,
         modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
-        textStyle = MaterialTheme.typography.headlineSmall.copy(fontFamily = FontFamily.Monospace, letterSpacing = 4.sp),
+        textStyle =
+            MaterialTheme.typography.headlineSmall.copy(fontFamily = FontFamily.Monospace, letterSpacing = 4.sp),
         label = { Text(stringResource(Res.string.pairing_pin_label)) },
         supportingText = {
             Text(text = help, modifier = Modifier.semantics { contentDescription = helpDescription })
@@ -295,8 +303,8 @@ private fun PinField(
 }
 
 /**
- * The docked buttons, at the end: Cancel (text) on every step but Success, then Pair, Done or Try again (filled).
- * They wrap onto two lines rather than clip at large text.
+ * The docked buttons, at the end: Cancel (text) on every step but Success, then Pair, Done or Try again (filled). They
+ * wrap onto two lines rather than clip at large text.
  */
 @Composable
 private fun StepButtons(step: Step, component: PairingComponent, modifier: Modifier = Modifier) {
@@ -319,20 +327,23 @@ private fun StepButtons(step: Step, component: PairingComponent, modifier: Modif
                     onClick = component::onPairClicked,
                     enabled = step.canPair,
                     // "Pair, unavailable until 6 digits" while it is off.
-                    modifier = if (step.canPair) {
-                        Modifier
-                    } else {
-                        Modifier.clearAndSetSemantics {
-                            contentDescription = unavailable
-                            role = Role.Button
-                            disabled()
-                        }
-                    },
+                    modifier =
+                        if (step.canPair) {
+                            Modifier
+                        } else {
+                            Modifier.clearAndSetSemantics {
+                                contentDescription = unavailable
+                                role = Role.Button
+                                disabled()
+                            }
+                        },
                 )
             }
             Step.Success -> FilledButton(stringResource(Res.string.pairing_done), component::onDoneClicked)
             Step.Failure -> FilledButton(stringResource(Res.string.pairing_try_again), component::onTryAgainClicked)
-            Step.SystemSheet, Step.Waiting, is Step.ShowPin -> Unit
+            Step.SystemSheet,
+            Step.Waiting,
+            is Step.ShowPin -> Unit
         }
     }
 }
@@ -367,54 +378,28 @@ private fun PairingPreview(state: State, method: Method = Method.SystemSheet, da
     }
 }
 
-@Preview
-@Composable
-private fun PairingAskPreview() = PairingPreview(State.Ask)
+@Preview @Composable private fun PairingAskPreview() = PairingPreview(State.Ask)
 
-@Preview
-@Composable
-private fun PairingAskDarkPreview() = PairingPreview(State.Ask, dark = true)
+@Preview @Composable private fun PairingAskDarkPreview() = PairingPreview(State.Ask, dark = true)
 
-@Preview
-@Composable
-private fun PairingShowPinPreview() = PairingPreview(State.Pin, Method.ShowPin)
+@Preview @Composable private fun PairingShowPinPreview() = PairingPreview(State.Pin, Method.ShowPin)
 
-@Preview
-@Composable
-private fun PairingShowPinDarkPreview() = PairingPreview(State.Pin, Method.ShowPin, dark = true)
+@Preview @Composable private fun PairingShowPinDarkPreview() = PairingPreview(State.Pin, Method.ShowPin, dark = true)
 
-@Preview
-@Composable
-private fun PairingEnterPinPreview() = PairingPreview(State.Pin, Method.EnterPin)
+@Preview @Composable private fun PairingEnterPinPreview() = PairingPreview(State.Pin, Method.EnterPin)
 
-@Preview
-@Composable
-private fun PairingEnterPinDarkPreview() = PairingPreview(State.Pin, Method.EnterPin, dark = true)
+@Preview @Composable private fun PairingEnterPinDarkPreview() = PairingPreview(State.Pin, Method.EnterPin, dark = true)
 
-@Preview
-@Composable
-private fun PairingSystemSheetPreview() = PairingPreview(State.Pin, Method.SystemSheet)
+@Preview @Composable private fun PairingSystemSheetPreview() = PairingPreview(State.Pin, Method.SystemSheet)
 
-@Preview
-@Composable
-private fun PairingWaitingPreview() = PairingPreview(State.Waiting)
+@Preview @Composable private fun PairingWaitingPreview() = PairingPreview(State.Waiting)
 
-@Preview
-@Composable
-private fun PairingWaitingDarkPreview() = PairingPreview(State.Waiting, dark = true)
+@Preview @Composable private fun PairingWaitingDarkPreview() = PairingPreview(State.Waiting, dark = true)
 
-@Preview
-@Composable
-private fun PairingSuccessPreview() = PairingPreview(State.Success)
+@Preview @Composable private fun PairingSuccessPreview() = PairingPreview(State.Success)
 
-@Preview
-@Composable
-private fun PairingSuccessDarkPreview() = PairingPreview(State.Success, dark = true)
+@Preview @Composable private fun PairingSuccessDarkPreview() = PairingPreview(State.Success, dark = true)
 
-@Preview
-@Composable
-private fun PairingFailurePreview() = PairingPreview(State.Failure)
+@Preview @Composable private fun PairingFailurePreview() = PairingPreview(State.Failure)
 
-@Preview
-@Composable
-private fun PairingFailureDarkPreview() = PairingPreview(State.Failure, dark = true)
+@Preview @Composable private fun PairingFailureDarkPreview() = PairingPreview(State.Failure, dark = true)

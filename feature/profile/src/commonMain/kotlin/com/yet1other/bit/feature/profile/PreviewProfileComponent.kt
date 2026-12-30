@@ -28,8 +28,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 
 /**
- * For Compose previews and UI tests. [overlay] opens the menu or the block dialog, and [verify] opens the verification page at that step.
- * Mute, Block and Unblock, and Remove verification work in place; Verify opens the page.
+ * For Compose previews and UI tests. [overlay] opens the menu or the block dialog, and [verify] opens the verification
+ * page at that step. Mute, Block and Unblock, and Remove verification work in place; Verify opens the page.
  */
 class PreviewProfileComponent(
     state: State = State.NotVerified,
@@ -41,7 +41,14 @@ class PreviewProfileComponent(
     override val backHandler: BackDispatcher = BackDispatcher()
 
     /** [Unread]: before the chat is read. */
-    enum class State { NotVerified, Verified, OutOfRange, Muted, Blocked, Unread }
+    enum class State {
+        NotVerified,
+        Verified,
+        OutOfRange,
+        Muted,
+        Blocked,
+        Unread,
+    }
 
     enum class Overlay {
         /** Opens only while verified. */
@@ -83,7 +90,8 @@ class PreviewProfileComponent(
     override fun onTileClicked(tile: Tile) {
         when (tile) {
             Tile.Message -> onOutput(Output.OpenChat(CHAT))
-            Tile.Mute, Tile.Unmute -> {
+            Tile.Mute,
+            Tile.Unmute -> {
                 muted = tile == Tile.Mute
                 render()
             }
@@ -116,13 +124,14 @@ class PreviewProfileComponent(
     }
 
     private fun openBlock() {
-        val dialog = PreviewBlockPeerComponent(PeerName("Sam", CODE)) { output ->
-            dialogs.value = ChildSlot()
-            if (output == BlockPeerComponent.Output.Blocked) {
-                blocked = true
-                render()
+        val dialog =
+            PreviewBlockPeerComponent(PeerName("Sam", CODE)) { output ->
+                dialogs.value = ChildSlot()
+                if (output == BlockPeerComponent.Output.Blocked) {
+                    blocked = true
+                    render()
+                }
             }
-        }
         dialogs.value = previewSlot(Dialog.Block(dialog))
     }
 
@@ -138,14 +147,15 @@ class PreviewProfileComponent(
     }
 
     private fun openVerify(step: VerifyComponent.Step) {
-        val page = PreviewVerifyComponent(step) { output ->
-            pages.value = ChildSlot()
-            when (output) {
-                VerifyComponent.Output.Closed -> Unit
-                VerifyComponent.Output.OpenChat -> onOutput(Output.OpenChat(CHAT))
-                is VerifyComponent.Output.Block -> openBlock()
+        val page =
+            PreviewVerifyComponent(step) { output ->
+                pages.value = ChildSlot()
+                when (output) {
+                    VerifyComponent.Output.Closed -> Unit
+                    VerifyComponent.Output.OpenChat -> onOutput(Output.OpenChat(CHAT))
+                    is VerifyComponent.Output.Block -> openBlock()
+                }
             }
-        }
         pages.value = previewSlot(Page.Verify(page))
     }
 
@@ -154,19 +164,27 @@ class PreviewProfileComponent(
     }
 
     private fun modelOf(): ProfileComponent.Model {
-        val verification = when {
-            blocked || !read -> null
-            verified -> Verification.Verified
-            else -> Verification.NotVerified
-        }
+        val verification =
+            when {
+                blocked || !read -> null
+                verified -> Verification.Verified
+                else -> Verification.NotVerified
+            }
         return ProfileComponent.Model(
             read = read,
-            peer = ProfileComponent.Peer(PeerName("Sam K.".takeIf { read }, CODE), initial = "S", colorIndex = 5, avatar = Avatar.Emoji(index = 5, color = 13)),
-            reach = when {
-                blocked -> Reach.Blocked
-                near -> Reach.Nearby
-                else -> Reach.OutOfRange(SeenTime.Today("13:05").takeIf { read })
-            },
+            peer =
+                ProfileComponent.Peer(
+                    PeerName("Sam K.".takeIf { read }, CODE),
+                    initial = "S",
+                    colorIndex = 5,
+                    avatar = Avatar.Emoji(index = 5, color = 13),
+                ),
+            reach =
+                when {
+                    blocked -> Reach.Blocked
+                    near -> Reach.Nearby
+                    else -> Reach.OutOfRange(SeenTime.Today("13:05").takeIf { read })
+                },
             tiles = if (read) listOf(Tile.Message, if (muted) Tile.Unmute else Tile.Mute, Tile.Search) else emptyList(),
             verification = verification,
             block = if (blocked) BlockRow.Unblock else BlockRow.Block.takeIf { read },

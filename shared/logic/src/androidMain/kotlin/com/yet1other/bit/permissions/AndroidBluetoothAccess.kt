@@ -19,12 +19,13 @@ import kotlinx.coroutines.MainScope
 fun androidBluetoothAccess(application: Application): BluetoothAccess {
     val store = SharedPreferencesGrantStore(application).also { carryOverAsked(application, it) }
     ServiceFactory.init(application)
-    val access = GrantBluetoothAccess(
-        grants = GrantFactory.create(application, store),
-        services = ServiceFactory.createServiceManager(),
-        needsLocationServices = Build.VERSION.SDK_INT < Build.VERSION_CODES.S,
-        scope = MainScope(),
-    )
+    val access =
+        GrantBluetoothAccess(
+            grants = GrantFactory.create(application, store),
+            services = ServiceFactory.createServiceManager(),
+            needsLocationServices = Build.VERSION.SDK_INT < Build.VERSION_CODES.S,
+            scope = MainScope(),
+        )
     application.registerActivityLifecycleCallbacks(OnResumed(access::refresh))
     return access
 }

@@ -32,39 +32,45 @@ private fun OutboxItem.toCard(recipient: Peer?, now: Instant): OutboxComponent.I
         recipient = Recipient.Person(name),
         initials = name.initial,
         colorIndex = peer.colorIndex,
-        preview = when (val content = content) {
-            is OutboxContent.Text -> Preview.Text(content.text)
-            is OutboxContent.Voice -> Preview.Voice(voiceLength(content.duration))
-            is OutboxContent.Photo -> Preview.Photo(content.caption)
-            is OutboxContent.File -> Preview.File(content.name, content.caption)
-        },
+        preview =
+            when (val content = content) {
+                is OutboxContent.Text -> Preview.Text(content.text)
+                is OutboxContent.Voice -> Preview.Voice(voiceLength(content.duration))
+                is OutboxContent.Photo -> Preview.Photo(content.caption)
+                is OutboxContent.File -> Preview.File(content.name, content.caption)
+            },
         reason = reason(),
         progress = null,
-        timeLeft = when {
-            !failed -> TimeLeft.FailsIn(hoursUntil(expiresAt, now))
-            canSendAgain(sentAt, now) -> null
-            else -> TimeLeft.TooOldToSendAgain
-        },
+        timeLeft =
+            when {
+                !failed -> TimeLeft.FailsIn(hoursUntil(expiresAt, now))
+                canSendAgain(sentAt, now) -> null
+                else -> TimeLeft.TooOldToSendAgain
+            },
         failed = failed,
         avatar = recipient?.avatar,
     )
 }
 
 /**
- * On its way: Sending. On the next phone: waiting for the recipient's. Queued with no path (the peer is not nearby,
- * so no Established session over a Ready link): out of range. Queued while nearby: in range, not sent yet.
+ * On its way: Sending. On the next phone: waiting for the recipient's. Queued with no path (the peer is not nearby, so
+ * no Established session over a Ready link): out of range. Queued while nearby: in range, not sent yet.
  */
-private fun OutboxItem.reason(): Reason = when {
-    status == DeliveryStatus.Failed -> Reason.NotDelivered
-    status == DeliveryStatus.Sending -> Reason.Sending
-    status == DeliveryStatus.Sent -> Reason.WaitingForRecipient
-    !nearby -> Reason.PeerOutOfRange(since = null)
-    else -> Reason.InRangeNotSent
-}
+private fun OutboxItem.reason(): Reason =
+    when {
+        status == DeliveryStatus.Failed -> Reason.NotDelivered
+        status == DeliveryStatus.Sending -> Reason.Sending
+        status == DeliveryStatus.Sent -> Reason.WaitingForRecipient
+        !nearby -> Reason.PeerOutOfRange(since = null)
+        else -> Reason.InRangeNotSent
+    }
 
 /** Started hours count whole, so it reads 72 at first and never 0; a clock that was set back cannot make it more. */
 private fun hoursUntil(end: Instant, now: Instant): Int =
-    ((end - now).inWholeMilliseconds.coerceAtLeast(1) + HourMs - 1).div(HourMs).coerceAtMost(OutboxTimeLimit.inWholeHours).toInt()
+    ((end - now).inWholeMilliseconds.coerceAtLeast(1) + HourMs - 1)
+        .div(HourMs)
+        .coerceAtMost(OutboxTimeLimit.inWholeHours)
+        .toInt()
 
 private const val HourMs = 3_600_000L
 

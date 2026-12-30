@@ -7,35 +7,38 @@ import android.media.MediaFormat
 import com.yet1other.bit.audio.wav.Resample
 import com.yet1other.bit.domain.audio.SpeechCodec
 import com.yet1other.bit.domain.audio.SpeechFormat
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * MediaCodec `audio/opus` (ADR-047 §2; a phone with a microphone must have it from Android 10). The encoder takes one
  * frame per input buffer and gives one frame per output buffer; its first output is the stream header, which is not
- * sent. The decoder needs that header, so it gets one of ours, built from the fixed settings; it gives 48 kHz, which
- * is brought back to 16 kHz.
+ * sent. The decoder needs that header, so it gets one of ours, built from the fixed settings; it gives 48 kHz, which is
+ * brought back to 16 kHz.
  */
 internal class AndroidSpeechCodec : SpeechCodec {
 
-    override suspend fun encode(pcm: ShortArray): List<ByteArray>? = withContext(Dispatchers.IO) {
-        runCatching { encodeAll(pcm) }.getOrNull()
-    }
+    override suspend fun encode(pcm: ShortArray): List<ByteArray>? =
+        withContext(Dispatchers.IO) {
+            runCatching { encodeAll(pcm) }.getOrNull()
+        }
 
-    override suspend fun decode(frames: List<ByteArray>): ShortArray? = withContext(Dispatchers.IO) {
-        runCatching { decodeAll(frames) }.getOrNull()
-    }
+    override suspend fun decode(frames: List<ByteArray>): ShortArray? =
+        withContext(Dispatchers.IO) {
+            runCatching { decodeAll(frames) }.getOrNull()
+        }
 
     private fun encodeAll(pcm: ShortArray): List<ByteArray>? {
         if (pcm.isEmpty()) return null
-        val format = MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_OPUS, SpeechFormat.SAMPLE_RATE, 1).apply {
-            setInteger(MediaFormat.KEY_BIT_RATE, SpeechFormat.BIT_RATE)
-            setInteger(MediaFormat.KEY_BITRATE_MODE, MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CBR)
-            setInteger(MediaFormat.KEY_PCM_ENCODING, AudioFormat.ENCODING_PCM_16BIT)
-            setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, FRAME_BYTES)
-        }
+        val format =
+            MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_OPUS, SpeechFormat.SAMPLE_RATE, 1).apply {
+                setInteger(MediaFormat.KEY_BIT_RATE, SpeechFormat.BIT_RATE)
+                setInteger(MediaFormat.KEY_BITRATE_MODE, MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CBR)
+                setInteger(MediaFormat.KEY_PCM_ENCODING, AudioFormat.ENCODING_PCM_16BIT)
+                setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, FRAME_BYTES)
+            }
         val count = (pcm.size + SpeechFormat.FRAME_SAMPLES - 1) / SpeechFormat.FRAME_SAMPLES
         val frames = ArrayList<ByteArray>(count)
         val codec = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_AUDIO_OPUS)
@@ -48,12 +51,18 @@ internal class AndroidSpeechCodec : SpeechCodec {
                 fill = { buffer, index ->
                     val shorts = buffer.order(ByteOrder.LITTLE_ENDIAN).asShortBuffer()
                     val from = index * SpeechFormat.FRAME_SAMPLES
-                    for (i in 0 until SpeechFormat.FRAME_SAMPLES) shorts.put(if (from + i < pcm.size) pcm[from + i] else 0)
+                    for (i in 0 until SpeechFormat.FRAME_SAMPLES) shorts.put(
+                        if (from + i < pcm.size) pcm[from + i] else 0,
+                    )
                     FRAME_BYTES
                 },
                 take = { buffer, info ->
                     if (info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0 && info.size > 0) {
-                        frames += ByteArray(info.size).also { buffer.position(info.offset); buffer.get(it) }
+                        frames +=
+                            ByteArray(info.size).also {
+                                buffer.position(info.offset)
+                                buffer.get(it)
+                            }
                     }
                 },
             ) ?: return null
@@ -65,12 +74,13 @@ internal class AndroidSpeechCodec : SpeechCodec {
 
     private fun decodeAll(frames: List<ByteArray>): ShortArray? {
         if (frames.isEmpty()) return null
-        val format = MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_OPUS, DECODER_RATE, 1).apply {
-            setByteBuffer("csd-0", ByteBuffer.wrap(opusHead()))
-            setByteBuffer("csd-1", nanos(PRE_SKIP * 1_000_000_000L / DECODER_RATE))
-            setByteBuffer("csd-2", nanos(SEEK_PRE_ROLL_NS))
-            setInteger(MediaFormat.KEY_PCM_ENCODING, AudioFormat.ENCODING_PCM_16BIT)
-        }
+        val format =
+            MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_OPUS, DECODER_RATE, 1).apply {
+                setByteBuffer("csd-0", ByteBuffer.wrap(opusHead()))
+                setByteBuffer("csd-1", nanos(PRE_SKIP * 1_000_000_000L / DECODER_RATE))
+                setByteBuffer("csd-2", nanos(SEEK_PRE_ROLL_NS))
+                setInteger(MediaFormat.KEY_PCM_ENCODING, AudioFormat.ENCODING_PCM_16BIT)
+            }
         var rate = DECODER_RATE
         val out = ShortArrayBuilder(frames.size * SpeechFormat.FRAME_SAMPLES * 3)
         val codec = MediaCodec.createDecoderByType(MediaFormat.MIMETYPE_AUDIO_OPUS)
@@ -80,7 +90,10 @@ internal class AndroidSpeechCodec : SpeechCodec {
             pump(
                 codec,
                 inputs = frames.size,
-                fill = { buffer, index -> buffer.put(frames[index]); frames[index].size },
+                fill = { buffer, index ->
+                    buffer.put(frames[index])
+                    frames[index].size
+                },
                 take = { buffer, info ->
                     buffer.position(info.offset)
                     buffer.limit(info.offset + info.size)
@@ -95,8 +108,8 @@ internal class AndroidSpeechCodec : SpeechCodec {
     }
 
     /**
-     * Feeds [inputs] buffers, one frame each, then the end of stream, and drains until the codec ends it. Each pass hands
-     * the codec every input buffer it has free and takes every output that is ready, without waiting; it waits
+     * Feeds [inputs] buffers, one frame each, then the end of stream, and drains until the codec ends it. Each pass
+     * hands the codec every input buffer it has free and takes every output that is ready, without waiting; it waits
      * ([TIMEOUT_US]) only when a pass moved nothing, so a note's frames are not fed one per wait. Null when the codec
      * stops answering for [MAX_IDLE] such waits in a row.
      */
@@ -147,15 +160,19 @@ internal class AndroidSpeechCodec : SpeechCodec {
     }
 
     /** The Ogg Opus identification header (RFC 7845 §5.1) for mono at 16 kHz, mapping family 0. */
-    private fun opusHead(): ByteArray = ByteBuffer.allocate(19).order(ByteOrder.LITTLE_ENDIAN).apply {
-        put("OpusHead".encodeToByteArray())
-        put(1)
-        put(1)
-        putShort(PRE_SKIP.toShort())
-        putInt(SpeechFormat.SAMPLE_RATE)
-        putShort(0)
-        put(0)
-    }.array()
+    private fun opusHead(): ByteArray =
+        ByteBuffer.allocate(19)
+            .order(ByteOrder.LITTLE_ENDIAN)
+            .apply {
+                put("OpusHead".encodeToByteArray())
+                put(1)
+                put(1)
+                putShort(PRE_SKIP.toShort())
+                putInt(SpeechFormat.SAMPLE_RATE)
+                putShort(0)
+                put(0)
+            }
+            .array()
 
     private fun nanos(value: Long): ByteBuffer =
         ByteBuffer.allocate(8).order(ByteOrder.nativeOrder()).putLong(value).apply { flip() }

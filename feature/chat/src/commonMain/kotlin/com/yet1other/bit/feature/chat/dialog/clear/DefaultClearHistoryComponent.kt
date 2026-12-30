@@ -18,6 +18,9 @@ internal class DefaultClearHistoryComponent(
 
 @Inject
 internal class DefaultClearHistoryComponentFactory : ClearHistoryComponent.Factory {
-    override fun invoke(componentContext: ComponentContext, peer: PeerName, onOutput: (Output) -> Unit): ClearHistoryComponent =
-        DefaultClearHistoryComponent(componentContext, peer, onOutput)
+    override fun invoke(
+        componentContext: ComponentContext,
+        peer: PeerName,
+        onOutput: (Output) -> Unit,
+    ): ClearHistoryComponent = DefaultClearHistoryComponent(componentContext, peer, onOutput)
 }

@@ -11,7 +11,11 @@ interface PowerProfiles {
 }
 
 /** Where the app is, as far as the radio cares. */
-enum class AppRadioState { Foreground, BackgroundScreenOn, BackgroundScreenOff }
+enum class AppRadioState {
+    Foreground,
+    BackgroundScreenOn,
+    BackgroundScreenOff,
+}
 
 /**
  * The app tells the radio where it is; [PowerProfiles.current] follows (ADR-041). Any thread, as often as the state
@@ -30,12 +34,14 @@ class DefaultPowerProfiles : PowerProfiles, RadioConditions {
     override val current: StateFlow<PowerProfile> = profile.asStateFlow()
 
     override fun update(state: AppRadioState) {
-        profile.value = when (state) {
-            AppRadioState.Foreground -> PowerProfile.ALWAYS_ON
-            // The same for both, so the screen alone never restarts the scan: Android itself slows this scan down
-            // when the screen goes off.
-            AppRadioState.BackgroundScreenOn, AppRadioState.BackgroundScreenOff -> PowerProfile.BACKGROUND
-        }
+        profile.value =
+            when (state) {
+                AppRadioState.Foreground -> PowerProfile.ALWAYS_ON
+                // The same for both, so the screen alone never restarts the scan: Android itself slows this scan down
+                // when the screen goes off.
+                AppRadioState.BackgroundScreenOn,
+                AppRadioState.BackgroundScreenOff -> PowerProfile.BACKGROUND
+            }
     }
 }
 
@@ -45,8 +51,8 @@ class DefaultPowerProfiles : PowerProfiles, RadioConditions {
  * [scanPower] and [platformScanFilter] only.
  *
  * Nothing above the radio may assume that the phone always scans or advertises: a neighbor may be noticed only after
- * [longestScanGapMs], and every timeout about other phones must hold for the slowest profile, because a peer's
- * profile is not on the wire ([SLOWEST_ANNOUNCE_INTERVAL_MS]).
+ * [longestScanGapMs], and every timeout about other phones must hold for the slowest profile, because a peer's profile
+ * is not on the wire ([SLOWEST_ANNOUNCE_INTERVAL_MS]).
  */
 data class PowerProfile(
     val scan: DutyCycle,
@@ -63,21 +69,25 @@ data class PowerProfile(
     /** The most links this profile keeps. The app still opens one as central (m3-phase3-plan, decision 2). */
     val links: LinkBudget,
 ) {
-    val longestScanGapMs: Long get() = scan.offMs
+    val longestScanGapMs: Long
+        get() = scan.offMs
 
     companion object {
         /** The longest announce interval of any profile (Saver): a peer that is only heard less often is not gone. */
         const val SLOWEST_ANNOUNCE_INTERVAL_MS = 60_000L
 
-        /** What the app does today: constant scan and advertising at low latency, 15 s announces, one link as central. */
-        val ALWAYS_ON = PowerProfile(
-            scan = DutyCycle.Constant,
-            scanPower = RadioPower.LowLatency,
-            platformScanFilter = false,
-            advertisePower = RadioPower.LowLatency,
-            announceIntervalMs = 15_000L,
-            links = LinkBudget(),
-        )
+        /**
+         * What the app does today: constant scan and advertising at low latency, 15 s announces, one link as central.
+         */
+        val ALWAYS_ON =
+            PowerProfile(
+                scan = DutyCycle.Constant,
+                scanPower = RadioPower.LowLatency,
+                platformScanFilter = false,
+                advertisePower = RadioPower.LowLatency,
+                announceIntervalMs = 15_000L,
+                links = LinkBudget(),
+            )
 
         /**
          * The app in the background. Advertising stays as in the foreground: a background iPhone is found by nobody's
@@ -99,4 +109,8 @@ data class DutyCycle(val onMs: Long, val offMs: Long) {
 }
 
 /** Android's scan and advertise modes. iOS sets its own intervals and ignores it. */
-enum class RadioPower { LowLatency, Balanced, LowPower }
+enum class RadioPower {
+    LowLatency,
+    Balanced,
+    LowPower,
+}

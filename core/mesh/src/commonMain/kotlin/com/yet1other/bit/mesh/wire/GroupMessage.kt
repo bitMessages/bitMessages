@@ -1,8 +1,9 @@
 package com.yet1other.bit.mesh.wire
 
 /**
- * The payload of a GROUP_MESSAGE (docs/architecture/05-group-packets.md §1): [tag] (8), [head] (12, masked), [ciphertext]. Only members can read any of it. The
- * whole packet has one of [SIZES], so relays learn little from its size.
+ * The payload of a GROUP_MESSAGE (docs/architecture/05-group-packets.md §1): [tag] (8), [head] (12, masked),
+ * [ciphertext]. Only members can read any of it. The whole packet has one of [SIZES], so relays learn little from its
+ * size.
  */
 class GroupMessage(val tag: ByteArray, val head: ByteArray, val ciphertext: ByteArray) {
     init {
@@ -25,7 +26,11 @@ class GroupMessage(val tag: ByteArray, val head: ByteArray, val ciphertext: Byte
 
         /** All that a phone can check without knowing the sender: type, flags, no recipient, size. */
         fun isShape(packet: MeshPacket): Boolean =
-            packet.type == PacketType.GroupMessage && packet.recipient == null && packet.signature != null && packet.padded && !packet.fragmentOfSigned &&
+            packet.type == PacketType.GroupMessage &&
+                packet.recipient == null &&
+                packet.signature != null &&
+                packet.padded &&
+                !packet.fragmentOfSigned &&
                 packet.encodedSize in SIZES
 
         /** Of a packet that [isShape]. */

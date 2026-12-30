@@ -10,14 +10,14 @@ import com.yet1other.bit.crypto.X25519
 import com.yet1other.bit.mesh.wire.PacketType
 import com.yet1other.bit.transport.LinkId
 import com.yet1other.bit.transport.PeerId
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.advanceTimeBy
-import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 
 /** ADR-030: what a stray message may and may not change. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -89,7 +89,9 @@ class SessionRobustnessTest {
     @Test
     fun madeUpMessages1DoNotStopTheFallback() = runTest {
         // The lower PeerId is silent, and someone keeps sending messages 1 in its name.
-        val p = sessionPair { ma, mb -> (if (ma.self < mb.self) ma else mb).drop = { type, payload -> isHandshake(1, type, payload) } }
+        val p = sessionPair { ma, mb ->
+            (if (ma.self < mb.self) ma else mb).drop = { type, payload -> isHandshake(1, type, payload) }
+        }
         repeat(5) {
             p.responderMesh.injectFromOther(PacketType.NoiseHandshake, madeUpMessage1())
             advanceTimeBy(1_000)
@@ -125,7 +127,8 @@ class SessionRobustnessTest {
         val mallory = NoiseXxHandshake(NoiseRole.Responder, X25519.generate(), SessionManager.PROLOGUE)
         val m1 = p.initiatorMesh.handshakes(1).single().payload
         assertIs<HandshakeStep.Read>(mallory.readMessage(m1.copyOfRange(1, m1.size)))
-        val m2 = assertIs<HandshakeStep.Write>(mallory.writeMessage(X25519.generate()) { h -> provenPayload(signing, h) })
+        val m2 =
+            assertIs<HandshakeStep.Write>(mallory.writeMessage(X25519.generate()) { h -> provenPayload(signing, h) })
         repeat(3) { p.initiatorMesh.injectFromOther(PacketType.NoiseHandshake, byteArrayOf(2) + m2.message) }
         runCurrent()
         assertEquals(3, p.initiator.counters.value.identityBindFailures)
@@ -215,7 +218,11 @@ class SessionRobustnessTest {
         mesh.onNonceReuse = { found++ }
         val keys = TransportKeys(ByteArray(32) { 1 }, ByteArray(32) { 2 })
         fun send(cipher: TransportCipher, text: String) =
-            mesh.sendDirected(PeerId(2), PacketType.NoiseTransport, cipher.seal(TransportPadding.pad(text.encodeToByteArray()).first))
+            mesh.sendDirected(
+                PeerId(2),
+                PacketType.NoiseTransport,
+                cipher.seal(TransportPadding.pad(text.encodeToByteArray()).first),
+            )
         val first = TransportCipher(keys)
         send(first, "one")
         send(first, "two")

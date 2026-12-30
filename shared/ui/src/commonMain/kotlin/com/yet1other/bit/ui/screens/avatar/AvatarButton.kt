@@ -25,8 +25,9 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The person's own avatar of [size], a button that opens the [AvatarPickerSheet], with an edit badge ringed in [ringColor],
- * the color behind it. Settings and the first launch show it. While [avatar] is null only its place is taken.
+ * The person's own avatar of [size], a button that opens the [AvatarPickerSheet], with an edit badge ringed in
+ * [ringColor], the color behind it. Settings and the first launch show it. While [avatar] is null only its place is
+ * taken.
  */
 @Composable
 internal fun AvatarButton(
@@ -51,15 +52,15 @@ internal fun AvatarButton(
         size = size,
         // Outer to the avatar's own clearAndSetSemantics, so the button and its label stay. Unbounded ripple: a clip
         // would cut the badge, which sits partly outside the circle.
-        modifier = Modifier
-            .clickable(
-                interactionSource = null,
-                indication = ripple(bounded = false, radius = size / 2),
-                enabled = enabled,
-                role = Role.Button,
-                onClick = onClick,
-            )
-            .semantics { contentDescription = label },
+        modifier =
+            Modifier.clickable(
+                    interactionSource = null,
+                    indication = ripple(bounded = false, radius = size / 2),
+                    enabled = enabled,
+                    role = Role.Button,
+                    onClick = onClick,
+                )
+                .semantics { contentDescription = label },
         badge = {
             AvatarBadge(
                 icon = painterResource(Res.drawable.ic_edit),

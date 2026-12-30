@@ -11,7 +11,10 @@ import com.yet1other.bit.domain.wipe.WipeState
 internal interface RootStore : Store<RootStore.Intent, RootStore.State, RootStore.Label> {
 
     sealed interface Intent {
-        /** The tabs will start on chat [id]: is it there? Read when the identity is ready, answered in [State.startChat]. */
+        /**
+         * The tabs will start on chat [id]: is it there? Read when the identity is ready, answered in
+         * [State.startChat].
+         */
         data class CheckStartChat(val id: ChatId) : Intent
 
         /** Chat [id] was asked for while the tabs are there; answered with [Label.OpenChat]. */
@@ -27,7 +30,10 @@ internal interface RootStore : Store<RootStore.Intent, RootStore.State, RootStor
         val startChat: StartChat? = null,
     )
 
-    /** [canOpen] is false when the chat is gone or a wipe started; [invited]: it is an invitation that is not answered yet. */
+    /**
+     * [canOpen] is false when the chat is gone or a wipe started; [invited]: it is an invitation that is not answered
+     * yet.
+     */
     data class StartChat(val id: ChatId, val canOpen: Boolean, val invited: Boolean = false)
 
     sealed interface Action {
@@ -36,9 +42,13 @@ internal interface RootStore : Store<RootStore.Intent, RootStore.State, RootStor
 
     sealed interface Msg {
         data class IdentityChanged(val identity: IdentityState) : Msg
+
         data class WipeChanged(val wipe: WipeState) : Msg
+
         data class ThemeLoaded(val theme: ThemeMode) : Msg
+
         data class AppearanceLoaded(val appearance: Appearance) : Msg
+
         data class StartChatChecked(val startChat: StartChat?) : Msg
     }
 

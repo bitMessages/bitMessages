@@ -14,7 +14,10 @@ import com.yet1other.bit.feature.groups.person.SeenTime
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 
-/** For Compose previews and UI tests: five people, the first [chosen] of them taken; a tap takes somebody or lets them go. */
+/**
+ * For Compose previews and UI tests: five people, the first [chosen] of them taken; a tap takes somebody or lets them
+ * go.
+ */
 class PreviewGroupPeopleComponent(
     isNew: Boolean = true,
     chosen: Int = 0,
@@ -23,23 +26,38 @@ class PreviewGroupPeopleComponent(
     private val onOutput: (Output) -> Unit = {},
 ) : GroupPeopleComponent {
 
-    private val everybody = if (nobody) emptyList() else listOf(
-        person("Mariam", 0x4821, verified = true),
-        person("Sam", 0x7C41, verified = true),
-        person("Levan", 0x1290, verified = true, reach = PersonReach.Seen(SeenTime.Today("13:05"))),
-        person("Nino", 0x5512),
-        person("Giorgi", 0x6634, needsUpdate = true),
-    )
+    private val everybody =
+        if (nobody) emptyList()
+        else
+            listOf(
+                person("Mariam", 0x4821, verified = true),
+                person("Sam", 0x7C41, verified = true),
+                person("Levan", 0x1290, verified = true, reach = PersonReach.Seen(SeenTime.Today("13:05"))),
+                person("Nino", 0x5512),
+                person("Giorgi", 0x6634, needsUpdate = true),
+            )
 
-    private val state = MutableValue(
-        GroupPeopleComponent.Model(isNew, query = "", verified = emptyList(), inArea = emptyList(), chosen = emptyList(), max, nobody, canFinish = false)
-            .choosing(everybody.take(chosen).map { it.id }),
-    )
+    private val state =
+        MutableValue(
+            GroupPeopleComponent.Model(
+                    isNew,
+                    query = "",
+                    verified = emptyList(),
+                    inArea = emptyList(),
+                    chosen = emptyList(),
+                    max,
+                    nobody,
+                    canFinish = false,
+                )
+                .choosing(everybody.take(chosen).map { it.id }),
+        )
     override val model: Value<GroupPeopleComponent.Model> = state
     override val notices: Flow<Notice> = emptyFlow()
 
     private fun GroupPeopleComponent.Model.choosing(ids: List<PeerId>): GroupPeopleComponent.Model {
-        val people = everybody.map { it.copy(chosen = it.id in ids, enabled = !it.needsUpdate && (it.id in ids || ids.size < max)) }
+        val people = everybody.map {
+            it.copy(chosen = it.id in ids, enabled = !it.needsUpdate && (it.id in ids || ids.size < max))
+        }
         return copy(
             verified = people.filter { it.verified },
             inArea = people.filterNot { it.verified },
@@ -61,9 +79,24 @@ class PreviewGroupPeopleComponent(
 
     override fun onCloseClicked() = onOutput(Output.Closed)
 
-    private fun person(nickname: String, code: Long, verified: Boolean = false, reach: PersonReach = PersonReach.Nearby, needsUpdate: Boolean = false): Person {
+    private fun person(
+        nickname: String,
+        code: Long,
+        verified: Boolean = false,
+        reach: PersonReach = PersonReach.Nearby,
+        needsUpdate: Boolean = false,
+    ): Person {
         val id = PeerId(code shl 48)
         val avatar = Avatar.Shape(index = (code % 50).toInt(), color = id.colorIndex)
-        return Person(id, PeerName(nickname, id.code), avatar, verified, reach, chosen = false, needsUpdate, enabled = !needsUpdate)
+        return Person(
+            id,
+            PeerName(nickname, id.code),
+            avatar,
+            verified,
+            reach,
+            chosen = false,
+            needsUpdate,
+            enabled = !needsUpdate,
+        )
     }
 }

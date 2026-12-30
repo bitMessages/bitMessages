@@ -14,13 +14,14 @@ import org.jetbrains.compose.resources.StringResource
 
 /** The name a chat background shows under its tile, in the preview and to screen readers. */
 internal val ChatBackground.label: StringResource
-    get() = when (this) {
-        ChatBackground.None -> Res.string.background_none
-        ChatBackground.Ridges -> Res.string.background_ridges
-        ChatBackground.Flow -> Res.string.background_flow
-        ChatBackground.Aurora -> Res.string.background_aurora
-        ChatBackground.Terrain -> Res.string.background_terrain
-        ChatBackground.Doodles -> Res.string.background_doodles
-        ChatBackground.Mesh -> Res.string.background_mesh
-        ChatBackground.Signals -> Res.string.background_signals
-    }
+    get() =
+        when (this) {
+            ChatBackground.None -> Res.string.background_none
+            ChatBackground.Ridges -> Res.string.background_ridges
+            ChatBackground.Flow -> Res.string.background_flow
+            ChatBackground.Aurora -> Res.string.background_aurora
+            ChatBackground.Terrain -> Res.string.background_terrain
+            ChatBackground.Doodles -> Res.string.background_doodles
+            ChatBackground.Mesh -> Res.string.background_mesh
+            ChatBackground.Signals -> Res.string.background_signals
+        }

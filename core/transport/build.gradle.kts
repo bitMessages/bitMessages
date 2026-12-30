@@ -11,13 +11,14 @@ kotlin {
         }
         // Tests read the debug log lines that device-run scripts match (Kermit's writers).
         commonTest.dependencies { implementation(libs.kermit) }
-        val bleMain = create("bleMain") {
-            dependsOn(commonMain.get())
-            dependencies {
-                implementation(libs.blueFalcon.core)
-                implementation(libs.blueFalcon.peripheral)
+        val bleMain =
+            create("bleMain") {
+                dependsOn(commonMain.get())
+                dependencies {
+                    implementation(libs.blueFalcon.core)
+                    implementation(libs.blueFalcon.peripheral)
+                }
             }
-        }
         androidMain {
             dependsOn(bleMain)
             dependencies { implementation(libs.blueFalcon.engine.android) }

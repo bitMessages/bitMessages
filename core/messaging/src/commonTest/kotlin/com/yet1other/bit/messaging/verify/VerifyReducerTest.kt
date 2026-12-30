@@ -23,22 +23,33 @@ class VerifyReducerTest {
     private fun on(event: VerifyEvent, now: Long = 0): List<VerifyEffect> {
         val next = VerifyReducer.reduce(state, event)
         state = next.state
-        return next.effects.flatMap { if (it == VerifyEffect.Draw) on(VerifyEvent.NewValue(value(++drawn), now), now) else listOf(it) }
+        return next.effects.flatMap {
+            if (it == VerifyEffect.Draw) on(VerifyEvent.NewValue(value(++drawn), now), now) else listOf(it)
+        }
     }
 
-    private fun ask(from: PeerId, value: OneTimeValue, now: Long = 0) = on(VerifyEvent.Request(from, value, ByteArray(32), now), now)
+    private fun ask(from: PeerId, value: OneTimeValue, now: Long = 0) =
+        on(VerifyEvent.Request(from, value, ByteArray(32), now), now)
+
     private fun answer(id: Long, match: Boolean, now: Long = 0, ok: Boolean = true): Boolean {
         var refused = false
-        val store = on(VerifyEvent.Answer(id, match, now) { refused = !it }).filterIsInstance<VerifyEffect.Refuse>().onEach { it.reply(false) }
+        val store =
+            on(VerifyEvent.Answer(id, match, now) { refused = !it }).filterIsInstance<VerifyEffect.Refuse>().onEach {
+                it.reply(false)
+            }
         if (store.isNotEmpty()) return !refused
         on(VerifyEvent.Stored(id, match, ok, now))
         return ok
     }
 
     private fun List<VerifyEffect>.sent() = filterIsInstance<VerifyEffect.Send>().map { it.to to it.payload }
+
     private fun unknown(value: OneTimeValue) = InnerPayload.VerifyReject(value, different = false)
+
     private fun rotate(now: Long) = on(VerifyEvent.Fired(VerifyTimer.Rotate, now), now)
-    private val asked get() = state.asked.single()
+
+    private val asked
+        get() = state.asked.single()
 
     @Test
     fun theFirstScannerIsAskedAboutAndTheNextOneNeedsTheNewCode() {
@@ -121,7 +132,9 @@ class VerifyReducerTest {
         assertIs<VerifyEffect.Store>(on(VerifyEvent.Answer(id, true, 3) {}).single(), "not stored: again")
         on(VerifyEvent.Fired(VerifyTimer.AskedOver(id), 60_000))
         assertEquals(id, asked.id, "it was answered in time")
-        assertIs<InnerPayload.VerifyConfirm>(on(VerifyEvent.Stored(id, true, ok = true, now = 60_001)).sent().single().second)
+        assertIs<InnerPayload.VerifyConfirm>(
+            on(VerifyEvent.Stored(id, true, ok = true, now = 60_001)).sent().single().second,
+        )
         assertEquals(false, answer(id, match = true))
 
         // The time ran out while it was not stored: nothing is left to answer, nor a place taken.
@@ -135,7 +148,12 @@ class VerifyReducerTest {
 
     @Test
     fun aQuestionEndsByItselfWithABlockAndWithTheMesh() {
-        for (end in listOf(VerifyEvent.Fired(VerifyTimer.AskedOver(1), 60_000), VerifyEvent.Blocked(ann), VerifyEvent.MeshOff)) {
+        for (end in
+            listOf(
+                VerifyEvent.Fired(VerifyTimer.AskedOver(1), 60_000),
+                VerifyEvent.Blocked(ann),
+                VerifyEvent.MeshOff,
+            )) {
             state = VerifyState()
             on(VerifyEvent.ScreenOn)
             val code = state.current!!
@@ -181,8 +199,14 @@ class VerifyReducerTest {
     @Test
     fun theScannerAsksAgainUntilAnsweredOrAMinuteIsOver() {
         val code = value(9)
-        assertEquals(listOf(ben to InnerPayload.VerifyRequest(code)), on(VerifyEvent.ScanBegins(1, ben, code, 0)).sent())
-        assertEquals(listOf(ben to InnerPayload.VerifyRequest(code)), on(VerifyEvent.Fired(VerifyTimer.ScanAgain(1), 3_000)).sent())
+        assertEquals(
+            listOf(ben to InnerPayload.VerifyRequest(code)),
+            on(VerifyEvent.ScanBegins(1, ben, code, 0)).sent(),
+        )
+        assertEquals(
+            listOf(ben to InnerPayload.VerifyRequest(code)),
+            on(VerifyEvent.Fired(VerifyTimer.ScanAgain(1), 3_000)).sent(),
+        )
         assertEquals(ScanResult.NoAnswer, on(VerifyEvent.Fired(VerifyTimer.ScanOver(1), 60_000)).ended())
         assertEquals(emptyList(), on(VerifyEvent.Fired(VerifyTimer.ScanAgain(1), 60_000)))
         assertNull(on(VerifyEvent.Reply(ben, code, ScanResult.Confirmed)).ended(), "too late")
@@ -200,7 +224,10 @@ class VerifyReducerTest {
     @Test
     fun aScanEndsWithANewOneTheBlockAndTheMeshAndNotByAnOldLeave() {
         on(VerifyEvent.ScanBegins(1, ben, value(9), 0))
-        assertEquals(VerifyEffect.ScanEnds(1, ScanResult.NoAnswer), on(VerifyEvent.ScanBegins(2, ann, value(8), 0)).filterIsInstance<VerifyEffect.ScanEnds>().single())
+        assertEquals(
+            VerifyEffect.ScanEnds(1, ScanResult.NoAnswer),
+            on(VerifyEvent.ScanBegins(2, ann, value(8), 0)).filterIsInstance<VerifyEffect.ScanEnds>().single(),
+        )
         on(VerifyEvent.ScanLeft(1))
         assertEquals(2, state.scan?.id)
         on(VerifyEvent.Blocked(ben))

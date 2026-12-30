@@ -9,6 +9,8 @@ class PreviewProfilePhotoComponent(hasPhoto: Boolean = false) : ProfilePhotoComp
         MutableValue(ProfilePhotoComponent.Model(hasPhoto = hasPhoto, canTakePhoto = true))
 
     override fun onTakePhotoClicked() = Unit
+
     override fun onChooseFromGalleryClicked() = Unit
+
     override fun onRemovePhotoClicked() = Unit
 }

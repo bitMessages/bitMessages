@@ -9,7 +9,14 @@ class AudioHoldTest {
 
     private val events = mutableListOf<String>()
     private var grants = true
-    private val hold = AudioHold(onTake = { events += "take"; grants }, onGiveBack = { events += "give back" })
+    private val hold =
+        AudioHold(
+            onTake = {
+                events += "take"
+                grants
+            },
+            onGiveBack = { events += "give back" },
+        )
 
     @Test
     fun aPlayThatReplacesTheOneBeforeKeepsTheHoldUntilTheNoteStops() {

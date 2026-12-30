@@ -16,6 +16,12 @@ import com.yet1other.bit.feature.groups.name.GroupNameComponent.Hint
 import com.yet1other.bit.feature.groups.name.GroupNameComponent.Notice
 import com.yet1other.bit.feature.groups.name.GroupNameComponent.Output
 import com.yet1other.bit.feature.groups.name.store.GroupNameStoreFactory
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -23,12 +29,6 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class GroupNameComponentTest {
@@ -53,8 +53,13 @@ class GroupNameComponentTest {
 
     private fun step(name: String = "") =
         DefaultGroupNameComponentFactory(GroupNameStoreFactory(DefaultStoreFactory(), groups))(
-            DefaultComponentContext(lifecycle, backHandler = back), setOf(SAM.id, ALEX.id), name, Avatar.Shape(1, 2),
-        ) { outputs += it }
+            DefaultComponentContext(lifecycle, backHandler = back),
+            setOf(SAM.id, ALEX.id),
+            name,
+            Avatar.Shape(1, 2),
+        ) {
+            outputs += it
+        }
 
     @Test
     fun createWithoutANameSaysSoAndMakesNothing() {
@@ -113,20 +118,21 @@ class GroupNameComponentTest {
     @Test
     fun closedMeanwhileItStillTellsWhatCameOfIt() {
         listOf(
-            CreateGroupResult.Created(ChatId(9)) to Output.Created(ChatId(9)),
-            CreateGroupResult.NotStored to Output.NotMade,
-            CreateGroupResult.Invalid to Output.NotMade,
-        ).forEach { (result, output) ->
-            outputs.clear()
-            val gate = beingMade()
-            groups.created = result
-            val step = step("Camp B")
-            step.onCreateClicked()
-            step.onCloseClicked()
-            assertEquals(emptyList(), outputs)
-            gate.complete(Unit)
-            assertEquals(listOf(output), outputs)
-        }
+                CreateGroupResult.Created(ChatId(9)) to Output.Created(ChatId(9)),
+                CreateGroupResult.NotStored to Output.NotMade,
+                CreateGroupResult.Invalid to Output.NotMade,
+            )
+            .forEach { (result, output) ->
+                outputs.clear()
+                val gate = beingMade()
+                groups.created = result
+                val step = step("Camp B")
+                step.onCreateClicked()
+                step.onCloseClicked()
+                assertEquals(emptyList(), outputs)
+                gate.complete(Unit)
+                assertEquals(listOf(output), outputs)
+            }
     }
 
     private fun beingMade(): CompletableDeferred<Unit> {

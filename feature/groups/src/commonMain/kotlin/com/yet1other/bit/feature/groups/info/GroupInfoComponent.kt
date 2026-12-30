@@ -16,9 +16,10 @@ import com.yet1other.bit.feature.groups.person.PersonReach
 import kotlinx.coroutines.flow.Flow
 
 /**
- * The page of a group you are in (ADR-061): its avatar and name, how many are in this area, Mute and Search, the open invitations, and the members
- * by whether they are in this area. Its creator also adds and removes people and edits the name and the avatar; what somebody else cannot do is
- * not there for them. When the group ends for you, the page closes.
+ * The page of a group you are in (ADR-061): its avatar and name, how many are in this area, Mute and Search, the open
+ * invitations, and the members by whether they are in this area. Its creator also adds and removes people and edits the
+ * name and the avatar; what somebody else cannot do is not there for them. When the group ends for you, the page
+ * closes.
  */
 interface GroupInfoComponent {
     val model: Value<Model>
@@ -65,7 +66,8 @@ interface GroupInfoComponent {
         val inArea: List<Member>,
         val outOfRange: List<Member>,
     ) {
-        val canAdd get() = yours && !full
+        val canAdd
+            get() = yours && !full
     }
 
     data class Member(
@@ -77,7 +79,8 @@ interface GroupInfoComponent {
         val creator: Boolean,
         val state: State,
     ) {
-        val near get() = state == State.Joined(PersonReach.Nearby)
+        val near
+            get() = state == State.Joined(PersonReach.Nearby)
 
         sealed interface State {
             data class Joined(val reach: PersonReach) : State
@@ -89,6 +92,7 @@ interface GroupInfoComponent {
 
     sealed interface Sheet {
         class Member(val component: MemberSheetComponent) : Sheet
+
         class Edit(val component: EditGroupComponent) : Sheet
 
         /** "Add people". */
@@ -97,15 +101,21 @@ interface GroupInfoComponent {
 
     sealed interface Dialog {
         class Remove(val component: RemoveMemberComponent) : Dialog
+
         class Block(val component: BlockPeerComponent) : Dialog
     }
 
     sealed interface Notice {
         data object Changed : Notice
+
         data object AvatarChanged : Notice
+
         data class Invited(val people: List<PeerName>) : Notice
+
         data class Removed(val name: PeerName) : Notice
+
         data object InvitationCancelled : Notice
+
         data object NotSaved : Notice
 
         /** The group is not yours any more, or the change is not possible in it. */
@@ -131,6 +141,10 @@ interface GroupInfoComponent {
     }
 
     fun interface Factory {
-        operator fun invoke(componentContext: ComponentContext, group: ChatId, onOutput: (Output) -> Unit): GroupInfoComponent
+        operator fun invoke(
+            componentContext: ComponentContext,
+            group: ChatId,
+            onOutput: (Output) -> Unit,
+        ): GroupInfoComponent
     }
 }

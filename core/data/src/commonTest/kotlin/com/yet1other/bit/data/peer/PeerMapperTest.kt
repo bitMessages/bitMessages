@@ -18,7 +18,8 @@ class PeerMapperTest {
 
     @Test
     fun bothPeerIdsAreTheSameEightBytes() {
-        val transport = TransportPeerId.of(byteArrayOf(0x3F, 0x2A, 0x9C.toByte(), 0x1E, 0x77, 0xB0.toByte(), 0xD4.toByte(), 0x5A))
+        val transport =
+            TransportPeerId.of(byteArrayOf(0x3F, 0x2A, 0x9C.toByte(), 0x1E, 0x77, 0xB0.toByte(), 0xD4.toByte(), 0x5A))
         assertEquals(id, transport.toDomain())
         assertContentEquals(transport.toBytes(), id.toTransport().toBytes())
         assertEquals(transport.shortCode(), transport.toDomain().code)
@@ -45,7 +46,8 @@ class PeerMapperTest {
     /** The row keeps what was received; every rule of the name is [Nickname.shown]'s. */
     @Test
     fun aStoredNicknameIsSafeToShow() {
-        fun shown(stored: String?) = PeersByIds(id.toTransport().toBytes(), stored, 0x200012, 7, false, false, false).toDomain(id)
+        fun shown(stored: String?) =
+            PeersByIds(id.toTransport().toBytes(), stored, 0x200012, 7, false, false, false).toDomain(id)
 
         assertEquals("Alex", shown(" Al\u202Eex\u0007 ").nickname)
         assertEquals("Alex", shown("Alex #3F\u00072A").nickname, "the control character goes first")

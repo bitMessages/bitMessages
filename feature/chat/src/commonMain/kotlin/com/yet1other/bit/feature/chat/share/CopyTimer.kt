@@ -11,8 +11,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * The end of a readable file in the app's cache that was made for another app: nobody says when that app is done with it (ADR-049 §4).
- * It runs for the app process, not for a screen. What it does not come to is deleted at the next start.
+ * The end of a readable file in the app's cache that was made for another app: nobody says when that app is done with
+ * it (ADR-049 §4). It runs for the app process, not for a screen. What it does not come to is deleted at the next
+ * start.
  */
 @SingleIn(AppScope::class)
 @Inject

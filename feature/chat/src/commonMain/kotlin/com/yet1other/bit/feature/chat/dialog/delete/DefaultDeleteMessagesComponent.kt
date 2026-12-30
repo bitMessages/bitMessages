@@ -8,7 +8,9 @@ import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.feature.chat.dialog.delete.DeleteMessagesComponent.Output
 import dev.zacsweers.metro.Inject
 
-/** The option starts unticked: deleting on this phone is the safe default. The chat does the delete on [Output.Deleted]. */
+/**
+ * The option starts unticked: deleting on this phone is the safe default. The chat does the delete on [Output.Deleted].
+ */
 internal class DefaultDeleteMessagesComponent(
     componentContext: ComponentContext,
     count: Int,
@@ -40,5 +42,6 @@ internal class DefaultDeleteMessagesComponentFactory : DeleteMessagesComponent.F
         inGroup: Boolean,
         forEveryoneOffered: Boolean,
         onOutput: (Output) -> Unit,
-    ): DeleteMessagesComponent = DefaultDeleteMessagesComponent(componentContext, count, peer, inGroup, forEveryoneOffered, onOutput)
+    ): DeleteMessagesComponent =
+        DefaultDeleteMessagesComponent(componentContext, count, peer, inGroup, forEveryoneOffered, onOutput)
 }

@@ -4,15 +4,15 @@ import com.yet1other.bit.domain.outbox.OutboxTimeLimit
 import com.yet1other.bit.messaging.inner.InnerPayload
 
 /**
- * A voice note's content in parts (draft ADR-040 amendment 1). The content is Opus frames, each `len(1) ‖ frame`
- * with len 1..255; a part holds whole frames, at most [InnerPayload.MAX_PART_BYTES], so every part plays alone.
+ * A voice note's content in parts (draft ADR-040 amendment 1). The content is Opus frames, each `len(1) ‖ frame` with
+ * len 1..255; a part holds whole frames, at most [InnerPayload.MAX_PART_BYTES], so every part plays alone.
  */
 object VoiceParts {
 
     /**
      * How long a voice note is sent: its Outbox period (ADR-025, 72 h). Past it the sender closes the note's open
-     * entries and shows it as not delivered. The receiver waits as long for the parts, from its message's arrival;
-     * then the note is broken until the sender sends it again, and a part that comes later is not stored and not acked.
+     * entries and shows it as not delivered. The receiver waits as long for the parts, from its message's arrival; then
+     * the note is broken until the sender sends it again, and a part that comes later is not stored and not acked.
      */
     val PERIOD_MS: Long = OutboxTimeLimit.inWholeMilliseconds
 

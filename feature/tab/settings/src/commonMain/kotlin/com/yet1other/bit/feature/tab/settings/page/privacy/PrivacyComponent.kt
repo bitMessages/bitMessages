@@ -12,8 +12,9 @@ import com.yet1other.bit.feature.tab.settings.page.profile.EditProfileComponent
 import kotlinx.coroutines.flow.Flow
 
 /**
- * C10 Privacy and security (Settings7 board): the pages Verified people and Blocked people, what others see (Read receipts and Typing indicator
- * work both ways), what is encrypted, and for the emergency wipe "Also erase Saved messages" (C16).
+ * C10 Privacy and security (Settings7 board): the pages Verified people and Blocked people, what others see (Read
+ * receipts and Typing indicator work both ways), what is encrypted, and for the emergency wipe "Also erase Saved
+ * messages" (C16).
  */
 interface PrivacyComponent : BackHandlerOwner {
     val model: Value<Model>
@@ -56,13 +57,17 @@ interface PrivacyComponent : BackHandlerOwner {
 
     sealed interface FullPage {
         class Blocked(val component: BlockedPeersComponent) : FullPage
+
         class Verified(val component: VerifiedPeersComponent) : FullPage
+
         class EditProfile(val component: EditProfileComponent) : FullPage
     }
 
     sealed interface Output {
         data object Back : Output
+
         data class OpenProfile(val chat: ChatId) : Output
+
         data class OpenChat(val chat: ChatId) : Output
 
         /** [page] opens here, so it must not stay in the other pane. */

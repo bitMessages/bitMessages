@@ -27,23 +27,35 @@ internal class OnboardingStoreFactory(
     private val notifications: NotificationAccess,
 ) {
     fun create(): OnboardingStore =
-        object : OnboardingStore, Store<OnboardingStore.Intent, OnboardingStore.State, OnboardingStore.Label> by storeFactory.create(
-            name = "OnboardingStore",
-            initialState = OnboardingStore.State(),
-            bootstrapper = SimpleBootstrapper(OnboardingStore.Action.ObservePermission),
-            executorFactory = { ExecutorImpl() },
-            reducer = ReducerImpl,
-        ) {}
+        object :
+            OnboardingStore,
+            Store<OnboardingStore.Intent, OnboardingStore.State, OnboardingStore.Label> by storeFactory.create(
+                name = "OnboardingStore",
+                initialState = OnboardingStore.State(),
+                bootstrapper = SimpleBootstrapper(OnboardingStore.Action.ObservePermission),
+                executorFactory = { ExecutorImpl() },
+                reducer = ReducerImpl,
+            ) {}
 
     private inner class ExecutorImpl :
-        CoroutineExecutor<OnboardingStore.Intent, OnboardingStore.Action, OnboardingStore.State, OnboardingStore.Msg, OnboardingStore.Label>() {
+        CoroutineExecutor<
+            OnboardingStore.Intent,
+            OnboardingStore.Action,
+            OnboardingStore.State,
+            OnboardingStore.Msg,
+            OnboardingStore.Label,
+        >() {
 
         override fun executeAction(action: OnboardingStore.Action) {
             // Back from the system settings with Bluetooth allowed: leave the blocking screen.
             scope.launch {
                 bluetooth.permission.collect { permission ->
                     val step = state().step
-                    if (permission == BluetoothPermission.Granted && (step == Step.BluetoothRefused || step == Step.LocationOff)) toIdentity()
+                    if (
+                        permission == BluetoothPermission.Granted &&
+                            (step == Step.BluetoothRefused || step == Step.LocationOff)
+                    )
+                        toIdentity()
                     if (permission == BluetoothPermission.LocationOff && step == Step.BluetoothRefused) {
                         dispatch(OnboardingStore.Msg.StepChanged(Step.LocationOff))
                     }
@@ -62,14 +74,16 @@ internal class OnboardingStoreFactory(
                     }
                 }
                 is OnboardingStore.Intent.ChooseAvatar -> choose(intent.avatar)
-                OnboardingStore.Intent.Primary -> when (state.step) {
-                    Step.Welcome -> dispatch(OnboardingStore.Msg.StepChanged(Step.HowItWorks))
-                    Step.HowItWorks -> dispatch(OnboardingStore.Msg.StepChanged(Step.Permissions))
-                    Step.Permissions -> askBluetooth()
-                    Step.BluetoothRefused -> bluetooth.openSettings()
-                    Step.LocationOff -> bluetooth.openLocationSettings()
-                    Step.Identity, Step.MyQrCode -> start()
-                }
+                OnboardingStore.Intent.Primary ->
+                    when (state.step) {
+                        Step.Welcome -> dispatch(OnboardingStore.Msg.StepChanged(Step.HowItWorks))
+                        Step.HowItWorks -> dispatch(OnboardingStore.Msg.StepChanged(Step.Permissions))
+                        Step.Permissions -> askBluetooth()
+                        Step.BluetoothRefused -> bluetooth.openSettings()
+                        Step.LocationOff -> bluetooth.openLocationSettings()
+                        Step.Identity,
+                        Step.MyQrCode -> start()
+                    }
                 OnboardingStore.Intent.Secondary -> if (state.step == Step.Identity) toMyQrCode()
                 OnboardingStore.Intent.Back -> back(state.step)?.let { dispatch(OnboardingStore.Msg.StepChanged(it)) }
             }
@@ -88,7 +102,8 @@ internal class OnboardingStoreFactory(
                 when (result) {
                     BluetoothPermission.Granted -> toIdentity()
                     BluetoothPermission.LocationOff -> dispatch(OnboardingStore.Msg.StepChanged(Step.LocationOff))
-                    BluetoothPermission.Denied, BluetoothPermission.NotAsked -> dispatch(OnboardingStore.Msg.StepChanged(Step.BluetoothRefused))
+                    BluetoothPermission.Denied,
+                    BluetoothPermission.NotAsked -> dispatch(OnboardingStore.Msg.StepChanged(Step.BluetoothRefused))
                 }
             }
         }
@@ -154,13 +169,16 @@ internal class OnboardingStoreFactory(
             return finished
         }
 
-        private fun back(step: Step): Step? = when (step) {
-            Step.Welcome -> null
-            Step.HowItWorks -> Step.Welcome
-            Step.Permissions -> Step.HowItWorks
-            Step.BluetoothRefused, Step.LocationOff, Step.Identity -> Step.Permissions
-            Step.MyQrCode -> Step.Identity
-        }
+        private fun back(step: Step): Step? =
+            when (step) {
+                Step.Welcome -> null
+                Step.HowItWorks -> Step.Welcome
+                Step.Permissions -> Step.HowItWorks
+                Step.BluetoothRefused,
+                Step.LocationOff,
+                Step.Identity -> Step.Permissions
+                Step.MyQrCode -> Step.Identity
+            }
     }
 
     private object ReducerImpl : Reducer<OnboardingStore.State, OnboardingStore.Msg> {

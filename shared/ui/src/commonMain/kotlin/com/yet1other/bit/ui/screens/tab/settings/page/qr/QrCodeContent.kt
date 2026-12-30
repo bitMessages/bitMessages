@@ -70,8 +70,9 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The QR page: My code or Scan over the whole page, and the pill that goes from one to the other. The pages cross-fade and the mark of the
- * pill slides; with reduced motion all of it only fades. The pill is not there while a scan waits for its answer or shows it.
+ * The QR page: My code or Scan over the whole page, and the pill that goes from one to the other. The pages cross-fade
+ * and the mark of the pill slides; with reduced motion all of it only fades. The pill is not there while a scan waits
+ * for its answer or shows it.
  */
 @Composable
 internal fun QrCodeContent(component: QrCodeComponent, modifier: Modifier = Modifier) {
@@ -92,10 +93,12 @@ internal fun QrCodeContent(component: QrCodeComponent, modifier: Modifier = Modi
             HalvesPill(
                 selected = shown.half,
                 onClick = component::onHalfClicked,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
-                    .padding(horizontal = 24.dp, vertical = 16.dp),
+                modifier =
+                    Modifier.align(Alignment.BottomCenter)
+                        .windowInsetsPadding(
+                            WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
+                        )
+                        .padding(horizontal = 24.dp, vertical = 16.dp),
             )
         }
     }
@@ -105,10 +108,11 @@ internal fun QrCodeContent(component: QrCodeComponent, modifier: Modifier = Modi
 private val HalfFade = tween<Float>(durationMillis = 150, easing = LinearEasing)
 
 @Composable
-private fun Child.showsPill(): Boolean = when (this) {
-    is Child.MyCode -> component.model.subscribeAsState().value.outcome == null
-    is Child.Scan -> component.model.subscribeAsState().value.step is ScanCodeComponent.Step.Scan
-}
+private fun Child.showsPill(): Boolean =
+    when (this) {
+        is Child.MyCode -> component.model.subscribeAsState().value.outcome == null
+        is Child.Scan -> component.model.subscribeAsState().value.step is ScanCodeComponent.Step.Scan
+    }
 
 /** What the pill covers at the bottom of a half, without the insets of the system. */
 internal val HalvesPillRoom = 104.dp
@@ -118,7 +122,11 @@ private fun HalvesPill(selected: Half, onClick: (Half) -> Unit, modifier: Modifi
     val motion = rememberAppMotion()
     val colors = MaterialTheme.colorScheme
     // 0 on My code, 1 on Scan. With reduced motion both marks stand still and fade.
-    val at by animateFloatAsState(if (selected == Half.Scan) 1f else 0f, if (motion.reduceMotion) HalfFade else motion.fastSpatial())
+    val at by
+        animateFloatAsState(
+            if (selected == Half.Scan) 1f else 0f,
+            if (motion.reduceMotion) HalfFade else motion.fastSpatial(),
+        )
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(AppTokens.Corner.extraLargeIncreased),
@@ -163,26 +171,36 @@ private fun PillMark(modifier: Modifier) {
 @Composable
 private fun PillHalf(half: Half, selected: Boolean, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val color by animateColorAsState(if (selected) colors.onPrimary else colors.onSurface, tween(durationMillis = 150, easing = LinearEasing))
+    val color by
+        animateColorAsState(
+            if (selected) colors.onPrimary else colors.onSurface,
+            tween(durationMillis = 150, easing = LinearEasing),
+        )
     Row(
-        modifier = Modifier
-            .clip(RoundedCornerShape(AppTokens.Corner.extraLarge))
-            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
-            .heightIn(min = AppTokens.Size.touchTarget)
-            .padding(horizontal = 20.dp, vertical = 12.dp),
+        modifier =
+            Modifier.clip(RoundedCornerShape(AppTokens.Corner.extraLarge))
+                .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+                .heightIn(min = AppTokens.Size.touchTarget)
+                .padding(horizontal = 20.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (!isHugeText) {
             Icon(
-                painter = painterResource(if (half == Half.MyCode) Res.drawable.ic_qr_code else Res.drawable.ic_qr_code_scanner),
+                painter =
+                    painterResource(
+                        if (half == Half.MyCode) Res.drawable.ic_qr_code else Res.drawable.ic_qr_code_scanner,
+                    ),
                 contentDescription = null,
                 tint = color,
                 modifier = Modifier.size(AppTokens.Size.iconMedium),
             )
         }
         Text(
-            text = stringResource(if (half == Half.MyCode) Res.string.profile_verify_my_code else Res.string.settings_qr_scan),
+            text =
+                stringResource(
+                    if (half == Half.MyCode) Res.string.profile_verify_my_code else Res.string.settings_qr_scan,
+                ),
             style = MaterialTheme.typography.labelLarge,
             color = color,
             textAlign = TextAlign.Center,
@@ -239,6 +257,11 @@ private fun QrCodeContentLargeTextPreview() {
 @Composable
 private fun QrCodeContentScanPreview() {
     AppTheme(darkTheme = false) {
-        QrCodeContent(PreviewQrCodeComponent(Half.Scan, scan = PreviewScanCodeComponent(ScanCodeComponent.Step.Scan(ScanCodeComponent.Camera.Allowed))))
+        QrCodeContent(
+            PreviewQrCodeComponent(
+                Half.Scan,
+                scan = PreviewScanCodeComponent(ScanCodeComponent.Step.Scan(ScanCodeComponent.Camera.Allowed)),
+            ),
+        )
     }
 }

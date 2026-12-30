@@ -13,8 +13,8 @@ import dev.zacsweers.metro.ContributesTo
 @BindingContainer
 abstract class VerifyBindings {
     @Binds
-    internal abstract val DefaultConfirmCodeComponentFactory.bindConfirmCodeComponentFactory: ConfirmCodeComponent.Factory
+    internal abstract val DefaultConfirmCodeComponentFactory.bindConfirmCodeComponentFactory:
+        ConfirmCodeComponent.Factory
 
-    @Binds
-    internal abstract val DefaultScanCodeComponentFactory.bindScanCodeComponentFactory: ScanCodeComponent.Factory
+    @Binds internal abstract val DefaultScanCodeComponentFactory.bindScanCodeComponentFactory: ScanCodeComponent.Factory
 }

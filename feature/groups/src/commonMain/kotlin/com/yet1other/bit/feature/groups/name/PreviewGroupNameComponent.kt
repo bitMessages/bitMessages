@@ -12,22 +12,28 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 
 /** For Compose previews and UI tests: "Camp B" for four people. */
-class PreviewGroupNameComponent(name: String = "Camp B", hint: Hint = Hint.Usual, private val onOutput: (Output) -> Unit = {}) : GroupNameComponent {
+class PreviewGroupNameComponent(
+    name: String = "Camp B",
+    hint: Hint = Hint.Usual,
+    private val onOutput: (Output) -> Unit = {},
+) : GroupNameComponent {
 
-    private val state = MutableValue(
-        GroupNameComponent.Model(
-            name = name,
-            avatar = Avatar.Shape(index = 24, color = 3),
-            hint = hint,
-            people = listOf(
-                Person(PeerName("Mariam", "4821"), Avatar.Emoji(index = 5, color = 0)),
-                Person(PeerName("Sam", "7C41"), Avatar.Shape(index = 47, color = 13)),
-                Person(PeerName("Levan", "1290"), Avatar.Shape(index = 74, color = 10)),
-                Person(PeerName("Nino", "5512"), Avatar.Letter(color = 3)),
+    private val state =
+        MutableValue(
+            GroupNameComponent.Model(
+                name = name,
+                avatar = Avatar.Shape(index = 24, color = 3),
+                hint = hint,
+                people =
+                    listOf(
+                        Person(PeerName("Mariam", "4821"), Avatar.Emoji(index = 5, color = 0)),
+                        Person(PeerName("Sam", "7C41"), Avatar.Shape(index = 47, color = 13)),
+                        Person(PeerName("Levan", "1290"), Avatar.Shape(index = 74, color = 10)),
+                        Person(PeerName("Nino", "5512"), Avatar.Letter(color = 3)),
+                    ),
+                canCreate = true,
             ),
-            canCreate = true,
-        ),
-    )
+        )
     override val model: Value<GroupNameComponent.Model> = state
     override val notices: Flow<Notice> = emptyFlow()
 

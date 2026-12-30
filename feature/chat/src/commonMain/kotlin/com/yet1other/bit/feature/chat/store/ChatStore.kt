@@ -23,8 +23,8 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
 
     sealed interface Intent {
         /**
-         * The new text of the edit of [edited], or of the draft when null. Dropped when the composer has another one by now: a key
-         * typed just before a save or a cancel can come after it, and would replace the draft.
+         * The new text of the edit of [edited], or of the draft when null. Dropped when the composer has another one by
+         * now: a key typed just before a save or a cancel can come after it, and would replace the draft.
          */
         data class ChangeText(val text: String, val edited: MessageKey?) : Intent
 
@@ -46,7 +46,10 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
         /** Opens the search in this chat with an empty query; ends selection mode. */
         data object OpenSearch : Intent
 
-        /** Once the user pauses, the newest message that holds [query] becomes the current match and the list goes to it. */
+        /**
+         * Once the user pauses, the newest message that holds [query] becomes the current match and the list goes to
+         * it.
+         */
         data class ChangeQuery(val query: String) : Intent
 
         /** The match before the current one (up in the list). */
@@ -63,21 +66,25 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
         data object CancelReply : Intent
 
         /**
-         * The composer changes the text of [key] now ([State.editing]); the draft waits. Leaves the selection and the search. Only in
-         * a chat that can edit ([ChatCapabilities.canEdit]); whether it may be changed still is asked before ([ChatMessage.canBeEdited]).
+         * The composer changes the text of [key] now ([State.editing]); the draft waits. Leaves the selection and the
+         * search. Only in a chat that can edit ([ChatCapabilities.canEdit]); whether it may be changed still is asked
+         * before ([ChatMessage.canBeEdited]).
          */
         data class StartEdit(val key: MessageKey) : Intent
 
         /**
-         * Leaves the edit; the draft is back. A text that is being stored already ([Editing.saving]) still is, and when it cannot be, the
-         * chat is told so.
+         * Leaves the edit; the draft is back. A text that is being stored already ([Editing.saving]) still is, and when
+         * it cannot be, the chat is told so.
          */
         data object CancelEdit : Intent
 
         /** The list goes to the message that is edited. */
         data object ShowEdited : Intent
 
-        /** A tap on the quote in [reply]: the list goes to [original] and highlights it; [Label.MessageGone] when there is none. */
+        /**
+         * A tap on the quote in [reply]: the list goes to [original] and highlights it; [Label.MessageGone] when there
+         * is none.
+         */
         data class ShowOriginal(val reply: MessageKey, val original: MessageKey) : Intent
 
         /** The list has gone to [State.place], the one of [move]. */
@@ -89,7 +96,10 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
         /** Where the list stands, each time it moves; null at the end of the chat. Stored when the chat is left. */
         data class Stands(val place: ChatPlace?) : Intent
 
-        /** The button down: back to the quote the user came from, else to the first unread message below, else to the end. */
+        /**
+         * The button down: back to the quote the user came from, else to the first unread message below, else to the
+         * end.
+         */
         data object GoDown : Intent
 
         /**
@@ -111,12 +121,15 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
         /** Sends the message [key] once more: one that nobody took ([ChatMessage.notSent]), or one that [failed]. */
         data class SendAgain(val key: MessageKey) : Intent
 
-        /** Asks for the private chat with [peer]; [Label.OpenChat], or [Label.OpenProfile] for their [profile], or [Label.NoPrivateChat]. */
+        /**
+         * Asks for the private chat with [peer]; [Label.OpenChat], or [Label.OpenProfile] for their [profile], or
+         * [Label.NoPrivateChat].
+         */
         data class MessagePrivately(val peer: PeerId, val profile: Boolean = false) : Intent
 
         /**
-         * Sends the recorder's finished [draft] as a voice note, replying to [State.replyTo]; from here the draft is the
-         * store's to delete. [Label.VoiceSendRefused] when it is not stored.
+         * Sends the recorder's finished [draft] as a voice note, replying to [State.replyTo]; from here the draft is
+         * the store's to delete. [Label.VoiceSendRefused] when it is not stored.
          */
         data class SendVoice(val draft: String) : Intent
 
@@ -138,7 +151,9 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
         /** Stops the note that plays (the recorder needs the player). */
         data object StopVoice : Intent
 
-        /** Mutes or unmutes this chat; only a kind with [ChatCapabilities.canMute]. The header follows (the chat flow). */
+        /**
+         * Mutes or unmutes this chat; only a kind with [ChatCapabilities.canMute]. The header follows (the chat flow).
+         */
         data class SetMuted(val on: Boolean) : Intent
 
         /**
@@ -204,28 +219,40 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
 
         /** The selected messages in display order. */
         val selected: List<ChatMessage>
-            get() = if (selection.isEmpty()) emptyList() else (messages + kept).filter { it.key in selection }.sortedBy { it.at }
+            get() =
+                if (selection.isEmpty()) emptyList()
+                else (messages + kept).filter { it.key in selection }.sortedBy { it.at }
 
         /** The message [key], in the window or kept. */
-        fun message(key: MessageKey): ChatMessage? = messages.firstOrNull { it.key == key } ?: kept.firstOrNull { it.key == key }
+        fun message(key: MessageKey): ChatMessage? =
+            messages.firstOrNull { it.key == key } ?: kept.firstOrNull { it.key == key }
 
-        /** You blocked the peer of this private chat (ADR-060): it can be read, and nothing goes to them. The draft stays. */
-        val blocked: Boolean get() = header?.peer?.blocked == true
+        /**
+         * You blocked the peer of this private chat (ADR-060): it can be read, and nothing goes to them. The draft
+         * stays.
+         */
+        val blocked: Boolean
+            get() = header?.peer?.blocked == true
 
         /** Of a group: what you are in it. Null in every other chat. */
-        val membership: GroupMembership? get() = header?.group?.membership
+        val membership: GroupMembership?
+            get() = header?.group?.membership
 
         /** Nothing goes out from here: [blocked], or a group you are not in (any more). */
-        val silent: Boolean get() = blocked || isOutside(membership)
+        val silent: Boolean
+            get() = blocked || isOutside(membership)
 
         /** Null until the header is loaded: nothing that depends on the kind is done before. Less while [silent]. */
-        val can: ChatCapabilities? get() = header?.kind?.capabilities?.let { if (silent) it.withoutPeer() else it }
+        val can: ChatCapabilities?
+            get() = header?.kind?.capabilities?.let { if (silent) it.withoutPeer() else it }
 
         /** Nobody is in the Live area: what you send is kept as not sent. */
-        val nobodyNear: Boolean get() = inArea == 0
+        val nobodyNear: Boolean
+            get() = inArea == 0
 
         /** Phones in the Live area; null when that is not known. */
-        val inArea: Int? get() = header?.inArea?.takeIf { network.missing == null && (it > 0 || network.counts) }
+        val inArea: Int?
+            get() = header?.inArea?.takeIf { network.missing == null && (it > 0 || network.counts) }
 
         val canSend: Boolean
             get() = editing == null && !committing && !silent && normalized(text) != null
@@ -242,18 +269,28 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
         fun normalized(text: String): String? = can?.let { MessageText.normalize(text, it.maxTextBytes) }
 
         /** [text] of [edit] as it is stored; null when it is too long, or empty and no caption: a photo needs none. */
-        fun normalizedEdit(edit: Editing, text: String = edit.text): String? = when {
-            !edit.caption -> normalized(text)
-            text.isBlank() -> ""
-            else -> MessageText.normalize(text, PhotoLimits.MAX_CAPTION_BYTES)
-        }
+        fun normalizedEdit(edit: Editing, text: String = edit.text): String? =
+            when {
+                !edit.caption -> normalized(text)
+                text.isBlank() -> ""
+                else -> MessageText.normalize(text, PhotoLimits.MAX_CAPTION_BYTES)
+            }
 
         /** The chat has no line yet, and its kind greets. */
-        val canGreet: Boolean get() = can?.hasGreeting == true && loaded && entries.isEmpty()
+        val canGreet: Boolean
+            get() = can?.hasGreeting == true && loaded && entries.isEmpty()
     }
 
-    /** [text]: what stands in the composer for the message [key], the [caption] of a photo or a text. [saving]: it is being stored. In no draft and in no log. */
-    data class Editing(val key: MessageKey, val text: String, val caption: Boolean = false, val saving: Boolean = false) {
+    /**
+     * [text]: what stands in the composer for the message [key], the [caption] of a photo or a text. [saving]: it is
+     * being stored. In no draft and in no log.
+     */
+    data class Editing(
+        val key: MessageKey,
+        val text: String,
+        val caption: Boolean = false,
+        val saving: Boolean = false,
+    ) {
         override fun toString(): String = "Editing(***)"
     }
 
@@ -261,8 +298,8 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
     data class Playback(val key: MessageKey, val positionMs: Long, val playing: Boolean)
 
     /**
-     * [at]: the entry the list goes to, null for the end of the chat. [offset]: where the list stood when the chat was left, [at] the
-     * last one on the screen and so much of it below the edge, in dp; null: [at] comes near the top.
+     * [at]: the entry the list goes to, null for the end of the chat. [offset]: where the list stood when the chat was
+     * left, [at] the last one on the screen and so much of it below the edge, in dp; null: [at] comes near the top.
      */
     data class Place(val move: Int, val at: MessageKey?, val offset: Int? = null)
 
@@ -270,8 +307,8 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
     data class Line(val before: MessageKey, val count: Int)
 
     /**
-     * [matches]: every message of the chat that holds [query], oldest first. [current]: the one the list shows; null when there is
-     * none. [finding]: [matches] are not those of [query] yet.
+     * [matches]: every message of the chat that holds [query], oldest first. [current]: the one the list shows; null
+     * when there is none. [finding]: [matches] are not those of [query] yet.
      */
     data class Search(
         val query: String = "",
@@ -332,7 +369,9 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
         /** Nothing of the note can be played yet: its first part has not arrived. */
         data object VoiceNotHereYet : Label
 
-        /** The note arrived damaged ([com.yet1other.bit.domain.chat.VoiceState.Broken]) or this phone cannot play it. */
+        /**
+         * The note arrived damaged ([com.yet1other.bit.domain.chat.VoiceState.Broken]) or this phone cannot play it.
+         */
         data object VoiceNotPlayable : Label
     }
 
@@ -342,50 +381,68 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
 
     sealed interface Msg {
         data class HeaderLoaded(val header: ChatHeader?) : Msg
+
         data class NetworkChanged(val network: LiveNetwork) : Msg
+
         /** [offset]: of its place ([Place.offset]), when it is the stored one. */
         data class WindowLoaded(val window: HistoryWindow, val offset: Int? = null) : Msg
 
         /** Of the messages [asked] for out of the window, [found] are still there. */
         data class KeptLoaded(val asked: Set<MessageKey>, val found: List<ChatMessage>) : Msg
+
         data class Placed(val move: Int) : Msg
+
         data class ReturnsChanged(val keys: List<MessageKey>) : Msg
+
         data class TextChanged(val text: String) : Msg
+
         data class Committing(val on: Boolean) : Msg
+
         data class SelectionToggled(val keys: Set<MessageKey>) : Msg
+
         data object SelectionCleared : Msg
+
         data class SearchChanged(val search: Search?) : Msg
+
         data class ReplyChanged(val key: MessageKey?) : Msg
 
         /** Null: the composer is the draft's again. */
         data class EditChanged(val editing: Editing?) : Msg
+
         data class OriginalShown(val key: MessageKey?) : Msg
+
         data class PlaybackChanged(val playback: Playback?) : Msg
+
         data class Played(val keys: Set<MessageKey>) : Msg
+
         data class Uncovered(val keys: Set<MessageKey>) : Msg
     }
 }
 
 /** A group that this phone may read and not write to: invited and not joined, or removed. */
-internal fun isOutside(membership: GroupMembership?): Boolean = membership != null && membership != GroupMembership.Member
+internal fun isOutside(membership: GroupMembership?): Boolean =
+    membership != null && membership != GroupMembership.Member
 
 /** What is left while the peer is blocked, or outside a group: everything that stays on this phone. */
-internal fun ChatCapabilities.withoutPeer(): ChatCapabilities = copy(
-    hasGreeting = false,
-    canReply = false,
-    reactionsPerPerson = 0,
-    canDeleteForEveryone = false,
-    canEdit = false,
-    canAttach = false,
-    showsTyping = false,
-    sendsVoice = false,
-)
+internal fun ChatCapabilities.withoutPeer(): ChatCapabilities =
+    copy(
+        hasGreeting = false,
+        canReply = false,
+        reactionsPerPerson = 0,
+        canDeleteForEveryone = false,
+        canEdit = false,
+        canAttach = false,
+        showsTyping = false,
+        sendsVoice = false,
+    )
 
 /** Yours, and its Outbox time limit ended or a block cancelled it. It stays until you send it again or delete it. */
-internal val ChatMessage.failed: Boolean get() = mine && status == DeliveryStatus.Failed
+internal val ChatMessage.failed: Boolean
+    get() = mine && status == DeliveryStatus.Failed
 
 /** Yours, and Send again offers it once more: it [failed], or its offer was stopped or ended. */
-internal val ChatMessage.canGoAgain: Boolean get() = !contentRemoved && (failed || mine && file?.state in setOf(FileState.Cancelled, FileState.Expired))
+internal val ChatMessage.canGoAgain: Boolean
+    get() = !contentRemoved && (failed || mine && file?.state in setOf(FileState.Cancelled, FileState.Expired))
 
 /** Its photo, voice note or file was removed from this phone (ADR-063): there is nothing left to play, open or send. */
 internal val ChatMessage.contentRemoved: Boolean

@@ -38,28 +38,34 @@ internal fun <T : Any> AppPageSlot(
     val open = slot.subscribeAsState().value.child
     val transition = rememberCupertinoTransition()
     val slides = !LocalTwoPanes.current
-    val pageBack = rememberPageBackHandler(backHandler, transition, isOn = slides) {
-        slot.value.child?.instance?.let(onBack)
-    }
-    val picture = pageBack.shown(open)
-    val stack: ChildStack<Any, Entry<T>> = remember(picture) {
-        if (picture == null) {
-            ChildStack(Under)
-        } else {
-            ChildStack(active = Child.Created(picture.configuration, Entry(picture.instance), picture.key), backStack = listOf(Under))
+    val pageBack =
+        rememberPageBackHandler(backHandler, transition, isOn = slides) {
+            slot.value.child?.instance?.let(onBack)
         }
-    }
+    val picture = pageBack.shown(open)
+    val stack: ChildStack<Any, Entry<T>> =
+        remember(picture) {
+            if (picture == null) {
+                ChildStack(Under)
+            } else {
+                ChildStack(
+                    active = Child.Created(picture.configuration, Entry(picture.instance), picture.key),
+                    backStack = listOf(Under),
+                )
+            }
+        }
 
     AnimatedChildStack(
         stack = stack,
         modifier = modifier.clipToBounds(),
-        animation = stackAnimation(
-            // Decompose asks once for as long as the page is open, so the window's mode goes through [pageBack].
-            predictiveBackParams = { shown ->
-                shown.active.instance.page?.let { transition.backParams(pageBack) }
-            },
-            selector = { _, _, _, _ -> transition.animator.takeIf { slides } },
-        ),
+        animation =
+            stackAnimation(
+                // Decompose asks once for as long as the page is open, so the window's mode goes through [pageBack].
+                predictiveBackParams = { shown ->
+                    shown.active.instance.page?.let { transition.backParams(pageBack) }
+                },
+                selector = { _, _, _, _ -> transition.animator.takeIf { slides } },
+            ),
     ) { child ->
         val shown = child.instance.page
         if (shown == null) {

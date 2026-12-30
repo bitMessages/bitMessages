@@ -23,6 +23,9 @@ internal class DefaultMemberSheetComponent(
 
 @Inject
 internal class DefaultMemberSheetComponentFactory : MemberSheetComponent.Factory {
-    override fun invoke(componentContext: ComponentContext, model: Model, onOutput: (Output) -> Unit): MemberSheetComponent =
-        DefaultMemberSheetComponent(componentContext, model, onOutput)
+    override fun invoke(
+        componentContext: ComponentContext,
+        model: Model,
+        onOutput: (Output) -> Unit,
+    ): MemberSheetComponent = DefaultMemberSheetComponent(componentContext, model, onOutput)
 }

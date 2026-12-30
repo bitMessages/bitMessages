@@ -16,40 +16,57 @@ import com.yet1other.bit.messaging.Messaging
 import com.yet1other.bit.messaging.VoiceNote
 import com.yet1other.bit.testing.inMemoryDatabaseDriverFactory
 import com.yet1other.bit.transport.PeerId
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.time.Instant
 
 /** Over a real database, on the JVM and on iOS. */
 class DefaultPeopleRepositoryTest {
-    private val messaging = object : Messaging {
-        override val nearby = MutableStateFlow(emptySet<PeerId>())
-        override val typing = MutableStateFlow(emptySet<PeerId>())
-        override suspend fun sendText(chatId: Long, text: String, replyTo: MessageId?) = error("sendText")
-        override suspend fun sendVoice(chatId: Long, note: VoiceNote, replyTo: MessageId?) = error("sendVoice")
-        override suspend fun setReactions(target: MessageId, emoji: List<String>) = error("setReactions")
-        override suspend fun deleteMessages(ids: List<MessageId>, forEveryone: Boolean) = error("deleteMessages")
-        override suspend fun markReadUpTo(chatId: Long, upTo: MessageId) = error("markReadUpTo")
-        override suspend fun setTyping(chatId: Long, typing: Boolean) = error("setTyping")
-        override suspend fun chatWith(peer: PeerId) = error("chatWith")
-    }
+    private val messaging =
+        object : Messaging {
+            override val nearby = MutableStateFlow(emptySet<PeerId>())
+            override val typing = MutableStateFlow(emptySet<PeerId>())
+
+            override suspend fun sendText(chatId: Long, text: String, replyTo: MessageId?) = error("sendText")
+
+            override suspend fun sendVoice(chatId: Long, note: VoiceNote, replyTo: MessageId?) = error("sendVoice")
+
+            override suspend fun setReactions(target: MessageId, emoji: List<String>) = error("setReactions")
+
+            override suspend fun deleteMessages(ids: List<MessageId>, forEveryone: Boolean) = error("deleteMessages")
+
+            override suspend fun markReadUpTo(chatId: Long, upTo: MessageId) = error("markReadUpTo")
+
+            override suspend fun setTyping(chatId: Long, typing: Boolean) = error("setTyping")
+
+            override suspend fun chatWith(peer: PeerId) = error("chatWith")
+        }
 
     private fun key(n: Int) = ByteArray(32) { n.toByte() }
+
     private fun id(n: Int) = PeerId.of(key(n).copyOf(8))
 
     private suspend fun DatabaseDaos.session(n: Int, at: Long) =
-        ChatId(checkNotNull(chats.recordPeer(ProvenPeer(key(n).copyOf(8), key(n), ByteArray(32), ByteArray(32)), nowMs = at)))
+        ChatId(
+            checkNotNull(
+                chats.recordPeer(ProvenPeer(key(n).copyOf(8), key(n), ByteArray(32), ByteArray(32)), nowMs = at),
+            ),
+        )
 
     private fun people(block: suspend TestScope.(DatabaseDaos, DefaultPeopleRepository) -> Unit) = runTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val dispatchers = AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher)
-        val daos = DatabaseDaos.create(AppDatabase((inMemoryDatabaseDriverFactory().create() as DriverResult.Ok).driver), dispatchers)
+        val daos =
+            DatabaseDaos.create(
+                AppDatabase((inMemoryDatabaseDriverFactory().create() as DriverResult.Ok).driver),
+                dispatchers,
+            )
         block(daos, DefaultPeopleRepository(daos.peers, messaging, dispatchers))
     }
 
@@ -93,7 +110,9 @@ class DefaultPeopleRepositoryTest {
             testScheduler.advanceUntilIdle()
             expectNoEvents()
 
-            daos.messages.insertOutgoing(NewOutgoing(ByteArray(16), chat.value, key(1).copyOf(8), "hi", 10, 999, MessageStatus.QUEUED))
+            daos.messages.insertOutgoing(
+                NewOutgoing(ByteArray(16), chat.value, key(1).copyOf(8), "hi", 10, 999, MessageStatus.QUEUED),
+            )
             assertEquals(true, awaitItem().single().peer.known, "the user wrote to them")
 
             daos.blocks.block(key(1).copyOf(8), nowMs = 11)

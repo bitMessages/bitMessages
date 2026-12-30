@@ -1,9 +1,9 @@
 package com.yet1other.bit.domain.audio
 
 /**
- * The phone's own Opus (ADR-047 §2): `MediaCodec` `audio/opus` on Android, `AVAudioConverter` with `kAudioFormatOpus` on
- * iOS; kopus stays in reserve and would replace only the implementations in core:audio. Voice notes encode and decode a
- * whole note at once; live talk (ADR-047, W7) adds a frame-by-frame form beside these.
+ * The phone's own Opus (ADR-047 §2): `MediaCodec` `audio/opus` on Android, `AVAudioConverter` with `kAudioFormatOpus`
+ * on iOS; kopus stays in reserve and would replace only the implementations in core:audio. Voice notes encode and
+ * decode a whole note at once; live talk (ADR-047, W7) adds a frame-by-frame form beside these.
  */
 interface SpeechCodec {
     /**

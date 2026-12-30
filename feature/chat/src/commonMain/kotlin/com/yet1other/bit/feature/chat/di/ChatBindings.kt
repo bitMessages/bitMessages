@@ -44,23 +44,20 @@ import dev.zacsweers.metro.Binds
 import dev.zacsweers.metro.ContributesTo
 
 /**
- * The attach sheet has no Default, so no binding yet. The voice recorder is bound; the chat opens it in private
- * chats.
+ * The attach sheet has no Default, so no binding yet. The voice recorder is bound; the chat opens it in private chats.
  */
 @ContributesTo(AppScope::class)
 @BindingContainer
 abstract class ChatBindings {
-    @Binds
-    internal abstract val DefaultChatComponentFactory.bindChatComponentFactory: ChatComponent.Factory
+    @Binds internal abstract val DefaultChatComponentFactory.bindChatComponentFactory: ChatComponent.Factory
+
+    @Binds internal abstract val ChatDrafts.bindUnsentTexts: UnsentTexts
 
     @Binds
-    internal abstract val ChatDrafts.bindUnsentTexts: UnsentTexts
+    internal abstract val DefaultMessageMenuComponentFactory.bindMessageMenuComponentFactory:
+        MessageMenuComponent.Factory
 
-    @Binds
-    internal abstract val DefaultMessageMenuComponentFactory.bindMessageMenuComponentFactory: MessageMenuComponent.Factory
-
-    @Binds
-    internal abstract val DefaultChatMenuComponentFactory.bindChatMenuComponentFactory: ChatMenuComponent.Factory
+    @Binds internal abstract val DefaultChatMenuComponentFactory.bindChatMenuComponentFactory: ChatMenuComponent.Factory
 
     @Binds
     internal abstract val DefaultAuthorMenuComponentFactory.bindAuthorMenuComponentFactory: AuthorMenuComponent.Factory
@@ -69,16 +66,18 @@ abstract class ChatBindings {
     internal abstract val DefaultSelectTextComponentFactory.bindSelectTextComponentFactory: SelectTextComponent.Factory
 
     @Binds
-    internal abstract val DefaultAttachPanelComponentFactory.bindAttachPanelComponentFactory: AttachPanelComponent.Factory
+    internal abstract val DefaultAttachPanelComponentFactory.bindAttachPanelComponentFactory:
+        AttachPanelComponent.Factory
+
+    @Binds internal abstract val DefaultLinkMenuComponentFactory.bindLinkMenuComponentFactory: LinkMenuComponent.Factory
 
     @Binds
-    internal abstract val DefaultLinkMenuComponentFactory.bindLinkMenuComponentFactory: LinkMenuComponent.Factory
+    internal abstract val DefaultMessageInfoComponentFactory.bindMessageInfoComponentFactory:
+        MessageInfoComponent.Factory
 
     @Binds
-    internal abstract val DefaultMessageInfoComponentFactory.bindMessageInfoComponentFactory: MessageInfoComponent.Factory
-
-    @Binds
-    internal abstract val DefaultEmojiPickerComponentFactory.bindEmojiPickerComponentFactory: EmojiPickerComponent.Factory
+    internal abstract val DefaultEmojiPickerComponentFactory.bindEmojiPickerComponentFactory:
+        EmojiPickerComponent.Factory
 
     @Binds
     internal abstract val DefaultEmojiPanelComponentFactory.bindEmojiPanelComponentFactory: EmojiPanelComponent.Factory
@@ -87,23 +86,24 @@ abstract class ChatBindings {
     internal abstract val DefaultReactionsComponentFactory.bindReactionsComponentFactory: ReactionsComponent.Factory
 
     @Binds
-    internal abstract val DefaultDeleteMessagesComponentFactory.bindDeleteMessagesComponentFactory: DeleteMessagesComponent.Factory
+    internal abstract val DefaultDeleteMessagesComponentFactory.bindDeleteMessagesComponentFactory:
+        DeleteMessagesComponent.Factory
 
     @Binds
-    internal abstract val DefaultClearHistoryComponentFactory.bindClearHistoryComponentFactory: ClearHistoryComponent.Factory
+    internal abstract val DefaultClearHistoryComponentFactory.bindClearHistoryComponentFactory:
+        ClearHistoryComponent.Factory
+
+    @Binds internal abstract val DefaultForwardComponentFactory.bindForwardComponentFactory: ForwardComponent.Factory
+
+    @Binds internal abstract val DefaultPhotosComponentFactory.bindPhotosComponentFactory: PhotosComponent.Factory
+
+    @Binds internal abstract val DefaultSendFileComponentFactory.bindSendFileComponentFactory: SendFileComponent.Factory
 
     @Binds
-    internal abstract val DefaultForwardComponentFactory.bindForwardComponentFactory: ForwardComponent.Factory
+    internal abstract val DefaultPhotoViewerComponentFactory.bindPhotoViewerComponentFactory:
+        PhotoViewerComponent.Factory
 
     @Binds
-    internal abstract val DefaultPhotosComponentFactory.bindPhotosComponentFactory: PhotosComponent.Factory
-
-    @Binds
-    internal abstract val DefaultSendFileComponentFactory.bindSendFileComponentFactory: SendFileComponent.Factory
-
-    @Binds
-    internal abstract val DefaultPhotoViewerComponentFactory.bindPhotoViewerComponentFactory: PhotoViewerComponent.Factory
-
-    @Binds
-    internal abstract val DefaultVoiceRecorderComponentFactory.bindVoiceRecorderComponentFactory: VoiceRecorderComponent.Factory
+    internal abstract val DefaultVoiceRecorderComponentFactory.bindVoiceRecorderComponentFactory:
+        VoiceRecorderComponent.Factory
 }

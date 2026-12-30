@@ -25,13 +25,13 @@ import com.yet1other.bit.feature.chat.viewer.mapper.toModel
 import com.yet1other.bit.feature.chat.viewer.store.PhotoViewerStore
 import com.yet1other.bit.feature.chat.viewer.store.PhotoViewerStoreFactory
 import dev.zacsweers.metro.Inject
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
-import kotlin.time.Instant
 
 internal class DefaultPhotoViewerComponent(
     componentContext: ComponentContext,
@@ -56,30 +56,34 @@ internal class DefaultPhotoViewerComponent(
     private val forwarded = MutableSharedFlow<Event>(extraBufferCapacity = 1)
 
     override val model: Value<PhotoViewerComponent.Model> =
-        store.asValue().map { it.toModel(peer, canForward, zone, Instant.fromEpochMilliseconds(wallClock.nowEpochMs())) }
+        store.asValue().map {
+            it.toModel(peer, canForward, zone, Instant.fromEpochMilliseconds(wallClock.nowEpochMs()))
+        }
 
-    override val events: Flow<Event> = merge(
-        store.labels.mapNotNull { label ->
-            when (label) {
-                PhotoViewerStore.Label.Empty -> null
-                PhotoViewerStore.Label.Saved -> Event.Saved
-                PhotoViewerStore.Label.SaveNotAllowed -> Event.SaveNotAllowed
-                PhotoViewerStore.Label.SaveFailed -> Event.SaveFailed
-                is PhotoViewerStore.Label.Share -> Event.Share(label.path)
-                PhotoViewerStore.Label.ShareFailed -> Event.ShareFailed
-            }
-        },
-        forwarded,
-    )
+    override val events: Flow<Event> =
+        merge(
+            store.labels.mapNotNull { label ->
+                when (label) {
+                    PhotoViewerStore.Label.Empty -> null
+                    PhotoViewerStore.Label.Saved -> Event.Saved
+                    PhotoViewerStore.Label.SaveNotAllowed -> Event.SaveNotAllowed
+                    PhotoViewerStore.Label.SaveFailed -> Event.SaveFailed
+                    is PhotoViewerStore.Label.Share -> Event.Share(label.path)
+                    PhotoViewerStore.Label.ShareFailed -> Event.ShareFailed
+                }
+            },
+            forwarded,
+        )
 
     /** Not saved: the page it is on is not either. */
-    override val sheetSlot: Value<ChildSlot<*, ForwardComponent>> = childSlot(
-        source = sheetNavigation,
-        serializer = null,
-        key = "ForwardSlot",
-        handleBackButton = true,
-        childFactory = { key, context -> forward(context, chat, listOf(key), ::onForwardOutput) },
-    )
+    override val sheetSlot: Value<ChildSlot<*, ForwardComponent>> =
+        childSlot(
+            source = sheetNavigation,
+            serializer = null,
+            key = "ForwardSlot",
+            handleBackButton = true,
+            childFactory = { key, context -> forward(context, chat, listOf(key), ::onForwardOutput) },
+        )
 
     init {
         scope.launch { store.labels.collect { if (it == PhotoViewerStore.Label.Empty) onClosed() } }
@@ -91,14 +95,23 @@ internal class DefaultPhotoViewerComponent(
         scope.launch {
             val result = output.result.await()
             val done = result.asked > 0 && result.stored == result.asked
-            forwarded.emit(if (done) Event.Forwarded(result.chats, result.toSavedOnly) else Event.ForwardFailed(result.toSavedOnly))
+            forwarded.emit(
+                if (done) Event.Forwarded(result.chats, result.toSavedOnly)
+                else Event.ForwardFailed(result.toSavedOnly),
+            )
         }
     }
 
     override fun onPhotoShown(key: MessageKey) = store.accept(PhotoViewerStore.Intent.Show(key))
 
     override suspend fun photo(key: MessageKey): ByteArray? {
-        storing(onNotStored = { return null }) { return chats.photoContent(chat, key) }
+        storing(
+            onNotStored = {
+                return null
+            },
+        ) {
+            return chats.photoContent(chat, key)
+        }
         return null
     }
 
@@ -132,7 +145,20 @@ internal class DefaultPhotoViewerComponentFactory(
         peer: PeerName,
         canForward: Boolean,
         onClosed: () -> Unit,
-    ): PhotoViewerComponent = DefaultPhotoViewerComponent(
-        componentContext, storeFactory, chats, shared, forward, wallClock, chat, first, known, uncovered, peer, canForward, onClosed,
-    )
+    ): PhotoViewerComponent =
+        DefaultPhotoViewerComponent(
+            componentContext,
+            storeFactory,
+            chats,
+            shared,
+            forward,
+            wallClock,
+            chat,
+            first,
+            known,
+            uncovered,
+            peer,
+            canForward,
+            onClosed,
+        )
 }

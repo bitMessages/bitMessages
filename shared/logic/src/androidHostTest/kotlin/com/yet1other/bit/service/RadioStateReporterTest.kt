@@ -13,19 +13,20 @@ import com.yet1other.bit.transport.radio.RadioDeviceRef
 import com.yet1other.bit.transport.radio.RadioEvent
 import com.yet1other.bit.transport.radio.WriteResult
 import com.yet1other.bit.wipe.RadioSwitch
+import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.runTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
 
 class RadioStateReporterTest {
     private val reports = mutableListOf<AppRadioState>()
-    private val radio = object : RadioConditions {
-        override fun update(state: AppRadioState) {
-            reports += state
+    private val radio =
+        object : RadioConditions {
+            override fun update(state: AppRadioState) {
+                reports += state
+            }
         }
-    }
     private var screenOn = true
     private val reporter = RadioStateReporter(screenOn = { screenOn })
 
@@ -182,16 +183,24 @@ class RadioStateReporterTest {
         assertEquals(listOf(PowerProfile.BACKGROUND, PowerProfile.BACKGROUND, PowerProfile.ALWAYS_ON), scans)
     }
 
-    private class ProfileRadio(private val profiles: PowerProfiles, private val scans: MutableList<PowerProfile>) : BleRadio {
+    private class ProfileRadio(private val profiles: PowerProfiles, private val scans: MutableList<PowerProfile>) :
+        BleRadio {
         override val events: Flow<RadioEvent> = emptyFlow()
+
         override fun startScan() {
             scans += profiles.current.value
         }
+
         override fun stopScan() = Unit
+
         override fun startAdvertising() = Unit
+
         override fun stopAdvertising() = Unit
+
         override fun connect(ref: RadioDeviceRef.Remote) = Unit
+
         override fun disconnect(ref: RadioDeviceRef) = Unit
+
         override suspend fun write(ref: RadioDeviceRef, segment: ByteArray) = WriteResult.Disconnected
     }
 }

@@ -8,6 +8,8 @@ import com.yet1other.bit.feature.root.launch.DatabaseClosedComponent.Why
 /** For previews and UI tests. */
 class PreviewDatabaseClosedComponent(why: Why, trying: Boolean = false) : DatabaseClosedComponent {
     override val model: Value<Model> = MutableValue(Model(why, trying))
+
     override fun onTryAgainClicked() = Unit
+
     override fun onEraseClicked() = Unit
 }

@@ -16,9 +16,9 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 
 /**
- * C11 over [WipeService], which times the hold and runs the erase; this screen only reports press and release. Once
- * the erase has started the screen stays at [WipeComponent.State.Erasing] until the app restarts (Android) or the new
- * app state replaces it (iOS), so it never falls back to "Erase everything?" after a wipe.
+ * C11 over [WipeService], which times the hold and runs the erase; this screen only reports press and release. Once the
+ * erase has started the screen stays at [WipeComponent.State.Erasing] until the app restarts (Android) or the new app
+ * state replaces it (iOS), so it never falls back to "Erase everything?" after a wipe.
  *
  * At [WipeComponent.State.Failed] the screen cannot be closed either, by Close, Cancel or back: the wipe marker is
  * still there, so the next launch would finish the wipe with no hold and erase whatever was made in between, such as a
@@ -48,14 +48,17 @@ internal class DefaultWipeComponent(
         scope.launch { service.state.collect(::onState) }
         if (eraseSaved != null) {
             scope.launch {
-                eraseSaved.catch { emit(true) }.collect { erase ->
-                    mutableModel.value = mutableModel.value.copy(keepsSaved = !erase)
-                }
+                eraseSaved
+                    .catch { emit(true) }
+                    .collect { erase ->
+                        mutableModel.value = mutableModel.value.copy(keepsSaved = !erase)
+                    }
             }
         }
         // Back is Close; while erasing or failed it is taken and ignored, so it cannot reach the screen underneath.
         backHandler.register(BackCallback(priority = BackCallback.PRIORITY_MAX) { onCloseClicked() })
-        // A hold in progress ends with the screen (closed by the system back...) and when the app leaves the foreground.
+        // A hold in progress ends with the screen (closed by the system back...) and when the app leaves the
+        // foreground.
         // Android keeps this component across a rotation or a theme change, so it is not destroyed then, but the
         // Activity pauses: the view that saw the press is gone and the new one would never send the release
         // (review of PR 13, finding 4).
@@ -99,13 +102,16 @@ internal class DefaultWipeComponent(
         mutableModel.value = mutableModel.value.copy(state = state(state), canLeave = !unfinished)
     }
 
-    private fun state(state: WipeState): WipeComponent.State = when (state) {
-        WipeState.Idle -> WipeComponent.State.Ready
-        is WipeState.Holding -> WipeComponent.State.Holding(state.progress)
-        is WipeState.CountingDown -> WipeComponent.State.CountingDown(state.secondsLeft, WipeService.COUNTDOWN_SECONDS)
-        is WipeState.Erasing, WipeState.Done -> WipeComponent.State.Erasing
-        is WipeState.Failed -> WipeComponent.State.Failed
-    }
+    private fun state(state: WipeState): WipeComponent.State =
+        when (state) {
+            WipeState.Idle -> WipeComponent.State.Ready
+            is WipeState.Holding -> WipeComponent.State.Holding(state.progress)
+            is WipeState.CountingDown ->
+                WipeComponent.State.CountingDown(state.secondsLeft, WipeService.COUNTDOWN_SECONDS)
+            is WipeState.Erasing,
+            WipeState.Done -> WipeComponent.State.Erasing
+            is WipeState.Failed -> WipeComponent.State.Failed
+        }
 }
 
 /** C11 without the app graph: a launch whose unfinished wipe failed again has none (`AppStart.WipeUnfinished`). */

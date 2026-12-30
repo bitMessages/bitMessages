@@ -16,8 +16,10 @@ class AvatarTest {
     @Test
     fun everyAvatarSurvivesItsSeed() {
         for (color in 0..<Avatar.COLORS) {
-            val all = List(Avatar.SHAPES) { Avatar.Shape(it, color) } +
-                List(Avatar.EMOJI) { Avatar.Emoji(it, color) } + Avatar.Letter(color)
+            val all =
+                List(Avatar.SHAPES) { Avatar.Shape(it, color) } +
+                    List(Avatar.EMOJI) { Avatar.Emoji(it, color) } +
+                    Avatar.Letter(color)
             for (avatar in all) assertEquals(avatar, AvatarSeed.of(avatar).avatarOrNull("A"))
         }
     }

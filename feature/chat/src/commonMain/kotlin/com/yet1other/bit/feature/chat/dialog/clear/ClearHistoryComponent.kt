@@ -4,8 +4,8 @@ import com.arkivanov.decompose.ComponentContext
 import com.yet1other.bit.domain.peer.PeerName
 
 /**
- * Clear history on this phone, from the chat menu: "Clear history on this phone?", "Messages stay on Sam's phone.
- * Yours that have not gone yet are not sent. You cannot undo this.", Cancel and Clear (error). The chat clears on
+ * Clear history on this phone, from the chat menu: "Clear history on this phone?", "Messages stay on Sam's phone. Yours
+ * that have not gone yet are not sent. You cannot undo this.", Cancel and Clear (error). The chat clears on
  * [Output.Cleared].
  */
 interface ClearHistoryComponent {
@@ -24,6 +24,10 @@ interface ClearHistoryComponent {
     }
 
     fun interface Factory {
-        operator fun invoke(componentContext: ComponentContext, peer: PeerName, onOutput: (Output) -> Unit): ClearHistoryComponent
+        operator fun invoke(
+            componentContext: ComponentContext,
+            peer: PeerName,
+            onOutput: (Output) -> Unit,
+        ): ClearHistoryComponent
     }
 }

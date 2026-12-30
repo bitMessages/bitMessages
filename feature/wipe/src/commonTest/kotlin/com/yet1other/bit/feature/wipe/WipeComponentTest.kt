@@ -12,6 +12,10 @@ import com.yet1other.bit.domain.saved.SavedSummary
 import com.yet1other.bit.domain.wipe.WipeService
 import com.yet1other.bit.domain.wipe.WipeState
 import com.yet1other.bit.domain.wipe.WipeStep
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -21,10 +25,6 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class WipeComponentTest {
@@ -35,13 +35,12 @@ class WipeComponentTest {
     private val lifecycle = LifecycleRegistry()
 
     private fun component() =
-        DefaultWipeComponentFactory(service, saved)(DefaultComponentContext(lifecycle)) { outputs += it }.also { lifecycle.resume() }
+        DefaultWipeComponentFactory(service, saved)(DefaultComponentContext(lifecycle)) { outputs += it }
+            .also { lifecycle.resume() }
 
-    @BeforeTest
-    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+    @BeforeTest fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
-    @AfterTest
-    fun tearDown() = Dispatchers.resetMain()
+    @AfterTest fun tearDown() = Dispatchers.resetMain()
 
     @Test
     fun the_screen_follows_the_service_and_passes_press_and_release_on() {
@@ -228,9 +227,14 @@ private class FakeSavedMessages : SavedMessagesRepository {
     var reads: Flow<Boolean> = erase
 
     override suspend fun chat(): ChatId = error("not used")
+
     override val summary: Flow<SavedSummary> = emptyFlow()
+
     override suspend fun save(items: List<SavedItem>): Boolean = true
-    override val eraseOnWipe: Flow<Boolean> get() = reads
+
+    override val eraseOnWipe: Flow<Boolean>
+        get() = reads
+
     override suspend fun setEraseOnWipe(erase: Boolean) {
         this.erase.value = erase
     }

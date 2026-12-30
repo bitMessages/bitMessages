@@ -20,7 +20,9 @@ internal class DefaultNotificationSettingsRepository(
 
     override val textOnLockScreen: Flow<Boolean> = settings.value(TEXT_ON_LOCK_SCREEN).map { it == ON }.shown(READ)
 
-    override suspend fun setTextOnLockScreen(on: Boolean) = stored { settings.put(TEXT_ON_LOCK_SCREEN, if (on) ON else OFF) }
+    override suspend fun setTextOnLockScreen(on: Boolean) = stored {
+        settings.put(TEXT_ON_LOCK_SCREEN, if (on) ON else OFF)
+    }
 
     private companion object {
         const val READ = "read the notification settings"

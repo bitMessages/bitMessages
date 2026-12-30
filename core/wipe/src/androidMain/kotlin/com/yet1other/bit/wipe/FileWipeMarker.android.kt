@@ -16,7 +16,8 @@ private class FileWipeMarker(path: String) : WipeMarker {
 
     override fun write(earlierLeft: Boolean) {
         val folder = file.parentFile
-        if (folder != null && !folder.mkdirs() && !folder.isDirectory) throw IOException("wipe marker folder not created")
+        if (folder != null && !folder.mkdirs() && !folder.isDirectory)
+            throw IOException("wipe marker folder not created")
         RandomAccessFile(file, "rw").use { out ->
             out.write(if (earlierLeft) EARLIER_LEFT else THIS_WIPE)
             out.fd.sync()
@@ -24,11 +25,12 @@ private class FileWipeMarker(path: String) : WipeMarker {
         syncFolder()
     }
 
-    override fun earlierLeft(): Boolean? = try {
-        file.inputStream().use { earlierLeft(it.read()) }
-    } catch (_: IOException) {
-        null
-    }
+    override fun earlierLeft(): Boolean? =
+        try {
+            file.inputStream().use { earlierLeft(it.read()) }
+        } catch (_: IOException) {
+            null
+        }
 
     override fun delete() {
         if (file.exists() && !file.delete()) throw IOException("wipe marker not deleted")

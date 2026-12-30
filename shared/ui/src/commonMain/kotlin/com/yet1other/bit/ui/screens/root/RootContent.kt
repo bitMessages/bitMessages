@@ -36,8 +36,10 @@ fun RootContent(component: RootComponent, modifier: Modifier = Modifier) {
     val childStack by component.stack.subscribeAsState()
     val wipeSlot by component.wipeSlot.subscribeAsState()
 
-    // A sheet, a dialog and a menu are windows of their own over this one, so nothing drawn here can cover them. While C11 is
-    // open the stack is not there at all; what it would save over a rotation (places in lists, fields) comes back with it.
+    // A sheet, a dialog and a menu are windows of their own over this one, so nothing drawn here can cover them. While
+    // C11 is
+    // open the stack is not there at all; what it would save over a rotation (places in lists, fields) comes back with
+    // it.
     val saved = rememberSaveableStateHolder()
     Box(modifier.fillMaxSize()) {
         when (val wipe = wipeSlot.child?.instance) {
@@ -54,15 +56,17 @@ private fun Stack(component: RootComponent, childStack: ChildStack<*, Child>) {
     AnimatedChildStack(
         stack = pageBack.shown(childStack),
         modifier = Modifier.fillMaxSize(),
-        animation = stackAnimation(
-            predictiveBackParams = { transition.backParams(pageBack) },
-            selector = { child, other, direction, _ ->
-                val (from, to) = if (direction.isExit) child to other else other to child
-                // Only a finished onboarding is a push. A launch goes from the blank page to its screen at once, and
-                // a wiped identity leaves the tabs at once: they must not stay visible while they slide away.
-                if (from.instance is Child.Onboarding && to.instance is Child.Tab) transition.animator else null
-            },
-        ),
+        animation =
+            stackAnimation(
+                predictiveBackParams = { transition.backParams(pageBack) },
+                selector = { child, other, direction, _ ->
+                    val (from, to) = if (direction.isExit) child to other else other to child
+                    // Only a finished onboarding is a push. A launch goes from the blank page to its screen at once,
+                    // and
+                    // a wiped identity leaves the tabs at once: they must not stay visible while they slide away.
+                    if (from.instance is Child.Onboarding && to.instance is Child.Tab) transition.animator else null
+                },
+            ),
     ) { child ->
         when (val instance = child.instance) {
             is Child.Waiting -> Waiting(instance)

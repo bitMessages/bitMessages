@@ -8,10 +8,10 @@ import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -47,9 +47,9 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The composer's emoji section, in the keyboard's place under the composer: the category tabs with Backspace at the
- * end, then the reaction picker's grid. A tap types the emoji at the cursor and the section stays open.
- * It fills the room [BelowComposer] gives it, down to the screen's edge: the grid scrolls under the navigation bar, and
- * its content ends above it, so the last row can be scrolled clear of it.
+ * end, then the reaction picker's grid. A tap types the emoji at the cursor and the section stays open. It fills the
+ * room [BelowComposer] gives it, down to the screen's edge: the grid scrolls under the navigation bar, and its content
+ * ends above it, so the last row can be scrolled clear of it.
  */
 @Composable
 internal fun EmojiPanel(component: EmojiPanelComponent, modifier: Modifier = Modifier) {
@@ -72,7 +72,8 @@ internal fun EmojiPanel(component: EmojiPanelComponent, modifier: Modifier = Mod
                         val index = headerIndex(model.groups, category)
                         if (index != null) {
                             scope.launch {
-                                if (motion.reduceMotion) gridState.scrollToItem(index) else gridState.animateScrollToItem(index)
+                                if (motion.reduceMotion) gridState.scrollToItem(index)
+                                else gridState.animateScrollToItem(index)
                             }
                         }
                     },
@@ -91,7 +92,11 @@ internal fun EmojiPanel(component: EmojiPanelComponent, modifier: Modifier = Mod
                 state = gridState,
                 onClick = component::onEmojiClicked,
                 insert = true,
-                contentPadding = WindowInsets.navigationBars.add(WindowInsets(bottom = 4.dp)).only(WindowInsetsSides.Bottom).asPaddingValues(),
+                contentPadding =
+                    WindowInsets.navigationBars
+                        .add(WindowInsets(bottom = 4.dp))
+                        .only(WindowInsetsSides.Bottom)
+                        .asPaddingValues(),
                 modifier = Modifier.weight(1f),
             )
         }

@@ -27,6 +27,14 @@ import com.yet1other.bit.feature.groups.invitation.DefaultInvitationComponentFac
 import com.yet1other.bit.feature.groups.invitation.InvitationComponent
 import com.yet1other.bit.feature.groups.invitation.InvitationComponent.Output
 import com.yet1other.bit.feature.groups.invitation.store.InvitationStoreFactory
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -38,14 +46,6 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class InvitationComponentTest {
@@ -57,21 +57,38 @@ class InvitationComponentTest {
     private var blockOutput: ((BlockPeerComponent.Output) -> Unit)? = null
     private val opened = mutableListOf<ChatId>()
     private val header = MutableStateFlow<ChatHeader?>(ChatHeader(ChatId(5), ChatKind.Group, nearby = false))
-    private val chats = object : ChatRepository {
-        override suspend fun markOpened(chat: ChatId) {
-            opened += chat
+    private val chats =
+        object : ChatRepository {
+            override suspend fun markOpened(chat: ChatId) {
+                opened += chat
+            }
+
+            override fun chats(): Flow<List<ChatSummary>> = error("not here")
+
+            override fun chat(id: ChatId): Flow<ChatHeader?> = header
+
+            override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?): SendResult =
+                error("not here")
+
+            override suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>): SetReactionsResult =
+                error("not here")
+
+            override suspend fun deleteMessages(
+                chat: ChatId,
+                keys: List<MessageKey>,
+                forEveryone: Boolean,
+            ): DeleteMessagesResult = error("not here")
+
+            override suspend fun setTyping(chat: ChatId, typing: Boolean) = Unit
+
+            override suspend fun setPinned(chats: Set<ChatId>, on: Boolean) = Unit
+
+            override suspend fun setArchived(chats: Set<ChatId>, on: Boolean) = Unit
+
+            override suspend fun setMuted(chats: Set<ChatId>, on: Boolean) = Unit
+
+            override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = null
         }
-        override fun chats(): Flow<List<ChatSummary>> = error("not here")
-        override fun chat(id: ChatId): Flow<ChatHeader?> = header
-        override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?): SendResult = error("not here")
-        override suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>): SetReactionsResult = error("not here")
-        override suspend fun deleteMessages(chat: ChatId, keys: List<MessageKey>, forEveryone: Boolean): DeleteMessagesResult = error("not here")
-        override suspend fun setTyping(chat: ChatId, typing: Boolean) = Unit
-        override suspend fun setPinned(chats: Set<ChatId>, on: Boolean) = Unit
-        override suspend fun setArchived(chats: Set<ChatId>, on: Boolean) = Unit
-        override suspend fun setMuted(chats: Set<ChatId>, on: Boolean) = Unit
-        override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = null
-    }
     private val sam = peer(0x7C41, "Sam")
 
     @BeforeTest
@@ -87,21 +104,32 @@ class InvitationComponentTest {
         Dispatchers.resetMain()
     }
 
-    private fun group(membership: GroupMembership) = Group(
-        GroupSummary("Camp B", members = 5, invited = 2, reachable = 1, membership = membership, avatar = Avatar.Letter(3)),
-        yours = false,
-        members = listOf(GroupMember(sam, you = false, creator = true, joined = true, reachable = true)),
-        defaultAvatar = Avatar.Letter(3),
-    )
+    private fun group(membership: GroupMembership) =
+        Group(
+            GroupSummary(
+                "Camp B",
+                members = 5,
+                invited = 2,
+                reachable = 1,
+                membership = membership,
+                avatar = Avatar.Letter(3),
+            ),
+            yours = false,
+            members = listOf(GroupMember(sam, you = false, creator = true, joined = true, reachable = true)),
+            defaultAvatar = Avatar.Letter(3),
+        )
 
-    private fun invitation(): InvitationComponent = DefaultInvitationComponentFactory(
-        InvitationStoreFactory(DefaultStoreFactory(), groups, chats),
-        block = { _, peer, nickname, onOutput ->
-            asked += nickname
-            blockOutput = onOutput
-            PreviewBlockPeerComponent(PeerName(nickname, peer.code), onOutput)
-        },
-    )(DefaultComponentContext(lifecycle), ChatId(5)) { outputs += it }
+    private fun invitation(): InvitationComponent =
+        DefaultInvitationComponentFactory(
+            InvitationStoreFactory(DefaultStoreFactory(), groups, chats),
+            block = { _, peer, nickname, onOutput ->
+                asked += nickname
+                blockOutput = onOutput
+                PreviewBlockPeerComponent(PeerName(nickname, peer.code), onOutput)
+            },
+        )(DefaultComponentContext(lifecycle), ChatId(5)) {
+            outputs += it
+        }
 
     @Test
     fun itSaysWhoAsksAndHowManyAreInIt() {
@@ -164,7 +192,7 @@ class InvitationComponentTest {
             gate.complete(Unit)
             return outputs.toList()
         }
-        assertEquals(listOf<Output>(Output.Joined), closed { })
+        assertEquals(listOf<Output>(Output.Joined), closed {})
         assertEquals(listOf<Output>(Output.Closed), closed { groups.joins = false })
         assertEquals(listOf<Output>(Output.NotSaved), closed { groups.fails = true })
     }
@@ -267,7 +295,8 @@ class InvitationComponentTest {
         header.value = null
     }
 
-    private fun notSaved(invitation: InvitationComponent) = mutableListOf<Unit>().also { seen ->
-        invitation.notSaved.onEach { seen += it }.launchIn(TestScope(UnconfinedTestDispatcher()))
-    }
+    private fun notSaved(invitation: InvitationComponent) =
+        mutableListOf<Unit>().also { seen ->
+            invitation.notSaved.onEach { seen += it }.launchIn(TestScope(UnconfinedTestDispatcher()))
+        }
 }

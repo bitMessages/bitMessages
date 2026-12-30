@@ -26,7 +26,10 @@ import com.yet1other.bit.resources.chat_action_select_text
 import com.yet1other.bit.ui.common.AppModalBottomSheet
 import org.jetbrains.compose.resources.stringResource
 
-/** A message's text to select a part of. In the chat itself a long press selects the message, so the text has its own place. */
+/**
+ * A message's text to select a part of. In the chat itself a long press selects the message, so the text has its own
+ * place.
+ */
 @Composable
 internal fun SelectTextSheet(component: SelectTextComponent) {
     AppModalBottomSheet(onDismissRequest = component::onDismissed) { SelectTextBody(component) }
@@ -35,7 +38,11 @@ internal fun SelectTextSheet(component: SelectTextComponent) {
 @Composable
 internal fun SelectTextBody(component: SelectTextComponent, selection: SelectionState = rememberSelectionState()) {
     val model by component.model.subscribeAsState()
-    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, bottom = 24.dp)) {
+    Column(
+        Modifier.fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
+    ) {
         Text(
             stringResource(Res.string.chat_action_select_text),
             style = MaterialTheme.typography.headlineSmall,
@@ -45,6 +52,4 @@ internal fun SelectTextBody(component: SelectTextComponent, selection: Selection
     }
 }
 
-@Preview
-@Composable
-private fun SelectTextPreview() = AppTheme { SelectTextBody(PreviewSelectTextComponent()) }
+@Preview @Composable private fun SelectTextPreview() = AppTheme { SelectTextBody(PreviewSelectTextComponent()) }

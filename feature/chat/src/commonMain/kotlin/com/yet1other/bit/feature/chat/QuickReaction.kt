@@ -11,8 +11,7 @@ enum class QuickReaction(val emoji: String) {
     Joy("😂"),
     OpenMouth("😮"),
     Cry("😢"),
-    FoldedHands("🙏"),
-    ;
+    FoldedHands("🙏");
 
     companion object {
         fun of(emoji: String): QuickReaction? = entries.firstOrNull { it.emoji == emoji }

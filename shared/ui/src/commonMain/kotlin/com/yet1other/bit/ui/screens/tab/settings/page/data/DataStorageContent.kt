@@ -89,14 +89,20 @@ import org.jetbrains.compose.resources.stringResource
 
 /** C10 Data and storage (Data-new board, ADR-063). [showBack]: false when the page sits beside the settings list. */
 @Composable
-internal fun DataStorageContent(component: DataStorageComponent, modifier: Modifier = Modifier, showBack: Boolean = true) {
+internal fun DataStorageContent(
+    component: DataStorageComponent,
+    modifier: Modifier = Modifier,
+    showBack: Boolean = true,
+) {
     AppPageSlot(
         slot = component.pageSlot,
         backHandler = component.backHandler,
         onBack = { it.onBackClicked() },
         page = { StorageContent(it) },
         modifier = modifier,
-    ) { DataStoragePage(component, showBack) }
+    ) {
+        DataStoragePage(component, showBack)
+    }
 }
 
 @Composable
@@ -117,7 +123,9 @@ private fun DataStoragePage(component: DataStorageComponent, showBack: Boolean) 
                 count = 2,
                 icon = painterResource(Res.drawable.ic_photo_library),
                 supportingContent = { Text(stringResource(Res.string.data_media_summary)) },
-            ) { Text(stringResource(Res.string.data_media)) }
+            ) {
+                Text(stringResource(Res.string.data_media))
+            }
             SettingsNavRow(
                 index = 1,
                 count = 2,
@@ -125,13 +133,14 @@ private fun DataStoragePage(component: DataStorageComponent, showBack: Boolean) 
                 onClick = component::onFileDownloadsClicked,
                 modifier = rowModifier,
                 leadingContent = { SettingsRowIcon(painterResource(Res.drawable.ic_description)) },
-                value = stringResource(
-                    when (model.fileDownloads) {
-                        FileDownloads.AfterTap -> Res.string.data_files_after_tap
-                        FileDownloads.Verified -> Res.string.data_files_verified
-                        FileDownloads.Known -> Res.string.data_files_known
-                    },
-                ),
+                value =
+                    stringResource(
+                        when (model.fileDownloads) {
+                            FileDownloads.AfterTap -> Res.string.data_files_after_tap
+                            FileDownloads.Verified -> Res.string.data_files_verified
+                            FileDownloads.Known -> Res.string.data_files_known
+                        },
+                    ),
             )
         }
 
@@ -166,7 +175,11 @@ private fun DataStoragePage(component: DataStorageComponent, showBack: Boolean) 
             ) {
                 TextBesideButton(minTextWidth = Dp.Infinity, gapUnder = 0.dp) {
                     Text(stringResource(Res.string.data_passed_on))
-                    Text(model.passedOn.toString(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        model.passedOn.toString(),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
         }
@@ -175,24 +188,28 @@ private fun DataStoragePage(component: DataStorageComponent, showBack: Boolean) 
     DataStorageDialog(component)
 }
 
-/** "48 MB used by bitMessages", what it is made of and how much is free. Opens Storage, also before the sizes are known. */
+/**
+ * "48 MB used by bitMessages", what it is made of and how much is free. Opens Storage, also before the sizes are known.
+ */
 @Composable
 private fun UsageCard(usage: StorageUsage?, low: Boolean, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(GroupedListDefaults.shape(index = 0, count = 1))
-            .background(GroupedListDefaults.rowColor)
-            .clickable(role = Role.Button, onClick = onClick)
-            .heightIn(min = SettingsRowMinHeight)
-            .padding(16.dp),
+        modifier =
+            Modifier.fillMaxWidth()
+                .clip(GroupedListDefaults.shape(index = 0, count = 1))
+                .background(GroupedListDefaults.rowColor)
+                .clickable(role = Role.Button, onClick = onClick)
+                .heightIn(min = SettingsRowMinHeight)
+                .padding(16.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(
-                text = usage?.let { stringResource(Res.string.data_used, bytesText(it.total)) } ?: stringResource(Res.string.data_storage),
+                text =
+                    usage?.let { stringResource(Res.string.data_used, bytesText(it.total)) }
+                        ?: stringResource(Res.string.data_storage),
                 style = MaterialTheme.typography.titleMedium,
             )
             if (usage != null) {
@@ -215,61 +232,66 @@ private fun DataStorageDialog(component: DataStorageComponent) {
     val dialogSlot by component.dialogSlot.subscribeAsState()
     when (val dialog = dialogSlot.child?.instance) {
         null -> Unit
-        is Dialog.FileDownloadsChoice -> ChoiceDialog(
-            component = dialog.component,
-            title = stringResource(Res.string.data_files_title),
-            description = stringResource(Res.string.data_files_body),
-            optionLabel = {
-                stringResource(
-                    when (it) {
-                        FileDownloads.AfterTap -> Res.string.data_files_after_tap
-                        FileDownloads.Verified -> Res.string.data_files_verified_option
-                        FileDownloads.Known -> Res.string.data_files_known_option
-                    },
-                )
-            },
-            optionDescription = {
-                stringResource(
-                    when (it) {
-                        FileDownloads.AfterTap -> Res.string.data_files_after_tap_body
-                        FileDownloads.Verified -> Res.string.data_files_verified_body
-                        FileDownloads.Known -> Res.string.data_files_known_body
-                    },
-                )
-            },
-        )
-        is Dialog.KeepingChoice -> ChoiceDialog(
-            component = dialog.component,
-            title = stringResource(Res.string.data_keep_title),
-            description = stringResource(Res.string.data_keep_body),
-            optionLabel = { keepingLabel(it) },
-        )
-        is Dialog.LiveHistoryChoice -> ChoiceDialog(
-            component = dialog.component,
-            title = stringResource(Res.string.settings_live_history),
-            optionLabel = { liveHistoryLabel(it) },
-        )
+        is Dialog.FileDownloadsChoice ->
+            ChoiceDialog(
+                component = dialog.component,
+                title = stringResource(Res.string.data_files_title),
+                description = stringResource(Res.string.data_files_body),
+                optionLabel = {
+                    stringResource(
+                        when (it) {
+                            FileDownloads.AfterTap -> Res.string.data_files_after_tap
+                            FileDownloads.Verified -> Res.string.data_files_verified_option
+                            FileDownloads.Known -> Res.string.data_files_known_option
+                        },
+                    )
+                },
+                optionDescription = {
+                    stringResource(
+                        when (it) {
+                            FileDownloads.AfterTap -> Res.string.data_files_after_tap_body
+                            FileDownloads.Verified -> Res.string.data_files_verified_body
+                            FileDownloads.Known -> Res.string.data_files_known_body
+                        },
+                    )
+                },
+            )
+        is Dialog.KeepingChoice ->
+            ChoiceDialog(
+                component = dialog.component,
+                title = stringResource(Res.string.data_keep_title),
+                description = stringResource(Res.string.data_keep_body),
+                optionLabel = { keepingLabel(it) },
+            )
+        is Dialog.LiveHistoryChoice ->
+            ChoiceDialog(
+                component = dialog.component,
+                title = stringResource(Res.string.settings_live_history),
+                optionLabel = { liveHistoryLabel(it) },
+            )
     }
 }
 
 @Composable
-private fun keepingLabel(value: MediaKeeping): String = stringResource(
-    when (value) {
-        MediaKeeping.Forever -> Res.string.data_keep_forever
-        MediaKeeping.Month -> Res.string.data_keep_month
-        MediaKeeping.Week -> Res.string.data_keep_week
-        MediaKeeping.ThreeDays -> Res.string.data_keep_three_days
-    },
-)
+private fun keepingLabel(value: MediaKeeping): String =
+    stringResource(
+        when (value) {
+            MediaKeeping.Forever -> Res.string.data_keep_forever
+            MediaKeeping.Month -> Res.string.data_keep_month
+            MediaKeeping.Week -> Res.string.data_keep_week
+            MediaKeeping.ThreeDays -> Res.string.data_keep_three_days
+        },
+    )
 
 /** The row's value and the dialog's options read the same. */
 @Composable
-private fun liveHistoryLabel(value: LiveHistory): String = stringResource(
-    when (value) {
-        LiveHistory.ClearOnLeave -> Res.string.settings_live_clear
-        LiveHistory.OneDay -> Res.string.data_live_day
-    },
-)
+private fun liveHistoryLabel(value: LiveHistory): String =
+    stringResource(
+        when (value) {
+            LiveHistory.ClearOnLeave -> Res.string.settings_live_clear
+            LiveHistory.OneDay -> Res.string.data_live_day
+        },
+    )
 
 @Preview
 @Composable
@@ -286,5 +308,7 @@ private fun DataStorageDarkPreview() {
 @Preview
 @Composable
 private fun DataStorageKeepingPreview() {
-    AppTheme(darkTheme = false) { DataStorageContent(PreviewDataStorageComponent(dialog = PreviewDataStorageComponent.DialogKind.Keeping)) }
+    AppTheme(darkTheme = false) {
+        DataStorageContent(PreviewDataStorageComponent(dialog = PreviewDataStorageComponent.DialogKind.Keeping))
+    }
 }

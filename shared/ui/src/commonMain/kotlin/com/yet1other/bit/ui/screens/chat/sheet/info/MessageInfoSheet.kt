@@ -56,8 +56,8 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * Message info (Chat.dc.html "msg-info"): "Message info", the quoted message, then one row per step with its time
- * (check Sent, done_all Delivered, visibility Read), Transport and Path. Without step times the sheet shows one row
- * for the status, or "Received" for the peer's message, at [MessageInfoComponent.Model.at]. An edited text adds "Edited"
+ * (check Sent, done_all Delivered, visibility Read), Transport and Path. Without step times the sheet shows one row for
+ * the status, or "Received" for the peer's message, at [MessageInfoComponent.Model.at]. An edited text adds "Edited"
  * with its time and, until the peer's phone has it, a line that says so.
  */
 @Composable
@@ -112,30 +112,47 @@ private fun MessageSteps(model: MessageInfoComponent.Model) {
     } else {
         val single = singleRow(model.mine, model.status)
         if (single != null) {
-            InfoRow(icon = single.first, label = stringResource(single.second), value = model.at?.let { sheetMoment(it) })
+            InfoRow(
+                icon = single.first,
+                label = stringResource(single.second),
+                value = model.at?.let { sheetMoment(it) },
+            )
         }
     }
     model.editedAt?.let {
-        InfoRow(icon = Res.drawable.ic_edit, label = stringResource(Res.string.chatsheet_info_edited), value = sheetMoment(it))
+        InfoRow(
+            icon = Res.drawable.ic_edit,
+            label = stringResource(Res.string.chatsheet_info_edited),
+            value = sheetMoment(it),
+        )
     }
     if (model.editWaiting) {
-        InfoRow(icon = Res.drawable.ic_schedule, label = stringResource(Res.string.chatsheet_info_edit_waiting), value = null)
+        InfoRow(
+            icon = Res.drawable.ic_schedule,
+            label = stringResource(Res.string.chatsheet_info_edit_waiting),
+            value = null,
+        )
     }
     model.transport?.let { transport ->
         InfoRow(
             icon = if (transport == Transport.Bluetooth) Res.drawable.ic_bluetooth else Res.drawable.ic_wifi_tethering,
             label = stringResource(Res.string.chatsheet_info_transport),
-            value = stringResource(if (transport == Transport.Bluetooth) Res.string.transport_ble else Res.string.chatsheet_info_fast_transfer),
+            value =
+                stringResource(
+                    if (transport == Transport.Bluetooth) Res.string.transport_ble
+                    else Res.string.chatsheet_info_fast_transfer,
+                ),
         )
     }
     model.path?.let { path ->
         InfoRow(
             icon = Res.drawable.ic_route,
             label = stringResource(Res.string.chatsheet_info_path),
-            value = when (path) {
-                Path.Direct -> stringResource(Res.string.chatsheet_info_path_direct)
-                is Path.ViaHops -> pluralStringResource(Res.plurals.chatsheet_info_path_hops, path.hops, path.hops)
-            },
+            value =
+                when (path) {
+                    Path.Direct -> stringResource(Res.string.chatsheet_info_path_direct)
+                    is Path.ViaHops -> pluralStringResource(Res.plurals.chatsheet_info_path_hops, path.hops, path.hops)
+                },
         )
     }
 }
@@ -154,11 +171,11 @@ private fun ReceiptsHeader(text: String, count: Int) {
 private fun ReceiptRow(receipt: MessageInfoComponent.Receipt) {
     val label = peerNameSpoken(receipt.name, receipt.verified)
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .clearAndSetSemantics { contentDescription = label }
-            .padding(horizontal = 24.dp, vertical = 4.dp),
+        modifier =
+            Modifier.fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .clearAndSetSemantics { contentDescription = label }
+                .padding(horizontal = 24.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -172,11 +189,11 @@ private fun ReceiptRow(receipt: MessageInfoComponent.Receipt) {
 @Composable
 private fun InfoRow(icon: DrawableResource, label: String, value: String?) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .semantics(mergeDescendants = true) {}
-            .padding(horizontal = 24.dp, vertical = 8.dp),
+        modifier =
+            Modifier.fillMaxWidth()
+                .heightIn(min = 56.dp)
+                .semantics(mergeDescendants = true) {}
+                .padding(horizontal = 24.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -200,32 +217,36 @@ private fun InfoRow(icon: DrawableResource, label: String, value: String?) {
 }
 
 private val StepKind.icon: DrawableResource
-    get() = when (this) {
-        StepKind.Sent -> Res.drawable.ic_check
-        StepKind.Delivered -> Res.drawable.ic_done_all
-        StepKind.Read -> Res.drawable.ic_visibility
-    }
+    get() =
+        when (this) {
+            StepKind.Sent -> Res.drawable.ic_check
+            StepKind.Delivered -> Res.drawable.ic_done_all
+            StepKind.Read -> Res.drawable.ic_visibility
+        }
 
 private val StepKind.label
-    get() = when (this) {
-        StepKind.Sent -> Res.string.status_sent
-        StepKind.Delivered -> Res.string.status_delivered
-        StepKind.Read -> Res.string.chatsheet_info_read
-    }
+    get() =
+        when (this) {
+            StepKind.Sent -> Res.string.status_sent
+            StepKind.Delivered -> Res.string.status_delivered
+            StepKind.Read -> Res.string.chatsheet_info_read
+        }
 
 /** The one row without step times: the status of an own message, or "Received". Null: nothing known yet. */
-private fun singleRow(mine: Boolean, status: MessageStatus?) = when {
-    !mine -> Res.drawable.ic_call_received to Res.string.chatsheet_info_received
-    status == null -> null
-    else -> when (status) {
-        MessageStatus.Queued -> Res.drawable.ic_status_queued to Res.string.status_queued
-        MessageStatus.Sending -> Res.drawable.ic_schedule to Res.string.status_sending
-        MessageStatus.Sent -> Res.drawable.ic_check to Res.string.status_sent
-        MessageStatus.Delivered -> Res.drawable.ic_done_all to Res.string.status_delivered
-        MessageStatus.Read -> Res.drawable.ic_visibility to Res.string.chatsheet_info_read
-        MessageStatus.Failed -> Res.drawable.ic_error to Res.string.chatsheet_info_failed
+private fun singleRow(mine: Boolean, status: MessageStatus?) =
+    when {
+        !mine -> Res.drawable.ic_call_received to Res.string.chatsheet_info_received
+        status == null -> null
+        else ->
+            when (status) {
+                MessageStatus.Queued -> Res.drawable.ic_status_queued to Res.string.status_queued
+                MessageStatus.Sending -> Res.drawable.ic_schedule to Res.string.status_sending
+                MessageStatus.Sent -> Res.drawable.ic_check to Res.string.status_sent
+                MessageStatus.Delivered -> Res.drawable.ic_done_all to Res.string.status_delivered
+                MessageStatus.Read -> Res.drawable.ic_visibility to Res.string.chatsheet_info_read
+                MessageStatus.Failed -> Res.drawable.ic_error to Res.string.chatsheet_info_failed
+            }
     }
-}
 
 /** The sheet's content on its container, since a modal sheet does not render in a static preview. */
 @Composable
@@ -239,14 +260,17 @@ private fun MessageInfoPreviewFrame(dark: Boolean, model: MessageInfoComponent.M
 
 @Preview
 @Composable
-private fun MessageInfoLightPreview() = MessageInfoPreviewFrame(dark = false, model = PreviewMessageInfoComponent.SAMPLE)
+private fun MessageInfoLightPreview() =
+    MessageInfoPreviewFrame(dark = false, model = PreviewMessageInfoComponent.SAMPLE)
 
 @Preview
 @Composable
-private fun MessageInfoDarkPreview() = MessageInfoPreviewFrame(
-    dark = true,
-    model = PreviewMessageInfoComponent.SAMPLE.copy(steps = emptyList(), status = MessageStatus.Queued, path = null),
-)
+private fun MessageInfoDarkPreview() =
+    MessageInfoPreviewFrame(
+        dark = true,
+        model =
+            PreviewMessageInfoComponent.SAMPLE.copy(steps = emptyList(), status = MessageStatus.Queued, path = null),
+    )
 
 /** The live sheet with [PreviewMessageInfoComponent], for interactive preview. */
 @Preview

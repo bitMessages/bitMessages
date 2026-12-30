@@ -15,11 +15,17 @@ internal interface VerifyStore : Store<VerifyStore.Intent, VerifyStore.State, Ve
     sealed interface Intent {
         /** Scan the code; without a camera the own code instead. */
         data object Scan : Intent
+
         data object ShowMyCode : Intent
+
         data object Compare : Intent
+
         data class CameraChanged(val access: CameraAccess) : Intent
+
         data class CodeScanned(val text: String) : Intent
+
         data object NumbersMatch : Intent
+
         data object NumbersDiffer : Intent
 
         /** The user answered the question of [peer], who scanned the code of this phone. */
@@ -42,10 +48,12 @@ internal interface VerifyStore : Store<VerifyStore.Intent, VerifyStore.State, Ve
 
     sealed interface Step {
         data object Scan : Step
+
         data object MyCode : Step
 
         /** [loaded] with no [number]: this phone does not have their keys. */
         data class Compare(val loaded: Boolean = false, val number: SafetyNumber? = null) : Step
+
         data class Waiting(val checkCode: CheckCode? = null) : Step
 
         /** [about]: null for the peer of the page. [other]: of [VerifyResult.OtherPerson]. */
@@ -68,8 +76,11 @@ internal interface VerifyStore : Store<VerifyStore.Intent, VerifyStore.State, Ve
 
     sealed interface Msg {
         data class PeerLoaded(val peer: Peer) : Msg
+
         data class CameraKnown(val access: CameraAccess) : Msg
+
         data class StepChanged(val step: Step) : Msg
+
         data class MyCodeChanged(val code: MyCode?) : Msg
     }
 }

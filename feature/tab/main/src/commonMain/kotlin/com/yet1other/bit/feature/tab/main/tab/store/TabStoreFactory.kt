@@ -18,23 +18,27 @@ internal class TabStoreFactory(
     private val outbox: OutboxRepository,
 ) {
     fun create(): TabStore =
-        object : TabStore, Store<Nothing, TabStore.State, Nothing> by storeFactory.create(
-            name = "TabStore",
-            initialState = TabStore.State(),
-            bootstrapper = SimpleBootstrapper(TabStore.Action.ObserveOutbox),
-            executorFactory = ::ExecutorImpl,
-            reducer = ReducerImpl,
-        ) {}
+        object :
+            TabStore,
+            Store<Nothing, TabStore.State, Nothing> by storeFactory.create(
+                name = "TabStore",
+                initialState = TabStore.State(),
+                bootstrapper = SimpleBootstrapper(TabStore.Action.ObserveOutbox),
+                executorFactory = ::ExecutorImpl,
+                reducer = ReducerImpl,
+            ) {}
 
-    private inner class ExecutorImpl : CoroutineExecutor<Nothing, TabStore.Action, TabStore.State, TabStore.Msg, Nothing>() {
+    private inner class ExecutorImpl :
+        CoroutineExecutor<Nothing, TabStore.Action, TabStore.State, TabStore.Msg, Nothing>() {
         override fun executeAction(action: TabStore.Action) {
             when (action) {
-                TabStore.Action.ObserveOutbox -> scope.launch {
-                    outbox.items
-                        .map { items -> items.count { it.status == DeliveryStatus.Failed } }
-                        .distinctUntilChanged()
-                        .collect { dispatch(TabStore.Msg.FailedCounted(it)) }
-                }
+                TabStore.Action.ObserveOutbox ->
+                    scope.launch {
+                        outbox.items
+                            .map { items -> items.count { it.status == DeliveryStatus.Failed } }
+                            .distinctUntilChanged()
+                            .collect { dispatch(TabStore.Msg.FailedCounted(it)) }
+                    }
             }
         }
     }

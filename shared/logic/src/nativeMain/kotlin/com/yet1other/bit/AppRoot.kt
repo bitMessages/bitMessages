@@ -55,22 +55,24 @@ import platform.Foundation.NSCoder
  * the UI is created. [graphStarted] gets each graph once it runs (the notifications about messages). The UI drives
  * [backDispatcher] with its back gesture; Apple platforms have no system back of their own.
  *
- * Made only when the files can be read ([nativeUnlockGate]): its constructor already starts to open the keys and the database.
+ * Made only when the files can be read ([nativeUnlockGate]): its constructor already starts to open the keys and the
+ * database.
  *
  * An unfinished emergency wipe is finished first (architecture §7.5), then the database is opened ([AppLauncher]). When
- * the wipe fails again, or the database cannot be opened, no graph, radio or Bluetooth access is made, [start]
- * and [openUrl] do nothing, the link of [openLink] waits, and [launch] shows only the one screen that says so. From there a hold that finishes the wipe leads on as
- * any wipe does. A database that the phone does not give now is asked for again ([askAgain]). One that is found damaged while the app runs closes the app: its screen takes the
- * place of the root, and a try that finds the file whole makes a new graph, as after a wipe.
+ * the wipe fails again, or the database cannot be opened, no graph, radio or Bluetooth access is made, [start] and
+ * [openUrl] do nothing, the link of [openLink] waits, and [launch] shows only the one screen that says so. From there a
+ * hold that finishes the wipe leads on as any wipe does. A database that the phone does not give now is asked for again
+ * ([askAgain]). One that is found damaged while the app runs closes the app: its screen takes the place of the root,
+ * and a try that finds the file whole makes a new graph, as after a wipe.
  *
  * [launch] takes the restored state out of the state keeper and alone decides whether it may be used or saved: not
  * without a graph, not while a wipe runs, and never across a wipe.
  *
  * After a wipe the app does not quit (Apple forbids it, and App Review rejects apps that do): the radio of the old
  * graph is switched off and its database sealed before the files go, a new graph is built over the same secret store,
- * and [launch] shows a new root on C1. The old graph's mesh is stopped, so
- * its session keys are zeroed; its repositories stay in memory until the process ends, cut off from the radio and from
- * every database file, the new `app.db` included: a call they make ends with a cancellation (review of PR 13, finding 1).
+ * and [launch] shows a new root on C1. The old graph's mesh is stopped, so its session keys are zeroed; its
+ * repositories stay in memory until the process ends, cut off from the radio and from every database file, the new
+ * `app.db` included: a call they make ends with a cancellation (review of PR 13, finding 1).
  */
 class AppRoot(
     private val lifecycle: Lifecycle,
@@ -90,45 +92,69 @@ class AppRoot(
     private val radios = RadioSwitch(radio, CoroutineScope(SupervisorJob() + Dispatchers.Default))
     private val databases = DatabaseSwitch()
     private val marker = fileWipeMarker(NativePlatformWipe.markerPath())
-    private val keep = SavedKeep(nativeSavedKeepStore(), CoroutineScope(SupervisorJob() + Dispatchers.IO), wipePending = marker::exists)
+    private val keep =
+        SavedKeep(
+            nativeSavedKeepStore(),
+            CoroutineScope(SupervisorJob() + Dispatchers.IO),
+            wipePending = marker::exists,
+        )
     private val audio = AudioSwitch()
     private val files = FileSwitch(NativeFileDisk())
     private val mesh = MeshSwitch(CoroutineScope(SupervisorJob() + Dispatchers.Default))
-    private val wipe = DefaultWipeService(
-        marker = marker,
-        steps = AppWipeSteps(secrets, databaseKeys, keyCalls, radios, databases, keep, marker, NativePlatformWipe(), audio, files, mesh),
-        scope = MainScope(),
-        clock = SystemClocks.monotonic,
-        afterWipe = ::reset,
-    )
+    private val wipe =
+        DefaultWipeService(
+            marker = marker,
+            steps =
+                AppWipeSteps(
+                    secrets,
+                    databaseKeys,
+                    keyCalls,
+                    radios,
+                    databases,
+                    keep,
+                    marker,
+                    NativePlatformWipe(),
+                    audio,
+                    files,
+                    mesh,
+                ),
+            scope = MainScope(),
+            clock = SystemClocks.monotonic,
+            afterWipe = ::reset,
+        )
 
-    private val launcher = AppLauncher(
-        wipe,
-        radios,
-        databases,
-        keyCalls,
-        scope = MainScope(),
-        open = ::openDatabase,
-        databaseExists = ::nativeDatabaseExists,
-        check = ::check,
-        stopApp = {
-            mesh.end()
-            audio.stop()
-        },
-        createGraph = ::newGraph,
-    )
-    private val graph: AppGraph? get() = (launcher.start.value as? AppStart.Ready)?.graph
+    private val launcher =
+        AppLauncher(
+            wipe,
+            radios,
+            databases,
+            keyCalls,
+            scope = MainScope(),
+            open = ::openDatabase,
+            databaseExists = ::nativeDatabaseExists,
+            check = ::check,
+            stopApp = {
+                mesh.end()
+                audio.stop()
+            },
+            createGraph = ::newGraph,
+        )
+    private val graph: AppGraph?
+        get() = (launcher.start.value as? AppStart.Ready)?.graph
+
     private var debugLinks: (String) -> Unit = {}
 
     val backDispatcher: BackDispatcher = BackDispatcher()
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private val tree = LaunchTree(launcher.start, scope) { stateKeeper ->
-        DefaultComponentContext(lifecycle = lifecycle, stateKeeper = stateKeeper, backHandler = backDispatcher)
-    }
+    private val tree =
+        LaunchTree(launcher.start, scope) { stateKeeper ->
+            DefaultComponentContext(lifecycle = lifecycle, stateKeeper = stateKeeper, backHandler = backDispatcher)
+        }
 
     /** Whoever draws [launch] looks again when it changes. */
-    val start: StateFlow<AppStart> get() = launcher.start
+    val start: StateFlow<AppStart>
+        get() = launcher.start
 
     /**
      * The top of the component tree: it picks the screen for this launch and, after an emergency wipe, a new root. Made
@@ -136,12 +162,16 @@ class AppRoot(
      */
     fun launch(): LaunchComponent? = tree.component()
 
-    /** Reads the identity; the mesh starts once it exists and Bluetooth is allowed. Without a graph this waits until a later try opens the app. */
-    fun start() = launcher.onOpened(closed = ::close) { app ->
-        debugLinks = BuildMode.debugLinks(app.graph)
-        app.graph.identityRepository
-        graphStarted(app.graph)
-    }
+    /**
+     * Reads the identity; the mesh starts once it exists and Bluetooth is allowed. Without a graph this waits until a
+     * later try opens the app.
+     */
+    fun start() =
+        launcher.onOpened(closed = ::close) { app ->
+            debugLinks = BuildMode.debugLinks(app.graph)
+            app.graph.identityRepository
+            graphStarted(app.graph)
+        }
 
     private fun close() {
         debugLinks = {}
@@ -149,8 +179,8 @@ class AppRoot(
     }
 
     /**
-     * A link from outside the app. Debug builds take the `bitmessage://debug/...` links of the device tests and links to
-     * a chat; any other build, and a launch without a graph, ignores them (ADR-057).
+     * A link from outside the app. Debug builds take the `bitmessage://debug/...` links of the device tests and links
+     * to a chat; any other build, and a launch without a graph, ignores them (ADR-057).
      */
     fun openUrl(url: String) {
         if (BuildMode.LINKS_FROM_OUTSIDE) openLink(url)
@@ -184,39 +214,44 @@ class AppRoot(
         }
     }
 
-    /** For whatever needs the app now: tries again when the phone did not give the database before ([AppLauncher.askAgain]). */
+    /**
+     * For whatever needs the app now: tries again when the phone did not give the database before
+     * ([AppLauncher.askAgain]).
+     */
     suspend fun askAgain() {
         launcher.askAgain()
     }
 
     private suspend fun openDatabase(): DatabaseOpening = openDatabase(nativeDatabaseFile(), databaseKeys)
 
-    private fun check(key: DatabaseKey): DatabaseCheck = nativeDatabaseCheck(key, CommonBindings.provideAppDispatchers())
+    private fun check(key: DatabaseKey): DatabaseCheck =
+        nativeDatabaseCheck(key, CommonBindings.provideAppDispatchers())
 
     /** A graph over the current radio generation and database gate. */
-    private fun newGraph(key: DatabaseKey): AppGraph = createNativeAppGraph(
-        radio = radios.current(),
-        bluetooth = bluetooth(),
-        notifications = notifications(),
-        presence = ScreenPresence(inFront),
-        database = databases.current(nativeDatabaseDriverFactory(key), check(key)),
-        secrets = secrets,
-        wipe = wipe,
-    ).also {
-        keep.attach(it.savedRestore)
-        audio.attach(it.audioShutdown)
-        files.attach(it.fileStore)
-        mesh.attach(it.meshRuntime)
-    }
+    private fun newGraph(key: DatabaseKey): AppGraph =
+        createNativeAppGraph(
+                radio = radios.current(),
+                bluetooth = bluetooth(),
+                notifications = notifications(),
+                presence = ScreenPresence(inFront),
+                database = databases.current(nativeDatabaseDriverFactory(key), check(key)),
+                secrets = secrets,
+                wipe = wipe,
+            )
+            .also {
+                keep.attach(it.savedRestore)
+                audio.attach(it.audioShutdown)
+                files.attach(it.fileStore)
+                mesh.attach(it.meshRuntime)
+            }
 
     /**
      * After a finished wipe (main thread): a new graph over a new radio generation and a new database gate, and a new
-     * root on C1. The old graph's radio was fenced and its database sealed in the wipe's first step. When the phone does not store a new key now,
-     * the screen that says so comes instead, with nothing of the old app left.
-     * The old root is destroyed with its saved state; the new one starts on C1 and is the one saved from now on.
+     * root on C1. The old graph's radio was fenced and its database sealed in the wipe's first step. When the phone
+     * does not store a new key now, the screen that says so comes instead, with nothing of the old app left. The old
+     * root is destroyed with its saved state; the new one starts on C1 and is the one saved from now on.
      */
     private suspend fun reset() {
         launcher.openAfterWipe()
     }
 }
-

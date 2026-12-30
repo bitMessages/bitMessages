@@ -8,8 +8,17 @@ import co.touchlab.sqliter.sqlite3.sqlite3_close_v2
 import co.touchlab.sqliter.sqlite3.sqlite3_open
 import com.yet1other.bit.database.failure.databaseCode
 import com.yet1other.bit.database.health.FileCondition
-import kotlinx.cinterop.ExperimentalForeignApi
+import kotlin.concurrent.atomics.AtomicBoolean
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
 import kotlinx.cinterop.CPointerVar
+import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.alloc
 import kotlinx.cinterop.memScoped
@@ -24,15 +33,6 @@ import platform.Foundation.create
 import platform.Foundation.dataWithContentsOfFile
 import platform.Foundation.writeToFile
 import platform.posix.memcpy
-import kotlin.concurrent.atomics.AtomicBoolean
-import kotlin.concurrent.atomics.ExperimentalAtomicApi
-import kotlin.test.AfterTest
-import kotlin.test.Test
-import kotlin.test.assertContentEquals
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNotEquals
-import kotlin.test.assertTrue
 
 /** The check over real files of the app's driver (ADR-006). */
 @OptIn(ExperimentalForeignApi::class, ExperimentalAtomicApi::class)
@@ -52,49 +52,64 @@ class NativeDatabaseCheckTest {
 
     private fun condition(at: String = path) = readAll(at, testKey(), AtomicBoolean(false))
 
-    private fun SqlDriver.one(sql: String): String? = executeQuery(null, sql, { QueryResult.Value(if (it.next().value) it.getString(0) else null) }, 0).value
+    private fun SqlDriver.one(sql: String): String? =
+        executeQuery(null, sql, { QueryResult.Value(if (it.next().value) it.getString(0) else null) }, 0).value
 
     private fun SqlDriver.fill(from: Int, to: Int, bytes: Int) {
-        for (key in from..to) execute(null, "INSERT INTO setting(key, value) VALUES ('$key', hex(randomblob($bytes)))", 0)
+        for (key in from..to) execute(
+            null,
+            "INSERT INTO setting(key, value) VALUES ('$key', hex(randomblob($bytes)))",
+            0,
+        )
     }
 
     private fun bytes(path: String): ByteArray {
         val data = NSData.dataWithContentsOfFile(path) ?: return ByteArray(0)
-        return ByteArray(data.length.toInt()).also { all -> if (all.isNotEmpty()) all.usePinned { memcpy(it.addressOf(0), data.bytes, data.length) } }
+        return ByteArray(data.length.toInt()).also { all ->
+            if (all.isNotEmpty()) all.usePinned { memcpy(it.addressOf(0), data.bytes, data.length) }
+        }
     }
 
     private fun write(content: ByteArray, to: String = path) = content.usePinned {
         assertTrue(NSData.create(bytes = it.addressOf(0), length = content.size.toULong()).writeToFile(to, true))
     }
 
-    /** One byte in the middle of each page: in a text, in an index, in a page that only holds the end of a long text, in the map of the pages. */
+    /**
+     * One byte in the middle of each page: in a text, in an index, in a page that only holds the end of a long text, in
+     * the map of the pages.
+     */
     @Test
     fun aTornPageInUseIsAlwaysFoundAndTheFileStays() {
-        val free = nativeDriver(folder, testKey()).run {
-            fill(1, 200, bytes = 60)
-            fill(201, 220, bytes = 9_000)
-            execute(null, "DELETE FROM setting WHERE CAST(key AS INTEGER) BETWEEN 210 AND 215", 0)
-            one("PRAGMA wal_checkpoint(TRUNCATE)")
-            one("PRAGMA freelist_count")!!.toInt().also { close() }
-        }
+        val free =
+            nativeDriver(folder, testKey()).run {
+                fill(1, 200, bytes = 60)
+                fill(201, 220, bytes = 9_000)
+                execute(null, "DELETE FROM setting WHERE CAST(key AS INTEGER) BETWEEN 210 AND 215", 0)
+                one("PRAGMA wal_checkpoint(TRUNCATE)")
+                one("PRAGMA freelist_count")!!.toInt().also { close() }
+            }
         assertEquals(FileCondition.Whole, condition())
         val whole = bytes(path)
-        val passed = (0 until whole.size / PAGE).filter { page ->
-            val torn = whole.copyOf().also { it[page * PAGE + PAGE / 2]++ }
-            write(torn)
-            val condition = condition()
-            assertContentEquals(torn, bytes(path), "page $page")
-            assertNotEquals(FileCondition.Unknown, condition, "page $page can be read")
-            if (queried() != null) assertEquals(FileCondition.Damaged, condition, "page $page stops a query")
-            condition == FileCondition.Whole
-        }
+        val passed =
+            (0 until whole.size / PAGE).filter { page ->
+                val torn = whole.copyOf().also { it[page * PAGE + PAGE / 2]++ }
+                write(torn)
+                val condition = condition()
+                assertContentEquals(torn, bytes(path), "page $page")
+                assertNotEquals(FileCondition.Unknown, condition, "page $page can be read")
+                if (queried() != null) assertEquals(FileCondition.Damaged, condition, "page $page stops a query")
+                condition == FileCondition.Whole
+            }
         assertTrue(free > 10)
         assertTrue(passed.size <= free, "only pages that are not in use: ${passed.size} of $free")
         write(whole)
         assertEquals(FileCondition.Whole, condition())
     }
 
-    /** Each page in turn. SQLite has three different rows for it, and one of them, for the map of the pages, is the same as for a torn one. */
+    /**
+     * Each page in turn. SQLite has three different rows for it, and one of them, for the map of the pages, is the same
+     * as for a torn one.
+     */
     @Test
     fun aPageThatCannotBeReadIsNeverCalledDamaged() {
         nativeDriver(folder, testKey()).run {
@@ -105,20 +120,22 @@ class NativeDatabaseCheckTest {
         }
         val pages = bytes(path).size / PAGE
         val rows = mutableSetOf<String>()
-        val unknown = (0 until pages).count { page ->
-            withUnreadablePage(page) {
-                try {
-                    val row = readOnly(path, testKey()) { db -> rows(db, "PRAGMA quick_check(1)").single().single()!! }
-                    rows += ROWS.filter { it in row }
-                } catch (e: SqliteRefused) {
-                    // The pages with the schema: no row at all.
-                    assertEquals("SQLITE_IOERR", e.code)
+        val unknown =
+            (0 until pages).count { page ->
+                withUnreadablePage(page) {
+                    try {
+                        val row =
+                            readOnly(path, testKey()) { db -> rows(db, "PRAGMA quick_check(1)").single().single()!! }
+                        rows += ROWS.filter { it in row }
+                    } catch (e: SqliteRefused) {
+                        // The pages with the schema: no row at all.
+                        assertEquals("SQLITE_IOERR", e.code)
+                    }
+                    val condition = condition()
+                    assertNotEquals(FileCondition.Damaged, condition, "page $page")
+                    condition == FileCondition.Unknown
                 }
-                val condition = condition()
-                assertNotEquals(FileCondition.Damaged, condition, "page $page")
-                condition == FileCondition.Unknown
             }
-        }
         assertEquals(ROWS, rows)
         assertTrue(unknown > pages / 2, "$unknown of $pages")
         assertEquals(FileCondition.Whole, condition())
@@ -132,11 +149,17 @@ class NativeDatabaseCheckTest {
             close()
         }
         write(bytes(path).also { it[PAGE + PAGE / 2]++ })
-        assertTrue("Failed to read ptrmap" in readOnly(path, testKey()) { db -> rows(db, "PRAGMA quick_check(1)").single().single()!! })
+        assertTrue(
+            "Failed to read ptrmap" in
+                readOnly(path, testKey()) { db -> rows(db, "PRAGMA quick_check(1)").single().single()!! },
+        )
         assertEquals(FileCondition.Damaged, condition())
     }
 
-    /** A letter that became another one breaks no order and no index, so SQLite alone finds it right. The HMAC of the page does not. */
+    /**
+     * A letter that became another one breaks no order and no index, so SQLite alone finds it right. The HMAC of the
+     * page does not.
+     */
     @Test
     fun aChangedLetterIsFoundOnlyByTheHmac() {
         plaintext(path)

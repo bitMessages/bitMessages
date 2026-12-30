@@ -6,6 +6,7 @@ import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.database.block.BlockDao
 import com.yet1other.bit.database.chat.ChatDao
 import com.yet1other.bit.database.file.FileDao
+import com.yet1other.bit.database.group.GroupDao
 import com.yet1other.bit.database.identity.IdentityDao
 import com.yet1other.bit.database.message.MessageDao
 import com.yet1other.bit.database.peer.PeerDao
@@ -15,6 +16,7 @@ import com.yet1other.bit.media.file.FileStore
 import com.yet1other.bit.media.space.FreeSpace
 import com.yet1other.bit.mesh.MeshRouterFactory
 import com.yet1other.bit.messaging.DeliveryProgress
+import com.yet1other.bit.messaging.GroupMessaging
 import com.yet1other.bit.messaging.LiveStream
 import com.yet1other.bit.messaging.MeshRuntime
 import com.yet1other.bit.messaging.Messaging
@@ -25,12 +27,10 @@ import com.yet1other.bit.messaging.Verification
 import com.yet1other.bit.messaging.runtime.DefaultMessaging
 import com.yet1other.bit.protocol.SessionLayerFactory
 import com.yet1other.bit.transport.LinkManagerFactory
+import com.yet1other.bit.vault.GroupKeyStore
 import com.yet1other.bit.vault.KeyVault
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.BindingContainer
-import com.yet1other.bit.database.group.GroupDao
-import com.yet1other.bit.messaging.GroupMessaging
-import com.yet1other.bit.vault.GroupKeyStore
 import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
@@ -61,35 +61,44 @@ object MessagingBindings {
         random: RandomBytes,
         space: FreeSpace,
         fileStore: FileStore,
-    ): DefaultMessaging = DefaultMessaging(
-        vault, identities, chats, peers, messages, files, blocks, verified, settings, groups, groupKeys, linkManagers, routers, sessions, clock, wall, random, hasRoom = space::isEnough,
-        fileStore = fileStore,
-    )
+    ): DefaultMessaging =
+        DefaultMessaging(
+            vault,
+            identities,
+            chats,
+            peers,
+            messages,
+            files,
+            blocks,
+            verified,
+            settings,
+            groups,
+            groupKeys,
+            linkManagers,
+            routers,
+            sessions,
+            clock,
+            wall,
+            random,
+            hasRoom = space::isEnough,
+            fileStore = fileStore,
+        )
 
-    @Provides
-    fun provideMessaging(messaging: DefaultMessaging): Messaging = messaging
+    @Provides fun provideMessaging(messaging: DefaultMessaging): Messaging = messaging
 
-    @Provides
-    fun provideOutboxControl(messaging: DefaultMessaging): OutboxControl = messaging
+    @Provides fun provideOutboxControl(messaging: DefaultMessaging): OutboxControl = messaging
 
-    @Provides
-    fun providePeerBlocks(messaging: DefaultMessaging): PeerBlocks = messaging
+    @Provides fun providePeerBlocks(messaging: DefaultMessaging): PeerBlocks = messaging
 
-    @Provides
-    fun provideVerification(messaging: DefaultMessaging): Verification = messaging.verification
+    @Provides fun provideVerification(messaging: DefaultMessaging): Verification = messaging.verification
 
-    @Provides
-    fun provideGroupMessaging(messaging: DefaultMessaging): GroupMessaging = messaging.groups
+    @Provides fun provideGroupMessaging(messaging: DefaultMessaging): GroupMessaging = messaging.groups
 
-    @Provides
-    fun provideMeshRuntime(messaging: DefaultMessaging): MeshRuntime = messaging
+    @Provides fun provideMeshRuntime(messaging: DefaultMessaging): MeshRuntime = messaging
 
-    @Provides
-    fun provideDeliveryProgress(messaging: DefaultMessaging): DeliveryProgress = messaging
+    @Provides fun provideDeliveryProgress(messaging: DefaultMessaging): DeliveryProgress = messaging
 
-    @Provides
-    fun provideRelayCount(messaging: DefaultMessaging): RelayCount = messaging
+    @Provides fun provideRelayCount(messaging: DefaultMessaging): RelayCount = messaging
 
-    @Provides
-    fun provideLiveStream(messaging: DefaultMessaging): LiveStream = messaging.live
+    @Provides fun provideLiveStream(messaging: DefaultMessaging): LiveStream = messaging.live
 }

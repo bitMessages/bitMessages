@@ -3,7 +3,8 @@ package com.yet1other.bit.feature.tab.settings.page.backgrounds.store
 import com.arkivanov.mvikotlin.core.store.Store
 import com.yet1other.bit.domain.settings.ChatBackground
 
-internal interface ChatBackgroundsStore : Store<ChatBackgroundsStore.Intent, ChatBackgroundsStore.State, ChatBackgroundsStore.Label> {
+internal interface ChatBackgroundsStore :
+    Store<ChatBackgroundsStore.Intent, ChatBackgroundsStore.State, ChatBackgroundsStore.Label> {
 
     sealed interface Intent {
         data class Set(val background: ChatBackground) : Intent

@@ -53,8 +53,8 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The picked file before it is sent: its name and size, and that it goes as it is. The caption and Send are where the chat has them; a
- * file that cannot be sent has neither, only what is wrong with it.
+ * The picked file before it is sent: its name and size, and that it goes as it is. The caption and Send are where the
+ * chat has them; a file that cannot be sent has neither, only what is wrong with it.
  */
 @Composable
 internal fun SendFileContent(component: SendFileComponent, modifier: Modifier = Modifier) {
@@ -79,18 +79,26 @@ internal fun SendFileContent(component: SendFileComponent, modifier: Modifier = 
                 },
             )
             Box(
-                Modifier.weight(1f).fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
+                Modifier.weight(1f)
+                    .fillMaxWidth()
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
                 contentAlignment = Alignment.Center,
             ) {
                 Column(
-                    modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp),
+                    modifier =
+                        Modifier.widthIn(max = 480.dp)
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState())
+                            .padding(24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     when (val file = model.file) {
                         File.Reading -> {
                             val label = stringResource(Res.string.file_reading)
-                            CircularProgressIndicator(Modifier.size(AppTokens.Size.iconLarge).semantics { contentDescription = label })
+                            CircularProgressIndicator(
+                                Modifier.size(AppTokens.Size.iconLarge).semantics { contentDescription = label },
+                            )
                         }
                         is File.Ready -> ReadyFile(file)
                         File.TooLarge -> Problem(stringResource(Res.string.file_too_large))
@@ -117,7 +125,10 @@ internal fun SendFileContent(component: SendFileComponent, modifier: Modifier = 
                         onValueChange = component::onCaptionChanged,
                         placeholder = stringResource(Res.string.photos_caption),
                         accessibilityLabel = stringResource(Res.string.photos_caption),
-                        bottom = model.counter?.let { counter -> { ByteCounter(counter, tooLong = stringResource(Res.string.photos_caption_too_long)) } },
+                        bottom =
+                            model.counter?.let { counter ->
+                                { ByteCounter(counter, tooLong = stringResource(Res.string.photos_caption_too_long)) }
+                            },
                     )
                 },
             )
@@ -128,16 +139,39 @@ internal fun SendFileContent(component: SendFileComponent, modifier: Modifier = 
 @Composable
 private fun ReadyFile(file: File.Ready) {
     val colors = MaterialTheme.colorScheme
-    Box(Modifier.size(88.dp).background(colors.secondaryContainer, RoundedCornerShape(AppTokens.Corner.large)), Alignment.Center) {
-        Icon(painterResource(Res.drawable.ic_description_filled), contentDescription = null, tint = colors.onSecondaryContainer, modifier = Modifier.size(40.dp))
+    Box(
+        Modifier.size(88.dp).background(colors.secondaryContainer, RoundedCornerShape(AppTokens.Corner.large)),
+        Alignment.Center,
+    ) {
+        Icon(
+            painterResource(Res.drawable.ic_description_filled),
+            contentDescription = null,
+            tint = colors.onSecondaryContainer,
+            modifier = Modifier.size(40.dp),
+        )
     }
-    Column(Modifier.semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(file.name, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center, maxLines = 4, overflow = TextOverflow.Ellipsis)
+    Column(
+        Modifier.semantics(mergeDescendants = true) {},
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(
+            file.name,
+            style = MaterialTheme.typography.titleLarge,
+            textAlign = TextAlign.Center,
+            maxLines = 4,
+            overflow = TextOverflow.Ellipsis,
+        )
         Text(bytesText(file.bytes), style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
     }
     Surface(shape = RoundedCornerShape(AppTokens.Corner.large), color = colors.surfaceContainerHigh) {
         Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Icon(painterResource(Res.drawable.ic_info), contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(AppTokens.Size.icon))
+            Icon(
+                painterResource(Res.drawable.ic_info),
+                contentDescription = null,
+                tint = colors.onSurfaceVariant,
+                modifier = Modifier.size(AppTokens.Size.icon),
+            )
             Text(stringResource(Res.string.chatsheet_attach_files_note), style = MaterialTheme.typography.bodyMedium)
         }
     }
@@ -145,7 +179,12 @@ private fun ReadyFile(file: File.Ready) {
 
 @Composable
 private fun Problem(text: String) {
-    Icon(painterResource(Res.drawable.ic_error), contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(40.dp))
+    Icon(
+        painterResource(Res.drawable.ic_error),
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.error,
+        modifier = Modifier.size(40.dp),
+    )
     Text(
         text,
         style = MaterialTheme.typography.bodyLarge,
@@ -160,4 +199,5 @@ private fun SendFilePreview() = AppTheme(darkTheme = false) { SendFileContent(Pr
 
 @Preview
 @Composable
-private fun SendFileTooLargePreview() = AppTheme(darkTheme = true) { SendFileContent(PreviewSendFileComponent(File.TooLarge)) }
+private fun SendFileTooLargePreview() =
+    AppTheme(darkTheme = true) { SendFileContent(PreviewSendFileComponent(File.TooLarge)) }

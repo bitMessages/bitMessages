@@ -17,8 +17,7 @@ import dev.zacsweers.metro.Provides
 @ContributesTo(AppScope::class)
 @BindingContainer
 object AndroidMediaBindings {
-    @Provides
-    internal fun providePictureReader(): PictureReader = AndroidPictureReader()
+    @Provides internal fun providePictureReader(): PictureReader = AndroidPictureReader()
 
     /** Of the volume every app keeps its data on. */
     @Provides
@@ -26,10 +25,12 @@ object AndroidMediaBindings {
         FreeSpace(dispatchers.io) { Environment.getDataDirectory().usableSpace }
 }
 
-/** The disk of Android. By itself: a graph of a host test has no [Context], leaves this out and brings its own [FileDisk]. */
+/**
+ * The disk of Android. By itself: a graph of a host test has no [Context], leaves this out and brings its own
+ * [FileDisk].
+ */
 @ContributesTo(AppScope::class)
 @BindingContainer
 object AndroidFileBindings {
-    @Provides
-    fun provideFileDisk(context: Context): FileDisk = AndroidFileDisk(context)
+    @Provides fun provideFileDisk(context: Context): FileDisk = AndroidFileDisk(context)
 }

@@ -22,12 +22,15 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.update
 
-/** To be tuned by the measurement (HistoryMeasureTest). [side]: around a place. [more]: per load. [most]: in the window. */
+/**
+ * To be tuned by the measurement (HistoryMeasureTest). [side]: around a place. [more]: per load. [most]: in the window.
+ */
 internal class HistorySizes(val side: Int = 60, val more: Int = 40, val most: Int = 240)
 
 /**
- * The window is two places, not a list: every change reads the messages between them again, so one that came late, went or
- * changed needs no case of its own. Only the collector of [window] touches [view]; the calls leave what they want in [asked].
+ * The window is two places, not a list: every change reads the messages between them again, so one that came late, went
+ * or changed needs no case of its own. Only the collector of [window] touches [view]; the calls leave what they want in
+ * [asked].
  */
 internal class WindowedChatHistory(
     start: HistoryPlace,
@@ -36,7 +39,10 @@ internal class WindowedChatHistory(
     private val open: suspend () -> HistoryRows,
 ) : ChatHistory {
 
-    /** A window without [last] reaches the end of the chat and grows with it. [keepsFirst]: a full one drops its last entries. */
+    /**
+     * A window without [last] reaches the end of the chat and grows with it. [keepsFirst]: a full one drops its last
+     * entries.
+     */
     private data class View(
         val first: MessagePlace,
         val last: MessagePlace?,
@@ -74,8 +80,10 @@ internal class WindowedChatHistory(
     private val windows: Flow<HistoryWindow>
         get() = flow {
             val rows = open()
-            merge(rows.changes(), asked.map { }).conflate().collect { read(rows)?.let { emit(it) } }
-        }.distinctUntilChanged().flowOn(dispatchers.default)
+            merge(rows.changes(), asked.map {}).conflate().collect { read(rows)?.let { emit(it) } }
+        }
+            .distinctUntilChanged()
+            .flowOn(dispatchers.default)
 
     override suspend fun goTo(place: HistoryPlace): GoTo = stored {
         if (!collected.value) {
@@ -146,20 +154,26 @@ internal class WindowedChatHistory(
 
     /** Null when [place] is a message that is gone. */
     private suspend fun around(rows: HistoryRows, place: HistoryPlace, move: Int): View? {
-        val middle = when (place) {
-            HistoryPlace.Newest -> null
-            HistoryPlace.FirstUnread -> rows.firstUnread()
-            is HistoryPlace.Message -> rows.placeOf(place.key) ?: return null
-            is HistoryPlace.Time -> rows.after(MessagePlace(place.at.toEpochMilliseconds(), Long.MIN_VALUE, ByteArray(0)), 1).firstOrNull()
-        } ?: return newest(rows, move)
+        val middle =
+            when (place) {
+                HistoryPlace.Newest -> null
+                HistoryPlace.FirstUnread -> rows.firstUnread()
+                is HistoryPlace.Message -> rows.placeOf(place.key) ?: return null
+                is HistoryPlace.Time ->
+                    rows
+                        .after(MessagePlace(place.at.toEpochMilliseconds(), Long.MIN_VALUE, ByteArray(0)), 1)
+                        .firstOrNull()
+            } ?: return newest(rows, move)
         return View(older(rows, middle, sizes.side), newer(rows, middle, sizes.side), middle.key, move)
     }
 
-    private suspend fun newest(rows: HistoryRows, move: Int) = View(older(rows, MessagePlace.LAST, sizes.side), last = null, at = null, move)
+    private suspend fun newest(rows: HistoryRows, move: Int) =
+        View(older(rows, MessagePlace.LAST, sizes.side), last = null, at = null, move)
 
     /** The place [count] messages before [place], or the start of the chat. */
     private suspend fun older(rows: HistoryRows, place: MessagePlace, count: Int = sizes.more): MessagePlace =
-        if (place === MessagePlace.FIRST) place else rows.before(place, count).takeIf { it.size == count }?.last() ?: MessagePlace.FIRST
+        if (place === MessagePlace.FIRST) place
+        else rows.before(place, count).takeIf { it.size == count }?.last() ?: MessagePlace.FIRST
 
     /** The place [count] messages after [place], or null for the end of the chat. */
     private suspend fun newer(rows: HistoryRows, place: MessagePlace, count: Int = sizes.more): MessagePlace? =
@@ -170,7 +184,8 @@ internal class WindowedChatHistory(
         var fitted = view
         var entries: List<PlacedEntry>
         while (true) {
-            if (fitted.first !== MessagePlace.FIRST && rows.before(fitted.first, 1).isEmpty()) fitted = fitted.copy(first = MessagePlace.FIRST)
+            if (fitted.first !== MessagePlace.FIRST && rows.before(fitted.first, 1).isEmpty())
+                fitted = fitted.copy(first = MessagePlace.FIRST)
             fitted.last?.let { if (rows.after(it, 1).isEmpty()) fitted = fitted.copy(last = null) }
             entries = rows.between(fitted.first, fitted.last ?: MessagePlace.LAST)
             if (entries.size >= sizes.more || (fitted.first === MessagePlace.FIRST && fitted.last == null)) break

@@ -26,6 +26,9 @@ internal class DefaultAuthorMenuComponent(
 
 @Inject
 internal class DefaultAuthorMenuComponentFactory : AuthorMenuComponent.Factory {
-    override fun invoke(componentContext: ComponentContext, name: PeerName, onOutput: (Output) -> Unit): AuthorMenuComponent =
-        DefaultAuthorMenuComponent(componentContext, name, onOutput)
+    override fun invoke(
+        componentContext: ComponentContext,
+        name: PeerName,
+        onOutput: (Output) -> Unit,
+    ): AuthorMenuComponent = DefaultAuthorMenuComponent(componentContext, name, onOutput)
 }

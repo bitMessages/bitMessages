@@ -2,6 +2,11 @@ package com.yet1other.bit.database.driver
 
 import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.db.SqlDriver
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.Foundation.NSApplicationSupportDirectory
 import platform.Foundation.NSFileManager
@@ -11,11 +16,6 @@ import platform.Foundation.NSURL
 import platform.Foundation.NSURLIsExcludedFromBackupKey
 import platform.Foundation.NSUUID
 import platform.Foundation.NSUserDomainMask
-import kotlin.test.AfterTest
-import kotlin.test.Test
-import kotlin.test.assertFalse
-import kotlin.test.assertIs
-import kotlin.test.assertTrue
 
 /**
  * ADR-007: the folder of the database carries the "exclude from backups" mark. The simulator shows that the mark is set
@@ -29,7 +29,8 @@ class NativeDatabaseBackupTest {
     // Application Support, as in the app: the system leaves the temporary folder out of backups by itself.
     private val folder =
         (NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, true).first() as String) +
-            "/backup-test-" + NSUUID().UUIDString
+            "/backup-test-" +
+            NSUUID().UUIDString
     private val path = "$folder/$DATABASE_NAME"
 
     @AfterTest
@@ -87,8 +88,9 @@ class NativeDatabaseBackupTest {
 
     /** A URL of its own for each read: a URL keeps the values it read before. */
     private fun marked(): Boolean {
-        val values = NSURL.fileURLWithPath(folder, isDirectory = true)
-            .resourceValuesForKeys(listOf(NSURLIsExcludedFromBackupKey), error = null)
+        val values =
+            NSURL.fileURLWithPath(folder, isDirectory = true)
+                .resourceValuesForKeys(listOf(NSURLIsExcludedFromBackupKey), error = null)
         return when (val value = values?.get(NSURLIsExcludedFromBackupKey)) {
             is Boolean -> value
             is NSNumber -> value.boolValue
@@ -100,10 +102,15 @@ class NativeDatabaseBackupTest {
         execute(null, "INSERT INTO chat(kind, last_activity) VALUES ('SAVED', 1)", 0)
     }
 
-    private fun SqlDriver.hasChat(): Boolean = executeQuery(
-        null,
-        "SELECT count(*) FROM chat",
-        { cursor -> cursor.next(); QueryResult.Value(cursor.getLong(0) == 1L) },
-        0,
-    ).value
+    private fun SqlDriver.hasChat(): Boolean =
+        executeQuery(
+                null,
+                "SELECT count(*) FROM chat",
+                { cursor ->
+                    cursor.next()
+                    QueryResult.Value(cursor.getLong(0) == 1L)
+                },
+                0,
+            )
+            .value
 }

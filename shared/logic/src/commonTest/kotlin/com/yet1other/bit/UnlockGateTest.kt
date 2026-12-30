@@ -57,7 +57,13 @@ class UnlockGateTest {
     fun laterLocksAndUnlocksKeepTheSameApp() {
         locked = false
         var asked = 0
-        val gate = UnlockGate({ asked++; locked }) { App().also { made++ } }
+        val gate =
+            UnlockGate({
+                asked++
+                locked
+            }) {
+                App().also { made++ }
+            }
         gate.whenOpen { it.calls += "start" }
         gate.open()
         val app = gate.app.value

@@ -13,16 +13,16 @@ import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.feature.groups.leave.DefaultLeaveGroupComponentFactory
 import com.yet1other.bit.feature.groups.leave.LeaveGroupComponent.Model
 import com.yet1other.bit.feature.groups.leave.LeaveGroupComponent.Output
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class LeaveGroupComponentTest {
@@ -43,10 +43,23 @@ class LeaveGroupComponentTest {
         Dispatchers.resetMain()
     }
 
-    private fun question() = DefaultLeaveGroupComponentFactory(groups)(DefaultComponentContext(lifecycle), ChatId(5)) { outputs += it }
+    private fun question() =
+        DefaultLeaveGroupComponentFactory(groups)(DefaultComponentContext(lifecycle), ChatId(5)) { outputs += it }
 
     private fun group(yours: Boolean = false, membership: GroupMembership = GroupMembership.Member) =
-        Group(GroupSummary("Camp B", members = 3, invited = 0, reachable = 1, membership = membership, avatar = Avatar.Letter(3)), yours, emptyList(), defaultAvatar = Avatar.Letter(3))
+        Group(
+            GroupSummary(
+                "Camp B",
+                members = 3,
+                invited = 0,
+                reachable = 1,
+                membership = membership,
+                avatar = Avatar.Letter(3),
+            ),
+            yours,
+            emptyList(),
+            defaultAvatar = Avatar.Letter(3),
+        )
 
     @Test
     fun itKnowsWhoseGroupItIsAndWhetherYouAreOut() {
@@ -54,7 +67,9 @@ class LeaveGroupComponentTest {
         val question = question()
         assertEquals(Model("Camp B", yours = true), question.model.value)
         val sam = peer(0x7C41, "Sam")
-        groups.group.value = group().copy(members = listOf(GroupMember(sam, you = false, creator = true, joined = true, reachable = false)))
+        groups.group.value =
+            group()
+                .copy(members = listOf(GroupMember(sam, you = false, creator = true, joined = true, reachable = false)))
         assertEquals(Model("Camp B", creator = sam.name), question.model.value)
         groups.group.value = group(membership = GroupMembership.Removed)
         assertEquals(Model("Camp B", removed = true), question.model.value)
@@ -94,7 +109,11 @@ class LeaveGroupComponentTest {
         assertEquals(listOf<Output>(Output.Cancelled), outputs)
 
         question()
-        assertEquals(listOf<Output>(Output.Cancelled, Output.Cancelled), outputs, "nor does it stay when there was none")
+        assertEquals(
+            listOf<Output>(Output.Cancelled, Output.Cancelled),
+            outputs,
+            "nor does it stay when there was none",
+        )
     }
 
     /** The group goes with your answer: the screen must hear that you left. */

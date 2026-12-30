@@ -36,13 +36,15 @@ import com.yet1other.bit.resources.home_wipe_stopped
 import com.yet1other.bit.resources.home_wipe_stopped_left
 import com.yet1other.bit.resources.wipe_covered
 import com.yet1other.bit.ui.common.LocalTouchCover
+import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
-import kotlin.test.Test
-import kotlin.test.assertEquals
 
-/** The countdown to the wipe from the bitMessages title (ADR-039, amendment of 2026-12-22): the press and the snackbar. */
+/**
+ * The countdown to the wipe from the bitMessages title (ADR-039, amendment of 2026-12-22): the press and the snackbar.
+ */
 @OptIn(ExperimentalTestApi::class)
 class TitleWipeTest {
 
@@ -53,22 +55,23 @@ class TitleWipeTest {
 
     private val preview = PreviewChatsComponent(PreviewChatsComponent.State.Normal)
 
-    private val chats = object : ChatsComponent by preview {
-        override fun onTitleLongPressed() {
-            calls += "start"
-            preview.onTitleLongPressed()
-        }
+    private val chats =
+        object : ChatsComponent by preview {
+            override fun onTitleLongPressed() {
+                calls += "start"
+                preview.onTitleLongPressed()
+            }
 
-        override fun onWipeCancelled() {
-            calls += "cancel"
-            preview.onWipeCancelled()
-        }
+            override fun onWipeCancelled() {
+                calls += "cancel"
+                preview.onWipeCancelled()
+            }
 
-        override fun onWindowFocusLost() {
-            calls += "focus lost"
-            preview.onWindowFocusLost()
+            override fun onWindowFocusLost() {
+                calls += "focus lost"
+                preview.onWindowFocusLost()
+            }
         }
-    }
 
     @Test
     fun aPressOfHalfASecondStartsTheCountdownAndTheFingerMayLift() = runChats {
@@ -245,19 +248,22 @@ class TitleWipeTest {
     }
 
     private fun runChats(test: ComposeUiTest.() -> Unit) = runComposeUiTest {
-        val haptics = object : HapticFeedback {
-            override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
-                ticks++
+        val haptics =
+            object : HapticFeedback {
+                override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
+                    ticks++
+                }
             }
-        }
         setContent {
             AppTheme(darkTheme = false) {
                 val shown = LocalWindowInfo.current
-                val window = remember(shown) {
-                    object : WindowInfo by shown {
-                        override val isWindowFocused get() = focused
+                val window =
+                    remember(shown) {
+                        object : WindowInfo by shown {
+                            override val isWindowFocused
+                                get() = focused
+                        }
                     }
-                }
                 CompositionLocalProvider(
                     LocalTouchCover provides { covered },
                     LocalHapticFeedback provides haptics,
@@ -276,9 +282,11 @@ class TitleWipeTest {
         waitForIdle()
     }
 
-    private val ComposeUiTest.title get() = onNodeWithContentDescription(words(Res.string.home_title_label))
+    private val ComposeUiTest.title
+        get() = onNodeWithContentDescription(words(Res.string.home_title_label))
 
-    private val ComposeUiTest.cancel get() = onNodeWithContentDescription(words(Res.string.home_wipe_cancel_label))
+    private val ComposeUiTest.cancel
+        get() = onNodeWithContentDescription(words(Res.string.home_wipe_cancel_label))
 
     private fun words(resource: StringResource): String = runBlocking { getString(resource) }
 }

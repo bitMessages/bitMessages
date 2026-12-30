@@ -8,7 +8,10 @@ import kotlinx.serialization.Serializable
 internal interface SearchStore : Store<SearchStore.Intent, SearchStore.State, Nothing> {
 
     sealed interface Intent {
-        /** The closed field, or the button in the rail's top row: the field opens and the list switches to its search state. */
+        /**
+         * The closed field, or the button in the rail's top row: the field opens and the list switches to its search
+         * state.
+         */
         data object Open : Intent
 
         /** Close: back to the list, the query dropped. */
@@ -36,24 +39,30 @@ internal interface SearchStore : Store<SearchStore.Intent, SearchStore.State, No
     )
 
     /**
-     * What survives process death: open or not, and nothing else. The query is never saved: iOS writes restore
-     * state to disk unencrypted, outside what an emergency wipe clears, so search comes back open and empty.
+     * What survives process death: open or not, and nothing else. The query is never saved: iOS writes restore state to
+     * disk unencrypted, outside what an emergency wipe clears, so search comes back open and empty.
      */
-    @Serializable
-    data class Saved(val active: Boolean)
+    @Serializable data class Saved(val active: Boolean)
 
     sealed interface Action {
         data object ObserveChats : Action
+
         data object ObserveRecents : Action
+
         data object ObserveSavedMessages : Action
     }
 
     sealed interface Msg {
         data class ActiveChanged(val active: Boolean) : Msg
+
         data class QueryChanged(val query: String) : Msg
+
         data class Searched(val query: String) : Msg
+
         data class ChatsLoaded(val chats: List<ChatSummary>) : Msg
+
         data class RecentsLoaded(val recents: List<String>) : Msg
+
         data class SavedMessagesLoaded(val saved: SavedSummary) : Msg
     }
 

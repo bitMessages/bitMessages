@@ -10,6 +10,11 @@ import com.yet1other.bit.transport.radio.BleRadio
 import com.yet1other.bit.transport.radio.RadioDeviceRef
 import com.yet1other.bit.transport.radio.RadioEvent
 import com.yet1other.bit.transport.radio.WriteResult
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -22,15 +27,10 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNotEquals
-import kotlin.test.assertNotNull
-import kotlin.test.assertTrue
 
 /**
- * The duplicate rule when the neighbor keeps a link we already ended (review of the hop-ack liveness, finding 1).
- * Two phones, each central and peripheral at once, under real link managers.
+ * The duplicate rule when the neighbor keeps a link we already ended (review of the hop-ack liveness, finding 1). Two
+ * phones, each central and peripheral at once, under real link managers.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class StaleDuplicateTest {
@@ -50,10 +50,21 @@ class StaleDuplicateTest {
         var connects = 0
         private val channel = Channel<RadioEvent>(Channel.UNLIMITED)
         override val events = channel.receiveAsFlow()
-        private val remote get() = RadioDeviceRef.Remote("phone-${other.id}")
+        private val remote
+            get() = RadioDeviceRef.Remote("phone-${other.id}")
+
         private var scan: Job? = null
         private var nonce = id.hashCode()
-        val links = DefaultLinkManager(id, this, scope, MonotonicClock(now), RandomBytes { n -> nonce++.let { v -> ByteArray(n) { if (it < 4) (v shr (8 * it)).toByte() else id.value.toByte() } } })
+        val links =
+            DefaultLinkManager(
+                id,
+                this,
+                scope,
+                MonotonicClock(now),
+                RandomBytes { n ->
+                    nonce++.let { v -> ByteArray(n) { if (it < 4) (v shr (8 * it)).toByte() else id.value.toByte() } }
+                },
+            )
 
         fun deliver(event: RadioEvent) {
             channel.trySend(event)
@@ -67,16 +78,19 @@ class StaleDuplicateTest {
         fun ready(): LinkId? = links.links.value.keys.singleOrNull()
 
         override fun startScan() {
-            if (scan == null) scan = scope.launch {
-                while (isActive) {
-                    if (scans) deliver(RadioEvent.Discovered(remote))
-                    delay(1_000)
+            if (scan == null)
+                scan = scope.launch {
+                    while (isActive) {
+                        if (scans) deliver(RadioEvent.Discovered(remote))
+                        delay(1_000)
+                    }
                 }
-            }
         }
 
         override fun stopScan() = Unit
+
         override fun startAdvertising() = Unit
+
         override fun stopAdvertising() = Unit
 
         override fun connect(ref: RadioDeviceRef.Remote) {
@@ -94,7 +108,8 @@ class StaleDuplicateTest {
         }
 
         private fun find(ref: RadioDeviceRef) = connections.lastOrNull {
-            it.open && if (ref is RadioDeviceRef.Session) it.peripheral === this && it.session == ref else it.central === this
+            it.open &&
+                if (ref is RadioDeviceRef.Session) it.peripheral === this && it.session == ref else it.central === this
         }
 
         override fun disconnect(ref: RadioDeviceRef) {
@@ -153,7 +168,10 @@ class StaleDuplicateTest {
         advanceTimeBy(1_000)
         high.scans = true
         val stale = low.ready()!!
-        low.connections.single().run { stalled = true; held = true }
+        low.connections.single().run {
+            stalled = true
+            held = true
+        }
         high.links.sendAwaitingHopAck(high.ready()!!, PairAir.frame(1), packetId = 1)
 
         assertNotNull(waitFor(11_000) { high.ready() == null }, "we close after 10 s")

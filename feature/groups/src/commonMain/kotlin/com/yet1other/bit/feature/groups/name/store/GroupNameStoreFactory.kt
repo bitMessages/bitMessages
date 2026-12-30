@@ -20,16 +20,24 @@ import kotlinx.coroutines.launch
 internal class GroupNameStoreFactory(private val storeFactory: StoreFactory, private val groups: GroupRepository) {
 
     fun create(people: Set<PeerId>, name: String, avatar: Avatar): GroupNameStore =
-        object : GroupNameStore, Store<GroupNameStore.Intent, GroupNameStore.State, GroupNameStore.Label> by storeFactory.create(
-            name = "GroupNameStore",
-            initialState = GroupNameStore.State(name = name, avatar = avatar),
-            bootstrapper = SimpleBootstrapper(GroupNameStore.Action.Observe),
-            executorFactory = { ExecutorImpl(people) },
-            reducer = ReducerImpl,
-        ) {}
+        object :
+            GroupNameStore,
+            Store<GroupNameStore.Intent, GroupNameStore.State, GroupNameStore.Label> by storeFactory.create(
+                name = "GroupNameStore",
+                initialState = GroupNameStore.State(name = name, avatar = avatar),
+                bootstrapper = SimpleBootstrapper(GroupNameStore.Action.Observe),
+                executorFactory = { ExecutorImpl(people) },
+                reducer = ReducerImpl,
+            ) {}
 
     private inner class ExecutorImpl(private val chosen: Set<PeerId>) :
-        CoroutineExecutor<GroupNameStore.Intent, GroupNameStore.Action, GroupNameStore.State, GroupNameStore.Msg, GroupNameStore.Label>() {
+        CoroutineExecutor<
+            GroupNameStore.Intent,
+            GroupNameStore.Action,
+            GroupNameStore.State,
+            GroupNameStore.Msg,
+            GroupNameStore.Label,
+        >() {
 
         override fun executeAction(action: GroupNameStore.Action) {
             when (action) {
@@ -48,7 +56,9 @@ internal class GroupNameStoreFactory(private val storeFactory: StoreFactory, pri
             when (intent) {
                 is GroupNameStore.Intent.ChangeName -> {
                     val name = ByteLimit.fit(intent.text, GroupLimits.MAX_NAME_BYTES)
-                    dispatch(GroupNameStore.Msg.NameChanged(name, if (name == intent.text) Hint.Usual else Hint.Longest))
+                    dispatch(
+                        GroupNameStore.Msg.NameChanged(name, if (name == intent.text) Hint.Usual else Hint.Longest),
+                    )
                     publish(GroupNameStore.Label.NameChanged(name))
                 }
                 is GroupNameStore.Intent.ChangeAvatar -> dispatch(GroupNameStore.Msg.AvatarChanged(intent.avatar))
@@ -64,11 +74,12 @@ internal class GroupNameStoreFactory(private val storeFactory: StoreFactory, pri
             if (people.isEmpty()) return publish(GroupNameStore.Label.NotPossible)
             dispatch(GroupNameStore.Msg.Working(true))
             scope.launch {
-                val label = when (val made = groups.create(state.name, state.avatar, people.mapTo(LinkedHashSet()) { it.id })) {
-                    is CreateGroupResult.Created -> GroupNameStore.Label.Created(made.chat)
-                    CreateGroupResult.Invalid -> GroupNameStore.Label.NotPossible
-                    CreateGroupResult.NotStored -> GroupNameStore.Label.NotSaved
-                }
+                val label =
+                    when (val made = groups.create(state.name, state.avatar, people.mapTo(LinkedHashSet()) { it.id })) {
+                        is CreateGroupResult.Created -> GroupNameStore.Label.Created(made.chat)
+                        CreateGroupResult.Invalid -> GroupNameStore.Label.NotPossible
+                        CreateGroupResult.NotStored -> GroupNameStore.Label.NotSaved
+                    }
                 // Created: the sheet goes, and a second tap on the way must not make another group.
                 if (label !is GroupNameStore.Label.Created) dispatch(GroupNameStore.Msg.Working(false))
                 publish(label)

@@ -19,6 +19,8 @@ internal class NativePhotoCopies(private val folder: String) : PhotoCopies {
     }
 
     override fun clean() {
-        files.contentsOfDirectoryAtPath(folder, error = null)?.forEach { files.removeItemAtPath("$folder/$it", error = null) }
+        files.contentsOfDirectoryAtPath(folder, error = null)?.forEach {
+            files.removeItemAtPath("$folder/$it", error = null)
+        }
     }
 }

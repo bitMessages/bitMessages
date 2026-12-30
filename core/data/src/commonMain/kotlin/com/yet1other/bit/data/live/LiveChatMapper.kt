@@ -14,42 +14,51 @@ import com.yet1other.bit.domain.chat.MessageDetails
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.QuotedMessage
 import com.yet1other.bit.domain.peer.Peer
-import kotlin.time.Instant
 import com.yet1other.bit.transport.PeerId as TransportPeerId
+import kotlin.time.Instant
 
 /**
- * The rows as lines of a chat. A quote finds its message among these rows; else it says that the message is not here. A row in
- * [out] goes out now or went out, whatever its status says yet.
+ * The rows as lines of a chat. A quote finds its message among these rows; else it says that the message is not here. A
+ * row in [out] goes out now or went out, whatever its status says yet.
  */
 internal fun List<LiveEntries>.toChatEntries(out: Set<MessageKey> = emptySet()): List<ChatEntry> {
     // Few people write many lines.
     val authors = HashMap<Triple<String, String?, Long?>, Peer>()
-    fun authorOf(row: LiveEntries): Peer? = row.sender?.let { sender ->
-        authors.getOrPut(Triple(sender.toHex(), row.sender_name, row.avatar_seed)) { row.author(sender) }
-    }
+    fun authorOf(row: LiveEntries): Peer? =
+        row.sender?.let { sender ->
+            authors.getOrPut(Triple(sender.toHex(), row.sender_name, row.avatar_seed)) { row.author(sender) }
+        }
     val messages = filter { it.kind == LiveKind.TEXT }.associateBy { it.message_id.toHex() }
     return mapNotNull { row ->
         val key = MessageKey(row.message_id.toHex())
         val at = Instant.fromEpochMilliseconds(row.sort_key)
         when (row.kind) {
-            LiveKind.TEXT -> ChatMessage(
-                key = key,
-                text = row.body,
-                mine = row.sender == null,
-                status = null,
-                at = at,
-                replyTo = row.reply_to?.toHex()?.let { id ->
-                    val quoted = messages[id]
-                    QuotedMessage(MessageKey(id), quoted?.body, quoted?.let { it.sender == null }, author = quoted?.let(::authorOf))
-                },
-                author = authorOf(row),
-                notSent = row.status == LiveStatus.NOT_SENT && key !in out,
-            )
-            LiveKind.SYSTEM -> when (row.body) {
-                LiveKind.JOINED -> authorOf(row)?.let { ChatNote.Joined(key, at, it) }
-                LiveKind.LEFT -> ChatNote.YouLeft(key, at)
-                else -> null
-            }
+            LiveKind.TEXT ->
+                ChatMessage(
+                    key = key,
+                    text = row.body,
+                    mine = row.sender == null,
+                    status = null,
+                    at = at,
+                    replyTo =
+                        row.reply_to?.toHex()?.let { id ->
+                            val quoted = messages[id]
+                            QuotedMessage(
+                                MessageKey(id),
+                                quoted?.body,
+                                quoted?.let { it.sender == null },
+                                author = quoted?.let(::authorOf),
+                            )
+                        },
+                    author = authorOf(row),
+                    notSent = row.status == LiveStatus.NOT_SENT && key !in out,
+                )
+            LiveKind.SYSTEM ->
+                when (row.body) {
+                    LiveKind.JOINED -> authorOf(row)?.let { ChatNote.Joined(key, at, it) }
+                    LiveKind.LEFT -> ChatNote.YouLeft(key, at)
+                    else -> null
+                }
             else -> null
         }
     }
@@ -72,9 +81,10 @@ private fun LiveEntries.author(fingerprint: ByteArray): Peer {
     )
 }
 
-internal fun LiveDetails.toDomain(): MessageDetails = MessageDetails(
-    sentAt = Instant.fromEpochMilliseconds(sent_at),
-    receivedAt = received_at?.let(Instant::fromEpochMilliseconds),
-    hops = hops?.toInt(),
-    signedBy = sender?.toHex(),
-)
+internal fun LiveDetails.toDomain(): MessageDetails =
+    MessageDetails(
+        sentAt = Instant.fromEpochMilliseconds(sent_at),
+        receivedAt = received_at?.let(Instant::fromEpochMilliseconds),
+        hops = hops?.toInt(),
+        signedBy = sender?.toHex(),
+    )

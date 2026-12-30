@@ -24,7 +24,10 @@ import platform.posix.lseek
 import platform.posix.pread
 import platform.posix.pwrite
 
-/** `files` in Application Support, out of the backups to iCloud and a computer, and the copies in the caches, which are in none. */
+/**
+ * `files` in Application Support, out of the backups to iCloud and a computer, and the copies in the caches, which are
+ * in none.
+ */
 @OptIn(ExperimentalForeignApi::class)
 class NativeFileDisk internal constructor(private val support: String, caches: String) : FileDisk {
     constructor() : this(directory(NSApplicationSupportDirectory), directory(NSCachesDirectory))
@@ -35,14 +38,21 @@ class NativeFileDisk internal constructor(private val support: String, caches: S
     override val copies: String = "$caches/open-files"
 
     override fun makeFolder(folder: String) {
-        check(manager.createDirectoryAtPath(folder, withIntermediateDirectories = true, attributes = null, error = null)) { "folder not made" }
-        // Each time: the app may have ended after the line above, and a folder without the mark is in the backup for good.
-        val excluded = NSURL.fileURLWithPath(folder, isDirectory = true)
-            .setResourceValue(NSNumber(bool = true), forKey = NSURLIsExcludedFromBackupKey, error = null)
+        check(
+            manager.createDirectoryAtPath(folder, withIntermediateDirectories = true, attributes = null, error = null),
+        ) {
+            "folder not made"
+        }
+        // Each time: the app may have ended after the line above, and a folder without the mark is in the backup for
+        // good.
+        val excluded =
+            NSURL.fileURLWithPath(folder, isDirectory = true)
+                .setResourceValue(NSNumber(bool = true), forKey = NSURLIsExcludedFromBackupKey, error = null)
         check(excluded) { "folder not taken out of the backup" }
     }
 
-    override fun list(folder: String): List<String> = manager.contentsOfDirectoryAtPath(folder, error = null)?.map { it.toString() }.orEmpty()
+    override fun list(folder: String): List<String> =
+        manager.contentsOfDirectoryAtPath(folder, error = null)?.map { it.toString() }.orEmpty()
 
     override fun delete(path: String) {
         manager.removeItemAtPath(path, error = null)
@@ -50,11 +60,14 @@ class NativeFileDisk internal constructor(private val support: String, caches: S
     }
 
     override fun open(path: String, create: Boolean): DiskFile? {
-        val fd = when {
-            create -> platform.posix.open(path, O_RDWR or O_CREAT, OWNER_READ_WRITE)
-            // The file to send need not be writable; ours are.
-            else -> platform.posix.open(path, O_RDWR).takeIf { it >= 0 || errno == ENOENT } ?: platform.posix.open(path, O_RDONLY)
-        }
+        val fd =
+            when {
+                create -> platform.posix.open(path, O_RDWR or O_CREAT, OWNER_READ_WRITE)
+                // The file to send need not be writable; ours are.
+                else ->
+                    platform.posix.open(path, O_RDWR).takeIf { it >= 0 || errno == ENOENT }
+                        ?: platform.posix.open(path, O_RDONLY)
+            }
         if (fd < 0) {
             check(!create && errno == ENOENT) { "not opened (errno $errno)" }
             return null
@@ -66,7 +79,8 @@ class NativeFileDisk internal constructor(private val support: String, caches: S
         /** 0600. A plain Int, since open() takes its mode as a C variadic argument. */
         const val OWNER_READ_WRITE: Int = 384
 
-        fun directory(kind: ULong): String = NSSearchPathForDirectoriesInDomains(kind, NSUserDomainMask, true).first() as String
+        fun directory(kind: ULong): String =
+            NSSearchPathForDirectoriesInDomains(kind, NSUserDomainMask, true).first() as String
     }
 }
 

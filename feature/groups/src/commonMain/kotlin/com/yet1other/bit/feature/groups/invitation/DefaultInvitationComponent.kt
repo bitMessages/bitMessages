@@ -42,9 +42,12 @@ internal class DefaultInvitationComponent(
     private val blocking = MutableValue(false)
 
     override val model: Value<InvitationComponent.Model> =
-        combine(store.asValue(), blocking) { state, blocking -> state.toModel().let { if (blocking) it.copy(gone = false, answering = true) else it } }
+        combine(store.asValue(), blocking) { state, blocking ->
+            state.toModel().let { if (blocking) it.copy(gone = false, answering = true) else it }
+        }
 
-    private val notices = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    private val notices =
+        MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     override val notSaved: Flow<Unit> = notices
 
     /** The sheet went down while the answer was being stored: then its end is said by [onOutput]. */
@@ -53,7 +56,9 @@ internal class DefaultInvitationComponent(
     private val dialogs = SlotNavigation<BlockConfig>()
 
     override val dialogSlot: Value<ChildSlot<*, BlockPeerComponent>> =
-        childSlot(source = dialogs, serializer = BlockConfig.serializer(), key = "dialog", handleBackButton = false) { config, context ->
+        childSlot(source = dialogs, serializer = BlockConfig.serializer(), key = "dialog", handleBackButton = false) {
+            config,
+            context ->
             blocking.value = true
             block(context, PeerId(config.id), config.nickname) { output ->
                 dialogs.dismiss()
@@ -93,8 +98,7 @@ internal class DefaultInvitationComponent(
         if (store.state.answering) closed = true else onOutput(Output.Closed)
     }
 
-    @Serializable
-    private data class BlockConfig(val id: Long, val nickname: String?)
+    @Serializable private data class BlockConfig(val id: Long, val nickname: String?)
 }
 
 @Inject
@@ -102,6 +106,9 @@ internal class DefaultInvitationComponentFactory(
     private val storeFactory: InvitationStoreFactory,
     private val block: BlockPeerComponent.Factory,
 ) : InvitationComponent.Factory {
-    override fun invoke(componentContext: ComponentContext, chat: ChatId, onOutput: (Output) -> Unit): InvitationComponent =
-        DefaultInvitationComponent(componentContext, storeFactory, block, chat, onOutput)
+    override fun invoke(
+        componentContext: ComponentContext,
+        chat: ChatId,
+        onOutput: (Output) -> Unit,
+    ): InvitationComponent = DefaultInvitationComponent(componentContext, storeFactory, block, chat, onOutput)
 }

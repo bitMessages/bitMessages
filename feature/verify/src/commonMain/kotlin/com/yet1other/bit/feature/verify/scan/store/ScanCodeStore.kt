@@ -12,8 +12,11 @@ internal interface ScanCodeStore : Store<ScanCodeStore.Intent, ScanCodeStore.Sta
 
     sealed interface Intent {
         data class CameraChanged(val camera: Camera) : Intent
+
         data class CodeScanned(val text: String) : Intent
+
         data object TryAgain : Intent
+
         data object Message : Intent
     }
 
@@ -26,7 +29,9 @@ internal interface ScanCodeStore : Store<ScanCodeStore.Intent, ScanCodeStore.Sta
 
     sealed interface Step {
         data object Scan : Step
+
         data class Waiting(val checkCode: CheckCode? = null) : Step
+
         data class Result(val result: ScanResult) : Step
     }
 
@@ -42,7 +47,9 @@ internal interface ScanCodeStore : Store<ScanCodeStore.Intent, ScanCodeStore.Sta
 
         /** At the camera, or a code was read. */
         data class Started(val step: Step) : Msg
+
         data class Asked(val peer: Peer, val checkCode: CheckCode) : Msg
+
         data class Ended(val result: ScanResult, val peer: Peer? = null) : Msg
     }
 }

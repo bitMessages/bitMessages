@@ -17,8 +17,6 @@ import android.os.Looper
 import com.yet1other.bit.audio.wav.Wav
 import com.yet1other.bit.domain.audio.AudioRecorder
 import com.yet1other.bit.domain.audio.VoiceFormat
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableSharedFlow
 import java.io.BufferedOutputStream
 import java.io.File
 import java.io.FileOutputStream
@@ -26,12 +24,14 @@ import java.io.RandomAccessFile
 import kotlin.concurrent.thread
 import kotlin.math.abs
 import kotlin.math.log10
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 
 /**
  * AudioRecord: 16-bit PCM at [VoiceFormat.SAMPLE_RATE], mono, into a WAV file ([Wav]), so the note can be encoded to
  * Opus when it is sent and its parts joined by copying samples. A reading thread writes the samples; the header gets
- * its sizes when the part ends. It holds exclusive audio focus while it records, so a call or another app taking
- * audio ends the part; so does an unplugged headset (ACTION_AUDIO_BECOMING_NOISY) and a read error.
+ * its sizes when the part ends. It holds exclusive audio focus while it records, so a call or another app taking audio
+ * ends the part; so does an unplugged headset (ACTION_AUDIO_BECOMING_NOISY) and a read error.
  */
 internal class AndroidAudioRecorder(private val context: Context) : AudioRecorder {
 
@@ -46,45 +46,60 @@ internal class AndroidAudioRecorder(private val context: Context) : AudioRecorde
     /** Set when the system ended the part: what [stop] reports next. */
     private var interruptedResult: Boolean? = null
 
-    private val noisy = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) {
-            if (intent.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) interrupt()
+    private val noisy =
+        object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                if (intent.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) interrupt()
+            }
         }
-    }
 
     // The chat asks for RECORD_AUDIO before it starts a recorder; without it AudioRecord fails to initialise and this
     // returns false.
     @SuppressLint("MissingPermission")
     override fun start(path: String): Boolean {
         interruptedResult = null
-        val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE)
-            .setAudioAttributes(
-                AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                    .build(),
-            )
-            .setOnAudioFocusChangeListener { change -> if (change < 0) interrupt() }
-            .build()
+        val request =
+            AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE)
+                .setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                        .build(),
+                )
+                .setOnAudioFocusChangeListener { change -> if (change < 0) interrupt() }
+                .build()
         // Refused during a call: nothing records.
         if (audio.requestAudioFocus(request) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) return false
         val minimum = AudioRecord.getMinBufferSize(VoiceFormat.SAMPLE_RATE, CHANNEL, ENCODING)
-        val record = try {
-            if (minimum <= 0) throw IllegalStateException("no buffer size")
-            AudioRecord(MediaRecorder.AudioSource.MIC, VoiceFormat.SAMPLE_RATE, CHANNEL, ENCODING, maxOf(minimum, READ_SAMPLES * 4))
-                .also { if (it.state != AudioRecord.STATE_INITIALIZED) { it.release(); throw IllegalStateException("not initialised") } }
-        } catch (_: Exception) {
-            audio.abandonAudioFocusRequest(request)
-            return false
-        }
+        val record =
+            try {
+                if (minimum <= 0) throw IllegalStateException("no buffer size")
+                AudioRecord(
+                        MediaRecorder.AudioSource.MIC,
+                        VoiceFormat.SAMPLE_RATE,
+                        CHANNEL,
+                        ENCODING,
+                        maxOf(minimum, READ_SAMPLES * 4),
+                    )
+                    .also {
+                        if (it.state != AudioRecord.STATE_INITIALIZED) {
+                            it.release()
+                            throw IllegalStateException("not initialised")
+                        }
+                    }
+            } catch (_: Exception) {
+                audio.abandonAudioFocusRequest(request)
+                return false
+            }
         val file = File(path)
-        val output = try {
-            BufferedOutputStream(FileOutputStream(file)).also { it.write(Wav.header(0, VoiceFormat.SAMPLE_RATE)) }
-        } catch (_: Exception) {
-            record.release()
-            audio.abandonAudioFocusRequest(request)
-            return false
-        }
+        val output =
+            try {
+                BufferedOutputStream(FileOutputStream(file)).also { it.write(Wav.header(0, VoiceFormat.SAMPLE_RATE)) }
+            } catch (_: Exception) {
+                record.release()
+                audio.abandonAudioFocusRequest(request)
+                return false
+            }
         try {
             record.startRecording()
             if (record.recordingState != AudioRecord.RECORDSTATE_RECORDING) throw IllegalStateException("not recording")
@@ -136,17 +151,20 @@ internal class AndroidAudioRecorder(private val context: Context) : AudioRecorde
         focus?.let(audio::abandonAudioFocusRequest)
         focus = null
         runCatching { context.unregisterReceiver(noisy) }
-        val kept = try {
-            current.output.close()
-            if (current.failedToWrite || current.dataBytes == 0L) {
+        val kept =
+            try {
+                current.output.close()
+                if (current.failedToWrite || current.dataBytes == 0L) {
+                    false
+                } else {
+                    RandomAccessFile(current.file, "rw").use {
+                        it.write(Wav.header(current.dataBytes.toInt(), VoiceFormat.SAMPLE_RATE))
+                    }
+                    true
+                }
+            } catch (_: Exception) {
                 false
-            } else {
-                RandomAccessFile(current.file, "rw").use { it.write(Wav.header(current.dataBytes.toInt(), VoiceFormat.SAMPLE_RATE)) }
-                true
             }
-        } catch (_: Exception) {
-            false
-        }
         if (!kept) current.file.delete()
         return kept
     }
@@ -190,7 +208,8 @@ internal class AndroidAudioRecorder(private val context: Context) : AudioRecorde
                     loudest = maxOf(loudest, abs(sample))
                 }
                 peak = loudest
-                // Never past VoiceFormat.MAX_MS (the chat stops at it too); a file that size cannot overflow the header.
+                // Never past VoiceFormat.MAX_MS (the chat stops at it too); a file that size cannot overflow the
+                // header.
                 if (dataBytes + count * 2 > MAX_DATA_BYTES) continue
                 try {
                     output.write(bytes, 0, count * 2)

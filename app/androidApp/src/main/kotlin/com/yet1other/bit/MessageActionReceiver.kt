@@ -11,13 +11,13 @@ import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.feature.root.link.AppLink
 import com.yet1other.bit.notifications.ActionBroadcast
 import com.yet1other.bit.notifications.MessageActions
-import kotlinx.coroutines.MainScope
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.MainScope
 
 /**
- * "Reply" and "Mark as read" of a message notification (ADR-058), also in a process that starts for it. Not exported: only our
- * own pending intents reach it. A locked phone answers nothing: from API 31 the system asks to unlock it first, before that
- * SystemUI does so for a reply.
+ * "Reply" and "Mark as read" of a message notification (ADR-058), also in a process that starts for it. Not exported:
+ * only our own pending intents reach it. A locked phone answers nothing: from API 31 the system asks to unlock it
+ * first, before that SystemUI does so for a reply.
  */
 internal class MessageActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -29,31 +29,45 @@ internal class MessageActionReceiver : BroadcastReceiver() {
         val broadcast = ActionBroadcast(MainScope(), locked = { keyguard.isDeviceLocked }, finish = goAsync()::finish)
         /** Nothing was stored. Somebody typed a reply, so they hear that it is lost. */
         fun notStored(done: () -> Unit) =
-            if (intent.action == REPLY) broadcast.telling(done) { app.messageNotifications.showReplyLost(chat) } else done()
+            if (intent.action == REPLY) broadcast.telling(done) { app.messageNotifications.showReplyLost(chat) }
+            else done()
         broadcast.answer(
             unlockLimit = if (intent.action == REPLY) REPLY_WAITS_FOR_UNLOCK else WAIT_FOR_UNLOCK,
             refused = { done ->
-                broadcast.withLaunch({ app.actions() }) { actions -> actions?.refuseLocked(chat, reply = intent.action == REPLY, done) ?: notStored(done) }
+                broadcast.withLaunch({ app.actions() }) { actions ->
+                    actions?.refuseLocked(chat, reply = intent.action == REPLY, done) ?: notStored(done)
+                }
             },
-            work = listOf(
-                { done ->
-                    broadcast.withLaunch({ app.actions() }) { actions ->
-                        when {
-                            actions == null -> notStored(done)
-                            intent.action == REPLY -> actions.reply(chat, upTo, text, lost = { app.messageNotifications.showReplyLost(chat) }, done)
-                            intent.action == MARK_READ -> actions.markRead(chat, upTo, done)
-                            else -> done()
+            work =
+                listOf(
+                    { done ->
+                        broadcast.withLaunch({ app.actions() }) { actions ->
+                            when {
+                                actions == null -> notStored(done)
+                                intent.action == REPLY ->
+                                    actions.reply(
+                                        chat,
+                                        upTo,
+                                        text,
+                                        lost = { app.messageNotifications.showReplyLost(chat) },
+                                        done,
+                                    )
+                                intent.action == MARK_READ -> actions.markRead(chat, upTo, done)
+                                else -> done()
+                            }
                         }
-                    }
-                },
-                // In a process that starts for this, the mesh has to take the reply or the receipt out. Runs already: changes
-                // nothing. Work in the background is off: nothing starts, and they go when the app is opened.
-                { done -> app.meshService.startFromSystem(done) },
-            ),
+                    },
+                    // In a process that starts for this, the mesh has to take the reply or the receipt out. Runs
+                    // already: changes
+                    // nothing. Work in the background is off: nothing starts, and they go when the app is opened.
+                    { done -> app.meshService.startFromSystem(done) },
+                ),
         )
     }
 
-    /** Null without a graph (a wipe that did not finish, a database that cannot be opened): there is nothing to act on. */
+    /**
+     * Null without a graph (a wipe that did not finish, a database that cannot be opened): there is nothing to act on.
+     */
     private suspend fun BitMessageApplication.actions(): MessageActions? {
         // Before the graph, as at every start without an activity.
         meshService.radioState.startedBySystem()
@@ -79,6 +93,7 @@ internal class MessageActionReceiver : BroadcastReceiver() {
 
         /** By class name. The link makes the intents of two chats different ones. */
         private fun intent(context: Context, action: String, chat: ChatId, upTo: MessageKey): Intent =
-            Intent(action, Uri.parse(AppLink.Chat(chat).url), context, MessageActionReceiver::class.java).putExtra(UP_TO, upTo.value)
+            Intent(action, Uri.parse(AppLink.Chat(chat).url), context, MessageActionReceiver::class.java)
+                .putExtra(UP_TO, upTo.value)
     }
 }

@@ -20,11 +20,9 @@ class EditRuleTest {
         assertFalse(own.canBeEdited(private, sent + 2.days + 1.milliseconds))
     }
 
-    @Test
-    fun aNoteAlways() = assertTrue(own.canBeEdited(ChatKind.Saved, sent + 400.days))
+    @Test fun aNoteAlways() = assertTrue(own.canBeEdited(ChatKind.Saved, sent + 400.days))
 
-    @Test
-    fun neverInTheLiveArea() = assertFalse(own.canBeEdited(ChatKind.Live, sent))
+    @Test fun neverInTheLiveArea() = assertFalse(own.canBeEdited(ChatKind.Live, sent))
 
     @Test
     fun onlyYourOwnText() {

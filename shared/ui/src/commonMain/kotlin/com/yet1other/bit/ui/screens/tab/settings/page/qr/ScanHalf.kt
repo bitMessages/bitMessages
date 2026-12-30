@@ -115,14 +115,17 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Scan (Qr7 board): the camera over the whole page, dark in both themes, with the frame for the code. Without a picture (no permission, no
- * camera) and once a code was read it is a page as the others: the check code while the other person looks at it, then how it ended.
+ * Scan (Qr7 board): the camera over the whole page, dark in both themes, with the frame for the code. Without a picture
+ * (no permission, no camera) and once a code was read it is a page as the others: the check code while the other person
+ * looks at it, then how it ended.
  */
 @Composable
 internal fun ScanHalf(component: ScanCodeComponent, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val model by component.model.subscribeAsState()
     val camera = rememberCameraPermission()
-    CameraStateEffect(camera, scanning = model.step is Step.Scan) { state -> state.toCamera()?.let(component::onCameraChanged) }
+    CameraStateEffect(camera, scanning = model.step is Step.Scan) { state ->
+        state.toCamera()?.let(component::onCameraChanged)
+    }
     val title = stringResource(Res.string.settings_qr_scan_title)
     val step = model.step
 
@@ -138,23 +141,44 @@ internal fun ScanHalf(component: ScanCodeComponent, onBack: () -> Unit, modifier
                 CompositionLocalProvider(LocalContentColor provides OverPhotoColors.content) { QrTopBar(title, onBack) }
             }
         } else {
-            Surface(Modifier.fillMaxSize(), color = GroupedListDefaults.pageColor, contentColor = MaterialTheme.colorScheme.onSurface) {
+            Surface(
+                Modifier.fillMaxSize(),
+                color = GroupedListDefaults.pageColor,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+            ) {
                 Column {
                     QrTopBar(title, onBack)
                     Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .verticalScroll(rememberScrollState())
-                            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
-                            .padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = if (step is Step.Scan) HalvesPillRoom else 16.dp),
+                        modifier =
+                            Modifier.fillMaxSize()
+                                .verticalScroll(rememberScrollState())
+                                .windowInsetsPadding(
+                                    WindowInsets.safeDrawing.only(
+                                        WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal,
+                                    ),
+                                )
+                                .padding(
+                                    start = 24.dp,
+                                    end = 24.dp,
+                                    top = 8.dp,
+                                    bottom = if (step is Step.Scan) HalvesPillRoom else 16.dp,
+                                ),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
                         when (step) {
-                            is Step.Scan -> NoPicture(step.camera, camera::openSettings) { component.onCameraChanged(Camera.Allowed) }
+                            is Step.Scan ->
+                                NoPicture(step.camera, camera::openSettings) {
+                                    component.onCameraChanged(Camera.Allowed)
+                                }
                             is Step.Waiting -> {
                                 val peer = model.peer
-                                if (peer == null) Checking() else WaitingStep(peer, step.checkCode, peerNameText(peer.name))
-                                VerifyButton(stringResource(Res.string.common_cancel), main = false, onClick = component::onBackClicked)
+                                if (peer == null) Checking()
+                                else WaitingStep(peer, step.checkCode, peerNameText(peer.name))
+                                VerifyButton(
+                                    stringResource(Res.string.common_cancel),
+                                    main = false,
+                                    onClick = component::onBackClicked,
+                                )
                             }
                             is Step.Result -> Result(step.result, model.peer, component)
                         }
@@ -164,15 +188,19 @@ internal fun ScanHalf(component: ScanCodeComponent, onBack: () -> Unit, modifier
         }
         NotSavedSnackbar(
             component.notSaved,
-            Modifier
-                .align(Alignment.BottomCenter)
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+            Modifier.align(Alignment.BottomCenter)
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
+                )
                 .padding(16.dp),
         )
     }
 }
 
-/** The picture is darker around the frame, which stands a little over the middle. In a low window there is no room for the hint under it. */
+/**
+ * The picture is darker around the frame, which stands a little over the middle. In a low window there is no room for
+ * the hint under it.
+ */
 @Composable
 private fun CameraView(on: Boolean, onText: (String) -> Unit, onFailed: () -> Unit) {
     val label = stringResource(Res.string.profile_verify_any_camera)
@@ -190,7 +218,10 @@ private fun CameraView(on: Boolean, onText: (String) -> Unit, onFailed: () -> Un
                 style = MaterialTheme.typography.bodyLarge,
                 color = OverPhotoColors.content,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(start = 32.dp, end = 32.dp, top = top + side + 28.dp).clearAndSetSemantics { },
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .padding(start = 32.dp, end = 32.dp, top = top + side + 28.dp)
+                        .clearAndSetSemantics {},
             )
         }
     }
@@ -211,22 +242,33 @@ private fun Frame(modifier: Modifier, label: String) {
                 val arm = 32.dp.toPx()
                 val line = 6.dp.toPx()
                 val far = 4_000.dp.toPx()
-                val around = Path().apply {
-                    fillType = PathFillType.EvenOdd
-                    addRect(Rect(-far, -far, size.width + far, size.height + far))
-                    addRoundRect(RoundRect(Rect(Offset.Zero, size), CornerRadius(corner)))
-                }
+                val around =
+                    Path().apply {
+                        fillType = PathFillType.EvenOdd
+                        addRect(Rect(-far, -far, size.width + far, size.height + far))
+                        addRoundRect(RoundRect(Rect(Offset.Zero, size), CornerRadius(corner)))
+                    }
                 // One corner, at the top left; the others are the same turned.
-                val bracket = Path().apply {
-                    val edge = line / 2
-                    moveTo(edge, corner + arm)
-                    lineTo(edge, corner)
-                    arcTo(Rect(edge, edge, 2 * corner - edge, 2 * corner - edge), startAngleDegrees = 180f, sweepAngleDegrees = 90f, forceMoveTo = false)
-                    lineTo(corner + arm, edge)
-                }
+                val bracket =
+                    Path().apply {
+                        val edge = line / 2
+                        moveTo(edge, corner + arm)
+                        lineTo(edge, corner)
+                        arcTo(
+                            Rect(edge, edge, 2 * corner - edge, 2 * corner - edge),
+                            startAngleDegrees = 180f,
+                            sweepAngleDegrees = 90f,
+                            forceMoveTo = false,
+                        )
+                        lineTo(corner + arm, edge)
+                    }
                 onDrawBehind {
                     drawPath(around, Color.Black.copy(alpha = 0.45f))
-                    repeat(4) { turn -> rotate(90f * turn) { drawPath(bracket, OverPhotoColors.content, style = Stroke(line, cap = StrokeCap.Round)) } }
+                    repeat(4) { turn ->
+                        rotate(90f * turn) {
+                            drawPath(bracket, OverPhotoColors.content, style = Stroke(line, cap = StrokeCap.Round))
+                        }
+                    }
                 }
             }
             .clearAndSetSemantics {
@@ -239,18 +281,21 @@ private fun Frame(modifier: Modifier, label: String) {
 /** Why there is no picture, and what to do about it. */
 @Composable
 private fun NoPicture(camera: Camera, onOpenSettings: () -> Unit, onTryAgain: () -> Unit) {
-    val [title, body] = when (camera) {
-        Camera.Missing -> Res.string.profile_verify_any_no_camera_title to Res.string.settings_qr_no_camera_body
-        Camera.Failed -> Res.string.profile_verify_camera_failed to Res.string.settings_qr_camera_busy
-        else -> Res.string.profile_verify_camera_off_title to Res.string.profile_verify_any_camera_off_body
-    }
+    val [title, body] =
+        when (camera) {
+            Camera.Missing -> Res.string.profile_verify_any_no_camera_title to Res.string.settings_qr_no_camera_body
+            Camera.Failed -> Res.string.profile_verify_camera_failed to Res.string.settings_qr_camera_busy
+            else -> Res.string.profile_verify_camera_off_title to Res.string.profile_verify_any_camera_off_body
+        }
     Column(
         modifier = Modifier.fillMaxWidth().padding(top = 96.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(
-            modifier = Modifier.size(AvatarSize.Hero).background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape),
+            modifier =
+                Modifier.size(AvatarSize.Hero)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
@@ -260,24 +305,34 @@ private fun NoPicture(camera: Camera, onOpenSettings: () -> Unit, onTryAgain: ()
                 modifier = Modifier.size(48.dp),
             )
         }
-        Text(stringResource(title), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() })
+        Text(
+            stringResource(title),
+            style = MaterialTheme.typography.titleLarge,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.semantics { heading() },
+        )
         Text(
             text = stringResource(body),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
-        val action = when (camera) {
-            Camera.Failed -> Res.string.profile_verify_try_again
-            Camera.Missing -> null
-            else -> if (isApplePlatform) Res.string.action_open_settings_ios else Res.string.action_open_settings_android
-        }
+        val action =
+            when (camera) {
+                Camera.Failed -> Res.string.profile_verify_try_again
+                Camera.Missing -> null
+                else ->
+                    if (isApplePlatform) Res.string.action_open_settings_ios
+                    else Res.string.action_open_settings_android
+            }
         if (action != null) {
             Button(
                 onClick = if (camera == Camera.Failed) onTryAgain else onOpenSettings,
                 shapes = settingsButtonShapes(),
                 modifier = Modifier.padding(top = 12.dp),
-            ) { Text(stringResource(action), textAlign = TextAlign.Center) }
+            ) {
+                Text(stringResource(action), textAlign = TextAlign.Center)
+            }
         }
     }
 }
@@ -286,12 +341,24 @@ private fun NoPicture(camera: Camera, onOpenSettings: () -> Unit, onTryAgain: ()
 private fun ColumnScope.Result(result: ScanResult, peer: PersonToVerify?, component: ScanCodeComponent) {
     if (result == ScanResult.Verified && peer != null) {
         Verified(peer)
-        VerifyButton(stringResource(Res.string.profile_action_message), main = true, onClick = component::onMessageClicked)
-        VerifyButton(stringResource(Res.string.settings_qr_scan_another), main = false, onClick = component::onTryAgainClicked)
+        VerifyButton(
+            stringResource(Res.string.profile_action_message),
+            main = true,
+            onClick = component::onMessageClicked,
+        )
+        VerifyButton(
+            stringResource(Res.string.settings_qr_scan_another),
+            main = false,
+            onClick = component::onTryAgainClicked,
+        )
     } else {
         val [text, body] = resultText(result, peer?.let { peerNameText(it.name) })
         VerifyResultText(result, result.tone, text, body)
-        VerifyButton(stringResource(Res.string.profile_verify_try_again), main = true, onClick = component::onTryAgainClicked)
+        VerifyButton(
+            stringResource(Res.string.profile_verify_try_again),
+            main = true,
+            onClick = component::onTryAgainClicked,
+        )
     }
 }
 
@@ -302,7 +369,10 @@ private fun Verified(peer: PersonToVerify) {
     LaunchedEffect(peer) { haptics.performHapticFeedback(HapticFeedbackType.Confirm) }
     val colors = MaterialTheme.colorScheme
     Column(
-        modifier = Modifier.fillMaxWidth().padding(top = 48.dp, bottom = 16.dp).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+        modifier =
+            Modifier.fillMaxWidth().padding(top = 48.dp, bottom = 16.dp).semantics(mergeDescendants = true) {
+                liveRegion = LiveRegionMode.Polite
+            },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -337,9 +407,7 @@ private fun ScanHalfPreview(step: Step, known: Boolean = false, dark: Boolean = 
     AppTheme(darkTheme = dark) { ScanHalf(PreviewScanCodeComponent(step, known), onBack = {}) }
 }
 
-@Preview
-@Composable
-private fun ScanHalfRefusedPreview() = ScanHalfPreview(Step.Scan(Camera.Refused))
+@Preview @Composable private fun ScanHalfRefusedPreview() = ScanHalfPreview(Step.Scan(Camera.Refused))
 
 @Preview
 @Composable
@@ -351,4 +419,5 @@ private fun ScanHalfVerifiedPreview() = ScanHalfPreview(Step.Result(ScanResult.V
 
 @Preview
 @Composable
-private fun ScanHalfDifferentDarkPreview() = ScanHalfPreview(Step.Result(ScanResult.TheySawDifferentCode), known = true, dark = true)
+private fun ScanHalfDifferentDarkPreview() =
+    ScanHalfPreview(Step.Result(ScanResult.TheySawDifferentCode), known = true, dark = true)

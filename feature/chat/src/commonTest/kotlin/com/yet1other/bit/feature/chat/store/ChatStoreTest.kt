@@ -41,6 +41,16 @@ import com.yet1other.bit.feature.chat.mapper.toModel
 import com.yet1other.bit.feature.chat.testChatDrafts
 import com.yet1other.bit.feature.chat.testChatPlaces
 import com.yet1other.bit.feature.chat.testNetworks
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -56,16 +66,6 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.TimeZone
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
-import kotlin.time.Duration.Companion.days
-import kotlin.time.Duration.Companion.seconds
-import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ChatStoreTest {
@@ -116,99 +116,135 @@ class ChatStoreTest {
         if (full) throw NotStoredException(IllegalStateException())
     }
 
-    private val repository = object : ChatRepository {
-        override fun chats(): Flow<List<ChatSummary>> = emptyFlow()
-        override fun chat(id: ChatId): Flow<ChatHeader?> = header.also { it.value = ChatHeader(id, kind, nearby = true, peer = peer) }
-        override suspend fun sendText(chat: ChatId, text: String, replyTo: com.yet1other.bit.domain.chat.MessageKey?): SendResult {
-            sent += text
-            sentReplyTo += replyTo
-            return try {
-                commit.await()
-            } catch (e: CancellationException) {
-                cancelled += text
-                throw e
+    private val repository =
+        object : ChatRepository {
+            override fun chats(): Flow<List<ChatSummary>> = emptyFlow()
+
+            override fun chat(id: ChatId): Flow<ChatHeader?> = header.also {
+                it.value = ChatHeader(id, kind, nearby = true, peer = peer)
+            }
+
+            override suspend fun sendText(
+                chat: ChatId,
+                text: String,
+                replyTo: com.yet1other.bit.domain.chat.MessageKey?,
+            ): SendResult {
+                sent += text
+                sentReplyTo += replyTo
+                return try {
+                    commit.await()
+                } catch (e: CancellationException) {
+                    cancelled += text
+                    throw e
+                }
+            }
+
+            override suspend fun markOpened(chat: ChatId) {
+                opened += chat
+                openGate?.await()
+                room()
+                marked += chat
+            }
+
+            override suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>): SetReactionsResult {
+                askedIn += chat
+                room()
+                reacted += key to emoji
+                return reactionResult
+            }
+
+            override suspend fun setTyping(chat: com.yet1other.bit.domain.chat.ChatId, typing: Boolean) {
+                typingInFlight++
+                typingMostInFlight = maxOf(typingMostInFlight, typingInFlight)
+                typingGate?.await()
+                typingInFlight--
+                room()
+                typingSent += typing
+            }
+
+            override suspend fun setPinned(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) = Unit
+
+            override suspend fun setArchived(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) = Unit
+
+            override suspend fun setMuted(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) {
+                room()
+                mutedAsked += chats to on
+            }
+
+            override suspend fun privateChat(peer: PeerId): ChatId? = room().let { ChatId(7) }
+
+            override suspend fun sendAgain(chat: ChatId, key: MessageKey): SendResult {
+                againAsked++
+                room()
+                return SendResult.Committed
+            }
+
+            override suspend fun acceptFile(chat: ChatId, key: MessageKey) {
+                filesAsked++
+            }
+
+            override suspend fun cancelFile(chat: ChatId, key: MessageKey) {
+                filesAsked++
+            }
+
+            override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = null
+
+            override suspend fun editText(chat: ChatId, key: MessageKey, text: String): EditResult {
+                edits += key to text
+                editGate?.await()
+                room()
+                if (editResult == EditResult.Done) {
+                    messages.value =
+                        messages.value.map { if (it.key == key) it.copy(text = text, edited = true) else it }
+                }
+                return editResult
+            }
+
+            override suspend fun sendVoice(chat: ChatId, voice: EncodedVoice, replyTo: MessageKey?): SendResult {
+                room()
+                voicesSent += voice to replyTo
+                return voiceResult
+            }
+
+            override suspend fun voiceContent(chat: ChatId, key: MessageKey): ByteArray? = voiceBytes[key]
+
+            override suspend fun deleteMessages(
+                chat: ChatId,
+                keys: List<MessageKey>,
+                forEveryone: Boolean,
+            ): DeleteMessagesResult {
+                room()
+                askedIn += chat
+                deleted += keys to forEveryone
+                return if (refuseDelete) DeleteMessagesResult.NotOwn else DeleteMessagesResult.Committed(keys.size)
             }
         }
-        override suspend fun markOpened(chat: ChatId) {
-            opened += chat
-            openGate?.await()
-            room()
-            marked += chat
-        }
-
-        override suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>): SetReactionsResult {
-            askedIn += chat
-            room()
-            reacted += key to emoji
-            return reactionResult
-        }
-
-        override suspend fun setTyping(chat: com.yet1other.bit.domain.chat.ChatId, typing: Boolean) {
-            typingInFlight++
-            typingMostInFlight = maxOf(typingMostInFlight, typingInFlight)
-            typingGate?.await()
-            typingInFlight--
-            room()
-            typingSent += typing
-        }
-        override suspend fun setPinned(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) = Unit
-        override suspend fun setArchived(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) = Unit
-        override suspend fun setMuted(chats: Set<com.yet1other.bit.domain.chat.ChatId>, on: Boolean) {
-            room()
-            mutedAsked += chats to on
-        }
-        override suspend fun privateChat(peer: PeerId): ChatId? = room().let { ChatId(7) }
-        override suspend fun sendAgain(chat: ChatId, key: MessageKey): SendResult {
-            againAsked++
-            room()
-            return SendResult.Committed
-        }
-        override suspend fun acceptFile(chat: ChatId, key: MessageKey) {
-            filesAsked++
-        }
-        override suspend fun cancelFile(chat: ChatId, key: MessageKey) {
-            filesAsked++
-        }
-        override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = null
-        override suspend fun editText(chat: ChatId, key: MessageKey, text: String): EditResult {
-            edits += key to text
-            editGate?.await()
-            room()
-            if (editResult == EditResult.Done) {
-                messages.value = messages.value.map { if (it.key == key) it.copy(text = text, edited = true) else it }
-            }
-            return editResult
-        }
-        override suspend fun sendVoice(chat: ChatId, voice: EncodedVoice, replyTo: MessageKey?): SendResult {
-            room()
-            voicesSent += voice to replyTo
-            return voiceResult
-        }
-        override suspend fun voiceContent(chat: ChatId, key: MessageKey): ByteArray? = voiceBytes[key]
-        override suspend fun deleteMessages(chat: ChatId, keys: List<MessageKey>, forEveryone: Boolean): DeleteMessagesResult {
-            room()
-            askedIn += chat
-            deleted += keys to forEveryone
-            return if (refuseDelete) DeleteMessagesResult.NotOwn else DeleteMessagesResult.Committed(keys.size)
-        }
-    }
     private val history = TestHistory { messages }
-    private val outbox = object : OutboxRepository {
-        override val items: Flow<List<OutboxItem>> = emptyFlow()
-        override suspend fun sendAgain(chat: ChatId, key: MessageKey): SendAgainResult {
-            againAsked++
-            room()
-            return SendAgainResult.Queued
+    private val outbox =
+        object : OutboxRepository {
+            override val items: Flow<List<OutboxItem>> = emptyFlow()
+
+            override suspend fun sendAgain(chat: ChatId, key: MessageKey): SendAgainResult {
+                againAsked++
+                room()
+                return SendAgainResult.Queued
+            }
         }
-    }
     private val header = MutableStateFlow<ChatHeader?>(null)
 
     /** Known only where a test needs them. */
     private var peer: Peer? = null
-    private val sam = Peer(
-        PeerId(0x3F2A_0000_0000_0001), "Sam", Avatar.Shape(0, 0),
-        verified = false, favorite = false, blocked = false, lastSeen = null, known = true,
-    )
+    private val sam =
+        Peer(
+            PeerId(0x3F2A_0000_0000_0001),
+            "Sam",
+            Avatar.Shape(0, 0),
+            verified = false,
+            favorite = false,
+            blocked = false,
+            lastSeen = null,
+            known = true,
+        )
     private val blocks = TestBlocks { _, on -> header.value = header.value?.copy(peer = sam.copy(blocked = on)) }
     private val stored = TestDrafts()
     private var drafts = testChatDrafts(stored)
@@ -246,7 +282,9 @@ class ChatStoreTest {
 
         val model = store.state.toModel(TimeZone.UTC, NOW)
         assertTrue(model.composer.blocked)
-        assertFalse(model.composer.canSend || model.composer.canAttach || model.canReply || model.canReact || model.typing)
+        assertFalse(
+            model.composer.canSend || model.composer.canAttach || model.canReply || model.canReact || model.typing,
+        )
         assertEquals(ChatComponent.Voice.None, model.composer.voice)
         assertEquals(ChatComponent.Reach.OutOfRange(lastSeen = null), model.reach)
         assertNull(store.state.editing)
@@ -492,7 +530,11 @@ class ChatStoreTest {
         stored.full = false
         assertTrue(runBlocking { drafts.add(ChatId(2), "again") })
 
-        assertEquals("half a sentence\nagain", stored.drafts.value.getValue(ChatId(2)).text, "what could not be read was not replaced")
+        assertEquals(
+            "half a sentence\nagain",
+            stored.drafts.value.getValue(ChatId(2)).text,
+            "what could not be read was not replaced",
+        )
     }
 
     @Test
@@ -538,7 +580,11 @@ class ChatStoreTest {
         history.side = 2
         messages.value = List(10) { message("m$it", "text $it").copy(at = NOW + it.seconds) }
         val one = MessageKey("m0")
-        stored.drafts.value = mapOf(ChatId(1) to ChatDraft("to the first", one, NOW), ChatId(2) to ChatDraft("to nobody", MessageKey("gone"), NOW))
+        stored.drafts.value =
+            mapOf(
+                ChatId(1) to ChatDraft("to the first", one, NOW),
+                ChatId(2) to ChatDraft("to nobody", MessageKey("gone"), NOW),
+            )
 
         restart()
         store = storeFor(ChatId(1))
@@ -780,7 +826,11 @@ class ChatStoreTest {
 
     @Test
     fun aSendRefusedOrFailedAfterTheChatClosedLeavesTheDraft() {
-        for (end in listOf<(CompletableDeferred<SendResult>) -> Unit>({ it.complete(SendResult.NoSuchChat) }, { it.completeExceptionally(NotStoredException(IllegalStateException())) })) {
+        for (end in
+            listOf<(CompletableDeferred<SendResult>) -> Unit>(
+                { it.complete(SendResult.NoSuchChat) },
+                { it.completeExceptionally(NotStoredException(IllegalStateException())) },
+            )) {
             commit = CompletableDeferred()
             store.type("hello")
             store.accept(ChatStore.Intent.Send)
@@ -831,10 +881,11 @@ class ChatStoreTest {
     @Test
     fun messagesKeepTheirOrderAndOwnStatus() {
         val at = Instant.parse("2026-11-27T14:04:00Z")
-        messages.value = listOf(
-            ChatMessage(MessageKey("a"), "hi", mine = false, status = null, at = at),
-            ChatMessage(MessageKey("b"), "yo", mine = true, status = DeliveryStatus.Delivered, at = at),
-        )
+        messages.value =
+            listOf(
+                ChatMessage(MessageKey("a"), "hi", mine = false, status = null, at = at),
+                ChatMessage(MessageKey("b"), "yo", mine = true, status = DeliveryStatus.Delivered, at = at),
+            )
 
         val model = store.state.toModel(TimeZone.UTC, NOW)
         val rows = model.items.filterIsInstance<ChatComponent.Item.Message>()
@@ -898,7 +949,11 @@ class ChatStoreTest {
 
         assertEquals("first\nthird", selection?.copyText)
         assertEquals(
-            listOf(ChatComponent.SelectionAction.Copy, ChatComponent.SelectionAction.Forward, ChatComponent.SelectionAction.Delete),
+            listOf(
+                ChatComponent.SelectionAction.Copy,
+                ChatComponent.SelectionAction.Forward,
+                ChatComponent.SelectionAction.Delete,
+            ),
             selection?.actions,
         )
     }
@@ -974,7 +1029,23 @@ class ChatStoreTest {
         store.accept(ChatStore.Intent.Shown(MessageKey(key), MessageKey(key)))
     }
 
-    private fun storeFor(chat: ChatId): ChatStore = ChatStoreFactory(DefaultStoreFactory(), repository, history, drafts, sender, voices, ChatClearer(history, AppDispatchers()), ChatEditor(repository, AppDispatchers()), ChatOpener(repository, AppDispatchers()), outbox, testChatPlaces(), blocks, testNetworks()).create(chat)
+    private fun storeFor(chat: ChatId): ChatStore =
+        ChatStoreFactory(
+                DefaultStoreFactory(),
+                repository,
+                history,
+                drafts,
+                sender,
+                voices,
+                ChatClearer(history, AppDispatchers()),
+                ChatEditor(repository, AppDispatchers()),
+                ChatOpener(repository, AppDispatchers()),
+                outbox,
+                testChatPlaces(),
+                blocks,
+                testNetworks(),
+            )
+            .create(chat)
 
     @Test
     fun typingFollowsTheComposerAndStopsWhenTheChatLeaves() {
@@ -1049,7 +1120,8 @@ class ChatStoreTest {
 
     @Test
     fun aReactionIsAddedAfterYoursAndRemovedWhenItIsYours() {
-        messages.value = listOf(message("a", "lunch?").copy(reactions = MessageReactions(listOf("😂"), listOf("👍"), emptySet())))
+        messages.value =
+            listOf(message("a", "lunch?").copy(reactions = MessageReactions(listOf("😂"), listOf("👍"), emptySet())))
 
         store.accept(ChatStore.Intent.ToggleReaction(MessageKey("a"), "🔥"))
         store.accept(ChatStore.Intent.ToggleReaction(MessageKey("a"), "👍"))
@@ -1065,12 +1137,17 @@ class ChatStoreTest {
     @Test
     fun aNinthReactionIsRefusedOnceWithAReasonAndNotSent() {
         val eight = listOf("👍", "❤️", "😂", "😮", "😢", "🙏", "🔥", "🎉")
-        messages.value = listOf(message("a", "lunch?").copy(reactions = MessageReactions(emptyList(), eight, emptySet())))
+        messages.value =
+            listOf(message("a", "lunch?").copy(reactions = MessageReactions(emptyList(), eight, emptySet())))
         val labels = labelsOf(store)
 
         store.accept(ChatStore.Intent.ToggleReaction(MessageKey("a"), "👀"))
 
-        assertEquals(listOf<ChatStore.Label>(ChatStore.Label.ReactionLimitReached), labels, "one refusal per refused tap")
+        assertEquals(
+            listOf<ChatStore.Label>(ChatStore.Label.ReactionLimitReached),
+            labels,
+            "one refusal per refused tap",
+        )
         assertTrue(reacted.isEmpty(), "nothing goes to the repository")
 
         store.accept(ChatStore.Intent.ToggleReaction(MessageKey("a"), "🎉"))
@@ -1082,7 +1159,8 @@ class ChatStoreTest {
     @Test
     fun theEighthReactionIsAddedWithoutARefusal() {
         val seven = listOf("👍", "❤️", "😂", "😮", "😢", "🙏", "🔥")
-        messages.value = listOf(message("a", "lunch?").copy(reactions = MessageReactions(emptyList(), seven, emptySet())))
+        messages.value =
+            listOf(message("a", "lunch?").copy(reactions = MessageReactions(emptyList(), seven, emptySet())))
         val labels = labelsOf(store)
 
         store.accept(ChatStore.Intent.ToggleReaction(MessageKey("a"), "🎉"))
@@ -1094,7 +1172,8 @@ class ChatStoreTest {
     @Test
     fun theLimitIsTheDomainConstant() {
         val full = (1..MessageReactions.MAX_PER_PERSON).map { "e$it" }
-        messages.value = listOf(message("a", "lunch?").copy(reactions = MessageReactions(emptyList(), full, emptySet())))
+        messages.value =
+            listOf(message("a", "lunch?").copy(reactions = MessageReactions(emptyList(), full, emptySet())))
         val labels = labelsOf(store)
 
         store.accept(ChatStore.Intent.ToggleReaction(MessageKey("a"), "👀"))
@@ -1108,7 +1187,8 @@ class ChatStoreTest {
         messages.value = listOf(message("a", "lunch?"))
         val labels = labelsOf(store)
 
-        for (quiet in listOf(SetReactionsResult.Committed, SetReactionsResult.Unchanged, SetReactionsResult.NoSuchMessage)) {
+        for (quiet in
+            listOf(SetReactionsResult.Committed, SetReactionsResult.Unchanged, SetReactionsResult.NoSuchMessage)) {
             reactionResult = quiet
             store.accept(ChatStore.Intent.ToggleReaction(MessageKey("a"), "👍"))
         }
@@ -1185,22 +1265,26 @@ class ChatStoreTest {
 
         assertEquals(ChatStore.Playback(MessageKey("v"), 1_500, playing = false), store.state.playback)
         assertFalse(player.isPlaying())
-        val body = store.state.toModel(TimeZone.UTC, NOW).items
-            .filterIsInstance<ChatComponent.Item.Message>().single().body as ChatComponent.Body.Voice
+        val body =
+            store.state.toModel(TimeZone.UTC, NOW).items.filterIsInstance<ChatComponent.Item.Message>().single().body
+                as ChatComponent.Body.Voice
         assertEquals("0:02", body.position)
         assertFalse(body.playing)
     }
 
     @Test
     fun anIncomingNoteSaysHowManyPartsAreHereOrThatItWasNotReceived() {
-        messages.value = listOf(
-            voiceMessage("r", partsHere = 3, parts = 12),
-            voiceMessage("b", partsHere = 3, parts = 12, state = VoiceState.Broken),
-            voiceMessage("c", partsHere = 12, parts = 12),
-        )
+        messages.value =
+            listOf(
+                voiceMessage("r", partsHere = 3, parts = 12),
+                voiceMessage("b", partsHere = 3, parts = 12, state = VoiceState.Broken),
+                voiceMessage("c", partsHere = 12, parts = 12),
+            )
 
-        val arrivals = store.state.toModel(TimeZone.UTC, NOW).items.filterIsInstance<ChatComponent.Item.Message>()
-            .map { (it.body as ChatComponent.Body.Voice).arrival }
+        val arrivals =
+            store.state.toModel(TimeZone.UTC, NOW).items.filterIsInstance<ChatComponent.Item.Message>().map {
+                (it.body as ChatComponent.Body.Voice).arrival
+            }
 
         assertEquals(
             listOf(ChatComponent.Arrival.Partly(3, 12), ChatComponent.Arrival.NotReceived, null),
@@ -1221,37 +1305,53 @@ class ChatStoreTest {
 
     @Test
     fun aFailedMessageCanBeSentAgainFor30Days() {
-        messages.value = listOf(29, 31).map { days ->
-            ChatMessage(MessageKey("$days"), "hi", mine = true, status = DeliveryStatus.Failed, at = NOW - days.days)
-        } + ChatMessage(MessageKey("live"), "hi", mine = true, status = null, at = NOW - 31.days, notSent = true)
+        messages.value =
+            listOf(29, 31).map { days ->
+                ChatMessage(
+                    MessageKey("$days"),
+                    "hi",
+                    mine = true,
+                    status = DeliveryStatus.Failed,
+                    at = NOW - days.days,
+                )
+            } + ChatMessage(MessageKey("live"), "hi", mine = true, status = null, at = NOW - 31.days, notSent = true)
 
         val items = store.state.toModel(TimeZone.UTC, NOW).items.filterIsInstance<ChatComponent.Item.Message>()
 
         assertEquals(
-            listOf(ChatComponent.Note.Failed to true, ChatComponent.Note.TooOldToSendAgain to false, ChatComponent.Note.NotSent to true),
+            listOf(
+                ChatComponent.Note.Failed to true,
+                ChatComponent.Note.TooOldToSendAgain to false,
+                ChatComponent.Note.NotSent to true,
+            ),
             items.map { it.note to it.sendAgain },
         )
     }
 
     @Test
     fun contentThisBuildCannotOpenAsksForAnUpdateAndNeitherPlaysNorCopies() {
-        messages.value = listOf(ChatMessage(MessageKey("u"), "", mine = false, status = null, at = NOW, needsUpdate = true))
+        messages.value =
+            listOf(ChatMessage(MessageKey("u"), "", mine = false, status = null, at = NOW, needsUpdate = true))
 
         store.accept(ChatStore.Intent.ToggleVoice(MessageKey("u")))
         store.accept(ChatStore.Intent.ToggleSelection(MessageKey("u")))
 
         assertTrue(player.started.isEmpty())
         val model = store.state.toModel(TimeZone.UTC, NOW)
-        assertEquals(ChatComponent.Body.NeedsUpdate, model.items.filterIsInstance<ChatComponent.Item.Message>().single().body)
+        assertEquals(
+            ChatComponent.Body.NeedsUpdate,
+            model.items.filterIsInstance<ChatComponent.Item.Message>().single().body,
+        )
         assertEquals(listOf(ChatComponent.SelectionAction.Delete), model.selection?.actions)
     }
 
     @Test
     fun aNoteWithNothingHereYetSaysSoAndABrokenOneCannotPlay() {
-        messages.value = listOf(
-            voiceMessage("v", partsHere = 0, parts = 3),
-            voiceMessage("b", partsHere = 1, parts = 3, state = VoiceState.Broken),
-        )
+        messages.value =
+            listOf(
+                voiceMessage("v", partsHere = 0, parts = 3),
+                voiceMessage("b", partsHere = 1, parts = 3, state = VoiceState.Broken),
+            )
         val labels = labelsOf(store)
 
         store.accept(ChatStore.Intent.ToggleVoice(MessageKey("v")))
@@ -1416,7 +1516,11 @@ class ChatStoreTest {
         tick()
 
         assertEquals(listOf("draft-0", "draft-2"), player.started)
-        assertEquals(setOf("draft-0", "draft-1"), voiceDrafts.deleted.toSet(), "the two-part file never played and goes")
+        assertEquals(
+            setOf("draft-0", "draft-1"),
+            voiceDrafts.deleted.toSet(),
+            "the two-part file never played and goes",
+        )
     }
 
     @Test
@@ -1532,7 +1636,8 @@ class ChatStoreTest {
     fun anotherNoteThatPlaysKeepsTheFirstNotesFileAndClosingTheChatDeletesBoth() {
         voiceBytes[MessageKey("a")] = byteArrayOf(9)
         voiceBytes[MessageKey("b")] = byteArrayOf(8)
-        messages.value = listOf(voiceMessage("a", partsHere = 2, parts = 2), voiceMessage("b", partsHere = 2, parts = 2))
+        messages.value =
+            listOf(voiceMessage("a", partsHere = 2, parts = 2), voiceMessage("b", partsHere = 2, parts = 2))
         store.accept(ChatStore.Intent.ToggleVoice(MessageKey("a")))
         store.accept(ChatStore.Intent.ToggleVoice(MessageKey("b")))
         assertEquals(listOf("draft-0", "draft-1"), player.started)
@@ -1552,7 +1657,8 @@ class ChatStoreTest {
     fun aNoteTappedWhileAnotherPlaysSilencesItAndAPauseBeforeItsDecodeKeepsItsOwnPlace() {
         voiceBytes[MessageKey("a")] = byteArrayOf(9)
         voiceBytes[MessageKey("b")] = byteArrayOf(8)
-        messages.value = listOf(voiceMessage("a", partsHere = 2, parts = 2), voiceMessage("b", partsHere = 2, parts = 2))
+        messages.value =
+            listOf(voiceMessage("a", partsHere = 2, parts = 2), voiceMessage("b", partsHere = 2, parts = 2))
         store.accept(ChatStore.Intent.ToggleVoice(MessageKey("a")))
         player.position = 2_000
         voiceNotes.decodeGate = CompletableDeferred()
@@ -1646,10 +1752,22 @@ class ChatStoreTest {
         parts: Int,
         state: VoiceState = VoiceState.Receiving,
         seconds: Int = 4,
-    ) = ChatMessage(
-        MessageKey(key), "", mine = false, status = null, at = NOW,
-        voice = MessageVoice(seconds.seconds, listOf(0, 128, 255), if (partsHere == parts) VoiceState.Complete else state, partsHere, parts),
-    )
+    ) =
+        ChatMessage(
+            MessageKey(key),
+            "",
+            mine = false,
+            status = null,
+            at = NOW,
+            voice =
+                MessageVoice(
+                    seconds.seconds,
+                    listOf(0, 128, 255),
+                    if (partsHere == parts) VoiceState.Complete else state,
+                    partsHere,
+                    parts,
+                ),
+        )
 
     private fun labelsOf(store: ChatStore): List<ChatStore.Label> {
         val labels = mutableListOf<ChatStore.Label>()
@@ -1716,10 +1834,11 @@ class ChatStoreTest {
 
     @Test
     fun aMessageThatCannotBeQueuedAgainSaysSoAndCanBeTriedAgain() {
-        messages.value = listOf(
-            ChatMessage(MessageKey("failed"), "a", mine = true, status = DeliveryStatus.Failed, at = NOW),
-            ChatMessage(MessageKey("live"), "b", mine = true, status = null, at = NOW, notSent = true),
-        )
+        messages.value =
+            listOf(
+                ChatMessage(MessageKey("failed"), "a", mine = true, status = DeliveryStatus.Failed, at = NOW),
+                ChatMessage(MessageKey("live"), "b", mine = true, status = null, at = NOW, notSent = true),
+            )
         val labels = labelsOf(store)
         full = true
         for (key in listOf("failed", "live")) store.accept(ChatStore.Intent.SendAgain(MessageKey(key)))
@@ -1770,7 +1889,11 @@ class ChatStoreTest {
         assertEquals(ChatComponent.Voice.None, composer().voice)
 
         store.type("lunch at one?")
-        assertEquals(ChatComponent.Body.Text("lunch?"), composer().editing?.before, "the strip has what the chat still says")
+        assertEquals(
+            ChatComponent.Body.Text("lunch?"),
+            composer().editing?.before,
+            "the strip has what the chat still says",
+        )
         store.accept(ChatStore.Intent.CancelEdit)
 
         assertDraftIsBack()
@@ -1960,11 +2083,13 @@ class ChatStoreTest {
 
     @Test
     fun editIsOfferedForExactlyOneSelectedMessageThatCanBeEdited() {
-        messages.value = listOf(
-            message("a", "lunch?"), message("b", "at noon"),
-            message("old", "hi").copy(at = NOW - ChatMessage.EDIT_TIME - 1.seconds),
-            message("peer", "hello").copy(mine = false, status = null),
-        )
+        messages.value =
+            listOf(
+                message("a", "lunch?"),
+                message("b", "at noon"),
+                message("old", "hi").copy(at = NOW - ChatMessage.EDIT_TIME - 1.seconds),
+                message("peer", "hello").copy(mine = false, status = null),
+            )
         fun offered(vararg keys: String): Boolean {
             keys.forEach { store.accept(ChatStore.Intent.ToggleSelection(MessageKey(it))) }
             val actions = store.state.toModel(TimeZone.UTC, NOW).selection!!.actions
@@ -1979,10 +2104,24 @@ class ChatStoreTest {
 
     @Test
     fun aPhotoThatJoinsTheAlbumOnTheScreenIsReadToo() {
-        fun photo(key: String) = ChatMessage(
-            MessageKey(key), "", mine = false, status = null, at = NOW,
-            photo = MessagePhoto(4, 3, "blur", PhotoState.Complete, partsHere = 1, parts = 1, PhotoAlbum("x", 0, count = 2)),
-        )
+        fun photo(key: String) =
+            ChatMessage(
+                MessageKey(key),
+                "",
+                mine = false,
+                status = null,
+                at = NOW,
+                photo =
+                    MessagePhoto(
+                        4,
+                        3,
+                        "blur",
+                        PhotoState.Complete,
+                        partsHere = 1,
+                        parts = 1,
+                        PhotoAlbum("x", 0, count = 2),
+                    ),
+            )
         messages.value = listOf(photo("a"))
         store.accept(ChatStore.Intent.Visible(true))
         placeAndShow("a")
@@ -2010,7 +2149,11 @@ class ChatStoreTest {
     @Test
     fun aSaveThatFailsAfterTheEditWasLeftStillSaysSo() {
         val labels = labelsOf(store)
-        for ((result, label) in listOf(EditResult.NotAllowed to ChatStore.Label.EditRefused, EditResult.Invalid to ChatStore.Label.NotSaved)) {
+        for ((result, label) in
+            listOf(
+                EditResult.NotAllowed to ChatStore.Label.EditRefused,
+                EditResult.Invalid to ChatStore.Label.NotSaved,
+            )) {
             editGate = CompletableDeferred()
             editResult = result
             editA()

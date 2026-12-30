@@ -63,35 +63,72 @@ class SettingsPanelComponentTest {
 
     /** Who was told to close which page. */
     private val closed = mutableListOf<String>()
-    private val list = object : SettingsComponent by PreviewSettingsComponent() {
-        override fun close(page: OwnPage) {
-            closed += "list $page"
+    private val list =
+        object : SettingsComponent by PreviewSettingsComponent() {
+            override fun close(page: OwnPage) {
+                closed += "list $page"
+            }
         }
-    }
-    private val privacy = object : PrivacyComponent by PreviewPrivacyComponent() {
-        override fun close(page: OwnPage) {
-            closed += "privacy $page"
+    private val privacy =
+        object : PrivacyComponent by PreviewPrivacyComponent() {
+            override fun close(page: OwnPage) {
+                closed += "privacy $page"
+            }
         }
-    }
-    private val profile = object : ProfileComponent by PreviewProfileComponent() {
-        override fun closeVerify() {
-            closed += "verify"
+    private val profile =
+        object : ProfileComponent by PreviewProfileComponent() {
+            override fun closeVerify() {
+                closed += "verify"
+            }
         }
-    }
 
     private fun panel(state: StateKeeperDispatcher = StateKeeperDispatcher()): SettingsPanelComponent =
         DefaultSettingsPanelComponentFactory(
-            settings = { _, onOutput -> settingsOutput = onOutput; list },
-            privacy = { context, onOutput -> privacyContext = context; privacyOutput = onOutput; privacy },
-            notifications = { _, onOutput -> notificationsOutput = onOutput; PreviewNotificationsComponent() },
-            network = { _, onOutput -> networkOutput = onOutput; PreviewNetworkComponent() },
-            dataStorage = { _, onOutput -> dataStorageOutput = onOutput; PreviewDataStorageComponent() },
-            appearance = { _, onOutput -> appearanceOutput = onOutput; PreviewAppearanceComponent() },
-            about = { _, onOutput -> aboutOutput = onOutput; PreviewAboutComponent() },
-            licenses = { _, onBack -> licensesBack = onBack; PreviewLicensesComponent() },
-            backgrounds = { _, onOutput -> backgroundsOutput = onOutput; PreviewChatBackgroundsComponent() },
-            profile = { _, chat, onOutput -> openedProfile = chat; profileOutput = onOutput; profile },
-        )(DefaultComponentContext(LifecycleRegistry().apply { resume() }, stateKeeper = state, backHandler = back)) { panelOutputs += it }
+            settings = { _, onOutput ->
+                settingsOutput = onOutput
+                list
+            },
+            privacy = { context, onOutput ->
+                privacyContext = context
+                privacyOutput = onOutput
+                privacy
+            },
+            notifications = { _, onOutput ->
+                notificationsOutput = onOutput
+                PreviewNotificationsComponent()
+            },
+            network = { _, onOutput ->
+                networkOutput = onOutput
+                PreviewNetworkComponent()
+            },
+            dataStorage = { _, onOutput ->
+                dataStorageOutput = onOutput
+                PreviewDataStorageComponent()
+            },
+            appearance = { _, onOutput ->
+                appearanceOutput = onOutput
+                PreviewAppearanceComponent()
+            },
+            about = { _, onOutput ->
+                aboutOutput = onOutput
+                PreviewAboutComponent()
+            },
+            licenses = { _, onBack ->
+                licensesBack = onBack
+                PreviewLicensesComponent()
+            },
+            backgrounds = { _, onOutput ->
+                backgroundsOutput = onOutput
+                PreviewChatBackgroundsComponent()
+            },
+            profile = { _, chat, onOutput ->
+                openedProfile = chat
+                profileOutput = onOutput
+                profile
+            },
+        )(DefaultComponentContext(LifecycleRegistry().apply { resume() }, stateKeeper = state, backHandler = back)) {
+            panelOutputs += it
+        }
 
     @Test
     fun aboutOpensAsTheDetailsAndClosesWithBack() {
@@ -223,7 +260,10 @@ class SettingsPanelComponentTest {
         assertEquals(SettingsComponent.Page.DataStorage, details.page)
 
         dataStorageOutput!!(DataStorageComponent.Output.OpenChat(ChatId(7)))
-        assertEquals(listOf<SettingsPanelComponent.Output>(SettingsPanelComponent.Output.OpenChat(ChatId(7))), panelOutputs)
+        assertEquals(
+            listOf<SettingsPanelComponent.Output>(SettingsPanelComponent.Output.OpenChat(ChatId(7))),
+            panelOutputs,
+        )
 
         dataStorageOutput!!(DataStorageComponent.Output.Back)
         assertNull(panel.panels.value.details)
@@ -239,7 +279,13 @@ class SettingsPanelComponentTest {
 
         profileOutput!!(ProfileComponent.Output.OpenChat(ChatId(7)))
         profileOutput!!(ProfileComponent.Output.OpenSearch(ChatId(7)))
-        assertEquals(listOf(SettingsPanelComponent.Output.OpenChat(ChatId(7)), SettingsPanelComponent.Output.OpenSearch(ChatId(7))), panelOutputs)
+        assertEquals(
+            listOf(
+                SettingsPanelComponent.Output.OpenChat(ChatId(7)),
+                SettingsPanelComponent.Output.OpenSearch(ChatId(7)),
+            ),
+            panelOutputs,
+        )
 
         profileOutput!!(ProfileComponent.Output.Back)
         assertNull(panel.panels.value.extra)
@@ -291,7 +337,10 @@ class SettingsPanelComponentTest {
         settingsOutput!!(SettingsComponent.Output.OpenChat(ChatId(7)))
         settingsOutput!!(SettingsComponent.Output.OpenArchived)
 
-        assertEquals(listOf(SettingsPanelComponent.Output.OpenChat(ChatId(7)), SettingsPanelComponent.Output.OpenArchived), panelOutputs)
+        assertEquals(
+            listOf(SettingsPanelComponent.Output.OpenChat(ChatId(7)), SettingsPanelComponent.Output.OpenArchived),
+            panelOutputs,
+        )
     }
 
     @Test
@@ -304,23 +353,33 @@ class SettingsPanelComponentTest {
 
         // The extra page was an enum until 2026-12-26.
         val old = StateKeeperDispatcher()
-        DefaultComponentContext(LifecycleRegistry().apply { resume() }, stateKeeper = old).childPanels(
-            source = PanelsNavigation<Unit, SettingsComponent.Page, OldExtra>(),
-            serializers = Triple(Unit.serializer(), SettingsComponent.Page.serializer(), OldExtra.serializer()),
-            initialPanels = { Panels(main = Unit, details = SettingsComponent.Page.About, extra = OldExtra.Licenses) },
-            mainFactory = { _, _ -> },
-            detailsFactory = { _, _ -> },
-            extraFactory = { _, _ -> },
-        )
+        DefaultComponentContext(LifecycleRegistry().apply { resume() }, stateKeeper = old)
+            .childPanels(
+                source = PanelsNavigation<Unit, SettingsComponent.Page, OldExtra>(),
+                serializers = Triple(Unit.serializer(), SettingsComponent.Page.serializer(), OldExtra.serializer()),
+                initialPanels = {
+                    Panels(main = Unit, details = SettingsComponent.Page.About, extra = OldExtra.Licenses)
+                },
+                mainFactory = { _, _ -> },
+                detailsFactory = { _, _ -> },
+                extraFactory = { _, _ -> },
+            )
         assertNull(panel(written(old)).panels.value.details)
     }
 
     /** As a new process reads it. */
     private fun written(state: StateKeeperDispatcher): StateKeeperDispatcher =
-        StateKeeperDispatcher(Json.decodeFromString(SerializableContainer.serializer(), Json.encodeToString(SerializableContainer.serializer(), state.save())))
+        StateKeeperDispatcher(
+            Json.decodeFromString(
+                SerializableContainer.serializer(),
+                Json.encodeToString(SerializableContainer.serializer(), state.save()),
+            ),
+        )
 
     @Serializable
-    private enum class OldExtra { Licenses }
+    private enum class OldExtra {
+        Licenses,
+    }
 
     @Test
     fun emergencyWipeGoesToTheParentAndOpensNoSubpage() {

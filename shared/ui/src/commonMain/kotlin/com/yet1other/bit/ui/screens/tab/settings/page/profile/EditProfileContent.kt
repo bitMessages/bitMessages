@@ -83,7 +83,10 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** Edit profile (Profile-new board): the avatar and the name, saved together, and what the key of this phone shows of you. */
+/**
+ * Edit profile (Profile-new board): the avatar and the name, saved together, and what the key of this phone shows of
+ * you.
+ */
 @Composable
 internal fun EditProfileContent(component: EditProfileComponent, modifier: Modifier = Modifier) {
     AppPageSlot(
@@ -100,19 +103,22 @@ internal fun EditProfileContent(component: EditProfileComponent, modifier: Modif
             }
         },
         modifier = modifier,
-    ) { Form(component) }
+    ) {
+        Form(component)
+    }
 
     val dialogSlot by component.dialogSlot.subscribeAsState()
     when (dialogSlot.child?.instance) {
-        Dialog.DiscardChanges -> ConfirmDialog(
-            title = stringResource(Res.string.profile_edit_discard_title),
-            text = stringResource(Res.string.profile_edit_discard_body),
-            confirmLabel = stringResource(Res.string.profile_edit_discard),
-            onConfirm = component::onDiscardClicked,
-            dismissLabel = stringResource(Res.string.profile_edit_keep),
-            onDismissRequest = component::onDialogDismissed,
-            destructive = true,
-        )
+        Dialog.DiscardChanges ->
+            ConfirmDialog(
+                title = stringResource(Res.string.profile_edit_discard_title),
+                text = stringResource(Res.string.profile_edit_discard_body),
+                confirmLabel = stringResource(Res.string.profile_edit_discard),
+                onConfirm = component::onDiscardClicked,
+                dismissLabel = stringResource(Res.string.profile_edit_keep),
+                onDismissRequest = component::onDialogDismissed,
+                destructive = true,
+            )
         null -> Unit
     }
 
@@ -132,7 +138,9 @@ private fun Form(component: EditProfileComponent) {
         onBack = component::onBackClicked,
         closes = true,
         action = {
-            Button(component::onSaveClicked, settingsButtonShapes(), enabled = model.canSave) { Text(stringResource(Res.string.action_save)) }
+            Button(component::onSaveClicked, settingsButtonShapes(), enabled = model.canSave) {
+                Text(stringResource(Res.string.action_save))
+            }
         },
     ) {
         Column(
@@ -150,7 +158,7 @@ private fun Form(component: EditProfileComponent) {
                 badgeColor = MaterialTheme.colorScheme.primary,
             )
             // The avatar says the same to a screen reader.
-            TextButton(component::onAvatarClicked, settingsButtonShapes(), Modifier.clearAndSetSemantics { }) {
+            TextButton(component::onAvatarClicked, settingsButtonShapes(), Modifier.clearAndSetSemantics {}) {
                 Text(stringResource(Res.string.profile_edit_avatar))
             }
         }
@@ -158,12 +166,13 @@ private fun Form(component: EditProfileComponent) {
             SettingsWarning(
                 icon = painterResource(Res.drawable.ic_error),
                 title = stringResource(Res.string.common_not_saved),
-                text = stringResource(
-                    when (what) {
-                        NotSaved.Name -> Res.string.profile_edit_name_old
-                        NotSaved.Avatar -> Res.string.profile_edit_avatar_old
-                    },
-                ),
+                text =
+                    stringResource(
+                        when (what) {
+                            NotSaved.Name -> Res.string.profile_edit_name_old
+                            NotSaved.Avatar -> Res.string.profile_edit_avatar_old
+                        },
+                    ),
             )
         }
         OutlinedTextField(
@@ -175,7 +184,8 @@ private fun Form(component: EditProfileComponent) {
             isError = model.error != null,
             singleLine = true,
             shape = MaterialTheme.shapes.medium,
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
+            keyboardOptions =
+                KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
         )
         Identity(model, component::onMyQrCodeClicked)
@@ -187,13 +197,17 @@ private fun Form(component: EditProfileComponent) {
 private fun NameHelp(model: EditProfileComponent.Model) {
     val error = model.error
     val left = model.left
-    Row(Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(
+        Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         Text(
-            text = when {
-                error != null -> nicknameErrorText(error)
-                left == 0 -> stringResource(Res.string.profile_edit_name_longest)
-                else -> stringResource(Res.string.profile_edit_name_help)
-            },
+            text =
+                when {
+                    error != null -> nicknameErrorText(error)
+                    left == 0 -> stringResource(Res.string.profile_edit_name_longest)
+                    else -> stringResource(Res.string.profile_edit_name_help)
+                },
             modifier = Modifier.weight(1f),
         )
         if (left != null) Text(pluralStringResource(Res.plurals.settings_nickname_left, left, left))
@@ -209,13 +223,21 @@ private fun Identity(model: EditProfileComponent.Model, onMyQrCodeClicked: () ->
             count = 3,
             icon = painterResource(Res.drawable.ic_tag),
             supportingContent = { Text(stringResource(Res.string.profile_edit_code, model.name.trim())) },
-        ) { Text("#${model.code}", style = MaterialTheme.typography.bodyLarge.mono(), modifier = Modifier.semantics { contentDescription = spelled }) }
+        ) {
+            Text(
+                "#${model.code}",
+                style = MaterialTheme.typography.bodyLarge.mono(),
+                modifier = Modifier.semantics { contentDescription = spelled },
+            )
+        }
         SettingsInfoRow(
             index = 1,
             count = 3,
             icon = painterResource(Res.drawable.ic_key),
             supportingContent = { Fingerprint(model.fingerprint) },
-        ) { Text(stringResource(Res.string.profile_edit_fingerprint)) }
+        ) {
+            Text(stringResource(Res.string.profile_edit_fingerprint))
+        }
         SettingsNavRow(
             index = 2,
             count = 3,
@@ -233,7 +255,10 @@ private fun Identity(model: EditProfileComponent.Model, onMyQrCodeClicked: () ->
 private fun Fingerprint(fingerprint: String) {
     val groups = fingerprint.split(' ')
     val spelled = groups.joinToString(", ") { it.toList().joinToString(" ") }
-    FlowRow(Modifier.clearAndSetSemantics { contentDescription = spelled }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(
+        Modifier.clearAndSetSemantics { contentDescription = spelled },
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         groups.forEach { Text(it, style = MaterialTheme.typography.bodyMedium.mono(), softWrap = false) }
     }
 }
@@ -249,25 +274,33 @@ private fun EditProfileLightPreview() {
 @Preview
 @Composable
 private fun EditProfileNotSavedDarkPreview() {
-    AppTheme(darkTheme = true) { EditProfileContent(PreviewEditProfileComponent("Alex K", canSave = true, notSaved = NotSaved.Name)) }
+    AppTheme(darkTheme = true) {
+        EditProfileContent(PreviewEditProfileComponent("Alex K", canSave = true, notSaved = NotSaved.Name))
+    }
 }
 
 @Preview
 @Composable
 private fun EditProfileLongestPreview() {
-    AppTheme(darkTheme = false) { EditProfileContent(PreviewEditProfileComponent("Alex K from the north gate camp1", left = 0, canSave = true)) }
+    AppTheme(darkTheme = false) {
+        EditProfileContent(PreviewEditProfileComponent("Alex K from the north gate camp1", left = 0, canSave = true))
+    }
 }
 
 @Preview
 @Composable
 private fun EditProfileErrorPreview() {
-    AppTheme(darkTheme = false) { EditProfileContent(PreviewEditProfileComponent("C#", error = NicknameCheck.HasNumberSign)) }
+    AppTheme(darkTheme = false) {
+        EditProfileContent(PreviewEditProfileComponent("C#", error = NicknameCheck.HasNumberSign))
+    }
 }
 
 @Preview
 @Composable
 private fun EditProfileDiscardPreview() {
-    AppTheme(darkTheme = false) { EditProfileContent(PreviewEditProfileComponent("Alex K", canSave = true, dialog = Dialog.DiscardChanges)) }
+    AppTheme(darkTheme = false) {
+        EditProfileContent(PreviewEditProfileComponent("Alex K", canSave = true, dialog = Dialog.DiscardChanges))
+    }
 }
 
 @Preview(fontScale = 2f)

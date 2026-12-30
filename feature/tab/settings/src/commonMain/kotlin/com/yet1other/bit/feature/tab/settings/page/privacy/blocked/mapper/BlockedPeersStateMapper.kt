@@ -5,14 +5,16 @@ import com.yet1other.bit.feature.tab.settings.page.privacy.blocked.store.Blocked
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 
-internal fun BlockedPeersStore.State.toModel(zone: TimeZone) = BlockedPeersComponent.Model(
-    peers = blocked?.map { (peer, since) ->
-        BlockedPeersComponent.Item(
-            peer = peer.id,
-            name = peer.name,
-            initial = peer.name.initial,
-            avatar = peer.avatar,
-            since = since.toLocalDateTime(zone).date,
-        )
-    },
-)
+internal fun BlockedPeersStore.State.toModel(zone: TimeZone) =
+    BlockedPeersComponent.Model(
+        peers =
+            blocked?.map { (peer, since) ->
+                BlockedPeersComponent.Item(
+                    peer = peer.id,
+                    name = peer.name,
+                    initial = peer.name.initial,
+                    avatar = peer.avatar,
+                    since = since.toLocalDateTime(zone).date,
+                )
+            },
+    )

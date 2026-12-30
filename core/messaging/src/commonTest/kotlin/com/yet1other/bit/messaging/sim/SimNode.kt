@@ -25,6 +25,7 @@ import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.group.CreateGroupResult
 import com.yet1other.bit.domain.outbox.SendAgainResult
 import com.yet1other.bit.domain.photo.Photo
+import com.yet1other.bit.domain.storage.FileDownloads
 import com.yet1other.bit.media.file.DefaultFileStore
 import com.yet1other.bit.mesh.AnnounceGate
 import com.yet1other.bit.mesh.DefaultMeshRouter
@@ -48,6 +49,8 @@ import com.yet1other.bit.messaging.SendTextResult
 import com.yet1other.bit.messaging.SendVoiceResult
 import com.yet1other.bit.messaging.SetReactionsResult
 import com.yet1other.bit.messaging.VoiceNote
+import com.yet1other.bit.messaging.file.FileDownloadsSetting
+import com.yet1other.bit.messaging.file.deleteLeft
 import com.yet1other.bit.messaging.group.GroupEpochs
 import com.yet1other.bit.messaging.group.Groups
 import com.yet1other.bit.messaging.inner.InnerPayload
@@ -58,9 +61,6 @@ import com.yet1other.bit.messaging.runtime.DefaultMessaging
 import com.yet1other.bit.protocol.PeerCapabilities
 import com.yet1other.bit.protocol.SessionLayerFactory
 import com.yet1other.bit.protocol.SessionManager
-import com.yet1other.bit.domain.storage.FileDownloads
-import com.yet1other.bit.messaging.file.FileDownloadsSetting
-import com.yet1other.bit.messaging.file.deleteLeft
 import com.yet1other.bit.testing.FakeRadio
 import com.yet1other.bit.testing.SimAir
 import com.yet1other.bit.testing.inMemoryDatabaseDriverFactory
@@ -92,10 +92,10 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 
 /**
- * One simulated phone: the real stack (link manager, mesh, Noise sessions, delivery, inbox) over a
- * [FakeRadio], an in-memory SQLite database and an in-memory vault. The first [start] makes the identity, as
- * onboarding does. [kill] drops memory and links; [start] after it is an app restart that keeps the database
- * and the vault, as a process kill does (architecture §10.1).
+ * One simulated phone: the real stack (link manager, mesh, Noise sessions, delivery, inbox) over a [FakeRadio], an
+ * in-memory SQLite database and an in-memory vault. The first [start] makes the identity, as onboarding does. [kill]
+ * drops memory and links; [start] after it is an app restart that keeps the database and the vault, as a process kill
+ * does (architecture §10.1).
  */
 class SimNode(
     val name: String,
@@ -135,7 +135,8 @@ class SimNode(
     val wipeGate = DatabaseGate()
     private val database = AppDatabase((wipeGate.wrap { DriverResult.Ok(disk) }.create() as DriverResult.Ok).driver)
     private val onDisk = AppDatabase(driver)
-    private val daos = DatabaseDaos.create(database, AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher))
+    private val daos =
+        DatabaseDaos.create(database, AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher))
     private val peers = wrapPeers(daos.peers)
     private val messageRows = wrapMessages(daos.messages)
     private val groupRows = wrapGroups(daos.groups)
@@ -145,7 +146,10 @@ class SimNode(
     /** Sees every random array of this phone, not a copy: to look at what became of a key. */
     internal var onDrawn: (ByteArray) -> Unit = {}
 
-    /** The link manager draws from its own source: what the radio draws more or less must not move the seeds of everything above it. */
+    /**
+     * The link manager draws from its own source: what the radio draws more or less must not move the seeds of
+     * everything above it.
+     */
     private val linkRandom = Random(seed xor 0x4C494E4B)
     private val linkBytes = RandomBytes { linkRandom.nextBytes(it) }
     private val clock = MonotonicClock { test.testScheduler.currentTime }
@@ -174,13 +178,21 @@ class SimNode(
         onDisk.outboxQueries.insertEvent(id.toBytes(), to.self.toBytes(), kind, Long.MAX_VALUE, payload)
 
     /** What the user chose for files that come without a tap (ADR-063). */
-    internal suspend fun choose(downloads: FileDownloads) = daos.settings.put(FileDownloadsSetting.KEY, FileDownloadsSetting.valueOf(downloads))
+    internal suspend fun choose(downloads: FileDownloads) =
+        daos.settings.put(FileDownloadsSetting.KEY, FileDownloadsSetting.valueOf(downloads))
 
     /** Lets go of everything of [kind] that may go, as a clear does, and of its files. */
     internal suspend fun clear(kind: String): Long {
-        val storage = DatabaseDaos.storage(database, driver, AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher))
+        val storage =
+            DatabaseDaos.storage(
+                database,
+                driver,
+                AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher),
+            )
         var bytes = 0L
-        do { val batch = storage.removeBatch(kind).also { bytes += it.bytes } } while (batch.items > 0)
+        do {
+            val batch = storage.removeBatch(kind).also { bytes += it.bytes }
+        } while (batch.items > 0)
         fileStore.deleteLeft(daos.files)
         return bytes
     }
@@ -196,17 +208,20 @@ class SimNode(
 
     /** The phone refuses its keys, as iOS does before the first unlock: [start] ends in [RuntimeMode.Locked]. */
     var keysRefused = false
-    private val guardedVault = object : KeyVault by vault {
-        override suspend fun identity() = if (keysRefused) KeyVaultResult.Unavailable else vault.identity()
-    }
+    private val guardedVault =
+        object : KeyVault by vault {
+            override suspend fun identity() = if (keysRefused) KeyVaultResult.Unavailable else vault.identity()
+        }
     private var job: Job? = null
     private var identityMade = false
     lateinit var runtime: DefaultMessaging
         private set
+
     lateinit var radio: FakeRadio
         private set
 
-    val self: PeerId get() = runtime.self ?: fail("$name has not started")
+    val self: PeerId
+        get() = runtime.self ?: fail("$name has not started")
 
     /** [mode]: where the runtime is right after the start. */
     fun start(mode: RuntimeMode = if (keysRefused) RuntimeMode.Locked else RuntimeMode.Foreground) {
@@ -226,36 +241,45 @@ class SimNode(
         val scope = CoroutineScope(test.backgroundScope.coroutineContext + dispatcher + nodeJob)
         radio = air.radio(name)
         val radioNow = wrapRadio(radio)
-        runtime = DefaultMessaging(
-            vault = guardedVault,
-            identities = daos.identities,
-            chats = daos.chats,
-            peers = peers,
-            messages = messageRows,
-            files = daos.files,
-            blockRows = daos.blocks,
-            verifiedRows = daos.verified,
-            settings = daos.settings,
-            groupRows = groupRows,
-            groupKeys = groupKeys,
-            linkManagers = LinkManagerFactory { self, s ->
-                wrapLinks(DefaultLinkManager(claimedPeerId ?: self, radioNow, s, clock, linkBytes)).also { links = it }
-            },
-            routers = SimRouters(),
-            sessions = SimSessions(),
-            clock = clock,
-            wall = wall,
-            random = bytes,
-            scope = scope,
-            ownerDispatcher = { dispatcher },
-            directories = directory,
-            hasRoom = { hasRoom && it <= roomFor },
-            fileStore = fileStore,
-            transfers = if (movesFiles) null else { progress -> FakeTransfer(progress).also { transfer = it } },
-        )
+        runtime =
+            DefaultMessaging(
+                vault = guardedVault,
+                identities = daos.identities,
+                chats = daos.chats,
+                peers = peers,
+                messages = messageRows,
+                files = daos.files,
+                blockRows = daos.blocks,
+                verifiedRows = daos.verified,
+                settings = daos.settings,
+                groupRows = groupRows,
+                groupKeys = groupKeys,
+                linkManagers =
+                    LinkManagerFactory { self, s ->
+                        wrapLinks(DefaultLinkManager(claimedPeerId ?: self, radioNow, s, clock, linkBytes)).also {
+                            links = it
+                        }
+                    },
+                routers = SimRouters(),
+                sessions = SimSessions(),
+                clock = clock,
+                wall = wall,
+                random = bytes,
+                scope = scope,
+                ownerDispatcher = { dispatcher },
+                directories = directory,
+                hasRoom = { hasRoom && it <= roomFor },
+                fileStore = fileStore,
+                transfers = if (movesFiles) null else { progress -> FakeTransfer(progress).also { transfer = it } },
+            )
         live.clear()
         val events = runtime.live.events
-        scope.launch(start = CoroutineStart.UNDISPATCHED) { events.collect { onLive(it); live += it } }
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            events.collect {
+                onLive(it)
+                live += it
+            }
+        }
         runtime.start()
         test.runCurrent()
         check(runtime.mode.value == mode) { "$name: ${runtime.mode.value}" }
@@ -274,7 +298,8 @@ class SimNode(
         private set
 
     private inner class SimSessions : SessionLayerFactory {
-        override fun create(identity: IdentityKeys, mesh: MeshRouter, scope: CoroutineScope) = fail("the runtime has a directory")
+        override fun create(identity: IdentityKeys, mesh: MeshRouter, scope: CoroutineScope) =
+            fail("the runtime has a directory")
 
         override fun create(
             identity: IdentityKeys,
@@ -283,12 +308,24 @@ class SimNode(
             directory: PeerDirectory,
             known: (PeerId) -> Boolean,
             nonces: (LinkId) -> LinkNonces?,
-        ) = SessionManager(identity, mesh, scope, clock, ownCapabilities = capabilities, known = known, directory = directory, random = bytes, nonces = nonces)
-            .also { sessions = it }
+        ) =
+            SessionManager(
+                    identity,
+                    mesh,
+                    scope,
+                    clock,
+                    ownCapabilities = capabilities,
+                    known = known,
+                    directory = directory,
+                    random = bytes,
+                    nonces = nonces,
+                )
+                .also { sessions = it }
     }
 
     private inner class SimRouters : MeshRouterFactory {
-        override fun create(self: PeerId, links: LinkManager, scope: CoroutineScope): MeshRouter = fail("the runtime signs")
+        override fun create(self: PeerId, links: LinkManager, scope: CoroutineScope): MeshRouter =
+            fail("the runtime signs")
 
         override fun createSigned(
             signer: PacketSigner,
@@ -299,24 +336,47 @@ class SimNode(
         ): MeshRouter {
             this@SimNode.gate = gate
             val self = claimedPeerId ?: signer.self
-            val router = DefaultMeshRouter(
-                self, links, scope, clock, wall, bytes,
-                signer = object : PacketSigner by signer { override val self = self },
-                // An impostor announces its own keys under the claimed PeerId: its own router must let it.
-                verifier = if (claimedPeerId == null) verifier else object : PacketVerifier by verifier {
-                    override fun peerIdOf(noiseStaticKey: ByteArray, signingKey: ByteArray) =
-                        verifier.peerIdOf(noiseStaticKey, signingKey).let { if (it == signer.self) claimedPeerId else it }
-                },
-                gate = gate,
-            )
+            val router =
+                DefaultMeshRouter(
+                    self,
+                    links,
+                    scope,
+                    clock,
+                    wall,
+                    bytes,
+                    signer =
+                        object : PacketSigner by signer {
+                            override val self = self
+                        },
+                    // An impostor announces its own keys under the claimed PeerId: its own router must let it.
+                    verifier =
+                        if (claimedPeerId == null) verifier
+                        else
+                            object : PacketVerifier by verifier {
+                                override fun peerIdOf(noiseStaticKey: ByteArray, signingKey: ByteArray) =
+                                    verifier.peerIdOf(noiseStaticKey, signingKey).let {
+                                        if (it == signer.self) claimedPeerId else it
+                                    }
+                            },
+                    gate = gate,
+                )
             mesh = router
             return wrapRouter(
                 object : MeshRouter by router {
                     override val received = router.received.map { tamper(it) }
+
                     override fun broadcastGroup(payload: (GroupStamp) -> GroupMessage) =
-                        router.broadcastGroup { stamp -> payload(stamp).also { groupSaid += stamp to it } }
-                    override fun sendDirected(to: PeerId, type: PacketType, payload: ByteArray, padded: Boolean, via: LinkId?) =
-                        router.sendDirected(to, type, payload, padded, via)
+                        router.broadcastGroup { stamp ->
+                            payload(stamp).also { groupSaid += stamp to it }
+                        }
+
+                    override fun sendDirected(
+                        to: PeerId,
+                        type: PacketType,
+                        payload: ByteArray,
+                        padded: Boolean,
+                        via: LinkId?,
+                    ) = router.sendDirected(to, type, payload, padded, via)
                 },
             )
         }
@@ -354,7 +414,8 @@ class SimNode(
     suspend fun openChat(other: PeerId): Long = daos.chats.openPrivateChat(other.toBytes(), wall.nowEpochMs())
 
     /** The row of [other], read past the [wipeGate]; null when there is none. */
-    suspend fun row(other: PeerId): PeersByIds? = onDisk.peerQueries.peersByIds(listOf(other.toBytes())).awaitAsList().singleOrNull()
+    suspend fun row(other: PeerId): PeersByIds? =
+        onDisk.peerQueries.peersByIds(listOf(other.toBytes())).awaitAsList().singleOrNull()
 
     suspend fun rowCount(): Int = onDisk.peerQueries.peerIds().awaitAsList().size
 
@@ -370,17 +431,26 @@ class SimNode(
         return result.id
     }
 
-    suspend fun sendPhotos(chat: Long, photos: List<Photo>, caption: String = "", replyTo: MessageId? = null): List<MessageId> {
+    suspend fun sendPhotos(
+        chat: Long,
+        photos: List<Photo>,
+        caption: String = "",
+        replyTo: MessageId? = null,
+    ): List<MessageId> {
         val result = runtime.sendPhotos(chat, photos, caption, replyTo)
         check(result is SendPhotosResult.Committed) { "$name: $result" }
         return result.ids
     }
 
     /** The photo's row here as "width x height blurhash album index/count", null when there is none. */
-    suspend fun photo(id: MessageId): String? = onDisk.mediaQueries.photoOf(id.toBytes()).awaitAsOneOrNull()
-        ?.let { "${it.width}x${it.height} ${it.blurhash}" + if (it.album_id == null) "" else " ${it.album_id} ${it.album_index}/${it.album_count}" }
+    suspend fun photo(id: MessageId): String? =
+        onDisk.mediaQueries.photoOf(id.toBytes()).awaitAsOneOrNull()?.let {
+            "${it.width}x${it.height} ${it.blurhash}" +
+                if (it.album_id == null) "" else " ${it.album_id} ${it.album_index}/${it.album_count}"
+        }
 
-    suspend fun status(id: MessageId): String = onDisk.messageQueries.allMessages().awaitAsList().single { it.message_id.contentEquals(id.toBytes()) }.status
+    suspend fun status(id: MessageId): String =
+        onDisk.messageQueries.allMessages().awaitAsList().single { it.message_id.contentEquals(id.toBytes()) }.status
 
     suspend fun sendAgain(chat: Long, id: MessageId): Boolean = runtime.sendAgain(chat, id) == SendAgainResult.Queued
 
@@ -412,19 +482,30 @@ class SimNode(
         storeEvent(target) { _, _ -> byteArrayOf(InnerPayload.REACTIONS.toByte(), n.toByte()) }
 
     /** A reaction set with any strings, as a newer build would send; it goes out after the next [start]. */
-    suspend fun storeReactions(target: MessageId, vararg emoji: String) = storeEvent(target) { event, version ->
-        val list = emoji.map { it.encodeToByteArray() }.fold(byteArrayOf(emoji.size.toByte())) { all, e -> all + e.size.toByte() + e }
-        byteArrayOf(InnerPayload.REACTIONS.toByte()) + Tlv.Writer()
-            .put(0x81, event).put(0x82, target.toBytes()).put(0x83, ByteArray(8) { (version shr (56 - 8 * it)).toByte() })
-            .put(0x84, list).toByteArray()
-    }
+    suspend fun storeReactions(target: MessageId, vararg emoji: String) =
+        storeEvent(target) { event, version ->
+            val list =
+                emoji
+                    .map { it.encodeToByteArray() }
+                    .fold(byteArrayOf(emoji.size.toByte())) { all, e -> all + e.size.toByte() + e }
+            byteArrayOf(InnerPayload.REACTIONS.toByte()) +
+                Tlv.Writer()
+                    .put(0x81, event)
+                    .put(0x82, target.toBytes())
+                    .put(0x83, ByteArray(8) { (version shr (56 - 8 * it)).toByte() })
+                    .put(0x84, list)
+                    .toByteArray()
+        }
 
     private suspend fun storeEvent(target: MessageId, encode: (event: ByteArray, version: Long) -> ByteArray) {
         val set = OwnReactions(bytes.next(16), target.toBytes(), listOf("👍"), wall.nowEpochMs(), Long.MAX_VALUE)
-        val result = daos.messages.setOwnReactions(
-            set,
-            nextVersion = { last -> maxOf(set.nowMs, (last ?: 0) + 1) },
-        ) { version -> encode(set.eventId, version) }
+        val result =
+            daos.messages.setOwnReactions(
+                set,
+                nextVersion = { last -> maxOf(set.nowMs, (last ?: 0) + 1) },
+            ) { version ->
+                encode(set.eventId, version)
+            }
         check(result is OwnReactionsResult.Committed)
     }
 
@@ -438,17 +519,25 @@ class SimNode(
         check(result == EditTextResult.Done) { "$name: $result" }
     }
 
-    /** The messages of [chat] in display order: the text, with a trailing "*" when it is shown as edited, "?" while the edit is not acked. */
-    suspend fun texts(chat: Long): List<String> = onDisk.messageQueries.allMessages().awaitAsList().filter { it.chat_id == chat }.map { row ->
-        val details = onDisk.messageQueries.messageDetails(row.message_id, chat).awaitAsOne()
-        row.body + (if (details.edited_at != null) "*" else "") + if (details.edit_waiting) "?" else ""
-    }
+    /**
+     * The messages of [chat] in display order: the text, with a trailing "*" when it is shown as edited, "?" while the
+     * edit is not acked.
+     */
+    suspend fun texts(chat: Long): List<String> =
+        onDisk.messageQueries
+            .allMessages()
+            .awaitAsList()
+            .filter { it.chat_id == chat }
+            .map { row ->
+                val details = onDisk.messageQueries.messageDetails(row.message_id, chat).awaitAsOne()
+                row.body + (if (details.edited_at != null) "*" else "") + if (details.edit_waiting) "?" else ""
+            }
 
     suspend fun typing(chat: Long, typing: Boolean) = runtime.setTyping(chat, typing)
 
     /** The reactions in [chat] as "who:emoji" ("me" for this phone), with a trailing "?" while unacked. */
-    suspend fun reactions(chat: Long): List<String> = daos.reactionsOf(chat)
-        .map { (if (it.mine) "me" else "peer") + ":" + it.emoji + if (it.pending) "?" else "" }
+    suspend fun reactions(chat: Long): List<String> =
+        daos.reactionsOf(chat).map { (if (it.mine) "me" else "peer") + ":" + it.emoji + if (it.pending) "?" else "" }
 
     /** How many rows Chats and People have. */
     suspend fun listed(): Pair<Int, Int> = daos.chats.chatSummaries().first().size to daos.peers.people().first().size
@@ -467,14 +556,19 @@ class SimNode(
 
     /** Own messages by body → status. */
     suspend fun sentStatus(): Map<String, String> =
-        database.messageQueries.allMessages().awaitAsList().filter { it.status != "RECEIVED" }.associate { it.body to it.status }
+        database.messageQueries
+            .allMessages()
+            .awaitAsList()
+            .filter { it.status != "RECEIVED" }
+            .associate { it.body to it.status }
 
     suspend fun sentAt(chat: Long, id: MessageId): Long? = daos.messages.details(chat, id.toBytes())?.sent_at
 
     suspend fun deliveredAt(chat: Long, id: MessageId): Long? = daos.messages.details(chat, id.toBytes())?.delivered_at
 
     /** As [sentStatus], past a sealed [wipeGate]. */
-    suspend fun statusOnDisk(text: String): String? = onDisk.messageQueries.allMessages().awaitAsList().find { it.body == text }?.status
+    suspend fun statusOnDisk(text: String): String? =
+        onDisk.messageQueries.allMessages().awaitAsList().find { it.body == text }?.status
 
     // --- groups ---
 
@@ -485,23 +579,34 @@ class SimNode(
     internal lateinit var mesh: MeshRouter
         private set
 
-    /** The groups as the engine of this phone reads them at a start: to look inside, or to say what the engine never would. */
+    /**
+     * The groups as the engine of this phone reads them at a start: to look inside, or to say what the engine never
+     * would.
+     */
     internal suspend fun epochs() = epochsOver(groupKeys).also { it.load() }
 
     internal fun epochsOver(keys: GroupKeyStore) = GroupEpochs(daos.groups, keys, vault)
 
-    internal val storedGroupKeys: GroupKeyStore get() = groupKeys
+    internal val storedGroupKeys: GroupKeyStore
+        get() = groupKeys
 
     /** The same as the engine holds them. */
     internal suspend fun engineEpochs() = (runtime.groups as Groups).open()
 
     internal fun sql(statement: String) = driver.execute(null, statement, 0).value
 
-    internal val groups get() = daos.groups
+    internal val groups
+        get() = daos.groups
 
     /** Who can be invited: their app said in a session, once, that it knows groups. */
-    suspend fun invitable(): Set<PeerId> = daos.groups.candidates().first()
-        .filter { it.capabilities?.let { bits -> PeerCapabilities(bits.toInt()).has(PeerCapabilities.GROUPS) } == true }.mapTo(HashSet()) { PeerId.of(it.peer_id) }
+    suspend fun invitable(): Set<PeerId> =
+        daos.groups
+            .candidates()
+            .first()
+            .filter {
+                it.capabilities?.let { bits -> PeerCapabilities(bits.toInt()).has(PeerCapabilities.GROUPS) } == true
+            }
+            .mapTo(HashSet()) { PeerId.of(it.peer_id) }
 
     suspend fun createGroup(name: String, vararg members: SimNode): Long {
         val result = runtime.groups.create(name, members.mapTo(HashSet()) { it.self })
@@ -522,30 +627,63 @@ class SimNode(
     /** Deletes the group's messages with these texts, for this phone. */
     suspend fun unsay(vararg texts: String): Int {
         val chat = checkNotNull(group()).chat_id
-        val ids = onDisk.groupQueries.groupTextsAfter(chat, Long.MIN_VALUE, 0, ByteArray(0), 100_000).awaitAsList().filter { it.body in texts }.map { MessageId.of(it.message_id) }
+        val ids =
+            onDisk.groupQueries
+                .groupTextsAfter(chat, Long.MIN_VALUE, 0, ByteArray(0), 100_000)
+                .awaitAsList()
+                .filter { it.body in texts }
+                .map { MessageId.of(it.message_id) }
         return runtime.groups.delete(chat, ids)
     }
 
     /** The kinds of the events in the Outbox that are still to be sent. */
-    internal fun waitingEvents(): List<String> = driver.executeQuery(
-        null, "SELECT kind FROM outbox WHERE payload IS NOT NULL AND state IN ('PENDING', 'IN_FLIGHT')",
-        { rows -> QueryResult.Value(buildList { while (rows.next().value) add(rows.getString(0)!!) }) }, 0,
-    ).value
+    internal fun waitingEvents(): List<String> =
+        driver
+            .executeQuery(
+                null,
+                "SELECT kind FROM outbox WHERE payload IS NOT NULL AND state IN ('PENDING', 'IN_FLIGHT')",
+                { rows -> QueryResult.Value(buildList { while (rows.next().value) add(rows.getString(0)!!) }) },
+                0,
+            )
+            .value
 
     /** The texts of the group as the chat shows them, in order. */
-    suspend fun groupTexts(): List<String> = onDisk.groupQueries.groupTextsAfter(
-        chat_id = group()?.chat_id ?: return emptyList(), sort_key = Long.MIN_VALUE, counter = 0, message_id = ByteArray(0), count = 100_000,
-    ).awaitAsList().map { it.body }
+    suspend fun groupTexts(): List<String> =
+        onDisk.groupQueries
+            .groupTextsAfter(
+                chat_id = group()?.chat_id ?: return emptyList(),
+                sort_key = Long.MIN_VALUE,
+                counter = 0,
+                message_id = ByteArray(0),
+                count = 100_000,
+            )
+            .awaitAsList()
+            .map { it.body }
 
     /** The kinds of all messages of the group, lines too. */
-    internal suspend fun groupLines(): List<String> = onDisk.groupQueries.groupMessagesBetween(
-        chat_id = checkNotNull(group()).chat_id, from_key = Long.MIN_VALUE, from_counter = 0, from_id = ByteArray(0), to_key = Long.MAX_VALUE, to_counter = 0, to_id = ByteArray(0),
-    ).awaitAsList().map { it.kind }
+    internal suspend fun groupLines(): List<String> =
+        onDisk.groupQueries
+            .groupMessagesBetween(
+                chat_id = checkNotNull(group()).chat_id,
+                from_key = Long.MIN_VALUE,
+                from_counter = 0,
+                from_id = ByteArray(0),
+                to_key = Long.MAX_VALUE,
+                to_counter = 0,
+                to_id = ByteArray(0),
+            )
+            .awaitAsList()
+            .map { it.kind }
 
     /** "delivered/members" of the own text; null when it is not here. */
     suspend fun receipt(text: String): String? {
         val chat = group()?.chat_id ?: return null
-        val id = onDisk.groupQueries.groupTextsAfter(chat, Long.MIN_VALUE, 0, ByteArray(0), 100_000).awaitAsList().singleOrNull { it.body == text }?.message_id ?: return null
+        val id =
+            onDisk.groupQueries
+                .groupTextsAfter(chat, Long.MIN_VALUE, 0, ByteArray(0), 100_000)
+                .awaitAsList()
+                .singleOrNull { it.body == text }
+                ?.message_id ?: return null
         return daos.groups.receipts(chat, id).let { all -> "${all.count { it.delivered }}/${all.size}" }
     }
 
@@ -558,7 +696,12 @@ class SimNode(
 }
 
 /** Advances virtual time in steps until [done] holds; fails with [what] after [maxMs]. */
-suspend fun TestScope.awaitUntil(what: String, maxMs: Long = 30 * 60_000L, stepMs: Long = 500, done: suspend () -> Boolean) {
+suspend fun TestScope.awaitUntil(
+    what: String,
+    maxMs: Long = 30 * 60_000L,
+    stepMs: Long = 500,
+    done: suspend () -> Boolean,
+) {
     var waited = 0L
     while (!done()) {
         if (waited >= maxMs) fail("timed out after ${maxMs / 1000} s (virtual): $what")
@@ -569,5 +712,20 @@ suspend fun TestScope.awaitUntil(what: String, maxMs: Long = 30 * 60_000L, stepM
 }
 
 /** A phone of a build that has the screens of groups: [PeerCapabilities.SUPPORTED] says so only with them. */
-internal fun groupNode(name: String, air: SimAir, test: TestScope, seed: Long, wrapRouter: (MeshRouter) -> MeshRouter = { it }, wrapGroups: (GroupDao) -> GroupDao = { it }) =
-    SimNode(name, air, test, seed, wrapRouter = wrapRouter, wrapGroups = wrapGroups, capabilities = PeerCapabilities(PeerCapabilities.SUPPORTED.features or PeerCapabilities.GROUPS))
+internal fun groupNode(
+    name: String,
+    air: SimAir,
+    test: TestScope,
+    seed: Long,
+    wrapRouter: (MeshRouter) -> MeshRouter = { it },
+    wrapGroups: (GroupDao) -> GroupDao = { it },
+) =
+    SimNode(
+        name,
+        air,
+        test,
+        seed,
+        wrapRouter = wrapRouter,
+        wrapGroups = wrapGroups,
+        capabilities = PeerCapabilities(PeerCapabilities.SUPPORTED.features or PeerCapabilities.GROUPS),
+    )

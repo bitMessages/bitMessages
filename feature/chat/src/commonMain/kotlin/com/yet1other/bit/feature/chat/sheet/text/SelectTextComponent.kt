@@ -6,8 +6,8 @@ import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.MessageKey
 
 /**
- * One message's text on a sheet, to select a part of it. The system's own selection menu copies it. It dismisses itself when the
- * message is deleted, and stays while the chat only shows another part of its history.
+ * One message's text on a sheet, to select a part of it. The system's own selection menu copies it. It dismisses itself
+ * when the message is deleted, and stays while the chat only shows another part of its history.
  */
 interface SelectTextComponent {
     val model: Value<Model>

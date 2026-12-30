@@ -5,7 +5,10 @@ import app.cash.sqldelight.db.SqlCursor
 import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.db.SqlPreparedStatement
 
-/** A database that refuses the statements [fails] picks, as a full disk does. Before the statement runs, so the real driver rolls back. */
+/**
+ * A database that refuses the statements [fails] picks, as a full disk does. Before the statement runs, so the real
+ * driver rolls back.
+ */
 internal class FailingDriver(private val delegate: SqlDriver) : SqlDriver by delegate {
     var fails: (sql: String) -> Boolean = { false }
 
@@ -18,7 +21,12 @@ internal class FailingDriver(private val delegate: SqlDriver) : SqlDriver by del
         fails = { false }
     }
 
-    override fun execute(identifier: Int?, sql: String, parameters: Int, binders: (SqlPreparedStatement.() -> Unit)?): QueryResult<Long> {
+    override fun execute(
+        identifier: Int?,
+        sql: String,
+        parameters: Int,
+        binders: (SqlPreparedStatement.() -> Unit)?,
+    ): QueryResult<Long> {
         check(sql)
         return delegate.execute(identifier, sql, parameters, binders)
     }

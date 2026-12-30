@@ -12,6 +12,8 @@ class PreviewLinkMenuComponent(
     override val model: Value<LinkMenuComponent.Model> = MutableValue(link)
 
     override fun onOpenClicked() = onOutput(Output.Dismissed)
+
     override fun onCopyClicked() = onOutput(Output.Copied)
+
     override fun onDismissed() = onOutput(Output.Dismissed)
 }

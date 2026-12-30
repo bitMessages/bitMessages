@@ -39,8 +39,9 @@ internal class DefaultDatabaseClosedComponent(
     }
 
     /**
-     * C11 is open, from here or by the app shortcut. The check of a damaged database ends as with a hold, so that nothing opens or restarts the app under somebody who is about to
-     * erase it. The short tries go on: they leave C11 in front.
+     * C11 is open, from here or by the app shortcut. The check of a damaged database ends as with a hold, so that
+     * nothing opens or restarts the app under somebody who is about to erase it. The short tries go on: they leave C11
+     * in front.
      */
     fun eraseOpened() {
         if (mutableModel.value.why != Why.Damaged) return
@@ -51,12 +52,14 @@ internal class DefaultDatabaseClosedComponent(
     private fun ask() {
         if (running?.isActive == true) return
         // Not at once: the first start comes while the stack that shows this component is still being made.
-        running = scope.launch(Dispatchers.Main) {
-            tryAgain()
-            // Still here, so it did not help. An answer after a few milliseconds would look like a button that does nothing.
-            if (mutableModel.value.trying) delay(SHOWN_MILLIS)
-            mutableModel.value = mutableModel.value.copy(trying = false)
-        }
+        running =
+            scope.launch(Dispatchers.Main) {
+                tryAgain()
+                // Still here, so it did not help. An answer after a few milliseconds would look like a button that does
+                // nothing.
+                if (mutableModel.value.trying) delay(SHOWN_MILLIS)
+                mutableModel.value = mutableModel.value.copy(trying = false)
+            }
     }
 
     internal companion object {

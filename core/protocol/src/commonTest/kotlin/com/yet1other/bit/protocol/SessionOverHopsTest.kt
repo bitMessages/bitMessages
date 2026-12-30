@@ -5,6 +5,11 @@ import com.yet1other.bit.mesh.Reachability
 import com.yet1other.bit.mesh.wire.PacketType
 import com.yet1other.bit.transport.LinkId
 import com.yet1other.bit.transport.PeerId
+import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.map
@@ -13,11 +18,6 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlin.random.Random
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertIs
-import kotlin.test.assertTrue
 
 /** Sessions with peers that have no link of their own (ADR-030 amendment 2). */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -34,7 +34,8 @@ class SessionOverHopsTest {
 
     private fun SessionPair.unlink() = listOf(ma, mb).forEach { it.links.value = emptyMap() }
 
-    private fun SessionPair.link(id: Long) = listOf(ma, mb).forEach { it.links.value = mapOf(it.other.self to LinkId(id)) }
+    private fun SessionPair.link(id: Long) =
+        listOf(ma, mb).forEach { it.links.value = mapOf(it.other.self to LinkId(id)) }
 
     @Test
     fun aPeerThatMovesAwayAndBackKeepsItsSession() = runTest {
@@ -87,13 +88,18 @@ class SessionOverHopsTest {
     private val relay = PeerId(9_999)
 
     /** A directory that names neighbors only: it has not heard of a peer over relays yet. */
-    private fun TestScope.linkDirectory(mesh: FakeMesh) = object : PeerDirectory {
-        override val reachability = mesh.links.map { links -> links.mapValues { Reachability.Nearby } }
-            .stateIn(backgroundScope, SharingStarted.Eagerly, emptyMap())
-    }
+    private fun TestScope.linkDirectory(mesh: FakeMesh) =
+        object : PeerDirectory {
+            override val reachability =
+                mesh.links
+                    .map { links -> links.mapValues { Reachability.Nearby } }
+                    .stateIn(backgroundScope, SharingStarted.Eagerly, emptyMap())
+        }
 
     private fun SessionPair.messages1ToEachOther() =
-        listOf(ma, mb).sumOf { m -> m.sentTo.count { (to, packet, _) -> to == m.other.self && isHandshake(1, packet.type, packet.payload) } }
+        listOf(ma, mb).sumOf { m ->
+            m.sentTo.count { (to, packet, _) -> to == m.other.self && isHandshake(1, packet.type, packet.payload) }
+        }
 
     private fun SessionPair.completed() = a.counters.value.handshakesCompleted + b.counters.value.handshakesCompleted
 
@@ -132,7 +138,8 @@ class SessionOverHopsTest {
         repeat(24) {
             advanceTimeBy(10_000)
             assertWorks(p, "t=${(it + 1) * 10} s")
-            if (it == 18 || it == 23) assertEquals(setOf(p.mb.self, p.ma.self), p.a.established.value + p.b.established.value)
+            if (it == 18 || it == 23)
+                assertEquals(setOf(p.mb.self, p.ma.self), p.a.established.value + p.b.established.value)
         }
         assertEquals(1, p.messages1ToEachOther(), "one handshake")
         assertEquals(openFailures, p.b.counters.value.openFailures)
@@ -209,7 +216,10 @@ class SessionOverHopsTest {
                 assertTrue(waited++ < 180, "seed $seed")
                 advanceTimeBy(1_000)
             }
-            listOf(p.ma, p.mb).forEach { it.drop = { _, _ -> false }; it.delayMs = { 0 } }
+            listOf(p.ma, p.mb).forEach {
+                it.drop = { _, _ -> false }
+                it.delayMs = { 0 }
+            }
             advanceTimeBy(120_000)
             assertWorks(p, "seed $seed")
             attempts += p.started()
@@ -224,7 +234,9 @@ class SessionOverHopsTest {
         while (testScheduler.currentTime < 180_000) {
             p.a.send(p.mb.self, byteArrayOf(1)) // sending more does not make it faster
             runCurrent()
-            repeat((p.a.counters.value.handshakesStarted - startedAt.size).toInt()) { startedAt += testScheduler.currentTime }
+            repeat((p.a.counters.value.handshakesStarted - startedAt.size).toInt()) {
+                startedAt += testScheduler.currentTime
+            }
             advanceTimeBy(500)
         }
         assertEquals(listOf(0L, 25_000L, 60_000L, 140_000L), startedAt)
@@ -270,7 +282,8 @@ class SessionOverHopsTest {
                     0 -> mesh.links.value = emptyMap()
                     1 -> mesh.links.value = mapOf(mesh.other.self to LinkId(random.nextLong(1, 9)))
                     2 -> mesh.heardOf(mesh.other.self, gone)
-                    3, 4 -> mesh.heardOf(mesh.other.self, Reachability.ViaHops(random.nextInt(1, 7)))
+                    3,
+                    4 -> mesh.heardOf(mesh.other.self, Reachability.ViaHops(random.nextInt(1, 7)))
                     5 -> mesh.other.sent.randomOrNull(random)?.let(mesh::inject)
                     6 -> mesh.injectFromOther(PacketType.NoiseHandshake, madeUpMessage1(), hops = 2)
                     7 -> p.restartB()
@@ -323,10 +336,18 @@ class SessionOverHopsTest {
         assertTrue(assertIs<SessionSendResult.Sent>(p.a.send(p.mb.self, byteArrayOf(1))).direct, "B's own link")
         p.ma.links.value = mapOf(PeerId(7) to LinkId(99)) // only a neighbor that relays is left
         runCurrent()
-        assertEquals(false, assertIs<SessionSendResult.Sent>(p.a.send(p.mb.self, byteArrayOf(1))).direct, "to the relay")
+        assertEquals(
+            false,
+            assertIs<SessionSendResult.Sent>(p.a.send(p.mb.self, byteArrayOf(1))).direct,
+            "to the relay",
+        )
         p.ma.links.value = emptyMap()
         runCurrent()
-        assertEquals(false, assertIs<SessionSendResult.Sent>(p.a.send(p.mb.self, byteArrayOf(1))).direct, "no neighbor named")
+        assertEquals(
+            false,
+            assertIs<SessionSendResult.Sent>(p.a.send(p.mb.self, byteArrayOf(1))).direct,
+            "no neighbor named",
+        )
     }
 
     @Test

@@ -13,6 +13,7 @@ import com.yet1other.bit.feature.chat.UnsentTexts
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -23,20 +24,21 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import kotlin.time.Instant
 
 /** What stands in a composer: its text and the message it replies to. */
 internal data class Unsent(val text: String = "", val replyTo: MessageKey? = null) {
-    val isEmpty: Boolean get() = text.isBlank() && replyTo == null
+    val isEmpty: Boolean
+        get() = text.isBlank() && replyTo == null
 
     /** Texts of the user are in no log. */
     override fun toString(): String = "Unsent(***)"
 }
 
 /**
- * Keeps what was not sent in each chat, also after a restart (order 3, B7). A change is stored after a pause in the typing, or at
- * once with [save]. Until it is stored it is held here, so a chat that opens again has it, and one that the phone could not store
- * is stored with the next change. Lives for the app process, on the main thread like [ChatSender]: the chat may close at once.
+ * Keeps what was not sent in each chat, also after a restart (order 3, B7). A change is stored after a pause in the
+ * typing, or at once with [save]. Until it is stored it is held here, so a chat that opens again has it, and one that
+ * the phone could not store is stored with the next change. Lives for the app process, on the main thread like
+ * [ChatSender]: the chat may close at once.
  */
 @SingleIn(AppScope::class)
 @Inject
@@ -59,34 +61,42 @@ internal class ChatDrafts(
     /** Counts the changes: a read that one overtook is read again. */
     private var changes = 0
 
-    private val additions = MutableSharedFlow<ChatId>(extraBufferCapacity = 16, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    private val additions =
+        MutableSharedFlow<ChatId>(extraBufferCapacity = 16, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
     /** Nothing when there is no draft, and when the phone cannot read. */
     suspend fun load(chat: ChatId): Unsent {
-        storing(onNotStored = { Log.w(TAG, "draft not read") }) { return read(chat) }
+        storing(onNotStored = { Log.w(TAG, "draft not read") }) {
+            return read(chat)
+        }
         return held[chat]?.unsent ?: Unsent()
     }
 
     private suspend fun read(chat: ChatId): Unsent {
         while (true) {
-            held[chat]?.let { return it.unsent }
+            held[chat]?.let {
+                return it.unsent
+            }
             val before = changes
             val stored = repository.draft(chat)
             if (before == changes) return stored?.let { Unsent(it.text, it.replyTo) } ?: Unsent()
         }
     }
 
-    /** The draft of [chat] each time [add] changed it: an open composer has to show it, or its next key would undo it. */
+    /**
+     * The draft of [chat] each time [add] changed it: an open composer has to show it, or its next key would undo it.
+     */
     fun added(chat: ChatId): Flow<Unsent> = additions.filter { it == chat }.map { load(chat) }
 
     /** A draft that cannot be read is left alone: it may be there. */
     override suspend fun add(chat: ChatId, text: String): Boolean {
-        val now = try {
-            read(chat)
-        } catch (_: NotStoredException) {
-            Log.w(TAG, "draft not read")
-            return false
-        }
+        val now =
+            try {
+                read(chat)
+            } catch (_: NotStoredException) {
+                Log.w(TAG, "draft not read")
+                return false
+            }
         change(chat, now.copy(text = if (now.text.isBlank()) text else "${now.text}\n$text"))
         additions.tryEmit(chat)
         save(chat)
@@ -110,8 +120,8 @@ internal class ChatDrafts(
     }
 
     /**
-     * [sent] is a message now. What was typed or picked meanwhile is the new draft and stays. Stored at once, by the same one
-     * writer as every change: no older text can come after it.
+     * [sent] is a message now. What was typed or picked meanwhile is the new draft and stays. Stored at once, by the
+     * same one writer as every change: no older text can come after it.
      */
     suspend fun sent(chat: ChatId, sent: Unsent) {
         val now = load(chat)
@@ -137,7 +147,12 @@ internal class ChatDrafts(
                             draft.changed = true
                             return@launch
                         },
-                    ) { repository.setDraft(chat, draft.unsent.takeUnless { it.isEmpty }?.let { ChatDraft(it.text, it.replyTo, draft.at) }) }
+                    ) {
+                        repository.setDraft(
+                            chat,
+                            draft.unsent.takeUnless { it.isEmpty }?.let { ChatDraft(it.text, it.replyTo, draft.at) },
+                        )
+                    }
                 }
                 held -= chat
             } finally {

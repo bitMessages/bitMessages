@@ -23,23 +23,30 @@ class PreviewNewMessageComponent(
 
     private val near = if (bluetooth == Bluetooth.On) PersonReach.Nearby else PersonReach.Seen(SeenTime.Today("14:10"))
 
-    private val state = MutableValue(
-        NewMessageComponent.Model(
-            query = query,
-            hasActions = query.isEmpty(),
-            verified = if (empty != null) emptyList() else listOf(
-                person("Mariam", 0x4821, near),
-                person("Sam", 0x7C41, near),
-                person("Levan", 0x1290, PersonReach.Seen(SeenTime.Today("13:05"))),
+    private val state =
+        MutableValue(
+            NewMessageComponent.Model(
+                query = query,
+                hasActions = query.isEmpty(),
+                verified =
+                    if (empty != null) emptyList()
+                    else
+                        listOf(
+                            person("Mariam", 0x4821, near),
+                            person("Sam", 0x7C41, near),
+                            person("Levan", 0x1290, PersonReach.Seen(SeenTime.Today("13:05"))),
+                        ),
+                inArea =
+                    if (empty != null || bluetooth != Bluetooth.On) emptyList()
+                    else
+                        listOf(
+                            person("Dato", 0x2208, near, verified = false),
+                            person("Nino", 0x5512, near, verified = false),
+                        ),
+                bluetooth = bluetooth.takeIf { it != Bluetooth.On && query.isEmpty() },
+                empty = empty,
             ),
-            inArea = if (empty != null || bluetooth != Bluetooth.On) emptyList() else listOf(
-                person("Dato", 0x2208, near, verified = false),
-                person("Nino", 0x5512, near, verified = false),
-            ),
-            bluetooth = bluetooth.takeIf { it != Bluetooth.On && query.isEmpty() },
-            empty = empty,
-        ),
-    )
+        )
     override val model: Value<NewMessageComponent.Model> = state
 
     override fun onQueryChanged(query: String) {
@@ -47,13 +54,23 @@ class PreviewNewMessageComponent(
     }
 
     override fun onNewGroupClicked() = onOutput(Output.NewGroup)
+
     override fun onScanClicked() = onOutput(Output.ScanCode)
+
     override fun onPersonClicked(chat: ChatId) = onOutput(Output.OpenChat(chat))
+
     override fun onBluetoothClicked() = onOutput(Output.FixBluetooth)
+
     override fun onCloseClicked() = onOutput(Output.Close)
 
     private fun person(nickname: String, code: Long, reach: PersonReach, verified: Boolean = true): Person {
         val id = PeerId(code shl 48)
-        return Person(ChatId(code), PeerName(nickname, id.code), Avatar.Shape(index = (code % 50).toInt(), color = id.colorIndex), verified, reach)
+        return Person(
+            ChatId(code),
+            PeerName(nickname, id.code),
+            Avatar.Shape(index = (code % 50).toInt(), color = id.colorIndex),
+            verified,
+            reach,
+        )
     }
 }

@@ -20,12 +20,12 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.yet1other.bit.feature.chat.photos.PhotoCopies
 import com.yet1other.bit.feature.chat.photos.PickedPhoto
-import kotlinx.coroutines.launch
 import java.io.File
+import kotlinx.coroutines.launch
 
 /**
- * The camera app writes to a file of this app. It needs no permission of ours for that, but the app declares CAMERA for the QR scanner, and
- * then Android refuses to open the camera app until the user allowed it: so it is asked for first.
+ * The camera app writes to a file of this app. It needs no permission of ours for that, but the app declares CAMERA for
+ * the QR scanner, and then Android refuses to open the camera app until the user allowed it: so it is asked for first.
  */
 @Composable
 internal actual fun rememberPhotoCamera(onTaken: (PickedPhoto) -> Unit, onUnavailable: () -> Unit): (() -> Unit)? {
@@ -35,17 +35,20 @@ internal actual fun rememberPhotoCamera(onTaken: (PickedPhoto) -> Unit, onUnavai
     var asking by remember { mutableStateOf(false) }
     // The name only. The activity may be made again while the camera is open.
     var taking by rememberSaveable { mutableStateOf<String?>(null) }
-    val launcher = rememberLauncherForActivityResult(TakePicture()) { taken ->
-        val file = taking?.let { File(context.cameraFolder(), it) } ?: return@rememberLauncherForActivityResult
-        taking = null
-        if (taken) onTaken(TakenPhoto(file)) else file.delete()
-    }
-    // The chat is left with the camera open, and nobody waits for the photo: without the folder the camera cannot write one either. An
+    val launcher =
+        rememberLauncherForActivityResult(TakePicture()) { taken ->
+            val file = taking?.let { File(context.cameraFolder(), it) } ?: return@rememberLauncherForActivityResult
+            taking = null
+            if (taken) onTaken(TakenPhoto(file)) else file.delete()
+        }
+    // The chat is left with the camera open, and nobody waits for the photo: without the folder the camera cannot write
+    // one either. An
     // activity that is made again does wait.
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(Unit) {
         onDispose {
-            if (lifecycle.currentState != Lifecycle.State.DESTROYED && taking != null) context.cameraFolder().deleteRecursively()
+            if (lifecycle.currentState != Lifecycle.State.DESTROYED && taking != null)
+                context.cameraFolder().deleteRecursively()
         }
     }
     if (!remember(context) { context.hasCamera() }) return null
@@ -104,15 +107,21 @@ private class SystemPhotoClipboard(private val context: Context) : PhotoClipboar
 
     override fun photos(): List<PickedPhoto> {
         val clip = orNull { clipboard.primaryClip?.takeIf { it.description.hasPhoto() } } ?: return emptyList()
-        return (0 until clip.itemCount).mapNotNull { clip.getItemAt(it).uri }.map { UriPhoto(context.contentResolver, it) }
+        return (0 until clip.itemCount)
+            .mapNotNull { clip.getItemAt(it).uri }
+            .map { UriPhoto(context.contentResolver, it) }
     }
 
     private fun ClipDescription.hasPhoto() = hasMimeType("image/*")
 
-    /** The system's service throws when the app has lost the focus meanwhile or the clip is too large: nothing to paste then. */
-    private inline fun <T> orNull(read: () -> T?): T? = try {
-        read()
-    } catch (_: RuntimeException) {
-        null
-    }
+    /**
+     * The system's service throws when the app has lost the focus meanwhile or the clip is too large: nothing to paste
+     * then.
+     */
+    private inline fun <T> orNull(read: () -> T?): T? =
+        try {
+            read()
+        } catch (_: RuntimeException) {
+            null
+        }
 }

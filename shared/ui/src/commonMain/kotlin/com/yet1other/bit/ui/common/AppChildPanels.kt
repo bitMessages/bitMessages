@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.unit.dp
 import com.arkivanov.decompose.Child
+import com.arkivanov.decompose.extensions.compose.experimental.panels.ChildPanels as DecomposeChildPanels
 import com.arkivanov.decompose.extensions.compose.experimental.panels.ChildPanelsAnimators
 import com.arkivanov.decompose.extensions.compose.experimental.panels.HorizontalChildPanelsLayout
 import com.arkivanov.decompose.extensions.compose.experimental.stack.animation.StackAnimationScope
@@ -29,13 +30,12 @@ import com.arkivanov.decompose.router.panels.ChildPanels
 import com.arkivanov.decompose.router.panels.ChildPanelsMode
 import com.arkivanov.decompose.value.Value
 import com.arkivanov.essenty.backhandler.BackHandler
-import com.arkivanov.decompose.extensions.compose.experimental.panels.ChildPanels as DecomposeChildPanels
 
 /**
  * The panels of a tab: a list, the page opened from it and a page opened from that one. On one pane each page covers
  * the one before and comes and goes with the app's page transition ([CupertinoTransition]), driven by the back gesture
- * or not. On two panes the list (40) and the newest page (60) stay side by side and pages change at once, and each keeps
- * clear only of the window's edge it touches ([Pane]).
+ * or not. On two panes the list (40) and the newest page (60) stay side by side and pages change at once, and each
+ * keeps clear only of the window's edge it touches ([Pane]).
  */
 @Composable
 internal fun <MC : Any, MT : Any, DC : Any, DT : Any, EC : Any, ET : Any> AppChildPanels(
@@ -56,18 +56,21 @@ internal fun <MC : Any, MT : Any, DC : Any, DT : Any, EC : Any, ET : Any> AppChi
     val twoPanes = state.mode != ChildPanelsMode.SINGLE
     val replacements = rememberReplacements(state, transition)
     val listKey = "${state.main.key}#${replacements.all}"
-    val shownPanels = remember(state, listKey) {
-        state.copy(main = Child.Created(state.main.configuration, state.main.instance, listKey))
-    }
-    // The list's saved state is kept here, out of reach of its changing key: rememberSaveable finds a value by its place
+    val shownPanels =
+        remember(state, listKey) {
+            state.copy(main = Child.Created(state.main.configuration, state.main.instance, listKey))
+        }
+    // The list's saved state is kept here, out of reach of its changing key: rememberSaveable finds a value by its
+    // place
     // in the composition, and movable content is its own root there.
     val listState = rememberSaveableStateHolder()
     val currentMainChild by rememberUpdatedState(mainChild)
-    val list = remember(listState) {
-        movableContentOf<StackAnimationScope, Child.Created<MC, MT>> { scope, child ->
-            listState.SaveableStateProvider("list") { scope.currentMainChild(child) }
+    val list =
+        remember(listState) {
+            movableContentOf<StackAnimationScope, Child.Created<MC, MT>> { scope, child ->
+                listState.SaveableStateProvider("list") { scope.currentMainChild(child) }
+            }
         }
-    }
 
     CompositionLocalProvider(LocalTwoPanes provides twoPanes) {
         // A page replaced during its push: Decompose would queue the new one behind the push and lose a Back meanwhile.
@@ -91,12 +94,13 @@ internal fun <MC : Any, MT : Any, DC : Any, DT : Any, EC : Any, ET : Any> AppChi
                 secondPanelPlaceholder = { Pane(NotAtTheStart) { secondPanelPlaceholder() } },
                 layout = remember { HorizontalChildPanelsLayout(dualWeights = 0.4f to 0.6f) },
                 // Without animators Decompose shows and removes a page at once.
-                animators = remember(transition) {
-                    val single = { _: Any, mode: ChildPanelsMode, _: Direction, _: Boolean ->
-                        transition.animator.takeIf { mode == ChildPanelsMode.SINGLE }
-                    }
-                    ChildPanelsAnimators(main = single, details = single, extra = single)
-                },
+                animators =
+                    remember(transition) {
+                        val single = { _: Any, mode: ChildPanelsMode, _: Direction, _: Boolean ->
+                            transition.animator.takeIf { mode == ChildPanelsMode.SINGLE }
+                        }
+                        ChildPanelsAnimators(main = single, details = single, extra = single)
+                    },
                 // Decompose follows the gesture on one pane only.
                 predictiveBackParams = { shown ->
                     if (shown.details != null || shown.extra != null) transition.backParams(pageBack) else null
@@ -133,8 +137,13 @@ private fun <MC : Any, MT : Any, DC : Any, DT : Any, EC : Any, ET : Any> ChildPa
     val last = remember { LastPanels(this, isHeld) }
     var steps by remember { mutableIntStateOf(0) }
     val before = last.panels
-    val skipsPage = last.isHeld && !isHeld && before.extra != null && details == null &&
-        mode == ChildPanelsMode.SINGLE && before.mode == ChildPanelsMode.SINGLE
+    val skipsPage =
+        last.isHeld &&
+            !isHeld &&
+            before.extra != null &&
+            details == null &&
+            mode == ChildPanelsMode.SINGLE &&
+            before.mode == ChildPanelsMode.SINGLE
     val shown = if (skipsPage) before.copy(extra = null) else this
     last.panels = shown
     last.isHeld = isHeld
@@ -151,12 +160,13 @@ private class LastPanels<MC : Any, MT : Any, DC : Any, DT : Any, EC : Any, ET : 
 )
 
 /**
- * Counts the pages that open on one pane while a Back still moves others, as a notification does: touch is blocked then.
- * The host starts anew for such a page, which is in place at once, as one that replaces another during a push.
+ * Counts the pages that open on one pane while a Back still moves others, as a notification does: touch is blocked
+ * then. The host starts anew for such a page, which is in place at once, as one that replaces another during a push.
  *
  * Decompose has a stack for each panel, and they end a move at different times. The list's stack is ready for the next
  * move at once, the page's stack only when the old page is out. So the list left for the new page while that one still
- * waited, and beside the list was nothing; or the list stayed composed under the new page, readable for a screen reader.
+ * waited, and beside the list was nothing; or the list stayed composed under the new page, readable for a screen
+ * reader.
  */
 @Composable
 private fun rememberOpenedDuringBack(

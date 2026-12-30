@@ -35,18 +35,19 @@ internal class DefaultGroupNameComponent(
 
     override val model: Value<GroupNameComponent.Model> = store.asValue().map { it.toModel() }
 
-    override val notices: Flow<Notice> = store.labels.mapNotNull { label ->
-        when (label) {
-            GroupNameStore.Label.NotSaved -> Notice.NotSaved
-            GroupNameStore.Label.NotPossible -> Notice.NotPossible
-            else -> null
+    override val notices: Flow<Notice> =
+        store.labels.mapNotNull { label ->
+            when (label) {
+                GroupNameStore.Label.NotSaved -> Notice.NotSaved
+                GroupNameStore.Label.NotPossible -> Notice.NotPossible
+                else -> null
+            }
         }
-    }
 
     /** The sheet went down while the group was being made. */
     private var closed = false
 
-    private val holdBack = BackCallback(isEnabled = false) { }
+    private val holdBack = BackCallback(isEnabled = false) {}
 
     init {
         backHandler.register(holdBack)
@@ -56,7 +57,8 @@ internal class DefaultGroupNameComponent(
                 when (label) {
                     is GroupNameStore.Label.NameChanged -> onOutput(Output.NameChanged(label.name))
                     is GroupNameStore.Label.Created -> onOutput(Output.Created(label.chat))
-                    GroupNameStore.Label.NotSaved, GroupNameStore.Label.NotPossible -> if (closed) onOutput(Output.NotMade) // Else a notice.
+                    GroupNameStore.Label.NotSaved,
+                    GroupNameStore.Label.NotPossible -> if (closed) onOutput(Output.NotMade) // Else a notice.
                 }
             }
         }
@@ -82,7 +84,8 @@ internal class DefaultGroupNameComponent(
 }
 
 @Inject
-internal class DefaultGroupNameComponentFactory(private val storeFactory: GroupNameStoreFactory) : GroupNameComponent.Factory {
+internal class DefaultGroupNameComponentFactory(private val storeFactory: GroupNameStoreFactory) :
+    GroupNameComponent.Factory {
     override fun invoke(
         componentContext: ComponentContext,
         people: Set<PeerId>,

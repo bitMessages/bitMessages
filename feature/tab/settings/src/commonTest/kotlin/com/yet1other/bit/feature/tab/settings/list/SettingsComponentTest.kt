@@ -63,7 +63,8 @@ class SettingsComponentTest {
     private val access = FakeNotificationAccess()
     private val bluetooth = FakeBluetooth()
     private val live = FakeLiveArea(inArea = 2, overOthers = 3)
-    private val chats = FakeChats(chatWith(2, "Sam"), chatWith(3, "Mia", archived = true), chatWith(4, "Leo", archived = true))
+    private val chats =
+        FakeChats(chatWith(2, "Sam"), chatWith(3, "Mia", archived = true), chatWith(4, "Leo", archived = true))
     private val saved = FakeSaved()
     private val blocks = FakeBlocks(5L to "Eve")
     private val outputs = mutableListOf<Output>()
@@ -90,7 +91,12 @@ class SettingsComponentTest {
         assertEquals(
             listOf(
                 listOf(Row.Saved, Row.Archived(2)),
-                listOf(Row.Notifications(Notifying.On), Row.Privacy(blocked = 1), Row.DataStorage, Row.Appearance(ThemeMode.System)),
+                listOf(
+                    Row.Notifications(Notifying.On),
+                    Row.Privacy(blocked = 1),
+                    Row.DataStorage,
+                    Row.Appearance(ThemeMode.System),
+                ),
                 listOf(Row.Network(problem = null), Row.Language),
                 listOf(Row.About(settings.about.version)),
                 listOf(Row.EmergencyWipe),
@@ -136,11 +142,12 @@ class SettingsComponentTest {
     fun withoutBluetoothTheTopAndTheNetworkRowSayWhy() {
         val component = component()
 
-        for ((permission, near) in listOf(
-            BluetoothPermission.Denied to Near.NoBluetooth,
-            BluetoothPermission.NotAsked to Near.NoBluetooth,
-            BluetoothPermission.LocationOff to Near.LocationOff,
-        )) {
+        for ((permission, near) in
+            listOf(
+                BluetoothPermission.Denied to Near.NoBluetooth,
+                BluetoothPermission.NotAsked to Near.NoBluetooth,
+                BluetoothPermission.LocationOff to Near.LocationOff,
+            )) {
             bluetooth.permission.value = permission
             assertEquals(near, component.model.value.near)
             assertTrue(Row.Network(near) in component.rows())
@@ -246,22 +253,29 @@ class SettingsComponentTest {
         return create(DefaultComponentContext(lifecycle.apply { resume() })) { outputs += it }
     }
 
-    private val create get() = DefaultSettingsComponentFactory(
-        SettingsStoreFactory(
-            DefaultStoreFactory(),
-            SettingsSources(identity, settings, notifications, access, bluetooth, live, chats, saved, blocks),
-        ),
-        SettingsChildFactories(
-            qrCode = { _, start, _ -> half = start; PreviewQrCodeComponent {} },
-            editProfile = { _, _ -> PreviewEditProfileComponent() },
-            avatarPicker = { _, _, _ -> PreviewAvatarPickerComponent() },
-        ),
-        settings,
-        object : AppLanguage {
-            override val isChoosable get() = choosesLanguage
-            override fun open() {
-                languageOpened++
-            }
-        },
-    )
+    private val create
+        get() =
+            DefaultSettingsComponentFactory(
+                SettingsStoreFactory(
+                    DefaultStoreFactory(),
+                    SettingsSources(identity, settings, notifications, access, bluetooth, live, chats, saved, blocks),
+                ),
+                SettingsChildFactories(
+                    qrCode = { _, start, _ ->
+                        half = start
+                        PreviewQrCodeComponent {}
+                    },
+                    editProfile = { _, _ -> PreviewEditProfileComponent() },
+                    avatarPicker = { _, _, _ -> PreviewAvatarPickerComponent() },
+                ),
+                settings,
+                object : AppLanguage {
+                    override val isChoosable
+                        get() = choosesLanguage
+
+                    override fun open() {
+                        languageOpened++
+                    }
+                },
+            )
 }

@@ -47,12 +47,16 @@ internal fun onboardingButtonShapes(height: Dp): ButtonShapes {
 }
 
 /**
- * The bottom of every step (padding 16 32, 8 dp apart): "Show my QR code" (outlined, medium) on the identity step,
- * then the primary button (filled, medium, full width) with the step's icon. While [OnboardingComponent.Model.busy]
- * both are disabled and the primary shows the loading indicator.
+ * The bottom of every step (padding 16 32, 8 dp apart): "Show my QR code" (outlined, medium) on the identity step, then
+ * the primary button (filled, medium, full width) with the step's icon. While [OnboardingComponent.Model.busy] both are
+ * disabled and the primary shows the loading indicator.
  */
 @Composable
-internal fun OnboardingButtons(model: OnboardingComponent.Model, component: OnboardingComponent, modifier: Modifier = Modifier) {
+internal fun OnboardingButtons(
+    model: OnboardingComponent.Model,
+    component: OnboardingComponent,
+    modifier: Modifier = Modifier,
+) {
     val height = ButtonDefaults.MediumContainerHeight
     val iconSize = ButtonDefaults.iconSizeFor(height)
     val textStyle = ButtonDefaults.textStyleFor(height)
@@ -68,7 +72,11 @@ internal fun OnboardingButtons(model: OnboardingComponent.Model, component: Onbo
                 enabled = !model.busy,
                 contentPadding = ButtonDefaults.contentPaddingFor(height, hasStartIcon = true),
             ) {
-                Icon(painterResource(Res.drawable.ic_qr_code), contentDescription = null, modifier = Modifier.size(iconSize))
+                Icon(
+                    painterResource(Res.drawable.ic_qr_code),
+                    contentDescription = null,
+                    modifier = Modifier.size(iconSize),
+                )
                 Spacer(Modifier.size(ButtonDefaults.iconSpacingFor(height)))
                 Text(stringResource(Res.string.action_show_qr), style = textStyle)
             }
@@ -93,18 +101,26 @@ internal fun OnboardingButtons(model: OnboardingComponent.Model, component: Onbo
     }
 }
 
-private fun primaryLabel(step: Step): StringResource = when (step) {
-    Step.Welcome, Step.HowItWorks -> Res.string.action_continue
-    Step.Permissions -> Res.string.action_allow
-    Step.BluetoothRefused -> if (isApplePlatform) Res.string.action_open_settings_ios else Res.string.action_open_settings_android
-    Step.LocationOff -> Res.string.action_open_location
-    Step.Identity, Step.MyQrCode -> Res.string.action_start
-}
+private fun primaryLabel(step: Step): StringResource =
+    when (step) {
+        Step.Welcome,
+        Step.HowItWorks -> Res.string.action_continue
+        Step.Permissions -> Res.string.action_allow
+        Step.BluetoothRefused ->
+            if (isApplePlatform) Res.string.action_open_settings_ios else Res.string.action_open_settings_android
+        Step.LocationOff -> Res.string.action_open_location
+        Step.Identity,
+        Step.MyQrCode -> Res.string.action_start
+    }
 
 /** Continue: arrow_forward; Allow: check; the settings steps: settings; Start: no icon. */
-private fun primaryIcon(step: Step): DrawableResource? = when (step) {
-    Step.Welcome, Step.HowItWorks -> Res.drawable.ic_arrow_forward
-    Step.Permissions -> Res.drawable.ic_check
-    Step.BluetoothRefused, Step.LocationOff -> Res.drawable.ic_settings
-    Step.Identity, Step.MyQrCode -> null
-}
+private fun primaryIcon(step: Step): DrawableResource? =
+    when (step) {
+        Step.Welcome,
+        Step.HowItWorks -> Res.drawable.ic_arrow_forward
+        Step.Permissions -> Res.drawable.ic_check
+        Step.BluetoothRefused,
+        Step.LocationOff -> Res.drawable.ic_settings
+        Step.Identity,
+        Step.MyQrCode -> null
+    }

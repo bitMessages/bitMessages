@@ -28,27 +28,30 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /** One icon and one label per status (13-ui-coverage.md): a new status does not compile until it has both. */
-private fun DeliveryStatus.icon(): DrawableResource = when (this) {
-    DeliveryStatus.Queued -> Res.drawable.ic_status_queued
-    DeliveryStatus.Sending -> Res.drawable.ic_status_sending
-    DeliveryStatus.Sent -> Res.drawable.ic_status_sent
-    // Read shares done_all with Delivered (13-ui-coverage); the label and the chat's tint tell them apart.
-    DeliveryStatus.Delivered, DeliveryStatus.Read -> Res.drawable.ic_status_delivered
-    DeliveryStatus.Failed -> Res.drawable.ic_error
-}
+private fun DeliveryStatus.icon(): DrawableResource =
+    when (this) {
+        DeliveryStatus.Queued -> Res.drawable.ic_status_queued
+        DeliveryStatus.Sending -> Res.drawable.ic_status_sending
+        DeliveryStatus.Sent -> Res.drawable.ic_status_sent
+        // Read shares done_all with Delivered (13-ui-coverage); the label and the chat's tint tell them apart.
+        DeliveryStatus.Delivered,
+        DeliveryStatus.Read -> Res.drawable.ic_status_delivered
+        DeliveryStatus.Failed -> Res.drawable.ic_error
+    }
 
-fun DeliveryStatus.label(): StringResource = when (this) {
-    DeliveryStatus.Queued -> Res.string.status_queued
-    DeliveryStatus.Sending -> Res.string.status_sending
-    DeliveryStatus.Sent -> Res.string.status_sent
-    DeliveryStatus.Delivered -> Res.string.status_delivered
-    DeliveryStatus.Read -> Res.string.status_read
-    DeliveryStatus.Failed -> Res.string.status_failed
-}
+fun DeliveryStatus.label(): StringResource =
+    when (this) {
+        DeliveryStatus.Queued -> Res.string.status_queued
+        DeliveryStatus.Sending -> Res.string.status_sending
+        DeliveryStatus.Sent -> Res.string.status_sent
+        DeliveryStatus.Delivered -> Res.string.status_delivered
+        DeliveryStatus.Read -> Res.string.status_read
+        DeliveryStatus.Failed -> Res.string.status_failed
+    }
 
 /**
- * The screen-reader label is the status name. A status change cross-fades (fast effects, 150 ms); under
- * reduce motion it swaps at once.
+ * The screen-reader label is the status name. A status change cross-fades (fast effects, 150 ms); under reduce motion
+ * it swaps at once.
  */
 @Composable
 fun DeliveryStatusIcon(

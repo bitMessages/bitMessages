@@ -7,12 +7,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * Tells the radio, and the notifications ([inFront]), whether the app is in the foreground (ADR-041): from the started activities, and from the launch
- * for a process that has none. One per process. It reports nothing until [attach], which only a launch with a graph
- * makes, and then at once what it already knows.
+ * Tells the radio, and the notifications ([inFront]), whether the app is in the foreground (ADR-041): from the started
+ * activities, and from the launch for a process that has none. One per process. It reports nothing until [attach],
+ * which only a launch with a graph makes, and then at once what it already knows.
  *
- * [screenOn] is read when the app goes to the background, not followed after: both background states scan the same
- * way today.
+ * [screenOn] is read when the app goes to the background, not followed after: both background states scan the same way
+ * today.
  *
  * Not thread-safe: every call comes from the main thread.
  */
@@ -51,7 +51,9 @@ class RadioStateReporter(private val screenOn: () -> Boolean) {
         report(AppRadioState.Foreground)
     }
 
-    /** [recreating] (`isChangingConfigurations`): a new instance of the activity starts next, so nothing is reported. */
+    /**
+     * [recreating] (`isChangingConfigurations`): a new instance of the activity starts next, so nothing is reported.
+     */
     fun activityStopped(recreating: Boolean) {
         started.value--
         if (started.value == 0 && !recreating) {
@@ -60,8 +62,7 @@ class RadioStateReporter(private val screenOn: () -> Boolean) {
         }
     }
 
-    private fun background() =
-        if (screenOn()) AppRadioState.BackgroundScreenOn else AppRadioState.BackgroundScreenOff
+    private fun background() = if (screenOn()) AppRadioState.BackgroundScreenOn else AppRadioState.BackgroundScreenOff
 
     private fun report(new: AppRadioState) {
         if (new == state) return

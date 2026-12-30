@@ -7,6 +7,7 @@ import kotlinx.io.readByteArray
 /** The result of every wire decoder (architecture §5): bad input is a value, never an exception. */
 sealed interface Decoded<out T> {
     data class Ok<T>(val value: T) : Decoded<T>
+
     data class Malformed(val reason: String) : Decoded<Nothing>
 }
 
@@ -14,9 +15,9 @@ sealed interface Decoded<out T> {
 class MalformedInput(val reason: String) : Exception(reason)
 
 /**
- * Runs [block] over [bytes] and turns every [MalformedInput] into [Decoded.Malformed]. With [requireEnd],
- * bytes left after [block] are malformed too. The readers below check the remaining size before reading,
- * so a declared length never allocates more than the input holds.
+ * Runs [block] over [bytes] and turns every [MalformedInput] into [Decoded.Malformed]. With [requireEnd], bytes left
+ * after [block] are malformed too. The readers below check the remaining size before reading, so a declared length
+ * never allocates more than the input holds.
  */
 inline fun <T> decodeTotal(bytes: ByteArray, requireEnd: Boolean = true, block: Source.() -> T): Decoded<T> {
     val source = Buffer().apply { write(bytes) }
@@ -63,12 +64,13 @@ fun Source.rest(): ByteArray = readByteArray()
 
 private const val HEX = "0123456789abcdef"
 
-fun ByteArray.toHex(): String = buildString(size * 2) {
-    for (b in this@toHex) {
-        val v = b.toInt() and 0xFF
-        append(HEX[v ushr 4]).append(HEX[v and 0x0F])
+fun ByteArray.toHex(): String =
+    buildString(size * 2) {
+        for (b in this@toHex) {
+            val v = b.toInt() and 0xFF
+            append(HEX[v ushr 4]).append(HEX[v and 0x0F])
+        }
     }
-}
 
 fun String.hexToBytes(): ByteArray {
     require(length % 2 == 0) { "odd hex length" }

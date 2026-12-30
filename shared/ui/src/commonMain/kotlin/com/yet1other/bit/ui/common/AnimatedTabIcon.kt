@@ -53,8 +53,8 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 
 /**
- * How a tab's icon moves when the tab becomes selected (design N2, "Tab icons"). Each tab has its own small
- * gesture on top of the shared outline-to-filled change.
+ * How a tab's icon moves when the tab becomes selected (design N2, "Tab icons"). Each tab has its own small gesture on
+ * top of the shared outline-to-filled change.
  */
 internal enum class TabIconMotion {
     /** Two bubbles: the big one tips back (-12 deg to 0) and grows from 0.86, the small reply pops in 80 ms later. */
@@ -71,14 +71,14 @@ internal enum class TabIconMotion {
 }
 
 /**
- * The tab icon of the floating tab bar and the rail (design N2). Unselected it is the outlined glyph, selected
- * the filled one; the fill grows out from the icon (bottom up for Outbox) on the expressive fast effects spec
- * while the glyph plays its [motion]. Nothing moves on first composition, on a re-tap of the selected tab, or
- * when the selection comes from a deep link or Back: [animate] is false for those. Under reduce motion the
- * spatial parts snap and only the fill fades (100 ms).
+ * The tab icon of the floating tab bar and the rail (design N2). Unselected it is the outlined glyph, selected the
+ * filled one; the fill grows out from the icon (bottom up for Outbox) on the expressive fast effects spec while the
+ * glyph plays its [motion]. Nothing moves on first composition, on a re-tap of the selected tab, or when the selection
+ * comes from a deep link or Back: [animate] is false for those. Under reduce motion the spatial parts snap and only the
+ * fill fades (100 ms).
  *
- * [extraScale] lets the floating bar enlarge the icon under its sliding lens (1.14) without touching the motion.
- * The icon has no content description: the tab item carries the label.
+ * [extraScale] lets the floating bar enlarge the icon under its sliding lens (1.14) without touching the motion. The
+ * icon has no content description: the tab item carries the label.
  */
 @Composable
 internal fun AnimatedTabIcon(
@@ -109,22 +109,22 @@ internal fun AnimatedTabIcon(
         }
     }
 
-    val origin = when (motion) {
-        TabIconMotion.Chats -> TransformOrigin(0.22f, 0.88f)
-        TabIconMotion.People, TabIconMotion.Outbox -> TransformOrigin(0.5f, 1f)
-        TabIconMotion.Settings -> TransformOrigin.Center
-    }
+    val origin =
+        when (motion) {
+            TabIconMotion.Chats -> TransformOrigin(0.22f, 0.88f)
+            TabIconMotion.People,
+            TabIconMotion.Outbox -> TransformOrigin(0.5f, 1f)
+            TabIconMotion.Settings -> TransformOrigin.Center
+        }
     Box(
-        modifier
-            .size(size)
-            .graphicsLayer {
-                val s = state.scale.value * extraScale
-                scaleX = s
-                scaleY = s
-                rotationZ = state.turn.value
-                translationY = state.lift.value.dp.toPx()
-                transformOrigin = origin
-            },
+        modifier.size(size).graphicsLayer {
+            val s = state.scale.value * extraScale
+            scaleX = s
+            scaleY = s
+            rotationZ = state.turn.value
+            translationY = state.lift.value.dp.toPx()
+            transformOrigin = origin
+        },
     ) {
         val fill = state.fill.value
         if (motion == TabIconMotion.Chats) {
@@ -138,9 +138,10 @@ internal fun AnimatedTabIcon(
                 Image(
                     filled,
                     null,
-                    Modifier
-                        .size(size)
-                        .drawWithContent { val scope = this; revealFill(fill, bottomUp = motion == TabIconMotion.Outbox) { scope.drawContent() } },
+                    Modifier.size(size).drawWithContent {
+                        val scope = this
+                        revealFill(fill, bottomUp = motion == TabIconMotion.Outbox) { scope.drawContent() }
+                    },
                     colorFilter = tintFilter,
                 )
             }
@@ -238,11 +239,11 @@ internal class TabIconAnimation(initialFill: Float) {
 private const val ChatsReplyDelayMillis = 80L
 
 /**
- * The Chats glyph: a big speech bubble and a small reply bubble in front of it (design N2, 24 dp viewport).
- * Outlined, the big bubble's line stops 1.5 dp short of the small one; filled, a 1.5 dp gap separates them.
- * This needs a cut-out (a clear blend), which a vector drawable cannot express, so the glyph is drawn here
- * from the four paths instead of shipping four drawables. [fill] crossfades outline to filled (the filled
- * one growing out from the centre) and [reply] scales the small bubble about its tail.
+ * The Chats glyph: a big speech bubble and a small reply bubble in front of it (design N2, 24 dp viewport). Outlined,
+ * the big bubble's line stops 1.5 dp short of the small one; filled, a 1.5 dp gap separates them. This needs a cut-out
+ * (a clear blend), which a vector drawable cannot express, so the glyph is drawn here from the four paths instead of
+ * shipping four drawables. [fill] crossfades outline to filled (the filled one growing out from the centre) and [reply]
+ * scales the small bubble about its tail.
  */
 @Composable
 private fun ChatsBubbles(fill: Float, reply: Float, tint: Color, modifier: Modifier = Modifier) {
@@ -264,8 +265,10 @@ private fun ChatsBubbles(fill: Float, reply: Float, tint: Color, modifier: Modif
 private const val ChatsViewport = 24f
 
 private object ChatsPaths {
-    val big: Path = PathParser().parsePathString("M9.5 2a7.5 7.5 0 1 1-4.6 13.4L2.5 17l.9-3.3A7.5 7.5 0 0 1 9.5 2Z").toPath()
-    val small: Path = PathParser().parsePathString("M17 11.7a4.8 4.8 0 1 0 3.1 8.5L22 21.5l-.8-2.7A4.8 4.8 0 0 0 17 11.7Z").toPath()
+    val big: Path =
+        PathParser().parsePathString("M9.5 2a7.5 7.5 0 1 1-4.6 13.4L2.5 17l.9-3.3A7.5 7.5 0 0 1 9.5 2Z").toPath()
+    val small: Path =
+        PathParser().parsePathString("M17 11.7a4.8 4.8 0 1 0 3.1 8.5L22 21.5l-.8-2.7A4.8 4.8 0 0 0 17 11.7Z").toPath()
 
     /** The small bubble's tail, the point it pops out of (0.88, 0.92 of the icon). */
     val smallPivot = androidx.compose.ui.geometry.Offset(0.88f * ChatsViewport, 0.92f * ChatsViewport)
@@ -282,7 +285,12 @@ private fun DrawScope.drawChats(filled: Boolean, reply: Float, tint: Color) {
     withTransform({ scale(reply, reply, pivot = ChatsPaths.smallPivot) }) {
         // Clear the small bubble's footprint plus a ring around it out of the big one, then draw the small one.
         drawPath(ChatsPaths.small, Color.Black, style = Fill, blendMode = BlendMode.Clear)
-        drawPath(ChatsPaths.small, Color.Black, style = if (filled) FilledGap else OutlineGap, blendMode = BlendMode.Clear)
+        drawPath(
+            ChatsPaths.small,
+            Color.Black,
+            style = if (filled) FilledGap else OutlineGap,
+            blendMode = BlendMode.Clear,
+        )
         drawPath(ChatsPaths.small, tint, style = if (filled) Fill else OutlineStroke)
     }
 }
@@ -299,12 +307,19 @@ private fun AnimatedTabIconPreview() {
                         listOf(false, true).forEach { selected ->
                             Row {
                                 TabIconMotion.entries.forEach { motion ->
-                                    val (outline, filled) = when (motion) {
-                                        TabIconMotion.Chats -> null to null
-                                        TabIconMotion.People -> painterResource(Res.drawable.ic_person) to painterResource(Res.drawable.ic_person_filled)
-                                        TabIconMotion.Outbox -> painterResource(Res.drawable.ic_outbox) to painterResource(Res.drawable.ic_outbox_filled)
-                                        TabIconMotion.Settings -> painterResource(Res.drawable.ic_settings) to painterResource(Res.drawable.ic_settings_filled)
-                                    }
+                                    val (outline, filled) =
+                                        when (motion) {
+                                            TabIconMotion.Chats -> null to null
+                                            TabIconMotion.People ->
+                                                painterResource(Res.drawable.ic_person) to
+                                                    painterResource(Res.drawable.ic_person_filled)
+                                            TabIconMotion.Outbox ->
+                                                painterResource(Res.drawable.ic_outbox) to
+                                                    painterResource(Res.drawable.ic_outbox_filled)
+                                            TabIconMotion.Settings ->
+                                                painterResource(Res.drawable.ic_settings) to
+                                                    painterResource(Res.drawable.ic_settings_filled)
+                                        }
                                     AnimatedTabIcon(
                                         motion = motion,
                                         outline = outline,

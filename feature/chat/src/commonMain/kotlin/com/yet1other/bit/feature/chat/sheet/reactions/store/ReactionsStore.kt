@@ -25,7 +25,9 @@ internal interface ReactionsStore : Store<Nothing, ReactionsStore.State, Nothing
 
     sealed interface Msg {
         data class MessageLoaded(val message: ChatMessage?) : Msg
+
         data class PeerLoaded(val code: String, val peer: Peer?) : Msg
+
         data class IdentityLoaded(val me: MyIdentity) : Msg
     }
 }

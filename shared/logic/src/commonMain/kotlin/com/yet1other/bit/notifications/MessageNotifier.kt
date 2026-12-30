@@ -8,6 +8,8 @@ import com.yet1other.bit.domain.group.GroupMembership
 import com.yet1other.bit.domain.group.GroupSummary
 import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.domain.wipe.WipeState
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.MainScope
@@ -23,14 +25,12 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
 
 /**
  * Notifies about new messages for as long as [this] graph lives (ADR-058): until the process ends, an emergency wipe
- * starts or [MessageActions.end]. Main thread, once per graph. [inFront]: is the app in front of the user, on any screen of it; it outlives the
- * graph, because a wipe on iOS makes a new one in the same process. [locked]: is the phone locked; false on iOS, where
- * the system hides the text itself.
+ * starts or [MessageActions.end]. Main thread, once per graph. [inFront]: is the app in front of the user, on any
+ * screen of it; it outlives the graph, because a wipe on iOS makes a new one in the same process. [locked]: is the
+ * phone locked; false on iOS, where the system hides the text itself.
  *
  * Returns what the platform calls for "Reply" and "Mark as read" of its notifications.
  */
@@ -40,20 +40,22 @@ fun AppGraph.notifyAboutMessages(
     locked: Flow<Boolean>,
     texts: NotificationTexts,
 ): MessageActions {
-    val notifier = MessageNotifier(
-        inputs = combine(
-            chatRepository.chats(),
-            notificationSettings.messages,
-            notificationSettings.textOnLockScreen,
-            inFront,
-            locked,
-            MessageNotifier::Inputs,
-        ),
-        wipe = wipeService.state,
-        presenter = presenter,
-        texts = texts,
-        scope = MainScope(),
-    )
+    val notifier =
+        MessageNotifier(
+            inputs =
+                combine(
+                    chatRepository.chats(),
+                    notificationSettings.messages,
+                    notificationSettings.textOnLockScreen,
+                    inFront,
+                    locked,
+                    MessageNotifier::Inputs,
+                ),
+            wipe = wipeService.state,
+            presenter = presenter,
+            texts = texts,
+            scope = MainScope(),
+        )
     notifier.start()
     return MessageActions(chatRepository, chatHistory, unsentTexts, wipeService.state, notifier, MainScope())
 }
@@ -83,9 +85,9 @@ fun Lifecycle.inFront(): StateFlow<Boolean> {
  * hidden message never reaches it.
  *
  * A chat gets one when its unread count rises while the app is not in front, and keeps it while it has unread messages
- * and is not muted. So old messages stay silent at launch, after unmuting and after switching Messages on, and what came
- * while the app was in front stays silent for good. One that is there already is redrawn silently when it no longer says
- * the truth, in front too, and one the user swiped away stays away.
+ * and is not muted. So old messages stay silent at launch, after unmuting and after switching Messages on, and what
+ * came while the app was in front stays silent for good. One that is there already is redrawn silently when it no
+ * longer says the truth, in front too, and one the user swiped away stays away.
  *
  * All calls on one thread. The decision and the drawing are one step without a suspension, right after the wipe is
  * looked at, so nothing appears once the erasing has started.
@@ -111,12 +113,15 @@ internal class MessageNotifier(
     /** What this process drew last, as it would be redrawn (no alert). */
     private val drawn = HashMap<ChatId, MessageNotification>()
 
-    /** The last reply of the chat was not sent; true: its text is in the composer. Until the chat is read or a reply goes. */
+    /**
+     * The last reply of the chat was not sent; true: its text is in the composer. Until the chat is read or a reply
+     * goes.
+     */
     private val notSent = HashMap<ChatId, Boolean>()
 
     /**
-     * Drawn once more even if nothing changed: an action waits for it (Android), or took the notification away (iOS). Completed when
-     * the system has it, or when there is nothing to draw.
+     * Drawn once more even if nothing changed: an action waits for it (Android), or took the notification away (iOS).
+     * Completed when the system has it, or when there is nothing to draw.
      */
     private val redraws = HashMap<ChatId, CompletableDeferred<Unit>>()
 
@@ -133,22 +138,25 @@ internal class MessageNotifier(
         }
         scope.launch {
             // The latest wins: when the app is opened while this reads the label, the message is not announced.
-            combine(inputs, looks) { now, _ -> now }.collectLatest { now ->
-                // Before anything suspends: the app may leave the front meanwhile, and these must not count as new then.
-                if (now.inFront) before = now.unread()
-                val words = Words(
-                    labels = texts.hidden(),
-                    actions = texts.actions(),
-                    media = now.mediaTexts(),
-                    invitations = now.invitationTexts(),
-                    notSent = texts.notSent(kept = false),
-                    notSentKept = texts.notSent(kept = true),
-                    textShows = presenter.showsText(),
-                )
-                presenter.prepare()
-                val shown = presenter.shown()
-                if (wipe.value.mayNotify()) update(now, words, shown)
-            }
+            combine(inputs, looks) { now, _ -> now }
+                .collectLatest { now ->
+                    // Before anything suspends: the app may leave the front meanwhile, and these must not count as new
+                    // then.
+                    if (now.inFront) before = now.unread()
+                    val words =
+                        Words(
+                            labels = texts.hidden(),
+                            actions = texts.actions(),
+                            media = now.mediaTexts(),
+                            invitations = now.invitationTexts(),
+                            notSent = texts.notSent(kept = false),
+                            notSentKept = texts.notSent(kept = true),
+                            textShows = presenter.showsText(),
+                        )
+                    presenter.prepare()
+                    val shown = presenter.shown()
+                    if (wipe.value.mayNotify()) update(now, words, shown)
+                }
         }
     }
 
@@ -191,11 +199,12 @@ internal class MessageNotifier(
     )
 
     /**
-     * The text of each chat whose newest message is not only its text: a voice note, a photo, a file, or content this build cannot
-     * open.
+     * The text of each chat whose newest message is not only its text: a voice note, a photo, a file, or content this
+     * build cannot open.
      */
     private suspend fun Inputs.mediaTexts(): Map<ChatId, String> =
-        chats.filter { it.unread > 0 }
+        chats
+            .filter { it.unread > 0 }
             .mapNotNull { chat ->
                 val last = chat.lastMessage ?: return@mapNotNull null
                 val voice = last.voice
@@ -211,9 +220,12 @@ internal class MessageNotifier(
             .toMap()
 
     /** Whoever made a group can call it by the name of a friend, so an open invitation says who asks. */
-    private suspend fun Inputs.invitationTexts(): Map<ChatId, String> = chats
-        .mapNotNull { chat -> chat.group?.takeIf { it.membership == GroupMembership.Invited }?.inviter?.let { chat.id to it.name } }
-        .associate { (chat, by) -> chat to texts.invitation(notificationName(by)) }
+    private suspend fun Inputs.invitationTexts(): Map<ChatId, String> =
+        chats
+            .mapNotNull { chat ->
+                chat.group?.takeIf { it.membership == GroupMembership.Invited }?.inviter?.let { chat.id to it.name }
+            }
+            .associate { (chat, by) -> chat to texts.invitation(notificationName(by)) }
 
     private fun update(now: Inputs, words: Words, shown: Set<ChatId>) {
         val previous = before
@@ -247,21 +259,32 @@ internal class MessageNotifier(
         // After your own answer the last message is yours, and what is still unread is not known here.
         val last = chat.lastMessage?.takeUnless { it.mine }
         val group = chat.group
-        val shown = if (group?.membership == GroupMembership.Invited) words.invitations[chat.id] else last?.let { words.media[chat.id] ?: it.text }
+        val shown =
+            if (group?.membership == GroupMembership.Invited) words.invitations[chat.id]
+            else last?.let { words.media[chat.id] ?: it.text }
         val text = shown?.takeIf { !locked || textOnLockScreen }
         return MessageNotification(
             chat = chat.id,
-            name = if (group == null) {
-                notificationName(chat.peer?.name ?: PeerName(nickname = null, code = chat.peerCode))
-            } else {
-                notificationName(group, last?.author?.name)
-            },
+            name =
+                if (group == null) {
+                    notificationName(chat.peer?.name ?: PeerName(nickname = null, code = chat.peerCode))
+                } else {
+                    notificationName(group, last?.author?.name)
+                },
             text = text,
             invitation = group?.membership == GroupMembership.Invited,
             labels = words.labels,
             textOnLockScreen = textOnLockScreen,
             // Nobody answers or confirms what they cannot see (ADR-058).
-            answers = last?.takeIf { text != null && words.textShows && !it.needsUpdate && (group == null || group.membership == GroupMembership.Member) }?.key,
+            answers =
+                last
+                    ?.takeIf {
+                        text != null &&
+                            words.textShows &&
+                            !it.needsUpdate &&
+                            (group == null || group.membership == GroupMembership.Member)
+                    }
+                    ?.key,
             actions = words.actions,
             notSent = notSent[chat.id]?.let { kept -> if (kept) words.notSentKept else words.notSent },
             unread = chat.unread,
@@ -271,23 +294,32 @@ internal class MessageNotifier(
     }
 
     /** [WipeState.Done] too: right after a wipe on iOS a new graph starts before the state goes back to Idle. */
-    private fun WipeState.mayNotify() = when (this) {
-        WipeState.Idle, is WipeState.Holding, is WipeState.CountingDown, WipeState.Done -> true
-        is WipeState.Erasing, is WipeState.Failed -> false
-    }
+    private fun WipeState.mayNotify() =
+        when (this) {
+            WipeState.Idle,
+            is WipeState.Holding,
+            is WipeState.CountingDown,
+            WipeState.Done -> true
+            is WipeState.Erasing,
+            is WipeState.Failed -> false
+        }
 
     private companion object {
-        /** An action waits no longer for its redraw: the system wants its answer (Android 8 s in all, iOS its background time). */
+        /**
+         * An action waits no longer for its redraw: the system wants its answer (Android 8 s in all, iOS its background
+         * time).
+         */
         val REDRAW_LIMIT = 3.seconds
     }
 }
 
 /**
- * "Alex #3F2A", and "3F2A" without a nickname, as in the chat list. The system takes one string, so the code cannot be an
- * element of its own (ADR-055 §2). The nickname is isolated instead (FSI, PDI): one that runs right to left does not move
- * the code. It cannot close the isolation itself, a [PeerName] has no direction controls.
+ * "Alex #3F2A", and "3F2A" without a nickname, as in the chat list. The system takes one string, so the code cannot be
+ * an element of its own (ADR-055 §2). The nickname is isolated instead (FSI, PDI): one that runs right to left does not
+ * move the code. It cannot close the isolation itself, a [PeerName] has no direction controls.
  */
-private fun notificationName(name: PeerName): String = name.nickname?.let { "\u2068$it\u2069 #${name.code}" } ?: name.code
+private fun notificationName(name: PeerName): String =
+    name.nickname?.let { "\u2068$it\u2069 #${name.code}" } ?: name.code
 
 /** "Sam · Camp B", each isolated for the same reason; the group alone without an [author]. */
 private fun notificationName(group: GroupSummary, author: PeerName?): String {
@@ -295,7 +327,9 @@ private fun notificationName(group: GroupSummary, author: PeerName?): String {
     return if (author == null) name else "\u2068${author.nickname ?: author.code}\u2069 · $name"
 }
 
-/** "0:12": a voice note's length as the chat list shows it, whole seconds rounded up so a short note never reads 0:00. */
+/**
+ * "0:12": a voice note's length as the chat list shows it, whole seconds rounded up so a short note never reads 0:00.
+ */
 internal fun voiceLength(length: Duration): String {
     val seconds = (length.inWholeMilliseconds + 999) / 1000
     return "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}"

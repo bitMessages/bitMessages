@@ -76,10 +76,9 @@ private val CropAreaHeight = 300.dp
 private const val OutsideScrimAlpha = 0.55f
 
 /**
- * The crop page after a photo is picked (Avatar.dc.html): Close and "Move and zoom", the crop area (drag moves,
- * pinch zooms), the zoom slider, "Saved as 128 × 128 px, 8 KB at most.", Cancel and Use photo. The picked image
- * itself is not in the Model, so the area shows the circle over an empty frame. Drags are reported in fractions of
- * the crop area.
+ * The crop page after a photo is picked (Avatar.dc.html): Close and "Move and zoom", the crop area (drag moves, pinch
+ * zooms), the zoom slider, "Saved as 128 × 128 px, 8 KB at most.", Cancel and Use photo. The picked image itself is not
+ * in the Model, so the area shows the circle over an empty frame. Drags are reported in fractions of the crop area.
  */
 @Composable
 internal fun AvatarCropContent(component: AvatarCropComponent, modifier: Modifier = Modifier) {
@@ -97,7 +96,10 @@ internal fun AvatarCropContent(component: AvatarCropComponent, modifier: Modifie
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 IconButton(onClick = component::onCancelClicked, enabled = !model.saving) {
-                    Icon(painterResource(Res.drawable.ic_close), contentDescription = stringResource(Res.string.common_close))
+                    Icon(
+                        painterResource(Res.drawable.ic_close),
+                        contentDescription = stringResource(Res.string.common_close),
+                    )
                 }
                 Text(
                     text = stringResource(Res.string.settings_crop_title),
@@ -108,32 +110,34 @@ internal fun AvatarCropContent(component: AvatarCropComponent, modifier: Modifie
 
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                 Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(CropAreaHeight)
-                        .background(colors.surfaceContainerHighest)
-                        .pointerInput(component) {
-                            detectTransformGestures { _, pan, zoom, _ ->
-                                val m = current
-                                if (m.saving) return@detectTransformGestures
-                                if (zoom != 1f) component.onZoomChanged((m.zoom * zoom).coerceIn(m.minZoom, m.maxZoom))
-                                if (pan != Offset.Zero && size.width > 0 && size.height > 0) {
-                                    component.onMoved(pan.x / size.width, pan.y / size.height)
+                    modifier =
+                        Modifier.fillMaxWidth()
+                            .height(CropAreaHeight)
+                            .background(colors.surfaceContainerHighest)
+                            .pointerInput(component) {
+                                detectTransformGestures { _, pan, zoom, _ ->
+                                    val m = current
+                                    if (m.saving) return@detectTransformGestures
+                                    if (zoom != 1f)
+                                        component.onZoomChanged((m.zoom * zoom).coerceIn(m.minZoom, m.maxZoom))
+                                    if (pan != Offset.Zero && size.width > 0 && size.height > 0) {
+                                        component.onMoved(pan.x / size.width, pan.y / size.height)
+                                    }
                                 }
                             }
-                        }
-                        .semantics { contentDescription = areaLabel },
+                            .semantics { contentDescription = areaLabel },
                 ) {
                     val scrim = colors.scrim.copy(alpha = OutsideScrimAlpha)
                     val outline = colors.inverseOnSurface
                     Canvas(Modifier.matchParentSize()) {
                         val radius = CropDiameter.toPx() / 2
                         val circle = Rect(center, radius)
-                        val outside = Path().apply {
-                            addRect(Rect(Offset.Zero, size))
-                            addOval(circle)
-                            fillType = PathFillType.EvenOdd
-                        }
+                        val outside =
+                            Path().apply {
+                                addRect(Rect(Offset.Zero, size))
+                                addOval(circle)
+                                fillType = PathFillType.EvenOdd
+                            }
                         drawPath(outside, scrim)
                         drawCircle(outline, radius, center, style = Stroke(width = 2.dp.toPx()))
                     }
@@ -170,14 +174,20 @@ internal fun AvatarCropContent(component: AvatarCropComponent, modifier: Modifie
             ) {
                 if (model.saving) AppLoadingIndicator(Modifier.size(AppTokens.Size.touchTarget))
                 Spacer(Modifier.weight(1f))
-                TextButton(onClick = component::onCancelClicked, shapes = settingsButtonShapes(), enabled = !model.saving) {
+                TextButton(
+                    onClick = component::onCancelClicked,
+                    shapes = settingsButtonShapes(),
+                    enabled = !model.saving,
+                ) {
                     Text(stringResource(Res.string.common_cancel))
                 }
                 Button(
                     onClick = component::onUsePhotoClicked,
                     shapes = settingsButtonShapes(ButtonDefaults.MinHeight),
                     enabled = !model.saving,
-                ) { Text(stringResource(Res.string.settings_crop_use)) }
+                ) {
+                    Text(stringResource(Res.string.settings_crop_use))
+                }
             }
         }
     }

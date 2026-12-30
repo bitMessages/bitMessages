@@ -10,8 +10,11 @@ internal interface OnboardingStore : Store<OnboardingStore.Intent, OnboardingSto
 
     sealed interface Intent {
         data object Primary : Intent
+
         data object Secondary : Intent
+
         data object Back : Intent
+
         data class ChangeNickname(val text: String) : Intent
 
         /** Chosen in the picker. */
@@ -39,10 +42,15 @@ internal interface OnboardingStore : Store<OnboardingStore.Intent, OnboardingSto
 
     sealed interface Msg {
         data class StepChanged(val step: Step) : Msg
+
         data class NicknameChanged(val text: String) : Msg
+
         data class NicknameError(val reason: NicknameCheck?) : Msg
+
         data class KeysReady(val keys: IdentityKeysView) : Msg
+
         data class AvatarChosen(val avatar: Avatar?) : Msg
+
         data class Busy(val on: Boolean) : Msg
     }
 }

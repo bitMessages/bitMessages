@@ -70,7 +70,10 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
-/** The first step of the sheet (NewChat7 board): New group, Scan QR code, "Verified" and "In this area now". It fills its sheet. */
+/**
+ * The first step of the sheet (NewChat7 board): New group, Scan QR code, "Verified" and "In this area now". It fills
+ * its sheet.
+ */
 @Composable
 internal fun NewMessageContent(component: NewMessageComponent, modifier: Modifier = Modifier) {
     val model by component.model.subscribeAsState()
@@ -99,7 +102,9 @@ internal fun NewMessageContent(component: NewMessageComponent, modifier: Modifie
             }
             people(Res.string.groups_section_verified, model.verified, component::onPersonClicked)
             people(Res.string.groups_section_area, model.inArea, component::onPersonClicked)
-            model.bluetooth?.let { item(key = "bluetooth", contentType = "note") { BluetoothNote(it, component::onBluetoothClicked) } }
+            model.bluetooth?.let {
+                item(key = "bluetooth", contentType = "note") { BluetoothNote(it, component::onBluetoothClicked) }
+            }
             model.empty?.let { item(key = "empty", contentType = "empty") { PeopleEmpty(found = it == Empty.NoOne) } }
         }
     }
@@ -109,11 +114,18 @@ internal fun NewMessageContent(component: NewMessageComponent, modifier: Modifie
 private fun ActionRow(icon: DrawableResource, title: String, line: String, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Row(
-        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+        modifier =
+            Modifier.fillMaxWidth()
+                .clickable(role = Role.Button, onClick = onClick)
+                .heightIn(min = 64.dp)
+                .padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(40.dp).background(colors.secondaryContainer, CircleShape), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier.size(40.dp).background(colors.secondaryContainer, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
             Icon(painterResource(icon), contentDescription = null, tint = colors.onSecondaryContainer)
         }
         Column(Modifier.weight(1f)) {
@@ -127,7 +139,11 @@ private fun ActionRow(icon: DrawableResource, title: String, line: String, onCli
     }
 }
 
-private fun LazyListScope.people(title: StringResource, people: List<NewMessageComponent.Person>, onClick: (ChatId) -> Unit) {
+private fun LazyListScope.people(
+    title: StringResource,
+    people: List<NewMessageComponent.Person>,
+    onClick: (ChatId) -> Unit,
+) {
     if (people.isEmpty()) return
     item(key = title.key, contentType = "section") { PeopleSection(stringResource(title)) }
     items(people, key = { it.chat.value }, contentType = { "person" }) { person ->
@@ -136,34 +152,49 @@ private fun LazyListScope.people(title: StringResource, people: List<NewMessageC
             avatar = person.avatar,
             verified = person.verified,
             line = person.reach.text(),
-            modifier = Modifier
-                .animateItem()
-                .fillMaxWidth()
-                .clickable(role = Role.Button, onClick = { onClick(person.chat) })
-                .heightIn(min = 64.dp)
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+            modifier =
+                Modifier.animateItem()
+                    .fillMaxWidth()
+                    .clickable(role = Role.Button, onClick = { onClick(person.chat) })
+                    .heightIn(min = 64.dp)
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
             reach = person.reach == PersonReach.Nearby,
         )
     }
 }
 
-/** Why nobody nearby is here. The button does what the one on the Bluetooth card of the list does; Bluetooth off has none in both. */
+/**
+ * Why nobody nearby is here. The button does what the one on the Bluetooth card of the list does; Bluetooth off has
+ * none in both.
+ */
 @Composable
 private fun BluetoothNote(bluetooth: Bluetooth, onClick: () -> Unit) {
-    val (text, action) = when (bluetooth) {
-        Bluetooth.NotAllowed -> Res.string.home_new_bt_denied to Res.string.home_bt_denied_action
-        Bluetooth.LocationOff -> Res.string.home_new_location_off to Res.string.action_open_location
-        Bluetooth.On, Bluetooth.Off -> Res.string.home_new_bt_off to null // The app cannot turn it on.
-    }
+    val (text, action) =
+        when (bluetooth) {
+            Bluetooth.NotAllowed -> Res.string.home_new_bt_denied to Res.string.home_bt_denied_action
+            Bluetooth.LocationOff -> Res.string.home_new_location_off to Res.string.action_open_location
+            Bluetooth.On,
+            Bluetooth.Off -> Res.string.home_new_bt_off to null // The app cannot turn it on.
+        }
     Column {
         PeopleSection(stringResource(Res.string.groups_section_area))
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(stringResource(text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (action != null) FilledTonalButton(onClick, ButtonDefaults.shapes()) {
-                val icon = if (bluetooth == Bluetooth.LocationOff) Res.drawable.ic_location_off else Res.drawable.ic_bluetooth
-                Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(20.dp))
-                Text(stringResource(action), Modifier.padding(start = 8.dp))
-            }
+        Column(
+            Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                stringResource(text),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (action != null)
+                FilledTonalButton(onClick, ButtonDefaults.shapes()) {
+                    val icon =
+                        if (bluetooth == Bluetooth.LocationOff) Res.drawable.ic_location_off
+                        else Res.drawable.ic_bluetooth
+                    Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(20.dp))
+                    Text(stringResource(action), Modifier.padding(start = 8.dp))
+                }
         }
     }
 }
@@ -182,15 +213,21 @@ private fun NewMessageSearchPreview() = GroupSheetPreview { NewMessageContent(Pr
 
 @Preview
 @Composable
-private fun NewMessageNothingFoundPreview() = GroupSheetPreview { NewMessageContent(PreviewNewMessageComponent(query = "Zaza", empty = Empty.NoResults)) }
+private fun NewMessageNothingFoundPreview() = GroupSheetPreview {
+    NewMessageContent(PreviewNewMessageComponent(query = "Zaza", empty = Empty.NoResults))
+}
 
 @Preview
 @Composable
-private fun NewMessageNobodyPreview() = GroupSheetPreview { NewMessageContent(PreviewNewMessageComponent(empty = Empty.NoOne)) }
+private fun NewMessageNobodyPreview() = GroupSheetPreview {
+    NewMessageContent(PreviewNewMessageComponent(empty = Empty.NoOne))
+}
 
 @Preview
 @Composable
-private fun NewMessageBluetoothOffPreview() = GroupSheetPreview { NewMessageContent(PreviewNewMessageComponent(bluetooth = Bluetooth.Off)) }
+private fun NewMessageBluetoothOffPreview() = GroupSheetPreview {
+    NewMessageContent(PreviewNewMessageComponent(bluetooth = Bluetooth.Off))
+}
 
 @Preview(fontScale = 2f)
 @Composable

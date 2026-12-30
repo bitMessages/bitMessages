@@ -13,7 +13,9 @@ internal interface EditProfileStore : Store<EditProfileStore.Intent, EditProfile
     sealed interface Intent {
         /** Cut at the byte limit, at the last whole character. */
         data class ChangeName(val text: String) : Intent
+
         data class ChangeAvatar(val avatar: Avatar) : Intent
+
         data object Save : Intent
     }
 
@@ -31,20 +33,32 @@ internal interface EditProfileStore : Store<EditProfileStore.Intent, EditProfile
         val saving: Boolean = false,
         val notSaved: NotSaved? = null,
     ) {
-        val shownName: String get() = name ?: identity?.nickname.orEmpty()
-        val shownAvatar: Avatar? get() = avatar ?: identity?.avatar
+        val shownName: String
+            get() = name ?: identity?.nickname.orEmpty()
+
+        val shownAvatar: Avatar?
+            get() = avatar ?: identity?.avatar
 
         /** A space at an end is no change: it is not stored. */
-        val nameChanged: Boolean get() = identity != null && (Nickname.normalize(shownName) ?: shownName) != identity.nickname
-        val avatarChanged: Boolean get() = identity != null && shownAvatar != identity.avatar
-        val changed: Boolean get() = nameChanged || avatarChanged
+        val nameChanged: Boolean
+            get() = identity != null && (Nickname.normalize(shownName) ?: shownName) != identity.nickname
+
+        val avatarChanged: Boolean
+            get() = identity != null && shownAvatar != identity.avatar
+
+        val changed: Boolean
+            get() = nameChanged || avatarChanged
     }
 
     sealed interface Msg {
         data class IdentityLoaded(val identity: MyIdentity?) : Msg
+
         data class NameChanged(val name: String) : Msg
+
         data class AvatarChanged(val avatar: Avatar) : Msg
+
         data object Saving : Msg
+
         data class NotStored(val what: NotSaved) : Msg
     }
 
@@ -54,6 +68,5 @@ internal interface EditProfileStore : Store<EditProfileStore.Intent, EditProfile
     }
 
     /** The changes, for a process that dies meanwhile. */
-    @Serializable
-    data class Draft(val name: String?, @Serializable(with = AvatarSerializer::class) val avatar: Avatar?)
+    @Serializable data class Draft(val name: String?, @Serializable(with = AvatarSerializer::class) val avatar: Avatar?)
 }

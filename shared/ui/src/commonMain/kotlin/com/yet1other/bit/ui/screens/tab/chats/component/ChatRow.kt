@@ -130,14 +130,14 @@ internal class SwipeAction(
 /**
  * A chat row of Home and of the Archived page (design C2): the 40 dp avatar with the radar badge while the chat is
  * reachable, the name with the group and muted icons, the pin of a pinned chat before the time, then the own message
- * status, the preview and the unread badge; of a blocked peer "Blocked" in place of the preview. 72 dp min; at large text sizes the time wraps under a long name and the
- * preview takes two lines.
+ * status, the preview and the unread badge; of a blocked peer "Blocked" in place of the preview. 72 dp min; at large
+ * text sizes the time wraps under a long name and the preview takes two lines.
  *
- * The row is one stop for screen readers: its label is the whole row ("Sam K., muted. Nearby. You: text,
- * delivered. 14:20. 2 unread"); [customActions] carry Pin, Archive, Mute, Delete and Leave. [swipeRight] and [swipeLeft]
- * are the swipes the Model allows; the row follows the finger, runs the action past the threshold and springs back
- * (jumps back with reduce motion). [checked] is the selection-mode check; [highlighted] marks the chat open in the
- * other pane, and its row shows the last message, not the draft.
+ * The row is one stop for screen readers: its label is the whole row ("Sam K., muted. Nearby. You: text, delivered.
+ * 14:20. 2 unread"); [customActions] carry Pin, Archive, Mute, Delete and Leave. [swipeRight] and [swipeLeft] are the
+ * swipes the Model allows; the row follows the finger, runs the action past the threshold and springs back (jumps back
+ * with reduce motion). [checked] is the selection-mode check; [highlighted] marks the chat open in the other pane, and
+ * its row shows the last message, not the draft.
  */
 @Composable
 internal fun ChatRow(
@@ -185,25 +185,27 @@ internal fun ChatRow(
     val right by rememberUpdatedState(swipeRight)
     val left by rememberUpdatedState(swipeLeft)
     LaunchedEffect(state) {
-        snapshotFlow { state.settledValue }.collect { value ->
-            when (value) {
-                SwipeToDismissBoxValue.StartToEnd -> right?.onSwipe?.invoke()
-                SwipeToDismissBoxValue.EndToStart -> left?.onSwipe?.invoke()
-                SwipeToDismissBoxValue.Settled -> return@collect
+        snapshotFlow { state.settledValue }
+            .collect { value ->
+                when (value) {
+                    SwipeToDismissBoxValue.StartToEnd -> right?.onSwipe?.invoke()
+                    SwipeToDismissBoxValue.EndToStart -> left?.onSwipe?.invoke()
+                    SwipeToDismissBoxValue.Settled -> return@collect
+                }
+                if (reduceMotion) state.snapTo(SwipeToDismissBoxValue.Settled) else state.reset()
             }
-            if (reduceMotion) state.snapTo(SwipeToDismissBoxValue.Settled) else state.reset()
-        }
     }
     val direction by remember(state) { derivedStateOf { state.dismissDirection } }
 
     SwipeToDismissBox(
         state = state,
         backgroundContent = {
-            val action = when (direction) {
-                SwipeToDismissBoxValue.StartToEnd -> right
-                SwipeToDismissBoxValue.EndToStart -> left
-                SwipeToDismissBoxValue.Settled -> null
-            }
+            val action =
+                when (direction) {
+                    SwipeToDismissBoxValue.StartToEnd -> right
+                    SwipeToDismissBoxValue.EndToStart -> left
+                    SwipeToDismissBoxValue.Settled -> null
+                }
             if (action != null) {
                 SwipeBackground(action, alignEnd = direction == SwipeToDismissBoxValue.EndToStart)
             }
@@ -221,15 +223,16 @@ internal fun ChatRow(
 private fun SwipeBackground(action: SwipeAction, alignEnd: Boolean) {
     val colors = MaterialTheme.colorScheme
     Row(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(colors.secondaryContainer)
-            .padding(horizontal = AppTokens.Spacing.space300)
-            .clearAndSetSemantics { },
-        horizontalArrangement = Arrangement.spacedBy(
-            AppTokens.Spacing.space100,
-            if (alignEnd) Alignment.End else Alignment.Start,
-        ),
+        modifier =
+            Modifier.fillMaxSize()
+                .background(colors.secondaryContainer)
+                .padding(horizontal = AppTokens.Spacing.space300)
+                .clearAndSetSemantics {},
+        horizontalArrangement =
+            Arrangement.spacedBy(
+                AppTokens.Spacing.space100,
+                if (alignEnd) Alignment.End else Alignment.Start,
+            ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
@@ -259,23 +262,23 @@ private fun ChatRowBody(
     val colors = MaterialTheme.colorScheme
     val label = chatRowLabel(row, showUnread)
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(background)
-            .combinedClickable(
-                onClickLabel = onClickLabel,
-                role = Role.Button,
-                onLongClickLabel = onLongClickLabel,
-                onLongClick = onLongClick,
-                onClick = onClick,
-            )
-            .semantics {
-                contentDescription = label
-                if (customActions.isNotEmpty()) this.customActions = customActions
-                if (selectionMode) selected = checked
-            }
-            .heightIn(min = AppTokens.Spacing.space900)
-            .padding(horizontal = AppTokens.Spacing.space200, vertical = AppTokens.Spacing.space100),
+        modifier =
+            Modifier.fillMaxWidth()
+                .background(background)
+                .combinedClickable(
+                    onClickLabel = onClickLabel,
+                    role = Role.Button,
+                    onLongClickLabel = onLongClickLabel,
+                    onLongClick = onLongClick,
+                    onClick = onClick,
+                )
+                .semantics {
+                    contentDescription = label
+                    if (customActions.isNotEmpty()) this.customActions = customActions
+                    if (selectionMode) selected = checked
+                }
+                .heightIn(min = AppTokens.Spacing.space900)
+                .padding(horizontal = AppTokens.Spacing.space200, vertical = AppTokens.Spacing.space100),
         horizontalArrangement = Arrangement.spacedBy(AppTokens.Spacing.space200),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -283,11 +286,12 @@ private fun ChatRowBody(
             SavedAvatar(size = AvatarSize.Medium)
         } else {
             val radar = painterResource(Res.drawable.ic_radar)
-            val badge: (@Composable BoxScope.() -> Unit)? = if (row.reach.isOnMesh() && !checked) {
-                { AvatarBadge(icon = radar, ringColor = background) }
-            } else {
-                null
-            }
+            val badge: (@Composable BoxScope.() -> Unit)? =
+                if (row.reach.isOnMesh() && !checked) {
+                    { AvatarBadge(icon = radar, ringColor = background) }
+                } else {
+                    null
+                }
             PeerAvatar(
                 avatar = row.avatar,
                 initial = row.initials,
@@ -299,7 +303,7 @@ private fun ChatRowBody(
             )
         }
         Column(
-            modifier = Modifier.weight(1f).clearAndSetSemantics { },
+            modifier = Modifier.weight(1f).clearAndSetSemantics {},
             verticalArrangement = Arrangement.spacedBy(AppTokens.Spacing.space25),
         ) {
             NameLine(row)
@@ -365,7 +369,9 @@ internal fun NameLine(row: ChatsComponent.Row) {
                 modifier = Modifier.padding(start = AppTokens.Spacing.space100),
                 horizontalArrangement = Arrangement.spacedBy(AppTokens.Spacing.space50),
                 verticalAlignment = Alignment.CenterVertically,
-            ) { time() }
+            ) {
+                time()
+            }
         }
     }
 }
@@ -381,31 +387,37 @@ internal fun PreviewLine(row: ChatsComponent.Row, showUnread: Boolean) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val preview = row.preview
-        val status = (preview as? ChatsComponent.Preview.Message)?.takeIf { it.mine && !row.typing && row.draft == null && !row.blocked }?.status
+        val status =
+            (preview as? ChatsComponent.Preview.Message)
+                ?.takeIf { it.mine && !row.typing && row.draft == null && !row.blocked }
+                ?.status
         if (row.blocked) RowIcon(Res.drawable.ic_block)
         if (status != null) {
             val failed = status == ChatsComponent.Status.Failed
             RowIcon(status.icon, tint = if (failed) colors.error else colors.onSurfaceVariant)
         }
         Text(
-            text = when {
-                row.blocked -> AnnotatedString(stringResource(Res.string.profile_trust_blocked))
-                row.typing -> AnnotatedString(stringResource(Res.string.chat_typing))
-                row.draft != null -> draftText(row.draft.orEmpty(), colors.error)
-                else -> AnnotatedString(previewText(preview))
-            },
+            text =
+                when {
+                    row.blocked -> AnnotatedString(stringResource(Res.string.profile_trust_blocked))
+                    row.typing -> AnnotatedString(stringResource(Res.string.chat_typing))
+                    row.draft != null -> draftText(row.draft.orEmpty(), colors.error)
+                    else -> AnnotatedString(previewText(preview))
+                },
             style = if (unread) type.bodyMediumEmphasized else type.bodyMedium,
-            color = when {
-                row.typing || preview is ChatsComponent.Preview.Invitation -> colors.primary
-                unread -> colors.onSurface
-                else -> colors.onSurfaceVariant
-            },
+            color =
+                when {
+                    row.typing || preview is ChatsComponent.Preview.Invitation -> colors.primary
+                    unread -> colors.onSurface
+                    else -> colors.onSurfaceVariant
+                },
             maxLines = if (isLargeText) 2 else 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
         // Until it is answered, read or not.
-        if (preview is ChatsComponent.Preview.Invitation) NewTag() else if (showUnread && unread) UnreadBadge(row.unread, row.muted)
+        if (preview is ChatsComponent.Preview.Invitation) NewTag()
+        else if (showUnread && unread) UnreadBadge(row.unread, row.muted)
     }
 }
 
@@ -418,7 +430,9 @@ internal fun NewTag() {
         style = MaterialTheme.typography.labelSmallEmphasized,
         color = colors.onTertiary,
         maxLines = 1,
-        modifier = Modifier.background(colors.tertiary, RoundedCornerShape(6.dp)).padding(horizontal = AppTokens.Spacing.space75, vertical = 2.dp),
+        modifier =
+            Modifier.background(colors.tertiary, RoundedCornerShape(6.dp))
+                .padding(horizontal = AppTokens.Spacing.space75, vertical = 2.dp),
     )
 }
 
@@ -427,12 +441,12 @@ internal fun NewTag() {
 internal fun UnreadBadge(count: Int, muted: Boolean) {
     val colors = MaterialTheme.colorScheme
     Box(
-        modifier = Modifier
-            .heightIn(min = 20.dp)
-            .widthIn(min = 20.dp)
-            .clip(CircleShape)
-            .background(if (muted) colors.surfaceContainerHighest else colors.tertiary)
-            .padding(horizontal = AppTokens.Spacing.space75),
+        modifier =
+            Modifier.heightIn(min = 20.dp)
+                .widthIn(min = 20.dp)
+                .clip(CircleShape)
+                .background(if (muted) colors.surfaceContainerHighest else colors.tertiary)
+                .padding(horizontal = AppTokens.Spacing.space75),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -460,46 +474,55 @@ private fun RowIcon(
 
 /** The own message status. Read and Delivered share done_all; Queued is the outbox icon (design). */
 private val ChatsComponent.Status.icon: DrawableResource
-    get() = when (this) {
-        ChatsComponent.Status.Queued -> Res.drawable.ic_outbox
-        ChatsComponent.Status.Sending -> Res.drawable.ic_status_sending
-        ChatsComponent.Status.Sent -> Res.drawable.ic_check
-        ChatsComponent.Status.Delivered, ChatsComponent.Status.Read -> Res.drawable.ic_done_all
-        ChatsComponent.Status.Failed -> Res.drawable.ic_error
-    }
+    get() =
+        when (this) {
+            ChatsComponent.Status.Queued -> Res.drawable.ic_outbox
+            ChatsComponent.Status.Sending -> Res.drawable.ic_status_sending
+            ChatsComponent.Status.Sent -> Res.drawable.ic_check
+            ChatsComponent.Status.Delivered,
+            ChatsComponent.Status.Read -> Res.drawable.ic_done_all
+            ChatsComponent.Status.Failed -> Res.drawable.ic_error
+        }
 
 /** Rows do not announce Read: it reads as delivered (A11y-labels). */
 @Composable
-private fun ChatsComponent.Status.label(): String = stringResource(
-    when (this) {
-        ChatsComponent.Status.Queued -> Res.string.status_queued
-        ChatsComponent.Status.Sending -> Res.string.status_sending
-        ChatsComponent.Status.Sent -> Res.string.status_sent
-        ChatsComponent.Status.Delivered, ChatsComponent.Status.Read -> Res.string.status_delivered
-        ChatsComponent.Status.Failed -> Res.string.home_status_failed
-    },
-)
+private fun ChatsComponent.Status.label(): String =
+    stringResource(
+        when (this) {
+            ChatsComponent.Status.Queued -> Res.string.status_queued
+            ChatsComponent.Status.Sending -> Res.string.status_sending
+            ChatsComponent.Status.Sent -> Res.string.status_sent
+            ChatsComponent.Status.Delivered,
+            ChatsComponent.Status.Read -> Res.string.status_delivered
+            ChatsComponent.Status.Failed -> Res.string.home_status_failed
+        },
+    )
 
 /** The preview line as drawn: "Ana: text" in groups, the reaction line, or "No messages yet". */
 @Composable
-private fun previewText(preview: ChatsComponent.Preview?): String = when (preview) {
-    null -> stringResource(Res.string.chat_empty)
-    is ChatsComponent.Preview.Message -> {
-        val sender = preview.sender
-        val text = when {
-            preview.needsUpdate -> stringResource(Res.string.chat_body_needs_update)
-            preview.photo -> photoText(preview.text)
-            preview.file != null -> fileText(preview.file!!, preview.text)
-            else -> preview.voice?.let { stringResource(Res.string.home_preview_voice, it) } ?: preview.text
+private fun previewText(preview: ChatsComponent.Preview?): String =
+    when (preview) {
+        null -> stringResource(Res.string.chat_empty)
+        is ChatsComponent.Preview.Message -> {
+            val sender = preview.sender
+            val text =
+                when {
+                    preview.needsUpdate -> stringResource(Res.string.chat_body_needs_update)
+                    preview.photo -> photoText(preview.text)
+                    preview.file != null -> fileText(preview.file!!, preview.text)
+                    else -> preview.voice?.let { stringResource(Res.string.home_preview_voice, it) } ?: preview.text
+                }
+            if (sender != null) stringResource(Res.string.home_preview_sender, sender, text) else text
         }
-        if (sender != null) stringResource(Res.string.home_preview_sender, sender, text) else text
+        is ChatsComponent.Preview.Invitation ->
+            stringResource(Res.string.groups_row_invitation, peerNameWithCode(preview.by))
+        is ChatsComponent.Preview.Reaction ->
+            stringResource(Res.string.home_preview_reaction, preview.reactor, preview.emoji, preview.quote)
     }
-    is ChatsComponent.Preview.Invitation -> stringResource(Res.string.groups_row_invitation, peerNameWithCode(preview.by))
-    is ChatsComponent.Preview.Reaction ->
-        stringResource(Res.string.home_preview_reaction, preview.reactor, preview.emoji, preview.quote)
-}
 
-/** "Draft: text", the word in [wordColor]. The text is isolated, so one in the other direction does not move the word. */
+/**
+ * "Draft: text", the word in [wordColor]. The text is isolated, so one in the other direction does not move the word.
+ */
 @Composable
 private fun draftText(draft: String, wordColor: Color): AnnotatedString {
     val word = stringResource(Res.string.home_preview_draft)
@@ -511,19 +534,21 @@ private fun draftText(draft: String, wordColor: Color): AnnotatedString {
 
 /** "14:32", "Mon" or "Mar 3". */
 @Composable
-internal fun ChatsComponent.Time.text(): String = when (this) {
-    is ChatsComponent.Time.Today -> clock
-    is ChatsComponent.Time.ThisWeek -> weekdayText(day)
-    is ChatsComponent.Time.Earlier -> dateText(date)
-}
+internal fun ChatsComponent.Time.text(): String =
+    when (this) {
+        is ChatsComponent.Time.Today -> clock
+        is ChatsComponent.Time.ThisWeek -> weekdayText(day)
+        is ChatsComponent.Time.Earlier -> dateText(date)
+    }
 
 @Composable
-internal fun ChatsComponent.Reach.text(): String = when (this) {
-    ChatsComponent.Reach.Nearby -> stringResource(Res.string.reach_nearby)
-    is ChatsComponent.Reach.ViaHops -> pluralStringResource(Res.plurals.home_row_hops, hops, hops)
-    ChatsComponent.Reach.OutOfRange -> stringResource(Res.string.reach_not_nearby)
-    ChatsComponent.Reach.OnThisPhone -> stringResource(Res.string.saved_only_here)
-}
+internal fun ChatsComponent.Reach.text(): String =
+    when (this) {
+        ChatsComponent.Reach.Nearby -> stringResource(Res.string.reach_nearby)
+        is ChatsComponent.Reach.ViaHops -> pluralStringResource(Res.plurals.home_row_hops, hops, hops)
+        ChatsComponent.Reach.OutOfRange -> stringResource(Res.string.reach_not_nearby)
+        ChatsComponent.Reach.OnThisPhone -> stringResource(Res.string.saved_only_here)
+    }
 
 /** The radar badge: the peer is reachable over the mesh. Saved messages never is. */
 private fun ChatsComponent.Reach.isOnMesh(): Boolean =
@@ -542,25 +567,28 @@ private fun chatRowLabel(row: ChatsComponent.Row, showUnread: Boolean): String {
         if (row.kind == ChatKind.Group) add(stringResource(Res.string.home_row_group))
         if (row.pinned) add(stringResource(Res.string.home_row_pinned))
         if (row.muted) add(stringResource(Res.string.home_row_muted))
-    }.joinToString(", ")
-    val preview = row.preview
-    val message = when {
-        row.blocked -> stringResource(Res.string.profile_trust_blocked)
-        row.typing -> stringResource(Res.string.chat_typing)
-        row.draft != null -> draftText(row.draft.orEmpty(), Color.Unspecified).text
-        preview is ChatsComponent.Preview.Message && preview.mine -> {
-            val text = stringResource(Res.string.you_prefix, previewText(preview))
-            val status = preview.status?.label()
-            if (status != null) "$text, $status" else text
-        }
-        else -> previewText(preview)
     }
+        .joinToString(", ")
+    val preview = row.preview
+    val message =
+        when {
+            row.blocked -> stringResource(Res.string.profile_trust_blocked)
+            row.typing -> stringResource(Res.string.chat_typing)
+            row.draft != null -> draftText(row.draft.orEmpty(), Color.Unspecified).text
+            preview is ChatsComponent.Preview.Message && preview.mine -> {
+                val text = stringResource(Res.string.you_prefix, previewText(preview))
+                val status = preview.status?.label()
+                if (status != null) "$text, $status" else text
+            }
+            else -> previewText(preview)
+        }
     val parts = buildList {
         add(name)
         if (!row.blocked) add(row.reach.text())
         add(message)
         add(row.time.text())
-        if (showUnread && row.unread > 0 && preview !is ChatsComponent.Preview.Invitation) add(pluralStringResource(Res.plurals.home_row_unread, row.unread, row.unread))
+        if (showUnread && row.unread > 0 && preview !is ChatsComponent.Preview.Invitation)
+            add(pluralStringResource(Res.plurals.home_row_unread, row.unread, row.unread))
     }
     return parts.joinToString(". ")
 }

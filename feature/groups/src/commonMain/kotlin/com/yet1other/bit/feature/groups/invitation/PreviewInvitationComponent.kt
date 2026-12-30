@@ -21,22 +21,25 @@ class PreviewInvitationComponent(
     verified: Boolean = true,
     private val onOutput: (Output) -> Unit = {},
 ) : InvitationComponent {
-    override val model: Value<Model> = MutableValue(
-        Model(
-            name = "Camp B",
-            avatar = Avatar.Shape(index = 24, color = 3),
-            members = 8,
-            inviter = if (verified) person("Mariam", 0x4821, 11, true) else person("Nino", 0x5512, 7, false),
-            gone = gone,
-        ),
-    )
+    override val model: Value<Model> =
+        MutableValue(
+            Model(
+                name = "Camp B",
+                avatar = Avatar.Shape(index = 24, color = 3),
+                members = 8,
+                inviter = if (verified) person("Mariam", 0x4821, 11, true) else person("Nino", 0x5512, 7, false),
+                gone = gone,
+            ),
+        )
     override val notSaved: Flow<Unit> = emptyFlow()
 
     private val dialog = MutableValue(ChildSlot<Any, BlockPeerComponent>())
     override val dialogSlot: Value<ChildSlot<*, BlockPeerComponent>> = dialog
 
     override fun onJoinClicked() = onOutput(Output.Joined)
+
     override fun onDeclineClicked() = onOutput(Output.Closed)
+
     override fun onCloseClicked() = onOutput(Output.Closed)
 
     override fun onBlockClicked() {

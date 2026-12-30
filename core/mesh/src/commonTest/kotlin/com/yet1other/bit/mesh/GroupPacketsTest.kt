@@ -10,13 +10,6 @@ import com.yet1other.bit.mesh.wire.PacketCodec
 import com.yet1other.bit.mesh.wire.PacketId
 import com.yet1other.bit.mesh.wire.PacketType
 import com.yet1other.bit.transport.PeerId
-import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.advanceTimeBy
-import kotlinx.coroutines.test.currentTime
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -25,8 +18,17 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.currentTime
+import kotlinx.coroutines.test.runTest
 
-/** GROUP_MESSAGE at the router: what is taken, relayed and refused (docs/architecture/05-group-packets.md §1 and §8). */
+/**
+ * GROUP_MESSAGE at the router: what is taken, relayed and refused (docs/architecture/05-group-packets.md §1 and §8).
+ */
 class GroupPacketsTest {
 
     private val me = FakeIdentity(1)
@@ -40,15 +42,25 @@ class GroupPacketsTest {
     private val got = mutableListOf<ReceivedGroupPacket>()
 
     private fun TestScope.router(limits: RelayLimits = RelayLimits(), collect: Boolean = true): DefaultMeshRouter {
-        val router = DefaultMeshRouter(
-            me.self, links, backgroundScope, { currentTime }, { NOW + currentTime }, RandomBytes { size -> ByteArray(size) { 100 } },
-            me, FakeCrypto, FakeGate(), relayLimits = limits,
-        )
+        val router =
+            DefaultMeshRouter(
+                me.self,
+                links,
+                backgroundScope,
+                { currentTime },
+                { NOW + currentTime },
+                RandomBytes { size -> ByteArray(size) { 100 } },
+                me,
+                FakeCrypto,
+                FakeGate(),
+                relayLimits = limits,
+            )
         if (collect) backgroundScope.launch { router.groupPackets.collect { got += it } }
         return router
     }
 
-    private fun message(size: Int = 0) = GroupMessage(ByteArray(8) { 1 }, ByteArray(12) { 2 }, ByteArray(GroupMessage.CIPHERTEXTS[size]) { 3 })
+    private fun message(size: Int = 0) =
+        GroupMessage(ByteArray(8) { 1 }, ByteArray(12) { 2 }, ByteArray(GroupMessage.CIPHERTEXTS[size]) { 3 })
 
     private fun packet(
         from: FakeIdentity = far,
@@ -59,12 +71,38 @@ class GroupPacketsTest {
         sentAt: Long = NOW,
         signer: FakeIdentity = from,
     ): MeshPacket {
-        val unsigned = MeshPacket(PacketType.GroupMessage, 7, 1, padded, fragment, sentAt, PacketId(++ids), from.self, recipient, payload, null)
+        val unsigned =
+            MeshPacket(
+                PacketType.GroupMessage,
+                7,
+                1,
+                padded,
+                fragment,
+                sentAt,
+                PacketId(++ids),
+                from.self,
+                recipient,
+                payload,
+                null,
+            )
         return unsigned.withSignature(signer.sign(PacketCodec.signedBytes(unsigned)))
     }
 
     private suspend fun announce(from: FakeIdentity) {
-        val unsigned = MeshPacket(PacketType.Announce, 7, 1, false, false, NOW, PacketId(++ids), from.self, null, Announce("n", from.noiseStaticKey, from.signingKey, 1).encode(), null)
+        val unsigned =
+            MeshPacket(
+                PacketType.Announce,
+                7,
+                1,
+                false,
+                false,
+                NOW,
+                PacketId(++ids),
+                from.self,
+                null,
+                Announce("n", from.noiseStaticKey, from.signingKey, 1).encode(),
+                null,
+            )
         links.deliver(toAlice, PacketCodec.encode(unsigned.withSignature(from.sign(PacketCodec.signedBytes(unsigned)))))
     }
 
@@ -120,9 +158,30 @@ class GroupPacketsTest {
         relayed()
         links.deliver(toAlice, PacketCodec.encode(packet(signer = bob)))
         val good = PacketCodec.encode(packet())
-        // Each part that the signature covers: time, id, tag, head, ciphertext, the signature itself. (Another sender is another signer.)
-        for (at in listOf(11, 19, 30, 38, 60, good.size - 1)) links.deliver(toAlice, good.copyOf().also { it[at] = (it[at] + 1).toByte() })
-        links.deliver(toAlice, PacketCodec.encode(MeshPacket(PacketType.GroupMessage, 7, 1, true, false, NOW, PacketId(++ids), far.self, null, message().encode() + ByteArray(64), null)))
+        // Each part that the signature covers: time, id, tag, head, ciphertext, the signature itself. (Another sender
+        // is another signer.)
+        for (at in listOf(11, 19, 30, 38, 60, good.size - 1)) links.deliver(
+            toAlice,
+            good.copyOf().also { it[at] = (it[at] + 1).toByte() },
+        )
+        links.deliver(
+            toAlice,
+            PacketCodec.encode(
+                MeshPacket(
+                    PacketType.GroupMessage,
+                    7,
+                    1,
+                    true,
+                    false,
+                    NOW,
+                    PacketId(++ids),
+                    far.self,
+                    null,
+                    message().encode() + ByteArray(64),
+                    null,
+                ),
+            ),
+        )
         assertEquals(8, router.counters.value.badSignatureDrops)
         assertEquals(emptyList(), got)
         assertEquals(emptyList(), relayed())
@@ -163,7 +222,10 @@ class GroupPacketsTest {
         links.deliver(toBob, frame)
         assertEquals(1, got.size)
         assertEquals(1, router.counters.value.broadcastDedupDrops)
-        for (off in listOf(-15 * 60_000L - 1, 15 * 60_000L + 1)) links.deliver(toAlice, PacketCodec.encode(packet(sentAt = NOW + currentTime + off)))
+        for (off in listOf(-15 * 60_000L - 1, 15 * 60_000L + 1)) links.deliver(
+            toAlice,
+            PacketCodec.encode(packet(sentAt = NOW + currentTime + off)),
+        )
         assertEquals(1, got.size)
         assertEquals(2, router.counters.value.clockSkewDrops)
     }
@@ -201,13 +263,21 @@ class GroupPacketsTest {
     fun ourOwnIsSignedOverTheStampThatItsPayloadSaw() = test {
         val router = router()
         var stamp: GroupStamp? = null
-        assertIs<BroadcastResult.Sent>(router.broadcastGroup { stamp = it; message(1) })
+        assertIs<BroadcastResult.Sent>(
+            router.broadcastGroup {
+                stamp = it
+                message(1)
+            },
+        )
         assertEquals(listOf(toAlice, toBob), links.sent.map { it.link })
         val frame = links.sent.first().bytes
         val packet = (PacketCodec.decode(frame) as Decoded.Ok).value
         assertEquals(512, frame.size)
         assertTrue(GroupMessage.isShape(packet))
-        assertEquals(Triple(me.self, NOW, packet.packetId), stamp!!.let { Triple(it.sender, it.timestampMs, it.packetId) })
+        assertEquals(
+            Triple(me.self, NOW, packet.packetId),
+            stamp!!.let { Triple(it.sender, it.timestampMs, it.packetId) },
+        )
         assertTrue(FakeCrypto.isSignedBy(me.signingKey, packet))
         links.deliver(toAlice, frame)
         assertEquals(emptyList(), got, "our own echo")
@@ -221,12 +291,33 @@ class GroupPacketsTest {
         assertNotNull(FakeCrypto.groupPacket(old, keys))
         assertNull(FakeCrypto.groupPacket(old) { null }, "nobody we know")
         assertNull(FakeCrypto.groupPacket(old) { bob.signingKey })
-        for (at in listOf(5, 30, 60, old.size - 1)) assertNull(FakeCrypto.groupPacket(old.copyOf().also { it[at] = (it[at] + 1).toByte() }, keys))
+        for (at in listOf(5, 30, 60, old.size - 1)) assertNull(
+            FakeCrypto.groupPacket(old.copyOf().also { it[at] = (it[at] + 1).toByte() }, keys),
+        )
         for (size in listOf(0, 1, 30, old.size - 1)) assertNull(FakeCrypto.groupPacket(old.copyOf(size), keys))
         assertNull(FakeCrypto.groupPacket(old + 0, keys))
         assertNull(FakeCrypto.groupPacket(PacketCodec.encode(packet(padded = false)), keys))
         assertNull(FakeCrypto.groupPacket(PacketCodec.encode(packet(recipient = me.self)), keys))
-        val live = MeshPacket(PacketType.LiveMessage, 7, 0, true, false, NOW, PacketId(5), far.self, null, message().encode(), null)
-        assertNull(FakeCrypto.groupPacket(PacketCodec.encode(live.withSignature(far.sign(PacketCodec.signedBytes(live)))), keys), "another type")
+        val live =
+            MeshPacket(
+                PacketType.LiveMessage,
+                7,
+                0,
+                true,
+                false,
+                NOW,
+                PacketId(5),
+                far.self,
+                null,
+                message().encode(),
+                null,
+            )
+        assertNull(
+            FakeCrypto.groupPacket(
+                PacketCodec.encode(live.withSignature(far.sign(PacketCodec.signedBytes(live)))),
+                keys,
+            ),
+            "another type",
+        )
     }
 }

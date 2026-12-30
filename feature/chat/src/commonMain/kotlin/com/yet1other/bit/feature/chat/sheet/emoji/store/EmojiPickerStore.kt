@@ -7,6 +7,7 @@ internal interface EmojiPickerStore : Store<EmojiPickerStore.Intent, EmojiPicker
 
     sealed interface Intent {
         data class ChangeQuery(val query: String) : Intent
+
         data class SelectCategory(val category: EmojiCategory) : Intent
     }
 

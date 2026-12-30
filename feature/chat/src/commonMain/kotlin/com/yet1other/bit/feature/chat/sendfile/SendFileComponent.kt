@@ -7,8 +7,8 @@ import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.feature.chat.ChatComponent.Counter
 
 /**
- * The file that was just picked, before it is sent (ADR-049 §3): its name and size, a caption, and that it goes as it is. A page over the
- * chat. Nothing of it is in saved state: after the app was closed the file is picked again.
+ * The file that was just picked, before it is sent (ADR-049 §3): its name and size, a caption, and that it goes as it
+ * is. A page over the chat. Nothing of it is in saved state: after the app was closed the file is picked again.
  */
 interface SendFileComponent {
     val model: Value<Model>

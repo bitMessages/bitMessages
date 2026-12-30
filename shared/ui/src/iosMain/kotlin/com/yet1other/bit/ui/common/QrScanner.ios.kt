@@ -5,7 +5,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.viewinterop.UIKitInteropInteractionMode
 import androidx.compose.ui.viewinterop.UIKitInteropProperties
 import androidx.compose.ui.viewinterop.UIKitView
 import androidx.lifecycle.compose.LifecycleStartEffect
@@ -56,7 +55,10 @@ internal actual fun QrScanner(onText: (String) -> Unit, onFailed: () -> Unit, mo
     )
 }
 
-/** The session is set up, started and stopped on [queue]: each can take a second. The system does the reading and calls on the main thread. */
+/**
+ * The session is set up, started and stopped on [queue]: each can take a second. The system does the reading and calls
+ * on the main thread.
+ */
 @OptIn(ExperimentalForeignApi::class)
 private class QrCamera(private val onText: (String) -> Unit, private val onFailed: () -> Unit) :
     NSObject(), AVCaptureMetadataOutputObjectsDelegateProtocol {
@@ -95,15 +97,21 @@ private class QrCamera(private val onText: (String) -> Unit, private val onFaile
             session.addOutput(output)
             output.setMetadataObjectsDelegate(this, dispatch_get_main_queue())
             // Only after it was added: before, the output knows no types and this throws.
-            if (AVMetadataObjectTypeQRCode in output.availableMetadataObjectTypes) output.metadataObjectTypes = listOf(AVMetadataObjectTypeQRCode)
+            if (AVMetadataObjectTypeQRCode in output.availableMetadataObjectTypes)
+                output.metadataObjectTypes = listOf(AVMetadataObjectTypeQRCode)
         }
         session.commitConfiguration()
         return added
     }
 
-    override fun captureOutput(output: AVCaptureOutput, didOutputMetadataObjects: List<*>, fromConnection: AVCaptureConnection) {
+    override fun captureOutput(
+        output: AVCaptureOutput,
+        didOutputMetadataObjects: List<*>,
+        fromConnection: AVCaptureConnection,
+    ) {
         if (!running) return
-        val code = didOutputMetadataObjects.firstNotNullOfOrNull { it as? AVMetadataMachineReadableCodeObject } ?: return
+        val code =
+            didOutputMetadataObjects.firstNotNullOfOrNull { it as? AVMetadataMachineReadableCodeObject } ?: return
         code.stringValue.asScanned()?.let(onText)
     }
 }
@@ -112,7 +120,8 @@ private class QrCamera(private val onText: (String) -> Unit, private val onFaile
 @OptIn(ExperimentalForeignApi::class)
 private class CameraView(session: AVCaptureSession) : UIView(frame = CGRectZero.readValue()) {
 
-    private val picture = AVCaptureVideoPreviewLayer(session = session).apply { videoGravity = AVLayerVideoGravityResizeAspectFill }
+    private val picture =
+        AVCaptureVideoPreviewLayer(session = session).apply { videoGravity = AVLayerVideoGravityResizeAspectFill }
 
     init {
         layer.addSublayer(picture)
@@ -126,12 +135,13 @@ private class CameraView(session: AVCaptureSession) : UIView(frame = CGRectZero.
         CATransaction.commit()
         val connection = picture.connection ?: return
         if (connection.supportsVideoOrientation) {
-            connection.videoOrientation = when (window?.windowScene?.interfaceOrientation) {
-                UIInterfaceOrientationLandscapeLeft -> AVCaptureVideoOrientationLandscapeLeft
-                UIInterfaceOrientationLandscapeRight -> AVCaptureVideoOrientationLandscapeRight
-                UIInterfaceOrientationPortraitUpsideDown -> AVCaptureVideoOrientationPortraitUpsideDown
-                else -> AVCaptureVideoOrientationPortrait
-            }
+            connection.videoOrientation =
+                when (window?.windowScene?.interfaceOrientation) {
+                    UIInterfaceOrientationLandscapeLeft -> AVCaptureVideoOrientationLandscapeLeft
+                    UIInterfaceOrientationLandscapeRight -> AVCaptureVideoOrientationLandscapeRight
+                    UIInterfaceOrientationPortraitUpsideDown -> AVCaptureVideoOrientationPortraitUpsideDown
+                    else -> AVCaptureVideoOrientationPortrait
+                }
         }
     }
 }

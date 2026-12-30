@@ -11,15 +11,17 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 
 /**
- * GROUP_MESSAGE (docs/architecture/05-group-packets.md §1) at the router. It relays them as LIVE_MESSAGEs and knows nothing of groups: a phone that is in none passes
- * them on all the same.
+ * GROUP_MESSAGE (docs/architecture/05-group-packets.md §1) at the router. It relays them as LIVE_MESSAGEs and knows
+ * nothing of groups: a phone that is in none passes them on all the same.
  */
 interface GroupPackets {
     /**
-     * Those that passed the same checks as a LIVE_MESSAGE ([MeshRouter.broadcasts]), never our own. The router does not wait for a collector: with more than
-     * [WAITING] of them behind, one is lost and counted ([MeshCounters.groupPacketsDropped]).
+     * Those that passed the same checks as a LIVE_MESSAGE ([MeshRouter.broadcasts]), never our own. The router does not
+     * wait for a collector: with more than [WAITING] of them behind, one is lost and counted
+     * ([MeshCounters.groupPacketsDropped]).
      */
-    val groupPackets: Flow<ReceivedGroupPacket> get() = emptyFlow()
+    val groupPackets: Flow<ReceivedGroupPacket>
+        get() = emptyFlow()
 
     /** Signs what [payload] makes and queues it on every Ready link, as [MeshRouter.broadcast]. */
     fun broadcastGroup(payload: (GroupStamp) -> GroupMessage): BroadcastResult = BroadcastResult.NoNeighbors
@@ -36,8 +38,9 @@ class GroupStamp(val sender: PeerId, val timestampMs: Long, val packetId: Packet
 class ReceivedGroupPacket(val packet: MeshPacket, val frame: ByteArray, val ingress: LinkId)
 
 /**
- * The packet that another member handed over in a session. Checked as the router checks one from the air, but for its time and for having been here before.
- * [signingKey]: of the packet's sender, null when that is nobody we know. Null: not one, or not signed by that sender.
+ * The packet that another member handed over in a session. Checked as the router checks one from the air, but for its
+ * time and for having been here before. [signingKey]: of the packet's sender, null when that is nobody we know. Null:
+ * not one, or not signed by that sender.
  */
 fun PacketVerifier.groupPacket(frame: ByteArray, signingKey: (MeshPacket) -> ByteArray?): MeshPacket? {
     val packet = (PacketCodec.decode(frame) as? Decoded.Ok)?.value?.takeIf(GroupMessage::isShape) ?: return null

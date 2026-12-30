@@ -3,11 +3,6 @@ package com.yet1other.bit.database.driver
 import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.driver.native.NativeSqliteDriver
 import com.yet1other.bit.database.AppDatabase
-import kotlinx.cinterop.ExperimentalForeignApi
-import kotlinx.coroutines.runBlocking
-import platform.Foundation.NSFileManager
-import platform.Foundation.NSTemporaryDirectory
-import platform.Foundation.NSUUID
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -15,6 +10,11 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.measureTime
+import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.coroutines.runBlocking
+import platform.Foundation.NSFileManager
+import platform.Foundation.NSTemporaryDirectory
+import platform.Foundation.NSUUID
 
 /**
  * The review's case on the real native driver: driver A has used only its reader pool when the files are deleted and
@@ -29,7 +29,15 @@ class NativeDatabaseGateTest {
         NSFileManager.defaultManager.createDirectoryAtPath(dir, true, null, null)
         val gate = DatabaseGate()
         val old = (gate.wrap { DriverResult.Ok(nativeDriver(dir, testKey())) }.create() as DriverResult.Ok).driver
-        old.executeQuery(null, "SELECT count(*) FROM sqlite_master", { c -> c.next(); QueryResult.Value(c.getLong(0)) }, 0)
+        old.executeQuery(
+            null,
+            "SELECT count(*) FROM sqlite_master",
+            { c ->
+                c.next()
+                QueryResult.Value(c.getLong(0))
+            },
+            0,
+        )
 
         gate.seal()
         deleteDatabaseFiles("$dir/$DATABASE_NAME")
@@ -62,5 +70,15 @@ class NativeDatabaseGateTest {
     }
 
     private fun tableCount(driver: NativeSqliteDriver): Long =
-        driver.executeQuery(null, "SELECT count(*) FROM sqlite_master", { c -> c.next(); QueryResult.Value(c.getLong(0)!!) }, 0).value
+        driver
+            .executeQuery(
+                null,
+                "SELECT count(*) FROM sqlite_master",
+                { c ->
+                    c.next()
+                    QueryResult.Value(c.getLong(0)!!)
+                },
+                0,
+            )
+            .value
 }

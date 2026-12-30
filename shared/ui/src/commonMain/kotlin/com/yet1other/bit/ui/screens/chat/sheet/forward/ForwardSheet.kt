@@ -58,9 +58,9 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Forward to (Chat.dc.html "forward", "forward-photo"): "Forward to", what is forwarded (chat_bubble with the quote,
- * or image "Photo · 800 KB"), the search field, then people and groups with a checkbox each (the line under the
- * name says who gets it), and "Send to 1 chat". Targets that cannot get it are at 38 % and not checkable.
+ * Forward to (Chat.dc.html "forward", "forward-photo"): "Forward to", what is forwarded (chat_bubble with the quote, or
+ * image "Photo · 800 KB"), the search field, then people and groups with a checkbox each (the line under the name says
+ * who gets it), and "Send to 1 chat". Targets that cannot get it are at 38 % and not checkable.
  */
 @Composable
 internal fun ForwardSheet(component: ForwardComponent) {
@@ -99,9 +99,10 @@ private fun ForwardBody(component: ForwardComponent) {
                 text = stringResource(Res.string.chatsheet_forward_none),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier
-                    .padding(horizontal = 24.dp, vertical = 16.dp)
-                    .semantics { liveRegion = LiveRegionMode.Polite },
+                modifier =
+                    Modifier.padding(horizontal = 24.dp, vertical = 16.dp).semantics {
+                        liveRegion = LiveRegionMode.Polite
+                    },
             )
         } else {
             LazyColumn(Modifier.weight(1f, fill = false)) {
@@ -129,11 +130,12 @@ private fun ForwardBody(component: ForwardComponent) {
                 )
                 Box(Modifier.size(ButtonDefaults.iconSpacingFor(height)))
                 Text(
-                    text = if (model.checked > 0) {
-                        pluralStringResource(Res.plurals.chatsheet_forward_send, model.checked, model.checked)
-                    } else {
-                        stringResource(Res.string.chatsheet_attach_send)
-                    },
+                    text =
+                        if (model.checked > 0) {
+                            pluralStringResource(Res.plurals.chatsheet_forward_send, model.checked, model.checked)
+                        } else {
+                            stringResource(Res.string.chatsheet_attach_send)
+                        },
                     style = ButtonDefaults.textStyleFor(height),
                 )
             }
@@ -142,8 +144,8 @@ private fun ForwardBody(component: ForwardComponent) {
 }
 
 /**
- * 64 dp min: 40 dp avatar, the name and the reach line with its 20 dp icon, a checkbox. The whole row toggles; one
- * node for screen readers ("Levan. Out of range. Photos go only to people nearby. Not available").
+ * 64 dp min: 40 dp avatar, the name and the reach line with its 20 dp icon, a checkbox. The whole row toggles; one node
+ * for screen readers ("Levan. Out of range. Photos go only to people nearby. Not available").
  */
 @Composable
 private fun TargetRow(target: Target, onClick: () -> Unit) {
@@ -156,12 +158,17 @@ private fun TargetRow(target: Target, onClick: () -> Unit) {
     val label = listOfNotNull(spoken, reach, notAvailable.takeUnless { target.available }).joinToString(". ")
     val contentAlpha = if (target.available) 1f else AppTokens.Opacity.disabledContent
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 64.dp)
-            .toggleable(value = target.checked, enabled = target.available, role = Role.Checkbox, onValueChange = { onClick() })
-            .clearAndSetSemantics { contentDescription = label }
-            .padding(horizontal = 24.dp, vertical = 8.dp),
+        modifier =
+            Modifier.fillMaxWidth()
+                .heightIn(min = 64.dp)
+                .toggleable(
+                    value = target.checked,
+                    enabled = target.available,
+                    role = Role.Checkbox,
+                    onValueChange = { onClick() },
+                )
+                .clearAndSetSemantics { contentDescription = label }
+                .padding(horizontal = 24.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -189,7 +196,11 @@ private fun TargetRow(target: Target, onClick: () -> Unit) {
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(AppTokens.Size.iconMedium),
                 )
-                Text(reach, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    reach,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
         Checkbox(checked = target.checked, onCheckedChange = null, enabled = target.available)
@@ -197,21 +208,26 @@ private fun TargetRow(target: Target, onClick: () -> Unit) {
 }
 
 @Composable
-private fun reachText(reach: TargetReach): String = when (reach) {
-    TargetReach.OnThisPhone -> stringResource(Res.string.saved_only_here)
-    TargetReach.Nearby -> stringResource(Res.string.chatsheet_forward_nearby)
-    TargetReach.WaitsInOutbox -> stringResource(Res.string.chatsheet_forward_waits)
-    TargetReach.PhotosOnlyNearby -> stringResource(Res.string.chatsheet_forward_photos_nearby)
-    is TargetReach.Members -> pluralStringResource(Res.plurals.chatsheet_forward_members, reach.count, reach.count)
-    is TargetReach.MembersInRange -> pluralStringResource(Res.plurals.chatsheet_forward_members_in_range, reach.count, reach.count)
-}
+private fun reachText(reach: TargetReach): String =
+    when (reach) {
+        TargetReach.OnThisPhone -> stringResource(Res.string.saved_only_here)
+        TargetReach.Nearby -> stringResource(Res.string.chatsheet_forward_nearby)
+        TargetReach.WaitsInOutbox -> stringResource(Res.string.chatsheet_forward_waits)
+        TargetReach.PhotosOnlyNearby -> stringResource(Res.string.chatsheet_forward_photos_nearby)
+        is TargetReach.Members -> pluralStringResource(Res.plurals.chatsheet_forward_members, reach.count, reach.count)
+        is TargetReach.MembersInRange ->
+            pluralStringResource(Res.plurals.chatsheet_forward_members_in_range, reach.count, reach.count)
+    }
 
-private fun reachIcon(reach: TargetReach): DrawableResource = when (reach) {
-    TargetReach.OnThisPhone -> Res.drawable.ic_smartphone
-    TargetReach.Nearby -> Res.drawable.ic_radar
-    TargetReach.WaitsInOutbox, TargetReach.PhotosOnlyNearby -> Res.drawable.ic_link_off
-    is TargetReach.Members, is TargetReach.MembersInRange -> Res.drawable.ic_group
-}
+private fun reachIcon(reach: TargetReach): DrawableResource =
+    when (reach) {
+        TargetReach.OnThisPhone -> Res.drawable.ic_smartphone
+        TargetReach.Nearby -> Res.drawable.ic_radar
+        TargetReach.WaitsInOutbox,
+        TargetReach.PhotosOnlyNearby -> Res.drawable.ic_link_off
+        is TargetReach.Members,
+        is TargetReach.MembersInRange -> Res.drawable.ic_group
+    }
 
 /** The sheet's content on its container, since a modal sheet does not render in a static preview. */
 @Composable
@@ -223,10 +239,6 @@ private fun ForwardPreviewFrame(dark: Boolean, photo: Boolean) {
     }
 }
 
-@Preview
-@Composable
-private fun ForwardLightPreview() = ForwardPreviewFrame(dark = false, photo = false)
+@Preview @Composable private fun ForwardLightPreview() = ForwardPreviewFrame(dark = false, photo = false)
 
-@Preview
-@Composable
-private fun ForwardDarkPhotoPreview() = ForwardPreviewFrame(dark = true, photo = true)
+@Preview @Composable private fun ForwardDarkPhotoPreview() = ForwardPreviewFrame(dark = true, photo = true)

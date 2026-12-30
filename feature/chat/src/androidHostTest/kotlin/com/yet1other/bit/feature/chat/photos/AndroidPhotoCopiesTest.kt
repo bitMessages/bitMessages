@@ -50,10 +50,11 @@ class AndroidPhotoCopiesTest {
     fun aRecentPhotoOfTheCameraIsWaitedForAndGoesWhenNobodyCame() {
         val camera = File(folder, PhotoCopies.CAMERA).apply { mkdirs() }
         val taken = File(camera, "1.jpg").also { it.writeText("t") }
-        val old = File(camera, "2.jpg").also {
-            it.writeText("o")
-            it.setLastModified(System.currentTimeMillis() - 2 * CopyTimer.LIFE_MS)
-        }
+        val old =
+            File(camera, "2.jpg").also {
+                it.writeText("o")
+                it.setLastModified(System.currentTimeMillis() - 2 * CopyTimer.LIFE_MS)
+            }
         val copies = copies()
         copies.clean()
         assertTrue(taken.exists(), "the system may still give it to the chat")

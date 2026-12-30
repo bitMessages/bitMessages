@@ -12,8 +12,8 @@ import com.yet1other.bit.feature.tab.chats.sheet.newchat.message.mapper.toModel
 import com.yet1other.bit.feature.tab.chats.sheet.newchat.message.store.NewMessageStore
 import com.yet1other.bit.feature.tab.chats.sheet.newchat.message.store.NewMessageStoreFactory
 import dev.zacsweers.metro.Inject
-import kotlinx.datetime.TimeZone
 import kotlin.time.Clock
+import kotlinx.datetime.TimeZone
 
 /** [bluetooth] comes from the chat list, which knows it already. */
 internal class DefaultNewMessageComponent(
@@ -50,7 +50,11 @@ internal class DefaultNewMessageComponent(
 }
 
 @Inject
-internal class DefaultNewMessageComponentFactory(private val storeFactory: NewMessageStoreFactory) : NewMessageComponent.Factory {
-    override fun invoke(componentContext: ComponentContext, bluetooth: Value<ChatsComponent.Bluetooth>, onOutput: (Output) -> Unit): NewMessageComponent =
-        DefaultNewMessageComponent(componentContext, storeFactory, bluetooth, onOutput)
+internal class DefaultNewMessageComponentFactory(private val storeFactory: NewMessageStoreFactory) :
+    NewMessageComponent.Factory {
+    override fun invoke(
+        componentContext: ComponentContext,
+        bluetooth: Value<ChatsComponent.Bluetooth>,
+        onOutput: (Output) -> Unit,
+    ): NewMessageComponent = DefaultNewMessageComponent(componentContext, storeFactory, bluetooth, onOutput)
 }

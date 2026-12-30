@@ -60,7 +60,12 @@ data class GroupCounters(
 )
 
 /** What one run of the mesh gives the groups. [reachable]: over any number of hops. */
-internal class GroupRun(val session: SessionLayer, val mesh: MeshRouter, val reachable: StateFlow<Set<PeerId>>, val scope: CoroutineScope)
+internal class GroupRun(
+    val session: SessionLayer,
+    val mesh: MeshRouter,
+    val reachable: StateFlow<Set<PeerId>>,
+    val scope: CoroutineScope,
+)
 
 /** What the parts of the engine share. Everything of [epochs] and of the parts is read and changed in a [turn] only. */
 internal class GroupContext(
@@ -85,52 +90,72 @@ internal class GroupContext(
     private val mutableCounters = MutableStateFlow(GroupCounters())
     val counters: StateFlow<GroupCounters> = mutableCounters.asStateFlow()
 
-    /** Whose packets prove that they joined, before their word of it is here: somebody who was only invited says nothing. */
+    /**
+     * Whose packets prove that they joined, before their word of it is here: somebody who was only invited says
+     * nothing.
+     */
     private val speaking = HashSet<Pair<Long, PeerId>>()
 
     /**
-     * One change of keys and tables at a time, and each to its end: a stop in the middle would leave them apart. Whoever is cancelled does not wait for it, so the stop of the mesh never
-     * does. Throws when the database or the key store refuses. It may take the lock of the Outbox for a transaction; who holds that never waits for a turn: a private message must not.
-     * No turn hashes more than [GroupTexts.MAX_STEPS] steps of the chains of others.
+     * One change of keys and tables at a time, and each to its end: a stop in the middle would leave them apart.
+     * Whoever is cancelled does not wait for it, so the stop of the mesh never does. Throws when the database or the
+     * key store refuses. It may take the lock of the Outbox for a transaction; who holds that never waits for a turn: a
+     * private message must not. No turn hashes more than [GroupTexts.MAX_STEPS] steps of the chains of others.
      */
-    suspend fun <T> turn(work: suspend () -> T): T = scope.async {
-        lock.withLock {
-            epochs.writesAhead = run != null
-            epochs.load()
-            try {
-                work()
-            } finally {
-                if (counters.value.broken != epochs.broken) count { it.copy(broken = epochs.broken) }
-                if (epochs.isBehind) soon(GroupJob.CatchUp, 0)
-                if (run == null) putDown()
+    suspend fun <T> turn(work: suspend () -> T): T =
+        scope
+            .async {
+                lock.withLock {
+                    epochs.writesAhead = run != null
+                    epochs.load()
+                    try {
+                        work()
+                    } finally {
+                        if (counters.value.broken != epochs.broken) count { it.copy(broken = epochs.broken) }
+                        if (epochs.isBehind) soon(GroupJob.CatchUp, 0)
+                        if (run == null) putDown()
+                    }
+                }
             }
-        }
-    }.await()
+            .await()
 
-    /** After the last turn of a run, as after each one while the mesh is off: the keys are only in the key store. False: the database is sealed for a wipe. */
+    /**
+     * After the last turn of a run, as after each one while the mesh is off: the keys are only in the key store. False:
+     * the database is sealed for a wipe.
+     */
     suspend fun rest(): Boolean = scope.async { lock.withLock { putDown() } }.await()
 
-    private suspend fun putDown(): Boolean = try {
-        databaseCall("store the keys of groups", onFailure = { count { it.copy(failures = it.failures + 1) } }) {
-            rows.isGroup(0)
-            if (epochs.isLoaded) epochs.flush()
+    private suspend fun putDown(): Boolean =
+        try {
+            databaseCall("store the keys of groups", onFailure = { count { it.copy(failures = it.failures + 1) } }) {
+                rows.isGroup(0)
+                if (epochs.isLoaded) epochs.flush()
+            }
+            true
+        } catch (_: CancellationException) {
+            currentCoroutineContext().ensureActive()
+            false
+        } finally {
+            // Not when the next run began meanwhile.
+            if (run == null) epochs.release()
         }
-        true
-    } catch (_: CancellationException) {
-        currentCoroutineContext().ensureActive()
-        false
-    } finally {
-        // Not when the next run began meanwhile.
-        if (run == null) epochs.release()
-    }
 
     /** A [turn] nobody waits for. False: it was refused, and logged. */
     suspend fun tryTurn(operation: String, work: suspend () -> Unit): Boolean =
         databaseCall(operation, onFailure = { count { it.copy(failures = it.failures + 1) } }) { turn(work) }.isSuccess
 
-    /** What follows a change that is stored: it cannot make it fail any more. What the key store refuses now is left to the next sweep. */
+    /**
+     * What follows a change that is stored: it cannot make it fail any more. What the key store refuses now is left to
+     * the next sweep.
+     */
     suspend fun afterwards(work: suspend () -> Unit) {
-        val done = databaseCall("tidy up the keys of groups", onFailure = { count { it.copy(failures = it.failures + 1) } }, work).isSuccess
+        val done =
+            databaseCall(
+                    "tidy up the keys of groups",
+                    onFailure = { count { it.copy(failures = it.failures + 1) } },
+                    work,
+                )
+                .isSuccess
         if (!done) soon(GroupJob.Sweep, SWEEP_AGAIN_MS)
     }
 
@@ -162,12 +187,25 @@ internal class GroupContext(
     }
 
     /** Sends a ciphertext that is stored, or of the state chain. Nothing here encrypts. */
-    fun say(tagKey: ByteArray, headKey: ByteArray, chain: GroupChain, counter: Long, ciphertext: ByteArray, lacks: List<Int> = emptyList()): BroadcastResult =
+    fun say(
+        tagKey: ByteArray,
+        headKey: ByteArray,
+        chain: GroupChain,
+        counter: Long,
+        ciphertext: ByteArray,
+        lacks: List<Int> = emptyList(),
+    ): BroadcastResult =
         run?.mesh?.broadcastGroup { stamp ->
             val head = GroupHead(chain, counter, lacks).encode()
             GroupMessage(
                 GroupOuter.tag(tagKey, stamp.timestampMs),
-                GroupOuter.mask(headKey, stamp.sender.toBytes(), stamp.timestampMs, stamp.packetId.value.toBytes(), head),
+                GroupOuter.mask(
+                    headKey,
+                    stamp.sender.toBytes(),
+                    stamp.timestampMs,
+                    stamp.packetId.value.toBytes(),
+                    head,
+                ),
                 ciphertext,
             )
         } ?: BroadcastResult.NoNeighbors
@@ -175,22 +213,30 @@ internal class GroupContext(
     /** Begins a session with [peer], for what is to be said in it. */
     suspend fun meet(peer: PeerId) {
         // Of an id that nobody has: when there is a session after all, it says nothing.
-        run?.let { send(it, peer, InnerPayload.encode(InnerPayload.DeliveryAck(listOf(MessageId.of(random.next(MessageId.SIZE)))))) }
+        run?.let {
+            send(
+                it,
+                peer,
+                InnerPayload.encode(InnerPayload.DeliveryAck(listOf(MessageId.of(random.next(MessageId.SIZE))))),
+            )
+        }
     }
 
     /** In the run: the session layer of a run that ended answers nobody, and a turn must not wait for it. */
-    private suspend fun send(run: GroupRun, peer: PeerId, payload: ByteArray): SessionSendResult = try {
-        run.scope.async { run.session.send(peer, payload) }.await()
-    } catch (_: CancellationException) {
-        currentCoroutineContext().ensureActive()
-        SessionSendResult.NoSession
-    }
+    private suspend fun send(run: GroupRun, peer: PeerId, payload: ByteArray): SessionSendResult =
+        try {
+            run.scope.async { run.session.send(peer, payload) }.await()
+        } catch (_: CancellationException) {
+            currentCoroutineContext().ensureActive()
+            SessionSendResult.NoSession
+        }
 
     suspend fun tell(peer: PeerId, payload: InnerPayload): SessionSendResult {
         val run = run ?: return SessionSendResult.NoSession
         val session = run.session
         // An older app would drop it, and ask for nothing.
-        if (payload is GroupPayload && peer in session.established.value && peer !in able) return SessionSendResult.NoRoute
+        if (payload is GroupPayload && peer in session.established.value && peer !in able)
+            return SessionSendResult.NoRoute
         val bytes = InnerPayload.encode(payload)
         return send(run, peer, bytes).also { GroupPayload.forget(bytes) }
     }

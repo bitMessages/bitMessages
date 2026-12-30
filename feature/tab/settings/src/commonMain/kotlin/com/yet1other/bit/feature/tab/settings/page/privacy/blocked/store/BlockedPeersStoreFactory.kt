@@ -20,32 +20,42 @@ internal class BlockedPeersStoreFactory(
     private val blocks: BlockRepository,
 ) {
     fun create(): BlockedPeersStore =
-        object : BlockedPeersStore, Store<BlockedPeersStore.Intent, BlockedPeersStore.State, BlockedPeersStore.Label> by storeFactory.create(
-            name = "BlockedPeersStore",
-            initialState = BlockedPeersStore.State(),
-            bootstrapper = SimpleBootstrapper(BlockedPeersStore.Action.Observe),
-            executorFactory = ::ExecutorImpl,
-            reducer = ReducerImpl,
-        ) {}
+        object :
+            BlockedPeersStore,
+            Store<BlockedPeersStore.Intent, BlockedPeersStore.State, BlockedPeersStore.Label> by storeFactory.create(
+                name = "BlockedPeersStore",
+                initialState = BlockedPeersStore.State(),
+                bootstrapper = SimpleBootstrapper(BlockedPeersStore.Action.Observe),
+                executorFactory = ::ExecutorImpl,
+                reducer = ReducerImpl,
+            ) {}
 
     private inner class ExecutorImpl :
-        CoroutineExecutor<BlockedPeersStore.Intent, BlockedPeersStore.Action, BlockedPeersStore.State, BlockedPeersStore.Msg, BlockedPeersStore.Label>() {
+        CoroutineExecutor<
+            BlockedPeersStore.Intent,
+            BlockedPeersStore.Action,
+            BlockedPeersStore.State,
+            BlockedPeersStore.Msg,
+            BlockedPeersStore.Label,
+        >() {
 
         /** Runs for [UNBLOCK_PAUSE_MS] after a tap: a second one falls on the row that took the place of the first. */
         private var pause: Job? = null
 
         override fun executeAction(action: BlockedPeersStore.Action) {
             when (action) {
-                BlockedPeersStore.Action.Observe -> scope.launch { blocks.blocked.collect { dispatch(BlockedPeersStore.Msg.Loaded(it)) } }
+                BlockedPeersStore.Action.Observe ->
+                    scope.launch { blocks.blocked.collect { dispatch(BlockedPeersStore.Msg.Loaded(it)) } }
             }
         }
 
         override fun executeIntent(intent: BlockedPeersStore.Intent) {
             when (intent) {
                 is BlockedPeersStore.Intent.Unblock -> unblock(intent.peer)
-                is BlockedPeersStore.Intent.BlockAgain -> scope.launch {
-                    if (!blocks.block(intent.peer)) publish(BlockedPeersStore.Label.NotSaved)
-                }
+                is BlockedPeersStore.Intent.BlockAgain ->
+                    scope.launch {
+                        if (!blocks.block(intent.peer)) publish(BlockedPeersStore.Label.NotSaved)
+                    }
             }
         }
 
@@ -54,7 +64,10 @@ internal class BlockedPeersStoreFactory(
             val peer = state().blocked?.firstOrNull { it.peer.id == id }?.peer ?: return
             pause = scope.launch { delay(UNBLOCK_PAUSE_MS) }
             scope.launch {
-                publish(if (blocks.unblock(id)) BlockedPeersStore.Label.Unblocked(peer) else BlockedPeersStore.Label.NotSaved)
+                publish(
+                    if (blocks.unblock(id)) BlockedPeersStore.Label.Unblocked(peer)
+                    else BlockedPeersStore.Label.NotSaved,
+                )
             }
         }
     }

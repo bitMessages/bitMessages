@@ -36,8 +36,8 @@ object Wav {
 
     /**
      * The samples of a mono 16-bit PCM file, or null for anything else. It walks the chunks, because a recorder may
-     * write more than `fmt ` and `data` (AVAudioRecorder pads with `FLLR`). A `data` size larger than the file, as
-     * a recorder killed before it fixed its header leaves, reads to the end of the file.
+     * write more than `fmt ` and `data` (AVAudioRecorder pads with `FLLR`). A `data` size larger than the file, as a
+     * recorder killed before it fixed its header leaves, reads to the end of the file.
      */
     fun read(file: ByteArray): Pcm? {
         if (file.size < 12 || file.ascii(0) != "RIFF" || file.ascii(8) != "WAVE") return null
@@ -91,7 +91,8 @@ object Wav {
 
     private fun ByteArray.ascii(at: Int, text: String) = text.forEachIndexed { i, c -> this[at + i] = c.code.toByte() }
 
-    private fun ByteArray.ascii(at: Int): String = CharArray(4) { (this[at + it].toInt() and 0xFF).toChar() }.concatToString()
+    private fun ByteArray.ascii(at: Int): String =
+        CharArray(4) { (this[at + it].toInt() and 0xFF).toChar() }.concatToString()
 
     private fun ByteArray.int16(at: Int, value: Int) {
         this[at] = value.toByte()
@@ -110,5 +111,6 @@ object Wav {
 
 /** Mono 16-bit samples at [sampleRate]. */
 class Pcm(val samples: ShortArray, val sampleRate: Int) {
-    val durationMs: Long get() = samples.size * 1_000L / sampleRate
+    val durationMs: Long
+        get() = samples.size * 1_000L / sampleRate
 }

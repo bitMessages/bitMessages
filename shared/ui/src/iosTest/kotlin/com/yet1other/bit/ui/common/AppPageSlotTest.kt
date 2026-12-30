@@ -103,43 +103,45 @@ class AppPageSlotTest {
     }
 
     @Test
-    fun onTwoPanesThePageChangesAtOnceAndBackClosesIt() = runSlot(twoPanes = true) {
-        owner.navigation.activate("page")
-        frames(3)
-        assertEquals(0f, x("page"))
-        assertEquals(0, count("content"))
+    fun onTwoPanesThePageChangesAtOnceAndBackClosesIt() =
+        runSlot(twoPanes = true) {
+            owner.navigation.activate("page")
+            frames(3)
+            assertEquals(0f, x("page"))
+            assertEquals(0, count("content"))
 
-        gesture(0.5f)
-        assertEquals(0f, x("page"))
-        back.back()
-        frames(3)
-        assertEquals(1, owner.destroyed)
-        assertEquals(0f, x("content"))
-        assertEquals(0, count("page"))
-    }
+            gesture(0.5f)
+            assertEquals(0f, x("page"))
+            back.back()
+            frames(3)
+            assertEquals(1, owner.destroyed)
+            assertEquals(0f, x("content"))
+            assertEquals(0, count("page"))
+        }
 
     /** An iPhone rotated while the page is open: two panes to one, and back. */
     @Test
-    fun theGestureFollowsTheWindowThePageIsInNow() = runSlot(twoPanes = true) {
-        owner.navigation.activate("page")
-        frames(3)
+    fun theGestureFollowsTheWindowThePageIsInNow() =
+        runSlot(twoPanes = true) {
+            owner.navigation.activate("page")
+            frames(3)
 
-        twoPanes = false
-        frames(3)
-        gesture(0.5f)
-        assertEquals(0.5f * width(), x("page"), absoluteTolerance = 1f)
-        back.cancelPredictiveBack()
-        frames(60)
+            twoPanes = false
+            frames(3)
+            gesture(0.5f)
+            assertEquals(0.5f * width(), x("page"), absoluteTolerance = 1f)
+            back.cancelPredictiveBack()
+            frames(60)
 
-        twoPanes = true
-        frames(3)
-        gesture(0.5f)
-        assertEquals(0f, x("page"))
-        back.back()
-        frames(3)
-        assertEquals(1, owner.destroyed)
-        assertEquals(0, count("page"))
-    }
+            twoPanes = true
+            frames(3)
+            gesture(0.5f)
+            assertEquals(0f, x("page"))
+            back.back()
+            frames(3)
+            assertEquals(1, owner.destroyed)
+            assertEquals(0, count("page"))
+        }
 
     @Test
     fun aHandlerInsideThePageGetsBackBeforeThePage() = runSlot {
@@ -250,7 +252,12 @@ class AppPageSlotTest {
             assertTrue(places.isShown("content"), "frame $frames: nothing under the page")
             val page = if (places.isShown("page")) places.x("page") else width.toFloat()
             assertTrue(page >= last - 1f && page - last < 0.25f * width, "frame $frames: from $last to $page")
-            assertEquals(-0.25f * (width - page), places.x("content"), absoluteTolerance = 2f, message = "frame $frames: apart")
+            assertEquals(
+                -0.25f * (width - page),
+                places.x("content"),
+                absoluteTolerance = 2f,
+                message = "frame $frames: apart",
+            )
             last = page
         }
         assertTrue(frames <= 31, "longer than a pop: $frames frames")
@@ -267,11 +274,12 @@ class AppPageSlotTest {
 
         /** Something open inside the page: a dialog, a selection. */
         val nested = BackCallback(isEnabled = false) { nestedCalls++ }
-        val slot = childSlot(source = navigation, serializer = null, handleBackButton = true) { name, child ->
-            child.lifecycle.doOnDestroy { destroyed++ }
-            child.backHandler.register(nested)
-            name
-        }
+        val slot =
+            childSlot(source = navigation, serializer = null, handleBackButton = true) { name, child ->
+                child.lifecycle.doOnDestroy { destroyed++ }
+                child.backHandler.register(nested)
+                name
+            }
 
         fun close() {
             closed++

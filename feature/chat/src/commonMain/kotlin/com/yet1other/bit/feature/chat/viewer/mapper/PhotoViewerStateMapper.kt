@@ -5,11 +5,16 @@ import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.feature.chat.mapper.momentOf
 import com.yet1other.bit.feature.chat.viewer.PhotoViewerComponent
 import com.yet1other.bit.feature.chat.viewer.store.PhotoViewerStore
+import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
-import kotlin.time.Instant
 
-internal fun PhotoViewerStore.State.toModel(peer: PeerName, canForward: Boolean, zone: TimeZone, now: Instant): PhotoViewerComponent.Model {
+internal fun PhotoViewerStore.State.toModel(
+    peer: PeerName,
+    canForward: Boolean,
+    zone: TimeZone,
+    now: Instant,
+): PhotoViewerComponent.Model {
     val today = now.toLocalDateTime(zone).date
     return PhotoViewerComponent.Model(
         photos = photos.mapNotNull { message -> message.toPhoto(peer) { momentOf(it, zone, today) } },
@@ -19,7 +24,17 @@ internal fun PhotoViewerStore.State.toModel(peer: PeerName, canForward: Boolean,
     )
 }
 
-private fun ChatMessage.toPhoto(peer: PeerName, moment: (Instant) -> com.yet1other.bit.feature.chat.Moment): PhotoViewerComponent.Photo? =
-    photo?.let {
-        PhotoViewerComponent.Photo(key, it.width, it.height, it.blurhash, sender = peer.takeIf { !mine }, sentAt = moment(at), caption = text)
-    }
+private fun ChatMessage.toPhoto(
+    peer: PeerName,
+    moment: (Instant) -> com.yet1other.bit.feature.chat.Moment,
+): PhotoViewerComponent.Photo? = photo?.let {
+    PhotoViewerComponent.Photo(
+        key,
+        it.width,
+        it.height,
+        it.blurhash,
+        sender = peer.takeIf { !mine },
+        sentAt = moment(at),
+        caption = text,
+    )
+}

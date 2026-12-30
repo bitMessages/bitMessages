@@ -92,8 +92,9 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * C12 for photos (Media.dc.html), black in both themes: a swipe goes to the next photo, two fingers or a double tap zoom, a tap hides
- * and shows what lies over the photo: Close with the sender and the time, the caption, and Share, Save and Forward.
+ * C12 for photos (Media.dc.html), black in both themes: a swipe goes to the next photo, two fingers or a double tap
+ * zoom, a tap hides and shows what lies over the photo: Close with the sender and the time, the caption, and Share,
+ * Save and Forward.
  */
 @Composable
 internal fun PhotoViewerContent(component: PhotoViewerComponent, modifier: Modifier = Modifier) {
@@ -109,9 +110,11 @@ internal fun PhotoViewerContent(component: PhotoViewerComponent, modifier: Modif
     EventEffect(component, snackbars)
     LaunchedEffect(pager, component) {
         // The photo and not the page: photos that are loaded before it move it to another page.
-        snapshotFlow { pager.settledPage.takeIf { !pager.isScrollInProgress } }.distinctUntilChanged().collect { page ->
-            page?.let { component.model.value.photos.getOrNull(it) }?.let { component.onPhotoShown(it.key) }
-        }
+        snapshotFlow { pager.settledPage.takeIf { !pager.isScrollInProgress } }
+            .distinctUntilChanged()
+            .collect { page ->
+                page?.let { component.model.value.photos.getOrNull(it) }?.let { component.onPhotoShown(it.key) }
+            }
     }
     // The one on the screen was deleted.
     LaunchedEffect(model.current) {
@@ -129,16 +132,29 @@ internal fun PhotoViewerContent(component: PhotoViewerComponent, modifier: Modif
                         key = { model.photos.getOrNull(it)?.key?.value ?: it },
                     ) { page ->
                         model.photos.getOrNull(page)?.let { photo ->
-                            PhotoPage(photo, onScreen = pager.settledPage == page, controls = controls, onTap = { controls = !controls })
+                            PhotoPage(
+                                photo,
+                                onScreen = pager.settledPage == page,
+                                controls = controls,
+                                onTap = { controls = !controls },
+                            )
                         }
                     }
                 }
                 val shown = model.photos.getOrNull(model.position())
-                AnimatedVisibility(controls, Modifier.align(Alignment.TopCenter), enter = motion.fadeEnter(), exit = motion.fadeExit()) {
+                AnimatedVisibility(
+                    controls,
+                    Modifier.align(Alignment.TopCenter),
+                    enter = motion.fadeEnter(),
+                    exit = motion.fadeExit(),
+                ) {
                     if (shown != null) TopBar(shown, component::onCloseClicked)
                 }
                 Column(Modifier.align(Alignment.BottomCenter)) {
-                    SnackbarHost(snackbars, Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)))
+                    SnackbarHost(
+                        snackbars,
+                        Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
+                    )
                     AnimatedVisibility(controls, enter = motion.fadeEnter(), exit = motion.fadeExit()) {
                         BottomBar(shown?.caption.orEmpty(), model.canForward, enabled = !model.busy, component)
                     }
@@ -154,16 +170,23 @@ private fun PhotoViewerComponent.Model.position(): Int = photos.indexOfFirst { i
 @Composable
 private fun TopBar(photo: Photo, onCloseClick: () -> Unit) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(OverPhotoColors.container)
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
-            .heightIn(min = 64.dp)
-            .padding(horizontal = 4.dp),
+        modifier =
+            Modifier.fillMaxWidth()
+                .background(OverPhotoColors.container)
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+                )
+                .heightIn(min = 64.dp)
+                .padding(horizontal = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        CircleIconButton(painterResource(Res.drawable.ic_close), stringResource(Res.string.media_close), onCloseClick, elevated = false)
+        CircleIconButton(
+            painterResource(Res.drawable.ic_close),
+            stringResource(Res.string.media_close),
+            onCloseClick,
+            elevated = false,
+        )
         Column(Modifier.weight(1f).semantics(mergeDescendants = true) { heading() }) {
             Text(
                 photo.sender?.let { peerNameText(it) } ?: stringResource(Res.string.media_you),
@@ -179,11 +202,13 @@ private fun TopBar(photo: Photo, onCloseClick: () -> Unit) {
 @Composable
 private fun BottomBar(caption: String, canForward: Boolean, enabled: Boolean, component: PhotoViewerComponent) {
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(OverPhotoColors.container)
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+        modifier =
+            Modifier.fillMaxWidth()
+                .background(OverPhotoColors.container)
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
+                )
+                .padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -196,14 +221,25 @@ private fun BottomBar(caption: String, canForward: Boolean, enabled: Boolean, co
         }
         Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
             CircleIconButton(
-                painterResource(Res.drawable.ic_share), stringResource(Res.string.media_share), component::onShareClicked, enabled = enabled, elevated = false,
+                painterResource(Res.drawable.ic_share),
+                stringResource(Res.string.media_share),
+                component::onShareClicked,
+                enabled = enabled,
+                elevated = false,
             )
             CircleIconButton(
-                painterResource(Res.drawable.ic_download), stringResource(Res.string.viewer_save), component::onSaveClicked, enabled = enabled, elevated = false,
+                painterResource(Res.drawable.ic_download),
+                stringResource(Res.string.viewer_save),
+                component::onSaveClicked,
+                enabled = enabled,
+                elevated = false,
             )
             if (canForward) {
                 CircleIconButton(
-                    painterResource(Res.drawable.ic_forward), stringResource(Res.string.chat_forward), component::onForwardClicked, elevated = false,
+                    painterResource(Res.drawable.ic_forward),
+                    stringResource(Res.string.chat_forward),
+                    component::onForwardClicked,
+                    elevated = false,
                 )
             }
         }
@@ -214,68 +250,83 @@ private fun BottomBar(caption: String, canForward: Boolean, enabled: Boolean, co
 @Composable
 private fun PhotoPage(photo: Photo, onScreen: Boolean, controls: Boolean, onTap: () -> Unit) {
     val moment = sheetMoment(photo.sentAt)
-    val label = photo.sender?.let { stringResource(Res.string.media_photo_description, peerNameText(it), moment) }
-        ?: stringResource(Res.string.media_photo_own_description, moment)
+    val label =
+        photo.sender?.let { stringResource(Res.string.media_photo_description, peerNameText(it), moment) }
+            ?: stringResource(Res.string.media_photo_own_description, moment)
     val tapLabel = stringResource(if (controls) Res.string.viewer_hide_controls else Res.string.viewer_show_controls)
     val currentOnTap by rememberUpdatedState(onTap)
     val blur = rememberBlur(photo.blurhash, photo.width, photo.height)
     BoxWithConstraints(Modifier.fillMaxSize().clipToBounds(), contentAlignment = Alignment.Center) {
         val area = IntSize(constraints.maxWidth, constraints.maxHeight)
         val picture = rememberPicture(photo.key, area, wanted = true)
-        val zoom = remember(photo.key, area) { Zoom(area.toSize(), Size(photo.width.toFloat(), photo.height.toFloat())) }
+        val zoom =
+            remember(photo.key, area) { Zoom(area.toSize(), Size(photo.width.toFloat(), photo.height.toFloat())) }
         LaunchedEffect(onScreen, zoom) { if (!onScreen) zoom.reset() }
-        val image = Modifier
-            .fillMaxSize()
-            .graphicsLayer {
+        val image =
+            Modifier.fillMaxSize().graphicsLayer {
                 scaleX = zoom.scale
                 scaleY = zoom.scale
                 translationX = zoom.offset.x
                 translationY = zoom.offset.y
             }
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .pointerInput(zoom) { detectTapGestures(onDoubleTap = zoom::onDoubleTap, onTap = { currentOnTap() }) }
-                .pointerInput(zoom) {
-                    awaitEachGesture {
-                        awaitFirstDown(requireUnconsumed = false)
-                        do {
-                            val event = awaitPointerEvent()
-                            val fingers = event.changes.count { it.pressed }
-                            if (fingers > 1 || (fingers == 1 && zoom.scale > 1f)) {
-                                zoom.change(event.calculateCentroid(), event.calculatePan(), event.calculateZoom())
-                                event.changes.forEach { if (it.positionChanged()) it.consume() }
-                            }
-                        } while (event.changes.any { it.pressed })
+            modifier =
+                Modifier.fillMaxSize()
+                    .pointerInput(zoom) {
+                        detectTapGestures(onDoubleTap = zoom::onDoubleTap, onTap = { currentOnTap() })
                     }
-                }
-                .semantics {
-                    contentDescription = label
-                    role = Role.Image
-                    onClick(tapLabel) { currentOnTap(); true }
-                },
+                    .pointerInput(zoom) {
+                        awaitEachGesture {
+                            awaitFirstDown(requireUnconsumed = false)
+                            do {
+                                val event = awaitPointerEvent()
+                                val fingers = event.changes.count { it.pressed }
+                                if (fingers > 1 || (fingers == 1 && zoom.scale > 1f)) {
+                                    zoom.change(event.calculateCentroid(), event.calculatePan(), event.calculateZoom())
+                                    event.changes.forEach { if (it.positionChanged()) it.consume() }
+                                }
+                            } while (event.changes.any { it.pressed })
+                        }
+                    }
+                    .semantics {
+                        contentDescription = label
+                        role = Role.Image
+                        onClick(tapLabel) {
+                            currentOnTap()
+                            true
+                        }
+                    },
             contentAlignment = Alignment.Center,
         ) {
             when (picture) {
-                is Picture.Here -> Image(picture.image, contentDescription = null, modifier = image, contentScale = ContentScale.Fit)
-                Picture.Missing -> Text(stringResource(Res.string.viewer_broken), style = MaterialTheme.typography.bodyLarge)
-                Picture.Loading -> if (blur != null) Image(blur, contentDescription = null, modifier = image, contentScale = ContentScale.Fit)
+                is Picture.Here ->
+                    Image(picture.image, contentDescription = null, modifier = image, contentScale = ContentScale.Fit)
+                Picture.Missing ->
+                    Text(stringResource(Res.string.viewer_broken), style = MaterialTheme.typography.bodyLarge)
+                Picture.Loading ->
+                    if (blur != null)
+                        Image(blur, contentDescription = null, modifier = image, contentScale = ContentScale.Fit)
             }
         }
     }
 }
 
-/** How large the photo is and where, over its place as large as it fits in [area]. It never leaves an edge of the screen it could fill. */
+/**
+ * How large the photo is and where, over its place as large as it fits in [area]. It never leaves an edge of the screen
+ * it could fill.
+ */
 internal class Zoom(private val area: Size, photo: Size) {
-    private val fitted: Size = if (photo.width > 0 && photo.height > 0) {
-        val fit = minOf(area.width / photo.width, area.height / photo.height)
-        Size(photo.width * fit, photo.height * fit)
-    } else {
-        area
-    }
+    private val fitted: Size =
+        if (photo.width > 0 && photo.height > 0) {
+            val fit = minOf(area.width / photo.width, area.height / photo.height)
+            Size(photo.width * fit, photo.height * fit)
+        } else {
+            area
+        }
 
     var scale by mutableFloatStateOf(1f)
         private set
+
     var offset by mutableStateOf(Offset.Zero)
         private set
 
@@ -312,16 +363,20 @@ private fun EventEffect(component: PhotoViewerComponent, snackbars: SnackbarHost
     val share by rememberUpdatedState(rememberShare(component::onShareEnded))
     LaunchedEffect(component, snackbars) {
         component.events.collect { event ->
-            val words = when (event) {
-                is Event.Share -> if (share(event.path)) return@collect else getString(Res.string.viewer_share_failed)
-                Event.ShareFailed -> getString(Res.string.viewer_share_failed)
-                Event.Saved -> getString(Res.string.viewer_saved)
-                Event.SaveNotAllowed -> getString(Res.string.viewer_save_not_allowed)
-                Event.SaveFailed -> getString(Res.string.viewer_save_failed)
-                is Event.Forwarded ->
-                    if (event.toSavedOnly) getString(Res.string.saved_forwarded_snackbar) else getPluralString(Res.plurals.forward_done, event.chats, event.chats)
-                is Event.ForwardFailed -> getString(if (event.toSavedOnly) Res.string.saved_forward_failed else Res.string.forward_failed)
-            }
+            val words =
+                when (event) {
+                    is Event.Share ->
+                        if (share(event.path)) return@collect else getString(Res.string.viewer_share_failed)
+                    Event.ShareFailed -> getString(Res.string.viewer_share_failed)
+                    Event.Saved -> getString(Res.string.viewer_saved)
+                    Event.SaveNotAllowed -> getString(Res.string.viewer_save_not_allowed)
+                    Event.SaveFailed -> getString(Res.string.viewer_save_failed)
+                    is Event.Forwarded ->
+                        if (event.toSavedOnly) getString(Res.string.saved_forwarded_snackbar)
+                        else getPluralString(Res.plurals.forward_done, event.chats, event.chats)
+                    is Event.ForwardFailed ->
+                        getString(if (event.toSavedOnly) Res.string.saved_forward_failed else Res.string.forward_failed)
+                }
             snackbars.currentSnackbarData?.dismiss()
             snackbars.showSnackbar(words, duration = SnackbarDuration.Short)
         }
@@ -330,4 +385,5 @@ private fun EventEffect(component: PhotoViewerComponent, snackbars: SnackbarHost
 
 @Preview
 @Composable
-private fun PhotoViewerPreview() = AppTheme(darkTheme = false) { PhotoViewerContent(remember { PreviewPhotoViewerComponent() }) }
+private fun PhotoViewerPreview() =
+    AppTheme(darkTheme = false) { PhotoViewerContent(remember { PreviewPhotoViewerComponent() }) }

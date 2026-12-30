@@ -27,42 +27,48 @@ import com.yet1other.bit.ui.common.rememberAppMotion
 import kotlin.math.abs
 
 /**
- * Three dots in an incoming bubble at the bottom of the list while the peer types (handoff task 7), besides
- * "typing…" in the header. It is not a message: no tap, no menu, not selected, not counted. The dots pulse one after
- * another and stay still under reduce motion. Screen readers skip it: the header already says "typing…".
+ * Three dots in an incoming bubble at the bottom of the list while the peer types (handoff task 7), besides "typing…"
+ * in the header. It is not a message: no tap, no menu, not selected, not counted. The dots pulse one after another and
+ * stay still under reduce motion. Screen readers skip it: the header already says "typing…".
  */
 @Composable
 internal fun TypingBubble(modifier: Modifier = Modifier) {
     val motion = rememberAppMotion()
     val colors = MaterialTheme.colorScheme
-    Row(modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp).clearAndSetSemantics { }) {
+    Row(modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp).clearAndSetSemantics {}) {
         Row(
-            modifier = Modifier
-                .clip(BubbleDefaults.shape(mine = false, joined = false))
-                .background(BubbleDefaults.containerColor(mine = false))
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+            modifier =
+                Modifier.clip(BubbleDefaults.shape(mine = false, joined = false))
+                    .background(BubbleDefaults.containerColor(mine = false))
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            val progress: State<Float>? = if (motion.reduceMotion) {
-                null
-            } else {
-                rememberInfiniteTransition(label = "typing").animateFloat(
-                    initialValue = 0f,
-                    targetValue = 1f,
-                    animationSpec = infiniteRepeatable(tween(TYPING_CYCLE_MILLIS, easing = LinearEasing), RepeatMode.Restart),
-                    label = "typing dots",
-                )
-            }
-            repeat(TYPING_DOTS) { dot ->
-                val dotModifier = remember(progress) {
-                    // The alpha is read in the draw phase, so the pulse redraws the dots without recomposing them.
-                    Modifier.graphicsLayer { alpha = progress?.let { typingDotAlpha(it.value, dot) } ?: TYPING_DOT_STILL_ALPHA }
+            val progress: State<Float>? =
+                if (motion.reduceMotion) {
+                    null
+                } else {
+                    rememberInfiniteTransition(label = "typing")
+                        .animateFloat(
+                            initialValue = 0f,
+                            targetValue = 1f,
+                            animationSpec =
+                                infiniteRepeatable(
+                                    tween(TYPING_CYCLE_MILLIS, easing = LinearEasing),
+                                    RepeatMode.Restart,
+                                ),
+                            label = "typing dots",
+                        )
                 }
+            repeat(TYPING_DOTS) { dot ->
+                val dotModifier =
+                    remember(progress) {
+                        // The alpha is read in the draw phase, so the pulse redraws the dots without recomposing them.
+                        Modifier.graphicsLayer {
+                            alpha = progress?.let { typingDotAlpha(it.value, dot) } ?: TYPING_DOT_STILL_ALPHA
+                        }
+                    }
                 Box(
-                    dotModifier
-                        .size(6.dp)
-                        .clip(CircleShape)
-                        .background(colors.onSurfaceVariant),
+                    dotModifier.size(6.dp).clip(CircleShape).background(colors.onSurfaceVariant),
                 )
             }
         }

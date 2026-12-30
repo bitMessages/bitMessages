@@ -12,7 +12,10 @@ import com.yet1other.bit.feature.tab.settings.page.qr.QrCodeComponent
 import kotlinx.coroutines.flow.Flow
 import kotlinx.datetime.LocalDate
 
-/** The page Verified people (ADR-013): each with the day, or "No verified peers yet." A tap opens the profile, where the verification can be removed. */
+/**
+ * The page Verified people (ADR-013): each with the day, or "No verified peers yet." A tap opens the profile, where the
+ * verification can be removed.
+ */
 interface VerifiedPeersComponent : BackHandlerOwner {
     /** The newest first. */
     val model: Value<Model>

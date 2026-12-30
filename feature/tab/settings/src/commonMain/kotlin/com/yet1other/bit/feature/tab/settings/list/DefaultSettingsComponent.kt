@@ -49,9 +49,10 @@ internal class DefaultSettingsComponent(
     private val pageNavigation = SlotNavigation<PageConfig>()
     private val choosesLanguage = MutableValue(language.isChoosable)
 
-    override val model: Value<SettingsComponent.Model> = combine(store.asValue(), choosesLanguage) { state, chooses -> state.toModel(settings.about.version, chooses) }
+    override val model: Value<SettingsComponent.Model> =
+        combine(store.asValue(), choosesLanguage) { state, chooses -> state.toModel(settings.about.version, chooses) }
 
-    override val notSaved: Flow<Unit> = store.labels.filter { it == SettingsStore.Label.NotSaved }.map { }
+    override val notSaved: Flow<Unit> = store.labels.filter { it == SettingsStore.Label.NotSaved }.map {}
 
     init {
         // Back from the settings of the system, too.
@@ -66,21 +67,23 @@ internal class DefaultSettingsComponent(
         }
     }
 
-    override val sheetSlot: Value<ChildSlot<*, Sheet>> = childSlot(
-        source = sheetNavigation,
-        serializer = SheetConfig.serializer(),
-        key = "sheet",
-        handleBackButton = true,
-        childFactory = ::sheet,
-    )
+    override val sheetSlot: Value<ChildSlot<*, Sheet>> =
+        childSlot(
+            source = sheetNavigation,
+            serializer = SheetConfig.serializer(),
+            key = "sheet",
+            handleBackButton = true,
+            childFactory = ::sheet,
+        )
 
-    override val pageSlot: Value<ChildSlot<*, FullPage>> = childSlot(
-        source = pageNavigation,
-        serializer = PageConfig.serializer(),
-        key = "page",
-        handleBackButton = true,
-        childFactory = ::page,
-    )
+    override val pageSlot: Value<ChildSlot<*, FullPage>> =
+        childSlot(
+            source = pageNavigation,
+            serializer = PageConfig.serializer(),
+            key = "page",
+            handleBackButton = true,
+            childFactory = ::page,
+        )
 
     private fun page(config: PageConfig, context: ComponentContext): FullPage =
         when (config) {
@@ -104,7 +107,8 @@ internal class DefaultSettingsComponent(
 
     private fun sheet(config: SheetConfig, context: ComponentContext): Sheet =
         when (config) {
-            is SheetConfig.AvatarPicker -> Sheet.AvatarPicker(children.avatarPicker(context, config.start, ::onAvatarPickerOutput))
+            is SheetConfig.AvatarPicker ->
+                Sheet.AvatarPicker(children.avatarPicker(context, config.start, ::onAvatarPickerOutput))
         }
 
     private fun onAvatarPickerOutput(output: AvatarPickerComponent.Output) {
@@ -124,14 +128,16 @@ internal class DefaultSettingsComponent(
         pageNavigation.activate(config)
     }
 
-    override fun close(page: OwnPage) = when (val open = pageSlot.value.child?.instance) {
-        is FullPage.QrCode -> if (page == OwnPage.QrCode) pageNavigation.dismiss() else Unit
-        is FullPage.EditProfile -> when (page) {
-            OwnPage.QrCode -> open.component.closeQrCode()
-            OwnPage.EditProfile -> pageNavigation.dismiss()
+    override fun close(page: OwnPage) =
+        when (val open = pageSlot.value.child?.instance) {
+            is FullPage.QrCode -> if (page == OwnPage.QrCode) pageNavigation.dismiss() else Unit
+            is FullPage.EditProfile ->
+                when (page) {
+                    OwnPage.QrCode -> open.component.closeQrCode()
+                    OwnPage.EditProfile -> pageNavigation.dismiss()
+                }
+            null -> Unit
         }
-        null -> Unit
-    }
 
     override fun onAvatarClicked() {
         val identity = store.state.identity ?: return
@@ -139,32 +145,30 @@ internal class DefaultSettingsComponent(
         sheetNavigation.activate(SheetConfig.AvatarPicker(start))
     }
 
-    override fun onRowClicked(row: Row) = when (row) {
-        Row.Saved -> store.accept(SettingsStore.Intent.OpenSaved)
-        is Row.Archived -> onOutput(Output.OpenArchived)
-        is Row.Notifications -> onOutput(Output.OpenPage(Page.Notifications))
-        is Row.Privacy -> onOutput(Output.OpenPage(Page.Privacy))
-        Row.DataStorage -> onOutput(Output.OpenPage(Page.DataStorage))
-        is Row.Appearance -> onOutput(Output.OpenPage(Page.Appearance))
-        is Row.Network -> onOutput(Output.OpenPage(Page.Network))
-        Row.Language -> language.open()
-        is Row.About -> onOutput(Output.OpenPage(Page.About))
-        Row.EmergencyWipe -> onOutput(Output.EmergencyWipe)
-    }
+    override fun onRowClicked(row: Row) =
+        when (row) {
+            Row.Saved -> store.accept(SettingsStore.Intent.OpenSaved)
+            is Row.Archived -> onOutput(Output.OpenArchived)
+            is Row.Notifications -> onOutput(Output.OpenPage(Page.Notifications))
+            is Row.Privacy -> onOutput(Output.OpenPage(Page.Privacy))
+            Row.DataStorage -> onOutput(Output.OpenPage(Page.DataStorage))
+            is Row.Appearance -> onOutput(Output.OpenPage(Page.Appearance))
+            is Row.Network -> onOutput(Output.OpenPage(Page.Network))
+            Row.Language -> language.open()
+            is Row.About -> onOutput(Output.OpenPage(Page.About))
+            Row.EmergencyWipe -> onOutput(Output.EmergencyWipe)
+        }
 
     @Serializable
     private sealed interface PageConfig {
-        @Serializable
-        data class QrCode(val start: QrCodeComponent.Half) : PageConfig
+        @Serializable data class QrCode(val start: QrCodeComponent.Half) : PageConfig
 
-        @Serializable
-        data object EditProfile : PageConfig
+        @Serializable data object EditProfile : PageConfig
     }
 
     @Serializable
     private sealed interface SheetConfig {
-        @Serializable
-        data class AvatarPicker(val start: AvatarPickerComponent.Start) : SheetConfig
+        @Serializable data class AvatarPicker(val start: AvatarPickerComponent.Start) : SheetConfig
     }
 }
 

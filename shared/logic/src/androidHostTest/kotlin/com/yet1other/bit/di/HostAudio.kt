@@ -18,45 +18,60 @@ import kotlinx.coroutines.flow.emptyFlow
  */
 internal interface HostAudio {
     @Provides
-    fun hostAudioRecorder(): AudioRecorder = object : AudioRecorder {
-        override fun start(path: String) = false
-        override fun level() = 0f
-        override fun stop() = false
-        override val interruptions: Flow<Unit> = emptyFlow()
-    }
+    fun hostAudioRecorder(): AudioRecorder =
+        object : AudioRecorder {
+            override fun start(path: String) = false
+
+            override fun level() = 0f
+
+            override fun stop() = false
+
+            override val interruptions: Flow<Unit> = emptyFlow()
+        }
 
     @Provides
-    fun hostAudioPlayer(): AudioPlayer = object : AudioPlayer {
-        override fun play(path: String, fromMs: Long) = false
-        override fun pause() = Unit
-        override fun stop() = Unit
-        override fun isPlaying() = false
-        override fun positionMs() = 0L
-        override fun durationMs(path: String): Long? = null
-    }
+    fun hostAudioPlayer(): AudioPlayer =
+        object : AudioPlayer {
+            override fun play(path: String, fromMs: Long) = false
+
+            override fun pause() = Unit
+
+            override fun stop() = Unit
+
+            override fun isPlaying() = false
+
+            override fun positionMs() = 0L
+
+            override fun durationMs(path: String): Long? = null
+        }
+
+    @Provides fun hostAudioShutdown(): AudioShutdown = AudioShutdown {}
+
+    @Provides fun hostAudioJoiner(): AudioJoiner = AudioJoiner { _, _ -> false }
 
     @Provides
-    fun hostAudioShutdown(): AudioShutdown = AudioShutdown {}
+    fun hostMicrophone(): MicrophoneAccess =
+        object : MicrophoneAccess {
+            override suspend fun current() = MicrophonePermission.Denied
+
+            override suspend fun request() = MicrophonePermission.Denied
+        }
 
     @Provides
-    fun hostAudioJoiner(): AudioJoiner = AudioJoiner { _, _ -> false }
+    fun hostSpeechCodec(): SpeechCodec =
+        object : SpeechCodec {
+            override suspend fun encode(pcm: ShortArray): List<ByteArray>? = null
+
+            override suspend fun decode(frames: List<ByteArray>): ShortArray? = null
+        }
 
     @Provides
-    fun hostMicrophone(): MicrophoneAccess = object : MicrophoneAccess {
-        override suspend fun current() = MicrophonePermission.Denied
-        override suspend fun request() = MicrophonePermission.Denied
-    }
+    fun hostDraftFolder(): DraftFolder =
+        object : DraftFolder {
+            override fun path(name: String) = "/nowhere/$name"
 
-    @Provides
-    fun hostSpeechCodec(): SpeechCodec = object : SpeechCodec {
-        override suspend fun encode(pcm: ShortArray): List<ByteArray>? = null
-        override suspend fun decode(frames: List<ByteArray>): ShortArray? = null
-    }
+            override fun delete(path: String) = Unit
 
-    @Provides
-    fun hostDraftFolder(): DraftFolder = object : DraftFolder {
-        override fun path(name: String) = "/nowhere/$name"
-        override fun delete(path: String) = Unit
-        override fun deleteAll() = Unit
-    }
+            override fun deleteAll() = Unit
+        }
 }

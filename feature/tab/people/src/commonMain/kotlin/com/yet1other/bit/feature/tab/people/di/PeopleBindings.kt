@@ -10,6 +10,5 @@ import dev.zacsweers.metro.ContributesTo
 @ContributesTo(AppScope::class)
 @BindingContainer
 abstract class PeopleBindings {
-    @Binds
-    internal abstract val DefaultPeopleComponentFactory.bindPeopleComponentFactory: PeopleComponent.Factory
+    @Binds internal abstract val DefaultPeopleComponentFactory.bindPeopleComponentFactory: PeopleComponent.Factory
 }

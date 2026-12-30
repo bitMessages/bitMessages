@@ -24,11 +24,12 @@ internal actual fun rememberReduceMotion(): Boolean {
     val resolver = LocalContext.current.contentResolver
     var reduce by remember(resolver) { mutableStateOf(resolver.animationsRemoved()) }
     DisposableEffect(resolver) {
-        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
-            override fun onChange(selfChange: Boolean) {
-                reduce = resolver.animationsRemoved()
+        val observer =
+            object : ContentObserver(Handler(Looper.getMainLooper())) {
+                override fun onChange(selfChange: Boolean) {
+                    reduce = resolver.animationsRemoved()
+                }
             }
-        }
         resolver.registerContentObserver(
             Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE),
             false,

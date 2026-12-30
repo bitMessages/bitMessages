@@ -37,7 +37,8 @@ internal class DefaultRemoveMemberComponent(
         scope.launch {
             when (groups.remove(group, member)) {
                 // Invalid: they are not in it any more, which is what was asked for.
-                GroupChangeResult.Done, GroupChangeResult.Invalid -> onOutput(Output.Removed)
+                GroupChangeResult.Done,
+                GroupChangeResult.Invalid -> onOutput(Output.Removed)
                 GroupChangeResult.NotAllowed -> onOutput(Output.NotPossible)
                 GroupChangeResult.NotStored -> {
                     removing = false
@@ -53,12 +54,13 @@ internal class DefaultRemoveMemberComponent(
 }
 
 @Inject
-internal class DefaultRemoveMemberComponentFactory(private val groups: GroupRepository) : RemoveMemberComponent.Factory {
+internal class DefaultRemoveMemberComponentFactory(private val groups: GroupRepository) :
+    RemoveMemberComponent.Factory {
     override fun invoke(
         componentContext: ComponentContext,
         group: ChatId,
         member: PeerId,
         nickname: String?,
-            onOutput: (Output) -> Unit,
+        onOutput: (Output) -> Unit,
     ): RemoveMemberComponent = DefaultRemoveMemberComponent(componentContext, groups, group, member, nickname, onOutput)
 }

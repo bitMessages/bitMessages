@@ -26,13 +26,15 @@ internal class MutedChatsStoreFactory(
     private val chats: ChatRepository,
 ) {
     fun create(): MutedChatsStore =
-        object : MutedChatsStore, Store<Intent, State, Label> by storeFactory.create(
-            name = "MutedChatsStore",
-            initialState = State(),
-            bootstrapper = SimpleBootstrapper(Action.Observe),
-            executorFactory = ::ExecutorImpl,
-            reducer = ReducerImpl,
-        ) {}
+        object :
+            MutedChatsStore,
+            Store<Intent, State, Label> by storeFactory.create(
+                name = "MutedChatsStore",
+                initialState = State(),
+                bootstrapper = SimpleBootstrapper(Action.Observe),
+                executorFactory = ::ExecutorImpl,
+                reducer = ReducerImpl,
+            ) {}
 
     private inner class ExecutorImpl : CoroutineExecutor<Intent, Action, State, Msg, Label>() {
 
@@ -65,9 +67,10 @@ internal class MutedChatsStoreFactory(
     }
 
     private object ReducerImpl : Reducer<State, Msg> {
-        override fun State.reduce(msg: Msg): State = when (msg) {
-            is Msg.Loaded -> copy(muted = msg.muted)
-        }
+        override fun State.reduce(msg: Msg): State =
+            when (msg) {
+                is Msg.Loaded -> copy(muted = msg.muted)
+            }
     }
 }
 

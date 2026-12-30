@@ -23,6 +23,9 @@ import com.yet1other.bit.data.saved.SavedRestore
 import com.yet1other.bit.data.settings.DefaultAppearanceRepository
 import com.yet1other.bit.data.settings.DefaultNotificationSettingsRepository
 import com.yet1other.bit.data.settings.DefaultSettingsRepository
+import com.yet1other.bit.data.storage.ContentRetention
+import com.yet1other.bit.data.storage.DefaultStorageRepository
+import com.yet1other.bit.data.storage.StorageSweep
 import com.yet1other.bit.data.verify.DefaultVerificationRepository
 import com.yet1other.bit.domain.chat.ChatDraftRepository
 import com.yet1other.bit.domain.chat.ChatHistoryRepository
@@ -38,11 +41,8 @@ import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.settings.AppearanceRepository
 import com.yet1other.bit.domain.settings.NotificationSettingsRepository
 import com.yet1other.bit.domain.settings.SettingsRepository
-import com.yet1other.bit.domain.verify.VerificationRepository
-import com.yet1other.bit.data.storage.ContentRetention
-import com.yet1other.bit.data.storage.DefaultStorageRepository
-import com.yet1other.bit.data.storage.StorageSweep
 import com.yet1other.bit.domain.storage.StorageRepository
+import com.yet1other.bit.domain.verify.VerificationRepository
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.Binds
@@ -51,81 +51,61 @@ import dev.zacsweers.metro.ContributesTo
 @ContributesTo(AppScope::class)
 @BindingContainer
 abstract class DataBindings {
-    @Binds
-    internal abstract val DefaultChatRepository.bindChatRepository: ChatRepository
+    @Binds internal abstract val DefaultChatRepository.bindChatRepository: ChatRepository
 
-    @Binds
-    internal abstract val DefaultChatHistoryRepository.bindChatHistoryRepository: ChatHistoryRepository
+    @Binds internal abstract val DefaultChatHistoryRepository.bindChatHistoryRepository: ChatHistoryRepository
 
-    @Binds
-    internal abstract val DefaultChatDraftRepository.bindChatDraftRepository: ChatDraftRepository
+    @Binds internal abstract val DefaultChatDraftRepository.bindChatDraftRepository: ChatDraftRepository
 
-    @Binds
-    internal abstract val DefaultIdentityRepository.bindIdentityRepository: IdentityRepository
+    @Binds internal abstract val DefaultIdentityRepository.bindIdentityRepository: IdentityRepository
 
     /** The same single instance as the [IdentityRepository] binding. */
-    @Binds
-    internal abstract val DefaultIdentityRepository.bindUnlockRetry: UnlockRetry
+    @Binds internal abstract val DefaultIdentityRepository.bindUnlockRetry: UnlockRetry
 
-    @Binds
-    internal abstract val DefaultOutboxRepository.bindOutboxRepository: OutboxRepository
+    @Binds internal abstract val DefaultOutboxRepository.bindOutboxRepository: OutboxRepository
 
-    @Binds
-    internal abstract val DefaultPeerRepository.bindPeerRepository: PeerRepository
+    @Binds internal abstract val DefaultPeerRepository.bindPeerRepository: PeerRepository
 
-    @Binds
-    internal abstract val DefaultBlockRepository.bindBlockRepository: BlockRepository
+    @Binds internal abstract val DefaultBlockRepository.bindBlockRepository: BlockRepository
 
-    @Binds
-    internal abstract val DefaultVerificationRepository.bindVerificationRepository: VerificationRepository
+    @Binds internal abstract val DefaultVerificationRepository.bindVerificationRepository: VerificationRepository
 
-    @Binds
-    internal abstract val DefaultPeopleRepository.bindPeopleRepository: PeopleRepository
+    @Binds internal abstract val DefaultPeopleRepository.bindPeopleRepository: PeopleRepository
 
-    @Binds
-    internal abstract val DefaultSettingsRepository.bindSettingsRepository: SettingsRepository
+    @Binds internal abstract val DefaultSettingsRepository.bindSettingsRepository: SettingsRepository
 
     @Binds
     internal abstract val DefaultNotificationSettingsRepository.bindNotificationSettingsRepository:
         NotificationSettingsRepository
 
-    @Binds
-    internal abstract val DefaultAppearanceRepository.bindAppearanceRepository: AppearanceRepository
+    @Binds internal abstract val DefaultAppearanceRepository.bindAppearanceRepository: AppearanceRepository
 
-    @Binds
-    internal abstract val DefaultLiveAreaRepository.bindLiveAreaRepository: LiveAreaRepository
+    @Binds internal abstract val DefaultLiveAreaRepository.bindLiveAreaRepository: LiveAreaRepository
 
     /** The same single instance as the [LiveAreaRepository] binding. */
-    @Binds
-    internal abstract val DefaultLiveAreaRepository.bindLiveRecording: LiveRecording
+    @Binds internal abstract val DefaultLiveAreaRepository.bindLiveRecording: LiveRecording
 
     /** What the chat repository sees of the Live area. */
-    @Binds
-    internal abstract val DefaultLiveAreaRepository.bindLiveChat: LiveChat
+    @Binds internal abstract val DefaultLiveAreaRepository.bindLiveChat: LiveChat
 
     /** What the chat repositories see of the groups. It keeps no state. */
-    @Binds
-    internal abstract val DefaultGroupChat.bindGroupChat: GroupChat
+    @Binds internal abstract val DefaultGroupChat.bindGroupChat: GroupChat
 
-    @Binds
-    internal abstract val DefaultGroupRepository.bindGroupRepository: GroupRepository
+    @Binds internal abstract val DefaultGroupRepository.bindGroupRepository: GroupRepository
 
-    @Binds
-    internal abstract val MeshLiveSource.bindLiveSource: LiveSource
+    @Binds internal abstract val MeshLiveSource.bindLiveSource: LiveSource
 
-    @Binds
-    internal abstract val DefaultStorageRepository.bindStorageRepository: StorageRepository
+    @Binds internal abstract val DefaultStorageRepository.bindStorageRepository: StorageRepository
 
-    @Binds
-    internal abstract val ContentRetention.bindStorageSweep: StorageSweep
+    @Binds internal abstract val ContentRetention.bindStorageSweep: StorageSweep
 
-    @Binds
-    internal abstract val DefaultSavedMessagesRepository.bindSavedMessagesRepository: SavedMessagesRepository
+    @Binds internal abstract val DefaultSavedMessagesRepository.bindSavedMessagesRepository: SavedMessagesRepository
 
-    @Binds
-    internal abstract val DefaultSavedMessagesRepository.bindSavedRestore: SavedRestore
+    @Binds internal abstract val DefaultSavedMessagesRepository.bindSavedRestore: SavedRestore
 
-    /** What the chat repository sees of Saved messages. The class keeps no state, so its bindings need no shared instance. */
-    @Binds
-    internal abstract val DefaultSavedMessagesRepository.bindSavedChat: SavedChat
+    /**
+     * What the chat repository sees of Saved messages. The class keeps no state, so its bindings need no shared
+     * instance.
+     */
+    @Binds internal abstract val DefaultSavedMessagesRepository.bindSavedChat: SavedChat
 }

@@ -8,8 +8,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * The current graph's mesh, as a wipe ends it in an app whose process goes on (iOS): its session keys are zeroed and its stack is let go.
- * Nothing of the wipe depends on it: the radio was cut and the database sealed before, and [end] does not wait. Main thread.
+ * The current graph's mesh, as a wipe ends it in an app whose process goes on (iOS): its session keys are zeroed and
+ * its stack is let go. Nothing of the wipe depends on it: the radio was cut and the database sealed before, and [end]
+ * does not wait. Main thread.
  */
 internal class MeshSwitch(private val scope: CoroutineScope) {
     private var current: MeshRuntime? = null

@@ -9,20 +9,22 @@ class MeshServiceControllerTest {
     private var starts = 0
     private var stops = 0
     private var refusal: RuntimeException? = null
-    private val controller = MeshServiceController(
-        start = {
-            starts++
-            refusal?.let { throw it }
-        },
-        stop = { stops++ },
-    )
+    private val controller =
+        MeshServiceController(
+            start = {
+                starts++
+                refusal?.let { throw it }
+            },
+            stop = { stops++ },
+        )
 
     private fun update(running: Boolean = true, foreground: Boolean = true, permitted: Boolean = true) =
         controller.update(running, foreground, permitted)
 
     @Test
     fun startsOnlyWithAllThreeConditions() {
-        for (running in listOf(false, true)) for (foreground in listOf(false, true)) for (permitted in listOf(false, true)) {
+        for (running in listOf(false, true)) for (foreground in listOf(false, true)) for (permitted in
+            listOf(false, true)) {
             if (running && foreground && permitted) continue
             update(running, foreground, permitted)
             assertEquals(0, starts, "running=$running foreground=$foreground permitted=$permitted")

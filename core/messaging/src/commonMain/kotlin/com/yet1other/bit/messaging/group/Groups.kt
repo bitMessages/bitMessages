@@ -34,11 +34,13 @@ import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * The groups of this phone (ADR-061, docs/architecture/05-group-packets.md): one for the process, over every run of the mesh. What the user does is stored also while the
- * mesh is off, and goes out in the next run. [scope] runs one coroutine at a time.
+ * The groups of this phone (ADR-061, docs/architecture/05-group-packets.md): one for the process, over every run of the
+ * mesh. What the user does is stored also while the mesh is off, and goes out in the next run. [scope] runs one
+ * coroutine at a time.
  *
- * Every change of keys and tables is one turn ([GroupContext.turn]). What comes in waits in one bounded mailbox; one that is lost there comes again, as all of it is
- * repeated until this phone says that it has it. What is to be done later is in [GroupPlan], with one timer.
+ * Every change of keys and tables is one turn ([GroupContext.turn]). What comes in waits in one bounded mailbox; one
+ * that is lost there comes again, as all of it is repeated until this phone says that it has it. What is to be done
+ * later is in [GroupPlan], with one timer.
  */
 internal class Groups(
     private val scope: CoroutineScope,
@@ -58,21 +60,32 @@ internal class Groups(
 
     private sealed interface Incoming {
         class Air(val packet: ReceivedGroupPacket) : Incoming
+
         class Payload(val from: PeerId, val payload: GroupPayload) : Incoming
+
         class Acks(val from: PeerId, val ids: List<MessageId>) : Incoming
     }
 
     private val timers = Timers<Unit>(scope, clock) { surely(PlanEvent.Fired(clock.nowMs())) }
     private val owner = ActorStateOwner(scope, GroupPlan(), GroupPlanReducer, interpret = ::interpret)
-    private val on = GroupContext(scope, GroupEpochs(rows, store, vault), rows, clock, wall, random, isBlocked, plan = ::plan)
-    private val texts: GroupTexts = GroupTexts(on, onHave = { epoch, peer, counters -> sync.heard(epoch, peer, counters) }, onLeft = { lists.left(it) })
+    private val on =
+        GroupContext(scope, GroupEpochs(rows, store, vault), rows, clock, wall, random, isBlocked, plan = ::plan)
+    private val texts: GroupTexts =
+        GroupTexts(
+            on,
+            onHave = { epoch, peer, counters -> sync.heard(epoch, peer, counters) },
+            onLeft = { lists.left(it) },
+        )
     private val sync: GroupSync = GroupSync(on) { texts }
-    private val lists = GroupLists(on, texts, nickname) { answer, store ->
-        // Only around the transaction: a private send waits for it.
-        outboxLock.withLock {
-            store().also { isStored -> if (isStored && answer != null) enqueued(MessageId.of(answer.eventId), PeerId.of(answer.creator)) }
+    private val lists =
+        GroupLists(on, texts, nickname) { answer, store ->
+            // Only around the transaction: a private send waits for it.
+            outboxLock.withLock {
+                store().also { isStored ->
+                    if (isStored && answer != null) enqueued(MessageId.of(answer.eventId), PeerId.of(answer.creator))
+                }
+            }
         }
-    }
 
     /** Changed in a turn, or when the database is sealed and no turn works any more. Tests look at them. */
     internal val farewells = ArrayList<GroupTexts.Farewell>()
@@ -80,7 +93,8 @@ internal class Groups(
     /** What a run that ends had just taken out is undelivered. */
     private val incoming = Channel<Incoming>(MAILBOX, onUndeliveredElement = ::forget)
 
-    val counters: StateFlow<GroupCounters> get() = on.counters
+    val counters: StateFlow<GroupCounters>
+        get() = on.counters
 
     /** The epochs in the memory of this engine, for tests. */
     internal suspend fun open(): List<GroupEpoch> = on.turn { on.epochs.open }
@@ -104,24 +118,26 @@ internal class Groups(
     }
 
     private suspend fun run(job: GroupJob) {
-        val done = on.tryTurn("work for the groups") {
-            // The run ended while this waited: the next one plans anew.
-            if (on.run != null) work(job)
-        }
+        val done =
+            on.tryTurn("work for the groups") {
+                // The run ended while this waited: the next one plans anew.
+                if (on.run != null) work(job)
+            }
         if (!done) on.soon(job, AGAIN_MS)
     }
 
-    private suspend fun work(job: GroupJob) = when (job) {
-        is GroupJob.Have -> texts.have(job)
-        is GroupJob.Repeat -> texts.repeat(job)
-        is GroupJob.Tell -> lists.tell(job.chatId)
-        is GroupJob.Sync -> sync.ask(job)
-        GroupJob.Farewell -> sayFarewell()
-        is GroupJob.Open -> texts.openWaiting(job.chatId)
-        GroupJob.CatchUp -> on.epochs.catchUp()
-        GroupJob.Store -> on.epochs.flush()
-        GroupJob.Sweep -> sweep()
-    }
+    private suspend fun work(job: GroupJob) =
+        when (job) {
+            is GroupJob.Have -> texts.have(job)
+            is GroupJob.Repeat -> texts.repeat(job)
+            is GroupJob.Tell -> lists.tell(job.chatId)
+            is GroupJob.Sync -> sync.ask(job)
+            GroupJob.Farewell -> sayFarewell()
+            is GroupJob.Open -> texts.openWaiting(job.chatId)
+            GroupJob.CatchUp -> on.epochs.catchUp()
+            GroupJob.Store -> on.epochs.flush()
+            GroupJob.Sweep -> sweep()
+        }
 
     private suspend fun sweep() {
         on.soon(GroupJob.Sweep, SWEEP_EVERY_MS)
@@ -142,11 +158,13 @@ internal class Groups(
         // From before the run: their sessions are gone.
         forgetWaiting()
         run.scope.launch { run.mesh.groupPackets.collect { offer(Incoming.Air(it)) } }
-        run.scope.launch { for (item in incoming) try {
-            take(item)
-        } finally {
-            forget(item)
-        } }
+        run.scope.launch {
+            for (item in incoming) try {
+                take(item)
+            } finally {
+                forget(item)
+            }
+        }
         run.scope.launch {
             on.soon(GroupJob.Sweep, 0)
             // Of a group left while the mesh was off.
@@ -164,8 +182,9 @@ internal class Groups(
     }
 
     /**
-     * The coroutines of the run are over. Waits for no turn: one that is on its way ends by itself, and after it the keys are written and leave the memory. Only what is to be
-     * said of a group that was left ([farewells]) waits for the next run, with two keys of its own; when a wipe sealed the database, they go too. Safe to repeat.
+     * The coroutines of the run are over. Waits for no turn: one that is on its way ends by itself, and after it the
+     * keys are written and leave the memory. Only what is to be said of a group that was left ([farewells]) waits for
+     * the next run, with two keys of its own; when a wipe sealed the database, they go too. Safe to repeat.
      */
     suspend fun detach() {
         on.run = null
@@ -186,19 +205,23 @@ internal class Groups(
         // Of the run before.
         on.tryTurn("meet neighbors") { sync.clear() }
         var before = emptySet<PeerId>()
-        combine(run.session.established, run.session.capabilities, run.mesh.neighbors) { established, capabilities, neighbors ->
-            val able = established.filterTo(HashSet()) { capabilities[it]?.has(PeerCapabilities.GROUPS) == true }
-            able to neighbors.intersect(able)
-        }.collect { (able, near) ->
-            on.able = able
-            on.near = near
-            val new = able - before
-            before = able
-            on.tryTurn("meet neighbors") {
-                sync.neighbors(near)
-                if (new.isNotEmpty()) lists.met(new)
+        combine(run.session.established, run.session.capabilities, run.mesh.neighbors) {
+                established,
+                capabilities,
+                neighbors ->
+                val able = established.filterTo(HashSet()) { capabilities[it]?.has(PeerCapabilities.GROUPS) == true }
+                able to neighbors.intersect(able)
             }
-        }
+            .collect { (able, near) ->
+                on.able = able
+                on.near = near
+                val new = able - before
+                before = able
+                on.tryTurn("meet neighbors") {
+                    sync.neighbors(near)
+                    if (new.isNotEmpty()) lists.met(new)
+                }
+            }
     }
 
     private suspend fun met(peers: Set<PeerId>) {
@@ -219,9 +242,13 @@ internal class Groups(
         if (item is Incoming.Payload) item.payload.forgetKey()
     }
 
-    /** From the inbox: it came in the session with [from]. A build that does not announce groups takes nothing of them: it has no screen that could end what comes. */
+    /**
+     * From the inbox: it came in the session with [from]. A build that does not announce groups takes nothing of them:
+     * it has no screen that could end what comes.
+     */
     override fun received(from: PeerId, payload: GroupPayload) {
-        if (on.run?.session?.announced?.has(PeerCapabilities.GROUPS) == true) return offer(Incoming.Payload(from, payload))
+        if (on.run?.session?.announced?.has(PeerCapabilities.GROUPS) == true)
+            return offer(Incoming.Payload(from, payload))
         payload.forgetKey()
         on.count { it.copy(unasked = it.unasked + 1) }
     }
@@ -252,17 +279,21 @@ internal class Groups(
         when (item) {
             is Incoming.Air -> texts.take(item.packet.packet, item.packet.frame, isSynced = false)
             is Incoming.Acks -> lists.acked(item.from, item.ids)
-            is Incoming.Payload -> when (val payload = item.payload) {
-                is GroupPayload.Invite -> lists.invited(item.from, payload)
-                is GroupPayload.KeyUpdate -> lists.updated(item.from, payload)
-                is GroupPayload.Answer -> lists.answered(item.from, payload)
-                is GroupPayload.Inventory -> sync.received(item.from, payload)
-                is GroupPayload.Data -> Unit
-            }
+            is Incoming.Payload ->
+                when (val payload = item.payload) {
+                    is GroupPayload.Invite -> lists.invited(item.from, payload)
+                    is GroupPayload.KeyUpdate -> lists.updated(item.from, payload)
+                    is GroupPayload.Answer -> lists.answered(item.from, payload)
+                    is GroupPayload.Inventory -> sync.received(item.from, payload)
+                    is GroupPayload.Data -> Unit
+                }
         }
     }
 
-    /** By a block, in [chats]: the tables have it, the keys follow. Waits for nothing, as the caller has the lock of the Outbox. */
+    /**
+     * By a block, in [chats]: the tables have it, the keys follow. Waits for nothing, as the caller has the lock of the
+     * Outbox.
+     */
     fun invitationsEnded(chats: List<Long>) {
         if (chats.isEmpty()) return
         scope.launch {
@@ -291,19 +322,31 @@ internal class Groups(
         }
     }
 
-    override suspend fun sendText(chatId: Long, text: String, replyTo: MessageId?): SendResult = on.turn { texts.send(chatId, text, replyTo?.toBytes()) }
+    override suspend fun sendText(chatId: Long, text: String, replyTo: MessageId?): SendResult = on.turn {
+        texts.send(chatId, text, replyTo?.toBytes())
+    }
 
-    override suspend fun delete(chatId: Long, ids: List<MessageId>): Int = on.turn { texts.delete(chatId, ids.map { it.toBytes() }) }
+    override suspend fun delete(chatId: Long, ids: List<MessageId>): Int = on.turn {
+        texts.delete(chatId, ids.map { it.toBytes() })
+    }
 
-    override suspend fun create(name: String, members: Set<PeerId>, avatar: Int?): CreateGroupResult = on.turn { lists.create(name, members, avatar) }
+    override suspend fun create(name: String, members: Set<PeerId>, avatar: Int?): CreateGroupResult = on.turn {
+        lists.create(name, members, avatar)
+    }
 
-    override suspend fun add(chatId: Long, members: Set<PeerId>): GroupChangeResult = on.turn { lists.add(chatId, members) }
+    override suspend fun add(chatId: Long, members: Set<PeerId>): GroupChangeResult = on.turn {
+        lists.add(chatId, members)
+    }
 
-    override suspend fun remove(chatId: Long, member: PeerId): GroupChangeResult = on.turn { lists.remove(chatId, member) }
+    override suspend fun remove(chatId: Long, member: PeerId): GroupChangeResult = on.turn {
+        lists.remove(chatId, member)
+    }
 
     override suspend fun rename(chatId: Long, name: String): GroupChangeResult = on.turn { lists.rename(chatId, name) }
 
-    override suspend fun setAvatar(chatId: Long, avatar: Int?): GroupChangeResult = on.turn { lists.setAvatar(chatId, avatar) }
+    override suspend fun setAvatar(chatId: Long, avatar: Int?): GroupChangeResult = on.turn {
+        lists.setAvatar(chatId, avatar)
+    }
 
     override suspend fun join(chatId: Long): Boolean = on.turn { lists.join(chatId) }
 

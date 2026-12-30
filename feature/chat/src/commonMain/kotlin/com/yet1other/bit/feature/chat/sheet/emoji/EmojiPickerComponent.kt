@@ -4,9 +4,9 @@ import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
 
 /**
- * The emoji picker for reactions (Reactions-more, Chat.dc.html "reaction-picker", "reaction-picker-search"): a
- * search field, the category tabs, then the groups as a grid. A tap adds the emoji; a highlighted one is yours and a
- * tap removes it. The sheet closes after a tap.
+ * The emoji picker for reactions (Reactions-more, Chat.dc.html "reaction-picker", "reaction-picker-search"): a search
+ * field, the category tabs, then the groups as a grid. A tap adds the emoji; a highlighted one is yours and a tap
+ * removes it. The sheet closes after a tap.
  *
  * The Default ([DefaultEmojiPickerComponent]) offers [EmojiCatalog]: English names, no skin tones. Names in the app
  * language, skin tones on long press and a history of your reactions for Recent come later.
@@ -50,7 +50,17 @@ interface EmojiPickerComponent {
     data class Emoji(val emoji: String, val name: String, val mine: Boolean)
 
     /** Tab icons: schedule, sentiment_satisfied, emoji_nature, emoji_food_beverage, emoji_transportation, … */
-    enum class EmojiCategory { Recent, Smileys, Animals, Food, Travel, Activities, Objects, Symbols, Flags }
+    enum class EmojiCategory {
+        Recent,
+        Smileys,
+        Animals,
+        Food,
+        Travel,
+        Activities,
+        Objects,
+        Symbols,
+        Flags,
+    }
 
     sealed interface Output {
         data object Dismissed : Output

@@ -27,12 +27,13 @@ internal class DefaultMutedChatsComponent(
 
     override val model: Value<MutedChatsComponent.Model> = store.asValue().map { it.toModel() }
 
-    override val notices: Flow<Notice> = store.labels.map { label ->
-        when (label) {
-            is MutedChatsStore.Label.Unmuted -> Notice.Unmuted(label.chat.title)
-            MutedChatsStore.Label.NotSaved -> Notice.NotSaved
+    override val notices: Flow<Notice> =
+        store.labels.map { label ->
+            when (label) {
+                is MutedChatsStore.Label.Unmuted -> Notice.Unmuted(label.chat.title)
+                MutedChatsStore.Label.NotSaved -> Notice.NotSaved
+            }
         }
-    }
 
     override fun onUnmuteClicked(chat: ChatId) = store.accept(MutedChatsStore.Intent.Unmute(chat))
 
@@ -40,7 +41,8 @@ internal class DefaultMutedChatsComponent(
 }
 
 @Inject
-internal class DefaultMutedChatsComponentFactory(private val storeFactory: MutedChatsStoreFactory) : MutedChatsComponent.Factory {
+internal class DefaultMutedChatsComponentFactory(private val storeFactory: MutedChatsStoreFactory) :
+    MutedChatsComponent.Factory {
     override fun invoke(componentContext: ComponentContext, onOutput: (Output) -> Unit): MutedChatsComponent =
         DefaultMutedChatsComponent(componentContext, storeFactory, onOutput)
 }

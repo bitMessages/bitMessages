@@ -46,10 +46,10 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * A person (design C6/C8, 64 dp): the avatar with the radar badge while reachable, the name with the verified
- * and favorite icons, and "Nearby", "Via 2 hops" or "Seen 14:32". One stop for screen readers ("Sam K.,
- * verified, favorite. Via 2 hops"). [clickModifier] replaces the click (New group's toggleable row); [trailing]
- * draws after the text (its checkbox); [highlighted] marks the profile open in the other pane.
+ * A person (design C6/C8, 64 dp): the avatar with the radar badge while reachable, the name with the verified and
+ * favorite icons, and "Nearby", "Via 2 hops" or "Seen 14:32". One stop for screen readers ("Sam K., verified, favorite.
+ * Via 2 hops"). [clickModifier] replaces the click (New group's toggleable row); [trailing] draws after the text (its
+ * checkbox); [highlighted] marks the profile open in the other pane.
  */
 @Composable
 internal fun PersonRow(
@@ -67,13 +67,22 @@ internal fun PersonRow(
     val background = if (highlighted) colors.secondaryContainer else colors.surface
     val label = personLabel(person)
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(background)
-            .then(clickModifier ?: Modifier.clickable(enabled = enabled, onClickLabel = onClickLabel, role = role, onClick = onClick))
-            .clearAndSetSemantics { contentDescription = label }
-            .heightIn(min = AppTokens.Spacing.space800)
-            .padding(horizontal = AppTokens.Spacing.space200, vertical = AppTokens.Spacing.space100),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .background(background)
+                .then(
+                    clickModifier
+                        ?: Modifier.clickable(
+                            enabled = enabled,
+                            onClickLabel = onClickLabel,
+                            role = role,
+                            onClick = onClick,
+                        ),
+                )
+                .clearAndSetSemantics { contentDescription = label }
+                .heightIn(min = AppTokens.Spacing.space800)
+                .padding(horizontal = AppTokens.Spacing.space200, vertical = AppTokens.Spacing.space100),
         horizontalArrangement = Arrangement.spacedBy(AppTokens.Spacing.space200),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -87,7 +96,9 @@ internal fun PersonRow(
                     name = person.name,
                     style = MaterialTheme.typography.bodyLarge,
                     modifier = Modifier.weight(1f, fill = false),
-                    color = if (enabled) colors.onSurface else colors.onSurface.copy(alpha = AppTokens.Opacity.disabledContent),
+                    color =
+                        if (enabled) colors.onSurface
+                        else colors.onSurface.copy(alpha = AppTokens.Opacity.disabledContent),
                 )
                 if (person.verified) TrustIcon(Res.drawable.ic_verified)
                 if (person.favorite) TrustIcon(Res.drawable.ic_star_filled)
@@ -109,12 +120,15 @@ internal fun PersonAvatar(person: PeopleComponent.Person, ringColor: Color = Mat
         avatar = person.avatar,
         initial = person.initial,
         size = AvatarSize.Medium,
-        modifier = if (person.reach == PeopleComponent.Reach.Blocked) Modifier.alpha(AppTokens.Opacity.disabledContent) else Modifier,
-        badge = if (person.reach !is PeopleComponent.Reach.Seen && person.reach != PeopleComponent.Reach.Blocked) {
-            { AvatarBadge(icon = radar, ringColor = ringColor) }
-        } else {
-            null
-        },
+        modifier =
+            if (person.reach == PeopleComponent.Reach.Blocked) Modifier.alpha(AppTokens.Opacity.disabledContent)
+            else Modifier,
+        badge =
+            if (person.reach !is PeopleComponent.Reach.Seen && person.reach != PeopleComponent.Reach.Blocked) {
+                { AvatarBadge(icon = radar, ringColor = ringColor) }
+            } else {
+                null
+            },
     )
 }
 
@@ -130,20 +144,22 @@ private fun TrustIcon(icon: DrawableResource) {
 
 /** "Nearby", "Via 2 hops", "Seen 14:32" or "Blocked". */
 @Composable
-internal fun PeopleComponent.Reach.text(): String = when (this) {
-    PeopleComponent.Reach.Nearby -> stringResource(Res.string.reach_nearby)
-    is PeopleComponent.Reach.ViaHops -> pluralStringResource(Res.plurals.home_row_hops, hops, hops)
-    is PeopleComponent.Reach.Seen -> at?.let { stringResource(Res.string.people_seen, it.text()) }
-        ?: stringResource(Res.string.reach_not_nearby)
-    PeopleComponent.Reach.Blocked -> stringResource(Res.string.profile_trust_blocked)
-}
+internal fun PeopleComponent.Reach.text(): String =
+    when (this) {
+        PeopleComponent.Reach.Nearby -> stringResource(Res.string.reach_nearby)
+        is PeopleComponent.Reach.ViaHops -> pluralStringResource(Res.plurals.home_row_hops, hops, hops)
+        is PeopleComponent.Reach.Seen ->
+            at?.let { stringResource(Res.string.people_seen, it.text()) } ?: stringResource(Res.string.reach_not_nearby)
+        PeopleComponent.Reach.Blocked -> stringResource(Res.string.profile_trust_blocked)
+    }
 
 @Composable
-private fun PeopleComponent.Time.text(): String = when (this) {
-    is PeopleComponent.Time.Today -> clock
-    is PeopleComponent.Time.ThisWeek -> weekdayText(day)
-    is PeopleComponent.Time.Earlier -> dateText(date)
-}
+private fun PeopleComponent.Time.text(): String =
+    when (this) {
+        is PeopleComponent.Time.Today -> clock
+        is PeopleComponent.Time.ThisWeek -> weekdayText(day)
+        is PeopleComponent.Time.Earlier -> dateText(date)
+    }
 
 /** "Sam K., verified, favorite. Via 2 hops". */
 @Composable
@@ -151,6 +167,7 @@ internal fun personLabel(person: PeopleComponent.Person): String {
     val name = buildList {
         add(peerNameSpoken(person.name, person.verified))
         if (person.favorite) add(stringResource(Res.string.people_favorite))
-    }.joinToString(", ")
+    }
+        .joinToString(", ")
     return "$name. ${person.reach.text()}"
 }

@@ -1,8 +1,9 @@
 package com.yet1other.bit.media.file
 
 /**
- * The platform's files, as [DefaultFileStore] needs them. Every call blocks. What is not there is not an error; anything else that fails throws.
- * [files] is a folder that no backup of the system takes, [copies] one in the app's cache.
+ * The platform's files, as [DefaultFileStore] needs them. Every call blocks. What is not there is not an error;
+ * anything else that fails throws. [files] is a folder that no backup of the system takes, [copies] one in the app's
+ * cache.
  */
 interface FileDisk {
     val files: String
@@ -38,8 +39,9 @@ interface DiskFile {
     fun close()
 }
 
-internal inline fun <T> DiskFile.use(block: (DiskFile) -> T): T = try {
-    block(this)
-} finally {
-    close()
-}
+internal inline fun <T> DiskFile.use(block: (DiskFile) -> T): T =
+    try {
+        block(this)
+    } finally {
+        close()
+    }

@@ -48,10 +48,18 @@ class AnnounceTest {
 
     @Test
     fun aMissingCriticalKeyIsMalformed() {
-        val noSigning = Tlv.Writer().put(Announce.NICKNAME, "A".encodeToByteArray())
-            .put(Announce.NOISE_STATIC_KEY, noise).put(Announce.ANNOUNCE_SEQ, ByteArray(4)).toByteArray()
-        val noNoise = Tlv.Writer().put(Announce.NICKNAME, "A".encodeToByteArray())
-            .put(Announce.SIGNING_KEY, signing).put(Announce.ANNOUNCE_SEQ, ByteArray(4)).toByteArray()
+        val noSigning =
+            Tlv.Writer()
+                .put(Announce.NICKNAME, "A".encodeToByteArray())
+                .put(Announce.NOISE_STATIC_KEY, noise)
+                .put(Announce.ANNOUNCE_SEQ, ByteArray(4))
+                .toByteArray()
+        val noNoise =
+            Tlv.Writer()
+                .put(Announce.NICKNAME, "A".encodeToByteArray())
+                .put(Announce.SIGNING_KEY, signing)
+                .put(Announce.ANNOUNCE_SEQ, ByteArray(4))
+                .toByteArray()
 
         assertEquals(Decoded.Malformed("missing signing key"), decode(noSigning))
         assertEquals(Decoded.Malformed("missing noise static key"), decode(noNoise))
@@ -59,12 +67,25 @@ class AnnounceTest {
 
     @Test
     fun theNicknameAndTheSequenceAreRequired() {
-        val noNickname = Tlv.Writer().put(Announce.NOISE_STATIC_KEY, noise).put(Announce.SIGNING_KEY, signing)
-            .put(Announce.ANNOUNCE_SEQ, ByteArray(4)).toByteArray()
-        val noSeq = Tlv.Writer().put(Announce.NICKNAME, "A".encodeToByteArray()).put(Announce.NOISE_STATIC_KEY, noise)
-            .put(Announce.SIGNING_KEY, signing).toByteArray()
-        val emptyNickname = Tlv.Writer().put(Announce.NICKNAME, ByteArray(0)).put(Announce.NOISE_STATIC_KEY, noise)
-            .put(Announce.SIGNING_KEY, signing).put(Announce.ANNOUNCE_SEQ, ByteArray(4)).toByteArray()
+        val noNickname =
+            Tlv.Writer()
+                .put(Announce.NOISE_STATIC_KEY, noise)
+                .put(Announce.SIGNING_KEY, signing)
+                .put(Announce.ANNOUNCE_SEQ, ByteArray(4))
+                .toByteArray()
+        val noSeq =
+            Tlv.Writer()
+                .put(Announce.NICKNAME, "A".encodeToByteArray())
+                .put(Announce.NOISE_STATIC_KEY, noise)
+                .put(Announce.SIGNING_KEY, signing)
+                .toByteArray()
+        val emptyNickname =
+            Tlv.Writer()
+                .put(Announce.NICKNAME, ByteArray(0))
+                .put(Announce.NOISE_STATIC_KEY, noise)
+                .put(Announce.SIGNING_KEY, signing)
+                .put(Announce.ANNOUNCE_SEQ, ByteArray(4))
+                .toByteArray()
 
         assertEquals(Decoded.Malformed("missing nickname"), decode(noNickname))
         assertEquals(Decoded.Malformed("missing announce seq"), decode(noSeq))
@@ -74,8 +95,13 @@ class AnnounceTest {
 
     @Test
     fun aKeyOfTheWrongSizeIsMalformed() {
-        val shortKey = Tlv.Writer().put(Announce.NICKNAME, "A".encodeToByteArray()).put(Announce.NOISE_STATIC_KEY, ByteArray(31))
-            .put(Announce.SIGNING_KEY, signing).put(Announce.ANNOUNCE_SEQ, ByteArray(4)).toByteArray()
+        val shortKey =
+            Tlv.Writer()
+                .put(Announce.NICKNAME, "A".encodeToByteArray())
+                .put(Announce.NOISE_STATIC_KEY, ByteArray(31))
+                .put(Announce.SIGNING_KEY, signing)
+                .put(Announce.ANNOUNCE_SEQ, ByteArray(4))
+                .toByteArray()
         val longSeq = withTlv(Announce.ANNOUNCE_SEQ, ByteArray(5))
         val shortSeq = withTlv(Announce.ANNOUNCE_SEQ, ByteArray(3))
 
@@ -101,10 +127,13 @@ class AnnounceTest {
     }
 
     /** A whole announce with the TLV of [type] (nickname or sequence) set to [value]. */
-    private fun withTlv(type: Int, value: ByteArray) = Tlv.Writer().apply {
-        put(Announce.NICKNAME, if (type == Announce.NICKNAME) value else "A".encodeToByteArray())
-        put(Announce.NOISE_STATIC_KEY, noise)
-        put(Announce.SIGNING_KEY, signing)
-        put(Announce.ANNOUNCE_SEQ, if (type == Announce.ANNOUNCE_SEQ) value else ByteArray(4))
-    }.toByteArray()
+    private fun withTlv(type: Int, value: ByteArray) =
+        Tlv.Writer()
+            .apply {
+                put(Announce.NICKNAME, if (type == Announce.NICKNAME) value else "A".encodeToByteArray())
+                put(Announce.NOISE_STATIC_KEY, noise)
+                put(Announce.SIGNING_KEY, signing)
+                put(Announce.ANNOUNCE_SEQ, if (type == Announce.ANNOUNCE_SEQ) value else ByteArray(4))
+            }
+            .toByteArray()
 }

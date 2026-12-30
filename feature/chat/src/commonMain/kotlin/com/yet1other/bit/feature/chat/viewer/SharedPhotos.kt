@@ -9,10 +9,17 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 
-/** The readable photos made for the system's share sheet. They belong to the app process: a viewer that closes in the middle leaves none behind. */
+/**
+ * The readable photos made for the system's share sheet. They belong to the app process: a viewer that closes in the
+ * middle leaves none behind.
+ */
 @SingleIn(AppScope::class)
 @Inject
-internal class SharedPhotos(private val export: PhotoExport, private val timer: CopyTimer, dispatchers: AppDispatchers) {
+internal class SharedPhotos(
+    private val export: PhotoExport,
+    private val timer: CopyTimer,
+    dispatchers: AppDispatchers,
+) {
     private val scope = CoroutineScope(SupervisorJob() + dispatchers.default)
 
     /** The path of a copy, deleted in [CopyTimer.LIFE_MS] at the latest. Null when it could not be written. */

@@ -29,14 +29,15 @@ internal class PhotosSender(
     private val scope by lazy { CoroutineScope(SupervisorJob() + dispatchers.main.immediate) }
 
     /** Null when the phone could not store them. */
-    fun send(chat: ChatId, photos: List<Photo>, caption: String, replyTo: MessageKey?): Deferred<SendResult?> = scope.async {
-        opener.open(chat).join()
-        var result: SendResult? = null
-        storing(onNotStored = {}) { result = chats.sendPhotos(chat, photos, caption, replyTo) }
-        // The page may be closed by now, and then nobody else says it.
-        if (result != SendResult.Committed) Log.w(TAG, "photos not sent: ${result ?: "storage"}")
-        result
-    }
+    fun send(chat: ChatId, photos: List<Photo>, caption: String, replyTo: MessageKey?): Deferred<SendResult?> =
+        scope.async {
+            opener.open(chat).join()
+            var result: SendResult? = null
+            storing(onNotStored = {}) { result = chats.sendPhotos(chat, photos, caption, replyTo) }
+            // The page may be closed by now, and then nobody else says it.
+            if (result != SendResult.Committed) Log.w(TAG, "photos not sent: ${result ?: "storage"}")
+            result
+        }
 
     private companion object {
         const val TAG = "Chat"

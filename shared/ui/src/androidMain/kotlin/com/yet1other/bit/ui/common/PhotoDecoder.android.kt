@@ -20,9 +20,13 @@ internal actual fun decodePhoto(jpeg: ByteArray, width: Int, height: Int): Image
     val read = BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size, options) ?: return null
     val scale = side.toDouble() / max(read.width, read.height)
     if (scale >= 1) return read.asImageBitmap()
-    val scaled = Bitmap.createScaledBitmap(
-        read, (read.width * scale).roundToInt().coerceAtLeast(1), (read.height * scale).roundToInt().coerceAtLeast(1), true,
-    )
+    val scaled =
+        Bitmap.createScaledBitmap(
+            read,
+            (read.width * scale).roundToInt().coerceAtLeast(1),
+            (read.height * scale).roundToInt().coerceAtLeast(1),
+            true,
+        )
     if (scaled !== read) read.recycle()
     return scaled.asImageBitmap()
 }

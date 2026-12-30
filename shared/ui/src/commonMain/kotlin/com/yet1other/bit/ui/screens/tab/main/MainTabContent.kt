@@ -74,24 +74,26 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The tabs (design N6). On a compact window the [FloatingTabBar] floats over the tab, which runs under it to the
- * screen edge; wider windows get Material's wide rail (collapsed, expanded from 1200 dp) with labels
- * ([AppNavigationSuiteScaffold]). From expanded width (840 dp) the tabs show list and details side by side (passed
- * to the component as the panels mode). Tabs switch instantly; the new tab's icon plays its motion
- * ([AnimatedTabIcon]). The Outbox tab carries the failed count as a badge ("Outbox, 1 failed"). Rail labels stop
- * growing at 150 % so the rail keeps its shape.
+ * The tabs (design N6). On a compact window the [FloatingTabBar] floats over the tab, which runs under it to the screen
+ * edge; wider windows get Material's wide rail (collapsed, expanded from 1200 dp) with labels
+ * ([AppNavigationSuiteScaffold]). From expanded width (840 dp) the tabs show list and details side by side (passed to
+ * the component as the panels mode). Tabs switch instantly; the new tab's icon plays its motion ([AnimatedTabIcon]).
+ * The Outbox tab carries the failed count as a badge ("Outbox, 1 failed"). Rail labels stop growing at 150 % so the
+ * rail keeps its shape.
  *
- * On one pane an open chat, profile or subpage (and the Archived page) takes the whole screen, so the navigation
- * hides while it is shown. The bar also hides on downward scroll and while the keyboard is up.
+ * On one pane an open chat, profile or subpage (and the Archived page) takes the whole screen, so the navigation hides
+ * while it is shown. The bar also hides on downward scroll and while the keyboard is up.
  *
  * Search is a state of Chats and People, opened from the field over the bar: the tab's own list switches to its search
- * state. Outbox and Settings have no field. Beside the field of Chats stands the create button. On the rail the tabs show
- * both in their own top row instead ([LocalSearchInTopRow]).
+ * state. Outbox and Settings have no field. Beside the field of Chats stands the create button. On the rail the tabs
+ * show both in their own top row instead ([LocalSearchInTopRow]).
  */
 @Composable
 fun MainTabContent(component: TabComponent, modifier: Modifier = Modifier) {
-    val twoPanes = currentWindowAdaptiveInfoV2().windowSizeClass
-        .isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND)
+    val twoPanes =
+        currentWindowAdaptiveInfoV2()
+            .windowSizeClass
+            .isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND)
     LaunchedEffect(component, twoPanes) {
         component.setPanelsMode(if (twoPanes) ChildPanelsMode.DUAL else ChildPanelsMode.SINGLE)
     }
@@ -123,15 +125,17 @@ fun MainTabContent(component: TabComponent, modifier: Modifier = Modifier) {
 
     val barShown = type == AppNavigationType.FloatingBar && !detailsOnly
     val room = if (barShown) FloatingTabBarDefaults.room(withField = fieldOverTabs) else 0.dp
-    val barRoom by animateDpAsState(
-        if (barState.visible) room else 0.dp,
-        motion.defaultSpatial(),
-    )
-    val barInsets = FloatingBarInsets(
-        room = room,
-        // The spring goes a little below zero, and a padding may not.
-        current = barRoom.coerceAtLeast(0.dp),
-    )
+    val barRoom by
+        animateDpAsState(
+            if (barState.visible) room else 0.dp,
+            motion.defaultSpatial(),
+        )
+    val barInsets =
+        FloatingBarInsets(
+            room = room,
+            // The spring goes a little below zero, and a padding may not.
+            current = barRoom.coerceAtLeast(0.dp),
+        )
 
     AppNavigationSuiteScaffold(
         type = type,
@@ -139,21 +143,24 @@ fun MainTabContent(component: TabComponent, modifier: Modifier = Modifier) {
         state = navigation,
         railItems = { RailItems(type, selected, failedLabel?.let { badge }, component) },
         floatingBar = {
-            val tabs = Tab.entries.map { tab ->
-                val name = stringResource(tab.label)
-                FloatingTabItem(
-                    label = name,
-                    contentDescription = if (tab == Tab.Outbox && failedLabel != null) "$name, $failedLabel" else name,
-                    motion = tab.motion,
-                    outline = tab.icon?.let { painterResource(it) },
-                    filled = tab.selectedIcon?.let { painterResource(it) },
-                    badge = if (tab == Tab.Outbox && failedLabel != null) {
-                        { badge() }
-                    } else {
-                        null
-                    },
-                )
-            }
+            val tabs =
+                Tab.entries.map { tab ->
+                    val name = stringResource(tab.label)
+                    FloatingTabItem(
+                        label = name,
+                        contentDescription =
+                            if (tab == Tab.Outbox && failedLabel != null) "$name, $failedLabel" else name,
+                        motion = tab.motion,
+                        outline = tab.icon?.let { painterResource(it) },
+                        filled = tab.selectedIcon?.let { painterResource(it) },
+                        badge =
+                            if (tab == Tab.Outbox && failedLabel != null) {
+                                { badge() }
+                            } else {
+                                null
+                            },
+                    )
+                }
             FloatingTabBar(
                 tabs = tabs,
                 selectedIndex = selected.ordinal,
@@ -161,13 +168,22 @@ fun MainTabContent(component: TabComponent, modifier: Modifier = Modifier) {
                 state = barState,
                 hazeState = hazeState,
                 search = rememberBarSearch(barSearch.search),
-                create = (active as? MainChild.ChatsChild)?.component?.panels?.subscribeAsState()?.value?.main?.instance?.rememberCreate(),
+                create =
+                    (active as? MainChild.ChatsChild)
+                        ?.component
+                        ?.panels
+                        ?.subscribeAsState()
+                        ?.value
+                        ?.main
+                        ?.instance
+                        ?.rememberCreate(),
                 // Settings sits on a surface-container page, so its band takes that wash (N6).
-                bandColor = if (selected == Tab.Settings) {
-                    MaterialTheme.colorScheme.surfaceContainer
-                } else {
-                    MaterialTheme.colorScheme.surface
-                },
+                bandColor =
+                    if (selected == Tab.Settings) {
+                        MaterialTheme.colorScheme.surfaceContainer
+                    } else {
+                        MaterialTheme.colorScheme.surface
+                    },
             )
         },
     ) {
@@ -176,10 +192,12 @@ fun MainTabContent(component: TabComponent, modifier: Modifier = Modifier) {
             LocalSearchInTopRow provides (type != AppNavigationType.FloatingBar),
         ) {
             Box(
-                Modifier
-                    .fillMaxSize()
+                Modifier.fillMaxSize()
                     .hazeSource(hazeState)
-                    .then(if (type == AppNavigationType.FloatingBar) Modifier.nestedScroll(barState.nestedScroll) else Modifier),
+                    .then(
+                        if (type == AppNavigationType.FloatingBar) Modifier.nestedScroll(barState.nestedScroll)
+                        else Modifier,
+                    ),
             ) {
                 Children(stack = component.childStack) { child ->
                     when (val instance = child.instance) {
@@ -260,23 +278,30 @@ private enum class Tab(
     Chats(null, null, Res.string.tab_chats, TabIconMotion.Chats),
     People(Res.drawable.ic_person, Res.drawable.ic_person_filled, Res.string.tab_people, TabIconMotion.People),
     Outbox(Res.drawable.ic_outbox, Res.drawable.ic_outbox_filled, Res.string.tab_outbox, TabIconMotion.Outbox),
-    Settings(Res.drawable.ic_settings, Res.drawable.ic_settings_filled, Res.string.tab_settings, TabIconMotion.Settings),
+    Settings(
+        Res.drawable.ic_settings,
+        Res.drawable.ic_settings_filled,
+        Res.string.tab_settings,
+        TabIconMotion.Settings,
+    ),
 }
 
 private val MainChild.tab: Tab
-    get() = when (this) {
-        is MainChild.ChatsChild -> Tab.Chats
-        is MainChild.PeopleChild -> Tab.People
-        is MainChild.OutboxChild -> Tab.Outbox
-        is MainChild.SettingsChild -> Tab.Settings
-    }
+    get() =
+        when (this) {
+            is MainChild.ChatsChild -> Tab.Chats
+            is MainChild.PeopleChild -> Tab.People
+            is MainChild.OutboxChild -> Tab.Outbox
+            is MainChild.SettingsChild -> Tab.Settings
+        }
 
-private fun TabComponent.open(tab: Tab) = when (tab) {
-    Tab.Chats -> openChats()
-    Tab.People -> openPeople()
-    Tab.Outbox -> openOutbox()
-    Tab.Settings -> openSettings()
-}
+private fun TabComponent.open(tab: Tab) =
+    when (tab) {
+        Tab.Chats -> openChats()
+        Tab.People -> openPeople()
+        Tab.Outbox -> openOutbox()
+        Tab.Settings -> openSettings()
+    }
 
 /** True while this tab shows its details alone (one pane), covering the list and the navigation. */
 @Composable

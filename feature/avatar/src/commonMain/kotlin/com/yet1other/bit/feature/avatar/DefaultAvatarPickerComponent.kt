@@ -43,6 +43,9 @@ internal class DefaultAvatarPickerComponent(
 internal class DefaultAvatarPickerComponentFactory(
     private val storeFactory: AvatarPickerStoreFactory,
 ) : AvatarPickerComponent.Factory {
-    override fun invoke(componentContext: ComponentContext, start: Start, onOutput: (Output) -> Unit): AvatarPickerComponent =
-        DefaultAvatarPickerComponent(componentContext, storeFactory, start, onOutput)
+    override fun invoke(
+        componentContext: ComponentContext,
+        start: Start,
+        onOutput: (Output) -> Unit,
+    ): AvatarPickerComponent = DefaultAvatarPickerComponent(componentContext, storeFactory, start, onOutput)
 }

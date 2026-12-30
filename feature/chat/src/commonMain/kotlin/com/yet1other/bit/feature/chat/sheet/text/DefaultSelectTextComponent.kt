@@ -33,7 +33,8 @@ internal class DefaultSelectTextComponent(
 }
 
 @Inject
-internal class DefaultSelectTextComponentFactory(private val histories: ChatHistoryRepository) : SelectTextComponent.Factory {
+internal class DefaultSelectTextComponentFactory(private val histories: ChatHistoryRepository) :
+    SelectTextComponent.Factory {
     override fun invoke(
         componentContext: ComponentContext,
         chat: ChatId,

@@ -54,10 +54,15 @@ class NewChatStepsTest {
             assertEquals("Name and avatar", title())
             onNodeWithContentDescription("Change the group avatar").performClick()
             assertEquals("Group avatar", title())
-            listOf("Back without saving" to "Name and avatar", "Back to people" to "New group", "Back to new message" to "New message").forEach { (button, step) ->
-                onNodeWithContentDescription(button).performClick()
-                assertEquals(step, title())
-            }
+            listOf(
+                    "Back without saving" to "Name and avatar",
+                    "Back to people" to "New group",
+                    "Back to new message" to "New message",
+                )
+                .forEach { (button, step) ->
+                    onNodeWithContentDescription(button).performClick()
+                    assertEquals(step, title())
+                }
             assertEquals(emptyList(), outputs)
             onNodeWithContentDescription("Close").performClick()
             assertEquals(listOf<Output>(Output.Close), outputs)
@@ -66,52 +71,57 @@ class NewChatStepsTest {
 
     /** Where the finger is the arrow of the step that leaves, and then the one of the step that comes. */
     @Test
-    fun aDoubleTapOnTheArrowGoesOneStep() = show({ NewChatSteps(PreviewNewChatComponent()) }) {
-        onNodeWithText("New group").performClick()
-        onNodeWithText("Next").performClick()
-        assertEquals("Name and avatar", title())
-        val arrow = onNodeWithContentDescription("Back to people").fetchSemanticsNode().boundsInRoot.center
-        mainClock.autoAdvance = false
-        repeat(2) {
-            onRoot().performTouchInput { click(arrow) }
-            mainClock.advanceTimeBy(96)
+    fun aDoubleTapOnTheArrowGoesOneStep() =
+        show({ NewChatSteps(PreviewNewChatComponent()) }) {
+            onNodeWithText("New group").performClick()
+            onNodeWithText("Next").performClick()
+            assertEquals("Name and avatar", title())
+            val arrow = onNodeWithContentDescription("Back to people").fetchSemanticsNode().boundsInRoot.center
+            mainClock.autoAdvance = false
+            repeat(2) {
+                onRoot().performTouchInput { click(arrow) }
+                mainClock.advanceTimeBy(96)
+            }
+            mainClock.autoAdvance = true
+            assertEquals("New group", title())
         }
-        mainClock.autoAdvance = true
-        assertEquals("New group", title())
-    }
 
     @Test
-    fun theCameraIsOneStepAwayAndBackLeadsToThePeople() = show({ NewChatSteps(PreviewNewChatComponent()) }) {
-        onNodeWithText("Scan QR code").performClick()
-        assertEquals("Scan QR code", title())
-        onNodeWithContentDescription("Back to new message").performClick()
-        assertEquals("New message", title())
-        onNodeWithText("Verify a friend and start a chat").assertExists()
-    }
+    fun theCameraIsOneStepAwayAndBackLeadsToThePeople() =
+        show({ NewChatSteps(PreviewNewChatComponent()) }) {
+            onNodeWithText("Scan QR code").performClick()
+            assertEquals("Scan QR code", title())
+            onNodeWithContentDescription("Back to new message").performClick()
+            assertEquals("New message", title())
+            onNodeWithText("Verify a friend and start a chat").assertExists()
+        }
 
     @Test
-    fun nextWaitsForSomebodyAndAnOlderAppCannotBeChosen() = show({ GroupPeopleContent(PreviewGroupPeopleComponent()) }) {
-        onNodeWithText("Next").assertIsNotEnabled()
-        onNodeWithText("Choose one person or more").assertIsDisplayed()
-        onNode(hasScrollToNodeAction()).performScrollToNode(hasContentDescription("Giorgi", substring = true))
-        onNode(isToggleable() and hasContentDescription("Giorgi", substring = true)).assertIsNotEnabled()
-        onNodeWithContentDescription("Needs a newer version of the app", substring = true, useUnmergedTree = true).assertExists()
-        onNode(hasScrollToNodeAction()).performScrollToNode(hasContentDescription("Sam", substring = true))
+    fun nextWaitsForSomebodyAndAnOlderAppCannotBeChosen() =
+        show({ GroupPeopleContent(PreviewGroupPeopleComponent()) }) {
+            onNodeWithText("Next").assertIsNotEnabled()
+            onNodeWithText("Choose one person or more").assertIsDisplayed()
+            onNode(hasScrollToNodeAction()).performScrollToNode(hasContentDescription("Giorgi", substring = true))
+            onNode(isToggleable() and hasContentDescription("Giorgi", substring = true)).assertIsNotEnabled()
+            onNodeWithContentDescription("Needs a newer version of the app", substring = true, useUnmergedTree = true)
+                .assertExists()
+            onNode(hasScrollToNodeAction()).performScrollToNode(hasContentDescription("Sam", substring = true))
 
-        onNode(isToggleable() and hasContentDescription("Sam", substring = true)).performClick()
-        onNodeWithText("Next").assertIsEnabled()
-        onNodeWithText("1 of 49").assertIsDisplayed()
-        onNodeWithContentDescription("Remove", substring = true).performClick()
-        onNodeWithText("0 of 49").assertIsDisplayed()
-        onNodeWithText("Next").assertIsNotEnabled()
-    }
+            onNode(isToggleable() and hasContentDescription("Sam", substring = true)).performClick()
+            onNodeWithText("Next").assertIsEnabled()
+            onNodeWithText("1 of 49").assertIsDisplayed()
+            onNodeWithContentDescription("Remove", substring = true).performClick()
+            onNodeWithText("0 of 49").assertIsDisplayed()
+            onNodeWithText("Next").assertIsNotEnabled()
+        }
 
     /** Twice the text on a small phone: the button under the steps stays, and the last person can be reached. */
     @Test
     fun largeTextKeepsTheButtonAndReachesTheLastPerson() {
         show({ GroupPeopleContent(PreviewGroupPeopleComponent(chosen = 3)) }, fontScale = 2f) {
             onNodeWithText("Next").assertIsDisplayed()
-            onNode(hasScrollToNodeAction() and !hasContentDescription("Chosen people")).performScrollToNode(hasContentDescription("Giorgi", substring = true))
+            onNode(hasScrollToNodeAction() and !hasContentDescription("Chosen people"))
+                .performScrollToNode(hasContentDescription("Giorgi", substring = true))
         }
         show({ GroupNameContent(PreviewGroupNameComponent()) }, fontScale = 2f) {
             onNodeWithText("Create group").assertIsDisplayed()
@@ -123,21 +133,26 @@ class NewChatStepsTest {
     }
 
     @Test
-    fun createWithoutANameSaysWhatIsMissing() = show({ GroupNameContent(PreviewGroupNameComponent(name = "")) }) {
-        onNodeWithText("Create group").assertIsEnabled().performClick()
-        onNodeWithText("Write a name first").assertIsDisplayed()
-    }
+    fun createWithoutANameSaysWhatIsMissing() =
+        show({ GroupNameContent(PreviewGroupNameComponent(name = "")) }) {
+            onNodeWithText("Create group").assertIsEnabled().performClick()
+            onNodeWithText("Write a name first").assertIsDisplayed()
+        }
 
     private fun ComposeUiTest.title(): String? {
         waitForIdle()
         return onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.PaneTitle))
-            .fetchSemanticsNode().config.getOrNull(SemanticsProperties.PaneTitle)
+            .fetchSemanticsNode()
+            .config
+            .getOrNull(SemanticsProperties.PaneTitle)
     }
 
     private fun show(content: @Composable () -> Unit, fontScale: Float = 1f, test: ComposeUiTest.() -> Unit) =
         runSkikoComposeUiTest(size = Size(375f, 667f)) {
             setContent {
-                CompositionLocalProvider(LocalDensity provides Density(1f, fontScale)) { AppTheme(darkTheme = false, content = content) }
+                CompositionLocalProvider(LocalDensity provides Density(1f, fontScale)) {
+                    AppTheme(darkTheme = false, content = content)
+                }
             }
             test()
         }

@@ -26,25 +26,37 @@ import com.yet1other.bit.resources.LocalReduceMotion
 import com.yet1other.bit.resources.ReducedMotionScheme
 
 /**
- * The steps of a sheet: the next one comes from the end edge by 30 dp and fades in, Back is the same from the other side (Handoff board).
- * Neither takes a touch until the change is over (Decompose sees to that). Reduce motion only fades. Every step must fill the sheet, so that it keeps its height.
+ * The steps of a sheet: the next one comes from the end edge by 30 dp and fades in, Back is the same from the other
+ * side (Handoff board). Neither takes a touch until the change is over (Decompose sees to that). Reduce motion only
+ * fades. Every step must fill the sheet, so that it keeps its height.
  */
 @Composable
-internal fun <T : Any> SheetSteps(stack: Value<ChildStack<*, T>>, modifier: Modifier = Modifier, step: @Composable (T) -> Unit) {
+internal fun <T : Any> SheetSteps(
+    stack: Value<ChildStack<*, T>>,
+    modifier: Modifier = Modifier,
+    step: @Composable (T) -> Unit,
+) {
     val reduceMotion = LocalReduceMotion.current
     val layoutDirection = LocalLayoutDirection.current
     val animator = remember(reduceMotion, layoutDirection) { StepAnimator(reduceMotion, layoutDirection) }
     ChildStack(stack, modifier, stackAnimation(animator)) { step(it.instance) }
 }
 
-private class StepAnimator(private val reduceMotion: Boolean, private val layoutDirection: LayoutDirection) : StackAnimator {
+private class StepAnimator(private val reduceMotion: Boolean, private val layoutDirection: LayoutDirection) :
+    StackAnimator {
 
     @Composable
     override fun StackAnimationScope.animate(direction: Direction): Modifier {
-        val shown = transition.animateFloat(
-            transitionSpec = { if (reduceMotion) tween(ReducedMotionScheme.FastFadeMillis, easing = LinearEasing) else tween(STEP_MILLIS) },
-            label = "step",
-        ) { if (it == EnterExitState.Visible) 1f else 0f }
+        val shown =
+            transition.animateFloat(
+                transitionSpec = {
+                    if (reduceMotion) tween(ReducedMotionScheme.FastFadeMillis, easing = LinearEasing)
+                    else tween(STEP_MILLIS)
+                },
+                label = "step",
+            ) {
+                if (it == EnterExitState.Visible) 1f else 0f
+            }
         return Modifier.graphicsLayer {
             alpha = shown.value
             if (!reduceMotion) {
@@ -59,10 +71,15 @@ private const val STEP_MILLIS = 300
 private val StepShift = 30.dp
 
 /**
- * Back for a step inside an open sheet. A sheet is a window of its own, so Back never reaches Decompose while it is open, and the sheet itself
- * would close all of its steps. This one stands inside the sheet's content and is asked first; [enabled] is false on the first step.
+ * Back for a step inside an open sheet. A sheet is a window of its own, so Back never reaches Decompose while it is
+ * open, and the sheet itself would close all of its steps. This one stands inside the sheet's content and is asked
+ * first; [enabled] is false on the first step.
  */
 @Composable
 internal fun SheetStepBack(enabled: Boolean, onBack: () -> Unit) {
-    NavigationBackHandler(state = rememberNavigationEventState(NavigationEventInfo.None), isBackEnabled = enabled, onBackCompleted = onBack)
+    NavigationBackHandler(
+        state = rememberNavigationEventState(NavigationEventInfo.None),
+        isBackEnabled = enabled,
+        onBackCompleted = onBack,
+    )
 }

@@ -10,6 +10,13 @@ import com.yet1other.bit.database.saved.SavedToKeep
 import com.yet1other.bit.di.MemoryFileDisk
 import com.yet1other.bit.domain.audio.AudioShutdown
 import com.yet1other.bit.domain.wipe.WipeState
+import java.io.File
+import java.nio.file.Files
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -22,13 +29,6 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
-import java.io.File
-import java.nio.file.Files
-import kotlin.test.AfterTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 
 /**
  * ADR-052 amendment 1, rule 8: the wipe stops a voice note that plays or is being recorded, in a private chat or in
@@ -120,49 +120,71 @@ class WipeStopsVoiceTest {
     private fun assertStoppedFirstAndNothingLeft() {
         // After the radio fence and the database seal (both first in step 1, see
         // AppWipeSteps), before the database and the files are deleted.
-        assertEquals(listOf("shutDown", "stopService", "databaseExists", "deleteDatabase", "deleteFiles"), log.filter { it != "after" })
+        assertEquals(
+            listOf("shutDown", "stopService", "databaseExists", "deleteDatabase", "deleteFiles"),
+            log.filter { it != "after" },
+        )
         assertEquals(emptyList(), drafts.listFiles().orEmpty().toList(), "no voice file is left")
     }
 
     /** A wipe that a kill interrupted after the marker; the resume runs the same steps as a hold. */
     private fun TestScope.wipe() =
-        DefaultWipeService(marker.also { it.write() }, steps(), backgroundScope, MonotonicClock { testScheduler.currentTime }) {}
+        DefaultWipeService(
+            marker.also { it.write() },
+            steps(),
+            backgroundScope,
+            MonotonicClock { testScheduler.currentTime },
+        ) {}
 
-    private fun steps() = AppWipeSteps(
-        MapSecretStore(),
-        ProcessKeys(KeyOnDisk()),
-        StoreCalls(),
-        RadioSwitch({ QuietRadio }, scope),
-        databases,
-        SavedKeep(MapSecretStore(), scope, wipePending = marker::exists),
-        marker,
-        object : PlatformWipe {
-            override fun stopService() { log += "stopService" }
-            override val databaseFile = object : DatabaseFile {
-                override fun header() = DatabaseHeader.MISSING
-                override fun version(key: DatabaseKey) = StoredVersion.Refused
-            }
-            override fun databaseExists(): Boolean {
-                log += "databaseExists"
-                return false
-            }
-            override suspend fun savedToKeep(key: DatabaseKey): List<SavedToKeep>? = null
-            override fun deleteDatabase() { log += "deleteDatabase" }
-            override fun deleteFiles() {
-                log += "deleteFiles"
-                drafts.deleteRecursively()
-            }
-            override suspend fun clearSystemTraces() = Unit
-        },
-        audio,
-        FileSwitch(MemoryFileDisk()),
-    )
+    private fun steps() =
+        AppWipeSteps(
+            MapSecretStore(),
+            ProcessKeys(KeyOnDisk()),
+            StoreCalls(),
+            RadioSwitch({ QuietRadio }, scope),
+            databases,
+            SavedKeep(MapSecretStore(), scope, wipePending = marker::exists),
+            marker,
+            object : PlatformWipe {
+                override fun stopService() {
+                    log += "stopService"
+                }
+
+                override val databaseFile =
+                    object : DatabaseFile {
+                        override fun header() = DatabaseHeader.MISSING
+
+                        override fun version(key: DatabaseKey) = StoredVersion.Refused
+                    }
+
+                override fun databaseExists(): Boolean {
+                    log += "databaseExists"
+                    return false
+                }
+
+                override suspend fun savedToKeep(key: DatabaseKey): List<SavedToKeep>? = null
+
+                override fun deleteDatabase() {
+                    log += "deleteDatabase"
+                }
+
+                override fun deleteFiles() {
+                    log += "deleteFiles"
+                    drafts.deleteRecursively()
+                }
+
+                override suspend fun clearSystemTraces() = Unit
+            },
+            audio,
+            FileSwitch(MemoryFileDisk()),
+        )
 
     /** The graph's player and recorder behind the wipe's stop, as core:audio's AudioGate. */
     private inner class FakeVoice : AudioShutdown {
         var playing = false
         var recording = false
         var failStop = false
+
         fun play() {
             playing = true
         }

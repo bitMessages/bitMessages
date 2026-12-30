@@ -28,21 +28,23 @@ class NoticeBlocksTest {
 
     @Test
     fun aLibraryReadsInOrderWithItsLicenseTextsOnly() {
-        val library = Library(
-            uniqueId = "g:a",
-            artifactVersion = "1",
-            name = "A",
-            description = "Includes:\n• P (Zlib)",
-            website = "https://example.org",
-            developers = listOf(Developer("Dev", null)),
-            organization = Organization("Org", null),
-            scm = null,
-            licenses = linkedSetOf(
-                License("MIT", null, spdxId = "MIT", hash = "MIT"),
-                License("MIT License (A)", null, licenseContent = "Copyright A\n\nTerms", hash = "mit-a"),
-                License("NOTICE (A)", null, licenseContent = "NOTICE text", hash = "notice-a"),
-            ),
-        )
+        val library =
+            Library(
+                uniqueId = "g:a",
+                artifactVersion = "1",
+                name = "A",
+                description = "Includes:\n• P (Zlib)",
+                website = "https://example.org",
+                developers = listOf(Developer("Dev", null)),
+                organization = Organization("Org", null),
+                scm = null,
+                licenses =
+                    linkedSetOf(
+                        License("MIT", null, spdxId = "MIT", hash = "MIT"),
+                        License("MIT License (A)", null, licenseContent = "Copyright A\n\nTerms", hash = "mit-a"),
+                        License("NOTICE (A)", null, licenseContent = "NOTICE text", hash = "notice-a"),
+                    ),
+            )
 
         assertEquals(
             listOf(

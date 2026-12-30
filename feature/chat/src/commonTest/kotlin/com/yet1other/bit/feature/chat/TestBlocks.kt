@@ -8,14 +8,20 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 
 /** [onChange]: what a stored change does to the test's chat. [stores] false: the phone is full. */
-internal class TestBlocks(var stores: Boolean = true, var onChange: (PeerId, on: Boolean) -> Unit = { _, _ -> }) : BlockRepository {
+internal class TestBlocks(var stores: Boolean = true, var onChange: (PeerId, on: Boolean) -> Unit = { _, _ -> }) :
+    BlockRepository {
     val asked = mutableListOf<Pair<PeerId, Boolean>>()
 
-    /** Holds [block] and [unblock] after the change is stored and shown, as a database whose flow is faster than its caller. */
+    /**
+     * Holds [block] and [unblock] after the change is stored and shown, as a database whose flow is faster than its
+     * caller.
+     */
     var gate: CompletableDeferred<Unit>? = null
 
     override val blocked: Flow<List<BlockedPeer>> = emptyFlow()
+
     override suspend fun block(id: PeerId): Boolean = set(id, on = true).also { gate?.await() }
+
     override suspend fun unblock(id: PeerId): Boolean = set(id, on = false).also { gate?.await() }
 
     private fun set(id: PeerId, on: Boolean): Boolean {

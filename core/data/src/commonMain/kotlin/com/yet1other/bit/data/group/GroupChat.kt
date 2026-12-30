@@ -10,8 +10,9 @@ import com.yet1other.bit.domain.chat.SendResult
 import kotlinx.coroutines.flow.Flow
 
 /**
- * The part of the groups that the chat repositories send a group's chat to (ADR-044 §8), as [LiveChat][com.yet1other.bit.data.live.LiveChat] for the
- * Live area. What is not here, a group does not do yet: those repositories refuse it.
+ * The part of the groups that the chat repositories send a group's chat to (ADR-044 §8), as
+ * [LiveChat][com.yet1other.bit.data.live.LiveChat] for the Live area. What is not here, a group does not do yet: those
+ * repositories refuse it.
  */
 internal interface GroupChat {
     suspend fun isGroup(chat: ChatId): Boolean

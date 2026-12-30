@@ -82,18 +82,25 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * C10 Notifications (Settings7 board). The model marks an iPhone with a null [NotificationsComponent.Model.textOnLockScreen], and the words follow
- * it. [showBack]: false when the page sits beside the settings list.
+ * C10 Notifications (Settings7 board). The model marks an iPhone with a null
+ * [NotificationsComponent.Model.textOnLockScreen], and the words follow it. [showBack]: false when the page sits beside
+ * the settings list.
  */
 @Composable
-internal fun NotificationsContent(component: NotificationsComponent, modifier: Modifier = Modifier, showBack: Boolean = true) {
+internal fun NotificationsContent(
+    component: NotificationsComponent,
+    modifier: Modifier = Modifier,
+    showBack: Boolean = true,
+) {
     AppPageSlot(
         slot = component.pageSlot,
         backHandler = component.backHandler,
         onBack = { it.onBackClicked() },
         page = { MutedChatsContent(it) },
         modifier = modifier,
-    ) { NotificationsPage(component, showBack) }
+    ) {
+        NotificationsPage(component, showBack)
+    }
 }
 
 @Composable
@@ -112,7 +119,9 @@ private fun NotificationsPage(component: NotificationsComponent, showBack: Boole
                 icon = painterResource(Res.drawable.ic_notifications_off),
                 title = stringResource(Res.string.settings_notif_off_title),
                 text = stringResource(Res.string.settings_notif_off_text),
-            ) { WarningButton(stringResource(Res.string.settings_notif_allow), component::onAllowClicked) }
+            ) {
+                WarningButton(stringResource(Res.string.settings_notif_allow), component::onAllowClicked)
+            }
         }
 
         SettingsGroup(stringResource(Res.string.settings_notif_about)) {
@@ -124,7 +133,9 @@ private fun NotificationsPage(component: NotificationsComponent, showBack: Boole
                 modifier = Modifier.heightIn(min = SettingsRowMinHeight),
                 leadingContent = { SettingsRowIcon(painterResource(Res.drawable.ic_chat)) },
                 supportingContent = { Text(stringResource(Res.string.settings_notif_messages_summary)) },
-            ) { Text(stringResource(Res.string.settings_notif_messages)) }
+            ) {
+                Text(stringResource(Res.string.settings_notif_messages))
+            }
         }
 
         SettingsGroup(stringResource(Res.string.settings_notif_without)) {
@@ -143,22 +154,35 @@ private fun NotificationsPage(component: NotificationsComponent, showBack: Boole
                 icon = painterResource(Res.drawable.ic_radar),
                 tone = SettingsTone.Neutral,
                 supportingContent = { Text(stringResource(Res.string.settings_notif_live)) },
-            ) { Text(stringResource(Res.string.live_title)) }
+            ) {
+                Text(stringResource(Res.string.live_title))
+            }
         }
 
         SettingsGroup(
             title = stringResource(Res.string.settings_notif_system),
-            hint = stringResource(if (iPhone) Res.string.settings_notif_note_ios else Res.string.settings_notif_note_android),
+            hint =
+                stringResource(
+                    if (iPhone) Res.string.settings_notif_note_ios else Res.string.settings_notif_note_android,
+                ),
         ) {
             SettingsNavRow(
                 index = 0,
                 count = 1,
-                title = stringResource(if (iPhone) Res.string.settings_notif_system_ios else Res.string.settings_notif_system_android),
+                title =
+                    stringResource(
+                        if (iPhone) Res.string.settings_notif_system_ios else Res.string.settings_notif_system_android,
+                    ),
                 onClick = component::onSystemSettingsClicked,
                 modifier = Modifier.heightIn(min = SettingsRowMinHeight),
                 leadingContent = { SettingsRowIcon(painterResource(Res.drawable.ic_settings), SettingsTone.Neutral) },
                 supportingContent = {
-                    Text(stringResource(if (iPhone) Res.string.settings_notif_system_ios_summary else Res.string.settings_notif_system_android_summary))
+                    Text(
+                        stringResource(
+                            if (iPhone) Res.string.settings_notif_system_ios_summary
+                            else Res.string.settings_notif_system_android_summary,
+                        ),
+                    )
                 },
                 trailingContent = {
                     Icon(
@@ -181,16 +205,25 @@ private fun NotificationsPage(component: NotificationsComponent, showBack: Boole
                     modifier = Modifier.heightIn(min = SettingsRowMinHeight),
                     leadingContent = { SettingsRowIcon(painterResource(Res.drawable.ic_lock)) },
                     supportingContent = {
-                        Text(stringResource(if (textOnLockScreen) Res.string.settings_notif_lock_on else Res.string.settings_notif_lock_off))
+                        Text(
+                            stringResource(
+                                if (textOnLockScreen) Res.string.settings_notif_lock_on
+                                else Res.string.settings_notif_lock_off,
+                            ),
+                        )
                     },
-                ) { Text(stringResource(Res.string.settings_notif_lock)) }
+                ) {
+                    Text(stringResource(Res.string.settings_notif_lock))
+                }
             } else {
                 SettingsInfoRow(
                     index = 0,
                     count = 1,
                     icon = painterResource(Res.drawable.ic_lock),
                     supportingContent = { Text(stringResource(Res.string.settings_notif_previews_ios)) },
-                ) { Text(stringResource(Res.string.settings_notif_previews)) }
+                ) {
+                    Text(stringResource(Res.string.settings_notif_previews))
+                }
             }
         }
         LockScreenPreview(showsText = textOnLockScreen == true)
@@ -203,11 +236,11 @@ private fun LockScreenPreview(showsText: Boolean) {
     val colors = MaterialTheme.colorScheme
     val label = stringResource(Res.string.settings_notif_lock_preview)
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(colors.surfaceContainerHighest, RoundedCornerShape(GroupedListDefaults.OuterCorner))
-            .padding(horizontal = 16.dp, vertical = 12.dp)
-            .semantics(mergeDescendants = true) { contentDescription = label },
+        modifier =
+            Modifier.fillMaxWidth()
+                .background(colors.surfaceContainerHighest, RoundedCornerShape(GroupedListDefaults.OuterCorner))
+                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .semantics(mergeDescendants = true) { contentDescription = label },
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -215,7 +248,9 @@ private fun LockScreenPreview(showsText: Boolean) {
         Column(Modifier.weight(1f)) {
             Text(stringResource(Res.string.settings_notif_lock_name), style = MaterialTheme.typography.titleSmall)
             Text(
-                stringResource(if (showsText) Res.string.settings_notif_lock_text else Res.string.notification_new_message),
+                stringResource(
+                    if (showsText) Res.string.settings_notif_lock_text else Res.string.notification_new_message,
+                ),
                 style = MaterialTheme.typography.bodyMedium,
             )
         }

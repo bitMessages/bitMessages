@@ -26,20 +26,17 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun TabHeading(text: String, modifier: Modifier = Modifier) {
     Box(
-        modifier
-            .size(1.dp)
-            .semantics {
-                heading()
-                contentDescription = text
-                paneTitle = text
-                traversalIndex = -1f
-            },
+        modifier.size(1.dp).semantics {
+            heading()
+            contentDescription = text
+            paneTitle = text
+            traversalIndex = -1f
+        },
     )
 }
 
 /** "Mon" for a time this week (rows, "Seen Mon"). */
-@Composable
-internal fun weekdayText(day: DayOfWeek): String = stringArrayResource(Res.array.home_weekdays)[day.ordinal]
+@Composable internal fun weekdayText(day: DayOfWeek): String = stringArrayResource(Res.array.home_weekdays)[day.ordinal]
 
 /** "Mar 3" for an earlier time. */
 @Composable

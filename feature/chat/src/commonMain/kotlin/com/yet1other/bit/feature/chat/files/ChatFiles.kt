@@ -29,14 +29,15 @@ internal class ChatFiles(
     private val scope by lazy { CoroutineScope(SupervisorJob() + dispatchers.main.immediate) }
 
     /** [path] is the caller's to delete once this has ended. Null when the phone could not store it. */
-    fun send(chat: ChatId, path: String, name: String, caption: String, replyTo: MessageKey?): Deferred<SendResult?> = scope.async {
-        opener.open(chat).join()
-        var result: SendResult? = null
-        storing(onNotStored = {}) { result = chats.sendFile(chat, path, name, caption, replyTo) }
-        // The page may be closed by now, and then nobody else says it.
-        if (result != SendResult.Committed) Log.w(TAG, "file not sent: ${result ?: "storage"}")
-        result
-    }
+    fun send(chat: ChatId, path: String, name: String, caption: String, replyTo: MessageKey?): Deferred<SendResult?> =
+        scope.async {
+            opener.open(chat).join()
+            var result: SendResult? = null
+            storing(onNotStored = {}) { result = chats.sendFile(chat, path, name, caption, replyTo) }
+            // The page may be closed by now, and then nobody else says it.
+            if (result != SendResult.Committed) Log.w(TAG, "file not sent: ${result ?: "storage"}")
+            result
+        }
 
     /** The path of a readable copy, which the repository deletes. Null when there is none to give. */
     suspend fun copy(chat: ChatId, key: MessageKey): String? {

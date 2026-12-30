@@ -1,5 +1,9 @@
 package com.yet1other.bit.notifications
 
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -10,10 +14,6 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ActionBroadcastTest {
@@ -23,23 +23,29 @@ class ActionBroadcastTest {
     private var meshRuns = {}
 
     private fun TestScope.answer() {
-        ActionBroadcast(CoroutineScope(UnconfinedTestDispatcher(testScheduler) + Job()), { locked }, finish = { log += "finish" }).answer(
-            unlockLimit = 2.seconds,
-            refused = { done ->
-                log += "refused"
-                done()
-            },
-            work = listOf(
-                { done ->
-                    log += "reply"
-                    stored = done
+        ActionBroadcast(
+                CoroutineScope(UnconfinedTestDispatcher(testScheduler) + Job()),
+                { locked },
+                finish = { log += "finish" },
+            )
+            .answer(
+                unlockLimit = 2.seconds,
+                refused = { done ->
+                    log += "refused"
+                    done()
                 },
-                { done ->
-                    log += "mesh"
-                    meshRuns = done
-                },
-            ),
-        )
+                work =
+                    listOf(
+                        { done ->
+                            log += "reply"
+                            stored = done
+                        },
+                        { done ->
+                            log += "mesh"
+                            meshRuns = done
+                        },
+                    ),
+            )
     }
 
     /** In a process that starts for the action the reply is stored long before the mesh can take it out. */
@@ -86,8 +92,17 @@ class ActionBroadcastTest {
 
     /** [show]: what draws "Not sent" for a reply that nobody could store. */
     private fun TestScope.answerLost(show: suspend () -> Unit) {
-        val broadcast = ActionBroadcast(CoroutineScope(UnconfinedTestDispatcher(testScheduler) + Job()), { locked }, finish = { log += "finish" })
-        broadcast.answer(unlockLimit = 2.seconds, refused = { it() }, work = listOf({ done -> broadcast.telling(done, show) }))
+        val broadcast =
+            ActionBroadcast(
+                CoroutineScope(UnconfinedTestDispatcher(testScheduler) + Job()),
+                { locked },
+                finish = { log += "finish" },
+            )
+        broadcast.answer(
+            unlockLimit = 2.seconds,
+            refused = { it() },
+            work = listOf({ done -> broadcast.telling(done, show) }),
+        )
     }
 
     @Test
@@ -135,21 +150,23 @@ class ActionBroadcastTest {
     fun aLaunchWithNoAnswerLeavesTimeToSaySo() = runTest {
         locked = true
         lateinit var broadcast: ActionBroadcast
-        broadcast = ActionBroadcast(
-            CoroutineScope(UnconfinedTestDispatcher(testScheduler) + Job()),
-            { locked },
-            finish = { log += "finish" },
-            time = testScheduler.timeSource,
-        )
+        broadcast =
+            ActionBroadcast(
+                CoroutineScope(UnconfinedTestDispatcher(testScheduler) + Job()),
+                { locked },
+                finish = { log += "finish" },
+                time = testScheduler.timeSource,
+            )
         broadcast.answer(
             unlockLimit = 5.seconds,
             refused = { log += "refused" },
-            work = listOf { done ->
-                broadcast.withLaunch<String>({ awaitCancellation() }) {
-                    log += "answer $it"
-                    broadcast.telling(done) { delay(500) }
-                }
-            },
+            work =
+                listOf { done ->
+                    broadcast.withLaunch<String>({ awaitCancellation() }) {
+                        log += "answer $it"
+                        broadcast.telling(done) { delay(500) }
+                    }
+                },
         )
         advanceTimeBy(4.seconds)
         locked = false

@@ -26,6 +26,7 @@ class FakeLinks(self: PeerId) : LinkManager {
     class Sent(val link: LinkId, val channel: Channel, val bytes: ByteArray, val cls: TrafficClass)
 
     override val state = MutableStateFlow(LinkManagerState(self))
+
     override fun offer(event: LinkEvent) = true
 
     override val links = MutableStateFlow<Map<LinkId, LinkInfo>>(emptyMap())
@@ -35,7 +36,8 @@ class FakeLinks(self: PeerId) : LinkManager {
     override val hopAcks: Flow<HopAck> = hopAckFlow
 
     /** The neighbor on [link] hop-acks [packetIds]. */
-    suspend fun hopAck(link: LinkId, vararg packetIds: Long, epoch: Int = 0) = hopAckFlow.emit(HopAck(link, packetIds.toList(), epoch))
+    suspend fun hopAck(link: LinkId, vararg packetIds: Long, epoch: Int = 0) =
+        hopAckFlow.emit(HopAck(link, packetIds.toList(), epoch))
 
     /** Hop acks the router sent: (link, packet id, epoch). */
     val hopAcksSent = mutableListOf<Triple<LinkId, Long, Int>>()
@@ -60,8 +62,15 @@ class FakeLinks(self: PeerId) : LinkManager {
     /** Packet ids whose hop ack the router asked the link to watch for, in order. */
     val awaitedAcks = mutableListOf<Long>()
 
-    override fun sendAwaitingHopAck(link: LinkId, frame: ByteArray, packetId: Long, onWritten: (() -> Unit)?): SendResult =
-        send(link, Channel.Mesh, frame, TrafficClass.Directed, onWritten).also { if (it == SendResult.Queued) awaitedAcks += packetId }
+    override fun sendAwaitingHopAck(
+        link: LinkId,
+        frame: ByteArray,
+        packetId: Long,
+        onWritten: (() -> Unit)?,
+    ): SendResult =
+        send(link, Channel.Mesh, frame, TrafficClass.Directed, onWritten).also {
+            if (it == SendResult.Queued) awaitedAcks += packetId
+        }
 
     /** Links whose queue answers QueueFull. */
     var full: Set<LinkId> = emptySet()
@@ -90,7 +99,13 @@ class FakeLinks(self: PeerId) : LinkManager {
     /** Suspends until the router took the frame (the router collects on an unconfined test dispatcher). */
     suspend fun deliver(link: LinkId, bytes: ByteArray) = inboundFlow.emit(InboundFrame(link, Channel.Mesh, bytes))
 
-    override fun send(link: LinkId, channel: Channel, frame: ByteArray, cls: TrafficClass, onWritten: (() -> Unit)?): SendResult {
+    override fun send(
+        link: LinkId,
+        channel: Channel,
+        frame: ByteArray,
+        cls: TrafficClass,
+        onWritten: (() -> Unit)?,
+    ): SendResult {
         if (link !in links.value) return SendResult.LinkGone
         if (link in full) return SendResult.QueueFull
         val record = Sent(link, channel, frame, cls)
@@ -105,6 +120,8 @@ class FakeLinks(self: PeerId) : LinkManager {
     }
 
     override fun start() = Unit
+
     override fun stop() = Unit
+
     override fun disconnectAll() = Unit
 }

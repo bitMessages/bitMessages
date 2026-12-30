@@ -17,9 +17,12 @@ internal actual fun rememberShare(onEnded: (path: String) -> Unit): (path: Strin
     return share@{ path ->
         val screen = appScreen()
         if (screen == null || screen.presentedViewController != null) return@share false
-        val sheet = UIActivityViewController(activityItems = listOf(NSURL.fileURLWithPath(path)), applicationActivities = null)
+        val sheet =
+            UIActivityViewController(activityItems = listOf(NSURL.fileURLWithPath(path)), applicationActivities = null)
         // Called for each app that was picked and for a cancel; the file goes when the sheet does.
-        sheet.completionWithItemsHandler = { activity, completed, _, _ -> if (completed || activity == null) ended(path) }
+        sheet.completionWithItemsHandler = { activity, completed, _, _ ->
+            if (completed || activity == null) ended(path)
+        }
         // On a wide screen it is a popover and needs a place: the middle of the lower edge.
         sheet.popoverPresentationController?.apply {
             sourceView = screen.view
@@ -30,5 +33,4 @@ internal actual fun rememberShare(onEnded: (path: String) -> Unit): (path: Strin
     }
 }
 
-@Composable
-internal actual fun LightSystemBarIcons() = Unit
+@Composable internal actual fun LightSystemBarIcons() = Unit

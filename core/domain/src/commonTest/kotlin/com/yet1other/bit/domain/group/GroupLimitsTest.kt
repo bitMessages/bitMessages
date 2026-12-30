@@ -6,15 +6,17 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 class GroupLimitsTest {
-    @Test
-    fun aNameIsOneLine() = assertEquals("Camp B  east", GroupLimits.normalizeName("  Camp B\n\teast\u2028"))
+    @Test fun aNameIsOneLine() = assertEquals("Camp B  east", GroupLimits.normalizeName("  Camp B\n\teast\u2028"))
 
     @Test
-    fun aNameCannotReorderWhatIsAroundIt() = assertEquals("Camp B", GroupLimits.normalizeName("\u2067Ca\u202Emp\u2069 B\u200F\u061C"))
+    fun aNameCannotReorderWhatIsAroundIt() =
+        assertEquals("Camp B", GroupLimits.normalizeName("\u2067Ca\u202Emp\u2069 B\u200F\u061C"))
 
     @Test
     fun aNameHasSomethingToSee() {
-        for (name in listOf("", " \n", "\u200B\u2060", "\u3164", "\u2069", "\u200D")) assertNull(GroupLimits.normalizeName(name))
+        for (name in listOf("", " \n", "\u200B\u2060", "\u3164", "\u2069", "\u200D")) assertNull(
+            GroupLimits.normalizeName(name),
+        )
         // The joiners stay: emoji and Persian need them.
         for (name in listOf("👩‍🚒 watch", "می‌خواهم")) assertEquals(name, GroupLimits.normalizeName(name))
     }
@@ -35,5 +37,9 @@ class GroupLimitsTest {
     }
 
     @Test
-    fun logsShowNoName() = assertEquals("GroupSummary(***)", GroupSummary("Camp B", 8, 0, 4, GroupMembership.Member, Avatar.Letter(0)).toString())
+    fun logsShowNoName() =
+        assertEquals(
+            "GroupSummary(***)",
+            GroupSummary("Camp B", 8, 0, 4, GroupMembership.Member, Avatar.Letter(0)).toString(),
+        )
 }

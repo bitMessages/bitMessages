@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Formats the Kotlin files of the commit. Once per clone: git config core.hooksPath .githooks
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+
+whole=()   # the commit takes the file as it stands in the folder: format it and stage it again
+partly=()  # only some of its changes are staged: the others must not slip into the commit
+while IFS= read -r -d '' file; do
+    if git diff --quiet -- "$file"; then whole+=("$file"); else partly+=("$file"); fi
+done < <(git diff --cached --name-only --diff-filter=ACMR -z -- '*.kt' '*.kts')
+
+if [ ${#whole[@]} -gt 0 ]; then
+    scripts/format.sh "${whole[@]}"
+    git add -- "${whole[@]}"
+fi
+
+if [ ${#partly[@]} -gt 0 ]; then
+    copy="$(mktemp -d)"
+    trap 'rm -rf "$copy"' EXIT
+    cp .editorconfig "$copy/"
+    git checkout-index --prefix="$copy/" -- "${partly[@]}"
+    if ! scripts/format.sh --check "${partly[@]/#/$copy/}" >/dev/null 2>&1; then
+        echo "These files are staged only in part, and the staged part is not formatted:" >&2
+        printf '  %s\n' "${partly[@]}" >&2
+        echo "Run scripts/format.sh on them and stage your part again." >&2
+        exit 1
+    fi
+fi

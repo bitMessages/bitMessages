@@ -45,7 +45,16 @@ class FloatingTabBarTest {
                     bubbleColor = MaterialTheme.colorScheme.inverseSurface
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
                         FloatingTabBar(
-                            tabs = NAMES.map { FloatingTabItem(it, it, TabIconMotion.entries.first(), outline = null, filled = null) },
+                            tabs =
+                                NAMES.map {
+                                    FloatingTabItem(
+                                        it,
+                                        it,
+                                        TabIconMotion.entries.first(),
+                                        outline = null,
+                                        filled = null,
+                                    )
+                                },
                             selectedIndex = selected,
                             onSelect = {
                                 picks += it
@@ -53,16 +62,17 @@ class FloatingTabBarTest {
                             },
                             state = rememberFloatingTabBarState(),
                             hazeState = rememberHazeState(),
-                            search = BarSearch(
-                                open = false,
-                                query = "",
-                                placeholder = "Search",
-                                backProgress = 0f,
-                                onOpen = {},
-                                onQueryChange = {},
-                                onClose = {},
-                                onSubmit = {},
-                            ),
+                            search =
+                                BarSearch(
+                                    open = false,
+                                    query = "",
+                                    placeholder = "Search",
+                                    backProgress = 0f,
+                                    onOpen = {},
+                                    onQueryChange = {},
+                                    onClose = {},
+                                    onSubmit = {},
+                                ),
                         )
                     }
                 }
@@ -107,20 +117,24 @@ class FloatingTabBarTest {
     private fun Color.isNear(other: Color) =
         abs(red - other.red) < 0.005f && abs(green - other.green) < 0.005f && abs(blue - other.blue) < 0.005f
 
-    /** The search field is 48 dp tall and 8 dp over the bar, just where the bubble stands: 32 dp tall, 10 dp over the lens. */
+    /**
+     * The search field is 48 dp tall and 8 dp over the bar, just where the bubble stands: 32 dp tall, 10 dp over the
+     * lens.
+     */
     @Test
-    fun theNameStandsWholeOverTheSearchField() = runSkikoComposeUiTest(size = Size(412f, 700f)) {
-        show()
-        val held = tab(1)
-        onRoot().performTouchInput { down(held.center) }
-        frames(90)
+    fun theNameStandsWholeOverTheSearchField() =
+        runSkikoComposeUiTest(size = Size(412f, 700f)) {
+            show()
+            val held = tab(1)
+            onRoot().performTouchInput { down(held.center) }
+            frames(90)
 
-        val bubble = bubble(held)
-        assertEquals(32f, bubble.height, 1f, "$bubble")
-        assertEquals(held.center.x, bubble.center.x, 1f, "$bubble over $held")
-        assertTrue(bubble.bottom < held.top, "$bubble over $held")
-        onRoot().performTouchInput { up() }
-    }
+            val bubble = bubble(held)
+            assertEquals(32f, bubble.height, 1f, "$bubble")
+            assertEquals(held.center.x, bubble.center.x, 1f, "$bubble over $held")
+            assertTrue(bubble.bottom < held.top, "$bubble over $held")
+            onRoot().performTouchInput { up() }
+        }
 
     @Test
     fun theNamesOfTheFirstAndTheLastTabStayOnTheScreen() {
@@ -149,53 +163,57 @@ class FloatingTabBarTest {
     }
 
     @Test
-    fun aFastDragSwitchesTheTabAtTheLift() = runSkikoComposeUiTest(size = Size(412f, 700f)) {
-        show()
-        drag(from = 0, to = 2)
-        frames(1)
-        assertEquals(listOf(2), picks)
+    fun aFastDragSwitchesTheTabAtTheLift() =
+        runSkikoComposeUiTest(size = Size(412f, 700f)) {
+            show()
+            drag(from = 0, to = 2)
+            frames(1)
+            assertEquals(listOf(2), picks)
 
-        frames(120)
-        assertEquals(listOf(2), picks, "nothing more once the pill has settled")
-    }
+            frames(120)
+            assertEquals(listOf(2), picks, "nothing more once the pill has settled")
+        }
 
     @Test
-    fun fastDragsWithoutAPauseEachSwitchTheTab() = runSkikoComposeUiTest(size = Size(412f, 700f)) {
-        show()
-        drag(from = 0, to = 2)
-        drag(from = 2, to = 1)
-        drag(from = 1, to = 3)
-        frames(120)
+    fun fastDragsWithoutAPauseEachSwitchTheTab() =
+        runSkikoComposeUiTest(size = Size(412f, 700f)) {
+            show()
+            drag(from = 0, to = 2)
+            drag(from = 2, to = 1)
+            drag(from = 1, to = 3)
+            frames(120)
 
-        assertEquals(listOf(2, 1, 3), picks)
-    }
+            assertEquals(listOf(2, 1, 3), picks)
+        }
 
     /** Both touches may come before the next frame: the phone queues them while a tab opens for the first time. */
     @Test
-    fun aTapWhileThePillSettlesSwitchesToo() = runSkikoComposeUiTest(size = Size(412f, 700f)) {
-        show()
-        drag(from = 0, to = 2)
-        val first = tab(0)
-        onRoot().performTouchInput { down(first.center) }
-        onRoot().performTouchInput { up() }
-        frames(120)
+    fun aTapWhileThePillSettlesSwitchesToo() =
+        runSkikoComposeUiTest(size = Size(412f, 700f)) {
+            show()
+            drag(from = 0, to = 2)
+            val first = tab(0)
+            onRoot().performTouchInput { down(first.center) }
+            onRoot().performTouchInput { up() }
+            frames(120)
 
-        assertEquals(listOf(2, 0), picks)
-        assertEquals(0, selected)
-    }
+            assertEquals(listOf(2, 0), picks)
+            assertEquals(0, selected)
+        }
 
     @Test
-    fun aCancelledDragKeepsTheTab() = runSkikoComposeUiTest(size = Size(412f, 700f)) {
-        show()
-        drag(from = 0, to = 2, lift = false)
-        onRoot().performTouchInput { cancel() }
-        frames(120)
-        assertEquals(emptyList(), picks)
+    fun aCancelledDragKeepsTheTab() =
+        runSkikoComposeUiTest(size = Size(412f, 700f)) {
+            show()
+            drag(from = 0, to = 2, lift = false)
+            onRoot().performTouchInput { cancel() }
+            frames(120)
+            assertEquals(emptyList(), picks)
 
-        drag(from = 0, to = 1)
-        frames(120)
-        assertEquals(listOf(1), picks, "the next drag works")
-    }
+            drag(from = 0, to = 1)
+            frames(120)
+            assertEquals(listOf(1), picks, "the next drag works")
+        }
 
     private companion object {
         val NAMES = listOf("Conversations", "Folks", "Waiting", "Preferences")

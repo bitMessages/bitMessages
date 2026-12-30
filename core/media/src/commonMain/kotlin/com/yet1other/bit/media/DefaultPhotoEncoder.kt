@@ -14,7 +14,10 @@ import kotlinx.coroutines.withContext
 
 /** The phone's own picture codecs. Any function may throw. */
 internal fun interface PictureReader {
-    /** The picture at [path] upright, in sRGB, on white, its longest side at most [maxSide], and never larger than it is; null: none. */
+    /**
+     * The picture at [path] upright, in sRGB, on white, its longest side at most [maxSide], and never larger than it
+     * is; null: none.
+     */
     fun read(path: String, maxSide: Int): Picture?
 }
 
@@ -33,10 +36,12 @@ internal interface Picture : AutoCloseable {
 }
 
 /**
- * The steps of ADR-049 §2: quality down first, then the side. One picture at a time, for an album would hold ten of them in memory. The
- * file that leaves has gone through [stripped] and [JpegCheck], so nothing depends on what a phone writes into it.
+ * The steps of ADR-049 §2: quality down first, then the side. One picture at a time, for an album would hold ten of
+ * them in memory. The file that leaves has gone through [stripped] and [JpegCheck], so nothing depends on what a phone
+ * writes into it.
  */
-internal class DefaultPhotoEncoder(private val reader: PictureReader, private val dispatcher: CoroutineDispatcher) : PhotoEncoder {
+internal class DefaultPhotoEncoder(private val reader: PictureReader, private val dispatcher: CoroutineDispatcher) :
+    PhotoEncoder {
     private val turn = Mutex()
 
     override suspend fun encode(path: String): PhotoResult = turn.withLock {
@@ -84,8 +89,8 @@ internal class DefaultPhotoEncoder(private val reader: PictureReader, private va
         const val BLUR_SIDE = 64
 
         /**
-         * The largest picture that is read at all: the 200 megapixels of a phone camera and a little more. Some kinds cannot be read by
-         * parts (an interlaced PNG), and what takes gigabytes ends the app, not the call.
+         * The largest picture that is read at all: the 200 megapixels of a phone camera and a little more. Some kinds
+         * cannot be read by parts (an interlaced PNG), and what takes gigabytes ends the app, not the call.
          */
         const val MAX_PIXELS = 220_000_000L
 

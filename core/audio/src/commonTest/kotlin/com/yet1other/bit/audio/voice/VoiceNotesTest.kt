@@ -6,6 +6,15 @@ import com.yet1other.bit.audio.wav.Wav
 import com.yet1other.bit.domain.audio.SpeechCodec
 import com.yet1other.bit.domain.audio.SpeechFormat
 import com.yet1other.bit.domain.audio.VoiceFormat
+import kotlin.random.Random
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -17,20 +26,13 @@ import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import kotlinx.io.files.SystemTemporaryDirectory
 import kotlinx.io.readByteArray
-import kotlin.random.Random
-import kotlin.test.AfterTest
-import kotlin.test.Test
-import kotlin.test.assertContentEquals
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 class VoiceNotesTest {
 
-    private val folder = Path(SystemTemporaryDirectory, "voice-notes-" + Random.nextLong().toULong().toString(16))
-        .also { SystemFileSystem.createDirectories(it) }
+    private val folder =
+        Path(SystemTemporaryDirectory, "voice-notes-" + Random.nextLong().toULong().toString(16)).also {
+            SystemFileSystem.createDirectories(it)
+        }
     private val codec = FakeCodec()
 
     @AfterTest
@@ -95,7 +97,11 @@ class VoiceNotesTest {
         val note = assertNotNull(notes.encode(write("limit.wav", Wav.of(ShortArray(16_000 * 604 / 10), 16_000))))
 
         assertEquals(VoiceFormat.MAX_MS, note.durationMs)
-        assertEquals((VoiceFormat.MAX_MS / SpeechFormat.FRAME_MS).toInt() * 31, note.content.size, "3 000 frames of 30 B")
+        assertEquals(
+            (VoiceFormat.MAX_MS / SpeechFormat.FRAME_MS).toInt() * 31,
+            note.content.size,
+            "3 000 frames of 30 B",
+        )
     }
 
     @Test
@@ -262,7 +268,8 @@ class VoiceNotesTest {
         return path.toString()
     }
 
-    private fun read(path: String): ByteArray = SystemFileSystem.source(Path(path)).buffered().use { it.readByteArray() }
+    private fun read(path: String): ByteArray =
+        SystemFileSystem.source(Path(path)).buffered().use { it.readByteArray() }
 
     /** A frame of 30 B that keeps the frame's first sample, so decoding gives back a note made of flat frames. */
     private class FakeCodec : SpeechCodec {
@@ -276,8 +283,12 @@ class VoiceNotesTest {
             if (fails) return null
             val count = (pcm.size + SpeechFormat.FRAME_SAMPLES - 1) / SpeechFormat.FRAME_SAMPLES
             return List(count + extraFrames) { frame ->
-                val sample = if (frame < count) pcm[frame * SpeechFormat.FRAME_SAMPLES].toInt() else lastFrameSample.toInt()
-                ByteArray(30).also { it[0] = sample.toByte(); it[1] = (sample shr 8).toByte() }
+                val sample =
+                    if (frame < count) pcm[frame * SpeechFormat.FRAME_SAMPLES].toInt() else lastFrameSample.toInt()
+                ByteArray(30).also {
+                    it[0] = sample.toByte()
+                    it[1] = (sample shr 8).toByte()
+                }
             }
         }
 

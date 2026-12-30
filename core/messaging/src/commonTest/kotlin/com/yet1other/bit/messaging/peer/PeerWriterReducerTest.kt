@@ -40,7 +40,11 @@ class PeerWriterReducerTest {
         assertEquals(listOf(true, false, true), listOf(0, 1, 2).map { peer(it) in state.peers })
         send(PeerWriterEvent.Done(first.single(), AnnounceWrite.Written))
         hear(limit + 1)
-        assertEquals(listOf(false, true), listOf(0, 2).map { peer(it) in state.peers }, "its write is done: it is the oldest")
+        assertEquals(
+            listOf(false, true),
+            listOf(0, 2).map { peer(it) in state.peers },
+            "its write is done: it is the oldest",
+        )
     }
 
     @Test

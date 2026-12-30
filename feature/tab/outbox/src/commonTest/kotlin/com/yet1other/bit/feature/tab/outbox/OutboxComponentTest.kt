@@ -34,6 +34,19 @@ import com.yet1other.bit.feature.tab.outbox.OutboxComponent.Reason
 import com.yet1other.bit.feature.tab.outbox.OutboxComponent.Recipient
 import com.yet1other.bit.feature.tab.outbox.OutboxComponent.TimeLeft
 import com.yet1other.bit.feature.tab.outbox.store.OutboxStoreFactory
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -49,19 +62,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.days
-import kotlin.time.Duration.Companion.hours
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class OutboxComponentTest {
@@ -78,34 +78,55 @@ class OutboxComponentTest {
     private var deleteResult: DeleteMessagesResult = DeleteMessagesResult.Committed(1)
     private var gate: CompletableDeferred<Unit>? = null
 
-    private val outbox = object : OutboxRepository {
-        override val items: Flow<List<OutboxItem>> = stored.onStart { subscriptions++ }
-        override suspend fun sendAgain(chat: ChatId, key: MessageKey): SendAgainResult {
-            sentAgain += chat to key.value
-            gate?.await()
-            return againResult
+    private val outbox =
+        object : OutboxRepository {
+            override val items: Flow<List<OutboxItem>> = stored.onStart { subscriptions++ }
+
+            override suspend fun sendAgain(chat: ChatId, key: MessageKey): SendAgainResult {
+                sentAgain += chat to key.value
+                gate?.await()
+                return againResult
+            }
         }
-    }
-    private val peers = object : PeerRepository {
-        override fun peer(id: PeerId): Flow<Peer> = emptyFlow()
-        override fun peers(ids: Set<PeerId>): Flow<Map<PeerId, Peer>> = names.map { known -> ids.associateWith { peer(it, known[it]) } }
-    }
-    private val chats = object : ChatRepository {
-        override fun chats(): Flow<List<ChatSummary>> = emptyFlow()
-        override fun chat(id: ChatId): Flow<ChatHeader?> = emptyFlow()
-        override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?) = SendResult.Committed
-        override suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>) = SetReactionsResult.Committed
-        override suspend fun deleteMessages(chat: ChatId, keys: List<MessageKey>, forEveryone: Boolean): DeleteMessagesResult {
-            deleted += Triple(chat, keys.map { it.value }, forEveryone)
-            gate?.await()
-            return deleteResult
+    private val peers =
+        object : PeerRepository {
+            override fun peer(id: PeerId): Flow<Peer> = emptyFlow()
+
+            override fun peers(ids: Set<PeerId>): Flow<Map<PeerId, Peer>> = names.map { known ->
+                ids.associateWith { peer(it, known[it]) }
+            }
         }
-        override suspend fun setTyping(chat: ChatId, typing: Boolean) = Unit
-        override suspend fun setPinned(chats: Set<ChatId>, on: Boolean) = Unit
-        override suspend fun setArchived(chats: Set<ChatId>, on: Boolean) = Unit
-        override suspend fun setMuted(chats: Set<ChatId>, on: Boolean) = Unit
-        override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = null
-    }
+    private val chats =
+        object : ChatRepository {
+            override fun chats(): Flow<List<ChatSummary>> = emptyFlow()
+
+            override fun chat(id: ChatId): Flow<ChatHeader?> = emptyFlow()
+
+            override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?) = SendResult.Committed
+
+            override suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>) =
+                SetReactionsResult.Committed
+
+            override suspend fun deleteMessages(
+                chat: ChatId,
+                keys: List<MessageKey>,
+                forEveryone: Boolean,
+            ): DeleteMessagesResult {
+                deleted += Triple(chat, keys.map { it.value }, forEveryone)
+                gate?.await()
+                return deleteResult
+            }
+
+            override suspend fun setTyping(chat: ChatId, typing: Boolean) = Unit
+
+            override suspend fun setPinned(chats: Set<ChatId>, on: Boolean) = Unit
+
+            override suspend fun setArchived(chats: Set<ChatId>, on: Boolean) = Unit
+
+            override suspend fun setMuted(chats: Set<ChatId>, on: Boolean) = Unit
+
+            override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = null
+        }
 
     private val lifecycle = LifecycleRegistry()
     private val notices = mutableListOf<Notice>()
@@ -117,9 +138,16 @@ class OutboxComponentTest {
         isAssertOnMainThreadEnabled = false
         Dispatchers.setMain(UnconfinedTestDispatcher())
         lifecycle.resume()
-        component = DefaultOutboxComponentFactory(
-            OutboxStoreFactory(DefaultStoreFactory(), outbox, chats, peers, WallClock { now.toEpochMilliseconds() }),
-        )(DefaultComponentContext(lifecycle))
+        component =
+            DefaultOutboxComponentFactory(
+                OutboxStoreFactory(
+                    DefaultStoreFactory(),
+                    outbox,
+                    chats,
+                    peers,
+                    WallClock { now.toEpochMilliseconds() },
+                ),
+            )(DefaultComponentContext(lifecycle))
         scope.launch { component.notices.collect { notices += it } }
     }
 
@@ -130,7 +158,8 @@ class OutboxComponentTest {
         isAssertOnMainThreadEnabled = true
     }
 
-    private val cards get() = component.model.value.items
+    private val cards
+        get() = component.model.value.items
 
     @Test
     fun anEmptyOutboxCountsNothing() {
@@ -139,12 +168,13 @@ class OutboxComponentTest {
 
     @Test
     fun aCardSaysWhoWhatAndWhy() {
-        stored.value = listOf(
-            item("a", LEVAN, text = "Did you get it?"),
-            item("b", STRANGER, nearby = true),
-            item("c", LEVAN, status = DeliveryStatus.Sending, nearby = true, voice = 11_200.milliseconds),
-            item("d", LEVAN, status = DeliveryStatus.Sent),
-        )
+        stored.value =
+            listOf(
+                item("a", LEVAN, text = "Did you get it?"),
+                item("b", STRANGER, nearby = true),
+                item("c", LEVAN, status = DeliveryStatus.Sending, nearby = true, voice = 11_200.milliseconds),
+                item("d", LEVAN, status = DeliveryStatus.Sent),
+            )
 
         assertEquals(Recipient.Person(PeerName("Levan", "0D44")), cards[0].recipient)
         assertEquals("L" to 5, cards[0].initials to cards[0].colorIndex)
@@ -154,7 +184,12 @@ class OutboxComponentTest {
         assertEquals("9", cards[1].initials)
         assertEquals(Preview.Voice("0:12"), cards[2].preview)
         assertEquals(
-            listOf(Reason.PeerOutOfRange(since = null), Reason.InRangeNotSent, Reason.Sending, Reason.WaitingForRecipient),
+            listOf(
+                Reason.PeerOutOfRange(since = null),
+                Reason.InRangeNotSent,
+                Reason.Sending,
+                Reason.WaitingForRecipient,
+            ),
             cards.map { it.reason },
         )
         assertEquals(1, subscriptions)
@@ -165,10 +200,11 @@ class OutboxComponentTest {
 
     @Test
     fun aPhotoIsAPhotoWithItsCaptionNotAText() {
-        stored.value = listOf(
-            item("a", LEVAN).copy(content = OutboxContent.Photo("Water point")),
-            item("b", LEVAN).copy(content = OutboxContent.Photo("")),
-        )
+        stored.value =
+            listOf(
+                item("a", LEVAN).copy(content = OutboxContent.Photo("Water point")),
+                item("b", LEVAN).copy(content = OutboxContent.Photo("")),
+            )
 
         assertEquals(listOf(Preview.Photo("Water point"), Preview.Photo("")), cards.map { it.preview })
     }
@@ -194,10 +230,11 @@ class OutboxComponentTest {
 
     @Test
     fun aFailedMessageCanBeSentAgainFor30Days() {
-        stored.value = listOf(
-            item("29", LEVAN, status = DeliveryStatus.Failed, age = 29.days),
-            item("31", LEVAN, status = DeliveryStatus.Failed, age = 31.days),
-        )
+        stored.value =
+            listOf(
+                item("29", LEVAN, status = DeliveryStatus.Failed, age = 29.days),
+                item("31", LEVAN, status = DeliveryStatus.Failed, age = 31.days),
+            )
 
         assertEquals(listOf(null, TimeLeft.TooOldToSendAgain), cards.map { it.timeLeft })
         assertEquals(listOf(true, false), cards.map { it.canRetry })
@@ -219,14 +256,15 @@ class OutboxComponentTest {
 
     @Test
     fun theTimeLeftCountsStartedHours() {
-        stored.value = listOf(
-            item("new", LEVAN),
-            item("1 min", LEVAN, age = 1.minutes),
-            item("1 h", LEVAN, age = 1.hours),
-            item("last", LEVAN, age = 72.hours - 1.minutes),
-            item("over", LEVAN, age = 73.hours),
-            item("clock set back", LEVAN, age = (-5).hours),
-        )
+        stored.value =
+            listOf(
+                item("new", LEVAN),
+                item("1 min", LEVAN, age = 1.minutes),
+                item("1 h", LEVAN, age = 1.hours),
+                item("last", LEVAN, age = 72.hours - 1.minutes),
+                item("over", LEVAN, age = 73.hours),
+                item("clock set back", LEVAN, age = (-5).hours),
+            )
 
         assertEquals(listOf(72, 72, 71, 1, 1, 72).map(TimeLeft::FailsIn), cards.map { it.timeLeft })
     }
@@ -281,7 +319,8 @@ class OutboxComponentTest {
     @Test
     fun whatDidNotWorkIsSaidAndCanBeTriedAgain() {
         stored.value = listOf(item("a", LEVAN))
-        gate = CompletableDeferred<Unit>().also { it.completeExceptionally(NotStoredException(IllegalStateException())) }
+        gate =
+            CompletableDeferred<Unit>().also { it.completeExceptionally(NotStoredException(IllegalStateException())) }
         component.onRetryClicked(MessageKey("a"))
         component.onCancelClicked(MessageKey("a"))
         gate = null
@@ -299,21 +338,29 @@ class OutboxComponentTest {
         age: Duration = Duration.ZERO,
         text: String = "text",
         voice: Duration? = null,
-    ) = OutboxItem(
-        key = MessageKey(key),
-        chat = ChatId(if (peer == LEVAN) 1 else 2),
-        peer = peer,
-        nearby = nearby,
-        content = voice?.let(OutboxContent::Voice) ?: OutboxContent.Text(text),
-        status = status,
-        sentAt = START - age,
-        expiresAt = START - age + OutboxTimeLimit,
-    )
+    ) =
+        OutboxItem(
+            key = MessageKey(key),
+            chat = ChatId(if (peer == LEVAN) 1 else 2),
+            peer = peer,
+            nearby = nearby,
+            content = voice?.let(OutboxContent::Voice) ?: OutboxContent.Text(text),
+            status = status,
+            sentAt = START - age,
+            expiresAt = START - age + OutboxTimeLimit,
+        )
 
-    private fun peer(id: PeerId, nickname: String?) = Peer(
-        id, nickname, Avatar.Shape(0, 0),
-        verified = false, favorite = false, blocked = false, lastSeen = null, known = true,
-    )
+    private fun peer(id: PeerId, nickname: String?) =
+        Peer(
+            id,
+            nickname,
+            Avatar.Shape(0, 0),
+            verified = false,
+            favorite = false,
+            blocked = false,
+            lastSeen = null,
+            known = true,
+        )
 
     private companion object {
         val START = Instant.parse("2026-12-23T10:00:00Z")

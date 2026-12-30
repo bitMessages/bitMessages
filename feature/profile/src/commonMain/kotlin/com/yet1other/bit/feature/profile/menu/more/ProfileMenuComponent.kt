@@ -13,7 +13,9 @@ interface ProfileMenuComponent {
 
     data class Model(val items: List<ProfileMenuItem>)
 
-    enum class ProfileMenuItem { RemoveVerification }
+    enum class ProfileMenuItem {
+        RemoveVerification,
+    }
 
     sealed interface Output {
         data object Dismissed : Output
@@ -22,6 +24,10 @@ interface ProfileMenuComponent {
     }
 
     fun interface Factory {
-        operator fun invoke(componentContext: ComponentContext, items: List<ProfileMenuItem>, onOutput: (Output) -> Unit): ProfileMenuComponent
+        operator fun invoke(
+            componentContext: ComponentContext,
+            items: List<ProfileMenuItem>,
+            onOutput: (Output) -> Unit,
+        ): ProfileMenuComponent
     }
 }

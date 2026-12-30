@@ -25,12 +25,13 @@ internal fun LazyItemScope.EmptyPage(
     empty: @Composable () -> Unit,
 ) {
     Layout(
-        contents = listOf(
-            { Spacer(Modifier.fillParentMaxHeight()) },
-            { Column { before() } },
-            { Column { empty() } },
-            { Column { after() } },
-        ),
+        contents =
+            listOf(
+                { Spacer(Modifier.fillParentMaxHeight()) },
+                { Column { before() } },
+                { Column { empty() } },
+                { Column { after() } },
+            ),
     ) { (screen, top, middle, bottom), constraints ->
         val loose = constraints.copy(minWidth = 0, minHeight = 0)
         val room = screen.single().measure(loose).height
@@ -48,6 +49,9 @@ internal fun LazyItemScope.EmptyPage(
     }
 }
 
-/** Where [EmptyPage]'s body starts: [centred], else higher so that all is in the [room], and never over the rows before it. */
+/**
+ * Where [EmptyPage]'s body starts: [centred], else higher so that all is in the [room], and never over the rows before
+ * it.
+ */
 internal fun emptyTop(centred: Int, before: Int, body: Int, after: Int, room: Int): Int =
     minOf(centred, room - body - after).coerceAtLeast(before)

@@ -34,10 +34,10 @@ import com.yet1other.bit.resources.home_preview_photo
 import com.yet1other.bit.resources.home_preview_voice
 import com.yet1other.bit.resources.live_nickname_fingerprint
 import com.yet1other.bit.resources.you_prefix
-import kotlinx.coroutines.runBlocking
-import org.jetbrains.compose.resources.getString
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import kotlinx.coroutines.runBlocking
+import org.jetbrains.compose.resources.getString
 
 /** ADR-055 §2: "nick #CODE" in a chat row. A long nickname is cut, the code never. */
 @OptIn(ExperimentalTestApi::class)
@@ -55,9 +55,12 @@ class ChatRowNameTest {
         waitForIdle()
     }
 
-    private fun SemanticsNode.layout(): TextLayoutResult = mutableListOf<TextLayoutResult>().also {
-        config[SemanticsActions.GetTextLayoutResult].action!!(it)
-    }.single()
+    private fun SemanticsNode.layout(): TextLayoutResult =
+        mutableListOf<TextLayoutResult>()
+            .also {
+                config[SemanticsActions.GetTextLayoutResult].action!!(it)
+            }
+            .single()
 
     @Test
     fun aLongNicknameIsCutAndTheCodeIsWhole() {
@@ -69,10 +72,22 @@ class ChatRowNameTest {
                         val case = "$nickname at $fontScale, pinned ${row.pinned}"
                         val name = onNodeWithText(nickname).fetchSemanticsNode()
                         val code = onNodeWithText("#3F2A").fetchSemanticsNode()
-                        assertTrue(name.layout().let { it.isLineEllipsized(it.lineCount - 1) || it.lineCount > 1 }, case)
-                        assertTrue(code.layout().let { !it.isLineEllipsized(0) && it.getLineRight(0) <= it.size.width }, case)
-                        assertTrue(name.boundsInRoot.width > 0f && name.boundsInRoot.right <= code.boundsInRoot.left, case)
-                        assertTrue(code.boundsInRoot.right <= ROOM, "$case: the code ends at ${code.boundsInRoot.right}")
+                        assertTrue(
+                            name.layout().let { it.isLineEllipsized(it.lineCount - 1) || it.lineCount > 1 },
+                            case,
+                        )
+                        assertTrue(
+                            code.layout().let { !it.isLineEllipsized(0) && it.getLineRight(0) <= it.size.width },
+                            case,
+                        )
+                        assertTrue(
+                            name.boundsInRoot.width > 0f && name.boundsInRoot.right <= code.boundsInRoot.left,
+                            case,
+                        )
+                        assertTrue(
+                            code.boundsInRoot.right <= ROOM,
+                            "$case: the code ends at ${code.boundsInRoot.right}",
+                        )
                     }
                 }
             }
@@ -89,7 +104,9 @@ class ChatRowNameTest {
 
     @Test
     fun aScreenReaderHearsTheNameAndTheCode() = runComposeUiTest {
-        setContent { AppTheme(darkTheme = false) { ChatRow(row("Nino"), onClick = {}, modifier = Modifier.testTag("row")) } }
+        setContent {
+            AppTheme(darkTheme = false) { ChatRow(row("Nino"), onClick = {}, modifier = Modifier.testTag("row")) }
+        }
         waitForIdle()
 
         val spoken = runBlocking { getString(Res.string.live_nickname_fingerprint, "\u2068Nino\u2069", "3F2A") }
@@ -99,7 +116,8 @@ class ChatRowNameTest {
     /** B8: as in the chat's header. */
     @Test
     fun whileThePeerTypesTheRowSaysSoInPlaceOfTheLastMessage() = runComposeUiTest {
-        val last = ChatsComponent.Preview.Message("On my way", mine = true, sender = null, status = ChatsComponent.Status.Sent)
+        val last =
+            ChatsComponent.Preview.Message("On my way", mine = true, sender = null, status = ChatsComponent.Status.Sent)
         val shown = mutableStateOf(row("Nino").copy(preview = last))
         setContent {
             AppTheme(darkTheme = false) {
@@ -124,17 +142,26 @@ class ChatRowNameTest {
     /** The row's label says what the row shows, also when the last message has no text. */
     @Test
     fun aScreenReaderHearsYourVoiceNoteAndYourMessageThatNeedsAnUpdate() {
-        val note = ChatsComponent.Preview.Message("", mine = true, sender = null, status = ChatsComponent.Status.Sent, voice = "0:12")
-        val saved = row(nickname = null).copy(kind = ChatKind.Saved, reach = ChatsComponent.Reach.OnThisPhone, peer = null)
+        val note =
+            ChatsComponent.Preview.Message(
+                "",
+                mine = true,
+                sender = null,
+                status = ChatsComponent.Status.Sent,
+                voice = "0:12",
+            )
+        val saved =
+            row(nickname = null).copy(kind = ChatKind.Saved, reach = ChatsComponent.Reach.OnThisPhone, peer = null)
         val voice = runBlocking { getString(Res.string.home_preview_voice, "0:12") }
         val update = runBlocking { getString(Res.string.chat_body_needs_update) }
         val photo = runBlocking { getString(Res.string.home_preview_photo, "Water point") }
-        for ((row, words) in listOf(
-            row("Nino").copy(preview = note) to voice,
-            saved.copy(preview = note.copy(status = null)) to voice,
-            row("Nino").copy(preview = note.copy(voice = null, needsUpdate = true)) to update,
-            row("Nino").copy(preview = note.copy(text = "Water point", voice = null, photo = true)) to photo,
-        )) runComposeUiTest {
+        for ((row, words) in
+            listOf(
+                row("Nino").copy(preview = note) to voice,
+                saved.copy(preview = note.copy(status = null)) to voice,
+                row("Nino").copy(preview = note.copy(voice = null, needsUpdate = true)) to update,
+                row("Nino").copy(preview = note.copy(text = "Water point", voice = null, photo = true)) to photo,
+            )) runComposeUiTest {
             setContent { AppTheme(darkTheme = false) { ChatRow(row, onClick = {}) } }
             waitForIdle()
 
@@ -146,20 +173,21 @@ class ChatRowNameTest {
     private companion object {
         const val ROOM = 232f
 
-        fun row(nickname: String?) = ChatsComponent.Row(
-            id = ChatId(7),
-            name = nickname ?: "3F2A",
-            initials = "N",
-            colorIndex = 0,
-            kind = ChatKind.Private(peerCode = "3F2A"),
-            reach = ChatsComponent.Reach.Nearby,
-            pinned = false,
-            muted = false,
-            unread = 0,
-            preview = null,
-            time = ChatsComponent.Time.Today("14:20"),
-            peer = PeerName(nickname, "3F2A"),
-            avatar = Avatar.Letter(color = 3),
-        )
+        fun row(nickname: String?) =
+            ChatsComponent.Row(
+                id = ChatId(7),
+                name = nickname ?: "3F2A",
+                initials = "N",
+                colorIndex = 0,
+                kind = ChatKind.Private(peerCode = "3F2A"),
+                reach = ChatsComponent.Reach.Nearby,
+                pinned = false,
+                muted = false,
+                unread = 0,
+                preview = null,
+                time = ChatsComponent.Time.Today("14:20"),
+                peer = PeerName(nickname, "3F2A"),
+                avatar = Avatar.Letter(color = 3),
+            )
     }
 }

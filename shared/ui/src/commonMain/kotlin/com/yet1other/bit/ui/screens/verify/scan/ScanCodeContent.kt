@@ -79,24 +79,26 @@ import com.yet1other.bit.ui.screens.verify.WaitingStep
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * "Scan QR code" in the New message sheet: the camera, the check code while the other person looks at it, or how it ended, with the buttons
- * at the bottom. The parts are those of the verify page. It fills its sheet.
+ * "Scan QR code" in the New message sheet: the camera, the check code while the other person looks at it, or how it
+ * ended, with the buttons at the bottom. The parts are those of the verify page. It fills its sheet.
  */
 @Composable
 internal fun ScanCodeContent(component: ScanCodeComponent, modifier: Modifier = Modifier) {
     val model by component.model.subscribeAsState()
     val camera = rememberCameraPermission()
-    CameraStateEffect(camera, scanning = model.step is Step.Scan) { state -> state.toCamera()?.let(component::onCameraChanged) }
+    CameraStateEffect(camera, scanning = model.step is Step.Scan) { state ->
+        state.toCamera()?.let(component::onCameraChanged)
+    }
     val title = stringResource(Res.string.home_new_scan)
     val name = model.peer?.let { peerNameText(it.name) }
     Column(modifier.fillMaxSize().semantics { paneTitle = title }) {
         SheetHead(title, stringResource(Res.string.groups_back_to_message), component::onBackClicked, back = true)
         Column(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 16.dp),
+            modifier =
+                Modifier.weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             when (val step = model.step) {
@@ -115,41 +117,49 @@ internal fun ScanCodeContent(component: ScanCodeComponent, modifier: Modifier = 
     }
 }
 
-internal fun CameraPermission.State.toCamera(): Camera? = when (this) {
-    CameraPermission.State.NotAsked -> null
-    CameraPermission.State.Allowed -> Camera.Allowed
-    CameraPermission.State.Refused -> Camera.Refused
-    CameraPermission.State.Missing -> Camera.Missing
-}
+internal fun CameraPermission.State.toCamera(): Camera? =
+    when (this) {
+        CameraPermission.State.NotAsked -> null
+        CameraPermission.State.Allowed -> Camera.Allowed
+        CameraPermission.State.Refused -> Camera.Refused
+        CameraPermission.State.Missing -> Camera.Missing
+    }
 
 @Composable
-private fun CameraStep(camera: Camera, component: ScanCodeComponent, onOpenSettings: () -> Unit) = when (camera) {
-    Camera.Refused -> CameraRefused(stringResource(Res.string.profile_verify_any_camera_off_body), onOpenSettings)
-    Camera.Failed -> CameraFailed(onTryAgain = { component.onCameraChanged(Camera.Allowed) })
-    Camera.Missing -> CameraOff(
-        title = stringResource(Res.string.profile_verify_any_no_camera_title),
-        body = stringResource(Res.string.profile_verify_any_no_camera_body),
-        action = null,
-        onAction = {},
-    )
-    Camera.Asking, Camera.Allowed -> CameraPicture(
-        on = camera == Camera.Allowed,
-        label = stringResource(Res.string.profile_verify_any_camera),
-        hint = stringResource(Res.string.profile_verify_any_point),
-        onText = component::onCodeScanned,
-        onFailed = { component.onCameraChanged(Camera.Failed) },
-    )
-}
+private fun CameraStep(camera: Camera, component: ScanCodeComponent, onOpenSettings: () -> Unit) =
+    when (camera) {
+        Camera.Refused -> CameraRefused(stringResource(Res.string.profile_verify_any_camera_off_body), onOpenSettings)
+        Camera.Failed -> CameraFailed(onTryAgain = { component.onCameraChanged(Camera.Allowed) })
+        Camera.Missing ->
+            CameraOff(
+                title = stringResource(Res.string.profile_verify_any_no_camera_title),
+                body = stringResource(Res.string.profile_verify_any_no_camera_body),
+                action = null,
+                onAction = {},
+            )
+        Camera.Asking,
+        Camera.Allowed ->
+            CameraPicture(
+                on = camera == Camera.Allowed,
+                label = stringResource(Res.string.profile_verify_any_camera),
+                hint = stringResource(Res.string.profile_verify_any_point),
+                onText = component::onCodeScanned,
+                onFailed = { component.onCameraChanged(Camera.Failed) },
+            )
+    }
 
 /** A code was read, and it is not known yet whose it is. */
 @Composable
 internal fun Checking() {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(top = 48.dp).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+        modifier =
+            Modifier.fillMaxWidth().padding(top = 48.dp).semantics(mergeDescendants = true) {
+                liveRegion = LiveRegionMode.Polite
+            },
         horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        AppLoadingIndicator(Modifier.size(32.dp).clearAndSetSemantics { })
+        AppLoadingIndicator(Modifier.size(32.dp).clearAndSetSemantics {})
         Text(
             text = stringResource(Res.string.profile_verify_any_checking),
             style = MaterialTheme.typography.titleMedium,
@@ -166,67 +176,87 @@ private fun ColumnScope.Buttons(step: Step, component: ScanCodeComponent) {
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (step == Step.Result(ScanResult.Verified)) {
-            VerifyButton(stringResource(Res.string.profile_verify_done), main = true, onClick = component::onBackClicked)
+            VerifyButton(
+                stringResource(Res.string.profile_verify_done),
+                main = true,
+                onClick = component::onBackClicked,
+            )
         } else {
-            if (step is Step.Result) VerifyButton(stringResource(Res.string.profile_verify_try_again), main = true, onClick = component::onTryAgainClicked)
+            if (step is Step.Result)
+                VerifyButton(
+                    stringResource(Res.string.profile_verify_try_again),
+                    main = true,
+                    onClick = component::onTryAgainClicked,
+                )
             VerifyButton(stringResource(Res.string.common_cancel), main = false, onClick = component::onBackClicked)
         }
     }
 }
 
 internal val ScanResult.tone: ResultTone
-    get() = when (this) {
-        ScanResult.Verified -> ResultTone.Good
-        ScanResult.TheySawDifferentCode -> ResultTone.Danger
-        ScanResult.NotACode, ScanResult.Yours, ScanResult.NotNear, ScanResult.TooOld, ScanResult.NoAnswer, ScanResult.NotStored, ScanResult.Blocked,
-        -> ResultTone.Failed
-    }
+    get() =
+        when (this) {
+            ScanResult.Verified -> ResultTone.Good
+            ScanResult.TheySawDifferentCode -> ResultTone.Danger
+            ScanResult.NotACode,
+            ScanResult.Yours,
+            ScanResult.NotNear,
+            ScanResult.TooOld,
+            ScanResult.NoAnswer,
+            ScanResult.NotStored,
+            ScanResult.Blocked -> ResultTone.Failed
+        }
 
 /** What happened, and the next step. [name]: of the person, once it is known whose code it was. */
 @Composable
-internal fun resultText(result: ScanResult, name: String?): Pair<String, String> = when (result) {
-    ScanResult.Verified -> stringResource(Res.string.profile_verify_each_other_title, name.orEmpty()) to
-        stringResource(Res.string.profile_verify_each_other_body, name.orEmpty())
-    ScanResult.TheySawDifferentCode ->
-        stringResource(Res.string.profile_verify_not_verified) to stringResource(Res.string.profile_verify_they_saw_body, name.orEmpty())
-    ScanResult.NotACode -> stringResource(Res.string.profile_verify_not_a_code_title) to stringResource(Res.string.profile_verify_any_not_a_code_body)
-    ScanResult.Yours -> stringResource(Res.string.profile_verify_yours_title) to stringResource(Res.string.profile_verify_any_yours_body)
-    ScanResult.NotNear -> stringResource(Res.string.profile_verify_not_near_title) to stringResource(Res.string.profile_verify_any_not_near_body)
-    ScanResult.TooOld -> stringResource(Res.string.profile_verify_too_old_title) to stringResource(Res.string.profile_verify_any_too_old_body)
-    ScanResult.NoAnswer -> stringResource(Res.string.profile_verify_no_answer_title) to
-        (name?.let { stringResource(Res.string.profile_verify_no_answer_body, it) } ?: stringResource(Res.string.profile_verify_any_no_answer_body))
-    ScanResult.NotStored -> stringResource(Res.string.profile_verify_not_stored_title) to
-        (name?.let { stringResource(Res.string.profile_verify_not_stored_body, it) } ?: stringResource(Res.string.profile_verify_any_not_stored_body))
-    ScanResult.Blocked -> stringResource(Res.string.profile_verify_blocked_title) to stringResource(Res.string.profile_verify_any_blocked_body)
-}
+internal fun resultText(result: ScanResult, name: String?): Pair<String, String> =
+    when (result) {
+        ScanResult.Verified ->
+            stringResource(Res.string.profile_verify_each_other_title, name.orEmpty()) to
+                stringResource(Res.string.profile_verify_each_other_body, name.orEmpty())
+        ScanResult.TheySawDifferentCode ->
+            stringResource(Res.string.profile_verify_not_verified) to
+                stringResource(Res.string.profile_verify_they_saw_body, name.orEmpty())
+        ScanResult.NotACode ->
+            stringResource(Res.string.profile_verify_not_a_code_title) to
+                stringResource(Res.string.profile_verify_any_not_a_code_body)
+        ScanResult.Yours ->
+            stringResource(Res.string.profile_verify_yours_title) to
+                stringResource(Res.string.profile_verify_any_yours_body)
+        ScanResult.NotNear ->
+            stringResource(Res.string.profile_verify_not_near_title) to
+                stringResource(Res.string.profile_verify_any_not_near_body)
+        ScanResult.TooOld ->
+            stringResource(Res.string.profile_verify_too_old_title) to
+                stringResource(Res.string.profile_verify_any_too_old_body)
+        ScanResult.NoAnswer ->
+            stringResource(Res.string.profile_verify_no_answer_title) to
+                (name?.let { stringResource(Res.string.profile_verify_no_answer_body, it) }
+                    ?: stringResource(Res.string.profile_verify_any_no_answer_body))
+        ScanResult.NotStored ->
+            stringResource(Res.string.profile_verify_not_stored_title) to
+                (name?.let { stringResource(Res.string.profile_verify_not_stored_body, it) }
+                    ?: stringResource(Res.string.profile_verify_any_not_stored_body))
+        ScanResult.Blocked ->
+            stringResource(Res.string.profile_verify_blocked_title) to
+                stringResource(Res.string.profile_verify_any_blocked_body)
+    }
 
 @Composable
 private fun ScanPreview(step: Step, known: Boolean = false, dark: Boolean = false) =
     GroupSheetPreview(dark) { ScanCodeContent(PreviewScanCodeComponent(step, known)) }
 
-@Preview
-@Composable
-private fun ScanCodePreview() = ScanPreview(Step.Scan(Camera.Allowed))
+@Preview @Composable private fun ScanCodePreview() = ScanPreview(Step.Scan(Camera.Allowed))
 
-@Preview
-@Composable
-private fun ScanCodeRefusedDarkPreview() = ScanPreview(Step.Scan(Camera.Refused), dark = true)
+@Preview @Composable private fun ScanCodeRefusedDarkPreview() = ScanPreview(Step.Scan(Camera.Refused), dark = true)
 
-@Preview
-@Composable
-private fun ScanCodeFailedPreview() = ScanPreview(Step.Scan(Camera.Failed))
+@Preview @Composable private fun ScanCodeFailedPreview() = ScanPreview(Step.Scan(Camera.Failed))
 
-@Preview
-@Composable
-private fun ScanCodeNoCameraPreview() = ScanPreview(Step.Scan(Camera.Missing))
+@Preview @Composable private fun ScanCodeNoCameraPreview() = ScanPreview(Step.Scan(Camera.Missing))
 
-@Preview
-@Composable
-private fun ScanCodeCheckingPreview() = ScanPreview(Step.Waiting(null))
+@Preview @Composable private fun ScanCodeCheckingPreview() = ScanPreview(Step.Waiting(null))
 
-@Preview
-@Composable
-private fun ScanCodeWaitingPreview() = ScanPreview(PreviewScanCodeComponent.WAITING, known = true)
+@Preview @Composable private fun ScanCodeWaitingPreview() = ScanPreview(PreviewScanCodeComponent.WAITING, known = true)
 
 @Preview(fontScale = 2f)
 @Composable
@@ -234,12 +264,9 @@ private fun ScanCodeWaitingLargeTextPreview() = ScanPreview(PreviewScanCodeCompo
 
 @Preview
 @Composable
-private fun ScanCodeDifferentDarkPreview() = ScanPreview(Step.Result(ScanResult.TheySawDifferentCode), known = true, dark = true)
+private fun ScanCodeDifferentDarkPreview() =
+    ScanPreview(Step.Result(ScanResult.TheySawDifferentCode), known = true, dark = true)
 
-@Preview
-@Composable
-private fun ScanCodeBlockedPreview() = ScanPreview(Step.Result(ScanResult.Blocked))
+@Preview @Composable private fun ScanCodeBlockedPreview() = ScanPreview(Step.Result(ScanResult.Blocked))
 
-@Preview
-@Composable
-private fun ScanCodeNotACodePreview() = ScanPreview(Step.Result(ScanResult.NotACode))
+@Preview @Composable private fun ScanCodeNotACodePreview() = ScanPreview(Step.Result(ScanResult.NotACode))

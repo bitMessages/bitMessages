@@ -17,8 +17,15 @@ internal actual fun pbkdf2Sha512(password: ByteArray, salt: ByteArray, iteration
         salt.usePinned { salted ->
             out.usePinned { block ->
                 CCKeyDerivationPBKDF(
-                    kCCPBKDF2, secret.addressOf(0).reinterpret(), password.size.convert(), salted.addressOf(0).reinterpret(), salt.size.convert(),
-                    kCCPRFHmacAlgSHA512, iterations.convert(), block.addressOf(0).reinterpret(), out.size.convert(),
+                    kCCPBKDF2,
+                    secret.addressOf(0).reinterpret(),
+                    password.size.convert(),
+                    salted.addressOf(0).reinterpret(),
+                    salt.size.convert(),
+                    kCCPRFHmacAlgSHA512,
+                    iterations.convert(),
+                    block.addressOf(0).reinterpret(),
+                    out.size.convert(),
                 )
             }
         }

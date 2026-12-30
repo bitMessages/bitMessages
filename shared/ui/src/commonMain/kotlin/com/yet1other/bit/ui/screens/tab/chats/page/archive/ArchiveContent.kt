@@ -66,8 +66,8 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The Archived page over Home: Back, the title, the note and the archived rows, drawn like Home rows. Swipe right
- * unarchives when the Model allows it; Unarchive, Mute and Delete are custom actions. [selected] marks the chat
- * open in the other pane.
+ * unarchives when the Model allows it; Unarchive, Mute and Delete are custom actions. [selected] marks the chat open in
+ * the other pane.
  */
 @Composable
 fun ArchiveContent(
@@ -80,17 +80,18 @@ fun ArchiveContent(
     var topRow by remember { mutableIntStateOf(0) }
     Box(modifier.fillMaxSize()) {
         Column(
-            Modifier
-                .fillMaxSize()
+            Modifier.fillMaxSize()
                 .background(colors.surface)
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+                ),
         ) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .onSizeChanged { topRow = it.height }
-                    .heightIn(min = AppTokens.Spacing.space800)
-                    .padding(horizontal = AppTokens.Spacing.space50),
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .onSizeChanged { topRow = it.height }
+                        .heightIn(min = AppTokens.Spacing.space800)
+                        .padding(horizontal = AppTokens.Spacing.space50),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(AppTokens.Spacing.space50),
             ) {
@@ -115,7 +116,11 @@ fun ArchiveContent(
             ) {
                 if (model.empty) {
                     item(key = "empty", contentType = "empty") {
-                        EmptyPage(above = with(LocalDensity.current) { topRow.toDp() }, below = below, before = { ArchiveNote() }) {
+                        EmptyPage(
+                            above = with(LocalDensity.current) { topRow.toDp() },
+                            below = below,
+                            before = { ArchiveNote() },
+                        ) {
                             EmptyState(
                                 title = stringResource(Res.string.home_archive_empty),
                                 icon = painterResource(Res.drawable.ic_archive),
@@ -139,9 +144,10 @@ fun ArchiveContent(
         }
         NotSavedSnackbar(
             component.notSaved,
-            Modifier
-                .align(Alignment.BottomCenter)
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+            Modifier.align(Alignment.BottomCenter)
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
+                )
                 .padding(AppTokens.Spacing.space200),
         )
     }
@@ -168,31 +174,36 @@ private fun ArchiveRow(
     modifier: Modifier = Modifier,
 ) {
     val unarchive = stringResource(Res.string.home_action_unarchive)
-    val labels = ArchiveComponent.Action.entries.associateWith { action ->
-        when (action) {
-            ArchiveComponent.Action.Unarchive -> unarchive
-            ArchiveComponent.Action.Mute ->
-                stringResource(if (row.muted) Res.string.home_action_unmute else Res.string.home_action_mute)
-            ArchiveComponent.Action.Delete -> stringResource(Res.string.home_action_delete)
+    val labels =
+        ArchiveComponent.Action.entries.associateWith { action ->
+            when (action) {
+                ArchiveComponent.Action.Unarchive -> unarchive
+                ArchiveComponent.Action.Mute ->
+                    stringResource(if (row.muted) Res.string.home_action_unmute else Res.string.home_action_mute)
+                ArchiveComponent.Action.Delete -> stringResource(Res.string.home_action_delete)
+            }
         }
-    }
     ChatRow(
         row = row,
         onClick = onClick,
         modifier = modifier,
         onClickLabel = stringResource(Res.string.home_action_open),
         highlighted = highlighted,
-        swipeRight = if (ArchiveComponent.Action.Unarchive in actions) {
-            SwipeAction(Res.drawable.ic_unarchive, unarchive) { onAction(ArchiveComponent.Action.Unarchive) }
-        } else {
-            null
-        },
-        customActions = ArchiveComponent.Action.entries.filter { it in actions }.map { action ->
-            CustomAccessibilityAction(labels.getValue(action)) {
-                onAction(action)
-                true
-            }
-        },
+        swipeRight =
+            if (ArchiveComponent.Action.Unarchive in actions) {
+                SwipeAction(Res.drawable.ic_unarchive, unarchive) { onAction(ArchiveComponent.Action.Unarchive) }
+            } else {
+                null
+            },
+        customActions =
+            ArchiveComponent.Action.entries
+                .filter { it in actions }
+                .map { action ->
+                    CustomAccessibilityAction(labels.getValue(action)) {
+                        onAction(action)
+                        true
+                    }
+                },
     )
 }
 

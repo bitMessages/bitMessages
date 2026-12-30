@@ -13,16 +13,15 @@ import com.yet1other.bit.mesh.wire.SignedBroadcast
 import com.yet1other.bit.transport.LinkId
 import com.yet1other.bit.transport.PeerId
 import com.yet1other.bit.transport.TrafficClass
+import kotlin.test.Test
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
-import kotlin.test.Test
-import kotlin.test.assertContentEquals
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 /** One phone between others: which broadcasts go on, where, when, and the limits (ADR-020 B, ADR-011). */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -40,25 +39,48 @@ class BroadcastRelayTest {
     private val toCarol = links.ready(3, carol.self)
     private var ids = 0L
 
-    private fun TestScope.router(limits: RelayLimits = RelayLimits(), gate: FakeGate = FakeGate()) = DefaultMeshRouter(
-        me.self, links, backgroundScope, { currentTime }, { NOW + currentTime }, RandomBytes { ByteArray(it) { 100 } },
-        me, FakeCrypto, gate, relayLimits = limits,
-    )
+    private fun TestScope.router(limits: RelayLimits = RelayLimits(), gate: FakeGate = FakeGate()) =
+        DefaultMeshRouter(
+            me.self,
+            links,
+            backgroundScope,
+            { currentTime },
+            { NOW + currentTime },
+            RandomBytes { ByteArray(it) { 100 } },
+            me,
+            FakeCrypto,
+            gate,
+            relayLimits = limits,
+        )
 
-    private fun packet(from: FakeIdentity, payload: SignedBroadcast, hops: Int, ttl: Int, type: PacketType = payload.type, sentAt: Long = NOW): MeshPacket {
-        val unsigned = MeshPacket(type, ttl, hops, false, false, sentAt, PacketId(++ids), from.self, null, payload.encode(), null)
+    private fun packet(
+        from: FakeIdentity,
+        payload: SignedBroadcast,
+        hops: Int,
+        ttl: Int,
+        type: PacketType = payload.type,
+        sentAt: Long = NOW,
+    ): MeshPacket {
+        val unsigned =
+            MeshPacket(type, ttl, hops, false, false, sentAt, PacketId(++ids), from.self, null, payload.encode(), null)
         return unsigned.withSignature(from.sign(PacketCodec.signedBytes(unsigned)))
     }
 
     private fun announce(from: FakeIdentity, seq: Long = 1, hops: Int = 0, ttl: Int = 7, sentAt: Long = NOW) =
-        PacketCodec.encode(packet(from, Announce("n", from.noiseStaticKey, from.signingKey, seq), hops, ttl, sentAt = sentAt))
+        PacketCodec.encode(
+            packet(from, Announce("n", from.noiseStaticKey, from.signingKey, seq), hops, ttl, sentAt = sentAt),
+        )
 
     private fun live(from: FakeIdentity, hops: Int = 0, ttl: Int = 7) =
         PacketCodec.encode(packet(from, LiveMessage(ByteArray(16) { 3 }, "hi", null), hops, ttl))
 
-    private fun ttl(frame: ByteArray, initial: Int, hops: Int) = frame.copyOf().also { it[PacketCodec.TTL_OFFSET] = (initial * 16 + hops).toByte() }
+    private fun ttl(frame: ByteArray, initial: Int, hops: Int) =
+        frame.copyOf().also { it[PacketCodec.TTL_OFFSET] = (initial * 16 + hops).toByte() }
+
     private fun altered(frame: ByteArray, at: Int) = frame.copyOf().also { it[at] = (it[at] + 1).toByte() }
+
     private fun sentOn() = links.sent.map { it.link }
+
     private fun test(body: suspend TestScope.() -> Unit) = runTest(UnconfinedTestDispatcher()) { body() }
 
     /** Links of [a] and [b] with each other, shown by announces of [a] that [b] got from it. */
@@ -104,10 +126,36 @@ class BroadcastRelayTest {
         links.deliver(toAlice, altered(good, 33)) // the nickname
         links.deliver(toAlice, altered(good, good.size - 1)) // the signature
         links.deliver(toAlice, altered(good, 5)) // the timestamp
-        val unsigned = MeshPacket(PacketType.Announce, 7, 0, false, false, NOW, PacketId(77), far.self, null, Announce("n", far.noiseStaticKey, far.signingKey, 5).encode(), null)
+        val unsigned =
+            MeshPacket(
+                PacketType.Announce,
+                7,
+                0,
+                false,
+                false,
+                NOW,
+                PacketId(77),
+                far.self,
+                null,
+                Announce("n", far.noiseStaticKey, far.signingKey, 5).encode(),
+                null,
+            )
         links.deliver(toAlice, PacketCodec.encode(unsigned))
         // Bob's keys under Far's name.
-        val stolen = MeshPacket(PacketType.Announce, 7, 0, false, false, NOW, PacketId(78), far.self, null, Announce("n", bob.noiseStaticKey, bob.signingKey, 5).encode(), null)
+        val stolen =
+            MeshPacket(
+                PacketType.Announce,
+                7,
+                0,
+                false,
+                false,
+                NOW,
+                PacketId(78),
+                far.self,
+                null,
+                Announce("n", bob.noiseStaticKey, bob.signingKey, 5).encode(),
+                null,
+            )
         links.deliver(toAlice, PacketCodec.encode(stolen.withSignature(bob.sign(PacketCodec.signedBytes(stolen)))))
         advanceTimeBy(WAITED)
         assertEquals(emptyList(), sentOn())
@@ -144,7 +192,10 @@ class BroadcastRelayTest {
         assertEquals(emptyList(), sentOn(), "held: no announce of its sender yet")
         links.deliver(toAlice, announce(far, hops = 1))
         advanceTimeBy(WAITED)
-        assertEquals(setOf(toBob, toCarol), links.sent.filter { it.bytes.contentEquals(ttl(text, 7, 2)) }.map { it.link }.toSet())
+        assertEquals(
+            setOf(toBob, toCarol),
+            links.sent.filter { it.bytes.contentEquals(ttl(text, 7, 2)) }.map { it.link }.toSet(),
+        )
     }
 
     // --- suppression ---------------------------------------------------------------------------------------
@@ -236,7 +287,11 @@ class BroadcastRelayTest {
         links.deliver(toAlice, announce(far, seq = 3, hops = 7))
         links.deliver(toAlice, announce(bob, seq = 1, hops = 1, ttl = 3))
         advanceTimeBy(WAITED)
-        assertEquals(setOf(0x72, 0x77, 0x32), links.sent.map { it.bytes[PacketCodec.TTL_OFFSET].toInt() }.toSet(), "never raised")
+        assertEquals(
+            setOf(0x72, 0x77, 0x32),
+            links.sent.map { it.bytes[PacketCodec.TTL_OFFSET].toInt() }.toSet(),
+            "never raised",
+        )
         assertEquals(1, router.counters.value.broadcastTtlDrops)
     }
 
@@ -313,7 +368,11 @@ class BroadcastRelayTest {
         val own = announce(carol, seq = 2, hops = 0)
         links.deliver(toCarol, own)
         advanceTimeBy(WAITED)
-        assertEquals(listOf(toAlice), sentOn(), "Bob said he has a link to Carol: that keeps her packets from him alone")
+        assertEquals(
+            listOf(toAlice),
+            sentOn(),
+            "Bob said he has a link to Carol: that keeps her packets from him alone",
+        )
         assertContentEquals(ttl(own, 7, 1), links.sent.single().bytes)
     }
 
@@ -349,7 +408,10 @@ class BroadcastRelayTest {
     fun whatIsKeptIsBounded() = test {
         val limits = RelayLimits(broadcastsPerNeighbor = RelayLimits.Rate(10_000, 10_000), maxSenders = 100)
         var counters = MeshCounters()
-        val relay = BroadcastRelay(me.self, links, backgroundScope, { currentTime }, RandomBytes { ByteArray(it) }, limits) { counters = counters.it() }
+        val relay =
+            BroadcastRelay(me.self, links, backgroundScope, { currentTime }, RandomBytes { ByteArray(it) }, limits) {
+                counters = counters.it()
+            }
         repeat(300) {
             val frame = announce(FakeIdentity(1_000 + it), hops = 1)
             relay.onNew((PacketCodec.decode(frame) as Decoded.Ok).value, frame, toAlice)
@@ -414,7 +476,11 @@ class BroadcastRelayTest {
         links.gone(toAlice)
         val again = links.ready(9, alice.self)
         repeat(8) { links.deliver(again, announce(FakeIdentity(2_000 + it))) }
-        assertEquals(42, router.counters.value.broadcastNeighborLimitDrops, "a reconnect does not fill the share (6 came back)")
+        assertEquals(
+            42,
+            router.counters.value.broadcastNeighborLimitDrops,
+            "a reconnect does not fill the share (6 came back)",
+        )
     }
 
     @Test
@@ -445,7 +511,11 @@ class BroadcastRelayTest {
         assertEquals(1, router.counters.value.announceRequestsAnswered)
         advanceTimeBy(MeshPeerDirectory.SILENT_MS)
         links.requestAnnounce(toCarol, far.self)
-        assertEquals(1, links.sent.size, "not heard for as long as the directory shows it: we do not tell that it was here")
+        assertEquals(
+            1,
+            links.sent.size,
+            "not heard for as long as the directory shows it: we do not tell that it was here",
+        )
     }
 
     @Test

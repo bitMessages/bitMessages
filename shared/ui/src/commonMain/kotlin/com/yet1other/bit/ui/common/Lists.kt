@@ -46,10 +46,7 @@ internal fun SectionHeader(text: String, modifier: Modifier = Modifier) {
         text = text,
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp)
-            .semantics { heading() },
+        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).semantics { heading() },
     )
 }
 
@@ -63,15 +60,16 @@ internal fun CollapsibleSectionHeader(
 ) {
     val state = stringResource(if (expanded) Res.string.common_expanded else Res.string.common_collapsed)
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = AppTokens.Size.touchTarget)
-            .clickable(role = Role.Button, onClick = onToggle)
-            .semantics(mergeDescendants = true) {
-                heading()
-                stateDescription = state
-            }
-            .padding(horizontal = 16.dp),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .heightIn(min = AppTokens.Size.touchTarget)
+                .clickable(role = Role.Button, onClick = onToggle)
+                .semantics(mergeDescendants = true) {
+                    heading()
+                    stateDescription = state
+                }
+                .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -85,14 +83,14 @@ internal fun CollapsibleSectionHeader(
             painter = painterResource(if (expanded) Res.drawable.ic_expand_less else Res.drawable.ic_expand_more),
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(AppTokens.Size.icon).clearAndSetSemantics { },
+            modifier = Modifier.size(AppTokens.Size.icon).clearAndSetSemantics {},
         )
     }
 }
 
 /**
- * Grouped lists (Settings, Android 16 style): rows on surface-bright over a surface-container page, 2 dp
- * apart; the group's outer corners are large-increased (20 dp), inner corners extra-small (4 dp).
+ * Grouped lists (Settings, Android 16 style): rows on surface-bright over a surface-container page, 2 dp apart; the
+ * group's outer corners are large-increased (20 dp), inner corners extra-small (4 dp).
  */
 internal object GroupedListDefaults {
     val Gap = 2.dp
@@ -122,8 +120,8 @@ internal object GroupedListDefaults {
 }
 
 /**
- * A group of rows: optional [header] ([SectionHeader]), then [content] with 2 dp between rows. Each row
- * is a [GroupedListItem] (or [GroupedSwitchListItem]) told its index and the group's count.
+ * A group of rows: optional [header] ([SectionHeader]), then [content] with 2 dp between rows. Each row is a
+ * [GroupedListItem] (or [GroupedSwitchListItem]) told its index and the group's count.
  */
 @Composable
 internal fun GroupedListSection(
@@ -138,8 +136,8 @@ internal fun GroupedListSection(
 }
 
 /**
- * One row of a group (M3 Expressive SegmentedListItem). [onClick] null makes a static row. [index] and
- * [count] pick the corners.
+ * One row of a group (M3 Expressive SegmentedListItem). [onClick] null makes a static row. [index] and [count] pick the
+ * corners.
  */
 @Composable
 internal fun GroupedListItem(
@@ -206,7 +204,12 @@ internal fun GroupedSwitchListItem(
         enabled = enabled,
         leadingContent = leadingContent,
         trailingContent = {
-            Switch(checked = checked, onCheckedChange = null, enabled = enabled, modifier = Modifier.clearAndSetSemantics { })
+            Switch(
+                checked = checked,
+                onCheckedChange = null,
+                enabled = enabled,
+                modifier = Modifier.clearAndSetSemantics {},
+            )
         },
         supportingContent = supportingContent,
         colors = ListItemDefaults.segmentedColors(containerColor = GroupedListDefaults.rowColor),

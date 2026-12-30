@@ -24,11 +24,12 @@ internal class DefaultNetworkComponent(
 
     override val model: Value<NetworkComponent.Model> = store.asValue().map { it.toModel(backgroundWork.chosenByUser) }
 
-    override val notSaved: Flow<Unit> = store.labels.map { label ->
-        when (label) {
-            NetworkStore.Label.NotSaved -> Unit
+    override val notSaved: Flow<Unit> =
+        store.labels.map { label ->
+            when (label) {
+                NetworkStore.Label.NotSaved -> Unit
+            }
         }
-    }
 
     override fun onFixClicked() = store.accept(NetworkStore.Intent.Fix)
 
@@ -42,6 +43,8 @@ internal class DefaultNetworkComponentFactory(
     private val storeFactory: NetworkStoreFactory,
     private val backgroundWork: BackgroundWork,
 ) : NetworkComponent.Factory {
-    override fun invoke(componentContext: ComponentContext, onOutput: (NetworkComponent.Output) -> Unit): NetworkComponent =
-        DefaultNetworkComponent(componentContext, storeFactory, backgroundWork, onOutput)
+    override fun invoke(
+        componentContext: ComponentContext,
+        onOutput: (NetworkComponent.Output) -> Unit,
+    ): NetworkComponent = DefaultNetworkComponent(componentContext, storeFactory, backgroundWork, onOutput)
 }

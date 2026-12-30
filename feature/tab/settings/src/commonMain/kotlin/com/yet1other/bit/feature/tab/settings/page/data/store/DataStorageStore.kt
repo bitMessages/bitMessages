@@ -11,8 +11,11 @@ internal interface DataStorageStore : Store<DataStorageStore.Intent, DataStorage
     sealed interface Intent {
         /** Reads the used space again. */
         data object ReadUsage : Intent
+
         data class SelectFileDownloads(val downloads: FileDownloads) : Intent
+
         data class SelectKeeping(val keeping: MediaKeeping) : Intent
+
         data class SelectLiveHistory(val history: LiveHistory) : Intent
     }
 
@@ -36,9 +39,13 @@ internal interface DataStorageStore : Store<DataStorageStore.Intent, DataStorage
     sealed interface Msg {
         /** Null: the phone could not say. */
         data class UsageRead(val usage: StorageUsage?) : Msg
+
         data class FileDownloadsLoaded(val downloads: FileDownloads) : Msg
+
         data class KeepingLoaded(val keeping: MediaKeeping) : Msg
+
         data class LiveHistoryLoaded(val history: LiveHistory) : Msg
+
         data class PassedOnCounted(val packets: Long) : Msg
     }
 }

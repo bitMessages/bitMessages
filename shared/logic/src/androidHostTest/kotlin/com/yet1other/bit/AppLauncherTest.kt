@@ -21,6 +21,18 @@ import com.yet1other.bit.wipe.QuietRadio
 import com.yet1other.bit.wipe.RadioSwitch
 import com.yet1other.bit.wipe.StoreCalls
 import com.yet1other.bit.wipe.WipeSteps
+import java.util.concurrent.CountDownLatch
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
+import kotlin.test.fail
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -36,18 +48,6 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import java.util.concurrent.CountDownLatch
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertIs
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
-import kotlin.test.assertSame
-import kotlin.test.assertTrue
-import kotlin.test.fail
-import kotlin.time.Duration.Companion.seconds
-import kotlin.time.TimeSource
 
 /**
  * The launch gate of package A. Everything that can reach the database, the identity, Bluetooth or
@@ -78,13 +78,18 @@ class AppLauncherTest {
     private var damaged: DatabaseDriverFactory? = null
 
     private fun TestScope.launcher(restart: (() -> Unit)? = null): AppLauncher {
-        val steps = object : WipeSteps {
-            override suspend fun stopRuntime() = stepRuns()
-            override suspend fun eraseKeys() = Unit
-            override suspend fun eraseDatabase() = Unit
-            override suspend fun eraseFiles() = Unit
-            override suspend fun clearSystemTraces() = Unit
-        }
+        val steps =
+            object : WipeSteps {
+                override suspend fun stopRuntime() = stepRuns()
+
+                override suspend fun eraseKeys() = Unit
+
+                override suspend fun eraseDatabase() = Unit
+
+                override suspend fun eraseFiles() = Unit
+
+                override suspend fun clearSystemTraces() = Unit
+            }
         service = DefaultWipeService(marker, steps, backgroundScope, MonotonicClock { testScheduler.currentTime }) {}
         radios = RadioSwitch({ QuietRadio }, CoroutineScope(SupervisorJob() + Dispatchers.Default))
         databases = DatabaseSwitch(StandardTestDispatcher(testScheduler))
@@ -109,7 +114,11 @@ class AppLauncherTest {
             restart = restart,
             createGraph = {
                 graphs++
-                damaged = databases.current({ DriverResult.Failed(IllegalStateException("[SQLITE_CORRUPT] malformed")) }, check)
+                damaged =
+                    databases.current(
+                        { DriverResult.Failed(IllegalStateException("[SQLITE_CORRUPT] malformed")) },
+                        check,
+                    )
                 unusedGraph()
             },
         )
@@ -118,7 +127,8 @@ class AppLauncherTest {
     /** Once the launch is over. */
     private suspend fun TestScope.launched(restart: (() -> Unit)? = null) = launcher(restart).also { it.answered() }
 
-    private val AppLauncher.closed get() = assertIs<AppStart.DatabaseClosed>(start.value)
+    private val AppLauncher.closed
+        get() = assertIs<AppStart.DatabaseClosed>(start.value)
 
     @Test
     fun aNewerDatabaseCreatesNoGraph() = runTest {
@@ -145,7 +155,10 @@ class AppLauncherTest {
         assertTrue(start.launch.restoresState)
     }
 
-    /** A start of the mesh service by the system, or iOS woken for Bluetooth: nothing is made, nothing fails, and who needs the app next opens it. */
+    /**
+     * A start of the mesh service by the system, or iOS woken for Bluetooth: nothing is made, nothing fails, and who
+     * needs the app next opens it.
+     */
     @Test
     fun aDatabaseThatIsNotGivenNowMakesNothingAndOpensLater() = runTest {
         val launcher = launched()
@@ -163,7 +176,11 @@ class AppLauncherTest {
         assertEquals(listOf(start), opened)
         assertEquals(1, graphs)
         assertTrue(start.launch.restoresState, "nothing was wiped in between")
-        assertSame(start.launch, assertIs<AppStart.Ready>(launcher.start.value).launch, "one object, so no screen is made twice")
+        assertSame(
+            start.launch,
+            assertIs<AppStart.Ready>(launcher.start.value).launch,
+            "one object, so no screen is made twice",
+        )
     }
 
     @Test
@@ -173,11 +190,13 @@ class AppLauncherTest {
             asked = 0
             val launcher = launched()
 
-            val why = when (reason) {
-                Reason.PLAINTEXT -> Why.OlderVersion
-                Reason.DAMAGED_KEY -> Why.DamagedKey
-                Reason.NO_KEY, Reason.WRONG_KEY_OR_DAMAGED_FILE -> Why.Unreadable
-            }
+            val why =
+                when (reason) {
+                    Reason.PLAINTEXT -> Why.OlderVersion
+                    Reason.DAMAGED_KEY -> Why.DamagedKey
+                    Reason.NO_KEY,
+                    Reason.WRONG_KEY_OR_DAMAGED_FILE -> Why.Unreadable
+                }
             assertEquals(why, launcher.closed.launch.why)
             launcher.askAgain()
             assertEquals(1, asked)
@@ -261,7 +280,13 @@ class AppLauncherTest {
         val launcher = launcher()
         val opened = mutableListOf<AppStart.Ready>()
         launcher.onOpened { opened += it }
-        val answers = listOf(async { launcher.askAgain() }, async { launcher.answered() }, async { launcher.askAgain() }, async { launcher.tryAgain() })
+        val answers =
+            listOf(
+                async { launcher.askAgain() },
+                async { launcher.answered() },
+                async { launcher.askAgain() },
+                async { launcher.tryAgain() },
+            )
         testScheduler.runCurrent()
         assertNull(assertIs<AppStart.Opening>(launcher.start.value).launch, "nothing to show but the splash")
         assertTrue(answers.none { it.isCompleted })
@@ -275,10 +300,18 @@ class AppLauncherTest {
         assertEquals(1, graphs)
     }
 
+    /** The key store waits for the caller: without that it may answer before the launcher is made. */
     @Test
     fun aCallerDuringALaunchThatEndsClosedAsksNotOnceMore() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        onOpen = { gate.await() }
         val launcher = launcher()
-        assertIs<AppStart.DatabaseClosed>(launcher.askAgain())
+        val caller = async { launcher.askAgain() }
+        testScheduler.runCurrent()
+        assertIs<AppStart.Opening>(launcher.start.value)
+
+        gate.complete(Unit)
+        assertIs<AppStart.DatabaseClosed>(caller.await())
         assertEquals(1, asked)
     }
 
@@ -479,7 +512,10 @@ class AppLauncherTest {
         }
     }
 
-    /** The key store may refuse now, or the first page is gone too: it does not get better by another screen, and a later start must not open the file without the check. */
+    /**
+     * The key store may refuse now, or the first page is gone too: it does not get better by another screen, and a
+     * later start must not open the file without the check.
+     */
     @Test
     fun aDamagedDatabaseThatDoesNotOpenStaysDamaged() = runTest {
         val launcher = damagedLauncher()
@@ -621,5 +657,7 @@ class AppLauncherTest {
     }
 
     private inline fun <reified T : Any> proxy(crossinline answer: (String) -> Any): T =
-        java.lang.reflect.Proxy.newProxyInstance(T::class.java.classLoader, arrayOf(T::class.java)) { _, method, _ -> answer(method.name) } as T
+        java.lang.reflect.Proxy.newProxyInstance(T::class.java.classLoader, arrayOf(T::class.java)) { _, method, _ ->
+            answer(method.name)
+        } as T
 }

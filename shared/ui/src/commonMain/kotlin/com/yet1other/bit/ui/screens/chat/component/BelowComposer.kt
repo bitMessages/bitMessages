@@ -34,9 +34,9 @@ import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.transformLatest
 
 /**
- * The room under the composer, down to the window's edge: the navigation bar, the keyboard or a section (emoji, attach),
- * whichever is taller. All heights are in pixels from the window's bottom, so the navigation bar is in each of them and
- * is never added to another.
+ * The room under the composer, down to the window's edge: the navigation bar, the keyboard or a section (emoji,
+ * attach), whichever is taller. All heights are in pixels from the window's bottom, so the navigation bar is in each of
+ * them and is never added to another.
  */
 @Stable
 internal class BelowComposerState {
@@ -76,7 +76,9 @@ internal class BelowComposerState {
         keyboardSettled(snapshotFlow(keyboard), held)
         val covered = keyboard()
         if (covered < held) {
-            animate(held.toFloat(), covered.toFloat(), animationSpec = motion.defaultSpatial()) { value, _ -> held = value.toInt() }
+            animate(held.toFloat(), covered.toFloat(), animationSpec = motion.defaultSpatial()) { value, _ ->
+                held = value.toInt()
+            }
         }
         awaitingKeyboard = false
     }
@@ -89,12 +91,14 @@ internal class BelowComposerState {
 @OptIn(ExperimentalCoroutinesApi::class)
 internal suspend fun keyboardSettled(heights: Flow<Int>, wanted: Int) {
     var first = true
-    heights.transformLatest { height ->
-        val wait = if (first) KEYBOARD_START_MILLIS else KEYBOARD_STILL_MILLIS
-        first = false
-        if (height < wanted) delay(wait)
-        emit(Unit)
-    }.first()
+    heights
+        .transformLatest { height ->
+            val wait = if (first) KEYBOARD_START_MILLIS else KEYBOARD_STILL_MILLIS
+            first = false
+            if (height < wanted) delay(wait)
+            emit(Unit)
+        }
+        .first()
 }
 
 private const val KEYBOARD_START_MILLIS = 700L
@@ -133,9 +137,9 @@ private fun rememberKeyboardHeight(window: Int): Int {
 }
 
 /**
- * Lays out [panel] (the emoji or the attach section, null while closed) in the room of [state]. The insets are read while measuring,
- * so the keyboard's animation only lays this out again. The section's colour fills the room behind the navigation bar
- * and, while it waits for the keyboard, behind the keyboard.
+ * Lays out [panel] (the emoji or the attach section, null while closed) in the room of [state]. The insets are read
+ * while measuring, so the keyboard's animation only lays this out again. The section's colour fills the room behind the
+ * navigation bar and, while it waits for the keyboard, behind the keyboard.
  */
 @Composable
 internal fun BelowComposer(
@@ -149,13 +153,14 @@ internal fun BelowComposer(
     val safe = WindowInsets.safeDrawing
     val ime = WindowInsets.ime
     val open = panel != null
-    val height = emojiPanelHeight(
-        keyboard = rememberKeyboardHeight(window),
-        navigation = WindowInsets.navigationBars.getBottom(density),
-        window = window,
-        min = with(density) { 240.dp.roundToPx() },
-        default = with(density) { EmojiPanelDefaultHeight.roundToPx() },
-    )
+    val height =
+        emojiPanelHeight(
+            keyboard = rememberKeyboardHeight(window),
+            navigation = WindowInsets.navigationBars.getBottom(density),
+            window = window,
+            min = with(density) { 240.dp.roundToPx() },
+            default = with(density) { EmojiPanelDefaultHeight.roundToPx() },
+        )
     SideEffect { if (open) state.onOpen(height) else state.onClosed() }
     LaunchedEffect(state, state.awaitingKeyboard) {
         if (state.awaitingKeyboard) state.release({ ime.getBottom(density) }, motion)
@@ -170,5 +175,7 @@ internal fun BelowComposer(
                 val placeable = measurable.measure(Constraints.fixed(constraints.maxWidth, room))
                 layout(placeable.width, room) { placeable.place(0, 0) }
             },
-    ) { panel?.invoke() }
+    ) {
+        panel?.invoke()
+    }
 }

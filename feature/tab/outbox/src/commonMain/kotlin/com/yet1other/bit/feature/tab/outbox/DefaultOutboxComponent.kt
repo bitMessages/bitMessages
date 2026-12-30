@@ -27,13 +27,14 @@ internal class DefaultOutboxComponent(
 
     override val model: Value<OutboxComponent.Model> = store.asValue().map { it.toModel() }
 
-    override val notices: Flow<Notice> = store.labels.map { label ->
-        when (label) {
-            OutboxStore.Label.NotCancelled -> Notice.NotDeleted
-            OutboxStore.Label.NotSentAgain -> Notice.NotSentAgain
-            OutboxStore.Label.TooOldToSendAgain -> Notice.TooOldToSendAgain
+    override val notices: Flow<Notice> =
+        store.labels.map { label ->
+            when (label) {
+                OutboxStore.Label.NotCancelled -> Notice.NotDeleted
+                OutboxStore.Label.NotSentAgain -> Notice.NotSentAgain
+                OutboxStore.Label.TooOldToSendAgain -> Notice.TooOldToSendAgain
+            }
         }
-    }
 
     init {
         lifecycle.doOnResume { store.accept(OutboxStore.Intent.CheckTime) }

@@ -1,11 +1,11 @@
 package com.yet1other.bit.domain.chat
 
-import kotlinx.coroutines.flow.Flow
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.Flow
 
 /**
- * What the user left in a chat: an unsent message, and where the list stood (order 3, B7 and B4). Only on this phone. It goes
- * with its chat, with a cleared history (the place only) and with an emergency wipe. Never logged.
+ * What the user left in a chat: an unsent message, and where the list stood (order 3, B7 and B4). Only on this phone.
+ * It goes with its chat, with a cleared history (the place only) and with an emergency wipe. Never logged.
  */
 interface ChatDraftRepository {
     /** Every chat with a draft, for the chat list. Chats without one are missing. */

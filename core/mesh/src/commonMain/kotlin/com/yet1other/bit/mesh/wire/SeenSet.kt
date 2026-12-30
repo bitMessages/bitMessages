@@ -3,8 +3,8 @@ package com.yet1other.bit.mesh.wire
 import com.yet1other.bit.transport.PeerId
 
 /**
- * The mesh dedup set (architecture §5.7): `(sender, packetId)` pairs, at most [capacity] entries, each
- * remembered for [lifetimeMs]. In memory only. Time is an input. Not thread-safe: one owner uses it.
+ * The mesh dedup set (architecture §5.7): `(sender, packetId)` pairs, at most [capacity] entries, each remembered for
+ * [lifetimeMs]. In memory only. Time is an input. Not thread-safe: one owner uses it.
  */
 class SeenSet(
     private val capacity: Int = 16_384,
@@ -12,12 +12,14 @@ class SeenSet(
 ) {
     private class Key(val sender: Long, val packetId: Long) {
         override fun equals(other: Any?) = other is Key && sender == other.sender && packetId == other.packetId
+
         override fun hashCode() = sender.hashCode() * 31 + packetId.hashCode()
     }
 
     private val seenAt = LinkedHashMap<Key, Long>() // insertion order = age
 
-    val size: Int get() = seenAt.size
+    val size: Int
+        get() = seenAt.size
 
     fun contains(sender: PeerId, packetId: PacketId, nowMs: Long): Boolean {
         expire(nowMs)

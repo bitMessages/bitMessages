@@ -24,12 +24,15 @@ import dev.zacsweers.metro.createGraphFactory
 internal interface AndroidAppGraph : AppGraph {
 
     /**
-     * Cleaned once when the graph is made: a draft still there at launch was left by a kill or a crash
-     * mid-recording (ADR-040), so it goes before anything can record.
+     * Cleaned once when the graph is made: a draft still there at launch was left by a kill or a crash mid-recording
+     * (ADR-040), so it goes before anything can record.
      */
     val voiceDrafts: VoiceDrafts
 
-    /** Cleaned with [voiceDrafts]: a copy still there was left in the middle of the encoding. A photo of the camera gets [copyTimer]. */
+    /**
+     * Cleaned with [voiceDrafts]: a copy still there was left in the middle of the encoding. A photo of the camera gets
+     * [copyTimer].
+     */
     val photoCopies: PhotoCopies
     val copyTimer: CopyTimer
     val photoExport: PhotoExport
@@ -39,11 +42,9 @@ internal interface AndroidAppGraph : AppGraph {
         AppVersion(context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty())
 
     /** The service lets the user choose. */
-    @Provides
-    fun backgroundWork(): BackgroundWork = BackgroundWork(chosenByUser = true)
+    @Provides fun backgroundWork(): BackgroundWork = BackgroundWork(chosenByUser = true)
 
-    @Provides
-    fun appLanguage(context: Context): AppLanguage = AndroidAppLanguage(context)
+    @Provides fun appLanguage(context: Context): AppLanguage = AndroidAppLanguage(context)
 
     @DependencyGraph.Factory
     fun interface Factory {
@@ -61,9 +62,9 @@ internal interface AndroidAppGraph : AppGraph {
 }
 
 /**
- * [bluetooth] and [notifications] are the app's permission controllers (they need an Activity to ask), [presence] counts its activities. [radio],
- * [database], [secrets] and [wipe] are made before the graph, so the emergency wipe can reach them at launch, switch
- * the radio off and seal the database (AndroidWipe).
+ * [bluetooth] and [notifications] are the app's permission controllers (they need an Activity to ask), [presence]
+ * counts its activities. [radio], [database], [secrets] and [wipe] are made before the graph, so the emergency wipe can
+ * reach them at launch, switch the radio off and seal the database (AndroidWipe).
  */
 internal fun createAndroidAppGraph(
     context: Context,

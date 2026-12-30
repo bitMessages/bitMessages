@@ -4,9 +4,9 @@ import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
 
 /**
- * The crop page after a photo is picked: Close, "Move and zoom" over a circle, the zoom slider, "Saved as 128 × 128
- * px, 8 KB at most.", Cancel and Use photo. The image comes from the platform picker; the page reports where the
- * circle sits so the photo can be cut and stored.
+ * The crop page after a photo is picked: Close, "Move and zoom" over a circle, the zoom slider, "Saved as 128 × 128 px,
+ * 8 KB at most.", Cancel and Use photo. The image comes from the platform picker; the page reports where the circle
+ * sits so the photo can be cut and stored.
  *
  * Beyond the code: profile photos come with ADR-016 (M7). There is no Default.
  */
@@ -36,6 +36,7 @@ interface AvatarCropComponent {
 
     sealed interface Output {
         data object Done : Output
+
         data object Cancelled : Output
     }
 

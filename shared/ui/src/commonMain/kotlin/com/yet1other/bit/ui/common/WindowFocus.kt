@@ -17,9 +17,10 @@ internal fun WindowFocusLostEffect(onLost: () -> Unit) {
     val lost by rememberUpdatedState(onLost)
     LaunchedEffect(window) {
         var had = false
-        snapshotFlow { window.isWindowFocused }.collect { focused ->
-            if (had && !focused) lost()
-            had = focused
-        }
+        snapshotFlow { window.isWindowFocused }
+            .collect { focused ->
+                if (had && !focused) lost()
+                had = focused
+            }
     }
 }

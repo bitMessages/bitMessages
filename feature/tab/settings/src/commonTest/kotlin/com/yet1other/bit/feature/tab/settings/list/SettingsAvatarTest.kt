@@ -156,34 +156,45 @@ class SettingsAvatarTest {
     }
 
     private fun settings(stateKeeper: StateKeeperDispatcher = StateKeeperDispatcher()): SettingsComponent {
-        val factory = DefaultSettingsComponentFactory(
-            SettingsStoreFactory(
-                DefaultStoreFactory(),
-                SettingsSources(
-                    identity, FakeAppearanceSettings(), FakeNotificationSettings(), FakeNotificationAccess(), FakeBluetooth(), FakeLiveArea(), FakeChats(), FakeSaved(),
-                    FakeBlocks(),
+        val factory =
+            DefaultSettingsComponentFactory(
+                SettingsStoreFactory(
+                    DefaultStoreFactory(),
+                    SettingsSources(
+                        identity,
+                        FakeAppearanceSettings(),
+                        FakeNotificationSettings(),
+                        FakeNotificationAccess(),
+                        FakeBluetooth(),
+                        FakeLiveArea(),
+                        FakeChats(),
+                        FakeSaved(),
+                        FakeBlocks(),
+                    ),
                 ),
-            ),
-            SettingsChildFactories(
-                qrCode = QrCodeComponent.Factory { _, _, _ -> error("No page here") },
-                editProfile = EditProfileComponent.Factory { _, _ -> error("No page here") },
-                avatarPicker = AvatarPickerComponent.Factory { _, start, onOutput ->
-                    this.start = start
-                    pickerOutput = onOutput
-                    PreviewAvatarPickerComponent()
+                SettingsChildFactories(
+                    qrCode = QrCodeComponent.Factory { _, _, _ -> error("No page here") },
+                    editProfile = EditProfileComponent.Factory { _, _ -> error("No page here") },
+                    avatarPicker =
+                        AvatarPickerComponent.Factory { _, start, onOutput ->
+                            this.start = start
+                            pickerOutput = onOutput
+                            PreviewAvatarPickerComponent()
+                        },
+                ),
+                FakeAppearanceSettings(),
+                object : AppLanguage {
+                    override val isChoosable = true
+
+                    override fun open() = Unit
                 },
-            ),
-            FakeAppearanceSettings(),
-            object : AppLanguage {
-                override val isChoosable = true
-                override fun open() = Unit
-            },
-        )
-        val context: ComponentContext = DefaultComponentContext(
-            lifecycle = LifecycleRegistry().apply { resume() },
-            stateKeeper = stateKeeper,
-            backHandler = back,
-        )
+            )
+        val context: ComponentContext =
+            DefaultComponentContext(
+                lifecycle = LifecycleRegistry().apply { resume() },
+                stateKeeper = stateKeeper,
+                backHandler = back,
+            )
         return factory(context) {}
     }
 }

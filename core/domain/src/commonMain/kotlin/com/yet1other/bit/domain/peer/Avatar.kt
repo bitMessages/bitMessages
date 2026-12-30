@@ -54,11 +54,12 @@ value class AvatarSeed(val bits: Int) {
         private const val EMOJI = 1
         private const val LETTER = 2
 
-        fun of(avatar: Avatar): AvatarSeed = when (avatar) {
-            is Avatar.Shape -> seed(SHAPE, avatar.index, Avatar.SHAPES, avatar.color)
-            is Avatar.Emoji -> seed(EMOJI, avatar.index, Avatar.EMOJI, avatar.color)
-            is Avatar.Letter -> seed(LETTER, index = 0, count = 1, avatar.color)
-        }
+        fun of(avatar: Avatar): AvatarSeed =
+            when (avatar) {
+                is Avatar.Shape -> seed(SHAPE, avatar.index, Avatar.SHAPES, avatar.color)
+                is Avatar.Emoji -> seed(EMOJI, avatar.index, Avatar.EMOJI, avatar.color)
+                is Avatar.Letter -> seed(LETTER, index = 0, count = 1, avatar.color)
+            }
 
         private fun seed(kind: Int, index: Int, count: Int, color: Int): AvatarSeed {
             require(index in 0..<count && color in 0..<Avatar.COLORS) { "not an avatar of this version" }

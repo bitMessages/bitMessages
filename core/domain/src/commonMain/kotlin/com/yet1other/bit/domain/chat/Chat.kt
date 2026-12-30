@@ -1,29 +1,34 @@
 package com.yet1other.bit.domain.chat
 
-import kotlin.jvm.JvmInline
 import com.yet1other.bit.domain.group.GroupDelivery
 import com.yet1other.bit.domain.group.GroupReceipt
 import com.yet1other.bit.domain.group.GroupSummary
 import com.yet1other.bit.domain.live.LiveText
 import com.yet1other.bit.domain.peer.Peer
+import kotlin.jvm.JvmInline
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 
-@JvmInline
-value class ChatId(val value: Long)
+@JvmInline value class ChatId(val value: Long)
 
 /** A message as the UI knows it; the id is opaque (hex of the 16-byte message id). */
-@JvmInline
-value class MessageKey(val value: String)
+@JvmInline value class MessageKey(val value: String)
 
 /**
- * Delivery of an own message (architecture §4.3; Sent = the next phone has it, ADR-028; Read = the peer's read
- * receipt reached it, ADR draft 2026-12-11). Failed and Cancelled come with M4.
- * The UI maps each value to exactly one icon (13-ui-coverage.md, status icon map).
+ * Delivery of an own message (architecture §4.3; Sent = the next phone has it, ADR-028; Read = the peer's read receipt
+ * reached it, ADR draft 2026-12-11). Failed and Cancelled come with M4. The UI maps each value to exactly one icon
+ * (13-ui-coverage.md, status icon map).
  */
 /** [Failed]: the Outbox gave up after its time limit (a voice note after 72 h, draft ADR-040 amendment §3a). */
-enum class DeliveryStatus { Queued, Sending, Sent, Delivered, Read, Failed }
+enum class DeliveryStatus {
+    Queued,
+    Sending,
+    Sent,
+    Delivered,
+    Read,
+    Failed,
+}
 
 /**
  * A Home row (C2). [peer] is who the chat is with: name and avatar come from it (ADR-055). [peerCode] is the code of
@@ -42,11 +47,15 @@ data class ChatSummary(
     /** Shows the muted icon and keeps an archived chat archived when the peer writes (notifications come in M8). */
     val muted: Boolean = false,
     /**
-     * Messages from the peer since the chat was last on screen with its newest messages (task 6). Of a group with an open invitation: 1 until
-     * [ChatRepository.markOpened], also when somebody is invited again; after Join its texts count as in every chat.
+     * Messages from the peer since the chat was last on screen with its newest messages (task 6). Of a group with an
+     * open invitation: 1 until [ChatRepository.markOpened], also when somebody is invited again; after Join its texts
+     * count as in every chat.
      */
     val unread: Int = 0,
-    /** Null only in Saved messages and in a group: the repository names every private chat's peer, also before the first announce. */
+    /**
+     * Null only in Saved messages and in a group: the repository names every private chat's peer, also before the first
+     * announce.
+     */
     val peer: Peer? = null,
     /** A group; its row has no [peer] and an empty [peerCode], and [nearby] says that some member is in reach. */
     val group: GroupSummary? = null,
@@ -85,40 +94,109 @@ sealed interface ChatKind {
      * kind itself is still asked for how a chat looks: its name, its icon, the lock.
      */
     val capabilities: ChatCapabilities
-        get() = when (this) {
-            is Private -> ChatCapabilities(
-                hasProfile = true, showsAuthors = false, hasGreeting = true,
-                canReply = true, reactionsPerPerson = MessageReactions.MAX_PER_PERSON,
-                canDeleteForEveryone = true, canEdit = true, hasDeliveryInfo = true, maxTextBytes = MessageText.MAX_BYTES,
-                acceptsForwards = true, canAttach = true, showsTyping = true,
-                canSelect = true, canForward = true, canSearch = true, canDeleteMessages = true,
-                canPin = true, canMute = true, canArchive = true, canDelete = true, sendsVoice = true,
-            )
-            Saved -> ChatCapabilities(
-                hasProfile = false, showsAuthors = false, hasGreeting = false,
-                canReply = true, reactionsPerPerson = MessageReactions.MAX_PER_PERSON,
-                canDeleteForEveryone = false, canEdit = true, hasDeliveryInfo = false, maxTextBytes = MessageText.MAX_BYTES,
-                acceptsForwards = true, canAttach = true, showsTyping = false,
-                canSelect = true, canForward = true, canSearch = true, canDeleteMessages = true,
-                canPin = false, canMute = false, canArchive = false, canDelete = false, sendsVoice = true,
-            )
-            // What ADR-046 does not name stays off here (ADR-044 §12). Reactions, selection, forward and search come with W5.
-            Live -> ChatCapabilities(
-                hasProfile = false, showsAuthors = true, hasGreeting = false, canReply = true, reactionsPerPerson = 0,
-                canDeleteForEveryone = false, canEdit = false, hasDeliveryInfo = false, maxTextBytes = LiveText.MAX_BYTES,
-                acceptsForwards = false, canAttach = false, showsTyping = false,
-                canSelect = false, canForward = false, canSearch = false, canDeleteMessages = false,
-                canPin = false, canMute = false, canArchive = false, canDelete = false, sendsVoice = false,
-            )
-            // Texts and replies first (ADR-061); reactions, edit, delete for everyone, photos and files come after them.
-            Group -> ChatCapabilities(
-                hasProfile = false, showsAuthors = true, hasGreeting = false, canReply = true, reactionsPerPerson = 0,
-                canDeleteForEveryone = false, canEdit = false, hasDeliveryInfo = true, maxTextBytes = MessageText.MAX_BYTES,
-                acceptsForwards = true, canAttach = false, showsTyping = false,
-                canSelect = true, canForward = true, canSearch = true, canDeleteMessages = true,
-                canPin = true, canMute = true, canArchive = true, canDelete = false, sendsVoice = false,
-            )
-        }
+        get() =
+            when (this) {
+                is Private ->
+                    ChatCapabilities(
+                        hasProfile = true,
+                        showsAuthors = false,
+                        hasGreeting = true,
+                        canReply = true,
+                        reactionsPerPerson = MessageReactions.MAX_PER_PERSON,
+                        canDeleteForEveryone = true,
+                        canEdit = true,
+                        hasDeliveryInfo = true,
+                        maxTextBytes = MessageText.MAX_BYTES,
+                        acceptsForwards = true,
+                        canAttach = true,
+                        showsTyping = true,
+                        canSelect = true,
+                        canForward = true,
+                        canSearch = true,
+                        canDeleteMessages = true,
+                        canPin = true,
+                        canMute = true,
+                        canArchive = true,
+                        canDelete = true,
+                        sendsVoice = true,
+                    )
+                Saved ->
+                    ChatCapabilities(
+                        hasProfile = false,
+                        showsAuthors = false,
+                        hasGreeting = false,
+                        canReply = true,
+                        reactionsPerPerson = MessageReactions.MAX_PER_PERSON,
+                        canDeleteForEveryone = false,
+                        canEdit = true,
+                        hasDeliveryInfo = false,
+                        maxTextBytes = MessageText.MAX_BYTES,
+                        acceptsForwards = true,
+                        canAttach = true,
+                        showsTyping = false,
+                        canSelect = true,
+                        canForward = true,
+                        canSearch = true,
+                        canDeleteMessages = true,
+                        canPin = false,
+                        canMute = false,
+                        canArchive = false,
+                        canDelete = false,
+                        sendsVoice = true,
+                    )
+                // What ADR-046 does not name stays off here (ADR-044 §12). Reactions, selection, forward and search
+                // come with W5.
+                Live ->
+                    ChatCapabilities(
+                        hasProfile = false,
+                        showsAuthors = true,
+                        hasGreeting = false,
+                        canReply = true,
+                        reactionsPerPerson = 0,
+                        canDeleteForEveryone = false,
+                        canEdit = false,
+                        hasDeliveryInfo = false,
+                        maxTextBytes = LiveText.MAX_BYTES,
+                        acceptsForwards = false,
+                        canAttach = false,
+                        showsTyping = false,
+                        canSelect = false,
+                        canForward = false,
+                        canSearch = false,
+                        canDeleteMessages = false,
+                        canPin = false,
+                        canMute = false,
+                        canArchive = false,
+                        canDelete = false,
+                        sendsVoice = false,
+                    )
+                // Texts and replies first (ADR-061); reactions, edit, delete for everyone, photos and files come after
+                // them.
+                Group ->
+                    ChatCapabilities(
+                        hasProfile = false,
+                        showsAuthors = true,
+                        hasGreeting = false,
+                        canReply = true,
+                        reactionsPerPerson = 0,
+                        canDeleteForEveryone = false,
+                        canEdit = false,
+                        hasDeliveryInfo = true,
+                        maxTextBytes = MessageText.MAX_BYTES,
+                        acceptsForwards = true,
+                        canAttach = false,
+                        showsTyping = false,
+                        canSelect = true,
+                        canForward = true,
+                        canSearch = true,
+                        canDeleteMessages = true,
+                        canPin = true,
+                        canMute = true,
+                        canArchive = true,
+                        canDelete = false,
+                        sendsVoice = false,
+                    )
+            }
 
     /** With one peer, named by the code until the domain has a peer of its own (ADR-055). */
     data class Private(val peerCode: String) : ChatKind
@@ -135,15 +213,23 @@ sealed interface ChatKind {
      */
     data object Live : ChatKind
 
-    /** A group of up to [com.yet1other.bit.domain.group.GroupLimits.MAX_MEMBERS], end-to-end encrypted (ADR-061). Which one: [ChatHeader.group]. */
+    /**
+     * A group of up to [com.yet1other.bit.domain.group.GroupLimits.MAX_MEMBERS], end-to-end encrypted (ADR-061). Which
+     * one: [ChatHeader.group].
+     */
     data object Group : ChatKind
 }
 
-/** See [ChatKind.capabilities]. No defaults: a new one is decided for every kind. A flag comes with the code that reads it. */
+/**
+ * See [ChatKind.capabilities]. No defaults: a new one is decided for every kind. A flag comes with the code that reads
+ * it.
+ */
 data class ChatCapabilities(
     /** The title and the menu open the peer's profile (C7). */
     val hasProfile: Boolean,
-    /** Several people write here: the name and the code stand above a bubble, and a tap on them opens the author's menu. */
+    /**
+     * Several people write here: the name and the code stand above a bubble, and a tap on them opens the author's menu.
+     */
     val showsAuthors: Boolean,
     /**
      * While it is empty, the chat offers a wave that one tap sends as a message. Only where one person gets it: in the
@@ -161,7 +247,9 @@ data class ChatCapabilities(
     val hasDeliveryInfo: Boolean,
     /** The limit of the composer, in bytes of UTF-8. */
     val maxTextBytes: Int,
-    /** Offered as a target of Forward. Off where a private message would become public ([forwardText] refuses it too). */
+    /**
+     * Offered as a target of Forward. Off where a private message would become public ([forwardText] refuses it too).
+     */
     val acceptsForwards: Boolean,
     /** Several messages can be selected, for the actions below and Copy. */
     val canSelect: Boolean,
@@ -181,8 +269,8 @@ data class ChatCapabilities(
     val canArchive: Boolean,
     val canDelete: Boolean,
     /**
-     * Voice notes are recorded here (draft ADR-040 amendment 1): sent in a private chat, kept on this phone in Saved messages
-     * (ADR-052 amendment 1). Not in the Live area.
+     * Voice notes are recorded here (draft ADR-040 amendment 1): sent in a private chat, kept on this phone in Saved
+     * messages (ADR-052 amendment 1). Not in the Live area.
      */
     val sendsVoice: Boolean,
 ) {
@@ -191,8 +279,8 @@ data class ChatCapabilities(
 }
 
 /**
- * The C3 header. Reach is [nearby] (M3 adds "via N hops"). The lock is not here: it shows [kind], and every
- * private chat is end-to-end encrypted (13-ui-coverage), whatever the session is doing right now.
+ * The C3 header. Reach is [nearby] (M3 adds "via N hops"). The lock is not here: it shows [kind], and every private
+ * chat is end-to-end encrypted (13-ui-coverage), whatever the session is doing right now.
  */
 data class ChatHeader(
     val id: ChatId,
@@ -225,7 +313,8 @@ sealed interface ChatNote : ChatEntry {
     data class YouLeft(override val key: MessageKey, override val at: Instant) : ChatNote
 
     /** What happened to a group (ADR-061). [by] did it; null: you. */
-    data class InGroup(override val key: MessageKey, override val at: Instant, val by: Peer?, val what: GroupEvent) : ChatNote
+    data class InGroup(override val key: MessageKey, override val at: Instant, val by: Peer?, val what: GroupEvent) :
+        ChatNote
 }
 
 /** Only the creator does the first four; a person says the others about themselves. */
@@ -234,16 +323,19 @@ sealed interface GroupEvent {
     data class Created(val name: String) : GroupEvent {
         override fun toString(): String = "Created(***)"
     }
+
     data class Invited(val people: List<Peer>) : GroupEvent
 
     /** [you]: it was you, and the group ends here on this phone. */
     data class Removed(val person: Peer, val you: Boolean) : GroupEvent
+
     data class Renamed(val name: String) : GroupEvent {
         override fun toString(): String = "Renamed(***)"
     }
 
     /** The creator chose another avatar, or went back to the default; the line does not say which. */
     data object AvatarChanged : GroupEvent
+
     data object Joined : GroupEvent
 
     /** Also who declined. */
@@ -272,8 +364,8 @@ data class ChatMessage(
     /** The voice note this message is (its [text] is empty then); null for a text message. */
     val voice: MessageVoice? = null,
     /**
-     * Content in parts that this build cannot open: a kind it does not know, or a voice note in a codec it cannot
-     * play. Its [text] is empty and [voice] null; the bubble asks to update BitMessage.
+     * Content in parts that this build cannot open: a kind it does not know, or a voice note in a codec it cannot play.
+     * Its [text] is empty and [voice] null; the bubble asks to update BitMessage.
      */
     val needsUpdate: Boolean = false,
     /** Its text was changed after somebody could have seen it (ADR-048): the bubble says "edited". */
@@ -285,9 +377,17 @@ data class ChatMessage(
     /** Your own message in a group. [status] is Delivered once every member of it has the message. */
     val groupDelivery: GroupDelivery? = null,
 ) : ChatEntry {
-    /** Edit is offered for it at [now]: your own text or the caption of your photo, in a private chat for [EDIT_TIME], in Saved messages always. */
+    /**
+     * Edit is offered for it at [now]: your own text or the caption of your photo, in a private chat for [EDIT_TIME],
+     * in Saved messages always.
+     */
     fun canBeEdited(kind: ChatKind, now: Instant): Boolean =
-        kind.capabilities.canEdit && mine && forwardedFrom == null && voice == null && file == null && !needsUpdate &&
+        kind.capabilities.canEdit &&
+            mine &&
+            forwardedFrom == null &&
+            voice == null &&
+            file == null &&
+            !needsUpdate &&
             (kind == ChatKind.Saved || now - at <= EDIT_TIME)
 
     companion object {
@@ -297,8 +397,8 @@ data class ChatMessage(
 }
 
 /**
- * A voice note in a message (draft ADR-040 amendment 1). [waveform]: its bars, 0..255 each. [partsHere] of [parts] are on
- * this phone; the run from part 0 can be played before the rest arrives ([ChatRepository.voiceContent]).
+ * A voice note in a message (draft ADR-040 amendment 1). [waveform]: its bars, 0..255 each. [partsHere] of [parts] are
+ * on this phone; the run from part 0 can be played before the rest arrives ([ChatRepository.voiceContent]).
  */
 data class MessageVoice(
     val duration: Duration,
@@ -309,8 +409,9 @@ data class MessageVoice(
 )
 
 /**
- * A photo in a message (ADR-049 §2). [width] and [height] give the bubble its shape and [blurhash] fills it before the picture is here;
- * all three are the sender's claim, within the limits. The picture itself: [ChatRepository.photoContent].
+ * A photo in a message (ADR-049 §2). [width] and [height] give the bubble its shape and [blurhash] fills it before the
+ * picture is here; all three are the sender's claim, within the limits. The picture itself:
+ * [ChatRepository.photoContent].
  */
 data class MessagePhoto(
     val width: Int,
@@ -326,8 +427,8 @@ data class MessagePhoto(
 )
 
 /**
- * The place of a photo in an album. Photos with the same [id] and author that stand next to each other are drawn as one; one that is late,
- * lost or deleted leaves the others as they are, so [count] is only what the sender said.
+ * The place of a photo in an album. Photos with the same [id] and author that stand next to each other are drawn as
+ * one; one that is late, lost or deleted leaves the others as they are, so [count] is only what the sender said.
  */
 data class PhotoAlbum(val id: String, val index: Int, val count: Int)
 
@@ -349,12 +450,18 @@ enum class PhotoState {
 }
 
 /**
- * A file in a message (ADR-049 §3). [name] is cleaned ([com.yet1other.bit.domain.file.FileName.clean]). [bytesHere] of [size] have
- * reached the receiver: this phone, or for your own file the peer's as far as it told. [canAskAgain]: the peer's file is
- * [FileState.Cancelled] or [FileState.Broken] and its offer still stands, so [ChatRepository.acceptFile] starts it once more; false when
- * the sender withdrew it or its 72 hours are over.
+ * A file in a message (ADR-049 §3). [name] is cleaned ([com.yet1other.bit.domain.file.FileName.clean]). [bytesHere] of
+ * [size] have reached the receiver: this phone, or for your own file the peer's as far as it told. [canAskAgain]: the
+ * peer's file is [FileState.Cancelled] or [FileState.Broken] and its offer still stands, so [ChatRepository.acceptFile]
+ * starts it once more; false when the sender withdrew it or its 72 hours are over.
  */
-data class MessageFile(val name: String, val size: Long, val state: FileState, val bytesHere: Long = 0, val canAskAgain: Boolean = false)
+data class MessageFile(
+    val name: String,
+    val size: Long,
+    val state: FileState,
+    val bytesHere: Long = 0,
+    val canAskAgain: Boolean = false,
+)
 
 /** One set for both sides: what a bubble says and offers also depends on [ChatMessage.mine]. */
 enum class FileState {
@@ -367,7 +474,10 @@ enum class FileState {
     /** Asked for, but the phones have no direct link now. It goes on by itself from where it was. */
     WaitingNearby,
 
-    /** Asked for, but this phone, or the peer's, has less than [com.yet1other.bit.domain.file.FileLimits.MIN_FREE_BYTES] free. */
+    /**
+     * Asked for, but this phone, or the peer's, has less than [com.yet1other.bit.domain.file.FileLimits.MIN_FREE_BYTES]
+     * free.
+     */
     NoSpace,
 
     /** Whole, and it matches its hash: [ChatRepository.openableFile]. In Saved messages at once. */
@@ -401,16 +511,16 @@ enum class VoiceState {
 }
 
 /**
- * What this phone keeps about one message of a private chat or the Live area (message info, C3). Times are this
- * phone's clock except [sentAt] of the peer's message, which is the sender's own claim.
+ * What this phone keeps about one message of a private chat or the Live area (message info, C3). Times are this phone's
+ * clock except [sentAt] of the peer's message, which is the sender's own claim.
  *
- * [sentAt]: when it was written (own) or when the sender says it wrote it (the peer's). When an own message first
- * left the phone is not kept (M4). [receivedAt]: the peer's message, when it arrived; null for own messages.
- * [deliveredAt], [readAt]: own messages, when the peer's ack or read mark reached this phone; null until then, and
- * [readAt] also while read receipts are off here. [hops]: the peer's message, the relays it came through as the
- * packet said (0 = straight from the sender). Not authenticated (relays change it): show it, never decide by it.
- * Null for own messages, which keep no count, and where it was not stored. [signedBy]: the Live area only, the hex of the
- * author's full fingerprint, whose signature was checked before the message was stored (ADR-046 §8).
+ * [sentAt]: when it was written (own) or when the sender says it wrote it (the peer's). When an own message first left
+ * the phone is not kept (M4). [receivedAt]: the peer's message, when it arrived; null for own messages. [deliveredAt],
+ * [readAt]: own messages, when the peer's ack or read mark reached this phone; null until then, and [readAt] also while
+ * read receipts are off here. [hops]: the peer's message, the relays it came through as the packet said (0 = straight
+ * from the sender). Not authenticated (relays change it): show it, never decide by it. Null for own messages, which
+ * keep no count, and where it was not stored. [signedBy]: the Live area only, the hex of the author's full fingerprint,
+ * whose signature was checked before the message was stored (ADR-046 §8).
  */
 data class MessageDetails(
     val sentAt: Instant,
@@ -464,7 +574,10 @@ data class QuotedMessage(
 object MessageText {
     const val MAX_BYTES = 4_096
 
-    /** The text to send, or null when there is nothing to send or it is over [maxBytes] ([ChatCapabilities.maxTextBytes]). */
+    /**
+     * The text to send, or null when there is nothing to send or it is over [maxBytes]
+     * ([ChatCapabilities.maxTextBytes]).
+     */
     fun normalize(raw: String, maxBytes: Int = MAX_BYTES): String? {
         val text = raw.trim()
         if (text.isEmpty() || text.encodeToByteArray().size > maxBytes) return null

@@ -35,20 +35,22 @@ interface LiveStream {
 }
 
 /**
- * One look at the air, so the three always fit each other. Nobody of before is counted when Bluetooth was off since: a peer
- * is again with its next link, although [LiveStreamEvent.AreaChanged] still keeps it for its 10 s.
+ * One look at the air, so the three always fit each other. Nobody of before is counted when Bluetooth was off since: a
+ * peer is again with its next link, although [LiveStreamEvent.AreaChanged] still keeps it for its 10 s.
  *
- * [inArea]: with a Ready link, or lost less than 10 s ago. [overOthers]: only through other phones; nobody of [inArea]. [bluetoothOn]: null until the radio has said it, and while
- * the runtime does not run; both numbers are 0 then, as with false.
+ * [inArea]: with a Ready link, or lost less than 10 s ago. [overOthers]: only through other phones; nobody of [inArea].
+ * [bluetoothOn]: null until the radio has said it, and while the runtime does not run; both numbers are 0 then, as with
+ * false.
  */
 data class LiveAround(val inArea: Int = 0, val overOthers: Int = 0, val bluetoothOn: Boolean? = null)
 
 sealed interface LiveStreamEvent {
     /**
      * Peers in the area now. A peer enters with its first verified announce or text while it has a Ready link, and
-     * leaves 10 s after its last Ready link closed, or at once when the runtime stops. A link back within that keeps it counted, with no event and before
-     * any new announce. So 0 follows the loss of the last link by 10 s, and [LiveStream.broadcast] can already fail.
-     * [stopped]: the peer that is not counted any more because this phone's own mesh stopped, not because it went away.
+     * leaves 10 s after its last Ready link closed, or at once when the runtime stops. A link back within that keeps it
+     * counted, with no event and before any new announce. So 0 follows the loss of the last link by 10 s, and
+     * [LiveStream.broadcast] can already fail. [stopped]: the peer that is not counted any more because this phone's
+     * own mesh stopped, not because it went away.
      */
     data class AreaChanged(val inArea: Int, val stopped: PeerId? = null) : LiveStreamEvent
 

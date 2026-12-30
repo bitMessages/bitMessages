@@ -19,8 +19,8 @@ import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.withContext
 
 /**
- * The messages and lines of a group by place, as [com.yet1other.bit.database.message.HistoryDao] for a private chat. The counter stands for the
- * sender_seq in a [MessagePlace]. Nothing of a blocked member is in any answer.
+ * The messages and lines of a group by place, as [com.yet1other.bit.database.message.HistoryDao] for a private chat.
+ * The counter stands for the sender_seq in a [MessagePlace]. Nothing of a blocked member is in any answer.
  */
 interface GroupHistoryDao {
     fun changes(): Flow<Unit>
@@ -54,35 +54,54 @@ internal class DefaultGroupHistoryDao(
     private val dispatchers: AppDispatchers,
 ) : GroupHistoryDao {
 
-    private val rows get() = database.groupQueries
+    private val rows
+        get() = database.groupQueries
 
     // As in DefaultHistoryDao: the queries never run here, their flows tell of the writes to their tables.
-    override fun changes(): Flow<Unit> = merge(
-        rows.groupMessagesBetween(0, 0, 0, 0, NO_ID, 0, NO_ID).asFlow(),
-        rows.linePeopleBetween(0, 0, 0).asFlow(),
-    ).map { }
+    override fun changes(): Flow<Unit> =
+        merge(
+                rows.groupMessagesBetween(0, 0, 0, 0, NO_ID, 0, NO_ID).asFlow(),
+                rows.linePeopleBetween(0, 0, 0).asFlow(),
+            )
+            .map {}
 
-    override suspend fun placeOf(chatId: Long, messageId: ByteArray) = io { rows.groupPlaceOf(messageId, chatId, ::MessagePlace).awaitAsOneOrNull() }
+    override suspend fun placeOf(chatId: Long, messageId: ByteArray) = io {
+        rows.groupPlaceOf(messageId, chatId, ::MessagePlace).awaitAsOneOrNull()
+    }
 
     override suspend fun before(chatId: Long, place: MessagePlace, count: Int) = io {
-        rows.groupPlacesBefore(chatId, place.sortKey, place.senderSeq, place.messageId, count.toLong(), ::MessagePlace).awaitAsList()
+        rows
+            .groupPlacesBefore(chatId, place.sortKey, place.senderSeq, place.messageId, count.toLong(), ::MessagePlace)
+            .awaitAsList()
     }
 
     override suspend fun after(chatId: Long, place: MessagePlace, count: Int) = io {
-        rows.groupPlacesAfter(chatId, place.sortKey, place.senderSeq, place.messageId, count.toLong(), ::MessagePlace).awaitAsList()
+        rows
+            .groupPlacesAfter(chatId, place.sortKey, place.senderSeq, place.messageId, count.toLong(), ::MessagePlace)
+            .awaitAsList()
     }
 
     override suspend fun between(chatId: Long, from: MessagePlace, to: MessagePlace) = io {
-        rows.groupMessagesBetween(
-            chat_id = chatId,
-            from_key = from.sortKey, from_counter = from.senderSeq, from_id = from.messageId,
-            to_key = to.sortKey, to_counter = to.senderSeq, to_id = to.messageId,
-        ).awaitAsList()
+        rows
+            .groupMessagesBetween(
+                chat_id = chatId,
+                from_key = from.sortKey,
+                from_counter = from.senderSeq,
+                from_id = from.messageId,
+                to_key = to.sortKey,
+                to_counter = to.senderSeq,
+                to_id = to.messageId,
+            )
+            .awaitAsList()
     }
 
-    override suspend fun people(chatId: Long, from: MessagePlace, to: MessagePlace) = io { rows.linePeopleBetween(chatId, from.sortKey, to.sortKey).awaitAsList() }
+    override suspend fun people(chatId: Long, from: MessagePlace, to: MessagePlace) = io {
+        rows.linePeopleBetween(chatId, from.sortKey, to.sortKey).awaitAsList()
+    }
 
-    override suspend fun firstUnread(chatId: Long) = io { rows.groupFirstUnread(chatId, ::MessagePlace).awaitAsOneOrNull() }
+    override suspend fun firstUnread(chatId: Long) = io {
+        rows.groupFirstUnread(chatId, ::MessagePlace).awaitAsOneOrNull()
+    }
 
     override suspend fun unreadAfter(chatId: Long, place: MessagePlace) = io {
         rows.groupUnreadAfter(chatId, place.sortKey, place.senderSeq, place.messageId).awaitAsOne()
@@ -91,7 +110,8 @@ internal class DefaultGroupHistoryDao(
     override suspend fun markRead(chatId: Long, upTo: ByteArray) = io {
         database.transaction {
             val place = rows.groupPlaceOf(upTo, chatId, ::MessagePlace).awaitAsOneOrNull() ?: return@transaction
-            if (rows.groupUnreadUpTo(chatId, place.sortKey, place.senderSeq, place.messageId).awaitAsOne() == 0L) return@transaction
+            if (rows.groupUnreadUpTo(chatId, place.sortKey, place.senderSeq, place.messageId).awaitAsOne() == 0L)
+                return@transaction
             rows.clearGroupUnreadUpTo(chatId, place.sortKey, place.senderSeq, place.messageId)
         }
     }

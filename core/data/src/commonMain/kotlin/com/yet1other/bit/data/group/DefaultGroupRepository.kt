@@ -27,7 +27,10 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 
-/** The groups beside their chats: lists from the tables, changes through the engine of the groups (ADR-061). It keeps no state. */
+/**
+ * The groups beside their chats: lists from the tables, changes through the engine of the groups (ADR-061). It keeps no
+ * state.
+ */
 @Inject
 internal class DefaultGroupRepository(
     private val groups: GroupDao,
@@ -38,40 +41,77 @@ internal class DefaultGroupRepository(
 
     /** Null also while the keys of this phone cannot be read: then it does not know which of the members it is. */
     override fun group(chat: ChatId): Flow<Group?> =
-        combine(groups.header(chat.value), groups.members(chat.value), messaging.reachable, own.changes()) { header, members, near, own ->
-            if (header == null || own == null) null else groupOf(header, members, near, own)
-        }.distinctUntilChanged().flowOn(dispatchers.default).shown("read a group")
+        combine(groups.header(chat.value), groups.members(chat.value), messaging.reachable, own.changes()) {
+                header,
+                members,
+                near,
+                own ->
+                if (header == null || own == null) null else groupOf(header, members, near, own)
+            }
+            .distinctUntilChanged()
+            .flowOn(dispatchers.default)
+            .shown("read a group")
 
-    /** While somebody looks at it, this phone asks those in reach whose app did not know groups, or did not say, for a session. */
+    /**
+     * While somebody looks at it, this phone asks those in reach whose app did not know groups, or did not say, for a
+     * session.
+     */
     override fun candidates(chat: ChatId?): Flow<List<GroupCandidate>> = channelFlow {
         launch {
             combine(groups.candidates(), messaging.reachable) { people, near ->
-                people.filterNot { it.knowsGroups }.mapTo(HashSet()) { TransportPeerId.of(it.peer_id) }.apply { retainAll(near) }
-            }.distinctUntilChanged().conflate().collect { if (it.isNotEmpty()) messaging.meet(it) }
+                    people
+                        .filterNot { it.knowsGroups }
+                        .mapTo(HashSet()) { TransportPeerId.of(it.peer_id) }
+                        .apply { retainAll(near) }
+                }
+                .distinctUntilChanged()
+                .conflate()
+                .collect { if (it.isNotEmpty()) messaging.meet(it) }
         }
         shownTo(chat).collect(::send)
-    }.distinctUntilChanged().flowOn(dispatchers.default).shown("read who can be in a group")
-
-    private fun shownTo(chat: ChatId?) = combine(
-        groups.candidates(), chat?.let { groups.members(it.value) } ?: flowOf(emptyList()), messaging.reachable,
-    ) { people, members, near ->
-        val here = members.mapTo(HashSet()) { TransportPeerId.of(it.peer_id) }
-        people.map { it.toDomain(near, here) }
-            .sortedWith(compareByDescending<GroupCandidate> { it.reachable }.thenBy { it.peer.nickname.orEmpty().lowercase() }.thenBy { it.peer.id.value })
     }
+        .distinctUntilChanged()
+        .flowOn(dispatchers.default)
+        .shown("read who can be in a group")
 
-    override suspend fun sharesGroupWith(peer: PeerId): Boolean = stored { groups.sharesGroupWith(peer.toTransport().toBytes()) }
+    private fun shownTo(chat: ChatId?) =
+        combine(
+            groups.candidates(),
+            chat?.let { groups.members(it.value) } ?: flowOf(emptyList()),
+            messaging.reachable,
+        ) { people, members, near ->
+            val here = members.mapTo(HashSet()) { TransportPeerId.of(it.peer_id) }
+            people
+                .map { it.toDomain(near, here) }
+                .sortedWith(
+                    compareByDescending<GroupCandidate> { it.reachable }
+                        .thenBy { it.peer.nickname.orEmpty().lowercase() }
+                        .thenBy { it.peer.id.value },
+                )
+        }
+
+    override suspend fun sharesGroupWith(peer: PeerId): Boolean = stored {
+        groups.sharesGroupWith(peer.toTransport().toBytes())
+    }
 
     override suspend fun create(name: String, avatar: Avatar?, members: Set<PeerId>): CreateGroupResult =
         orElse(CreateGroupResult.NotStored) { messaging.create(name, members.toTransport(), avatar?.bits()) }
 
-    override suspend fun add(chat: ChatId, members: Set<PeerId>): GroupChangeResult = change { messaging.add(chat.value, members.toTransport()) }
+    override suspend fun add(chat: ChatId, members: Set<PeerId>): GroupChangeResult = change {
+        messaging.add(chat.value, members.toTransport())
+    }
 
-    override suspend fun remove(chat: ChatId, member: PeerId): GroupChangeResult = change { messaging.remove(chat.value, member.toTransport()) }
+    override suspend fun remove(chat: ChatId, member: PeerId): GroupChangeResult = change {
+        messaging.remove(chat.value, member.toTransport())
+    }
 
-    override suspend fun rename(chat: ChatId, name: String): GroupChangeResult = change { messaging.rename(chat.value, name) }
+    override suspend fun rename(chat: ChatId, name: String): GroupChangeResult = change {
+        messaging.rename(chat.value, name)
+    }
 
-    override suspend fun setAvatar(chat: ChatId, avatar: Avatar?): GroupChangeResult = change { messaging.setAvatar(chat.value, avatar?.bits()) }
+    override suspend fun setAvatar(chat: ChatId, avatar: Avatar?): GroupChangeResult = change {
+        messaging.setAvatar(chat.value, avatar?.bits())
+    }
 
     override suspend fun join(chat: ChatId): Boolean = stored { messaging.join(chat.value) }
 
@@ -81,11 +121,12 @@ internal class DefaultGroupRepository(
 
     private suspend fun change(call: suspend () -> GroupChangeResult) = orElse(GroupChangeResult.NotStored, call)
 
-    private suspend fun <T> orElse(refused: T, call: suspend () -> T): T = try {
-        stored(call)
-    } catch (_: NotStoredException) {
-        refused
-    }
+    private suspend fun <T> orElse(refused: T, call: suspend () -> T): T =
+        try {
+            stored(call)
+        } catch (_: NotStoredException) {
+            refused
+        }
 
     private fun Avatar.bits(): Int = AvatarSeed.of(this).bits
 

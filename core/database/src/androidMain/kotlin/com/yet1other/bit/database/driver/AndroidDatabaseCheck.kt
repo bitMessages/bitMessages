@@ -21,16 +21,22 @@ internal fun fileCheck(path: String, key: DatabaseKey, dispatchers: AppDispatche
     stoppable(dispatchers.io, stop = signal::cancel) { readAll(path, key, signal) }
 }
 
-private fun readAll(path: String, key: DatabaseKey, signal: CancellationSignal): FileCondition = try {
-    readOnly(path, key) { database ->
-        val answer = database.rawQueryWithFactory(null, QUICK_CHECK, null as Array<String>?, "", signal).use { it.firstText() }
-        conditionOf(answer) {
-            database.rawQuery(PAGE_CHECK, null as Array<String>?).use { rows -> buildList { while (rows.moveToNext()) add(rows.getString(0)) } }
+private fun readAll(path: String, key: DatabaseKey, signal: CancellationSignal): FileCondition =
+    try {
+        readOnly(path, key) { database ->
+            val answer =
+                database.rawQueryWithFactory(null, QUICK_CHECK, null as Array<String>?, "", signal).use {
+                    it.firstText()
+                }
+            conditionOf(answer) {
+                database.rawQuery(PAGE_CHECK, null as Array<String>?).use { rows ->
+                    buildList { while (rows.moveToNext()) add(rows.getString(0)) }
+                }
+            }
         }
+    } catch (e: IllegalStateException) {
+        // A build without the cipher: a mistake of ours, not a state of the file.
+        throw e
+    } catch (e: Exception) {
+        conditionOfError(e.databaseCode())
     }
-} catch (e: IllegalStateException) {
-    // A build without the cipher: a mistake of ours, not a state of the file.
-    throw e
-} catch (e: Exception) {
-    conditionOfError(e.databaseCode())
-}

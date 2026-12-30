@@ -21,8 +21,7 @@ import kotlinx.coroutines.CoroutineScope
 @ContributesTo(AppScope::class)
 @BindingContainer
 abstract class MeshBindings {
-    @Binds
-    internal abstract val DefaultMeshRouterFactory.bindMeshRouterFactory: MeshRouterFactory
+    @Binds internal abstract val DefaultMeshRouterFactory.bindMeshRouterFactory: MeshRouterFactory
 }
 
 @Inject

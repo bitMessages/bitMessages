@@ -10,8 +10,8 @@ import platform.posix.errno
 import platform.posix.unlink
 
 /**
- * Emergency wipe, step 3 (architecture §6.6): removes the app's database and its side files. The open connection is
- * not closed: unlinking leaves it writing to files that no longer have a name, so whatever still runs cannot crash on a
+ * Emergency wipe, step 3 (architecture §6.6): removes the app's database and its side files. The open connection is not
+ * closed: unlinking leaves it writing to files that no longer have a name, so whatever still runs cannot crash on a
  * closed driver, and the next graph opens an empty database. Erasing what is already gone succeeds.
  */
 fun deleteNativeDatabase() = deleteDatabaseFiles(nativeDatabasePath())
@@ -29,8 +29,7 @@ internal fun deleteDatabaseFiles(path: String) {
     check(left == 0) { "$left database side files not deleted" }
 }
 
-@OptIn(ExperimentalForeignApi::class)
-private fun gone(path: String): Boolean = unlink(path) == 0 || errno == ENOENT
+@OptIn(ExperimentalForeignApi::class) private fun gone(path: String): Boolean = unlink(path) == 0 || errno == ENOENT
 
 /** False once a wipe has deleted the database; true when that is not certain. */
 fun nativeDatabaseExists(): Boolean = databaseExists(nativeDatabasePath())

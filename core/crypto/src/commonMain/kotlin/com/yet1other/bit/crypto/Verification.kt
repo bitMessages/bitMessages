@@ -1,8 +1,9 @@
 package com.yet1other.bit.crypto
 
 /**
- * What the QR code of verification holds (ADR-013): `ver(1) noiseKey(32) signingKey(32) V(16) signature(64)`, as text `BM1:` and Base45.
- * The signature of the signing key covers a domain string of its own and everything before it. [oneTimeValue] is the V of the check code.
+ * What the QR code of verification holds (ADR-013): `ver(1) noiseKey(32) signingKey(32) V(16) signature(64)`, as text
+ * `BM1:` and Base45. The signature of the signing key covers a domain string of its own and everything before it.
+ * [oneTimeValue] is the V of the check code.
  */
 class VerifyCode(val noiseKey: ByteArray, val signingKey: ByteArray, val oneTimeValue: ByteArray) {
     val fingerprint: ByteArray = Fingerprint.of(noiseKey, signingKey)
@@ -21,12 +22,17 @@ class VerifyCode(val noiseKey: ByteArray, val signingKey: ByteArray, val oneTime
         private val DOMAIN = "bitmessage/verify/1".encodeToByteArray()
 
         fun text(noiseKey: ByteArray, signing: KeyPair, oneTimeValue: ByteArray): String {
-            require(noiseKey.size == KeyPair.KEY_SIZE && oneTimeValue.size == VALUE_SIZE) { "a key of 32 bytes and a value of 16" }
+            require(noiseKey.size == KeyPair.KEY_SIZE && oneTimeValue.size == VALUE_SIZE) {
+                "a key of 32 bytes and a value of 16"
+            }
             val signed = byteArrayOf(VERSION) + noiseKey + signing.publicKey + oneTimeValue
             return PREFIX + Base45.encode(signed + Ed25519.sign(signing.privateKey, DOMAIN + signed))
         }
 
-        /** Null for everything [text] of this version did not make, a signature that does not fit included. Any text is safe to pass. */
+        /**
+         * Null for everything [text] of this version did not make, a signature that does not fit included. Any text is
+         * safe to pass.
+         */
         fun read(text: String): VerifyCode? {
             // The length first: a scanned text can be long, and nothing of it is worth a look then.
             if (text.length != TEXT_SIZE || !text.startsWith(PREFIX)) return null
@@ -44,8 +50,9 @@ class VerifyCode(val noiseKey: ByteArray, val signingKey: ByteArray, val oneTime
 /** What two people compare (ADR-013). Both are the same on the two phones, whoever is "one". */
 object VerifyNumbers {
     /**
-     * `PBKDF2-HMAC-SHA512(domain ‖ fpLow ‖ fpHigh, salt = V)`, the first 4 bytes as "A7F3", "09C2". Never sent. Slow on purpose: somebody who
-     * photographed the QR code has a minute to search keys that give the same 32 bits. Not on the main thread, and only after every cheap check.
+     * `PBKDF2-HMAC-SHA512(domain ‖ fpLow ‖ fpHigh, salt = V)`, the first 4 bytes as "A7F3", "09C2". Never sent. Slow on
+     * purpose: somebody who photographed the QR code has a minute to search keys that give the same 32 bits. Not on the
+     * main thread, and only after every cheap check.
      */
     fun checkCode(oneTimeValue: ByteArray, one: ByteArray, other: ByteArray): List<String> {
         require(oneTimeValue.size == VerifyCode.VALUE_SIZE) { "V is 16 bytes" }
@@ -54,7 +61,10 @@ object VerifyNumbers {
         return hexGroups(pbkdf2Sha512(CODE_DOMAIN + low + high, oneTimeValue, CODE_ITERATIONS).copyOf(4))
     }
 
-    /** 12 groups of 5 digits: the 30 of each person, the lower fingerprint first. Slow on purpose: not on the main thread. */
+    /**
+     * 12 groups of 5 digits: the 30 of each person, the lower fingerprint first. Slow on purpose: not on the main
+     * thread.
+     */
     fun safetyNumber(one: PublicKeys, other: PublicKeys): List<String> {
         val (low, high) = if (isLower(one.fingerprint, other.fingerprint)) one to other else other to one
         return digitsOf(low) + digitsOf(high)
@@ -63,7 +73,9 @@ object VerifyNumbers {
     /** The first 16 bytes of a fingerprint, 8 groups of 4 hex. */
     fun fingerprint(fingerprint: ByteArray): List<String> = hexGroups(fingerprint.copyOf(Fingerprint.SHOWN_SIZE))
 
-    /** `d = SHA-512(d ‖ keys)`, 5 200 times from `d = version ‖ keys`; then 6 times 5 bytes, big-endian, mod 100 000. */
+    /**
+     * `d = SHA-512(d ‖ keys)`, 5 200 times from `d = version ‖ keys`; then 6 times 5 bytes, big-endian, mod 100 000.
+     */
     private fun digitsOf(keys: PublicKeys): List<String> {
         val both = keys.noiseKey + keys.signingKey
         var digest = byteArrayOf(SAFETY_VERSION) + both
@@ -75,9 +87,10 @@ object VerifyNumbers {
         }
     }
 
-    private fun hexGroups(bytes: ByteArray): List<String> = bytes.toList().chunked(2) { pair ->
-        pair.joinToString("") { (it.toInt() and 0xFF).toString(16).padStart(2, '0').uppercase() }
-    }
+    private fun hexGroups(bytes: ByteArray): List<String> =
+        bytes.toList().chunked(2) { pair ->
+            pair.joinToString("") { (it.toInt() and 0xFF).toString(16).padStart(2, '0').uppercase() }
+        }
 
     /** By the bytes as unsigned numbers. */
     private fun isLower(one: ByteArray, other: ByteArray): Boolean {

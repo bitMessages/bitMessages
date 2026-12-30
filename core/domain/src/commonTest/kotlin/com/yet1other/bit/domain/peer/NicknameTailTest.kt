@@ -29,7 +29,21 @@ class NicknameTailTest {
 
     @Test
     fun otherNicknamesStay() {
-        for (name in listOf("Alex", "C#", "C#!", "\u0410\u043D\u043D\u0430", "Zoe\u0301", "Alex 3F2A", "Alex # 3F2A", "#1", "Alex #3F2", "Alex #3F2AB", "#3F2A Alex", "Room #zzzz")) {
+        for (name in
+            listOf(
+                "Alex",
+                "C#",
+                "C#!",
+                "\u0410\u043D\u043D\u0430",
+                "Zoe\u0301",
+                "Alex 3F2A",
+                "Alex # 3F2A",
+                "#1",
+                "Alex #3F2",
+                "Alex #3F2AB",
+                "#3F2A Alex",
+                "Room #zzzz",
+            )) {
             assertEquals(name, NicknameTail.cut(name))
         }
     }
@@ -37,11 +51,21 @@ class NicknameTailTest {
     /** Review 2026-12-22: each of these was shown with a readable code. */
     @Test
     fun spacesMarksAndLookAlikesDoNotHideACode() {
-        val hostile = listOf(
-            "Alex #3F2A\u00A0#1111", "Alex #3F2A\u00A0\u200B", "Alex\u3000#3F2A\u2003", "Alex #\uFF13\uFF26\uFF12\uFF21",
-            "Alex \uFE5F3F2A", "Alex \u266F3F2A", "Alex #3F2\u0410", "Alex #3\u0307F2A", "Alex #3F2A.", "Alex #3F2A#",
-            "Alex #1111. #2222!", "Alex #\u0663\u0664\u0665\u0666",
-        )
+        val hostile =
+            listOf(
+                "Alex #3F2A\u00A0#1111",
+                "Alex #3F2A\u00A0\u200B",
+                "Alex\u3000#3F2A\u2003",
+                "Alex #\uFF13\uFF26\uFF12\uFF21",
+                "Alex \uFE5F3F2A",
+                "Alex \u266F3F2A",
+                "Alex #3F2\u0410",
+                "Alex #3\u0307F2A",
+                "Alex #3F2A.",
+                "Alex #3F2A#",
+                "Alex #1111. #2222!",
+                "Alex #\u0663\u0664\u0665\u0666",
+            )
         for (name in hostile) assertEquals("Alex", NicknameTail.cut(name), name)
     }
 

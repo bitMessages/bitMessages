@@ -4,11 +4,11 @@ import com.yet1other.bit.domain.audio.MicrophonePermission
 import dev.brewkits.grant.AppGrant
 import dev.brewkits.grant.GrantStatus
 import dev.brewkits.grant.testing.MultiGrantFakeManager
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.coroutines.test.runTest
 
 class GrantMicrophoneAccessTest {
     private val grants = MultiGrantFakeManager()

@@ -4,19 +4,25 @@ import com.yet1other.bit.transport.frame.ControlFrame
 import kotlin.jvm.JvmInline
 
 /** Local, per process, never on the wire. */
-@JvmInline
-value class LinkId(val value: Long)
+@JvmInline value class LinkId(val value: Long)
 
-enum class LinkRole { Central, Peripheral }
+enum class LinkRole {
+    Central,
+    Peripheral,
+}
 
-enum class Bearer { Gatt, L2cap, WifiAware, Hotspot }
+enum class Bearer {
+    Gatt,
+    L2cap,
+    WifiAware,
+    Hotspot,
+}
 
 /** Multiplexer channels, highest priority first (architecture §5.2). */
 enum class Channel(val code: Int) {
     Control(0),
     Mesh(1),
-    Bulk(2),
-    ;
+    Bulk(2);
 
     companion object {
         fun of(code: Int): Channel? = entries.firstOrNull { it.code == code }
@@ -24,18 +30,26 @@ enum class Channel(val code: Int) {
 }
 
 /**
- * [Directed]: ours, to the neighbor on that link. [Flooded]: ours, for a peer the neighbor relays to; its own queue,
- * so it never delays [Directed]. [Relay]: other phones' packets, behind those. [RelayedParts]: other phones' fragments of
+ * [Directed]: ours, to the neighbor on that link. [Flooded]: ours, for a peer the neighbor relays to; its own queue, so
+ * it never delays [Directed]. [Relay]: other phones' packets, behind those. [RelayedParts]: other phones' fragments of
  * a large packet, last ([LinkManager.sendWhole] is the way for our own). Bulk frames have their own way,
  * [LinkManager.sendBulk].
  */
-enum class TrafficClass { Control, Directed, Broadcast, Flooded, Relay, RelayedParts }
+enum class TrafficClass {
+    Control,
+    Directed,
+    Broadcast,
+    Flooded,
+    Relay,
+    RelayedParts,
+}
 
 sealed interface SendResult {
     data object Queued : SendResult
 
     /** The caller decides: drop (relay) or keep in the Outbox (own message). */
     data object QueueFull : SendResult
+
     data object LinkGone : SendResult
 }
 
@@ -52,22 +66,28 @@ enum class BulkSendResult {
 }
 
 /**
- * [sent]: the nonce of our last LINK_HELLO on this link; [received]: the neighbor's. 16 B each, in the clear on the air,
- * new for every link. The neighbor has the same two the other way round (LINK_BIND, ADR-013).
+ * [sent]: the nonce of our last LINK_HELLO on this link; [received]: the neighbor's. 16 B each, in the clear on the
+ * air, new for every link. The neighbor has the same two the other way round (LINK_BIND, ADR-013).
  */
 class LinkNonces(sent: ByteArray, received: ByteArray) {
     private val ours = sent.copyOf()
     private val theirs = received.copyOf()
 
     init {
-        require(ours.size == ControlFrame.NONCE_SIZE && theirs.size == ControlFrame.NONCE_SIZE) { "link nonces are 16 bytes" }
+        require(ours.size == ControlFrame.NONCE_SIZE && theirs.size == ControlFrame.NONCE_SIZE) {
+            "link nonces are 16 bytes"
+        }
     }
 
     /** A copy, as [received] is: the holders of a [LinkInfo] share one object. */
-    val sent: ByteArray get() = ours.copyOf()
-    val received: ByteArray get() = theirs.copyOf()
+    val sent: ByteArray
+        get() = ours.copyOf()
 
-    override fun equals(other: Any?) = other is LinkNonces && ours.contentEquals(other.ours) && theirs.contentEquals(other.theirs)
+    val received: ByteArray
+        get() = theirs.copyOf()
+
+    override fun equals(other: Any?) =
+        other is LinkNonces && ours.contentEquals(other.ours) && theirs.contentEquals(other.theirs)
 
     override fun hashCode() = ours.contentHashCode() * 31 + theirs.contentHashCode()
 
@@ -86,8 +106,8 @@ data class LinkInfo(
 )
 
 /**
- * The neighbor on [link] acknowledged [packetIds] (LINK_ACK, ADR-028). [epoch]: the session in which the
- * recipient opened them (first 4 bytes of its handshake hash); 0 = custody only (a relay, M3).
+ * The neighbor on [link] acknowledged [packetIds] (LINK_ACK, ADR-028). [epoch]: the session in which the recipient
+ * opened them (first 4 bytes of its handshake hash); 0 = custody only (a relay, M3).
  */
 class HopAck(val link: LinkId, val packetIds: List<Long>, val epoch: Int)
 
@@ -110,8 +130,8 @@ enum class LinkUpPhase {
 }
 
 /**
- * [link] reached [phase] at [atMs] (the app's `MonotonicClock`, read when it happened). No device or peer
- * identifiers (architecture §9.2). AdvertisementSeen has the id of the link it led to.
+ * [link] reached [phase] at [atMs] (the app's `MonotonicClock`, read when it happened). No device or peer identifiers
+ * (architecture §9.2). AdvertisementSeen has the id of the link it led to.
  */
 data class LinkUpEvent(val link: LinkId, val phase: LinkUpPhase, val role: LinkRole, val atMs: Long)
 

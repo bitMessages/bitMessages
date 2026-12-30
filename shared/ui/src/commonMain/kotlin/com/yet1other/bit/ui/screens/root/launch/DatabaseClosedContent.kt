@@ -48,8 +48,9 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * ADR-006 §6: the whole app when its database cannot be opened, as the "Update" screen beside it. "Try again" always; "Erase and start over" only
- * when the messages cannot be read. It opens C11 with its hold, so nothing here asks a second question.
+ * ADR-006 §6: the whole app when its database cannot be opened, as the "Update" screen beside it. "Try again" always;
+ * "Erase and start over" only when the messages cannot be read. It opens C11 with its hold, so nothing here asks a
+ * second question.
  */
 @Composable
 fun DatabaseClosedContent(component: DatabaseClosedComponent, modifier: Modifier = Modifier) {
@@ -57,25 +58,28 @@ fun DatabaseClosedContent(component: DatabaseClosedComponent, modifier: Modifier
     val colors = MaterialTheme.colorScheme
     LaunchMessage(
         icon = painterResource(if (model.why.passes) Res.drawable.ic_lock else Res.drawable.ic_error),
-        title = stringResource(
-            when (model.why) {
-                Why.NotNow -> Res.string.database_now_title
-                Why.NotReady -> Res.string.database_not_ready_title
-                Why.DamagedKey -> Res.string.database_damaged_title
-                Why.Damaged -> Res.string.database_broken_title
-                Why.Unreadable, Why.OlderVersion -> Res.string.database_unreadable_title
-            },
-        ),
-        body = stringResource(
-            when (model.why) {
-                Why.NotNow -> Res.string.database_now_body
-                Why.NotReady -> Res.string.database_not_ready_body
-                Why.DamagedKey -> Res.string.database_damaged_body
-                Why.Damaged -> Res.string.database_broken_body
-                Why.Unreadable -> Res.string.database_unreadable_body
-                Why.OlderVersion -> Res.string.database_older_body
-            },
-        ),
+        title =
+            stringResource(
+                when (model.why) {
+                    Why.NotNow -> Res.string.database_now_title
+                    Why.NotReady -> Res.string.database_not_ready_title
+                    Why.DamagedKey -> Res.string.database_damaged_title
+                    Why.Damaged -> Res.string.database_broken_title
+                    Why.Unreadable,
+                    Why.OlderVersion -> Res.string.database_unreadable_title
+                },
+            ),
+        body =
+            stringResource(
+                when (model.why) {
+                    Why.NotNow -> Res.string.database_now_body
+                    Why.NotReady -> Res.string.database_not_ready_body
+                    Why.DamagedKey -> Res.string.database_damaged_body
+                    Why.Damaged -> Res.string.database_broken_body
+                    Why.Unreadable -> Res.string.database_unreadable_body
+                    Why.OlderVersion -> Res.string.database_older_body
+                },
+            ),
         container = if (model.why.passes) colors.primaryContainer else colors.errorContainer,
         modifier = modifier,
     ) {
@@ -96,7 +100,10 @@ fun DatabaseClosedContent(component: DatabaseClosedComponent, modifier: Modifier
                         strokeWidth = 2.dp,
                     )
                 }
-                Text(stringResource(if (model.trying) Res.string.database_trying else Res.string.database_try_again), textAlign = TextAlign.Center)
+                Text(
+                    stringResource(if (model.trying) Res.string.database_trying else Res.string.database_try_again),
+                    textAlign = TextAlign.Center,
+                )
             }
             if (model.canErase) {
                 TextButton(
@@ -112,85 +119,58 @@ fun DatabaseClosedContent(component: DatabaseClosedComponent, modifier: Modifier
 }
 
 @Composable
-private fun ClosedPreview(why: Why, dark: Boolean = false, trying: Boolean = false) = AppTheme(darkTheme = dark) {
-    DatabaseClosedContent(remember { PreviewDatabaseClosedComponent(why, trying) })
-}
+private fun ClosedPreview(why: Why, dark: Boolean = false, trying: Boolean = false) =
+    AppTheme(darkTheme = dark) {
+        DatabaseClosedContent(remember { PreviewDatabaseClosedComponent(why, trying) })
+    }
 
-@Preview
-@Composable
-private fun NotNowPreview() = ClosedPreview(Why.NotNow)
+@Preview @Composable private fun NotNowPreview() = ClosedPreview(Why.NotNow)
 
-@Preview
-@Composable
-private fun NotNowDarkPreview() = ClosedPreview(Why.NotNow, dark = true)
+@Preview @Composable private fun NotNowDarkPreview() = ClosedPreview(Why.NotNow, dark = true)
 
-@Preview
-@Composable
-private fun NotNowTryingPreview() = ClosedPreview(Why.NotNow, trying = true)
+@Preview @Composable private fun NotNowTryingPreview() = ClosedPreview(Why.NotNow, trying = true)
 
 @Preview(widthDp = 320, heightDp = 568, fontScale = 2f)
 @Composable
 private fun NotNowLargeTextPreview() = ClosedPreview(Why.NotNow)
 
-@Preview
-@Composable
-private fun NotReadyPreview() = ClosedPreview(Why.NotReady)
+@Preview @Composable private fun NotReadyPreview() = ClosedPreview(Why.NotReady)
 
-@Preview
-@Composable
-private fun NotReadyDarkPreview() = ClosedPreview(Why.NotReady, dark = true)
+@Preview @Composable private fun NotReadyDarkPreview() = ClosedPreview(Why.NotReady, dark = true)
 
 @Preview(widthDp = 320, heightDp = 568, fontScale = 2f)
 @Composable
 private fun NotReadyLargeTextPreview() = ClosedPreview(Why.NotReady)
 
-@Preview
-@Composable
-private fun DamagedKeyPreview() = ClosedPreview(Why.DamagedKey)
+@Preview @Composable private fun DamagedKeyPreview() = ClosedPreview(Why.DamagedKey)
 
-@Preview
-@Composable
-private fun DamagedKeyDarkPreview() = ClosedPreview(Why.DamagedKey, dark = true)
+@Preview @Composable private fun DamagedKeyDarkPreview() = ClosedPreview(Why.DamagedKey, dark = true)
 
 @Preview(widthDp = 320, heightDp = 568, fontScale = 2f)
 @Composable
 private fun DamagedKeyLargeTextPreview() = ClosedPreview(Why.DamagedKey)
 
-@Preview
-@Composable
-private fun UnreadablePreview() = ClosedPreview(Why.Unreadable)
+@Preview @Composable private fun UnreadablePreview() = ClosedPreview(Why.Unreadable)
 
-@Preview
-@Composable
-private fun UnreadableDarkPreview() = ClosedPreview(Why.Unreadable, dark = true)
+@Preview @Composable private fun UnreadableDarkPreview() = ClosedPreview(Why.Unreadable, dark = true)
 
 @Preview(widthDp = 320, heightDp = 568, fontScale = 2f)
 @Composable
 private fun UnreadableLargeTextPreview() = ClosedPreview(Why.Unreadable)
 
-@Preview
-@Composable
-private fun DamagedPreview() = ClosedPreview(Why.Damaged)
+@Preview @Composable private fun DamagedPreview() = ClosedPreview(Why.Damaged)
 
-@Preview
-@Composable
-private fun DamagedDarkPreview() = ClosedPreview(Why.Damaged, dark = true)
+@Preview @Composable private fun DamagedDarkPreview() = ClosedPreview(Why.Damaged, dark = true)
 
-@Preview
-@Composable
-private fun DamagedTryingPreview() = ClosedPreview(Why.Damaged, trying = true)
+@Preview @Composable private fun DamagedTryingPreview() = ClosedPreview(Why.Damaged, trying = true)
 
 @Preview(widthDp = 320, heightDp = 568, fontScale = 2f)
 @Composable
 private fun DamagedLargeTextPreview() = ClosedPreview(Why.Damaged)
 
-@Preview
-@Composable
-private fun OlderVersionPreview() = ClosedPreview(Why.OlderVersion)
+@Preview @Composable private fun OlderVersionPreview() = ClosedPreview(Why.OlderVersion)
 
-@Preview
-@Composable
-private fun OlderVersionDarkPreview() = ClosedPreview(Why.OlderVersion, dark = true)
+@Preview @Composable private fun OlderVersionDarkPreview() = ClosedPreview(Why.OlderVersion, dark = true)
 
 @Preview(widthDp = 320, heightDp = 568, fontScale = 2f)
 @Composable

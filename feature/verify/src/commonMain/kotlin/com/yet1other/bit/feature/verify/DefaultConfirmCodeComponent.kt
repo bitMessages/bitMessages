@@ -8,9 +8,9 @@ import com.yet1other.bit.domain.verify.VerificationRepository
 import com.yet1other.bit.domain.verify.VerifyRequest
 import com.yet1other.bit.feature.verify.ConfirmCodeComponent.Output
 import dev.zacsweers.metro.Inject
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlin.time.Duration.Companion.seconds
 
 /** Follows the request while it is open: a name can still arrive, and the question goes when the request does. */
 internal class DefaultConfirmCodeComponent(
@@ -56,19 +56,22 @@ internal class DefaultConfirmCodeComponent(
             onOutput(
                 when {
                     match -> if (taken) Output.Matched(request.peer) else Output.TooLate(request.peer)
-                    // An answer that was not taken ends no earlier verification, but what the user saw speaks against it.
-                    else -> Output.Different(request.peer, markStays = !taken && !verification.unverify(request.peer.id))
+                    // An answer that was not taken ends no earlier verification, but what the user saw speaks against
+                    // it.
+                    else ->
+                        Output.Different(request.peer, markStays = !taken && !verification.unverify(request.peer.id))
                 },
             )
         }
     }
 
-    private fun VerifyRequest.toModel(ready: Boolean, answering: Boolean) = ConfirmCodeComponent.Model(
-        peer = PersonToVerify(peer.name, peer.avatar, fingerprint.take(2)),
-        checkCode = checkCode.groups,
-        ready = ready,
-        answering = answering,
-    )
+    private fun VerifyRequest.toModel(ready: Boolean, answering: Boolean) =
+        ConfirmCodeComponent.Model(
+            peer = PersonToVerify(peer.name, peer.avatar, fingerprint.take(2)),
+            checkCode = checkCode.groups,
+            ready = ready,
+            answering = answering,
+        )
 
     private companion object {
         val PAUSE = 1.seconds
@@ -76,7 +79,11 @@ internal class DefaultConfirmCodeComponent(
 }
 
 @Inject
-internal class DefaultConfirmCodeComponentFactory(private val verification: VerificationRepository) : ConfirmCodeComponent.Factory {
-    override fun invoke(componentContext: ComponentContext, request: VerifyRequest, onOutput: (Output) -> Unit): ConfirmCodeComponent =
-        DefaultConfirmCodeComponent(componentContext, verification, request, onOutput)
+internal class DefaultConfirmCodeComponentFactory(private val verification: VerificationRepository) :
+    ConfirmCodeComponent.Factory {
+    override fun invoke(
+        componentContext: ComponentContext,
+        request: VerifyRequest,
+        onOutput: (Output) -> Unit,
+    ): ConfirmCodeComponent = DefaultConfirmCodeComponent(componentContext, verification, request, onOutput)
 }

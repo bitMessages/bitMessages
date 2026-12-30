@@ -31,28 +31,32 @@ internal class DefaultOnboardingComponent(
 
     override val model: Value<OnboardingComponent.Model> = store.asValue().map { it.toModel() }
 
-    override val notSaved: Flow<Unit> = store.labels.map { label ->
-        when (label) {
-            OnboardingStore.Label.NotSaved -> Unit
+    override val notSaved: Flow<Unit> =
+        store.labels.map { label ->
+            when (label) {
+                OnboardingStore.Label.NotSaved -> Unit
+            }
         }
-    }
 
-    override val sheetSlot: Value<ChildSlot<*, Sheet>> = childSlot(
-        source = sheetNavigation,
-        // Not saved: after process death the store starts again from the first step, where no picker opens.
-        serializer = null,
-        key = "sheet",
-        handleBackButton = true,
-        childFactory = ::sheet,
-    )
+    override val sheetSlot: Value<ChildSlot<*, Sheet>> =
+        childSlot(
+            source = sheetNavigation,
+            // Not saved: after process death the store starts again from the first step, where no picker opens.
+            serializer = null,
+            key = "sheet",
+            handleBackButton = true,
+            childFactory = ::sheet,
+        )
 
     private fun sheet(config: SheetConfig, context: ComponentContext): Sheet =
         when (config) {
-            is SheetConfig.AvatarPicker -> Sheet.AvatarPicker(avatarPicker(context, config.start, ::onAvatarPickerOutput))
+            is SheetConfig.AvatarPicker ->
+                Sheet.AvatarPicker(avatarPicker(context, config.start, ::onAvatarPickerOutput))
         }
 
     private fun onAvatarPickerOutput(output: AvatarPickerComponent.Output) {
-        if (output is AvatarPickerComponent.Output.Chosen) store.accept(OnboardingStore.Intent.ChooseAvatar(output.avatar))
+        if (output is AvatarPickerComponent.Output.Chosen)
+            store.accept(OnboardingStore.Intent.ChooseAvatar(output.avatar))
         sheetNavigation.dismiss()
     }
 

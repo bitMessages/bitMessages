@@ -6,7 +6,9 @@ internal interface PrivacyStore : Store<PrivacyStore.Intent, PrivacyStore.State,
 
     sealed interface Intent {
         data object ToggleReadReceipts : Intent
+
         data object ToggleTypingIndicator : Intent
+
         data object ToggleEraseSaved : Intent
     }
 
@@ -31,9 +33,13 @@ internal interface PrivacyStore : Store<PrivacyStore.Intent, PrivacyStore.State,
 
     sealed interface Msg {
         data class ReadReceiptsLoaded(val on: Boolean) : Msg
+
         data class TypingIndicatorLoaded(val on: Boolean) : Msg
+
         data class EraseSavedLoaded(val on: Boolean) : Msg
+
         data class BlockedLoaded(val count: Int) : Msg
+
         data class VerifiedLoaded(val count: Int) : Msg
     }
 }

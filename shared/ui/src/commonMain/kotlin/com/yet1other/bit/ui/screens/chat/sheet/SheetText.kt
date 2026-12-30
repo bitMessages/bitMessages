@@ -22,12 +22,12 @@ import androidx.compose.ui.unit.dp
 import com.yet1other.bit.feature.chat.ChatComponent.Body
 import com.yet1other.bit.feature.chat.DayLabel
 import com.yet1other.bit.feature.chat.Moment
+import com.yet1other.bit.resources.*
 import com.yet1other.bit.resources.AppTokens
 import com.yet1other.bit.resources.Res
-import com.yet1other.bit.resources.*
-import com.yet1other.bit.ui.common.rememberAppMotion
 import com.yet1other.bit.ui.common.photoSpoken
 import com.yet1other.bit.ui.common.photoText
+import com.yet1other.bit.ui.common.rememberAppMotion
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringArrayResource
 import org.jetbrains.compose.resources.stringResource
@@ -41,7 +41,8 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun sheetBytes(bytes: Long): String {
     val b = bytes.coerceAtLeast(0L)
-    if (b < 999_500L) return stringResource(Res.string.chatsheet_size_kb, ((b + 500L) / 1_000L).coerceAtLeast(1L).toInt())
+    if (b < 999_500L)
+        return stringResource(Res.string.chatsheet_size_kb, ((b + 500L) / 1_000L).coerceAtLeast(1L).toInt())
     val tenths = (b + 50_000L) / 100_000L
     return if (tenths >= 100L) {
         stringResource(Res.string.chatsheet_size_mb_whole, ((b + 500_000L) / 1_000_000L).toInt())
@@ -52,26 +53,28 @@ internal fun sheetBytes(bytes: Long): String {
 
 /** "Today 14:03", "Yesterday 09:12", "12 Nov 18:40". */
 @Composable
-internal fun sheetMoment(moment: Moment): String = stringResource(Res.string.chatsheet_moment, sheetDay(moment.day), moment.time)
+internal fun sheetMoment(moment: Moment): String =
+    stringResource(Res.string.chatsheet_moment, sheetDay(moment.day), moment.time)
 
 @Composable
-private fun sheetDay(day: DayLabel): String = when (day) {
-    DayLabel.Today -> stringResource(Res.string.chatsheet_day_today)
-    DayLabel.Yesterday -> stringResource(Res.string.chatsheet_day_yesterday)
-    is DayLabel.Date -> {
-        val months = stringArrayResource(Res.array.chatsheet_months)
-        // ISO yyyy-MM-dd, read from the text so it does not depend on the kotlinx-datetime property names.
-        val parts = day.date.toString().split('-')
-        val month = parts.getOrNull(parts.size - 2)?.toIntOrNull() ?: 1
-        val dayOfMonth = parts.lastOrNull()?.toIntOrNull() ?: 1
-        stringResource(Res.string.chatsheet_day_date, dayOfMonth, months.getOrElse(month - 1) { "" })
+private fun sheetDay(day: DayLabel): String =
+    when (day) {
+        DayLabel.Today -> stringResource(Res.string.chatsheet_day_today)
+        DayLabel.Yesterday -> stringResource(Res.string.chatsheet_day_yesterday)
+        is DayLabel.Date -> {
+            val months = stringArrayResource(Res.array.chatsheet_months)
+            // ISO yyyy-MM-dd, read from the text so it does not depend on the kotlinx-datetime property names.
+            val parts = day.date.toString().split('-')
+            val month = parts.getOrNull(parts.size - 2)?.toIntOrNull() ?: 1
+            val dayOfMonth = parts.lastOrNull()?.toIntOrNull() ?: 1
+            stringResource(Res.string.chatsheet_day_date, dayOfMonth, months.getOrElse(month - 1) { "" })
+        }
     }
-}
 
 /**
- * One line for a quoted body: “the text”, "Photo · 800 KB", "Photo · Water point", "trail-map.pdf · 840 KB",
- * "Voice message · 0:42". [albumAsPhoto]: an album reads "Photo" (who reacted). [spoken]: commas instead of the
- * middle dot, for the screen reader.
+ * One line for a quoted body: “the text”, "Photo · 800 KB", "Photo · Water point", "trail-map.pdf · 840 KB", "Voice
+ * message · 0:42". [albumAsPhoto]: an album reads "Photo" (who reacted). [spoken]: commas instead of the middle dot,
+ * for the screen reader.
  */
 @Composable
 internal fun sheetBodyLine(body: Body, albumAsPhoto: Boolean = false, spoken: Boolean = false): String {
@@ -114,16 +117,16 @@ internal fun SheetQuote(
     val shown = sheetBodyLine(body, albumAsPhoto)
     val spoken = sheetBodyLine(body, albumAsPhoto, spoken = true)
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(contentPadding)
-            .clearAndSetSemantics { contentDescription = spoken },
+        modifier = modifier.fillMaxWidth().padding(contentPadding).clearAndSetSemantics { contentDescription = spoken },
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (showIcon) {
             Icon(
-                painter = painterResource(if (body.isPhoto() && !albumAsPhoto) Res.drawable.ic_image else Res.drawable.ic_chat_bubble),
+                painter =
+                    painterResource(
+                        if (body.isPhoto() && !albumAsPhoto) Res.drawable.ic_image else Res.drawable.ic_chat_bubble,
+                    ),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(AppTokens.Size.iconMedium),

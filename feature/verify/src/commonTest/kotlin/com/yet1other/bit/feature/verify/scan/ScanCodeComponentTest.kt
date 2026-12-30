@@ -57,42 +57,67 @@ class ScanCodeComponentTest {
     private val scanned = mutableListOf<Pair<String, PeerId?>>()
     private var waiting = 0
 
-    private val verification = object : VerificationRepository {
-        override val myCode: Flow<MyCode> = emptyFlow()
-        override fun scan(text: String, expected: PeerId?): Flow<ScanStep> = flow {
-            scanned += text to expected
-            waiting++
-            try {
-                do {
-                    val step = steps.receive()
-                    emit(step)
-                } while (step !is ScanStep.Over)
-            } finally {
-                waiting--
+    private val verification =
+        object : VerificationRepository {
+            override val myCode: Flow<MyCode> = emptyFlow()
+
+            override fun scan(text: String, expected: PeerId?): Flow<ScanStep> = flow {
+                scanned += text to expected
+                waiting++
+                try {
+                    do {
+                        val step = steps.receive()
+                        emit(step)
+                    } while (step !is ScanStep.Over)
+                } finally {
+                    waiting--
+                }
             }
+
+            override val request: Flow<VerifyRequest?> = emptyFlow()
+
+            override suspend fun answer(request: VerifyRequest, match: Boolean): Boolean = false
+
+            override fun safetyNumber(peer: PeerId): Flow<SafetyNumber?> = emptyFlow()
+
+            override suspend fun confirmSafetyNumber(peer: PeerId): Boolean = false
+
+            override suspend fun unverify(peer: PeerId): Boolean = false
+
+            override val verified: Flow<List<VerifiedPeer>> = emptyFlow()
         }
-        override val request: Flow<VerifyRequest?> = emptyFlow()
-        override suspend fun answer(request: VerifyRequest, match: Boolean): Boolean = false
-        override fun safetyNumber(peer: PeerId): Flow<SafetyNumber?> = emptyFlow()
-        override suspend fun confirmSafetyNumber(peer: PeerId): Boolean = false
-        override suspend fun unverify(peer: PeerId): Boolean = false
-        override val verified: Flow<List<VerifiedPeer>> = emptyFlow()
-    }
 
     private var chatOf: suspend (PeerId) -> ChatId? = { ChatId(7) }
-    private val chats = object : ChatRepository {
-        override fun chats(): Flow<List<ChatSummary>> = emptyFlow()
-        override fun chat(id: ChatId): Flow<ChatHeader?> = emptyFlow()
-        override suspend fun privateChat(peer: PeerId): ChatId? = chatOf(peer)
-        override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = error("not here")
-        override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?): SendResult = error("not here")
-        override suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>): SetReactionsResult = error("not here")
-        override suspend fun deleteMessages(chat: ChatId, keys: List<MessageKey>, forEveryone: Boolean): DeleteMessagesResult = error("not here")
-        override suspend fun setTyping(chat: ChatId, typing: Boolean) = Unit
-        override suspend fun setPinned(chats: Set<ChatId>, on: Boolean) = Unit
-        override suspend fun setArchived(chats: Set<ChatId>, on: Boolean) = Unit
-        override suspend fun setMuted(chats: Set<ChatId>, on: Boolean) = Unit
-    }
+    private val chats =
+        object : ChatRepository {
+            override fun chats(): Flow<List<ChatSummary>> = emptyFlow()
+
+            override fun chat(id: ChatId): Flow<ChatHeader?> = emptyFlow()
+
+            override suspend fun privateChat(peer: PeerId): ChatId? = chatOf(peer)
+
+            override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = error("not here")
+
+            override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?): SendResult =
+                error("not here")
+
+            override suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>): SetReactionsResult =
+                error("not here")
+
+            override suspend fun deleteMessages(
+                chat: ChatId,
+                keys: List<MessageKey>,
+                forEveryone: Boolean,
+            ): DeleteMessagesResult = error("not here")
+
+            override suspend fun setTyping(chat: ChatId, typing: Boolean) = Unit
+
+            override suspend fun setPinned(chats: Set<ChatId>, on: Boolean) = Unit
+
+            override suspend fun setArchived(chats: Set<ChatId>, on: Boolean) = Unit
+
+            override suspend fun setMuted(chats: Set<ChatId>, on: Boolean) = Unit
+        }
 
     private val lifecycle = LifecycleRegistry()
     private val outputs = mutableListOf<Output>()
@@ -109,9 +134,13 @@ class ScanCodeComponentTest {
         Dispatchers.resetMain()
     }
 
-    private fun step(after: AfterVerified = AfterVerified.OpenChat) = DefaultScanCodeComponentFactory(ScanCodeStoreFactory(DefaultStoreFactory(), verification, chats))(DefaultComponentContext(lifecycle), after) {
-        outputs += it
-    }
+    private fun step(after: AfterVerified = AfterVerified.OpenChat) =
+        DefaultScanCodeComponentFactory(ScanCodeStoreFactory(DefaultStoreFactory(), verification, chats))(
+            DefaultComponentContext(lifecycle),
+            after,
+        ) {
+            outputs += it
+        }
 
     private fun ScanCodeComponent.now() = model.value.step
 
@@ -150,35 +179,43 @@ class ScanCodeComponentTest {
     /** They are verified all the same. */
     @Test
     fun aChatThatDoesNotOpenSaysThatBothAreVerified() {
-        for (chat in listOf<suspend (PeerId) -> ChatId?>({ null }, { throw NotStoredException(IllegalStateException()) })) {
+        for (chat in
+            listOf<suspend (PeerId) -> ChatId?>({ null }, { throw NotStoredException(IllegalStateException()) })) {
             chatOf = chat
             val component = step()
             component.onCodeScanned("code")
             steps.trySend(ScanStep.Verified(sam))
-            assertEquals(ScanCodeComponent.Model(sam.toVerify(), Step.Result(ScanResult.Verified)), component.model.value)
+            assertEquals(
+                ScanCodeComponent.Model(sam.toVerify(), Step.Result(ScanResult.Verified)),
+                component.model.value,
+            )
         }
         assertEquals(emptyList(), outputs)
     }
 
     @Test
-    fun theResultStaysUntilMessage() = runTest(UnconfinedTestDispatcher()) {
-        val component = step(AfterVerified.ShowResult)
-        component.onMessageClicked()
-        component.onCodeScanned("code")
-        steps.trySend(ScanStep.Verified(sam))
-        assertEquals(ScanCodeComponent.Model(sam.toVerify(), Step.Result(ScanResult.Verified)), component.model.value)
-        assertEquals(emptyList(), outputs)
-
-        component.notSaved.test {
-            chatOf = { throw NotStoredException(IllegalStateException()) }
+    fun theResultStaysUntilMessage() =
+        runTest(UnconfinedTestDispatcher()) {
+            val component = step(AfterVerified.ShowResult)
             component.onMessageClicked()
-            awaitItem()
+            component.onCodeScanned("code")
+            steps.trySend(ScanStep.Verified(sam))
+            assertEquals(
+                ScanCodeComponent.Model(sam.toVerify(), Step.Result(ScanResult.Verified)),
+                component.model.value,
+            )
             assertEquals(emptyList(), outputs)
+
+            component.notSaved.test {
+                chatOf = { throw NotStoredException(IllegalStateException()) }
+                component.onMessageClicked()
+                awaitItem()
+                assertEquals(emptyList(), outputs)
+            }
+            chatOf = { ChatId(7) }
+            component.onMessageClicked()
+            assertEquals(listOf<Output>(Output.OpenChat(ChatId(7))), outputs)
         }
-        chatOf = { ChatId(7) }
-        component.onMessageClicked()
-        assertEquals(listOf<Output>(Output.OpenChat(ChatId(7))), outputs)
-    }
 
     @Test
     fun messageTappedTwiceOpensTheChatOnce() {
@@ -203,7 +240,10 @@ class ScanCodeComponentTest {
         val component = step()
         component.onCodeScanned("code")
         steps.trySend(ScanStep.SawDifferentCode(sam))
-        assertEquals(ScanCodeComponent.Model(sam.toVerify(), Step.Result(ScanResult.TheySawDifferentCode)), component.model.value)
+        assertEquals(
+            ScanCodeComponent.Model(sam.toVerify(), Step.Result(ScanResult.TheySawDifferentCode)),
+            component.model.value,
+        )
         assertEquals(emptyList(), outputs)
     }
 
@@ -211,15 +251,16 @@ class ScanCodeComponentTest {
     fun eachFailureHasItsOwnResultAndTryAgainGoesToTheCamera() {
         val component = step()
         component.onCameraChanged(Camera.Allowed)
-        val results = ScanStep.Failed.entries.map { failed ->
-            component.onCodeScanned("code")
-            steps.trySend(failed)
-            val result = (component.now() as Step.Result).result
-            component.onCodeScanned("while the result is shown")
-            component.onTryAgainClicked()
-            assertEquals(ScanCodeComponent.Model(peer = null, Step.Scan(Camera.Allowed)), component.model.value)
-            result
-        }
+        val results =
+            ScanStep.Failed.entries.map { failed ->
+                component.onCodeScanned("code")
+                steps.trySend(failed)
+                val result = (component.now() as Step.Result).result
+                component.onCodeScanned("while the result is shown")
+                component.onTryAgainClicked()
+                assertEquals(ScanCodeComponent.Model(peer = null, Step.Scan(Camera.Allowed)), component.model.value)
+                result
+            }
         assertEquals(ScanStep.Failed.entries.map { it.name }, results.map { it.name })
         assertEquals(ScanStep.Failed.entries.size, scanned.size)
     }

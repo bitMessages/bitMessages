@@ -5,18 +5,21 @@ import app.cash.sqldelight.db.QueryResult
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.failure.databaseCode
 import com.yet1other.bit.database.failure.isDatabaseRefusal
-import kotlinx.cinterop.ExperimentalForeignApi
-import kotlinx.coroutines.test.runTest
-import platform.Foundation.NSFileManager
-import platform.Foundation.NSTemporaryDirectory
-import platform.Foundation.NSUUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.coroutines.test.runTest
+import platform.Foundation.NSFileManager
+import platform.Foundation.NSTemporaryDirectory
+import platform.Foundation.NSUUID
 
-/** SQLite's own SQLITE_FULL on the app's driver: the write fails as a whole, and the same driver works on once there is room. */
+/**
+ * SQLite's own SQLITE_FULL on the app's driver: the write fails as a whole, and the same driver works on once there is
+ * room.
+ */
 @OptIn(ExperimentalForeignApi::class)
 class NativeFullDatabaseTest {
 
@@ -36,13 +39,17 @@ class NativeFullDatabaseTest {
         pages(1) // SQLite takes the size it has now
 
         val big = "x".repeat(200_000)
-        assertEquals("SQLITE_FULL", assertFailsWith<Exception> { database.settingQueries.put("big", big) }.databaseCode())
-        val inTransaction = assertFailsWith<Exception> {
-            database.transaction {
-                database.settingQueries.put("small", "2")
-                database.settingQueries.put("big", big)
+        assertEquals(
+            "SQLITE_FULL",
+            assertFailsWith<Exception> { database.settingQueries.put("big", big) }.databaseCode(),
+        )
+        val inTransaction =
+            assertFailsWith<Exception> {
+                database.transaction {
+                    database.settingQueries.put("small", "2")
+                    database.settingQueries.put("big", big)
+                }
             }
-        }
         assertTrue(inTransaction.isDatabaseRefusal(), "$inTransaction")
         assertNull(driver.currentTransaction())
         assertEquals("1", value("small"))

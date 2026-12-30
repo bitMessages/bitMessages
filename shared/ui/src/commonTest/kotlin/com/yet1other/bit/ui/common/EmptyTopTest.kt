@@ -17,6 +17,10 @@ class EmptyTopTest {
     @Test
     fun itNeverCoversTheRowsOverIt() {
         assertEquals(350, emptyTop(centred = 300, before = 350, body = 200, after = 0, room = 700))
-        assertEquals(100, emptyTop(centred = 20, before = 100, body = 600, after = 0, room = 400), "too tall: it scrolls")
+        assertEquals(
+            100,
+            emptyTop(centred = 20, before = 100, body = 600, after = 0, room = 400),
+            "too tall: it scrolls",
+        )
     }
 }

@@ -2,33 +2,38 @@ package com.yet1other.bit.domain.verify
 
 import com.yet1other.bit.domain.peer.Peer
 import com.yet1other.bit.domain.peer.PeerId
-import kotlinx.coroutines.flow.Flow
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.Flow
 
 /**
- * Checking in person that a key belongs to who you think (ADR-013). Two ways: one phone scans the QR code of the other, and both people
- * compare a short check code; or both compare the safety number. Nothing here is ever logged.
+ * Checking in person that a key belongs to who you think (ADR-013). Two ways: one phone scans the QR code of the other,
+ * and both people compare a short check code; or both compare the safety number. Nothing here is ever logged.
  */
 interface VerificationRepository {
     /**
-     * What this phone shows to be scanned, a new one every 30 s while somebody collects. Only a code that was shown can be answered, so
-     * [request] is silent for a phone that shows none.
+     * What this phone shows to be scanned, a new one every 30 s while somebody collects. Only a code that was shown can
+     * be answered, so [request] is silent for a phone that shows none.
      */
     val myCode: Flow<MyCode>
 
     /**
-     * [text] was scanned. [expected]: the person the user is verifying, null when any code is welcome. Collect it as long as the user
-     * waits: leaving ends the wait and the late answer of the other phone changes nothing. Ends after a [ScanStep.Over].
+     * [text] was scanned. [expected]: the person the user is verifying, null when any code is welcome. Collect it as
+     * long as the user waits: leaving ends the wait and the late answer of the other phone changes nothing. Ends after
+     * a [ScanStep.Over].
      */
     fun scan(text: String, expected: PeerId?): Flow<ScanStep>
 
     /**
-     * The question to show now: somebody near scanned the code this phone shows. Null when there is none, also as soon as one is over (a minute, an
-     * [answer], a block, no connection any more); then the next one follows. The screen must show the name and the fingerprint with the code.
+     * The question to show now: somebody near scanned the code this phone shows. Null when there is none, also as soon
+     * as one is over (a minute, an [answer], a block, no connection any more); then the next one follows. The screen
+     * must show the name and the fingerprint with the code.
      */
     val request: Flow<VerifyRequest?>
 
-    /** [match]: the user saw the same code on the other phone. False when it could not be stored or is over; then nothing changed. */
+    /**
+     * [match]: the user saw the same code on the other phone. False when it could not be stored or is over; then
+     * nothing changed.
+     */
     suspend fun answer(request: VerifyRequest, match: Boolean): Boolean
 
     /** The same on both phones. Null while this phone does not have their keys. Needs no connection. */

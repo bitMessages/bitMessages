@@ -36,9 +36,14 @@ class NetworkComponentTest {
     private val outputs = mutableListOf<NetworkComponent.Output>()
 
     private fun network(chosenByUser: Boolean = true): NetworkComponent =
-        DefaultNetworkComponentFactory(NetworkStoreFactory(DefaultStoreFactory(), settings, bluetooth, area), BackgroundWork(chosenByUser))(
+        DefaultNetworkComponentFactory(
+            NetworkStoreFactory(DefaultStoreFactory(), settings, bluetooth, area),
+            BackgroundWork(chosenByUser),
+        )(
             DefaultComponentContext(LifecycleRegistry().apply { resume() }),
-        ) { outputs += it }
+        ) {
+            outputs += it
+        }
 
     @BeforeTest
     fun setUp() {
@@ -65,13 +70,14 @@ class NetworkComponentTest {
     @Test
     fun onlyARadioThatRunsSaysThatNobodyIsThere() {
         val network = network()
-        for ((now, shown) in listOf(
-            LiveArea(inArea = 0, bluetoothOn = true) to Now.People(direct = 0, overOthers = 0),
-            LiveArea(inArea = 0, bluetoothOn = false) to Now.BluetoothOff,
-            LiveArea(inArea = 0, bluetoothOn = null) to null,
-            LiveArea(inArea = 0, overOthers = 3, bluetoothOn = null) to Now.People(direct = null, overOthers = 3),
-            LiveArea(inArea = 2, bluetoothOn = null) to Now.People(direct = 2, overOthers = 0),
-        )) {
+        for ((now, shown) in
+            listOf(
+                LiveArea(inArea = 0, bluetoothOn = true) to Now.People(direct = 0, overOthers = 0),
+                LiveArea(inArea = 0, bluetoothOn = false) to Now.BluetoothOff,
+                LiveArea(inArea = 0, bluetoothOn = null) to null,
+                LiveArea(inArea = 0, overOthers = 3, bluetoothOn = null) to Now.People(direct = null, overOthers = 3),
+                LiveArea(inArea = 2, bluetoothOn = null) to Now.People(direct = 2, overOthers = 0),
+            )) {
             area.area.value = now
             assertEquals(shown, network.model.value.now)
         }

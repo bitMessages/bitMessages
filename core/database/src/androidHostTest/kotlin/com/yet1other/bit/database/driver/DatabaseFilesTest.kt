@@ -7,8 +7,6 @@ import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.chat.StoredDraft
 import com.yet1other.bit.database.di.DatabaseDaos
 import com.yet1other.bit.database.foreignKeysOn
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.test.runTest
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
@@ -19,6 +17,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.test.runTest
 
 /** The emergency wipe's database step on the host, with a real WAL database that is still open while it is deleted. */
 class DatabaseFilesTest {
@@ -65,7 +65,8 @@ class DatabaseFilesTest {
     @Test
     fun nothing_of_a_draft_is_left() = runTest {
         val text = "an unsent secret"
-        fun holders() = dir.walkTopDown().filter { it.isFile && text in it.readText(Charsets.ISO_8859_1) }.map { it.name }.toList()
+        fun holders() =
+            dir.walkTopDown().filter { it.isFile && text in it.readText(Charsets.ISO_8859_1) }.map { it.name }.toList()
         val url = "jdbc:sqlite:${file.path}"
         DriverManager.getConnection(url).use { open -> // Keeps the WAL from being folded in.
             open.createStatement().use { it.execute("PRAGMA journal_mode = WAL") }

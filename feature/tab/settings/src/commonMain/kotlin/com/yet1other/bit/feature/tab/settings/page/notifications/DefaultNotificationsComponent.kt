@@ -32,29 +32,33 @@ internal class DefaultNotificationsComponent(
     private val store = instanceKeeper.getStore { storeFactory.create() }
     private val pageNavigation = SlotNavigation<PageConfig>()
 
-    override val model: Value<NotificationsComponent.Model> = store.asValue().map { it.toModel(access.controlsLockScreenText) }
+    override val model: Value<NotificationsComponent.Model> =
+        store.asValue().map { it.toModel(access.controlsLockScreenText) }
 
-    override val notSaved: Flow<Unit> = store.labels.map { label ->
-        when (label) {
-            NotificationsStore.Label.NotSaved -> Unit
-        }
-    }
-
-    override val pageSlot: Value<ChildSlot<*, MutedChatsComponent>> = childSlot(
-        source = pageNavigation,
-        serializer = PageConfig.serializer(),
-        key = "page",
-        handleBackButton = true,
-        childFactory = { config, context ->
-            when (config) {
-                PageConfig.MutedChats -> mutedChats(context) { output ->
-                    when (output) {
-                        MutedChatsComponent.Output.Back -> pageNavigation.dismiss()
-                    }
-                }
+    override val notSaved: Flow<Unit> =
+        store.labels.map { label ->
+            when (label) {
+                NotificationsStore.Label.NotSaved -> Unit
             }
-        },
-    )
+        }
+
+    override val pageSlot: Value<ChildSlot<*, MutedChatsComponent>> =
+        childSlot(
+            source = pageNavigation,
+            serializer = PageConfig.serializer(),
+            key = "page",
+            handleBackButton = true,
+            childFactory = { config, context ->
+                when (config) {
+                    PageConfig.MutedChats ->
+                        mutedChats(context) { output ->
+                            when (output) {
+                                MutedChatsComponent.Output.Back -> pageNavigation.dismiss()
+                            }
+                        }
+                }
+            },
+        )
 
     override fun onAllowClicked() = store.accept(NotificationsStore.Intent.Allow)
 
@@ -70,8 +74,7 @@ internal class DefaultNotificationsComponent(
 
     @Serializable
     private sealed interface PageConfig {
-        @Serializable
-        data object MutedChats : PageConfig
+        @Serializable data object MutedChats : PageConfig
     }
 }
 
@@ -84,5 +87,6 @@ internal class DefaultNotificationsComponentFactory(
     override fun invoke(
         componentContext: ComponentContext,
         onOutput: (NotificationsComponent.Output) -> Unit,
-    ): NotificationsComponent = DefaultNotificationsComponent(componentContext, storeFactory, mutedChats, access, onOutput)
+    ): NotificationsComponent =
+        DefaultNotificationsComponent(componentContext, storeFactory, mutedChats, access, onOutput)
 }

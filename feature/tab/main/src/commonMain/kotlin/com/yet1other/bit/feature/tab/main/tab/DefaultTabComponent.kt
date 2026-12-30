@@ -34,22 +34,31 @@ internal class DefaultTabComponent(
     /** The last mode the UI set; a tab created later starts with it. */
     private var panelsMode = ChildPanelsMode.SINGLE
 
-    override val childStack: Value<ChildStack<*, MainChild>> = childStack(
-        source = navigation,
-        serializer = Config.serializer(),
-        initialConfiguration = Config.Chats(startChat?.id?.value, startChat?.invited == true),
-        handleBackButton = true,
-        childFactory = ::child,
-    )
+    override val childStack: Value<ChildStack<*, MainChild>> =
+        childStack(
+            source = navigation,
+            serializer = Config.serializer(),
+            initialConfiguration = Config.Chats(startChat?.id?.value, startChat?.invited == true),
+            handleBackButton = true,
+            childFactory = ::child,
+        )
 
-    override val barSearch: Value<TabComponent.BarSearch> =
-        childStack.map { TabComponent.BarSearch(it.active.instance.search) }
+    override val barSearch: Value<TabComponent.BarSearch> = childStack.map {
+        TabComponent.BarSearch(it.active.instance.search)
+    }
 
-    override val model: Value<TabComponent.Model> = store.asValue().map { TabComponent.Model(outboxFailed = it.outboxFailed) }
+    override val model: Value<TabComponent.Model> =
+        store.asValue().map { TabComponent.Model(outboxFailed = it.outboxFailed) }
 
     private fun child(config: Config, context: ComponentContext): MainChild =
         when (config) {
-            is Config.Chats -> MainChild.ChatsChild(factories.chats(context, config.startChatId?.let { TabComponent.StartChat(ChatId(it), config.invited) }))
+            is Config.Chats ->
+                MainChild.ChatsChild(
+                    factories.chats(
+                        context,
+                        config.startChatId?.let { TabComponent.StartChat(ChatId(it), config.invited) },
+                    ),
+                )
             Config.People -> MainChild.PeopleChild(factories.people(context, ::onPeopleOutput))
             Config.Outbox -> MainChild.OutboxChild(factories.outbox(context))
             Config.Settings -> MainChild.SettingsChild(factories.settings(context, ::onSettingsOutput))
@@ -80,8 +89,9 @@ internal class DefaultTabComponent(
     override fun openSettings() = open(Config.Settings)
 
     /**
-     * Leaving a tab closes its search first (N3 v3), so it is closed when the tab comes back. A tab that exists comes to
-     * the front with its own configuration, the chat it started on included: Decompose's bringToFront would make it anew.
+     * Leaving a tab closes its search first (N3 v3), so it is closed when the tab comes back. A tab that exists comes
+     * to the front with its own configuration, the chat it started on included: Decompose's bringToFront would make it
+     * anew.
      */
     private fun open(config: Config, onComplete: () -> Unit = {}) {
         val active = childStack.value.active
@@ -89,7 +99,9 @@ internal class DefaultTabComponent(
         navigation.navigate({ stack ->
             val existing = stack.find { it::class == config::class }
             if (existing == null) stack + config else stack - existing + existing
-        }) { _, _ -> onComplete() }
+        }) { _, _ ->
+            onComplete()
+        }
     }
 
     override fun openChat(id: ChatId, invited: Boolean) = openChats { it.openChat(id, invited) }
@@ -106,11 +118,13 @@ internal class DefaultTabComponent(
     }
 
     private val MainChild.search: SearchComponent?
-        get() = when (this) {
-            is MainChild.ChatsChild -> component.search
-            is MainChild.PeopleChild -> component.search
-            is MainChild.SettingsChild, is MainChild.OutboxChild -> null
-        }
+        get() =
+            when (this) {
+                is MainChild.ChatsChild -> component.search
+                is MainChild.PeopleChild -> component.search
+                is MainChild.SettingsChild,
+                is MainChild.OutboxChild -> null
+            }
 
     private fun MainChild.setPanelsMode(mode: ChildPanelsMode) =
         when (this) {
@@ -123,17 +137,13 @@ internal class DefaultTabComponent(
     @Serializable
     private sealed interface Config {
         /** [startChatId]: the chat open when the tab is made. Null in a state saved before 2026-12-23. */
-        @Serializable
-        data class Chats(val startChatId: Long? = null, val invited: Boolean = false) : Config
+        @Serializable data class Chats(val startChatId: Long? = null, val invited: Boolean = false) : Config
 
-        @Serializable
-        data object People : Config
+        @Serializable data object People : Config
 
-        @Serializable
-        data object Outbox : Config
+        @Serializable data object Outbox : Config
 
-        @Serializable
-        data object Settings : Config
+        @Serializable data object Settings : Config
     }
 }
 

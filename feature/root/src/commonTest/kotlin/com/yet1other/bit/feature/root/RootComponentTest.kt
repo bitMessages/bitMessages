@@ -47,6 +47,13 @@ import com.yet1other.bit.feature.tab.main.tab.TabComponent
 import com.yet1other.bit.feature.tab.outbox.PreviewOutboxComponent
 import com.yet1other.bit.feature.wipe.PreviewWipeComponent
 import com.yet1other.bit.feature.wipe.WipeComponent
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -59,13 +66,6 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import kotlinx.serialization.json.Json
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertIs
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class RootComponentTest {
@@ -73,92 +73,149 @@ class RootComponentTest {
     private val identityState = MutableStateFlow<IdentityState>(IdentityState.Loading)
     private val themeFlow = MutableStateFlow(ThemeMode.System)
 
-    private val identity = object : IdentityRepository {
-        override val state = identityState
-        override suspend fun prepare(): IdentityKeysView? = null
-        override suspend fun finish(nickname: String, avatar: Avatar?) = true
-        override suspend fun rename(nickname: String) = true
-        override suspend fun setAvatar(avatar: Avatar) = true
-    }
+    private val identity =
+        object : IdentityRepository {
+            override val state = identityState
 
-    private val settings = object : SettingsRepository {
-        override val theme: Flow<ThemeMode> = themeFlow
-        override suspend fun setTheme(mode: ThemeMode) {
-            themeFlow.value = mode
+            override suspend fun prepare(): IdentityKeysView? = null
+
+            override suspend fun finish(nickname: String, avatar: Avatar?) = true
+
+            override suspend fun rename(nickname: String) = true
+
+            override suspend fun setAvatar(avatar: Avatar) = true
         }
-        override val readReceipts = MutableStateFlow(true)
-        override suspend fun setReadReceipts(on: Boolean) {
-            readReceipts.value = on
+
+    private val settings =
+        object : SettingsRepository {
+            override val theme: Flow<ThemeMode> = themeFlow
+
+            override suspend fun setTheme(mode: ThemeMode) {
+                themeFlow.value = mode
+            }
+
+            override val readReceipts = MutableStateFlow(true)
+
+            override suspend fun setReadReceipts(on: Boolean) {
+                readReceipts.value = on
+            }
+
+            override val typingIndicator = MutableStateFlow(true)
+
+            override suspend fun setTypingIndicator(on: Boolean) {
+                typingIndicator.value = on
+            }
+
+            override val liveHistory = MutableStateFlow(LiveHistory.ClearOnLeave)
+
+            override suspend fun setLiveHistory(history: LiveHistory) {
+                liveHistory.value = history
+            }
+
+            override val meshOn = MutableStateFlow(true)
+
+            override suspend fun setMeshOn(on: Boolean) {
+                meshOn.value = on
+            }
+
+            override val backgroundMesh = MutableStateFlow(true)
+
+            override suspend fun setBackgroundMesh(on: Boolean) {
+                backgroundMesh.value = on
+            }
+
+            override val about = AboutInfo("1.0", 1)
         }
-        override val typingIndicator = MutableStateFlow(true)
-        override suspend fun setTypingIndicator(on: Boolean) {
-            typingIndicator.value = on
-        }
-        override val liveHistory = MutableStateFlow(LiveHistory.ClearOnLeave)
-        override suspend fun setLiveHistory(history: LiveHistory) {
-            liveHistory.value = history
-        }
-        override val meshOn = MutableStateFlow(true)
-        override suspend fun setMeshOn(on: Boolean) {
-            meshOn.value = on
-        }
-        override val backgroundMesh = MutableStateFlow(true)
-        override suspend fun setBackgroundMesh(on: Boolean) {
-            backgroundMesh.value = on
-        }
-        override val about = AboutInfo("1.0", 1)
-    }
 
     private val appearanceFlow = MutableStateFlow(Appearance())
-    private val appearance = object : AppearanceRepository {
-        override val appearance: Flow<Appearance> = appearanceFlow
-        override suspend fun setPalette(palette: ColorPalette) = appearanceFlow.update { it.copy(palette = palette) }
-        override suspend fun setWallpaperColors(on: Boolean) = appearanceFlow.update { it.copy(wallpaperColors = on) }
-        override suspend fun setPureBlack(on: Boolean) = appearanceFlow.update { it.copy(pureBlack = on) }
-        override suspend fun setMessageTextSize(size: MessageTextSize) =
-            appearanceFlow.update { it.copy(messageTextSize = size) }
-        override suspend fun setChatBackground(background: ChatBackground) =
-            appearanceFlow.update { it.copy(chatBackground = background) }
-    }
+    private val appearance =
+        object : AppearanceRepository {
+            override val appearance: Flow<Appearance> = appearanceFlow
+
+            override suspend fun setPalette(palette: ColorPalette) = appearanceFlow.update {
+                it.copy(palette = palette)
+            }
+
+            override suspend fun setWallpaperColors(on: Boolean) = appearanceFlow.update {
+                it.copy(wallpaperColors = on)
+            }
+
+            override suspend fun setPureBlack(on: Boolean) = appearanceFlow.update { it.copy(pureBlack = on) }
+
+            override suspend fun setMessageTextSize(size: MessageTextSize) = appearanceFlow.update {
+                it.copy(messageTextSize = size)
+            }
+
+            override suspend fun setChatBackground(background: ChatBackground) = appearanceFlow.update {
+                it.copy(chatBackground = background)
+            }
+        }
 
     private var tabsCreated = 0
     private var tabOutput: ((TabComponent.Output) -> Unit)? = null
     private var wipeOutput: ((WipeComponent.Output) -> Unit)? = null
 
     private val wipeState = MutableStateFlow<WipeState>(WipeState.Idle)
-    private val wipe = object : WipeService {
-        override val state = wipeState
-        override fun holdStarted() = Unit
-        override fun holdReleased() = Unit
-        override fun countdownStarted() = Unit
-        override fun countdownCancelled() = Unit
-    }
+    private val wipe =
+        object : WipeService {
+            override val state = wipeState
+
+            override fun holdStarted() = Unit
+
+            override fun holdReleased() = Unit
+
+            override fun countdownStarted() = Unit
+
+            override fun countdownCancelled() = Unit
+        }
 
     /** Chats 1 and 2 exist, 3 is an invitation. A test may hold the answer back with [chatRead]. */
     private var chatRead = CompletableDeferred(Unit)
-    private val chats = object : ChatRepository {
-        override fun chats(): Flow<List<ChatSummary>> = flowOf(emptyList())
-        override fun chat(id: ChatId): Flow<ChatHeader?> = flow {
-            chatRead.await()
-            emit(
-                when (id.value) {
-                    1L, 2L -> ChatHeader(id, ChatKind.Private("3F2A"), nearby = false)
-                    3L -> ChatHeader(id, ChatKind.Group, nearby = false, group = GroupSummary("Camp B", 1, 0, 0, GroupMembership.Invited, avatar = Avatar.Letter(3)))
-                    else -> null
-                },
-            )
+    private val chats =
+        object : ChatRepository {
+            override fun chats(): Flow<List<ChatSummary>> = flowOf(emptyList())
+
+            override fun chat(id: ChatId): Flow<ChatHeader?> = flow {
+                chatRead.await()
+                emit(
+                    when (id.value) {
+                        1L,
+                        2L -> ChatHeader(id, ChatKind.Private("3F2A"), nearby = false)
+                        3L ->
+                            ChatHeader(
+                                id,
+                                ChatKind.Group,
+                                nearby = false,
+                                group =
+                                    GroupSummary("Camp B", 1, 0, 0, GroupMembership.Invited, avatar = Avatar.Letter(3)),
+                            )
+                        else -> null
+                    },
+                )
+            }
+
+            override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = null
+
+            override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?): SendResult =
+                SendResult.NoSuchChat
+
+            override suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>): SetReactionsResult =
+                SetReactionsResult.NoSuchMessage
+
+            override suspend fun deleteMessages(
+                chat: ChatId,
+                keys: List<MessageKey>,
+                forEveryone: Boolean,
+            ): DeleteMessagesResult = DeleteMessagesResult.Committed(0)
+
+            override suspend fun setTyping(chat: ChatId, typing: Boolean) = Unit
+
+            override suspend fun setPinned(chats: Set<ChatId>, on: Boolean) = Unit
+
+            override suspend fun setArchived(chats: Set<ChatId>, on: Boolean) = Unit
+
+            override suspend fun setMuted(chats: Set<ChatId>, on: Boolean) = Unit
         }
-        override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = null
-        override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?): SendResult = SendResult.NoSuchChat
-        override suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>): SetReactionsResult =
-            SetReactionsResult.NoSuchMessage
-        override suspend fun deleteMessages(chat: ChatId, keys: List<MessageKey>, forEveryone: Boolean): DeleteMessagesResult =
-            DeleteMessagesResult.Committed(0)
-        override suspend fun setTyping(chat: ChatId, typing: Boolean) = Unit
-        override suspend fun setPinned(chats: Set<ChatId>, on: Boolean) = Unit
-        override suspend fun setArchived(chats: Set<ChatId>, on: Boolean) = Unit
-        override suspend fun setMuted(chats: Set<ChatId>, on: Boolean) = Unit
-    }
 
     /** Opened by a call to the tabs, and what each tabs component was made with. */
     private val opened = mutableListOf<ChatId>()
@@ -183,14 +240,25 @@ class RootComponentTest {
         return Json.decodeFromString(SerializableContainer.serializer(), text)
     }
 
-    private fun factory() = DefaultRootComponentFactory(
-        factories = RootFactories(
-            onboarding = { PreviewOnboardingComponent() },
-            tab = { _, chat, onOutput -> tabsCreated++; startChats += chat?.id; startInvited += chat?.invited; tabOutput = onOutput; FakeTabComponent(opened) },
-            wipe = { _, onOutput -> wipeOutput = onOutput; PreviewWipeComponent() },
-        ),
-        storeFactory = RootStoreFactory(DefaultStoreFactory(), identity, settings, appearance, chats, wipe),
-    )
+    private fun factory() =
+        DefaultRootComponentFactory(
+            factories =
+                RootFactories(
+                    onboarding = { PreviewOnboardingComponent() },
+                    tab = { _, chat, onOutput ->
+                        tabsCreated++
+                        startChats += chat?.id
+                        startInvited += chat?.invited
+                        tabOutput = onOutput
+                        FakeTabComponent(opened)
+                    },
+                    wipe = { _, onOutput ->
+                        wipeOutput = onOutput
+                        PreviewWipeComponent()
+                    },
+                ),
+            storeFactory = RootStoreFactory(DefaultStoreFactory(), identity, settings, appearance, chats, wipe),
+        )
 
     @BeforeTest
     fun setUp() {
@@ -207,7 +275,10 @@ class RootComponentTest {
     @Test
     fun emergencyWipeFromSettingsOpensC11OverTheTabsAndCloseDismissesIt() {
         val root = root()
-        identityState.value = IdentityState.Ready(MyIdentity("Ruslan", IdentityKeysView("3F2A", 4, Avatar.Shape(0, 0)), Avatar.Shape(0, 0)))
+        identityState.value =
+            IdentityState.Ready(
+                MyIdentity("Ruslan", IdentityKeysView("3F2A", 4, Avatar.Shape(0, 0)), Avatar.Shape(0, 0)),
+            )
         assertNull(root.wipeSlot.value.child)
 
         tabOutput!!(TabComponent.Output.EmergencyWipe)
@@ -271,7 +342,10 @@ class RootComponentTest {
         identityState.value = IdentityState.NeedsOnboarding
         assertIs<RootComponent.Child.Onboarding>(root.stack.value.active.instance)
 
-        identityState.value = IdentityState.Ready(MyIdentity("Ruslan", IdentityKeysView("3F2A", 4, Avatar.Shape(0, 0)), Avatar.Shape(0, 0)))
+        identityState.value =
+            IdentityState.Ready(
+                MyIdentity("Ruslan", IdentityKeysView("3F2A", 4, Avatar.Shape(0, 0)), Avatar.Shape(0, 0)),
+            )
         assertIs<RootComponent.Child.Tab>(root.stack.value.active.instance)
         assertEquals(1, root.stack.value.items.size, "no way back into onboarding")
     }
@@ -289,7 +363,10 @@ class RootComponentTest {
         val root = root()
         identityState.value = IdentityState.Failed
         assertEquals(RootComponent.Child.Waiting(blocked = true, failed = true), root.stack.value.active.instance)
-        assertEquals(RootComponent.Child.Waiting(blocked = true, failed = true), root(saved = saved()).stack.value.active.instance)
+        assertEquals(
+            RootComponent.Child.Waiting(blocked = true, failed = true),
+            root(saved = saved()).stack.value.active.instance,
+        )
 
         identityState.value = IdentityState.Locked
         assertEquals(RootComponent.Child.Waiting(blocked = true), root.stack.value.active.instance)
@@ -297,11 +374,15 @@ class RootComponentTest {
 
     @Test
     fun aReadyIdentityKeepsTheTabs() {
-        identityState.value = IdentityState.Ready(MyIdentity("Ruslan", IdentityKeysView("3F2A", 4, Avatar.Shape(0, 0)), Avatar.Shape(0, 0)))
+        identityState.value =
+            IdentityState.Ready(
+                MyIdentity("Ruslan", IdentityKeysView("3F2A", 4, Avatar.Shape(0, 0)), Avatar.Shape(0, 0)),
+            )
         val root = root()
         assertIs<RootComponent.Child.Tab>(root.stack.value.active.instance)
 
-        identityState.value = IdentityState.Ready(MyIdentity("Sam", IdentityKeysView("3F2A", 4, Avatar.Shape(0, 0)), Avatar.Shape(0, 0)))
+        identityState.value =
+            IdentityState.Ready(MyIdentity("Sam", IdentityKeysView("3F2A", 4, Avatar.Shape(0, 0)), Avatar.Shape(0, 0)))
         assertIs<RootComponent.Child.Tab>(root.stack.value.active.instance)
         assertEquals(1, tabsCreated, "a rename does not rebuild the tabs")
     }
@@ -512,18 +593,29 @@ class RootComponentTest {
     }
 
     private class FakeTabComponent(private val opened: MutableList<ChatId>) : TabComponent {
-        override val childStack = MutableValue(
-            ChildStack(configuration = Unit, instance = TabComponent.MainChild.OutboxChild(PreviewOutboxComponent())),
-        )
+        override val childStack =
+            MutableValue(
+                ChildStack(
+                    configuration = Unit,
+                    instance = TabComponent.MainChild.OutboxChild(PreviewOutboxComponent()),
+                ),
+            )
         override val barSearch = MutableValue(TabComponent.BarSearch(null))
+
         override fun openChats() = Unit
+
         override fun openPeople() = Unit
+
         override fun openOutbox() = Unit
+
         override fun openSettings() = Unit
+
         override fun openChat(id: ChatId, invited: Boolean) {
             opened += id
         }
+
         override fun setPanelsMode(mode: ChildPanelsMode) = Unit
+
         override val model = MutableValue(TabComponent.Model(outboxFailed = 0))
     }
 }

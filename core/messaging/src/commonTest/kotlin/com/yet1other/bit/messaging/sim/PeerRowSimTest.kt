@@ -10,6 +10,9 @@ import com.yet1other.bit.transport.Channel
 import com.yet1other.bit.transport.InboundFrame
 import com.yet1other.bit.transport.LinkManager
 import com.yet1other.bit.transport.PeerId
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -19,9 +22,6 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 /** What phones on the simulated air store of each other's announces (ADR-055 §7). */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -32,24 +32,34 @@ class PeerRowSimTest {
     private val announces = mutableListOf<Pair<Announce, ByteArray>>()
     private val injected = MutableSharedFlow<InboundFrame>()
 
-    private fun tap(real: LinkManager): LinkManager = object : LinkManager by real {
-        override val inbound: Flow<InboundFrame> = merge(
-            real.inbound.onEach { frame ->
-                val packet = if (frame.channel == Channel.Mesh) (PacketCodec.decode(frame.bytes) as? Decoded.Ok)?.value else null
-                if (packet?.type == PacketType.Announce) announces += (Announce.decode(packet.payload) as Decoded.Ok).value to frame.bytes
-            },
-            injected,
-        )
-    }
+    private fun tap(real: LinkManager): LinkManager =
+        object : LinkManager by real {
+            override val inbound: Flow<InboundFrame> =
+                merge(
+                    real.inbound.onEach { frame ->
+                        val packet =
+                            if (frame.channel == Channel.Mesh) (PacketCodec.decode(frame.bytes) as? Decoded.Ok)?.value
+                            else null
+                        if (packet?.type == PacketType.Announce)
+                            announces += (Announce.decode(packet.payload) as Decoded.Ok).value to frame.bytes
+                    },
+                    injected,
+                )
+        }
 
     private fun TestScope.phones(vararg names: String): List<SimNode> {
         val air = SimAir(backgroundScope, seed = 3) { testScheduler.currentTime }.also { this@PeerRowSimTest.air = it }
         return names.mapIndexed { n, name ->
             val b = name == "B"
             SimNode(
-                name, air, this, seed = 50L + n, wrapLinks = { if (b) tap(it) else it },
-                wrapPeers = { if (b) WatchedPeers(it).also { w -> writes = w } else it },
-            ).also { it.start() }
+                    name,
+                    air,
+                    this,
+                    seed = 50L + n,
+                    wrapLinks = { if (b) tap(it) else it },
+                    wrapPeers = { if (b) WatchedPeers(it).also { w -> writes = w } else it },
+                )
+                .also { it.start() }
         }
     }
 
@@ -66,7 +76,9 @@ class PeerRowSimTest {
 
         a.rename("Alex")
         a.chooseAvatar(0x100501)
-        awaitUntil("the change", maxMs = 5_000) { listOf(b, c).all { it.row(a.self)?.let { r -> r.nickname to r.avatar_seed } == ("Alex" to 0x100501L) } }
+        awaitUntil("the change", maxMs = 5_000) {
+            listOf(b, c).all { it.row(a.self)?.let { r -> r.nickname to r.avatar_seed } == ("Alex" to 0x100501L) }
+        }
         assertEquals("C", b.name(c.self))
         assertEquals(listOf(2, 2, 2), all.map { it.rowCount() }, "no row of its own")
         assertEquals(setOf(b.self, c.self), a.runtime.connected, "whom the sweep of old strangers leaves alone")

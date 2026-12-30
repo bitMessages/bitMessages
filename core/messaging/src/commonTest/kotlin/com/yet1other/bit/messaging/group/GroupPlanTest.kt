@@ -8,7 +8,8 @@ class GroupPlanTest {
 
     private var state = GroupPlan()
 
-    private fun on(event: PlanEvent): List<PlanEffect> = GroupPlanReducer.reduce(state, event).also { state = it.state }.effects
+    private fun on(event: PlanEvent): List<PlanEffect> =
+        GroupPlanReducer.reduce(state, event).also { state = it.state }.effects
 
     private val have = GroupJob.Have(1, 1)
     private val repeat = GroupJob.Repeat(1, 1)
@@ -44,7 +45,10 @@ class GroupPlanTest {
         on(PlanEvent.Soon(repeat, 30))
         on(PlanEvent.Soon(have, 10))
         on(PlanEvent.Soon(sync, 20))
-        assertEquals(listOf<PlanEffect>(PlanEffect.Run(have), PlanEffect.Run(sync), PlanEffect.Run(repeat)), on(PlanEvent.Fired(100)))
+        assertEquals(
+            listOf<PlanEffect>(PlanEffect.Run(have), PlanEffect.Run(sync), PlanEffect.Run(repeat)),
+            on(PlanEvent.Fired(100)),
+        )
     }
 
     @Test

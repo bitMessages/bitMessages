@@ -4,6 +4,9 @@ import com.yet1other.bit.transport.radio.BleRadio
 import com.yet1other.bit.transport.radio.RadioDeviceRef
 import com.yet1other.bit.transport.radio.RadioEvent
 import com.yet1other.bit.transport.radio.WriteResult
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.consumeAsFlow
@@ -11,9 +14,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class RadioSwitchTest {
@@ -104,7 +104,14 @@ class RadioSwitchTest {
     @Test
     fun no_platform_radio_is_made_until_the_graph_uses_one() {
         var made = 0
-        val switch = RadioSwitch({ made++; radio }, kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined))
+        val switch =
+            RadioSwitch(
+                {
+                    made++
+                    radio
+                },
+                kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined),
+            )
         switch.current()
         switch.fence()
         assertEquals(0, made)
@@ -124,12 +131,34 @@ private class RecordingRadio : BleRadio {
     }
 
     override val events = channel.consumeAsFlow()
-    override fun startScan() { race(); calls += "startScan" }
-    override fun stopScan() { calls += "stopScan" }
-    override fun startAdvertising() { race(); calls += "startAdvertising" }
-    override fun stopAdvertising() { calls += "stopAdvertising" }
-    override fun connect(ref: RadioDeviceRef.Remote) { race(); calls += "connect ${ref.id}" }
-    override fun disconnect(ref: RadioDeviceRef) { calls += "disconnect ${ref.id}" }
+
+    override fun startScan() {
+        race()
+        calls += "startScan"
+    }
+
+    override fun stopScan() {
+        calls += "stopScan"
+    }
+
+    override fun startAdvertising() {
+        race()
+        calls += "startAdvertising"
+    }
+
+    override fun stopAdvertising() {
+        calls += "stopAdvertising"
+    }
+
+    override fun connect(ref: RadioDeviceRef.Remote) {
+        race()
+        calls += "connect ${ref.id}"
+    }
+
+    override fun disconnect(ref: RadioDeviceRef) {
+        calls += "disconnect ${ref.id}"
+    }
+
     override suspend fun write(ref: RadioDeviceRef, segment: ByteArray): WriteResult {
         calls += "write"
         return WriteResult.Sent

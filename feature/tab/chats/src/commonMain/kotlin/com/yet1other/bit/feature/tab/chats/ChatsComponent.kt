@@ -17,15 +17,15 @@ import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 
 /**
- * C2 Home: the title with the network chip, the Live area row, the chats in one flat list, the Archived row, the
- * create button and the snackbars. The network details and New message are sheets in [sheetSlot]; the archive is a page over the list
- * in [pageSlot].
+ * C2 Home: the title with the network chip, the Live area row, the chats in one flat list, the Archived row, the create
+ * button and the snackbars. The network details and New message are sheets in [sheetSlot]; the archive is a page over
+ * the list in [pageSlot].
  *
  * The Model carries capabilities: [Model.actions] (swipe, long-press selection and the rows' custom actions),
- * [Model.liveArea] and [Model.archived] hold only what the domain supports. The Default shows the
- * private chats and the groups, search, the network chip, the Live area row, pin, mute and archive with the Archived page, New group and
- * leaving a group (the parent shows both); Delete chat comes later.
- * [PreviewChatsComponent] draws every state of the design.
+ * [Model.liveArea] and [Model.archived] hold only what the domain supports. The Default shows the private chats and the
+ * groups, search, the network chip, the Live area row, pin, mute and archive with the Archived page, New group and
+ * leaving a group (the parent shows both); Delete chat comes later. [PreviewChatsComponent] draws every state of the
+ * design.
  *
  * A long press on the title starts the emergency wipe's countdown (ADR-039, amendment of 2026-12-22), which
  * [wipeCountdown] shows in a snackbar. The countdown itself runs in `WipeService`.
@@ -79,7 +79,9 @@ interface ChatsComponent : BackHandlerOwner {
     /** Scrim tap or swipe down on the network sheet; for any sheet, another screen was asked for. */
     fun onSheetDismissed()
 
-    /** The answer to an invitation could not be stored, and its sheet over this list was closed before it could say so. */
+    /**
+     * The answer to an invitation could not be stored, and its sheet over this list was closed before it could say so.
+     */
     fun onInvitationNotSaved()
 
     /** The title was pressed for half a second: the countdown to the wipe starts. The finger may lift. */
@@ -90,7 +92,8 @@ interface ChatsComponent : BackHandlerOwner {
 
     /**
      * Another window took the focus while the app stays in front: the notification shade, a system dialog. On Android
-     * that is not a pause, so only the UI sees it. A countdown that may be covered stops as if the list had left the screen.
+     * that is not a pause, so only the UI sees it. A countdown that may be covered stops as if the list had left the
+     * screen.
      */
     fun onWindowFocusLost()
 
@@ -103,8 +106,8 @@ interface ChatsComponent : BackHandlerOwner {
         /** The Live area row; null until the Live area reports its count. */
         val liveArea: LiveArea?,
         /**
-         * One list, every kind of chat together: Saved messages (C16) and the pinned chats first, then the others,
-         * each newest activity first.
+         * One list, every kind of chat together: Saved messages (C16) and the pinned chats first, then the others, each
+         * newest activity first.
          */
         val rows: List<Row>,
         /** The Archived row at the bottom with its count; null when nothing is archived. */
@@ -131,10 +134,16 @@ interface ChatsComponent : BackHandlerOwner {
     )
 
     /**
-     * [On]: the mesh can run. [Off]: Bluetooth is switched off on the phone; only the user can turn it on. [NotAllowed]: the Bluetooth permission is refused. [LocationOff]: Android 10 and 11 with location
-     * services off, so scans find nothing.
+     * [On]: the mesh can run. [Off]: Bluetooth is switched off on the phone; only the user can turn it on.
+     * [NotAllowed]: the Bluetooth permission is refused. [LocationOff]: Android 10 and 11 with location services off,
+     * so scans find nothing.
      */
-    enum class Bluetooth { On, Off, NotAllowed, LocationOff }
+    enum class Bluetooth {
+        On,
+        Off,
+        NotAllowed,
+        LocationOff,
+    }
 
     /** "Live area · 12 in this area · Public". [inArea]: null while it is not known. */
     data class LiveArea(val inArea: Int?)
@@ -148,9 +157,9 @@ interface ChatsComponent : BackHandlerOwner {
         /** Identity colour 0..7; null when unknown. */
         val colorIndex: Int?,
         /**
-         * What kind of chat this row is. [ChatKind.Saved] (C16): the bookmark avatar and its own name; always
-         * [pinned], never selected, unpinned or archived. [ChatKind.Group]: the group icon. [ChatKind.Private]: a
-         * peer, named by [peer].
+         * What kind of chat this row is. [ChatKind.Saved] (C16): the bookmark avatar and its own name; always [pinned],
+         * never selected, unpinned or archived. [ChatKind.Group]: the group icon. [ChatKind.Private]: a peer, named by
+         * [peer].
          */
         val kind: ChatKind,
         val reach: Reach,
@@ -161,15 +170,18 @@ interface ChatsComponent : BackHandlerOwner {
         /** Null when the chat has no message yet. */
         val preview: Preview?,
         val time: Time,
-        /** Who the chat is with: drawn as the nickname and the code apart (ADR-055 §2). Null when it is not with one person. */
+        /**
+         * Who the chat is with: drawn as the nickname and the code apart (ADR-055 §2). Null when it is not with one
+         * person.
+         */
         val peer: PeerName? = null,
         /** Null when it is not known: [initials] on [colorIndex]. Of a group always there. */
         val avatar: Avatar? = null,
         /** The peer is typing to you now: "typing…" takes the place of [preview], as in the chat's header. */
         val typing: Boolean = false,
         /**
-         * What was written and not sent, on one line: "Draft: …" takes the place of [preview]. Null with unread messages: those
-         * come first. The UI leaves it out of the chat that is open in the other pane.
+         * What was written and not sent, on one line: "Draft: …" takes the place of [preview]. Null with unread
+         * messages: those come first. The UI leaves it out of the chat that is open in the other pane.
          */
         val draft: String? = null,
         /** You blocked the peer: "Blocked" takes the place of [preview], and [reach] is [Reach.OutOfRange]. */
@@ -180,13 +192,16 @@ interface ChatsComponent : BackHandlerOwner {
         val membership: GroupMembership? = null,
     ) {
         /** [ChatAction.Leave] is for this row. An invitation is answered in its sheet. */
-        val canLeave: Boolean get() = membership == GroupMembership.Member || membership == GroupMembership.Removed
+        val canLeave: Boolean
+            get() = membership == GroupMembership.Member || membership == GroupMembership.Removed
     }
 
     /** Read in the row's label; the avatar has the radar badge for [Nearby] and [ViaHops]. */
     sealed interface Reach {
         data object Nearby : Reach
+
         data class ViaHops(val hops: Int) : Reach
+
         data object OutOfRange : Reach
 
         /** Saved messages: smartphone "Only on this phone". */
@@ -195,10 +210,10 @@ interface ChatsComponent : BackHandlerOwner {
 
     sealed interface Preview {
         /**
-         * [sender]: the group member who wrote it ("Ana: …"); [status]: own messages only. [voice]: the length of a voice
-         * note ("0:12", "Voice message, 0:12"); [text] is empty then. [needsUpdate]: content this build cannot open
-         * ("Update bitMessages to open this"); [text] is empty and [voice] null then. [photo]: "Photo", or "Photo · Water point" with
-         * [text] as its caption. [file]: "trail-map.pdf" in the same way.
+         * [sender]: the group member who wrote it ("Ana: …"); [status]: own messages only. [voice]: the length of a
+         * voice note ("0:12", "Voice message, 0:12"); [text] is empty then. [needsUpdate]: content this build cannot
+         * open ("Update bitMessages to open this"); [text] is empty and [voice] null then. [photo]: "Photo", or "Photo
+         * · Water point" with [text] as its caption. [file]: "trail-map.pdf" in the same way.
          */
         data class Message(
             val text: String,
@@ -211,7 +226,10 @@ interface ChatsComponent : BackHandlerOwner {
             val file: String? = null,
         ) : Preview
 
-        /** "Sam #7C41 invites you to this group": the group's name is its creator's words, so who asks is said with their code. */
+        /**
+         * "Sam #7C41 invites you to this group": the group's name is its creator's words, so who asks is said with
+         * their code.
+         */
         data class Invitation(val by: PeerName) : Preview
 
         /** "Sam reacted 👍 to “Bring the power bank”": stays until the next message (pass 4). */
@@ -219,13 +237,22 @@ interface ChatsComponent : BackHandlerOwner {
     }
 
     /** The own last message. Read and Delivered share the done_all icon; the label tells them apart. */
-    enum class Status { Queued, Sending, Sent, Delivered, Read, Failed }
+    enum class Status {
+        Queued,
+        Sending,
+        Sent,
+        Delivered,
+        Read,
+        Failed,
+    }
 
     /** The row time: the clock today, the weekday this week, else the date. */
     sealed interface Time {
         /** "14:32". */
         data class Today(val clock: String) : Time
+
         data class ThisWeek(val day: DayOfWeek) : Time
+
         data class Earlier(val date: LocalDate) : Time
     }
 
@@ -267,7 +294,10 @@ interface ChatsComponent : BackHandlerOwner {
          */
         data class Running(val secondsLeft: Int, val seconds: Int, val keepsSaved: Boolean) : WipeCountdown
 
-        /** "Nothing erased". [leftScreen]: not the user's Cancel, the list left the screen or was covered (another app, the shade). */
+        /**
+         * "Nothing erased". [leftScreen]: not the user's Cancel, the list left the screen or was covered (another app,
+         * the shade).
+         */
         data class Stopped(val leftScreen: Boolean) : WipeCountdown
     }
 

@@ -18,12 +18,13 @@ internal class OneAtATimeDriver(private val driver: SqlDriver) : SqlDriver by dr
     override fun newTransaction(): QueryResult<Transacter.Transaction> {
         lock.lock()
         val isInner = driver.currentTransaction() != null
-        val transaction = try {
-            driver.newTransaction()
-        } catch (e: Throwable) {
-            lock.unlock()
-            throw e
-        }
+        val transaction =
+            try {
+                driver.newTransaction()
+            } catch (e: Throwable) {
+                lock.unlock()
+                throw e
+            }
         if (isInner) {
             // The outer one holds the lock to its end.
             lock.unlock()

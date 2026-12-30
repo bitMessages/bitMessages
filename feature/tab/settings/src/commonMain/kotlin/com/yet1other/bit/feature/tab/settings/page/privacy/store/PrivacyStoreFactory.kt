@@ -23,16 +23,24 @@ internal class PrivacyStoreFactory(
     private val verification: VerificationRepository,
 ) {
     fun create(): PrivacyStore =
-        object : PrivacyStore, Store<PrivacyStore.Intent, PrivacyStore.State, PrivacyStore.Label> by storeFactory.create(
-            name = "PrivacyStore",
-            initialState = PrivacyStore.State(),
-            bootstrapper = SimpleBootstrapper(PrivacyStore.Action.Observe),
-            executorFactory = ::ExecutorImpl,
-            reducer = ReducerImpl,
-        ) {}
+        object :
+            PrivacyStore,
+            Store<PrivacyStore.Intent, PrivacyStore.State, PrivacyStore.Label> by storeFactory.create(
+                name = "PrivacyStore",
+                initialState = PrivacyStore.State(),
+                bootstrapper = SimpleBootstrapper(PrivacyStore.Action.Observe),
+                executorFactory = ::ExecutorImpl,
+                reducer = ReducerImpl,
+            ) {}
 
     private inner class ExecutorImpl :
-        CoroutineExecutor<PrivacyStore.Intent, PrivacyStore.Action, PrivacyStore.State, PrivacyStore.Msg, PrivacyStore.Label>() {
+        CoroutineExecutor<
+            PrivacyStore.Intent,
+            PrivacyStore.Action,
+            PrivacyStore.State,
+            PrivacyStore.Msg,
+            PrivacyStore.Label,
+        >() {
 
         override fun executeAction(action: PrivacyStore.Action) {
             when (action) {
@@ -43,7 +51,11 @@ internal class PrivacyStoreFactory(
                     }
                     scope.launch { saved.eraseOnWipe.collect { dispatch(PrivacyStore.Msg.EraseSavedLoaded(it)) } }
                     scope.launch { blocks.blocked.collect { dispatch(PrivacyStore.Msg.BlockedLoaded(it.size)) } }
-                    scope.launch { verification.verified.collect { dispatch(PrivacyStore.Msg.VerifiedLoaded(it.count { one -> !one.peer.blocked })) } }
+                    scope.launch {
+                        verification.verified.collect {
+                            dispatch(PrivacyStore.Msg.VerifiedLoaded(it.count { one -> !one.peer.blocked }))
+                        }
+                    }
                 }
             }
         }
@@ -52,7 +64,8 @@ internal class PrivacyStoreFactory(
             val state = state()
             when (intent) {
                 PrivacyStore.Intent.ToggleReadReceipts -> save { settings.setReadReceipts(!state.readReceipts) }
-                PrivacyStore.Intent.ToggleTypingIndicator -> save { settings.setTypingIndicator(!state.typingIndicator) }
+                PrivacyStore.Intent.ToggleTypingIndicator ->
+                    save { settings.setTypingIndicator(!state.typingIndicator) }
                 PrivacyStore.Intent.ToggleEraseSaved -> save { saved.setEraseOnWipe(!state.eraseSaved) }
             }
         }

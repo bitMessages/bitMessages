@@ -59,7 +59,8 @@ internal class LiveFeed : LiveStream {
     override val events: SharedFlow<LiveStreamEvent> = mutableEvents.asSharedFlow()
 
     /** For tests: how many collect [events]. */
-    internal val subscriptions: StateFlow<Int> get() = mutableEvents.subscriptionCount
+    internal val subscriptions: StateFlow<Int>
+        get() = mutableEvents.subscriptionCount
 
     private val turn = Mutex()
     private val inArea = MutableStateFlow(emptySet<PeerId>())
@@ -108,19 +109,24 @@ internal class LiveFeed : LiveStream {
             ready.collect { change { links(ready, scope) } }
         }
         scope.launch(dispatcher) {
-            links.map { it.adapterChanges to it.neighbors() }.distinctUntilChanged().collect { turn.withLock { look() } }
+            links
+                .map { it.adapterChanges to it.neighbors() }
+                .distinctUntilChanged()
+                .collect { turn.withLock { look() } }
         }
         scope.launch(dispatcher) {
             reachability.collect { turn.withLock { look() } }
         }
-        if (pump?.isActive != true) pump = process.launch(dispatcher) {
-            for (signal in wake) {
-                while (true) {
-                    val events = turn.withLock { queue.next() } ?: break
-                    events.forEach { mutableEvents.emit(it) }
+        if (pump?.isActive != true)
+            pump =
+                process.launch(dispatcher) {
+                    for (signal in wake) {
+                        while (true) {
+                            val events = turn.withLock { queue.next() } ?: break
+                            events.forEach { mutableEvents.emit(it) }
+                        }
+                    }
                 }
-            }
-        }
     }
 
     /**
@@ -136,7 +142,10 @@ internal class LiveFeed : LiveStream {
         }
     }
 
-    /** What [around] says now. All of it is read here, in one turn: Bluetooth on beside the peers of before would name people who may be gone. */
+    /**
+     * What [around] says now. All of it is read here, in one turn: Bluetooth on beside the peers of before would name
+     * people who may be gone.
+     */
     private fun look() {
         val run = run
         if (run == null) {
@@ -153,7 +162,9 @@ internal class LiveFeed : LiveStream {
         if (near.isNotEmpty()) isCutOff = false
         notBack = notBack - near
         val here = inArea.value - notBack
-        val overOthers = if (isCutOff) 0 else run.reachability.value.count { (peer, how) -> how is Reachability.ViaHops && peer !in here }
+        val overOthers =
+            if (isCutOff) 0
+            else run.reachability.value.count { (peer, how) -> how is Reachability.ViaHops && peer !in here }
         mutableAround.value = LiveAround(here.size, overOthers, links.bluetoothOn)
     }
 
@@ -178,10 +189,11 @@ internal class LiveFeed : LiveStream {
 
     private fun received(broadcast: ReceivedBroadcast, ready: StateFlow<Map<LinkId, LinkInfo>>, scope: CoroutineScope) {
         links(ready, scope)
-        val announce = when (broadcast) {
-            is ReceivedBroadcast.AnnounceReceived -> broadcast.announce
-            is ReceivedBroadcast.LiveReceived -> broadcast.author
-        }
+        val announce =
+            when (broadcast) {
+                is ReceivedBroadcast.AnnounceReceived -> broadcast.announce
+                is ReceivedBroadcast.LiveReceived -> broadcast.author
+            }
         val sender = senderOf(broadcast.sender, announce)
         // A live message counts its sender too: the mesh verified it with the announce it keeps for that peer.
         if (broadcast.sender in near(ready) && broadcast.sender !in inArea.value) {
@@ -191,12 +203,19 @@ internal class LiveFeed : LiveStream {
         if (broadcast is ReceivedBroadcast.LiveReceived) {
             val message = broadcast.message
             queue.text(
-                LiveStreamEvent.Message(sender, message.messageId, message.text, message.replyTo, broadcast.sentAtEpochMs),
+                LiveStreamEvent.Message(
+                    sender,
+                    message.messageId,
+                    message.text,
+                    message.replyTo,
+                    broadcast.sentAtEpochMs,
+                ),
             )
         }
     }
 
-    private fun near(ready: StateFlow<Map<LinkId, LinkInfo>>): Set<PeerId> = ready.value.values.mapTo(HashSet()) { it.neighborHint }
+    private fun near(ready: StateFlow<Map<LinkId, LinkInfo>>): Set<PeerId> =
+        ready.value.values.mapTo(HashSet()) { it.neighborHint }
 
     /** Starts the grace of peers that lost their last Ready link and ends it for those that have one again. */
     private fun links(ready: StateFlow<Map<LinkId, LinkInfo>>, scope: CoroutineScope) {
@@ -205,11 +224,13 @@ internal class LiveFeed : LiveStream {
             if (peer in near) {
                 leaving.remove(peer)?.cancel()
             } else if (peer !in leaving) {
-                leaving[peer] = scope.launch(run!!.dispatcher) {
-                    val timer = coroutineContext.job
-                    // Again if a link is back now: [links] then cancels this, unless the conflated flow misses that link.
-                    do delay(LEFT_AFTER_MS) while (!change { left(peer, timer, ready) })
-                }
+                leaving[peer] =
+                    scope.launch(run!!.dispatcher) {
+                        val timer = coroutineContext.job
+                        // Again if a link is back now: [links] then cancels this, unless the conflated flow misses that
+                        // link.
+                        do delay(LEFT_AFTER_MS) while (!change { left(peer, timer, ready) })
+                    }
             }
         }
     }
@@ -224,12 +245,13 @@ internal class LiveFeed : LiveStream {
         return true
     }
 
-    private fun senderOf(peer: PeerId, announce: Announce) = LiveSender(
-        peer = peer,
-        fingerprint = Fingerprint.of(announce.noiseStaticKey, announce.signingKey).copyOf(Fingerprint.SHOWN_SIZE),
-        nickname = announce.nickname,
-        avatarSeed = announce.avatarSeed,
-    )
+    private fun senderOf(peer: PeerId, announce: Announce) =
+        LiveSender(
+            peer = peer,
+            fingerprint = Fingerprint.of(announce.noiseStaticKey, announce.signingKey).copyOf(Fingerprint.SHOWN_SIZE),
+            nickname = announce.nickname,
+            avatarSeed = announce.avatarSeed,
+        )
 
     companion object {
         /** How long a peer without a Ready link still counts as in the area. */

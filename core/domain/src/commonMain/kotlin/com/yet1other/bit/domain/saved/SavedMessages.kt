@@ -1,13 +1,13 @@
 package com.yet1other.bit.domain.saved
 
 import com.yet1other.bit.domain.chat.ChatId
-import kotlinx.coroutines.flow.Flow
 import kotlin.time.Duration
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.Flow
 
 /**
- * Saved messages (C16, ADR-052), as in Telegram but only on this phone: notes to yourself and copies of
- * messages forwarded here. Nothing in it is ever sent. Its messages, notes and deletes go through
+ * Saved messages (C16, ADR-052), as in Telegram but only on this phone: notes to yourself and copies of messages
+ * forwarded here. Nothing in it is ever sent. Its messages, notes and deletes go through
  * [com.yet1other.bit.domain.chat.ChatRepository] with [chat]'s id, whose header's kind is
  * [com.yet1other.bit.domain.chat.ChatKind.Saved].
  */
@@ -31,8 +31,9 @@ interface SavedMessagesRepository {
 }
 
 /**
- * The Chats row of Saved messages. [lastVoice] is the length of the newest note when it is a voice note; [lastPhoto]: it is a photo, and
- * [lastText] its caption, often empty. [lastFile]: the name of a file, and [lastText] its caption in the same way.
+ * The Chats row of Saved messages. [lastVoice] is the length of the newest note when it is a voice note; [lastPhoto]:
+ * it is a photo, and [lastText] its caption, often empty. [lastFile]: the name of a file, and [lastText] its caption in
+ * the same way.
  */
 data class SavedSummary(
     val id: ChatId,

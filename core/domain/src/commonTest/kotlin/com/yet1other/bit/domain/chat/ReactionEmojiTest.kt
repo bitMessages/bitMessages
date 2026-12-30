@@ -10,73 +10,137 @@ class ReactionEmojiTest {
     @Test
     fun emojiOfEveryShapeAreReactions() {
         listOf(
-            "👍", "❤️", "❤", "😂", "🔥", "©️", "™️", "⭐",
-            "👍🏽", // skin tone
-            "👨‍👩‍👧‍👦", // ZWJ family, 25 B
-            "🏳️‍🌈", // ZWJ with VS16
-            "🇬🇪", // regional indicator pair
-            "🏴󠁧󠁢󠁳󠁣󠁴\uDB40\uDC7F", // tag sequence (Scotland)
-            "1️⃣", "#⃣", "*️⃣", // keycaps
-        ).forEach { assertTrue(ReactionEmoji.isValid(it), "valid: $it") }
+                "👍",
+                "❤️",
+                "❤",
+                "😂",
+                "🔥",
+                "©️",
+                "™️",
+                "⭐",
+                "👍🏽", // skin tone
+                "👨‍👩‍👧‍👦", // ZWJ family, 25 B
+                "🏳️‍🌈", // ZWJ with VS16
+                "🇬🇪", // regional indicator pair
+                "🏴󠁧󠁢󠁳󠁣󠁴\uDB40\uDC7F", // tag sequence (Scotland)
+                "1️⃣",
+                "#⃣",
+                "*️⃣", // keycaps
+            )
+            .forEach { assertTrue(ReactionEmoji.isValid(it), "valid: $it") }
     }
 
     @Test
     fun everyShapeOfOneEmojiPasses() {
         listOf(
-            "👩‍❤️‍💋‍👨", // kiss: four elements, the longest chain
-            "🧑🏻‍❤️‍💋‍🧑🏿", // kiss with two skin tones: 35 B, the longest emoji
-            "👩‍❤️‍👨", // couple with heart
-            "👨‍👩‍👧", "👩‍👩‍👦‍👦", "🧑‍🧑‍🧒‍🧒", // families, people repeated
-            "🧑🏻‍🤝‍🧑🏿", "🫱🏻‍🫲🏼", // two skin tones in one sequence
-            "🧑🏻‍🤝‍🧑🏻", "👨🏻‍🤝‍👨🏿", // same tones where Unicode has them, different where it needs them
-            "👩‍❤‍💋‍👨", // without U+FE0F
-            "👩🏽‍💻", "🏃🏻‍♀️", "⛹🏿‍♂️", "🚶‍➡️", // a toned person with an object, a sign or a direction
-            "🏴‍☠️", "🏳️‍⚧️", "👁️‍🗨️", "😮‍💨", "❤️‍🔥", "🐈‍⬛", // other ZWJ sequences
-            "🇺🇸", "🇯🇵", "🇺🇦", // flags
-            tagFlag("gbeng"), tagFlag("gbwls"), // England and Wales
-            "👍🏿", // thumbs up, darkest tone
-        ).forEach { assertTrue(ReactionEmoji.isValid(it), "valid: $it") }
+                "👩‍❤️‍💋‍👨", // kiss: four elements, the longest chain
+                "🧑🏻‍❤️‍💋‍🧑🏿", // kiss with two skin tones: 35 B, the longest emoji
+                "👩‍❤️‍👨", // couple with heart
+                "👨‍👩‍👧",
+                "👩‍👩‍👦‍👦",
+                "🧑‍🧑‍🧒‍🧒", // families, people repeated
+                "🧑🏻‍🤝‍🧑🏿",
+                "🫱🏻‍🫲🏼", // two skin tones in one sequence
+                "🧑🏻‍🤝‍🧑🏻",
+                "👨🏻‍🤝‍👨🏿", // same tones where Unicode has them, different where it needs them
+                "👩‍❤‍💋‍👨", // without U+FE0F
+                "👩🏽‍💻",
+                "🏃🏻‍♀️",
+                "⛹🏿‍♂️",
+                "🚶‍➡️", // a toned person with an object, a sign or a direction
+                "🏴‍☠️",
+                "🏳️‍⚧️",
+                "👁️‍🗨️",
+                "😮‍💨",
+                "❤️‍🔥",
+                "🐈‍⬛", // other ZWJ sequences
+                "🇺🇸",
+                "🇯🇵",
+                "🇺🇦", // flags
+                tagFlag("gbeng"),
+                tagFlag("gbwls"), // England and Wales
+                "👍🏿", // thumbs up, darkest tone
+            )
+            .forEach { assertTrue(ReactionEmoji.isValid(it), "valid: $it") }
     }
 
     @Test
     fun wordsPunctuationAndInvisibleCharactersAreNot() {
         listOf(
-            "да", "привет", "中文", "ok", "!!!", "$$", "<>", "1", "#",
-            "‮", // RIGHT-TO-LEFT OVERRIDE
-            "​", // ZERO WIDTH SPACE
-            "️", "‍", "⃣", "🏽", // a joiner or modifier alone
-            "👍‮", "👍​", "👍да", "👍 ", // an emoji with something else
-            "1x⃣", "1⃣⃣", "11⃣", // broken keycaps
-            "\uD83D", // a lone surrogate
-            "", " ",
-            "👍".repeat(9), // 36 B, over the limit
-        ).forEach { assertFalse(ReactionEmoji.isValid(it), "invalid: ${it.map { c -> c.code.toString(16) }}") }
+                "да",
+                "привет",
+                "中文",
+                "ok",
+                "!!!",
+                "$$",
+                "<>",
+                "1",
+                "#",
+                "‮", // RIGHT-TO-LEFT OVERRIDE
+                "​", // ZERO WIDTH SPACE
+                "️",
+                "‍",
+                "⃣",
+                "🏽", // a joiner or modifier alone
+                "👍‮",
+                "👍​",
+                "👍да",
+                "👍 ", // an emoji with something else
+                "1x⃣",
+                "1⃣⃣",
+                "11⃣", // broken keycaps
+                "\uD83D", // a lone surrogate
+                "",
+                " ",
+                "👍".repeat(9), // 36 B, over the limit
+            )
+            .forEach { assertFalse(ReactionEmoji.isValid(it), "invalid: ${it.map { c -> c.code.toString(16) }}") }
     }
 
     @Test
     fun severalEmojiOrHiddenTextInOneReactionAreNot() {
         listOf(
-            "👍".repeat(8), // eight thumbs in 32 B: one reaction must not carry eight
-            "👍👍", "😂🔥", "👍🏽👍🏽", // emoji side by side
-            "🇬🇪🇬🇪", "🇬🇪🇺🇸", "🇬", "🇬🇪🇺", // stacked or broken flags
-            "1⃣1⃣", "👍1⃣", // keycap with something else
-            "👍" + tags("secrets"), // tags after an emoji carry 7 hidden letters
-            "👍" + tags("hi") + "\uDB40\uDC7F", // the same, closed with the cancel tag
-            "🏴" + tags("hidden") + "\uDB40\uDC7F", // a tag flag that is not England, Scotland or Wales
-            "🏴" + tags("gbsct"), // Scotland without its cancel tag
-            "🏴" + tags("gbsct") + "👍", // an emoji where the cancel tag belongs
-            tagFlag("gbsct") + "👍", // something after a tag flag
-            "👍🏻🏻", "👍🏻️", "👍️️", // two modifiers on one element
-            "👍‍👍‍👍‍👍‍👍", // five elements: no recommended sequence is that long
-            "👍‍", "‍👍", "👍‍‍👍", // a joiner at an end, or two in a row
-            "🇬🇪‍🇺🇸", "1⃣‍👍", // flags and keycaps do not join
-            "🇦🇦", "🇽🇽", "🇿🇿", // regional indicators that are no recommended flag
-            "👍‍👍", "👍‍👎‍👍", "😂‍🔥‍😂‍🔥", "🇬🇪‍🔥", // made-up ZWJ chains: several emoji on a phone
-            "👩‍❤️🏻‍👨", // a tone on an element that takes none
-            "😀🏻", "❤🏿", "🔥🏽", // a tone on an emoji that takes none: two glyphs on a phone
-            "🧑🏻‍🤝‍🧑", // a tone on one person of two
-            "👨‍🤝‍👨", "👨🏼‍🤝‍👨🏼", // exists only with two different tones (one tone is 👬🏼)
-        ).forEach { assertFalse(ReactionEmoji.isValid(it), "invalid: ${it.map { c -> c.code.toString(16) }}") }
+                "👍".repeat(8), // eight thumbs in 32 B: one reaction must not carry eight
+                "👍👍",
+                "😂🔥",
+                "👍🏽👍🏽", // emoji side by side
+                "🇬🇪🇬🇪",
+                "🇬🇪🇺🇸",
+                "🇬",
+                "🇬🇪🇺", // stacked or broken flags
+                "1⃣1⃣",
+                "👍1⃣", // keycap with something else
+                "👍" + tags("secrets"), // tags after an emoji carry 7 hidden letters
+                "👍" + tags("hi") + "\uDB40\uDC7F", // the same, closed with the cancel tag
+                "🏴" + tags("hidden") + "\uDB40\uDC7F", // a tag flag that is not England, Scotland or Wales
+                "🏴" + tags("gbsct"), // Scotland without its cancel tag
+                "🏴" + tags("gbsct") + "👍", // an emoji where the cancel tag belongs
+                tagFlag("gbsct") + "👍", // something after a tag flag
+                "👍🏻🏻",
+                "👍🏻️",
+                "👍️️", // two modifiers on one element
+                "👍‍👍‍👍‍👍‍👍", // five elements: no recommended sequence is that long
+                "👍‍",
+                "‍👍",
+                "👍‍‍👍", // a joiner at an end, or two in a row
+                "🇬🇪‍🇺🇸",
+                "1⃣‍👍", // flags and keycaps do not join
+                "🇦🇦",
+                "🇽🇽",
+                "🇿🇿", // regional indicators that are no recommended flag
+                "👍‍👍",
+                "👍‍👎‍👍",
+                "😂‍🔥‍😂‍🔥",
+                "🇬🇪‍🔥", // made-up ZWJ chains: several emoji on a phone
+                "👩‍❤️🏻‍👨", // a tone on an element that takes none
+                "😀🏻",
+                "❤🏿",
+                "🔥🏽", // a tone on an emoji that takes none: two glyphs on a phone
+                "🧑🏻‍🤝‍🧑", // a tone on one person of two
+                "👨‍🤝‍👨",
+                "👨🏼‍🤝‍👨🏼", // exists only with two different tones (one tone is 👬🏼)
+            )
+            .forEach { assertFalse(ReactionEmoji.isValid(it), "invalid: ${it.map { c -> c.code.toString(16) }}") }
     }
 
     @Test
@@ -118,7 +182,15 @@ class ReactionEmojiTest {
         assertEquals(131, bases.size)
         bases.forEach { base ->
             (0x1F3FB..0x1F3FF).forEach { tone ->
-                assertTrue(ReactionEmoji.isValid(buildString { appendPoint(base); appendPoint(tone) }), base.toString(16))
+                assertTrue(
+                    ReactionEmoji.isValid(
+                        buildString {
+                            appendPoint(base)
+                            appendPoint(tone)
+                        },
+                    ),
+                    base.toString(16),
+                )
             }
         }
     }

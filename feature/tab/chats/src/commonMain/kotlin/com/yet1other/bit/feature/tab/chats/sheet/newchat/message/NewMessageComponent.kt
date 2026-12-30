@@ -9,9 +9,9 @@ import com.yet1other.bit.feature.groups.person.PersonReach
 import com.yet1other.bit.feature.tab.chats.ChatsComponent
 
 /**
- * The first step of [com.yet1other.bit.feature.tab.chats.sheet.newchat.NewChatComponent]: New group, Scan QR code, and the
- * people to write to. Verified people first, those in reach on top, then the others who are in the area now. A tap opens the chat. Nobody you
- * blocked is here.
+ * The first step of [com.yet1other.bit.feature.tab.chats.sheet.newchat.NewChatComponent]: New group, Scan QR code, and
+ * the people to write to. Verified people first, those in reach on top, then the others who are in the area now. A tap
+ * opens the chat. Nobody you blocked is here.
  */
 interface NewMessageComponent {
     val model: Value<Model>
@@ -41,19 +41,36 @@ interface NewMessageComponent {
         val empty: Empty?,
     )
 
-    data class Person(val chat: ChatId, val name: PeerName, val avatar: Avatar, val verified: Boolean, val reach: PersonReach)
+    data class Person(
+        val chat: ChatId,
+        val name: PeerName,
+        val avatar: Avatar,
+        val verified: Boolean,
+        val reach: PersonReach,
+    )
 
-    enum class Empty { NoOne, NoResults }
+    enum class Empty {
+        NoOne,
+        NoResults,
+    }
 
     sealed interface Output {
         data object Close : Output
+
         data object NewGroup : Output
+
         data object ScanCode : Output
+
         data object FixBluetooth : Output
+
         data class OpenChat(val id: ChatId) : Output
     }
 
     fun interface Factory {
-        operator fun invoke(componentContext: ComponentContext, bluetooth: Value<ChatsComponent.Bluetooth>, onOutput: (Output) -> Unit): NewMessageComponent
+        operator fun invoke(
+            componentContext: ComponentContext,
+            bluetooth: Value<ChatsComponent.Bluetooth>,
+            onOutput: (Output) -> Unit,
+        ): NewMessageComponent
     }
 }

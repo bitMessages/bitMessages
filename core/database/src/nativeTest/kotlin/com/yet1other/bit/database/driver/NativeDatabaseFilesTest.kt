@@ -2,7 +2,6 @@ package com.yet1other.bit.database.driver
 
 import com.yet1other.bit.database.saved.EraseSavedOnWipe
 import com.yet1other.bit.database.saved.SavedToKeep
-import kotlinx.cinterop.ExperimentalForeignApi
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFails
@@ -10,9 +9,10 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.cinterop.ExperimentalForeignApi
 import platform.Foundation.NSFileManager
-import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSString
+import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSUTF8StringEncoding
 import platform.Foundation.NSUUID
 import platform.Foundation.create
@@ -70,9 +70,16 @@ class NativeDatabaseFilesTest {
             0,
         )
         assertNull(readSavedToKeep(path, testKey()), "no choice: erase")
-        driver.execute(null, "INSERT INTO setting(key, value) VALUES ('${EraseSavedOnWipe.KEY}', '${EraseSavedOnWipe.OFF}')", 0)
+        driver.execute(
+            null,
+            "INSERT INTO setting(key, value) VALUES ('${EraseSavedOnWipe.KEY}', '${EraseSavedOnWipe.OFF}')",
+            0,
+        )
 
-        assertEquals(listOf(SavedToKeep("Привет 👋", "3F2A"), SavedToKeep("mine", null)), readSavedToKeep(path, testKey()))
+        assertEquals(
+            listOf(SavedToKeep("Привет 👋", "3F2A"), SavedToKeep("mine", null)),
+            readSavedToKeep(path, testKey()),
+        )
         driver.close()
     }
 

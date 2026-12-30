@@ -23,33 +23,42 @@ import kotlin.test.assertEquals
 @OptIn(ExperimentalTestApi::class)
 class ScanCodeContentTest {
 
-    private fun show(step: Step, known: Boolean = false, outputs: MutableList<Output> = mutableListOf(), fontScale: Float = 1f, check: ComposeUiTest.() -> Unit) =
-        runComposeUiTest {
-            setContent {
-                CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
-                    AppTheme(darkTheme = false) { ScanCodeContent(PreviewScanCodeComponent(step, known) { outputs += it }) }
-                }
+    private fun show(
+        step: Step,
+        known: Boolean = false,
+        outputs: MutableList<Output> = mutableListOf(),
+        fontScale: Float = 1f,
+        check: ComposeUiTest.() -> Unit,
+    ) = runComposeUiTest {
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
+                AppTheme(darkTheme = false) { ScanCodeContent(PreviewScanCodeComponent(step, known) { outputs += it }) }
             }
-            check()
         }
+        check()
+    }
 
     @Test
     fun eachStateOfTheCameraSaysWhatToDo() {
-        val texts = mapOf(
-            Camera.Asking to "Point the camera at your friend\u2019s QR code.",
-            Camera.Refused to "Camera access is off",
-            Camera.Missing to "This phone has no camera",
-            Camera.Failed to "The camera does not open.",
-        )
+        val texts =
+            mapOf(
+                Camera.Asking to "Point the camera at your friend\u2019s QR code.",
+                Camera.Refused to "Camera access is off",
+                Camera.Missing to "This phone has no camera",
+                Camera.Failed to "The camera does not open.",
+            )
         for ((camera, text) in texts) show(Step.Scan(camera)) { onNodeWithText(text, substring = true).assertExists() }
     }
 
     @Test
-    fun theWaitShowsWhoItIsAndTheCodeAlsoAtLargeText() = show(PreviewScanCodeComponent.WAITING, known = true, fontScale = 2f) {
-        onNodeWithContentDescription("fingerprint starts 7 C 4 1", substring = true).performScrollTo().assertIsDisplayed()
-        onNodeWithContentDescription("A 7 F 3, 0 9 C 2", substring = true).performScrollTo().assertIsDisplayed()
-        onNodeWithText("Cancel").assertIsDisplayed()
-    }
+    fun theWaitShowsWhoItIsAndTheCodeAlsoAtLargeText() =
+        show(PreviewScanCodeComponent.WAITING, known = true, fontScale = 2f) {
+            onNodeWithContentDescription("fingerprint starts 7 C 4 1", substring = true)
+                .performScrollTo()
+                .assertIsDisplayed()
+            onNodeWithContentDescription("A 7 F 3, 0 9 C 2", substring = true).performScrollTo().assertIsDisplayed()
+            onNodeWithText("Cancel").assertIsDisplayed()
+        }
 
     @Test
     fun cancelAndTheArrowGoOneStepBack() {
@@ -64,21 +73,26 @@ class ScanCodeContentTest {
 
     @Test
     fun eachResultHasATitleAndOnlyTheOneThatWentWellHasNoTryAgain() {
-        val titles = mapOf(
-            ScanResult.Verified to "verified each other",
-            ScanResult.TheySawDifferentCode to "Not verified",
-            ScanResult.NotACode to "This is not a bitMessages code",
-            ScanResult.Yours to "This is your own code",
-            ScanResult.NotNear to "The phones are not connected",
-            ScanResult.TooOld to "The code was too old",
-            ScanResult.NoAnswer to "No answer",
-            ScanResult.NotStored to "Could not save",
-            ScanResult.Blocked to "Not possible for a blocked contact",
-        )
+        val titles =
+            mapOf(
+                ScanResult.Verified to "verified each other",
+                ScanResult.TheySawDifferentCode to "Not verified",
+                ScanResult.NotACode to "This is not a bitMessages code",
+                ScanResult.Yours to "This is your own code",
+                ScanResult.NotNear to "The phones are not connected",
+                ScanResult.TooOld to "The code was too old",
+                ScanResult.NoAnswer to "No answer",
+                ScanResult.NotStored to "Could not save",
+                ScanResult.Blocked to "Not possible for a blocked contact",
+            )
         assertEquals(ScanResult.entries.toSet(), titles.keys)
-        for ((result, title) in titles) show(Step.Result(result), known = result == ScanResult.Verified || result == ScanResult.TheySawDifferentCode) {
+        for ((result, title) in titles) show(
+            Step.Result(result),
+            known = result == ScanResult.Verified || result == ScanResult.TheySawDifferentCode,
+        ) {
             onNodeWithText(title, substring = true).assertExists()
-            if (result == ScanResult.Verified) onNodeWithText("Try again").assertDoesNotExist() else onNodeWithText("Try again").performClick()
+            if (result == ScanResult.Verified) onNodeWithText("Try again").assertDoesNotExist()
+            else onNodeWithText("Try again").performClick()
             if (result != ScanResult.Verified) onNodeWithText("Point the camera", substring = true).assertExists()
         }
     }

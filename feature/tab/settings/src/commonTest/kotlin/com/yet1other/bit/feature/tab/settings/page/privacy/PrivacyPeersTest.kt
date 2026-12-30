@@ -85,46 +85,78 @@ class PrivacyPeersTest {
     /** No room left on the phone: a chat that is not there yet cannot be made. */
     private var full = false
 
-    private val chats = object : ChatRepository {
-        override fun chats(): Flow<List<ChatSummary>> = emptyFlow()
-        override fun chat(id: ChatId): Flow<ChatHeader?> = emptyFlow()
-        override suspend fun privateChat(peer: PeerId): ChatId? =
-            if (full) throw NotStoredException(IllegalStateException()) else ChatId(peer.value ushr 48)
-        override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?): SendResult = SendResult.Committed
-        override suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>) = SetReactionsResult.Committed
-        override suspend fun setTyping(chat: ChatId, typing: Boolean) = Unit
-        override suspend fun setPinned(chats: Set<ChatId>, on: Boolean) = Unit
-        override suspend fun setArchived(chats: Set<ChatId>, on: Boolean) = Unit
-        override suspend fun setMuted(chats: Set<ChatId>, on: Boolean) = Unit
-        override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = null
-        override suspend fun deleteMessages(chat: ChatId, keys: List<MessageKey>, forEveryone: Boolean) = DeleteMessagesResult.Committed(0)
-    }
+    private val chats =
+        object : ChatRepository {
+            override fun chats(): Flow<List<ChatSummary>> = emptyFlow()
 
-    private val settings = object : SettingsRepository {
-        override val theme = MutableStateFlow(ThemeMode.System)
-        override suspend fun setTheme(mode: ThemeMode) = Unit
-        override val readReceipts = MutableStateFlow(true)
-        override suspend fun setReadReceipts(on: Boolean) = Unit
-        override val typingIndicator = MutableStateFlow(true)
-        override suspend fun setTypingIndicator(on: Boolean) = Unit
-        override val liveHistory = MutableStateFlow(LiveHistory.ClearOnLeave)
-        override suspend fun setLiveHistory(history: LiveHistory) = Unit
-        override val meshOn = MutableStateFlow(true)
-        override suspend fun setMeshOn(on: Boolean) = Unit
-        override val backgroundMesh = MutableStateFlow(true)
-        override suspend fun setBackgroundMesh(on: Boolean) {
-            backgroundMesh.value = on
+            override fun chat(id: ChatId): Flow<ChatHeader?> = emptyFlow()
+
+            override suspend fun privateChat(peer: PeerId): ChatId? =
+                if (full) throw NotStoredException(IllegalStateException()) else ChatId(peer.value ushr 48)
+
+            override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?): SendResult =
+                SendResult.Committed
+
+            override suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>) =
+                SetReactionsResult.Committed
+
+            override suspend fun setTyping(chat: ChatId, typing: Boolean) = Unit
+
+            override suspend fun setPinned(chats: Set<ChatId>, on: Boolean) = Unit
+
+            override suspend fun setArchived(chats: Set<ChatId>, on: Boolean) = Unit
+
+            override suspend fun setMuted(chats: Set<ChatId>, on: Boolean) = Unit
+
+            override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = null
+
+            override suspend fun deleteMessages(chat: ChatId, keys: List<MessageKey>, forEveryone: Boolean) =
+                DeleteMessagesResult.Committed(0)
         }
-        override val about = AboutInfo(version = "1.0", protocolVersion = 1)
-    }
 
-    private val saved = object : SavedMessagesRepository {
-        override suspend fun chat() = ChatId(1)
-        override val summary = emptyFlow<SavedSummary>()
-        override suspend fun save(items: List<SavedItem>) = true
-        override val eraseOnWipe = MutableStateFlow(true)
-        override suspend fun setEraseOnWipe(erase: Boolean) = Unit
-    }
+    private val settings =
+        object : SettingsRepository {
+            override val theme = MutableStateFlow(ThemeMode.System)
+
+            override suspend fun setTheme(mode: ThemeMode) = Unit
+
+            override val readReceipts = MutableStateFlow(true)
+
+            override suspend fun setReadReceipts(on: Boolean) = Unit
+
+            override val typingIndicator = MutableStateFlow(true)
+
+            override suspend fun setTypingIndicator(on: Boolean) = Unit
+
+            override val liveHistory = MutableStateFlow(LiveHistory.ClearOnLeave)
+
+            override suspend fun setLiveHistory(history: LiveHistory) = Unit
+
+            override val meshOn = MutableStateFlow(true)
+
+            override suspend fun setMeshOn(on: Boolean) = Unit
+
+            override val backgroundMesh = MutableStateFlow(true)
+
+            override suspend fun setBackgroundMesh(on: Boolean) {
+                backgroundMesh.value = on
+            }
+
+            override val about = AboutInfo(version = "1.0", protocolVersion = 1)
+        }
+
+    private val saved =
+        object : SavedMessagesRepository {
+            override suspend fun chat() = ChatId(1)
+
+            override val summary = emptyFlow<SavedSummary>()
+
+            override suspend fun save(items: List<SavedItem>) = true
+
+            override val eraseOnWipe = MutableStateFlow(true)
+
+            override suspend fun setEraseOnWipe(erase: Boolean) = Unit
+        }
 
     @BeforeTest
     fun setUp() {
@@ -144,145 +176,170 @@ class PrivacyPeersTest {
             PrivacyStoreFactory(DefaultStoreFactory(), settings, saved, blocks, verified),
             PrivacyPageFactories(
                 blocked = DefaultBlockedPeersComponentFactory(BlockedPeersStoreFactory(DefaultStoreFactory(), blocks)),
-                verified = DefaultVerifiedPeersComponentFactory(VerifiedPeersStoreFactory(DefaultStoreFactory(), verified), chats, qrCode),
+                verified =
+                    DefaultVerifiedPeersComponentFactory(
+                        VerifiedPeersStoreFactory(DefaultStoreFactory(), verified),
+                        chats,
+                        qrCode,
+                    ),
                 editProfile = editProfile,
             ),
-        )(DefaultComponentContext(lifecycle, backHandler = back)) { outputs += it }
+        )(DefaultComponentContext(lifecycle, backHandler = back)) {
+            outputs += it
+        }
     }
 
-    private fun PrivacyComponent.list() = assertIs<PrivacyComponent.FullPage.Blocked>(pageSlot.value.child?.instance).component
+    private fun PrivacyComponent.list() =
+        assertIs<PrivacyComponent.FullPage.Blocked>(pageSlot.value.child?.instance).component
 
     @Test
-    fun somebodyUnblockedLeavesTheListAndUndoBlocksThemAgain() = runTest(main) {
-        val page = page()
-        page.onBlockedClicked()
-        val list = page.list()
-        val notices = mutableListOf<BlockedPeersComponent.Notice>()
-        backgroundScope.launch { list.notices.collect { notices += it } }
-        assertEquals(listOf(PeerName("Alex", "371C"), PeerName("Sam", "7C41")), list.model.value.peers?.map { it.name })
-        assertEquals("2026-12-25", list.model.value.peers?.first()?.since.toString())
+    fun somebodyUnblockedLeavesTheListAndUndoBlocksThemAgain() =
+        runTest(main) {
+            val page = page()
+            page.onBlockedClicked()
+            val list = page.list()
+            val notices = mutableListOf<BlockedPeersComponent.Notice>()
+            backgroundScope.launch { list.notices.collect { notices += it } }
+            assertEquals(
+                listOf(PeerName("Alex", "371C"), PeerName("Sam", "7C41")),
+                list.model.value.peers?.map { it.name },
+            )
+            assertEquals("2026-12-25", list.model.value.peers?.first()?.since.toString())
 
-        list.onUnblockClicked(PeerId(SAM shl 48))
-        list.onUnblockClicked(PeerId(SAM shl 48))
-        assertEquals(listOf("Alex"), list.model.value.peers?.map { it.name.nickname })
-        assertEquals(1, page.model.value.blocked)
-        val unblocked = BlockedPeersComponent.Notice.Unblocked(PeerId(SAM shl 48), PeerName("Sam", "7C41"))
-        assertEquals(listOf<BlockedPeersComponent.Notice>(unblocked), notices)
+            list.onUnblockClicked(PeerId(SAM shl 48))
+            list.onUnblockClicked(PeerId(SAM shl 48))
+            assertEquals(listOf("Alex"), list.model.value.peers?.map { it.name.nickname })
+            assertEquals(1, page.model.value.blocked)
+            val unblocked = BlockedPeersComponent.Notice.Unblocked(PeerId(SAM shl 48), PeerName("Sam", "7C41"))
+            assertEquals(listOf<BlockedPeersComponent.Notice>(unblocked), notices)
 
-        list.onUndoClicked(PeerId(SAM shl 48))
-        assertEquals(2, page.model.value.blocked)
+            list.onUndoClicked(PeerId(SAM shl 48))
+            assertEquals(2, page.model.value.blocked)
 
-        list.onBackClicked()
-        assertNull(page.pageSlot.value.child)
-    }
-
-    @Test
-    fun aSecondTapDoesNotUnblockWhoTookThePlaceOfTheFirst() = runTest(main) {
-        val page = page()
-        page.onBlockedClicked()
-        val list = page.list()
-
-        list.onUnblockClicked(PeerId(ALEX shl 48))
-        list.onUnblockClicked(PeerId(SAM shl 48))
-        assertEquals(listOf("Sam"), list.model.value.peers?.map { it.name.nickname })
-
-        advanceTimeBy(501)
-        list.onUnblockClicked(PeerId(SAM shl 48))
-        assertEquals(emptyList(), list.model.value.peers)
-    }
+            list.onBackClicked()
+            assertNull(page.pageSlot.value.child)
+        }
 
     @Test
-    fun anUnblockThatWasNotStoredKeepsTheRowAndSaysSo() = runTest(main) {
-        blocks.full = true
-        val page = page()
-        page.onBlockedClicked()
-        val list = page.list()
-        val notices = mutableListOf<BlockedPeersComponent.Notice>()
-        backgroundScope.launch { list.notices.collect { notices += it } }
+    fun aSecondTapDoesNotUnblockWhoTookThePlaceOfTheFirst() =
+        runTest(main) {
+            val page = page()
+            page.onBlockedClicked()
+            val list = page.list()
 
-        list.onUnblockClicked(PeerId(SAM shl 48))
+            list.onUnblockClicked(PeerId(ALEX shl 48))
+            list.onUnblockClicked(PeerId(SAM shl 48))
+            assertEquals(listOf("Sam"), list.model.value.peers?.map { it.name.nickname })
 
-        assertEquals(listOf<BlockedPeersComponent.Notice>(BlockedPeersComponent.Notice.NotSaved), notices)
-        assertEquals(2, list.model.value.peers?.size)
-    }
-
-    @Test
-    fun theVerifiedPeersAreCountedAndEachOpensItsProfile() = runTest(main) {
-        val page = page()
-        assertEquals(2, page.model.value.verified)
-        page.onVerifiedClicked()
-        val list = assertIs<PrivacyComponent.FullPage.Verified>(page.pageSlot.value.child?.instance).component
-        assertEquals(listOf(PeerName("Alex", "371C"), PeerName("Sam", "7C41")), list.model.value.peers?.map { it.name })
-        assertEquals("2026-12-26", list.model.value.peers?.first()?.since.toString())
-
-        verified.verified.value = verified.verified.value.drop(1)
-        assertEquals(1, page.model.value.verified)
-        assertEquals(listOf("Sam"), list.model.value.peers?.map { it.name.nickname })
-
-        list.onPeerClicked(PeerId(SAM shl 48))
-        assertEquals(listOf<PrivacyComponent.Output>(PrivacyComponent.Output.OpenProfile(ChatId(SAM))), outputs)
-        assertNotNull(page.pageSlot.value.child, "Back from the profile returns to the list")
-    }
+            advanceTimeBy(501)
+            list.onUnblockClicked(PeerId(SAM shl 48))
+            assertEquals(emptyList(), list.model.value.peers)
+        }
 
     @Test
-    fun aProfileWhoseChatCannotBeStoredDoesNotOpenAndSaysSo() = runTest(main) {
-        full = true
-        val page = page()
-        page.onVerifiedClicked()
-        val list = assertIs<PrivacyComponent.FullPage.Verified>(page.pageSlot.value.child?.instance).component
-        var told = 0
-        backgroundScope.launch { list.notSaved.collect { told++ } }
+    fun anUnblockThatWasNotStoredKeepsTheRowAndSaysSo() =
+        runTest(main) {
+            blocks.full = true
+            val page = page()
+            page.onBlockedClicked()
+            val list = page.list()
+            val notices = mutableListOf<BlockedPeersComponent.Notice>()
+            backgroundScope.launch { list.notices.collect { notices += it } }
 
-        list.onPeerClicked(PeerId(SAM shl 48))
+            list.onUnblockClicked(PeerId(SAM shl 48))
 
-        assertEquals(1, told)
-        assertEquals(emptyList(), outputs)
-    }
-
-    @Test
-    fun aBlockedPersonIsNotOnTheListOfTheVerifiedUntilUnblocked() = runTest(main) {
-        verified.andBlocked(EVE, "Eve")
-        val page = page()
-        page.onVerifiedClicked()
-        val list = assertIs<PrivacyComponent.FullPage.Verified>(page.pageSlot.value.child?.instance).component
-        assertEquals(2, page.model.value.verified)
-        assertEquals(listOf("Alex", "Sam"), list.model.value.peers?.map { it.name.nickname })
-
-        verified.verified.value = verified.verified.value.map { it.copy(peer = it.peer.copy(blocked = false)) }
-        assertEquals(3, page.model.value.verified)
-        assertEquals(listOf("Alex", "Sam", "Eve"), list.model.value.peers?.map { it.name.nickname })
-    }
+            assertEquals(listOf<BlockedPeersComponent.Notice>(BlockedPeersComponent.Notice.NotSaved), notices)
+            assertEquals(2, list.model.value.peers?.size)
+        }
 
     @Test
-    fun verifySomebodyOpensTheCameraAndAScannedPersonsChat() = runTest(main) {
-        val page = page()
-        page.onVerifiedClicked()
-        val list = assertIs<PrivacyComponent.FullPage.Verified>(page.pageSlot.value.child?.instance).component
+    fun theVerifiedPeersAreCountedAndEachOpensItsProfile() =
+        runTest(main) {
+            val page = page()
+            assertEquals(2, page.model.value.verified)
+            page.onVerifiedClicked()
+            val list = assertIs<PrivacyComponent.FullPage.Verified>(page.pageSlot.value.child?.instance).component
+            assertEquals(
+                listOf(PeerName("Alex", "371C"), PeerName("Sam", "7C41")),
+                list.model.value.peers?.map { it.name },
+            )
+            assertEquals("2026-12-26", list.model.value.peers?.first()?.since.toString())
 
-        list.onVerifySomebodyClicked()
-        assertEquals(listOf(QrCodeComponent.Half.Scan), halves)
-        fromScan(QrCodeComponent.Output.OpenChat(ChatId(SAM)))
-        assertEquals(listOf(PrivacyComponent.Output.Opening(OwnPage.QrCode), PrivacyComponent.Output.OpenChat(ChatId(SAM))), outputs)
+            verified.verified.value = verified.verified.value.drop(1)
+            assertEquals(1, page.model.value.verified)
+            assertEquals(listOf("Sam"), list.model.value.peers?.map { it.name.nickname })
 
-        // Back goes one page at a time: the camera, the list, and only then Privacy.
-        assertTrue(back.back())
-        assertNull(list.pageSlot.value.child)
-        assertNotNull(page.pageSlot.value.child)
-        assertTrue(back.back())
-        assertNull(page.pageSlot.value.child)
-        assertFalse(back.back())
-    }
+            list.onPeerClicked(PeerId(SAM shl 48))
+            assertEquals(listOf<PrivacyComponent.Output>(PrivacyComponent.Output.OpenProfile(ChatId(SAM))), outputs)
+            assertNotNull(page.pageSlot.value.child, "Back from the profile returns to the list")
+        }
 
     @Test
-    fun nameAndAvatarOpensEditProfile() = runTest(main) {
-        val page = page()
+    fun aProfileWhoseChatCannotBeStoredDoesNotOpenAndSaysSo() =
+        runTest(main) {
+            full = true
+            val page = page()
+            page.onVerifiedClicked()
+            val list = assertIs<PrivacyComponent.FullPage.Verified>(page.pageSlot.value.child?.instance).component
+            var told = 0
+            backgroundScope.launch { list.notSaved.collect { told++ } }
 
-        page.onEditProfileClicked()
-        assertIs<PrivacyComponent.FullPage.EditProfile>(page.pageSlot.value.child?.instance)
-        fromEditProfile(EditProfileComponent.Output.Closed)
+            list.onPeerClicked(PeerId(SAM shl 48))
 
-        assertNull(page.pageSlot.value.child)
-    }
+            assertEquals(1, told)
+            assertEquals(emptyList(), outputs)
+        }
+
+    @Test
+    fun aBlockedPersonIsNotOnTheListOfTheVerifiedUntilUnblocked() =
+        runTest(main) {
+            verified.andBlocked(EVE, "Eve")
+            val page = page()
+            page.onVerifiedClicked()
+            val list = assertIs<PrivacyComponent.FullPage.Verified>(page.pageSlot.value.child?.instance).component
+            assertEquals(2, page.model.value.verified)
+            assertEquals(listOf("Alex", "Sam"), list.model.value.peers?.map { it.name.nickname })
+
+            verified.verified.value = verified.verified.value.map { it.copy(peer = it.peer.copy(blocked = false)) }
+            assertEquals(3, page.model.value.verified)
+            assertEquals(listOf("Alex", "Sam", "Eve"), list.model.value.peers?.map { it.name.nickname })
+        }
+
+    @Test
+    fun verifySomebodyOpensTheCameraAndAScannedPersonsChat() =
+        runTest(main) {
+            val page = page()
+            page.onVerifiedClicked()
+            val list = assertIs<PrivacyComponent.FullPage.Verified>(page.pageSlot.value.child?.instance).component
+
+            list.onVerifySomebodyClicked()
+            assertEquals(listOf(QrCodeComponent.Half.Scan), halves)
+            fromScan(QrCodeComponent.Output.OpenChat(ChatId(SAM)))
+            assertEquals(
+                listOf(PrivacyComponent.Output.Opening(OwnPage.QrCode), PrivacyComponent.Output.OpenChat(ChatId(SAM))),
+                outputs,
+            )
+
+            // Back goes one page at a time: the camera, the list, and only then Privacy.
+            assertTrue(back.back())
+            assertNull(list.pageSlot.value.child)
+            assertNotNull(page.pageSlot.value.child)
+            assertTrue(back.back())
+            assertNull(page.pageSlot.value.child)
+            assertFalse(back.back())
+        }
+
+    @Test
+    fun nameAndAvatarOpensEditProfile() =
+        runTest(main) {
+            val page = page()
+
+            page.onEditProfileClicked()
+            assertIs<PrivacyComponent.FullPage.EditProfile>(page.pageSlot.value.child?.instance)
+            fromEditProfile(EditProfileComponent.Output.Closed)
+
+            assertNull(page.pageSlot.value.child)
+        }
 
     private companion object {
         const val EVE = 0x1B09L

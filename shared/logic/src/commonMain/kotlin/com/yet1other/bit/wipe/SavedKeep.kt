@@ -3,6 +3,9 @@ package com.yet1other.bit.wipe
 import com.yet1other.bit.data.saved.SavedRestore
 import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.vault.ErasableSecretStore
+import kotlin.concurrent.Volatile
+import kotlin.io.encoding.Base64
+import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -13,25 +16,22 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlin.concurrent.Volatile
-import kotlin.io.encoding.Base64
-import kotlin.io.encoding.ExperimentalEncodingApi
 
 /**
- * C10 "Also erase Saved messages" switched off (ADR-052): an emergency wipe keeps Saved messages. Everything else
- * goes as before; the identity, the chats and the database are always erased.
+ * C10 "Also erase Saved messages" switched off (ADR-052): an emergency wipe keeps Saved messages. Everything else goes
+ * as before; the identity, the chats and the database are always erased.
  *
  * The copy is alone in its [store], so to clear it is to erase the store with its platform key, and the wipe of the
  * identity leaves it alone. The wipe's first step runs [clear], for what an earlier wipe may have left, then [copy]; a
  * wipe whose clear failed has failed. [copy] fills the store only when the user's choice was read and is "keep". The
- * next graph [attach]ed after a finished wipe (Android after its restart, iOS after its reset) puts the copies back
- * as new rows, switches the setting off again, then erases the store.
+ * next graph [attach]ed after a finished wipe (Android after its restart, iOS after its reset) puts the copies back as
+ * new rows, switches the setting off again, then erases the store.
  *
  * Erase is the fallback: a choice that is missing or cannot be read, and a copy that fails or is slower than
  * [KEEP_MILLIS], leave the store empty. Nothing here is logged: these are the user's notes.
  *
- * Limits: the copies get the time of the restore, not their own; files are not in Saved messages yet. Voice notes are never
- * copied: an emergency wipe always erases them (ADR-052 amendment 1, SavedToKeep).
+ * Limits: the copies get the time of the restore, not their own; files are not in Saved messages yet. Voice notes are
+ * never copied: an emergency wipe always erases them (ADR-052 amendment 1, SavedToKeep).
  *
  * [wipePending]: the wipe marker exists. Nothing is put back while a wipe is unfinished.
  */
@@ -41,8 +41,7 @@ internal class SavedKeep(
     private val wipePending: () -> Boolean,
 ) {
 
-    @Volatile
-    private var restoring: Job? = null
+    @Volatile private var restoring: Job? = null
 
     /** Around each erase, so that a restore which was cancelled cannot erase what the wipe copies after it. */
     private val erasing = Mutex()
@@ -64,17 +63,18 @@ internal class SavedKeep(
      * is left behind. Throws only when a copy that failed could not be cleared again.
      */
     suspend fun copy(read: suspend () -> List<SavedItem>?) {
-        val finished = try {
-            withTimeoutOrNull(KEEP_MILLIS) {
-                scope.async { read() }.await()?.let { store.put(ENTRY, encode(it)) }
-                true
-            } ?: false
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Throwable) {
-            // An Error too: notes too large for the memory must not keep the wipe from the keys.
-            false
-        }
+        val finished =
+            try {
+                withTimeoutOrNull(KEEP_MILLIS) {
+                    scope.async { read() }.await()?.let { store.put(ENTRY, encode(it)) }
+                    true
+                } ?: false
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Throwable) {
+                // An Error too: notes too large for the memory must not keep the wipe from the keys.
+                false
+            }
         // The store runs writes in order and a cancelled one may still land: this clear is queued after it.
         if (!finished) clear()
     }
@@ -122,8 +122,19 @@ internal class SavedKeep(
             return lines.drop(1).map { line ->
                 val parts = line.split('\t')
                 if (parts.size != 2) return null
-                val text = runCatching { Base64.decode(parts[0]).decodeToString() }.getOrElse { return null }
-                val from = if (parts[1] == NO_AUTHOR) null else runCatching { Base64.decode(parts[1]).decodeToString() }.getOrElse { return null }
+                val text = runCatching {
+                    Base64.decode(parts[0]).decodeToString()
+                }
+                    .getOrElse {
+                        return null
+                    }
+                val from =
+                    if (parts[1] == NO_AUTHOR) null
+                    else
+                        runCatching { Base64.decode(parts[1]).decodeToString() }
+                            .getOrElse {
+                                return null
+                            }
                 SavedItem(text, from)
             }
         }

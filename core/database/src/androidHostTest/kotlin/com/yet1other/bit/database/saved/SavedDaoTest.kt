@@ -10,24 +10,25 @@ import com.yet1other.bit.database.file.DefaultFileDao
 import com.yet1other.bit.database.foreignKeysOn
 import com.yet1other.bit.database.message.DefaultMessageDao
 import com.yet1other.bit.database.message.NewPhoto
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 
 class SavedDaoTest {
 
-    private val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY, foreignKeysOn()).also {
-        AppDatabase.Schema.synchronous().create(it)
-    }
+    private val driver =
+        JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY, foreignKeysOn()).also {
+            AppDatabase.Schema.synchronous().create(it)
+        }
     private val database = AppDatabase(driver)
     private val nino = ByteArray(8) { 0x4E }
 
@@ -114,7 +115,13 @@ class SavedDaoTest {
         assertNotEquals(0L, database.messageQueries.countById(id(2)).awaitAsOne())
     }
 
-    private fun voice(bytes: Int = 4) = NewSavedVoice(codec = 2, durationMs = 1_500, waveform = byteArrayOf(1, 40, 255.toByte()), data = ByteArray(bytes) { 3 })
+    private fun voice(bytes: Int = 4) =
+        NewSavedVoice(
+            codec = 2,
+            durationMs = 1_500,
+            waveform = byteArrayOf(1, 40, 255.toByte()),
+            data = ByteArray(bytes) { 3 },
+        )
 
     @Test
     fun aVoiceNoteIsStoredWithItsRowAndReadBack() = runTest {
@@ -178,32 +185,53 @@ class SavedDaoTest {
     }
 
     /**
-     * ADR-052 amendment 1, ADR-049: no query outside Saved.sq names these tables, so none of the mesh can read them. But Storage.sq (ADR-063), which
-     * takes only how big a content is.
+     * ADR-052 amendment 1, ADR-049: no query outside Saved.sq names these tables, so none of the mesh can read them.
+     * But Storage.sq (ADR-063), which takes only how big a content is.
      */
     @Test
     fun onlySavedQueriesNameSavedVoiceAndSavedPhoto() {
         val queries = java.io.File("src/commonMain/sqldelight").walkTopDown().filter { it.extension == "sq" }.toList()
         assertTrue(queries.size > 5, "the .sq files were found")
         for (table in listOf("saved_voice", "saved_photo")) {
-            assertEquals(listOf("Saved.sq", "Storage.sq"), queries.filter { table in it.readText() }.map { it.name }.sorted(), table)
+            assertEquals(
+                listOf("Saved.sq", "Storage.sq"),
+                queries.filter { table in it.readText() }.map { it.name }.sorted(),
+                table,
+            )
         }
-        val storage = queries.single { it.name == "Storage.sq" }.readText().lines().filterNot { it.startsWith("--") }.joinToString("\n")
+        val storage =
+            queries
+                .single { it.name == "Storage.sq" }
+                .readText()
+                .lines()
+                .filterNot { it.startsWith("--") }
+                .joinToString("\n")
         assertEquals(2, Regex("length\\([vp]\\.data\\)").findAll(storage).count())
-        assertFalse(Regex("(?<!length\\()[vp]\\.data(?! IS NOT NULL)").containsMatchIn(storage), "the content itself is not read")
+        assertFalse(
+            Regex("(?<!length\\()[vp]\\.data(?! IS NOT NULL)").containsMatchIn(storage),
+            "the content itself is not read",
+        )
         // Only the names of the stored files, for the disk to be cleaned by.
-        assertEquals(listOf("File.sq", "Saved.sq", "Storage.sq"), queries.filter { "saved_file" in it.readText() }.map { it.name }.sorted())
+        assertEquals(
+            listOf("File.sq", "Saved.sq", "Storage.sq"),
+            queries.filter { "saved_file" in it.readText() }.map { it.name }.sorted(),
+        )
     }
 
     @Test
     fun aFileHasItsNameAndGoesWithItsRow() = runTest {
         val saved = dao()
         val files = DefaultFileDao(database, dispatchers())
-        saved.insertFile(NewSavedFile(NewSaved(id(1), "a caption", atMs = 10, from = null), "a.pdf", 3, "s1", ByteArray(32) { 5 }))
+        saved.insertFile(
+            NewSavedFile(NewSaved(id(1), "a caption", atMs = 10, from = null), "a.pdf", 3, "s1", ByteArray(32) { 5 }),
+        )
         saved.insert(listOf(NewSaved(id(2), "an answer", atMs = 11, from = null, replyTo = id(1))))
 
         val rows = saved.messages().first()
-        assertEquals(listOf("a caption|a.pdf|3|null", "an answer|null|null|a.pdf"), rows.map { "${it.body}|${it.file_name}|${it.file_size}|${it.reply_file}" })
+        assertEquals(
+            listOf("a caption|a.pdf|3|null", "an answer|null|null|a.pdf"),
+            rows.map { "${it.body}|${it.file_name}|${it.file_size}|${it.reply_file}" },
+        )
         assertEquals("s1", saved.file(id(1))?.stored_name)
         assertNull(saved.file(id(2)))
         assertEquals(SavedEdit.NotAllowed, saved.edit(id(1), "changed", nowMs = 12, caption = "changed"))
@@ -228,12 +256,26 @@ class SavedDaoTest {
         val saved = dao()
         val files = DefaultFileDao(database, dispatchers())
         saved.insertVoice(NewSaved(id(1), "", atMs = 10, from = null), voice())
-        saved.insertPhotos(listOf(NewSavedPhoto(NewSaved(id(2), "a caption", atMs = 11, from = null), NewPhoto(4, 3, "h", album = null), ByteArray(5))))
-        for (n in 3..5) saved.insertFile(NewSavedFile(NewSaved(id(n), "", atMs = n + 10L, from = null), "$n.pdf", 3, "s$n", ByteArray(32)))
+        saved.insertPhotos(
+            listOf(
+                NewSavedPhoto(
+                    NewSaved(id(2), "a caption", atMs = 11, from = null),
+                    NewPhoto(4, 3, "h", album = null),
+                    ByteArray(5),
+                ),
+            ),
+        )
+        for (n in 3..5) saved.insertFile(
+            NewSavedFile(NewSaved(id(n), "", atMs = n + 10L, from = null), "$n.pdf", 3, "s$n", ByteArray(32)),
+        )
 
         driver.execute(null, "UPDATE saved_voice SET data = NULL", 0)
         driver.execute(null, "UPDATE saved_photo SET data = NULL", 0)
-        driver.execute(null, "UPDATE saved_file SET stored_name = NULL, stored_key = NULL WHERE stored_name IN ('s3', 's4')", 0)
+        driver.execute(
+            null,
+            "UPDATE saved_file SET stored_name = NULL, stored_key = NULL WHERE stored_name IN ('s3', 's4')",
+            0,
+        )
 
         assertEquals(5, saved.messages().first().size)
         assertNull(saved.voiceData(id(1)))
@@ -244,7 +286,11 @@ class SavedDaoTest {
         assertEquals(setOf("s5"), files.storedNames())
 
         saved.delete(listOf(id(3), id(5)))
-        assertEquals(listOf("s3", "s4", "s5"), files.left().first(), "s4 has a row without a file, and the others still go")
+        assertEquals(
+            listOf("s3", "s4", "s5"),
+            files.left().first(),
+            "s4 has a row without a file, and the others still go",
+        )
         assertEquals(emptySet(), files.storedNames())
     }
 }

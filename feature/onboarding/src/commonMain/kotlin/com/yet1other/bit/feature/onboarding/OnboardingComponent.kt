@@ -10,8 +10,8 @@ import kotlinx.coroutines.flow.Flow
 
 /**
  * C1 onboarding: welcome, how messages travel, permissions (Bluetooth refused blocks), create identity (avatar,
- * nickname), and "my QR code". The identity is finished when the person taps Start; the root
- * follows the identity state and leaves onboarding by itself.
+ * nickname), and "my QR code". The identity is finished when the person taps Start; the root follows the identity state
+ * and leaves onboarding by itself.
  */
 interface OnboardingComponent {
     val model: Value<Model>
@@ -32,7 +32,15 @@ interface OnboardingComponent {
     fun onAvatarClicked()
 
     /** [LocationOff]: Android 10 and 11, the permission is granted but location services are off. */
-    enum class Step { Welcome, HowItWorks, Permissions, BluetoothRefused, LocationOff, Identity, MyQrCode }
+    enum class Step {
+        Welcome,
+        HowItWorks,
+        Permissions,
+        BluetoothRefused,
+        LocationOff,
+        Identity,
+        MyQrCode,
+    }
 
     data class Model(
         val step: Step,

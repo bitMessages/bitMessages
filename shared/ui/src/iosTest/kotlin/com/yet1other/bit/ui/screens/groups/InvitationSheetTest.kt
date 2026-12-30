@@ -25,32 +25,44 @@ class InvitationSheetTest {
     private val outputs = mutableListOf<Output>()
 
     @Test
-    fun itSaysWhoAsksAndTakesTheAnswer() = show(verified = false) {
-        onNodeWithText("8 members").assertIsDisplayed()
-        onNode(hasContentDescription("Nino", substring = true) and hasContentDescription("You have not verified this person", substring = true)).assertIsDisplayed()
-        onNode(hasText("Block", substring = true)).assertIsDisplayed()
-        onNodeWithText("Join").performClick()
-        assertEquals(listOf<Output>(Output.Joined), outputs)
-    }
+    fun itSaysWhoAsksAndTakesTheAnswer() =
+        show(verified = false) {
+            onNodeWithText("8 members").assertIsDisplayed()
+            onNode(
+                    hasContentDescription("Nino", substring = true) and
+                        hasContentDescription("You have not verified this person", substring = true),
+                )
+                .assertIsDisplayed()
+            onNode(hasText("Block", substring = true)).assertIsDisplayed()
+            onNodeWithText("Join").performClick()
+            assertEquals(listOf<Output>(Output.Joined), outputs)
+        }
 
     /** The answer does not scroll away. */
     @Test
-    fun largeTextKeepsTheAnswerOnTheScreen() = show(fontScale = 2f) {
-        onNodeWithText("Join").assertIsDisplayed()
-        onNode(hasText("Block", substring = true)).assertIsDisplayed()
-        onNodeWithText("Decline").assertIsDisplayed().performClick()
-        assertEquals(listOf<Output>(Output.Closed), outputs)
-    }
+    fun largeTextKeepsTheAnswerOnTheScreen() =
+        show(fontScale = 2f) {
+            onNodeWithText("Join").assertIsDisplayed()
+            onNode(hasText("Block", substring = true)).assertIsDisplayed()
+            onNodeWithText("Decline").assertIsDisplayed().performClick()
+            assertEquals(listOf<Output>(Output.Closed), outputs)
+        }
 
     @Test
-    fun takenBackThereIsOnlyClose() = show(gone = true) {
-        onNodeWithText("The invitation was taken back").assertIsDisplayed()
-        onNodeWithText("Join").assertDoesNotExist()
-        onNodeWithText("Close").performClick()
-        assertEquals(listOf<Output>(Output.Closed), outputs)
-    }
+    fun takenBackThereIsOnlyClose() =
+        show(gone = true) {
+            onNodeWithText("The invitation was taken back").assertIsDisplayed()
+            onNodeWithText("Join").assertDoesNotExist()
+            onNodeWithText("Close").performClick()
+            assertEquals(listOf<Output>(Output.Closed), outputs)
+        }
 
-    private fun show(verified: Boolean = true, gone: Boolean = false, fontScale: Float = 1f, test: ComposeUiTest.() -> Unit) =
+    private fun show(
+        verified: Boolean = true,
+        gone: Boolean = false,
+        fontScale: Float = 1f,
+        test: ComposeUiTest.() -> Unit,
+    ) =
         runSkikoComposeUiTest(size = Size(375f, 667f)) {
             val component = PreviewInvitationComponent(gone, verified) { outputs += it }
             setContent {

@@ -29,7 +29,9 @@ private class FileWipeMarker(private val path: String) : WipeMarker {
 
     override fun write(earlierLeft: Boolean) {
         if (parent.isNotEmpty()) {
-            check(NSFileManager.defaultManager.createDirectoryAtPath(parent, true, null, null)) { "wipe marker folder not created" }
+            check(NSFileManager.defaultManager.createDirectoryAtPath(parent, true, null, null)) {
+                "wipe marker folder not created"
+            }
         }
         val fd = open(path, O_WRONLY or O_CREAT, OWNER_READ_WRITE)
         check(fd >= 0) { "wipe marker not created (errno $errno)" }

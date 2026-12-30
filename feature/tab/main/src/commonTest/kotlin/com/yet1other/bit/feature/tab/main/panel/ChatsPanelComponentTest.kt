@@ -27,10 +27,6 @@ import com.yet1other.bit.feature.tab.main.panel.chats.DefaultChatsPanelComponent
 import com.yet1other.bit.feature.tab.main.search.FakeSearchComponent
 import com.yet1other.bit.feature.tab.main.search.SearchComponent
 import com.yet1other.bit.feature.tab.main.tab.TabComponent
-import kotlinx.serialization.SerialName
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.builtins.serializer
-import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -38,6 +34,10 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.json.Json
 
 class ChatsPanelComponentTest {
 
@@ -69,7 +69,11 @@ class ChatsPanelComponentTest {
     private var keeper = StateKeeperDispatcher()
     private var archivedOpened = 0
 
-    private fun panel(saved: SerializableContainer? = null, startChat: ChatId? = null, invited: Boolean = false): ChatsPanelComponent {
+    private fun panel(
+        saved: SerializableContainer? = null,
+        startChat: ChatId? = null,
+        invited: Boolean = false,
+    ): ChatsPanelComponent {
         keeper = StateKeeperDispatcher(saved)
         return DefaultChatsPanelComponentFactory(
             chats = { context, onOutput ->
@@ -87,12 +91,29 @@ class ChatsPanelComponentTest {
                 chatBack?.let(context.backHandler::register)
                 PreviewChatComponent()
             },
-            profile = { _, _, onOutput -> profileOutput = onOutput; PreviewProfileComponent() },
-            info = { _, _, onOutput -> infoOutput = onOutput; PreviewGroupInfoComponent().also { groupPages += it } },
-            leave = { _, group, onOutput -> asked += group; leaveOutput = onOutput; PreviewLeaveGroupComponent() },
-            invitation = { _, chat, onOutput -> invitationsMade += chat; invitationOutput = onOutput; PreviewInvitationComponent(onOutput = onOutput) },
+            profile = { _, _, onOutput ->
+                profileOutput = onOutput
+                PreviewProfileComponent()
+            },
+            info = { _, _, onOutput ->
+                infoOutput = onOutput
+                PreviewGroupInfoComponent().also { groupPages += it }
+            },
+            leave = { _, group, onOutput ->
+                asked += group
+                leaveOutput = onOutput
+                PreviewLeaveGroupComponent()
+            },
+            invitation = { _, chat, onOutput ->
+                invitationsMade += chat
+                invitationOutput = onOutput
+                PreviewInvitationComponent(onOutput = onOutput)
+            },
             search = searches,
-        )(DefaultComponentContext(lifecycle.apply { resume() }, keeper, backHandler = back), startChat?.let { TabComponent.StartChat(it, invited) })
+        )(
+            DefaultComponentContext(lifecycle.apply { resume() }, keeper, backHandler = back),
+            startChat?.let { TabComponent.StartChat(it, invited) },
+        )
     }
 
     private fun ChatsPanelComponent.chat() = panels.value.details?.instance?.id
@@ -237,7 +258,8 @@ class ChatsPanelComponentTest {
         assertNotNull(panel.panels.value.details?.instance?.component?.model?.value?.search)
     }
 
-    private fun ChatsPanelComponent.groupPage() = (panels.value.extra?.instance as? ChatsPanelComponent.Extra.Group)?.chat
+    private fun ChatsPanelComponent.groupPage() =
+        (panels.value.extra?.instance as? ChatsPanelComponent.Extra.Group)?.chat
 
     @Test
     fun aProfileOpenedFromTheGroupsPageLeadsBackToIt() {
@@ -380,7 +402,10 @@ class ChatsPanelComponentTest {
         assertNotNull(panel.invitation())
     }
 
-    /** A notification on a cold start; ended by the system, the app comes back with what was open, and closed it stays closed. */
+    /**
+     * A notification on a cold start; ended by the system, the app comes back with what was open, and closed it stays
+     * closed.
+     */
     @Test
     fun aStartInvitationIsOpenOverTheListAndIsRestored() {
         val panel = panel(startChat = ChatId(5), invited = true)
@@ -431,7 +456,10 @@ class ChatsPanelComponentTest {
         assertEquals(listOf(7L, 5, 5).map(::ChatId), asked)
     }
 
-    /** The chat's own component tells the repository that it was opened (ADR-055 §7.6), so none may be opened without one. */
+    /**
+     * The chat's own component tells the repository that it was opened (ADR-055 §7.6), so none may be opened without
+     * one.
+     */
     @Test
     fun everyWayIntoAChatMakesItsComponent() {
         val panel = panel(startChat = ChatId(1)) // a link or a notification that started the app
@@ -467,7 +495,10 @@ class ChatsPanelComponentTest {
         val panelsSerializer = Panels.serializer(Unit.serializer(), OldDetails.serializer(), ProfileMirror.serializer())
         val old = StateKeeperDispatcher()
         old.register("DefaultChildPanels", OldNavigation.serializer()) {
-            OldNavigation(navState = SerializableContainer(panels, panelsSerializer), childState = listOf(OldChild("list", null), OldChild("live", null), OldChild("profile", null)))
+            OldNavigation(
+                navState = SerializableContainer(panels, panelsSerializer),
+                childState = listOf(OldChild("list", null), OldChild("live", null), OldChild("profile", null)),
+            )
         }
         // Through its text, so it is read by the types of today.
         val text = Json.encodeToString(SerializableContainer.serializer(), old.save())
@@ -561,7 +592,9 @@ class ChatsPanelComponentTest {
         assertIs<ChatsComponent.WipeCountdown.Running>(list.wipeCountdown.value)
         stops("a sheet of the group's page") { groupPages.last().onAddClicked() }
         panel.openProfile(ChatId(5))
-        stops("the question of a profile") { (panel.panels.value.extra!!.instance as ChatsPanelComponent.Extra.Profile).component.onBlockClicked() }
+        stops("the question of a profile") {
+            (panel.panels.value.extra!!.instance as ChatsPanelComponent.Extra.Profile).component.onBlockClicked()
+        }
     }
 
     /** The saved form of that version: its serial names and fields, and Decompose's own wrapper. */
@@ -572,12 +605,9 @@ class ChatsPanelComponentTest {
         data object Live : OldDetails
     }
 
-    @Serializable
-    private data class ProfileMirror(val chatId: Long)
+    @Serializable private data class ProfileMirror(val chatId: Long)
 
-    @Serializable
-    private class OldNavigation(val navState: SerializableContainer, val childState: List<OldChild>)
+    @Serializable private class OldNavigation(val navState: SerializableContainer, val childState: List<OldChild>)
 
-    @Serializable
-    private class OldChild(val key: String, val savedState: SerializableContainer?)
+    @Serializable private class OldChild(val key: String, val savedState: SerializableContainer?)
 }

@@ -6,6 +6,11 @@ import co.touchlab.sqliter.sqlite3.SQLITE_OK
 import co.touchlab.sqliter.sqlite3.sqlite3_close_v2
 import co.touchlab.sqliter.sqlite3.sqlite3_exec
 import co.touchlab.sqliter.sqlite3.sqlite3_open
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlinx.cinterop.CPointerVar
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.alloc
@@ -22,15 +27,9 @@ import platform.Foundation.create
 import platform.Foundation.dataWithContentsOfFile
 import platform.Foundation.writeToFile
 import platform.posix.chmod
-import kotlin.test.AfterTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
 
 /** A database in the clear, as a build from before the encryption left it. */
-@OptIn(ExperimentalForeignApi::class)
-internal fun plaintext(path: String) = database(path, version = 20, key = null)
+@OptIn(ExperimentalForeignApi::class) internal fun plaintext(path: String) = database(path, version = 20, key = null)
 
 /** A real file with [version] in its header and one row, in WAL mode like the app's. */
 @OptIn(ExperimentalForeignApi::class)
@@ -38,7 +37,8 @@ private fun database(path: String, version: Long, key: DatabaseKey?) = memScoped
     val db = alloc<CPointerVar<sqlite3>>()
     check(sqlite3_open(path, db.ptr) == SQLITE_OK)
     key?.let { unlock(checkNotNull(db.value), it) }
-    val sql = "PRAGMA journal_mode = WAL; CREATE TABLE kept(value TEXT); INSERT INTO kept VALUES ('row'); PRAGMA user_version = $version;"
+    val sql =
+        "PRAGMA journal_mode = WAL; CREATE TABLE kept(value TEXT); INSERT INTO kept VALUES ('row'); PRAGMA user_version = $version;"
     check(sqlite3_exec(db.value, sql, null, null, null) == SQLITE_OK)
     sqlite3_close_v2(db.value)
 }

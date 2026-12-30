@@ -8,6 +8,7 @@ import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.vault.DatabaseKeyState
 import com.yet1other.bit.vault.DatabaseKeyStore
 import com.yet1other.bit.vault.ErasableSecretStore
+import kotlin.time.TimeSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.currentCoroutineContext
@@ -15,7 +16,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlin.time.TimeSource
 
 /**
  * What the emergency wipe erases in this app (architecture §6.6). The order is [WipeSteps]'s; every step can run again
@@ -49,13 +49,14 @@ internal class AppWipeSteps(
      * tell it from the copy of this wipe, which must stay when the wipe is done again. When it cannot be cleared, the
      * marker says so until one of the next steps could, in whatever process that is.
      */
-    override suspend fun begin(): Boolean = try {
-        clearCopy(FIRST_CLEAR_MILLIS)
-        false
-    } catch (_: Throwable) {
-        currentCoroutineContext().ensureActive()
-        true
-    }
+    override suspend fun begin(): Boolean =
+        try {
+            clearCopy(FIRST_CLEAR_MILLIS)
+            false
+        } catch (_: Throwable) {
+            currentCoroutineContext().ensureActive()
+            true
+        }
 
     /**
      * First the app is cut off: the radio, then the database, so the graph that is wiped can no longer start a
@@ -67,14 +68,15 @@ internal class AppWipeSteps(
      * user chose to keep them, from the database file itself: the same for a hold and for a resume at launch, which has
      * no graph. When nothing can be copied, the copy that this wipe made before is left as it is ([keyToCopy]).
      */
-    override suspend fun stopRuntime() = allOf(
-        { radio.fence() },
-        { database.seal() },
-        { mesh?.end() },
-        { audio.stop() },
-        { platform.stopService() },
-        { keepSaved(withContext(Dispatchers.IO) { keyToCopy() }) },
-    )
+    override suspend fun stopRuntime() =
+        allOf(
+            { radio.fence() },
+            { database.seal() },
+            { mesh?.end() },
+            { audio.stop() },
+            { platform.stopService() },
+            { keepSaved(withContext(Dispatchers.IO) { keyToCopy() }) },
+        )
 
     private suspend fun keepSaved(key: DatabaseKey?) {
         if (key == null) {
@@ -92,7 +94,8 @@ internal class AppWipeSteps(
     }
 
     /** Not known counts as true: a marker that was cut off is from before anything was erased. */
-    private val earlierLeft: Boolean get() = marker.earlierLeft() != false
+    private val earlierLeft: Boolean
+        get() = marker.earlierLeft() != false
 
     /** Before a new copy is made, which would go at the next try if the marker still said it is an old one. */
     private fun forgetEarlier() {
@@ -127,15 +130,16 @@ internal class AppWipeSteps(
     }
 
     /** Null when the store refuses, or does not answer, for all of [KEY_WAIT_MILLIS]. */
-    private suspend fun keyState(): DatabaseKeyState? = keyCalls.reading(KEY_WAIT_MILLIS) {
-        var state = databaseKeys.read()
-        val asked = TimeSource.Monotonic.markNow()
-        while (state == DatabaseKeyState.Unavailable && asked.elapsedNow().inWholeMilliseconds < KEY_WAIT_MILLIS) {
-            delay(KEY_POLL_MILLIS)
-            state = databaseKeys.read()
+    private suspend fun keyState(): DatabaseKeyState? =
+        keyCalls.reading(KEY_WAIT_MILLIS) {
+            var state = databaseKeys.read()
+            val asked = TimeSource.Monotonic.markNow()
+            while (state == DatabaseKeyState.Unavailable && asked.elapsedNow().inWholeMilliseconds < KEY_WAIT_MILLIS) {
+                delay(KEY_POLL_MILLIS)
+                state = databaseKeys.read()
+            }
+            state
         }
-        state
-    }
 
     /**
      * The key of the database first, whose loss already makes everything in it unreadable (ADR-006 §5). Then the
@@ -144,10 +148,11 @@ internal class AppWipeSteps(
      * the other nor the files. The store of [keep] stays: step 1 has cleared it, or filled it for a user who keeps
      * Saved messages (ADR-052).
      */
-    override suspend fun eraseKeys() = allOf(
-        { if (!keyCalls.erase(STORE_MILLIS) { databaseKeys.erase() }) notAnswered() },
-        { if (!secretCalls.erase(STORE_MILLIS) { secrets.erase() }) notAnswered() },
-    )
+    override suspend fun eraseKeys() =
+        allOf(
+            { if (!keyCalls.erase(STORE_MILLIS) { databaseKeys.erase() }) notAnswered() },
+            { if (!secretCalls.erase(STORE_MILLIS) { secrets.erase() }) notAnswered() },
+        )
 
     /**
      * The files of the chats before the database that knows them (ADR-049 §4). One that cannot be deleted fails the
@@ -155,22 +160,24 @@ internal class AppWipeSteps(
      * statement that had passed the gate before the seal finishes on the old files first; one that does not end fails
      * the step, but the files go under it.
      */
-    override suspend fun eraseDatabase() = allOf(
-        { files.wipe() },
-        {
-            withContext(Dispatchers.IO) {
-                val idle = withTimeoutOrNull(IDLE_MILLIS) { database.awaitIdle() }
-                platform.deleteDatabase()
-                check(idle != null) { "a statement still runs" }
-            }
-        },
-    )
+    override suspend fun eraseDatabase() =
+        allOf(
+            { files.wipe() },
+            {
+                withContext(Dispatchers.IO) {
+                    val idle = withTimeoutOrNull(IDLE_MILLIS) { database.awaitIdle() }
+                    platform.deleteDatabase()
+                    check(idle != null) { "a statement still runs" }
+                }
+            },
+        )
 
     /** An older copy that was not cleared because the disk is full may go now that the database is gone. */
-    override suspend fun eraseFiles() = allOf(
-        { withContext(Dispatchers.IO) { platform.deleteFiles() } },
-        { if (earlierLeft) clearEarlier(STORE_MILLIS) },
-    )
+    override suspend fun eraseFiles() =
+        allOf(
+            { withContext(Dispatchers.IO) { platform.deleteFiles() } },
+            { if (earlierLeft) clearEarlier(STORE_MILLIS) },
+        )
 
     override suspend fun clearSystemTraces() = platform.clearSystemTraces()
 
@@ -202,8 +209,8 @@ internal class AppWipeSteps(
         const val STORE_MILLIS = 5_000L
 
         /**
-         * The marker waits for this one, and nothing is lost when it is too short: step 1 erases once more. A hold comes
-         * long after the store was opened, so once is enough here.
+         * The marker waits for this one, and nothing is lost when it is too short: step 1 erases once more. A hold
+         * comes long after the store was opened, so once is enough here.
          */
         private const val FIRST_CLEAR_MILLIS = 1_500L
 

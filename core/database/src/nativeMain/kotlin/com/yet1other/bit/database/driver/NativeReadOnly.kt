@@ -33,12 +33,13 @@ internal class SqliteRefused(code: Int) : IllegalStateException("SQLite: ${nameO
     val code: String = nameOf(code)
 }
 
-private fun nameOf(code: Int): String = SqliteErrorType.entries.find { it.code == code and 0xFF }?.name ?: "SQLITE_$code"
+private fun nameOf(code: Int): String =
+    SqliteErrorType.entries.find { it.code == code and 0xFF }?.name ?: "SQLITE_$code"
 
 /**
- * The SQLite C API through sqliter's own bindings (Kotlin/Native ships none for iOS), not sqliter's connections: those always open read-write
- * with CREATE, set the journal mode and run the version check that throws on a newer file. This one is read-only, so it neither creates the
- * file nor checkpoints the WAL on close. Throws [SqliteRefused].
+ * The SQLite C API through sqliter's own bindings (Kotlin/Native ships none for iOS), not sqliter's connections: those
+ * always open read-write with CREATE, set the journal mode and run the version check that throws on a newer file. This
+ * one is read-only, so it neither creates the file nor checkpoints the WAL on close. Throws [SqliteRefused].
  */
 @OptIn(ExperimentalForeignApi::class)
 internal fun <T> readOnly(path: String, key: DatabaseKey, read: (CPointer<sqlite3>) -> T): T = memScoped {
@@ -56,9 +57,10 @@ internal fun <T> readOnly(path: String, key: DatabaseKey, read: (CPointer<sqlite
 }
 
 /**
- * Gives [db] its key, the first thing on every connection, through the C function and not as `PRAGMA key`: sqliter puts a statement that
- * failed into its error text. SQLCipher takes any key here; a wrong one shows at the first read. Plain SQLite has no such function, so an
- * app linked to it does not even link; that it answers with a version is checked all the same.
+ * Gives [db] its key, the first thing on every connection, through the C function and not as `PRAGMA key`: sqliter puts
+ * a statement that failed into its error text. SQLCipher takes any key here; a wrong one shows at the first read. Plain
+ * SQLite has no such function, so an app linked to it does not even link; that it answers with a version is checked all
+ * the same.
  */
 @OptIn(ExperimentalForeignApi::class)
 internal fun unlock(db: CPointer<sqlite3>, key: DatabaseKey) {

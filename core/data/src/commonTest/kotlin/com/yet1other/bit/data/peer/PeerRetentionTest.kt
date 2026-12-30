@@ -2,42 +2,48 @@ package com.yet1other.bit.data.peer
 
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.common.bytes.toBytes
+import com.yet1other.bit.data.live.NoMessaging
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.chat.ProvenPeer
 import com.yet1other.bit.database.di.DatabaseDaos
 import com.yet1other.bit.database.driver.DriverResult
-import com.yet1other.bit.data.live.NoMessaging
 import com.yet1other.bit.messaging.Messaging
 import com.yet1other.bit.testing.inMemoryDatabaseDriverFactory
 import com.yet1other.bit.transport.PeerId
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
 
 /** ADR-055 §7.6. What makes a chat touched is tested at the DAO. */
 class PeerRetentionTest {
     private val day = 24L * 60 * 60 * 1000
     private var connected = emptySet<PeerId>()
-    private val messaging = object : Messaging by NoMessaging() {
-        override val connected get() = this@PeerRetentionTest.connected
-    }
+    private val messaging =
+        object : Messaging by NoMessaging() {
+            override val connected
+                get() = this@PeerRetentionTest.connected
+        }
 
     private fun TestScope.daos(): DatabaseDaos {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val driver = (inMemoryDatabaseDriverFactory().create() as DriverResult.Ok).driver
-        return DatabaseDaos.create(AppDatabase(driver), AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher))
+        return DatabaseDaos.create(
+            AppDatabase(driver),
+            AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher),
+        )
     }
 
     private suspend fun DatabaseDaos.left() = peers.ids().first().map { PeerId.of(it).value }.sorted()
 
     @Test
     fun aVerifiedPeerAContactAndABlockedOneStayForGood() {
-        val stranger = peerOf(PeerId(1).toDomain(), "Alex", null, lastSeen = 0, known = false, blocked = false, verified = false)
+        val stranger =
+            peerOf(PeerId(1).toDomain(), "Alex", null, lastSeen = 0, known = false, blocked = false, verified = false)
         assertFalse(stranger.staysForGood())
         assertTrue(stranger.copy(verified = true).staysForGood())
         assertTrue(stranger.copy(favorite = true).staysForGood())
@@ -45,7 +51,8 @@ class PeerRetentionTest {
     }
 
     /** A sweep ran 6 h before [nowMs], so the one at [nowMs] may delete. */
-    private suspend fun DatabaseDaos.sweptBefore(nowMs: Long) = settings.put(PeerRetention.LAST_KEY, "${nowMs - day / 4}")
+    private suspend fun DatabaseDaos.sweptBefore(nowMs: Long) =
+        settings.put(PeerRetention.LAST_KEY, "${nowMs - day / 4}")
 
     @Test
     fun aRowGoesOnlyThroughTheRule() = runTest {
@@ -131,8 +138,8 @@ class PeerRetentionTest {
     }
 
     /**
-     * ADR-055 §7.6: a jump makes every last_seen from before it worthless, so the wait of the update starts again. Skipping one
-     * sweep only moved the deletion to the next one.
+     * ADR-055 §7.6: a jump makes every last_seen from before it worthless, so the wait of the update starts again.
+     * Skipping one sweep only moved the deletion to the next one.
      */
     @Test
     fun aClockSetAheadThatStaysThereDeletesNobodyForThirtyDays() = runTest {
@@ -143,7 +150,11 @@ class PeerRetentionTest {
         val ahead = 431 * day
 
         assertEquals(0, sweep.sweep(ahead))
-        assertEquals(0, PeerRetention(daos.peers, messaging, daos.settings).sweep(ahead + 60_000), "a restart a minute later")
+        assertEquals(
+            0,
+            PeerRetention(daos.peers, messaging, daos.settings).sweep(ahead + 60_000),
+            "a restart a minute later",
+        )
         sweep.every6h(ahead, days = 30)
         assertEquals(listOf(1L, 2L, 3L), daos.left(), "30 days later")
         sweep.every6h(ahead + 30 * day, days = 1)
@@ -185,7 +196,10 @@ class PeerRetentionTest {
         sweep.sweep(400 * day)
         daos.chats.ensurePrivateChat(1L.toBytes(), nowMs = 400 * day)
 
-        for (minutes in 0..3) assertEquals(0, PeerRetention(daos.peers, messaging, daos.settings).sweep(460 * day + minutes * 60_000))
+        for (minutes in 0..3) assertEquals(
+            0,
+            PeerRetention(daos.peers, messaging, daos.settings).sweep(460 * day + minutes * 60_000),
+        )
         assertEquals("31@460", daos.waitLeft())
         assertEquals(listOf(1L), daos.left())
     }

@@ -8,7 +8,6 @@ import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.data.peer.PeerRetention
 import com.yet1other.bit.data.storage.stored
 import com.yet1other.bit.data.text.DisplayText
-import com.yet1other.bit.domain.identity.Nickname
 import com.yet1other.bit.database.failure.UntilStored
 import com.yet1other.bit.database.failure.databaseCall
 import com.yet1other.bit.database.live.LiveDao
@@ -21,6 +20,7 @@ import com.yet1other.bit.domain.chat.ChatKind
 import com.yet1other.bit.domain.chat.MessageDetails
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.SendResult
+import com.yet1other.bit.domain.identity.Nickname
 import com.yet1other.bit.domain.live.LiveArea
 import com.yet1other.bit.domain.live.LiveAreaRepository
 import com.yet1other.bit.domain.live.LiveText
@@ -49,10 +49,10 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
- * The Live area (C5, ADR-011) over the `live_message` rows and a [LiveSource]. Once [start]ed (with the
- * mesh runtime) it records what the source receives, adds "You left the area" when the in-area count falls to 0,
- * and applies [LiveRetention]. It records from the source's one ordered event stream, one event at a time, so a clear on
- * entering an area never removes a message of the new area.
+ * The Live area (C5, ADR-011) over the `live_message` rows and a [LiveSource]. Once [start]ed (with the mesh runtime)
+ * it records what the source receives, adds "You left the area" when the in-area count falls to 0, and applies
+ * [LiveRetention]. It records from the source's one ordered event stream, one event at a time, so a clear on entering
+ * an area never removes a message of the new area.
  *
  * Read and written as a chat through [LiveChat] (ADR-044 §8).
  */
@@ -81,8 +81,9 @@ internal class DefaultLiveAreaRepository(
 
     override suspend fun isLive(chat: ChatId): Boolean = live.isLiveChat(chat.value)
 
-    override fun header(chat: ChatId): Flow<ChatHeader> =
-        inAreaNow.map { ChatHeader(chat, ChatKind.Live, nearby = it > 0, inArea = it) }
+    override fun header(chat: ChatId): Flow<ChatHeader> = inAreaNow.map {
+        ChatHeader(chat, ChatKind.Live, nearby = it > 0, inArea = it)
+    }
 
     /** Recording state, touched under [lock] by the event collector and the once-a-minute mark. */
     private val lock = Mutex()
@@ -92,23 +93,28 @@ internal class DefaultLiveAreaRepository(
     /** The entry into the area whose [LiveRetention.onAreaEntered] is not done; no mark is written before it is. */
     private var enteredAt: Long? = null
 
-    /** Who was in the area when this phone's own mesh stopped, and when that was. Under [lock]. In memory only: a new process shows them as joined. */
+    /**
+     * Who was in the area when this phone's own mesh stopped, and when that was. Under [lock]. In memory only: a new
+     * process shows them as joined.
+     */
     private val hereAtStop = HashMap<PeerId, Long>()
 
     /** One [sendAgain] at a time. */
     private val again = Mutex()
 
     /**
-     * Your texts of this run that go out now or went out: they never show as not sent, also while [marks] waits. Kept to the end
-     * of the process, a few bytes for each text you typed: the list may still show rows from before the mark was stored.
+     * Your texts of this run that go out now or went out: they never show as not sent, also while [marks] waits. Kept
+     * to the end of the process, a few bytes for each text you typed: the list may still show rows from before the mark
+     * was stored.
      */
     private val out = MutableStateFlow(emptySet<MessageKey>())
 
     /**
-     * Others have the text, so a refused write of that is no failure of the send. A process that ends first leaves it not sent
-     * here; Send again then takes the same id, and those who have it drop the copy.
+     * Others have the text, so a refused write of that is no failure of the send. A process that ends first leaves it
+     * not sent here; Send again then takes the same id, and those who have it drop the copy.
      */
-    private val marks = UntilStored<MessageKey, NewLiveEntry>(scope, "mark a Live message as sent") { _, sent -> live.markSent(sent) }
+    private val marks =
+        UntilStored<MessageKey, NewLiveEntry>(scope, "mark a Live message as sent") { _, sent -> live.markSent(sent) }
 
     override fun start() {
         if (!started.compareAndSet(expect = false, update = true)) return
@@ -134,22 +140,27 @@ internal class DefaultLiveAreaRepository(
     }
 
     /**
-     * The history without rows older than [LiveRetention.KEEP_MS]: the sweep deletes them only every few hours, so
-     * "1 day" is exact here. While collected, the list is emitted again when its oldest row reaches the limit.
+     * The history without rows older than [LiveRetention.KEEP_MS]: the sweep deletes them only every few hours, so "1
+     * day" is exact here. While collected, the list is emitted again when its oldest row reaches the limit.
      */
     @OptIn(ExperimentalCoroutinesApi::class)
-    override fun lines(): Flow<List<ChatEntry>> = combine(live.entries(), out, ::Pair).transformLatest { (rows, out) ->
-        while (true) {
-            val cut = wall.nowEpochMs() - LiveRetention.KEEP_MS
-            val kept = rows.filter { it.sort_key >= cut }
-            emit(kept.toChatEntries(out))
-            val oldest = kept.minOfOrNull { it.sort_key } ?: break
-            delay(oldest - cut + 1)
-        }
-        // The rows come again after every write to a peer or a chat, and a store collects on the main thread.
-    }.distinctUntilChanged().flowOn(dispatchers.default)
+    override fun lines(): Flow<List<ChatEntry>> =
+        combine(live.entries(), out, ::Pair)
+            .transformLatest { (rows, out) ->
+                while (true) {
+                    val cut = wall.nowEpochMs() - LiveRetention.KEEP_MS
+                    val kept = rows.filter { it.sort_key >= cut }
+                    emit(kept.toChatEntries(out))
+                    val oldest = kept.minOfOrNull { it.sort_key } ?: break
+                    delay(oldest - cut + 1)
+                }
+                // The rows come again after every write to a peer or a chat, and a store collects on the main thread.
+            }
+            .distinctUntilChanged()
+            .flowOn(dispatchers.default)
 
-    override suspend fun messageDetails(key: MessageKey): MessageDetails? = idOf(key.value)?.let { live.details(it) }?.toDomain()
+    override suspend fun messageDetails(key: MessageKey): MessageDetails? =
+        idOf(key.value)?.let { live.details(it) }?.toDomain()
 
     override suspend fun sendText(text: String, replyTo: MessageKey?): SendResult {
         val body = LiveText.normalize(text) ?: return SendResult.Invalid
@@ -157,7 +168,8 @@ internal class DefaultLiveAreaRepository(
         val reply = replyTo?.let { idOf(it.value) }?.takeIf { live.details(it) != null }
         val now = wall.nowEpochMs()
         val key = MessageKey(id.toHex())
-        // Stored first (ADR-009): what others may have is in the history. Not cancelled in between, the screen may close.
+        // Stored first (ADR-009): what others may have is in the history. Not cancelled in between, the screen may
+        // close.
         return withContext(NonCancellable) {
             var sent = false
             out.update { it + key } // before the row, so that it never flashes as not sent
@@ -173,7 +185,9 @@ internal class DefaultLiveAreaRepository(
         }
     }
 
-    /** Under [again] from the check to the write: a second tap finds the message sent, also one whose mark still waits. */
+    /**
+     * Under [again] from the check to the write: a second tap finds the message sent, also one whose mark still waits.
+     */
     override suspend fun sendAgain(key: MessageKey): SendResult = again.withLock {
         val id = idOf(key.value) ?: return SendResult.NotAllowed
         if (key in out.value) return SendResult.NotAllowed
@@ -212,10 +226,13 @@ internal class DefaultLiveAreaRepository(
                     stayInArea(now)
                 }
                 if (before > 0 && inArea == 0) {
-                    // Left before the entry was done: the marks still say when this phone was last out, for the next entry.
+                    // Left before the entry was done: the marks still say when this phone was last out, for the next
+                    // entry.
                     if (enteredAt == null) databaseCall("mark the Live area as left") { retention.markLeft(now) }
-                    // Our own stop is no leaving (ADR-054): it writes no line, but the time out of the area counts from here.
-                    if (event.stopped == null) databaseCall("store a Live line") { insertSystem(LiveKind.LEFT, sender = null) }
+                    // Our own stop is no leaving (ADR-054): it writes no line, but the time out of the area counts from
+                    // here.
+                    if (event.stopped == null)
+                        databaseCall("store a Live line") { insertSystem(LiveKind.LEFT, sender = null) }
                 }
             }
             // Nobody sends it again: one that is not stored is not shown.
@@ -224,8 +241,9 @@ internal class DefaultLiveAreaRepository(
     }
 
     /**
-     * In the area at [now]. The entry first: Clear on leave compares it with the marks, so one the database refused is done
-     * again before a new mark hides how long this phone was out (its clear then takes the lines of this minute along).
+     * In the area at [now]. The entry first: Clear on leave compares it with the marks, so one the database refused is
+     * done again before a new mark hides how long this phone was out (its clear then takes the lines of this minute
+     * along).
      */
     private suspend fun stayInArea(now: Long) {
         databaseCall("enter the Live area") {
@@ -294,7 +312,10 @@ internal class DefaultLiveAreaRepository(
         const val FINGERPRINT_SIZE = 16
 
         /** A [MessageKey] of a Live row back to its 16-byte id; null for anything else. */
-        fun idOf(key: String): ByteArray? =
-            runCatching { key.hexToBytes() }.getOrNull()?.takeIf { it.size == MESSAGE_ID_SIZE }
+        fun idOf(key: String): ByteArray? = runCatching {
+            key.hexToBytes()
+        }
+            .getOrNull()
+            ?.takeIf { it.size == MESSAGE_ID_SIZE }
     }
 }

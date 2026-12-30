@@ -1,7 +1,7 @@
 package com.yet1other.bit.ui.common
 
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
@@ -32,7 +32,9 @@ class DetailsTilesTest {
     fun noWordIsBroken() {
         for (texts in listOf(person, group)) for (scale in listOf(1f, 1.3f, 1.5f, 1.8f, 1.95f, 2f)) {
             val [tiles, words] = show(texts, scale)
-            tiles.forEachIndexed { i, tile -> assertTrue(tile.width - 16 >= words[i], "${texts[i]} at $scale: ${tile.width - 16} for ${words[i]}") }
+            tiles.forEachIndexed { i, tile ->
+                assertTrue(tile.width - 16 >= words[i], "${texts[i]} at $scale: ${tile.width - 16} for ${words[i]}")
+            }
         }
     }
 
@@ -54,7 +56,9 @@ class DetailsTilesTest {
                     AppTheme(darkTheme = false) {
                         val measurer = rememberTextMeasurer()
                         val style = MaterialTheme.typography.labelMedium
-                        words = texts.map { text -> text.split(' ').maxOf { measurer.measure(it, style, softWrap = false).size.width } }
+                        words = texts.map { text ->
+                            text.split(' ').maxOf { measurer.measure(it, style, softWrap = false).size.width }
+                        }
                         Box(Modifier.padding(horizontal = 16.dp)) {
                             DetailsTiles { texts.forEach { DetailsTile(Res.drawable.ic_search, it, it, {}) } }
                         }

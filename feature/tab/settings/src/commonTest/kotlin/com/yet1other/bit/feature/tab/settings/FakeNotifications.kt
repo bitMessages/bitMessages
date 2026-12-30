@@ -11,12 +11,14 @@ internal class FakeNotificationSettings : NotificationSettingsRepository {
     var full = false
 
     override val messages = MutableStateFlow(true)
+
     override suspend fun setMessages(on: Boolean) {
         if (full) throw NotStoredException(IllegalStateException())
         messages.value = on
     }
 
     override val textOnLockScreen = MutableStateFlow(false)
+
     override suspend fun setTextOnLockScreen(on: Boolean) {
         if (full) throw NotStoredException(IllegalStateException())
         textOnLockScreen.value = on
@@ -33,6 +35,7 @@ internal class FakeNotificationAccess(
 
     var requests = 0
         private set
+
     var settingsOpened = 0
         private set
 

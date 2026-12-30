@@ -18,15 +18,15 @@ import com.yet1other.bit.messaging.Messaging
 import com.yet1other.bit.messaging.runtime.DefaultMessaging
 
 /**
- * What the platform apps take from the graph. The `@DependencyGraph` itself lives in each platform
- * source set ([AndroidAppGraph], `NativeAppGraph` in nativeMain) so it can provide platform-only bindings.
+ * What the platform apps take from the graph. The `@DependencyGraph` itself lives in each platform source set
+ * ([AndroidAppGraph], `NativeAppGraph` in nativeMain) so it can provide platform-only bindings.
  */
 interface AppGraph {
     val rootComponentFactory: RootComponent.Factory
 
     /**
-     * Read at launch: it starts the mesh once an identity exists and Bluetooth is allowed (no app starts the
-     * runtime itself any more).
+     * Read at launch: it starts the mesh once an identity exists and Bluetooth is allowed (no app starts the runtime
+     * itself any more).
      */
     val identityRepository: IdentityRepository
 
@@ -42,7 +42,10 @@ interface AppGraph {
     /** The wipe stops a voice note that plays or records through it (ADR-052 amendment 1, rule 8). */
     val audioShutdown: AudioShutdown
 
-    /** The files of the chats: the wipe ends every use of them through it, and the launch tells it whether the app is in front (ADR-049 §4). */
+    /**
+     * The files of the chats: the wipe ends every use of them through it, and the launch tells it whether the app is in
+     * front (ADR-049 §4).
+     */
     val fileStore: FileStore
 
     /** The mode of the mesh: the Android foreground service follows it. */

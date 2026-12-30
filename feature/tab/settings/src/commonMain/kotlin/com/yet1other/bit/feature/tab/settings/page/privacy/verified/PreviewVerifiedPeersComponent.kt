@@ -18,21 +18,25 @@ import kotlinx.coroutines.flow.take
 import kotlinx.datetime.LocalDate
 
 /** For Compose previews and UI tests: [count] people, Sam and Mariam first; 0: "No verified peers yet." */
-class PreviewVerifiedPeersComponent(count: Int = 2, private val onOutput: (VerifiedPeersComponent.Output) -> Unit = {}) : VerifiedPeersComponent {
-    override val model: Value<VerifiedPeersComponent.Model> = MutableValue(
-        VerifiedPeersComponent.Model(
-            List(count) { index ->
-                val name = listOf("Sam K.", "Mariam", "Konstantin Alexandrovich", "Nino")[index % 4]
-                VerifiedPeersComponent.Item(
-                    peer = PeerId(index.toLong()),
-                    name = PeerName(name, (0x7C41 + index).toString(16).uppercase()),
-                    initial = name.take(1),
-                    avatar = Avatar.Shape(index = index % 8, color = index % 8),
-                    since = LocalDate(2026, 11, 12),
-                )
-            },
-        ),
-    )
+class PreviewVerifiedPeersComponent(
+    count: Int = 2,
+    private val onOutput: (VerifiedPeersComponent.Output) -> Unit = {},
+) : VerifiedPeersComponent {
+    override val model: Value<VerifiedPeersComponent.Model> =
+        MutableValue(
+            VerifiedPeersComponent.Model(
+                List(count) { index ->
+                    val name = listOf("Sam K.", "Mariam", "Konstantin Alexandrovich", "Nino")[index % 4]
+                    VerifiedPeersComponent.Item(
+                        peer = PeerId(index.toLong()),
+                        name = PeerName(name, (0x7C41 + index).toString(16).uppercase()),
+                        initial = name.take(1),
+                        avatar = Avatar.Shape(index = index % 8, color = index % 8),
+                        since = LocalDate(2026, 11, 12),
+                    )
+                },
+            ),
+        )
 
     override val notSaved: Flow<Unit> = emptyFlow()
 
@@ -41,7 +45,10 @@ class PreviewVerifiedPeersComponent(count: Int = 2, private val onOutput: (Verif
     override val backHandler: BackHandler = BackDispatcher()
 
     override fun onVerifySomebodyClicked() {
-        pages.value = ChildSlot(Child.Created(configuration = "scan", instance = PreviewQrCodeComponent { pages.value = ChildSlot() }))
+        pages.value =
+            ChildSlot(
+                Child.Created(configuration = "scan", instance = PreviewQrCodeComponent { pages.value = ChildSlot() }),
+            )
     }
 
     override fun closeQrCode() {

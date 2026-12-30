@@ -9,6 +9,7 @@ data class MessageId(val hi: Long, val lo: Long) {
 
     companion object {
         const val SIZE = 16
+
         fun of(bytes: ByteArray): MessageId {
             require(bytes.size == SIZE) { "message id is 16 bytes" }
             return MessageId(bytes.readLongAt(0), bytes.readLongAt(8))

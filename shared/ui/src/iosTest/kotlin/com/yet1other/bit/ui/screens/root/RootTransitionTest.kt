@@ -30,28 +30,31 @@ import kotlin.test.assertEquals
 class RootTransitionTest {
 
     @Test
-    fun aFinishedOnboardingSlidesToTheTabs() = runRoot(ONBOARDING) { root ->
-        root.show(TABS)
-        frames(5)
-        assertEquals(true to true, shown())
-        frames(60)
-        assertEquals(false to true, shown())
-    }
+    fun aFinishedOnboardingSlidesToTheTabs() =
+        runRoot(ONBOARDING) { root ->
+            root.show(TABS)
+            frames(5)
+            assertEquals(true to true, shown())
+            frames(60)
+            assertEquals(false to true, shown())
+        }
 
     @Test
-    fun aLaunchShowsTheTabsAtOnce() = runRoot(WAITING) { root ->
-        root.show(TABS)
-        frames(5)
-        assertEquals(false to true, shown())
-    }
+    fun aLaunchShowsTheTabsAtOnce() =
+        runRoot(WAITING) { root ->
+            root.show(TABS)
+            frames(5)
+            assertEquals(false to true, shown())
+        }
 
     @Test
-    fun aWipedIdentityLeavesTheTabsAtOnce() = runRoot(TABS) { root ->
-        assertEquals(false to true, shown())
-        root.show(ONBOARDING)
-        frames(5)
-        assertEquals(true to false, shown())
-    }
+    fun aWipedIdentityLeavesTheTabsAtOnce() =
+        runRoot(TABS) { root ->
+            assertEquals(false to true, shown())
+            root.show(ONBOARDING)
+            frames(5)
+            assertEquals(true to false, shown())
+        }
 
     /** Onboarding on screen, tabs on screen. */
     private fun ComposeUiTest.shown(): Pair<Boolean, Boolean> =
@@ -81,7 +84,9 @@ class RootTransitionTest {
         }
 
         override fun onBackClicked() = Unit
+
         override fun openWipe() = Unit
+
         override fun openLink(link: AppLink) = Unit
 
         private fun stackOf(child: RootComponent.Child) =
@@ -89,19 +94,25 @@ class RootTransitionTest {
     }
 
     private class FakeTabs : TabComponent {
-        override val childStack = MutableValue(
-            ChildStack<Any, TabComponent.MainChild>(
-                Child.Created("outbox", TabComponent.MainChild.OutboxChild(PreviewOutboxComponent())),
-            ),
-        )
+        override val childStack =
+            MutableValue(
+                ChildStack<Any, TabComponent.MainChild>(
+                    Child.Created("outbox", TabComponent.MainChild.OutboxChild(PreviewOutboxComponent())),
+                ),
+            )
         override val barSearch = MutableValue(TabComponent.BarSearch(search = null))
         override val model = MutableValue(TabComponent.Model(outboxFailed = 0))
 
         override fun openChats() = Unit
+
         override fun openPeople() = Unit
+
         override fun openOutbox() = Unit
+
         override fun openSettings() = Unit
+
         override fun openChat(id: ChatId, invited: Boolean) = Unit
+
         override fun setPanelsMode(mode: ChildPanelsMode) = Unit
     }
 

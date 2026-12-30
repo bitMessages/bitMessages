@@ -3,7 +3,8 @@ package com.yet1other.bit.ui.common
 import android.view.MotionEvent
 import androidx.compose.ui.input.pointer.PointerEvent
 
-internal actual val PointerEvent.isThroughAnotherWindow: Boolean get() = motionEvent?.let { isObscured(it.flags) } == true
+internal actual val PointerEvent.isThroughAnotherWindow: Boolean
+    get() = motionEvent?.let { isObscured(it.flags) } == true
 
 /**
  * As `View.filterTouchesWhenObscured`: only a window at the finger counts. FLAG_WINDOW_IS_PARTIALLY_OBSCURED, a window

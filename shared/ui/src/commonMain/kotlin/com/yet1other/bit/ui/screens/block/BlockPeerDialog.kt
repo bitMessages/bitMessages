@@ -21,9 +21,8 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * "Block Sam?" (Profile.dc.html "block-confirm"): the block icon, what it does and what it does not (ADR-060),
- * Cancel and Block in the error colour. Cancel, the scrim and back call
- * [BlockPeerComponent.onCancelClicked].
+ * "Block Sam?" (Profile.dc.html "block-confirm"): the block icon, what it does and what it does not (ADR-060), Cancel
+ * and Block in the error colour. Cancel, the scrim and back call [BlockPeerComponent.onCancelClicked].
  */
 @Composable
 internal fun BlockPeerDialog(component: BlockPeerComponent) {
@@ -38,11 +37,17 @@ internal fun BlockPeerDialog(component: BlockPeerComponent) {
         onDismissRequest = component::onCancelClicked,
         destructive = true,
         confirmEnabled = model.canBlock,
-        extra = if (model.sharesGroup) {
-            { Text(stringResource(Res.string.groups_block_note), modifier = Modifier.padding(top = AppTokens.Spacing.space100)) }
-        } else {
-            null
-        },
+        extra =
+            if (model.sharesGroup) {
+                {
+                    Text(
+                        stringResource(Res.string.groups_block_note),
+                        modifier = Modifier.padding(top = AppTokens.Spacing.space100),
+                    )
+                }
+            } else {
+                null
+            },
     )
 }
 

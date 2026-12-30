@@ -84,6 +84,7 @@ import com.yet1other.bit.feature.chat.store.withoutPeer
 import com.yet1other.bit.feature.chat.viewer.PhotoViewerComponent
 import com.yet1other.bit.feature.chat.voice.VoiceRecorderComponent
 import dev.zacsweers.metro.Inject
+import kotlin.time.Instant
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -93,14 +94,12 @@ import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.Serializable
-import kotlin.time.Instant
 
 /**
  * The chat as M2 can do it: text, the composer, selection with Copy, Forward and Delete, search in the chat, and the
- * overlays that have a Default (the message menu, the chat menu, message info, the emoji picker, who reacted, the delete
- * and clear history dialogs, Forward), and voice messages where the chat takes them: the
- * recorder in [recorderSlot], sending and playing.
- * Intents for what the Model does not offer do nothing.
+ * overlays that have a Default (the message menu, the chat menu, message info, the emoji picker, who reacted, the
+ * delete and clear history dialogs, Forward), and voice messages where the chat takes them: the recorder in
+ * [recorderSlot], sending and playing. Intents for what the Model does not offer do nothing.
  */
 internal class DefaultChatComponent(
     componentContext: ComponentContext,
@@ -150,37 +149,41 @@ internal class DefaultChatComponent(
     }
 
     /** Created before the other slots: Back goes to the newest one first, and they all open over the section. */
-    override val panelSlot: Value<ChildSlot<*, Panel>> = childSlot(
-        source = panelNavigation,
-        serializer = PanelConfig.serializer(),
-        key = "PanelSlot",
-        handleBackButton = true,
-        childFactory = ::panel,
-    )
+    override val panelSlot: Value<ChildSlot<*, Panel>> =
+        childSlot(
+            source = panelNavigation,
+            serializer = PanelConfig.serializer(),
+            key = "PanelSlot",
+            handleBackButton = true,
+            childFactory = ::panel,
+        )
 
-    override val menuSlot: Value<ChildSlot<*, Menu>> = childSlot(
-        source = menuNavigation,
-        serializer = MenuConfig.serializer(),
-        key = "MenuSlot",
-        handleBackButton = true,
-        childFactory = ::menu,
-    )
+    override val menuSlot: Value<ChildSlot<*, Menu>> =
+        childSlot(
+            source = menuNavigation,
+            serializer = MenuConfig.serializer(),
+            key = "MenuSlot",
+            handleBackButton = true,
+            childFactory = ::menu,
+        )
 
-    override val sheetSlot: Value<ChildSlot<*, Sheet>> = childSlot(
-        source = sheetNavigation,
-        serializer = SheetConfig.serializer(),
-        key = "SheetSlot",
-        handleBackButton = true,
-        childFactory = ::sheet,
-    )
+    override val sheetSlot: Value<ChildSlot<*, Sheet>> =
+        childSlot(
+            source = sheetNavigation,
+            serializer = SheetConfig.serializer(),
+            key = "SheetSlot",
+            handleBackButton = true,
+            childFactory = ::sheet,
+        )
 
-    override val dialogSlot: Value<ChildSlot<*, Dialog>> = childSlot(
-        source = dialogNavigation,
-        serializer = DialogConfig.serializer(),
-        key = "DialogSlot",
-        handleBackButton = true,
-        childFactory = ::dialog,
-    )
+    override val dialogSlot: Value<ChildSlot<*, Dialog>> =
+        childSlot(
+            source = dialogNavigation,
+            serializer = DialogConfig.serializer(),
+            key = "DialogSlot",
+            handleBackButton = true,
+            childFactory = ::dialog,
+        )
 
     private val scope = coroutineScope()
 
@@ -188,30 +191,33 @@ internal class DefaultChatComponent(
     private val ownNotices = MutableSharedFlow<Notice>(extraBufferCapacity = 1)
 
     /** The store's refusals, Copy and Forward's result as they happen; nothing is kept for a later collector. */
-    override val notices: Flow<Notice> = merge(
-        store.labels.mapNotNull { label ->
-            when (label) {
-                ChatStore.Label.NotSaved -> Notice.NotSaved
-                ChatStore.Label.ReactionLimitReached -> Notice.ReactionLimit(store.state.can?.reactionsPerPerson ?: 0)
-                ChatStore.Label.ReactionRefused -> Notice.ReactionFailed
-                ChatStore.Label.DeleteRefused -> Notice.DeleteFailed
-                ChatStore.Label.SendRefused -> Notice.SendFailed
-                ChatStore.Label.GreetingRefused -> Notice.GreetingFailed
-                ChatStore.Label.StillNobodyNear -> Notice.StillNobodyNear
-                is ChatStore.Label.StillNotSent -> Notice.StillNotSent(label.why)
-                ChatStore.Label.NotQueuedAgain -> Notice.SendAgainFailed
-                ChatStore.Label.TooOldToSendAgain -> Notice.TooOldToSendAgain
-                ChatStore.Label.NoPrivateChat -> Notice.NoPrivateChat
-                ChatStore.Label.VoiceSendRefused -> Notice.VoiceSendFailed
-                ChatStore.Label.MessageGone -> Notice.MessageGone
-                ChatStore.Label.EditRefused -> Notice.TooOldToEdit
-                ChatStore.Label.VoiceNotHereYet -> Notice.VoiceNotHereYet
-                ChatStore.Label.VoiceNotPlayable -> Notice.VoiceNotPlayable
-                is ChatStore.Label.OpenChat, is ChatStore.Label.OpenProfile -> null
-            }
-        },
-        ownNotices,
-    )
+    override val notices: Flow<Notice> =
+        merge(
+            store.labels.mapNotNull { label ->
+                when (label) {
+                    ChatStore.Label.NotSaved -> Notice.NotSaved
+                    ChatStore.Label.ReactionLimitReached ->
+                        Notice.ReactionLimit(store.state.can?.reactionsPerPerson ?: 0)
+                    ChatStore.Label.ReactionRefused -> Notice.ReactionFailed
+                    ChatStore.Label.DeleteRefused -> Notice.DeleteFailed
+                    ChatStore.Label.SendRefused -> Notice.SendFailed
+                    ChatStore.Label.GreetingRefused -> Notice.GreetingFailed
+                    ChatStore.Label.StillNobodyNear -> Notice.StillNobodyNear
+                    is ChatStore.Label.StillNotSent -> Notice.StillNotSent(label.why)
+                    ChatStore.Label.NotQueuedAgain -> Notice.SendAgainFailed
+                    ChatStore.Label.TooOldToSendAgain -> Notice.TooOldToSendAgain
+                    ChatStore.Label.NoPrivateChat -> Notice.NoPrivateChat
+                    ChatStore.Label.VoiceSendRefused -> Notice.VoiceSendFailed
+                    ChatStore.Label.MessageGone -> Notice.MessageGone
+                    ChatStore.Label.EditRefused -> Notice.TooOldToEdit
+                    ChatStore.Label.VoiceNotHereYet -> Notice.VoiceNotHereYet
+                    ChatStore.Label.VoiceNotPlayable -> Notice.VoiceNotPlayable
+                    is ChatStore.Label.OpenChat,
+                    is ChatStore.Label.OpenProfile -> null
+                }
+            },
+            ownNotices,
+        )
 
     private val _fileRequests = MutableSharedFlow<FileRequest>(extraBufferCapacity = 1)
     override val fileRequests: Flow<FileRequest> = _fileRequests
@@ -224,13 +230,14 @@ internal class DefaultChatComponent(
      * again would start recording by itself, so after a restore the composer comes back and the draft goes with the
      * drafts cleaned at the next start.
      */
-    override val recorderSlot: Value<ChildSlot<*, VoiceRecorderComponent>> = childSlot(
-        source = recorderNavigation,
-        serializer = null,
-        key = "RecorderSlot",
-        handleBackButton = true,
-        childFactory = { config, context -> recorder(context, chat, config.handsFree, ::onRecorderOutput) },
-    )
+    override val recorderSlot: Value<ChildSlot<*, VoiceRecorderComponent>> =
+        childSlot(
+            source = recorderNavigation,
+            serializer = null,
+            key = "RecorderSlot",
+            handleBackButton = true,
+            childFactory = { config, context -> recorder(context, chat, config.handsFree, ::onRecorderOutput) },
+        )
 
     /** The field's cursor or selection, as the UI last told it; null is the end of the text (a restored draft). */
     private var cursor: IntRange? = null
@@ -251,22 +258,24 @@ internal class DefaultChatComponent(
         // Registered after searchBack, so selection mode takes back first.
         backHandler.register(searchBack)
         backHandler.register(selectionBack)
-        val watch = store.asValue().subscribe {
-            editBack.isEnabled = it.editing != null
-            searchBack.isEnabled = it.search != null
-            selectionBack.isEnabled = it.selection.isNotEmpty()
-            closeWithoutMessage(it)
-            // The header of a restored chat comes later.
-            if (it.header != null && !it.attaches() && panelSlot.value.child?.instance is Panel.Attach) panelNavigation.dismiss()
-            if (it.editing?.key != edited) {
-                // Another text is in the field now, and the cursor was in the one before.
-                val ended = it.editing == null
-                edited = it.editing?.key
-                cursor = null
-                sendPause?.cancel()
-                sendPause = if (ended) scope.launch { delay(SEND_PAUSE_MS) } else null
+        val watch =
+            store.asValue().subscribe {
+                editBack.isEnabled = it.editing != null
+                searchBack.isEnabled = it.search != null
+                selectionBack.isEnabled = it.selection.isNotEmpty()
+                closeWithoutMessage(it)
+                // The header of a restored chat comes later.
+                if (it.header != null && !it.attaches() && panelSlot.value.child?.instance is Panel.Attach)
+                    panelNavigation.dismiss()
+                if (it.editing?.key != edited) {
+                    // Another text is in the field now, and the cursor was in the one before.
+                    val ended = it.editing == null
+                    edited = it.editing?.key
+                    cursor = null
+                    sendPause?.cancel()
+                    sendPause = if (ended) scope.launch { delay(SEND_PAUSE_MS) } else null
+                }
             }
-        }
         lifecycle.doOnDestroy(watch::cancel)
         scope.launch {
             store.labels.collect {
@@ -282,18 +291,22 @@ internal class DefaultChatComponent(
     }
 
     /**
-     * Created last: Back goes to the newest one first, and a page covers everything. Never saved: the system gives what was picked
-     * for this run of the app only, and no picture goes to saved state.
+     * Created last: Back goes to the newest one first, and a page covers everything. Never saved: the system gives what
+     * was picked for this run of the app only, and no picture goes to saved state.
      */
-    override val pageSlot: Value<ChildSlot<*, Page>> = childSlot(
-        source = pageNavigation,
-        serializer = null,
-        key = "PageSlot",
-        handleBackButton = true,
-        childFactory = ::page,
-    )
+    override val pageSlot: Value<ChildSlot<*, Page>> =
+        childSlot(
+            source = pageNavigation,
+            serializer = null,
+            key = "PageSlot",
+            handleBackButton = true,
+            childFactory = ::page,
+        )
 
-    /** Came before the header, so before it is known what this chat takes: the app may have been ended while the camera was open. */
+    /**
+     * Came before the header, so before it is known what this chat takes: the app may have been ended while the camera
+     * was open.
+     */
     private var early = emptyList<PickedPhoto>()
     private var earlyFile: PickedFile? = null
     private var earlySearch = false
@@ -306,43 +319,49 @@ internal class DefaultChatComponent(
 
     init {
         // After the page's slot, which it opens.
-        val watch = store.asValue().subscribe { state ->
-            if (state.header == null) return@subscribe
-            if (state.membership == GroupMembership.Invited && !invited) {
-                invited = true
-                onOutput(Output.OpenInvitation(chat))
+        val watch =
+            store.asValue().subscribe { state ->
+                if (state.header == null) return@subscribe
+                if (state.membership == GroupMembership.Invited && !invited) {
+                    invited = true
+                    onOutput(Output.OpenInvitation(chat))
+                }
+                if (state.silent != silent) {
+                    silent = state.silent
+                    onSilentChanged()
+                }
+                val photos = early
+                early = emptyList()
+                onPhotosPicked(photos)
+                val file = earlyFile
+                earlyFile = null
+                file?.let(::onFilePicked)
+                if (earlySearch) {
+                    earlySearch = false
+                    onSearchClicked()
+                }
             }
-            if (state.silent != silent) {
-                silent = state.silent
-                onSilentChanged()
-            }
-            val photos = early
-            early = emptyList()
-            onPhotosPicked(photos)
-            val file = earlyFile
-            earlyFile = null
-            file?.let(::onFilePicked)
-            if (earlySearch) {
-                earlySearch = false
-                onSearchClicked()
-            }
-        }
         lifecycle.doOnDestroy {
             watch.cancel()
             early.forEach(PickedPhoto::discard)
         }
     }
 
-    /** What is open and goes to the peer or the group closes with a block or the end of the group, and nothing of it is sent. What stays on this phone stays open. */
+    /**
+     * What is open and goes to the peer or the group closes with a block or the end of the group, and nothing of it is
+     * sent. What stays on this phone stays open.
+     */
     private fun onSilentChanged() {
         // They offer what the chat allowed before.
         when (menuSlot.value.child?.configuration) {
-            is MenuConfig.Message, is MenuConfig.Chat -> menuNavigation.dismiss()
+            is MenuConfig.Message,
+            is MenuConfig.Chat -> menuNavigation.dismiss()
             else -> Unit
         }
         if (!silent) return
         when (sheetSlot.value.child?.instance) {
-            is Sheet.EmojiPicker, is Sheet.Reactions -> sheetNavigation.dismiss()
+            is Sheet.EmojiPicker,
+            is Sheet.Reactions -> sheetNavigation.dismiss()
             else -> Unit
         }
         when (val open = dialogSlot.value.child?.configuration) {
@@ -353,20 +372,32 @@ internal class DefaultChatComponent(
         panelNavigation.dismiss()
         recorderNavigation.dismiss()
         when (pageSlot.value.child?.instance) {
-            is Page.Photos, is Page.File -> pageNavigation.dismiss()
+            is Page.Photos,
+            is Page.File -> pageNavigation.dismiss()
             else -> Unit
         }
     }
 
     private fun page(config: PageConfig, context: ComponentContext): Page =
         when (config) {
-            is PageConfig.Photos -> Page.Photos(photos(context, chat, config.picked, config.replyTo) { onPhotosOutput(config, it) })
-            is PageConfig.File -> Page.File(sendFile(context, chat, config.picked, config.replyTo) { onSendFileOutput(config, it) })
+            is PageConfig.Photos ->
+                Page.Photos(photos(context, chat, config.picked, config.replyTo) { onPhotosOutput(config, it) })
+            is PageConfig.File ->
+                Page.File(sendFile(context, chat, config.picked, config.replyTo) { onSendFileOutput(config, it) })
             is PageConfig.Viewer -> {
                 val state = store.state
                 val peer = model.value.peer.name
                 Page.Viewer(
-                    viewer(context, chat, config.first, state.messages, state.uncovered, peer, can { it.canForward }, pageNavigation::dismiss),
+                    viewer(
+                        context,
+                        chat,
+                        config.first,
+                        state.messages,
+                        state.uncovered,
+                        peer,
+                        can { it.canForward },
+                        pageNavigation::dismiss,
+                    ),
                 )
             }
         }
@@ -388,18 +419,19 @@ internal class DefaultChatComponent(
     }
 
     /**
-     * The author and link menus are drawn at their message: without it nothing is on screen, and Back would close nothing
-     * visible. A message out of the window has no row either. The menu of somebody else's message in the Live area goes with it: they were
-     * blocked.
+     * The author and link menus are drawn at their message: without it nothing is on screen, and Back would close
+     * nothing visible. A message out of the window has no row either. The menu of somebody else's message in the Live
+     * area goes with it: they were blocked.
      */
     private fun closeWithoutMessage(state: ChatStore.State) {
         if (!state.loaded) return
-        val at = when (val open = menuSlot.value.child?.configuration) {
-            is MenuConfig.Author -> open.key
-            is MenuConfig.Link -> open.key
-            is MenuConfig.Message -> if (open.author != null) open.key else return
-            else -> return
-        }
+        val at =
+            when (val open = menuSlot.value.child?.configuration) {
+                is MenuConfig.Author -> open.key
+                is MenuConfig.Link -> open.key
+                is MenuConfig.Message -> if (open.author != null) open.key else return
+                else -> return
+            }
         if (state.messages.none { it.key.value == at }) menuNavigation.dismiss()
     }
 
@@ -410,63 +442,105 @@ internal class DefaultChatComponent(
 
     private fun selecting(): Boolean = store.state.selection.isNotEmpty()
 
-    /** Null until the header is loaded: what depends on the kind waits for it, so Saved never acts as a private chat. */
+    /**
+     * Null until the header is loaded: what depends on the kind waits for it, so Saved never acts as a private chat.
+     */
     private fun kind(): ChatKind? = store.state.header?.kind
 
     /** What the chat's kind does not allow does nothing here either, whatever the screen offers (ADR-044 §12). */
     private fun can(what: (ChatCapabilities) -> Boolean): Boolean = store.state.can?.let(what) == true
 
     /**
-     * For a restored menu: the header is not loaded yet then, so the menu names its kind. What it offers is asked of the header again when
-     * it is tapped ([can]), and a header that says something else about [membership] closes it.
+     * For a restored menu: the header is not loaded yet then, so the menu names its kind. What it offers is asked of
+     * the header again when it is tapped ([can]), and a header that says something else about [membership] closes it.
      */
-    private fun capabilities(saved: Boolean, live: Boolean, blocked: Boolean, membership: GroupMembership?): ChatCapabilities = when {
-        saved -> ChatKind.Saved
-        live -> ChatKind.Live
-        membership != null -> ChatKind.Group
-        else -> ChatKind.Private("")
-    }.capabilities.let { if (blocked || isOutside(membership)) it.withoutPeer() else it }
+    private fun capabilities(
+        saved: Boolean,
+        live: Boolean,
+        blocked: Boolean,
+        membership: GroupMembership?,
+    ): ChatCapabilities =
+        when {
+                saved -> ChatKind.Saved
+                live -> ChatKind.Live
+                membership != null -> ChatKind.Group
+                else -> ChatKind.Private("")
+            }
+            .capabilities
+            .let { if (blocked || isOutside(membership)) it.withoutPeer() else it }
 
     private fun menu(config: MenuConfig, context: ComponentContext): Menu =
         when (config) {
             is MenuConfig.Message -> {
                 val key = MessageKey(config.key)
-                val body = if (config.needsUpdate) ChatComponent.Body.NeedsUpdate else config.voiceMs?.let { ms ->
-                    ChatComponent.Body.Voice(voiceClock(ms), config.voiceLevels, played = true, position = null, progress = null)
-                } ?: config.fileName?.let { fileBody(it, config.fileBytes, config.text) }
-                    ?: if (config.photo) ChatComponent.Body.Photos(emptyList(), config.text) else ChatComponent.Body.Text(config.text)
+                val body =
+                    if (config.needsUpdate) ChatComponent.Body.NeedsUpdate
+                    else
+                        config.voiceMs?.let { ms ->
+                            ChatComponent.Body.Voice(
+                                voiceClock(ms),
+                                config.voiceLevels,
+                                played = true,
+                                position = null,
+                                progress = null,
+                            )
+                        }
+                            ?: config.fileName?.let { fileBody(it, config.fileBytes, config.text) }
+                            ?: if (config.photo) ChatComponent.Body.Photos(emptyList(), config.text)
+                            else ChatComponent.Body.Text(config.text)
                 val bubble = MessageMenuComponent.Bubble(body, config.time, config.mine)
                 Menu.Message(
                     messageMenu(
-                        context, bubble, config.reactions.toSet(), capabilities(config.saved, config.live, config.blocked, config.membership).let { if (config.canForward) it else it.copy(canForward = false) }, config.notSent, config.canRetry, config.canEdit, config.fileHere,
+                        context,
+                        bubble,
+                        config.reactions.toSet(),
+                        capabilities(config.saved, config.live, config.blocked, config.membership).let {
+                            if (config.canForward) it else it.copy(canForward = false)
+                        },
+                        config.notSent,
+                        config.canRetry,
+                        config.canEdit,
+                        config.fileHere,
                         author = config.author?.let { PeerName(config.authorNickname, it.code) },
-                    ) { onMessageMenuOutput(key, it) },
+                    ) {
+                        onMessageMenuOutput(key, it)
+                    },
                 )
             }
-            is MenuConfig.Chat -> Menu.Chat(
-                chatMenu(
-                    context, capabilities(config.saved, config.live, config.blocked, config.membership), config.muted,
-                    config.peer?.let { ChatMenuComponent.Peer(PeerName(config.nickname, it.code), config.blocked) }, config.membership, ::onChatMenuOutput,
-                ),
-            )
-            is MenuConfig.Author -> Menu.Author(
-                MessageKey(config.key),
-                authorMenu(context, PeerName(config.nickname, config.peer.code)) { onAuthorMenuOutput(config, it) },
-            )
-            is MenuConfig.Link -> Menu.Link(
-                MessageKey(config.key),
-                linkMenu(context, LinkMenuComponent.Model(config.text, config.url)) { output ->
-                    menuNavigation.dismiss()
-                    if (output == LinkMenuComponent.Output.Copied) ownNotices.tryEmit(Notice.Copied)
-                },
-            )
+            is MenuConfig.Chat ->
+                Menu.Chat(
+                    chatMenu(
+                        context,
+                        capabilities(config.saved, config.live, config.blocked, config.membership),
+                        config.muted,
+                        config.peer?.let { ChatMenuComponent.Peer(PeerName(config.nickname, it.code), config.blocked) },
+                        config.membership,
+                        ::onChatMenuOutput,
+                    ),
+                )
+            is MenuConfig.Author ->
+                Menu.Author(
+                    MessageKey(config.key),
+                    authorMenu(context, PeerName(config.nickname, config.peer.code)) { onAuthorMenuOutput(config, it) },
+                )
+            is MenuConfig.Link ->
+                Menu.Link(
+                    MessageKey(config.key),
+                    linkMenu(context, LinkMenuComponent.Model(config.text, config.url)) { output ->
+                        menuNavigation.dismiss()
+                        if (output == LinkMenuComponent.Output.Copied) ownNotices.tryEmit(Notice.Copied)
+                    },
+                )
         }
 
     private fun sheet(config: SheetConfig, context: ComponentContext): Sheet =
         when (config) {
             is SheetConfig.Info ->
                 Sheet.Info(messageInfo(context, chat, MessageKey(config.key), onDismissed = sheetNavigation::dismiss))
-            is SheetConfig.SelectText -> Sheet.SelectText(selectText(context, chat, MessageKey(config.key), config.text, sheetNavigation::dismiss))
+            is SheetConfig.SelectText ->
+                Sheet.SelectText(
+                    selectText(context, chat, MessageKey(config.key), config.text, sheetNavigation::dismiss),
+                )
             is SheetConfig.EmojiPicker -> {
                 val key = MessageKey(config.key)
                 val mine = store.state.album(key).flatMapTo(HashSet()) { it.reactions.mine }
@@ -496,10 +570,12 @@ internal class DefaultChatComponent(
     }
 
     private fun ForwardResult.toNotice(): Notice =
-        if (asked > 0 && stored == asked) Notice.Forwarded(chats, toSavedOnly) else Notice.ForwardFailed(some = stored > 0, toSavedOnly)
+        if (asked > 0 && stored == asked) Notice.Forwarded(chats, toSavedOnly)
+        else Notice.ForwardFailed(some = stored > 0, toSavedOnly)
 
     /** In the chat's list order; a selected one can be out of the window. */
-    private fun messages(keys: Collection<MessageKey>): List<ChatMessage> = keys.mapNotNull(store.state::message).sortedBy { it.at }
+    private fun messages(keys: Collection<MessageKey>): List<ChatMessage> =
+        keys.mapNotNull(store.state::message).sortedBy { it.at }
 
     /** Texts and photos, in the chat's list order. */
     private fun openForward(keys: Collection<MessageKey>) {
@@ -532,10 +608,11 @@ internal class DefaultChatComponent(
     private fun onEmojiPanelOutput(output: EmojiPanelComponent.Output) {
         val editing = store.state.editing
         val before = EmojiText.Edit(editing?.text ?: store.state.text, cursor)
-        val after = when (output) {
-            is EmojiPanelComponent.Output.Picked -> before.insert(output.emoji)
-            EmojiPanelComponent.Output.Backspace -> before.deleteBackwards()
-        }
+        val after =
+            when (output) {
+                is EmojiPanelComponent.Output.Picked -> before.insert(output.emoji)
+                EmojiPanelComponent.Output.Backspace -> before.deleteBackwards()
+            }
         if (after.text != before.text) store.accept(ChatStore.Intent.ChangeText(after.text, editing?.key))
         cursor = after.cursor
     }
@@ -545,7 +622,13 @@ internal class DefaultChatComponent(
             is DialogConfig.Delete -> {
                 val keys = config.keys.map(::MessageKey)
                 Dialog.DeleteMessages(
-                    deleteMessages(context, keys.size, config.peer?.name(), config.inGroup, forEveryoneOffered = config.allMine) { output ->
+                    deleteMessages(
+                        context,
+                        keys.size,
+                        config.peer?.name(),
+                        config.inGroup,
+                        forEveryoneOffered = config.allMine,
+                    ) { output ->
                         dialogNavigation.dismiss()
                         if (output is DeleteMessagesComponent.Output.Deleted) {
                             store.accept(ChatStore.Intent.Delete(keys, output.forEveryone))
@@ -553,24 +636,29 @@ internal class DefaultChatComponent(
                     },
                 )
             }
-            is DialogConfig.ClearHistory -> Dialog.ClearHistory(
-                clearHistory(context, config.peer?.name() ?: model.value.peer.name) { output ->
-                    dialogNavigation.dismiss()
-                    if (output == ClearHistoryComponent.Output.Cleared) store.accept(ChatStore.Intent.ClearHistory)
-                },
-            )
-            is DialogConfig.Block -> Dialog.Block(
-                blockPeer(context, config.peer, config.nickname) { output ->
-                    dialogNavigation.dismiss()
-                    when (output) {
-                        BlockPeerComponent.Output.Blocked -> if (config.peer != store.state.header?.peer?.id) {
-                            ownNotices.tryEmit(Notice.Blocked(config.peer, PeerName(config.nickname, config.peer.code)))
+            is DialogConfig.ClearHistory ->
+                Dialog.ClearHistory(
+                    clearHistory(context, config.peer?.name() ?: model.value.peer.name) { output ->
+                        dialogNavigation.dismiss()
+                        if (output == ClearHistoryComponent.Output.Cleared) store.accept(ChatStore.Intent.ClearHistory)
+                    },
+                )
+            is DialogConfig.Block ->
+                Dialog.Block(
+                    blockPeer(context, config.peer, config.nickname) { output ->
+                        dialogNavigation.dismiss()
+                        when (output) {
+                            BlockPeerComponent.Output.Blocked ->
+                                if (config.peer != store.state.header?.peer?.id) {
+                                    ownNotices.tryEmit(
+                                        Notice.Blocked(config.peer, PeerName(config.nickname, config.peer.code)),
+                                    )
+                                }
+                            BlockPeerComponent.Output.NotSaved -> ownNotices.tryEmit(Notice.NotSaved)
+                            BlockPeerComponent.Output.Cancelled -> Unit
                         }
-                        BlockPeerComponent.Output.NotSaved -> ownNotices.tryEmit(Notice.NotSaved)
-                        BlockPeerComponent.Output.Cancelled -> Unit
-                    }
-                },
-            )
+                    },
+                )
         }
 
     /** Delete for everyone is offered only when every message is yours (and still here). */
@@ -579,7 +667,14 @@ internal class DefaultChatComponent(
         val messages = messages(keys)
         if (messages.isEmpty()) return
         val forEveryone = can { it.canDeleteForEveryone } && messages.all { it.mine }
-        dialogNavigation.activate(DialogConfig.Delete(messages.map { it.key.value }, forEveryone, peerOfQuestion(), inGroup = store.state.header?.group != null))
+        dialogNavigation.activate(
+            DialogConfig.Delete(
+                messages.map { it.key.value },
+                forEveryone,
+                peerOfQuestion(),
+                inGroup = store.state.header?.group != null,
+            ),
+        )
     }
 
     /** Null in Saved messages and groups, which have no code: the messages are not with one person. */
@@ -600,21 +695,25 @@ internal class DefaultChatComponent(
         when (output.action) {
             MessageMenuComponent.MessageAction.Info ->
                 // Of an album, the photo whose status the bubble shows.
-                if (can { it.hasDeliveryInfo }) sheetNavigation.activate(SheetConfig.Info((store.state.album(key).leastFar()?.key ?: key).value))
-            MessageMenuComponent.MessageAction.SelectText -> store.state.album(key).captioned()?.let {
-                sheetNavigation.activate(SheetConfig.SelectText(it.key.value, it.text))
-            }
+                if (can { it.hasDeliveryInfo })
+                    sheetNavigation.activate(SheetConfig.Info((store.state.album(key).leastFar()?.key ?: key).value))
+            MessageMenuComponent.MessageAction.SelectText ->
+                store.state.album(key).captioned()?.let {
+                    sheetNavigation.activate(SheetConfig.SelectText(it.key.value, it.text))
+                }
             MessageMenuComponent.MessageAction.Select -> onMessageLongPressed(key)
             MessageMenuComponent.MessageAction.Reply -> onMessageSwiped(key)
             MessageMenuComponent.MessageAction.SendAgain -> onSendAgainClicked(key)
             MessageMenuComponent.MessageAction.Delete -> openDelete(store.state.albumKeys(key))
             MessageMenuComponent.MessageAction.Forward -> openForward(store.state.albumKeys(key))
             MessageMenuComponent.MessageAction.Share -> onFileShareClicked(key)
-            MessageMenuComponent.MessageAction.Save -> store.state.message(key)?.file?.let { file ->
-                request(key) { FileRequest.Save(key, it, file.name) }
-            }
+            MessageMenuComponent.MessageAction.Save ->
+                store.state.message(key)?.file?.let { file ->
+                    request(key) { FileRequest.Save(key, it, file.name) }
+                }
             MessageMenuComponent.MessageAction.Edit -> edit(setOf(key))
-            MessageMenuComponent.MessageAction.Block -> store.state.message(key)?.author?.let { openBlock(it.id, it.nickname) }
+            MessageMenuComponent.MessageAction.Block ->
+                store.state.message(key)?.author?.let { openBlock(it.id, it.nickname) }
             // Copy: the UI has put the text on the clipboard.
             MessageMenuComponent.MessageAction.Copy -> ownNotices.tryEmit(Notice.Copied)
         }
@@ -627,20 +726,23 @@ internal class DefaultChatComponent(
         val kind = kind() ?: return
         if (!can { it.canEdit }) return
         val message = store.state.editable(keys) ?: return
-        if (message.canBeEdited(kind, now())) store.accept(ChatStore.Intent.StartEdit(message.key)) else ownNotices.tryEmit(Notice.TooOldToEdit)
+        if (message.canBeEdited(kind, now())) store.accept(ChatStore.Intent.StartEdit(message.key))
+        else ownNotices.tryEmit(Notice.TooOldToEdit)
     }
 
     private fun onAuthorMenuOutput(author: MenuConfig.Author, output: AuthorMenuComponent.Output) {
         menuNavigation.dismiss()
         when (output) {
-            AuthorMenuComponent.Output.ViewProfile -> store.accept(ChatStore.Intent.MessagePrivately(author.peer, profile = true))
+            AuthorMenuComponent.Output.ViewProfile ->
+                store.accept(ChatStore.Intent.MessagePrivately(author.peer, profile = true))
             AuthorMenuComponent.Output.MessagePrivately -> store.accept(ChatStore.Intent.MessagePrivately(author.peer))
             AuthorMenuComponent.Output.Block -> openBlock(author.peer, author.nickname)
             AuthorMenuComponent.Output.Dismissed -> Unit
         }
     }
 
-    private fun openBlock(peer: PeerId, nickname: String?) = dialogNavigation.activate(DialogConfig.Block(peer, nickname))
+    private fun openBlock(peer: PeerId, nickname: String?) =
+        dialogNavigation.activate(DialogConfig.Block(peer, nickname))
 
     private fun onChatMenuOutput(output: ChatMenuComponent.Output) {
         menuNavigation.dismiss()
@@ -648,12 +750,14 @@ internal class DefaultChatComponent(
         when (output.item) {
             ChatMenuComponent.ChatMenuItem.ViewProfile -> onOutput(Output.OpenProfile(chat))
             ChatMenuComponent.ChatMenuItem.GroupInfo -> onTitleClicked()
-            ChatMenuComponent.ChatMenuItem.LeaveGroup, ChatMenuComponent.ChatMenuItem.DeleteChat -> onOutput(Output.LeaveGroup(chat))
+            ChatMenuComponent.ChatMenuItem.LeaveGroup,
+            ChatMenuComponent.ChatMenuItem.DeleteChat -> onOutput(Output.LeaveGroup(chat))
             ChatMenuComponent.ChatMenuItem.Search -> onSearchClicked()
             ChatMenuComponent.ChatMenuItem.Mute -> store.accept(ChatStore.Intent.SetMuted(on = true))
             ChatMenuComponent.ChatMenuItem.Unmute -> store.accept(ChatStore.Intent.SetMuted(on = false))
             ChatMenuComponent.ChatMenuItem.ClearHistory ->
-                if (can { it.canDelete && it.canDeleteMessages }) dialogNavigation.activate(DialogConfig.ClearHistory(peerOfQuestion()))
+                if (can { it.canDelete && it.canDeleteMessages })
+                    dialogNavigation.activate(DialogConfig.ClearHistory(peerOfQuestion()))
             ChatMenuComponent.ChatMenuItem.Block -> store.state.header?.peer?.let { openBlock(it.id, it.nickname) }
             ChatMenuComponent.ChatMenuItem.Unblock -> onUnblockClicked()
         }
@@ -683,8 +787,13 @@ internal class DefaultChatComponent(
         val peer = store.state.header?.peer
         menuNavigation.activate(
             MenuConfig.Chat(
-                saved = kind == ChatKind.Saved, live = kind == ChatKind.Live, muted = muted,
-                peer = peer?.id, nickname = peer?.nickname, blocked = store.state.blocked, membership = store.state.membership,
+                saved = kind == ChatKind.Saved,
+                live = kind == ChatKind.Live,
+                muted = muted,
+                peer = peer?.id,
+                nickname = peer?.nickname,
+                blocked = store.state.blocked,
+                membership = store.state.membership,
             ),
         )
     }
@@ -720,7 +829,10 @@ internal class DefaultChatComponent(
                 voiceMs = message.voice?.duration?.inWholeMilliseconds,
                 voiceLevels = message.voice?.waveform?.map { it / 255f }.orEmpty(),
                 needsUpdate = message.needsUpdate,
-                canEdit = !store.state.silent && recorderSlot.value.child == null && store.state.editable(setOf(key))?.canBeEdited(kind, now()) == true,
+                canEdit =
+                    !store.state.silent &&
+                        recorderSlot.value.child == null &&
+                        store.state.editable(setOf(key))?.canBeEdited(kind, now()) == true,
                 photo = message.photo != null,
                 fileName = message.file?.name,
                 fileBytes = message.file?.size,
@@ -754,10 +866,12 @@ internal class DefaultChatComponent(
     }
 
     /** The store checks that the chat has reactions, for every way in. */
-    override fun onReactionClicked(key: MessageKey, emoji: String) = store.accept(ChatStore.Intent.ToggleReaction(key, emoji))
+    override fun onReactionClicked(key: MessageKey, emoji: String) =
+        store.accept(ChatStore.Intent.ToggleReaction(key, emoji))
 
     override fun onMoreReactionsClicked(key: MessageKey) {
-        if (!selecting() && can { it.canReact }) sheetNavigation.activate(SheetConfig.Reactions((store.state.reacted(key)?.key ?: key).value))
+        if (!selecting() && can { it.canReact })
+            sheetNavigation.activate(SheetConfig.Reactions((store.state.reacted(key)?.key ?: key).value))
     }
 
     override fun onSendAgainClicked(key: MessageKey) {
@@ -774,7 +888,8 @@ internal class DefaultChatComponent(
     }
 
     override fun onEmojiPanelClicked() {
-        if (panelSlot.value.child?.instance is Panel.Emoji) panelNavigation.dismiss() else if (!store.state.silent) panelNavigation.activate(PanelConfig.Emoji)
+        if (panelSlot.value.child?.instance is Panel.Emoji) panelNavigation.dismiss()
+        else if (!store.state.silent) panelNavigation.activate(PanelConfig.Emoji)
     }
 
     override fun onComposerFocused() = panelNavigation.dismiss()
@@ -835,7 +950,8 @@ internal class DefaultChatComponent(
 
     /** Only where the chat sends voice: a playing note stops, and the recorder takes the composer row. */
     private fun openRecorder(handsFree: Boolean) {
-        if (selecting() || store.state.editing != null || !can { it.sendsVoice } || recorderSlot.value.child != null) return
+        if (selecting() || store.state.editing != null || !can { it.sendsVoice } || recorderSlot.value.child != null)
+            return
         store.accept(ChatStore.Intent.StopVoice)
         panelNavigation.dismiss()
         recorderNavigation.activate(RecorderConfig(handsFree))
@@ -917,7 +1033,13 @@ internal class DefaultChatComponent(
 
     override suspend fun photo(key: MessageKey): ByteArray? {
         if (store.state.covered(store.state.album(key))) return null
-        storing(onNotStored = { return null }) { return chats.photoContent(chat, key) }
+        storing(
+            onNotStored = {
+                return null
+            },
+        ) {
+            return chats.photoContent(chat, key)
+        }
         return null
     }
 
@@ -954,7 +1076,8 @@ internal class DefaultChatComponent(
 
     /** Also right after the chat was made for it, from a profile in another tab. */
     override fun onSearchClicked() {
-        if (store.state.header == null) earlySearch = true else if (can { it.canSearch }) store.accept(ChatStore.Intent.OpenSearch)
+        if (store.state.header == null) earlySearch = true
+        else if (can { it.canSearch }) store.accept(ChatStore.Intent.OpenSearch)
     }
 
     override fun onSearchQueryChanged(query: String) = store.accept(ChatStore.Intent.ChangeQuery(query))
@@ -1012,7 +1135,10 @@ internal class DefaultChatComponent(
         ) : MenuConfig
 
         @Serializable
-        /** [muted] and [blocked]: as the chat was when the menu opened, so Unmute and Unblock show in place of Mute and Block. */
+        /**
+         * [muted] and [blocked]: as the chat was when the menu opened, so Unmute and Unblock show in place of Mute and
+         * Block.
+         */
         data class Chat(
             val saved: Boolean = false,
             val live: Boolean = false,
@@ -1026,12 +1152,10 @@ internal class DefaultChatComponent(
         ) : MenuConfig
 
         /** Who wrote the message [key], as named when the menu opened. */
-        @Serializable
-        data class Author(val key: String, val peer: PeerId, val nickname: String?) : MenuConfig
+        @Serializable data class Author(val key: String, val peer: PeerId, val nickname: String?) : MenuConfig
 
         /** A link in the message [key]. */
-        @Serializable
-        data class Link(val key: String, val text: String, val url: String) : MenuConfig
+        @Serializable data class Link(val key: String, val text: String, val url: String) : MenuConfig
     }
 
     private sealed interface PageConfig {
@@ -1046,11 +1170,9 @@ internal class DefaultChatComponent(
 
     @Serializable
     private sealed interface PanelConfig {
-        @Serializable
-        data object Emoji : PanelConfig
+        @Serializable data object Emoji : PanelConfig
 
-        @Serializable
-        data class Attach(val items: List<AttachPanelComponent.Item>) : PanelConfig
+        @Serializable data class Attach(val items: List<AttachPanelComponent.Item>) : PanelConfig
     }
 
     @Serializable
@@ -1062,33 +1184,31 @@ internal class DefaultChatComponent(
         }
 
         @Serializable
-        data class Delete(val keys: List<String>, val allMine: Boolean, val peer: Peer? = null, val inGroup: Boolean = false) : DialogConfig
+        data class Delete(
+            val keys: List<String>,
+            val allMine: Boolean,
+            val peer: Peer? = null,
+            val inGroup: Boolean = false,
+        ) : DialogConfig
 
-        @Serializable
-        data class ClearHistory(val peer: Peer? = null) : DialogConfig
+        @Serializable data class ClearHistory(val peer: Peer? = null) : DialogConfig
 
-        @Serializable
-        data class Block(val peer: PeerId, val nickname: String?) : DialogConfig
+        @Serializable data class Block(val peer: PeerId, val nickname: String?) : DialogConfig
     }
 
     @Serializable
     private sealed interface SheetConfig {
-        @Serializable
-        data class Info(val key: String) : SheetConfig
+        @Serializable data class Info(val key: String) : SheetConfig
 
         /** The [text] of the message [key]. */
-        @Serializable
-        data class SelectText(val key: String, val text: String) : SheetConfig
+        @Serializable data class SelectText(val key: String, val text: String) : SheetConfig
 
-        @Serializable
-        data class EmojiPicker(val key: String) : SheetConfig
+        @Serializable data class EmojiPicker(val key: String) : SheetConfig
 
-        @Serializable
-        data class Reactions(val key: String) : SheetConfig
+        @Serializable data class Reactions(val key: String) : SheetConfig
 
         /** The messages to forward, in list order. */
-        @Serializable
-        data class Forward(val keys: List<String>) : SheetConfig
+        @Serializable data class Forward(val keys: List<String>) : SheetConfig
     }
 }
 
@@ -1125,8 +1245,29 @@ internal class DefaultChatComponentFactory(
 ) : ChatComponent.Factory {
     override fun invoke(componentContext: ComponentContext, chat: ChatId, onOutput: (Output) -> Unit): ChatComponent =
         DefaultChatComponent(
-            componentContext, storeFactory, chats, wallClock, messageMenu, chatMenu, authorMenu, linkMenu, messageInfo, selectText, emojiPicker, emojiPanel, attachPanel, reactions,
-            deleteMessages, clearHistory, forward, recorder, photos, viewer, sendFile, files, blockPeer,
+            componentContext,
+            storeFactory,
+            chats,
+            wallClock,
+            messageMenu,
+            chatMenu,
+            authorMenu,
+            linkMenu,
+            messageInfo,
+            selectText,
+            emojiPicker,
+            emojiPanel,
+            attachPanel,
+            reactions,
+            deleteMessages,
+            clearHistory,
+            forward,
+            recorder,
+            photos,
+            viewer,
+            sendFile,
+            files,
+            blockPeer,
             chat,
             onOutput,
         )

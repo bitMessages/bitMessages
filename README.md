@@ -56,24 +56,39 @@ Real device benchmarking results are documented in [`docs/architecture/14-device
 ## 📂 Project Structure
 
 ```text
-bit/
+bitMessages/
 ├── app/
-│   ├── androidApp/       # Android Application entry, Activity, & Manifest
-│   └── iosApp/           # iOS SwiftUI host application
-├── composeApp/           # Shared Compose UI screens, components, and themes
+│   ├── androidApp/       # Android entry point
+│   └── iosApp/           # iOS entry point (SwiftUI shell, Xcode project)
+├── shared/
+│   ├── ui/               # Compose screens for both platforms
+│   └── logic/            # Dependency graph, launch and wipe of the app
+├── feature/              # One module per feature: components and stores, no UI
+│   ├── root/  onboarding/  avatar/  block/  groups/  verify/
+│   ├── chat/  profile/  wipe/  media/  pairing/
+│   └── tab/              # main/  chats/  people/  outbox/  settings/
 ├── core/
-│   ├── bluetooth/        # Blue Falcon BLE transport, scanning & advertising
-│   ├── crypto/           # Noise Protocol (XX pattern) E2EE engine
-│   ├── database/         # Local SQLDelight/Room persistence & outbox storage
-│   ├── model/            # Shared domain entities & UI state models
-│   └── protocol/         # Custom binary packet codec & TLV serialization
-├── feature/
-│   ├── chat/             # Direct messaging UI, voice notes, reactions & outbox
-│   ├── live/             # Live Area broadcast channel UI
-│   └── settings/         # App settings & emergency wipe flow
-├── docs/                 # Architecture documentation, ADRs, & benchmarks
-└── fastlane/             # Store metadata & automated screenshot pipelines
+│   ├── common/           # Dispatchers, logs, Decompose and MVIKotlin helpers
+│   ├── domain/           # Entities, rules, repository interfaces
+│   ├── data/             # Implementations of the repositories
+│   ├── database/         # Encrypted SQLDelight database and its migrations
+│   ├── resources/        # Strings, images, theme
+│   ├── transport/        # Bluetooth links (Blue Falcon)
+│   ├── mesh/             # Packets, fragments, relay
+│   ├── crypto/           # Noise XX and the ciphers
+│   ├── vault/            # Identity keys in the keystore of the phone
+│   ├── protocol/         # Encrypted sessions, one per person
+│   ├── messaging/        # Outbox, delivery, groups
+│   ├── wipe/             # Emergency wipe
+│   ├── audio/  media/    # Voice notes; photos and files
+│   └── debugtools/  testing/
+├── build-logic/          # Gradle convention plugins
+├── config/  scripts/     # Code checks; formatter and other tools
+├── docs/                 # Architecture, decision records (ADR), device results
+└── fastlane/             # Store texts, screenshots and release lanes
 ```
+
+What each module is for: [`AGENTS.md`](AGENTS.md#platforms-and-modules).
 
 ## 🚀 Building & Running
 

@@ -35,9 +35,9 @@ import com.yet1other.bit.ui.screens.tab.settings.component.settingsButtonShapes
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * A choice dialog for one setting (ChoiceComponent): [title], an optional [description], a radio group of the
- * options (label in body-large, an optional second line), Cancel and OK. The value changes only on OK; a tap outside
- * or Back cancels. The parent's Dialog type says which setting it is, so the caller names the options.
+ * A choice dialog for one setting (ChoiceComponent): [title], an optional [description], a radio group of the options
+ * (label in body-large, an optional second line), Cancel and OK. The value changes only on OK; a tap outside or Back
+ * cancels. The parent's Dialog type says which setting it is, so the caller names the options.
  */
 @Composable
 internal fun <T : Any> ChoiceDialog(
@@ -91,12 +91,12 @@ internal fun <T : Any> ChoiceDialog(
 @Composable
 private fun ChoiceRow(selected: Boolean, label: String, description: String?, onClick: () -> Unit) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = AppTokens.Size.touchTarget)
-            .clip(MaterialTheme.shapes.small)
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .padding(vertical = 4.dp),
+        modifier =
+            Modifier.fillMaxWidth()
+                .heightIn(min = AppTokens.Size.touchTarget)
+                .clip(MaterialTheme.shapes.small)
+                .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+                .padding(vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -110,7 +110,11 @@ private fun ChoiceRow(selected: Boolean, label: String, description: String?, on
     }
 }
 
-private enum class PreviewOption { First, Second, Third }
+private enum class PreviewOption {
+    First,
+    Second,
+    Third,
+}
 
 @Composable
 private fun PreviewChoice() {

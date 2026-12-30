@@ -17,6 +17,13 @@ import com.yet1other.bit.domain.verify.VerificationRepository
 import com.yet1other.bit.domain.verify.VerifiedPeer
 import com.yet1other.bit.domain.verify.VerifyRequest
 import com.yet1other.bit.feature.verify.ConfirmCodeComponent.Output
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotSame
+import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -26,13 +33,6 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNotSame
-import kotlin.test.assertNull
-import kotlin.test.assertSame
 
 /** The real question in the slot of one or two screens. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -45,20 +45,28 @@ class ConfirmCodeSlotTest {
     /** What the core asks next, in the same step that takes the answer. */
     private var next: VerifyRequest? = null
     private var stored = CompletableDeferred(true)
-    private val verification = object : VerificationRepository {
-        override val myCode: Flow<MyCode> = emptyFlow()
-        override fun scan(text: String, expected: PeerId?): Flow<ScanStep> = emptyFlow()
-        override val request: Flow<VerifyRequest?> = asked
-        override suspend fun answer(request: VerifyRequest, match: Boolean): Boolean {
-            answers += request.id to match
-            asked.value = next
-            return stored.await()
+    private val verification =
+        object : VerificationRepository {
+            override val myCode: Flow<MyCode> = emptyFlow()
+
+            override fun scan(text: String, expected: PeerId?): Flow<ScanStep> = emptyFlow()
+
+            override val request: Flow<VerifyRequest?> = asked
+
+            override suspend fun answer(request: VerifyRequest, match: Boolean): Boolean {
+                answers += request.id to match
+                asked.value = next
+                return stored.await()
+            }
+
+            override fun safetyNumber(peer: PeerId): Flow<SafetyNumber?> = emptyFlow()
+
+            override suspend fun confirmSafetyNumber(peer: PeerId): Boolean = false
+
+            override suspend fun unverify(peer: PeerId): Boolean = true
+
+            override val verified: Flow<List<VerifiedPeer>> = emptyFlow()
         }
-        override fun safetyNumber(peer: PeerId): Flow<SafetyNumber?> = emptyFlow()
-        override suspend fun confirmSafetyNumber(peer: PeerId): Boolean = false
-        override suspend fun unverify(peer: PeerId): Boolean = true
-        override val verified: Flow<List<VerifiedPeer>> = emptyFlow()
-    }
     private val dispatcher = UnconfinedTestDispatcher()
     private val lifecycle = LifecycleRegistry()
     private val other = LifecycleRegistry()
@@ -80,10 +88,21 @@ class ConfirmCodeSlotTest {
     private fun request(id: Long, peer: Peer) =
         VerifyRequest(id, peer, List(8) { "7C41" }, CheckCode(listOf("A7F3", "09C2")))
 
-    private fun slot(lifecycle: LifecycleRegistry = this.lifecycle, told: MutableList<Output.Answered> = mutableListOf()) =
-        DefaultComponentContext(lifecycle).confirmCodeSlot("dialog", verification, DefaultConfirmCodeComponentFactory(verification), { it }) { told += it }
+    private fun slot(
+        lifecycle: LifecycleRegistry = this.lifecycle,
+        told: MutableList<Output.Answered> = mutableListOf(),
+    ) =
+        DefaultComponentContext(lifecycle).confirmCodeSlot(
+            "dialog",
+            verification,
+            DefaultConfirmCodeComponentFactory(verification),
+            { it },
+        ) {
+            told += it
+        }
 
-    private val Value<ChildSlot<*, ConfirmCodeComponent>>.question: ConfirmCodeComponent? get() = value.child?.instance
+    private val Value<ChildSlot<*, ConfirmCodeComponent>>.question: ConfirmCodeComponent?
+        get() = value.child?.instance
 
     private fun aSecond() {
         dispatcher.scheduler.advanceTimeBy(1_000)

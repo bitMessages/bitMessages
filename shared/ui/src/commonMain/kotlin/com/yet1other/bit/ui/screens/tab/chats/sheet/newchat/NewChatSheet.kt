@@ -1,7 +1,6 @@
 package com.yet1other.bit.ui.screens.tab.chats.sheet.newchat
 
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -16,7 +15,10 @@ import com.yet1other.bit.ui.screens.groups.name.GroupNameContent
 import com.yet1other.bit.ui.screens.groups.people.GroupPeopleContent
 import com.yet1other.bit.ui.screens.verify.scan.ScanCodeContent
 
-/** New message, Scan QR code and the steps of New group in one sheet that keeps its height. Back goes one step; the scrim, a drag down and Close end all of it. */
+/**
+ * New message, Scan QR code and the steps of New group in one sheet that keeps its height. Back goes one step; the
+ * scrim, a drag down and Close end all of it.
+ */
 @Composable
 internal fun NewChatSheet(component: NewChatComponent?, onDismissRequest: () -> Unit) {
     AppSheetSlot(component, onDismissRequest) { NewChatSteps(it) }

@@ -34,6 +34,16 @@ import com.yet1other.bit.feature.chat.mapper.toModel
 import com.yet1other.bit.feature.chat.testChatDrafts
 import com.yet1other.bit.feature.chat.testChatPlaces
 import com.yet1other.bit.feature.chat.testNetworks
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -48,18 +58,11 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.TimeZone
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
-import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Duration.Companion.seconds
-import kotlin.time.Instant
 
-/** Where a chat opens, what counts as read, and where the button down and a tap on a quote go (work order 3, B1, B2, B3, B5). */
+/**
+ * Where a chat opens, what counts as read, and where the button down and a tap on a quote go (work order 3, B1, B2, B3,
+ * B5).
+ */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ChatPlaceTest {
 
@@ -67,25 +70,39 @@ class ChatPlaceTest {
     private val history = TestHistory(side = 30, more = 20) { messages }
     private var kind: ChatKind = ChatKind.Private("3F2A")
 
-    private val repository = object : ChatRepository {
-        override fun chats(): Flow<List<ChatSummary>> = error("an open chat does not follow every other one")
-        override fun chat(id: ChatId): Flow<ChatHeader?> = flowOf(ChatHeader(id, kind, nearby = true))
-        override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = null
-        override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?): SendResult {
-            messages.value += message(messages.value.size, mine = true)
-            return SendResult.Committed
+    private val repository =
+        object : ChatRepository {
+            override fun chats(): Flow<List<ChatSummary>> = error("an open chat does not follow every other one")
+
+            override fun chat(id: ChatId): Flow<ChatHeader?> = flowOf(ChatHeader(id, kind, nearby = true))
+
+            override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? = null
+
+            override suspend fun sendText(chat: ChatId, text: String, replyTo: MessageKey?): SendResult {
+                messages.value += message(messages.value.size, mine = true)
+                return SendResult.Committed
+            }
+
+            override suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>) =
+                SetReactionsResult.Committed
+
+            override suspend fun deleteMessages(chat: ChatId, keys: List<MessageKey>, forEveryone: Boolean) =
+                DeleteMessagesResult.Committed(0)
+
+            override suspend fun setTyping(chat: ChatId, typing: Boolean) = Unit
+
+            override suspend fun setPinned(chats: Set<ChatId>, on: Boolean) = Unit
+
+            override suspend fun setArchived(chats: Set<ChatId>, on: Boolean) = Unit
+
+            override suspend fun setMuted(chats: Set<ChatId>, on: Boolean) = Unit
         }
-        override suspend fun setReactions(chat: ChatId, key: MessageKey, emoji: List<String>) = SetReactionsResult.Committed
-        override suspend fun deleteMessages(chat: ChatId, keys: List<MessageKey>, forEveryone: Boolean) = DeleteMessagesResult.Committed(0)
-        override suspend fun setTyping(chat: ChatId, typing: Boolean) = Unit
-        override suspend fun setPinned(chats: Set<ChatId>, on: Boolean) = Unit
-        override suspend fun setArchived(chats: Set<ChatId>, on: Boolean) = Unit
-        override suspend fun setMuted(chats: Set<ChatId>, on: Boolean) = Unit
-    }
-    private val outbox = object : OutboxRepository {
-        override val items: Flow<List<OutboxItem>> = emptyFlow()
-        override suspend fun sendAgain(chat: ChatId, key: MessageKey) = SendAgainResult.Queued
-    }
+    private val outbox =
+        object : OutboxRepository {
+            override val items: Flow<List<OutboxItem>> = emptyFlow()
+
+            override suspend fun sendAgain(chat: ChatId, key: MessageKey) = SendAgainResult.Queued
+        }
     private val main = UnconfinedTestDispatcher()
     private val labels = mutableListOf<ChatStore.Label>()
     private var opened: ChatStore? = null
@@ -106,10 +123,15 @@ class ChatPlaceTest {
     }
 
     /** Message [n] of the peer, or yours, one a minute. */
-    private fun message(n: Int, mine: Boolean = false, quote: Int? = null) = ChatMessage(
-        MessageKey("m$n"), "text $n", mine, if (mine) DeliveryStatus.Sent else null, at = START + n.minutes,
-        replyTo = quote?.let { QuotedMessage(MessageKey("m$it"), "text $it", mine = false) },
-    )
+    private fun message(n: Int, mine: Boolean = false, quote: Int? = null) =
+        ChatMessage(
+            MessageKey("m$n"),
+            "text $n",
+            mine,
+            if (mine) DeliveryStatus.Sent else null,
+            at = START + n.minutes,
+            replyTo = quote?.let { QuotedMessage(MessageKey("m$it"), "text $it", mine = false) },
+        )
 
     private fun key(n: Int) = MessageKey("m$n")
 
@@ -122,10 +144,23 @@ class ChatPlaceTest {
 
     private fun open(visible: Boolean = true): ChatStore {
         val drafts = testChatDrafts(stored)
-        val store = ChatStoreFactory(
-            DefaultStoreFactory(), repository, history, drafts, ChatSender(repository, drafts, AppDispatchers()),
-            testChatVoices(repository, TestAudioPlayer()), ChatClearer(history, AppDispatchers()), ChatEditor(repository, AppDispatchers()), ChatOpener(repository, AppDispatchers()), outbox, places, TestBlocks(), testNetworks(),
-        ).create(ChatId(1))
+        val store =
+            ChatStoreFactory(
+                    DefaultStoreFactory(),
+                    repository,
+                    history,
+                    drafts,
+                    ChatSender(repository, drafts, AppDispatchers()),
+                    testChatVoices(repository, TestAudioPlayer()),
+                    ChatClearer(history, AppDispatchers()),
+                    ChatEditor(repository, AppDispatchers()),
+                    ChatOpener(repository, AppDispatchers()),
+                    outbox,
+                    places,
+                    TestBlocks(),
+                    testNetworks(),
+                )
+                .create(ChatId(1))
         opened = store
         store.labels.onEach { labels += it }.launchIn(TestScope(UnconfinedTestDispatcher()))
         store.accept(ChatStore.Intent.Visible(visible))
@@ -140,7 +175,8 @@ class ChatPlaceTest {
 
     private fun ChatStore.model() = state.toModel(TimeZone.UTC, START)
 
-    private fun ChatStore.quote(reply: Int, original: Int) = accept(ChatStore.Intent.ShowOriginal(key(reply), key(original)))
+    private fun ChatStore.quote(reply: Int, original: Int) =
+        accept(ChatStore.Intent.ShowOriginal(key(reply), key(original)))
 
     @Test
     fun moreUnreadThanOneScreenOpenAtTheLineAndOnlyWhatShowsIsRead() {
@@ -250,7 +286,9 @@ class ChatPlaceTest {
         assertNull(store.state.place)
     }
 
-    /** The window never had it, so nothing says what came after it: the chat looks for the first unread message again. */
+    /**
+     * The window never had it, so nothing says what came after it: the chat looks for the first unread message again.
+     */
     @Test
     fun aPlaceThatNoWindowEverHadIsLookedForAgainAndNothingIsReadMeanwhile() {
         val answer = CompletableDeferred<Unit>()
@@ -309,7 +347,10 @@ class ChatPlaceTest {
     @Test
     fun nearAnEdgeMoreIsLoadedAndTheListStays() {
         val store = open(count = 200, unread = 100)
-        assertEquals(listOf("m70", "m130"), store.state.messages.let { listOf(it.first(), it.last()) }.map { it.key.value })
+        assertEquals(
+            listOf("m70", "m130"),
+            store.state.messages.let { listOf(it.first(), it.last()) }.map { it.key.value },
+        )
 
         store.show(95, 105)
         assertEquals("m130", store.state.messages.last().key.value, "in the middle nothing is loaded")
@@ -551,9 +592,15 @@ class ChatPlaceTest {
     /** A quote has only the text: that its original is a voice note is known from the original. */
     @Test
     fun aQuoteOfAVoiceNoteOutOfTheWindowIsStillAVoiceNote() {
-        val note = message(3).copy(text = "", voice = MessageVoice(4.seconds, listOf(1), VoiceState.Complete, partsHere = 1, parts = 1))
-        messages.value = List(100) { if (it == 3) note else message(it) } +
-            message(100).copy(replyTo = QuotedMessage(key(3), "", mine = false))
+        val note =
+            message(3)
+                .copy(
+                    text = "",
+                    voice = MessageVoice(4.seconds, listOf(1), VoiceState.Complete, partsHere = 1, parts = 1),
+                )
+        messages.value =
+            List(100) { if (it == 3) note else message(it) } +
+                message(100).copy(replyTo = QuotedMessage(key(3), "", mine = false))
         val store = open()
 
         val quote = store.model().items.filterIsInstance<Item.Message>().last().quote
@@ -614,7 +661,10 @@ class ChatPlaceTest {
     fun theChatOpensWhereItWasLeftAlsoAfterARestart() {
         for (chat in listOf(ChatKind.Private("3F2A"), ChatKind.Saved, ChatKind.Live)) {
             kind = chat
-            open(count = 200).run { stand(40, offset = 12); leave() }
+            open(count = 200).run {
+                stand(40, offset = 12)
+                leave()
+            }
             restart()
 
             val store = open()
@@ -640,7 +690,10 @@ class ChatPlaceTest {
 
     @Test
     fun leftAtTheEndTheChatOpensAtTheEnd() {
-        open(count = 100).run { stand(40, offset = 0); leave() }
+        open(count = 100).run {
+            stand(40, offset = 0)
+            leave()
+        }
         val store = open()
         store.show(90, 99)
         store.accept(ChatStore.Intent.Stands(null))
@@ -664,7 +717,10 @@ class ChatPlaceTest {
 
     @Test
     fun unreadMessagesComeBeforeThePlace() {
-        open(count = 100).run { stand(40, offset = 12); leave() }
+        open(count = 100).run {
+            stand(40, offset = 12)
+            leave()
+        }
 
         val store = open(count = 110, unread = 10)
 
@@ -676,7 +732,10 @@ class ChatPlaceTest {
 
     @Test
     fun aPlaceWhoseMessageIsGoneOrThatCannotBeReadIsTheEnd() {
-        open(count = 100).run { stand(40, offset = 12); leave() }
+        open(count = 100).run {
+            stand(40, offset = 12)
+            leave()
+        }
         delete(40)
         val gone = open()
         assertEquals(ChatComponent.ListPlace(0, item = null), gone.model().place)
@@ -696,7 +755,10 @@ class ChatPlaceTest {
     /** What the user asks for while the chat looks for its place wins, and no window of the opening shows before. */
     @Test
     fun aTargetWinsOverThePlace() {
-        open(count = 100).run { stand(40, offset = 12); leave() }
+        open(count = 100).run {
+            stand(40, offset = 12)
+            leave()
+        }
         val answer = CompletableDeferred<Unit>()
         history.onMove = {
             history.onMove = {}
@@ -712,7 +774,10 @@ class ChatPlaceTest {
     /** Up in the chat, Send, back and in again at once: the send ends while the place is read. */
     @Test
     fun aMessageSentBeforeThePlaceIsReadWinsOverIt() {
-        open(count = 100).run { stand(40, offset = 12); leave() }
+        open(count = 100).run {
+            stand(40, offset = 12)
+            leave()
+        }
         restart()
         val read = CompletableDeferred<Unit>()
         stored.onPlace = { read.await() }
@@ -727,11 +792,16 @@ class ChatPlaceTest {
         assertEquals("m100", store.state.messages.last().key.value)
     }
 
-    /** The jump overtook the way to the place and leads nowhere, so no window comes after the one that was held back. */
+    /**
+     * The jump overtook the way to the place and leads nowhere, so no window comes after the one that was held back.
+     */
     @Test
     fun aJumpToAMessageThatIsGoneStillShowsTheChat() {
         for (fails in listOf(false, true)) {
-            open(count = 100).run { stand(40, offset = 12); leave() }
+            open(count = 100).run {
+                stand(40, offset = 12)
+                leave()
+            }
             val overtaken = CompletableDeferred<Unit>()
             history.onMove = {
                 history.onMove = { if (fails) throw NotStoredException(IllegalStateException()) }
@@ -753,7 +823,10 @@ class ChatPlaceTest {
     fun aPlaceIsThereForTheNextVisitBeforeItIsStored() {
         val gate = CompletableDeferred<Unit>()
         stored.onWrite = { gate.await() }
-        open(count = 100).run { stand(40, offset = 12); leave() }
+        open(count = 100).run {
+            stand(40, offset = 12)
+            leave()
+        }
 
         val store = open()
         assertEquals("m40", store.model().place?.item)

@@ -13,14 +13,17 @@ import org.jetbrains.compose.resources.stringResource
 
 /** "Nearby", "Seen 13:05", "Not nearby". */
 @Composable
-internal fun PersonReach.text(): String = when (this) {
-    PersonReach.Nearby -> stringResource(Res.string.reach_nearby)
-    is PersonReach.Seen -> at?.let { stringResource(Res.string.people_seen, it.text()) } ?: stringResource(Res.string.reach_not_nearby)
-}
+internal fun PersonReach.text(): String =
+    when (this) {
+        PersonReach.Nearby -> stringResource(Res.string.reach_nearby)
+        is PersonReach.Seen ->
+            at?.let { stringResource(Res.string.people_seen, it.text()) } ?: stringResource(Res.string.reach_not_nearby)
+    }
 
 @Composable
-private fun SeenTime.text(): String = when (this) {
-    is SeenTime.Today -> clock
-    is SeenTime.ThisWeek -> weekdayText(day)
-    is SeenTime.Earlier -> dateText(date)
-}
+private fun SeenTime.text(): String =
+    when (this) {
+        is SeenTime.Today -> clock
+        is SeenTime.ThisWeek -> weekdayText(day)
+        is SeenTime.Earlier -> dateText(date)
+    }

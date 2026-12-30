@@ -13,7 +13,8 @@ import dev.zacsweers.metro.Inject
 
 /**
  * What the domain can do today: the quick reaction row (yours pressed) with its "+" for the emoji picker, Reply, Copy
- * (text), Forward (text), Edit, Info, Select and Delete. The chat's kind decides all but Copy (its capabilities, `can`).
+ * (text), Forward (text), Edit, Info, Select and Delete. The chat's kind decides all but Copy (its capabilities,
+ * `can`).
  */
 internal class DefaultMessageMenuComponent(
     componentContext: ComponentContext,
@@ -28,32 +29,38 @@ internal class DefaultMessageMenuComponent(
     private val onOutput: (Output) -> Unit,
 ) : MessageMenuComponent, ComponentContext by componentContext {
 
-    override val model: Value<MessageMenuComponent.Model> = MutableValue(
-        MessageMenuComponent.Model(
-            bubble = bubble,
-            reactions = if (can.canReact) {
-                QuickReaction.entries.map { MessageMenuComponent.QuickChoice(it, mine = it.emoji in mine) }
-            } else {
-                emptyList()
-            },
-            moreReactions = can.canReact,
-            actions = listOfNotNull(
-                MessageAction.SendAgain.takeIf { notSent || canRetry },
-                MessageAction.Reply.takeIf { can.canReply && !notSent },
-                MessageAction.Copy.takeIf { bubble.body.words != null },
-                MessageAction.SelectText.takeIf { bubble.body.words != null },
-                MessageAction.Forward.takeIf { can.canForward && (bubble.body is ChatComponent.Body.Text || bubble.body is ChatComponent.Body.Photos) },
-                MessageAction.Share.takeIf { hasFile },
-                MessageAction.Save.takeIf { hasFile },
-                MessageAction.Edit.takeIf { canEdit },
-                MessageAction.Info.takeIf { can.hasDeliveryInfo },
-                MessageAction.Select.takeIf { can.canSelect },
-                MessageAction.Delete.takeIf { can.canDeleteMessages },
-                MessageAction.Block.takeIf { author != null },
+    override val model: Value<MessageMenuComponent.Model> =
+        MutableValue(
+            MessageMenuComponent.Model(
+                bubble = bubble,
+                reactions =
+                    if (can.canReact) {
+                        QuickReaction.entries.map { MessageMenuComponent.QuickChoice(it, mine = it.emoji in mine) }
+                    } else {
+                        emptyList()
+                    },
+                moreReactions = can.canReact,
+                actions =
+                    listOfNotNull(
+                        MessageAction.SendAgain.takeIf { notSent || canRetry },
+                        MessageAction.Reply.takeIf { can.canReply && !notSent },
+                        MessageAction.Copy.takeIf { bubble.body.words != null },
+                        MessageAction.SelectText.takeIf { bubble.body.words != null },
+                        MessageAction.Forward.takeIf {
+                            can.canForward &&
+                                (bubble.body is ChatComponent.Body.Text || bubble.body is ChatComponent.Body.Photos)
+                        },
+                        MessageAction.Share.takeIf { hasFile },
+                        MessageAction.Save.takeIf { hasFile },
+                        MessageAction.Edit.takeIf { canEdit },
+                        MessageAction.Info.takeIf { can.hasDeliveryInfo },
+                        MessageAction.Select.takeIf { can.canSelect },
+                        MessageAction.Delete.takeIf { can.canDeleteMessages },
+                        MessageAction.Block.takeIf { author != null },
+                    ),
+                author = author,
             ),
-            author = author,
-        ),
-    )
+        )
 
     override fun onReactionClicked(reaction: QuickReaction) {
         if (model.value.reactions.isNotEmpty()) onOutput(Output.ReactionToggled(reaction))
@@ -83,5 +90,17 @@ internal class DefaultMessageMenuComponentFactory : MessageMenuComponent.Factory
         hasFile: Boolean,
         author: PeerName?,
         onOutput: (Output) -> Unit,
-    ): MessageMenuComponent = DefaultMessageMenuComponent(componentContext, bubble, mine, can, notSent, canRetry, canEdit, hasFile, author, onOutput)
+    ): MessageMenuComponent =
+        DefaultMessageMenuComponent(
+            componentContext,
+            bubble,
+            mine,
+            can,
+            notSent,
+            canRetry,
+            canEdit,
+            hasFile,
+            author,
+            onOutput,
+        )
 }

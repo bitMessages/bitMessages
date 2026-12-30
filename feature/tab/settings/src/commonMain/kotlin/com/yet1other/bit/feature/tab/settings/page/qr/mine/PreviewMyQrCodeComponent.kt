@@ -11,17 +11,19 @@ import com.yet1other.bit.feature.tab.settings.page.qr.mine.MyQrCodeComponent.Out
 
 /** For Compose previews and UI tests: the code, or [outcome]. */
 class PreviewMyQrCodeComponent(outcome: Outcome? = null) : MyQrCodeComponent {
-    private val state = MutableValue(
-        MyQrCodeComponent.Model(
-            identity = MyQrCodeComponent.Identity(
-                name = PeerName("Alex", "3F2A"),
-                avatar = Avatar.Shape(index = 19, color = 15),
+    private val state =
+        MutableValue(
+            MyQrCodeComponent.Model(
+                identity =
+                    MyQrCodeComponent.Identity(
+                        name = PeerName("Alex", "3F2A"),
+                        avatar = Avatar.Shape(index = 19, color = 15),
+                    ),
+                // As long as a real one: 222 characters.
+                qrText = "BM1:" + "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ \$%*+-./:".repeat(5).take(218),
+                outcome = outcome,
             ),
-            // As long as a real one: 222 characters.
-            qrText = "BM1:" + "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ \$%*+-./:".repeat(5).take(218),
-            outcome = outcome,
-        ),
-    )
+        )
     override val model: Value<MyQrCodeComponent.Model> = state
 
     override val dialogSlot: Value<ChildSlot<*, Dialog>> = MutableValue(ChildSlot<Any, Dialog>())

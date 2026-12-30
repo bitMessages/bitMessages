@@ -22,6 +22,12 @@ import com.yet1other.bit.feature.tab.settings.page.qr.mine.MyQrCodeComponent.Out
 import com.yet1other.bit.feature.tab.settings.page.qr.mine.store.MyQrCodeStoreFactory
 import com.yet1other.bit.feature.verify.ConfirmCodeComponent
 import com.yet1other.bit.feature.verify.PreviewConfirmCodeComponent
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,21 +35,16 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertIs
-import kotlin.test.assertNull
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MyQrCodeComponentTest {
 
     private val verification = FakeVerified()
     private val onScreen = MutableStateFlow(true)
-    private val presence = object : AppPresence {
-        override val onScreen = this@MyQrCodeComponentTest.onScreen
-    }
+    private val presence =
+        object : AppPresence {
+            override val onScreen = this@MyQrCodeComponentTest.onScreen
+        }
     private val identity = FakeIdentity("Alex")
     private val lifecycle = LifecycleRegistry()
     private val sam = PreviewConfirmCodeComponent.SAM
@@ -65,105 +66,121 @@ class MyQrCodeComponentTest {
         isAssertOnMainThreadEnabled = true
     }
 
-    private fun dialog(): MyQrCodeComponent = DefaultMyQrCodeComponentFactory(
-        MyQrCodeStoreFactory(DefaultStoreFactory(), verification, presence, identity),
-        ConfirmCodeComponent.Factory { _, _, onOutput ->
-            PreviewConfirmCodeComponent { onOutput(if (it is ConfirmCodeComponent.Output.Different) it.copy(markStays = markStays) else it) }
-        },
-        BlockPeerComponent.Factory { _, peer, nickname, onOutput ->
-            asked += peer to nickname
-            PreviewBlockPeerComponent { onOutput(blockEnds) }
-        },
-        verification,
-    )(DefaultComponentContext(lifecycle))
+    private fun dialog(): MyQrCodeComponent =
+        DefaultMyQrCodeComponentFactory(
+            MyQrCodeStoreFactory(DefaultStoreFactory(), verification, presence, identity),
+            ConfirmCodeComponent.Factory { _, _, onOutput ->
+                PreviewConfirmCodeComponent {
+                    onOutput(if (it is ConfirmCodeComponent.Output.Different) it.copy(markStays = markStays) else it)
+                }
+            },
+            BlockPeerComponent.Factory { _, peer, nickname, onOutput ->
+                asked += peer to nickname
+                PreviewBlockPeerComponent { onOutput(blockEnds) }
+            },
+            verification,
+        )(DefaultComponentContext(lifecycle))
 
     @Test
-    fun theCodeIsThereOnlyWhileSomebodyCanSeeItAndTheNameFollows() = runTest(UnconfinedTestDispatcher()) {
-        val dialog = dialog()
-        assertNull(dialog.model.value.qrText)
-        verification.codes.emit(MyCode("BM1:1", listOf("3F2A")))
-        assertEquals("BM1:1", dialog.model.value.qrText)
+    fun theCodeIsThereOnlyWhileSomebodyCanSeeItAndTheNameFollows() =
+        runTest(UnconfinedTestDispatcher()) {
+            val dialog = dialog()
+            assertNull(dialog.model.value.qrText)
+            verification.codes.emit(MyCode("BM1:1", listOf("3F2A")))
+            assertEquals("BM1:1", dialog.model.value.qrText)
 
-        onScreen.value = false
-        assertNull(dialog.model.value.qrText)
-        assertEquals(0, verification.showing)
-        onScreen.value = true
-        assertEquals(1, verification.showing)
+            onScreen.value = false
+            assertNull(dialog.model.value.qrText)
+            assertEquals(0, verification.showing)
+            onScreen.value = true
+            assertEquals(1, verification.showing)
 
-        assertEquals(PeerName("Alex", "3F2A"), dialog.model.value.identity?.name)
-        identity.rename("Rus")
-        assertEquals("Rus", dialog.model.value.identity?.name?.nickname)
+            assertEquals(PeerName("Alex", "3F2A"), dialog.model.value.identity?.name)
+            identity.rename("Rus")
+            assertEquals("Rus", dialog.model.value.identity?.name?.nickname)
 
-        lifecycle.destroy()
-        assertEquals(0, verification.showing)
-    }
+            lifecycle.destroy()
+            assertEquals(0, verification.showing)
+        }
 
     @Test
-    fun anAnswerTakesThePlaceOfTheCodeAndTheCodeComesBackNew() = runTest(UnconfinedTestDispatcher()) {
-        val dialog = dialog()
-        verification.codes.emit(MyCode("BM1:1", listOf("3F2A")))
+    fun anAnswerTakesThePlaceOfTheCodeAndTheCodeComesBackNew() =
+        runTest(UnconfinedTestDispatcher()) {
+            val dialog = dialog()
+            verification.codes.emit(MyCode("BM1:1", listOf("3F2A")))
 
-        verification.request.value = VerifyRequest(1, sam, listOf("7C41", "E0B2"), CheckCode(PreviewConfirmCodeComponent.CHECK_CODE))
-        assertIs<MyQrCodeComponent.Dialog.ConfirmCode>(dialog.dialogSlot.value.child?.instance).component.onDifferentClicked()
+            verification.request.value =
+                VerifyRequest(1, sam, listOf("7C41", "E0B2"), CheckCode(PreviewConfirmCodeComponent.CHECK_CODE))
+            assertIs<MyQrCodeComponent.Dialog.ConfirmCode>(dialog.dialogSlot.value.child?.instance)
+                .component
+                .onDifferentClicked()
 
-        assertNull(dialog.dialogSlot.value.child)
-        assertEquals(Outcome(Outcome.Kind.Different, sam.id, sam.name), dialog.model.value.outcome)
-        assertEquals(0, verification.showing)
+            assertNull(dialog.dialogSlot.value.child)
+            assertEquals(Outcome(Outcome.Kind.Different, sam.id, sam.name), dialog.model.value.outcome)
+            assertEquals(0, verification.showing)
 
-        dialog.onShowCodeClicked()
-        assertNull(dialog.model.value.outcome)
-        assertNull(dialog.model.value.qrText)
-        assertEquals(1, verification.showing)
-    }
+            dialog.onShowCodeClicked()
+            assertNull(dialog.model.value.outcome)
+            assertNull(dialog.model.value.qrText)
+            assertEquals(1, verification.showing)
+        }
 
     private fun MyQrCodeComponent.answerDifferent() {
-        verification.request.value = VerifyRequest(1, sam, listOf("7C41", "E0B2"), CheckCode(PreviewConfirmCodeComponent.CHECK_CODE))
+        verification.request.value =
+            VerifyRequest(1, sam, listOf("7C41", "E0B2"), CheckCode(PreviewConfirmCodeComponent.CHECK_CODE))
         assertIs<MyQrCodeComponent.Dialog.ConfirmCode>(dialogSlot.value.child?.instance).component.onDifferentClicked()
     }
 
     @Test
-    fun afterDifferentCodesTheyCanBeBlocked() = runTest(UnconfinedTestDispatcher()) {
-        val dialog = dialog()
-        dialog.onBlockClicked()
-        assertNull(dialog.blockSlot.value.child)
-        dialog.answerDifferent()
+    fun afterDifferentCodesTheyCanBeBlocked() =
+        runTest(UnconfinedTestDispatcher()) {
+            val dialog = dialog()
+            dialog.onBlockClicked()
+            assertNull(dialog.blockSlot.value.child)
+            dialog.answerDifferent()
 
-        blockEnds = BlockPeerComponent.Output.NotSaved
-        dialog.onBlockClicked()
-        dialog.blockSlot.value.child!!.instance.onBlockClicked()
-        assertNull(dialog.blockSlot.value.child)
-        assertEquals(Outcome(Outcome.Kind.Different, sam.id, sam.name, blockNotSaved = true), dialog.model.value.outcome)
+            blockEnds = BlockPeerComponent.Output.NotSaved
+            dialog.onBlockClicked()
+            dialog.blockSlot.value.child!!.instance.onBlockClicked()
+            assertNull(dialog.blockSlot.value.child)
+            assertEquals(
+                Outcome(Outcome.Kind.Different, sam.id, sam.name, blockNotSaved = true),
+                dialog.model.value.outcome,
+            )
 
-        blockEnds = BlockPeerComponent.Output.Blocked
-        dialog.onBlockClicked()
-        dialog.blockSlot.value.child!!.instance.onBlockClicked()
-        assertEquals(Outcome.Kind.Blocked, dialog.model.value.outcome?.kind)
-        assertEquals(false, dialog.model.value.outcome?.canBlock)
-        assertEquals(listOf(sam.id to sam.nickname, sam.id to sam.nickname), asked)
-    }
-
-    @Test
-    fun anEarlierMarkThatStaysIsNamedAndTheyCanBeBlockedToo() = runTest(UnconfinedTestDispatcher()) {
-        markStays = true
-        val dialog = dialog()
-        dialog.answerDifferent()
-
-        assertEquals(Outcome.Kind.DifferentMarkStays, dialog.model.value.outcome?.kind)
-        assertEquals(true, dialog.model.value.outcome?.canBlock)
-    }
+            blockEnds = BlockPeerComponent.Output.Blocked
+            dialog.onBlockClicked()
+            dialog.blockSlot.value.child!!.instance.onBlockClicked()
+            assertEquals(Outcome.Kind.Blocked, dialog.model.value.outcome?.kind)
+            assertEquals(false, dialog.model.value.outcome?.canBlock)
+            assertEquals(listOf(sam.id to sam.nickname, sam.id to sam.nickname), asked)
+        }
 
     @Test
-    fun behindAnotherTabThereIsNoCodeAndNoQuestion() = runTest(UnconfinedTestDispatcher()) {
-        val dialog = dialog()
-        verification.codes.emit(MyCode("BM1:1", listOf("3F2A")))
+    fun anEarlierMarkThatStaysIsNamedAndTheyCanBeBlockedToo() =
+        runTest(UnconfinedTestDispatcher()) {
+            markStays = true
+            val dialog = dialog()
+            dialog.answerDifferent()
 
-        lifecycle.stop()
-        assertEquals(0, verification.showing)
-        assertNull(dialog.model.value.qrText)
-        verification.request.value = VerifyRequest(1, sam, listOf("7C41", "E0B2"), CheckCode(PreviewConfirmCodeComponent.CHECK_CODE))
-        assertNull(dialog.dialogSlot.value.child)
+            assertEquals(Outcome.Kind.DifferentMarkStays, dialog.model.value.outcome?.kind)
+            assertEquals(true, dialog.model.value.outcome?.canBlock)
+        }
 
-        lifecycle.resume()
-        assertEquals(1, verification.showing)
-    }
+    @Test
+    fun behindAnotherTabThereIsNoCodeAndNoQuestion() =
+        runTest(UnconfinedTestDispatcher()) {
+            val dialog = dialog()
+            verification.codes.emit(MyCode("BM1:1", listOf("3F2A")))
+
+            lifecycle.stop()
+            assertEquals(0, verification.showing)
+            assertNull(dialog.model.value.qrText)
+            verification.request.value =
+                VerifyRequest(1, sam, listOf("7C41", "E0B2"), CheckCode(PreviewConfirmCodeComponent.CHECK_CODE))
+            assertNull(dialog.dialogSlot.value.child)
+
+            lifecycle.resume()
+            assertEquals(1, verification.showing)
+        }
 }

@@ -27,11 +27,11 @@ import com.yet1other.bit.feature.chat.MessageStatus
 import com.yet1other.bit.resources.AppTheme
 
 /**
- * One to three emoji sent alone (Big-emoji.dc.html): no bubble, the emoji at 64, 48 or 40 sp in the system emoji
- * font, which grow with the font size up to twice, and the time with the status on a small chip under them on the
- * sender's side. Each emoji is drawn by itself, so [playback] can play one ([AnimatedEmoji]) and the row can tell which
- * one was tapped; without [playback] all stay still.
- * Hidden from screen readers like every bubble: the row's label reads the emoji and its actions play them.
+ * One to three emoji sent alone (Big-emoji.dc.html): no bubble, the emoji at 64, 48 or 40 sp in the system emoji font,
+ * which grow with the font size up to twice, and the time with the status on a small chip under them on the sender's
+ * side. Each emoji is drawn by itself, so [playback] can play one ([AnimatedEmoji]) and the row can tell which one was
+ * tapped; without [playback] all stay still. Hidden from screen readers like every bubble: the row's label reads the
+ * emoji and its actions play them.
  */
 @Composable
 internal fun BigEmoji(
@@ -51,7 +51,7 @@ internal fun BigEmoji(
     ) {
         // Wraps only when a very large font leaves no room for three.
         FlowRow(
-            modifier = Modifier.clearAndSetSemantics { },
+            modifier = Modifier.clearAndSetSemantics {},
             horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start,
         ) {
             body.bigEmoji.forEachIndexed { index, emoji ->
@@ -60,7 +60,9 @@ internal fun BigEmoji(
                     playing = playback?.isPlaying(index) == true,
                     onFinished = { playback?.onFinished(index) },
                     modifier = Modifier.onPlaced { playback?.onPlaced(index, it) },
-                ) { Text(text = emoji, fontSize = size, lineHeight = size * 1.15f) }
+                ) {
+                    Text(text = emoji, fontSize = size, lineHeight = size * 1.15f)
+                }
             }
         }
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant) {
@@ -68,10 +70,10 @@ internal fun BigEmoji(
                 time = time,
                 status = status,
                 edited = edited,
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                    .padding(horizontal = 8.dp, vertical = 2.dp),
+                modifier =
+                    Modifier.clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                        .padding(horizontal = 8.dp, vertical = 2.dp),
             )
         }
     }
@@ -80,11 +82,12 @@ internal fun BigEmoji(
 /** 64, 48 or 40 sp for one, two or three emoji; past a font scale of 2 the size stops growing. */
 @Composable
 internal fun bigEmojiSize(count: Int): TextUnit {
-    val base = when (count) {
-        1 -> 64f
-        2 -> 48f
-        else -> 40f
-    }
+    val base =
+        when (count) {
+            1 -> 64f
+            2 -> 48f
+            else -> 40f
+        }
     val scale = LocalDensity.current.fontScale
     return if (scale > MAX_SCALE) (base * MAX_SCALE / scale).sp else base.sp
 }
@@ -99,7 +102,12 @@ private fun BigEmojiPreview() {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 BigEmoji(Body.Text("👍🏽", listOf("👍🏽")), mine = true, time = "14:05", status = MessageStatus.Read)
                 BigEmoji(Body.Text("🔥🔥", listOf("🔥", "🔥")), mine = false, time = "14:06", status = null)
-                BigEmoji(Body.Text("🇬🇪😂🎉", listOf("🇬🇪", "😂", "🎉")), mine = true, time = "14:07", status = MessageStatus.Sent)
+                BigEmoji(
+                    Body.Text("🇬🇪😂🎉", listOf("🇬🇪", "😂", "🎉")),
+                    mine = true,
+                    time = "14:07",
+                    status = MessageStatus.Sent,
+                )
             }
         }
     }

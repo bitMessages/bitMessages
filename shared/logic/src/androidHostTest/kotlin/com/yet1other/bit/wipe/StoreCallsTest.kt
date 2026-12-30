@@ -1,8 +1,5 @@
 package com.yet1other.bit.wipe
 
-import kotlinx.coroutines.async
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.runBlocking
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import kotlin.test.Test
@@ -11,6 +8,9 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
 
 /** Over calls that really block their thread, which no cancellation ends. */
 class StoreCallsTest {
@@ -20,7 +20,12 @@ class StoreCallsTest {
 
     @Test
     fun a_call_that_blocks_its_thread_is_left_behind_and_the_next_one_waits_for_it() = runBlocking {
-        assertNull(calls.inTurn(SHORT) { stuck.await(); log += "first" })
+        assertNull(
+            calls.inTurn(SHORT) {
+                stuck.await()
+                log += "first"
+            },
+        )
         assertNull(calls.inTurn(SHORT) { log += "nobody waits for it any more" })
         val third = async { calls.inTurn(LONG) { log += "third" } }
         delay(SHORT)
@@ -43,7 +48,12 @@ class StoreCallsTest {
 
     @Test
     fun an_erase_goes_at_once_and_again_after_a_call_that_hangs() = runBlocking {
-        assertNull(calls.inTurn(SHORT) { stuck.await(); log += "a key is stored" })
+        assertNull(
+            calls.inTurn(SHORT) {
+                stuck.await()
+                log += "a key is stored"
+            },
+        )
 
         assertFalse(calls.erase(SHORT) { log += "erase" }, "not while the other may still store one")
         assertEquals(listOf("erase"), log.toList())
@@ -60,7 +70,12 @@ class StoreCallsTest {
 
     @Test
     fun an_erase_that_hangs_is_over_before_the_next_start_makes_a_key() = runBlocking {
-        assertFalse(calls.erase(SHORT) { stuck.await(); log += "erase" })
+        assertFalse(
+            calls.erase(SHORT) {
+                stuck.await()
+                log += "erase"
+            },
+        )
         val start = async { calls.inTurn(LONG) { log += "a new key" } }
         delay(SHORT)
         stuck.countDown()

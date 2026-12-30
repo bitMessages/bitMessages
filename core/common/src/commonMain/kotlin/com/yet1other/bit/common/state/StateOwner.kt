@@ -8,8 +8,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /**
- * A pure state machine (architecture §2.0, ADR-002): no I/O, no clock reads, no randomness.
- * Time and random bytes come in as events; everything it wants done comes out as effects.
+ * A pure state machine (architecture §2.0, ADR-002): no I/O, no clock reads, no randomness. Time and random bytes come
+ * in as events; everything it wants done comes out as effects.
  */
 fun interface Reducer<S, E, X> {
     fun reduce(state: S, event: E): Next<S, X>
@@ -26,12 +26,12 @@ interface StateOwner<S, E> {
 }
 
 /**
- * The standard [StateOwner]: a bounded inbox drained by one coroutine in [scope] that runs [reducer] and then
- * hands each effect to [interpret]. [interpret] runs on the owner coroutine and must not block: slow work
- * (database, radio) is launched elsewhere and reports back with [offer].
+ * The standard [StateOwner]: a bounded inbox drained by one coroutine in [scope] that runs [reducer] and then hands
+ * each effect to [interpret]. [interpret] runs on the owner coroutine and must not block: slow work (database, radio)
+ * is launched elsewhere and reports back with [offer].
  *
- * [scope] should be single-threaded (`limitedParallelism(1)`) or a test scope; the owner itself never touches
- * its state from another coroutine, so it needs no lock either way.
+ * [scope] should be single-threaded (`limitedParallelism(1)`) or a test scope; the owner itself never touches its state
+ * from another coroutine, so it needs no lock either way.
  */
 class ActorStateOwner<S, E, X>(
     scope: CoroutineScope,

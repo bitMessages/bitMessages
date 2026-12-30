@@ -5,9 +5,10 @@ import com.yet1other.bit.mesh.wire.Tlv
 import com.yet1other.bit.transport.LinkId
 
 /**
- * LINK_BIND (ADR-013, architecture §5.5, inner payload 0x06): `0x81 linkNonce(16)`, sealed in the session and sent on one direct link. It carries
- * the nonce the sender got in the neighbor's LINK_HELLO on that link. So a fresh random value of the checker comes back to it: the session's peer is
- * at the other end of this very link. A phone that relays every frame, the LINK_HELLOs too, still passes; the check code is the defence there.
+ * LINK_BIND (ADR-013, architecture §5.5, inner payload 0x06): `0x81 linkNonce(16)`, sealed in the session and sent on
+ * one direct link. It carries the nonce the sender got in the neighbor's LINK_HELLO on that link. So a fresh random
+ * value of the checker comes back to it: the session's peer is at the other end of this very link. A phone that relays
+ * every frame, the LINK_HELLOs too, still passes; the check code is the defence there.
  */
 internal object LinkBind {
     const val CODE = 0x06
@@ -24,7 +25,9 @@ internal object LinkBind {
     /** The nonce, or null when [inner] is malformed. */
     fun decode(inner: ByteArray): ByteArray? {
         if (!isOne(inner)) return null
-        val fields = (Tlv.decode(inner.copyOfRange(1, inner.size), mapOf(T_NONCE to NONCE_SIZE)) as? Decoded.Ok)?.value ?: return null
+        val fields =
+            (Tlv.decode(inner.copyOfRange(1, inner.size), mapOf(T_NONCE to NONCE_SIZE)) as? Decoded.Ok)?.value
+                ?: return null
         return fields[T_NONCE]?.takeIf { it.size == NONCE_SIZE }
     }
 }

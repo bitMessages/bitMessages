@@ -13,6 +13,11 @@ import com.yet1other.bit.transport.PeerId
 import com.yet1other.bit.transport.TrafficClass
 import com.yet1other.bit.transport.link.DefaultLinkManager
 import com.yet1other.bit.transport.link.LinkBudget
+import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -20,11 +25,6 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
-import kotlin.random.Random
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertIs
-import kotlin.test.assertTrue
 
 /** Directed packets over several phones: real routers and link managers on the simulated air (no session layer). */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -46,10 +46,24 @@ class RelaySimTest {
         inner class Phone(val index: Int) {
             val id = PeerId(index + 1L)
             private val bytes = RandomBytes { random.nextBytes(it) }
-            val links = DefaultLinkManager(
-                id, air.radio("$index"), test.backgroundScope, { test.currentTime }, bytes, budget = LinkBudget(central = 8),
-            )
-            val router = DefaultMeshRouter(id, links, test.backgroundScope, { test.currentTime }, { NOW + test.currentTime }, bytes)
+            val links =
+                DefaultLinkManager(
+                    id,
+                    air.radio("$index"),
+                    test.backgroundScope,
+                    { test.currentTime },
+                    bytes,
+                    budget = LinkBudget(central = 8),
+                )
+            val router =
+                DefaultMeshRouter(
+                    id,
+                    links,
+                    test.backgroundScope,
+                    { test.currentTime },
+                    { NOW + test.currentTime },
+                    bytes,
+                )
 
             /** Number, hops and arrival time of every packet the router handed up. */
             val got = mutableListOf<Triple<Long, Int, Long>>()
@@ -66,19 +80,21 @@ class RelaySimTest {
                 links.start()
             }
 
-            val counters get() = router.counters.value
+            val counters
+                get() = router.counters.value
 
             fun send(to: Phone, number: Long, size: Int = 200): MeshSendResult =
                 router.sendDirected(to.id, PacketType.NoiseTransport, payload(number, size))
 
             /** Sends until a neighbor hop-acks it, as the Outbox does after its 5 s timeout (ADR-028). */
-            fun sendUntilAcked(to: Phone, number: Long) = test.backgroundScope.launch {
-                repeat(10) {
-                    val sent = send(to, number)
-                    delay(5_000)
-                    if (sent is MeshSendResult.Sent && sent.packetIds.all { it.value in acked }) return@launch
+            fun sendUntilAcked(to: Phone, number: Long) =
+                test.backgroundScope.launch {
+                    repeat(10) {
+                        val sent = send(to, number)
+                        delay(5_000)
+                        if (sent is MeshSendResult.Sent && sent.packetIds.all { it.value in acked }) return@launch
+                    }
                 }
-            }
         }
 
         operator fun get(i: Int) = phones[i]
@@ -92,11 +108,15 @@ class RelaySimTest {
         fun linked(): Sim {
             var steady = 0
             repeat(300) {
-                steady = if (phones.all { p ->
-                        val want = near.filter { p.index in it }.map { phones[(it - p.index).single()].id }.toSet()
-                        p.router.neighbors.value == want && p.links.state.value.links.size == want.size
-                    }
-                ) steady + 1 else 0
+                steady =
+                    if (
+                        phones.all { p ->
+                            val want = near.filter { p.index in it }.map { phones[(it - p.index).single()].id }.toSet()
+                            p.router.neighbors.value == want && p.links.state.value.links.size == want.size
+                        }
+                    )
+                        steady + 1
+                    else 0
                 if (steady == 10) return this
                 run(1_000)
             }
@@ -111,7 +131,11 @@ class RelaySimTest {
     private fun TestScope.chainDelivers(relays: Int, hops: Int = relays) {
         val sim = Sim(this, relays + 2, chain(relays + 2)).linked()
         val last = sim.phones.last()
-        repeat(20) { sim[0].send(last, it.toLong()); last.send(sim[0], it.toLong()); sim.run(300) }
+        repeat(20) {
+            sim[0].send(last, it.toLong())
+            last.send(sim[0], it.toLong())
+            sim.run(300)
+        }
         sim[0].send(last, 100, size = 4_000)
         sim.run(5_000)
         val want = (0L until 20) + 100L
@@ -124,11 +148,9 @@ class RelaySimTest {
         assertEquals(45L * relays, sim.total { relayedFrames })
     }
 
-    @Test
-    fun aChainOfThreeRelaysDeliversBothWays() = runTest { chainDelivers(3) }
+    @Test fun aChainOfThreeRelaysDeliversBothWays() = runTest { chainDelivers(3) }
 
-    @Test
-    fun aChainOfSevenRelaysIsTheLimit() = runTest { chainDelivers(7) }
+    @Test fun aChainOfSevenRelaysIsTheLimit() = runTest { chainDelivers(7) }
 
     @Test
     fun onePhoneBeyondTheLimitGetsNothing() = runTest {
@@ -144,10 +166,15 @@ class RelaySimTest {
     fun inARingEachPhoneForwardsAPacketOnce() = runTest {
         val ring = (0 until 8).map { it to (it + 1) % 8 }.toSet()
         val sim = Sim(this, 8, ring).linked()
-        repeat(10) { sim[0].send(sim[4], it.toLong()); sim.run(500) }
+        repeat(10) {
+            sim[0].send(sim[4], it.toLong())
+            sim.run(500)
+        }
         sim.run(60_000)
         assertEquals((0L until 10).toList(), sim[4].got.map { it.first }, "once each")
-        sim.phones.forEach { assertTrue(it.counters.relayedPackets <= 10, "phone ${it.index}: ${it.counters.relayedPackets}") }
+        sim.phones.forEach {
+            assertTrue(it.counters.relayedPackets <= 10, "phone ${it.index}: ${it.counters.relayedPackets}")
+        }
         assertEquals(0, sim.total { relayResends })
         val frames = sim.total { relayedFrames }
         sim.run(120_000)
@@ -158,7 +185,10 @@ class RelaySimTest {
     fun inAFullMeshWithANobodyAsRecipientEachPhoneForwardsOnce() = runTest {
         val full = (0 until 6).flatMap { a -> (0 until a).map { it to a } }.toSet()
         val sim = Sim(this, 6, full).linked()
-        repeat(10) { sim[0].router.sendDirected(PeerId(999), PacketType.NoiseTransport, payload(it.toLong(), 200)); sim.run(500) }
+        repeat(10) {
+            sim[0].router.sendDirected(PeerId(999), PacketType.NoiseTransport, payload(it.toLong(), 200))
+            sim.run(500)
+        }
         sim.run(60_000)
         sim.phones.drop(1).forEach { assertEquals(10, it.counters.relayedPackets) }
         assertEquals(0, sim[0].counters.relayedPackets)
@@ -174,7 +204,10 @@ class RelaySimTest {
     fun aChainWithLossDuplicatesAndReorderDeliversEverything() = runTest {
         val sim = Sim(this, 5, chain(5), seed = 7).linked()
         sim.air.impairment = Impairment(loss = 0.1, duplicate = 0.1, reorder = 0.2, maxSegment = 2_048)
-        repeat(60) { sim[0].sendUntilAcked(sim[4], it.toLong()); sim.run(400) }
+        repeat(60) {
+            sim[0].sendUntilAcked(sim[4], it.toLong())
+            sim.run(400)
+        }
         sim.run(90_000)
         assertEquals((0L until 60).toSet(), sim[4].got.map { it.first }.toSet())
         assertTrue(sim.air.lostWrites > 0 && sim.air.duplicatedWrites > 0)
@@ -219,11 +252,28 @@ class RelaySimTest {
             var n = 0L
             while (true) {
                 repeat(20) {
-                    val forged = MeshPacket(
-                        PacketType.NoiseTransport, 7, 0, false, false, NOW + currentTime,
-                        PacketId(++n), PeerId(10_000 + n), sim[2].id, payload(-n, 200), null,
-                    )
-                    sim[0].links.send(sim[0].router.neighborLinks.value.getValue(sim[1].id), Channel.Mesh, PacketCodec.encode(forged), TrafficClass.Directed)
+                    val forged =
+                        MeshPacket(
+                            PacketType.NoiseTransport,
+                            7,
+                            0,
+                            false,
+                            false,
+                            NOW + currentTime,
+                            PacketId(++n),
+                            PeerId(10_000 + n),
+                            sim[2].id,
+                            payload(-n, 200),
+                            null,
+                        )
+                    sim[0]
+                        .links
+                        .send(
+                            sim[0].router.neighborLinks.value.getValue(sim[1].id),
+                            Channel.Mesh,
+                            PacketCodec.encode(forged),
+                            TrafficClass.Directed,
+                        )
                 }
                 delay(100)
             }
@@ -240,7 +290,10 @@ class RelaySimTest {
         val slowest = own.maxOf { it.third - sentAt.getValue(it.first) }
         assertTrue(slowest <= 150, "ours wait for one relayed frame at most: $slowest ms")
         val limit = 120 + 20 * (currentTime - start) / 1_000 + 1
-        assertTrue(sim[1].counters.relayedPackets in 1..limit, "${sim[1].counters.relayedPackets} relayed, limit $limit")
+        assertTrue(
+            sim[1].counters.relayedPackets in 1..limit,
+            "${sim[1].counters.relayedPackets} relayed, limit $limit",
+        )
         assertTrue(sim[1].counters.relayNeighborLimitDrops > 0, "${sim[1].counters}")
     }
 
@@ -248,8 +301,9 @@ class RelaySimTest {
         const val NOW = 1_800_000_000_000L
         const val EPOCH = 7
 
-        fun payload(number: Long, size: Int) = ByteArray(size).also { b ->
-            for (i in 0 until 8) b[i] = (number shr (56 - 8 * i)).toByte()
-        }
+        fun payload(number: Long, size: Int) =
+            ByteArray(size).also { b ->
+                for (i in 0 until 8) b[i] = (number shr (56 - 8 * i)).toByte()
+            }
     }
 }

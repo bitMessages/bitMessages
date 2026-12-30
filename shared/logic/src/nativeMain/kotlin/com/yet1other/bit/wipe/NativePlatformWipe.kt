@@ -32,11 +32,12 @@ internal class NativePlatformWipe : PlatformWipe {
     override fun deleteDatabase() = deleteNativeDatabase()
 
     override fun deleteFiles() {
-        val folders = wipeFolders(
-            support = directory(NSApplicationSupportDirectory),
-            caches = directory(NSCachesDirectory),
-            temporary = NSTemporaryDirectory().trimEnd('/'),
-        )
+        val folders =
+            wipeFolders(
+                support = directory(NSApplicationSupportDirectory),
+                caches = directory(NSCachesDirectory),
+                temporary = NSTemporaryDirectory().trimEnd('/'),
+            )
         // Before the check, so a folder that stays does not save it.
         eraseSavedScreens(directory(NSLibraryDirectory))
         val left = folders.count { !emptyOrGone(it) }
@@ -44,8 +45,9 @@ internal class NativePlatformWipe : PlatformWipe {
     }
 
     /**
-     * What iOS saved of the screens: a launch that finishes a wipe does not restore it, but the one after it would, with the chats of the old
-     * identity in it. The folder is the system's. If it refuses, no try would ever help and the wipe would never finish, so that is only logged.
+     * What iOS saved of the screens: a launch that finishes a wipe does not restore it, but the one after it would,
+     * with the chats of the old identity in it. The folder is the system's. If it refuses, no try would ever help and
+     * the wipe would never finish, so that is only logged.
      */
     internal fun eraseSavedScreens(library: String) {
         if (!emptyOrGone("$library/Saved Application State")) Log.w(TAG, "the saved state of the screens is not erased")
@@ -69,12 +71,14 @@ internal class NativePlatformWipe : PlatformWipe {
 
         /**
          * Architecture §6.6, step 4: what the app keeps under Application Support (media, partial and avatar from later
-         * milestones; [VoiceDrafts.FOLDER], the folder core:audio writes the drafts to, ADR-040; the files of the chats, ADR-049, gone before the
-         * database already), the caches and the
-         * temporary folder. Not Application Support itself: it holds the database's folder and the wipe marker.
+         * milestones; [VoiceDrafts.FOLDER], the folder core:audio writes the drafts to, ADR-040; the files of the
+         * chats, ADR-049, gone before the database already), the caches and the temporary folder. Not Application
+         * Support itself: it holds the database's folder and the wipe marker.
          */
         internal fun wipeFolders(support: String, caches: String, temporary: String): List<String> =
-            listOf("media", "partial", "avatar", VoiceDrafts.FOLDER, "files").map { "$support/$it" } + caches + temporary
+            listOf("media", "partial", "avatar", VoiceDrafts.FOLDER, "files").map { "$support/$it" } +
+                caches +
+                temporary
 
         fun directory(kind: ULong): String =
             NSSearchPathForDirectoriesInDomains(kind, NSUserDomainMask, true).first() as String

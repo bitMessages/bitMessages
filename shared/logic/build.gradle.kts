@@ -10,6 +10,7 @@ plugins {
 // with it is refused. Android chooses per build type in :androidApp (debugImplementation).
 val debugTools = providers.gradleProperty("bitmessage.debugTools").map(String::toBoolean).getOrElse(false)
 val xcodeConfiguration = providers.environmentVariable("CONFIGURATION").orNull
+
 if (debugTools && xcodeConfiguration?.startsWith("Release") == true) {
     throw GradleException("Debug tools must not be built into a Release configuration.")
 }
@@ -55,9 +56,10 @@ kotlin {
         }
         nativeMain {
             kotlin.srcDir(if (debugTools) "src/nativeDebugTools/kotlin" else "src/nativeRelease/kotlin")
-            if (debugTools) dependencies {
-                implementation(projects.core.debugtools)
-            }
+            if (debugTools)
+                dependencies {
+                    implementation(projects.core.debugtools)
+                }
         }
         getByName("androidHostTest").dependencies {
             implementation(projects.core.testing)

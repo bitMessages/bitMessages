@@ -16,9 +16,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /**
- * The dialog slot of a screen that shows your code: it asks one question after the other, each in a component of its own, while the screen
- * is started. The next one waits until the answer to the one on screen is stored, and an answered one never opens again. Never saved: a
- * question is over long before a new process could ask it.
+ * The dialog slot of a screen that shows your code: it asks one question after the other, each in a component of its
+ * own, while the screen is started. The next one waits until the answer to the one on screen is stored, and an answered
+ * one never opens again. Never saved: a question is over long before a new process could ask it.
  */
 fun <D : Any> ComponentContext.confirmCodeSlot(
     key: String,

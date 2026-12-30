@@ -8,7 +8,10 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** What [com.yet1other.bit.messaging.sim.FileTransferSimTest] does not show: lost, late and wrong events, and the arithmetic of the credit. */
+/**
+ * What [com.yet1other.bit.messaging.sim.FileTransferSimTest] does not show: lost, late and wrong events, and the
+ * arithmetic of the credit.
+ */
 class TransferReducerTest {
     private val peer = PeerId(1)
     private val link = LinkId(1)
@@ -19,9 +22,18 @@ class TransferReducerTest {
 
     /** 40 chunks, the last one of 100 bytes. */
     private fun job(n: Int = 1, offer: Long = 1, from: Long = 0) =
-        FileJob(MessageId.of(ByteArray(16) { n.toByte() }), peer, offer, ByteArray(32) { n.toByte() }, 1_024, StoredFile("f$n", ByteArray(32), 39 * 1_024L + 100), from)
+        FileJob(
+            MessageId.of(ByteArray(16) { n.toByte() }),
+            peer,
+            offer,
+            ByteArray(32) { n.toByte() },
+            1_024,
+            StoredFile("f$n", ByteArray(32), 39 * 1_024L + 100),
+            from,
+        )
 
-    private fun on(event: TransferEvent): List<TransferEffect> = reducer.reduce(state, event).also { state = it.state }.effects
+    private fun on(event: TransferEvent): List<TransferEffect> =
+        reducer.reduce(state, event).also { state = it.state }.effects
 
     private fun up(link: LinkId?) = on(TransferEvent.Links(listOfNotNull(link?.let { peer to it }).toMap(), now))
 
@@ -29,7 +41,9 @@ class TransferReducerTest {
         on(TransferEvent.Came(on, job, index, ByteArray(size), size + 29, now))
 
     private fun List<TransferEffect>.granted() = filterIsInstance<TransferEffect.Grant>().sumOf { it.bytes }
+
     private fun List<TransferEffect>.asks() = count { it is TransferEffect.Ask }
+
     private fun List<TransferEffect>.fills() = filterIsInstance<TransferEffect.Fill>().map { it.from }
 
     /** Asked for with the link there: the user has just tapped. */
@@ -51,10 +65,14 @@ class TransferReducerTest {
     @Test
     fun theRowIsWrittenEach16KiB() {
         receiving()
-        val stored = (0L..38).flatMap { index ->
-            came(index)
-            if (index % 8 == 7L) on(TransferEvent.Kept(job(), (index + 1) * 1_024, now)) else emptyList()
-        }.filterIsInstance<TransferEffect.Store>().map { it.nextChunk }
+        val stored =
+            (0L..38)
+                .flatMap { index ->
+                    came(index)
+                    if (index % 8 == 7L) on(TransferEvent.Kept(job(), (index + 1) * 1_024, now)) else emptyList()
+                }
+                .filterIsInstance<TransferEffect.Store>()
+                .map { it.nextChunk }
         assertEquals(listOf(16L, 32L), stored)
         came(39, size = 100)
         assertEquals(1, on(TransferEvent.Kept(job(), job().stored.size, now)).count { it is TransferEffect.Check })
@@ -67,7 +85,11 @@ class TransferReducerTest {
         came(0)
         val gap = came(2)
         assertEquals(1 to 1_053, gap.asks() to gap.granted())
-        assertEquals(TransferEffect.Store(state.receiving.single().job, 1), gap.first { it is TransferEffect.Store }, "the accept reads it")
+        assertEquals(
+            TransferEffect.Store(state.receiving.single().job, 1),
+            gap.first { it is TransferEffect.Store },
+            "the accept reads it",
+        )
         assertEquals(0, came(3).asks())
         assertEquals(TransferCounters(gaps = 2), state.counters)
         came(1)
@@ -108,7 +130,9 @@ class TransferReducerTest {
         assertEquals(8, state.receiving.single().next)
     }
 
-    /** The bytes of lost frames never come back by themselves, and nobody can tell them from bytes that did not go yet. */
+    /**
+     * The bytes of lost frames never come back by themselves, and nobody can tell them from bytes that did not go yet.
+     */
     @Test
     fun eachSilenceGrantsAWindowHoweverOftenThereWasOne() {
         receiving()
@@ -119,7 +143,16 @@ class TransferReducerTest {
     /** So a sender may have a lot to send at once: what waits for a slow disk has a bound of its own. */
     @Test
     fun moreThanTheDiskCanTakeIsDroppedAndAskedForLater() {
-        val file = FileJob(MessageId.of(ByteArray(16)), peer, 1, ByteArray(32), 1_024, StoredFile("big", ByteArray(32), 1_000_000), 0)
+        val file =
+            FileJob(
+                MessageId.of(ByteArray(16)),
+                peer,
+                1,
+                ByteArray(32),
+                1_024,
+                StoredFile("big", ByteArray(32), 1_000_000),
+                0,
+            )
         receiving(file)
         val most = TransferReducer.MAX_WAITING_CHUNKS.toLong()
         for (index in 0 until most) assertEquals(1, came(index, file).count { it is TransferEffect.Write })
@@ -134,7 +167,11 @@ class TransferReducerTest {
     @Test
     fun theDistanceOfTheAsksGrowsAndAChunkMakesItShort() {
         receiving()
-        fun asked(from: Long) = (1L..200).filter { now = from + it * 1_000; on(TransferEvent.Tick(now)).asks() == 1 }
+        fun asked(from: Long) =
+            (1L..200).filter {
+                now = from + it * 1_000
+                on(TransferEvent.Tick(now)).asks() == 1
+            }
         assertEquals(listOf(10L, 30, 70, 150), asked(now))
         came(0)
         assertEquals(10L, asked(now).first())
@@ -201,7 +238,8 @@ class TransferReducerTest {
         on(TransferEvent.Filled(link, job().id, 0, 4))
         on(TransferEvent.Send(job(2)))
         on(TransferEvent.Filled(link, job().id, 0, 4))
-        fun turnAt(ms: Long) = on(TransferEvent.Tick(now + ms)).filterIsInstance<TransferEffect.Fill>().map { it.job.id }
+        fun turnAt(ms: Long) =
+            on(TransferEvent.Tick(now + ms)).filterIsInstance<TransferEffect.Fill>().map { it.job.id }
         assertEquals(emptyList(), turnAt(1_000) + turnAt(10_000))
         assertEquals(listOf(job(2).id), turnAt(11_000))
     }

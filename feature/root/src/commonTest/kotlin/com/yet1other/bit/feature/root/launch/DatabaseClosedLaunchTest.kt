@@ -20,6 +20,14 @@ import com.yet1other.bit.feature.root.launch.LaunchComponent.Start
 import com.yet1other.bit.feature.root.link.AppLink
 import com.yet1other.bit.feature.wipe.PreviewWipeComponent
 import com.yet1other.bit.feature.wipe.WipeComponent
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -31,14 +39,6 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertIs
-import kotlin.test.assertSame
-import kotlin.test.assertTrue
 
 /** A launch over a database that cannot be opened (ADR-006 §6): one screen, no graph, and the ways out of it. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -54,26 +54,33 @@ class DatabaseClosedLaunchTest {
     }
     private var answer: suspend () -> Start = { error("no answer") }
 
-    @BeforeTest
-    fun setUp() = Dispatchers.setMain(main)
+    @BeforeTest fun setUp() = Dispatchers.setMain(main)
 
-    @AfterTest
-    fun tearDown() = Dispatchers.resetMain()
+    @AfterTest fun tearDown() = Dispatchers.resetMain()
 
-    private fun closed(why: Why): Start.DatabaseClosed = Start.DatabaseClosed(why, wipes) {
-        tries++
-        answer()
-    }
+    private fun closed(why: Why): Start.DatabaseClosed =
+        Start.DatabaseClosed(why, wipes) {
+            tries++
+            answer()
+        }
 
     private fun ready() = Start.Ready({ context, _ -> Root(context) }, MutableStateFlow(WipeState.Idle))
 
-    private fun launch(start: Start, link: AppLink? = null) = launchComponent(DefaultComponentContext(lifecycle), start, link)
+    private fun launch(start: Start, link: AppLink? = null) =
+        launchComponent(DefaultComponentContext(lifecycle), start, link)
 
     private fun ready(restoresState: Boolean, links: MutableList<AppLink?>) =
-        Start.Ready({ context, link -> Root(context).also { links += link } }, MutableStateFlow(WipeState.Idle), restoresState)
+        Start.Ready(
+            { context, link -> Root(context).also { links += link } },
+            MutableStateFlow(WipeState.Idle),
+            restoresState,
+        )
 
-    private val LaunchComponent.shown get() = stack.value.active.instance
-    private val LaunchComponent.closed get() = assertIs<Child.DatabaseClosed>(shown).component
+    private val LaunchComponent.shown
+        get() = stack.value.active.instance
+
+    private val LaunchComponent.closed
+        get() = assertIs<Child.DatabaseClosed>(shown).component
 
     private fun test(block: suspend TestScope.() -> Unit) = runTest(main) { block() }
 
@@ -242,11 +249,15 @@ class DatabaseClosedLaunchTest {
         assertEquals(1, assertIs<Root>(assertIs<Child.Main>(launch.shown).root).wipesOpened)
     }
 
-    /** Somebody is about to erase when the damage is found: C11 stays in front, and Close leads to the screen that says why the app is gone. */
+    /**
+     * Somebody is about to erase when the damage is found: C11 stays in front, and Close leads to the screen that says
+     * why the app is gone.
+     */
     @Test
     fun theWipeOfTheAppStaysInFrontWhenItsDatabaseIsFoundDamaged() = test {
         val launch = launch(ready())
-        assertIs<Root>(assertIs<Child.Main>(launch.shown).root).wipe.value = ChildSlot(com.arkivanov.decompose.Child.Created(Unit, PreviewWipeComponent()))
+        assertIs<Root>(assertIs<Child.Main>(launch.shown).root).wipe.value =
+            ChildSlot(com.arkivanov.decompose.Child.Created(Unit, PreviewWipeComponent()))
 
         launch.show(closed(Why.Damaged))
         assertIs<Child.Erase>(launch.shown)
@@ -267,7 +278,10 @@ class DatabaseClosedLaunchTest {
         val screen = launch.closed
         assertTrue(screen.model.value.canErase)
 
-        answer = { delay(20_000); damaged }
+        answer = {
+            delay(20_000)
+            damaged
+        }
         screen.onTryAgainClicked()
         assertTrue(screen.model.value.trying, "seen at once")
         advanceTimeBy(19_000)
@@ -328,12 +342,17 @@ class DatabaseClosedLaunchTest {
         val launch = launch(closed(Why.NotNow))
         launch.openWipe()
 
-        launch.show(Start.Ready({ context, _ -> Root(context) }, MutableStateFlow(WipeState.Idle), restoresState = false))
+        launch.show(
+            Start.Ready({ context, _ -> Root(context) }, MutableStateFlow(WipeState.Idle), restoresState = false),
+        )
 
         assertEquals(0, assertIs<Root>(assertIs<Child.Main>(launch.shown).root).wipesOpened)
     }
 
-    /** A tap on a notification while the database is closed: the chat opens with the app, the last one that was asked for. */
+    /**
+     * A tap on a notification while the database is closed: the chat opens with the app, the last one that was asked
+     * for.
+     */
     @Test
     fun theNewestLinkWaitsForTheFirstApp() = test {
         val links = mutableListOf<AppLink?>()
@@ -379,10 +398,13 @@ class DatabaseClosedLaunchTest {
         override val appearance: Value<Appearance> = MutableValue(Appearance())
         val wipe = MutableValue(ChildSlot<Unit, WipeComponent>())
         override val wipeSlot: Value<ChildSlot<*, WipeComponent>> = wipe
+
         override fun onBackClicked() = Unit
+
         override fun openWipe() {
             wipesOpened++
         }
+
         override fun openLink(link: AppLink) = Unit
     }
 }

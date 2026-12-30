@@ -43,9 +43,10 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalTestApi::class)
 class AppChildPanelsTest {
 
-    private val panels = MutableValue(
-        ChildPanels<String, String, String, String, String, String>(main = Child.Created("list", "list")),
-    )
+    private val panels =
+        MutableValue(
+            ChildPanels<String, String, String, String, String, String>(main = Child.Created("list", "list")),
+        )
     private val back = BackDispatcher()
     private var listClicks = 0
     private var closes = 0
@@ -87,19 +88,20 @@ class AppChildPanelsTest {
     }
 
     @Test
-    fun rightToLeftMirrorsThePushAndTheGesture() = runPanels(LayoutDirection.Rtl) {
-        val rest = x("list")
-        open()
-        frames(5)
-        assertTrue(x("page") < rest, "the page must come from the left")
-        assertTrue(x("list") > rest, "the list must leave to the right")
-        frames(60)
+    fun rightToLeftMirrorsThePushAndTheGesture() =
+        runPanels(LayoutDirection.Rtl) {
+            val rest = x("list")
+            open()
+            frames(5)
+            assertTrue(x("page") < rest, "the page must come from the left")
+            assertTrue(x("list") > rest, "the list must leave to the right")
+            frames(60)
 
-        back.startPredictiveBack(BackEvent(progress = 0f, swipeEdge = BackEvent.SwipeEdge.RIGHT))
-        back.progressPredictiveBack(BackEvent(progress = 0.5f, swipeEdge = BackEvent.SwipeEdge.RIGHT))
-        frames(2)
-        assertTrue(x("page") < rest && x("list") > rest)
-    }
+            back.startPredictiveBack(BackEvent(progress = 0f, swipeEdge = BackEvent.SwipeEdge.RIGHT))
+            back.progressPredictiveBack(BackEvent(progress = 0.5f, swipeEdge = BackEvent.SwipeEdge.RIGHT))
+            frames(2)
+            assertTrue(x("page") < rest && x("list") > rest)
+        }
 
     @Test
     fun theListTakesNoTapsWhileThePageComesIn() = runPanels {
@@ -113,24 +115,26 @@ class AppChildPanelsTest {
 
     /** The panels start [INSET] in, as beside the navigation rail: the list moves out to the left, unseen there. */
     @Test
-    fun aMovingPageStaysInsideThePanels() = runPanels(inset = true) {
-        open()
-        frames(3)
-        val edge = (INSET * density.density).toInt()
-        assertTrue(x("list") < edge - 2)
-        assertEquals(Color.Blue, pixel(edge - 2))
-    }
+    fun aMovingPageStaysInsideThePanels() =
+        runPanels(inset = true) {
+            open()
+            frames(3)
+            val edge = (INSET * density.density).toInt()
+            assertTrue(x("list") < edge - 2)
+            assertEquals(Color.Blue, pixel(edge - 2))
+        }
 
     @Test
-    fun reduceMotionCrossfadesOverTheListInPlace() = runPanels(reduceMotion = true) {
-        open()
-        frames(5)
-        val mid = pixel(10)
-        assertEquals(1f, mid.red, absoluteTolerance = 0.02f)
-        assertTrue(mid.green > 0.1f && mid.green < 0.9f, "no fade: $mid")
-        frames(60)
-        assertEquals(Color.Red, pixel(10))
-    }
+    fun reduceMotionCrossfadesOverTheListInPlace() =
+        runPanels(reduceMotion = true) {
+            open()
+            frames(5)
+            val mid = pixel(10)
+            assertEquals(1f, mid.red, absoluteTolerance = 0.02f)
+            assertTrue(mid.green > 0.1f && mid.green < 0.9f, "no fade: $mid")
+            frames(60)
+            assertEquals(Color.Red, pixel(10))
+        }
 
     @Test
     fun aClosedPageIsDrawnUntilItHasLeftButNotOfferedToScreenReaders() = runPanels {
@@ -251,7 +255,12 @@ class AppChildPanelsTest {
             assertTrue(places.isShown("list"), "frame $frames: nothing under the page")
             val page = if (places.isShown("page")) places.x("page") else width.toFloat()
             assertTrue(page >= last - 1f && page - last < 0.25f * width, "frame $frames: from $last to $page")
-            assertEquals(-0.25f * (width - page), places.x("list"), absoluteTolerance = 2f, message = "frame $frames: apart")
+            assertEquals(
+                -0.25f * (width - page),
+                places.x("list"),
+                absoluteTolerance = 2f,
+                message = "frame $frames: apart",
+            )
             last = page
         }
         assertTrue(frames <= 31, "longer than a pop: $frames frames")
@@ -299,7 +308,9 @@ class AppChildPanelsTest {
         assertEquals(0, count("page") + count("second level"))
     }
 
-    /** The first page is still a picture on its way out when the second Back comes; the pages leave one after the other. */
+    /**
+     * The first page is still a picture on its way out when the second Back comes; the pages leave one after the other.
+     */
     @Test
     fun twoQuickBacksDuringThePushOfTheSecondLevelLeaveNoGap() = runPanels {
         for (between in listOf(0, 1, 4, 8, 12)) {
@@ -410,10 +421,16 @@ class AppChildPanelsTest {
                 frames(1)
                 val shown = listOf("list", "page", "second").filter(places::isShown)
                 val width = onRoot().fetchSemanticsNode().size.width
-                assertTrue(shown.any { places.x(it) < width - 1f }, "replaced after $count frames, frame $frame after Back: $shown")
+                assertTrue(
+                    shown.any { places.x(it) < width - 1f },
+                    "replaced after $count frames, frame $frame after Back: $shown",
+                )
                 for (x in listOf(2, width / 2, width - 3)) {
                     val pixel = pixel(x)
-                    assertTrue(pixel != Color.Blue, "replaced after $count frames, frame $frame after Back: a hole at $x of $width")
+                    assertTrue(
+                        pixel != Color.Blue,
+                        "replaced after $count frames, frame $frame after Back: a hole at $x of $width",
+                    )
                 }
             }
             frames(60)
@@ -467,20 +484,29 @@ class AppChildPanelsTest {
                 val step = random.nextInt(7)
                 when (step) {
                     // A tap opens a page only when nothing moves; a page can take the place of another at any time.
-                    0, 1 -> {
+                    0,
+                    1 -> {
                         if (panels.value.details == null) frames(60)
                         open(if (random.nextBoolean()) "page" else "second")
                     }
-                    2 -> if (panels.value.details != null) {
-                        frames(60)
-                        openSecondLevel()
+                    2 ->
+                        if (panels.value.details != null) {
+                            frames(60)
+                            openSecondLevel()
+                        }
+                    3,
+                    4 -> {
+                        back.back()
+                        presses++
                     }
-                    3, 4 -> { back.back(); presses++ }
                     else -> {
                         back.startPredictiveBack(BackEvent(progress = 0f))
                         back.progressPredictiveBack(BackEvent(progress = 0.3f))
                         frames(random.nextInt(4))
-                        if (step == 5) { back.back(); presses++ } else back.cancelPredictiveBack()
+                        if (step == 5) {
+                            back.back()
+                            presses++
+                        } else back.cancelPredictiveBack()
                     }
                 }
                 val wait = random.nextInt(40)
@@ -505,45 +531,56 @@ class AppChildPanelsTest {
      * A notification opens a page while a Back still moves the ones before it. Decompose's stacks end that move at
      * different times: the list left before the new page came, and the screen beside it was empty.
      */
-    @Test
-    fun aPageOpenedWhileABackStillMovesLeavesNoGap() = openedDuringABack(reduceMotion = false)
+    @Test fun aPageOpenedWhileABackStillMovesLeavesNoGap() = openedDuringABack(reduceMotion = false)
 
-    @Test
-    fun aPageOpenedWhileABackStillMovesLeavesNoGapWithReducedMotion() = openedDuringABack(reduceMotion = true)
+    @Test fun aPageOpenedWhileABackStillMovesLeavesNoGapWithReducedMotion() = openedDuringABack(reduceMotion = true)
 
-    private fun openedDuringABack(reduceMotion: Boolean) = runPanels(reduceMotion = reduceMotion) {
-        for (from in Back.entries) for ((wait, deep) in listOf(1 to false, 9 to false, 9 to true, 25 to false)) {
-            val case = "$from, opened after $wait frames, two levels $deep"
-            panels.value = panels.value.copy(details = null, extra = null)
-            frames(80)
-            from.leave(this@AppChildPanelsTest, this)
-            frames(wait)
-            open("second")
-            if (deep) {
-                frames(2)
-                openSecondLevel()
-            }
-            repeat(80) { frame ->
-                frames(1)
-                assertNoGap("$case, frame $frame")
-            }
-            val pages = if (deep) listOf("second level", "second") else listOf("second")
-            assertEquals(pages.take(1), pagesOnScreen(), case)
-            // Back still closes exactly the page on top.
-            pages.indices.forEach { i ->
-                closes = 0
-                back.back()
+    private fun openedDuringABack(reduceMotion: Boolean) =
+        runPanels(reduceMotion = reduceMotion) {
+            for (from in Back.entries) for ((wait, deep) in listOf(1 to false, 9 to false, 9 to true, 25 to false)) {
+                val case = "$from, opened after $wait frames, two levels $deep"
+                panels.value = panels.value.copy(details = null, extra = null)
                 frames(80)
-                assertEquals(1, closes, case)
-                assertEquals(listOf(pages.getOrElse(i + 1) { "list" }), pagesOnScreen(), case)
+                from.leave(this@AppChildPanelsTest, this)
+                frames(wait)
+                open("second")
+                if (deep) {
+                    frames(2)
+                    openSecondLevel()
+                }
+                repeat(80) { frame ->
+                    frames(1)
+                    assertNoGap("$case, frame $frame")
+                }
+                val pages = if (deep) listOf("second level", "second") else listOf("second")
+                assertEquals(pages.take(1), pagesOnScreen(), case)
+                // Back still closes exactly the page on top.
+                pages.indices.forEach { i ->
+                    closes = 0
+                    back.back()
+                    frames(80)
+                    assertEquals(1, closes, case)
+                    assertEquals(listOf(pages.getOrElse(i + 1) { "list" }), pagesOnScreen(), case)
+                }
             }
         }
-    }
 
     /** The ways a page leaves. */
     private enum class Back(val leave: AppChildPanelsTest.(ComposeUiTest) -> Unit) {
-        Press({ it.run { open(); frames(60); back.back() } }),
-        DuringThePush({ it.run { open(); frames(4); back.back() } }),
+        Press({
+            it.run {
+                open()
+                frames(60)
+                back.back()
+            }
+        }),
+        DuringThePush({
+            it.run {
+                open()
+                frames(4)
+                back.back()
+            }
+        }),
         AfterAGesture({
             it.run {
                 open()
@@ -554,8 +591,28 @@ class AppChildPanelsTest {
                 back.back()
             }
         }),
-        TwoLevels({ it.run { open(); frames(60); openSecondLevel(); frames(60); back.back(); frames(3); back.back() } }),
-        TwoLevelsDuringThePush({ it.run { open(); frames(60); openSecondLevel(); frames(4); back.back(); frames(3); back.back() } }),
+        TwoLevels({
+            it.run {
+                open()
+                frames(60)
+                openSecondLevel()
+                frames(60)
+                back.back()
+                frames(3)
+                back.back()
+            }
+        }),
+        TwoLevelsDuringThePush({
+            it.run {
+                open()
+                frames(60)
+                openSecondLevel()
+                frames(4)
+                back.back()
+                frames(3)
+                back.back()
+            }
+        }),
     }
 
     /** The same chat again: its key is the one that just left, its component is new. */
@@ -588,7 +645,10 @@ class AppChildPanelsTest {
         val shown = pagesOnScreen()
         var covered = 0f
         shown.map(places::x).sorted().forEach { x -> if (x <= covered + 1f) covered = maxOf(covered, x + width) }
-        assertTrue(covered >= width - 1f, "$message: covered to $covered of $width by ${shown.map { it to places.x(it) }}")
+        assertTrue(
+            covered >= width - 1f,
+            "$message: covered to $covered of $width by ${shown.map { it to places.x(it) }}",
+        )
     }
 
     private fun ComposeUiTest.assertShown(message: String) {
@@ -608,10 +668,11 @@ class AppChildPanelsTest {
         panels.value = panels.value.copy(extra = Child.Created("second level", "second level"))
     }
 
-    private fun assertDimmed(color: Color) = assertTrue(
-        color.red < 0.99f && color.red > 0.7f && color.red == color.green,
-        "the list is not dimmed: $color",
-    )
+    private fun assertDimmed(color: Color) =
+        assertTrue(
+            color.red < 0.99f && color.red > 0.7f && color.red == color.green,
+            "the list is not dimmed: $color",
+        )
 
     private fun open(page: String = "page") {
         panels.value = panels.value.copy(details = Child.Created(page, page))
@@ -632,25 +693,34 @@ class AppChildPanelsTest {
             AppTheme(darkTheme = false, reduceMotion = reduceMotion) {
                 CompositionLocalProvider(LocalLayoutDirection provides direction) {
                     Box(Modifier.fillMaxSize().background(Color.Blue).padding(start = if (inset) INSET.dp else 0.dp)) {
-                        if (hostShown) hosts.SaveableStateProvider("host") {
-                            AppChildPanels(
-                                panels = panels,
-                                backHandler = back,
-                                onBack = ::close,
-                                mainChild = {
-                                    rememberSaveable { ++listsMade }
-                                    Box(
-                                        Modifier.fillMaxSize().then(places.page("list")).background(Color.White)
-                                            .clickable { listClicks++ },
-                                    )
-                                },
-                                detailsChild = {
-                                    if (it.instance == "second") rememberSaveable { ++pagesMade }
-                                    Box(Modifier.fillMaxSize().then(places.page(it.instance)).background(Color.Red))
-                                },
-                                extraChild = { Box(Modifier.fillMaxSize().then(places.page(it.instance)).background(Color.Green)) },
-                            )
-                        }
+                        if (hostShown)
+                            hosts.SaveableStateProvider("host") {
+                                AppChildPanels(
+                                    panels = panels,
+                                    backHandler = back,
+                                    onBack = ::close,
+                                    mainChild = {
+                                        rememberSaveable { ++listsMade }
+                                        Box(
+                                            Modifier.fillMaxSize()
+                                                .then(places.page("list"))
+                                                .background(Color.White)
+                                                .clickable { listClicks++ },
+                                        )
+                                    },
+                                    detailsChild = {
+                                        if (it.instance == "second") rememberSaveable { ++pagesMade }
+                                        Box(Modifier.fillMaxSize().then(places.page(it.instance)).background(Color.Red))
+                                    },
+                                    extraChild = {
+                                        Box(
+                                            Modifier.fillMaxSize()
+                                                .then(places.page(it.instance))
+                                                .background(Color.Green),
+                                        )
+                                    },
+                                )
+                            }
                     }
                 }
             }
@@ -666,8 +736,7 @@ class AppChildPanelsTest {
     private fun ComposeUiTest.count(tag: String): Int = onAllNodesWithTag(tag).fetchSemanticsNodes().size
 
     /** The colour on screen [x] px from the left, half way down. */
-    private fun ComposeUiTest.pixel(x: Int): Color =
-        onRoot().captureToImage().toPixelMap().let { it[x, it.height / 2] }
+    private fun ComposeUiTest.pixel(x: Int): Color = onRoot().captureToImage().toPixelMap().let { it[x, it.height / 2] }
 
     private companion object {
         const val INSET = 80

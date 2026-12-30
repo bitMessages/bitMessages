@@ -5,8 +5,8 @@ import androidx.compose.material3.Shapes
 import androidx.compose.ui.unit.dp
 
 /**
- * Design tokens from theme/tokens.css that MaterialTheme has no slot for: spacing, corners, elevation
- * levels, state opacities and a few fixed sizes. Colors, type and shapes live in MaterialTheme.
+ * Design tokens from theme/tokens.css that MaterialTheme has no slot for: spacing, corners, elevation levels, state
+ * opacities and a few fixed sizes. Colors, type and shapes live in MaterialTheme.
  */
 object AppTokens {
 
@@ -87,8 +87,8 @@ object AppTokens {
     }
 
     /**
-     * Font scale thresholds for layout changes. large = Android 200% and iOS AX2 or larger;
-     * huge = iOS AX5 territory (the network chip hides its count).
+     * Font scale thresholds for layout changes. large = Android 200% and iOS AX2 or larger; huge = iOS AX5 territory
+     * (the network chip hides its count).
      */
     object FontScale {
         const val large = 2f
@@ -97,13 +97,14 @@ object AppTokens {
 }
 
 /** MaterialTheme.shapes from the corner tokens (M3 Expressive adds the increased sizes). */
-internal val AppShapes: Shapes = Shapes(
-    extraSmall = RoundedCornerShape(AppTokens.Corner.extraSmall),
-    small = RoundedCornerShape(AppTokens.Corner.small),
-    medium = RoundedCornerShape(AppTokens.Corner.medium),
-    large = RoundedCornerShape(AppTokens.Corner.large),
-    extraLarge = RoundedCornerShape(AppTokens.Corner.extraLarge),
-    largeIncreased = RoundedCornerShape(AppTokens.Corner.largeIncreased),
-    extraLargeIncreased = RoundedCornerShape(AppTokens.Corner.extraLargeIncreased),
-    extraExtraLarge = RoundedCornerShape(AppTokens.Corner.extraExtraLarge),
-)
+internal val AppShapes: Shapes =
+    Shapes(
+        extraSmall = RoundedCornerShape(AppTokens.Corner.extraSmall),
+        small = RoundedCornerShape(AppTokens.Corner.small),
+        medium = RoundedCornerShape(AppTokens.Corner.medium),
+        large = RoundedCornerShape(AppTokens.Corner.large),
+        extraLarge = RoundedCornerShape(AppTokens.Corner.extraLarge),
+        largeIncreased = RoundedCornerShape(AppTokens.Corner.largeIncreased),
+        extraLargeIncreased = RoundedCornerShape(AppTokens.Corner.extraLargeIncreased),
+        extraExtraLarge = RoundedCornerShape(AppTokens.Corner.extraExtraLarge),
+    )

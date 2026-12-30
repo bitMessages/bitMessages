@@ -7,24 +7,25 @@ import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.chat.DefaultChatDao
 import com.yet1other.bit.database.foreignKeysOn
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.runTest
 import java.security.MessageDigest
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
 
 /** Content in parts (draft ADR-040 amendment 1): a voice note's message, its parts and their Outbox entries. */
 class MediaDaoTest {
 
-    private val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY, foreignKeysOn()).also {
-        AppDatabase.Schema.synchronous().create(it)
-    }
+    private val driver =
+        JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY, foreignKeysOn()).also {
+            AppDatabase.Schema.synchronous().create(it)
+        }
     private val database = AppDatabase(driver)
     private val peer = ByteArray(8) { 7 }
     private val other = ByteArray(8) { 8 }
@@ -35,36 +36,60 @@ class MediaDaoTest {
     }
 
     private fun id(n: Int) = ByteArray(16) { n.toByte() }
+
     private fun sha256(bytes: ByteArray): ByteArray = MessageDigest.getInstance("SHA-256").digest(bytes)
 
     /** Not asked for a voice note. */
-    private fun isPhoto(content: ByteArray, width: Int, height: Int): Boolean = error("${content.size} B are no photo of $width x $height")
+    private fun isPhoto(content: ByteArray, width: Int, height: Int): Boolean =
+        error("${content.size} B are no photo of $width x $height")
+
     private fun List<ByteArray>.asLists() = map { it.toList() }
 
-    private fun JdbcSqliteDriver.rows(sql: String): List<String?> = executeQuery(
-        null,
-        sql,
-        { cursor ->
-            val rows = mutableListOf<String?>()
-            while (cursor.next().value) rows += cursor.getString(0)
-            QueryResult.Value(rows.toList())
-        },
-        0,
-    ).value
+    private fun JdbcSqliteDriver.rows(sql: String): List<String?> =
+        executeQuery(
+                null,
+                sql,
+                { cursor ->
+                    val rows = mutableListOf<String?>()
+                    while (cursor.next().value) rows += cursor.getString(0)
+                    QueryResult.Value(rows.toList())
+                },
+                0,
+            )
+            .value
 
     /** Two parts: 8 192 bytes and 808. */
     private val content = ByteArray(9000) { (it % 251).toByte() }
     private val chunks = listOf(content.copyOfRange(0, 8192), content.copyOfRange(8192, 9000))
-    private fun voice(sha: ByteArray = sha256(content)) =
-        NewMedia("audio/opus", content.size, parts = 2, sha256 = sha, codec = 2, durationMs = 6000, waveform = byteArrayOf(1, 2, 3))
 
-    private suspend fun DefaultMessageDao.incomingVoice(chat: Long, media: NewMedia = voice()) = insertIncomingMedia(
-        NewIncoming(id(1), chat, peer, senderSeq = 1, sentAtMs = 10, receivedAtMs = 11, body = "", hops = 1),
-        media,
-    ) { previous -> maxOf(10, previous ?: Long.MIN_VALUE) }
+    private fun voice(sha: ByteArray = sha256(content)) =
+        NewMedia(
+            "audio/opus",
+            content.size,
+            parts = 2,
+            sha256 = sha,
+            codec = 2,
+            durationMs = 6000,
+            waveform = byteArrayOf(1, 2, 3),
+        )
+
+    private suspend fun DefaultMessageDao.incomingVoice(chat: Long, media: NewMedia = voice()) =
+        insertIncomingMedia(
+            NewIncoming(id(1), chat, peer, senderSeq = 1, sentAtMs = 10, receivedAtMs = 11, body = "", hops = 1),
+            media,
+        ) { previous ->
+            maxOf(10, previous ?: Long.MIN_VALUE)
+        }
 
     private fun part(index: Int, sender: ByteArray = peer, data: ByteArray = chunks[index]) =
-        PeerPart(partId = id(0x40 + index), messageId = id(1), sender = sender, index = index, data = data, receivedAtMs = 12)
+        PeerPart(
+            partId = id(0x40 + index),
+            messageId = id(1),
+            sender = sender,
+            index = index,
+            data = data,
+            receivedAtMs = 12,
+        )
 
     @Test
     fun anOutgoingNoteQueuesItsMessageAndEachPartAsEvents() = runTest {
@@ -72,13 +97,14 @@ class MediaDaoTest {
         val chat = chats.ensurePrivateChat(peer, 1)
         val parts = chunks.mapIndexed { i, data -> NewPart(i, id(0x40 + i), data) }
 
-        val seq = messages.insertOutgoingMedia(
-            NewOutgoing(id(1), chat, peer, "", 10, 999, MessageStatus.SENDING),
-            voice(),
-            parts,
-            encodeMessage = { s -> byteArrayOf(0x13, s.toByte()) },
-            encodePart = { p -> byteArrayOf(0x14, p.index.toByte()) },
-        )
+        val seq =
+            messages.insertOutgoingMedia(
+                NewOutgoing(id(1), chat, peer, "", 10, 999, MessageStatus.SENDING),
+                voice(),
+                parts,
+                encodeMessage = { s -> byteArrayOf(0x13, s.toByte()) },
+                encodePart = { p -> byteArrayOf(0x14, p.index.toByte()) },
+            )
 
         assertEquals(1, seq)
         assertEquals(listOf(id(1), id(0x40), id(0x41)).asLists(), messages.openOutbox().map { it.message_id }.asLists())
@@ -104,11 +130,20 @@ class MediaDaoTest {
         messages.markDelivered(id(0x40), atMs = 20)
 
         assertNull(messages.eventToSend(id(0x40)))
-        assertEquals(listOf<String?>("DONE 1"), driver.rows("SELECT state || ' ' || (payload IS NULL) FROM outbox WHERE message_id = X'${"40".repeat(16)}'"))
+        assertEquals(
+            listOf<String?>("DONE 1"),
+            driver.rows(
+                "SELECT state || ' ' || (payload IS NULL) FROM outbox WHERE message_id = X'${"40".repeat(16)}'",
+            ),
+        )
         assertEquals(listOf(id(1), id(0x41)).asLists(), messages.openOutbox().map { it.message_id }.asLists())
     }
 
-    private suspend fun DefaultMessageDao.outgoingVoice(chat: Long, status: String = MessageStatus.SENDING, expiresAtMs: Long = 999) =
+    private suspend fun DefaultMessageDao.outgoingVoice(
+        chat: Long,
+        status: String = MessageStatus.SENDING,
+        expiresAtMs: Long = 999,
+    ) =
         insertOutgoingMedia(
             NewOutgoing(id(1), chat, peer, "", 10, expiresAtMs, status),
             voice(),
@@ -302,7 +337,12 @@ class MediaDaoTest {
 
         assertEquals(listOf(id(9), id(0x41)).asLists(), closed.asLists())
         assertEquals(listOf(MessageStatus.FAILED, MessageStatus.FAILED), database.messagesOf(chat).map { it.status })
-        assertEquals(listOf<String?>("EXPIRED 1"), driver.rows("SELECT state || ' ' || (payload IS NULL) FROM outbox WHERE message_id = X'${"41".repeat(16)}'"))
+        assertEquals(
+            listOf<String?>("EXPIRED 1"),
+            driver.rows(
+                "SELECT state || ' ' || (payload IS NULL) FROM outbox WHERE message_id = X'${"41".repeat(16)}'",
+            ),
+        )
         assertEquals(emptyList(), messages.expireOwn(nowMs = 5_000), "once")
     }
 
@@ -391,13 +431,24 @@ class MediaDaoTest {
         assertNull(messages.mediaContent(id(1)))
 
         assertEquals(PartResult.Stored, messages.applyPeerPart(part(1), ::sha256, ::isPhoto, staleUpToMs = 0))
-        assertEquals(PartResult.Ignored, messages.applyPeerPart(part(1), ::sha256, ::isPhoto, staleUpToMs = 0), "a resent copy")
+        assertEquals(
+            PartResult.Ignored,
+            messages.applyPeerPart(part(1), ::sha256, ::isPhoto, staleUpToMs = 0),
+            "a resent copy",
+        )
         assertEquals(PartResult.Complete, messages.applyPeerPart(part(0), ::sha256, ::isPhoto, staleUpToMs = 0))
-        assertEquals(PartResult.Ignored, messages.applyPeerPart(part(0), ::sha256, ::isPhoto, staleUpToMs = 0), "a copy after the end")
+        assertEquals(
+            PartResult.Ignored,
+            messages.applyPeerPart(part(0), ::sha256, ::isPhoto, staleUpToMs = 0),
+            "a copy after the end",
+        )
 
         assertEquals(MediaState.COMPLETE, messages.media(id(1))?.state)
         assertContentEquals(content, messages.mediaContent(id(1)))
-        assertEquals(setOf(id(1), id(0x40), id(0x41)).map { it.toList() }.toSet(), messages.pendingAcks(peer).map { it.toList() }.toSet())
+        assertEquals(
+            setOf(id(1), id(0x40), id(0x41)).map { it.toList() }.toSet(),
+            messages.pendingAcks(peer).map { it.toList() }.toSet(),
+        )
     }
 
     @Test
@@ -487,7 +538,11 @@ class MediaDaoTest {
         assertEquals(MediaState.BROKEN, messages.media(id(1))?.state)
         assertNull(messages.mediaContent(id(1)))
         assertEquals(listOf(id(1)).asLists(), messages.pendingAcks(peer).asLists(), "no ack for parts that are gone")
-        assertEquals(PartResult.Late, messages.applyPeerPart(part(0), ::sha256, ::isPhoto, staleUpToMs = 0), "nothing more is stored")
+        assertEquals(
+            PartResult.Late,
+            messages.applyPeerPart(part(0), ::sha256, ::isPhoto, staleUpToMs = 0),
+            "nothing more is stored",
+        )
         assertEquals(1, messages.pendingAcks(peer).size)
     }
 
@@ -509,10 +564,13 @@ class MediaDaoTest {
         assertEquals(emptyList(), messages.pendingAcks(peer))
     }
 
-    private suspend fun DefaultMessageDao.messageAgain(chat: Long, atMs: Long, sender: ByteArray = peer) = insertIncomingMedia(
-        NewIncoming(id(1), chat, sender, senderSeq = 1, sentAtMs = 10, receivedAtMs = atMs, body = "", hops = 0),
-        voice(),
-    ) { 99 }
+    private suspend fun DefaultMessageDao.messageAgain(chat: Long, atMs: Long, sender: ByteArray = peer) =
+        insertIncomingMedia(
+            NewIncoming(id(1), chat, sender, senderSeq = 1, sentAtMs = 10, receivedAtMs = atMs, body = "", hops = 0),
+            voice(),
+        ) {
+            99
+        }
 
     @Test
     fun theFirstMessageOpensABrokenNoteForAnotherWaitAtItsPlace() = runTest {
@@ -529,7 +587,10 @@ class MediaDaoTest {
 
         assertEquals(MediaState.RECEIVING, messages.media(id(1))?.state)
         assertEquals(listOf(id(1)).asLists(), messages.pendingAcks(peer).asLists())
-        assertEquals(listOf<String?>("10 0"), driver.rows("SELECT m.sort_key || ' ' || m.unread FROM private_message m"))
+        assertEquals(
+            listOf<String?>("10 0"),
+            driver.rows("SELECT m.sort_key || ' ' || m.unread FROM private_message m"),
+        )
         assertEquals(PartResult.Stored, messages.applyPeerPart(part(1), ::sha256, ::isPhoto, staleUpToMs = 99))
         assertEquals(0, messages.expirePeerMedia(receivedUpToMs = 99))
         assertEquals(PartResult.Complete, messages.applyPeerPart(part(0), ::sha256, ::isPhoto, staleUpToMs = 99))
@@ -567,7 +628,9 @@ class MediaDaoTest {
     fun aBrokenNoteLeavesTheAcksOwedToOthers() = runTest {
         val (chats, messages) = daos()
         val chat = chats.ensurePrivateChat(peer, 1)
-        messages.insertIncoming(NewIncoming(id(0x40), chats.ensurePrivateChat(other, 1), other, 1, 5, 5, "theirs", 0)) { 5 }
+        messages.insertIncoming(NewIncoming(id(0x40), chats.ensurePrivateChat(other, 1), other, 1, 5, 5, "theirs", 0)) {
+            5
+        }
         messages.incomingVoice(chat)
         messages.applyPeerPart(part(0), ::sha256, ::isPhoto, staleUpToMs = 0)
         messages.expirePeerMedia(receivedUpToMs = 11)
@@ -616,9 +679,23 @@ class MediaDaoTest {
         chats.ensurePrivateChat(other, 1)
         messages.incomingVoice(chat)
 
-        assertEquals(PartResult.Refused, messages.applyPeerPart(part(0, sender = other), ::sha256, ::isPhoto, staleUpToMs = 0))
-        assertEquals(PartResult.Refused, messages.applyPeerPart(part(0).let { PeerPart(it.partId, it.messageId, peer, 5, it.data, 12) }, ::sha256, ::isPhoto, staleUpToMs = 0))
+        assertEquals(
+            PartResult.Refused,
+            messages.applyPeerPart(part(0, sender = other), ::sha256, ::isPhoto, staleUpToMs = 0),
+        )
+        assertEquals(
+            PartResult.Refused,
+            messages.applyPeerPart(
+                part(0).let { PeerPart(it.partId, it.messageId, peer, 5, it.data, 12) },
+                ::sha256,
+                ::isPhoto,
+                staleUpToMs = 0,
+            ),
+        )
         assertEquals(MediaState.RECEIVING, messages.media(id(1))?.state)
-        assertEquals(listOf(emptyList(), listOf(id(1)).asLists()), listOf(other, peer).map { messages.pendingAcks(it).asLists() })
+        assertEquals(
+            listOf(emptyList(), listOf(id(1)).asLists()),
+            listOf(other, peer).map { messages.pendingAcks(it).asLists() },
+        )
     }
 }

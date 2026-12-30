@@ -19,31 +19,39 @@ import kotlinx.coroutines.flow.combine
 @Inject
 internal class DefaultAppearanceRepository(private val settings: SettingDao) : AppearanceRepository {
 
-    override val appearance: Flow<Appearance> = combine(
-        settings.value(PALETTE),
-        settings.value(WALLPAPER_COLORS),
-        settings.value(PURE_BLACK),
-        settings.value(MESSAGE_TEXT_SIZE),
-        settings.value(CHAT_BACKGROUND),
-    ) { palette, wallpaper, pureBlack, textSize, background ->
-        Appearance(
-            palette = ColorPalette.entries.byName(palette) ?: Appearance().palette,
-            wallpaperColors = wallpaper == ON,
-            pureBlack = pureBlack == ON,
-            messageTextSize = MessageTextSize.entries.byName(textSize) ?: MessageTextSize.Default,
-            chatBackground = ChatBackground.entries.byName(background) ?: ChatBackground.None,
-        )
-    }.shown("read the appearance")
+    override val appearance: Flow<Appearance> =
+        combine(
+                settings.value(PALETTE),
+                settings.value(WALLPAPER_COLORS),
+                settings.value(PURE_BLACK),
+                settings.value(MESSAGE_TEXT_SIZE),
+                settings.value(CHAT_BACKGROUND),
+            ) { palette, wallpaper, pureBlack, textSize, background ->
+                Appearance(
+                    palette = ColorPalette.entries.byName(palette) ?: Appearance().palette,
+                    wallpaperColors = wallpaper == ON,
+                    pureBlack = pureBlack == ON,
+                    messageTextSize = MessageTextSize.entries.byName(textSize) ?: MessageTextSize.Default,
+                    chatBackground = ChatBackground.entries.byName(background) ?: ChatBackground.None,
+                )
+            }
+            .shown("read the appearance")
 
     override suspend fun setPalette(palette: ColorPalette) = stored { settings.put(PALETTE, palette.name.lowercase()) }
 
-    override suspend fun setWallpaperColors(on: Boolean) = stored { settings.put(WALLPAPER_COLORS, if (on) ON else OFF) }
+    override suspend fun setWallpaperColors(on: Boolean) = stored {
+        settings.put(WALLPAPER_COLORS, if (on) ON else OFF)
+    }
 
     override suspend fun setPureBlack(on: Boolean) = stored { settings.put(PURE_BLACK, if (on) ON else OFF) }
 
-    override suspend fun setMessageTextSize(size: MessageTextSize) = stored { settings.put(MESSAGE_TEXT_SIZE, size.name.lowercase()) }
+    override suspend fun setMessageTextSize(size: MessageTextSize) = stored {
+        settings.put(MESSAGE_TEXT_SIZE, size.name.lowercase())
+    }
 
-    override suspend fun setChatBackground(background: ChatBackground) = stored { settings.put(CHAT_BACKGROUND, background.name.lowercase()) }
+    override suspend fun setChatBackground(background: ChatBackground) = stored {
+        settings.put(CHAT_BACKGROUND, background.name.lowercase())
+    }
 
     private fun <E : Enum<E>> List<E>.byName(value: String?): E? = firstOrNull { it.name.lowercase() == value }
 

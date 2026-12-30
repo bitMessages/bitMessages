@@ -31,6 +31,10 @@ interface LinkMenuComponent {
     }
 
     fun interface Factory {
-        operator fun invoke(componentContext: ComponentContext, link: Model, onOutput: (Output) -> Unit): LinkMenuComponent
+        operator fun invoke(
+            componentContext: ComponentContext,
+            link: Model,
+            onOutput: (Output) -> Unit,
+        ): LinkMenuComponent
     }
 }

@@ -9,8 +9,8 @@ import com.yet1other.bit.domain.peer.PeerName
 import kotlinx.coroutines.flow.Flow
 
 /**
- * The last step of New group (ADR-061, NewChat7 board): its name and avatar, and who gets an invitation. The avatar is chosen in the picker,
- * which the owner of the steps opens and then answers with [onAvatarChosen].
+ * The last step of New group (ADR-061, NewChat7 board): its name and avatar, and who gets an invitation. The avatar is
+ * chosen in the picker, which the owner of the steps opens and then answers with [onAvatarChosen].
  */
 interface GroupNameComponent {
     val model: Value<Model>
@@ -31,7 +31,10 @@ interface GroupNameComponent {
     /** The arrow, and the row with the people. Not while the group is being made: from there it could be made again. */
     fun onBackClicked()
 
-    /** The sheet goes. While the group is being made it waits for that, and then [Output.Created] or [Output.NotMade] ends it. */
+    /**
+     * The sheet goes. While the group is being made it waits for that, and then [Output.Created] or [Output.NotMade]
+     * ends it.
+     */
     fun onCloseClicked()
 
     data class Model(
@@ -66,9 +69,13 @@ interface GroupNameComponent {
 
     sealed interface Output {
         data object Back : Output
+
         data object Closed : Output
+
         data class NameChanged(val name: String) : Output
+
         data object ChooseAvatar : Output
+
         data class Created(val chat: ChatId) : Output
 
         /** Closed meanwhile, so the step itself cannot say it. */

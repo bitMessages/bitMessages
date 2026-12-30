@@ -5,9 +5,9 @@ import com.yet1other.bit.domain.peer.NicknameTail
 
 /**
  * Nickname rules (C1, §5.8, ADR-055 §2): one line, at most 32 bytes of UTF-8, no "#", which belongs to the code after
- * the name. Not unique. Every form of the same text becomes one (NFKC: wide letters, digits and "\uFF03" become ASCII), and
- * format characters (category Cf) go, as they are invisible and some reorder what follows. The two joiners stay: U+200D
- * holds emoji such as a profession together, and Persian and other scripts are misspelt without U+200C.
+ * the name. Not unique. Every form of the same text becomes one (NFKC: wide letters, digits and "\uFF03" become ASCII),
+ * and format characters (category Cf) go, as they are invisible and some reorder what follows. The two joiners stay:
+ * U+200D holds emoji such as a profession together, and Persian and other scripts are misspelt without U+200C.
  */
 object Nickname {
     const val MAX_BYTES = 32
@@ -27,8 +27,8 @@ object Nickname {
     }
 
     /**
-     * A nickname that did not come through [normalize] here, from a peer or stored by an older build, made safe to show: a
-     * tail that looks like a code goes, and every other "#". Null when nothing visible is left.
+     * A nickname that did not come through [normalize] here, from a peer or stored by an older build, made safe to
+     * show: a tail that looks like a code goes, and every other "#". Null when nothing visible is left.
      */
     fun shown(received: String): String? =
         // Composed again: what stood around a "#" may join now.
@@ -74,7 +74,8 @@ object Nickname {
         var visible = false
         text.forEachCodePoint { codePoint, from, _ ->
             // A combining mark alone has nothing to sit on.
-            val mark = text[from].category.let { it == CharCategory.NON_SPACING_MARK || it == CharCategory.ENCLOSING_MARK }
+            val mark =
+                text[from].category.let { it == CharCategory.NON_SPACING_MARK || it == CharCategory.ENCLOSING_MARK }
             if (!mark && !text[from].isWhitespace() && !InvisibleText.contains(codePoint)) visible = true
         }
         return visible
@@ -109,17 +110,26 @@ object Nickname {
     private const val ZWJ = 0x200D
 
     /** Category Cf above U+FFFF; `Char.category` knows only what fits one Char. */
-    private val FORMAT_ABOVE_BMP = listOf(
-        0x110BD..0x110BD, 0x110CD..0x110CD, 0x13430..0x1343F, 0x1BCA0..0x1BCA3, 0x1D173..0x1D17A, 0xE0001..0xE0001,
-        0xE0020..0xE007F,
-    )
+    private val FORMAT_ABOVE_BMP =
+        listOf(
+            0x110BD..0x110BD,
+            0x110CD..0x110CD,
+            0x13430..0x1343F,
+            0x1BCA0..0x1BCA3,
+            0x1D173..0x1D17A,
+            0xE0001..0xE0001,
+            0xE0020..0xE007F,
+        )
 }
 
 /** The outcome of [Nickname.check]. */
 sealed interface NicknameCheck {
     data class Valid(val nickname: String) : NicknameCheck
+
     data object Empty : NicknameCheck
+
     data object HasNumberSign : NicknameCheck
+
     data object TooLong : NicknameCheck
 }
 

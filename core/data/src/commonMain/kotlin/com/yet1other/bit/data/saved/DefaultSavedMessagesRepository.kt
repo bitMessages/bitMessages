@@ -8,10 +8,11 @@ import com.yet1other.bit.data.chat.photoAlbum
 import com.yet1other.bit.data.storage.shown
 import com.yet1other.bit.data.storage.stored
 import com.yet1other.bit.database.SavedMessages
-import com.yet1other.bit.database.saved.EraseSavedOnWipe
-import com.yet1other.bit.database.saved.NewSaved
 import com.yet1other.bit.database.message.AlbumPlace
 import com.yet1other.bit.database.message.NewPhoto
+import com.yet1other.bit.database.saved.EraseSavedOnWipe
+import com.yet1other.bit.database.saved.NewSaved
+import com.yet1other.bit.database.saved.NewSavedFile
 import com.yet1other.bit.database.saved.NewSavedPhoto
 import com.yet1other.bit.database.saved.NewSavedVoice
 import com.yet1other.bit.database.saved.SavedDao
@@ -38,17 +39,18 @@ import com.yet1other.bit.domain.chat.ReactionEmoji
 import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.chat.SetReactionsResult
 import com.yet1other.bit.domain.chat.VoiceState
-import com.yet1other.bit.domain.photo.Photo
-import com.yet1other.bit.domain.saved.SavedItem
-import com.yet1other.bit.messaging.photo.PhotoContent
-import com.yet1other.bit.domain.saved.SavedMessagesRepository
-import com.yet1other.bit.domain.saved.SavedSummary
-import com.yet1other.bit.database.saved.NewSavedFile
 import com.yet1other.bit.domain.file.FileLimits
 import com.yet1other.bit.domain.file.FileName
+import com.yet1other.bit.domain.photo.Photo
+import com.yet1other.bit.domain.saved.SavedItem
+import com.yet1other.bit.domain.saved.SavedMessagesRepository
+import com.yet1other.bit.domain.saved.SavedSummary
 import com.yet1other.bit.media.file.FileStore
 import com.yet1other.bit.media.file.StoredFile
+import com.yet1other.bit.messaging.photo.PhotoContent
 import dev.zacsweers.metro.Inject
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Instant
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -56,8 +58,6 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.withContext
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Instant
 
 /**
  * Saved messages over the SAVED chat row (Saved.sq). Nothing here touches messaging: the rows never reach the mesh.
@@ -75,22 +75,27 @@ internal class DefaultSavedMessagesRepository(
 
     override suspend fun chat(): ChatId = stored { ChatId(saved.ensureChat(wall.nowEpochMs())) }
 
-    /** Only reads, except on the first look of a new database: with no chat yet it makes one, and the row comes with that write. */
+    /**
+     * Only reads, except on the first look of a new database: with no chat yet it makes one, and the row comes with
+     * that write.
+     */
     override val summary: Flow<SavedSummary>
-        get() = saved.summary()
-            .onEach { row -> if (row == null) saved.ensureChat(wall.nowEpochMs()) }
-            .filterNotNull()
-            .map { row ->
-                SavedSummary(
-                    id = ChatId(row.chat_id),
-                    lastText = row.last_body,
-                    lastActivity = Instant.fromEpochMilliseconds(row.last_at ?: row.last_activity),
-                    lastVoice = row.last_voice_ms?.milliseconds,
-                    lastPhoto = row.last_photo,
-                    lastFile = row.last_file,
-                )
-            }
-            .shown("read the Saved messages row")
+        get() =
+            saved
+                .summary()
+                .onEach { row -> if (row == null) saved.ensureChat(wall.nowEpochMs()) }
+                .filterNotNull()
+                .map { row ->
+                    SavedSummary(
+                        id = ChatId(row.chat_id),
+                        lastText = row.last_body,
+                        lastActivity = Instant.fromEpochMilliseconds(row.last_at ?: row.last_activity),
+                        lastVoice = row.last_voice_ms?.milliseconds,
+                        lastPhoto = row.last_photo,
+                        lastFile = row.last_file,
+                    )
+                }
+                .shown("read the Saved messages row")
 
     /** A blank or too long text is left out and the others are stored; false when any was left out. */
     override suspend fun save(items: List<SavedItem>): Boolean {
@@ -99,32 +104,42 @@ internal class DefaultSavedMessagesRepository(
         return rows.size == items.size
     }
 
-    override suspend fun restoreOnce(items: List<SavedItem>) = stored { saved.restoreOnce(rows(items), wall.nowEpochMs()) }
+    override suspend fun restoreOnce(items: List<SavedItem>) = stored {
+        saved.restoreOnce(rows(items), wall.nowEpochMs())
+    }
 
     private fun rows(items: List<SavedItem>): List<NewSaved> {
         val now = wall.nowEpochMs()
-        return items.mapNotNull { item -> MessageText.normalize(item.text)?.let { NewSaved(newId(), it, now, item.from) } }
+        return items.mapNotNull { item ->
+            MessageText.normalize(item.text)?.let { NewSaved(newId(), it, now, item.from) }
+        }
     }
 
     /** A choice that cannot be read counts as erase (ADR-052, rule 1), until it can be read again. */
     override val eraseOnWipe: Flow<Boolean>
-        get() = settings.value(EraseSavedOnWipe.KEY).map { it != EraseSavedOnWipe.OFF }
-            .shown("read a Saved messages setting") { emit(true) }
+        get() =
+            settings
+                .value(EraseSavedOnWipe.KEY)
+                .map { it != EraseSavedOnWipe.OFF }
+                .shown("read a Saved messages setting") { emit(true) }
 
-    override suspend fun setEraseOnWipe(erase: Boolean) =
-        stored { settings.put(EraseSavedOnWipe.KEY, if (erase) EraseSavedOnWipe.ON else EraseSavedOnWipe.OFF) }
+    override suspend fun setEraseOnWipe(erase: Boolean) = stored {
+        settings.put(EraseSavedOnWipe.KEY, if (erase) EraseSavedOnWipe.ON else EraseSavedOnWipe.OFF)
+    }
 
     override suspend fun isSaved(chat: ChatId): Boolean = saved.isSavedChat(chat.value)
 
     override fun header(chat: ChatId): ChatHeader = ChatHeader(chat, ChatKind.Saved, nearby = false)
 
-    override fun messages(): Flow<List<ChatMessage>> = combine(saved.messages(), saved.reactions()) { rows, reactions ->
-        val mine = reactions.groupBy({ it.message_id.toHex() }, { it.emoji })
-        rows.map { row ->
-            val message = row.toDomain()
-            mine[message.key.value]?.let { message.copy(reactions = MessageReactions(emptyList(), it, emptySet())) } ?: message
+    override fun messages(): Flow<List<ChatMessage>> =
+        combine(saved.messages(), saved.reactions()) { rows, reactions ->
+            val mine = reactions.groupBy({ it.message_id.toHex() }, { it.emoji })
+            rows.map { row ->
+                val message = row.toDomain()
+                mine[message.key.value]?.let { message.copy(reactions = MessageReactions(emptyList(), it, emptySet())) }
+                    ?: message
+            }
         }
-    }
 
     /** A note to yourself: stored at once, never sent. */
     override suspend fun note(text: String, replyTo: MessageKey?): SendResult {
@@ -138,7 +153,11 @@ internal class DefaultSavedMessagesRepository(
         if (!voice.fits()) return SendResult.Invalid
         val row = NewSaved(newId(), body = "", atMs = wall.nowEpochMs(), from = null, replyTo = replyTo?.toId())
         val waveform = ByteArray(voice.waveform.size) { voice.waveform[it].toByte() }
-        val stored = saved.insertVoice(row, NewSavedVoice(VoiceFormat.CODEC.id.toLong(), voice.durationMs, waveform, voice.content))
+        val stored =
+            saved.insertVoice(
+                row,
+                NewSavedVoice(VoiceFormat.CODEC.id.toLong(), voice.durationMs, waveform, voice.content),
+            )
         return if (stored) SendResult.Committed else SendResult.Invalid
     }
 
@@ -152,7 +171,13 @@ internal class DefaultSavedMessagesRepository(
         val rows = photos.mapIndexed { index, photo ->
             val first = index == 0
             NewSavedPhoto(
-                NewSaved(newId(), if (first) text else "", now, from = null, replyTo = replyTo?.toId().takeIf { first }),
+                NewSaved(
+                    newId(),
+                    if (first) text else "",
+                    now,
+                    from = null,
+                    replyTo = replyTo?.toId().takeIf { first },
+                ),
                 NewPhoto(photo.width, photo.height, photo.blurhash, album?.let { AlbumPlace(it, index, photos.size) }),
                 photo.jpeg,
             )
@@ -175,15 +200,17 @@ internal class DefaultSavedMessagesRepository(
 
     override suspend fun setReactions(key: MessageKey, emoji: List<String>): SetReactionsResult {
         // The rules a private chat takes from its wire format.
-        val valid = emoji.size <= MessageReactions.MAX_PER_PERSON && emoji.distinct().size == emoji.size && emoji.all(ReactionEmoji::isValid)
+        val valid =
+            emoji.size <= MessageReactions.MAX_PER_PERSON &&
+                emoji.distinct().size == emoji.size &&
+                emoji.all(ReactionEmoji::isValid)
         if (!valid) return SetReactionsResult.Invalid
         val id = key.toId() ?: return SetReactionsResult.NoSuchMessage
         return if (saved.setReactions(id, emoji)) SetReactionsResult.Committed else SetReactionsResult.NoSuchMessage
     }
 
     /** How many of [keys] were Saved messages rows (now deleted). */
-    override suspend fun delete(keys: List<MessageKey>): Int =
-        saved.delete(keys.mapNotNull { it.toId() })
+    override suspend fun delete(keys: List<MessageKey>): Int = saved.delete(keys.mapNotNull { it.toId() })
 
     override suspend fun file(path: String, name: String, caption: String, replyTo: MessageKey?): SendResult {
         val clean = FileName.clean(name) ?: return SendResult.Invalid
@@ -210,7 +237,11 @@ internal class DefaultSavedMessagesRepository(
 
     private fun newId(): ByteArray = random.next(ID_SIZE)
 
-    private fun MessageKey.toId(): ByteArray? = runCatching { value.hexToBytes() }.getOrNull()?.takeIf { it.size == ID_SIZE }
+    private fun MessageKey.toId(): ByteArray? = runCatching {
+        value.hexToBytes()
+    }
+        .getOrNull()
+        ?.takeIf { it.size == ID_SIZE }
 
     private companion object {
         /** As every message id (16 B): an id is in one message table only (ADR-045). */
@@ -220,8 +251,11 @@ internal class DefaultSavedMessagesRepository(
 
 /** What saved_voice takes: whole frames, 1 ms to 60 s, 1..64 bars of 0..255, at most [NewSavedVoice.MAX_BYTES]. */
 private fun EncodedVoice.fits(): Boolean =
-    content.size in 1..NewSavedVoice.MAX_BYTES && durationMs in 1..VoiceFormat.MAX_MS &&
-        waveform.size in 1..MAX_WAVEFORM && waveform.all { it in 0..0xFF } && wholeFrames(content)
+    content.size in 1..NewSavedVoice.MAX_BYTES &&
+        durationMs in 1..VoiceFormat.MAX_MS &&
+        waveform.size in 1..MAX_WAVEFORM &&
+        waveform.all { it in 0..0xFF } &&
+        wholeFrames(content)
 
 /** Each frame is `length(1) ‖ frame` with a length of 1..255 and nothing left over (VoiceCodec.OpusFrames). */
 private fun wholeFrames(content: ByteArray): Boolean {
@@ -252,35 +286,46 @@ private fun SavedMessages.voice(): MessageVoice? {
 }
 
 /** Kept whole at once, until it is removed from this phone, and your own: never covered. */
-private fun SavedMessages.photo(): MessagePhoto? = MessagePhoto(
-    width = photo_width?.toInt() ?: return null,
-    height = photo_height?.toInt() ?: return null,
-    blurhash = photo_blurhash ?: return null,
-    state = if (content_removed) PhotoState.Removed else PhotoState.Complete,
-    partsHere = if (content_removed) 0 else 1,
-    parts = 1,
-    album = photoAlbum(photo_album, photo_index, photo_count),
-)
+private fun SavedMessages.photo(): MessagePhoto? =
+    MessagePhoto(
+        width = photo_width?.toInt() ?: return null,
+        height = photo_height?.toInt() ?: return null,
+        blurhash = photo_blurhash ?: return null,
+        state = if (content_removed) PhotoState.Removed else PhotoState.Complete,
+        partsHere = if (content_removed) 0 else 1,
+        parts = 1,
+        album = photoAlbum(photo_album, photo_index, photo_count),
+    )
 
 /** Whole from the start: nobody has to ask for it. */
 private fun SavedMessages.file(): MessageFile? {
     val size = file_size ?: return null
     val name = file_name ?: return null
-    return if (content_removed) MessageFile(name, size, FileState.Removed, bytesHere = 0) else MessageFile(name, size, FileState.Complete, bytesHere = size)
+    return if (content_removed) MessageFile(name, size, FileState.Removed, bytesHere = 0)
+    else MessageFile(name, size, FileState.Complete, bytesHere = size)
 }
 
-private fun SavedMessages.toDomain(): ChatMessage = ChatMessage(
-    key = MessageKey(message_id.toHex()),
-    text = body,
-    mine = true,
-    status = null,
-    at = Instant.fromEpochMilliseconds(sort_key),
-    replyTo = reply_to?.let { id ->
-        QuotedMessage(MessageKey(id.toHex()), reply_body, mine = (reply_from == null).takeIf { reply_body != null }, from = reply_from, photo = reply_photo, file = reply_file)
-    },
-    forwardedFrom = forwarded_from,
-    voice = voice(),
-    photo = photo(),
-    file = file(),
-    edited = edited_at != null,
-)
+private fun SavedMessages.toDomain(): ChatMessage =
+    ChatMessage(
+        key = MessageKey(message_id.toHex()),
+        text = body,
+        mine = true,
+        status = null,
+        at = Instant.fromEpochMilliseconds(sort_key),
+        replyTo =
+            reply_to?.let { id ->
+                QuotedMessage(
+                    MessageKey(id.toHex()),
+                    reply_body,
+                    mine = (reply_from == null).takeIf { reply_body != null },
+                    from = reply_from,
+                    photo = reply_photo,
+                    file = reply_file,
+                )
+            },
+        forwardedFrom = forwarded_from,
+        voice = voice(),
+        photo = photo(),
+        file = file(),
+        edited = edited_at != null,
+    )

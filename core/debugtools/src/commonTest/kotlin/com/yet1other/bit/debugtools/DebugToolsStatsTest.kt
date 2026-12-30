@@ -1,13 +1,13 @@
 package com.yet1other.bit.debugtools
 
-import com.yet1other.bit.transport.PeerId
 import com.yet1other.bit.messaging.Messaging
 import com.yet1other.bit.messaging.SendTextResult
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
+import com.yet1other.bit.transport.PeerId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * Review 2026-12-08 (P2, finding 2): Android cuts one log entry at about 4 KB, and the stats with a full Timeline of
@@ -71,7 +71,8 @@ class DebugToolsStatsTest {
     /** What dt.sh does: the parts of one id, in k order. */
     private fun join(lines: List<String>, id: String): String {
         val prefix = "stats[$id:"
-        return lines.filter { it.startsWith(prefix) }
+        return lines
+            .filter { it.startsWith(prefix) }
             .sortedBy { it.removePrefix(prefix).substringBefore('/').toInt() }
             .joinToString("") { it.substringAfter("] ") }
     }
@@ -79,25 +80,40 @@ class DebugToolsStatsTest {
     /** The shape of `AppGraph.diagnostics()` with a Timeline full of P2 link steps, oldest first. */
     private fun statsText(entries: Int): String {
         val phases = listOf("AdvertisementSeen", "ConnectStarted", "GattReady", "LinkReady")
-        val timeline = (0 until entries).joinToString(", ") { i ->
-            "${100_000 + i * 666 + (i % 3)}:${phases[i % 4]}/${if (i % 2 == 0) "Central" else "Peripheral"}/L${i / 4}"
-        }.let { it.substringBeforeLast(", ") + ", 299999:LinkReady/Central/L75" }
+        val timeline =
+            (0 until entries)
+                .joinToString(", ") { i ->
+                    "${100_000 + i * 666 + (i % 3)}:${phases[i % 4]}/${if (i % 2 == 0) "Central" else "Peripheral"}/L${i / 4}"
+                }
+                .let { it.substringBeforeLast(", ") + ", 299999:LinkReady/Central/L75" }
         return "mode=Running identity=Ready Diagnostics(mesh=MeshCounters(sent=1000, received=1000), " +
             "openDeliveries=0, timeline=[$timeline])"
     }
 
     private object NoMessaging : Messaging {
         override val nearby: StateFlow<Set<PeerId>> = MutableStateFlow(emptySet())
-        override suspend fun sendText(chatId: Long, text: String, replyTo: com.yet1other.bit.messaging.MessageId?) = SendTextResult.NoSuchChat
-        override suspend fun sendVoice(chatId: Long, note: com.yet1other.bit.messaging.VoiceNote, replyTo: com.yet1other.bit.messaging.MessageId?) =
-            com.yet1other.bit.messaging.SendVoiceResult.NoSuchChat
+
+        override suspend fun sendText(chatId: Long, text: String, replyTo: com.yet1other.bit.messaging.MessageId?) =
+            SendTextResult.NoSuchChat
+
+        override suspend fun sendVoice(
+            chatId: Long,
+            note: com.yet1other.bit.messaging.VoiceNote,
+            replyTo: com.yet1other.bit.messaging.MessageId?,
+        ) = com.yet1other.bit.messaging.SendVoiceResult.NoSuchChat
+
         override suspend fun setReactions(target: com.yet1other.bit.messaging.MessageId, emoji: List<String>) =
             com.yet1other.bit.messaging.SetReactionsResult.NoSuchMessage
+
         override val typing = kotlinx.coroutines.flow.MutableStateFlow(emptySet<com.yet1other.bit.transport.PeerId>())
+
         override suspend fun markReadUpTo(chatId: Long, upTo: com.yet1other.bit.messaging.MessageId) = Unit
+
         override suspend fun setTyping(chatId: Long, typing: Boolean) = Unit
+
         override suspend fun deleteMessages(ids: List<com.yet1other.bit.messaging.MessageId>, forEveryone: Boolean) =
             com.yet1other.bit.messaging.DeleteMessagesResult.Committed(0)
+
         override suspend fun chatWith(peer: PeerId) = 0L
     }
 }

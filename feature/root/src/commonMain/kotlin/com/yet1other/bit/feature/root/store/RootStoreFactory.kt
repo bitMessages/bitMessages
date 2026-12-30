@@ -35,13 +35,15 @@ internal class RootStoreFactory(
     private val wipe: WipeService,
 ) {
     fun create(): RootStore =
-        object : RootStore, Store<RootStore.Intent, RootStore.State, RootStore.Label> by storeFactory.create(
-            name = "RootStore",
-            initialState = RootStore.State(wipe = wipe.state.value),
-            bootstrapper = SimpleBootstrapper(RootStore.Action.Observe),
-            executorFactory = ::ExecutorImpl,
-            reducer = ReducerImpl,
-        ) {}
+        object :
+            RootStore,
+            Store<RootStore.Intent, RootStore.State, RootStore.Label> by storeFactory.create(
+                name = "RootStore",
+                initialState = RootStore.State(wipe = wipe.state.value),
+                bootstrapper = SimpleBootstrapper(RootStore.Action.Observe),
+                executorFactory = ::ExecutorImpl,
+                reducer = ReducerImpl,
+            ) {}
 
     /** On the immediate dispatcher, so an identity that is known already decides the root's first screen at once. */
     private inner class ExecutorImpl :
@@ -70,21 +72,30 @@ internal class RootStoreFactory(
                     dispatch(RootStore.Msg.StartChatChecked(null))
                     check = scope.launch {
                         val chat = readOnceReady(intent.id)
-                        dispatch(RootStore.Msg.StartChatChecked(RootStore.StartChat(intent.id, canOpen = chat != null, invited = chat.isInvitation())))
+                        dispatch(
+                            RootStore.Msg.StartChatChecked(
+                                RootStore.StartChat(intent.id, canOpen = chat != null, invited = chat.isInvitation()),
+                            ),
+                        )
                     }
                 }
                 is RootStore.Intent.OpenChat -> check = scope.launch {
-                    readToOpen(intent.id)?.let { publish(RootStore.Label.OpenChat(intent.id, it.isInvitation())) }
-                }
+                        readToOpen(intent.id)?.let { publish(RootStore.Label.OpenChat(intent.id, it.isInvitation())) }
+                    }
             }
         }
 
         /** Reads the chat again when the phone was locked in between. */
         @OptIn(ExperimentalCoroutinesApi::class)
         private suspend fun readOnceReady(id: ChatId): ChatHeader? =
-            identity.state.transformLatest<IdentityState, ChatHeader?> { if (it is IdentityState.Ready) emit(readToOpen(id)) }.first()
+            identity.state
+                .transformLatest<IdentityState, ChatHeader?> { if (it is IdentityState.Ready) emit(readToOpen(id)) }
+                .first()
 
-        /** Null: not to be opened. A chat the phone could not get ready is one of them: the tabs show their list, as for one that is gone. */
+        /**
+         * Null: not to be opened. A chat the phone could not get ready is one of them: the tabs show their list, as for
+         * one that is gone.
+         */
         private suspend fun readToOpen(id: ChatId): ChatHeader? {
             var chat: ChatHeader? = null
             storing(onNotStored = { Log.w(TAG, "chat not opened: not stored") }) { chat = chats.chat(id).first() }

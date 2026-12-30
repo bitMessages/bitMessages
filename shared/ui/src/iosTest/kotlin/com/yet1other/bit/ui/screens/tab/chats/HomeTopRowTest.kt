@@ -24,20 +24,21 @@ import com.yet1other.bit.resources.home_chip_location_off
 import com.yet1other.bit.resources.home_chip_no_peers
 import com.yet1other.bit.resources.home_title_label
 import com.yet1other.bit.ui.screens.tab.main.search.LocalSearchInTopRow
-import kotlinx.coroutines.runBlocking
-import org.jetbrains.compose.resources.getPluralString
-import org.jetbrains.compose.resources.getString
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.coroutines.runBlocking
+import org.jetbrains.compose.resources.getPluralString
+import org.jetbrains.compose.resources.getString
 
 /** The network chip never takes the title's room. */
 @OptIn(ExperimentalTestApi::class)
 class HomeTopRowTest {
 
-    private val chips = listOf(0, 12, 128).map { NetworkChip(Bluetooth.On, inArea = it) } +
-        listOf(Bluetooth.Off, Bluetooth.NotAllowed, Bluetooth.LocationOff).map { NetworkChip(it, inArea = null) }
+    private val chips =
+        listOf(0, 12, 128).map { NetworkChip(Bluetooth.On, inArea = it) } +
+            listOf(Bluetooth.Off, Bluetooth.NotAllowed, Bluetooth.LocationOff).map { NetworkChip(it, inArea = null) }
 
     private fun ComposeUiTest.show(chip: NetworkChip, fontScale: Float, rail: Boolean) {
         setContent {
@@ -56,18 +57,22 @@ class HomeTopRowTest {
     private fun ComposeUiTest.title(): SemanticsNode =
         onNodeWithContentDescription(runBlocking { getString(Res.string.home_title_label) }).fetchSemanticsNode()
 
-    private fun ComposeUiTest.chip(chip: NetworkChip): SemanticsNode = onNodeWithContentDescription(
-        runBlocking {
-            when (chip.bluetooth) {
-                Bluetooth.On -> chip.inArea!!.let { count ->
-                    if (count == 0) getString(Res.string.home_chip_no_peers) else getPluralString(Res.plurals.home_chip_in_area, count, count)
-                }
-                Bluetooth.Off -> getString(Res.string.home_chip_bluetooth_off)
-                Bluetooth.NotAllowed -> getString(Res.string.home_chip_bluetooth_not_allowed)
-                Bluetooth.LocationOff -> getString(Res.string.home_chip_location_off)
-            }
-        },
-    ).fetchSemanticsNode()
+    private fun ComposeUiTest.chip(chip: NetworkChip): SemanticsNode =
+        onNodeWithContentDescription(
+                runBlocking {
+                    when (chip.bluetooth) {
+                        Bluetooth.On ->
+                            chip.inArea!!.let { count ->
+                                if (count == 0) getString(Res.string.home_chip_no_peers)
+                                else getPluralString(Res.plurals.home_chip_in_area, count, count)
+                            }
+                        Bluetooth.Off -> getString(Res.string.home_chip_bluetooth_off)
+                        Bluetooth.NotAllowed -> getString(Res.string.home_chip_bluetooth_not_allowed)
+                        Bluetooth.LocationOff -> getString(Res.string.home_chip_location_off)
+                    }
+                },
+            )
+            .fetchSemanticsNode()
 
     private fun theTitleIsWhole(width: Float, rail: Boolean) {
         for (fontScale in listOf(1f, 1.3f, 2f, 3f)) for (chip in chips) {
@@ -84,11 +89,9 @@ class HomeTopRowTest {
         }
     }
 
-    @Test
-    fun theTitleIsWholeOnTheSmallestPhone() = theTitleIsWhole(width = 320f, rail = false)
+    @Test fun theTitleIsWholeOnTheSmallestPhone() = theTitleIsWhole(width = 320f, rail = false)
 
-    @Test
-    fun theTitleIsWholeInTheListPaneOfAFold() = theTitleIsWhole(width = 300f, rail = true)
+    @Test fun theTitleIsWholeInTheListPaneOfAFold() = theTitleIsWhole(width = 300f, rail = true)
 
     /** 48 dp is the icon alone. */
     @Test

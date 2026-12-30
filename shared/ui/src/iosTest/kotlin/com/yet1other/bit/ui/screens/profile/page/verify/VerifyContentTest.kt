@@ -37,14 +37,26 @@ class VerifyContentTest {
 
     private class Question(name: String, ready: Boolean = true) : ConfirmCodeComponent {
         var answers = 0
-        override val model = MutableValue(
-            ConfirmCodeComponent.Model(PersonToVerify(PeerName(name, "7C41"), null, listOf("7C41", "E0B2")), listOf("A7F3", "09C2"), ready),
-        )
-        override fun onMatchClicked() { answers++ }
-        override fun onDifferentClicked() { answers++ }
+        override val model =
+            MutableValue(
+                ConfirmCodeComponent.Model(
+                    PersonToVerify(PeerName(name, "7C41"), null, listOf("7C41", "E0B2")),
+                    listOf("A7F3", "09C2"),
+                    ready,
+                ),
+            )
+
+        override fun onMatchClicked() {
+            answers++
+        }
+
+        override fun onDifferentClicked() {
+            answers++
+        }
     }
 
-    private class Page(step: Step, private val page: VerifyComponent = PreviewVerifyComponent(step)) : VerifyComponent by page {
+    private class Page(step: Step, private val page: VerifyComponent = PreviewVerifyComponent(step)) :
+        VerifyComponent by page {
         override val dialogSlot = MutableValue(ChildSlot<Any, Dialog>())
 
         fun ask(question: ConfirmCodeComponent) {

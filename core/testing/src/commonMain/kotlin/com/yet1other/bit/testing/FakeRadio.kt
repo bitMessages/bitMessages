@@ -4,6 +4,7 @@ import com.yet1other.bit.transport.radio.BleRadio
 import com.yet1other.bit.transport.radio.RadioDeviceRef
 import com.yet1other.bit.transport.radio.RadioEvent
 import com.yet1other.bit.transport.radio.WriteResult
+import kotlin.random.Random
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -11,12 +12,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
-import kotlin.random.Random
 
 /**
- * What the air does to each GATT write (architecture §10.1). [maxSegment] is the ATT payload both sides get.
- * With a [maxSegment] above the frame size, one write is one frame, so loss, duplicates and reorder hit
- * whole frames (mesh packets).
+ * What the air does to each GATT write (architecture §10.1). [maxSegment] is the ATT payload both sides get. With a
+ * [maxSegment] above the frame size, one write is one frame, so loss, duplicates and reorder hit whole frames (mesh
+ * packets).
  */
 data class Impairment(
     val loss: Double = 0.0,
@@ -31,8 +31,8 @@ data class Impairment(
 )
 
 /**
- * The simulated air of the fake radios: which radios are in range, the open GATT connections between them,
- * and the [impairment] every write goes through. Runs on [scope] (a test scope: virtual time). Seeded.
+ * The simulated air of the fake radios: which radios are in range, the open GATT connections between them, and the
+ * [impairment] every write goes through. Runs on [scope] (a test scope: virtual time). Seeded.
  */
 class SimAir(private val scope: CoroutineScope, seed: Long, private val now: () -> Long) {
     private val random = Random(seed)
@@ -46,6 +46,7 @@ class SimAir(private val scope: CoroutineScope, seed: Long, private val now: () 
     /** Writes lost, duplicated and delivered (for test assertions). */
     var lostWrites = 0L
         private set
+
     var duplicatedWrites = 0L
         private set
 
@@ -59,13 +60,17 @@ class SimAir(private val scope: CoroutineScope, seed: Long, private val now: () 
 
     /** A radio named [name]; a second radio with the same name replaces the first (a restarted app). */
     fun radio(name: String): FakeRadio {
-        radios[name]?.let { old -> dropAll(old); old.retire() }
+        radios[name]?.let { old ->
+            dropAll(old)
+            old.retire()
+        }
         return FakeRadio(name, this, scope).also { radios[name] = it }
     }
 
     fun setInRange(a: String, b: String, inRange: Boolean) {
         val pair = setOf(a, b)
-        if (inRange) outOfRange -= pair else {
+        if (inRange) outOfRange -= pair
+        else {
             outOfRange += pair
             connections.filter { it.open && setOf(it.central.name, it.peripheral.name) == pair }.forEach(::close)
         }
@@ -97,10 +102,11 @@ class SimAir(private val scope: CoroutineScope, seed: Long, private val now: () 
     }
 
     internal fun connectionFor(radio: FakeRadio, ref: RadioDeviceRef): Connection? = connections.firstOrNull { c ->
-        c.open && when (ref) {
-            is RadioDeviceRef.Remote -> c.central === radio && c.peripheral.name == ref.id
-            is RadioDeviceRef.Session -> c.peripheral === radio && c.sessionId == ref.id
-        }
+        c.open &&
+            when (ref) {
+                is RadioDeviceRef.Remote -> c.central === radio && c.peripheral.name == ref.id
+                is RadioDeviceRef.Session -> c.peripheral === radio && c.sessionId == ref.id
+            }
     }
 
     internal fun close(connection: Connection) {
@@ -118,11 +124,12 @@ class SimAir(private val scope: CoroutineScope, seed: Long, private val now: () 
 
     /** One write from [from] over [connection]; the far side sees it after the impairment. */
     internal fun carry(from: FakeRadio, connection: Connection, segment: ByteArray) {
-        val (to, ref) = if (from === connection.central) {
-            connection.peripheral to RadioDeviceRef.Session(connection.sessionId)
-        } else {
-            connection.central to RadioDeviceRef.Remote(connection.peripheral.name)
-        }
+        val (to, ref) =
+            if (from === connection.central) {
+                connection.peripheral to RadioDeviceRef.Session(connection.sessionId)
+            } else {
+                connection.central to RadioDeviceRef.Remote(connection.peripheral.name)
+            }
         val imp = impairment
         if (random.nextDouble() < imp.loss) {
             lostWrites++
@@ -132,15 +139,18 @@ class SimAir(private val scope: CoroutineScope, seed: Long, private val now: () 
         val fromCentral = from === connection.central
         repeat(copies) {
             val delayMs = imp.delayMs.random(random).toLong()
-            val arrival = if (random.nextDouble() < imp.reorder) {
-                // Held back on the air: later writes overtake it (they do not wait for it).
-                now() + delayMs + imp.delayMs.last * 3L
-            } else {
-                val last = if (fromCentral) connection.lastArrivalFromCentral else connection.lastArrivalFromPeripheral
-                maxOf(now() + delayMs, last).also {
-                    if (fromCentral) connection.lastArrivalFromCentral = it else connection.lastArrivalFromPeripheral = it
+            val arrival =
+                if (random.nextDouble() < imp.reorder) {
+                    // Held back on the air: later writes overtake it (they do not wait for it).
+                    now() + delayMs + imp.delayMs.last * 3L
+                } else {
+                    val last =
+                        if (fromCentral) connection.lastArrivalFromCentral else connection.lastArrivalFromPeripheral
+                    maxOf(now() + delayMs, last).also {
+                        if (fromCentral) connection.lastArrivalFromCentral = it
+                        else connection.lastArrivalFromPeripheral = it
+                    }
                 }
-            }
             scope.launch {
                 delay(arrival - now())
                 if (connection.open) to.deliver(RadioEvent.SegmentReceived(ref, segment.copyOf()))
@@ -150,7 +160,8 @@ class SimAir(private val scope: CoroutineScope, seed: Long, private val now: () 
 }
 
 /** A [BleRadio] on a [SimAir]. Commands take effect after a short virtual delay, as on a real stack. */
-class FakeRadio internal constructor(
+class FakeRadio
+internal constructor(
     val name: String,
     private val air: SimAir,
     private val scope: CoroutineScope,
@@ -161,8 +172,10 @@ class FakeRadio internal constructor(
 
     var adapterOn = true
         private set
+
     internal var advertising = false
         private set
+
     private var scanJob: Job? = null
     private var retired = false
 
@@ -229,7 +242,9 @@ class FakeRadio internal constructor(
             if (!connection.open) return@launch
             val segment = air.impairment.maxSegment
             // The central subscribes before its first write, so the server sees the subscription first.
-            connection.peripheral.deliver(RadioEvent.PeripheralReady(RadioDeviceRef.Session(connection.sessionId), segment))
+            connection.peripheral.deliver(
+                RadioEvent.PeripheralReady(RadioDeviceRef.Session(connection.sessionId), segment),
+            )
             deliver(RadioEvent.CentralReady(ref, segment))
         }
     }
@@ -243,12 +258,13 @@ class FakeRadio internal constructor(
 
     override suspend fun write(ref: RadioDeviceRef, segment: ByteArray): WriteResult {
         delay(air.impairment.writeDelayMs) // one connection event per write
-        val connection = air.connectionFor(this, ref)
-            ?: return if (ref is RadioDeviceRef.Session && !air.impairment.peripheralToldOfDisconnect) {
-                WriteResult.Sent // an iOS peripheral cannot tell: notifications to a gone central just vanish
-            } else {
-                WriteResult.Disconnected
-            }
+        val connection =
+            air.connectionFor(this, ref)
+                ?: return if (ref is RadioDeviceRef.Session && !air.impairment.peripheralToldOfDisconnect) {
+                    WriteResult.Sent // an iOS peripheral cannot tell: notifications to a gone central just vanish
+                } else {
+                    WriteResult.Disconnected
+                }
         if (segment.size > air.impairment.maxSegment) return WriteResult.Failed("payload too large")
         air.carry(this, connection, segment)
         return WriteResult.Sent

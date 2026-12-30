@@ -9,9 +9,13 @@ internal interface AvatarPickerStore : Store<AvatarPickerStore.Intent, AvatarPic
 
     sealed interface Intent {
         data class ChooseKind(val kind: Kind) : Intent
+
         data class ChooseColor(val color: Int) : Intent
+
         data class ChoosePicture(val index: Int) : Intent
+
         data object Shuffle : Intent
+
         data object UseDefault : Intent
     }
 
@@ -26,17 +30,21 @@ internal interface AvatarPickerStore : Store<AvatarPickerStore.Intent, AvatarPic
         val owner: Owner = Owner.You,
     ) {
         val avatar: Avatar
-            get() = when (kind) {
-                Kind.Shape -> Avatar.Shape(shape, color)
-                Kind.Emoji -> Avatar.Emoji(emoji, color)
-                Kind.Letter -> Avatar.Letter(color)
-            }
+            get() =
+                when (kind) {
+                    Kind.Shape -> Avatar.Shape(shape, color)
+                    Kind.Emoji -> Avatar.Emoji(emoji, color)
+                    Kind.Letter -> Avatar.Letter(color)
+                }
     }
 
     sealed interface Msg {
         data class KindChosen(val kind: Kind) : Msg
+
         data class ColorChosen(val color: Int) : Msg
+
         data class PictureChosen(val index: Int) : Msg
+
         data class AvatarChosen(val avatar: Avatar) : Msg
     }
 }

@@ -9,15 +9,18 @@ import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.di.DatabaseDaos
+import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
 
 class GiveBackTest {
-    /** The JDBC driver cannot run the pragma, so this one only counts; the real one is in NativeStorageTest and EncryptionCheck. */
+    /**
+     * The JDBC driver cannot run the pragma, so this one only counts; the real one is in NativeStorageTest and
+     * EncryptionCheck.
+     */
     private class Counting(private val driver: SqlDriver) : SqlDriver by driver {
         var free = 2_000L
         val began = CompletableDeferred<Unit>()
@@ -28,23 +31,30 @@ class GiveBackTest {
             mapper: (SqlCursor) -> QueryResult<R>,
             parameters: Int,
             binders: (SqlPreparedStatement.() -> Unit)?,
-        ): QueryResult<R> = when {
-            "incremental_vacuum" in sql -> {
-                began.complete(Unit)
-                free = (free - STEP).coerceAtLeast(0)
-                driver.executeQuery(identifier, "SELECT 0 WHERE 0", mapper, parameters, binders)
+        ): QueryResult<R> =
+            when {
+                "incremental_vacuum" in sql -> {
+                    began.complete(Unit)
+                    free = (free - STEP).coerceAtLeast(0)
+                    driver.executeQuery(identifier, "SELECT 0 WHERE 0", mapper, parameters, binders)
+                }
+                "freelist_count" in sql -> driver.executeQuery(identifier, "SELECT $free", mapper, parameters, binders)
+                else -> driver.executeQuery(identifier, sql, mapper, parameters, binders)
             }
-            "freelist_count" in sql -> driver.executeQuery(identifier, "SELECT $free", mapper, parameters, binders)
-            else -> driver.executeQuery(identifier, sql, mapper, parameters, binders)
-        }
     }
 
     /** One thread, as one connection writes: a write that waits must not wait for the end of it. */
     @Test
     fun aWriteThatWaitsGoesBetweenTwoSteps() = runTest {
-        val driver = Counting(JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).also { AppDatabase.Schema.synchronous().create(it) })
+        val driver =
+            Counting(JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).also { AppDatabase.Schema.synchronous().create(it) })
         val dispatcher = StandardTestDispatcher(testScheduler)
-        val storage = DatabaseDaos.storage(AppDatabase(driver), driver, AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher))
+        val storage =
+            DatabaseDaos.storage(
+                AppDatabase(driver),
+                driver,
+                AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher),
+            )
         val job = launch { storage.giveBack() }
         var atTheWrite = -1L
         launch {

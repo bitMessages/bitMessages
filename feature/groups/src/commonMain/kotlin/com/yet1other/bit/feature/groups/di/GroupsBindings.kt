@@ -25,7 +25,8 @@ import dev.zacsweers.metro.ContributesTo
 @BindingContainer
 abstract class GroupsBindings {
     @Binds
-    internal abstract val DefaultGroupPeopleComponentFactory.bindGroupPeopleComponentFactory: GroupPeopleComponent.Factory
+    internal abstract val DefaultGroupPeopleComponentFactory.bindGroupPeopleComponentFactory:
+        GroupPeopleComponent.Factory
 
     @Binds
     internal abstract val DefaultGroupNameComponentFactory.bindGroupNameComponentFactory: GroupNameComponent.Factory
@@ -40,11 +41,13 @@ abstract class GroupsBindings {
     internal abstract val DefaultInvitationComponentFactory.bindInvitationComponentFactory: InvitationComponent.Factory
 
     @Binds
-    internal abstract val DefaultMemberSheetComponentFactory.bindMemberSheetComponentFactory: MemberSheetComponent.Factory
+    internal abstract val DefaultMemberSheetComponentFactory.bindMemberSheetComponentFactory:
+        MemberSheetComponent.Factory
 
     @Binds
     internal abstract val DefaultEditGroupComponentFactory.bindEditGroupComponentFactory: EditGroupComponent.Factory
 
     @Binds
-    internal abstract val DefaultRemoveMemberComponentFactory.bindRemoveMemberComponentFactory: RemoveMemberComponent.Factory
+    internal abstract val DefaultRemoveMemberComponentFactory.bindRemoveMemberComponentFactory:
+        RemoveMemberComponent.Factory
 }

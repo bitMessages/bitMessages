@@ -13,13 +13,17 @@ class AppNameTest {
 
     @Test
     fun noStringCallsTheAppByTheNameOfTheProject() {
-        val files = File("src/commonMain/composeResources").walkTopDown()
-            .filter { it.extension == "xml" && it.parentFile.name.startsWith("values") }
-            .toList()
+        val files =
+            File("src/commonMain/composeResources")
+                .walkTopDown()
+                .filter { it.extension == "xml" && it.parentFile.name.startsWith("values") }
+                .toList()
         assertTrue(files.isNotEmpty(), "no string files found")
 
         val wrong = files.flatMap { file ->
-            file.readLines().filter { "<string" in it || "<item" in it }
+            file
+                .readLines()
+                .filter { "<string" in it || "<item" in it }
                 .filter { line -> SPELLED.findAll(line.substringAfter('>')).any { it.value != "bitMessages" } }
                 .map { "${file.parentFile.name}/${file.name}: ${it.trim()}" }
         }

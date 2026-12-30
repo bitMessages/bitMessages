@@ -17,14 +17,6 @@ import com.yet1other.bit.feature.tab.people.PeopleComponent.Reach
 import com.yet1other.bit.feature.tab.people.PeopleComponent.SectionKind
 import com.yet1other.bit.feature.tab.people.PeopleComponent.Time
 import com.yet1other.bit.feature.tab.people.store.PeopleStoreFactory
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -36,14 +28,23 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PeopleComponentTest {
 
     private val all = MutableStateFlow<List<Person>?>(null)
-    private val repository = object : PeopleRepository {
-        override val people: Flow<List<Person>> = all.filterNotNull()
-    }
+    private val repository =
+        object : PeopleRepository {
+            override val people: Flow<List<Person>> = all.filterNotNull()
+        }
     private val dispatcher = StandardTestDispatcher()
     private val outputs = mutableListOf<PeopleComponent.Output>()
     private val lifecycle = LifecycleRegistry()
@@ -54,10 +55,13 @@ class PeopleComponentTest {
         isAssertOnMainThreadEnabled = false
         Dispatchers.setMain(dispatcher)
         lifecycle.resume()
-        people = DefaultPeopleComponentFactory(
-            PeopleStoreFactory(DefaultStoreFactory(), repository),
-            WallClock { NOW.toEpochMilliseconds() },
-        )(DefaultComponentContext(lifecycle)) { outputs += it }
+        people =
+            DefaultPeopleComponentFactory(
+                PeopleStoreFactory(DefaultStoreFactory(), repository),
+                WallClock { NOW.toEpochMilliseconds() },
+            )(DefaultComponentContext(lifecycle)) {
+                outputs += it
+            }
     }
 
     @AfterTest
@@ -75,7 +79,10 @@ class PeopleComponentTest {
             person(4, "Ana", nearby = true),
         )
 
-        assertEquals(listOf(SectionKind.InArea to listOf(4L, 2L), SectionKind.RecentlySeen to listOf(3L, 1L)), sections())
+        assertEquals(
+            listOf(SectionKind.InArea to listOf(4L, 2L), SectionKind.RecentlySeen to listOf(3L, 1L)),
+            sections(),
+        )
         assertFalse(people.model.value.empty)
     }
 
@@ -169,7 +176,10 @@ class PeopleComponentTest {
         show(person(1, "Ana", nearby = true, blocked = true), person(2, "Nino", nearby = true))
 
         assertEquals(listOf(SectionKind.InArea to listOf(2L), SectionKind.RecentlySeen to listOf(1L)), sections())
-        assertEquals<PeopleComponent.Reach>(PeopleComponent.Reach.Blocked, people.model.value.sections.last().people.single().reach)
+        assertEquals<PeopleComponent.Reach>(
+            PeopleComponent.Reach.Blocked,
+            people.model.value.sections.last().people.single().reach,
+        )
     }
 
     @Test
@@ -189,21 +199,29 @@ class PeopleComponentTest {
         dispatcher.scheduler.runCurrent()
     }
 
-    private fun sections() = people.model.value.sections.map { section -> section.kind to section.people.map { it.chat.value } }
+    private fun sections() =
+        people.model.value.sections.map { section -> section.kind to section.people.map { it.chat.value } }
 
     /** The code of person 3 is "0300". */
-    private fun person(id: Long, nickname: String?, nearby: Boolean = false, seen: Instant? = NOW, blocked: Boolean = false) =
+    private fun person(
+        id: Long,
+        nickname: String?,
+        nearby: Boolean = false,
+        seen: Instant? = NOW,
+        blocked: Boolean = false,
+    ) =
         Person(
-            peer = Peer(
-                id = PeerId(id shl 56),
-                nickname = nickname,
-                avatar = Avatar.Shape(0, 0),
-                verified = false,
-                favorite = false,
-                blocked = blocked,
-                lastSeen = seen,
-                known = false,
-            ),
+            peer =
+                Peer(
+                    id = PeerId(id shl 56),
+                    nickname = nickname,
+                    avatar = Avatar.Shape(0, 0),
+                    verified = false,
+                    favorite = false,
+                    blocked = blocked,
+                    lastSeen = seen,
+                    known = false,
+                ),
             chat = ChatId(id),
             nearby = nearby,
         )

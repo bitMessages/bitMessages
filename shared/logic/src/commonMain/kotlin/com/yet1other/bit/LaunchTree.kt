@@ -4,17 +4,18 @@ import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.essenty.statekeeper.SerializableContainer
 import com.arkivanov.essenty.statekeeper.StateKeeper
 import com.arkivanov.essenty.statekeeper.StateKeeperDispatcher
-import com.yet1other.bit.feature.root.link.AppLink
 import com.yet1other.bit.feature.root.launch.LaunchComponent
 import com.yet1other.bit.feature.root.launch.launchComponent
+import com.yet1other.bit.feature.root.link.AppLink
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 /**
- * The component tree of an app without Android's activity, which has an owner of its own for all this: made by the first [component] that comes after
- * the launch has something to show, over what was restored by then, and kept until the process ends. Whatever [start] says later goes into it.
- * What is asked before waits: the newest link, and C11. Main thread only.
+ * The component tree of an app without Android's activity, which has an owner of its own for all this: made by the
+ * first [component] that comes after the launch has something to show, over what was restored by then, and kept until
+ * the process ends. Whatever [start] says later goes into it. What is asked before waits: the newest link, and C11.
+ * Main thread only.
  */
 internal class LaunchTree(
     private val start: StateFlow<AppStart>,
@@ -32,12 +33,14 @@ internal class LaunchTree(
     }
 
     /** Null while the launch has nothing to show. */
-    fun component(): LaunchComponent? = made ?: start.value.launch?.let { first ->
-        launchComponent(context(stateKeeper), first, link).also {
-            made = it
-            if (wipeAsked) it.openWipe()
-        }
-    }
+    fun component(): LaunchComponent? =
+        made
+            ?: start.value.launch?.let { first ->
+                launchComponent(context(stateKeeper), first, link).also {
+                    made = it
+                    if (wipeAsked) it.openWipe()
+                }
+            }
 
     fun openLink(link: AppLink) {
         made?.openLink(link) ?: run { this.link = link }

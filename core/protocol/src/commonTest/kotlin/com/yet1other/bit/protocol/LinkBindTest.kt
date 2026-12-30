@@ -6,12 +6,6 @@ import com.yet1other.bit.mesh.wire.PacketType
 import com.yet1other.bit.transport.LinkId
 import com.yet1other.bit.transport.LinkNonces
 import com.yet1other.bit.transport.PeerId
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.advanceTimeBy
-import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -19,19 +13,29 @@ import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 
-/** Which link is whose (ADR-013): only the nonce of the very link, from the session of its peer, in the current session, with no hop between. */
+/**
+ * Which link is whose (ADR-013): only the nonce of the very link, from the session of its peer, in the current session,
+ * with no hop between.
+ */
 @OptIn(ExperimentalCoroutinesApi::class)
 class LinkBindTest {
     private val one = LinkId(1)
     private val two = LinkId(2)
 
     /** Two phones with a session and [one] between them. */
-    private fun TestScope.bound(): SessionPair = unbound().also {
-        it.ma.linkTo(one, seed = 1)
-        it.mb.linkTo(one, seed = 1)
-        it.settle(this)
-    }
+    private fun TestScope.bound(): SessionPair =
+        unbound().also {
+            it.ma.linkTo(one, seed = 1)
+            it.mb.linkTo(one, seed = 1)
+            it.settle(this)
+        }
 
     private fun TestScope.unbound(): SessionPair = sessionPair(linked = false)
 
@@ -40,11 +44,22 @@ class LinkBindTest {
         test.runCurrent()
     }
 
-    private suspend fun SessionPair.bindFromB(nonce: ByteArray) = assertIs<SessionSendResult.Sent>(b.send(ma.self, LinkBind.encode(nonce)))
+    private suspend fun SessionPair.bindFromB(nonce: ByteArray) =
+        assertIs<SessionSendResult.Sent>(b.send(ma.self, LinkBind.encode(nonce)))
 
     /** The bytes of the last packet of B come to A another way. */
     private fun SessionPair.again(hops: Int, link: LinkId) =
-        ma.inject(ReceivedPacket(PacketType.NoiseTransport, mb.self, PacketId(-1), hops, link, mb.transports().last().payload, 0))
+        ma.inject(
+            ReceivedPacket(
+                PacketType.NoiseTransport,
+                mb.self,
+                PacketId(-1),
+                hops,
+                link,
+                mb.transports().last().payload,
+                0,
+            ),
+        )
 
     @Test
     fun theFormat() {
@@ -52,10 +67,16 @@ class LinkBindTest {
         assertEquals("068110000102030405060708090a0b0c0d0e0f", LinkBind.encode(nonce).toHexString())
         assertContentEquals(nonce, LinkBind.decode(LinkBind.encode(nonce)))
         val whole = LinkBind.encode(nonce)
-        val bad = (0 until whole.size).map(whole::copyOf) + listOf(
-            whole + 0, whole + whole.drop(1), byteArrayOf(7) + whole.drop(1), byteArrayOf(6, 0x81.toByte(), 17) + ByteArray(17),
-            byteArrayOf(6, 0x81.toByte(), 15) + ByteArray(15), whole + byteArrayOf(0x82.toByte(), 0),
-        )
+        val bad =
+            (0 until whole.size).map(whole::copyOf) +
+                listOf(
+                    whole + 0,
+                    whole + whole.drop(1),
+                    byteArrayOf(7) + whole.drop(1),
+                    byteArrayOf(6, 0x81.toByte(), 17) + ByteArray(17),
+                    byteArrayOf(6, 0x81.toByte(), 15) + ByteArray(15),
+                    whole + byteArrayOf(0x82.toByte(), 0),
+                )
         for (bytes in bad) assertNull(LinkBind.decode(bytes), bytes.toHexString())
         // An optional field of a later build is skipped.
         assertContentEquals(nonce, LinkBind.decode(whole + byteArrayOf(5, 1, 9)))
@@ -219,7 +240,10 @@ class LinkBindTest {
         }
     }
 
-    /** The links come to the owner by another way than the packets: an older set of them can be handled after a good bind. */
+    /**
+     * The links come to the owner by another way than the packets: an older set of them can be handled after a good
+     * bind.
+     */
     @Test
     fun olderLinksDoNotTakeAGoodBindAway() = runTest {
         val p = bound()
@@ -252,7 +276,11 @@ class LinkBindTest {
         assertTrue(got.single().bound)
 
         p.mb.links.value = emptyMap()
-        assertEquals(SessionSendResult.NoRoute, p.b.sendBound(p.ma.self, byteArrayOf(9)), "the owner has not heard of the loss yet")
+        assertEquals(
+            SessionSendResult.NoRoute,
+            p.b.sendBound(p.ma.self, byteArrayOf(9)),
+            "the owner has not heard of the loss yet",
+        )
         runCurrent()
         assertEquals(SessionSendResult.NoRoute, p.b.sendBound(p.ma.self, byteArrayOf(9)))
         assertIs<SessionSendResult.Sent>(p.b.send(p.ma.self, byteArrayOf(8)), "a relay takes the rest")

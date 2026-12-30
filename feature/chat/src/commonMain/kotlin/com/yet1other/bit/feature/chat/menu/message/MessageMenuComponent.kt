@@ -8,12 +8,12 @@ import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.QuickReaction
 
 /**
- * The message menu (MsgMenu.dc.html, Msgact and Reactions boards): the pressed bubble lifted over a scrim, the
- * quick reaction row with "+" above it (private chats only) and the action list under it.
+ * The message menu (MsgMenu.dc.html, Msgact and Reactions boards): the pressed bubble lifted over a scrim, the quick
+ * reaction row with "+" above it (private chats only) and the action list under it.
  *
- * In the code (M2): [MessageAction.Copy] and [MessageAction.SelectText] (text), [MessageAction.Info] and [MessageAction.Select].
- * Beyond the code, filled only by [PreviewMessageMenuComponent]: "+" for any emoji (the picker has no Default yet),
- * Forward and Delete on this phone (M4).
+ * In the code (M2): [MessageAction.Copy] and [MessageAction.SelectText] (text), [MessageAction.Info] and
+ * [MessageAction.Select]. Beyond the code, filled only by [PreviewMessageMenuComponent]: "+" for any emoji (the picker
+ * has no Default yet), Forward and Delete on this phone (M4).
  */
 interface MessageMenuComponent {
     val model: Value<Model>
@@ -36,7 +36,10 @@ interface MessageMenuComponent {
         val reactions: List<QuickChoice>,
         /** The "+" at the end of the row. Only with a row. */
         val moreReactions: Boolean,
-        /** In design order: Send again, Reply, Copy, Select text, Forward, Share, Save, Edit, Info, Delete on this phone (error colour), Select, Block. */
+        /**
+         * In design order: Send again, Reply, Copy, Select text, Forward, Share, Save, Edit, Info, Delete on this phone
+         * (error colour), Select, Block.
+         */
         val actions: List<MessageAction>,
         /** Whom [MessageAction.Block] names. */
         val author: PeerName? = null,

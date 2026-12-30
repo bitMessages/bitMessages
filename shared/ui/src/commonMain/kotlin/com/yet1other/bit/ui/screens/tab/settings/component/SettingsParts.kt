@@ -66,8 +66,8 @@ import org.jetbrains.compose.resources.stringResource
 internal val SettingsRowMinHeight = 64.dp
 
 /**
- * M3 Expressive button shapes for a button [height]: the corner morphs on press, except under reduce motion, where
- * only the state layer shows (A11y-motion).
+ * M3 Expressive button shapes for a button [height]: the corner morphs on press, except under reduce motion, where only
+ * the state layer shows (A11y-motion).
  */
 @Composable
 internal fun settingsButtonShapes(height: Dp = ButtonDefaults.MinHeight): ButtonShapes {
@@ -76,25 +76,35 @@ internal fun settingsButtonShapes(height: Dp = ButtonDefaults.MinHeight): Button
 }
 
 /** The color of the circle behind a row's icon: what the row is about. */
-internal enum class SettingsTone { Primary, Secondary, Tertiary, Neutral, Error }
+internal enum class SettingsTone {
+    Primary,
+    Secondary,
+    Tertiary,
+    Neutral,
+    Error,
+}
 
 /** The leading icon of a settings row, 24 dp in a circle of 40. Decorative. */
 @Composable
 internal fun SettingsRowIcon(painter: Painter, tone: SettingsTone = SettingsTone.Secondary) {
     val colors = MaterialTheme.colorScheme
-    val [container, content] = when (tone) {
-        SettingsTone.Primary -> colors.primaryContainer to colors.onPrimaryContainer
-        SettingsTone.Secondary -> colors.secondaryContainer to colors.onSecondaryContainer
-        SettingsTone.Tertiary -> colors.tertiaryContainer to colors.onTertiaryContainer
-        SettingsTone.Neutral -> colors.surfaceContainerHighest to colors.onSurfaceVariant
-        SettingsTone.Error -> colors.errorContainer to colors.onErrorContainer
-    }
+    val [container, content] =
+        when (tone) {
+            SettingsTone.Primary -> colors.primaryContainer to colors.onPrimaryContainer
+            SettingsTone.Secondary -> colors.secondaryContainer to colors.onSecondaryContainer
+            SettingsTone.Tertiary -> colors.tertiaryContainer to colors.onTertiaryContainer
+            SettingsTone.Neutral -> colors.surfaceContainerHighest to colors.onSurfaceVariant
+            SettingsTone.Error -> colors.errorContainer to colors.onErrorContainer
+        }
     Box(Modifier.size(40.dp).background(container, CircleShape), contentAlignment = Alignment.Center) {
         Icon(painter, contentDescription = null, tint = content, modifier = Modifier.size(AppTokens.Size.icon))
     }
 }
 
-/** A row that says something and opens nothing; [title] and what is under it start where the text of a [SettingsNavRow] does. */
+/**
+ * A row that says something and opens nothing; [title] and what is under it start where the text of a [SettingsNavRow]
+ * does.
+ */
 @Composable
 internal fun SettingsInfoRow(
     index: Int,
@@ -106,12 +116,13 @@ internal fun SettingsInfoRow(
     title: @Composable () -> Unit,
 ) {
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(GroupedListDefaults.rowColor, GroupedListDefaults.shape(index, count))
-            .heightIn(min = SettingsRowMinHeight)
-            .padding(horizontal = 16.dp, vertical = 12.dp)
-            .semantics(mergeDescendants = true) { },
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .background(GroupedListDefaults.rowColor, GroupedListDefaults.shape(index, count))
+                .heightIn(min = SettingsRowMinHeight)
+                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .semantics(mergeDescendants = true) {},
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         SettingsRowIcon(icon, tone)
@@ -130,7 +141,12 @@ internal fun SettingsInfoRow(
 
 /** Rows that belong together: [title] over them in the primary color, [hint] under them. */
 @Composable
-internal fun SettingsGroup(title: String? = null, hint: String? = null, modifier: Modifier = Modifier, rows: @Composable ColumnScope.() -> Unit) {
+internal fun SettingsGroup(
+    title: String? = null,
+    hint: String? = null,
+    modifier: Modifier = Modifier,
+    rows: @Composable ColumnScope.() -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
     Column(modifier.fillMaxWidth().padding(bottom = 16.dp)) {
         if (title != null) {
@@ -153,9 +169,18 @@ internal fun SettingsGroup(title: String? = null, hint: String? = null, modifier
     }
 }
 
-/** Something is wrong here: [title] and [text] on the error color, with [action] under them. A screen reader hears it when it comes. */
+/**
+ * Something is wrong here: [title] and [text] on the error color, with [action] under them. A screen reader hears it
+ * when it comes.
+ */
 @Composable
-internal fun SettingsWarning(icon: Painter, title: String, text: String, modifier: Modifier = Modifier, action: (@Composable () -> Unit)? = null) {
+internal fun SettingsWarning(
+    icon: Painter,
+    title: String,
+    text: String,
+    modifier: Modifier = Modifier,
+    action: (@Composable () -> Unit)? = null,
+) {
     val colors = MaterialTheme.colorScheme
     Surface(
         modifier = modifier.fillMaxWidth().padding(bottom = 16.dp),
@@ -188,9 +213,9 @@ internal fun SettingsChevron() {
 }
 
 /**
- * A grouped settings row that can show as selected (the open page beside the list on a wide window). Same shapes
- * and colours as GroupedListItem; selected rows take secondary-container. [value] stands at the end, or under a title
- * that has no room for one line beside it.
+ * A grouped settings row that can show as selected (the open page beside the list on a wide window). Same shapes and
+ * colours as GroupedListItem; selected rows take secondary-container. [value] stands at the end, or under a title that
+ * has no room for one line beside it.
  */
 @Composable
 internal fun SettingsNavRow(
@@ -212,23 +237,23 @@ internal fun SettingsNavRow(
         onClick = onClick,
         shapes = GroupedListDefaults.shapes(index, count),
         // Only the open page's row says "selected"; the others say nothing (no "not selected" on every row).
-        modifier = modifier
-            .fillMaxWidth()
-            .then(if (selected) Modifier.semantics { this.selected = true } else Modifier),
+        modifier =
+            modifier.fillMaxWidth().then(if (selected) Modifier.semantics { this.selected = true } else Modifier),
         leadingContent = leadingContent,
         trailingContent = trailingContent,
         supportingContent = supportingContent,
-        colors = if (selected) {
-            ListItemDefaults.segmentedColors(
-                containerColor = colors.secondaryContainer,
-                contentColor = colors.onSecondaryContainer,
-                leadingContentColor = colors.onSecondaryContainer,
-                trailingContentColor = colors.onSecondaryContainer,
-                supportingContentColor = colors.onSecondaryContainer,
-            )
-        } else {
-            ListItemDefaults.segmentedColors(containerColor = GroupedListDefaults.rowColor)
-        },
+        colors =
+            if (selected) {
+                ListItemDefaults.segmentedColors(
+                    containerColor = colors.secondaryContainer,
+                    contentColor = colors.onSecondaryContainer,
+                    leadingContentColor = colors.onSecondaryContainer,
+                    trailingContentColor = colors.onSecondaryContainer,
+                    supportingContentColor = colors.onSecondaryContainer,
+                )
+            } else {
+                ListItemDefaults.segmentedColors(containerColor = GroupedListDefaults.rowColor)
+            },
     ) {
         if (value == null) {
             Text(title, color = titleColor)
@@ -243,7 +268,15 @@ internal fun SettingsNavRow(
 
 /** A row that opens a list, with how many are on it at the end: "2", or "None". */
 @Composable
-internal fun CountRow(index: Int, count: Int, icon: DrawableResource, tone: SettingsTone, title: String, number: Int?, onClick: () -> Unit) {
+internal fun CountRow(
+    index: Int,
+    count: Int,
+    icon: DrawableResource,
+    tone: SettingsTone,
+    title: String,
+    number: Int?,
+    onClick: () -> Unit,
+) {
     SettingsNavRow(
         index = index,
         count = count,
@@ -264,7 +297,9 @@ internal fun WarningButton(text: String, onClick: () -> Unit) {
         onClick = onClick,
         shapes = settingsButtonShapes(),
         colors = ButtonDefaults.buttonColors(containerColor = colors.error, contentColor = colors.onError),
-    ) { Text(text) }
+    ) {
+        Text(text)
+    }
 }
 
 /** A note under a group: a 20 dp icon and body-small text ([padding] 8/16/16 by default, as under the card). */
@@ -303,9 +338,18 @@ internal fun settingsDate(date: LocalDate): String {
     return stringResource(Res.string.settings_date, day, stringResource(Months[date.month.ordinal]))
 }
 
-private val Months = listOf(
-    Res.string.settings_month_1, Res.string.settings_month_2, Res.string.settings_month_3,
-    Res.string.settings_month_4, Res.string.settings_month_5, Res.string.settings_month_6,
-    Res.string.settings_month_7, Res.string.settings_month_8, Res.string.settings_month_9,
-    Res.string.settings_month_10, Res.string.settings_month_11, Res.string.settings_month_12,
-)
+private val Months =
+    listOf(
+        Res.string.settings_month_1,
+        Res.string.settings_month_2,
+        Res.string.settings_month_3,
+        Res.string.settings_month_4,
+        Res.string.settings_month_5,
+        Res.string.settings_month_6,
+        Res.string.settings_month_7,
+        Res.string.settings_month_8,
+        Res.string.settings_month_9,
+        Res.string.settings_month_10,
+        Res.string.settings_month_11,
+        Res.string.settings_month_12,
+    )

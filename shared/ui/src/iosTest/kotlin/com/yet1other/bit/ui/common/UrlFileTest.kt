@@ -16,7 +16,9 @@ import platform.Foundation.NSUUID
 import platform.Foundation.dataWithLength
 import platform.Foundation.writeToFile
 
-/** The copy alone: the file coordinator does not answer in the simulator of the tests, which runs without its services. */
+/**
+ * The copy alone: the file coordinator does not answer in the simulator of the tests, which runs without its services.
+ */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 class UrlFileTest {
     private val files = NSFileManager.defaultManager

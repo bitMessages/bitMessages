@@ -63,17 +63,18 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Open-source licenses: one row per library (name; version and licenses), from the AboutLibraries export. A tap
- * opens its full notice in a panel under the row (module, address, makers, bundled third-party code and the license
- * and NOTICE texts, which stay in English); one is open at a time. The notice is outside the row, so a tap on its text keeps it open and a
- * screen reader reads it a paragraph at a time. The bundled notices are read and split off the main thread, and the
- * page is a lazy list, so a long license is laid out only as it scrolls into view. No network.
+ * Open-source licenses: one row per library (name; version and licenses), from the AboutLibraries export. A tap opens
+ * its full notice in a panel under the row (module, address, makers, bundled third-party code and the license and
+ * NOTICE texts, which stay in English); one is open at a time. The notice is outside the row, so a tap on its text
+ * keeps it open and a screen reader reads it a paragraph at a time. The bundled notices are read and split off the main
+ * thread, and the page is a lazy list, so a long license is laid out only as it scrolls into view. No network.
  */
 @Composable
 internal fun LicensesContent(component: LicensesComponent, modifier: Modifier = Modifier) {
-    val page by produceState<Result<LicensePage>?>(initialValue = null) {
-        value = withContext(Dispatchers.Default) { runCatching { LicensePage(loadLibraries()) } }
-    }
+    val page by
+        produceState<Result<LicensePage>?>(initialValue = null) {
+            value = withContext(Dispatchers.Default) { runCatching { LicensePage(loadLibraries()) } }
+        }
     var open by rememberSaveable { mutableStateOf<String?>(null) }
 
     SettingsLazyPage(
@@ -136,10 +137,10 @@ private fun LicenseRow(entry: Library, expanded: Boolean, position: Int, count: 
         index = position,
         count = count,
         onClick = onClick,
-        modifier = Modifier
-            .padding(top = if (position == 0) 0.dp else GroupedListDefaults.Gap)
-            .heightIn(min = SettingsRowMinHeight)
-            .semantics { stateDescription = state },
+        modifier =
+            Modifier.padding(top = if (position == 0) 0.dp else GroupedListDefaults.Gap)
+                .heightIn(min = SettingsRowMinHeight)
+                .semantics { stateDescription = state },
         leadingContent = { SettingsRowIcon(painterResource(Res.drawable.ic_description)) },
         trailingContent = {
             Icon(
@@ -150,7 +151,9 @@ private fun LicenseRow(entry: Library, expanded: Boolean, position: Int, count: 
             )
         },
         supportingContent = { Text(summary(entry)) },
-    ) { Text(entry.name) }
+    ) {
+        Text(entry.name)
+    }
 }
 
 private fun summary(entry: Library): String =
@@ -165,27 +168,29 @@ private fun NoticeSegment(block: NoticeBlock, position: Int, count: Int, first: 
     val shape = segmentShape(position, count, first, last)
     val textStyle = MaterialTheme.typography.bodySmall
     Box(
-        Modifier
-            .padding(top = if (first) GroupedListDefaults.Gap else 0.dp)
+        Modifier.padding(top = if (first) GroupedListDefaults.Gap else 0.dp)
             .fillMaxWidth()
             .background(GroupedListDefaults.rowColor, shape)
             .padding(start = 16.dp, top = if (first) 16.dp else 8.dp, end = 16.dp, bottom = if (last) 16.dp else 0.dp),
     ) {
         when (block) {
-            is NoticeBlock.Heading -> Text(
-                text = block.text,
-                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium),
-                modifier = Modifier.padding(top = 4.dp).semantics { heading() },
-            )
-            is NoticeBlock.Line -> SelectionContainer {
+            is NoticeBlock.Heading ->
                 Text(
                     text = block.text,
-                    style = when (block.style) {
-                        LineStyle.Plain -> textStyle
-                        LineStyle.License -> textStyle.copy(fontFamily = FontFamily.Monospace)
-                    },
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium),
+                    modifier = Modifier.padding(top = 4.dp).semantics { heading() },
                 )
-            }
+            is NoticeBlock.Line ->
+                SelectionContainer {
+                    Text(
+                        text = block.text,
+                        style =
+                            when (block.style) {
+                                LineStyle.Plain -> textStyle
+                                LineStyle.License -> textStyle.copy(fontFamily = FontFamily.Monospace)
+                            },
+                    )
+                }
         }
     }
 }

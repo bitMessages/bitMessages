@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -60,11 +59,15 @@ import org.jetbrains.compose.resources.stringResource
 /* The camera of a step that scans: on the verify page and in the New message sheet. */
 
 /**
- * Asks once in the life of the page, and once more when the system took the answer back ("Only this time") and the page came back in a new
- * process; else it only looks, each time the app comes to the front.
+ * Asks once in the life of the page, and once more when the system took the answer back ("Only this time") and the page
+ * came back in a new process; else it only looks, each time the app comes to the front.
  */
 @Composable
-internal fun CameraStateEffect(camera: CameraPermission, scanning: Boolean, onChanged: (CameraPermission.State) -> Unit) {
+internal fun CameraStateEffect(
+    camera: CameraPermission,
+    scanning: Boolean,
+    onChanged: (CameraPermission.State) -> Unit,
+) {
     if (LocalInspectionMode.current) return
     val scope = rememberCoroutineScope()
     var asked by rememberSaveable { mutableStateOf(false) }
@@ -98,21 +101,26 @@ internal fun CameraPicture(on: Boolean, label: String, hint: String, onText: (St
 
 /** Refused: why the camera is needed, and the way to the system settings. */
 @Composable
-internal fun CameraRefused(body: String, onOpenSettings: () -> Unit) = CameraOff(
-    title = stringResource(Res.string.profile_verify_camera_off_title),
-    body = body,
-    action = stringResource(if (isApplePlatform) Res.string.action_open_settings_ios else Res.string.action_open_settings_android),
-    onAction = onOpenSettings,
-)
+internal fun CameraRefused(body: String, onOpenSettings: () -> Unit) =
+    CameraOff(
+        title = stringResource(Res.string.profile_verify_camera_off_title),
+        body = body,
+        action =
+            stringResource(
+                if (isApplePlatform) Res.string.action_open_settings_ios else Res.string.action_open_settings_android,
+            ),
+        onAction = onOpenSettings,
+    )
 
 /** Allowed, but another app has it, or it is broken. */
 @Composable
-internal fun CameraFailed(onTryAgain: () -> Unit) = CameraOff(
-    title = stringResource(Res.string.profile_verify_camera_failed),
-    body = null,
-    action = stringResource(Res.string.profile_verify_try_again),
-    onAction = onTryAgain,
-)
+internal fun CameraFailed(onTryAgain: () -> Unit) =
+    CameraOff(
+        title = stringResource(Res.string.profile_verify_camera_failed),
+        body = null,
+        action = stringResource(Res.string.profile_verify_try_again),
+        onAction = onTryAgain,
+    )
 
 /** 326 dp dark area, extra-large corners, four 40 dp primary-fixed brackets (4 dp, medium outer corner) 63 dp in. */
 @Composable
@@ -120,55 +128,60 @@ private fun CameraFrame(label: String, picture: @Composable () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val bracketColor = colors.primaryFixed
     Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(326.dp)
-            .clip(RoundedCornerShape(AppTokens.Corner.extraLarge))
-            .background(colors.scrim)
-            .drawWithContent {
-                drawContent()
-                val inset = 63.dp.toPx()
-                val arm = 40.dp.toPx()
-                val stroke = 4.dp.toPx()
-                val radius = AppTokens.Corner.medium.toPx()
-                val big = Size(arm * 2, arm * 2)
-                val left = inset
-                val top = inset
-                val right = size.width - inset
-                val bottom = size.height - inset
-                fun bracket(clipLeft: Float, clipTop: Float, rectLeft: Float, rectTop: Float) {
-                    clipRect(clipLeft, clipTop, clipLeft + arm, clipTop + arm) {
-                        drawRoundRect(
-                            color = bracketColor,
-                            topLeft = Offset(rectLeft + stroke / 2, rectTop + stroke / 2),
-                            size = Size(big.width - stroke, big.height - stroke),
-                            cornerRadius = CornerRadius(radius, radius),
-                            style = Stroke(width = stroke),
-                        )
+        modifier =
+            Modifier.fillMaxWidth()
+                .height(326.dp)
+                .clip(RoundedCornerShape(AppTokens.Corner.extraLarge))
+                .background(colors.scrim)
+                .drawWithContent {
+                    drawContent()
+                    val inset = 63.dp.toPx()
+                    val arm = 40.dp.toPx()
+                    val stroke = 4.dp.toPx()
+                    val radius = AppTokens.Corner.medium.toPx()
+                    val big = Size(arm * 2, arm * 2)
+                    val left = inset
+                    val top = inset
+                    val right = size.width - inset
+                    val bottom = size.height - inset
+                    fun bracket(clipLeft: Float, clipTop: Float, rectLeft: Float, rectTop: Float) {
+                        clipRect(clipLeft, clipTop, clipLeft + arm, clipTop + arm) {
+                            drawRoundRect(
+                                color = bracketColor,
+                                topLeft = Offset(rectLeft + stroke / 2, rectTop + stroke / 2),
+                                size = Size(big.width - stroke, big.height - stroke),
+                                cornerRadius = CornerRadius(radius, radius),
+                                style = Stroke(width = stroke),
+                            )
+                        }
                     }
+                    bracket(left, top, left, top)
+                    bracket(right - arm, top, right - big.width, top)
+                    bracket(left, bottom - arm, left, bottom - big.height)
+                    bracket(right - arm, bottom - arm, right - big.width, bottom - big.height)
                 }
-                bracket(left, top, left, top)
-                bracket(right - arm, top, right - big.width, top)
-                bracket(left, bottom - arm, left, bottom - big.height)
-                bracket(right - arm, bottom - arm, right - big.width, bottom - big.height)
-            }
-            .clearAndSetSemantics {
-                contentDescription = label
-                role = Role.Image
-            },
-    ) { picture() }
+                .clearAndSetSemantics {
+                    contentDescription = label
+                    role = Role.Image
+                },
+    ) {
+        picture()
+    }
 }
 
 /** No picture: no_photography, why and what to do about it, in the camera's place. No button without an [action]. */
 @Composable
 internal fun CameraOff(title: String, body: String?, action: String?, onAction: () -> Unit) {
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 326.dp)
-            .background(MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(AppTokens.Corner.extraLarge))
-            .padding(24.dp)
-            .semantics(mergeDescendants = true) {},
+        modifier =
+            Modifier.fillMaxWidth()
+                .heightIn(min = 326.dp)
+                .background(
+                    MaterialTheme.colorScheme.surfaceContainerHighest,
+                    RoundedCornerShape(AppTokens.Corner.extraLarge),
+                )
+                .padding(24.dp)
+                .semantics(mergeDescendants = true) {},
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
     ) {

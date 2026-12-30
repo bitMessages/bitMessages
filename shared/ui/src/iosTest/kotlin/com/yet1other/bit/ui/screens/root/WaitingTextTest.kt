@@ -11,11 +11,13 @@ import com.yet1other.bit.resources.AppTheme
 import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.waiting_blocked
 import com.yet1other.bit.resources.waiting_failed
+import kotlin.test.Test
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.getString
-import kotlin.test.Test
 
-/** Only a locked phone is told to unlock; keys that cannot be read ask for a restart; before that the screen is empty. */
+/**
+ * Only a locked phone is told to unlock; keys that cannot be read ask for a restart; before that the screen is empty.
+ */
 @OptIn(ExperimentalTestApi::class)
 class WaitingTextTest {
 

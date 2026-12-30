@@ -102,7 +102,13 @@ class AnnounceCacheTest {
         assertEquals(1_024, cache.pinnedCount)
         assertFalse(cache.isPinned(PeerId(1)), "the oldest pin out of range made room")
 
-        for (n in 10_000 until 11_024) cache.put(PeerId(n.toLong()), announce(n), inRange = false, nowMs = 3_000, inRangeNow = inRangeNow)
+        for (n in 10_000 until 11_024) cache.put(
+            PeerId(n.toLong()),
+            announce(n),
+            inRange = false,
+            nowMs = 3_000,
+            inRangeNow = inRangeNow,
+        )
         assertNotNull(cache[neighbour], "1 024 throwaway announces later")
     }
 

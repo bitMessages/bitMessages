@@ -79,7 +79,9 @@ internal fun PrivacyContent(component: PrivacyComponent, modifier: Modifier = Mo
             }
         },
         modifier = modifier,
-    ) { PrivacyPage(component, showBack) }
+    ) {
+        PrivacyPage(component, showBack)
+    }
 }
 
 @Composable
@@ -122,7 +124,9 @@ private fun PrivacyPage(component: PrivacyComponent, showBack: Boolean) {
                 modifier = rowModifier,
                 leadingContent = { SettingsRowIcon(painterResource(Res.drawable.ic_done_all)) },
                 supportingContent = { Text(stringResource(Res.string.settings_read_receipts_summary)) },
-            ) { Text(stringResource(Res.string.settings_read_receipts)) }
+            ) {
+                Text(stringResource(Res.string.settings_read_receipts))
+            }
             GroupedSwitchListItem(
                 index = 1,
                 count = 3,
@@ -131,7 +135,9 @@ private fun PrivacyPage(component: PrivacyComponent, showBack: Boolean) {
                 modifier = rowModifier,
                 leadingContent = { SettingsRowIcon(painterResource(Res.drawable.ic_keyboard)) },
                 supportingContent = { Text(stringResource(Res.string.settings_typing_indicator_summary)) },
-            ) { Text(stringResource(Res.string.settings_typing_indicator)) }
+            ) {
+                Text(stringResource(Res.string.settings_typing_indicator))
+            }
             SettingsNavRow(
                 index = 2,
                 count = 3,
@@ -151,14 +157,18 @@ private fun PrivacyPage(component: PrivacyComponent, showBack: Boolean) {
                 icon = painterResource(Res.drawable.ic_lock),
                 tone = SettingsTone.Tertiary,
                 supportingContent = { Text(stringResource(Res.string.settings_encryption_chats_summary)) },
-            ) { Text(stringResource(Res.string.settings_encryption_chats)) }
+            ) {
+                Text(stringResource(Res.string.settings_encryption_chats))
+            }
             SettingsInfoRow(
                 index = 1,
                 count = 2,
                 icon = painterResource(Res.drawable.ic_radar),
                 tone = SettingsTone.Tertiary,
                 supportingContent = { Text(stringResource(Res.string.settings_encryption_live)) },
-            ) { Text(stringResource(Res.string.live_title)) }
+            ) {
+                Text(stringResource(Res.string.live_title))
+            }
         }
 
         SettingsGroup(stringResource(Res.string.saved_wipe_header), hint = stringResource(Res.string.saved_wipe_note)) {
@@ -170,9 +180,15 @@ private fun PrivacyPage(component: PrivacyComponent, showBack: Boolean) {
                 modifier = rowModifier,
                 leadingContent = { SettingsRowIcon(painterResource(Res.drawable.ic_bookmark), SettingsTone.Error) },
                 supportingContent = {
-                    Text(stringResource(if (model.eraseSaved) Res.string.saved_wipe_erase_on else Res.string.saved_wipe_erase_off))
+                    Text(
+                        stringResource(
+                            if (model.eraseSaved) Res.string.saved_wipe_erase_on else Res.string.saved_wipe_erase_off,
+                        ),
+                    )
                 },
-            ) { Text(stringResource(Res.string.saved_wipe_erase)) }
+            ) {
+                Text(stringResource(Res.string.saved_wipe_erase))
+            }
         }
     }
 }

@@ -72,55 +72,146 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 
-/** A group as one more kind of chat, over a real database: every source that a private chat uses. This phone is index 0, "Me". */
+/**
+ * A group as one more kind of chat, over a real database: every source that a private chat uses. This phone is index 0,
+ * "Me".
+ */
 class GroupChatTest {
 
     private object OwnVault : KeyVault {
-        private val keys = IdentityKeys(KeyPair(ByteArray(32) { 9 }, ByteArray(32) { 9 }), KeyPair(ByteArray(32) { 8 }, ByteArray(32) { 8 }))
+        private val keys =
+            IdentityKeys(
+                KeyPair(ByteArray(32) { 9 }, ByteArray(32) { 9 }),
+                KeyPair(ByteArray(32) { 8 }, ByteArray(32) { 8 }),
+            )
+
         override suspend fun identity(): KeyVaultResult<IdentityKeys> = KeyVaultResult.Present(keys)
+
         override suspend fun createIdentity(): KeyVaultResult<IdentityKeys> = error("not asked")
     }
 
-    private class Fixture(val daos: DatabaseDaos, val messaging: NoMessaging, dispatchers: AppDispatchers, val scope: TestScope) {
+    private class Fixture(
+        val daos: DatabaseDaos,
+        val messaging: NoMessaging,
+        dispatchers: AppDispatchers,
+        val scope: TestScope,
+    ) {
         val wall = WallClock { 1_000 }
-        val engine = FakeGroupMessaging().also { it.delete = { chat, ids -> daos.groups.delete(chat, ids.map { id -> id.toBytes() }) } }
-        private val saved = DefaultSavedMessagesRepository(daos.saved, daos.settings, wall, RandomBytes { ByteArray(it) }, NoFiles)
-        private val groups = DefaultGroupChat(daos.groups, daos.groupHistory, engine, OwnPeer(OwnVault, daos.identities))
+        val engine =
+            FakeGroupMessaging().also {
+                it.delete = { chat, ids -> daos.groups.delete(chat, ids.map { id -> id.toBytes() }) }
+            }
+        private val saved =
+            DefaultSavedMessagesRepository(daos.saved, daos.settings, wall, RandomBytes { ByteArray(it) }, NoFiles)
+        private val groups =
+            DefaultGroupChat(daos.groups, daos.groupHistory, engine, OwnPeer(OwnVault, daos.identities))
         val repository = DefaultGroupRepository(daos.groups, engine, OwnPeer(OwnVault, daos.identities), dispatchers)
-        val chats = DefaultChatRepository(daos.chats, daos.messages, messaging, FakeSettingsRepository(), saved, NoLiveChat, groups, OwnVault, dispatchers, wall)
-        val history = DefaultChatHistoryRepository(daos.history, daos.messages, messaging, FakeSettingsRepository(), saved, NoLiveChat, groups, space(), dispatchers, WallClock { 1 })
+        val chats =
+            DefaultChatRepository(
+                daos.chats,
+                daos.messages,
+                messaging,
+                FakeSettingsRepository(),
+                saved,
+                NoLiveChat,
+                groups,
+                OwnVault,
+                dispatchers,
+                wall,
+            )
+        val history =
+            DefaultChatHistoryRepository(
+                daos.history,
+                daos.messages,
+                messaging,
+                FakeSettingsRepository(),
+                saved,
+                NoLiveChat,
+                groups,
+                space(),
+                dispatchers,
+                WallClock { 1 },
+            )
         val drafts = DefaultChatDraftRepository(daos.drafts, dispatchers)
 
         fun id(n: Int) = ByteArray(16) { n.toByte() }
+
         fun key(n: Int) = MessageKey(id(n).toHex())
+
         fun fingerprint(person: Int) = ByteArray(32) { (person * 16 + 1).toByte() }
+
         fun peerId(person: Int) = PeerId.of(fingerprint(person).copyOf(8))
 
-        suspend fun group(size: Int = 3, membership: String = GroupState.MEMBER, lines: List<NewGroupLine> = emptyList()): ChatId {
-            val people = (0 until size).map { GroupPerson(it, 1, fingerprint(it), ByteArray(32), ByteArray(32), "P$it") }
+        suspend fun group(
+            size: Int = 3,
+            membership: String = GroupState.MEMBER,
+            lines: List<NewGroupLine> = emptyList(),
+        ): ChatId {
+            val people =
+                (0 until size).map { GroupPerson(it, 1, fingerprint(it), ByteArray(32), ByteArray(32), "P$it") }
             val list = GroupListRow("Hike", 1, 1, ByteArray(32), ByteArray(8), people, me = 0)
-            return ChatId(assertNotNull(daos.groups.create(id(203), id(201), membership, list, (0 until size).toSet(), lines, nowMs = 1)))
+            return ChatId(
+                assertNotNull(
+                    daos.groups.create(id(203), id(201), membership, list, (0 until size).toSet(), lines, nowMs = 1),
+                ),
+            )
         }
 
-        fun line(n: Int, kind: String, by: Int?, at: Long, body: String = "", people: List<Int?> = emptyList()) = NewGroupLine(
-            id(n), kind, by?.let { fingerprint(it).copyOf(16) }, by?.let { "P$it" }, at, body,
-            people.map { who -> LinePerson(who?.let { fingerprint(it).copyOf(16) }, who?.let { "P$it" }) },
-        )
+        fun line(n: Int, kind: String, by: Int?, at: Long, body: String = "", people: List<Int?> = emptyList()) =
+            NewGroupLine(
+                id(n),
+                kind,
+                by?.let { fingerprint(it).copyOf(16) },
+                by?.let { "P$it" },
+                at,
+                body,
+                people.map { who -> LinePerson(who?.let { fingerprint(it).copyOf(16) }, who?.let { "P$it" }) },
+            )
 
         /** Somebody this phone had a session with, who announced [name]. */
         suspend fun peer(person: Int, name: String, capabilities: Int? = null) {
-            daos.chats.recordPeer(ProvenPeer(peerId(person).toBytes(), fingerprint(person), ByteArray(32), ByteArray(32), capabilities), 1)
+            daos.chats.recordPeer(
+                ProvenPeer(peerId(person).toBytes(), fingerprint(person), ByteArray(32), ByteArray(32), capabilities),
+                1,
+            )
             daos.peers.setAnnounced(AnnouncedPeer(fingerprint(person), name, null, 1))
         }
 
-        suspend fun hear(chat: ChatId, n: Int, author: Int, counter: Long, at: Long, body: String = "text $n", replyTo: Int? = null, kind: String = GroupMessageKind.TEXT) =
+        suspend fun hear(
+            chat: ChatId,
+            n: Int,
+            author: Int,
+            counter: Long,
+            at: Long,
+            body: String = "text $n",
+            replyTo: Int? = null,
+            kind: String = GroupMessageKind.TEXT,
+        ) =
             daos.groups.received(
-                chat.value, NewGroupPacket(1, author, counter, ByteArray(1), at),
-                GroupContent.Text(NewGroupText(id(n), fingerprint(author).copyOf(16), "P$author", counter, body, replyTo?.let(::id), at, at, kind = kind)),
+                chat.value,
+                NewGroupPacket(1, author, counter, ByteArray(1), at),
+                GroupContent.Text(
+                    NewGroupText(
+                        id(n),
+                        fingerprint(author).copyOf(16),
+                        "P$author",
+                        counter,
+                        body,
+                        replyTo?.let(::id),
+                        at,
+                        at,
+                        kind = kind,
+                    ),
+                ),
             )
 
         suspend fun say(chat: ChatId, n: Int, counter: Long, at: Long, replyTo: Int? = null) =
-            daos.groups.sent(chat.value, listOf(NewGroupPacket(1, 0, counter, ByteArray(1), at)), NewGroupText(id(n), null, null, counter, "mine $n", replyTo?.let(::id), at, null), at)
+            daos.groups.sent(
+                chat.value,
+                listOf(NewGroupPacket(1, 0, counter, ByteArray(1), at)),
+                NewGroupText(id(n), null, null, counter, "mine $n", replyTo?.let(::id), at, null),
+                at,
+            )
 
         suspend fun window(chat: ChatId) = history.history(chat, HistoryPlace.Newest).window.first()
     }
@@ -128,7 +219,11 @@ class GroupChatTest {
     private fun groups(block: suspend Fixture.() -> Unit) = runTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val dispatchers = AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher)
-        val daos = DatabaseDaos.create(AppDatabase((inMemoryDatabaseDriverFactory().create() as DriverResult.Ok).driver), dispatchers)
+        val daos =
+            DatabaseDaos.create(
+                AppDatabase((inMemoryDatabaseDriverFactory().create() as DriverResult.Ok).driver),
+                dispatchers,
+            )
         daos.identities.create("Me", null, 1)
         Fixture(daos, NoMessaging(), dispatchers, this).block()
     }
@@ -147,7 +242,10 @@ class GroupChatTest {
         assertTrue(row.nearby)
         assertEquals(1, row.unread)
         val summary = assertNotNull(row.group)
-        assertEquals(listOf<Any>("Hike", 3, 1, GroupMembership.Member), listOf(summary.name, summary.members, summary.reachable, summary.membership))
+        assertEquals(
+            listOf<Any>("Hike", 3, 1, GroupMembership.Member),
+            listOf(summary.name, summary.members, summary.reachable, summary.membership),
+        )
         assertEquals(Avatar.Shape(43, 26), summary.avatar, "nothing chosen: of the group's id")
         assertEquals("P2" to "text 1", row.lastMessage?.author?.nickname to row.lastMessage?.text)
         assertFalse(row.lastMessage!!.mine)
@@ -157,7 +255,9 @@ class GroupChatTest {
         assertEquals(summary, header.group)
     }
 
-    /** Also those that [chats] leaves out or never had: the settings list them all, and unmuting is the only way out. */
+    /**
+     * Also those that [chats] leaves out or never had: the settings list them all, and unmuting is the only way out.
+     */
     @Test
     fun theMutedChatsAreThereWithoutAMessageToo() = groups {
         suspend fun muted() = chats.mutedChats().first().map { it.id }
@@ -171,10 +271,18 @@ class GroupChatTest {
         chats.setMuted(setOf(opened, old, new, group), on = true)
         hear(group, 1, author = 2, counter = 1, at = 45)
         assertEquals(listOf(new, group, old, opened), muted(), "as chats(), by time")
-        assertEquals(listOf(loud, new, group, old), chats.chats().first().map { it.id }, "the one that was only opened stays out")
+        assertEquals(
+            listOf(loud, new, group, old),
+            chats.chats().first().map { it.id },
+            "the one that was only opened stays out",
+        )
         assertTrue(chats.mutedChats().first().all { it.muted })
         daos.blocks.block(ByteArray(8) { 6 }, 1)
-        assertEquals(chats.chats().first().filter { it.muted }, chats.mutedChats().first().dropLast(1), "the same rows, somebody blocked too")
+        assertEquals(
+            chats.chats().first().filter { it.muted },
+            chats.mutedChats().first().dropLast(1),
+            "the same rows, somebody blocked too",
+        )
 
         chats.setMuted(setOf(opened, new, group), on = false)
         assertEquals(listOf(old), muted())
@@ -196,23 +304,33 @@ class GroupChatTest {
 
     @Test
     fun theHistoryHasAuthorsQuotesTicksAndLines() = groups {
-        val group = group(
-            lines = listOf(
-                line(90, GroupMessageKind.CREATED, null, at = 1, body = "Hike"),
-                line(91, GroupMessageKind.INVITED, null, at = 2, people = listOf(1, 2)),
-            ),
-        )
+        val group =
+            group(
+                lines =
+                    listOf(
+                        line(90, GroupMessageKind.CREATED, null, at = 1, body = "Hike"),
+                        line(91, GroupMessageKind.INVITED, null, at = 2, people = listOf(1, 2)),
+                    ),
+            )
         hear(group, 1, author = 1, counter = 1, at = 10)
         say(group, 2, counter = 1, at = 20, replyTo = 1)
         hear(group, 3, author = 2, counter = 1, at = 30, replyTo = 2)
         hear(group, 4, author = 2, counter = 2, at = 40, body = "", kind = GroupMessageKind.UNKNOWN)
         daos.groups.has(group.value, 1, member = 1, mapOf(0 to 1))
-        daos.groups.removed(group.value, 2, line(92, GroupMessageKind.REMOVED, by = 1, at = 50, people = listOf(null)), 50)
+        daos.groups.removed(
+            group.value,
+            2,
+            line(92, GroupMessageKind.REMOVED, by = 1, at = 50, people = listOf(null)),
+            50,
+        )
 
         val entries = window(group).entries
         assertEquals(GroupEvent.Created("Hike"), assertIs<ChatNote.InGroup>(entries[0]).what)
         assertNull(assertIs<ChatNote.InGroup>(entries[0]).by, "you")
-        assertEquals(listOf("P1", "P2"), assertIs<GroupEvent.Invited>(assertIs<ChatNote.InGroup>(entries[1]).what).people.map { it.nickname })
+        assertEquals(
+            listOf("P1", "P2"),
+            assertIs<GroupEvent.Invited>(assertIs<ChatNote.InGroup>(entries[1]).what).people.map { it.nickname },
+        )
         val theirs = assertIs<ChatMessage>(entries[2])
         assertEquals("P1" to null, theirs.author?.nickname to theirs.status)
         assertNull(theirs.groupDelivery)
@@ -261,8 +379,15 @@ class GroupChatTest {
 
         drafts.setDraft(group, ChatDraft("half", key(2), Instant.fromEpochMilliseconds(5)))
         assertEquals(key(2), drafts.drafts.first()[group]?.replyTo)
-        assertEquals(DeleteMessagesResult.Committed(1), chats.deleteMessages(group, listOf(key(2), key(2), key(7)), forEveryone = false))
-        assertEquals("half" to null, drafts.drafts.first()[group]?.let { it.text to it.replyTo }, "the quoted text went")
+        assertEquals(
+            DeleteMessagesResult.Committed(1),
+            chats.deleteMessages(group, listOf(key(2), key(2), key(7)), forEveryone = false),
+        )
+        assertEquals(
+            "half" to null,
+            drafts.drafts.first()[group]?.let { it.text to it.replyTo },
+            "the quoted text went",
+        )
         assertEquals(DeleteMessagesResult.Committed(2), history.clear(group), "the line too")
         assertEquals(emptyList(), window(group).entries)
         assertNotNull(chats.chat(group).first(), "the group stays")
@@ -310,12 +435,30 @@ class GroupChatTest {
         // Taken out, and added again.
         val you = listOf<Int?>(null)
         daos.groups.removed(group.value, 2, line(80, GroupMessageKind.REMOVED, by = 1, at = 5, people = you), 5)
-        val people = (0 until 3).map { GroupPerson(it, if (it == 0) 3 else 1, fingerprint(it), ByteArray(32), ByteArray(32), "P$it") }
+        val people =
+            (0 until 3).map {
+                GroupPerson(it, if (it == 0) 3 else 1, fingerprint(it), ByteArray(32), ByteArray(32), "P$it")
+            }
         val anew = GroupListRow("Hike", 3, 2, ByteArray(32), ByteArray(8), people, me = 0)
-        assertTrue(daos.groups.change(group.value, anew, emptySet(), listOf(line(81, GroupMessageKind.INVITED, by = 1, at = 6, people = you)), 6, GroupState.INVITED))
+        assertTrue(
+            daos.groups.change(
+                group.value,
+                anew,
+                emptySet(),
+                listOf(line(81, GroupMessageKind.INVITED, by = 1, at = 6, people = you)),
+                6,
+                GroupState.INVITED,
+            ),
+        )
         assertEquals(1, unread())
         // Join without opening it: from here on the texts count.
-        assertTrue(daos.groups.join(group.value, line(82, GroupMessageKind.JOINED, by = null, at = 7), NewGroupPacket(2, 0, 1, ByteArray(1), 7)))
+        assertTrue(
+            daos.groups.join(
+                group.value,
+                line(82, GroupMessageKind.JOINED, by = null, at = 7),
+                NewGroupPacket(2, 0, 1, ByteArray(1), 7),
+            ),
+        )
         assertEquals(0, unread())
     }
 
@@ -326,9 +469,25 @@ class GroupChatTest {
         var revision = 1L
         suspend fun chosen(seed: Int) {
             val list = GroupListRow("Hike", ++revision, 1, ByteArray(32), ByteArray(8), people, me = 0, avatar = seed)
-            assertTrue(daos.groups.change(group.value, list, emptySet(), listOf(line(revision.toInt(), GroupMessageKind.AVATAR, by = 1, at = revision)), revision))
+            assertTrue(
+                daos.groups.change(
+                    group.value,
+                    list,
+                    emptySet(),
+                    listOf(line(revision.toInt(), GroupMessageKind.AVATAR, by = 1, at = revision)),
+                    revision,
+                ),
+            )
         }
-        suspend fun drawn() = listOf(chats.chats().first().single().group, chats.chat(group).first()?.group, repository.group(group).first()?.summary).map { it?.avatar }.distinct().single()
+        suspend fun drawn() =
+            listOf(
+                    chats.chats().first().single().group,
+                    chats.chat(group).first()?.group,
+                    repository.group(group).first()?.summary,
+                )
+                .map { it?.avatar }
+                .distinct()
+                .single()
         for (avatar in listOf(Avatar.Emoji(4, 27), Avatar.Letter(3), Avatar.Shape(79, 0))) {
             chosen(AvatarSeed.of(avatar).bits)
             assertEquals(avatar, drawn())
@@ -348,15 +507,31 @@ class GroupChatTest {
         repository.setAvatar(group, Avatar.Emoji(5, 6))
         repository.setAvatar(group, null)
         repository.create("New", Avatar.Letter(2), emptySet())
-        assertEquals(listOf("avatar ${group.value} ${0x10_0506}", "avatar ${group.value} null", "create New 0 ${0x20_0002}"), engine.asked)
+        assertEquals(
+            listOf("avatar ${group.value} ${0x10_0506}", "avatar ${group.value} null", "create New 0 ${0x20_0002}"),
+            engine.asked,
+        )
     }
 
     @Test
     fun anOpenInvitationSaysWhoseItIs() = groups {
-        val people = listOf(1, 0, 2).mapIndexed { index, who -> GroupPerson(index, 1, fingerprint(who), ByteArray(32), ByteArray(32), "P$who") }
+        val people =
+            listOf(1, 0, 2).mapIndexed { index, who ->
+                GroupPerson(index, 1, fingerprint(who), ByteArray(32), ByteArray(32), "P$who")
+            }
         val list = GroupListRow("Hike", 1, 1, ByteArray(32), ByteArray(8), people, me = 1)
-        val chat = ChatId(assertNotNull(daos.groups.create(id(203), id(201), GroupState.INVITED, list, setOf(0), emptyList(), nowMs = 1)))
-        suspend fun summaries() = listOf(chats.chats().first().first { it.id == chat }.group, chats.chat(chat).first()?.group, repository.group(chat).first()?.summary)
+        val chat =
+            ChatId(
+                assertNotNull(
+                    daos.groups.create(id(203), id(201), GroupState.INVITED, list, setOf(0), emptyList(), nowMs = 1),
+                ),
+            )
+        suspend fun summaries() =
+            listOf(
+                chats.chats().first().first { it.id == chat }.group,
+                chats.chat(chat).first()?.group,
+                repository.group(chat).first()?.summary,
+            )
         assertEquals(List(3) { "P1" }, summaries().map { it?.inviter?.nickname }, "the name in the list")
         assertEquals(listOf(3 to 2), summaries().map { it?.members to it?.invited }.distinct())
         daos.chats.ensurePrivateChat(peerId(1).toBytes(), 1)
@@ -364,7 +539,13 @@ class GroupChatTest {
         val inviter = summaries().map { it?.inviter }.distinct().single()
         assertEquals("Alex" to Avatar.Emoji(5, 1), inviter?.nickname to inviter?.avatar)
         // Not of a group you made nor of one you joined.
-        assertTrue(daos.groups.join(chat.value, line(82, GroupMessageKind.JOINED, by = null, at = 7), NewGroupPacket(1, 1, 1, ByteArray(1), 7)))
+        assertTrue(
+            daos.groups.join(
+                chat.value,
+                line(82, GroupMessageKind.JOINED, by = null, at = 7),
+                NewGroupPacket(1, 1, 1, ByteArray(1), 7),
+            ),
+        )
         assertEquals(listOf(null), summaries().map { it?.inviter }.distinct())
         assertEquals(listOf(1), summaries().map { it?.invited }.distinct())
         val page = assertNotNull(repository.group(chat).first())
@@ -375,11 +556,19 @@ class GroupChatTest {
     fun theCreatorSeesWhichInvitationArrived() = groups {
         val people = (0 until 4).map { GroupPerson(it, 1, fingerprint(it), ByteArray(32), ByteArray(32), "P$it") }
         val list = GroupListRow("Hike", 1, 1, ByteArray(32), ByteArray(8), people, me = 0, avatar = 0x10_0203)
-        val chat = ChatId(assertNotNull(daos.groups.create(id(203), id(201), GroupState.MEMBER, list, setOf(0, 1), emptyList(), nowMs = 1)))
+        val chat =
+            ChatId(
+                assertNotNull(
+                    daos.groups.create(id(203), id(201), GroupState.MEMBER, list, setOf(0, 1), emptyList(), nowMs = 1),
+                ),
+            )
         daos.groups.confirmed(chat.value, 1, since = 1, revision = 1)
         daos.groups.confirmed(chat.value, 2, since = 1, revision = 1)
         val page = assertNotNull(repository.group(chat).first())
-        assertEquals(listOf("Me" to null, "P1" to null, "P2" to true, "P3" to false), page.members.map { it.peer.nickname to it.invitationArrived })
+        assertEquals(
+            listOf("Me" to null, "P1" to null, "P2" to true, "P3" to false),
+            page.members.map { it.peer.nickname to it.invitationArrived },
+        )
         assertEquals(4 to 2, page.summary.members to page.summary.invited)
         assertEquals(Avatar.Emoji(2, 3) to Avatar.Shape(43, 26), page.summary.avatar to page.defaultAvatar)
         assertNull(page.creatorWhoLeft)
@@ -387,11 +576,23 @@ class GroupChatTest {
 
     @Test
     fun aCreatorWhoLeftIsNamedAndNoMember() = groups {
-        val people = listOf(1, 0).mapIndexed { index, who -> GroupPerson(index, 1, fingerprint(who), ByteArray(32), ByteArray(32), "P$who") }
+        val people =
+            listOf(1, 0).mapIndexed { index, who ->
+                GroupPerson(index, 1, fingerprint(who), ByteArray(32), ByteArray(32), "P$who")
+            }
         val list = GroupListRow("Hike", 1, 1, ByteArray(32), ByteArray(8), people, me = 1)
-        val chat = ChatId(assertNotNull(daos.groups.create(id(203), id(201), GroupState.MEMBER, list, setOf(0, 1), emptyList(), nowMs = 1)))
+        val chat =
+            ChatId(
+                assertNotNull(
+                    daos.groups.create(id(203), id(201), GroupState.MEMBER, list, setOf(0, 1), emptyList(), nowMs = 1),
+                ),
+            )
         assertNull(repository.group(chat).first()?.creatorWhoLeft)
-        daos.groups.received(chat.value, NewGroupPacket(1, 0, 1, ByteArray(1), 5), GroupContent.Left(line(83, GroupMessageKind.LEFT, by = 1, at = 5)))
+        daos.groups.received(
+            chat.value,
+            NewGroupPacket(1, 0, 1, ByteArray(1), 5),
+            GroupContent.Left(line(83, GroupMessageKind.LEFT, by = 1, at = 5)),
+        )
         val page = assertNotNull(repository.group(chat).first())
         assertEquals("P1" to listOf("Me"), page.creatorWhoLeft?.nickname to page.members.map { it.peer.nickname })
         assertEquals(1, page.summary.members)
@@ -428,7 +629,9 @@ class GroupChatTest {
     @Test
     fun theCandidatesAreThoseWithKeysAndThoseInReachStandFirst() = groups {
         val group = group()
-        listOf(1 to "In", 4 to "Bob", 5 to "Ann", 7 to "Blocked").forEach { (n, name) -> peer(n, name, PeerCapabilities.GROUPS) }
+        listOf(1 to "In", 4 to "Bob", 5 to "Ann", 7 to "Blocked").forEach { (n, name) ->
+            peer(n, name, PeerCapabilities.GROUPS)
+        }
         peer(6, "Old", PeerCapabilities.FILE)
         peer(9, "Unheard")
         daos.chats.ensurePrivateChat(peerId(8).toBytes(), 1) // no keys yet
@@ -436,9 +639,15 @@ class GroupChatTest {
         engine.reachable.value = setOf(peerId(4))
         val new = repository.candidates(null).first()
         assertEquals(listOf("Bob", "Ann", "In", "Old", "Unheard"), new.map { it.peer.nickname })
-        assertEquals(listOf(null, null, null, GroupCandidate.Obstacle.NeedsUpdate, GroupCandidate.Obstacle.NeedsUpdate), new.map { it.obstacle })
+        assertEquals(
+            listOf(null, null, null, GroupCandidate.Obstacle.NeedsUpdate, GroupCandidate.Obstacle.NeedsUpdate),
+            new.map { it.obstacle },
+        )
         assertEquals(listOf(true, false, false, false, false), new.map { it.reachable })
-        assertEquals(GroupCandidate.Obstacle.AlreadyIn, repository.candidates(group).first().single { it.peer.nickname == "In" }.obstacle)
+        assertEquals(
+            GroupCandidate.Obstacle.AlreadyIn,
+            repository.candidates(group).first().single { it.peer.nickname == "In" }.obstacle,
+        )
     }
 
     @Test
@@ -469,7 +678,10 @@ class GroupChatTest {
         assertEquals(GroupChangeResult.NotAllowed, repository.rename(group, "New"))
         assertTrue(repository.join(group))
         repository.decline(group)
-        assertEquals(listOf("add ${group.value} 2", "rename ${group.value} New", "join ${group.value}", "leave ${group.value}"), engine.asked)
+        assertEquals(
+            listOf("add ${group.value} 2", "rename ${group.value} New", "join ${group.value}", "leave ${group.value}"),
+            engine.asked,
+        )
         engine.refuses = NotStoredException(Exception())
         assertEquals(CreateGroupResult.NotStored, repository.create("New", null, emptySet()))
         assertEquals(GroupChangeResult.NotStored, repository.remove(group, DomainPeerId(4)))

@@ -16,10 +16,20 @@ class FragmentsTest {
     private val sender = PeerId(1)
     private val recipient = PeerId(2)
 
-    private fun packetFor(fragment: FragmentPayload, from: PeerId = sender) = MeshPacket(
-        PacketType.Fragment, 7, 0, false, false, 10, PacketId(Random.nextLong()), from, recipient,
-        fragment.encode(), null,
-    )
+    private fun packetFor(fragment: FragmentPayload, from: PeerId = sender) =
+        MeshPacket(
+            PacketType.Fragment,
+            7,
+            0,
+            false,
+            false,
+            10,
+            PacketId(Random.nextLong()),
+            from,
+            recipient,
+            fragment.encode(),
+            null,
+        )
 
     @Test
     fun splitKeepsEveryFragmentInsideOnePacket() {

@@ -15,6 +15,11 @@ import dev.bluefalcon.peripheral.GattCharacteristicId
 import dev.bluefalcon.peripheral.GattCharacteristicWriteRequest
 import dev.bluefalcon.peripheral.GattServiceId
 import dev.bluefalcon.peripheral.PeripheralManagerState
+import kotlin.coroutines.CoroutineContext
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -26,11 +31,6 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlin.coroutines.CoroutineContext
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 
 /** The GATT server around a stop of the mesh. Same Blue Falcon model as [RelaunchRecoveryTest]. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -53,7 +53,13 @@ class StopAdvertisingTest {
     }
 
     private fun TestScope.radio(server: FakeServer, scope: CoroutineScope = backgroundScope): BleRadio =
-        BlueFalconRadio(FakeEngine(scope) { currentTime }, server, scope, engineDiscoversOnConnect = true, clock = { currentTime })
+        BlueFalconRadio(
+            FakeEngine(scope) { currentTime },
+            server,
+            scope,
+            engineDiscoversOnConnect = true,
+            clock = { currentTime },
+        )
 
     @Test
     fun aQuickStopAndStartLeavesAdvertisingOnWhicheverRunsFirst() = runTest {
@@ -97,14 +103,20 @@ class StopAdvertisingTest {
 
     private class Phone(test: TestScope) {
         val server = FakeServer()
-        val links = DefaultLinkManager(
-            PeerId(1),
-            BlueFalconRadio(
-                FakeEngine(test.backgroundScope) { test.currentTime }.apply { peripherals.value = emptySet() },
-                server, test.backgroundScope, engineDiscoversOnConnect = true, clock = { test.currentTime },
-            ),
-            test.backgroundScope, MonotonicClock { test.currentTime }, RandomBytes { ByteArray(it) { 0x40 } },
-        )
+        val links =
+            DefaultLinkManager(
+                PeerId(1),
+                BlueFalconRadio(
+                    FakeEngine(test.backgroundScope) { test.currentTime }.apply { peripherals.value = emptySet() },
+                    server,
+                    test.backgroundScope,
+                    engineDiscoversOnConnect = true,
+                    clock = { test.currentTime },
+                ),
+                test.backgroundScope,
+                MonotonicClock { test.currentTime },
+                RandomBytes { ByteArray(it) { 0x40 } },
+            )
 
         init {
             test.runCurrent()
@@ -114,10 +126,19 @@ class StopAdvertisingTest {
 
         suspend fun helloFrom(session: FakeServer.Session) {
             session.subscriptions.value = setOf(GattCharacteristicId(GattProfile.TX))
-            val hello = ControlFrame.Hello(1, 1, PeerId(2), ByteArray(ControlFrame.NONCE_SIZE) { 1 }, 0, Segments.MAX_FRAME)
+            val hello =
+                ControlFrame.Hello(1, 1, PeerId(2), ByteArray(ControlFrame.NONCE_SIZE) { 1 }, 0, Segments.MAX_FRAME)
             Segments.split(Channel.Control, ControlFrame.encode(hello), 182, 0).forEach {
                 server.requests.emit(
-                    GattCharacteristicWriteRequest(session, GattServiceId(GattProfile.SERVICE), GattCharacteristicId(GattProfile.RX), 0, it, false, null),
+                    GattCharacteristicWriteRequest(
+                        session,
+                        GattServiceId(GattProfile.SERVICE),
+                        GattCharacteristicId(GattProfile.RX),
+                        0,
+                        it,
+                        false,
+                        null,
+                    ),
                 )
             }
         }
@@ -201,7 +222,7 @@ class StopAdvertisingTest {
     fun aRestartPlannedBeforeAStopDoesNotEndTheLinksAfterTheNextStart() = runTest {
         val server = FakeServer()
         val radio = radio(server)
-        backgroundScope.launch { radio.events.collect { } }
+        backgroundScope.launch { radio.events.collect {} }
         radio.startAdvertising()
         advanceTimeBy(1_000)
         // Two stuck lanes: the first restarts the server, the second plans a restart for 10 s after that one.
@@ -232,8 +253,9 @@ class StopAdvertisingTest {
     fun aStopWhileBluetoothIsOffStillLetsTheNextStartMakeAServer() = runTest {
         val server = FakeServer()
         val engine = FakeEngine(backgroundScope) { currentTime }
-        val radio = BlueFalconRadio(engine, server, backgroundScope, engineDiscoversOnConnect = true, clock = { currentTime })
-        backgroundScope.launch { radio.events.collect { } }
+        val radio =
+            BlueFalconRadio(engine, server, backgroundScope, engineDiscoversOnConnect = true, clock = { currentTime })
+        backgroundScope.launch { radio.events.collect {} }
         radio.startAdvertising()
         advanceTimeBy(1_000)
         engine.managerState.value = BluetoothManagerState.NotReady
@@ -255,7 +277,14 @@ class StopAdvertisingTest {
     @Test
     fun aConnectionThatComesUpAfterItsHangUpIsHungUp() = runTest {
         val engine = FakeEngine(backgroundScope) { currentTime }.apply { appRunning = true }
-        val radio = BlueFalconRadio(engine, FakeServer(), backgroundScope, engineDiscoversOnConnect = true, clock = { currentTime })
+        val radio =
+            BlueFalconRadio(
+                engine,
+                FakeServer(),
+                backgroundScope,
+                engineDiscoversOnConnect = true,
+                clock = { currentTime },
+            )
         runCurrent()
 
         radio.connect(REMOTE)
@@ -264,7 +293,11 @@ class StopAdvertisingTest {
         advanceTimeBy(1_000)
 
         assertEquals(1, engine.connections.size, "the connection did not come up: the test shows nothing")
-        assertEquals(listOf(engine.connections.single().first), engine.connections.map { it.second }, "nobody hung it up")
+        assertEquals(
+            listOf(engine.connections.single().first),
+            engine.connections.map { it.second },
+            "nobody hung it up",
+        )
     }
 
     @Test
@@ -273,8 +306,22 @@ class StopAdvertisingTest {
             val order = Reordering(StandardTestDispatcher(testScheduler))
             val radioScope = CoroutineScope(backgroundScope.coroutineContext + order)
             val engine = FakeEngine(backgroundScope) { currentTime }.apply { appRunning = true }
-            val radio = BlueFalconRadio(engine, FakeServer(), radioScope, engineDiscoversOnConnect = true, clock = { currentTime })
-            val links = DefaultLinkManager(PeerId(1), radio, backgroundScope, MonotonicClock { currentTime }, RandomBytes { ByteArray(it) { 0x40 } })
+            val radio =
+                BlueFalconRadio(
+                    engine,
+                    FakeServer(),
+                    radioScope,
+                    engineDiscoversOnConnect = true,
+                    clock = { currentTime },
+                )
+            val links =
+                DefaultLinkManager(
+                    PeerId(1),
+                    radio,
+                    backgroundScope,
+                    MonotonicClock { currentTime },
+                    RandomBytes { ByteArray(it) { 0x40 } },
+                )
             links.start()
             runCurrent()
 
@@ -286,8 +333,12 @@ class StopAdvertisingTest {
             advanceTimeBy(1_000)
 
             assertFalse(links.state.value.running)
-            assertTrue(engine.connections.none { it.second == null }, "reversed: $reversed, still connected: ${engine.connections}")
-            if (reversed) assertEquals(1, engine.connections.size, "the connection did not come up: the test shows nothing")
+            assertTrue(
+                engine.connections.none { it.second == null },
+                "reversed: $reversed, still connected: ${engine.connections}",
+            )
+            if (reversed)
+                assertEquals(1, engine.connections.size, "the connection did not come up: the test shows nothing")
         }
     }
 

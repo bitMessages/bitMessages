@@ -12,13 +12,14 @@ import kotlinx.coroutines.MainScope
  */
 fun nativeNotificationAccess(lifecycle: Lifecycle): NotificationAccess {
     val grants = GrantFactory.create(null)
-    val access = GrantNotificationAccess(
-        grants = grants,
-        controlsLockScreenText = false,
-        enabledInSystem = { true },
-        openSystemSettings = grants::openSettings,
-        scope = MainScope(),
-    )
+    val access =
+        GrantNotificationAccess(
+            grants = grants,
+            controlsLockScreenText = false,
+            enabledInSystem = { true },
+            openSystemSettings = grants::openSettings,
+            scope = MainScope(),
+        )
     lifecycle.doOnResume(block = access::refresh)
     return access
 }

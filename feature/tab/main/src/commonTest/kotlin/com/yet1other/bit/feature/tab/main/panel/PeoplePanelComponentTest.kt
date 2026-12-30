@@ -30,10 +30,18 @@ class PeoplePanelComponentTest {
 
     private fun panel(): PeoplePanelComponent =
         DefaultPeoplePanelComponentFactory(
-            people = { _, onOutput -> peopleOutput = onOutput; PreviewPeopleComponent() },
-            profile = { _, _, onOutput -> profileOutput = onOutput; PreviewProfileComponent() },
+            people = { _, onOutput ->
+                peopleOutput = onOutput
+                PreviewPeopleComponent()
+            },
+            profile = { _, _, onOutput ->
+                profileOutput = onOutput
+                PreviewProfileComponent()
+            },
             search = searches,
-        )(DefaultComponentContext(LifecycleRegistry().apply { resume() }, backHandler = back)) { outputs += it }
+        )(DefaultComponentContext(LifecycleRegistry().apply { resume() }, backHandler = back)) {
+            outputs += it
+        }
 
     @Test
     fun aPersonOpensTheProfileAndItsBackClosesIt() {
@@ -59,7 +67,10 @@ class PeoplePanelComponentTest {
         profileOutput!!(ProfileComponent.Output.OpenChat(ChatId(5)))
         profileOutput!!(ProfileComponent.Output.OpenSearch(ChatId(5)))
 
-        assertEquals(listOf(PeoplePanelComponent.Output.OpenChat(ChatId(5)), PeoplePanelComponent.Output.OpenSearch(ChatId(5))), outputs)
+        assertEquals(
+            listOf(PeoplePanelComponent.Output.OpenChat(ChatId(5)), PeoplePanelComponent.Output.OpenSearch(ChatId(5))),
+            outputs,
+        )
     }
 
     @Test

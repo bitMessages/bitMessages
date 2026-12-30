@@ -8,6 +8,10 @@ import com.yet1other.bit.transport.PeerId
 import com.yet1other.bit.transport.SendResult
 import com.yet1other.bit.transport.TrafficClass
 import com.yet1other.bit.transport.frame.Segments
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
@@ -16,16 +20,14 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
-import kotlin.test.assertTrue
 
 /** Bulk frames between two phones: credit, window and their place behind everything else (ADR-049, ADR-022). */
 @OptIn(ExperimentalCoroutinesApi::class)
 class BulkChannelTest {
 
-    /** A phone that sends and one that receives, linked. [order]: every frame [to] got, of both flows, by its number. */
+    /**
+     * A phone that sends and one that receives, linked. [order]: every frame [to] got, of both flows, by its number.
+     */
     private class Pair(private val test: TestScope, collectBulk: Boolean = true) {
         val air = PairAir(test.backgroundScope) { test.currentTime }
         val from = air.Phone(air.central, PeerId(1))
@@ -73,7 +75,9 @@ class BulkChannelTest {
         assertEquals(BulkSendResult.TooLarge, pair.send(9, Segments.MAX_FRAME + 1), "told apart from a full queue")
         assertEquals(BulkSendResult.LinkGone, pair.from.links.sendBulk(LinkId(99), ByteArray(10)))
         assertFailsWith<IllegalArgumentException> { pair.from.links.sendBulk(pair.link, ByteArray(0)) }
-        assertFailsWith<IllegalArgumentException> { pair.from.links.send(pair.link, Channel.Bulk, ByteArray(1), TrafficClass.Directed) }
+        assertFailsWith<IllegalArgumentException> {
+            pair.from.links.send(pair.link, Channel.Bulk, ByteArray(1), TrafficClass.Directed)
+        }
         advanceTimeBy(5_000)
         assertEquals(emptyList(), pair.order, "nobody asked for them")
 
@@ -195,7 +199,10 @@ class BulkChannelTest {
         advanceTimeBy(8_000)
         assertEquals(31, pair.order.size)
         assertTrue(pair.order.indexOf(209) < pair.order.indexOf(0), "ours first: ${pair.order}")
-        assertTrue(pair.order.indexOf(0) < pair.order.indexOf(119), "then the file, before the rest of the relayed: ${pair.order}")
+        assertTrue(
+            pair.order.indexOf(0) < pair.order.indexOf(119),
+            "then the file, before the rest of the relayed: ${pair.order}",
+        )
     }
 
     @Test

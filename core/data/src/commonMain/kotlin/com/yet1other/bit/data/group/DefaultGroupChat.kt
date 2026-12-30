@@ -31,15 +31,19 @@ internal class DefaultGroupChat(
     override suspend fun isGroup(chat: ChatId): Boolean = groups.isGroup(chat.value)
 
     /** Chat to how many of its other members are in reach. */
-    private val reachable: Flow<Map<Long, Int>> = combine(groups.others(), messaging.reachable) { others, near -> others.inReach(near) }.distinctUntilChanged()
+    private val reachable: Flow<Map<Long, Int>> =
+        combine(groups.others(), messaging.reachable) { others, near -> others.inReach(near) }.distinctUntilChanged()
 
-    override fun chats(): Flow<List<ChatSummary>> = combine(groups.summaries(), reachable) { rows, near ->
-        rows.map { it.toDomain(near[it.chat_id] ?: 0) }
-    }
+    override fun chats(): Flow<List<ChatSummary>> =
+        combine(groups.summaries(), reachable) { rows, near ->
+            rows.map { it.toDomain(near[it.chat_id] ?: 0) }
+        }
 
-    override fun header(chat: ChatId): Flow<ChatHeader?> = combine(groups.header(chat.value), reachable) { row, near ->
-        row?.toDomain(near[chat.value] ?: 0)
-    }.distinctUntilChanged()
+    override fun header(chat: ChatId): Flow<ChatHeader?> =
+        combine(groups.header(chat.value), reachable) { row, near ->
+                row?.toDomain(near[chat.value] ?: 0)
+            }
+            .distinctUntilChanged()
 
     override suspend fun messageDetails(chat: ChatId, key: MessageKey): MessageDetails? {
         val id = key.toMessageId()?.toBytes() ?: return null
@@ -60,5 +64,8 @@ internal class DefaultGroupChat(
         messaging.delete(chat.value, keys.mapNotNull { it.toMessageId() })
 }
 
-internal fun List<OtherMembers>.inReach(near: Set<PeerId>): Map<Long, Int> =
-    filter { PeerId.of(it.peer_id) in near }.groupingBy { it.chat_id }.eachCount()
+internal fun List<OtherMembers>.inReach(near: Set<PeerId>): Map<Long, Int> = filter {
+    PeerId.of(it.peer_id) in near
+}
+    .groupingBy { it.chat_id }
+    .eachCount()

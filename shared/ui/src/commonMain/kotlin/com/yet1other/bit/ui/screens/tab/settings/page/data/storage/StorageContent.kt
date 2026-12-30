@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.rememberScrollState
@@ -70,7 +69,6 @@ import com.yet1other.bit.resources.data_low
 import com.yet1other.bit.resources.data_storage
 import com.yet1other.bit.resources.data_used
 import com.yet1other.bit.resources.ic_sd_card_alert
-import com.yet1other.bit.resources.storage_open_chat
 import com.yet1other.bit.resources.storage_choose
 import com.yet1other.bit.resources.storage_clear
 import com.yet1other.bit.resources.storage_clear_action
@@ -92,6 +90,7 @@ import com.yet1other.bit.resources.storage_low_body
 import com.yet1other.bit.resources.storage_not_cleared
 import com.yet1other.bit.resources.storage_nothing_left
 import com.yet1other.bit.resources.storage_on_phone
+import com.yet1other.bit.resources.storage_open_chat
 import com.yet1other.bit.resources.storage_photos
 import com.yet1other.bit.resources.storage_saved
 import com.yet1other.bit.resources.storage_saved_summary
@@ -120,7 +119,10 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** Storage (Storage7 board, ADR-063): what is used and free, the kinds to clear and the largest chats, with Clear at the bottom. */
+/**
+ * Storage (Storage7 board, ADR-063): what is used and free, the kinds to clear and the largest chats, with Clear at the
+ * bottom.
+ */
 @Composable
 internal fun StorageContent(component: StorageComponent, modifier: Modifier = Modifier) {
     val model by component.model.subscribeAsState()
@@ -128,13 +130,17 @@ internal fun StorageContent(component: StorageComponent, modifier: Modifier = Mo
     val snackbars = remember { SnackbarHostState() }
     LaunchedEffect(component) {
         component.notices.collectLatest { notice ->
-            val text = when (notice) {
-                is Notice.Cleared -> getString(Res.string.storage_cleared, bytesString(notice.bytes))
-                is Notice.Partly -> getString(Res.string.storage_cleared_partly, bytesString(notice.bytes))
-                Notice.NotCleared -> getString(Res.string.storage_not_cleared)
-                Notice.NothingLeft -> getString(Res.string.storage_nothing_left)
-            }
-            snackbars.showSnackbar(text, duration = if (notice is Notice.Partly) SnackbarDuration.Long else SnackbarDuration.Short)
+            val text =
+                when (notice) {
+                    is Notice.Cleared -> getString(Res.string.storage_cleared, bytesString(notice.bytes))
+                    is Notice.Partly -> getString(Res.string.storage_cleared_partly, bytesString(notice.bytes))
+                    Notice.NotCleared -> getString(Res.string.storage_not_cleared)
+                    Notice.NothingLeft -> getString(Res.string.storage_nothing_left)
+                }
+            snackbars.showSnackbar(
+                text,
+                duration = if (notice is Notice.Partly) SnackbarDuration.Long else SnackbarDuration.Short,
+            )
         }
     }
     // The end of the list stays above the button, whatever its height is.
@@ -144,17 +150,31 @@ internal fun StorageContent(component: StorageComponent, modifier: Modifier = Mo
         SettingsLazyPage(stringResource(Res.string.data_storage), component::onBackClicked) {
             when {
                 usage != null -> storage(usage, clearing = model.clearing, component)
-                model.unreadable -> item(key = "unreadable", contentType = "note") { StorageNote(stringResource(Res.string.storage_unreadable)) }
+                model.unreadable ->
+                    item(key = "unreadable", contentType = "note") {
+                        StorageNote(stringResource(Res.string.storage_unreadable))
+                    }
             }
-            item(key = "dock", contentType = "dock") { Spacer(Modifier.height(with(LocalDensity.current) { dock.toDp() })) }
+            item(key = "dock", contentType = "dock") {
+                Spacer(Modifier.height(with(LocalDensity.current) { dock.toDp() }))
+            }
         }
         Column(Modifier.align(Alignment.BottomCenter)) {
             SnackbarHost(
                 snackbars,
-                if (dock > 0) Modifier else Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)),
+                if (dock > 0) Modifier
+                else
+                    Modifier.windowInsetsPadding(
+                        WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
+                    ),
             )
             if (usage?.canClear == true || model.clearing) {
-                ClearButton(usage?.clearable ?: 0, model.clearing, component::onClearClicked, Modifier.onSizeChanged { dock = it.height })
+                ClearButton(
+                    usage?.clearable ?: 0,
+                    model.clearing,
+                    component::onClearClicked,
+                    Modifier.onSizeChanged { dock = it.height },
+                )
             } else {
                 dock = 0
             }
@@ -179,7 +199,8 @@ private fun LazyListScope.storage(usage: Usage, clearing: Boolean, component: St
         }
     }
     item(key = "summary", contentType = "summary") { Summary(usage) }
-    if (usage.kinds.isEmpty()) item(key = "empty", contentType = "note") { StorageNote(stringResource(Res.string.storage_empty)) }
+    if (usage.kinds.isEmpty())
+        item(key = "empty", contentType = "note") { StorageNote(stringResource(Res.string.storage_empty)) }
 
     item(key = "kinds", contentType = "header") {
         Header(stringResource(if (usage.canClear) Res.string.storage_choose else Res.string.storage_on_phone))
@@ -189,7 +210,15 @@ private fun LazyListScope.storage(usage: Usage, clearing: Boolean, component: St
     val start = if (usage.canClear) TickSpace else 0.dp
     usage.kinds.forEachIndexed { index, kind ->
         item(key = kind.kind.name, contentType = "kind") {
-            KindRow(index, count, kind, start, enabled = !clearing, onClick = { component.onKindClicked(kind.kind) }, Modifier.animateItem())
+            KindRow(
+                index,
+                count,
+                kind,
+                start,
+                enabled = !clearing,
+                onClick = { component.onKindClicked(kind.kind) },
+                Modifier.animateItem(),
+            )
         }
     }
     item(key = "other", contentType = "kind") {
@@ -206,7 +235,9 @@ private fun LazyListScope.storage(usage: Usage, clearing: Boolean, component: St
     }
 
     if (usage.chats.isEmpty()) return
-    item(key = "chats", contentType = "header") { Header(stringResource(Res.string.storage_largest), Modifier.padding(top = 16.dp)) }
+    item(key = "chats", contentType = "header") {
+        Header(stringResource(Res.string.storage_largest), Modifier.padding(top = 16.dp))
+    }
     usage.chats.forEachIndexed { index, chat ->
         item(key = chat.chat.value, contentType = "chat") {
             Box(Modifier.animateItem().padding(bottom = GroupedListDefaults.Gap)) {
@@ -225,18 +256,22 @@ private fun Summary(usage: Usage) {
     val total by animateFloatAsState(usage.total.toFloat(), rememberAppMotion().defaultSpatial())
     val used = bytesText(usage.total)
     val free = usage.free?.let { bytesText(it) }
-    val label = if (free != null) stringResource(Res.string.storage_used_label, used, free) else stringResource(Res.string.data_used, used)
+    val label =
+        if (free != null) stringResource(Res.string.storage_used_label, used, free)
+        else stringResource(Res.string.data_used, used)
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 16.dp, end = 16.dp, bottom = 24.dp)
-            .clearAndSetSemantics { contentDescription = label },
+        modifier =
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 24.dp).clearAndSetSemantics {
+                contentDescription = label
+            },
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Column {
             Text(bytesText(total.toLong()), style = MaterialTheme.typography.displaySmall)
             Text(
-                text = if (free != null) stringResource(Res.string.storage_free, free) else stringResource(Res.string.storage_used),
+                text =
+                    if (free != null) stringResource(Res.string.storage_free, free)
+                    else stringResource(Res.string.storage_used),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -267,35 +302,48 @@ private fun StorageNote(text: String) {
 
 /** A kind with its tick. One of which nothing can go now has none, and says why. */
 @Composable
-private fun KindRow(index: Int, count: Int, kind: Kind, start: Dp, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun KindRow(
+    index: Int,
+    count: Int,
+    kind: Kind,
+    start: Dp,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val staying = kind.bytes - kind.clearable
-    val lines = listOfNotNull(
-        stringResource(Res.string.storage_saved_summary).takeIf { kind.kind == StoredKind.Saved },
-        if (staying > 0) stringResource(Res.string.storage_stays, bytesText(staying)) else null,
-    )
+    val lines =
+        listOfNotNull(
+            stringResource(Res.string.storage_saved_summary).takeIf { kind.kind == StoredKind.Saved },
+            if (staying > 0) stringResource(Res.string.storage_stays, bytesText(staying)) else null,
+        )
     val canGo = kind.clearable > 0
     AmountRow(
         index = index,
         count = count,
         color = storageColor(kind.kind),
-        label = stringResource(
-            when (kind.kind) {
-                StoredKind.Photos -> Res.string.storage_photos
-                StoredKind.Voice -> Res.string.storage_voice
-                StoredKind.Files -> Res.string.storage_files
-                StoredKind.Saved -> Res.string.storage_saved
-            },
-        ),
+        label =
+            stringResource(
+                when (kind.kind) {
+                    StoredKind.Photos -> Res.string.storage_photos
+                    StoredKind.Voice -> Res.string.storage_voice
+                    StoredKind.Files -> Res.string.storage_files
+                    StoredKind.Saved -> Res.string.storage_saved
+                },
+            ),
         bytes = kind.bytes,
         summary = lines.takeIf { it.isNotEmpty() }?.joinToString("\n"),
         modifier = modifier,
-        onClickModifier = if (canGo) Modifier.toggleable(kind.ticked, enabled = enabled, role = Role.Checkbox) { onClick() } else Modifier,
+        onClickModifier =
+            if (canGo) Modifier.toggleable(kind.ticked, enabled = enabled, role = Role.Checkbox) { onClick() }
+            else Modifier,
         start = if (canGo) 0.dp else start,
-        tick = if (canGo) {
-            { Checkbox(checked = kind.ticked, onCheckedChange = null, modifier = Modifier.size(20.dp)) }
-        } else {
-            null
-        },
+        tick =
+            if (canGo) {
+                { Checkbox(checked = kind.ticked, onCheckedChange = null, modifier = Modifier.size(20.dp)) }
+            } else {
+                null
+            },
     )
 }
 
@@ -314,39 +362,45 @@ private fun AmountRow(
 ) {
     val colors = MaterialTheme.colorScheme
     Row(
-        modifier = modifier
-            .padding(bottom = GroupedListDefaults.Gap)
-            .fillMaxWidth()
-            .clip(GroupedListDefaults.shape(index, count))
-            .background(GroupedListDefaults.rowColor)
-            .then(onClickModifier)
-            .semantics(mergeDescendants = true) { }
-            .heightIn(min = 56.dp)
-            .padding(start = 16.dp + start, end = 16.dp, top = 8.dp, bottom = 8.dp),
+        modifier =
+            modifier
+                .padding(bottom = GroupedListDefaults.Gap)
+                .fillMaxWidth()
+                .clip(GroupedListDefaults.shape(index, count))
+                .background(GroupedListDefaults.rowColor)
+                .then(onClickModifier)
+                .semantics(mergeDescendants = true) {}
+                .heightIn(min = 56.dp)
+                .padding(start = 16.dp + start, end = 16.dp, top = 8.dp, bottom = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         tick?.invoke()
         Column(Modifier.weight(1f)) {
             TextBesideButton(minTextWidth = Dp.Infinity, gapUnder = 0.dp) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Box(Modifier.size(10.dp).background(color, CircleShape))
                     Text(label, style = MaterialTheme.typography.bodyLarge)
                 }
                 Text(bytesText(bytes), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
             }
-            if (summary != null) Text(summary, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+            if (summary != null)
+                Text(summary, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
         }
     }
 }
 
 @Composable
 private fun ChatRow(index: Int, count: Int, chat: LargeChat, onClick: () -> Unit) {
-    val parts = listOfNotNull(
-        chat.photos.takeIf { it > 0 }?.let { pluralStringResource(Res.plurals.storage_count_photos, it, it) },
-        chat.voice.takeIf { it > 0 }?.let { pluralStringResource(Res.plurals.storage_count_voice, it, it) },
-        chat.files.takeIf { it > 0 }?.let { pluralStringResource(Res.plurals.storage_count_files, it, it) },
-    )
+    val parts =
+        listOfNotNull(
+            chat.photos.takeIf { it > 0 }?.let { pluralStringResource(Res.plurals.storage_count_photos, it, it) },
+            chat.voice.takeIf { it > 0 }?.let { pluralStringResource(Res.plurals.storage_count_voice, it, it) },
+            chat.files.takeIf { it > 0 }?.let { pluralStringResource(Res.plurals.storage_count_files, it, it) },
+        )
     SettingsPersonRow(
         index = index,
         count = count,
@@ -357,7 +411,11 @@ private fun ChatRow(index: Int, count: Int, chat: LargeChat, onClick: () -> Unit
     ) {
         TextBesideButton(minTextWidth = Dp.Infinity, gapUnder = 0.dp) {
             ChatTitleLine(chat.title)
-            Text(bytesText(chat.bytes), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                bytesText(chat.bytes),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
@@ -398,7 +456,11 @@ private fun ClearDialog(dialog: Dialog.Clear, onConfirm: () -> Unit, onDismiss: 
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(Res.string.storage_clear_body))
-                Text(stringResource(if (dialog.savedToo) Res.string.storage_clear_saved else Res.string.storage_clear_stays))
+                Text(
+                    stringResource(
+                        if (dialog.savedToo) Res.string.storage_clear_saved else Res.string.storage_clear_stays,
+                    ),
+                )
             }
         },
         confirmButton = {
@@ -406,9 +468,15 @@ private fun ClearDialog(dialog: Dialog.Clear, onConfirm: () -> Unit, onDismiss: 
                 onClick = onConfirm,
                 shapes = settingsButtonShapes(),
                 colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-            ) { Text(stringResource(Res.string.storage_clear_action)) }
+            ) {
+                Text(stringResource(Res.string.storage_clear_action))
+            }
         },
-        dismissButton = { TextButton(onClick = onDismiss, shapes = settingsButtonShapes()) { Text(stringResource(Res.string.common_cancel)) } },
+        dismissButton = {
+            TextButton(onClick = onDismiss, shapes = settingsButtonShapes()) {
+                Text(stringResource(Res.string.common_cancel))
+            }
+        },
     )
 }
 
@@ -433,5 +501,7 @@ private fun StorageEmptyPreview() {
 @Preview
 @Composable
 private fun StorageClearPreview() {
-    AppTheme(darkTheme = false) { StorageContent(PreviewStorageComponent(PreviewStorageComponent.WithSaved, dialog = true)) }
+    AppTheme(darkTheme = false) {
+        StorageContent(PreviewStorageComponent(PreviewStorageComponent.WithSaved, dialog = true))
+    }
 }

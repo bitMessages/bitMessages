@@ -43,8 +43,8 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The "Profile photo" sheet from the avatar on the identity card: Take photo (with a camera), Choose from gallery,
- * Remove photo (when there is one) and "People near you see it, also those you blocked."
- * [onDismissRequest]: the parent's sheet slot closes it (the component has no dismiss of its own).
+ * Remove photo (when there is one) and "People near you see it, also those you blocked." [onDismissRequest]: the
+ * parent's sheet slot closes it (the component has no dismiss of its own).
  */
 @Composable
 internal fun ProfilePhotoSheet(component: ProfilePhotoComponent, onDismissRequest: () -> Unit) {
@@ -60,12 +60,14 @@ private fun ColumnScope.ProfilePhotoSheetBody(component: ProfilePhotoComponent) 
     Text(
         text = stringResource(Res.string.settings_photo_title),
         style = MaterialTheme.typography.titleLarge,
-        modifier = Modifier
-            .padding(start = 24.dp, end = 24.dp, bottom = 8.dp)
-            .semantics { heading() },
+        modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp).semantics { heading() },
     )
     if (model.canTakePhoto) {
-        SheetAction(painterResource(Res.drawable.ic_photo_camera), stringResource(Res.string.settings_photo_take), component::onTakePhotoClicked)
+        SheetAction(
+            painterResource(Res.drawable.ic_photo_camera),
+            stringResource(Res.string.settings_photo_take),
+            component::onTakePhotoClicked,
+        )
     }
     SheetAction(
         icon = painterResource(Res.drawable.ic_photo_library),
@@ -73,7 +75,11 @@ private fun ColumnScope.ProfilePhotoSheetBody(component: ProfilePhotoComponent) 
         onClick = component::onChooseFromGalleryClicked,
     )
     if (model.hasPhoto) {
-        SheetAction(painterResource(Res.drawable.ic_delete), stringResource(Res.string.settings_photo_remove), component::onRemovePhotoClicked)
+        SheetAction(
+            painterResource(Res.drawable.ic_delete),
+            stringResource(Res.string.settings_photo_remove),
+            component::onRemovePhotoClicked,
+        )
     }
     Text(
         text = stringResource(Res.string.settings_photo_note),
@@ -87,11 +93,11 @@ private fun ColumnScope.ProfilePhotoSheetBody(component: ProfilePhotoComponent) 
 @Composable
 private fun SheetAction(icon: Painter, label: String, onClick: () -> Unit) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 24.dp, vertical = 8.dp),
+        modifier =
+            Modifier.fillMaxWidth()
+                .heightIn(min = 56.dp)
+                .clickable(role = Role.Button, onClick = onClick)
+                .padding(horizontal = 24.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

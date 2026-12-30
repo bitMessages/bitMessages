@@ -10,10 +10,11 @@ import kotlinx.coroutines.flow.map
 
 /** How [LiveHistory] is stored in its `setting` row ([LiveRetention.KEY]). The values never change. */
 internal val LiveHistory.value: String
-    get() = when (this) {
-        LiveHistory.ClearOnLeave -> "clear_on_leave"
-        LiveHistory.OneDay -> "one_day"
-    }
+    get() =
+        when (this) {
+            LiveHistory.ClearOnLeave -> "clear_on_leave"
+            LiveHistory.OneDay -> "one_day"
+        }
 
 /** A stored value back to its choice; no row, or a value this version does not know, is [LiveHistory.ClearOnLeave]. */
 internal fun liveHistoryOf(value: String?): LiveHistory =
@@ -22,14 +23,14 @@ internal fun liveHistoryOf(value: String?): LiveHistory =
 /**
  * The Live area retention (§6.4: "cleared on leaving the area, or after 1 day"). Every row older than one day goes,
  * with either choice: the sweep runs at start and every [SWEEP_EVERY_MS] while the app runs. With
- * [LiveHistory.ClearOnLeave] (the default, Ruslan 2026-12-11) the history also goes when you enter an area after
- * more than [CLEAR_AFTER_OUT_MS] out of one: BLE links drop often, and a short gap must not wipe it. The design keeps
- * it readable while you are out of the area ("You can read this history"), so it is not cleared at the moment you
- * leave. Your messages that nobody took are not cleared with it: Send again is for the moment somebody comes near
- * (ADR-046 §7). The one-day rule removes them too. How long the phone was out comes from two persisted marks, never from the history itself (a quiet area
- * has no new rows): when the count fell to 0 ([markLeft]) and the last time it was known to be above 0
- * ([markInArea], written at most every [IN_AREA_MARK_EVERY_MS]). After a restart the phone is out of the area until
- * links come back, so the newer of the two marks is when it was last known in the area.
+ * [LiveHistory.ClearOnLeave] (the default, Ruslan 2026-12-11) the history also goes when you enter an area after more
+ * than [CLEAR_AFTER_OUT_MS] out of one: BLE links drop often, and a short gap must not wipe it. The design keeps it
+ * readable while you are out of the area ("You can read this history"), so it is not cleared at the moment you leave.
+ * Your messages that nobody took are not cleared with it: Send again is for the moment somebody comes near (ADR-046
+ * §7). The one-day rule removes them too. How long the phone was out comes from two persisted marks, never from the
+ * history itself (a quiet area has no new rows): when the count fell to 0 ([markLeft]) and the last time it was known
+ * to be above 0 ([markInArea], written at most every [IN_AREA_MARK_EVERY_MS]). After a restart the phone is out of the
+ * area until links come back, so the newer of the two marks is when it was last known in the area.
  */
 @Inject
 internal class LiveRetention(
@@ -79,8 +80,8 @@ internal class LiveRetention(
 
         /**
          * How long a Live message id stays seen, whatever the history setting: twice the mesh's ±15 min timestamp
-         * window, so a replay inside the window is never shown again (review 2026-12-11 M3 1.2, finding 1). The
-         * sweep runs every [SWEEP_EVERY_MS], so an id is kept at least this long, often longer.
+         * window, so a replay inside the window is never shown again (review 2026-12-11 M3 1.2, finding 1). The sweep
+         * runs every [SWEEP_EVERY_MS], so an id is kept at least this long, often longer.
          */
         const val SEEN_MS = 30L * 60 * 1000
     }

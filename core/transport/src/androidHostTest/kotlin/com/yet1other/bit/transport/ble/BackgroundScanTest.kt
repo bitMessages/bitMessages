@@ -16,6 +16,9 @@ import dev.bluefalcon.core.CharacteristicNotification
 import dev.bluefalcon.core.ScanConfig
 import dev.bluefalcon.core.ScanMode
 import dev.bluefalcon.core.ServiceFilter
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -24,9 +27,6 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 /** The scan of an app in the background (ADR-041), over the Blue Falcon model of [FakeEngine]. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -68,8 +68,20 @@ class BackgroundScanTest {
     @Test
     fun theReportOfAFreshScanPassesTheSightingThrottle() = runTest {
         val clock = MonotonicClock { currentTime }
-        val engine = FakeEngine(backgroundScope, clock::nowMs).apply { appRunning = true; reportsOncePerScan = true }
-        val radio = BlueFalconRadio(engine, FakeServer(), backgroundScope, engineDiscoversOnConnect = true, clock = clock, reportsOncePerScan = true)
+        val engine =
+            FakeEngine(backgroundScope, clock::nowMs).apply {
+                appRunning = true
+                reportsOncePerScan = true
+            }
+        val radio =
+            BlueFalconRadio(
+                engine,
+                FakeServer(),
+                backgroundScope,
+                engineDiscoversOnConnect = true,
+                clock = clock,
+                reportsOncePerScan = true,
+            )
         val sightings = ArrayList<Long>()
         backgroundScope.launch { radio.events.collect { if (it is RadioEvent.Discovered) sightings += currentTime } }
         runCurrent()
@@ -113,13 +125,24 @@ class BackgroundScanTest {
             lost = currentTime
         }
         advanceTimeBy(9_000) // about what one wake gives
-        assertTrue(iphone.engine.scans.any { it.first >= lost }, "none since $lost: ${iphone.engine.scans.map { it.first }}")
+        assertTrue(
+            iphone.engine.scans.any { it.first >= lost },
+            "none since $lost: ${iphone.engine.scans.map { it.first }}",
+        )
     }
 
     @Test
     fun aFailedConnectGetsAFreshScan() = runTest {
         val engine = FakeEngine(backgroundScope) { currentTime }
-        val radio = BlueFalconRadio(engine, FakeServer(), backgroundScope, engineDiscoversOnConnect = true, clock = { currentTime }, reportsOncePerScan = true)
+        val radio =
+            BlueFalconRadio(
+                engine,
+                FakeServer(),
+                backgroundScope,
+                engineDiscoversOnConnect = true,
+                clock = { currentTime },
+                reportsOncePerScan = true,
+            )
         val failed = ArrayList<RadioEvent>()
         backgroundScope.launch { radio.events.collect { if (it is RadioEvent.GattFailed) failed += it } }
         radio.startScan()
@@ -132,9 +155,18 @@ class BackgroundScanTest {
 
     @Test
     fun theLossReachesTheLinkManagerBeforeTheFreshScan() = runTest {
-        // Otherwise the report of the new scan can come while the link manager still holds the old link, and is dropped.
+        // Otherwise the report of the new scan can come while the link manager still holds the old link, and is
+        // dropped.
         val engine = FakeEngine(backgroundScope) { currentTime }
-        val radio = BlueFalconRadio(engine, FakeServer(), backgroundScope, engineDiscoversOnConnect = true, clock = { currentTime }, reportsOncePerScan = true)
+        val radio =
+            BlueFalconRadio(
+                engine,
+                FakeServer(),
+                backgroundScope,
+                engineDiscoversOnConnect = true,
+                clock = { currentTime },
+                reportsOncePerScan = true,
+            )
         radio.startScan()
         runCurrent()
         repeat(2_000) { radio.connect(RadioDeviceRef.Remote("gone")) } // nobody reads the events: the buffer is full
@@ -145,7 +177,7 @@ class BackgroundScanTest {
         radio.connect(RadioDeviceRef.Remote("gone"))
         advanceTimeBy(60_000)
         assertEquals(before, engine.scans.size, "the link manager cannot know yet")
-        backgroundScope.launch { radio.events.collect { } }
+        backgroundScope.launch { radio.events.collect {} }
         advanceTimeBy(60_000)
         assertTrue(engine.scans.size > before)
     }
@@ -184,7 +216,15 @@ class BackgroundScanTest {
         val engine = FakeEngine(backgroundScope, clock::nowMs)
         val server = FakeServer()
         val profiles = DefaultPowerProfiles()
-        val radio = BlueFalconRadio(engine, server, backgroundScope, engineDiscoversOnConnect = true, clock = clock, profiles = profiles)
+        val radio =
+            BlueFalconRadio(
+                engine,
+                server,
+                backgroundScope,
+                engineDiscoversOnConnect = true,
+                clock = clock,
+                profiles = profiles,
+            )
         radio.startAdvertising()
         radio.startScan()
         advanceTimeBy(1_000)
@@ -203,16 +243,30 @@ class BackgroundScanTest {
     /** A central whose platform reports each device once per scan, under a link manager, near [FakeEngine.REMOTE]. */
     private class BackgroundIphone(test: TestScope) {
         private val clock = MonotonicClock { test.currentTime }
-        val engine = FakeEngine(test.backgroundScope, clock::nowMs).apply {
-            appRunning = true
-            reportsOncePerScan = true
-            val hello = ControlFrame.Hello(1, 1, REMOTE_PEER, ByteArray(ControlFrame.NONCE_SIZE) { 7 }, 0, Segments.MAX_FRAME)
-            remoteHello = Segments.split(Channel.Control, ControlFrame.encode(hello), 182, 0)
-        }
-        private val radio = BlueFalconRadio(
-            engine, FakeServer(), test.backgroundScope,
-            engineDiscoversOnConnect = true, clock = clock, reportsOncePerScan = true,
-        )
+        val engine =
+            FakeEngine(test.backgroundScope, clock::nowMs).apply {
+                appRunning = true
+                reportsOncePerScan = true
+                val hello =
+                    ControlFrame.Hello(
+                        1,
+                        1,
+                        REMOTE_PEER,
+                        ByteArray(ControlFrame.NONCE_SIZE) { 7 },
+                        0,
+                        Segments.MAX_FRAME,
+                    )
+                remoteHello = Segments.split(Channel.Control, ControlFrame.encode(hello), 182, 0)
+            }
+        private val radio =
+            BlueFalconRadio(
+                engine,
+                FakeServer(),
+                test.backgroundScope,
+                engineDiscoversOnConnect = true,
+                clock = clock,
+                reportsOncePerScan = true,
+            )
         val links = DefaultLinkManager(SELF, radio, test.backgroundScope, clock, RandomBytes { ByteArray(it) { 0x40 } })
 
         init {
@@ -229,8 +283,11 @@ class BackgroundScanTest {
                 var sequence = 1
                 while (true) {
                     delay(10_000)
-                    for (segment in Segments.split(Channel.Control, ControlFrame.encode(ControlFrame.KeepAlive), 182, sequence++)) {
-                        engine.characteristicNotifications.emit(CharacteristicNotification(engine.peripherals.value.first(), tx, segment))
+                    for (segment in
+                        Segments.split(Channel.Control, ControlFrame.encode(ControlFrame.KeepAlive), 182, sequence++)) {
+                        engine.characteristicNotifications.emit(
+                            CharacteristicNotification(engine.peripherals.value.first(), tx, segment),
+                        )
                     }
                 }
             }

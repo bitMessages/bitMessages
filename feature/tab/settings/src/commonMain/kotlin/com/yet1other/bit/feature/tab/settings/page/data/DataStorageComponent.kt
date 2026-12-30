@@ -14,8 +14,9 @@ import com.yet1other.bit.feature.tab.settings.page.data.storage.StorageComponent
 import kotlinx.coroutines.flow.Flow
 
 /**
- * C10 Data and storage (Data-new board, ADR-063): the used space, which files come by themselves, how long photos, voice notes, files and the
- * Live area stay on this phone, and how much was passed on for others. Each choice opens a dialog; the used space opens [StorageComponent].
+ * C10 Data and storage (Data-new board, ADR-063): the used space, which files come by themselves, how long photos,
+ * voice notes, files and the Live area stay on this phone, and how much was passed on for others. Each choice opens a
+ * dialog; the used space opens [StorageComponent].
  */
 interface DataStorageComponent : BackHandlerOwner {
     val model: Value<Model>
@@ -54,7 +55,9 @@ interface DataStorageComponent : BackHandlerOwner {
 
     sealed interface Dialog {
         class FileDownloadsChoice(val component: ChoiceComponent<FileDownloads>) : Dialog
+
         class KeepingChoice(val component: ChoiceComponent<MediaKeeping>) : Dialog
+
         class LiveHistoryChoice(val component: ChoiceComponent<LiveHistory>) : Dialog
     }
 

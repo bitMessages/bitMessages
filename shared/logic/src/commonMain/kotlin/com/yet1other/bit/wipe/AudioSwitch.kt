@@ -6,8 +6,8 @@ import com.yet1other.bit.domain.audio.AudioShutdown
 /**
  * The current graph's voice-note player and recorder, as the emergency wipe reaches them from outside the graph
  * (ADR-052 amendment 1, rule 8). Each graph is [attach]ed when it is built; [stop] runs in the wipe's first step, so
- * the hold, the title countdown and every other way into the erase stop a note the same way. A resumed wipe at
- * launch has no graph, and nothing plays. Main thread.
+ * the hold, the title countdown and every other way into the erase stop a note the same way. A resumed wipe at launch
+ * has no graph, and nothing plays. Main thread.
  */
 internal class AudioSwitch {
     private var current: AudioShutdown? = null

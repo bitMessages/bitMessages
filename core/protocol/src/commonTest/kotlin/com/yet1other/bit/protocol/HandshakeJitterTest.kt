@@ -2,16 +2,16 @@ package com.yet1other.bit.protocol
 
 import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.mesh.wire.PacketType
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.advanceTimeBy
-import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 
 /** Review 3.5 finding 5: phones that start together do not resend in step. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -58,30 +58,33 @@ class HandshakeJitterTest {
         for (times in listOf(oneConfirm, twoConfirm)) {
             // Message 3 again 1, 2, 4, 8 s ± 25 % after each other.
             val gaps = times.messages3.zipWithNext { a, b -> b - a }
-            listOf(1_000L, 2_000L, 4_000L, 8_000L).forEachIndexed { i, ms -> assertTrue(gaps[i] in ms * 3 / 4..ms * 5 / 4, "$gaps") }
+            listOf(1_000L, 2_000L, 4_000L, 8_000L).forEachIndexed { i, ms ->
+                assertTrue(gaps[i] in ms * 3 / 4..ms * 5 / 4, "$gaps")
+            }
         }
         assertNotEquals(oneConfirm.messages3.take(5), twoConfirm.messages3.take(5), "not in step")
     }
 
     @Test
     fun theFallbackOfTheHigherPeerIdIsSpreadToo() = runTest {
-        val waits = (1..2).map { seed ->
-            val random = Random(seed)
-            var at = -1L
-            val start = testScheduler.currentTime
-            sessionPair(random = { RandomBytes { random.nextBytes(it) } }) { ma, mb ->
-                val higher = if (ma.self < mb.self) mb else ma
-                val lower = if (higher === ma) mb else ma
-                lower.drop = { type, payload -> isHandshake(1, type, payload) } // the lower one's message 1 is lost
-                higher.drop = { type, payload ->
-                    if (isHandshake(1, type, payload) && at < 0) at = testScheduler.currentTime - start
-                    false
+        val waits =
+            (1..2).map { seed ->
+                val random = Random(seed)
+                var at = -1L
+                val start = testScheduler.currentTime
+                sessionPair(random = { RandomBytes { random.nextBytes(it) } }) { ma, mb ->
+                    val higher = if (ma.self < mb.self) mb else ma
+                    val lower = if (higher === ma) mb else ma
+                    lower.drop = { type, payload -> isHandshake(1, type, payload) } // the lower one's message 1 is lost
+                    higher.drop = { type, payload ->
+                        if (isHandshake(1, type, payload) && at < 0) at = testScheduler.currentTime - start
+                        false
+                    }
                 }
+                advanceTimeBy(10_000)
+                runCurrent()
+                at
             }
-            advanceTimeBy(10_000)
-            runCurrent()
-            at
-        }
         waits.forEach { assertTrue(it in 3_750..6_250, "$waits") }
         assertNotEquals(waits[0], waits[1])
     }

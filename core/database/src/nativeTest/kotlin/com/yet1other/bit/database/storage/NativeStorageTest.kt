@@ -11,6 +11,10 @@ import com.yet1other.bit.database.driver.testKey
 import com.yet1other.bit.database.message.NewPhoto
 import com.yet1other.bit.database.saved.NewSaved
 import com.yet1other.bit.database.saved.NewSavedPhoto
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runTest
@@ -19,10 +23,6 @@ import platform.Foundation.NSFileSize
 import platform.Foundation.NSNumber
 import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSUUID
-import kotlin.test.AfterTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 /** The space of the encrypted database on the disk before and after a clear (ADR-063 §3). */
 @OptIn(ExperimentalForeignApi::class)
@@ -40,17 +40,23 @@ class NativeStorageTest {
         files.removeItemAtPath(folder, null)
     }
 
-    private fun size(path: String): Long = (files.attributesOfItemAtPath(path, null)?.get(NSFileSize) as NSNumber?)?.longLongValue ?: 0
+    private fun size(path: String): Long =
+        (files.attributesOfItemAtPath(path, null)?.get(NSFileSize) as NSNumber?)?.longLongValue ?: 0
 
     private fun onDisk() = size(path) + size("$path-wal")
 
     private fun SqlDriver.one(sql: String): String? =
         executeQuery(null, sql, { QueryResult.Value(if (it.next().value) it.getString(0) else null) }, 0).value
 
-    private fun photos(from: Int, count: Int) = List(count) {
-        val n = from + it
-        NewSavedPhoto(NewSaved(ByteArray(16) { i -> if (i == 0) n.toByte() else 1 }, "", n.toLong(), null), NewPhoto(4, 3, "blur", null), ByteArray(PHOTO) { n.toByte() })
-    }
+    private fun photos(from: Int, count: Int) =
+        List(count) {
+            val n = from + it
+            NewSavedPhoto(
+                NewSaved(ByteArray(16) { i -> if (i == 0) n.toByte() else 1 }, "", n.toLong(), null),
+                NewPhoto(4, 3, "blur", null),
+                ByteArray(PHOTO) { n.toByte() },
+            )
+        }
 
     @Test
     fun theFileGetsSmallerAndTheNumbersFollow() = runTest {
@@ -68,13 +74,21 @@ class NativeStorageTest {
         storage.giveBack()
         assertTrue(onDisk() > 100L * PHOTO)
 
-        do { val batch = storage.removeBatch(ContentKind.SAVED) } while (batch.items > 0)
+        do {
+            val batch = storage.removeBatch(ContentKind.SAVED)
+        } while (batch.items > 0)
         assertTrue(onDisk() > 100L * PHOTO, "a delete alone gives nothing back")
         storage.giveBack(atLeast = 1_000_000)
         assertTrue(onDisk() > 100L * PHOTO, "not worth it")
 
         // Others write meanwhile.
-        val writes = async { repeat(20) { saved.insert(listOf(NewSaved(ByteArray(16) { i -> if (i == 1) it.toByte() else 9 }, "text $it", 500, null))) } }
+        val writes = async {
+            repeat(20) {
+                saved.insert(
+                    listOf(NewSaved(ByteArray(16) { i -> if (i == 1) it.toByte() else 9 }, "text $it", 500, null)),
+                )
+            }
+        }
         storage.giveBack()
         writes.await()
         storage.giveBack()

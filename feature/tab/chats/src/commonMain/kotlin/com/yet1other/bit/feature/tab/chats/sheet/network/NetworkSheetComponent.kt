@@ -8,8 +8,8 @@ import com.yet1other.bit.feature.tab.chats.ChatsComponent
  * The network details sheet that the Home network chip opens: In this area, Nearby (1 hop), Via hops (up to 7),
  * Bluetooth mesh, Fast transfer, Battery mode, and the Network settings button.
  *
- * Every value is nullable: a row shows only when the domain knows its value. Today the Default knows the area count
- * (in M2 every peer in the area is 1 hop away) and the Bluetooth state; the hop counts come with routing (M3), Fast
+ * Every value is nullable: a row shows only when the domain knows its value. Today the Default knows the area count (in
+ * M2 every peer in the area is 1 hop away) and the Bluetooth state; the hop counts come with routing (M3), Fast
  * transfer and Battery mode with the network settings (M3, M8).
  */
 interface NetworkSheetComponent {
@@ -36,10 +36,15 @@ interface NetworkSheetComponent {
         val canOpenNetworkSettings: Boolean,
     )
 
-    enum class BatteryMode { Balanced, BatterySaver, AlwaysOn }
+    enum class BatteryMode {
+        Balanced,
+        BatterySaver,
+        AlwaysOn,
+    }
 
     sealed interface Output {
         data object Close : Output
+
         data object OpenNetworkSettings : Output
     }
 

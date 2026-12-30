@@ -1,37 +1,16 @@
 package com.yet1other.bit.protocol
 
-import com.yet1other.bit.common.state.MonotonicClock
-import com.yet1other.bit.crypto.Ed25519
-import com.yet1other.bit.crypto.X25519
-import com.yet1other.bit.mesh.MeshCounters
-import com.yet1other.bit.mesh.MeshRouter
-import com.yet1other.bit.mesh.MeshSendResult
-import com.yet1other.bit.mesh.ReceivedPacket
-import com.yet1other.bit.mesh.wire.PacketId
-import com.yet1other.bit.mesh.wire.PacketType
-import com.yet1other.bit.transport.HopAck
-import com.yet1other.bit.transport.LinkId
-import com.yet1other.bit.transport.PeerId
-import com.yet1other.bit.vault.IdentityKeys
+import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.async
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
 
 /** Two session managers over an in-memory one-hop mesh (no radio), on virtual time. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -42,7 +21,11 @@ class SessionRaceTest {
 
     /** Both messages 1 are on the air before either arrives: a real crossing. */
     private fun TestScope.crossingPair(): Pair<SessionManager, SessionManager> {
-        val p = sessionPair(fallbackMs = 0) { ma, mb -> ma.hold = true; mb.hold = true }
+        val p =
+            sessionPair(fallbackMs = 0) { ma, mb ->
+                ma.hold = true
+                mb.hold = true
+            }
         runCurrent()
         p.ma.release()
         p.mb.release()
@@ -58,20 +41,38 @@ class SessionRaceTest {
         val receivedByB = backgroundScope.async0 { b.received.first() }
         val receivedByA = backgroundScope.async0 { a.received.first() }
         runCurrent()
-        assertEquals(SessionSendResult.Sent::class, a.send(a.established.value.single(), "hi".encodeToByteArray())::class)
-        assertEquals(SessionSendResult.Sent::class, b.send(b.established.value.single(), "ho".encodeToByteArray())::class)
+        assertEquals(
+            SessionSendResult.Sent::class,
+            a.send(a.established.value.single(), "hi".encodeToByteArray())::class,
+        )
+        assertEquals(
+            SessionSendResult.Sent::class,
+            b.send(b.established.value.single(), "ho".encodeToByteArray())::class,
+        )
         runCurrent()
         assertEquals("hi", receivedByB.await().inner.decodeToString())
         assertEquals("ho", receivedByA.await().inner.decodeToString())
-        assertEquals(0, a.counters.value.openFailures + b.counters.value.openFailures, "no message under a dead session")
+        assertEquals(
+            0,
+            a.counters.value.openFailures + b.counters.value.openFailures,
+            "no message under a dead session",
+        )
     }
 
     @Test
     fun theLowerPeerIdInitiatesAndOneSessionForms() = runTest {
         val (a, b) = pair(fallbackMs = 5_000)
         assertOneWorkingSession(a, b)
-        assertEquals(1, a.counters.value.handshakesStarted + b.counters.value.handshakesStarted, "only the lower initiated")
-        assertEquals(2, a.counters.value.handshakesCompleted + b.counters.value.handshakesCompleted, "one handshake, seen by both")
+        assertEquals(
+            1,
+            a.counters.value.handshakesStarted + b.counters.value.handshakesStarted,
+            "only the lower initiated",
+        )
+        assertEquals(
+            2,
+            a.counters.value.handshakesCompleted + b.counters.value.handshakesCompleted,
+            "one handshake, seen by both",
+        )
     }
 
     @Test
@@ -80,7 +81,11 @@ class SessionRaceTest {
         val (a, b) = crossingPair()
         assertOneWorkingSession(a, b)
         assertEquals(2, a.counters.value.handshakesStarted + b.counters.value.handshakesStarted, "both initiated")
-        assertEquals(2, a.counters.value.handshakesCompleted + b.counters.value.handshakesCompleted, "the higher one yielded")
+        assertEquals(
+            2,
+            a.counters.value.handshakesCompleted + b.counters.value.handshakesCompleted,
+            "the higher one yielded",
+        )
         assertEquals(0, a.counters.value.handshakeFailures + b.counters.value.handshakeFailures)
     }
 }

@@ -10,7 +10,9 @@ internal interface GroupNameStore : Store<GroupNameStore.Intent, GroupNameStore.
 
     sealed interface Intent {
         data class ChangeName(val text: String) : Intent
+
         data class ChangeAvatar(val avatar: Avatar) : Intent
+
         data object Create : Intent
     }
 
@@ -26,8 +28,11 @@ internal interface GroupNameStore : Store<GroupNameStore.Intent, GroupNameStore.
 
     sealed interface Label {
         data class NameChanged(val name: String) : Label
+
         data class Created(val chat: ChatId) : Label
+
         data object NotSaved : Label
+
         data object NotPossible : Label
     }
 
@@ -37,9 +42,13 @@ internal interface GroupNameStore : Store<GroupNameStore.Intent, GroupNameStore.
 
     sealed interface Msg {
         data class NameChanged(val name: String, val hint: Hint) : Msg
+
         data object NameMissing : Msg
+
         data class AvatarChanged(val avatar: Avatar) : Msg
+
         data class PeopleLoaded(val people: List<Peer>) : Msg
+
         data class Working(val on: Boolean) : Msg
     }
 }

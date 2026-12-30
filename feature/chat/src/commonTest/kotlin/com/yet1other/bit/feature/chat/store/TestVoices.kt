@@ -10,7 +10,8 @@ import kotlinx.coroutines.CompletableDeferred
 
 /** Voice notes for tests of the chat: drafts encode to [encoded], content decodes to a file of [decodedMs]. */
 internal class TestVoiceNotes(
-    var encoded: EncodedVoice? = EncodedVoice(content = byteArrayOf(1, 2, 3), durationMs = 4_000, waveform = listOf(0, 127, 255)),
+    var encoded: EncodedVoice? =
+        EncodedVoice(content = byteArrayOf(1, 2, 3), durationMs = 4_000, waveform = listOf(0, 127, 255)),
     var decodes: Boolean = true,
 ) : VoiceNoteFiles {
     val decoded = ArrayList<ByteArray>()

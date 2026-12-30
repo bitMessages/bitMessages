@@ -11,21 +11,21 @@ import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * Decides whether a start that the system made, with no activity, may keep the mesh service: a restart of the
- * sticky service after the process was killed, the boot after the first unlock, or an update of the app. The
- * checks run in this order, and each one only after the one before it passed:
+ * Decides whether a start that the system made, with no activity, may keep the mesh service: a restart of the sticky
+ * service after the process was killed, the boot after the first unlock, or an update of the app. The checks run in
+ * this order, and each one only after the one before it passed:
  *
  * 1. [unlocked]: the user unlocked the phone once since it booted. Before that the keys and the database may not be
  *    readable, so nothing else is touched.
- * 2. [appReady]: the launch of the app is [com.yet1other.bit.AppStart.Ready]. The first one that asks starts the launch itself: an
- *    unfinished wipe first, then the database version, then the graph. Nothing below runs without it, so no
+ * 2. [appReady]: the launch of the app is [com.yet1other.bit.AppStart.Ready]. The first one that asks starts the launch
+ *    itself: an unfinished wipe first, then the database version, then the graph. Nothing below runs without it, so no
  *    Bluetooth access and no graph either.
  * 3. [wiping]: no emergency wipe started in this process. Checked again at the end, so a wipe always wins.
  * 4. [permitted]: the Bluetooth permissions are granted (Android 14 refuses a `connectedDevice` service without them).
  * 5. [meshOn]: the mesh setting is on. A read that fails counts as off, as in the start condition of the identity
  *    repository: no crash, and no mesh against a choice to keep it off.
- * 6. [backgroundMesh]: the user lets the mesh work in the background (ADR-054, amendment 2026-12-25). Read as [meshOn] is. When it goes
- *    off during the steps after it, they end: such a mesh stops, and no wait would.
+ * 6. [backgroundMesh]: the user lets the mesh work in the background (ADR-054, amendment 2026-12-25). Read as [meshOn]
+ *    is. When it goes off during the steps after it, they end: such a mesh stops, and no wait would.
  * 7. [identityReady]: the identity is Ready. Reading it starts the mesh, as at an ordinary launch.
  * 8. [meshRunning]: the mesh reached its running mode, within [timeoutMillis] for everything from step 2 on.
  *
@@ -44,7 +44,18 @@ class MeshSystemStart(
     private val meshRunning: suspend () -> Boolean,
     private val timeoutMillis: Long = TIMEOUT_MILLIS,
 ) {
-    enum class Result { Go, Locked, AppNotReady, Wiping, NoPermission, MeshOff, BackgroundOff, NoIdentity, MeshNotRunning, TimedOut }
+    enum class Result {
+        Go,
+        Locked,
+        AppNotReady,
+        Wiping,
+        NoPermission,
+        MeshOff,
+        BackgroundOff,
+        NoIdentity,
+        MeshNotRunning,
+        TimedOut,
+    }
 
     suspend fun decide(): Result {
         if (!unlocked()) return Result.Locked
@@ -77,15 +88,19 @@ class MeshSystemStart(
      * throws a [kotlin.coroutines.cancellation.CancellationException] of its own. Only the timeout's cancellation of
      * this coroutine is passed on.
      */
-    private suspend fun meshOnOrOff(): Boolean = try {
-        meshOn()
-    } catch (e: Exception) {
-        currentCoroutineContext().ensureActive()
-        false
-    }
+    private suspend fun meshOnOrOff(): Boolean =
+        try {
+            meshOn()
+        } catch (e: Exception) {
+            currentCoroutineContext().ensureActive()
+            false
+        }
 
     companion object {
-        /** Below the time a boot receiver has with goAsync; a launch or a mesh that takes longer starts the next time the app opens. */
+        /**
+         * Below the time a boot receiver has with goAsync; a launch or a mesh that takes longer starts the next time
+         * the app opens.
+         */
         const val TIMEOUT_MILLIS: Long = 8_000
     }
 }

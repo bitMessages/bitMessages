@@ -11,9 +11,9 @@ import com.yet1other.bit.feature.block.BlockPeerComponent
 import kotlinx.coroutines.flow.Flow
 
 /**
- * An invitation to a group (ADR-061), a sheet over the chat list: the group, who asks, Join and Decline. Closed without an answer it stays
- * open in the list. Declined, the chat is gone from this phone; who had been in the group before keeps the old chat, closed as after the
- * removal.
+ * An invitation to a group (ADR-061), a sheet over the chat list: the group, who asks, Join and Decline. Closed without
+ * an answer it stays open in the list. Declined, the chat is gone from this phone; who had been in the group before
+ * keeps the old chat, closed as after the removal.
  */
 interface InvitationComponent {
     val model: Value<Model>
@@ -31,7 +31,10 @@ interface InvitationComponent {
     /** Asks first; blocking them ends their invitations. */
     fun onBlockClicked()
 
-    /** Close, a drag, the scrim or back: no answer. While one is being stored it waits for that, and what came of it ends the sheet. */
+    /**
+     * Close, a drag, the scrim or back: no answer. While one is being stored it waits for that, and what came of it
+     * ends the sheet.
+     */
     fun onCloseClicked()
 
     data class Model(
@@ -62,6 +65,10 @@ interface InvitationComponent {
     }
 
     fun interface Factory {
-        operator fun invoke(componentContext: ComponentContext, chat: ChatId, onOutput: (Output) -> Unit): InvitationComponent
+        operator fun invoke(
+            componentContext: ComponentContext,
+            chat: ChatId,
+            onOutput: (Output) -> Unit,
+        ): InvitationComponent
     }
 }

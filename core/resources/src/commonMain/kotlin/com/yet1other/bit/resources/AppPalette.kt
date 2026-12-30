@@ -5,15 +5,25 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 
 /**
- * The C20 colour palettes, in the order the picker shows them. [BitMessages], the default, is
- * BitMessagesPalette.kt; [Purple], the default until 2026-12-24, is AppColorScheme.kt (tokens.css); the others are AppPalettes.kt. shared/ui maps the stored domain choice to this, so core:resources stays free of
- * core:domain.
+ * The C20 colour palettes, in the order the picker shows them. [BitMessages], the default, is BitMessagesPalette.kt;
+ * [Purple], the default until 2026-12-24, is AppColorScheme.kt (tokens.css); the others are AppPalettes.kt. shared/ui
+ * maps the stored domain choice to this, so core:resources stays free of core:domain.
  */
-enum class AppPalette { BitMessages, Purple, Blue, Teal, Green, Amber, Red, Pink, Grey }
+enum class AppPalette {
+    BitMessages,
+    Purple,
+    Blue,
+    Teal,
+    Green,
+    Amber,
+    Red,
+    Pink,
+    Grey,
+}
 
 /**
- * The scheme [AppTheme] uses: [wallpaper] (Android 12+ dynamic colour) when given, else [palette]; then pure black
- * when [pureBlack] and [dark]. Also used for the swatches and the light and dark previews on the Appearance page.
+ * The scheme [AppTheme] uses: [wallpaper] (Android 12+ dynamic colour) when given, else [palette]; then pure black when
+ * [pureBlack] and [dark]. Also used for the swatches and the light and dark previews on the Appearance page.
  */
 fun appColorScheme(
     palette: AppPalette,
@@ -25,21 +35,22 @@ fun appColorScheme(
     return if (dark && pureBlack) scheme.pureBlack() else scheme
 }
 
-private fun AppPalette.scheme(dark: Boolean): ColorScheme = when (this) {
-    AppPalette.BitMessages -> if (dark) BitMessagesDarkColorScheme else BitMessagesLightColorScheme
-    AppPalette.Purple -> if (dark) AppDarkColorScheme else AppLightColorScheme
-    AppPalette.Blue -> if (dark) BlueDarkColorScheme else BlueLightColorScheme
-    AppPalette.Teal -> if (dark) TealDarkColorScheme else TealLightColorScheme
-    AppPalette.Green -> if (dark) GreenDarkColorScheme else GreenLightColorScheme
-    AppPalette.Amber -> if (dark) AmberDarkColorScheme else AmberLightColorScheme
-    AppPalette.Red -> if (dark) RedDarkColorScheme else RedLightColorScheme
-    AppPalette.Pink -> if (dark) PinkDarkColorScheme else PinkLightColorScheme
-    AppPalette.Grey -> if (dark) GreyDarkColorScheme else GreyLightColorScheme
-}
+private fun AppPalette.scheme(dark: Boolean): ColorScheme =
+    when (this) {
+        AppPalette.BitMessages -> if (dark) BitMessagesDarkColorScheme else BitMessagesLightColorScheme
+        AppPalette.Purple -> if (dark) AppDarkColorScheme else AppLightColorScheme
+        AppPalette.Blue -> if (dark) BlueDarkColorScheme else BlueLightColorScheme
+        AppPalette.Teal -> if (dark) TealDarkColorScheme else TealLightColorScheme
+        AppPalette.Green -> if (dark) GreenDarkColorScheme else GreenLightColorScheme
+        AppPalette.Amber -> if (dark) AmberDarkColorScheme else AmberLightColorScheme
+        AppPalette.Red -> if (dark) RedDarkColorScheme else RedLightColorScheme
+        AppPalette.Pink -> if (dark) PinkDarkColorScheme else PinkLightColorScheme
+        AppPalette.Grey -> if (dark) GreyDarkColorScheme else GreyLightColorScheme
+    }
 
 /**
- * C20 Pure black (appearance.css): the background and the lowest surfaces go #000, raised surfaces stay a touch
- * lighter with a hint of primary, so cards, bars and bubbles still read.
+ * C20 Pure black (appearance.css): the background and the lowest surfaces go #000, raised surfaces stay a touch lighter
+ * with a hint of primary, so cards, bars and bubbles still read.
  */
 internal fun ColorScheme.pureBlack(): ColorScheme {
     fun raised(tint: Float, base: Long) = lerp(Color(base), primary, tint)

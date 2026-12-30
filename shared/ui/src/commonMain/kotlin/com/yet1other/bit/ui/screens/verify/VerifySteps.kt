@@ -9,10 +9,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -69,7 +67,7 @@ internal fun ColumnScope.WaitingStep(peer: PersonToVerify, checkCode: List<Strin
         horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        AppLoadingIndicator(Modifier.size(32.dp).clearAndSetSemantics { })
+        AppLoadingIndicator(Modifier.size(32.dp).clearAndSetSemantics {})
         Text(
             text = stringResource(Res.string.profile_verify_waiting, name),
             style = MaterialTheme.typography.titleMedium,
@@ -86,28 +84,33 @@ internal enum class ResultTone(val icon: DrawableResource) {
 }
 
 /**
- * The result: a 64 dp circle (verified on primary-container, gpp_bad or error on error-container, info on a neutral one), the title as a
- * heading and the body, announced politely. A confirm haptic on success, a reject haptic otherwise, once for
- * each [result].
+ * The result: a 64 dp circle (verified on primary-container, gpp_bad or error on error-container, info on a neutral
+ * one), the title as a heading and the body, announced politely. A confirm haptic on success, a reject haptic
+ * otherwise, once for each [result].
  */
 @Composable
-internal fun VerifyResultText(result: Any, tone: ResultTone, title: String, body: String, icon: DrawableResource = tone.icon) {
+internal fun VerifyResultText(
+    result: Any,
+    tone: ResultTone,
+    title: String,
+    body: String,
+    icon: DrawableResource = tone.icon,
+) {
     val colors = MaterialTheme.colorScheme
     val haptics = LocalHapticFeedback.current
     LaunchedEffect(result) {
-        haptics.performHapticFeedback(if (tone == ResultTone.Good) HapticFeedbackType.Confirm else HapticFeedbackType.Reject)
+        haptics.performHapticFeedback(
+            if (tone == ResultTone.Good) HapticFeedbackType.Confirm else HapticFeedbackType.Reject,
+        )
     }
-    val [container, content] = when (tone) {
-        ResultTone.Good -> colors.primaryContainer to colors.onPrimaryContainer
-        ResultTone.Danger -> colors.errorContainer to colors.onErrorContainer
-        ResultTone.Failed -> colors.surfaceContainerHighest to colors.onSurfaceVariant
-    }
+    val [container, content] =
+        when (tone) {
+            ResultTone.Good -> colors.primaryContainer to colors.onPrimaryContainer
+            ResultTone.Danger -> colors.errorContainer to colors.onErrorContainer
+            ResultTone.Failed -> colors.surfaceContainerHighest to colors.onSurfaceVariant
+        }
     Box(
-        modifier = Modifier
-            .padding(top = 48.dp)
-            .size(64.dp)
-            .clip(CircleShape)
-            .background(container),
+        modifier = Modifier.padding(top = 48.dp).size(64.dp).clip(CircleShape).background(container),
         contentAlignment = Alignment.Center,
     ) {
         Icon(

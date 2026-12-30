@@ -75,7 +75,8 @@ internal class PageBackHandler(
         }
     }
 
-    private inner class Callback(private val page: BackCallback) : BackCallback(isEnabled = isOn, priority = page.priority) {
+    private inner class Callback(private val page: BackCallback) :
+        BackCallback(isEnabled = isOn, priority = page.priority) {
         private var moved = false
 
         /** Its page is closed already, the callback is not gone yet. */
@@ -125,7 +126,8 @@ internal fun rememberPageBackHandler(
     onBack: () -> Unit,
 ): PageBackHandler {
     val currentOnBack by rememberUpdatedState(onBack)
-    val handler = remember(target, transition) { PageBackHandler(target, transition::isPushRunning) { currentOnBack() } }
+    val handler =
+        remember(target, transition) { PageBackHandler(target, transition::isPushRunning) { currentOnBack() } }
     SideEffect { handler.isOn = isOn }
     if (handler.backs > 0) {
         LaunchedEffect(handler, handler.backs) {

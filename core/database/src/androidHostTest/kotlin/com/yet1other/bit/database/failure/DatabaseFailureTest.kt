@@ -4,6 +4,12 @@ import android.database.sqlite.SQLiteConstraintException
 import android.database.sqlite.SQLiteDatabaseLockedException
 import android.database.sqlite.SQLiteDiskIOException
 import android.database.sqlite.SQLiteFullException
+import java.sql.SQLException
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -14,13 +20,7 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
-import java.sql.SQLException
 import net.zetetic.database.sqlcipher.SQLiteNotADatabaseException
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DatabaseFailureTest {
@@ -34,7 +34,9 @@ class DatabaseFailureTest {
         assertEquals(0, failed)
         assertTrue(databaseCall("write", { failed++ }) { throw full }.isFailure)
         assertEquals(1, failed)
-        assertFailsWith<CancellationException> { databaseCall("sealed", { failed++ }) { throw CancellationException("sealed") } }
+        assertFailsWith<CancellationException> {
+            databaseCall("sealed", { failed++ }) { throw CancellationException("sealed") }
+        }
         assertEquals(1, failed)
     }
 
@@ -51,10 +53,14 @@ class DatabaseFailureTest {
         val rows = flow {
             if (++reads <= 3) throw full
             emit("row")
-        }.readAgain("read").toList()
+        }
+            .readAgain("read")
+            .toList()
         assertEquals(listOf("row"), rows)
         assertEquals(1_000L + 2_000 + 4_000, currentTime)
-        assertFailsWith<CancellationException> { flow<Int> { throw CancellationException("sealed") }.readAgain("read").first() }
+        assertFailsWith<CancellationException> {
+            flow<Int> { throw CancellationException("sealed") }.readAgain("read").first()
+        }
         assertEquals(60_000L, databasePauseMs(500))
     }
 
@@ -66,33 +72,40 @@ class DatabaseFailureTest {
             if (++reads == 4) emit("row")
             if (reads < 6) throw full
             emit("again")
-        }.readAgain("read").toList()
+        }
+            .readAgain("read")
+            .toList()
         assertEquals(listOf("row", "again"), rows)
         assertEquals(1_000L + 2_000 + 4_000 + 1_000 + 2_000, currentTime)
     }
 
-    /** A mistake of ours is no full disk: the person cannot make room for it, and tried again for ever nobody would see it. */
+    /**
+     * A mistake of ours is no full disk: the person cannot make room for it, and tried again for ever nobody would see
+     * it.
+     */
     @Test
     fun onlyWhatTheDatabaseCouldNotDoIsARefusal() = runTest {
-        val refused = listOf(
-            full,
-            SQLiteFullException("database or disk is full (code 13)"),
-            SQLiteDiskIOException("disk I/O error"),
-            SQLiteDatabaseLockedException(),
-            SQLException("[SQLITE_BUSY] The database file is locked"),
-            Exception("cannot rollback - no transaction is active"),
-        )
+        val refused =
+            listOf(
+                full,
+                SQLiteFullException("database or disk is full (code 13)"),
+                SQLiteDiskIOException("disk I/O error"),
+                SQLiteDatabaseLockedException(),
+                SQLException("[SQLITE_BUSY] The database file is locked"),
+                Exception("cannot rollback - no transaction is active"),
+            )
         refused.forEach { assertTrue(it.isDatabaseRefusal(), "$it") }
-        val others = listOf(
-            SQLException("[SQLITE_CONSTRAINT_UNIQUE] A UNIQUE constraint failed"),
-            SQLException("[SQLITE_ERROR] SQL error or missing database (no such table: chat)"),
-            SQLiteConstraintException("UNIQUE constraint failed (code 1555 SQLITE_CONSTRAINT_PRIMARYKEY)"),
-            IllegalStateException("private text"),
-            CancellationException("[SQLITE_FULL]"),
-            // A wrong key never becomes right.
-            SQLiteNotADatabaseException("file is not a database (code 26)"),
-            SQLException("[SQLITE_NOTADB] File opened that is not a database file"),
-        )
+        val others =
+            listOf(
+                SQLException("[SQLITE_CONSTRAINT_UNIQUE] A UNIQUE constraint failed"),
+                SQLException("[SQLITE_ERROR] SQL error or missing database (no such table: chat)"),
+                SQLiteConstraintException("UNIQUE constraint failed (code 1555 SQLITE_CONSTRAINT_PRIMARYKEY)"),
+                IllegalStateException("private text"),
+                CancellationException("[SQLITE_FULL]"),
+                // A wrong key never becomes right.
+                SQLiteNotADatabaseException("file is not a database (code 26)"),
+                SQLException("[SQLITE_NOTADB] File opened that is not a database file"),
+            )
         others.forEach { assertFalse(it.isDatabaseRefusal(), "$it") }
         assertFailsWith<IllegalStateException> { flow<Int> { throw IllegalStateException() }.readAgain("read").first() }
     }
@@ -101,10 +114,11 @@ class DatabaseFailureTest {
     fun aKeptValueWorthMoreStaysAndCanBeWrittenAtOnce() = runTest {
         var works = false
         val stored = mutableListOf<String>()
-        val writes = UntilStored<String, Int>(backgroundScope, "write", newer = ::maxOf) { key, value ->
-            if (!works) throw full
-            stored += "$key $value"
-        }
+        val writes =
+            UntilStored<String, Int>(backgroundScope, "write", newer = ::maxOf) { key, value ->
+                if (!works) throw full
+                stored += "$key $value"
+            }
         writes.put("a", 5)
         writes.put("a", 3)
         writes.writeKept()
@@ -123,10 +137,11 @@ class DatabaseFailureTest {
         var error: Exception = full
         var asked = 0
         val job = Job()
-        val writes = UntilStored<String, Int>(CoroutineScope(coroutineContext + job), "write") { _, _ ->
-            if (++asked > 100) throw AssertionError("it never ends") // no Exception: that one would be tried again
-            throw error
-        }
+        val writes =
+            UntilStored<String, Int>(CoroutineScope(coroutineContext + job), "write") { _, _ ->
+                if (++asked > 100) throw AssertionError("it never ends") // no Exception: that one would be tried again
+                throw error
+            }
         writes.put("a", 1)
         error = CancellationException("sealed")
         advanceTimeBy(10 * 60_000)
@@ -140,10 +155,11 @@ class DatabaseFailureTest {
     fun theNewestOfAKeyIsStoredOnceTheDatabaseWorks() = runTest {
         var works = false
         val stored = mutableListOf<String>()
-        val writes = UntilStored<String, Int>(backgroundScope, "write") { key, value ->
-            if (!works || key == "never") throw full
-            stored += "$key $value"
-        }
+        val writes =
+            UntilStored<String, Int>(backgroundScope, "write") { key, value ->
+                if (!works || key == "never") throw full
+                stored += "$key $value"
+            }
         writes.put("never", 0)
         writes.put("a", 1)
         writes.put("b", 1)

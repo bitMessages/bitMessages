@@ -22,7 +22,11 @@ class NicknameTest {
     fun everyFormOfATextBecomesOne() {
         assertEquals("Alex 12", Nickname.normalize("\uFF21\uFF4C\uFF45\uFF58\u3000\uFF11\uFF12"))
         assertEquals("Zo\u00E9", Nickname.normalize("Zoe\u0301"))
-        assertEquals("Zo\u00E9", Nickname.normalize("Zoe\u200B\u0301"), "the invisible one goes before the letters are joined")
+        assertEquals(
+            "Zo\u00E9",
+            Nickname.normalize("Zoe\u200B\u0301"),
+            "the invisible one goes before the letters are joined",
+        )
     }
 
     @Test
@@ -65,7 +69,8 @@ class NicknameTest {
 
     @Test
     fun theNumberSignIsNotForNicknames() {
-        for (typed in listOf("Alex #3F2A", "C#", "#1", "C\u266F", "Alex \u23173F2A", "Alex\uFF033F2A", "Alex \uFE5F1")) {
+        for (typed in
+            listOf("Alex #3F2A", "C#", "#1", "C\u266F", "Alex \u23173F2A", "Alex\uFF033F2A", "Alex \uFE5F1")) {
             assertEquals(NicknameCheck.HasNumberSign, Nickname.check(typed), typed)
         }
         assertEquals(NicknameCheck.Empty, Nickname.check(" "))
@@ -75,11 +80,22 @@ class NicknameTest {
 
     @Test
     fun aReceivedNicknameNeverLooksLikeACode() {
-        val hostile = listOf(
-            "Alex #3F2A", "Alex \uFF033F2A", "Alex \uFE5F\uFF13\uFF26\uFF12\uFF21", "Alex #\uD835\uDFD1F2A", "Alex #\u0663F2A",
-            "Alex #\u0967\u0968\u0969\u096A", "Alex #3\u200BF2A", "Alex #3F2A\u00A0#1111", "Alex \u266F3F2A.", "Alex #", "#Alex",
-            "Alex \u23173F2A", "Alex \u266F",
-        )
+        val hostile =
+            listOf(
+                "Alex #3F2A",
+                "Alex \uFF033F2A",
+                "Alex \uFE5F\uFF13\uFF26\uFF12\uFF21",
+                "Alex #\uD835\uDFD1F2A",
+                "Alex #\u0663F2A",
+                "Alex #\u0967\u0968\u0969\u096A",
+                "Alex #3\u200BF2A",
+                "Alex #3F2A\u00A0#1111",
+                "Alex \u266F3F2A.",
+                "Alex #",
+                "#Alex",
+                "Alex \u23173F2A",
+                "Alex \u266F",
+            )
         for (name in hostile) {
             val shown = Nickname.shown(name)
             assertEquals("Alex", shown, name)

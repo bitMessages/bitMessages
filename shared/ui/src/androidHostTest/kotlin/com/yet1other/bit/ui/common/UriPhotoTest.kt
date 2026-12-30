@@ -1,6 +1,5 @@
 package com.yet1other.bit.ui.common
 
-import kotlinx.coroutines.runBlocking
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.FileNotFoundException
@@ -12,6 +11,7 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.coroutines.runBlocking
 
 class UriPhotoTest {
     private val folder: File = Files.createTempDirectory("picked").toFile()
@@ -30,13 +30,21 @@ class UriPhotoTest {
 
     @Test
     fun whateverTheOtherAppThrowsItCannotBeRead() = runBlocking {
-        listOf(IllegalArgumentException("size"), SecurityException(), IllegalStateException(), NullPointerException(), FileNotFoundException())
+        listOf(
+                IllegalArgumentException("size"),
+                SecurityException(),
+                IllegalStateException(),
+                NullPointerException(),
+                FileNotFoundException(),
+            )
             .forEach { failure -> assertFalse(UriPhoto { throw failure }.copyTo(target), "$failure") }
         assertFalse(UriPhoto { null }.copyTo(target))
     }
 
     @Test
     fun aCancelledCopyIsNotAPhotoThatCannotBeRead() {
-        assertFailsWith<CancellationException> { runBlocking { UriPhoto { throw CancellationException() }.copyTo(target) } }
+        assertFailsWith<CancellationException> {
+            runBlocking { UriPhoto { throw CancellationException() }.copyTo(target) }
+        }
     }
 }

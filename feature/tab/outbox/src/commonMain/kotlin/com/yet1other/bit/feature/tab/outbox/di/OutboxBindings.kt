@@ -10,6 +10,5 @@ import dev.zacsweers.metro.ContributesTo
 @ContributesTo(AppScope::class)
 @BindingContainer
 abstract class OutboxBindings {
-    @Binds
-    internal abstract val DefaultOutboxComponentFactory.bindOutboxComponentFactory: OutboxComponent.Factory
+    @Binds internal abstract val DefaultOutboxComponentFactory.bindOutboxComponentFactory: OutboxComponent.Factory
 }

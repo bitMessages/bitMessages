@@ -60,7 +60,12 @@ internal fun MemberSheetBody(component: MemberSheetComponent) {
     val model by component.model.subscribeAsState()
     val member = model.member
     val title = peerNameSpoken(member.name)
-    Column(Modifier.fillMaxWidth().semantics { paneTitle = title }.verticalScroll(rememberScrollState()).padding(bottom = 12.dp)) {
+    Column(
+        Modifier.fillMaxWidth()
+            .semantics { paneTitle = title }
+            .verticalScroll(rememberScrollState())
+            .padding(bottom = 12.dp),
+    ) {
         MemberHead(member)
         model.items.forEach { item -> ItemRow(item, member.name) { component.onItemClicked(item) } }
     }
@@ -71,10 +76,13 @@ private fun MemberHead(member: Member) {
     val line = memberLine(member)
     val label = "${peerNameSpoken(member.name, member.verified)}. $line"
     Row(
-        modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 16.dp).clearAndSetSemantics {
-            contentDescription = label
-            heading()
-        },
+        modifier =
+            Modifier.fillMaxWidth()
+                .padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 16.dp)
+                .clearAndSetSemantics {
+                    contentDescription = label
+                    heading()
+                },
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -93,22 +101,30 @@ private fun MemberHead(member: Member) {
 private fun ItemRow(item: Item, name: PeerName, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val ends = item == Item.Remove || item == Item.CancelInvitation
-    val text = when (item) {
-        Item.MessagePrivately -> stringResource(Res.string.live_action_message_privately)
-        Item.ViewProfile -> stringResource(Res.string.chatsheet_menu_view_profile)
-        Item.Block -> stringResource(Res.string.profile_block, peerNameText(name))
-        Item.Unblock -> stringResource(Res.string.profile_unblock, peerNameText(name))
-        Item.Remove -> stringResource(Res.string.groups_remove)
-        Item.CancelInvitation -> stringResource(Res.string.groups_cancel_invitation)
-    }
-    val icon = when (item) {
-        Item.MessagePrivately -> Res.drawable.ic_chat
-        Item.ViewProfile -> Res.drawable.ic_person
-        Item.Block, Item.Unblock -> Res.drawable.ic_block
-        Item.Remove, Item.CancelInvitation -> Res.drawable.ic_person_remove
-    }
+    val text =
+        when (item) {
+            Item.MessagePrivately -> stringResource(Res.string.live_action_message_privately)
+            Item.ViewProfile -> stringResource(Res.string.chatsheet_menu_view_profile)
+            Item.Block -> stringResource(Res.string.profile_block, peerNameText(name))
+            Item.Unblock -> stringResource(Res.string.profile_unblock, peerNameText(name))
+            Item.Remove -> stringResource(Res.string.groups_remove)
+            Item.CancelInvitation -> stringResource(Res.string.groups_cancel_invitation)
+        }
+    val icon =
+        when (item) {
+            Item.MessagePrivately -> Res.drawable.ic_chat
+            Item.ViewProfile -> Res.drawable.ic_person
+            Item.Block,
+            Item.Unblock -> Res.drawable.ic_block
+            Item.Remove,
+            Item.CancelInvitation -> Res.drawable.ic_person_remove
+        }
     Row(
-        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = 56.dp).padding(horizontal = 24.dp, vertical = 8.dp),
+        modifier =
+            Modifier.fillMaxWidth()
+                .clickable(role = Role.Button, onClick = onClick)
+                .heightIn(min = 56.dp)
+                .padding(horizontal = 24.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -120,5 +136,12 @@ private fun ItemRow(item: Item, name: PeerName, onClick: () -> Unit) {
 @Preview
 @Composable
 private fun MemberSheetPreview() = GroupSheetPreview {
-    MemberSheetBody(PreviewMemberSheetComponent(MemberSheetComponent.Model(PreviewGroupInfoComponent.MARIAM, listOf(Item.MessagePrivately, Item.ViewProfile, Item.Block, Item.Remove))))
+    MemberSheetBody(
+        PreviewMemberSheetComponent(
+            MemberSheetComponent.Model(
+                PreviewGroupInfoComponent.MARIAM,
+                listOf(Item.MessagePrivately, Item.ViewProfile, Item.Block, Item.Remove),
+            ),
+        ),
+    )
 }

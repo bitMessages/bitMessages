@@ -16,6 +16,11 @@ import com.yet1other.bit.domain.chat.ChatPlace
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.testing.inMemoryDatabaseDriverFactory
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
+import kotlin.time.Instant
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
@@ -23,30 +28,40 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
-import kotlin.test.assertNull
-import kotlin.time.Instant
 
-/** Over a real database, on the JVM and on iOS. Messages 1 and 2 are in the private chat, 3 in Saved messages, 4 in the Live area. */
+/**
+ * Over a real database, on the JVM and on iOS. Messages 1 and 2 are in the private chat, 3 in Saved messages, 4 in the
+ * Live area.
+ */
 class DefaultChatDraftRepositoryTest {
 
-    private class Fixture(private val test: TestScope, val disk: FailingDriver, val daos: DatabaseDaos, dispatchers: AppDispatchers) {
+    private class Fixture(
+        private val test: TestScope,
+        val disk: FailingDriver,
+        val daos: DatabaseDaos,
+        dispatchers: AppDispatchers,
+    ) {
         val drafts = DefaultChatDraftRepository(daos.drafts, dispatchers)
         var private = ChatId(0)
         var saved = ChatId(0)
         var live = ChatId(0)
 
         fun id(n: Int) = ByteArray(16) { n.toByte() }
+
         fun key(n: Int) = MessageKey(id(n).toHex())
-        fun draft(text: String, replyTo: Int? = null, at: Long = 1) = ChatDraft(text, replyTo?.let(::key), Instant.fromEpochMilliseconds(at))
+
+        fun draft(text: String, replyTo: Int? = null, at: Long = 1) =
+            ChatDraft(text, replyTo?.let(::key), Instant.fromEpochMilliseconds(at))
+
         fun place(n: Int, offset: Int = 0) = ChatPlace(key(n), offset)
 
         fun <T> seen(flow: Flow<T>): () -> List<T> {
             val seen = mutableListOf<T>()
             test.backgroundScope.launch { flow.collect { seen += it } }
-            return { test.runCurrent(); seen.toList() }
+            return {
+                test.runCurrent()
+                seen.toList()
+            }
         }
 
         /** How often the queries of the table are told to read again. */
@@ -61,7 +76,11 @@ class DefaultChatDraftRepositoryTest {
         val disk = FailingDriver((inMemoryDatabaseDriverFactory().create() as DriverResult.Ok).driver)
         with(Fixture(this, disk, DatabaseDaos.create(AppDatabase(disk), dispatchers), dispatchers)) {
             private = ChatId(daos.chats.ensurePrivateChat(peer, 1))
-            for (n in 1..2) daos.messages.insertIncoming(NewIncoming(id(n), private.value, peer, n.toLong(), 1, 1, "$n", 0)) { 1 }
+            for (n in 1..2) daos.messages.insertIncoming(
+                NewIncoming(id(n), private.value, peer, n.toLong(), 1, 1, "$n", 0),
+            ) {
+                1
+            }
             daos.saved.insert(listOf(NewSaved(id(3), "3", atMs = 1, from = null)))
             saved = ChatId(daos.saved.ensureChat(1))
             live = ChatId(daos.live.ensureChat(1))
@@ -277,7 +296,13 @@ class DefaultChatDraftRepositoryTest {
         assertEquals(place(1), drafts.place(private))
 
         // The draft goes in before the mark on the chat is refused: neither stays.
-        val fresh = ChatId(disk.run { works(); daos.chats.ensurePrivateChat(ByteArray(8) { 9 }, 1) })
+        val fresh =
+            ChatId(
+                disk.run {
+                    works()
+                    daos.chats.ensurePrivateChat(ByteArray(8) { 9 }, 1)
+                },
+            )
         disk.fails = { "UPDATE chat" in it }
         assertFailsWith<NotStoredException> { drafts.setDraft(fresh, draft("c")) }
         assertNull(drafts.draft(fresh))

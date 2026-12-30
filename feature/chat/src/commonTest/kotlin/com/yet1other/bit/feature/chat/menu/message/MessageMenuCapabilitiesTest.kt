@@ -18,24 +18,34 @@ class MessageMenuCapabilitiesTest {
     private val everything = ChatKind.Private("3F2A").capabilities
     private val outputs = mutableListOf<MessageMenuComponent.Output>()
 
-    private fun menu(can: ChatCapabilities, notSent: Boolean = false, canEdit: Boolean = true, hasFile: Boolean = true, author: PeerName? = null) = DefaultMessageMenuComponent(
-        DefaultComponentContext(LifecycleRegistry()),
-        MessageMenuComponent.Bubble(ChatComponent.Body.Text("hi"), "14:03", mine = true),
-        mine = emptySet(),
-        can = can,
-        notSent = notSent,
-        canRetry = false,
-        canEdit = canEdit,
-        hasFile = hasFile,
-        author = author,
-        onOutput = outputs::add,
-    )
+    private fun menu(
+        can: ChatCapabilities,
+        notSent: Boolean = false,
+        canEdit: Boolean = true,
+        hasFile: Boolean = true,
+        author: PeerName? = null,
+    ) =
+        DefaultMessageMenuComponent(
+            DefaultComponentContext(LifecycleRegistry()),
+            MessageMenuComponent.Bubble(ChatComponent.Body.Text("hi"), "14:03", mine = true),
+            mine = emptySet(),
+            can = can,
+            notSent = notSent,
+            canRetry = false,
+            canEdit = canEdit,
+            hasFile = hasFile,
+            author = author,
+            onOutput = outputs::add,
+        )
 
     @Test
     fun eachCapabilityTakesAwayItsOwnPartOnly() {
         assertTrue(menu(everything).model.value.moreReactions)
         val all = MessageAction.entries - MessageAction.SendAgain - MessageAction.Block
-        assertEquals(all + MessageAction.Block, menu(everything, author = PeerName("Sam", "7C41")).model.value.actions.sorted())
+        assertEquals(
+            all + MessageAction.Block,
+            menu(everything, author = PeerName("Sam", "7C41")).model.value.actions.sorted(),
+        )
         assertEquals(all, menu(everything).model.value.actions.sorted())
 
         val noReply = menu(everything.copy(canReply = false)).model.value
@@ -46,7 +56,10 @@ class MessageMenuCapabilitiesTest {
         assertEquals(all - MessageAction.Info, noInfo.actions.sorted())
 
         assertEquals(all - MessageAction.Edit, menu(everything, canEdit = false).model.value.actions.sorted())
-        assertEquals(all - setOf(MessageAction.Share, MessageAction.Save), menu(everything, hasFile = false).model.value.actions.sorted())
+        assertEquals(
+            all - setOf(MessageAction.Share, MessageAction.Save),
+            menu(everything, hasFile = false).model.value.actions.sorted(),
+        )
     }
 
     @Test

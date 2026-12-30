@@ -38,8 +38,8 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * C10 About: Version and Protocol version; Privacy policy, then Open-source licenses and Source code when the Model
- * has them (the policy and the source open in the browser). [showBack]: false when the page sits beside the settings list.
+ * C10 About: Version and Protocol version; Privacy policy, then Open-source licenses and Source code when the Model has
+ * them (the policy and the source open in the browser). [showBack]: false when the page sits beside the settings list.
  */
 @Composable
 internal fun AboutContent(component: AboutComponent, modifier: Modifier = Modifier, showBack: Boolean = true) {
@@ -60,7 +60,9 @@ internal fun AboutContent(component: AboutComponent, modifier: Modifier = Modifi
                 modifier = rowModifier,
                 leadingContent = { SettingsRowIcon(painterResource(Res.drawable.ic_info)) },
                 supportingContent = { Text(model.version) },
-            ) { Text(stringResource(Res.string.about_version)) }
+            ) {
+                Text(stringResource(Res.string.about_version))
+            }
             GroupedListItem(
                 index = 1,
                 count = 2,
@@ -68,7 +70,9 @@ internal fun AboutContent(component: AboutComponent, modifier: Modifier = Modifi
                 modifier = rowModifier,
                 leadingContent = { SettingsRowIcon(painterResource(Res.drawable.ic_lan)) },
                 supportingContent = { Text(model.protocolVersion.toString()) },
-            ) { Text(stringResource(Res.string.about_protocol)) }
+            ) {
+                Text(stringResource(Res.string.about_protocol))
+            }
         }
 
         val sourceCodeUrl = model.sourceCodeUrl
@@ -82,7 +86,9 @@ internal fun AboutContent(component: AboutComponent, modifier: Modifier = Modifi
                 leadingContent = { SettingsRowIcon(painterResource(Res.drawable.ic_lock)) },
                 supportingContent = { Text(model.privacyPolicyUrl) },
                 trailingContent = { OpenInBrowserIcon() },
-            ) { Text(stringResource(Res.string.settings_privacy_policy)) }
+            ) {
+                Text(stringResource(Res.string.settings_privacy_policy))
+            }
             if (model.hasLicenses) {
                 GroupedListItem(
                     index = 1,
@@ -91,7 +97,9 @@ internal fun AboutContent(component: AboutComponent, modifier: Modifier = Modifi
                     modifier = rowModifier,
                     leadingContent = { SettingsRowIcon(painterResource(Res.drawable.ic_description)) },
                     trailingContent = { SettingsChevron() },
-                ) { Text(stringResource(Res.string.settings_licenses)) }
+                ) {
+                    Text(stringResource(Res.string.settings_licenses))
+                }
             }
             if (sourceCodeUrl != null) {
                 GroupedListItem(
@@ -102,7 +110,9 @@ internal fun AboutContent(component: AboutComponent, modifier: Modifier = Modifi
                     leadingContent = { SettingsRowIcon(painterResource(Res.drawable.ic_code)) },
                     supportingContent = { Text(sourceCodeUrl) },
                     trailingContent = { OpenInBrowserIcon() },
-                ) { Text(stringResource(Res.string.settings_source_code)) }
+                ) {
+                    Text(stringResource(Res.string.settings_source_code))
+                }
             }
         }
     }

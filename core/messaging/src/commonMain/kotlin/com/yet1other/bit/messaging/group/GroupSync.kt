@@ -7,8 +7,9 @@ import com.yet1other.bit.protocol.SessionSendResult
 import com.yet1other.bit.transport.PeerId
 
 /**
- * Two members with a link between them compare what they have and fill the gaps, texts of others too (docs/architecture/05-group-packets.md §5): one answer of
- * at most 8 KiB for each question, and the next question after it. Called in the turn of the engine.
+ * Two members with a link between them compare what they have and fill the gaps, texts of others too
+ * (docs/architecture/05-group-packets.md §5): one answer of at most 8 KiB for each question, and the next question
+ * after it. Called in the turn of the engine.
  */
 internal class GroupSync(private val on: GroupContext, private val texts: () -> GroupTexts) {
 
@@ -23,7 +24,10 @@ internal class GroupSync(private val on: GroupContext, private val texts: () -> 
     /** By peer and chat. */
     private val given = HashMap<Pair<PeerId, Long>, Long>()
 
-    /** By peer and chat: the epoch and the author where the last answer was full. The next one begins behind it, else a gap that stays would fill every answer with what is there already. */
+    /**
+     * By peer and chat: the epoch and the author where the last answer was full. The next one begins behind it, else a
+     * gap that stays would fill every answer with what is there already.
+     */
     private val full = LinkedHashMap<Pair<PeerId, Long>, Pair<Long, Int>>()
 
     suspend fun neighbors(now: Set<PeerId>) {
@@ -42,10 +46,13 @@ internal class GroupSync(private val on: GroupContext, private val texts: () -> 
 
     private fun shared(peer: PeerId) = on.epochs.all.filter { it.isMember && on.isIn(it, peer) }
 
-    private fun epochsWith(chatId: Long, peer: PeerId) = on.epochs.of(chatId).filter { peer in it.byPeer }.take(GroupPayload.MAX_EPOCHS)
+    private fun epochsWith(chatId: Long, peer: PeerId) =
+        on.epochs.of(chatId).filter { peer in it.byPeer }.take(GroupPayload.MAX_EPOCHS)
 
     private fun hasMore(neighbor: Neighbor, epoch: GroupEpoch): Boolean =
-        neighbor.has[epoch.chatId to epoch.epoch].orEmpty().any { (author, counter) -> author != epoch.me && author in epoch.people && counter > epoch.has(author) }
+        neighbor.has[epoch.chatId to epoch.epoch].orEmpty().any { (author, counter) ->
+            author != epoch.me && author in epoch.people && counter > epoch.has(author)
+        }
 
     /** [peer] said what it has, in the air or in a session. */
     suspend fun heard(epoch: GroupEpoch, peer: PeerId, counters: Map<Int, Long>) {
@@ -54,7 +61,9 @@ internal class GroupSync(private val on: GroupContext, private val texts: () -> 
         val before = neighbor.has[key]
         // In the air nobody says how much they wrote themselves: an inventory did.
         val index = epoch.byPeer[peer]
-        val now = if (index != null && index !in counters) counters + listOfNotNull(before?.get(index)?.let { index to it }) else counters
+        val now =
+            if (index != null && index !in counters) counters + listOfNotNull(before?.get(index)?.let { index to it })
+            else counters
         neighbor.has[key] = now
         if (!hasMore(neighbor, epoch)) return
         if (before != now) neighbor.tries = 0
@@ -76,7 +85,10 @@ internal class GroupSync(private val on: GroupContext, private val texts: () -> 
 
     private suspend fun inventory(group: GroupNow, peer: PeerId, answer: Boolean, epochs: List<GroupEpoch>) {
         if (epochs.isEmpty()) return
-        on.tell(peer, GroupPayload.Inventory(group.row.group_id, answer, epochs.associate { it.epoch to it.counters() }))
+        on.tell(
+            peer,
+            GroupPayload.Inventory(group.row.group_id, answer, epochs.associate { it.epoch to it.counters() }),
+        )
     }
 
     suspend fun received(from: PeerId, inventory: GroupPayload.Inventory) {
@@ -100,10 +112,17 @@ internal class GroupSync(private val on: GroupContext, private val texts: () -> 
         val packets = ArrayList<ByteArray>()
         val own = ArrayList<Pair<Long, Long>>()
         var room = GroupPayload.MAX_DATA_BYTES
-        val authors = epochs.asReversed().flatMap { epoch -> epoch.people.filterValues { it.peer != to }.keys.map { epoch to it } }
-        val start = full.remove(key)?.let { last -> authors.indexOfFirst { (epoch, author) -> epoch.epoch to author == last } + 1 } ?: 0
+        val authors =
+            epochs.asReversed().flatMap { epoch ->
+                epoch.people.filterValues { it.peer != to }.keys.map { epoch to it }
+            }
+        val start =
+            full.remove(key)?.let { last ->
+                authors.indexOfFirst { (epoch, author) -> epoch.epoch to author == last } + 1
+            } ?: 0
         gather@ for ((epoch, author) in authors.drop(start) + authors.take(start)) {
-            for (row in on.rows.packetsAfter(epoch.chatId, epoch.epoch, author, has[epoch.epoch]?.get(author) ?: 0, IN_ONE)) {
+            for (row in
+                on.rows.packetsAfter(epoch.chatId, epoch.epoch, author, has[epoch.epoch]?.get(author) ?: 0, IN_ONE)) {
                 room -= row.packet.size + 2
                 if (room < 0) {
                     full[key] = epoch.epoch to author
@@ -127,14 +146,21 @@ internal class GroupSync(private val on: GroupContext, private val texts: () -> 
     /** False: [from] is no neighbor. */
     fun mayGive(from: PeerId): Boolean = (from in near).also { if (!it) refused() }
 
-    /** One packet of what [from] gave; each has a turn of its own, as each can cost all the hashing that a turn may do. True when it was new. */
+    /**
+     * One packet of what [from] gave; each has a turn of its own, as each can cost all the hashing that a turn may do.
+     * True when it was new.
+     */
     suspend fun received(from: PeerId, frame: ByteArray): Boolean {
         val now = on.wall.nowEpochMs()
-        val packet = IdentityPacketVerifier.groupPacket(frame) { packet ->
-            on.epochs.of(packet)
-                ?.takeIf { epoch -> from in epoch.byPeer && on.epochs.group(epoch.chatId)?.let { on.isIn(it, from) } == true }
-                ?.let { epoch -> epoch.byPeer[packet.sender]?.let(epoch.people::get)?.signingKey }
-        }
+        val packet =
+            IdentityPacketVerifier.groupPacket(frame) { packet ->
+                on.epochs
+                    .of(packet)
+                    ?.takeIf { epoch ->
+                        from in epoch.byPeer && on.epochs.group(epoch.chatId)?.let { on.isIn(it, from) } == true
+                    }
+                    ?.let { epoch -> epoch.byPeer[packet.sender]?.let(epoch.people::get)?.signingKey }
+            }
         if (packet == null) {
             on.count { it.copy(badSignatures = it.badSignatures + 1) }
             return false

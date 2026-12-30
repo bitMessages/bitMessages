@@ -11,18 +11,23 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.take
 import kotlinx.datetime.LocalDate
 
-/** For Compose previews and UI tests: [count] people, Alex and Sam first; 0: "Nobody is blocked." Unblock takes one away. */
-class PreviewBlockedPeersComponent(count: Int = 2, private val onOutput: (BlockedPeersComponent.Output) -> Unit = {}) : BlockedPeersComponent {
-    private val all = List(count) { index ->
-        val name = listOf("Alex", "Sam", "Konstantin Alexandrovich", "Nino")[index % 4]
-        BlockedPeersComponent.Item(
-            peer = PeerId(index.toLong()),
-            name = PeerName(name, (0x371C + index).toString(16).uppercase()),
-            initial = name.take(1),
-            avatar = Avatar.Shape(index = index % 8, color = index % 8),
-            since = LocalDate(2026, 11, 10),
-        )
-    }
+/**
+ * For Compose previews and UI tests: [count] people, Alex and Sam first; 0: "Nobody is blocked." Unblock takes one
+ * away.
+ */
+class PreviewBlockedPeersComponent(count: Int = 2, private val onOutput: (BlockedPeersComponent.Output) -> Unit = {}) :
+    BlockedPeersComponent {
+    private val all =
+        List(count) { index ->
+            val name = listOf("Alex", "Sam", "Konstantin Alexandrovich", "Nino")[index % 4]
+            BlockedPeersComponent.Item(
+                peer = PeerId(index.toLong()),
+                name = PeerName(name, (0x371C + index).toString(16).uppercase()),
+                initial = name.take(1),
+                avatar = Avatar.Shape(index = index % 8, color = index % 8),
+                since = LocalDate(2026, 11, 10),
+            )
+        }
     private val state = MutableValue(BlockedPeersComponent.Model(all))
     override val model: Value<BlockedPeersComponent.Model> = state
 
@@ -31,7 +36,8 @@ class PreviewBlockedPeersComponent(count: Int = 2, private val onOutput: (Blocke
 
     override fun onUnblockClicked(peer: PeerId) {
         show { it.peer != peer && it in state.value.peers.orEmpty() }
-        all.firstOrNull { it.peer == peer }?.let { events.tryEmit(BlockedPeersComponent.Notice.Unblocked(peer, it.name)) }
+        all.firstOrNull { it.peer == peer }
+            ?.let { events.tryEmit(BlockedPeersComponent.Notice.Unblocked(peer, it.name)) }
     }
 
     override fun onUndoClicked(peer: PeerId) = show { it.peer == peer || it in state.value.peers.orEmpty() }

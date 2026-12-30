@@ -35,10 +35,10 @@ import androidx.compose.ui.unit.dp
 import com.yet1other.bit.resources.AppTokens
 import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.ic_reply
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
-import kotlin.math.roundToInt
 
 /** Swipe distance that replies (Motion specimens: 56 dp), and how far the row follows the finger. */
 private val Threshold = 56.dp
@@ -47,11 +47,12 @@ private val Max = 72.dp
 private val IconSize = 32.dp
 
 /**
- * Swipe a message left to reply, as in Telegram: the row follows the finger, a tick at 56 dp, a lift past it replies and
- * the row springs back. Left on the screen also in a right-to-left language. A swipe to the right is never taken, so it
- * stays free for the back gesture.
+ * Swipe a message left to reply, as in Telegram: the row follows the finger, a tick at 56 dp, a lift past it replies
+ * and the row springs back. Left on the screen also in a right-to-left language. A swipe to the right is never taken,
+ * so it stays free for the back gesture.
  *
- * The row's box has [replySwipe] and [ReplySwipeIcon]; what moves has [swipedBy]. Screen readers get Reply as an action.
+ * The row's box has [replySwipe] and [ReplySwipeIcon]; what moves has [swipedBy]. Screen readers get Reply as an
+ * action.
  */
 @Stable
 internal class ReplySwipe(
@@ -63,7 +64,8 @@ internal class ReplySwipe(
     private val moved = Animatable(0f)
 
     /** How far the row is to the left, in pixels. Read it in layout or draw only. */
-    val left: Float get() = moved.value
+    val left: Float
+        get() = moved.value
 
     suspend fun PointerInputScope.detect() {
         val threshold = Threshold.toPx()
@@ -77,20 +79,23 @@ internal class ReplySwipe(
                 distance = (distance - amount).coerceIn(0f, max)
                 val target = distance
                 scope.launch { moved.snapTo(target) }
-                if (!crossed && target >= threshold) haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+                if (!crossed && target >= threshold)
+                    haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
                 crossed = target >= threshold
             }
 
-            val drag = awaitHorizontalTouchSlopOrCancellation(down.id) { change, over ->
-                if (over < 0f) {
+            val drag =
+                awaitHorizontalTouchSlopOrCancellation(down.id) { change, over ->
+                    if (over < 0f) {
+                        change.consume()
+                        moveBy(over)
+                    }
+                } ?: return@awaitEachGesture
+            val lifted =
+                horizontalDrag(drag.id) { change ->
+                    moveBy(change.positionChange().x)
                     change.consume()
-                    moveBy(over)
                 }
-            } ?: return@awaitEachGesture
-            val lifted = horizontalDrag(drag.id) { change ->
-                moveBy(change.positionChange().x)
-                change.consume()
-            }
             if (lifted && crossed) onReply()
             scope.launch { moved.animateTo(0f, motion().fastSpatial()) }
         }
@@ -119,14 +124,14 @@ internal fun Modifier.swipedBy(swipe: ReplySwipe): Modifier = absoluteOffset { I
 internal fun BoxScope.ReplySwipeIcon(swipe: ReplySwipe) {
     val colors = MaterialTheme.colorScheme
     Box(
-        modifier = Modifier
-            .align(AbsoluteAlignment.CenterRight)
-            .absoluteOffset { IntOffset((IconSize.toPx() - swipe.left).roundToInt(), 0) }
-            .graphicsLayer { alpha = swipe.progress(Threshold.toPx()) }
-            .size(IconSize)
-            .clip(CircleShape)
-            .background(colors.secondaryContainer)
-            .clearAndSetSemantics { },
+        modifier =
+            Modifier.align(AbsoluteAlignment.CenterRight)
+                .absoluteOffset { IntOffset((IconSize.toPx() - swipe.left).roundToInt(), 0) }
+                .graphicsLayer { alpha = swipe.progress(Threshold.toPx()) }
+                .size(IconSize)
+                .clip(CircleShape)
+                .background(colors.secondaryContainer)
+                .clearAndSetSemantics {},
         contentAlignment = Alignment.Center,
     ) {
         Icon(

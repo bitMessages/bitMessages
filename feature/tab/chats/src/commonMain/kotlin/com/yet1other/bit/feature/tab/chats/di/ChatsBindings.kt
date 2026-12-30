@@ -18,18 +18,15 @@ import dev.zacsweers.metro.ContributesTo
 @ContributesTo(AppScope::class)
 @BindingContainer
 abstract class ChatsBindings {
-    @Binds
-    internal abstract val ChatsComponentFactory.bindChatsComponentFactory: ChatsComponent.Factory
+    @Binds internal abstract val ChatsComponentFactory.bindChatsComponentFactory: ChatsComponent.Factory
 
-    @Binds
-    internal abstract val DefaultArchiveComponentFactory.bindArchiveComponentFactory: ArchiveComponent.Factory
+    @Binds internal abstract val DefaultArchiveComponentFactory.bindArchiveComponentFactory: ArchiveComponent.Factory
 
     @Binds
     internal abstract val DefaultNetworkSheetComponentFactory.bindNetworkSheetComponentFactory:
         NetworkSheetComponent.Factory
 
-    @Binds
-    internal abstract val DefaultNewChatComponentFactory.bindNewChatComponentFactory: NewChatComponent.Factory
+    @Binds internal abstract val DefaultNewChatComponentFactory.bindNewChatComponentFactory: NewChatComponent.Factory
 
     @Binds
     internal abstract val DefaultNewMessageComponentFactory.bindNewMessageComponentFactory: NewMessageComponent.Factory

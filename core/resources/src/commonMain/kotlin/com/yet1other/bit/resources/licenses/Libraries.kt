@@ -7,9 +7,9 @@ import com.yet1other.bit.resources.Res
 import org.jetbrains.compose.resources.ExperimentalResourceApi
 
 /**
- * The open-source libraries and assets that ship in the apps, with their license texts, bundled as
- * [LIBRARIES_FILE] (no network). `./gradlew :sharedUI:exportLibraryDefinitions` writes it with the AboutLibraries
- * plugin (see shared/ui/build.gradle.kts and shared/ui/aboutlibraries); never edit the JSON by hand.
+ * The open-source libraries and assets that ship in the apps, with their license texts, bundled as [LIBRARIES_FILE] (no
+ * network). `./gradlew :sharedUI:exportLibraryDefinitions` writes it with the AboutLibraries plugin (see
+ * shared/ui/build.gradle.kts and shared/ui/aboutlibraries); never edit the JSON by hand.
  */
 const val LIBRARIES_FILE: String = "files/aboutlibraries.json"
 
@@ -21,15 +21,16 @@ suspend fun loadLibraries(): List<Library> =
     parseLibraries(Res.readBytes(LIBRARIES_FILE).decodeToString()).libraries.sortedBy { it.name.lowercase() }
 
 /**
- * The licenses of this library that come with their text, in the order the export lists them. The Maven POM's
- * own generic entry (plain "MIT", say) has no text and is left out: the library's own text, with its copyright,
- * stands beside it (shared/ui/aboutlibraries/libraries).
+ * The licenses of this library that come with their text, in the order the export lists them. The Maven POM's own
+ * generic entry (plain "MIT", say) has no text and is left out: the library's own text, with its copyright, stands
+ * beside it (shared/ui/aboutlibraries/libraries).
  */
-val Library.licenseTexts: List<License> get() = licenses.filter { !it.licenseContent.isNullOrBlank() }
+val Library.licenseTexts: List<License>
+    get() = licenses.filter { !it.licenseContent.isNullOrBlank() }
 
 /**
- * One block of a library's full notice, in reading order. The license page lays out one block at a time (a long
- * license is many blocks), so it never measures a whole license text at once.
+ * One block of a library's full notice, in reading order. The license page lays out one block at a time (a long license
+ * is many blocks), so it never measures a whole license text at once.
  */
 sealed interface NoticeBlock {
     /** The name of a license or NOTICE file. */
@@ -49,9 +50,9 @@ enum class LineStyle {
 internal const val MAX_BLOCK_LINES: Int = 40
 
 /**
- * The full notice of this library as blocks: its module and address, its makers, its description (for a library
- * that bundles third-party code, the parts and their copyright), then each license text under its name. License
- * texts are split at blank lines, and long paragraphs every [MAX_BLOCK_LINES] lines.
+ * The full notice of this library as blocks: its module and address, its makers, its description (for a library that
+ * bundles third-party code, the parts and their copyright), then each license text under its name. License texts are
+ * split at blank lines, and long paragraphs every [MAX_BLOCK_LINES] lines.
  */
 fun Library.noticeBlocks(): List<NoticeBlock> = buildList {
     fun plain(text: String?) = text?.takeIf { it.isNotBlank() }?.let { add(NoticeBlock.Line(it, LineStyle.Plain)) }
@@ -67,7 +68,8 @@ fun Library.noticeBlocks(): List<NoticeBlock> = buildList {
 
 /** [text] split at blank lines into paragraphs of at most [MAX_BLOCK_LINES] lines, blank paragraphs dropped. */
 internal fun licenseBlocks(text: String): List<String> =
-    text.replace("\r\n", "\n")
+    text
+        .replace("\r\n", "\n")
         .split(Regex("\n[ \t]*\n"))
         .map { it.trimEnd().trimStart('\n') }
         .filter { it.isNotBlank() }

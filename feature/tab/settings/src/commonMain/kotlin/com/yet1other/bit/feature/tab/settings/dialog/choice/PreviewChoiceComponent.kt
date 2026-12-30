@@ -14,5 +14,6 @@ class PreviewChoiceComponent<T : Any>(options: List<T>, selected: T) : ChoiceCom
     }
 
     override fun onConfirmClicked() = Unit
+
     override fun onCancelClicked() = Unit
 }

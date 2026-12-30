@@ -22,13 +22,16 @@ abstract class CheckNoKotlinRandom : DefaultTask() {
     fun check() {
         val banned = Regex("""\bkotlin\.random\b|\bjava\.util\.Random\b|\bThreadLocalRandom\b|\bMath\.random\s*\(""")
         val base = root.get().asFile
-        val hits = sources.files.sorted().flatMap { file ->
-            file.readLines().mapIndexedNotNull { i, line ->
-                if (banned.containsMatchIn(line)) "${file.relativeTo(base)}:${i + 1}: ${line.trim()}" else null
+        val hits =
+            sources.files.sorted().flatMap { file ->
+                file.readLines().mapIndexedNotNull { i, line ->
+                    if (banned.containsMatchIn(line)) "${file.relativeTo(base)}:${i + 1}: ${line.trim()}" else null
+                }
             }
-        }
         if (hits.isNotEmpty()) {
-            throw GradleException("Use RandomBytes (CSPRNG) instead of these random sources:\n" + hits.joinToString("\n"))
+            throw GradleException(
+                "Use RandomBytes (CSPRNG) instead of these random sources:\n" + hits.joinToString("\n"),
+            )
         }
         logger.lifecycle("No banned random source in ${sources.files.size} production files")
     }

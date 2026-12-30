@@ -11,6 +11,10 @@ import com.yet1other.bit.domain.settings.ColorPalette
 import com.yet1other.bit.domain.settings.MessageTextSize
 import com.yet1other.bit.domain.settings.ThemeMode
 import com.yet1other.bit.feature.tab.settings.page.appearance.store.AppearanceStoreFactory
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.launchIn
@@ -19,10 +23,6 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AppearanceComponentTest {
@@ -51,12 +51,13 @@ class AppearanceComponentTest {
     @Test
     fun thePageShowsTheStoredChoices() {
         settings.theme.value = ThemeMode.Dark
-        settings.appearance.value = Appearance(
-            palette = ColorPalette.Teal,
-            pureBlack = true,
-            messageTextSize = MessageTextSize.Larger,
-            chatBackground = ChatBackground.Flow,
-        )
+        settings.appearance.value =
+            Appearance(
+                palette = ColorPalette.Teal,
+                pureBlack = true,
+                messageTextSize = MessageTextSize.Larger,
+                chatBackground = ChatBackground.Flow,
+            )
 
         val model = page().model.value
 
@@ -79,7 +80,13 @@ class AppearanceComponentTest {
         page.onBackgroundSelected(ChatBackground.Signals)
 
         assertEquals(
-            listOf<Any>(ThemeMode.Light, "black true", ColorPalette.Amber, MessageTextSize.Largest, ChatBackground.Signals),
+            listOf<Any>(
+                ThemeMode.Light,
+                "black true",
+                ColorPalette.Amber,
+                MessageTextSize.Largest,
+                ChatBackground.Signals,
+            ),
             settings.writes,
         )
         with(page.model.value) {

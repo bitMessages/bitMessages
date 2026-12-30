@@ -16,10 +16,12 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.Serializable
 
 /**
- * C10 Settings list (Settings-new board): you at the top, three tiles about you, then [Model.groups] of rows, each with a short value.
+ * C10 Settings list (Settings-new board): you at the top, three tiles about you, then [Model.groups] of rows, each with
+ * a short value.
  *
- * A subpage ([Page]) leaves through [Output.OpenPage]; the parent shows it over the list on a phone and beside it on a wide window. The pages
- * about you are in [pageSlot] and the avatar picker in [sheetSlot]. Emergency wipe opens C11 (feature:wipe).
+ * A subpage ([Page]) leaves through [Output.OpenPage]; the parent shows it over the list on a phone and beside it on a
+ * wide window. The pages about you are in [pageSlot] and the avatar picker in [sheetSlot]. Emergency wipe opens C11
+ * (feature:wipe).
  */
 interface SettingsComponent : BackHandlerOwner {
     val model: Value<Model>
@@ -47,7 +49,14 @@ interface SettingsComponent : BackHandlerOwner {
 
     /** The settings subpages. */
     @Serializable
-    enum class Page { Privacy, Notifications, Network, DataStorage, Appearance, About }
+    enum class Page {
+        Privacy,
+        Notifications,
+        Network,
+        DataStorage,
+        Appearance,
+        About,
+    }
 
     data class Model(
         /** Null until the identity is read. */
@@ -61,7 +70,10 @@ interface SettingsComponent : BackHandlerOwner {
 
     /** Who is around, or why that is not known. */
     sealed interface Near {
-        /** [count]: those with a direct link. Never added to the people over other phones: the two can disagree for a moment. */
+        /**
+         * [count]: those with a direct link. Never added to the people over other phones: the two can disagree for a
+         * moment.
+         */
         data class People(val count: Int) : Near
 
         /** The switch of the phone. */
@@ -100,7 +112,11 @@ interface SettingsComponent : BackHandlerOwner {
         data object EmergencyWipe : Row
     }
 
-    enum class Notifying { On, Off, OffInSystem }
+    enum class Notifying {
+        On,
+        Off,
+        OffInSystem,
+    }
 
     sealed interface Sheet {
         class AvatarPicker(val component: AvatarPickerComponent) : Sheet

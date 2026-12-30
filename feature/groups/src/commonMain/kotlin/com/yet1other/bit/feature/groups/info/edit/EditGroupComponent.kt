@@ -11,8 +11,9 @@ import com.yet1other.bit.feature.avatar.AvatarSerializer
 import kotlinx.serialization.Serializable
 
 /**
- * "Edit group" (ADR-061): its name and, one step further, its avatar; only its creator can. The avatar on the group's page opens the picker at once
- * ([Start.avatarOnly]), and Save there is the end. The page keeps it in its own sheet slot and closes it on every [Output].
+ * "Edit group" (ADR-061): its name and, one step further, its avatar; only its creator can. The avatar on the group's
+ * page opens the picker at once ([Start.avatarOnly]), and Save there is the end. The page keeps it in its own sheet
+ * slot and closes it on every [Output].
  */
 interface EditGroupComponent : BackHandlerOwner {
     val stack: Value<ChildStack<*, Step>>
@@ -48,6 +49,7 @@ interface EditGroupComponent : BackHandlerOwner {
 
     sealed interface Step {
         data object Form : Step
+
         class Avatar(val component: AvatarPickerComponent) : Step
     }
 
@@ -63,6 +65,7 @@ interface EditGroupComponent : BackHandlerOwner {
     sealed interface Output {
         /** Nothing was changed. */
         data object Closed : Output
+
         data object Changed : Output
 
         /** Only the avatar is another one. */
@@ -76,6 +79,11 @@ interface EditGroupComponent : BackHandlerOwner {
     }
 
     fun interface Factory {
-        operator fun invoke(componentContext: ComponentContext, group: ChatId, start: Start, onOutput: (Output) -> Unit): EditGroupComponent
+        operator fun invoke(
+            componentContext: ComponentContext,
+            group: ChatId,
+            start: Start,
+            onOutput: (Output) -> Unit,
+        ): EditGroupComponent
     }
 }

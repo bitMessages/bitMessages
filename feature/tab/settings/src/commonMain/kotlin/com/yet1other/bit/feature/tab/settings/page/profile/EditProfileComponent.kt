@@ -11,8 +11,9 @@ import com.yet1other.bit.feature.avatar.AvatarPickerComponent
 import com.yet1other.bit.feature.tab.settings.page.qr.QrCodeComponent
 
 /**
- * Edit profile (Profile-new board), a full page: the avatar and the name, stored together by Save, and what your key shows of you. The field
- * stops at 32 bytes (a paste is cut at the last whole character). Back with changes asks first. The status line comes after the beta.
+ * Edit profile (Profile-new board), a full page: the avatar and the name, stored together by Save, and what your key
+ * shows of you. The field stops at 32 bytes (a paste is cut at the last whole character). Back with changes asks first.
+ * The status line comes after the beta.
  */
 interface EditProfileComponent : BackHandlerOwner {
     val model: Value<Model>

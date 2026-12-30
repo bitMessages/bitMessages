@@ -1,15 +1,15 @@
 package com.yet1other.bit.media.space
 
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class FreeSpaceTest {
@@ -39,7 +39,9 @@ class FreeSpaceTest {
         var free = Long.MAX_VALUE
         var asked = 0
         val seen = mutableListOf<Boolean>()
-        val job = launch { FreeSpace(StandardTestDispatcher(testScheduler)) { free.also { asked++ } }.isLow.collect { seen += it } }
+        val job = launch {
+            FreeSpace(StandardTestDispatcher(testScheduler)) { free.also { asked++ } }.isLow.collect { seen += it }
+        }
         for (now in listOf(Long.MAX_VALUE, 0L, 0L, Long.MAX_VALUE)) {
             free = now
             advanceTimeBy(FreeSpace.CHECK_MS)

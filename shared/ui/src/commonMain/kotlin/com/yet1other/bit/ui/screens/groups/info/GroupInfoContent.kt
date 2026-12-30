@@ -130,9 +130,9 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The page of a group (GroupInfo7 board): the hero, Mute, Search and Add as tiles, what has to be known about the group, the open invitations and
- * the members by whether they are in this area. The rows are on cards. Back and, for the creator, the pencil float on top; the title pill fades in
- * once the hero has scrolled away.
+ * The page of a group (GroupInfo7 board): the hero, Mute, Search and Add as tiles, what has to be known about the
+ * group, the open invitations and the members by whether they are in this area. The rows are on cards. Back and, for
+ * the creator, the pencil float on top; the title pill fades in once the hero has scrolled away.
  */
 @Composable
 internal fun GroupInfoContent(component: GroupInfoComponent, modifier: Modifier = Modifier) {
@@ -161,7 +161,10 @@ internal fun GroupInfoContent(component: GroupInfoComponent, modifier: Modifier 
         // Empty for the moment until the group is read.
         if (model.name.isNotEmpty()) page(model, component)
     }
-    AppSheetSlot(component.sheetSlot.subscribeAsState().value.child?.instance, { component.sheetSlot.value.child?.instance?.close() }) { sheet ->
+    AppSheetSlot(
+        component.sheetSlot.subscribeAsState().value.child?.instance,
+        { component.sheetSlot.value.child?.instance?.close() },
+    ) { sheet ->
         when (sheet) {
             is Sheet.Member -> MemberSheetBody(sheet.component)
             is Sheet.Edit -> EditGroupBody(sheet.component)
@@ -175,55 +178,79 @@ internal fun GroupInfoContent(component: GroupInfoComponent, modifier: Modifier 
     }
 }
 
-private fun Sheet.close() = when (this) {
-    is Sheet.Member -> component.onDismissed()
-    is Sheet.Edit -> component.onCloseClicked()
-    is Sheet.Add -> component.onCloseClicked()
-}
-
-private suspend fun Notice.text(): String = when (this) {
-    Notice.Changed -> getString(Res.string.groups_changed)
-    Notice.AvatarChanged -> getString(Res.string.groups_avatar_changed)
-    is Notice.Invited -> if (people.size == 1) {
-        getString(Res.string.groups_invitation_sent, peerNameString(people.single()))
-    } else {
-        getPluralString(Res.plurals.groups_invitations_sent, people.size, people.size)
+private fun Sheet.close() =
+    when (this) {
+        is Sheet.Member -> component.onDismissed()
+        is Sheet.Edit -> component.onCloseClicked()
+        is Sheet.Add -> component.onCloseClicked()
     }
-    is Notice.Removed -> getString(Res.string.groups_removed, peerNameString(name))
-    Notice.InvitationCancelled -> getString(Res.string.groups_invitation_cancelled)
-    Notice.NotSaved -> getString(Res.string.common_not_saved)
-    Notice.NotPossible -> getString(Res.string.groups_change_not_possible)
-    Notice.NoPrivateChat -> getString(Res.string.live_no_private_chat)
-}
+
+private suspend fun Notice.text(): String =
+    when (this) {
+        Notice.Changed -> getString(Res.string.groups_changed)
+        Notice.AvatarChanged -> getString(Res.string.groups_avatar_changed)
+        is Notice.Invited ->
+            if (people.size == 1) {
+                getString(Res.string.groups_invitation_sent, peerNameString(people.single()))
+            } else {
+                getPluralString(Res.plurals.groups_invitations_sent, people.size, people.size)
+            }
+        is Notice.Removed -> getString(Res.string.groups_removed, peerNameString(name))
+        Notice.InvitationCancelled -> getString(Res.string.groups_invitation_cancelled)
+        Notice.NotSaved -> getString(Res.string.common_not_saved)
+        Notice.NotPossible -> getString(Res.string.groups_change_not_possible)
+        Notice.NoPrivateChat -> getString(Res.string.live_no_private_chat)
+    }
 
 private fun LazyListScope.page(model: Model, component: GroupInfoComponent) {
     item(key = "hero", contentType = "hero") { Hero(model, component::onAvatarClicked) }
     item(key = "tiles", contentType = "tiles") { Tiles(model, component) }
     model.creatorWhoLeft?.let { creator ->
         item(key = "creator left", contentType = "banner") {
-            Banner(Res.drawable.ic_info, stringResource(Res.string.groups_creator_left_title), stringResource(Res.string.groups_creator_left_body, peerNameText(creator)))
+            Banner(
+                Res.drawable.ic_info,
+                stringResource(Res.string.groups_creator_left_title),
+                stringResource(Res.string.groups_creator_left_body, peerNameText(creator)),
+            )
         }
     }
     if (model.yours && model.full) {
         item(key = "full", contentType = "banner") {
-            Banner(Res.drawable.ic_group, stringResource(Res.string.groups_full_title), stringResource(Res.string.groups_full_body, GroupLimits.MAX_MEMBERS))
+            Banner(
+                Res.drawable.ic_group,
+                stringResource(Res.string.groups_full_title),
+                stringResource(Res.string.groups_full_body, GroupLimits.MAX_MEMBERS),
+            )
         }
     }
     item(key = "encryption", contentType = "encryption") {
-        DetailsNote(Res.drawable.ic_lock, stringResource(Res.string.groups_encryption_title), stringResource(Res.string.groups_encryption_body))
+        DetailsNote(
+            Res.drawable.ic_lock,
+            stringResource(Res.string.groups_encryption_title),
+            stringResource(Res.string.groups_encryption_body),
+        )
     }
     section(Res.string.groups_section_invited, model.invited, component::onMemberClicked)
 
-    item(key = "members", contentType = "section") { SectionTitle(pluralStringResource(Res.plurals.groups_members, model.members, model.members)) }
+    item(key = "members", contentType = "section") {
+        SectionTitle(pluralStringResource(Res.plurals.groups_members, model.members, model.members))
+    }
     val rows = if (model.canAdd) 2 else 1
-    if (model.canAdd) item(key = "add", contentType = "add") { AddRow(GroupedListDefaults.shape(0, rows), component::onAddClicked) }
+    if (model.canAdd)
+        item(key = "add", contentType = "add") { AddRow(GroupedListDefaults.shape(0, rows), component::onAddClicked) }
     model.you?.let { you ->
-        item(key = "you", contentType = "member") { MemberRow(you, isYou = true, GroupedListDefaults.shape(rows - 1, rows), Modifier.gap(rows - 1)) }
+        item(key = "you", contentType = "member") {
+            MemberRow(you, isYou = true, GroupedListDefaults.shape(rows - 1, rows), Modifier.gap(rows - 1))
+        }
     }
     section(Res.string.groups_section_in_area, model.inArea, component::onMemberClicked)
     section(Res.string.groups_section_out_of_range, model.outOfRange, component::onMemberClicked)
     item(key = "leave", contentType = "leave") {
-        DetailsDangerRow(Res.drawable.ic_logout, stringResource(Res.string.groups_leave_action), component::onLeaveClicked)
+        DetailsDangerRow(
+            Res.drawable.ic_logout,
+            stringResource(Res.string.groups_leave_action),
+            component::onLeaveClicked,
+        )
     }
 }
 
@@ -234,7 +261,14 @@ private fun LazyListScope.section(title: StringResource, people: List<Member>, o
     if (people.isEmpty()) return
     item(key = title.key, contentType = "section") { SectionTitle(stringResource(title, people.size)) }
     itemsIndexed(people, key = { _, it -> it.id.value }, contentType = { _, _ -> "member" }) { index, member ->
-        MemberRow(member, isYou = false, GroupedListDefaults.shape(index, people.size), Modifier.animateItem().gap(index)) { onClick(member.id) }
+        MemberRow(
+            member,
+            isYou = false,
+            GroupedListDefaults.shape(index, people.size),
+            Modifier.animateItem().gap(index),
+        ) {
+            onClick(member.id)
+        }
     }
 }
 
@@ -243,16 +277,22 @@ private fun membersText(model: Model) = pluralStringResource(Res.plurals.groups_
 
 /** "4 in this area"; nothing while you are alone. */
 @Composable
-private fun reachText(model: Model): String? = when {
-    model.inArea.isNotEmpty() -> stringResource(Res.string.groups_in_reach, model.inArea.size)
-    model.outOfRange.isNotEmpty() -> stringResource(Res.string.groups_nobody_in_reach)
-    else -> null
-}
+private fun reachText(model: Model): String? =
+    when {
+        model.inArea.isNotEmpty() -> stringResource(Res.string.groups_in_reach, model.inArea.size)
+        model.outOfRange.isNotEmpty() -> stringResource(Res.string.groups_nobody_in_reach)
+        else -> null
+    }
 
 @Composable
 private fun Hero(model: Model, onAvatarClick: () -> Unit) {
     val change = stringResource(Res.string.groups_avatar_change_label)
-    val avatar = if (model.yours) Modifier.clip(CircleShape).clickable(role = Role.Button, onClick = onAvatarClick).semantics { contentDescription = change } else Modifier
+    val avatar =
+        if (model.yours)
+            Modifier.clip(CircleShape).clickable(role = Role.Button, onClick = onAvatarClick).semantics {
+                contentDescription = change
+            }
+        else Modifier
     DetailsHero(
         avatar = { Box(avatar) { GroupAvatar(model.name, model.avatar, AvatarSize.Hero) } },
         words = listOfNotNull(membersText(model), reachText(model)),
@@ -275,7 +315,10 @@ private fun TitlePill(model: Model, onClick: () -> Unit) {
         onClickLabel = stringResource(Res.string.profile_scroll_top),
         contentDescription = "${model.name}. ${words.joinToString(", ")}",
         avatar = { GroupAvatar(model.name, model.avatar, AvatarSize.Small) },
-        titleIcons = if (model.muted) ({ FloatingTitlePillDefaults.TitleIcon(painterResource(Res.drawable.ic_notifications_off)) }) else null,
+        titleIcons =
+            if (model.muted)
+                ({ FloatingTitlePillDefaults.TitleIcon(painterResource(Res.drawable.ic_notifications_off)) })
+            else null,
         status = { FloatingTitlePillDefaults.StatusText(words.joinToString(" · ")) },
     )
 }
@@ -288,9 +331,19 @@ private fun Tiles(model: Model, component: GroupInfoComponent) = DetailsTiles {
         label = stringResource(if (model.muted) Res.string.groups_unmute_label else Res.string.groups_mute_label),
         onClick = component::onMuteClicked,
     )
-    DetailsTile(Res.drawable.ic_search, stringResource(Res.string.groups_search_tile), stringResource(Res.string.groups_search_label), component::onSearchClicked)
+    DetailsTile(
+        Res.drawable.ic_search,
+        stringResource(Res.string.groups_search_tile),
+        stringResource(Res.string.groups_search_label),
+        component::onSearchClicked,
+    )
     if (model.canAdd) {
-        DetailsTile(Res.drawable.ic_person_add, stringResource(Res.string.groups_add), stringResource(Res.string.groups_add_title), component::onAddClicked)
+        DetailsTile(
+            Res.drawable.ic_person_add,
+            stringResource(Res.string.groups_add),
+            stringResource(Res.string.groups_add_title),
+            component::onAddClicked,
+        )
     }
 }
 
@@ -298,12 +351,12 @@ private fun Tiles(model: Model, component: GroupInfoComponent) = DetailsTiles {
 private fun Banner(icon: DrawableResource, title: String, text: String) {
     val colors = MaterialTheme.colorScheme
     Row(
-        modifier = Modifier
-            .padding(top = GroupedListDefaults.GroupSpacing)
-            .fillMaxWidth()
-            .background(colors.tertiaryContainer, RoundedCornerShape(GroupedListDefaults.OuterCorner))
-            .padding(16.dp)
-            .semantics(mergeDescendants = true) { },
+        modifier =
+            Modifier.padding(top = GroupedListDefaults.GroupSpacing)
+                .fillMaxWidth()
+                .background(colors.tertiaryContainer, RoundedCornerShape(GroupedListDefaults.OuterCorner))
+                .padding(16.dp)
+                .semantics(mergeDescendants = true) {},
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Icon(painterResource(icon), contentDescription = null, tint = colors.onTertiaryContainer)
@@ -320,7 +373,10 @@ private fun SectionTitle(text: String) {
         text = text,
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp).semantics { heading() },
+        modifier =
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp).semantics {
+                heading()
+            },
     )
 }
 
@@ -328,10 +384,21 @@ private fun SectionTitle(text: String) {
 private fun AddRow(shape: Shape, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     DetailsRow(shape, onClick = onClick) {
-        Box(Modifier.size(AvatarSize.Medium).background(colors.secondaryContainer, CircleShape), contentAlignment = Alignment.Center) {
-            Icon(painterResource(Res.drawable.ic_person_add), contentDescription = null, tint = colors.onSecondaryContainer)
+        Box(
+            Modifier.size(AvatarSize.Medium).background(colors.secondaryContainer, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painterResource(Res.drawable.ic_person_add),
+                contentDescription = null,
+                tint = colors.onSecondaryContainer,
+            )
         }
-        Text(stringResource(Res.string.groups_add_title), style = MaterialTheme.typography.bodyLarge, color = colors.primary)
+        Text(
+            stringResource(Res.string.groups_add_title),
+            style = MaterialTheme.typography.bodyLarge,
+            color = colors.primary,
+        )
     }
 }
 
@@ -342,19 +409,26 @@ internal fun memberLine(member: Member): String {
     return when {
         member.blocked -> stringResource(Res.string.profile_trust_blocked)
         state is Member.State.Joined -> state.reach.text()
-        else -> stringResource(
-            when ((state as Member.State.Invited).arrived) {
-                true -> Res.string.groups_no_answer
-                false -> Res.string.groups_not_reached
-                null -> Res.string.groups_member_invited
-            },
-        )
+        else ->
+            stringResource(
+                when ((state as Member.State.Invited).arrived) {
+                    true -> Res.string.groups_no_answer
+                    false -> Res.string.groups_not_reached
+                    null -> Res.string.groups_member_invited
+                },
+            )
     }
 }
 
 /** With the tag Creator. Your own row says "You" and opens nothing. */
 @Composable
-private fun MemberRow(member: Member, isYou: Boolean, shape: Shape, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
+private fun MemberRow(
+    member: Member,
+    isYou: Boolean,
+    shape: Shape,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+) {
     val line = if (isYou) stringResource(Res.string.groups_you) else memberLine(member)
     val creator = stringResource(Res.string.groups_creator)
     DetailsRow(shape, modifier, onClick = onClick) {
@@ -368,50 +442,35 @@ private fun MemberRow(member: Member, isYou: Boolean, shape: Shape, modifier: Mo
             modifier = Modifier.weight(1f),
         )
         if (member.creator) {
-            Text(creator, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.clearAndSetSemantics { })
+            Text(
+                creator,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.clearAndSetSemantics {},
+            )
         }
     }
 }
 
-@Preview
-@Composable
-private fun GroupCreatorPreview() = InfoPreview(State.Creator)
+@Preview @Composable private fun GroupCreatorPreview() = InfoPreview(State.Creator)
 
-@Preview
-@Composable
-private fun GroupCreatorDarkPreview() = InfoPreview(State.Creator, dark = true)
+@Preview @Composable private fun GroupCreatorDarkPreview() = InfoPreview(State.Creator, dark = true)
 
-@Preview
-@Composable
-private fun GroupMemberPreview() = InfoPreview(State.Member)
+@Preview @Composable private fun GroupMemberPreview() = InfoPreview(State.Member)
 
-@Preview
-@Composable
-private fun GroupMemberDarkPreview() = InfoPreview(State.Member, dark = true)
+@Preview @Composable private fun GroupMemberDarkPreview() = InfoPreview(State.Member, dark = true)
 
-@Preview
-@Composable
-private fun GroupInvitedPreview() = InfoPreview(State.Invited)
+@Preview @Composable private fun GroupInvitedPreview() = InfoPreview(State.Invited)
 
-@Preview
-@Composable
-private fun GroupCreatorLeftPreview() = InfoPreview(State.CreatorLeft)
+@Preview @Composable private fun GroupCreatorLeftPreview() = InfoPreview(State.CreatorLeft)
 
-@Preview
-@Composable
-private fun GroupFullPreview() = InfoPreview(State.Full)
+@Preview @Composable private fun GroupFullPreview() = InfoPreview(State.Full)
 
-@Preview
-@Composable
-private fun GroupNobodyNearPreview() = InfoPreview(State.NobodyNear)
+@Preview @Composable private fun GroupNobodyNearPreview() = InfoPreview(State.NobodyNear)
 
-@Preview
-@Composable
-private fun GroupAlonePreview() = InfoPreview(State.Alone)
+@Preview @Composable private fun GroupAlonePreview() = InfoPreview(State.Alone)
 
-@Preview(fontScale = 2f)
-@Composable
-private fun GroupLargeTextPreview() = InfoPreview(State.Invited)
+@Preview(fontScale = 2f) @Composable private fun GroupLargeTextPreview() = InfoPreview(State.Invited)
 
 @Composable
 private fun InfoPreview(state: State, dark: Boolean = false) {

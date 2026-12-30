@@ -1,12 +1,6 @@
 package com.yet1other.bit.audio.wav
 
 import com.yet1other.bit.audio.DraftWrites
-import kotlinx.coroutines.test.runTest
-import kotlinx.io.buffered
-import kotlinx.io.files.Path
-import kotlinx.io.files.SystemFileSystem
-import kotlinx.io.files.SystemTemporaryDirectory
-import kotlinx.io.readByteArray
 import kotlin.random.Random
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -14,11 +8,19 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.test.runTest
+import kotlinx.io.buffered
+import kotlinx.io.files.Path
+import kotlinx.io.files.SystemFileSystem
+import kotlinx.io.files.SystemTemporaryDirectory
+import kotlinx.io.readByteArray
 
 class WavJoinerTest {
 
-    private val folder = Path(SystemTemporaryDirectory, "wav-joiner-" + Random.nextLong().toULong().toString(16))
-        .also { SystemFileSystem.createDirectories(it) }
+    private val folder =
+        Path(SystemTemporaryDirectory, "wav-joiner-" + Random.nextLong().toULong().toString(16)).also {
+            SystemFileSystem.createDirectories(it)
+        }
     private val joiner = WavJoiner()
 
     @AfterTest
@@ -85,5 +87,6 @@ class WavJoinerTest {
         return path.toString()
     }
 
-    private fun read(path: String): ByteArray = SystemFileSystem.source(Path(path)).buffered().use { it.readByteArray() }
+    private fun read(path: String): ByteArray =
+        SystemFileSystem.source(Path(path)).buffered().use { it.readByteArray() }
 }

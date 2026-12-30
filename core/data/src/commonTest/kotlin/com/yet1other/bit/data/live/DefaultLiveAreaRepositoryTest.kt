@@ -18,15 +18,6 @@ import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.live.LiveArea
 import com.yet1other.bit.domain.settings.LiveHistory
 import com.yet1other.bit.transport.PeerId
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.advanceTimeBy
-import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -34,7 +25,16 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 
 private class FakeLiveSource : LiveSource {
     override val events = MutableSharedFlow<LiveEvent>(extraBufferCapacity = 16)
@@ -58,32 +58,34 @@ class DefaultLiveAreaRepositoryTest {
     private var nextId = 0
     private val alex = LiveSender(ByteArray(16) { 0xB7.toByte() }, "Alex")
 
-    private fun TestScope.newRepository(): DefaultLiveAreaRepository = DefaultLiveAreaRepository(
-        live = dao,
-        source = source,
-        retention = LiveRetention(dao, settings),
-        strangers = PeerRetention(NoPeers, NoMessaging(), FakeSettingDao()),
-        wall = WallClock { now },
-        random = RandomBytes { size -> ByteArray(size) { (++nextId).toByte() } },
-        dispatchers = AppDispatchers(default = StandardTestDispatcher(testScheduler)),
-    )
+    private fun TestScope.newRepository(): DefaultLiveAreaRepository =
+        DefaultLiveAreaRepository(
+            live = dao,
+            source = source,
+            retention = LiveRetention(dao, settings),
+            strangers = PeerRetention(NoPeers, NoMessaging(), FakeSettingDao()),
+            wall = WallClock { now },
+            random = RandomBytes { size -> ByteArray(size) { (++nextId).toByte() } },
+            dispatchers = AppDispatchers(default = StandardTestDispatcher(testScheduler)),
+        )
 
     /** Every repository a test made; [liveTest] closes them all. */
     private val made = mutableListOf<DefaultLiveAreaRepository>()
 
     private fun TestScope.repository(): DefaultLiveAreaRepository = newRepository().also { made += it }
 
-    private fun TestScope.started(): DefaultLiveAreaRepository = repository().also {
-        it.start()
-        it.start()
-        runCurrent()
-    }
+    private fun TestScope.started(): DefaultLiveAreaRepository =
+        repository().also {
+            it.start()
+            it.start()
+            runCurrent()
+        }
 
     /**
      * Runs [block] and always stops every repository it made. This is what keeps a failed assertion a failure: the
-     * repository's scope is not the test's, so after the body ends runTest's final advanceUntilIdle would run its
-     * sweep and mark loops forever in virtual time, past the timeout (checked: without the close, mutant B hangs
-     * 10 min). The timeout covers a body that waits on something that never comes.
+     * repository's scope is not the test's, so after the body ends runTest's final advanceUntilIdle would run its sweep
+     * and mark loops forever in virtual time, past the timeout (checked: without the close, mutant B hangs 10 min). The
+     * timeout covers a body that waits on something that never comes.
      */
     private fun liveTest(history: LiveHistory? = null, block: suspend TestScope.() -> Unit) =
         runTest(timeout = 10.seconds) {
@@ -186,7 +188,10 @@ class DefaultLiveAreaRepositoryTest {
         assertEquals(SendResult.OutOfArea, repository.sendText("hi", null), "no link took it")
         assertEquals(1, repository.header(ChatId(1)).first().inArea)
 
-        assertEquals(listOf("hi" to true, "hi" to true), repository.lines().first().map { (it as ChatMessage).text to it.notSent })
+        assertEquals(
+            listOf("hi" to true, "hi" to true),
+            repository.lines().first().map { (it as ChatMessage).text to it.notSent },
+        )
     }
 
     @Test
@@ -218,7 +223,10 @@ class DefaultLiveAreaRepositoryTest {
         assertEquals(LiveArea(4, 2, bluetoothOn = true), repository.area.first())
     }
 
-    /** What is reached now is for the user to see: nobody comes or goes by it, and the chat's header does not hear of it. */
+    /**
+     * What is reached now is for the user to see: nobody comes or goes by it, and the chat's header does not hear of
+     * it.
+     */
     @Test
     fun whatIsReachedNowChangesOnlyTheArea() = live { repository ->
         val areas = mutableListOf<LiveArea>()
@@ -236,9 +244,16 @@ class DefaultLiveAreaRepositoryTest {
         source.area.value = LiveArea(0, 3, true)
         runCurrent()
 
-        assertEquals(listOf(LiveArea(0, bluetoothOn = null), LiveArea(2, 3, true), LiveArea(0, 0, false), LiveArea(0, 3, true)), areas)
+        assertEquals(
+            listOf(LiveArea(0, bluetoothOn = null), LiveArea(2, 3, true), LiveArea(0, 0, false), LiveArea(0, 3, true)),
+            areas,
+        )
         assertEquals(listOf<Int?>(0, 2, 0), headers)
-        assertEquals(SendResult.OutOfArea, repository.sendText("hi", null), "nobody takes a Live text from another phone")
+        assertEquals(
+            SendResult.OutOfArea,
+            repository.sendText("hi", null),
+            "nobody takes a Live text from another phone",
+        )
     }
 
     @Test
@@ -267,19 +282,20 @@ class DefaultLiveAreaRepositoryTest {
     }
 
     @Test
-    fun oneDayKeepsTheHistoryAcrossAreasAndTheSweepDropsOldRows() = live(LiveHistory.OneDay) { repository ->
-        area(1)
-        receive(LiveEvent.Message(alex, id(1), "old", null, now))
-        area(0)
-        now += LiveRetention.CLEAR_AFTER_OUT_MS + 1
-        area(1)
-        assertEquals(2, repository.lines().first().size, "the message and the left line are still there")
+    fun oneDayKeepsTheHistoryAcrossAreasAndTheSweepDropsOldRows() =
+        live(LiveHistory.OneDay) { repository ->
+            area(1)
+            receive(LiveEvent.Message(alex, id(1), "old", null, now))
+            area(0)
+            now += LiveRetention.CLEAR_AFTER_OUT_MS + 1
+            area(1)
+            assertEquals(2, repository.lines().first().size, "the message and the left line are still there")
 
-        now += LiveRetention.KEEP_MS + 1
-        advanceTimeBy(LiveRetention.SWEEP_EVERY_MS + 1)
+            now += LiveRetention.KEEP_MS + 1
+            advanceTimeBy(LiveRetention.SWEEP_EVERY_MS + 1)
 
-        assertEquals(emptyList(), repository.lines().first())
-    }
+            assertEquals(emptyList(), repository.lines().first())
+        }
 
     /** A full disk: neither sweep ends the app or stops the other one, and the next one tries again. */
     @Test
@@ -290,17 +306,27 @@ class DefaultLiveAreaRepositoryTest {
             tried += name
             if (broken) throw IllegalStateException("disk full")
         }
-        val rows = object : LiveDao by dao {
-            override suspend fun deleteBefore(cutMs: Long) = sweeps("Live")
-        }
-        val peers = object : PeerDao by NoPeers {
-            override suspend fun deleteUntouched(seenBeforeMs: Long, stays: (PeersByIds) -> Boolean) = 0.also { sweeps("strangers") }
-        }
+        val rows =
+            object : LiveDao by dao {
+                override suspend fun deleteBefore(cutMs: Long) = sweeps("Live")
+            }
+        val peers =
+            object : PeerDao by NoPeers {
+                override suspend fun deleteUntouched(seenBeforeMs: Long, stays: (PeersByIds) -> Boolean) =
+                    0.also { sweeps("strangers") }
+            }
         val marks = FakeSettingDao().apply { put(PeerRetention.LAST_KEY, "$now") }
-        val repository = DefaultLiveAreaRepository(
-            rows, source, LiveRetention(rows, settings), PeerRetention(peers, NoMessaging(), marks), WallClock { now },
-            RandomBytes { ByteArray(it) }, AppDispatchers(default = StandardTestDispatcher(testScheduler)),
-        ).also { made += it }
+        val repository =
+            DefaultLiveAreaRepository(
+                    rows,
+                    source,
+                    LiveRetention(rows, settings),
+                    PeerRetention(peers, NoMessaging(), marks),
+                    WallClock { now },
+                    RandomBytes { ByteArray(it) },
+                    AppDispatchers(default = StandardTestDispatcher(testScheduler)),
+                )
+                .also { made += it }
 
         repository.start()
         runCurrent()
@@ -311,16 +337,17 @@ class DefaultLiveAreaRepositoryTest {
     }
 
     @Test
-    fun aRowOlderThanOneDayIsNotReadBeforeTheNextSweep() = live(LiveHistory.OneDay) { repository ->
-        area(1)
-        receive(LiveEvent.Message(alex, id(1), "old", null, now))
-        now += 1
-        receive(LiveEvent.Message(alex, id(2), "newer", null, now))
+    fun aRowOlderThanOneDayIsNotReadBeforeTheNextSweep() =
+        live(LiveHistory.OneDay) { repository ->
+            area(1)
+            receive(LiveEvent.Message(alex, id(1), "old", null, now))
+            now += 1
+            receive(LiveEvent.Message(alex, id(2), "newer", null, now))
 
-        now += LiveRetention.KEEP_MS
-        assertEquals(listOf("newer"), repository.lines().first().map { (it as ChatMessage).text })
-        assertEquals(2, dao.rows.value.size, "still stored: the sweep runs every 6 h")
-    }
+            now += LiveRetention.KEEP_MS
+            assertEquals(listOf("newer"), repository.lines().first().map { (it as ChatMessage).text })
+            assertEquals(2, dao.rows.value.size, "still stored: the sweep runs every 6 h")
+        }
 
     @Test
     fun anOpenListDropsARowWhenItReachesOneDay() = liveTest {
@@ -371,9 +398,17 @@ class DefaultLiveAreaRepositoryTest {
         val message = assertIs<ChatMessage>(entries[0])
         assertEquals("hithere", message.text)
         assertEquals("Alex", message.author?.nickname)
-        assertEquals(null, assertIs<ChatNote.Joined>(entries[1]).peer.nickname, "nothing visible: no name, the screen shows the code")
+        assertEquals(
+            null,
+            assertIs<ChatNote.Joined>(entries[1]).peer.nickname,
+            "nothing visible: no name, the screen shows the code",
+        )
         val third = assertIs<ChatMessage>(entries[2])
-        assertEquals("C" to "\uFF23\uFF03 #3F2A", third.author?.nickname to third.text, "the rules of a name are not those of a text")
+        assertEquals(
+            "C" to "\uFF23\uFF03 #3F2A",
+            third.author?.nickname to third.text,
+            "the rules of a name are not those of a text",
+        )
         assertEquals(3, entries.size, "whitespace-only text is dropped")
     }
 
@@ -450,33 +485,35 @@ class DefaultLiveAreaRepositoryTest {
         lines().first().filterIsInstance<ChatNote.Joined>().map { it.peer.nickname }
 
     @Test
-    fun afterAShortStopOfOurOwnOnlySomebodyNewJoins() = live(LiveHistory.OneDay) { repository ->
-        comes(alex, 1)
-        stopOf(alex)
-        now += LiveRetention.CLEAR_AFTER_OUT_MS
-        comes(alex, 1)
-        assertEquals(listOf("Alex"), repository.joined(), "from before the stop")
-        comes(nino, 2)
-        assertEquals(listOf("Alex", "Nino"), repository.joined())
+    fun afterAShortStopOfOurOwnOnlySomebodyNewJoins() =
+        live(LiveHistory.OneDay) { repository ->
+            comes(alex, 1)
+            stopOf(alex)
+            now += LiveRetention.CLEAR_AFTER_OUT_MS
+            comes(alex, 1)
+            assertEquals(listOf("Alex"), repository.joined(), "from before the stop")
+            comes(nino, 2)
+            assertEquals(listOf("Alex", "Nino"), repository.joined())
 
-        // Each stop counts for itself, and a real leave ends it.
-        stopOf(alex, nino)
-        now += 1_000
-        comes(nino, 1)
-        area(0)
-        now += 1_000
-        comes(nino, 1)
-        comes(alex, 2)
-        assertEquals(listOf("Alex", "Nino", "Nino"), repository.joined())
-        assertEquals(1, repository.lines().first().count { it is ChatNote.YouLeft })
-    }
+            // Each stop counts for itself, and a real leave ends it.
+            stopOf(alex, nino)
+            now += 1_000
+            comes(nino, 1)
+            area(0)
+            now += 1_000
+            comes(nino, 1)
+            comes(alex, 2)
+            assertEquals(listOf("Alex", "Nino", "Nino"), repository.joined())
+            assertEquals(1, repository.lines().first().count { it is ChatNote.YouLeft })
+        }
 
     @Test
-    fun afterALongStopOfOurOwnEverybodyJoins() = live(LiveHistory.OneDay) { repository ->
-        comes(alex, 1)
-        stopOf(alex)
-        now += LiveRetention.CLEAR_AFTER_OUT_MS + 1
-        comes(alex, 1)
-        assertEquals(listOf("Alex", "Alex"), repository.joined())
-    }
+    fun afterALongStopOfOurOwnEverybodyJoins() =
+        live(LiveHistory.OneDay) { repository ->
+            comes(alex, 1)
+            stopOf(alex)
+            now += LiveRetention.CLEAR_AFTER_OUT_MS + 1
+            comes(alex, 1)
+            assertEquals(listOf("Alex", "Alex"), repository.joined())
+        }
 }

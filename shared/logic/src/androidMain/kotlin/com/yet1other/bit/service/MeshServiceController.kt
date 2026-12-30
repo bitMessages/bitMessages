@@ -3,12 +3,12 @@ package com.yet1other.bit.service
 import com.yet1other.bit.common.Log
 
 /**
- * Decides when the Android foreground service of the mesh runs (architecture §7.3). The service only holds the
- * process: it owns neither the mesh nor the graph.
+ * Decides when the Android foreground service of the mesh runs (architecture §7.3). The service only holds the process:
+ * it owns neither the mesh nor the graph.
  *
- * It starts when the mesh starts or runs, the app is in the foreground and the Bluetooth permissions are granted (Android 14
- * refuses a `connectedDevice` service without them), and stops only when the mesh stops. A start the system refuses
- * is tried again the next time the app comes to the foreground, not before.
+ * It starts when the mesh starts or runs, the app is in the foreground and the Bluetooth permissions are granted
+ * (Android 14 refuses a `connectedDevice` service without them), and stops only when the mesh stops. A start the system
+ * refuses is tried again the next time the app comes to the foreground, not before.
  *
  * Without an activity the service runs only after [MeshSystemStart] said Go: [startFromBackground] at the boot or an
  * update of the app, [adopt] for the sticky restart after a kill.
@@ -29,10 +29,11 @@ class MeshServiceController(
     fun update(meshRunning: Boolean, inForeground: Boolean, permitted: Boolean) {
         if (!meshRunning || !inForeground) refusedInThisForeground = false
         when {
-            !meshRunning -> if (wanted) {
-                wanted = false
-                stop()
-            }
+            !meshRunning ->
+                if (wanted) {
+                    wanted = false
+                    stop()
+                }
             wanted || !inForeground || !permitted || refusedInThisForeground -> Unit
             else -> {
                 wanted = true
@@ -42,8 +43,8 @@ class MeshServiceController(
     }
 
     /**
-     * The boot or an update of the app, with the mesh already running: asks for the service from the background,
-     * which Android allows while it delivers those broadcasts. A refusal is not tried again until the app opens.
+     * The boot or an update of the app, with the mesh already running: asks for the service from the background, which
+     * Android allows while it delivers those broadcasts. A refusal is not tried again until the app opens.
      */
     fun startFromBackground() {
         if (wanted) return
@@ -63,14 +64,15 @@ class MeshServiceController(
      * `ForegroundServiceStartNotAllowedException` (API 31) and the service type exceptions (API 34) are
      * [IllegalStateException]s; catching the parent needs no API check.
      */
-    fun attempt(step: () -> Unit): Boolean = try {
-        step()
-        true
-    } catch (e: IllegalStateException) {
-        refused(e)
-    } catch (e: SecurityException) {
-        refused(e)
-    }
+    fun attempt(step: () -> Unit): Boolean =
+        try {
+            step()
+            true
+        } catch (e: IllegalStateException) {
+            refused(e)
+        } catch (e: SecurityException) {
+            refused(e)
+        }
 
     private fun refused(cause: Exception): Boolean {
         Log.w(TAG, "foreground service refused: ${cause::class.simpleName}")

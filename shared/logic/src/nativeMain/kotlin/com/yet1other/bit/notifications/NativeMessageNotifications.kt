@@ -3,6 +3,7 @@ package com.yet1other.bit.notifications
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.feature.root.link.AppLink
+import kotlin.coroutines.resume
 import kotlinx.coroutines.suspendCancellableCoroutine
 import platform.UserNotifications.UNMutableNotificationContent
 import platform.UserNotifications.UNNotification
@@ -18,12 +19,11 @@ import platform.UserNotifications.UNShowPreviewsSetting
 import platform.UserNotifications.UNTextInputNotificationAction
 import platform.UserNotifications.UNTextInputNotificationResponse
 import platform.UserNotifications.UNUserNotificationCenter
-import kotlin.coroutines.resume
 
 /**
  * One notification per chat in Notification Center (ADR-058). While previews are hidden the system shows the name and
- * [MessageNotification.label] instead of the text. The app's notification delegate (Swift) gets a tap and gives
- * [LINK] of its `userInfo` to `AppRoot.openLink`. Without the permission the system drops it.
+ * [MessageNotification.label] instead of the text. The app's notification delegate (Swift) gets a tap and gives [LINK]
+ * of its `userInfo` to `AppRoot.openLink`. Without the permission the system drops it.
  */
 class NativeMessageNotifications : MessageNotificationPresenter {
     private val center = UNUserNotificationCenter.currentNotificationCenter()
@@ -31,31 +31,32 @@ class NativeMessageNotifications : MessageNotificationPresenter {
 
     override fun show(notification: MessageNotification, done: () -> Unit) {
         register(notification.labels, notification.actions)
-        val content = UNMutableNotificationContent().apply {
-            setTitle(notification.name)
-            // The system shows one text: what happened to the reply comes first.
-            setBody(listOfNotNull(notification.notSent, notification.text ?: notification.label).joinToString("\n"))
-            setCategoryIdentifier(
-                when {
-                    notification.invitation -> INVITATION
-                    notification.answers != null -> ANSWERED
-                    else -> CATEGORY
-                },
-            )
-            setThreadIdentifier(notification.chat.identifier)
-            setUserInfo(
-                buildMap<Any?, Any?> {
-                    put(LINK, AppLink.Chat(notification.chat).url)
-                    notification.answers?.let { put(UP_TO, it.value) }
-                },
-            )
-            if (notification.alert) {
-                setSound(UNNotificationSound.defaultSound)
-            } else {
-                // A redraw of one that is there: into the list, with no sound and no banner.
-                setInterruptionLevel(UNNotificationInterruptionLevel.UNNotificationInterruptionLevelPassive)
+        val content =
+            UNMutableNotificationContent().apply {
+                setTitle(notification.name)
+                // The system shows one text: what happened to the reply comes first.
+                setBody(listOfNotNull(notification.notSent, notification.text ?: notification.label).joinToString("\n"))
+                setCategoryIdentifier(
+                    when {
+                        notification.invitation -> INVITATION
+                        notification.answers != null -> ANSWERED
+                        else -> CATEGORY
+                    },
+                )
+                setThreadIdentifier(notification.chat.identifier)
+                setUserInfo(
+                    buildMap<Any?, Any?> {
+                        put(LINK, AppLink.Chat(notification.chat).url)
+                        notification.answers?.let { put(UP_TO, it.value) }
+                    },
+                )
+                if (notification.alert) {
+                    setSound(UNNotificationSound.defaultSound)
+                } else {
+                    // A redraw of one that is there: into the list, with no sound and no banner.
+                    setInterruptionLevel(UNNotificationInterruptionLevel.UNNotificationInterruptionLevelPassive)
+                }
             }
-        }
         // The same identifier replaces the notification of this chat.
         center.addNotificationRequest(
             UNNotificationRequest.requestWithIdentifier(notification.chat.identifier, content, trigger = null),
@@ -64,15 +65,16 @@ class NativeMessageNotifications : MessageNotificationPresenter {
     }
 
     /**
-     * There is no app over the database, so [response] was not stored and nobody knows the chat. For a reply a notification of its own says
-     * [notSent], without the name and the text. It stands when this returns.
+     * There is no app over the database, so [response] was not stored and nobody knows the chat. For a reply a
+     * notification of its own says [notSent], without the name and the text. It stands when this returns.
      */
     suspend fun showReplyLost(response: UNNotificationResponse, notSent: String) {
         if (response.actionIdentifier != REPLY) return
-        val content = UNMutableNotificationContent().apply {
-            setTitle(notSent)
-            setSound(UNNotificationSound.defaultSound)
-        }
+        val content =
+            UNMutableNotificationContent().apply {
+                setTitle(notSent)
+                setSound(UNNotificationSound.defaultSound)
+            }
         suspendCancellableCoroutine { continuation ->
             center.addNotificationRequest(
                 UNNotificationRequest.requestWithIdentifier(REPLY_LOST, content, trigger = null),
@@ -105,7 +107,11 @@ class NativeMessageNotifications : MessageNotificationPresenter {
         if (labels to actions == registered) return
         registered = labels to actions
         center.setNotificationCategories(
-            setOf(category(CATEGORY, labels.message), category(ANSWERED, labels.message, actions.toNative()), category(INVITATION, labels.invitation)),
+            setOf(
+                category(CATEGORY, labels.message),
+                category(ANSWERED, labels.message, actions.toNative()),
+                category(INVITATION, labels.invitation),
+            ),
         )
     }
 
@@ -119,24 +125,31 @@ class NativeMessageNotifications : MessageNotificationPresenter {
         )
 
     /** Both ask to unlock the iPhone, and neither opens the app. */
-    private fun ActionLabels.toNative(): List<UNNotificationAction> = listOf(
-        UNTextInputNotificationAction.actionWithIdentifier(
-            identifier = REPLY,
-            title = reply,
-            options = UNNotificationActionOptionAuthenticationRequired,
-            textInputButtonTitle = send,
-            textInputPlaceholder = hint,
-        ),
-        UNNotificationAction.actionWithIdentifier(
-            identifier = MARK_READ,
-            title = markRead,
-            options = UNNotificationActionOptionAuthenticationRequired,
-        ),
-    )
+    private fun ActionLabels.toNative(): List<UNNotificationAction> =
+        listOf(
+            UNTextInputNotificationAction.actionWithIdentifier(
+                identifier = REPLY,
+                title = reply,
+                options = UNNotificationActionOptionAuthenticationRequired,
+                textInputButtonTitle = send,
+                textInputPlaceholder = hint,
+            ),
+            UNNotificationAction.actionWithIdentifier(
+                identifier = MARK_READ,
+                title = markRead,
+                options = UNNotificationActionOptionAuthenticationRequired,
+            ),
+        )
 
-    private val ChatId.identifier get() = "$PREFIX$value"
+    private val ChatId.identifier
+        get() = "$PREFIX$value"
 
-    private fun String.chat(): ChatId? = takeIf { it.startsWith(PREFIX) }?.removePrefix(PREFIX)?.toLongOrNull()?.let(::ChatId)
+    private fun String.chat(): ChatId? = takeIf {
+        it.startsWith(PREFIX)
+    }
+        ?.removePrefix(PREFIX)
+        ?.toLongOrNull()
+        ?.let(::ChatId)
 
     internal companion object {
         /** Also in `AppDelegate` (iOSApp.swift). */
@@ -154,7 +167,10 @@ class NativeMessageNotifications : MessageNotificationPresenter {
     }
 }
 
-/** What the notification's own `userInfo` and the typed text say. [lost]: see [MessageActions.reply]. [done] runs once, also for a response that is no action of ours. */
+/**
+ * What the notification's own `userInfo` and the typed text say. [lost]: see [MessageActions.reply]. [done] runs once,
+ * also for a response that is no action of ours.
+ */
 fun MessageActions.answer(response: UNNotificationResponse, lost: suspend () -> Unit, done: () -> Unit) {
     val info = response.notification.request.content.userInfo
     val chat = ((info[NativeMessageNotifications.LINK] as? String)?.let(AppLink::parse) as? AppLink.Chat)?.id

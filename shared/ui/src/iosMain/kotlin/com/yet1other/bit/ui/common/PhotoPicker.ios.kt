@@ -2,6 +2,8 @@ package com.yet1other.bit.ui.common
 
 import androidx.compose.runtime.Composable
 import com.yet1other.bit.feature.chat.photos.PickedPhoto
+import kotlin.coroutines.resume
+import kotlin.coroutines.suspendCoroutine
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSItemProvider
@@ -13,21 +15,20 @@ import platform.PhotosUI.PHPickerResult
 import platform.PhotosUI.PHPickerViewController
 import platform.PhotosUI.PHPickerViewControllerDelegateProtocol
 import platform.darwin.NSObject
-import kotlin.coroutines.resume
-import kotlin.coroutines.suspendCoroutine
 
 @Composable
 internal actual fun rememberPhotoPicker(most: Int, onPicked: (List<PickedPhoto>) -> Unit): () -> Unit {
     return {
         val delegate = PickerDelegate(onPicked)
         SystemScreen.open(delegate) {
-            val configuration = PHPickerConfiguration().apply {
-                selectionLimit = most.toLong()
-                selection = PHPickerConfigurationSelectionOrdered
-                filter = PHPickerFilter.imagesFilter
-                // As it is in the library: the encoder reads HEIC, and the system would make a JPEG of it first.
-                preferredAssetRepresentationMode = PHPickerConfigurationAssetRepresentationModeCurrent
-            }
+            val configuration =
+                PHPickerConfiguration().apply {
+                    selectionLimit = most.toLong()
+                    selection = PHPickerConfigurationSelectionOrdered
+                    filter = PHPickerFilter.imagesFilter
+                    // As it is in the library: the encoder reads HEIC, and the system would make a JPEG of it first.
+                    preferredAssetRepresentationMode = PHPickerConfigurationAssetRepresentationModeCurrent
+                }
             val picker = PHPickerViewController(configuration)
             picker.delegate = delegate
             picker
@@ -35,7 +36,8 @@ internal actual fun rememberPhotoPicker(most: Int, onPicked: (List<PickedPhoto>)
     }
 }
 
-private class PickerDelegate(private val onPicked: (List<PickedPhoto>) -> Unit) : NSObject(), PHPickerViewControllerDelegateProtocol {
+private class PickerDelegate(private val onPicked: (List<PickedPhoto>) -> Unit) :
+    NSObject(), PHPickerViewControllerDelegateProtocol {
     override fun picker(picker: PHPickerViewController, didFinishPicking: List<*>) {
         picker.dismissViewControllerAnimated(true, completion = null)
         SystemScreen.ended(this)
@@ -45,7 +47,10 @@ private class PickerDelegate(private val onPicked: (List<PickedPhoto>) -> Unit) 
 
 @OptIn(ExperimentalForeignApi::class)
 internal class ProviderPhoto(private val provider: NSItemProvider) : PickedPhoto {
-    /** Not cancellable: the system's file is there only during the call back, and nobody would delete a copy that comes later. */
+    /**
+     * Not cancellable: the system's file is there only during the call back, and nobody would delete a copy that comes
+     * later.
+     */
     override suspend fun copyTo(path: String): Boolean = suspendCoroutine { done ->
         provider.loadFileRepresentationForTypeIdentifier(IMAGE) { url, _ ->
             val from = url?.path
