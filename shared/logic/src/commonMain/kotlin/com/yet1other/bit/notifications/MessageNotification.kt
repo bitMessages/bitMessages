@@ -42,6 +42,9 @@ data class MessageNotification(
 
 /** Draws notifications: `NotificationManager` on Android, `UNUserNotificationCenter` on iOS. Decides nothing. */
 interface MessageNotificationPresenter {
+    /** Before the notifications are drawn, each time: what the platform has to read for them, so that [show] need not wait for anything. */
+    suspend fun prepare() = Unit
+
     /** [done]: the system has it. On any thread. */
     fun show(notification: MessageNotification, done: () -> Unit = {})
 

@@ -218,6 +218,8 @@
 - 2026-12-30: A setting's value goes in `SettingsNavRow(value =)`: it moves under a title without room for one line beside it. A value in `trailingContent` broke Russian titles in the middle of a word.
 - 2026-12-30: The languages of the app are listed three times: `composeResources/values-*`, `res/xml/locales_config.xml` (Android) and `knownRegions` (Xcode). A new language goes in all three, or the row Language opens a page without it.
 - 2026-12-30: A preview or a test hook that draws a settings page in dark needs a `Surface` around it: the pages take their text colour from outside, and without one it is black.
+- 2026-12-30: `runCurrent()` runs until its queue is empty, so an answer from `Dispatchers.IO` can still slip in while it runs. A test that needs "not answered yet" holds the call with a `CompletableDeferred` and releases it right before a blocking call, with no suspension in between.
+- 2026-12-30 (ADR-058): What a platform has to read for its notifications (the name of the Android channel) goes in `MessageNotificationPresenter.prepare()`, so `show()` suspends nowhere and blocks nothing. A part of an action broadcast that has to tell the user something goes through `ActionBroadcast.telling`.
 
 ## Open items
 - 2026-12-26: Open: an app that is left before its first frame gets no service (Android refuses), and the mesh still starts and is frozen with its radio on. With work in the background off, core:data could help: in the 30 s after a leave the wish is Keep, not Run.

@@ -3,6 +3,8 @@ package com.yet1other.bit.notifications
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
@@ -80,6 +82,41 @@ class ActionBroadcastTest {
         locked = false
         advanceTimeBy(101.milliseconds)
         assertEquals(listOf("reply", "mesh"), log)
+    }
+
+    /** [show]: what draws "Not sent" for a reply that nobody could store. */
+    private fun TestScope.answerLost(show: suspend () -> Unit) {
+        val broadcast = ActionBroadcast(CoroutineScope(UnconfinedTestDispatcher(testScheduler) + Job()), { locked }, finish = { log += "finish" })
+        broadcast.answer(unlockLimit = 2.seconds, refused = { it() }, work = listOf({ done -> broadcast.telling(done, show) }))
+    }
+
+    @Test
+    fun aLostReplyEndsItOnlyAfterTheNotification() = runTest {
+        answerLost {
+            delay(1.seconds) // The text is read.
+            log += "notification"
+        }
+        advanceTimeBy(999.milliseconds)
+        assertEquals(emptyList(), log)
+
+        advanceTimeBy(10.seconds)
+        assertEquals(listOf("notification", "finish"), log)
+    }
+
+    @Test
+    fun aLostReplyEndsItOnceAlsoWhenItsTextCannotBeRead() = runTest {
+        answerLost { throw IllegalStateException("no such file") }
+        assertEquals(listOf("finish"), log)
+
+        advanceTimeBy(10.seconds)
+        assertEquals(listOf("finish"), log)
+    }
+
+    @Test
+    fun aLostReplyWhoseTextNeverComesEndsItInTime() = runTest {
+        answerLost { awaitCancellation() }
+        advanceTimeBy(8_001.milliseconds)
+        assertEquals(listOf("finish"), log)
     }
 
     @Test

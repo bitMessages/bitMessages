@@ -304,6 +304,31 @@ class MessageNotifierTest {
         assertEquals(emptyList(), presenter.log)
     }
 
+    @Test
+    fun whileThePlatformReadsItsTextsNothingIsDrawnAndThenOnlyTheLatest() = runTest {
+        start(chat())
+        presenter.reads = CompletableDeferred()
+        chats(chat(unread = 1, text = "one"))
+        chats(chat(unread = 2, text = "two"))
+        assertEquals(emptyList(), presenter.log)
+
+        presenter.reads.complete(Unit)
+
+        assertEquals(listOf("two" to true), presenter.log.map { it.text to it.alert })
+    }
+
+    @Test
+    fun aWipeThatStartsWhileThePlatformReadsItsTextsLeavesNothingToDraw() = runTest {
+        start(chat())
+        presenter.reads = CompletableDeferred()
+        chats(chat(unread = 1))
+
+        wipe.value = WipeState.Erasing(WipeStep.Keys)
+        presenter.reads.complete(Unit)
+
+        assertEquals(emptyList(), presenter.log)
+    }
+
     /** Pulling Notification Center down pauses the app, and it stays in front; the lifecycle outlives the graph. */
     @Test
     fun theAppIsInFrontFromStartToStopOfItsLifecycle() {
@@ -806,7 +831,17 @@ private class FakePresenter : MessageNotificationPresenter {
     var quick = true
     var takes: () -> Unit = {}
 
+    /** Not complete: the platform still reads its texts. */
+    var reads = CompletableDeferred(Unit)
+    private var ready = false
+
+    override suspend fun prepare() {
+        reads.await()
+        ready = true
+    }
+
     override fun show(notification: MessageNotification, done: () -> Unit) {
+        assertTrue(ready, "nothing is shown before it is prepared")
         onPhone[notification.chat] = notification
         log += notification
         if (quick) done() else takes = done
