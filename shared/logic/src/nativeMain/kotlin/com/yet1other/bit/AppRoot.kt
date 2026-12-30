@@ -5,6 +5,7 @@ import com.arkivanov.essenty.backhandler.BackDispatcher
 import com.arkivanov.essenty.lifecycle.Lifecycle
 import com.arkivanov.essenty.statekeeper.SerializableContainer
 import com.yet1other.bit.background.ScreenPresence
+import com.yet1other.bit.background.follow
 import com.yet1other.bit.common.di.CommonBindings
 import com.yet1other.bit.common.state.SystemClocks
 import com.yet1other.bit.data.storage.openDatabase
@@ -22,6 +23,8 @@ import com.yet1other.bit.domain.device.NotificationAccess
 import com.yet1other.bit.feature.root.launch.LaunchComponent
 import com.yet1other.bit.feature.root.link.AppLink
 import com.yet1other.bit.media.file.NativeFileDisk
+import com.yet1other.bit.transport.DefaultPowerProfiles
+import com.yet1other.bit.transport.PowerProfiles
 import com.yet1other.bit.transport.radio.BleRadio
 import com.yet1other.bit.vault.DatabaseKeyStore
 import com.yet1other.bit.vault.ErasableSecretStore
@@ -76,7 +79,7 @@ import platform.Foundation.NSCoder
  */
 class AppRoot(
     private val lifecycle: Lifecycle,
-    radio: () -> BleRadio,
+    radio: (PowerProfiles) -> BleRadio,
     private val bluetooth: () -> BluetoothAccess,
     private val notifications: () -> NotificationAccess,
     /** The app is on screen, for the life of the process: the graph that a wipe makes takes the same. */
@@ -89,7 +92,17 @@ class AppRoot(
     private val secrets: ErasableSecretStore = nativeSecretStore()
     private val databaseKeys: DatabaseKeyStore = nativeDatabaseKeyStore(CommonBindings.provideRandomBytes())
     private val keyCalls = StoreCalls()
-    private val radios = RadioSwitch(radio, CoroutineScope(SupervisorJob() + Dispatchers.Default))
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    /** One per process, outside the radio's generations: a wipe does not change where the app is. */
+    private val profiles = DefaultPowerProfiles()
+
+    init {
+        // Before the launch, so the first scan already knows. On the immediate dispatcher: done when this returns.
+        scope.launch { profiles.follow(inFront) }
+    }
+
+    private val radios = RadioSwitch({ radio(profiles) }, CoroutineScope(SupervisorJob() + Dispatchers.Default))
     private val databases = DatabaseSwitch()
     private val marker = fileWipeMarker(NativePlatformWipe.markerPath())
     private val keep =
@@ -146,7 +159,6 @@ class AppRoot(
 
     val backDispatcher: BackDispatcher = BackDispatcher()
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val tree =
         LaunchTree(launcher.start, scope) { stateKeeper ->
             DefaultComponentContext(lifecycle = lifecycle, stateKeeper = stateKeeper, backHandler = backDispatcher)

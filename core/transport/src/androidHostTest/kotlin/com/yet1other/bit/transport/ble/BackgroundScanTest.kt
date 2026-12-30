@@ -6,6 +6,7 @@ import com.yet1other.bit.transport.AppRadioState
 import com.yet1other.bit.transport.Channel
 import com.yet1other.bit.transport.DefaultPowerProfiles
 import com.yet1other.bit.transport.PeerId
+import com.yet1other.bit.transport.PowerProfiles
 import com.yet1other.bit.transport.frame.ControlFrame
 import com.yet1other.bit.transport.frame.Segments
 import com.yet1other.bit.transport.link.DefaultLinkManager
@@ -208,6 +209,24 @@ class BackgroundScanTest {
         }
     }
 
+    @Test
+    fun leavingTheScreenMakesOneFreshScanAndKeepsTheLink() = runTest {
+        val profiles = DefaultPowerProfiles()
+        val iphone = BackgroundIphone(this, profiles)
+        iphone.remoteKeepsAlive(this)
+        advanceTimeBy(30_000)
+        val link = iphone.links.links.value.keys
+
+        profiles.update(AppRadioState.BackgroundScreenOff)
+        profiles.update(AppRadioState.BackgroundScreenOn) // scans the same way: nothing to do
+        advanceTimeBy(5 * 60_000)
+
+        assertEquals(2, iphone.engine.scans.size, "the first one, and one for the background")
+        assertTrue(iphone.engine.isScanning)
+        assertEquals(link, iphone.links.links.value.keys, "no link is dropped because the app left the screen")
+        assertEquals(1, iphone.engine.connections.size)
+    }
+
     // --- Android: the profile reaches the engine ----------------------------------------------------------
 
     @Test
@@ -241,7 +260,7 @@ class BackgroundScanTest {
     }
 
     /** A central whose platform reports each device once per scan, under a link manager, near [FakeEngine.REMOTE]. */
-    private class BackgroundIphone(test: TestScope) {
+    private class BackgroundIphone(test: TestScope, profiles: PowerProfiles = DefaultPowerProfiles()) {
         private val clock = MonotonicClock { test.currentTime }
         val engine =
             FakeEngine(test.backgroundScope, clock::nowMs).apply {
@@ -266,6 +285,7 @@ class BackgroundScanTest {
                 engineDiscoversOnConnect = true,
                 clock = clock,
                 reportsOncePerScan = true,
+                profiles = profiles,
             )
         val links = DefaultLinkManager(SELF, radio, test.backgroundScope, clock, RandomBytes { ByteArray(it) { 0x40 } })
 

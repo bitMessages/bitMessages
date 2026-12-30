@@ -67,7 +67,7 @@ class IosApp {
     private fun makeRoot() =
         AppRoot(
             lifecycle = lifecycle,
-            radio = { appleBleRadio() },
+            radio = ::appleBleRadio,
             bluetooth = { nativeBluetoothAccess(lifecycle) },
             notifications = { nativeNotificationAccess(lifecycle) },
             inFront = inFront,
