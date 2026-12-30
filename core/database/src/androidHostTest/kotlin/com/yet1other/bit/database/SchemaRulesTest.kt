@@ -224,9 +224,9 @@ class SchemaRulesTest {
             "VALUES ($message, $name, $size, $sha256, $key, $chunk, 1, 9, '$state', $next, $stored)",
     )
 
-    /** "Removed from this phone" comes later (REMOVED): the message, the shape of its photo and the offer stay, the content goes. */
+    /** "Removed from this phone" (REMOVED, ADR-063): the message, the shape of its photo and the offer stay, the content goes. */
     @Test
-    fun aStateOfALaterVersionFitsWithoutTheContent() {
+    fun aRemovedContentLeavesTheRestOfItsMessage() {
         media(mime = "'image/jpeg'", voice = "NULL, NULL, NULL", state = "'COMPLETE'")
         run("INSERT INTO media_photo(message_id, width, height, blurhash) VALUES (X'B2', 1, 1, 'h')")
         part(0, "X'00'")

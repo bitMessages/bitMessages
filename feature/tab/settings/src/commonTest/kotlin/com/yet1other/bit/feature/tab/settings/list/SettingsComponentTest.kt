@@ -90,7 +90,7 @@ class SettingsComponentTest {
         assertEquals(
             listOf(
                 listOf(Row.Saved, Row.Archived(2)),
-                listOf(Row.Notifications(Notifying.On), Row.Privacy(blocked = 1), Row.ChatsAndMedia, Row.Appearance(ThemeMode.System)),
+                listOf(Row.Notifications(Notifying.On), Row.Privacy(blocked = 1), Row.DataStorage, Row.Appearance(ThemeMode.System)),
                 listOf(Row.Network(problem = null), Row.Language),
                 listOf(Row.About(settings.about.version)),
                 listOf(Row.EmergencyWipe),
@@ -187,7 +187,7 @@ class SettingsComponentTest {
                 Output.OpenArchived,
                 Output.OpenPage(Page.Notifications),
                 Output.OpenPage(Page.Privacy),
-                Output.OpenPage(Page.ChatsAndMedia),
+                Output.OpenPage(Page.DataStorage),
                 Output.OpenPage(Page.Appearance),
                 Output.OpenPage(Page.Network),
                 Output.OpenPage(Page.About),

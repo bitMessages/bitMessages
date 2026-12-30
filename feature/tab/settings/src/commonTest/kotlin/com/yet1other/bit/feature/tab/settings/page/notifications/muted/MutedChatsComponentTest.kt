@@ -18,7 +18,7 @@ import com.yet1other.bit.feature.tab.settings.chatWith
 import com.yet1other.bit.feature.tab.settings.page.notifications.DefaultNotificationsComponentFactory
 import com.yet1other.bit.feature.tab.settings.page.notifications.NotificationsComponent
 import com.yet1other.bit.feature.tab.settings.page.notifications.muted.MutedChatsComponent.Notice
-import com.yet1other.bit.feature.tab.settings.page.notifications.muted.MutedChatsComponent.Title
+import com.yet1other.bit.feature.tab.settings.ChatTitle
 import com.yet1other.bit.feature.tab.settings.page.notifications.muted.store.MutedChatsStoreFactory
 import com.yet1other.bit.feature.tab.settings.page.notifications.store.NotificationsStoreFactory
 import kotlin.test.AfterTest
@@ -83,7 +83,7 @@ class MutedChatsComponentTest {
         assertEquals(2, page.model.value.muted)
         val titles = page.muted().model.value.chats?.map { it.title }
 
-        assertEquals(listOf(Title.Person(PeerName("Alex", "0001")), Title.Group("Market square")), titles)
+        assertEquals(listOf(ChatTitle.Person(PeerName("Alex", "0001")), ChatTitle.Group("Market square")), titles)
     }
 
     @Test
@@ -97,7 +97,7 @@ class MutedChatsComponentTest {
 
         assertEquals(listOf(ChatId(3)), list.model.value.chats?.map { it.chat })
         assertEquals(1, page.model.value.muted)
-        assertEquals(listOf<Notice>(Notice.Unmuted(Title.Person(PeerName("Alex", "0001")))), notices)
+        assertEquals(listOf<Notice>(Notice.Unmuted(ChatTitle.Person(PeerName("Alex", "0001")))), notices)
     }
 
     @Test

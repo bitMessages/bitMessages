@@ -42,6 +42,9 @@ class DefaultFileStore(
     /** Under [lock]: names of this run, which [keepOnly] leaves alone. */
     private val made = mutableSetOf<String>()
 
+    /** Under [lock]: the folders of the readable copies that are there, by the name of the stored file. Those of an earlier run go at the start ([follow]). */
+    private val copies = mutableMapOf<String, List<String>>()
+
     override suspend fun keep(path: String, maxBytes: Long): KeptFile? = onDisk("keep a file") {
         val source = disk.open(path) ?: return@onDisk null
         source.use {
@@ -155,6 +158,7 @@ class DefaultFileStore(
         } finally {
             if (!whole) runCatching { disk.delete(folder) }
         }
+        if (whole) copies[file.name] = copies[file.name].orEmpty() + folder
         path.takeIf { whole }
     }
 
@@ -164,18 +168,25 @@ class DefaultFileStore(
             (0 until blocksOf(file.size)).all { index -> block(file, source, index)?.also(take) != null }
     } ?: false
 
-    override suspend fun delete(names: Collection<String>) {
-        if (names.isEmpty()) return
-        onDisk("delete files") { deleteEach(names) }
+    override suspend fun delete(names: Collection<String>): Set<String> {
+        if (names.isEmpty()) return emptySet()
+        return onDisk("delete files") {
+            val gone = deleteEach(names)
+            // One that stays goes with all the others soon.
+            for (folder in names.flatMap { copies.remove(it).orEmpty() }) runCatching { disk.delete(folder) }
+            gone
+        }.orEmpty()
     }
 
     override suspend fun keepOnly(names: Set<String>) {
         onDisk("delete files without a row") { deleteEach(disk.list(disk.files).filter { it !in names && it !in made }) }
     }
 
-    private fun deleteEach(names: Collection<String>) {
-        val left = names.count { name -> name.any { it !in NAME_CHARS } || runCatching { disk.delete(pathOf(name)) }.isFailure }
-        if (left > 0) Log.w(TAG, "$left files not deleted")
+    /** Those that are gone now. */
+    private fun deleteEach(names: Collection<String>): Set<String> {
+        val gone = names.filterTo(mutableSetOf()) { name -> name.all { it in NAME_CHARS } && runCatching { disk.delete(pathOf(name)) }.isSuccess }
+        if (gone.size < names.size) Log.w(TAG, "${names.size - gone.size} files not deleted")
+        return gone
     }
 
     override suspend fun follow(visible: Flow<Boolean>) {
@@ -195,7 +206,10 @@ class DefaultFileStore(
     }
 
     private suspend fun clearCopies() {
-        onDisk("delete the readable copies") { disk.delete(disk.copies) }
+        onDisk("delete the readable copies") {
+            disk.delete(disk.copies)
+            copies.clear()
+        }
     }
 
     override suspend fun wipe() = withContext(dispatcher) {

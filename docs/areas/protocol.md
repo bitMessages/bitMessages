@@ -369,6 +369,9 @@
   (`GroupEpochs.put`); a creator makes a new epoch at once. When the creator has erased the key already, the member waits for a new epoch, up to an hour.
 - 2026-12-29 (groups): when a creator jumps ahead, who confirmed nothing gets a new `since`. Who was added by the set-back phone and confirmed it before the creator met somebody ahead keeps the old number, and
   the members ahead refuse the lists with them: the creator has to take them out and add them again.
+- 2026-12-29 (ADR-063): a file that comes without a tap is asked for in the turn that stores its offer, by the same call as the tap (`FileOffers.ask`). An offer that comes once more is asked for only when
+  the file was on its way, else a file the user had stopped would come back. What fails there leaves the offer and the tap; its ack is owed already.
+- 2026-12-29 (ADR-063): each run of the mesh has a router whose counters start from 0. A number for the user has to add them up (`RelayCount`).
 
 ### What is around now (2026-12-30)
 - `LiveStream.around` is one snapshot: near, over others, Bluetooth. All three are read from the state of the link manager in one turn of `LiveFeed`, never combined from flows: combined, a moment

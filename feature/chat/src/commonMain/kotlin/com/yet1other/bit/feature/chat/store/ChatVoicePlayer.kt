@@ -89,7 +89,7 @@ internal class ChatVoicePlayer(
         kept.clear()
     }
 
-    /** The list changed: a note that is no longer in it stops, and its kept file goes. */
+    /** The list changed: a note that is not among [keys], those that can be played, stops, and its kept file goes. */
     fun follow(keys: Set<MessageKey>) {
         val key = current?.key ?: file?.key
         if (key != null && key !in keys) stop()

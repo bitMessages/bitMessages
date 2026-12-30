@@ -123,6 +123,8 @@ class PreviewChatComponent(
         Voice,
         /** A file in each of its states: those of the peer, and yours. */
         FilesOfPeer, FilesOfYours,
+        /** What was cleared from this phone (ADR-063). */
+        Removed,
         Albums, AlbumTiles, AlbumQueued, QueuedMedia, MediaTransfer, MediaPaused,
 
         /** Saved messages (C16): your note, a forwarded copy and a reply to it. */
@@ -1103,6 +1105,13 @@ private fun entriesOf(state: PreviewChatComponent.State): List<PreviewEntry> {
                 time = "14:32",
                 status = MessageStatus.Delivered,
             ),
+        )
+        PreviewChatComponent.State.Removed -> listOf(
+            PreviewEntry.Message(MessageKey("r1"), mine = false, photos("r1", 1, "Camp", arrivals = listOf(Arrival.Removed)), time = "14:02"),
+            PreviewEntry.Message(MessageKey("r2"), mine = false, photos("r2", 4, arrivals = listOf(null, Arrival.Removed, null, Arrival.Removed)), time = "14:03"),
+            PreviewEntry.Message(MessageKey("r3"), mine = false, Body.Voice("0:21", VOICE_LEVELS, played = true, position = null, progress = null, arrival = Arrival.Removed), time = "14:04"),
+            PreviewEntry.Message(MessageKey("r4"), mine = true, Body.Voice("0:12", VOICE_LEVELS, played = true, position = null, progress = null, arrival = Arrival.Removed), time = "14:05", status = MessageStatus.Read),
+            file(FileState.Removed, mine = false),
         )
         PreviewChatComponent.State.Albums -> listOf(
             album("a1", mine = true, 1, "14:10", MessageStatus.Delivered),

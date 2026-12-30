@@ -83,8 +83,9 @@ class SavedMessagesRepositoryTest {
             return KeptFile(StoredFile(name, ByteArray(32) { 5 }, size), ByteArray(32))
         }
         override suspend fun copy(file: StoredFile, name: String) = "open/${file.name}/$name ${file.size}".takeIf { file.name in onDisk && file.key[0] == 5.toByte() }
-        override suspend fun delete(names: Collection<String>) {
+        override suspend fun delete(names: Collection<String>): Set<String> {
             onDisk -= names.toSet()
+            return names.toSet()
         }
     }
     private val saved = DefaultSavedMessagesRepository(
@@ -119,6 +120,7 @@ class SavedMessagesRepositoryTest {
         groups = NoGroups,
         space = space(),
         dispatchers = AppDispatchers(),
+        wall = WallClock { 1_000 },
     )
 
     @Test

@@ -280,7 +280,7 @@ internal class ChatStoreFactory(
                     scope.launch { goToEnd() }
                 }
                 is ChatStore.Intent.ToggleVoice ->
-                    if (state().messages.any { it.key == intent.key && it.voice != null }) voicePlayer.toggle(intent.key)
+                    if (state().messages.any { it.key == intent.key && it.voice != null && !it.contentRemoved }) voicePlayer.toggle(intent.key)
                 ChatStore.Intent.StopVoice -> voicePlayer.stop()
                 is ChatStore.Intent.Unblock -> scope.launch { if (!blocks.unblock(intent.peer)) publish(ChatStore.Label.NotSaved) }
             }
@@ -291,10 +291,10 @@ internal class ChatStoreFactory(
             super.dispose()
         }
 
-        /** A note that left the list stops; notes played in an earlier visit of the chat show as played. */
+        /** A note that left the list or was removed from the phone stops; notes played in an earlier visit of the chat show as played. */
         private fun followVoices() {
             val messages = state().messages + state().kept
-            voicePlayer.follow(messages.mapTo(HashSet()) { it.key })
+            voicePlayer.follow(messages.filterNot { it.contentRemoved }.mapTo(HashSet()) { it.key })
             val played = messages.filter { it.voice != null && it.key !in state().played && voices.played(it.key) }
             if (played.isNotEmpty()) dispatch(ChatStore.Msg.Played(played.mapTo(HashSet()) { it.key }))
         }

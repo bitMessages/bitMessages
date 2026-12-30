@@ -17,6 +17,9 @@ internal class KnownPeers(private val chats: ChatDao) {
 
     operator fun contains(peer: PeerId): Boolean = peer in peers.value || peer in verifiedPeers.value
 
+    /** The user checked [peer]'s code in person. */
+    fun isVerified(peer: PeerId): Boolean = peer in verifiedPeers.value
+
     /** The user just sent [peer] a message. */
     fun add(peer: PeerId) {
         if (peer !in peers.value) peers.update { it + peer }

@@ -9,11 +9,13 @@ import com.yet1other.bit.database.driver.DriverResult
 import com.yet1other.bit.database.saved.NewSaved
 import com.yet1other.bit.database.saved.NewSavedFile
 import com.yet1other.bit.media.file.DefaultFileStore
+import com.yet1other.bit.media.file.FileDisk
 import com.yet1other.bit.messaging.sim.FailingDriver
 import com.yet1other.bit.messaging.sim.SimDisk
 import com.yet1other.bit.testing.inMemoryDatabaseDriverFactory
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -35,10 +37,16 @@ class FileCleanerTest {
         private val random = Random(1)
         private var job: Job? = null
 
+        /** The disk does not delete this one. */
+        var stuck = ""
+
         /** The app starts, with a store of its own as each start has. */
         fun start() {
             job?.cancel()
-            val store = DefaultFileStore(disk, { random.nextBytes(it) }, { 0 }, dispatcher)
+            val held = object : FileDisk by disk {
+                override fun delete(path: String) = if (path.endsWith("/$stuck")) error("stuck") else disk.delete(path)
+            }
+            val store = DefaultFileStore(held, { random.nextBytes(it) }, { 0 }, dispatcher)
             job = test.backgroundScope.launch { FileCleaner(daos.files, store).run() }
             test.runCurrent()
         }
@@ -81,6 +89,30 @@ class FileCleanerTest {
             runCurrent()
 
             assertEquals(listOf("bb"), onDisk())
+        }
+    }
+
+    /** Only the list knows its name after its row went. */
+    @Test
+    fun aFileThatCannotBeDeletedStaysOnTheListForTheNextTurn() = runTest {
+        with(Fixture(this)) {
+            put("aa", "bb", "cc")
+            row(1, "aa")
+            row(2, "bb")
+            row(3, "cc")
+            start()
+            stuck = "aa"
+            delete(1)
+            delete(2)
+            runCurrent()
+            assertEquals(listOf("aa", "cc"), onDisk())
+            assertEquals(listOf("aa"), daos.files.left().first())
+
+            stuck = ""
+            delete(3)
+            runCurrent()
+            assertEquals(emptyList(), onDisk())
+            assertEquals(emptyList(), daos.files.left().first())
         }
     }
 

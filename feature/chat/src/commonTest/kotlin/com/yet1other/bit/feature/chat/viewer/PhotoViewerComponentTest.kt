@@ -207,6 +207,19 @@ class PhotoViewerComponentTest {
     }
 
     @Test
+    fun aPhotoRemovedFromThePhoneWhileItIsOpenGivesItsPlaceToTheNextAndTheLastOneCloses() {
+        entries.value = listOf(photo("a"), photo("b"))
+        val viewer = viewer("a")
+
+        entries.value = listOf(photo("a", state = PhotoState.Removed), photo("b"))
+        assertEquals(listOf("b"), viewer.keys())
+        assertEquals("b", viewer.model.value.current.value)
+
+        entries.value = listOf(photo("a", state = PhotoState.Removed), photo("b", state = PhotoState.Removed))
+        assertEquals(1, closed)
+    }
+
+    @Test
     fun saveIsForThePhotoOnTheScreenAndOnlyOnceAtATime() {
         entries.value = listOf(photo("a"), photo("b"))
         val viewer = viewer("a")

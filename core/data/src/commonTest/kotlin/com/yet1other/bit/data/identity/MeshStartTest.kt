@@ -5,6 +5,7 @@ import com.yet1other.bit.common.state.SystemClocks
 import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.data.live.LiveRecording
 import com.yet1other.bit.data.settings.FakeSettingsRepository
+import com.yet1other.bit.data.storage.NoSweep
 import com.yet1other.bit.database.identity.IdentityDao
 import com.yet1other.bit.database.identity.OwnProfile
 import com.yet1other.bit.domain.device.BluetoothAccess
@@ -60,7 +61,7 @@ class MeshStartTest {
     private suspend fun vault(): KeyVault = DefaultKeyVault(MemorySecretStore()).also { it.createIdentity() }
 
     private suspend fun repository(settings: SettingsRepository, vault: KeyVault? = null) =
-        DefaultIdentityRepository(vault ?: vault(), identities, runtime, live, bluetooth, settings, WallClock { 1_000 }, FakeAppPresence(), SystemClocks.monotonic, AppDispatchers())
+        DefaultIdentityRepository(vault ?: vault(), identities, runtime, live, NoSweep, bluetooth, settings, WallClock { 1_000 }, FakeAppPresence(), SystemClocks.monotonic, AppDispatchers())
 
     @Test
     fun theMeshStartsWhenItIsOn() = runTest {

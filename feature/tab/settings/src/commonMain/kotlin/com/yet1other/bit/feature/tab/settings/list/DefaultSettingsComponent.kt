@@ -144,7 +144,7 @@ internal class DefaultSettingsComponent(
         is Row.Archived -> onOutput(Output.OpenArchived)
         is Row.Notifications -> onOutput(Output.OpenPage(Page.Notifications))
         is Row.Privacy -> onOutput(Output.OpenPage(Page.Privacy))
-        Row.ChatsAndMedia -> onOutput(Output.OpenPage(Page.ChatsAndMedia))
+        Row.DataStorage -> onOutput(Output.OpenPage(Page.DataStorage))
         is Row.Appearance -> onOutput(Output.OpenPage(Page.Appearance))
         is Row.Network -> onOutput(Output.OpenPage(Page.Network))
         Row.Language -> language.open()

@@ -40,8 +40,6 @@ import com.yet1other.bit.feature.chat.DayLabel
 import com.yet1other.bit.feature.chat.MessageStatus
 import com.yet1other.bit.feature.chat.store.ChatStore
 import com.yet1other.bit.feature.chat.store.missing
-import kotlinx.datetime.LocalDate
-import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -49,7 +47,10 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 
 class ChatStateMapperTest {
 
@@ -538,6 +539,33 @@ class ChatStateMapperTest {
             listOf(ChatComponent.Arrival.Partly(3, 9), null, ChatComponent.Arrival.NotReceived, ChatComponent.Arrival.NoSpace),
             (row.body as Body.Photos).photos.map { it.arrival },
         )
+    }
+
+    @Test
+    fun aRemovedPhotoSaysSoOnBothSidesAndIsNotCovered() {
+        for (mine in listOf(true, false)) {
+            val row = rows(photo("a", "x", 0, mine = mine, state = PhotoState.Removed, covered = !mine), photo("b", "x", 1, mine = mine)).single()
+            val body = row.body as Body.Photos
+            assertEquals(listOf(ChatComponent.Arrival.Removed, null), body.photos.map { it.arrival })
+            assertFalse(body.covered, "nothing is left to show with a tap")
+        }
+    }
+
+    @Test
+    fun aRemovedVoiceNoteOrFileSaysSoOnBothSidesAndOffersNothing() {
+        for (mine in listOf(true, false)) {
+            val voice = MessageVoice(4.seconds, listOf(0, 255), VoiceState.Removed, partsHere = 0, parts = 1)
+            assertEquals(ChatComponent.Arrival.Removed, assertIs<Body.Voice>(rows(message("v", mine = mine).copy(voice = voice)).single().body).arrival)
+
+            // A withdrawn offer has the status Failed.
+            val row = rows(message("f", mine = mine, status = DeliveryStatus.Failed.takeIf { mine }).copy(file = map.copy(state = FileState.Removed))).single()
+            val file = assertIs<Body.File>(row.body)
+            assertEquals(FileState.Removed, file.state)
+            assertNull(file.tap)
+            assertNull(file.transfer)
+            assertNull(row.note)
+            assertFalse(row.sendAgain)
+        }
     }
 
     @Test

@@ -1276,6 +1276,25 @@ class ChatStoreTest {
     }
 
     @Test
+    fun aNoteRemovedFromThePhoneWhileItPlaysStopsAndCannotBePlayedAgain() {
+        messages.value = listOf(voiceMessage("v", partsHere = 1, parts = 1))
+        voiceBytes[MessageKey("v")] = byteArrayOf(9)
+        val labels = labelsOf(store)
+        store.accept(ChatStore.Intent.ToggleVoice(MessageKey("v")))
+
+        messages.value = listOf(voiceMessage("v", partsHere = 0, parts = 1, state = VoiceState.Removed))
+
+        assertNull(store.state.playback)
+        assertFalse(player.isPlaying())
+        assertEquals(listOf("draft-0"), voiceDrafts.deleted, "the readable copy goes too")
+
+        store.accept(ChatStore.Intent.ToggleVoice(MessageKey("v")))
+        assertNull(store.state.playback)
+        assertEquals(1, player.started.size)
+        assertEquals(emptyList(), labels)
+    }
+
+    @Test
     fun partsThatComeWhileANotePlaysAreDecodedAheadAndPlayOnAtTheSamePlaceWithoutLettingGoOfTheAudio() {
         val key = MessageKey("v")
         voiceBytes[key] = byteArrayOf(9)

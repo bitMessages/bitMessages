@@ -225,6 +225,11 @@
 - 2026-12-30: A 0 of `LiveArea` means "nobody" only with `bluetoothOn == true`. Null is not known: then say nothing about people. Ask the permission first, it is false without it too.
 - 2026-12-30 (ADR-013): On two panes there is one QR page and one Edit profile. Whoever opens one says `Output.Opening(OwnPage)` first (Verify of a profile: `OpeningVerify`), and `DefaultSettingsPanelComponent` closes it in the other pane. A new way to your code goes through this too; `OneCodeOnTwoPanesTest` has the real components.
 - 2026-12-30: The mesh passes on announcements and Live messages: a text never says that only people near see a name, an avatar or Live.
+- 2026-12-30 (ADR-063): Data and storage has its page Storage in its own `pageSlot`. Storage counts when it opens and after a clear; the page under it counts again when Storage closes and when "keep" gets shorter. The button counts `clearable`, never `bytes`: what waits in the Outbox stays, and its row says so.
+- 2026-12-30 (ADR-063): Saved messages are cleared by their own tick only, and the tick holds for one clear. `ClearedFromThePageTest` goes from the page to the real database for this; a new way to clear gets a test there.
+- 2026-12-30: The screenshots of a page over the database are made in the real app too, not only from its preview: the preview reads no table.
+- 2026-12-30: There are no database migrations before the first release. A build with a new table over an older install of the same schema version crashes on "no such table": clear the data of the app first.
+- 2026-12-30: `ChatRepository.chat(id)` never fails: after a refused read it asks again and says nothing. Nothing else may wait for its `first()`; Storage shows the sizes first and each name when it comes.
 - 2026-12-30: Edit profile opened in one pane closes the one in the other pane, and its draft goes without a question (decided by the lead).
 - 2026-12-30: Bluetooth off (`Bluetooth.Off`) comes from `LiveArea.bluetoothOn` and has no button in Chats, New message or Network: `BluetoothAccess` cannot turn it on nor open its page.
 - 2026-12-30: In the Live chat `LiveNetwork` says whether a number of people means anything: the permission first, then the switch. Without it the header, the line above the field and Send again name what is missing (`NoBluetooth`), and nothing about people.

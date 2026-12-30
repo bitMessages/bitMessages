@@ -47,7 +47,7 @@ interface SettingsComponent : BackHandlerOwner {
 
     /** The settings subpages. */
     @Serializable
-    enum class Page { Privacy, Notifications, Network, ChatsAndMedia, Appearance, About }
+    enum class Page { Privacy, Notifications, Network, DataStorage, Appearance, About }
 
     data class Model(
         /** Null until the identity is read. */
@@ -85,7 +85,7 @@ interface SettingsComponent : BackHandlerOwner {
 
         data class Privacy(val blocked: Int) : Row
 
-        data object ChatsAndMedia : Row
+        data object DataStorage : Row
 
         data class Appearance(val theme: ThemeMode) : Row
 

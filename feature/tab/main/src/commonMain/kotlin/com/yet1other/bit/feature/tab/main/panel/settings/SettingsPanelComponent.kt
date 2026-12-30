@@ -11,7 +11,7 @@ import com.yet1other.bit.feature.tab.settings.list.SettingsComponent
 import com.yet1other.bit.feature.tab.settings.page.about.AboutComponent
 import com.yet1other.bit.feature.tab.settings.page.appearance.AppearanceComponent
 import com.yet1other.bit.feature.tab.settings.page.backgrounds.ChatBackgroundsComponent
-import com.yet1other.bit.feature.tab.settings.page.chats.ChatsAndMediaComponent
+import com.yet1other.bit.feature.tab.settings.page.data.DataStorageComponent
 import com.yet1other.bit.feature.tab.settings.page.licenses.LicensesComponent
 import com.yet1other.bit.feature.tab.settings.page.network.NetworkComponent
 import com.yet1other.bit.feature.tab.settings.page.notifications.NotificationsComponent
@@ -37,7 +37,7 @@ interface SettingsPanelComponent : BackHandlerOwner {
         class Privacy(val component: PrivacyComponent) : Details(SettingsComponent.Page.Privacy)
         class Notifications(val component: NotificationsComponent) : Details(SettingsComponent.Page.Notifications)
         class Network(val component: NetworkComponent) : Details(SettingsComponent.Page.Network)
-        class ChatsAndMedia(val component: ChatsAndMediaComponent) : Details(SettingsComponent.Page.ChatsAndMedia)
+        class DataStorage(val component: DataStorageComponent) : Details(SettingsComponent.Page.DataStorage)
         class Appearance(val component: AppearanceComponent) : Details(SettingsComponent.Page.Appearance)
         class About(val component: AboutComponent) : Details(SettingsComponent.Page.About)
     }

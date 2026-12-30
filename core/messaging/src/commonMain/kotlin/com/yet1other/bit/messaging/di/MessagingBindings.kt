@@ -20,6 +20,7 @@ import com.yet1other.bit.messaging.MeshRuntime
 import com.yet1other.bit.messaging.Messaging
 import com.yet1other.bit.messaging.OutboxControl
 import com.yet1other.bit.messaging.PeerBlocks
+import com.yet1other.bit.messaging.RelayCount
 import com.yet1other.bit.messaging.Verification
 import com.yet1other.bit.messaging.runtime.DefaultMessaging
 import com.yet1other.bit.protocol.SessionLayerFactory
@@ -85,6 +86,9 @@ object MessagingBindings {
 
     @Provides
     fun provideDeliveryProgress(messaging: DefaultMessaging): DeliveryProgress = messaging
+
+    @Provides
+    fun provideRelayCount(messaging: DefaultMessaging): RelayCount = messaging
 
     @Provides
     fun provideLiveStream(messaging: DefaultMessaging): LiveStream = messaging.live

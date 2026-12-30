@@ -184,6 +184,23 @@ class DefaultFileStoreTest {
     }
 
     @Test
+    fun theCopiesOfAFileGoWithItAndThoseOfOthersStay() = runTest {
+        val store = store()
+        val (gone, other) = List(2) { store.kept(5).file }
+        val copies = List(2) { assertNotNull(store.copy(gone, "map.pdf")) }
+        val stays = assertNotNull(store.copy(other, "map.pdf"))
+
+        store.delete(listOf(gone.name))
+
+        assertTrue(copies.none { it in disk.contents })
+        assertTrue(stays in disk.contents)
+        assertNull(store.copy(gone, "map.pdf"))
+        store.delete(listOf(gone.name))
+        store.delete(listOf(other.name))
+        assertTrue(disk.list(disk.copies).isEmpty())
+    }
+
+    @Test
     fun theCopiesGoAtTheStartAndTenMinutesAfterTheAppWasLeft() = runTest {
         disk.contents["/copies/old/a"] = byteArrayOf(1)
         val store = store()
@@ -228,6 +245,23 @@ class DefaultFileStoreTest {
         assertFalse(b in disk.list(disk.files))
         store.delete(listOf("../picked"))
         assertTrue("/picked" in disk.contents, "a name is never a path")
+    }
+
+    @Test
+    fun aDeleteSaysWhichFilesAreGone() = runTest {
+        var stuck = ""
+        val disk = object : FileDisk by disk {
+            override fun delete(path: String) = if (path.endsWith(stuck)) error("stuck") else disk.delete(path)
+        }
+        val store = DefaultFileStore(disk, RandomBytes(random::nextBytes), WallClock { now }, StandardTestDispatcher(testScheduler))
+        val (a, b, c) = List(3) { store.kept(1).file.name }
+        stuck = b
+        assertEquals(setOf(a, c), store.delete(listOf(a, b, c)))
+        assertEquals(listOf(b), disk.list(disk.files))
+        stuck = "nothing"
+        assertEquals(setOf(a, b), store.delete(listOf(a, b)), "also one that was gone before")
+        store.wipe()
+        assertEquals(emptySet(), store.delete(listOf(c)))
     }
 
     @Test

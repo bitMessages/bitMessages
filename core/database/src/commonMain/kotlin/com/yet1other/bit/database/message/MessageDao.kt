@@ -150,6 +150,9 @@ object MediaState {
     const val RECEIVING = "RECEIVING"
     const val COMPLETE = "COMPLETE"
     const val BROKEN = "BROKEN"
+
+    /** The user let the content go from this phone (ADR-063). It was whole, and it never comes back. */
+    const val REMOVED = "REMOVED"
 }
 
 /** This phone's reactor value in the reaction tables. */
@@ -511,7 +514,7 @@ interface MessageDao {
      * unread. With [tellPeer] the read mark moves on (never owed to a blocked peer), to a message before every one still unread, and is owed to the peer until a
      * packet carrying it is hop-acked. Returns the peer when a new mark is owed. A [messageId] that is gone or this phone's own changes nothing.
      */
-    suspend fun markReadUpTo(chatId: Long, messageId: ByteArray, tellPeer: Boolean): ByteArray?
+    suspend fun markReadUpTo(chatId: Long, messageId: ByteArray, tellPeer: Boolean, nowMs: Long): ByteArray?
 
     /** The read mark still owed to [peer], or null. */
     suspend fun owedReadMark(peer: ByteArray): ByteArray?
@@ -607,7 +610,7 @@ internal class DefaultMessageDao(
 
     private suspend fun waitAnew(message: NewIncoming) {
         val row = mediaRows.mediaOf(message.messageId).awaitAsOneOrNull() ?: return
-        if (!row.isFrom(message.sender) || row.state == MediaState.COMPLETE) return
+        if (!row.isFrom(message.sender) || row.state in HAD) return
         mediaRows.setState(MediaState.RECEIVING, message.messageId)
         messages.setReceivedAt(message.receivedAtMs, message.messageId, message.sender)
     }
@@ -645,7 +648,7 @@ internal class DefaultMessageDao(
                 else -> PartResult.NoMessage
             }
         if (!row.isFrom(part.sender) || part.index >= row.parts) return PartResult.Refused
-        if (row.state == MediaState.COMPLETE) return PartResult.Ignored
+        if (row.state in HAD) return PartResult.Ignored
         if (row.state == MediaState.BROKEN) return PartResult.Late
         if ((row.received_at ?: Long.MAX_VALUE) <= staleUpToMs) {
             breakForTime(part.messageId, part.sender)
@@ -666,7 +669,7 @@ internal class DefaultMessageDao(
         val whole = content.size.toLong() == row.size && sha256(content).contentEquals(row.sha256) &&
             (width == null || height == null || isPhoto(content, width.toInt(), height.toInt()))
         if (whole) {
-            media.setState(MediaState.COMPLETE, part.messageId)
+            media.setWhole(part.receivedAtMs, part.messageId)
             return PartResult.Complete
         }
         breakMedia(part.messageId)
@@ -1009,10 +1012,14 @@ internal class DefaultMessageDao(
         Unit
     }
 
-    override suspend fun markReadUpTo(chatId: Long, messageId: ByteArray, tellPeer: Boolean): ByteArray? = withContext(dispatchers.io) {
+    override suspend fun markReadUpTo(chatId: Long, messageId: ByteArray, tellPeer: Boolean, nowMs: Long): ByteArray? = withContext(dispatchers.io) {
         database.transactionWithResult {
             val place = messages.peerMessagePlace(messageId, chatId).awaitAsOneOrNull() ?: return@transactionWithResult null
             if (chats.unreadUpTo(chatId, place.sort_key, place.sender_seq, messageId).awaitAsOne() > 0) {
+                for (read in database.storageQueries.readNowUpTo(chatId, place.sort_key, place.sender_seq, messageId).awaitAsList()) {
+                    if (read.is_file == 1L) database.storageQueries.fileReadAt(now = nowMs, message_id = read.message_id)
+                    else database.storageQueries.mediaReadAt(now = nowMs, message_id = read.message_id)
+                }
                 chats.clearUnreadUpTo(chat_id = chatId, sort_key = place.sort_key, sender_seq = place.sender_seq, message_id = messageId)
             }
             if (tellPeer) moveReadMark(chatId) else null
@@ -1096,5 +1103,8 @@ internal class DefaultMessageDao(
 
         /** Outbox states of an entry still to send. */
         val OPEN = setOf("PENDING", "IN_FLIGHT")
+
+        /** All of a peer's content came: whatever comes of it again is acked and not stored, also when it is not here any more. */
+        val HAD = setOf(MediaState.COMPLETE, MediaState.REMOVED)
     }
 }

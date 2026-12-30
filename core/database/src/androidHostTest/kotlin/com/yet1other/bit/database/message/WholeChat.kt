@@ -17,4 +17,4 @@ internal suspend fun AppDatabase.reactionsOf(chat: Long): List<ReactionsBetween>
 
 /** The whole of [chat] was on the screen. */
 internal suspend fun AppDatabase.readAll(chat: Long, tellPeer: Boolean = true): ByteArray? =
-    messagesOf(chat).lastOrNull { it.mine != true }?.let { DefaultMessageDao(this, dispatchers()).markReadUpTo(chat, it.message_id, tellPeer) }
+    messagesOf(chat).lastOrNull { it.mine != true }?.let { DefaultMessageDao(this, dispatchers()).markReadUpTo(chat, it.message_id, tellPeer, nowMs = 1) }

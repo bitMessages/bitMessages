@@ -8,6 +8,7 @@ import com.yet1other.bit.crypto.DefaultAvatar
 import com.yet1other.bit.data.FailingDriver
 import com.yet1other.bit.data.live.LiveRecording
 import com.yet1other.bit.data.settings.FakeSettingsRepository
+import com.yet1other.bit.data.storage.NoSweep
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.di.DatabaseDaos
 import com.yet1other.bit.database.driver.DriverResult
@@ -65,6 +66,7 @@ class DefaultIdentityRepositoryTest {
         object : LiveRecording {
             override fun start() = Unit
         },
+        NoSweep,
         object : BluetoothAccess {
             override val permission = MutableStateFlow(BluetoothPermission.Denied)
             override suspend fun request() = BluetoothPermission.Denied

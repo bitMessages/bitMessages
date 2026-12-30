@@ -23,8 +23,8 @@ import com.yet1other.bit.feature.tab.settings.page.appearance.AppearanceComponen
 import com.yet1other.bit.feature.tab.settings.page.appearance.PreviewAppearanceComponent
 import com.yet1other.bit.feature.tab.settings.page.backgrounds.ChatBackgroundsComponent
 import com.yet1other.bit.feature.tab.settings.page.backgrounds.PreviewChatBackgroundsComponent
-import com.yet1other.bit.feature.tab.settings.page.chats.ChatsAndMediaComponent
-import com.yet1other.bit.feature.tab.settings.page.chats.PreviewChatsAndMediaComponent
+import com.yet1other.bit.feature.tab.settings.page.data.DataStorageComponent
+import com.yet1other.bit.feature.tab.settings.page.data.PreviewDataStorageComponent
 import com.yet1other.bit.feature.tab.settings.page.notifications.NotificationsComponent
 import com.yet1other.bit.feature.tab.settings.page.notifications.PreviewNotificationsComponent
 import com.yet1other.bit.feature.tab.settings.page.privacy.PreviewPrivacyComponent
@@ -43,7 +43,7 @@ import com.yet1other.bit.ui.screens.tab.chats.page.archive.ArchiveContent
 import com.yet1other.bit.ui.screens.tab.settings.list.SettingsContent
 import com.yet1other.bit.ui.screens.tab.settings.page.appearance.AppearanceContent
 import com.yet1other.bit.ui.screens.tab.settings.page.backgrounds.ChatBackgroundsContent
-import com.yet1other.bit.ui.screens.tab.settings.page.chats.ChatsAndMediaContent
+import com.yet1other.bit.ui.screens.tab.settings.page.data.DataStorageContent
 import com.yet1other.bit.ui.screens.tab.settings.page.notifications.NotificationsContent
 import com.yet1other.bit.ui.screens.tab.settings.page.privacy.PrivacyContent
 import com.yet1other.bit.ui.screens.tab.settings.page.privacy.verified.VerifiedPeersContent
@@ -101,8 +101,8 @@ class NotSavedTest {
     }
 
     @Test
-    fun chatsAndMedia() = check {
-        ChatsAndMediaContent(object : ChatsAndMediaComponent by PreviewChatsAndMediaComponent() { override val notSaved = failed })
+    fun dataStorage() = check {
+        DataStorageContent(object : DataStorageComponent by PreviewDataStorageComponent() { override val notSaved = failed })
     }
 
     @Test

@@ -1,6 +1,8 @@
 package com.yet1other.bit.data.peer
 
 import com.yet1other.bit.database.peer.PeerDao
+import com.yet1other.bit.data.time.STEADY_MS
+import com.yet1other.bit.data.time.steadySince
 import com.yet1other.bit.database.setting.SettingDao
 import com.yet1other.bit.domain.peer.Peer
 import com.yet1other.bit.messaging.Messaging
@@ -21,7 +23,7 @@ internal class PeerRetention(
 ) {
     suspend fun sweep(nowMs: Long, stays: (Peer) -> Boolean = Peer::staysForGood): Int {
         val first = settings.value(LAST_KEY).first() == null
-        if (!steady(nowMs)) settings.put(WAIT_KEY, "$WAIT_DAYS@${nowMs / DAY_MS}")
+        if (!settings.steadySince(LAST_KEY, nowMs)) settings.put(WAIT_KEY, "$WAIT_DAYS@${nowMs / DAY_MS}")
         // After the wait, so that a kill in between sees the jump again.
         settings.put(LAST_KEY, nowMs.toString())
         if (waits(nowMs) || first) return 0
@@ -34,7 +36,7 @@ internal class PeerRetention(
     }
 
     /**
-     * After every jump of the clock ([steady]) nobody goes for 30 days: until then a `last_seen` from before says nothing. It counts the sweeps on a later day than the last one counted, so days on which the app never ran do not count. A clock that went back
+     * After every jump of the clock ([steadySince]) nobody goes for 30 days: until then a `last_seen` from before says nothing. It counts the sweeps on a later day than the last one counted, so days on which the app never ran do not count. A clock that went back
      * counts nothing; when it is more than [STEADY_MS] behind the last day counted, that day was wrong, and the wait starts anew.
      * Only a clock that jumps ahead again and again, and never back, could end it early.
      */
@@ -56,21 +58,9 @@ internal class PeerRetention(
         return if (left == null || last == null) WAIT_DAYS to null else left to last
     }
 
-    /**
-     * Whether the clock moved by at most [STEADY_MS], forward or back, since the last sweep. More is a jump: the clock was wrong before
-     * or is wrong now, and `last_seen` cannot be compared with it, however long it then stays. A phone that was off as long looks the
-     * same. So does a stored time that cannot be read. The first sweep of all has nothing to compare: there is nobody from before.
-     */
-    private suspend fun steady(nowMs: Long): Boolean {
-        val stored = settings.value(LAST_KEY).first() ?: return true
-        val last = stored.toLongOrNull() ?: return false
-        return last in nowMs - STEADY_MS..nowMs + STEADY_MS
-    }
-
     companion object {
         private const val DAY_MS = 24L * 60 * 60 * 1000
         const val KEEP_MS = 30 * DAY_MS
-        const val STEADY_MS = 2 * DAY_MS
 
         /** 31 changes of the day take more than 30 days. */
         private const val WAIT_DAYS = 31

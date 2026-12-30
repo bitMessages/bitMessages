@@ -8,15 +8,15 @@ import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.feature.tab.settings.page.notifications.muted.MutedChatsComponent.Item
 import com.yet1other.bit.feature.tab.settings.page.notifications.muted.MutedChatsComponent.Model
 import com.yet1other.bit.feature.tab.settings.page.notifications.muted.MutedChatsComponent.Notice
-import com.yet1other.bit.feature.tab.settings.page.notifications.muted.MutedChatsComponent.Title
+import com.yet1other.bit.feature.tab.settings.ChatTitle
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 
 /** For Compose previews and UI tests: a group and a person; with [empty] nobody. Unmute takes one away. */
 class PreviewMutedChatsComponent(empty: Boolean = false, private val onBack: () -> Unit = {}) : MutedChatsComponent {
     private val all = listOf(
-        Item(ChatId(1), Title.Group("Market square"), Avatar.Emoji(index = 5, color = 27)),
-        Item(ChatId(2), Title.Person(PeerName("Dato", "2208")), Avatar.Shape(index = 7, color = 4)),
+        Item(ChatId(1), ChatTitle.Group("Market square"), Avatar.Emoji(index = 5, color = 27)),
+        Item(ChatId(2), ChatTitle.Person(PeerName("Dato", "2208")), Avatar.Shape(index = 7, color = 4)),
     )
     private val state = MutableValue(Model(if (empty) emptyList() else all))
     override val model: Value<Model> = state

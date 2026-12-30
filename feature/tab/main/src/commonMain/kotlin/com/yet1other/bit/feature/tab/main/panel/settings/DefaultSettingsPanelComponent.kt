@@ -19,7 +19,7 @@ import com.yet1other.bit.feature.tab.settings.page.OwnPage
 import com.yet1other.bit.feature.tab.settings.page.about.AboutComponent
 import com.yet1other.bit.feature.tab.settings.page.appearance.AppearanceComponent
 import com.yet1other.bit.feature.tab.settings.page.backgrounds.ChatBackgroundsComponent
-import com.yet1other.bit.feature.tab.settings.page.chats.ChatsAndMediaComponent
+import com.yet1other.bit.feature.tab.settings.page.data.DataStorageComponent
 import com.yet1other.bit.feature.tab.settings.page.licenses.LicensesComponent
 import com.yet1other.bit.feature.tab.settings.page.network.NetworkComponent
 import com.yet1other.bit.feature.tab.settings.page.notifications.NotificationsComponent
@@ -36,7 +36,7 @@ internal class DefaultSettingsPanelComponent(
     private val privacy: PrivacyComponent.Factory,
     private val notifications: NotificationsComponent.Factory,
     private val network: NetworkComponent.Factory,
-    private val chatsAndMedia: ChatsAndMediaComponent.Factory,
+    private val dataStorage: DataStorageComponent.Factory,
     private val appearance: AppearanceComponent.Factory,
     private val about: AboutComponent.Factory,
     private val licenses: LicensesComponent.Factory,
@@ -73,10 +73,11 @@ internal class DefaultSettingsPanelComponent(
                             }
                         },
                     )
-                    Page.ChatsAndMedia -> Details.ChatsAndMedia(
-                        chatsAndMedia(context) { output ->
+                    Page.DataStorage -> Details.DataStorage(
+                        dataStorage(context) { output ->
                             when (output) {
-                                ChatsAndMediaComponent.Output.Back -> onBackClicked()
+                                DataStorageComponent.Output.Back -> onBackClicked()
+                                is DataStorageComponent.Output.OpenChat -> onOutput(SettingsPanelComponent.Output.OpenChat(output.chat))
                             }
                         },
                     )
@@ -194,7 +195,7 @@ internal class DefaultSettingsPanelComponentFactory(
     private val privacy: PrivacyComponent.Factory,
     private val notifications: NotificationsComponent.Factory,
     private val network: NetworkComponent.Factory,
-    private val chatsAndMedia: ChatsAndMediaComponent.Factory,
+    private val dataStorage: DataStorageComponent.Factory,
     private val appearance: AppearanceComponent.Factory,
     private val about: AboutComponent.Factory,
     private val licenses: LicensesComponent.Factory,
@@ -206,7 +207,7 @@ internal class DefaultSettingsPanelComponentFactory(
         onOutput: (SettingsPanelComponent.Output) -> Unit,
     ): SettingsPanelComponent =
         DefaultSettingsPanelComponent(
-            componentContext, settings, privacy, notifications, network, chatsAndMedia, appearance, about, licenses,
+            componentContext, settings, privacy, notifications, network, dataStorage, appearance, about, licenses,
             backgrounds, profile, onOutput,
         )
 }

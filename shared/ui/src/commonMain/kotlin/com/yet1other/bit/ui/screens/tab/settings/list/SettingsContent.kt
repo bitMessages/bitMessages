@@ -64,13 +64,13 @@ import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.Sheet
 import com.yet1other.bit.resources.AppTheme
 import com.yet1other.bit.resources.AppTokens
 import com.yet1other.bit.resources.Res
+import com.yet1other.bit.resources.data_title
 import com.yet1other.bit.resources.home_bt_off_title
 import com.yet1other.bit.resources.ic_archive
 import com.yet1other.bit.resources.ic_bluetooth
 import com.yet1other.bit.resources.ic_bookmark
 import com.yet1other.bit.resources.ic_delete_forever
 import com.yet1other.bit.resources.ic_edit
-import com.yet1other.bit.resources.ic_forum
 import com.yet1other.bit.resources.ic_info
 import com.yet1other.bit.resources.ic_lock
 import com.yet1other.bit.resources.ic_notifications
@@ -78,13 +78,13 @@ import com.yet1other.bit.resources.ic_palette
 import com.yet1other.bit.resources.ic_public
 import com.yet1other.bit.resources.ic_qr_code
 import com.yet1other.bit.resources.ic_qr_code_scanner
+import com.yet1other.bit.resources.ic_storage
 import com.yet1other.bit.resources.profile_edit_title
 import com.yet1other.bit.resources.saved_title
 import com.yet1other.bit.resources.settings_about
 import com.yet1other.bit.resources.settings_appearance
 import com.yet1other.bit.resources.settings_archived
 import com.yet1other.bit.resources.settings_blocked_value
-import com.yet1other.bit.resources.settings_chats_media
 import com.yet1other.bit.resources.settings_language
 import com.yet1other.bit.resources.settings_language_name
 import com.yet1other.bit.resources.settings_location_off
@@ -339,7 +339,7 @@ private val Row.look: Look
         is Row.Archived -> Look(Res.drawable.ic_archive, Res.string.settings_archived, SettingsTone.Primary)
         is Row.Notifications -> Look(Res.drawable.ic_notifications, Res.string.settings_notifications, SettingsTone.Secondary)
         is Row.Privacy -> Look(Res.drawable.ic_lock, Res.string.settings_privacy, SettingsTone.Secondary)
-        Row.ChatsAndMedia -> Look(Res.drawable.ic_forum, Res.string.settings_chats_media, SettingsTone.Secondary)
+        Row.DataStorage -> Look(Res.drawable.ic_storage, Res.string.data_title, SettingsTone.Secondary)
         is Row.Appearance -> Look(Res.drawable.ic_palette, Res.string.settings_appearance, SettingsTone.Secondary)
         is Row.Network -> Look(Res.drawable.ic_bluetooth, Res.string.settings_network, SettingsTone.Tertiary)
         Row.Language -> Look(Res.drawable.ic_public, Res.string.settings_language, SettingsTone.Tertiary)
@@ -371,7 +371,7 @@ private fun Row.value(): String? = when (this) {
     is Row.Network -> problem?.let { nearText(it) }
     Row.Language -> stringResource(Res.string.settings_language_name)
     is Row.About -> version
-    Row.Saved, Row.ChatsAndMedia, Row.EmergencyWipe -> null
+    Row.Saved, Row.DataStorage, Row.EmergencyWipe -> null
 }
 
 /** The page the row opens beside the list. */
@@ -379,7 +379,7 @@ private val Row.page: Page?
     get() = when (this) {
         is Row.Notifications -> Page.Notifications
         is Row.Privacy -> Page.Privacy
-        Row.ChatsAndMedia -> Page.ChatsAndMedia
+        Row.DataStorage -> Page.DataStorage
         is Row.Appearance -> Page.Appearance
         is Row.Network -> Page.Network
         is Row.About -> Page.About

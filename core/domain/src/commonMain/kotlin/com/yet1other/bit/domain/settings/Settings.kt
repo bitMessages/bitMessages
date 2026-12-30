@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.Flow
 enum class ThemeMode { System, Light, Dark }
 
 /**
- * C10 Chats and media, "Live area history" (architecture §6.4). Either way every Live row older than one day goes;
+ * C10 Data and storage, "Live area history" (architecture §6.4). Either way every Live row older than one day goes;
  * [ClearOnLeave] (the default) also clears the history when you enter an area after a while out of one.
  */
 enum class LiveHistory {
@@ -45,7 +45,7 @@ interface SettingsRepository {
 
     suspend fun setTypingIndicator(on: Boolean)
 
-    /** C10 Chats and media, [LiveHistory.ClearOnLeave] by default. */
+    /** C10 Data and storage, [LiveHistory.ClearOnLeave] by default. */
     val liveHistory: Flow<LiveHistory>
 
     /**

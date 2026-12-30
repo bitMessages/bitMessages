@@ -7,6 +7,7 @@ import com.yet1other.bit.crypto.Fingerprint
 import com.yet1other.bit.data.live.LiveRecording
 import com.yet1other.bit.data.peer.avatarOf
 import com.yet1other.bit.data.peer.toDomain
+import com.yet1other.bit.data.storage.StorageSweep
 import com.yet1other.bit.data.storage.stored
 import com.yet1other.bit.database.failure.readAgain
 import com.yet1other.bit.database.identity.IdentityDao
@@ -30,6 +31,7 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -48,6 +50,7 @@ import com.yet1other.bit.transport.PeerId as TransportPeerId
  * stops the mesh, by the rule of [meshWish], so neither app has to, and starts the Live area's recording with it. This is the only caller of
  * [MeshRuntime.start] and [MeshRuntime.stop]: with the mesh off, opening the app or a system restart of the Android service starts nothing. A wipe
  * does not go through here: it cuts the radio itself. After [unlocked] it tries again what refused keys held back.
+ * As the one object that every start of the app makes, it also runs the [StorageSweep].
  */
 @SingleIn(AppScope::class)
 @Inject
@@ -56,6 +59,7 @@ internal class DefaultIdentityRepository(
     private val identities: IdentityDao,
     private val runtime: MeshRuntime,
     private val live: LiveRecording,
+    contents: StorageSweep,
     bluetooth: BluetoothAccess,
     settings: SettingsRepository,
     private val wall: WallClock,
@@ -100,6 +104,20 @@ internal class DefaultIdentityRepository(
                         }
                     }
                 }
+        }
+    }
+
+    /** Also with the mesh off: how long content is kept does not depend on it (ADR-063 §3). */
+    init {
+        scope.launch {
+            mutableState.first { it is IdentityState.Ready }
+            while (true) {
+                val done = contents.sweep(wall.nowEpochMs())
+                // Not with the launch, when the links and the Outbox need the database.
+                delay(GIVE_BACK_AFTER_MS)
+                contents.giveBack()
+                delay(if (done) SWEEP_EVERY_MS - GIVE_BACK_AFTER_MS else SWEEP_AGAIN_MS)
+            }
         }
     }
 
@@ -175,6 +193,11 @@ internal class DefaultIdentityRepository(
 
     private companion object {
         const val IDENTITY_COLORS = 8
+        const val SWEEP_EVERY_MS = 6L * 60 * 60 * 1000
+
+        /** After a sweep that a jump of the clock refused. With [GIVE_BACK_AFTER_MS] a little more than the hour that the clock must have gone on. */
+        const val SWEEP_AGAIN_MS = 60L * 60 * 1000
+        const val GIVE_BACK_AFTER_MS = 60_000L
         const val READ = "read the own profile"
     }
 }

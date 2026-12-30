@@ -34,8 +34,9 @@ interface FileStore {
     /** The path of a readable copy named [name], for another app or a viewer; [follow] removes it. Null when there is none to give. */
     suspend fun copy(file: StoredFile, name: String): String?
 
-    /** Deletes the files with these [StoredFile.name]s. One that cannot be deleted goes with the next [keepOnly]. */
-    suspend fun delete(names: Collection<String>)
+    /** Deletes the files with these [StoredFile.name]s and the readable copies this run made of them. The names of those that are not on the disk any more;
+     * for the others the caller asks again. */
+    suspend fun delete(names: Collection<String>): Set<String>
 
     /** Deletes every file but those with [names] and those made since the start, whose rows may be on their way. */
     suspend fun keepOnly(names: Set<String>)

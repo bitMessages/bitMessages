@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,14 +26,14 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import com.yet1other.bit.feature.chat.ChatComponent.Body
 import com.yet1other.bit.feature.chat.ChatComponent.Arrival
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.ui.text.style.TextOverflow
+import com.yet1other.bit.feature.chat.ChatComponent.Body
 import com.yet1other.bit.feature.chat.MessageStatus
 import com.yet1other.bit.resources.*
+import com.yet1other.bit.resources.chat_removed
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -46,6 +47,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun VoiceBody(body: Body.Voice, mine: Boolean, time: String, status: MessageStatus?, onPlay: (() -> Unit)? = null) {
     val colors = MaterialTheme.colorScheme
     val playing = body.playing
+    val removed = body.arrival is Arrival.Removed
     val accent = if (mine) colors.onPrimaryContainer else colors.primary
     val onAccent = if (mine) colors.primaryContainer else colors.onPrimary
     Row(
@@ -57,7 +59,7 @@ internal fun VoiceBody(body: Body.Voice, mine: Boolean, time: String, status: Me
             modifier = Modifier
                 .size(40.dp)
                 .clip(CircleShape)
-                .background(accent)
+                .background(if (removed) accent.copy(alpha = 0.38f) else accent)
                 .then(if (onPlay != null) Modifier.clickable(onClick = onPlay) else Modifier),
             contentAlignment = Alignment.Center,
         ) {
@@ -85,7 +87,7 @@ internal fun VoiceBody(body: Body.Voice, mine: Boolean, time: String, status: Me
     ) {
         val duration = body.position?.let { stringResource(Res.string.chat_voice_position, it, body.duration) } ?: body.duration
         Text(duration, style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"), maxLines = 1)
-        val arrival = body.arrival?.let { arrivalText(it) }
+        val arrival = body.arrival?.takeUnless { removed }?.let { arrivalText(it) }
         if (arrival != null) {
             Text(
                 arrival,
@@ -95,20 +97,29 @@ internal fun VoiceBody(body: Body.Voice, mine: Boolean, time: String, status: Me
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false),
             )
-        } else if (!mine && !body.played) {
+        } else if (!mine && !body.played && !removed) {
             Box(Modifier.size(8.dp).clip(CircleShape).background(colors.primary))
         }
         Spacer(Modifier.weight(1f))
         BubbleTimeRow(time, status, iconSize = AppTokens.Size.iconSmall)
     }
+    // This one stays, so it is read whole: beside the duration and the time there is no room for it.
+    if (removed) {
+        Text(
+            stringResource(Res.string.chat_removed),
+            style = MaterialTheme.typography.labelSmall,
+            modifier = Modifier.width(BubbleDefaults.VoiceWidth - 24.dp).padding(start = 48.dp).clearAndSetSemantics { },
+        )
+    }
 }
 
-/** "3 of 12 received", "Not received". */
+/** "3 of 12 received", "Not received", "Removed from this phone". */
 @Composable
 internal fun arrivalText(arrival: Arrival): String = when (arrival) {
     is Arrival.Partly -> stringResource(Res.string.chat_voice_received_parts, arrival.here, arrival.of)
     Arrival.NotReceived -> stringResource(Res.string.chat_voice_not_received)
     Arrival.NoSpace -> stringResource(Res.string.chat_no_space)
+    Arrival.Removed -> stringResource(Res.string.chat_removed)
 }
 
 /**

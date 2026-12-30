@@ -12,6 +12,8 @@ import com.yet1other.bit.domain.chat.FileState
 import com.yet1other.bit.domain.chat.HistoryWindow
 import com.yet1other.bit.domain.chat.MessageKey
 import com.yet1other.bit.domain.chat.MessageText
+import com.yet1other.bit.domain.chat.PhotoState
+import com.yet1other.bit.domain.chat.VoiceState
 import com.yet1other.bit.domain.group.GroupMembership
 import com.yet1other.bit.domain.peer.PeerId
 import com.yet1other.bit.domain.photo.PhotoLimits
@@ -383,7 +385,11 @@ internal fun ChatCapabilities.withoutPeer(): ChatCapabilities = copy(
 internal val ChatMessage.failed: Boolean get() = mine && status == DeliveryStatus.Failed
 
 /** Yours, and Send again offers it once more: it [failed], or its offer was stopped or ended. */
-internal val ChatMessage.canGoAgain: Boolean get() = failed || mine && file?.state in setOf(FileState.Cancelled, FileState.Expired)
+internal val ChatMessage.canGoAgain: Boolean get() = !contentRemoved && (failed || mine && file?.state in setOf(FileState.Cancelled, FileState.Expired))
+
+/** Its photo, voice note or file was removed from this phone (ADR-063): there is nothing left to play, open or send. */
+internal val ChatMessage.contentRemoved: Boolean
+    get() = photo?.state == PhotoState.Removed || voice?.state == VoiceState.Removed || file?.state == FileState.Removed
 
 /** What the wave of an empty chat sends: an ordinary text message. */
 internal const val Greeting: String = "\uD83D\uDC4B"

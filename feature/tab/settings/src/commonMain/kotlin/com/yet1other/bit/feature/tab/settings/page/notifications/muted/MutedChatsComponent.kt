@@ -4,7 +4,7 @@ import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.peer.Avatar
-import com.yet1other.bit.domain.peer.PeerName
+import com.yet1other.bit.feature.tab.settings.ChatTitle
 import kotlinx.coroutines.flow.Flow
 
 /** The page Muted chats: each chat with Unmute. A chat that was unmuted leaves the list, and [notices] says so. */
@@ -22,17 +22,12 @@ interface MutedChatsComponent {
     data class Model(val chats: List<Item>?)
 
     /** [avatar]: null when it is not known yet. */
-    data class Item(val chat: ChatId, val title: Title, val avatar: Avatar?)
-
-    sealed interface Title {
-        data class Person(val name: PeerName) : Title
-        data class Group(val name: String) : Title
-    }
+    data class Item(val chat: ChatId, val title: ChatTitle, val avatar: Avatar?)
 
     /** A snackbar. */
     sealed interface Notice {
         /** "Alex can notify you again". */
-        data class Unmuted(val title: Title) : Notice
+        data class Unmuted(val title: ChatTitle) : Notice
 
         /** The change could not be stored. */
         data object NotSaved : Notice
