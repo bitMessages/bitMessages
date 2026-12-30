@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
@@ -86,6 +87,9 @@ internal fun <T> SettingsListPage(
     }
 }
 
+/** Beside the label of a row's button. */
+private val ButtonInset = 12.dp
+
 /** A row of [SettingsListPage] with a button at its end; large text puts the button under the name. */
 @Composable
 internal fun SettingsPersonRow(
@@ -99,9 +103,14 @@ internal fun SettingsPersonRow(
     name: @Composable () -> Unit,
 ) {
     PersonRow(Modifier.background(GroupedListDefaults.rowColor, GroupedListDefaults.shape(index, count)), avatar) {
-        TextBesideButton(minTextWidth = 112.dp, Modifier.weight(1f)) {
+        TextBesideButton(minTextWidth = 112.dp, Modifier.weight(1f), labelInset = ButtonInset) {
             NameAndSummary(name, summary)
-            TextButton(onAction, settingsButtonShapes(), Modifier.semantics { contentDescription = actionLabel }) { Text(action) }
+            TextButton(
+                onClick = onAction,
+                shapes = settingsButtonShapes(),
+                modifier = Modifier.semantics { contentDescription = actionLabel },
+                contentPadding = PaddingValues(horizontal = ButtonInset, vertical = 8.dp),
+            ) { Text(action) }
         }
     }
 }
