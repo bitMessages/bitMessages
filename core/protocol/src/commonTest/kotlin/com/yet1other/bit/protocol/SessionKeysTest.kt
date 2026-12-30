@@ -376,6 +376,98 @@ class SessionKeysTest {
         }
     }
 
+    /**
+     * The same with keys that are not old: nothing else would make them new. [SessionManager.LATE_KEYS_MS] are over, the last handshakes of the one that is not sure got no answer,
+     * and the messages wait. Who sends: the one that is not sure, or only the one with the new keys, which sees nothing wrong.
+     */
+    @Test
+    fun aYoungSessionWhoseConfirmationIsLostHealsByItself() = runTest {
+        for (linked in listOf(true, false)) for (unsureSends in listOf(true, false)) {
+            val case = "linked $linked, the unsure one sends $unsureSends"
+            val p = sessionPair(linked = linked)
+            val (unsure, sure) = p.initiator to p.responder
+            val (unsureMesh, sureMesh) = p.initiatorMesh to p.responderMesh
+            unsure.send(sureMesh.self, byteArrayOf(1))
+            after(1_000)
+            assertWorks(p, "$case: first")
+            after(if (linked) 1_000 else 40_000)
+
+            // A link that comes back after silence, or a doubt: a new handshake, and from its answer on nothing more of the peer arrives.
+            val epoch = sure.establishedPeer(unsureMesh.self)?.epoch
+            sureMesh.drop = transport
+            if (linked) {
+                val links = p.ma.links.value to p.mb.links.value
+                listOf(p.ma, p.mb).forEach { it.links.value = emptyMap() }
+                after(1_000)
+                p.ma.links.value = links.first
+                p.mb.links.value = links.second
+            } else {
+                unsure.doubt(sureMesh.self)
+            }
+            after(1_000)
+            assertTrue(sure.establishedPeer(unsureMesh.self)?.epoch.let { it != null && it != epoch }, "$case: new keys")
+            assertEquals(epoch, unsure.establishedPeer(sureMesh.self)?.epoch, case)
+            sureMesh.drop = { _, _ -> true }
+            after(3 * 60_000L)
+            if (unsureSends) {
+                val before = unsure.counters.value.handshakesStarted
+                repeat(30 * 60) { says(p, unsure); after(1_000) }
+                val tries = unsure.counters.value.handshakesStarted - before
+                assertTrue(tries in 15..30, "$case: $tries in half an hour with a packet each second: 20 s until it fails, and a pause of 60 s")
+            }
+            sureMesh.drop = nothing
+
+            val (from, to) = if (unsureSends) unsure to sure else sure to unsure
+            val toMesh = if (unsureSends) sureMesh else unsureMesh
+            val opened = mutableListOf<Long>()
+            backgroundScope.launch { to.received.collect { opened += testScheduler.currentTime } }
+            runCurrent()
+            val start = testScheduler.currentTime
+            repeat(60 * 60) {
+                if (opened.isEmpty()) {
+                    from.send(toMesh.self, byteArrayOf(7))
+                    // As the delivery does when no ack comes.
+                    if (it % 30 == 29) from.doubt(toMesh.self)
+                    after(1_000)
+                }
+            }
+            val waited = opened.firstOrNull()?.minus(start)
+            assertTrue(waited != null && waited <= 81_000, "$case: $waited ms")
+            assertWorks(p, case)
+            after(SessionManager.LATE_KEYS_MS + SessionManager.PREVIOUS_KEYS_MS)
+            p.assertNoOldKeys(case)
+            val started = p.a.counters.value.handshakesStarted + p.b.counters.value.handshakesStarted
+            repeat(600) { says(p, from); after(1_000) }
+            assertEquals(started, p.a.counters.value.handshakesStarted + p.b.counters.value.handshakesStarted, "$case: and then it is quiet")
+        }
+    }
+
+    /** Over hops nothing starts by itself, so the one packet in the pause after a failure is remembered. */
+    @Test
+    fun onePacketInThePauseIsEnoughForAnUnsureSession() = runTest {
+        val p = sessionPair(linked = false)
+        val (unsure, sureMesh) = p.initiator to p.responderMesh
+        unsure.send(sureMesh.self, byteArrayOf(1))
+        after(1_000)
+        assertWorks(p, "first")
+        after(40_000)
+        val epoch = unsure.establishedPeer(sureMesh.self)?.epoch
+        sureMesh.drop = transport
+        unsure.doubt(sureMesh.self)
+        val failed = unsure.counters.value.handshakeFailures
+        after(SessionManager.HANDSHAKE_TIMEOUT_MS)
+        assertEquals(failed + 1, unsure.counters.value.handshakeFailures)
+        val started = unsure.counters.value.handshakesStarted
+
+        says(p, unsure)
+        assertEquals(started, unsure.counters.value.handshakesStarted, "not in the pause")
+        sureMesh.drop = nothing
+        after(6_000)
+        assertEquals(started + 1, unsure.counters.value.handshakesStarted)
+        assertTrue(unsure.establishedPeer(sureMesh.self)?.epoch != epoch, "new keys")
+        assertWorks(p, "after")
+    }
+
     /** A timer that fired while the handshake was on its way in: what it was for is gone, and in its place are keys that packets on the way need. */
     @Test
     fun aTimerOfOlderKeysTakesNoNewerOnes() = runTest {
