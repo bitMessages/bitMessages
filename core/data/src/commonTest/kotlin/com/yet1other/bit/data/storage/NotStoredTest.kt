@@ -54,6 +54,7 @@ import com.yet1other.bit.domain.settings.ChatBackground
 import com.yet1other.bit.domain.settings.ColorPalette
 import com.yet1other.bit.domain.settings.MessageTextSize
 import com.yet1other.bit.domain.settings.ThemeMode
+import com.yet1other.bit.domain.storage.ClearedContent
 import com.yet1other.bit.domain.storage.FileDownloads
 import com.yet1other.bit.domain.storage.MediaKeeping
 import com.yet1other.bit.domain.storage.NotStoredException
@@ -293,9 +294,10 @@ class NotStoredTest {
             "place" to { app.drafts.place(chat) },
             "prepare" to { app.identity.prepare() },
             "usage" to { app.storage.usage() },
-            "clear" to { app.storage.clear(StoredKind.entries.toSet()) },
         )
         assertEquals(more.mapValues { "NotStoredException" }, more.outcomes())
+        // Only a clear says it itself: what went before the refusal is gone.
+        assertEquals(ClearedContent(0, all = false), app.storage.clear(StoredKind.entries.toSet()))
         disk.works()
         assertEquals(more.mapValues { "ok" }, more.outcomes())
     }
@@ -311,7 +313,7 @@ class NotStoredTest {
         assertFailsWith<IllegalStateException> { flow<Int> { error("a mistake") }.shown("read").first() }
 
         gate.seal()
-        for ((name, call) in calls) {
+        for ((name, call) in calls + ("clear" to suspend { app.storage.clear(StoredKind.entries.toSet()) })) {
             val e = runCatching { call() }.exceptionOrNull()
             assertTrue(e is CancellationException, "$name: $e")
         }
