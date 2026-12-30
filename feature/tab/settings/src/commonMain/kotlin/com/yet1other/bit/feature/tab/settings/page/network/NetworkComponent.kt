@@ -11,7 +11,7 @@ interface NetworkComponent {
     /** A choice the phone could not store; [model] shows the stored one again. */
     val notSaved: Flow<Unit>
 
-    /** Only while [Model.now] is a problem: asks for the permission, or opens the settings that end it. */
+    /** Only with [Now.NoBluetooth] and [Now.LocationOff]: asks for the permission, or opens the settings that end it. */
     fun onFixClicked()
 
     /** Only when [Model.background] is not null. */
@@ -20,17 +20,21 @@ interface NetworkComponent {
     fun onBackClicked()
 
     data class Model(
-        val now: Now,
+        /** Null: not known, as while the mesh does not run. */
+        val now: Now?,
         /** Off: messages come and go only while the app is open, and this phone passes on none for others then. Null: no row. */
         val background: Boolean?,
     )
 
     sealed interface Now {
         /**
-         * [direct]: people with a direct link. [overOthers]: those reached only through other phones. The two can disagree for a moment after
+         * [direct]: people with a direct link; null when only a radio that does not run could say that there are none. [overOthers]: those reached only through other phones. The two can disagree for a moment after
          * a phone changes sides, so they stand beside each other and are never added.
          */
-        data class People(val direct: Int, val overOthers: Int) : Now
+        data class People(val direct: Int?, val overOthers: Int) : Now
+
+        /** The switch of the phone. The app cannot turn it on. */
+        data object BluetoothOff : Now
 
         /** The app may not use Bluetooth. */
         data object NoBluetooth : Now

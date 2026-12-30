@@ -10,7 +10,12 @@ import com.yet1other.bit.feature.tab.settings.name
 
 internal fun SettingsStore.State.toModel(version: String, choosesLanguage: Boolean): SettingsComponent.Model {
     val near = when (bluetooth) {
-        BluetoothPermission.Granted -> Near.People(area.inArea)
+        BluetoothPermission.Granted -> when {
+            area.bluetoothOn == false -> Near.BluetoothOff
+            // Only a radio that runs can say that nobody is there.
+            area.inArea > 0 || area.bluetoothOn == true -> Near.People(area.inArea)
+            else -> null
+        }
         BluetoothPermission.LocationOff -> Near.LocationOff
         BluetoothPermission.NotAsked, BluetoothPermission.Denied -> Near.NoBluetooth
     }

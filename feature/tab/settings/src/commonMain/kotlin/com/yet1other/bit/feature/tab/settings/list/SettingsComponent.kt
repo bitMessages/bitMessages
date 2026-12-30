@@ -52,7 +52,8 @@ interface SettingsComponent : BackHandlerOwner {
     data class Model(
         /** Null until the identity is read. */
         val me: Me?,
-        val near: Near,
+        /** Null: not known, as while the mesh does not run. */
+        val near: Near?,
         val groups: List<List<Row>>,
     )
 
@@ -62,6 +63,9 @@ interface SettingsComponent : BackHandlerOwner {
     sealed interface Near {
         /** [count]: those with a direct link. Never added to the people over other phones: the two can disagree for a moment. */
         data class People(val count: Int) : Near
+
+        /** The switch of the phone. */
+        data object BluetoothOff : Near
 
         /** The app may not use Bluetooth. */
         data object NoBluetooth : Near
@@ -84,7 +88,7 @@ interface SettingsComponent : BackHandlerOwner {
 
         data class Appearance(val theme: ThemeMode) : Row
 
-        /** [problem]: null when Bluetooth works. */
+        /** [problem]: null when Bluetooth works, or nothing is known. */
         data class Network(val problem: Near?) : Row
 
         /** The system's page of this app; only where there is one. */

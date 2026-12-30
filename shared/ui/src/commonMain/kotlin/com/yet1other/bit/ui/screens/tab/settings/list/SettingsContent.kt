@@ -64,6 +64,7 @@ import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.Sheet
 import com.yet1other.bit.resources.AppTheme
 import com.yet1other.bit.resources.AppTokens
 import com.yet1other.bit.resources.Res
+import com.yet1other.bit.resources.home_bt_off_title
 import com.yet1other.bit.resources.ic_archive
 import com.yet1other.bit.resources.ic_bluetooth
 import com.yet1other.bit.resources.ic_bookmark
@@ -233,7 +234,7 @@ private fun TitleBar(title: String) {
 
 /** You as others see you: the avatar, the name, the code and how many are near. The colour goes under the status bar. */
 @Composable
-private fun Hero(me: Me?, near: Near, title: String, onAvatarClicked: () -> Unit) {
+private fun Hero(me: Me?, near: Near?, title: String, onAvatarClicked: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Column(
         modifier = Modifier
@@ -278,9 +279,9 @@ private fun Hero(me: Me?, near: Near, title: String, onAvatarClicked: () -> Unit
     }
 }
 
-/** "#3F2A · 4 people near you"; large text drops the dot and wraps. */
+/** "#3F2A · 4 people near you", the code alone when nothing is known; large text drops the dot and wraps. */
 @Composable
-private fun CodeAndNear(code: String, near: Near) {
+private fun CodeAndNear(code: String, near: Near?) {
     val spelled = code.toList().joinToString(" ")
     FlowRow(
         modifier = Modifier.semantics(mergeDescendants = true) { },
@@ -289,9 +290,9 @@ private fun CodeAndNear(code: String, near: Near) {
     ) {
         if (code.isNotEmpty()) {
             Text("#$code", Modifier.semantics { contentDescription = spelled }, style = MaterialTheme.typography.bodyMedium.mono(), softWrap = false)
-            if (!isLargeText) Text("·", Modifier.clearAndSetSemantics { }, style = MaterialTheme.typography.bodyLarge)
+            if (near != null && !isLargeText) Text("·", Modifier.clearAndSetSemantics { }, style = MaterialTheme.typography.bodyLarge)
         }
-        Text(nearText(near), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+        if (near != null) Text(nearText(near), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
     }
 }
 
@@ -299,6 +300,7 @@ private fun CodeAndNear(code: String, near: Near) {
 private fun nearText(near: Near): String = when (near) {
     is Near.People ->
         if (near.count == 0) stringResource(Res.string.settings_near_nobody) else pluralStringResource(Res.plurals.settings_near, near.count, near.count)
+    Near.BluetoothOff -> stringResource(Res.string.home_bt_off_title)
     Near.NoBluetooth -> stringResource(Res.string.settings_no_bluetooth)
     Near.LocationOff -> stringResource(Res.string.settings_location_off)
 }

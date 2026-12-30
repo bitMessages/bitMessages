@@ -41,6 +41,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -110,11 +111,24 @@ class SettingsComponentTest {
     @Test
     fun thePeopleNearAreThoseWithADirectLink() {
         val component = component()
-        assertEquals<Near>(Near.People(2), component.model.value.near)
+        assertEquals<Near?>(Near.People(2), component.model.value.near)
 
-        live.area.value = LiveArea(inArea = 0, overOthers = 3)
+        live.area.value = LiveArea(inArea = 0, overOthers = 3, bluetoothOn = true)
 
-        assertEquals<Near>(Near.People(0), component.model.value.near)
+        assertEquals<Near?>(Near.People(0), component.model.value.near)
+    }
+
+    @Test
+    fun withBluetoothOffOrUnknownTheTopDoesNotSayThatNobodyIsNear() {
+        val component = component()
+
+        live.area.value = LiveArea(inArea = 0, bluetoothOn = false)
+        assertEquals<Near?>(Near.BluetoothOff, component.model.value.near)
+        assertTrue(Row.Network(Near.BluetoothOff) in component.rows())
+
+        live.area.value = LiveArea(inArea = 0, bluetoothOn = null)
+        assertNull(component.model.value.near)
+        assertTrue(Row.Network(problem = null) in component.rows())
     }
 
     @Test
