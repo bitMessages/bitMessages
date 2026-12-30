@@ -56,8 +56,8 @@ internal class GroupEpoch(
     row: Group_epoch,
     val id: GroupEpochId,
     val people: Map<Int, GroupMate>,
-    val tagKey: ByteArray,
-    val headKey: ByteArray,
+    private val tag: ByteArray,
+    private val head: ByteArray,
     val others: MutableMap<Int, MemberChains>,
     /** The next own counters. */
     var own: MemberChains,
@@ -78,6 +78,13 @@ internal class GroupEpoch(
 
     /** When a newer one came; null: in use. */
     var replacedAtMs = row.replaced_at
+
+    var isDestroyed = false
+        private set
+
+    /** Zeros would make a tag and a head too: throws after [destroy], as the keys of the chains do. */
+    val tagKey: ByteArray get() = tag.also { check(!isDestroyed) { "destroyed" } }
+    val headKey: ByteArray get() = head.also { check(!isDestroyed) { "destroyed" } }
     val byPeer: Map<PeerId, Int> = people.entries.associate { (index, mate) -> mate.peer to index }
 
     /** [others] moved since they were written. */
@@ -110,8 +117,9 @@ internal class GroupEpoch(
         others.values.forEach(MemberChains::destroy)
         key?.fill(0)
         key = null
-        tagKey.fill(0)
-        headKey.fill(0)
+        isDestroyed = true
+        tag.fill(0)
+        head.fill(0)
     }
 
     /** What this phone has of everybody, without zeros. */

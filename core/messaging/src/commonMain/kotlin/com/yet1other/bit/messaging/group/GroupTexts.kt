@@ -200,9 +200,16 @@ internal class GroupTexts(
     class Farewell(private val tagKey: ByteArray, private val headKey: ByteArray, private val counter: Long, private val ciphertext: ByteArray) {
         var times = 0
 
-        fun say(on: GroupContext) = on.say(tagKey, headKey, GroupChain.Content, counter, ciphertext)
+        var isDestroyed = false
+            private set
+
+        fun say(on: GroupContext): BroadcastResult {
+            check(!isDestroyed) { "destroyed" }
+            return on.say(tagKey, headKey, GroupChain.Content, counter, ciphertext)
+        }
 
         fun destroy() {
+            isDestroyed = true
             tagKey.fill(0)
             headKey.fill(0)
         }

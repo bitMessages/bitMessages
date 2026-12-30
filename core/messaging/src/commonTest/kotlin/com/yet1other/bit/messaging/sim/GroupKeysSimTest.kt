@@ -198,11 +198,14 @@ class GroupKeysSimTest {
         val seen = Seen(b)
         seen.check("the start")
         val epoch = b.engineEpochs().single()
+        val outer = listOf(epoch.tagKey, epoch.headKey)
         val before = a.runtime.diagnostics().groups.received
         b.runtime.groups.leave(b.group()!!.chat_id)
         assertEquals(emptyList(), b.engineEpochs())
-        assertContentEquals(ByteArray(32), epoch.tagKey)
-        assertContentEquals(ByteArray(32), epoch.headKey)
+        outer.forEach { assertContentEquals(ByteArray(32), it) }
+        // Zeros would make a tag and a mask too.
+        assertFailsWith<IllegalStateException> { epoch.tagKey }
+        assertFailsWith<IllegalStateException> { epoch.headKey }
         seen.check("left")
         awaitUntil("A reads the last words, which need both keys") { a.runtime.diagnostics().groups.received == before + 1 }
         awaitUntil("and knows") { a.groups.peopleNow(a.group()!!.chat_id).none { it.idx != 0L && it.left_epoch == null } }
