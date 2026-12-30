@@ -23,11 +23,6 @@ import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.update
 
 /**
- * To be tuned by the measurement (HistoryMeasureTest). [side]: around a place. [more]: per load. [most]: in the window.
- */
-internal class HistorySizes(val side: Int = 60, val more: Int = 40, val most: Int = 240)
-
-/**
  * The window is two places, not a list: every change reads the messages between them again, so one that came late, went
  * or changed needs no case of its own. Only the collector of [window] touches [view]; the calls leave what they want in
  * [asked].
