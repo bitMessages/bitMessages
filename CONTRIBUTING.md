@@ -48,6 +48,7 @@ What stays in one file:
 
 - a sealed type and its cases;
 - the State, Event and Effect of a reducer, beside it;
+- a component and its factory (`DefaultChatComponent` and `DefaultChatComponentFactory`), because the factory only repeats the constructor;
 - a type that only this file uses, and the extension functions of its type.
 
 ```
