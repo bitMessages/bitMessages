@@ -18,13 +18,14 @@ class TransportCipher(keys: TransportKeys) {
     /** Bit i set = nonce (highest - i) was opened; covers [WINDOW] nonces. */
     private val window = LongArray(WINDOW / 64)
 
-    private var destroyed = false
+    var isDestroyed = false
+        private set
 
     /** Messages sealed so far (rekey after 2^20, ADR-004). */
     val sealed: Long get() = nextNonce
 
     fun seal(plaintext: ByteArray): ByteArray {
-        check(!destroyed) { "destroyed" }
+        check(!isDestroyed) { "destroyed" }
         check(nextNonce < MAX_NONCE) { "nonce space exhausted: rekey" }
         val n = nextNonce++
         val out = ByteArray(NONCE_SIZE)
@@ -33,7 +34,7 @@ class TransportCipher(keys: TransportKeys) {
     }
 
     fun open(message: ByteArray): OpenResult {
-        if (destroyed || message.size < NONCE_SIZE + ChaChaPoly.TAG_SIZE) return OpenResult.Invalid
+        if (isDestroyed || message.size < NONCE_SIZE + ChaChaPoly.TAG_SIZE) return OpenResult.Invalid
         var n = 0L
         for (i in 0 until NONCE_SIZE) n = (n shl 8) or (message[i].toLong() and 0xFF)
         if (n < 0 || n >= MAX_NONCE) return OpenResult.Invalid
@@ -46,7 +47,7 @@ class TransportCipher(keys: TransportKeys) {
 
     /** Zeroes both keys; afterwards nothing opens and [seal] fails. For keys whose time is over. */
     fun destroy() {
-        destroyed = true
+        isDestroyed = true
         sendKey.fill(0)
         receiveKey.fill(0)
     }

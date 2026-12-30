@@ -9,7 +9,8 @@ package com.yet1other.bit.crypto
  * -> s, se
  * ```
  *
- * Ephemeral keys are passed in, so tests can fix them; production passes [X25519.generate]. Each payload of a
+ * Ephemeral keys are passed in, so tests can fix them; production passes [X25519.generate]. A handshake takes the one it is given for itself: when it is
+ * over, by message 3 or by a failure, or [destroy]ed, the private key is zeroed with all that was mixed from it. Each payload of a
  * written message is produced by a function of the handshake hash right before the payload is encrypted, so
  * the payload can sign that hash (ADR-029); [HandshakeStep.Read.hashBeforePayload] gives the reader the same
  * value.
@@ -28,6 +29,13 @@ class NoiseXxHandshake private constructor(
     private var message = 0
     private var failed = false
 
+    /** No secret of this handshake is left in it. */
+    var isErased = false
+        private set
+
+    /** For tests: the arrays that hold secrets now. */
+    internal val secrets: List<ByteArray> get() = listOfNotNull(ephemeral?.privateKey) + symmetric.secrets
+
     /** The peer's static key once a message carrying it was read (message 2 for the initiator, 3 for the responder). */
     val remoteStaticKey: ByteArray? get() = remoteStatic?.copyOf()
 
@@ -35,15 +43,16 @@ class NoiseXxHandshake private constructor(
     val canWrite: Boolean get() = !failed && message < 3 && isMine(message)
 
     /**
-     * The same handshake at the same point. A failed read ends a handshake, so a message that may be forged is
-     * read on a copy. Never write on both.
+     * The same handshake at the same point, with secrets of its own: the end of one leaves the other as it is. A failed read ends a handshake, so a
+     * message that may be forged is read on a copy. Never write on both.
      */
     fun copy(): NoiseXxHandshake = NoiseXxHandshake(role, local, symmetric.copy()).also {
-        it.ephemeral = ephemeral
+        it.ephemeral = ephemeral?.let { own -> KeyPair(own.privateKey.copyOf(), own.publicKey) }
         it.remoteEphemeral = remoteEphemeral
         it.remoteStatic = remoteStatic
         it.message = message
         it.failed = failed
+        it.isErased = isErased
     }
 
     fun writeMessage(ephemeral: KeyPair, payload: (hashBeforePayload: ByteArray) -> ByteArray): HandshakeStep {
@@ -56,13 +65,14 @@ class NoiseXxHandshake private constructor(
                 }
                 1 -> { // responder: e, ee, s, es
                     writeEphemeral(ephemeral, out)
-                    symmetric.mixKey(X25519.dh(this.ephemeral!!.privateKey, remoteEphemeral!!))
+                    symmetric.mixDh(this.ephemeral!!, remoteEphemeral!!)
                     out += symmetric.encryptAndHash(local.publicKey)
-                    symmetric.mixKey(X25519.dh(local.privateKey, remoteEphemeral!!))
+                    symmetric.mixDh(local, remoteEphemeral!!)
                 }
                 2 -> { // initiator: s, se
+                    ephemeral.privateKey.fill(0) // not needed any more
                     out += symmetric.encryptAndHash(local.publicKey)
-                    symmetric.mixKey(X25519.dh(local.privateKey, remoteEphemeral!!))
+                    symmetric.mixDh(local, remoteEphemeral!!)
                 }
             }
             out += symmetric.encryptAndHash(payload(symmetric.handshakeHash()))
@@ -87,13 +97,13 @@ class NoiseXxHandshake private constructor(
                 }
                 1 -> { // initiator reads: e, ee, s, es
                     readEphemeral(take(DH_LEN))
-                    symmetric.mixKey(X25519.dh(ephemeral!!.privateKey, remoteEphemeral!!))
+                    symmetric.mixDh(ephemeral!!, remoteEphemeral!!)
                     remoteStatic = symmetric.decryptAndHash(take(DH_LEN + ChaChaPoly.TAG_SIZE)) ?: return fail(HandshakeFailure.Decrypt)
-                    symmetric.mixKey(X25519.dh(ephemeral!!.privateKey, remoteStatic!!))
+                    symmetric.mixDh(ephemeral!!, remoteStatic!!)
                 }
                 2 -> { // responder reads: s, se
                     remoteStatic = symmetric.decryptAndHash(take(DH_LEN + ChaChaPoly.TAG_SIZE)) ?: return fail(HandshakeFailure.Decrypt)
-                    symmetric.mixKey(X25519.dh(ephemeral!!.privateKey, remoteStatic!!))
+                    symmetric.mixDh(ephemeral!!, remoteStatic!!)
                 }
             }
             val hashBeforePayload = symmetric.handshakeHash()
@@ -107,12 +117,15 @@ class NoiseXxHandshake private constructor(
         }
     }
 
-    /**
-     * Ends the handshake and zeroes its secrets: our ephemeral private key and the keys mixed so far, also those of every
-     * [copy] (they share the arrays). The identity key stays: it is the caller's.
-     */
+    /** Ends the handshake and zeroes its secrets, not those of a [copy]. The identity key stays: it is the caller's. */
     fun destroy() {
         failed = true
+        forget()
+    }
+
+    /** Our ephemeral private key and the keys mixed so far. */
+    private fun forget() {
+        isErased = true
         ephemeral?.privateKey?.fill(0)
         symmetric.destroy()
     }
@@ -136,6 +149,8 @@ class NoiseXxHandshake private constructor(
         } else {
             TransportKeys(send = responderToInitiator, receive = initiatorToResponder)
         }
+        // What is left here gives the same two keys again.
+        forget()
         return HandshakeResult(remoteStatic!!, keys, symmetric.handshakeHash())
     }
 
@@ -143,7 +158,7 @@ class NoiseXxHandshake private constructor(
     private fun isMine(index: Int) = (index % 2 == 0) == (role == NoiseRole.Initiator)
 
     private fun fail(reason: HandshakeFailure): HandshakeStep.Failed {
-        failed = true
+        destroy()
         return HandshakeStep.Failed(reason)
     }
 
@@ -168,17 +183,25 @@ sealed interface HandshakeStep {
 
 class HandshakeResult(val remoteStatic: ByteArray, val keys: TransportKeys, val handshakeHash: ByteArray)
 
-/** The two transport keys after Split(). */
+/** The two transport keys after Split(). Whoever gets them zeroes them with [destroy]: a [TransportCipher] has copies of its own. */
 class TransportKeys(val send: ByteArray, val receive: ByteArray) {
+    fun destroy() {
+        send.fill(0)
+        receive.fill(0)
+    }
+
     override fun toString(): String = "TransportKeys(***)"
 }
 
-/** Noise CipherState for the handshake (implicit nonces; transport uses [TransportCipher]). */
+/** Noise CipherState for the handshake (implicit nonces; transport uses [TransportCipher]). Its key array is its own, and zeroed when the next one comes. */
 internal class CipherState {
-    private var key: ByteArray? = null
+    var key: ByteArray? = null
+        private set
     private var nonce = 0L
 
+    /** Takes [k] for itself. */
     fun initializeKey(k: ByteArray) {
+        destroy()
         key = k
         nonce = 0
     }
@@ -200,12 +223,12 @@ internal class CipherState {
     }
 
     fun copy(): CipherState = CipherState().also {
-        it.key = key
+        it.key = key?.copyOf()
         it.nonce = nonce
     }
 }
 
-/** The arrays are replaced, never changed in place, so a [copy] can share them; only [destroy] writes to them. */
+/** Each state owns the arrays of its keys: they are zeroed as soon as the next ones come. The hash is no secret: a [copy] shares it, as it is replaced and never written to. */
 internal class SymmetricState private constructor(
     private val cipher: CipherState,
     private var chainingKey: ByteArray,
@@ -213,17 +236,27 @@ internal class SymmetricState private constructor(
 ) {
     constructor(protocolName: String) : this(CipherState(), initialHash(protocolName), initialHash(protocolName))
 
-    fun copy(): SymmetricState = SymmetricState(cipher.copy(), chainingKey, hash)
+    fun copy(): SymmetricState = SymmetricState(cipher.copy(), chainingKey.copyOf(), hash)
 
     fun destroy() {
         chainingKey.fill(0)
         cipher.destroy()
     }
 
+    val secrets: List<ByteArray> get() = listOfNotNull(chainingKey, cipher.key)
+
     fun handshakeHash(): ByteArray = hash.copyOf()
 
-    fun mixKey(inputKeyMaterial: ByteArray) {
+    /** The result of a Diffie-Hellman goes with the step. */
+    fun mixDh(own: KeyPair, theirs: ByteArray) {
+        val shared = X25519.dh(own.privateKey, theirs)
+        mixKey(shared)
+        shared.fill(0)
+    }
+
+    private fun mixKey(inputKeyMaterial: ByteArray) {
         val (ck, tempK) = hkdf2(chainingKey, inputKeyMaterial)
+        chainingKey.fill(0)
         chainingKey = ck
         cipher.initializeKey(tempK)
     }
@@ -253,7 +286,10 @@ internal class SymmetricState private constructor(
 internal fun hkdf2(chainingKey: ByteArray, inputKeyMaterial: ByteArray): Pair<ByteArray, ByteArray> {
     val temp = Sha256.hmac(chainingKey, inputKeyMaterial)
     val out1 = Sha256.hmac(temp, byteArrayOf(1))
-    val out2 = Sha256.hmac(temp, out1 + byteArrayOf(2))
+    val second = out1 + byteArrayOf(2)
+    val out2 = Sha256.hmac(temp, second)
+    temp.fill(0)
+    second.fill(0)
     return out1 to out2
 }
 
