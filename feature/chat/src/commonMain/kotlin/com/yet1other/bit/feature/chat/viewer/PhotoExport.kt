@@ -21,11 +21,3 @@ interface PhotoExport {
         const val FOLDER = "shared-photos"
     }
 }
-
-enum class SaveResult {
-    Saved,
-
-    /** The user did not let the app add photos to the library. */
-    NotAllowed,
-    Failed,
-}

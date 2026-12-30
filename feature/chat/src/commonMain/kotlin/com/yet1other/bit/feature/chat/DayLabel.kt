@@ -11,6 +11,3 @@ sealed interface DayLabel {
     /** Any older day; the UI names the month in the app language. */
     data class Date(val date: LocalDate) : DayLabel
 }
-
-/** A day and a clock time ("Today", "14:03"), as message info shows it. */
-data class Moment(val day: DayLabel, val time: String)

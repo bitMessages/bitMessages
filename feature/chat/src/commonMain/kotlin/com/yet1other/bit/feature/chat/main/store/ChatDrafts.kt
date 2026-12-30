@@ -6,7 +6,6 @@ import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.domain.chat.ChatDraftRepository
 import com.yet1other.bit.domain.chat.model.ChatDraft
 import com.yet1other.bit.domain.chat.model.ChatId
-import com.yet1other.bit.domain.chat.model.MessageKey
 import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.domain.storage.storing
 import com.yet1other.bit.feature.chat.UnsentTexts
@@ -24,15 +23,6 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-
-/** What stands in a composer: its text and the message it replies to. */
-internal data class Unsent(val text: String = "", val replyTo: MessageKey? = null) {
-    val isEmpty: Boolean
-        get() = text.isBlank() && replyTo == null
-
-    /** Texts of the user are in no log. */
-    override fun toString(): String = "Unsent(***)"
-}
 
 /**
  * Keeps what was not sent in each chat, also after a restart (order 3, B7). A change is stored after a pause in the
