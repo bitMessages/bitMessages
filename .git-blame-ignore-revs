@@ -1,0 +1,5 @@
+# Commits that only change the format. GitHub leaves them out of blame by itself; for your own clone once:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# Format all Kotlin code with ktfmt
+c464ac9cba4a8c94a6b4a46b128dbf5a19079a62
