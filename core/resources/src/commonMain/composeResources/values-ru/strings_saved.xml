@@ -2,7 +2,6 @@
     <!-- C16 Избранное: заметки и копии только на этом телефоне (ADR-052). -->
     <string name="saved_title">Избранное</string>
     <string name="saved_only_here">Только на этом телефоне</string>
-    <string name="saved_header_a11y">Избранное. Только на этом телефоне</string>
     <string name="saved_system_line">Только на этом телефоне. Отсюда ничего не отправляется.</string>
     <string name="saved_empty_hint">Заметки для себя, только на этом телефоне.</string>
     <string name="saved_composer_hint">Заметка для себя</string>

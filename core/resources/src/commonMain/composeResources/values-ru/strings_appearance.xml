@@ -11,7 +11,6 @@
     <string name="appearance_more_backgrounds">Другие фоны</string>
     <string name="appearance_background_set">Фон чата установлен</string>
     <string name="appearance_pure_black">Чёрный фон</string>
-    <string name="appearance_pure_black_label">Чёрный фон в тёмной теме</string>
     <string name="appearance_pure_black_dark_off">Чёрный фон в тёмной теме. OLED-экраны тратят меньше заряда</string>
     <string name="appearance_pure_black_dark_on">Вкл. Чёрный фон, OLED-экраны тратят меньше заряда</string>
     <string name="appearance_pure_black_light_off">Работает, когда тема тёмная</string>
