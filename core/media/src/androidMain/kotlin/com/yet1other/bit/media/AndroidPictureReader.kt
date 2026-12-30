@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.ColorSpace
 import android.graphics.ImageDecoder
+import dev.zacsweers.metro.Inject
 import java.io.ByteArrayOutputStream
 import java.io.File
 
@@ -12,6 +13,7 @@ import java.io.File
  * [ImageDecoder] (every Android we support has it) turns a picture upright by its EXIF and reads JPEG, PNG, WebP and
  * HEIC straight to the size asked for. A file that ends too early throws.
  */
+@Inject
 internal class AndroidPictureReader : PictureReader {
     override fun read(path: String, maxSide: Int): Picture {
         val decoded =

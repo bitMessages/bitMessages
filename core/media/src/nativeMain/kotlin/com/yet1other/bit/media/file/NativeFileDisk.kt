@@ -1,5 +1,6 @@
 package com.yet1other.bit.media.file
 
+import dev.zacsweers.metro.Inject
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.convert
@@ -30,7 +31,7 @@ import platform.posix.pwrite
  */
 @OptIn(ExperimentalForeignApi::class)
 class NativeFileDisk internal constructor(private val support: String, caches: String) : FileDisk {
-    constructor() : this(directory(NSApplicationSupportDirectory), directory(NSCachesDirectory))
+    @Inject constructor() : this(directory(NSApplicationSupportDirectory), directory(NSCachesDirectory))
 
     private val manager = NSFileManager.defaultManager
 

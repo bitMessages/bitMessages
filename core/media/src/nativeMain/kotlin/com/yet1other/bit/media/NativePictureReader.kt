@@ -1,5 +1,6 @@
 package com.yet1other.bit.media
 
+import dev.zacsweers.metro.Inject
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ByteVar
 import kotlinx.cinterop.DoubleVar
@@ -77,6 +78,7 @@ import platform.ImageIO.kCGImageSourceThumbnailMaxPixelSize
  * Android refuses such a file.
  */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
+@Inject
 internal class NativePictureReader : PictureReader {
     override fun read(path: String, maxSide: Int): Picture? = autoreleasepool {
         val source = open(path) ?: return@autoreleasepool null
