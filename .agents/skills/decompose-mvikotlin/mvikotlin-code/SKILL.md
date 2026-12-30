@@ -24,7 +24,7 @@ Paths below are repo-root relative. Open only the files relevant to the task.
 - Bootstrapped store: `feature/tab/chats/src/commonMain/kotlin/com/yet1other/bit/feature/tab/chats/store/ChatsStore.kt`
 - Store factory (executor + reducer): `feature/tab/chats/src/commonMain/kotlin/com/yet1other/bit/feature/tab/chats/store/ChatsStoreFactory.kt`
 - State to model mapping: `feature/tab/chats/src/commonMain/kotlin/com/yet1other/bit/feature/tab/chats/mapper/ChatsStateMapper.kt`
-- Component with a retained store: `feature/tab/chats/src/commonMain/kotlin/com/yet1other/bit/feature/tab/chats/DefaultChatsComponent.kt`
+- Component with a retained store: `feature/tab/chats/src/commonMain/kotlin/com/yet1other/bit/feature/tab/chats/main/DefaultChatsComponent.kt`
 - Store test (fake repository, `DefaultStoreFactory`): `feature/tab/chats/src/commonTest/kotlin/com/yet1other/bit/feature/tab/chats/store/ChatsStoreTest.kt`
 - Global production `StoreFactory`: `core/common/src/commonMain/kotlin/com/yet1other/bit/common/di/CommonBindings.kt`
 - Store to Decompose `Value`: `core/common/src/commonMain/kotlin/com/yet1other/bit/common/decompose/asValue.kt`
