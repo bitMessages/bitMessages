@@ -49,7 +49,7 @@ import kotlinx.coroutines.test.setMain
 class SettingsAvatarTest {
 
     private val fromKey = Avatar.Shape(index = 3, color = 9)
-    private val identity = FakeIdentity(MyIdentity("Ruslan", IdentityKeysView("3F2A", 4, fromKey), Avatar.Letter(2)))
+    private val identity = FakeIdentity(MyIdentity("Alex", IdentityKeysView("3F2A", 4, fromKey), Avatar.Letter(2)))
     private val back = BackDispatcher()
 
     /** What the picker was opened with, and its output. */
@@ -76,7 +76,7 @@ class SettingsAvatarTest {
         settings.onAvatarClicked()
 
         assertNotNull(settings.sheetSlot.value.child)
-        assertEquals(AvatarPickerComponent.Start("Ruslan", Avatar.Letter(2), default = fromKey), start)
+        assertEquals(AvatarPickerComponent.Start("Alex", Avatar.Letter(2), default = fromKey), start)
     }
 
     @Test

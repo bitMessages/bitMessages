@@ -249,13 +249,13 @@ private fun EditProfileLightPreview() {
 @Preview
 @Composable
 private fun EditProfileNotSavedDarkPreview() {
-    AppTheme(darkTheme = true) { EditProfileContent(PreviewEditProfileComponent("Ruslan K", canSave = true, notSaved = NotSaved.Name)) }
+    AppTheme(darkTheme = true) { EditProfileContent(PreviewEditProfileComponent("Alex K", canSave = true, notSaved = NotSaved.Name)) }
 }
 
 @Preview
 @Composable
 private fun EditProfileLongestPreview() {
-    AppTheme(darkTheme = false) { EditProfileContent(PreviewEditProfileComponent("Ruslan from the north gate camp1", left = 0, canSave = true)) }
+    AppTheme(darkTheme = false) { EditProfileContent(PreviewEditProfileComponent("Alex K from the north gate camp1", left = 0, canSave = true)) }
 }
 
 @Preview
@@ -267,7 +267,7 @@ private fun EditProfileErrorPreview() {
 @Preview
 @Composable
 private fun EditProfileDiscardPreview() {
-    AppTheme(darkTheme = false) { EditProfileContent(PreviewEditProfileComponent("Ruslan K", canSave = true, dialog = Dialog.DiscardChanges)) }
+    AppTheme(darkTheme = false) { EditProfileContent(PreviewEditProfileComponent("Alex K", canSave = true, dialog = Dialog.DiscardChanges)) }
 }
 
 @Preview(fontScale = 2f)

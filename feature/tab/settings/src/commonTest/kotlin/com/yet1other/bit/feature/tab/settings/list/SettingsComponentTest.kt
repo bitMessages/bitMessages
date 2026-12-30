@@ -54,7 +54,7 @@ import kotlinx.coroutines.test.setMain
 @OptIn(ExperimentalCoroutinesApi::class)
 class SettingsComponentTest {
 
-    private val identity = FakeIdentity("Ruslan")
+    private val identity = FakeIdentity("Alex")
     private val settings = FakeAppearanceSettings()
     private val notifications = FakeNotificationSettings()
     private val access = FakeNotificationAccess()
@@ -97,7 +97,7 @@ class SettingsComponentTest {
     @Test
     fun youAreAtTheTopAndARenameShows() = runTest {
         val component = component()
-        assertEquals(SettingsComponent.Me(PeerName("Ruslan", "3F2A"), Avatar.Letter(2)), component.model.value.me)
+        assertEquals(SettingsComponent.Me(PeerName("Alex", "3F2A"), Avatar.Letter(2)), component.model.value.me)
 
         identity.rename("Sam")
 

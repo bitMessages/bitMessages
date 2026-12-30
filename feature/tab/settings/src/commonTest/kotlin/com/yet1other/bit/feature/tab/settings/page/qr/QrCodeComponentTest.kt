@@ -61,7 +61,7 @@ class QrCodeComponentTest {
                 object : AppPresence {
                     override val onScreen = MutableStateFlow(true)
                 },
-                FakeIdentity("Ruslan"),
+                FakeIdentity("Alex"),
             ),
             { _, _, _ -> error("Nobody scans") },
             { _, _, _, _ -> error("Nobody to block") },

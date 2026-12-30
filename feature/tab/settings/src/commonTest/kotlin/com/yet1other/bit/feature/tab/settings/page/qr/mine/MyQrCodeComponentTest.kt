@@ -44,7 +44,7 @@ class MyQrCodeComponentTest {
     private val presence = object : AppPresence {
         override val onScreen = this@MyQrCodeComponentTest.onScreen
     }
-    private val identity = FakeIdentity("Ruslan")
+    private val identity = FakeIdentity("Alex")
     private val lifecycle = LifecycleRegistry()
     private val sam = PreviewConfirmCodeComponent.SAM
     private var markStays = false
@@ -90,7 +90,7 @@ class MyQrCodeComponentTest {
         onScreen.value = true
         assertEquals(1, verification.showing)
 
-        assertEquals(PeerName("Ruslan", "3F2A"), dialog.model.value.identity?.name)
+        assertEquals(PeerName("Alex", "3F2A"), dialog.model.value.identity?.name)
         identity.rename("Rus")
         assertEquals("Rus", dialog.model.value.identity?.name?.nickname)
 

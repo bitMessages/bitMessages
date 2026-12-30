@@ -24,7 +24,7 @@ import kotlinx.coroutines.flow.emptyFlow
 
 /** For Compose previews and UI tests. The sheet and the pages about you open and close. */
 class PreviewSettingsComponent(
-    name: String = "Ruslan",
+    name: String = "Alex",
     near: Near = Near.People(4),
     notifying: Notifying = Notifying.On,
     sheet: Boolean = false,

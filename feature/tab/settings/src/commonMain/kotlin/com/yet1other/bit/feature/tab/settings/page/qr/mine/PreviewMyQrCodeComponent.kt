@@ -14,7 +14,7 @@ class PreviewMyQrCodeComponent(outcome: Outcome? = null) : MyQrCodeComponent {
     private val state = MutableValue(
         MyQrCodeComponent.Model(
             identity = MyQrCodeComponent.Identity(
-                name = PeerName("Ruslan", "3F2A"),
+                name = PeerName("Alex", "3F2A"),
                 avatar = Avatar.Shape(index = 19, color = 15),
             ),
             // As long as a real one: 222 characters.

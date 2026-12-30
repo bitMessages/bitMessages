@@ -16,7 +16,7 @@ import com.yet1other.bit.feature.tab.settings.page.profile.EditProfileComponent.
 
 /** For Compose previews and UI tests. */
 class PreviewEditProfileComponent(
-    name: String = "Ruslan",
+    name: String = "Alex",
     error: NicknameCheck? = null,
     left: Int? = null,
     canSave: Boolean = false,

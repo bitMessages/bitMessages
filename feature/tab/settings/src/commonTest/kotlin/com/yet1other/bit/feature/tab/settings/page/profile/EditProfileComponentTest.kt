@@ -39,7 +39,7 @@ import kotlinx.coroutines.test.setMain
 @OptIn(ExperimentalCoroutinesApi::class)
 class EditProfileComponentTest {
 
-    private val identity = FakeIdentity("Ruslan")
+    private val identity = FakeIdentity("Alex")
     private val old = identity.me.avatar
     private val drawn = Avatar.Emoji(index = 5, color = 27)
     private val lifecycle = LifecycleRegistry()
@@ -88,7 +88,7 @@ class EditProfileComponentTest {
     @Test
     fun itOpensWithWhatIsStoredAndNothingToSave() {
         val model = page().now()
-        assertEquals("Ruslan", model.name)
+        assertEquals("Alex", model.name)
         assertEquals(old, model.avatar)
         assertEquals("3F2A", model.code)
         assertNull(model.error)
@@ -99,13 +99,13 @@ class EditProfileComponentTest {
     fun theNameAndTheAvatarAreStoredTogetherBySave() {
         val page = page()
         page.draw()
-        page.onNameChanged("Ruslan K")
+        page.onNameChanged("Alex K")
         assertEquals(drawn, page.now().avatar)
-        assertEquals("Ruslan", identity.me.nickname, "nothing is stored before Save")
+        assertEquals("Alex", identity.me.nickname, "nothing is stored before Save")
         assertEquals(emptyList(), identity.stored)
 
         page.onSaveClicked()
-        assertEquals("Ruslan K", identity.me.nickname)
+        assertEquals("Alex K", identity.me.nickname)
         assertEquals(drawn, identity.me.avatar)
         assertEquals(listOf<Output>(Output.Closed), outputs)
     }
@@ -128,7 +128,7 @@ class EditProfileComponentTest {
             assertFalse(page.now().canSave)
             page.onSaveClicked()
         }
-        assertEquals("Ruslan", identity.me.nickname)
+        assertEquals("Alex", identity.me.nickname)
 
         page.onNameChanged("Sam")
         assertNull(page.now().error)
@@ -146,7 +146,7 @@ class EditProfileComponentTest {
     @Test
     fun aSpaceAtTheEndIsNoChange() {
         val page = page()
-        page.onNameChanged("Ruslan ")
+        page.onNameChanged("Alex ")
         assertFalse(page.now().canSave)
         page.onBackClicked()
         assertEquals(listOf<Output>(Output.Closed), outputs)
@@ -241,7 +241,7 @@ class EditProfileComponentTest {
         page.onBackClicked()
         page.onDiscardClicked()
         assertEquals(listOf<Output>(Output.Closed), outputs)
-        assertEquals("Ruslan", identity.me.nickname)
+        assertEquals("Alex", identity.me.nickname)
     }
 
     @Test
