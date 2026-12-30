@@ -91,6 +91,8 @@ class SessionManager(
     private val random: RandomBytes,
     /** The LINK_HELLO nonces of a Ready link; null = not Ready, or a test without them: then no link is bound. */
     private val nonces: (LinkId) -> LinkNonces? = { null },
+    /** A message that can be forged is read on a copy. Tests look at each one. */
+    private val copyOf: (NoiseXxHandshake) -> NoiseXxHandshake = NoiseXxHandshake::copy,
 ) : SessionLayer {
 
     override val announced: PeerCapabilities = ownCapabilities
@@ -624,7 +626,7 @@ class SessionManager(
                 val initiating = session.initiating ?: return countBad()
                 if (!allowed(session, from.relayedOn)) return
                 // On a copy: this message 2 may be forged.
-                val handshake = initiating.handshake.copy()
+                val handshake = copyOf(initiating.handshake)
                 try {
                     readMessage2(session, handshake, message)
                 } finally {
@@ -769,7 +771,7 @@ class SessionManager(
         for ((index, response) in session.responding.withIndex()) {
             if (response.untilMs <= clock.nowMs()) continue
             // A copy that did not read it, or read it to the end, has no keys left.
-            val read = response.handshake.copy().readMessage(message) as? HandshakeStep.Read ?: continue
+            val read = copyOf(response.handshake).readMessage(message) as? HandshakeStep.Read ?: continue
             val result = read.result ?: continue
             val proven = prove(session.peer, result.remoteStatic, read)
             if (proven == null) {

@@ -336,10 +336,11 @@ class SessionKeysTest {
         assertEquals(0, started())
         pairs.forEach { says(it, it.a) }
         val byTenSeconds = mutableListOf<Int>()
+        var before = 0 // also those that start with the packet
         repeat(30) {
-            val before = started()
             after(10_000)
             byTenSeconds += started() - before
+            before = started()
         }
         assertEquals(50, started(), "all in five minutes")
         assertTrue(byTenSeconds.max() <= 8, "$byTenSeconds")

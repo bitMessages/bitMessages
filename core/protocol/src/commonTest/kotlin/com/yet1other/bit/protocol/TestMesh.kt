@@ -259,7 +259,11 @@ internal class KeyWatch {
     private val ciphers = mutableListOf<TransportCipher>()
     private val handshakes = mutableListOf<NoiseXxHandshake>()
 
+    private val copies = mutableListOf<NoiseXxHandshake>()
+
     fun newEphemeral(): KeyPair = X25519.generate().also { ephemerals += it }
+
+    fun newCopy(of: NoiseXxHandshake): NoiseXxHandshake = of.copy().also { copies += it }
 
     fun check(message: String?) {
         val ciphersNow = session.ciphers()
@@ -270,6 +274,7 @@ internal class KeyWatch {
         for (handshake in handshakes) assertEquals(handshakesNow.none { it === handshake }, handshake.isErased, "$message: a handshake")
         // Also of handshakes that no check has seen: copies apart, each one in use has one ephemeral key.
         assertEquals(handshakesNow.size, ephemerals.count { pair -> pair.privateKey.any { it != 0.toByte() } }, "$message: ephemeral keys")
+        assertEquals(0, copies.count { !it.isErased }, "$message: copies")
     }
 }
 
@@ -325,14 +330,14 @@ internal fun TestScope.sessionPair(
     before(ma, mb)
     val watchA = KeyWatch()
     var watchB = KeyWatch()
-    val sa = SessionManager(a, ma, CoroutineScope(backgroundScope.coroutineContext + contextA), clock, watchA::newEphemeral, fallbackMs = fallbackMs, ownCapabilities = capabilitiesA, directory = directory(ma), linkSender = LinkSender(ma::sendVia), random = random(ma), nonces = ma.nonces::get)
+    val sa = SessionManager(a, ma, CoroutineScope(backgroundScope.coroutineContext + contextA), clock, watchA::newEphemeral, fallbackMs = fallbackMs, ownCapabilities = capabilitiesA, directory = directory(ma), linkSender = LinkSender(ma::sendVia), random = random(ma), nonces = ma.nonces::get, copyOf = watchA::newCopy)
     var runB: Job? = null
     val newB = {
         runB?.cancel()
         val job = Job(backgroundScope.coroutineContext[Job]).also { runB = it }
         val scope = CoroutineScope(backgroundScope.coroutineContext + job)
         val watch = KeyWatch().also { watchB = it }
-        SessionManager(b, mb, scope, clock, watch::newEphemeral, fallbackMs, capabilitiesB, knownB, directory(mb), LinkSender(mb::sendVia), random(mb), mb.nonces::get)
+        SessionManager(b, mb, scope, clock, watch::newEphemeral, fallbackMs, capabilitiesB, knownB, directory(mb), LinkSender(mb::sendVia), random(mb), mb.nonces::get, watch::newCopy)
             .also {
                 watch.session = it
                 scope.clearSharedCipherAfterFailedOpens(it)
