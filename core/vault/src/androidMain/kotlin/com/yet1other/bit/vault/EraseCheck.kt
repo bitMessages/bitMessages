@@ -2,6 +2,11 @@ package com.yet1other.bit.vault
 
 import android.content.Context
 import eu.anifantakis.lib.ksafe.KSafe
+import java.security.KeyStore
+import javax.crypto.AEADBadTagException
+import javax.crypto.Cipher
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
 
 /**
  * For app/androidApp/check-minified.sh, on an emulator: an erase over the real Keystore, in two stores of its own, never those of the app. It says what is
@@ -17,8 +22,11 @@ suspend fun checkErase(context: Context): String? {
             erased.put(ENTRY, round)
             if (!KeystoreKeys(ERASED).exists()) return "$round: no key in the Keystore under the name we look for"
             if (open(ERASED).get(ENTRY) != round) return "$round: not read by a new store"
+            val closed = close(ERASED)
+            if (!opens(ERASED, closed)) return "$round: the check itself is wrong"
             erased.erase()
-            if (KeystoreKeys(ERASED).exists()) return "$round: the key is left"
+            // KSafe may make its next key at any time, so that there is none proves nothing. The one from before must be gone.
+            if (opens(ERASED, closed)) return "$round: the key is left"
             if (erased.get(ENTRY) != null || open(ERASED).get(ENTRY) != null) return "$round: the entry is left"
             if (open(OTHER).get(ENTRY) != "other") return "$round: the other store went too"
         }
@@ -33,6 +41,30 @@ suspend fun checkErase(context: Context): String? {
     } finally {
         erased.erase()
         other.erase()
+    }
+}
+
+private fun platformKey(file: String): SecretKey? =
+    KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.getKey(platformKeyName(file), null) as SecretKey?
+
+private const val CIPHER = "AES/GCM/NoPadding"
+
+/** Something that only the present platform key of [file] opens: the nonce and the closed text. */
+private fun close(file: String): Pair<ByteArray, ByteArray> = Cipher.getInstance(CIPHER).run {
+    init(Cipher.ENCRYPT_MODE, platformKey(file))
+    iv to doFinal(ByteArray(32))
+}
+
+private fun opens(file: String, closed: Pair<ByteArray, ByteArray>): Boolean {
+    val key = platformKey(file) ?: return false
+    return try {
+        Cipher.getInstance(CIPHER).run {
+            init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, closed.first))
+            doFinal(closed.second)
+        }
+        true
+    } catch (_: AEADBadTagException) {
+        false
     }
 }
 
