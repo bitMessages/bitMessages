@@ -22,7 +22,7 @@ class BitMessageApplication : Application() {
         private set
 
     /**
-     * Runs the launch, before anything else touches the database (package A). Unless its answer is [AppStart.Ready] the
+     * The first use starts the launch, before anything else touches the database (package A). Until its answer, and unless that is [AppStart.Ready], the
      * activity's `LaunchComponent` shows only one screen and the app
      * never reads [graph], [bluetooth] or [debugLinks], nor starts [meshService]. A later try may still open it.
      */

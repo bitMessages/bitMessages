@@ -11,6 +11,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 
 /**
  * The broadcast of one notification action (ADR-058). While it lasts the system keeps the process, so [finish] comes when all the work
@@ -22,7 +23,10 @@ class ActionBroadcast(
     /** A PIN or a finger is due. Not whether the lock screen is in front: it still is after the unlock. */
     private val locked: () -> Boolean,
     private val finish: () -> Unit,
+    time: TimeSource = TimeSource.Monotonic,
 ) {
+    private val began = time.markNow()
+
     /**
      * Runs every part of [work], or [refused] alone on a phone that is still locked after [unlockLimit]: the system sends the action in
      * the middle of the unlock it asked for, when the phone still counts as locked. Each calls its `done` when it is over.
@@ -48,6 +52,14 @@ class ActionBroadcast(
         }
     }
 
+    /**
+     * For a part of the work that needs what the launch gives: [act] gets it, or null when [ask] has no answer in time. The launch may take longer than
+     * a broadcast lasts, and somebody who typed a reply must hear that it is lost while there is time to say so.
+     */
+    fun <T : Any> withLaunch(ask: suspend () -> T?, act: (T?) -> Unit) {
+        scope.launch { act(withTimeoutOrNull(LAUNCH_LIMIT - began.elapsedNow()) { ask() }) }
+    }
+
     /** For a part of the work that has to [tell] the user something. [done] runs once, after it, also when it cannot be told. */
     fun telling(done: () -> Unit, tell: suspend () -> Unit) {
         scope.launch {
@@ -68,6 +80,9 @@ class ActionBroadcast(
         const val TAG = "ActionBroadcast"
 
         val LIMIT = 8.seconds
+
+        /** From the start of the broadcast. */
+        val LAUNCH_LIMIT = 7.seconds
         val STEP = 100.milliseconds
     }
 }

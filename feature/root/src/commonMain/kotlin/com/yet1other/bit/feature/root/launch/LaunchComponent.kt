@@ -65,7 +65,7 @@ interface LaunchComponent : BackHandlerOwner {
             val restoresState: Boolean = true,
         ) : Start
 
-        /** The wipe service only: no graph exists. */
+        /** The wipe service only: no graph exists. The wipe has failed again, or the launch still runs it and [show] gets what comes next. */
         class WipeUnfinished(val wipe: WipeComponent.Factory) : Start
 
         /** No graph, and an emergency wipe is still possible: [erase] is C11 over the wipe service. */
@@ -77,8 +77,8 @@ interface LaunchComponent : BackHandlerOwner {
         class DatabaseNewer(override val erase: WipeComponent.Factory) : Closed
 
         /**
-         * No graph: the database cannot be opened, or was found damaged. The screen itself offers [erase] only where the data is lost. [tryAgain] opens once more, on
-         * the main thread, and gives the answer to [show]; it gives this one again when nothing changed.
+         * No graph: the database cannot be opened, or was found damaged. The screen itself offers [erase] only where the data is lost. [tryAgain] opens once more
+         * and gives the answer to [show]; it gives this one again when nothing changed.
          */
         class DatabaseClosed(
             val why: DatabaseClosedComponent.Why,

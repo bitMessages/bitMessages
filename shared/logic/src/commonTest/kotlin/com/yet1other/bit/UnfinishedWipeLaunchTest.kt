@@ -72,7 +72,7 @@ class UnfinishedWipeLaunchTest {
 
     private fun TestScope.service() = DefaultWipeService(marker, steps, backgroundScope, MonotonicClock { testScheduler.currentTime }) { finished++ }
 
-    private fun TestScope.launchWithoutGraph(service: DefaultWipeService): AppStart.WipeUnfinished = assertIs(
+    private suspend fun TestScope.launchWithoutGraph(service: DefaultWipeService): AppStart.WipeUnfinished = assertIs(
         AppLauncher(
             service,
             radios,
@@ -84,7 +84,7 @@ class UnfinishedWipeLaunchTest {
             check = { fail("nothing is damaged") },
             stopApp = { fail("nothing runs") },
             createGraph = { fail("no graph after a wipe that failed") },
-        ).start.value,
+        ).answered(),
     )
 
     @Test
@@ -136,7 +136,7 @@ class UnfinishedWipeLaunchTest {
             check = { fail("nothing is damaged") },
             stopApp = { fail("nothing runs") },
             createGraph = { fail("the check said no") },
-        ).start.value
+        ).answered()
 
         assertIs<AppStart.DatabaseNewer>(start)
         assertEquals(1, checked, "the normal start follows")

@@ -5,6 +5,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.core.os.BundleCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
 import com.arkivanov.decompose.retainedComponent
@@ -27,33 +28,55 @@ class MainActivity : ComponentActivity() {
     private var started = false
     private var counted = false
 
+    /** What was asked of the app before there is a tree to ask: the newest link or wipe shortcut. */
+    private var waiting: Intent? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
-        // First: it takes the activity from the splash theme to Theme.BitMessage.
-        installSplashScreen()
+        // First of all, so that the launch runs while the activity is made.
+        val launcher = app.launcher
+        // It takes the activity from the splash theme to Theme.BitMessage, and stays until the launch has something to show.
+        installSplashScreen().setKeepOnScreenCondition { launch == null }
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        // The tree picks the screen (LaunchComponent): without a graph, the one that says why, and a
-        // recreated activity lands on the same one. Retained across configuration changes; back presses reach the
-        // stack through its back handler. LaunchComponent also drops a saved instance state from before a wipe: the
-        // system keeps one when the process dies, or cannot start the activity again, during or after the wipe.
-        // An activity made again keeps its intent, which was answered already.
-        val asked = intent?.takeIf { isNewLaunchRequest(restored = savedInstanceState != null, intentFlags = it.flags) }
-        val startLink = asked?.let(::chatLink)
-        app.launcher.askAgain()
-        val launch = retainedComponent { context -> launchComponent(context, app.start.launch, startLink) }
-        this.launch = launch
-        setContent { LaunchContent(launch) }
-        // A later try opens the app, the user's or one that a start by the system made; a damaged database closes it.
-        lifecycleScope.launch { app.launcher.start.collect { launch.show(it.launch) } }
-        // At once when the app is open.
+        // An activity made again keeps its intent, which was answered already, unless the one before had to wait with it.
+        waiting = savedInstanceState?.let { BundleCompat.getParcelable(it, WAITING, Intent::class.java) }
+            ?: intent?.takeIf { isNewLaunchRequest(restored = savedInstanceState != null, intentFlags = it.flags) }
+        if (launcher.start.value !is AppStart.Opening) lifecycleScope.launch { launcher.askAgain() }
         lifecycleScope.launch {
-            app.launcher.start.first { it is AppStart.Ready }
+            // At once when the launch is over: a turn shows no empty frame. A later try opens the app, the user's or one that a start by the
+            // system made; a damaged database closes it.
+            launcher.start.collect { now -> now.launch?.let { launch?.show(it) ?: makeTree(it) } }
+        }
+        lifecycleScope.launch {
+            launcher.start.first { it is AppStart.Ready }
             // Onboarding (C1) asks for Bluetooth; the mesh starts once there is an identity and the permission.
             app.graph.identityRepository
-            countStarted()
+            if (started) countStarted() else app.meshService.openedOutOfSight()
             app.graph.settingsRepository.theme.collect(::keepNightMode)
         }
+    }
+
+    /**
+     * The tree picks the screen (LaunchComponent): without a graph, the one that says why, and a
+     * recreated activity lands on the same one. Retained across configuration changes; back presses reach the
+     * stack through its back handler. LaunchComponent also drops a saved instance state from before a wipe: the
+     * system keeps one when the process dies, or cannot start the activity again, during or after the wipe.
+     *
+     * It may come after onCreate, also in an activity that is stopped by then: saved state that nobody has taken is saved again.
+     */
+    private fun makeTree(first: LaunchComponent.Start) {
+        val asked = waiting
+        waiting = null
+        val startLink = asked?.let(::chatLink)
+        val launch = retainedComponent { context -> launchComponent(context, first, startLink) }
+        this.launch = launch
+        setContent { LaunchContent(launch) }
         if (asked != null && startLink == null) handle(asked)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        waiting?.let { outState.putParcelable(WAITING, Intent(it.action, it.data)) }
     }
 
     override fun onStart() {
@@ -77,7 +100,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        handle(intent)
+        if (launch == null) waiting = intent else handle(intent)
     }
 
     /** A chat (ADR-057): a tap on a notification; from outside the app only in debug builds. */
@@ -97,5 +120,8 @@ class MainActivity : ComponentActivity() {
 
     private companion object {
         const val ACTION_EMERGENCY_WIPE = "com.yet1other.bit.action.EMERGENCY_WIPE"
+
+        /** In the saved state of the activity. */
+        const val WAITING = "waiting"
     }
 }

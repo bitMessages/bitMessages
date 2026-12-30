@@ -130,6 +130,18 @@ class LaunchComponentTest {
         assertTrue(roots.isEmpty(), "no root, so nothing reaches the graph")
     }
 
+    /** The launch showed it while it still ran the wipe. */
+    @Test
+    fun aResumedWipeThatFailsLateKeepsItsScreen() {
+        val launch = launch(Start.WipeUnfinished(wipeFactory))
+        val before = launch.stack.value.active.instance
+
+        launch.show(Start.WipeUnfinished(wipeFactory))
+
+        assertSame(before, launch.stack.value.active.instance)
+        assertEquals(1, wipesMade)
+    }
+
     @Test
     fun aNewerDatabaseShowsOnlyItsScreen() {
         val launch = launch(newer)

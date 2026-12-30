@@ -129,4 +129,36 @@ class ActionBroadcastTest {
         advanceTimeBy(2.milliseconds)
         assertEquals(listOf("refused", "finish"), log)
     }
+
+    /** The launch hangs: "Not sent" has to come before the broadcast is over, also when the unlock took its time. */
+    @Test
+    fun aLaunchWithNoAnswerLeavesTimeToSaySo() = runTest {
+        locked = true
+        lateinit var broadcast: ActionBroadcast
+        broadcast = ActionBroadcast(
+            CoroutineScope(UnconfinedTestDispatcher(testScheduler) + Job()),
+            { locked },
+            finish = { log += "finish" },
+            time = testScheduler.timeSource,
+        )
+        broadcast.answer(
+            unlockLimit = 5.seconds,
+            refused = { log += "refused" },
+            work = listOf { done ->
+                broadcast.withLaunch<String>({ awaitCancellation() }) {
+                    log += "answer $it"
+                    broadcast.telling(done) { delay(500) }
+                }
+            },
+        )
+        advanceTimeBy(4.seconds)
+        locked = false
+        advanceTimeBy(2_999.milliseconds)
+        assertEquals(emptyList(), log)
+
+        advanceTimeBy(2.milliseconds)
+        assertEquals(listOf("answer null"), log)
+        advanceTimeBy(501.milliseconds)
+        assertEquals(listOf("answer null", "finish"), log)
+    }
 }

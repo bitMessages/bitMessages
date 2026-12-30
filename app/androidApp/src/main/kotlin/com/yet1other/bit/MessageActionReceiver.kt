@@ -32,15 +32,18 @@ internal class MessageActionReceiver : BroadcastReceiver() {
             if (intent.action == REPLY) broadcast.telling(done) { app.messageNotifications.showReplyLost(chat) } else done()
         broadcast.answer(
             unlockLimit = if (intent.action == REPLY) REPLY_WAITS_FOR_UNLOCK else WAIT_FOR_UNLOCK,
-            refused = { done -> app.actions()?.refuseLocked(chat, reply = intent.action == REPLY, done) ?: notStored(done) },
+            refused = { done ->
+                broadcast.withLaunch({ app.actions() }) { actions -> actions?.refuseLocked(chat, reply = intent.action == REPLY, done) ?: notStored(done) }
+            },
             work = listOf(
                 { done ->
-                    val actions = app.actions()
-                    when {
-                        actions == null -> notStored(done)
-                        intent.action == REPLY -> actions.reply(chat, upTo, text, lost = { app.messageNotifications.showReplyLost(chat) }, done)
-                        intent.action == MARK_READ -> actions.markRead(chat, upTo, done)
-                        else -> done()
+                    broadcast.withLaunch({ app.actions() }) { actions ->
+                        when {
+                            actions == null -> notStored(done)
+                            intent.action == REPLY -> actions.reply(chat, upTo, text, lost = { app.messageNotifications.showReplyLost(chat) }, done)
+                            intent.action == MARK_READ -> actions.markRead(chat, upTo, done)
+                            else -> done()
+                        }
                     }
                 },
                 // In a process that starts for this, the mesh has to take the reply or the receipt out. Runs already: changes
@@ -51,7 +54,7 @@ internal class MessageActionReceiver : BroadcastReceiver() {
     }
 
     /** Null without a graph (a wipe that did not finish, a database that cannot be opened): there is nothing to act on. */
-    private fun BitMessageApplication.actions(): MessageActions? {
+    private suspend fun BitMessageApplication.actions(): MessageActions? {
         // Before the graph, as at every start without an activity.
         meshService.radioState.startedBySystem()
         launcher.askAgain()
@@ -67,7 +70,7 @@ internal class MessageActionReceiver : BroadcastReceiver() {
         private const val UP_TO = "upTo"
         private val WAIT_FOR_UNLOCK = 2.seconds
 
-        /** Somebody typed it. What is left of the 8 s is for "Not sent". */
+        /** Somebody typed it. What is left of the 8 s is for the launch and for "Not sent". */
         private val REPLY_WAITS_FOR_UNLOCK = 5.seconds
 
         fun reply(context: Context, chat: ChatId, upTo: MessageKey): Intent = intent(context, REPLY, chat, upTo)

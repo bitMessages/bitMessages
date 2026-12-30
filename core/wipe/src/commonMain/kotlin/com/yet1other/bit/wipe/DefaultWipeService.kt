@@ -35,7 +35,7 @@ class DefaultWipeService(
     steps: WipeSteps,
     private val scope: CoroutineScope,
     private val clock: MonotonicClock,
-    private val afterWipe: () -> Unit,
+    private val afterWipe: suspend () -> Unit,
 ) : WipeService {
 
     private val eraser = WipeEraser(marker, steps)

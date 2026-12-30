@@ -595,14 +595,14 @@ class WipeStepsTest {
         assertTrue(assertIs<AppStart.Ready>(normal).launch.restoresState)
     }
 
-    private fun launch(service: DefaultWipeService): AppStart = launcher(service).start.value
+    private suspend fun launch(service: DefaultWipeService): AppStart = launcher(service).answered()
 
     private fun launcher(service: DefaultWipeService) = AppLauncher(
         service,
         RadioSwitch({ QuietRadio }, CoroutineScope(SupervisorJob() + Dispatchers.Default)),
         databases,
         keyCalls,
-        scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+        scope = CoroutineScope(SupervisorJob() + Dispatchers.Default.limitedParallelism(1)),
         open = { openDatabase(file, keys) },
         databaseExists = database::exists,
         check = { DatabaseCheck { FileCondition.Whole } },
@@ -893,7 +893,7 @@ class WipeStepsTest {
         val making = CountDownLatch(1).also { keys.beforeMake = it }
         val wipe = newWipe(steps(keep))
         val launcher = launcher(wipe)
-        assertTrue(assertIs<AppStart.DatabaseClosed>(launcher.start.value).opensLater)
+        assertTrue(assertIs<AppStart.DatabaseClosed>(launcher.answered()).opensLater)
         keyOnDisk.key = ByteArray(DatabaseKey.SIZE)
 
         assertEquals(WipeState.Failed(WipeStep.Keys), hold(wipe))

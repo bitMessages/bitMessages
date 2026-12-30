@@ -25,6 +25,7 @@ class MeshSystemStartTest {
     private val asked = mutableListOf<String>()
     private var unlocked = true
     private var appReady = true
+    private var launchHangs = false
     private var wiping = false
     private var permitted = true
     private var meshOn = true
@@ -36,7 +37,11 @@ class MeshSystemStartTest {
 
     private fun check() = MeshSystemStart(
         unlocked = { asked += "unlocked"; unlocked },
-        appReady = { asked += "app"; appReady },
+        appReady = {
+            asked += "app"
+            if (launchHangs) awaitCancellation()
+            appReady
+        },
         wiping = { asked += "wipe"; wiping },
         permitted = { asked += "permission"; permitted },
         meshOn = {
@@ -74,6 +79,16 @@ class MeshSystemStartTest {
         appReady = false
 
         assertEquals(Result.AppNotReady, check().decide())
+        assertEquals(listOf("unlocked", "app"), asked)
+    }
+
+    /** A key store that hangs, or a resumed wipe that takes long: the caller stops the service instead of waiting with it. */
+    @Test
+    fun aLaunchWithNoAnswerIsARefusalInTime() = runTest {
+        launchHangs = true
+
+        assertEquals(Result.TimedOut, check().decide())
+        assertEquals(1_000, testScheduler.currentTime)
         assertEquals(listOf("unlocked", "app"), asked)
     }
 
