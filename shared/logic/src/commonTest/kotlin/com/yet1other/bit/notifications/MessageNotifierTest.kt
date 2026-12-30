@@ -773,6 +773,24 @@ class MessageNotifierTest {
         assertEquals(emptyList(), presenter.log)
     }
 
+    /** The database is damaged: a notification would open nothing. */
+    @Test
+    fun nothingStaysOrAppearsOnceTheAppIsClosed() = runTest {
+        start(chat())
+        chats(chat(unread = 1))
+        assertEquals(setOf(SAM), presenter.onPhone.keys)
+        label = CompletableDeferred()
+        chats(chat(unread = 2))
+
+        notifier.end()
+        label.complete("New message")
+        chats(chat(unread = 3))
+
+        assertEquals(emptySet(), presenter.onPhone.keys)
+        assertEquals(1, presenter.log.size)
+        notifier.drawAgain(SAM)
+    }
+
     @Test
     fun aReleasedHoldChangesNothingAndAFailedWipeStaysSilent() = runTest {
         start(chat())

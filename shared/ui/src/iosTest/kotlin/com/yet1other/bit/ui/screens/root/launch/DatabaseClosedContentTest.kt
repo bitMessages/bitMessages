@@ -58,6 +58,14 @@ class DatabaseClosedContentTest {
     }
 
     @Test
+    fun aDamagedDatabaseOffersATryAndSaysWhatAnEraseTakes() = test(Why.Damaged) {
+        onNodeWithText("identity", substring = true).assertExists()
+        onNodeWithText("Try again").performScrollTo().performClick()
+        onNodeWithText("Erase and start over").performScrollTo().performClick()
+        assertEquals(listOf("try", "erase"), clicks)
+    }
+
+    @Test
     fun withoutADatabaseNothingIsSaidAboutMessages() = test(Why.NotReady) {
         onNodeWithText("can’t start right now", substring = true).assertIsDisplayed()
         onNodeWithText("messages", substring = true).assertDoesNotExist()

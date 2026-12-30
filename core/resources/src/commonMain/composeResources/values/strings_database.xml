@@ -11,6 +11,9 @@
     <!-- Nobody can read the messages any more. -->
     <string name="database_unreadable_title">Your messages can’t be opened on this phone</string>
     <string name="database_unreadable_body">They can’t be recovered. To use the app again, erase everything and start over.</string>
+    <!-- Found while the app ran: a part of what is stored cannot be read. Nothing is deleted before the user erases it, so nothing is said to be lost. -->
+    <string name="database_broken_title">The messages on this phone can’t be read</string>
+    <string name="database_broken_body">Nothing was deleted. Try again first: the app then looks through everything it stored, which can take a while. If that does not help, you can erase everything and start over. Your messages, your contacts and your identity are gone then.</string>
     <!-- The messages are from a test version without encryption. -->
     <string name="database_older_body">They are from an older test version and can’t be recovered. To use the app again, erase everything and start over.</string>
     <string name="database_try_again">Try again</string>

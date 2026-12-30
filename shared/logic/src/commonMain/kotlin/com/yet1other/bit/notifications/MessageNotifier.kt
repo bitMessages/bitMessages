@@ -12,6 +12,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -26,8 +27,8 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * Notifies about new messages for as long as [this] graph lives (ADR-058): until the process ends or an emergency wipe
- * starts. Main thread, once per graph. [inFront]: is the app in front of the user, on any screen of it; it outlives the
+ * Notifies about new messages for as long as [this] graph lives (ADR-058): until the process ends, an emergency wipe
+ * starts or [MessageActions.end]. Main thread, once per graph. [inFront]: is the app in front of the user, on any screen of it; it outlives the
  * graph, because a wipe on iOS makes a new one in the same process. [locked]: is the phone locked; false on iOS, where
  * the system hides the text itself.
  *
@@ -160,6 +161,14 @@ internal class MessageNotifier(
         notSent[chat] = kept
         aloud += chat
         drawAgain(chat)
+    }
+
+    override fun end() {
+        scope.coroutineContext.cancelChildren()
+        scope.launch {
+            presenter.shown().forEach(presenter::clear)
+            scope.cancel()
+        }
     }
 
     override suspend fun drawAgain(chat: ChatId) {

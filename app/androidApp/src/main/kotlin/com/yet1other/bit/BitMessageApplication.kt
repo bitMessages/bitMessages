@@ -36,7 +36,7 @@ class BitMessageApplication : Application() {
             restartApp = ::restart,
         )
             // Here, not in the activity: the system may start the process with none (MeshRestartReceiver).
-            .also { it.onOpened(::opened) }
+            .also { it.onOpened(closed = ::closed, action = ::opened) }
     }
 
     private fun opened(app: AppStart.Ready) {
@@ -49,6 +49,12 @@ class BitMessageApplication : Application() {
             locked = phoneLocked(),
             texts = AppNotificationTexts,
         )
+    }
+
+    /** The database was found damaged: the screen that says so is all that is left of the app. The mesh service is stopped already. */
+    private fun closed() {
+        messageActions?.end()
+        messageActions = null
     }
 
     val start: AppStart get() = launcher.start.value

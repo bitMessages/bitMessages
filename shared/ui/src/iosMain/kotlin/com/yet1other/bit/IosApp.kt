@@ -73,6 +73,10 @@ class IosApp {
             graph.followOpenFiles(inFront)
             graph.deliverInBackground(lifecycle, IosBackgroundTime())
         },
+        graphEnded = {
+            messageActions?.end()
+            messageActions = null
+        },
     )
 
     /** `application(_:didFinishLaunchingWithOptions:)` */

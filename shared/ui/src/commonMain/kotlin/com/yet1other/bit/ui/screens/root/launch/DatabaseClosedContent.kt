@@ -25,6 +25,8 @@ import com.yet1other.bit.feature.root.launch.DatabaseClosedComponent.Why
 import com.yet1other.bit.feature.root.launch.PreviewDatabaseClosedComponent
 import com.yet1other.bit.resources.AppTheme
 import com.yet1other.bit.resources.Res
+import com.yet1other.bit.resources.database_broken_body
+import com.yet1other.bit.resources.database_broken_title
 import com.yet1other.bit.resources.database_damaged_body
 import com.yet1other.bit.resources.database_damaged_title
 import com.yet1other.bit.resources.database_erase
@@ -44,7 +46,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * ADR-006 §6: the whole app when its database cannot be opened, as the "Update" screen beside it. "Try again" always; "Erase and start over" only
- * when nobody can read the messages any more. It opens C11 with its hold, so nothing here asks a second question.
+ * when the messages cannot be read. It opens C11 with its hold, so nothing here asks a second question.
  */
 @Composable
 fun DatabaseClosedContent(component: DatabaseClosedComponent, modifier: Modifier = Modifier) {
@@ -57,6 +59,7 @@ fun DatabaseClosedContent(component: DatabaseClosedComponent, modifier: Modifier
                 Why.NotNow -> Res.string.database_now_title
                 Why.NotReady -> Res.string.database_not_ready_title
                 Why.DamagedKey -> Res.string.database_damaged_title
+                Why.Damaged -> Res.string.database_broken_title
                 Why.Unreadable, Why.OlderVersion -> Res.string.database_unreadable_title
             },
         ),
@@ -65,6 +68,7 @@ fun DatabaseClosedContent(component: DatabaseClosedComponent, modifier: Modifier
                 Why.NotNow -> Res.string.database_now_body
                 Why.NotReady -> Res.string.database_not_ready_body
                 Why.DamagedKey -> Res.string.database_damaged_body
+                Why.Damaged -> Res.string.database_broken_body
                 Why.Unreadable -> Res.string.database_unreadable_body
                 Why.OlderVersion -> Res.string.database_older_body
             },
@@ -153,6 +157,18 @@ private fun UnreadableDarkPreview() = ClosedPreview(Why.Unreadable, dark = true)
 @Preview(widthDp = 320, heightDp = 568, fontScale = 2f)
 @Composable
 private fun UnreadableLargeTextPreview() = ClosedPreview(Why.Unreadable)
+
+@Preview
+@Composable
+private fun DamagedPreview() = ClosedPreview(Why.Damaged)
+
+@Preview
+@Composable
+private fun DamagedDarkPreview() = ClosedPreview(Why.Damaged, dark = true)
+
+@Preview(widthDp = 320, heightDp = 568, fontScale = 2f)
+@Composable
+private fun DamagedLargeTextPreview() = ClosedPreview(Why.Damaged)
 
 @Preview
 @Composable

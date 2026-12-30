@@ -21,6 +21,8 @@ import com.yet1other.bit.database.driver.DatabaseHeader
 import com.yet1other.bit.database.driver.DatabaseKey
 import com.yet1other.bit.database.driver.DriverResult
 import com.yet1other.bit.database.driver.StoredVersion
+import com.yet1other.bit.database.health.DatabaseCheck
+import com.yet1other.bit.database.health.FileCondition
 import com.yet1other.bit.database.saved.SavedToKeep
 import com.yet1other.bit.database.saved.savedToKeep
 import com.yet1other.bit.di.AppGraph
@@ -600,8 +602,11 @@ class WipeStepsTest {
         RadioSwitch({ QuietRadio }, CoroutineScope(SupervisorJob() + Dispatchers.Default)),
         databases,
         keyCalls,
+        scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
         open = { openDatabase(file, keys) },
         databaseExists = database::exists,
+        check = { DatabaseCheck { FileCondition.Whole } },
+        stopApp = {},
         createGraph = { graph().also { it.savedRestore } },
     )
 
@@ -1258,6 +1263,7 @@ class WipeStepsTest {
             DatabaseDriverFactory {
                 DriverResult.Ok(JdbcSqliteDriver("jdbc:sqlite:${database.path}", Properties(), AppDatabase.Schema.synchronous()))
             },
+            check = { FileCondition.Whole },
         ),
         secrets,
         fileDisk,

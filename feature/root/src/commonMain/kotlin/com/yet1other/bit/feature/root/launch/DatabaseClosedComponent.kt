@@ -3,7 +3,7 @@ package com.yet1other.bit.feature.root.launch
 import com.arkivanov.decompose.value.Value
 
 /**
- * The launch could not open the database (ADR-006 §4 and §6). Nothing of the app exists under it: no graph, no identity, no radio. "Try again"
+ * The launch could not open the database (ADR-006 §4 and §6), or the app was closed because it is damaged. Nothing of the app exists under it: no graph, no identity, no radio. "Try again"
  * runs the whole opening once more; when it goes through, the [LaunchComponent] puts the app in the place of this screen.
  */
 interface DatabaseClosedComponent {
@@ -37,6 +37,12 @@ interface DatabaseClosedComponent {
 
         /** Nobody can read the database any more. */
         Unreadable,
+
+        /**
+         * Found while the app ran: some of what is stored cannot be read, and a write could make it worse. The rest is there, so nothing is said to be lost before
+         * the user erases it. "Try again" reads everything first.
+         */
+        Damaged,
 
         /** The database is from a test version without encryption. */
         OlderVersion,

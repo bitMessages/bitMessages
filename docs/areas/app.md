@@ -230,6 +230,10 @@
 - 2026-12-30: The screenshots of a page over the database are made in the real app too, not only from its preview: the preview reads no table.
 - 2026-12-30: There are no database migrations before the first release. A build with a new table over an older install of the same schema version crashes on "no such table": clear the data of the app first.
 - 2026-12-30: `ChatRepository.chat(id)` never fails: after a refused read it asks again and says nothing. Nothing else may wait for its `first()`; Storage shows the sizes first and each name when it comes.
+- 2026-12-30 (ADR-006): A database that is found damaged closes the app in the running process (`AppLauncher.closeDamaged`): fence the radio, seal the database, `stopApp`, then the screen. The file, its log and its key stay. "Try again" reads the whole file before a graph may use it; Android then restarts the process, since it makes one graph per process, and Apple makes a new graph.
+- 2026-12-30: Nothing on the disk says "damaged". After process death the app opens and the first query that meets the page brings the screen back.
+- 2026-12-30: Whatever the platform starts over a graph must end in `AppLauncher.onOpened(closed)`: notifications, their actions, the mesh notification.
+- 2026-12-30: The emergency shortcut opens C11 over every `Start.Closed`, also over "Update the app". The slot of the root is left alone when the root is gone.
 
 ## Open items
 - 2026-12-26: Open: an app that is left before its first frame gets no service (Android refuses), and the mesh still starts and is frozen with its radio on. With work in the background off, core:data could help: in the 30 s after a leave the wish is Keep, not Run.

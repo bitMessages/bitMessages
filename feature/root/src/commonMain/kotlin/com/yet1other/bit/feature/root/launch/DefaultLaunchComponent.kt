@@ -84,7 +84,7 @@ internal class DefaultLaunchComponent(
     private fun root(): RootComponent? = (stack.value.active.instance as? Child.Main)?.root
 
     private fun openErase() {
-        if (shown is Start.DatabaseClosed) navigation.bringToFront(Config.Erase)
+        if (shown is Start.Closed) navigation.bringToFront(Config.Erase)
     }
 
     override fun show(start: Start) {
@@ -96,9 +96,10 @@ internal class DefaultLaunchComponent(
         // What a link names went with a wipe, and a root that was there has had its own.
         if (before !is Start.DatabaseClosed || (start as? Start.Ready)?.restoresState == false) firstRootLink = null
         val next = configuration(start, ++generations)
-        val erasing = stack.value.active.instance is Child.Erase
+        // C11 of the app too: the app that is closed over a damaged database may have it open.
+        val erasing = stack.value.active.instance is Child.Erase || root()?.wipeSlot?.value?.child != null
         // A new configuration, so the old child is destroyed and the new one starts with no saved state.
-        if (erasing && start is Start.DatabaseClosed) navigation.replaceAll(next, Config.Erase) else navigation.replaceAll(next)
+        if (erasing && start is Start.Closed) navigation.replaceAll(next, Config.Erase) else navigation.replaceAll(next)
         // Somebody is about to erase, and a try that ran opened the app under C11: it stays in front. After a wipe there is nothing left to erase.
         if (erasing && start is Start.Ready && start.restoresState) root()?.openWipe()
     }
@@ -106,7 +107,7 @@ internal class DefaultLaunchComponent(
     private fun configuration(start: Start, generation: Int): Config = when (start) {
         is Start.Ready -> Config.Main(generation)
         is Start.WipeUnfinished -> Config.WipeUnfinished
-        Start.DatabaseNewer -> Config.DatabaseNewer
+        is Start.DatabaseNewer -> Config.DatabaseNewer
         is Start.DatabaseClosed -> Config.DatabaseClosed(generation)
     }
 
@@ -126,7 +127,7 @@ internal class DefaultLaunchComponent(
             ),
         )
         Config.Erase -> Child.Erase(
-            closed().erase(context) { output ->
+            (shown as Start.Closed).erase(context) { output ->
                 when (output) {
                     WipeComponent.Output.Close -> navigation.pop()
                     // As above.

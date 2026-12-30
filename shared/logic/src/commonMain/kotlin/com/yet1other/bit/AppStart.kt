@@ -23,9 +23,7 @@ sealed interface AppStart {
     }
 
     /** Installing an older build over a newer database: the file is left exactly as it is. */
-    data object DatabaseNewer : AppStart {
-        override val launch get() = LaunchComponent.Start.DatabaseNewer
-    }
+    class DatabaseNewer(override val launch: LaunchComponent.Start.DatabaseNewer) : AppStart
 
     /**
      * An unfinished emergency wipe failed again: only C11's "Wipe did not finish", which cannot be left, over the same
@@ -37,7 +35,10 @@ sealed interface AppStart {
         override val launch = LaunchComponent.Start.WipeUnfinished(wipe)
     }
 
-    /** The database cannot be opened, now or ever (ADR-006 §4). It and its key stay as they are, and [AppLauncher] can try again. */
+    /**
+     * The database cannot be opened, now or ever (ADR-006 §4), or it was found damaged while the app ran over it. It and its key stay as they are, and
+     * [AppLauncher] can try again.
+     */
     class DatabaseClosed(override val launch: LaunchComponent.Start.DatabaseClosed) : AppStart {
         /** The phone only does not give the data now, so the app asks again by itself. */
         val opensLater: Boolean get() = launch.why.passes

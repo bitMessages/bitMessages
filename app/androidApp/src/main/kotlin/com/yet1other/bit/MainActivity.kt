@@ -43,9 +43,11 @@ class MainActivity : ComponentActivity() {
         val launch = retainedComponent { context -> launchComponent(context, app.start.launch, startLink) }
         this.launch = launch
         setContent { LaunchContent(launch) }
-        // At once when the app is open. Otherwise when a later try opens it, the user's or one that a start by the system made.
+        // A later try opens the app, the user's or one that a start by the system made; a damaged database closes it.
+        lifecycleScope.launch { app.launcher.start.collect { launch.show(it.launch) } }
+        // At once when the app is open.
         lifecycleScope.launch {
-            launch.show(app.launcher.start.first { it is AppStart.Ready }.launch)
+            app.launcher.start.first { it is AppStart.Ready }
             // Onboarding (C1) asks for Bluetooth; the mesh starts once there is an identity and the permission.
             app.graph.identityRepository
             countStarted()

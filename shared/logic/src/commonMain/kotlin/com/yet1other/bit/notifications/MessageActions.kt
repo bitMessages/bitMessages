@@ -25,6 +25,9 @@ internal interface AnsweredNotifications {
 
     /** Nothing changed: the notification of [chat] has to stand as it was. Returns when it does, or after a while. */
     suspend fun drawAgain(chat: ChatId)
+
+    /** The app over the database ends: the notifications go, and none comes any more. */
+    fun end()
 }
 
 /**
@@ -78,6 +81,9 @@ class MessageActions internal constructor(
             }
         }
     }
+
+    /** The database is damaged, so there is no app that could answer or show a chat. An action that comes now has nobody who stores it. */
+    fun end() = notifications.end()
 
     private suspend fun read(chat: ChatId, upTo: MessageKey) =
         storing(onNotStored = { notifications.drawAgain(chat) }) { history.markRead(chat, upTo) }

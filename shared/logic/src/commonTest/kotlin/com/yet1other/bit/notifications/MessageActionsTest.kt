@@ -114,6 +114,8 @@ class MessageActionsTest {
             drawing.await()
             log += "again"
         }
+
+        override fun end() = Unit
     }
 
     private fun TestScope.actions() =
