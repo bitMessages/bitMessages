@@ -31,6 +31,7 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 /** The check over real files of the app's driver (ADR-006). */
@@ -83,6 +84,7 @@ class NativeDatabaseCheckTest {
             write(torn)
             val condition = condition()
             assertContentEquals(torn, bytes(path), "page $page")
+            assertNotEquals(FileCondition.Unknown, condition, "page $page can be read")
             if (queried() != null) assertEquals(FileCondition.Damaged, condition, "page $page stops a query")
             condition == FileCondition.Whole
         }
@@ -90,6 +92,48 @@ class NativeDatabaseCheckTest {
         assertTrue(passed.size <= free, "only pages that are not in use: ${passed.size} of $free")
         write(whole)
         assertEquals(FileCondition.Whole, condition())
+    }
+
+    /** Each page in turn. SQLite has three different rows for it, and one of them, for the map of the pages, is the same as for a torn one. */
+    @Test
+    fun aPageThatCannotBeReadIsNeverCalledDamaged() {
+        nativeDriver(folder, testKey()).run {
+            fill(1, 200, bytes = 60)
+            fill(201, 220, bytes = 9_000)
+            execute(null, "DELETE FROM setting WHERE CAST(key AS INTEGER) BETWEEN 210 AND 215", 0)
+            close()
+        }
+        val pages = bytes(path).size / PAGE
+        val rows = mutableSetOf<String>()
+        val unknown = (0 until pages).count { page ->
+            withUnreadablePage(page) {
+                try {
+                    val row = readOnly(path, testKey()) { db -> rows(db, "PRAGMA quick_check(1)").single().single()!! }
+                    rows += ROWS.filter { it in row }
+                } catch (e: SqliteRefused) {
+                    // The pages with the schema: no row at all.
+                    assertEquals("SQLITE_IOERR", e.code)
+                }
+                val condition = condition()
+                assertNotEquals(FileCondition.Damaged, condition, "page $page")
+                condition == FileCondition.Unknown
+            }
+        }
+        assertEquals(ROWS, rows)
+        assertTrue(unknown > pages / 2, "$unknown of $pages")
+        assertEquals(FileCondition.Whole, condition())
+    }
+
+    /** The map of the pages, which SQLite itself needs to find room: page 2. */
+    @Test
+    fun aTornMapOfThePagesIsDamage() {
+        nativeDriver(folder, testKey()).run {
+            fill(1, 200, bytes = 60)
+            close()
+        }
+        write(bytes(path).also { it[PAGE + PAGE / 2]++ })
+        assertTrue("Failed to read ptrmap" in readOnly(path, testKey()) { db -> rows(db, "PRAGMA quick_check(1)").single().single()!! })
+        assertEquals(FileCondition.Damaged, condition())
     }
 
     /** A letter that became another one breaks no order and no index, so SQLite alone finds it right. The HMAC of the page does not. */
@@ -166,5 +210,6 @@ class NativeDatabaseCheckTest {
 
     private companion object {
         const val PAGE = 4096
+        val ROWS = setOf("unable to get the page. error code=266", "failed to get page", "Failed to read ptrmap")
     }
 }

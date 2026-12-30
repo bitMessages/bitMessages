@@ -5,6 +5,7 @@ import co.touchlab.sqliter.sqlite3.sqlite3_progress_handler
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.database.health.DatabaseCheck
 import com.yet1other.bit.database.health.FileCondition
+import com.yet1other.bit.database.health.PAGE_CHECK
 import com.yet1other.bit.database.health.QUICK_CHECK
 import com.yet1other.bit.database.health.conditionOf
 import com.yet1other.bit.database.health.conditionOfError
@@ -28,7 +29,7 @@ internal fun fileCheck(path: String, key: DatabaseKey, dispatchers: AppDispatche
 
 @OptIn(ExperimentalAtomicApi::class, ExperimentalForeignApi::class)
 internal fun readAll(path: String, key: DatabaseKey, isStopped: AtomicBoolean): FileCondition = try {
-    readOnly(path, key) { db -> untilStopped(db, isStopped) { conditionOf(rows(db, QUICK_CHECK).firstOrNull()?.single()) } }
+    readOnly(path, key) { db -> untilStopped(db, isStopped) { conditionOf(rows(db, QUICK_CHECK).firstOrNull()?.single()) { rows(db, PAGE_CHECK).map { it.single() } } } }
 } catch (e: SqliteRefused) {
     conditionOfError(e.code)
 }

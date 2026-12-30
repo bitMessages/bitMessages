@@ -29,6 +29,8 @@ so a wipe would wait for it. It compares free pages too, which nothing reads bef
 | Android emulator, release build, 6 and 4 runs | 9.3 to 9.9 s, once 15.9 s | 6.9 to 7.2 s |
 | Mac, 5 and 3 runs | 1.6 to 1.7 s, the first 3.2 s | 1.9 to 2.0 s |
 
+One case needs it all the same: the row "Failed to read ptrmap" of `quick_check` is the same for a torn page and for one that could not be read. Only then `cipher_integrity_check` runs too and says which of the two it is.
+
 So "Try again" over such a file waits about 10 s when it is fine, and the screen must say that it works. A damaged file needs two reads and the 5 s between, at most 25 s on the emulator (calculated); the check
 ends at the first error, so mostly less. The app goes on writing meanwhile, and a wipe stops the check in 2 ms. No phone was measured: the Pixel can be slower.
 

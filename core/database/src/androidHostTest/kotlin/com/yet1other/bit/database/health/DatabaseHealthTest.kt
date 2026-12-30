@@ -29,6 +29,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.test.fail
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DatabaseHealthTest {
@@ -222,14 +223,24 @@ class DatabaseHealthTest {
             "ok" to Whole,
             "*** in database main ***\nTree 5 page 9: btreeInitPage() returns error code 11" to Damaged,
             "*** in database main ***\nTree 5 page 9 cell 3: Rowid 7 out of order" to Damaged,
-            "*** in database main ***\nFreelist: Failed to read ptrmap key=3" to Damaged,
             "row 3 missing from index message_chat" to Damaged,
             "*** in database main ***\nTree 5 page 9: unable to get the page. error code=10" to Unknown,
             "*** in database main ***\nTree 5 page 9: unable to get the page. error code=266" to Unknown,
             "*** in database main ***\nTree 5 page 9: btreeInitPage() returns error code 7" to Unknown,
+            "*** in database main ***\nTree 5 page 9: unable to get the page. error code=5" to Unknown,
+            "*** in database main ***\nTree 5 page 9: unable to get the page. error code=14" to Unknown,
+            "*** in database main ***\nTree 5 page 9: unable to get the page. error code=26" to Damaged,
+            "*** in database main ***\nTree 5 page 9 cell 3: failed to get page 99" to Unknown,
+            "*** in database main ***\nFreelist: failed to get page 12" to Unknown,
             null to Unknown,
         )
-        for ((answer, condition) in answers) assertEquals(condition, conditionOf(answer), "$answer")
+        for ((answer, condition) in answers) assertEquals(condition, conditionOf(answer) { fail("no need to ask") }, "$answer")
+        val wrong = "HMAC verification failed for page 2"
+        val notRead = "error reading 4096 bytes from file page 2 at offset 4096"
+        val pages = mapOf(listOf(wrong) to Damaged, listOf(notRead) to Unknown, listOf(notRead, wrong) to Damaged, emptyList<String>() to Unknown, listOf(null) to Unknown)
+        for ((rows, condition) in pages) for (place in listOf("Freelist", "Tree 5 page 9 cell 3")) {
+            assertEquals(condition, conditionOf("*** in database main ***\n$place: Failed to read ptrmap key=3") { rows }, "$rows")
+        }
         for (code in listOf("SQLITE_CORRUPT", "SQLITE_CORRUPT_VTAB", "SQLITE_NOTADB")) assertEquals(Damaged, conditionOfError(code))
         for (code in listOf("SQLITE_IOERR", "SQLITE_BUSY", "SQLITE_CANTOPEN", "SQLITE_NOMEM", "SQLITE_READONLY", "unknown")) assertEquals(Unknown, conditionOfError(code))
     }
