@@ -300,10 +300,18 @@ class AppLauncherTest {
         assertEquals(1, graphs)
     }
 
+    /** The key store waits for the caller: without that it may answer before the launcher is made. */
     @Test
     fun aCallerDuringALaunchThatEndsClosedAsksNotOnceMore() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        onOpen = { gate.await() }
         val launcher = launcher()
-        assertIs<AppStart.DatabaseClosed>(launcher.askAgain())
+        val caller = async { launcher.askAgain() }
+        testScheduler.runCurrent()
+        assertIs<AppStart.Opening>(launcher.start.value)
+
+        gate.complete(Unit)
+        assertIs<AppStart.DatabaseClosed>(caller.await())
         assertEquals(1, asked)
     }
 
