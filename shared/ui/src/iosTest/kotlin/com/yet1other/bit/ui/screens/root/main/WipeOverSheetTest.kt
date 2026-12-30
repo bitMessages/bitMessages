@@ -1,4 +1,4 @@
-package com.yet1other.bit.ui.screens.root
+package com.yet1other.bit.ui.screens.root.main
 
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -19,8 +19,8 @@ import com.yet1other.bit.domain.settings.model.ThemeMode
 import com.yet1other.bit.feature.avatar.PreviewAvatarPickerComponent
 import com.yet1other.bit.feature.onboarding.OnboardingComponent
 import com.yet1other.bit.feature.onboarding.PreviewOnboardingComponent
-import com.yet1other.bit.feature.root.RootComponent
 import com.yet1other.bit.feature.root.link.AppLink
+import com.yet1other.bit.feature.root.main.RootComponent
 import com.yet1other.bit.feature.wipe.PreviewWipeComponent
 import com.yet1other.bit.feature.wipe.WipeComponent
 import com.yet1other.bit.resources.AppTheme

@@ -1,4 +1,4 @@
-package com.yet1other.bit.ui.screens.root
+package com.yet1other.bit.ui.screens.root.main
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,8 +18,8 @@ import com.arkivanov.decompose.extensions.compose.experimental.stack.animation.s
 import com.arkivanov.decompose.extensions.compose.stack.animation.isExit
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
 import com.arkivanov.decompose.router.stack.ChildStack
-import com.yet1other.bit.feature.root.RootComponent
-import com.yet1other.bit.feature.root.RootComponent.Child
+import com.yet1other.bit.feature.root.main.RootComponent
+import com.yet1other.bit.feature.root.main.RootComponent.Child
 import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.waiting_blocked
 import com.yet1other.bit.resources.waiting_failed

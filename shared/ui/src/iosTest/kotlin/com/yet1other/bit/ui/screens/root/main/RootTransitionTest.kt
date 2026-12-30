@@ -1,4 +1,4 @@
-package com.yet1other.bit.ui.screens.root
+package com.yet1other.bit.ui.screens.root.main
 
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -16,8 +16,8 @@ import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.domain.settings.model.Appearance
 import com.yet1other.bit.domain.settings.model.ThemeMode
 import com.yet1other.bit.feature.onboarding.PreviewOnboardingComponent
-import com.yet1other.bit.feature.root.RootComponent
 import com.yet1other.bit.feature.root.link.AppLink
+import com.yet1other.bit.feature.root.main.RootComponent
 import com.yet1other.bit.feature.tab.main.tab.TabComponent
 import com.yet1other.bit.feature.tab.outbox.PreviewOutboxComponent
 import com.yet1other.bit.feature.wipe.WipeComponent

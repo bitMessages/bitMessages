@@ -1,4 +1,4 @@
-package com.yet1other.bit.feature.root.store
+package com.yet1other.bit.feature.root.main.store
 
 import com.arkivanov.mvikotlin.core.store.Store
 import com.yet1other.bit.domain.chat.model.ChatId

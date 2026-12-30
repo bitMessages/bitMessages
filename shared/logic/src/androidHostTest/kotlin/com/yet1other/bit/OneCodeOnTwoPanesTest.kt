@@ -9,7 +9,7 @@ import com.arkivanov.essenty.lifecycle.resume
 import com.arkivanov.mvikotlin.core.utils.isAssertOnMainThreadEnabled
 import com.yet1other.bit.di.TestAppGraph
 import com.yet1other.bit.domain.identity.IdentityState
-import com.yet1other.bit.feature.root.RootComponent
+import com.yet1other.bit.feature.root.main.RootComponent
 import com.yet1other.bit.feature.tab.main.panel.settings.SettingsPanelComponent
 import com.yet1other.bit.feature.tab.main.tab.TabComponent
 import com.yet1other.bit.feature.tab.settings.list.SettingsComponent

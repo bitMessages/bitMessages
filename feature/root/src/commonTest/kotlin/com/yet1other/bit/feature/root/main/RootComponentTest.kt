@@ -1,4 +1,4 @@
-package com.yet1other.bit.feature.root
+package com.yet1other.bit.feature.root.main
 
 import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.decompose.router.panels.ChildPanelsMode
@@ -42,7 +42,7 @@ import com.yet1other.bit.domain.wipe.WipeState
 import com.yet1other.bit.domain.wipe.WipeStep
 import com.yet1other.bit.feature.onboarding.PreviewOnboardingComponent
 import com.yet1other.bit.feature.root.link.AppLink
-import com.yet1other.bit.feature.root.store.RootStoreFactory
+import com.yet1other.bit.feature.root.main.store.RootStoreFactory
 import com.yet1other.bit.feature.tab.main.tab.TabComponent
 import com.yet1other.bit.feature.tab.outbox.PreviewOutboxComponent
 import com.yet1other.bit.feature.wipe.PreviewWipeComponent

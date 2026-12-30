@@ -9,9 +9,9 @@ import com.arkivanov.essenty.statekeeper.SerializableContainer
 import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.domain.wipe.WipeService
 import com.yet1other.bit.domain.wipe.WipeState
-import com.yet1other.bit.feature.root.RootComponent
 import com.yet1other.bit.feature.root.launch.LaunchComponent
 import com.yet1other.bit.feature.root.link.AppLink
+import com.yet1other.bit.feature.root.main.RootComponent
 import com.yet1other.bit.feature.wipe.PreviewWipeComponent
 import com.yet1other.bit.feature.wipe.WipeComponent
 import kotlin.test.Test

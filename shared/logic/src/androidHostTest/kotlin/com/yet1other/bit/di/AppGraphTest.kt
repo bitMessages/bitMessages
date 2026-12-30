@@ -27,7 +27,7 @@ import com.yet1other.bit.domain.storage.StorageRepository
 import com.yet1other.bit.domain.wipe.WipeService
 import com.yet1other.bit.domain.wipe.WipeState
 import com.yet1other.bit.feature.chat.di.AndroidChatBindings
-import com.yet1other.bit.feature.root.RootComponent
+import com.yet1other.bit.feature.root.main.RootComponent
 import com.yet1other.bit.feature.tab.settings.AppLanguage
 import com.yet1other.bit.feature.tab.settings.page.data.DataStorageComponent
 import com.yet1other.bit.feature.tab.settings.page.network.BackgroundWork

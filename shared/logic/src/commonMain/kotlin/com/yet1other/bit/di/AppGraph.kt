@@ -10,7 +10,7 @@ import com.yet1other.bit.domain.settings.NotificationSettingsRepository
 import com.yet1other.bit.domain.settings.SettingsRepository
 import com.yet1other.bit.domain.wipe.WipeService
 import com.yet1other.bit.feature.chat.UnsentTexts
-import com.yet1other.bit.feature.root.RootComponent
+import com.yet1other.bit.feature.root.main.RootComponent
 import com.yet1other.bit.media.file.FileStore
 import com.yet1other.bit.messaging.DeliveryProgress
 import com.yet1other.bit.messaging.MeshRuntime

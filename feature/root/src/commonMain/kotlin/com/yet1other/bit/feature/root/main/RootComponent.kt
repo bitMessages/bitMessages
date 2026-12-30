@@ -1,4 +1,4 @@
-package com.yet1other.bit.feature.root
+package com.yet1other.bit.feature.root.main
 
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.router.slot.ChildSlot

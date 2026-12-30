@@ -1,4 +1,4 @@
-package com.yet1other.bit.feature.root
+package com.yet1other.bit.feature.root.main
 
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.router.slot.ChildSlot
@@ -25,8 +25,8 @@ import com.yet1other.bit.domain.settings.model.ThemeMode
 import com.yet1other.bit.domain.wipe.WipeState
 import com.yet1other.bit.feature.onboarding.OnboardingComponent
 import com.yet1other.bit.feature.root.link.AppLink
-import com.yet1other.bit.feature.root.store.RootStore
-import com.yet1other.bit.feature.root.store.RootStoreFactory
+import com.yet1other.bit.feature.root.main.store.RootStore
+import com.yet1other.bit.feature.root.main.store.RootStoreFactory
 import com.yet1other.bit.feature.tab.main.tab.TabComponent
 import com.yet1other.bit.feature.wipe.WipeComponent
 import dev.zacsweers.metro.Inject

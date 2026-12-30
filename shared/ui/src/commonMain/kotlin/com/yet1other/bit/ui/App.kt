@@ -6,14 +6,14 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
 import com.yet1other.bit.domain.settings.model.ThemeMode
-import com.yet1other.bit.feature.root.RootComponent
+import com.yet1other.bit.feature.root.main.RootComponent
 import com.yet1other.bit.resources.AppTheme
 import com.yet1other.bit.ui.common.LocalChatBackground
 import com.yet1other.bit.ui.common.LocalMessageTextSize
 import com.yet1other.bit.ui.common.rememberReduceMotion
 import com.yet1other.bit.ui.common.toAppPalette
 import com.yet1other.bit.ui.common.wallpaperColorScheme
-import com.yet1other.bit.ui.screens.root.RootContent
+import com.yet1other.bit.ui.screens.root.main.RootContent
 
 /**
  * The app over its root, in the theme and C20 Appearance the user chose: what `LaunchContent` shows on a launch with a

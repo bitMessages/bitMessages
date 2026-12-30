@@ -10,8 +10,8 @@ import com.yet1other.bit.database.health.DatabaseCheck
 import com.yet1other.bit.database.health.FileCondition
 import com.yet1other.bit.di.AppGraph
 import com.yet1other.bit.domain.wipe.WipeState
-import com.yet1other.bit.feature.root.RootComponent
 import com.yet1other.bit.feature.root.launch.DatabaseClosedComponent.Why
+import com.yet1other.bit.feature.root.main.RootComponent
 import com.yet1other.bit.transport.radio.RadioDeviceRef
 import com.yet1other.bit.transport.radio.WriteResult
 import com.yet1other.bit.wipe.DatabaseSwitch

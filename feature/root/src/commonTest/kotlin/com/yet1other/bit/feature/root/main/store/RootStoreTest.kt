@@ -1,4 +1,4 @@
-package com.yet1other.bit.feature.root.store
+package com.yet1other.bit.feature.root.main.store
 
 import com.arkivanov.mvikotlin.core.utils.isAssertOnMainThreadEnabled
 import com.arkivanov.mvikotlin.extensions.coroutines.labels
