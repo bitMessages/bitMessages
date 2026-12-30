@@ -11,8 +11,8 @@ import com.yet1other.bit.database.message.model.NewOutgoing
 import com.yet1other.bit.database.message.model.NewOwnPhoto
 import com.yet1other.bit.database.message.model.NewPart
 import com.yet1other.bit.database.message.model.NewPhoto
-import com.yet1other.bit.database.saved.NewSaved
-import com.yet1other.bit.database.saved.NewSavedPhoto
+import com.yet1other.bit.database.saved.model.NewSaved
+import com.yet1other.bit.database.saved.model.NewSavedPhoto
 import com.yet1other.bit.di.SilentRadio
 import com.yet1other.bit.di.TestAppGraph
 import com.yet1other.bit.domain.chat.ChatId

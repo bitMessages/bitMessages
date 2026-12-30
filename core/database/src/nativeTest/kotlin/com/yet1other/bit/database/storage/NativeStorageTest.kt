@@ -9,8 +9,8 @@ import com.yet1other.bit.database.driver.DATABASE_NAME
 import com.yet1other.bit.database.driver.nativeDriver
 import com.yet1other.bit.database.driver.testKey
 import com.yet1other.bit.database.message.model.NewPhoto
-import com.yet1other.bit.database.saved.NewSaved
-import com.yet1other.bit.database.saved.NewSavedPhoto
+import com.yet1other.bit.database.saved.model.NewSaved
+import com.yet1other.bit.database.saved.model.NewSavedPhoto
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

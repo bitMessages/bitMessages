@@ -11,12 +11,12 @@ import com.yet1other.bit.database.SavedMessages
 import com.yet1other.bit.database.message.model.AlbumPlace
 import com.yet1other.bit.database.message.model.NewPhoto
 import com.yet1other.bit.database.saved.EraseSavedOnWipe
-import com.yet1other.bit.database.saved.NewSaved
-import com.yet1other.bit.database.saved.NewSavedFile
-import com.yet1other.bit.database.saved.NewSavedPhoto
-import com.yet1other.bit.database.saved.NewSavedVoice
 import com.yet1other.bit.database.saved.SavedDao
-import com.yet1other.bit.database.saved.SavedEdit
+import com.yet1other.bit.database.saved.model.NewSaved
+import com.yet1other.bit.database.saved.model.NewSavedFile
+import com.yet1other.bit.database.saved.model.NewSavedPhoto
+import com.yet1other.bit.database.saved.model.NewSavedVoice
+import com.yet1other.bit.database.saved.model.SavedEdit
 import com.yet1other.bit.database.setting.SettingDao
 import com.yet1other.bit.domain.audio.EncodedVoice
 import com.yet1other.bit.domain.audio.VoiceCodec

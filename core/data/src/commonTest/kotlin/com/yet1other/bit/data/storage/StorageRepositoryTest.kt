@@ -27,10 +27,10 @@ import com.yet1other.bit.database.message.model.NewOwnPhoto
 import com.yet1other.bit.database.message.model.NewPart
 import com.yet1other.bit.database.message.model.NewPhoto
 import com.yet1other.bit.database.message.model.PeerPart
-import com.yet1other.bit.database.saved.NewSaved
-import com.yet1other.bit.database.saved.NewSavedFile
-import com.yet1other.bit.database.saved.NewSavedPhoto
-import com.yet1other.bit.database.saved.NewSavedVoice
+import com.yet1other.bit.database.saved.model.NewSaved
+import com.yet1other.bit.database.saved.model.NewSavedFile
+import com.yet1other.bit.database.saved.model.NewSavedPhoto
+import com.yet1other.bit.database.saved.model.NewSavedVoice
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.FileState
