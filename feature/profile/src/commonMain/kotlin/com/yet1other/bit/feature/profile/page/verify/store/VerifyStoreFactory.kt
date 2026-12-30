@@ -6,8 +6,8 @@ import com.arkivanov.mvikotlin.core.store.Store
 import com.arkivanov.mvikotlin.core.store.StoreFactory
 import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
 import com.yet1other.bit.domain.device.AppPresence
-import com.yet1other.bit.domain.peer.PeerId
 import com.yet1other.bit.domain.peer.PeerRepository
+import com.yet1other.bit.domain.peer.model.PeerId
 import com.yet1other.bit.domain.verify.ScanStep
 import com.yet1other.bit.domain.verify.VerificationRepository
 import com.yet1other.bit.feature.profile.page.verify.VerifyComponent.CameraAccess

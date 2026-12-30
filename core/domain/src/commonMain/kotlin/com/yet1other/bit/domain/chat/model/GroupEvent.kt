@@ -1,6 +1,6 @@
 package com.yet1other.bit.domain.chat.model
 
-import com.yet1other.bit.domain.peer.Peer
+import com.yet1other.bit.domain.peer.model.Peer
 
 /** Only the creator does the first four; a person says the others about themselves. */
 sealed interface GroupEvent {

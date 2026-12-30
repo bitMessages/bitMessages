@@ -7,8 +7,8 @@ import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.destroy
 import com.arkivanov.essenty.lifecycle.resume
 import com.arkivanov.essenty.lifecycle.stop
-import com.yet1other.bit.domain.peer.Peer
-import com.yet1other.bit.domain.peer.PeerId
+import com.yet1other.bit.domain.peer.model.Peer
+import com.yet1other.bit.domain.peer.model.PeerId
 import com.yet1other.bit.domain.verify.CheckCode
 import com.yet1other.bit.domain.verify.MyCode
 import com.yet1other.bit.domain.verify.SafetyNumber

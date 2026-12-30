@@ -10,7 +10,7 @@ import com.yet1other.bit.domain.group.GroupLimits
 import com.yet1other.bit.domain.group.GroupRepository
 import com.yet1other.bit.domain.group.model.GroupCandidate
 import com.yet1other.bit.domain.group.model.GroupChangeResult
-import com.yet1other.bit.domain.peer.PeerId
+import com.yet1other.bit.domain.peer.model.PeerId
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch

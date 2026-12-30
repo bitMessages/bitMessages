@@ -6,7 +6,7 @@ import com.arkivanov.mvikotlin.core.store.StoreFactory
 import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.model.ChatId
-import com.yet1other.bit.domain.peer.Peer
+import com.yet1other.bit.domain.peer.model.Peer
 import com.yet1other.bit.domain.storage.storing
 import com.yet1other.bit.domain.verify.ScanStep
 import com.yet1other.bit.domain.verify.VerificationRepository

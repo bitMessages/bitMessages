@@ -19,8 +19,8 @@ import com.yet1other.bit.domain.group.model.Group
 import com.yet1other.bit.domain.group.model.GroupMember
 import com.yet1other.bit.domain.group.model.GroupMembership
 import com.yet1other.bit.domain.group.model.GroupSummary
-import com.yet1other.bit.domain.peer.Avatar
-import com.yet1other.bit.domain.peer.PeerName
+import com.yet1other.bit.domain.peer.model.Avatar
+import com.yet1other.bit.domain.peer.model.PeerName
 import com.yet1other.bit.feature.block.BlockPeerComponent
 import com.yet1other.bit.feature.block.PreviewBlockPeerComponent
 import com.yet1other.bit.feature.groups.invitation.DefaultInvitationComponentFactory

@@ -47,9 +47,9 @@ import com.yet1other.bit.domain.group.model.GroupCandidate
 import com.yet1other.bit.domain.group.model.GroupChangeResult
 import com.yet1other.bit.domain.group.model.GroupDelivery
 import com.yet1other.bit.domain.group.model.GroupMembership
-import com.yet1other.bit.domain.peer.Avatar
-import com.yet1other.bit.domain.peer.AvatarSeed
-import com.yet1other.bit.domain.peer.PeerId as DomainPeerId
+import com.yet1other.bit.domain.peer.model.Avatar
+import com.yet1other.bit.domain.peer.model.AvatarSeed
+import com.yet1other.bit.domain.peer.model.PeerId as DomainPeerId
 import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.protocol.PeerCapabilities
 import com.yet1other.bit.testing.inMemoryDatabaseDriverFactory

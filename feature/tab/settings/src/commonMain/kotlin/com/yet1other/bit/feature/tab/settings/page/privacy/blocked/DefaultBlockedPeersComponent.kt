@@ -6,7 +6,7 @@ import com.arkivanov.decompose.value.operator.map
 import com.arkivanov.mvikotlin.core.instancekeeper.getStore
 import com.arkivanov.mvikotlin.extensions.coroutines.labels
 import com.yet1other.bit.common.decompose.asValue
-import com.yet1other.bit.domain.peer.PeerId
+import com.yet1other.bit.domain.peer.model.PeerId
 import com.yet1other.bit.feature.tab.settings.page.privacy.blocked.BlockedPeersComponent.Notice
 import com.yet1other.bit.feature.tab.settings.page.privacy.blocked.BlockedPeersComponent.Output
 import com.yet1other.bit.feature.tab.settings.page.privacy.blocked.mapper.toModel

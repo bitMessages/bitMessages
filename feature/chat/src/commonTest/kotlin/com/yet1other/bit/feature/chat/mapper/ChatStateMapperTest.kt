@@ -20,10 +20,10 @@ import com.yet1other.bit.domain.chat.model.VoiceState
 import com.yet1other.bit.domain.group.model.GroupDelivery
 import com.yet1other.bit.domain.group.model.GroupMembership
 import com.yet1other.bit.domain.group.model.GroupSummary
-import com.yet1other.bit.domain.peer.Avatar
-import com.yet1other.bit.domain.peer.Peer
-import com.yet1other.bit.domain.peer.PeerId
-import com.yet1other.bit.domain.peer.PeerName
+import com.yet1other.bit.domain.peer.model.Avatar
+import com.yet1other.bit.domain.peer.model.Peer
+import com.yet1other.bit.domain.peer.model.PeerId
+import com.yet1other.bit.domain.peer.model.PeerName
 import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.ChatComponent.Body
 import com.yet1other.bit.feature.chat.ChatComponent.Counter

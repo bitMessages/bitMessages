@@ -1,8 +1,8 @@
 package com.yet1other.bit.feature.tab.settings
 
-import com.yet1other.bit.domain.peer.Avatar
-import com.yet1other.bit.domain.peer.Peer
-import com.yet1other.bit.domain.peer.PeerId
+import com.yet1other.bit.domain.peer.model.Avatar
+import com.yet1other.bit.domain.peer.model.Peer
+import com.yet1other.bit.domain.peer.model.PeerId
 import com.yet1other.bit.domain.verify.MyCode
 import com.yet1other.bit.domain.verify.SafetyNumber
 import com.yet1other.bit.domain.verify.ScanStep

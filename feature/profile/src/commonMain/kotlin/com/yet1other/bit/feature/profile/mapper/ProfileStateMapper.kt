@@ -2,8 +2,8 @@ package com.yet1other.bit.feature.profile.mapper
 
 import com.yet1other.bit.domain.chat.model.ChatHeader
 import com.yet1other.bit.domain.chat.model.ChatKind
-import com.yet1other.bit.domain.peer.Peer
-import com.yet1other.bit.domain.peer.PeerName
+import com.yet1other.bit.domain.peer.model.Peer
+import com.yet1other.bit.domain.peer.model.PeerName
 import com.yet1other.bit.feature.profile.ProfileComponent
 import com.yet1other.bit.feature.profile.ProfileComponent.BlockRow
 import com.yet1other.bit.feature.profile.ProfileComponent.Reach

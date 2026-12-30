@@ -1,6 +1,6 @@
 package com.yet1other.bit.domain.chat.model
 
-import com.yet1other.bit.domain.peer.Peer
+import com.yet1other.bit.domain.peer.model.Peer
 
 /**
  * The message a reply quotes. [text] and [mine] are null when this phone does not have it (never got it, or deleted).

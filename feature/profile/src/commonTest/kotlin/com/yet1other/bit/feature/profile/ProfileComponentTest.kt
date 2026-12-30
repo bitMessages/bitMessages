@@ -14,11 +14,11 @@ import com.yet1other.bit.domain.chat.model.ChatSummary
 import com.yet1other.bit.domain.chat.model.DeleteMessagesResult
 import com.yet1other.bit.domain.chat.model.SendResult
 import com.yet1other.bit.domain.chat.model.SetReactionsResult
-import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.peer.BlockRepository
-import com.yet1other.bit.domain.peer.BlockedPeer
-import com.yet1other.bit.domain.peer.Peer
-import com.yet1other.bit.domain.peer.PeerId
+import com.yet1other.bit.domain.peer.model.Avatar
+import com.yet1other.bit.domain.peer.model.BlockedPeer
+import com.yet1other.bit.domain.peer.model.Peer
+import com.yet1other.bit.domain.peer.model.PeerId
 import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.feature.block.BlockPeerComponent
 import com.yet1other.bit.feature.block.PreviewBlockPeerComponent

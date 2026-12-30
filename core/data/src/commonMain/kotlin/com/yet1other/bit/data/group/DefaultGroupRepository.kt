@@ -11,9 +11,9 @@ import com.yet1other.bit.domain.group.model.CreateGroupResult
 import com.yet1other.bit.domain.group.model.Group
 import com.yet1other.bit.domain.group.model.GroupCandidate
 import com.yet1other.bit.domain.group.model.GroupChangeResult
-import com.yet1other.bit.domain.peer.Avatar
-import com.yet1other.bit.domain.peer.AvatarSeed
-import com.yet1other.bit.domain.peer.PeerId
+import com.yet1other.bit.domain.peer.model.Avatar
+import com.yet1other.bit.domain.peer.model.AvatarSeed
+import com.yet1other.bit.domain.peer.model.PeerId
 import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.messaging.GroupMessaging
 import com.yet1other.bit.transport.PeerId as TransportPeerId

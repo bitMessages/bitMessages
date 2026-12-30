@@ -1,6 +1,6 @@
 package com.yet1other.bit.feature.profile.page.verify
 
-import com.yet1other.bit.domain.peer.PeerId
+import com.yet1other.bit.domain.peer.model.PeerId
 import com.yet1other.bit.domain.verify.MyCode
 import com.yet1other.bit.domain.verify.SafetyNumber
 import com.yet1other.bit.domain.verify.ScanStep

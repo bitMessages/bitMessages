@@ -1,6 +1,6 @@
 package com.yet1other.bit.domain.group.model
 
-import com.yet1other.bit.domain.peer.Peer
+import com.yet1other.bit.domain.peer.model.Peer
 
 /** Somebody for "New group" and "Add members". */
 data class GroupCandidate(val peer: Peer, val reachable: Boolean, val obstacle: Obstacle? = null) {

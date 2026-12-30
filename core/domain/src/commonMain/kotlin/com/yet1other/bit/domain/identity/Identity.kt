@@ -1,6 +1,6 @@
 package com.yet1other.bit.domain.identity
 
-import com.yet1other.bit.domain.peer.Avatar
+import com.yet1other.bit.domain.peer.model.Avatar
 import kotlinx.coroutines.flow.StateFlow
 
 /**

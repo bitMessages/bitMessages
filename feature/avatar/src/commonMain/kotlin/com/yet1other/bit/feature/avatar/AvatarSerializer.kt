@@ -1,7 +1,7 @@
 package com.yet1other.bit.feature.avatar
 
-import com.yet1other.bit.domain.peer.Avatar
-import com.yet1other.bit.domain.peer.AvatarSeed
+import com.yet1other.bit.domain.peer.model.Avatar
+import com.yet1other.bit.domain.peer.model.AvatarSeed
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.descriptors.PrimitiveKind

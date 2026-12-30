@@ -15,8 +15,8 @@ import com.yet1other.bit.domain.chat.model.MessageDetails
 import com.yet1other.bit.domain.chat.model.MessageKey
 import com.yet1other.bit.domain.chat.model.SendResult
 import com.yet1other.bit.domain.chat.model.SetReactionsResult
-import com.yet1other.bit.domain.peer.PeerId
-import com.yet1other.bit.domain.peer.PeerName
+import com.yet1other.bit.domain.peer.model.PeerId
+import com.yet1other.bit.domain.peer.model.PeerName
 import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.saved.SavedSummary

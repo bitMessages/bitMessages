@@ -2,8 +2,8 @@ package com.yet1other.bit.feature.groups.name
 
 import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
-import com.yet1other.bit.domain.peer.Avatar
-import com.yet1other.bit.domain.peer.PeerName
+import com.yet1other.bit.domain.peer.model.Avatar
+import com.yet1other.bit.domain.peer.model.PeerName
 import com.yet1other.bit.feature.groups.name.GroupNameComponent.Hint
 import com.yet1other.bit.feature.groups.name.GroupNameComponent.Notice
 import com.yet1other.bit.feature.groups.name.GroupNameComponent.Output

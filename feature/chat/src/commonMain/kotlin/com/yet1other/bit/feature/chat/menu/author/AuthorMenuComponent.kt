@@ -2,7 +2,7 @@ package com.yet1other.bit.feature.chat.menu.author
 
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
-import com.yet1other.bit.domain.peer.PeerName
+import com.yet1other.bit.domain.peer.model.PeerName
 
 /**
  * The menu of somebody who writes in a chat of many (C5 "Tap nickname: message privately"), at the name above their

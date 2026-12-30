@@ -31,9 +31,9 @@ import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.domain.chat.model.ChatKind
 import com.yet1other.bit.domain.chat.model.ChatSummary
 import com.yet1other.bit.domain.live.LiveArea
-import com.yet1other.bit.domain.peer.Avatar
-import com.yet1other.bit.domain.peer.PeerId
-import com.yet1other.bit.domain.peer.PeerName
+import com.yet1other.bit.domain.peer.model.Avatar
+import com.yet1other.bit.domain.peer.model.PeerId
+import com.yet1other.bit.domain.peer.model.PeerName
 import com.yet1other.bit.testing.inMemoryDatabaseDriverFactory
 import kotlin.test.Test
 import kotlin.test.assertEquals

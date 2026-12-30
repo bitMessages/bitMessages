@@ -2,7 +2,7 @@ package com.yet1other.bit.domain.chat.model
 
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.group.model.GroupDelivery
-import com.yet1other.bit.domain.peer.Peer
+import com.yet1other.bit.domain.peer.model.Peer
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant

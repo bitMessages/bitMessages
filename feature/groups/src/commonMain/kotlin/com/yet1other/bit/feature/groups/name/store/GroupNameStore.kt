@@ -2,8 +2,8 @@ package com.yet1other.bit.feature.groups.name.store
 
 import com.arkivanov.mvikotlin.core.store.Store
 import com.yet1other.bit.domain.chat.model.ChatId
-import com.yet1other.bit.domain.peer.Avatar
-import com.yet1other.bit.domain.peer.Peer
+import com.yet1other.bit.domain.peer.model.Avatar
+import com.yet1other.bit.domain.peer.model.Peer
 import com.yet1other.bit.feature.groups.name.GroupNameComponent.Hint
 
 internal interface GroupNameStore : Store<GroupNameStore.Intent, GroupNameStore.State, GroupNameStore.Label> {

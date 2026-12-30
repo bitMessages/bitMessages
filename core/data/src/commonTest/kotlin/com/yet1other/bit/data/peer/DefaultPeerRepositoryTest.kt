@@ -13,10 +13,10 @@ import com.yet1other.bit.database.message.model.MessageStatus
 import com.yet1other.bit.database.message.model.NewOutgoing
 import com.yet1other.bit.database.peer.AnnouncedPeer
 import com.yet1other.bit.database.peer.PeerDao
-import com.yet1other.bit.domain.peer.Avatar
-import com.yet1other.bit.domain.peer.Peer
-import com.yet1other.bit.domain.peer.PeerId
-import com.yet1other.bit.domain.peer.PeerName
+import com.yet1other.bit.domain.peer.model.Avatar
+import com.yet1other.bit.domain.peer.model.Peer
+import com.yet1other.bit.domain.peer.model.PeerId
+import com.yet1other.bit.domain.peer.model.PeerName
 import com.yet1other.bit.testing.inMemoryDatabaseDriverFactory
 import kotlin.coroutines.CoroutineContext
 import kotlin.test.Test

@@ -4,7 +4,7 @@ import com.yet1other.bit.data.peer.peerOf
 import com.yet1other.bit.data.peer.toDomain
 import com.yet1other.bit.database.identity.IdentityDao
 import com.yet1other.bit.database.identity.OwnProfile
-import com.yet1other.bit.domain.peer.Peer
+import com.yet1other.bit.domain.peer.model.Peer
 import com.yet1other.bit.transport.PeerId
 import com.yet1other.bit.vault.KeyVault
 import com.yet1other.bit.vault.KeyVaultResult

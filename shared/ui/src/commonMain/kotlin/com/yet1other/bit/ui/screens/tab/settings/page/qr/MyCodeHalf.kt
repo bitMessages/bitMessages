@@ -48,8 +48,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
-import com.yet1other.bit.domain.peer.PeerId
-import com.yet1other.bit.domain.peer.PeerName
+import com.yet1other.bit.domain.peer.model.PeerId
+import com.yet1other.bit.domain.peer.model.PeerName
 import com.yet1other.bit.feature.tab.settings.page.qr.mine.MyQrCodeComponent
 import com.yet1other.bit.feature.tab.settings.page.qr.mine.MyQrCodeComponent.Outcome
 import com.yet1other.bit.feature.tab.settings.page.qr.mine.PreviewMyQrCodeComponent

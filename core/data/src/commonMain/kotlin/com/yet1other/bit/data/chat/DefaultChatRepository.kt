@@ -47,7 +47,7 @@ import com.yet1other.bit.domain.chat.model.QuotedMessage
 import com.yet1other.bit.domain.chat.model.SendResult
 import com.yet1other.bit.domain.chat.model.SetReactionsResult as DomainSetReactionsResult
 import com.yet1other.bit.domain.chat.model.VoiceState
-import com.yet1other.bit.domain.peer.PeerId as DomainPeerId
+import com.yet1other.bit.domain.peer.model.PeerId as DomainPeerId
 import com.yet1other.bit.domain.photo.Photo
 import com.yet1other.bit.domain.settings.SettingsRepository
 import com.yet1other.bit.messaging.DeleteMessagesResult

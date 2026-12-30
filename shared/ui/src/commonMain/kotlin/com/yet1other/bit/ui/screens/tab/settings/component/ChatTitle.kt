@@ -4,7 +4,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.style.TextOverflow
-import com.yet1other.bit.domain.peer.Avatar
+import com.yet1other.bit.domain.peer.model.Avatar
 import com.yet1other.bit.feature.tab.settings.ChatTitle
 import com.yet1other.bit.ui.common.AvatarSize
 import com.yet1other.bit.ui.common.PeerAvatar

@@ -2,7 +2,7 @@ package com.yet1other.bit.feature.verify
 
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
-import com.yet1other.bit.domain.peer.Peer
+import com.yet1other.bit.domain.peer.model.Peer
 import com.yet1other.bit.domain.verify.VerifyRequest
 
 /**

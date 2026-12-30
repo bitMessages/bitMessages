@@ -46,8 +46,8 @@ import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.BluetoothPermission
 import com.yet1other.bit.domain.live.LiveArea
 import com.yet1other.bit.domain.outbox.SendAgainResult
-import com.yet1other.bit.domain.peer.Avatar
-import com.yet1other.bit.domain.peer.PeerId
+import com.yet1other.bit.domain.peer.model.Avatar
+import com.yet1other.bit.domain.peer.model.PeerId
 import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.domain.settings.AppVersion
 import com.yet1other.bit.domain.settings.ChatBackground

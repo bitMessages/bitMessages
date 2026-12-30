@@ -9,9 +9,9 @@ import com.yet1other.bit.data.peer.toTransport
 import com.yet1other.bit.data.storage.shown
 import com.yet1other.bit.database.failure.databaseCall
 import com.yet1other.bit.database.verify.VerifyDao
-import com.yet1other.bit.domain.peer.Peer
-import com.yet1other.bit.domain.peer.PeerId
 import com.yet1other.bit.domain.peer.PeerRepository
+import com.yet1other.bit.domain.peer.model.Peer
+import com.yet1other.bit.domain.peer.model.PeerId
 import com.yet1other.bit.domain.verify.CheckCode
 import com.yet1other.bit.domain.verify.MyCode
 import com.yet1other.bit.domain.verify.SafetyNumber

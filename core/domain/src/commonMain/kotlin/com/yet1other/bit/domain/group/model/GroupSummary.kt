@@ -1,8 +1,8 @@
 package com.yet1other.bit.domain.group.model
 
 import com.yet1other.bit.domain.group.GroupLimits
-import com.yet1other.bit.domain.peer.Avatar
-import com.yet1other.bit.domain.peer.Peer
+import com.yet1other.bit.domain.peer.model.Avatar
+import com.yet1other.bit.domain.peer.model.Peer
 
 /**
  * A group for its rows and its header (ADR-061). It is a chat, so everything else goes through

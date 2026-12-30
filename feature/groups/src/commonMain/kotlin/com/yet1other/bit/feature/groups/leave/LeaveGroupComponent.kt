@@ -3,7 +3,7 @@ package com.yet1other.bit.feature.groups.leave
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.domain.chat.model.ChatId
-import com.yet1other.bit.domain.peer.PeerName
+import com.yet1other.bit.domain.peer.model.PeerName
 
 /**
  * "Leave Camp B?" (ADR-061): what goes from this phone and, when the group is yours, that nobody can add or remove any

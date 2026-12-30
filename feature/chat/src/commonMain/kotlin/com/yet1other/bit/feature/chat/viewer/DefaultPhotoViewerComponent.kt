@@ -17,7 +17,7 @@ import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.domain.chat.model.ChatMessage
 import com.yet1other.bit.domain.chat.model.MessageKey
-import com.yet1other.bit.domain.peer.PeerName
+import com.yet1other.bit.domain.peer.model.PeerName
 import com.yet1other.bit.domain.storage.storing
 import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent
 import com.yet1other.bit.feature.chat.viewer.PhotoViewerComponent.Event

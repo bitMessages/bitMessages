@@ -1,8 +1,8 @@
 package com.yet1other.bit.domain.group.model
 
 import com.yet1other.bit.domain.group.GroupRepository
-import com.yet1other.bit.domain.peer.Avatar
-import com.yet1other.bit.domain.peer.Peer
+import com.yet1other.bit.domain.peer.model.Avatar
+import com.yet1other.bit.domain.peer.model.Peer
 
 /** The members page. */
 data class Group(

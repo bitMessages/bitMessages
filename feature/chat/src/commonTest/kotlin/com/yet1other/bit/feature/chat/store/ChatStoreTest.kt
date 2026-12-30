@@ -28,9 +28,9 @@ import com.yet1other.bit.domain.chat.model.VoiceState
 import com.yet1other.bit.domain.outbox.OutboxItem
 import com.yet1other.bit.domain.outbox.OutboxRepository
 import com.yet1other.bit.domain.outbox.SendAgainResult
-import com.yet1other.bit.domain.peer.Avatar
-import com.yet1other.bit.domain.peer.Peer
-import com.yet1other.bit.domain.peer.PeerId
+import com.yet1other.bit.domain.peer.model.Avatar
+import com.yet1other.bit.domain.peer.model.Peer
+import com.yet1other.bit.domain.peer.model.PeerId
 import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.MessageStatus

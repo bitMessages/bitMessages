@@ -3,7 +3,7 @@ package com.yet1other.bit.feature.chat.sheet.reactions.store
 import com.arkivanov.mvikotlin.core.store.Store
 import com.yet1other.bit.domain.chat.model.ChatMessage
 import com.yet1other.bit.domain.identity.MyIdentity
-import com.yet1other.bit.domain.peer.Peer
+import com.yet1other.bit.domain.peer.model.Peer
 
 /** One message's reactions, followed as they change, with the peer and your identity for the rows. */
 internal interface ReactionsStore : Store<Nothing, ReactionsStore.State, Nothing> {

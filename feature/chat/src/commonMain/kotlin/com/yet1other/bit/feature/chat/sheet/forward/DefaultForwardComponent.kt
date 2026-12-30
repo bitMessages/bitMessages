@@ -13,8 +13,8 @@ import com.yet1other.bit.domain.chat.model.ChatMessage
 import com.yet1other.bit.domain.chat.model.ChatSummary
 import com.yet1other.bit.domain.chat.model.MessageKey
 import com.yet1other.bit.domain.group.model.GroupMembership
-import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.domain.peer.avatarInitial
+import com.yet1other.bit.domain.peer.model.PeerName
 import com.yet1other.bit.domain.photo.PhotoLimits
 import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.domain.saved.SavedMessagesRepository

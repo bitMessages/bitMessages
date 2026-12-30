@@ -16,8 +16,8 @@ import com.yet1other.bit.domain.chat.model.VoiceState
 import com.yet1other.bit.domain.file.FileName
 import com.yet1other.bit.domain.group.model.GroupMembership
 import com.yet1other.bit.domain.outbox.canSendAgain
-import com.yet1other.bit.domain.peer.Peer as DomainPeer
-import com.yet1other.bit.domain.peer.PeerName
+import com.yet1other.bit.domain.peer.model.Peer as DomainPeer
+import com.yet1other.bit.domain.peer.model.PeerName
 import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.ChatComponent.Author
 import com.yet1other.bit.feature.chat.ChatComponent.Body

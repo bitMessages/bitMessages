@@ -1,6 +1,6 @@
 package com.yet1other.bit.feature.tab.chats.sheet.newchat.message.mapper
 
-import com.yet1other.bit.domain.peer.Person
+import com.yet1other.bit.domain.peer.model.Person
 import com.yet1other.bit.feature.groups.person.PersonReach
 import com.yet1other.bit.feature.groups.person.matches
 import com.yet1other.bit.feature.groups.person.personOrder

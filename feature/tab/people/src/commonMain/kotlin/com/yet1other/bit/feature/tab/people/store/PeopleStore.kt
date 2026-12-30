@@ -2,7 +2,7 @@ package com.yet1other.bit.feature.tab.people.store
 
 import com.arkivanov.mvikotlin.core.store.Store
 import com.yet1other.bit.domain.chat.model.ChatId
-import com.yet1other.bit.domain.peer.Person
+import com.yet1other.bit.domain.peer.model.Person
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 

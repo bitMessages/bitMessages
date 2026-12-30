@@ -16,7 +16,7 @@ import com.yet1other.bit.domain.chat.model.SendResult
 import com.yet1other.bit.domain.chat.model.SetReactionsResult
 import com.yet1other.bit.domain.chat.model.VoiceState
 import com.yet1other.bit.domain.file.FileLimits
-import com.yet1other.bit.domain.peer.PeerId
+import com.yet1other.bit.domain.peer.model.PeerId
 import com.yet1other.bit.domain.photo.Photo
 import com.yet1other.bit.domain.photo.PhotoLimits
 import kotlinx.coroutines.flow.Flow

@@ -1,7 +1,7 @@
 package com.yet1other.bit.domain.verify
 
-import com.yet1other.bit.domain.peer.Peer
-import com.yet1other.bit.domain.peer.PeerId
+import com.yet1other.bit.domain.peer.model.Peer
+import com.yet1other.bit.domain.peer.model.PeerId
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
 

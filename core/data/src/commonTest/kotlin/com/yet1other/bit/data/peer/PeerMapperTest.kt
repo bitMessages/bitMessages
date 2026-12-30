@@ -2,8 +2,8 @@ package com.yet1other.bit.data.peer
 
 import com.yet1other.bit.database.PeersByIds
 import com.yet1other.bit.domain.identity.Nickname
-import com.yet1other.bit.domain.peer.Avatar
-import com.yet1other.bit.domain.peer.PeerId
+import com.yet1other.bit.domain.peer.model.Avatar
+import com.yet1other.bit.domain.peer.model.PeerId
 import com.yet1other.bit.transport.PeerId as TransportPeerId
 import kotlin.test.Test
 import kotlin.test.assertContentEquals

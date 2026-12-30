@@ -21,7 +21,7 @@ import com.yet1other.bit.domain.chat.model.PhotoAlbum
 import com.yet1other.bit.domain.chat.model.PhotoState
 import com.yet1other.bit.domain.chat.model.SendResult
 import com.yet1other.bit.domain.chat.model.SetReactionsResult
-import com.yet1other.bit.domain.peer.PeerName
+import com.yet1other.bit.domain.peer.model.PeerName
 import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.feature.chat.TestHistory
 import com.yet1other.bit.feature.chat.share.CopyTimer

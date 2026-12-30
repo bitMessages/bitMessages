@@ -3,10 +3,10 @@ package com.yet1other.bit.data.peer
 import com.yet1other.bit.crypto.DefaultAvatar
 import com.yet1other.bit.database.PeersByIds
 import com.yet1other.bit.domain.identity.Nickname
-import com.yet1other.bit.domain.peer.Avatar
-import com.yet1other.bit.domain.peer.AvatarSeed
-import com.yet1other.bit.domain.peer.Peer
-import com.yet1other.bit.domain.peer.PeerId
+import com.yet1other.bit.domain.peer.model.Avatar
+import com.yet1other.bit.domain.peer.model.AvatarSeed
+import com.yet1other.bit.domain.peer.model.Peer
+import com.yet1other.bit.domain.peer.model.PeerId
 import com.yet1other.bit.transport.PeerId as TransportPeerId
 import kotlin.time.Instant
 

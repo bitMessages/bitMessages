@@ -4,8 +4,8 @@ import com.yet1other.bit.domain.chat.model.ChatKind
 import com.yet1other.bit.domain.chat.model.ChatSummary
 import com.yet1other.bit.domain.chat.model.LastMessage
 import com.yet1other.bit.domain.group.model.GroupMembership
-import com.yet1other.bit.domain.peer.PeerName
 import com.yet1other.bit.domain.peer.avatarInitial
+import com.yet1other.bit.domain.peer.model.PeerName
 import com.yet1other.bit.domain.saved.SavedSummary
 import com.yet1other.bit.feature.tab.main.search.SearchComponent
 import com.yet1other.bit.feature.tab.main.search.store.SearchStore

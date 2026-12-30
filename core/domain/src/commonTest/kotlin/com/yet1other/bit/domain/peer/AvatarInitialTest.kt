@@ -1,5 +1,6 @@
 package com.yet1other.bit.domain.peer
 
+import com.yet1other.bit.domain.peer.model.PeerName
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

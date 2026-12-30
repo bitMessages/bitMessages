@@ -6,7 +6,7 @@ import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.domain.chat.model.ChatMessage
 import com.yet1other.bit.domain.chat.model.MessageKey
-import com.yet1other.bit.domain.peer.PeerName
+import com.yet1other.bit.domain.peer.model.PeerName
 import com.yet1other.bit.feature.chat.Moment
 import com.yet1other.bit.feature.chat.sheet.forward.ForwardComponent
 import kotlinx.coroutines.flow.Flow

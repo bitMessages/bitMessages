@@ -7,8 +7,8 @@ import com.arkivanov.decompose.value.Value
 import com.arkivanov.essenty.backhandler.BackDispatcher
 import com.arkivanov.essenty.backhandler.BackHandler
 import com.yet1other.bit.domain.identity.NicknameCheck
-import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.peer.avatarInitial
+import com.yet1other.bit.domain.peer.model.Avatar
 import com.yet1other.bit.feature.tab.settings.page.profile.EditProfileComponent.Dialog
 import com.yet1other.bit.feature.tab.settings.page.profile.EditProfileComponent.FullPage
 import com.yet1other.bit.feature.tab.settings.page.profile.EditProfileComponent.Model

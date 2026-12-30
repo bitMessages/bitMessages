@@ -10,7 +10,7 @@ import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.domain.group.model.CreateGroupResult
 import com.yet1other.bit.domain.group.model.GroupCandidate
-import com.yet1other.bit.domain.peer.Avatar
+import com.yet1other.bit.domain.peer.model.Avatar
 import com.yet1other.bit.feature.groups.name.DefaultGroupNameComponentFactory
 import com.yet1other.bit.feature.groups.name.GroupNameComponent.Hint
 import com.yet1other.bit.feature.groups.name.GroupNameComponent.Notice

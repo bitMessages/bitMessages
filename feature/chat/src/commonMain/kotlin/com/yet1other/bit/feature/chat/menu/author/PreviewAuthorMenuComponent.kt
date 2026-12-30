@@ -2,7 +2,7 @@ package com.yet1other.bit.feature.chat.menu.author
 
 import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
-import com.yet1other.bit.domain.peer.PeerName
+import com.yet1other.bit.domain.peer.model.PeerName
 
 /** For Compose previews and UI tests. */
 class PreviewAuthorMenuComponent(

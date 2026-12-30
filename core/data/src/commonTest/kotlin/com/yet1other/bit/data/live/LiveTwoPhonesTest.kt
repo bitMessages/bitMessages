@@ -35,9 +35,9 @@ import com.yet1other.bit.domain.chat.model.QuotedMessage
 import com.yet1other.bit.domain.chat.model.SendResult
 import com.yet1other.bit.domain.live.LiveArea
 import com.yet1other.bit.domain.live.LiveAreaRepository
-import com.yet1other.bit.domain.peer.Avatar
-import com.yet1other.bit.domain.peer.PeerId as DomainPeerId
 import com.yet1other.bit.domain.peer.PeopleRepository
+import com.yet1other.bit.domain.peer.model.Avatar
+import com.yet1other.bit.domain.peer.model.PeerId as DomainPeerId
 import com.yet1other.bit.domain.verify.MyCode
 import com.yet1other.bit.domain.verify.ScanStep
 import com.yet1other.bit.domain.verify.VerificationRepository

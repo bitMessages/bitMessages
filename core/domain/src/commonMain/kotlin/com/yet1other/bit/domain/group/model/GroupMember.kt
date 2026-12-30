@@ -1,6 +1,6 @@
 package com.yet1other.bit.domain.group.model
 
-import com.yet1other.bit.domain.peer.Peer
+import com.yet1other.bit.domain.peer.model.Peer
 
 /**
  * [you]: this phone; [peer] is then your own name and avatar. [invitationArrived]: their phone has the invitation, so

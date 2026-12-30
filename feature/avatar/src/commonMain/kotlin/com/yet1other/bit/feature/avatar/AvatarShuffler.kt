@@ -1,7 +1,7 @@
 package com.yet1other.bit.feature.avatar
 
 import com.yet1other.bit.common.state.RandomBytes
-import com.yet1other.bit.domain.peer.Avatar
+import com.yet1other.bit.domain.peer.model.Avatar
 import dev.zacsweers.metro.Inject
 
 /** The first avatar of a new group: any shape in any colour, as there is no id yet to make one from (ADR-061). */

@@ -12,9 +12,9 @@ import com.yet1other.bit.domain.chat.model.LastMessage
 import com.yet1other.bit.domain.chat.model.MessageKey
 import com.yet1other.bit.domain.group.model.GroupMembership
 import com.yet1other.bit.domain.group.model.GroupSummary
-import com.yet1other.bit.domain.peer.Avatar
-import com.yet1other.bit.domain.peer.Peer
-import com.yet1other.bit.domain.peer.PeerId
+import com.yet1other.bit.domain.peer.model.Avatar
+import com.yet1other.bit.domain.peer.model.Peer
+import com.yet1other.bit.domain.peer.model.PeerId
 import com.yet1other.bit.domain.wipe.WipeState
 import com.yet1other.bit.domain.wipe.WipeStep
 import kotlin.test.Test

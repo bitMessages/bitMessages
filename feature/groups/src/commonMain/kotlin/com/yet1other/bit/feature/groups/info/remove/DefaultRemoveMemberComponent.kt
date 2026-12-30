@@ -7,8 +7,8 @@ import com.yet1other.bit.common.decompose.coroutineScope
 import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.domain.group.GroupRepository
 import com.yet1other.bit.domain.group.model.GroupChangeResult
-import com.yet1other.bit.domain.peer.PeerId
-import com.yet1other.bit.domain.peer.PeerName
+import com.yet1other.bit.domain.peer.model.PeerId
+import com.yet1other.bit.domain.peer.model.PeerName
 import com.yet1other.bit.feature.groups.info.remove.RemoveMemberComponent.Model
 import com.yet1other.bit.feature.groups.info.remove.RemoveMemberComponent.Output
 import dev.zacsweers.metro.Inject

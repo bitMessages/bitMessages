@@ -12,7 +12,7 @@ import com.arkivanov.mvikotlin.core.instancekeeper.getStore
 import com.yet1other.bit.common.decompose.asValue
 import com.yet1other.bit.common.decompose.coroutineScope
 import com.yet1other.bit.domain.chat.ChatRepository
-import com.yet1other.bit.domain.peer.PeerId
+import com.yet1other.bit.domain.peer.model.PeerId
 import com.yet1other.bit.domain.storage.storing
 import com.yet1other.bit.feature.tab.settings.page.privacy.verified.VerifiedPeersComponent.Output
 import com.yet1other.bit.feature.tab.settings.page.privacy.verified.mapper.toModel

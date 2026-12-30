@@ -23,11 +23,11 @@ import com.yet1other.bit.domain.group.model.GroupChangeResult
 import com.yet1other.bit.domain.group.model.GroupMember
 import com.yet1other.bit.domain.group.model.GroupMembership
 import com.yet1other.bit.domain.group.model.GroupSummary
-import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.peer.BlockRepository
-import com.yet1other.bit.domain.peer.BlockedPeer
-import com.yet1other.bit.domain.peer.PeerId
-import com.yet1other.bit.domain.peer.PeerName
+import com.yet1other.bit.domain.peer.model.Avatar
+import com.yet1other.bit.domain.peer.model.BlockedPeer
+import com.yet1other.bit.domain.peer.model.PeerId
+import com.yet1other.bit.domain.peer.model.PeerName
 import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.feature.avatar.AvatarPickerComponent
 import com.yet1other.bit.feature.avatar.PreviewAvatarPickerComponent

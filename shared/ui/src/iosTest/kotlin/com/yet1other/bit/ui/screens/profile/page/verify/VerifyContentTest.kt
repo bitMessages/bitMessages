@@ -15,7 +15,7 @@ import androidx.compose.ui.test.runComposeUiTest
 import com.arkivanov.decompose.Child
 import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.value.MutableValue
-import com.yet1other.bit.domain.peer.PeerName
+import com.yet1other.bit.domain.peer.model.PeerName
 import com.yet1other.bit.feature.profile.page.verify.PreviewVerifyComponent
 import com.yet1other.bit.feature.profile.page.verify.VerifyComponent
 import com.yet1other.bit.feature.profile.page.verify.VerifyComponent.Camera

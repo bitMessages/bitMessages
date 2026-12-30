@@ -13,7 +13,7 @@ import com.yet1other.bit.domain.chat.model.ChatNote
 import com.yet1other.bit.domain.chat.model.MessageDetails
 import com.yet1other.bit.domain.chat.model.MessageKey
 import com.yet1other.bit.domain.chat.model.QuotedMessage
-import com.yet1other.bit.domain.peer.Peer
+import com.yet1other.bit.domain.peer.model.Peer
 import com.yet1other.bit.transport.PeerId as TransportPeerId
 import kotlin.time.Instant
 

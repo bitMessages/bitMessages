@@ -2,7 +2,7 @@ package com.yet1other.bit.domain.chat.model
 
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.group.model.GroupSummary
-import com.yet1other.bit.domain.peer.Peer
+import com.yet1other.bit.domain.peer.model.Peer
 
 /**
  * The C3 header. Reach is [nearby] (M3 adds "via N hops"). The lock is not here: it shows [kind], and every private

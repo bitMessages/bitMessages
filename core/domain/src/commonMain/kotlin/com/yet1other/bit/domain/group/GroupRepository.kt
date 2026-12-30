@@ -6,8 +6,8 @@ import com.yet1other.bit.domain.group.model.Group
 import com.yet1other.bit.domain.group.model.GroupCandidate
 import com.yet1other.bit.domain.group.model.GroupChangeResult
 import com.yet1other.bit.domain.group.model.GroupMembership
-import com.yet1other.bit.domain.peer.Avatar
-import com.yet1other.bit.domain.peer.PeerId
+import com.yet1other.bit.domain.peer.model.Avatar
+import com.yet1other.bit.domain.peer.model.PeerId
 import kotlinx.coroutines.flow.Flow
 
 /**

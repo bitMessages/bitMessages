@@ -41,7 +41,7 @@ import com.yet1other.bit.domain.chat.model.QuotedMessage
 import com.yet1other.bit.domain.chat.model.SendResult
 import com.yet1other.bit.domain.chat.model.SetReactionsResult
 import com.yet1other.bit.domain.live.LiveArea
-import com.yet1other.bit.domain.peer.Avatar
+import com.yet1other.bit.domain.peer.model.Avatar
 import com.yet1other.bit.domain.photo.Photo
 import com.yet1other.bit.domain.settings.LiveHistory
 import com.yet1other.bit.domain.storage.NotStoredException

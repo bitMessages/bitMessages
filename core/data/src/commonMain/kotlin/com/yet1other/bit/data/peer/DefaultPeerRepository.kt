@@ -4,9 +4,9 @@ import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.data.storage.shown
 import com.yet1other.bit.database.block.BlockDao
 import com.yet1other.bit.database.peer.PeerDao
-import com.yet1other.bit.domain.peer.Peer
-import com.yet1other.bit.domain.peer.PeerId
 import com.yet1other.bit.domain.peer.PeerRepository
+import com.yet1other.bit.domain.peer.model.Peer
+import com.yet1other.bit.domain.peer.model.PeerId
 import com.yet1other.bit.transport.PeerId as TransportPeerId
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow

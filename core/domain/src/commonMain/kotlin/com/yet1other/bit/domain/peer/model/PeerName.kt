@@ -1,4 +1,6 @@
-package com.yet1other.bit.domain.peer
+package com.yet1other.bit.domain.peer.model
+
+import com.yet1other.bit.domain.peer.avatarInitial
 
 /**
  * How a person is named everywhere: "nick #CODE" (ADR-055 §2). The UI draws [code] as an element of its own, never as a

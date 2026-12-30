@@ -1,6 +1,8 @@
 package com.yet1other.bit.domain.peer
 
-import kotlin.time.Instant
+import com.yet1other.bit.domain.peer.model.BlockedPeer
+import com.yet1other.bit.domain.peer.model.Peer
+import com.yet1other.bit.domain.peer.model.PeerId
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -19,9 +21,4 @@ interface BlockRepository {
 
     /** What was here before is shown again. False when it could not be stored: then they are still blocked. */
     suspend fun unblock(id: PeerId): Boolean
-}
-
-data class BlockedPeer(val peer: Peer, val since: Instant) {
-    /** As [Peer.toString]: logs may print it. */
-    override fun toString(): String = "BlockedPeer(***)"
 }

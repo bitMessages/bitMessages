@@ -5,7 +5,7 @@ import com.yet1other.bit.data.storage.shown
 import com.yet1other.bit.database.peer.PeerDao
 import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.domain.peer.PeopleRepository
-import com.yet1other.bit.domain.peer.Person
+import com.yet1other.bit.domain.peer.model.Person
 import com.yet1other.bit.messaging.Messaging
 import com.yet1other.bit.transport.PeerId
 import dev.zacsweers.metro.Inject

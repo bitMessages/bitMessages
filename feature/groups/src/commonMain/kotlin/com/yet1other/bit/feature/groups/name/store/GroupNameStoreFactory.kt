@@ -9,8 +9,8 @@ import com.yet1other.bit.domain.group.GroupLimits
 import com.yet1other.bit.domain.group.GroupRepository
 import com.yet1other.bit.domain.group.model.CreateGroupResult
 import com.yet1other.bit.domain.group.model.GroupCandidate
-import com.yet1other.bit.domain.peer.Avatar
-import com.yet1other.bit.domain.peer.PeerId
+import com.yet1other.bit.domain.peer.model.Avatar
+import com.yet1other.bit.domain.peer.model.PeerId
 import com.yet1other.bit.feature.groups.ByteLimit
 import com.yet1other.bit.feature.groups.name.GroupNameComponent.Hint
 import dev.zacsweers.metro.Inject

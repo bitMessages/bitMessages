@@ -3,7 +3,7 @@ package com.yet1other.bit.feature.onboarding.store
 import com.arkivanov.mvikotlin.core.store.Store
 import com.yet1other.bit.domain.identity.IdentityKeysView
 import com.yet1other.bit.domain.identity.NicknameCheck
-import com.yet1other.bit.domain.peer.Avatar
+import com.yet1other.bit.domain.peer.model.Avatar
 import com.yet1other.bit.feature.onboarding.OnboardingComponent.Step
 
 internal interface OnboardingStore : Store<OnboardingStore.Intent, OnboardingStore.State, OnboardingStore.Label> {

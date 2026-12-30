@@ -10,7 +10,7 @@ import com.yet1other.bit.database.message.model.MessageStatus
 import com.yet1other.bit.database.message.model.NewOutgoing
 import com.yet1other.bit.database.peer.AnnouncedPeer
 import com.yet1other.bit.domain.chat.model.ChatId
-import com.yet1other.bit.domain.peer.Person
+import com.yet1other.bit.domain.peer.model.Person
 import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.Messaging
 import com.yet1other.bit.messaging.VoiceNote

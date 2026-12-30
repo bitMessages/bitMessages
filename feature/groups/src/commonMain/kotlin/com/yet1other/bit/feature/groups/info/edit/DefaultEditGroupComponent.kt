@@ -14,7 +14,7 @@ import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.domain.group.GroupLimits
 import com.yet1other.bit.domain.group.GroupRepository
 import com.yet1other.bit.domain.group.model.GroupChangeResult
-import com.yet1other.bit.domain.peer.Avatar
+import com.yet1other.bit.domain.peer.model.Avatar
 import com.yet1other.bit.feature.avatar.AvatarPickerComponent
 import com.yet1other.bit.feature.avatar.AvatarSerializer
 import com.yet1other.bit.feature.groups.ByteLimit

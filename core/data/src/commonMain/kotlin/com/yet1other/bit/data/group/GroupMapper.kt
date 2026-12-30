@@ -35,9 +35,9 @@ import com.yet1other.bit.domain.group.model.GroupMember
 import com.yet1other.bit.domain.group.model.GroupMembership
 import com.yet1other.bit.domain.group.model.GroupReceipt
 import com.yet1other.bit.domain.group.model.GroupSummary
-import com.yet1other.bit.domain.peer.Avatar
-import com.yet1other.bit.domain.peer.AvatarSeed
-import com.yet1other.bit.domain.peer.Peer
+import com.yet1other.bit.domain.peer.model.Avatar
+import com.yet1other.bit.domain.peer.model.AvatarSeed
+import com.yet1other.bit.domain.peer.model.Peer
 import com.yet1other.bit.protocol.PeerCapabilities
 import com.yet1other.bit.transport.PeerId
 import kotlin.time.Instant

@@ -1,9 +1,9 @@
 package com.yet1other.bit.feature.tab.settings.page.privacy.blocked.store
 
 import com.arkivanov.mvikotlin.core.store.Store
-import com.yet1other.bit.domain.peer.BlockedPeer
-import com.yet1other.bit.domain.peer.Peer
-import com.yet1other.bit.domain.peer.PeerId
+import com.yet1other.bit.domain.peer.model.BlockedPeer
+import com.yet1other.bit.domain.peer.model.Peer
+import com.yet1other.bit.domain.peer.model.PeerId
 
 internal interface BlockedPeersStore :
     Store<BlockedPeersStore.Intent, BlockedPeersStore.State, BlockedPeersStore.Label> {

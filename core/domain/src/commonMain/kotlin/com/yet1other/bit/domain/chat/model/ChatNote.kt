@@ -1,6 +1,6 @@
 package com.yet1other.bit.domain.chat.model
 
-import com.yet1other.bit.domain.peer.Peer
+import com.yet1other.bit.domain.peer.model.Peer
 import kotlin.time.Instant
 
 /** What happened in the Live area or a group. Not a message: it cannot be selected, quoted, searched or reacted to. */

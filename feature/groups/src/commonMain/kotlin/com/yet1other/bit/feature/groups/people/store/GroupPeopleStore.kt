@@ -2,8 +2,8 @@ package com.yet1other.bit.feature.groups.people.store
 
 import com.arkivanov.mvikotlin.core.store.Store
 import com.yet1other.bit.domain.group.model.GroupCandidate
-import com.yet1other.bit.domain.peer.PeerId
-import com.yet1other.bit.domain.peer.PeerName
+import com.yet1other.bit.domain.peer.model.PeerId
+import com.yet1other.bit.domain.peer.model.PeerName
 
 internal interface GroupPeopleStore : Store<GroupPeopleStore.Intent, GroupPeopleStore.State, GroupPeopleStore.Label> {
 

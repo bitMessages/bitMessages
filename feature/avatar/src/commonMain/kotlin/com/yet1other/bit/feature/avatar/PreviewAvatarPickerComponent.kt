@@ -2,8 +2,8 @@ package com.yet1other.bit.feature.avatar
 
 import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
-import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.peer.avatarInitial
+import com.yet1other.bit.domain.peer.model.Avatar
 import com.yet1other.bit.feature.avatar.AvatarPickerComponent.Kind
 
 /** For Compose previews and UI tests: [avatar] chosen, [default] made from the key. */

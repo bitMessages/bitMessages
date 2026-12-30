@@ -4,8 +4,8 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
-import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.peer.avatarInitial
+import com.yet1other.bit.domain.peer.model.Avatar
 import com.yet1other.bit.ui.common.PeerAvatar
 
 /**

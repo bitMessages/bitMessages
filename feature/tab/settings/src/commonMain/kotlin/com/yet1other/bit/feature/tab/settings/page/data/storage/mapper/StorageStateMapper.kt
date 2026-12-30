@@ -3,7 +3,7 @@ package com.yet1other.bit.feature.tab.settings.page.data.storage.mapper
 import com.yet1other.bit.domain.chat.model.ChatHeader
 import com.yet1other.bit.domain.chat.model.ChatKind
 import com.yet1other.bit.domain.file.FileLimits
-import com.yet1other.bit.domain.peer.PeerName
+import com.yet1other.bit.domain.peer.model.PeerName
 import com.yet1other.bit.domain.storage.ClearedContent
 import com.yet1other.bit.domain.storage.StorageUsage
 import com.yet1other.bit.feature.tab.settings.ChatTitle

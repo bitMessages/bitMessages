@@ -1,7 +1,7 @@
 package com.yet1other.bit.feature.tab.settings.page.notifications.muted.mapper
 
 import com.yet1other.bit.domain.chat.model.ChatSummary
-import com.yet1other.bit.domain.peer.PeerName
+import com.yet1other.bit.domain.peer.model.PeerName
 import com.yet1other.bit.feature.tab.settings.ChatTitle
 import com.yet1other.bit.feature.tab.settings.page.notifications.muted.MutedChatsComponent
 import com.yet1other.bit.feature.tab.settings.page.notifications.muted.store.MutedChatsStore
