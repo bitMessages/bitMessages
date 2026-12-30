@@ -2,50 +2,11 @@
     <!-- C10 Settings (shared/ui screens/tab/settings). Older keys still in strings.xml: settings_title, settings_my_qr,
          settings_no_recovery, settings_appearance, settings_about, settings_version, theme_*, about_*, nickname_title. -->
 
-    <!-- Identity card -->
-    <string name="settings_fingerprint_closed_label">Fingerprint starts %1$s. Show all</string>
-    <string name="settings_fingerprint_open_label">Fingerprint: %1$s. Hide</string>
-    <string name="settings_edit_label">Edit nickname</string>
-
     <!-- Rows -->
     <string name="settings_privacy">Privacy and security</string>
     <string name="settings_notifications">Notifications</string>
     <string name="settings_network">Network</string>
     <string name="settings_chats_media">Chats and media</string>
-    <string name="settings_receipts_on">Read receipts on</string>
-    <string name="settings_receipts_off">Read receipts off</string>
-    <plurals name="settings_blocked_short">
-        <item quantity="one">%1$d blocked</item>
-        <item quantity="other">%1$d blocked</item>
-    </plurals>
-    <plurals name="settings_verified_short">
-        <item quantity="one">%1$d verified</item>
-        <item quantity="other">%1$d verified</item>
-    </plurals>
-    <string name="settings_notif_summary_messages">messages</string>
-    <string name="settings_notif_summary_groups">groups</string>
-    <string name="settings_notif_summary_reactions">reactions</string>
-    <string name="settings_notif_summary_none">All notifications off</string>
-    <string name="settings_notif_summary_hidden">text hidden when locked</string>
-    <string name="settings_notif_summary_shown">text on lock screen</string>
-    <string name="settings_network_summary_both">Bluetooth mesh and fast transfer on</string>
-    <string name="settings_network_summary_mesh">Bluetooth mesh on</string>
-    <!-- The line under Network while it has no fast transfer: the switch "Work in the background" is on or off. -->
-    <string name="settings_network_summary_background">Works in the background</string>
-    <string name="settings_network_summary_open">Only while the app is open</string>
-    <string name="settings_network_summary_off">Bluetooth is off</string>
-    <string name="settings_network_warning_label">Network. Warning: Bluetooth is off</string>
-    <plurals name="settings_paired_short">
-        <item quantity="one">%1$d paired</item>
-        <item quantity="other">%1$d paired</item>
-    </plurals>
-    <plurals name="settings_history_short">
-        <item quantity="one">History %1$d day</item>
-        <item quantity="other">History %1$d days</item>
-    </plurals>
-    <string name="settings_outbox_short">Outbox %1$d h</string>
-    <string name="settings_live_short_clear">Live area cleared when you leave</string>
-    <string name="settings_live_short_day">Live area kept for 1 day</string>
     <string name="settings_wipe">Emergency wipe</string>
     <string name="settings_wipe_summary">Erase all chats and your identity</string>
 
@@ -100,7 +61,6 @@
     <string name="settings_notif_note_android">While Bluetooth mesh is on, Android shows a quiet notification. It keeps delivery running.</string>
     <string name="settings_notif_note_ios">Notifications come while the app is running. iPhone stops it some time after you leave it.</string>
 
-    <!-- Network -->
     <!-- The mesh keeps working after the user leaves the app. -->
     <string name="settings_background">Work in the background</string>
 
@@ -145,7 +105,6 @@
         <item quantity="one">%1$d left</item>
         <item quantity="other">%1$d left</item>
     </plurals>
-    <string name="settings_nickname_longest">Nicknames are short. This is the longest it can be.</string>
 
     <!-- Profile photo -->
     <string name="settings_photo_title">Profile photo</string>
