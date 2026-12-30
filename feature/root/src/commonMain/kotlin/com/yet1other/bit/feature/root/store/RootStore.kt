@@ -3,8 +3,8 @@ package com.yet1other.bit.feature.root.store
 import com.arkivanov.mvikotlin.core.store.Store
 import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.domain.identity.IdentityState
-import com.yet1other.bit.domain.settings.Appearance
-import com.yet1other.bit.domain.settings.ThemeMode
+import com.yet1other.bit.domain.settings.model.Appearance
+import com.yet1other.bit.domain.settings.model.ThemeMode
 import com.yet1other.bit.domain.wipe.WipeState
 
 /** What the root's navigation follows. Which screen is shown, and whether C11 is open, only the component knows. */

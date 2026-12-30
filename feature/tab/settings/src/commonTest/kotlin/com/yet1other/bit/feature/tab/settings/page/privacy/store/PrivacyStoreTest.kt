@@ -7,10 +7,10 @@ import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.saved.SavedSummary
-import com.yet1other.bit.domain.settings.AboutInfo
-import com.yet1other.bit.domain.settings.LiveHistory
 import com.yet1other.bit.domain.settings.SettingsRepository
-import com.yet1other.bit.domain.settings.ThemeMode
+import com.yet1other.bit.domain.settings.model.AboutInfo
+import com.yet1other.bit.domain.settings.model.LiveHistory
+import com.yet1other.bit.domain.settings.model.ThemeMode
 import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.feature.tab.settings.FakeBlocks
 import com.yet1other.bit.feature.tab.settings.FakeVerified

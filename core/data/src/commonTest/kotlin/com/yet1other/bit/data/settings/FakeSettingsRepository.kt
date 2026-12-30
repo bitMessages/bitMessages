@@ -1,9 +1,9 @@
 package com.yet1other.bit.data.settings
 
-import com.yet1other.bit.domain.settings.AboutInfo
-import com.yet1other.bit.domain.settings.LiveHistory
 import com.yet1other.bit.domain.settings.SettingsRepository
-import com.yet1other.bit.domain.settings.ThemeMode
+import com.yet1other.bit.domain.settings.model.AboutInfo
+import com.yet1other.bit.domain.settings.model.LiveHistory
+import com.yet1other.bit.domain.settings.model.ThemeMode
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 

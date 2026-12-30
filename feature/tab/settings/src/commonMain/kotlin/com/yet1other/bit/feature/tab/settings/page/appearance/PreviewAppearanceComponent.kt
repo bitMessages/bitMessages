@@ -3,10 +3,10 @@ package com.yet1other.bit.feature.tab.settings.page.appearance
 import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
 import com.arkivanov.decompose.value.update
-import com.yet1other.bit.domain.settings.ChatBackground
-import com.yet1other.bit.domain.settings.ColorPalette
-import com.yet1other.bit.domain.settings.MessageTextSize
-import com.yet1other.bit.domain.settings.ThemeMode
+import com.yet1other.bit.domain.settings.model.ChatBackground
+import com.yet1other.bit.domain.settings.model.ColorPalette
+import com.yet1other.bit.domain.settings.model.MessageTextSize
+import com.yet1other.bit.domain.settings.model.ThemeMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 

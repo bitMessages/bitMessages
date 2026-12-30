@@ -12,7 +12,7 @@ import com.arkivanov.mvikotlin.core.instancekeeper.getStore
 import com.arkivanov.mvikotlin.extensions.coroutines.labels
 import com.yet1other.bit.common.decompose.asValue
 import com.yet1other.bit.common.decompose.coroutineScope
-import com.yet1other.bit.domain.settings.ChatBackground
+import com.yet1other.bit.domain.settings.model.ChatBackground
 import com.yet1other.bit.feature.tab.settings.page.backgrounds.ChatBackgroundsComponent.Output
 import com.yet1other.bit.feature.tab.settings.page.backgrounds.preview.BackgroundPreviewComponent
 import com.yet1other.bit.feature.tab.settings.page.backgrounds.store.ChatBackgroundsStore

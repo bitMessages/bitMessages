@@ -5,7 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
-import com.yet1other.bit.domain.settings.ThemeMode
+import com.yet1other.bit.domain.settings.model.ThemeMode
 import com.yet1other.bit.feature.root.RootComponent
 import com.yet1other.bit.resources.AppTheme
 import com.yet1other.bit.ui.common.LocalChatBackground

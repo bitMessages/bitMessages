@@ -5,7 +5,7 @@ import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.value.Value
 import com.arkivanov.essenty.backhandler.BackHandlerOwner
 import com.yet1other.bit.domain.chat.model.ChatId
-import com.yet1other.bit.domain.settings.LiveHistory
+import com.yet1other.bit.domain.settings.model.LiveHistory
 import com.yet1other.bit.domain.storage.FileDownloads
 import com.yet1other.bit.domain.storage.MediaKeeping
 import com.yet1other.bit.domain.storage.StorageUsage

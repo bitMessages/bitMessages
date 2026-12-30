@@ -3,7 +3,7 @@ package com.yet1other.bit
 import android.app.UiModeManager
 import android.content.Context
 import android.os.Build
-import com.yet1other.bit.domain.settings.ThemeMode
+import com.yet1other.bit.domain.settings.model.ThemeMode
 
 /**
  * Tells the system the theme of Settings > Appearance: it draws the splash before any code of the app runs, and it

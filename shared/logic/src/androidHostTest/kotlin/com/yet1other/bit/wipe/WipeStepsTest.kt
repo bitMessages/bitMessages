@@ -45,8 +45,8 @@ import com.yet1other.bit.domain.group.model.CreateGroupResult
 import com.yet1other.bit.domain.identity.IdentityState
 import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
-import com.yet1other.bit.domain.settings.AppVersion
-import com.yet1other.bit.domain.settings.ThemeMode
+import com.yet1other.bit.domain.settings.model.AppVersion
+import com.yet1other.bit.domain.settings.model.ThemeMode
 import com.yet1other.bit.domain.wipe.WipeService
 import com.yet1other.bit.domain.wipe.WipeState
 import com.yet1other.bit.domain.wipe.WipeStep

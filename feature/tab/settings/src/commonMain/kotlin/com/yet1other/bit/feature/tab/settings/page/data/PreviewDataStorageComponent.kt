@@ -6,7 +6,7 @@ import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
 import com.arkivanov.essenty.backhandler.BackDispatcher
 import com.arkivanov.essenty.backhandler.BackHandler
-import com.yet1other.bit.domain.settings.LiveHistory
+import com.yet1other.bit.domain.settings.model.LiveHistory
 import com.yet1other.bit.domain.storage.FileDownloads
 import com.yet1other.bit.domain.storage.MediaKeeping
 import com.yet1other.bit.domain.storage.StorageUsage

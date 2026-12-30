@@ -16,7 +16,7 @@ import com.yet1other.bit.domain.chat.model.ChatNote
 import com.yet1other.bit.domain.chat.model.MessageKey
 import com.yet1other.bit.domain.chat.model.SendResult
 import com.yet1other.bit.domain.live.LiveArea
-import com.yet1other.bit.domain.settings.LiveHistory
+import com.yet1other.bit.domain.settings.model.LiveHistory
 import com.yet1other.bit.transport.PeerId
 import kotlin.test.Test
 import kotlin.test.assertContentEquals

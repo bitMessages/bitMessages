@@ -18,10 +18,10 @@ import com.yet1other.bit.database.setting.SettingDao
 import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.domain.chat.model.DeliveryStatus
 import com.yet1other.bit.domain.chat.model.MessageKey
-import com.yet1other.bit.domain.settings.AboutInfo
-import com.yet1other.bit.domain.settings.LiveHistory
 import com.yet1other.bit.domain.settings.SettingsRepository
-import com.yet1other.bit.domain.settings.ThemeMode
+import com.yet1other.bit.domain.settings.model.AboutInfo
+import com.yet1other.bit.domain.settings.model.LiveHistory
+import com.yet1other.bit.domain.settings.model.ThemeMode
 import com.yet1other.bit.messaging.DeleteMessagesResult
 import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.Messaging

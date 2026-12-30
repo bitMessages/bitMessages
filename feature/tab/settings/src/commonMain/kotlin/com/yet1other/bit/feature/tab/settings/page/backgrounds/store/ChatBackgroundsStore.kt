@@ -1,7 +1,7 @@
 package com.yet1other.bit.feature.tab.settings.page.backgrounds.store
 
 import com.arkivanov.mvikotlin.core.store.Store
-import com.yet1other.bit.domain.settings.ChatBackground
+import com.yet1other.bit.domain.settings.model.ChatBackground
 
 internal interface ChatBackgroundsStore :
     Store<ChatBackgroundsStore.Intent, ChatBackgroundsStore.State, ChatBackgroundsStore.Label> {

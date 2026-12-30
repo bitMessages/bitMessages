@@ -1,11 +1,11 @@
 package com.yet1other.bit.feature.tab.settings.page.appearance.store
 
 import com.arkivanov.mvikotlin.core.store.Store
-import com.yet1other.bit.domain.settings.Appearance
-import com.yet1other.bit.domain.settings.ChatBackground
-import com.yet1other.bit.domain.settings.ColorPalette
-import com.yet1other.bit.domain.settings.MessageTextSize
-import com.yet1other.bit.domain.settings.ThemeMode
+import com.yet1other.bit.domain.settings.model.Appearance
+import com.yet1other.bit.domain.settings.model.ChatBackground
+import com.yet1other.bit.domain.settings.model.ColorPalette
+import com.yet1other.bit.domain.settings.model.MessageTextSize
+import com.yet1other.bit.domain.settings.model.ThemeMode
 
 internal interface AppearanceStore : Store<AppearanceStore.Intent, AppearanceStore.State, AppearanceStore.Label> {
 

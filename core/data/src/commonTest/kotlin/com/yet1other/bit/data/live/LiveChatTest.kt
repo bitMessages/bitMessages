@@ -43,7 +43,7 @@ import com.yet1other.bit.domain.chat.model.SetReactionsResult
 import com.yet1other.bit.domain.live.LiveArea
 import com.yet1other.bit.domain.peer.model.Avatar
 import com.yet1other.bit.domain.photo.Photo
-import com.yet1other.bit.domain.settings.LiveHistory
+import com.yet1other.bit.domain.settings.model.LiveHistory
 import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.testing.MemorySecretStore
 import com.yet1other.bit.testing.inMemoryDatabaseDriverFactory

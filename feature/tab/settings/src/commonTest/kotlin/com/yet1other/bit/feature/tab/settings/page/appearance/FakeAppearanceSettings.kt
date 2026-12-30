@@ -1,14 +1,14 @@
 package com.yet1other.bit.feature.tab.settings.page.appearance
 
-import com.yet1other.bit.domain.settings.AboutInfo
-import com.yet1other.bit.domain.settings.Appearance
 import com.yet1other.bit.domain.settings.AppearanceRepository
-import com.yet1other.bit.domain.settings.ChatBackground
-import com.yet1other.bit.domain.settings.ColorPalette
-import com.yet1other.bit.domain.settings.LiveHistory
-import com.yet1other.bit.domain.settings.MessageTextSize
 import com.yet1other.bit.domain.settings.SettingsRepository
-import com.yet1other.bit.domain.settings.ThemeMode
+import com.yet1other.bit.domain.settings.model.AboutInfo
+import com.yet1other.bit.domain.settings.model.Appearance
+import com.yet1other.bit.domain.settings.model.ChatBackground
+import com.yet1other.bit.domain.settings.model.ColorPalette
+import com.yet1other.bit.domain.settings.model.LiveHistory
+import com.yet1other.bit.domain.settings.model.MessageTextSize
+import com.yet1other.bit.domain.settings.model.ThemeMode
 import com.yet1other.bit.domain.storage.NotStoredException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update

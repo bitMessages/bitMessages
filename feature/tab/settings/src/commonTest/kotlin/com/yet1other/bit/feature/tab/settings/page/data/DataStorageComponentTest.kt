@@ -7,10 +7,10 @@ import com.arkivanov.mvikotlin.core.utils.isAssertOnMainThreadEnabled
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.domain.file.FileLimits
-import com.yet1other.bit.domain.settings.AboutInfo
-import com.yet1other.bit.domain.settings.LiveHistory
 import com.yet1other.bit.domain.settings.SettingsRepository
-import com.yet1other.bit.domain.settings.ThemeMode
+import com.yet1other.bit.domain.settings.model.AboutInfo
+import com.yet1other.bit.domain.settings.model.LiveHistory
+import com.yet1other.bit.domain.settings.model.ThemeMode
 import com.yet1other.bit.domain.storage.FileDownloads
 import com.yet1other.bit.domain.storage.MediaKeeping
 import com.yet1other.bit.domain.storage.NotStoredException

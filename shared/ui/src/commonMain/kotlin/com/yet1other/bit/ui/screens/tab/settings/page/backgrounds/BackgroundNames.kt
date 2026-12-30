@@ -1,6 +1,6 @@
 package com.yet1other.bit.ui.screens.tab.settings.page.backgrounds
 
-import com.yet1other.bit.domain.settings.ChatBackground
+import com.yet1other.bit.domain.settings.model.ChatBackground
 import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.background_aurora
 import com.yet1other.bit.resources.background_doodles

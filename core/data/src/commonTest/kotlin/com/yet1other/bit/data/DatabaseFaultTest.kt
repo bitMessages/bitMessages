@@ -24,7 +24,7 @@ import com.yet1other.bit.domain.chat.model.SendResult
 import com.yet1other.bit.domain.live.LiveArea
 import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.domain.saved.SavedSummary
-import com.yet1other.bit.domain.settings.AppVersion
+import com.yet1other.bit.domain.settings.model.AppVersion
 import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.testing.inMemoryDatabaseDriverFactory
 import kotlin.test.Test

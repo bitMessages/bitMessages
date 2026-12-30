@@ -13,8 +13,8 @@ import com.arkivanov.decompose.value.Value
 import com.arkivanov.essenty.backhandler.BackDispatcher
 import com.arkivanov.essenty.backhandler.BackHandler
 import com.yet1other.bit.domain.chat.model.ChatId
-import com.yet1other.bit.domain.settings.Appearance
-import com.yet1other.bit.domain.settings.ThemeMode
+import com.yet1other.bit.domain.settings.model.Appearance
+import com.yet1other.bit.domain.settings.model.ThemeMode
 import com.yet1other.bit.feature.onboarding.PreviewOnboardingComponent
 import com.yet1other.bit.feature.root.RootComponent
 import com.yet1other.bit.feature.root.link.AppLink

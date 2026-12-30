@@ -1,31 +1,9 @@
 package com.yet1other.bit.domain.settings
 
+import com.yet1other.bit.domain.settings.model.AboutInfo
+import com.yet1other.bit.domain.settings.model.LiveHistory
+import com.yet1other.bit.domain.settings.model.ThemeMode
 import kotlinx.coroutines.flow.Flow
-
-/** C10 Appearance: Same as system, Light, Dark. */
-enum class ThemeMode {
-    System,
-    Light,
-    Dark,
-}
-
-/**
- * C10 Data and storage, "Live area history" (architecture §6.4). Either way every Live row older than one day goes;
- * [ClearOnLeave] (the default) also clears the history when you enter an area after a while out of one.
- */
-enum class LiveHistory {
-    /** "Clear when I leave the area". */
-    ClearOnLeave,
-
-    /** "Keep for 1 day", across areas. */
-    OneDay,
-}
-
-/** C10 About. */
-data class AboutInfo(val version: String, val protocolVersion: Int)
-
-/** The app version as the platform names it (Android versionName, iOS CFBundleShortVersionString). */
-data class AppVersion(val name: String)
 
 /**
  * Each choice is one `setting` row (architecture §6.1): the theme, read receipts, the typing indicator, the Live area

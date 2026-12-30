@@ -2,8 +2,8 @@ package com.yet1other.bit.data.settings
 
 import com.yet1other.bit.database.message.MessageDao
 import com.yet1other.bit.database.setting.SettingDao
-import com.yet1other.bit.domain.settings.AppVersion
-import com.yet1other.bit.domain.settings.LiveHistory
+import com.yet1other.bit.domain.settings.model.AppVersion
+import com.yet1other.bit.domain.settings.model.LiveHistory
 import java.lang.reflect.Proxy
 import kotlin.test.Test
 import kotlin.test.assertEquals

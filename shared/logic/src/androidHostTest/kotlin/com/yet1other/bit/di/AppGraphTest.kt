@@ -22,7 +22,7 @@ import com.yet1other.bit.domain.device.NotificationAccess
 import com.yet1other.bit.domain.device.NotificationPermission
 import com.yet1other.bit.domain.identity.IdentityState
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
-import com.yet1other.bit.domain.settings.AppVersion
+import com.yet1other.bit.domain.settings.model.AppVersion
 import com.yet1other.bit.domain.storage.StorageRepository
 import com.yet1other.bit.domain.wipe.WipeService
 import com.yet1other.bit.domain.wipe.WipeState
