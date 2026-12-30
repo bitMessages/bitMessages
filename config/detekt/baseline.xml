@@ -41,6 +41,7 @@
     <ID>CyclomaticComplexMethod:BlueFalconRadio.kt:BlueFalconRadio$private suspend fun setUpCentral: Int</ID>
     <ID>CyclomaticComplexMethod:BroadcastSeenSet.kt:BroadcastSeenSet$private fun expire</ID>
     <ID>CyclomaticComplexMethod:ChatCapabilitiesTest.kt:ChatCapabilitiesTest$private fun of: Set&lt;String></ID>
+    <ID>CyclomaticComplexMethod:ChatMapper.kt:private fun MessagesBetween.file: MessageFile?</ID>
     <ID>CyclomaticComplexMethod:ChatStateMapper.kt:internal fun ChatStore.State.toModel: Model</ID>
     <ID>CyclomaticComplexMethod:ChatStateMapper.kt:internal fun fileBody: Body.File</ID>
     <ID>CyclomaticComplexMethod:ChatStateMapper.kt:private fun itemsOf: List&lt;Item></ID>
@@ -51,7 +52,6 @@
     <ID>CyclomaticComplexMethod:ChatsStateMapper.kt:internal fun ChatsStore.State.toModel: ChatsComponent.Model</ID>
     <ID>CyclomaticComplexMethod:DefaultChatComponent.kt:DefaultChatComponent$private fun menu: Menu</ID>
     <ID>CyclomaticComplexMethod:DefaultChatComponent.kt:DefaultChatComponent$private fun onMessageMenuOutput</ID>
-    <ID>CyclomaticComplexMethod:DefaultChatRepository.kt:private fun MessagesBetween.file: MessageFile?</ID>
     <ID>CyclomaticComplexMethod:DefaultGroupDao.kt:DefaultGroupDao$override suspend fun change: Boolean</ID>
     <ID>CyclomaticComplexMethod:DefaultGroupDao.kt:DefaultGroupDao$override suspend fun received: GroupReceived</ID>
     <ID>CyclomaticComplexMethod:DefaultGroupInfoComponent.kt:DefaultGroupInfoComponent$private fun sheet: Sheet</ID>
