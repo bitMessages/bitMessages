@@ -13,6 +13,8 @@ internal class MeshLiveSource(private val stream: LiveStream) : LiveSource {
 
     override val events: Flow<LiveEvent> = stream.events.map { it.toLiveEvent() }
 
+    override val overOthers: Flow<Int> get() = stream.overOthers
+
     override suspend fun broadcast(message: LiveOutgoing): Boolean =
         stream.broadcast(message.messageId, message.text, message.replyTo)
 }

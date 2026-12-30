@@ -152,7 +152,7 @@ SELECT chat_id FROM chat WHERE kind = 'LIVE';
 
 -- The Home rows: every private chat with its newest message (by the display order of §6.3) and its C2 flags; archived
 -- chats too, for the Archived page and search. The Live area has its own row on Home (C2), not a chat row.
--- A chat that was only opened is left out (last_activity 0, insertOpenedChat).
+-- A chat that was only opened is left out (last_activity 0, insertOpenedChat). With :only_muted = 1 the muted ones, those too.
 -- The peer comes with its row, in one query however many chats there are (ADR-055).
 chatSummaries:
 SELECT c.chat_id, c.peer_id, c.last_activity, c.pinned, c.archived, c.muted,
@@ -170,7 +170,7 @@ LEFT JOIN private_message m ON m.message_id = (
 )
 LEFT JOIN media_message lm ON lm.message_id = m.message_id
 LEFT JOIN file_message lf ON lf.message_id = m.message_id
-WHERE c.kind = 'PRIVATE' AND c.last_activity > 0
+WHERE c.kind = 'PRIVATE' AND CASE WHEN :only_muted = 1 THEN c.muted = 1 ELSE c.last_activity > 0 END
 ORDER BY c.last_activity DESC, c.chat_id DESC;
 
 -- The newest message from the chat's peer, in display order: the read mark once the chat is on screen.

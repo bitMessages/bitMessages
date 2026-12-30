@@ -12,6 +12,7 @@ import com.yet1other.bit.database.message.NewOutgoing
 import com.yet1other.bit.database.chat.ProvenPeer
 import com.yet1other.bit.mesh.DefaultMeshRouter
 import com.yet1other.bit.mesh.MeshCounters
+import com.yet1other.bit.mesh.Reachability
 import com.yet1other.bit.mesh.wire.BroadcastSeenSet
 import com.yet1other.bit.mesh.wire.LiveMessage
 import com.yet1other.bit.mesh.wire.PacketCodec
@@ -42,6 +43,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.MutableStateFlow
 
 /** [LiveFeed] and [KnownPeers] over the real router, the real signatures and fake links. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -59,8 +61,9 @@ class LiveFeedTest {
         )
         val feed = LiveFeed()
         val events = mutableListOf<LiveStreamEvent>()
+        val reach = MutableStateFlow(emptyMap<PeerId, Reachability>())
 
-        fun start() = feed.start(test.backgroundScope, dispatcher, router, links.links)
+        fun start() = feed.start(test.backgroundScope, dispatcher, router, links.links, reach)
 
         fun collect(each: suspend (LiveStreamEvent) -> Unit = {}) {
             test.backgroundScope.launch(dispatcher, CoroutineStart.UNDISPATCHED) { feed.events.collect { each(it); events += it } }
@@ -121,6 +124,41 @@ class LiveFeedTest {
         assertContentEquals(ByteArray(16) { 1 }, message.messageId)
         assertContentEquals(ByteArray(16) { 9 }, message.replyTo)
         assertEquals(wall(), message.sentAtMs)
+    }
+
+    /** Nobody is counted twice, also not while the area still counts a phone whose link has just gone. */
+    @Test
+    fun aPeerIsEitherInTheAreaOrOverOthers() = runTest {
+        val phone = Phone(this).started()
+        val seen = mutableListOf<Int>()
+        backgroundScope.launch { phone.feed.overOthers.collect { seen += it } }
+        val alex = remote(2)
+        val far = PeerId.of(ByteArray(8) { 9 })
+        val link = phone.links.ready(1, alex.peer)
+        phone.reach.value = mapOf(alex.peer to Reachability.Nearby, far to Reachability.OutOfRange(1))
+        phone.links.deliver(link, alex.announce())
+        runCurrent()
+        assertEquals(0, phone.feed.overOthers.value)
+
+        phone.links.gone(link)
+        phone.reach.value = mapOf(alex.peer to Reachability.ViaHops(1), far to Reachability.ViaHops(3))
+        runCurrent()
+        assertEquals("area 1", phone.shown().last { it.startsWith("area") })
+        assertEquals(1, phone.feed.overOthers.value, "only the far one: Alex is still counted in the area")
+        advanceTimeBy(LiveFeed.LEFT_AFTER_MS + 1)
+        assertEquals("area 0", phone.shown().last())
+        assertEquals(2, phone.feed.overOthers.value)
+        phone.reach.value = mapOf(alex.peer to Reachability.ViaHops(2), far to Reachability.ViaHops(4))
+        runCurrent()
+
+        phone.links.ready(2, alex.peer).let { phone.links.deliver(it, alex.announce()) }
+        phone.reach.value = mapOf(alex.peer to Reachability.Nearby, far to Reachability.ViaHops(4))
+        runCurrent()
+        assertEquals("area 1", phone.shown().last { it.startsWith("area") })
+        assertEquals(listOf(0, 1, 2, 1), seen, "and nothing when only the way changes")
+
+        phone.feed.stop()
+        assertEquals(0, phone.feed.overOthers.value, "no mesh")
     }
 
     @Test

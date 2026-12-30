@@ -77,6 +77,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.flowOf
 
 /** The Live area through `ChatRepository` (ADR-044 §8 and §12), over a real database, on the JVM and on iOS. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -86,6 +87,7 @@ class LiveChatTest {
 
     private class Source : LiveSource {
         override val events = MutableSharedFlow<LiveEvent>(extraBufferCapacity = 16)
+        override val overOthers = flowOf(0)
         val sent = mutableListOf<LiveOutgoing>()
         var accepts = true
         var takes = 0L

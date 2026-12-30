@@ -3,6 +3,7 @@ package com.yet1other.bit.messaging.live
 import com.yet1other.bit.crypto.Fingerprint
 import com.yet1other.bit.mesh.BroadcastResult
 import com.yet1other.bit.mesh.MeshRouter
+import com.yet1other.bit.mesh.Reachability
 import com.yet1other.bit.mesh.ReceivedBroadcast
 import com.yet1other.bit.mesh.wire.Announce
 import com.yet1other.bit.mesh.wire.LiveMessage
@@ -12,6 +13,7 @@ import com.yet1other.bit.messaging.LiveStreamEvent
 import com.yet1other.bit.transport.LinkId
 import com.yet1other.bit.transport.LinkInfo
 import com.yet1other.bit.transport.PeerId
+import kotlin.concurrent.Volatile
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -19,15 +21,17 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import kotlin.concurrent.Volatile
 
 /**
  * [LiveStream] over the verified broadcasts of the mesh. Two flows feed it, the broadcasts and the Ready links. Both
@@ -50,7 +54,10 @@ internal class LiveFeed : LiveStream {
     internal val subscriptions: StateFlow<Int> get() = mutableEvents.subscriptionCount
 
     private val turn = Mutex()
-    private val inArea = HashSet<PeerId>()
+    private val inArea = MutableStateFlow(emptySet<PeerId>())
+
+    private val mutableOverOthers = MutableStateFlow(0)
+    override val overOthers: StateFlow<Int> = mutableOverOthers.asStateFlow()
 
     /** Peers of [inArea] without a Ready link, each with the timer that ends its grace. */
     private val leaving = HashMap<PeerId, Job>()
@@ -74,6 +81,7 @@ internal class LiveFeed : LiveStream {
         dispatcher: CoroutineDispatcher,
         mesh: MeshRouter,
         ready: StateFlow<Map<LinkId, LinkInfo>>,
+        reachability: StateFlow<Map<PeerId, Reachability>>,
         process: CoroutineScope = scope,
     ) {
         run = Run(mesh, dispatcher)
@@ -82,6 +90,9 @@ internal class LiveFeed : LiveStream {
         }
         scope.launch(dispatcher, CoroutineStart.UNDISPATCHED) {
             ready.collect { change { links(ready, scope) } }
+        }
+        scope.launch(dispatcher) {
+            combine(reachability, inArea) { all, here -> all.count { (peer, how) -> how is Reachability.ViaHops && peer !in here } }.collect { mutableOverOthers.value = it }
         }
         if (pump?.isActive != true) pump = process.launch(dispatcher) {
             for (signal in wake) {
@@ -101,9 +112,10 @@ internal class LiveFeed : LiveStream {
         run = null
         change {
             leaving.clear() // their timers ended with the scope
-            inArea.forEach { queue.left(it, stopped = true) }
-            inArea.clear()
+            inArea.value.forEach { queue.left(it, stopped = true) }
+            inArea.value = emptySet()
         }
+        mutableOverOthers.value = 0
     }
 
     override suspend fun broadcast(messageId: ByteArray, text: String, replyTo: ByteArray?): Boolean {
@@ -126,7 +138,8 @@ internal class LiveFeed : LiveStream {
         }
         val sender = senderOf(broadcast.sender, announce)
         // A live message counts its sender too: the mesh verified it with the announce it keeps for that peer.
-        if (broadcast.sender in near(ready) && inArea.add(broadcast.sender)) {
+        if (broadcast.sender in near(ready) && broadcast.sender !in inArea.value) {
+            inArea.value += broadcast.sender
             queue.came(sender)
         }
         if (broadcast is ReceivedBroadcast.LiveReceived) {
@@ -142,7 +155,7 @@ internal class LiveFeed : LiveStream {
     /** Starts the grace of peers that lost their last Ready link and ends it for those that have one again. */
     private fun links(ready: StateFlow<Map<LinkId, LinkInfo>>, scope: CoroutineScope) {
         val near = near(ready)
-        for (peer in inArea) {
+        for (peer in inArea.value) {
             if (peer in near) {
                 leaving.remove(peer)?.cancel()
             } else if (peer !in leaving) {
@@ -160,7 +173,7 @@ internal class LiveFeed : LiveStream {
         if (leaving[peer] !== timer) return true // cancelled while it waited for its turn
         if (peer in near(ready)) return false
         leaving.remove(peer)
-        inArea.remove(peer)
+        inArea.value -= peer
         queue.left(peer)
         return true
     }

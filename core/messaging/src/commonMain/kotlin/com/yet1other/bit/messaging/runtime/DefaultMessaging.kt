@@ -603,7 +603,7 @@ class DefaultMessaging(
         // earlier runs are in the timeline already.
         val startedAt = clock.nowMs()
         scope.launch { links.linkUps.filter { it.atMs >= startedAt }.collect(timeline::record) }
-        liveFeed.start(scope, ownerDispatcher(), mesh, links.links, process = this.scope)
+        liveFeed.start(scope, ownerDispatcher(), mesh, links.links, directory.reachability, process = this.scope)
         writer.start(mesh.broadcasts, mesh.neighbors)
         announces.start(CoroutineScope(scope.coroutineContext + ownerDispatcher()))
         scope.launch { FileCleaner(files, fileStore).run() }

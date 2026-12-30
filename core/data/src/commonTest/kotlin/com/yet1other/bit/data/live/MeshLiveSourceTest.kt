@@ -45,6 +45,7 @@ import com.yet1other.bit.messaging.LiveSender as MeshLiveSender
 
 private class FakeLiveStream : LiveStream {
     override val events = MutableSharedFlow<LiveStreamEvent>(extraBufferCapacity = 16)
+    override val overOthers = MutableStateFlow(2)
     val sent = mutableListOf<Triple<ByteArray, String, ByteArray?>>()
     var accepts = true
 

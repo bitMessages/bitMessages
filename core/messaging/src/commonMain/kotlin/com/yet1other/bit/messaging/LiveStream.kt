@@ -2,6 +2,7 @@ package com.yet1other.bit.messaging
 
 import com.yet1other.bit.transport.PeerId
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * The public Live area over direct links (M3 phase 1, ADR-011): what the phones in the area send, and a broadcast to
@@ -21,6 +22,12 @@ interface LiveStream {
      * nothing in between that launches (`buffer`, `flowOn`, `shareIn`); events without a collector are lost.
      */
     val events: SharedFlow<LiveStreamEvent>
+
+    /**
+     * Phones that can be reached now only through other phones: nobody that [LiveStreamEvent.AreaChanged] counts, also not in the 10 s after its last link. It has a new
+     * value only when the number is another one. 0 while the runtime does not run.
+     */
+    val overOthers: StateFlow<Int>
 
     /**
      * Signs a message and queues it on every Ready link. False when no link took it or the runtime does not run: it is

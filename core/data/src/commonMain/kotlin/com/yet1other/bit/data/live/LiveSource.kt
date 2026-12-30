@@ -29,6 +29,9 @@ import kotlinx.coroutines.flow.Flow
 interface LiveSource {
     val events: Flow<LiveEvent>
 
+    /** Phones reached now only through others, nobody that [LiveEvent.AreaChanged] counts. For the user only: nothing is recorded by it. */
+    val overOthers: Flow<Int>
+
     suspend fun broadcast(message: LiveOutgoing): Boolean
 }
 
