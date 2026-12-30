@@ -1,0 +1,93 @@
+-- What takes space on this phone and what of it may go (ADR-063). The one place that decides: the numbers of the page, a clear and the keep period all
+-- read this view, so what the page promises is what goes. Whoever removes reads it in the transaction that removes.
+--
+-- One row for each photo, voice note and file with content here, also a part of one. kind: PHOTO, VOICE, FILE of a private chat, or SAVED.
+-- bytes: by the stored sizes, no content is read. in_file: on the disk, not in the database.
+-- removable: 1 when it is whole and nobody needs it any more. Whatever the Outbox shows stays:
+--   of the peer: COMPLETE;
+--   own photo or voice note: DELIVERED or READ, and no entry of it is still to be acked (a read mark may come before the ack);
+--   own file: the peer has it, or its offer is over, and the entry of the offer is closed. It is EXPIRED, not DONE, when the offer never arrived:
+--   Send again needs that file. A file the user took back has a DONE one. After a cancel by the peer (not withdrawn) the peer may ask again;
+--   Saved: always, but only when the user chose that kind.
+-- since: from when a keep period counts: kept_since of the peer's, and when the own one was sent. Null in Saved, which no period reaches.
+-- unread: 1 while the user has not read the message. No period takes that, a clear does.
+CREATE VIEW stored_content AS
+SELECT mm.message_id AS message_id,
+       CASE WHEN mm.codec IS NULL THEN 'PHOTO' ELSE 'VOICE' END AS kind,
+       CASE mm.state WHEN 'COMPLETE' THEN mm.size
+           ELSE min(mm.size, 8192 * (SELECT count(*) FROM media_part p WHERE p.message_id = mm.message_id)) END AS bytes,
+       0 AS in_file,
+       CASE WHEN mm.state <> 'COMPLETE' THEN 0
+            WHEN m.sender IS NOT NULL THEN 1
+            WHEN m.status IN ('DELIVERED', 'READ')
+                AND NOT EXISTS (SELECT 1 FROM outbox o WHERE o.message_id = mm.message_id AND o.state <> 'DONE')
+                AND NOT EXISTS (SELECT 1 FROM media_part p JOIN outbox o ON o.message_id = p.part_id
+                                WHERE p.message_id = mm.message_id AND o.state <> 'DONE') THEN 1
+            ELSE 0 END AS removable,
+       CASE WHEN m.sender IS NULL THEN m.sent_at ELSE mm.kept_since END AS since,
+       m.unread AS unread
+FROM media_message mm JOIN private_message m ON m.message_id = mm.message_id
+WHERE mm.state IN ('COMPLETE', 'RECEIVING')
+UNION ALL
+SELECT f.message_id AS message_id, 'FILE' AS kind,
+       CASE WHEN m.sender IS NULL OR f.state = 'COMPLETE' THEN f.size ELSE min(f.size, f.next_chunk * f.chunk_size) END AS bytes,
+       1 AS in_file,
+       CASE WHEN m.sender IS NOT NULL THEN CASE f.state WHEN 'COMPLETE' THEN 1 ELSE 0 END
+            WHEN (f.state IN ('COMPLETE', 'EXPIRED') OR (f.state = 'CANCELLED' AND f.withdrawn = 1))
+                AND NOT EXISTS (SELECT 1 FROM outbox o WHERE o.message_id = f.offer_event AND o.state <> 'DONE') THEN 1
+            ELSE 0 END AS removable,
+       CASE WHEN m.sender IS NULL THEN m.sent_at ELSE f.kept_since END AS since,
+       m.unread AS unread
+FROM file_message f JOIN private_message m ON m.message_id = f.message_id
+WHERE f.stored_name IS NOT NULL
+UNION ALL
+SELECT v.message_id AS message_id, 'SAVED' AS kind, length(v.data) AS bytes, 0 AS in_file, 1 AS removable, NULL AS since, 0 AS unread
+FROM saved_voice v WHERE v.data IS NOT NULL
+UNION ALL
+SELECT p.message_id AS message_id, 'SAVED' AS kind, length(p.data) AS bytes, 0 AS in_file, 1 AS removable, NULL AS since, 0 AS unread
+FROM saved_photo p WHERE p.data IS NOT NULL
+UNION ALL
+SELECT s.message_id AS message_id, 'SAVED' AS kind, s.size AS bytes, 1 AS in_file, 1 AS removable, NULL AS since, 0 AS unread
+FROM saved_file s WHERE s.stored_name IS NOT NULL;
+
+amounts:
+SELECT kind, in_file, sum(bytes) AS bytes, sum(bytes * removable) AS removable FROM stored_content GROUP BY kind, in_file;
+
+removableOf:
+SELECT message_id, bytes FROM stored_content WHERE removable = 1 AND kind = :kind LIMIT :count;
+
+-- Never one of Saved: its since is null, and the kind is asked too.
+removableBefore:
+SELECT message_id, kind, bytes FROM stored_content WHERE removable = 1 AND unread = 0 AND kind <> 'SAVED' AND since < :before LIMIT :count;
+
+-- Before clearUnreadUpTo, for the same place: the peers' content that is whole and is read now. Asked before the two that follow, which would tell every
+-- open chat to read again.
+readNowUpTo:
+SELECT m.message_id AS message_id, CASE WHEN f.message_id IS NULL THEN 0 ELSE 1 END AS is_file
+FROM private_message m LEFT JOIN media_message mm ON mm.message_id = m.message_id LEFT JOIN file_message f ON f.message_id = m.message_id
+WHERE m.chat_id = :chat_id AND m.unread = 1 AND m.sort_key <= :sort_key
+  AND (m.sort_key < :sort_key OR m.sender_seq < :sender_seq OR (m.sender_seq = :sender_seq AND m.message_id <= :message_id))
+  AND (mm.kept_since IS NOT NULL OR f.kept_since IS NOT NULL);
+
+-- The later one: after a clock that went back the reading does not make it older.
+mediaReadAt:
+UPDATE media_message SET kept_since = max(kept_since, :now) WHERE message_id = :message_id AND kept_since IS NOT NULL;
+
+fileReadAt:
+UPDATE file_message SET kept_since = max(kept_since, :now) WHERE message_id = :message_id AND kept_since IS NOT NULL;
+
+removeMedia:
+UPDATE media_message SET state = 'REMOVED', kept_since = NULL WHERE message_id = ?;
+
+-- The triggers of file_message and saved_file put the file on the list of the FileCleaner.
+removeFile:
+UPDATE file_message SET state = 'REMOVED', stored_name = NULL, stored_key = NULL, kept_since = NULL WHERE message_id = ?;
+
+removeSavedVoice:
+UPDATE saved_voice SET data = NULL WHERE message_id = ?;
+
+removeSavedPhoto:
+UPDATE saved_photo SET data = NULL WHERE message_id = ?;
+
+removeSavedFile:
+UPDATE saved_file SET stored_name = NULL, stored_key = NULL WHERE message_id = ?;

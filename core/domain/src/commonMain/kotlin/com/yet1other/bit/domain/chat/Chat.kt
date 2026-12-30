@@ -343,6 +343,9 @@ enum class PhotoState {
 
     /** It did not match, is no clean JPEG, or the parts never came: nothing to show. */
     Broken,
+
+    /** Its content was removed from this phone (ADR-063); it is not asked for again. */
+    Removed,
 }
 
 /**
@@ -378,6 +381,9 @@ enum class FileState {
 
     /** What came did not match its hash. */
     Broken,
+
+    /** Its content was removed from this phone (ADR-063); it is not asked for again. */
+    Removed,
 }
 
 enum class VoiceState {
@@ -389,6 +395,9 @@ enum class VoiceState {
 
     /** The parts did not match the note: nothing to play. */
     Broken,
+
+    /** Its content was removed from this phone (ADR-063); it is not asked for again. */
+    Removed,
 }
 
 /**

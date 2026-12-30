@@ -14,7 +14,7 @@ internal object NoFiles : FileStore {
     override suspend fun read(file: StoredFile, at: Long, size: Int): ByteArray? = null
     override suspend fun sha256(file: StoredFile): ByteArray? = null
     override suspend fun copy(file: StoredFile, name: String): String? = null
-    override suspend fun delete(names: Collection<String>) = Unit
+    override suspend fun delete(names: Collection<String>) = names.toSet()
     override suspend fun keepOnly(names: Set<String>) = Unit
     override suspend fun follow(visible: Flow<Boolean>) = Unit
     override suspend fun wipe() = Unit

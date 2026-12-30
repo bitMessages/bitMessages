@@ -197,7 +197,7 @@ class UnreadCountTest {
         val chat = chats.ensurePrivateChat(peer, 1)
         listOf(1, 3, 4, 2).forEach { messages.insertIncoming(incoming(chat, it)) }
 
-        messages.markReadUpTo(chat, id(2), tellPeer = true)
+        messages.markReadUpTo(chat, id(2), tellPeer = true, nowMs = 1)
 
         assertEquals(2, chats.unread(chat))
         assertContentEquals(id(2), messages.owedReadMark(peer))
@@ -213,11 +213,11 @@ class UnreadCountTest {
         (1..4).forEach { messages.insertIncoming(incoming(chat, it)) }
         messages.insertOutgoing(NewOutgoing(id(9), chat, peer, "mine", 40, 999, MessageStatus.SENDING))
 
-        assertContentEquals(peer, messages.markReadUpTo(chat, id(3), tellPeer = true))
-        assertNull(messages.markReadUpTo(chat, id(1), tellPeer = true))
-        assertNull(messages.markReadUpTo(chat, id(9), tellPeer = true), "yours")
-        assertNull(messages.markReadUpTo(chat, id(77), tellPeer = true), "gone")
-        assertNull(messages.markReadUpTo(elsewhere, id(4), tellPeer = true), "of another chat")
+        assertContentEquals(peer, messages.markReadUpTo(chat, id(3), tellPeer = true, nowMs = 1))
+        assertNull(messages.markReadUpTo(chat, id(1), tellPeer = true, nowMs = 1))
+        assertNull(messages.markReadUpTo(chat, id(9), tellPeer = true, nowMs = 1), "yours")
+        assertNull(messages.markReadUpTo(chat, id(77), tellPeer = true, nowMs = 1), "gone")
+        assertNull(messages.markReadUpTo(elsewhere, id(4), tellPeer = true, nowMs = 1), "of another chat")
 
         assertEquals(1, chats.unread(chat))
         assertContentEquals(id(3), messages.owedReadMark(peer))
@@ -229,7 +229,7 @@ class UnreadCountTest {
         val chat = chats.ensurePrivateChat(peer, 1)
         (1..2).forEach { messages.insertIncoming(incoming(chat, it)) }
 
-        assertNull(messages.markReadUpTo(chat, id(2), tellPeer = false))
+        assertNull(messages.markReadUpTo(chat, id(2), tellPeer = false, nowMs = 1))
 
         assertEquals(0, chats.unread(chat))
         assertNull(messages.owedReadMark(peer))
@@ -243,11 +243,11 @@ class UnreadCountTest {
         messages.insertIncoming(incoming(chat, 1)) { 100 }
         messages.insertIncoming(incoming(chat, 2)) { 50 }
 
-        assertNull(messages.markReadUpTo(chat, id(2), tellPeer = true))
+        assertNull(messages.markReadUpTo(chat, id(2), tellPeer = true, nowMs = 1))
         assertEquals(1, chats.unread(chat))
         assertNull(messages.owedReadMark(peer))
 
-        assertContentEquals(peer, messages.markReadUpTo(chat, id(1), tellPeer = true))
+        assertContentEquals(peer, messages.markReadUpTo(chat, id(1), tellPeer = true, nowMs = 1))
         assertEquals(0, chats.unread(chat))
     }
 
@@ -260,9 +260,9 @@ class UnreadCountTest {
         messages.insertIncoming(incoming(chat, 3)) { 100 }
         messages.insertIncoming(incoming(chat, 2)) { 200 }
 
-        messages.markReadUpTo(chat, id(3), tellPeer = true)
+        messages.markReadUpTo(chat, id(3), tellPeer = true, nowMs = 1)
         assertContentEquals(id(1), messages.owedReadMark(peer), "2 is unread, and a READ for 3 would cover it")
-        messages.markReadUpTo(chat, id(2), tellPeer = true)
+        messages.markReadUpTo(chat, id(2), tellPeer = true, nowMs = 1)
 
         assertContentEquals(id(3), messages.owedReadMark(peer))
     }
@@ -273,14 +273,14 @@ class UnreadCountTest {
         val (chats, messages) = daos()
         val chat = chats.ensurePrivateChat(peer, 1)
         (1..10).forEach { messages.insertIncoming(incoming(chat, it)) }
-        messages.markReadUpTo(chat, id(3), tellPeer = true)
+        messages.markReadUpTo(chat, id(3), tellPeer = true, nowMs = 1)
         var changes = 0
         driver.addListener("private_message", listener = Query.Listener { changes++ })
 
-        repeat(5) { messages.markReadUpTo(chat, id(3), tellPeer = true) }
+        repeat(5) { messages.markReadUpTo(chat, id(3), tellPeer = true, nowMs = 1) }
 
         assertEquals(0, changes)
-        messages.markReadUpTo(chat, id(4), tellPeer = true)
+        messages.markReadUpTo(chat, id(4), tellPeer = true, nowMs = 1)
         assertEquals(1, changes, "the listener works")
     }
 
@@ -290,7 +290,7 @@ class UnreadCountTest {
         val chat = chats.ensurePrivateChat(peer, 1)
         (1..3).forEach { n -> messages.insertIncoming(incoming(chat, n)) { 100 } }
 
-        messages.markReadUpTo(chat, id(2), tellPeer = true)
+        messages.markReadUpTo(chat, id(2), tellPeer = true, nowMs = 1)
 
         assertEquals(1, chats.unread(chat))
         assertContentEquals(id(2), messages.owedReadMark(peer))
@@ -322,8 +322,8 @@ class UnreadCountTest {
         driver.addListener("private_message", listener = listener)
 
         database.readAll(chat)
-        messages.markReadUpTo(chat, id(2), tellPeer = true)
-        messages.markReadUpTo(chat, id(1), tellPeer = false)
+        messages.markReadUpTo(chat, id(2), tellPeer = true, nowMs = 1)
+        messages.markReadUpTo(chat, id(1), tellPeer = false, nowMs = 1)
         database.readAll(chat, tellPeer = false)
         assertEquals(0, changes)
 

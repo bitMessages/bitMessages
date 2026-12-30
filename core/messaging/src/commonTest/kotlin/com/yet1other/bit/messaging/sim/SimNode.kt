@@ -57,6 +57,9 @@ import com.yet1other.bit.messaging.runtime.DefaultMessaging
 import com.yet1other.bit.protocol.PeerCapabilities
 import com.yet1other.bit.protocol.SessionLayerFactory
 import com.yet1other.bit.protocol.SessionManager
+import com.yet1other.bit.domain.storage.FileDownloads
+import com.yet1other.bit.messaging.file.FileDownloadsSetting
+import com.yet1other.bit.messaging.file.deleteLeft
 import com.yet1other.bit.testing.FakeRadio
 import com.yet1other.bit.testing.SimAir
 import com.yet1other.bit.testing.inMemoryDatabaseDriverFactory
@@ -164,6 +167,18 @@ class SimNode(
     /** A payload of a build that keeps to no rule; it goes with the next [start]. */
     internal suspend fun queueByHand(to: SimNode, id: MessageId, kind: String, payload: ByteArray) =
         onDisk.outboxQueries.insertEvent(id.toBytes(), to.self.toBytes(), kind, Long.MAX_VALUE, payload)
+
+    /** What the user chose for files that come without a tap (ADR-063). */
+    internal suspend fun choose(downloads: FileDownloads) = daos.settings.put(FileDownloadsSetting.KEY, FileDownloadsSetting.valueOf(downloads))
+
+    /** Lets go of everything of [kind] that may go, as a clear does, and of its files. */
+    internal suspend fun clear(kind: String): Long {
+        val storage = DatabaseDaos.storage(database, driver, AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher))
+        var bytes = 0L
+        do { val batch = storage.removeBatch(kind).also { bytes += it.bytes } } while (batch.items > 0)
+        fileStore.deleteLeft(daos.files)
+        return bytes
+    }
 
     /** This phone has free space for photos and files. */
     var hasRoom = true

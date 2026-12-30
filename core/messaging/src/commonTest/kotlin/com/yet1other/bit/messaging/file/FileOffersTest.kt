@@ -10,12 +10,14 @@ import com.yet1other.bit.database.file.FileDao
 import com.yet1other.bit.database.file.NewFile
 import com.yet1other.bit.database.file.StoredAt
 import com.yet1other.bit.database.message.MessageStatus
+import com.yet1other.bit.database.message.NewIncoming
 import com.yet1other.bit.database.message.NewOutgoing
 import com.yet1other.bit.domain.outbox.SendAgainResult
 import com.yet1other.bit.media.file.DefaultFileStore
 import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.SendFileResult
 import com.yet1other.bit.messaging.delivery.DeliveryEvent
+import com.yet1other.bit.messaging.inner.InnerPayload
 import com.yet1other.bit.testing.inMemoryDatabaseDriverFactory
 import com.yet1other.bit.messaging.sim.SimDisk
 import com.yet1other.bit.transport.PeerId
@@ -59,7 +61,7 @@ class FileOffersTest {
             }
         }
         val said = mutableListOf<DeliveryEvent>()
-        val offers = FileOffers(rows, DefaultFileStore(disk, bytes, wall, dispatcher), { true }, wall, bytes, Mutex()) { said += it }
+        val offers = FileOffers(rows, DefaultFileStore(disk, bytes, wall, dispatcher), { true }, wall, bytes, Mutex(), { false }) { said += it }
 
         launch { offers.send(chat, peer, "/tmp/a", "a.pdf", "", replyTo = null) { MessageStatus.QUEUED } }
         val id = written.await()
@@ -87,7 +89,7 @@ class FileOffersTest {
         val wall = WallClock { now }
         val disk = SimDisk().also { it.contents["/tmp/a"] = ByteArray(10) }
         val said = mutableListOf<DeliveryEvent>()
-        val offers = FileOffers(daos.files, DefaultFileStore(disk, bytes, wall, dispatcher), { true }, wall, bytes, Mutex()) { said += it }
+        val offers = FileOffers(daos.files, DefaultFileStore(disk, bytes, wall, dispatcher), { true }, wall, bytes, Mutex(), { false }) { said += it }
         val id = assertIs<SendFileResult.Committed>(offers.send(chat, peer, "/tmp/a", "a.pdf", "", replyTo = null) { MessageStatus.QUEUED }).id
         val row = assertNotNull(daos.files.file(id.toBytes()))
         val offer = MessageId.of(assertNotNull(row.offer_event))
@@ -114,5 +116,25 @@ class FileOffersTest {
         assertEquals(emptyList(), said)
         assertContentEquals(row.offer_event, daos.files.file(id.toBytes())?.offer_event)
         assertEquals(emptyList(), daos.messages.openOutbox())
+    }
+
+    /** The offer is stored and its ack is owed: what fails after that leaves the tap. */
+    @Test
+    fun anOfferStaysWhenAskingByItselfFails() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val database = AppDatabase((inMemoryDatabaseDriverFactory().create() as DriverResult.Ok).driver)
+        val daos = DatabaseDaos.create(database, AppDispatchers(default = dispatcher, io = dispatcher, unconfined = dispatcher))
+        val peer = PeerId(7)
+        val chat = daos.chats.ensurePrivateChat(peer.toBytes(), 1)
+        val bytes = RandomBytes { Random(5).nextBytes(it) }
+        val wall = WallClock { 1_000_000 }
+        val offers = FileOffers(daos.files, DefaultFileStore(SimDisk(), bytes, wall, dispatcher), { true }, wall, bytes, Mutex(), { error("refused") }) { error("nothing to tell") }
+        val offer = InnerPayload.FileOffer(MessageId(1, 1), MessageId(2, 2), 1, 5, "a.pdf", 10, ByteArray(32), ByteArray(32), 1_024, 5, null, null)
+        val message = NewIncoming(offer.messageId.toBytes(), chat, peer.toBytes(), 1, 5, 6, "", 0)
+
+        assertEquals(true, offers.offered(message, offer) { 1 })
+
+        assertEquals("OFFERED", daos.files.file(offer.messageId.toBytes())?.state)
+        assertContentEquals(offer.eventId.toBytes(), daos.messages.pendingAcks(peer.toBytes()).single())
     }
 }

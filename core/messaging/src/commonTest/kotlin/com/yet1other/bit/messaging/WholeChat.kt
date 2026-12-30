@@ -15,5 +15,5 @@ internal suspend fun DatabaseDaos.lastOfPeer(chat: Long): ByteArray? = messagesO
 
 /** The whole of [chat] was on the screen, stored only: nobody is told. */
 internal suspend fun DatabaseDaos.readAll(chat: Long) {
-    lastOfPeer(chat)?.let { messages.markReadUpTo(chat, it, tellPeer = true) }
+    lastOfPeer(chat)?.let { messages.markReadUpTo(chat, it, tellPeer = true, nowMs = 1) }
 }

@@ -177,14 +177,22 @@ class SavedDaoTest {
         assertEquals(1, chats.chatSummaries().first().size)
     }
 
-    /** ADR-052 amendment 1, ADR-049: no query outside Saved.sq names these tables, so none of the mesh can read them. */
+    /**
+     * ADR-052 amendment 1, ADR-049: no query outside Saved.sq names these tables, so none of the mesh can read them. But Storage.sq (ADR-063), which
+     * takes only how big a content is.
+     */
     @Test
     fun onlySavedQueriesNameSavedVoiceAndSavedPhoto() {
         val queries = java.io.File("src/commonMain/sqldelight").walkTopDown().filter { it.extension == "sq" }.toList()
         assertTrue(queries.size > 5, "the .sq files were found")
-        for (table in listOf("saved_voice", "saved_photo")) assertEquals(listOf("Saved.sq"), queries.filter { table in it.readText() }.map { it.name }, table)
+        for (table in listOf("saved_voice", "saved_photo")) {
+            assertEquals(listOf("Saved.sq", "Storage.sq"), queries.filter { table in it.readText() }.map { it.name }.sorted(), table)
+        }
+        val storage = queries.single { it.name == "Storage.sq" }.readText().lines().filterNot { it.startsWith("--") }.joinToString("\n")
+        assertEquals(2, Regex("length\\([vp]\\.data\\)").findAll(storage).count())
+        assertFalse(Regex("(?<!length\\()[vp]\\.data(?! IS NOT NULL)").containsMatchIn(storage), "the content itself is not read")
         // Only the names of the stored files, for the disk to be cleaned by.
-        assertEquals(listOf("File.sq", "Saved.sq"), queries.filter { "saved_file" in it.readText() }.map { it.name }.sorted())
+        assertEquals(listOf("File.sq", "Saved.sq", "Storage.sq"), queries.filter { "saved_file" in it.readText() }.map { it.name }.sorted())
     }
 
     @Test

@@ -388,6 +388,7 @@ private fun MessagesBetween.file(mine: Boolean, moving: Set<MessageId>, hasRoom:
         FileRowState.CANCELLED -> FileState.Cancelled
         FileRowState.EXPIRED -> FileState.Expired
         FileRowState.BROKEN -> FileState.Broken
+        FileRowState.REMOVED -> FileState.Removed
         else -> when {
             MessageId.of(message_id) in moving -> FileState.Transferring
             !mine && !hasRoom(size - here) -> FileState.NoSpace
@@ -398,7 +399,11 @@ private fun MessagesBetween.file(mine: Boolean, moving: Set<MessageId>, hasRoom:
         name = file_name ?: return null,
         size = size,
         state = state,
-        bytesHere = if (state == FileState.Complete) size else here,
+        bytesHere = when (state) {
+            FileState.Complete -> size
+            FileState.Removed -> 0
+            else -> here
+        },
         // The rule of FileDao.accept.
         canAskAgain = !mine && file_withdrawn == 0L && (state == FileState.Cancelled || state == FileState.Broken),
     )
@@ -411,6 +416,7 @@ private fun MessagesBetween.photo(mine: Boolean, hasRoom: (Long) -> Boolean): Me
     state = when (media_state) {
         MediaState.COMPLETE -> PhotoState.Complete
         MediaState.BROKEN -> PhotoState.Broken
+        MediaState.REMOVED -> PhotoState.Removed
         else -> if (hasRoom(0)) PhotoState.Receiving else PhotoState.NoSpace
     },
     partsHere = media_arrived.toInt(),
@@ -441,6 +447,7 @@ private fun MessagesBetween.voice(): MessageVoice? {
         state = when (media_state) {
             MediaState.COMPLETE -> VoiceState.Complete
             MediaState.BROKEN -> VoiceState.Broken
+            MediaState.REMOVED -> VoiceState.Removed
             else -> VoiceState.Receiving
         },
         partsHere = media_arrived.toInt(),

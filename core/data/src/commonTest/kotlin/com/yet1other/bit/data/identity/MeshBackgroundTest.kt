@@ -4,6 +4,7 @@ import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.common.state.MonotonicClock
 import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.data.live.LiveRecording
+import com.yet1other.bit.data.storage.StorageSweep
 import com.yet1other.bit.data.settings.FakeSettingsRepository
 import com.yet1other.bit.database.identity.IdentityDao
 import com.yet1other.bit.database.identity.OwnProfile
@@ -19,6 +20,7 @@ import com.yet1other.bit.vault.KeyVaultResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emitAll
@@ -75,6 +77,23 @@ class MeshBackgroundTest {
     }
     private val presence = FakeAppPresence()
     private var refused = false
+    private var sweeps = 0
+    private val order = mutableListOf<String>()
+
+    /** The last one does not return: a test runs what is left when it ends, and the sweeps never end. */
+    private var lastSweep = 1
+    private var refusedSweeps = emptySet<Int>()
+    private val sweep = object : StorageSweep {
+        override suspend fun sweep(nowMs: Long): Boolean {
+            order += "sweep"
+            if (++sweeps >= lastSweep) awaitCancellation()
+            return sweeps !in refusedSweeps
+        }
+
+        override suspend fun giveBack() {
+            order += "space"
+        }
+    }
 
     /** How far the clock is ahead of the delays: a suspended process. */
     private var asleepMs = 0L
@@ -86,7 +105,7 @@ class MeshBackgroundTest {
         }
         val dispatcher = StandardTestDispatcher(testScheduler)
         return DefaultIdentityRepository(
-            vault, identities, runtime, live, bluetooth, settings, WallClock { 1_000 }, presence,
+            vault, identities, runtime, live, sweep, bluetooth, settings, WallClock { 1_000 }, presence,
             MonotonicClock { testScheduler.currentTime + asleepMs }, AppDispatchers(default = dispatcher),
         ).also { runCurrent() }
     }
@@ -314,5 +333,45 @@ class MeshBackgroundTest {
         show(false)
         after(60_000)
         assertEquals(emptyList(), told(), "it may say on")
+    }
+
+    /** How long photos and files are kept (ADR-063 §3) does not depend on the mesh; without an identity there is nothing to look at. */
+    @Test
+    fun theStorageIsLookedAtAtTheStartAndEverySixHoursAlsoWithTheMeshOff() = runTest {
+        lastSweep = 5
+        profile.value = null
+        app(FakeSettingsRepository(meshOn = false))
+        after(24 * 60 * 60_000)
+        assertEquals(0, sweeps)
+        profile.value = OwnProfile("Me", null)
+        runCurrent()
+        after(60_000 - 1)
+        assertEquals(listOf("sweep"), order, "the space not with the launch")
+        after(1)
+        assertEquals(listOf("sweep", "space"), order)
+        after(6 * 60 * 60_000 - 60_000 - 1)
+        assertEquals(1, sweeps)
+        after(18 * 60 * 60_000 + 1)
+        assertEquals(5, sweeps)
+        assertEquals(emptyList(), told())
+    }
+
+    /** A little over an hour later: the clock of the phone must have gone on by a whole one. */
+    @Test
+    fun afterASweepThatAJumpOfTheClockRefusedTheNextOneIsAnHourLater() = runTest {
+        lastSweep = 5
+        refusedSweeps = setOf(1, 2)
+        app(FakeSettingsRepository(meshOn = false))
+        val again = 61 * 60_000L
+        after(again - 1)
+        assertEquals(1, sweeps)
+        after(1)
+        assertEquals(2, sweeps)
+        after(again)
+        assertEquals(3, sweeps)
+        after(again)
+        assertEquals(3, sweeps, "six hours again")
+        after(5 * 60 * 60_000L - 60_000)
+        assertEquals(4, sweeps)
     }
 }

@@ -54,7 +54,11 @@ import com.yet1other.bit.domain.settings.ChatBackground
 import com.yet1other.bit.domain.settings.ColorPalette
 import com.yet1other.bit.domain.settings.MessageTextSize
 import com.yet1other.bit.domain.settings.ThemeMode
+import com.yet1other.bit.domain.storage.FileDownloads
+import com.yet1other.bit.domain.storage.MediaKeeping
 import com.yet1other.bit.domain.storage.NotStoredException
+import com.yet1other.bit.domain.storage.StoredKind
+import com.yet1other.bit.messaging.RelayCount
 import com.yet1other.bit.messaging.DeleteMessagesResult
 import com.yet1other.bit.messaging.EditTextResult
 import com.yet1other.bit.messaging.MeshRuntime
@@ -74,6 +78,7 @@ import com.yet1other.bit.vault.DefaultKeyVault
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -149,12 +154,17 @@ class NotStoredTest {
             daos.live, Air, LiveRetention(daos.live, daos.settings), PeerRetention(daos.peers, messaging, daos.settings), wall, random, dispatchers,
         )
         val chats = DefaultChatRepository(daos.chats, daos.messages, messaging, settings, saved, live, NoGroups, vault, dispatchers, wall)
-        val history = DefaultChatHistoryRepository(daos.history, daos.messages, messaging, settings, saved, live, NoGroups, space(), dispatchers)
+        val history = DefaultChatHistoryRepository(daos.history, daos.messages, messaging, settings, saved, live, NoGroups, space(), dispatchers, WallClock { 1 })
         val drafts = DefaultChatDraftRepository(daos.drafts, dispatchers)
         val outbox = DefaultOutboxRepository(daos.messages, messaging, messaging, dispatchers)
         val peers = DefaultPeerRepository(daos.peers, daos.blocks, dispatchers)
         val people = DefaultPeopleRepository(daos.peers, messaging, dispatchers)
         val blocks = DefaultBlockRepository(daos.blocks, NoBlocks, dispatchers)
+        val storage = DatabaseDaos.storage(AppDatabase(driver), driver, dispatchers).let { rows ->
+            DefaultStorageRepository(rows, ContentRetention(rows, daos.files, NoFiles, daos.settings), daos.settings, space(), wall, object : RelayCount {
+                override val passedOn = MutableStateFlow(0L)
+            })
+        }
         val identity = DefaultIdentityRepository(
             vault, daos.identities,
             object : MeshRuntime {
@@ -164,6 +174,9 @@ class NotStoredTest {
             },
             object : LiveRecording {
                 override fun start() = Unit
+            },
+            object : StorageSweep by NoSweep {
+                override suspend fun sweep(nowMs: Long): Boolean = awaitCancellation() // the sweeps never end
             },
             object : BluetoothAccess {
                 override val permission = MutableStateFlow(BluetoothPermission.Denied)
@@ -231,6 +244,8 @@ class NotStoredTest {
             "setTypingIndicator" to { settings.setTypingIndicator(true) },
             "setLiveHistory" to { settings.setLiveHistory(LiveHistory.OneDay) },
             "setMeshOn" to { settings.setMeshOn(true) },
+            "setKeeping" to { storage.setKeeping(MediaKeeping.Forever) },
+            "setFileDownloads" to { storage.setFileDownloads(FileDownloads.Known) },
             "setMessages" to { notifications.setMessages(true) },
             "setTextOnLockScreen" to { notifications.setTextOnLockScreen(true) },
             "setPalette" to { appearance.setPalette(ColorPalette.Purple) },
@@ -276,6 +291,8 @@ class NotStoredTest {
             "draft" to { app.drafts.draft(chat) },
             "place" to { app.drafts.place(chat) },
             "prepare" to { app.identity.prepare() },
+            "usage" to { app.storage.usage() },
+            "clear" to { app.storage.clear(StoredKind.entries.toSet()) },
         )
         assertEquals(more.mapValues { "NotStoredException" }, more.outcomes())
         disk.works()
@@ -348,6 +365,8 @@ class NotStoredTest {
             "typingIndicator" to app.settings.typingIndicator,
             "liveHistory" to app.settings.liveHistory,
             "meshOn" to app.settings.meshOn,
+            "keeping" to app.storage.keeping,
+            "fileDownloads" to app.storage.fileDownloads,
             "notify" to app.notifications.messages,
             "lock screen" to app.notifications.textOnLockScreen,
             "appearance" to app.appearance.appearance,

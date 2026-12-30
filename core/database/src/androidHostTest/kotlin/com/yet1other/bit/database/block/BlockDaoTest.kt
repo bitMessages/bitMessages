@@ -253,8 +253,8 @@ class BlockDaoTest {
         // Of a message that is on its way: the edit waits for its ack.
         assertIs<OwnEditResult.Committed>(messages.editOwn(OwnEdit(chat, id(4), "newer", id(82), 20, 1_000), { true }, { 1 }) { _, _ -> ByteArray(1) })
         assertEquals("WAITING", entry(82))
-        assertNotNull(messages.markReadUpTo(chat, id(1), tellPeer = true))
-        assertNotNull(messages.markReadUpTo(other, id(2), tellPeer = true))
+        assertNotNull(messages.markReadUpTo(chat, id(1), tellPeer = true, nowMs = 1))
+        assertNotNull(messages.markReadUpTo(other, id(2), tellPeer = true, nowMs = 1))
 
         val ends = blocks.block(sam, 100)
 
@@ -322,14 +322,14 @@ class BlockDaoTest {
         messages.insertIncoming(theirs(1)) { 1 }
         blocks.block(sam, 100)
 
-        assertNull(messages.markReadUpTo(chat, id(1), tellPeer = true))
+        assertNull(messages.markReadUpTo(chat, id(1), tellPeer = true, nowMs = 1))
         assertEquals(0, daos.chats.chatSummaries().first().single { it.chat_id == chat }.unread)
         blocks.unblock(sam)
 
         assertNull(messages.owedReadMark(sam))
-        assertNull(messages.markReadUpTo(chat, id(1), tellPeer = true), "read during the block: not told later")
+        assertNull(messages.markReadUpTo(chat, id(1), tellPeer = true, nowMs = 1), "read during the block: not told later")
         messages.insertIncoming(theirs(2)) { 2 }
-        assertContentEquals(sam, messages.markReadUpTo(chat, id(2), tellPeer = true))
+        assertContentEquals(sam, messages.markReadUpTo(chat, id(2), tellPeer = true, nowMs = 1))
     }
 
     @Test
