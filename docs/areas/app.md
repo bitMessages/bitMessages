@@ -225,6 +225,8 @@
 - 2026-12-30: A 0 of `LiveArea` means "nobody" only with `bluetoothOn == true`. Null is not known: then say nothing about people. Ask the permission first, it is false without it too.
 - 2026-12-30 (ADR-013): On two panes there is one QR page and one Edit profile. Whoever opens one says `Output.Opening(OwnPage)` first (Verify of a profile: `OpeningVerify`), and `DefaultSettingsPanelComponent` closes it in the other pane. A new way to your code goes through this too; `OneCodeOnTwoPanesTest` has the real components.
 - 2026-12-30: The mesh passes on announcements and Live messages: a text never says that only people near see a name, an avatar or Live.
+- 2026-12-30: Edit profile opened in one pane closes the one in the other pane, and its draft goes without a question (decided by the lead).
+- 2026-12-30: Bluetooth off (`Bluetooth.Off`) comes from `LiveArea.bluetoothOn` and has no button in Chats, New message or Network: `BluetoothAccess` cannot turn it on nor open its page.
 
 ## Open items
 - 2026-12-26: Open: an app that is left before its first frame gets no service (Android refuses), and the mesh still starts and is frozen with its radio on. With work in the background off, core:data could help: in the 30 s after a leave the wish is Keep, not Run.
