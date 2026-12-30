@@ -4,7 +4,7 @@
     <string name="avatar_close_label">Close without saving</string>
     <string name="avatar_preview_label">Your avatar: %1$s, %2$s</string>
     <string name="avatar_caption_default">Default, made from your key</string>
-    <string name="avatar_caption_chosen">People nearby see it after your next announce</string>
+    <string name="avatar_caption_chosen">Anyone the mesh reaches will see it soon</string>
     <string name="avatar_shuffle">Shuffle</string>
     <string name="avatar_kind_shapes">Shapes</string>
     <string name="avatar_kind_emoji">Emoji</string>

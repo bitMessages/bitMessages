@@ -52,7 +52,7 @@
     <string name="ob_refused_ios">The app cannot work without Bluetooth. Allow Bluetooth for this app in Settings.</string>
     <string name="ob_identity_title">Create your identity</string>
     <string name="ob_nickname">Nickname</string>
-    <string name="ob_nickname_help">People nearby see this name. It does not need to be unique.</string>
+    <string name="ob_nickname_help">Anyone within reach can see this name, also through other phones. It does not need to be unique.</string>
     <string name="ob_nickname_error">Enter a nickname</string>
     <string name="ob_no_recovery">Your identity is only on this phone. There is no recovery.</string>
     <string name="ob_qr_title">Your QR code</string>
