@@ -18,10 +18,10 @@ enum class FileCondition {
 
 /**
  * Reads every page in use of `app.db`, over a read-only connection of its own that changes nothing: `PRAGMA quick_check`. It reads the log too, in one snapshot, while the app goes on
- * writing. SQLCipher compares the HMAC of each page on the way, so also one byte of a text is seen. Not `cipher_integrity_check`: that one reads the file alone, without the log, and
+ * writing. SQLCipher compares the HMAC of each page on the way, so also one byte of a text is seen. Not [PAGE_CHECK] alone: that one reads the file without the log, and
  * cannot be stopped. A free page is not read, and nothing reads it before it is written.
  *
- * It takes seconds for a large file, so it runs only after an error, or when the user asks. A cancelled one stops at once.
+ * It takes seconds for a large file, so it runs only after an error, or when the user asks. A cancelled one stops at once, but not in [PAGE_CHECK]; the wipe waits for neither.
  */
 fun interface DatabaseCheck {
     suspend fun read(): FileCondition
@@ -40,11 +40,19 @@ private const val AGAIN_MILLIS = 5_000L
 /** The first error is enough. */
 internal const val QUICK_CHECK = "PRAGMA quick_check(1)"
 
-/** [answer]: the row of [QUICK_CHECK]. A page that could not be read is a row too, with the code of the error in it. */
-internal fun conditionOf(answer: String?): FileCondition = when {
+/** Tells a page that is wrong from one that cannot be read, which [QUICK_CHECK] does not always do. It reads the whole file, without the log, and cannot be stopped. */
+internal const val PAGE_CHECK = "PRAGMA cipher_integrity_check"
+
+/**
+ * [answer]: the row of [QUICK_CHECK]. A page that could not be read is a row too: with the code of the error in it, or as "failed to get page". The row about the map of the pages is
+ * the same for both: it comes for that page itself, and for the last page of a long text or a photo when it is wrong. Only then [pages] is asked for the rows of [PAGE_CHECK].
+ */
+internal fun conditionOf(answer: String?, pages: () -> List<String?>): FileCondition = when {
     answer == null -> FileCondition.Unknown
     answer == "ok" -> FileCondition.Whole
-    ERROR_CODE.findAll(answer).any { it.groupValues[1].toInt() and 0xFF in PASSING } -> FileCondition.Unknown
+    "failed to get page" in answer -> FileCondition.Unknown
+    "Failed to read ptrmap" in answer -> if (pages().any { it?.startsWith("HMAC verification failed") == true }) FileCondition.Damaged else FileCondition.Unknown
+    ERROR_CODE.findAll(answer).any { it.groupValues[1].toInt() and 0xFF !in DAMAGE } -> FileCondition.Unknown
     else -> FileCondition.Damaged
 }
 
@@ -67,5 +75,5 @@ internal suspend fun <T> stoppable(io: CoroutineDispatcher, stop: () -> Unit, re
 
 private val ERROR_CODE = Regex("""error code[ =](\d{1,5})""")
 
-/** SQLITE_NOMEM, SQLITE_INTERRUPT and SQLITE_IOERR. */
-private val PASSING = setOf(7, 9, 10)
+/** SQLITE_CORRUPT and SQLITE_NOTADB. */
+private val DAMAGE = setOf(11, 26)

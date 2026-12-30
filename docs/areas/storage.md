@@ -182,7 +182,8 @@ started again at version 1, and its migrations are gone.
 - `body` is the last column of a message table: a long text spills into overflow pages, which SQLite reads through for each column behind it. ALTER TABLE adds behind it, so
   a new column of a message that a list reads is worth a table of its own.
 - `DatabaseOpening` is the whole launch table. `openDatabase` (core:data) makes a key only when there is no file; a key that is locked or missing never leads to a new one over a file.
-- Android's default error handler deletes a file it calls corrupt, and a wrong key looks the same as damage (NOTADB). Ours deletes nothing. NOTADB does not pass by waiting.
+- Android's default error handler deletes a file it calls corrupt, and a wrong key looks the same as damage (NOTADB). SQLCipher's `DefaultDatabaseErrorHandler` does the same, but returns first when the library has the
+  codec (byte code of 4.22.0). Every connection has ours all the same, `KeepsTheFile`, which deletes nothing. `SupportOpenHelperFactory` has no place for one, so the app opens with its own `AppOpenHelper`. NOTADB does not pass by waiting.
 - Zetetic's pool sets `synchronous` to NORMAL when it turns WAL on, so FULL is set in `onConfigure`.
 - SQLiter puts the text of a failed statement into its errors and log, so a key never goes through `PRAGMA key`; it goes in with `sqlite3_key`.
 - Two SQLite in one program are the danger: with the system's one the key call is ignored and the file is plain. `core/database/check-no-system-sqlite.sh` looks at what a
@@ -265,10 +266,18 @@ on an iPhone. Compare again with each new SQLCipher.
 - The launch reads the first page only (`PRAGMA user_version`). Torn there: SQLITE_NOTADB, `Unreadable(WRONG_KEY_OR_DAMAGED_FILE)`. Any other torn page passes the launch, and the query
   that reads it gets SQLITE_CORRUPT, which `isDatabaseRefusal` counts as passing: the query is asked again, with a pause of up to a minute. Nothing changes the file in either case.
 - 2026-12-30: `DatabaseGate` tells `DatabaseHealth` of each SQLITE_CORRUPT and SQLITE_NOTADB, whoever asked. Only then `PRAGMA quick_check(1)` reads the file (`DatabaseCheck`), and damage counts when a second read after 5 s
-  finds it again, or when three checks find nothing and the error stays. `isDamaged` stays true; the app stops the mesh, seals the gate and shows the screen.
-- `quick_check` finds every torn page in use, also a changed letter that breaks no order: SQLCipher refuses the page by its HMAC. A plaintext file with that letter passes it. A free page is not read. An error that passes
-  (IOERR, NOMEM, INTERRUPT) comes as a row of the answer with its code, not as an exception: `conditionOf` reads the code, else a busy phone would call its file damaged.
+  finds it again, or when three checks within 10 minutes find nothing and the error stays (later than that the count begins again). `isDamaged` stays true; the app stops the mesh, seals the gate and shows the screen.
+- `quick_check` finds every torn page in use, also a changed letter that breaks no order: SQLCipher refuses the page by its HMAC. A plaintext file with that letter passes it. A free page is not read. NOMEM and an
+  interrupt end it with an exception, and so does an I/O error at a page with the schema. For any other page that cannot be read it answers with a row, one of three (our `sqlite3.c`, and a C program that refused or tore each of 638 pages in turn, 2026-12-30):
+  - `unable to get the page. error code=N`, a page of a table or an index: damage only for 11 (CORRUPT) and 26 (NOTADB).
+  - `failed to get page N`, a page of a long text, a photo or the free list: always a read that failed. A torn one gives another row.
+  - `Failed to read ptrmap key=N`: not clear. An I/O error gives it for a page of the map (one in about 800), but so does a torn page there, and mostly it is a torn last page of a long text or a photo (159 of the 591 pages that were found).
+    So `conditionOf` then asks `cipher_integrity_check`, which has a row of its own for each: "HMAC verification failed" is damage, "error reading" is not, and no row at all is `Unknown`. It cannot be stopped; a wipe does not wait for it, "Try again" does.
+  Every other row is about what was read. With `quick_check(1)` only the first row comes, so none can follow from a read that failed before it. The error code of the connection says nothing: it is that of the row (100) or of the end (101).
+- After one I/O error a connection of SQLCipher answers SQLITE_CORRUPT to everything, until it is closed: the codec keeps its error. So an app over a file that is fine can look damaged, and only a new connection helps.
 - Times for a database of 500 MB (2026-12-30): 9.3 to 9.9 s on the Android emulator in the release build, 15.9 s the first time in one of two runs; 1.6 to 1.7 s on the Mac, 3.2 s the first time. `cipher_integrity_check` takes
   7 s and 1.9 s. The app can write meanwhile (0.5 and 14 ms at most in two runs, median under 0.1 ms, as without the check), and a cancelled check ends in 2 ms. No phone was measured.
+- The COMMIT is not refused by a sealed gate: SQLDelight ends a transaction inside the driver, by a function that is not public. `awaitIdle` waits for it instead, through `afterCommit` and `afterRollback` of the
+  transaction, so nothing is written after it. When the COMMIT itself fails neither of them is called; so that wait has a limit of 1 s, and a transaction that hangs for longer can still write.
 - The check is stopped on Android by a `CancellationSignal`, on iOS by a progress handler that reads a flag. `sqlite3_interrupt` from another thread could meet a connection that is closed already.
 - `header()` opens and closes the file outside SQLite, which drops SQLite's locks of this process: never while the driver is open. `version(key)` goes through SQLite and may be asked then.
