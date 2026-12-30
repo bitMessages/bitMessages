@@ -47,7 +47,7 @@ fun checkEncryption(context: Context): String? {
         val error = generateSequence(opened.exceptionOrNull()) { it.cause }.joinToString { it.toString() }
         if ("0202" in error) return "the key is in the error"
         if (onDisk().version(right) !is StoredVersion.Found) return "a wrong key has harmed the file"
-        findsATornPage(File(path), right)?.let { return it }
+        findsATornPage(context, File(path), right)?.let { return it }
         return null
     } finally {
         folder.deleteRecursively()
@@ -66,7 +66,7 @@ private fun givesNothingBack(driver: SqlDriver): String? {
 }
 
 /** The check of the whole file, over SQLCipher as the app has it: one changed byte in the last page. */
-private fun findsATornPage(file: File, key: DatabaseKey): String? {
+private fun findsATornPage(context: Context, file: File, key: DatabaseKey): String? {
     val whole = finish { fileCheck(file.path, key, dispatchers).read() }?.getOrThrow()
     if (whole != FileCondition.Whole) return "a file that is fine is $whole"
     val bytes = file.readBytes()
@@ -74,7 +74,11 @@ private fun findsATornPage(file: File, key: DatabaseKey): String? {
     file.writeBytes(bytes)
     val torn = finish { fileCheck(file.path, key, dispatchers).read() }?.getOrThrow()
     if (torn != FileCondition.Damaged) return "a file with a torn page is $torn"
-    return if (file.readBytes().contentEquals(bytes)) null else "the check has changed the file"
+    // The same page met by the app's own connection: the statement fails, and nothing deletes or repairs the file.
+    val asked = runCatching { encryptedDriver(context, file.path, key).use { driver -> driver.first("PRAGMA quick_check(1)").also { driver.first("SELECT sum(length(value)) FROM setting") } } }
+    if (asked.getOrNull() == "ok") return "the driver finds a torn page right"
+    if (!file.exists()) return "the driver has deleted a damaged file"
+    return if (file.readBytes().contentEquals(bytes)) null else "a damaged file was changed"
 }
 
 private val dispatchers = AppDispatchers(io = Dispatchers.Default)

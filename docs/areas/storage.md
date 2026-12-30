@@ -182,7 +182,8 @@ started again at version 1, and its migrations are gone.
 - `body` is the last column of a message table: a long text spills into overflow pages, which SQLite reads through for each column behind it. ALTER TABLE adds behind it, so
   a new column of a message that a list reads is worth a table of its own.
 - `DatabaseOpening` is the whole launch table. `openDatabase` (core:data) makes a key only when there is no file; a key that is locked or missing never leads to a new one over a file.
-- Android's default error handler deletes a file it calls corrupt, and a wrong key looks the same as damage (NOTADB). Ours deletes nothing. NOTADB does not pass by waiting.
+- Android's default error handler deletes a file it calls corrupt, and a wrong key looks the same as damage (NOTADB). SQLCipher's `DefaultDatabaseErrorHandler` does the same, but returns first when the library has the
+  codec (byte code of 4.22.0). Every connection has ours all the same, `KeepsTheFile`, which deletes nothing. `SupportOpenHelperFactory` has no place for one, so the app opens with its own `AppOpenHelper`. NOTADB does not pass by waiting.
 - Zetetic's pool sets `synchronous` to NORMAL when it turns WAL on, so FULL is set in `onConfigure`.
 - SQLiter puts the text of a failed statement into its errors and log, so a key never goes through `PRAGMA key`; it goes in with `sqlite3_key`.
 - Two SQLite in one program are the danger: with the system's one the key call is ignored and the file is plain. `core/database/check-no-system-sqlite.sh` looks at what a
