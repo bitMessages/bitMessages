@@ -6,12 +6,12 @@
     <ID>ComplexCondition:ChatContent.kt:coordinates != null &amp;&amp; coordinates.isAttached &amp;&amp; screen != null &amp;&amp; screen.isAttached</ID>
     <ID>ComplexCondition:ChatContent.kt:notice !is Notice.NotSaved &amp;&amp; notice !is Notice.ForwardFailed &amp;&amp; notice !is Notice.DeleteFailed &amp;&amp; notice !is Notice.SendFailed &amp;&amp; notice !is Notice.GreetingFailed &amp;&amp; notice !is Notice.SendAgainFailed &amp;&amp; notice !is Notice.TooOldToSendAgain &amp;&amp; notice !is Notice.NoPrivateChat &amp;&amp; notice !is Notice.VoiceSendFailed &amp;&amp; notice !is Notice.VoiceUnavailable &amp;&amp; notice !is Notice.HoldToRecord &amp;&amp; notice !is Notice.TooOldToEdit &amp;&amp; notice !is Notice.MessageGone &amp;&amp; notice !is Notice.CameraUnavailable &amp;&amp; notice !is Notice.NoAppForFile &amp;&amp; notice !is Notice.FileUnreadable &amp;&amp; notice !is Notice.FileSaved &amp;&amp; notice !is Notice.FileNotSaved &amp;&amp; notice !is Notice.Blocked</ID>
     <ID>ComplexCondition:DefaultChatComponent.kt:DefaultChatComponent$selecting() || store.state.editing != null || !can { it.sendsVoice } || recorderSlot.value.child != null</ID>
+    <ID>ComplexCondition:DefaultGroupDao.kt:DefaultGroupDao$group.membership == GroupState.REMOVED &amp;&amp; membership == null || group.membership != GroupState.MEMBER &amp;&amp; isOfBlocked(list)</ID>
+    <ID>ComplexCondition:DefaultGroupDao.kt:DefaultGroupDao$person.idx == me || person.joined_epoch == null || member != null &amp;&amp; person.idx != member.toLong()</ID>
     <ID>ComplexCondition:DefaultMessageDao.kt:DefaultMessageDao$!row.mine || (row.has_media &amp;&amp; !row.is_photo) || recipient == null || !allowed(row.sent_at)</ID>
     <ID>ComplexCondition:DeliveryReducer.kt:DeliveryReducer$entry.to != peer || entry.transmitting || entry.written || entry.status == DeliveryStatus.Sent</ID>
     <ID>ComplexCondition:FakeBlueFalcon.kt:FakeEngine$appRunning &amp;&amp; (!reportsOncePerScan || (isScanning &amp;&amp; !reported))</ID>
     <ID>ComplexCondition:FakeBlueFalcon.kt:FakeEngine$enabled &amp;&amp; helloOnSubscribe &amp;&amp; appRunning &amp;&amp; characteristic.uuid == GattProfile.TX &amp;&amp; !answered</ID>
-    <ID>ComplexCondition:GroupDao.kt:DefaultGroupDao$group.membership == GroupState.REMOVED &amp;&amp; membership == null || group.membership != GroupState.MEMBER &amp;&amp; isOfBlocked(list)</ID>
-    <ID>ComplexCondition:GroupDao.kt:DefaultGroupDao$person.idx == me || person.joined_epoch == null || member != null &amp;&amp; person.idx != member.toLong()</ID>
     <ID>ComplexCondition:GroupLists.kt:GroupLists$!isNewEpoch &amp;&amp; (!keyCheck.contentEquals(row.key_check) || isAnew) || !isNext(group, list)</ID>
     <ID>ComplexCondition:GroupLists.kt:GroupLists$!isOut &amp;&amp; epoch.key == null &amp;&amp; (told.isWhole || person.has_revision &lt; epoch.revision)</ID>
     <ID>ComplexCondition:GroupLists.kt:GroupLists$!list.isSound || !list.people.first().fingerprint.contentEquals(creator.fingerprint) || me == null || me.index == 0 || !GroupList.isSigned( creator.signingKey, groupId, list.revision, list.epoch, keys.keyCheck, list.hash, invite.signature, )</ID>
@@ -52,6 +52,8 @@
     <ID>CyclomaticComplexMethod:DefaultChatComponent.kt:DefaultChatComponent$private fun menu: Menu</ID>
     <ID>CyclomaticComplexMethod:DefaultChatComponent.kt:DefaultChatComponent$private fun onMessageMenuOutput</ID>
     <ID>CyclomaticComplexMethod:DefaultChatRepository.kt:private fun MessagesBetween.file: MessageFile?</ID>
+    <ID>CyclomaticComplexMethod:DefaultGroupDao.kt:DefaultGroupDao$override suspend fun change: Boolean</ID>
+    <ID>CyclomaticComplexMethod:DefaultGroupDao.kt:DefaultGroupDao$override suspend fun received: GroupReceived</ID>
     <ID>CyclomaticComplexMethod:DefaultGroupInfoComponent.kt:DefaultGroupInfoComponent$private fun sheet: Sheet</ID>
     <ID>CyclomaticComplexMethod:DefaultLinkManager.kt:DefaultLinkManager$private fun interpret</ID>
     <ID>CyclomaticComplexMethod:DefaultLinkManager.kt:DefaultLinkManager.LinkReader$private suspend fun run</ID>
@@ -69,8 +71,6 @@
     <ID>CyclomaticComplexMethod:EmojiText.kt:EmojiText$private fun isBmpPresentation: Boolean</ID>
     <ID>CyclomaticComplexMethod:EmojiText.kt:EmojiText$private fun isPictographic: Boolean</ID>
     <ID>CyclomaticComplexMethod:EncryptionCheck.kt:fun checkEncryption: String?</ID>
-    <ID>CyclomaticComplexMethod:GroupDao.kt:DefaultGroupDao$override suspend fun change: Boolean</ID>
-    <ID>CyclomaticComplexMethod:GroupDao.kt:DefaultGroupDao$override suspend fun received: GroupReceived</ID>
     <ID>CyclomaticComplexMethod:GroupInner.kt:GroupInner.Companion$fun decode: Decoded&lt;GroupInner></ID>
     <ID>CyclomaticComplexMethod:GroupLists.kt:GroupLists$private suspend fun invited</ID>
     <ID>CyclomaticComplexMethod:GroupLists.kt:GroupLists$private suspend fun take: Boolean</ID>

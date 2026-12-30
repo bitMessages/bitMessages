@@ -5,7 +5,7 @@ import com.yet1other.bit.common.bytes.toHex
 import com.yet1other.bit.crypto.Ed25519
 import com.yet1other.bit.crypto.Fingerprint
 import com.yet1other.bit.crypto.KeyPair
-import com.yet1other.bit.database.group.GroupPerson
+import com.yet1other.bit.database.group.model.GroupPerson
 import com.yet1other.bit.mesh.wire.Tlv
 import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.inner.GroupPayload

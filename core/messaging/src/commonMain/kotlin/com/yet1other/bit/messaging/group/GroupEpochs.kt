@@ -10,10 +10,10 @@ import com.yet1other.bit.crypto.group.GroupSender
 import com.yet1other.bit.database.Group_chat
 import com.yet1other.bit.database.Group_epoch
 import com.yet1other.bit.database.Group_member
-import com.yet1other.bit.database.group.ClosedEpoch
 import com.yet1other.bit.database.group.GroupDao
-import com.yet1other.bit.database.group.GroupPerson
-import com.yet1other.bit.database.group.GroupState
+import com.yet1other.bit.database.group.model.ClosedEpoch
+import com.yet1other.bit.database.group.model.GroupPerson
+import com.yet1other.bit.database.group.model.GroupState
 import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.mesh.wire.MeshPacket
 import com.yet1other.bit.transport.PeerId
