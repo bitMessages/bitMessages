@@ -7,6 +7,7 @@ import com.yet1other.bit.transport.HopAck
 import com.yet1other.bit.transport.LinkId
 import com.yet1other.bit.transport.PeerId
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -34,6 +35,14 @@ interface MeshRouter : GroupPackets {
     val neighborLinks: StateFlow<Map<PeerId, LinkId>>
 
     val counters: StateFlow<MeshCounters>
+
+    /**
+     * When the last frame was dropped because its time is more than 15 min from our clock, on the monotonic clock of
+     * the router; null while none was. It names no peer, and the frame was not verified. The default, for test doubles
+     * of other modules, never drops.
+     */
+    val lastClockDropMs: StateFlow<Long?>
+        get() = MutableStateFlow(null)
 
     /** Hop acks from neighbors (ADR-028), by packet id. */
     val hopAcks: Flow<HopAck>

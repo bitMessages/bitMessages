@@ -379,3 +379,7 @@
 - It does not go through the recorder of the Live area, so a busy database does not hold it up. Send and the chat's header go by the recorded count.
 - `adapterChanges` counts: a conflated state flow can hide an off between two ons.
 - `bluetoothOn = false` is also what both platforms say when the app has no permission for Bluetooth. Ask for the permission first.
+
+## Clock hint (2026-12-31)
+- A frame more than 15 min off is dropped before any check; `MeshRouter.lastClockDropMs` says when, with no peer. The frame is unverified, so it may only drive a hint, never state.
+- `LiveFeed` raises `LiveAround.clockDiffers` only after 5 s with nobody reachable: on new links the dropped announce can come before the announce of a phone with a right clock. A drop seen while somebody was reachable, or with Bluetooth off, is settled and never raises it later.

@@ -147,6 +147,8 @@ class DefaultMeshRouter(
             count { copy(hopAcksReceived = hopAcksReceived + ack.packetIds.size) }
         }
     override val counters: StateFlow<MeshCounters> = mutableCounters.asStateFlow()
+    private val mutableClockDrop = MutableStateFlow<Long?>(null)
+    override val lastClockDropMs: StateFlow<Long?> = mutableClockDrop.asStateFlow()
     override val neighborLinks: StateFlow<Map<PeerId, LinkId>> =
         links.links
             .map { ready -> ready.values.associate { it.neighborHint to it.id } }
@@ -376,6 +378,7 @@ class DefaultMeshRouter(
             }
         if (abs(packet.timestampMs - wall.nowEpochMs()) > MAX_SKEW_MS) {
             count { copy(clockSkewDrops = clockSkewDrops + 1) }
+            mutableClockDrop.value = clock.nowMs()
             return
         }
         val now = clock.nowMs()
