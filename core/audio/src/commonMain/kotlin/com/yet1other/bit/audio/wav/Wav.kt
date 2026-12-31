@@ -108,9 +108,3 @@ object Wav {
 
     private fun ByteArray.uint32(at: Int): Long = uint16(at).toLong() or (uint16(at + 2).toLong() shl 16)
 }
-
-/** Mono 16-bit samples at [sampleRate]. */
-class Pcm(val samples: ShortArray, val sampleRate: Int) {
-    val durationMs: Long
-        get() = samples.size * 1_000L / sampleRate
-}

@@ -30,13 +30,3 @@ class DefaultVoiceDrafts(private val folder: DraftFolder, private val random: Ra
         const val NAME_BYTES = 16
     }
 }
-
-/** The platform folder for [DefaultVoiceDrafts]. */
-interface DraftFolder {
-    /** The full path of [name] in the folder; creates the folder if needed. */
-    fun path(name: String): String
-
-    fun delete(path: String)
-
-    fun deleteAll()
-}
