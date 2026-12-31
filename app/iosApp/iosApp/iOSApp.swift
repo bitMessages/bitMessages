@@ -28,7 +28,9 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         AppDelegate.current = self
         // Before the launch ends, or a tap that started the app is lost.
         UNUserNotificationCenter.current().delegate = self
-        app.start()
+        // Set only when iOS launched the app for its Bluetooth server.
+        let servers = launchOptions?[.bluetoothPeripherals] as? [String] ?? []
+        app.start(restoredServers: servers)
         return true
     }
 

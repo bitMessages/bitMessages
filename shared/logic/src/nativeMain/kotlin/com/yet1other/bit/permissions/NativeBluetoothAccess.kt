@@ -8,6 +8,11 @@ import dev.brewkits.grant.ServiceFactory
 import dev.brewkits.grant.bluetooth.GrantBluetooth
 import dev.brewkits.grant.utils.SimulatorDetector
 import kotlinx.coroutines.MainScope
+import platform.CoreBluetooth.CBManager
+import platform.CoreBluetooth.CBManagerAuthorizationAllowedAlways
+
+/** Reads the answer without asking the question. For the launch, before there is a graph with a [BluetoothAccess]. */
+fun nativeBluetoothAllowed(): Boolean = CBManager.authorization == CBManagerAuthorizationAllowedAlways
 
 /**
  * Bluetooth access on iOS, through Grant (ADR-056): the one `CBManager` authorization, asked for by making a central

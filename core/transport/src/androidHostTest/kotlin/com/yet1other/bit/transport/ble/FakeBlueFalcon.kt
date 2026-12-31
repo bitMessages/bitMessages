@@ -127,9 +127,24 @@ internal class FakeServer : BlueFalconPeripheral {
     /** The session whose notification never completed, per address: later sessions from it cannot notify. */
     private val strandedBy = HashMap<String, Session>()
 
+    /** The restoration identifier of each start. */
+    val names = ArrayList<String?>()
+
+    /** Centrals that iOS kept for the app: the next start hands them over, still connected and subscribed. */
+    private val kept = ArrayList<Session>()
+
+    fun keep(address: String): Session =
+        Session(address).also {
+            it.subscriptions.value = setOf(GattCharacteristicId(GattProfile.TX))
+            kept += it
+        }
+
     override suspend fun start(config: PeripheralConfig) {
         check(state.value == PeripheralManagerState.Stopped) { "start from ${state.value}" }
         starts++
+        names += config.restorationIdentifier
+        sessions.value += kept
+        kept.clear()
         state.value = PeripheralManagerState.Running
     }
 
@@ -377,7 +392,17 @@ internal class FakeEngine(override val scope: CoroutineScope, private val now: (
         reported = false
     }
 
+    /** A scan that iOS handed back at launch runs, though nobody called [scan] in this process. */
+    fun restoreScan() {
+        isScanning = true
+        restored = true
+    }
+
+    private var restored = false
+
+    /** CoreBluetooth ignores the call until its manager is on, so a scan that iOS handed back goes on. */
     override suspend fun stopScanning() {
+        if (restored && managerState.value != BluetoothManagerState.Ready) return
         isScanning = false
     }
 

@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.consumeAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -115,6 +116,67 @@ class RadioSwitchTest {
         switch.current()
         switch.fence()
         assertEquals(0, made)
+    }
+
+    @Test
+    fun a_radio_prepared_at_launch_stays_the_only_one_through_a_wipe() = runTest {
+        var made = 0
+        val switch =
+            RadioSwitch(
+                {
+                    made++
+                    radio
+                },
+                backgroundScope + UnconfinedTestDispatcher(testScheduler),
+            )
+
+        switch.prepare(advertise = true)
+        assertEquals(1, made)
+        assertEquals(listOf("startAdvertising"), radio.calls)
+
+        switch.current().startScan()
+        val fresh = switch.next()
+        fresh.startScan()
+        radio.calls.clear()
+        advanceTimeBy(10_000)
+
+        assertEquals(1, made)
+        assertTrue(radio.calls.isEmpty(), "the time of the old generation does not stop the new one")
+    }
+
+    @Test
+    fun what_iOS_handed_back_is_switched_off_when_nobody_asks_for_it() = runTest {
+        val switch = RadioSwitch({ radio }, backgroundScope + UnconfinedTestDispatcher(testScheduler))
+
+        switch.prepare(advertise = false)
+        assertTrue(radio.calls.isEmpty(), "no server is started that iOS did not keep")
+        advanceTimeBy(10_000)
+
+        assertEquals(listOf("stopScan", "stopAdvertising"), radio.calls)
+    }
+
+    @Test
+    fun what_the_graph_asked_for_stays_on() = runTest {
+        val switch = RadioSwitch({ radio }, backgroundScope + UnconfinedTestDispatcher(testScheduler))
+        switch.prepare(advertise = true)
+        switch.current().startScan()
+        switch.current().startAdvertising()
+        radio.calls.clear()
+
+        advanceTimeBy(10_000)
+
+        assertTrue(radio.calls.isEmpty())
+    }
+
+    @Test
+    fun a_wipe_that_goes_on_at_launch_silences_a_prepared_radio_at_once() = runTest {
+        val switch = RadioSwitch({ radio }, backgroundScope + UnconfinedTestDispatcher(testScheduler))
+        switch.prepare(advertise = true)
+        radio.calls.clear()
+
+        switch.fence()
+
+        assertEquals(listOf("stopScan", "stopAdvertising"), radio.calls)
     }
 }
 

@@ -1,12 +1,12 @@
 # ADR-059: The iPhone in the background: two CoreBluetooth modes, restoration identifiers, links that stay
 
-Status: Draft 2026-12-22, plan only. No radio code belongs to this ADR yet: the radio parts wait for PR 38 and are the
-radio-engineer's (work order 2, R1d). Nothing here was measured on a phone.
+Status: Draft 2026-12-22. Steps 1 to 5 are written (4 and 5 on 2026-12-30, which corrected decisions 2, 4 and 6). Nothing
+here was measured on a phone: step 6 decides whether it works.
 
 ## Context
-The app has no `UIBackgroundModes`, so iOS suspends it shortly after it leaves the screen: links go silent, messages
-wait in the other phone's Outbox, and no notification can be shown (ADR-058). `appleBleRadio()` makes `AppleEngine()`
-and `createBlueFalconPeripheral()` without restoration identifiers.
+Before step 5 the app had no `UIBackgroundModes`, so iOS suspended it shortly after it left the screen: links went
+silent, messages waited in the other phone's Outbox, and no notification could be shown (ADR-058). `appleBleRadio()` made
+`AppleEngine()` and `createBlueFalconPeripheral()` without restoration identifiers.
 
 ### What iOS allows
 | Situation | What happens | Source |
@@ -52,8 +52,9 @@ and `createBlueFalconPeripheral()` without restoration identifiers.
   error it was. Nothing is ever deleted or made again because of a lock.
 - If the keys are refused later, `RuntimeMode.Locked` and `IdentityState.Locked` are left at the next unlock. By TN3115
   iOS does not relaunch us before the first unlock, so all this is a safety net and not the usual path.
-- Nothing on iOS excludes the database from backups, although ADR-007 decides it (only voice drafts are excluded).
-- A wipe makes a new radio generation in the same process while the old one still exists (`RadioSwitch`).
+- Since step 2 (2026-12-23) the database and its folder are excluded from backups (ADR-007).
+- A wipe makes a new radio generation in the same process, but the platform radio is one for the process
+  (`RadioSwitch`): there is one central manager from the launch to the end. Only the GATT server is stopped and started.
 - Since step 3 (2026-12-23) the app asks iOS for time (`beginBackgroundTask`) when it leaves the screen while something
   of ours is on its way to a peer we can reach (`DeliveryProgress`), and also when that starts just after. It gives the
   time back at the last ack, on return to the screen, when a wipe starts and when the system says so; after the last
@@ -66,6 +67,11 @@ and `createBlueFalconPeripheral()` without restoration identifiers.
   nothing else. That scan is worth having: in front a device may be reported many times, in the background once per
   scan. Unlike on Android an ordinary launch reports the background too until its scene comes, because at launch iOS
   does not tell the two apart; it costs at most one more fresh scan.
+- Since step 5 (2026-12-30) the launch makes the radio before the database is open (`RadioSwitch.prepare`), if Bluetooth
+  is allowed and the phone was unlocked once. The mesh takes it over when it starts: when there is an identity and it
+  may run in the background ([ADR-054](054-android-background-restart.md), `backgroundMesh`). What the graph did not ask
+  for within 8 s is switched off, so a launch by iOS with no identity, no open database or the mesh off leaves nothing on
+  the air.
 
 ## Options
 | Option | Verdict |
@@ -82,15 +88,29 @@ and `createBlueFalconPeripheral()` without restoration identifiers.
    CoreBluetooth throw, so the modes and the identifiers land in one commit.
 2. One restoration identifier for the central manager and one for the peripheral manager, fixed strings. The managers
    are made during `didFinishLaunching`, before any screen: iOS hands over the restored state only to managers with the
-   same identifiers made at launch ([forum 821008][early]). `AppDelegate` already makes the graph there, and the
-   component tree stays unmade until a scene needs it.
+   same identifiers made at launch ([forum 821008][early]). `AppDelegate` starts the graph there too, but the graph
+   opens the database first, so the radio does not wait for it.
+   The central manager is made at every launch and scans nothing by itself. Making the peripheral manager starts
+   the server and its advertisement, so the launch makes it only when iOS names our identifier in
+   `launchOptions[.bluetoothPeripherals]`. Without the key it comes with the mesh, a little later. Whether iOS sets the
+   key for an app with scenes is to be seen on a phone.
 3. No manager before Bluetooth is allowed: making one shows the system's question (ADR-056 asks at onboarding).
-4. A restored scan counts as a running scan. Restored links are not adopted: hang up and build them again.
+4. A restored scan counts as a running scan: it goes on until the mesh asks for one, and exactly one fresh scan then
+   takes its place. Leaving it alone would be wrong: in the background iOS reports a device once per scan, so the
+   neighbors it had reported to the app that is gone would stay silent. A restored scan that nobody asks for is stopped,
+   and the stop waits until the manager is on, because iOS ignores it before.
+   Restored links are not adopted but built again. As the central there is nothing to hang up: Blue Falcon connects
+   with managers that have no identifier, so iOS never hands those connections back. As the peripheral iOS has no way to
+   hang up: a central that is still subscribed becomes a new link with a new LINK_HELLO, and the neighbor opens its side
+   again (ADR-031).
 5. The iPhone in the background keeps the links it has and adds new ones as central. It never drops a healthy link
    because the app left the screen.
 6. After a wipe the managers of the old generation are gone before the new ones are made: two managers with one
-   identifier in a process are undefined. If Blue Falcon cannot close a manager, the new generation takes a second fixed
-   identifier.
+   identifier in a process are undefined. The central manager is never made twice (above). Blue Falcon makes a new
+   peripheral manager at every start of the server and lets go of the old one at the stop, not only in a wipe but also
+   after Bluetooth was off. The old one then lives until Kotlin's garbage collector runs, so the stop runs it
+   (`OneServerAtATime`). A second identifier was the other way: the next launch would have to know which of the two iOS
+   kept.
 7. Text for people stays honest: "Delivery is slower when the app is not open", and nothing arrives after a swipe.
 
 [early]: https://developer.apple.com/forums/thread/821008
@@ -105,11 +125,9 @@ Each step is a PR of its own. "Now" means it touches no file of PR 38 (`BlueFalc
 | 2 | The database and its folder are excluded from backups (ADR-007) | **Now** | Native test on the simulator reads the flag back |
 | 3 | A `beginBackgroundTask` when the app leaves the screen while messages wait for an ack; it ends with the last ack or when the system says so | **Now** | Host test of the common part with a fake; the rest on a phone |
 | 4 | iOS reports foreground and background to `PowerProfiles`, as `RadioStateReporter` does on Android | After 38, done 2026-12-30 | Host |
-| 5 | Modes, identifiers, managers at launch, restored scan, the wipe rule above | After 38 | Fake radio: restored scan is not started twice; a wipe leaves one manager |
+| 5 | Modes, identifiers, managers at launch, restored scan, the wipe rule above | After 38, done 2026-12-30 | Fake radio: one fresh scan replaces a restored one; a wipe leaves one manager |
 | 6 | Measurement on phones (below), then keepalive and scan windows are tuned | After 5 | Phones |
 | 7 | "Works only while the app runs" goes from the notification settings on iOS | After 6 passes | Screens |
-
-After PR 38 is merged, steps 4 and 5 can start the same day: 38 brings the keepalive answer they rest on.
 
 ## To check on phones (step 6)
 1. iPhone locked for 30 min next to an Android phone, linked before: a message arrives and shows a notification; time it.
@@ -127,6 +145,10 @@ After PR 38 is merged, steps 4 and 5 can start the same day: 38 brings the keepa
 - An Android phone nearby makes iPhones reachable; a room of locked iPhones that never met does not work, and the app
   must not promise it.
 - App Review asks what the two modes are for: the reason goes into the review notes.
+- The launch makes the central manager also when the mesh will not run. With Bluetooth off iOS may then ask to turn it on,
+  as it does whenever the mesh starts.
+- ADR-054 promises iOS the switch "Work in the background". It is still hidden there (`BackgroundWork.chosenByUser`),
+  because it had nothing to switch off before step 5. It can be shown once step 6 passes.
 - Notifications need no change: the notifier runs whenever the process does (ADR-058).
 
 ## Open questions for Ruslan

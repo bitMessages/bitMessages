@@ -51,6 +51,7 @@ import dev.bluefalcon.peripheral.SessionState
 import kotlin.concurrent.Volatile
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -102,6 +103,12 @@ class BlueFalconRadio(
     private val reportsOncePerScan: Boolean = false,
     /** The scan follows it; advertising never does (see [PowerProfile.advertisePower]). */
     profiles: PowerProfiles = DefaultPowerProfiles(),
+    /**
+     * iOS keeps the server under this name for an app that it removed from memory, and hands it back with its centrals
+     * to the first start after the relaunch (ADR-059). Such a system also hands back a running scan. Null (Android):
+     * nothing is ever handed back.
+     */
+    private val serverRestorationId: String? = null,
 ) : BleRadio {
 
     private val eventChannel = Channel<RadioEvent>(EVENT_BUFFER)
@@ -113,6 +120,12 @@ class BlueFalconRadio(
     private val peripheralLock = Mutex()
     private val sightings = Sightings(clock) // guarded by sightingsLock
     private val sightingsLock = Mutex()
+    /**
+     * The first "Bluetooth is on" was emitted. A session that iOS handed back can be there before it, and the link
+     * manager takes no link while Bluetooth is off for all it knows.
+     */
+    private val firstOn = CompletableDeferred<Unit>()
+
     private val scanLoop =
         ScanLoop(
             scope = scope,
@@ -123,7 +136,11 @@ class BlueFalconRadio(
                 runCatching { engine.scan(listOf(ServiceFilter(GattProfile.SERVICE)), settings.toScanConfig()) }
                     .onFailure { Log.w(TAG, "scan failed: ${it::class.simpleName}") }
             },
-            stopEngine = { runCatching { engine.stopScanning() } },
+            stopEngine = {
+                // iOS ignores a stop until CoreBluetooth said it is on, and the scan it handed back would go on.
+                if (serverRestorationId != null) withTimeoutOrNull(FIRST_OFF_MS) { firstOn.await() }
+                runCatching { engine.stopScanning() }
+            },
             refreshMs = if (reportsOncePerScan) null else ScanLoop.REFRESH_MS,
             windowMs = if (reportsOncePerScan) ScanLoop.IOS_WINDOW_MS else ScanLoop.WINDOW_MS,
         )
@@ -131,7 +148,7 @@ class BlueFalconRadio(
     @Volatile private var wantAdvertising = false
 
     /** Bluetooth went off since the server last started: whatever its state says, it must start again. */
-    @Volatile private var serverGone = false
+    @Volatile private var serverGone = engine.managerState.value != BluetoothManagerState.Ready
     private val restartGuard = Mutex()
     private var lastServerRestartMs: Long? = null // guarded by restartGuard
     private var restartDeferred = false // guarded by restartGuard
@@ -174,7 +191,6 @@ class BlueFalconRadio(
             // Blue Falcon says NotReady from the start, on iOS also with Bluetooth on: CoreBluetooth answers a little
             // later. So the first "off" waits for that answer.
             if (engine.managerState.value != BluetoothManagerState.Ready) {
-                serverGone = true
                 withTimeoutOrNull(FIRST_OFF_MS) { engine.managerState.first { it == BluetoothManagerState.Ready } }
             }
             var last: Boolean? = null
@@ -183,6 +199,7 @@ class BlueFalconRadio(
                 // Android drops every GATT server when Bluetooth goes off, and Blue Falcon's state still says Running.
                 if (!on) serverGone = true
                 if (on != last) emit(RadioEvent.AdapterChanged(on))
+                if (on) firstOn.complete(Unit)
                 last = on
             }
         }
@@ -245,9 +262,14 @@ class BlueFalconRadio(
                 val up = state == PeripheralManagerState.Running || state == PeripheralManagerState.Starting
                 if (up && !serverGone) return@withLock
                 if (state != PeripheralManagerState.Stopped) stopServer()
-                runCatching { peripheral.start(PeripheralConfig(advertiseConfig = advertiseConfig())) }
-                    // Only a start with Bluetooth on gives a server; one while it is off must be done again.
-                    .onSuccess { if (engine.managerState.value == BluetoothManagerState.Ready) serverGone = false }
+                runCatching { peripheral.start(serverConfig()) }
+                    // Only a start with Bluetooth on gives a server; one while it is off must be done again. Apple's
+                    // start returns only once Bluetooth is on, and at a launch that is before the engine says so: a
+                    // second start here would drop the centrals that iOS handed back.
+                    .onSuccess {
+                        val on = engine.managerState.value == BluetoothManagerState.Ready
+                        if (on || serverRestorationId != null) serverGone = false
+                    }
                     .onFailure { Log.w(TAG, "advertising failed: ${it::class.simpleName}") }
             }
         }
@@ -295,6 +317,9 @@ class BlueFalconRadio(
             }
             .first()
     }
+
+    private fun serverConfig() =
+        PeripheralConfig(advertiseConfig = advertiseConfig(), restorationIdentifier = serverRestorationId)
 
     private fun advertiseConfig() =
         AdvertiseConfig(
@@ -608,6 +633,7 @@ class BlueFalconRadio(
             // peripheral: the unsubscribe is the only sign the central is gone, and a new subscribe on the
             // same session is a new link (device run 2026-12-01: no LINK_HELLO after a reconnect).
             launch {
+                firstOn.await()
                 session.subscriptions.collect { subscribed ->
                     if (TX_ID in subscribed) reportReady(entry) else linkEnded(entry)
                 }
@@ -675,6 +701,7 @@ class BlueFalconRadio(
 
     /** A write may arrive before the subscription update is observed: report Ready first, keep the order. */
     private suspend fun deliver(session: PeripheralSession, bytes: ByteArray) {
+        firstOn.await()
         // A write that raced the end of its session (we hung up) must not open a link on a dead session.
         if (session.state.value != SessionState.Active) return
         val entry = track(session)
@@ -971,7 +998,7 @@ class BlueFalconRadio(
             if (!wantAdvertising) return@withLock
             stopServer()
             if (peripheral.state.value == PeripheralManagerState.Stopped) {
-                runCatching { peripheral.start(PeripheralConfig(advertiseConfig = advertiseConfig())) }
+                runCatching { peripheral.start(serverConfig()) }
                     .onSuccess {
                         return@withLock
                     }
