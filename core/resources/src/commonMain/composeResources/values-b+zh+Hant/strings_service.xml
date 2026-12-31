@@ -1,0 +1,11 @@
+<resources>
+    <string name="service_mesh_channel">藍牙網狀網路</string>
+    <string name="service_mesh_title">藍牙網狀網路已開啟</string>
+    <string name="service_mesh_turn_off">在背景關閉</string>
+    <string name="notification_messages_channel">訊息</string>
+    <string name="notification_new_message">新訊息</string>
+    <string name="notification_invitation">群組邀請</string>
+    <string name="notification_mark_read">標示為已讀</string>
+    <string name="notification_reply_not_sent">未傳送</string>
+    <string name="notification_reply_kept">未傳送。你的文字還在聊天中。</string>
+</resources>

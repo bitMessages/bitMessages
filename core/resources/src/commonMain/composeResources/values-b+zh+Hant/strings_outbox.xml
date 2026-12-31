@@ -1,0 +1,51 @@
+<resources>
+    <plurals name="outbox_waiting">
+        <item quantity="other">%1$d 則等待中</item>
+    </plurals>
+    <plurals name="outbox_failed">
+        <item quantity="other">%1$d 則失敗</item>
+    </plurals>
+    <string name="outbox_summary">%1$s · %2$s</string>
+    <string name="outbox_summary_label">%1$s，%2$s</string>
+    <string name="outbox_nothing">沒有等待的內容</string>
+    <string name="outbox_line_android">電池最佳化可能會讓 App 在背景停止執行。</string>
+    <string name="outbox_line_ios">App 未開啟時傳送較慢。</string>
+    <string name="outbox_line_empty">傳給範圍外的人和群組成員的訊息會在這裡等待。</string>
+    <string name="outbox_reason_out_of_range">自 %1$s 起不在範圍內</string>
+    <string name="outbox_reason_out_of_range_now">不在範圍內</string>
+    <string name="outbox_reason_sending">正在傳送</string>
+    <string name="outbox_reason_waiting_recipient">正在等待收件人的手機</string>
+    <string name="outbox_reason_in_range_not_sent">在範圍內，尚未傳送</string>
+    <string name="outbox_reason_no_peers">自 %1$s 起附近沒有人</string>
+    <string name="outbox_reason_photo">%1$s 在附近時會傳送這張照片。</string>
+    <string name="outbox_reason_delivered">已送達 %1$d／%2$d</string>
+    <plurals name="outbox_reason_waiting_members">
+        <item quantity="other">正在等待 %1$d 位成員</item>
+    </plurals>
+    <string name="outbox_reason_failed">未送達</string>
+    <plurals name="outbox_reason_not_delivered">
+        <item quantity="other">未送達 %1$d 位成員</item>
+    </plurals>
+    <string name="outbox_fails_in">%1$d 小時後過期</string>
+    <plurals name="outbox_fails_in_label">
+        <item quantity="other">%1$d 小時後過期</item>
+    </plurals>
+    <string name="outbox_partly_delivered">已送達 %1$d／%2$d。寄件匣時限已到</string>
+    <string name="outbox_too_old">時間太久，無法重新傳送</string>
+    <string name="outbox_cancel">取消</string>
+    <string name="outbox_delete">刪除</string>
+    <string name="outbox_retry">立即重試</string>
+    <string name="outbox_send_again">重新傳送</string>
+    <string name="outbox_cancel_label">取消傳給 %1$s 的訊息</string>
+    <string name="outbox_retry_label">立即重試傳給 %1$s 的訊息</string>
+    <string name="outbox_delete_label">刪除傳給 %1$s 的訊息</string>
+    <string name="outbox_send_again_label">重新傳送給 %1$s</string>
+    <plurals name="outbox_send_again_group_label">
+        <item quantity="other">重新傳送給 %2$s 中未收到的 %1$d 位成員</item>
+    </plurals>
+    <string name="outbox_card_label">傳給 %1$s 的訊息：%2$s。%3$s</string>
+    <string name="outbox_card_group_label">傳給 %1$s 的群組訊息：%2$s。%3$s</string>
+    <string name="outbox_delete_failed">訊息未刪除。請再試一次。</string>
+    <string name="outbox_send_again_failed">訊息未重新傳送。請再試一次。</string>
+    <string name="outbox_send_again_too_old">訊息時間太久，無法重新傳送。</string>
+</resources>

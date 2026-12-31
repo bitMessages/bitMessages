@@ -1,0 +1,19 @@
+<resources>
+    <string name="people_scan_qr">掃描 QR 碼</string>
+    <string name="people_section_in_area">現在在附近區域 · %1$d</string>
+    <string name="people_section_in_area_label">現在在附近區域，%1$d 人</string>
+    <string name="people_section_in_area_empty">現在就在附近區域</string>
+    <string name="people_section_favorites">最愛</string>
+    <string name="people_section_verified">已驗證</string>
+    <string name="people_section_recent">最近出現</string>
+    <string name="people_section_results">「%1$s」的結果</string>
+    <string name="people_no_one_refresh">附近區域現在沒有人。下拉可重新搜尋。</string>
+    <string name="people_no_one">附近區域現在沒有人。</string>
+    <string name="people_no_results">沒有符合「%1$s」的人。</string>
+    <string name="people_seen">上次出現於 %1$s</string>
+    <string name="people_favorite">最愛</string>
+    <string name="people_open_profile">開啟個人檔案</string>
+    <string name="people_empty_title">還沒有聯絡人</string>
+    <string name="people_empty_body">在附近區域的人會顯示在這裡。</string>
+    <string name="people_no_selection">選擇一個人</string>
+</resources>

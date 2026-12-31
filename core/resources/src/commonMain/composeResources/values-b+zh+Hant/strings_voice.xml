@@ -1,0 +1,4 @@
+<resources>
+    <string name="voice_microphone_denied">要錄製語音訊息，請在「設定」中允許這個 App 使用麥克風。</string>
+    <string name="voice_recording_failed">無法錄製語音訊息。請再試一次。</string>
+</resources>
