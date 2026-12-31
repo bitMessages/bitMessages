@@ -32,6 +32,7 @@
     <locale android:name="ml" />
     <locale android:name="mr" />
     <locale android:name="ms" />
+    <locale android:name="my" />
     <locale android:name="nb" />
     <locale android:name="ne" />
     <locale android:name="nl" />

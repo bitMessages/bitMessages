@@ -1,0 +1,11 @@
+<resources>
+    <string name="service_mesh_channel">Bluetooth ကွန်ရက်</string>
+    <string name="service_mesh_title">Bluetooth ကွန်ရက် ဖွင့်ထားသည်</string>
+    <string name="service_mesh_turn_off">နောက်ခံတွင် ပိတ်ရန်</string>
+    <string name="notification_messages_channel">မက်ဆေ့ချ်များ</string>
+    <string name="notification_new_message">မက်ဆေ့ချ်အသစ်</string>
+    <string name="notification_invitation">အဖွဲ့သို့ ဖိတ်ကြားချက်</string>
+    <string name="notification_mark_read">ဖတ်ပြီးအဖြစ် မှတ်ရန်</string>
+    <string name="notification_reply_not_sent">မပို့ရသေးပါ</string>
+    <string name="notification_reply_kept">မပို့ရသေးပါ။ သင့်စာသား ချတ်ထဲတွင် ရှိသည်။</string>
+</resources>

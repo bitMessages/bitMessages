@@ -1,0 +1,21 @@
+<resources>
+    <string name="saved_title">သိမ်းထားသော မက်ဆေ့ချ်များ</string>
+    <string name="saved_only_here">ဤဖုန်းတွင်သာ</string>
+    <string name="saved_system_line">ဤဖုန်းတွင်သာ ရှိသည်။ ဤနေရာရှိသည်များကို မပို့ပါ။</string>
+    <string name="saved_empty_hint">သင့်ကိုယ်တိုင်အတွက် မှတ်စုများ၊ ဤဖုန်းတွင်သာ ရှိသည်။</string>
+    <string name="saved_composer_hint">သင့်ကိုယ်တိုင်အတွက် မှတ်စု</string>
+    <string name="saved_forwarded_from">%1$s ထံမှ ထပ်ဆင့်ပို့သည်</string>
+    <string name="saved_forwarded_snackbar">သိမ်းထားသော မက်ဆေ့ချ်များတွင် သိမ်းပြီး</string>
+    <string name="saved_forward_failed">သိမ်းထားသော မက်ဆေ့ချ်များတွင် သိမ်း၍မရပါ</string>
+    <string name="saved_text_failed">မသိမ်းရသေးပါ။ သင့်စာသား ဤနေရာတွင် ရှိနေသေးသည်။</string>
+    <string name="saved_save">သိမ်းရန်</string>
+    <string name="saved_save_voice">အသံမက်ဆေ့ချ် သိမ်းရန်</string>
+    <string name="saved_rec_review">အသံဖမ်းနေသည်၊ %1$s။ သိမ်းရန် အသင့်ဖြစ်ပြီ</string>
+    <string name="saved_voice_failed">အသံမက်ဆေ့ချ်ကို သိမ်း၍မရပါ</string>
+    <string name="saved_forward_partly">မက်ဆေ့ချ်အချို့ကို မသိမ်းခဲ့ပါ</string>
+    <string name="saved_wipe_header">အရေးပေါ်ဖျက်ခြင်း</string>
+    <string name="saved_wipe_erase">သိမ်းထားသော မက်ဆေ့ချ်များကိုလည်း ဖျက်ရန်</string>
+    <string name="saved_wipe_erase_on">ချတ်အားလုံးနှင့်အတူ ဖျက်မည်</string>
+    <string name="saved_wipe_erase_off">အရေးပေါ်ဖျက်ပြီးနောက် စာသားမှတ်စုများ များသောအားဖြင့် ကျန်နေသည်။ အသံမက်ဆေ့ချ်များကို အမြဲဖျက်သည်။</string>
+    <string name="saved_wipe_note">ချတ်များနှင့် သင့်အထောက်အထားကို အမြဲဖျက်သည်။ သိမ်းထားသော မက်ဆေ့ချ်များရှိ ထပ်ဆင့်ပို့ထားသည်များက သင် မည်သူနှင့် ပြောဆိုကြောင်း ဖော်ပြနိုင်သည်။</string>
+</resources>

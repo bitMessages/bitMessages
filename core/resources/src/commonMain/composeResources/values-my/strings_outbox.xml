@@ -1,0 +1,51 @@
+<resources>
+    <plurals name="outbox_waiting">
+        <item quantity="other">%1$d ခု စောင့်နေသည်</item>
+    </plurals>
+    <plurals name="outbox_failed">
+        <item quantity="other">%1$d ခု မပို့နိုင်ပါ</item>
+    </plurals>
+    <string name="outbox_summary">%1$s · %2$s</string>
+    <string name="outbox_summary_label">%1$s, %2$s</string>
+    <string name="outbox_nothing">စောင့်နေသည်များ မရှိပါ</string>
+    <string name="outbox_line_android">ဘက်ထရီ ချွေတာမှုက နောက်ခံတွင် အက်ပ်ကို ရပ်စေနိုင်သည်။</string>
+    <string name="outbox_line_ios">အက်ပ် မဖွင့်ထားလျှင် ပို့ခြင်း ပိုနှေးသည်။</string>
+    <string name="outbox_line_empty">အကွာအဝေးပြင်ပရှိ peer များနှင့် အဖွဲ့ဝင်များထံ မက်ဆေ့ချ်များ ဤနေရာတွင် စောင့်နေသည်။</string>
+    <string name="outbox_reason_out_of_range">Peer အကွာအဝေးပြင်ပရောက်နေသည်၊ %1$s ကတည်းက</string>
+    <string name="outbox_reason_out_of_range_now">Peer အကွာအဝေးပြင်ပတွင်</string>
+    <string name="outbox_reason_sending">ယခု ပို့နေသည်</string>
+    <string name="outbox_reason_waiting_recipient">လက်ခံသူ၏ ဖုန်းကို စောင့်နေသည်</string>
+    <string name="outbox_reason_in_range_not_sent">Peer အကွာအဝေးအတွင်း ရှိသည်၊ မပို့ရသေးပါ</string>
+    <string name="outbox_reason_no_peers">အနီးတွင် peer မရှိပါ၊ %1$s ကတည်းက</string>
+    <string name="outbox_reason_photo">%1$s အနီးရောက်လျှင် ဤဓာတ်ပုံကို ပို့ပါမည်။</string>
+    <string name="outbox_reason_delivered">%2$d ဦးအနက် %1$d ဦးထံ ရောက်ပြီး</string>
+    <plurals name="outbox_reason_waiting_members">
+        <item quantity="other">အဖွဲ့ဝင် %1$d ဦးကို စောင့်နေသည်</item>
+    </plurals>
+    <string name="outbox_reason_failed">မရောက်ရှိပါ</string>
+    <plurals name="outbox_reason_not_delivered">
+        <item quantity="other">အဖွဲ့ဝင် %1$d ဦးထံ မရောက်ပါ</item>
+    </plurals>
+    <string name="outbox_fails_in">%1$d နာရီအတွင်း သက်တမ်းကုန်မည်</string>
+    <plurals name="outbox_fails_in_label">
+        <item quantity="other">%1$d နာရီအတွင်း သက်တမ်းကုန်မည်</item>
+    </plurals>
+    <string name="outbox_partly_delivered">%2$d ဦးအနက် %1$d ဦးထံ ရောက်ပြီး။ ထွက်စာပုံး၏ အချိန်ကန့်သတ်ချက် ကုန်သွားပြီ</string>
+    <string name="outbox_too_old">ကြာလွန်းသဖြင့် ထပ်ပို့၍မရပါ</string>
+    <string name="outbox_cancel">မလုပ်တော့</string>
+    <string name="outbox_delete">ဖျက်ရန်</string>
+    <string name="outbox_retry">ယခု ထပ်ကြိုးစားရန်</string>
+    <string name="outbox_send_again">ထပ်ပို့ရန်</string>
+    <string name="outbox_cancel_label">%1$s ထံ မက်ဆေ့ချ်ကို ပယ်ဖျက်ရန်</string>
+    <string name="outbox_retry_label">%1$s ထံ မက်ဆေ့ချ်ကို ယခု ထပ်ကြိုးစားရန်</string>
+    <string name="outbox_delete_label">%1$s ထံ မက်ဆေ့ချ်ကို ဖျက်ရန်</string>
+    <string name="outbox_send_again_label">%1$s ထံ ထပ်ပို့ရန်</string>
+    <plurals name="outbox_send_again_group_label">
+        <item quantity="other">%2$s မှ မရရှိသော အဖွဲ့ဝင် %1$d ဦးထံ ထပ်ပို့ရန်</item>
+    </plurals>
+    <string name="outbox_card_label">%1$s ထံ မက်ဆေ့ချ်- %2$s။ %3$s</string>
+    <string name="outbox_card_group_label">%1$s အဖွဲ့ထံ မက်ဆေ့ချ်- %2$s။ %3$s</string>
+    <string name="outbox_delete_failed">မက်ဆေ့ချ်ကို မဖျက်ခဲ့ပါ။ ထပ်ကြိုးစားပါ။</string>
+    <string name="outbox_send_again_failed">မက်ဆေ့ချ်ကို ထပ်မပို့ခဲ့ပါ။ ထပ်ကြိုးစားပါ။</string>
+    <string name="outbox_send_again_too_old">မက်ဆေ့ချ် ကြာလွန်းသဖြင့် ထပ်ပို့၍မရပါ။</string>
+</resources>

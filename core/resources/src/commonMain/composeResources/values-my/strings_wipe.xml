@@ -1,0 +1,22 @@
+<resources>
+    <string name="wipe_close">မဖျက်ဘဲ ပိတ်ရန်</string>
+    <string name="wipe_screen_title">အရေးပေါ်ဖျက်ခြင်း</string>
+    <string name="wipe_title">အားလုံးကို ဖျက်မလား။</string>
+    <string name="wipe_body">ချတ်အားလုံးနှင့် သင့်အထောက်အထားကို ဖျက်ပါမည်။ ပြန်ပြင်၍မရပါ။</string>
+    <string name="wipe_title_keep_saved">ချတ်များနှင့် သင့်အထောက်အထားကို ဖျက်မလား။</string>
+    <string name="wipe_body_keep_saved">ချတ်အားလုံး၊ သင့်အထောက်အထားနှင့် သိမ်းထားသော မက်ဆေ့ချ်များရှိ အသံမက်ဆေ့ချ်များကို ဖျက်ပါမည်။ ထိုနေရာရှိ စာသားမှတ်စုများ များသောအားဖြင့် ဤဖုန်းတွင် ကျန်နေပြီး ထိုနေရာသို့ ထပ်ဆင့်ပို့ထားသည်များက သင် မည်သူနှင့် ပြောဆိုကြောင်း ဖော်ပြနိုင်သည်။ ပြန်ပြင်၍မရပါ။</string>
+    <string name="wipe_failed_title">ဖျက်ခြင်း မပြီးမြောက်ပါ</string>
+    <string name="wipe_failed_body">ဒေတာအချို့ ဤဖုန်းတွင် ကျန်နေသေးသည်။ ထပ်ကြိုးစားရန် ခလုတ်ကို ထပ်ဖိထားပါ။ ဆက်မအောင်မြင်လျှင် သိုလှောင်နေရာ လွတ်အောင်လုပ်ပါ သို့မဟုတ် အက်ပ်ကို ဖျက်ပါ။</string>
+    <string name="wipe_hold">ဖျက်ရန် ဖိထားပါ</string>
+    <string name="wipe_covered">အခြားအက်ပ်က မျက်နှာပြင်ကို ဖုံးထားသည်။ ဖျက်ရန် ၎င်းကို ပိတ်ပါ။</string>
+    <plurals name="wipe_hold_description">
+        <item quantity="other">ဒေတာအားလုံးကို ဖျက်ရန်။ နှစ်ချက်တို့ပြီး %1$d စက္ကန့် ဖိထားပါ</item>
+    </plurals>
+    <plurals name="wipe_hold_description_keep_saved">
+        <item quantity="other">ချတ်များနှင့် သင့်အထောက်အထားကို ဖျက်ရန်။ နှစ်ချက်တို့ပြီး %1$d စက္ကန့် ဖိထားပါ</item>
+    </plurals>
+    <string name="wipe_progress">ဖျက်ရန် ဖိထားမှု တိုးတက်မှု</string>
+    <plurals name="wipe_progress_left">
+        <item quantity="other">%1$d စက္ကန့်အတွင်း ဖျက်ပါမည်</item>
+    </plurals>
+</resources>

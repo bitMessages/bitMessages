@@ -1,0 +1,142 @@
+<resources>
+    <string name="home_title">bitMessages</string>
+    <string name="home_title_label">bitMessages။ အရေးပေါ်ဖျက်ခြင်း စတင်ရန် ကြာကြာဖိထားပါ</string>
+    <string name="home_wipe_counting">%1$d စက္ကန့်အတွင်း ဒေတာအားလုံးကို ဖျက်ပါမည်</string>
+    <string name="home_wipe_body">ဤဖုန်းရှိ ချတ်များ၊ ကီးများနှင့် အဆက်အသွယ်များ။ မျက်နှာပြင်ပိတ်လျှင် ရပ်ပါမည်</string>
+    <string name="home_wipe_counting_keep_saved">%1$d စက္ကန့်အတွင်း ချတ်များနှင့် သင့်အထောက်အထားကို ဖျက်ပါမည်</string>
+    <string name="home_wipe_body_keep_saved">သိမ်းထားသော မက်ဆေ့ချ်များ များသောအားဖြင့် ကျန်နေပါမည်။ မျက်နှာပြင်ပိတ်လျှင် ရပ်ပါမည်</string>
+    <string name="home_wipe_cancel_label">ပယ်ဖျက်ရန်။ ဘာမျှ မဖျက်ပါ</string>
+    <string name="home_wipe_stopped">ဘာမျှ မဖျက်ခဲ့ပါ</string>
+    <string name="home_wipe_stopped_left">ဤမျက်နှာပြင်မှ ထွက်သွားသဖြင့် ရပ်လိုက်သည်။ ဘာမျှ မဖျက်ခဲ့ပါ</string>
+    <plurals name="home_chip_in_area">
+        <item quantity="other">ဤနေရာတစ်ဝိုက်တွင် peer %1$d ဦး ရှိသည်။ Bluetooth ကွန်ရက် ဖွင့်ထားသည်။</item>
+    </plurals>
+    <string name="home_chip_no_peers">ဤနေရာတစ်ဝိုက်တွင် peer မရှိပါ။ Bluetooth ကွန်ရက် ဖွင့်ထားသည်။</string>
+    <string name="home_chip_bluetooth_on">Bluetooth ကွန်ရက် ဖွင့်ထားသည်။</string>
+    <string name="home_chip_bluetooth_off">Bluetooth ပိတ်ထားသည်။</string>
+    <string name="home_chip_bluetooth_not_allowed">Bluetooth ကို ခွင့်မပြုထားပါ။</string>
+    <string name="home_chip_location_off">တည်နေရာ ပိတ်ထားသည်။</string>
+    <string name="home_chip_short_bluetooth_off">Bluetooth ပိတ်</string>
+    <string name="home_bt_off_title">Bluetooth ပိတ်ထားသည်</string>
+    <string name="home_bt_off_body">ဖုန်းဆက်တင်များတွင် ဖွင့်ပါ။ ၎င်းမရှိလျှင် အက်ပ်က လူများကို ရှာ၍ သို့မဟုတ် မက်ဆေ့ချ် ပို့၍မရပါ။</string>
+    <string name="home_bt_denied_title">Bluetooth ကို ခွင့်မပြုထားပါ</string>
+    <string name="home_bt_denied_body">အက်ပ်က peer များကို ရှာပြီး မက်ဆေ့ချ်များ ပို့နိုင်ရန် Bluetooth ကို ခွင့်ပြုပါ။</string>
+    <string name="home_bt_denied_action">Bluetooth ခွင့်ပြုရန်</string>
+    <string name="home_location_off_title">တည်နေရာ ပိတ်ထားသည်</string>
+    <string name="home_location_off_body">ဤ Android ဗားရှင်းတွင် တည်နေရာ ပိတ်ထားလျှင် အက်ပ်က peer များကို မတွေ့ပါ။</string>
+    <string name="home_live_area">အနီးတစ်ဝိုက် တိုက်ရိုက်ချတ်</string>
+    <plurals name="home_live_area_sub">
+        <item quantity="other">ဤနေရာတစ်ဝိုက်တွင် %1$d ဦး · အများသုံး</item>
+    </plurals>
+    <plurals name="home_live_area_label">
+        <item quantity="other">အနီးတစ်ဝိုက် တိုက်ရိုက်ချတ်၊ အများသုံးချတ်။ ဤနေရာတစ်ဝိုက်တွင် peer %1$d ဦး</item>
+    </plurals>
+    <string name="home_live_area_nobody">ယခု ဤနေရာတစ်ဝိုက်တွင် မည်သူမျှ မရှိပါ</string>
+    <string name="home_live_area_bluetooth_off">ဝင်ရန် Bluetooth ဖွင့်ပါ</string>
+    <string name="home_live_area_not_allowed">ဝင်ရန် Bluetooth ကို ခွင့်ပြုပါ</string>
+    <string name="home_live_area_location_off">ဝင်ရန် တည်နေရာ ဖွင့်ပါ</string>
+    <string name="home_live_area_label_state">အနီးတစ်ဝိုက် တိုက်ရိုက်ချတ်၊ အများသုံးချတ်။ %1$s</string>
+    <string name="home_live_area_label_unknown">အနီးတစ်ဝိုက် တိုက်ရိုက်ချတ်၊ အများသုံးချတ်</string>
+    <string name="home_row_group">အဖွဲ့</string>
+    <string name="home_row_pinned">ပင်ထိုးထားသည်</string>
+    <string name="home_row_muted">အသံပိတ်ထားသည်</string>
+    <plurals name="home_row_hops">
+        <item quantity="other">%1$d ဆင့်မှတစ်ဆင့်</item>
+    </plurals>
+    <plurals name="home_row_unread">
+        <item quantity="other">မဖတ်ရသေး %1$d</item>
+    </plurals>
+    <string name="home_preview_sender">%1$s: %2$s</string>
+    <string name="home_preview_draft">မူကြမ်း-</string>
+    <string name="home_preview_voice">အသံမက်ဆေ့ချ်၊ %1$s</string>
+    <string name="home_preview_photo">ဓာတ်ပုံ · %1$s</string>
+    <string name="home_preview_photo_label">ဓာတ်ပုံ၊ %1$s</string>
+    <string name="home_preview_file">%1$s · %2$s</string>
+    <string name="home_preview_file_label">ဖိုင်၊ %1$s</string>
+    <string name="home_preview_file_label_caption">ဖိုင်၊ %1$s၊ %2$s</string>
+    <string name="home_preview_reaction">%1$s က “%3$s” ကို %2$s ဖြင့် တုံ့ပြန်ခဲ့သည်</string>
+    <string name="home_status_failed">မပို့နိုင်ပါ</string>
+    <string name="home_action_pin">ပင်ထိုးရန်</string>
+    <string name="home_action_unpin">ပင်ဖြုတ်ရန်</string>
+    <string name="home_action_mute">အသံပိတ်ရန်</string>
+    <string name="home_action_unmute">အသံပြန်ဖွင့်ရန်</string>
+    <string name="home_action_archive">မော်ကွန်းတင်ရန်</string>
+    <string name="home_action_unarchive">မော်ကွန်းမှ ထုတ်ရန်</string>
+    <string name="home_action_delete">ဖျက်ရန်</string>
+    <string name="home_action_open">ချတ် ဖွင့်ရန်</string>
+    <string name="home_action_select">ရွေးရန်</string>
+    <string name="home_action_unselect">ရွေးချယ်မှု ဖယ်ရန်</string>
+    <plurals name="home_selected">
+        <item quantity="other">%1$d ခု ရွေးထားသည်</item>
+    </plurals>
+    <string name="home_cancel_selection">ရွေးချယ်မှု ပယ်ဖျက်ရန်</string>
+    <string name="home_archived">မော်ကွန်းတင်ထားသည်</string>
+    <plurals name="home_archived_label">
+        <item quantity="other">မော်ကွန်းတင်ထားသည်၊ ချတ် %1$d ခု</item>
+    </plurals>
+    <plurals name="home_empty_peers">
+        <item quantity="other">ဤနေရာတစ်ဝိုက်တွင် peer %1$d ဦး ရှိသည်။ တစ်ဦးဦးထံ စာရေးရန် အပေါင်းခလုတ်ကို တို့ပါ။</item>
+    </plurals>
+    <string name="home_empty_open_live">အနီးတစ်ဝိုက် တိုက်ရိုက်ချတ် ဖွင့်ရန်</string>
+    <string name="home_no_results_title">ချတ်များ မတွေ့ပါ</string>
+    <string name="home_no_results_body">“%1$s” နှင့် ကိုက်ညီသော ချတ် မရှိပါ။</string>
+    <string name="home_create">မက်ဆေ့ချ်အသစ် သို့မဟုတ် အဖွဲ့အသစ်</string>
+    <string name="home_new_message">မက်ဆေ့ချ်အသစ်</string>
+    <string name="home_new_group_size">လူ %1$d ဦးအထိ</string>
+    <string name="home_new_scan">QR ကုဒ် စကင်ဖတ်ရန်</string>
+    <string name="home_new_scan_body">သူငယ်ချင်းကို အတည်ပြုပြီး ချတ်စတင်ပါ</string>
+    <string name="home_new_bt_off">Bluetooth ပိတ်ထားသဖြင့် အနီးရှိသူများကို မပြပါ။ သင်သိသူများထံ မက်ဆေ့ချ်များ ထွက်စာပုံးတွင် စောင့်နေပါမည်။</string>
+    <string name="home_new_bt_denied">အက်ပ်က Bluetooth သုံးခွင့်မရှိသဖြင့် အနီးရှိသူများကို မပြပါ။ သင်သိသူများထံ မက်ဆေ့ချ်များ ထွက်စာပုံးတွင် စောင့်နေပါမည်။</string>
+    <string name="home_new_location_off">တည်နေရာ ပိတ်ထားသဖြင့် ဤ Android ဗားရှင်းတွင် အနီးရှိသူများကို မပြပါ။ သင်သိသူများထံ မက်ဆေ့ချ်များ ထွက်စာပုံးတွင် စောင့်နေပါမည်။</string>
+    <plurals name="home_snackbar_deleted">
+        <item quantity="other">ချတ် %1$d ခု ဖျက်ပြီး</item>
+    </plurals>
+    <string name="home_snackbar_undo">ပြန်ပြင်ရန်</string>
+    <plurals name="home_snackbar_left_area">
+        <item quantity="other">သင် ဤနေရာမှ ထွက်ခဲ့သည်။ အဖွဲ့ %1$d ခု အကွာအဝေးပြင်ပတွင် ရှိသည်။</item>
+    </plurals>
+    <string name="home_network_title">ကွန်ရက်</string>
+    <string name="home_network_in_area">ဤနေရာတစ်ဝိုက်တွင်</string>
+    <string name="home_network_nearby">အနီးတွင်ရှိ (1 ဆင့်)</string>
+    <string name="home_network_via_hops">အဆင့်ဆင့်မှတစ်ဆင့် (7 ဆင့်အထိ)</string>
+    <plurals name="home_network_peers">
+        <item quantity="other">peer %1$d ဦး</item>
+    </plurals>
+    <string name="home_network_fast_transfer">အမြန်လွှဲပို့ခြင်း</string>
+    <string name="home_network_battery">ဘက်ထရီမုဒ်</string>
+    <string name="home_network_on">ဖွင့်</string>
+    <string name="home_network_off">ပိတ်</string>
+    <string name="home_network_not_allowed">ခွင့်မပြုထားပါ</string>
+    <string name="home_network_location_off">တည်နေရာ ပိတ်</string>
+    <string name="home_battery_balanced">မျှတ</string>
+    <string name="home_battery_saver">ဘက်ထရီ ချွေတာ</string>
+    <string name="home_battery_always_on">အမြဲဖွင့်</string>
+    <string name="home_network_settings">ကွန်ရက် ဆက်တင်များ</string>
+    <string name="home_archive_back">ချတ်များသို့ ပြန်သွားရန်</string>
+    <string name="home_archive_note">မက်ဆေ့ချ်အသစ် ရောက်လာလျှင် ချတ်သည် ချတ်များသို့ ပြန်ရောက်သည်။ အသံပိတ်ထားသောချတ်များ ဤနေရာတွင် ကျန်နေသည်။</string>
+    <string name="home_archive_empty">မော်ကွန်းတင်ထားသောချတ် မရှိပါ</string>
+    <string-array name="home_weekdays">
+        <item>တနင်္လာ</item>
+        <item>အင်္ဂါ</item>
+        <item>ဗုဒ္ဓဟူး</item>
+        <item>ကြာသပတေး</item>
+        <item>သောကြာ</item>
+        <item>စနေ</item>
+        <item>တနင်္ဂနွေ</item>
+    </string-array>
+    <string-array name="home_months">
+        <item>ဇန်</item>
+        <item>ဖေ</item>
+        <item>မတ်</item>
+        <item>ဧ</item>
+        <item>မေ</item>
+        <item>ဇွန်</item>
+        <item>ဇူ</item>
+        <item>ဩ</item>
+        <item>စက်</item>
+        <item>အောက်</item>
+        <item>နို</item>
+        <item>ဒီ</item>
+    </string-array>
+    <string name="home_date">%2$s %1$d</string>
+</resources>

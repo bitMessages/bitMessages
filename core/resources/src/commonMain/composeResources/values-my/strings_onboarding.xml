@@ -1,0 +1,6 @@
+<resources>
+    <string name="onboarding_avatar_note">ကိုယ်ပွားပုံကို ပြောင်းရန် ၎င်းကို တို့ပါ။</string>
+    <string name="onboarding_fingerprint_label">ကီးလက်ဗွေ- %1$s</string>
+    <string name="onboarding_perm_note_android">Android 11 နှင့် အောက်တွင် အက်ပ်က တည်နေရာခွင့်ပြုချက် တောင်းပါသည်။ Bluetooth ရှာရန် Android က ၎င်းကို လိုအပ်သည်။</string>
+    <string name="onboarding_location_body">Android 11 နှင့် အောက်တွင် တည်နေရာ ပိတ်ထားလျှင် Bluetooth က ဖုန်းများကို မတွေ့ပါ။ အက်ပ်က သင့်တည်နေရာကို မသုံးပါ။</string>
+</resources>

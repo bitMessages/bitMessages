@@ -1,0 +1,16 @@
+<resources>
+    <string name="database_now_title">ဖုန်းက သင့်မက်ဆေ့ချ်များကို ယခု ဖွင့်ခွင့်မပေးပါ</string>
+    <string name="database_now_body">၎င်းတို့သည် ဤဖုန်းတွင် ရှိနေသေးသည်။ အက်ပ်ဖွင့်တိုင်း ထပ်ကြိုးစားပါမည်။ ဆက်ဖြစ်နေလျှင် ဖုန်းကို ပြန်လည်စတင်ပါ။</string>
+    <string name="database_not_ready_title">အက်ပ်ကို ယခု စတင်၍မရပါ</string>
+    <string name="database_not_ready_body">ဖုန်းက အက်ပ်၏ကီးများကို ယခု သိမ်းခွင့်မပေးပါ။ အက်ပ်ဖွင့်တိုင်း ထပ်ကြိုးစားပါမည်။ ဆက်ဖြစ်နေလျှင် ဖုန်းကို ပြန်လည်စတင်ပါ။</string>
+    <string name="database_damaged_title">သင့်မက်ဆေ့ချ်များ ဖွင့်မရပါ</string>
+    <string name="database_damaged_body">ဖုန်းကို အရင် ပြန်လည်စတင်ပြီးမှ ထပ်ကြိုးစားပါ။ မရသေးလျှင် အားလုံးကို ဖျက်ပြီး အစမှ ပြန်စနိုင်သည်။</string>
+    <string name="database_unreadable_title">သင့်မက်ဆေ့ချ်များကို ဤဖုန်းတွင် ဖွင့်၍မရပါ</string>
+    <string name="database_unreadable_body">၎င်းတို့ကို ပြန်ယူ၍မရပါ။ အက်ပ်ကို ဆက်သုံးရန် အားလုံးကို ဖျက်ပြီး အစမှ ပြန်စပါ။</string>
+    <string name="database_broken_title">ဤဖုန်းရှိ မက်ဆေ့ချ်အချို့ကို ဖတ်၍မရပါ</string>
+    <string name="database_broken_body">ဘာမျှ မဖျက်ခဲ့ပါ။ ထပ်ကြိုးစားပါ သို့မဟုတ် ဖုန်းကို အရင် ပြန်လည်စတင်ပါ။ ထို့နောက် အက်ပ်က သိမ်းထားသမျှကို စစ်ဆေးမည်ဖြစ်ပြီး အချိန်အနည်းငယ် ကြာနိုင်သည်။ မရသေးလျှင် အားလုံးကို ဖျက်ပြီး အစမှ ပြန်စနိုင်သည်။ ထိုအခါ သင့်မက်ဆေ့ချ်များ၊ အဆက်အသွယ်များနှင့် အထောက်အထား ပျောက်သွားပါမည်။</string>
+    <string name="database_older_body">၎င်းတို့သည် စမ်းသပ်ဗားရှင်းဟောင်းမှဖြစ်ပြီး ပြန်ယူ၍မရပါ။ အက်ပ်ကို ဆက်သုံးရန် အားလုံးကို ဖျက်ပြီး အစမှ ပြန်စပါ။</string>
+    <string name="database_try_again">ထပ်ကြိုးစားရန်</string>
+    <string name="database_trying">ကြိုးစားနေသည်…</string>
+    <string name="database_erase">ဖျက်ပြီး အစမှ ပြန်စရန်</string>
+</resources>

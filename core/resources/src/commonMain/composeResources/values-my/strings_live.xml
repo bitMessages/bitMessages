@@ -1,0 +1,29 @@
+<resources>
+    <string name="live_title">အနီးတစ်ဝိုက် တိုက်ရိုက်ချတ်</string>
+    <plurals name="live_in_area">
+        <item quantity="other">ဤနေရာတစ်ဝိုက်တွင် %1$d ဦး · အများသုံး</item>
+    </plurals>
+    <string name="live_out_of_range">အကွာအဝေးပြင်ပ</string>
+    <string name="live_public">အများသုံးချတ်</string>
+    <plurals name="live_in_area_description">
+        <item quantity="other">ဤနေရာတစ်ဝိုက်တွင် %1$d ဦး၊ အများသုံး</item>
+    </plurals>
+    <string name="live_banner_public">အများသုံး။ ကုဒ်ဝှက်မထားပါ။ ကွန်ရက်ရောက်သူတိုင်း ၎င်းကို ဖတ်နိုင်သည်။</string>
+    <string name="live_nickname_verified">%1$s၊ အတည်ပြုပြီး</string>
+    <string name="live_nickname_fingerprint">%1$s၊ ကီးလက်ဗွေ အစ %2$s</string>
+    <string name="live_nickname_options">ရွေးစရာများ ဖွင့်ရန်</string>
+    <string name="live_event_joined">%1$s ဤနေရာသို့ ရောက်လာသည်</string>
+    <string name="live_event_you_left">သင် ဤနေရာမှ ထွက်ခဲ့သည်၊ %1$s</string>
+    <string name="live_empty_title">မက်ဆေ့ချ်များ မရှိသေးပါ</string>
+    <string name="live_empty_hint">အများသုံး၊ ကုဒ်ဝှက်မထားပါ- ကွန်ရက်ရောက်သူတိုင်း ဖတ်နိုင်သည်။</string>
+    <string name="live_composer_placeholder">ဤနေရာတစ်ဝိုက်ရှိသူအားလုံးထံ မက်ဆေ့ချ်</string>
+    <string name="live_send">ဤနေရာတစ်ဝိုက်ရှိသူအားလုံးထံ ပို့ရန်</string>
+    <string name="live_nobody_near">ယခု အနီးတွင် မည်သူမျှ မရှိပါ။</string>
+    <string name="live_not_sent">မပို့ရသေးပါ</string>
+    <string name="live_still_nobody">အနီးတွင် မည်သူမျှ မရှိသေးပါ။ မပို့ခဲ့ပါ။</string>
+    <string name="live_still_no_bluetooth">%1$s မပို့ခဲ့ပါ။</string>
+    <string name="live_counter_hint">တိုက်ရိုက်မက်ဆေ့ချ်များသည် ပက်ကတ်တစ်ခုစာသာ ရသည်။</string>
+    <string name="live_counter_hint_over">အနီးတစ်ဝိုက် တိုက်ရိုက်ချတ်အတွက် ရှည်လွန်းသည်။ တိုအောင်ပြင်ပါ။</string>
+    <string name="live_action_message_privately">သီးသန့် မက်ဆေ့ချ်ပို့ရန်</string>
+    <string name="live_no_private_chat">သီးသန့်ချတ်ကို ဖွင့်၍မရပါ။</string>
+</resources>

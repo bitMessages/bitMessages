@@ -1,0 +1,137 @@
+<resources>
+    <string name="chatsheet_menu_view_profile">ပရိုဖိုင် ကြည့်ရန်</string>
+    <string name="chatsheet_menu_search">ရှာရန်</string>
+    <string name="chatsheet_menu_mute">အသံပိတ်ရန်</string>
+    <string name="chatsheet_menu_unmute">အသံပြန်ဖွင့်ရန်</string>
+    <string name="chatsheet_menu_clear_history">ဤဖုန်းရှိ မှတ်တမ်း ရှင်းရန်</string>
+    <string name="chatsheet_day_today">ယနေ့</string>
+    <string name="chatsheet_day_yesterday">မနေ့က</string>
+    <string name="chatsheet_day_date">%2$s %1$d</string>
+    <string-array name="chatsheet_months">
+        <item>ဇန်</item>
+        <item>ဖေ</item>
+        <item>မတ်</item>
+        <item>ဧ</item>
+        <item>မေ</item>
+        <item>ဇွန်</item>
+        <item>ဇူ</item>
+        <item>ဩ</item>
+        <item>စက်</item>
+        <item>အောက်</item>
+        <item>နို</item>
+        <item>ဒီ</item>
+    </string-array>
+    <string name="chatsheet_moment">%1$s %2$s</string>
+    <string name="chatsheet_size_kb">%1$d KB</string>
+    <string name="chatsheet_size_mb">%1$d.%2$d MB</string>
+    <string name="chatsheet_size_mb_whole">%1$d MB</string>
+    <string name="chatsheet_quote">“%1$s”</string>
+    <string name="chatsheet_body_photo">ဓာတ်ပုံ</string>
+    <string name="chatsheet_body_voice">အသံမက်ဆေ့ချ်</string>
+    <string name="chatsheet_body_with_size">%1$s · %2$s</string>
+    <string name="chatsheet_body_with_size_a11y">%1$s, %2$s</string>
+    <string name="chatsheet_info_title">မက်ဆေ့ချ် အချက်အလက်</string>
+    <string name="chatsheet_info_read">ဖတ်ပြီး</string>
+    <string name="chatsheet_info_failed">မရောက်ရှိပါ</string>
+    <string name="chatsheet_info_received">ရရှိချိန်</string>
+    <string name="chatsheet_info_edited">တည်းဖြတ်ချိန်</string>
+    <string name="chatsheet_info_edit_waiting">တစ်ဖက်လူက ပြောင်းလဲမှုကို မရရှိသေးပါ</string>
+    <string name="chatsheet_info_transport">ပို့ဆောင်နည်း</string>
+    <string name="chatsheet_info_fast_transfer">အမြန်လွှဲပို့ခြင်း</string>
+    <string name="chatsheet_info_path">လမ်းကြောင်း</string>
+    <string name="chatsheet_info_path_direct">တိုက်ရိုက်</string>
+    <plurals name="chatsheet_info_path_hops">
+        <item quantity="other">%1$d ဆင့်မှတစ်ဆင့်</item>
+    </plurals>
+    <string name="chatsheet_emoji_title">တုံ့ပြန်မှုတစ်ခု ထည့်ရန်</string>
+    <string name="chatsheet_emoji_search">အီမိုဂျီ ရှာရန်</string>
+    <string name="chatsheet_emoji_categories">အီမိုဂျီ အမျိုးအစားများ</string>
+    <string name="chatsheet_emoji_cat_recent">မကြာသေးမီက</string>
+    <string name="chatsheet_emoji_cat_smileys">အပြုံးများနှင့် လူများ</string>
+    <string name="chatsheet_emoji_cat_animals">တိရစ္ဆာန်နှင့် သဘာဝ</string>
+    <string name="chatsheet_emoji_cat_food">အစားအသောက်</string>
+    <string name="chatsheet_emoji_cat_travel">ခရီးသွားနှင့် နေရာများ</string>
+    <string name="chatsheet_emoji_cat_activities">လှုပ်ရှားမှုများ</string>
+    <string name="chatsheet_emoji_cat_objects">အရာဝတ္ထုများ</string>
+    <string name="chatsheet_emoji_cat_symbols">သင်္ကေတများ</string>
+    <string name="chatsheet_emoji_cat_flags">အလံများ</string>
+    <plurals name="chatsheet_emoji_results">
+        <item quantity="other">ရလဒ် %1$d ခု</item>
+    </plurals>
+    <string name="chatsheet_emoji_footer_browse">ထည့်ရန် တို့ပါ။ မီးမောင်းထိုးထားသည်များမှာ သင့်ဟာဖြစ်သည်- ဖယ်ရန် တို့ပါ။</string>
+    <string name="chatsheet_emoji_footer_search">ထည့်ရန် တစ်ခုကို တို့ပါ။ သင့်ဟာကို ဖယ်ရန် မီးမောင်းထိုးထားသည်ကို တို့ပါ။</string>
+    <string name="chatsheet_emoji_react">တုံ့ပြန်ရန်</string>
+    <string name="chatsheet_emoji_remove">သင့်တုံ့ပြန်မှုကို ဖယ်ရန်</string>
+    <plurals name="chatsheet_reactions_title">
+        <item quantity="other">တုံ့ပြန်မှု %1$d ခု</item>
+    </plurals>
+    <string name="chatsheet_reactions_you">သင်</string>
+    <plurals name="chatsheet_reactions_row">
+        <item quantity="other">%1$s- တုံ့ပြန်မှု %2$d ခု</item>
+    </plurals>
+    <string name="chatsheet_reactions_yours">သင့်တုံ့ပြန်မှု- %1$s</string>
+    <string name="chatsheet_reactions_remove">ဖယ်ရှားရန်</string>
+    <string name="chatsheet_reactions_peer">%1$s က %2$s ဖြင့် တုံ့ပြန်ခဲ့သည်</string>
+    <string name="chatsheet_reactions_add">တုံ့ပြန်မှု ထည့်ရန်</string>
+    <string name="chatsheet_attach_title">ဓာတ်ပုံ သို့မဟုတ် ဖိုင် ပူးတွဲရန်</string>
+    <string name="chatsheet_attach_recent">မကြာသေးမီက</string>
+    <string name="chatsheet_attach_gallery">ပြခန်း</string>
+    <string name="chatsheet_attach_files">ဖိုင်များ</string>
+    <string name="chatsheet_attach_files_note">ဖိုင်များကို ၎င်းတို့အတွင်း သိမ်းထားသော အချက်အလက်များအပါအဝင် မူရင်းအတိုင်း ပို့သည်။</string>
+    <plurals name="chatsheet_attach_partial">
+        <item quantity="other">သင်က ဓာတ်ပုံ %1$d ပုံကို ဝင်ကြည့်ခွင့်ပြုထားသည်။</item>
+    </plurals>
+    <string name="chatsheet_attach_manage">စီမံရန်</string>
+    <string name="chatsheet_attach_bluetooth_only">ယခု ဤချတ်သို့ Bluetooth ဖြင့်သာ ရောက်နိုင်သည်။ ဓာတ်ပုံတစ်ပုံစီကို 1 MB အောက်ဖြစ်အောင် ချုံ့သည်။ 1 MB ထက်ကြီးသော ဖိုင်များအတွက် အမြန်လွှဲပို့ခြင်း လိုသည်။</string>
+    <string name="chatsheet_attach_photo">ဓာတ်ပုံ၊ %1$s</string>
+    <string name="chatsheet_attach_photo_selected">ဓာတ်ပုံ၊ %1$s၊ ရွေးထားသည် %2$d</string>
+    <string name="chatsheet_attach_none_title">သင့်ဓာတ်ပုံများကို ဝင်ကြည့်ခွင့်ပြုပါ</string>
+    <string name="chatsheet_attach_none_body">လတ်တလော ဓာတ်ပုံများကို ဤနေရာတွင် ပြသည်။ ဓာတ်ပုံများကို တစ်ပုံချင်းလည်း ရွေးနိုင်သည်။</string>
+    <string name="chatsheet_attach_choose">ပြခန်းမှ ရွေးရန်</string>
+    <string name="chatsheet_attach_allow">ဝင်ကြည့်ခွင့်ပြုရန်</string>
+    <string name="chatsheet_attach_original">မူရင်းအရည်အသွေး</string>
+    <string name="chatsheet_attach_original_off">ပိတ်ထားသည်- ဓာတ်ပုံတစ်ပုံစီကို 1 MB အောက်ဖြစ်အောင် ချုံ့သည်။</string>
+    <string name="chatsheet_attach_original_on">ဓာတ်ပုံများကို မူရင်းအတိုင်း ပို့သည်။ ပိုကြီးပြီး ပိုနှေးသည်။</string>
+    <string name="chatsheet_attach_original_needs_fast">အမြန်လွှဲပို့ခြင်း လိုသည်</string>
+    <plurals name="chatsheet_attach_selected">
+        <item quantity="other">%1$d ခု ရွေးထားသည်</item>
+    </plurals>
+    <string name="chatsheet_attach_select">ဓာတ်ပုံများ ရွေးရန်</string>
+    <string name="chatsheet_attach_send">ပို့ရန်</string>
+    <string name="chatsheet_attach_send_count">%1$d ပို့ရန် · %2$s</string>
+    <string name="chatsheet_attach_send_count_a11y">%1$d ပို့ရန်၊ %2$s</string>
+    <string name="chatsheet_forward_title">ထပ်ဆင့်ပို့မည့်သူ</string>
+    <string name="chatsheet_forward_search">လူနှင့် အဖွဲ့များ ရှာရန်</string>
+    <string name="chatsheet_forward_nearby">အနီးတွင်ရှိ</string>
+    <string name="chatsheet_forward_waits">အကွာအဝေးပြင်ပ။ ထွက်စာပုံးတွင် စောင့်ပါမည်။</string>
+    <string name="chatsheet_forward_photos_nearby">အကွာအဝေးပြင်ပ။ ဓာတ်ပုံများကို အနီးရှိသူများထံသာ ပို့နိုင်သည်။</string>
+    <plurals name="chatsheet_forward_members">
+        <item quantity="other">အဖွဲ့ဝင် %1$d ဦး</item>
+    </plurals>
+    <plurals name="chatsheet_forward_members_in_range">
+        <item quantity="other">အကွာအဝေးအတွင်းရှိ အဖွဲ့ဝင် %1$d ဦး ရရှိပါမည်</item>
+    </plurals>
+    <string name="chatsheet_forward_not_available">မရနိုင်ပါ</string>
+    <plurals name="chatsheet_forward_send">
+        <item quantity="other">ချတ် %1$d ခုသို့ ပို့ရန်</item>
+    </plurals>
+    <string name="chatsheet_forward_none">လူ သို့မဟုတ် အဖွဲ့ မတွေ့ပါ</string>
+    <string name="chatsheet_delete_one_title">ဤဖုန်းတွင် ဤမက်ဆေ့ချ်ကို ဖျက်မလား။</string>
+    <plurals name="chatsheet_delete_many_title">
+        <item quantity="other">ဤဖုန်းတွင် မက်ဆေ့ချ် %1$d စောင်ကို ဖျက်မလား။</item>
+    </plurals>
+    <string name="chatsheet_delete_one_body">၎င်းသည် %1$s ၏ ဖုန်းတွင် ကျန်နေပါမည်။ ပြန်ပြင်၍မရပါ။</string>
+    <string name="chatsheet_delete_many_body">၎င်းတို့သည် %1$s ၏ ဖုန်းတွင် ကျန်နေပါမည်။ ပြန်ပြင်၍မရပါ။</string>
+    <string name="chatsheet_delete_alone_body">ပြန်ပြင်၍မရပါ။</string>
+    <string name="chatsheet_delete_confirm">ဖျက်ရန်</string>
+    <string name="chatsheet_delete_everyone_option">%1$s အတွက်လည်း ဖျက်ရန်</string>
+    <string name="chatsheet_delete_everyone_one_title">ဤမက်ဆေ့ချ်ကို အားလုံးအတွက် ဖျက်မလား။</string>
+    <plurals name="chatsheet_delete_everyone_many_title">
+        <item quantity="other">မက်ဆေ့ချ် %1$d စောင်ကို အားလုံးအတွက် ဖျက်မလား။</item>
+    </plurals>
+    <string name="chatsheet_delete_everyone_one_body">%1$s ၏ ဖုန်း အကွာအဝေးအတွင်း ရောက်လျှင် ထိုဖုန်းမှလည်း ပျက်သွားပါမည်။ ပြန်ပြင်၍မရပါ။</string>
+    <string name="chatsheet_delete_everyone_many_body">%1$s ၏ ဖုန်း အကွာအဝေးအတွင်း ရောက်လျှင် ၎င်းတို့အားလုံး ထိုဖုန်းမှလည်း ပျက်သွားပါမည်။ ပြန်ပြင်၍မရပါ။</string>
+    <string name="chatsheet_clear_history_title">ဤဖုန်းရှိ မှတ်တမ်းကို ရှင်းမလား။</string>
+    <string name="chatsheet_clear_history_body">မက်ဆေ့ချ်များသည် %1$s ၏ ဖုန်းတွင် ကျန်နေပါမည်။ မထွက်သေးသော သင့်မက်ဆေ့ချ်များကို မပို့တော့ပါ။ ပြန်ပြင်၍မရပါ။</string>
+    <string name="chatsheet_clear_history_confirm">ရှင်းရန်</string>
+</resources>
