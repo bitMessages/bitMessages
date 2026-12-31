@@ -29,7 +29,8 @@ import kotlinx.coroutines.withTimeoutOrNull
  * 7. [identityReady]: the identity is Ready. Reading it starts the mesh, as at an ordinary launch.
  * 8. [meshRunning]: the mesh reached its running mode, within [timeoutMillis] for everything from step 2 on.
  *
- * Every refusal is quiet: the caller stops the service, or never starts it, and tries nothing again.
+ * The service holds the process while this runs ([MeshUndecidedStart]), so the limit is long: at the boot the launch
+ * takes tens of seconds. Every refusal is quiet: the caller stops the service and tries nothing again.
  */
 class MeshSystemStart(
     private val unlocked: () -> Boolean,
@@ -97,10 +98,10 @@ class MeshSystemStart(
         }
 
     companion object {
-        /**
-         * Below the time a boot receiver has with goAsync; a launch or a mesh that takes longer starts the next time
-         * the app opens.
-         */
-        const val TIMEOUT_MILLIS: Long = 8_000
+        /** A launch or a mesh that takes longer starts the next time the app opens. */
+        const val TIMEOUT_MILLIS: Long = 60_000
+
+        /** For what a broadcast waits for itself, below the time it has with goAsync. */
+        const val BROADCAST_MILLIS: Long = 8_000
     }
 }

@@ -12,7 +12,9 @@ import com.yet1other.bit.service.MeshServiceController
 import com.yet1other.bit.service.MeshServiceFollower
 import com.yet1other.bit.service.MeshStopWakeLock
 import com.yet1other.bit.service.MeshSystemStart
+import com.yet1other.bit.service.MeshUndecidedStart
 import com.yet1other.bit.service.RadioStateReporter
+import com.yet1other.bit.service.bluetoothServicePermitted
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.catch
@@ -29,8 +31,9 @@ import kotlinx.coroutines.withTimeoutOrNull
  * Connects [MeshServiceController] to the process: the mode of the mesh, the started activities and the Bluetooth
  * permission go in, [MeshService] comes out. Main thread only.
  *
- * Without an activity the service runs only after [MeshSystemStart] said Go: from [startFromSystem] (the boot after the
- * first unlock, an update of the app) or from a sticky restart after a kill ([onStartCommand]).
+ * A start without an activity, from [startFromSystem] (the boot after the first unlock, an update of the app) or from a
+ * sticky restart after a kill, goes to the foreground at once and stays only if [MeshSystemStart] says Go
+ * ([MeshUndecidedStart]).
  */
 internal class MeshServiceHost(private val app: BitMessageApplication) {
     private val scope = MainScope()
@@ -38,6 +41,10 @@ internal class MeshServiceHost(private val app: BitMessageApplication) {
     /** Counts the started activities and tells the radio where the app is. */
     val radioState = RadioStateReporter(screenOn = { app.getSystemService(PowerManager::class.java).isInteractive })
     private var service: MeshService? = null
+
+    /** The service is wanted, so the notification may say that the mesh is on; not while a start is being decided. */
+    val meshClaimed: Boolean
+        get() = controller.wanted
 
     /** The notification has its action: the mesh works in the background now (ADR-054, amendment 2026-12-25). */
     var canTurnOffInBackground: Boolean = false
@@ -114,6 +121,9 @@ internal class MeshServiceHost(private val app: BitMessageApplication) {
             meshRunning = { app.graph.meshRuntime.mode.first { it in SETTLED } == RuntimeMode.Foreground },
         )
 
+    private val undecided =
+        MeshUndecidedStart(scope, controller, systemStart::decide, wiping = { follower.stoppedForWipe })
+
     /** The first one starts to observe, so a process without an activity never builds the graph for the service. */
     fun activityStarted() {
         radioState.activityStarted()
@@ -142,7 +152,7 @@ internal class MeshServiceHost(private val app: BitMessageApplication) {
         radioState.startedBySystem()
         scope.launch {
             try {
-                val answer = withTimeoutOrNull(MeshSystemStart.TIMEOUT_MILLIS) { app.launcher.askAgain() }
+                val answer = withTimeoutOrNull(MeshSystemStart.BROADCAST_MILLIS) { app.launcher.askAgain() }
                 if (answer !is AppStart.Ready || follower.stoppedForWipe) return@launch
                 storing(onNotStored = { Log.w(TAG, "work in the background is still on: not stored") }) {
                     app.graph.settingsRepository.setBackgroundMesh(false)
@@ -173,22 +183,35 @@ internal class MeshServiceHost(private val app: BitMessageApplication) {
         followingSetting?.cancel()
         followingSetting = null
         follower.stopForWipe()
+        undecided.abandon()
     }
 
     /** The launch is Ready: after one that finished an interrupted wipe, the service may follow the new graph. */
     fun launchReady() = follower.launchReady()
 
     /**
-     * The boot after the first unlock, or an update of the app ([MeshRestartReceiver]): the service starts only when
-     * [MeshSystemStart] says Go. [done] ends the broadcast.
+     * The boot after the first unlock, or an update of the app ([MeshRestartReceiver]), and a notification action
+     * ([MessageActionReceiver]). With the phone unlocked and Bluetooth permitted the service is asked for at once,
+     * while the broadcast allows it, and [onStartCommand] decides whether it stays. [done] ends the broadcast.
      */
     fun startFromSystem(done: () -> Unit) {
+        if (controller.wanted || follower.stoppedForWipe) return done()
+        val asked =
+            app.getSystemService(UserManager::class.java).isUserUnlocked &&
+                bluetoothServicePermitted(app) &&
+                undecided.request {
+                    app.startForegroundService(
+                        Intent(app, MeshService::class.java).setAction(MeshService.ACTION_SYSTEM_START),
+                    )
+                }
+        if (asked) return done()
+        // No service, but the launch still runs: an unfinished wipe goes on.
         scope.launch {
             try {
-                if (systemStart.decide() == MeshSystemStart.Result.Go) {
-                    controller.startFromBackground()
-                    follow()
-                }
+                val result =
+                    withTimeoutOrNull(MeshSystemStart.BROADCAST_MILLIS) { systemStart.decide() }
+                        ?: MeshSystemStart.Result.TimedOut
+                Log.i(TAG, "start by the system, no service: ${result.name}")
             } finally {
                 done()
             }
@@ -196,27 +219,25 @@ internal class MeshServiceHost(private val app: BitMessageApplication) {
     }
 
     /**
-     * [goForeground] always comes first, the decision to stop after it (see the stop of the controller). [restarted]:
-     * the system restarted the sticky service after a kill, with no intent; it stays only if [MeshSystemStart] says Go.
-     * A refusal stops it, with no retry: the next time the app opens, it starts as usual.
+     * [goForeground] always comes first, the decision to stop after it (see the stop of the controller). [bySystem]:
+     * the system restarted the sticky service after a kill, or [startFromSystem] asked for it; it stays only if
+     * [MeshSystemStart] says Go. A refusal stops it, with no retry: the next time the app opens, it starts as usual.
      */
-    fun onStartCommand(started: MeshService, startId: Int, restarted: Boolean, goForeground: () -> Unit) {
+    fun onStartCommand(started: MeshService, startId: Int, bySystem: Boolean, goForeground: () -> Unit) {
         val shown = controller.attempt(goForeground)
         when {
             !shown -> started.stopSelf(startId)
             controller.wanted -> service = started
-            restarted ->
-                scope.launch {
-                    if (systemStart.decide() == MeshSystemStart.Result.Go) {
-                        controller.adopt()
+            bySystem ->
+                undecided.arrived(
+                    keep = {
                         service = started
                         follow()
-                        // The setting may be known already, and the first notification was made without it.
+                        // The notification so far did not say that the mesh is on.
                         started.showAgain()
-                    } else if (service == null) {
-                        started.stopSelf(startId)
-                    }
-                }
+                    },
+                    stop = { started.stopSelf(startId) },
+                )
             else -> started.stopSelf(startId)
         }
     }

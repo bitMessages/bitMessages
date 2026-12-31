@@ -8,7 +8,8 @@ import android.content.Intent
  * Brings the mesh back after a reboot or an update of the app, with no activity. Not direct-boot aware, so the boot
  * broadcast arrives only after the first unlock, when the keys and the database can be read. Both broadcasts let
  * Android 12 and later start a foreground service from the background; Android 15 allows `connectedDevice` after the
- * boot. [MeshServiceHost.startFromSystem] decides whether the service starts.
+ * boot. [MeshServiceHost.startFromSystem] asks for the service inside the time of the broadcast; whether it stays is
+ * decided afterwards.
  */
 internal class MeshRestartReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {

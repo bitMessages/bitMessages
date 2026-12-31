@@ -20,9 +20,11 @@ import org.jetbrains.compose.resources.getString
 /**
  * Keeps the process running in the background while the mesh is on (architecture §7.3), with an ongoing notification.
  * It owns neither the mesh nor the graph; [MeshServiceHost] decides when it runs. Sticky: after a kill the system
- * starts it again with no intent, and it stays only if the mesh can run (see [MeshServiceHost.onStartCommand]). The
- * notification says only that the mesh is on: no names, messages, peers or counts. "Turn off in background" is its one
- * action. Without POST_NOTIFICATIONS the service runs and the system hides the notification.
+ * starts it again with no intent; then, and after [ACTION_SYSTEM_START], it stays only if the mesh can run (see
+ * [MeshServiceHost.onStartCommand]). The notification says only that the mesh is on: no names, messages, peers or
+ * counts. "Turn off in background" is its one action. While a start by the system is being decided it has the neutral
+ * title of the channel and no action. Without POST_NOTIFICATIONS the service runs and the system hides the
+ * notification.
  */
 internal class MeshService : Service() {
     private val host
@@ -34,7 +36,8 @@ internal class MeshService : Service() {
         // startForeground has a time limit of seconds, and this only reads a few strings of the app's own assets first.
         scope.launch {
             val texts = texts()
-            host.onStartCommand(this@MeshService, startId, restarted = intent == null) {
+            val bySystem = intent == null || intent.action == ACTION_SYSTEM_START
+            host.onStartCommand(this@MeshService, startId, bySystem) {
                 startForeground(
                     NOTIFICATION_ID,
                     notification(texts),
@@ -83,12 +86,12 @@ internal class MeshService : Service() {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification_mesh)
-            .setContentTitle(texts.title)
+            .setContentTitle(if (host.meshClaimed) texts.title else texts.channel)
             .setContentIntent(PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_IMMUTABLE))
             .setCategory(Notification.CATEGORY_SERVICE)
             .setOngoing(true)
             .setShowWhen(false)
-            .apply { if (host.canTurnOffInBackground) addAction(turnOffAction(texts.turnOff)) }
+            .apply { if (host.meshClaimed && host.canTurnOffInBackground) addAction(turnOffAction(texts.turnOff)) }
             .build()
     }
 
@@ -104,8 +107,11 @@ internal class MeshService : Service() {
         return Notification.Action.Builder(null, label, tap).build()
     }
 
-    private companion object {
-        const val CHANNEL_ID = "mesh"
-        const val NOTIFICATION_ID = 1
+    companion object {
+        /** The start [MeshServiceHost.startFromSystem] asks for, not yet decided. */
+        const val ACTION_SYSTEM_START = "com.yet1other.bit.action.SYSTEM_START"
+
+        private const val CHANNEL_ID = "mesh"
+        private const val NOTIFICATION_ID = 1
     }
 }
