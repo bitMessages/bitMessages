@@ -1,0 +1,148 @@
+<resources>
+    <string name="chatsheet_menu_view_profile">පැතිකඩ බලන්න</string>
+    <string name="chatsheet_menu_search">සොයන්න</string>
+    <string name="chatsheet_menu_mute">නිහඬ කරන්න</string>
+    <string name="chatsheet_menu_unmute">නිහඬ බව ඉවත් කරන්න</string>
+    <string name="chatsheet_menu_clear_history">මේ දුරකථනයේ ඉතිහාසය මකන්න</string>
+    <string name="chatsheet_day_today">අද</string>
+    <string name="chatsheet_day_yesterday">ඊයේ</string>
+    <string name="chatsheet_day_date">%2$s %1$d</string>
+    <string-array name="chatsheet_months">
+        <item>ජන</item>
+        <item>පෙබ</item>
+        <item>මාර්තු</item>
+        <item>අප්‍රේල්</item>
+        <item>මැයි</item>
+        <item>ජූනි</item>
+        <item>ජූලි</item>
+        <item>අගෝ</item>
+        <item>සැප්</item>
+        <item>ඔක්</item>
+        <item>නොවැ</item>
+        <item>දෙසැ</item>
+    </string-array>
+    <string name="chatsheet_moment">%1$s %2$s</string>
+    <string name="chatsheet_size_kb">%1$d KB</string>
+    <string name="chatsheet_size_mb">%1$d.%2$d MB</string>
+    <string name="chatsheet_size_mb_whole">%1$d MB</string>
+    <string name="chatsheet_quote">“%1$s”</string>
+    <string name="chatsheet_body_photo">ඡායාරූපය</string>
+    <string name="chatsheet_body_voice">හඬ පණිවිඩය</string>
+    <string name="chatsheet_body_with_size">%1$s · %2$s</string>
+    <string name="chatsheet_body_with_size_a11y">%1$s, %2$s</string>
+    <string name="chatsheet_info_title">පණිවිඩ තොරතුරු</string>
+    <string name="chatsheet_info_read">කියවා ඇත</string>
+    <string name="chatsheet_info_failed">ලැබුණේ නැත</string>
+    <string name="chatsheet_info_received">ලැබුණා</string>
+    <string name="chatsheet_info_edited">සංස්කරණය කළා</string>
+    <string name="chatsheet_info_edit_waiting">අනෙක් පුද්ගලයාට වෙනස තවම ලැබී නැත</string>
+    <string name="chatsheet_info_transport">මාධ්‍යය</string>
+    <string name="chatsheet_info_fast_transfer">වේගවත් හුවමාරුව</string>
+    <string name="chatsheet_info_path">මාර්ගය</string>
+    <string name="chatsheet_info_path_direct">සෘජු</string>
+    <plurals name="chatsheet_info_path_hops">
+        <item quantity="one">හොප් %1$dක් හරහා</item>
+        <item quantity="other">හොප් %1$dක් හරහා</item>
+    </plurals>
+    <string name="chatsheet_emoji_title">ප්‍රතිචාරයක් එක් කරන්න</string>
+    <string name="chatsheet_emoji_search">ඉමෝජි සොයන්න</string>
+    <string name="chatsheet_emoji_categories">ඉමෝජි කාණ්ඩ</string>
+    <string name="chatsheet_emoji_cat_recent">මෑත</string>
+    <string name="chatsheet_emoji_cat_smileys">සිනා මුහුණු සහ අය</string>
+    <string name="chatsheet_emoji_cat_animals">සතුන් සහ සොබාදහම</string>
+    <string name="chatsheet_emoji_cat_food">කෑම බීම</string>
+    <string name="chatsheet_emoji_cat_travel">සංචාර සහ තැන්</string>
+    <string name="chatsheet_emoji_cat_activities">ක්‍රියාකාරකම්</string>
+    <string name="chatsheet_emoji_cat_objects">භාණ්ඩ</string>
+    <string name="chatsheet_emoji_cat_symbols">සංකේත</string>
+    <string name="chatsheet_emoji_cat_flags">කොඩි</string>
+    <plurals name="chatsheet_emoji_results">
+        <item quantity="one">ප්‍රතිඵල %1$dක්</item>
+        <item quantity="other">ප්‍රතිඵල %1$dක්</item>
+    </plurals>
+    <string name="chatsheet_emoji_footer_browse">එක් කිරීමට තට්ටු කරන්න. උද්දීපනය කළ ඒවා ඔබේය: ඉවත් කිරීමට තට්ටු කරන්න.</string>
+    <string name="chatsheet_emoji_footer_search">එක් කිරීමට එකක් තට්ටු කරන්න. ඔබේ එක ඉවත් කිරීමට උද්දීපනය කළ එකක් තට්ටු කරන්න.</string>
+    <string name="chatsheet_emoji_react">ප්‍රතිචාර දක්වන්න</string>
+    <string name="chatsheet_emoji_remove">ඔබේ ප්‍රතිචාරය ඉවත් කරන්න</string>
+    <plurals name="chatsheet_reactions_title">
+        <item quantity="one">ප්‍රතිචාර %1$dක්</item>
+        <item quantity="other">ප්‍රතිචාර %1$dක්</item>
+    </plurals>
+    <string name="chatsheet_reactions_you">ඔබ</string>
+    <plurals name="chatsheet_reactions_row">
+        <item quantity="one">%1$s: ප්‍රතිචාර %2$dක්</item>
+        <item quantity="other">%1$s: ප්‍රතිචාර %2$dක්</item>
+    </plurals>
+    <string name="chatsheet_reactions_yours">ඔබේ ප්‍රතිචාරය: %1$s</string>
+    <string name="chatsheet_reactions_remove">ඉවත් කරන්න</string>
+    <string name="chatsheet_reactions_peer">%1$s ගේ ප්‍රතිචාරය: %2$s</string>
+    <string name="chatsheet_reactions_add">ප්‍රතිචාරය එක් කරන්න</string>
+    <string name="chatsheet_attach_title">ඡායාරූප හෝ ගොනු අමුණන්න</string>
+    <string name="chatsheet_attach_recent">මෑත</string>
+    <string name="chatsheet_attach_gallery">ගැලරිය</string>
+    <string name="chatsheet_attach_files">ගොනු</string>
+    <string name="chatsheet_attach_files_note">ගොනු ඒවා ඇති ආකාරයටම යවයි, ඒවා තුළ සුරැකි සියලු තොරතුරු ද සමඟ.</string>
+    <plurals name="chatsheet_attach_partial">
+        <item quantity="one">ඔබ ඡායාරූප %1$dකට ප්‍රවේශ අවසර දී ඇත.</item>
+        <item quantity="other">ඔබ ඡායාරූප %1$dකට ප්‍රවේශ අවසර දී ඇත.</item>
+    </plurals>
+    <string name="chatsheet_attach_manage">කළමනාකරණය</string>
+    <string name="chatsheet_attach_bluetooth_only">දැන් මේ සංවාදයට ළඟා වන්නේ Bluetooth පමණි. සෑම ඡායාරූපයක්ම 1 MB ට අඩු වන සේ සම්පීඩනය කරයි. 1 MB ට වැඩි ගොනුවලට වේගවත් හුවමාරුව අවශ්‍යයි.</string>
+    <string name="chatsheet_attach_photo">ඡායාරූපය, %1$s</string>
+    <string name="chatsheet_attach_photo_selected">ඡායාරූපය, %1$s, තේරූ %2$d</string>
+    <string name="chatsheet_attach_none_title">ඔබේ ඡායාරූපවලට අවසර දෙන්න</string>
+    <string name="chatsheet_attach_none_body">මෑත ඡායාරූප මෙහි පෙනේ. ඔබට එකින් එක ද ඡායාරූප තෝරා ගත හැක.</string>
+    <string name="chatsheet_attach_choose">ගැලරියෙන් තෝරන්න</string>
+    <string name="chatsheet_attach_allow">අවසර දෙන්න</string>
+    <string name="chatsheet_attach_original">මුල් ගුණත්වය</string>
+    <string name="chatsheet_attach_original_off">අක්‍රියයි: සෑම ඡායාරූපයක්ම 1 MB ට අඩු වන සේ සම්පීඩනය කරයි.</string>
+    <string name="chatsheet_attach_original_on">ඡායාරූප ඇති ආකාරයටම යවයි. විශාලයි, සෙමින් යයි.</string>
+    <string name="chatsheet_attach_original_needs_fast">වේගවත් හුවමාරුව අවශ්‍යයි</string>
+    <plurals name="chatsheet_attach_selected">
+        <item quantity="one">%1$dක් තෝරා ඇත</item>
+        <item quantity="other">%1$dක් තෝරා ඇත</item>
+    </plurals>
+    <string name="chatsheet_attach_select">ඡායාරූප තෝරන්න</string>
+    <string name="chatsheet_attach_send">යවන්න</string>
+    <string name="chatsheet_attach_send_count">%1$dක් යවන්න · %2$s</string>
+    <string name="chatsheet_attach_send_count_a11y">%1$dක් යවන්න, %2$s</string>
+    <string name="chatsheet_forward_title">ඉදිරියට යවන්නේ</string>
+    <string name="chatsheet_forward_search">අය සහ සමූහ සොයන්න</string>
+    <string name="chatsheet_forward_nearby">ළඟ</string>
+    <string name="chatsheet_forward_waits">පරාසයෙන් පිටත. පිටයන පෙට්ටියේ රැඳී සිටී.</string>
+    <string name="chatsheet_forward_photos_nearby">පරාසයෙන් පිටත. ඡායාරූප යන්නේ ළඟ සිටින අයට පමණි.</string>
+    <plurals name="chatsheet_forward_members">
+        <item quantity="one">සාමාජිකයින් %1$d</item>
+        <item quantity="other">සාමාජිකයින් %1$d</item>
+    </plurals>
+    <plurals name="chatsheet_forward_members_in_range">
+        <item quantity="one">පරාසයේ සිටින සාමාජිකයින් %1$d දෙනෙකුට ලැබේ</item>
+        <item quantity="other">පරාසයේ සිටින සාමාජිකයින් %1$d දෙනෙකුට ලැබේ</item>
+    </plurals>
+    <string name="chatsheet_forward_not_available">නොමැත</string>
+    <plurals name="chatsheet_forward_send">
+        <item quantity="one">සංවාද %1$dකට යවන්න</item>
+        <item quantity="other">සංවාද %1$dකට යවන්න</item>
+    </plurals>
+    <string name="chatsheet_forward_none">කිසිවෙක් හෝ සමූහයක් හමු වුණේ නැත</string>
+    <string name="chatsheet_delete_one_title">මේ පණිවිඩය මේ දුරකථනයෙන් මකන්නද?</string>
+    <plurals name="chatsheet_delete_many_title">
+        <item quantity="one">පණිවිඩ %1$dක් මේ දුරකථනයෙන් මකන්නද?</item>
+        <item quantity="other">පණිවිඩ %1$dක් මේ දුරකථනයෙන් මකන්නද?</item>
+    </plurals>
+    <string name="chatsheet_delete_one_body">එය %1$s ගේ දුරකථනයේ පවතී. මෙය ආපසු හැරවිය නොහැක.</string>
+    <string name="chatsheet_delete_many_body">ඒවා %1$s ගේ දුරකථනයේ පවතී. මෙය ආපසු හැරවිය නොහැක.</string>
+    <string name="chatsheet_delete_alone_body">මෙය ආපසු හැරවිය නොහැක.</string>
+    <string name="chatsheet_delete_confirm">මකන්න</string>
+    <string name="chatsheet_delete_everyone_option">%1$s ගේ දුරකථනයෙන් ද මකන්න</string>
+    <string name="chatsheet_delete_everyone_one_title">මේ පණිවිඩය සියලු දෙනාටම මකන්නද?</string>
+    <plurals name="chatsheet_delete_everyone_many_title">
+        <item quantity="one">පණිවිඩ %1$dක් සියලු දෙනාටම මකන්නද?</item>
+        <item quantity="other">පණිවිඩ %1$dක් සියලු දෙනාටම මකන්නද?</item>
+    </plurals>
+    <string name="chatsheet_delete_everyone_one_body">%1$s ගේ දුරකථනය පරාසයට ආ විට එය එතැනින් ද මැකේ. මෙය ආපසු හැරවිය නොහැක.</string>
+    <string name="chatsheet_delete_everyone_many_body">%1$s ගේ දුරකථනය පරාසයට ආ විට ඒවා එතැනින් ද මැකේ. මෙය ආපසු හැරවිය නොහැක.</string>
+    <string name="chatsheet_clear_history_title">මේ දුරකථනයේ ඉතිහාසය මකන්නද?</string>
+    <string name="chatsheet_clear_history_body">පණිවිඩ %1$s ගේ දුරකථනයේ පවතී. තවම නොගිය ඔබේ පණිවිඩ යවන්නේ නැත. මෙය ආපසු හැරවිය නොහැක.</string>
+    <string name="chatsheet_clear_history_confirm">මකන්න</string>
+</resources>

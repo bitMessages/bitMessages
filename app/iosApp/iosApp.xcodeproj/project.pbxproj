@@ -149,6 +149,7 @@
 				"pt-PT",
 				ro,
 				ru,
+				si,
 				sr,
 				sv,
 				ta,

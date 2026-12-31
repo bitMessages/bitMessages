@@ -1,0 +1,25 @@
+<resources>
+    <string name="wipe_close">නොමකා වසන්න</string>
+    <string name="wipe_screen_title">හදිසි මැකීම</string>
+    <string name="wipe_title">සියල්ල මකන්නද?</string>
+    <string name="wipe_body">මෙය සියලු සංවාද සහ ඔබේ අනන්‍යතාව මකයි. මෙය ආපසු හැරවිය නොහැක.</string>
+    <string name="wipe_title_keep_saved">සංවාද සහ ඔබේ අනන්‍යතාව මකන්නද?</string>
+    <string name="wipe_body_keep_saved">මෙය සියලු සංවාද, ඔබේ අනන්‍යතාව සහ “සුරැකි පණිවිඩ” හි හඬ පණිවිඩ මකයි. එහි ඇති පෙළ සටහන් සාමාන්‍යයෙන් මේ දුරකථනයේ ඉතිරි වන අතර, එහි ඉදිරියට යැවූ ඒවායින් ඔබ කතා කරන අය කවුදැයි හෙළි විය හැක. මෙය ආපසු හැරවිය නොහැක.</string>
+    <string name="wipe_failed_title">මැකීම අවසන් වුණේ නැත</string>
+    <string name="wipe_failed_body">සමහර දත්ත තවම මේ දුරකථනයේ ඇත. නැවත උත්සාහ කිරීමට බොත්තම නැවත ඔබාගෙන සිටින්න. දිගටම අසාර්ථක නම්, ඉඩ හිස් කරන්න, නැත්නම් යෙදුම මකන්න.</string>
+    <string name="wipe_hold">මැකීමට ඔබාගෙන සිටින්න</string>
+    <string name="wipe_covered">වෙනත් යෙදුමක් තිරය ආවරණය කරයි. මැකීමට එය වසන්න.</string>
+    <plurals name="wipe_hold_description">
+        <item quantity="one">සියලු දත්ත මකන්න. දෙවරක් තට්ටු කර තත්පර %1$dක් ඔබාගෙන සිටින්න</item>
+        <item quantity="other">සියලු දත්ත මකන්න. දෙවරක් තට්ටු කර තත්පර %1$dක් ඔබාගෙන සිටින්න</item>
+    </plurals>
+    <plurals name="wipe_hold_description_keep_saved">
+        <item quantity="one">සංවාද සහ ඔබේ අනන්‍යතාව මකන්න. දෙවරක් තට්ටු කර තත්පර %1$dක් ඔබාගෙන සිටින්න</item>
+        <item quantity="other">සංවාද සහ ඔබේ අනන්‍යතාව මකන්න. දෙවරක් තට්ටු කර තත්පර %1$dක් ඔබාගෙන සිටින්න</item>
+    </plurals>
+    <string name="wipe_progress">මැකීමට ඔබාගෙන සිටීමේ ප්‍රගතිය</string>
+    <plurals name="wipe_progress_left">
+        <item quantity="one">තත්පර %1$dකින් මැකේ</item>
+        <item quantity="other">තත්පර %1$dකින් මැකේ</item>
+    </plurals>
+</resources>

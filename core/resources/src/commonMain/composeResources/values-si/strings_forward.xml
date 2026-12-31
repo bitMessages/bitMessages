@@ -1,0 +1,12 @@
+<resources>
+    <plurals name="forward_done">
+        <item quantity="one">සංවාද %1$dකට ඉදිරියට යැව්වා</item>
+        <item quantity="other">සංවාද %1$dකට ඉදිරියට යැව්වා</item>
+    </plurals>
+    <string name="forward_failed">ඉදිරියට යැවිය නොහැකි වුණා</string>
+    <string name="forward_partly">සමහර පණිවිඩ ඉදිරියට ගියේ නැත</string>
+    <plurals name="forward_count">
+        <item quantity="one">පණිවිඩ %1$dක්</item>
+        <item quantity="other">පණිවිඩ %1$dක්</item>
+    </plurals>
+</resources>

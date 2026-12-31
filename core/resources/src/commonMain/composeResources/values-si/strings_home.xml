@@ -1,0 +1,153 @@
+<resources>
+    <string name="home_title">bitMessages</string>
+    <string name="home_title_label">bitMessages. හදිසි මැකීම ආරම්භ කිරීමට දිගු වේලාවක් ඔබන්න</string>
+    <string name="home_wipe_counting">තත්පර %1$dකින් සියලු දත්ත මැකේ</string>
+    <string name="home_wipe_body">මේ දුරකථනයේ සංවාද, යතුරු සහ සබඳතා. තිරය නිවා දැමූ විට එය නවතී</string>
+    <string name="home_wipe_counting_keep_saved">තත්පර %1$dකින් සංවාද සහ ඔබේ අනන්‍යතාව මැකේ</string>
+    <string name="home_wipe_body_keep_saved">“සුරැකි පණිවිඩ” සාමාන්‍යයෙන් පවතී. තිරය නිවා දැමූ විට එය නවතී</string>
+    <string name="home_wipe_cancel_label">අවලංගු කරන්න. කිසිවක් මැකෙන්නේ නැත</string>
+    <string name="home_wipe_stopped">කිසිවක් මැකුණේ නැත</string>
+    <string name="home_wipe_stopped_left">ඔබ මේ තිරයෙන් ඉවත් වූ විට නැවතුණා. කිසිවක් මැකුණේ නැත</string>
+    <plurals name="home_chip_in_area">
+        <item quantity="one">මේ ප්‍රදේශයේ %1$d දෙනෙක්. Bluetooth මෙෂ් සක්‍රියයි.</item>
+        <item quantity="other">මේ ප්‍රදේශයේ %1$d දෙනෙක්. Bluetooth මෙෂ් සක්‍රියයි.</item>
+    </plurals>
+    <string name="home_chip_no_peers">මේ ප්‍රදේශයේ කිසිවෙක් නැත. Bluetooth මෙෂ් සක්‍රියයි.</string>
+    <string name="home_chip_bluetooth_on">Bluetooth මෙෂ් සක්‍රියයි.</string>
+    <string name="home_chip_bluetooth_off">Bluetooth අක්‍රියයි.</string>
+    <string name="home_chip_bluetooth_not_allowed">Bluetooth සඳහා අවසර නැත.</string>
+    <string name="home_chip_location_off">ස්ථානය අක්‍රියයි.</string>
+    <string name="home_chip_short_bluetooth_off">Bluetooth අක්‍රිය</string>
+    <string name="home_bt_off_title">Bluetooth අක්‍රියයි</string>
+    <string name="home_bt_off_body">දුරකථනයේ සැකසීම් තුළ එය සක්‍රිය කරන්න. එය නැතිව යෙදුමට අය සොයා ගැනීමට හෝ පණිවිඩ යැවීමට නොහැක.</string>
+    <string name="home_bt_denied_title">Bluetooth සඳහා අවසර නැත</string>
+    <string name="home_bt_denied_body">යෙදුමට අය සොයා පණිවිඩ යැවීමට හැකි වන සේ Bluetooth සඳහා අවසර දෙන්න.</string>
+    <string name="home_bt_denied_action">Bluetooth සඳහා අවසර දෙන්න</string>
+    <string name="home_location_off_title">ස්ථානය අක්‍රියයි</string>
+    <string name="home_location_off_body">Android හි මේ අනුවාදයේ ස්ථානය අක්‍රිය විට යෙදුමට කිසිවෙක් හමු වන්නේ නැත.</string>
+    <string name="home_live_area">අවට සජීවී සංවාදය</string>
+    <plurals name="home_live_area_sub">
+        <item quantity="one">මේ ප්‍රදේශයේ %1$d · පොදු</item>
+        <item quantity="other">මේ ප්‍රදේශයේ %1$d · පොදු</item>
+    </plurals>
+    <plurals name="home_live_area_label">
+        <item quantity="one">අවට සජීවී සංවාදය, පොදු. මේ ප්‍රදේශයේ %1$d දෙනෙක්</item>
+        <item quantity="other">අවට සජීවී සංවාදය, පොදු. මේ ප්‍රදේශයේ %1$d දෙනෙක්</item>
+    </plurals>
+    <string name="home_live_area_nobody">දැන් මේ ප්‍රදේශයේ කිසිවෙක් නැත</string>
+    <string name="home_live_area_bluetooth_off">එක් වීමට Bluetooth සක්‍රිය කරන්න</string>
+    <string name="home_live_area_not_allowed">එක් වීමට Bluetooth සඳහා අවසර දෙන්න</string>
+    <string name="home_live_area_location_off">එක් වීමට ස්ථානය සක්‍රිය කරන්න</string>
+    <string name="home_live_area_label_state">අවට සජීවී සංවාදය, පොදු. %1$s</string>
+    <string name="home_live_area_label_unknown">අවට සජීවී සංවාදය, පොදු</string>
+    <string name="home_row_group">සමූහය</string>
+    <string name="home_row_pinned">අමුණා ඇත</string>
+    <string name="home_row_muted">නිහඬයි</string>
+    <plurals name="home_row_hops">
+        <item quantity="one">හොප් %1$dක් හරහා</item>
+        <item quantity="other">හොප් %1$dක් හරහා</item>
+    </plurals>
+    <plurals name="home_row_unread">
+        <item quantity="one">නොකියවූ %1$dක්</item>
+        <item quantity="other">නොකියවූ %1$dක්</item>
+    </plurals>
+    <string name="home_preview_sender">%1$s: %2$s</string>
+    <string name="home_preview_draft">කෙටුම්පත:</string>
+    <string name="home_preview_voice">හඬ පණිවිඩය, %1$s</string>
+    <string name="home_preview_photo">ඡායාරූපය · %1$s</string>
+    <string name="home_preview_photo_label">ඡායාරූපය, %1$s</string>
+    <string name="home_preview_file">%1$s · %2$s</string>
+    <string name="home_preview_file_label">ගොනුව, %1$s</string>
+    <string name="home_preview_file_label_caption">ගොනුව, %1$s, %2$s</string>
+    <string name="home_preview_reaction">“%3$s” සඳහා %1$s ගේ ප්‍රතිචාරය: %2$s</string>
+    <string name="home_status_failed">යැව්වේ නැත</string>
+    <string name="home_action_pin">මුදුනට අමුණන්න</string>
+    <string name="home_action_unpin">මුදුනෙන් ගලවන්න</string>
+    <string name="home_action_mute">නිහඬ කරන්න</string>
+    <string name="home_action_unmute">නිහඬ බව ඉවත් කරන්න</string>
+    <string name="home_action_archive">සංරක්ෂණය කරන්න</string>
+    <string name="home_action_unarchive">සංරක්ෂණයෙන් ගන්න</string>
+    <string name="home_action_delete">මකන්න</string>
+    <string name="home_action_open">සංවාදය විවෘත කරන්න</string>
+    <string name="home_action_select">තෝරන්න</string>
+    <string name="home_action_unselect">තේරීම ඉවත් කරන්න</string>
+    <plurals name="home_selected">
+        <item quantity="one">%1$dක් තෝරා ඇත</item>
+        <item quantity="other">%1$dක් තෝරා ඇත</item>
+    </plurals>
+    <string name="home_cancel_selection">තේරීම අවලංගු කරන්න</string>
+    <string name="home_archived">සංරක්ෂිත</string>
+    <plurals name="home_archived_label">
+        <item quantity="one">සංරක්ෂිත, සංවාද %1$dක්</item>
+        <item quantity="other">සංරක්ෂිත, සංවාද %1$dක්</item>
+    </plurals>
+    <plurals name="home_empty_peers">
+        <item quantity="one">මේ ප්‍රදේශයේ %1$d දෙනෙක් සිටී. කෙනෙකුට ලිවීමට ධන ලකුණ තට්ටු කරන්න.</item>
+        <item quantity="other">මේ ප්‍රදේශයේ %1$d දෙනෙක් සිටී. කෙනෙකුට ලිවීමට ධන ලකුණ තට්ටු කරන්න.</item>
+    </plurals>
+    <string name="home_empty_open_live">අවට සජීවී සංවාදය විවෘත කරන්න</string>
+    <string name="home_no_results_title">සංවාද හමු වුණේ නැත</string>
+    <string name="home_no_results_body">“%1$s” සමඟ ගැළපෙන සංවාදයක් නැත.</string>
+    <string name="home_create">නව පණිවිඩයක් හෝ නව සමූහයක්</string>
+    <string name="home_new_message">නව පණිවිඩය</string>
+    <string name="home_new_group_size">උපරිම %1$d දෙනෙක්</string>
+    <string name="home_new_scan">QR කේතය ස්කෑන් කරන්න</string>
+    <string name="home_new_scan_body">මිතුරෙකු සත්‍යාපනය කර සංවාදයක් අරඹන්න</string>
+    <string name="home_new_bt_off">Bluetooth අක්‍රිය නිසා ළඟ සිටින කිසිවෙක් පෙනෙන්නේ නැත. ඔබ දන්නා අයට යන පණිවිඩ පිටයන පෙට්ටියේ රැඳී සිටී.</string>
+    <string name="home_new_bt_denied">යෙදුමට Bluetooth අවසර නැති නිසා ළඟ සිටින කිසිවෙක් පෙනෙන්නේ නැත. ඔබ දන්නා අයට යන පණිවිඩ පිටයන පෙට්ටියේ රැඳී සිටී.</string>
+    <string name="home_new_location_off">ස්ථානය අක්‍රිය නිසා Android හි මේ අනුවාදයේ ළඟ සිටින කිසිවෙක් පෙනෙන්නේ නැත. ඔබ දන්නා අයට යන පණිවිඩ පිටයන පෙට්ටියේ රැඳී සිටී.</string>
+    <plurals name="home_snackbar_deleted">
+        <item quantity="one">සංවාද %1$dක් මැකුවා</item>
+        <item quantity="other">සංවාද %1$dක් මැකුවා</item>
+    </plurals>
+    <string name="home_snackbar_undo">පෙර සේ කරන්න</string>
+    <plurals name="home_snackbar_left_area">
+        <item quantity="one">ඔබ ප්‍රදේශයෙන් ඉවත් වුණා. සමූහ %1$dක් පරාසයෙන් පිටත.</item>
+        <item quantity="other">ඔබ ප්‍රදේශයෙන් ඉවත් වුණා. සමූහ %1$dක් පරාසයෙන් පිටත.</item>
+    </plurals>
+    <string name="home_network_title">ජාලය</string>
+    <string name="home_network_in_area">මේ ප්‍රදේශයේ</string>
+    <string name="home_network_nearby">ළඟ (හොප් 1)</string>
+    <string name="home_network_via_hops">හොප් හරහා (7 දක්වා)</string>
+    <plurals name="home_network_peers">
+        <item quantity="one">%1$d දෙනෙක්</item>
+        <item quantity="other">%1$d දෙනෙක්</item>
+    </plurals>
+    <string name="home_network_fast_transfer">වේගවත් හුවමාරුව</string>
+    <string name="home_network_battery">බැටරි ප්‍රකාරය</string>
+    <string name="home_network_on">සක්‍රියයි</string>
+    <string name="home_network_off">අක්‍රියයි</string>
+    <string name="home_network_not_allowed">අවසර නැත</string>
+    <string name="home_network_location_off">ස්ථානය අක්‍රිය</string>
+    <string name="home_battery_balanced">සමබර</string>
+    <string name="home_battery_saver">බැටරි සුරැකුම</string>
+    <string name="home_battery_always_on">සැමවිටම සක්‍රිය</string>
+    <string name="home_network_settings">ජාල සැකසීම්</string>
+    <string name="home_archive_back">සංවාද වෙත ආපසු</string>
+    <string name="home_archive_note">නව පණිවිඩයක් ලැබුණු විට සංවාදය “සංවාද” වෙත ආපසු එයි. නිහඬ කළ සංවාද මෙහි රැඳේ.</string>
+    <string name="home_archive_empty">සංරක්ෂිත සංවාද නැත</string>
+    <string-array name="home_weekdays">
+        <item>සඳුදා</item>
+        <item>අඟහ</item>
+        <item>බදාදා</item>
+        <item>බ්‍රහස්</item>
+        <item>සිකු</item>
+        <item>සෙන</item>
+        <item>ඉරිදා</item>
+    </string-array>
+    <string-array name="home_months">
+        <item>ජන</item>
+        <item>පෙබ</item>
+        <item>මාර්තු</item>
+        <item>අප්‍රේල්</item>
+        <item>මැයි</item>
+        <item>ජූනි</item>
+        <item>ජූලි</item>
+        <item>අගෝ</item>
+        <item>සැප්</item>
+        <item>ඔක්</item>
+        <item>නොවැ</item>
+        <item>දෙසැ</item>
+    </string-array>
+    <string name="home_date">%2$s %1$d</string>
+</resources>

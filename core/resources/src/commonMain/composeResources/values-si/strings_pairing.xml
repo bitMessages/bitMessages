@@ -1,0 +1,23 @@
+<resources>
+    <string name="pairing_ask_title">වේගවත් හුවමාරුවට යුගල කරන්නද?</string>
+    <string name="pairing_ask_body">%1$s වෙත 1 MB ට වැඩි ඡායාරූප සහ ගොනු යැවීමට වේගවත් හුවමාරුව අවශ්‍යයි. %1$s ගේ දුරකථනය ඉලක්කම් 6ක PIN එකකින් එක් වරක් යුගල කළ යුතුයි.</string>
+    <string name="pairing_pair">යුගල කරන්න</string>
+    <string name="pairing_pair_unavailable">යුගල කරන්න, ඉලක්කම් 6 ම ඇතුළත් කරන තෙක් නොමැත</string>
+    <string name="pairing_show_title">මේ PIN එක %1$s ගේ දුරකථනයේ ඇතුළත් කරන්න</string>
+    <string name="pairing_show_body">දුරකථන දෙක ළඟින් තබා ගන්න.</string>
+    <string name="pairing_pin_description">PIN: %1$s</string>
+    <string name="pairing_enter_title">%1$s ගේ දුරකථනයේ ඇති PIN එක ඇතුළත් කරන්න</string>
+    <string name="pairing_enter_body">%1$s ගේ දුරකථනයේ ඉලක්කම් 6ක PIN එකක් පෙනේ.</string>
+    <string name="pairing_pin_label">ඉලක්කම් 6ක PIN එක</string>
+    <string name="pairing_pin_help">%1$s ගේ දුරකථනයේ පෙනේ · ඉලක්කම් 6න් %2$d</string>
+    <string name="pairing_pin_help_description">%1$s ගේ දුරකථනයේ පෙනේ. ඉලක්කම් 6න් %2$d.</string>
+    <string name="pairing_waiting_title">%1$s සමඟ යුගල කරමින්</string>
+    <string name="pairing_waiting_body">යුගල කිරීම අවසන් වන තෙක් දුරකථන දෙක ළඟින් තබා ගන්න.</string>
+    <string name="pairing_progress">යුගල කරමින්</string>
+    <string name="pairing_success_title">වේගවත් හුවමාරුව සක්‍රියයි</string>
+    <string name="pairing_success_body">%1$s වෙත ඡායාරූප සහ ගොනු %1$s ළඟ සිටින විට වේගවත් හුවමාරුවෙන් යයි. %1$s ගේ පැතිකඩේ දැන් මෙය පෙනේ.</string>
+    <string name="pairing_done">හරි</string>
+    <string name="pairing_failure_title">යුගල කිරීම අවසන් වුණේ නැත</string>
+    <string name="pairing_failure_body">දුරකථන ළඟින් තබාගෙන Wi-Fi සක්‍රිය දැයි බලන්න. ඉන්පසු නැවත උත්සාහ කරන්න.</string>
+    <string name="pairing_try_again">නැවත උත්සාහ කරන්න</string>
+</resources>

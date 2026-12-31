@@ -1,0 +1,20 @@
+<resources>
+    <string name="common_back">ආපසු</string>
+    <string name="common_close">වසන්න</string>
+    <string name="common_cancel">අවලංගු කරන්න</string>
+    <string name="common_ok">හරි</string>
+    <string name="common_more_options">තවත් විකල්ප</string>
+    <string name="common_clear_search">සෙවීම හිස් කරන්න</string>
+    <string name="common_loading">පූරණය වෙමින්</string>
+    <string name="common_expanded">දිග හැර ඇත</string>
+    <string name="common_collapsed">හකුළා ඇත</string>
+    <string name="common_network_details">ජාල විස්තර විවෘත කරන්න</string>
+    <string name="common_reactions_show_all">ප්‍රතිචාර දැක්වූ අය පෙන්වන්න</string>
+    <string name="common_not_saved">සුරැකුණේ නැත</string>
+    <plurals name="common_reactions_more">
+        <item quantity="one">තවත් ප්‍රතිචාර %1$dක්</item>
+        <item quantity="other">තවත් ප්‍රතිචාර %1$dක්</item>
+    </plurals>
+    <string name="common_clock_title">දිනය සහ වේලාව පරීක්ෂා කරන්න</string>
+    <string name="common_clock_body">මේ දුරකථනයේ සහ ළඟ ඇති දුරකථනයක වේලාව වෙනස්, ඒ නිසා ඒවාට සම්බන්ධ විය නොහැක. සැකසීම් තුළ ස්වයංක්‍රිය දිනය සහ වේලාව සක්‍රිය කරන්න.</string>
+</resources>
