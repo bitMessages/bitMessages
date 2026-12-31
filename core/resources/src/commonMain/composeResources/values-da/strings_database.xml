@@ -1,0 +1,16 @@
+<resources>
+    <string name="database_now_title">Telefonen giver ikke adgang til dine beskeder lige nu</string>
+    <string name="database_now_body">De er stadig på telefonen. Appen prøver igen, hver gang du åbner den. Hvis det fortsætter, så genstart telefonen.</string>
+    <string name="database_not_ready_title">Appen kan ikke starte lige nu</string>
+    <string name="database_not_ready_body">Telefonen lader ikke appen gemme sine nøgler i øjeblikket. Appen prøver igen, hver gang du åbner den. Hvis det fortsætter, så genstart telefonen.</string>
+    <string name="database_damaged_title">Dine beskeder kan ikke åbnes</string>
+    <string name="database_damaged_body">Genstart først telefonen, og prøv så igen. Hvis det ikke hjælper, kan du slette alt og begynde forfra.</string>
+    <string name="database_unreadable_title">Dine beskeder kan ikke åbnes på denne telefon</string>
+    <string name="database_unreadable_body">De kan ikke gendannes. For at bruge appen igen skal du slette alt og begynde forfra.</string>
+    <string name="database_broken_title">Nogle beskeder på denne telefon kan ikke læses</string>
+    <string name="database_broken_body">Intet blev slettet. Prøv igen, eller genstart først telefonen. Appen gennemgår så alt, den har gemt, og det kan tage lidt tid. Hvis det ikke hjælper, kan du slette alt og begynde forfra. Så er dine beskeder, dine kontakter og din identitet væk.</string>
+    <string name="database_older_body">De er fra en ældre testversion og kan ikke gendannes. For at bruge appen igen skal du slette alt og begynde forfra.</string>
+    <string name="database_try_again">Prøv igen</string>
+    <string name="database_trying">Prøver…</string>
+    <string name="database_erase">Slet og begynd forfra</string>
+</resources>

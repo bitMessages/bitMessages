@@ -1,0 +1,4 @@
+<resources>
+    <string name="voice_microphone_denied">For at optage talebeskeder skal du tillade mikrofonen for appen i Indstillinger.</string>
+    <string name="voice_recording_failed">Talebeskeden kunne ikke optages. Prøv igen.</string>
+</resources>

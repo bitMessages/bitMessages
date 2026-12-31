@@ -1,0 +1,153 @@
+<resources>
+    <string name="home_title">bitMessages</string>
+    <string name="home_title_label">bitMessages. Hold nede for at starte nødsletning</string>
+    <string name="home_wipe_counting">Sletter alle data om %1$d s</string>
+    <string name="home_wipe_body">Chats, nøgler og kontakter på telefonen. Sluk skærmen for at stoppe</string>
+    <string name="home_wipe_counting_keep_saved">Sletter chats og din identitet om %1$d s</string>
+    <string name="home_wipe_body_keep_saved">Gemte beskeder bliver normalt. Sluk skærmen for at stoppe</string>
+    <string name="home_wipe_cancel_label">Annuller. Intet slettes</string>
+    <string name="home_wipe_stopped">Intet slettet</string>
+    <string name="home_wipe_stopped_left">Stoppet, da du forlod skærmen. Intet slettet</string>
+    <plurals name="home_chip_in_area">
+        <item quantity="one">%1$d peer i området. Bluetooth-nettet er slået til.</item>
+        <item quantity="other">%1$d peers i området. Bluetooth-nettet er slået til.</item>
+    </plurals>
+    <string name="home_chip_no_peers">Ingen peers i området. Bluetooth-nettet er slået til.</string>
+    <string name="home_chip_bluetooth_on">Bluetooth-nettet er slået til.</string>
+    <string name="home_chip_bluetooth_off">Bluetooth er slået fra.</string>
+    <string name="home_chip_bluetooth_not_allowed">Bluetooth er ikke tilladt.</string>
+    <string name="home_chip_location_off">Placering er slået fra.</string>
+    <string name="home_chip_short_bluetooth_off">Bluetooth fra</string>
+    <string name="home_bt_off_title">Bluetooth er slået fra</string>
+    <string name="home_bt_off_body">Slå det til i telefonens indstillinger. Uden det kan appen ikke finde personer eller sende beskeder.</string>
+    <string name="home_bt_denied_title">Bluetooth er ikke tilladt</string>
+    <string name="home_bt_denied_body">Tillad Bluetooth, så appen kan finde peers og sende beskeder.</string>
+    <string name="home_bt_denied_action">Tillad Bluetooth</string>
+    <string name="home_location_off_title">Placering er slået fra</string>
+    <string name="home_location_off_body">På denne Android-version finder appen ingen peers, når placering er slået fra.</string>
+    <string name="home_live_area">Livechat i området</string>
+    <plurals name="home_live_area_sub">
+        <item quantity="one">%1$d i området · Offentlig</item>
+        <item quantity="other">%1$d i området · Offentlig</item>
+    </plurals>
+    <plurals name="home_live_area_label">
+        <item quantity="one">Livechat i området, offentlig chat. %1$d peer i området</item>
+        <item quantity="other">Livechat i området, offentlig chat. %1$d peers i området</item>
+    </plurals>
+    <string name="home_live_area_nobody">Ingen i området lige nu</string>
+    <string name="home_live_area_bluetooth_off">Slå Bluetooth til for at deltage</string>
+    <string name="home_live_area_not_allowed">Tillad Bluetooth for at deltage</string>
+    <string name="home_live_area_location_off">Slå placering til for at deltage</string>
+    <string name="home_live_area_label_state">Livechat i området, offentlig chat. %1$s</string>
+    <string name="home_live_area_label_unknown">Livechat i området, offentlig chat</string>
+    <string name="home_row_group">gruppe</string>
+    <string name="home_row_pinned">fastgjort</string>
+    <string name="home_row_muted">lydløs</string>
+    <plurals name="home_row_hops">
+        <item quantity="one">Via %1$d hop</item>
+        <item quantity="other">Via %1$d hop</item>
+    </plurals>
+    <plurals name="home_row_unread">
+        <item quantity="one">%1$d ulæst</item>
+        <item quantity="other">%1$d ulæste</item>
+    </plurals>
+    <string name="home_preview_sender">%1$s: %2$s</string>
+    <string name="home_preview_draft">Kladde:</string>
+    <string name="home_preview_voice">Talebesked, %1$s</string>
+    <string name="home_preview_photo">Billede · %1$s</string>
+    <string name="home_preview_photo_label">Billede, %1$s</string>
+    <string name="home_preview_file">%1$s · %2$s</string>
+    <string name="home_preview_file_label">Fil, %1$s</string>
+    <string name="home_preview_file_label_caption">Fil, %1$s, %2$s</string>
+    <string name="home_preview_reaction">%1$s reagerede med %2$s på “%3$s”</string>
+    <string name="home_status_failed">Mislykkedes</string>
+    <string name="home_action_pin">Fastgør</string>
+    <string name="home_action_unpin">Frigør</string>
+    <string name="home_action_mute">Slå lyden fra</string>
+    <string name="home_action_unmute">Slå lyden til</string>
+    <string name="home_action_archive">Arkivér</string>
+    <string name="home_action_unarchive">Fjern fra arkiv</string>
+    <string name="home_action_delete">Slet</string>
+    <string name="home_action_open">Åbn chat</string>
+    <string name="home_action_select">Vælg</string>
+    <string name="home_action_unselect">Fjern markering</string>
+    <plurals name="home_selected">
+        <item quantity="one">%1$d valgt</item>
+        <item quantity="other">%1$d valgt</item>
+    </plurals>
+    <string name="home_cancel_selection">Annuller markering</string>
+    <string name="home_archived">Arkiverede</string>
+    <plurals name="home_archived_label">
+        <item quantity="one">Arkiverede, %1$d chat</item>
+        <item quantity="other">Arkiverede, %1$d chats</item>
+    </plurals>
+    <plurals name="home_empty_peers">
+        <item quantity="one">%1$d peer er i området. Tryk på plusset for at skrive til nogen.</item>
+        <item quantity="other">%1$d peers er i området. Tryk på plusset for at skrive til nogen.</item>
+    </plurals>
+    <string name="home_empty_open_live">Åbn livechatten</string>
+    <string name="home_no_results_title">Ingen chats fundet</string>
+    <string name="home_no_results_body">Ingen chat matcher “%1$s”.</string>
+    <string name="home_create">Ny besked eller ny gruppe</string>
+    <string name="home_new_message">Ny besked</string>
+    <string name="home_new_group_size">Op til %1$d personer</string>
+    <string name="home_new_scan">Scan QR-kode</string>
+    <string name="home_new_scan_body">Verificer en ven, og start en chat</string>
+    <string name="home_new_bt_off">Bluetooth er slået fra, så ingen i nærheden vises. Beskeder til personer, du kender, venter i udbakken.</string>
+    <string name="home_new_bt_denied">Appen må ikke bruge Bluetooth, så ingen i nærheden vises. Beskeder til personer, du kender, venter i udbakken.</string>
+    <string name="home_new_location_off">Placering er slået fra, så ingen i nærheden vises på denne Android-version. Beskeder til personer, du kender, venter i udbakken.</string>
+    <plurals name="home_snackbar_deleted">
+        <item quantity="one">%1$d chat slettet</item>
+        <item quantity="other">%1$d chats slettet</item>
+    </plurals>
+    <string name="home_snackbar_undo">Fortryd</string>
+    <plurals name="home_snackbar_left_area">
+        <item quantity="one">Du forlod området. %1$d gruppe er uden for rækkevidde.</item>
+        <item quantity="other">Du forlod området. %1$d grupper er uden for rækkevidde.</item>
+    </plurals>
+    <string name="home_network_title">Netværk</string>
+    <string name="home_network_in_area">I området</string>
+    <string name="home_network_nearby">I nærheden (1 hop)</string>
+    <string name="home_network_via_hops">Via hop (op til 7)</string>
+    <plurals name="home_network_peers">
+        <item quantity="one">%1$d peer</item>
+        <item quantity="other">%1$d peers</item>
+    </plurals>
+    <string name="home_network_fast_transfer">Hurtig overførsel</string>
+    <string name="home_network_battery">Batteritilstand</string>
+    <string name="home_network_on">Til</string>
+    <string name="home_network_off">Fra</string>
+    <string name="home_network_not_allowed">Ikke tilladt</string>
+    <string name="home_network_location_off">Placering fra</string>
+    <string name="home_battery_balanced">Balanceret</string>
+    <string name="home_battery_saver">Batterisparer</string>
+    <string name="home_battery_always_on">Altid til</string>
+    <string name="home_network_settings">Netværksindstillinger</string>
+    <string name="home_archive_back">Tilbage til chats</string>
+    <string name="home_archive_note">En chat kommer tilbage til Chats, når der kommer en ny besked. Lydløse chats bliver her.</string>
+    <string name="home_archive_empty">Ingen arkiverede chats</string>
+    <string-array name="home_weekdays">
+        <item>man.</item>
+        <item>tirs.</item>
+        <item>ons.</item>
+        <item>tors.</item>
+        <item>fre.</item>
+        <item>lør.</item>
+        <item>søn.</item>
+    </string-array>
+    <string-array name="home_months">
+        <item>jan.</item>
+        <item>feb.</item>
+        <item>mar.</item>
+        <item>apr.</item>
+        <item>maj</item>
+        <item>jun.</item>
+        <item>jul.</item>
+        <item>aug.</item>
+        <item>sep.</item>
+        <item>okt.</item>
+        <item>nov.</item>
+        <item>dec.</item>
+    </string-array>
+    <string name="home_date">%1$d. %2$s</string>
+</resources>
