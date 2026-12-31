@@ -30,7 +30,7 @@
     <string name="action_save">Save</string>
     <string name="ob_step">Step %1$d of 4</string>
     <string name="ob_welcome_title">Chat with people near you</string>
-    <string name="ob_welcome_body">Messages go from phone to phone over Bluetooth and Wi-Fi. There is no internet, no account and no phone number.</string>
+    <string name="ob_welcome_body">Messages go from phone to phone over Bluetooth. There is no internet, no account and no phone number.</string>
     <string name="ob_how_title">How messages travel</string>
     <string name="ob_how_body">A message can go through other phones to reach your friend.</string>
     <string name="ob_how_hops">A message can go through up to 7 phones.</string>
