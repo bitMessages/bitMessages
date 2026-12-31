@@ -1,0 +1,136 @@
+<resources>
+    <string name="avatar_title">Chọn hình đại diện</string>
+    <string name="avatar_close_label">Đóng mà không lưu</string>
+    <string name="avatar_preview_label">Hình đại diện của bạn: %1$s, %2$s</string>
+    <string name="avatar_caption_default">Mặc định, tạo từ khóa của bạn</string>
+    <string name="avatar_caption_chosen">Bất kỳ ai trong mạng lưới sẽ sớm thấy</string>
+    <string name="avatar_shuffle">Xáo trộn</string>
+    <string name="avatar_kind_shapes">Hình khối</string>
+    <string name="avatar_kind_emoji">Biểu tượng cảm xúc</string>
+    <string name="avatar_kind_letter">Chữ cái</string>
+    <string name="avatar_color">Màu sắc</string>
+    <string name="avatar_emoji_label">Biểu tượng cảm xúc %1$s</string>
+    <string name="avatar_letter_label">Chữ cái %1$s</string>
+    <string name="avatar_letter_text">Chữ cái đầu trong tên bạn, trên màu bạn chọn. Chữ sẽ đổi khi bạn đổi tên.</string>
+    <string name="avatar_group_title">Hình đại diện nhóm</string>
+    <string name="avatar_back_label">Quay lại mà không lưu</string>
+    <string name="avatar_group_preview_label">Hình đại diện nhóm: %1$s, %2$s</string>
+    <string name="avatar_group_caption_new">Mọi người trong nhóm đều thấy</string>
+    <string name="avatar_group_caption_default">Mặc định, tạo từ mã nhóm</string>
+    <string name="avatar_group_caption_chosen">Thành viên sẽ thấy trong lần cập nhật nhóm tiếp theo</string>
+    <string name="avatar_group_letter_text">Chữ cái đầu trong tên nhóm, trên màu bạn chọn. Chữ sẽ đổi khi nhóm đổi tên.</string>
+    <string name="avatar_use_default">Dùng mặc định</string>
+    <string name="avatar_change_label">Đổi hình đại diện</string>
+    <string-array name="avatar_shape_names">
+        <item>Viên sỏi</item>
+        <item>Hình thoi</item>
+        <item>Đỉnh núi</item>
+        <item>Lục giác</item>
+        <item>Giọt nước</item>
+        <item>Chiếc lá</item>
+        <item>Trái tim</item>
+        <item>Trăng khuyết</item>
+        <item>Lấp lánh</item>
+        <item>Ngôi sao</item>
+        <item>Bùng nổ</item>
+        <item>Mặt trời</item>
+        <item>Dấu hoa thị</item>
+        <item>Đồng hồ cát</item>
+        <item>Chong chóng</item>
+        <item>La bàn</item>
+        <item>Ba lá</item>
+        <item>Bông hoa</item>
+        <item>Hoa nở</item>
+        <item>Hoa hồng gió</item>
+        <item>Hoa đào</item>
+        <item>Chiếc nhẫn</item>
+        <item>Bia ngắm</item>
+        <item>Hành tinh</item>
+        <item>Sọc</item>
+        <item>Sóng</item>
+        <item>Chữ chi</item>
+        <item>Mũi nhọn</item>
+        <item>Cầu vồng</item>
+        <item>Sóng phát</item>
+        <item>Bộ cân bằng</item>
+        <item>Tia chớp</item>
+        <item>Năm</item>
+        <item>Bộ ba</item>
+        <item>Hào quang</item>
+        <item>Chùm</item>
+        <item>Bàn cờ</item>
+        <item>Gạch lát</item>
+        <item>Tim điểm ảnh</item>
+        <item>Chăn ghép</item>
+        <item>Nụ cười</item>
+        <item>Nháy mắt</item>
+        <item>Con ma</item>
+        <item>Mèo</item>
+        <item>Robot</item>
+        <item>Mầm cây</item>
+        <item>Ngọn núi</item>
+        <item>Cá</item>
+        <item>Đám mây</item>
+        <item>Bông tuyết</item>
+        <item>Cây thông</item>
+        <item>Nấm</item>
+        <item>Ngọn lửa</item>
+        <item>Xương rồng</item>
+        <item>Dấu chân</item>
+        <item>Lông vũ</item>
+        <item>Vương miện</item>
+        <item>Đá quý</item>
+        <item>Chìa khóa</item>
+        <item>Mỏ neo</item>
+        <item>Chiếc ô</item>
+        <item>Chuông</item>
+        <item>Cốc</item>
+        <item>Diều</item>
+        <item>Khối lập phương</item>
+        <item>Xoắn ốc</item>
+        <item>Vô cực</item>
+        <item>Dấu thăng</item>
+        <item>Một nửa</item>
+        <item>Bốn phần</item>
+        <item>Chu kỳ</item>
+        <item>Mắt xích</item>
+        <item>Cú mèo</item>
+        <item>Chim</item>
+        <item>Thỏ</item>
+        <item>Gấu</item>
+        <item>Ếch</item>
+        <item>Cáo</item>
+        <item>Bướm</item>
+        <item>Ốc sên</item>
+    </string-array>
+    <string-array name="avatar_color_names">
+        <item>Hồng nhạt</item>
+        <item>Mơ nhạt</item>
+        <item>Mù tạt nhạt</item>
+        <item>Rêu nhạt</item>
+        <item>Mòng két nhạt</item>
+        <item>Da trời nhạt</item>
+        <item>Diên vĩ nhạt</item>
+        <item>Phong lan nhạt</item>
+        <item>Hồng đậm</item>
+        <item>Mơ đậm</item>
+        <item>Mù tạt đậm</item>
+        <item>Rêu đậm</item>
+        <item>Mòng két đậm</item>
+        <item>Da trời đậm</item>
+        <item>Diên vĩ đậm</item>
+        <item>Phong lan đậm</item>
+        <item>Đá</item>
+        <item>Sương</item>
+        <item>Than chì</item>
+        <item>Nâu đất</item>
+        <item>San hô nhạt</item>
+        <item>Chanh nhạt</item>
+        <item>Biển nhạt</item>
+        <item>Tím nhạt</item>
+        <item>San hô đậm</item>
+        <item>Chanh đậm</item>
+        <item>Biển đậm</item>
+        <item>Tím đậm</item>
+    </string-array>
+</resources>

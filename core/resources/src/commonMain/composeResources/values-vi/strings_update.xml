@@ -1,0 +1,4 @@
+<resources>
+    <string name="update_title">Cập nhật bitMessages</string>
+    <string name="update_body">Tin nhắn của bạn được lưu bởi phiên bản ứng dụng mới hơn. Chưa có gì bị xóa. Hãy cài phiên bản mới nhất để mở.</string>
+</resources>

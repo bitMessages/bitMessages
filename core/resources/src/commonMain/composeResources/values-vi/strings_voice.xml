@@ -1,0 +1,4 @@
+<resources>
+    <string name="voice_microphone_denied">Để ghi tin nhắn thoại, hãy cho phép ứng dụng này dùng micrô trong Cài đặt.</string>
+    <string name="voice_recording_failed">Không ghi được tin nhắn thoại. Hãy thử lại.</string>
+</resources>

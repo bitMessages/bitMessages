@@ -1,0 +1,6 @@
+<resources>
+    <string name="onboarding_avatar_note">Nhấn vào hình đại diện để đổi.</string>
+    <string name="onboarding_fingerprint_label">Dấu vân tay: %1$s</string>
+    <string name="onboarding_perm_note_android">Trên Android 11 trở về trước, ứng dụng xin quyền Vị trí. Android cần quyền này để quét Bluetooth.</string>
+    <string name="onboarding_location_body">Trên Android 11 trở về trước, Bluetooth không tìm thấy điện thoại nào khi vị trí tắt. Ứng dụng không dùng vị trí của bạn.</string>
+</resources>

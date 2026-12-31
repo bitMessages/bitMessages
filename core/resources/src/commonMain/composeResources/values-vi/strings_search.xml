@@ -1,0 +1,19 @@
+<resources>
+    <string name="search_open">Tìm kiếm</string>
+    <string name="search_close">Đóng tìm kiếm</string>
+    <string name="search_close_to_tab">Đóng tìm kiếm, quay lại %1$s</string>
+    <string name="tab_search_chats">Tìm cuộc trò chuyện</string>
+    <string name="tab_search_people">Tìm người</string>
+    <string name="search_all_chats">Tất cả cuộc trò chuyện</string>
+    <string name="search_everyone">Tất cả mọi người</string>
+    <string name="search_group_chats">Trò chuyện</string>
+    <string name="search_group_people">Mọi người</string>
+    <string name="search_recent">Gần đây</string>
+    <string name="search_recent_clear_all">Xóa tất cả</string>
+    <string name="search_recent_remove">Xóa %1$s khỏi mục gần đây</string>
+    <string name="search_no_results">Không có kết quả cho “%1$s”</string>
+    <string name="search_no_results_hint">Tìm theo tên cuộc trò chuyện và người. Tìm trong nội dung tin nhắn sẽ có ở bản cập nhật sau.</string>
+    <plurals name="search_results_count">
+        <item quantity="other">%1$d kết quả</item>
+    </plurals>
+</resources>

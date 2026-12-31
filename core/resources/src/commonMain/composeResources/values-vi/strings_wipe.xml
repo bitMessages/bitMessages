@@ -1,0 +1,22 @@
+<resources>
+    <string name="wipe_close">Đóng mà không xóa</string>
+    <string name="wipe_screen_title">Xóa khẩn cấp</string>
+    <string name="wipe_title">Xóa mọi thứ?</string>
+    <string name="wipe_body">Thao tác này xóa mọi cuộc trò chuyện và danh tính của bạn. Bạn không thể hoàn tác.</string>
+    <string name="wipe_title_keep_saved">Xóa các cuộc trò chuyện và danh tính của bạn?</string>
+    <string name="wipe_body_keep_saved">Thao tác này xóa mọi cuộc trò chuyện, danh tính của bạn và các tin nhắn thoại trong Tin nhắn đã lưu. Ghi chú văn bản ở đó thường vẫn ở trên điện thoại này, và những tin chuyển tiếp đến đó có thể cho thấy bạn nói chuyện với ai. Bạn không thể hoàn tác.</string>
+    <string name="wipe_failed_title">Chưa xóa xong</string>
+    <string name="wipe_failed_body">Một số dữ liệu vẫn còn trên điện thoại này. Giữ nút lần nữa để thử lại. Nếu vẫn không được, hãy giải phóng bộ nhớ hoặc xóa ứng dụng.</string>
+    <string name="wipe_hold">Giữ để xóa</string>
+    <string name="wipe_covered">Một ứng dụng khác đang che màn hình. Hãy đóng ứng dụng đó để xóa.</string>
+    <plurals name="wipe_hold_description">
+        <item quantity="other">Xóa mọi dữ liệu. Nhấn đúp và giữ trong %1$d giây</item>
+    </plurals>
+    <plurals name="wipe_hold_description_keep_saved">
+        <item quantity="other">Xóa các cuộc trò chuyện và danh tính của bạn. Nhấn đúp và giữ trong %1$d giây</item>
+    </plurals>
+    <string name="wipe_progress">Tiến trình giữ để xóa</string>
+    <plurals name="wipe_progress_left">
+        <item quantity="other">Xóa sau %1$d giây</item>
+    </plurals>
+</resources>

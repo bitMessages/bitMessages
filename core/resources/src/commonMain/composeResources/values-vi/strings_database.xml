@@ -1,0 +1,16 @@
+<resources>
+    <string name="database_now_title">Hiện điện thoại không cho truy cập tin nhắn của bạn</string>
+    <string name="database_now_body">Tin nhắn vẫn còn trên điện thoại này. Ứng dụng thử lại mỗi khi bạn mở. Nếu vẫn vậy, hãy khởi động lại điện thoại.</string>
+    <string name="database_not_ready_title">Hiện không khởi động được ứng dụng</string>
+    <string name="database_not_ready_body">Lúc này điện thoại không cho ứng dụng lưu khóa. Ứng dụng thử lại mỗi khi bạn mở. Nếu vẫn vậy, hãy khởi động lại điện thoại.</string>
+    <string name="database_damaged_title">Không mở được tin nhắn của bạn</string>
+    <string name="database_damaged_body">Trước hết hãy khởi động lại điện thoại rồi thử lại. Nếu không được, bạn có thể xóa mọi thứ và bắt đầu lại.</string>
+    <string name="database_unreadable_title">Không mở được tin nhắn của bạn trên điện thoại này</string>
+    <string name="database_unreadable_body">Không thể khôi phục tin nhắn. Để dùng lại ứng dụng, hãy xóa mọi thứ và bắt đầu lại.</string>
+    <string name="database_broken_title">Không đọc được một số tin nhắn trên điện thoại này</string>
+    <string name="database_broken_body">Chưa có gì bị xóa. Hãy thử lại, hoặc khởi động lại điện thoại trước. Sau đó ứng dụng sẽ xem lại mọi thứ đã lưu, việc này có thể mất một lúc. Nếu không được, bạn có thể xóa mọi thứ và bắt đầu lại. Khi đó tin nhắn, danh bạ và danh tính của bạn sẽ mất.</string>
+    <string name="database_older_body">Tin nhắn đến từ phiên bản thử nghiệm cũ và không thể khôi phục. Để dùng lại ứng dụng, hãy xóa mọi thứ và bắt đầu lại.</string>
+    <string name="database_try_again">Thử lại</string>
+    <string name="database_trying">Đang thử…</string>
+    <string name="database_erase">Xóa và bắt đầu lại</string>
+</resources>

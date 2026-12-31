@@ -1,0 +1,137 @@
+<resources>
+    <string name="chatsheet_menu_view_profile">Xem hồ sơ</string>
+    <string name="chatsheet_menu_search">Tìm kiếm</string>
+    <string name="chatsheet_menu_mute">Tắt tiếng</string>
+    <string name="chatsheet_menu_unmute">Bật tiếng</string>
+    <string name="chatsheet_menu_clear_history">Xóa lịch sử trên điện thoại này</string>
+    <string name="chatsheet_day_today">Hôm nay</string>
+    <string name="chatsheet_day_yesterday">Hôm qua</string>
+    <string name="chatsheet_day_date">%1$d %2$s</string>
+    <string-array name="chatsheet_months">
+        <item>thg 1</item>
+        <item>thg 2</item>
+        <item>thg 3</item>
+        <item>thg 4</item>
+        <item>thg 5</item>
+        <item>thg 6</item>
+        <item>thg 7</item>
+        <item>thg 8</item>
+        <item>thg 9</item>
+        <item>thg 10</item>
+        <item>thg 11</item>
+        <item>thg 12</item>
+    </string-array>
+    <string name="chatsheet_moment">%1$s %2$s</string>
+    <string name="chatsheet_size_kb">%1$d KB</string>
+    <string name="chatsheet_size_mb">%1$d,%2$d MB</string>
+    <string name="chatsheet_size_mb_whole">%1$d MB</string>
+    <string name="chatsheet_quote">“%1$s”</string>
+    <string name="chatsheet_body_photo">Ảnh</string>
+    <string name="chatsheet_body_voice">Tin nhắn thoại</string>
+    <string name="chatsheet_body_with_size">%1$s · %2$s</string>
+    <string name="chatsheet_body_with_size_a11y">%1$s, %2$s</string>
+    <string name="chatsheet_info_title">Thông tin tin nhắn</string>
+    <string name="chatsheet_info_read">Đã đọc</string>
+    <string name="chatsheet_info_failed">Chưa gửi được</string>
+    <string name="chatsheet_info_received">Đã nhận</string>
+    <string name="chatsheet_info_edited">Đã sửa</string>
+    <string name="chatsheet_info_edit_waiting">Người kia chưa nhận được thay đổi</string>
+    <string name="chatsheet_info_transport">Cách truyền</string>
+    <string name="chatsheet_info_fast_transfer">Truyền nhanh</string>
+    <string name="chatsheet_info_path">Đường đi</string>
+    <string name="chatsheet_info_path_direct">Trực tiếp</string>
+    <plurals name="chatsheet_info_path_hops">
+        <item quantity="other">Qua %1$d chặng</item>
+    </plurals>
+    <string name="chatsheet_emoji_title">Thêm cảm xúc</string>
+    <string name="chatsheet_emoji_search">Tìm biểu tượng cảm xúc</string>
+    <string name="chatsheet_emoji_categories">Nhóm biểu tượng cảm xúc</string>
+    <string name="chatsheet_emoji_cat_recent">Gần đây</string>
+    <string name="chatsheet_emoji_cat_smileys">Mặt cười và con người</string>
+    <string name="chatsheet_emoji_cat_animals">Động vật và thiên nhiên</string>
+    <string name="chatsheet_emoji_cat_food">Đồ ăn và đồ uống</string>
+    <string name="chatsheet_emoji_cat_travel">Du lịch và địa điểm</string>
+    <string name="chatsheet_emoji_cat_activities">Hoạt động</string>
+    <string name="chatsheet_emoji_cat_objects">Đồ vật</string>
+    <string name="chatsheet_emoji_cat_symbols">Ký hiệu</string>
+    <string name="chatsheet_emoji_cat_flags">Cờ</string>
+    <plurals name="chatsheet_emoji_results">
+        <item quantity="other">%1$d kết quả</item>
+    </plurals>
+    <string name="chatsheet_emoji_footer_browse">Nhấn để thêm. Mục được tô sáng là của bạn: nhấn để gỡ.</string>
+    <string name="chatsheet_emoji_footer_search">Nhấn một mục để thêm. Nhấn mục được tô sáng để gỡ của bạn.</string>
+    <string name="chatsheet_emoji_react">Thả cảm xúc</string>
+    <string name="chatsheet_emoji_remove">Gỡ cảm xúc của bạn</string>
+    <plurals name="chatsheet_reactions_title">
+        <item quantity="other">%1$d cảm xúc</item>
+    </plurals>
+    <string name="chatsheet_reactions_you">Bạn</string>
+    <plurals name="chatsheet_reactions_row">
+        <item quantity="other">%1$s: %2$d cảm xúc</item>
+    </plurals>
+    <string name="chatsheet_reactions_yours">Cảm xúc của bạn: %1$s</string>
+    <string name="chatsheet_reactions_remove">Gỡ</string>
+    <string name="chatsheet_reactions_peer">%1$s đã thả %2$s</string>
+    <string name="chatsheet_reactions_add">Thêm cảm xúc của bạn</string>
+    <string name="chatsheet_attach_title">Đính kèm ảnh hoặc tệp</string>
+    <string name="chatsheet_attach_recent">Gần đây</string>
+    <string name="chatsheet_attach_gallery">Thư viện</string>
+    <string name="chatsheet_attach_files">Tệp</string>
+    <string name="chatsheet_attach_files_note">Tệp được gửi nguyên trạng, gồm cả mọi thông tin lưu bên trong.</string>
+    <plurals name="chatsheet_attach_partial">
+        <item quantity="other">Bạn đã cho phép truy cập %1$d ảnh.</item>
+    </plurals>
+    <string name="chatsheet_attach_manage">Quản lý</string>
+    <string name="chatsheet_attach_bluetooth_only">Hiện chỉ Bluetooth đến được cuộc trò chuyện này. Mỗi ảnh được nén xuống dưới 1 MB. Tệp trên 1 MB cần truyền nhanh.</string>
+    <string name="chatsheet_attach_photo">Ảnh, %1$s</string>
+    <string name="chatsheet_attach_photo_selected">Ảnh, %1$s, đã chọn %2$d</string>
+    <string name="chatsheet_attach_none_title">Cho phép truy cập ảnh của bạn</string>
+    <string name="chatsheet_attach_none_body">Ảnh gần đây hiện ở đây. Bạn cũng có thể chọn từng ảnh.</string>
+    <string name="chatsheet_attach_choose">Chọn từ thư viện</string>
+    <string name="chatsheet_attach_allow">Cho phép truy cập</string>
+    <string name="chatsheet_attach_original">Chất lượng gốc</string>
+    <string name="chatsheet_attach_original_off">Tắt: mỗi ảnh được nén xuống dưới 1 MB.</string>
+    <string name="chatsheet_attach_original_on">Gửi ảnh nguyên trạng. Lớn hơn và chậm hơn.</string>
+    <string name="chatsheet_attach_original_needs_fast">Cần truyền nhanh</string>
+    <plurals name="chatsheet_attach_selected">
+        <item quantity="other">Đã chọn %1$d</item>
+    </plurals>
+    <string name="chatsheet_attach_select">Chọn ảnh</string>
+    <string name="chatsheet_attach_send">Gửi</string>
+    <string name="chatsheet_attach_send_count">Gửi %1$d · %2$s</string>
+    <string name="chatsheet_attach_send_count_a11y">Gửi %1$d, %2$s</string>
+    <string name="chatsheet_forward_title">Chuyển tiếp đến</string>
+    <string name="chatsheet_forward_search">Tìm người và nhóm</string>
+    <string name="chatsheet_forward_nearby">Ở gần</string>
+    <string name="chatsheet_forward_waits">Ngoài tầm. Chờ trong Hộp thư đi.</string>
+    <string name="chatsheet_forward_photos_nearby">Ngoài tầm. Ảnh chỉ gửi được cho người ở gần.</string>
+    <plurals name="chatsheet_forward_members">
+        <item quantity="other">%1$d thành viên</item>
+    </plurals>
+    <plurals name="chatsheet_forward_members_in_range">
+        <item quantity="other">%1$d thành viên trong tầm sẽ nhận được</item>
+    </plurals>
+    <string name="chatsheet_forward_not_available">Không dùng được</string>
+    <plurals name="chatsheet_forward_send">
+        <item quantity="other">Gửi đến %1$d cuộc trò chuyện</item>
+    </plurals>
+    <string name="chatsheet_forward_none">Không tìm thấy người hay nhóm nào</string>
+    <string name="chatsheet_delete_one_title">Xóa tin nhắn này trên điện thoại này?</string>
+    <plurals name="chatsheet_delete_many_title">
+        <item quantity="other">Xóa %1$d tin nhắn trên điện thoại này?</item>
+    </plurals>
+    <string name="chatsheet_delete_one_body">Tin vẫn còn trên điện thoại của %1$s. Bạn không thể hoàn tác.</string>
+    <string name="chatsheet_delete_many_body">Các tin vẫn còn trên điện thoại của %1$s. Bạn không thể hoàn tác.</string>
+    <string name="chatsheet_delete_alone_body">Bạn không thể hoàn tác.</string>
+    <string name="chatsheet_delete_confirm">Xóa</string>
+    <string name="chatsheet_delete_everyone_option">Xóa cả ở phía %1$s</string>
+    <string name="chatsheet_delete_everyone_one_title">Xóa tin nhắn này cho mọi người?</string>
+    <plurals name="chatsheet_delete_everyone_many_title">
+        <item quantity="other">Xóa %1$d tin nhắn cho mọi người?</item>
+    </plurals>
+    <string name="chatsheet_delete_everyone_one_body">Tin cũng bị xóa khỏi điện thoại của %1$s khi điện thoại đó vào tầm. Bạn không thể hoàn tác.</string>
+    <string name="chatsheet_delete_everyone_many_body">Các tin cũng bị xóa khỏi điện thoại của %1$s khi điện thoại đó vào tầm. Bạn không thể hoàn tác.</string>
+    <string name="chatsheet_clear_history_title">Xóa lịch sử trên điện thoại này?</string>
+    <string name="chatsheet_clear_history_body">Tin nhắn vẫn còn trên điện thoại của %1$s. Tin của bạn chưa gửi đi sẽ không được gửi. Bạn không thể hoàn tác.</string>
+    <string name="chatsheet_clear_history_confirm">Xóa</string>
+</resources>

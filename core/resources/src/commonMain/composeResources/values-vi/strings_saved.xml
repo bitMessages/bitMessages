@@ -1,0 +1,21 @@
+<resources>
+    <string name="saved_title">Tin nhắn đã lưu</string>
+    <string name="saved_only_here">Chỉ trên điện thoại này</string>
+    <string name="saved_system_line">Chỉ trên điện thoại này. Không có gì ở đây được gửi đi.</string>
+    <string name="saved_empty_hint">Ghi chú cho chính bạn, chỉ trên điện thoại này.</string>
+    <string name="saved_composer_hint">Ghi chú cho chính bạn</string>
+    <string name="saved_forwarded_from">Chuyển tiếp từ %1$s</string>
+    <string name="saved_forwarded_snackbar">Đã lưu vào Tin nhắn đã lưu</string>
+    <string name="saved_forward_failed">Không lưu được vào Tin nhắn đã lưu</string>
+    <string name="saved_text_failed">Chưa lưu. Nội dung của bạn vẫn ở đây.</string>
+    <string name="saved_save">Lưu</string>
+    <string name="saved_save_voice">Lưu tin nhắn thoại</string>
+    <string name="saved_rec_review">Bản ghi, %1$s. Sẵn sàng lưu</string>
+    <string name="saved_voice_failed">Không lưu được tin nhắn thoại</string>
+    <string name="saved_forward_partly">Một số tin nhắn chưa được lưu</string>
+    <string name="saved_wipe_header">Xóa khẩn cấp</string>
+    <string name="saved_wipe_erase">Xóa cả Tin nhắn đã lưu</string>
+    <string name="saved_wipe_erase_on">Bị xóa cùng mọi cuộc trò chuyện</string>
+    <string name="saved_wipe_erase_off">Ghi chú văn bản thường được giữ lại sau khi xóa. Tin nhắn thoại luôn bị xóa.</string>
+    <string name="saved_wipe_note">Các cuộc trò chuyện và danh tính của bạn luôn bị xóa. Tin chuyển tiếp trong Tin nhắn đã lưu có thể cho thấy bạn nói chuyện với ai.</string>
+</resources>

@@ -126,6 +126,7 @@
 				ru,
 				tr,
 				uk,
+				vi,
 				Base,
 			);
 			mainGroup = 7B948BA20974F9BB9CA6BE93;
