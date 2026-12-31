@@ -29,7 +29,7 @@ import com.yet1other.bit.domain.chat.model.PhotoAlbum
 import com.yet1other.bit.domain.chat.model.PhotoState
 import com.yet1other.bit.domain.chat.model.QuotedMessage
 import com.yet1other.bit.domain.chat.model.VoiceState
-import com.yet1other.bit.messaging.MessageId
+import com.yet1other.bit.messaging.model.MessageId
 import com.yet1other.bit.transport.PeerId
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant

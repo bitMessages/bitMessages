@@ -5,11 +5,11 @@ import com.yet1other.bit.crypto.group.GroupChain
 import com.yet1other.bit.database.group.model.GroupState
 import com.yet1other.bit.domain.group.model.GroupChangeResult
 import com.yet1other.bit.domain.storage.NotStoredException
-import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.group.GroupEpoch
 import com.yet1other.bit.messaging.group.GroupRun
 import com.yet1other.bit.messaging.group.Groups
 import com.yet1other.bit.messaging.inner.GroupPayload
+import com.yet1other.bit.messaging.model.MessageId
 import com.yet1other.bit.testing.SimAir
 import com.yet1other.bit.transport.PeerId
 import com.yet1other.bit.vault.GroupEpochId

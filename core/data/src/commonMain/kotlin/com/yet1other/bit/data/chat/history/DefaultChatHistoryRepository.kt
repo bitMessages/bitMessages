@@ -21,9 +21,9 @@ import com.yet1other.bit.domain.chat.model.HistoryPlace
 import com.yet1other.bit.domain.chat.model.MessageKey
 import com.yet1other.bit.domain.settings.SettingsRepository
 import com.yet1other.bit.media.space.FreeSpace
-import com.yet1other.bit.messaging.DeleteMessagesResult as MessagingDeleteResult
-import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.Messaging
+import com.yet1other.bit.messaging.model.DeleteMessagesResult as MessagingDeleteResult
+import com.yet1other.bit.messaging.model.MessageId
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.conflate

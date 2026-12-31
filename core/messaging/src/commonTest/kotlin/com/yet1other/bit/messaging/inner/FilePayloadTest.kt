@@ -4,8 +4,8 @@ import com.yet1other.bit.common.bytes.Decoded
 import com.yet1other.bit.common.bytes.toBytes
 import com.yet1other.bit.domain.file.FileLimits
 import com.yet1other.bit.mesh.wire.Tlv
-import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.inner.InnerPayload.FileAction
+import com.yet1other.bit.messaging.model.MessageId
 import com.yet1other.bit.protocol.PeerCapabilities
 import kotlin.test.Test
 import kotlin.test.assertEquals

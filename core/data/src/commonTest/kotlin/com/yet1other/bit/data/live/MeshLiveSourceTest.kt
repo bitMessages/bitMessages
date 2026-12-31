@@ -18,12 +18,12 @@ import com.yet1other.bit.domain.chat.model.SendResult
 import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.BluetoothPermission
 import com.yet1other.bit.domain.live.LiveArea
-import com.yet1other.bit.messaging.LiveAround
-import com.yet1other.bit.messaging.LiveSender as MeshLiveSender
 import com.yet1other.bit.messaging.LiveStream
-import com.yet1other.bit.messaging.LiveStreamEvent
 import com.yet1other.bit.messaging.MeshRuntime
-import com.yet1other.bit.messaging.RuntimeMode
+import com.yet1other.bit.messaging.model.LiveAround
+import com.yet1other.bit.messaging.model.LiveSender as MeshLiveSender
+import com.yet1other.bit.messaging.model.LiveStreamEvent
+import com.yet1other.bit.messaging.model.RuntimeMode
 import com.yet1other.bit.testing.MemorySecretStore
 import com.yet1other.bit.transport.PeerId
 import com.yet1other.bit.vault.DefaultKeyVault

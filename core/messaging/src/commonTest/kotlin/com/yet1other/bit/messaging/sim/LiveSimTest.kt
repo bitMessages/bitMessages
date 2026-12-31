@@ -7,8 +7,8 @@ import com.yet1other.bit.mesh.wire.MeshPacket
 import com.yet1other.bit.mesh.wire.PacketCodec
 import com.yet1other.bit.mesh.wire.PacketId
 import com.yet1other.bit.mesh.wire.PacketType
-import com.yet1other.bit.messaging.LiveStreamEvent
 import com.yet1other.bit.messaging.live.seededKeys
+import com.yet1other.bit.messaging.model.LiveStreamEvent
 import com.yet1other.bit.protocol.IdentityPacketSigner
 import com.yet1other.bit.testing.Impairment
 import com.yet1other.bit.testing.SimAir

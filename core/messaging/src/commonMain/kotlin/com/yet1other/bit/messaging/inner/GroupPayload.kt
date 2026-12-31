@@ -14,13 +14,13 @@ import com.yet1other.bit.database.group.model.GroupPerson
 import com.yet1other.bit.domain.group.GroupLimits
 import com.yet1other.bit.mesh.wire.MeshPacket
 import com.yet1other.bit.mesh.wire.Tlv
-import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.group.GroupList
 import com.yet1other.bit.messaging.group.GroupList.Companion.people
 import com.yet1other.bit.messaging.group.decodeCounters
 import com.yet1other.bit.messaging.group.encodeCounters
 import com.yet1other.bit.messaging.group.u32
 import com.yet1other.bit.messaging.group.u32At
+import com.yet1other.bit.messaging.model.MessageId
 import kotlinx.io.Buffer
 import kotlinx.io.readByteArray
 

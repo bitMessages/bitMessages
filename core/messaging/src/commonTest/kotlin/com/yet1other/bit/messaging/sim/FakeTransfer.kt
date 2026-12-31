@@ -1,9 +1,9 @@
 package com.yet1other.bit.messaging.sim
 
-import com.yet1other.bit.messaging.MessageId
-import com.yet1other.bit.messaging.file.FileJob
 import com.yet1other.bit.messaging.file.FileProgress
 import com.yet1other.bit.messaging.file.FileTransfer
+import com.yet1other.bit.messaging.file.model.FileJob
+import com.yet1other.bit.messaging.model.MessageId
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlinx.coroutines.flow.MutableStateFlow

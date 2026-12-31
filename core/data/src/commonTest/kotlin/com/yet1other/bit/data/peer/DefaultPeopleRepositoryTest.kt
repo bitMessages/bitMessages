@@ -11,9 +11,9 @@ import com.yet1other.bit.database.message.model.NewOutgoing
 import com.yet1other.bit.database.peer.AnnouncedPeer
 import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.domain.peer.model.Person
-import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.Messaging
-import com.yet1other.bit.messaging.VoiceNote
+import com.yet1other.bit.messaging.model.MessageId
+import com.yet1other.bit.messaging.model.VoiceNote
 import com.yet1other.bit.testing.inMemoryDatabaseDriverFactory
 import com.yet1other.bit.transport.PeerId
 import kotlin.test.Test

@@ -1,7 +1,7 @@
 package com.yet1other.bit.messaging.group
 
-import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.inner.GroupPayload
+import com.yet1other.bit.messaging.model.MessageId
 import com.yet1other.bit.transport.PeerId
 
 /** Where the inbox puts what belongs to the groups. Neither waits. */

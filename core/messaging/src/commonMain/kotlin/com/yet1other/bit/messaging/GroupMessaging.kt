@@ -3,6 +3,7 @@ package com.yet1other.bit.messaging
 import com.yet1other.bit.domain.chat.model.SendResult
 import com.yet1other.bit.domain.group.model.CreateGroupResult
 import com.yet1other.bit.domain.group.model.GroupChangeResult
+import com.yet1other.bit.messaging.model.MessageId
 import com.yet1other.bit.transport.PeerId
 import kotlinx.coroutines.flow.StateFlow
 

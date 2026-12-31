@@ -1,6 +1,6 @@
 package com.yet1other.bit.mesh
 
-import com.yet1other.bit.messaging.MessageId
+import com.yet1other.bit.messaging.model.MessageId
 import com.yet1other.bit.testing.Impairment
 import com.yet1other.bit.testing.SimAir
 import com.yet1other.bit.transport.radio.BleRadio

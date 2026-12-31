@@ -4,7 +4,7 @@ import com.yet1other.bit.common.bytes.Decoded
 import com.yet1other.bit.common.bytes.toHex
 import com.yet1other.bit.domain.chat.ReactionEmoji
 import com.yet1other.bit.mesh.wire.Tlv
-import com.yet1other.bit.messaging.MessageId
+import com.yet1other.bit.messaging.model.MessageId
 import com.yet1other.bit.protocol.PeerCapabilities
 import kotlin.random.Random
 import kotlin.test.Test

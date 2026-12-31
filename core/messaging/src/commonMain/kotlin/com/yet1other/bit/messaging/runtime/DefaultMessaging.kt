@@ -44,54 +44,51 @@ import com.yet1other.bit.domain.outbox.canSendAgain
 import com.yet1other.bit.domain.photo.Photo
 import com.yet1other.bit.domain.storage.model.FileDownloads
 import com.yet1other.bit.media.file.FileStore
-import com.yet1other.bit.mesh.MeshCounters
 import com.yet1other.bit.mesh.MeshPeerDirectory
 import com.yet1other.bit.mesh.MeshRouter
 import com.yet1other.bit.mesh.MeshRouterFactory
 import com.yet1other.bit.mesh.PeerDirectory
 import com.yet1other.bit.mesh.Reachability
 import com.yet1other.bit.mesh.isReachable
-import com.yet1other.bit.messaging.DeleteMessagesResult
 import com.yet1other.bit.messaging.DeliveryProgress
-import com.yet1other.bit.messaging.EditTextResult
 import com.yet1other.bit.messaging.GroupMessaging
 import com.yet1other.bit.messaging.LiveStream
 import com.yet1other.bit.messaging.MeshRuntime
-import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.Messaging
 import com.yet1other.bit.messaging.OutboxControl
 import com.yet1other.bit.messaging.PeerBlocks
 import com.yet1other.bit.messaging.RelayCount
-import com.yet1other.bit.messaging.RuntimeMode
-import com.yet1other.bit.messaging.SendFileResult
-import com.yet1other.bit.messaging.SendPhotosResult
-import com.yet1other.bit.messaging.SendTextResult
-import com.yet1other.bit.messaging.SendVoiceResult
-import com.yet1other.bit.messaging.SetReactionsResult
 import com.yet1other.bit.messaging.Verification
-import com.yet1other.bit.messaging.VoiceNote
 import com.yet1other.bit.messaging.block.Blocks
 import com.yet1other.bit.messaging.block.SessionPastBlocks
 import com.yet1other.bit.messaging.delivery.DeliveryEngine
 import com.yet1other.bit.messaging.delivery.DeliveryEvent
-import com.yet1other.bit.messaging.delivery.RestoredEntry
+import com.yet1other.bit.messaging.delivery.model.RestoredEntry
 import com.yet1other.bit.messaging.file.BulkFileTransfer
 import com.yet1other.bit.messaging.file.FileCleaner
 import com.yet1other.bit.messaging.file.FileDownloadsSetting
 import com.yet1other.bit.messaging.file.FileOffers
 import com.yet1other.bit.messaging.file.FileProgress
 import com.yet1other.bit.messaging.file.FileTransfer
-import com.yet1other.bit.messaging.file.TransferCounters
-import com.yet1other.bit.messaging.group.GroupCounters
+import com.yet1other.bit.messaging.file.model.TransferCounters
 import com.yet1other.bit.messaging.group.GroupRun
 import com.yet1other.bit.messaging.group.Groups
 import com.yet1other.bit.messaging.inbox.Inbox
-import com.yet1other.bit.messaging.inbox.InboxCounters
 import com.yet1other.bit.messaging.inner.InnerPayload
 import com.yet1other.bit.messaging.live.AnnounceSchedule
 import com.yet1other.bit.messaging.live.AnnounceSequence
 import com.yet1other.bit.messaging.live.KnownPeers
 import com.yet1other.bit.messaging.live.LiveFeed
+import com.yet1other.bit.messaging.model.DeleteMessagesResult
+import com.yet1other.bit.messaging.model.EditTextResult
+import com.yet1other.bit.messaging.model.MessageId
+import com.yet1other.bit.messaging.model.RuntimeMode
+import com.yet1other.bit.messaging.model.SendFileResult
+import com.yet1other.bit.messaging.model.SendPhotosResult
+import com.yet1other.bit.messaging.model.SendTextResult
+import com.yet1other.bit.messaging.model.SendVoiceResult
+import com.yet1other.bit.messaging.model.SetReactionsResult
+import com.yet1other.bit.messaging.model.VoiceNote
 import com.yet1other.bit.messaging.peer.PeerWriter
 import com.yet1other.bit.messaging.photo.PhotoContent
 import com.yet1other.bit.messaging.verify.Verifier
@@ -102,7 +99,6 @@ import com.yet1other.bit.protocol.IdentityPacketSigner
 import com.yet1other.bit.protocol.IdentityPacketVerifier
 import com.yet1other.bit.protocol.PeerCapabilities
 import com.yet1other.bit.protocol.PinningAnnounceGate
-import com.yet1other.bit.protocol.SessionCounters
 import com.yet1other.bit.protocol.SessionLayer
 import com.yet1other.bit.protocol.SessionLayerFactory
 import com.yet1other.bit.transport.LinkId
@@ -139,64 +135,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-
-/** A snapshot of the counters for logs and the device tests (no identifiers, architecture §9.2). */
-data class Diagnostics(
-    val mesh: MeshCounters = MeshCounters(),
-    val sessions: SessionCounters = SessionCounters(),
-    val inbox: InboxCounters = InboxCounters(),
-    val linkUnexpectedEvents: Long = 0,
-    val deliveryUnexpectedEvents: Long = 0,
-    val requeuedOnLinkDrop: Long = 0,
-    val hopAckTimeouts: Long = 0,
-    /**
-     * ADR-031 item 3 (data for N of check C, M3): hop-ack timeouts on a link from which no hop ack has arrived.
-     * [noHopAckTimeoutsOpen]: the highest count among the links not yet ended; [noHopAckTimeoutsMax]: the highest of
-     * any link since the start; [noHopAckLinksEnded]: links that ended with at least one and no hop ack.
-     */
-    val noHopAckTimeoutsOpen: Long = 0,
-    val noHopAckTimeoutsMax: Long = 0,
-    val noHopAckLinksEnded: Long = 0,
-    /**
-     * Hop-ack timeouts in a row since a link's last hop ack (a link that worked and then stopped): the highest among
-     * the links not yet ended, and the highest since the start.
-     */
-    val hopAckTimeoutsInARowOpen: Long = 0,
-    val hopAckTimeoutsInARowMax: Long = 0,
-    /**
-     * Write to hop ack, every hop-acked packet: the maximum (ms) and counts under 1 s, 1-5 s, 5-10 s, 10 s and over.
-     */
-    val hopAckLatencyMaxMs: Long = 0,
-    val hopAckLatencyUnder1s: Long = 0,
-    val hopAckLatency1to5s: Long = 0,
-    val hopAckLatency5to10s: Long = 0,
-    val hopAckLatencyOver10s: Long = 0,
-    /**
-     * Hop-acked or waiting packets the buckets miss (an evicted write time, or a hop ack collected before its write).
-     */
-    val hopAckLatencyUnmeasured: Long = 0,
-    val openDeliveries: Int = 0,
-    /** Live texts dropped because the app's collector was too far behind ([LiveStream.events]). */
-    val liveTextsDropped: Long = 0,
-    /** Announces not sent because their sequence could not be stored or none is left: nobody sees us join. */
-    val announcesFailed: Long = 0,
-    /** Announces not looked at for the `peer` rows, and writes to those that failed (ADR-055 §7). */
-    val peerAnnouncesDropped: Long = 0,
-    val peerWritesFailed: Long = 0,
-    /** The chunks of files (ADR-049): what was dropped, and frames beyond what the neighbor was granted. */
-    val files: TransferCounters = TransferCounters(),
-    val bulkFramesOverCredit: Long = 0,
-    /**
-     * Requests to verify from a neighbor over its share
-     * ([com.yet1other.bit.messaging.verify.VerifyReducer.MAX_QUESTIONS]).
-     */
-    val verifyRequestsLimited: Long = 0,
-    /** Requests and replies to verify that a full mailbox lost; the phone that scans asks again. */
-    val verifyEventsDropped: Long = 0,
-    /** The groups, over every run of this process. */
-    val groups: GroupCounters = GroupCounters(),
-    val timeline: List<Timeline.Entry> = emptyList(),
-)
 
 /**
  * How long the id of a deleted message is remembered. A sender whose ack was lost can send the message again until it

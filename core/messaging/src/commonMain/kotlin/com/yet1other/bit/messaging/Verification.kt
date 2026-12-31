@@ -1,5 +1,8 @@
 package com.yet1other.bit.messaging
 
+import com.yet1other.bit.messaging.model.ScanProgress
+import com.yet1other.bit.messaging.model.ShownCode
+import com.yet1other.bit.messaging.model.VerifyQuestion
 import com.yet1other.bit.transport.PeerId
 import kotlinx.coroutines.flow.Flow
 
@@ -38,34 +41,4 @@ interface Verification {
 
     /** False when it was not stored. */
     suspend fun unverify(peer: PeerId): Boolean
-}
-
-/** [fingerprint]: 8 groups, of this phone. */
-class ShownCode(val text: String, val fingerprint: List<String>)
-
-/** [fingerprint] (8 groups) and [checkCode] (2) are of the keys that [peer] proved in its session. */
-class VerifyQuestion(val id: Long, val peer: PeerId, val fingerprint: List<String>, val checkCode: List<String>)
-
-sealed interface ScanProgress {
-    class Waiting(val peer: PeerId, val checkCode: List<String>) : ScanProgress
-
-    sealed interface Over : ScanProgress
-
-    /** Stored here, after the other phone stored it. */
-    data class Verified(val peer: PeerId) : Over
-
-    data class SawDifferentCode(val peer: PeerId) : Over
-
-    /** The code is of [peer], not of the expected one, or its keys are not those of the session with it. */
-    data class OtherPerson(val peer: PeerId) : Over
-
-    enum class Failed : Over {
-        NotACode,
-        Yours,
-        NotNear,
-        TooOld,
-        NoAnswer,
-        NotStored,
-        Blocked,
-    }
 }

@@ -24,10 +24,11 @@ import com.yet1other.bit.domain.outbox.SendAgainResult
 import com.yet1other.bit.domain.outbox.canSendAgain
 import com.yet1other.bit.media.file.FileStore
 import com.yet1other.bit.media.file.StoredFile
-import com.yet1other.bit.messaging.MessageId
-import com.yet1other.bit.messaging.SendFileResult
 import com.yet1other.bit.messaging.delivery.DeliveryEvent
+import com.yet1other.bit.messaging.file.model.FileJob
 import com.yet1other.bit.messaging.inner.InnerPayload
+import com.yet1other.bit.messaging.model.MessageId
+import com.yet1other.bit.messaging.model.SendFileResult
 import com.yet1other.bit.transport.PeerId
 import kotlin.concurrent.Volatile
 import kotlin.time.Instant

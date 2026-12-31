@@ -10,7 +10,9 @@ import com.yet1other.bit.database.di.DatabaseDaos
 import com.yet1other.bit.database.driver.DriverResult
 import com.yet1other.bit.database.message.model.MessageStatus
 import com.yet1other.bit.database.message.model.NewOutgoing
-import com.yet1other.bit.messaging.MessageId
+import com.yet1other.bit.messaging.delivery.model.DeliveryStatus
+import com.yet1other.bit.messaging.delivery.model.RestoredEntry
+import com.yet1other.bit.messaging.model.MessageId
 import com.yet1other.bit.protocol.EstablishedPeer
 import com.yet1other.bit.protocol.PeerCapabilities
 import com.yet1other.bit.protocol.SessionCounters

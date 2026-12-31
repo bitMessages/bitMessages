@@ -21,7 +21,7 @@ import com.yet1other.bit.domain.peer.model.Avatar
 import com.yet1other.bit.domain.peer.model.AvatarSeed
 import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.messaging.MeshRuntime
-import com.yet1other.bit.messaging.RuntimeMode
+import com.yet1other.bit.messaging.model.RuntimeMode
 import com.yet1other.bit.testing.MemorySecretStore
 import com.yet1other.bit.testing.inMemoryDatabaseDriverFactory
 import com.yet1other.bit.vault.DefaultKeyVault

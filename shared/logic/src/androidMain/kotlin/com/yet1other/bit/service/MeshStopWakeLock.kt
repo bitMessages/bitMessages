@@ -1,6 +1,6 @@
 package com.yet1other.bit.service
 
-import com.yet1other.bit.messaging.RuntimeMode
+import com.yet1other.bit.messaging.model.RuntimeMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged

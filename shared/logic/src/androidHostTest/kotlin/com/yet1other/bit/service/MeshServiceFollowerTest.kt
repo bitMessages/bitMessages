@@ -1,6 +1,6 @@
 package com.yet1other.bit.service
 
-import com.yet1other.bit.messaging.RuntimeMode
+import com.yet1other.bit.messaging.model.RuntimeMode
 import com.yet1other.bit.service.MeshServiceFollower.Inputs
 import kotlin.test.Test
 import kotlin.test.assertEquals

@@ -28,16 +28,16 @@ import com.yet1other.bit.domain.chat.model.SetReactionsResult as DomainSetReacti
 import com.yet1other.bit.domain.peer.model.PeerId as DomainPeerId
 import com.yet1other.bit.domain.photo.Photo
 import com.yet1other.bit.domain.settings.SettingsRepository
-import com.yet1other.bit.messaging.DeleteMessagesResult
-import com.yet1other.bit.messaging.EditTextResult
-import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.Messaging
-import com.yet1other.bit.messaging.SendFileResult
-import com.yet1other.bit.messaging.SendPhotosResult
-import com.yet1other.bit.messaging.SendTextResult
-import com.yet1other.bit.messaging.SendVoiceResult
-import com.yet1other.bit.messaging.SetReactionsResult
-import com.yet1other.bit.messaging.VoiceNote
+import com.yet1other.bit.messaging.model.DeleteMessagesResult
+import com.yet1other.bit.messaging.model.EditTextResult
+import com.yet1other.bit.messaging.model.MessageId
+import com.yet1other.bit.messaging.model.SendFileResult
+import com.yet1other.bit.messaging.model.SendPhotosResult
+import com.yet1other.bit.messaging.model.SendTextResult
+import com.yet1other.bit.messaging.model.SendVoiceResult
+import com.yet1other.bit.messaging.model.SetReactionsResult
+import com.yet1other.bit.messaging.model.VoiceNote
 import com.yet1other.bit.transport.PeerId
 import com.yet1other.bit.vault.KeyVault
 import com.yet1other.bit.vault.KeyVaultResult

@@ -1,5 +1,6 @@
 package com.yet1other.bit.messaging.group
 
+import com.yet1other.bit.messaging.group.model.GroupJob
 import com.yet1other.bit.transport.PeerId
 import kotlin.test.Test
 import kotlin.test.assertEquals

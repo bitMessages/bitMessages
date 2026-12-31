@@ -14,11 +14,11 @@ import com.yet1other.bit.database.chat.ProvenPeer
 import com.yet1other.bit.database.di.DatabaseDaos
 import com.yet1other.bit.database.driver.DriverResult
 import com.yet1other.bit.database.verify.VerifyDao
-import com.yet1other.bit.messaging.ScanProgress
 import com.yet1other.bit.messaging.block.Blocks
 import com.yet1other.bit.messaging.block.SessionPastBlocks
 import com.yet1other.bit.messaging.inner.InnerPayload
 import com.yet1other.bit.messaging.live.KnownPeers
+import com.yet1other.bit.messaging.model.ScanProgress
 import com.yet1other.bit.protocol.EstablishedPeer
 import com.yet1other.bit.protocol.PeerCapabilities
 import com.yet1other.bit.protocol.SessionCounters

@@ -2,7 +2,7 @@ package com.yet1other.bit.messaging.sim
 
 import com.yet1other.bit.domain.photo.Photo
 import com.yet1other.bit.domain.photo.PhotoLimits
-import com.yet1other.bit.messaging.MessageId
+import com.yet1other.bit.messaging.model.MessageId
 import com.yet1other.bit.messaging.voice.VoiceParts
 import com.yet1other.bit.protocol.PeerCapabilities
 import com.yet1other.bit.testing.Impairment

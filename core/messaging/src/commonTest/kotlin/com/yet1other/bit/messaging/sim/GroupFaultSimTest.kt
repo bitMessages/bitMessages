@@ -19,14 +19,14 @@ import com.yet1other.bit.mesh.wire.MeshPacket
 import com.yet1other.bit.mesh.wire.PacketCodec
 import com.yet1other.bit.mesh.wire.PacketId
 import com.yet1other.bit.mesh.wire.PacketType
-import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.group.GroupEpoch
-import com.yet1other.bit.messaging.group.GroupHead
 import com.yet1other.bit.messaging.group.GroupInner
 import com.yet1other.bit.messaging.group.GroupList
 import com.yet1other.bit.messaging.group.GroupPadding
+import com.yet1other.bit.messaging.group.model.GroupHead
 import com.yet1other.bit.messaging.inner.GroupPayload
 import com.yet1other.bit.messaging.inner.InnerPayload
+import com.yet1other.bit.messaging.model.MessageId
 import com.yet1other.bit.protocol.IdentityPacketSigner
 import com.yet1other.bit.testing.SimAir
 import com.yet1other.bit.transport.PeerId

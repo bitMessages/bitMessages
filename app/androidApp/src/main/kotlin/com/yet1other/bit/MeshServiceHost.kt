@@ -7,7 +7,7 @@ import com.yet1other.bit.common.Log
 import com.yet1other.bit.domain.device.BluetoothPermission
 import com.yet1other.bit.domain.identity.IdentityState
 import com.yet1other.bit.domain.storage.storing
-import com.yet1other.bit.messaging.RuntimeMode
+import com.yet1other.bit.messaging.model.RuntimeMode
 import com.yet1other.bit.service.MeshServiceController
 import com.yet1other.bit.service.MeshServiceFollower
 import com.yet1other.bit.service.MeshStopWakeLock

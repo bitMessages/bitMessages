@@ -6,7 +6,7 @@ import com.yet1other.bit.database.message.model.NewOutgoing
 import com.yet1other.bit.database.message.model.NewOwnPhoto
 import com.yet1other.bit.database.message.model.NewPart
 import com.yet1other.bit.domain.photo.Photo
-import com.yet1other.bit.messaging.RuntimeMode
+import com.yet1other.bit.messaging.model.RuntimeMode
 import com.yet1other.bit.protocol.PeerCapabilities
 import com.yet1other.bit.testing.SimAir
 import kotlin.test.Test

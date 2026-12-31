@@ -5,9 +5,9 @@ import com.yet1other.bit.domain.photo.Photo
 import com.yet1other.bit.domain.storage.model.FileDownloads
 import com.yet1other.bit.mesh.MeshRouter
 import com.yet1other.bit.mesh.wire.PacketType
-import com.yet1other.bit.messaging.MessageId
-import com.yet1other.bit.messaging.SendFileResult
 import com.yet1other.bit.messaging.file.FileDownloadsSetting
+import com.yet1other.bit.messaging.model.MessageId
+import com.yet1other.bit.messaging.model.SendFileResult
 import com.yet1other.bit.messaging.voice.VoiceParts
 import com.yet1other.bit.testing.SimAir
 import kotlin.random.Random

@@ -47,9 +47,9 @@ import com.yet1other.bit.domain.chat.model.PhotoState
 import com.yet1other.bit.domain.chat.model.SendResult
 import com.yet1other.bit.domain.file.FileLimits
 import com.yet1other.bit.domain.photo.Photo
-import com.yet1other.bit.messaging.DeleteMessagesResult
-import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.Messaging
+import com.yet1other.bit.messaging.model.DeleteMessagesResult
+import com.yet1other.bit.messaging.model.MessageId
 import com.yet1other.bit.testing.inMemoryDatabaseDriverFactory
 import kotlin.random.Random
 import kotlin.test.Test
