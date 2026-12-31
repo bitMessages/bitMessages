@@ -1,0 +1,21 @@
+<resources>
+    <string name="saved_title">സേവ് ചെയ്ത മെസേജുകൾ</string>
+    <string name="saved_only_here">ഈ ഫോണിൽ മാത്രം</string>
+    <string name="saved_system_line">ഈ ഫോണിൽ മാത്രം. ഇവിടെയുള്ളതൊന്നും അയയ്ക്കില്ല.</string>
+    <string name="saved_empty_hint">നിങ്ങൾക്കുള്ള കുറിപ്പുകൾ, ഈ ഫോണിൽ മാത്രം.</string>
+    <string name="saved_composer_hint">നിങ്ങൾക്കുള്ള കുറിപ്പ്</string>
+    <string name="saved_forwarded_from">%1$s അയച്ചതിൽ നിന്ന് ഫോർവേഡ് ചെയ്തത്</string>
+    <string name="saved_forwarded_snackbar">സേവ് ചെയ്ത മെസേജുകളിൽ സേവ് ചെയ്തു</string>
+    <string name="saved_forward_failed">സേവ് ചെയ്ത മെസേജുകളിൽ സേവ് ചെയ്യാനായില്ല</string>
+    <string name="saved_text_failed">സേവ് ചെയ്തില്ല. നിങ്ങൾ എഴുതിയത് ഇവിടെത്തന്നെയുണ്ട്.</string>
+    <string name="saved_save">സേവ് ചെയ്യുക</string>
+    <string name="saved_save_voice">വോയ്‌സ് മെസേജ് സേവ് ചെയ്യുക</string>
+    <string name="saved_rec_review">റെക്കോർഡിംഗ്, %1$s. സേവ് ചെയ്യാൻ തയ്യാർ</string>
+    <string name="saved_voice_failed">വോയ്‌സ് മെസേജ് സേവ് ചെയ്യാനായില്ല</string>
+    <string name="saved_forward_partly">ചില മെസേജുകൾ സേവ് ചെയ്തില്ല</string>
+    <string name="saved_wipe_header">അടിയന്തര മായ്ക്കൽ</string>
+    <string name="saved_wipe_erase">സേവ് ചെയ്ത മെസേജുകളും മായ്ച്ചുകളയുക</string>
+    <string name="saved_wipe_erase_on">എല്ലാ ചാറ്റുകൾക്കുമൊപ്പം മായ്ച്ചുകളയും</string>
+    <string name="saved_wipe_erase_off">മായ്ക്കലിന് ശേഷവും ടെക്സ്റ്റ് കുറിപ്പുകൾ സാധാരണ നിലനിൽക്കും. വോയ്‌സ് മെസേജുകൾ എപ്പോഴും മായ്ച്ചുകളയും.</string>
+    <string name="saved_wipe_note">ചാറ്റുകളും നിങ്ങളുടെ ഐഡന്റിറ്റിയും എപ്പോഴും മായ്ച്ചുകളയും. സേവ് ചെയ്ത മെസേജുകളിലെ ഫോർവേഡ് ചെയ്തവ, നിങ്ങൾ ആരോടാണ് സംസാരിക്കുന്നതെന്ന് വെളിപ്പെടുത്തിയേക്കാം.</string>
+</resources>

@@ -1,0 +1,11 @@
+<resources>
+    <string name="service_mesh_channel">Bluetooth നെറ്റ്‌വർക്ക്</string>
+    <string name="service_mesh_title">Bluetooth നെറ്റ്‌വർക്ക് ഓണാണ്</string>
+    <string name="service_mesh_turn_off">പശ്ചാത്തലത്തിൽ ഓഫാക്കുക</string>
+    <string name="notification_messages_channel">മെസേജുകൾ</string>
+    <string name="notification_new_message">പുതിയ മെസേജ്</string>
+    <string name="notification_invitation">ഒരു ഗ്രൂപ്പിലേക്കുള്ള ക്ഷണം</string>
+    <string name="notification_mark_read">വായിച്ചതായി അടയാളപ്പെടുത്തുക</string>
+    <string name="notification_reply_not_sent">അയച്ചില്ല</string>
+    <string name="notification_reply_kept">അയച്ചില്ല. നിങ്ങൾ എഴുതിയത് ചാറ്റിലുണ്ട്.</string>
+</resources>

@@ -1,0 +1,148 @@
+<resources>
+    <string name="chatsheet_menu_view_profile">പ്രൊഫൈൽ കാണുക</string>
+    <string name="chatsheet_menu_search">തിരയുക</string>
+    <string name="chatsheet_menu_mute">മ്യൂട്ട് ചെയ്യുക</string>
+    <string name="chatsheet_menu_unmute">അൺമ്യൂട്ട് ചെയ്യുക</string>
+    <string name="chatsheet_menu_clear_history">ഈ ഫോണിലെ ചരിത്രം മായ്ക്കുക</string>
+    <string name="chatsheet_day_today">ഇന്ന്</string>
+    <string name="chatsheet_day_yesterday">ഇന്നലെ</string>
+    <string name="chatsheet_day_date">%2$s %1$d</string>
+    <string-array name="chatsheet_months">
+        <item>ജനു</item>
+        <item>ഫെബ്രു</item>
+        <item>മാർ</item>
+        <item>ഏപ്രി</item>
+        <item>മേയ്</item>
+        <item>ജൂൺ</item>
+        <item>ജൂലൈ</item>
+        <item>ഓഗ</item>
+        <item>സെപ്റ്റം</item>
+        <item>ഒക്ടോ</item>
+        <item>നവം</item>
+        <item>ഡിസം</item>
+    </string-array>
+    <string name="chatsheet_moment">%1$s %2$s</string>
+    <string name="chatsheet_size_kb">%1$d KB</string>
+    <string name="chatsheet_size_mb">%1$d.%2$d MB</string>
+    <string name="chatsheet_size_mb_whole">%1$d MB</string>
+    <string name="chatsheet_quote">“%1$s”</string>
+    <string name="chatsheet_body_photo">ഫോട്ടോ</string>
+    <string name="chatsheet_body_voice">വോയ്‌സ് മെസേജ്</string>
+    <string name="chatsheet_body_with_size">%1$s · %2$s</string>
+    <string name="chatsheet_body_with_size_a11y">%1$s, %2$s</string>
+    <string name="chatsheet_info_title">മെസേജ് വിവരം</string>
+    <string name="chatsheet_info_read">വായിച്ചു</string>
+    <string name="chatsheet_info_failed">ഡെലിവർ ചെയ്തില്ല</string>
+    <string name="chatsheet_info_received">ലഭിച്ചു</string>
+    <string name="chatsheet_info_edited">എഡിറ്റ് ചെയ്തു</string>
+    <string name="chatsheet_info_edit_waiting">മറ്റേയാൾക്ക് ഈ മാറ്റം ഇതുവരെ ലഭിച്ചിട്ടില്ല</string>
+    <string name="chatsheet_info_transport">അയയ്ക്കുന്ന മാർഗ്ഗം</string>
+    <string name="chatsheet_info_fast_transfer">അതിവേഗ ട്രാൻസ്ഫർ</string>
+    <string name="chatsheet_info_path">വഴി</string>
+    <string name="chatsheet_info_path_direct">നേരിട്ട്</string>
+    <plurals name="chatsheet_info_path_hops">
+        <item quantity="one">%1$d ഹോപ്പ് വഴി</item>
+        <item quantity="other">%1$d ഹോപ്പുകൾ വഴി</item>
+    </plurals>
+    <string name="chatsheet_emoji_title">റിയാക്ഷൻ ചേർക്കുക</string>
+    <string name="chatsheet_emoji_search">ഇമോജി തിരയുക</string>
+    <string name="chatsheet_emoji_categories">ഇമോജി വിഭാഗങ്ങൾ</string>
+    <string name="chatsheet_emoji_cat_recent">സമീപകാലത്തേത്</string>
+    <string name="chatsheet_emoji_cat_smileys">സ്മൈലികളും ആളുകളും</string>
+    <string name="chatsheet_emoji_cat_animals">മൃഗങ്ങളും പ്രകൃതിയും</string>
+    <string name="chatsheet_emoji_cat_food">ഭക്ഷണവും പാനീയവും</string>
+    <string name="chatsheet_emoji_cat_travel">യാത്രയും സ്ഥലങ്ങളും</string>
+    <string name="chatsheet_emoji_cat_activities">പ്രവർത്തനങ്ങൾ</string>
+    <string name="chatsheet_emoji_cat_objects">വസ്തുക്കൾ</string>
+    <string name="chatsheet_emoji_cat_symbols">ചിഹ്നങ്ങൾ</string>
+    <string name="chatsheet_emoji_cat_flags">പതാകകൾ</string>
+    <plurals name="chatsheet_emoji_results">
+        <item quantity="one">%1$d ഫലം</item>
+        <item quantity="other">%1$d ഫലങ്ങൾ</item>
+    </plurals>
+    <string name="chatsheet_emoji_footer_browse">ചേർക്കാൻ ടാപ്പ് ചെയ്യുക. ഹൈലൈറ്റ് ചെയ്തവ നിങ്ങളുടേതാണ്: നീക്കാൻ ടാപ്പ് ചെയ്യുക.</string>
+    <string name="chatsheet_emoji_footer_search">ചേർക്കാൻ ഒന്നിൽ ടാപ്പ് ചെയ്യുക. നിങ്ങളുടേത് നീക്കാൻ ഹൈലൈറ്റ് ചെയ്തതിൽ ടാപ്പ് ചെയ്യുക.</string>
+    <string name="chatsheet_emoji_react">റിയാക്റ്റ് ചെയ്യുക</string>
+    <string name="chatsheet_emoji_remove">നിങ്ങളുടെ റിയാക്ഷൻ നീക്കുക</string>
+    <plurals name="chatsheet_reactions_title">
+        <item quantity="one">%1$d റിയാക്ഷൻ</item>
+        <item quantity="other">%1$d റിയാക്ഷനുകൾ</item>
+    </plurals>
+    <string name="chatsheet_reactions_you">നിങ്ങൾ</string>
+    <plurals name="chatsheet_reactions_row">
+        <item quantity="one">%1$s: %2$d റിയാക്ഷൻ</item>
+        <item quantity="other">%1$s: %2$d റിയാക്ഷനുകൾ</item>
+    </plurals>
+    <string name="chatsheet_reactions_yours">നിങ്ങളുടെ റിയാക്ഷൻ: %1$s</string>
+    <string name="chatsheet_reactions_remove">നീക്കം ചെയ്യുക</string>
+    <string name="chatsheet_reactions_peer">%1$s നൽകിയ റിയാക്ഷൻ %2$s</string>
+    <string name="chatsheet_reactions_add">റിയാക്ഷൻ ചേർക്കുക</string>
+    <string name="chatsheet_attach_title">ഫോട്ടോകളോ ഫയലുകളോ അറ്റാച്ച് ചെയ്യുക</string>
+    <string name="chatsheet_attach_recent">സമീപകാലത്തേത്</string>
+    <string name="chatsheet_attach_gallery">ഗാലറി</string>
+    <string name="chatsheet_attach_files">ഫയലുകൾ</string>
+    <string name="chatsheet_attach_files_note">ഫയലുകൾ അതേപടിയാണ് അയയ്ക്കുന്നത്, അവയ്ക്കുള്ളിലെ വിവരങ്ങളും അതിലുണ്ടാകും.</string>
+    <plurals name="chatsheet_attach_partial">
+        <item quantity="one">നിങ്ങൾ %1$d ഫോട്ടോയിലേക്ക് ആക്സസ് നൽകി.</item>
+        <item quantity="other">നിങ്ങൾ %1$d ഫോട്ടോകളിലേക്ക് ആക്സസ് നൽകി.</item>
+    </plurals>
+    <string name="chatsheet_attach_manage">മാനേജ് ചെയ്യുക</string>
+    <string name="chatsheet_attach_bluetooth_only">ഇപ്പോൾ Bluetooth മാത്രമേ ഈ ചാറ്റിലെത്തൂ. ഓരോ ഫോട്ടോയും 1 MB-യിൽ താഴെയായി ചുരുക്കും. 1 MB-യേക്കാൾ വലിയ ഫയലുകൾക്ക് അതിവേഗ ട്രാൻസ്ഫർ വേണം.</string>
+    <string name="chatsheet_attach_photo">ഫോട്ടോ, %1$s</string>
+    <string name="chatsheet_attach_photo_selected">ഫോട്ടോ, %1$s, തിരഞ്ഞെടുത്തത് %2$d</string>
+    <string name="chatsheet_attach_none_title">നിങ്ങളുടെ ഫോട്ടോകളിലേക്ക് ആക്സസ് അനുവദിക്കുക</string>
+    <string name="chatsheet_attach_none_body">സമീപകാല ഫോട്ടോകൾ ഇവിടെ കാണാം. ഫോട്ടോകൾ ഓരോന്നായും തിരഞ്ഞെടുക്കാം.</string>
+    <string name="chatsheet_attach_choose">ഗാലറിയിൽ നിന്ന് തിരഞ്ഞെടുക്കുക</string>
+    <string name="chatsheet_attach_allow">ആക്സസ് അനുവദിക്കുക</string>
+    <string name="chatsheet_attach_original">യഥാർത്ഥ ഗുണനിലവാരം</string>
+    <string name="chatsheet_attach_original_off">ഓഫാണ്: ഓരോ ഫോട്ടോയും 1 MB-യിൽ താഴെയായി ചുരുക്കും.</string>
+    <string name="chatsheet_attach_original_on">ഫോട്ടോകൾ അതേപടി അയയ്ക്കും. വലുപ്പം കൂടും, വേഗം കുറയും.</string>
+    <string name="chatsheet_attach_original_needs_fast">അതിവേഗ ട്രാൻസ്ഫർ വേണം</string>
+    <plurals name="chatsheet_attach_selected">
+        <item quantity="one">%1$d തിരഞ്ഞെടുത്തു</item>
+        <item quantity="other">%1$d തിരഞ്ഞെടുത്തു</item>
+    </plurals>
+    <string name="chatsheet_attach_select">ഫോട്ടോകൾ തിരഞ്ഞെടുക്കുക</string>
+    <string name="chatsheet_attach_send">അയയ്ക്കുക</string>
+    <string name="chatsheet_attach_send_count">%1$d അയയ്ക്കുക · %2$s</string>
+    <string name="chatsheet_attach_send_count_a11y">%1$d അയയ്ക്കുക, %2$s</string>
+    <string name="chatsheet_forward_title">ആർക്ക് ഫോർവേഡ് ചെയ്യണം</string>
+    <string name="chatsheet_forward_search">ആളുകളെയും ഗ്രൂപ്പുകളെയും തിരയുക</string>
+    <string name="chatsheet_forward_nearby">സമീപത്ത്</string>
+    <string name="chatsheet_forward_waits">പരിധിക്ക് പുറത്ത്. ഔട്ട്‌ബോക്‌സിൽ കാത്തിരിക്കും.</string>
+    <string name="chatsheet_forward_photos_nearby">പരിധിക്ക് പുറത്ത്. ഫോട്ടോകൾ സമീപത്തുള്ളവർക്ക് മാത്രമേ പോകൂ.</string>
+    <plurals name="chatsheet_forward_members">
+        <item quantity="one">%1$d അംഗം</item>
+        <item quantity="other">%1$d അംഗങ്ങൾ</item>
+    </plurals>
+    <plurals name="chatsheet_forward_members_in_range">
+        <item quantity="one">പരിധിയിലുള്ള %1$d അംഗത്തിന് ലഭിക്കും</item>
+        <item quantity="other">പരിധിയിലുള്ള %1$d അംഗങ്ങൾക്ക് ലഭിക്കും</item>
+    </plurals>
+    <string name="chatsheet_forward_not_available">ലഭ്യമല്ല</string>
+    <plurals name="chatsheet_forward_send">
+        <item quantity="one">%1$d ചാറ്റിലേക്ക് അയയ്ക്കുക</item>
+        <item quantity="other">%1$d ചാറ്റുകളിലേക്ക് അയയ്ക്കുക</item>
+    </plurals>
+    <string name="chatsheet_forward_none">ആളുകളെയോ ഗ്രൂപ്പുകളെയോ കണ്ടെത്തിയില്ല</string>
+    <string name="chatsheet_delete_one_title">ഈ മെസേജ് ഈ ഫോണിൽ ഇല്ലാതാക്കണോ?</string>
+    <plurals name="chatsheet_delete_many_title">
+        <item quantity="one">%1$d മെസേജ് ഈ ഫോണിൽ ഇല്ലാതാക്കണോ?</item>
+        <item quantity="other">%1$d മെസേജുകൾ ഈ ഫോണിൽ ഇല്ലാതാക്കണോ?</item>
+    </plurals>
+    <string name="chatsheet_delete_one_body">%1$s എന്നയാളുടെ ഫോണിൽ ഇത് തുടർന്നുമുണ്ടാകും. ഇത് പഴയപടിയാക്കാനാകില്ല.</string>
+    <string name="chatsheet_delete_many_body">%1$s എന്നയാളുടെ ഫോണിൽ ഇവ തുടർന്നുമുണ്ടാകും. ഇത് പഴയപടിയാക്കാനാകില്ല.</string>
+    <string name="chatsheet_delete_alone_body">ഇത് പഴയപടിയാക്കാനാകില്ല.</string>
+    <string name="chatsheet_delete_confirm">ഇല്ലാതാക്കുക</string>
+    <string name="chatsheet_delete_everyone_option">%1$s എന്നയാൾക്കും ഇല്ലാതാക്കുക</string>
+    <string name="chatsheet_delete_everyone_one_title">ഈ മെസേജ് എല്ലാവർക്കുമായി ഇല്ലാതാക്കണോ?</string>
+    <plurals name="chatsheet_delete_everyone_many_title">
+        <item quantity="one">%1$d മെസേജ് എല്ലാവർക്കുമായി ഇല്ലാതാക്കണോ?</item>
+        <item quantity="other">%1$d മെസേജുകൾ എല്ലാവർക്കുമായി ഇല്ലാതാക്കണോ?</item>
+    </plurals>
+    <string name="chatsheet_delete_everyone_one_body">%1$s എന്നയാളുടെ ഫോൺ പരിധിയിലെത്തിയാലുടൻ അവിടെ നിന്നും ഇത് പോകും. ഇത് പഴയപടിയാക്കാനാകില്ല.</string>
+    <string name="chatsheet_delete_everyone_many_body">%1$s എന്നയാളുടെ ഫോൺ പരിധിയിലെത്തിയാലുടൻ അവിടെ നിന്നും ഇവ പോകും. ഇത് പഴയപടിയാക്കാനാകില്ല.</string>
+    <string name="chatsheet_clear_history_title">ഈ ഫോണിലെ ചരിത്രം മായ്ക്കണോ?</string>
+    <string name="chatsheet_clear_history_body">%1$s എന്നയാളുടെ ഫോണിൽ മെസേജുകൾ തുടർന്നുമുണ്ടാകും. നിങ്ങളുടേതിൽ ഇതുവരെ പോകാത്തവ അയയ്ക്കില്ല. ഇത് പഴയപടിയാക്കാനാകില്ല.</string>
+    <string name="chatsheet_clear_history_confirm">മായ്ക്കുക</string>
+</resources>

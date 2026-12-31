@@ -1,0 +1,4 @@
+<resources>
+    <string name="voice_microphone_denied">വോയ്‌സ് മെസേജുകൾ റെക്കോർഡ് ചെയ്യാൻ, സെറ്റിംഗ്‌സിൽ ഈ ആപ്പിന് മൈക്രോഫോൺ അനുവദിക്കുക.</string>
+    <string name="voice_recording_failed">വോയ്‌സ് മെസേജ് റെക്കോർഡ് ചെയ്യാനായില്ല. വീണ്ടും ശ്രമിക്കുക.</string>
+</resources>

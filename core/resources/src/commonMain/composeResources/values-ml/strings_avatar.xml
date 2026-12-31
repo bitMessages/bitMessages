@@ -1,0 +1,136 @@
+<resources>
+    <string name="avatar_title">ഒരു അവതാർ തിരഞ്ഞെടുക്കുക</string>
+    <string name="avatar_close_label">സേവ് ചെയ്യാതെ അടയ്ക്കുക</string>
+    <string name="avatar_preview_label">നിങ്ങളുടെ അവതാർ: %1$s, %2$s</string>
+    <string name="avatar_caption_default">ഡിഫോൾട്ട്, നിങ്ങളുടെ കീയിൽ നിന്നുണ്ടാക്കിയത്</string>
+    <string name="avatar_caption_chosen">നെറ്റ്‌വർക്ക് എത്തുന്ന ആർക്കും ഇത് ഉടൻ കാണാനാകും</string>
+    <string name="avatar_shuffle">മാറ്റിനോക്കുക</string>
+    <string name="avatar_kind_shapes">രൂപങ്ങൾ</string>
+    <string name="avatar_kind_emoji">ഇമോജി</string>
+    <string name="avatar_kind_letter">അക്ഷരം</string>
+    <string name="avatar_color">നിറം</string>
+    <string name="avatar_emoji_label">ഇമോജി %1$s</string>
+    <string name="avatar_letter_label">അക്ഷരം %1$s</string>
+    <string name="avatar_letter_text">നിങ്ങൾ തിരഞ്ഞെടുക്കുന്ന നിറത്തിൽ നിങ്ങളുടെ പേരിന്റെ ആദ്യാക്ഷരം. പേര് മാറ്റിയാൽ ഇതും മാറും.</string>
+    <string name="avatar_group_title">ഗ്രൂപ്പ് അവതാർ</string>
+    <string name="avatar_back_label">സേവ് ചെയ്യാതെ മടങ്ങുക</string>
+    <string name="avatar_group_preview_label">ഗ്രൂപ്പ് അവതാർ: %1$s, %2$s</string>
+    <string name="avatar_group_caption_new">ഗ്രൂപ്പിലുള്ള എല്ലാവർക്കും ഇത് കാണാം</string>
+    <string name="avatar_group_caption_default">ഡിഫോൾട്ട്, ഗ്രൂപ്പ് ഐഡിയിൽ നിന്നുണ്ടാക്കിയത്</string>
+    <string name="avatar_group_caption_chosen">അടുത്ത ഗ്രൂപ്പ് അപ്‌ഡേറ്റിനൊപ്പം അംഗങ്ങൾ ഇത് കാണും</string>
+    <string name="avatar_group_letter_text">നിങ്ങൾ തിരഞ്ഞെടുക്കുന്ന നിറത്തിൽ ഗ്രൂപ്പിന്റെ പേരിന്റെ ആദ്യാക്ഷരം. ഗ്രൂപ്പിന്റെ പേര് മാറിയാൽ ഇതും മാറും.</string>
+    <string name="avatar_use_default">ഡിഫോൾട്ട് ഉപയോഗിക്കുക</string>
+    <string name="avatar_change_label">അവതാർ മാറ്റുക</string>
+    <string-array name="avatar_shape_names">
+        <item>വെള്ളാരങ്കല്ല്</item>
+        <item>വജ്രം</item>
+        <item>കൊടുമുടി</item>
+        <item>ഷഡ്ഭുജം</item>
+        <item>തുള്ളി</item>
+        <item>ഇല</item>
+        <item>ഹൃദയം</item>
+        <item>ചന്ദ്രക്കല</item>
+        <item>തിളക്കം</item>
+        <item>നക്ഷത്രം</item>
+        <item>സ്ഫോടനം</item>
+        <item>സൂര്യൻ</item>
+        <item>നക്ഷത്രചിഹ്നം</item>
+        <item>മണൽഘടികാരം</item>
+        <item>കാറ്റാടി</item>
+        <item>വടക്കുനോക്കിയന്ത്രം</item>
+        <item>മൂവിതൾ</item>
+        <item>പൂവ്</item>
+        <item>വിടർന്ന പൂവ്</item>
+        <item>റോസ് രൂപം</item>
+        <item>പൂങ്കുല</item>
+        <item>മോതിരം</item>
+        <item>ലക്ഷ്യം</item>
+        <item>ഗ്രഹം</item>
+        <item>വരകൾ</item>
+        <item>തിരമാലകൾ</item>
+        <item>വളഞ്ഞുപുളഞ്ഞ വര</item>
+        <item>അമ്പുവരകൾ</item>
+        <item>മഴവില്ല്</item>
+        <item>സിഗ്നൽ</item>
+        <item>ഇക്വലൈസർ</item>
+        <item>മിന്നൽ</item>
+        <item>അഞ്ച്</item>
+        <item>മൂന്ന്</item>
+        <item>പ്രഭാവലയം</item>
+        <item>കൂട്ടം</item>
+        <item>ചതുരക്കളം</item>
+        <item>ടൈലുകൾ</item>
+        <item>പിക്സൽ ഹൃദയം</item>
+        <item>തുണ്ടുപുതപ്പ്</item>
+        <item>പുഞ്ചിരി</item>
+        <item>കണ്ണിറുക്കൽ</item>
+        <item>പ്രേതം</item>
+        <item>പൂച്ച</item>
+        <item>റോബോട്ട്</item>
+        <item>മുള</item>
+        <item>പർവ്വതം</item>
+        <item>മീൻ</item>
+        <item>മേഘം</item>
+        <item>മഞ്ഞുതരി</item>
+        <item>പൈൻ മരം</item>
+        <item>കൂൺ</item>
+        <item>തീജ്വാല</item>
+        <item>കള്ളിച്ചെടി</item>
+        <item>കൈപ്പത്തി</item>
+        <item>തൂവൽ</item>
+        <item>കിരീടം</item>
+        <item>രത്നം</item>
+        <item>താക്കോൽ</item>
+        <item>നങ്കൂരം</item>
+        <item>കുട</item>
+        <item>മണി</item>
+        <item>കപ്പ്</item>
+        <item>പട്ടം</item>
+        <item>ക്യൂബ്</item>
+        <item>സർപ്പിളം</item>
+        <item>അനന്തത</item>
+        <item>ഹാഷ്</item>
+        <item>പകുതി</item>
+        <item>കാൽഭാഗങ്ങൾ</item>
+        <item>ചക്രം</item>
+        <item>കണ്ണികൾ</item>
+        <item>മൂങ്ങ</item>
+        <item>പക്ഷി</item>
+        <item>മുയൽ</item>
+        <item>കരടി</item>
+        <item>തവള</item>
+        <item>കുറുക്കൻ</item>
+        <item>ചിത്രശലഭം</item>
+        <item>ഒച്ച്</item>
+    </string-array>
+    <string-array name="avatar_color_names">
+        <item>ഇളം റോസ്</item>
+        <item>ഇളം ആപ്രിക്കോട്ട്</item>
+        <item>ഇളം കടുക്</item>
+        <item>ഇളം പായൽ</item>
+        <item>ഇളം ടീൽ</item>
+        <item>ഇളം ആകാശം</item>
+        <item>ഇളം ഐറിസ്</item>
+        <item>ഇളം ഓർക്കിഡ്</item>
+        <item>കടും റോസ്</item>
+        <item>കടും ആപ്രിക്കോട്ട്</item>
+        <item>കടും കടുക്</item>
+        <item>കടും പായൽ</item>
+        <item>കടും ടീൽ</item>
+        <item>കടും ആകാശം</item>
+        <item>കടും ഐറിസ്</item>
+        <item>കടും ഓർക്കിഡ്</item>
+        <item>കല്ല്</item>
+        <item>മൂടൽമഞ്ഞ്</item>
+        <item>ഗ്രാഫൈറ്റ്</item>
+        <item>മൺതവിട്ട്</item>
+        <item>ഇളം പവിഴം</item>
+        <item>ഇളം നാരങ്ങ</item>
+        <item>ഇളം സമുദ്രം</item>
+        <item>ഇളം വയലറ്റ്</item>
+        <item>കടും പവിഴം</item>
+        <item>കടും നാരങ്ങ</item>
+        <item>കടും സമുദ്രം</item>
+        <item>കടും വയലറ്റ്</item>
+    </string-array>
+</resources>

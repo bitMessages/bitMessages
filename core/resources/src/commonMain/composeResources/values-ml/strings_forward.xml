@@ -1,0 +1,12 @@
+<resources>
+    <plurals name="forward_done">
+        <item quantity="one">%1$d ചാറ്റിലേക്ക് ഫോർവേഡ് ചെയ്തു</item>
+        <item quantity="other">%1$d ചാറ്റുകളിലേക്ക് ഫോർവേഡ് ചെയ്തു</item>
+    </plurals>
+    <string name="forward_failed">ഫോർവേഡ് ചെയ്യാനായില്ല</string>
+    <string name="forward_partly">ചില മെസേജുകൾ ഫോർവേഡ് ചെയ്തില്ല</string>
+    <plurals name="forward_count">
+        <item quantity="one">%1$d മെസേജ്</item>
+        <item quantity="other">%1$d മെസേജുകൾ</item>
+    </plurals>
+</resources>

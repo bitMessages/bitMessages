@@ -1,0 +1,25 @@
+<resources>
+    <string name="wipe_close">മായ്ച്ചുകളയാതെ അടയ്ക്കുക</string>
+    <string name="wipe_screen_title">അടിയന്തര മായ്ക്കൽ</string>
+    <string name="wipe_title">എല്ലാം മായ്ച്ചുകളയണോ?</string>
+    <string name="wipe_body">ഇത് എല്ലാ ചാറ്റുകളും നിങ്ങളുടെ ഐഡന്റിറ്റിയും മായ്ച്ചുകളയും. ഇത് പഴയപടിയാക്കാനാകില്ല.</string>
+    <string name="wipe_title_keep_saved">ചാറ്റുകളും നിങ്ങളുടെ ഐഡന്റിറ്റിയും മായ്ച്ചുകളയണോ?</string>
+    <string name="wipe_body_keep_saved">ഇത് എല്ലാ ചാറ്റുകളും നിങ്ങളുടെ ഐഡന്റിറ്റിയും സേവ് ചെയ്ത മെസേജുകളിലെ വോയ്‌സ് മെസേജുകളും മായ്ച്ചുകളയും. അവിടെയുള്ള ടെക്സ്റ്റ് കുറിപ്പുകൾ സാധാരണ ഈ ഫോണിൽ നിലനിൽക്കും, അവിടേക്ക് ഫോർവേഡ് ചെയ്തവ നിങ്ങൾ ആരോടാണ് സംസാരിക്കുന്നതെന്ന് വെളിപ്പെടുത്തിയേക്കാം. ഇത് പഴയപടിയാക്കാനാകില്ല.</string>
+    <string name="wipe_failed_title">മായ്ക്കൽ പൂർത്തിയായില്ല</string>
+    <string name="wipe_failed_body">കുറച്ച് ഡാറ്റ ഇപ്പോഴും ഈ ഫോണിലുണ്ട്. വീണ്ടും ശ്രമിക്കാൻ ബട്ടൺ അമർത്തിപ്പിടിക്കുക. തുടർന്നും പരാജയപ്പെടുകയാണെങ്കിൽ, സ്റ്റോറേജിൽ ഇടമുണ്ടാക്കുക അല്ലെങ്കിൽ ആപ്പ് ഇല്ലാതാക്കുക.</string>
+    <string name="wipe_hold">മായ്ച്ചുകളയാൻ അമർത്തിപ്പിടിക്കുക</string>
+    <string name="wipe_covered">മറ്റൊരു ആപ്പ് സ്ക്രീൻ മറയ്ക്കുന്നു. മായ്ച്ചുകളയാൻ അത് അടയ്ക്കുക.</string>
+    <plurals name="wipe_hold_description">
+        <item quantity="one">എല്ലാ ഡാറ്റയും മായ്ച്ചുകളയുക. രണ്ടുതവണ ടാപ്പ് ചെയ്ത് %1$d സെക്കൻഡ് പിടിക്കുക</item>
+        <item quantity="other">എല്ലാ ഡാറ്റയും മായ്ച്ചുകളയുക. രണ്ടുതവണ ടാപ്പ് ചെയ്ത് %1$d സെക്കൻഡ് പിടിക്കുക</item>
+    </plurals>
+    <plurals name="wipe_hold_description_keep_saved">
+        <item quantity="one">ചാറ്റുകളും നിങ്ങളുടെ ഐഡന്റിറ്റിയും മായ്ച്ചുകളയുക. രണ്ടുതവണ ടാപ്പ് ചെയ്ത് %1$d സെക്കൻഡ് പിടിക്കുക</item>
+        <item quantity="other">ചാറ്റുകളും നിങ്ങളുടെ ഐഡന്റിറ്റിയും മായ്ച്ചുകളയുക. രണ്ടുതവണ ടാപ്പ് ചെയ്ത് %1$d സെക്കൻഡ് പിടിക്കുക</item>
+    </plurals>
+    <string name="wipe_progress">മായ്ക്കാൻ അമർത്തിപ്പിടിച്ചതിന്റെ പുരോഗതി</string>
+    <plurals name="wipe_progress_left">
+        <item quantity="one">%1$d സെക്കൻഡിൽ മായ്ച്ചുകളയും</item>
+        <item quantity="other">%1$d സെക്കൻഡിൽ മായ്ച്ചുകളയും</item>
+    </plurals>
+</resources>

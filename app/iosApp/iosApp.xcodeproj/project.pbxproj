@@ -135,6 +135,7 @@
 				kk,
 				kn,
 				ko,
+				ml,
 				ms,
 				nb,
 				nl,

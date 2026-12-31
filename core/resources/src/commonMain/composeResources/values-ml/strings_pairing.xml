@@ -1,0 +1,23 @@
+<resources>
+    <string name="pairing_ask_title">അതിവേഗ ട്രാൻസ്ഫറിനായി ജോടിയാക്കണോ?</string>
+    <string name="pairing_ask_body">%1$s എന്നയാൾക്ക് 1 MB-യേക്കാൾ വലിയ ഫോട്ടോകളും ഫയലുകളും അയയ്ക്കാൻ അതിവേഗ ട്രാൻസ്ഫർ വേണം. %1$s എന്നയാളുടെ ഫോൺ 6 അക്ക PIN ഉപയോഗിച്ച് ഒരുതവണ ജോടിയാക്കണം.</string>
+    <string name="pairing_pair">ജോടിയാക്കുക</string>
+    <string name="pairing_pair_unavailable">ജോടിയാക്കുക, 6 അക്കങ്ങൾ നൽകുന്നതുവരെ ലഭ്യമല്ല</string>
+    <string name="pairing_show_title">%1$s എന്നയാളുടെ ഫോണിൽ ഈ PIN നൽകുക</string>
+    <string name="pairing_show_body">രണ്ട് ഫോണുകളും അടുത്തടുത്ത് വയ്ക്കുക.</string>
+    <string name="pairing_pin_description">PIN: %1$s</string>
+    <string name="pairing_enter_title">%1$s എന്നയാളുടെ ഫോണിലെ PIN നൽകുക</string>
+    <string name="pairing_enter_body">%1$s എന്നയാളുടെ ഫോണിൽ 6 അക്ക PIN കാണാം.</string>
+    <string name="pairing_pin_label">6 അക്ക PIN</string>
+    <string name="pairing_pin_help">%1$s എന്നയാളുടെ ഫോണിൽ കാണാം · 6 അക്കങ്ങളിൽ %2$d</string>
+    <string name="pairing_pin_help_description">%1$s എന്നയാളുടെ ഫോണിൽ കാണാം. 6 അക്കങ്ങളിൽ %2$d.</string>
+    <string name="pairing_waiting_title">%1$s എന്നയാളുമായി ജോടിയാക്കുന്നു</string>
+    <string name="pairing_waiting_body">ജോടിയാക്കൽ കഴിയുന്നതുവരെ രണ്ട് ഫോണുകളും അടുത്തടുത്ത് വയ്ക്കുക.</string>
+    <string name="pairing_progress">ജോടിയാക്കുന്നു</string>
+    <string name="pairing_success_title">അതിവേഗ ട്രാൻസ്ഫർ ഓണാണ്</string>
+    <string name="pairing_success_body">%1$s എന്നയാൾക്കുള്ള ഫോട്ടോകളും ഫയലുകളും, %1$s സമീപത്തുള്ളപ്പോൾ അതിവേഗ ട്രാൻസ്ഫർ വഴി പോകും. %1$s എന്നയാളുടെ പ്രൊഫൈലിൽ ഇപ്പോൾ ഇത് കാണാം.</string>
+    <string name="pairing_done">പൂർത്തിയായി</string>
+    <string name="pairing_failure_title">ജോടിയാക്കൽ പൂർത്തിയായില്ല</string>
+    <string name="pairing_failure_body">ഫോണുകൾ അടുത്തടുത്ത് വച്ച്, Wi-Fi ഓണാണെന്ന് ഉറപ്പാക്കുക. തുടർന്ന് വീണ്ടും ശ്രമിക്കുക.</string>
+    <string name="pairing_try_again">വീണ്ടും ശ്രമിക്കുക</string>
+</resources>
