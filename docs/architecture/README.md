@@ -33,7 +33,7 @@ Its screen numbers (C1 to C13, B1 to B3, A1 to A6) are used everywhere in these 
 | **nearby** | Reachable over 1 hop (a direct link). The network sheet: "Nearby (1 hop)". |
 | **in this area** / **area** | All peers reachable now, over up to 7 hops. The network chip count. |
 | **out of range** | No path to the peer now. Shown with the last-seen time. |
-| **Outbox** | Sender-side store of messages that wait for a path. 24, 48 or 72 h, then Failed. |
+| **Outbox** | Sender-side store of messages that wait for a path. 72 h, then Failed. |
 | **fingerprint** | SHA-256 over the peer's public identity keys; shown as 8 groups of 4 hex. |
 | **verified** | The peer was verified by QR scan or safety-number compare. |
 | **fast transfer** | Wi-Fi Aware (Android-Android, iPhone-iPhone) or a local hotspot (Android-iPhone). The UI never says "Wi-Fi Aware". |
