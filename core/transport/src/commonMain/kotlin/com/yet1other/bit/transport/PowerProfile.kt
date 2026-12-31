@@ -1,49 +1,6 @@
 package com.yet1other.bit.transport
 
 import com.yet1other.bit.transport.link.LinkBudget
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-
-/** The profile in force now; it follows the battery mode, the app state and the battery level (architecture §8.6). */
-interface PowerProfiles {
-    val current: StateFlow<PowerProfile>
-}
-
-/** Where the app is, as far as the radio cares. */
-enum class AppRadioState {
-    Foreground,
-    BackgroundScreenOn,
-    BackgroundScreenOff,
-}
-
-/**
- * The app tells the radio where it is; [PowerProfiles.current] follows (ADR-041). Any thread, as often as the state
- * changes: the radio keeps its own limit on scan starts. The app never starts or stops a scan itself.
- */
-interface RadioConditions {
-    fun update(state: AppRadioState)
-}
-
-/**
- * One per process, made before the radio and given to it. Until the first [update] the profile is
- * [PowerProfile.ALWAYS_ON].
- */
-class DefaultPowerProfiles : PowerProfiles, RadioConditions {
-    private val profile = MutableStateFlow(PowerProfile.ALWAYS_ON)
-    override val current: StateFlow<PowerProfile> = profile.asStateFlow()
-
-    override fun update(state: AppRadioState) {
-        profile.value =
-            when (state) {
-                AppRadioState.Foreground -> PowerProfile.ALWAYS_ON
-                // The same for both, so the screen alone never restarts the scan: Android itself slows this scan down
-                // when the screen goes off.
-                AppRadioState.BackgroundScreenOn,
-                AppRadioState.BackgroundScreenOff -> PowerProfile.BACKGROUND
-            }
-    }
-}
 
 /**
  * How much radio time the phone spends (architecture §8.6). The battery modes are the last step of M3 phase 3; until
@@ -106,11 +63,4 @@ data class DutyCycle(val onMs: Long, val offMs: Long) {
     companion object {
         val Constant = DutyCycle(onMs = 1L, offMs = 0L)
     }
-}
-
-/** Android's scan and advertise modes. iOS sets its own intervals and ignores it. */
-enum class RadioPower {
-    LowLatency,
-    Balanced,
-    LowPower,
 }

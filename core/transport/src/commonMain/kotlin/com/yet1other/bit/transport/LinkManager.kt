@@ -3,7 +3,6 @@ package com.yet1other.bit.transport
 import com.yet1other.bit.common.state.StateOwner
 import com.yet1other.bit.transport.link.LinkEvent
 import com.yet1other.bit.transport.link.LinkManagerState
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emptyFlow
@@ -163,9 +162,4 @@ interface LinkManager : StateOwner<LinkManagerState, LinkEvent> {
      * nothing changes while off. Not persisted: a new link manager (an app restart) starts with it off.
      */
     fun debugForceStuckReopen(enabled: Boolean) {}
-}
-
-/** Creates the link manager of one runtime run: the identity is known only after the vault opened. */
-fun interface LinkManagerFactory {
-    fun create(self: PeerId, scope: CoroutineScope): LinkManager
 }
