@@ -349,6 +349,11 @@ class DefaultMessaging(
      * limit, Send again, a delete, an edit and a block. Else delivery could hear of them in the other order and drop an
      * entry that waits again, or keep one that is closed. A send also reads in it whether there is a run
      * ([firstStatus]), so the end of a run either sees its row or is seen by it.
+     *
+     * Lock order: this lock may be taken by who holds a turn of the group engine, or of an `UntilStored` that writes
+     * delivery states or peers' read marks, never the other way round, so `writeKept` is called before this lock, not
+     * under it. Under it come the database, the lock of the block list, [typingLock] after a send, and the wait for
+     * room in delivery's mailbox, whose owner takes no lock.
      */
     private val outboxLock = Mutex()
 
