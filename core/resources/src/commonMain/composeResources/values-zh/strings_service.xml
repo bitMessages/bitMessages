@@ -1,0 +1,11 @@
+<resources>
+    <string name="service_mesh_channel">蓝牙网状网络</string>
+    <string name="service_mesh_title">蓝牙网状网络已开启</string>
+    <string name="service_mesh_turn_off">在后台关闭</string>
+    <string name="notification_messages_channel">消息</string>
+    <string name="notification_new_message">新消息</string>
+    <string name="notification_invitation">群组邀请</string>
+    <string name="notification_mark_read">标为已读</string>
+    <string name="notification_reply_not_sent">未发送</string>
+    <string name="notification_reply_kept">未发送。你的文字还在聊天中。</string>
+</resources>

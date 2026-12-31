@@ -1,0 +1,142 @@
+<resources>
+    <string name="home_title">bitMessages</string>
+    <string name="home_title_label">bitMessages。长按开始紧急清除</string>
+    <string name="home_wipe_counting">%1$d 秒后清除所有数据</string>
+    <string name="home_wipe_body">这部手机上的聊天、密钥和联系人。关闭屏幕即可停止</string>
+    <string name="home_wipe_counting_keep_saved">%1$d 秒后清除聊天和你的身份</string>
+    <string name="home_wipe_body_keep_saved">已保存的消息通常会保留。关闭屏幕即可停止</string>
+    <string name="home_wipe_cancel_label">取消。不会清除任何内容</string>
+    <string name="home_wipe_stopped">没有清除任何内容</string>
+    <string name="home_wipe_stopped_left">你离开此屏幕后已停止。没有清除任何内容</string>
+    <plurals name="home_chip_in_area">
+        <item quantity="other">附近区域有 %1$d 人。蓝牙网状网络已开启。</item>
+    </plurals>
+    <string name="home_chip_no_peers">附近区域没有人。蓝牙网状网络已开启。</string>
+    <string name="home_chip_bluetooth_on">蓝牙网状网络已开启。</string>
+    <string name="home_chip_bluetooth_off">蓝牙已关闭。</string>
+    <string name="home_chip_bluetooth_not_allowed">未允许使用蓝牙。</string>
+    <string name="home_chip_location_off">定位已关闭。</string>
+    <string name="home_chip_short_bluetooth_off">蓝牙关闭</string>
+    <string name="home_bt_off_title">蓝牙已关闭</string>
+    <string name="home_bt_off_body">请在手机设置中打开蓝牙。没有蓝牙，应用无法找到人，也无法发送消息。</string>
+    <string name="home_bt_denied_title">未允许使用蓝牙</string>
+    <string name="home_bt_denied_body">请允许使用蓝牙，以便应用找到人并发送消息。</string>
+    <string name="home_bt_denied_action">允许蓝牙</string>
+    <string name="home_location_off_title">定位已关闭</string>
+    <string name="home_location_off_body">在此 Android 版本上，定位关闭时应用找不到任何人。</string>
+    <string name="home_live_area">附近实时聊天</string>
+    <plurals name="home_live_area_sub">
+        <item quantity="other">附近区域有 %1$d 人 · 公开</item>
+    </plurals>
+    <plurals name="home_live_area_label">
+        <item quantity="other">附近实时聊天，公开聊天。附近区域有 %1$d 人</item>
+    </plurals>
+    <string name="home_live_area_nobody">附近区域现在没有人</string>
+    <string name="home_live_area_bluetooth_off">打开蓝牙即可加入</string>
+    <string name="home_live_area_not_allowed">允许蓝牙即可加入</string>
+    <string name="home_live_area_location_off">打开定位即可加入</string>
+    <string name="home_live_area_label_state">附近实时聊天，公开聊天。%1$s</string>
+    <string name="home_live_area_label_unknown">附近实时聊天，公开聊天</string>
+    <string name="home_row_group">群组</string>
+    <string name="home_row_pinned">已置顶</string>
+    <string name="home_row_muted">已静音</string>
+    <plurals name="home_row_hops">
+        <item quantity="other">经 %1$d 跳</item>
+    </plurals>
+    <plurals name="home_row_unread">
+        <item quantity="other">%1$d 条未读</item>
+    </plurals>
+    <string name="home_preview_sender">%1$s: %2$s</string>
+    <string name="home_preview_draft">草稿：</string>
+    <string name="home_preview_voice">语音消息，%1$s</string>
+    <string name="home_preview_photo">照片 · %1$s</string>
+    <string name="home_preview_photo_label">照片，%1$s</string>
+    <string name="home_preview_file">%1$s · %2$s</string>
+    <string name="home_preview_file_label">文件，%1$s</string>
+    <string name="home_preview_file_label_caption">文件，%1$s，%2$s</string>
+    <string name="home_preview_reaction">%1$s 对“%3$s”回应了 %2$s</string>
+    <string name="home_status_failed">发送失败</string>
+    <string name="home_action_pin">置顶</string>
+    <string name="home_action_unpin">取消置顶</string>
+    <string name="home_action_mute">静音</string>
+    <string name="home_action_unmute">取消静音</string>
+    <string name="home_action_archive">归档</string>
+    <string name="home_action_unarchive">取消归档</string>
+    <string name="home_action_delete">删除</string>
+    <string name="home_action_open">打开聊天</string>
+    <string name="home_action_select">选择</string>
+    <string name="home_action_unselect">取消选中</string>
+    <plurals name="home_selected">
+        <item quantity="other">已选择 %1$d 项</item>
+    </plurals>
+    <string name="home_cancel_selection">取消选择</string>
+    <string name="home_archived">已归档</string>
+    <plurals name="home_archived_label">
+        <item quantity="other">已归档，%1$d 个聊天</item>
+    </plurals>
+    <plurals name="home_empty_peers">
+        <item quantity="other">附近区域有 %1$d 人。点按加号给他们发消息。</item>
+    </plurals>
+    <string name="home_empty_open_live">打开附近实时聊天</string>
+    <string name="home_no_results_title">没有找到聊天</string>
+    <string name="home_no_results_body">没有与“%1$s”匹配的聊天。</string>
+    <string name="home_create">新消息或新群组</string>
+    <string name="home_new_message">新消息</string>
+    <string name="home_new_group_size">最多 %1$d 人</string>
+    <string name="home_new_scan">扫描二维码</string>
+    <string name="home_new_scan_body">验证朋友并开始聊天</string>
+    <string name="home_new_bt_off">蓝牙已关闭，因此不显示附近的人。发给你认识的人的消息会在发件箱中等待。</string>
+    <string name="home_new_bt_denied">应用不能使用蓝牙，因此不显示附近的人。发给你认识的人的消息会在发件箱中等待。</string>
+    <string name="home_new_location_off">定位已关闭，因此在此 Android 版本上不显示附近的人。发给你认识的人的消息会在发件箱中等待。</string>
+    <plurals name="home_snackbar_deleted">
+        <item quantity="other">已删除 %1$d 个聊天</item>
+    </plurals>
+    <string name="home_snackbar_undo">撤销</string>
+    <plurals name="home_snackbar_left_area">
+        <item quantity="other">你已离开该区域。%1$d 个群组不在范围内。</item>
+    </plurals>
+    <string name="home_network_title">网络</string>
+    <string name="home_network_in_area">在附近区域</string>
+    <string name="home_network_nearby">附近（1 跳）</string>
+    <string name="home_network_via_hops">经由多跳（最多 7 跳）</string>
+    <plurals name="home_network_peers">
+        <item quantity="other">%1$d 人</item>
+    </plurals>
+    <string name="home_network_fast_transfer">快速传输</string>
+    <string name="home_network_battery">电池模式</string>
+    <string name="home_network_on">开</string>
+    <string name="home_network_off">关</string>
+    <string name="home_network_not_allowed">未允许</string>
+    <string name="home_network_location_off">定位关闭</string>
+    <string name="home_battery_balanced">均衡</string>
+    <string name="home_battery_saver">省电</string>
+    <string name="home_battery_always_on">始终开启</string>
+    <string name="home_network_settings">网络设置</string>
+    <string name="home_archive_back">返回聊天列表</string>
+    <string name="home_archive_note">有新消息时，聊天会回到“聊天”。已静音的聊天会留在这里。</string>
+    <string name="home_archive_empty">没有已归档的聊天</string>
+    <string-array name="home_weekdays">
+        <item>周一</item>
+        <item>周二</item>
+        <item>周三</item>
+        <item>周四</item>
+        <item>周五</item>
+        <item>周六</item>
+        <item>周日</item>
+    </string-array>
+    <string-array name="home_months">
+        <item>1月</item>
+        <item>2月</item>
+        <item>3月</item>
+        <item>4月</item>
+        <item>5月</item>
+        <item>6月</item>
+        <item>7月</item>
+        <item>8月</item>
+        <item>9月</item>
+        <item>10月</item>
+        <item>11月</item>
+        <item>12月</item>
+    </string-array>
+    <string name="home_date">%2$s%1$d日</string>
+</resources>

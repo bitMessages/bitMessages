@@ -1,0 +1,21 @@
+<resources>
+    <string name="saved_title">已保存的消息</string>
+    <string name="saved_only_here">仅在这部手机上</string>
+    <string name="saved_system_line">仅在这部手机上。这里的内容不会发送。</string>
+    <string name="saved_empty_hint">写给自己的笔记，仅在这部手机上。</string>
+    <string name="saved_composer_hint">写给自己的笔记</string>
+    <string name="saved_forwarded_from">转发自 %1$s</string>
+    <string name="saved_forwarded_snackbar">已保存到“已保存的消息”</string>
+    <string name="saved_forward_failed">无法保存到“已保存的消息”</string>
+    <string name="saved_text_failed">未保存。你输入的文字还在这里。</string>
+    <string name="saved_save">保存</string>
+    <string name="saved_save_voice">保存语音消息</string>
+    <string name="saved_rec_review">录音，%1$s。可以保存</string>
+    <string name="saved_voice_failed">无法保存语音消息</string>
+    <string name="saved_forward_partly">部分消息未保存</string>
+    <string name="saved_wipe_header">紧急清除</string>
+    <string name="saved_wipe_erase">同时清除“已保存的消息”</string>
+    <string name="saved_wipe_erase_on">与所有聊天一起清除</string>
+    <string name="saved_wipe_erase_off">清除后，文字笔记通常会保留。语音消息始终会被清除。</string>
+    <string name="saved_wipe_note">聊天和你的身份始终会被清除。“已保存的消息”中转发的内容可能会透露你和谁聊天。</string>
+</resources>

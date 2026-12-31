@@ -1,0 +1,29 @@
+<resources>
+    <string name="live_title">附近实时聊天</string>
+    <plurals name="live_in_area">
+        <item quantity="other">附近区域有 %1$d 人 · 公开</item>
+    </plurals>
+    <string name="live_out_of_range">不在范围内</string>
+    <string name="live_public">公开聊天</string>
+    <plurals name="live_in_area_description">
+        <item quantity="other">附近区域有 %1$d 人，公开</item>
+    </plurals>
+    <string name="live_banner_public">公开。未加密。网络能到达的任何人都能阅读。</string>
+    <string name="live_nickname_verified">%1$s，已验证</string>
+    <string name="live_nickname_fingerprint">%1$s，指纹开头为 %2$s</string>
+    <string name="live_nickname_options">打开选项</string>
+    <string name="live_event_joined">%1$s 进入了该区域</string>
+    <string name="live_event_you_left">你于 %1$s 离开了该区域</string>
+    <string name="live_empty_title">还没有消息</string>
+    <string name="live_empty_hint">公开，未加密：网络能到达的任何人都能阅读。</string>
+    <string name="live_composer_placeholder">给附近区域的所有人发消息</string>
+    <string name="live_send">发送给附近区域的所有人</string>
+    <string name="live_nobody_near">现在附近没有人。</string>
+    <string name="live_not_sent">未发送</string>
+    <string name="live_still_nobody">附近仍然没有人。未发送。</string>
+    <string name="live_still_no_bluetooth">%1$s 未发送。</string>
+    <string name="live_counter_hint">实时消息必须能放入一个数据包。</string>
+    <string name="live_counter_hint_over">对附近实时聊天来说太长。请缩短。</string>
+    <string name="live_action_message_privately">私下发消息</string>
+    <string name="live_no_private_chat">无法打开私人聊天。</string>
+</resources>

@@ -1,0 +1,16 @@
+<resources>
+    <string name="database_now_title">手机现在不允许访问你的消息</string>
+    <string name="database_now_body">消息仍在这部手机上。每次打开应用时都会重试。如果一直这样，请重启手机。</string>
+    <string name="database_not_ready_title">应用现在无法启动</string>
+    <string name="database_not_ready_body">手机目前不允许应用保存密钥。每次打开应用时都会重试。如果一直这样，请重启手机。</string>
+    <string name="database_damaged_title">你的消息打不开</string>
+    <string name="database_damaged_body">请先重启手机，再重试。如果没有帮助，你可以清除所有内容并重新开始。</string>
+    <string name="database_unreadable_title">无法在这部手机上打开你的消息</string>
+    <string name="database_unreadable_body">消息无法恢复。要再次使用应用，请清除所有内容并重新开始。</string>
+    <string name="database_broken_title">无法读取这部手机上的部分消息</string>
+    <string name="database_broken_body">没有删除任何内容。请重试，或先重启手机。之后应用会检查保存的所有内容，可能需要一些时间。如果没有帮助，你可以清除所有内容并重新开始。那样你的消息、联系人和身份都会消失。</string>
+    <string name="database_older_body">这些消息来自旧的测试版本，无法恢复。要再次使用应用，请清除所有内容并重新开始。</string>
+    <string name="database_try_again">重试</string>
+    <string name="database_trying">正在尝试…</string>
+    <string name="database_erase">清除并重新开始</string>
+</resources>
