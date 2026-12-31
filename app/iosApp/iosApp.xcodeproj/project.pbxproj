@@ -122,6 +122,7 @@
 				es,
 				fa,
 				fi,
+				fil,
 				fr,
 				gu,
 				he,

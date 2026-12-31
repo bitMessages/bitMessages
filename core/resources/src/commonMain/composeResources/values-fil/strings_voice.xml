@@ -1,0 +1,4 @@
+<resources>
+    <string name="voice_microphone_denied">Para mag-record ng mga voice message, payagan ang mikropono para sa app na ito sa Mga Setting.</string>
+    <string name="voice_recording_failed">Hindi ma-record ang voice message. Subukan ulit.</string>
+</resources>

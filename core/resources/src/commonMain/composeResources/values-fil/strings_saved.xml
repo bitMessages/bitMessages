@@ -1,0 +1,21 @@
+<resources>
+    <string name="saved_title">Mga naka-save na mensahe</string>
+    <string name="saved_only_here">Sa teleponong ito lang</string>
+    <string name="saved_system_line">Sa teleponong ito lang. Walang ipinapadala rito.</string>
+    <string name="saved_empty_hint">Mga tala para sa sarili mo, sa teleponong ito lang.</string>
+    <string name="saved_composer_hint">Tala para sa sarili</string>
+    <string name="saved_forwarded_from">Na-forward mula kay %1$s</string>
+    <string name="saved_forwarded_snackbar">Na-save sa Mga naka-save na mensahe</string>
+    <string name="saved_forward_failed">Hindi ma-save sa Mga naka-save na mensahe</string>
+    <string name="saved_text_failed">Hindi na-save. Narito pa rin ang text mo.</string>
+    <string name="saved_save">I-save</string>
+    <string name="saved_save_voice">I-save ang voice message</string>
+    <string name="saved_rec_review">Nagre-record, %1$s. Handa nang i-save</string>
+    <string name="saved_voice_failed">Hindi ma-save ang voice message</string>
+    <string name="saved_forward_partly">May mga mensaheng hindi na-save</string>
+    <string name="saved_wipe_header">Emergency na pagbura</string>
+    <string name="saved_wipe_erase">Burahin din ang Mga naka-save na mensahe</string>
+    <string name="saved_wipe_erase_on">Mabubura kasama ng lahat ng chat</string>
+    <string name="saved_wipe_erase_off">Karaniwang naiiwan ang mga text na tala pagkatapos ng pagbura. Laging binubura ang mga voice message.</string>
+    <string name="saved_wipe_note">Laging binubura ang mga chat at ang pagkakakilanlan mo. Maaaring ipakita ng mga na-forward na mensahe sa Mga naka-save na mensahe kung sino ang mga kausap mo.</string>
+</resources>

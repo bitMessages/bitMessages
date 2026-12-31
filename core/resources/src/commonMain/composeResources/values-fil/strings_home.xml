@@ -1,0 +1,153 @@
+<resources>
+    <string name="home_title">bitMessages</string>
+    <string name="home_title_label">bitMessages. Pindutin nang matagal para simulan ang emergency na pagbura</string>
+    <string name="home_wipe_counting">Buburahin ang lahat ng data sa loob ng %1$d s</string>
+    <string name="home_wipe_body">Mga chat, key, at contact sa teleponong ito. Ititigil ito ng pag-off ng screen</string>
+    <string name="home_wipe_counting_keep_saved">Buburahin ang mga chat at pagkakakilanlan mo sa loob ng %1$d s</string>
+    <string name="home_wipe_body_keep_saved">Karaniwang nananatili ang mga naka-save na mensahe. Ititigil ito ng pag-off ng screen</string>
+    <string name="home_wipe_cancel_label">Kanselahin. Walang mabubura</string>
+    <string name="home_wipe_stopped">Walang nabura</string>
+    <string name="home_wipe_stopped_left">Huminto noong umalis ka sa screen na ito. Walang nabura</string>
+    <plurals name="home_chip_in_area">
+        <item quantity="one">%1$d peer sa paligid. Naka-on ang Bluetooth network.</item>
+        <item quantity="other">%1$d peer sa paligid. Naka-on ang Bluetooth network.</item>
+    </plurals>
+    <string name="home_chip_no_peers">Walang peer sa paligid. Naka-on ang Bluetooth network.</string>
+    <string name="home_chip_bluetooth_on">Naka-on ang Bluetooth network.</string>
+    <string name="home_chip_bluetooth_off">Naka-off ang Bluetooth.</string>
+    <string name="home_chip_bluetooth_not_allowed">Hindi pinapayagan ang Bluetooth.</string>
+    <string name="home_chip_location_off">Naka-off ang lokasyon.</string>
+    <string name="home_chip_short_bluetooth_off">Off ang Bluetooth</string>
+    <string name="home_bt_off_title">Naka-off ang Bluetooth</string>
+    <string name="home_bt_off_body">I-on ito sa mga setting ng telepono. Kung wala ito, hindi makakahanap ng tao o makakapagpadala ng mensahe ang app.</string>
+    <string name="home_bt_denied_title">Hindi pinapayagan ang Bluetooth</string>
+    <string name="home_bt_denied_body">Payagan ang Bluetooth para makahanap ng mga peer at makapagpadala ng mga mensahe ang app.</string>
+    <string name="home_bt_denied_action">Payagan ang Bluetooth</string>
+    <string name="home_location_off_title">Naka-off ang lokasyon</string>
+    <string name="home_location_off_body">Sa bersyong ito ng Android, walang nakikitang peer ang app habang naka-off ang lokasyon.</string>
+    <string name="home_live_area">Live sa paligid</string>
+    <plurals name="home_live_area_sub">
+        <item quantity="one">%1$d sa paligid · Pampubliko</item>
+        <item quantity="other">%1$d sa paligid · Pampubliko</item>
+    </plurals>
+    <plurals name="home_live_area_label">
+        <item quantity="one">Live sa paligid, pampublikong chat. %1$d peer sa paligid</item>
+        <item quantity="other">Live sa paligid, pampublikong chat. %1$d peer sa paligid</item>
+    </plurals>
+    <string name="home_live_area_nobody">Walang tao sa paligid ngayon</string>
+    <string name="home_live_area_bluetooth_off">I-on ang Bluetooth para sumali</string>
+    <string name="home_live_area_not_allowed">Payagan ang Bluetooth para sumali</string>
+    <string name="home_live_area_location_off">I-on ang lokasyon para sumali</string>
+    <string name="home_live_area_label_state">Live sa paligid, pampublikong chat. %1$s</string>
+    <string name="home_live_area_label_unknown">Live sa paligid, pampublikong chat</string>
+    <string name="home_row_group">grupo</string>
+    <string name="home_row_pinned">naka-pin</string>
+    <string name="home_row_muted">naka-mute</string>
+    <plurals name="home_row_hops">
+        <item quantity="one">Sa pamamagitan ng %1$d hop</item>
+        <item quantity="other">Sa pamamagitan ng %1$d hop</item>
+    </plurals>
+    <plurals name="home_row_unread">
+        <item quantity="one">%1$d hindi pa nabasa</item>
+        <item quantity="other">%1$d hindi pa nabasa</item>
+    </plurals>
+    <string name="home_preview_sender">%1$s: %2$s</string>
+    <string name="home_preview_draft">Draft:</string>
+    <string name="home_preview_voice">Voice message, %1$s</string>
+    <string name="home_preview_photo">Larawan · %1$s</string>
+    <string name="home_preview_photo_label">Larawan, %1$s</string>
+    <string name="home_preview_file">%1$s · %2$s</string>
+    <string name="home_preview_file_label">File, %1$s</string>
+    <string name="home_preview_file_label_caption">File, %1$s, %2$s</string>
+    <string name="home_preview_reaction">Nag-react si %1$s ng %2$s sa “%3$s”</string>
+    <string name="home_status_failed">Hindi naipadala</string>
+    <string name="home_action_pin">I-pin</string>
+    <string name="home_action_unpin">I-unpin</string>
+    <string name="home_action_mute">I-mute</string>
+    <string name="home_action_unmute">I-unmute</string>
+    <string name="home_action_archive">I-archive</string>
+    <string name="home_action_unarchive">Alisin sa archive</string>
+    <string name="home_action_delete">I-delete</string>
+    <string name="home_action_open">Buksan ang chat</string>
+    <string name="home_action_select">Piliin</string>
+    <string name="home_action_unselect">Alisin sa pagkakapili</string>
+    <plurals name="home_selected">
+        <item quantity="one">%1$d ang napili</item>
+        <item quantity="other">%1$d ang napili</item>
+    </plurals>
+    <string name="home_cancel_selection">Kanselahin ang pagpili</string>
+    <string name="home_archived">Naka-archive</string>
+    <plurals name="home_archived_label">
+        <item quantity="one">Naka-archive, %1$d chat</item>
+        <item quantity="other">Naka-archive, %1$d chat</item>
+    </plurals>
+    <plurals name="home_empty_peers">
+        <item quantity="one">%1$d peer ang nasa paligid. I-tap ang plus para sumulat sa isang tao.</item>
+        <item quantity="other">%1$d peer ang nasa paligid. I-tap ang plus para sumulat sa isang tao.</item>
+    </plurals>
+    <string name="home_empty_open_live">Buksan ang Live sa paligid</string>
+    <string name="home_no_results_title">Walang nakitang chat</string>
+    <string name="home_no_results_body">Walang chat na tumutugma sa “%1$s”.</string>
+    <string name="home_create">Bagong mensahe o bagong grupo</string>
+    <string name="home_new_message">Bagong mensahe</string>
+    <string name="home_new_group_size">Hanggang %1$d tao</string>
+    <string name="home_new_scan">I-scan ang QR code</string>
+    <string name="home_new_scan_body">I-verify ang isang kaibigan at magsimula ng chat</string>
+    <string name="home_new_bt_off">Naka-off ang Bluetooth, kaya walang ipinapakitang tao sa malapit. Maghihintay sa Outbox ang mga mensahe sa mga kakilala mo.</string>
+    <string name="home_new_bt_denied">Walang pahintulot ang app na gumamit ng Bluetooth, kaya walang ipinapakitang tao sa malapit. Maghihintay sa Outbox ang mga mensahe sa mga kakilala mo.</string>
+    <string name="home_new_location_off">Naka-off ang lokasyon, kaya walang ipinapakitang tao sa malapit sa bersyong ito ng Android. Maghihintay sa Outbox ang mga mensahe sa mga kakilala mo.</string>
+    <plurals name="home_snackbar_deleted">
+        <item quantity="one">%1$d chat ang na-delete</item>
+        <item quantity="other">%1$d chat ang na-delete</item>
+    </plurals>
+    <string name="home_snackbar_undo">I-undo</string>
+    <plurals name="home_snackbar_left_area">
+        <item quantity="one">Umalis ka sa lugar. %1$d grupo ang wala sa saklaw.</item>
+        <item quantity="other">Umalis ka sa lugar. %1$d grupo ang wala sa saklaw.</item>
+    </plurals>
+    <string name="home_network_title">Network</string>
+    <string name="home_network_in_area">Nasa paligid</string>
+    <string name="home_network_nearby">Malapit (1 hop)</string>
+    <string name="home_network_via_hops">Sa pamamagitan ng mga hop (hanggang 7)</string>
+    <plurals name="home_network_peers">
+        <item quantity="one">%1$d peer</item>
+        <item quantity="other">%1$d peer</item>
+    </plurals>
+    <string name="home_network_fast_transfer">Mabilis na paglilipat</string>
+    <string name="home_network_battery">Mode ng baterya</string>
+    <string name="home_network_on">Naka-on</string>
+    <string name="home_network_off">Naka-off</string>
+    <string name="home_network_not_allowed">Hindi pinapayagan</string>
+    <string name="home_network_location_off">Off ang lokasyon</string>
+    <string name="home_battery_balanced">Balanse</string>
+    <string name="home_battery_saver">Pantipid ng baterya</string>
+    <string name="home_battery_always_on">Laging naka-on</string>
+    <string name="home_network_settings">Mga setting ng network</string>
+    <string name="home_archive_back">Bumalik sa mga chat</string>
+    <string name="home_archive_note">Bumabalik ang chat sa Mga chat kapag may dumating na bagong mensahe. Mananatili rito ang mga naka-mute na chat.</string>
+    <string name="home_archive_empty">Walang naka-archive na chat</string>
+    <string-array name="home_weekdays">
+        <item>Lun</item>
+        <item>Mar</item>
+        <item>Miy</item>
+        <item>Huw</item>
+        <item>Biy</item>
+        <item>Sab</item>
+        <item>Lin</item>
+    </string-array>
+    <string-array name="home_months">
+        <item>Ene</item>
+        <item>Peb</item>
+        <item>Mar</item>
+        <item>Abr</item>
+        <item>May</item>
+        <item>Hun</item>
+        <item>Hul</item>
+        <item>Ago</item>
+        <item>Set</item>
+        <item>Okt</item>
+        <item>Nob</item>
+        <item>Dis</item>
+    </string-array>
+    <string name="home_date">%2$s %1$d</string>
+</resources>

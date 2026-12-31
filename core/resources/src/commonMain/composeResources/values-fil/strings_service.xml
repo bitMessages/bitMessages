@@ -1,0 +1,11 @@
+<resources>
+    <string name="service_mesh_channel">Bluetooth network</string>
+    <string name="service_mesh_title">Naka-on ang Bluetooth network</string>
+    <string name="service_mesh_turn_off">I-off sa background</string>
+    <string name="notification_messages_channel">Mga mensahe</string>
+    <string name="notification_new_message">Bagong mensahe</string>
+    <string name="notification_invitation">Imbitasyon sa isang grupo</string>
+    <string name="notification_mark_read">Markahan bilang nabasa</string>
+    <string name="notification_reply_not_sent">Hindi naipadala</string>
+    <string name="notification_reply_kept">Hindi naipadala. Nasa chat ang text mo.</string>
+</resources>

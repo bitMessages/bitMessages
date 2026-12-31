@@ -1,0 +1,19 @@
+<resources>
+    <string name="people_scan_qr">I-scan ang QR code</string>
+    <string name="people_section_in_area">Nasa paligid ngayon · %1$d</string>
+    <string name="people_section_in_area_label">Nasa paligid ngayon, %1$d</string>
+    <string name="people_section_in_area_empty">Nasa paligid ngayon</string>
+    <string name="people_section_favorites">Mga paborito</string>
+    <string name="people_section_verified">Na-verify</string>
+    <string name="people_section_recent">Nakita kamakailan</string>
+    <string name="people_section_results">Mga resulta para sa “%1$s”</string>
+    <string name="people_no_one_refresh">Walang tao sa paligid ngayon. Hilahin pababa para maghanap ulit.</string>
+    <string name="people_no_one">Walang tao sa paligid ngayon.</string>
+    <string name="people_no_results">Walang tumutugma sa “%1$s”.</string>
+    <string name="people_seen">Nakita %1$s</string>
+    <string name="people_favorite">paborito</string>
+    <string name="people_open_profile">Buksan ang profile</string>
+    <string name="people_empty_title">Wala pang tao</string>
+    <string name="people_empty_body">Lalabas dito ang mga tao kapag nasa paligid sila.</string>
+    <string name="people_no_selection">Pumili ng tao</string>
+</resources>

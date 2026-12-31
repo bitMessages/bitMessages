@@ -1,0 +1,136 @@
+<resources>
+    <string name="avatar_title">Pumili ng avatar</string>
+    <string name="avatar_close_label">Isara nang hindi sine-save</string>
+    <string name="avatar_preview_label">Avatar mo: %1$s, %2$s</string>
+    <string name="avatar_caption_default">Default, gawa mula sa key mo</string>
+    <string name="avatar_caption_chosen">Malapit na itong makita ng lahat ng naaabot ng network</string>
+    <string name="avatar_shuffle">I-shuffle</string>
+    <string name="avatar_kind_shapes">Mga hugis</string>
+    <string name="avatar_kind_emoji">Emoji</string>
+    <string name="avatar_kind_letter">Titik</string>
+    <string name="avatar_color">Kulay</string>
+    <string name="avatar_emoji_label">Emoji na %1$s</string>
+    <string name="avatar_letter_label">Titik na %1$s</string>
+    <string name="avatar_letter_text">Ang unang titik ng pangalan mo, sa kulay na pipiliin mo. Nagbabago ito kapag pinalitan mo ang pangalan mo.</string>
+    <string name="avatar_group_title">Avatar ng grupo</string>
+    <string name="avatar_back_label">Bumalik nang hindi sine-save</string>
+    <string name="avatar_group_preview_label">Avatar ng grupo: %1$s, %2$s</string>
+    <string name="avatar_group_caption_new">Nakikita ito ng lahat sa grupo</string>
+    <string name="avatar_group_caption_default">Default, gawa mula sa ID ng grupo</string>
+    <string name="avatar_group_caption_chosen">Makikita ito ng mga miyembro sa susunod na update ng grupo</string>
+    <string name="avatar_group_letter_text">Ang unang titik ng pangalan ng grupo, sa kulay na pipiliin mo. Nagbabago ito kapag pinalitan ang pangalan ng grupo.</string>
+    <string name="avatar_use_default">Gamitin ang default</string>
+    <string name="avatar_change_label">Palitan ang avatar</string>
+    <string-array name="avatar_shape_names">
+        <item>Bato</item>
+        <item>Diyamante</item>
+        <item>Tuktok</item>
+        <item>Hexagon</item>
+        <item>Patak</item>
+        <item>Dahon</item>
+        <item>Puso</item>
+        <item>Gasuklay</item>
+        <item>Kislap</item>
+        <item>Bituin</item>
+        <item>Pagsabog</item>
+        <item>Araw</item>
+        <item>Asterisk</item>
+        <item>Orasang buhangin</item>
+        <item>Elisi</item>
+        <item>Kompas</item>
+        <item>Trebol</item>
+        <item>Bulaklak</item>
+        <item>Namumukadkad</item>
+        <item>Rosas</item>
+        <item>Bulaklak ng puno</item>
+        <item>Singsing</item>
+        <item>Target</item>
+        <item>Planeta</item>
+        <item>Mga guhit</item>
+        <item>Mga alon</item>
+        <item>Zigzag</item>
+        <item>Mga chevron</item>
+        <item>Bahaghari</item>
+        <item>Signal</item>
+        <item>Equalizer</item>
+        <item>Kidlat</item>
+        <item>Lima</item>
+        <item>Tatluhan</item>
+        <item>Halo</item>
+        <item>Kumpol</item>
+        <item>Dama</item>
+        <item>Mga tisa</item>
+        <item>Pixel na puso</item>
+        <item>Tagpi-tagping kumot</item>
+        <item>Ngiti</item>
+        <item>Kindat</item>
+        <item>Multo</item>
+        <item>Pusa</item>
+        <item>Bot</item>
+        <item>Usbong</item>
+        <item>Bundok</item>
+        <item>Isda</item>
+        <item>Ulap</item>
+        <item>Snowflake</item>
+        <item>Pino</item>
+        <item>Kabute</item>
+        <item>Apoy</item>
+        <item>Cactus</item>
+        <item>Paa ng hayop</item>
+        <item>Balahibo</item>
+        <item>Korona</item>
+        <item>Hiyas</item>
+        <item>Susi</item>
+        <item>Angkla</item>
+        <item>Payong</item>
+        <item>Kampana</item>
+        <item>Tasa</item>
+        <item>Saranggola</item>
+        <item>Kubo</item>
+        <item>Paikot</item>
+        <item>Walang hanggan</item>
+        <item>Hash</item>
+        <item>Kalahati</item>
+        <item>Apat na bahagi</item>
+        <item>Siklo</item>
+        <item>Mga kawing</item>
+        <item>Kuwago</item>
+        <item>Ibon</item>
+        <item>Kuneho</item>
+        <item>Oso</item>
+        <item>Palaka</item>
+        <item>Soro</item>
+        <item>Paruparo</item>
+        <item>Suso</item>
+    </string-array>
+    <string-array name="avatar_color_names">
+        <item>Mapusyaw na rosas</item>
+        <item>Mapusyaw na aprikot</item>
+        <item>Mapusyaw na mustasa</item>
+        <item>Mapusyaw na lumot</item>
+        <item>Mapusyaw na asul-berde</item>
+        <item>Mapusyaw na langit</item>
+        <item>Mapusyaw na iris</item>
+        <item>Mapusyaw na orkidyas</item>
+        <item>Matingkad na rosas</item>
+        <item>Matingkad na aprikot</item>
+        <item>Matingkad na mustasa</item>
+        <item>Matingkad na lumot</item>
+        <item>Matingkad na asul-berde</item>
+        <item>Matingkad na langit</item>
+        <item>Matingkad na iris</item>
+        <item>Matingkad na orkidyas</item>
+        <item>Bato</item>
+        <item>Hamog</item>
+        <item>Grapayt</item>
+        <item>Kayumangging lupa</item>
+        <item>Mapusyaw na koral</item>
+        <item>Mapusyaw na dayap</item>
+        <item>Mapusyaw na dagat</item>
+        <item>Mapusyaw na lila</item>
+        <item>Matingkad na koral</item>
+        <item>Matingkad na dayap</item>
+        <item>Matingkad na dagat</item>
+        <item>Matingkad na lila</item>
+    </string-array>
+</resources>

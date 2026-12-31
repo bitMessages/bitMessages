@@ -1,0 +1,12 @@
+<resources>
+    <plurals name="forward_done">
+        <item quantity="one">Na-forward sa %1$d chat</item>
+        <item quantity="other">Na-forward sa %1$d chat</item>
+    </plurals>
+    <string name="forward_failed">Hindi ma-forward</string>
+    <string name="forward_partly">May mga mensaheng hindi na-forward</string>
+    <plurals name="forward_count">
+        <item quantity="one">%1$d mensahe</item>
+        <item quantity="other">%1$d mensahe</item>
+    </plurals>
+</resources>

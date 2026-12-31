@@ -1,0 +1,31 @@
+<resources>
+    <string name="live_title">Live sa paligid</string>
+    <plurals name="live_in_area">
+        <item quantity="one">%1$d sa paligid · Pampubliko</item>
+        <item quantity="other">%1$d sa paligid · Pampubliko</item>
+    </plurals>
+    <string name="live_out_of_range">Wala sa saklaw</string>
+    <string name="live_public">Pampublikong chat</string>
+    <plurals name="live_in_area_description">
+        <item quantity="one">%1$d sa paligid, pampubliko</item>
+        <item quantity="other">%1$d sa paligid, pampubliko</item>
+    </plurals>
+    <string name="live_banner_public">Pampubliko. Hindi naka-encrypt. Mababasa ito ng sinumang naaabot ng network.</string>
+    <string name="live_nickname_verified">%1$s, na-verify</string>
+    <string name="live_nickname_fingerprint">%1$s, nagsisimula sa %2$s ang fingerprint ng key</string>
+    <string name="live_nickname_options">Buksan ang mga opsyon</string>
+    <string name="live_event_joined">Dumating si %1$s sa paligid</string>
+    <string name="live_event_you_left">Umalis ka sa lugar, %1$s</string>
+    <string name="live_empty_title">Wala pang mensahe</string>
+    <string name="live_empty_hint">Pampubliko, hindi naka-encrypt: mababasa ito ng sinumang naaabot ng network.</string>
+    <string name="live_composer_placeholder">Mensahe sa lahat ng nasa paligid</string>
+    <string name="live_send">Ipadala sa lahat ng nasa paligid</string>
+    <string name="live_nobody_near">Walang tao sa malapit ngayon.</string>
+    <string name="live_not_sent">Hindi naipadala</string>
+    <string name="live_still_nobody">Wala pa ring tao sa malapit. Hindi naipadala.</string>
+    <string name="live_still_no_bluetooth">%1$s Hindi naipadala.</string>
+    <string name="live_counter_hint">Kasya sa isang packet ang mga live na mensahe.</string>
+    <string name="live_counter_hint_over">Masyadong mahaba para sa Live sa paligid. Paikliin ito.</string>
+    <string name="live_action_message_privately">Magmensahe nang pribado</string>
+    <string name="live_no_private_chat">Hindi mabuksan ang pribadong chat.</string>
+</resources>

@@ -1,0 +1,148 @@
+<resources>
+    <string name="chatsheet_menu_view_profile">Tingnan ang profile</string>
+    <string name="chatsheet_menu_search">Maghanap</string>
+    <string name="chatsheet_menu_mute">I-mute</string>
+    <string name="chatsheet_menu_unmute">I-unmute</string>
+    <string name="chatsheet_menu_clear_history">I-clear ang history sa teleponong ito</string>
+    <string name="chatsheet_day_today">Ngayong araw</string>
+    <string name="chatsheet_day_yesterday">Kahapon</string>
+    <string name="chatsheet_day_date">%2$s %1$d</string>
+    <string-array name="chatsheet_months">
+        <item>Ene</item>
+        <item>Peb</item>
+        <item>Mar</item>
+        <item>Abr</item>
+        <item>May</item>
+        <item>Hun</item>
+        <item>Hul</item>
+        <item>Ago</item>
+        <item>Set</item>
+        <item>Okt</item>
+        <item>Nob</item>
+        <item>Dis</item>
+    </string-array>
+    <string name="chatsheet_moment">%1$s %2$s</string>
+    <string name="chatsheet_size_kb">%1$d KB</string>
+    <string name="chatsheet_size_mb">%1$d.%2$d MB</string>
+    <string name="chatsheet_size_mb_whole">%1$d MB</string>
+    <string name="chatsheet_quote">“%1$s”</string>
+    <string name="chatsheet_body_photo">Larawan</string>
+    <string name="chatsheet_body_voice">Voice message</string>
+    <string name="chatsheet_body_with_size">%1$s · %2$s</string>
+    <string name="chatsheet_body_with_size_a11y">%1$s, %2$s</string>
+    <string name="chatsheet_info_title">Impormasyon ng mensahe</string>
+    <string name="chatsheet_info_read">Nabasa na</string>
+    <string name="chatsheet_info_failed">Hindi naihatid</string>
+    <string name="chatsheet_info_received">Natanggap</string>
+    <string name="chatsheet_info_edited">Na-edit</string>
+    <string name="chatsheet_info_edit_waiting">Hindi pa natatanggap ng kausap mo ang pagbabago</string>
+    <string name="chatsheet_info_transport">Paraan ng pagpapadala</string>
+    <string name="chatsheet_info_fast_transfer">Mabilis na paglilipat</string>
+    <string name="chatsheet_info_path">Dinaanan</string>
+    <string name="chatsheet_info_path_direct">Direkta</string>
+    <plurals name="chatsheet_info_path_hops">
+        <item quantity="one">Sa pamamagitan ng %1$d hop</item>
+        <item quantity="other">Sa pamamagitan ng %1$d hop</item>
+    </plurals>
+    <string name="chatsheet_emoji_title">Magdagdag ng reaksyon</string>
+    <string name="chatsheet_emoji_search">Maghanap ng emoji</string>
+    <string name="chatsheet_emoji_categories">Mga kategorya ng emoji</string>
+    <string name="chatsheet_emoji_cat_recent">Kamakailan</string>
+    <string name="chatsheet_emoji_cat_smileys">Mga ngiti at tao</string>
+    <string name="chatsheet_emoji_cat_animals">Mga hayop at kalikasan</string>
+    <string name="chatsheet_emoji_cat_food">Pagkain at inumin</string>
+    <string name="chatsheet_emoji_cat_travel">Paglalakbay at mga lugar</string>
+    <string name="chatsheet_emoji_cat_activities">Mga aktibidad</string>
+    <string name="chatsheet_emoji_cat_objects">Mga bagay</string>
+    <string name="chatsheet_emoji_cat_symbols">Mga simbolo</string>
+    <string name="chatsheet_emoji_cat_flags">Mga bandila</string>
+    <plurals name="chatsheet_emoji_results">
+        <item quantity="one">%1$d resulta</item>
+        <item quantity="other">%1$d resulta</item>
+    </plurals>
+    <string name="chatsheet_emoji_footer_browse">I-tap para idagdag. Sa iyo ang mga naka-highlight: i-tap para alisin.</string>
+    <string name="chatsheet_emoji_footer_search">Mag-tap ng isa para idagdag ito. I-tap ang naka-highlight para alisin ang sa iyo.</string>
+    <string name="chatsheet_emoji_react">Mag-react</string>
+    <string name="chatsheet_emoji_remove">Alisin ang reaksyon mo</string>
+    <plurals name="chatsheet_reactions_title">
+        <item quantity="one">%1$d reaksyon</item>
+        <item quantity="other">%1$d reaksyon</item>
+    </plurals>
+    <string name="chatsheet_reactions_you">Ikaw</string>
+    <plurals name="chatsheet_reactions_row">
+        <item quantity="one">%1$s: %2$d reaksyon</item>
+        <item quantity="other">%1$s: %2$d reaksyon</item>
+    </plurals>
+    <string name="chatsheet_reactions_yours">Reaksyon mo: %1$s</string>
+    <string name="chatsheet_reactions_remove">Alisin</string>
+    <string name="chatsheet_reactions_peer">Nag-react si %1$s ng %2$s</string>
+    <string name="chatsheet_reactions_add">Magdagdag ng reaksyon</string>
+    <string name="chatsheet_attach_title">Mag-attach ng mga larawan o file</string>
+    <string name="chatsheet_attach_recent">Kamakailan</string>
+    <string name="chatsheet_attach_gallery">Gallery</string>
+    <string name="chatsheet_attach_files">Mga file</string>
+    <string name="chatsheet_attach_files_note">Ipinapadala ang mga file kung ano sila, kasama ang anumang impormasyong naka-save sa loob nila.</string>
+    <plurals name="chatsheet_attach_partial">
+        <item quantity="one">Pinayagan mo ang access sa %1$d larawan.</item>
+        <item quantity="other">Pinayagan mo ang access sa %1$d larawan.</item>
+    </plurals>
+    <string name="chatsheet_attach_manage">Pamahalaan</string>
+    <string name="chatsheet_attach_bluetooth_only">Bluetooth lang ang nakakaabot sa chat na ito ngayon. Kino-compress ang bawat larawan sa mas mababa sa 1 MB. Kailangan ng mabilis na paglilipat ang mga file na higit sa 1 MB.</string>
+    <string name="chatsheet_attach_photo">Larawan, %1$s</string>
+    <string name="chatsheet_attach_photo_selected">Larawan, %1$s, pang-%2$d sa napili</string>
+    <string name="chatsheet_attach_none_title">Payagan ang access sa mga larawan mo</string>
+    <string name="chatsheet_attach_none_body">Makikita rito ang mga kamakailang larawan. Puwede ka ring pumili ng mga larawan nang isa-isa.</string>
+    <string name="chatsheet_attach_choose">Pumili mula sa gallery</string>
+    <string name="chatsheet_attach_allow">Payagan ang access</string>
+    <string name="chatsheet_attach_original">Orihinal na kalidad</string>
+    <string name="chatsheet_attach_original_off">Naka-off: kino-compress ang bawat larawan sa mas mababa sa 1 MB.</string>
+    <string name="chatsheet_attach_original_on">Ipinapadala ang mga larawan kung ano sila. Mas malaki at mas mabagal.</string>
+    <string name="chatsheet_attach_original_needs_fast">Kailangan ng mabilis na paglilipat</string>
+    <plurals name="chatsheet_attach_selected">
+        <item quantity="one">%1$d ang napili</item>
+        <item quantity="other">%1$d ang napili</item>
+    </plurals>
+    <string name="chatsheet_attach_select">Pumili ng mga larawan</string>
+    <string name="chatsheet_attach_send">Ipadala</string>
+    <string name="chatsheet_attach_send_count">Ipadala ang %1$d · %2$s</string>
+    <string name="chatsheet_attach_send_count_a11y">Ipadala ang %1$d, %2$s</string>
+    <string name="chatsheet_forward_title">I-forward kay</string>
+    <string name="chatsheet_forward_search">Maghanap ng mga tao at grupo</string>
+    <string name="chatsheet_forward_nearby">Malapit</string>
+    <string name="chatsheet_forward_waits">Wala sa saklaw. Maghihintay sa Outbox.</string>
+    <string name="chatsheet_forward_photos_nearby">Wala sa saklaw. Sa mga taong malapit lang naipapadala ang mga larawan.</string>
+    <plurals name="chatsheet_forward_members">
+        <item quantity="one">%1$d miyembro</item>
+        <item quantity="other">%1$d miyembro</item>
+    </plurals>
+    <plurals name="chatsheet_forward_members_in_range">
+        <item quantity="one">%1$d miyembrong nasa saklaw ang makakatanggap nito</item>
+        <item quantity="other">%1$d miyembrong nasa saklaw ang makakatanggap nito</item>
+    </plurals>
+    <string name="chatsheet_forward_not_available">Hindi available</string>
+    <plurals name="chatsheet_forward_send">
+        <item quantity="one">Ipadala sa %1$d chat</item>
+        <item quantity="other">Ipadala sa %1$d chat</item>
+    </plurals>
+    <string name="chatsheet_forward_none">Walang nakitang tao o grupo</string>
+    <string name="chatsheet_delete_one_title">I-delete ang mensaheng ito sa teleponong ito?</string>
+    <plurals name="chatsheet_delete_many_title">
+        <item quantity="one">I-delete ang %1$d mensahe sa teleponong ito?</item>
+        <item quantity="other">I-delete ang %1$d mensahe sa teleponong ito?</item>
+    </plurals>
+    <string name="chatsheet_delete_one_body">Mananatili ito sa telepono ni %1$s. Hindi mo na ito maibabalik.</string>
+    <string name="chatsheet_delete_many_body">Mananatili ang mga ito sa telepono ni %1$s. Hindi mo na ito maibabalik.</string>
+    <string name="chatsheet_delete_alone_body">Hindi mo na ito maibabalik.</string>
+    <string name="chatsheet_delete_confirm">I-delete</string>
+    <string name="chatsheet_delete_everyone_option">I-delete din para kay %1$s</string>
+    <string name="chatsheet_delete_everyone_one_title">I-delete ang mensaheng ito para sa lahat?</string>
+    <plurals name="chatsheet_delete_everyone_many_title">
+        <item quantity="one">I-delete ang %1$d mensahe para sa lahat?</item>
+        <item quantity="other">I-delete ang %1$d mensahe para sa lahat?</item>
+    </plurals>
+    <string name="chatsheet_delete_everyone_one_body">Mawawala rin ito sa telepono ni %1$s kapag nasa saklaw na ang teleponong iyon. Hindi mo na ito maibabalik.</string>
+    <string name="chatsheet_delete_everyone_many_body">Mawawala rin ang mga ito sa telepono ni %1$s kapag nasa saklaw na ang teleponong iyon. Hindi mo na ito maibabalik.</string>
+    <string name="chatsheet_clear_history_title">I-clear ang history sa teleponong ito?</string>
+    <string name="chatsheet_clear_history_body">Mananatili ang mga mensahe sa telepono ni %1$s. Hindi na ipapadala ang mga mensahe mong hindi pa nakakaalis. Hindi mo na ito maibabalik.</string>
+    <string name="chatsheet_clear_history_confirm">I-clear</string>
+</resources>
