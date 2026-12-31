@@ -1,0 +1,25 @@
+<resources>
+    <string name="wipe_close">Жоймай жабу</string>
+    <string name="wipe_screen_title">Жедел жою</string>
+    <string name="wipe_title">Бәрі жойылсын ба?</string>
+    <string name="wipe_body">Барлық чат және жеке кілтіңіз жойылады. Бұл әрекетті қайтару мүмкін емес.</string>
+    <string name="wipe_title_keep_saved">Чаттар мен жеке кілтіңіз жойылсын ба?</string>
+    <string name="wipe_body_keep_saved">Барлық чат, жеке кілтіңіз және сақталған хабарлардағы дауыстық хабарлар жойылады. Ондағы мәтіндік жазбалар әдетте осы телефонда қалады, ал соған қайта жіберілгендер кіммен сөйлесетініңізді көрсетуі мүмкін. Бұл әрекетті қайтару мүмкін емес.</string>
+    <string name="wipe_failed_title">Жою аяқталмады</string>
+    <string name="wipe_failed_body">Кейбір деректер әлі осы телефонда. Қайталау үшін түймені тағы да басып тұрыңыз. Тағы болмаса, жадты босатыңыз немесе қолданбаны жойыңыз.</string>
+    <string name="wipe_hold">Жою үшін басып тұрыңыз</string>
+    <string name="wipe_covered">Экранды басқа қолданба жауып тұр. Жою үшін оны жабыңыз.</string>
+    <plurals name="wipe_hold_description">
+        <item quantity="one">Барлық деректі жою. Екі рет түртіп, %1$d секунд ұстап тұрыңыз</item>
+        <item quantity="other">Барлық деректі жою. Екі рет түртіп, %1$d секунд ұстап тұрыңыз</item>
+    </plurals>
+    <plurals name="wipe_hold_description_keep_saved">
+        <item quantity="one">Чаттар мен жеке кілтіңізді жою. Екі рет түртіп, %1$d секунд ұстап тұрыңыз</item>
+        <item quantity="other">Чаттар мен жеке кілтіңізді жою. Екі рет түртіп, %1$d секунд ұстап тұрыңыз</item>
+    </plurals>
+    <string name="wipe_progress">Жою түймесін басып тұру барысы</string>
+    <plurals name="wipe_progress_left">
+        <item quantity="one">%1$d секундтан кейін жойылады</item>
+        <item quantity="other">%1$d секундтан кейін жойылады</item>
+    </plurals>
+</resources>

@@ -1,0 +1,21 @@
+<resources>
+    <string name="saved_title">Сақталған хабарлар</string>
+    <string name="saved_only_here">Тек осы телефонда</string>
+    <string name="saved_system_line">Тек осы телефонда. Мұнан ештеңе жіберілмейді.</string>
+    <string name="saved_empty_hint">Өзіңізге арналған жазбалар, тек осы телефонда.</string>
+    <string name="saved_composer_hint">Өзіңізге жазба</string>
+    <string name="saved_forwarded_from">Қайта жіберілген: %1$s</string>
+    <string name="saved_forwarded_snackbar">Сақталған хабарларға қосылды</string>
+    <string name="saved_forward_failed">Сақталған хабарларға қосу мүмкін болмады</string>
+    <string name="saved_text_failed">Сақталмады. Мәтініңіз әлі осында.</string>
+    <string name="saved_save">Сақтау</string>
+    <string name="saved_save_voice">Дауыстық хабарды сақтау</string>
+    <string name="saved_rec_review">Жазылуда, %1$s. Сақтауға дайын</string>
+    <string name="saved_voice_failed">Дауыстық хабарды сақтау мүмкін болмады</string>
+    <string name="saved_forward_partly">Кейбір хабарлар сақталмады</string>
+    <string name="saved_wipe_header">Жедел жою</string>
+    <string name="saved_wipe_erase">Сақталған хабарларды да жою</string>
+    <string name="saved_wipe_erase_on">Барлық чатпен бірге жойылады</string>
+    <string name="saved_wipe_erase_off">Мәтіндік жазбалар жоюдан кейін әдетте қалады. Дауыстық хабарлар әрқашан жойылады.</string>
+    <string name="saved_wipe_note">Чаттар мен жеке кілтіңіз әрқашан жойылады. Сақталған хабарлардағы қайта жіберілген хабарлар кіммен сөйлесетініңізді көрсетуі мүмкін.</string>
+</resources>

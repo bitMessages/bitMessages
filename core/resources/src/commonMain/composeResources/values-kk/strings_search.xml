@@ -1,0 +1,20 @@
+<resources>
+    <string name="search_open">Іздеу</string>
+    <string name="search_close">Іздеуді жабу</string>
+    <string name="search_close_to_tab">Іздеуді жабу, оралу: %1$s</string>
+    <string name="tab_search_chats">Чаттардан іздеу</string>
+    <string name="tab_search_people">Адамдарды іздеу</string>
+    <string name="search_all_chats">Барлық чат</string>
+    <string name="search_everyone">Барлығы</string>
+    <string name="search_group_chats">Чаттар</string>
+    <string name="search_group_people">Адамдар</string>
+    <string name="search_recent">Соңғылар</string>
+    <string name="search_recent_clear_all">Барлығын тазалау</string>
+    <string name="search_recent_remove">Соңғылардан алып тастау: %1$s</string>
+    <string name="search_no_results">«%1$s» бойынша нәтиже жоқ</string>
+    <string name="search_no_results_hint">Іздеу чат атаулары мен адамдарды қамтиды. Хабар мәтінінен іздеу кейінгі жаңартуда қосылады.</string>
+    <plurals name="search_results_count">
+        <item quantity="one">%1$d нәтиже</item>
+        <item quantity="other">%1$d нәтиже</item>
+    </plurals>
+</resources>

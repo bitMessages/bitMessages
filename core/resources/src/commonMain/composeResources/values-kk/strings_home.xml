@@ -1,0 +1,153 @@
+<resources>
+    <string name="home_title">bitMessages</string>
+    <string name="home_title_label">bitMessages. Жедел жоюды бастау үшін ұзақ басып тұрыңыз</string>
+    <string name="home_wipe_counting">Барлық дерек %1$d с кейін жойылады</string>
+    <string name="home_wipe_body">Осы телефондағы чаттар, кілттер және контактілер. Экранды өшірсеңіз, тоқтайды</string>
+    <string name="home_wipe_counting_keep_saved">Чаттар мен жеке кілтіңіз %1$d с кейін жойылады</string>
+    <string name="home_wipe_body_keep_saved">Сақталған хабарлар әдетте қалады. Экранды өшірсеңіз, тоқтайды</string>
+    <string name="home_wipe_cancel_label">Бас тарту. Ештеңе жойылмайды</string>
+    <string name="home_wipe_stopped">Ештеңе жойылмады</string>
+    <string name="home_wipe_stopped_left">Бұл экраннан шыққанда тоқтатылды. Ештеңе жойылмады</string>
+    <plurals name="home_chip_in_area">
+        <item quantity="one">Маңайда %1$d peer бар. Bluetooth желісі қосулы.</item>
+        <item quantity="other">Маңайда %1$d peer бар. Bluetooth желісі қосулы.</item>
+    </plurals>
+    <string name="home_chip_no_peers">Маңайда peer жоқ. Bluetooth желісі қосулы.</string>
+    <string name="home_chip_bluetooth_on">Bluetooth желісі қосулы.</string>
+    <string name="home_chip_bluetooth_off">Bluetooth өшірулі.</string>
+    <string name="home_chip_bluetooth_not_allowed">Bluetooth рұқсаты жоқ.</string>
+    <string name="home_chip_location_off">Геолокация өшірулі.</string>
+    <string name="home_chip_short_bluetooth_off">Bluetooth өшірулі</string>
+    <string name="home_bt_off_title">Bluetooth өшірулі</string>
+    <string name="home_bt_off_body">Оны телефон параметрлерінде қосыңыз. Онсыз қолданба адамдарды таба алмайды және хабар жібере алмайды.</string>
+    <string name="home_bt_denied_title">Bluetooth рұқсаты жоқ</string>
+    <string name="home_bt_denied_body">Қолданба peer тауып, хабар жібере алуы үшін Bluetooth рұқсатын беріңіз.</string>
+    <string name="home_bt_denied_action">Bluetooth рұқсатын беру</string>
+    <string name="home_location_off_title">Геолокация өшірулі</string>
+    <string name="home_location_off_body">Android жүйесінің бұл нұсқасында геолокация өшірулі кезде қолданба peer таба алмайды.</string>
+    <string name="home_live_area">Маңай чаты</string>
+    <plurals name="home_live_area_sub">
+        <item quantity="one">Маңайда %1$d · Жалпыға ашық</item>
+        <item quantity="other">Маңайда %1$d · Жалпыға ашық</item>
+    </plurals>
+    <plurals name="home_live_area_label">
+        <item quantity="one">Маңай чаты, жалпыға ашық. Маңайда %1$d peer бар</item>
+        <item quantity="other">Маңай чаты, жалпыға ашық. Маңайда %1$d peer бар</item>
+    </plurals>
+    <string name="home_live_area_nobody">Қазір маңайда ешкім жоқ</string>
+    <string name="home_live_area_bluetooth_off">Қосылу үшін Bluetooth-ты қосыңыз</string>
+    <string name="home_live_area_not_allowed">Қосылу үшін Bluetooth рұқсатын беріңіз</string>
+    <string name="home_live_area_location_off">Қосылу үшін геолокацияны қосыңыз</string>
+    <string name="home_live_area_label_state">Маңай чаты, жалпыға ашық. %1$s</string>
+    <string name="home_live_area_label_unknown">Маңай чаты, жалпыға ашық</string>
+    <string name="home_row_group">топ</string>
+    <string name="home_row_pinned">бекітілген</string>
+    <string name="home_row_muted">дыбысы өшірулі</string>
+    <plurals name="home_row_hops">
+        <item quantity="one">%1$d қадам арқылы</item>
+        <item quantity="other">%1$d қадам арқылы</item>
+    </plurals>
+    <plurals name="home_row_unread">
+        <item quantity="one">%1$d оқылмаған</item>
+        <item quantity="other">%1$d оқылмаған</item>
+    </plurals>
+    <string name="home_preview_sender">%1$s: %2$s</string>
+    <string name="home_preview_draft">Жоба:</string>
+    <string name="home_preview_voice">Дауыстық хабар, %1$s</string>
+    <string name="home_preview_photo">Фото · %1$s</string>
+    <string name="home_preview_photo_label">Фото, %1$s</string>
+    <string name="home_preview_file">%1$s · %2$s</string>
+    <string name="home_preview_file_label">Файл, %1$s</string>
+    <string name="home_preview_file_label_caption">Файл, %1$s, %2$s</string>
+    <string name="home_preview_reaction">%1$s реакция қойды: %2$s – «%3$s»</string>
+    <string name="home_status_failed">Жіберілмеді</string>
+    <string name="home_action_pin">Бекіту</string>
+    <string name="home_action_unpin">Босату</string>
+    <string name="home_action_mute">Дыбысын өшіру</string>
+    <string name="home_action_unmute">Дыбысын қосу</string>
+    <string name="home_action_archive">Мұрағаттау</string>
+    <string name="home_action_unarchive">Мұрағаттан шығару</string>
+    <string name="home_action_delete">Жою</string>
+    <string name="home_action_open">Чатты ашу</string>
+    <string name="home_action_select">Таңдау</string>
+    <string name="home_action_unselect">Таңдауды алып тастау</string>
+    <plurals name="home_selected">
+        <item quantity="one">%1$d таңдалды</item>
+        <item quantity="other">%1$d таңдалды</item>
+    </plurals>
+    <string name="home_cancel_selection">Таңдаудан бас тарту</string>
+    <string name="home_archived">Мұрағатталған</string>
+    <plurals name="home_archived_label">
+        <item quantity="one">Мұрағат, %1$d чат</item>
+        <item quantity="other">Мұрағат, %1$d чат</item>
+    </plurals>
+    <plurals name="home_empty_peers">
+        <item quantity="one">Маңайда %1$d peer бар. Біреуге жазу үшін плюс белгісін түртіңіз.</item>
+        <item quantity="other">Маңайда %1$d peer бар. Біреуге жазу үшін плюс белгісін түртіңіз.</item>
+    </plurals>
+    <string name="home_empty_open_live">Маңай чатын ашу</string>
+    <string name="home_no_results_title">Чаттар табылмады</string>
+    <string name="home_no_results_body">«%1$s» бойынша чат жоқ.</string>
+    <string name="home_create">Жаңа хабар немесе жаңа топ</string>
+    <string name="home_new_message">Жаңа хабар</string>
+    <string name="home_new_group_size">Ең көбі %1$d адам</string>
+    <string name="home_new_scan">QR кодты сканерлеу</string>
+    <string name="home_new_scan_body">Досыңызды растап, чат бастаңыз</string>
+    <string name="home_new_bt_off">Bluetooth өшірулі, сондықтан жақын маңдағылар көрсетілмейді. Сіз білетін адамдарға жазылған хабарлар жіберу кезегінде күтеді.</string>
+    <string name="home_new_bt_denied">Қолданбада Bluetooth рұқсаты жоқ, сондықтан жақын маңдағылар көрсетілмейді. Сіз білетін адамдарға жазылған хабарлар жіберу кезегінде күтеді.</string>
+    <string name="home_new_location_off">Геолокация өшірулі, сондықтан Android жүйесінің бұл нұсқасында жақын маңдағылар көрсетілмейді. Сіз білетін адамдарға жазылған хабарлар жіберу кезегінде күтеді.</string>
+    <plurals name="home_snackbar_deleted">
+        <item quantity="one">%1$d чат жойылды</item>
+        <item quantity="other">%1$d чат жойылды</item>
+    </plurals>
+    <string name="home_snackbar_undo">Қайтару</string>
+    <plurals name="home_snackbar_left_area">
+        <item quantity="one">Сіз бұл жерден кеттіңіз. %1$d топ байланыс аясынан тыс.</item>
+        <item quantity="other">Сіз бұл жерден кеттіңіз. %1$d топ байланыс аясынан тыс.</item>
+    </plurals>
+    <string name="home_network_title">Желі</string>
+    <string name="home_network_in_area">Маңайда</string>
+    <string name="home_network_nearby">Қасыңызда (1 қадам)</string>
+    <string name="home_network_via_hops">Қадамдар арқылы (ең көбі 7)</string>
+    <plurals name="home_network_peers">
+        <item quantity="one">%1$d peer</item>
+        <item quantity="other">%1$d peer</item>
+    </plurals>
+    <string name="home_network_fast_transfer">Жылдам тасымал</string>
+    <string name="home_network_battery">Батарея режимі</string>
+    <string name="home_network_on">Қосулы</string>
+    <string name="home_network_off">Өшірулі</string>
+    <string name="home_network_not_allowed">Рұқсат жоқ</string>
+    <string name="home_network_location_off">Геолокация өшірулі</string>
+    <string name="home_battery_balanced">Теңгерімді</string>
+    <string name="home_battery_saver">Батареяны үнемдеу</string>
+    <string name="home_battery_always_on">Әрдайым қосулы</string>
+    <string name="home_network_settings">Желі параметрлері</string>
+    <string name="home_archive_back">Чаттарға оралу</string>
+    <string name="home_archive_note">Жаңа хабар келгенде чат «Чаттар» бөліміне қайтады. Дыбысы өшірулі чаттар осында қалады.</string>
+    <string name="home_archive_empty">Мұрағатталған чат жоқ</string>
+    <string-array name="home_weekdays">
+        <item>дс</item>
+        <item>сс</item>
+        <item>ср</item>
+        <item>бс</item>
+        <item>жм</item>
+        <item>сб</item>
+        <item>жс</item>
+    </string-array>
+    <string-array name="home_months">
+        <item>қаң.</item>
+        <item>ақп.</item>
+        <item>нау.</item>
+        <item>сәу.</item>
+        <item>мам.</item>
+        <item>мау.</item>
+        <item>шіл.</item>
+        <item>там.</item>
+        <item>қыр.</item>
+        <item>қаз.</item>
+        <item>қар.</item>
+        <item>жел.</item>
+    </string-array>
+    <string name="home_date">%1$d %2$s</string>
+</resources>
