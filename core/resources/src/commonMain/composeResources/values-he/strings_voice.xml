@@ -1,0 +1,4 @@
+<resources>
+    <string name="voice_microphone_denied">כדי להקליט הודעות קוליות, יש לאפשר לאפליקציה את המיקרופון בהגדרות.</string>
+    <string name="voice_recording_failed">אי אפשר היה להקליט את ההודעה הקולית. אפשר לנסות שוב.</string>
+</resources>

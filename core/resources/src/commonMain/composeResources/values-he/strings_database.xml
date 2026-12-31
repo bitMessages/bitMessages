@@ -1,0 +1,16 @@
+<resources>
+    <string name="database_now_title">הטלפון לא נותן כרגע גישה להודעות שלך</string>
+    <string name="database_now_body">הן עדיין בטלפון הזה. האפליקציה מנסה שוב בכל פתיחה. אם זה נמשך, יש להפעיל מחדש את הטלפון.</string>
+    <string name="database_not_ready_title">האפליקציה לא יכולה להיפתח כרגע</string>
+    <string name="database_not_ready_body">הטלפון לא מאפשר לה כרגע לשמור את המפתחות. האפליקציה מנסה שוב בכל פתיחה. אם זה נמשך, יש להפעיל מחדש את הטלפון.</string>
+    <string name="database_damaged_title">ההודעות שלך לא נפתחות</string>
+    <string name="database_damaged_body">קודם יש להפעיל מחדש את הטלפון ולנסות שוב. אם זה לא עוזר, אפשר למחוק הכול ולהתחיל מחדש.</string>
+    <string name="database_unreadable_title">אי אפשר לפתוח את ההודעות בטלפון הזה</string>
+    <string name="database_unreadable_body">אי אפשר לשחזר אותן. כדי להשתמש שוב באפליקציה, יש למחוק הכול ולהתחיל מחדש.</string>
+    <string name="database_broken_title">אי אפשר לקרוא חלק מההודעות בטלפון הזה</string>
+    <string name="database_broken_body">שום דבר לא נמחק. אפשר לנסות שוב, או קודם להפעיל מחדש את הטלפון. האפליקציה תבדוק את כל מה ששמרה, וזה יכול לקחת זמן. אם זה לא עוזר, אפשר למחוק הכול ולהתחיל מחדש. במקרה כזה ההודעות, אנשי הקשר והזהות שלך יאבדו.</string>
+    <string name="database_older_body">הן מגרסת בדיקה ישנה ואי אפשר לשחזר אותן. כדי להשתמש שוב באפליקציה, יש למחוק הכול ולהתחיל מחדש.</string>
+    <string name="database_try_again">ניסיון נוסף</string>
+    <string name="database_trying">בניסיון…</string>
+    <string name="database_erase">מחיקה והתחלה מחדש</string>
+</resources>

@@ -1,0 +1,21 @@
+<resources>
+    <string name="common_back">חזרה</string>
+    <string name="common_close">סגירה</string>
+    <string name="common_cancel">ביטול</string>
+    <string name="common_ok">אישור</string>
+    <string name="common_more_options">אפשרויות נוספות</string>
+    <string name="common_clear_search">ניקוי החיפוש</string>
+    <string name="common_loading">בטעינה</string>
+    <string name="common_expanded">מורחב</string>
+    <string name="common_collapsed">מכווץ</string>
+    <string name="common_network_details">פתיחת פרטי הרשת</string>
+    <string name="common_reactions_show_all">הצגת המגיבים</string>
+    <string name="common_not_saved">לא נשמר</string>
+    <plurals name="common_reactions_more">
+        <item quantity="one">עוד תגובה אחת</item>
+        <item quantity="two">עוד %1$d תגובות</item>
+        <item quantity="other">עוד %1$d תגובות</item>
+    </plurals>
+    <string name="common_clock_title">כדאי לבדוק את התאריך והשעה</string>
+    <string name="common_clock_body">בטלפון הזה ובטלפון אחר בקרבת מקום השעה שונה, ולכן הם לא יכולים להתחבר. יש להפעיל תאריך ושעה אוטומטיים בהגדרות.</string>
+</resources>

@@ -115,6 +115,7 @@
 				es,
 				fa,
 				fr,
+				he,
 				it,
 				nl,
 				pl,

@@ -1,0 +1,6 @@
+<resources>
+    <string name="onboarding_avatar_note">הקשה על האווטאר משנה אותו.</string>
+    <string name="onboarding_fingerprint_label">טביעת אצבע: %1$s</string>
+    <string name="onboarding_perm_note_android">ב-Android 11 ומטה האפליקציה מבקשת הרשאת מיקום. Android צריך אותה כדי לסרוק Bluetooth.</string>
+    <string name="onboarding_location_body">ב-Android 11 ומטה, Bluetooth לא מוצא טלפונים כשהמיקום כבוי. האפליקציה לא משתמשת במיקום שלך.</string>
+</resources>

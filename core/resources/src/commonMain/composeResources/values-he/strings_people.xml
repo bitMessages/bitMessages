@@ -1,0 +1,19 @@
+<resources>
+    <string name="people_scan_qr">סריקת קוד QR</string>
+    <string name="people_section_in_area">באזור כרגע · %1$d</string>
+    <string name="people_section_in_area_label">באזור כרגע, %1$d</string>
+    <string name="people_section_in_area_empty">באזור כרגע</string>
+    <string name="people_section_favorites">מועדפים</string>
+    <string name="people_section_verified">אנשים מאומתים</string>
+    <string name="people_section_recent">נראו לאחרונה</string>
+    <string name="people_section_results">תוצאות עבור "%1$s"</string>
+    <string name="people_no_one_refresh">אין אף אחד באזור כרגע. משיכה למטה תחפש שוב.</string>
+    <string name="people_no_one">אין אף אחד באזור כרגע.</string>
+    <string name="people_no_results">אין אף אחד שתואם ל"%1$s".</string>
+    <string name="people_seen">נראה לאחרונה: %1$s</string>
+    <string name="people_favorite">מועדף</string>
+    <string name="people_open_profile">פתיחת הפרופיל</string>
+    <string name="people_empty_title">אין עדיין אנשים</string>
+    <string name="people_empty_body">אנשים יופיעו כאן כשיהיו באזור.</string>
+    <string name="people_no_selection">בחירת אדם</string>
+</resources>

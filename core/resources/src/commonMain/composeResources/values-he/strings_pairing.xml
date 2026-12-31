@@ -1,0 +1,23 @@
+<resources>
+    <string name="pairing_ask_title">לצמד להעברה מהירה?</string>
+    <string name="pairing_ask_body">תמונות וקבצים מעל 1 MB אל %1$s צריכים העברה מהירה. עם הטלפון של %1$s צריך צימוד חד-פעמי עם PIN בן 6 ספרות.</string>
+    <string name="pairing_pair">צימוד</string>
+    <string name="pairing_pair_unavailable">צימוד, לא זמין לפני הזנת 6 ספרות</string>
+    <string name="pairing_show_title">יש להזין את ה-PIN הזה בטלפון של %1$s</string>
+    <string name="pairing_show_body">יש להחזיק את שני הטלפונים קרובים זה לזה.</string>
+    <string name="pairing_pin_description">PIN: %1$s</string>
+    <string name="pairing_enter_title">יש להזין את ה-PIN מהטלפון של %1$s</string>
+    <string name="pairing_enter_body">בטלפון של %1$s מוצג PIN בן 6 ספרות.</string>
+    <string name="pairing_pin_label">PIN בן 6 ספרות</string>
+    <string name="pairing_pin_help">מוצג בטלפון של %1$s · %2$d מתוך 6 ספרות</string>
+    <string name="pairing_pin_help_description">מוצג בטלפון של %1$s. %2$d מתוך 6 ספרות.</string>
+    <string name="pairing_waiting_title">בצימוד עם %1$s</string>
+    <string name="pairing_waiting_body">יש להחזיק את שני הטלפונים קרובים עד סוף הצימוד.</string>
+    <string name="pairing_progress">בצימוד</string>
+    <string name="pairing_success_title">ההעברה המהירה פועלת</string>
+    <string name="pairing_success_body">תמונות וקבצים אל %1$s עוברים בהעברה מהירה כש-%1$s בקרבת מקום. זה מוצג עכשיו בפרופיל של %1$s.</string>
+    <string name="pairing_done">סיום</string>
+    <string name="pairing_failure_title">הצימוד לא הושלם</string>
+    <string name="pairing_failure_body">יש להחזיק את הטלפונים קרובים ולוודא שה-Wi-Fi פועל. אחר כך אפשר לנסות שוב.</string>
+    <string name="pairing_try_again">ניסיון נוסף</string>
+</resources>

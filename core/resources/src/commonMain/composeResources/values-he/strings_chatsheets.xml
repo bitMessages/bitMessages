@@ -1,0 +1,159 @@
+<resources>
+    <string name="chatsheet_menu_view_profile">הצגת הפרופיל</string>
+    <string name="chatsheet_menu_search">חיפוש</string>
+    <string name="chatsheet_menu_mute">השתקה</string>
+    <string name="chatsheet_menu_unmute">ביטול ההשתקה</string>
+    <string name="chatsheet_menu_clear_history">ניקוי ההיסטוריה בטלפון הזה</string>
+    <string name="chatsheet_day_today">היום</string>
+    <string name="chatsheet_day_yesterday">אתמול</string>
+    <string name="chatsheet_day_date">%1$d ב%2$s</string>
+    <string-array name="chatsheet_months">
+        <item>ינו׳</item>
+        <item>פבר׳</item>
+        <item>מרץ</item>
+        <item>אפר׳</item>
+        <item>מאי</item>
+        <item>יוני</item>
+        <item>יולי</item>
+        <item>אוג׳</item>
+        <item>ספט׳</item>
+        <item>אוק׳</item>
+        <item>נוב׳</item>
+        <item>דצמ׳</item>
+    </string-array>
+    <string name="chatsheet_moment">%1$s %2$s</string>
+    <string name="chatsheet_size_kb">%1$d KB</string>
+    <string name="chatsheet_size_mb">%1$d.%2$d MB</string>
+    <string name="chatsheet_size_mb_whole">%1$d MB</string>
+    <string name="chatsheet_quote">”%1$s”</string>
+    <string name="chatsheet_body_photo">תמונה</string>
+    <string name="chatsheet_body_voice">הודעה קולית</string>
+    <string name="chatsheet_body_with_size">%1$s · %2$s</string>
+    <string name="chatsheet_body_with_size_a11y">%1$s, %2$s</string>
+    <string name="chatsheet_info_title">פרטי ההודעה</string>
+    <string name="chatsheet_info_read">נקראה</string>
+    <string name="chatsheet_info_failed">לא נמסרה</string>
+    <string name="chatsheet_info_received">התקבלה</string>
+    <string name="chatsheet_info_edited">נערכה</string>
+    <string name="chatsheet_info_edit_waiting">השינוי עוד לא הגיע לצד השני</string>
+    <string name="chatsheet_info_transport">אמצעי העברה</string>
+    <string name="chatsheet_info_fast_transfer">העברה מהירה</string>
+    <string name="chatsheet_info_path">מסלול</string>
+    <string name="chatsheet_info_path_direct">ישיר</string>
+    <plurals name="chatsheet_info_path_hops">
+        <item quantity="one">דרך קפיצה אחת</item>
+        <item quantity="two">דרך %1$d קפיצות</item>
+        <item quantity="other">דרך %1$d קפיצות</item>
+    </plurals>
+    <string name="chatsheet_emoji_title">הוספת תגובה</string>
+    <string name="chatsheet_emoji_search">חיפוש אמוג’י</string>
+    <string name="chatsheet_emoji_categories">קטגוריות אמוג’י</string>
+    <string name="chatsheet_emoji_cat_recent">אחרונים</string>
+    <string name="chatsheet_emoji_cat_smileys">סמיילי ואנשים</string>
+    <string name="chatsheet_emoji_cat_animals">חיות וטבע</string>
+    <string name="chatsheet_emoji_cat_food">אוכל ושתייה</string>
+    <string name="chatsheet_emoji_cat_travel">נסיעות ומקומות</string>
+    <string name="chatsheet_emoji_cat_activities">פעילויות</string>
+    <string name="chatsheet_emoji_cat_objects">חפצים</string>
+    <string name="chatsheet_emoji_cat_symbols">סמלים</string>
+    <string name="chatsheet_emoji_cat_flags">דגלים</string>
+    <plurals name="chatsheet_emoji_results">
+        <item quantity="one">תוצאה אחת</item>
+        <item quantity="two">%1$d תוצאות</item>
+        <item quantity="other">%1$d תוצאות</item>
+    </plurals>
+    <string name="chatsheet_emoji_footer_browse">הקשה מוסיפה. המודגשות הן שלך: הקשה תסיר אותן.</string>
+    <string name="chatsheet_emoji_footer_search">הקשה על תגובה מוסיפה אותה. הקשה על תגובה מודגשת מסירה את שלך.</string>
+    <string name="chatsheet_emoji_react">תגובה</string>
+    <string name="chatsheet_emoji_remove">הסרת התגובה שלך</string>
+    <plurals name="chatsheet_reactions_title">
+        <item quantity="one">תגובה אחת</item>
+        <item quantity="two">%1$d תגובות</item>
+        <item quantity="other">%1$d תגובות</item>
+    </plurals>
+    <string name="chatsheet_reactions_you">אני</string>
+    <plurals name="chatsheet_reactions_row">
+        <item quantity="one">%1$s: תגובה אחת</item>
+        <item quantity="two">%1$s: %2$d תגובות</item>
+        <item quantity="other">%1$s: %2$d תגובות</item>
+    </plurals>
+    <string name="chatsheet_reactions_yours">התגובה שלך: %1$s</string>
+    <string name="chatsheet_reactions_remove">הסרה</string>
+    <string name="chatsheet_reactions_peer">תגובה %2$s מ-%1$s</string>
+    <string name="chatsheet_reactions_add">הוספת התגובה</string>
+    <string name="chatsheet_attach_title">צירוף תמונות או קבצים</string>
+    <string name="chatsheet_attach_recent">אחרונים</string>
+    <string name="chatsheet_attach_gallery">גלריה</string>
+    <string name="chatsheet_attach_files">קבצים</string>
+    <string name="chatsheet_attach_files_note">קבצים נשלחים כמו שהם, כולל כל מידע שנשמר בתוכם.</string>
+    <plurals name="chatsheet_attach_partial">
+        <item quantity="one">אפשרת גישה לתמונה אחת.</item>
+        <item quantity="two">אפשרת גישה ל-%1$d תמונות.</item>
+        <item quantity="other">אפשרת גישה ל-%1$d תמונות.</item>
+    </plurals>
+    <string name="chatsheet_attach_manage">ניהול</string>
+    <string name="chatsheet_attach_bluetooth_only">כרגע רק Bluetooth מגיע לצ’אט הזה. כל תמונה נדחסת לפחות מ-1 MB. קבצים מעל 1 MB צריכים העברה מהירה.</string>
+    <string name="chatsheet_attach_photo">תמונה, %1$s</string>
+    <string name="chatsheet_attach_photo_selected">תמונה, %1$s, בחירה %2$d</string>
+    <string name="chatsheet_attach_none_title">גישה לתמונות שלך</string>
+    <string name="chatsheet_attach_none_body">כאן יופיעו התמונות האחרונות. אפשר גם לבחור תמונות אחת אחת.</string>
+    <string name="chatsheet_attach_choose">בחירה מהגלריה</string>
+    <string name="chatsheet_attach_allow">לאפשר גישה</string>
+    <string name="chatsheet_attach_original">איכות מקורית</string>
+    <string name="chatsheet_attach_original_off">כבוי: כל תמונה נדחסת לפחות מ-1 MB.</string>
+    <string name="chatsheet_attach_original_on">התמונות נשלחות כמו שהן. גדולות ואיטיות יותר.</string>
+    <string name="chatsheet_attach_original_needs_fast">צריך העברה מהירה</string>
+    <plurals name="chatsheet_attach_selected">
+        <item quantity="one">נבחרה %1$d</item>
+        <item quantity="two">נבחרו %1$d</item>
+        <item quantity="other">נבחרו %1$d</item>
+    </plurals>
+    <string name="chatsheet_attach_select">בחירת תמונות</string>
+    <string name="chatsheet_attach_send">שליחה</string>
+    <string name="chatsheet_attach_send_count">שליחת %1$d · %2$s</string>
+    <string name="chatsheet_attach_send_count_a11y">שליחת %1$d, %2$s</string>
+    <string name="chatsheet_forward_title">העברה אל</string>
+    <string name="chatsheet_forward_search">חיפוש אנשים וקבוצות</string>
+    <string name="chatsheet_forward_nearby">בקרבת מקום</string>
+    <string name="chatsheet_forward_waits">מחוץ לטווח. ימתין בדואר היוצא.</string>
+    <string name="chatsheet_forward_photos_nearby">מחוץ לטווח. תמונות מגיעות רק למי שבקרבת מקום.</string>
+    <plurals name="chatsheet_forward_members">
+        <item quantity="one">חבר אחד</item>
+        <item quantity="two">%1$d חברים</item>
+        <item quantity="other">%1$d חברים</item>
+    </plurals>
+    <plurals name="chatsheet_forward_members_in_range">
+        <item quantity="one">יגיע לחבר אחד בטווח</item>
+        <item quantity="two">יגיע ל-%1$d חברים בטווח</item>
+        <item quantity="other">יגיע ל-%1$d חברים בטווח</item>
+    </plurals>
+    <string name="chatsheet_forward_not_available">לא זמין</string>
+    <plurals name="chatsheet_forward_send">
+        <item quantity="one">שליחה לצ’אט אחד</item>
+        <item quantity="two">שליחה ל-%1$d צ’אטים</item>
+        <item quantity="other">שליחה ל-%1$d צ’אטים</item>
+    </plurals>
+    <string name="chatsheet_forward_none">לא נמצאו אנשים או קבוצות</string>
+    <string name="chatsheet_delete_one_title">למחוק את ההודעה מהטלפון הזה?</string>
+    <plurals name="chatsheet_delete_many_title">
+        <item quantity="one">למחוק הודעה אחת מהטלפון הזה?</item>
+        <item quantity="two">למחוק %1$d הודעות מהטלפון הזה?</item>
+        <item quantity="other">למחוק %1$d הודעות מהטלפון הזה?</item>
+    </plurals>
+    <string name="chatsheet_delete_one_body">היא תישאר בטלפון של %1$s. אי אפשר לבטל את הפעולה.</string>
+    <string name="chatsheet_delete_many_body">הן יישארו בטלפון של %1$s. אי אפשר לבטל את הפעולה.</string>
+    <string name="chatsheet_delete_alone_body">אי אפשר לבטל את הפעולה.</string>
+    <string name="chatsheet_delete_confirm">מחיקה</string>
+    <string name="chatsheet_delete_everyone_option">למחוק גם אצל %1$s</string>
+    <string name="chatsheet_delete_everyone_one_title">למחוק את ההודעה אצל כולם?</string>
+    <plurals name="chatsheet_delete_everyone_many_title">
+        <item quantity="one">למחוק הודעה אחת אצל כולם?</item>
+        <item quantity="two">למחוק %1$d הודעות אצל כולם?</item>
+        <item quantity="other">למחוק %1$d הודעות אצל כולם?</item>
+    </plurals>
+    <string name="chatsheet_delete_everyone_one_body">היא תימחק גם מהטלפון של %1$s כשהוא יהיה בטווח. אי אפשר לבטל את הפעולה.</string>
+    <string name="chatsheet_delete_everyone_many_body">הן יימחקו גם מהטלפון של %1$s כשהוא יהיה בטווח. אי אפשר לבטל את הפעולה.</string>
+    <string name="chatsheet_clear_history_title">לנקות את ההיסטוריה בטלפון הזה?</string>
+    <string name="chatsheet_clear_history_body">ההודעות יישארו בטלפון של %1$s. הודעות שלך שעוד לא יצאו לא יישלחו. אי אפשר לבטל את הפעולה.</string>
+    <string name="chatsheet_clear_history_confirm">ניקוי</string>
+</resources>

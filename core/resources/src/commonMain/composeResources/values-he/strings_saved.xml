@@ -1,0 +1,21 @@
+<resources>
+    <string name="saved_title">הודעות שמורות</string>
+    <string name="saved_only_here">רק בטלפון הזה</string>
+    <string name="saved_system_line">רק בטלפון הזה. שום דבר כאן לא נשלח.</string>
+    <string name="saved_empty_hint">פתקים לעצמך, רק בטלפון הזה.</string>
+    <string name="saved_composer_hint">פתק לעצמי</string>
+    <string name="saved_forwarded_from">הועבר מ-%1$s</string>
+    <string name="saved_forwarded_snackbar">נשמר ב’הודעות שמורות’</string>
+    <string name="saved_forward_failed">השמירה ב’הודעות שמורות’ נכשלה</string>
+    <string name="saved_text_failed">לא נשמר. הטקסט שלך עדיין כאן.</string>
+    <string name="saved_save">שמירה</string>
+    <string name="saved_save_voice">שמירת ההודעה הקולית</string>
+    <string name="saved_rec_review">הקלטה, %1$s. מוכנה לשמירה</string>
+    <string name="saved_voice_failed">אי אפשר היה לשמור את ההודעה הקולית</string>
+    <string name="saved_forward_partly">חלק מההודעות לא נשמרו</string>
+    <string name="saved_wipe_header">מחיקת חירום</string>
+    <string name="saved_wipe_erase">למחוק גם ’הודעות שמורות’</string>
+    <string name="saved_wipe_erase_on">נמחקות עם כל הצ’אטים</string>
+    <string name="saved_wipe_erase_off">פתקי טקסט בדרך כלל נשארים אחרי מחיקה. הודעות קוליות תמיד נמחקות.</string>
+    <string name="saved_wipe_note">הצ’אטים והזהות שלך תמיד נמחקים. הודעות שהועברו ל’הודעות שמורות’ יכולות להראות עם מי דיברת.</string>
+</resources>
