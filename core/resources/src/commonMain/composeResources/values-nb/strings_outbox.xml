@@ -1,0 +1,57 @@
+<resources>
+    <plurals name="outbox_waiting">
+        <item quantity="one">%1$d venter</item>
+        <item quantity="other">%1$d venter</item>
+    </plurals>
+    <plurals name="outbox_failed">
+        <item quantity="one">%1$d mislyktes</item>
+        <item quantity="other">%1$d mislyktes</item>
+    </plurals>
+    <string name="outbox_summary">%1$s · %2$s</string>
+    <string name="outbox_summary_label">%1$s, %2$s</string>
+    <string name="outbox_nothing">Ingenting venter</string>
+    <string name="outbox_line_android">Batterioptimalisering kan stoppe appen i bakgrunnen.</string>
+    <string name="outbox_line_ios">Leveringen går saktere når appen ikke er åpen.</string>
+    <string name="outbox_line_empty">Meldinger til peers og gruppemedlemmer utenfor rekkevidde venter her.</string>
+    <string name="outbox_reason_out_of_range">Peer utenfor rekkevidde siden %1$s</string>
+    <string name="outbox_reason_out_of_range_now">Peer utenfor rekkevidde</string>
+    <string name="outbox_reason_sending">Sender nå</string>
+    <string name="outbox_reason_waiting_recipient">Venter på mottakerens telefon</string>
+    <string name="outbox_reason_in_range_not_sent">Peer innenfor rekkevidde, ikke sendt ennå</string>
+    <string name="outbox_reason_no_peers">Ingen peers i nærheten siden %1$s</string>
+    <string name="outbox_reason_photo">Bildet sendes når %1$s er i nærheten.</string>
+    <string name="outbox_reason_delivered">Levert til %1$d av %2$d</string>
+    <plurals name="outbox_reason_waiting_members">
+        <item quantity="one">Venter på %1$d medlem</item>
+        <item quantity="other">Venter på %1$d medlemmer</item>
+    </plurals>
+    <string name="outbox_reason_failed">Ikke levert</string>
+    <plurals name="outbox_reason_not_delivered">
+        <item quantity="one">Ikke levert til %1$d medlem</item>
+        <item quantity="other">Ikke levert til %1$d medlemmer</item>
+    </plurals>
+    <string name="outbox_fails_in">Mislykkes om %1$d t</string>
+    <plurals name="outbox_fails_in_label">
+        <item quantity="one">Mislykkes om %1$d time</item>
+        <item quantity="other">Mislykkes om %1$d timer</item>
+    </plurals>
+    <string name="outbox_partly_delivered">Levert til %1$d av %2$d. Tidsgrensen for utboksen er ute</string>
+    <string name="outbox_too_old">For gammel til å sendes igjen</string>
+    <string name="outbox_cancel">Avbryt</string>
+    <string name="outbox_delete">Slett</string>
+    <string name="outbox_retry">Prøv igjen nå</string>
+    <string name="outbox_send_again">Send igjen</string>
+    <string name="outbox_cancel_label">Avbryt meldingen til %1$s</string>
+    <string name="outbox_retry_label">Prøv å sende meldingen til %1$s igjen nå</string>
+    <string name="outbox_delete_label">Slett meldingen til %1$s</string>
+    <string name="outbox_send_again_label">Send igjen til %1$s</string>
+    <plurals name="outbox_send_again_group_label">
+        <item quantity="one">Send igjen til det %1$d medlemmet av %2$s som ikke fikk den</item>
+        <item quantity="other">Send igjen til de %1$d medlemmene av %2$s som ikke fikk den</item>
+    </plurals>
+    <string name="outbox_card_label">Melding til %1$s: %2$s. %3$s</string>
+    <string name="outbox_card_group_label">Gruppemelding til %1$s: %2$s. %3$s</string>
+    <string name="outbox_delete_failed">Meldingen ble ikke slettet. Prøv igjen.</string>
+    <string name="outbox_send_again_failed">Meldingen ble ikke sendt igjen. Prøv igjen.</string>
+    <string name="outbox_send_again_too_old">Meldingen er for gammel til å sendes igjen.</string>
+</resources>

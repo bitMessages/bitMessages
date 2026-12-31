@@ -1,0 +1,19 @@
+<resources>
+    <string name="people_scan_qr">Skann QR-kode</string>
+    <string name="people_section_in_area">I området nå · %1$d</string>
+    <string name="people_section_in_area_label">I området nå, %1$d</string>
+    <string name="people_section_in_area_empty">I området nå</string>
+    <string name="people_section_favorites">Favoritter</string>
+    <string name="people_section_verified">Verifiserte</string>
+    <string name="people_section_recent">Sett nylig</string>
+    <string name="people_section_results">Resultater for «%1$s»</string>
+    <string name="people_no_one_refresh">Ingen i området nå. Dra ned for å søke igjen.</string>
+    <string name="people_no_one">Ingen i området nå.</string>
+    <string name="people_no_results">Ingen passer med «%1$s».</string>
+    <string name="people_seen">Sett %1$s</string>
+    <string name="people_favorite">favoritt</string>
+    <string name="people_open_profile">Åpne profil</string>
+    <string name="people_empty_title">Ingen personer ennå</string>
+    <string name="people_empty_body">Personer vises her når de er i området.</string>
+    <string name="people_no_selection">Velg en person</string>
+</resources>

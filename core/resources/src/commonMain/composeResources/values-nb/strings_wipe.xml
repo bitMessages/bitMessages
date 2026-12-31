@@ -1,0 +1,25 @@
+<resources>
+    <string name="wipe_close">Lukk uten å slette</string>
+    <string name="wipe_screen_title">Nødsletting</string>
+    <string name="wipe_title">Slette alt?</string>
+    <string name="wipe_body">Dette sletter alle samtaler og identiteten din. Det kan ikke angres.</string>
+    <string name="wipe_title_keep_saved">Slette samtaler og identiteten din?</string>
+    <string name="wipe_body_keep_saved">Dette sletter alle samtaler, identiteten din og talemeldingene i Lagrede meldinger. Tekstnotater der blir vanligvis værende på telefonen, og de som er videresendt dit, kan vise hvem du snakker med. Det kan ikke angres.</string>
+    <string name="wipe_failed_title">Slettingen ble ikke fullført</string>
+    <string name="wipe_failed_body">Noen data er fortsatt på telefonen. Hold knappen igjen for å prøve på nytt. Hvis det fortsetter å mislykkes, frigjør lagring eller slett appen.</string>
+    <string name="wipe_hold">Hold for å slette</string>
+    <string name="wipe_covered">En annen app dekker skjermen. Lukk den for å slette.</string>
+    <plurals name="wipe_hold_description">
+        <item quantity="one">Slett alle data. Dobbelttrykk og hold i %1$d sekund</item>
+        <item quantity="other">Slett alle data. Dobbelttrykk og hold i %1$d sekunder</item>
+    </plurals>
+    <plurals name="wipe_hold_description_keep_saved">
+        <item quantity="one">Slett samtaler og identiteten din. Dobbelttrykk og hold i %1$d sekund</item>
+        <item quantity="other">Slett samtaler og identiteten din. Dobbelttrykk og hold i %1$d sekunder</item>
+    </plurals>
+    <string name="wipe_progress">Hvor lenge du har holdt for å slette</string>
+    <plurals name="wipe_progress_left">
+        <item quantity="one">Sletter om %1$d sekund</item>
+        <item quantity="other">Sletter om %1$d sekunder</item>
+    </plurals>
+</resources>

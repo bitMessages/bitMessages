@@ -1,0 +1,4 @@
+<resources>
+    <string name="update_title">Oppdater bitMessages</string>
+    <string name="update_body">Meldingene dine ble lagret av en nyere versjon av appen. Ingenting ble slettet. Installer den nyeste versjonen for å åpne dem.</string>
+</resources>

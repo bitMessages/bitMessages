@@ -1,0 +1,23 @@
+<resources>
+    <string name="pairing_ask_title">Koble sammen for rask overføring?</string>
+    <string name="pairing_ask_body">Bilder og filer over 1 MB til %1$s trenger rask overføring. Telefonen til %1$s må kobles sammen én gang med en 6-sifret PIN-kode.</string>
+    <string name="pairing_pair">Koble sammen</string>
+    <string name="pairing_pair_unavailable">Koble sammen, utilgjengelig før 6 sifre</string>
+    <string name="pairing_show_title">Skriv inn denne PIN-koden på telefonen til %1$s</string>
+    <string name="pairing_show_body">Hold de to telefonene nær hverandre.</string>
+    <string name="pairing_pin_description">PIN-kode: %1$s</string>
+    <string name="pairing_enter_title">Skriv inn PIN-koden fra telefonen til %1$s</string>
+    <string name="pairing_enter_body">Telefonen til %1$s viser en 6-sifret PIN-kode.</string>
+    <string name="pairing_pin_label">6-sifret PIN-kode</string>
+    <string name="pairing_pin_help">Vises på telefonen til %1$s · %2$d av 6 sifre</string>
+    <string name="pairing_pin_help_description">Vises på telefonen til %1$s. %2$d av 6 sifre.</string>
+    <string name="pairing_waiting_title">Kobler sammen med %1$s</string>
+    <string name="pairing_waiting_body">Hold de to telefonene nær hverandre til sammenkoblingen er ferdig.</string>
+    <string name="pairing_progress">Kobler sammen</string>
+    <string name="pairing_success_title">Rask overføring er på</string>
+    <string name="pairing_success_body">Bilder og filer til %1$s går med rask overføring når %1$s er i nærheten. Profilen til %1$s viser det nå.</string>
+    <string name="pairing_done">Ferdig</string>
+    <string name="pairing_failure_title">Sammenkoblingen ble ikke fullført</string>
+    <string name="pairing_failure_body">Hold telefonene nær hverandre og sørg for at Wi-Fi er på. Prøv så igjen.</string>
+    <string name="pairing_try_again">Prøv igjen</string>
+</resources>

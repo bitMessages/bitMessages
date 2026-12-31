@@ -123,6 +123,7 @@
 				ja,
 				ko,
 				ms,
+				nb,
 				nl,
 				pl,
 				"pt-BR",

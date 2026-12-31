@@ -1,0 +1,31 @@
+<resources>
+    <string name="live_title">Direktechat i området</string>
+    <plurals name="live_in_area">
+        <item quantity="one">%1$d i området · Offentlig</item>
+        <item quantity="other">%1$d i området · Offentlig</item>
+    </plurals>
+    <string name="live_out_of_range">Utenfor rekkevidde</string>
+    <string name="live_public">Offentlig samtale</string>
+    <plurals name="live_in_area_description">
+        <item quantity="one">%1$d i området, offentlig</item>
+        <item quantity="other">%1$d i området, offentlig</item>
+    </plurals>
+    <string name="live_banner_public">Offentlig. Ikke kryptert. Alle nettet når, kan lese dette.</string>
+    <string name="live_nickname_verified">%1$s, verifisert</string>
+    <string name="live_nickname_fingerprint">%1$s, fingeravtrykket starter med %2$s</string>
+    <string name="live_nickname_options">Åpne valg</string>
+    <string name="live_event_joined">%1$s kom til området</string>
+    <string name="live_event_you_left">Du forlot området %1$s</string>
+    <string name="live_empty_title">Ingen meldinger ennå</string>
+    <string name="live_empty_hint">Offentlig, ikke kryptert: alle nettet når, kan lese det.</string>
+    <string name="live_composer_placeholder">Skriv til alle i området</string>
+    <string name="live_send">Send til alle i området</string>
+    <string name="live_nobody_near">Ingen er i nærheten akkurat nå.</string>
+    <string name="live_not_sent">Ikke sendt</string>
+    <string name="live_still_nobody">Fortsatt ingen i nærheten. Ikke sendt.</string>
+    <string name="live_still_no_bluetooth">%1$s Ikke sendt.</string>
+    <string name="live_counter_hint">Direktemeldinger må få plass i én pakke.</string>
+    <string name="live_counter_hint_over">For lang for direktechatten. Gjør den kortere.</string>
+    <string name="live_action_message_privately">Skriv privat</string>
+    <string name="live_no_private_chat">Kunne ikke åpne den private samtalen.</string>
+</resources>

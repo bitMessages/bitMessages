@@ -1,0 +1,4 @@
+<resources>
+    <string name="voice_microphone_denied">For å ta opp talemeldinger må du tillate mikrofonen for appen i Innstillinger.</string>
+    <string name="voice_recording_failed">Talemeldingen kunne ikke tas opp. Prøv igjen.</string>
+</resources>
