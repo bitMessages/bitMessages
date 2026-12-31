@@ -120,6 +120,7 @@ class DefaultMeshRouter(
     /** Packets for us that the session layer opened, with their epoch: a duplicate is acked the same way. */
     private val openedEpochs = LinkedHashMap<Long, Int>()
     private val scope = scope
+    private val boundLinks = MutableStateFlow<Map<PeerId, LinkId>>(emptyMap())
     private val ownHandshakes = OwnShare(relayLimits.ownHandshakes, clock.nowMs())
     private val ownOther = OwnShare(relayLimits.ownOther, clock.nowMs())
     private val relay =
@@ -129,6 +130,7 @@ class DefaultMeshRouter(
             scope,
             clock,
             relayLimits,
+            bound = boundLinks::value,
             count = { change -> mutableCounters.update(change) },
             ackCustody = { link, id -> owe(link, id, Relay.CUSTODY_EPOCH) },
         )
@@ -184,6 +186,10 @@ class DefaultMeshRouter(
     private fun inRange(peer: PeerId): Boolean =
         links.links.value.values.any { it.neighborHint == peer } || gate?.hasSession(peer) == true
 
+    override fun setBound(links: Map<PeerId, LinkId>) {
+        boundLinks.value = links
+    }
+
     override fun sendDirected(to: PeerId, type: PacketType, payload: ByteArray, padded: Boolean): MeshSendResult =
         sendDirected(to, type, payload, padded, via = null)
 
@@ -195,28 +201,23 @@ class DefaultMeshRouter(
         via: LinkId?,
     ): MeshSendResult {
         val ready = links.links.value
-        val targets = if (via == null) route(ready.values, to) else listOfNotNull(ready[via])
-        if (targets.isEmpty()) return MeshSendResult.NoRoute
+        val all = if (via == null) route(ready, to, boundLinks.value) else listOfNotNull(ready[via])
+        if (all.isEmpty()) return MeshSendResult.NoRoute
         val packets =
             if (Fragments.fitsOnePacket(payload.size, directed = true)) {
                 listOf(packet(to, type, payload, padded))
             } else {
                 Fragments.split(newId(), type, payload).map { packet(to, PacketType.Fragment, it.encode()) }
             }
-        val direct = targets.first().neighborHint == to
+        val (own, relays) = all.partition { it.neighborHint == to }
         val share = if (type == PacketType.NoiseHandshake) ownHandshakes else ownOther
-        if (!direct) {
-            // A text finds room beside a photo: large packets leave some of the share.
-            if (
-                !share.take(
-                    packets.size,
-                    clock.nowMs(),
-                    keep = if (Fragments.isLarge(packets.size)) RelayLimits.KEPT_FOR_SMALL else 0,
-                )
-            ) {
-                count { copy(ownFloodLimitDrops = ownFloodLimitDrops + 1) }
-                return MeshSendResult.Backpressure
-            }
+        // A text finds room beside a photo: large packets leave some of the share.
+        val keep = if (Fragments.isLarge(packets.size)) RelayLimits.KEPT_FOR_SMALL else 0
+        val shared = relays.isNotEmpty() && share.take(packets.size, clock.nowMs(), keep)
+        if (relays.isNotEmpty() && !shared) {
+            count { copy(ownFloodLimitDrops = ownFloodLimitDrops + 1) }
+            // The share is of what goes to relays: the link that names the peer still gets the packet.
+            if (own.isEmpty()) return MeshSendResult.Backpressure
         }
         // Encoded once for all links. `written` names a packet once, at its first write.
         val frames = packets.map { packet ->
@@ -228,15 +229,17 @@ class DefaultMeshRouter(
                 }
             }
         }
-        val results = targets.map {
-            it.id to queueAll(it.id, frames, direct, awaitAck = direct && type != PacketType.NoiseHandshake)
-        }
-        val sentOn = results.filter { it.second == SendResult.Queued }.map { it.first }
-        // Nothing went out: the parts of a photo that find the queue full each second must not use up the share.
-        if (!direct && sentOn.isEmpty()) share.giveBack(packets.size)
+        val results =
+            (if (shared) own + relays else own).associate {
+                val direct = it.neighborHint == to
+                it.id to queueAll(it.id, frames, direct, awaitAck = direct && type != PacketType.NoiseHandshake)
+            }
+        val sentOn = results.filterValues { it == SendResult.Queued }.keys.toList()
+        // No relay got it: the parts of a photo that find the queue full each second must not use up the share.
+        if (shared && relays.none { it.id in sentOn }) share.giveBack(packets.size)
         return when {
             sentOn.isNotEmpty() -> MeshSendResult.Sent(packets.map { it.packetId }, sentOn.first(), sentOn)
-            results.any { it.second == SendResult.QueueFull } -> MeshSendResult.Backpressure
+            results.containsValue(SendResult.QueueFull) -> MeshSendResult.Backpressure
             else -> MeshSendResult.NoRoute
         }
     }

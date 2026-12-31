@@ -14,7 +14,7 @@ forward gets no hop ack, what it does with a packet it refuses, and how much it 
 | C. Resend until acked | no loss while the relay lives | unbounded work for strangers |
 
 ## Decision
-1. **Route.** To the recipient's link only if it is a Ready neighbor, otherwise to every Ready link. Never to the
+1. **Route** (amended by [ADR-064](064-route-by-bound-link.md): the link must be bound). To the recipient's link only if it is a Ready neighbor, otherwise to every Ready link. Never to the
    neighbor the packet came from, on any link. Only `ttl` changes. Up to 7 relays: a packet with hops = initial TTL is not
    relayed, and the last hop goes only to the recipient itself, because any other phone would drop it.
 2. **Custody.** A relay acks (epoch 0) when at least one link queue took the packet, and acks every later copy. A refused
@@ -45,7 +45,7 @@ forward gets no hop ack, what it does with a packet it refuses, and how much it 
   cancels the other paths for that packet. The end-to-end retry repairs it with a new packetId, though a phone that
   keeps doing it can hit the retry again. Only signatures would end this (not planned for directed packets).
 - A copy over a long path can arrive first and use up the hops; a later copy on a shorter path is a duplicate.
-- A neighbor can claim the recipient's `PeerId` in its LINK_HELLO and swallow the packet. That is not new.
+- The name in a LINK_HELLO is a hint. Since [ADR-064](064-route-by-bound-link.md) a packet goes on one link alone only when that link is bound.
 
 ## Text for the architecture documents
 - 05 §5.7: "Relay: a packet with hops = initial TTL is not relayed; otherwise hops + 1. So at most 7 relays."

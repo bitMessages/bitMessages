@@ -1,6 +1,7 @@
 package com.yet1other.bit.protocol
 
 import com.yet1other.bit.mesh.wire.PacketType
+import com.yet1other.bit.transport.LinkId
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -44,6 +45,21 @@ class HandshakeRepeatTest {
         runCurrent()
         assertWorks(p, "the next attempt")
         assertEquals(2, p.started())
+    }
+
+    /** Null = the mesh picks the links: all of them until the peer's own is bound. */
+    private fun FakeMesh.linksOf(stage: Int) =
+        sentTo.filter { (_, packet, _) -> isHandshake(stage, packet.type, packet.payload) }.map { it.third }
+
+    @Test
+    fun messages1And3GoFirstOnlyOnTheLinkOfThePeerAndARepeatTakesEveryWay() = runTest {
+        val lost = pairLosing(stage = 1)
+        advanceTimeBy(7_000)
+        assertEquals(listOf(LinkId(1), null, null), lost.initiatorMesh.linksOf(1))
+
+        val p = pairLosing(stage = 3)
+        advanceTimeBy(2_000)
+        assertEquals(listOf(LinkId(1), null), p.initiatorMesh.linksOf(3))
     }
 
     @Test

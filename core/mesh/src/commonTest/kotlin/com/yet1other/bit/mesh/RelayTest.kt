@@ -39,10 +39,17 @@ class RelayTest {
     private val toBob = links.ready(2, bob)
     private val toCarol = links.ready(3, carol)
 
-    private fun TestScope.router(limits: RelayLimits = RelayLimits()): DefaultMeshRouter {
+    /** Every link is bound, as after LINK_BIND, unless a test gives other [bound] links. */
+    private fun TestScope.router(
+        limits: RelayLimits = RelayLimits(),
+        bound: Map<PeerId, LinkId>? = null,
+    ): DefaultMeshRouter {
         var n = 0
         val ids = RandomBytes { size -> ByteArray(size).also { it[size - 1] = (++n).toByte() } }
-        return DefaultMeshRouter(me, links, backgroundScope, { currentTime }, { NOW }, ids, relayLimits = limits)
+        val router = DefaultMeshRouter(me, links, backgroundScope, { currentTime }, { NOW }, ids, relayLimits = limits)
+        if (bound != null) router.setBound(bound)
+        else backgroundScope.launch { router.neighborLinks.collect(router::setBound) }
+        return router
     }
 
     private fun packet(
@@ -100,6 +107,29 @@ class RelayTest {
     fun aPacketForANeighborGoesOnlyToIt() = test {
         router()
         links.deliver(fromAlice, packet(1, to = carol))
+        assertEquals(listOf(toCarol), sentOn())
+    }
+
+    @Test
+    fun untilTheLinkIsBoundAPacketForANeighborTakesTheOtherLinksToo() = test {
+        val router = router(bound = emptyMap())
+        links.deliver(fromAlice, packet(1, to = carol))
+        assertEquals(listOf(toCarol, toBob), sentOn(), "its own link first")
+
+        router.setBound(mapOf(carol to toCarol))
+        links.deliver(fromAlice, packet(2, to = carol))
+        assertEquals(listOf(toCarol), sentOn().drop(2), "bound: alone")
+
+        links.gone(toCarol)
+        val again = links.ready(4, carol)
+        links.deliver(fromAlice, packet(3, to = carol))
+        assertEquals(listOf(again, toBob), sentOn().drop(3), "a new link is not bound yet")
+    }
+
+    @Test
+    fun onItsLastHopAPacketGoesOnlyToTheRecipientBoundOrNot() = test {
+        router(bound = emptyMap())
+        links.deliver(fromAlice, packet(1, hops = 6, to = carol))
         assertEquals(listOf(toCarol), sentOn())
     }
 
@@ -516,6 +546,21 @@ class RelayTest {
     }
 
     @Test
+    fun untilTheLinkIsBoundOurPacketForANeighborTakesTheOtherLinksToo() = test {
+        val sent =
+            assertIs<MeshSendResult.Sent>(
+                router(bound = emptyMap()).sendDirected(bob, PacketType.NoiseTransport, ByteArray(100)),
+            )
+        assertEquals(listOf(toBob, fromAlice, toCarol), sent.links, "its own link first")
+        assertEquals(sent.links, sentOn())
+        assertEquals(
+            listOf(TrafficClass.Directed, TrafficClass.Flooded, TrafficClass.Flooded),
+            links.sent.map { it.cls },
+        )
+        assertEquals(1, links.awaitedAcks.size, "only the neighbor itself has to ack it")
+    }
+
+    @Test
     fun onlyLinksThatTookEveryFragmentCountAndNoLinkIsNoRoute() = test {
         val router = router()
         links.full = setOf(toBob)
@@ -550,6 +595,15 @@ class RelayTest {
             router.sendDirected(PeerId(777), PacketType.NoiseHandshake, ByteArray(100)),
             "2/s again",
         )
+    }
+
+    @Test
+    fun withTheShareForRelaysUsedUpTheNeighborStillGetsItsPacket() = test {
+        val router = router(bound = emptyMap())
+        repeat(48) { router.sendDirected(far, PacketType.NoiseTransport, ByteArray(100)) }
+        assertEquals(MeshSendResult.Backpressure, router.sendDirected(far, PacketType.NoiseTransport, ByteArray(100)))
+        val sent = assertIs<MeshSendResult.Sent>(router.sendDirected(bob, PacketType.NoiseTransport, ByteArray(100)))
+        assertEquals(listOf(toBob), sent.links)
     }
 
     @Test

@@ -247,7 +247,7 @@ class SessionManager(
         sessions.values.forEach(PeerSession::destroy)
         sessions.clear()
         unannounced.clear()
-        boundFlow.value = emptyMap()
+        setBound { emptyMap() }
         capabilitiesFlow.value = emptyMap()
         publishEstablished()
     }
@@ -488,7 +488,7 @@ class SessionManager(
         }
         // The links of now: [links] can be older, and must not take the proof of a newer one away.
         val live = mesh.neighborLinks.value
-        boundFlow.update { all -> all.filter { (peer, link) -> live[peer] == link } }
+        setBound { all -> all.filter { (peer, link) -> live[peer] == link } }
         for (session in sessions.values.toList()) {
             session.relayedReads.keys.retainAll(links.values.toSet())
             if (session.peer !in links) {
@@ -570,7 +570,7 @@ class SessionManager(
         timers.cancel(SessionTimer.Responses(peer, generation))
         timers.cancel(SessionTimer.Rekey(peer, generation))
         timers.cancel(SessionTimer.Bind(peer, generation))
-        boundFlow.update { it - peer }
+        setBound { it - peer }
         session.destroy()
     }
 
@@ -661,7 +661,7 @@ class SessionManager(
         session.unconfirmed?.let { makeLate(session, it) }
         session.unconfirmed = null
         countersFlow.update { it.copy(handshakesStarted = it.handshakesStarted + 1) }
-        sendHandshake(session.peer, STAGE_1, step.message)
+        sendHandshakeFirst(session, STAGE_1, step.message)
         scheduleMessage1(session)
         timers.start(
             SessionTimer.HandshakeTimeout(session.peer, session.generation),
@@ -847,7 +847,8 @@ class SessionManager(
     /** The same bytes every time: again 1, 3, 7 and 15 s after the first, until the session is confirmed (ADR-030). */
     private fun sendMessage3(session: PeerSession) {
         val unconfirmed = session.unconfirmed ?: return
-        sendHandshake(session.peer, STAGE_3, unconfirmed.message3)
+        if (unconfirmed.sent == 0) sendHandshakeFirst(session, STAGE_3, unconfirmed.message3)
+        else sendHandshake(session.peer, STAGE_3, unconfirmed.message3)
         timers.start(
             SessionTimer.Message3(session.peer, session.generation),
             clock.nowMs() + spread(MESSAGE_3_MS shl unconfirmed.sent++),
@@ -938,7 +939,7 @@ class SessionManager(
         }
         session.transport = cipher
         // The proof of the link was of these keys. A peer id is only 8 bytes of them.
-        if (session.proven?.fingerprint?.contentEquals(peer.fingerprint) == false) boundFlow.update { it - peer.peer }
+        if (session.proven?.fingerprint?.contentEquals(peer.fingerprint) == false) setBound { it - peer.peer }
         session.proven = peer
         session.epoch = peer.epoch
         session.establishedAtMs = clock.nowMs()
@@ -996,11 +997,27 @@ class SessionManager(
         else linkSender.send(to, PacketType.NoiseHandshake, bytes, false, via)
     }
 
+    /**
+     * The first time only on the link that names the peer, when there is one: it is not bound before the handshake, and
+     * a crowd need not relay what a neighbor gets at once. A repeat takes every way (ADR-064).
+     */
+    private fun sendHandshakeFirst(session: PeerSession, stage: Int, message: ByteArray) {
+        val bytes = byteArrayOf(stage.toByte()) + message
+        val sent = session.link?.let { linkSender.send(session.peer, PacketType.NoiseHandshake, bytes, false, it) }
+        if (sent !is MeshSendResult.Sent) sendHandshake(session.peer, stage, message)
+    }
+
     // --- which link is whose (ADR-013) --------------------------------------------------------------------
 
     /** The link [peer] proved to be at the other end of, while it is still its link. */
     private fun boundLink(peer: PeerId): LinkId? =
         boundFlow.value[peer]?.takeIf { mesh.neighborLinks.value[peer] == it }
+
+    /** The mesh routes by it (ADR-064). */
+    private fun setBound(change: (Map<PeerId, LinkId>) -> Map<PeerId, LinkId>) {
+        boundFlow.update(change)
+        mesh.setBound(boundFlow.value)
+    }
 
     /** Tells the peer once per link and session that we are at the other end of its link. */
     private fun bindLink(session: PeerSession) {
@@ -1037,7 +1054,7 @@ class SessionManager(
         val couldBe = packet.hops == 0 && epoch == session.epoch && theirs != null
         if (couldBe && (ours == null || mesh.neighborLinks.value[packet.sender] != packet.ingress)) return false
         val proven = couldBe && ours.contentEquals(theirs)
-        if (proven) boundFlow.update { it + (packet.sender to packet.ingress) }
+        if (proven) setBound { it + (packet.sender to packet.ingress) }
         countersFlow.update {
             if (proven) it.copy(linksBound = it.linksBound + 1) else it.copy(bindsRefused = it.bindsRefused + 1)
         }

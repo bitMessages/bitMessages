@@ -67,3 +67,4 @@ developer's other agents (Claude Duet) propose ADRs from 050 up, so two branches
 | [061](061-groups.md) | Groups: the group key of ADR-012 in detail, acks as one broadcast, up to 50 members | Accepted 2026-12-26, the simulation of 50 comes first |
 | [062](062-hop-limit.md) | One hop limit for broadcasts: 7, also in a crowd; the clamp to 5 of ADR-020 is gone | Accepted 2026-12-29, simulated |
 | [063](063-data-and-storage.md) | Data and storage: what Clear and the keep period may remove, and what never: Saved messages and what still waits to be sent | Accepted 2026-12-29, not implemented |
+| [064](064-route-by-bound-link.md) | A packet goes to a neighbor alone only over its bound link (ADR-013), otherwise on every link; files start on the bound link | Proposed 2026-12-30, simulated, not device-verified |

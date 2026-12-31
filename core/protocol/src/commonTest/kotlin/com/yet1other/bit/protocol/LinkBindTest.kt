@@ -87,6 +87,7 @@ class LinkBindTest {
         val p = bound()
         assertEquals(mapOf(p.mb.self to one), p.a.bound.value)
         assertEquals(mapOf(p.ma.self to one), p.b.bound.value)
+        assertEquals(mapOf(p.mb.self to one), p.ma.boundLinks, "the mesh routes by it")
         val sent = p.ma.sent.size
         p.settle(this, 60_000)
         assertEquals(sent, p.ma.sent.size, "once, no repeats")
@@ -103,15 +104,18 @@ class LinkBindTest {
         p.mb.linkTo(two, seed = 2)
         runCurrent()
         assertEquals(emptyMap(), p.a.bound.value, "a reopen has a new id: nothing of the old link counts")
+        assertEquals(emptyMap(), p.ma.boundLinks)
         p.ma.release()
         p.mb.release()
         p.settle(this)
         assertEquals(mapOf(p.mb.self to two), p.a.bound.value)
         assertEquals(mapOf(p.ma.self to two), p.b.bound.value)
+        assertEquals(mapOf(p.mb.self to two), p.ma.boundLinks)
 
         p.ma.links.value = emptyMap()
         runCurrent()
         assertEquals(emptyMap(), p.a.bound.value)
+        assertEquals(emptyMap(), p.ma.boundLinks)
     }
 
     @Test

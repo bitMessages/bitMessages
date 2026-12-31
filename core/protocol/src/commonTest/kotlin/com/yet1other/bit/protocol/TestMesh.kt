@@ -155,6 +155,14 @@ internal class FakeMesh(val self: PeerId, private val scope: CoroutineScope) : M
 
     override val written: Flow<Long> = emptyFlow()
 
+    /** What the session layer said last. */
+    var boundLinks: Map<PeerId, LinkId> = emptyMap()
+        private set
+
+    override fun setBound(links: Map<PeerId, LinkId>) {
+        boundLinks = links
+    }
+
     // The session layer has no broadcasts. Written out, so the interface needs no defaults for this fake.
     override val broadcasts: Flow<ReceivedBroadcast> = emptyFlow()
 
