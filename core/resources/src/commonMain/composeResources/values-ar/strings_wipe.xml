@@ -1,0 +1,37 @@
+<resources>
+    <string name="wipe_close">إغلاق دون محو</string>
+    <string name="wipe_screen_title">المحو الطارئ</string>
+    <string name="wipe_title">محو كل شيء؟</string>
+    <string name="wipe_body">يمحو هذا كل المحادثات وهويتك. لا يمكن التراجع عن ذلك.</string>
+    <string name="wipe_title_keep_saved">محو المحادثات وهويتك؟</string>
+    <string name="wipe_body_keep_saved">يمحو هذا كل المحادثات وهويتك والرسائل الصوتية في الرسائل المحفوظة. تبقى ملاحظاتك النصية عادةً على هذا الهاتف، وقد يكشف ما أعدت توجيهه إليها مع من تتحدث. لا يمكن التراجع عن ذلك.</string>
+    <string name="wipe_failed_title">لم يكتمل المحو</string>
+    <string name="wipe_failed_body">ما زالت هناك بيانات على هذا الهاتف. اضغط الزر مطولًا مرة أخرى لإعادة المحاولة. إذا فشل ذلك أيضًا، فوفّر بعض المساحة أو أزل التطبيق.</string>
+    <string name="wipe_hold">اضغط مطولًا للمحو</string>
+    <string name="wipe_covered">هناك تطبيق آخر يغطي الشاشة. أغلقه لتتمكن من المحو.</string>
+    <plurals name="wipe_hold_description">
+        <item quantity="zero">محو كل البيانات. انقر مرتين واستمر بالضغط %1$d ثانية</item>
+        <item quantity="one">محو كل البيانات. انقر مرتين واستمر بالضغط ثانية واحدة</item>
+        <item quantity="two">محو كل البيانات. انقر مرتين واستمر بالضغط ثانيتين</item>
+        <item quantity="few">محو كل البيانات. انقر مرتين واستمر بالضغط %1$d ثوانٍ</item>
+        <item quantity="many">محو كل البيانات. انقر مرتين واستمر بالضغط %1$d ثانية</item>
+        <item quantity="other">محو كل البيانات. انقر مرتين واستمر بالضغط %1$d ثانية</item>
+    </plurals>
+    <plurals name="wipe_hold_description_keep_saved">
+        <item quantity="zero">محو المحادثات وهويتك. انقر مرتين واستمر بالضغط %1$d ثانية</item>
+        <item quantity="one">محو المحادثات وهويتك. انقر مرتين واستمر بالضغط ثانية واحدة</item>
+        <item quantity="two">محو المحادثات وهويتك. انقر مرتين واستمر بالضغط ثانيتين</item>
+        <item quantity="few">محو المحادثات وهويتك. انقر مرتين واستمر بالضغط %1$d ثوانٍ</item>
+        <item quantity="many">محو المحادثات وهويتك. انقر مرتين واستمر بالضغط %1$d ثانية</item>
+        <item quantity="other">محو المحادثات وهويتك. انقر مرتين واستمر بالضغط %1$d ثانية</item>
+    </plurals>
+    <string name="wipe_progress">تقدّم الضغط المطوّل</string>
+    <plurals name="wipe_progress_left">
+        <item quantity="zero">المحو بعد %1$d ثانية</item>
+        <item quantity="one">المحو بعد ثانية واحدة</item>
+        <item quantity="two">المحو بعد ثانيتين</item>
+        <item quantity="few">المحو بعد %1$d ثوانٍ</item>
+        <item quantity="many">المحو بعد %1$d ثانية</item>
+        <item quantity="other">المحو بعد %1$d ثانية</item>
+    </plurals>
+</resources>

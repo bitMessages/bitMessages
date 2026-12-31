@@ -1,0 +1,21 @@
+<resources>
+    <string name="saved_title">الرسائل المحفوظة</string>
+    <string name="saved_only_here">على هذا الهاتف فقط</string>
+    <string name="saved_system_line">على هذا الهاتف فقط. لا يُرسل أي شيء هنا.</string>
+    <string name="saved_empty_hint">ملاحظات لنفسك، على هذا الهاتف فقط.</string>
+    <string name="saved_composer_hint">ملاحظة لنفسك</string>
+    <string name="saved_forwarded_from">أُعيد توجيهها من %1$s</string>
+    <string name="saved_forwarded_snackbar">حُفظت في الرسائل المحفوظة</string>
+    <string name="saved_forward_failed">تعذّر الحفظ في الرسائل المحفوظة</string>
+    <string name="saved_text_failed">لم تُحفظ. ما زال نصك هنا.</string>
+    <string name="saved_save">حفظ</string>
+    <string name="saved_save_voice">حفظ الرسالة الصوتية</string>
+    <string name="saved_rec_review">التسجيل، %1$s. جاهز للحفظ</string>
+    <string name="saved_voice_failed">تعذّر حفظ الرسالة الصوتية</string>
+    <string name="saved_forward_partly">لم تُحفظ بعض الرسائل</string>
+    <string name="saved_wipe_header">المحو الطارئ</string>
+    <string name="saved_wipe_erase">محو الرسائل المحفوظة أيضًا</string>
+    <string name="saved_wipe_erase_on">تُمحى مع كل المحادثات</string>
+    <string name="saved_wipe_erase_off">تبقى ملاحظاتك النصية بعد المحو عادةً. تُمحى الرسائل الصوتية دائمًا.</string>
+    <string name="saved_wipe_note">تُمحى المحادثات وهويتك دائمًا. قد تكشف الرسائل التي أعدت توجيهها إلى الرسائل المحفوظة مع من تتحدث.</string>
+</resources>

@@ -1,0 +1,39 @@
+<resources>
+    <string name="live_title">مباشر في هذه المنطقة</string>
+    <plurals name="live_in_area">
+        <item quantity="zero">في النطاق %1$d · عامة</item>
+        <item quantity="one">في النطاق %1$d · عامة</item>
+        <item quantity="two">في النطاق %1$d · عامة</item>
+        <item quantity="few">في النطاق %1$d · عامة</item>
+        <item quantity="many">في النطاق %1$d · عامة</item>
+        <item quantity="other">في النطاق %1$d · عامة</item>
+    </plurals>
+    <string name="live_out_of_range">خارج النطاق</string>
+    <string name="live_public">محادثة عامة</string>
+    <plurals name="live_in_area_description">
+        <item quantity="zero">في النطاق %1$d، عامة</item>
+        <item quantity="one">في النطاق %1$d، عامة</item>
+        <item quantity="two">في النطاق %1$d، عامة</item>
+        <item quantity="few">في النطاق %1$d، عامة</item>
+        <item quantity="many">في النطاق %1$d، عامة</item>
+        <item quantity="other">في النطاق %1$d، عامة</item>
+    </plurals>
+    <string name="live_banner_public">عامة. غير مشفّرة. يمكن أن يقرأها كل من تصل إليه الشبكة.</string>
+    <string name="live_nickname_verified">%1$s، تم التحقق</string>
+    <string name="live_nickname_fingerprint">%1$s، تبدأ بصمة المفتاح بـ %2$s</string>
+    <string name="live_nickname_options">فتح الخيارات</string>
+    <string name="live_event_joined">%1$s في هذه المنطقة الآن</string>
+    <string name="live_event_you_left">غادرت هذه المنطقة في %1$s</string>
+    <string name="live_empty_title">لا توجد رسائل بعد</string>
+    <string name="live_empty_hint">عامة وغير مشفّرة: يمكن أن يقرأها كل من تصل إليه الشبكة.</string>
+    <string name="live_composer_placeholder">اكتب لكل من في النطاق</string>
+    <string name="live_send">إرسال إلى كل من في النطاق</string>
+    <string name="live_nobody_near">لا أحد بالقرب منك الآن.</string>
+    <string name="live_not_sent">لم تُرسل</string>
+    <string name="live_still_nobody">ما زال لا أحد بالقرب منك. لم تُرسل.</string>
+    <string name="live_still_no_bluetooth">%1$s لم تُرسل.</string>
+    <string name="live_counter_hint">يجب أن تتسع حزمة واحدة للرسالة المباشرة.</string>
+    <string name="live_counter_hint_over">طويلة جدًا على المحادثة المباشرة. اختصرها.</string>
+    <string name="live_action_message_privately">مراسلة خاصة</string>
+    <string name="live_no_private_chat">تعذّر فتح المحادثة الخاصة.</string>
+</resources>

@@ -1,0 +1,19 @@
+<resources>
+    <string name="people_scan_qr">مسح رمز QR</string>
+    <string name="people_section_in_area">في النطاق الآن · %1$d</string>
+    <string name="people_section_in_area_label">في النطاق الآن، %1$d</string>
+    <string name="people_section_in_area_empty">في النطاق الآن</string>
+    <string name="people_section_favorites">المفضّلون</string>
+    <string name="people_section_verified">تم التحقق منهم</string>
+    <string name="people_section_recent">ظهروا مؤخرًا</string>
+    <string name="people_section_results">نتائج «%1$s»</string>
+    <string name="people_no_one_refresh">لا أحد في النطاق الآن. اسحب إلى الأسفل للبحث مرة أخرى.</string>
+    <string name="people_no_one">لا أحد في النطاق الآن.</string>
+    <string name="people_no_results">لا أحد يطابق «%1$s».</string>
+    <string name="people_seen">آخر ظهور %1$s</string>
+    <string name="people_favorite">مفضّلة</string>
+    <string name="people_open_profile">فتح الملف الشخصي</string>
+    <string name="people_empty_title">لا أحد بعد</string>
+    <string name="people_empty_body">يظهر الأشخاص هنا عندما يكونون في النطاق.</string>
+    <string name="people_no_selection">اختر شخصًا</string>
+</resources>

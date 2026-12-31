@@ -1,0 +1,24 @@
+<resources>
+    <string name="search_open">بحث</string>
+    <string name="search_close">إغلاق البحث</string>
+    <string name="search_close_to_tab">إغلاق البحث والرجوع إلى %1$s</string>
+    <string name="tab_search_chats">البحث في المحادثات</string>
+    <string name="tab_search_people">البحث عن أشخاص</string>
+    <string name="search_all_chats">كل المحادثات</string>
+    <string name="search_everyone">كل الأشخاص</string>
+    <string name="search_group_chats">المحادثات</string>
+    <string name="search_group_people">جهات الاتصال</string>
+    <string name="search_recent">الأخيرة</string>
+    <string name="search_recent_clear_all">مسح الكل</string>
+    <string name="search_recent_remove">إزالة %1$s من عمليات البحث الأخيرة</string>
+    <string name="search_no_results">لا نتائج لـ «%1$s»</string>
+    <string name="search_no_results_hint">يشمل البحث أسماء المحادثات والأشخاص. سيأتي البحث في نص الرسائل في التحديث التالي.</string>
+    <plurals name="search_results_count">
+        <item quantity="zero">%1$d نتيجة</item>
+        <item quantity="one">نتيجة واحدة</item>
+        <item quantity="two">نتيجتان</item>
+        <item quantity="few">%1$d نتائج</item>
+        <item quantity="many">%1$d نتيجة</item>
+        <item quantity="other">%1$d نتيجة</item>
+    </plurals>
+</resources>

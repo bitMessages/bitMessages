@@ -1,0 +1,16 @@
+<resources>
+    <string name="database_now_title">لا يسمح الهاتف الآن بقراءة رسائلك</string>
+    <string name="database_now_body">ما زالت على هذا الهاتف. يحاول التطبيق مرة أخرى كلما فتحته. إذا تكرر ذلك، فأعد تشغيل الهاتف.</string>
+    <string name="database_not_ready_title">يتعذّر بدء التطبيق الآن</string>
+    <string name="database_not_ready_body">لا يسمح الهاتف للتطبيق بحفظ المفاتيح الآن. يحاول التطبيق مرة أخرى كلما فتحته. إذا تكرر ذلك، فأعد تشغيل الهاتف.</string>
+    <string name="database_damaged_title">لا تُفتح رسائلك</string>
+    <string name="database_damaged_body">أعد تشغيل الهاتف أولًا ثم حاول مرة أخرى. إذا لم ينفع ذلك، يمكنك محو كل شيء والبدء من جديد.</string>
+    <string name="database_unreadable_title">يتعذّر فتح رسائلك على هذا الهاتف</string>
+    <string name="database_unreadable_body">لا يمكن استعادتها. لاستخدام التطبيق مرة أخرى، امحُ كل شيء وابدأ من جديد.</string>
+    <string name="database_broken_title">تتعذّر قراءة بعض الرسائل على هذا الهاتف</string>
+    <string name="database_broken_body">لم يُحذف شيء. حاول مرة أخرى أو أعد تشغيل الهاتف أولًا. سيراجع التطبيق بعد ذلك كل ما حفظه، وقد يستغرق هذا بعض الوقت. إذا لم ينفع ذلك، يمكنك محو كل شيء والبدء من جديد، وعندها تضيع الرسائل وجهات الاتصال وهويتك.</string>
+    <string name="database_older_body">هي من إصدار تجريبي قديم ولا يمكن استعادتها. لاستخدام التطبيق مرة أخرى، امحُ كل شيء وابدأ من جديد.</string>
+    <string name="database_try_again">المحاولة مرة أخرى</string>
+    <string name="database_trying">جارٍ المحاولة مرة أخرى…</string>
+    <string name="database_erase">المحو والبدء من جديد</string>
+</resources>

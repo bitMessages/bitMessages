@@ -1,0 +1,6 @@
+<resources>
+    <string name="onboarding_avatar_note">انقر على الصورة الرمزية لتغييرها.</string>
+    <string name="onboarding_fingerprint_label">بصمة المفتاح: %1$s</string>
+    <string name="onboarding_perm_note_android">على Android 11 والأقدم يطلب التطبيق إذن الموقع، لأن Android يشترطه للبحث عبر البلوتوث.</string>
+    <string name="onboarding_location_body">على Android 11 والأقدم لا يعثر البلوتوث على الهواتف ما دام الموقع متوقفًا. لا يستخدم التطبيق موقعك.</string>
+</resources>

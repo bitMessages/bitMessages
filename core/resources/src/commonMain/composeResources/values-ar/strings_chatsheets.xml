@@ -1,0 +1,192 @@
+<resources>
+    <string name="chatsheet_menu_view_profile">عرض الملف الشخصي</string>
+    <string name="chatsheet_menu_search">بحث</string>
+    <string name="chatsheet_menu_mute">كتم</string>
+    <string name="chatsheet_menu_unmute">إلغاء الكتم</string>
+    <string name="chatsheet_menu_clear_history">مسح السجل على هذا الهاتف</string>
+    <string name="chatsheet_day_today">اليوم</string>
+    <string name="chatsheet_day_yesterday">أمس</string>
+    <string name="chatsheet_day_date">%1$d %2$s</string>
+    <string-array name="chatsheet_months">
+        <item>يناير</item>
+        <item>فبراير</item>
+        <item>مارس</item>
+        <item>أبريل</item>
+        <item>مايو</item>
+        <item>يونيو</item>
+        <item>يوليو</item>
+        <item>أغسطس</item>
+        <item>سبتمبر</item>
+        <item>أكتوبر</item>
+        <item>نوفمبر</item>
+        <item>ديسمبر</item>
+    </string-array>
+    <string name="chatsheet_moment">%1$s %2$s</string>
+    <string name="chatsheet_size_kb">%1$d ك.ب</string>
+    <string name="chatsheet_size_mb">%1$d.%2$d م.ب</string>
+    <string name="chatsheet_size_mb_whole">%1$d م.ب</string>
+    <string name="chatsheet_quote">«%1$s»</string>
+    <string name="chatsheet_body_photo">صورة</string>
+    <string name="chatsheet_body_voice">رسالة صوتية</string>
+    <string name="chatsheet_body_with_size">%1$s · %2$s</string>
+    <string name="chatsheet_body_with_size_a11y">%1$s، %2$s</string>
+    <string name="chatsheet_info_title">معلومات الرسالة</string>
+    <string name="chatsheet_info_read">قُرئت</string>
+    <string name="chatsheet_info_failed">لم تصل</string>
+    <string name="chatsheet_info_received">وقت الاستلام</string>
+    <string name="chatsheet_info_edited">وقت التعديل</string>
+    <string name="chatsheet_info_edit_waiting">لم يصل التغيير إلى الطرف الآخر بعد</string>
+    <string name="chatsheet_info_transport">الاتصال</string>
+    <string name="chatsheet_info_fast_transfer">النقل السريع</string>
+    <string name="chatsheet_info_path">المسار</string>
+    <string name="chatsheet_info_path_direct">مباشر</string>
+    <plurals name="chatsheet_info_path_hops">
+        <item quantity="zero">عبر %1$d قفزة</item>
+        <item quantity="one">عبر قفزة واحدة</item>
+        <item quantity="two">عبر قفزتين</item>
+        <item quantity="few">عبر %1$d قفزات</item>
+        <item quantity="many">عبر %1$d قفزة</item>
+        <item quantity="other">عبر %1$d قفزة</item>
+    </plurals>
+    <string name="chatsheet_emoji_title">إضافة تفاعل</string>
+    <string name="chatsheet_emoji_search">البحث عن إيموجي</string>
+    <string name="chatsheet_emoji_categories">فئات الإيموجي</string>
+    <string name="chatsheet_emoji_cat_recent">الأخيرة</string>
+    <string name="chatsheet_emoji_cat_smileys">الوجوه والأشخاص</string>
+    <string name="chatsheet_emoji_cat_animals">الحيوانات والطبيعة</string>
+    <string name="chatsheet_emoji_cat_food">الطعام والشراب</string>
+    <string name="chatsheet_emoji_cat_travel">السفر والأماكن</string>
+    <string name="chatsheet_emoji_cat_activities">الأنشطة</string>
+    <string name="chatsheet_emoji_cat_objects">الأشياء</string>
+    <string name="chatsheet_emoji_cat_symbols">الرموز</string>
+    <string name="chatsheet_emoji_cat_flags">الأعلام</string>
+    <plurals name="chatsheet_emoji_results">
+        <item quantity="zero">%1$d نتيجة</item>
+        <item quantity="one">نتيجة واحدة</item>
+        <item quantity="two">نتيجتان</item>
+        <item quantity="few">%1$d نتائج</item>
+        <item quantity="many">%1$d نتيجة</item>
+        <item quantity="other">%1$d نتيجة</item>
+    </plurals>
+    <string name="chatsheet_emoji_footer_browse">انقر للإضافة. التفاعلات المميزة لك: انقر لإزالتها.</string>
+    <string name="chatsheet_emoji_footer_search">انقر على تفاعل لإضافته. انقر على تفاعل مميز لإزالة تفاعلك.</string>
+    <string name="chatsheet_emoji_react">تفاعل</string>
+    <string name="chatsheet_emoji_remove">إزالة تفاعلك</string>
+    <plurals name="chatsheet_reactions_title">
+        <item quantity="zero">%1$d تفاعل</item>
+        <item quantity="one">تفاعل واحد</item>
+        <item quantity="two">تفاعلان</item>
+        <item quantity="few">%1$d تفاعلات</item>
+        <item quantity="many">%1$d تفاعلًا</item>
+        <item quantity="other">%1$d تفاعل</item>
+    </plurals>
+    <string name="chatsheet_reactions_you">أنت</string>
+    <plurals name="chatsheet_reactions_row">
+        <item quantity="zero">%1$s، %2$d تفاعل</item>
+        <item quantity="one">%1$s، تفاعل واحد</item>
+        <item quantity="two">%1$s، تفاعلان</item>
+        <item quantity="few">%1$s، %2$d تفاعلات</item>
+        <item quantity="many">%1$s، %2$d تفاعلًا</item>
+        <item quantity="other">%1$s، %2$d تفاعل</item>
+    </plurals>
+    <string name="chatsheet_reactions_yours">تفاعلت بـ %1$s</string>
+    <string name="chatsheet_reactions_remove">إزالة</string>
+    <string name="chatsheet_reactions_peer">تفاعل من %1$s بـ %2$s</string>
+    <string name="chatsheet_reactions_add">إضافة تفاعلك</string>
+    <string name="chatsheet_attach_title">إرفاق صور أو ملفات</string>
+    <string name="chatsheet_attach_recent">الأخيرة</string>
+    <string name="chatsheet_attach_gallery">المعرض</string>
+    <string name="chatsheet_attach_files">الملفات</string>
+    <string name="chatsheet_attach_files_note">تُرسل الملفات دون تغيير، بكل ما تحتويه من معلومات.</string>
+    <plurals name="chatsheet_attach_partial">
+        <item quantity="zero">سمحت بالوصول إلى %1$d صورة.</item>
+        <item quantity="one">سمحت بالوصول إلى صورة واحدة.</item>
+        <item quantity="two">سمحت بالوصول إلى صورتين.</item>
+        <item quantity="few">سمحت بالوصول إلى %1$d صور.</item>
+        <item quantity="many">سمحت بالوصول إلى %1$d صورة.</item>
+        <item quantity="other">سمحت بالوصول إلى %1$d صورة.</item>
+    </plurals>
+    <string name="chatsheet_attach_manage">إدارة</string>
+    <string name="chatsheet_attach_bluetooth_only">هذه المحادثة عبر البلوتوث فقط الآن. تُصغّر كل صورة إلى أقل من 1 م.ب. الملفات الأكبر من 1 م.ب تحتاج إلى النقل السريع.</string>
+    <string name="chatsheet_attach_photo">صورة، %1$s</string>
+    <string name="chatsheet_attach_photo_selected">صورة، %1$s، محددة %2$d</string>
+    <string name="chatsheet_attach_none_title">اسمح بالوصول إلى صورك</string>
+    <string name="chatsheet_attach_none_body">تظهر صورك الأخيرة هنا. ويمكنك أيضًا اختيار الصور واحدة تلو الأخرى.</string>
+    <string name="chatsheet_attach_choose">الاختيار من المعرض</string>
+    <string name="chatsheet_attach_allow">السماح بالوصول</string>
+    <string name="chatsheet_attach_original">الجودة الأصلية</string>
+    <string name="chatsheet_attach_original_off">متوقفة: تُصغّر كل صورة إلى أقل من 1 م.ب.</string>
+    <string name="chatsheet_attach_original_on">ترسل الصور دون تغيير. تكون أكبر وتنتقل ببطء أكبر.</string>
+    <string name="chatsheet_attach_original_needs_fast">تحتاج إلى النقل السريع</string>
+    <plurals name="chatsheet_attach_selected">
+        <item quantity="zero">المحدد: %1$d</item>
+        <item quantity="one">المحدد: %1$d</item>
+        <item quantity="two">المحدد: %1$d</item>
+        <item quantity="few">المحدد: %1$d</item>
+        <item quantity="many">المحدد: %1$d</item>
+        <item quantity="other">المحدد: %1$d</item>
+    </plurals>
+    <string name="chatsheet_attach_select">اختيار الصور</string>
+    <string name="chatsheet_attach_send">إرسال</string>
+    <string name="chatsheet_attach_send_count">إرسال %1$d · %2$s</string>
+    <string name="chatsheet_attach_send_count_a11y">إرسال %1$d، %2$s</string>
+    <string name="chatsheet_forward_title">إعادة التوجيه إلى</string>
+    <string name="chatsheet_forward_search">البحث عن أشخاص ومجموعات</string>
+    <string name="chatsheet_forward_nearby">بالقرب منك</string>
+    <string name="chatsheet_forward_waits">خارج النطاق. تنتظر في صندوق الصادر.</string>
+    <string name="chatsheet_forward_photos_nearby">خارج النطاق. تصل الصور إلى من هم بالقرب منك فقط.</string>
+    <plurals name="chatsheet_forward_members">
+        <item quantity="zero">%1$d شخص</item>
+        <item quantity="one">شخص واحد</item>
+        <item quantity="two">شخصان</item>
+        <item quantity="few">%1$d أشخاص</item>
+        <item quantity="many">%1$d شخصًا</item>
+        <item quantity="other">%1$d شخص</item>
+    </plurals>
+    <plurals name="chatsheet_forward_members_in_range">
+        <item quantity="zero">ستصل إلى %1$d شخص في النطاق</item>
+        <item quantity="one">ستصل إلى شخص واحد في النطاق</item>
+        <item quantity="two">ستصل إلى شخصين في النطاق</item>
+        <item quantity="few">ستصل إلى %1$d أشخاص في النطاق</item>
+        <item quantity="many">ستصل إلى %1$d شخصًا في النطاق</item>
+        <item quantity="other">ستصل إلى %1$d شخص في النطاق</item>
+    </plurals>
+    <string name="chatsheet_forward_not_available">غير متاح</string>
+    <plurals name="chatsheet_forward_send">
+        <item quantity="zero">إرسال إلى %1$d محادثة</item>
+        <item quantity="one">إرسال إلى محادثة واحدة</item>
+        <item quantity="two">إرسال إلى محادثتين</item>
+        <item quantity="few">إرسال إلى %1$d محادثات</item>
+        <item quantity="many">إرسال إلى %1$d محادثة</item>
+        <item quantity="other">إرسال إلى %1$d محادثة</item>
+    </plurals>
+    <string name="chatsheet_forward_none">لم يُعثر على أشخاص أو مجموعات</string>
+    <string name="chatsheet_delete_one_title">حذف هذه الرسالة من هذا الهاتف؟</string>
+    <plurals name="chatsheet_delete_many_title">
+        <item quantity="zero">حذف %1$d رسالة من هذا الهاتف؟</item>
+        <item quantity="one">حذف رسالة واحدة من هذا الهاتف؟</item>
+        <item quantity="two">حذف رسالتين من هذا الهاتف؟</item>
+        <item quantity="few">حذف %1$d رسائل من هذا الهاتف؟</item>
+        <item quantity="many">حذف %1$d رسالة من هذا الهاتف؟</item>
+        <item quantity="other">حذف %1$d رسالة من هذا الهاتف؟</item>
+    </plurals>
+    <string name="chatsheet_delete_one_body">تبقى على هاتف %1$s. لا يمكن التراجع عن هذا.</string>
+    <string name="chatsheet_delete_many_body">تبقى الرسائل على هاتف %1$s. لا يمكن التراجع عن هذا.</string>
+    <string name="chatsheet_delete_alone_body">لا يمكن التراجع عن هذا.</string>
+    <string name="chatsheet_delete_confirm">حذف</string>
+    <string name="chatsheet_delete_everyone_option">الحذف لدى %1$s أيضًا</string>
+    <string name="chatsheet_delete_everyone_one_title">حذف هذه الرسالة لدى الجميع؟</string>
+    <plurals name="chatsheet_delete_everyone_many_title">
+        <item quantity="zero">حذف %1$d رسالة لدى الجميع؟</item>
+        <item quantity="one">حذف رسالة واحدة لدى الجميع؟</item>
+        <item quantity="two">حذف رسالتين لدى الجميع؟</item>
+        <item quantity="few">حذف %1$d رسائل لدى الجميع؟</item>
+        <item quantity="many">حذف %1$d رسالة لدى الجميع؟</item>
+        <item quantity="other">حذف %1$d رسالة لدى الجميع؟</item>
+    </plurals>
+    <string name="chatsheet_delete_everyone_one_body">ستختفي أيضًا من هاتف %1$s عندما يكون في النطاق. لا يمكن التراجع عن هذا.</string>
+    <string name="chatsheet_delete_everyone_many_body">ستختفي الرسائل أيضًا من هاتف %1$s عندما يكون في النطاق. لا يمكن التراجع عن هذا.</string>
+    <string name="chatsheet_clear_history_title">مسح السجل على هذا الهاتف؟</string>
+    <string name="chatsheet_clear_history_body">تبقى الرسائل على هاتف %1$s. رسائلك التي لم تخرج بعد لن تُرسل. لا يمكن التراجع عن هذا.</string>
+    <string name="chatsheet_clear_history_confirm">مسح</string>
+</resources>
