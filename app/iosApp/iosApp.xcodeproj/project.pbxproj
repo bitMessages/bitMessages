@@ -141,6 +141,7 @@
 				ms,
 				nb,
 				nl,
+				pa,
 				pl,
 				"pt-BR",
 				"pt-PT",

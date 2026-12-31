@@ -1,0 +1,4 @@
+<resources>
+    <string name="voice_microphone_denied">ਅਵਾਜ਼ੀ ਸੁਨੇਹੇ ਰਿਕਾਰਡ ਕਰਨ ਲਈ ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਇਸ ਐਪ ਨੂੰ ਮਾਈਕ੍ਰੋਫ਼ੋਨ ਦੀ ਇਜਾਜ਼ਤ ਦਿਓ।</string>
+    <string name="voice_recording_failed">ਅਵਾਜ਼ੀ ਸੁਨੇਹਾ ਰਿਕਾਰਡ ਨਹੀਂ ਹੋ ਸਕਿਆ। ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।</string>
+</resources>

@@ -1,0 +1,21 @@
+<resources>
+    <string name="saved_title">ਸੇਵ ਕੀਤੇ ਸੁਨੇਹੇ</string>
+    <string name="saved_only_here">ਸਿਰਫ਼ ਇਸ ਫ਼ੋਨ ’ਤੇ</string>
+    <string name="saved_system_line">ਸਿਰਫ਼ ਇਸ ਫ਼ੋਨ ’ਤੇ। ਇੱਥੋਂ ਕੁਝ ਨਹੀਂ ਭੇਜਿਆ ਜਾਂਦਾ।</string>
+    <string name="saved_empty_hint">ਆਪਣੇ ਲਈ ਨੋਟ, ਸਿਰਫ਼ ਇਸ ਫ਼ੋਨ ’ਤੇ।</string>
+    <string name="saved_composer_hint">ਆਪਣੇ ਲਈ ਨੋਟ</string>
+    <string name="saved_forwarded_from">%1$s ਤੋਂ ਅੱਗੇ ਭੇਜਿਆ</string>
+    <string name="saved_forwarded_snackbar">“ਸੇਵ ਕੀਤੇ ਸੁਨੇਹੇ” ਵਿੱਚ ਸੇਵ ਹੋ ਗਿਆ</string>
+    <string name="saved_forward_failed">“ਸੇਵ ਕੀਤੇ ਸੁਨੇਹੇ” ਵਿੱਚ ਸੇਵ ਨਹੀਂ ਹੋ ਸਕਿਆ</string>
+    <string name="saved_text_failed">ਸੇਵ ਨਹੀਂ ਹੋਇਆ। ਤੁਹਾਡਾ ਟੈਕਸਟ ਹਾਲੇ ਵੀ ਇੱਥੇ ਹੈ।</string>
+    <string name="saved_save">ਸੇਵ ਕਰੋ</string>
+    <string name="saved_save_voice">ਅਵਾਜ਼ੀ ਸੁਨੇਹਾ ਸੇਵ ਕਰੋ</string>
+    <string name="saved_rec_review">ਰਿਕਾਰਡਿੰਗ, %1$s। ਸੇਵ ਕਰਨ ਲਈ ਤਿਆਰ</string>
+    <string name="saved_voice_failed">ਅਵਾਜ਼ੀ ਸੁਨੇਹਾ ਸੇਵ ਨਹੀਂ ਹੋ ਸਕਿਆ</string>
+    <string name="saved_forward_partly">ਕੁਝ ਸੁਨੇਹੇ ਸੇਵ ਨਹੀਂ ਹੋਏ</string>
+    <string name="saved_wipe_header">ਐਮਰਜੈਂਸੀ ਵਾਈਪ</string>
+    <string name="saved_wipe_erase">“ਸੇਵ ਕੀਤੇ ਸੁਨੇਹੇ” ਵੀ ਮਿਟਾਓ</string>
+    <string name="saved_wipe_erase_on">ਸਾਰੀਆਂ ਚੈਟਾਂ ਨਾਲ ਮਿਟਣਗੇ</string>
+    <string name="saved_wipe_erase_off">ਵਾਈਪ ਤੋਂ ਬਾਅਦ ਟੈਕਸਟ ਨੋਟ ਆਮ ਤੌਰ ’ਤੇ ਰਹਿੰਦੇ ਹਨ। ਅਵਾਜ਼ੀ ਸੁਨੇਹੇ ਹਮੇਸ਼ਾ ਮਿਟਦੇ ਹਨ।</string>
+    <string name="saved_wipe_note">ਚੈਟਾਂ ਅਤੇ ਤੁਹਾਡੀ ਪਛਾਣ ਹਮੇਸ਼ਾ ਮਿਟਦੀਆਂ ਹਨ। “ਸੇਵ ਕੀਤੇ ਸੁਨੇਹੇ” ਵਿਚਲੇ ਅੱਗੇ ਭੇਜੇ ਸੁਨੇਹਿਆਂ ਤੋਂ ਪਤਾ ਲੱਗ ਸਕਦਾ ਹੈ ਕਿ ਤੁਸੀਂ ਕਿਸ ਨਾਲ ਗੱਲ ਕਰਦੇ ਹੋ।</string>
+</resources>

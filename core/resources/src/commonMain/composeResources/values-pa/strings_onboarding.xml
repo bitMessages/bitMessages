@@ -1,0 +1,6 @@
+<resources>
+    <string name="onboarding_avatar_note">ਅਵਤਾਰ ਬਦਲਣ ਲਈ ਉਸ ’ਤੇ ਟੈਪ ਕਰੋ।</string>
+    <string name="onboarding_fingerprint_label">ਫਿੰਗਰਪ੍ਰਿੰਟ: %1$s</string>
+    <string name="onboarding_perm_note_android">Android 11 ਅਤੇ ਪੁਰਾਣੇ ਵਰਜਨਾਂ ’ਤੇ ਐਪ ਟਿਕਾਣੇ ਦੀ ਇਜਾਜ਼ਤ ਮੰਗਦੀ ਹੈ। Bluetooth ਸਕੈਨ ਕਰਨ ਲਈ Android ਨੂੰ ਇਹ ਚਾਹੀਦੀ ਹੈ।</string>
+    <string name="onboarding_location_body">Android 11 ਅਤੇ ਪੁਰਾਣੇ ਵਰਜਨਾਂ ’ਤੇ ਟਿਕਾਣਾ ਬੰਦ ਹੋਣ ’ਤੇ Bluetooth ਨੂੰ ਕੋਈ ਫ਼ੋਨ ਨਹੀਂ ਲੱਭਦਾ। ਐਪ ਤੁਹਾਡਾ ਟਿਕਾਣਾ ਨਹੀਂ ਵਰਤਦੀ।</string>
+</resources>

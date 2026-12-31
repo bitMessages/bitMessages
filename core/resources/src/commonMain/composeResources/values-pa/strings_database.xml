@@ -1,0 +1,16 @@
+<resources>
+    <string name="database_now_title">ਫ਼ੋਨ ਹੁਣੇ ਤੁਹਾਡੇ ਸੁਨੇਹਿਆਂ ਤੱਕ ਪਹੁੰਚ ਨਹੀਂ ਦੇ ਰਿਹਾ</string>
+    <string name="database_now_body">ਉਹ ਹਾਲੇ ਵੀ ਇਸੇ ਫ਼ੋਨ ’ਤੇ ਹਨ। ਐਪ ਹਰ ਵਾਰ ਖੋਲ੍ਹਣ ’ਤੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰਦੀ ਹੈ। ਜੇ ਇੰਜ ਹੀ ਰਹੇ, ਤਾਂ ਫ਼ੋਨ ਰੀਸਟਾਰਟ ਕਰੋ।</string>
+    <string name="database_not_ready_title">ਐਪ ਹੁਣੇ ਸ਼ੁਰੂ ਨਹੀਂ ਹੋ ਸਕਦੀ</string>
+    <string name="database_not_ready_body">ਫ਼ੋਨ ਹੁਣੇ ਐਪ ਨੂੰ ਆਪਣੀਆਂ ਕੁੰਜੀਆਂ ਸੇਵ ਨਹੀਂ ਕਰਨ ਦੇ ਰਿਹਾ। ਐਪ ਹਰ ਵਾਰ ਖੋਲ੍ਹਣ ’ਤੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰਦੀ ਹੈ। ਜੇ ਇੰਜ ਹੀ ਰਹੇ, ਤਾਂ ਫ਼ੋਨ ਰੀਸਟਾਰਟ ਕਰੋ।</string>
+    <string name="database_damaged_title">ਤੁਹਾਡੇ ਸੁਨੇਹੇ ਨਹੀਂ ਖੁੱਲ੍ਹ ਰਹੇ</string>
+    <string name="database_damaged_body">ਪਹਿਲਾਂ ਫ਼ੋਨ ਰੀਸਟਾਰਟ ਕਰੋ, ਫਿਰ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ। ਜੇ ਇਸ ਨਾਲ ਗੱਲ ਨਾ ਬਣੇ, ਤਾਂ ਤੁਸੀਂ ਸਭ ਕੁਝ ਮਿਟਾ ਕੇ ਨਵੇਂ ਸਿਰਿਓਂ ਸ਼ੁਰੂ ਕਰ ਸਕਦੇ ਹੋ।</string>
+    <string name="database_unreadable_title">ਤੁਹਾਡੇ ਸੁਨੇਹੇ ਇਸ ਫ਼ੋਨ ’ਤੇ ਖੋਲ੍ਹੇ ਨਹੀਂ ਜਾ ਸਕਦੇ</string>
+    <string name="database_unreadable_body">ਉਹ ਵਾਪਸ ਨਹੀਂ ਮਿਲ ਸਕਦੇ। ਐਪ ਦੁਬਾਰਾ ਵਰਤਣ ਲਈ ਸਭ ਕੁਝ ਮਿਟਾ ਕੇ ਨਵੇਂ ਸਿਰਿਓਂ ਸ਼ੁਰੂ ਕਰੋ।</string>
+    <string name="database_broken_title">ਇਸ ਫ਼ੋਨ ’ਤੇ ਕੁਝ ਸੁਨੇਹੇ ਪੜ੍ਹੇ ਨਹੀਂ ਜਾ ਸਕਦੇ</string>
+    <string name="database_broken_body">ਕੁਝ ਵੀ ਨਹੀਂ ਮਿਟਾਇਆ ਗਿਆ। ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ, ਜਾਂ ਪਹਿਲਾਂ ਫ਼ੋਨ ਰੀਸਟਾਰਟ ਕਰੋ। ਫਿਰ ਐਪ ਆਪਣਾ ਸੇਵ ਕੀਤਾ ਸਭ ਕੁਝ ਜਾਂਚਦੀ ਹੈ, ਜਿਸ ਵਿੱਚ ਕੁਝ ਸਮਾਂ ਲੱਗ ਸਕਦਾ ਹੈ। ਜੇ ਇਸ ਨਾਲ ਗੱਲ ਨਾ ਬਣੇ, ਤਾਂ ਤੁਸੀਂ ਸਭ ਕੁਝ ਮਿਟਾ ਕੇ ਨਵੇਂ ਸਿਰਿਓਂ ਸ਼ੁਰੂ ਕਰ ਸਕਦੇ ਹੋ। ਉਦੋਂ ਤੁਹਾਡੇ ਸੁਨੇਹੇ, ਸੰਪਰਕ ਅਤੇ ਪਛਾਣ ਚਲੇ ਜਾਣਗੇ।</string>
+    <string name="database_older_body">ਇਹ ਇੱਕ ਪੁਰਾਣੇ ਟੈਸਟ ਵਰਜਨ ਦੇ ਹਨ ਅਤੇ ਵਾਪਸ ਨਹੀਂ ਮਿਲ ਸਕਦੇ। ਐਪ ਦੁਬਾਰਾ ਵਰਤਣ ਲਈ ਸਭ ਕੁਝ ਮਿਟਾ ਕੇ ਨਵੇਂ ਸਿਰਿਓਂ ਸ਼ੁਰੂ ਕਰੋ।</string>
+    <string name="database_try_again">ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ</string>
+    <string name="database_trying">ਕੋਸ਼ਿਸ਼ ਜਾਰੀ ਹੈ…</string>
+    <string name="database_erase">ਮਿਟਾ ਕੇ ਨਵੇਂ ਸਿਰਿਓਂ ਸ਼ੁਰੂ ਕਰੋ</string>
+</resources>

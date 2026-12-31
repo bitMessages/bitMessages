@@ -1,0 +1,136 @@
+<resources>
+    <string name="avatar_title">ਅਵਤਾਰ ਚੁਣੋ</string>
+    <string name="avatar_close_label">ਸੇਵ ਕੀਤੇ ਬਿਨਾਂ ਬੰਦ ਕਰੋ</string>
+    <string name="avatar_preview_label">ਤੁਹਾਡਾ ਅਵਤਾਰ: %1$s, %2$s</string>
+    <string name="avatar_caption_default">ਡਿਫੌਲਟ, ਤੁਹਾਡੀ ਕੁੰਜੀ ਤੋਂ ਬਣਿਆ</string>
+    <string name="avatar_caption_chosen">ਮੈਸ਼ ਜਿਨ੍ਹਾਂ ਤੱਕ ਪਹੁੰਚਦਾ ਹੈ, ਉਹਨਾਂ ਸਾਰਿਆਂ ਨੂੰ ਇਹ ਜਲਦੀ ਦਿਸੇਗਾ</string>
+    <string name="avatar_shuffle">ਬਦਲ ਕੇ ਦੇਖੋ</string>
+    <string name="avatar_kind_shapes">ਆਕਾਰ</string>
+    <string name="avatar_kind_emoji">ਇਮੋਜੀ</string>
+    <string name="avatar_kind_letter">ਅੱਖਰ</string>
+    <string name="avatar_color">ਰੰਗ</string>
+    <string name="avatar_emoji_label">ਇਮੋਜੀ %1$s</string>
+    <string name="avatar_letter_label">ਅੱਖਰ %1$s</string>
+    <string name="avatar_letter_text">ਤੁਹਾਡੇ ਨਾਮ ਦਾ ਪਹਿਲਾ ਅੱਖਰ, ਤੁਹਾਡੇ ਚੁਣੇ ਰੰਗ ’ਤੇ। ਨਾਮ ਬਦਲਣ ’ਤੇ ਇਹ ਵੀ ਬਦਲ ਜਾਂਦਾ ਹੈ।</string>
+    <string name="avatar_group_title">ਗਰੁੱਪ ਦਾ ਅਵਤਾਰ</string>
+    <string name="avatar_back_label">ਸੇਵ ਕੀਤੇ ਬਿਨਾਂ ਵਾਪਸ ਜਾਓ</string>
+    <string name="avatar_group_preview_label">ਗਰੁੱਪ ਦਾ ਅਵਤਾਰ: %1$s, %2$s</string>
+    <string name="avatar_group_caption_new">ਇਹ ਗਰੁੱਪ ਵਿੱਚ ਸਾਰਿਆਂ ਨੂੰ ਦਿਸਦਾ ਹੈ</string>
+    <string name="avatar_group_caption_default">ਡਿਫੌਲਟ, ਗਰੁੱਪ ਦੀ ID ਤੋਂ ਬਣਿਆ</string>
+    <string name="avatar_group_caption_chosen">ਮੈਂਬਰਾਂ ਨੂੰ ਇਹ ਗਰੁੱਪ ਦੇ ਅਗਲੇ ਅੱਪਡੇਟ ਨਾਲ ਦਿਸੇਗਾ</string>
+    <string name="avatar_group_letter_text">ਗਰੁੱਪ ਦੇ ਨਾਮ ਦਾ ਪਹਿਲਾ ਅੱਖਰ, ਤੁਹਾਡੇ ਚੁਣੇ ਰੰਗ ’ਤੇ। ਗਰੁੱਪ ਦਾ ਨਾਮ ਬਦਲਣ ’ਤੇ ਇਹ ਵੀ ਬਦਲ ਜਾਂਦਾ ਹੈ।</string>
+    <string name="avatar_use_default">ਡਿਫੌਲਟ ਵਰਤੋ</string>
+    <string name="avatar_change_label">ਅਵਤਾਰ ਬਦਲੋ</string>
+    <string-array name="avatar_shape_names">
+        <item>ਗੀਟਾ</item>
+        <item>ਹੀਰਾ</item>
+        <item>ਚੋਟੀ</item>
+        <item>ਛੇਭੁਜ</item>
+        <item>ਬੂੰਦ</item>
+        <item>ਪੱਤਾ</item>
+        <item>ਦਿਲ</item>
+        <item>ਅੱਧਾ ਚੰਨ</item>
+        <item>ਚਮਕ</item>
+        <item>ਤਾਰਾ</item>
+        <item>ਧਮਾਕਾ</item>
+        <item>ਸੂਰਜ</item>
+        <item>ਤਾਰਾ ਚਿੰਨ੍ਹ</item>
+        <item>ਰੇਤ ਘੜੀ</item>
+        <item>ਫਿਰਕੀ</item>
+        <item>ਕੰਪਾਸ</item>
+        <item>ਤਿਪੱਤੀ</item>
+        <item>ਫੁੱਲ</item>
+        <item>ਖਿੜਿਆ ਫੁੱਲ</item>
+        <item>ਰੋਜ਼ੈੱਟ</item>
+        <item>ਕਲੀ</item>
+        <item>ਛੱਲਾ</item>
+        <item>ਨਿਸ਼ਾਨਾ</item>
+        <item>ਗ੍ਰਹਿ</item>
+        <item>ਧਾਰੀਆਂ</item>
+        <item>ਲਹਿਰਾਂ</item>
+        <item>ਟੇਢੀ-ਮੇਢੀ ਲਕੀਰ</item>
+        <item>ਤੀਰ</item>
+        <item>ਸਤਰੰਗੀ ਪੀਂਘ</item>
+        <item>ਸਿਗਨਲ</item>
+        <item>ਇਕੁਅਲਾਈਜ਼ਰ</item>
+        <item>ਬਿਜਲੀ</item>
+        <item>ਪੰਜ</item>
+        <item>ਤਿੱਕੜੀ</item>
+        <item>ਪ੍ਰਭਾਮੰਡਲ</item>
+        <item>ਗੁੱਛਾ</item>
+        <item>ਡੱਬੀਆਂ</item>
+        <item>ਟਾਈਲਾਂ</item>
+        <item>ਪਿਕਸਲ ਦਿਲ</item>
+        <item>ਰਜਾਈ</item>
+        <item>ਮੁਸਕਾਨ</item>
+        <item>ਅੱਖ ਮਾਰਨਾ</item>
+        <item>ਭੂਤ</item>
+        <item>ਬਿੱਲੀ</item>
+        <item>ਰੋਬੋਟ</item>
+        <item>ਪੁੰਗਰ</item>
+        <item>ਪਹਾੜ</item>
+        <item>ਮੱਛੀ</item>
+        <item>ਬੱਦਲ</item>
+        <item>ਬਰਫ਼ ਦਾ ਫੰਬਾ</item>
+        <item>ਚੀੜ੍ਹ</item>
+        <item>ਖੁੰਬ</item>
+        <item>ਲਾਟ</item>
+        <item>ਕੈਕਟਸ</item>
+        <item>ਪੰਜਾ</item>
+        <item>ਖੰਭ</item>
+        <item>ਤਾਜ</item>
+        <item>ਰਤਨ</item>
+        <item>ਚਾਬੀ</item>
+        <item>ਲੰਗਰ</item>
+        <item>ਛਤਰੀ</item>
+        <item>ਘੰਟੀ</item>
+        <item>ਮੱਗ</item>
+        <item>ਪਤੰਗ</item>
+        <item>ਘਣ</item>
+        <item>ਚੱਕਰਦਾਰ</item>
+        <item>ਅਨੰਤ</item>
+        <item>ਹੈਸ਼</item>
+        <item>ਅੱਧਾ</item>
+        <item>ਚੌਥਾਈ ਹਿੱਸੇ</item>
+        <item>ਚੱਕਰ</item>
+        <item>ਕੜੀਆਂ</item>
+        <item>ਉੱਲੂ</item>
+        <item>ਪੰਛੀ</item>
+        <item>ਖ਼ਰਗੋਸ਼</item>
+        <item>ਰਿੱਛ</item>
+        <item>ਡੱਡੂ</item>
+        <item>ਲੂੰਬੜੀ</item>
+        <item>ਤਿਤਲੀ</item>
+        <item>ਘੋਗਾ</item>
+    </string-array>
+    <string-array name="avatar_color_names">
+        <item>ਹਲਕਾ ਗੁਲਾਬ</item>
+        <item>ਹਲਕਾ ਖ਼ੁਰਮਾਨੀ</item>
+        <item>ਹਲਕਾ ਸਰ੍ਹੋਂ</item>
+        <item>ਹਲਕਾ ਕਾਈ</item>
+        <item>ਹਲਕਾ ਟੀਲ</item>
+        <item>ਹਲਕਾ ਅਸਮਾਨੀ</item>
+        <item>ਹਲਕਾ ਆਇਰਿਸ</item>
+        <item>ਹਲਕਾ ਆਰਕਿਡ</item>
+        <item>ਗੂੜ੍ਹਾ ਗੁਲਾਬ</item>
+        <item>ਗੂੜ੍ਹਾ ਖ਼ੁਰਮਾਨੀ</item>
+        <item>ਗੂੜ੍ਹਾ ਸਰ੍ਹੋਂ</item>
+        <item>ਗੂੜ੍ਹਾ ਕਾਈ</item>
+        <item>ਗੂੜ੍ਹਾ ਟੀਲ</item>
+        <item>ਗੂੜ੍ਹਾ ਅਸਮਾਨੀ</item>
+        <item>ਗੂੜ੍ਹਾ ਆਇਰਿਸ</item>
+        <item>ਗੂੜ੍ਹਾ ਆਰਕਿਡ</item>
+        <item>ਪੱਥਰ</item>
+        <item>ਧੁੰਦ</item>
+        <item>ਗ੍ਰੈਫ਼ਾਈਟ</item>
+        <item>ਗੇਰੂਆ</item>
+        <item>ਹਲਕਾ ਮੂੰਗਾ</item>
+        <item>ਹਲਕਾ ਨਿੰਬੂ</item>
+        <item>ਹਲਕਾ ਸਮੁੰਦਰੀ</item>
+        <item>ਹਲਕਾ ਜਾਮਨੀ</item>
+        <item>ਗੂੜ੍ਹਾ ਮੂੰਗਾ</item>
+        <item>ਗੂੜ੍ਹਾ ਨਿੰਬੂ</item>
+        <item>ਗੂੜ੍ਹਾ ਸਮੁੰਦਰੀ</item>
+        <item>ਗੂੜ੍ਹਾ ਜਾਮਨੀ</item>
+    </string-array>
+</resources>

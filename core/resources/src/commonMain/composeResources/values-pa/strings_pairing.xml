@@ -1,0 +1,23 @@
+<resources>
+    <string name="pairing_ask_title">ਕੀ ਤੇਜ਼ ਟ੍ਰਾਂਸਫ਼ਰ ਲਈ ਪੇਅਰ ਕਰਨਾ ਹੈ?</string>
+    <string name="pairing_ask_body">%1$s ਨੂੰ 1 MB ਤੋਂ ਵੱਡੀਆਂ ਫ਼ੋਟੋਆਂ ਅਤੇ ਫ਼ਾਈਲਾਂ ਭੇਜਣ ਲਈ ਤੇਜ਼ ਟ੍ਰਾਂਸਫ਼ਰ ਚਾਹੀਦਾ ਹੈ। %1$s ਦੇ ਫ਼ੋਨ ਨੂੰ 6 ਅੰਕਾਂ ਦੇ PIN ਨਾਲ ਇੱਕ ਵਾਰ ਪੇਅਰ ਕਰਨਾ ਪਵੇਗਾ।</string>
+    <string name="pairing_pair">ਪੇਅਰ ਕਰੋ</string>
+    <string name="pairing_pair_unavailable">ਪੇਅਰ ਕਰੋ, 6 ਅੰਕ ਭਰਨ ਤੱਕ ਉਪਲਬਧ ਨਹੀਂ</string>
+    <string name="pairing_show_title">ਇਹ PIN %1$s ਦੇ ਫ਼ੋਨ ’ਤੇ ਭਰੋ</string>
+    <string name="pairing_show_body">ਦੋਵੇਂ ਫ਼ੋਨ ਕੋਲ-ਕੋਲ ਰੱਖੋ।</string>
+    <string name="pairing_pin_description">PIN: %1$s</string>
+    <string name="pairing_enter_title">%1$s ਦੇ ਫ਼ੋਨ ਤੋਂ PIN ਭਰੋ</string>
+    <string name="pairing_enter_body">%1$s ਦੇ ਫ਼ੋਨ ’ਤੇ 6 ਅੰਕਾਂ ਦਾ PIN ਦਿਸਦਾ ਹੈ।</string>
+    <string name="pairing_pin_label">6 ਅੰਕਾਂ ਦਾ PIN</string>
+    <string name="pairing_pin_help">%1$s ਦੇ ਫ਼ੋਨ ’ਤੇ ਦਿਸਦਾ ਹੈ · 6 ਵਿੱਚੋਂ %2$d ਅੰਕ</string>
+    <string name="pairing_pin_help_description">%1$s ਦੇ ਫ਼ੋਨ ’ਤੇ ਦਿਸਦਾ ਹੈ। 6 ਵਿੱਚੋਂ %2$d ਅੰਕ।</string>
+    <string name="pairing_waiting_title">%1$s ਨਾਲ ਪੇਅਰ ਹੋ ਰਿਹਾ ਹੈ</string>
+    <string name="pairing_waiting_body">ਪੇਅਰਿੰਗ ਪੂਰੀ ਹੋਣ ਤੱਕ ਦੋਵੇਂ ਫ਼ੋਨ ਕੋਲ-ਕੋਲ ਰੱਖੋ।</string>
+    <string name="pairing_progress">ਪੇਅਰ ਹੋ ਰਿਹਾ ਹੈ</string>
+    <string name="pairing_success_title">ਤੇਜ਼ ਟ੍ਰਾਂਸਫ਼ਰ ਚਾਲੂ ਹੈ</string>
+    <string name="pairing_success_body">%1$s ਨੂੰ ਫ਼ੋਟੋਆਂ ਅਤੇ ਫ਼ਾਈਲਾਂ %1$s ਦੇ ਨੇੜੇ ਹੋਣ ’ਤੇ ਤੇਜ਼ ਟ੍ਰਾਂਸਫ਼ਰ ਰਾਹੀਂ ਜਾਂਦੀਆਂ ਹਨ। %1$s ਦੀ ਪ੍ਰੋਫ਼ਾਈਲ ਵਿੱਚ ਹੁਣ ਇਹ ਦਿਸਦਾ ਹੈ।</string>
+    <string name="pairing_done">ਹੋ ਗਿਆ</string>
+    <string name="pairing_failure_title">ਪੇਅਰਿੰਗ ਪੂਰੀ ਨਹੀਂ ਹੋਈ</string>
+    <string name="pairing_failure_body">ਫ਼ੋਨ ਕੋਲ-ਕੋਲ ਰੱਖੋ ਅਤੇ ਦੇਖੋ ਕਿ Wi-Fi ਚਾਲੂ ਹੈ। ਫਿਰ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।</string>
+    <string name="pairing_try_again">ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ</string>
+</resources>
