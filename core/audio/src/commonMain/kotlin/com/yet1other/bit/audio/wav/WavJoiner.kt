@@ -3,7 +3,6 @@ package com.yet1other.bit.audio.wav
 import com.yet1other.bit.audio.DraftWrites
 import com.yet1other.bit.domain.audio.AudioJoiner
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.io.buffered
 import kotlinx.io.files.FileSystem
@@ -15,7 +14,7 @@ import kotlinx.io.readByteArray
 class WavJoiner(
     private val writes: DraftWrites = DraftWrites(),
     private val files: FileSystem = SystemFileSystem,
-    private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
+    private val dispatcher: CoroutineDispatcher,
 ) : AudioJoiner {
 
     override suspend fun join(parts: List<String>, target: String): Boolean =

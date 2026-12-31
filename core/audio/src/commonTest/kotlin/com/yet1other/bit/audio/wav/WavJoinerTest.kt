@@ -8,6 +8,7 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
@@ -21,7 +22,7 @@ class WavJoinerTest {
         Path(SystemTemporaryDirectory, "wav-joiner-" + Random.nextLong().toULong().toString(16)).also {
             SystemFileSystem.createDirectories(it)
         }
-    private val joiner = WavJoiner()
+    private val joiner = WavJoiner(dispatcher = Dispatchers.Default)
 
     @AfterTest
     fun cleanUp() {
@@ -48,7 +49,7 @@ class WavJoinerTest {
         val target = path("joined.wav")
         writes.shutDown()
 
-        assertFalse(WavJoiner(writes).join(listOf(first), target))
+        assertFalse(WavJoiner(writes, dispatcher = Dispatchers.Default).join(listOf(first), target))
         assertFalse(SystemFileSystem.exists(Path(target)))
     }
 

@@ -10,6 +10,7 @@ import com.yet1other.bit.audio.DraftFolder
 import com.yet1other.bit.audio.DraftWrites
 import com.yet1other.bit.audio.androidMicrophoneAccess
 import com.yet1other.bit.audio.wav.WavJoiner
+import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.domain.audio.AudioJoiner
 import com.yet1other.bit.domain.audio.AudioPlayer
 import com.yet1other.bit.domain.audio.AudioRecorder
@@ -44,7 +45,9 @@ abstract class AndroidAudioBindings {
 
         @Provides internal fun provideAudioPlayer(gate: AudioGate): AudioPlayer = gate.player
 
-        @Provides fun provideAudioJoiner(writes: DraftWrites): AudioJoiner = WavJoiner(writes)
+        @Provides
+        fun provideAudioJoiner(writes: DraftWrites, dispatchers: AppDispatchers): AudioJoiner =
+            WavJoiner(writes, dispatcher = dispatchers.io)
 
         @SingleIn(AppScope::class)
         @Provides

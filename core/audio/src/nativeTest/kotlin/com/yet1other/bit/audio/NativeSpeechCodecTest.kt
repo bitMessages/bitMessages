@@ -2,6 +2,7 @@ package com.yet1other.bit.audio
 
 import com.yet1other.bit.audio.voice.VoiceNotes
 import com.yet1other.bit.audio.wav.Wav
+import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.domain.audio.SpeechFormat
 import kotlin.math.PI
 import kotlin.math.sin
@@ -12,6 +13,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
@@ -28,7 +30,7 @@ class NativeSpeechCodecTest {
 
     private val folder =
         Path(SystemTemporaryDirectory, "native-codec-test").also { SystemFileSystem.createDirectories(it) }
-    private val notes = VoiceNotes(NativeSpeechCodec())
+    private val notes = VoiceNotes(NativeSpeechCodec(AppDispatchers()), dispatcher = Dispatchers.Default)
 
     @AfterTest
     fun cleanUp() {

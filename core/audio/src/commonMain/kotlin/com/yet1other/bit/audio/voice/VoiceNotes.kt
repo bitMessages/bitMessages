@@ -14,7 +14,6 @@ import kotlin.math.log10
 import kotlin.math.roundToInt
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.io.buffered
 import kotlinx.io.files.FileSystem
@@ -30,7 +29,7 @@ class VoiceNotes(
     private val codec: SpeechCodec,
     private val writes: DraftWrites = DraftWrites(),
     private val files: FileSystem = SystemFileSystem,
-    private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
+    private val dispatcher: CoroutineDispatcher,
 ) : VoiceNoteFiles {
 
     /**

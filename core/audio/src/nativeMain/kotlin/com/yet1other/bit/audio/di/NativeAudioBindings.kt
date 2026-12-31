@@ -9,6 +9,7 @@ import com.yet1other.bit.audio.NativeDraftFolder
 import com.yet1other.bit.audio.NativeSpeechCodec
 import com.yet1other.bit.audio.nativeMicrophoneAccess
 import com.yet1other.bit.audio.wav.WavJoiner
+import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.domain.audio.AudioJoiner
 import com.yet1other.bit.domain.audio.AudioPlayer
 import com.yet1other.bit.domain.audio.AudioRecorder
@@ -37,13 +38,15 @@ abstract class NativeAudioBindings {
         @SingleIn(AppScope::class)
         @Provides
         internal fun provideAudioGate(writes: DraftWrites): AudioGate =
-            AudioGate(NativeAudioPlayer(), NativeAudioRecorder(NativeAudioPlayer()), writes)
+            AudioGate(NativeAudioPlayer(), NativeAudioRecorder(), writes)
 
         @Provides internal fun provideAudioRecorder(gate: AudioGate): AudioRecorder = gate.recorder
 
         @Provides internal fun provideAudioPlayer(gate: AudioGate): AudioPlayer = gate.player
 
-        @Provides fun provideAudioJoiner(writes: DraftWrites): AudioJoiner = WavJoiner(writes)
+        @Provides
+        fun provideAudioJoiner(writes: DraftWrites, dispatchers: AppDispatchers): AudioJoiner =
+            WavJoiner(writes, dispatcher = dispatchers.io)
 
         @SingleIn(AppScope::class) @Provides fun provideMicrophoneAccess(): MicrophoneAccess = nativeMicrophoneAccess()
     }
