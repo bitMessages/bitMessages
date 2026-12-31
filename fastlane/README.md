@@ -33,6 +33,9 @@ Every store change stays a draft until a human submits it for review.
 
 ## Metadata
 
+The store listing is in English only (`en-US`), also when the app itself has more languages: texts in another language
+would need screenshots in it.
+
 - Android: `metadata/android/<locale>/{title,short_description,full_description}.txt`,
   `changelogs/default.txt` (Play's "What's New"; the version code is the CI run number, so a per-code file
   would never match).
