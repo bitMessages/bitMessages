@@ -1,0 +1,20 @@
+<resources>
+    <string name="search_open">खोज्नुहोस्</string>
+    <string name="search_close">खोजी बन्द गर्नुहोस्</string>
+    <string name="search_close_to_tab">खोजी बन्द गर्नुहोस्, %1$s मा फर्कनुहोस्</string>
+    <string name="tab_search_chats">च्याट खोज्नुहोस्</string>
+    <string name="tab_search_people">मानिस खोज्नुहोस्</string>
+    <string name="search_all_chats">सबै च्याट</string>
+    <string name="search_everyone">सबै जना</string>
+    <string name="search_group_chats">च्याट</string>
+    <string name="search_group_people">मानिसहरू</string>
+    <string name="search_recent">हालका</string>
+    <string name="search_recent_clear_all">सबै हटाउनुहोस्</string>
+    <string name="search_recent_remove">हालकाबाट %1$s हटाउनुहोस्</string>
+    <string name="search_no_results">“%1$s” का लागि केही भेटिएन</string>
+    <string name="search_no_results_hint">च्याटका नाम र मानिसमा खोजिन्छ। सन्देशको पाठमा खोज्ने सुविधा पछिको अपडेटमा आउँछ।</string>
+    <plurals name="search_results_count">
+        <item quantity="one">%1$d नतिजा</item>
+        <item quantity="other">%1$d नतिजा</item>
+    </plurals>
+</resources>

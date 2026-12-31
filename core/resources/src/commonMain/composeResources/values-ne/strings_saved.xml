@@ -1,0 +1,21 @@
+<resources>
+    <string name="saved_title">सेभ गरिएका सन्देश</string>
+    <string name="saved_only_here">यो फोनमा मात्र</string>
+    <string name="saved_system_line">यो फोनमा मात्र। यहाँका कुनै कुरा पठाइँदैनन्।</string>
+    <string name="saved_empty_hint">आफ्नै लागि नोट, यो फोनमा मात्र।</string>
+    <string name="saved_composer_hint">आफ्नै लागि नोट</string>
+    <string name="saved_forwarded_from">%1$s बाट फर्वार्ड गरिएको</string>
+    <string name="saved_forwarded_snackbar">“सेभ गरिएका सन्देश” मा राखियो</string>
+    <string name="saved_forward_failed">“सेभ गरिएका सन्देश” मा राख्न सकिएन</string>
+    <string name="saved_text_failed">सेभ भएन। तपाईंले लेखेको यहीँ छ।</string>
+    <string name="saved_save">सेभ गर्नुहोस्</string>
+    <string name="saved_save_voice">भ्वाइस सन्देश सेभ गर्नुहोस्</string>
+    <string name="saved_rec_review">रेकर्डिङ, %1$s। सेभ गर्न तयार</string>
+    <string name="saved_voice_failed">भ्वाइस सन्देश सेभ गर्न सकिएन</string>
+    <string name="saved_forward_partly">केही सन्देश सेभ भएनन्</string>
+    <string name="saved_wipe_header">आपतकालीन मेटाइ</string>
+    <string name="saved_wipe_erase">सेभ गरिएका सन्देश पनि मेटाउनुहोस्</string>
+    <string name="saved_wipe_erase_on">सबै च्याटसँगै मेटिन्छन्</string>
+    <string name="saved_wipe_erase_off">आपतकालीन मेटाइपछि लेखिएका नोट प्रायः रहन्छन्। भ्वाइस सन्देश सधैं मेटिन्छन्।</string>
+    <string name="saved_wipe_note">च्याट र तपाईंको पहिचान सधैं मेटिन्छन्। “सेभ गरिएका सन्देश” मा फर्वार्ड गरिएका सन्देशबाट तपाईं कोसँग कुरा गर्नुहुन्छ भन्ने थाहा हुन सक्छ।</string>
+</resources>

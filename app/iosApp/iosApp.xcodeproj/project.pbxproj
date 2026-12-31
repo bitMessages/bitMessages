@@ -140,6 +140,7 @@
 				mr,
 				ms,
 				nb,
+				ne,
 				nl,
 				pa,
 				"pa-Arab",

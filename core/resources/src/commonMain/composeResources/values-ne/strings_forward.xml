@@ -1,0 +1,12 @@
+<resources>
+    <plurals name="forward_done">
+        <item quantity="one">%1$d च्याटमा फर्वार्ड गरियो</item>
+        <item quantity="other">%1$d च्याटमा फर्वार्ड गरियो</item>
+    </plurals>
+    <string name="forward_failed">फर्वार्ड गर्न सकिएन</string>
+    <string name="forward_partly">केही सन्देश फर्वार्ड भएनन्</string>
+    <plurals name="forward_count">
+        <item quantity="one">%1$d सन्देश</item>
+        <item quantity="other">%1$d सन्देश</item>
+    </plurals>
+</resources>

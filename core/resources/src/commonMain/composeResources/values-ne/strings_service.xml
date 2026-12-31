@@ -1,0 +1,11 @@
+<resources>
+    <string name="service_mesh_channel">Bluetooth नेटवर्क</string>
+    <string name="service_mesh_title">Bluetooth नेटवर्क अन छ</string>
+    <string name="service_mesh_turn_off">ब्याकग्राउन्डमा अफ गर्नुहोस्</string>
+    <string name="notification_messages_channel">सन्देश</string>
+    <string name="notification_new_message">नयाँ सन्देश</string>
+    <string name="notification_invitation">समूहको निमन्त्रणा</string>
+    <string name="notification_mark_read">पढिएको भनी चिन्ह लगाउनुहोस्</string>
+    <string name="notification_reply_not_sent">पठाइएन</string>
+    <string name="notification_reply_kept">पठाइएन। तपाईंले लेखेको च्याटमा छ।</string>
+</resources>

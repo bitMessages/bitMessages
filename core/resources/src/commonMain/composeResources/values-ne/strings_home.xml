@@ -1,0 +1,153 @@
+<resources>
+    <string name="home_title">bitMessages</string>
+    <string name="home_title_label">bitMessages। आपतकालीन मेटाइ सुरु गर्न थिचिराख्नुहोस्</string>
+    <string name="home_wipe_counting">%1$d सेकेन्डमा सबै डेटा मेटिन्छ</string>
+    <string name="home_wipe_body">यो फोनका च्याट, की र सम्पर्क। स्क्रिन बन्द गरे रोकिन्छ</string>
+    <string name="home_wipe_counting_keep_saved">%1$d सेकेन्डमा च्याट र तपाईंको पहिचान मेटिन्छ</string>
+    <string name="home_wipe_body_keep_saved">सेभ गरिएका सन्देश प्रायः रहन्छन्। स्क्रिन बन्द गरे रोकिन्छ</string>
+    <string name="home_wipe_cancel_label">रद्द गर्नुहोस्। केही पनि मेटिने छैन</string>
+    <string name="home_wipe_stopped">केही पनि मेटिएन</string>
+    <string name="home_wipe_stopped_left">तपाईंले यो स्क्रिन छोडेपछि रोकियो। केही पनि मेटिएन</string>
+    <plurals name="home_chip_in_area">
+        <item quantity="one">वरपर %1$d peer। Bluetooth नेटवर्क अन छ।</item>
+        <item quantity="other">वरपर %1$d peer। Bluetooth नेटवर्क अन छ।</item>
+    </plurals>
+    <string name="home_chip_no_peers">वरपर कुनै peer छैन। Bluetooth नेटवर्क अन छ।</string>
+    <string name="home_chip_bluetooth_on">Bluetooth नेटवर्क अन छ।</string>
+    <string name="home_chip_bluetooth_off">Bluetooth अफ छ।</string>
+    <string name="home_chip_bluetooth_not_allowed">Bluetooth को अनुमति छैन।</string>
+    <string name="home_chip_location_off">लोकेसन अफ छ।</string>
+    <string name="home_chip_short_bluetooth_off">Bluetooth अफ</string>
+    <string name="home_bt_off_title">Bluetooth अफ छ</string>
+    <string name="home_bt_off_body">फोनको सेटिङमा यसलाई अन गर्नुहोस्। यसविना एपले मानिस भेट्टाउन वा सन्देश पठाउन सक्दैन।</string>
+    <string name="home_bt_denied_title">Bluetooth को अनुमति छैन</string>
+    <string name="home_bt_denied_body">एपले peer भेट्टाउन र सन्देश पठाउन सकोस् भनेर Bluetooth को अनुमति दिनुहोस्।</string>
+    <string name="home_bt_denied_action">Bluetooth को अनुमति दिनुहोस्</string>
+    <string name="home_location_off_title">लोकेसन अफ छ</string>
+    <string name="home_location_off_body">Android को यो संस्करणमा लोकेसन अफ हुँदा एपले कुनै peer भेट्टाउँदैन।</string>
+    <string name="home_live_area">लाइभ चौतारी</string>
+    <plurals name="home_live_area_sub">
+        <item quantity="one">वरपर %1$d जना · सार्वजनिक</item>
+        <item quantity="other">वरपर %1$d जना · सार्वजनिक</item>
+    </plurals>
+    <plurals name="home_live_area_label">
+        <item quantity="one">लाइभ चौतारी, सार्वजनिक च्याट। वरपर %1$d peer</item>
+        <item quantity="other">लाइभ चौतारी, सार्वजनिक च्याट। वरपर %1$d peer</item>
+    </plurals>
+    <string name="home_live_area_nobody">अहिले वरपर कोही छैन</string>
+    <string name="home_live_area_bluetooth_off">सहभागी हुन Bluetooth अन गर्नुहोस्</string>
+    <string name="home_live_area_not_allowed">सहभागी हुन Bluetooth को अनुमति दिनुहोस्</string>
+    <string name="home_live_area_location_off">सहभागी हुन लोकेसन अन गर्नुहोस्</string>
+    <string name="home_live_area_label_state">लाइभ चौतारी, सार्वजनिक च्याट। %1$s</string>
+    <string name="home_live_area_label_unknown">लाइभ चौतारी, सार्वजनिक च्याट</string>
+    <string name="home_row_group">समूह</string>
+    <string name="home_row_pinned">पिन गरिएको</string>
+    <string name="home_row_muted">म्युट गरिएको</string>
+    <plurals name="home_row_hops">
+        <item quantity="one">%1$d हप टाढा</item>
+        <item quantity="other">%1$d हप टाढा</item>
+    </plurals>
+    <plurals name="home_row_unread">
+        <item quantity="one">%1$d नपढिएको</item>
+        <item quantity="other">%1$d नपढिएका</item>
+    </plurals>
+    <string name="home_preview_sender">%1$s: %2$s</string>
+    <string name="home_preview_draft">मस्यौदा:</string>
+    <string name="home_preview_voice">भ्वाइस सन्देश, %1$s</string>
+    <string name="home_preview_photo">फोटो · %1$s</string>
+    <string name="home_preview_photo_label">फोटो, %1$s</string>
+    <string name="home_preview_file">%1$s · %2$s</string>
+    <string name="home_preview_file_label">फाइल, %1$s</string>
+    <string name="home_preview_file_label_caption">फाइल, %1$s, %2$s</string>
+    <string name="home_preview_reaction">“%3$s” मा %1$s को प्रतिक्रिया %2$s</string>
+    <string name="home_status_failed">पठाउन सकिएन</string>
+    <string name="home_action_pin">पिन गर्नुहोस्</string>
+    <string name="home_action_unpin">अनपिन गर्नुहोस्</string>
+    <string name="home_action_mute">म्युट गर्नुहोस्</string>
+    <string name="home_action_unmute">अनम्युट गर्नुहोस्</string>
+    <string name="home_action_archive">अभिलेखमा राख्नुहोस्</string>
+    <string name="home_action_unarchive">अभिलेखबाट निकाल्नुहोस्</string>
+    <string name="home_action_delete">मेटाउनुहोस्</string>
+    <string name="home_action_open">च्याट खोल्नुहोस्</string>
+    <string name="home_action_select">छान्नुहोस्</string>
+    <string name="home_action_unselect">छनोट हटाउनुहोस्</string>
+    <plurals name="home_selected">
+        <item quantity="one">%1$d छानियो</item>
+        <item quantity="other">%1$d छानियो</item>
+    </plurals>
+    <string name="home_cancel_selection">छनोट रद्द गर्नुहोस्</string>
+    <string name="home_archived">अभिलेख</string>
+    <plurals name="home_archived_label">
+        <item quantity="one">अभिलेख, %1$d च्याट</item>
+        <item quantity="other">अभिलेख, %1$d च्याट</item>
+    </plurals>
+    <plurals name="home_empty_peers">
+        <item quantity="one">वरपर %1$d peer छ। कसैलाई लेख्न प्लसमा ट्याप गर्नुहोस्।</item>
+        <item quantity="other">वरपर %1$d peer छन्। कसैलाई लेख्न प्लसमा ट्याप गर्नुहोस्।</item>
+    </plurals>
+    <string name="home_empty_open_live">लाइभ चौतारी खोल्नुहोस्</string>
+    <string name="home_no_results_title">कुनै च्याट भेटिएन</string>
+    <string name="home_no_results_body">“%1$s” सँग मिल्ने च्याट छैन।</string>
+    <string name="home_create">नयाँ सन्देश वा नयाँ समूह</string>
+    <string name="home_new_message">नयाँ सन्देश</string>
+    <string name="home_new_group_size">बढीमा %1$d जना</string>
+    <string name="home_new_scan">QR कोड स्क्यान गर्नुहोस्</string>
+    <string name="home_new_scan_body">साथीलाई प्रमाणित गरेर च्याट सुरु गर्नुहोस्</string>
+    <string name="home_new_bt_off">Bluetooth अफ छ, त्यसैले नजिकका कोही देखिँदैनन्। चिनेका मानिसलाई पठाइने सन्देश आउटबक्समा पर्खन्छन्।</string>
+    <string name="home_new_bt_denied">एपलाई Bluetooth को अनुमति छैन, त्यसैले नजिकका कोही देखिँदैनन्। चिनेका मानिसलाई पठाइने सन्देश आउटबक्समा पर्खन्छन्।</string>
+    <string name="home_new_location_off">लोकेसन अफ छ, त्यसैले Android को यो संस्करणमा नजिकका कोही देखिँदैनन्। चिनेका मानिसलाई पठाइने सन्देश आउटबक्समा पर्खन्छन्।</string>
+    <plurals name="home_snackbar_deleted">
+        <item quantity="one">%1$d च्याट मेटाइयो</item>
+        <item quantity="other">%1$d च्याट मेटाइयो</item>
+    </plurals>
+    <string name="home_snackbar_undo">फर्काउनुहोस्</string>
+    <plurals name="home_snackbar_left_area">
+        <item quantity="one">तपाईंले क्षेत्र छोड्नुभयो। %1$d समूह दायराबाहिर छ।</item>
+        <item quantity="other">तपाईंले क्षेत्र छोड्नुभयो। %1$d समूह दायराबाहिर छन्।</item>
+    </plurals>
+    <string name="home_network_title">नेटवर्क</string>
+    <string name="home_network_in_area">वरपर</string>
+    <string name="home_network_nearby">नजिकै (1 हप)</string>
+    <string name="home_network_via_hops">हपमार्फत (7 सम्म)</string>
+    <plurals name="home_network_peers">
+        <item quantity="one">%1$d peer</item>
+        <item quantity="other">%1$d peer</item>
+    </plurals>
+    <string name="home_network_fast_transfer">छिटो ट्रान्सफर</string>
+    <string name="home_network_battery">ब्याट्री मोड</string>
+    <string name="home_network_on">अन</string>
+    <string name="home_network_off">अफ</string>
+    <string name="home_network_not_allowed">अनुमति छैन</string>
+    <string name="home_network_location_off">लोकेसन अफ</string>
+    <string name="home_battery_balanced">सन्तुलित</string>
+    <string name="home_battery_saver">ब्याट्री बचत</string>
+    <string name="home_battery_always_on">सधैं अन</string>
+    <string name="home_network_settings">नेटवर्क सेटिङ</string>
+    <string name="home_archive_back">च्याटमा फर्कनुहोस्</string>
+    <string name="home_archive_note">नयाँ सन्देश आएपछि च्याट फेरि “च्याट” सूचीमा फर्कन्छ। म्युट गरिएका च्याट यहीँ रहन्छन्।</string>
+    <string name="home_archive_empty">अभिलेखमा कुनै च्याट छैन</string>
+    <string-array name="home_weekdays">
+        <item>सोम</item>
+        <item>मङ्गल</item>
+        <item>बुध</item>
+        <item>बिहि</item>
+        <item>शुक्र</item>
+        <item>शनि</item>
+        <item>आइत</item>
+    </string-array>
+    <string-array name="home_months">
+        <item>जनवरी</item>
+        <item>फेब्रुअरी</item>
+        <item>मार्च</item>
+        <item>अप्रिल</item>
+        <item>मे</item>
+        <item>जुन</item>
+        <item>जुलाई</item>
+        <item>अगस्ट</item>
+        <item>सेप्टेम्बर</item>
+        <item>अक्टोबर</item>
+        <item>नोभेम्बर</item>
+        <item>डिसेम्बर</item>
+    </string-array>
+    <string name="home_date">%2$s %1$d</string>
+</resources>

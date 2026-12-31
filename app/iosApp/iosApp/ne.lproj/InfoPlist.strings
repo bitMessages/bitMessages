@@ -1,0 +1,14 @@
+/* Home screen quick action that opens the emergency wipe screen. */
+"Emergency wipe" = "आपतकालीन मेटाइ";
+
+/* Asked on the first start, before the app looks for phones nearby. */
+"NSBluetoothAlwaysUsageDescription" = "bitMessages ले इन्टरनेटविना Bluetooth बाट नजिकका फोनसँग सन्देश पठाउँछ र पाउँछ।";
+
+/* Asked the first time the mic is held in a chat. */
+"NSMicrophoneUsageDescription" = "च्याटमा माइक थिचिराख्दा bitMessages ले भ्वाइस सन्देश रेकर्ड गर्छ।";
+
+/* Asked the first time a photo from a chat is saved, or shared to Photos. */
+"NSPhotoLibraryAddUsageDescription" = "तपाईंले च्याटबाट फोटो सेभ गर्दा bitMessages ले त्यसलाई तपाईंको लाइब्रेरीमा थप्छ।";
+
+/* Asked the first time Camera is chosen in a chat or the QR scanner of verification opens. */
+"NSCameraUsageDescription" = "च्याटमा फोटो खिच्न र साथीको QR कोड स्क्यान गर्न bitMessages ले क्यामेरा प्रयोग गर्छ। स्क्यानको तस्बिर सेभ गरिँदैन।";

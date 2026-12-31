@@ -1,0 +1,19 @@
+<resources>
+    <string name="people_scan_qr">QR कोड स्क्यान गर्नुहोस्</string>
+    <string name="people_section_in_area">अहिले वरपर · %1$d</string>
+    <string name="people_section_in_area_label">अहिले वरपर, %1$d</string>
+    <string name="people_section_in_area_empty">अहिले वरपर</string>
+    <string name="people_section_favorites">मनपर्ने</string>
+    <string name="people_section_verified">प्रमाणित</string>
+    <string name="people_section_recent">हालै देखिएका</string>
+    <string name="people_section_results">“%1$s” का नतिजा</string>
+    <string name="people_no_one_refresh">अहिले वरपर कोही छैन। फेरि खोज्न तल तान्नुहोस्।</string>
+    <string name="people_no_one">अहिले वरपर कोही छैन।</string>
+    <string name="people_no_results">“%1$s” सँग कोही मिलेन।</string>
+    <string name="people_seen">अन्तिम पटक देखिएको: %1$s</string>
+    <string name="people_favorite">मनपर्ने</string>
+    <string name="people_open_profile">प्रोफाइल खोल्नुहोस्</string>
+    <string name="people_empty_title">अहिलेसम्म कोही छैन</string>
+    <string name="people_empty_body">मानिस वरपर हुँदा यहाँ देखिन्छन्।</string>
+    <string name="people_no_selection">व्यक्ति छान्नुहोस्</string>
+</resources>
