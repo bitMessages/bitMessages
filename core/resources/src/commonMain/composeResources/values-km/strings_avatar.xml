@@ -1,0 +1,136 @@
+<resources>
+    <string name="avatar_title">ជ្រើសរើសរូបតំណាង</string>
+    <string name="avatar_close_label">បិទដោយមិនរក្សាទុក</string>
+    <string name="avatar_preview_label">រូបតំណាងរបស់អ្នក៖ %1$s, %2$s</string>
+    <string name="avatar_caption_default">លំនាំដើម បង្កើតពីសោរបស់អ្នក</string>
+    <string name="avatar_caption_chosen">អ្នកណាដែលបណ្តាញទៅដល់នឹងឃើញវាឆាប់ៗ</string>
+    <string name="avatar_shuffle">ចៃដន្យ</string>
+    <string name="avatar_kind_shapes">រាង</string>
+    <string name="avatar_kind_emoji">អេម៉ូជី</string>
+    <string name="avatar_kind_letter">អក្សរ</string>
+    <string name="avatar_color">ពណ៌</string>
+    <string name="avatar_emoji_label">អេម៉ូជី %1$s</string>
+    <string name="avatar_letter_label">អក្សរ %1$s</string>
+    <string name="avatar_letter_text">អក្សរដំបូងនៃឈ្មោះអ្នក លើពណ៌ដែលអ្នកជ្រើសរើស។ វាប្តូរនៅពេលអ្នកប្តូរឈ្មោះ។</string>
+    <string name="avatar_group_title">រូបតំណាងក្រុម</string>
+    <string name="avatar_back_label">ថយក្រោយដោយមិនរក្សាទុក</string>
+    <string name="avatar_group_preview_label">រូបតំណាងក្រុម៖ %1$s, %2$s</string>
+    <string name="avatar_group_caption_new">គ្រប់គ្នាក្នុងក្រុមអាចឃើញវា</string>
+    <string name="avatar_group_caption_default">លំនាំដើម បង្កើតពីលេខសម្គាល់ក្រុម</string>
+    <string name="avatar_group_caption_chosen">សមាជិកនឹងឃើញវានៅពេលក្រុមធ្វើបច្ចុប្បន្នភាពលើកក្រោយ</string>
+    <string name="avatar_group_letter_text">អក្សរដំបូងនៃឈ្មោះក្រុម លើពណ៌ដែលអ្នកជ្រើសរើស។ វាប្តូរនៅពេលប្តូរឈ្មោះក្រុម។</string>
+    <string name="avatar_use_default">ប្រើលំនាំដើម</string>
+    <string name="avatar_change_label">ប្តូររូបតំណាង</string>
+    <string-array name="avatar_shape_names">
+        <item>គ្រួស</item>
+        <item>ចតុកោណស្មើ</item>
+        <item>កំពូលភ្នំ</item>
+        <item>ឆកោណ</item>
+        <item>តំណក់ទឹក</item>
+        <item>ស្លឹកឈើ</item>
+        <item>បេះដូង</item>
+        <item>ចន្ទអឌ្ឍ</item>
+        <item>ពន្លឺភ្លឹបភ្លែត</item>
+        <item>ផ្កាយ</item>
+        <item>ការផ្ទុះពន្លឺ</item>
+        <item>ព្រះអាទិត្យ</item>
+        <item>សញ្ញាផ្កាយ</item>
+        <item>នាឡិកាខ្សាច់</item>
+        <item>កង្ហារខ្យល់</item>
+        <item>ត្រីវិស័យ</item>
+        <item>ស្លឹកបី</item>
+        <item>ផ្កា</item>
+        <item>ផ្ការីក</item>
+        <item>ក្បាច់កុលាប</item>
+        <item>ផ្កាឈើ</item>
+        <item>ចិញ្ចៀន</item>
+        <item>ផ្ទាំងស៊ីប</item>
+        <item>ភព</item>
+        <item>ឆ្នូត</item>
+        <item>រលក</item>
+        <item>ហ្ស៊ីកហ្សាក់</item>
+        <item>រាងព្រួញ</item>
+        <item>ឥន្ទធនូ</item>
+        <item>សញ្ញា</item>
+        <item>អេក្វាឡាយស័រ</item>
+        <item>ផ្លេកបន្ទោរ</item>
+        <item>ប្រាំ</item>
+        <item>បី</item>
+        <item>រស្មី</item>
+        <item>ចង្កោម</item>
+        <item>ក្តារអុក</item>
+        <item>ក្បឿង</item>
+        <item>បេះដូងភីកសែល</item>
+        <item>ភួយដេរ</item>
+        <item>ញញឹម</item>
+        <item>មិចភ្នែក</item>
+        <item>ខ្មោច</item>
+        <item>ឆ្មា</item>
+        <item>រ៉ូបូត</item>
+        <item>ពន្លក</item>
+        <item>ភ្នំ</item>
+        <item>ត្រី</item>
+        <item>ពពក</item>
+        <item>ផ្កាទឹកកក</item>
+        <item>ស្រល់</item>
+        <item>ផ្សិត</item>
+        <item>អណ្តាតភ្លើង</item>
+        <item>ដំបងយក្ស</item>
+        <item>ក្រញាំ</item>
+        <item>ស្លាបសត្វ</item>
+        <item>មកុដ</item>
+        <item>ត្បូង</item>
+        <item>កូនសោ</item>
+        <item>យុថ្កា</item>
+        <item>ឆ័ត្រ</item>
+        <item>កណ្តឹង</item>
+        <item>កែវ</item>
+        <item>ខ្លែង</item>
+        <item>គូប</item>
+        <item>គូថខ្យង</item>
+        <item>អនន្ត</item>
+        <item>សញ្ញា #</item>
+        <item>ពាក់កណ្តាល</item>
+        <item>មួយភាគបួន</item>
+        <item>វដ្ត</item>
+        <item>តំណ</item>
+        <item>ទីទុយ</item>
+        <item>បក្សី</item>
+        <item>ទន្សាយ</item>
+        <item>ខ្លាឃ្មុំ</item>
+        <item>កង្កែប</item>
+        <item>កញ្ជ្រោង</item>
+        <item>មេអំបៅ</item>
+        <item>ខ្យង</item>
+    </string-array>
+    <string-array name="avatar_color_names">
+        <item>កុលាបស្រាល</item>
+        <item>អាព្រីខូតស្រាល</item>
+        <item>មូតាតស្រាល</item>
+        <item>ស្លែស្រាល</item>
+        <item>ខៀវបៃតងស្រាល</item>
+        <item>មេឃស្រាល</item>
+        <item>អៃរីសស្រាល</item>
+        <item>អ័រគីដេស្រាល</item>
+        <item>កុលាបចាស់</item>
+        <item>អាព្រីខូតចាស់</item>
+        <item>មូតាតចាស់</item>
+        <item>ស្លែចាស់</item>
+        <item>ខៀវបៃតងចាស់</item>
+        <item>មេឃចាស់</item>
+        <item>អៃរីសចាស់</item>
+        <item>អ័រគីដេចាស់</item>
+        <item>ថ្ម</item>
+        <item>អ័ព្ទ</item>
+        <item>ក្រាហ្វីត</item>
+        <item>ត្នោតដី</item>
+        <item>ផ្កាថ្មស្រាល</item>
+        <item>ក្រូចឆ្មារស្រាល</item>
+        <item>សមុទ្រស្រាល</item>
+        <item>ស្វាយស្រាល</item>
+        <item>ផ្កាថ្មចាស់</item>
+        <item>ក្រូចឆ្មារចាស់</item>
+        <item>សមុទ្រចាស់</item>
+        <item>ស្វាយចាស់</item>
+    </string-array>
+</resources>

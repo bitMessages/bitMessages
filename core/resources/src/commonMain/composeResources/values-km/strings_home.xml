@@ -1,0 +1,142 @@
+<resources>
+    <string name="home_title">bitMessages</string>
+    <string name="home_title_label">bitMessages។ ចុចឱ្យយូរដើម្បីចាប់ផ្តើមលុបបន្ទាន់</string>
+    <string name="home_wipe_counting">នឹងលុបទិន្នន័យទាំងអស់ក្នុង %1$d វិនាទី</string>
+    <string name="home_wipe_body">ការជជែក សោ និងទំនាក់ទំនងលើទូរសព្ទនេះ។ បិទអេក្រង់ដើម្បីបញ្ឈប់</string>
+    <string name="home_wipe_counting_keep_saved">នឹងលុបការជជែក និងអត្តសញ្ញាណរបស់អ្នកក្នុង %1$d វិនាទី</string>
+    <string name="home_wipe_body_keep_saved">សារបានរក្សាទុកជាធម្មតានៅដដែល។ បិទអេក្រង់ដើម្បីបញ្ឈប់</string>
+    <string name="home_wipe_cancel_label">បោះបង់។ គ្មានអ្វីនឹងត្រូវលុបទេ</string>
+    <string name="home_wipe_stopped">គ្មានអ្វីត្រូវបានលុបទេ</string>
+    <string name="home_wipe_stopped_left">បានឈប់នៅពេលអ្នកចាកចេញពីអេក្រង់នេះ។ គ្មានអ្វីត្រូវបានលុបទេ</string>
+    <plurals name="home_chip_in_area">
+        <item quantity="other">មាន %1$d peer នៅតំបន់នេះ។ បណ្តាញ Bluetooth បើក។</item>
+    </plurals>
+    <string name="home_chip_no_peers">គ្មាន peer នៅតំបន់នេះទេ។ បណ្តាញ Bluetooth បើក។</string>
+    <string name="home_chip_bluetooth_on">បណ្តាញ Bluetooth បើក។</string>
+    <string name="home_chip_bluetooth_off">Bluetooth បិទ។</string>
+    <string name="home_chip_bluetooth_not_allowed">មិនបានអនុញ្ញាត Bluetooth ទេ។</string>
+    <string name="home_chip_location_off">ទីតាំងបិទ។</string>
+    <string name="home_chip_short_bluetooth_off">Bluetooth បិទ</string>
+    <string name="home_bt_off_title">Bluetooth បិទ</string>
+    <string name="home_bt_off_body">សូមបើកវាក្នុងការកំណត់របស់ទូរសព្ទ។ បើគ្មានវា កម្មវិធីមិនអាចស្វែងរកមនុស្ស ឬផ្ញើសារបានទេ។</string>
+    <string name="home_bt_denied_title">មិនបានអនុញ្ញាត Bluetooth</string>
+    <string name="home_bt_denied_body">អនុញ្ញាត Bluetooth ដើម្បីឱ្យកម្មវិធីអាចស្វែងរក peer និងផ្ញើសារ។</string>
+    <string name="home_bt_denied_action">អនុញ្ញាត Bluetooth</string>
+    <string name="home_location_off_title">ទីតាំងបិទ</string>
+    <string name="home_location_off_body">លើ Android កំណែនេះ កម្មវិធីរកមិនឃើញ peer ទេ នៅពេលទីតាំងបិទ។</string>
+    <string name="home_live_area">ជជែកផ្ទាល់ជុំវិញនេះ</string>
+    <plurals name="home_live_area_sub">
+        <item quantity="other">%1$d នាក់នៅតំបន់នេះ · សាធារណៈ</item>
+    </plurals>
+    <plurals name="home_live_area_label">
+        <item quantity="other">ជជែកផ្ទាល់ជុំវិញនេះ ការជជែកសាធារណៈ។ មាន %1$d peer នៅតំបន់នេះ</item>
+    </plurals>
+    <string name="home_live_area_nobody">គ្មាននរណានៅតំបន់នេះទេឥឡូវនេះ</string>
+    <string name="home_live_area_bluetooth_off">បើក Bluetooth ដើម្បីចូលរួម</string>
+    <string name="home_live_area_not_allowed">អនុញ្ញាត Bluetooth ដើម្បីចូលរួម</string>
+    <string name="home_live_area_location_off">បើកទីតាំងដើម្បីចូលរួម</string>
+    <string name="home_live_area_label_state">ជជែកផ្ទាល់ជុំវិញនេះ ការជជែកសាធារណៈ។ %1$s</string>
+    <string name="home_live_area_label_unknown">ជជែកផ្ទាល់ជុំវិញនេះ ការជជែកសាធារណៈ</string>
+    <string name="home_row_group">ក្រុម</string>
+    <string name="home_row_pinned">បានខ្ទាស់</string>
+    <string name="home_row_muted">បានបិទសំឡេង</string>
+    <plurals name="home_row_hops">
+        <item quantity="other">តាម %1$d ដំណាក់</item>
+    </plurals>
+    <plurals name="home_row_unread">
+        <item quantity="other">មិនទាន់អាន %1$d</item>
+    </plurals>
+    <string name="home_preview_sender">%1$s: %2$s</string>
+    <string name="home_preview_draft">ព្រាង៖</string>
+    <string name="home_preview_voice">សារជាសំឡេង, %1$s</string>
+    <string name="home_preview_photo">រូបថត · %1$s</string>
+    <string name="home_preview_photo_label">រូបថត, %1$s</string>
+    <string name="home_preview_file">%1$s · %2$s</string>
+    <string name="home_preview_file_label">ឯកសារ, %1$s</string>
+    <string name="home_preview_file_label_caption">ឯកសារ, %1$s, %2$s</string>
+    <string name="home_preview_reaction">%1$s បានដាក់ប្រតិកម្ម %2$s លើ “%3$s”</string>
+    <string name="home_status_failed">ផ្ញើមិនបាន</string>
+    <string name="home_action_pin">ខ្ទាស់</string>
+    <string name="home_action_unpin">ដោះខ្ទាស់</string>
+    <string name="home_action_mute">បិទសំឡេង</string>
+    <string name="home_action_unmute">បើកសំឡេង</string>
+    <string name="home_action_archive">ទុកក្នុងបណ្ណសារ</string>
+    <string name="home_action_unarchive">យកចេញពីបណ្ណសារ</string>
+    <string name="home_action_delete">លុប</string>
+    <string name="home_action_open">បើកការជជែក</string>
+    <string name="home_action_select">ជ្រើសរើស</string>
+    <string name="home_action_unselect">ឈប់ជ្រើសរើស</string>
+    <plurals name="home_selected">
+        <item quantity="other">បានជ្រើសរើស %1$d</item>
+    </plurals>
+    <string name="home_cancel_selection">បោះបង់ការជ្រើសរើស</string>
+    <string name="home_archived">ក្នុងបណ្ណសារ</string>
+    <plurals name="home_archived_label">
+        <item quantity="other">ក្នុងបណ្ណសារ, ការជជែក %1$d</item>
+    </plurals>
+    <plurals name="home_empty_peers">
+        <item quantity="other">មាន %1$d peer នៅតំបន់នេះ។ ចុចសញ្ញាបូកដើម្បីសរសេរទៅនរណាម្នាក់។</item>
+    </plurals>
+    <string name="home_empty_open_live">បើកជជែកផ្ទាល់ជុំវិញនេះ</string>
+    <string name="home_no_results_title">រកមិនឃើញការជជែកទេ</string>
+    <string name="home_no_results_body">គ្មានការជជែកណាត្រូវនឹង “%1$s” ទេ។</string>
+    <string name="home_create">សារថ្មី ឬក្រុមថ្មី</string>
+    <string name="home_new_message">សារថ្មី</string>
+    <string name="home_new_group_size">រហូតដល់ %1$d នាក់</string>
+    <string name="home_new_scan">ស្កេនកូដ QR</string>
+    <string name="home_new_scan_body">ផ្ទៀងផ្ទាត់មិត្តម្នាក់ ហើយចាប់ផ្តើមជជែក</string>
+    <string name="home_new_bt_off">Bluetooth បិទ ដូច្នេះមិនបង្ហាញមនុស្សនៅជិតទេ។ សារទៅមនុស្សដែលអ្នកស្គាល់រង់ចាំក្នុងប្រអប់ចេញ។</string>
+    <string name="home_new_bt_denied">កម្មវិធីគ្មានសិទ្ធិប្រើ Bluetooth ដូច្នេះមិនបង្ហាញមនុស្សនៅជិតទេ។ សារទៅមនុស្សដែលអ្នកស្គាល់រង់ចាំក្នុងប្រអប់ចេញ។</string>
+    <string name="home_new_location_off">ទីតាំងបិទ ដូច្នេះមិនបង្ហាញមនុស្សនៅជិតលើ Android កំណែនេះទេ។ សារទៅមនុស្សដែលអ្នកស្គាល់រង់ចាំក្នុងប្រអប់ចេញ។</string>
+    <plurals name="home_snackbar_deleted">
+        <item quantity="other">បានលុបការជជែក %1$d</item>
+    </plurals>
+    <string name="home_snackbar_undo">មិនធ្វើវិញ</string>
+    <plurals name="home_snackbar_left_area">
+        <item quantity="other">អ្នកបានចេញពីតំបន់នេះ។ ក្រុម %1$d នៅក្រៅរយៈចម្ងាយ។</item>
+    </plurals>
+    <string name="home_network_title">បណ្តាញ</string>
+    <string name="home_network_in_area">នៅតំបន់នេះ</string>
+    <string name="home_network_nearby">នៅជិត (1 ដំណាក់)</string>
+    <string name="home_network_via_hops">តាមច្រើនដំណាក់ (រហូតដល់ 7)</string>
+    <plurals name="home_network_peers">
+        <item quantity="other">%1$d peer</item>
+    </plurals>
+    <string name="home_network_fast_transfer">ការផ្ទេររហ័ស</string>
+    <string name="home_network_battery">មុខងារថ្ម</string>
+    <string name="home_network_on">បើក</string>
+    <string name="home_network_off">បិទ</string>
+    <string name="home_network_not_allowed">មិនបានអនុញ្ញាត</string>
+    <string name="home_network_location_off">ទីតាំងបិទ</string>
+    <string name="home_battery_balanced">មានតុល្យភាព</string>
+    <string name="home_battery_saver">សន្សំថ្ម</string>
+    <string name="home_battery_always_on">បើកជានិច្ច</string>
+    <string name="home_network_settings">ការកំណត់បណ្តាញ</string>
+    <string name="home_archive_back">ត្រឡប់ទៅការជជែក</string>
+    <string name="home_archive_note">ការជជែកត្រឡប់ទៅផ្ទាំងជជែកវិញនៅពេលមានសារថ្មីមកដល់។ ការជជែកដែលបានបិទសំឡេងនៅទីនេះដដែល។</string>
+    <string name="home_archive_empty">គ្មានការជជែកក្នុងបណ្ណសារទេ</string>
+    <string-array name="home_weekdays">
+        <item>ចន្ទ</item>
+        <item>អង្គារ</item>
+        <item>ពុធ</item>
+        <item>ព្រហ</item>
+        <item>សុក្រ</item>
+        <item>សៅរ៍</item>
+        <item>អាទិត្យ</item>
+    </string-array>
+    <string-array name="home_months">
+        <item>មករា</item>
+        <item>កុម្ភៈ</item>
+        <item>មីនា</item>
+        <item>មេសា</item>
+        <item>ឧសភា</item>
+        <item>មិថុនា</item>
+        <item>កក្កដា</item>
+        <item>សីហា</item>
+        <item>កញ្ញា</item>
+        <item>តុលា</item>
+        <item>វិច្ឆិកា</item>
+        <item>ធ្នូ</item>
+    </string-array>
+    <string name="home_date">%1$d %2$s</string>
+</resources>

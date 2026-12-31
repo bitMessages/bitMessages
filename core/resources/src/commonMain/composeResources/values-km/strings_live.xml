@@ -1,0 +1,29 @@
+<resources>
+    <string name="live_title">ជជែកផ្ទាល់ជុំវិញនេះ</string>
+    <plurals name="live_in_area">
+        <item quantity="other">%1$d នាក់នៅតំបន់នេះ · សាធារណៈ</item>
+    </plurals>
+    <string name="live_out_of_range">ក្រៅរយៈចម្ងាយ</string>
+    <string name="live_public">ការជជែកសាធារណៈ</string>
+    <plurals name="live_in_area_description">
+        <item quantity="other">%1$d នាក់នៅតំបន់នេះ, សាធារណៈ</item>
+    </plurals>
+    <string name="live_banner_public">សាធារណៈ។ មិនបានអ៊ិនគ្រីប។ អ្នកណាដែលបណ្តាញទៅដល់អាចអានវាបាន។</string>
+    <string name="live_nickname_verified">%1$s, បានផ្ទៀងផ្ទាត់</string>
+    <string name="live_nickname_fingerprint">%1$s, ស្នាមម្រាមដៃសោចាប់ផ្តើមដោយ %2$s</string>
+    <string name="live_nickname_options">បើកជម្រើស</string>
+    <string name="live_event_joined">%1$s បានមកដល់តំបន់នេះ</string>
+    <string name="live_event_you_left">អ្នកបានចេញពីតំបន់នេះ %1$s</string>
+    <string name="live_empty_title">មិនទាន់មានសារទេ</string>
+    <string name="live_empty_hint">សាធារណៈ មិនបានអ៊ិនគ្រីប៖ អ្នកណាដែលបណ្តាញទៅដល់អាចអានវាបាន។</string>
+    <string name="live_composer_placeholder">ផ្ញើសារទៅគ្រប់គ្នានៅតំបន់នេះ</string>
+    <string name="live_send">ផ្ញើទៅគ្រប់គ្នានៅតំបន់នេះ</string>
+    <string name="live_nobody_near">គ្មាននរណានៅជិតទេឥឡូវនេះ។</string>
+    <string name="live_not_sent">មិនបានផ្ញើ</string>
+    <string name="live_still_nobody">នៅតែគ្មាននរណានៅជិត។ មិនបានផ្ញើទេ។</string>
+    <string name="live_still_no_bluetooth">%1$s មិនបានផ្ញើទេ។</string>
+    <string name="live_counter_hint">សារផ្ទាល់ត្រូវល្មមក្នុងកញ្ចប់ទិន្នន័យមួយ។</string>
+    <string name="live_counter_hint_over">វែងពេកសម្រាប់ជជែកផ្ទាល់ជុំវិញនេះ។ សូមបំប្រួញវា។</string>
+    <string name="live_action_message_privately">ផ្ញើសារជាឯកជន</string>
+    <string name="live_no_private_chat">មិនអាចបើកការជជែកឯកជនបានទេ។</string>
+</resources>

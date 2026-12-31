@@ -1,0 +1,10 @@
+<resources>
+    <plurals name="forward_done">
+        <item quantity="other">បានបញ្ជូនបន្តទៅការជជែក %1$d</item>
+    </plurals>
+    <string name="forward_failed">មិនអាចបញ្ជូនបន្តបានទេ</string>
+    <string name="forward_partly">សារខ្លះមិនបានបញ្ជូនបន្តទេ</string>
+    <plurals name="forward_count">
+        <item quantity="other">សារ %1$d</item>
+    </plurals>
+</resources>

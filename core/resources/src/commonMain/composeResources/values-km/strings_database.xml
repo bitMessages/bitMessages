@@ -1,0 +1,16 @@
+<resources>
+    <string name="database_now_title">ឥឡូវនេះ ទូរសព្ទមិនឱ្យចូលប្រើសាររបស់អ្នកទេ</string>
+    <string name="database_now_body">សារនៅតែមានលើទូរសព្ទនេះ។ កម្មវិធីព្យាយាមម្តងទៀតរាល់ពេលអ្នកបើកវា។ បើនៅតែដដែល សូមបិទបើកទូរសព្ទឡើងវិញ។</string>
+    <string name="database_not_ready_title">ឥឡូវនេះ កម្មវិធីមិនអាចចាប់ផ្តើមបានទេ</string>
+    <string name="database_not_ready_body">ឥឡូវនេះ ទូរសព្ទមិនឱ្យកម្មវិធីរក្សាទុកសោរបស់វាទេ។ កម្មវិធីព្យាយាមម្តងទៀតរាល់ពេលអ្នកបើកវា។ បើនៅតែដដែល សូមបិទបើកទូរសព្ទឡើងវិញ។</string>
+    <string name="database_damaged_title">មិនអាចបើកសាររបស់អ្នក</string>
+    <string name="database_damaged_body">សូមបិទបើកទូរសព្ទឡើងវិញជាមុនសិន រួចព្យាយាមម្តងទៀត។ បើមិនបាន អ្នកអាចលុបអ្វីៗទាំងអស់ ហើយចាប់ផ្តើមជាថ្មី។</string>
+    <string name="database_unreadable_title">មិនអាចបើកសាររបស់អ្នកលើទូរសព្ទនេះបានទេ</string>
+    <string name="database_unreadable_body">មិនអាចយកសារទាំងនេះមកវិញបានទេ។ ដើម្បីប្រើកម្មវិធីម្តងទៀត សូមលុបអ្វីៗទាំងអស់ ហើយចាប់ផ្តើមជាថ្មី។</string>
+    <string name="database_broken_title">មិនអាចអានសារខ្លះលើទូរសព្ទនេះបានទេ</string>
+    <string name="database_broken_body">គ្មានអ្វីត្រូវបានលុបទេ។ សូមព្យាយាមម្តងទៀត ឬបិទបើកទូរសព្ទឡើងវិញជាមុនសិន។ បន្ទាប់មក កម្មវិធីនឹងពិនិត្យអ្វីៗទាំងអស់ដែលវាបានរក្សាទុក ដែលអាចចំណាយពេលបន្តិច។ បើមិនបាន អ្នកអាចលុបអ្វីៗទាំងអស់ ហើយចាប់ផ្តើមជាថ្មី។ ពេលនោះ សារ ទំនាក់ទំនង និងអត្តសញ្ញាណរបស់អ្នកនឹងបាត់អស់។</string>
+    <string name="database_older_body">សារទាំងនេះមកពីកំណែសាកល្បងចាស់ ហើយមិនអាចយកមកវិញបានទេ។ ដើម្បីប្រើកម្មវិធីម្តងទៀត សូមលុបអ្វីៗទាំងអស់ ហើយចាប់ផ្តើមជាថ្មី។</string>
+    <string name="database_try_again">ព្យាយាមម្តងទៀត</string>
+    <string name="database_trying">កំពុងព្យាយាម…</string>
+    <string name="database_erase">លុប ហើយចាប់ផ្តើមជាថ្មី</string>
+</resources>

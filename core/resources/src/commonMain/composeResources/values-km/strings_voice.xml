@@ -1,0 +1,4 @@
+<resources>
+    <string name="voice_microphone_denied">ដើម្បីថតសារជាសំឡេង សូមអនុញ្ញាតមីក្រូហ្វូនឱ្យកម្មវិធីនេះក្នុងការកំណត់។</string>
+    <string name="voice_recording_failed">មិនអាចថតសារជាសំឡេងបានទេ។ សូមព្យាយាមម្តងទៀត។</string>
+</resources>

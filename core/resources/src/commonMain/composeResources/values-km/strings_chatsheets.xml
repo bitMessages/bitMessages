@@ -1,0 +1,137 @@
+<resources>
+    <string name="chatsheet_menu_view_profile">មើលប្រវត្តិរូប</string>
+    <string name="chatsheet_menu_search">ស្វែងរក</string>
+    <string name="chatsheet_menu_mute">បិទសំឡេង</string>
+    <string name="chatsheet_menu_unmute">បើកសំឡេង</string>
+    <string name="chatsheet_menu_clear_history">សម្អាតប្រវត្តិលើទូរសព្ទនេះ</string>
+    <string name="chatsheet_day_today">ថ្ងៃនេះ</string>
+    <string name="chatsheet_day_yesterday">ម្សិលមិញ</string>
+    <string name="chatsheet_day_date">%1$d %2$s</string>
+    <string-array name="chatsheet_months">
+        <item>មករា</item>
+        <item>កុម្ភៈ</item>
+        <item>មីនា</item>
+        <item>មេសា</item>
+        <item>ឧសភា</item>
+        <item>មិថុនា</item>
+        <item>កក្កដា</item>
+        <item>សីហា</item>
+        <item>កញ្ញា</item>
+        <item>តុលា</item>
+        <item>វិច្ឆិកា</item>
+        <item>ធ្នូ</item>
+    </string-array>
+    <string name="chatsheet_moment">%1$s %2$s</string>
+    <string name="chatsheet_size_kb">%1$d KB</string>
+    <string name="chatsheet_size_mb">%1$d,%2$d MB</string>
+    <string name="chatsheet_size_mb_whole">%1$d MB</string>
+    <string name="chatsheet_quote">“%1$s”</string>
+    <string name="chatsheet_body_photo">រូបថត</string>
+    <string name="chatsheet_body_voice">សារជាសំឡេង</string>
+    <string name="chatsheet_body_with_size">%1$s · %2$s</string>
+    <string name="chatsheet_body_with_size_a11y">%1$s, %2$s</string>
+    <string name="chatsheet_info_title">ព័ត៌មានសារ</string>
+    <string name="chatsheet_info_read">បានអាន</string>
+    <string name="chatsheet_info_failed">មិនបានទៅដល់</string>
+    <string name="chatsheet_info_received">បានទទួល</string>
+    <string name="chatsheet_info_edited">បានកែ</string>
+    <string name="chatsheet_info_edit_waiting">ម្ខាងទៀតមិនទាន់ទទួលបានការកែប្រែទេ</string>
+    <string name="chatsheet_info_transport">មធ្យោបាយបញ្ជូន</string>
+    <string name="chatsheet_info_fast_transfer">ការផ្ទេររហ័ស</string>
+    <string name="chatsheet_info_path">ផ្លូវ</string>
+    <string name="chatsheet_info_path_direct">ផ្ទាល់</string>
+    <plurals name="chatsheet_info_path_hops">
+        <item quantity="other">តាម %1$d ដំណាក់</item>
+    </plurals>
+    <string name="chatsheet_emoji_title">បន្ថែមប្រតិកម្ម</string>
+    <string name="chatsheet_emoji_search">ស្វែងរកអេម៉ូជី</string>
+    <string name="chatsheet_emoji_categories">ប្រភេទអេម៉ូជី</string>
+    <string name="chatsheet_emoji_cat_recent">ថ្មីៗ</string>
+    <string name="chatsheet_emoji_cat_smileys">មុខញញឹម និងមនុស្ស</string>
+    <string name="chatsheet_emoji_cat_animals">សត្វ និងធម្មជាតិ</string>
+    <string name="chatsheet_emoji_cat_food">អាហារ និងភេសជ្ជៈ</string>
+    <string name="chatsheet_emoji_cat_travel">ការធ្វើដំណើរ និងទីកន្លែង</string>
+    <string name="chatsheet_emoji_cat_activities">សកម្មភាព</string>
+    <string name="chatsheet_emoji_cat_objects">វត្ថុ</string>
+    <string name="chatsheet_emoji_cat_symbols">និមិត្តសញ្ញា</string>
+    <string name="chatsheet_emoji_cat_flags">ទង់</string>
+    <plurals name="chatsheet_emoji_results">
+        <item quantity="other">លទ្ធផល %1$d</item>
+    </plurals>
+    <string name="chatsheet_emoji_footer_browse">ចុចដើម្បីបន្ថែម។ អ្វីដែលបន្លិចជារបស់អ្នក៖ ចុចដើម្បីដកចេញ។</string>
+    <string name="chatsheet_emoji_footer_search">ចុចមួយដើម្បីបន្ថែម។ ចុចមួយដែលបន្លិចដើម្បីដករបស់អ្នកចេញ។</string>
+    <string name="chatsheet_emoji_react">ដាក់ប្រតិកម្ម</string>
+    <string name="chatsheet_emoji_remove">ដកប្រតិកម្មរបស់អ្នកចេញ</string>
+    <plurals name="chatsheet_reactions_title">
+        <item quantity="other">ប្រតិកម្ម %1$d</item>
+    </plurals>
+    <string name="chatsheet_reactions_you">អ្នក</string>
+    <plurals name="chatsheet_reactions_row">
+        <item quantity="other">%1$s៖ ប្រតិកម្ម %2$d</item>
+    </plurals>
+    <string name="chatsheet_reactions_yours">ប្រតិកម្មរបស់អ្នក៖ %1$s</string>
+    <string name="chatsheet_reactions_remove">ដកចេញ</string>
+    <string name="chatsheet_reactions_peer">%1$s បានដាក់ប្រតិកម្ម %2$s</string>
+    <string name="chatsheet_reactions_add">បន្ថែមប្រតិកម្ម</string>
+    <string name="chatsheet_attach_title">ភ្ជាប់រូបថត ឬឯកសារ</string>
+    <string name="chatsheet_attach_recent">ថ្មីៗ</string>
+    <string name="chatsheet_attach_gallery">វិចិត្រសាល</string>
+    <string name="chatsheet_attach_files">ឯកសារ</string>
+    <string name="chatsheet_attach_files_note">ឯកសារត្រូវបានផ្ញើតាមដើម រួមទាំងព័ត៌មានដែលរក្សាទុកក្នុងវាផង។</string>
+    <plurals name="chatsheet_attach_partial">
+        <item quantity="other">អ្នកបានអនុញ្ញាតឱ្យចូលប្រើរូបថត %1$d។</item>
+    </plurals>
+    <string name="chatsheet_attach_manage">គ្រប់គ្រង</string>
+    <string name="chatsheet_attach_bluetooth_only">ឥឡូវនេះ ការជជែកនេះទៅដល់បានតាម Bluetooth ប៉ុណ្ណោះ។ រូបថតត្រូវបានបង្រួមឱ្យតូចជាង 1 MB ក្នុងមួយរូប។ ឯកសារលើស 1 MB ត្រូវការការផ្ទេររហ័ស។</string>
+    <string name="chatsheet_attach_photo">រូបថត, %1$s</string>
+    <string name="chatsheet_attach_photo_selected">រូបថត, %1$s, បានជ្រើសរើសទី %2$d</string>
+    <string name="chatsheet_attach_none_title">អនុញ្ញាតឱ្យចូលប្រើរូបថតរបស់អ្នក</string>
+    <string name="chatsheet_attach_none_body">រូបថតថ្មីៗបង្ហាញនៅទីនេះ។ អ្នកក៏អាចជ្រើសរើសរូបថតម្តងមួយៗបានដែរ។</string>
+    <string name="chatsheet_attach_choose">ជ្រើសរើសពីវិចិត្រសាល</string>
+    <string name="chatsheet_attach_allow">អនុញ្ញាតឱ្យចូលប្រើ</string>
+    <string name="chatsheet_attach_original">គុណភាពដើម</string>
+    <string name="chatsheet_attach_original_off">បិទ៖ រូបថតត្រូវបានបង្រួមឱ្យតូចជាង 1 MB ក្នុងមួយរូប។</string>
+    <string name="chatsheet_attach_original_on">ផ្ញើរូបថតតាមដើម។ ធំជាង និងយឺតជាង។</string>
+    <string name="chatsheet_attach_original_needs_fast">ត្រូវការការផ្ទេររហ័ស</string>
+    <plurals name="chatsheet_attach_selected">
+        <item quantity="other">បានជ្រើសរើស %1$d</item>
+    </plurals>
+    <string name="chatsheet_attach_select">ជ្រើសរើសរូបថត</string>
+    <string name="chatsheet_attach_send">ផ្ញើ</string>
+    <string name="chatsheet_attach_send_count">ផ្ញើ %1$d · %2$s</string>
+    <string name="chatsheet_attach_send_count_a11y">ផ្ញើ %1$d, %2$s</string>
+    <string name="chatsheet_forward_title">បញ្ជូនបន្តទៅ</string>
+    <string name="chatsheet_forward_search">ស្វែងរកមនុស្ស និងក្រុម</string>
+    <string name="chatsheet_forward_nearby">នៅជិត</string>
+    <string name="chatsheet_forward_waits">ក្រៅរយៈចម្ងាយ។ នឹងរង់ចាំក្នុងប្រអប់ចេញ។</string>
+    <string name="chatsheet_forward_photos_nearby">ក្រៅរយៈចម្ងាយ។ រូបថតផ្ញើបានតែទៅមនុស្សនៅជិតប៉ុណ្ណោះ។</string>
+    <plurals name="chatsheet_forward_members">
+        <item quantity="other">សមាជិក %1$d នាក់</item>
+    </plurals>
+    <plurals name="chatsheet_forward_members_in_range">
+        <item quantity="other">សមាជិក %1$d នាក់ក្នុងរយៈចម្ងាយនឹងទទួលបាន</item>
+    </plurals>
+    <string name="chatsheet_forward_not_available">មិនអាចប្រើបាន</string>
+    <plurals name="chatsheet_forward_send">
+        <item quantity="other">ផ្ញើទៅការជជែក %1$d</item>
+    </plurals>
+    <string name="chatsheet_forward_none">រកមិនឃើញមនុស្ស ឬក្រុមទេ</string>
+    <string name="chatsheet_delete_one_title">លុបសារនេះលើទូរសព្ទនេះឬ?</string>
+    <plurals name="chatsheet_delete_many_title">
+        <item quantity="other">លុបសារ %1$d លើទូរសព្ទនេះឬ?</item>
+    </plurals>
+    <string name="chatsheet_delete_one_body">វានៅតែមានលើទូរសព្ទរបស់ %1$s។ អ្នកមិនអាចត្រឡប់វិញបានទេ។</string>
+    <string name="chatsheet_delete_many_body">សារទាំងនេះនៅតែមានលើទូរសព្ទរបស់ %1$s។ អ្នកមិនអាចត្រឡប់វិញបានទេ។</string>
+    <string name="chatsheet_delete_alone_body">អ្នកមិនអាចត្រឡប់វិញបានទេ។</string>
+    <string name="chatsheet_delete_confirm">លុប</string>
+    <string name="chatsheet_delete_everyone_option">លុបសម្រាប់ %1$s ដែរ</string>
+    <string name="chatsheet_delete_everyone_one_title">លុបសារនេះសម្រាប់គ្រប់គ្នាឬ?</string>
+    <plurals name="chatsheet_delete_everyone_many_title">
+        <item quantity="other">លុបសារ %1$d សម្រាប់គ្រប់គ្នាឬ?</item>
+    </plurals>
+    <string name="chatsheet_delete_everyone_one_body">វាក៏នឹងបាត់ពីទូរសព្ទរបស់ %1$s ដែរ នៅពេលទូរសព្ទនោះមកក្នុងរយៈចម្ងាយ។ អ្នកមិនអាចត្រឡប់វិញបានទេ។</string>
+    <string name="chatsheet_delete_everyone_many_body">សារទាំងនេះក៏នឹងបាត់ពីទូរសព្ទរបស់ %1$s ដែរ នៅពេលទូរសព្ទនោះមកក្នុងរយៈចម្ងាយ។ អ្នកមិនអាចត្រឡប់វិញបានទេ។</string>
+    <string name="chatsheet_clear_history_title">សម្អាតប្រវត្តិលើទូរសព្ទនេះឬ?</string>
+    <string name="chatsheet_clear_history_body">សារនៅតែមានលើទូរសព្ទរបស់ %1$s។ សាររបស់អ្នកដែលមិនទាន់ចេញទៅនឹងមិនត្រូវបានផ្ញើទេ។ អ្នកមិនអាចត្រឡប់វិញបានទេ។</string>
+    <string name="chatsheet_clear_history_confirm">សម្អាត</string>
+</resources>

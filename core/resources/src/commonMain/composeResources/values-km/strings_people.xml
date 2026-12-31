@@ -1,0 +1,19 @@
+<resources>
+    <string name="people_scan_qr">ស្កេនកូដ QR</string>
+    <string name="people_section_in_area">នៅតំបន់នេះឥឡូវនេះ · %1$d</string>
+    <string name="people_section_in_area_label">នៅតំបន់នេះឥឡូវនេះ, %1$d</string>
+    <string name="people_section_in_area_empty">នៅតំបន់នេះឥឡូវនេះ</string>
+    <string name="people_section_favorites">ចូលចិត្ត</string>
+    <string name="people_section_verified">បានផ្ទៀងផ្ទាត់</string>
+    <string name="people_section_recent">ឃើញថ្មីៗ</string>
+    <string name="people_section_results">លទ្ធផលសម្រាប់ “%1$s”</string>
+    <string name="people_no_one_refresh">គ្មាននរណានៅតំបន់នេះទេឥឡូវនេះ។ ទាញចុះក្រោមដើម្បីស្វែងរកម្តងទៀត។</string>
+    <string name="people_no_one">គ្មាននរណានៅតំបន់នេះទេឥឡូវនេះ។</string>
+    <string name="people_no_results">គ្មាននរណាត្រូវនឹង “%1$s” ទេ។</string>
+    <string name="people_seen">ឃើញចុងក្រោយ %1$s</string>
+    <string name="people_favorite">ចូលចិត្ត</string>
+    <string name="people_open_profile">បើកប្រវត្តិរូប</string>
+    <string name="people_empty_title">មិនទាន់មានមនុស្សទេ</string>
+    <string name="people_empty_body">មនុស្សបង្ហាញនៅទីនេះនៅពេលពួកគេនៅតំបន់នេះ។</string>
+    <string name="people_no_selection">ជ្រើសរើសមនុស្សម្នាក់</string>
+</resources>
