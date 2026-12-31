@@ -1,7 +1,7 @@
 package com.yet1other.bit.messaging.sim
 
 import com.yet1other.bit.domain.photo.Photo
-import com.yet1other.bit.messaging.file.TransferCounters
+import com.yet1other.bit.messaging.file.model.TransferCounters
 import com.yet1other.bit.messaging.model.MessageId
 import com.yet1other.bit.messaging.model.SendFileResult
 import com.yet1other.bit.testing.Impairment

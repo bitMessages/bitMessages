@@ -71,7 +71,7 @@ import com.yet1other.bit.messaging.file.FileDownloadsSetting
 import com.yet1other.bit.messaging.file.FileOffers
 import com.yet1other.bit.messaging.file.FileProgress
 import com.yet1other.bit.messaging.file.FileTransfer
-import com.yet1other.bit.messaging.file.TransferCounters
+import com.yet1other.bit.messaging.file.model.TransferCounters
 import com.yet1other.bit.messaging.group.GroupCounters
 import com.yet1other.bit.messaging.group.GroupRun
 import com.yet1other.bit.messaging.group.Groups

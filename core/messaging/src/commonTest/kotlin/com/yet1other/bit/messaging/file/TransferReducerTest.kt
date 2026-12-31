@@ -1,6 +1,8 @@
 package com.yet1other.bit.messaging.file
 
 import com.yet1other.bit.media.file.StoredFile
+import com.yet1other.bit.messaging.file.model.FileJob
+import com.yet1other.bit.messaging.file.model.TransferCounters
 import com.yet1other.bit.messaging.model.MessageId
 import com.yet1other.bit.transport.LinkId
 import com.yet1other.bit.transport.PeerId

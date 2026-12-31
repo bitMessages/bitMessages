@@ -6,6 +6,10 @@ import com.yet1other.bit.common.state.MonotonicClock
 import com.yet1other.bit.database.failure.databaseCallUntilDone
 import com.yet1other.bit.media.file.FileStore
 import com.yet1other.bit.media.file.FileWriter
+import com.yet1other.bit.messaging.file.model.FileJob
+import com.yet1other.bit.messaging.file.model.TransferCounters
+import com.yet1other.bit.messaging.file.model.chunks
+import com.yet1other.bit.messaging.file.model.sizeOf
 import com.yet1other.bit.messaging.model.MessageId
 import com.yet1other.bit.transport.BulkSendResult
 import com.yet1other.bit.transport.InboundFrame

@@ -2,97 +2,17 @@ package com.yet1other.bit.messaging.file
 
 import com.yet1other.bit.common.state.Next
 import com.yet1other.bit.common.state.Reducer
+import com.yet1other.bit.messaging.file.model.FileJob
+import com.yet1other.bit.messaging.file.model.Receiving
+import com.yet1other.bit.messaging.file.model.Sending
+import com.yet1other.bit.messaging.file.model.TransferCounters
+import com.yet1other.bit.messaging.file.model.Window
+import com.yet1other.bit.messaging.file.model.chunks
+import com.yet1other.bit.messaging.file.model.sizeOf
 import com.yet1other.bit.messaging.model.MessageId
 import com.yet1other.bit.transport.LinkId
 import com.yet1other.bit.transport.PeerId
 import com.yet1other.bit.transport.link.BULK_CREDIT_WINDOW_BYTES
-
-/** What went wrong with the chunks of files since the start; for diagnostics. */
-data class TransferCounters(
-    /** Bulk frames that are no FILE_CHUNK, or hold a chunk of another size than the offer says. */
-    val malformed: Long = 0,
-    /** Chunks of a file nobody here waits for: also the last ones on their way when it was stopped. */
-    val unwanted: Long = 0,
-    /** Chunks that name a file on its way here and are not sealed with its key. */
-    val notOpened: Long = 0,
-    /** Chunks that were here already. */
-    val repeated: Long = 0,
-    /** Chunks after one that is missing. */
-    val gaps: Long = 0,
-    /** The peer was asked again because nothing came. */
-    val silences: Long = 0,
-    /** The disk refused a chunk, or there was no room left. */
-    val notKept: Long = 0,
-    /** Chunks that came while too many waited for the disk already. */
-    val overrun: Long = 0,
-) {
-    val dropped: Long
-        get() = malformed + unwanted + notOpened + repeated + gaps + overrun
-}
-
-/** A file on its way to a peer. */
-internal data class Sending(
-    val job: FileJob,
-    /** The chunk that goes next. */
-    val next: Long = job.nextChunk,
-    /** The chunks before it went to the radio. */
-    val gone: Long = job.nextChunk,
-    /** What the row says of [gone]. */
-    val stored: Long = job.nextChunk,
-    /** Grows with each accept: what a former one still had queued does not count for this one. */
-    val run: Int = 0,
-    /** The peer asked since the link came up. Before that nothing goes. */
-    val asked: Boolean = true,
-    val moves: Boolean = false,
-    val lastMs: Long = 0,
-    /** Since when it is its turn and nothing of it goes; 0: not known yet. */
-    val stillMs: Long = 0,
-) {
-    val waits: Boolean
-        get() = asked && next < job.chunks
-}
-
-/** A file on its way here. */
-internal data class Receiving(
-    val job: FileJob,
-    /** The chunk that is needed next. */
-    val next: Long = job.nextChunk,
-    /** What the row says of [next]. */
-    val stored: Long = job.nextChunk,
-    val disk: Disk = Disk.Opening,
-    /** The link that is up since the peer was asked. */
-    val askedOn: LinkId? = null,
-    /** A chunk is missing, and the peer was asked for it. */
-    val gap: Boolean = false,
-    /**
-     * The frames of the last chunks before [next], which the disk does not have yet: their bytes are granted again when
-     * it does.
-     */
-    val held: List<Int> = emptyList(),
-    val moves: Boolean = false,
-    val lastMs: Long = 0,
-) {
-    /** Tells its chunks from others. */
-    val fileId: Long = FileChunk.fileIdOf(job.key)
-
-    /** [Full]: refused, tried again from time to time. [Whole]: all is there and is checked. */
-    enum class Disk {
-        Opening,
-        Open,
-        Full,
-        Whole,
-    }
-}
-
-/** What a neighbor may send, on one link. */
-internal data class Window(
-    /** Of frames that are dealt with, not granted again yet. */
-    val owed: Int = 0,
-    /** The last chunk, or the last time the peer was asked. */
-    val lastMs: Long = 0,
-    /** Asked again so often since the last chunk. */
-    val silences: Int = 0,
-)
 
 internal data class TransferState(
     /** The own Ready links of peers with a session that take files. */
@@ -574,8 +494,3 @@ internal class TransferReducer : Reducer<TransferState, TransferEvent, TransferE
             if (this == job.stored.size) job.chunks else this / job.chunkSize
     }
 }
-
-internal val FileJob.chunks: Long
-    get() = (stored.size + chunkSize - 1) / chunkSize
-
-internal fun FileJob.sizeOf(index: Long): Int = minOf(chunkSize.toLong(), stored.size - index * chunkSize).toInt()
