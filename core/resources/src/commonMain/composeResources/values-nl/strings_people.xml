@@ -1,0 +1,19 @@
+<resources>
+    <string name="people_scan_qr">Scan QR-code</string>
+    <string name="people_section_in_area">Nu binnen bereik · %1$d</string>
+    <string name="people_section_in_area_label">Nu binnen bereik, %1$d</string>
+    <string name="people_section_in_area_empty">Nu binnen bereik</string>
+    <string name="people_section_favorites">Favorieten</string>
+    <string name="people_section_verified">Geverifieerd</string>
+    <string name="people_section_recent">Laatst in de buurt</string>
+    <string name="people_section_results">Resultaten voor “%1$s”</string>
+    <string name="people_no_one_refresh">Nu is er niemand binnen bereik. Trek omlaag om opnieuw te zoeken.</string>
+    <string name="people_no_one">Nu is er niemand binnen bereik.</string>
+    <string name="people_no_results">Niemand past bij “%1$s”.</string>
+    <string name="people_seen">Laatst in de buurt %1$s</string>
+    <string name="people_favorite">favoriet</string>
+    <string name="people_open_profile">Open profiel</string>
+    <string name="people_empty_title">Nog niemand</string>
+    <string name="people_empty_body">Mensen verschijnen hier als ze binnen bereik zijn.</string>
+    <string name="people_no_selection">Kies een persoon</string>
+</resources>

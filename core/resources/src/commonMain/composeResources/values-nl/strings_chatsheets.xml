@@ -1,0 +1,148 @@
+<resources>
+    <string name="chatsheet_menu_view_profile">Bekijk profiel</string>
+    <string name="chatsheet_menu_search">Zoek</string>
+    <string name="chatsheet_menu_mute">Demp</string>
+    <string name="chatsheet_menu_unmute">Dempen opheffen</string>
+    <string name="chatsheet_menu_clear_history">Wis de geschiedenis op deze telefoon</string>
+    <string name="chatsheet_day_today">Vandaag</string>
+    <string name="chatsheet_day_yesterday">Gisteren</string>
+    <string name="chatsheet_day_date">%1$d %2$s</string>
+    <string-array name="chatsheet_months">
+        <item>jan</item>
+        <item>feb</item>
+        <item>mrt</item>
+        <item>apr</item>
+        <item>mei</item>
+        <item>jun</item>
+        <item>jul</item>
+        <item>aug</item>
+        <item>sep</item>
+        <item>okt</item>
+        <item>nov</item>
+        <item>dec</item>
+    </string-array>
+    <string name="chatsheet_moment">%1$s %2$s</string>
+    <string name="chatsheet_size_kb">%1$d KB</string>
+    <string name="chatsheet_size_mb">%1$d,%2$d MB</string>
+    <string name="chatsheet_size_mb_whole">%1$d MB</string>
+    <string name="chatsheet_quote">“%1$s”</string>
+    <string name="chatsheet_body_photo">Foto</string>
+    <string name="chatsheet_body_voice">Spraakbericht</string>
+    <string name="chatsheet_body_with_size">%1$s · %2$s</string>
+    <string name="chatsheet_body_with_size_a11y">%1$s, %2$s</string>
+    <string name="chatsheet_info_title">Berichtinfo</string>
+    <string name="chatsheet_info_read">Gelezen</string>
+    <string name="chatsheet_info_failed">Niet afgeleverd</string>
+    <string name="chatsheet_info_received">Ontvangen</string>
+    <string name="chatsheet_info_edited">Bewerkt</string>
+    <string name="chatsheet_info_edit_waiting">De wijziging is nog niet aangekomen bij de ander</string>
+    <string name="chatsheet_info_transport">Verbinding</string>
+    <string name="chatsheet_info_fast_transfer">Snelle overdracht</string>
+    <string name="chatsheet_info_path">Route</string>
+    <string name="chatsheet_info_path_direct">Direct</string>
+    <plurals name="chatsheet_info_path_hops">
+        <item quantity="one">Via %1$d stap</item>
+        <item quantity="other">Via %1$d stappen</item>
+    </plurals>
+    <string name="chatsheet_emoji_title">Voeg een reactie toe</string>
+    <string name="chatsheet_emoji_search">Zoek emoji</string>
+    <string name="chatsheet_emoji_categories">Emojicategorieën</string>
+    <string name="chatsheet_emoji_cat_recent">Recent</string>
+    <string name="chatsheet_emoji_cat_smileys">Smileys en mensen</string>
+    <string name="chatsheet_emoji_cat_animals">Dieren en natuur</string>
+    <string name="chatsheet_emoji_cat_food">Eten en drinken</string>
+    <string name="chatsheet_emoji_cat_travel">Reizen en plaatsen</string>
+    <string name="chatsheet_emoji_cat_activities">Activiteiten</string>
+    <string name="chatsheet_emoji_cat_objects">Voorwerpen</string>
+    <string name="chatsheet_emoji_cat_symbols">Symbolen</string>
+    <string name="chatsheet_emoji_cat_flags">Vlaggen</string>
+    <plurals name="chatsheet_emoji_results">
+        <item quantity="one">%1$d resultaat</item>
+        <item quantity="other">%1$d resultaten</item>
+    </plurals>
+    <string name="chatsheet_emoji_footer_browse">Tik om toe te voegen. Gemarkeerde zijn van jou: tik om te verwijderen.</string>
+    <string name="chatsheet_emoji_footer_search">Tik op een reactie om die toe te voegen. Tik op een gemarkeerde om de jouwe te verwijderen.</string>
+    <string name="chatsheet_emoji_react">Reageer</string>
+    <string name="chatsheet_emoji_remove">Verwijder je reactie</string>
+    <plurals name="chatsheet_reactions_title">
+        <item quantity="one">%1$d reactie</item>
+        <item quantity="other">%1$d reacties</item>
+    </plurals>
+    <string name="chatsheet_reactions_you">Jij</string>
+    <plurals name="chatsheet_reactions_row">
+        <item quantity="one">%1$s, %2$d reactie</item>
+        <item quantity="other">%1$s, %2$d reacties</item>
+    </plurals>
+    <string name="chatsheet_reactions_yours">Jij reageerde met %1$s</string>
+    <string name="chatsheet_reactions_remove">Verwijder</string>
+    <string name="chatsheet_reactions_peer">%1$s reageerde met %2$s</string>
+    <string name="chatsheet_reactions_add">Voeg jouw reactie toe</string>
+    <string name="chatsheet_attach_title">Voeg foto’s of bestanden toe</string>
+    <string name="chatsheet_attach_recent">Recent</string>
+    <string name="chatsheet_attach_gallery">Galerij</string>
+    <string name="chatsheet_attach_files">Bestanden</string>
+    <string name="chatsheet_attach_files_note">Bestanden worden ongewijzigd verstuurd, met alle informatie die erin zit.</string>
+    <plurals name="chatsheet_attach_partial">
+        <item quantity="one">Je hebt toegang gegeven tot %1$d foto.</item>
+        <item quantity="other">Je hebt toegang gegeven tot %1$d foto’s.</item>
+    </plurals>
+    <string name="chatsheet_attach_manage">Beheer</string>
+    <string name="chatsheet_attach_bluetooth_only">Deze chat gaat nu alleen via Bluetooth. Elke foto wordt verkleind tot minder dan 1 MB. Voor bestanden boven 1 MB is Snelle overdracht nodig.</string>
+    <string name="chatsheet_attach_photo">Foto, %1$s</string>
+    <string name="chatsheet_attach_photo_selected">Foto, %1$s, geselecteerd %2$d</string>
+    <string name="chatsheet_attach_none_title">Geef toegang tot je foto’s</string>
+    <string name="chatsheet_attach_none_body">Hier verschijnen je recente foto’s. Je kunt ook foto’s een voor een kiezen.</string>
+    <string name="chatsheet_attach_choose">Kies uit de galerij</string>
+    <string name="chatsheet_attach_allow">Geef toegang</string>
+    <string name="chatsheet_attach_original">Originele kwaliteit</string>
+    <string name="chatsheet_attach_original_off">Uit: elke foto wordt verkleind tot minder dan 1 MB.</string>
+    <string name="chatsheet_attach_original_on">Verstuurt foto’s ongewijzigd. Ze zijn groter en gaan langzamer.</string>
+    <string name="chatsheet_attach_original_needs_fast">Snelle overdracht nodig</string>
+    <plurals name="chatsheet_attach_selected">
+        <item quantity="one">%1$d geselecteerd</item>
+        <item quantity="other">%1$d geselecteerd</item>
+    </plurals>
+    <string name="chatsheet_attach_select">Kies foto’s</string>
+    <string name="chatsheet_attach_send">Verstuur</string>
+    <string name="chatsheet_attach_send_count">Verstuur %1$d · %2$s</string>
+    <string name="chatsheet_attach_send_count_a11y">Verstuur %1$d, %2$s</string>
+    <string name="chatsheet_forward_title">Stuur door naar</string>
+    <string name="chatsheet_forward_search">Zoek mensen en groepen</string>
+    <string name="chatsheet_forward_nearby">In de buurt</string>
+    <string name="chatsheet_forward_waits">Buiten bereik. Wacht in Postvak UIT.</string>
+    <string name="chatsheet_forward_photos_nearby">Buiten bereik. Foto’s bereiken alleen mensen in de buurt.</string>
+    <plurals name="chatsheet_forward_members">
+        <item quantity="one">%1$d persoon</item>
+        <item quantity="other">%1$d personen</item>
+    </plurals>
+    <plurals name="chatsheet_forward_members_in_range">
+        <item quantity="one">%1$d persoon binnen bereik krijgt het</item>
+        <item quantity="other">%1$d personen binnen bereik krijgen het</item>
+    </plurals>
+    <string name="chatsheet_forward_not_available">Niet beschikbaar</string>
+    <plurals name="chatsheet_forward_send">
+        <item quantity="one">Verstuur naar %1$d chat</item>
+        <item quantity="other">Verstuur naar %1$d chats</item>
+    </plurals>
+    <string name="chatsheet_forward_none">Geen mensen of groepen gevonden</string>
+    <string name="chatsheet_delete_one_title">Dit bericht op deze telefoon verwijderen?</string>
+    <plurals name="chatsheet_delete_many_title">
+        <item quantity="one">%1$d bericht op deze telefoon verwijderen?</item>
+        <item quantity="other">%1$d berichten op deze telefoon verwijderen?</item>
+    </plurals>
+    <string name="chatsheet_delete_one_body">Het blijft op de telefoon van %1$s. Dit kan niet ongedaan worden gemaakt.</string>
+    <string name="chatsheet_delete_many_body">Ze blijven op de telefoon van %1$s. Dit kan niet ongedaan worden gemaakt.</string>
+    <string name="chatsheet_delete_alone_body">Dit kan niet ongedaan worden gemaakt.</string>
+    <string name="chatsheet_delete_confirm">Verwijder</string>
+    <string name="chatsheet_delete_everyone_option">Verwijder ook bij %1$s</string>
+    <string name="chatsheet_delete_everyone_one_title">Dit bericht voor iedereen verwijderen?</string>
+    <plurals name="chatsheet_delete_everyone_many_title">
+        <item quantity="one">%1$d bericht voor iedereen verwijderen?</item>
+        <item quantity="other">%1$d berichten voor iedereen verwijderen?</item>
+    </plurals>
+    <string name="chatsheet_delete_everyone_one_body">Het verdwijnt ook van de telefoon van %1$s, zodra die binnen bereik is. Dit kan niet ongedaan worden gemaakt.</string>
+    <string name="chatsheet_delete_everyone_many_body">Ze verdwijnen ook van de telefoon van %1$s, zodra die binnen bereik is. Dit kan niet ongedaan worden gemaakt.</string>
+    <string name="chatsheet_clear_history_title">Geschiedenis op deze telefoon wissen?</string>
+    <string name="chatsheet_clear_history_body">De berichten blijven op de telefoon van %1$s. Berichten van jou die nog niet weg zijn, worden niet verstuurd. Dit kan niet ongedaan worden gemaakt.</string>
+    <string name="chatsheet_clear_history_confirm">Wis</string>
+</resources>

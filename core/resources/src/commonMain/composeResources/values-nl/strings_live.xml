@@ -1,0 +1,31 @@
+<resources>
+    <string name="live_title">Live in dit gebied</string>
+    <plurals name="live_in_area">
+        <item quantity="one">%1$d binnen bereik · Openbaar</item>
+        <item quantity="other">%1$d binnen bereik · Openbaar</item>
+    </plurals>
+    <string name="live_out_of_range">Buiten bereik</string>
+    <string name="live_public">Openbare chat</string>
+    <plurals name="live_in_area_description">
+        <item quantity="one">%1$d binnen bereik, openbaar</item>
+        <item quantity="other">%1$d binnen bereik, openbaar</item>
+    </plurals>
+    <string name="live_banner_public">Openbaar. Niet versleuteld. Iedereen die het netwerk bereikt kan meelezen.</string>
+    <string name="live_nickname_verified">%1$s, geverifieerd</string>
+    <string name="live_nickname_fingerprint">%1$s, vingerafdruk van sleutel begint met %2$s</string>
+    <string name="live_nickname_options">Open de opties</string>
+    <string name="live_event_joined">%1$s is nu in dit gebied</string>
+    <string name="live_event_you_left">Je hebt dit gebied om %1$s verlaten</string>
+    <string name="live_empty_title">Nog geen berichten</string>
+    <string name="live_empty_hint">Openbaar en niet versleuteld: iedereen die het netwerk bereikt kan dit lezen.</string>
+    <string name="live_composer_placeholder">Schrijf aan iedereen binnen bereik</string>
+    <string name="live_send">Verstuur naar iedereen binnen bereik</string>
+    <string name="live_nobody_near">Nu is er niemand in de buurt.</string>
+    <string name="live_not_sent">Niet verstuurd</string>
+    <string name="live_still_nobody">Er is nog steeds niemand in de buurt. Niet verstuurd.</string>
+    <string name="live_still_no_bluetooth">%1$s Niet verstuurd.</string>
+    <string name="live_counter_hint">Een livebericht moet in één pakket passen.</string>
+    <string name="live_counter_hint_over">Te lang voor de livechat. Maak het korter.</string>
+    <string name="live_action_message_privately">Stuur een privébericht</string>
+    <string name="live_no_private_chat">De privéchat ging niet open.</string>
+</resources>

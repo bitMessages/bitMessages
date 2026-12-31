@@ -1,0 +1,57 @@
+<resources>
+    <plurals name="outbox_waiting">
+        <item quantity="one">%1$d wacht</item>
+        <item quantity="other">%1$d wachten</item>
+    </plurals>
+    <plurals name="outbox_failed">
+        <item quantity="one">%1$d niet verstuurd</item>
+        <item quantity="other">%1$d niet verstuurd</item>
+    </plurals>
+    <string name="outbox_summary">%1$s · %2$s</string>
+    <string name="outbox_summary_label">%1$s, %2$s</string>
+    <string name="outbox_nothing">Er wacht niets</string>
+    <string name="outbox_line_android">Batterijoptimalisatie kan de app op de achtergrond stoppen.</string>
+    <string name="outbox_line_ios">Als de app niet open is, duurt de aflevering langer.</string>
+    <string name="outbox_line_empty">Berichten aan contacten en groepsleden buiten bereik wachten hier.</string>
+    <string name="outbox_reason_out_of_range">Buiten bereik sinds %1$s</string>
+    <string name="outbox_reason_out_of_range_now">Buiten bereik</string>
+    <string name="outbox_reason_sending">Wordt nu verstuurd</string>
+    <string name="outbox_reason_waiting_recipient">Wacht op de andere telefoon</string>
+    <string name="outbox_reason_in_range_not_sent">Binnen bereik, nog niet verstuurd</string>
+    <string name="outbox_reason_no_peers">Niemand in de buurt sinds %1$s</string>
+    <string name="outbox_reason_photo">Deze foto wordt verstuurd als %1$s in de buurt is.</string>
+    <string name="outbox_reason_delivered">Afgeleverd bij %1$d van %2$d</string>
+    <plurals name="outbox_reason_waiting_members">
+        <item quantity="one">Wacht op %1$d persoon</item>
+        <item quantity="other">Wacht op %1$d personen</item>
+    </plurals>
+    <string name="outbox_reason_failed">Niet afgeleverd</string>
+    <plurals name="outbox_reason_not_delivered">
+        <item quantity="one">Niet afgeleverd bij %1$d persoon</item>
+        <item quantity="other">Niet afgeleverd bij %1$d personen</item>
+    </plurals>
+    <string name="outbox_fails_in">Verloopt over %1$d uur</string>
+    <plurals name="outbox_fails_in_label">
+        <item quantity="one">Verloopt over %1$d uur</item>
+        <item quantity="other">Verloopt over %1$d uur</item>
+    </plurals>
+    <string name="outbox_partly_delivered">Afgeleverd bij %1$d van %2$d. De tijd in Postvak UIT is om</string>
+    <string name="outbox_too_old">Te oud om opnieuw te versturen</string>
+    <string name="outbox_cancel">Annuleer</string>
+    <string name="outbox_delete">Verwijder</string>
+    <string name="outbox_retry">Probeer nu</string>
+    <string name="outbox_send_again">Verstuur opnieuw</string>
+    <string name="outbox_cancel_label">Annuleer bericht aan %1$s</string>
+    <string name="outbox_retry_label">Probeer het bericht aan %1$s nu te versturen</string>
+    <string name="outbox_delete_label">Verwijder bericht aan %1$s</string>
+    <string name="outbox_send_again_label">Verstuur opnieuw naar %1$s</string>
+    <plurals name="outbox_send_again_group_label">
+        <item quantity="one">Verstuur opnieuw naar %1$d persoon in %2$s die het bericht niet kreeg</item>
+        <item quantity="other">Verstuur opnieuw naar %1$d personen in %2$s die het bericht niet kregen</item>
+    </plurals>
+    <string name="outbox_card_label">Bericht aan %1$s: %2$s. %3$s</string>
+    <string name="outbox_card_group_label">Bericht in %1$s: %2$s. %3$s</string>
+    <string name="outbox_delete_failed">Het bericht is niet verwijderd. Probeer het opnieuw.</string>
+    <string name="outbox_send_again_failed">Het bericht is niet opnieuw verstuurd. Probeer het nog eens.</string>
+    <string name="outbox_send_again_too_old">Het bericht is te oud om opnieuw te versturen.</string>
+</resources>

@@ -114,6 +114,7 @@
 				es,
 				fr,
 				it,
+				nl,
 				"pt-BR",
 				"pt-PT",
 				ru,

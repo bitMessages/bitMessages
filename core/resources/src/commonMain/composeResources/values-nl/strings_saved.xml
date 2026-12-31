@@ -1,0 +1,21 @@
+<resources>
+    <string name="saved_title">Bewaarde berichten</string>
+    <string name="saved_only_here">Alleen op deze telefoon</string>
+    <string name="saved_system_line">Alleen op deze telefoon. Er wordt hier niets verstuurd.</string>
+    <string name="saved_empty_hint">Notities voor jezelf, alleen op deze telefoon.</string>
+    <string name="saved_composer_hint">Notitie voor jezelf</string>
+    <string name="saved_forwarded_from">Doorgestuurd van %1$s</string>
+    <string name="saved_forwarded_snackbar">Bewaard in Bewaarde berichten</string>
+    <string name="saved_forward_failed">Bewaren in Bewaarde berichten is niet gelukt</string>
+    <string name="saved_text_failed">Niet bewaard. Je tekst staat er nog.</string>
+    <string name="saved_save">Bewaar</string>
+    <string name="saved_save_voice">Bewaar het spraakbericht</string>
+    <string name="saved_rec_review">Opname, %1$s. Klaar om te bewaren</string>
+    <string name="saved_voice_failed">Het spraakbericht bewaren is niet gelukt</string>
+    <string name="saved_forward_partly">Sommige berichten zijn niet bewaard</string>
+    <string name="saved_wipe_header">Noodwissen</string>
+    <string name="saved_wipe_erase">Wis ook bewaarde berichten</string>
+    <string name="saved_wipe_erase_on">Ze worden samen met alle chats gewist</string>
+    <string name="saved_wipe_erase_off">Je tekstnotities blijven na het wissen normaal staan. Spraakberichten worden altijd gewist.</string>
+    <string name="saved_wipe_note">Chats en je identiteit worden altijd gewist. Berichten die je naar Bewaarde berichten hebt doorgestuurd, kunnen laten zien met wie je praat.</string>
+</resources>
