@@ -950,20 +950,23 @@ class DefaultMessaging(
         val peer = PeerId.of(peerBytes)
         val id = MessageId.of(random.next(MessageId.SIZE))
         val now = wall.nowEpochMs()
-        messages.insertOutgoing(
-            NewOutgoing(
-                messageId = id.toBytes(),
-                chatId = chatId,
-                recipient = peerBytes,
-                body = body,
-                nowMs = now,
-                expiresAtMs = now + OutboxTimeLimit.inWholeMilliseconds,
-                status = firstStatus(peer),
-                replyTo = replyTo?.toBytes(),
-            ),
-        )
-        known.add(peer)
-        deliveryNow()?.offer(DeliveryEvent.Enqueued(id, peer))
+        // Not cancelled between the row and delivery, or it would wait for the next start.
+        withContext(NonCancellable) {
+            messages.insertOutgoing(
+                NewOutgoing(
+                    messageId = id.toBytes(),
+                    chatId = chatId,
+                    recipient = peerBytes,
+                    body = body,
+                    nowMs = now,
+                    expiresAtMs = now + OutboxTimeLimit.inWholeMilliseconds,
+                    status = firstStatus(peer),
+                    replyTo = replyTo?.toBytes(),
+                ),
+            )
+            known.add(peer)
+            deliveryNow()?.offer(DeliveryEvent.Enqueued(id, peer))
+        }
         // The message ends the indicator at the peer, so no stop is sent for it, and the next keystroke starts anew.
         typingLock.withLock { if (typingSent[peer]?.first == true) typingSent.remove(peer) }
         return SendTextResult.Committed(id)
@@ -985,51 +988,56 @@ class DefaultMessaging(
         val parts = chunks.mapIndexed { index, data -> NewPart(index, random.next(MessageId.SIZE), data) }
         val sha256 = Sha256.hash(note.frames)
         val now = wall.nowEpochMs()
-        messages.insertOutgoingMedia(
-            NewOutgoing(
-                messageId = id.toBytes(),
-                chatId = chatId,
-                recipient = peerBytes,
-                body = "",
-                nowMs = now,
-                expiresAtMs = now + OutboxTimeLimit.inWholeMilliseconds,
-                status = firstStatus(peer),
-                replyTo = replyTo?.toBytes(),
-            ),
-            NewMedia(
-                mime = InnerPayload.VOICE_MIME,
-                size = note.frames.size,
-                parts = parts.size,
-                sha256 = sha256,
-                codec = voice.codec,
-                durationMs = voice.durationMs,
-                waveform = ByteArray(voice.waveform.size) { voice.waveform[it].toByte() },
-            ),
-            parts,
-            encodeMessage = { seq ->
-                InnerPayload.encode(
-                    InnerPayload.MediaMessage(
-                        id,
-                        seq,
-                        now,
-                        InnerPayload.VOICE_MIME,
-                        note.frames.size,
-                        parts.size,
-                        sha256,
-                        voice,
-                        replyTo,
-                    ),
-                )
-            },
-            encodePart = { encodePart(id, it) },
-        )
-        known.add(peer)
-        deliveryNow()?.let { delivery ->
-            delivery.offer(DeliveryEvent.Enqueued(id, peer))
-            parts.forEach { delivery.offer(DeliveryEvent.Enqueued(MessageId.of(it.partId), peer, part = true)) }
+        // Not cancelled between the rows and delivery, or the note would wait for the next start.
+        withContext(NonCancellable) {
+            messages.insertOutgoingMedia(
+                NewOutgoing(
+                    messageId = id.toBytes(),
+                    chatId = chatId,
+                    recipient = peerBytes,
+                    body = "",
+                    nowMs = now,
+                    expiresAtMs = now + OutboxTimeLimit.inWholeMilliseconds,
+                    status = firstStatus(peer),
+                    replyTo = replyTo?.toBytes(),
+                ),
+                NewMedia(
+                    mime = InnerPayload.VOICE_MIME,
+                    size = note.frames.size,
+                    parts = parts.size,
+                    sha256 = sha256,
+                    codec = voice.codec,
+                    durationMs = voice.durationMs,
+                    waveform = ByteArray(voice.waveform.size) { voice.waveform[it].toByte() },
+                ),
+                parts,
+                encodeMessage = { seq ->
+                    InnerPayload.encode(
+                        InnerPayload.MediaMessage(
+                            id,
+                            seq,
+                            now,
+                            InnerPayload.VOICE_MIME,
+                            note.frames.size,
+                            parts.size,
+                            sha256,
+                            voice,
+                            replyTo,
+                        ),
+                    )
+                },
+                encodePart = { encodePart(id, it) },
+            )
+            known.add(peer)
+            deliveryNow()?.enqueuedVoice(id, peer, parts)
         }
         typingLock.withLock { if (typingSent[peer]?.first == true) typingSent.remove(peer) }
         return SendVoiceResult.Committed(id)
+    }
+
+    private fun DeliveryEngine.enqueuedVoice(id: MessageId, peer: PeerId, parts: List<NewPart>) {
+        offer(DeliveryEvent.Enqueued(id, peer))
+        parts.forEach { offer(DeliveryEvent.Enqueued(MessageId.of(it.partId), peer, part = true)) }
     }
 
     override suspend fun sendPhotos(
@@ -1136,10 +1144,15 @@ class DefaultMessaging(
         InnerPayload.encode(InnerPayload.MediaPart(MessageId.of(part.partId), message, part.index, part.data))
 
     override suspend fun sendAgain(chatId: Long, id: MessageId): SendAgainResult = outboxLock.withLock {
+        // Not cancelled between the rows and delivery: the menu may close with the tap.
+        withContext(NonCancellable) { sendAgainLocked(chatId, id) }
+    }
+
+    private suspend fun sendAgainLocked(chatId: Long, id: MessageId): SendAgainResult {
         val now = Instant.fromEpochMilliseconds(wall.nowEpochMs())
         val status = { peer: ByteArray -> firstStatus(PeerId.of(peer)) }
         offers.sendAgainLocked(chatId, id, status)?.let {
-            return@withLock it
+            return it
         }
         val again =
             messages.sendAgain(
@@ -1174,11 +1187,13 @@ class DefaultMessaging(
                 },
                 encodePart = { encodePart(id, it) },
             )
-        when (again) {
+        return when (again) {
             is SentAgain.Waits -> {
                 val entries = again.entries.map(MessageId::of)
                 deliveryNow()
-                    ?.offer(DeliveryEvent.SendNow(entries, PeerId.of(again.recipient), parts = entries.toSet() - id))
+                    ?.offer(
+                        DeliveryEvent.SendNow(entries, PeerId.of(again.recipient), parts = entries.toSet() - id),
+                    )
                 SendAgainResult.Queued
             }
             SentAgain.NotInOutbox -> SendAgainResult.NotInOutbox
@@ -1196,28 +1211,33 @@ class DefaultMessaging(
         if (!valid) return SetReactionsResult.Invalid
         val eventId = MessageId.of(random.next(MessageId.SIZE))
         val now = wall.nowEpochMs()
-        val result =
-            messages.setOwnReactions(
-                OwnReactions(
-                    eventId.toBytes(),
-                    target.toBytes(),
-                    emoji,
-                    now,
-                    expiresAtMs = now + OutboxTimeLimit.inWholeMilliseconds,
-                ),
-                nextVersion = { last -> maxOf(now, (last ?: 0) + 1) },
-            ) { version ->
-                InnerPayload.encode(InnerPayload.Reactions(eventId, target, version, emoji))
+        // Not cancelled between the row and delivery, or the set would wait for the next start.
+        return withContext(NonCancellable) {
+            val result =
+                messages.setOwnReactions(
+                    OwnReactions(
+                        eventId.toBytes(),
+                        target.toBytes(),
+                        emoji,
+                        now,
+                        expiresAtMs = now + OutboxTimeLimit.inWholeMilliseconds,
+                    ),
+                    nextVersion = { last -> maxOf(now, (last ?: 0) + 1) },
+                ) { version ->
+                    InnerPayload.encode(InnerPayload.Reactions(eventId, target, version, emoji))
+                }
+            when (result) {
+                is OwnReactionsResult.Committed -> {
+                    val delivery = deliveryNow()
+                    result.replaced?.let {
+                        delivery?.offer(DeliveryEvent.Cancelled(listOf(MessageId.of(it))))
+                    }
+                    delivery?.offer(DeliveryEvent.Enqueued(eventId, PeerId.of(result.recipient)))
+                    SetReactionsResult.Committed(eventId)
+                }
+                OwnReactionsResult.Unchanged -> SetReactionsResult.Unchanged
+                OwnReactionsResult.NoSuchMessage -> SetReactionsResult.NoSuchMessage
             }
-        return when (result) {
-            is OwnReactionsResult.Committed -> {
-                val delivery = deliveryNow()
-                result.replaced?.let { delivery?.offer(DeliveryEvent.Cancelled(listOf(MessageId.of(it)))) }
-                delivery?.offer(DeliveryEvent.Enqueued(eventId, PeerId.of(result.recipient)))
-                SetReactionsResult.Committed(eventId)
-            }
-            OwnReactionsResult.Unchanged -> SetReactionsResult.Unchanged
-            OwnReactionsResult.NoSuchMessage -> SetReactionsResult.NoSuchMessage
         }
     }
 
@@ -1272,39 +1292,44 @@ class DefaultMessaging(
 
     override suspend fun deleteMessages(ids: List<MessageId>, forEveryone: Boolean): DeleteMessagesResult =
         outboxLock.withLock {
-            val now = wall.nowEpochMs()
-            val targets = ids.distinct().map(MessageId::toBytes)
-            val result =
-                if (forEveryone) {
-                    messages.deleteForEveryone(
-                        OwnDelete(targets, now, expiresAtMs = now + OutboxTimeLimit.inWholeMilliseconds) {
-                            random.next(MessageId.SIZE)
-                        },
-                    ) { event, chunk ->
-                        InnerPayload.encode(InnerPayload.Delete(MessageId.of(event), chunk.map(MessageId::of)))
-                    }
-                } else {
-                    messages.deleteOnThisPhone(targets, now, offers.events(now))
-                }
-            when (result) {
-                is DeleteResult.Committed -> {
-                    val delivery = deliveryNow()
-                    if (result.cancelled.isNotEmpty())
-                        delivery?.offer(DeliveryEvent.Cancelled(result.cancelled.map(MessageId::of)))
-                    result.recipient?.let { to ->
-                        result.events.forEach {
-                            delivery?.offer(DeliveryEvent.Enqueued(MessageId.of(it), PeerId.of(to)))
-                        }
-                    }
-                    result.fileEvents.forEach {
-                        delivery?.offer(DeliveryEvent.Enqueued(MessageId.of(it.eventId), PeerId.of(it.recipient)))
-                    }
-                    offers.deletedLocked(ids)
-                    DeleteMessagesResult.Committed(result.deleted)
-                }
-                DeleteResult.NotOwn -> DeleteMessagesResult.NotOwn
-            }
+            // Not cancelled between the rows and delivery: the menu may close with the tap.
+            withContext(NonCancellable) { deleteLocked(ids, forEveryone) }
         }
+
+    private suspend fun deleteLocked(ids: List<MessageId>, forEveryone: Boolean): DeleteMessagesResult {
+        val now = wall.nowEpochMs()
+        val targets = ids.distinct().map(MessageId::toBytes)
+        val result =
+            if (forEveryone) {
+                messages.deleteForEveryone(
+                    OwnDelete(targets, now, expiresAtMs = now + OutboxTimeLimit.inWholeMilliseconds) {
+                        random.next(MessageId.SIZE)
+                    },
+                ) { event, chunk ->
+                    InnerPayload.encode(InnerPayload.Delete(MessageId.of(event), chunk.map(MessageId::of)))
+                }
+            } else {
+                messages.deleteOnThisPhone(targets, now, offers.events(now))
+            }
+        return when (result) {
+            is DeleteResult.Committed -> {
+                val delivery = deliveryNow()
+                if (result.cancelled.isNotEmpty())
+                    delivery?.offer(DeliveryEvent.Cancelled(result.cancelled.map(MessageId::of)))
+                result.recipient?.let { to ->
+                    result.events.forEach {
+                        delivery?.offer(DeliveryEvent.Enqueued(MessageId.of(it), PeerId.of(to)))
+                    }
+                }
+                result.fileEvents.forEach {
+                    delivery?.offer(DeliveryEvent.Enqueued(MessageId.of(it.eventId), PeerId.of(it.recipient)))
+                }
+                offers.deletedLocked(ids)
+                DeleteMessagesResult.Committed(result.deleted)
+            }
+            DeleteResult.NotOwn -> DeleteMessagesResult.NotOwn
+        }
+    }
 
     override suspend fun setTyping(chatId: Long, typing: Boolean) {
         val running = stack ?: return
