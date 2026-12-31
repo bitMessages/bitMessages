@@ -1,0 +1,4 @@
+<resources>
+    <string name="voice_microphone_denied">Да бисте снимали гласовне поруке, дозволите микрофон за ову апликацију у подешавањима.</string>
+    <string name="voice_recording_failed">Гласовна порука није могла да се сними. Пробајте поново.</string>
+</resources>

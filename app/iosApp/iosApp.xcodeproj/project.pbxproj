@@ -135,6 +135,7 @@
 				"pt-PT",
 				ro,
 				ru,
+				sr,
 				sv,
 				tr,
 				uk,

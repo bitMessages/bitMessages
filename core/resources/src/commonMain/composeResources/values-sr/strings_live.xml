@@ -1,0 +1,33 @@
+<resources>
+    <string name="live_title">Уживо у близини</string>
+    <plurals name="live_in_area">
+        <item quantity="one">%1$d у домету · Јавно</item>
+        <item quantity="few">%1$d у домету · Јавно</item>
+        <item quantity="other">%1$d у домету · Јавно</item>
+    </plurals>
+    <string name="live_out_of_range">Ван домета</string>
+    <string name="live_public">Јавно ћаскање</string>
+    <plurals name="live_in_area_description">
+        <item quantity="one">%1$d у домету, јавно</item>
+        <item quantity="few">%1$d у домету, јавно</item>
+        <item quantity="other">%1$d у домету, јавно</item>
+    </plurals>
+    <string name="live_banner_public">Јавно. Није шифровано. Ово може да прочита свако до кога мрежа допире.</string>
+    <string name="live_nickname_verified">%1$s, верификовано</string>
+    <string name="live_nickname_fingerprint">%1$s, отисак кључа почиње са %2$s</string>
+    <string name="live_nickname_options">Отвори опције</string>
+    <string name="live_event_joined">%1$s је сада у домету</string>
+    <string name="live_event_you_left">Ван домета сте од: %1$s</string>
+    <string name="live_empty_title">Још нема порука</string>
+    <string name="live_empty_hint">Јавно, није шифровано: може да прочита свако до кога мрежа допире.</string>
+    <string name="live_composer_placeholder">Порука свима у домету</string>
+    <string name="live_send">Пошаљи свима у домету</string>
+    <string name="live_nobody_near">Тренутно нема никога у близини.</string>
+    <string name="live_not_sent">Није послато</string>
+    <string name="live_still_nobody">И даље нема никога у близини. Није послато.</string>
+    <string name="live_still_no_bluetooth">%1$s Није послато.</string>
+    <string name="live_counter_hint">Поруке уживо стају у један пакет.</string>
+    <string name="live_counter_hint_over">Предугачко за „Уживо у близини“. Скратите.</string>
+    <string name="live_action_message_privately">Пиши приватно</string>
+    <string name="live_no_private_chat">Приватно ћаскање није могло да се отвори.</string>
+</resources>

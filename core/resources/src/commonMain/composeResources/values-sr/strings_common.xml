@@ -1,0 +1,21 @@
+<resources>
+    <string name="common_back">Назад</string>
+    <string name="common_close">Затвори</string>
+    <string name="common_cancel">Откажи</string>
+    <string name="common_ok">У реду</string>
+    <string name="common_more_options">Још опција</string>
+    <string name="common_clear_search">Обриши претрагу</string>
+    <string name="common_loading">Учитава се</string>
+    <string name="common_expanded">Проширено</string>
+    <string name="common_collapsed">Скупљено</string>
+    <string name="common_network_details">Отвори детаље мреже</string>
+    <string name="common_reactions_show_all">Прикажи ко је реаговао</string>
+    <string name="common_not_saved">Није сачувано</string>
+    <plurals name="common_reactions_more">
+        <item quantity="one">Још %1$d реакција</item>
+        <item quantity="few">Још %1$d реакције</item>
+        <item quantity="other">Још %1$d реакција</item>
+    </plurals>
+    <string name="common_clock_title">Проверите датум и време</string>
+    <string name="common_clock_body">Овај телефон и један у близини имају различито време, па не могу да се повежу. Укључите аутоматски датум и време у подешавањима.</string>
+</resources>
