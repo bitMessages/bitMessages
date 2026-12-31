@@ -1,0 +1,20 @@
+<resources>
+    <string name="common_back">Voltar</string>
+    <string name="common_close">Fechar</string>
+    <string name="common_cancel">Cancelar</string>
+    <string name="common_ok">OK</string>
+    <string name="common_more_options">Mais opções</string>
+    <string name="common_clear_search">Limpar pesquisa</string>
+    <string name="common_loading">Carregando</string>
+    <string name="common_expanded">Expandido</string>
+    <string name="common_collapsed">Recolhido</string>
+    <string name="common_network_details">Abrir detalhes da rede</string>
+    <string name="common_reactions_show_all">Ver quem reagiu</string>
+    <string name="common_not_saved">Não salvo</string>
+    <plurals name="common_reactions_more">
+        <item quantity="one">%1$d outra reação</item>
+        <item quantity="other">%1$d outras reações</item>
+    </plurals>
+    <string name="common_clock_title">Verifique a data e a hora</string>
+    <string name="common_clock_body">Este celular e outro por perto estão com horários diferentes e não conseguem se conectar. Ative a data e a hora automáticas nas configurações.</string>
+</resources>

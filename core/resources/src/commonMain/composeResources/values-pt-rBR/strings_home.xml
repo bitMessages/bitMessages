@@ -1,0 +1,153 @@
+<resources>
+    <string name="home_title">bitMessages</string>
+    <string name="home_title_label">bitMessages. Toque e segure por bastante tempo para iniciar a limpeza de emergência</string>
+    <string name="home_wipe_counting">Apagando todos os dados em %1$d s</string>
+    <string name="home_wipe_body">Conversas, chaves e contatos neste celular. Desligar a tela interrompe</string>
+    <string name="home_wipe_counting_keep_saved">Apagando as conversas e sua identidade em %1$d s</string>
+    <string name="home_wipe_body_keep_saved">As mensagens salvas geralmente ficam. Desligar a tela interrompe</string>
+    <string name="home_wipe_cancel_label">Cancelar. Nada será apagado</string>
+    <string name="home_wipe_stopped">Nada foi apagado</string>
+    <string name="home_wipe_stopped_left">Parou quando você saiu desta tela. Nada foi apagado</string>
+    <plurals name="home_chip_in_area">
+        <item quantity="one">%1$d pessoa ao alcance. Rede mesh Bluetooth ativada.</item>
+        <item quantity="other">%1$d pessoas ao alcance. Rede mesh Bluetooth ativada.</item>
+    </plurals>
+    <string name="home_chip_no_peers">Ninguém ao alcance. Rede mesh Bluetooth ativada.</string>
+    <string name="home_chip_bluetooth_on">Rede mesh Bluetooth ativada.</string>
+    <string name="home_chip_bluetooth_off">O Bluetooth está desativado.</string>
+    <string name="home_chip_bluetooth_not_allowed">O Bluetooth não está permitido.</string>
+    <string name="home_chip_location_off">A localização está desativada.</string>
+    <string name="home_chip_short_bluetooth_off">Bluetooth desativado</string>
+    <string name="home_bt_off_title">O Bluetooth está desativado</string>
+    <string name="home_bt_off_body">Ative nas configurações do celular. Sem ele, o app não consegue encontrar pessoas nem enviar mensagens.</string>
+    <string name="home_bt_denied_title">O Bluetooth não está permitido</string>
+    <string name="home_bt_denied_body">Permita o Bluetooth para que o app encontre pessoas e envie mensagens.</string>
+    <string name="home_bt_denied_action">Permitir Bluetooth</string>
+    <string name="home_location_off_title">A localização está desativada</string>
+    <string name="home_location_off_body">Nesta versão do Android, o app não encontra ninguém enquanto a localização está desativada.</string>
+    <string name="home_live_area">Área ao vivo</string>
+    <plurals name="home_live_area_sub">
+        <item quantity="one">%1$d ao alcance · Pública</item>
+        <item quantity="other">%1$d ao alcance · Pública</item>
+    </plurals>
+    <plurals name="home_live_area_label">
+        <item quantity="one">Área ao vivo, conversa pública. %1$d pessoa ao alcance</item>
+        <item quantity="other">Área ao vivo, conversa pública. %1$d pessoas ao alcance</item>
+    </plurals>
+    <string name="home_live_area_nobody">Ninguém ao alcance agora</string>
+    <string name="home_live_area_bluetooth_off">Ative o Bluetooth para participar</string>
+    <string name="home_live_area_not_allowed">Permita o Bluetooth para participar</string>
+    <string name="home_live_area_location_off">Ative a localização para participar</string>
+    <string name="home_live_area_label_state">Área ao vivo, conversa pública. %1$s</string>
+    <string name="home_live_area_label_unknown">Área ao vivo, conversa pública</string>
+    <string name="home_row_group">grupo</string>
+    <string name="home_row_pinned">fixada</string>
+    <string name="home_row_muted">silenciada</string>
+    <plurals name="home_row_hops">
+        <item quantity="one">Por %1$d salto</item>
+        <item quantity="other">Por %1$d saltos</item>
+    </plurals>
+    <plurals name="home_row_unread">
+        <item quantity="one">%1$d não lida</item>
+        <item quantity="other">%1$d não lidas</item>
+    </plurals>
+    <string name="home_preview_sender">%1$s: %2$s</string>
+    <string name="home_preview_draft">Rascunho:</string>
+    <string name="home_preview_voice">Mensagem de voz, %1$s</string>
+    <string name="home_preview_photo">Foto · %1$s</string>
+    <string name="home_preview_photo_label">Foto, %1$s</string>
+    <string name="home_preview_file">%1$s · %2$s</string>
+    <string name="home_preview_file_label">Arquivo, %1$s</string>
+    <string name="home_preview_file_label_caption">Arquivo, %1$s, %2$s</string>
+    <string name="home_preview_reaction">%1$s reagiu com %2$s a “%3$s”</string>
+    <string name="home_status_failed">Falhou</string>
+    <string name="home_action_pin">Fixar</string>
+    <string name="home_action_unpin">Desafixar</string>
+    <string name="home_action_mute">Silenciar</string>
+    <string name="home_action_unmute">Ativar som</string>
+    <string name="home_action_archive">Arquivar</string>
+    <string name="home_action_unarchive">Desarquivar</string>
+    <string name="home_action_delete">Apagar</string>
+    <string name="home_action_open">Abrir conversa</string>
+    <string name="home_action_select">Selecionar</string>
+    <string name="home_action_unselect">Desmarcar</string>
+    <plurals name="home_selected">
+        <item quantity="one">%1$d selecionada</item>
+        <item quantity="other">%1$d selecionadas</item>
+    </plurals>
+    <string name="home_cancel_selection">Cancelar seleção</string>
+    <string name="home_archived">Arquivadas</string>
+    <plurals name="home_archived_label">
+        <item quantity="one">Arquivadas, %1$d conversa</item>
+        <item quantity="other">Arquivadas, %1$d conversas</item>
+    </plurals>
+    <plurals name="home_empty_peers">
+        <item quantity="one">%1$d pessoa está ao alcance. Toque no mais para escrever para ela.</item>
+        <item quantity="other">%1$d pessoas estão ao alcance. Toque no mais para escrever para uma delas.</item>
+    </plurals>
+    <string name="home_empty_open_live">Abrir a área ao vivo</string>
+    <string name="home_no_results_title">Nenhuma conversa encontrada</string>
+    <string name="home_no_results_body">Nenhuma conversa corresponde a “%1$s”.</string>
+    <string name="home_create">Nova mensagem ou novo grupo</string>
+    <string name="home_new_message">Nova mensagem</string>
+    <string name="home_new_group_size">Até %1$d pessoas</string>
+    <string name="home_new_scan">Escanear código QR</string>
+    <string name="home_new_scan_body">Verifique um amigo e comece uma conversa</string>
+    <string name="home_new_bt_off">O Bluetooth está desativado, então as pessoas por perto não aparecem. As mensagens para seus contatos esperam na caixa de saída.</string>
+    <string name="home_new_bt_denied">O app não pode usar o Bluetooth, então as pessoas por perto não aparecem. As mensagens para seus contatos esperam na caixa de saída.</string>
+    <string name="home_new_location_off">A localização está desativada, então as pessoas por perto não aparecem nesta versão do Android. As mensagens para seus contatos esperam na caixa de saída.</string>
+    <plurals name="home_snackbar_deleted">
+        <item quantity="one">%1$d conversa apagada</item>
+        <item quantity="other">%1$d conversas apagadas</item>
+    </plurals>
+    <string name="home_snackbar_undo">Desfazer</string>
+    <plurals name="home_snackbar_left_area">
+        <item quantity="one">Você saiu da área. %1$d grupo está fora de alcance.</item>
+        <item quantity="other">Você saiu da área. %1$d grupos estão fora de alcance.</item>
+    </plurals>
+    <string name="home_network_title">Rede</string>
+    <string name="home_network_in_area">Ao alcance</string>
+    <string name="home_network_nearby">Por perto (1 salto)</string>
+    <string name="home_network_via_hops">Por retransmissão (até 7)</string>
+    <plurals name="home_network_peers">
+        <item quantity="one">%1$d pessoa</item>
+        <item quantity="other">%1$d pessoas</item>
+    </plurals>
+    <string name="home_network_fast_transfer">Transferência rápida</string>
+    <string name="home_network_battery">Modo de bateria</string>
+    <string name="home_network_on">Ativado</string>
+    <string name="home_network_off">Desativado</string>
+    <string name="home_network_not_allowed">Sem permissão</string>
+    <string name="home_network_location_off">Localização desativada</string>
+    <string name="home_battery_balanced">Equilibrado</string>
+    <string name="home_battery_saver">Economia de bateria</string>
+    <string name="home_battery_always_on">Sempre ativo</string>
+    <string name="home_network_settings">Configurações de rede</string>
+    <string name="home_archive_back">Voltar às conversas</string>
+    <string name="home_archive_note">Uma conversa volta para Conversas quando chega uma nova mensagem. As conversas silenciadas ficam aqui.</string>
+    <string name="home_archive_empty">Nenhuma conversa arquivada</string>
+    <string-array name="home_weekdays">
+        <item>seg</item>
+        <item>ter</item>
+        <item>qua</item>
+        <item>qui</item>
+        <item>sex</item>
+        <item>sáb</item>
+        <item>dom</item>
+    </string-array>
+    <string-array name="home_months">
+        <item>jan.</item>
+        <item>fev.</item>
+        <item>mar.</item>
+        <item>abr.</item>
+        <item>mai.</item>
+        <item>jun.</item>
+        <item>jul.</item>
+        <item>ago.</item>
+        <item>set.</item>
+        <item>out.</item>
+        <item>nov.</item>
+        <item>dez.</item>
+    </string-array>
+    <string name="home_date">%1$d %2$s</string>
+</resources>

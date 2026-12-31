@@ -1,0 +1,25 @@
+<resources>
+    <string name="wipe_close">Fechar sem apagar</string>
+    <string name="wipe_screen_title">Limpeza de emergência</string>
+    <string name="wipe_title">Apagar tudo?</string>
+    <string name="wipe_body">Isto apaga todas as conversas e sua identidade. Não dá para desfazer.</string>
+    <string name="wipe_title_keep_saved">Apagar as conversas e sua identidade?</string>
+    <string name="wipe_body_keep_saved">Isto apaga todas as conversas, sua identidade e as mensagens de voz em Mensagens salvas. As notas de texto geralmente ficam neste celular, e as encaminhadas para lá podem revelar com quem você fala. Não dá para desfazer.</string>
+    <string name="wipe_failed_title">A limpeza não terminou</string>
+    <string name="wipe_failed_body">Ainda há dados neste celular. Segure o botão de novo para tentar outra vez. Se falhar novamente, libere espaço ou apague o app.</string>
+    <string name="wipe_hold">Segure para apagar</string>
+    <string name="wipe_covered">Outro app está cobrindo a tela. Feche-o para apagar.</string>
+    <plurals name="wipe_hold_description">
+        <item quantity="one">Apagar todos os dados. Toque duas vezes e segure por %1$d segundo</item>
+        <item quantity="other">Apagar todos os dados. Toque duas vezes e segure por %1$d segundos</item>
+    </plurals>
+    <plurals name="wipe_hold_description_keep_saved">
+        <item quantity="one">Apagar as conversas e sua identidade. Toque duas vezes e segure por %1$d segundo</item>
+        <item quantity="other">Apagar as conversas e sua identidade. Toque duas vezes e segure por %1$d segundos</item>
+    </plurals>
+    <string name="wipe_progress">Progresso do toque</string>
+    <plurals name="wipe_progress_left">
+        <item quantity="one">Apagando em %1$d segundo</item>
+        <item quantity="other">Apagando em %1$d segundos</item>
+    </plurals>
+</resources>

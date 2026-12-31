@@ -114,6 +114,7 @@
 				es,
 				fr,
 				it,
+				"pt-BR",
 				"pt-PT",
 				ru,
 				Base,
