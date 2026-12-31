@@ -11,5 +11,6 @@
     <locale android:name="pt" />
     <locale android:name="pt-BR" />
     <locale android:name="ru" />
+    <locale android:name="tr" />
     <locale android:name="uk" />
 </locale-config>

@@ -1,0 +1,4 @@
+<resources>
+    <string name="voice_microphone_denied">Sesli mesaj kaydetmek için ayarlardan bu uygulamaya mikrofon izni ver.</string>
+    <string name="voice_recording_failed">Sesli mesaj kaydedilemedi. Tekrar dene.</string>
+</resources>

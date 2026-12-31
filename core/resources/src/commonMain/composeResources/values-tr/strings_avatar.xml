@@ -1,0 +1,136 @@
+<resources>
+    <string name="avatar_title">Avatar seç</string>
+    <string name="avatar_close_label">Kaydetmeden kapat</string>
+    <string name="avatar_preview_label">Avatarın: %1$s, %2$s</string>
+    <string name="avatar_caption_default">Varsayılan, anahtarından oluşturulur</string>
+    <string name="avatar_caption_chosen">Ağın ulaştığı herkes birazdan görecek</string>
+    <string name="avatar_shuffle">Rastgele</string>
+    <string name="avatar_kind_shapes">Şekiller</string>
+    <string name="avatar_kind_emoji">Emoji</string>
+    <string name="avatar_kind_letter">Harf</string>
+    <string name="avatar_color">Renk</string>
+    <string name="avatar_emoji_label">Emoji %1$s</string>
+    <string name="avatar_letter_label">Harf %1$s</string>
+    <string name="avatar_letter_text">Adının ilk harfi, seçtiğin renkte. Adınla birlikte değişir.</string>
+    <string name="avatar_group_title">Grup avatarı</string>
+    <string name="avatar_back_label">Kaydetmeden geri dön</string>
+    <string name="avatar_group_preview_label">Grup avatarı: %1$s, %2$s</string>
+    <string name="avatar_group_caption_new">Gruptaki herkes görür</string>
+    <string name="avatar_group_caption_default">Varsayılan, grup kimliğinden oluşturulur</string>
+    <string name="avatar_group_caption_chosen">Üyeler bir sonraki grup güncellemesinde görür</string>
+    <string name="avatar_group_letter_text">Grup adının ilk harfi, seçtiğin renkte. Adla birlikte değişir.</string>
+    <string name="avatar_use_default">Varsayılanı kullan</string>
+    <string name="avatar_change_label">Avatarı değiştir</string>
+    <string-array name="avatar_shape_names">
+        <item>Çakıl</item>
+        <item>Eşkenar dörtgen</item>
+        <item>Zirve</item>
+        <item>Altıgen</item>
+        <item>Damla</item>
+        <item>Yaprak</item>
+        <item>Kalp</item>
+        <item>Hilal</item>
+        <item>Kıvılcım</item>
+        <item>Yıldız</item>
+        <item>Patlama</item>
+        <item>Güneş</item>
+        <item>Yıldız işareti</item>
+        <item>Kum saati</item>
+        <item>Fırıldak</item>
+        <item>Pusula</item>
+        <item>Yonca</item>
+        <item>Çiçek</item>
+        <item>Tomurcuk</item>
+        <item>Rozet</item>
+        <item>Kiraz çiçeği</item>
+        <item>Halka</item>
+        <item>Hedef</item>
+        <item>Gezegen</item>
+        <item>Şeritler</item>
+        <item>Dalgalar</item>
+        <item>Zikzak</item>
+        <item>Oklar</item>
+        <item>Gökkuşağı</item>
+        <item>Sinyal</item>
+        <item>Ekolayzer</item>
+        <item>Şimşek</item>
+        <item>Beşli</item>
+        <item>Üçlü</item>
+        <item>Hale</item>
+        <item>Küme</item>
+        <item>Dama</item>
+        <item>Karolar</item>
+        <item>Piksel kalp</item>
+        <item>Yama işi</item>
+        <item>Gülümseme</item>
+        <item>Göz kırpma</item>
+        <item>Hayalet</item>
+        <item>Kedi</item>
+        <item>Robot</item>
+        <item>Filiz</item>
+        <item>Dağ</item>
+        <item>Balık</item>
+        <item>Bulut</item>
+        <item>Kar tanesi</item>
+        <item>Çam</item>
+        <item>Mantar</item>
+        <item>Alev</item>
+        <item>Kaktüs</item>
+        <item>Pati</item>
+        <item>Tüy</item>
+        <item>Taç</item>
+        <item>Mücevher</item>
+        <item>Anahtar</item>
+        <item>Çapa</item>
+        <item>Şemsiye</item>
+        <item>Zil</item>
+        <item>Fincan</item>
+        <item>Uçurtma</item>
+        <item>Küp</item>
+        <item>Sarmal</item>
+        <item>Sonsuzluk</item>
+        <item>Artı</item>
+        <item>Yarım</item>
+        <item>Çeyrekler</item>
+        <item>Döngü</item>
+        <item>Bağlantı</item>
+        <item>Baykuş</item>
+        <item>Kuş</item>
+        <item>Tavşan</item>
+        <item>Ayı</item>
+        <item>Kurbağa</item>
+        <item>Tilki</item>
+        <item>Kelebek</item>
+        <item>Salyangoz</item>
+    </string-array>
+    <string-array name="avatar_color_names">
+        <item>Açık gül</item>
+        <item>Açık kayısı</item>
+        <item>Açık hardal</item>
+        <item>Açık yosun</item>
+        <item>Açık camgöbeği</item>
+        <item>Açık gök mavisi</item>
+        <item>Açık süsen</item>
+        <item>Açık orkide</item>
+        <item>Koyu gül</item>
+        <item>Koyu kayısı</item>
+        <item>Koyu hardal</item>
+        <item>Koyu yosun</item>
+        <item>Koyu camgöbeği</item>
+        <item>Koyu gök mavisi</item>
+        <item>Koyu süsen</item>
+        <item>Koyu orkide</item>
+        <item>Taş</item>
+        <item>Sis</item>
+        <item>Grafit</item>
+        <item>Toprak</item>
+        <item>Açık mercan</item>
+        <item>Açık misket limonu</item>
+        <item>Açık okyanus</item>
+        <item>Açık menekşe</item>
+        <item>Koyu mercan</item>
+        <item>Koyu misket limonu</item>
+        <item>Koyu okyanus</item>
+        <item>Koyu menekşe</item>
+    </string-array>
+</resources>

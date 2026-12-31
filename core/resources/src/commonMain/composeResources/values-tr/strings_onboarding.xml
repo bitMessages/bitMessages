@@ -1,0 +1,6 @@
+<resources>
+    <string name="onboarding_avatar_note">Değiştirmek için avatara dokun.</string>
+    <string name="onboarding_fingerprint_label">Parmak izi: %1$s</string>
+    <string name="onboarding_perm_note_android">Android 11 ve öncesinde uygulama konum izni ister. Android, Bluetooth aramaları için bunu gerektirir.</string>
+    <string name="onboarding_location_body">Android 11 ve öncesinde konum kapalıyken Bluetooth telefon bulamaz. Uygulama konumunu kullanmaz.</string>
+</resources>

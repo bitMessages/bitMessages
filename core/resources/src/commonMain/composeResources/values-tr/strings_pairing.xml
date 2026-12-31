@@ -1,0 +1,23 @@
+<resources>
+    <string name="pairing_ask_title">Hızlı aktarım için eşlensin mi?</string>
+    <string name="pairing_ask_body">1 MB’tan büyük fotoğraf ve dosyaları şu kişiye göndermek için Hızlı aktarım gerekir: %1$s. Telefonunu %1$s ile 6 haneli bir PIN kullanarak bir kez eşlersin.</string>
+    <string name="pairing_pair">Eşle</string>
+    <string name="pairing_pair_unavailable">Eşle, 6 hane girilince kullanılabilir</string>
+    <string name="pairing_show_title">Bu PIN’i şu kişinin telefonuna gir: %1$s</string>
+    <string name="pairing_show_body">İki telefonu birbirine yakın tutun.</string>
+    <string name="pairing_pin_description">PIN: %1$s</string>
+    <string name="pairing_enter_title">Şu kişinin telefonundaki PIN’i gir: %1$s</string>
+    <string name="pairing_enter_body">%1$s adlı kişinin telefonu 6 haneli bir PIN gösteriyor.</string>
+    <string name="pairing_pin_label">6 haneli PIN</string>
+    <string name="pairing_pin_help">%1$s adlı kişinin telefonunda görünüyor · %2$d / 6 hane</string>
+    <string name="pairing_pin_help_description">%1$s adlı kişinin telefonunda görünüyor. 6 haneden %2$d girildi.</string>
+    <string name="pairing_waiting_title">%1$s ile eşleniyor</string>
+    <string name="pairing_waiting_body">Eşleme bitene kadar iki telefonu birbirine yakın tutun.</string>
+    <string name="pairing_progress">Eşleniyor</string>
+    <string name="pairing_success_title">Hızlı aktarım açık</string>
+    <string name="pairing_success_body">Şu kişiye fotoğraf ve dosyalar Hızlı aktarımla gider: %1$s, yeter ki %1$s yakında olsun. Bu artık profilinde görünür: %1$s.</string>
+    <string name="pairing_done">Bitti</string>
+    <string name="pairing_failure_title">Eşleme tamamlanmadı</string>
+    <string name="pairing_failure_body">Telefonları birbirine yakın tutun ve Wi-Fi’ın açık olduğundan emin olun. Sonra tekrar deneyin.</string>
+    <string name="pairing_try_again">Tekrar dene</string>
+</resources>

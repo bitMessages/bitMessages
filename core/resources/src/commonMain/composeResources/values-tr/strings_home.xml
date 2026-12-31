@@ -1,0 +1,153 @@
+<resources>
+    <string name="home_title">bitMessages</string>
+    <string name="home_title_label">bitMessages. Acil silmeyi başlatmak için uzun süre basılı tut</string>
+    <string name="home_wipe_counting">Tüm veriler %1$d saniye sonra silinecek</string>
+    <string name="home_wipe_body">Bu telefondaki sohbetler, anahtarlar ve kişiler. Ekranı kapatmak bunu durdurur</string>
+    <string name="home_wipe_counting_keep_saved">Sohbetler ve kimliğin %1$d saniye sonra silinecek</string>
+    <string name="home_wipe_body_keep_saved">Kayıtlı mesajlar normalde kalır. Ekranı kapatmak bunu durdurur</string>
+    <string name="home_wipe_cancel_label">İptal. Hiçbir şey silinmez</string>
+    <string name="home_wipe_stopped">Hiçbir şey silinmedi</string>
+    <string name="home_wipe_stopped_left">Ekran kapandığı için durduruldu. Hiçbir şey silinmedi</string>
+    <plurals name="home_chip_in_area">
+        <item quantity="one">Menzilde %1$d kişi var. Bluetooth ağı açık.</item>
+        <item quantity="other">Menzilde %1$d kişi var. Bluetooth ağı açık.</item>
+    </plurals>
+    <string name="home_chip_no_peers">Menzilde kimse yok. Bluetooth ağı açık.</string>
+    <string name="home_chip_bluetooth_on">Bluetooth ağı açık.</string>
+    <string name="home_chip_bluetooth_off">Bluetooth kapalı.</string>
+    <string name="home_chip_bluetooth_not_allowed">Bluetooth’a izin verilmedi.</string>
+    <string name="home_chip_location_off">Konum kapalı.</string>
+    <string name="home_chip_short_bluetooth_off">Bluetooth yok</string>
+    <string name="home_bt_off_title">Bluetooth kapalı</string>
+    <string name="home_bt_off_body">Telefon ayarlarından aç. Uygulama onsuz kimseyi bulamaz ve mesaj gönderemez.</string>
+    <string name="home_bt_denied_title">Bluetooth’a izin verilmedi</string>
+    <string name="home_bt_denied_body">Uygulamanın kişileri bulup mesaj gönderebilmesi için Bluetooth’a izin ver.</string>
+    <string name="home_bt_denied_action">Bluetooth’a izin ver</string>
+    <string name="home_location_off_title">Konum kapalı</string>
+    <string name="home_location_off_body">Bu Android sürümünde konum kapalıyken uygulama kimseyi bulamaz.</string>
+    <string name="home_live_area">Bu çevrede canlı</string>
+    <plurals name="home_live_area_sub">
+        <item quantity="one">%1$d menzilde · Herkese açık</item>
+        <item quantity="other">%1$d menzilde · Herkese açık</item>
+    </plurals>
+    <plurals name="home_live_area_label">
+        <item quantity="one">Bu çevrede canlı, herkese açık sohbet. %1$d kişi menzilde</item>
+        <item quantity="other">Bu çevrede canlı, herkese açık sohbet. %1$d kişi menzilde</item>
+    </plurals>
+    <string name="home_live_area_nobody">Şu anda menzilde kimse yok</string>
+    <string name="home_live_area_bluetooth_off">Katılmak için Bluetooth’u aç</string>
+    <string name="home_live_area_not_allowed">Katılmak için Bluetooth’a izin ver</string>
+    <string name="home_live_area_location_off">Katılmak için konumu aç</string>
+    <string name="home_live_area_label_state">Bu çevrede canlı, herkese açık sohbet. %1$s</string>
+    <string name="home_live_area_label_unknown">Bu çevrede canlı, herkese açık sohbet</string>
+    <string name="home_row_group">grup</string>
+    <string name="home_row_pinned">sabitlendi</string>
+    <string name="home_row_muted">sessizde</string>
+    <plurals name="home_row_hops">
+        <item quantity="one">%1$d sıçrama ile</item>
+        <item quantity="other">%1$d sıçrama ile</item>
+    </plurals>
+    <plurals name="home_row_unread">
+        <item quantity="one">%1$d okunmamış</item>
+        <item quantity="other">%1$d okunmamış</item>
+    </plurals>
+    <string name="home_preview_sender">%1$s: %2$s</string>
+    <string name="home_preview_draft">Taslak:</string>
+    <string name="home_preview_voice">Sesli mesaj, %1$s</string>
+    <string name="home_preview_photo">Fotoğraf · %1$s</string>
+    <string name="home_preview_photo_label">Fotoğraf, %1$s</string>
+    <string name="home_preview_file">%1$s · %2$s</string>
+    <string name="home_preview_file_label">Dosya, %1$s</string>
+    <string name="home_preview_file_label_caption">Dosya, %1$s, %2$s</string>
+    <string name="home_preview_reaction">%1$s, “%3$s” mesajına %2$s tepkisi verdi</string>
+    <string name="home_status_failed">Gönderilemedi</string>
+    <string name="home_action_pin">Sabitle</string>
+    <string name="home_action_unpin">Sabitlemeyi kaldır</string>
+    <string name="home_action_mute">Sessize al</string>
+    <string name="home_action_unmute">Sessizden çıkar</string>
+    <string name="home_action_archive">Arşivle</string>
+    <string name="home_action_unarchive">Arşivden çıkar</string>
+    <string name="home_action_delete">Sil</string>
+    <string name="home_action_open">Sohbeti aç</string>
+    <string name="home_action_select">Seç</string>
+    <string name="home_action_unselect">Seçimi kaldır</string>
+    <plurals name="home_selected">
+        <item quantity="one">%1$d seçildi</item>
+        <item quantity="other">%1$d seçildi</item>
+    </plurals>
+    <string name="home_cancel_selection">Seçimi iptal et</string>
+    <string name="home_archived">Arşiv</string>
+    <plurals name="home_archived_label">
+        <item quantity="one">Arşiv, %1$d sohbet</item>
+        <item quantity="other">Arşiv, %1$d sohbet</item>
+    </plurals>
+    <plurals name="home_empty_peers">
+        <item quantity="one">%1$d kişi menzilde. Yazmak için artıya dokun.</item>
+        <item quantity="other">%1$d kişi menzilde. Birine yazmak için artıya dokun.</item>
+    </plurals>
+    <string name="home_empty_open_live">Bu çevrede canlı sohbetini aç</string>
+    <string name="home_no_results_title">Sohbet bulunamadı</string>
+    <string name="home_no_results_body">“%1$s” ile eşleşen sohbet yok.</string>
+    <string name="home_create">Yeni mesaj veya yeni grup</string>
+    <string name="home_new_message">Yeni mesaj</string>
+    <string name="home_new_group_size">En fazla %1$d kişi</string>
+    <string name="home_new_scan">QR kodu tara</string>
+    <string name="home_new_scan_body">Bir arkadaşını doğrula ve sohbete başla</string>
+    <string name="home_new_bt_off">Bluetooth kapalı, bu yüzden yakındaki kişiler görünmüyor. Kişilerine yazdığın mesajlar Giden kutusunda bekler.</string>
+    <string name="home_new_bt_denied">Uygulama Bluetooth’u kullanamıyor, bu yüzden yakındaki kişiler görünmüyor. Kişilerine yazdığın mesajlar Giden kutusunda bekler.</string>
+    <string name="home_new_location_off">Konum kapalı, bu yüzden bu Android sürümünde yakındaki kişiler görünmüyor. Kişilerine yazdığın mesajlar Giden kutusunda bekler.</string>
+    <plurals name="home_snackbar_deleted">
+        <item quantity="one">%1$d sohbet silindi</item>
+        <item quantity="other">%1$d sohbet silindi</item>
+    </plurals>
+    <string name="home_snackbar_undo">Geri al</string>
+    <plurals name="home_snackbar_left_area">
+        <item quantity="one">Bu çevreden ayrıldın. %1$d grup menzil dışında.</item>
+        <item quantity="other">Bu çevreden ayrıldın. %1$d grup menzil dışında.</item>
+    </plurals>
+    <string name="home_network_title">Ağ</string>
+    <string name="home_network_in_area">Menzilde</string>
+    <string name="home_network_nearby">Yakında (1 sıçrama)</string>
+    <string name="home_network_via_hops">Başkaları üzerinden (en fazla 7)</string>
+    <plurals name="home_network_peers">
+        <item quantity="one">%1$d kişi</item>
+        <item quantity="other">%1$d kişi</item>
+    </plurals>
+    <string name="home_network_fast_transfer">Hızlı aktarım</string>
+    <string name="home_network_battery">Pil modu</string>
+    <string name="home_network_on">Açık</string>
+    <string name="home_network_off">Kapalı</string>
+    <string name="home_network_not_allowed">İzin verilmedi</string>
+    <string name="home_network_location_off">Konum kapalı</string>
+    <string name="home_battery_balanced">Dengeli</string>
+    <string name="home_battery_saver">Pil tasarrufu</string>
+    <string name="home_battery_always_on">Her zaman etkin</string>
+    <string name="home_network_settings">Ağ ayarları</string>
+    <string name="home_archive_back">Sohbetlere dön</string>
+    <string name="home_archive_note">Yeni mesaj gelince sohbet yeniden Sohbetler’e döner. Sessize alınan sohbetler burada kalır.</string>
+    <string name="home_archive_empty">Arşivlenmiş sohbet yok</string>
+    <string-array name="home_weekdays">
+        <item>Pzt</item>
+        <item>Sal</item>
+        <item>Çar</item>
+        <item>Per</item>
+        <item>Cum</item>
+        <item>Cmt</item>
+        <item>Paz</item>
+    </string-array>
+    <string-array name="home_months">
+        <item>Oca</item>
+        <item>Şub</item>
+        <item>Mar</item>
+        <item>Nis</item>
+        <item>May</item>
+        <item>Haz</item>
+        <item>Tem</item>
+        <item>Ağu</item>
+        <item>Eyl</item>
+        <item>Eki</item>
+        <item>Kas</item>
+        <item>Ara</item>
+    </string-array>
+    <string name="home_date">%1$d %2$s</string>
+</resources>

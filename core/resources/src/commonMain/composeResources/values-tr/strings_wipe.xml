@@ -1,0 +1,25 @@
+<resources>
+    <string name="wipe_close">Silmeden kapat</string>
+    <string name="wipe_screen_title">Acil silme</string>
+    <string name="wipe_title">Her şey silinsin mi?</string>
+    <string name="wipe_body">Bu işlem tüm sohbetleri ve kimliğini siler. Geri alınamaz.</string>
+    <string name="wipe_title_keep_saved">Sohbetler ve kimliğin silinsin mi?</string>
+    <string name="wipe_body_keep_saved">Bu işlem tüm sohbetleri, kimliğini ve Kayıtlı mesajlardaki sesli mesajları siler. Yazılı notların normalde bu telefonda kalır ve oraya ilettiklerin kiminle yazıştığını gösterebilir. Geri alınamaz.</string>
+    <string name="wipe_failed_title">Silme tamamlanmadı</string>
+    <string name="wipe_failed_body">Bu telefonda hâlâ veri var. Tekrar denemek için düğmeyi yeniden basılı tut. Yine olmazsa biraz yer aç veya uygulamayı kaldır.</string>
+    <string name="wipe_hold">Silmek için basılı tut</string>
+    <string name="wipe_covered">Başka bir uygulama ekranın üstünü örtüyor. Silmek için onu kapat.</string>
+    <plurals name="wipe_hold_description">
+        <item quantity="one">Tüm verileri sil. Çift dokun ve %1$d saniye basılı tut</item>
+        <item quantity="other">Tüm verileri sil. Çift dokun ve %1$d saniye basılı tut</item>
+    </plurals>
+    <plurals name="wipe_hold_description_keep_saved">
+        <item quantity="one">Sohbetleri ve kimliğini sil. Çift dokun ve %1$d saniye basılı tut</item>
+        <item quantity="other">Sohbetleri ve kimliğini sil. Çift dokun ve %1$d saniye basılı tut</item>
+    </plurals>
+    <string name="wipe_progress">Basılı tutma ilerlemesi</string>
+    <plurals name="wipe_progress_left">
+        <item quantity="one">%1$d saniye sonra siliniyor</item>
+        <item quantity="other">%1$d saniye sonra siliniyor</item>
+    </plurals>
+</resources>

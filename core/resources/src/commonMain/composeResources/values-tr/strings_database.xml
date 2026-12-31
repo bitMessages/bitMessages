@@ -1,0 +1,16 @@
+<resources>
+    <string name="database_now_title">Telefon şu anda mesajlarının okunmasına izin vermiyor</string>
+    <string name="database_now_body">Hâlâ bu telefondalar. Uygulama her açılışta tekrar dener. Bu sürerse telefonu yeniden başlat.</string>
+    <string name="database_not_ready_title">Uygulama şu anda başlatılamıyor</string>
+    <string name="database_not_ready_body">Telefon şu anda anahtarları kaydetmesine izin vermiyor. Uygulama her açılışta tekrar dener. Bu sürerse telefonu yeniden başlat.</string>
+    <string name="database_damaged_title">Mesajların açılmıyor</string>
+    <string name="database_damaged_body">Önce telefonu yeniden başlat, sonra tekrar dene. İşe yaramazsa her şeyi silip baştan başlayabilirsin.</string>
+    <string name="database_unreadable_title">Bu telefondaki mesajların açılamıyor</string>
+    <string name="database_unreadable_body">Kurtarılamazlar. Uygulamayı tekrar kullanmak için her şeyi sil ve baştan başla.</string>
+    <string name="database_broken_title">Bu telefondaki bazı mesajlar okunamıyor</string>
+    <string name="database_broken_body">Hiçbir şey silinmedi. Tekrar dene ya da önce telefonu yeniden başlat. Uygulama sonra kaydettiği her şeyi gözden geçirir, bu biraz sürebilir. İşe yaramazsa her şeyi silip baştan başlayabilirsin. O zaman mesajlar, kişiler ve kimliğin kaybolur.</string>
+    <string name="database_older_body">Eski bir test sürümünden kaldılar ve kurtarılamazlar. Uygulamayı tekrar kullanmak için her şeyi sil ve baştan başla.</string>
+    <string name="database_try_again">Tekrar dene</string>
+    <string name="database_trying">Tekrar deneniyor…</string>
+    <string name="database_erase">Sil ve baştan başla</string>
+</resources>
