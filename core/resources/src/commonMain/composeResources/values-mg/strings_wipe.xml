@@ -1,0 +1,25 @@
+<resources>
+    <string name="wipe_close">Hidio tsy misy fafana</string>
+    <string name="wipe_screen_title">Famafana maika</string>
+    <string name="wipe_title">Hofafana tanteraka ve ny zava-drehetra?</string>
+    <string name="wipe_body">Hamafa ny resaka rehetra sy ny maha-ianao anao izany. Tsy azo averina izany.</string>
+    <string name="wipe_title_keep_saved">Hofafana tanteraka ve ny resaka sy ny maha-ianao anao?</string>
+    <string name="wipe_body_keep_saved">Hamafa ny resaka rehetra, ny maha-ianao anao ary ny hafatra am-peo ao amin’ny Hafatra voatahiry izany. Matetika dia mijanona ato amin’ity finday ity ny naoty an-tsoratra ao, ary mety hampiseho izay olona iresahanao ireo nampitaina tao. Tsy azo averina izany.</string>
+    <string name="wipe_failed_title">Tsy vita ny famafana</string>
+    <string name="wipe_failed_body">Mbola misy angona ato amin’ity finday ity. Tazony indray ny bokotra raha hanandrana. Raha mbola tsy mety, manomeza toerana malalaka na fafao ny appli.</string>
+    <string name="wipe_hold">Tazony raha hamafa</string>
+    <string name="wipe_covered">Misy appli hafa manarona ny efijery. Hidio izy io raha hamafa.</string>
+    <plurals name="wipe_hold_description">
+        <item quantity="one">Fafao tanteraka ny angona rehetra. Tsindrio indroa dia tazony mandritra ny %1$d segondra</item>
+        <item quantity="other">Fafao tanteraka ny angona rehetra. Tsindrio indroa dia tazony mandritra ny %1$d segondra</item>
+    </plurals>
+    <plurals name="wipe_hold_description_keep_saved">
+        <item quantity="one">Fafao tanteraka ny resaka sy ny maha-ianao anao. Tsindrio indroa dia tazony mandritra ny %1$d segondra</item>
+        <item quantity="other">Fafao tanteraka ny resaka sy ny maha-ianao anao. Tsindrio indroa dia tazony mandritra ny %1$d segondra</item>
+    </plurals>
+    <string name="wipe_progress">Fandrosoan’ny fitazonana hamafana</string>
+    <plurals name="wipe_progress_left">
+        <item quantity="one">Hofafana afaka %1$d segondra</item>
+        <item quantity="other">Hofafana afaka %1$d segondra</item>
+    </plurals>
+</resources>

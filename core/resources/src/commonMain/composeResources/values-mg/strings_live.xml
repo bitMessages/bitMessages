@@ -1,0 +1,31 @@
+<resources>
+    <string name="live_title">Resaka eo akaiky</string>
+    <plurals name="live_in_area">
+        <item quantity="one">%1$d eo akaiky · Ho an’ny rehetra</item>
+        <item quantity="other">%1$d eo akaiky · Ho an’ny rehetra</item>
+    </plurals>
+    <string name="live_out_of_range">Tsy tratra</string>
+    <string name="live_public">Resaka ho an’ny rehetra</string>
+    <plurals name="live_in_area_description">
+        <item quantity="one">%1$d eo akaiky, ho an’ny rehetra</item>
+        <item quantity="other">%1$d eo akaiky, ho an’ny rehetra</item>
+    </plurals>
+    <string name="live_banner_public">Ho an’ny rehetra. Tsy voakaody. Afaka mamaky ity izay rehetra tratran’ny tambajotra.</string>
+    <string name="live_nickname_verified">%1$s, voamarina</string>
+    <string name="live_nickname_fingerprint">%1$s, manomboka amin’ny %2$s ny dian-tondro</string>
+    <string name="live_nickname_options">Sokafy ny safidy</string>
+    <string name="live_event_joined">Tonga teo amin’ny faritra i %1$s</string>
+    <string name="live_event_you_left">Niala teo amin’ny faritra ianao: %1$s</string>
+    <string name="live_empty_title">Tsy mbola misy hafatra</string>
+    <string name="live_empty_hint">Ho an’ny rehetra, tsy voakaody: afaka mamaky azy izay rehetra tratran’ny tambajotra.</string>
+    <string name="live_composer_placeholder">Manorata amin’ny rehetra eo akaiky</string>
+    <string name="live_send">Alefaso amin’ny rehetra eo akaiky</string>
+    <string name="live_nobody_near">Tsy misy olona eo akaiky izao.</string>
+    <string name="live_not_sent">Tsy lasa</string>
+    <string name="live_still_nobody">Mbola tsy misy olona eo akaiky. Tsy lasa.</string>
+    <string name="live_still_no_bluetooth">%1$s Tsy lasa.</string>
+    <string name="live_counter_hint">Omby anaty fonosana iray ny hafatra ato.</string>
+    <string name="live_counter_hint_over">Lava loatra ho an’ny Resaka eo akaiky. Hafohezo.</string>
+    <string name="live_action_message_privately">Hanoratra mangingina</string>
+    <string name="live_no_private_chat">Tsy nety nisokatra ny resaka manokana.</string>
+</resources>

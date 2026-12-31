@@ -1,0 +1,148 @@
+<resources>
+    <string name="chatsheet_menu_view_profile">Jereo ny mombamomba</string>
+    <string name="chatsheet_menu_search">Karohy</string>
+    <string name="chatsheet_menu_mute">Ampangino</string>
+    <string name="chatsheet_menu_unmute">Avereno ny feo</string>
+    <string name="chatsheet_menu_clear_history">Diovy ny tantara ato amin’ity finday ity</string>
+    <string name="chatsheet_day_today">Androany</string>
+    <string name="chatsheet_day_yesterday">Omaly</string>
+    <string name="chatsheet_day_date">%1$d %2$s</string>
+    <string-array name="chatsheet_months">
+        <item>Jan</item>
+        <item>Feb</item>
+        <item>Mar</item>
+        <item>Apr</item>
+        <item>Mey</item>
+        <item>Jon</item>
+        <item>Jol</item>
+        <item>Aog</item>
+        <item>Sep</item>
+        <item>Okt</item>
+        <item>Nov</item>
+        <item>Des</item>
+    </string-array>
+    <string name="chatsheet_moment">%1$s %2$s</string>
+    <string name="chatsheet_size_kb">%1$d KB</string>
+    <string name="chatsheet_size_mb">%1$d,%2$d MB</string>
+    <string name="chatsheet_size_mb_whole">%1$d MB</string>
+    <string name="chatsheet_quote">“%1$s”</string>
+    <string name="chatsheet_body_photo">Sary</string>
+    <string name="chatsheet_body_voice">Hafatra am-peo</string>
+    <string name="chatsheet_body_with_size">%1$s · %2$s</string>
+    <string name="chatsheet_body_with_size_a11y">%1$s, %2$s</string>
+    <string name="chatsheet_info_title">Mombamomba ny hafatra</string>
+    <string name="chatsheet_info_read">Voavaky</string>
+    <string name="chatsheet_info_failed">Tsy tonga</string>
+    <string name="chatsheet_info_received">Voaray</string>
+    <string name="chatsheet_info_edited">Novaina</string>
+    <string name="chatsheet_info_edit_waiting">Mbola tsy naharay ny fanovana ilay olona iray</string>
+    <string name="chatsheet_info_transport">Fomba fandefasana</string>
+    <string name="chatsheet_info_fast_transfer">Fandefasana haingana</string>
+    <string name="chatsheet_info_path">Lalana</string>
+    <string name="chatsheet_info_path_direct">Mivantana</string>
+    <plurals name="chatsheet_info_path_hops">
+        <item quantity="one">Amin’ny dingana %1$d</item>
+        <item quantity="other">Amin’ny dingana %1$d</item>
+    </plurals>
+    <string name="chatsheet_emoji_title">Asio setriny</string>
+    <string name="chatsheet_emoji_search">Hitady emoji</string>
+    <string name="chatsheet_emoji_categories">Sokajin’ny emoji</string>
+    <string name="chatsheet_emoji_cat_recent">Vao haingana</string>
+    <string name="chatsheet_emoji_cat_smileys">Tsiky sy olona</string>
+    <string name="chatsheet_emoji_cat_animals">Biby sy zavaboary</string>
+    <string name="chatsheet_emoji_cat_food">Sakafo sy zava-pisotro</string>
+    <string name="chatsheet_emoji_cat_travel">Dia sy toerana</string>
+    <string name="chatsheet_emoji_cat_activities">Fialam-boly</string>
+    <string name="chatsheet_emoji_cat_objects">Zavatra</string>
+    <string name="chatsheet_emoji_cat_symbols">Mari-pamantarana</string>
+    <string name="chatsheet_emoji_cat_flags">Saina</string>
+    <plurals name="chatsheet_emoji_results">
+        <item quantity="one">Valiny %1$d</item>
+        <item quantity="other">Valiny %1$d</item>
+    </plurals>
+    <string name="chatsheet_emoji_footer_browse">Tsindrio raha hanampy. Anao ireo misongadina: tsindrio raha hanala.</string>
+    <string name="chatsheet_emoji_footer_search">Tsindrio ny iray raha hametraka azy. Tsindrio ny misongadina raha hanala ny anao.</string>
+    <string name="chatsheet_emoji_react">Hametraka setriny</string>
+    <string name="chatsheet_emoji_remove">Esory ny setrinao</string>
+    <plurals name="chatsheet_reactions_title">
+        <item quantity="one">Setriny %1$d</item>
+        <item quantity="other">Setriny %1$d</item>
+    </plurals>
+    <string name="chatsheet_reactions_you">Ianao</string>
+    <plurals name="chatsheet_reactions_row">
+        <item quantity="one">%1$s: setriny %2$d</item>
+        <item quantity="other">%1$s: setriny %2$d</item>
+    </plurals>
+    <string name="chatsheet_reactions_yours">Ny setrinao: %1$s</string>
+    <string name="chatsheet_reactions_remove">Esory</string>
+    <string name="chatsheet_reactions_peer">Nametraka setriny %2$s i %1$s</string>
+    <string name="chatsheet_reactions_add">Hanampy setriny</string>
+    <string name="chatsheet_attach_title">Ampiaraho sary na rakitra</string>
+    <string name="chatsheet_attach_recent">Vao haingana</string>
+    <string name="chatsheet_attach_gallery">Tahirin-tsary</string>
+    <string name="chatsheet_attach_files">Rakitra</string>
+    <string name="chatsheet_attach_files_note">Alefa araka izay misy azy ny rakitra, miaraka amin’ny fampahalalana rehetra voatahiry ao anatiny.</string>
+    <plurals name="chatsheet_attach_partial">
+        <item quantity="one">Nomenao alalana ny sary %1$d.</item>
+        <item quantity="other">Nomenao alalana ny sary %1$d.</item>
+    </plurals>
+    <string name="chatsheet_attach_manage">Tantano</string>
+    <string name="chatsheet_attach_bluetooth_only">Ny Bluetooth ihany no mahatratra ity resaka ity izao. Ahena ho latsaky ny 1 MB ny sary tsirairay. Mila fandefasana haingana ny rakitra mihoatra ny 1 MB.</string>
+    <string name="chatsheet_attach_photo">Sary, %1$s</string>
+    <string name="chatsheet_attach_photo_selected">Sary, %1$s, voafidy %2$d</string>
+    <string name="chatsheet_attach_none_title">Omeo alalana ny sarinao</string>
+    <string name="chatsheet_attach_none_body">Hiseho eto ny sary vao haingana. Azonao atao koa ny mifidy sary tsirairay.</string>
+    <string name="chatsheet_attach_choose">Hifidy ao amin’ny tahirin-tsary</string>
+    <string name="chatsheet_attach_allow">Omeo alalana</string>
+    <string name="chatsheet_attach_original">Kalitao tany am-boalohany</string>
+    <string name="chatsheet_attach_original_off">Maty: ahena ho latsaky ny 1 MB ny sary tsirairay.</string>
+    <string name="chatsheet_attach_original_on">Mandefa ny sary araka izay misy azy. Lehibe sy miadana kokoa.</string>
+    <string name="chatsheet_attach_original_needs_fast">Mila fandefasana haingana</string>
+    <plurals name="chatsheet_attach_selected">
+        <item quantity="one">%1$d voafidy</item>
+        <item quantity="other">%1$d voafidy</item>
+    </plurals>
+    <string name="chatsheet_attach_select">Misafidiana sary</string>
+    <string name="chatsheet_attach_send">Alefa</string>
+    <string name="chatsheet_attach_send_count">Handefa %1$d · %2$s</string>
+    <string name="chatsheet_attach_send_count_a11y">Handefa %1$d, %2$s</string>
+    <string name="chatsheet_forward_title">Hampitaina amin’iza?</string>
+    <string name="chatsheet_forward_search">Hitady olona sy vondrona</string>
+    <string name="chatsheet_forward_nearby">Eo akaiky</string>
+    <string name="chatsheet_forward_waits">Tsy tratra. Miandry ao amin’ny Boaty fandefasana.</string>
+    <string name="chatsheet_forward_photos_nearby">Tsy tratra. Ny olona eo akaiky ihany no azo andefasana sary.</string>
+    <plurals name="chatsheet_forward_members">
+        <item quantity="one">Mpikambana %1$d</item>
+        <item quantity="other">Mpikambana %1$d</item>
+    </plurals>
+    <plurals name="chatsheet_forward_members_in_range">
+        <item quantity="one">Mpikambana %1$d tratra no hahazo azy</item>
+        <item quantity="other">Mpikambana %1$d tratra no hahazo azy</item>
+    </plurals>
+    <string name="chatsheet_forward_not_available">Tsy misy</string>
+    <plurals name="chatsheet_forward_send">
+        <item quantity="one">Alefaso amin’ny resaka %1$d</item>
+        <item quantity="other">Alefaso amin’ny resaka %1$d</item>
+    </plurals>
+    <string name="chatsheet_forward_none">Tsy nahitana olona na vondrona</string>
+    <string name="chatsheet_delete_one_title">Hofafana ato amin’ity finday ity ve io hafatra io?</string>
+    <plurals name="chatsheet_delete_many_title">
+        <item quantity="one">Hofafana ato amin’ity finday ity ve ny hafatra %1$d?</item>
+        <item quantity="other">Hofafana ato amin’ity finday ity ve ny hafatra %1$d?</item>
+    </plurals>
+    <string name="chatsheet_delete_one_body">Mbola hijanona ao amin’ny findain’i %1$s izy io. Tsy azo averina izany.</string>
+    <string name="chatsheet_delete_many_body">Mbola hijanona ao amin’ny findain’i %1$s izy ireo. Tsy azo averina izany.</string>
+    <string name="chatsheet_delete_alone_body">Tsy azo averina izany.</string>
+    <string name="chatsheet_delete_confirm">Fafao</string>
+    <string name="chatsheet_delete_everyone_option">Fafao ho an’i %1$s koa</string>
+    <string name="chatsheet_delete_everyone_one_title">Hofafana ho an’ny rehetra ve io hafatra io?</string>
+    <plurals name="chatsheet_delete_everyone_many_title">
+        <item quantity="one">Hofafana ho an’ny rehetra ve ny hafatra %1$d?</item>
+        <item quantity="other">Hofafana ho an’ny rehetra ve ny hafatra %1$d?</item>
+    </plurals>
+    <string name="chatsheet_delete_everyone_one_body">Hiala ao amin’ny findain’i %1$s koa izy io rehefa tratra io finday io. Tsy azo averina izany.</string>
+    <string name="chatsheet_delete_everyone_many_body">Hiala ao amin’ny findain’i %1$s koa izy ireo rehefa tratra io finday io. Tsy azo averina izany.</string>
+    <string name="chatsheet_clear_history_title">Hodiovina ve ny tantara ato amin’ity finday ity?</string>
+    <string name="chatsheet_clear_history_body">Hijanona ao amin’ny findain’i %1$s ny hafatra. Tsy halefa izay hafatrao mbola tsy lasa. Tsy azo averina izany.</string>
+    <string name="chatsheet_clear_history_confirm">Diovy</string>
+</resources>

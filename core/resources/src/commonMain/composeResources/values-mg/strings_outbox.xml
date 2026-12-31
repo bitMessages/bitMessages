@@ -1,0 +1,57 @@
+<resources>
+    <plurals name="outbox_waiting">
+        <item quantity="one">%1$d miandry</item>
+        <item quantity="other">%1$d miandry</item>
+    </plurals>
+    <plurals name="outbox_failed">
+        <item quantity="one">%1$d tsy lasa</item>
+        <item quantity="other">%1$d tsy lasa</item>
+    </plurals>
+    <string name="outbox_summary">%1$s · %2$s</string>
+    <string name="outbox_summary_label">%1$s, %2$s</string>
+    <string name="outbox_nothing">Tsy misy miandry</string>
+    <string name="outbox_line_android">Mety hampiato ny appli ao ambadika ny fitsitsiana batery.</string>
+    <string name="outbox_line_ios">Miadana kokoa ny fandefasana rehefa tsy misokatra ny appli.</string>
+    <string name="outbox_line_empty">Miandry eto ny hafatra ho an’ny peer sy ny mpikambana tsy tratra.</string>
+    <string name="outbox_reason_out_of_range">Tsy tratra nanomboka tamin’ny %1$s ny peer</string>
+    <string name="outbox_reason_out_of_range_now">Tsy tratra ny peer</string>
+    <string name="outbox_reason_sending">Alefa izao</string>
+    <string name="outbox_reason_waiting_recipient">Miandry ny findain’ny mpandray</string>
+    <string name="outbox_reason_in_range_not_sent">Tratra ny peer, mbola tsy lasa</string>
+    <string name="outbox_reason_no_peers">Tsy misy peer eo akaiky nanomboka tamin’ny %1$s</string>
+    <string name="outbox_reason_photo">Handeha ity sary ity rehefa eo akaiky i %1$s.</string>
+    <string name="outbox_reason_delivered">Tonga any amin’ny %1$d amin’ny %2$d</string>
+    <plurals name="outbox_reason_waiting_members">
+        <item quantity="one">Miandry mpikambana %1$d</item>
+        <item quantity="other">Miandry mpikambana %1$d</item>
+    </plurals>
+    <string name="outbox_reason_failed">Tsy tonga</string>
+    <plurals name="outbox_reason_not_delivered">
+        <item quantity="one">Tsy tonga any amin’ny mpikambana %1$d</item>
+        <item quantity="other">Tsy tonga any amin’ny mpikambana %1$d</item>
+    </plurals>
+    <string name="outbox_fails_in">Ho foana afaka %1$d ora</string>
+    <plurals name="outbox_fails_in_label">
+        <item quantity="one">Ho foana afaka %1$d ora</item>
+        <item quantity="other">Ho foana afaka %1$d ora</item>
+    </plurals>
+    <string name="outbox_partly_delivered">Tonga any amin’ny %1$d amin’ny %2$d. Tapitra ny fe-potoana ao amin’ny Boaty fandefasana</string>
+    <string name="outbox_too_old">Efa ela loatra ka tsy azo alefa indray</string>
+    <string name="outbox_cancel">Foano</string>
+    <string name="outbox_delete">Fafao</string>
+    <string name="outbox_retry">Andramo indray izao</string>
+    <string name="outbox_send_again">Alefaso indray</string>
+    <string name="outbox_cancel_label">Foano ny hafatra ho an’i %1$s</string>
+    <string name="outbox_retry_label">Andramo alefa indray izao ny hafatra ho an’i %1$s</string>
+    <string name="outbox_delete_label">Fafao ny hafatra ho an’i %1$s</string>
+    <string name="outbox_send_again_label">Alefaso indray amin’i %1$s</string>
+    <plurals name="outbox_send_again_group_label">
+        <item quantity="one">Alefaso indray amin’ny mpikambana %1$d ao amin’ny %2$s izay tsy nahazo azy</item>
+        <item quantity="other">Alefaso indray amin’ny mpikambana %1$d ao amin’ny %2$s izay tsy nahazo azy</item>
+    </plurals>
+    <string name="outbox_card_label">Hafatra ho an’i %1$s: %2$s. %3$s</string>
+    <string name="outbox_card_group_label">Hafatra ho an’ny vondrona %1$s: %2$s. %3$s</string>
+    <string name="outbox_delete_failed">Tsy voafafa ny hafatra. Andramo indray.</string>
+    <string name="outbox_send_again_failed">Tsy lasa indray ny hafatra. Andramo indray.</string>
+    <string name="outbox_send_again_too_old">Efa ela loatra ny hafatra ka tsy azo alefa indray.</string>
+</resources>

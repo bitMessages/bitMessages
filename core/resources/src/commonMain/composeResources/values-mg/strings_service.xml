@@ -1,0 +1,11 @@
+<resources>
+    <string name="service_mesh_channel">Tambajotra Bluetooth</string>
+    <string name="service_mesh_title">Velona ny tambajotra Bluetooth</string>
+    <string name="service_mesh_turn_off">Vonoy ao ambadika</string>
+    <string name="notification_messages_channel">Hafatra</string>
+    <string name="notification_new_message">Hafatra vaovao</string>
+    <string name="notification_invitation">Fanasana ho ao amin’ny vondrona</string>
+    <string name="notification_mark_read">Marihina ho voavaky</string>
+    <string name="notification_reply_not_sent">Tsy lasa</string>
+    <string name="notification_reply_kept">Tsy lasa. Ao amin’ny resaka ny soratrao.</string>
+</resources>

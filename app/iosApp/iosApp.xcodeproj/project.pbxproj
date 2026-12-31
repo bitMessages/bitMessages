@@ -142,6 +142,7 @@
 				km,
 				kn,
 				ko,
+				mg,
 				ml,
 				mr,
 				ms,

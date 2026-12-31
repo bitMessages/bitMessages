@@ -1,0 +1,23 @@
+<resources>
+    <string name="pairing_ask_title">Hampifandray ho amin’ny fandefasana haingana ve?</string>
+    <string name="pairing_ask_body">Mila fandefasana haingana ny sary sy rakitra mihoatra ny 1 MB ho an’i %1$s. Mila ampifandraisina indray mandeha amin’ny PIN misy tarehimarika 6 ny findain’i %1$s.</string>
+    <string name="pairing_pair">Ampifandraiso</string>
+    <string name="pairing_pair_unavailable">Ampifandraiso, tsy azo atao raha tsy feno ny tarehimarika 6</string>
+    <string name="pairing_show_title">Ampidiro ao amin’ny findain’i %1$s ity PIN ity</string>
+    <string name="pairing_show_body">Ataovy mifanakaiky ny finday roa.</string>
+    <string name="pairing_pin_description">PIN: %1$s</string>
+    <string name="pairing_enter_title">Ampidiro ny PIN avy amin’ny findain’i %1$s</string>
+    <string name="pairing_enter_body">Mampiseho PIN misy tarehimarika 6 ny findain’i %1$s.</string>
+    <string name="pairing_pin_label">PIN misy tarehimarika 6</string>
+    <string name="pairing_pin_help">Hita ao amin’ny findain’i %1$s · %2$d amin’ny tarehimarika 6</string>
+    <string name="pairing_pin_help_description">Hita ao amin’ny findain’i %1$s. %2$d amin’ny tarehimarika 6.</string>
+    <string name="pairing_waiting_title">Mampifandray amin’i %1$s</string>
+    <string name="pairing_waiting_body">Ataovy mifanakaiky ny finday roa mandra-pahavitan’ny fampifandraisana.</string>
+    <string name="pairing_progress">Mampifandray</string>
+    <string name="pairing_success_title">Velona ny fandefasana haingana</string>
+    <string name="pairing_success_body">Mampiasa fandefasana haingana ny sary sy rakitra ho an’i %1$s rehefa eo akaiky i %1$s. Asehon’ny mombamomba an’i %1$s izao izany.</string>
+    <string name="pairing_done">Vita</string>
+    <string name="pairing_failure_title">Tsy vita ny fampifandraisana</string>
+    <string name="pairing_failure_body">Ataovy mifanakaiky ny finday ary hamarino fa velona ny Wi-Fi. Andramo indray avy eo.</string>
+    <string name="pairing_try_again">Andramo indray</string>
+</resources>

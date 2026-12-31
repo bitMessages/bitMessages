@@ -1,0 +1,19 @@
+<resources>
+    <string name="people_scan_qr">Scan-eo ny kaody QR</string>
+    <string name="people_section_in_area">Eo akaiky izao · %1$d</string>
+    <string name="people_section_in_area_label">Eo akaiky izao, %1$d</string>
+    <string name="people_section_in_area_empty">Eo akaiky izao</string>
+    <string name="people_section_favorites">Ankafizina</string>
+    <string name="people_section_verified">Voamarina</string>
+    <string name="people_section_recent">Hita vao haingana</string>
+    <string name="people_section_results">Valiny ho an’ny “%1$s”</string>
+    <string name="people_no_one_refresh">Tsy misy olona eo akaiky izao. Sintomy midina raha hitady indray.</string>
+    <string name="people_no_one">Tsy misy olona eo akaiky izao.</string>
+    <string name="people_no_results">Tsy misy olona mifanaraka amin’ny “%1$s”.</string>
+    <string name="people_seen">Hita: %1$s</string>
+    <string name="people_favorite">ankafizina</string>
+    <string name="people_open_profile">Sokafy ny mombamomba</string>
+    <string name="people_empty_title">Tsy mbola misy olona</string>
+    <string name="people_empty_body">Hiseho eto ny olona rehefa eo akaiky.</string>
+    <string name="people_no_selection">Misafidiana olona</string>
+</resources>
