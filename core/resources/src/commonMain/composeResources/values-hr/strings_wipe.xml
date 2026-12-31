@@ -1,0 +1,28 @@
+<resources>
+    <string name="wipe_close">Zatvori bez brisanja</string>
+    <string name="wipe_screen_title">Hitno brisanje</string>
+    <string name="wipe_title">Izbrisati sve?</string>
+    <string name="wipe_body">Time se brišu svi razgovori i vaš identitet. Ovo se ne može poništiti.</string>
+    <string name="wipe_title_keep_saved">Izbrisati razgovore i identitet?</string>
+    <string name="wipe_body_keep_saved">Time se brišu svi razgovori, vaš identitet i glasovne poruke u Spremljenim porukama. Tekstne bilješke ondje obično ostaju na ovom telefonu, a proslijeđene mogu otkriti s kim razgovarate. Ovo se ne može poništiti.</string>
+    <string name="wipe_failed_title">Brisanje nije dovršeno</string>
+    <string name="wipe_failed_body">Neki su podaci i dalje na ovom telefonu. Ponovno držite gumb za novi pokušaj. Ako i dalje ne uspijeva, oslobodite prostor ili izbrišite aplikaciju.</string>
+    <string name="wipe_hold">Držite za brisanje</string>
+    <string name="wipe_covered">Druga aplikacija prekriva zaslon. Zatvorite je da biste izbrisali.</string>
+    <plurals name="wipe_hold_description">
+        <item quantity="one">Izbriši sve podatke. Dodirnite dvaput i držite %1$d sekundu</item>
+        <item quantity="few">Izbriši sve podatke. Dodirnite dvaput i držite %1$d sekunde</item>
+        <item quantity="other">Izbriši sve podatke. Dodirnite dvaput i držite %1$d sekundi</item>
+    </plurals>
+    <plurals name="wipe_hold_description_keep_saved">
+        <item quantity="one">Izbriši razgovore i identitet. Dodirnite dvaput i držite %1$d sekundu</item>
+        <item quantity="few">Izbriši razgovore i identitet. Dodirnite dvaput i držite %1$d sekunde</item>
+        <item quantity="other">Izbriši razgovore i identitet. Dodirnite dvaput i držite %1$d sekundi</item>
+    </plurals>
+    <string name="wipe_progress">Napredak držanja za brisanje</string>
+    <plurals name="wipe_progress_left">
+        <item quantity="one">Brisanje za %1$d sekundu</item>
+        <item quantity="few">Brisanje za %1$d sekunde</item>
+        <item quantity="other">Brisanje za %1$d sekundi</item>
+    </plurals>
+</resources>

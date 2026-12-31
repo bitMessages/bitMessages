@@ -1,0 +1,63 @@
+<resources>
+    <plurals name="outbox_waiting">
+        <item quantity="one">Na čekanju: %1$d</item>
+        <item quantity="few">Na čekanju: %1$d</item>
+        <item quantity="other">Na čekanju: %1$d</item>
+    </plurals>
+    <plurals name="outbox_failed">
+        <item quantity="one">Nije poslano: %1$d</item>
+        <item quantity="few">Nije poslano: %1$d</item>
+        <item quantity="other">Nije poslano: %1$d</item>
+    </plurals>
+    <string name="outbox_summary">%1$s · %2$s</string>
+    <string name="outbox_summary_label">%1$s, %2$s</string>
+    <string name="outbox_nothing">Ništa ne čeka</string>
+    <string name="outbox_line_android">Optimizacija baterije može zaustaviti aplikaciju u pozadini.</string>
+    <string name="outbox_line_ios">Isporuka je sporija kad aplikacija nije otvorena.</string>
+    <string name="outbox_line_empty">Ovdje čekaju poruke za ljude i članove grupa koji su izvan dometa.</string>
+    <string name="outbox_reason_out_of_range">Izvan dometa od: %1$s</string>
+    <string name="outbox_reason_out_of_range_now">Izvan dometa</string>
+    <string name="outbox_reason_sending">Upravo se šalje</string>
+    <string name="outbox_reason_waiting_recipient">Čeka se telefon primatelja</string>
+    <string name="outbox_reason_in_range_not_sent">U dometu, još nije poslano</string>
+    <string name="outbox_reason_no_peers">Nema nikoga u blizini od: %1$s</string>
+    <string name="outbox_reason_photo">Ova se fotografija šalje kad %1$s bude u blizini.</string>
+    <string name="outbox_reason_delivered">Isporučeno: %1$d od %2$d</string>
+    <plurals name="outbox_reason_waiting_members">
+        <item quantity="one">Čeka se %1$d član</item>
+        <item quantity="few">Čekaju se %1$d člana</item>
+        <item quantity="other">Čeka se %1$d članova</item>
+    </plurals>
+    <string name="outbox_reason_failed">Nije isporučeno</string>
+    <plurals name="outbox_reason_not_delivered">
+        <item quantity="one">Nije isporučeno za %1$d člana</item>
+        <item quantity="few">Nije isporučeno za %1$d člana</item>
+        <item quantity="other">Nije isporučeno za %1$d članova</item>
+    </plurals>
+    <string name="outbox_fails_in">Istječe za %1$d h</string>
+    <plurals name="outbox_fails_in_label">
+        <item quantity="one">Istječe za %1$d sat</item>
+        <item quantity="few">Istječe za %1$d sata</item>
+        <item quantity="other">Istječe za %1$d sati</item>
+    </plurals>
+    <string name="outbox_partly_delivered">Isporučeno: %1$d od %2$d. Rok za Odlazne je istekao</string>
+    <string name="outbox_too_old">Prestaro za ponovno slanje</string>
+    <string name="outbox_cancel">Odustani</string>
+    <string name="outbox_delete">Izbriši</string>
+    <string name="outbox_retry">Pokušaj odmah</string>
+    <string name="outbox_send_again">Pošalji ponovno</string>
+    <string name="outbox_cancel_label">Otkaži poruku za: %1$s</string>
+    <string name="outbox_retry_label">Odmah ponovno pošalji poruku za: %1$s</string>
+    <string name="outbox_delete_label">Izbriši poruku za: %1$s</string>
+    <string name="outbox_send_again_label">Pošalji ponovno za: %1$s</string>
+    <plurals name="outbox_send_again_group_label">
+        <item quantity="one">Pošalji ponovno za %1$d člana grupe %2$s koji nije dobio poruku</item>
+        <item quantity="few">Pošalji ponovno za %1$d člana grupe %2$s koji nisu dobili poruku</item>
+        <item quantity="other">Pošalji ponovno za %1$d članova grupe %2$s koji nisu dobili poruku</item>
+    </plurals>
+    <string name="outbox_card_label">Poruka za: %1$s: %2$s. %3$s</string>
+    <string name="outbox_card_group_label">Grupna poruka za: %1$s: %2$s. %3$s</string>
+    <string name="outbox_delete_failed">Poruka nije izbrisana. Pokušajte ponovno.</string>
+    <string name="outbox_send_again_failed">Poruka nije ponovno poslana. Pokušajte ponovno.</string>
+    <string name="outbox_send_again_too_old">Poruka je prestara za ponovno slanje.</string>
+</resources>

@@ -1,0 +1,23 @@
+<resources>
+    <string name="pairing_ask_title">Upariti za brzi prijenos?</string>
+    <string name="pairing_ask_body">Za fotografije i datoteke veće od 1 MB koje prima %1$s potreban je brzi prijenos. Telefon osobe %1$s treba jednom upariti pomoću PIN-a od 6 znamenki.</string>
+    <string name="pairing_pair">Upari</string>
+    <string name="pairing_pair_unavailable">Upari, nedostupno dok ne unesete 6 znamenki</string>
+    <string name="pairing_show_title">Unesite ovaj PIN na telefonu osobe %1$s</string>
+    <string name="pairing_show_body">Držite dva telefona blizu.</string>
+    <string name="pairing_pin_description">PIN: %1$s</string>
+    <string name="pairing_enter_title">Unesite PIN s telefona osobe %1$s</string>
+    <string name="pairing_enter_body">Telefon osobe %1$s prikazuje PIN od 6 znamenki.</string>
+    <string name="pairing_pin_label">PIN od 6 znamenki</string>
+    <string name="pairing_pin_help">Prikazan na telefonu osobe %1$s · %2$d od 6 znamenki</string>
+    <string name="pairing_pin_help_description">Prikazan na telefonu osobe %1$s. %2$d od 6 znamenki.</string>
+    <string name="pairing_waiting_title">Uparivanje: %1$s</string>
+    <string name="pairing_waiting_body">Držite dva telefona blizu dok uparivanje ne završi.</string>
+    <string name="pairing_progress">Uparivanje</string>
+    <string name="pairing_success_title">Brzi prijenos je uključen</string>
+    <string name="pairing_success_body">Fotografije i datoteke za: %1$s idu brzim prijenosom kad je %1$s u blizini. To sada piše i na profilu osobe %1$s.</string>
+    <string name="pairing_done">Gotovo</string>
+    <string name="pairing_failure_title">Uparivanje nije dovršeno</string>
+    <string name="pairing_failure_body">Držite telefone blizu i provjerite je li Wi-Fi uključen. Zatim pokušajte ponovno.</string>
+    <string name="pairing_try_again">Pokušaj ponovno</string>
+</resources>

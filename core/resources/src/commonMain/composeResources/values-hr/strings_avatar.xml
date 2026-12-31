@@ -1,0 +1,136 @@
+<resources>
+    <string name="avatar_title">Odaberite avatar</string>
+    <string name="avatar_close_label">Zatvori bez spremanja</string>
+    <string name="avatar_preview_label">Vaš avatar: %1$s, %2$s</string>
+    <string name="avatar_caption_default">Zadani, izrađen iz vašeg ključa</string>
+    <string name="avatar_caption_chosen">Uskoro će ga vidjeti svi do kojih mreža dopire</string>
+    <string name="avatar_shuffle">Nasumično</string>
+    <string name="avatar_kind_shapes">Oblici</string>
+    <string name="avatar_kind_emoji">Emoji</string>
+    <string name="avatar_kind_letter">Slovo</string>
+    <string name="avatar_color">Boja</string>
+    <string name="avatar_emoji_label">Emoji %1$s</string>
+    <string name="avatar_letter_label">Slovo %1$s</string>
+    <string name="avatar_letter_text">Prvo slovo vašeg imena na boji koju odaberete. Mijenja se kad promijenite ime.</string>
+    <string name="avatar_group_title">Avatar grupe</string>
+    <string name="avatar_back_label">Natrag bez spremanja</string>
+    <string name="avatar_group_preview_label">Avatar grupe: %1$s, %2$s</string>
+    <string name="avatar_group_caption_new">Vide ga svi u grupi</string>
+    <string name="avatar_group_caption_default">Zadani, izrađen iz ID-a grupe</string>
+    <string name="avatar_group_caption_chosen">Članovi će ga vidjeti uz sljedeće ažuriranje grupe</string>
+    <string name="avatar_group_letter_text">Prvo slovo naziva grupe na boji koju odaberete. Mijenja se kad se grupa preimenuje.</string>
+    <string name="avatar_use_default">Upotrijebi zadani</string>
+    <string name="avatar_change_label">Promijeni avatar</string>
+    <string-array name="avatar_shape_names">
+        <item>Oblutak</item>
+        <item>Romb</item>
+        <item>Vrh</item>
+        <item>Šesterokut</item>
+        <item>Kap</item>
+        <item>List</item>
+        <item>Srce</item>
+        <item>Polumjesec</item>
+        <item>Iskra</item>
+        <item>Zvijezda</item>
+        <item>Bljesak</item>
+        <item>Sunce</item>
+        <item>Zvjezdica</item>
+        <item>Pješčani sat</item>
+        <item>Vjetrenjača</item>
+        <item>Kompas</item>
+        <item>Djetelina</item>
+        <item>Cvijet</item>
+        <item>Cvat</item>
+        <item>Rozeta</item>
+        <item>Trešnjin cvijet</item>
+        <item>Prsten</item>
+        <item>Meta</item>
+        <item>Planet</item>
+        <item>Pruge</item>
+        <item>Valovi</item>
+        <item>Cik-cak</item>
+        <item>Ševroni</item>
+        <item>Duga</item>
+        <item>Signal</item>
+        <item>Ekvilizator</item>
+        <item>Munja</item>
+        <item>Petica</item>
+        <item>Trojka</item>
+        <item>Aureola</item>
+        <item>Grozd</item>
+        <item>Šahovnica</item>
+        <item>Pločice</item>
+        <item>Pikselno srce</item>
+        <item>Patchwork</item>
+        <item>Osmijeh</item>
+        <item>Namigivanje</item>
+        <item>Duh</item>
+        <item>Mačka</item>
+        <item>Robot</item>
+        <item>Klica</item>
+        <item>Planina</item>
+        <item>Riba</item>
+        <item>Oblak</item>
+        <item>Pahulja</item>
+        <item>Bor</item>
+        <item>Gljiva</item>
+        <item>Plamen</item>
+        <item>Kaktus</item>
+        <item>Šapa</item>
+        <item>Pero</item>
+        <item>Kruna</item>
+        <item>Dragulj</item>
+        <item>Ključ</item>
+        <item>Sidro</item>
+        <item>Kišobran</item>
+        <item>Zvono</item>
+        <item>Šalica</item>
+        <item>Zmaj</item>
+        <item>Kocka</item>
+        <item>Spirala</item>
+        <item>Beskonačnost</item>
+        <item>Ljestve</item>
+        <item>Polovica</item>
+        <item>Četvrtine</item>
+        <item>Ciklus</item>
+        <item>Lanac</item>
+        <item>Sova</item>
+        <item>Ptica</item>
+        <item>Zeko</item>
+        <item>Medvjed</item>
+        <item>Žaba</item>
+        <item>Lisica</item>
+        <item>Leptir</item>
+        <item>Puž</item>
+    </string-array>
+    <string-array name="avatar_color_names">
+        <item>Svijetla ruža</item>
+        <item>Svijetla marelica</item>
+        <item>Svijetli senf</item>
+        <item>Svijetla mahovina</item>
+        <item>Svijetli tirkiz</item>
+        <item>Svijetlo nebo</item>
+        <item>Svijetli iris</item>
+        <item>Svijetla orhideja</item>
+        <item>Tamna ruža</item>
+        <item>Tamna marelica</item>
+        <item>Tamni senf</item>
+        <item>Tamna mahovina</item>
+        <item>Tamni tirkiz</item>
+        <item>Tamno nebo</item>
+        <item>Tamni iris</item>
+        <item>Tamna orhideja</item>
+        <item>Kamen</item>
+        <item>Izmaglica</item>
+        <item>Grafit</item>
+        <item>Umbra</item>
+        <item>Svijetli koralj</item>
+        <item>Svijetla limeta</item>
+        <item>Svijetli ocean</item>
+        <item>Svijetla ljubičica</item>
+        <item>Tamni koralj</item>
+        <item>Tamna limeta</item>
+        <item>Tamni ocean</item>
+        <item>Tamna ljubičica</item>
+    </string-array>
+</resources>

@@ -1,0 +1,14 @@
+<resources>
+    <plurals name="forward_done">
+        <item quantity="one">Proslijeđeno u %1$d razgovor</item>
+        <item quantity="few">Proslijeđeno u %1$d razgovora</item>
+        <item quantity="other">Proslijeđeno u %1$d razgovora</item>
+    </plurals>
+    <string name="forward_failed">Prosljeđivanje nije uspjelo</string>
+    <string name="forward_partly">Neke poruke nisu proslijeđene</string>
+    <plurals name="forward_count">
+        <item quantity="one">%1$d poruka</item>
+        <item quantity="few">%1$d poruke</item>
+        <item quantity="other">%1$d poruka</item>
+    </plurals>
+</resources>

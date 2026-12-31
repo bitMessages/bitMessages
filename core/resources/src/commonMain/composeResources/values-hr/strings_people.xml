@@ -1,0 +1,19 @@
+<resources>
+    <string name="people_scan_qr">Skeniraj QR kôd</string>
+    <string name="people_section_in_area">Sada u dometu · %1$d</string>
+    <string name="people_section_in_area_label">Sada u dometu, %1$d</string>
+    <string name="people_section_in_area_empty">Sada u dometu</string>
+    <string name="people_section_favorites">Favoriti</string>
+    <string name="people_section_verified">Verificirani</string>
+    <string name="people_section_recent">Nedavno viđeni</string>
+    <string name="people_section_results">Rezultati za „%1$s”</string>
+    <string name="people_no_one_refresh">Sada nema nikoga u dometu. Povucite prema dolje za ponovno traženje.</string>
+    <string name="people_no_one">Sada nema nikoga u dometu.</string>
+    <string name="people_no_results">Nitko ne odgovara upitu „%1$s”.</string>
+    <string name="people_seen">Viđeno: %1$s</string>
+    <string name="people_favorite">favorit</string>
+    <string name="people_open_profile">Otvori profil</string>
+    <string name="people_empty_title">Još nema ljudi</string>
+    <string name="people_empty_body">Ljudi se pojavljuju ovdje kad su u dometu.</string>
+    <string name="people_no_selection">Odaberite osobu</string>
+</resources>
