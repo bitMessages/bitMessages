@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.yet1other.bit.domain.chat.model.GroupEvent
 import com.yet1other.bit.domain.peer.model.PeerName
@@ -61,19 +62,15 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** "Today": a centred label-medium heading between days. */
+/** "Today": a centred heading between days, on the same pill as [FloatingDayPill]. */
 @Composable
 internal fun DaySeparator(day: DayLabel, modifier: Modifier = Modifier) {
-    Text(
-        text = dayLabelText(day),
-        style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center,
-        modifier = modifier.fillMaxWidth().padding(vertical = 8.dp).semantics { heading() },
-    )
+    Box(modifier.fillMaxWidth().padding(vertical = 4.dp), contentAlignment = Alignment.Center) {
+        DayPill(day, Modifier.semantics(mergeDescendants = true) { heading() })
+    }
 }
 
-/** "2 new messages" in primary between two outline-variant lines, above the first unread message. */
+/** "2 new messages" in primary on a pill between two outline-variant lines, above the first unread message. */
 @Composable
 internal fun NewMessagesDivider(count: Int, modifier: Modifier = Modifier) {
     Row(
@@ -82,13 +79,18 @@ internal fun NewMessagesDivider(count: Int, modifier: Modifier = Modifier) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         HorizontalDivider(Modifier.weight(1f), color = MaterialTheme.colorScheme.outlineVariant)
-        Text(
-            text = pluralStringResource(Res.plurals.chat_new_messages, count, count),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.widthIn(max = 240.dp),
-        )
+        Surface(
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            contentColor = MaterialTheme.colorScheme.primary,
+        ) {
+            Text(
+                text = pluralStringResource(Res.plurals.chat_new_messages, count, count),
+                style = MaterialTheme.typography.labelLarge,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.widthIn(max = 240.dp).padding(horizontal = 12.dp, vertical = 4.dp),
+            )
+        }
         HorizontalDivider(Modifier.weight(1f), color = MaterialTheme.colorScheme.outlineVariant)
     }
 }
@@ -239,18 +241,24 @@ private fun SystemLine(icon: DrawableResource, text: String, code: String?, modi
 @Composable
 internal fun FloatingDayPill(day: DayLabel, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        Surface(
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            shadowElevation = AppTokens.Elevation.level1,
-            modifier = Modifier.clearAndSetSemantics {},
-        ) {
-            Text(
-                text = dayLabelText(day),
-                style = MaterialTheme.typography.labelMedium,
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-            )
-        }
+        DayPill(day, Modifier.clearAndSetSemantics {}, elevation = AppTokens.Elevation.level1)
+    }
+}
+
+/** The pill keeps the day readable on every chat background. */
+@Composable
+private fun DayPill(day: DayLabel, modifier: Modifier, elevation: Dp = AppTokens.Elevation.level0) {
+    Surface(
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        shadowElevation = elevation,
+        modifier = modifier,
+    ) {
+        Text(
+            text = dayLabelText(day),
+            style = MaterialTheme.typography.labelMedium,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+        )
     }
 }

@@ -30,6 +30,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ripple
@@ -632,31 +633,39 @@ private fun noteText(note: Note, body: Body, peerName: String): String =
         Note.Paused -> stringResource(Res.string.chat_note_paused, peerName)
     }
 
-/** The small line under a bubble; Failed in the error colour. Part of the bubble's label, so hidden here. */
+/**
+ * The small line under a bubble, on a pill that keeps it readable on every chat background; Failed in the error colour.
+ * Part of the bubble's label, so hidden here.
+ */
 @Composable
 private fun NoteLine(note: Note, body: Body, peerName: String) {
     val error = note is Note.Failed || note is Note.TooOldToSendAgain || note is Note.NotSent
-    val color = if (error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
-    Row(
-        modifier = Modifier.padding(horizontal = 4.dp).clearAndSetSemantics {},
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    Surface(
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = if (error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(vertical = 2.dp).clearAndSetSemantics {},
     ) {
-        if (error) {
-            Icon(
-                painterResource(Res.drawable.ic_error),
-                contentDescription = null,
-                tint = color,
-                modifier = Modifier.size(ButtonDefaults.SmallIconSize),
-            )
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (error) {
+                Icon(
+                    painterResource(Res.drawable.ic_error),
+                    contentDescription = null,
+                    modifier = Modifier.size(ButtonDefaults.SmallIconSize),
+                )
+            }
+            Text(noteText(note, body, peerName), style = MaterialTheme.typography.labelMedium)
         }
-        Text(noteText(note, body, peerName), style = MaterialTheme.typography.labelMedium, color = color)
     }
 }
 
 /**
- * A small text button "Send again" (send icon) with a 48 dp touch area. Not [shown] while messages are selected: it
- * keeps its place then, so the list does not move, and a tap goes to the row.
+ * A small text button "Send again" (send icon) on a pill, with a 48 dp touch area. Not [shown] while messages are
+ * selected: it keeps its place then, so the list does not move, and a tap goes to the row.
  */
 @Composable
 private fun SendAgainButton(body: Body, shown: Boolean, onClick: () -> Unit) {
@@ -664,6 +673,7 @@ private fun SendAgainButton(body: Body, shown: Boolean, onClick: () -> Unit) {
     TextButton(
         onClick = onClick,
         enabled = shown,
+        colors = ButtonDefaults.textButtonColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
         contentPadding = ButtonDefaults.SmallContentPadding,
         modifier =
             Modifier.padding(start = 4.dp)
@@ -689,6 +699,7 @@ private fun CancelButton(file: Body.File, shown: Boolean, onClick: () -> Unit) {
     TextButton(
         onClick = onClick,
         enabled = shown,
+        colors = ButtonDefaults.textButtonColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
         contentPadding = ButtonDefaults.SmallContentPadding,
         modifier =
             Modifier.padding(start = 4.dp)
