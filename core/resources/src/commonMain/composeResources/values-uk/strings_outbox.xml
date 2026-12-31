@@ -1,0 +1,69 @@
+<resources>
+    <plurals name="outbox_waiting">
+        <item quantity="one">%1$d очікує</item>
+        <item quantity="few">%1$d очікують</item>
+        <item quantity="many">%1$d очікують</item>
+        <item quantity="other">%1$d очікують</item>
+    </plurals>
+    <plurals name="outbox_failed">
+        <item quantity="one">%1$d не надіслано</item>
+        <item quantity="few">%1$d не надіслано</item>
+        <item quantity="many">%1$d не надіслано</item>
+        <item quantity="other">%1$d не надіслано</item>
+    </plurals>
+    <string name="outbox_summary">%1$s · %2$s</string>
+    <string name="outbox_summary_label">%1$s, %2$s</string>
+    <string name="outbox_nothing">Нічого не очікує</string>
+    <string name="outbox_line_android">Оптимізація акумулятора може зупинити застосунок у фоновому режимі.</string>
+    <string name="outbox_line_ios">Коли застосунок не відкрито, доставка повільніша.</string>
+    <string name="outbox_line_empty">Тут чекають повідомлення для контактів і учасників груп поза зоною.</string>
+    <string name="outbox_reason_out_of_range">Поза зоною з %1$s</string>
+    <string name="outbox_reason_out_of_range_now">Поза зоною</string>
+    <string name="outbox_reason_sending">Надсилається зараз</string>
+    <string name="outbox_reason_waiting_recipient">Очікування телефона отримувача</string>
+    <string name="outbox_reason_in_range_not_sent">У зоні, ще не надіслано</string>
+    <string name="outbox_reason_no_peers">Поруч нікого немає з %1$s</string>
+    <string name="outbox_reason_photo">Це фото буде надіслано, коли %1$s буде поруч.</string>
+    <string name="outbox_reason_delivered">Доставлено %1$d із %2$d</string>
+    <plurals name="outbox_reason_waiting_members">
+        <item quantity="one">Очікується %1$d учасник</item>
+        <item quantity="few">Очікуються %1$d учасники</item>
+        <item quantity="many">Очікується %1$d учасників</item>
+        <item quantity="other">Очікується %1$d учасника</item>
+    </plurals>
+    <string name="outbox_reason_failed">Не доставлено</string>
+    <plurals name="outbox_reason_not_delivered">
+        <item quantity="one">Не доставлено %1$d учаснику</item>
+        <item quantity="few">Не доставлено %1$d учасникам</item>
+        <item quantity="many">Не доставлено %1$d учасникам</item>
+        <item quantity="other">Не доставлено %1$d учасника</item>
+    </plurals>
+    <string name="outbox_fails_in">Ще %1$d год</string>
+    <plurals name="outbox_fails_in_label">
+        <item quantity="one">Зникне через %1$d годину</item>
+        <item quantity="few">Зникне через %1$d години</item>
+        <item quantity="many">Зникне через %1$d годин</item>
+        <item quantity="other">Зникне через %1$d години</item>
+    </plurals>
+    <string name="outbox_partly_delivered">Доставлено %1$d із %2$d. Час у вихідних минув</string>
+    <string name="outbox_too_old">Застаре, щоб надіслати ще раз</string>
+    <string name="outbox_cancel">Скасувати</string>
+    <string name="outbox_delete">Видалити</string>
+    <string name="outbox_retry">Спробувати зараз</string>
+    <string name="outbox_send_again">Надіслати ще раз</string>
+    <string name="outbox_cancel_label">Скасувати повідомлення для %1$s</string>
+    <string name="outbox_retry_label">Спробувати зараз повідомлення для %1$s</string>
+    <string name="outbox_delete_label">Видалити повідомлення для %1$s</string>
+    <string name="outbox_send_again_label">Надіслати ще раз для %1$s</string>
+    <plurals name="outbox_send_again_group_label">
+        <item quantity="one">Надіслати ще раз %1$d учаснику групи %2$s, який його не отримав</item>
+        <item quantity="few">Надіслати ще раз %1$d учасникам групи %2$s, які його не отримали</item>
+        <item quantity="many">Надіслати ще раз %1$d учасникам групи %2$s, які його не отримали</item>
+        <item quantity="other">Надіслати ще раз %1$d учасника групи %2$s, які його не отримали</item>
+    </plurals>
+    <string name="outbox_card_label">Повідомлення для %1$s: %2$s. %3$s</string>
+    <string name="outbox_card_group_label">Повідомлення в групу %1$s: %2$s. %3$s</string>
+    <string name="outbox_delete_failed">Повідомлення не видалено. Спробуйте ще раз.</string>
+    <string name="outbox_send_again_failed">Повідомлення не надіслано повторно. Спробуйте ще раз.</string>
+    <string name="outbox_send_again_too_old">Повідомлення застаре, щоб надіслати його ще раз.</string>
+</resources>

@@ -119,6 +119,7 @@
 				"pt-BR",
 				"pt-PT",
 				ru,
+				uk,
 				Base,
 			);
 			mainGroup = 7B948BA20974F9BB9CA6BE93;

@@ -1,0 +1,4 @@
+<resources>
+    <string name="update_title">Оновіть bitMessages</string>
+    <string name="update_body">Ваші повідомлення зберегла новіша версія застосунку. Нічого не видалено. Встановіть найновішу версію, щоб відкрити їх.</string>
+</resources>

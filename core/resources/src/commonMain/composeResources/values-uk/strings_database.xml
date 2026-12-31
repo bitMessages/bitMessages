@@ -1,0 +1,16 @@
+<resources>
+    <string name="database_now_title">Телефон зараз не дає прочитати ваші повідомлення</string>
+    <string name="database_now_body">Вони досі на цьому телефоні. Застосунок пробує знову щоразу, коли ви його відкриваєте. Якщо це триває, перезавантажте телефон.</string>
+    <string name="database_not_ready_title">Застосунок зараз не може запуститися</string>
+    <string name="database_not_ready_body">Телефон зараз не дає йому зберегти ключі. Застосунок пробує знову щоразу, коли ви його відкриваєте. Якщо це триває, перезавантажте телефон.</string>
+    <string name="database_damaged_title">Ваші повідомлення не відкриваються</string>
+    <string name="database_damaged_body">Спочатку перезавантажте телефон, потім спробуйте ще раз. Якщо це не допоможе, можна стерти все й почати з нуля.</string>
+    <string name="database_unreadable_title">Ваші повідомлення не можна відкрити на цьому телефоні</string>
+    <string name="database_unreadable_body">Відновити їх не можна. Щоб знову користуватися застосунком, зітріть усе й почніть з нуля.</string>
+    <string name="database_broken_title">Деякі повідомлення на цьому телефоні не вдається прочитати</string>
+    <string name="database_broken_body">Нічого не видалено. Спробуйте ще раз або спочатку перезавантажте телефон. Тоді застосунок перечитає все збережене, і це може тривати певний час. Якщо це не допоможе, можна стерти все й почати з нуля. Тоді ваші повідомлення, контакти й особистість зникнуть.</string>
+    <string name="database_older_body">Вони зі старої тестової версії, і відновити їх не можна. Щоб знову користуватися застосунком, зітріть усе й почніть з нуля.</string>
+    <string name="database_try_again">Спробувати ще раз</string>
+    <string name="database_trying">Повторна спроба…</string>
+    <string name="database_erase">Стерти й почати з нуля</string>
+</resources>

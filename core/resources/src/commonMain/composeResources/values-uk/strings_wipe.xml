@@ -1,0 +1,31 @@
+<resources>
+    <string name="wipe_close">Закрити без стирання</string>
+    <string name="wipe_screen_title">Екстрене стирання</string>
+    <string name="wipe_title">Стерти все?</string>
+    <string name="wipe_body">Це зітре всі чати й вашу особистість. Скасувати не можна.</string>
+    <string name="wipe_title_keep_saved">Стерти чати й вашу особистість?</string>
+    <string name="wipe_body_keep_saved">Це зітре всі чати, вашу особистість і голосові повідомлення у «Збереженому». Текстові нотатки зазвичай залишаються на цьому телефоні, а переслані туди можуть показати, з ким ви спілкуєтеся. Скасувати не можна.</string>
+    <string name="wipe_failed_title">Стирання не завершено</string>
+    <string name="wipe_failed_body">На цьому телефоні ще є дані. Утримуйте кнопку ще раз, щоб повторити. Якщо знову не вийде, звільніть місце або видаліть застосунок.</string>
+    <string name="wipe_hold">Утримуйте, щоб стерти</string>
+    <string name="wipe_covered">Інший застосунок перекриває екран. Закрийте його, щоб стерти.</string>
+    <plurals name="wipe_hold_description">
+        <item quantity="one">Стерти всі дані. Торкніться двічі й утримуйте %1$d секунду</item>
+        <item quantity="few">Стерти всі дані. Торкніться двічі й утримуйте %1$d секунди</item>
+        <item quantity="many">Стерти всі дані. Торкніться двічі й утримуйте %1$d секунд</item>
+        <item quantity="other">Стерти всі дані. Торкніться двічі й утримуйте %1$d секунди</item>
+    </plurals>
+    <plurals name="wipe_hold_description_keep_saved">
+        <item quantity="one">Стерти чати й вашу особистість. Торкніться двічі й утримуйте %1$d секунду</item>
+        <item quantity="few">Стерти чати й вашу особистість. Торкніться двічі й утримуйте %1$d секунди</item>
+        <item quantity="many">Стерти чати й вашу особистість. Торкніться двічі й утримуйте %1$d секунд</item>
+        <item quantity="other">Стерти чати й вашу особистість. Торкніться двічі й утримуйте %1$d секунди</item>
+    </plurals>
+    <string name="wipe_progress">Перебіг утримання</string>
+    <plurals name="wipe_progress_left">
+        <item quantity="one">Стирання через %1$d секунду</item>
+        <item quantity="few">Стирання через %1$d секунди</item>
+        <item quantity="many">Стирання через %1$d секунд</item>
+        <item quantity="other">Стирання через %1$d секунди</item>
+    </plurals>
+</resources>

@@ -1,0 +1,35 @@
+<resources>
+    <string name="live_title">Ефір поруч</string>
+    <plurals name="live_in_area">
+        <item quantity="one">У зоні %1$d · Публічно</item>
+        <item quantity="few">У зоні %1$d · Публічно</item>
+        <item quantity="many">У зоні %1$d · Публічно</item>
+        <item quantity="other">У зоні %1$d · Публічно</item>
+    </plurals>
+    <string name="live_out_of_range">Поза зоною</string>
+    <string name="live_public">Публічний чат</string>
+    <plurals name="live_in_area_description">
+        <item quantity="one">У зоні %1$d, публічно</item>
+        <item quantity="few">У зоні %1$d, публічно</item>
+        <item quantity="many">У зоні %1$d, публічно</item>
+        <item quantity="other">У зоні %1$d, публічно</item>
+    </plurals>
+    <string name="live_banner_public">Публічно. Без шифрування. Прочитати може кожен, до кого дістає мережа.</string>
+    <string name="live_nickname_verified">%1$s, підтверджено</string>
+    <string name="live_nickname_fingerprint">%1$s, відбиток починається з %2$s</string>
+    <string name="live_nickname_options">Відкрити параметри</string>
+    <string name="live_event_joined">%1$s тепер у зоні</string>
+    <string name="live_event_you_left">Ви вийшли із зони о %1$s</string>
+    <string name="live_empty_title">Повідомлень поки немає</string>
+    <string name="live_empty_hint">Публічно, без шифрування: прочитати може кожен, до кого дістає мережа.</string>
+    <string name="live_composer_placeholder">Напишіть усім у зоні</string>
+    <string name="live_send">Надіслати всім у зоні</string>
+    <string name="live_nobody_near">Зараз поруч нікого немає.</string>
+    <string name="live_not_sent">Не надіслано</string>
+    <string name="live_still_nobody">Поруч досі нікого немає. Не надіслано.</string>
+    <string name="live_still_no_bluetooth">%1$s Не надіслано.</string>
+    <string name="live_counter_hint">Повідомлення в ефірі має вміститися в один пакет.</string>
+    <string name="live_counter_hint_over">Задовге для ефіру. Скоротіть.</string>
+    <string name="live_action_message_privately">Написати особисто</string>
+    <string name="live_no_private_chat">Не вдалося відкрити особистий чат.</string>
+</resources>
