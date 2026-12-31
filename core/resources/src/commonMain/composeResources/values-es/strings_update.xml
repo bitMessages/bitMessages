@@ -1,0 +1,4 @@
+<resources>
+    <string name="update_title">Actualiza bitMessages</string>
+    <string name="update_body">Tus mensajes se guardaron con una versión más reciente de la app. No se ha eliminado nada. Instala la última versión para abrirlos.</string>
+</resources>

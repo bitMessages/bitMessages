@@ -1,0 +1,23 @@
+<resources>
+    <string name="pairing_ask_title">¿Emparejar para transferencia rápida?</string>
+    <string name="pairing_ask_body">Las fotos y los archivos de más de 1 MB para %1$s necesitan la transferencia rápida. El teléfono de %1$s se empareja una sola vez con un PIN de 6 dígitos.</string>
+    <string name="pairing_pair">Emparejar</string>
+    <string name="pairing_pair_unavailable">Emparejar, disponible al escribir los 6 dígitos</string>
+    <string name="pairing_show_title">Escribe este PIN en el teléfono de %1$s</string>
+    <string name="pairing_show_body">Mantén los dos teléfonos cerca.</string>
+    <string name="pairing_pin_description">PIN: %1$s</string>
+    <string name="pairing_enter_title">Escribe el PIN del teléfono de %1$s</string>
+    <string name="pairing_enter_body">El teléfono de %1$s muestra un PIN de 6 dígitos.</string>
+    <string name="pairing_pin_label">PIN de 6 dígitos</string>
+    <string name="pairing_pin_help">Aparece en el teléfono de %1$s · %2$d de 6 dígitos</string>
+    <string name="pairing_pin_help_description">Aparece en el teléfono de %1$s. %2$d de 6 dígitos.</string>
+    <string name="pairing_waiting_title">Emparejando con %1$s</string>
+    <string name="pairing_waiting_body">Mantén los dos teléfonos cerca hasta que termine el emparejamiento.</string>
+    <string name="pairing_progress">Emparejando</string>
+    <string name="pairing_success_title">La transferencia rápida está activada</string>
+    <string name="pairing_success_body">Las fotos y los archivos para %1$s usan la transferencia rápida cuando %1$s está cerca. Ahora el perfil de %1$s lo indica.</string>
+    <string name="pairing_done">Listo</string>
+    <string name="pairing_failure_title">El emparejamiento no ha terminado</string>
+    <string name="pairing_failure_body">Mantén los teléfonos cerca y comprueba que el Wi-Fi esté activado. Después inténtalo de nuevo.</string>
+    <string name="pairing_try_again">Intentar de nuevo</string>
+</resources>

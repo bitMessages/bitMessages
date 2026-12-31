@@ -1,0 +1,31 @@
+<resources>
+    <string name="live_title">Zona en directo</string>
+    <plurals name="live_in_area">
+        <item quantity="one">%1$d en esta zona · Público</item>
+        <item quantity="other">%1$d en esta zona · Público</item>
+    </plurals>
+    <string name="live_out_of_range">Fuera de alcance</string>
+    <string name="live_public">Chat público</string>
+    <plurals name="live_in_area_description">
+        <item quantity="one">%1$d en esta zona, público</item>
+        <item quantity="other">%1$d en esta zona, público</item>
+    </plurals>
+    <string name="live_banner_public">Público. Sin cifrar. Lo puede leer cualquiera al alcance de la malla.</string>
+    <string name="live_nickname_verified">%1$s, verificado</string>
+    <string name="live_nickname_fingerprint">%1$s, la huella digital empieza por %2$s</string>
+    <string name="live_nickname_options">Abrir opciones</string>
+    <string name="live_event_joined">%1$s ha entrado en la zona</string>
+    <string name="live_event_you_left">Saliste de la zona a las %1$s</string>
+    <string name="live_empty_title">Aún no hay mensajes</string>
+    <string name="live_empty_hint">Público, sin cifrar: lo puede leer cualquiera al alcance de la malla.</string>
+    <string name="live_composer_placeholder">Escribe a todos en esta zona</string>
+    <string name="live_send">Enviar a todos en esta zona</string>
+    <string name="live_nobody_near">Ahora no hay nadie cerca.</string>
+    <string name="live_not_sent">No enviado</string>
+    <string name="live_still_nobody">Sigue sin haber nadie cerca. No enviado.</string>
+    <string name="live_still_no_bluetooth">%1$s No enviado.</string>
+    <string name="live_counter_hint">Los mensajes en directo caben en un paquete.</string>
+    <string name="live_counter_hint_over">Demasiado largo para la zona en directo. Acórtalo.</string>
+    <string name="live_action_message_privately">Escribir en privado</string>
+    <string name="live_no_private_chat">No se ha podido abrir el chat privado.</string>
+</resources>

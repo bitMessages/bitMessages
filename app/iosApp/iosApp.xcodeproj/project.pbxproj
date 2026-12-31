@@ -111,6 +111,7 @@
 			knownRegions = (
 				en,
 				de,
+				es,
 				ru,
 				Base,
 			);

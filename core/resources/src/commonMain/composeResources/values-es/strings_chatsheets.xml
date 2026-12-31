@@ -1,0 +1,148 @@
+<resources>
+    <string name="chatsheet_menu_view_profile">Ver perfil</string>
+    <string name="chatsheet_menu_search">Buscar</string>
+    <string name="chatsheet_menu_mute">Silenciar</string>
+    <string name="chatsheet_menu_unmute">Activar sonido</string>
+    <string name="chatsheet_menu_clear_history">Vaciar el historial en este teléfono</string>
+    <string name="chatsheet_day_today">Hoy</string>
+    <string name="chatsheet_day_yesterday">Ayer</string>
+    <string name="chatsheet_day_date">%1$d %2$s</string>
+    <string-array name="chatsheet_months">
+        <item>ene</item>
+        <item>feb</item>
+        <item>mar</item>
+        <item>abr</item>
+        <item>may</item>
+        <item>jun</item>
+        <item>jul</item>
+        <item>ago</item>
+        <item>sept</item>
+        <item>oct</item>
+        <item>nov</item>
+        <item>dic</item>
+    </string-array>
+    <string name="chatsheet_moment">%1$s %2$s</string>
+    <string name="chatsheet_size_kb">%1$d kB</string>
+    <string name="chatsheet_size_mb">%1$d,%2$d MB</string>
+    <string name="chatsheet_size_mb_whole">%1$d MB</string>
+    <string name="chatsheet_quote">«%1$s»</string>
+    <string name="chatsheet_body_photo">Foto</string>
+    <string name="chatsheet_body_voice">Mensaje de voz</string>
+    <string name="chatsheet_body_with_size">%1$s · %2$s</string>
+    <string name="chatsheet_body_with_size_a11y">%1$s, %2$s</string>
+    <string name="chatsheet_info_title">Info del mensaje</string>
+    <string name="chatsheet_info_read">Leído</string>
+    <string name="chatsheet_info_failed">No entregado</string>
+    <string name="chatsheet_info_received">Recibido</string>
+    <string name="chatsheet_info_edited">Editado</string>
+    <string name="chatsheet_info_edit_waiting">La otra persona aún no ha recibido el cambio</string>
+    <string name="chatsheet_info_transport">Transporte</string>
+    <string name="chatsheet_info_fast_transfer">Transferencia rápida</string>
+    <string name="chatsheet_info_path">Ruta</string>
+    <string name="chatsheet_info_path_direct">Directa</string>
+    <plurals name="chatsheet_info_path_hops">
+        <item quantity="one">A %1$d salto</item>
+        <item quantity="other">A %1$d saltos</item>
+    </plurals>
+    <string name="chatsheet_emoji_title">Añadir una reacción</string>
+    <string name="chatsheet_emoji_search">Buscar emoji</string>
+    <string name="chatsheet_emoji_categories">Categorías de emoji</string>
+    <string name="chatsheet_emoji_cat_recent">Recientes</string>
+    <string name="chatsheet_emoji_cat_smileys">Caritas y personas</string>
+    <string name="chatsheet_emoji_cat_animals">Animales y naturaleza</string>
+    <string name="chatsheet_emoji_cat_food">Comida y bebida</string>
+    <string name="chatsheet_emoji_cat_travel">Viajes y lugares</string>
+    <string name="chatsheet_emoji_cat_activities">Actividades</string>
+    <string name="chatsheet_emoji_cat_objects">Objetos</string>
+    <string name="chatsheet_emoji_cat_symbols">Símbolos</string>
+    <string name="chatsheet_emoji_cat_flags">Banderas</string>
+    <plurals name="chatsheet_emoji_results">
+        <item quantity="one">%1$d resultado</item>
+        <item quantity="other">%1$d resultados</item>
+    </plurals>
+    <string name="chatsheet_emoji_footer_browse">Toca para añadir. Las resaltadas son tuyas: toca para quitarlas.</string>
+    <string name="chatsheet_emoji_footer_search">Toca una para añadirla. Toca una resaltada para quitar la tuya.</string>
+    <string name="chatsheet_emoji_react">Reaccionar</string>
+    <string name="chatsheet_emoji_remove">Quitar tu reacción</string>
+    <plurals name="chatsheet_reactions_title">
+        <item quantity="one">%1$d reacción</item>
+        <item quantity="other">%1$d reacciones</item>
+    </plurals>
+    <string name="chatsheet_reactions_you">Tú</string>
+    <plurals name="chatsheet_reactions_row">
+        <item quantity="one">%1$s: %2$d reacción</item>
+        <item quantity="other">%1$s: %2$d reacciones</item>
+    </plurals>
+    <string name="chatsheet_reactions_yours">Tu reacción: %1$s</string>
+    <string name="chatsheet_reactions_remove">Quitar</string>
+    <string name="chatsheet_reactions_peer">%1$s ha reaccionado con %2$s</string>
+    <string name="chatsheet_reactions_add">Añadir reacción</string>
+    <string name="chatsheet_attach_title">Adjuntar fotos o archivos</string>
+    <string name="chatsheet_attach_recent">Recientes</string>
+    <string name="chatsheet_attach_gallery">Galería</string>
+    <string name="chatsheet_attach_files">Archivos</string>
+    <string name="chatsheet_attach_files_note">Los archivos se envían tal cual, con toda la información que llevan dentro.</string>
+    <plurals name="chatsheet_attach_partial">
+        <item quantity="one">Has permitido el acceso a %1$d foto.</item>
+        <item quantity="other">Has permitido el acceso a %1$d fotos.</item>
+    </plurals>
+    <string name="chatsheet_attach_manage">Gestionar</string>
+    <string name="chatsheet_attach_bluetooth_only">Ahora solo el Bluetooth llega a este chat. Las fotos se comprimen a menos de 1 MB cada una. Los archivos de más de 1 MB necesitan la transferencia rápida.</string>
+    <string name="chatsheet_attach_photo">Foto, %1$s</string>
+    <string name="chatsheet_attach_photo_selected">Foto, %1$s, seleccionada %2$d</string>
+    <string name="chatsheet_attach_none_title">Permite el acceso a tus fotos</string>
+    <string name="chatsheet_attach_none_body">Aquí aparecen las fotos recientes. También puedes elegirlas una a una.</string>
+    <string name="chatsheet_attach_choose">Elegir de la galería</string>
+    <string name="chatsheet_attach_allow">Permitir acceso</string>
+    <string name="chatsheet_attach_original">Calidad original</string>
+    <string name="chatsheet_attach_original_off">Desactivado: las fotos se comprimen a menos de 1 MB cada una.</string>
+    <string name="chatsheet_attach_original_on">Envía las fotos tal cual. Ocupan más y tardan más.</string>
+    <string name="chatsheet_attach_original_needs_fast">Necesita la transferencia rápida</string>
+    <plurals name="chatsheet_attach_selected">
+        <item quantity="one">Seleccionados: %1$d</item>
+        <item quantity="other">Seleccionados: %1$d</item>
+    </plurals>
+    <string name="chatsheet_attach_select">Seleccionar fotos</string>
+    <string name="chatsheet_attach_send">Enviar</string>
+    <string name="chatsheet_attach_send_count">Enviar %1$d · %2$s</string>
+    <string name="chatsheet_attach_send_count_a11y">Enviar %1$d, %2$s</string>
+    <string name="chatsheet_forward_title">Reenviar a</string>
+    <string name="chatsheet_forward_search">Buscar personas y grupos</string>
+    <string name="chatsheet_forward_nearby">Cerca</string>
+    <string name="chatsheet_forward_waits">Fuera de alcance. Espera en la bandeja de salida.</string>
+    <string name="chatsheet_forward_photos_nearby">Fuera de alcance. Las fotos solo van a personas cercanas.</string>
+    <plurals name="chatsheet_forward_members">
+        <item quantity="one">%1$d miembro</item>
+        <item quantity="other">%1$d miembros</item>
+    </plurals>
+    <plurals name="chatsheet_forward_members_in_range">
+        <item quantity="one">Lo recibe %1$d miembro al alcance</item>
+        <item quantity="other">Lo reciben %1$d miembros al alcance</item>
+    </plurals>
+    <string name="chatsheet_forward_not_available">No disponible</string>
+    <plurals name="chatsheet_forward_send">
+        <item quantity="one">Enviar a %1$d chat</item>
+        <item quantity="other">Enviar a %1$d chats</item>
+    </plurals>
+    <string name="chatsheet_forward_none">No se han encontrado personas ni grupos</string>
+    <string name="chatsheet_delete_one_title">¿Eliminar este mensaje en este teléfono?</string>
+    <plurals name="chatsheet_delete_many_title">
+        <item quantity="one">¿Eliminar %1$d mensaje en este teléfono?</item>
+        <item quantity="other">¿Eliminar %1$d mensajes en este teléfono?</item>
+    </plurals>
+    <string name="chatsheet_delete_one_body">Seguirá en el teléfono de %1$s. Esto no se puede deshacer.</string>
+    <string name="chatsheet_delete_many_body">Seguirán en el teléfono de %1$s. Esto no se puede deshacer.</string>
+    <string name="chatsheet_delete_alone_body">Esto no se puede deshacer.</string>
+    <string name="chatsheet_delete_confirm">Eliminar</string>
+    <string name="chatsheet_delete_everyone_option">Eliminar también para %1$s</string>
+    <string name="chatsheet_delete_everyone_one_title">¿Eliminar este mensaje para todos?</string>
+    <plurals name="chatsheet_delete_everyone_many_title">
+        <item quantity="one">¿Eliminar %1$d mensaje para todos?</item>
+        <item quantity="other">¿Eliminar %1$d mensajes para todos?</item>
+    </plurals>
+    <string name="chatsheet_delete_everyone_one_body">También se borrará del teléfono de %1$s cuando ese teléfono esté al alcance. Esto no se puede deshacer.</string>
+    <string name="chatsheet_delete_everyone_many_body">También se borrarán del teléfono de %1$s cuando ese teléfono esté al alcance. Esto no se puede deshacer.</string>
+    <string name="chatsheet_clear_history_title">¿Vaciar el historial en este teléfono?</string>
+    <string name="chatsheet_clear_history_body">Los mensajes seguirán en el teléfono de %1$s. Los tuyos que aún no han salido no se enviarán. Esto no se puede deshacer.</string>
+    <string name="chatsheet_clear_history_confirm">Vaciar</string>
+</resources>

@@ -1,0 +1,11 @@
+<resources>
+    <string name="service_mesh_channel">Malla Bluetooth</string>
+    <string name="service_mesh_title">La malla Bluetooth está activada</string>
+    <string name="service_mesh_turn_off">Desactivar en segundo plano</string>
+    <string name="notification_messages_channel">Mensajes</string>
+    <string name="notification_new_message">Nuevo mensaje</string>
+    <string name="notification_invitation">Invitación a un grupo</string>
+    <string name="notification_mark_read">Marcar como leído</string>
+    <string name="notification_reply_not_sent">No enviado</string>
+    <string name="notification_reply_kept">No enviado. Tu texto está en el chat.</string>
+</resources>

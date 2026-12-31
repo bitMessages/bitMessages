@@ -1,0 +1,12 @@
+<resources>
+    <plurals name="forward_done">
+        <item quantity="one">Reenviado a %1$d chat</item>
+        <item quantity="other">Reenviado a %1$d chats</item>
+    </plurals>
+    <string name="forward_failed">No se ha podido reenviar</string>
+    <string name="forward_partly">Algunos mensajes no se han reenviado</string>
+    <plurals name="forward_count">
+        <item quantity="one">%1$d mensaje</item>
+        <item quantity="other">%1$d mensajes</item>
+    </plurals>
+</resources>
