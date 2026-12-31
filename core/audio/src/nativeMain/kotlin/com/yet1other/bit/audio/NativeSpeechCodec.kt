@@ -1,5 +1,6 @@
 package com.yet1other.bit.audio
 
+import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.domain.audio.SpeechCodec
 import com.yet1other.bit.domain.audio.SpeechFormat
 import dev.zacsweers.metro.Inject
@@ -17,8 +18,6 @@ import kotlinx.cinterop.reinterpret
 import kotlinx.cinterop.set
 import kotlinx.cinterop.usePinned
 import kotlinx.cinterop.value
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
 import platform.AVFAudio.*
 import platform.CoreAudioTypes.AudioStreamBasicDescription
@@ -32,15 +31,15 @@ import platform.posix.memcpy
  */
 @OptIn(ExperimentalForeignApi::class)
 @Inject
-internal class NativeSpeechCodec : SpeechCodec {
+internal class NativeSpeechCodec(private val dispatchers: AppDispatchers) : SpeechCodec {
 
     override suspend fun encode(pcm: ShortArray): List<ByteArray>? =
-        withContext(Dispatchers.IO) {
+        withContext(dispatchers.default) {
             runCatching { encodeAll(pcm) }.getOrNull()
         }
 
     override suspend fun decode(frames: List<ByteArray>): ShortArray? =
-        withContext(Dispatchers.IO) {
+        withContext(dispatchers.default) {
             runCatching { decodeAll(frames) }.getOrNull()
         }
 
