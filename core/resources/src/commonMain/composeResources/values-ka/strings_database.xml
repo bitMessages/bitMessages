@@ -1,0 +1,16 @@
+<resources>
+    <string name="database_now_title">ტელეფონი ახლა თქვენს შეტყობინებებზე წვდომას არ იძლევა</string>
+    <string name="database_now_body">ისინი ისევ ამ ტელეფონზეა. აპი ყოველ გახსნაზე ხელახლა სცდის. თუ ეს არ გამოსწორდა, გადატვირთეთ ტელეფონი.</string>
+    <string name="database_not_ready_title">აპი ახლა ვერ იხსნება</string>
+    <string name="database_not_ready_body">ტელეფონი ამჟამად აპს გასაღებების შენახვის საშუალებას არ აძლევს. აპი ყოველ გახსნაზე ხელახლა სცდის. თუ ეს არ გამოსწორდა, გადატვირთეთ ტელეფონი.</string>
+    <string name="database_damaged_title">თქვენი შეტყობინებები არ იხსნება</string>
+    <string name="database_damaged_body">ჯერ გადატვირთეთ ტელეფონი, მერე სცადეთ ხელახლა. თუ ამან არ უშველა, შეგიძლიათ ყველაფერი წაშალოთ და თავიდან დაიწყოთ.</string>
+    <string name="database_unreadable_title">თქვენი შეტყობინებები ამ ტელეფონზე ვერ გაიხსნება</string>
+    <string name="database_unreadable_body">მათი აღდგენა შეუძლებელია. აპის ხელახლა გამოსაყენებლად წაშალეთ ყველაფერი და თავიდან დაიწყეთ.</string>
+    <string name="database_broken_title">ამ ტელეფონზე ზოგი შეტყობინება ვერ იკითხება</string>
+    <string name="database_broken_body">არაფერი წაშლილა. სცადეთ ხელახლა ან ჯერ გადატვირთეთ ტელეფონი. შემდეგ აპი გადახედავს ყველაფერს, რაც შეინახა, და ამას შეიძლება დრო დასჭირდეს. თუ ამან არ უშველა, შეგიძლიათ ყველაფერი წაშალოთ და თავიდან დაიწყოთ. მაშინ თქვენი შეტყობინებები, კონტაქტები და იდენტობა დაიკარგება.</string>
+    <string name="database_older_body">ისინი ძველი სატესტო ვერსიიდანაა და მათი აღდგენა შეუძლებელია. აპის ხელახლა გამოსაყენებლად წაშალეთ ყველაფერი და თავიდან დაიწყეთ.</string>
+    <string name="database_try_again">ხელახლა ცდა</string>
+    <string name="database_trying">მიმდინარეობს ცდა…</string>
+    <string name="database_erase">წაშლა და თავიდან დაწყება</string>
+</resources>

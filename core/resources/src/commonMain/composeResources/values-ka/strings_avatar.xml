@@ -1,0 +1,136 @@
+<resources>
+    <string name="avatar_title">აირჩიეთ ავატარი</string>
+    <string name="avatar_close_label">დახურვა შენახვის გარეშე</string>
+    <string name="avatar_preview_label">თქვენი ავატარი: %1$s, %2$s</string>
+    <string name="avatar_caption_default">ნაგულისხმევი, თქვენი გასაღებიდან შექმნილი</string>
+    <string name="avatar_caption_chosen">მალე დაინახავს ყველა, ვისაც ქსელი წვდება</string>
+    <string name="avatar_shuffle">არევა</string>
+    <string name="avatar_kind_shapes">ფორმები</string>
+    <string name="avatar_kind_emoji">ემოჯი</string>
+    <string name="avatar_kind_letter">ასო</string>
+    <string name="avatar_color">ფერი</string>
+    <string name="avatar_emoji_label">ემოჯი %1$s</string>
+    <string name="avatar_letter_label">ასო %1$s</string>
+    <string name="avatar_letter_text">თქვენი სახელის პირველი ასო თქვენ მიერ არჩეულ ფერზე. სახელის შეცვლისას ისიც შეიცვლება.</string>
+    <string name="avatar_group_title">ჯგუფის ავატარი</string>
+    <string name="avatar_back_label">უკან შენახვის გარეშე</string>
+    <string name="avatar_group_preview_label">ჯგუფის ავატარი: %1$s, %2$s</string>
+    <string name="avatar_group_caption_new">მას ჯგუფში ყველა ხედავს</string>
+    <string name="avatar_group_caption_default">ნაგულისხმევი, ჯგუფის იდენტიფიკატორიდან შექმნილი</string>
+    <string name="avatar_group_caption_chosen">წევრები მას ჯგუფის მომდევნო განახლებისას დაინახავენ</string>
+    <string name="avatar_group_letter_text">ჯგუფის სახელის პირველი ასო თქვენ მიერ არჩეულ ფერზე. ჯგუფის სახელის შეცვლისას ისიც შეიცვლება.</string>
+    <string name="avatar_use_default">ნაგულისხმევის გამოყენება</string>
+    <string name="avatar_change_label">ავატარის შეცვლა</string>
+    <string-array name="avatar_shape_names">
+        <item>კენჭი</item>
+        <item>რომბი</item>
+        <item>მწვერვალი</item>
+        <item>ექვსკუთხედი</item>
+        <item>წვეთი</item>
+        <item>ფოთოლი</item>
+        <item>გული</item>
+        <item>ნახევარმთვარე</item>
+        <item>ნაპერწკალი</item>
+        <item>ვარსკვლავი</item>
+        <item>აფეთქება</item>
+        <item>მზე</item>
+        <item>ასტერისკი</item>
+        <item>ქვიშის საათი</item>
+        <item>ბზრიალა</item>
+        <item>კომპასი</item>
+        <item>სამყურა</item>
+        <item>ყვავილი</item>
+        <item>ყვავილობა</item>
+        <item>ვარდული</item>
+        <item>კოკორი</item>
+        <item>რგოლი</item>
+        <item>სამიზნე</item>
+        <item>პლანეტა</item>
+        <item>ზოლები</item>
+        <item>ტალღები</item>
+        <item>ზიგზაგი</item>
+        <item>ისრები</item>
+        <item>ცისარტყელა</item>
+        <item>სიგნალი</item>
+        <item>ეკვალაიზერი</item>
+        <item>ელვა</item>
+        <item>ხუთეული</item>
+        <item>სამეული</item>
+        <item>შარავანდი</item>
+        <item>გროვა</item>
+        <item>ჭადრაკი</item>
+        <item>ფილები</item>
+        <item>პიქსელური გული</item>
+        <item>საბანი</item>
+        <item>ღიმილი</item>
+        <item>თვალის ჩაკვრა</item>
+        <item>მოჩვენება</item>
+        <item>კატა</item>
+        <item>რობოტი</item>
+        <item>ღივი</item>
+        <item>მთა</item>
+        <item>თევზი</item>
+        <item>ღრუბელი</item>
+        <item>ფიფქი</item>
+        <item>ფიჭვი</item>
+        <item>სოკო</item>
+        <item>ალი</item>
+        <item>კაქტუსი</item>
+        <item>თათი</item>
+        <item>ბუმბული</item>
+        <item>გვირგვინი</item>
+        <item>ძვირფასი ქვა</item>
+        <item>გასაღები</item>
+        <item>ღუზა</item>
+        <item>ქოლგა</item>
+        <item>ზარი</item>
+        <item>ფინჯანი</item>
+        <item>ფრანი</item>
+        <item>კუბი</item>
+        <item>სპირალი</item>
+        <item>უსასრულობა</item>
+        <item>დიეზი</item>
+        <item>ნახევარი</item>
+        <item>მეოთხედები</item>
+        <item>ციკლი</item>
+        <item>ჯაჭვი</item>
+        <item>ბუ</item>
+        <item>ჩიტი</item>
+        <item>კურდღელი</item>
+        <item>დათვი</item>
+        <item>ბაყაყი</item>
+        <item>მელა</item>
+        <item>პეპელა</item>
+        <item>ლოკოკინა</item>
+    </string-array>
+    <string-array name="avatar_color_names">
+        <item>ღია ვარდისფერი</item>
+        <item>ღია გარგარისფერი</item>
+        <item>ღია მდოგვისფერი</item>
+        <item>ღია ხავსისფერი</item>
+        <item>ღია ფირუზისფერი</item>
+        <item>ღია ცისფერი</item>
+        <item>ღია ზამბახისფერი</item>
+        <item>ღია ორქიდეისფერი</item>
+        <item>მუქი ვარდისფერი</item>
+        <item>მუქი გარგარისფერი</item>
+        <item>მუქი მდოგვისფერი</item>
+        <item>მუქი ხავსისფერი</item>
+        <item>მუქი ფირუზისფერი</item>
+        <item>მუქი ცისფერი</item>
+        <item>მუქი ზამბახისფერი</item>
+        <item>მუქი ორქიდეისფერი</item>
+        <item>ქვისფერი</item>
+        <item>ნისლისფერი</item>
+        <item>გრაფიტისფერი</item>
+        <item>მიწისფერი</item>
+        <item>ღია მარჯნისფერი</item>
+        <item>ღია ლაიმისფერი</item>
+        <item>ღია ოკეანისფერი</item>
+        <item>ღია იისფერი</item>
+        <item>მუქი მარჯნისფერი</item>
+        <item>მუქი ლაიმისფერი</item>
+        <item>მუქი ოკეანისფერი</item>
+        <item>მუქი იისფერი</item>
+    </string-array>
+</resources>

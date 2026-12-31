@@ -1,0 +1,20 @@
+<resources>
+    <string name="common_back">უკან</string>
+    <string name="common_close">დახურვა</string>
+    <string name="common_cancel">გაუქმება</string>
+    <string name="common_ok">კარგი</string>
+    <string name="common_more_options">სხვა პარამეტრები</string>
+    <string name="common_clear_search">ძიების გასუფთავება</string>
+    <string name="common_loading">იტვირთება</string>
+    <string name="common_expanded">გაშლილია</string>
+    <string name="common_collapsed">ჩაკეცილია</string>
+    <string name="common_network_details">ქსელის დეტალების გახსნა</string>
+    <string name="common_reactions_show_all">რეაქციების ავტორების ჩვენება</string>
+    <string name="common_not_saved">არ შეინახა</string>
+    <plurals name="common_reactions_more">
+        <item quantity="one">კიდევ %1$d რეაქცია</item>
+        <item quantity="other">კიდევ %1$d რეაქცია</item>
+    </plurals>
+    <string name="common_clock_title">შეამოწმეთ თარიღი და დრო</string>
+    <string name="common_clock_body">ამ ტელეფონსა და ახლომდებარე ტელეფონს სხვადასხვა დრო აქვს, ამიტომ ვერ უკავშირდება ერთმანეთს. პარამეტრებში ჩართეთ ავტომატური თარიღი და დრო.</string>
+</resources>

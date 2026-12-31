@@ -1,0 +1,23 @@
+<resources>
+    <string name="pairing_ask_title">დავწყვილდეთ სწრაფი გადაცემისთვის?</string>
+    <string name="pairing_ask_body">1 MB-ზე დიდ ფოტოებსა და ფაილებს სწრაფი გადაცემა სჭირდება. მიმღები: %1$s. მის ტელეფონთან ერთხელ უნდა დაწყვილდეთ 6-ნიშნა PIN-ით.</string>
+    <string name="pairing_pair">დაწყვილება</string>
+    <string name="pairing_pair_unavailable">დაწყვილება, მიუწვდომელია 6 ციფრის შეყვანამდე</string>
+    <string name="pairing_show_title">შეიყვანეთ ეს PIN მომხმარებლის (%1$s) ტელეფონზე</string>
+    <string name="pairing_show_body">ორივე ტელეფონი ერთმანეთთან ახლოს გეჭიროთ.</string>
+    <string name="pairing_pin_description">PIN: %1$s</string>
+    <string name="pairing_enter_title">შეიყვანეთ PIN მომხმარებლის (%1$s) ტელეფონიდან</string>
+    <string name="pairing_enter_body">მომხმარებლის (%1$s) ტელეფონი 6-ნიშნა PIN-ს აჩვენებს.</string>
+    <string name="pairing_pin_label">6-ნიშნა PIN</string>
+    <string name="pairing_pin_help">ჩანს მომხმარებლის (%1$s) ტელეფონზე · %2$d / 6 ციფრი</string>
+    <string name="pairing_pin_help_description">ჩანს მომხმარებლის (%1$s) ტელეფონზე. %2$d / 6 ციფრი.</string>
+    <string name="pairing_waiting_title">დაწყვილება: %1$s</string>
+    <string name="pairing_waiting_body">დაწყვილების დასრულებამდე ორივე ტელეფონი ერთმანეთთან ახლოს გეჭიროთ.</string>
+    <string name="pairing_progress">წყვილდება</string>
+    <string name="pairing_success_title">სწრაფი გადაცემა ჩართულია</string>
+    <string name="pairing_success_body">როცა %1$s ახლოს იქნება, ფოტოები და ფაილები სწრაფი გადაცემით გაიგზავნება. ეს ახლა პროფილშიც ჩანს.</string>
+    <string name="pairing_done">მზადაა</string>
+    <string name="pairing_failure_title">დაწყვილება არ დასრულდა</string>
+    <string name="pairing_failure_body">ტელეფონები ახლოს გეჭიროთ და შეამოწმეთ, რომ Wi-Fi ჩართულია. მერე სცადეთ ხელახლა.</string>
+    <string name="pairing_try_again">ხელახლა ცდა</string>
+</resources>

@@ -20,6 +20,7 @@
     <locale android:name="id" />
     <locale android:name="it" />
     <locale android:name="ja" />
+    <locale android:name="ka" />
     <locale android:name="ko" />
     <locale android:name="ms" />
     <locale android:name="nb" />

@@ -1,0 +1,21 @@
+<resources>
+    <string name="saved_title">შენახული შეტყობინებები</string>
+    <string name="saved_only_here">მხოლოდ ამ ტელეფონზე</string>
+    <string name="saved_system_line">მხოლოდ ამ ტელეფონზე. აქედან არაფერი იგზავნება.</string>
+    <string name="saved_empty_hint">ჩანაწერები თქვენთვის, მხოლოდ ამ ტელეფონზე.</string>
+    <string name="saved_composer_hint">ჩანაწერი თქვენთვის</string>
+    <string name="saved_forwarded_from">გადმოგზავნილია. ავტორი: %1$s</string>
+    <string name="saved_forwarded_snackbar">შენახულია შენახულ შეტყობინებებში</string>
+    <string name="saved_forward_failed">შენახულ შეტყობინებებში ვერ შეინახა</string>
+    <string name="saved_text_failed">არ შეინახა. თქვენი ტექსტი ისევ აქ არის.</string>
+    <string name="saved_save">შენახვა</string>
+    <string name="saved_save_voice">ხმოვანი შეტყობინების შენახვა</string>
+    <string name="saved_rec_review">იწერება, %1$s. მზადაა შესანახად</string>
+    <string name="saved_voice_failed">ხმოვანი შეტყობინება ვერ შეინახა</string>
+    <string name="saved_forward_partly">ზოგი შეტყობინება არ შეინახა</string>
+    <string name="saved_wipe_header">საგანგებო წაშლა</string>
+    <string name="saved_wipe_erase">შენახული შეტყობინებების წაშლაც</string>
+    <string name="saved_wipe_erase_on">იშლება ყველა ჩატთან ერთად</string>
+    <string name="saved_wipe_erase_off">ტექსტური ჩანაწერები წაშლის შემდეგ ჩვეულებრივ რჩება. ხმოვანი შეტყობინებები ყოველთვის იშლება.</string>
+    <string name="saved_wipe_note">ჩატები და თქვენი იდენტობა ყოველთვის იშლება. შენახულ შეტყობინებებში გადაგზავნილმა შეტყობინებებმა შეიძლება აჩვენოს, ვის ესაუბრებით.</string>
+</resources>

@@ -1,0 +1,153 @@
+<resources>
+    <string name="home_title">bitMessages</string>
+    <string name="home_title_label">bitMessages. საგანგებო წაშლის დასაწყებად ხანგრძლივად დააჭირეთ</string>
+    <string name="home_wipe_counting">ყველა მონაცემი წაიშლება %1$d წმ-ში</string>
+    <string name="home_wipe_body">ჩატები, გასაღებები და კონტაქტები ამ ტელეფონზე. ეკრანის გამორთვა აჩერებს</string>
+    <string name="home_wipe_counting_keep_saved">ჩატები და თქვენი იდენტობა წაიშლება %1$d წმ-ში</string>
+    <string name="home_wipe_body_keep_saved">შენახული შეტყობინებები ჩვეულებრივ რჩება. ეკრანის გამორთვა აჩერებს</string>
+    <string name="home_wipe_cancel_label">გაუქმება. არაფერი წაიშლება</string>
+    <string name="home_wipe_stopped">არაფერი წაშლილა</string>
+    <string name="home_wipe_stopped_left">გაჩერდა, რადგან ეს ეკრანი დატოვეთ. არაფერი წაშლილა</string>
+    <plurals name="home_chip_in_area">
+        <item quantity="one">ახლომახლო %1$d peer არის. Bluetooth ქსელი ჩართულია.</item>
+        <item quantity="other">ახლომახლო %1$d peer არის. Bluetooth ქსელი ჩართულია.</item>
+    </plurals>
+    <string name="home_chip_no_peers">ახლომახლო peer არ არის. Bluetooth ქსელი ჩართულია.</string>
+    <string name="home_chip_bluetooth_on">Bluetooth ქსელი ჩართულია.</string>
+    <string name="home_chip_bluetooth_off">Bluetooth გამორთულია.</string>
+    <string name="home_chip_bluetooth_not_allowed">Bluetooth დაშვებული არ არის.</string>
+    <string name="home_chip_location_off">მდებარეობა გამორთულია.</string>
+    <string name="home_chip_short_bluetooth_off">Bluetooth გათიშულია</string>
+    <string name="home_bt_off_title">Bluetooth გამორთულია</string>
+    <string name="home_bt_off_body">ჩართეთ ტელეფონის პარამეტრებში. ამის გარეშე აპი ვერ იპოვის ხალხს და ვერ გაგზავნის შეტყობინებებს.</string>
+    <string name="home_bt_denied_title">Bluetooth დაშვებული არ არის</string>
+    <string name="home_bt_denied_body">დაუშვით Bluetooth, რომ აპმა peer-ები იპოვოს და შეტყობინებები გაგზავნოს.</string>
+    <string name="home_bt_denied_action">Bluetooth-ის დაშვება</string>
+    <string name="home_location_off_title">მდებარეობა გამორთულია</string>
+    <string name="home_location_off_body">Android-ის ამ ვერსიაზე აპი ვერ პოულობს peer-ებს, სანამ მდებარეობა გამორთულია.</string>
+    <string name="home_live_area">აქაური ჩატი</string>
+    <plurals name="home_live_area_sub">
+        <item quantity="one">%1$d ახლომახლო · საჯარო</item>
+        <item quantity="other">%1$d ახლომახლო · საჯარო</item>
+    </plurals>
+    <plurals name="home_live_area_label">
+        <item quantity="one">აქაური ჩატი, საჯაროა. ახლომახლო %1$d peer არის</item>
+        <item quantity="other">აქაური ჩატი, საჯაროა. ახლომახლო %1$d peer არის</item>
+    </plurals>
+    <string name="home_live_area_nobody">ახლომახლო ახლა არავინ არის</string>
+    <string name="home_live_area_bluetooth_off">შესაერთებლად ჩართეთ Bluetooth</string>
+    <string name="home_live_area_not_allowed">შესაერთებლად დაუშვით Bluetooth</string>
+    <string name="home_live_area_location_off">შესაერთებლად ჩართეთ მდებარეობა</string>
+    <string name="home_live_area_label_state">აქაური ჩატი, საჯაროა. %1$s</string>
+    <string name="home_live_area_label_unknown">აქაური ჩატი, საჯაროა</string>
+    <string name="home_row_group">ჯგუფი</string>
+    <string name="home_row_pinned">მიმაგრებულია</string>
+    <string name="home_row_muted">დადუმებულია</string>
+    <plurals name="home_row_hops">
+        <item quantity="one">%1$d ნახტომით</item>
+        <item quantity="other">%1$d ნახტომით</item>
+    </plurals>
+    <plurals name="home_row_unread">
+        <item quantity="one">%1$d წაუკითხავი</item>
+        <item quantity="other">%1$d წაუკითხავი</item>
+    </plurals>
+    <string name="home_preview_sender">%1$s: %2$s</string>
+    <string name="home_preview_draft">მონახაზი:</string>
+    <string name="home_preview_voice">ხმოვანი შეტყობინება, %1$s</string>
+    <string name="home_preview_photo">ფოტო · %1$s</string>
+    <string name="home_preview_photo_label">ფოტო, %1$s</string>
+    <string name="home_preview_file">%1$s · %2$s</string>
+    <string name="home_preview_file_label">ფაილი, %1$s</string>
+    <string name="home_preview_file_label_caption">ფაილი, %1$s, %2$s</string>
+    <string name="home_preview_reaction">%1$s, რეაქცია: %2$s, შეტყობინებაზე „%3$s“</string>
+    <string name="home_status_failed">ვერ გაიგზავნა</string>
+    <string name="home_action_pin">მიმაგრება</string>
+    <string name="home_action_unpin">მოხსნა</string>
+    <string name="home_action_mute">დადუმება</string>
+    <string name="home_action_unmute">ხმის ჩართვა</string>
+    <string name="home_action_archive">დაარქივება</string>
+    <string name="home_action_unarchive">არქივიდან ამოღება</string>
+    <string name="home_action_delete">წაშლა</string>
+    <string name="home_action_open">ჩატის გახსნა</string>
+    <string name="home_action_select">მონიშვნა</string>
+    <string name="home_action_unselect">მონიშვნის მოხსნა</string>
+    <plurals name="home_selected">
+        <item quantity="one">მონიშნულია %1$d</item>
+        <item quantity="other">მონიშნულია %1$d</item>
+    </plurals>
+    <string name="home_cancel_selection">მონიშვნის გაუქმება</string>
+    <string name="home_archived">არქივი</string>
+    <plurals name="home_archived_label">
+        <item quantity="one">არქივი, %1$d ჩატი</item>
+        <item quantity="other">არქივი, %1$d ჩატი</item>
+    </plurals>
+    <plurals name="home_empty_peers">
+        <item quantity="one">ახლომახლო %1$d peer არის. ვინმესთვის მისაწერად შეეხეთ პლუსს.</item>
+        <item quantity="other">ახლომახლო %1$d peer არის. ვინმესთვის მისაწერად შეეხეთ პლუსს.</item>
+    </plurals>
+    <string name="home_empty_open_live">აქაური ჩატის გახსნა</string>
+    <string name="home_no_results_title">ჩატები ვერ მოიძებნა</string>
+    <string name="home_no_results_body">„%1$s“ — ასეთი ჩატი არ არის.</string>
+    <string name="home_create">ახალი შეტყობინება ან ახალი ჯგუფი</string>
+    <string name="home_new_message">ახალი შეტყობინება</string>
+    <string name="home_new_group_size">%1$d ადამიანამდე</string>
+    <string name="home_new_scan">QR კოდის დასკანერება</string>
+    <string name="home_new_scan_body">დაადასტურეთ მეგობარი და დაიწყეთ ჩატი</string>
+    <string name="home_new_bt_off">Bluetooth გამორთულია, ამიტომ ახლოს მყოფები არ ჩანან. ნაცნობებისთვის განკუთვნილი შეტყობინებები გასაგზავნებში ელოდება.</string>
+    <string name="home_new_bt_denied">აპს Bluetooth-ის გამოყენების უფლება არ აქვს, ამიტომ ახლოს მყოფები არ ჩანან. ნაცნობებისთვის განკუთვნილი შეტყობინებები გასაგზავნებში ელოდება.</string>
+    <string name="home_new_location_off">მდებარეობა გამორთულია, ამიტომ Android-ის ამ ვერსიაზე ახლოს მყოფები არ ჩანან. ნაცნობებისთვის განკუთვნილი შეტყობინებები გასაგზავნებში ელოდება.</string>
+    <plurals name="home_snackbar_deleted">
+        <item quantity="one">წაიშალა %1$d ჩატი</item>
+        <item quantity="other">წაიშალა %1$d ჩატი</item>
+    </plurals>
+    <string name="home_snackbar_undo">დაბრუნება</string>
+    <plurals name="home_snackbar_left_area">
+        <item quantity="one">თქვენ ეს ადგილი დატოვეთ. დაფარვის გარეთ არის %1$d ჯგუფი.</item>
+        <item quantity="other">თქვენ ეს ადგილი დატოვეთ. დაფარვის გარეთ არის %1$d ჯგუფი.</item>
+    </plurals>
+    <string name="home_network_title">ქსელი</string>
+    <string name="home_network_in_area">ახლომახლო</string>
+    <string name="home_network_nearby">ახლოს (1 ნახტომი)</string>
+    <string name="home_network_via_hops">ნახტომებით (7-მდე)</string>
+    <plurals name="home_network_peers">
+        <item quantity="one">%1$d peer</item>
+        <item quantity="other">%1$d peer</item>
+    </plurals>
+    <string name="home_network_fast_transfer">სწრაფი გადაცემა</string>
+    <string name="home_network_battery">ბატარეის რეჟიმი</string>
+    <string name="home_network_on">ჩართულია</string>
+    <string name="home_network_off">გამორთულია</string>
+    <string name="home_network_not_allowed">არ არის დაშვებული</string>
+    <string name="home_network_location_off">მდებარეობა გამორთულია</string>
+    <string name="home_battery_balanced">დაბალანსებული</string>
+    <string name="home_battery_saver">ბატარეის დაზოგვა</string>
+    <string name="home_battery_always_on">ყოველთვის ჩართული</string>
+    <string name="home_network_settings">ქსელის პარამეტრები</string>
+    <string name="home_archive_back">ჩატებში დაბრუნება</string>
+    <string name="home_archive_note">ახალი შეტყობინების მოსვლისას ჩატი ჩატების სიაში ბრუნდება. დადუმებული ჩატები აქ რჩება.</string>
+    <string name="home_archive_empty">არქივში ჩატები არ არის</string>
+    <string-array name="home_weekdays">
+        <item>ორშ</item>
+        <item>სამ</item>
+        <item>ოთხ</item>
+        <item>ხუთ</item>
+        <item>პარ</item>
+        <item>შაბ</item>
+        <item>კვი</item>
+    </string-array>
+    <string-array name="home_months">
+        <item>იან</item>
+        <item>თებ</item>
+        <item>მარ</item>
+        <item>აპრ</item>
+        <item>მაი</item>
+        <item>ივნ</item>
+        <item>ივლ</item>
+        <item>აგვ</item>
+        <item>სექ</item>
+        <item>ოქტ</item>
+        <item>ნოე</item>
+        <item>დეკ</item>
+    </string-array>
+    <string name="home_date">%1$d %2$s</string>
+</resources>
