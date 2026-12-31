@@ -96,7 +96,6 @@
     <ID>CyclomaticComplexMethod:InnerPayload.kt:InnerPayload.Companion$private fun decode: Decoded&lt;InnerPayload></ID>
     <ID>CyclomaticComplexMethod:InnerPayload.kt:InnerPayload.Companion$private fun mediaMessage: MediaMessage</ID>
     <ID>CyclomaticComplexMethod:JpegCheck.kt:JpegCheck.Reader$fun read: JpegSize?</ID>
-    <ID>CyclomaticComplexMethod:LinkFrames.kt:SegmentReassembler$fun add: Frame?</ID>
     <ID>CyclomaticComplexMethod:LinkReducer.kt:LinkReducer$override fun reduce: Next&lt;LinkManagerState, LinkEffect></ID>
     <ID>CyclomaticComplexMethod:LinkUpRecorder.kt:LinkUpRecorder$private fun observe</ID>
     <ID>CyclomaticComplexMethod:ListPlacing.kt:private fun LazyListState.wayTo: Way?</ID>
@@ -113,6 +112,7 @@
     <ID>CyclomaticComplexMethod:ReactionEmoji.kt:ReactionEmoji$private fun isZwjSequence: Boolean</ID>
     <ID>CyclomaticComplexMethod:Relay.kt:Relay$fun onPacket</ID>
     <ID>CyclomaticComplexMethod:SearchStateMapper.kt:internal fun List&lt;ChatSummary>.search: List&lt;SearchComponent.ChatHit></ID>
+    <ID>CyclomaticComplexMethod:SegmentReassembler.kt:SegmentReassembler$fun add: Frame?</ID>
     <ID>CyclomaticComplexMethod:SessionConfirmationTest.kt:SessionConfirmationTest$@Test fun bothSidesAlwaysEndOnOneSession</ID>
     <ID>CyclomaticComplexMethod:SessionManager.kt:SessionManager$private fun answer: Boolean</ID>
     <ID>CyclomaticComplexMethod:SessionManager.kt:SessionManager$private fun reach</ID>
