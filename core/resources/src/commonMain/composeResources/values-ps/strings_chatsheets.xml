@@ -1,0 +1,148 @@
+<resources>
+    <string name="chatsheet_menu_view_profile">پېژندپاڼه کتل</string>
+    <string name="chatsheet_menu_search">لټون</string>
+    <string name="chatsheet_menu_mute">بې غږه کول</string>
+    <string name="chatsheet_menu_unmute">غږ چالانول</string>
+    <string name="chatsheet_menu_clear_history">په دې ټیلیفون کې مخینه پاکول</string>
+    <string name="chatsheet_day_today">نن</string>
+    <string name="chatsheet_day_yesterday">پرون</string>
+    <string name="chatsheet_day_date">%2$s %1$d</string>
+    <string-array name="chatsheet_months">
+        <item>جنوري</item>
+        <item>فبروري</item>
+        <item>مارچ</item>
+        <item>اپریل</item>
+        <item>مۍ</item>
+        <item>جون</item>
+        <item>جولای</item>
+        <item>اګست</item>
+        <item>سېپتمبر</item>
+        <item>اکتوبر</item>
+        <item>نومبر</item>
+        <item>دسمبر</item>
+    </string-array>
+    <string name="chatsheet_moment">%1$s %2$s</string>
+    <string name="chatsheet_size_kb">%1$d KB</string>
+    <string name="chatsheet_size_mb">%1$d.%2$d MB</string>
+    <string name="chatsheet_size_mb_whole">%1$d MB</string>
+    <string name="chatsheet_quote">«%1$s»</string>
+    <string name="chatsheet_body_photo">انځور</string>
+    <string name="chatsheet_body_voice">غږیز پیغام</string>
+    <string name="chatsheet_body_with_size">%1$s · %2$s</string>
+    <string name="chatsheet_body_with_size_a11y">%1$s، %2$s</string>
+    <string name="chatsheet_info_title">د پیغام معلومات</string>
+    <string name="chatsheet_info_read">ولوستل شو</string>
+    <string name="chatsheet_info_failed">ونه رسېد</string>
+    <string name="chatsheet_info_received">ترلاسه شو</string>
+    <string name="chatsheet_info_edited">سم شوی</string>
+    <string name="chatsheet_info_edit_waiting">بل کس لا بدلون نه دی ترلاسه کړی</string>
+    <string name="chatsheet_info_transport">لېږدونه</string>
+    <string name="chatsheet_info_fast_transfer">چټک لېږد</string>
+    <string name="chatsheet_info_path">لار</string>
+    <string name="chatsheet_info_path_direct">مستقیم</string>
+    <plurals name="chatsheet_info_path_hops">
+        <item quantity="one">د %1$d ګام له لارې</item>
+        <item quantity="other">د %1$d ګامونو له لارې</item>
+    </plurals>
+    <string name="chatsheet_emoji_title">غبرګون زیاتول</string>
+    <string name="chatsheet_emoji_search">ایموجي لټول</string>
+    <string name="chatsheet_emoji_categories">د ایموجي ډلبندۍ</string>
+    <string name="chatsheet_emoji_cat_recent">وروستي</string>
+    <string name="chatsheet_emoji_cat_smileys">مخونه او خلک</string>
+    <string name="chatsheet_emoji_cat_animals">ژوي او طبیعت</string>
+    <string name="chatsheet_emoji_cat_food">خواړه او څښاک</string>
+    <string name="chatsheet_emoji_cat_travel">سفر او ځایونه</string>
+    <string name="chatsheet_emoji_cat_activities">فعالیتونه</string>
+    <string name="chatsheet_emoji_cat_objects">شیان</string>
+    <string name="chatsheet_emoji_cat_symbols">نښې</string>
+    <string name="chatsheet_emoji_cat_flags">بیرغونه</string>
+    <plurals name="chatsheet_emoji_results">
+        <item quantity="one">%1$d پایله</item>
+        <item quantity="other">%1$d پایلې</item>
+    </plurals>
+    <string name="chatsheet_emoji_footer_browse">د زیاتولو لپاره ټک وکړئ. رڼا شوي ستاسو دي: د لرې کولو لپاره پرې ټک وکړئ.</string>
+    <string name="chatsheet_emoji_footer_search">د زیاتولو لپاره پر یوه ټک وکړئ. د خپل د لرې کولو لپاره پر رڼا شوي ټک وکړئ.</string>
+    <string name="chatsheet_emoji_react">غبرګون ښودل</string>
+    <string name="chatsheet_emoji_remove">خپل غبرګون لرې کول</string>
+    <plurals name="chatsheet_reactions_title">
+        <item quantity="one">%1$d غبرګون</item>
+        <item quantity="other">%1$d غبرګونونه</item>
+    </plurals>
+    <string name="chatsheet_reactions_you">تاسو</string>
+    <plurals name="chatsheet_reactions_row">
+        <item quantity="one">%1$s: %2$d غبرګون</item>
+        <item quantity="other">%1$s: %2$d غبرګونونه</item>
+    </plurals>
+    <string name="chatsheet_reactions_yours">ستاسو غبرګون: %1$s</string>
+    <string name="chatsheet_reactions_remove">لرې کول</string>
+    <string name="chatsheet_reactions_peer">%1$s د %2$s غبرګون وښود</string>
+    <string name="chatsheet_reactions_add">غبرګون زیاتول</string>
+    <string name="chatsheet_attach_title">انځورونه یا فایلونه نښلول</string>
+    <string name="chatsheet_attach_recent">وروستي</string>
+    <string name="chatsheet_attach_gallery">ګالري</string>
+    <string name="chatsheet_attach_files">فایلونه</string>
+    <string name="chatsheet_attach_files_note">فایلونه لکه څنګه چې دي لېږل کېږي، د دننه خوندي معلوماتو په ګډون.</string>
+    <plurals name="chatsheet_attach_partial">
+        <item quantity="one">تاسو %1$d انځور ته د لاسرسي اجازه ورکړې ده.</item>
+        <item quantity="other">تاسو %1$d انځورونو ته د لاسرسي اجازه ورکړې ده.</item>
+    </plurals>
+    <string name="chatsheet_attach_manage">سمبالول</string>
+    <string name="chatsheet_attach_bluetooth_only">اوس یوازې Bluetooth دې چټ ته رسېږي. انځورونه هر یو تر 1 MB کوچنی کېږي. له 1 MB لوی فایلونه چټک لېږد ته اړتیا لري.</string>
+    <string name="chatsheet_attach_photo">انځور، %1$s</string>
+    <string name="chatsheet_attach_photo_selected">انځور، %1$s، ټاکل شوی %2$d</string>
+    <string name="chatsheet_attach_none_title">خپلو انځورونو ته د لاسرسي اجازه ورکړئ</string>
+    <string name="chatsheet_attach_none_body">وروستي انځورونه دلته ښکاري. انځورونه یو یو هم ټاکلی شئ.</string>
+    <string name="chatsheet_attach_choose">له ګالرۍ ټاکل</string>
+    <string name="chatsheet_attach_allow">د لاسرسي اجازه ورکول</string>
+    <string name="chatsheet_attach_original">اصلي کیفیت</string>
+    <string name="chatsheet_attach_original_off">بند: انځورونه هر یو تر 1 MB کوچنی کېږي.</string>
+    <string name="chatsheet_attach_original_on">انځورونه لکه څنګه چې دي لېږي. لوی او ورو دي.</string>
+    <string name="chatsheet_attach_original_needs_fast">چټک لېږد ته اړتیا لري</string>
+    <plurals name="chatsheet_attach_selected">
+        <item quantity="one">%1$d ټاکل شوی</item>
+        <item quantity="other">%1$d ټاکل شوي</item>
+    </plurals>
+    <string name="chatsheet_attach_select">انځورونه وټاکئ</string>
+    <string name="chatsheet_attach_send">لېږل</string>
+    <string name="chatsheet_attach_send_count">%1$d لېږل · %2$s</string>
+    <string name="chatsheet_attach_send_count_a11y">%1$d لېږل، %2$s</string>
+    <string name="chatsheet_forward_title">مخکې لېږل</string>
+    <string name="chatsheet_forward_search">خلک او ډلې لټول</string>
+    <string name="chatsheet_forward_nearby">نږدې</string>
+    <string name="chatsheet_forward_waits">له واټنه بهر. د لېږلو په کتار کې انتظار باسي.</string>
+    <string name="chatsheet_forward_photos_nearby">له واټنه بهر. انځورونه یوازې نږدې خلکو ته ځي.</string>
+    <plurals name="chatsheet_forward_members">
+        <item quantity="one">%1$d غړی</item>
+        <item quantity="other">%1$d غړي</item>
+    </plurals>
+    <plurals name="chatsheet_forward_members_in_range">
+        <item quantity="one">په واټن کې %1$d غړی یې ترلاسه کوي</item>
+        <item quantity="other">په واټن کې %1$d غړي یې ترلاسه کوي</item>
+    </plurals>
+    <string name="chatsheet_forward_not_available">نشته</string>
+    <plurals name="chatsheet_forward_send">
+        <item quantity="one">%1$d چټ ته لېږل</item>
+        <item quantity="other">%1$d چټونو ته لېږل</item>
+    </plurals>
+    <string name="chatsheet_forward_none">هېڅ خلک یا ډلې ونه موندل شوې</string>
+    <string name="chatsheet_delete_one_title">دا پیغام په دې ټیلیفون کې ړنګ شي؟</string>
+    <plurals name="chatsheet_delete_many_title">
+        <item quantity="one">%1$d پیغام په دې ټیلیفون کې ړنګ شي؟</item>
+        <item quantity="other">%1$d پیغامونه په دې ټیلیفون کې ړنګ شي؟</item>
+    </plurals>
+    <string name="chatsheet_delete_one_body">دا د %1$s په ټیلیفون کې پاتې کېږي. دا کار بېرته نه شئ راګرځولی.</string>
+    <string name="chatsheet_delete_many_body">دوی د %1$s په ټیلیفون کې پاتې کېږي. دا کار بېرته نه شئ راګرځولی.</string>
+    <string name="chatsheet_delete_alone_body">دا کار بېرته نه شئ راګرځولی.</string>
+    <string name="chatsheet_delete_confirm">ړنګول</string>
+    <string name="chatsheet_delete_everyone_option">د %1$s لپاره هم ړنګول</string>
+    <string name="chatsheet_delete_everyone_one_title">دا پیغام د ټولو لپاره ړنګ شي؟</string>
+    <plurals name="chatsheet_delete_everyone_many_title">
+        <item quantity="one">%1$d پیغام د ټولو لپاره ړنګ شي؟</item>
+        <item quantity="other">%1$d پیغامونه د ټولو لپاره ړنګ شي؟</item>
+    </plurals>
+    <string name="chatsheet_delete_everyone_one_body">د %1$s له ټیلیفون څخه هم لرې کېږي، کله چې هغه ټیلیفون په واټن کې وي. دا کار بېرته نه شئ راګرځولی.</string>
+    <string name="chatsheet_delete_everyone_many_body">دوی د %1$s له ټیلیفون څخه هم لرې کېږي، کله چې هغه ټیلیفون په واټن کې وي. دا کار بېرته نه شئ راګرځولی.</string>
+    <string name="chatsheet_clear_history_title">په دې ټیلیفون کې مخینه پاکه شي؟</string>
+    <string name="chatsheet_clear_history_body">پیغامونه د %1$s په ټیلیفون کې پاتې کېږي. ستاسو هغه چې لا نه دي تللي، نه لېږل کېږي. دا کار بېرته نه شئ راګرځولی.</string>
+    <string name="chatsheet_clear_history_confirm">پاکول</string>
+</resources>

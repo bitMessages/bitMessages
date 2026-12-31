@@ -1,0 +1,16 @@
+<resources>
+    <string name="database_now_title">ټیلیفون همدا اوس ستاسو پیغامونو ته لاسرسی نه ورکوي</string>
+    <string name="database_now_body">هغوی لا هم په دې ټیلیفون کې دي. اپ هر ځل چې یې پرانیزئ بیا هڅه کوي. که دا ستونزه پاتې شي، ټیلیفون بیا چالان کړئ.</string>
+    <string name="database_not_ready_title">اپ همدا اوس نه شي پیلېدلی</string>
+    <string name="database_not_ready_body">ټیلیفون اوس نه پرېږدي چې اپ خپلې کیلۍ خوندي کړي. اپ هر ځل چې یې پرانیزئ بیا هڅه کوي. که دا ستونزه پاتې شي، ټیلیفون بیا چالان کړئ.</string>
+    <string name="database_damaged_title">ستاسو پیغامونه نه پرانیستل کېږي</string>
+    <string name="database_damaged_body">لومړی ټیلیفون بیا چالان کړئ، بیا هڅه وکړئ. که مرسته یې ونه کړه، هر څه پاکولی او له سره پیلولی شئ.</string>
+    <string name="database_unreadable_title">ستاسو پیغامونه په دې ټیلیفون کې نه شي پرانیستل کېدای</string>
+    <string name="database_unreadable_body">هغوی بېرته نه راګرځي. د اپ د بیا کارولو لپاره هر څه پاک او له سره پیل کړئ.</string>
+    <string name="database_broken_title">په دې ټیلیفون کې ځینې پیغامونه نه لوستل کېږي</string>
+    <string name="database_broken_body">هېڅ شی نه دی ړنګ شوی. بیا هڅه وکړئ، یا لومړی ټیلیفون بیا چالان کړئ. بیا اپ ټول خوندي شوي شیان ګوري، چې یو څه وخت نیسي. که مرسته یې ونه کړه، هر څه پاکولی او له سره پیلولی شئ. په دې صورت کې ستاسو پیغامونه، اړیکې او هویت له منځه ځي.</string>
+    <string name="database_older_body">دا د یوې زړې ازمایښتي نسخې دي او بېرته نه راګرځي. د اپ د بیا کارولو لپاره هر څه پاک او له سره پیل کړئ.</string>
+    <string name="database_try_again">بیا هڅه</string>
+    <string name="database_trying">هڅه کېږي…</string>
+    <string name="database_erase">پاکول او له سره پیل</string>
+</resources>

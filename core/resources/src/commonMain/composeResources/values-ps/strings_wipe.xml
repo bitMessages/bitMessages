@@ -1,0 +1,25 @@
+<resources>
+    <string name="wipe_close">بې پاکولو تړل</string>
+    <string name="wipe_screen_title">بېړنی پاکول</string>
+    <string name="wipe_title">هر څه پاک شي؟</string>
+    <string name="wipe_body">دا ټول چټونه او ستاسو هویت پاکوي. دا کار بېرته نه شئ راګرځولی.</string>
+    <string name="wipe_title_keep_saved">چټونه او ستاسو هویت پاک شي؟</string>
+    <string name="wipe_body_keep_saved">دا ټول چټونه، ستاسو هویت او په خوندي شویو پیغامونو کې غږیز پیغامونه پاکوي. هلته لیکلي یادښتونه عموماً په دې ټیلیفون کې پاتې کېږي، او هغه چې هلته مخکې لېږل شوي، ښودلی شي چې تاسو له چا سره خبرې کوئ. دا کار بېرته نه شئ راګرځولی.</string>
+    <string name="wipe_failed_title">پاکول پای ته ونه رسېدل</string>
+    <string name="wipe_failed_body">ځینې معلومات لا هم په دې ټیلیفون کې دي. د بیا هڅې لپاره تڼۍ بیا ونیسئ. که بیا هم ونه شي، زېرمه خالي کړئ یا اپ ړنګ کړئ.</string>
+    <string name="wipe_hold">د پاکولو لپاره یې ونیسئ</string>
+    <string name="wipe_covered">بل اپ پرده پوښلې ده. د پاکولو لپاره یې وتړئ.</string>
+    <plurals name="wipe_hold_description">
+        <item quantity="one">ټول معلومات پاکول. دوه ځلې ټک وکړئ او %1$d ثانیه یې ونیسئ</item>
+        <item quantity="other">ټول معلومات پاکول. دوه ځلې ټک وکړئ او %1$d ثانیې یې ونیسئ</item>
+    </plurals>
+    <plurals name="wipe_hold_description_keep_saved">
+        <item quantity="one">چټونه او خپل هویت پاکول. دوه ځلې ټک وکړئ او %1$d ثانیه یې ونیسئ</item>
+        <item quantity="other">چټونه او خپل هویت پاکول. دوه ځلې ټک وکړئ او %1$d ثانیې یې ونیسئ</item>
+    </plurals>
+    <string name="wipe_progress">د پاکولو لپاره د نیولو پرمختګ</string>
+    <plurals name="wipe_progress_left">
+        <item quantity="one">په %1$d ثانیه کې پاکېږي</item>
+        <item quantity="other">په %1$d ثانیو کې پاکېږي</item>
+    </plurals>
+</resources>

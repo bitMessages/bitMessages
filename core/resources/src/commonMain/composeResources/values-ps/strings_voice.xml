@@ -1,0 +1,4 @@
+<resources>
+    <string name="voice_microphone_denied">د غږیزو پیغامونو د ثبتولو لپاره په امستنو کې دې اپ ته د مایکروفون اجازه ورکړئ.</string>
+    <string name="voice_recording_failed">غږیز پیغام ثبت نه شو. بیا هڅه وکړئ.</string>
+</resources>

@@ -42,6 +42,7 @@
     <locale android:name="pa" />
     <locale android:name="pa-Arab" />
     <locale android:name="pl" />
+    <locale android:name="ps" />
     <locale android:name="pt" />
     <locale android:name="pt-BR" />
     <locale android:name="ro" />

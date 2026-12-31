@@ -1,0 +1,57 @@
+<resources>
+    <plurals name="outbox_waiting">
+        <item quantity="one">%1$d په انتظار</item>
+        <item quantity="other">%1$d په انتظار</item>
+    </plurals>
+    <plurals name="outbox_failed">
+        <item quantity="one">%1$d ونه لېږل شو</item>
+        <item quantity="other">%1$d ونه لېږل شول</item>
+    </plurals>
+    <string name="outbox_summary">%1$s · %2$s</string>
+    <string name="outbox_summary_label">%1$s، %2$s</string>
+    <string name="outbox_nothing">هېڅ په انتظار کې نشته</string>
+    <string name="outbox_line_android">د بټرۍ سپما کولی شي اپ په شالید کې ودروي.</string>
+    <string name="outbox_line_ios">کله چې اپ خلاص نه وي، رسول ورو وي.</string>
+    <string name="outbox_line_empty">هغو peers او د ډلو غړو ته پیغامونه چې له واټنه بهر دي، دلته انتظار باسي.</string>
+    <string name="outbox_reason_out_of_range">Peer له دې وخته له واټنه بهر دی: %1$s</string>
+    <string name="outbox_reason_out_of_range_now">Peer له واټنه بهر دی</string>
+    <string name="outbox_reason_sending">اوس لېږل کېږي</string>
+    <string name="outbox_reason_waiting_recipient">د ترلاسه کوونکي ټیلیفون ته انتظار</string>
+    <string name="outbox_reason_in_range_not_sent">Peer په واټن کې دی، لا نه دی لېږل شوی</string>
+    <string name="outbox_reason_no_peers">له دې وخته نږدې peer نشته: %1$s</string>
+    <string name="outbox_reason_photo">دا انځور هغه وخت ځي چې %1$s نږدې وي.</string>
+    <string name="outbox_reason_delivered">%1$d له %2$d ته ورسېد</string>
+    <plurals name="outbox_reason_waiting_members">
+        <item quantity="one">%1$d غړي ته انتظار</item>
+        <item quantity="other">%1$d غړو ته انتظار</item>
+    </plurals>
+    <string name="outbox_reason_failed">ونه رسېد</string>
+    <plurals name="outbox_reason_not_delivered">
+        <item quantity="one">%1$d غړي ته ونه رسېد</item>
+        <item quantity="other">%1$d غړو ته ونه رسېد</item>
+    </plurals>
+    <string name="outbox_fails_in">په %1$d س کې ناکامېږي</string>
+    <plurals name="outbox_fails_in_label">
+        <item quantity="one">په %1$d ساعت کې ناکامېږي</item>
+        <item quantity="other">په %1$d ساعتونو کې ناکامېږي</item>
+    </plurals>
+    <string name="outbox_partly_delivered">%1$d له %2$d ته ورسېد. د لېږلو د کتار وخت پای ته ورسېد</string>
+    <string name="outbox_too_old">د بیا لېږلو لپاره ډېر زوړ دی</string>
+    <string name="outbox_cancel">لغوه</string>
+    <string name="outbox_delete">ړنګول</string>
+    <string name="outbox_retry">اوس بیا هڅه</string>
+    <string name="outbox_send_again">بیا لېږل</string>
+    <string name="outbox_cancel_label">%1$s ته پیغام لغوه کول</string>
+    <string name="outbox_retry_label">%1$s ته د پیغام بیا هڅه اوس</string>
+    <string name="outbox_delete_label">%1$s ته پیغام ړنګول</string>
+    <string name="outbox_send_again_label">%1$s ته بیا لېږل</string>
+    <plurals name="outbox_send_again_group_label">
+        <item quantity="one">د %2$s هغه %1$d غړي ته بیا لېږل چې ورته نه دی رسېدلی</item>
+        <item quantity="other">د %2$s هغو %1$d غړو ته بیا لېږل چې ورته نه دی رسېدلی</item>
+    </plurals>
+    <string name="outbox_card_label">%1$s ته پیغام: %2$s. %3$s</string>
+    <string name="outbox_card_group_label">%1$s ته د ډلې پیغام: %2$s. %3$s</string>
+    <string name="outbox_delete_failed">پیغام ړنګ نه شو. بیا هڅه وکړئ.</string>
+    <string name="outbox_send_again_failed">پیغام بیا ونه لېږل شو. بیا هڅه وکړئ.</string>
+    <string name="outbox_send_again_too_old">پیغام د بیا لېږلو لپاره ډېر زوړ دی.</string>
+</resources>

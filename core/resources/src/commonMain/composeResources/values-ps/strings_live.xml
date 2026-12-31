@@ -1,0 +1,31 @@
+<resources>
+    <string name="live_title">د سیمې چټ</string>
+    <plurals name="live_in_area">
+        <item quantity="one">%1$d په دې سیمه کې · عامه</item>
+        <item quantity="other">%1$d په دې سیمه کې · عامه</item>
+    </plurals>
+    <string name="live_out_of_range">له واټنه بهر</string>
+    <string name="live_public">عامه چټ</string>
+    <plurals name="live_in_area_description">
+        <item quantity="one">%1$d په دې سیمه کې، عامه</item>
+        <item quantity="other">%1$d په دې سیمه کې، عامه</item>
+    </plurals>
+    <string name="live_banner_public">عامه. کوډ شوی نه دی. هر څوک چې شبکه ورته رسېږي، دا لوستلی شي.</string>
+    <string name="live_nickname_verified">%1$s، تایید شوی</string>
+    <string name="live_nickname_fingerprint">%1$s، ګوتنښه په %2$s پیلېږي</string>
+    <string name="live_nickname_options">اختیارونه پرانیستل</string>
+    <string name="live_event_joined">%1$s اوس په سیمه کې</string>
+    <string name="live_event_you_left">تاسو له سیمې ووتئ: %1$s</string>
+    <string name="live_empty_title">لا تر اوسه پیغام نشته</string>
+    <string name="live_empty_hint">عامه، کوډ شوی نه دی: هر څوک چې شبکه ورته رسېږي، لوستلی یې شي.</string>
+    <string name="live_composer_placeholder">د دې سیمې ټولو ته پیغام</string>
+    <string name="live_send">د دې سیمې ټولو ته لېږل</string>
+    <string name="live_nobody_near">همدا اوس نږدې څوک نشته.</string>
+    <string name="live_not_sent">ونه لېږل شو</string>
+    <string name="live_still_nobody">لا هم نږدې څوک نشته. ونه لېږل شو.</string>
+    <string name="live_still_no_bluetooth">%1$s ونه لېږل شو.</string>
+    <string name="live_counter_hint">د دې چټ پیغام باید په یوه بسته کې ځای شي.</string>
+    <string name="live_counter_hint_over">د سیمې چټ لپاره ډېر اوږد دی. لنډ یې کړئ.</string>
+    <string name="live_action_message_privately">شخصي پیغام</string>
+    <string name="live_no_private_chat">شخصي چټ پرانیستل نه شو.</string>
+</resources>

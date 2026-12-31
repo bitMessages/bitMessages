@@ -150,6 +150,7 @@
 				pa,
 				"pa-Arab",
 				pl,
+				ps,
 				"pt-BR",
 				"pt-PT",
 				ro,

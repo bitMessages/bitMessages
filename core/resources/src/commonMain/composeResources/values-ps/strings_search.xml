@@ -1,0 +1,20 @@
+<resources>
+    <string name="search_open">لټون</string>
+    <string name="search_close">لټون تړل</string>
+    <string name="search_close_to_tab">لټون تړل، %1$s ته شاته</string>
+    <string name="tab_search_chats">چټونه لټول</string>
+    <string name="tab_search_people">خلک لټول</string>
+    <string name="search_all_chats">ټول چټونه</string>
+    <string name="search_everyone">ټول</string>
+    <string name="search_group_chats">چټونه</string>
+    <string name="search_group_people">خلک</string>
+    <string name="search_recent">وروستي</string>
+    <string name="search_recent_clear_all">ټول پاکول</string>
+    <string name="search_recent_remove">%1$s له وروستیو لرې کول</string>
+    <string name="search_no_results">د «%1$s» لپاره پایله نشته</string>
+    <string name="search_no_results_hint">لټون د چټونو نومونه او خلک ګوري. د پیغامونو متن به په راتلونکې نسخه کې راشي.</string>
+    <plurals name="search_results_count">
+        <item quantity="one">%1$d پایله</item>
+        <item quantity="other">%1$d پایلې</item>
+    </plurals>
+</resources>
