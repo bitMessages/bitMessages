@@ -170,7 +170,7 @@ one line `TEAM_ID=<your Apple team id>`; git ignores it, and the team is never c
 ## CI and releases (`.github/workflows`, `fastlane/`)
 
 - `ci.yml` (pull requests, `main`): Android host tests and a debug APK; iOS simulator tests and a simulator build.
-- `release.yml` (tags `v*.*.*`): fastlane builds a signed AAB/APK (Play internal and closed testing, drafts; APK on the GitHub
+- `release.yml` (tags `v*.*.*`): fastlane builds a signed AAB/APK (Play internal track, draft; APK on the GitHub
   Release) and a signed IPA (TestFlight). Version name = tag, version code = run number. Secrets: `fastlane/README.md`.
 - `template-init.yml`: one-time renaming of a repository created from the template.
 - Store metadata lives in `fastlane/metadata/{android,ios}/<locale>/`; every upload lane leaves a draft.
