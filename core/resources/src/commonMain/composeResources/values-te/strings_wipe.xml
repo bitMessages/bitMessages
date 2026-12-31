@@ -1,0 +1,25 @@
+<resources>
+    <string name="wipe_close">చెరిపివేయకుండా మూసివేయండి</string>
+    <string name="wipe_screen_title">అత్యవసర చెరిపివేత</string>
+    <string name="wipe_title">అన్నీ చెరిపివేయాలా?</string>
+    <string name="wipe_body">ఇది అన్ని చాట్‌లను, మీ గుర్తింపును చెరిపివేస్తుంది. దీన్ని వెనక్కి తీసుకోలేరు.</string>
+    <string name="wipe_title_keep_saved">చాట్‌లను, మీ గుర్తింపును చెరిపివేయాలా?</string>
+    <string name="wipe_body_keep_saved">ఇది అన్ని చాట్‌లను, మీ గుర్తింపును, సేవ్ చేసిన మెసేజ్‌లలోని వాయిస్ మెసేజ్‌లను చెరిపివేస్తుంది. అక్కడి టెక్స్ట్ నోట్స్ సాధారణంగా ఈ ఫోన్‌లో ఉంటాయి, అక్కడికి ఫార్వర్డ్ చేసినవి మీరు ఎవరితో మాట్లాడతారో చూపించవచ్చు. దీన్ని వెనక్కి తీసుకోలేరు.</string>
+    <string name="wipe_failed_title">చెరిపివేత పూర్తి కాలేదు</string>
+    <string name="wipe_failed_body">కొంత డేటా ఇంకా ఈ ఫోన్‌లో ఉంది. మళ్లీ ప్రయత్నించడానికి బటన్‌ను నొక్కి పట్టుకోండి. ఇలాగే విఫలమవుతుంటే, స్టోరేజ్ ఖాళీ చేయండి లేదా యాప్‌ను తొలగించండి.</string>
+    <string name="wipe_hold">చెరిపివేయడానికి నొక్కి పట్టుకోండి</string>
+    <string name="wipe_covered">వేరే యాప్ స్క్రీన్‌ను కప్పేస్తోంది. చెరిపివేయడానికి దాన్ని మూసివేయండి.</string>
+    <plurals name="wipe_hold_description">
+        <item quantity="one">మొత్తం డేటాను చెరిపివేయండి. రెండుసార్లు నొక్కి %1$d సెకను పట్టుకోండి</item>
+        <item quantity="other">మొత్తం డేటాను చెరిపివేయండి. రెండుసార్లు నొక్కి %1$d సెకన్లు పట్టుకోండి</item>
+    </plurals>
+    <plurals name="wipe_hold_description_keep_saved">
+        <item quantity="one">చాట్‌లను, మీ గుర్తింపును చెరిపివేయండి. రెండుసార్లు నొక్కి %1$d సెకను పట్టుకోండి</item>
+        <item quantity="other">చాట్‌లను, మీ గుర్తింపును చెరిపివేయండి. రెండుసార్లు నొక్కి %1$d సెకన్లు పట్టుకోండి</item>
+    </plurals>
+    <string name="wipe_progress">చెరిపివేత కోసం పట్టుకున్న పురోగతి</string>
+    <plurals name="wipe_progress_left">
+        <item quantity="one">%1$d సెకనులో చెరిగిపోతుంది</item>
+        <item quantity="other">%1$d సెకన్లలో చెరిగిపోతుంది</item>
+    </plurals>
+</resources>

@@ -1,0 +1,136 @@
+<resources>
+    <string name="avatar_title">అవతార్‌ను ఎంచుకోండి</string>
+    <string name="avatar_close_label">సేవ్ చేయకుండా మూసివేయండి</string>
+    <string name="avatar_preview_label">మీ అవతార్: %1$s, %2$s</string>
+    <string name="avatar_caption_default">డిఫాల్ట్, మీ కీ నుండి తయారైంది</string>
+    <string name="avatar_caption_chosen">నెట్‌వర్క్ చేరే ఎవరికైనా ఇది త్వరలో కనిపిస్తుంది</string>
+    <string name="avatar_shuffle">మార్చి చూపండి</string>
+    <string name="avatar_kind_shapes">ఆకారాలు</string>
+    <string name="avatar_kind_emoji">ఎమోజీ</string>
+    <string name="avatar_kind_letter">అక్షరం</string>
+    <string name="avatar_color">రంగు</string>
+    <string name="avatar_emoji_label">ఎమోజీ %1$s</string>
+    <string name="avatar_letter_label">అక్షరం %1$s</string>
+    <string name="avatar_letter_text">మీరు ఎంచుకున్న రంగుపై మీ పేరులోని మొదటి అక్షరం. మీ పేరు మారిస్తే ఇది కూడా మారుతుంది.</string>
+    <string name="avatar_group_title">గ్రూప్ అవతార్</string>
+    <string name="avatar_back_label">సేవ్ చేయకుండా వెనుకకు</string>
+    <string name="avatar_group_preview_label">గ్రూప్ అవతార్: %1$s, %2$s</string>
+    <string name="avatar_group_caption_new">గ్రూప్‌లోని అందరికీ ఇది కనిపిస్తుంది</string>
+    <string name="avatar_group_caption_default">డిఫాల్ట్, గ్రూప్ ఐడీ నుండి తయారైంది</string>
+    <string name="avatar_group_caption_chosen">తర్వాతి గ్రూప్ అప్‌డేట్‌తో సభ్యులకు ఇది కనిపిస్తుంది</string>
+    <string name="avatar_group_letter_text">మీరు ఎంచుకున్న రంగుపై గ్రూప్ పేరులోని మొదటి అక్షరం. గ్రూప్ పేరు మారితే ఇది కూడా మారుతుంది.</string>
+    <string name="avatar_use_default">డిఫాల్ట్‌ను ఉపయోగించండి</string>
+    <string name="avatar_change_label">అవతార్‌ను మార్చండి</string>
+    <string-array name="avatar_shape_names">
+        <item>గులకరాయి</item>
+        <item>వజ్రం</item>
+        <item>శిఖరం</item>
+        <item>షడ్భుజి</item>
+        <item>చుక్క</item>
+        <item>ఆకు</item>
+        <item>హృదయం</item>
+        <item>నెలవంక</item>
+        <item>మెరుపు తళుకు</item>
+        <item>నక్షత్రం</item>
+        <item>విస్ఫోటనం</item>
+        <item>సూర్యుడు</item>
+        <item>ఆస్టరిస్క్</item>
+        <item>ఇసుక గడియారం</item>
+        <item>గాలిపూలు</item>
+        <item>దిక్సూచి</item>
+        <item>మూడు రేకులు</item>
+        <item>పువ్వు</item>
+        <item>వికసించిన పువ్వు</item>
+        <item>రోజా ఆకారం</item>
+        <item>పూత</item>
+        <item>ఉంగరం</item>
+        <item>లక్ష్యం</item>
+        <item>గ్రహం</item>
+        <item>చారలు</item>
+        <item>అలలు</item>
+        <item>జిగ్‌జాగ్</item>
+        <item>బాణపు గీతలు</item>
+        <item>ఇంద్రధనుస్సు</item>
+        <item>సిగ్నల్</item>
+        <item>ఈక్వలైజర్</item>
+        <item>మెరుపు</item>
+        <item>ఐదు</item>
+        <item>మూడు</item>
+        <item>కాంతివలయం</item>
+        <item>గుత్తి</item>
+        <item>గళ్లు</item>
+        <item>టైల్స్</item>
+        <item>పిక్సెల్ హృదయం</item>
+        <item>బొంత</item>
+        <item>చిరునవ్వు</item>
+        <item>కన్నుగీటు</item>
+        <item>దెయ్యం</item>
+        <item>పిల్లి</item>
+        <item>రోబో</item>
+        <item>మొలక</item>
+        <item>పర్వతం</item>
+        <item>చేప</item>
+        <item>మేఘం</item>
+        <item>మంచు రేణువు</item>
+        <item>పైన్ చెట్టు</item>
+        <item>పుట్టగొడుగు</item>
+        <item>మంట</item>
+        <item>కాక్టస్</item>
+        <item>పంజా</item>
+        <item>ఈక</item>
+        <item>కిరీటం</item>
+        <item>రత్నం</item>
+        <item>తాళంచెవి</item>
+        <item>లంగరు</item>
+        <item>గొడుగు</item>
+        <item>గంట</item>
+        <item>కప్పు</item>
+        <item>గాలిపటం</item>
+        <item>ఘనం</item>
+        <item>సర్పిలం</item>
+        <item>అనంతం</item>
+        <item>హ్యాష్</item>
+        <item>సగం</item>
+        <item>పావు భాగాలు</item>
+        <item>చక్రం</item>
+        <item>లింక్‌లు</item>
+        <item>గుడ్లగూబ</item>
+        <item>పక్షి</item>
+        <item>కుందేలు</item>
+        <item>ఎలుగుబంటి</item>
+        <item>కప్ప</item>
+        <item>నక్క</item>
+        <item>సీతాకోకచిలుక</item>
+        <item>నత్త</item>
+    </string-array>
+    <string-array name="avatar_color_names">
+        <item>లేత గులాబీ</item>
+        <item>లేత ఆప్రికాట్</item>
+        <item>లేత ఆవాలు</item>
+        <item>లేత నాచు</item>
+        <item>లేత టీల్</item>
+        <item>లేత ఆకాశం</item>
+        <item>లేత ఐరిస్</item>
+        <item>లేత ఆర్కిడ్</item>
+        <item>ముదురు గులాబీ</item>
+        <item>ముదురు ఆప్రికాట్</item>
+        <item>ముదురు ఆవాలు</item>
+        <item>ముదురు నాచు</item>
+        <item>ముదురు టీల్</item>
+        <item>ముదురు ఆకాశం</item>
+        <item>ముదురు ఐరిస్</item>
+        <item>ముదురు ఆర్కిడ్</item>
+        <item>రాయి</item>
+        <item>పొగమంచు</item>
+        <item>గ్రాఫైట్</item>
+        <item>అంబర్ గోధుమ</item>
+        <item>లేత పగడం</item>
+        <item>లేత నిమ్మ</item>
+        <item>లేత సముద్రం</item>
+        <item>లేత వయొలెట్</item>
+        <item>ముదురు పగడం</item>
+        <item>ముదురు నిమ్మ</item>
+        <item>ముదురు సముద్రం</item>
+        <item>ముదురు వయొలెట్</item>
+    </string-array>
+</resources>

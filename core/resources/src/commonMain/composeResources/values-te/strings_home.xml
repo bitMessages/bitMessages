@@ -1,0 +1,153 @@
+<resources>
+    <string name="home_title">bitMessages</string>
+    <string name="home_title_label">bitMessages. అత్యవసర చెరిపివేతను ప్రారంభించడానికి ఎక్కువసేపు నొక్కండి</string>
+    <string name="home_wipe_counting">%1$d సెకన్లలో మొత్తం డేటా చెరిగిపోతుంది</string>
+    <string name="home_wipe_body">ఈ ఫోన్‌లోని చాట్‌లు, కీలు, కాంటాక్ట్‌లు. స్క్రీన్ ఆఫ్ చేస్తే ఆగిపోతుంది</string>
+    <string name="home_wipe_counting_keep_saved">%1$d సెకన్లలో చాట్‌లు, మీ గుర్తింపు చెరిగిపోతాయి</string>
+    <string name="home_wipe_body_keep_saved">సేవ్ చేసిన మెసేజ్‌లు సాధారణంగా ఉంటాయి. స్క్రీన్ ఆఫ్ చేస్తే ఆగిపోతుంది</string>
+    <string name="home_wipe_cancel_label">రద్దు చేయండి. ఏదీ చెరిగిపోదు</string>
+    <string name="home_wipe_stopped">ఏదీ చెరిగిపోలేదు</string>
+    <string name="home_wipe_stopped_left">మీరు ఈ స్క్రీన్ నుండి వెళ్లినప్పుడు ఆగిపోయింది. ఏదీ చెరిగిపోలేదు</string>
+    <plurals name="home_chip_in_area">
+        <item quantity="one">ఈ ప్రాంతంలో %1$d peer. Bluetooth నెట్‌వర్క్ ఆన్‌లో ఉంది.</item>
+        <item quantity="other">ఈ ప్రాంతంలో %1$d peers. Bluetooth నెట్‌వర్క్ ఆన్‌లో ఉంది.</item>
+    </plurals>
+    <string name="home_chip_no_peers">ఈ ప్రాంతంలో peers లేరు. Bluetooth నెట్‌వర్క్ ఆన్‌లో ఉంది.</string>
+    <string name="home_chip_bluetooth_on">Bluetooth నెట్‌వర్క్ ఆన్‌లో ఉంది.</string>
+    <string name="home_chip_bluetooth_off">Bluetooth ఆఫ్‌లో ఉంది.</string>
+    <string name="home_chip_bluetooth_not_allowed">Bluetoothకు అనుమతి లేదు.</string>
+    <string name="home_chip_location_off">లొకేషన్ ఆఫ్‌లో ఉంది.</string>
+    <string name="home_chip_short_bluetooth_off">Bluetooth ఆఫ్</string>
+    <string name="home_bt_off_title">Bluetooth ఆఫ్‌లో ఉంది</string>
+    <string name="home_bt_off_body">ఫోన్ సెట్టింగ్‌లలో దాన్ని ఆన్ చేయండి. అది లేకుండా యాప్ వ్యక్తులను కనుగొనలేదు, మెసేజ్‌లను పంపలేదు.</string>
+    <string name="home_bt_denied_title">Bluetoothకు అనుమతి లేదు</string>
+    <string name="home_bt_denied_body">యాప్ peersను కనుగొని మెసేజ్‌లు పంపేందుకు Bluetoothను అనుమతించండి.</string>
+    <string name="home_bt_denied_action">Bluetoothను అనుమతించండి</string>
+    <string name="home_location_off_title">లొకేషన్ ఆఫ్‌లో ఉంది</string>
+    <string name="home_location_off_body">ఈ Android వెర్షన్‌లో లొకేషన్ ఆఫ్‌లో ఉంటే యాప్ peersను కనుగొనలేదు.</string>
+    <string name="home_live_area">ఏరియా లైవ్ చాట్</string>
+    <plurals name="home_live_area_sub">
+        <item quantity="one">ఈ ప్రాంతంలో %1$d · పబ్లిక్</item>
+        <item quantity="other">ఈ ప్రాంతంలో %1$d · పబ్లిక్</item>
+    </plurals>
+    <plurals name="home_live_area_label">
+        <item quantity="one">ఏరియా లైవ్ చాట్, పబ్లిక్. ఈ ప్రాంతంలో %1$d peer</item>
+        <item quantity="other">ఏరియా లైవ్ చాట్, పబ్లిక్. ఈ ప్రాంతంలో %1$d peers</item>
+    </plurals>
+    <string name="home_live_area_nobody">ప్రస్తుతం ఈ ప్రాంతంలో ఎవరూ లేరు</string>
+    <string name="home_live_area_bluetooth_off">చేరడానికి Bluetoothను ఆన్ చేయండి</string>
+    <string name="home_live_area_not_allowed">చేరడానికి Bluetoothను అనుమతించండి</string>
+    <string name="home_live_area_location_off">చేరడానికి లొకేషన్‌ను ఆన్ చేయండి</string>
+    <string name="home_live_area_label_state">ఏరియా లైవ్ చాట్, పబ్లిక్. %1$s</string>
+    <string name="home_live_area_label_unknown">ఏరియా లైవ్ చాట్, పబ్లిక్</string>
+    <string name="home_row_group">గ్రూప్</string>
+    <string name="home_row_pinned">పిన్ చేశారు</string>
+    <string name="home_row_muted">మ్యూట్‌లో ఉంది</string>
+    <plurals name="home_row_hops">
+        <item quantity="one">%1$d హాప్ మీదుగా</item>
+        <item quantity="other">%1$d హాప్‌ల మీదుగా</item>
+    </plurals>
+    <plurals name="home_row_unread">
+        <item quantity="one">%1$d చదవనిది</item>
+        <item quantity="other">%1$d చదవనివి</item>
+    </plurals>
+    <string name="home_preview_sender">%1$s: %2$s</string>
+    <string name="home_preview_draft">డ్రాఫ్ట్:</string>
+    <string name="home_preview_voice">వాయిస్ మెసేజ్, %1$s</string>
+    <string name="home_preview_photo">ఫోటో · %1$s</string>
+    <string name="home_preview_photo_label">ఫోటో, %1$s</string>
+    <string name="home_preview_file">%1$s · %2$s</string>
+    <string name="home_preview_file_label">ఫైల్, %1$s</string>
+    <string name="home_preview_file_label_caption">ఫైల్, %1$s, %2$s</string>
+    <string name="home_preview_reaction">“%3$s” మెసేజ్‌కు %1$s ఇచ్చిన రియాక్షన్ %2$s</string>
+    <string name="home_status_failed">పంపలేదు</string>
+    <string name="home_action_pin">పిన్ చేయండి</string>
+    <string name="home_action_unpin">అన్‌పిన్ చేయండి</string>
+    <string name="home_action_mute">మ్యూట్ చేయండి</string>
+    <string name="home_action_unmute">అన్‌మ్యూట్ చేయండి</string>
+    <string name="home_action_archive">ఆర్కైవ్ చేయండి</string>
+    <string name="home_action_unarchive">ఆర్కైవ్ నుండి తీయండి</string>
+    <string name="home_action_delete">తొలగించండి</string>
+    <string name="home_action_open">చాట్‌ను తెరవండి</string>
+    <string name="home_action_select">ఎంచుకోండి</string>
+    <string name="home_action_unselect">ఎంపికను తీసివేయండి</string>
+    <plurals name="home_selected">
+        <item quantity="one">%1$d ఎంచుకున్నారు</item>
+        <item quantity="other">%1$d ఎంచుకున్నారు</item>
+    </plurals>
+    <string name="home_cancel_selection">ఎంపికను రద్దు చేయండి</string>
+    <string name="home_archived">ఆర్కైవ్</string>
+    <plurals name="home_archived_label">
+        <item quantity="one">ఆర్కైవ్, %1$d చాట్</item>
+        <item quantity="other">ఆర్కైవ్, %1$d చాట్‌లు</item>
+    </plurals>
+    <plurals name="home_empty_peers">
+        <item quantity="one">ఈ ప్రాంతంలో %1$d peer ఉన్నారు. మెసేజ్ పంపడానికి ప్లస్‌ను నొక్కండి.</item>
+        <item quantity="other">ఈ ప్రాంతంలో %1$d peers ఉన్నారు. మెసేజ్ పంపడానికి ప్లస్‌ను నొక్కండి.</item>
+    </plurals>
+    <string name="home_empty_open_live">ఏరియా లైవ్ చాట్‌ను తెరవండి</string>
+    <string name="home_no_results_title">చాట్‌లు కనిపించలేదు</string>
+    <string name="home_no_results_body">“%1$s”కు సరిపోయే చాట్ లేదు.</string>
+    <string name="home_create">కొత్త మెసేజ్ లేదా కొత్త గ్రూప్</string>
+    <string name="home_new_message">కొత్త మెసేజ్</string>
+    <string name="home_new_group_size">గరిష్ఠంగా %1$d మంది</string>
+    <string name="home_new_scan">QR కోడ్‌ను స్కాన్ చేయండి</string>
+    <string name="home_new_scan_body">ఫ్రెండ్‌ను వెరిఫై చేసి చాట్ ప్రారంభించండి</string>
+    <string name="home_new_bt_off">Bluetooth ఆఫ్‌లో ఉంది, కాబట్టి దగ్గర్లో ఉన్నవారు కనిపించరు. మీకు తెలిసినవారికి పంపే మెసేజ్‌లు అవుట్‌బాక్స్‌లో వేచి ఉంటాయి.</string>
+    <string name="home_new_bt_denied">యాప్‌కు Bluetooth అనుమతి లేదు, కాబట్టి దగ్గర్లో ఉన్నవారు కనిపించరు. మీకు తెలిసినవారికి పంపే మెసేజ్‌లు అవుట్‌బాక్స్‌లో వేచి ఉంటాయి.</string>
+    <string name="home_new_location_off">లొకేషన్ ఆఫ్‌లో ఉంది, కాబట్టి ఈ Android వెర్షన్‌లో దగ్గర్లో ఉన్నవారు కనిపించరు. మీకు తెలిసినవారికి పంపే మెసేజ్‌లు అవుట్‌బాక్స్‌లో వేచి ఉంటాయి.</string>
+    <plurals name="home_snackbar_deleted">
+        <item quantity="one">%1$d చాట్ తొలగించబడింది</item>
+        <item quantity="other">%1$d చాట్‌లు తొలగించబడ్డాయి</item>
+    </plurals>
+    <string name="home_snackbar_undo">చర్య రద్దు</string>
+    <plurals name="home_snackbar_left_area">
+        <item quantity="one">మీరు ఈ ప్రాంతం దాటి వెళ్లారు. %1$d గ్రూప్ పరిధి బయట ఉంది.</item>
+        <item quantity="other">మీరు ఈ ప్రాంతం దాటి వెళ్లారు. %1$d గ్రూప్‌లు పరిధి బయట ఉన్నాయి.</item>
+    </plurals>
+    <string name="home_network_title">నెట్‌వర్క్</string>
+    <string name="home_network_in_area">ఈ ప్రాంతంలో</string>
+    <string name="home_network_nearby">దగ్గర్లో (1 హాప్)</string>
+    <string name="home_network_via_hops">హాప్‌ల మీదుగా (గరిష్ఠంగా 7)</string>
+    <plurals name="home_network_peers">
+        <item quantity="one">%1$d peer</item>
+        <item quantity="other">%1$d peers</item>
+    </plurals>
+    <string name="home_network_fast_transfer">ఫాస్ట్ ట్రాన్స్‌ఫర్</string>
+    <string name="home_network_battery">బ్యాటరీ మోడ్</string>
+    <string name="home_network_on">ఆన్</string>
+    <string name="home_network_off">ఆఫ్</string>
+    <string name="home_network_not_allowed">అనుమతి లేదు</string>
+    <string name="home_network_location_off">లొకేషన్ ఆఫ్</string>
+    <string name="home_battery_balanced">సమతుల్యం</string>
+    <string name="home_battery_saver">బ్యాటరీ సేవర్</string>
+    <string name="home_battery_always_on">ఎప్పుడూ ఆన్</string>
+    <string name="home_network_settings">నెట్‌వర్క్ సెట్టింగ్‌లు</string>
+    <string name="home_archive_back">తిరిగి చాట్‌లకు</string>
+    <string name="home_archive_note">కొత్త మెసేజ్ వచ్చినప్పుడు చాట్ తిరిగి ‘చాట్‌లు’లోకి వస్తుంది. మ్యూట్ చేసిన చాట్‌లు ఇక్కడే ఉంటాయి.</string>
+    <string name="home_archive_empty">ఆర్కైవ్‌లో చాట్‌లు లేవు</string>
+    <string-array name="home_weekdays">
+        <item>సోమ</item>
+        <item>మంగళ</item>
+        <item>బుధ</item>
+        <item>గురు</item>
+        <item>శుక్ర</item>
+        <item>శని</item>
+        <item>ఆది</item>
+    </string-array>
+    <string-array name="home_months">
+        <item>జన</item>
+        <item>ఫిబ్ర</item>
+        <item>మార్చి</item>
+        <item>ఏప్రి</item>
+        <item>మే</item>
+        <item>జూన్</item>
+        <item>జులై</item>
+        <item>ఆగ</item>
+        <item>సెప్టెం</item>
+        <item>అక్టో</item>
+        <item>నవం</item>
+        <item>డిసెం</item>
+    </string-array>
+    <string name="home_date">%1$d %2$s</string>
+</resources>

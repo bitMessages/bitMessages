@@ -1,0 +1,19 @@
+<resources>
+    <string name="people_scan_qr">QR కోడ్‌ను స్కాన్ చేయండి</string>
+    <string name="people_section_in_area">ఇప్పుడు ఈ ప్రాంతంలో · %1$d</string>
+    <string name="people_section_in_area_label">ఇప్పుడు ఈ ప్రాంతంలో, %1$d</string>
+    <string name="people_section_in_area_empty">ఇప్పుడు ఈ ప్రాంతంలో</string>
+    <string name="people_section_favorites">ఇష్టమైనవారు</string>
+    <string name="people_section_verified">వెరిఫై అయినవారు</string>
+    <string name="people_section_recent">ఇటీవల దగ్గర్లో ఉన్నవారు</string>
+    <string name="people_section_results">“%1$s” ఫలితాలు</string>
+    <string name="people_no_one_refresh">ప్రస్తుతం ఈ ప్రాంతంలో ఎవరూ లేరు. మళ్లీ వెతకడానికి కిందికి లాగండి.</string>
+    <string name="people_no_one">ప్రస్తుతం ఈ ప్రాంతంలో ఎవరూ లేరు.</string>
+    <string name="people_no_results">“%1$s”కు సరిపోయేవారు ఎవరూ లేరు.</string>
+    <string name="people_seen">చివరిగా: %1$s</string>
+    <string name="people_favorite">ఇష్టమైనవారు</string>
+    <string name="people_open_profile">ప్రొఫైల్‌ను తెరవండి</string>
+    <string name="people_empty_title">ఇంకా ఎవరూ లేరు</string>
+    <string name="people_empty_body">ఈ ప్రాంతంలో ఉన్నప్పుడు వ్యక్తులు ఇక్కడ కనిపిస్తారు.</string>
+    <string name="people_no_selection">ఒక వ్యక్తిని ఎంచుకోండి</string>
+</resources>

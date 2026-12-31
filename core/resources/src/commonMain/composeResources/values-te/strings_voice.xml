@@ -1,0 +1,4 @@
+<resources>
+    <string name="voice_microphone_denied">వాయిస్ మెసేజ్‌లను రికార్డ్ చేయడానికి సెట్టింగ్‌లలో ఈ యాప్‌కు మైక్రోఫోన్‌ను అనుమతించండి.</string>
+    <string name="voice_recording_failed">వాయిస్ మెసేజ్‌ను రికార్డ్ చేయడం కుదరలేదు. మళ్లీ ప్రయత్నించండి.</string>
+</resources>

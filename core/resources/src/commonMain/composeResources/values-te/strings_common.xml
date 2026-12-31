@@ -1,0 +1,20 @@
+<resources>
+    <string name="common_back">వెనుకకు</string>
+    <string name="common_close">మూసివేయండి</string>
+    <string name="common_cancel">రద్దు చేయండి</string>
+    <string name="common_ok">సరే</string>
+    <string name="common_more_options">మరిన్ని ఆప్షన్‌లు</string>
+    <string name="common_clear_search">సెర్చ్‌ను క్లియర్ చేయండి</string>
+    <string name="common_loading">లోడ్ అవుతోంది</string>
+    <string name="common_expanded">విస్తరించి ఉంది</string>
+    <string name="common_collapsed">కుదించి ఉంది</string>
+    <string name="common_network_details">నెట్‌వర్క్ వివరాలను తెరవండి</string>
+    <string name="common_reactions_show_all">ఎవరు రియాక్ట్ అయ్యారో చూపండి</string>
+    <string name="common_not_saved">సేవ్ కాలేదు</string>
+    <plurals name="common_reactions_more">
+        <item quantity="one">మరో %1$d రియాక్షన్</item>
+        <item quantity="other">మరో %1$d రియాక్షన్‌లు</item>
+    </plurals>
+    <string name="common_clock_title">తేదీ, సమయాన్ని చెక్ చేయండి</string>
+    <string name="common_clock_body">ఈ ఫోన్‌లోనూ దగ్గర్లోని ఒక ఫోన్‌లోనూ సమయం వేరుగా ఉంది, అందుకే అవి కనెక్ట్ కాలేకపోతున్నాయి. సెట్టింగ్‌లలో ఆటోమేటిక్ తేదీ, సమయాన్ని ఆన్ చేయండి.</string>
+</resources>
