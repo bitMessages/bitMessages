@@ -79,6 +79,7 @@ import androidx.compose.ui.unit.dp
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
 import com.yet1other.bit.domain.chat.model.MessageKey
 import com.yet1other.bit.domain.photo.PhotoLimits
+import com.yet1other.bit.domain.settings.model.ChatBackground
 import com.yet1other.bit.feature.chat.DayLabel
 import com.yet1other.bit.feature.chat.main.ChatComponent
 import com.yet1other.bit.feature.chat.main.ChatComponent.Dialog
@@ -445,9 +446,10 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
                 },
             ) { padding ->
                 val background = LocalChatBackground.current
+                val wallStep = rememberWallStep(model, moves = background == ChatBackground.Gradient, motion)
                 if (model.items.isEmpty()) {
                     Box(Modifier.fillMaxSize()) {
-                        ChatWallpaper(background, Modifier.matchParentSize())
+                        ChatWallpaper(background, Modifier.matchParentSize(), step = wallStep)
                         if (model.loaded)
                             ChatEmpty(
                                 words = emptyWords(model),
@@ -461,7 +463,7 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
                     Box(Modifier.fillMaxSize()) {
                         // The bars frost the background with the messages.
                         Box(Modifier.matchParentSize().hazeSource(hazeState)) {
-                            ChatWallpaper(background, Modifier.matchParentSize())
+                            ChatWallpaper(background, Modifier.matchParentSize(), step = wallStep)
                             CompositionLocalProvider(LocalPhotoPictures provides pictures) {
                                 MessageList(
                                     model = model,
