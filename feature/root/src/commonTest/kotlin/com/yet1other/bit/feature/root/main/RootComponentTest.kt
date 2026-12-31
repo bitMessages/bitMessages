@@ -59,6 +59,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
@@ -128,9 +129,15 @@ class RootComponentTest {
         }
 
     private val appearanceFlow = MutableStateFlow(Appearance())
+
+    /** The settings are in the database, so the first screen can be there before them. */
+    private var appearanceRead = CompletableDeferred(Unit)
     private val appearance =
         object : AppearanceRepository {
-            override val appearance: Flow<Appearance> = appearanceFlow
+            override val appearance: Flow<Appearance> = flow {
+                appearanceRead.await()
+                emitAll(appearanceFlow)
+            }
 
             override suspend fun setPalette(palette: ColorPalette) = appearanceFlow.update {
                 it.copy(palette = palette)
@@ -402,6 +409,22 @@ class RootComponentTest {
         val chosen = Appearance(ColorPalette.Pink, pureBlack = true, chatBackground = ChatBackground.Aurora)
         appearanceFlow.value = chosen
         assertEquals(chosen, root.appearance.value)
+    }
+
+    @Test
+    fun aRestoredScreenHasNoChatBackgroundUntilTheChosenOneIsRead() {
+        identityState.value = ready
+        root()
+        appearanceRead = CompletableDeferred()
+        appearanceFlow.value = Appearance(chatBackground = ChatBackground.None)
+
+        val restored = root(saved = saved())
+        assertIs<RootComponent.Child.Tab>(restored.stack.value.active.instance)
+        assertEquals(ChatBackground.None, restored.appearance.value.chatBackground)
+
+        appearanceFlow.value = Appearance()
+        appearanceRead.complete(Unit)
+        assertEquals(ChatBackground.Gradient, restored.appearance.value.chatBackground)
     }
 
     @Test

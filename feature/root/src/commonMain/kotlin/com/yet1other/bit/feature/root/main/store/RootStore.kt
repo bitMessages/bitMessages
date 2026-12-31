@@ -4,6 +4,7 @@ import com.arkivanov.mvikotlin.core.store.Store
 import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.domain.identity.IdentityState
 import com.yet1other.bit.domain.settings.model.Appearance
+import com.yet1other.bit.domain.settings.model.ChatBackground
 import com.yet1other.bit.domain.settings.model.ThemeMode
 import com.yet1other.bit.domain.wipe.WipeState
 
@@ -25,7 +26,11 @@ internal interface RootStore : Store<RootStore.Intent, RootStore.State, RootStor
         val identity: IdentityState = IdentityState.Loading,
         val wipe: WipeState,
         val theme: ThemeMode = ThemeMode.System,
-        val appearance: Appearance = Appearance(),
+        /**
+         * Until the settings are read there is no chat background: a restored chat is on the screen before them, and
+         * for one who chose none the default would show for a moment.
+         */
+        val appearance: Appearance = Appearance(chatBackground = ChatBackground.None),
         /** The answer to the last [Intent.CheckStartChat]; null until it is there. */
         val startChat: StartChat? = null,
     )
