@@ -2,7 +2,7 @@ package com.yet1other.bit.feature.tab.chats.sheet.network
 
 import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
-import com.yet1other.bit.feature.tab.chats.ChatsComponent
+import com.yet1other.bit.feature.tab.chats.main.ChatsComponent
 
 /** For Compose previews and UI tests. The default is the design's sheet: 12 in the area, 5 nearby, 7 via hops. */
 class PreviewNetworkSheetComponent(

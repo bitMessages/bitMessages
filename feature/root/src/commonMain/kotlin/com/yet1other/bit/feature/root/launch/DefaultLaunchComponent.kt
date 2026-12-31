@@ -12,10 +12,10 @@ import com.arkivanov.decompose.value.Value
 import com.arkivanov.essenty.statekeeper.SerializableContainer
 import com.arkivanov.essenty.statekeeper.StateKeeperDispatcher
 import com.yet1other.bit.domain.wipe.WipeState
-import com.yet1other.bit.feature.root.RootComponent
 import com.yet1other.bit.feature.root.launch.LaunchComponent.Child
 import com.yet1other.bit.feature.root.launch.LaunchComponent.Start
 import com.yet1other.bit.feature.root.link.AppLink
+import com.yet1other.bit.feature.root.main.RootComponent
 import com.yet1other.bit.feature.wipe.WipeComponent
 import kotlinx.serialization.Serializable
 

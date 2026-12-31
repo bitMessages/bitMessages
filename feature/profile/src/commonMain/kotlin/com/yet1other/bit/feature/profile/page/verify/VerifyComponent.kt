@@ -5,8 +5,8 @@ import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.domain.peer.model.PeerId
 import com.yet1other.bit.domain.peer.model.PeerName
-import com.yet1other.bit.feature.verify.ConfirmCodeComponent
 import com.yet1other.bit.feature.verify.PersonToVerify
+import com.yet1other.bit.feature.verify.main.ConfirmCodeComponent
 import kotlinx.coroutines.flow.Flow
 
 /**

@@ -65,8 +65,8 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
-import com.yet1other.bit.feature.chat.ChatComponent.Body
 import com.yet1other.bit.feature.chat.QuickReaction
+import com.yet1other.bit.feature.chat.main.ChatComponent.Body
 import com.yet1other.bit.feature.chat.menu.message.MessageMenuComponent
 import com.yet1other.bit.feature.chat.menu.message.MessageMenuComponent.MessageAction
 import com.yet1other.bit.feature.chat.menu.message.MessageMenuComponent.QuickChoice

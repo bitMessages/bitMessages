@@ -19,8 +19,8 @@ import com.yet1other.bit.feature.profile.page.verify.VerifyComponent.VerifyResul
 import com.yet1other.bit.feature.profile.page.verify.mapper.toModel
 import com.yet1other.bit.feature.profile.page.verify.store.VerifyStore
 import com.yet1other.bit.feature.profile.page.verify.store.VerifyStoreFactory
-import com.yet1other.bit.feature.verify.ConfirmCodeComponent
-import com.yet1other.bit.feature.verify.confirmCodeSlot
+import com.yet1other.bit.feature.verify.main.ConfirmCodeComponent
+import com.yet1other.bit.feature.verify.main.confirmCodeSlot
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map

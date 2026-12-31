@@ -2,13 +2,13 @@ package com.yet1other.bit.ui.screens.chat.component
 
 import androidx.compose.runtime.Composable
 import com.yet1other.bit.domain.chat.model.FileState
-import com.yet1other.bit.feature.chat.ChatComponent.Body
-import com.yet1other.bit.feature.chat.ChatComponent.FileTap
-import com.yet1other.bit.feature.chat.ChatComponent.Reach
-import com.yet1other.bit.feature.chat.ChatComponent.Transport
 import com.yet1other.bit.feature.chat.DayLabel
 import com.yet1other.bit.feature.chat.MessageStatus
 import com.yet1other.bit.feature.chat.QuickReaction
+import com.yet1other.bit.feature.chat.main.ChatComponent.Body
+import com.yet1other.bit.feature.chat.main.ChatComponent.FileTap
+import com.yet1other.bit.feature.chat.main.ChatComponent.Reach
+import com.yet1other.bit.feature.chat.main.ChatComponent.Transport
 import com.yet1other.bit.resources.*
 import com.yet1other.bit.resources.chat_removed
 import com.yet1other.bit.ui.common.fileText

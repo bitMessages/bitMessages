@@ -10,7 +10,7 @@ import com.yet1other.bit.feature.chat.sheet.emoji.EmojiPickerComponent
  * typed in a row. It has no search, since a search field would bring the keyboard back over it.
  *
  * It shares the reaction picker's catalog, tabs and [EmojiPickerComponent.Model] (no emoji is ever "yours" here). It
- * lives in [com.yet1other.bit.feature.chat.ChatComponent.panelSlot]; the chat owns whether it is open.
+ * lives in [com.yet1other.bit.feature.chat.main.ChatComponent.panelSlot]; the chat owns whether it is open.
  */
 interface EmojiPanelComponent {
     val model: Value<EmojiPickerComponent.Model>

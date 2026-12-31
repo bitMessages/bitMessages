@@ -92,7 +92,7 @@ import com.yet1other.bit.domain.settings.model.ChatBackground
 import com.yet1other.bit.domain.settings.model.ColorPalette
 import com.yet1other.bit.domain.settings.model.MessageTextSize
 import com.yet1other.bit.domain.settings.model.ThemeMode
-import com.yet1other.bit.feature.chat.PreviewChatComponent
+import com.yet1other.bit.feature.chat.main.PreviewChatComponent
 import com.yet1other.bit.feature.tab.settings.page.appearance.AppearanceComponent
 import com.yet1other.bit.feature.tab.settings.page.appearance.PreviewAppearanceComponent
 import com.yet1other.bit.feature.tab.settings.page.backgrounds.ChatBackgroundsComponent
@@ -169,7 +169,7 @@ import com.yet1other.bit.ui.common.rememberAppMotion
 import com.yet1other.bit.ui.common.toAppPalette
 import com.yet1other.bit.ui.common.wallpaperColorScheme
 import com.yet1other.bit.ui.common.wallpaperColorsSupported
-import com.yet1other.bit.ui.screens.chat.ChatContent
+import com.yet1other.bit.ui.screens.chat.main.ChatContent
 import com.yet1other.bit.ui.screens.tab.settings.component.SettingsNote
 import com.yet1other.bit.ui.screens.tab.settings.component.SettingsPage
 import com.yet1other.bit.ui.screens.tab.settings.component.SettingsRowIcon

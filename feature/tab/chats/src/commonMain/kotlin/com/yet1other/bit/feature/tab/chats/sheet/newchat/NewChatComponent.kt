@@ -7,7 +7,7 @@ import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.feature.avatar.AvatarPickerComponent
 import com.yet1other.bit.feature.groups.name.GroupNameComponent
 import com.yet1other.bit.feature.groups.people.GroupPeopleComponent
-import com.yet1other.bit.feature.tab.chats.ChatsComponent
+import com.yet1other.bit.feature.tab.chats.main.ChatsComponent
 import com.yet1other.bit.feature.tab.chats.sheet.newchat.message.NewMessageComponent
 import com.yet1other.bit.feature.verify.scan.ScanCodeComponent
 

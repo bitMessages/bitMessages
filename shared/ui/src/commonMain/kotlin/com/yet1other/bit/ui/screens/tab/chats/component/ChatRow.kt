@@ -52,7 +52,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.yet1other.bit.domain.chat.model.ChatKind
-import com.yet1other.bit.feature.tab.chats.ChatsComponent
+import com.yet1other.bit.feature.tab.chats.main.ChatsComponent
 import com.yet1other.bit.resources.AppTokens
 import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.chat_body_needs_update

@@ -29,10 +29,10 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.yet1other.bit.domain.chat.model.FileState
 import com.yet1other.bit.domain.chat.model.MessageKey
-import com.yet1other.bit.feature.chat.ChatComponent.Body
-import com.yet1other.bit.feature.chat.ChatComponent.FileTap
-import com.yet1other.bit.feature.chat.ChatComponent.Item
-import com.yet1other.bit.feature.chat.ChatComponent.Transfer
+import com.yet1other.bit.feature.chat.main.ChatComponent.Body
+import com.yet1other.bit.feature.chat.main.ChatComponent.FileTap
+import com.yet1other.bit.feature.chat.main.ChatComponent.Item
+import com.yet1other.bit.feature.chat.main.ChatComponent.Transfer
 import com.yet1other.bit.resources.*
 import kotlin.test.Test
 import kotlin.test.assertEquals

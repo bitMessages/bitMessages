@@ -17,7 +17,7 @@ import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.yet1other.bit.feature.tab.chats.PreviewChatsComponent
+import com.yet1other.bit.feature.tab.chats.main.PreviewChatsComponent
 import com.yet1other.bit.feature.tab.chats.page.archive.PreviewArchiveComponent
 import com.yet1other.bit.feature.tab.main.search.PreviewSearchComponent
 import com.yet1other.bit.feature.tab.outbox.PreviewOutboxComponent
@@ -26,7 +26,7 @@ import com.yet1other.bit.resources.*
 import com.yet1other.bit.ui.common.FloatingBarInsets
 import com.yet1other.bit.ui.common.FloatingTabBarDefaults
 import com.yet1other.bit.ui.common.LocalFloatingBarInsets
-import com.yet1other.bit.ui.screens.tab.chats.ChatsContent
+import com.yet1other.bit.ui.screens.tab.chats.main.ChatsContent
 import com.yet1other.bit.ui.screens.tab.chats.page.archive.ArchiveContent
 import com.yet1other.bit.ui.screens.tab.main.search.SearchList
 import com.yet1other.bit.ui.screens.tab.outbox.OutboxContent

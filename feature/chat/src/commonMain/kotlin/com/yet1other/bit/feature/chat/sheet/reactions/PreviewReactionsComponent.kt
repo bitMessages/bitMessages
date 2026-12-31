@@ -4,7 +4,7 @@ import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.domain.peer.model.Avatar
 import com.yet1other.bit.domain.peer.model.PeerName
-import com.yet1other.bit.feature.chat.ChatComponent
+import com.yet1other.bit.feature.chat.main.ChatComponent
 import com.yet1other.bit.feature.chat.sheet.reactions.ReactionsComponent.Output
 import com.yet1other.bit.feature.chat.sheet.reactions.ReactionsComponent.Row
 

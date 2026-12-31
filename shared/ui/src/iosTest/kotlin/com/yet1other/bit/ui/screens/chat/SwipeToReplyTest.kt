@@ -33,9 +33,9 @@ import com.yet1other.bit.domain.chat.model.MessageKey
 import com.yet1other.bit.domain.peer.model.Avatar
 import com.yet1other.bit.domain.peer.model.PeerId
 import com.yet1other.bit.domain.peer.model.PeerName
-import com.yet1other.bit.feature.chat.ChatComponent.Author
-import com.yet1other.bit.feature.chat.ChatComponent.Body
-import com.yet1other.bit.feature.chat.ChatComponent.Item
+import com.yet1other.bit.feature.chat.main.ChatComponent.Author
+import com.yet1other.bit.feature.chat.main.ChatComponent.Body
+import com.yet1other.bit.feature.chat.main.ChatComponent.Item
 import com.yet1other.bit.resources.AppTheme
 import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.chat_action_reply

@@ -16,10 +16,10 @@ import com.yet1other.bit.feature.profile.page.verify.VerifyComponent.VerifyActio
 import com.yet1other.bit.feature.profile.page.verify.VerifyComponent.VerifyResult
 import com.yet1other.bit.feature.profile.page.verify.mapper.actions
 import com.yet1other.bit.feature.profile.previewSlot
-import com.yet1other.bit.feature.verify.ConfirmCodeComponent
-import com.yet1other.bit.feature.verify.PreviewConfirmCodeComponent
-import com.yet1other.bit.feature.verify.PreviewConfirmCodeComponent.Companion.CHECK_CODE
-import com.yet1other.bit.feature.verify.PreviewConfirmCodeComponent.Companion.SAM
+import com.yet1other.bit.feature.verify.main.ConfirmCodeComponent
+import com.yet1other.bit.feature.verify.main.PreviewConfirmCodeComponent
+import com.yet1other.bit.feature.verify.main.PreviewConfirmCodeComponent.Companion.CHECK_CODE
+import com.yet1other.bit.feature.verify.main.PreviewConfirmCodeComponent.Companion.SAM
 import com.yet1other.bit.feature.verify.toVerify
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow

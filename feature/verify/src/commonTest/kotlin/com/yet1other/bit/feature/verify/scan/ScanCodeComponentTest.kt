@@ -24,7 +24,7 @@ import com.yet1other.bit.domain.verify.model.SafetyNumber
 import com.yet1other.bit.domain.verify.model.ScanStep
 import com.yet1other.bit.domain.verify.model.VerifiedPeer
 import com.yet1other.bit.domain.verify.model.VerifyRequest
-import com.yet1other.bit.feature.verify.PreviewConfirmCodeComponent
+import com.yet1other.bit.feature.verify.main.PreviewConfirmCodeComponent
 import com.yet1other.bit.feature.verify.scan.ScanCodeComponent.AfterVerified
 import com.yet1other.bit.feature.verify.scan.ScanCodeComponent.Camera
 import com.yet1other.bit.feature.verify.scan.ScanCodeComponent.Output

@@ -27,8 +27,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
-import com.yet1other.bit.feature.chat.ChatComponent.Transport
 import com.yet1other.bit.feature.chat.MessageStatus
+import com.yet1other.bit.feature.chat.main.ChatComponent.Transport
 import com.yet1other.bit.feature.chat.sheet.info.MessageInfoComponent
 import com.yet1other.bit.feature.chat.sheet.info.MessageInfoComponent.Path
 import com.yet1other.bit.feature.chat.sheet.info.MessageInfoComponent.StepKind

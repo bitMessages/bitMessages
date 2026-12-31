@@ -6,8 +6,8 @@ import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.photo.Photo
 import com.yet1other.bit.domain.photo.PhotoEncoder
 import com.yet1other.bit.domain.photo.PhotoResult
+import com.yet1other.bit.feature.chat.ChatOpener
 import com.yet1other.bit.feature.chat.photos.store.PhotosStoreFactory
-import com.yet1other.bit.feature.chat.store.ChatOpener
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 

@@ -5,8 +5,8 @@ import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.BluetoothPermission
 import com.yet1other.bit.domain.live.LiveArea
 import com.yet1other.bit.domain.live.LiveAreaRepository
-import com.yet1other.bit.feature.chat.store.LiveNetwork
-import com.yet1other.bit.feature.chat.store.LiveNetworks
+import com.yet1other.bit.feature.chat.main.store.LiveNetwork
+import com.yet1other.bit.feature.chat.main.store.LiveNetworks
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow

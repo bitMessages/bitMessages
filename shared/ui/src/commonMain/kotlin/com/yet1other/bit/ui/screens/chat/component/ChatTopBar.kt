@@ -25,11 +25,11 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
-import com.yet1other.bit.feature.chat.ChatComponent.Peer
-import com.yet1other.bit.feature.chat.ChatComponent.Reach
-import com.yet1other.bit.feature.chat.ChatComponent.Selection
-import com.yet1other.bit.feature.chat.ChatComponent.SelectionAction
-import com.yet1other.bit.feature.chat.ChatComponent.Transport
+import com.yet1other.bit.feature.chat.main.ChatComponent.Peer
+import com.yet1other.bit.feature.chat.main.ChatComponent.Reach
+import com.yet1other.bit.feature.chat.main.ChatComponent.Selection
+import com.yet1other.bit.feature.chat.main.ChatComponent.SelectionAction
+import com.yet1other.bit.feature.chat.main.ChatComponent.Transport
 import com.yet1other.bit.resources.*
 import com.yet1other.bit.ui.common.AvatarSize
 import com.yet1other.bit.ui.common.CircleIconButton

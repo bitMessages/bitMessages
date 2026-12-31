@@ -8,7 +8,7 @@ import com.yet1other.bit.domain.chat.model.MessageKey
 import com.yet1other.bit.domain.chat.model.SendResult
 import com.yet1other.bit.domain.photo.Photo
 import com.yet1other.bit.domain.storage.storing
-import com.yet1other.bit.feature.chat.store.ChatOpener
+import com.yet1other.bit.feature.chat.ChatOpener
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn

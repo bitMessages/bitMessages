@@ -6,8 +6,8 @@ import com.arkivanov.essenty.backhandler.BackDispatcher
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.resume
 import com.yet1other.bit.domain.chat.model.ChatId
-import com.yet1other.bit.feature.profile.PreviewProfileComponent
-import com.yet1other.bit.feature.profile.ProfileComponent
+import com.yet1other.bit.feature.profile.main.PreviewProfileComponent
+import com.yet1other.bit.feature.profile.main.ProfileComponent
 import com.yet1other.bit.feature.tab.main.panel.people.DefaultPeoplePanelComponentFactory
 import com.yet1other.bit.feature.tab.main.panel.people.PeoplePanelComponent
 import com.yet1other.bit.feature.tab.main.search.FakeSearchComponent

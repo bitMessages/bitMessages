@@ -27,8 +27,8 @@ import com.yet1other.bit.feature.profile.page.verify.VerifyComponent.Step
 import com.yet1other.bit.feature.profile.page.verify.VerifyComponent.VerifyAction
 import com.yet1other.bit.feature.profile.page.verify.VerifyComponent.VerifyResult
 import com.yet1other.bit.feature.profile.page.verify.store.VerifyStoreFactory
-import com.yet1other.bit.feature.verify.ConfirmCodeComponent
-import com.yet1other.bit.feature.verify.PreviewConfirmCodeComponent
+import com.yet1other.bit.feature.verify.main.ConfirmCodeComponent
+import com.yet1other.bit.feature.verify.main.PreviewConfirmCodeComponent
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test

@@ -6,11 +6,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.v2.runComposeUiTest
-import com.yet1other.bit.feature.root.RootComponent.Child
+import com.yet1other.bit.feature.root.main.RootComponent.Child
 import com.yet1other.bit.resources.AppTheme
 import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.waiting_blocked
 import com.yet1other.bit.resources.waiting_failed
+import com.yet1other.bit.ui.screens.root.main.Waiting
 import kotlin.test.Test
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.getString

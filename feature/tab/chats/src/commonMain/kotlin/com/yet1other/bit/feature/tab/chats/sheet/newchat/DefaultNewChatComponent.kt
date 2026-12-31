@@ -14,7 +14,7 @@ import com.yet1other.bit.feature.avatar.AvatarSerializer
 import com.yet1other.bit.feature.avatar.RandomAvatar
 import com.yet1other.bit.feature.groups.name.GroupNameComponent
 import com.yet1other.bit.feature.groups.people.GroupPeopleComponent
-import com.yet1other.bit.feature.tab.chats.ChatsComponent
+import com.yet1other.bit.feature.tab.chats.main.ChatsComponent
 import com.yet1other.bit.feature.tab.chats.sheet.newchat.NewChatComponent.Output
 import com.yet1other.bit.feature.tab.chats.sheet.newchat.NewChatComponent.Step
 import com.yet1other.bit.feature.tab.chats.sheet.newchat.message.NewMessageComponent

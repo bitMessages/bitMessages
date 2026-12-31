@@ -35,9 +35,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.yet1other.bit.domain.chat.model.MessageKey
-import com.yet1other.bit.feature.chat.ChatComponent.Arrival
-import com.yet1other.bit.feature.chat.ChatComponent.Body
-import com.yet1other.bit.feature.chat.ChatComponent.Photo
+import com.yet1other.bit.feature.chat.main.ChatComponent.Arrival
+import com.yet1other.bit.feature.chat.main.ChatComponent.Body
+import com.yet1other.bit.feature.chat.main.ChatComponent.Photo
 import com.yet1other.bit.resources.*
 import com.yet1other.bit.resources.chat_removed
 import com.yet1other.bit.resources.ic_delete

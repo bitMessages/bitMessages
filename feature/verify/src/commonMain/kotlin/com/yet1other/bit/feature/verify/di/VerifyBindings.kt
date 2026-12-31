@@ -1,7 +1,7 @@
 package com.yet1other.bit.feature.verify.di
 
-import com.yet1other.bit.feature.verify.ConfirmCodeComponent
-import com.yet1other.bit.feature.verify.DefaultConfirmCodeComponentFactory
+import com.yet1other.bit.feature.verify.main.ConfirmCodeComponent
+import com.yet1other.bit.feature.verify.main.DefaultConfirmCodeComponentFactory
 import com.yet1other.bit.feature.verify.scan.DefaultScanCodeComponentFactory
 import com.yet1other.bit.feature.verify.scan.ScanCodeComponent
 import dev.zacsweers.metro.AppScope

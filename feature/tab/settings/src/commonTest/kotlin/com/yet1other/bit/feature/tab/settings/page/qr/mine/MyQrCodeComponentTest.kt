@@ -20,8 +20,8 @@ import com.yet1other.bit.feature.tab.settings.FakeIdentity
 import com.yet1other.bit.feature.tab.settings.FakeVerified
 import com.yet1other.bit.feature.tab.settings.page.qr.mine.MyQrCodeComponent.Outcome
 import com.yet1other.bit.feature.tab.settings.page.qr.mine.store.MyQrCodeStoreFactory
-import com.yet1other.bit.feature.verify.ConfirmCodeComponent
-import com.yet1other.bit.feature.verify.PreviewConfirmCodeComponent
+import com.yet1other.bit.feature.verify.main.ConfirmCodeComponent
+import com.yet1other.bit.feature.verify.main.PreviewConfirmCodeComponent
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test

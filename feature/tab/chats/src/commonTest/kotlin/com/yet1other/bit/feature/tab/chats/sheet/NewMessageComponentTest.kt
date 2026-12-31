@@ -13,7 +13,7 @@ import com.yet1other.bit.domain.peer.model.Peer
 import com.yet1other.bit.domain.peer.model.PeerId
 import com.yet1other.bit.domain.peer.model.Person
 import com.yet1other.bit.feature.groups.person.PersonReach
-import com.yet1other.bit.feature.tab.chats.ChatsComponent.Bluetooth
+import com.yet1other.bit.feature.tab.chats.main.ChatsComponent.Bluetooth
 import com.yet1other.bit.feature.tab.chats.sheet.newchat.message.DefaultNewMessageComponentFactory
 import com.yet1other.bit.feature.tab.chats.sheet.newchat.message.NewMessageComponent
 import com.yet1other.bit.feature.tab.chats.sheet.newchat.message.NewMessageComponent.Empty

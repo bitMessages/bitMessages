@@ -1,7 +1,7 @@
 package com.yet1other.bit.feature.chat.photos.mapper
 
 import com.yet1other.bit.domain.photo.PhotoLimits
-import com.yet1other.bit.feature.chat.mapper.counterOf
+import com.yet1other.bit.feature.chat.main.mapper.counterOf
 import com.yet1other.bit.feature.chat.photos.PhotosComponent
 import com.yet1other.bit.feature.chat.photos.PhotosComponent.PhotoStatus
 import com.yet1other.bit.feature.chat.photos.store.PhotosStore

@@ -19,12 +19,12 @@ import com.yet1other.bit.domain.chat.model.SendResult
 import com.yet1other.bit.domain.chat.model.SetReactionsResult
 import com.yet1other.bit.domain.file.FileLimits
 import com.yet1other.bit.domain.storage.NotStoredException
+import com.yet1other.bit.feature.chat.ChatOpener
 import com.yet1other.bit.feature.chat.files.ChatFiles
 import com.yet1other.bit.feature.chat.photos.TestPhotoCopies
 import com.yet1other.bit.feature.chat.sendfile.SendFileComponent.File
 import com.yet1other.bit.feature.chat.sendfile.SendFileComponent.Output
 import com.yet1other.bit.feature.chat.sendfile.store.SendFileStoreFactory
-import com.yet1other.bit.feature.chat.store.ChatOpener
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test

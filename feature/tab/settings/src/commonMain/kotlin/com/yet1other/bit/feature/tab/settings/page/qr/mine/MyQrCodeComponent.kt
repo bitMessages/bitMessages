@@ -7,7 +7,7 @@ import com.yet1other.bit.domain.peer.model.Avatar
 import com.yet1other.bit.domain.peer.model.PeerId
 import com.yet1other.bit.domain.peer.model.PeerName
 import com.yet1other.bit.feature.block.BlockPeerComponent
-import com.yet1other.bit.feature.verify.ConfirmCodeComponent
+import com.yet1other.bit.feature.verify.main.ConfirmCodeComponent
 
 /**
  * The My code half of the QR page: the QR code of now with your avatar, and the name (ADR-013). While it is open and

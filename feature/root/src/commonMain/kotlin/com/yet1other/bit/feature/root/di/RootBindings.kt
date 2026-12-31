@@ -1,7 +1,7 @@
 package com.yet1other.bit.feature.root.di
 
-import com.yet1other.bit.feature.root.DefaultRootComponentFactory
-import com.yet1other.bit.feature.root.RootComponent
+import com.yet1other.bit.feature.root.main.DefaultRootComponentFactory
+import com.yet1other.bit.feature.root.main.RootComponent
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.Binds

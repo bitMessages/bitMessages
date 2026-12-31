@@ -25,12 +25,12 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import com.yet1other.bit.feature.chat.ChatComponent.Panel
-import com.yet1other.bit.feature.chat.PreviewChatComponent
+import com.yet1other.bit.feature.chat.main.ChatComponent.Panel
+import com.yet1other.bit.feature.chat.main.PreviewChatComponent
 import com.yet1other.bit.feature.chat.panel.attach.AttachPanelComponent.Item
 import com.yet1other.bit.feature.chat.panel.attach.PreviewAttachPanelComponent
 import com.yet1other.bit.resources.*
-import com.yet1other.bit.ui.screens.chat.ChatContent
+import com.yet1other.bit.ui.screens.chat.main.ChatContent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs

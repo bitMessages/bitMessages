@@ -2,7 +2,7 @@ package com.yet1other.bit.feature.verify.scan
 
 import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
-import com.yet1other.bit.feature.verify.PreviewConfirmCodeComponent
+import com.yet1other.bit.feature.verify.main.PreviewConfirmCodeComponent
 import com.yet1other.bit.feature.verify.scan.ScanCodeComponent.Camera
 import com.yet1other.bit.feature.verify.scan.ScanCodeComponent.Output
 import com.yet1other.bit.feature.verify.scan.ScanCodeComponent.Step

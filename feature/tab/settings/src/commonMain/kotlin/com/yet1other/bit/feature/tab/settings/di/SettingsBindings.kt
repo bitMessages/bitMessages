@@ -1,7 +1,7 @@
 package com.yet1other.bit.feature.tab.settings.di
 
-import com.yet1other.bit.feature.tab.settings.list.DefaultSettingsComponentFactory
-import com.yet1other.bit.feature.tab.settings.list.SettingsComponent
+import com.yet1other.bit.feature.tab.settings.main.DefaultSettingsComponentFactory
+import com.yet1other.bit.feature.tab.settings.main.SettingsComponent
 import com.yet1other.bit.feature.tab.settings.page.about.AboutComponent
 import com.yet1other.bit.feature.tab.settings.page.about.DefaultAboutComponentFactory
 import com.yet1other.bit.feature.tab.settings.page.appearance.AppearanceComponent

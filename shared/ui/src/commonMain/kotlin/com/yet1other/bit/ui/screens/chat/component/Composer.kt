@@ -75,11 +75,11 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yet1other.bit.domain.chat.model.MessageKey
-import com.yet1other.bit.feature.chat.ChatComponent.Composer
-import com.yet1other.bit.feature.chat.ChatComponent.Counter
-import com.yet1other.bit.feature.chat.ChatComponent.Editing
-import com.yet1other.bit.feature.chat.ChatComponent.Quote
-import com.yet1other.bit.feature.chat.ChatComponent.Voice
+import com.yet1other.bit.feature.chat.main.ChatComponent.Composer
+import com.yet1other.bit.feature.chat.main.ChatComponent.Counter
+import com.yet1other.bit.feature.chat.main.ChatComponent.Editing
+import com.yet1other.bit.feature.chat.main.ChatComponent.Quote
+import com.yet1other.bit.feature.chat.main.ChatComponent.Voice
 import com.yet1other.bit.resources.*
 import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.groups_delete_chat

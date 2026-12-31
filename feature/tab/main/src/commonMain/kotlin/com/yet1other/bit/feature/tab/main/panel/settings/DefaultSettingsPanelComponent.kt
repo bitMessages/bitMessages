@@ -10,11 +10,11 @@ import com.arkivanov.decompose.router.panels.setMode
 import com.arkivanov.decompose.value.Value
 import com.arkivanov.essenty.statekeeper.SerializableContainer
 import com.yet1other.bit.domain.chat.model.ChatId
-import com.yet1other.bit.feature.profile.ProfileComponent
+import com.yet1other.bit.feature.profile.main.ProfileComponent
 import com.yet1other.bit.feature.tab.main.panel.settings.SettingsPanelComponent.Details
 import com.yet1other.bit.feature.tab.main.panel.settings.SettingsPanelComponent.Extra
-import com.yet1other.bit.feature.tab.settings.list.SettingsComponent
-import com.yet1other.bit.feature.tab.settings.list.SettingsComponent.Page
+import com.yet1other.bit.feature.tab.settings.main.SettingsComponent
+import com.yet1other.bit.feature.tab.settings.main.SettingsComponent.Page
 import com.yet1other.bit.feature.tab.settings.page.OwnPage
 import com.yet1other.bit.feature.tab.settings.page.about.AboutComponent
 import com.yet1other.bit.feature.tab.settings.page.appearance.AppearanceComponent

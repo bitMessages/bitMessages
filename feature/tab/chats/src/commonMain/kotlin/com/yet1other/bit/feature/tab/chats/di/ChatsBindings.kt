@@ -1,7 +1,7 @@
 package com.yet1other.bit.feature.tab.chats.di
 
-import com.yet1other.bit.feature.tab.chats.ChatsComponent
-import com.yet1other.bit.feature.tab.chats.ChatsComponentFactory
+import com.yet1other.bit.feature.tab.chats.main.ChatsComponent
+import com.yet1other.bit.feature.tab.chats.main.ChatsComponentFactory
 import com.yet1other.bit.feature.tab.chats.page.archive.ArchiveComponent
 import com.yet1other.bit.feature.tab.chats.page.archive.DefaultArchiveComponentFactory
 import com.yet1other.bit.feature.tab.chats.sheet.network.DefaultNetworkSheetComponentFactory

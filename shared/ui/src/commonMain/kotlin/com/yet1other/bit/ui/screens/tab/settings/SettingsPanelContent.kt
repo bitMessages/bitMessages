@@ -7,9 +7,9 @@ import com.arkivanov.decompose.extensions.compose.subscribeAsState
 import com.arkivanov.decompose.router.panels.ChildPanelsMode
 import com.yet1other.bit.feature.tab.main.panel.settings.SettingsPanelComponent
 import com.yet1other.bit.ui.common.AppChildPanels
-import com.yet1other.bit.ui.screens.profile.ProfileContent
+import com.yet1other.bit.ui.screens.profile.main.ProfileContent
 import com.yet1other.bit.ui.screens.tab.main.PanelPlaceholder
-import com.yet1other.bit.ui.screens.tab.settings.list.SettingsContent
+import com.yet1other.bit.ui.screens.tab.settings.main.SettingsContent
 import com.yet1other.bit.ui.screens.tab.settings.page.about.AboutContent
 import com.yet1other.bit.ui.screens.tab.settings.page.appearance.AppearanceContent
 import com.yet1other.bit.ui.screens.tab.settings.page.backgrounds.ChatBackgroundsContent

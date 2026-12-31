@@ -4,7 +4,7 @@ import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.domain.chat.model.MessageKey
-import com.yet1other.bit.feature.chat.ChatComponent.Counter
+import com.yet1other.bit.feature.chat.main.ChatComponent.Counter
 
 /**
  * The file that was just picked, before it is sent (ADR-049 §3): its name and size, a caption, and that it goes as it

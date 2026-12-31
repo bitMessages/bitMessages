@@ -18,7 +18,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import com.yet1other.bit.feature.chat.ChatComponent.Search
+import com.yet1other.bit.feature.chat.main.ChatComponent.Search
 import com.yet1other.bit.resources.*
 import com.yet1other.bit.ui.common.AppSearchBar
 import com.yet1other.bit.ui.common.CircleIconButton

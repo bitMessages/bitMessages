@@ -2,10 +2,10 @@ package com.yet1other.bit.feature.chat.sheet.info
 
 import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
-import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.DayLabel
 import com.yet1other.bit.feature.chat.MessageStatus
 import com.yet1other.bit.feature.chat.Moment
+import com.yet1other.bit.feature.chat.main.ChatComponent
 import com.yet1other.bit.feature.chat.sheet.info.MessageInfoComponent.Path
 import com.yet1other.bit.feature.chat.sheet.info.MessageInfoComponent.Step
 import com.yet1other.bit.feature.chat.sheet.info.MessageInfoComponent.StepKind

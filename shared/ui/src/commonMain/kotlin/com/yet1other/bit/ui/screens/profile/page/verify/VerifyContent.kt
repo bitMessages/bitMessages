@@ -97,13 +97,13 @@ import com.yet1other.bit.ui.screens.verify.CameraFailed
 import com.yet1other.bit.ui.screens.verify.CameraPicture
 import com.yet1other.bit.ui.screens.verify.CameraRefused
 import com.yet1other.bit.ui.screens.verify.CameraStateEffect
-import com.yet1other.bit.ui.screens.verify.ConfirmCodeDialog
 import com.yet1other.bit.ui.screens.verify.ResultTone
 import com.yet1other.bit.ui.screens.verify.RotatingQrCode
 import com.yet1other.bit.ui.screens.verify.VerifyButton
 import com.yet1other.bit.ui.screens.verify.VerifyResultText
 import com.yet1other.bit.ui.screens.verify.WaitingStep
 import com.yet1other.bit.ui.screens.verify.buttonShapes
+import com.yet1other.bit.ui.screens.verify.main.ConfirmCodeDialog
 import com.yet1other.bit.ui.screens.verify.mono
 import com.yet1other.bit.ui.screens.verify.spelledGroups
 import org.jetbrains.compose.resources.DrawableResource

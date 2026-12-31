@@ -91,8 +91,9 @@ collected by the store's executor; the component maps `State → Model` in `mapp
 - State is exposed as Decompose `Value`; navigation configs are private `@Serializable` types.
 - Feature layout: `XComponent`, `DefaultXComponent`, `PreviewXComponent`, `store/XStore` + `store/XStoreFactory`
   (MVIKotlin, created with `instanceKeeper.getStore`), `mapper/XStateMapper` (`State → Model`), `di/XBindings`.
-  A module with several components puts each in a folder named for its role, with its own `store/` and
-  `mapper/` (`feature/tab/settings`: `list/`, `dialog/`, `about/`). The UI in `shared/ui` mirrors those folders.
+  A module with several components keeps the main one in `main/` and puts each other one in a folder named for its
+  role, all with their own `store/` and `mapper/` (`feature/tab/settings`: `main/`, `dialog/choice/`, `page/about/`).
+  What several of them use stays above, at the module's root. The UI in `shared/ui` mirrors those folders.
 - Navigation leaves a component through a single `Output` callback in its factory (or `onBack` when that is
   all); the parent maps child outputs to its own. A component with no state of its own has no store.
 - Navigation models: screens in a `ChildStack`; tabs in a `ChildStack` switched with `bringToFront`; a dialog

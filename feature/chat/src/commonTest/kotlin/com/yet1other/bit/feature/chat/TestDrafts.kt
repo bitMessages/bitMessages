@@ -7,8 +7,8 @@ import com.yet1other.bit.domain.chat.model.ChatDraft
 import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.domain.chat.model.ChatPlace
 import com.yet1other.bit.domain.storage.NotStoredException
-import com.yet1other.bit.feature.chat.store.ChatDrafts
-import com.yet1other.bit.feature.chat.store.ChatPlaces
+import com.yet1other.bit.feature.chat.main.store.ChatDrafts
+import com.yet1other.bit.feature.chat.main.store.ChatPlaces
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 

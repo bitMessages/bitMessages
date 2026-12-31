@@ -50,8 +50,8 @@ import com.yet1other.bit.domain.settings.model.ThemeMode
 import com.yet1other.bit.domain.wipe.WipeService
 import com.yet1other.bit.domain.wipe.WipeState
 import com.yet1other.bit.domain.wipe.WipeStep
-import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.di.AndroidChatBindings
+import com.yet1other.bit.feature.chat.main.ChatComponent
 import com.yet1other.bit.feature.tab.settings.AppLanguage
 import com.yet1other.bit.feature.tab.settings.page.network.BackgroundWork
 import com.yet1other.bit.media.di.AndroidFileBindings

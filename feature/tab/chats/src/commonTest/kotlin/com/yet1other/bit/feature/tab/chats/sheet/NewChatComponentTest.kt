@@ -16,7 +16,7 @@ import com.yet1other.bit.feature.groups.name.GroupNameComponent
 import com.yet1other.bit.feature.groups.name.PreviewGroupNameComponent
 import com.yet1other.bit.feature.groups.people.GroupPeopleComponent
 import com.yet1other.bit.feature.groups.people.PreviewGroupPeopleComponent
-import com.yet1other.bit.feature.tab.chats.ChatsComponent.Bluetooth
+import com.yet1other.bit.feature.tab.chats.main.ChatsComponent.Bluetooth
 import com.yet1other.bit.feature.tab.chats.sheet.newchat.DefaultNewChatComponentFactory
 import com.yet1other.bit.feature.tab.chats.sheet.newchat.NewChatComponent
 import com.yet1other.bit.feature.tab.chats.sheet.newchat.NewChatComponent.Output

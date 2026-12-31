@@ -13,7 +13,7 @@ import com.arkivanov.decompose.router.panels.setMode
 import com.arkivanov.decompose.value.Value
 import com.arkivanov.essenty.instancekeeper.getOrCreate
 import com.yet1other.bit.domain.chat.model.ChatId
-import com.yet1other.bit.feature.profile.ProfileComponent
+import com.yet1other.bit.feature.profile.main.ProfileComponent
 import com.yet1other.bit.feature.tab.main.panel.people.PeoplePanelComponent.Details
 import com.yet1other.bit.feature.tab.main.panel.people.PeoplePanelComponent.Output
 import com.yet1other.bit.feature.tab.main.search.InMemoryRecentSearches

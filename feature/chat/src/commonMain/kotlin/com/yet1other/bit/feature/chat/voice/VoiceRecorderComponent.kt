@@ -78,9 +78,9 @@ interface VoiceRecorderComponent {
 
     sealed interface Output {
         /**
-         * The parent adds the voice message ([com.yet1other.bit.feature.chat.ChatComponent.Body.Voice]). [file] is the
-         * one finished recording in app-private storage; from here the parent owns it and deletes it when it is done
-         * (the chat's store encodes and stores it, then deletes it). Never logged.
+         * The parent adds the voice message ([com.yet1other.bit.feature.chat.main.ChatComponent.Body.Voice]). [file] is
+         * the one finished recording in app-private storage; from here the parent owns it and deletes it when it is
+         * done (the chat's store encodes and stores it, then deletes it). Never logged.
          */
         data class Sent(val duration: String, val levels: List<Float>, val file: String) : Output
 

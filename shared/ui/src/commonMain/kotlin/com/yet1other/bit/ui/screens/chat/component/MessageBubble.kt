@@ -40,11 +40,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.yet1other.bit.domain.chat.model.FileState
-import com.yet1other.bit.feature.chat.ChatComponent.Body
-import com.yet1other.bit.feature.chat.ChatComponent.FileTap
-import com.yet1other.bit.feature.chat.ChatComponent.Transfer
-import com.yet1other.bit.feature.chat.ChatComponent.Transport
 import com.yet1other.bit.feature.chat.MessageStatus
+import com.yet1other.bit.feature.chat.main.ChatComponent.Body
+import com.yet1other.bit.feature.chat.main.ChatComponent.FileTap
+import com.yet1other.bit.feature.chat.main.ChatComponent.Transfer
+import com.yet1other.bit.feature.chat.main.ChatComponent.Transport
 import com.yet1other.bit.resources.*
 import com.yet1other.bit.ui.common.messageTextStyle
 import com.yet1other.bit.ui.common.rememberAppMotion
