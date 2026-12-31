@@ -33,8 +33,35 @@ class GradientWallColorsTest {
         }
     }
 
+    /** The bubbles have no border. With [MIN_CONTRAST] their edges show wherever the gradient's colours are. */
+    @Test
+    fun bothBubblesStandOutFromTheWholeGradientInALightThemeWithEveryPalette() {
+        AppPalette.entries.forEach { palette ->
+            val scheme = appColorScheme(palette, dark = false, pureBlack = false)
+            val gradient = FreeformGradient(colors(palette, dark = false).points)
+            val shades =
+                (0 until FreeformGradient.STOPS)
+                    .flatMap { gradient.pixelsAt(it.toFloat()).argb.asIterable() }
+                    .distinct()
+                    .map { Color(it) }
+            for (bubble in listOf(scheme.primaryContainer, scheme.surfaceContainerHigh)) {
+                val lowest = shades.minOf { contrast(it, bubble) }
+                assertTrue(lowest >= MIN_CONTRAST, "$palette: $lowest")
+            }
+        }
+    }
+
+    private fun contrast(a: Color, b: Color): Float {
+        val (dark, light) = listOf(a.luminance(), b.luminance()).sorted()
+        return (light + 0.05f) / (dark + 0.05f)
+    }
+
     @Test
     fun pureBlackIsBlackBesideTheLines() {
         assertEquals(Color.Black, colors(AppPalette.entries.first(), dark = true, pureBlack = true).cover)
+    }
+
+    private companion object {
+        const val MIN_CONTRAST = 1.25f
     }
 }

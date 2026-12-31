@@ -36,7 +36,14 @@ internal fun gradientWallColors(scheme: ColorScheme, dark: Boolean, pureBlack: B
         )
     } else {
         GradientWallColors(
-            points = listOf(mix(p, 0.30f, pc), mix(tc, 0.75f, pc), mix(p, 0.12f, pc), mix(t, 0.22f, tc)),
+            // The containers are the bubbles' colours too, so every point is some way from them.
+            points =
+                listOf(
+                    mix(p, 0.30f, pc),
+                    mix(mix(p, 0.50f, t), 0.18f, mix(tc, 0.75f, pc)),
+                    mix(p, 0.18f, pc),
+                    mix(t, 0.24f, tc),
+                ),
             cover = p,
             lines = 0.22f,
             throughLines = false,
