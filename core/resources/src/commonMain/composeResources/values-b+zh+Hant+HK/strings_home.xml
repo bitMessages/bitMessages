@@ -1,0 +1,142 @@
+<resources>
+    <string name="home_title">bitMessages</string>
+    <string name="home_title_label">bitMessages。長按開始緊急清除</string>
+    <string name="home_wipe_counting">%1$d 秒後清除所有資料</string>
+    <string name="home_wipe_body">這部手機上的聊天、密鑰和聯絡人。關閉螢幕即可停止</string>
+    <string name="home_wipe_counting_keep_saved">%1$d 秒後清除聊天和你的身分</string>
+    <string name="home_wipe_body_keep_saved">已儲存的訊息通常會保留。關閉螢幕即可停止</string>
+    <string name="home_wipe_cancel_label">取消。不會清除任何內容</string>
+    <string name="home_wipe_stopped">沒有清除任何內容</string>
+    <string name="home_wipe_stopped_left">你離開此畫面後已停止。沒有清除任何內容</string>
+    <plurals name="home_chip_in_area">
+        <item quantity="other">附近區域有 %1$d 人。藍牙網狀網絡已開啟。</item>
+    </plurals>
+    <string name="home_chip_no_peers">附近區域沒有人。藍牙網狀網絡已開啟。</string>
+    <string name="home_chip_bluetooth_on">藍牙網狀網絡已開啟。</string>
+    <string name="home_chip_bluetooth_off">藍牙已關閉。</string>
+    <string name="home_chip_bluetooth_not_allowed">未允許使用藍牙。</string>
+    <string name="home_chip_location_off">定位服務已關閉。</string>
+    <string name="home_chip_short_bluetooth_off">藍牙關閉</string>
+    <string name="home_bt_off_title">藍牙已關閉</string>
+    <string name="home_bt_off_body">請在手機設定中開啟藍牙。沒有藍牙，App 無法找到人，也無法傳送訊息。</string>
+    <string name="home_bt_denied_title">未允許使用藍牙</string>
+    <string name="home_bt_denied_body">請允許使用藍牙，讓 App 找到人並傳送訊息。</string>
+    <string name="home_bt_denied_action">允許藍牙</string>
+    <string name="home_location_off_title">定位服務已關閉</string>
+    <string name="home_location_off_body">在這個 Android 版本上，定位服務關閉時 App 找不到任何人。</string>
+    <string name="home_live_area">附近即時聊天</string>
+    <plurals name="home_live_area_sub">
+        <item quantity="other">附近區域有 %1$d 人 · 公開</item>
+    </plurals>
+    <plurals name="home_live_area_label">
+        <item quantity="other">附近即時聊天，公開聊天。附近區域有 %1$d 人</item>
+    </plurals>
+    <string name="home_live_area_nobody">附近區域現在沒有人</string>
+    <string name="home_live_area_bluetooth_off">開啟藍牙即可加入</string>
+    <string name="home_live_area_not_allowed">允許藍牙即可加入</string>
+    <string name="home_live_area_location_off">開啟定位服務即可加入</string>
+    <string name="home_live_area_label_state">附近即時聊天，公開聊天。%1$s</string>
+    <string name="home_live_area_label_unknown">附近即時聊天，公開聊天</string>
+    <string name="home_row_group">群組</string>
+    <string name="home_row_pinned">已釘選</string>
+    <string name="home_row_muted">已靜音</string>
+    <plurals name="home_row_hops">
+        <item quantity="other">經 %1$d 跳</item>
+    </plurals>
+    <plurals name="home_row_unread">
+        <item quantity="other">%1$d 則未讀</item>
+    </plurals>
+    <string name="home_preview_sender">%1$s: %2$s</string>
+    <string name="home_preview_draft">草稿：</string>
+    <string name="home_preview_voice">語音訊息，%1$s</string>
+    <string name="home_preview_photo">照片 · %1$s</string>
+    <string name="home_preview_photo_label">照片，%1$s</string>
+    <string name="home_preview_file">%1$s · %2$s</string>
+    <string name="home_preview_file_label">檔案，%1$s</string>
+    <string name="home_preview_file_label_caption">檔案，%1$s，%2$s</string>
+    <string name="home_preview_reaction">%1$s 對「%3$s」回應了 %2$s</string>
+    <string name="home_status_failed">傳送失敗</string>
+    <string name="home_action_pin">釘選</string>
+    <string name="home_action_unpin">取消釘選</string>
+    <string name="home_action_mute">靜音</string>
+    <string name="home_action_unmute">取消靜音</string>
+    <string name="home_action_archive">封存</string>
+    <string name="home_action_unarchive">取消封存</string>
+    <string name="home_action_delete">刪除</string>
+    <string name="home_action_open">開啟聊天</string>
+    <string name="home_action_select">選取</string>
+    <string name="home_action_unselect">取消選擇</string>
+    <plurals name="home_selected">
+        <item quantity="other">已選取 %1$d 項</item>
+    </plurals>
+    <string name="home_cancel_selection">取消選取</string>
+    <string name="home_archived">已封存</string>
+    <plurals name="home_archived_label">
+        <item quantity="other">已封存，%1$d 個聊天</item>
+    </plurals>
+    <plurals name="home_empty_peers">
+        <item quantity="other">附近區域有 %1$d 人。輕按加號傳訊息給他們。</item>
+    </plurals>
+    <string name="home_empty_open_live">開啟附近即時聊天</string>
+    <string name="home_no_results_title">找不到聊天</string>
+    <string name="home_no_results_body">沒有符合「%1$s」的聊天。</string>
+    <string name="home_create">新訊息或新群組</string>
+    <string name="home_new_message">新訊息</string>
+    <string name="home_new_group_size">最多 %1$d 人</string>
+    <string name="home_new_scan">掃描 QR 碼</string>
+    <string name="home_new_scan_body">驗證朋友並開始聊天</string>
+    <string name="home_new_bt_off">藍牙已關閉，因此不顯示附近的人。傳給你認識的人的訊息會在寄件箱中等待。</string>
+    <string name="home_new_bt_denied">App 不能使用藍牙，因此不顯示附近的人。傳給你認識的人的訊息會在寄件箱中等待。</string>
+    <string name="home_new_location_off">定位服務已關閉，因此在這個 Android 版本上不顯示附近的人。傳給你認識的人的訊息會在寄件箱中等待。</string>
+    <plurals name="home_snackbar_deleted">
+        <item quantity="other">已刪除 %1$d 個聊天</item>
+    </plurals>
+    <string name="home_snackbar_undo">還原</string>
+    <plurals name="home_snackbar_left_area">
+        <item quantity="other">你已離開該區域。%1$d 個群組不在範圍內。</item>
+    </plurals>
+    <string name="home_network_title">網絡</string>
+    <string name="home_network_in_area">在附近區域</string>
+    <string name="home_network_nearby">附近（1 跳）</string>
+    <string name="home_network_via_hops">經由多跳（最多 7 跳）</string>
+    <plurals name="home_network_peers">
+        <item quantity="other">%1$d 人</item>
+    </plurals>
+    <string name="home_network_fast_transfer">快速傳輸</string>
+    <string name="home_network_battery">電池模式</string>
+    <string name="home_network_on">開</string>
+    <string name="home_network_off">關</string>
+    <string name="home_network_not_allowed">未允許</string>
+    <string name="home_network_location_off">定位服務關閉</string>
+    <string name="home_battery_balanced">平衡</string>
+    <string name="home_battery_saver">省電</string>
+    <string name="home_battery_always_on">一律開啟</string>
+    <string name="home_network_settings">網絡設定</string>
+    <string name="home_archive_back">返回聊天清單</string>
+    <string name="home_archive_note">有新訊息時，聊天會回到「聊天」。已靜音的聊天會留在這裡。</string>
+    <string name="home_archive_empty">沒有已封存的聊天</string>
+    <string-array name="home_weekdays">
+        <item>週一</item>
+        <item>週二</item>
+        <item>週三</item>
+        <item>週四</item>
+        <item>週五</item>
+        <item>週六</item>
+        <item>週日</item>
+    </string-array>
+    <string-array name="home_months">
+        <item>1月</item>
+        <item>2月</item>
+        <item>3月</item>
+        <item>4月</item>
+        <item>5月</item>
+        <item>6月</item>
+        <item>7月</item>
+        <item>8月</item>
+        <item>9月</item>
+        <item>10月</item>
+        <item>11月</item>
+        <item>12月</item>
+    </string-array>
+    <string name="home_date">%2$s%1$d日</string>
+</resources>

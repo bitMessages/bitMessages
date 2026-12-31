@@ -129,6 +129,7 @@
 				tr,
 				uk,
 				vi,
+				"zh-HK",
 				"zh-Hans",
 				"zh-Hant",
 				Base,

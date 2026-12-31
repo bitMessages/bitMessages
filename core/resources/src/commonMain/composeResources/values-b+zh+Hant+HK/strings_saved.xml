@@ -1,0 +1,21 @@
+<resources>
+    <string name="saved_title">已儲存的訊息</string>
+    <string name="saved_only_here">只在這部手機上</string>
+    <string name="saved_system_line">只在這部手機上。這裡的內容不會傳送。</string>
+    <string name="saved_empty_hint">寫給自己的筆記，只在這部手機上。</string>
+    <string name="saved_composer_hint">寫給自己的筆記</string>
+    <string name="saved_forwarded_from">轉傳自 %1$s</string>
+    <string name="saved_forwarded_snackbar">已儲存到「已儲存的訊息」</string>
+    <string name="saved_forward_failed">無法儲存到「已儲存的訊息」</string>
+    <string name="saved_text_failed">未儲存。你輸入的文字還在這裡。</string>
+    <string name="saved_save">儲存</string>
+    <string name="saved_save_voice">儲存語音訊息</string>
+    <string name="saved_rec_review">錄音，%1$s。可以儲存</string>
+    <string name="saved_voice_failed">無法儲存語音訊息</string>
+    <string name="saved_forward_partly">部分訊息未儲存</string>
+    <string name="saved_wipe_header">緊急清除</string>
+    <string name="saved_wipe_erase">同時清除「已儲存的訊息」</string>
+    <string name="saved_wipe_erase_on">與所有聊天一起清除</string>
+    <string name="saved_wipe_erase_off">清除後，文字筆記通常會保留。語音訊息一律會被清除。</string>
+    <string name="saved_wipe_note">聊天和你的身分一律會被清除。「已儲存的訊息」中轉傳的內容可能會透露你和誰聊天。</string>
+</resources>

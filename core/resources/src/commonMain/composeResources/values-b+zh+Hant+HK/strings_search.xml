@@ -1,0 +1,19 @@
+<resources>
+    <string name="search_open">搜尋</string>
+    <string name="search_close">關閉搜尋</string>
+    <string name="search_close_to_tab">關閉搜尋，返回%1$s</string>
+    <string name="tab_search_chats">搜尋聊天</string>
+    <string name="tab_search_people">搜尋聯絡人</string>
+    <string name="search_all_chats">所有聊天</string>
+    <string name="search_everyone">所有人</string>
+    <string name="search_group_chats">聊天</string>
+    <string name="search_group_people">聯絡人</string>
+    <string name="search_recent">最近使用</string>
+    <string name="search_recent_clear_all">全部清除</string>
+    <string name="search_recent_remove">從最近記錄中移除 %1$s</string>
+    <string name="search_no_results">沒有「%1$s」的結果</string>
+    <string name="search_no_results_hint">可搜尋聊天名稱和聯絡人。搜尋訊息文字的功能會在之後的更新中推出。</string>
+    <plurals name="search_results_count">
+        <item quantity="other">%1$d 個結果</item>
+    </plurals>
+</resources>

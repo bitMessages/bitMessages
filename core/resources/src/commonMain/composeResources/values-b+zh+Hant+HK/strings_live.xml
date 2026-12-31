@@ -1,0 +1,29 @@
+<resources>
+    <string name="live_title">附近即時聊天</string>
+    <plurals name="live_in_area">
+        <item quantity="other">附近區域有 %1$d 人 · 公開</item>
+    </plurals>
+    <string name="live_out_of_range">不在範圍內</string>
+    <string name="live_public">公開聊天</string>
+    <plurals name="live_in_area_description">
+        <item quantity="other">附近區域有 %1$d 人，公開</item>
+    </plurals>
+    <string name="live_banner_public">公開。未加密。網絡能到達的任何人都能閱讀。</string>
+    <string name="live_nickname_verified">%1$s，已驗證</string>
+    <string name="live_nickname_fingerprint">%1$s，指紋開頭為 %2$s</string>
+    <string name="live_nickname_options">開啟選項</string>
+    <string name="live_event_joined">%1$s 進入了該區域</string>
+    <string name="live_event_you_left">你於 %1$s 離開了該區域</string>
+    <string name="live_empty_title">還沒有訊息</string>
+    <string name="live_empty_hint">公開，未加密：網絡能到達的任何人都能閱讀。</string>
+    <string name="live_composer_placeholder">傳訊息給附近區域的所有人</string>
+    <string name="live_send">傳送給附近區域的所有人</string>
+    <string name="live_nobody_near">現在附近沒有人。</string>
+    <string name="live_not_sent">未傳送</string>
+    <string name="live_still_nobody">附近仍然沒有人。未傳送。</string>
+    <string name="live_still_no_bluetooth">%1$s 未傳送。</string>
+    <string name="live_counter_hint">即時訊息必須能放入一個封包。</string>
+    <string name="live_counter_hint_over">對附近即時聊天來說太長。請縮短。</string>
+    <string name="live_action_message_privately">私下傳訊息</string>
+    <string name="live_no_private_chat">無法開啟私人聊天。</string>
+</resources>
