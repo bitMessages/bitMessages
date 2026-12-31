@@ -10,16 +10,37 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Google_Play-Coming_Soon-3DDC84?style=for-the-badge&logo=googleplay&logoColor=white" alt="Google Play">
-  <img src="https://img.shields.io/badge/App_Store-Coming_Soon-000000?style=for-the-badge&logo=apple&logoColor=white" alt="App Store">
-  <a href="https://github.com/bitMessages/bitMessages/releases">
+  <a href="#-join-the-beta">
+    <img src="https://img.shields.io/badge/Google_Play-Beta-3DDC84?style=for-the-badge&logo=googleplay&logoColor=white" alt="Google Play beta">
+  </a>
+  <a href="https://testflight.apple.com/join/V98KYF3M">
+    <img src="https://img.shields.io/badge/TestFlight-Beta-0D96F6?style=for-the-badge&logo=apple&logoColor=white" alt="TestFlight beta">
+  </a>
+  <a href="https://github.com/bitMessages/bitMessages/releases/latest">
     <img src="https://img.shields.io/badge/Download_APK-GitHub_Releases-24292e?style=for-the-badge&logo=github&logoColor=white" alt="Download APK">
   </a>
 </p>
 
 ---
 
-> ⚠️ **Status:** In active development. There is no public beta yet. The app has not been independently security-audited, so do not rely on it for critical safety or high-risk communications. How it protects your messages, and what it does not protect: [whitepaper](WHITEPAPER.md).
+> ⚠️ **Status:** Public beta on Android and iPhone. The app has not been independently security-audited, so do not rely on it for critical safety or high-risk communications. How it protects your messages, and what it does not protect: [whitepaper](WHITEPAPER.md).
+
+## 🧪 Join the beta
+
+### Android (10 or newer)
+
+1. Join the [bitMessages testers group](https://groups.google.com/g/bitmessages) with the Google account you use in Google Play.
+2. Open the [test link](https://play.google.com/apps/testing/com.yet1other.bit) and sign up as a tester.
+3. Install [bitMessages from Google Play](https://play.google.com/store/apps/details?id=com.yet1other.bit). It can take a few minutes to show up after you join.
+
+No Google Play? Download the APK from the [latest release](https://github.com/bitMessages/bitMessages/releases/latest).
+
+### iPhone (iOS 18.5 or newer)
+
+1. Install [TestFlight](https://apps.apple.com/app/testflight/id899247664) from the App Store.
+2. Open the [TestFlight link](https://testflight.apple.com/join/V98KYF3M) and install bitMessages from there.
+
+Found a bug? [Open an issue](https://github.com/bitMessages/bitMessages/issues/new/choose); two phones, their OS versions and the steps help most.
 
 ## 📱 Screenshots
 
