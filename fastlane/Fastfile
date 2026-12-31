@@ -89,8 +89,19 @@ platform :android do
   desc "Upload the localized Google Play listing without sending it for review"
   lane :publish_store_listing_draft do
     require_env("PLAY_STORE_JSON_KEY")
+    # Supply looks up a release also for texts and pictures alone, by default in production, and stops without one. It
+    # only reads it. The code is named because a track can hold two releases, one of them a draft.
+    codes = google_play_track_version_codes(
+      package_name: android_package,
+      track: "internal",
+      json_key_data: ENV["PLAY_STORE_JSON_KEY"],
+    )
+    UI.user_error!("Internal testing has no release yet: upload a bundle first") if codes.empty?
+
     upload_to_play_store(
       package_name: android_package,
+      track: "internal",
+      version_code: codes.max,
       metadata_path: "fastlane/metadata/android",
       json_key_data: ENV["PLAY_STORE_JSON_KEY"],
       skip_upload_apk: true,
