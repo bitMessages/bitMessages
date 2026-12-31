@@ -24,7 +24,8 @@ internal class DefaultMessageInfoComponent(
 ) : MessageInfoComponent, ComponentContext by componentContext {
 
     private val store = instanceKeeper.getStore { storeFactory.create(chat, key) }
-    private val zone = TimeZone.currentSystemDefault()
+    private val zone
+        get() = TimeZone.currentSystemDefault()
 
     override val model: Value<MessageInfoComponent.Model> =
         store.asValue().map { it.toModel(zone, Instant.fromEpochMilliseconds(wallClock.nowEpochMs())) }

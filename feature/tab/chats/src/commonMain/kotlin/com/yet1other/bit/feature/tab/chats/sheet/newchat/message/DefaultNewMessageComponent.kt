@@ -24,7 +24,8 @@ internal class DefaultNewMessageComponent(
 ) : NewMessageComponent, ComponentContext by componentContext {
 
     private val store = instanceKeeper.getStore { storeFactory.create() }
-    private val zone = TimeZone.currentSystemDefault()
+    private val zone
+        get() = TimeZone.currentSystemDefault()
 
     override val model: Value<NewMessageComponent.Model> =
         combine(store.asValue(), bluetooth) { state, access -> state.toModel(access, zone, Clock.System.now()) }

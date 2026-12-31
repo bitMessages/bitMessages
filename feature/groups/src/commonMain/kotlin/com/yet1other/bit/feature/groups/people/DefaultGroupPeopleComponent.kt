@@ -33,7 +33,8 @@ internal class DefaultGroupPeopleComponent(
 ) : GroupPeopleComponent, ComponentContext by componentContext {
 
     private val store = instanceKeeper.getStore { storeFactory.create(group, stateKeeper.consume(KEY, Ids) ?: chosen) }
-    private val zone = TimeZone.currentSystemDefault()
+    private val zone
+        get() = TimeZone.currentSystemDefault()
 
     override val model: Value<GroupPeopleComponent.Model> = store.asValue().map { it.toModel(zone, Clock.System.now()) }
 
