@@ -446,7 +446,7 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
                 },
             ) { padding ->
                 val background = LocalChatBackground.current
-                val wallStep = rememberWallStep(model, moves = background == ChatBackground.Gradient, motion)
+                val wallStep = rememberWallStep(model.sent, moves = background == ChatBackground.Gradient, motion)
                 val empty = model.items.isEmpty()
                 Box(Modifier.fillMaxSize()) {
                     // The bars frost the background with the messages.

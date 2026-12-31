@@ -193,6 +193,8 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
         val text: String = "",
         /** A send waits for its commit; the draft stays until then (architecture §8.3). */
         val committing: Boolean = false,
+        /** How many new messages of yours were stored while the chat is open; one sent again is none. */
+        val sent: Int = 0,
         /** Selection mode while not empty. A selected message can be out of the window ([selected]). */
         val selection: Set<MessageKey> = emptySet(),
         /** Searching in this chat; null when the search is closed. */
@@ -398,6 +400,8 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
         data class TextChanged(val text: String) : Msg
 
         data class Committing(val on: Boolean) : Msg
+
+        data object MessageSent : Msg
 
         data class SelectionToggled(val keys: Set<MessageKey>) : Msg
 

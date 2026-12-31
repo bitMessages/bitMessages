@@ -299,7 +299,7 @@ internal class ChatStoreFactory(
                     if (!state().blocked) scope.launch { saving { chats.cancelFile(chat, intent.key) } }
                 is ChatStore.Intent.AttachmentSent -> {
                     if (state().replyTo == intent.replyTo) changeReply(null)
-                    scope.launch { goToEnd() }
+                    scope.launch { showSent() }
                 }
                 is ChatStore.Intent.ToggleVoice ->
                     if (state().messages.any { it.key == intent.key && it.voice != null && !it.contentRemoved })
@@ -340,7 +340,7 @@ internal class ChatStoreFactory(
             scope.launch {
                 val result = sending.await()
                 if (result == SendResult.Committed && state().replyTo == replyTo) changeReply(null)
-                if (result == SendResult.Committed) goToEnd() else publish(ChatStore.Label.VoiceSendRefused)
+                if (result == SendResult.Committed) showSent() else publish(ChatStore.Label.VoiceSendRefused)
             }
         }
 
@@ -435,7 +435,13 @@ internal class ChatStoreFactory(
             }
         }
 
-        /** Your new message stands there. */
+        /** Your new message is stored: the list goes to it. An album is one message. */
+        private suspend fun showSent() {
+            dispatch(ChatStore.Msg.MessageSent)
+            goToEnd()
+        }
+
+        /** Your message stands there. */
         private suspend fun goToEnd() {
             wentToUnread = false
             if (state().returns.isNotEmpty()) dispatch(ChatStore.Msg.ReturnsChanged(emptyList()))
@@ -707,7 +713,7 @@ internal class ChatStoreFactory(
                 dispatch(ChatStore.Msg.Committing(false))
                 when (result) {
                     SendResult.Committed,
-                    SendResult.OutOfArea -> goToEnd()
+                    SendResult.OutOfArea -> showSent()
                     SendResult.Invalid,
                     SendResult.NoSuchChat,
                     SendResult.NotAllowed,
@@ -790,6 +796,7 @@ internal class ChatStoreFactory(
                 is ChatStore.Msg.ReturnsChanged -> copy(returns = msg.keys)
                 is ChatStore.Msg.TextChanged -> copy(text = msg.text)
                 is ChatStore.Msg.Committing -> copy(committing = msg.on)
+                ChatStore.Msg.MessageSent -> copy(sent = sent + 1)
                 is ChatStore.Msg.SelectionToggled ->
                     copy(
                         selection =

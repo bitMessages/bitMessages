@@ -1852,6 +1852,57 @@ class ChatStoreTest {
     }
 
     @Test
+    fun onlyNewMessagesOfYoursThatAreStoredCountAsSent() {
+        messages.value =
+            listOf(
+                message("a", "lunch?"),
+                ChatMessage(MessageKey("failed"), "b", mine = true, status = DeliveryStatus.Failed, at = NOW),
+                ChatMessage(MessageKey("live"), "c", mine = true, status = null, at = NOW, notSent = true),
+            )
+        for (key in listOf("failed", "live")) store.accept(ChatStore.Intent.SendAgain(MessageKey(key)))
+        assertEquals(2, againAsked)
+        assertEquals(0, store.state.sent, "sent again is not new")
+
+        store.type("yes")
+        store.accept(ChatStore.Intent.Send)
+        assertEquals(0, store.state.sent, "not stored yet")
+        commit.complete(SendResult.Committed)
+        assertEquals(1, store.state.sent)
+
+        store.accept(ChatStore.Intent.SendVoice("draft-x"))
+        store.accept(ChatStore.Intent.AttachmentSent(replyTo = null))
+        assertEquals(3, store.state.sent)
+
+        voiceResult = SendResult.NotAllowed
+        store.accept(ChatStore.Intent.SendVoice("draft-y"))
+        assertEquals(3, store.state.sent, "a refused one is not in the chat")
+    }
+
+    @Test
+    fun aMessageSentFromFarBackCountsAndTheWayDownDoesNot() {
+        messages.value = List(50) { message("m$it", "text") }
+        history.side = 5
+        store.dispose()
+        store = storeFor(ChatId(1))
+        fun goFarBack() {
+            store.accept(ChatStore.Intent.ShowOriginal(MessageKey("m49"), MessageKey("m10")))
+            assertTrue(store.state.hasNewer)
+        }
+
+        goFarBack()
+        store.type("here")
+        store.accept(ChatStore.Intent.Send)
+        commit.complete(SendResult.Committed)
+        assertFalse(store.state.hasNewer)
+        assertEquals(1, store.state.sent)
+
+        goFarBack()
+        repeat(2) { store.accept(ChatStore.Intent.GoDown) }
+        assertFalse(store.state.hasNewer)
+        assertEquals(1, store.state.sent)
+    }
+
+    @Test
     fun aNoteThatCannotBeStoredSaysSo() {
         val labels = labelsOf(store)
         full = true
