@@ -4,8 +4,8 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
-import android.media.MediaMetadataRetriever
 import android.media.MediaPlayer
+import com.yet1other.bit.audio.wav.wavDurationMs
 import com.yet1other.bit.common.Log
 import com.yet1other.bit.domain.audio.AudioPlayer
 import kotlin.time.TimeSource
@@ -79,15 +79,5 @@ internal class AndroidAudioPlayer(context: Context) : AudioPlayer {
         const val TAG = "Voice"
     }
 
-    override fun durationMs(path: String): Long? {
-        val retriever = MediaMetadataRetriever()
-        return try {
-            retriever.setDataSource(path)
-            retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()
-        } catch (_: Exception) {
-            null
-        } finally {
-            retriever.release()
-        }
-    }
+    override fun durationMs(path: String): Long? = wavDurationMs(path)
 }

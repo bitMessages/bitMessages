@@ -37,7 +37,7 @@ abstract class NativeAudioBindings {
         @SingleIn(AppScope::class)
         @Provides
         internal fun provideAudioGate(writes: DraftWrites): AudioGate =
-            AudioGate(NativeAudioPlayer(), NativeAudioRecorder(NativeAudioPlayer()), writes)
+            AudioGate(NativeAudioPlayer(), NativeAudioRecorder(), writes)
 
         @Provides internal fun provideAudioRecorder(gate: AudioGate): AudioRecorder = gate.recorder
 

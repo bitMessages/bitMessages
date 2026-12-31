@@ -1,5 +1,6 @@
 package com.yet1other.bit.audio
 
+import com.yet1other.bit.audio.wav.wavDurationMs
 import com.yet1other.bit.common.Log
 import com.yet1other.bit.domain.audio.AudioPlayer
 import kotlin.time.TimeSource
@@ -76,7 +77,7 @@ internal class NativeAudioPlayer(
 
     override fun positionMs(): Long = ((player?.currentTime ?: 0.0) * MS_PER_SECOND).toLong()
 
-    override fun durationMs(path: String): Long? = open(path)?.let { (it.duration * MS_PER_SECOND).toLong() }
+    override fun durationMs(path: String): Long? = wavDurationMs(path)
 
     private fun open(path: String): AVAudioPlayer? =
         AVAudioPlayer(contentsOfURL = NSURL.fileURLWithPath(path), error = null)

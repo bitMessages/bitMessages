@@ -1,5 +1,6 @@
 package com.yet1other.bit.audio
 
+import com.yet1other.bit.audio.wav.wavDurationMs
 import com.yet1other.bit.domain.audio.AudioRecorder
 import com.yet1other.bit.domain.audio.VoiceFormat
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -16,7 +17,7 @@ import platform.darwin.NSObjectProtocol
  * headset (route change, old device unavailable) end the part. The audio session is given back when the part ends.
  */
 @OptIn(ExperimentalForeignApi::class)
-internal class NativeAudioRecorder(private val player: NativeAudioPlayer) : AudioRecorder {
+internal class NativeAudioRecorder : AudioRecorder {
 
     private val events = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     override val interruptions: Flow<Unit> = events
@@ -84,7 +85,7 @@ internal class NativeAudioRecorder(private val player: NativeAudioPlayer) : Audi
         events.tryEmit(Unit)
     }
 
-    /** Stops and finishes the file; it counts as kept only if it opens for playing. */
+    /** Stops and finishes the file; it counts as kept only if its header reads as a note's. */
     private fun end(): Boolean {
         val current = recorder ?: return false
         val file = path
@@ -94,7 +95,7 @@ internal class NativeAudioRecorder(private val player: NativeAudioPlayer) : Audi
         observers = emptyList()
         current.stop()
         releaseAudioSession()
-        return file != null && player.durationMs(file) != null
+        return file != null && wavDurationMs(file) != null
     }
 
     private fun observe() {
