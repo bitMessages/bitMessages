@@ -1,0 +1,21 @@
+<resources>
+    <string name="search_open">Caută</string>
+    <string name="search_close">Închide căutarea</string>
+    <string name="search_close_to_tab">Închide căutarea, înapoi la %1$s</string>
+    <string name="tab_search_chats">Caută conversații</string>
+    <string name="tab_search_people">Caută persoane</string>
+    <string name="search_all_chats">Toate conversațiile</string>
+    <string name="search_everyone">Toți</string>
+    <string name="search_group_chats">Conversații</string>
+    <string name="search_group_people">Persoane</string>
+    <string name="search_recent">Recente</string>
+    <string name="search_recent_clear_all">Golește tot</string>
+    <string name="search_recent_remove">Elimină %1$s din recente</string>
+    <string name="search_no_results">Niciun rezultat pentru „%1$s”</string>
+    <string name="search_no_results_hint">Se caută în numele conversațiilor și printre persoane. Textul mesajelor va veni într-o actualizare viitoare.</string>
+    <plurals name="search_results_count">
+        <item quantity="one">%1$d rezultat</item>
+        <item quantity="few">%1$d rezultate</item>
+        <item quantity="other">%1$d de rezultate</item>
+    </plurals>
+</resources>

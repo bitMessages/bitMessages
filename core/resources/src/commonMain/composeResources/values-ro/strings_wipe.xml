@@ -1,0 +1,28 @@
+<resources>
+    <string name="wipe_close">Închide fără să ștergi</string>
+    <string name="wipe_screen_title">Ștergere de urgență</string>
+    <string name="wipe_title">Ștergi tot?</string>
+    <string name="wipe_body">Se șterg toate conversațiile și identitatea ta. Nu poți anula această acțiune.</string>
+    <string name="wipe_title_keep_saved">Ștergi conversațiile și identitatea ta?</string>
+    <string name="wipe_body_keep_saved">Se șterg toate conversațiile, identitatea ta și mesajele vocale din Mesaje salvate. Notițele text de acolo rămân de obicei pe telefon, iar cele redirecționate pot arăta cu cine vorbești. Nu poți anula această acțiune.</string>
+    <string name="wipe_failed_title">Ștergerea nu s-a terminat</string>
+    <string name="wipe_failed_body">Unele date sunt încă pe acest telefon. Ține din nou apăsat butonul ca să reîncerci. Dacă tot nu reușește, eliberează spațiu sau șterge aplicația.</string>
+    <string name="wipe_hold">Ține apăsat ca să ștergi</string>
+    <string name="wipe_covered">Altă aplicație acoperă ecranul. Închide-o ca să ștergi.</string>
+    <plurals name="wipe_hold_description">
+        <item quantity="one">Șterge toate datele. Atinge de două ori și ține apăsat %1$d secundă</item>
+        <item quantity="few">Șterge toate datele. Atinge de două ori și ține apăsat %1$d secunde</item>
+        <item quantity="other">Șterge toate datele. Atinge de două ori și ține apăsat %1$d de secunde</item>
+    </plurals>
+    <plurals name="wipe_hold_description_keep_saved">
+        <item quantity="one">Șterge conversațiile și identitatea ta. Atinge de două ori și ține apăsat %1$d secundă</item>
+        <item quantity="few">Șterge conversațiile și identitatea ta. Atinge de două ori și ține apăsat %1$d secunde</item>
+        <item quantity="other">Șterge conversațiile și identitatea ta. Atinge de două ori și ține apăsat %1$d de secunde</item>
+    </plurals>
+    <string name="wipe_progress">Cât ai ținut apăsat pentru ștergere</string>
+    <plurals name="wipe_progress_left">
+        <item quantity="one">Se șterge în %1$d secundă</item>
+        <item quantity="few">Se șterge în %1$d secunde</item>
+        <item quantity="other">Se șterge în %1$d de secunde</item>
+    </plurals>
+</resources>

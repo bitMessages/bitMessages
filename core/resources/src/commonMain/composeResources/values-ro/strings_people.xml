@@ -1,0 +1,19 @@
+<resources>
+    <string name="people_scan_qr">Scanează codul QR</string>
+    <string name="people_section_in_area">Acum în zonă · %1$d</string>
+    <string name="people_section_in_area_label">Acum în zonă, %1$d</string>
+    <string name="people_section_in_area_empty">Acum în zonă</string>
+    <string name="people_section_favorites">Favorite</string>
+    <string name="people_section_verified">Verificate</string>
+    <string name="people_section_recent">Văzuți recent</string>
+    <string name="people_section_results">Rezultate pentru „%1$s”</string>
+    <string name="people_no_one_refresh">Nu e nimeni în zonă acum. Trage în jos ca să cauți din nou.</string>
+    <string name="people_no_one">Nu e nimeni în zonă acum.</string>
+    <string name="people_no_results">Nimeni nu corespunde cu „%1$s”.</string>
+    <string name="people_seen">Văzut %1$s</string>
+    <string name="people_favorite">favorit</string>
+    <string name="people_open_profile">Deschide profilul</string>
+    <string name="people_empty_title">Încă nicio persoană</string>
+    <string name="people_empty_body">Oamenii apar aici când sunt în zonă.</string>
+    <string name="people_no_selection">Alege o persoană</string>
+</resources>

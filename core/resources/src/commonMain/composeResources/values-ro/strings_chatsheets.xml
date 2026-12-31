@@ -1,0 +1,159 @@
+<resources>
+    <string name="chatsheet_menu_view_profile">Vezi profilul</string>
+    <string name="chatsheet_menu_search">Caută</string>
+    <string name="chatsheet_menu_mute">Dezactivează sunetul</string>
+    <string name="chatsheet_menu_unmute">Activează sunetul</string>
+    <string name="chatsheet_menu_clear_history">Golește istoricul de pe acest telefon</string>
+    <string name="chatsheet_day_today">Azi</string>
+    <string name="chatsheet_day_yesterday">Ieri</string>
+    <string name="chatsheet_day_date">%1$d %2$s</string>
+    <string-array name="chatsheet_months">
+        <item>ian.</item>
+        <item>feb.</item>
+        <item>mar.</item>
+        <item>apr.</item>
+        <item>mai</item>
+        <item>iun.</item>
+        <item>iul.</item>
+        <item>aug.</item>
+        <item>sept.</item>
+        <item>oct.</item>
+        <item>nov.</item>
+        <item>dec.</item>
+    </string-array>
+    <string name="chatsheet_moment">%1$s %2$s</string>
+    <string name="chatsheet_size_kb">%1$d KB</string>
+    <string name="chatsheet_size_mb">%1$d,%2$d MB</string>
+    <string name="chatsheet_size_mb_whole">%1$d MB</string>
+    <string name="chatsheet_quote">„%1$s”</string>
+    <string name="chatsheet_body_photo">Fotografie</string>
+    <string name="chatsheet_body_voice">Mesaj vocal</string>
+    <string name="chatsheet_body_with_size">%1$s · %2$s</string>
+    <string name="chatsheet_body_with_size_a11y">%1$s, %2$s</string>
+    <string name="chatsheet_info_title">Informații despre mesaj</string>
+    <string name="chatsheet_info_read">Citit</string>
+    <string name="chatsheet_info_failed">Nelivrat</string>
+    <string name="chatsheet_info_received">Primit</string>
+    <string name="chatsheet_info_edited">Editat</string>
+    <string name="chatsheet_info_edit_waiting">Cealaltă persoană nu a primit încă modificarea</string>
+    <string name="chatsheet_info_transport">Transport</string>
+    <string name="chatsheet_info_fast_transfer">Transfer rapid</string>
+    <string name="chatsheet_info_path">Traseu</string>
+    <string name="chatsheet_info_path_direct">Direct</string>
+    <plurals name="chatsheet_info_path_hops">
+        <item quantity="one">Prin %1$d salt</item>
+        <item quantity="few">Prin %1$d salturi</item>
+        <item quantity="other">Prin %1$d de salturi</item>
+    </plurals>
+    <string name="chatsheet_emoji_title">Adaugă o reacție</string>
+    <string name="chatsheet_emoji_search">Caută emoji</string>
+    <string name="chatsheet_emoji_categories">Categorii de emoji</string>
+    <string name="chatsheet_emoji_cat_recent">Recente</string>
+    <string name="chatsheet_emoji_cat_smileys">Fețe zâmbitoare și oameni</string>
+    <string name="chatsheet_emoji_cat_animals">Animale și natură</string>
+    <string name="chatsheet_emoji_cat_food">Mâncare și băutură</string>
+    <string name="chatsheet_emoji_cat_travel">Călătorii și locuri</string>
+    <string name="chatsheet_emoji_cat_activities">Activități</string>
+    <string name="chatsheet_emoji_cat_objects">Obiecte</string>
+    <string name="chatsheet_emoji_cat_symbols">Simboluri</string>
+    <string name="chatsheet_emoji_cat_flags">Steaguri</string>
+    <plurals name="chatsheet_emoji_results">
+        <item quantity="one">%1$d rezultat</item>
+        <item quantity="few">%1$d rezultate</item>
+        <item quantity="other">%1$d de rezultate</item>
+    </plurals>
+    <string name="chatsheet_emoji_footer_browse">Atinge ca să adaugi. Cele evidențiate sunt ale tale: atinge ca să le elimini.</string>
+    <string name="chatsheet_emoji_footer_search">Atinge una ca să o adaugi. Atinge una evidențiată ca să o elimini pe a ta.</string>
+    <string name="chatsheet_emoji_react">Reacționează</string>
+    <string name="chatsheet_emoji_remove">Elimină reacția ta</string>
+    <plurals name="chatsheet_reactions_title">
+        <item quantity="one">%1$d reacție</item>
+        <item quantity="few">%1$d reacții</item>
+        <item quantity="other">%1$d de reacții</item>
+    </plurals>
+    <string name="chatsheet_reactions_you">Tu</string>
+    <plurals name="chatsheet_reactions_row">
+        <item quantity="one">%1$s: %2$d reacție</item>
+        <item quantity="few">%1$s: %2$d reacții</item>
+        <item quantity="other">%1$s: %2$d de reacții</item>
+    </plurals>
+    <string name="chatsheet_reactions_yours">Reacția ta: %1$s</string>
+    <string name="chatsheet_reactions_remove">Elimină</string>
+    <string name="chatsheet_reactions_peer">%1$s a reacționat cu %2$s</string>
+    <string name="chatsheet_reactions_add">Adaugă reacție</string>
+    <string name="chatsheet_attach_title">Atașează fotografii sau fișiere</string>
+    <string name="chatsheet_attach_recent">Recente</string>
+    <string name="chatsheet_attach_gallery">Galerie</string>
+    <string name="chatsheet_attach_files">Fișiere</string>
+    <string name="chatsheet_attach_files_note">Fișierele se trimit așa cum sunt, inclusiv cu informațiile salvate în ele.</string>
+    <plurals name="chatsheet_attach_partial">
+        <item quantity="one">Ai permis accesul la %1$d fotografie.</item>
+        <item quantity="few">Ai permis accesul la %1$d fotografii.</item>
+        <item quantity="other">Ai permis accesul la %1$d de fotografii.</item>
+    </plurals>
+    <string name="chatsheet_attach_manage">Gestionează</string>
+    <string name="chatsheet_attach_bluetooth_only">Acum la această conversație se ajunge doar prin Bluetooth. Fotografiile sunt comprimate sub 1 MB fiecare. Fișierele de peste 1 MB au nevoie de transfer rapid.</string>
+    <string name="chatsheet_attach_photo">Fotografie, %1$s</string>
+    <string name="chatsheet_attach_photo_selected">Fotografie, %1$s, selectată %2$d</string>
+    <string name="chatsheet_attach_none_title">Permite accesul la fotografiile tale</string>
+    <string name="chatsheet_attach_none_body">Fotografiile recente apar aici. Le poți alege și una câte una.</string>
+    <string name="chatsheet_attach_choose">Alege din galerie</string>
+    <string name="chatsheet_attach_allow">Permite accesul</string>
+    <string name="chatsheet_attach_original">Calitate originală</string>
+    <string name="chatsheet_attach_original_off">Dezactivat: fotografiile sunt comprimate sub 1 MB fiecare.</string>
+    <string name="chatsheet_attach_original_on">Trimite fotografiile așa cum sunt. Mai mari și mai lente.</string>
+    <string name="chatsheet_attach_original_needs_fast">Are nevoie de transfer rapid</string>
+    <plurals name="chatsheet_attach_selected">
+        <item quantity="one">%1$d selectat</item>
+        <item quantity="few">%1$d selectate</item>
+        <item quantity="other">%1$d selectate</item>
+    </plurals>
+    <string name="chatsheet_attach_select">Selectează fotografii</string>
+    <string name="chatsheet_attach_send">Trimite</string>
+    <string name="chatsheet_attach_send_count">Trimite %1$d · %2$s</string>
+    <string name="chatsheet_attach_send_count_a11y">Trimite %1$d, %2$s</string>
+    <string name="chatsheet_forward_title">Redirecționează către</string>
+    <string name="chatsheet_forward_search">Caută persoane și grupuri</string>
+    <string name="chatsheet_forward_nearby">În apropiere</string>
+    <string name="chatsheet_forward_waits">În afara razei. Așteaptă în De trimis.</string>
+    <string name="chatsheet_forward_photos_nearby">În afara razei. Fotografiile merg doar la persoanele din apropiere.</string>
+    <plurals name="chatsheet_forward_members">
+        <item quantity="one">%1$d membru</item>
+        <item quantity="few">%1$d membri</item>
+        <item quantity="other">%1$d de membri</item>
+    </plurals>
+    <plurals name="chatsheet_forward_members_in_range">
+        <item quantity="one">Îl primește %1$d membru din rază</item>
+        <item quantity="few">Îl primesc %1$d membri din rază</item>
+        <item quantity="other">Îl primesc %1$d de membri din rază</item>
+    </plurals>
+    <string name="chatsheet_forward_not_available">Indisponibil</string>
+    <plurals name="chatsheet_forward_send">
+        <item quantity="one">Trimite în %1$d conversație</item>
+        <item quantity="few">Trimite în %1$d conversații</item>
+        <item quantity="other">Trimite în %1$d de conversații</item>
+    </plurals>
+    <string name="chatsheet_forward_none">Nu s-au găsit persoane sau grupuri</string>
+    <string name="chatsheet_delete_one_title">Ștergi mesajul de pe acest telefon?</string>
+    <plurals name="chatsheet_delete_many_title">
+        <item quantity="one">Ștergi %1$d mesaj de pe acest telefon?</item>
+        <item quantity="few">Ștergi %1$d mesaje de pe acest telefon?</item>
+        <item quantity="other">Ștergi %1$d de mesaje de pe acest telefon?</item>
+    </plurals>
+    <string name="chatsheet_delete_one_body">Rămâne pe telefonul lui %1$s. Nu poți anula această acțiune.</string>
+    <string name="chatsheet_delete_many_body">Rămân pe telefonul lui %1$s. Nu poți anula această acțiune.</string>
+    <string name="chatsheet_delete_alone_body">Nu poți anula această acțiune.</string>
+    <string name="chatsheet_delete_confirm">Șterge</string>
+    <string name="chatsheet_delete_everyone_option">Șterge și pentru %1$s</string>
+    <string name="chatsheet_delete_everyone_one_title">Ștergi mesajul pentru toți?</string>
+    <plurals name="chatsheet_delete_everyone_many_title">
+        <item quantity="one">Ștergi %1$d mesaj pentru toți?</item>
+        <item quantity="few">Ștergi %1$d mesaje pentru toți?</item>
+        <item quantity="other">Ștergi %1$d de mesaje pentru toți?</item>
+    </plurals>
+    <string name="chatsheet_delete_everyone_one_body">Dispare și de pe telefonul lui %1$s, când acel telefon este în rază. Nu poți anula această acțiune.</string>
+    <string name="chatsheet_delete_everyone_many_body">Dispar și de pe telefonul lui %1$s, când acel telefon este în rază. Nu poți anula această acțiune.</string>
+    <string name="chatsheet_clear_history_title">Golești istoricul de pe acest telefon?</string>
+    <string name="chatsheet_clear_history_body">Mesajele rămân pe telefonul lui %1$s. Cele ale tale care nu au plecat încă nu se mai trimit. Nu poți anula această acțiune.</string>
+    <string name="chatsheet_clear_history_confirm">Golește</string>
+</resources>

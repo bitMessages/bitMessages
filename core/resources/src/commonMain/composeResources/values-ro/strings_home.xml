@@ -1,0 +1,164 @@
+<resources>
+    <string name="home_title">bitMessages</string>
+    <string name="home_title_label">bitMessages. Apasă lung ca să pornești ștergerea de urgență</string>
+    <string name="home_wipe_counting">Se șterg toate datele în %1$d s</string>
+    <string name="home_wipe_body">Conversațiile, cheile și contactele de pe telefon. Stinge ecranul ca să oprești</string>
+    <string name="home_wipe_counting_keep_saved">Se șterg conversațiile și identitatea ta în %1$d s</string>
+    <string name="home_wipe_body_keep_saved">Mesajele salvate rămân de obicei. Stinge ecranul ca să oprești</string>
+    <string name="home_wipe_cancel_label">Anulează. Nu se va șterge nimic</string>
+    <string name="home_wipe_stopped">Nu s-a șters nimic</string>
+    <string name="home_wipe_stopped_left">Oprit când ai părăsit ecranul. Nu s-a șters nimic</string>
+    <plurals name="home_chip_in_area">
+        <item quantity="one">%1$d peer în zonă. Rețeaua Bluetooth este activă.</item>
+        <item quantity="few">%1$d peers în zonă. Rețeaua Bluetooth este activă.</item>
+        <item quantity="other">%1$d de peers în zonă. Rețeaua Bluetooth este activă.</item>
+    </plurals>
+    <string name="home_chip_no_peers">Niciun peer în zonă. Rețeaua Bluetooth este activă.</string>
+    <string name="home_chip_bluetooth_on">Rețeaua Bluetooth este activă.</string>
+    <string name="home_chip_bluetooth_off">Bluetooth este oprit.</string>
+    <string name="home_chip_bluetooth_not_allowed">Bluetooth nu este permis.</string>
+    <string name="home_chip_location_off">Locația este oprită.</string>
+    <string name="home_chip_short_bluetooth_off">Bluetooth oprit</string>
+    <string name="home_bt_off_title">Bluetooth este oprit</string>
+    <string name="home_bt_off_body">Pornește-l din setările telefonului. Fără el, aplicația nu poate găsi persoane sau trimite mesaje.</string>
+    <string name="home_bt_denied_title">Bluetooth nu este permis</string>
+    <string name="home_bt_denied_body">Permite Bluetooth ca aplicația să poată găsi peers și trimite mesaje.</string>
+    <string name="home_bt_denied_action">Permite Bluetooth</string>
+    <string name="home_location_off_title">Locația este oprită</string>
+    <string name="home_location_off_body">Pe această versiune de Android, aplicația nu găsește niciun peer cât timp locația este oprită.</string>
+    <string name="home_live_area">Chat live în zonă</string>
+    <plurals name="home_live_area_sub">
+        <item quantity="one">%1$d în zonă · Public</item>
+        <item quantity="few">%1$d în zonă · Public</item>
+        <item quantity="other">%1$d în zonă · Public</item>
+    </plurals>
+    <plurals name="home_live_area_label">
+        <item quantity="one">Chat live în zonă, conversație publică. %1$d peer în zonă</item>
+        <item quantity="few">Chat live în zonă, conversație publică. %1$d peers în zonă</item>
+        <item quantity="other">Chat live în zonă, conversație publică. %1$d de peers în zonă</item>
+    </plurals>
+    <string name="home_live_area_nobody">Nu e nimeni în zonă acum</string>
+    <string name="home_live_area_bluetooth_off">Pornește Bluetooth ca să participi</string>
+    <string name="home_live_area_not_allowed">Permite Bluetooth ca să participi</string>
+    <string name="home_live_area_location_off">Pornește locația ca să participi</string>
+    <string name="home_live_area_label_state">Chat live în zonă, conversație publică. %1$s</string>
+    <string name="home_live_area_label_unknown">Chat live în zonă, conversație publică</string>
+    <string name="home_row_group">grup</string>
+    <string name="home_row_pinned">fixată</string>
+    <string name="home_row_muted">fără sunet</string>
+    <plurals name="home_row_hops">
+        <item quantity="one">Prin %1$d salt</item>
+        <item quantity="few">Prin %1$d salturi</item>
+        <item quantity="other">Prin %1$d de salturi</item>
+    </plurals>
+    <plurals name="home_row_unread">
+        <item quantity="one">%1$d necitit</item>
+        <item quantity="few">%1$d necitite</item>
+        <item quantity="other">%1$d necitite</item>
+    </plurals>
+    <string name="home_preview_sender">%1$s: %2$s</string>
+    <string name="home_preview_draft">Ciornă:</string>
+    <string name="home_preview_voice">Mesaj vocal, %1$s</string>
+    <string name="home_preview_photo">Fotografie · %1$s</string>
+    <string name="home_preview_photo_label">Fotografie, %1$s</string>
+    <string name="home_preview_file">%1$s · %2$s</string>
+    <string name="home_preview_file_label">Fișier, %1$s</string>
+    <string name="home_preview_file_label_caption">Fișier, %1$s, %2$s</string>
+    <string name="home_preview_reaction">%1$s a reacționat cu %2$s la „%3$s”</string>
+    <string name="home_status_failed">Netrimis</string>
+    <string name="home_action_pin">Fixează</string>
+    <string name="home_action_unpin">Anulează fixarea</string>
+    <string name="home_action_mute">Dezactivează sunetul</string>
+    <string name="home_action_unmute">Activează sunetul</string>
+    <string name="home_action_archive">Arhivează</string>
+    <string name="home_action_unarchive">Scoate din arhivă</string>
+    <string name="home_action_delete">Șterge</string>
+    <string name="home_action_open">Deschide conversația</string>
+    <string name="home_action_select">Selectează</string>
+    <string name="home_action_unselect">Deselectează</string>
+    <plurals name="home_selected">
+        <item quantity="one">%1$d selectat</item>
+        <item quantity="few">%1$d selectate</item>
+        <item quantity="other">%1$d selectate</item>
+    </plurals>
+    <string name="home_cancel_selection">Anulează selecția</string>
+    <string name="home_archived">Arhivate</string>
+    <plurals name="home_archived_label">
+        <item quantity="one">Arhivate, %1$d conversație</item>
+        <item quantity="few">Arhivate, %1$d conversații</item>
+        <item quantity="other">Arhivate, %1$d de conversații</item>
+    </plurals>
+    <plurals name="home_empty_peers">
+        <item quantity="one">%1$d peer este în zonă. Atinge plusul ca să scrii cuiva.</item>
+        <item quantity="few">%1$d peers sunt în zonă. Atinge plusul ca să scrii cuiva.</item>
+        <item quantity="other">%1$d de peers sunt în zonă. Atinge plusul ca să scrii cuiva.</item>
+    </plurals>
+    <string name="home_empty_open_live">Deschide chatul live</string>
+    <string name="home_no_results_title">Nu s-au găsit conversații</string>
+    <string name="home_no_results_body">Nicio conversație nu corespunde cu „%1$s”.</string>
+    <string name="home_create">Mesaj nou sau grup nou</string>
+    <string name="home_new_message">Mesaj nou</string>
+    <string name="home_new_group_size">Până la %1$d persoane</string>
+    <string name="home_new_scan">Scanează codul QR</string>
+    <string name="home_new_scan_body">Verifică un prieten și începe o conversație</string>
+    <string name="home_new_bt_off">Bluetooth este oprit, așa că nu apare nimeni din apropiere. Mesajele către persoanele pe care le cunoști așteaptă în De trimis.</string>
+    <string name="home_new_bt_denied">Aplicația nu are voie să folosească Bluetooth, așa că nu apare nimeni din apropiere. Mesajele către persoanele pe care le cunoști așteaptă în De trimis.</string>
+    <string name="home_new_location_off">Locația este oprită, așa că pe această versiune de Android nu apare nimeni din apropiere. Mesajele către persoanele pe care le cunoști așteaptă în De trimis.</string>
+    <plurals name="home_snackbar_deleted">
+        <item quantity="one">%1$d conversație ștearsă</item>
+        <item quantity="few">%1$d conversații șterse</item>
+        <item quantity="other">%1$d de conversații șterse</item>
+    </plurals>
+    <string name="home_snackbar_undo">Anulează</string>
+    <plurals name="home_snackbar_left_area">
+        <item quantity="one">Ai părăsit zona. %1$d grup este în afara razei.</item>
+        <item quantity="few">Ai părăsit zona. %1$d grupuri sunt în afara razei.</item>
+        <item quantity="other">Ai părăsit zona. %1$d de grupuri sunt în afara razei.</item>
+    </plurals>
+    <string name="home_network_title">Rețea</string>
+    <string name="home_network_in_area">În zonă</string>
+    <string name="home_network_nearby">În apropiere (1 salt)</string>
+    <string name="home_network_via_hops">Prin salturi (până la 7)</string>
+    <plurals name="home_network_peers">
+        <item quantity="one">%1$d peer</item>
+        <item quantity="few">%1$d peers</item>
+        <item quantity="other">%1$d de peers</item>
+    </plurals>
+    <string name="home_network_fast_transfer">Transfer rapid</string>
+    <string name="home_network_battery">Modul bateriei</string>
+    <string name="home_network_on">Pornit</string>
+    <string name="home_network_off">Oprit</string>
+    <string name="home_network_not_allowed">Nepermis</string>
+    <string name="home_network_location_off">Locație oprită</string>
+    <string name="home_battery_balanced">Echilibrat</string>
+    <string name="home_battery_saver">Economisirea bateriei</string>
+    <string name="home_battery_always_on">Mereu pornit</string>
+    <string name="home_network_settings">Setări de rețea</string>
+    <string name="home_archive_back">Înapoi la conversații</string>
+    <string name="home_archive_note">O conversație revine în Conversații când sosește un mesaj nou. Conversațiile fără sunet rămân aici.</string>
+    <string name="home_archive_empty">Nicio conversație arhivată</string>
+    <string-array name="home_weekdays">
+        <item>lun.</item>
+        <item>mar.</item>
+        <item>mie.</item>
+        <item>joi</item>
+        <item>vin.</item>
+        <item>sâm.</item>
+        <item>dum.</item>
+    </string-array>
+    <string-array name="home_months">
+        <item>ian.</item>
+        <item>feb.</item>
+        <item>mar.</item>
+        <item>apr.</item>
+        <item>mai</item>
+        <item>iun.</item>
+        <item>iul.</item>
+        <item>aug.</item>
+        <item>sept.</item>
+        <item>oct.</item>
+        <item>nov.</item>
+        <item>dec.</item>
+    </string-array>
+    <string name="home_date">%1$d %2$s</string>
+</resources>

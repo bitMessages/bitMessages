@@ -1,0 +1,4 @@
+<resources>
+    <string name="voice_microphone_denied">Ca să înregistrezi mesaje vocale, permite microfonul pentru această aplicație în Setări.</string>
+    <string name="voice_recording_failed">Mesajul vocal nu a putut fi înregistrat. Încearcă din nou.</string>
+</resources>

@@ -1,0 +1,21 @@
+<resources>
+    <string name="common_back">Înapoi</string>
+    <string name="common_close">Închide</string>
+    <string name="common_cancel">Anulează</string>
+    <string name="common_ok">OK</string>
+    <string name="common_more_options">Mai multe opțiuni</string>
+    <string name="common_clear_search">Golește căutarea</string>
+    <string name="common_loading">Se încarcă</string>
+    <string name="common_expanded">Extins</string>
+    <string name="common_collapsed">Restrâns</string>
+    <string name="common_network_details">Deschide detaliile rețelei</string>
+    <string name="common_reactions_show_all">Arată cine a reacționat</string>
+    <string name="common_not_saved">Nesalvat</string>
+    <plurals name="common_reactions_more">
+        <item quantity="one">încă %1$d reacție</item>
+        <item quantity="few">încă %1$d reacții</item>
+        <item quantity="other">încă %1$d de reacții</item>
+    </plurals>
+    <string name="common_clock_title">Verifică data și ora</string>
+    <string name="common_clock_body">Acest telefon și unul din apropiere au ore diferite, așa că nu se pot conecta. Activează data și ora automate în Setări.</string>
+</resources>

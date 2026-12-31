@@ -1,0 +1,23 @@
+<resources>
+    <string name="pairing_ask_title">Asociezi pentru transfer rapid?</string>
+    <string name="pairing_ask_body">Fotografiile și fișierele de peste 1 MB către %1$s au nevoie de transfer rapid. Telefonul lui %1$s trebuie asociat o singură dată cu un PIN din 6 cifre.</string>
+    <string name="pairing_pair">Asociază</string>
+    <string name="pairing_pair_unavailable">Asociază, indisponibil până la 6 cifre</string>
+    <string name="pairing_show_title">Introdu acest PIN pe telefonul lui %1$s</string>
+    <string name="pairing_show_body">Ține cele două telefoane aproape.</string>
+    <string name="pairing_pin_description">PIN: %1$s</string>
+    <string name="pairing_enter_title">Introdu PIN-ul de pe telefonul lui %1$s</string>
+    <string name="pairing_enter_body">Telefonul lui %1$s arată un PIN din 6 cifre.</string>
+    <string name="pairing_pin_label">PIN din 6 cifre</string>
+    <string name="pairing_pin_help">Apare pe telefonul lui %1$s · %2$d din 6 cifre</string>
+    <string name="pairing_pin_help_description">Apare pe telefonul lui %1$s. %2$d din 6 cifre.</string>
+    <string name="pairing_waiting_title">Asociere cu %1$s</string>
+    <string name="pairing_waiting_body">Ține cele două telefoane aproape până se termină asocierea.</string>
+    <string name="pairing_progress">Asociere</string>
+    <string name="pairing_success_title">Transferul rapid este activ</string>
+    <string name="pairing_success_body">Fotografiile și fișierele către %1$s merg prin transfer rapid când %1$s este în apropiere. Profilul lui %1$s arată acum asta.</string>
+    <string name="pairing_done">Gata</string>
+    <string name="pairing_failure_title">Asocierea nu s-a terminat</string>
+    <string name="pairing_failure_body">Ține telefoanele aproape și verifică dacă Wi-Fi este pornit. Apoi încearcă din nou.</string>
+    <string name="pairing_try_again">Încearcă din nou</string>
+</resources>

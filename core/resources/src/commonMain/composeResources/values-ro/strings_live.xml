@@ -1,0 +1,33 @@
+<resources>
+    <string name="live_title">Chat live în zonă</string>
+    <plurals name="live_in_area">
+        <item quantity="one">%1$d în zonă · Public</item>
+        <item quantity="few">%1$d în zonă · Public</item>
+        <item quantity="other">%1$d în zonă · Public</item>
+    </plurals>
+    <string name="live_out_of_range">În afara razei</string>
+    <string name="live_public">Conversație publică</string>
+    <plurals name="live_in_area_description">
+        <item quantity="one">%1$d în zonă, public</item>
+        <item quantity="few">%1$d în zonă, public</item>
+        <item quantity="other">%1$d în zonă, public</item>
+    </plurals>
+    <string name="live_banner_public">Public. Necriptat. Oricine la care ajunge rețeaua poate citi aici.</string>
+    <string name="live_nickname_verified">%1$s, verificat</string>
+    <string name="live_nickname_fingerprint">%1$s, amprenta începe cu %2$s</string>
+    <string name="live_nickname_options">Deschide opțiunile</string>
+    <string name="live_event_joined">%1$s a intrat în zonă</string>
+    <string name="live_event_you_left">Ai părăsit zona la %1$s</string>
+    <string name="live_empty_title">Încă nu ai mesaje</string>
+    <string name="live_empty_hint">Public, necriptat: oricine la care ajunge rețeaua poate citi.</string>
+    <string name="live_composer_placeholder">Scrie tuturor din zonă</string>
+    <string name="live_send">Trimite tuturor din zonă</string>
+    <string name="live_nobody_near">Nu e nimeni aproape acum.</string>
+    <string name="live_not_sent">Netrimis</string>
+    <string name="live_still_nobody">Tot nu e nimeni aproape. Netrimis.</string>
+    <string name="live_still_no_bluetooth">%1$s Netrimis.</string>
+    <string name="live_counter_hint">Un mesaj live trebuie să încapă într-un pachet.</string>
+    <string name="live_counter_hint_over">Prea lung pentru chatul live. Scurtează-l.</string>
+    <string name="live_action_message_privately">Scrie în privat</string>
+    <string name="live_no_private_chat">Nu s-a putut deschide conversația privată.</string>
+</resources>

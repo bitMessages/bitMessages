@@ -1,0 +1,14 @@
+<resources>
+    <plurals name="forward_done">
+        <item quantity="one">Redirecționat în %1$d conversație</item>
+        <item quantity="few">Redirecționat în %1$d conversații</item>
+        <item quantity="other">Redirecționat în %1$d de conversații</item>
+    </plurals>
+    <string name="forward_failed">Nu s-a putut redirecționa</string>
+    <string name="forward_partly">Unele mesaje nu au fost redirecționate</string>
+    <plurals name="forward_count">
+        <item quantity="one">%1$d mesaj</item>
+        <item quantity="few">%1$d mesaje</item>
+        <item quantity="other">%1$d de mesaje</item>
+    </plurals>
+</resources>

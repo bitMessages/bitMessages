@@ -1,0 +1,6 @@
+<resources>
+    <string name="onboarding_avatar_note">Atinge avatarul ca să îl schimbi.</string>
+    <string name="onboarding_fingerprint_label">Amprentă: %1$s</string>
+    <string name="onboarding_perm_note_android">Pe Android 11 și mai vechi, aplicația cere locația. Android are nevoie de ea ca să caute prin Bluetooth.</string>
+    <string name="onboarding_location_body">Pe Android 11 și mai vechi, Bluetooth nu găsește telefoane cât timp locația este oprită. Aplicația nu folosește locația ta.</string>
+</resources>
