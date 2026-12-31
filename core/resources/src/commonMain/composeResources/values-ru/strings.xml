@@ -30,7 +30,7 @@
     <string name="action_save">Сохранить</string>
     <string name="ob_step">Шаг %1$d из 4</string>
     <string name="ob_welcome_title">Общайтесь с людьми рядом</string>
-    <string name="ob_welcome_body">Сообщения идут от телефона к телефону по Bluetooth и Wi-Fi. Без интернета, без аккаунта и без номера телефона.</string>
+    <string name="ob_welcome_body">Сообщения идут от телефона к телефону по Bluetooth. Без интернета, без аккаунта и без номера телефона.</string>
     <string name="ob_how_title">Как идут сообщения</string>
     <string name="ob_how_body">Сообщение может пройти через другие телефоны, чтобы дойти до друга.</string>
     <string name="ob_how_hops">Сообщение может пройти через 7 телефонов.</string>
