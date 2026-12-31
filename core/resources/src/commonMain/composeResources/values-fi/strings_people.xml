@@ -1,0 +1,19 @@
+<resources>
+    <string name="people_scan_qr">Skannaa QR-koodi</string>
+    <string name="people_section_in_area">Alueella nyt · %1$d</string>
+    <string name="people_section_in_area_label">Alueella nyt, %1$d</string>
+    <string name="people_section_in_area_empty">Alueella nyt</string>
+    <string name="people_section_favorites">Suosikit</string>
+    <string name="people_section_verified">Vahvistetut</string>
+    <string name="people_section_recent">Äskettäin nähdyt</string>
+    <string name="people_section_results">Tulokset haulle ”%1$s”</string>
+    <string name="people_no_one_refresh">Alueella ei ole nyt ketään. Hae uudelleen vetämällä alas.</string>
+    <string name="people_no_one">Alueella ei ole nyt ketään.</string>
+    <string name="people_no_results">Kukaan ei vastaa hakua ”%1$s”.</string>
+    <string name="people_seen">Nähty %1$s</string>
+    <string name="people_favorite">suosikki</string>
+    <string name="people_open_profile">Avaa profiili</string>
+    <string name="people_empty_title">Ei vielä ihmisiä</string>
+    <string name="people_empty_body">Ihmiset näkyvät tässä, kun he ovat alueella.</string>
+    <string name="people_no_selection">Valitse henkilö</string>
+</resources>

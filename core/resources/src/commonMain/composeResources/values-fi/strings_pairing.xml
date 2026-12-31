@@ -1,0 +1,23 @@
+<resources>
+    <string name="pairing_ask_title">Muodostetaanko pari nopeaa siirtoa varten?</string>
+    <string name="pairing_ask_body">Yli 1 Mt:n kuvat ja tiedostot, vastaanottaja %1$s, vaativat nopean siirron. Henkilön %1$s puhelimesta on muodostettava pari kerran 6-numeroisella PIN-koodilla.</string>
+    <string name="pairing_pair">Muodosta pari</string>
+    <string name="pairing_pair_unavailable">Muodosta pari, käytettävissä 6 numeron jälkeen</string>
+    <string name="pairing_show_title">Anna tämä PIN-koodi henkilön %1$s puhelimessa</string>
+    <string name="pairing_show_body">Pidä puhelimet lähekkäin.</string>
+    <string name="pairing_pin_description">PIN-koodi: %1$s</string>
+    <string name="pairing_enter_title">Anna PIN-koodi henkilön %1$s puhelimesta</string>
+    <string name="pairing_enter_body">Henkilön %1$s puhelin näyttää 6-numeroisen PIN-koodin.</string>
+    <string name="pairing_pin_label">6-numeroinen PIN-koodi</string>
+    <string name="pairing_pin_help">Näkyy henkilön %1$s puhelimessa · %2$d/6 numeroa</string>
+    <string name="pairing_pin_help_description">Näkyy henkilön %1$s puhelimessa. %2$d/6 numeroa.</string>
+    <string name="pairing_waiting_title">Muodostetaan paria: %1$s</string>
+    <string name="pairing_waiting_body">Pidä puhelimet lähekkäin, kunnes parin muodostus on valmis.</string>
+    <string name="pairing_progress">Muodostetaan paria</string>
+    <string name="pairing_success_title">Nopea siirto on päällä</string>
+    <string name="pairing_success_body">Kuvat ja tiedostot, vastaanottaja %1$s, menevät nopealla siirrolla, kun %1$s on lähellä. Henkilön %1$s profiili näyttää sen nyt.</string>
+    <string name="pairing_done">Valmis</string>
+    <string name="pairing_failure_title">Parin muodostus ei valmistunut</string>
+    <string name="pairing_failure_body">Pidä puhelimet lähekkäin ja varmista, että Wi-Fi on päällä. Yritä sitten uudelleen.</string>
+    <string name="pairing_try_again">Yritä uudelleen</string>
+</resources>

@@ -1,0 +1,16 @@
+<resources>
+    <string name="database_now_title">Puhelin ei anna juuri nyt pääsyä viesteihisi</string>
+    <string name="database_now_body">Ne ovat yhä tässä puhelimessa. Sovellus yrittää uudelleen joka kerta, kun avaat sen. Jos tämä jatkuu, käynnistä puhelin uudelleen.</string>
+    <string name="database_not_ready_title">Sovellus ei voi käynnistyä juuri nyt</string>
+    <string name="database_not_ready_body">Puhelin ei anna sovelluksen tallentaa avaimiaan tällä hetkellä. Sovellus yrittää uudelleen joka kerta, kun avaat sen. Jos tämä jatkuu, käynnistä puhelin uudelleen.</string>
+    <string name="database_damaged_title">Viestisi eivät avaudu</string>
+    <string name="database_damaged_body">Käynnistä ensin puhelin uudelleen ja yritä sitten uudelleen. Jos se ei auta, voit poistaa kaiken ja aloittaa alusta.</string>
+    <string name="database_unreadable_title">Viestejäsi ei voi avata tässä puhelimessa</string>
+    <string name="database_unreadable_body">Niitä ei voi palauttaa. Jotta voit käyttää sovellusta taas, poista kaikki ja aloita alusta.</string>
+    <string name="database_broken_title">Joitakin tämän puhelimen viestejä ei voi lukea</string>
+    <string name="database_broken_body">Mitään ei poistettu. Yritä uudelleen tai käynnistä ensin puhelin uudelleen. Sovellus käy silloin läpi kaiken tallentamansa, mikä voi kestää hetken. Jos se ei auta, voit poistaa kaiken ja aloittaa alusta. Silloin viestisi, yhteystietosi ja identiteettisi katoavat.</string>
+    <string name="database_older_body">Ne ovat vanhemmasta testiversiosta, eikä niitä voi palauttaa. Jotta voit käyttää sovellusta taas, poista kaikki ja aloita alusta.</string>
+    <string name="database_try_again">Yritä uudelleen</string>
+    <string name="database_trying">Yritetään…</string>
+    <string name="database_erase">Poista ja aloita alusta</string>
+</resources>

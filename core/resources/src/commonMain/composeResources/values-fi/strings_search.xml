@@ -1,0 +1,20 @@
+<resources>
+    <string name="search_open">Haku</string>
+    <string name="search_close">Sulje haku</string>
+    <string name="search_close_to_tab">Sulje haku, takaisin: %1$s</string>
+    <string name="tab_search_chats">Hae keskusteluista</string>
+    <string name="tab_search_people">Hae ihmisiä</string>
+    <string name="search_all_chats">Kaikki keskustelut</string>
+    <string name="search_everyone">Kaikki</string>
+    <string name="search_group_chats">Keskustelut</string>
+    <string name="search_group_people">Ihmiset</string>
+    <string name="search_recent">Viimeisimmät</string>
+    <string name="search_recent_clear_all">Tyhjennä kaikki</string>
+    <string name="search_recent_remove">Poista %1$s viimeisimmistä</string>
+    <string name="search_no_results">Ei tuloksia haulle ”%1$s”</string>
+    <string name="search_no_results_hint">Haku kattaa keskustelujen nimet ja ihmiset. Viestien teksti tulee myöhemmässä päivityksessä.</string>
+    <plurals name="search_results_count">
+        <item quantity="one">%1$d tulos</item>
+        <item quantity="other">%1$d tulosta</item>
+    </plurals>
+</resources>

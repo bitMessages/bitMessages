@@ -1,0 +1,21 @@
+<resources>
+    <string name="saved_title">Tallennetut viestit</string>
+    <string name="saved_only_here">Vain tässä puhelimessa</string>
+    <string name="saved_system_line">Vain tässä puhelimessa. Mitään täältä ei lähetetä.</string>
+    <string name="saved_empty_hint">Muistiinpanoja itsellesi, vain tässä puhelimessa.</string>
+    <string name="saved_composer_hint">Muistiinpano itsellesi</string>
+    <string name="saved_forwarded_from">Välitetty, lähettäjä %1$s</string>
+    <string name="saved_forwarded_snackbar">Tallennettu Tallennettuihin viesteihin</string>
+    <string name="saved_forward_failed">Tallennus Tallennettuihin viesteihin ei onnistunut</string>
+    <string name="saved_text_failed">Ei tallennettu. Tekstisi on yhä tässä.</string>
+    <string name="saved_save">Tallenna</string>
+    <string name="saved_save_voice">Tallenna ääniviesti</string>
+    <string name="saved_rec_review">Äänitetään, %1$s. Valmis tallennettavaksi</string>
+    <string name="saved_voice_failed">Ääniviestiä ei voitu tallentaa</string>
+    <string name="saved_forward_partly">Joitakin viestejä ei tallennettu</string>
+    <string name="saved_wipe_header">Hätätyhjennys</string>
+    <string name="saved_wipe_erase">Poista myös Tallennetut viestit</string>
+    <string name="saved_wipe_erase_on">Poistetaan kaikkien keskustelujen mukana</string>
+    <string name="saved_wipe_erase_off">Tekstimuistiinpanot säilyvät yleensä tyhjennyksessä. Ääniviestit poistetaan aina.</string>
+    <string name="saved_wipe_note">Keskustelut ja identiteettisi poistetaan aina. Tallennettuihin viesteihin välitetyt viestit voivat paljastaa, kenen kanssa puhut.</string>
+</resources>

@@ -1,0 +1,12 @@
+<resources>
+    <plurals name="forward_done">
+        <item quantity="one">Välitetty %1$d keskusteluun</item>
+        <item quantity="other">Välitetty %1$d keskusteluun</item>
+    </plurals>
+    <string name="forward_failed">Välitys ei onnistunut</string>
+    <string name="forward_partly">Joitakin viestejä ei välitetty</string>
+    <plurals name="forward_count">
+        <item quantity="one">%1$d viesti</item>
+        <item quantity="other">%1$d viestiä</item>
+    </plurals>
+</resources>

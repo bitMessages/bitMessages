@@ -1,0 +1,31 @@
+<resources>
+    <string name="live_title">Alueen livechat</string>
+    <plurals name="live_in_area">
+        <item quantity="one">%1$d alueella · Julkinen</item>
+        <item quantity="other">%1$d alueella · Julkinen</item>
+    </plurals>
+    <string name="live_out_of_range">Kantaman ulkopuolella</string>
+    <string name="live_public">Julkinen keskustelu</string>
+    <plurals name="live_in_area_description">
+        <item quantity="one">%1$d alueella, julkinen</item>
+        <item quantity="other">%1$d alueella, julkinen</item>
+    </plurals>
+    <string name="live_banner_public">Julkinen. Ei salattu. Kaikki, jotka verkko tavoittaa, voivat lukea tämän.</string>
+    <string name="live_nickname_verified">%1$s, vahvistettu</string>
+    <string name="live_nickname_fingerprint">%1$s, sormenjäljen alku %2$s</string>
+    <string name="live_nickname_options">Avaa valinnat</string>
+    <string name="live_event_joined">%1$s tuli alueelle</string>
+    <string name="live_event_you_left">Poistuit alueelta %1$s</string>
+    <string name="live_empty_title">Ei vielä viestejä</string>
+    <string name="live_empty_hint">Julkinen, ei salattu: kaikki, jotka verkko tavoittaa, voivat lukea sen.</string>
+    <string name="live_composer_placeholder">Kirjoita kaikille alueella</string>
+    <string name="live_send">Lähetä kaikille alueella</string>
+    <string name="live_nobody_near">Lähellä ei ole nyt ketään.</string>
+    <string name="live_not_sent">Ei lähetetty</string>
+    <string name="live_still_nobody">Lähellä ei ole vieläkään ketään. Ei lähetetty.</string>
+    <string name="live_still_no_bluetooth">%1$s Ei lähetetty.</string>
+    <string name="live_counter_hint">Liveviesti mahtuu yhteen pakettiin.</string>
+    <string name="live_counter_hint_over">Liian pitkä livechattiin. Lyhennä sitä.</string>
+    <string name="live_action_message_privately">Kirjoita yksityisesti</string>
+    <string name="live_no_private_chat">Yksityistä keskustelua ei voitu avata.</string>
+</resources>

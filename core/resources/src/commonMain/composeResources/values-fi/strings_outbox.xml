@@ -1,0 +1,57 @@
+<resources>
+    <plurals name="outbox_waiting">
+        <item quantity="one">%1$d odottaa</item>
+        <item quantity="other">%1$d odottaa</item>
+    </plurals>
+    <plurals name="outbox_failed">
+        <item quantity="one">%1$d epäonnistui</item>
+        <item quantity="other">%1$d epäonnistui</item>
+    </plurals>
+    <string name="outbox_summary">%1$s · %2$s</string>
+    <string name="outbox_summary_label">%1$s, %2$s</string>
+    <string name="outbox_nothing">Mikään ei odota</string>
+    <string name="outbox_line_android">Akun optimointi voi pysäyttää sovelluksen taustalla.</string>
+    <string name="outbox_line_ios">Toimitus on hitaampaa, kun sovellus ei ole auki.</string>
+    <string name="outbox_line_empty">Viestit kantaman ulkopuolella oleville peereille ja ryhmän jäsenille odottavat täällä.</string>
+    <string name="outbox_reason_out_of_range">Peer kantaman ulkopuolella, alkaen %1$s</string>
+    <string name="outbox_reason_out_of_range_now">Peer kantaman ulkopuolella</string>
+    <string name="outbox_reason_sending">Lähetetään nyt</string>
+    <string name="outbox_reason_waiting_recipient">Odotetaan vastaanottajan puhelinta</string>
+    <string name="outbox_reason_in_range_not_sent">Peer kantaman sisällä, ei vielä lähetetty</string>
+    <string name="outbox_reason_no_peers">Ei peerejä lähellä, alkaen %1$s</string>
+    <string name="outbox_reason_photo">Kuva lähtee, kun %1$s on lähellä.</string>
+    <string name="outbox_reason_delivered">Toimitettu %1$d/%2$d</string>
+    <plurals name="outbox_reason_waiting_members">
+        <item quantity="one">Odotetaan %1$d jäsentä</item>
+        <item quantity="other">Odotetaan %1$d jäsentä</item>
+    </plurals>
+    <string name="outbox_reason_failed">Ei toimitettu</string>
+    <plurals name="outbox_reason_not_delivered">
+        <item quantity="one">Ei toimitettu %1$d jäsenelle</item>
+        <item quantity="other">Ei toimitettu %1$d jäsenelle</item>
+    </plurals>
+    <string name="outbox_fails_in">Epäonnistuu %1$d t päästä</string>
+    <plurals name="outbox_fails_in_label">
+        <item quantity="one">Epäonnistuu %1$d tunnin päästä</item>
+        <item quantity="other">Epäonnistuu %1$d tunnin päästä</item>
+    </plurals>
+    <string name="outbox_partly_delivered">Toimitettu %1$d/%2$d. Lähtevien aikaraja päättyi</string>
+    <string name="outbox_too_old">Liian vanha lähetettäväksi uudelleen</string>
+    <string name="outbox_cancel">Peru</string>
+    <string name="outbox_delete">Poista</string>
+    <string name="outbox_retry">Yritä nyt</string>
+    <string name="outbox_send_again">Lähetä uudelleen</string>
+    <string name="outbox_cancel_label">Peru viesti: %1$s</string>
+    <string name="outbox_retry_label">Yritä lähettää viesti nyt uudelleen: %1$s</string>
+    <string name="outbox_delete_label">Poista viesti: %1$s</string>
+    <string name="outbox_send_again_label">Lähetä uudelleen: %1$s</string>
+    <plurals name="outbox_send_again_group_label">
+        <item quantity="one">Lähetä uudelleen %1$d jäsenelle, joka ei saanut sitä: %2$s</item>
+        <item quantity="other">Lähetä uudelleen %1$d jäsenelle, jotka eivät saaneet sitä: %2$s</item>
+    </plurals>
+    <string name="outbox_card_label">Viesti, %1$s: %2$s. %3$s</string>
+    <string name="outbox_card_group_label">Ryhmäviesti, %1$s: %2$s. %3$s</string>
+    <string name="outbox_delete_failed">Viestiä ei poistettu. Yritä uudelleen.</string>
+    <string name="outbox_send_again_failed">Viestiä ei lähetetty uudelleen. Yritä uudelleen.</string>
+    <string name="outbox_send_again_too_old">Viesti on liian vanha lähetettäväksi uudelleen.</string>
+</resources>

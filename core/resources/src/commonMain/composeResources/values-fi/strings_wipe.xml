@@ -1,0 +1,25 @@
+<resources>
+    <string name="wipe_close">Sulje poistamatta</string>
+    <string name="wipe_screen_title">Hätätyhjennys</string>
+    <string name="wipe_title">Poistetaanko kaikki?</string>
+    <string name="wipe_body">Tämä poistaa kaikki keskustelut ja identiteettisi. Tätä ei voi kumota.</string>
+    <string name="wipe_title_keep_saved">Poistetaanko keskustelut ja identiteettisi?</string>
+    <string name="wipe_body_keep_saved">Tämä poistaa kaikki keskustelut, identiteettisi ja Tallennettujen viestien ääniviestit. Siellä olevat tekstimuistiinpanot jäävät yleensä puhelimeen, ja sinne välitetyt voivat paljastaa, kenen kanssa puhut. Tätä ei voi kumota.</string>
+    <string name="wipe_failed_title">Tyhjennys ei valmistunut</string>
+    <string name="wipe_failed_body">Osa tiedoista on yhä tässä puhelimessa. Yritä uudelleen pitämällä painiketta pohjassa. Jos se ei onnistu, vapauta tallennustilaa tai poista sovellus.</string>
+    <string name="wipe_hold">Poista pitämällä pohjassa</string>
+    <string name="wipe_covered">Toinen sovellus peittää näytön. Sulje se, jotta voit poistaa.</string>
+    <plurals name="wipe_hold_description">
+        <item quantity="one">Poista kaikki tiedot. Kaksoisnapauta ja pidä %1$d sekunti</item>
+        <item quantity="other">Poista kaikki tiedot. Kaksoisnapauta ja pidä %1$d sekuntia</item>
+    </plurals>
+    <plurals name="wipe_hold_description_keep_saved">
+        <item quantity="one">Poista keskustelut ja identiteettisi. Kaksoisnapauta ja pidä %1$d sekunti</item>
+        <item quantity="other">Poista keskustelut ja identiteettisi. Kaksoisnapauta ja pidä %1$d sekuntia</item>
+    </plurals>
+    <string name="wipe_progress">Kuinka kauan olet pitänyt pohjassa</string>
+    <plurals name="wipe_progress_left">
+        <item quantity="one">Poistetaan %1$d sekunnin kuluttua</item>
+        <item quantity="other">Poistetaan %1$d sekunnin kuluttua</item>
+    </plurals>
+</resources>

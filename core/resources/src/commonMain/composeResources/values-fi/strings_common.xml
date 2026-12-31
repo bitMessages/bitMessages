@@ -1,0 +1,20 @@
+<resources>
+    <string name="common_back">Takaisin</string>
+    <string name="common_close">Sulje</string>
+    <string name="common_cancel">Peru</string>
+    <string name="common_ok">OK</string>
+    <string name="common_more_options">Lisää valintoja</string>
+    <string name="common_clear_search">Tyhjennä haku</string>
+    <string name="common_loading">Ladataan</string>
+    <string name="common_expanded">Laajennettu</string>
+    <string name="common_collapsed">Supistettu</string>
+    <string name="common_network_details">Avaa verkon tiedot</string>
+    <string name="common_reactions_show_all">Näytä, kuka reagoi</string>
+    <string name="common_not_saved">Ei tallennettu</string>
+    <plurals name="common_reactions_more">
+        <item quantity="one">%1$d reaktio lisää</item>
+        <item quantity="other">%1$d reaktiota lisää</item>
+    </plurals>
+    <string name="common_clock_title">Tarkista päivämäärä ja kellonaika</string>
+    <string name="common_clock_body">Tässä ja lähellä olevassa puhelimessa on eri aika, joten ne eivät saa yhteyttä. Ota automaattinen päivämäärä ja aika käyttöön Asetuksissa.</string>
+</resources>

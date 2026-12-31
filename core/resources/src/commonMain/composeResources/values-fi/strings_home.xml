@@ -1,0 +1,153 @@
+<resources>
+    <string name="home_title">bitMessages</string>
+    <string name="home_title_label">bitMessages. Aloita hätätyhjennys pitämällä pitkään</string>
+    <string name="home_wipe_counting">Kaikki tiedot poistetaan %1$d s kuluttua</string>
+    <string name="home_wipe_body">Tämän puhelimen keskustelut, avaimet ja yhteystiedot. Pysäytä sammuttamalla näyttö</string>
+    <string name="home_wipe_counting_keep_saved">Keskustelut ja identiteettisi poistetaan %1$d s kuluttua</string>
+    <string name="home_wipe_body_keep_saved">Tallennetut viestit jäävät yleensä. Pysäytä sammuttamalla näyttö</string>
+    <string name="home_wipe_cancel_label">Peru. Mitään ei poisteta</string>
+    <string name="home_wipe_stopped">Mitään ei poistettu</string>
+    <string name="home_wipe_stopped_left">Pysähtyi, kun poistuit näytöstä. Mitään ei poistettu</string>
+    <plurals name="home_chip_in_area">
+        <item quantity="one">%1$d peer alueella. Bluetooth-verkko päällä.</item>
+        <item quantity="other">%1$d peeriä alueella. Bluetooth-verkko päällä.</item>
+    </plurals>
+    <string name="home_chip_no_peers">Ei peerejä alueella. Bluetooth-verkko päällä.</string>
+    <string name="home_chip_bluetooth_on">Bluetooth-verkko päällä.</string>
+    <string name="home_chip_bluetooth_off">Bluetooth on pois päältä.</string>
+    <string name="home_chip_bluetooth_not_allowed">Bluetoothia ei ole sallittu.</string>
+    <string name="home_chip_location_off">Sijainti on pois päältä.</string>
+    <string name="home_chip_short_bluetooth_off">Bluetooth pois</string>
+    <string name="home_bt_off_title">Bluetooth on pois päältä</string>
+    <string name="home_bt_off_body">Ota se käyttöön puhelimen asetuksissa. Ilman sitä sovellus ei löydä ihmisiä eikä voi lähettää viestejä.</string>
+    <string name="home_bt_denied_title">Bluetoothia ei ole sallittu</string>
+    <string name="home_bt_denied_body">Salli Bluetooth, jotta sovellus löytää peerejä ja voi lähettää viestejä.</string>
+    <string name="home_bt_denied_action">Salli Bluetooth</string>
+    <string name="home_location_off_title">Sijainti on pois päältä</string>
+    <string name="home_location_off_body">Tässä Android-versiossa sovellus ei löydä peerejä, kun sijainti on pois päältä.</string>
+    <string name="home_live_area">Alueen livechat</string>
+    <plurals name="home_live_area_sub">
+        <item quantity="one">%1$d alueella · Julkinen</item>
+        <item quantity="other">%1$d alueella · Julkinen</item>
+    </plurals>
+    <plurals name="home_live_area_label">
+        <item quantity="one">Alueen livechat, julkinen keskustelu. %1$d peer alueella</item>
+        <item quantity="other">Alueen livechat, julkinen keskustelu. %1$d peeriä alueella</item>
+    </plurals>
+    <string name="home_live_area_nobody">Alueella ei ole nyt ketään</string>
+    <string name="home_live_area_bluetooth_off">Liity ottamalla Bluetooth käyttöön</string>
+    <string name="home_live_area_not_allowed">Liity sallimalla Bluetooth</string>
+    <string name="home_live_area_location_off">Liity ottamalla sijainti käyttöön</string>
+    <string name="home_live_area_label_state">Alueen livechat, julkinen keskustelu. %1$s</string>
+    <string name="home_live_area_label_unknown">Alueen livechat, julkinen keskustelu</string>
+    <string name="home_row_group">ryhmä</string>
+    <string name="home_row_pinned">kiinnitetty</string>
+    <string name="home_row_muted">mykistetty</string>
+    <plurals name="home_row_hops">
+        <item quantity="one">%1$d hypyn kautta</item>
+        <item quantity="other">%1$d hypyn kautta</item>
+    </plurals>
+    <plurals name="home_row_unread">
+        <item quantity="one">%1$d lukematon</item>
+        <item quantity="other">%1$d lukematonta</item>
+    </plurals>
+    <string name="home_preview_sender">%1$s: %2$s</string>
+    <string name="home_preview_draft">Luonnos:</string>
+    <string name="home_preview_voice">Ääniviesti, %1$s</string>
+    <string name="home_preview_photo">Kuva · %1$s</string>
+    <string name="home_preview_photo_label">Kuva, %1$s</string>
+    <string name="home_preview_file">%1$s · %2$s</string>
+    <string name="home_preview_file_label">Tiedosto, %1$s</string>
+    <string name="home_preview_file_label_caption">Tiedosto, %1$s, %2$s</string>
+    <string name="home_preview_reaction">%1$s reagoi: %2$s, viesti ”%3$s”</string>
+    <string name="home_status_failed">Epäonnistui</string>
+    <string name="home_action_pin">Kiinnitä</string>
+    <string name="home_action_unpin">Irrota</string>
+    <string name="home_action_mute">Mykistä</string>
+    <string name="home_action_unmute">Poista mykistys</string>
+    <string name="home_action_archive">Arkistoi</string>
+    <string name="home_action_unarchive">Palauta arkistosta</string>
+    <string name="home_action_delete">Poista</string>
+    <string name="home_action_open">Avaa keskustelu</string>
+    <string name="home_action_select">Valitse</string>
+    <string name="home_action_unselect">Poista valinta</string>
+    <plurals name="home_selected">
+        <item quantity="one">%1$d valittu</item>
+        <item quantity="other">%1$d valittu</item>
+    </plurals>
+    <string name="home_cancel_selection">Peru valinta</string>
+    <string name="home_archived">Arkistoidut</string>
+    <plurals name="home_archived_label">
+        <item quantity="one">Arkistoidut, %1$d keskustelu</item>
+        <item quantity="other">Arkistoidut, %1$d keskustelua</item>
+    </plurals>
+    <plurals name="home_empty_peers">
+        <item quantity="one">%1$d peer on alueella. Kirjoita jollekulle napauttamalla plusmerkkiä.</item>
+        <item quantity="other">%1$d peeriä on alueella. Kirjoita jollekulle napauttamalla plusmerkkiä.</item>
+    </plurals>
+    <string name="home_empty_open_live">Avaa livechat</string>
+    <string name="home_no_results_title">Keskusteluja ei löytynyt</string>
+    <string name="home_no_results_body">Mikään keskustelu ei vastaa hakua ”%1$s”.</string>
+    <string name="home_create">Uusi viesti tai uusi ryhmä</string>
+    <string name="home_new_message">Uusi viesti</string>
+    <string name="home_new_group_size">Enintään %1$d ihmistä</string>
+    <string name="home_new_scan">Skannaa QR-koodi</string>
+    <string name="home_new_scan_body">Vahvista ystävä ja aloita keskustelu</string>
+    <string name="home_new_bt_off">Bluetooth on pois päältä, joten lähellä olevia ei näytetä. Viestit tutuillesi odottavat Lähtevissä.</string>
+    <string name="home_new_bt_denied">Sovellus ei saa käyttää Bluetoothia, joten lähellä olevia ei näytetä. Viestit tutuillesi odottavat Lähtevissä.</string>
+    <string name="home_new_location_off">Sijainti on pois päältä, joten lähellä olevia ei näytetä tässä Android-versiossa. Viestit tutuillesi odottavat Lähtevissä.</string>
+    <plurals name="home_snackbar_deleted">
+        <item quantity="one">%1$d keskustelu poistettu</item>
+        <item quantity="other">%1$d keskustelua poistettu</item>
+    </plurals>
+    <string name="home_snackbar_undo">Kumoa</string>
+    <plurals name="home_snackbar_left_area">
+        <item quantity="one">Poistuit alueelta. %1$d ryhmä on kantaman ulkopuolella.</item>
+        <item quantity="other">Poistuit alueelta. %1$d ryhmää on kantaman ulkopuolella.</item>
+    </plurals>
+    <string name="home_network_title">Verkko</string>
+    <string name="home_network_in_area">Alueella</string>
+    <string name="home_network_nearby">Lähellä (1 hyppy)</string>
+    <string name="home_network_via_hops">Hyppyjen kautta (enintään 7)</string>
+    <plurals name="home_network_peers">
+        <item quantity="one">%1$d peer</item>
+        <item quantity="other">%1$d peeriä</item>
+    </plurals>
+    <string name="home_network_fast_transfer">Nopea siirto</string>
+    <string name="home_network_battery">Akkutila</string>
+    <string name="home_network_on">Päällä</string>
+    <string name="home_network_off">Pois</string>
+    <string name="home_network_not_allowed">Ei sallittu</string>
+    <string name="home_network_location_off">Sijainti pois</string>
+    <string name="home_battery_balanced">Tasapainoinen</string>
+    <string name="home_battery_saver">Akunsäästö</string>
+    <string name="home_battery_always_on">Aina päällä</string>
+    <string name="home_network_settings">Verkkoasetukset</string>
+    <string name="home_archive_back">Takaisin keskusteluihin</string>
+    <string name="home_archive_note">Keskustelu palaa Keskusteluihin, kun uusi viesti saapuu. Mykistetyt keskustelut pysyvät täällä.</string>
+    <string name="home_archive_empty">Ei arkistoituja keskusteluja</string>
+    <string-array name="home_weekdays">
+        <item>ma</item>
+        <item>ti</item>
+        <item>ke</item>
+        <item>to</item>
+        <item>pe</item>
+        <item>la</item>
+        <item>su</item>
+    </string-array>
+    <string-array name="home_months">
+        <item>tammik.</item>
+        <item>helmik.</item>
+        <item>maalisk.</item>
+        <item>huhtik.</item>
+        <item>toukok.</item>
+        <item>kesäk.</item>
+        <item>heinäk.</item>
+        <item>elok.</item>
+        <item>syysk.</item>
+        <item>lokak.</item>
+        <item>marrask.</item>
+        <item>jouluk.</item>
+    </string-array>
+    <string name="home_date">%1$d. %2$s</string>
+</resources>
