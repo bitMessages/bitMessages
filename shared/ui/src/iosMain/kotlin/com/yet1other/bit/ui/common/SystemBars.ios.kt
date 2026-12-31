@@ -2,7 +2,6 @@ package com.yet1other.bit.ui.common
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import platform.UIKit.UIApplication
 import platform.UIKit.UIUserInterfaceStyle
 import platform.UIKit.UIWindow
 import platform.UIKit.UIWindowScene
@@ -20,10 +19,11 @@ internal actual fun SystemBarsTheme(dark: Boolean, followsSystem: Boolean) {
                 dark -> UIUserInterfaceStyle.UIUserInterfaceStyleDark
                 else -> UIUserInterfaceStyle.UIUserInterfaceStyleLight
             }
-        UIApplication.sharedApplication.connectedScenes
-            .filterIsInstance<UIWindowScene>()
-            .flatMap { it.windows.filterIsInstance<UIWindow>() }
-            .forEach { it.overrideUserInterfaceStyle = style }
+        uiApplication()
+            ?.connectedScenes
+            ?.filterIsInstance<UIWindowScene>()
+            ?.flatMap { it.windows.filterIsInstance<UIWindow>() }
+            ?.forEach { it.overrideUserInterfaceStyle = style }
         onDispose {}
     }
 }
