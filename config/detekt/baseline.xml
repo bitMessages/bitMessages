@@ -153,8 +153,6 @@
     <ID>ForbiddenImport:DefaultDatabaseClosedComponent.kt:import kotlinx.coroutines.Dispatchers</ID>
     <ID>ForbiddenImport:DefaultMessaging.kt:import kotlinx.coroutines.Dispatchers</ID>
     <ID>ForbiddenImport:DefaultVoiceRecorderComponent.kt:import kotlinx.coroutines.Dispatchers</ID>
-    <ID>ForbiddenImport:EncryptionCheck.kt:import kotlinx.coroutines.Dispatchers</ID>
-    <ID>ForbiddenImport:FileSwitch.kt:import kotlinx.coroutines.Dispatchers</ID>
     <ID>ForbiddenImport:LicensesContent.kt:import kotlinx.coroutines.Dispatchers</ID>
     <ID>ForbiddenImport:MainActivity.kt:import kotlinx.coroutines.Dispatchers</ID>
     <ID>ForbiddenImport:MinifiedCheck.kt:import kotlinx.coroutines.runBlocking</ID>

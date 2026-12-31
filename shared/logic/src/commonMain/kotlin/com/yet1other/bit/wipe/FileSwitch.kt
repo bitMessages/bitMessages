@@ -1,11 +1,11 @@
 package com.yet1other.bit.wipe
 
 import com.yet1other.bit.common.di.CommonBindings
+import com.yet1other.bit.common.ioDispatcher
 import com.yet1other.bit.common.state.SystemClocks
 import com.yet1other.bit.media.file.DefaultFileStore
 import com.yet1other.bit.media.file.FileDisk
 import com.yet1other.bit.media.file.FileStore
-import kotlinx.coroutines.Dispatchers
 
 /**
  * The files of the chats, as the emergency wipe reaches them from outside the graph (ADR-049 §4). Each graph is
@@ -24,5 +24,5 @@ internal class FileSwitch(private val disk: FileDisk) {
     suspend fun wipe() = (current ?: ownStore()).wipe()
 
     private fun ownStore() =
-        DefaultFileStore(disk, CommonBindings.provideRandomBytes(), SystemClocks.wall, Dispatchers.Default)
+        DefaultFileStore(disk, CommonBindings.provideRandomBytes(), SystemClocks.wall, ioDispatcher)
 }
