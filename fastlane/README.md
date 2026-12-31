@@ -24,7 +24,7 @@ bundle exec fastlane ios release                      # signed IPA -> TestFlight
 | Lane | What it does |
 |---|---|
 | `android publish_store_listing_draft` | Uploads `metadata/android` (texts, images, screenshots) with `changes_not_sent_for_review` |
-| `android release` | Builds the signed AAB and APK; uploads the AAB as a draft to the internal track with the changelogs |
+| `android release` | Builds the signed AAB and APK; uploads the AAB with the changelogs as a draft to internal testing and to closed testing (Alpha); release each in Play Console |
 | `ios publish_app_store_listing_draft` | Uploads `metadata/ios` and `screenshots/` to the App Store version that is being edited, whatever its number |
 | `ios publish_app_store_release_notes_draft` | Uploads only each locale's `release_notes.txt`; `APP_VERSION_NAME` names the version, and without it the one being edited is taken |
 | `ios release` | Manual Apple Distribution signing, `build_app`, `upload_to_testflight` |
