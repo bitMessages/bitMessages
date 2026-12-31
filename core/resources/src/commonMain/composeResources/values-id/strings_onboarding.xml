@@ -1,0 +1,6 @@
+<resources>
+    <string name="onboarding_avatar_note">Ketuk avatar untuk mengubahnya.</string>
+    <string name="onboarding_fingerprint_label">Sidik jari: %1$s</string>
+    <string name="onboarding_perm_note_android">Di Android 11 dan yang lebih lama, aplikasi meminta Lokasi. Android memerlukannya untuk memindai Bluetooth.</string>
+    <string name="onboarding_location_body">Di Android 11 dan yang lebih lama, Bluetooth tidak menemukan ponsel saat lokasi mati. Aplikasi tidak memakai lokasi Anda.</string>
+</resources>

@@ -1,0 +1,23 @@
+<resources>
+    <string name="pairing_ask_title">Pasangkan untuk transfer cepat?</string>
+    <string name="pairing_ask_body">Foto dan file di atas 1 MB untuk %1$s memerlukan transfer cepat. Ponsel %1$s perlu dipasangkan sekali dengan PIN 6 digit.</string>
+    <string name="pairing_pair">Pasangkan</string>
+    <string name="pairing_pair_unavailable">Pasangkan, tersedia setelah 6 digit diisi</string>
+    <string name="pairing_show_title">Masukkan PIN ini di ponsel %1$s</string>
+    <string name="pairing_show_body">Dekatkan kedua ponsel.</string>
+    <string name="pairing_pin_description">PIN: %1$s</string>
+    <string name="pairing_enter_title">Masukkan PIN dari ponsel %1$s</string>
+    <string name="pairing_enter_body">Ponsel %1$s menampilkan PIN 6 digit.</string>
+    <string name="pairing_pin_label">PIN 6 digit</string>
+    <string name="pairing_pin_help">Tampil di ponsel %1$s · %2$d dari 6 digit</string>
+    <string name="pairing_pin_help_description">Tampil di ponsel %1$s. %2$d dari 6 digit.</string>
+    <string name="pairing_waiting_title">Memasangkan dengan %1$s</string>
+    <string name="pairing_waiting_body">Dekatkan kedua ponsel sampai pemasangan selesai.</string>
+    <string name="pairing_progress">Memasangkan</string>
+    <string name="pairing_success_title">Transfer cepat aktif</string>
+    <string name="pairing_success_body">Foto dan file untuk %1$s memakai transfer cepat saat %1$s ada di dekat Anda. Profil %1$s kini menampilkannya.</string>
+    <string name="pairing_done">Selesai</string>
+    <string name="pairing_failure_title">Pemasangan tidak selesai</string>
+    <string name="pairing_failure_body">Dekatkan ponsel dan pastikan Wi-Fi aktif. Lalu coba lagi.</string>
+    <string name="pairing_try_again">Coba lagi</string>
+</resources>

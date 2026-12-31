@@ -1,0 +1,136 @@
+<resources>
+    <string name="avatar_title">Pilih avatar</string>
+    <string name="avatar_close_label">Tutup tanpa menyimpan</string>
+    <string name="avatar_preview_label">Avatar Anda: %1$s, %2$s</string>
+    <string name="avatar_caption_default">Bawaan, dibuat dari kunci Anda</string>
+    <string name="avatar_caption_chosen">Siapa pun yang dijangkau mesh akan segera melihatnya</string>
+    <string name="avatar_shuffle">Acak</string>
+    <string name="avatar_kind_shapes">Bentuk</string>
+    <string name="avatar_kind_emoji">Emoji</string>
+    <string name="avatar_kind_letter">Huruf</string>
+    <string name="avatar_color">Warna</string>
+    <string name="avatar_emoji_label">Emoji %1$s</string>
+    <string name="avatar_letter_label">Huruf %1$s</string>
+    <string name="avatar_letter_text">Huruf pertama nama Anda, di atas warna pilihan Anda. Huruf ini berubah saat Anda mengganti nama.</string>
+    <string name="avatar_group_title">Avatar grup</string>
+    <string name="avatar_back_label">Kembali tanpa menyimpan</string>
+    <string name="avatar_group_preview_label">Avatar grup: %1$s, %2$s</string>
+    <string name="avatar_group_caption_new">Semua orang di grup melihatnya</string>
+    <string name="avatar_group_caption_default">Bawaan, dibuat dari ID grup</string>
+    <string name="avatar_group_caption_chosen">Anggota melihatnya pada pembaruan grup berikutnya</string>
+    <string name="avatar_group_letter_text">Huruf pertama nama grup, di atas warna pilihan Anda. Huruf ini berubah saat nama grup diganti.</string>
+    <string name="avatar_use_default">Pakai bawaan</string>
+    <string name="avatar_change_label">Ubah avatar</string>
+    <string-array name="avatar_shape_names">
+        <item>Kerikil</item>
+        <item>Belah ketupat</item>
+        <item>Puncak</item>
+        <item>Segi enam</item>
+        <item>Tetes</item>
+        <item>Daun</item>
+        <item>Hati</item>
+        <item>Bulan sabit</item>
+        <item>Kilau</item>
+        <item>Bintang</item>
+        <item>Ledakan</item>
+        <item>Matahari</item>
+        <item>Asterisk</item>
+        <item>Jam pasir</item>
+        <item>Kincir</item>
+        <item>Kompas</item>
+        <item>Semanggi</item>
+        <item>Bunga</item>
+        <item>Bunga mekar</item>
+        <item>Roset</item>
+        <item>Kuntum</item>
+        <item>Cincin</item>
+        <item>Sasaran</item>
+        <item>Planet</item>
+        <item>Garis-garis</item>
+        <item>Ombak</item>
+        <item>Zigzag</item>
+        <item>Panah</item>
+        <item>Pelangi</item>
+        <item>Sinyal</item>
+        <item>Ekualiser</item>
+        <item>Petir</item>
+        <item>Lima</item>
+        <item>Tiga serangkai</item>
+        <item>Halo</item>
+        <item>Gugus</item>
+        <item>Papan catur</item>
+        <item>Ubin</item>
+        <item>Hati piksel</item>
+        <item>Perca</item>
+        <item>Senyum</item>
+        <item>Kedip</item>
+        <item>Hantu</item>
+        <item>Kucing</item>
+        <item>Robot</item>
+        <item>Tunas</item>
+        <item>Gunung</item>
+        <item>Ikan</item>
+        <item>Awan</item>
+        <item>Kepingan salju</item>
+        <item>Pinus</item>
+        <item>Jamur</item>
+        <item>Api</item>
+        <item>Kaktus</item>
+        <item>Cakar</item>
+        <item>Bulu</item>
+        <item>Mahkota</item>
+        <item>Permata</item>
+        <item>Kunci</item>
+        <item>Jangkar</item>
+        <item>Payung</item>
+        <item>Lonceng</item>
+        <item>Cangkir</item>
+        <item>Layang-layang</item>
+        <item>Kubus</item>
+        <item>Spiral</item>
+        <item>Tak terhingga</item>
+        <item>Tagar</item>
+        <item>Setengah</item>
+        <item>Seperempat</item>
+        <item>Siklus</item>
+        <item>Rantai</item>
+        <item>Burung hantu</item>
+        <item>Burung</item>
+        <item>Kelinci</item>
+        <item>Beruang</item>
+        <item>Katak</item>
+        <item>Rubah</item>
+        <item>Kupu-kupu</item>
+        <item>Siput</item>
+    </string-array>
+    <string-array name="avatar_color_names">
+        <item>Mawar muda</item>
+        <item>Aprikot muda</item>
+        <item>Mustar muda</item>
+        <item>Lumut muda</item>
+        <item>Toska muda</item>
+        <item>Langit muda</item>
+        <item>Iris muda</item>
+        <item>Anggrek muda</item>
+        <item>Mawar tua</item>
+        <item>Aprikot tua</item>
+        <item>Mustar tua</item>
+        <item>Lumut tua</item>
+        <item>Toska tua</item>
+        <item>Langit tua</item>
+        <item>Iris tua</item>
+        <item>Anggrek tua</item>
+        <item>Batu</item>
+        <item>Kabut</item>
+        <item>Grafit</item>
+        <item>Cokelat tanah</item>
+        <item>Koral muda</item>
+        <item>Limau muda</item>
+        <item>Laut muda</item>
+        <item>Violet muda</item>
+        <item>Koral tua</item>
+        <item>Limau tua</item>
+        <item>Laut tua</item>
+        <item>Violet tua</item>
+    </string-array>
+</resources>

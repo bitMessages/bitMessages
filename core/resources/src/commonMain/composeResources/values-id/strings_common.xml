@@ -1,0 +1,19 @@
+<resources>
+    <string name="common_back">Kembali</string>
+    <string name="common_close">Tutup</string>
+    <string name="common_cancel">Batal</string>
+    <string name="common_ok">OKE</string>
+    <string name="common_more_options">Opsi lainnya</string>
+    <string name="common_clear_search">Hapus pencarian</string>
+    <string name="common_loading">Memuat</string>
+    <string name="common_expanded">Diperluas</string>
+    <string name="common_collapsed">Diciutkan</string>
+    <string name="common_network_details">Buka detail jaringan</string>
+    <string name="common_reactions_show_all">Tampilkan siapa yang bereaksi</string>
+    <string name="common_not_saved">Tidak tersimpan</string>
+    <plurals name="common_reactions_more">
+        <item quantity="other">%1$d reaksi lagi</item>
+    </plurals>
+    <string name="common_clock_title">Periksa tanggal dan jam</string>
+    <string name="common_clock_body">Jam di ponsel ini berbeda dengan ponsel di dekatnya, jadi keduanya tidak dapat terhubung. Aktifkan tanggal dan jam otomatis di Pengaturan.</string>
+</resources>

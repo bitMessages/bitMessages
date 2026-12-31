@@ -1,0 +1,21 @@
+<resources>
+    <string name="saved_title">Pesan tersimpan</string>
+    <string name="saved_only_here">Hanya di ponsel ini</string>
+    <string name="saved_system_line">Hanya di ponsel ini. Tidak ada yang dikirim dari sini.</string>
+    <string name="saved_empty_hint">Catatan untuk diri sendiri, hanya di ponsel ini.</string>
+    <string name="saved_composer_hint">Catatan untuk diri sendiri</string>
+    <string name="saved_forwarded_from">Diteruskan dari %1$s</string>
+    <string name="saved_forwarded_snackbar">Disimpan ke Pesan tersimpan</string>
+    <string name="saved_forward_failed">Tidak dapat menyimpan ke Pesan tersimpan</string>
+    <string name="saved_text_failed">Tidak tersimpan. Teks Anda masih ada di sini.</string>
+    <string name="saved_save">Simpan</string>
+    <string name="saved_save_voice">Simpan pesan suara</string>
+    <string name="saved_rec_review">Rekaman, %1$s. Siap disimpan</string>
+    <string name="saved_voice_failed">Pesan suara tidak dapat disimpan</string>
+    <string name="saved_forward_partly">Beberapa pesan tidak tersimpan</string>
+    <string name="saved_wipe_header">Penghapusan darurat</string>
+    <string name="saved_wipe_erase">Hapus juga Pesan tersimpan</string>
+    <string name="saved_wipe_erase_on">Dihapus bersama semua chat</string>
+    <string name="saved_wipe_erase_off">Catatan teks biasanya tetap ada setelah penghapusan. Pesan suara selalu dihapus.</string>
+    <string name="saved_wipe_note">Chat dan identitas Anda selalu dihapus. Pesan yang diteruskan ke Pesan tersimpan dapat menunjukkan dengan siapa Anda berbicara.</string>
+</resources>

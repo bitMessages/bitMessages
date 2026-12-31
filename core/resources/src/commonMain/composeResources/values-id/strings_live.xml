@@ -1,0 +1,29 @@
+<resources>
+    <string name="live_title">Live di area ini</string>
+    <plurals name="live_in_area">
+        <item quantity="other">%1$d di area ini · Publik</item>
+    </plurals>
+    <string name="live_out_of_range">Di luar jangkauan</string>
+    <string name="live_public">Chat publik</string>
+    <plurals name="live_in_area_description">
+        <item quantity="other">%1$d di area ini, publik</item>
+    </plurals>
+    <string name="live_banner_public">Publik. Tidak dienkripsi. Siapa pun yang dijangkau mesh dapat membacanya.</string>
+    <string name="live_nickname_verified">%1$s, terverifikasi</string>
+    <string name="live_nickname_fingerprint">%1$s, sidik jari diawali %2$s</string>
+    <string name="live_nickname_options">Buka opsi</string>
+    <string name="live_event_joined">%1$s masuk ke area ini</string>
+    <string name="live_event_you_left">Anda meninggalkan area pukul %1$s</string>
+    <string name="live_empty_title">Belum ada pesan</string>
+    <string name="live_empty_hint">Publik, tidak dienkripsi: siapa pun yang dijangkau mesh dapat membacanya.</string>
+    <string name="live_composer_placeholder">Kirim pesan ke semua orang di area ini</string>
+    <string name="live_send">Kirim ke semua orang di area ini</string>
+    <string name="live_nobody_near">Tidak ada orang di dekat Anda sekarang.</string>
+    <string name="live_not_sent">Tidak terkirim</string>
+    <string name="live_still_nobody">Masih tidak ada orang di dekat Anda. Tidak terkirim.</string>
+    <string name="live_still_no_bluetooth">%1$s Tidak terkirim.</string>
+    <string name="live_counter_hint">Pesan live harus muat dalam satu paket.</string>
+    <string name="live_counter_hint_over">Terlalu panjang untuk Live di area ini. Persingkat.</string>
+    <string name="live_action_message_privately">Kirim pesan pribadi</string>
+    <string name="live_no_private_chat">Tidak dapat membuka chat pribadi.</string>
+</resources>

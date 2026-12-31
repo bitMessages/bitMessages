@@ -117,6 +117,7 @@
 				fr,
 				he,
 				hi,
+				id,
 				it,
 				nl,
 				pl,

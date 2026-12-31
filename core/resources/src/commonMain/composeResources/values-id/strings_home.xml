@@ -1,0 +1,142 @@
+<resources>
+    <string name="home_title">bitMessages</string>
+    <string name="home_title_label">bitMessages. Tekan lama untuk memulai penghapusan darurat</string>
+    <string name="home_wipe_counting">Menghapus semua data dalam %1$d dtk</string>
+    <string name="home_wipe_body">Chat, kunci, dan kontak di ponsel ini. Mematikan layar menghentikannya</string>
+    <string name="home_wipe_counting_keep_saved">Menghapus chat dan identitas Anda dalam %1$d dtk</string>
+    <string name="home_wipe_body_keep_saved">Pesan tersimpan biasanya tetap ada. Mematikan layar menghentikannya</string>
+    <string name="home_wipe_cancel_label">Batal. Tidak ada yang akan dihapus</string>
+    <string name="home_wipe_stopped">Tidak ada yang dihapus</string>
+    <string name="home_wipe_stopped_left">Berhenti saat Anda meninggalkan layar ini. Tidak ada yang dihapus</string>
+    <plurals name="home_chip_in_area">
+        <item quantity="other">%1$d orang di area ini. Mesh Bluetooth aktif.</item>
+    </plurals>
+    <string name="home_chip_no_peers">Tidak ada orang di area ini. Mesh Bluetooth aktif.</string>
+    <string name="home_chip_bluetooth_on">Mesh Bluetooth aktif.</string>
+    <string name="home_chip_bluetooth_off">Bluetooth mati.</string>
+    <string name="home_chip_bluetooth_not_allowed">Bluetooth tidak diizinkan.</string>
+    <string name="home_chip_location_off">Lokasi mati.</string>
+    <string name="home_chip_short_bluetooth_off">Bluetooth mati</string>
+    <string name="home_bt_off_title">Bluetooth sedang mati</string>
+    <string name="home_bt_off_body">Aktifkan di pengaturan ponsel. Tanpa Bluetooth, aplikasi tidak dapat menemukan orang atau mengirim pesan.</string>
+    <string name="home_bt_denied_title">Bluetooth tidak diizinkan</string>
+    <string name="home_bt_denied_body">Izinkan Bluetooth agar aplikasi dapat menemukan orang dan mengirim pesan.</string>
+    <string name="home_bt_denied_action">Izinkan Bluetooth</string>
+    <string name="home_location_off_title">Lokasi mati</string>
+    <string name="home_location_off_body">Di versi Android ini, aplikasi tidak menemukan siapa pun saat lokasi mati.</string>
+    <string name="home_live_area">Live di area ini</string>
+    <plurals name="home_live_area_sub">
+        <item quantity="other">%1$d di area ini · Publik</item>
+    </plurals>
+    <plurals name="home_live_area_label">
+        <item quantity="other">Live di area ini, chat publik. %1$d orang di area ini</item>
+    </plurals>
+    <string name="home_live_area_nobody">Tidak ada orang di area ini sekarang</string>
+    <string name="home_live_area_bluetooth_off">Aktifkan Bluetooth untuk bergabung</string>
+    <string name="home_live_area_not_allowed">Izinkan Bluetooth untuk bergabung</string>
+    <string name="home_live_area_location_off">Aktifkan lokasi untuk bergabung</string>
+    <string name="home_live_area_label_state">Live di area ini, chat publik. %1$s</string>
+    <string name="home_live_area_label_unknown">Live di area ini, chat publik</string>
+    <string name="home_row_group">grup</string>
+    <string name="home_row_pinned">disematkan</string>
+    <string name="home_row_muted">dibisukan</string>
+    <plurals name="home_row_hops">
+        <item quantity="other">Lewat %1$d lompatan</item>
+    </plurals>
+    <plurals name="home_row_unread">
+        <item quantity="other">%1$d belum dibaca</item>
+    </plurals>
+    <string name="home_preview_sender">%1$s: %2$s</string>
+    <string name="home_preview_draft">Draf:</string>
+    <string name="home_preview_voice">Pesan suara, %1$s</string>
+    <string name="home_preview_photo">Foto · %1$s</string>
+    <string name="home_preview_photo_label">Foto, %1$s</string>
+    <string name="home_preview_file">%1$s · %2$s</string>
+    <string name="home_preview_file_label">File, %1$s</string>
+    <string name="home_preview_file_label_caption">File, %1$s, %2$s</string>
+    <string name="home_preview_reaction">%1$s bereaksi %2$s pada “%3$s”</string>
+    <string name="home_status_failed">Gagal</string>
+    <string name="home_action_pin">Sematkan</string>
+    <string name="home_action_unpin">Lepas sematan</string>
+    <string name="home_action_mute">Bisukan</string>
+    <string name="home_action_unmute">Bunyikan</string>
+    <string name="home_action_archive">Arsipkan</string>
+    <string name="home_action_unarchive">Keluarkan dari arsip</string>
+    <string name="home_action_delete">Hapus</string>
+    <string name="home_action_open">Buka chat</string>
+    <string name="home_action_select">Pilih</string>
+    <string name="home_action_unselect">Batal pilih</string>
+    <plurals name="home_selected">
+        <item quantity="other">%1$d dipilih</item>
+    </plurals>
+    <string name="home_cancel_selection">Batalkan pilihan</string>
+    <string name="home_archived">Diarsipkan</string>
+    <plurals name="home_archived_label">
+        <item quantity="other">Diarsipkan, %1$d chat</item>
+    </plurals>
+    <plurals name="home_empty_peers">
+        <item quantity="other">%1$d orang ada di area ini. Ketuk tanda plus untuk mengirim pesan.</item>
+    </plurals>
+    <string name="home_empty_open_live">Buka Live di area ini</string>
+    <string name="home_no_results_title">Chat tidak ditemukan</string>
+    <string name="home_no_results_body">Tidak ada chat yang cocok dengan “%1$s”.</string>
+    <string name="home_create">Pesan baru atau grup baru</string>
+    <string name="home_new_message">Pesan baru</string>
+    <string name="home_new_group_size">Hingga %1$d orang</string>
+    <string name="home_new_scan">Pindai kode QR</string>
+    <string name="home_new_scan_body">Verifikasi teman dan mulai chat</string>
+    <string name="home_new_bt_off">Bluetooth mati, jadi orang di sekitar tidak ditampilkan. Pesan untuk orang yang Anda kenal menunggu di Kotak Keluar.</string>
+    <string name="home_new_bt_denied">Aplikasi tidak boleh memakai Bluetooth, jadi orang di sekitar tidak ditampilkan. Pesan untuk orang yang Anda kenal menunggu di Kotak Keluar.</string>
+    <string name="home_new_location_off">Lokasi mati, jadi di versi Android ini orang di sekitar tidak ditampilkan. Pesan untuk orang yang Anda kenal menunggu di Kotak Keluar.</string>
+    <plurals name="home_snackbar_deleted">
+        <item quantity="other">%1$d chat dihapus</item>
+    </plurals>
+    <string name="home_snackbar_undo">Urungkan</string>
+    <plurals name="home_snackbar_left_area">
+        <item quantity="other">Anda meninggalkan area. %1$d grup di luar jangkauan.</item>
+    </plurals>
+    <string name="home_network_title">Jaringan</string>
+    <string name="home_network_in_area">Di area ini</string>
+    <string name="home_network_nearby">Di dekat Anda (1 lompatan)</string>
+    <string name="home_network_via_hops">Lewat lompatan (hingga 7)</string>
+    <plurals name="home_network_peers">
+        <item quantity="other">%1$d orang</item>
+    </plurals>
+    <string name="home_network_fast_transfer">Transfer cepat</string>
+    <string name="home_network_battery">Mode baterai</string>
+    <string name="home_network_on">Aktif</string>
+    <string name="home_network_off">Mati</string>
+    <string name="home_network_not_allowed">Tidak diizinkan</string>
+    <string name="home_network_location_off">Lokasi mati</string>
+    <string name="home_battery_balanced">Seimbang</string>
+    <string name="home_battery_saver">Hemat baterai</string>
+    <string name="home_battery_always_on">Selalu aktif</string>
+    <string name="home_network_settings">Pengaturan jaringan</string>
+    <string name="home_archive_back">Kembali ke chat</string>
+    <string name="home_archive_note">Chat kembali ke Chat saat ada pesan baru. Chat yang dibisukan tetap di sini.</string>
+    <string name="home_archive_empty">Tidak ada chat yang diarsipkan</string>
+    <string-array name="home_weekdays">
+        <item>Sen</item>
+        <item>Sel</item>
+        <item>Rab</item>
+        <item>Kam</item>
+        <item>Jum</item>
+        <item>Sab</item>
+        <item>Min</item>
+    </string-array>
+    <string-array name="home_months">
+        <item>Jan</item>
+        <item>Feb</item>
+        <item>Mar</item>
+        <item>Apr</item>
+        <item>Mei</item>
+        <item>Jun</item>
+        <item>Jul</item>
+        <item>Agu</item>
+        <item>Sep</item>
+        <item>Okt</item>
+        <item>Nov</item>
+        <item>Des</item>
+    </string-array>
+    <string name="home_date">%1$d %2$s</string>
+</resources>
