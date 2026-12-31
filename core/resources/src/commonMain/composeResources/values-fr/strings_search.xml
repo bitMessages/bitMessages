@@ -1,0 +1,20 @@
+<resources>
+    <string name="search_open">Rechercher</string>
+    <string name="search_close">Fermer la recherche</string>
+    <string name="search_close_to_tab">Fermer la recherche et revenir à %1$s</string>
+    <string name="tab_search_chats">Rechercher des discussions</string>
+    <string name="tab_search_people">Rechercher des personnes</string>
+    <string name="search_all_chats">Toutes les discussions</string>
+    <string name="search_everyone">Tout le monde</string>
+    <string name="search_group_chats">Discussions</string>
+    <string name="search_group_people">Contacts</string>
+    <string name="search_recent">Récents</string>
+    <string name="search_recent_clear_all">Tout effacer</string>
+    <string name="search_recent_remove">Retirer %1$s des recherches récentes</string>
+    <string name="search_no_results">Aucun résultat pour « %1$s »</string>
+    <string name="search_no_results_hint">La recherche porte sur les noms de discussions et les personnes. Le texte des messages viendra dans une prochaine mise à jour.</string>
+    <plurals name="search_results_count">
+        <item quantity="one">%1$d résultat</item>
+        <item quantity="other">%1$d résultats</item>
+    </plurals>
+</resources>

@@ -1,0 +1,6 @@
+<resources>
+    <string name="onboarding_avatar_note">Touchez l’avatar pour le changer.</string>
+    <string name="onboarding_fingerprint_label">Empreinte : %1$s</string>
+    <string name="onboarding_perm_note_android">Sur Android 11 et versions antérieures, l’application demande la localisation. Android en a besoin pour la recherche Bluetooth.</string>
+    <string name="onboarding_location_body">Sur Android 11 et versions antérieures, le Bluetooth ne trouve aucun téléphone quand la localisation est désactivée. L’application n’utilise pas votre position.</string>
+</resources>

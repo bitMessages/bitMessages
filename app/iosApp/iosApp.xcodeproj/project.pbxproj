@@ -112,6 +112,7 @@
 				en,
 				de,
 				es,
+				fr,
 				ru,
 				Base,
 			);
