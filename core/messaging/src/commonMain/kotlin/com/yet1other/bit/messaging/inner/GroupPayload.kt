@@ -10,7 +10,7 @@ import com.yet1other.bit.crypto.Ed25519
 import com.yet1other.bit.crypto.Sha256
 import com.yet1other.bit.crypto.group.GroupEpochKeys
 import com.yet1other.bit.crypto.group.GroupIds
-import com.yet1other.bit.database.group.GroupPerson
+import com.yet1other.bit.database.group.model.GroupPerson
 import com.yet1other.bit.domain.group.GroupLimits
 import com.yet1other.bit.mesh.wire.MeshPacket
 import com.yet1other.bit.mesh.wire.Tlv

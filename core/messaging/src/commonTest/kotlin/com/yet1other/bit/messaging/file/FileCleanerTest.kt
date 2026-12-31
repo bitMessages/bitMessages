@@ -4,8 +4,8 @@ import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.di.DatabaseDaos
 import com.yet1other.bit.database.driver.DriverResult
-import com.yet1other.bit.database.saved.NewSaved
-import com.yet1other.bit.database.saved.NewSavedFile
+import com.yet1other.bit.database.saved.model.NewSaved
+import com.yet1other.bit.database.saved.model.NewSavedFile
 import com.yet1other.bit.media.file.DefaultFileStore
 import com.yet1other.bit.media.file.FileDisk
 import com.yet1other.bit.messaging.sim.FailingDriver

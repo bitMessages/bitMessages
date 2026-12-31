@@ -9,7 +9,12 @@ import com.yet1other.bit.database.chat.DefaultChatDao
 import com.yet1other.bit.database.file.DefaultFileDao
 import com.yet1other.bit.database.foreignKeysOn
 import com.yet1other.bit.database.message.DefaultMessageDao
-import com.yet1other.bit.database.message.NewPhoto
+import com.yet1other.bit.database.message.model.NewPhoto
+import com.yet1other.bit.database.saved.model.NewSaved
+import com.yet1other.bit.database.saved.model.NewSavedFile
+import com.yet1other.bit.database.saved.model.NewSavedPhoto
+import com.yet1other.bit.database.saved.model.NewSavedVoice
+import com.yet1other.bit.database.saved.model.SavedEdit
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

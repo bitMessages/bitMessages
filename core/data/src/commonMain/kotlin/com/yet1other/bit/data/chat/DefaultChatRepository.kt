@@ -18,10 +18,10 @@ import com.yet1other.bit.database.ChatSummaries
 import com.yet1other.bit.database.MessagesBetween
 import com.yet1other.bit.database.ReactionsBetween
 import com.yet1other.bit.database.chat.ChatDao
-import com.yet1other.bit.database.file.FileRowState
-import com.yet1other.bit.database.message.MediaState
+import com.yet1other.bit.database.file.model.FileRowState
 import com.yet1other.bit.database.message.MessageDao
-import com.yet1other.bit.database.message.MessageStatus
+import com.yet1other.bit.database.message.model.MediaState
+import com.yet1other.bit.database.message.model.MessageStatus
 import com.yet1other.bit.domain.audio.EncodedVoice
 import com.yet1other.bit.domain.audio.VoiceCodec
 import com.yet1other.bit.domain.chat.ChatHeader

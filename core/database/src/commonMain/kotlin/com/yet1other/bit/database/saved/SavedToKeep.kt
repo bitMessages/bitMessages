@@ -2,13 +2,6 @@ package com.yet1other.bit.database.saved
 
 import com.yet1other.bit.database.AppDatabase
 
-/** The setting "Also erase Saved messages" (C10): erased unless the value is [OFF]. */
-object EraseSavedOnWipe {
-    const val KEY = "saved_erase_on_wipe"
-    const val ON = "on"
-    const val OFF = "off"
-}
-
 /** A Saved message that outlives a wipe: its text and the author's label of a forwarded copy. */
 data class SavedToKeep(val text: String, val from: String?)
 

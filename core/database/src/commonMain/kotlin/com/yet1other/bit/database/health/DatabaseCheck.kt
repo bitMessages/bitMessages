@@ -6,16 +6,6 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 
-enum class FileCondition {
-    Whole,
-
-    /** A page is not what was written, or says something that cannot be. */
-    Damaged,
-
-    /** It could not be read to the end: an I/O error, a lock, no memory. That says nothing about the file. */
-    Unknown,
-}
-
 /**
  * Reads every page in use of `app.db`, over a read-only connection of its own that changes nothing: `PRAGMA
  * quick_check`. It reads the log too, in one snapshot, while the app goes on writing. SQLCipher compares the HMAC of

@@ -18,8 +18,8 @@ import com.yet1other.bit.database.driver.DatabaseGate
 import com.yet1other.bit.database.driver.DriverResult
 import com.yet1other.bit.database.group.GroupDao
 import com.yet1other.bit.database.message.MessageDao
-import com.yet1other.bit.database.message.OwnReactions
-import com.yet1other.bit.database.message.OwnReactionsResult
+import com.yet1other.bit.database.message.model.OwnReactions
+import com.yet1other.bit.database.message.model.OwnReactionsResult
 import com.yet1other.bit.database.peer.PeerDao
 import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.group.CreateGroupResult

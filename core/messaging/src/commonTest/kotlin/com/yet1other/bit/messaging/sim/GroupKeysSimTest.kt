@@ -2,7 +2,7 @@ package com.yet1other.bit.messaging.sim
 
 import com.yet1other.bit.crypto.group.ChainKey
 import com.yet1other.bit.crypto.group.GroupChain
-import com.yet1other.bit.database.group.GroupState
+import com.yet1other.bit.database.group.model.GroupState
 import com.yet1other.bit.domain.group.GroupChangeResult
 import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.messaging.MessageId

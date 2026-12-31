@@ -7,11 +7,11 @@ import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.foreignKeysOn
 import com.yet1other.bit.database.message.DefaultMessageDao
-import com.yet1other.bit.database.message.MessageStatus
-import com.yet1other.bit.database.message.NewIncoming
-import com.yet1other.bit.database.message.NewOutgoing
-import com.yet1other.bit.database.message.PeerDelete
 import com.yet1other.bit.database.message.messagesOf
+import com.yet1other.bit.database.message.model.MessageStatus
+import com.yet1other.bit.database.message.model.NewIncoming
+import com.yet1other.bit.database.message.model.NewOutgoing
+import com.yet1other.bit.database.message.model.PeerDelete
 import com.yet1other.bit.database.message.readAll
 import kotlin.test.Test
 import kotlin.test.assertContentEquals

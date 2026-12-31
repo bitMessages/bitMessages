@@ -6,11 +6,12 @@
     <ID>ComplexCondition:ChatContent.kt:coordinates != null &amp;&amp; coordinates.isAttached &amp;&amp; screen != null &amp;&amp; screen.isAttached</ID>
     <ID>ComplexCondition:ChatContent.kt:notice !is Notice.NotSaved &amp;&amp; notice !is Notice.ForwardFailed &amp;&amp; notice !is Notice.DeleteFailed &amp;&amp; notice !is Notice.SendFailed &amp;&amp; notice !is Notice.GreetingFailed &amp;&amp; notice !is Notice.SendAgainFailed &amp;&amp; notice !is Notice.TooOldToSendAgain &amp;&amp; notice !is Notice.NoPrivateChat &amp;&amp; notice !is Notice.VoiceSendFailed &amp;&amp; notice !is Notice.VoiceUnavailable &amp;&amp; notice !is Notice.HoldToRecord &amp;&amp; notice !is Notice.TooOldToEdit &amp;&amp; notice !is Notice.MessageGone &amp;&amp; notice !is Notice.CameraUnavailable &amp;&amp; notice !is Notice.NoAppForFile &amp;&amp; notice !is Notice.FileUnreadable &amp;&amp; notice !is Notice.FileSaved &amp;&amp; notice !is Notice.FileNotSaved &amp;&amp; notice !is Notice.Blocked</ID>
     <ID>ComplexCondition:DefaultChatComponent.kt:DefaultChatComponent$selecting() || store.state.editing != null || !can { it.sendsVoice } || recorderSlot.value.child != null</ID>
+    <ID>ComplexCondition:DefaultGroupDao.kt:DefaultGroupDao$group.membership == GroupState.REMOVED &amp;&amp; membership == null || group.membership != GroupState.MEMBER &amp;&amp; isOfBlocked(list)</ID>
+    <ID>ComplexCondition:DefaultGroupDao.kt:DefaultGroupDao$person.idx == me || person.joined_epoch == null || member != null &amp;&amp; person.idx != member.toLong()</ID>
+    <ID>ComplexCondition:DefaultMessageDao.kt:DefaultMessageDao$!row.mine || (row.has_media &amp;&amp; !row.is_photo) || recipient == null || !allowed(row.sent_at)</ID>
     <ID>ComplexCondition:DeliveryReducer.kt:DeliveryReducer$entry.to != peer || entry.transmitting || entry.written || entry.status == DeliveryStatus.Sent</ID>
     <ID>ComplexCondition:FakeBlueFalcon.kt:FakeEngine$appRunning &amp;&amp; (!reportsOncePerScan || (isScanning &amp;&amp; !reported))</ID>
     <ID>ComplexCondition:FakeBlueFalcon.kt:FakeEngine$enabled &amp;&amp; helloOnSubscribe &amp;&amp; appRunning &amp;&amp; characteristic.uuid == GattProfile.TX &amp;&amp; !answered</ID>
-    <ID>ComplexCondition:GroupDao.kt:DefaultGroupDao$group.membership == GroupState.REMOVED &amp;&amp; membership == null || group.membership != GroupState.MEMBER &amp;&amp; isOfBlocked(list)</ID>
-    <ID>ComplexCondition:GroupDao.kt:DefaultGroupDao$person.idx == me || person.joined_epoch == null || member != null &amp;&amp; person.idx != member.toLong()</ID>
     <ID>ComplexCondition:GroupLists.kt:GroupLists$!isNewEpoch &amp;&amp; (!keyCheck.contentEquals(row.key_check) || isAnew) || !isNext(group, list)</ID>
     <ID>ComplexCondition:GroupLists.kt:GroupLists$!isOut &amp;&amp; epoch.key == null &amp;&amp; (told.isWhole || person.has_revision &lt; epoch.revision)</ID>
     <ID>ComplexCondition:GroupLists.kt:GroupLists$!list.isSound || !list.people.first().fingerprint.contentEquals(creator.fingerprint) || me == null || me.index == 0 || !GroupList.isSigned( creator.signingKey, groupId, list.revision, list.epoch, keys.keyCheck, list.hash, invite.signature, )</ID>
@@ -26,7 +27,6 @@
     <ID>ComplexCondition:LossyRelaySimTest.kt:LossyRelaySimTest.&lt;no name provided>$forwarded(frame, cls) &amp;&amp; (lose &amp;&amp; toA || loseToB &amp;&amp; !toA)</ID>
     <ID>ComplexCondition:MarkedText.kt:mark == null || mark.isEmpty() || mark.first &lt; 0 || mark.last >= text.length</ID>
     <ID>ComplexCondition:MeshServiceFollower.kt:MeshServiceFollower$stoppedForWipe || controller.wanted || now.mode != RuntimeMode.Stopped || !now.comingUp || !now.permitted</ID>
-    <ID>ComplexCondition:MessageDao.kt:DefaultMessageDao$!row.mine || (row.has_media &amp;&amp; !row.is_photo) || recipient == null || !allowed(row.sent_at)</ID>
     <ID>ComplexCondition:MessageLinks.kt:text.none { it == '.' || it == '@' || it == '+' || it == ':' || it == '-' || it.isAsciiDigit() }</ID>
     <ID>ComplexCondition:MessageNotifier.kt:MessageNotifier$isNew || redraw != null || (chat.id in shown &amp;&amp; notification != drawn[chat.id])</ID>
     <ID>ComplexCondition:MessageRow.kt:CoordinatesHolder$bubble == null || tap == null || !bubble.isAttached || !part.isAttached</ID>
@@ -52,6 +52,8 @@
     <ID>CyclomaticComplexMethod:DefaultChatComponent.kt:DefaultChatComponent$private fun menu: Menu</ID>
     <ID>CyclomaticComplexMethod:DefaultChatComponent.kt:DefaultChatComponent$private fun onMessageMenuOutput</ID>
     <ID>CyclomaticComplexMethod:DefaultChatRepository.kt:private fun MessagesBetween.file: MessageFile?</ID>
+    <ID>CyclomaticComplexMethod:DefaultGroupDao.kt:DefaultGroupDao$override suspend fun change: Boolean</ID>
+    <ID>CyclomaticComplexMethod:DefaultGroupDao.kt:DefaultGroupDao$override suspend fun received: GroupReceived</ID>
     <ID>CyclomaticComplexMethod:DefaultGroupInfoComponent.kt:DefaultGroupInfoComponent$private fun sheet: Sheet</ID>
     <ID>CyclomaticComplexMethod:DefaultLinkManager.kt:DefaultLinkManager$private fun interpret</ID>
     <ID>CyclomaticComplexMethod:DefaultLinkManager.kt:DefaultLinkManager.LinkReader$private suspend fun run</ID>
@@ -60,14 +62,15 @@
     <ID>CyclomaticComplexMethod:DefaultMeshRouter.kt:DefaultMeshRouter$override fun sendDirected: MeshSendResult</ID>
     <ID>CyclomaticComplexMethod:DefaultMeshRouter.kt:DefaultMeshRouter$private suspend fun onAnnounce</ID>
     <ID>CyclomaticComplexMethod:DefaultMeshRouter.kt:DefaultMeshRouter$private suspend fun onFrame</ID>
+    <ID>CyclomaticComplexMethod:DefaultMessageDao.kt:DefaultMessageDao$override suspend fun editOwn: OwnEditResult</ID>
+    <ID>CyclomaticComplexMethod:DefaultMessageDao.kt:DefaultMessageDao$override suspend fun sendAgain: SentAgain</ID>
+    <ID>CyclomaticComplexMethod:DefaultMessageDao.kt:DefaultMessageDao$private suspend fun storePart: PartResult</ID>
     <ID>CyclomaticComplexMethod:DeliveryReducer.kt:DeliveryReducer$override fun reduce: Next&lt;DeliveryState, DeliveryEffect></ID>
     <ID>CyclomaticComplexMethod:DeliveryReducer.kt:DeliveryReducer$private fun settle: DeliveryState</ID>
     <ID>CyclomaticComplexMethod:DeliveryReducerTest.kt:DeliveryReducerTest$private fun deliveryTime: Long?</ID>
     <ID>CyclomaticComplexMethod:EmojiText.kt:EmojiText$private fun isBmpPresentation: Boolean</ID>
     <ID>CyclomaticComplexMethod:EmojiText.kt:EmojiText$private fun isPictographic: Boolean</ID>
     <ID>CyclomaticComplexMethod:EncryptionCheck.kt:fun checkEncryption: String?</ID>
-    <ID>CyclomaticComplexMethod:GroupDao.kt:DefaultGroupDao$override suspend fun change: Boolean</ID>
-    <ID>CyclomaticComplexMethod:GroupDao.kt:DefaultGroupDao$override suspend fun received: GroupReceived</ID>
     <ID>CyclomaticComplexMethod:GroupInner.kt:GroupInner.Companion$fun decode: Decoded&lt;GroupInner></ID>
     <ID>CyclomaticComplexMethod:GroupLists.kt:GroupLists$private suspend fun invited</ID>
     <ID>CyclomaticComplexMethod:GroupLists.kt:GroupLists$private suspend fun take: Boolean</ID>
@@ -97,9 +100,6 @@
     <ID>CyclomaticComplexMethod:LinkReducer.kt:LinkReducer$override fun reduce: Next&lt;LinkManagerState, LinkEffect></ID>
     <ID>CyclomaticComplexMethod:LinkUpRecorder.kt:LinkUpRecorder$private fun observe</ID>
     <ID>CyclomaticComplexMethod:ListPlacing.kt:private fun LazyListState.wayTo: Way?</ID>
-    <ID>CyclomaticComplexMethod:MessageDao.kt:DefaultMessageDao$override suspend fun editOwn: OwnEditResult</ID>
-    <ID>CyclomaticComplexMethod:MessageDao.kt:DefaultMessageDao$override suspend fun sendAgain: SentAgain</ID>
-    <ID>CyclomaticComplexMethod:MessageDao.kt:DefaultMessageDao$private suspend fun storePart: PartResult</ID>
     <ID>CyclomaticComplexMethod:MessageLinks.kt:internal fun findLinks: List&lt;MessageLink></ID>
     <ID>CyclomaticComplexMethod:MessageLinks.kt:private fun addressLink: MessageLink?</ID>
     <ID>CyclomaticComplexMethod:MessageNotifier.kt:MessageNotifier$private fun update</ID>
@@ -129,8 +129,8 @@
     <ID>ExplicitItLambdaMultipleParameters:ChatComponentTest.kt:ChatComponentTest${ i, it -> if (i == 2) it.copy(photo = it.photo?.copy(state = PhotoState.Receiving)) else it }</ID>
     <ID>ExplicitItLambdaMultipleParameters:ChatComponentTest.kt:ChatComponentTest${ i, it -> it.copy(status = listOf(DeliveryStatus.Delivered, DeliveryStatus.Read, DeliveryStatus.Failed)[i]) }</ID>
     <ID>ExplicitItLambdaMultipleParameters:ChatComponentTest.kt:ChatComponentTest${ index, it -> if (index == 1) it.copy(status = DeliveryStatus.Delivered) else it }</ID>
+    <ID>ExplicitItLambdaMultipleParameters:DefaultMessageDao.kt:DefaultMessageDao${ all, it -> all + it.data_ }</ID>
     <ID>ExplicitItLambdaMultipleParameters:GroupInfoContent.kt:{ _, it -> it.id.value }</ID>
-    <ID>ExplicitItLambdaMultipleParameters:MessageDao.kt:DefaultMessageDao${ all, it -> all + it.data_ }</ID>
     <ID>ExplicitItLambdaMultipleParameters:VoicePartsTest.kt:VoicePartsTest${ all, it -> all + it }</ID>
     <ID>ExplicitItLambdaParameter:ChatComponentTest.kt:ChatComponentTest${ it: ChatComponent -> it.onAttachClicked(emptyList()) }</ID>
     <ID>ExplicitItLambdaParameter:ChatComponentTest.kt:ChatComponentTest${ it: ChatComponent -> it.onEmojiPanelClicked() }</ID>
@@ -195,6 +195,7 @@
     <ID>LargeClass:ChatStoreTest.kt:ChatStoreTest</ID>
     <ID>LargeClass:ChatsStoreTest.kt:ChatsStoreTest</ID>
     <ID>LargeClass:DefaultChatComponent.kt:DefaultChatComponent : ChatComponentComponentContext</ID>
+    <ID>LargeClass:DefaultMessageDao.kt:DefaultMessageDao : MessageDao</ID>
     <ID>LargeClass:DefaultMessaging.kt:DefaultMessaging : MessagingOutboxControlPeerBlocksMeshRuntimeDeliveryProgressRelayCount</ID>
     <ID>LargeClass:DeliveryReducerTest.kt:DeliveryReducerTest</ID>
     <ID>LargeClass:EmojiCatalog.kt:EmojiCatalog</ID>
@@ -205,7 +206,6 @@
     <ID>LargeClass:Inbox.kt:Inbox</ID>
     <ID>LargeClass:InboxTest.kt:InboxTest</ID>
     <ID>LargeClass:LiveChatTest.kt:LiveChatTest</ID>
-    <ID>LargeClass:MessageDao.kt:DefaultMessageDao : MessageDao</ID>
     <ID>LargeClass:MessageDaoTest.kt:MessageDaoTest</ID>
     <ID>LargeClass:MessageNotifierTest.kt:MessageNotifierTest</ID>
     <ID>LargeClass:PreviewChatComponent.kt:PreviewChatComponent : ChatComponent</ID>
@@ -259,13 +259,13 @@
     <ID>LoopWithTooManyJumpStatements:ChatVoicePlayer.kt:ChatVoicePlayer$while</ID>
     <ID>LoopWithTooManyJumpStatements:DefaultLinkManager.kt:DefaultLinkManager.LinkReader$while</ID>
     <ID>LoopWithTooManyJumpStatements:DefaultLinkManager.kt:DefaultLinkManager.LinkWriter$while</ID>
+    <ID>LoopWithTooManyJumpStatements:DefaultMessageDao.kt:DefaultMessageDao$for</ID>
     <ID>LoopWithTooManyJumpStatements:DeliveryReducer.kt:DeliveryReducer$for</ID>
     <ID>LoopWithTooManyJumpStatements:FileScreens.ios.kt:while</ID>
     <ID>LoopWithTooManyJumpStatements:FloatingTabBarTest.kt:FloatingTabBarTest$for</ID>
     <ID>LoopWithTooManyJumpStatements:GroupLists.kt:GroupLists$for</ID>
     <ID>LoopWithTooManyJumpStatements:Inbox.kt:Inbox$for</ID>
     <ID>LoopWithTooManyJumpStatements:LibrariesTest.kt:LibrariesTest.Companion$for</ID>
-    <ID>LoopWithTooManyJumpStatements:MessageDao.kt:DefaultMessageDao$for</ID>
     <ID>LoopWithTooManyJumpStatements:NicknameTail.kt:NicknameTail$while</ID>
     <ID>LoopWithTooManyJumpStatements:PhotosStoreFactory.kt:PhotosStoreFactory.ExecutorImpl$while</ID>
     <ID>LoopWithTooManyJumpStatements:ScanLoop.kt:ScanLoop$while</ID>

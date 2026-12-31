@@ -5,8 +5,8 @@ import com.yet1other.bit.crypto.Fingerprint
 import com.yet1other.bit.crypto.group.GroupChain
 import com.yet1other.bit.crypto.group.GroupEpochKeys
 import com.yet1other.bit.crypto.group.GroupOuter
-import com.yet1other.bit.database.group.GroupPerson
-import com.yet1other.bit.database.group.GroupState
+import com.yet1other.bit.database.group.model.GroupPerson
+import com.yet1other.bit.database.group.model.GroupState
 import com.yet1other.bit.domain.group.CreateGroupResult
 import com.yet1other.bit.domain.group.GroupChangeResult
 import com.yet1other.bit.domain.storage.NotStoredException

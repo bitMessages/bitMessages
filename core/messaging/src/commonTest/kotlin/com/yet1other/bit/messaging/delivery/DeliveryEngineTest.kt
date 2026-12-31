@@ -8,8 +8,8 @@ import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.di.DatabaseDaos
 import com.yet1other.bit.database.driver.DriverResult
-import com.yet1other.bit.database.message.MessageStatus
-import com.yet1other.bit.database.message.NewOutgoing
+import com.yet1other.bit.database.message.model.MessageStatus
+import com.yet1other.bit.database.message.model.NewOutgoing
 import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.protocol.EstablishedPeer
 import com.yet1other.bit.protocol.PeerCapabilities

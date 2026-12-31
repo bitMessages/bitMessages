@@ -10,6 +10,16 @@ import com.yet1other.bit.database.foreignKeysOn
 import com.yet1other.bit.database.live.DefaultLiveDao
 import com.yet1other.bit.database.live.LiveKind
 import com.yet1other.bit.database.live.NewLiveEntry
+import com.yet1other.bit.database.message.model.DeleteResult
+import com.yet1other.bit.database.message.model.MessageStatus
+import com.yet1other.bit.database.message.model.NewIncoming
+import com.yet1other.bit.database.message.model.NewOutgoing
+import com.yet1other.bit.database.message.model.OwnDelete
+import com.yet1other.bit.database.message.model.OwnReactions
+import com.yet1other.bit.database.message.model.OwnReactionsResult
+import com.yet1other.bit.database.message.model.PeerDelete
+import com.yet1other.bit.database.message.model.PeerReactions
+import com.yet1other.bit.database.message.model.PeerReactionsResult
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals

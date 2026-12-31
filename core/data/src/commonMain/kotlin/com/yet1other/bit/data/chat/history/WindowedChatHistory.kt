@@ -3,7 +3,7 @@ package com.yet1other.bit.data.chat.history
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.data.storage.shown
 import com.yet1other.bit.data.storage.stored
-import com.yet1other.bit.database.message.MessagePlace
+import com.yet1other.bit.database.message.model.MessagePlace
 import com.yet1other.bit.domain.chat.ChatHistory
 import com.yet1other.bit.domain.chat.GoTo
 import com.yet1other.bit.domain.chat.HistoryPlace

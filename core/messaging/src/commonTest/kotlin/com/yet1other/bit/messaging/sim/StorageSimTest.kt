@@ -1,6 +1,6 @@
 package com.yet1other.bit.messaging.sim
 
-import com.yet1other.bit.database.storage.ContentKind
+import com.yet1other.bit.database.storage.model.ContentKind
 import com.yet1other.bit.domain.photo.Photo
 import com.yet1other.bit.domain.storage.FileDownloads
 import com.yet1other.bit.mesh.MeshRouter

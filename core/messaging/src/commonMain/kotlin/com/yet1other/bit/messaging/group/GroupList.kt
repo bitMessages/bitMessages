@@ -8,7 +8,7 @@ import com.yet1other.bit.crypto.Fingerprint
 import com.yet1other.bit.crypto.KeyPair
 import com.yet1other.bit.crypto.Sha256
 import com.yet1other.bit.crypto.group.GroupEpochKeys
-import com.yet1other.bit.database.group.GroupPerson
+import com.yet1other.bit.database.group.model.GroupPerson
 import com.yet1other.bit.domain.group.GroupLimits
 import com.yet1other.bit.domain.identity.Nickname
 import kotlinx.io.Buffer

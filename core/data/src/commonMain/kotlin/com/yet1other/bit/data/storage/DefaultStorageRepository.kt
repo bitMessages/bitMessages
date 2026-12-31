@@ -2,8 +2,8 @@ package com.yet1other.bit.data.storage
 
 import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.database.setting.SettingDao
-import com.yet1other.bit.database.storage.ContentKind
 import com.yet1other.bit.database.storage.StorageDao
+import com.yet1other.bit.database.storage.model.ContentKind
 import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.storage.ChatAmount
 import com.yet1other.bit.domain.storage.ClearedContent

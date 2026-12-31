@@ -4,6 +4,9 @@ import app.cash.sqldelight.async.coroutines.awaitAsList
 import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.Group_chat
+import com.yet1other.bit.database.group.model.ClosedEpoch
+import com.yet1other.bit.database.group.model.GroupAnswerEvent
+import com.yet1other.bit.database.group.model.GroupState
 
 // How a group or an open question ends, inside the transaction of whoever ends it: the DAO of the groups, or a block.
 

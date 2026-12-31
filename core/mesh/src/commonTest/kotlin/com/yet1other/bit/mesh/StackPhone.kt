@@ -10,7 +10,7 @@ import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.di.DatabaseDaos
 import com.yet1other.bit.database.driver.DriverResult
-import com.yet1other.bit.database.message.MessagePlace
+import com.yet1other.bit.database.message.model.MessagePlace
 import com.yet1other.bit.messaging.DeleteMessagesResult
 import com.yet1other.bit.messaging.LiveStreamEvent
 import com.yet1other.bit.messaging.MessageId

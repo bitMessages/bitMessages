@@ -5,9 +5,9 @@ import com.yet1other.bit.database.failure.databaseCall
 import com.yet1other.bit.database.failure.isDatabaseRefusal
 import com.yet1other.bit.database.file.FileDao
 import com.yet1other.bit.database.setting.SettingDao
-import com.yet1other.bit.database.storage.ContentKind
-import com.yet1other.bit.database.storage.RemovedContent
 import com.yet1other.bit.database.storage.StorageDao
+import com.yet1other.bit.database.storage.model.ContentKind
+import com.yet1other.bit.database.storage.model.RemovedContent
 import com.yet1other.bit.domain.storage.ClearedContent
 import com.yet1other.bit.domain.storage.MediaKeeping
 import com.yet1other.bit.media.file.FileStore

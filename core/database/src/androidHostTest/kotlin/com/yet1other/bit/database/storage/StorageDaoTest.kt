@@ -6,27 +6,28 @@ import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.di.DatabaseDaos
-import com.yet1other.bit.database.file.FileEventSource
-import com.yet1other.bit.database.file.FileSays
-import com.yet1other.bit.database.file.NewFile
-import com.yet1other.bit.database.file.PeerFileEvent
-import com.yet1other.bit.database.file.PeerOffer
-import com.yet1other.bit.database.file.StoredAt
+import com.yet1other.bit.database.file.model.FileEventSource
+import com.yet1other.bit.database.file.model.FileSays
+import com.yet1other.bit.database.file.model.NewFile
+import com.yet1other.bit.database.file.model.PeerFileEvent
+import com.yet1other.bit.database.file.model.PeerOffer
+import com.yet1other.bit.database.file.model.StoredAt
 import com.yet1other.bit.database.foreignKeysOn
-import com.yet1other.bit.database.message.MessageStatus
-import com.yet1other.bit.database.message.NewIncoming
-import com.yet1other.bit.database.message.NewMedia
-import com.yet1other.bit.database.message.NewOutgoing
-import com.yet1other.bit.database.message.NewOwnPhoto
-import com.yet1other.bit.database.message.NewPart
-import com.yet1other.bit.database.message.NewPhoto
-import com.yet1other.bit.database.message.PartResult
-import com.yet1other.bit.database.message.PeerPart
-import com.yet1other.bit.database.message.SentAgain
-import com.yet1other.bit.database.saved.NewSaved
-import com.yet1other.bit.database.saved.NewSavedFile
-import com.yet1other.bit.database.saved.NewSavedPhoto
-import com.yet1other.bit.database.saved.NewSavedVoice
+import com.yet1other.bit.database.message.model.MessageStatus
+import com.yet1other.bit.database.message.model.NewIncoming
+import com.yet1other.bit.database.message.model.NewMedia
+import com.yet1other.bit.database.message.model.NewOutgoing
+import com.yet1other.bit.database.message.model.NewOwnPhoto
+import com.yet1other.bit.database.message.model.NewPart
+import com.yet1other.bit.database.message.model.NewPhoto
+import com.yet1other.bit.database.message.model.PartResult
+import com.yet1other.bit.database.message.model.PeerPart
+import com.yet1other.bit.database.message.model.SentAgain
+import com.yet1other.bit.database.saved.model.NewSaved
+import com.yet1other.bit.database.saved.model.NewSavedFile
+import com.yet1other.bit.database.saved.model.NewSavedPhoto
+import com.yet1other.bit.database.saved.model.NewSavedVoice
+import com.yet1other.bit.database.storage.model.ContentKind
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -297,7 +298,7 @@ class StorageDaoTest {
         assertContentEquals(content, messages.mediaContent(photo.id))
         val change =
             files.offerAgain(chat, file.id, { MessageStatus.SENDING }) {
-                com.yet1other.bit.database.file.NewOffer(file(version = 6), ByteArray(1))
+                com.yet1other.bit.database.file.model.NewOffer(file(version = 6), ByteArray(1))
             }
         assertNotNull(assertNotNull(change).file.stored_name)
         for (kind in PRIVATE) stays(kind, "sent again")
@@ -600,7 +601,7 @@ class StorageDaoTest {
         assertIs<SentAgain.Waits>(again(voice.id))
         val change =
             files.offerAgain(chat, file.id, { MessageStatus.SENDING }) {
-                com.yet1other.bit.database.file.NewOffer(file(version = 6), ByteArray(1))
+                com.yet1other.bit.database.file.model.NewOffer(file(version = 6), ByteArray(1))
             }
         assertNotNull(assertNotNull(change).file.stored_name)
         for (kind in PRIVATE) stays(kind, "sent again")
@@ -708,16 +709,16 @@ class StorageDaoTest {
         assertIs<SentAgain.NotInOutbox>(again(own.id))
         messages.markDelivered(own.parts[0], 30)
         assertEquals("REMOVED", messages.media(own.id)?.state)
-        val react = com.yet1other.bit.database.message.OwnReactions(id(), theirs, listOf("x"), 1, 2)
-        assertIs<com.yet1other.bit.database.message.OwnReactionsResult.Committed>(
+        val react = com.yet1other.bit.database.message.model.OwnReactions(id(), theirs, listOf("x"), 1, 2)
+        assertIs<com.yet1other.bit.database.message.model.OwnReactionsResult.Committed>(
             messages.setOwnReactions(react, { 1 }) { ByteArray(1) },
         )
-        val edit = com.yet1other.bit.database.message.OwnEdit(chat, own.id, null, id(), 40, 50, caption = "new")
-        assertIs<com.yet1other.bit.database.message.OwnEditResult.Committed>(
+        val edit = com.yet1other.bit.database.message.model.OwnEdit(chat, own.id, null, id(), 40, 50, caption = "new")
+        assertIs<com.yet1other.bit.database.message.model.OwnEditResult.Committed>(
             messages.editOwn(edit, { true }, { 1 }) { _, _ -> ByteArray(1) },
         )
         val deleted = messages.deleteOnThisPhone(listOf(own.id, theirs), 60)
-        assertEquals(2, assertIs<com.yet1other.bit.database.message.DeleteResult.Committed>(deleted).deleted)
+        assertEquals(2, assertIs<com.yet1other.bit.database.message.model.DeleteResult.Committed>(deleted).deleted)
         assertEquals(0, count("media_message"))
     }
 

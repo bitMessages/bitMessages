@@ -3,7 +3,7 @@ package com.yet1other.bit.messaging
 import com.yet1other.bit.database.MessagesBetween
 import com.yet1other.bit.database.ReactionsBetween
 import com.yet1other.bit.database.di.DatabaseDaos
-import com.yet1other.bit.database.message.MessagePlace
+import com.yet1other.bit.database.message.model.MessagePlace
 
 /** Every message of [chat] in display order, by the query of an open chat. */
 internal suspend fun DatabaseDaos.messagesOf(chat: Long): List<MessagesBetween> =

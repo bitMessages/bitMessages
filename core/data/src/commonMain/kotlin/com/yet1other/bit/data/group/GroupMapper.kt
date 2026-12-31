@@ -12,9 +12,9 @@ import com.yet1other.bit.database.GroupSummaries
 import com.yet1other.bit.database.LinePeopleBetween
 import com.yet1other.bit.database.MembersShown
 import com.yet1other.bit.database.ReceiptsOf
-import com.yet1other.bit.database.group.GroupMessageKind
-import com.yet1other.bit.database.group.GroupMessageStatus
-import com.yet1other.bit.database.group.GroupState
+import com.yet1other.bit.database.group.model.GroupMessageKind
+import com.yet1other.bit.database.group.model.GroupMessageStatus
+import com.yet1other.bit.database.group.model.GroupState
 import com.yet1other.bit.domain.chat.ChatEntry
 import com.yet1other.bit.domain.chat.ChatHeader
 import com.yet1other.bit.domain.chat.ChatId

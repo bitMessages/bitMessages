@@ -12,7 +12,11 @@ import com.yet1other.bit.database.foreignKeysOn
 import com.yet1other.bit.database.live.DefaultLiveDao
 import com.yet1other.bit.database.live.LiveKind
 import com.yet1other.bit.database.live.NewLiveEntry
-import com.yet1other.bit.database.message.NewPhoto
+import com.yet1other.bit.database.message.model.NewPhoto
+import com.yet1other.bit.database.saved.model.NewSaved
+import com.yet1other.bit.database.saved.model.NewSavedFile
+import com.yet1other.bit.database.saved.model.NewSavedPhoto
+import com.yet1other.bit.database.saved.model.NewSavedVoice
 import com.yet1other.bit.database.setting.DefaultSettingDao
 import kotlin.test.Test
 import kotlin.test.assertEquals

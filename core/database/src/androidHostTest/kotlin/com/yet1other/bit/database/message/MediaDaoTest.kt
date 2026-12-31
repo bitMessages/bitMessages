@@ -7,6 +7,15 @@ import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.chat.DefaultChatDao
 import com.yet1other.bit.database.foreignKeysOn
+import com.yet1other.bit.database.message.model.DeleteResult
+import com.yet1other.bit.database.message.model.MediaState
+import com.yet1other.bit.database.message.model.MessageStatus
+import com.yet1other.bit.database.message.model.NewIncoming
+import com.yet1other.bit.database.message.model.NewMedia
+import com.yet1other.bit.database.message.model.NewOutgoing
+import com.yet1other.bit.database.message.model.NewPart
+import com.yet1other.bit.database.message.model.PartResult
+import com.yet1other.bit.database.message.model.PeerPart
 import java.security.MessageDigest
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
