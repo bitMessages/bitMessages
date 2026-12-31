@@ -1,0 +1,19 @@
+<resources>
+    <string name="people_scan_qr">የQR ኮድ ቃኝ</string>
+    <string name="people_section_in_area">አሁን በአቅራቢያ ያሉ · %1$d</string>
+    <string name="people_section_in_area_label">አሁን በአቅራቢያ ያሉ፣ %1$d</string>
+    <string name="people_section_in_area_empty">አሁን በአቅራቢያ ያሉ</string>
+    <string name="people_section_favorites">ተወዳጆች</string>
+    <string name="people_section_verified">የተረጋገጡ</string>
+    <string name="people_section_recent">በቅርቡ የታዩ</string>
+    <string name="people_section_results">ለ«%1$s» የተገኙ ውጤቶች</string>
+    <string name="people_no_one_refresh">አሁን በአቅራቢያ ማንም የለም። እንደገና ለመፈለግ ወደ ታች ይጎትቱ።</string>
+    <string name="people_no_one">አሁን በአቅራቢያ ማንም የለም።</string>
+    <string name="people_no_results">ከ«%1$s» ጋር የሚዛመድ ሰው የለም።</string>
+    <string name="people_seen">የታዩት፦ %1$s</string>
+    <string name="people_favorite">ተወዳጅ</string>
+    <string name="people_open_profile">መገለጫ ክፈት</string>
+    <string name="people_empty_title">እስካሁን ምንም ሰዎች የሉም</string>
+    <string name="people_empty_body">ሰዎች በአቅራቢያ ሲሆኑ እዚህ ይታያሉ።</string>
+    <string name="people_no_selection">ሰው ይምረጡ</string>
+</resources>

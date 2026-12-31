@@ -1,0 +1,23 @@
+<resources>
+    <string name="pairing_ask_title">ለፈጣን ዝውውር ይጣመሩ?</string>
+    <string name="pairing_ask_body">ከ1 MB በላይ የሆኑ ፎቶዎችና ፋይሎችን ለ%1$s ለመላክ ፈጣን ዝውውር ያስፈልጋል። የ%1$s ስልክ ባለ 6 አሃዝ PIN በመጠቀም አንድ ጊዜ መጣመር አለበት።</string>
+    <string name="pairing_pair">አጣምር</string>
+    <string name="pairing_pair_unavailable">አጣምር፣ 6 አሃዞች እስኪገቡ አይገኝም</string>
+    <string name="pairing_show_title">ይህን PIN በ%1$s ስልክ ላይ ያስገቡ</string>
+    <string name="pairing_show_body">ሁለቱን ስልኮች አቀራርበው ያቆዩ።</string>
+    <string name="pairing_pin_description">PIN፦ %1$s</string>
+    <string name="pairing_enter_title">ከ%1$s ስልክ ላይ ያለውን PIN ያስገቡ</string>
+    <string name="pairing_enter_body">የ%1$s ስልክ ባለ 6 አሃዝ PIN ያሳያል።</string>
+    <string name="pairing_pin_label">ባለ 6 አሃዝ PIN</string>
+    <string name="pairing_pin_help">በ%1$s ስልክ ላይ ይታያል · %2$d ከ6 አሃዞች</string>
+    <string name="pairing_pin_help_description">በ%1$s ስልክ ላይ ይታያል። %2$d ከ6 አሃዞች።</string>
+    <string name="pairing_waiting_title">ከ%1$s ጋር በማጣመር ላይ</string>
+    <string name="pairing_waiting_body">ማጣመሩ እስኪያልቅ ሁለቱን ስልኮች አቀራርበው ያቆዩ።</string>
+    <string name="pairing_progress">በማጣመር ላይ</string>
+    <string name="pairing_success_title">ፈጣን ዝውውር በርቷል</string>
+    <string name="pairing_success_body">ለ%1$s የሚላኩ ፎቶዎችና ፋይሎች %1$s በአቅራቢያ ሲሆኑ ፈጣን ዝውውርን ይጠቀማሉ። የ%1$s መገለጫ አሁን ይህን ያሳያል።</string>
+    <string name="pairing_done">ተከናውኗል</string>
+    <string name="pairing_failure_title">ማጣመሩ አልተጠናቀቀም</string>
+    <string name="pairing_failure_body">ስልኮቹን አቀራርበው ያቆዩና Wi-Fi መብራቱን ያረጋግጡ። ከዚያ እንደገና ይሞክሩ።</string>
+    <string name="pairing_try_again">እንደገና ሞክር</string>
+</resources>

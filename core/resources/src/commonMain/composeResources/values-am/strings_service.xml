@@ -1,0 +1,11 @@
+<resources>
+    <string name="service_mesh_channel">የBluetooth አውታረ መረብ</string>
+    <string name="service_mesh_title">የBluetooth አውታረ መረብ በርቷል</string>
+    <string name="service_mesh_turn_off">በዳራ አጥፋ</string>
+    <string name="notification_messages_channel">መልእክቶች</string>
+    <string name="notification_new_message">አዲስ መልእክት</string>
+    <string name="notification_invitation">ወደ ቡድን ግብዣ</string>
+    <string name="notification_mark_read">እንደተነበበ ምልክት አድርግ</string>
+    <string name="notification_reply_not_sent">አልተላከም</string>
+    <string name="notification_reply_kept">አልተላከም። ጽሑፍዎ በውይይቱ ውስጥ አለ።</string>
+</resources>

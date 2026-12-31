@@ -1,0 +1,136 @@
+<resources>
+    <string name="avatar_title">አምሳያ ይምረጡ</string>
+    <string name="avatar_close_label">ሳያስቀምጡ ዝጋ</string>
+    <string name="avatar_preview_label">የእርስዎ አምሳያ፦ %1$s፣ %2$s</string>
+    <string name="avatar_caption_default">ነባሪ፣ ከቁልፍዎ የተሠራ</string>
+    <string name="avatar_caption_chosen">አውታረ መረቡ የሚደርሰው ማንኛውም ሰው በቅርቡ ያየዋል</string>
+    <string name="avatar_shuffle">በውዝ</string>
+    <string name="avatar_kind_shapes">ቅርጾች</string>
+    <string name="avatar_kind_emoji">ኢሞጂ</string>
+    <string name="avatar_kind_letter">ፊደል</string>
+    <string name="avatar_color">ቀለም</string>
+    <string name="avatar_emoji_label">ኢሞጂ %1$s</string>
+    <string name="avatar_letter_label">ፊደል %1$s</string>
+    <string name="avatar_letter_text">የስምዎ የመጀመሪያ ፊደል፣ በመረጡት ቀለም ላይ። ስምዎን ሲቀይሩ ይቀየራል።</string>
+    <string name="avatar_group_title">የቡድን አምሳያ</string>
+    <string name="avatar_back_label">ሳያስቀምጡ ተመለስ</string>
+    <string name="avatar_group_preview_label">የቡድን አምሳያ፦ %1$s፣ %2$s</string>
+    <string name="avatar_group_caption_new">በቡድኑ ውስጥ ያለ ሁሉ ያየዋል</string>
+    <string name="avatar_group_caption_default">ነባሪ፣ ከቡድኑ መለያ የተሠራ</string>
+    <string name="avatar_group_caption_chosen">አባላት በሚቀጥለው የቡድን ዝማኔ ያዩታል</string>
+    <string name="avatar_group_letter_text">የቡድኑ ስም የመጀመሪያ ፊደል፣ በመረጡት ቀለም ላይ። የቡድኑ ስም ሲቀየር ይቀየራል።</string>
+    <string name="avatar_use_default">ነባሪውን ተጠቀም</string>
+    <string name="avatar_change_label">አምሳያ ቀይር</string>
+    <string-array name="avatar_shape_names">
+        <item>ጠጠር</item>
+        <item>አልማዝ</item>
+        <item>ጫፍ</item>
+        <item>ባለ ስድስት ጎን</item>
+        <item>ጠብታ</item>
+        <item>ቅጠል</item>
+        <item>ልብ</item>
+        <item>ግማሽ ጨረቃ</item>
+        <item>ብልጭታ</item>
+        <item>ኮከብ</item>
+        <item>ፍንዳታ</item>
+        <item>ፀሐይ</item>
+        <item>ኮከብ ምልክት</item>
+        <item>የአሸዋ ሰዓት</item>
+        <item>የነፋስ መዘውር</item>
+        <item>ኮምፓስ</item>
+        <item>ባለ ሦስት ቅጠል</item>
+        <item>አበባ</item>
+        <item>የፈካ አበባ</item>
+        <item>የአበባ ጌጥ</item>
+        <item>የዛፍ አበባ</item>
+        <item>ቀለበት</item>
+        <item>ዒላማ</item>
+        <item>ፕላኔት</item>
+        <item>መስመሮች</item>
+        <item>ሞገዶች</item>
+        <item>ዚግዛግ</item>
+        <item>ቀስቶች</item>
+        <item>ቀስተ ደመና</item>
+        <item>ሲግናል</item>
+        <item>የድምፅ ማመጣጠኛ</item>
+        <item>መብረቅ</item>
+        <item>አምስት</item>
+        <item>ሦስትዮሽ</item>
+        <item>የብርሃን አክሊል</item>
+        <item>ዘለላ</item>
+        <item>ዳማ</item>
+        <item>ሰቆች</item>
+        <item>የፒክሴል ልብ</item>
+        <item>ጥልፍልፍ ብርድ ልብስ</item>
+        <item>ፈገግታ</item>
+        <item>ጥቅሻ</item>
+        <item>መንፈስ</item>
+        <item>ድመት</item>
+        <item>ሮቦት</item>
+        <item>ቡቃያ</item>
+        <item>ተራራ</item>
+        <item>ዓሣ</item>
+        <item>ደመና</item>
+        <item>የበረዶ ቅንጣት</item>
+        <item>ጥድ</item>
+        <item>እንጉዳይ</item>
+        <item>ነበልባል</item>
+        <item>ቁልቋል</item>
+        <item>መዳፍ</item>
+        <item>ላባ</item>
+        <item>ዘውድ</item>
+        <item>ዕንቁ</item>
+        <item>ቁልፍ</item>
+        <item>መልሕቅ</item>
+        <item>ጃንጥላ</item>
+        <item>ደወል</item>
+        <item>ኩባያ</item>
+        <item>ካይት</item>
+        <item>ኩብ</item>
+        <item>ጥምዝ</item>
+        <item>ወሰን የለሽ</item>
+        <item>የቁጥር ምልክት</item>
+        <item>ግማሽ</item>
+        <item>ሩቦች</item>
+        <item>ዑደት</item>
+        <item>ሰንሰለት</item>
+        <item>ጉጉት</item>
+        <item>ወፍ</item>
+        <item>ጥንቸል</item>
+        <item>ድብ</item>
+        <item>እንቁራሪት</item>
+        <item>ቀበሮ</item>
+        <item>ቢራቢሮ</item>
+        <item>ቀንድ አውጣ</item>
+    </string-array>
+    <string-array name="avatar_color_names">
+        <item>ፈዛዛ ጽጌረዳ</item>
+        <item>ፈዛዛ አፕሪኮት</item>
+        <item>ፈዛዛ ሰናፍጭ</item>
+        <item>ፈዛዛ የድንጋይ ሽበት</item>
+        <item>ፈዛዛ አረንጓዴ ሰማያዊ</item>
+        <item>ፈዛዛ ሰማይ</item>
+        <item>ፈዛዛ አይሪስ</item>
+        <item>ፈዛዛ ኦርኪድ</item>
+        <item>ደማቅ ጽጌረዳ</item>
+        <item>ደማቅ አፕሪኮት</item>
+        <item>ደማቅ ሰናፍጭ</item>
+        <item>ደማቅ የድንጋይ ሽበት</item>
+        <item>ደማቅ አረንጓዴ ሰማያዊ</item>
+        <item>ደማቅ ሰማይ</item>
+        <item>ደማቅ አይሪስ</item>
+        <item>ደማቅ ኦርኪድ</item>
+        <item>ድንጋይ</item>
+        <item>ጉም</item>
+        <item>ግራፋይት</item>
+        <item>አፈርማ ቡናማ</item>
+        <item>ፈዛዛ ኮራል</item>
+        <item>ፈዛዛ ሎሚ</item>
+        <item>ፈዛዛ ውቅያኖስ</item>
+        <item>ፈዛዛ ሐምራዊ</item>
+        <item>ደማቅ ኮራል</item>
+        <item>ደማቅ ሎሚ</item>
+        <item>ደማቅ ውቅያኖስ</item>
+        <item>ደማቅ ሐምራዊ</item>
+    </string-array>
+</resources>

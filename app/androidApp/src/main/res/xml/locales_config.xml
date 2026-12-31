@@ -2,6 +2,7 @@
 <!-- The languages of composeResources (a values folder each): what Android 13 and later offer on the app's language page. -->
 <locale-config xmlns:android="http://schemas.android.com/apk/res/android">
     <locale android:name="en" />
+    <locale android:name="am" />
     <locale android:name="ar" />
     <locale android:name="az" />
     <locale android:name="be" />

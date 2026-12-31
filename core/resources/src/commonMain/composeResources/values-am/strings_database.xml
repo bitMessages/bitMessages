@@ -1,0 +1,16 @@
+<resources>
+    <string name="database_now_title">ስልኩ አሁን ወደ መልእክቶችዎ መዳረሻ አይሰጥም</string>
+    <string name="database_now_body">አሁንም በዚህ ስልክ ላይ አሉ። መተግበሪያው በከፈቱት ቁጥር እንደገና ይሞክራል። ችግሩ ከቀጠለ ስልኩን እንደገና ያስጀምሩ።</string>
+    <string name="database_not_ready_title">መተግበሪያው አሁን መጀመር አይችልም</string>
+    <string name="database_not_ready_body">ስልኩ አሁን መተግበሪያው ቁልፎቹን እንዲያስቀምጥ አይፈቅድም። መተግበሪያው በከፈቱት ቁጥር እንደገና ይሞክራል። ችግሩ ከቀጠለ ስልኩን እንደገና ያስጀምሩ።</string>
+    <string name="database_damaged_title">መልእክቶችዎ አይከፈቱም</string>
+    <string name="database_damaged_body">መጀመሪያ ስልኩን እንደገና ያስጀምሩና እንደገና ይሞክሩ። ያ ካልረዳ ሁሉንም ነገር ደምስሰው እንደ አዲስ መጀመር ይችላሉ።</string>
+    <string name="database_unreadable_title">መልእክቶችዎን በዚህ ስልክ ላይ መክፈት አይቻልም</string>
+    <string name="database_unreadable_body">መልሶ ማግኘት አይቻልም። መተግበሪያውን እንደገና ለመጠቀም ሁሉንም ነገር ደምስሰው እንደ አዲስ ይጀምሩ።</string>
+    <string name="database_broken_title">በዚህ ስልክ ላይ ያሉ አንዳንድ መልእክቶችን ማንበብ አይቻልም</string>
+    <string name="database_broken_body">ምንም ነገር አልተሰረዘም። እንደገና ይሞክሩ ወይም መጀመሪያ ስልኩን እንደገና ያስጀምሩ። ከዚያ መተግበሪያው ያስቀመጠውን ሁሉ ይመረምራል፤ ይህ ጊዜ ሊወስድ ይችላል። ያ ካልረዳ ሁሉንም ነገር ደምስሰው እንደ አዲስ መጀመር ይችላሉ። በዚያን ጊዜ መልእክቶችዎ፣ እውቂያዎችዎና ማንነትዎ ይጠፋሉ።</string>
+    <string name="database_older_body">ከቆየ የሙከራ ሥሪት የመጡ ስለሆኑ መልሶ ማግኘት አይቻልም። መተግበሪያውን እንደገና ለመጠቀም ሁሉንም ነገር ደምስሰው እንደ አዲስ ይጀምሩ።</string>
+    <string name="database_try_again">እንደገና ሞክር</string>
+    <string name="database_trying">በመሞከር ላይ…</string>
+    <string name="database_erase">ደምስስና እንደ አዲስ ጀምር</string>
+</resources>
