@@ -1,0 +1,4 @@
+<resources>
+    <string name="voice_microphone_denied">Don naɗa saƙonnin murya, ku ba wa wannan manhaja izinin makirufo a Saituna.</string>
+    <string name="voice_recording_failed">Ba a iya naɗa saƙon muryar ba. Ku sake gwadawa.</string>
+</resources>

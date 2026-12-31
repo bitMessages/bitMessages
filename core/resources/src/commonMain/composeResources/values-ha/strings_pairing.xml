@@ -1,0 +1,23 @@
+<resources>
+    <string name="pairing_ask_title">A haɗa don aikawa mai sauri?</string>
+    <string name="pairing_ask_body">Hotuna da fayiloli da suka wuce 1 MB zuwa ga %1$s suna buƙatar aikawa mai sauri. Wayar %1$s tana buƙatar haɗi sau ɗaya da PIN mai lambobi 6.</string>
+    <string name="pairing_pair">Haɗa</string>
+    <string name="pairing_pair_unavailable">Haɗa, ba ya aiki sai an shigar da lambobi 6</string>
+    <string name="pairing_show_title">Shigar da wannan PIN a wayar %1$s</string>
+    <string name="pairing_show_body">Ku ajiye wayoyin biyu kusa da juna.</string>
+    <string name="pairing_pin_description">PIN: %1$s</string>
+    <string name="pairing_enter_title">Shigar da PIN daga wayar %1$s</string>
+    <string name="pairing_enter_body">Wayar %1$s tana nuna PIN mai lambobi 6.</string>
+    <string name="pairing_pin_label">PIN mai lambobi 6</string>
+    <string name="pairing_pin_help">Yana kan wayar %1$s · lambobi %2$d cikin 6</string>
+    <string name="pairing_pin_help_description">Yana kan wayar %1$s. Lambobi %2$d cikin 6.</string>
+    <string name="pairing_waiting_title">Ana haɗawa da %1$s</string>
+    <string name="pairing_waiting_body">Ku bar wayoyin biyu kusa da juna har a gama haɗawa.</string>
+    <string name="pairing_progress">Ana haɗawa</string>
+    <string name="pairing_success_title">Aikawa mai sauri a kunne take</string>
+    <string name="pairing_success_body">Hotuna da fayiloli zuwa ga %1$s suna amfani da aikawa mai sauri idan %1$s na kusa. Profayil na %1$s yanzu yana nuna hakan.</string>
+    <string name="pairing_done">An gama</string>
+    <string name="pairing_failure_title">Ba a gama haɗawa ba</string>
+    <string name="pairing_failure_body">Ku ajiye wayoyin kusa da juna kuma ku tabbatar Wi-Fi a kunne take. Sannan ku sake gwadawa.</string>
+    <string name="pairing_try_again">Sake gwadawa</string>
+</resources>

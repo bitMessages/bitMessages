@@ -1,0 +1,57 @@
+<resources>
+    <plurals name="outbox_waiting">
+        <item quantity="one">%1$d na jira</item>
+        <item quantity="other">%1$d na jira</item>
+    </plurals>
+    <plurals name="outbox_failed">
+        <item quantity="one">%1$d ya gaza</item>
+        <item quantity="other">%1$d sun gaza</item>
+    </plurals>
+    <string name="outbox_summary">%1$s · %2$s</string>
+    <string name="outbox_summary_label">%1$s, %2$s</string>
+    <string name="outbox_nothing">Babu abin da ke jira</string>
+    <string name="outbox_line_android">Tsarin tattalin baturi zai iya dakatar da manhajar yayin da take aiki a bayan fage.</string>
+    <string name="outbox_line_ios">Isar da saƙo yana jinkiri idan manhajar ba a buɗe take ba.</string>
+    <string name="outbox_line_empty">Saƙonni ga peers da mambobin rukuni da ba sa kusa suna jira a nan.</string>
+    <string name="outbox_reason_out_of_range">Peer ba ya kusa tun %1$s</string>
+    <string name="outbox_reason_out_of_range_now">Peer ba ya kusa</string>
+    <string name="outbox_reason_sending">Ana aikawa yanzu</string>
+    <string name="outbox_reason_waiting_recipient">Ana jiran wayar mai karɓa</string>
+    <string name="outbox_reason_in_range_not_sent">Peer yana kusa, ba a aika ba tukuna</string>
+    <string name="outbox_reason_no_peers">Babu peers a kusa tun %1$s</string>
+    <string name="outbox_reason_photo">Wannan hoto zai tafi idan %1$s na kusa.</string>
+    <string name="outbox_reason_delivered">Ya isa ga %1$d cikin %2$d</string>
+    <plurals name="outbox_reason_waiting_members">
+        <item quantity="one">Ana jiran memba %1$d</item>
+        <item quantity="other">Ana jiran mambobi %1$d</item>
+    </plurals>
+    <string name="outbox_reason_failed">Bai isa ba</string>
+    <plurals name="outbox_reason_not_delivered">
+        <item quantity="one">Bai isa ga memba %1$d ba</item>
+        <item quantity="other">Bai isa ga mambobi %1$d ba</item>
+    </plurals>
+    <string name="outbox_fails_in">Zai gaza cikin awa %1$d</string>
+    <plurals name="outbox_fails_in_label">
+        <item quantity="one">Zai gaza cikin awa %1$d</item>
+        <item quantity="other">Zai gaza cikin awanni %1$d</item>
+    </plurals>
+    <string name="outbox_partly_delivered">Ya isa ga %1$d cikin %2$d. Lokacin Akwatin fita ya ƙare</string>
+    <string name="outbox_too_old">Ya tsufa da a sake aikawa</string>
+    <string name="outbox_cancel">Soke</string>
+    <string name="outbox_delete">Share</string>
+    <string name="outbox_retry">Sake gwadawa yanzu</string>
+    <string name="outbox_send_again">Sake aikawa</string>
+    <string name="outbox_cancel_label">Soke saƙo ga %1$s</string>
+    <string name="outbox_retry_label">Sake gwada saƙo ga %1$s yanzu</string>
+    <string name="outbox_delete_label">Share saƙo ga %1$s</string>
+    <string name="outbox_send_again_label">Sake aikawa ga %1$s</string>
+    <plurals name="outbox_send_again_group_label">
+        <item quantity="one">Sake aikawa ga memba %1$d na %2$s da bai samu ba</item>
+        <item quantity="other">Sake aikawa ga mambobi %1$d na %2$s da ba su samu ba</item>
+    </plurals>
+    <string name="outbox_card_label">Saƙo ga %1$s: %2$s. %3$s</string>
+    <string name="outbox_card_group_label">Saƙon rukuni ga %1$s: %2$s. %3$s</string>
+    <string name="outbox_delete_failed">Ba a share saƙon ba. Ku sake gwadawa.</string>
+    <string name="outbox_send_again_failed">Ba a sake aika saƙon ba. Ku sake gwadawa.</string>
+    <string name="outbox_send_again_too_old">Saƙon ya tsufa da a sake aikawa.</string>
+</resources>

@@ -1,0 +1,31 @@
+<resources>
+    <string name="live_title">Hirar kusa</string>
+    <plurals name="live_in_area">
+        <item quantity="one">%1$d a kusa · Ta kowa</item>
+        <item quantity="other">%1$d a kusa · Ta kowa</item>
+    </plurals>
+    <string name="live_out_of_range">Ba a kusa ba</string>
+    <string name="live_public">Hira ta kowa</string>
+    <plurals name="live_in_area_description">
+        <item quantity="one">%1$d a kusa, ta kowa</item>
+        <item quantity="other">%1$d a kusa, ta kowa</item>
+    </plurals>
+    <string name="live_banner_public">Ta kowa ce. Ba a ɓoye ta ba. Duk wanda hanyar sadarwar ta kai gare shi zai iya karantawa.</string>
+    <string name="live_nickname_verified">%1$s, an tabbatar</string>
+    <string name="live_nickname_fingerprint">%1$s, alamar mabuɗi tana farawa da %2$s</string>
+    <string name="live_nickname_options">Buɗe zaɓuɓɓuka</string>
+    <string name="live_event_joined">%1$s sun zo kusa</string>
+    <string name="live_event_you_left">Kun bar yankin: %1$s</string>
+    <string name="live_empty_title">Babu saƙo tukuna</string>
+    <string name="live_empty_hint">Ta kowa ce, ba a ɓoye ta ba: duk wanda hanyar sadarwar ta kai gare shi zai iya karantawa.</string>
+    <string name="live_composer_placeholder">Rubuta wa kowa da ke kusa</string>
+    <string name="live_send">Aika wa kowa da ke kusa</string>
+    <string name="live_nobody_near">Babu kowa a kusa yanzu.</string>
+    <string name="live_not_sent">Ba a aika ba</string>
+    <string name="live_still_nobody">Har yanzu babu kowa a kusa. Ba a aika ba.</string>
+    <string name="live_still_no_bluetooth">%1$s Ba a aika ba.</string>
+    <string name="live_counter_hint">Saƙon Hirar kusa yana shiga fakiti ɗaya.</string>
+    <string name="live_counter_hint_over">Ya yi wa Hirar kusa tsawo. Ku taƙaita shi.</string>
+    <string name="live_action_message_privately">Aika saƙon sirri</string>
+    <string name="live_no_private_chat">An kasa buɗe hirar sirri.</string>
+</resources>

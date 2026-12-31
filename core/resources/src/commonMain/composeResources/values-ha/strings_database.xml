@@ -1,0 +1,16 @@
+<resources>
+    <string name="database_now_title">Wayar ba ta ba da damar shiga saƙonninku a yanzu</string>
+    <string name="database_now_body">Har yanzu suna kan wannan waya. Manhajar tana sake gwadawa duk lokacin da kuka buɗe ta. Idan matsalar ta ci gaba, ku kashe wayar ku sake kunna ta.</string>
+    <string name="database_not_ready_title">Manhajar ba za ta iya farawa yanzu ba</string>
+    <string name="database_not_ready_body">Wayar ba ta bari a adana mabuɗan manhajar a yanzu. Manhajar tana sake gwadawa duk lokacin da kuka buɗe ta. Idan matsalar ta ci gaba, ku kashe wayar ku sake kunna ta.</string>
+    <string name="database_damaged_title">Saƙonninku ba sa buɗewa</string>
+    <string name="database_damaged_body">Ku kashe wayar ku sake kunna ta tukuna, sannan ku sake gwadawa. Idan hakan bai taimaka ba, za ku iya goge komai ku fara daga farko.</string>
+    <string name="database_unreadable_title">Ba za a iya buɗe saƙonninku a wannan waya ba</string>
+    <string name="database_unreadable_body">Ba za a iya dawo da su ba. Don sake amfani da manhajar, ku goge komai ku fara daga farko.</string>
+    <string name="database_broken_title">Ba za a iya karanta wasu saƙonni a wannan waya ba</string>
+    <string name="database_broken_body">Ba a share komai ba. Ku sake gwadawa, ko ku kashe wayar ku sake kunna ta tukuna. Sannan manhajar za ta duba duk abin da ta adana, wanda zai iya ɗaukar lokaci. Idan hakan bai taimaka ba, za ku iya goge komai ku fara daga farko. Idan kuka yi haka, saƙonninku, lambobinku da shaidarku za su ɓace.</string>
+    <string name="database_older_body">Sun fito daga tsohuwar sigar gwaji kuma ba za a iya dawo da su ba. Don sake amfani da manhajar, ku goge komai ku fara daga farko.</string>
+    <string name="database_try_again">Sake gwadawa</string>
+    <string name="database_trying">Ana gwadawa…</string>
+    <string name="database_erase">Goge a fara daga farko</string>
+</resources>

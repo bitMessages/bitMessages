@@ -1,0 +1,19 @@
+<resources>
+    <string name="people_scan_qr">Sikanin lambar QR</string>
+    <string name="people_section_in_area">A kusa yanzu · %1$d</string>
+    <string name="people_section_in_area_label">A kusa yanzu, %1$d</string>
+    <string name="people_section_in_area_empty">A kusa yanzu</string>
+    <string name="people_section_favorites">Waɗanda aka fi so</string>
+    <string name="people_section_verified">An tabbatar</string>
+    <string name="people_section_recent">An gani kwanan nan</string>
+    <string name="people_section_results">Sakamako na “%1$s”</string>
+    <string name="people_no_one_refresh">Babu kowa a kusa yanzu. Ja ƙasa don sake nema.</string>
+    <string name="people_no_one">Babu kowa a kusa yanzu.</string>
+    <string name="people_no_results">Babu wanda ya dace da “%1$s”.</string>
+    <string name="people_seen">An gani: %1$s</string>
+    <string name="people_favorite">wanda aka fi so</string>
+    <string name="people_open_profile">Buɗe profayil</string>
+    <string name="people_empty_title">Babu mutane tukuna</string>
+    <string name="people_empty_body">Mutane suna bayyana a nan idan suna kusa.</string>
+    <string name="people_no_selection">Zaɓi mutum</string>
+</resources>

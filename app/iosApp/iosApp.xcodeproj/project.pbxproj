@@ -125,6 +125,7 @@
 				fil,
 				fr,
 				gu,
+				ha,
 				he,
 				hi,
 				hr,
