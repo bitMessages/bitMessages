@@ -2,7 +2,6 @@ package com.yet1other.bit.transport.radio
 
 import com.yet1other.bit.common.state.MonotonicClock
 import com.yet1other.bit.transport.PowerProfile
-import com.yet1other.bit.transport.RadioPower
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -12,12 +11,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-
-/** What of a [PowerProfile] the platform scan takes; only a change of these restarts it. */
-internal data class ScanSettings(val platformFilter: Boolean, val power: RadioPower)
-
-internal val PowerProfile.scanSettings
-    get() = ScanSettings(platformScanFilter, scanPower)
 
 /**
  * The only place that starts and stops the platform scan, so both happen in the order they were asked for and every
