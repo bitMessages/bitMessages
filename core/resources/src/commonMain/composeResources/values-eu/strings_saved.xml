@@ -1,0 +1,21 @@
+<resources>
+    <string name="saved_title">Gordetako mezuak</string>
+    <string name="saved_only_here">Telefono honetan bakarrik</string>
+    <string name="saved_system_line">Telefono honetan bakarrik. Hemendik ez da ezer bidaltzen.</string>
+    <string name="saved_empty_hint">Zuretzako oharrak, telefono honetan bakarrik.</string>
+    <string name="saved_composer_hint">Zuretzako oharra</string>
+    <string name="saved_forwarded_from">Birbidalita honengandik: %1$s</string>
+    <string name="saved_forwarded_snackbar">Gordetako mezuetan gorde da</string>
+    <string name="saved_forward_failed">Ezin izan da Gordetako mezuetan gorde</string>
+    <string name="saved_text_failed">Ez da gorde. Zure testua hemen dago oraindik.</string>
+    <string name="saved_save">Gorde</string>
+    <string name="saved_save_voice">Gorde ahots-mezua</string>
+    <string name="saved_rec_review">Grabatzen, %1$s. Gordetzeko prest</string>
+    <string name="saved_voice_failed">Ezin izan da ahots-mezua gorde</string>
+    <string name="saved_forward_partly">Mezu batzuk ez dira gorde</string>
+    <string name="saved_wipe_header">Larrialdiko ezabatzea</string>
+    <string name="saved_wipe_erase">Ezabatu Gordetako mezuak ere</string>
+    <string name="saved_wipe_erase_on">Txat guztiekin batera ezabatzen dira</string>
+    <string name="saved_wipe_erase_off">Testu-oharrak gorde egin ohi dira ezabatu ondoren. Ahots-mezuak beti ezabatzen dira.</string>
+    <string name="saved_wipe_note">Txatak eta zure identitatea beti ezabatzen dira. Gordetako mezuetan birbidalitako mezuek norekin hitz egiten duzun erakuts dezakete.</string>
+</resources>

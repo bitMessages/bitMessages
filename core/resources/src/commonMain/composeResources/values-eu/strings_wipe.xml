@@ -1,0 +1,25 @@
+<resources>
+    <string name="wipe_close">Itxi ezabatu gabe</string>
+    <string name="wipe_screen_title">Larrialdiko ezabatzea</string>
+    <string name="wipe_title">Dena ezabatu?</string>
+    <string name="wipe_body">Txat guztiak eta zure identitatea ezabatuko dira. Ezin duzu hau desegin.</string>
+    <string name="wipe_title_keep_saved">Txatak eta zure identitatea ezabatu?</string>
+    <string name="wipe_body_keep_saved">Txat guztiak, zure identitatea eta Gordetako mezuetako ahots-mezuak ezabatuko dira. Hango testu-oharrak telefono honetan geratu ohi dira, eta hara birbidalitakoek norekin hitz egiten duzun erakuts dezakete. Ezin duzu hau desegin.</string>
+    <string name="wipe_failed_title">Ezabatzea ez da amaitu</string>
+    <string name="wipe_failed_body">Datu batzuk telefono honetan daude oraindik. Eduki botoia berriro sakatuta berriz saiatzeko. Huts egiten jarraitzen badu, egin lekua edo ezabatu aplikazioa.</string>
+    <string name="wipe_hold">Eduki sakatuta ezabatzeko</string>
+    <string name="wipe_covered">Beste aplikazio batek pantaila estaltzen du. Itxi ezazu ezabatzeko.</string>
+    <plurals name="wipe_hold_description">
+        <item quantity="one">Ezabatu datu guztiak. Sakatu birritan eta eduki sakatuta segundo %1$d</item>
+        <item quantity="other">Ezabatu datu guztiak. Sakatu birritan eta eduki sakatuta %1$d segundo</item>
+    </plurals>
+    <plurals name="wipe_hold_description_keep_saved">
+        <item quantity="one">Ezabatu txatak eta zure identitatea. Sakatu birritan eta eduki sakatuta segundo %1$d</item>
+        <item quantity="other">Ezabatu txatak eta zure identitatea. Sakatu birritan eta eduki sakatuta %1$d segundo</item>
+    </plurals>
+    <string name="wipe_progress">Ezabatzeko sakatzearen aurrerapena</string>
+    <plurals name="wipe_progress_left">
+        <item quantity="one">Segundo %1$d barru ezabatuko da</item>
+        <item quantity="other">%1$d segundo barru ezabatuko da</item>
+    </plurals>
+</resources>

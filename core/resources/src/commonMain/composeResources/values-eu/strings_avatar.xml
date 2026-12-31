@@ -1,0 +1,136 @@
+<resources>
+    <string name="avatar_title">Aukeratu avatar bat</string>
+    <string name="avatar_close_label">Itxi gorde gabe</string>
+    <string name="avatar_preview_label">Zure avatarra: %1$s, %2$s</string>
+    <string name="avatar_caption_default">Lehenetsia, zure gakotik sortua</string>
+    <string name="avatar_caption_chosen">Sarea iristen zaion edonork laster ikusiko du</string>
+    <string name="avatar_shuffle">Nahastu</string>
+    <string name="avatar_kind_shapes">Formak</string>
+    <string name="avatar_kind_emoji">Emojiak</string>
+    <string name="avatar_kind_letter">Letra</string>
+    <string name="avatar_color">Kolorea</string>
+    <string name="avatar_emoji_label">Emojia: %1$s</string>
+    <string name="avatar_letter_label">Letra: %1$s</string>
+    <string name="avatar_letter_text">Zure izenaren lehen letra, aukeratzen duzun kolorean. Izena aldatzean, letra ere aldatzen da.</string>
+    <string name="avatar_group_title">Taldearen avatarra</string>
+    <string name="avatar_back_label">Atzera gorde gabe</string>
+    <string name="avatar_group_preview_label">Taldearen avatarra: %1$s, %2$s</string>
+    <string name="avatar_group_caption_new">Taldeko guztiek ikusten dute</string>
+    <string name="avatar_group_caption_default">Lehenetsia, taldearen identifikatzailetik sortua</string>
+    <string name="avatar_group_caption_chosen">Kideek taldearen hurrengo eguneratzearekin ikusiko dute</string>
+    <string name="avatar_group_letter_text">Taldearen izenaren lehen letra, aukeratzen duzun kolorean. Taldearen izena aldatzean, letra ere aldatzen da.</string>
+    <string name="avatar_use_default">Erabili lehenetsia</string>
+    <string name="avatar_change_label">Aldatu avatarra</string>
+    <string-array name="avatar_shape_names">
+        <item>Harkoskoa</item>
+        <item>Diamantea</item>
+        <item>Gailurra</item>
+        <item>Hexagonoa</item>
+        <item>Tanta</item>
+        <item>Hostoa</item>
+        <item>Bihotza</item>
+        <item>Ilgora</item>
+        <item>Distira</item>
+        <item>Izarra</item>
+        <item>Leherketa</item>
+        <item>Eguzkia</item>
+        <item>Asteriskoa</item>
+        <item>Harea-erlojua</item>
+        <item>Haize-errota</item>
+        <item>Iparrorratza</item>
+        <item>Hirusta</item>
+        <item>Lorea</item>
+        <item>Loraldia</item>
+        <item>Erroseta</item>
+        <item>Lore irekia</item>
+        <item>Eraztuna</item>
+        <item>Itua</item>
+        <item>Planeta</item>
+        <item>Marrak</item>
+        <item>Olatuak</item>
+        <item>Sigi-saga</item>
+        <item>Geziak</item>
+        <item>Ostadarra</item>
+        <item>Seinalea</item>
+        <item>Ekualizadorea</item>
+        <item>Tximista</item>
+        <item>Bostekoa</item>
+        <item>Hirukotea</item>
+        <item>Haloa</item>
+        <item>Multzoa</item>
+        <item>Dama-taula</item>
+        <item>Teilak</item>
+        <item>Pixel-bihotza</item>
+        <item>Edredoia</item>
+        <item>Irribarrea</item>
+        <item>Begi-keinua</item>
+        <item>Mamua</item>
+        <item>Katua</item>
+        <item>Robota</item>
+        <item>Kimua</item>
+        <item>Mendia</item>
+        <item>Arraina</item>
+        <item>Hodeia</item>
+        <item>Elur-maluta</item>
+        <item>Pinua</item>
+        <item>Perretxikoa</item>
+        <item>Sugarra</item>
+        <item>Kaktusa</item>
+        <item>Hanka</item>
+        <item>Luma</item>
+        <item>Koroa</item>
+        <item>Harribitxia</item>
+        <item>Giltza</item>
+        <item>Aingura</item>
+        <item>Aterkia</item>
+        <item>Kanpaia</item>
+        <item>Katilua</item>
+        <item>Kometa</item>
+        <item>Kuboa</item>
+        <item>Espirala</item>
+        <item>Infinitua</item>
+        <item>Traola</item>
+        <item>Erdia</item>
+        <item>Laurdenak</item>
+        <item>Zikloa</item>
+        <item>Katea</item>
+        <item>Hontza</item>
+        <item>Txoria</item>
+        <item>Untxia</item>
+        <item>Hartza</item>
+        <item>Igela</item>
+        <item>Azeria</item>
+        <item>Tximeleta</item>
+        <item>Barraskiloa</item>
+    </string-array>
+    <string-array name="avatar_color_names">
+        <item>Arrosa argia</item>
+        <item>Abrikot argia</item>
+        <item>Mostaza argia</item>
+        <item>Goroldio argia</item>
+        <item>Anil argia</item>
+        <item>Zeru argia</item>
+        <item>Lirio argia</item>
+        <item>Orkidea argia</item>
+        <item>Arrosa iluna</item>
+        <item>Abrikot iluna</item>
+        <item>Mostaza iluna</item>
+        <item>Goroldio iluna</item>
+        <item>Anil iluna</item>
+        <item>Zeru iluna</item>
+        <item>Lirio iluna</item>
+        <item>Orkidea iluna</item>
+        <item>Harria</item>
+        <item>Lainoa</item>
+        <item>Grafitoa</item>
+        <item>Lur-kolorea</item>
+        <item>Koral argia</item>
+        <item>Lima argia</item>
+        <item>Ozeano argia</item>
+        <item>Bioleta argia</item>
+        <item>Koral iluna</item>
+        <item>Lima iluna</item>
+        <item>Ozeano iluna</item>
+        <item>Bioleta iluna</item>
+    </string-array>
+</resources>

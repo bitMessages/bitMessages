@@ -122,6 +122,7 @@
 				de,
 				el,
 				es,
+				eu,
 				fa,
 				fi,
 				fil,

@@ -1,0 +1,31 @@
+<resources>
+    <string name="live_title">Inguruko txata</string>
+    <plurals name="live_in_area">
+        <item quantity="one">%1$d inguruan · Publikoa</item>
+        <item quantity="other">%1$d inguruan · Publikoa</item>
+    </plurals>
+    <string name="live_out_of_range">Irismenetik kanpo</string>
+    <string name="live_public">Txat publikoa</string>
+    <plurals name="live_in_area_description">
+        <item quantity="one">%1$d inguruan, publikoa</item>
+        <item quantity="other">%1$d inguruan, publikoa</item>
+    </plurals>
+    <string name="live_banner_public">Publikoa. Zifratu gabe. Sarea iristen zaion edonork irakur dezake.</string>
+    <string name="live_nickname_verified">%1$s, egiaztatuta</string>
+    <string name="live_nickname_fingerprint">%1$s, hatz-markaren hasiera: %2$s</string>
+    <string name="live_nickname_options">Ireki aukerak</string>
+    <string name="live_event_joined">%1$s inguruan sartu da</string>
+    <string name="live_event_you_left">Ingurutik irten zara: %1$s</string>
+    <string name="live_empty_title">Oraindik ez dago mezurik</string>
+    <string name="live_empty_hint">Publikoa, zifratu gabe: sarea iristen zaion edonork irakur dezake.</string>
+    <string name="live_composer_placeholder">Mezua inguruko guztientzat</string>
+    <string name="live_send">Bidali inguruko guztiei</string>
+    <string name="live_nobody_near">Ez dago inor hurbil orain.</string>
+    <string name="live_not_sent">Bidali gabe</string>
+    <string name="live_still_nobody">Oraindik ez dago inor hurbil. Ez da bidali.</string>
+    <string name="live_still_no_bluetooth">%1$s Ez da bidali.</string>
+    <string name="live_counter_hint">Txat honetako mezuek pakete bakarrean sartu behar dute.</string>
+    <string name="live_counter_hint_over">Luzeegia da inguruko txaterako. Laburtu.</string>
+    <string name="live_action_message_privately">Idatzi pribatuan</string>
+    <string name="live_no_private_chat">Ezin izan da txat pribatua ireki.</string>
+</resources>

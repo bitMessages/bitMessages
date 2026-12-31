@@ -1,0 +1,19 @@
+<resources>
+    <string name="people_scan_qr">Eskaneatu QR kodea</string>
+    <string name="people_section_in_area">Orain inguruan · %1$d</string>
+    <string name="people_section_in_area_label">Orain inguruan, %1$d</string>
+    <string name="people_section_in_area_empty">Orain inguruan</string>
+    <string name="people_section_favorites">Gogokoak</string>
+    <string name="people_section_verified">Egiaztatuta</string>
+    <string name="people_section_recent">Duela gutxi ikusiak</string>
+    <string name="people_section_results">“%1$s” bilaketaren emaitzak</string>
+    <string name="people_no_one_refresh">Ez dago inor inguruan orain. Tiratu behera berriro bilatzeko.</string>
+    <string name="people_no_one">Ez dago inor inguruan orain.</string>
+    <string name="people_no_results">Inor ez dator bat “%1$s” testuarekin.</string>
+    <string name="people_seen">Azkenekoz ikusita: %1$s</string>
+    <string name="people_favorite">gogokoa</string>
+    <string name="people_open_profile">Ireki profila</string>
+    <string name="people_empty_title">Oraindik ez dago inor</string>
+    <string name="people_empty_body">Jendea hemen agertzen da inguruan dagoenean.</string>
+    <string name="people_no_selection">Aukeratu pertsona bat</string>
+</resources>

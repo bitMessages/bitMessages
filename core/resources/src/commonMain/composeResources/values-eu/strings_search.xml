@@ -1,0 +1,20 @@
+<resources>
+    <string name="search_open">Bilatu</string>
+    <string name="search_close">Itxi bilaketa</string>
+    <string name="search_close_to_tab">Itxi bilaketa, itzuli hona: %1$s</string>
+    <string name="tab_search_chats">Bilatu txatak</string>
+    <string name="tab_search_people">Bilatu jendea</string>
+    <string name="search_all_chats">Txat guztiak</string>
+    <string name="search_everyone">Guztiak</string>
+    <string name="search_group_chats">Txatak</string>
+    <string name="search_group_people">Jendea</string>
+    <string name="search_recent">Azkenak</string>
+    <string name="search_recent_clear_all">Garbitu dena</string>
+    <string name="search_recent_remove">Kendu azkenetatik: %1$s</string>
+    <string name="search_no_results">Ez dago emaitzarik: “%1$s”</string>
+    <string name="search_no_results_hint">Bilaketak txaten izenak eta jendea hartzen ditu kontuan. Mezuen testua geroagoko eguneratze batean etorriko da.</string>
+    <plurals name="search_results_count">
+        <item quantity="one">Emaitza %1$d</item>
+        <item quantity="other">%1$d emaitza</item>
+    </plurals>
+</resources>

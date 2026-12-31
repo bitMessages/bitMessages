@@ -1,0 +1,153 @@
+<resources>
+    <string name="home_title">bitMessages</string>
+    <string name="home_title_label">bitMessages. Eduki sakatuta larrialdiko ezabatzea hasteko</string>
+    <string name="home_wipe_counting">Datu guztiak %1$d s barru ezabatuko dira</string>
+    <string name="home_wipe_body">Telefono honetako txatak, gakoak eta kontaktuak. Pantaila itzaltzeak gelditzen du</string>
+    <string name="home_wipe_counting_keep_saved">Txatak eta zure identitatea %1$d s barru ezabatuko dira</string>
+    <string name="home_wipe_body_keep_saved">Gordetako mezuak geratu egin ohi dira. Pantaila itzaltzeak gelditzen du</string>
+    <string name="home_wipe_cancel_label">Utzi. Ez da ezer ezabatuko</string>
+    <string name="home_wipe_stopped">Ez da ezer ezabatu</string>
+    <string name="home_wipe_stopped_left">Gelditu egin da pantaila honetatik irten zarenean. Ez da ezer ezabatu</string>
+    <plurals name="home_chip_in_area">
+        <item quantity="one">Peer %1$d inguruan. Bluetooth sarea aktibatuta.</item>
+        <item quantity="other">%1$d peer inguruan. Bluetooth sarea aktibatuta.</item>
+    </plurals>
+    <string name="home_chip_no_peers">Ez dago peerrik inguruan. Bluetooth sarea aktibatuta.</string>
+    <string name="home_chip_bluetooth_on">Bluetooth sarea aktibatuta.</string>
+    <string name="home_chip_bluetooth_off">Bluetooth desaktibatuta dago.</string>
+    <string name="home_chip_bluetooth_not_allowed">Bluetooth ez dago baimenduta.</string>
+    <string name="home_chip_location_off">Kokapena desaktibatuta dago.</string>
+    <string name="home_chip_short_bluetooth_off">Bluetooth itzalita</string>
+    <string name="home_bt_off_title">Bluetooth desaktibatuta dago</string>
+    <string name="home_bt_off_body">Aktibatu telefonoaren ezarpenetan. Hori gabe, aplikazioak ezin du jendea aurkitu edo mezurik bidali.</string>
+    <string name="home_bt_denied_title">Bluetooth ez dago baimenduta</string>
+    <string name="home_bt_denied_body">Baimendu Bluetooth, aplikazioak peerrak aurkitu eta mezuak bidal ditzan.</string>
+    <string name="home_bt_denied_action">Baimendu Bluetooth</string>
+    <string name="home_location_off_title">Kokapena desaktibatuta dago</string>
+    <string name="home_location_off_body">Android bertsio honetan, aplikazioak ez du peerrik aurkitzen kokapena desaktibatuta dagoenean.</string>
+    <string name="home_live_area">Inguruko txata</string>
+    <plurals name="home_live_area_sub">
+        <item quantity="one">%1$d inguruan · Publikoa</item>
+        <item quantity="other">%1$d inguruan · Publikoa</item>
+    </plurals>
+    <plurals name="home_live_area_label">
+        <item quantity="one">Inguruko txata, publikoa. Peer %1$d inguruan</item>
+        <item quantity="other">Inguruko txata, publikoa. %1$d peer inguruan</item>
+    </plurals>
+    <string name="home_live_area_nobody">Ez dago inor inguruan orain</string>
+    <string name="home_live_area_bluetooth_off">Aktibatu Bluetooth sartzeko</string>
+    <string name="home_live_area_not_allowed">Baimendu Bluetooth sartzeko</string>
+    <string name="home_live_area_location_off">Aktibatu kokapena sartzeko</string>
+    <string name="home_live_area_label_state">Inguruko txata, publikoa. %1$s</string>
+    <string name="home_live_area_label_unknown">Inguruko txata, publikoa</string>
+    <string name="home_row_group">taldea</string>
+    <string name="home_row_pinned">finkatuta</string>
+    <string name="home_row_muted">isilarazita</string>
+    <plurals name="home_row_hops">
+        <item quantity="one">Jauzi %1$d bidez</item>
+        <item quantity="other">%1$d jauziren bidez</item>
+    </plurals>
+    <plurals name="home_row_unread">
+        <item quantity="one">%1$d irakurri gabe</item>
+        <item quantity="other">%1$d irakurri gabe</item>
+    </plurals>
+    <string name="home_preview_sender">%1$s: %2$s</string>
+    <string name="home_preview_draft">Zirriborroa:</string>
+    <string name="home_preview_voice">Ahots-mezua, %1$s</string>
+    <string name="home_preview_photo">Argazkia · %1$s</string>
+    <string name="home_preview_photo_label">Argazkia, %1$s</string>
+    <string name="home_preview_file">%1$s · %2$s</string>
+    <string name="home_preview_file_label">Fitxategia, %1$s</string>
+    <string name="home_preview_file_label_caption">Fitxategia, %1$s, %2$s</string>
+    <string name="home_preview_reaction">%1$s erabiltzailearen erreakzioa: %2$s, honi: “%3$s”</string>
+    <string name="home_status_failed">Bidali gabe</string>
+    <string name="home_action_pin">Finkatu</string>
+    <string name="home_action_unpin">Utzi finkatzeari</string>
+    <string name="home_action_mute">Isilarazi</string>
+    <string name="home_action_unmute">Aktibatu soinua</string>
+    <string name="home_action_archive">Artxibatu</string>
+    <string name="home_action_unarchive">Atera artxibotik</string>
+    <string name="home_action_delete">Ezabatu</string>
+    <string name="home_action_open">Ireki txata</string>
+    <string name="home_action_select">Hautatu</string>
+    <string name="home_action_unselect">Kendu hautaketa</string>
+    <plurals name="home_selected">
+        <item quantity="one">%1$d hautatuta</item>
+        <item quantity="other">%1$d hautatuta</item>
+    </plurals>
+    <string name="home_cancel_selection">Utzi hautaketa</string>
+    <string name="home_archived">Artxibatuta</string>
+    <plurals name="home_archived_label">
+        <item quantity="one">Artxibatuta, txat %1$d</item>
+        <item quantity="other">Artxibatuta, %1$d txat</item>
+    </plurals>
+    <plurals name="home_empty_peers">
+        <item quantity="one">Peer %1$d dago inguruan. Sakatu plus ikurra norbaiti idazteko.</item>
+        <item quantity="other">%1$d peer daude inguruan. Sakatu plus ikurra norbaiti idazteko.</item>
+    </plurals>
+    <string name="home_empty_open_live">Ireki inguruko txata</string>
+    <string name="home_no_results_title">Ez da txatik aurkitu</string>
+    <string name="home_no_results_body">Ez dago “%1$s” testuarekin bat datorren txatik.</string>
+    <string name="home_create">Mezu berria edo talde berria</string>
+    <string name="home_new_message">Mezu berria</string>
+    <string name="home_new_group_size">Gehienez %1$d pertsona</string>
+    <string name="home_new_scan">Eskaneatu QR kodea</string>
+    <string name="home_new_scan_body">Egiaztatu lagun bat eta hasi txat bat</string>
+    <string name="home_new_bt_off">Bluetooth desaktibatuta dago, eta ez da hurbileko inor erakusten. Ezagutzen duzun jendearentzako mezuak Bidaltzekoak zerrendan zain daude.</string>
+    <string name="home_new_bt_denied">Aplikazioak ezin du Bluetooth erabili, eta ez da hurbileko inor erakusten. Ezagutzen duzun jendearentzako mezuak Bidaltzekoak zerrendan zain daude.</string>
+    <string name="home_new_location_off">Kokapena desaktibatuta dago, eta Android bertsio honetan ez da hurbileko inor erakusten. Ezagutzen duzun jendearentzako mezuak Bidaltzekoak zerrendan zain daude.</string>
+    <plurals name="home_snackbar_deleted">
+        <item quantity="one">Txat %1$d ezabatuta</item>
+        <item quantity="other">%1$d txat ezabatuta</item>
+    </plurals>
+    <string name="home_snackbar_undo">Desegin</string>
+    <plurals name="home_snackbar_left_area">
+        <item quantity="one">Ingurutik irten zara. Talde %1$d irismenetik kanpo dago.</item>
+        <item quantity="other">Ingurutik irten zara. %1$d talde irismenetik kanpo daude.</item>
+    </plurals>
+    <string name="home_network_title">Sarea</string>
+    <string name="home_network_in_area">Inguruan</string>
+    <string name="home_network_nearby">Hurbil (1 jauzi)</string>
+    <string name="home_network_via_hops">Jauzien bidez (gehienez 7)</string>
+    <plurals name="home_network_peers">
+        <item quantity="one">Peer %1$d</item>
+        <item quantity="other">%1$d peer</item>
+    </plurals>
+    <string name="home_network_fast_transfer">Transferentzia bizkorra</string>
+    <string name="home_network_battery">Bateria modua</string>
+    <string name="home_network_on">Aktibatuta</string>
+    <string name="home_network_off">Desaktibatuta</string>
+    <string name="home_network_not_allowed">Baimendu gabe</string>
+    <string name="home_network_location_off">Kokapena itzalita</string>
+    <string name="home_battery_balanced">Orekatua</string>
+    <string name="home_battery_saver">Bateria aurreztea</string>
+    <string name="home_battery_always_on">Beti aktibatuta</string>
+    <string name="home_network_settings">Sarearen ezarpenak</string>
+    <string name="home_archive_back">Itzuli txatetara</string>
+    <string name="home_archive_note">Txat bat Txatak atalera itzultzen da mezu berri bat iristean. Isilarazitako txatak hemen geratzen dira.</string>
+    <string name="home_archive_empty">Ez dago artxibatutako txatik</string>
+    <string-array name="home_weekdays">
+        <item>al.</item>
+        <item>ar.</item>
+        <item>az.</item>
+        <item>og.</item>
+        <item>or.</item>
+        <item>lr.</item>
+        <item>ig.</item>
+    </string-array>
+    <string-array name="home_months">
+        <item>urt.</item>
+        <item>ots.</item>
+        <item>mar.</item>
+        <item>api.</item>
+        <item>mai.</item>
+        <item>eka.</item>
+        <item>uzt.</item>
+        <item>abu.</item>
+        <item>ira.</item>
+        <item>urr.</item>
+        <item>aza.</item>
+        <item>abe.</item>
+    </string-array>
+    <string name="home_date">%2$s %1$d(a)</string>
+</resources>

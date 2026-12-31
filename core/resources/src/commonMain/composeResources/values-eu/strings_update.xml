@@ -1,0 +1,4 @@
+<resources>
+    <string name="update_title">Eguneratu bitMessages</string>
+    <string name="update_body">Zure mezuak aplikazioaren bertsio berriago batek gorde ditu. Ez da ezer ezabatu. Instalatu azken bertsioa irekitzeko.</string>
+</resources>

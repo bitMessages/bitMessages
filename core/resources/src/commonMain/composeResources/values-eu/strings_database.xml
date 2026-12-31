@@ -1,0 +1,16 @@
+<resources>
+    <string name="database_now_title">Telefonoak ez du orain zure mezuetarako sarbiderik ematen</string>
+    <string name="database_now_body">Telefono honetan daude oraindik. Aplikazioa irekitzen duzun bakoitzean saiatuko da berriro. Arazoak jarraitzen badu, berrabiarazi telefonoa.</string>
+    <string name="database_not_ready_title">Aplikazioa ezin da orain abiarazi</string>
+    <string name="database_not_ready_body">Telefonoak ez dio orain bere gakoak gordetzen uzten. Aplikazioa irekitzen duzun bakoitzean saiatuko da berriro. Arazoak jarraitzen badu, berrabiarazi telefonoa.</string>
+    <string name="database_damaged_title">Zure mezuak ez dira irekitzen</string>
+    <string name="database_damaged_body">Lehenik, berrabiarazi telefonoa; gero, saiatu berriro. Horrek laguntzen ez badu, dena ezabatu eta hasieratik has zaitezke.</string>
+    <string name="database_unreadable_title">Zure mezuak ezin dira telefono honetan ireki</string>
+    <string name="database_unreadable_body">Ezin dira berreskuratu. Aplikazioa berriro erabiltzeko, ezabatu dena eta hasi hasieratik.</string>
+    <string name="database_broken_title">Telefono honetako mezu batzuk ezin dira irakurri</string>
+    <string name="database_broken_body">Ez da ezer ezabatu. Saiatu berriro, edo berrabiarazi lehenik telefonoa. Gero, aplikazioak gordetako guztia aztertuko du, eta horrek denbora pixka bat eska dezake. Horrek laguntzen ez badu, dena ezabatu eta hasieratik has zaitezke. Orduan, zure mezuak, kontaktuak eta identitatea galduko dira.</string>
+    <string name="database_older_body">Proba-bertsio zaharrago batekoak dira eta ezin dira berreskuratu. Aplikazioa berriro erabiltzeko, ezabatu dena eta hasi hasieratik.</string>
+    <string name="database_try_again">Saiatu berriro</string>
+    <string name="database_trying">Saiatzen…</string>
+    <string name="database_erase">Ezabatu eta hasi hasieratik</string>
+</resources>

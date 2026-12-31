@@ -1,0 +1,20 @@
+<resources>
+    <string name="common_back">Atzera</string>
+    <string name="common_close">Itxi</string>
+    <string name="common_cancel">Utzi</string>
+    <string name="common_ok">Ados</string>
+    <string name="common_more_options">Aukera gehiago</string>
+    <string name="common_clear_search">Garbitu bilaketa</string>
+    <string name="common_loading">Kargatzen</string>
+    <string name="common_expanded">Zabalduta</string>
+    <string name="common_collapsed">Tolestuta</string>
+    <string name="common_network_details">Ireki sarearen xehetasunak</string>
+    <string name="common_reactions_show_all">Erakutsi nork erreakzionatu duen</string>
+    <string name="common_not_saved">Gorde gabe</string>
+    <plurals name="common_reactions_more">
+        <item quantity="one">Beste erreakzio %1$d</item>
+        <item quantity="other">Beste %1$d erreakzio</item>
+    </plurals>
+    <string name="common_clock_title">Egiaztatu data eta ordua</string>
+    <string name="common_clock_body">Telefono honek eta hurbileko batek ordu desberdinak dituzte, eta ezin dira konektatu. Aktibatu data eta ordu automatikoak Ezarpenetan.</string>
+</resources>

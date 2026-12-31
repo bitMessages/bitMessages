@@ -1,0 +1,148 @@
+<resources>
+    <string name="chatsheet_menu_view_profile">Ikusi profila</string>
+    <string name="chatsheet_menu_search">Bilatu</string>
+    <string name="chatsheet_menu_mute">Isilarazi</string>
+    <string name="chatsheet_menu_unmute">Aktibatu soinua</string>
+    <string name="chatsheet_menu_clear_history">Garbitu historia telefono honetan</string>
+    <string name="chatsheet_day_today">Gaur</string>
+    <string name="chatsheet_day_yesterday">Atzo</string>
+    <string name="chatsheet_day_date">%2$s %1$d(a)</string>
+    <string-array name="chatsheet_months">
+        <item>urt.</item>
+        <item>ots.</item>
+        <item>mar.</item>
+        <item>api.</item>
+        <item>mai.</item>
+        <item>eka.</item>
+        <item>uzt.</item>
+        <item>abu.</item>
+        <item>ira.</item>
+        <item>urr.</item>
+        <item>aza.</item>
+        <item>abe.</item>
+    </string-array>
+    <string name="chatsheet_moment">%1$s %2$s</string>
+    <string name="chatsheet_size_kb">%1$d KB</string>
+    <string name="chatsheet_size_mb">%1$d,%2$d MB</string>
+    <string name="chatsheet_size_mb_whole">%1$d MB</string>
+    <string name="chatsheet_quote">«%1$s»</string>
+    <string name="chatsheet_body_photo">Argazkia</string>
+    <string name="chatsheet_body_voice">Ahots-mezua</string>
+    <string name="chatsheet_body_with_size">%1$s · %2$s</string>
+    <string name="chatsheet_body_with_size_a11y">%1$s, %2$s</string>
+    <string name="chatsheet_info_title">Mezuaren informazioa</string>
+    <string name="chatsheet_info_read">Irakurrita</string>
+    <string name="chatsheet_info_failed">Entregatu gabe</string>
+    <string name="chatsheet_info_received">Jasota</string>
+    <string name="chatsheet_info_edited">Editatuta</string>
+    <string name="chatsheet_info_edit_waiting">Beste pertsonak ez du oraindik aldaketa jaso</string>
+    <string name="chatsheet_info_transport">Garraioa</string>
+    <string name="chatsheet_info_fast_transfer">Transferentzia bizkorra</string>
+    <string name="chatsheet_info_path">Bidea</string>
+    <string name="chatsheet_info_path_direct">Zuzenean</string>
+    <plurals name="chatsheet_info_path_hops">
+        <item quantity="one">Jauzi %1$d bidez</item>
+        <item quantity="other">%1$d jauziren bidez</item>
+    </plurals>
+    <string name="chatsheet_emoji_title">Gehitu erreakzio bat</string>
+    <string name="chatsheet_emoji_search">Bilatu emojiak</string>
+    <string name="chatsheet_emoji_categories">Emoji-kategoriak</string>
+    <string name="chatsheet_emoji_cat_recent">Azkenak</string>
+    <string name="chatsheet_emoji_cat_smileys">Aurpegitxoak eta jendea</string>
+    <string name="chatsheet_emoji_cat_animals">Animaliak eta natura</string>
+    <string name="chatsheet_emoji_cat_food">Janariak eta edariak</string>
+    <string name="chatsheet_emoji_cat_travel">Bidaiak eta lekuak</string>
+    <string name="chatsheet_emoji_cat_activities">Jarduerak</string>
+    <string name="chatsheet_emoji_cat_objects">Objektuak</string>
+    <string name="chatsheet_emoji_cat_symbols">Ikurrak</string>
+    <string name="chatsheet_emoji_cat_flags">Banderak</string>
+    <plurals name="chatsheet_emoji_results">
+        <item quantity="one">Emaitza %1$d</item>
+        <item quantity="other">%1$d emaitza</item>
+    </plurals>
+    <string name="chatsheet_emoji_footer_browse">Sakatu gehitzeko. Nabarmenduta daudenak zureak dira: sakatu kentzeko.</string>
+    <string name="chatsheet_emoji_footer_search">Sakatu bat gehitzeko. Sakatu nabarmendutako bat zurea kentzeko.</string>
+    <string name="chatsheet_emoji_react">Erreakzionatu</string>
+    <string name="chatsheet_emoji_remove">Kendu zure erreakzioa</string>
+    <plurals name="chatsheet_reactions_title">
+        <item quantity="one">Erreakzio %1$d</item>
+        <item quantity="other">%1$d erreakzio</item>
+    </plurals>
+    <string name="chatsheet_reactions_you">Zu</string>
+    <plurals name="chatsheet_reactions_row">
+        <item quantity="one">%1$s: erreakzio %2$d</item>
+        <item quantity="other">%1$s: %2$d erreakzio</item>
+    </plurals>
+    <string name="chatsheet_reactions_yours">Zure erreakzioa: %1$s</string>
+    <string name="chatsheet_reactions_remove">Kendu</string>
+    <string name="chatsheet_reactions_peer">%1$s erabiltzailearen erreakzioa: %2$s</string>
+    <string name="chatsheet_reactions_add">Gehitu erreakzioa</string>
+    <string name="chatsheet_attach_title">Erantsi argazkiak edo fitxategiak</string>
+    <string name="chatsheet_attach_recent">Azkenak</string>
+    <string name="chatsheet_attach_gallery">Galeria</string>
+    <string name="chatsheet_attach_files">Fitxategiak</string>
+    <string name="chatsheet_attach_files_note">Fitxategiak dauden bezala bidaltzen dira, barruan gordeta duten informazio guztiarekin.</string>
+    <plurals name="chatsheet_attach_partial">
+        <item quantity="one">Argazki %1$d ikusteko baimena eman duzu.</item>
+        <item quantity="other">%1$d argazki ikusteko baimena eman duzu.</item>
+    </plurals>
+    <string name="chatsheet_attach_manage">Kudeatu</string>
+    <string name="chatsheet_attach_bluetooth_only">Orain Bluetooth bakarrik iristen da txat honetara. Argazkiak 1 MB baino gutxiagora konprimitzen dira. 1 MB baino gehiagoko fitxategiek transferentzia bizkorra behar dute.</string>
+    <string name="chatsheet_attach_photo">Argazkia, %1$s</string>
+    <string name="chatsheet_attach_photo_selected">Argazkia, %1$s, hautatuta: %2$d</string>
+    <string name="chatsheet_attach_none_title">Baimendu zure argazkietarako sarbidea</string>
+    <string name="chatsheet_attach_none_body">Azken argazkiak hemen agertzen dira. Argazkiak banan-banan ere aukera ditzakezu.</string>
+    <string name="chatsheet_attach_choose">Aukeratu galeriatik</string>
+    <string name="chatsheet_attach_allow">Baimendu sarbidea</string>
+    <string name="chatsheet_attach_original">Jatorrizko kalitatea</string>
+    <string name="chatsheet_attach_original_off">Desaktibatuta: argazkiak 1 MB baino gutxiagora konprimitzen dira.</string>
+    <string name="chatsheet_attach_original_on">Argazkiak dauden bezala bidaltzen ditu. Handiagoak eta motelagoak dira.</string>
+    <string name="chatsheet_attach_original_needs_fast">Transferentzia bizkorra behar du</string>
+    <plurals name="chatsheet_attach_selected">
+        <item quantity="one">%1$d hautatuta</item>
+        <item quantity="other">%1$d hautatuta</item>
+    </plurals>
+    <string name="chatsheet_attach_select">Hautatu argazkiak</string>
+    <string name="chatsheet_attach_send">Bidali</string>
+    <string name="chatsheet_attach_send_count">Bidali %1$d · %2$s</string>
+    <string name="chatsheet_attach_send_count_a11y">Bidali %1$d, %2$s</string>
+    <string name="chatsheet_forward_title">Birbidali honi</string>
+    <string name="chatsheet_forward_search">Bilatu jendea eta taldeak</string>
+    <string name="chatsheet_forward_nearby">Hurbil</string>
+    <string name="chatsheet_forward_waits">Irismenetik kanpo. Bidaltzekoak zerrendan zain dago.</string>
+    <string name="chatsheet_forward_photos_nearby">Irismenetik kanpo. Argazkiak hurbileko jendeari bakarrik bidaltzen zaizkio.</string>
+    <plurals name="chatsheet_forward_members">
+        <item quantity="one">Kide %1$d</item>
+        <item quantity="other">%1$d kide</item>
+    </plurals>
+    <plurals name="chatsheet_forward_members_in_range">
+        <item quantity="one">Irismenean dagoen kide %1$d-ek jasoko du</item>
+        <item quantity="other">Irismenean dauden %1$d kidek jasoko dute</item>
+    </plurals>
+    <string name="chatsheet_forward_not_available">Ez dago erabilgarri</string>
+    <plurals name="chatsheet_forward_send">
+        <item quantity="one">Bidali txat %1$d-era</item>
+        <item quantity="other">Bidali %1$d txatetara</item>
+    </plurals>
+    <string name="chatsheet_forward_none">Ez da pertsonarik edo talderik aurkitu</string>
+    <string name="chatsheet_delete_one_title">Mezu hau telefono honetan ezabatu?</string>
+    <plurals name="chatsheet_delete_many_title">
+        <item quantity="one">Mezu %1$d ezabatu telefono honetan?</item>
+        <item quantity="other">%1$d mezu ezabatu telefono honetan?</item>
+    </plurals>
+    <string name="chatsheet_delete_one_body">%1$s erabiltzailearen telefonoan geratuko da. Ezin duzu hau desegin.</string>
+    <string name="chatsheet_delete_many_body">%1$s erabiltzailearen telefonoan geratuko dira. Ezin duzu hau desegin.</string>
+    <string name="chatsheet_delete_alone_body">Ezin duzu hau desegin.</string>
+    <string name="chatsheet_delete_confirm">Ezabatu</string>
+    <string name="chatsheet_delete_everyone_option">Ezabatu honentzat ere: %1$s</string>
+    <string name="chatsheet_delete_everyone_one_title">Mezu hau guztientzat ezabatu?</string>
+    <plurals name="chatsheet_delete_everyone_many_title">
+        <item quantity="one">Mezu %1$d ezabatu guztientzat?</item>
+        <item quantity="other">%1$d mezu ezabatu guztientzat?</item>
+    </plurals>
+    <string name="chatsheet_delete_everyone_one_body">%1$s erabiltzailearen telefonotik ere ezabatuko da, telefono hori irismenean dagoenean. Ezin duzu hau desegin.</string>
+    <string name="chatsheet_delete_everyone_many_body">%1$s erabiltzailearen telefonotik ere ezabatuko dira, telefono hori irismenean dagoenean. Ezin duzu hau desegin.</string>
+    <string name="chatsheet_clear_history_title">Historia garbitu telefono honetan?</string>
+    <string name="chatsheet_clear_history_body">Mezuak %1$s erabiltzailearen telefonoan geratuko dira. Oraindik joan ez diren zure mezuak ez dira bidaliko. Ezin duzu hau desegin.</string>
+    <string name="chatsheet_clear_history_confirm">Garbitu</string>
+</resources>

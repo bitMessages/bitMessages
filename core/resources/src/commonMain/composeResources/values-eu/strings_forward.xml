@@ -1,0 +1,12 @@
+<resources>
+    <plurals name="forward_done">
+        <item quantity="one">Txat %1$d-era birbidalita</item>
+        <item quantity="other">%1$d txatetara birbidalita</item>
+    </plurals>
+    <string name="forward_failed">Ezin izan da birbidali</string>
+    <string name="forward_partly">Mezu batzuk ez dira birbidali</string>
+    <plurals name="forward_count">
+        <item quantity="one">Mezu %1$d</item>
+        <item quantity="other">%1$d mezu</item>
+    </plurals>
+</resources>
