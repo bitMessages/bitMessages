@@ -1,0 +1,136 @@
+<resources>
+    <string name="avatar_title">Ընտրեք ավատար</string>
+    <string name="avatar_close_label">Փակել առանց պահպանելու</string>
+    <string name="avatar_preview_label">Ձեր ավատարը՝ %1$s, %2$s</string>
+    <string name="avatar_caption_default">Կանխադրված, ստեղծված ձեր բանալուց</string>
+    <string name="avatar_caption_chosen">Շուտով այն կտեսնեն բոլորը, ում հասնում է ցանցը</string>
+    <string name="avatar_shuffle">Խառնել</string>
+    <string name="avatar_kind_shapes">Պատկերներ</string>
+    <string name="avatar_kind_emoji">Էմոջի</string>
+    <string name="avatar_kind_letter">Տառ</string>
+    <string name="avatar_color">Գույն</string>
+    <string name="avatar_emoji_label">Էմոջի %1$s</string>
+    <string name="avatar_letter_label">Տառ %1$s</string>
+    <string name="avatar_letter_text">Ձեր անվան առաջին տառը՝ ձեր ընտրած գույնի վրա։ Փոխվում է, երբ փոխում եք անունը։</string>
+    <string name="avatar_group_title">Խմբի ավատար</string>
+    <string name="avatar_back_label">Հետ՝ առանց պահպանելու</string>
+    <string name="avatar_group_preview_label">Խմբի ավատարը՝ %1$s, %2$s</string>
+    <string name="avatar_group_caption_new">Այն տեսնում են խմբի բոլոր անդամները</string>
+    <string name="avatar_group_caption_default">Կանխադրված, ստեղծված խմբի համարանիշից</string>
+    <string name="avatar_group_caption_chosen">Անդամները կտեսնեն այն խմբի հաջորդ թարմացման հետ</string>
+    <string name="avatar_group_letter_text">Խմբի անվան առաջին տառը՝ ձեր ընտրած գույնի վրա։ Փոխվում է, երբ խումբը վերանվանվում է։</string>
+    <string name="avatar_use_default">Օգտագործել կանխադրվածը</string>
+    <string name="avatar_change_label">Փոխել ավատարը</string>
+    <string-array name="avatar_shape_names">
+        <item>Խճաքար</item>
+        <item>Շեղանկյուն</item>
+        <item>Գագաթ</item>
+        <item>Վեցանկյուն</item>
+        <item>Կաթիլ</item>
+        <item>Տերև</item>
+        <item>Սիրտ</item>
+        <item>Մահիկ</item>
+        <item>Կայծ</item>
+        <item>Աստղ</item>
+        <item>Պայթյուն</item>
+        <item>Արև</item>
+        <item>Աստղանիշ</item>
+        <item>Ավազի ժամացույց</item>
+        <item>Հողմապտույտ</item>
+        <item>Կողմնացույց</item>
+        <item>Երեքնուկ</item>
+        <item>Ծաղիկ</item>
+        <item>Կոկոն</item>
+        <item>Վարդակ</item>
+        <item>Ծաղկած ճյուղ</item>
+        <item>Մատանի</item>
+        <item>Թիրախ</item>
+        <item>Մոլորակ</item>
+        <item>Շերտեր</item>
+        <item>Ալիքներ</item>
+        <item>Զիգզագ</item>
+        <item>Սլաքներ</item>
+        <item>Ծիածան</item>
+        <item>Ազդանշան</item>
+        <item>Էկվալայզեր</item>
+        <item>Կայծակ</item>
+        <item>Հնգյակ</item>
+        <item>Եռյակ</item>
+        <item>Լուսապսակ</item>
+        <item>Խմբավորում</item>
+        <item>Շախմատ</item>
+        <item>Սալիկներ</item>
+        <item>Պիքսելային սիրտ</item>
+        <item>Կարկատան</item>
+        <item>Ժպիտ</item>
+        <item>Աչքով անել</item>
+        <item>Ուրվական</item>
+        <item>Կատու</item>
+        <item>Ռոբոտ</item>
+        <item>Ծիլ</item>
+        <item>Լեռ</item>
+        <item>Ձուկ</item>
+        <item>Ամպ</item>
+        <item>Փաթիլ</item>
+        <item>Սոճի</item>
+        <item>Սունկ</item>
+        <item>Բոց</item>
+        <item>Կակտուս</item>
+        <item>Թաթ</item>
+        <item>Փետուր</item>
+        <item>Թագ</item>
+        <item>Գոհար</item>
+        <item>Բանալի</item>
+        <item>Խարիսխ</item>
+        <item>Հովանոց</item>
+        <item>Զանգ</item>
+        <item>Գավաթ</item>
+        <item>Օդապարուկ</item>
+        <item>Խորանարդ</item>
+        <item>Պարույր</item>
+        <item>Անվերջություն</item>
+        <item>Վանդականիշ</item>
+        <item>Կես</item>
+        <item>Քառորդներ</item>
+        <item>Պտույտ</item>
+        <item>Օղակներ</item>
+        <item>Բու</item>
+        <item>Թռչուն</item>
+        <item>Նապաստակ</item>
+        <item>Արջ</item>
+        <item>Գորտ</item>
+        <item>Աղվես</item>
+        <item>Թիթեռ</item>
+        <item>Խխունջ</item>
+    </string-array>
+    <string-array name="avatar_color_names">
+        <item>Բաց վարդ</item>
+        <item>Բաց ծիրանագույն</item>
+        <item>Բաց մանանեխագույն</item>
+        <item>Բաց մամռագույն</item>
+        <item>Բաց փիրուզագույն</item>
+        <item>Բաց երկնագույն</item>
+        <item>Բաց հիրիկ</item>
+        <item>Բաց խոլորձ</item>
+        <item>Մուգ վարդ</item>
+        <item>Մուգ ծիրանագույն</item>
+        <item>Մուգ մանանեխագույն</item>
+        <item>Մուգ մամռագույն</item>
+        <item>Մուգ փիրուզագույն</item>
+        <item>Մուգ երկնագույն</item>
+        <item>Մուգ հիրիկ</item>
+        <item>Մուգ խոլորձ</item>
+        <item>Քար</item>
+        <item>Մշուշ</item>
+        <item>Գրաֆիտ</item>
+        <item>Հողագույն</item>
+        <item>Բաց մարջան</item>
+        <item>Բաց լայմ</item>
+        <item>Բաց օվկիանոս</item>
+        <item>Բաց մանուշակ</item>
+        <item>Մուգ մարջան</item>
+        <item>Մուգ լայմ</item>
+        <item>Մուգ օվկիանոս</item>
+        <item>Մուգ մանուշակ</item>
+    </string-array>
+</resources>

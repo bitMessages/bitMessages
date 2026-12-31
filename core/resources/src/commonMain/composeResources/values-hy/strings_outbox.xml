@@ -1,0 +1,57 @@
+<resources>
+    <plurals name="outbox_waiting">
+        <item quantity="one">%1$d սպասում է</item>
+        <item quantity="other">%1$d սպասում է</item>
+    </plurals>
+    <plurals name="outbox_failed">
+        <item quantity="one">%1$d չի ուղարկվել</item>
+        <item quantity="other">%1$d չի ուղարկվել</item>
+    </plurals>
+    <string name="outbox_summary">%1$s · %2$s</string>
+    <string name="outbox_summary_label">%1$s, %2$s</string>
+    <string name="outbox_nothing">Սպասող հաղորդագրություններ չկան</string>
+    <string name="outbox_line_android">Մարտկոցի օպտիմալացումը կարող է կանգնեցնել հավելվածը ֆոնային ռեժիմում։</string>
+    <string name="outbox_line_ios">Առաքումն ավելի դանդաղ է, երբ հավելվածը բաց չէ։</string>
+    <string name="outbox_line_empty">Այստեղ սպասում են հաղորդագրությունները, որոնց ստացող peer-երը կամ խմբի անդամները հասանելի չեն։</string>
+    <string name="outbox_reason_out_of_range">Peer-ը հասանելի չէ՝ սկսած %1$s</string>
+    <string name="outbox_reason_out_of_range_now">Peer-ը հասանելի չէ</string>
+    <string name="outbox_reason_sending">Ուղարկվում է</string>
+    <string name="outbox_reason_waiting_recipient">Սպասում ենք ստացողի հեռախոսին</string>
+    <string name="outbox_reason_in_range_not_sent">Peer-ը հասանելի է, դեռ չի ուղարկվել</string>
+    <string name="outbox_reason_no_peers">Մոտակայքում peer-եր չկան՝ սկսած %1$s</string>
+    <string name="outbox_reason_photo">Այս լուսանկարը կուղարկվի, երբ %1$s մոտակայքում լինի։</string>
+    <string name="outbox_reason_delivered">Հասել է %1$d անդամի՝ %2$d-ից</string>
+    <plurals name="outbox_reason_waiting_members">
+        <item quantity="one">Սպասում է %1$d անդամի</item>
+        <item quantity="other">Սպասում է %1$d անդամի</item>
+    </plurals>
+    <string name="outbox_reason_failed">Չի հասել</string>
+    <plurals name="outbox_reason_not_delivered">
+        <item quantity="one">Չի հասել %1$d անդամի</item>
+        <item quantity="other">Չի հասել %1$d անդամի</item>
+    </plurals>
+    <string name="outbox_fails_in">Կչեղարկվի %1$d ժամից</string>
+    <plurals name="outbox_fails_in_label">
+        <item quantity="one">Կչեղարկվի %1$d ժամից</item>
+        <item quantity="other">Կչեղարկվի %1$d ժամից</item>
+    </plurals>
+    <string name="outbox_partly_delivered">Հասել է %1$d անդամի՝ %2$d-ից։ Ուղարկման հերթի ժամկետը լրացել է</string>
+    <string name="outbox_too_old">Չափազանց հին է՝ նորից ուղարկելու համար</string>
+    <string name="outbox_cancel">Չեղարկել</string>
+    <string name="outbox_delete">Ջնջել</string>
+    <string name="outbox_retry">Կրկնել հիմա</string>
+    <string name="outbox_send_again">Նորից ուղարկել</string>
+    <string name="outbox_cancel_label">Չեղարկել հաղորդագրությունը՝ %1$s</string>
+    <string name="outbox_retry_label">Հիմա կրկնել հաղորդագրությունը՝ %1$s</string>
+    <string name="outbox_delete_label">Ջնջել հաղորդագրությունը՝ %1$s</string>
+    <string name="outbox_send_again_label">Նորից ուղարկել՝ %1$s</string>
+    <plurals name="outbox_send_again_group_label">
+        <item quantity="one">Նորից ուղարկել «%2$s» խմբի %1$d անդամի, ում չի հասել</item>
+        <item quantity="other">Նորից ուղարկել «%2$s» խմբի %1$d անդամի, ում չի հասել</item>
+    </plurals>
+    <string name="outbox_card_label">Հաղորդագրություն՝ %1$s. %2$s։ %3$s</string>
+    <string name="outbox_card_group_label">Խմբային հաղորդագրություն՝ %1$s. %2$s։ %3$s</string>
+    <string name="outbox_delete_failed">Հաղորդագրությունը չջնջվեց։ Նորից փորձեք։</string>
+    <string name="outbox_send_again_failed">Հաղորդագրությունը նորից չուղարկվեց։ Փորձեք կրկին։</string>
+    <string name="outbox_send_again_too_old">Հաղորդագրությունը չափազանց հին է՝ նորից ուղարկելու համար։</string>
+</resources>

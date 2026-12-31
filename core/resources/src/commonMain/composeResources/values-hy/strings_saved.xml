@@ -1,0 +1,21 @@
+<resources>
+    <string name="saved_title">Պահված հաղորդագրություններ</string>
+    <string name="saved_only_here">Միայն այս հեռախոսում</string>
+    <string name="saved_system_line">Միայն այս հեռախոսում։ Այստեղից ոչինչ չի ուղարկվում։</string>
+    <string name="saved_empty_hint">Նշումներ ձեզ համար՝ միայն այս հեռախոսում։</string>
+    <string name="saved_composer_hint">Նշում ինձ համար</string>
+    <string name="saved_forwarded_from">Փոխանցված է՝ %1$s</string>
+    <string name="saved_forwarded_snackbar">Պահպանվեց պահված հաղորդագրություններում</string>
+    <string name="saved_forward_failed">Չհաջողվեց պահպանել պահված հաղորդագրություններում</string>
+    <string name="saved_text_failed">Չպահպանվեց։ Տեքստը դեռ այստեղ է։</string>
+    <string name="saved_save">Պահպանել</string>
+    <string name="saved_save_voice">Պահպանել ձայնային հաղորդագրությունը</string>
+    <string name="saved_rec_review">Ձայնագրվում է, %1$s։ Պատրաստ է պահպանման</string>
+    <string name="saved_voice_failed">Ձայնային հաղորդագրությունը չհաջողվեց պահպանել</string>
+    <string name="saved_forward_partly">Որոշ հաղորդագրություններ չպահպանվեցին</string>
+    <string name="saved_wipe_header">Շտապ ջնջում</string>
+    <string name="saved_wipe_erase">Ջնջել նաև պահված հաղորդագրությունները</string>
+    <string name="saved_wipe_erase_on">Ջնջվում են բոլոր զրույցների հետ</string>
+    <string name="saved_wipe_erase_off">Տեքստային նշումները սովորաբար մնում են ջնջումից հետո։ Ձայնային հաղորդագրությունները միշտ ջնջվում են։</string>
+    <string name="saved_wipe_note">Զրույցներն ու ձեր ինքնությունը միշտ ջնջվում են։ Պահված հաղորդագրություններում եղած փոխանցվածները կարող են ցույց տալ, թե ում հետ եք խոսում։</string>
+</resources>

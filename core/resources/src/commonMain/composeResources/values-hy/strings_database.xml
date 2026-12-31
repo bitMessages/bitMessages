@@ -1,0 +1,16 @@
+<resources>
+    <string name="database_now_title">Հեռախոսն այժմ հասանելի չի դարձնում ձեր հաղորդագրությունները</string>
+    <string name="database_now_body">Դրանք դեռ այս հեռախոսում են։ Հավելվածը նորից կփորձի ամեն անգամ բացելիս։ Եթե խնդիրը մնա, վերագործարկեք հեռախոսը։</string>
+    <string name="database_not_ready_title">Հավելվածն այժմ չի կարող գործարկվել</string>
+    <string name="database_not_ready_body">Հեռախոսն այս պահին թույլ չի տալիս պահել բանալիները։ Հավելվածը նորից կփորձի ամեն անգամ բացելիս։ Եթե խնդիրը մնա, վերագործարկեք հեռախոսը։</string>
+    <string name="database_damaged_title">Ձեր հաղորդագրությունները չեն բացվում</string>
+    <string name="database_damaged_body">Նախ վերագործարկեք հեռախոսը և նորից փորձեք։ Եթե չօգնի, կարող եք ջնջել ամեն ինչ և սկսել նորից։</string>
+    <string name="database_unreadable_title">Ձեր հաղորդագրությունները հնարավոր չէ բացել այս հեռախոսում</string>
+    <string name="database_unreadable_body">Դրանք հնարավոր չէ վերականգնել։ Հավելվածը նորից օգտագործելու համար ջնջեք ամեն ինչ և սկսեք նորից։</string>
+    <string name="database_broken_title">Այս հեռախոսի որոշ հաղորդագրություններ հնարավոր չէ կարդալ</string>
+    <string name="database_broken_body">Ոչինչ չի ջնջվել։ Նորից փորձեք կամ նախ վերագործարկեք հեռախոսը։ Հավելվածը կստուգի այն ամենը, ինչ պահել է, և դա կարող է որոշ ժամանակ տևել։ Եթե չօգնի, կարող եք ջնջել ամեն ինչ և սկսել նորից։ Այդ դեպքում ձեր հաղորդագրությունները, կոնտակտներն ու ինքնությունը կկորչեն։</string>
+    <string name="database_older_body">Դրանք հին փորձնական տարբերակից են և հնարավոր չէ վերականգնել։ Հավելվածը նորից օգտագործելու համար ջնջեք ամեն ինչ և սկսեք նորից։</string>
+    <string name="database_try_again">Նորից փորձել</string>
+    <string name="database_trying">Փորձում ենք…</string>
+    <string name="database_erase">Ջնջել և սկսել նորից</string>
+</resources>

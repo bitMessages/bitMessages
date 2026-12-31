@@ -1,0 +1,20 @@
+<resources>
+    <string name="search_open">Որոնել</string>
+    <string name="search_close">Փակել որոնումը</string>
+    <string name="search_close_to_tab">Փակել որոնումը, հետ՝ %1$s</string>
+    <string name="tab_search_chats">Որոնել զրույցներ</string>
+    <string name="tab_search_people">Որոնել մարդկանց</string>
+    <string name="search_all_chats">Բոլոր զրույցները</string>
+    <string name="search_everyone">Բոլորը</string>
+    <string name="search_group_chats">Զրույցներ</string>
+    <string name="search_group_people">Մարդիկ</string>
+    <string name="search_recent">Վերջին</string>
+    <string name="search_recent_clear_all">Մաքրել բոլորը</string>
+    <string name="search_recent_remove">Հեռացնել վերջիններից՝ %1$s</string>
+    <string name="search_no_results">«%1$s» հարցմամբ արդյունքներ չկան</string>
+    <string name="search_no_results_hint">Որոնվում են զրույցների անուններն ու մարդիկ։ Հաղորդագրությունների տեքստի որոնումը կավելանա հետագա թարմացմամբ։</string>
+    <plurals name="search_results_count">
+        <item quantity="one">%1$d արդյունք</item>
+        <item quantity="other">%1$d արդյունք</item>
+    </plurals>
+</resources>

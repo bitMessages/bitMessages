@@ -1,0 +1,23 @@
+<resources>
+    <string name="pairing_ask_title">Զուգակցե՞լ արագ փոխանցման համար</string>
+    <string name="pairing_ask_body">1 MB-ից մեծ լուսանկարներն ու ֆայլերը %1$s օգտատիրոջն ուղարկելու համար պետք է արագ փոխանցում։ Մեկ անգամ զուգակցվեք %1$s օգտատիրոջ հեռախոսի հետ 6 նիշանոց PIN-ով։</string>
+    <string name="pairing_pair">Զուգակցել</string>
+    <string name="pairing_pair_unavailable">Զուգակցել. հասանելի կլինի 6 նիշից հետո</string>
+    <string name="pairing_show_title">Մուտքագրեք այս PIN-ը %1$s օգտատիրոջ հեռախոսում</string>
+    <string name="pairing_show_body">Երկու հեռախոսները պահեք կողք կողքի։</string>
+    <string name="pairing_pin_description">PIN՝ %1$s</string>
+    <string name="pairing_enter_title">Մուտքագրեք PIN-ը %1$s օգտատիրոջ հեռախոսից</string>
+    <string name="pairing_enter_body">%1$s օգտատիրոջ հեռախոսը ցույց է տալիս 6 նիշանոց PIN։</string>
+    <string name="pairing_pin_label">6 նիշանոց PIN</string>
+    <string name="pairing_pin_help">Երևում է %1$s օգտատիրոջ հեռախոսում · %2$d նիշ՝ 6-ից</string>
+    <string name="pairing_pin_help_description">Երևում է %1$s օգտատիրոջ հեռախոսում։ %2$d նիշ՝ 6-ից։</string>
+    <string name="pairing_waiting_title">Զուգակցվում է՝ %1$s</string>
+    <string name="pairing_waiting_body">Երկու հեռախոսները պահեք կողք կողքի, մինչև զուգակցումն ավարտվի։</string>
+    <string name="pairing_progress">Զուգակցում</string>
+    <string name="pairing_success_title">Արագ փոխանցումը միացված է</string>
+    <string name="pairing_success_body">Լուսանկարներն ու ֆայլերը %1$s օգտատիրոջն ուղարկվում են արագ փոխանցմամբ, երբ %1$s մոտակայքում է։ Դա այժմ երևում է %1$s օգտատիրոջ պրոֆիլում։</string>
+    <string name="pairing_done">Պատրաստ է</string>
+    <string name="pairing_failure_title">Զուգակցումը չավարտվեց</string>
+    <string name="pairing_failure_body">Հեռախոսները պահեք կողք կողքի և համոզվեք, որ Wi-Fi-ը միացված է։ Հետո նորից փորձեք։</string>
+    <string name="pairing_try_again">Նորից փորձել</string>
+</resources>

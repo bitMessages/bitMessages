@@ -1,0 +1,153 @@
+<resources>
+    <string name="home_title">bitMessages</string>
+    <string name="home_title_label">bitMessages։ Երկար սեղմեք՝ շտապ ջնջումը սկսելու համար</string>
+    <string name="home_wipe_counting">Բոլոր տվյալները կջնջվեն %1$d վրկ-ից</string>
+    <string name="home_wipe_body">Զրույցները, բանալիներն ու կոնտակտներն այս հեռախոսում։ Էկրանն անջատելը կկանգնեցնի</string>
+    <string name="home_wipe_counting_keep_saved">Զրույցներն ու ձեր ինքնությունը կջնջվեն %1$d վրկ-ից</string>
+    <string name="home_wipe_body_keep_saved">Պահված հաղորդագրությունները սովորաբար մնում են։ Էկրանն անջատելը կկանգնեցնի</string>
+    <string name="home_wipe_cancel_label">Չեղարկել։ Ոչինչ չի ջնջվի</string>
+    <string name="home_wipe_stopped">Ոչինչ չջնջվեց</string>
+    <string name="home_wipe_stopped_left">Կանգնեցվեց, երբ դուրս եկաք այս էկրանից։ Ոչինչ չջնջվեց</string>
+    <plurals name="home_chip_in_area">
+        <item quantity="one">Մոտակայքում %1$d peer կա։ Bluetooth ցանցը միացված է։</item>
+        <item quantity="other">Մոտակայքում %1$d peer կա։ Bluetooth ցանցը միացված է։</item>
+    </plurals>
+    <string name="home_chip_no_peers">Մոտակայքում peer-եր չկան։ Bluetooth ցանցը միացված է։</string>
+    <string name="home_chip_bluetooth_on">Bluetooth ցանցը միացված է։</string>
+    <string name="home_chip_bluetooth_off">Bluetooth-ն անջատված է։</string>
+    <string name="home_chip_bluetooth_not_allowed">Bluetooth-ը թույլատրված չէ։</string>
+    <string name="home_chip_location_off">Տեղորոշումն անջատված է։</string>
+    <string name="home_chip_short_bluetooth_off">Bluetooth-ն անջատ է</string>
+    <string name="home_bt_off_title">Bluetooth-ն անջատված է</string>
+    <string name="home_bt_off_body">Միացրեք այն հեռախոսի կարգավորումներում։ Առանց դրա հավելվածը չի կարող գտնել մարդկանց կամ ուղարկել հաղորդագրություններ։</string>
+    <string name="home_bt_denied_title">Bluetooth-ը թույլատրված չէ</string>
+    <string name="home_bt_denied_body">Թույլատրեք Bluetooth-ը, որպեսզի հավելվածը գտնի peer-եր և ուղարկի հաղորդագրություններ։</string>
+    <string name="home_bt_denied_action">Թույլատրել Bluetooth-ը</string>
+    <string name="home_location_off_title">Տեղորոշումն անջատված է</string>
+    <string name="home_location_off_body">Android-ի այս տարբերակում հավելվածը peer-եր չի գտնում, քանի դեռ տեղորոշումն անջատված է։</string>
+    <string name="home_live_area">Տեղական զրույց</string>
+    <plurals name="home_live_area_sub">
+        <item quantity="one">%1$d մոտակայքում · Հանրային</item>
+        <item quantity="other">%1$d մոտակայքում · Հանրային</item>
+    </plurals>
+    <plurals name="home_live_area_label">
+        <item quantity="one">Տեղական զրույց, հանրային։ Մոտակայքում %1$d peer կա</item>
+        <item quantity="other">Տեղական զրույց, հանրային։ Մոտակայքում %1$d peer կա</item>
+    </plurals>
+    <string name="home_live_area_nobody">Հիմա մոտակայքում ոչ ոք չկա</string>
+    <string name="home_live_area_bluetooth_off">Միացրեք Bluetooth-ը՝ մասնակցելու համար</string>
+    <string name="home_live_area_not_allowed">Թույլատրեք Bluetooth-ը՝ մասնակցելու համար</string>
+    <string name="home_live_area_location_off">Միացրեք տեղորոշումը՝ մասնակցելու համար</string>
+    <string name="home_live_area_label_state">Տեղական զրույց, հանրային։ %1$s</string>
+    <string name="home_live_area_label_unknown">Տեղական զրույց, հանրային</string>
+    <string name="home_row_group">խումբ</string>
+    <string name="home_row_pinned">ամրացված</string>
+    <string name="home_row_muted">ձայնն անջատված</string>
+    <plurals name="home_row_hops">
+        <item quantity="one">%1$d անցումով</item>
+        <item quantity="other">%1$d անցումով</item>
+    </plurals>
+    <plurals name="home_row_unread">
+        <item quantity="one">%1$d չկարդացված</item>
+        <item quantity="other">%1$d չկարդացված</item>
+    </plurals>
+    <string name="home_preview_sender">%1$s: %2$s</string>
+    <string name="home_preview_draft">Սևագիր՝</string>
+    <string name="home_preview_voice">Ձայնային հաղորդագրություն, %1$s</string>
+    <string name="home_preview_photo">Լուսանկար · %1$s</string>
+    <string name="home_preview_photo_label">Լուսանկար, %1$s</string>
+    <string name="home_preview_file">%1$s · %2$s</string>
+    <string name="home_preview_file_label">Ֆայլ, %1$s</string>
+    <string name="home_preview_file_label_caption">Ֆայլ, %1$s, %2$s</string>
+    <string name="home_preview_reaction">%1$s արձագանքեց %2$s «%3$s» հաղորդագրությանը</string>
+    <string name="home_status_failed">Չուղարկվեց</string>
+    <string name="home_action_pin">Ամրացնել</string>
+    <string name="home_action_unpin">Ապամրացնել</string>
+    <string name="home_action_mute">Անջատել ձայնը</string>
+    <string name="home_action_unmute">Միացնել ձայնը</string>
+    <string name="home_action_archive">Արխիվացնել</string>
+    <string name="home_action_unarchive">Հանել արխիվից</string>
+    <string name="home_action_delete">Ջնջել</string>
+    <string name="home_action_open">Բացել զրույցը</string>
+    <string name="home_action_select">Ընտրել</string>
+    <string name="home_action_unselect">Չեղարկել ընտրությունը</string>
+    <plurals name="home_selected">
+        <item quantity="one">Ընտրված է %1$d</item>
+        <item quantity="other">Ընտրված է %1$d</item>
+    </plurals>
+    <string name="home_cancel_selection">Չեղարկել ընտրությունը</string>
+    <string name="home_archived">Արխիվացված</string>
+    <plurals name="home_archived_label">
+        <item quantity="one">Արխիվ, %1$d զրույց</item>
+        <item quantity="other">Արխիվ, %1$d զրույց</item>
+    </plurals>
+    <plurals name="home_empty_peers">
+        <item quantity="one">Մոտակայքում %1$d peer կա։ Հպեք գումարման նշանին՝ որևէ մեկին գրելու համար։</item>
+        <item quantity="other">Մոտակայքում %1$d peer կա։ Հպեք գումարման նշանին՝ որևէ մեկին գրելու համար։</item>
+    </plurals>
+    <string name="home_empty_open_live">Բացել տեղական զրույցը</string>
+    <string name="home_no_results_title">Զրույցներ չեն գտնվել</string>
+    <string name="home_no_results_body">«%1$s» հարցմամբ զրույց չկա։</string>
+    <string name="home_create">Նոր հաղորդագրություն կամ նոր խումբ</string>
+    <string name="home_new_message">Նոր հաղորդագրություն</string>
+    <string name="home_new_group_size">Մինչև %1$d մարդ</string>
+    <string name="home_new_scan">Սկանավորել QR կոդ</string>
+    <string name="home_new_scan_body">Հաստատեք ընկերոջը և սկսեք զրույց</string>
+    <string name="home_new_bt_off">Bluetooth-ն անջատված է, ուստի մոտակայքում ոչ ոք չի երևում։ Ձեր ծանոթներին ուղղված հաղորդագրությունները սպասում են ուղարկման հերթում։</string>
+    <string name="home_new_bt_denied">Հավելվածին թույլ չի տրված օգտագործել Bluetooth-ը, ուստի մոտակայքում ոչ ոք չի երևում։ Ձեր ծանոթներին ուղղված հաղորդագրությունները սպասում են ուղարկման հերթում։</string>
+    <string name="home_new_location_off">Տեղորոշումն անջատված է, ուստի Android-ի այս տարբերակում մոտակայքում ոչ ոք չի երևում։ Ձեր ծանոթներին ուղղված հաղորդագրությունները սպասում են ուղարկման հերթում։</string>
+    <plurals name="home_snackbar_deleted">
+        <item quantity="one">Ջնջվեց %1$d զրույց</item>
+        <item quantity="other">Ջնջվեց %1$d զրույց</item>
+    </plurals>
+    <string name="home_snackbar_undo">Հետարկել</string>
+    <plurals name="home_snackbar_left_area">
+        <item quantity="one">Դուք հեռացաք այս վայրից։ %1$d խումբ հասանելի չէ։</item>
+        <item quantity="other">Դուք հեռացաք այս վայրից։ %1$d խումբ հասանելի չէ։</item>
+    </plurals>
+    <string name="home_network_title">Ցանց</string>
+    <string name="home_network_in_area">Մոտակայքում</string>
+    <string name="home_network_nearby">Կողքին (1 անցում)</string>
+    <string name="home_network_via_hops">Այլ հեռախոսներով (մինչև 7)</string>
+    <plurals name="home_network_peers">
+        <item quantity="one">%1$d peer</item>
+        <item quantity="other">%1$d peer</item>
+    </plurals>
+    <string name="home_network_fast_transfer">Արագ փոխանցում</string>
+    <string name="home_network_battery">Մարտկոցի ռեժիմ</string>
+    <string name="home_network_on">Միացված է</string>
+    <string name="home_network_off">Անջատված է</string>
+    <string name="home_network_not_allowed">Թույլատրված չէ</string>
+    <string name="home_network_location_off">Տեղորոշումն անջատված է</string>
+    <string name="home_battery_balanced">Հավասարակշռված</string>
+    <string name="home_battery_saver">Մարտկոցի խնայում</string>
+    <string name="home_battery_always_on">Միշտ միացված</string>
+    <string name="home_network_settings">Ցանցի կարգավորումներ</string>
+    <string name="home_archive_back">Հետ՝ զրույցներ</string>
+    <string name="home_archive_note">Նոր հաղորդագրություն ստանալիս զրույցը վերադառնում է «Զրույցներ»։ Անջատված ձայնով զրույցները մնում են այստեղ։</string>
+    <string name="home_archive_empty">Արխիվացված զրույցներ չկան</string>
+    <string-array name="home_weekdays">
+        <item>երկ</item>
+        <item>երք</item>
+        <item>չրք</item>
+        <item>հնգ</item>
+        <item>ուր</item>
+        <item>շբթ</item>
+        <item>կիր</item>
+    </string-array>
+    <string-array name="home_months">
+        <item>հնվ</item>
+        <item>փտվ</item>
+        <item>մրտ</item>
+        <item>ապր</item>
+        <item>մյս</item>
+        <item>հնս</item>
+        <item>հլս</item>
+        <item>օգս</item>
+        <item>սեպ</item>
+        <item>հոկ</item>
+        <item>նոյ</item>
+        <item>դեկ</item>
+    </string-array>
+    <string name="home_date">%1$d %2$s</string>
+</resources>

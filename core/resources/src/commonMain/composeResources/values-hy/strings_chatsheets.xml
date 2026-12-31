@@ -1,0 +1,148 @@
+<resources>
+    <string name="chatsheet_menu_view_profile">Դիտել պրոֆիլը</string>
+    <string name="chatsheet_menu_search">Որոնել</string>
+    <string name="chatsheet_menu_mute">Անջատել ձայնը</string>
+    <string name="chatsheet_menu_unmute">Միացնել ձայնը</string>
+    <string name="chatsheet_menu_clear_history">Մաքրել պատմությունն այս հեռախոսում</string>
+    <string name="chatsheet_day_today">Այսօր</string>
+    <string name="chatsheet_day_yesterday">Երեկ</string>
+    <string name="chatsheet_day_date">%1$d %2$s</string>
+    <string-array name="chatsheet_months">
+        <item>հնվ</item>
+        <item>փտվ</item>
+        <item>մրտ</item>
+        <item>ապր</item>
+        <item>մյս</item>
+        <item>հնս</item>
+        <item>հլս</item>
+        <item>օգս</item>
+        <item>սեպ</item>
+        <item>հոկ</item>
+        <item>նոյ</item>
+        <item>դեկ</item>
+    </string-array>
+    <string name="chatsheet_moment">%1$s %2$s</string>
+    <string name="chatsheet_size_kb">%1$d KB</string>
+    <string name="chatsheet_size_mb">%1$d,%2$d MB</string>
+    <string name="chatsheet_size_mb_whole">%1$d MB</string>
+    <string name="chatsheet_quote">«%1$s»</string>
+    <string name="chatsheet_body_photo">Լուսանկար</string>
+    <string name="chatsheet_body_voice">Ձայնային հաղորդագրություն</string>
+    <string name="chatsheet_body_with_size">%1$s · %2$s</string>
+    <string name="chatsheet_body_with_size_a11y">%1$s, %2$s</string>
+    <string name="chatsheet_info_title">Հաղորդագրության տվյալներ</string>
+    <string name="chatsheet_info_read">Կարդացված է</string>
+    <string name="chatsheet_info_failed">Չի հասել</string>
+    <string name="chatsheet_info_received">Ստացվել է</string>
+    <string name="chatsheet_info_edited">Խմբագրվել է</string>
+    <string name="chatsheet_info_edit_waiting">Զրուցակիցը դեռ չի ստացել փոփոխությունը</string>
+    <string name="chatsheet_info_transport">Փոխանցման եղանակ</string>
+    <string name="chatsheet_info_fast_transfer">Արագ փոխանցում</string>
+    <string name="chatsheet_info_path">Ուղի</string>
+    <string name="chatsheet_info_path_direct">Ուղիղ</string>
+    <plurals name="chatsheet_info_path_hops">
+        <item quantity="one">%1$d անցումով</item>
+        <item quantity="other">%1$d անցումով</item>
+    </plurals>
+    <string name="chatsheet_emoji_title">Ավելացնել արձագանք</string>
+    <string name="chatsheet_emoji_search">Որոնել էմոջի</string>
+    <string name="chatsheet_emoji_categories">Էմոջիների կատեգորիաներ</string>
+    <string name="chatsheet_emoji_cat_recent">Վերջին</string>
+    <string name="chatsheet_emoji_cat_smileys">Դեմքեր և մարդիկ</string>
+    <string name="chatsheet_emoji_cat_animals">Կենդանիներ և բնություն</string>
+    <string name="chatsheet_emoji_cat_food">Սնունդ և ըմպելիք</string>
+    <string name="chatsheet_emoji_cat_travel">Ճամփորդություն և վայրեր</string>
+    <string name="chatsheet_emoji_cat_activities">Զբաղմունքներ</string>
+    <string name="chatsheet_emoji_cat_objects">Առարկաներ</string>
+    <string name="chatsheet_emoji_cat_symbols">Նշաններ</string>
+    <string name="chatsheet_emoji_cat_flags">Դրոշներ</string>
+    <plurals name="chatsheet_emoji_results">
+        <item quantity="one">%1$d արդյունք</item>
+        <item quantity="other">%1$d արդյունք</item>
+    </plurals>
+    <string name="chatsheet_emoji_footer_browse">Հպեք՝ ավելացնելու համար։ Ընդգծվածները ձերն են. հպեք՝ հեռացնելու համար։</string>
+    <string name="chatsheet_emoji_footer_search">Հպեք՝ ավելացնելու համար։ Ընդգծվածին հպեք՝ ձերը հեռացնելու համար։</string>
+    <string name="chatsheet_emoji_react">Արձագանքել</string>
+    <string name="chatsheet_emoji_remove">Հեռացնել ձեր արձագանքը</string>
+    <plurals name="chatsheet_reactions_title">
+        <item quantity="one">%1$d արձագանք</item>
+        <item quantity="other">%1$d արձագանք</item>
+    </plurals>
+    <string name="chatsheet_reactions_you">Դուք</string>
+    <plurals name="chatsheet_reactions_row">
+        <item quantity="one">%1$s՝ %2$d արձագանք</item>
+        <item quantity="other">%1$s՝ %2$d արձագանք</item>
+    </plurals>
+    <string name="chatsheet_reactions_yours">Ձեր արձագանքը՝ %1$s</string>
+    <string name="chatsheet_reactions_remove">Հեռացնել</string>
+    <string name="chatsheet_reactions_peer">%1$s արձագանքել է %2$s</string>
+    <string name="chatsheet_reactions_add">Ավելացնել արձագանք</string>
+    <string name="chatsheet_attach_title">Կցել լուսանկարներ կամ ֆայլեր</string>
+    <string name="chatsheet_attach_recent">Վերջին</string>
+    <string name="chatsheet_attach_gallery">Պատկերասրահ</string>
+    <string name="chatsheet_attach_files">Ֆայլեր</string>
+    <string name="chatsheet_attach_files_note">Ֆայլերն ուղարկվում են այնպես, ինչպես կան՝ ներառյալ դրանցում պահված ցանկացած տեղեկություն։</string>
+    <plurals name="chatsheet_attach_partial">
+        <item quantity="one">Դուք թույլատրել եք %1$d լուսանկարի հասանելիությունը։</item>
+        <item quantity="other">Դուք թույլատրել եք %1$d լուսանկարի հասանելիությունը։</item>
+    </plurals>
+    <string name="chatsheet_attach_manage">Կառավարել</string>
+    <string name="chatsheet_attach_bluetooth_only">Այս զրույցն այժմ հասանելի է միայն Bluetooth-ով։ Լուսանկարները սեղմվում են՝ յուրաքանչյուրը 1 MB-ից փոքր։ 1 MB-ից մեծ ֆայլերի համար պետք է արագ փոխանցում։</string>
+    <string name="chatsheet_attach_photo">Լուսանկար, %1$s</string>
+    <string name="chatsheet_attach_photo_selected">Լուսանկար, %1$s, ընտրված է %2$d</string>
+    <string name="chatsheet_attach_none_title">Թույլատրեք լուսանկարների հասանելիությունը</string>
+    <string name="chatsheet_attach_none_body">Վերջին լուսանկարները կերևան այստեղ։ Կարող եք նաև ընտրել դրանք մեկ առ մեկ։</string>
+    <string name="chatsheet_attach_choose">Ընտրել պատկերասրահից</string>
+    <string name="chatsheet_attach_allow">Թույլատրել</string>
+    <string name="chatsheet_attach_original">Բնօրինակի որակ</string>
+    <string name="chatsheet_attach_original_off">Անջատված է. լուսանկարները սեղմվում են՝ յուրաքանչյուրը 1 MB-ից փոքր։</string>
+    <string name="chatsheet_attach_original_on">Լուսանկարներն ուղարկվում են առանց սեղմելու։ Ավելի մեծ են և ավելի դանդաղ են հասնում։</string>
+    <string name="chatsheet_attach_original_needs_fast">Պետք է արագ փոխանցում</string>
+    <plurals name="chatsheet_attach_selected">
+        <item quantity="one">Ընտրված է %1$d</item>
+        <item quantity="other">Ընտրված է %1$d</item>
+    </plurals>
+    <string name="chatsheet_attach_select">Ընտրել լուսանկարներ</string>
+    <string name="chatsheet_attach_send">Ուղարկել</string>
+    <string name="chatsheet_attach_send_count">Ուղարկել %1$d · %2$s</string>
+    <string name="chatsheet_attach_send_count_a11y">Ուղարկել %1$d, %2$s</string>
+    <string name="chatsheet_forward_title">Փոխանցել</string>
+    <string name="chatsheet_forward_search">Որոնել մարդկանց և խմբեր</string>
+    <string name="chatsheet_forward_nearby">Մոտակայքում</string>
+    <string name="chatsheet_forward_waits">Հասանելի չէ։ Կսպասի ուղարկման հերթում։</string>
+    <string name="chatsheet_forward_photos_nearby">Հասանելի չէ։ Լուսանկարներն ուղարկվում են միայն մոտակա մարդկանց։</string>
+    <plurals name="chatsheet_forward_members">
+        <item quantity="one">%1$d անդամ</item>
+        <item quantity="other">%1$d անդամ</item>
+    </plurals>
+    <plurals name="chatsheet_forward_members_in_range">
+        <item quantity="one">Կստանա հասանելի %1$d անդամ</item>
+        <item quantity="other">Կստանա հասանելի %1$d անդամ</item>
+    </plurals>
+    <string name="chatsheet_forward_not_available">Հասանելի չէ</string>
+    <plurals name="chatsheet_forward_send">
+        <item quantity="one">Ուղարկել %1$d զրույց</item>
+        <item quantity="other">Ուղարկել %1$d զրույց</item>
+    </plurals>
+    <string name="chatsheet_forward_none">Մարդիկ կամ խմբեր չեն գտնվել</string>
+    <string name="chatsheet_delete_one_title">Ջնջե՞լ այս հաղորդագրությունն այս հեռախոսում</string>
+    <plurals name="chatsheet_delete_many_title">
+        <item quantity="one">Ջնջե՞լ %1$d հաղորդագրություն այս հեռախոսում</item>
+        <item quantity="other">Ջնջե՞լ %1$d հաղորդագրություն այս հեռախոսում</item>
+    </plurals>
+    <string name="chatsheet_delete_one_body">Այն կմնա %1$s օգտատիրոջ հեռախոսում։ Այս գործողությունը հնարավոր չէ հետարկել։</string>
+    <string name="chatsheet_delete_many_body">Դրանք կմնան %1$s օգտատիրոջ հեռախոսում։ Այս գործողությունը հնարավոր չէ հետարկել։</string>
+    <string name="chatsheet_delete_alone_body">Այս գործողությունը հնարավոր չէ հետարկել։</string>
+    <string name="chatsheet_delete_confirm">Ջնջել</string>
+    <string name="chatsheet_delete_everyone_option">Ջնջել նաև %1$s օգտատիրոջ մոտ</string>
+    <string name="chatsheet_delete_everyone_one_title">Ջնջե՞լ այս հաղորդագրությունը բոլորի մոտ</string>
+    <plurals name="chatsheet_delete_everyone_many_title">
+        <item quantity="one">Ջնջե՞լ %1$d հաղորդագրություն բոլորի մոտ</item>
+        <item quantity="other">Ջնջե՞լ %1$d հաղորդագրություն բոլորի մոտ</item>
+    </plurals>
+    <string name="chatsheet_delete_everyone_one_body">Այն կջնջվի նաև %1$s օգտատիրոջ հեռախոսից, հենց որ այդ հեռախոսը հասանելի լինի։ Այս գործողությունը հնարավոր չէ հետարկել։</string>
+    <string name="chatsheet_delete_everyone_many_body">Դրանք կջնջվեն նաև %1$s օգտատիրոջ հեռախոսից, հենց որ այդ հեռախոսը հասանելի լինի։ Այս գործողությունը հնարավոր չէ հետարկել։</string>
+    <string name="chatsheet_clear_history_title">Մաքրե՞լ պատմությունն այս հեռախոսում</string>
+    <string name="chatsheet_clear_history_body">Հաղորդագրությունները կմնան %1$s օգտատիրոջ հեռախոսում։ Ձեր դեռ չուղարկված հաղորդագրությունները չեն ուղարկվի։ Այս գործողությունը հնարավոր չէ հետարկել։</string>
+    <string name="chatsheet_clear_history_confirm">Մաքրել</string>
+</resources>

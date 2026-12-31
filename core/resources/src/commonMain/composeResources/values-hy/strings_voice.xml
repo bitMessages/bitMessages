@@ -1,0 +1,4 @@
+<resources>
+    <string name="voice_microphone_denied">Ձայնային հաղորդագրություններ ձայնագրելու համար կարգավորումներում թույլատրեք խոսափողն այս հավելվածի համար։</string>
+    <string name="voice_recording_failed">Ձայնային հաղորդագրությունը չհաջողվեց ձայնագրել։ Նորից փորձեք։</string>
+</resources>
