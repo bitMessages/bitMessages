@@ -1,0 +1,23 @@
+<resources>
+    <string name="pairing_ask_title">Párosítod gyors átvitelhez?</string>
+    <string name="pairing_ask_body">Az 1 MB-nál nagyobb fotókhoz és fájlokhoz gyors átvitel kell (%1$s). A másik telefont (%1$s) egyszer párosítani kell egy 6 jegyű PIN-kóddal.</string>
+    <string name="pairing_pair">Párosítás</string>
+    <string name="pairing_pair_unavailable">Párosítás, a 6 számjegy beírásáig nem érhető el</string>
+    <string name="pairing_show_title">Írd be ezt a PIN-kódot a másik telefonon: %1$s</string>
+    <string name="pairing_show_body">Tartsd közel egymáshoz a két telefont.</string>
+    <string name="pairing_pin_description">PIN: %1$s</string>
+    <string name="pairing_enter_title">Írd be a másik telefonon látható PIN-kódot: %1$s</string>
+    <string name="pairing_enter_body">A másik telefon (%1$s) egy 6 jegyű PIN-kódot mutat.</string>
+    <string name="pairing_pin_label">6 jegyű PIN</string>
+    <string name="pairing_pin_help">A másik telefonon látod (%1$s) · %2$d / 6 számjegy</string>
+    <string name="pairing_pin_help_description">A másik telefonon látod (%1$s). %2$d / 6 számjegy.</string>
+    <string name="pairing_waiting_title">Párosítás vele: %1$s</string>
+    <string name="pairing_waiting_body">Tartsd közel egymáshoz a két telefont, amíg a párosítás be nem fejeződik.</string>
+    <string name="pairing_progress">Párosítás</string>
+    <string name="pairing_success_title">A gyors átvitel be van kapcsolva</string>
+    <string name="pairing_success_body">A neki szánt fotók és fájlok (%1$s) gyors átvitellel mennek, amikor %1$s a közelben van. Ezt a profil is mutatja: %1$s.</string>
+    <string name="pairing_done">Kész</string>
+    <string name="pairing_failure_title">A párosítás nem fejeződött be</string>
+    <string name="pairing_failure_body">Tartsd közel egymáshoz a telefonokat, és nézd meg, be van-e kapcsolva a Wi-Fi. Aztán próbáld újra.</string>
+    <string name="pairing_try_again">Újra</string>
+</resources>

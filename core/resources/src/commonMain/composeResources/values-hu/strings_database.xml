@@ -1,0 +1,16 @@
+<resources>
+    <string name="database_now_title">A telefon most nem ad hozzáférést az üzeneteidhez</string>
+    <string name="database_now_body">Még megvannak ezen a telefonon. Az app minden megnyitáskor újra próbálja. Ha a hiba megmarad, indítsd újra a telefont.</string>
+    <string name="database_not_ready_title">Az app most nem tud elindulni</string>
+    <string name="database_not_ready_body">A telefon jelenleg nem engedi, hogy eltárolja a kulcsait. Az app minden megnyitáskor újra próbálja. Ha a hiba megmarad, indítsd újra a telefont.</string>
+    <string name="database_damaged_title">Az üzeneteid nem nyílnak meg</string>
+    <string name="database_damaged_body">Előbb indítsd újra a telefont, majd próbáld újra. Ha nem segít, törölhetsz mindent, és újrakezdheted.</string>
+    <string name="database_unreadable_title">Az üzeneteid nem nyithatók meg ezen a telefonon</string>
+    <string name="database_unreadable_body">Nem állíthatók vissza. Ha tovább használnád az appot, törölj mindent, és kezdd újra.</string>
+    <string name="database_broken_title">Néhány üzenet nem olvasható ezen a telefonon</string>
+    <string name="database_broken_body">Semmi sem törlődött. Próbáld újra, vagy előbb indítsd újra a telefont. Az app ezután átnéz mindent, amit eltárolt, és ez eltarthat egy ideig. Ha nem segít, törölhetsz mindent, és újrakezdheted. Ekkor az üzeneteid, a névjegyeid és az identitásod elvesznek.</string>
+    <string name="database_older_body">Egy régebbi tesztverzióból származnak, és nem állíthatók vissza. Ha tovább használnád az appot, törölj mindent, és kezdd újra.</string>
+    <string name="database_try_again">Újra</string>
+    <string name="database_trying">Próbálkozás…</string>
+    <string name="database_erase">Törlés és újrakezdés</string>
+</resources>

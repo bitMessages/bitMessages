@@ -1,0 +1,20 @@
+<resources>
+    <string name="search_open">Keresés</string>
+    <string name="search_close">Keresés bezárása</string>
+    <string name="search_close_to_tab">Keresés bezárása, vissza ide: %1$s</string>
+    <string name="tab_search_chats">Csevegések keresése</string>
+    <string name="tab_search_people">Emberek keresése</string>
+    <string name="search_all_chats">Összes csevegés</string>
+    <string name="search_everyone">Mindenki</string>
+    <string name="search_group_chats">Csevegések</string>
+    <string name="search_group_people">Emberek</string>
+    <string name="search_recent">Legutóbbiak</string>
+    <string name="search_recent_clear_all">Összes törlése</string>
+    <string name="search_recent_remove">%1$s eltávolítása a legutóbbiak közül</string>
+    <string name="search_no_results">Nincs találat erre: „%1$s”</string>
+    <string name="search_no_results_hint">A csevegések nevében és az emberek között keres. Az üzenetek szövege egy későbbi frissítéssel jön.</string>
+    <plurals name="search_results_count">
+        <item quantity="one">%1$d találat</item>
+        <item quantity="other">%1$d találat</item>
+    </plurals>
+</resources>

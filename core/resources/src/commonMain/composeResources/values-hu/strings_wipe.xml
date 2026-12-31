@@ -1,0 +1,25 @@
+<resources>
+    <string name="wipe_close">Bezárás törlés nélkül</string>
+    <string name="wipe_screen_title">Vésztörlés</string>
+    <string name="wipe_title">Mindent törölsz?</string>
+    <string name="wipe_body">Az összes csevegés és az identitásod törlődik. Ezt nem vonhatod vissza.</string>
+    <string name="wipe_title_keep_saved">Törlöd a csevegéseket és az identitásodat?</string>
+    <string name="wipe_body_keep_saved">Az összes csevegés, az identitásod és a Mentett üzenetek hangüzenetei törlődnek. Az ott lévő szöveges jegyzetek általában a telefonon maradnak, és a továbbítottakból kiderülhet, kivel beszélsz. Ezt nem vonhatod vissza.</string>
+    <string name="wipe_failed_title">A törlés nem fejeződött be</string>
+    <string name="wipe_failed_body">Néhány adat még ezen a telefonon van. Tartsd újra nyomva a gombot. Ha továbbra sem sikerül, szabadíts fel helyet, vagy töröld az appot.</string>
+    <string name="wipe_hold">A törléshez tartsd nyomva</string>
+    <string name="wipe_covered">Egy másik app takarja a képernyőt. A törléshez zárd be.</string>
+    <plurals name="wipe_hold_description">
+        <item quantity="one">Minden adat törlése. Koppints duplán, és tartsd nyomva %1$d másodpercig</item>
+        <item quantity="other">Minden adat törlése. Koppints duplán, és tartsd nyomva %1$d másodpercig</item>
+    </plurals>
+    <plurals name="wipe_hold_description_keep_saved">
+        <item quantity="one">Csevegések és az identitásod törlése. Koppints duplán, és tartsd nyomva %1$d másodpercig</item>
+        <item quantity="other">Csevegések és az identitásod törlése. Koppints duplán, és tartsd nyomva %1$d másodpercig</item>
+    </plurals>
+    <string name="wipe_progress">A törléshez szükséges nyomva tartás állapota</string>
+    <plurals name="wipe_progress_left">
+        <item quantity="one">Törlés %1$d másodperc múlva</item>
+        <item quantity="other">Törlés %1$d másodperc múlva</item>
+    </plurals>
+</resources>

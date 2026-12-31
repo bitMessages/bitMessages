@@ -1,0 +1,20 @@
+<resources>
+    <string name="common_back">Vissza</string>
+    <string name="common_close">Bezárás</string>
+    <string name="common_cancel">Mégse</string>
+    <string name="common_ok">OK</string>
+    <string name="common_more_options">További lehetőségek</string>
+    <string name="common_clear_search">Keresés törlése</string>
+    <string name="common_loading">Betöltés</string>
+    <string name="common_expanded">Kinyitva</string>
+    <string name="common_collapsed">Becsukva</string>
+    <string name="common_network_details">A háló részleteinek megnyitása</string>
+    <string name="common_reactions_show_all">Kik reagáltak</string>
+    <string name="common_not_saved">Nincs mentve</string>
+    <plurals name="common_reactions_more">
+        <item quantity="one">további %1$d reakció</item>
+        <item quantity="other">további %1$d reakció</item>
+    </plurals>
+    <string name="common_clock_title">Ellenőrizd a dátumot és az időt</string>
+    <string name="common_clock_body">Ezen a telefonon és egy közelin eltér az idő, ezért nem tudnak csatlakozni. Kapcsold be az automatikus dátumot és időt a Beállításokban.</string>
+</resources>

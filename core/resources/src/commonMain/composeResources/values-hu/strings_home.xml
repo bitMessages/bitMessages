@@ -1,0 +1,153 @@
+<resources>
+    <string name="home_title">bitMessages</string>
+    <string name="home_title_label">bitMessages. Hosszan nyomva indul a vésztörlés</string>
+    <string name="home_wipe_counting">Minden adat törlése %1$d mp múlva</string>
+    <string name="home_wipe_body">Csevegések, kulcsok és névjegyek ezen a telefonon. A képernyő kikapcsolása leállítja</string>
+    <string name="home_wipe_counting_keep_saved">Csevegések és az identitásod törlése %1$d mp múlva</string>
+    <string name="home_wipe_body_keep_saved">A mentett üzenetek általában megmaradnak. A képernyő kikapcsolása leállítja</string>
+    <string name="home_wipe_cancel_label">Mégse. Semmi sem törlődik</string>
+    <string name="home_wipe_stopped">Semmi sem törlődött</string>
+    <string name="home_wipe_stopped_left">Leállt, amikor elhagytad a képernyőt. Semmi sem törlődött</string>
+    <plurals name="home_chip_in_area">
+        <item quantity="one">%1$d peer a környéken. A Bluetooth-háló be van kapcsolva.</item>
+        <item quantity="other">%1$d peer a környéken. A Bluetooth-háló be van kapcsolva.</item>
+    </plurals>
+    <string name="home_chip_no_peers">Nincs peer a környéken. A Bluetooth-háló be van kapcsolva.</string>
+    <string name="home_chip_bluetooth_on">A Bluetooth-háló be van kapcsolva.</string>
+    <string name="home_chip_bluetooth_off">A Bluetooth ki van kapcsolva.</string>
+    <string name="home_chip_bluetooth_not_allowed">A Bluetooth nincs engedélyezve.</string>
+    <string name="home_chip_location_off">A hely ki van kapcsolva.</string>
+    <string name="home_chip_short_bluetooth_off">Bluetooth ki</string>
+    <string name="home_bt_off_title">A Bluetooth ki van kapcsolva</string>
+    <string name="home_bt_off_body">Kapcsold be a telefon beállításaiban. Nélküle az app nem talál embereket, és nem küld üzeneteket.</string>
+    <string name="home_bt_denied_title">A Bluetooth nincs engedélyezve</string>
+    <string name="home_bt_denied_body">Engedélyezd a Bluetoothot, hogy az app peereket találjon és üzeneteket küldjön.</string>
+    <string name="home_bt_denied_action">Bluetooth engedélyezése</string>
+    <string name="home_location_off_title">A hely ki van kapcsolva</string>
+    <string name="home_location_off_body">Ezen az Android-verzión az app nem talál peereket, amíg a hely ki van kapcsolva.</string>
+    <string name="home_live_area">Élő csevegés a környéken</string>
+    <plurals name="home_live_area_sub">
+        <item quantity="one">%1$d a környéken · Nyilvános</item>
+        <item quantity="other">%1$d a környéken · Nyilvános</item>
+    </plurals>
+    <plurals name="home_live_area_label">
+        <item quantity="one">Élő csevegés a környéken, nyilvános csevegés. %1$d peer a környéken</item>
+        <item quantity="other">Élő csevegés a környéken, nyilvános csevegés. %1$d peer a környéken</item>
+    </plurals>
+    <string name="home_live_area_nobody">Most senki sincs a környéken</string>
+    <string name="home_live_area_bluetooth_off">A csatlakozáshoz kapcsold be a Bluetoothot</string>
+    <string name="home_live_area_not_allowed">A csatlakozáshoz engedélyezd a Bluetoothot</string>
+    <string name="home_live_area_location_off">A csatlakozáshoz kapcsold be a helyet</string>
+    <string name="home_live_area_label_state">Élő csevegés a környéken, nyilvános csevegés. %1$s</string>
+    <string name="home_live_area_label_unknown">Élő csevegés a környéken, nyilvános csevegés</string>
+    <string name="home_row_group">csoport</string>
+    <string name="home_row_pinned">kitűzve</string>
+    <string name="home_row_muted">némítva</string>
+    <plurals name="home_row_hops">
+        <item quantity="one">%1$d ugráson át</item>
+        <item quantity="other">%1$d ugráson át</item>
+    </plurals>
+    <plurals name="home_row_unread">
+        <item quantity="one">%1$d olvasatlan</item>
+        <item quantity="other">%1$d olvasatlan</item>
+    </plurals>
+    <string name="home_preview_sender">%1$s: %2$s</string>
+    <string name="home_preview_draft">Piszkozat:</string>
+    <string name="home_preview_voice">Hangüzenet, %1$s</string>
+    <string name="home_preview_photo">Fotó · %1$s</string>
+    <string name="home_preview_photo_label">Fotó, %1$s</string>
+    <string name="home_preview_file">%1$s · %2$s</string>
+    <string name="home_preview_file_label">Fájl, %1$s</string>
+    <string name="home_preview_file_label_caption">Fájl, %1$s, %2$s</string>
+    <string name="home_preview_reaction">%1$s ezzel reagált: %2$s, erre: „%3$s”</string>
+    <string name="home_status_failed">Nincs elküldve</string>
+    <string name="home_action_pin">Kitűzés</string>
+    <string name="home_action_unpin">Kitűzés megszüntetése</string>
+    <string name="home_action_mute">Némítás</string>
+    <string name="home_action_unmute">Némítás feloldása</string>
+    <string name="home_action_archive">Archiválás</string>
+    <string name="home_action_unarchive">Archiválás visszavonása</string>
+    <string name="home_action_delete">Törlés</string>
+    <string name="home_action_open">Csevegés megnyitása</string>
+    <string name="home_action_select">Kijelölés</string>
+    <string name="home_action_unselect">Kijelölés törlése</string>
+    <plurals name="home_selected">
+        <item quantity="one">%1$d kijelölve</item>
+        <item quantity="other">%1$d kijelölve</item>
+    </plurals>
+    <string name="home_cancel_selection">Kijelölés megszüntetése</string>
+    <string name="home_archived">Archivált</string>
+    <plurals name="home_archived_label">
+        <item quantity="one">Archivált, %1$d csevegés</item>
+        <item quantity="other">Archivált, %1$d csevegés</item>
+    </plurals>
+    <plurals name="home_empty_peers">
+        <item quantity="one">%1$d peer van a környéken. Koppints a pluszra, ha írnál valakinek.</item>
+        <item quantity="other">%1$d peer van a környéken. Koppints a pluszra, ha írnál valakinek.</item>
+    </plurals>
+    <string name="home_empty_open_live">Élő csevegés megnyitása</string>
+    <string name="home_no_results_title">Nincs ilyen csevegés</string>
+    <string name="home_no_results_body">Nincs a keresésnek megfelelő csevegés: „%1$s”.</string>
+    <string name="home_create">Új üzenet vagy új csoport</string>
+    <string name="home_new_message">Új üzenet</string>
+    <string name="home_new_group_size">Legfeljebb %1$d ember</string>
+    <string name="home_new_scan">QR-kód beolvasása</string>
+    <string name="home_new_scan_body">Ellenőrizd egy barátodat, és kezdj csevegést</string>
+    <string name="home_new_bt_off">A Bluetooth ki van kapcsolva, ezért senki sem látszik a közelben. Az ismerőseidnek szánt üzenetek a Küldésre vár listában várnak.</string>
+    <string name="home_new_bt_denied">Az app nem használhatja a Bluetoothot, ezért senki sem látszik a közelben. Az ismerőseidnek szánt üzenetek a Küldésre vár listában várnak.</string>
+    <string name="home_new_location_off">A hely ki van kapcsolva, ezért ezen az Android-verzión senki sem látszik a közelben. Az ismerőseidnek szánt üzenetek a Küldésre vár listában várnak.</string>
+    <plurals name="home_snackbar_deleted">
+        <item quantity="one">%1$d csevegés törölve</item>
+        <item quantity="other">%1$d csevegés törölve</item>
+    </plurals>
+    <string name="home_snackbar_undo">Visszavonás</string>
+    <plurals name="home_snackbar_left_area">
+        <item quantity="one">Elhagytad a környéket. %1$d csoport hatótávon kívül van.</item>
+        <item quantity="other">Elhagytad a környéket. %1$d csoport hatótávon kívül van.</item>
+    </plurals>
+    <string name="home_network_title">Háló</string>
+    <string name="home_network_in_area">A környéken</string>
+    <string name="home_network_nearby">A közelben (1 ugrás)</string>
+    <string name="home_network_via_hops">Ugrásokon át (legfeljebb 7)</string>
+    <plurals name="home_network_peers">
+        <item quantity="one">%1$d peer</item>
+        <item quantity="other">%1$d peer</item>
+    </plurals>
+    <string name="home_network_fast_transfer">Gyors átvitel</string>
+    <string name="home_network_battery">Akkumulátormód</string>
+    <string name="home_network_on">Bekapcsolva</string>
+    <string name="home_network_off">Kikapcsolva</string>
+    <string name="home_network_not_allowed">Nincs engedélyezve</string>
+    <string name="home_network_location_off">Hely kikapcsolva</string>
+    <string name="home_battery_balanced">Kiegyensúlyozott</string>
+    <string name="home_battery_saver">Akkumulátorkímélő</string>
+    <string name="home_battery_always_on">Mindig bekapcsolva</string>
+    <string name="home_network_settings">Hálózati beállítások</string>
+    <string name="home_archive_back">Vissza a csevegésekhez</string>
+    <string name="home_archive_note">A csevegés visszakerül a Csevegések közé, amikor új üzenet érkezik. A némított csevegések itt maradnak.</string>
+    <string name="home_archive_empty">Nincsenek archivált csevegések</string>
+    <string-array name="home_weekdays">
+        <item>H</item>
+        <item>K</item>
+        <item>Sze</item>
+        <item>Cs</item>
+        <item>P</item>
+        <item>Szo</item>
+        <item>V</item>
+    </string-array>
+    <string-array name="home_months">
+        <item>jan.</item>
+        <item>febr.</item>
+        <item>márc.</item>
+        <item>ápr.</item>
+        <item>máj.</item>
+        <item>jún.</item>
+        <item>júl.</item>
+        <item>aug.</item>
+        <item>szept.</item>
+        <item>okt.</item>
+        <item>nov.</item>
+        <item>dec.</item>
+    </string-array>
+    <string name="home_date">%2$s %1$d.</string>
+</resources>
