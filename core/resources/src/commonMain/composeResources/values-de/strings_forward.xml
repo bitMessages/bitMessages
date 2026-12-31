@@ -1,0 +1,12 @@
+<resources>
+    <plurals name="forward_done">
+        <item quantity="one">An %1$d Chat weitergeleitet</item>
+        <item quantity="other">An %1$d Chats weitergeleitet</item>
+    </plurals>
+    <string name="forward_failed">Weiterleiten nicht möglich</string>
+    <string name="forward_partly">Einige Nachrichten wurden nicht weitergeleitet</string>
+    <plurals name="forward_count">
+        <item quantity="one">%1$d Nachricht</item>
+        <item quantity="other">%1$d Nachrichten</item>
+    </plurals>
+</resources>

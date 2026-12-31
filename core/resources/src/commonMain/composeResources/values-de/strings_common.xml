@@ -1,0 +1,20 @@
+<resources>
+    <string name="common_back">Zurück</string>
+    <string name="common_close">Schließen</string>
+    <string name="common_cancel">Abbrechen</string>
+    <string name="common_ok">OK</string>
+    <string name="common_more_options">Weitere Optionen</string>
+    <string name="common_clear_search">Suche löschen</string>
+    <string name="common_loading">Wird geladen</string>
+    <string name="common_expanded">Ausgeklappt</string>
+    <string name="common_collapsed">Eingeklappt</string>
+    <string name="common_network_details">Netzwerkdetails öffnen</string>
+    <string name="common_reactions_show_all">Zeigen, wer reagiert hat</string>
+    <string name="common_not_saved">Nicht gespeichert</string>
+    <plurals name="common_reactions_more">
+        <item quantity="one">%1$d weitere Reaktion</item>
+        <item quantity="other">%1$d weitere Reaktionen</item>
+    </plurals>
+    <string name="common_clock_title">Prüfe Datum und Uhrzeit</string>
+    <string name="common_clock_body">Dieses Telefon und eines in der Nähe haben unterschiedliche Uhrzeiten und können sich deshalb nicht verbinden. Schalte in den Einstellungen Datum und Uhrzeit auf automatisch.</string>
+</resources>

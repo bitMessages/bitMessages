@@ -1,0 +1,25 @@
+<resources>
+    <string name="wipe_close">Schließen, ohne zu löschen</string>
+    <string name="wipe_screen_title">Notfall-Löschung</string>
+    <string name="wipe_title">Alles löschen?</string>
+    <string name="wipe_body">Das löscht alle Chats und deine Identität. Das lässt sich nicht rückgängig machen.</string>
+    <string name="wipe_title_keep_saved">Chats und deine Identität löschen?</string>
+    <string name="wipe_body_keep_saved">Das löscht alle Chats, deine Identität und die Sprachnachrichten in „Gespeicherte Nachrichten“. Textnotizen dort bleiben meist auf diesem Telefon, und die dorthin weitergeleiteten können zeigen, mit wem du sprichst. Das lässt sich nicht rückgängig machen.</string>
+    <string name="wipe_failed_title">Das Löschen wurde nicht abgeschlossen</string>
+    <string name="wipe_failed_body">Auf diesem Telefon sind noch Daten. Halte die Taste erneut, um es noch einmal zu versuchen. Klappt es weiterhin nicht, gib Speicher frei oder lösche die App.</string>
+    <string name="wipe_hold">Zum Löschen halten</string>
+    <string name="wipe_covered">Eine andere App verdeckt den Bildschirm. Schließe sie, um zu löschen.</string>
+    <plurals name="wipe_hold_description">
+        <item quantity="one">Alle Daten löschen. Doppeltippe und halte %1$d Sekunde</item>
+        <item quantity="other">Alle Daten löschen. Doppeltippe und halte %1$d Sekunden</item>
+    </plurals>
+    <plurals name="wipe_hold_description_keep_saved">
+        <item quantity="one">Chats und deine Identität löschen. Doppeltippe und halte %1$d Sekunde</item>
+        <item quantity="other">Chats und deine Identität löschen. Doppeltippe und halte %1$d Sekunden</item>
+    </plurals>
+    <string name="wipe_progress">Fortschritt beim Halten</string>
+    <plurals name="wipe_progress_left">
+        <item quantity="one">Löschen in %1$d Sekunde</item>
+        <item quantity="other">Löschen in %1$d Sekunden</item>
+    </plurals>
+</resources>
