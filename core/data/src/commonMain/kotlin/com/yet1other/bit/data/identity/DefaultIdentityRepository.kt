@@ -19,8 +19,8 @@ import com.yet1other.bit.domain.identity.IdentityRepository
 import com.yet1other.bit.domain.identity.IdentityState
 import com.yet1other.bit.domain.identity.MyIdentity
 import com.yet1other.bit.domain.identity.Nickname
-import com.yet1other.bit.domain.peer.Avatar
-import com.yet1other.bit.domain.peer.AvatarSeed
+import com.yet1other.bit.domain.peer.model.Avatar
+import com.yet1other.bit.domain.peer.model.AvatarSeed
 import com.yet1other.bit.domain.settings.SettingsRepository
 import com.yet1other.bit.messaging.MeshRuntime
 import com.yet1other.bit.transport.PeerId as TransportPeerId

@@ -18,13 +18,13 @@ import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.di.DatabaseDaos
 import com.yet1other.bit.database.driver.DriverResult
 import com.yet1other.bit.database.message.model.NewIncoming
-import com.yet1other.bit.domain.chat.ChatId
-import com.yet1other.bit.domain.chat.ChatMessage
-import com.yet1other.bit.domain.chat.SendResult
+import com.yet1other.bit.domain.chat.model.ChatId
+import com.yet1other.bit.domain.chat.model.ChatMessage
+import com.yet1other.bit.domain.chat.model.SendResult
 import com.yet1other.bit.domain.live.LiveArea
 import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.domain.saved.SavedSummary
-import com.yet1other.bit.domain.settings.AppVersion
+import com.yet1other.bit.domain.settings.model.AppVersion
 import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.testing.inMemoryDatabaseDriverFactory
 import kotlin.test.Test

@@ -1,7 +1,7 @@
 package com.yet1other.bit.feature.groups.person
 
-import com.yet1other.bit.domain.peer.Peer
-import com.yet1other.bit.domain.peer.PeerName
+import com.yet1other.bit.domain.peer.model.Peer
+import com.yet1other.bit.domain.peer.model.PeerName
 
 /** Those in reach first, then by name; people without a nickname after the others, by code. */
 fun <T> personOrder(near: (T) -> Boolean, peer: (T) -> Peer): Comparator<T> =

@@ -9,8 +9,8 @@ import com.arkivanov.mvikotlin.core.instancekeeper.getStore
 import com.arkivanov.mvikotlin.extensions.coroutines.labels
 import com.yet1other.bit.common.decompose.asValue
 import com.yet1other.bit.common.decompose.coroutineScope
-import com.yet1other.bit.domain.chat.ChatId
-import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.chat.model.ChatId
+import com.yet1other.bit.domain.chat.model.MessageKey
 import com.yet1other.bit.feature.chat.photos.PhotosComponent.Output
 import com.yet1other.bit.feature.chat.photos.mapper.toModel
 import com.yet1other.bit.feature.chat.photos.store.PhotosStore

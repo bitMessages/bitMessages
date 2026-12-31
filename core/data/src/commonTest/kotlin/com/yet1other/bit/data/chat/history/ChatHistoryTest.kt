@@ -29,22 +29,22 @@ import com.yet1other.bit.database.message.model.OwnEdit
 import com.yet1other.bit.database.message.model.PeerEdit
 import com.yet1other.bit.database.message.model.PeerPart
 import com.yet1other.bit.domain.audio.EncodedVoice
-import com.yet1other.bit.domain.chat.ChatEntry
 import com.yet1other.bit.domain.chat.ChatHistory
-import com.yet1other.bit.domain.chat.ChatId
-import com.yet1other.bit.domain.chat.ChatMessage
-import com.yet1other.bit.domain.chat.DeleteMessagesResult as DomainDeleted
-import com.yet1other.bit.domain.chat.DeliveryStatus
-import com.yet1other.bit.domain.chat.FileState
-import com.yet1other.bit.domain.chat.GoTo
-import com.yet1other.bit.domain.chat.HistoryPlace
-import com.yet1other.bit.domain.chat.HistoryWindow
-import com.yet1other.bit.domain.chat.MessageFile
-import com.yet1other.bit.domain.chat.MessageKey
-import com.yet1other.bit.domain.chat.MessagePhoto
-import com.yet1other.bit.domain.chat.PhotoAlbum
-import com.yet1other.bit.domain.chat.PhotoState
-import com.yet1other.bit.domain.chat.SendResult
+import com.yet1other.bit.domain.chat.model.ChatEntry
+import com.yet1other.bit.domain.chat.model.ChatId
+import com.yet1other.bit.domain.chat.model.ChatMessage
+import com.yet1other.bit.domain.chat.model.DeleteMessagesResult as DomainDeleted
+import com.yet1other.bit.domain.chat.model.DeliveryStatus
+import com.yet1other.bit.domain.chat.model.FileState
+import com.yet1other.bit.domain.chat.model.GoTo
+import com.yet1other.bit.domain.chat.model.HistoryPlace
+import com.yet1other.bit.domain.chat.model.HistoryWindow
+import com.yet1other.bit.domain.chat.model.MessageFile
+import com.yet1other.bit.domain.chat.model.MessageKey
+import com.yet1other.bit.domain.chat.model.MessagePhoto
+import com.yet1other.bit.domain.chat.model.PhotoAlbum
+import com.yet1other.bit.domain.chat.model.PhotoState
+import com.yet1other.bit.domain.chat.model.SendResult
 import com.yet1other.bit.domain.file.FileLimits
 import com.yet1other.bit.domain.photo.Photo
 import com.yet1other.bit.messaging.DeleteMessagesResult

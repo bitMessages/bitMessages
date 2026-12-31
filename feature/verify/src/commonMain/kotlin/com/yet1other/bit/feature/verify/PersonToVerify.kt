@@ -1,9 +1,9 @@
 package com.yet1other.bit.feature.verify
 
-import com.yet1other.bit.domain.peer.Avatar
-import com.yet1other.bit.domain.peer.Peer
-import com.yet1other.bit.domain.peer.PeerId
-import com.yet1other.bit.domain.peer.PeerName
+import com.yet1other.bit.domain.peer.model.Avatar
+import com.yet1other.bit.domain.peer.model.Peer
+import com.yet1other.bit.domain.peer.model.PeerId
+import com.yet1other.bit.domain.peer.model.PeerName
 
 /**
  * Who is being verified. Never the name alone: anybody can choose the same one, so the start of the fingerprint goes

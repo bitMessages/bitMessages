@@ -1,7 +1,7 @@
 package com.yet1other.bit.feature.tab.settings.page.privacy.verified.store
 
 import com.arkivanov.mvikotlin.core.store.Store
-import com.yet1other.bit.domain.verify.VerifiedPeer
+import com.yet1other.bit.domain.verify.model.VerifiedPeer
 
 /** Only shows: a verification is removed in the profile, with a question. */
 internal interface VerifiedPeersStore : Store<Nothing, VerifiedPeersStore.State, Nothing> {

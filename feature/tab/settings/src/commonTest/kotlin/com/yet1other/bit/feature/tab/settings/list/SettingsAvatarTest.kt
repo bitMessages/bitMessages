@@ -11,7 +11,7 @@ import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.yet1other.bit.domain.identity.IdentityKeysView
 import com.yet1other.bit.domain.identity.IdentityState
 import com.yet1other.bit.domain.identity.MyIdentity
-import com.yet1other.bit.domain.peer.Avatar
+import com.yet1other.bit.domain.peer.model.Avatar
 import com.yet1other.bit.feature.avatar.AvatarPickerComponent
 import com.yet1other.bit.feature.avatar.PreviewAvatarPickerComponent
 import com.yet1other.bit.feature.tab.settings.AppLanguage

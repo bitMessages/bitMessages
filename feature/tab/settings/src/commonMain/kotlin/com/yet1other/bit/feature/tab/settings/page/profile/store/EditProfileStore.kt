@@ -3,7 +3,7 @@ package com.yet1other.bit.feature.tab.settings.page.profile.store
 import com.arkivanov.mvikotlin.core.store.Store
 import com.yet1other.bit.domain.identity.MyIdentity
 import com.yet1other.bit.domain.identity.Nickname
-import com.yet1other.bit.domain.peer.Avatar
+import com.yet1other.bit.domain.peer.model.Avatar
 import com.yet1other.bit.feature.avatar.AvatarSerializer
 import com.yet1other.bit.feature.tab.settings.page.profile.EditProfileComponent.NotSaved
 import kotlinx.serialization.Serializable

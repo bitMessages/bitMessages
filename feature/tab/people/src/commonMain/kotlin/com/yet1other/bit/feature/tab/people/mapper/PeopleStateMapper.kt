@@ -1,6 +1,6 @@
 package com.yet1other.bit.feature.tab.people.mapper
 
-import com.yet1other.bit.domain.peer.Person
+import com.yet1other.bit.domain.peer.model.Person
 import com.yet1other.bit.feature.tab.people.PeopleComponent
 import com.yet1other.bit.feature.tab.people.PeopleComponent.Reach
 import com.yet1other.bit.feature.tab.people.PeopleComponent.Section

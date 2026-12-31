@@ -4,9 +4,9 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.v2.runComposeUiTest
-import com.yet1other.bit.domain.chat.ChatId
-import com.yet1other.bit.domain.chat.ChatKind
-import com.yet1other.bit.domain.peer.PeerName
+import com.yet1other.bit.domain.chat.model.ChatId
+import com.yet1other.bit.domain.chat.model.ChatKind
+import com.yet1other.bit.domain.peer.model.PeerName
 import com.yet1other.bit.feature.tab.main.search.PreviewSearchComponent
 import com.yet1other.bit.feature.tab.main.search.SearchComponent
 import com.yet1other.bit.resources.AppTheme

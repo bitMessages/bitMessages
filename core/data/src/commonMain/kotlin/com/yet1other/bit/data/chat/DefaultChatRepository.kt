@@ -24,30 +24,30 @@ import com.yet1other.bit.database.message.model.MediaState
 import com.yet1other.bit.database.message.model.MessageStatus
 import com.yet1other.bit.domain.audio.EncodedVoice
 import com.yet1other.bit.domain.audio.VoiceCodec
-import com.yet1other.bit.domain.chat.ChatHeader
-import com.yet1other.bit.domain.chat.ChatId
-import com.yet1other.bit.domain.chat.ChatKind
-import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.ChatRepository
-import com.yet1other.bit.domain.chat.ChatSummary
-import com.yet1other.bit.domain.chat.DeleteMessagesResult as DomainDeleteMessagesResult
-import com.yet1other.bit.domain.chat.DeliveryStatus
-import com.yet1other.bit.domain.chat.EditResult
-import com.yet1other.bit.domain.chat.FileState
-import com.yet1other.bit.domain.chat.LastMessage
-import com.yet1other.bit.domain.chat.MessageDetails
-import com.yet1other.bit.domain.chat.MessageFile
-import com.yet1other.bit.domain.chat.MessageKey
-import com.yet1other.bit.domain.chat.MessagePhoto
-import com.yet1other.bit.domain.chat.MessageReactions
-import com.yet1other.bit.domain.chat.MessageVoice
-import com.yet1other.bit.domain.chat.PhotoAlbum
-import com.yet1other.bit.domain.chat.PhotoState
-import com.yet1other.bit.domain.chat.QuotedMessage
-import com.yet1other.bit.domain.chat.SendResult
-import com.yet1other.bit.domain.chat.SetReactionsResult as DomainSetReactionsResult
-import com.yet1other.bit.domain.chat.VoiceState
-import com.yet1other.bit.domain.peer.PeerId as DomainPeerId
+import com.yet1other.bit.domain.chat.model.ChatHeader
+import com.yet1other.bit.domain.chat.model.ChatId
+import com.yet1other.bit.domain.chat.model.ChatKind
+import com.yet1other.bit.domain.chat.model.ChatMessage
+import com.yet1other.bit.domain.chat.model.ChatSummary
+import com.yet1other.bit.domain.chat.model.DeleteMessagesResult as DomainDeleteMessagesResult
+import com.yet1other.bit.domain.chat.model.DeliveryStatus
+import com.yet1other.bit.domain.chat.model.EditResult
+import com.yet1other.bit.domain.chat.model.FileState
+import com.yet1other.bit.domain.chat.model.LastMessage
+import com.yet1other.bit.domain.chat.model.MessageDetails
+import com.yet1other.bit.domain.chat.model.MessageFile
+import com.yet1other.bit.domain.chat.model.MessageKey
+import com.yet1other.bit.domain.chat.model.MessagePhoto
+import com.yet1other.bit.domain.chat.model.MessageReactions
+import com.yet1other.bit.domain.chat.model.MessageVoice
+import com.yet1other.bit.domain.chat.model.PhotoAlbum
+import com.yet1other.bit.domain.chat.model.PhotoState
+import com.yet1other.bit.domain.chat.model.QuotedMessage
+import com.yet1other.bit.domain.chat.model.SendResult
+import com.yet1other.bit.domain.chat.model.SetReactionsResult as DomainSetReactionsResult
+import com.yet1other.bit.domain.chat.model.VoiceState
+import com.yet1other.bit.domain.peer.model.PeerId as DomainPeerId
 import com.yet1other.bit.domain.photo.Photo
 import com.yet1other.bit.domain.settings.SettingsRepository
 import com.yet1other.bit.messaging.DeleteMessagesResult

@@ -1,6 +1,6 @@
 package com.yet1other.bit.ui.common
 
-import com.yet1other.bit.domain.peer.Avatar
+import com.yet1other.bit.domain.peer.model.Avatar
 import com.yet1other.bit.resources.AvatarEmoji
 import com.yet1other.bit.resources.AvatarPalette
 import com.yet1other.bit.resources.AvatarShapes

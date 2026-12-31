@@ -1,8 +1,8 @@
 package com.yet1other.bit.feature.chat.sheet.info.store
 
 import com.arkivanov.mvikotlin.core.store.Store
-import com.yet1other.bit.domain.chat.ChatMessage
-import com.yet1other.bit.domain.chat.MessageDetails
+import com.yet1other.bit.domain.chat.model.ChatMessage
+import com.yet1other.bit.domain.chat.model.MessageDetails
 
 /**
  * One message of a chat, followed as it changes (its status moves on while the sheet is open), with its stored times.

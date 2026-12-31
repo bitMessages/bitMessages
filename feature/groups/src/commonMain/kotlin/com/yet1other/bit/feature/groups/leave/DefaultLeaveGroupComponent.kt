@@ -4,9 +4,9 @@ import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.common.decompose.coroutineScope
-import com.yet1other.bit.domain.chat.ChatId
-import com.yet1other.bit.domain.group.GroupMembership
+import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.domain.group.GroupRepository
+import com.yet1other.bit.domain.group.model.GroupMembership
 import com.yet1other.bit.domain.storage.storing
 import com.yet1other.bit.feature.groups.leave.LeaveGroupComponent.Model
 import com.yet1other.bit.feature.groups.leave.LeaveGroupComponent.Output

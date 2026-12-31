@@ -2,10 +2,10 @@ package com.yet1other.bit.feature.chat.store
 
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.common.Log
-import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatRepository
-import com.yet1other.bit.domain.chat.MessageKey
-import com.yet1other.bit.domain.chat.SendResult
+import com.yet1other.bit.domain.chat.model.ChatId
+import com.yet1other.bit.domain.chat.model.MessageKey
+import com.yet1other.bit.domain.chat.model.SendResult
 import com.yet1other.bit.domain.storage.NotStoredException
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject

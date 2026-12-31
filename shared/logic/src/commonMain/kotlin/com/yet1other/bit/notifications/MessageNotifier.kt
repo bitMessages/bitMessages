@@ -2,11 +2,11 @@ package com.yet1other.bit.notifications
 
 import com.arkivanov.essenty.lifecycle.Lifecycle
 import com.yet1other.bit.di.AppGraph
-import com.yet1other.bit.domain.chat.ChatId
-import com.yet1other.bit.domain.chat.ChatSummary
-import com.yet1other.bit.domain.group.GroupMembership
-import com.yet1other.bit.domain.group.GroupSummary
-import com.yet1other.bit.domain.peer.PeerName
+import com.yet1other.bit.domain.chat.model.ChatId
+import com.yet1other.bit.domain.chat.model.ChatSummary
+import com.yet1other.bit.domain.group.model.GroupMembership
+import com.yet1other.bit.domain.group.model.GroupSummary
+import com.yet1other.bit.domain.peer.model.PeerName
 import com.yet1other.bit.domain.wipe.WipeState
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds

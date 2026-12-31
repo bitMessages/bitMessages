@@ -1,9 +1,8 @@
 package com.yet1other.bit.domain.outbox
 
-import com.yet1other.bit.domain.chat.ChatId
-import com.yet1other.bit.domain.chat.DeliveryStatus
-import com.yet1other.bit.domain.chat.MessageKey
-import com.yet1other.bit.domain.peer.PeerId
+import com.yet1other.bit.domain.chat.model.ChatId
+import com.yet1other.bit.domain.chat.model.DeliveryStatus
+import com.yet1other.bit.domain.chat.model.MessageKey
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
@@ -45,49 +44,4 @@ interface OutboxRepository {
      * A Failed one older than [SendAgainLimit] stays as it is ([SendAgainResult.TooOld]): it can only be deleted.
      */
     suspend fun sendAgain(chat: ChatId, key: MessageKey): SendAgainResult
-}
-
-data class OutboxItem(
-    val key: MessageKey,
-    val chat: ChatId,
-    val peer: PeerId,
-    /** The recipient is reachable now, as `ChatHeader.nearby`. */
-    val nearby: Boolean,
-    val content: OutboxContent,
-    /** Never Delivered or Read: those have left the Outbox. */
-    val status: DeliveryStatus,
-    val sentAt: Instant,
-    /** When it fails, or failed. */
-    val expiresAt: Instant,
-) {
-    /** No text and no id: logs may print it. */
-    override fun toString(): String = "OutboxItem($status)"
-}
-
-sealed interface OutboxContent {
-    data class Text(val text: String) : OutboxContent {
-        override fun toString(): String = "Text(***)"
-    }
-
-    data class Voice(val duration: Duration) : OutboxContent
-
-    /** [caption] is often empty. */
-    data class Photo(val caption: String) : OutboxContent {
-        override fun toString(): String = "Photo(***)"
-    }
-
-    /** The offer of a file; its bytes go only when the peer asks (ADR-049). [caption] is often empty. */
-    data class File(val name: String, val caption: String) : OutboxContent {
-        override fun toString(): String = "File(***)"
-    }
-}
-
-enum class SendAgainResult {
-    Queued,
-
-    /** Delivered meanwhile, deleted, not an own message, or no message of this chat. Nothing changed. */
-    NotInOutbox,
-
-    /** Failed and older than [SendAgainLimit]. Nothing changed. */
-    TooOld,
 }

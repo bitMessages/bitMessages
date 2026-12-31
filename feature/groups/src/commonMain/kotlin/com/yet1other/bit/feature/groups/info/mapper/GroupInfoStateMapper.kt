@@ -1,7 +1,7 @@
 package com.yet1other.bit.feature.groups.info.mapper
 
 import com.yet1other.bit.domain.group.GroupLimits
-import com.yet1other.bit.domain.group.GroupMember
+import com.yet1other.bit.domain.group.model.GroupMember
 import com.yet1other.bit.feature.groups.info.GroupInfoComponent.Member
 import com.yet1other.bit.feature.groups.info.GroupInfoComponent.Model
 import com.yet1other.bit.feature.groups.info.store.GroupInfoStore

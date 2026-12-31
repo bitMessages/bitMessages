@@ -12,9 +12,9 @@ import com.yet1other.bit.data.storage.NoSweep
 import com.yet1other.bit.database.identity.IdentityDao
 import com.yet1other.bit.database.identity.OwnProfile
 import com.yet1other.bit.database.live.LiveStatus
-import com.yet1other.bit.domain.chat.ChatId
-import com.yet1other.bit.domain.chat.ChatMessage
-import com.yet1other.bit.domain.chat.SendResult
+import com.yet1other.bit.domain.chat.model.ChatId
+import com.yet1other.bit.domain.chat.model.ChatMessage
+import com.yet1other.bit.domain.chat.model.SendResult
 import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.BluetoothPermission
 import com.yet1other.bit.messaging.LiveAround

@@ -9,7 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.yet1other.bit.domain.chat.DeliveryStatus
+import com.yet1other.bit.domain.chat.model.DeliveryStatus
 import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.ic_error
 import com.yet1other.bit.resources.ic_status_delivered

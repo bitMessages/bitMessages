@@ -3,7 +3,7 @@ package com.yet1other.bit.feature.profile.page.verify
 import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
-import com.yet1other.bit.domain.peer.PeerName
+import com.yet1other.bit.domain.peer.model.PeerName
 import com.yet1other.bit.feature.profile.page.verify.VerifyComponent.Camera
 import com.yet1other.bit.feature.profile.page.verify.VerifyComponent.CameraAccess
 import com.yet1other.bit.feature.profile.page.verify.VerifyComponent.Dialog

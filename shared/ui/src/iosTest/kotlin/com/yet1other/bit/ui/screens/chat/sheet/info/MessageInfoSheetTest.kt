@@ -6,9 +6,9 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.runSkikoComposeUiTest
-import com.yet1other.bit.domain.peer.Avatar
-import com.yet1other.bit.domain.peer.PeerId
-import com.yet1other.bit.domain.peer.PeerName
+import com.yet1other.bit.domain.peer.model.Avatar
+import com.yet1other.bit.domain.peer.model.PeerId
+import com.yet1other.bit.domain.peer.model.PeerName
 import com.yet1other.bit.feature.chat.sheet.info.MessageInfoComponent
 import com.yet1other.bit.feature.chat.sheet.info.PreviewMessageInfoComponent
 import com.yet1other.bit.resources.AppTheme

@@ -7,9 +7,9 @@ import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.destroy
 import com.arkivanov.essenty.lifecycle.resume
 import com.arkivanov.essenty.statekeeper.StateKeeperDispatcher
-import com.yet1other.bit.domain.chat.ChatId
-import com.yet1other.bit.domain.peer.Avatar
-import com.yet1other.bit.domain.peer.PeerId
+import com.yet1other.bit.domain.chat.model.ChatId
+import com.yet1other.bit.domain.peer.model.Avatar
+import com.yet1other.bit.domain.peer.model.PeerId
 import com.yet1other.bit.feature.avatar.AvatarPickerComponent
 import com.yet1other.bit.feature.avatar.PreviewAvatarPickerComponent
 import com.yet1other.bit.feature.groups.name.GroupNameComponent

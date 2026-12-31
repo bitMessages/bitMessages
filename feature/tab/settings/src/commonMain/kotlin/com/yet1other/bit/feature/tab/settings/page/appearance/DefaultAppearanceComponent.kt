@@ -6,10 +6,10 @@ import com.arkivanov.decompose.value.operator.map
 import com.arkivanov.mvikotlin.core.instancekeeper.getStore
 import com.arkivanov.mvikotlin.extensions.coroutines.labels
 import com.yet1other.bit.common.decompose.asValue
-import com.yet1other.bit.domain.settings.ChatBackground
-import com.yet1other.bit.domain.settings.ColorPalette
-import com.yet1other.bit.domain.settings.MessageTextSize
-import com.yet1other.bit.domain.settings.ThemeMode
+import com.yet1other.bit.domain.settings.model.ChatBackground
+import com.yet1other.bit.domain.settings.model.ColorPalette
+import com.yet1other.bit.domain.settings.model.MessageTextSize
+import com.yet1other.bit.domain.settings.model.ThemeMode
 import com.yet1other.bit.feature.tab.settings.page.appearance.AppearanceComponent.Output
 import com.yet1other.bit.feature.tab.settings.page.appearance.mapper.toModel
 import com.yet1other.bit.feature.tab.settings.page.appearance.store.AppearanceStore

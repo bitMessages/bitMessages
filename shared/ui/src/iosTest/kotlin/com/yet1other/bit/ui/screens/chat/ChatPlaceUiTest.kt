@@ -27,7 +27,7 @@ import androidx.compose.ui.unit.height
 import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
 import com.arkivanov.decompose.value.update
-import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.chat.model.MessageKey
 import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.ChatComponent.Item
 import com.yet1other.bit.feature.chat.ChatComponent.ListPlace

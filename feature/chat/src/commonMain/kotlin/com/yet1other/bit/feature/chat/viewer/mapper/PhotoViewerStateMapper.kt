@@ -1,7 +1,7 @@
 package com.yet1other.bit.feature.chat.viewer.mapper
 
-import com.yet1other.bit.domain.chat.ChatMessage
-import com.yet1other.bit.domain.peer.PeerName
+import com.yet1other.bit.domain.chat.model.ChatMessage
+import com.yet1other.bit.domain.peer.model.PeerName
 import com.yet1other.bit.feature.chat.mapper.momentOf
 import com.yet1other.bit.feature.chat.viewer.PhotoViewerComponent
 import com.yet1other.bit.feature.chat.viewer.store.PhotoViewerStore

@@ -20,7 +20,7 @@ import com.arkivanov.decompose.Child
 import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
-import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.PreviewChatComponent
 import com.yet1other.bit.feature.chat.PreviewChatComponent.State

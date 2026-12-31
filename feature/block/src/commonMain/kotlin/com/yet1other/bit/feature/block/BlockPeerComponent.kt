@@ -2,8 +2,8 @@ package com.yet1other.bit.feature.block
 
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
-import com.yet1other.bit.domain.peer.PeerId
-import com.yet1other.bit.domain.peer.PeerName
+import com.yet1other.bit.domain.peer.model.PeerId
+import com.yet1other.bit.domain.peer.model.PeerName
 
 /**
  * "Block Sam?" (ADR-060; Profile.dc.html "block-confirm"): what a block does and what it does not, Cancel and Block. It

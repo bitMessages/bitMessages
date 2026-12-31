@@ -1,29 +1,29 @@
 package com.yet1other.bit.feature.chat.mapper
 
-import com.yet1other.bit.domain.chat.ChatEntry
-import com.yet1other.bit.domain.chat.ChatHeader
-import com.yet1other.bit.domain.chat.ChatId
-import com.yet1other.bit.domain.chat.ChatKind
-import com.yet1other.bit.domain.chat.ChatMessage
-import com.yet1other.bit.domain.chat.ChatNote
-import com.yet1other.bit.domain.chat.DeliveryStatus
-import com.yet1other.bit.domain.chat.FileState
-import com.yet1other.bit.domain.chat.GroupEvent
-import com.yet1other.bit.domain.chat.MessageFile
-import com.yet1other.bit.domain.chat.MessageKey
-import com.yet1other.bit.domain.chat.MessagePhoto
-import com.yet1other.bit.domain.chat.MessageVoice
-import com.yet1other.bit.domain.chat.PhotoAlbum
-import com.yet1other.bit.domain.chat.PhotoState
-import com.yet1other.bit.domain.chat.QuotedMessage
-import com.yet1other.bit.domain.chat.VoiceState
-import com.yet1other.bit.domain.group.GroupDelivery
-import com.yet1other.bit.domain.group.GroupMembership
-import com.yet1other.bit.domain.group.GroupSummary
-import com.yet1other.bit.domain.peer.Avatar
-import com.yet1other.bit.domain.peer.Peer
-import com.yet1other.bit.domain.peer.PeerId
-import com.yet1other.bit.domain.peer.PeerName
+import com.yet1other.bit.domain.chat.model.ChatEntry
+import com.yet1other.bit.domain.chat.model.ChatHeader
+import com.yet1other.bit.domain.chat.model.ChatId
+import com.yet1other.bit.domain.chat.model.ChatKind
+import com.yet1other.bit.domain.chat.model.ChatMessage
+import com.yet1other.bit.domain.chat.model.ChatNote
+import com.yet1other.bit.domain.chat.model.DeliveryStatus
+import com.yet1other.bit.domain.chat.model.FileState
+import com.yet1other.bit.domain.chat.model.GroupEvent
+import com.yet1other.bit.domain.chat.model.MessageFile
+import com.yet1other.bit.domain.chat.model.MessageKey
+import com.yet1other.bit.domain.chat.model.MessagePhoto
+import com.yet1other.bit.domain.chat.model.MessageVoice
+import com.yet1other.bit.domain.chat.model.PhotoAlbum
+import com.yet1other.bit.domain.chat.model.PhotoState
+import com.yet1other.bit.domain.chat.model.QuotedMessage
+import com.yet1other.bit.domain.chat.model.VoiceState
+import com.yet1other.bit.domain.group.model.GroupDelivery
+import com.yet1other.bit.domain.group.model.GroupMembership
+import com.yet1other.bit.domain.group.model.GroupSummary
+import com.yet1other.bit.domain.peer.model.Avatar
+import com.yet1other.bit.domain.peer.model.Peer
+import com.yet1other.bit.domain.peer.model.PeerId
+import com.yet1other.bit.domain.peer.model.PeerName
 import com.yet1other.bit.feature.chat.ChatComponent
 import com.yet1other.bit.feature.chat.ChatComponent.Body
 import com.yet1other.bit.feature.chat.ChatComponent.Counter
@@ -305,7 +305,7 @@ class ChatStateMapperTest {
             message("a")
                 .copy(
                     reactions =
-                        com.yet1other.bit.domain.chat.MessageReactions(
+                        com.yet1other.bit.domain.chat.model.MessageReactions(
                             peer = listOf("🔥"),
                             mine = listOf("👍", "🔥"),
                             pending = setOf("👍"),

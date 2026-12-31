@@ -3,7 +3,7 @@ package com.yet1other.bit.feature.onboarding
 import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
-import com.yet1other.bit.domain.peer.Avatar
+import com.yet1other.bit.domain.peer.model.Avatar
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 

@@ -1,10 +1,10 @@
 package com.yet1other.bit.feature.tab.settings.page.data.store
 
 import com.arkivanov.mvikotlin.core.store.Store
-import com.yet1other.bit.domain.settings.LiveHistory
-import com.yet1other.bit.domain.storage.FileDownloads
-import com.yet1other.bit.domain.storage.MediaKeeping
-import com.yet1other.bit.domain.storage.StorageUsage
+import com.yet1other.bit.domain.settings.model.LiveHistory
+import com.yet1other.bit.domain.storage.model.FileDownloads
+import com.yet1other.bit.domain.storage.model.MediaKeeping
+import com.yet1other.bit.domain.storage.model.StorageUsage
 
 internal interface DataStorageStore : Store<DataStorageStore.Intent, DataStorageStore.State, DataStorageStore.Label> {
 

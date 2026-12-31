@@ -17,7 +17,7 @@ import com.yet1other.bit.database.group.model.NewGroupText
 import com.yet1other.bit.database.group.model.Renumbered
 import com.yet1other.bit.database.group.model.Withdrawn
 import com.yet1other.bit.domain.chat.MessageText
-import com.yet1other.bit.domain.chat.SendResult
+import com.yet1other.bit.domain.chat.model.SendResult
 import com.yet1other.bit.mesh.BroadcastResult
 import com.yet1other.bit.mesh.isSignedBy
 import com.yet1other.bit.mesh.wire.GroupMessage

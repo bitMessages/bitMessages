@@ -9,9 +9,9 @@ import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.yet1other.bit.domain.device.BluetoothPermission
 import com.yet1other.bit.domain.device.NotificationPermission
 import com.yet1other.bit.domain.live.LiveArea
-import com.yet1other.bit.domain.peer.Avatar
-import com.yet1other.bit.domain.peer.PeerName
-import com.yet1other.bit.domain.settings.ThemeMode
+import com.yet1other.bit.domain.peer.model.Avatar
+import com.yet1other.bit.domain.peer.model.PeerName
+import com.yet1other.bit.domain.settings.model.ThemeMode
 import com.yet1other.bit.feature.avatar.PreviewAvatarPickerComponent
 import com.yet1other.bit.feature.tab.settings.AppLanguage
 import com.yet1other.bit.feature.tab.settings.FakeBlocks

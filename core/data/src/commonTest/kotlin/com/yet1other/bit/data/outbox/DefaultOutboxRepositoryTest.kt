@@ -17,9 +17,9 @@ import com.yet1other.bit.database.message.model.NewOutgoing
 import com.yet1other.bit.database.message.model.NewOwnPhoto
 import com.yet1other.bit.database.message.model.NewPart
 import com.yet1other.bit.database.message.model.NewPhoto
-import com.yet1other.bit.domain.chat.ChatId
-import com.yet1other.bit.domain.chat.DeliveryStatus
-import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.chat.model.ChatId
+import com.yet1other.bit.domain.chat.model.DeliveryStatus
+import com.yet1other.bit.domain.chat.model.MessageKey
 import com.yet1other.bit.domain.outbox.OutboxContent
 import com.yet1other.bit.domain.outbox.OutboxItem
 import com.yet1other.bit.domain.outbox.SendAgainResult

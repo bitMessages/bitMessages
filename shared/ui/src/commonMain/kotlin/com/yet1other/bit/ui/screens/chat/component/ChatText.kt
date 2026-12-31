@@ -1,7 +1,7 @@
 package com.yet1other.bit.ui.screens.chat.component
 
 import androidx.compose.runtime.Composable
-import com.yet1other.bit.domain.chat.FileState
+import com.yet1other.bit.domain.chat.model.FileState
 import com.yet1other.bit.feature.chat.ChatComponent.Body
 import com.yet1other.bit.feature.chat.ChatComponent.FileTap
 import com.yet1other.bit.feature.chat.ChatComponent.Reach

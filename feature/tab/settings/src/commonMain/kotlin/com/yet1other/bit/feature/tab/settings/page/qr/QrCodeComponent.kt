@@ -3,7 +3,7 @@ package com.yet1other.bit.feature.tab.settings.page.qr
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.router.stack.ChildStack
 import com.arkivanov.decompose.value.Value
-import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.feature.tab.settings.page.qr.mine.MyQrCodeComponent
 import com.yet1other.bit.feature.verify.scan.ScanCodeComponent
 import kotlinx.serialization.Serializable

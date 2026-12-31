@@ -2,8 +2,8 @@ package com.yet1other.bit.messaging.sim
 
 import com.yet1other.bit.database.group.model.GroupMessageKind
 import com.yet1other.bit.database.group.model.GroupState
-import com.yet1other.bit.domain.group.CreateGroupResult
-import com.yet1other.bit.domain.group.GroupChangeResult
+import com.yet1other.bit.domain.group.model.CreateGroupResult
+import com.yet1other.bit.domain.group.model.GroupChangeResult
 import com.yet1other.bit.testing.Impairment
 import com.yet1other.bit.testing.SimAir
 import com.yet1other.bit.transport.PeerId

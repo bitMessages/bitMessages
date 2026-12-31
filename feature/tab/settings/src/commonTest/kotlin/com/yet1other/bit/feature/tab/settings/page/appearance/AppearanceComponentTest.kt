@@ -5,11 +5,11 @@ import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.resume
 import com.arkivanov.mvikotlin.core.utils.isAssertOnMainThreadEnabled
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
-import com.yet1other.bit.domain.settings.Appearance
-import com.yet1other.bit.domain.settings.ChatBackground
-import com.yet1other.bit.domain.settings.ColorPalette
-import com.yet1other.bit.domain.settings.MessageTextSize
-import com.yet1other.bit.domain.settings.ThemeMode
+import com.yet1other.bit.domain.settings.model.Appearance
+import com.yet1other.bit.domain.settings.model.ChatBackground
+import com.yet1other.bit.domain.settings.model.ColorPalette
+import com.yet1other.bit.domain.settings.model.MessageTextSize
+import com.yet1other.bit.domain.settings.model.ThemeMode
 import com.yet1other.bit.feature.tab.settings.page.appearance.store.AppearanceStoreFactory
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest

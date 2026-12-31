@@ -26,7 +26,7 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.yet1other.bit.domain.settings.ChatBackground
+import com.yet1other.bit.domain.settings.model.ChatBackground
 import com.yet1other.bit.resources.LocalDarkTheme
 import com.yet1other.bit.resources.LocalPureBlack
 import com.yet1other.bit.resources.Res

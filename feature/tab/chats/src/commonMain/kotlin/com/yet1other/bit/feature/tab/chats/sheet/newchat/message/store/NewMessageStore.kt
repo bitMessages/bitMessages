@@ -1,8 +1,8 @@
 package com.yet1other.bit.feature.tab.chats.sheet.newchat.message.store
 
 import com.arkivanov.mvikotlin.core.store.Store
-import com.yet1other.bit.domain.chat.ChatId
-import com.yet1other.bit.domain.peer.Person
+import com.yet1other.bit.domain.chat.model.ChatId
+import com.yet1other.bit.domain.peer.model.Person
 
 internal interface NewMessageStore : Store<NewMessageStore.Intent, NewMessageStore.State, Nothing> {
 

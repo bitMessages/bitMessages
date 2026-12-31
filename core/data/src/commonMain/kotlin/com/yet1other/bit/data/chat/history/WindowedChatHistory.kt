@@ -5,10 +5,10 @@ import com.yet1other.bit.data.storage.shown
 import com.yet1other.bit.data.storage.stored
 import com.yet1other.bit.database.message.model.MessagePlace
 import com.yet1other.bit.domain.chat.ChatHistory
-import com.yet1other.bit.domain.chat.GoTo
-import com.yet1other.bit.domain.chat.HistoryPlace
-import com.yet1other.bit.domain.chat.HistoryWindow
-import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.chat.model.GoTo
+import com.yet1other.bit.domain.chat.model.HistoryPlace
+import com.yet1other.bit.domain.chat.model.HistoryWindow
+import com.yet1other.bit.domain.chat.model.MessageKey
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow

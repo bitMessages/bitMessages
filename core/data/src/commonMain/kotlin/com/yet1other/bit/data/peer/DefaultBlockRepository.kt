@@ -4,8 +4,8 @@ import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.data.storage.shown
 import com.yet1other.bit.database.block.BlockDao
 import com.yet1other.bit.domain.peer.BlockRepository
-import com.yet1other.bit.domain.peer.BlockedPeer
-import com.yet1other.bit.domain.peer.PeerId
+import com.yet1other.bit.domain.peer.model.BlockedPeer
+import com.yet1other.bit.domain.peer.model.PeerId
 import com.yet1other.bit.messaging.PeerBlocks
 import com.yet1other.bit.transport.PeerId as TransportPeerId
 import dev.zacsweers.metro.Inject

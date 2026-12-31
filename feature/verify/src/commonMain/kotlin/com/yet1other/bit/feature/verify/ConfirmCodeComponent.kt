@@ -2,8 +2,8 @@ package com.yet1other.bit.feature.verify
 
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
-import com.yet1other.bit.domain.peer.Peer
-import com.yet1other.bit.domain.verify.VerifyRequest
+import com.yet1other.bit.domain.peer.model.Peer
+import com.yet1other.bit.domain.verify.model.VerifyRequest
 
 /**
  * The question on the phone whose code was scanned (ADR-013; Profile.dc.html "scanned-confirm"): "Sam scanned your

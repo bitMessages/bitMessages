@@ -6,11 +6,11 @@ import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
 import com.arkivanov.essenty.backhandler.BackDispatcher
 import com.arkivanov.essenty.backhandler.BackHandler
-import com.yet1other.bit.domain.settings.LiveHistory
-import com.yet1other.bit.domain.storage.FileDownloads
-import com.yet1other.bit.domain.storage.MediaKeeping
-import com.yet1other.bit.domain.storage.StorageUsage
-import com.yet1other.bit.domain.storage.StoredAmount
+import com.yet1other.bit.domain.settings.model.LiveHistory
+import com.yet1other.bit.domain.storage.model.FileDownloads
+import com.yet1other.bit.domain.storage.model.MediaKeeping
+import com.yet1other.bit.domain.storage.model.StorageUsage
+import com.yet1other.bit.domain.storage.model.StoredAmount
 import com.yet1other.bit.feature.tab.settings.dialog.choice.PreviewChoiceComponent
 import com.yet1other.bit.feature.tab.settings.page.data.DataStorageComponent.Dialog
 import com.yet1other.bit.feature.tab.settings.page.data.DataStorageComponent.Model

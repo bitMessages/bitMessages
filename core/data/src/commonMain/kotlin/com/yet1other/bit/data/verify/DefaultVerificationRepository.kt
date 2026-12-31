@@ -9,16 +9,16 @@ import com.yet1other.bit.data.peer.toTransport
 import com.yet1other.bit.data.storage.shown
 import com.yet1other.bit.database.failure.databaseCall
 import com.yet1other.bit.database.verify.VerifyDao
-import com.yet1other.bit.domain.peer.Peer
-import com.yet1other.bit.domain.peer.PeerId
 import com.yet1other.bit.domain.peer.PeerRepository
-import com.yet1other.bit.domain.verify.CheckCode
-import com.yet1other.bit.domain.verify.MyCode
-import com.yet1other.bit.domain.verify.SafetyNumber
-import com.yet1other.bit.domain.verify.ScanStep
+import com.yet1other.bit.domain.peer.model.Peer
+import com.yet1other.bit.domain.peer.model.PeerId
 import com.yet1other.bit.domain.verify.VerificationRepository
-import com.yet1other.bit.domain.verify.VerifiedPeer
-import com.yet1other.bit.domain.verify.VerifyRequest
+import com.yet1other.bit.domain.verify.model.CheckCode
+import com.yet1other.bit.domain.verify.model.MyCode
+import com.yet1other.bit.domain.verify.model.SafetyNumber
+import com.yet1other.bit.domain.verify.model.ScanStep
+import com.yet1other.bit.domain.verify.model.VerifiedPeer
+import com.yet1other.bit.domain.verify.model.VerifyRequest
 import com.yet1other.bit.messaging.ScanProgress
 import com.yet1other.bit.messaging.Verification
 import com.yet1other.bit.transport.PeerId as TransportPeerId

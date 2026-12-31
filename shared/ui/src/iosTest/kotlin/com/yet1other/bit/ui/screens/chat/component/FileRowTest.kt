@@ -27,8 +27,8 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import com.yet1other.bit.domain.chat.FileState
-import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.chat.model.FileState
+import com.yet1other.bit.domain.chat.model.MessageKey
 import com.yet1other.bit.feature.chat.ChatComponent.Body
 import com.yet1other.bit.feature.chat.ChatComponent.FileTap
 import com.yet1other.bit.feature.chat.ChatComponent.Item

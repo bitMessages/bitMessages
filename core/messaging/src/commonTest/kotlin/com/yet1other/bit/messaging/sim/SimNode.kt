@@ -21,11 +21,11 @@ import com.yet1other.bit.database.message.MessageDao
 import com.yet1other.bit.database.message.model.OwnReactions
 import com.yet1other.bit.database.message.model.OwnReactionsResult
 import com.yet1other.bit.database.peer.PeerDao
-import com.yet1other.bit.domain.chat.SendResult
-import com.yet1other.bit.domain.group.CreateGroupResult
+import com.yet1other.bit.domain.chat.model.SendResult
+import com.yet1other.bit.domain.group.model.CreateGroupResult
 import com.yet1other.bit.domain.outbox.SendAgainResult
 import com.yet1other.bit.domain.photo.Photo
-import com.yet1other.bit.domain.storage.FileDownloads
+import com.yet1other.bit.domain.storage.model.FileDownloads
 import com.yet1other.bit.media.file.DefaultFileStore
 import com.yet1other.bit.mesh.AnnounceGate
 import com.yet1other.bit.mesh.DefaultMeshRouter

@@ -5,7 +5,7 @@ import androidx.compose.ui.graphics.ImageBitmapConfig
 import androidx.compose.ui.graphics.colorspace.ColorSpace
 import androidx.compose.ui.graphics.colorspace.ColorSpaces
 import androidx.compose.ui.unit.IntSize
-import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.chat.model.MessageKey
 import com.yet1other.bit.ui.common.MAX_DECODED_SIDE
 import com.yet1other.bit.ui.common.coveringSide
 import kotlin.test.Test

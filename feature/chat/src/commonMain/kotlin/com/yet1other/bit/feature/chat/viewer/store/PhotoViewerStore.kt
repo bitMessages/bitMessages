@@ -1,8 +1,8 @@
 package com.yet1other.bit.feature.chat.viewer.store
 
 import com.arkivanov.mvikotlin.core.store.Store
-import com.yet1other.bit.domain.chat.ChatMessage
-import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.chat.model.ChatMessage
+import com.yet1other.bit.domain.chat.model.MessageKey
 
 internal interface PhotoViewerStore : Store<PhotoViewerStore.Intent, PhotoViewerStore.State, PhotoViewerStore.Label> {
 

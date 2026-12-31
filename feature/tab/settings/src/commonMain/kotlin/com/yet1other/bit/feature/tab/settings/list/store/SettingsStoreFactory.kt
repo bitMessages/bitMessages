@@ -13,8 +13,8 @@ import com.yet1other.bit.domain.identity.IdentityRepository
 import com.yet1other.bit.domain.identity.IdentityState
 import com.yet1other.bit.domain.identity.MyIdentity
 import com.yet1other.bit.domain.live.LiveAreaRepository
-import com.yet1other.bit.domain.peer.Avatar
 import com.yet1other.bit.domain.peer.BlockRepository
+import com.yet1other.bit.domain.peer.model.Avatar
 import com.yet1other.bit.domain.saved.SavedMessagesRepository
 import com.yet1other.bit.domain.settings.NotificationSettingsRepository
 import com.yet1other.bit.domain.settings.SettingsRepository

@@ -1,9 +1,9 @@
 package com.yet1other.bit.feature.tab.chats.page.archive.store
 
 import com.arkivanov.mvikotlin.core.store.Store
-import com.yet1other.bit.domain.chat.ChatDraft
-import com.yet1other.bit.domain.chat.ChatId
-import com.yet1other.bit.domain.chat.ChatSummary
+import com.yet1other.bit.domain.chat.model.ChatDraft
+import com.yet1other.bit.domain.chat.model.ChatId
+import com.yet1other.bit.domain.chat.model.ChatSummary
 import com.yet1other.bit.feature.tab.chats.page.archive.ArchiveComponent.Action as RowAction
 
 internal interface ArchiveStore : Store<ArchiveStore.Intent, ArchiveStore.State, ArchiveStore.Label> {

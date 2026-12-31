@@ -1,6 +1,6 @@
 package com.yet1other.bit.messaging.file
 
-import com.yet1other.bit.domain.storage.FileDownloads
+import com.yet1other.bit.domain.storage.model.FileDownloads
 
 /**
  * The row of `setting` that says which files come without a tap (ADR-063 §5). `:core:data` writes it. What cannot be

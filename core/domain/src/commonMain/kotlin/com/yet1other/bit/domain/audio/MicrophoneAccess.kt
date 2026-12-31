@@ -12,9 +12,3 @@ interface MicrophoneAccess {
     /** Asks the system when it has not been asked yet; otherwise returns [current]. */
     suspend fun request(): MicrophonePermission
 }
-
-enum class MicrophonePermission {
-    NotAsked,
-    Granted,
-    Denied,
-}

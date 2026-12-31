@@ -1,6 +1,8 @@
 package com.yet1other.bit.domain.group
 
-import com.yet1other.bit.domain.peer.Avatar
+import com.yet1other.bit.domain.group.model.GroupMembership
+import com.yet1other.bit.domain.group.model.GroupSummary
+import com.yet1other.bit.domain.peer.model.Avatar
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull

@@ -8,7 +8,7 @@ import com.arkivanov.essenty.lifecycle.subscribe
 import com.arkivanov.mvikotlin.core.instancekeeper.getStore
 import com.arkivanov.mvikotlin.extensions.coroutines.labels
 import com.yet1other.bit.common.decompose.asValue
-import com.yet1other.bit.domain.peer.PeerId
+import com.yet1other.bit.domain.peer.model.PeerId
 import com.yet1other.bit.domain.verify.VerificationRepository
 import com.yet1other.bit.feature.profile.page.verify.VerifyComponent.CameraAccess
 import com.yet1other.bit.feature.profile.page.verify.VerifyComponent.Dialog

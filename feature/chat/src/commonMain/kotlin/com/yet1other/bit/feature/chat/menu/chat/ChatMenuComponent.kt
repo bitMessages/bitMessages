@@ -2,9 +2,9 @@ package com.yet1other.bit.feature.chat.menu.chat
 
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
-import com.yet1other.bit.domain.chat.ChatCapabilities
-import com.yet1other.bit.domain.group.GroupMembership
-import com.yet1other.bit.domain.peer.PeerName
+import com.yet1other.bit.domain.chat.model.ChatCapabilities
+import com.yet1other.bit.domain.group.model.GroupMembership
+import com.yet1other.bit.domain.peer.model.PeerName
 
 /**
  * The chat's more-options menu under the top bar (Chat.dc.html "menu", "muted-menu").

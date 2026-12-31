@@ -1,9 +1,9 @@
 package com.yet1other.bit.feature.verify.scan.store
 
 import com.arkivanov.mvikotlin.core.store.Store
-import com.yet1other.bit.domain.chat.ChatId
-import com.yet1other.bit.domain.peer.Peer
-import com.yet1other.bit.domain.verify.CheckCode
+import com.yet1other.bit.domain.chat.model.ChatId
+import com.yet1other.bit.domain.peer.model.Peer
+import com.yet1other.bit.domain.verify.model.CheckCode
 import com.yet1other.bit.feature.verify.scan.ScanCodeComponent.Camera
 import com.yet1other.bit.feature.verify.scan.ScanCodeComponent.ScanResult
 

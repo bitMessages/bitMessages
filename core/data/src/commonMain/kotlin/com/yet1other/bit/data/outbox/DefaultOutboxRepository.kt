@@ -9,8 +9,8 @@ import com.yet1other.bit.data.storage.shown
 import com.yet1other.bit.data.storage.stored
 import com.yet1other.bit.database.OutboxItems
 import com.yet1other.bit.database.message.MessageDao
-import com.yet1other.bit.domain.chat.ChatId
-import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.chat.model.ChatId
+import com.yet1other.bit.domain.chat.model.MessageKey
 import com.yet1other.bit.domain.outbox.OutboxContent
 import com.yet1other.bit.domain.outbox.OutboxItem
 import com.yet1other.bit.domain.outbox.OutboxRepository

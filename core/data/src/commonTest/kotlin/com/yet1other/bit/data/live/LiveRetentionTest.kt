@@ -2,7 +2,7 @@ package com.yet1other.bit.data.live
 
 import com.yet1other.bit.database.live.LiveKind
 import com.yet1other.bit.database.live.NewLiveEntry
-import com.yet1other.bit.domain.settings.LiveHistory
+import com.yet1other.bit.domain.settings.model.LiveHistory
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.coroutines.flow.first

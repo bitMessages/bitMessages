@@ -1,5 +1,14 @@
 package com.yet1other.bit.domain.chat
 
+import com.yet1other.bit.domain.chat.model.ChatHeader
+import com.yet1other.bit.domain.chat.model.ChatId
+import com.yet1other.bit.domain.chat.model.ChatKind
+import com.yet1other.bit.domain.chat.model.ChatSummary
+import com.yet1other.bit.domain.chat.model.DeleteMessagesResult
+import com.yet1other.bit.domain.chat.model.MessageDetails
+import com.yet1other.bit.domain.chat.model.MessageKey
+import com.yet1other.bit.domain.chat.model.SendResult
+import com.yet1other.bit.domain.chat.model.SetReactionsResult
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.coroutines.flow.Flow

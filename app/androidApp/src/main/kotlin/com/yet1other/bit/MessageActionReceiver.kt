@@ -6,8 +6,8 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import com.yet1other.bit.domain.chat.ChatId
-import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.chat.model.ChatId
+import com.yet1other.bit.domain.chat.model.MessageKey
 import com.yet1other.bit.feature.root.link.AppLink
 import com.yet1other.bit.notifications.ActionBroadcast
 import com.yet1other.bit.notifications.MessageActions

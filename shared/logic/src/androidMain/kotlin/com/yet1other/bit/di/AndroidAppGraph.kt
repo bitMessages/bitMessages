@@ -6,7 +6,7 @@ import com.yet1other.bit.domain.audio.VoiceDrafts
 import com.yet1other.bit.domain.device.AppPresence
 import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.NotificationAccess
-import com.yet1other.bit.domain.settings.AppVersion
+import com.yet1other.bit.domain.settings.model.AppVersion
 import com.yet1other.bit.domain.wipe.WipeService
 import com.yet1other.bit.feature.chat.photos.PhotoCopies
 import com.yet1other.bit.feature.chat.share.CopyTimer

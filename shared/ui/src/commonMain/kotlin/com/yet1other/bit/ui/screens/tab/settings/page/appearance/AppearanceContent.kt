@@ -87,11 +87,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
-import com.yet1other.bit.domain.settings.Appearance
-import com.yet1other.bit.domain.settings.ChatBackground
-import com.yet1other.bit.domain.settings.ColorPalette
-import com.yet1other.bit.domain.settings.MessageTextSize
-import com.yet1other.bit.domain.settings.ThemeMode
+import com.yet1other.bit.domain.settings.model.Appearance
+import com.yet1other.bit.domain.settings.model.ChatBackground
+import com.yet1other.bit.domain.settings.model.ColorPalette
+import com.yet1other.bit.domain.settings.model.MessageTextSize
+import com.yet1other.bit.domain.settings.model.ThemeMode
 import com.yet1other.bit.feature.chat.PreviewChatComponent
 import com.yet1other.bit.feature.tab.settings.page.appearance.AppearanceComponent
 import com.yet1other.bit.feature.tab.settings.page.appearance.PreviewAppearanceComponent

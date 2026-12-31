@@ -1,15 +1,15 @@
 package com.yet1other.bit.feature.tab.chats.mapper
 
-import com.yet1other.bit.domain.chat.ChatDraft
-import com.yet1other.bit.domain.chat.ChatKind
-import com.yet1other.bit.domain.chat.ChatSummary
-import com.yet1other.bit.domain.chat.DeliveryStatus
-import com.yet1other.bit.domain.chat.LastMessage
+import com.yet1other.bit.domain.chat.model.ChatDraft
+import com.yet1other.bit.domain.chat.model.ChatKind
+import com.yet1other.bit.domain.chat.model.ChatSummary
+import com.yet1other.bit.domain.chat.model.DeliveryStatus
+import com.yet1other.bit.domain.chat.model.LastMessage
 import com.yet1other.bit.domain.device.BluetoothPermission
-import com.yet1other.bit.domain.group.GroupMembership
-import com.yet1other.bit.domain.group.GroupSummary
-import com.yet1other.bit.domain.peer.PeerName
+import com.yet1other.bit.domain.group.model.GroupMembership
+import com.yet1other.bit.domain.group.model.GroupSummary
 import com.yet1other.bit.domain.peer.avatarInitial
+import com.yet1other.bit.domain.peer.model.PeerName
 import com.yet1other.bit.domain.saved.SavedSummary
 import com.yet1other.bit.feature.tab.chats.ChatsComponent
 import com.yet1other.bit.feature.tab.chats.ChatsComponent.Bluetooth

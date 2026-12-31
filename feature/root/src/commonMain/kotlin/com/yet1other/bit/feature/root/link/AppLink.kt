@@ -1,6 +1,6 @@
 package com.yet1other.bit.feature.root.link
 
-import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.model.ChatId
 
 /**
  * A place in the app that something outside the component tree can ask for (ADR-057): today a tap on a notification.

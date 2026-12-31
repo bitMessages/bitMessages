@@ -2,8 +2,8 @@ package com.yet1other.bit.feature.profile.dialog.unverify
 
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
-import com.yet1other.bit.domain.peer.PeerId
-import com.yet1other.bit.domain.peer.PeerName
+import com.yet1other.bit.domain.peer.model.PeerId
+import com.yet1other.bit.domain.peer.model.PeerName
 
 /**
  * "Remove verification?" (ADR-013): on this phone only, and nobody is told. The profile closes it on every [Output].

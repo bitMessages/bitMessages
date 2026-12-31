@@ -8,8 +8,8 @@ import com.yet1other.bit.common.bytes.rest
 import com.yet1other.bit.common.bytes.toBytes
 import com.yet1other.bit.common.bytes.u8
 import com.yet1other.bit.crypto.VerifyCode
-import com.yet1other.bit.domain.chat.MessageReactions
 import com.yet1other.bit.domain.chat.ReactionEmoji
+import com.yet1other.bit.domain.chat.model.MessageReactions
 import com.yet1other.bit.domain.file.FileLimits
 import com.yet1other.bit.domain.file.FileName
 import com.yet1other.bit.domain.photo.PhotoLimits

@@ -5,7 +5,7 @@ import com.arkivanov.decompose.value.Value
 import com.arkivanov.mvikotlin.core.instancekeeper.getStore
 import com.yet1other.bit.common.decompose.asValue
 import com.yet1other.bit.common.decompose.combine
-import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.feature.tab.chats.ChatsComponent
 import com.yet1other.bit.feature.tab.chats.sheet.newchat.message.NewMessageComponent.Output
 import com.yet1other.bit.feature.tab.chats.sheet.newchat.message.mapper.toModel

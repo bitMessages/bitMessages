@@ -2,7 +2,7 @@ package com.yet1other.bit.data.live
 
 import com.yet1other.bit.database.live.LiveDao
 import com.yet1other.bit.database.setting.SettingDao
-import com.yet1other.bit.domain.settings.LiveHistory
+import com.yet1other.bit.domain.settings.model.LiveHistory
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first

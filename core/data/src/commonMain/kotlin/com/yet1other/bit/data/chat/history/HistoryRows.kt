@@ -10,10 +10,10 @@ import com.yet1other.bit.data.storage.now
 import com.yet1other.bit.database.group.GroupHistoryDao
 import com.yet1other.bit.database.message.HistoryDao
 import com.yet1other.bit.database.message.model.MessagePlace
-import com.yet1other.bit.domain.chat.ChatEntry
-import com.yet1other.bit.domain.chat.ChatId
-import com.yet1other.bit.domain.chat.ChatMessage
-import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.chat.model.ChatEntry
+import com.yet1other.bit.domain.chat.model.ChatId
+import com.yet1other.bit.domain.chat.model.ChatMessage
+import com.yet1other.bit.domain.chat.model.MessageKey
 import com.yet1other.bit.domain.settings.SettingsRepository
 import com.yet1other.bit.media.space.FreeSpace
 import com.yet1other.bit.messaging.MessageId

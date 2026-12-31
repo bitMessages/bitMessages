@@ -5,7 +5,7 @@ import com.arkivanov.mvikotlin.core.store.SimpleBootstrapper
 import com.arkivanov.mvikotlin.core.store.Store
 import com.arkivanov.mvikotlin.core.store.StoreFactory
 import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
-import com.yet1other.bit.domain.chat.DeliveryStatus
+import com.yet1other.bit.domain.chat.model.DeliveryStatus
 import com.yet1other.bit.domain.outbox.OutboxRepository
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.distinctUntilChanged

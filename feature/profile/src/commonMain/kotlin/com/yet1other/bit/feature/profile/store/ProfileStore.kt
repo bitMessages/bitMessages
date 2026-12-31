@@ -1,7 +1,7 @@
 package com.yet1other.bit.feature.profile.store
 
 import com.arkivanov.mvikotlin.core.store.Store
-import com.yet1other.bit.domain.chat.ChatHeader
+import com.yet1other.bit.domain.chat.model.ChatHeader
 
 /** The peer of one private chat, as `ChatRepository.chat(id)` knows it. */
 internal interface ProfileStore : Store<ProfileStore.Intent, ProfileStore.State, ProfileStore.Label> {

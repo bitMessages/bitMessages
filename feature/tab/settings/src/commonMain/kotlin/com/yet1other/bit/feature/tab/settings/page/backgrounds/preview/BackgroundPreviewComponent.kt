@@ -1,6 +1,6 @@
 package com.yet1other.bit.feature.tab.settings.page.backgrounds.preview
 
-import com.yet1other.bit.domain.settings.ChatBackground
+import com.yet1other.bit.domain.settings.model.ChatBackground
 
 /** C21 Preview: a sample chat on [background] with Cancel and Set background. */
 interface BackgroundPreviewComponent {

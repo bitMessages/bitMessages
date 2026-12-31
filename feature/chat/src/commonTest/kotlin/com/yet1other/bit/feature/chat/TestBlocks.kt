@@ -1,8 +1,8 @@
 package com.yet1other.bit.feature.chat
 
 import com.yet1other.bit.domain.peer.BlockRepository
-import com.yet1other.bit.domain.peer.BlockedPeer
-import com.yet1other.bit.domain.peer.PeerId
+import com.yet1other.bit.domain.peer.model.BlockedPeer
+import com.yet1other.bit.domain.peer.model.PeerId
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow

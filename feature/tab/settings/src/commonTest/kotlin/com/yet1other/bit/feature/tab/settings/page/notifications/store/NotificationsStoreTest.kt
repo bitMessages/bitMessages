@@ -3,7 +3,7 @@ package com.yet1other.bit.feature.tab.settings.page.notifications.store
 import com.arkivanov.mvikotlin.core.utils.isAssertOnMainThreadEnabled
 import com.arkivanov.mvikotlin.extensions.coroutines.labels
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
-import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.domain.device.NotificationPermission
 import com.yet1other.bit.feature.tab.settings.FakeChats
 import com.yet1other.bit.feature.tab.settings.FakeNotificationAccess

@@ -14,10 +14,10 @@ import com.yet1other.bit.database.driver.DriverResult
 import com.yet1other.bit.database.health.DatabaseCheck
 import com.yet1other.bit.database.health.FileCondition
 import com.yet1other.bit.di.MemoryFileDisk
-import com.yet1other.bit.domain.chat.ChatId
-import com.yet1other.bit.domain.chat.ChatMessage
-import com.yet1other.bit.domain.chat.HistoryPlace
-import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.chat.model.ChatId
+import com.yet1other.bit.domain.chat.model.ChatMessage
+import com.yet1other.bit.domain.chat.model.HistoryPlace
+import com.yet1other.bit.domain.chat.model.MessageKey
 import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.domain.wipe.WipeState
 import com.yet1other.bit.feature.root.launch.DatabaseClosedComponent.Why

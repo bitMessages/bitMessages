@@ -4,7 +4,7 @@ import com.yet1other.bit.data.time.STEADY_MS
 import com.yet1other.bit.data.time.steadySince
 import com.yet1other.bit.database.peer.PeerDao
 import com.yet1other.bit.database.setting.SettingDao
-import com.yet1other.bit.domain.peer.Peer
+import com.yet1other.bit.domain.peer.model.Peer
 import com.yet1other.bit.messaging.Messaging
 import com.yet1other.bit.transport.PeerId
 import dev.zacsweers.metro.Inject

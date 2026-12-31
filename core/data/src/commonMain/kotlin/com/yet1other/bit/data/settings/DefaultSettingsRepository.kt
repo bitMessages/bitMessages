@@ -7,11 +7,11 @@ import com.yet1other.bit.data.storage.shown
 import com.yet1other.bit.data.storage.stored
 import com.yet1other.bit.database.message.MessageDao
 import com.yet1other.bit.database.setting.SettingDao
-import com.yet1other.bit.domain.settings.AboutInfo
-import com.yet1other.bit.domain.settings.AppVersion
-import com.yet1other.bit.domain.settings.LiveHistory
 import com.yet1other.bit.domain.settings.SettingsRepository
-import com.yet1other.bit.domain.settings.ThemeMode
+import com.yet1other.bit.domain.settings.model.AboutInfo
+import com.yet1other.bit.domain.settings.model.AppVersion
+import com.yet1other.bit.domain.settings.model.LiveHistory
+import com.yet1other.bit.domain.settings.model.ThemeMode
 import com.yet1other.bit.protocol.SessionManager
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow

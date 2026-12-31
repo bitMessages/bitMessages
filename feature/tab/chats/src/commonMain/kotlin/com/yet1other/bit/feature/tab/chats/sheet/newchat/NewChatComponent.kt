@@ -3,7 +3,7 @@ package com.yet1other.bit.feature.tab.chats.sheet.newchat
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.router.stack.ChildStack
 import com.arkivanov.decompose.value.Value
-import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.feature.avatar.AvatarPickerComponent
 import com.yet1other.bit.feature.groups.name.GroupNameComponent
 import com.yet1other.bit.feature.groups.people.GroupPeopleComponent

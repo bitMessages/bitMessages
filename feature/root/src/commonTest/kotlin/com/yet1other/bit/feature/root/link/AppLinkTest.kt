@@ -1,6 +1,6 @@
 package com.yet1other.bit.feature.root.link
 
-import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.model.ChatId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull

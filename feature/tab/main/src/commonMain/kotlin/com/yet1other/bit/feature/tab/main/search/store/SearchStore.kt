@@ -1,7 +1,7 @@
 package com.yet1other.bit.feature.tab.main.search.store
 
 import com.arkivanov.mvikotlin.core.store.Store
-import com.yet1other.bit.domain.chat.ChatSummary
+import com.yet1other.bit.domain.chat.model.ChatSummary
 import com.yet1other.bit.domain.saved.SavedSummary
 import kotlinx.serialization.Serializable
 

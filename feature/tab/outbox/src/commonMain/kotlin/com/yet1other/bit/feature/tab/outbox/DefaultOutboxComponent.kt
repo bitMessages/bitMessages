@@ -7,7 +7,7 @@ import com.arkivanov.essenty.lifecycle.doOnResume
 import com.arkivanov.mvikotlin.core.instancekeeper.getStore
 import com.arkivanov.mvikotlin.extensions.coroutines.labels
 import com.yet1other.bit.common.decompose.asValue
-import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.chat.model.MessageKey
 import com.yet1other.bit.feature.tab.outbox.OutboxComponent.Notice
 import com.yet1other.bit.feature.tab.outbox.mapper.toModel
 import com.yet1other.bit.feature.tab.outbox.store.OutboxStore

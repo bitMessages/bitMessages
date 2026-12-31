@@ -1,12 +1,12 @@
 package com.yet1other.bit.feature.profile.page.verify
 
-import com.yet1other.bit.domain.peer.PeerId
-import com.yet1other.bit.domain.verify.MyCode
-import com.yet1other.bit.domain.verify.SafetyNumber
-import com.yet1other.bit.domain.verify.ScanStep
+import com.yet1other.bit.domain.peer.model.PeerId
 import com.yet1other.bit.domain.verify.VerificationRepository
-import com.yet1other.bit.domain.verify.VerifiedPeer
-import com.yet1other.bit.domain.verify.VerifyRequest
+import com.yet1other.bit.domain.verify.model.MyCode
+import com.yet1other.bit.domain.verify.model.SafetyNumber
+import com.yet1other.bit.domain.verify.model.ScanStep
+import com.yet1other.bit.domain.verify.model.VerifiedPeer
+import com.yet1other.bit.domain.verify.model.VerifyRequest
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow

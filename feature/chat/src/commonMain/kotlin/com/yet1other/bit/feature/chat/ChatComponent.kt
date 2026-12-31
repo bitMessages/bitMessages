@@ -4,15 +4,15 @@ import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.value.Value
 import com.arkivanov.essenty.backhandler.BackHandlerOwner
-import com.yet1other.bit.domain.chat.ChatId
-import com.yet1other.bit.domain.chat.ChatKind
-import com.yet1other.bit.domain.chat.FileState
-import com.yet1other.bit.domain.chat.GroupEvent
-import com.yet1other.bit.domain.chat.MessageKey
-import com.yet1other.bit.domain.group.GroupMembership
-import com.yet1other.bit.domain.peer.Avatar
-import com.yet1other.bit.domain.peer.PeerId
-import com.yet1other.bit.domain.peer.PeerName
+import com.yet1other.bit.domain.chat.model.ChatId
+import com.yet1other.bit.domain.chat.model.ChatKind
+import com.yet1other.bit.domain.chat.model.FileState
+import com.yet1other.bit.domain.chat.model.GroupEvent
+import com.yet1other.bit.domain.chat.model.MessageKey
+import com.yet1other.bit.domain.group.model.GroupMembership
+import com.yet1other.bit.domain.peer.model.Avatar
+import com.yet1other.bit.domain.peer.model.PeerId
+import com.yet1other.bit.domain.peer.model.PeerName
 import com.yet1other.bit.feature.block.BlockPeerComponent
 import com.yet1other.bit.feature.chat.dialog.clear.ClearHistoryComponent
 import com.yet1other.bit.feature.chat.dialog.delete.DeleteMessagesComponent
@@ -867,7 +867,7 @@ interface ChatComponent : BackHandlerOwner {
 
         /**
          * A new reaction was refused: you already have [max] different emoji on that message
-         * ([com.yet1other.bit.domain.chat.MessageReactions.MAX_PER_PERSON]). Removing one of yours always works.
+         * ([com.yet1other.bit.domain.chat.model.MessageReactions.MAX_PER_PERSON]). Removing one of yours always works.
          */
         data class ReactionLimit(val max: Int) : Notice
 

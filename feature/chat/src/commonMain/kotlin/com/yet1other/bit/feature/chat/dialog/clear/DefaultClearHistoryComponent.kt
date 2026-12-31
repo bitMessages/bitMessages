@@ -1,7 +1,7 @@
 package com.yet1other.bit.feature.chat.dialog.clear
 
 import com.arkivanov.decompose.ComponentContext
-import com.yet1other.bit.domain.peer.PeerName
+import com.yet1other.bit.domain.peer.model.PeerName
 import com.yet1other.bit.feature.chat.dialog.clear.ClearHistoryComponent.Output
 import dev.zacsweers.metro.Inject
 

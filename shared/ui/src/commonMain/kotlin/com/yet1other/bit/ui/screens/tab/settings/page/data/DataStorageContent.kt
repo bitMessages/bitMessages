@@ -20,10 +20,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
-import com.yet1other.bit.domain.settings.LiveHistory
-import com.yet1other.bit.domain.storage.FileDownloads
-import com.yet1other.bit.domain.storage.MediaKeeping
-import com.yet1other.bit.domain.storage.StorageUsage
+import com.yet1other.bit.domain.settings.model.LiveHistory
+import com.yet1other.bit.domain.storage.model.FileDownloads
+import com.yet1other.bit.domain.storage.model.MediaKeeping
+import com.yet1other.bit.domain.storage.model.StorageUsage
 import com.yet1other.bit.feature.tab.settings.page.data.DataStorageComponent
 import com.yet1other.bit.feature.tab.settings.page.data.DataStorageComponent.Dialog
 import com.yet1other.bit.feature.tab.settings.page.data.PreviewDataStorageComponent

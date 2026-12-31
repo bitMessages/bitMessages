@@ -1,6 +1,6 @@
 package com.yet1other.bit.messaging
 
-import com.yet1other.bit.domain.chat.ChatMessage
+import com.yet1other.bit.domain.chat.model.ChatMessage
 import com.yet1other.bit.domain.outbox.SendAgainResult
 import com.yet1other.bit.domain.photo.Photo
 import com.yet1other.bit.domain.photo.PhotoLimits
@@ -204,8 +204,8 @@ sealed interface SetReactionsResult {
     data object NoSuchMessage : SetReactionsResult
 
     /**
-     * More than [com.yet1other.bit.domain.chat.MessageReactions.MAX_PER_PERSON], a duplicate, or not an emoji; or the
-     * peer is blocked.
+     * More than [com.yet1other.bit.domain.chat.model.MessageReactions.MAX_PER_PERSON], a duplicate, or not an emoji; or
+     * the peer is blocked.
      */
     data object Invalid : SetReactionsResult
 }

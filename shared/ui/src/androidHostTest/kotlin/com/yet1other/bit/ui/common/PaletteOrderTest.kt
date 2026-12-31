@@ -1,7 +1,7 @@
 package com.yet1other.bit.ui.common
 
-import com.yet1other.bit.domain.settings.Appearance
-import com.yet1other.bit.domain.settings.ColorPalette
+import com.yet1other.bit.domain.settings.model.Appearance
+import com.yet1other.bit.domain.settings.model.ColorPalette
 import com.yet1other.bit.resources.AppPalette
 import kotlin.test.Test
 import kotlin.test.assertEquals

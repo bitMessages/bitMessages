@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.tooling.preview.Preview
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
-import com.yet1other.bit.domain.peer.PeerName
+import com.yet1other.bit.domain.peer.model.PeerName
 import com.yet1other.bit.feature.groups.info.remove.PreviewRemoveMemberComponent
 import com.yet1other.bit.feature.groups.info.remove.RemoveMemberComponent
 import com.yet1other.bit.resources.AppTheme

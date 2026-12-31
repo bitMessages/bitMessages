@@ -1,14 +1,14 @@
 package com.yet1other.bit.feature.tab.settings
 
-import com.yet1other.bit.domain.peer.Avatar
-import com.yet1other.bit.domain.peer.Peer
-import com.yet1other.bit.domain.peer.PeerId
-import com.yet1other.bit.domain.verify.MyCode
-import com.yet1other.bit.domain.verify.SafetyNumber
-import com.yet1other.bit.domain.verify.ScanStep
+import com.yet1other.bit.domain.peer.model.Avatar
+import com.yet1other.bit.domain.peer.model.Peer
+import com.yet1other.bit.domain.peer.model.PeerId
 import com.yet1other.bit.domain.verify.VerificationRepository
-import com.yet1other.bit.domain.verify.VerifiedPeer
-import com.yet1other.bit.domain.verify.VerifyRequest
+import com.yet1other.bit.domain.verify.model.MyCode
+import com.yet1other.bit.domain.verify.model.SafetyNumber
+import com.yet1other.bit.domain.verify.model.ScanStep
+import com.yet1other.bit.domain.verify.model.VerifiedPeer
+import com.yet1other.bit.domain.verify.model.VerifyRequest
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow

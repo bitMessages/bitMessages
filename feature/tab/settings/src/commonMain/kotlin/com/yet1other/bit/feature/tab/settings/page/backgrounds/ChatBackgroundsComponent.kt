@@ -3,7 +3,7 @@ package com.yet1other.bit.feature.tab.settings.page.backgrounds
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.value.Value
-import com.yet1other.bit.domain.settings.ChatBackground
+import com.yet1other.bit.domain.settings.model.ChatBackground
 import com.yet1other.bit.feature.tab.settings.page.backgrounds.preview.BackgroundPreviewComponent
 import kotlinx.coroutines.flow.Flow
 

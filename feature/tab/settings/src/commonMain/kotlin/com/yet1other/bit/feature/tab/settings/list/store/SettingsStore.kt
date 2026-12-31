@@ -1,12 +1,12 @@
 package com.yet1other.bit.feature.tab.settings.list.store
 
 import com.arkivanov.mvikotlin.core.store.Store
-import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.domain.device.BluetoothPermission
 import com.yet1other.bit.domain.identity.MyIdentity
 import com.yet1other.bit.domain.live.LiveArea
-import com.yet1other.bit.domain.peer.Avatar
-import com.yet1other.bit.domain.settings.ThemeMode
+import com.yet1other.bit.domain.peer.model.Avatar
+import com.yet1other.bit.domain.settings.model.ThemeMode
 
 internal interface SettingsStore : Store<SettingsStore.Intent, SettingsStore.State, SettingsStore.Label> {
 

@@ -1,6 +1,8 @@
 package com.yet1other.bit.domain.chat
 
-import kotlin.time.Instant
+import com.yet1other.bit.domain.chat.model.ChatDraft
+import com.yet1other.bit.domain.chat.model.ChatId
+import com.yet1other.bit.domain.chat.model.ChatPlace
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -23,9 +25,3 @@ interface ChatDraftRepository {
     /** Null: the list stands at the end. */
     suspend fun setPlace(chat: ChatId, place: ChatPlace?)
 }
-
-/** [replyTo]: the quoted message, null as well once it is gone. [at]: when the text or the reply changed last. */
-data class ChatDraft(val text: String, val replyTo: MessageKey?, val at: Instant)
-
-/** [message] is the last one on the screen; [offset] of it is below the edge, in dp. */
-data class ChatPlace(val message: MessageKey, val offset: Int)

@@ -24,8 +24,8 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.yet1other.bit.domain.chat.GroupEvent
-import com.yet1other.bit.domain.peer.PeerName
+import com.yet1other.bit.domain.chat.model.GroupEvent
+import com.yet1other.bit.domain.peer.model.PeerName
 import com.yet1other.bit.feature.chat.ChatComponent.Item
 import com.yet1other.bit.feature.chat.ChatComponent.SystemEvent
 import com.yet1other.bit.feature.chat.DayLabel

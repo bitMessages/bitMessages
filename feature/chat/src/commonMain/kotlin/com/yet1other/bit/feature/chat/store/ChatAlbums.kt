@@ -1,10 +1,10 @@
 package com.yet1other.bit.feature.chat.store
 
-import com.yet1other.bit.domain.chat.ChatEntry
-import com.yet1other.bit.domain.chat.ChatMessage
-import com.yet1other.bit.domain.chat.DeliveryStatus
-import com.yet1other.bit.domain.chat.MessageKey
-import com.yet1other.bit.domain.chat.PhotoState
+import com.yet1other.bit.domain.chat.model.ChatEntry
+import com.yet1other.bit.domain.chat.model.ChatMessage
+import com.yet1other.bit.domain.chat.model.DeliveryStatus
+import com.yet1other.bit.domain.chat.model.MessageKey
+import com.yet1other.bit.domain.chat.model.PhotoState
 import com.yet1other.bit.domain.photo.PhotoLimits
 
 /**

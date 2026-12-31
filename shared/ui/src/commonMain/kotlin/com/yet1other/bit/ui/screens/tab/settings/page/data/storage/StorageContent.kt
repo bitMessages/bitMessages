@@ -54,7 +54,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
-import com.yet1other.bit.domain.storage.StoredKind
+import com.yet1other.bit.domain.storage.model.StoredKind
 import com.yet1other.bit.feature.tab.settings.page.data.storage.PreviewStorageComponent
 import com.yet1other.bit.feature.tab.settings.page.data.storage.StorageComponent
 import com.yet1other.bit.feature.tab.settings.page.data.storage.StorageComponent.Dialog

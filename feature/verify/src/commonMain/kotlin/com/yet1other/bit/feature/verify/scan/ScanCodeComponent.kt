@@ -2,7 +2,7 @@ package com.yet1other.bit.feature.verify.scan
 
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
-import com.yet1other.bit.domain.chat.ChatId
+import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.feature.verify.PersonToVerify
 import kotlinx.coroutines.flow.Flow
 

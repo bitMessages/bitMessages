@@ -15,13 +15,13 @@ import com.yet1other.bit.database.message.MessageDao
 import com.yet1other.bit.database.message.model.MessageStatus
 import com.yet1other.bit.database.saved.SavedDao
 import com.yet1other.bit.database.setting.SettingDao
-import com.yet1other.bit.domain.chat.ChatId
-import com.yet1other.bit.domain.chat.DeliveryStatus
-import com.yet1other.bit.domain.chat.MessageKey
-import com.yet1other.bit.domain.settings.AboutInfo
-import com.yet1other.bit.domain.settings.LiveHistory
+import com.yet1other.bit.domain.chat.model.ChatId
+import com.yet1other.bit.domain.chat.model.DeliveryStatus
+import com.yet1other.bit.domain.chat.model.MessageKey
 import com.yet1other.bit.domain.settings.SettingsRepository
-import com.yet1other.bit.domain.settings.ThemeMode
+import com.yet1other.bit.domain.settings.model.AboutInfo
+import com.yet1other.bit.domain.settings.model.LiveHistory
+import com.yet1other.bit.domain.settings.model.ThemeMode
 import com.yet1other.bit.messaging.DeleteMessagesResult
 import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.Messaging
@@ -125,7 +125,7 @@ class ChatRepositoryPrivacyTest {
         val off = repository.messageDetails(ChatId(7), key)
 
         assertEquals(
-            com.yet1other.bit.domain.chat.MessageDetails(
+            com.yet1other.bit.domain.chat.model.MessageDetails(
                 sentAt = Instant.fromEpochMilliseconds(1),
                 deliveredAt = Instant.fromEpochMilliseconds(2),
                 readAt = Instant.fromEpochMilliseconds(3),

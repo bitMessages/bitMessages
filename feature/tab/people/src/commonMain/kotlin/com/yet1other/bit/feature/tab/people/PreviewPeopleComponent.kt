@@ -2,9 +2,9 @@ package com.yet1other.bit.feature.tab.people
 
 import com.arkivanov.decompose.value.MutableValue
 import com.arkivanov.decompose.value.Value
-import com.yet1other.bit.domain.chat.ChatId
-import com.yet1other.bit.domain.peer.Avatar
-import com.yet1other.bit.domain.peer.PeerName
+import com.yet1other.bit.domain.chat.model.ChatId
+import com.yet1other.bit.domain.peer.model.Avatar
+import com.yet1other.bit.domain.peer.model.PeerName
 import com.yet1other.bit.feature.tab.people.PeopleComponent.Model
 import com.yet1other.bit.feature.tab.people.PeopleComponent.Person
 import com.yet1other.bit.feature.tab.people.PeopleComponent.Reach

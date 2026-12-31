@@ -1,5 +1,10 @@
 package com.yet1other.bit.domain.chat
 
+import com.yet1other.bit.domain.chat.model.ChatKind
+import com.yet1other.bit.domain.chat.model.ChatMessage
+import com.yet1other.bit.domain.chat.model.MessageKey
+import com.yet1other.bit.domain.chat.model.MessageVoice
+import com.yet1other.bit.domain.chat.model.VoiceState
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue

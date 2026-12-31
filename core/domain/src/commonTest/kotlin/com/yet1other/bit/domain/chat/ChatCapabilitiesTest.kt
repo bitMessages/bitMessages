@@ -1,5 +1,6 @@
 package com.yet1other.bit.domain.chat
 
+import com.yet1other.bit.domain.chat.model.ChatKind
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

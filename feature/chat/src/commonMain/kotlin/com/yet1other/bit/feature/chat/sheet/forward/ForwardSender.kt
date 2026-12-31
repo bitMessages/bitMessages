@@ -2,11 +2,11 @@ package com.yet1other.bit.feature.chat.sheet.forward
 
 import com.yet1other.bit.common.AppDispatchers
 import com.yet1other.bit.common.Log
-import com.yet1other.bit.domain.chat.ChatId
-import com.yet1other.bit.domain.chat.ChatMessage
 import com.yet1other.bit.domain.chat.ChatRepository
-import com.yet1other.bit.domain.chat.SendResult
 import com.yet1other.bit.domain.chat.forwardText
+import com.yet1other.bit.domain.chat.model.ChatId
+import com.yet1other.bit.domain.chat.model.ChatMessage
+import com.yet1other.bit.domain.chat.model.SendResult
 import com.yet1other.bit.domain.photo.Photo
 import com.yet1other.bit.domain.saved.SavedItem
 import com.yet1other.bit.domain.saved.SavedMessagesRepository

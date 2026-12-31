@@ -1,7 +1,7 @@
 package com.yet1other.bit.ui.common
 
 import androidx.compose.runtime.Composable
-import com.yet1other.bit.domain.chat.MessageKey
+import com.yet1other.bit.domain.chat.model.MessageKey
 import com.yet1other.bit.feature.chat.files.FilePlace
 import com.yet1other.bit.feature.chat.sendfile.PickedFile
 

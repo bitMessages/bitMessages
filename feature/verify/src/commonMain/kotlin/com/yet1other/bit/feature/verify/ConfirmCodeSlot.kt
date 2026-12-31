@@ -10,7 +10,7 @@ import com.arkivanov.decompose.value.Value
 import com.arkivanov.essenty.lifecycle.subscribe
 import com.yet1other.bit.common.decompose.coroutineScope
 import com.yet1other.bit.domain.verify.VerificationRepository
-import com.yet1other.bit.domain.verify.VerifyRequest
+import com.yet1other.bit.domain.verify.model.VerifyRequest
 import com.yet1other.bit.feature.verify.ConfirmCodeComponent.Output
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch

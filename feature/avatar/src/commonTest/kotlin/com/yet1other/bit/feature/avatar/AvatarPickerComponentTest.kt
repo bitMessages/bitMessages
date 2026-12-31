@@ -6,7 +6,7 @@ import com.arkivanov.essenty.lifecycle.resume
 import com.arkivanov.mvikotlin.core.utils.isAssertOnMainThreadEnabled
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.yet1other.bit.common.state.RandomBytes
-import com.yet1other.bit.domain.peer.Avatar
+import com.yet1other.bit.domain.peer.model.Avatar
 import com.yet1other.bit.feature.avatar.AvatarPickerComponent.Kind
 import com.yet1other.bit.feature.avatar.AvatarPickerComponent.Output
 import com.yet1other.bit.feature.avatar.AvatarPickerComponent.Start

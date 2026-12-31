@@ -13,7 +13,7 @@ import com.yet1other.bit.domain.identity.IdentityKeysView
 import com.yet1other.bit.domain.identity.IdentityRepository
 import com.yet1other.bit.domain.identity.Nickname
 import com.yet1other.bit.domain.identity.NicknameCheck
-import com.yet1other.bit.domain.peer.Avatar
+import com.yet1other.bit.domain.peer.model.Avatar
 import com.yet1other.bit.domain.storage.storing
 import com.yet1other.bit.feature.onboarding.OnboardingComponent.Step
 import dev.zacsweers.metro.Inject

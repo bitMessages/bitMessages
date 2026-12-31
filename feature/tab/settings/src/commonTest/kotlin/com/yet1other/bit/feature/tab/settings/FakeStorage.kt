@@ -1,13 +1,13 @@
 package com.yet1other.bit.feature.tab.settings
 
-import com.yet1other.bit.domain.storage.ClearedContent
-import com.yet1other.bit.domain.storage.FileDownloads
-import com.yet1other.bit.domain.storage.MediaKeeping
 import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.domain.storage.StorageRepository
-import com.yet1other.bit.domain.storage.StorageUsage
-import com.yet1other.bit.domain.storage.StoredAmount
-import com.yet1other.bit.domain.storage.StoredKind
+import com.yet1other.bit.domain.storage.model.ClearedContent
+import com.yet1other.bit.domain.storage.model.FileDownloads
+import com.yet1other.bit.domain.storage.model.MediaKeeping
+import com.yet1other.bit.domain.storage.model.StorageUsage
+import com.yet1other.bit.domain.storage.model.StoredAmount
+import com.yet1other.bit.domain.storage.model.StoredKind
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow

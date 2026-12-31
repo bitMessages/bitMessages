@@ -1,6 +1,6 @@
 package com.yet1other.bit.messaging.sim
 
-import com.yet1other.bit.domain.group.GroupChangeResult
+import com.yet1other.bit.domain.group.model.GroupChangeResult
 import com.yet1other.bit.testing.SimAir
 import kotlin.math.abs
 import kotlin.test.Test

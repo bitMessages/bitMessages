@@ -1,9 +1,9 @@
 package com.yet1other.bit.feature.chat.store
 
 import com.yet1other.bit.common.Log
-import com.yet1other.bit.domain.chat.MessageKey
-import com.yet1other.bit.domain.chat.MessageVoice
-import com.yet1other.bit.domain.chat.VoiceState
+import com.yet1other.bit.domain.chat.model.MessageKey
+import com.yet1other.bit.domain.chat.model.MessageVoice
+import com.yet1other.bit.domain.chat.model.VoiceState
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope

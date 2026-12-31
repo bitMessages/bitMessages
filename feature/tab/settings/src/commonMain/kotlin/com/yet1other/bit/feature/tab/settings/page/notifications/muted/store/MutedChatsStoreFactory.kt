@@ -5,8 +5,8 @@ import com.arkivanov.mvikotlin.core.store.SimpleBootstrapper
 import com.arkivanov.mvikotlin.core.store.Store
 import com.arkivanov.mvikotlin.core.store.StoreFactory
 import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
-import com.yet1other.bit.domain.chat.ChatId
 import com.yet1other.bit.domain.chat.ChatRepository
+import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.domain.storage.storing
 import com.yet1other.bit.feature.tab.settings.page.notifications.muted.store.MutedChatsStore.Action
 import com.yet1other.bit.feature.tab.settings.page.notifications.muted.store.MutedChatsStore.Intent

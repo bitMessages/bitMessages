@@ -7,8 +7,8 @@ import com.yet1other.bit.crypto.group.GroupEpochKeys
 import com.yet1other.bit.crypto.group.GroupOuter
 import com.yet1other.bit.database.group.model.GroupPerson
 import com.yet1other.bit.database.group.model.GroupState
-import com.yet1other.bit.domain.group.CreateGroupResult
-import com.yet1other.bit.domain.group.GroupChangeResult
+import com.yet1other.bit.domain.group.model.CreateGroupResult
+import com.yet1other.bit.domain.group.model.GroupChangeResult
 import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.mesh.MeshRouter
 import com.yet1other.bit.mesh.wire.GroupMessage
