@@ -1,0 +1,25 @@
+<resources>
+    <string name="wipe_close">அழிக்காமல் மூடு</string>
+    <string name="wipe_screen_title">அவசர அழிப்பு</string>
+    <string name="wipe_title">எல்லாவற்றையும் அழிக்கவா?</string>
+    <string name="wipe_body">இது எல்லாச் சாட்களையும் உங்கள் அடையாளத்தையும் அழிக்கும். இதைச் செயல்தவிர்க்க முடியாது.</string>
+    <string name="wipe_title_keep_saved">சாட்களையும் உங்கள் அடையாளத்தையும் அழிக்கவா?</string>
+    <string name="wipe_body_keep_saved">இது எல்லாச் சாட்களையும், உங்கள் அடையாளத்தையும், சேமித்த மெசேஜ்களில் உள்ள குரல் மெசேஜ்களையும் அழிக்கும். அங்குள்ள உரைக் குறிப்புகள் வழக்கமாக இந்த ஃபோனில் இருக்கும், அங்கு ஃபார்வர்டு செய்தவை நீங்கள் யாருடன் பேசுகிறீர்கள் என்பதைக் காட்டலாம். இதைச் செயல்தவிர்க்க முடியாது.</string>
+    <string name="wipe_failed_title">அழிப்பு முடிவடையவில்லை</string>
+    <string name="wipe_failed_body">சில தரவு இன்னும் இந்த ஃபோனில் உள்ளது. மீண்டும் முயல பட்டனை அழுத்திப் பிடிக்கவும். தொடர்ந்து தோல்வியடைந்தால், சேமிப்பகத்தில் இடத்தைக் காலியாக்கவும் அல்லது ஆப்பை நீக்கவும்.</string>
+    <string name="wipe_hold">அழிக்க அழுத்திப் பிடிக்கவும்</string>
+    <string name="wipe_covered">வேறு ஆப் திரையை மறைக்கிறது. அழிக்க, அதை மூடவும்.</string>
+    <plurals name="wipe_hold_description">
+        <item quantity="one">எல்லாத் தரவையும் அழி. இருமுறை தட்டி, %1$d விநாடி பிடித்திருக்கவும்</item>
+        <item quantity="other">எல்லாத் தரவையும் அழி. இருமுறை தட்டி, %1$d விநாடிகள் பிடித்திருக்கவும்</item>
+    </plurals>
+    <plurals name="wipe_hold_description_keep_saved">
+        <item quantity="one">சாட்களையும் உங்கள் அடையாளத்தையும் அழி. இருமுறை தட்டி, %1$d விநாடி பிடித்திருக்கவும்</item>
+        <item quantity="other">சாட்களையும் உங்கள் அடையாளத்தையும் அழி. இருமுறை தட்டி, %1$d விநாடிகள் பிடித்திருக்கவும்</item>
+    </plurals>
+    <string name="wipe_progress">அழிப்பதற்கான அழுத்தத்தின் முன்னேற்றம்</string>
+    <plurals name="wipe_progress_left">
+        <item quantity="one">%1$d விநாடியில் அழிக்கப்படும்</item>
+        <item quantity="other">%1$d விநாடிகளில் அழிக்கப்படும்</item>
+    </plurals>
+</resources>

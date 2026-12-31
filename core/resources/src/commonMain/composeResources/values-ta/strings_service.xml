@@ -1,0 +1,11 @@
+<resources>
+    <string name="service_mesh_channel">Bluetooth நெட்வொர்க்</string>
+    <string name="service_mesh_title">Bluetooth நெட்வொர்க் இயக்கத்தில் உள்ளது</string>
+    <string name="service_mesh_turn_off">பின்னணியில் முடக்கு</string>
+    <string name="notification_messages_channel">மெசேஜ்கள்</string>
+    <string name="notification_new_message">புதிய மெசேஜ்</string>
+    <string name="notification_invitation">குழுவுக்கான அழைப்பு</string>
+    <string name="notification_mark_read">படித்ததாகக் குறி</string>
+    <string name="notification_reply_not_sent">அனுப்பவில்லை</string>
+    <string name="notification_reply_kept">அனுப்பவில்லை. நீங்கள் எழுதியது சாட்டில் உள்ளது.</string>
+</resources>

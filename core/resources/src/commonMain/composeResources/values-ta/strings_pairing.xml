@@ -1,0 +1,23 @@
+<resources>
+    <string name="pairing_ask_title">வேகப் பரிமாற்றத்துக்காக இணைக்கவா?</string>
+    <string name="pairing_ask_body">%1$s என்பவருக்கு 1 MB-ஐ விடப் பெரிய ஃபோட்டோக்களையும் ஃபைல்களையும் அனுப்ப வேகப் பரிமாற்றம் தேவை. %1$s என்பவரின் ஃபோனை 6 இலக்க PIN மூலம் ஒருமுறை இணைக்க வேண்டும்.</string>
+    <string name="pairing_pair">இணை</string>
+    <string name="pairing_pair_unavailable">இணை, 6 இலக்கங்களை உள்ளிடும் வரை கிடைக்காது</string>
+    <string name="pairing_show_title">%1$s என்பவரின் ஃபோனில் இந்த PIN-ஐ உள்ளிடவும்</string>
+    <string name="pairing_show_body">இரண்டு ஃபோன்களையும் அருகருகே வைத்திருக்கவும்.</string>
+    <string name="pairing_pin_description">PIN: %1$s</string>
+    <string name="pairing_enter_title">%1$s என்பவரின் ஃபோனில் உள்ள PIN-ஐ உள்ளிடவும்</string>
+    <string name="pairing_enter_body">%1$s என்பவரின் ஃபோனில் 6 இலக்க PIN தெரியும்.</string>
+    <string name="pairing_pin_label">6 இலக்க PIN</string>
+    <string name="pairing_pin_help">%1$s என்பவரின் ஃபோனில் தெரிகிறது · 6 இலக்கங்களில் %2$d</string>
+    <string name="pairing_pin_help_description">%1$s என்பவரின் ஃபோனில் தெரிகிறது. 6 இலக்கங்களில் %2$d.</string>
+    <string name="pairing_waiting_title">%1$s உடன் இணைக்கிறது</string>
+    <string name="pairing_waiting_body">இணைத்து முடியும் வரை இரண்டு ஃபோன்களையும் அருகருகே வைத்திருக்கவும்.</string>
+    <string name="pairing_progress">இணைக்கிறது</string>
+    <string name="pairing_success_title">வேகப் பரிமாற்றம் இயக்கத்தில் உள்ளது</string>
+    <string name="pairing_success_body">%1$s என்பவருக்கான ஃபோட்டோக்களும் ஃபைல்களும், %1$s அருகில் இருக்கும்போது வேகப் பரிமாற்றம் மூலம் செல்லும். %1$s என்பவரின் சுயவிவரத்தில் இப்போது இது தெரியும்.</string>
+    <string name="pairing_done">முடிந்தது</string>
+    <string name="pairing_failure_title">இணைப்பு முடிவடையவில்லை</string>
+    <string name="pairing_failure_body">ஃபோன்களை அருகருகே வைத்து, Wi-Fi இயக்கத்தில் உள்ளதா எனப் பார்க்கவும். பிறகு மீண்டும் முயலவும்.</string>
+    <string name="pairing_try_again">மீண்டும் முயல்க</string>
+</resources>

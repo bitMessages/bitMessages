@@ -144,6 +144,7 @@
 				ru,
 				sr,
 				sv,
+				ta,
 				tr,
 				uk,
 				ur,

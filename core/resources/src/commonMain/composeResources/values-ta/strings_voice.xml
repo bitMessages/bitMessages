@@ -1,0 +1,4 @@
+<resources>
+    <string name="voice_microphone_denied">குரல் மெசேஜ்களைப் பதிவுசெய்ய, அமைப்புகளில் இந்த ஆப்பிற்கு மைக்ரோஃபோனை அனுமதிக்கவும்.</string>
+    <string name="voice_recording_failed">குரல் மெசேஜைப் பதிவுசெய்ய முடியவில்லை. மீண்டும் முயலவும்.</string>
+</resources>

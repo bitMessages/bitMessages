@@ -1,0 +1,19 @@
+<resources>
+    <string name="people_scan_qr">QR குறியீட்டை ஸ்கேன் செய்</string>
+    <string name="people_section_in_area">இப்போது இந்தப் பகுதியில் · %1$d</string>
+    <string name="people_section_in_area_label">இப்போது இந்தப் பகுதியில், %1$d</string>
+    <string name="people_section_in_area_empty">இப்போது இந்தப் பகுதியில்</string>
+    <string name="people_section_favorites">பிடித்தவர்கள்</string>
+    <string name="people_section_verified">சரிபார்க்கப்பட்டவர்கள்</string>
+    <string name="people_section_recent">சமீபத்தில் அருகில் இருந்தவர்கள்</string>
+    <string name="people_section_results">“%1$s” தேடல் முடிவுகள்</string>
+    <string name="people_no_one_refresh">இப்போது இந்தப் பகுதியில் யாரும் இல்லை. மீண்டும் தேட கீழே இழுக்கவும்.</string>
+    <string name="people_no_one">இப்போது இந்தப் பகுதியில் யாரும் இல்லை.</string>
+    <string name="people_no_results">“%1$s” உடன் பொருந்துபவர் யாரும் இல்லை.</string>
+    <string name="people_seen">கடைசியாக: %1$s</string>
+    <string name="people_favorite">பிடித்தவர்</string>
+    <string name="people_open_profile">சுயவிவரத்தைத் திற</string>
+    <string name="people_empty_title">இன்னும் யாரும் இல்லை</string>
+    <string name="people_empty_body">இந்தப் பகுதிக்கு வருபவர்கள் இங்கே தோன்றுவார்கள்.</string>
+    <string name="people_no_selection">ஒரு நபரைத் தேர்ந்தெடுக்கவும்</string>
+</resources>

@@ -1,0 +1,136 @@
+<resources>
+    <string name="avatar_title">அவதாரைத் தேர்ந்தெடுங்கள்</string>
+    <string name="avatar_close_label">சேமிக்காமல் மூடு</string>
+    <string name="avatar_preview_label">உங்கள் அவதார்: %1$s, %2$s</string>
+    <string name="avatar_caption_default">இயல்பு, உங்கள் கீயில் இருந்து உருவாக்கப்பட்டது</string>
+    <string name="avatar_caption_chosen">நெட்வொர்க் சென்றடையும் எவரும் விரைவில் இதைப் பார்ப்பார்கள்</string>
+    <string name="avatar_shuffle">மாற்றிக் காட்டு</string>
+    <string name="avatar_kind_shapes">வடிவங்கள்</string>
+    <string name="avatar_kind_emoji">எமோஜி</string>
+    <string name="avatar_kind_letter">எழுத்து</string>
+    <string name="avatar_color">நிறம்</string>
+    <string name="avatar_emoji_label">எமோஜி %1$s</string>
+    <string name="avatar_letter_label">எழுத்து %1$s</string>
+    <string name="avatar_letter_text">நீங்கள் தேர்ந்தெடுக்கும் நிறத்தில் உங்கள் பெயரின் முதல் எழுத்து. பெயரை மாற்றினால் இதுவும் மாறும்.</string>
+    <string name="avatar_group_title">குழு அவதார்</string>
+    <string name="avatar_back_label">சேமிக்காமல் பின்செல்</string>
+    <string name="avatar_group_preview_label">குழு அவதார்: %1$s, %2$s</string>
+    <string name="avatar_group_caption_new">குழுவில் உள்ள அனைவரும் இதைப் பார்ப்பார்கள்</string>
+    <string name="avatar_group_caption_default">இயல்பு, குழு ஐடியில் இருந்து உருவாக்கப்பட்டது</string>
+    <string name="avatar_group_caption_chosen">அடுத்த குழுப் புதுப்பிப்பில் உறுப்பினர்கள் இதைப் பார்ப்பார்கள்</string>
+    <string name="avatar_group_letter_text">நீங்கள் தேர்ந்தெடுக்கும் நிறத்தில் குழுப் பெயரின் முதல் எழுத்து. குழுவின் பெயர் மாறினால் இதுவும் மாறும்.</string>
+    <string name="avatar_use_default">இயல்பைப் பயன்படுத்து</string>
+    <string name="avatar_change_label">அவதாரை மாற்று</string>
+    <string-array name="avatar_shape_names">
+        <item>கூழாங்கல்</item>
+        <item>வைரம்</item>
+        <item>சிகரம்</item>
+        <item>அறுகோணம்</item>
+        <item>துளி</item>
+        <item>இலை</item>
+        <item>இதயம்</item>
+        <item>பிறைநிலா</item>
+        <item>மினுமினுப்பு</item>
+        <item>நட்சத்திரம்</item>
+        <item>வெடிப்பு</item>
+        <item>சூரியன்</item>
+        <item>நட்சத்திரக் குறி</item>
+        <item>மணல் கடிகாரம்</item>
+        <item>காற்றாடிப் பூ</item>
+        <item>திசைகாட்டி</item>
+        <item>மூவிதழ்</item>
+        <item>பூ</item>
+        <item>மலர்</item>
+        <item>ரோஜா வடிவம்</item>
+        <item>பூங்கொத்து</item>
+        <item>வளையம்</item>
+        <item>இலக்கு</item>
+        <item>கோள்</item>
+        <item>கோடுகள்</item>
+        <item>அலைகள்</item>
+        <item>வளைந்து நெளிந்த கோடு</item>
+        <item>அம்புக்கோடுகள்</item>
+        <item>வானவில்</item>
+        <item>சிக்னல்</item>
+        <item>ஈக்வலைசர்</item>
+        <item>மின்னல்</item>
+        <item>ஐந்து</item>
+        <item>மூன்று</item>
+        <item>ஒளிவட்டம்</item>
+        <item>கொத்து</item>
+        <item>சதுரக்கட்டம்</item>
+        <item>ஓடுகள்</item>
+        <item>பிக்சல் இதயம்</item>
+        <item>ஒட்டுப்போர்வை</item>
+        <item>புன்னகை</item>
+        <item>கண்சிமிட்டல்</item>
+        <item>பேய்</item>
+        <item>பூனை</item>
+        <item>ரோபோ</item>
+        <item>முளை</item>
+        <item>மலை</item>
+        <item>மீன்</item>
+        <item>மேகம்</item>
+        <item>பனித்துகள்</item>
+        <item>பைன் மரம்</item>
+        <item>காளான்</item>
+        <item>தீச்சுடர்</item>
+        <item>கள்ளிச்செடி</item>
+        <item>பாதம்</item>
+        <item>இறகு</item>
+        <item>கிரீடம்</item>
+        <item>ரத்தினம்</item>
+        <item>சாவி</item>
+        <item>நங்கூரம்</item>
+        <item>குடை</item>
+        <item>மணி</item>
+        <item>கோப்பை</item>
+        <item>பட்டம்</item>
+        <item>கனசதுரம்</item>
+        <item>சுருள்</item>
+        <item>முடிவிலி</item>
+        <item>ஹாஷ்</item>
+        <item>பாதி</item>
+        <item>கால் பகுதிகள்</item>
+        <item>சுழற்சி</item>
+        <item>இணைப்புகள்</item>
+        <item>ஆந்தை</item>
+        <item>பறவை</item>
+        <item>முயல்</item>
+        <item>கரடி</item>
+        <item>தவளை</item>
+        <item>நரி</item>
+        <item>வண்ணத்துப்பூச்சி</item>
+        <item>நத்தை</item>
+    </string-array>
+    <string-array name="avatar_color_names">
+        <item>வெளிர் ரோஜா</item>
+        <item>வெளிர் ஆப்ரிகாட்</item>
+        <item>வெளிர் கடுகு</item>
+        <item>வெளிர் பாசி</item>
+        <item>வெளிர் டீல்</item>
+        <item>வெளிர் வானம்</item>
+        <item>வெளிர் ஐரிஸ்</item>
+        <item>வெளிர் ஆர்க்கிட்</item>
+        <item>அடர் ரோஜா</item>
+        <item>அடர் ஆப்ரிகாட்</item>
+        <item>அடர் கடுகு</item>
+        <item>அடர் பாசி</item>
+        <item>அடர் டீல்</item>
+        <item>அடர் வானம்</item>
+        <item>அடர் ஐரிஸ்</item>
+        <item>அடர் ஆர்க்கிட்</item>
+        <item>கல்</item>
+        <item>மூடுபனி</item>
+        <item>கிராஃபைட்</item>
+        <item>அம்பர் பழுப்பு</item>
+        <item>வெளிர் பவளம்</item>
+        <item>வெளிர் எலுமிச்சை</item>
+        <item>வெளிர் கடல்</item>
+        <item>வெளிர் வயலட்</item>
+        <item>அடர் பவளம்</item>
+        <item>அடர் எலுமிச்சை</item>
+        <item>அடர் கடல்</item>
+        <item>அடர் வயலட்</item>
+    </string-array>
+</resources>

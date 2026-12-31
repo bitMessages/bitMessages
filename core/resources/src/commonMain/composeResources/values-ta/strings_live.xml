@@ -1,0 +1,31 @@
+<resources>
+    <string name="live_title">ஏரியா லைவ் சாட்</string>
+    <plurals name="live_in_area">
+        <item quantity="one">இந்தப் பகுதியில் %1$d · பொது</item>
+        <item quantity="other">இந்தப் பகுதியில் %1$d · பொது</item>
+    </plurals>
+    <string name="live_out_of_range">தொடர்பு எல்லைக்கு வெளியே</string>
+    <string name="live_public">பொது சாட்</string>
+    <plurals name="live_in_area_description">
+        <item quantity="one">இந்தப் பகுதியில் %1$d, பொது</item>
+        <item quantity="other">இந்தப் பகுதியில் %1$d, பொது</item>
+    </plurals>
+    <string name="live_banner_public">பொதுவானது. என்க்ரிப்ட் செய்யப்படவில்லை. நெட்வொர்க் சென்றடையும் எவரும் இதைப் படிக்கலாம்.</string>
+    <string name="live_nickname_verified">%1$s, சரிபார்க்கப்பட்டவர்</string>
+    <string name="live_nickname_fingerprint">%1$s, கைரேகையின் தொடக்கம் %2$s</string>
+    <string name="live_nickname_options">விருப்பங்களைத் திற</string>
+    <string name="live_event_joined">%1$s இந்தப் பகுதிக்கு வந்தார்</string>
+    <string name="live_event_you_left">இந்தப் பகுதியை விட்டுச் சென்றீர்கள்: %1$s</string>
+    <string name="live_empty_title">இன்னும் மெசேஜ்கள் இல்லை</string>
+    <string name="live_empty_hint">பொதுவானது, என்க்ரிப்ட் செய்யப்படவில்லை: நெட்வொர்க் சென்றடையும் எவரும் இதைப் படிக்கலாம்.</string>
+    <string name="live_composer_placeholder">இந்தப் பகுதியில் உள்ள அனைவருக்கும் மெசேஜ்</string>
+    <string name="live_send">இந்தப் பகுதியில் உள்ள அனைவருக்கும் அனுப்பு</string>
+    <string name="live_nobody_near">இப்போது அருகில் யாரும் இல்லை.</string>
+    <string name="live_not_sent">அனுப்பவில்லை</string>
+    <string name="live_still_nobody">இன்னும் அருகில் யாரும் இல்லை. அனுப்பவில்லை.</string>
+    <string name="live_still_no_bluetooth">%1$s அனுப்பவில்லை.</string>
+    <string name="live_counter_hint">லைவ் மெசேஜ் ஒரே பாக்கெட்டில் அடங்க வேண்டும்.</string>
+    <string name="live_counter_hint_over">ஏரியா லைவ் சாட்டுக்கு இது மிக நீளமானது. சுருக்கவும்.</string>
+    <string name="live_action_message_privately">தனியாக மெசேஜ் அனுப்பு</string>
+    <string name="live_no_private_chat">தனிப்பட்ட சாட்டைத் திறக்க முடியவில்லை.</string>
+</resources>
