@@ -1,0 +1,4 @@
+<resources>
+    <string name="voice_microphone_denied">Chcete-li nahrávat hlasové zprávy, povolte této aplikaci mikrofon v Nastavení.</string>
+    <string name="voice_recording_failed">Hlasovou zprávu se nepodařilo nahrát. Zkuste to znovu.</string>
+</resources>

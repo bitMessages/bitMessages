@@ -1,0 +1,6 @@
+<resources>
+    <string name="onboarding_avatar_note">Klepnutím na avatar ho změníte.</string>
+    <string name="onboarding_fingerprint_label">Otisk: %1$s</string>
+    <string name="onboarding_perm_note_android">Na Androidu 11 a starším aplikace žádá o polohu. Android ji potřebuje k hledání přes Bluetooth.</string>
+    <string name="onboarding_location_body">Na Androidu 11 a starším Bluetooth s vypnutou polohou žádné telefony nenajde. Aplikace vaši polohu nepoužívá.</string>
+</resources>

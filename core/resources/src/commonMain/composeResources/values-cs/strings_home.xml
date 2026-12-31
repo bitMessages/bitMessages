@@ -1,0 +1,175 @@
+<resources>
+    <string name="home_title">bitMessages</string>
+    <string name="home_title_label">bitMessages. Dlouhým stisknutím spustíte nouzové smazání</string>
+    <string name="home_wipe_counting">Smazání všech dat za %1$d s</string>
+    <string name="home_wipe_body">Chaty, klíče a kontakty v tomto telefonu. Zhasnutím displeje to zastavíte</string>
+    <string name="home_wipe_counting_keep_saved">Smazání chatů a vaší identity za %1$d s</string>
+    <string name="home_wipe_body_keep_saved">Uložené zprávy obvykle zůstanou. Zhasnutím displeje to zastavíte</string>
+    <string name="home_wipe_cancel_label">Zrušit. Nic se nesmaže</string>
+    <string name="home_wipe_stopped">Nic se nesmazalo</string>
+    <string name="home_wipe_stopped_left">Zastaveno, když jste opustili obrazovku. Nic se nesmazalo</string>
+    <plurals name="home_chip_in_area">
+        <item quantity="one">%1$d peer v této oblasti. Síť Bluetooth je zapnutá.</item>
+        <item quantity="few">%1$d peers v této oblasti. Síť Bluetooth je zapnutá.</item>
+        <item quantity="many">%1$d peers v této oblasti. Síť Bluetooth je zapnutá.</item>
+        <item quantity="other">%1$d peers v této oblasti. Síť Bluetooth je zapnutá.</item>
+    </plurals>
+    <string name="home_chip_no_peers">V této oblasti nejsou žádní peers. Síť Bluetooth je zapnutá.</string>
+    <string name="home_chip_bluetooth_on">Síť Bluetooth je zapnutá.</string>
+    <string name="home_chip_bluetooth_off">Bluetooth je vypnutý.</string>
+    <string name="home_chip_bluetooth_not_allowed">Bluetooth není povolený.</string>
+    <string name="home_chip_location_off">Poloha je vypnutá.</string>
+    <string name="home_chip_short_bluetooth_off">Bluetooth vypnutý</string>
+    <string name="home_bt_off_title">Bluetooth je vypnutý</string>
+    <string name="home_bt_off_body">Zapněte ho v nastavení telefonu. Bez něj aplikace nenajde lidi ani neodešle zprávy.</string>
+    <string name="home_bt_denied_title">Bluetooth není povolený</string>
+    <string name="home_bt_denied_body">Povolte Bluetooth, aby aplikace mohla hledat peers a posílat zprávy.</string>
+    <string name="home_bt_denied_action">Povolit Bluetooth</string>
+    <string name="home_location_off_title">Poloha je vypnutá</string>
+    <string name="home_location_off_body">V této verzi Androidu aplikace s vypnutou polohou žádné peers nenajde.</string>
+    <string name="home_live_area">Živý chat v okolí</string>
+    <plurals name="home_live_area_sub">
+        <item quantity="one">%1$d v této oblasti · Veřejné</item>
+        <item quantity="few">%1$d v této oblasti · Veřejné</item>
+        <item quantity="many">%1$d v této oblasti · Veřejné</item>
+        <item quantity="other">%1$d v této oblasti · Veřejné</item>
+    </plurals>
+    <plurals name="home_live_area_label">
+        <item quantity="one">Živý chat v okolí, veřejný chat. %1$d peer v této oblasti</item>
+        <item quantity="few">Živý chat v okolí, veřejný chat. %1$d peers v této oblasti</item>
+        <item quantity="many">Živý chat v okolí, veřejný chat. %1$d peers v této oblasti</item>
+        <item quantity="other">Živý chat v okolí, veřejný chat. %1$d peers v této oblasti</item>
+    </plurals>
+    <string name="home_live_area_nobody">Teď v této oblasti nikdo není</string>
+    <string name="home_live_area_bluetooth_off">Pro připojení zapněte Bluetooth</string>
+    <string name="home_live_area_not_allowed">Pro připojení povolte Bluetooth</string>
+    <string name="home_live_area_location_off">Pro připojení zapněte polohu</string>
+    <string name="home_live_area_label_state">Živý chat v okolí, veřejný chat. %1$s</string>
+    <string name="home_live_area_label_unknown">Živý chat v okolí, veřejný chat</string>
+    <string name="home_row_group">skupina</string>
+    <string name="home_row_pinned">připnuto</string>
+    <string name="home_row_muted">ztlumeno</string>
+    <plurals name="home_row_hops">
+        <item quantity="one">Přes %1$d skok</item>
+        <item quantity="few">Přes %1$d skoky</item>
+        <item quantity="many">Přes %1$d skoku</item>
+        <item quantity="other">Přes %1$d skoků</item>
+    </plurals>
+    <plurals name="home_row_unread">
+        <item quantity="one">%1$d nepřečtená</item>
+        <item quantity="few">%1$d nepřečtené</item>
+        <item quantity="many">%1$d nepřečtené</item>
+        <item quantity="other">%1$d nepřečtených</item>
+    </plurals>
+    <string name="home_preview_sender">%1$s: %2$s</string>
+    <string name="home_preview_draft">Koncept:</string>
+    <string name="home_preview_voice">Hlasová zpráva, %1$s</string>
+    <string name="home_preview_photo">Fotka · %1$s</string>
+    <string name="home_preview_photo_label">Fotka, %1$s</string>
+    <string name="home_preview_file">%1$s · %2$s</string>
+    <string name="home_preview_file_label">Soubor, %1$s</string>
+    <string name="home_preview_file_label_caption">Soubor, %1$s, %2$s</string>
+    <string name="home_preview_reaction">%1$s, reakce %2$s na „%3$s“</string>
+    <string name="home_status_failed">Neodesláno</string>
+    <string name="home_action_pin">Připnout</string>
+    <string name="home_action_unpin">Odepnout</string>
+    <string name="home_action_mute">Ztlumit</string>
+    <string name="home_action_unmute">Zrušit ztlumení</string>
+    <string name="home_action_archive">Archivovat</string>
+    <string name="home_action_unarchive">Zrušit archivaci</string>
+    <string name="home_action_delete">Smazat</string>
+    <string name="home_action_open">Otevřít chat</string>
+    <string name="home_action_select">Vybrat</string>
+    <string name="home_action_unselect">Zrušit výběr</string>
+    <plurals name="home_selected">
+        <item quantity="one">Vybráno: %1$d</item>
+        <item quantity="few">Vybráno: %1$d</item>
+        <item quantity="many">Vybráno: %1$d</item>
+        <item quantity="other">Vybráno: %1$d</item>
+    </plurals>
+    <string name="home_cancel_selection">Zrušit výběr</string>
+    <string name="home_archived">Archivované</string>
+    <plurals name="home_archived_label">
+        <item quantity="one">Archivované, %1$d chat</item>
+        <item quantity="few">Archivované, %1$d chaty</item>
+        <item quantity="many">Archivované, %1$d chatu</item>
+        <item quantity="other">Archivované, %1$d chatů</item>
+    </plurals>
+    <plurals name="home_empty_peers">
+        <item quantity="one">V této oblasti je %1$d peer. Chcete-li někomu napsat, klepněte na plus.</item>
+        <item quantity="few">V této oblasti jsou %1$d peers. Chcete-li někomu napsat, klepněte na plus.</item>
+        <item quantity="many">V této oblasti je %1$d peers. Chcete-li někomu napsat, klepněte na plus.</item>
+        <item quantity="other">V této oblasti je %1$d peers. Chcete-li někomu napsat, klepněte na plus.</item>
+    </plurals>
+    <string name="home_empty_open_live">Otevřít živý chat</string>
+    <string name="home_no_results_title">Žádné chaty nenalezeny</string>
+    <string name="home_no_results_body">Hledání „%1$s“ neodpovídá žádný chat.</string>
+    <string name="home_create">Nová zpráva nebo nová skupina</string>
+    <string name="home_new_message">Nová zpráva</string>
+    <string name="home_new_group_size">Až %1$d lidí</string>
+    <string name="home_new_scan">Naskenovat QR kód</string>
+    <string name="home_new_scan_body">Ověřte přítele a začněte chat</string>
+    <string name="home_new_bt_off">Bluetooth je vypnutý, takže se nezobrazuje nikdo poblízku. Zprávy lidem, které znáte, čekají ve složce K odeslání.</string>
+    <string name="home_new_bt_denied">Aplikace nesmí používat Bluetooth, takže se nezobrazuje nikdo poblízku. Zprávy lidem, které znáte, čekají ve složce K odeslání.</string>
+    <string name="home_new_location_off">Poloha je vypnutá, takže se v této verzi Androidu nezobrazuje nikdo poblízku. Zprávy lidem, které znáte, čekají ve složce K odeslání.</string>
+    <plurals name="home_snackbar_deleted">
+        <item quantity="one">Smazán %1$d chat</item>
+        <item quantity="few">Smazány %1$d chaty</item>
+        <item quantity="many">Smazáno %1$d chatu</item>
+        <item quantity="other">Smazáno %1$d chatů</item>
+    </plurals>
+    <string name="home_snackbar_undo">Vrátit zpět</string>
+    <plurals name="home_snackbar_left_area">
+        <item quantity="one">Opustili jste oblast. %1$d skupina je mimo dosah.</item>
+        <item quantity="few">Opustili jste oblast. %1$d skupiny jsou mimo dosah.</item>
+        <item quantity="many">Opustili jste oblast. %1$d skupiny je mimo dosah.</item>
+        <item quantity="other">Opustili jste oblast. %1$d skupin je mimo dosah.</item>
+    </plurals>
+    <string name="home_network_title">Síť</string>
+    <string name="home_network_in_area">V této oblasti</string>
+    <string name="home_network_nearby">Poblízku (1 skok)</string>
+    <string name="home_network_via_hops">Přes skoky (až 7)</string>
+    <plurals name="home_network_peers">
+        <item quantity="one">%1$d peer</item>
+        <item quantity="few">%1$d peers</item>
+        <item quantity="many">%1$d peers</item>
+        <item quantity="other">%1$d peers</item>
+    </plurals>
+    <string name="home_network_fast_transfer">Rychlý přenos</string>
+    <string name="home_network_battery">Režim baterie</string>
+    <string name="home_network_on">Zapnuto</string>
+    <string name="home_network_off">Vypnuto</string>
+    <string name="home_network_not_allowed">Není povoleno</string>
+    <string name="home_network_location_off">Poloha vypnutá</string>
+    <string name="home_battery_balanced">Vyvážený</string>
+    <string name="home_battery_saver">Úspora baterie</string>
+    <string name="home_battery_always_on">Vždy zapnuto</string>
+    <string name="home_network_settings">Nastavení sítě</string>
+    <string name="home_archive_back">Zpět na chaty</string>
+    <string name="home_archive_note">Když přijde nová zpráva, chat se vrátí mezi Chaty. Ztlumené chaty zůstávají tady.</string>
+    <string name="home_archive_empty">Žádné archivované chaty</string>
+    <string-array name="home_weekdays">
+        <item>po</item>
+        <item>út</item>
+        <item>st</item>
+        <item>čt</item>
+        <item>pá</item>
+        <item>so</item>
+        <item>ne</item>
+    </string-array>
+    <string-array name="home_months">
+        <item>led</item>
+        <item>úno</item>
+        <item>bře</item>
+        <item>dub</item>
+        <item>kvě</item>
+        <item>čvn</item>
+        <item>čvc</item>
+        <item>srp</item>
+        <item>zář</item>
+        <item>říj</item>
+        <item>lis</item>
+        <item>pro</item>
+    </string-array>
+    <string name="home_date">%1$d. %2$s</string>
+</resources>

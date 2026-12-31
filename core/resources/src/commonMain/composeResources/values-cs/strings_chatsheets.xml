@@ -1,0 +1,170 @@
+<resources>
+    <string name="chatsheet_menu_view_profile">Zobrazit profil</string>
+    <string name="chatsheet_menu_search">Hledat</string>
+    <string name="chatsheet_menu_mute">Ztlumit</string>
+    <string name="chatsheet_menu_unmute">Zrušit ztlumení</string>
+    <string name="chatsheet_menu_clear_history">Vymazat historii v tomto telefonu</string>
+    <string name="chatsheet_day_today">Dnes</string>
+    <string name="chatsheet_day_yesterday">Včera</string>
+    <string name="chatsheet_day_date">%1$d. %2$s</string>
+    <string-array name="chatsheet_months">
+        <item>led</item>
+        <item>úno</item>
+        <item>bře</item>
+        <item>dub</item>
+        <item>kvě</item>
+        <item>čvn</item>
+        <item>čvc</item>
+        <item>srp</item>
+        <item>zář</item>
+        <item>říj</item>
+        <item>lis</item>
+        <item>pro</item>
+    </string-array>
+    <string name="chatsheet_moment">%1$s %2$s</string>
+    <string name="chatsheet_size_kb">%1$d kB</string>
+    <string name="chatsheet_size_mb">%1$d,%2$d MB</string>
+    <string name="chatsheet_size_mb_whole">%1$d MB</string>
+    <string name="chatsheet_quote">„%1$s“</string>
+    <string name="chatsheet_body_photo">Fotka</string>
+    <string name="chatsheet_body_voice">Hlasová zpráva</string>
+    <string name="chatsheet_body_with_size">%1$s · %2$s</string>
+    <string name="chatsheet_body_with_size_a11y">%1$s, %2$s</string>
+    <string name="chatsheet_info_title">Informace o zprávě</string>
+    <string name="chatsheet_info_read">Přečteno</string>
+    <string name="chatsheet_info_failed">Nedoručeno</string>
+    <string name="chatsheet_info_received">Přijato</string>
+    <string name="chatsheet_info_edited">Upraveno</string>
+    <string name="chatsheet_info_edit_waiting">Druhá osoba změnu zatím nedostala</string>
+    <string name="chatsheet_info_transport">Přenos</string>
+    <string name="chatsheet_info_fast_transfer">Rychlý přenos</string>
+    <string name="chatsheet_info_path">Cesta</string>
+    <string name="chatsheet_info_path_direct">Přímo</string>
+    <plurals name="chatsheet_info_path_hops">
+        <item quantity="one">Přes %1$d skok</item>
+        <item quantity="few">Přes %1$d skoky</item>
+        <item quantity="many">Přes %1$d skoku</item>
+        <item quantity="other">Přes %1$d skoků</item>
+    </plurals>
+    <string name="chatsheet_emoji_title">Přidat reakci</string>
+    <string name="chatsheet_emoji_search">Hledat emoji</string>
+    <string name="chatsheet_emoji_categories">Kategorie emoji</string>
+    <string name="chatsheet_emoji_cat_recent">Nedávné</string>
+    <string name="chatsheet_emoji_cat_smileys">Smajlíci a lidé</string>
+    <string name="chatsheet_emoji_cat_animals">Zvířata a příroda</string>
+    <string name="chatsheet_emoji_cat_food">Jídlo a pití</string>
+    <string name="chatsheet_emoji_cat_travel">Cestování a místa</string>
+    <string name="chatsheet_emoji_cat_activities">Aktivity</string>
+    <string name="chatsheet_emoji_cat_objects">Předměty</string>
+    <string name="chatsheet_emoji_cat_symbols">Symboly</string>
+    <string name="chatsheet_emoji_cat_flags">Vlajky</string>
+    <plurals name="chatsheet_emoji_results">
+        <item quantity="one">%1$d výsledek</item>
+        <item quantity="few">%1$d výsledky</item>
+        <item quantity="many">%1$d výsledku</item>
+        <item quantity="other">%1$d výsledků</item>
+    </plurals>
+    <string name="chatsheet_emoji_footer_browse">Klepnutím přidáte. Zvýrazněné jsou vaše: klepnutím je odeberete.</string>
+    <string name="chatsheet_emoji_footer_search">Klepnutím reakci přidáte. Klepnutím na zvýrazněnou odeberete svou.</string>
+    <string name="chatsheet_emoji_react">Reagovat</string>
+    <string name="chatsheet_emoji_remove">Odebrat vaši reakci</string>
+    <plurals name="chatsheet_reactions_title">
+        <item quantity="one">%1$d reakce</item>
+        <item quantity="few">%1$d reakce</item>
+        <item quantity="many">%1$d reakce</item>
+        <item quantity="other">%1$d reakcí</item>
+    </plurals>
+    <string name="chatsheet_reactions_you">Vy</string>
+    <plurals name="chatsheet_reactions_row">
+        <item quantity="one">%1$s: %2$d reakce</item>
+        <item quantity="few">%1$s: %2$d reakce</item>
+        <item quantity="many">%1$s: %2$d reakce</item>
+        <item quantity="other">%1$s: %2$d reakcí</item>
+    </plurals>
+    <string name="chatsheet_reactions_yours">Vaše reakce: %1$s</string>
+    <string name="chatsheet_reactions_remove">Odebrat</string>
+    <string name="chatsheet_reactions_peer">%1$s, reakce %2$s</string>
+    <string name="chatsheet_reactions_add">Přidat reakci</string>
+    <string name="chatsheet_attach_title">Přiložit fotky nebo soubory</string>
+    <string name="chatsheet_attach_recent">Nedávné</string>
+    <string name="chatsheet_attach_gallery">Galerie</string>
+    <string name="chatsheet_attach_files">Soubory</string>
+    <string name="chatsheet_attach_files_note">Soubory se posílají tak, jak jsou, i s údaji uloženými uvnitř.</string>
+    <plurals name="chatsheet_attach_partial">
+        <item quantity="one">Povolili jste přístup k %1$d fotce.</item>
+        <item quantity="few">Povolili jste přístup k %1$d fotkám.</item>
+        <item quantity="many">Povolili jste přístup k %1$d fotky.</item>
+        <item quantity="other">Povolili jste přístup k %1$d fotkám.</item>
+    </plurals>
+    <string name="chatsheet_attach_manage">Spravovat</string>
+    <string name="chatsheet_attach_bluetooth_only">Tento chat je teď dosažitelný jen přes Bluetooth. Fotky se komprimují pod 1 MB. Soubory nad 1 MB potřebují rychlý přenos.</string>
+    <string name="chatsheet_attach_photo">Fotka, %1$s</string>
+    <string name="chatsheet_attach_photo_selected">Fotka, %1$s, vybraná %2$d</string>
+    <string name="chatsheet_attach_none_title">Povolte přístup k fotkám</string>
+    <string name="chatsheet_attach_none_body">Tady se zobrazují nedávné fotky. Můžete je také vybírat jednu po druhé.</string>
+    <string name="chatsheet_attach_choose">Vybrat z galerie</string>
+    <string name="chatsheet_attach_allow">Povolit přístup</string>
+    <string name="chatsheet_attach_original">Původní kvalita</string>
+    <string name="chatsheet_attach_original_off">Vypnuto: fotky se komprimují pod 1 MB.</string>
+    <string name="chatsheet_attach_original_on">Posílá fotky tak, jak jsou. Větší a pomalejší.</string>
+    <string name="chatsheet_attach_original_needs_fast">Potřebuje rychlý přenos</string>
+    <plurals name="chatsheet_attach_selected">
+        <item quantity="one">Vybráno: %1$d</item>
+        <item quantity="few">Vybráno: %1$d</item>
+        <item quantity="many">Vybráno: %1$d</item>
+        <item quantity="other">Vybráno: %1$d</item>
+    </plurals>
+    <string name="chatsheet_attach_select">Vyberte fotky</string>
+    <string name="chatsheet_attach_send">Odeslat</string>
+    <string name="chatsheet_attach_send_count">Odeslat %1$d · %2$s</string>
+    <string name="chatsheet_attach_send_count_a11y">Odeslat %1$d, %2$s</string>
+    <string name="chatsheet_forward_title">Přeposlat</string>
+    <string name="chatsheet_forward_search">Hledat lidi a skupiny</string>
+    <string name="chatsheet_forward_nearby">Poblízku</string>
+    <string name="chatsheet_forward_waits">Mimo dosah. Počká ve složce K odeslání.</string>
+    <string name="chatsheet_forward_photos_nearby">Mimo dosah. Fotky jdou jen lidem poblízku.</string>
+    <plurals name="chatsheet_forward_members">
+        <item quantity="one">%1$d člen</item>
+        <item quantity="few">%1$d členové</item>
+        <item quantity="many">%1$d člena</item>
+        <item quantity="other">%1$d členů</item>
+    </plurals>
+    <plurals name="chatsheet_forward_members_in_range">
+        <item quantity="one">Dostane to %1$d člen v dosahu</item>
+        <item quantity="few">Dostanou to %1$d členové v dosahu</item>
+        <item quantity="many">Dostane to %1$d člena v dosahu</item>
+        <item quantity="other">Dostane to %1$d členů v dosahu</item>
+    </plurals>
+    <string name="chatsheet_forward_not_available">Nedostupné</string>
+    <plurals name="chatsheet_forward_send">
+        <item quantity="one">Odeslat do %1$d chatu</item>
+        <item quantity="few">Odeslat do %1$d chatů</item>
+        <item quantity="many">Odeslat do %1$d chatu</item>
+        <item quantity="other">Odeslat do %1$d chatů</item>
+    </plurals>
+    <string name="chatsheet_forward_none">Žádní lidé ani skupiny nenalezeny</string>
+    <string name="chatsheet_delete_one_title">Smazat zprávu v tomto telefonu?</string>
+    <plurals name="chatsheet_delete_many_title">
+        <item quantity="one">Smazat %1$d zprávu v tomto telefonu?</item>
+        <item quantity="few">Smazat %1$d zprávy v tomto telefonu?</item>
+        <item quantity="many">Smazat %1$d zprávy v tomto telefonu?</item>
+        <item quantity="other">Smazat %1$d zpráv v tomto telefonu?</item>
+    </plurals>
+    <string name="chatsheet_delete_one_body">V telefonu uživatele %1$s zůstane. Nelze to vrátit zpět.</string>
+    <string name="chatsheet_delete_many_body">V telefonu uživatele %1$s zůstanou. Nelze to vrátit zpět.</string>
+    <string name="chatsheet_delete_alone_body">Nelze to vrátit zpět.</string>
+    <string name="chatsheet_delete_confirm">Smazat</string>
+    <string name="chatsheet_delete_everyone_option">Smazat i pro: %1$s</string>
+    <string name="chatsheet_delete_everyone_one_title">Smazat zprávu u všech?</string>
+    <plurals name="chatsheet_delete_everyone_many_title">
+        <item quantity="one">Smazat %1$d zprávu u všech?</item>
+        <item quantity="few">Smazat %1$d zprávy u všech?</item>
+        <item quantity="many">Smazat %1$d zprávy u všech?</item>
+        <item quantity="other">Smazat %1$d zpráv u všech?</item>
+    </plurals>
+    <string name="chatsheet_delete_everyone_one_body">Zmizí i z telefonu uživatele %1$s, jakmile bude v dosahu. Nelze to vrátit zpět.</string>
+    <string name="chatsheet_delete_everyone_many_body">Zmizí i z telefonu uživatele %1$s, jakmile bude v dosahu. Nelze to vrátit zpět.</string>
+    <string name="chatsheet_clear_history_title">Vymazat historii v tomto telefonu?</string>
+    <string name="chatsheet_clear_history_body">V telefonu uživatele %1$s zprávy zůstanou. Vaše dosud neodeslané se neodešlou. Nelze to vrátit zpět.</string>
+    <string name="chatsheet_clear_history_confirm">Vymazat</string>
+</resources>

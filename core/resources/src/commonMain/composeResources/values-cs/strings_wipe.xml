@@ -1,0 +1,31 @@
+<resources>
+    <string name="wipe_close">Zavřít bez smazání</string>
+    <string name="wipe_screen_title">Nouzové smazání</string>
+    <string name="wipe_title">Smazat vše?</string>
+    <string name="wipe_body">Smažou se všechny chaty a vaše identita. Nelze to vrátit zpět.</string>
+    <string name="wipe_title_keep_saved">Smazat chaty a vaši identitu?</string>
+    <string name="wipe_body_keep_saved">Smažou se všechny chaty, vaše identita a hlasové zprávy v Uložených zprávách. Textové poznámky tam obvykle v telefonu zůstanou a ty přeposlané mohou prozradit, s kým mluvíte. Nelze to vrátit zpět.</string>
+    <string name="wipe_failed_title">Smazání se nedokončilo</string>
+    <string name="wipe_failed_body">Některá data jsou stále v tomto telefonu. Podržte tlačítko znovu. Pokud to dál selhává, uvolněte úložiště nebo aplikaci smažte.</string>
+    <string name="wipe_hold">Smažete podržením</string>
+    <string name="wipe_covered">Displej zakrývá jiná aplikace. Chcete-li mazat, zavřete ji.</string>
+    <plurals name="wipe_hold_description">
+        <item quantity="one">Smazat všechna data. Dvakrát klepněte a podržte %1$d sekundu</item>
+        <item quantity="few">Smazat všechna data. Dvakrát klepněte a podržte %1$d sekundy</item>
+        <item quantity="many">Smazat všechna data. Dvakrát klepněte a podržte %1$d sekundy</item>
+        <item quantity="other">Smazat všechna data. Dvakrát klepněte a podržte %1$d sekund</item>
+    </plurals>
+    <plurals name="wipe_hold_description_keep_saved">
+        <item quantity="one">Smazat chaty a vaši identitu. Dvakrát klepněte a podržte %1$d sekundu</item>
+        <item quantity="few">Smazat chaty a vaši identitu. Dvakrát klepněte a podržte %1$d sekundy</item>
+        <item quantity="many">Smazat chaty a vaši identitu. Dvakrát klepněte a podržte %1$d sekundy</item>
+        <item quantity="other">Smazat chaty a vaši identitu. Dvakrát klepněte a podržte %1$d sekund</item>
+    </plurals>
+    <string name="wipe_progress">Průběh podržení pro smazání</string>
+    <plurals name="wipe_progress_left">
+        <item quantity="one">Smazání za %1$d sekundu</item>
+        <item quantity="few">Smazání za %1$d sekundy</item>
+        <item quantity="many">Smazání za %1$d sekundy</item>
+        <item quantity="other">Smazání za %1$d sekund</item>
+    </plurals>
+</resources>

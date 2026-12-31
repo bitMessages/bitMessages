@@ -1,0 +1,11 @@
+<resources>
+    <string name="service_mesh_channel">Síť Bluetooth</string>
+    <string name="service_mesh_title">Síť Bluetooth je zapnutá</string>
+    <string name="service_mesh_turn_off">Vypnout na pozadí</string>
+    <string name="notification_messages_channel">Zprávy</string>
+    <string name="notification_new_message">Nová zpráva</string>
+    <string name="notification_invitation">Pozvánka do skupiny</string>
+    <string name="notification_mark_read">Označit jako přečtené</string>
+    <string name="notification_reply_not_sent">Neodesláno</string>
+    <string name="notification_reply_kept">Neodesláno. Váš text je v chatu.</string>
+</resources>

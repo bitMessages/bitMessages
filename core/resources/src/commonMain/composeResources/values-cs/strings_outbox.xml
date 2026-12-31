@@ -1,0 +1,69 @@
+<resources>
+    <plurals name="outbox_waiting">
+        <item quantity="one">%1$d čeká</item>
+        <item quantity="few">%1$d čekají</item>
+        <item quantity="many">%1$d čeká</item>
+        <item quantity="other">%1$d čeká</item>
+    </plurals>
+    <plurals name="outbox_failed">
+        <item quantity="one">Neodesláno: %1$d</item>
+        <item quantity="few">Neodesláno: %1$d</item>
+        <item quantity="many">Neodesláno: %1$d</item>
+        <item quantity="other">Neodesláno: %1$d</item>
+    </plurals>
+    <string name="outbox_summary">%1$s · %2$s</string>
+    <string name="outbox_summary_label">%1$s, %2$s</string>
+    <string name="outbox_nothing">Nic nečeká</string>
+    <string name="outbox_line_android">Optimalizace baterie může aplikaci na pozadí zastavit.</string>
+    <string name="outbox_line_ios">Když aplikace není otevřená, doručování je pomalejší.</string>
+    <string name="outbox_line_empty">Tady čekají zprávy pro peers a členy skupin mimo dosah.</string>
+    <string name="outbox_reason_out_of_range">Peer mimo dosah od %1$s</string>
+    <string name="outbox_reason_out_of_range_now">Peer mimo dosah</string>
+    <string name="outbox_reason_sending">Právě se odesílá</string>
+    <string name="outbox_reason_waiting_recipient">Čeká se na telefon příjemce</string>
+    <string name="outbox_reason_in_range_not_sent">Peer v dosahu, zatím neodesláno</string>
+    <string name="outbox_reason_no_peers">Žádní peers poblízku od %1$s</string>
+    <string name="outbox_reason_photo">Fotka se odešle, až bude %1$s poblízku.</string>
+    <string name="outbox_reason_delivered">Doručeno %1$d z %2$d</string>
+    <plurals name="outbox_reason_waiting_members">
+        <item quantity="one">Čeká se na %1$d člena</item>
+        <item quantity="few">Čeká se na %1$d členy</item>
+        <item quantity="many">Čeká se na %1$d člena</item>
+        <item quantity="other">Čeká se na %1$d členů</item>
+    </plurals>
+    <string name="outbox_reason_failed">Nedoručeno</string>
+    <plurals name="outbox_reason_not_delivered">
+        <item quantity="one">Nedoručeno %1$d členovi</item>
+        <item quantity="few">Nedoručeno %1$d členům</item>
+        <item quantity="many">Nedoručeno %1$d člena</item>
+        <item quantity="other">Nedoručeno %1$d členům</item>
+    </plurals>
+    <string name="outbox_fails_in">Vyprší za %1$d h</string>
+    <plurals name="outbox_fails_in_label">
+        <item quantity="one">Vyprší za %1$d hodinu</item>
+        <item quantity="few">Vyprší za %1$d hodiny</item>
+        <item quantity="many">Vyprší za %1$d hodiny</item>
+        <item quantity="other">Vyprší za %1$d hodin</item>
+    </plurals>
+    <string name="outbox_partly_delivered">Doručeno %1$d z %2$d. Časový limit pro odeslání vypršel</string>
+    <string name="outbox_too_old">Na opětovné odeslání příliš stará</string>
+    <string name="outbox_cancel">Zrušit</string>
+    <string name="outbox_delete">Smazat</string>
+    <string name="outbox_retry">Zkusit hned</string>
+    <string name="outbox_send_again">Odeslat znovu</string>
+    <string name="outbox_cancel_label">Zrušit zprávu pro: %1$s</string>
+    <string name="outbox_retry_label">Zkusit hned znovu odeslat zprávu pro: %1$s</string>
+    <string name="outbox_delete_label">Smazat zprávu pro: %1$s</string>
+    <string name="outbox_send_again_label">Odeslat znovu: %1$s</string>
+    <plurals name="outbox_send_again_group_label">
+        <item quantity="one">Odeslat znovu %1$d členovi skupiny %2$s, který ji nedostal</item>
+        <item quantity="few">Odeslat znovu %1$d členům skupiny %2$s, kteří ji nedostali</item>
+        <item quantity="many">Odeslat znovu %1$d člena skupiny %2$s, kteří ji nedostali</item>
+        <item quantity="other">Odeslat znovu %1$d členům skupiny %2$s, kteří ji nedostali</item>
+    </plurals>
+    <string name="outbox_card_label">Zpráva pro %1$s: %2$s. %3$s</string>
+    <string name="outbox_card_group_label">Skupinová zpráva pro %1$s: %2$s. %3$s</string>
+    <string name="outbox_delete_failed">Zpráva se nesmazala. Zkuste to znovu.</string>
+    <string name="outbox_send_again_failed">Zpráva se znovu neodeslala. Zkuste to znovu.</string>
+    <string name="outbox_send_again_too_old">Zpráva je na opětovné odeslání příliš stará.</string>
+</resources>

@@ -1,0 +1,35 @@
+<resources>
+    <string name="live_title">Živý chat v okolí</string>
+    <plurals name="live_in_area">
+        <item quantity="one">%1$d v této oblasti · Veřejné</item>
+        <item quantity="few">%1$d v této oblasti · Veřejné</item>
+        <item quantity="many">%1$d v této oblasti · Veřejné</item>
+        <item quantity="other">%1$d v této oblasti · Veřejné</item>
+    </plurals>
+    <string name="live_out_of_range">Mimo dosah</string>
+    <string name="live_public">Veřejný chat</string>
+    <plurals name="live_in_area_description">
+        <item quantity="one">%1$d v této oblasti, veřejné</item>
+        <item quantity="few">%1$d v této oblasti, veřejné</item>
+        <item quantity="many">%1$d v této oblasti, veřejné</item>
+        <item quantity="other">%1$d v této oblasti, veřejné</item>
+    </plurals>
+    <string name="live_banner_public">Veřejné. Nešifrované. Přečte si to každý, ke komu síť dosáhne.</string>
+    <string name="live_nickname_verified">%1$s, ověřeno</string>
+    <string name="live_nickname_fingerprint">%1$s, otisk začíná na %2$s</string>
+    <string name="live_nickname_options">Otevřít možnosti</string>
+    <string name="live_event_joined">%1$s je teď v oblasti</string>
+    <string name="live_event_you_left">Oblast jste opustili %1$s</string>
+    <string name="live_empty_title">Zatím žádné zprávy</string>
+    <string name="live_empty_hint">Veřejné, nešifrované: přečte si to každý, ke komu síť dosáhne.</string>
+    <string name="live_composer_placeholder">Zpráva všem v této oblasti</string>
+    <string name="live_send">Odeslat všem v této oblasti</string>
+    <string name="live_nobody_near">Teď nikdo poblízku není.</string>
+    <string name="live_not_sent">Neodesláno</string>
+    <string name="live_still_nobody">Pořád nikdo poblízku. Neodesláno.</string>
+    <string name="live_still_no_bluetooth">%1$s Neodesláno.</string>
+    <string name="live_counter_hint">Živá zpráva se musí vejít do jednoho paketu.</string>
+    <string name="live_counter_hint_over">Pro živý chat příliš dlouhé. Zkraťte text.</string>
+    <string name="live_action_message_privately">Napsat soukromě</string>
+    <string name="live_no_private_chat">Soukromý chat se nepodařilo otevřít.</string>
+</resources>
