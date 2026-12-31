@@ -1,0 +1,21 @@
+<resources>
+    <string name="saved_title">保存したメッセージ</string>
+    <string name="saved_only_here">このスマートフォンだけ</string>
+    <string name="saved_system_line">このスマートフォンだけにあります。ここからは何も送信されません。</string>
+    <string name="saved_empty_hint">自分用のメモ。このスマートフォンだけにあります。</string>
+    <string name="saved_composer_hint">自分用のメモ</string>
+    <string name="saved_forwarded_from">%1$sさんから転送</string>
+    <string name="saved_forwarded_snackbar">「保存したメッセージ」に保存しました</string>
+    <string name="saved_forward_failed">「保存したメッセージ」に保存できませんでした</string>
+    <string name="saved_text_failed">保存されませんでした。入力した文章は残っています。</string>
+    <string name="saved_save">保存</string>
+    <string name="saved_save_voice">ボイスメッセージを保存</string>
+    <string name="saved_rec_review">録音、%1$s。保存できます</string>
+    <string name="saved_voice_failed">ボイスメッセージを保存できませんでした</string>
+    <string name="saved_forward_partly">一部のメッセージは保存されませんでした</string>
+    <string name="saved_wipe_header">緊急消去</string>
+    <string name="saved_wipe_erase">「保存したメッセージ」も消去</string>
+    <string name="saved_wipe_erase_on">すべてのチャットと一緒に消去されます</string>
+    <string name="saved_wipe_erase_off">テキストのメモは、通常は消去後も残ります。ボイスメッセージは必ず消去されます。</string>
+    <string name="saved_wipe_note">チャットとIDは必ず消去されます。「保存したメッセージ」に転送したものから、誰と話しているか分かることがあります。</string>
+</resources>

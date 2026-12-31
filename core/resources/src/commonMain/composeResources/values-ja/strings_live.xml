@@ -1,0 +1,29 @@
+<resources>
+    <string name="live_title">エリアライブ</string>
+    <plurals name="live_in_area">
+        <item quantity="other">このエリアに%1$d人・公開</item>
+    </plurals>
+    <string name="live_out_of_range">圏外</string>
+    <string name="live_public">公開チャット</string>
+    <plurals name="live_in_area_description">
+        <item quantity="other">このエリアに%1$d人、公開</item>
+    </plurals>
+    <string name="live_banner_public">公開。暗号化なし。メッシュが届く人は誰でも読めます。</string>
+    <string name="live_nickname_verified">%1$s、確認済み</string>
+    <string name="live_nickname_fingerprint">%1$s、フィンガープリントの先頭 %2$s</string>
+    <string name="live_nickname_options">オプションを開く</string>
+    <string name="live_event_joined">%1$sさんがエリアに入りました</string>
+    <string name="live_event_you_left">%1$sにエリアを離れました</string>
+    <string name="live_empty_title">メッセージはまだありません</string>
+    <string name="live_empty_hint">公開、暗号化なし: メッシュが届く人は誰でも読めます。</string>
+    <string name="live_composer_placeholder">このエリアの全員にメッセージ</string>
+    <string name="live_send">このエリアの全員に送信</string>
+    <string name="live_nobody_near">今は近くに誰もいません。</string>
+    <string name="live_not_sent">未送信</string>
+    <string name="live_still_nobody">まだ近くに誰もいません。送信されませんでした。</string>
+    <string name="live_still_no_bluetooth">%1$s 送信されませんでした。</string>
+    <string name="live_counter_hint">ライブのメッセージは1パケットに収まる長さまでです。</string>
+    <string name="live_counter_hint_over">エリアライブには長すぎます。短くしてください。</string>
+    <string name="live_action_message_privately">個別にメッセージを送る</string>
+    <string name="live_no_private_chat">個別チャットを開けませんでした。</string>
+</resources>

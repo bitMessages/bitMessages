@@ -1,0 +1,51 @@
+<resources>
+    <plurals name="outbox_waiting">
+        <item quantity="other">待機中%1$d件</item>
+    </plurals>
+    <plurals name="outbox_failed">
+        <item quantity="other">失敗%1$d件</item>
+    </plurals>
+    <string name="outbox_summary">%1$s · %2$s</string>
+    <string name="outbox_summary_label">%1$s、%2$s</string>
+    <string name="outbox_nothing">待機中のものはありません</string>
+    <string name="outbox_line_android">バッテリーの最適化により、バックグラウンドでアプリが止まることがあります。</string>
+    <string name="outbox_line_ios">アプリを開いていないと配信が遅くなります。</string>
+    <string name="outbox_line_empty">圏外の人やグループメンバーへのメッセージは、ここで待機します。</string>
+    <string name="outbox_reason_out_of_range">%1$sから圏外</string>
+    <string name="outbox_reason_out_of_range_now">圏外</string>
+    <string name="outbox_reason_sending">送信中</string>
+    <string name="outbox_reason_waiting_recipient">相手のスマートフォンを待っています</string>
+    <string name="outbox_reason_in_range_not_sent">圏内、未送信</string>
+    <string name="outbox_reason_no_peers">%1$sから近くに誰もいません</string>
+    <string name="outbox_reason_photo">この写真は、%1$sさんが近くに来ると送信されます。</string>
+    <string name="outbox_reason_delivered">%2$d人中%1$d人に配信済み</string>
+    <plurals name="outbox_reason_waiting_members">
+        <item quantity="other">メンバー%1$d人を待っています</item>
+    </plurals>
+    <string name="outbox_reason_failed">未配信</string>
+    <plurals name="outbox_reason_not_delivered">
+        <item quantity="other">メンバー%1$d人に配信されませんでした</item>
+    </plurals>
+    <string name="outbox_fails_in">あと%1$d時間で期限切れ</string>
+    <plurals name="outbox_fails_in_label">
+        <item quantity="other">あと%1$d時間で期限切れ</item>
+    </plurals>
+    <string name="outbox_partly_delivered">%2$d人中%1$d人に配信済み。送信トレイの期限が切れました</string>
+    <string name="outbox_too_old">古すぎるため再送できません</string>
+    <string name="outbox_cancel">キャンセル</string>
+    <string name="outbox_delete">削除</string>
+    <string name="outbox_retry">今すぐ再試行</string>
+    <string name="outbox_send_again">再送</string>
+    <string name="outbox_cancel_label">%1$sさんへのメッセージをキャンセル</string>
+    <string name="outbox_retry_label">%1$sさんへのメッセージを今すぐ再試行</string>
+    <string name="outbox_delete_label">%1$sさんへのメッセージを削除</string>
+    <string name="outbox_send_again_label">%1$sさんに再送</string>
+    <plurals name="outbox_send_again_group_label">
+        <item quantity="other">%2$sの未受信メンバー%1$d人に再送</item>
+    </plurals>
+    <string name="outbox_card_label">%1$sさんへのメッセージ: %2$s。%3$s</string>
+    <string name="outbox_card_group_label">%1$sへのグループメッセージ: %2$s。%3$s</string>
+    <string name="outbox_delete_failed">メッセージは削除されませんでした。もう一度お試しください。</string>
+    <string name="outbox_send_again_failed">メッセージは再送されませんでした。もう一度お試しください。</string>
+    <string name="outbox_send_again_too_old">メッセージが古すぎるため再送できません。</string>
+</resources>

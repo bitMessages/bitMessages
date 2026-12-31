@@ -1,0 +1,11 @@
+<resources>
+    <string name="service_mesh_channel">Bluetoothメッシュ</string>
+    <string name="service_mesh_title">Bluetoothメッシュはオンです</string>
+    <string name="service_mesh_turn_off">バックグラウンドでオフにする</string>
+    <string name="notification_messages_channel">メッセージ</string>
+    <string name="notification_new_message">新しいメッセージ</string>
+    <string name="notification_invitation">グループへの招待</string>
+    <string name="notification_mark_read">既読にする</string>
+    <string name="notification_reply_not_sent">未送信</string>
+    <string name="notification_reply_kept">送信されませんでした。文章はチャットに残っています。</string>
+</resources>

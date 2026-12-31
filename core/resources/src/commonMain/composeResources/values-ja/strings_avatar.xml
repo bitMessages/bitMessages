@@ -1,0 +1,136 @@
+<resources>
+    <string name="avatar_title">アバターを選択</string>
+    <string name="avatar_close_label">保存せずに閉じる</string>
+    <string name="avatar_preview_label">あなたのアバター: %1$s、%2$s</string>
+    <string name="avatar_caption_default">デフォルト、あなたのキーから作成</string>
+    <string name="avatar_caption_chosen">メッシュが届く人全員に、まもなく表示されます</string>
+    <string name="avatar_shuffle">シャッフル</string>
+    <string name="avatar_kind_shapes">図形</string>
+    <string name="avatar_kind_emoji">絵文字</string>
+    <string name="avatar_kind_letter">文字</string>
+    <string name="avatar_color">カラー</string>
+    <string name="avatar_emoji_label">絵文字 %1$s</string>
+    <string name="avatar_letter_label">文字 %1$s</string>
+    <string name="avatar_letter_text">名前の最初の文字を、選んだ色の上に表示します。名前を変えると文字も変わります。</string>
+    <string name="avatar_group_title">グループのアバター</string>
+    <string name="avatar_back_label">保存せずに戻る</string>
+    <string name="avatar_group_preview_label">グループのアバター: %1$s、%2$s</string>
+    <string name="avatar_group_caption_new">グループの全員に表示されます</string>
+    <string name="avatar_group_caption_default">デフォルト、グループIDから作成</string>
+    <string name="avatar_group_caption_chosen">次のグループ更新でメンバーに表示されます</string>
+    <string name="avatar_group_letter_text">グループ名の最初の文字を、選んだ色の上に表示します。グループ名を変えると文字も変わります。</string>
+    <string name="avatar_use_default">デフォルトを使う</string>
+    <string name="avatar_change_label">アバターを変更</string>
+    <string-array name="avatar_shape_names">
+        <item>小石</item>
+        <item>ひし形</item>
+        <item>山頂</item>
+        <item>六角形</item>
+        <item>しずく</item>
+        <item>葉</item>
+        <item>ハート</item>
+        <item>三日月</item>
+        <item>きらめき</item>
+        <item>星</item>
+        <item>バースト</item>
+        <item>太陽</item>
+        <item>アスタリスク</item>
+        <item>砂時計</item>
+        <item>かざぐるま</item>
+        <item>コンパス</item>
+        <item>三つ葉</item>
+        <item>花</item>
+        <item>満開</item>
+        <item>ロゼット</item>
+        <item>桜</item>
+        <item>リング</item>
+        <item>的</item>
+        <item>惑星</item>
+        <item>ストライプ</item>
+        <item>波</item>
+        <item>ジグザグ</item>
+        <item>山形</item>
+        <item>虹</item>
+        <item>電波</item>
+        <item>イコライザー</item>
+        <item>稲妻</item>
+        <item>五つ組</item>
+        <item>三つ組</item>
+        <item>光輪</item>
+        <item>集まり</item>
+        <item>市松模様</item>
+        <item>タイル</item>
+        <item>ピクセルハート</item>
+        <item>キルト</item>
+        <item>笑顔</item>
+        <item>ウインク</item>
+        <item>おばけ</item>
+        <item>猫</item>
+        <item>ロボット</item>
+        <item>芽</item>
+        <item>山</item>
+        <item>魚</item>
+        <item>雲</item>
+        <item>雪の結晶</item>
+        <item>松</item>
+        <item>きのこ</item>
+        <item>炎</item>
+        <item>サボテン</item>
+        <item>肉球</item>
+        <item>羽根</item>
+        <item>王冠</item>
+        <item>宝石</item>
+        <item>鍵</item>
+        <item>いかり</item>
+        <item>傘</item>
+        <item>ベル</item>
+        <item>マグカップ</item>
+        <item>凧</item>
+        <item>立方体</item>
+        <item>らせん</item>
+        <item>無限大</item>
+        <item>ハッシュ</item>
+        <item>半分</item>
+        <item>四分割</item>
+        <item>循環</item>
+        <item>つながり</item>
+        <item>フクロウ</item>
+        <item>鳥</item>
+        <item>うさぎ</item>
+        <item>くま</item>
+        <item>カエル</item>
+        <item>キツネ</item>
+        <item>蝶</item>
+        <item>かたつむり</item>
+    </string-array>
+    <string-array name="avatar_color_names">
+        <item>淡いローズ</item>
+        <item>淡いアプリコット</item>
+        <item>淡いマスタード</item>
+        <item>淡いモス</item>
+        <item>淡いティール</item>
+        <item>淡いスカイ</item>
+        <item>淡いアイリス</item>
+        <item>淡いオーキッド</item>
+        <item>濃いローズ</item>
+        <item>濃いアプリコット</item>
+        <item>濃いマスタード</item>
+        <item>濃いモス</item>
+        <item>濃いティール</item>
+        <item>濃いスカイ</item>
+        <item>濃いアイリス</item>
+        <item>濃いオーキッド</item>
+        <item>ストーン</item>
+        <item>ミスト</item>
+        <item>グラファイト</item>
+        <item>アンバーブラウン</item>
+        <item>淡いコーラル</item>
+        <item>淡いライム</item>
+        <item>淡いオーシャン</item>
+        <item>淡いバイオレット</item>
+        <item>濃いコーラル</item>
+        <item>濃いライム</item>
+        <item>濃いオーシャン</item>
+        <item>濃いバイオレット</item>
+    </string-array>
+</resources>

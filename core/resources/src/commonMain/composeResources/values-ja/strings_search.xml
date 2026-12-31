@@ -1,0 +1,19 @@
+<resources>
+    <string name="search_open">検索</string>
+    <string name="search_close">検索を閉じる</string>
+    <string name="search_close_to_tab">検索を閉じて%1$sに戻る</string>
+    <string name="tab_search_chats">チャットを検索</string>
+    <string name="tab_search_people">連絡先を検索</string>
+    <string name="search_all_chats">すべてのチャット</string>
+    <string name="search_everyone">すべての人</string>
+    <string name="search_group_chats">チャット</string>
+    <string name="search_group_people">連絡先</string>
+    <string name="search_recent">最近使ったもの</string>
+    <string name="search_recent_clear_all">すべて消去</string>
+    <string name="search_recent_remove">%1$sを履歴から削除</string>
+    <string name="search_no_results">「%1$s」の結果はありません</string>
+    <string name="search_no_results_hint">チャット名と人を検索します。メッセージ本文の検索は今後のアップデートで追加されます。</string>
+    <plurals name="search_results_count">
+        <item quantity="other">%1$d件の結果</item>
+    </plurals>
+</resources>

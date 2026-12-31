@@ -119,6 +119,7 @@
 				hi,
 				id,
 				it,
+				ja,
 				nl,
 				pl,
 				"pt-BR",

@@ -1,0 +1,6 @@
+<resources>
+    <string name="onboarding_avatar_note">アバターをタップすると変更できます。</string>
+    <string name="onboarding_fingerprint_label">フィンガープリント: %1$s</string>
+    <string name="onboarding_perm_note_android">Android 11以前では、位置情報の許可が必要です。AndroidがBluetoothのスキャンに使います。</string>
+    <string name="onboarding_location_body">Android 11以前では、位置情報がオフの間、Bluetoothでスマートフォンを見つけられません。アプリはあなたの位置情報を使いません。</string>
+</resources>

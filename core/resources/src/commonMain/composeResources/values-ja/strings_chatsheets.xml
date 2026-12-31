@@ -1,0 +1,137 @@
+<resources>
+    <string name="chatsheet_menu_view_profile">プロフィールを見る</string>
+    <string name="chatsheet_menu_search">検索</string>
+    <string name="chatsheet_menu_mute">ミュート</string>
+    <string name="chatsheet_menu_unmute">ミュートを解除</string>
+    <string name="chatsheet_menu_clear_history">このスマートフォンの履歴を消去</string>
+    <string name="chatsheet_day_today">今日</string>
+    <string name="chatsheet_day_yesterday">昨日</string>
+    <string name="chatsheet_day_date">%2$s%1$d日</string>
+    <string-array name="chatsheet_months">
+        <item>1月</item>
+        <item>2月</item>
+        <item>3月</item>
+        <item>4月</item>
+        <item>5月</item>
+        <item>6月</item>
+        <item>7月</item>
+        <item>8月</item>
+        <item>9月</item>
+        <item>10月</item>
+        <item>11月</item>
+        <item>12月</item>
+    </string-array>
+    <string name="chatsheet_moment">%1$s %2$s</string>
+    <string name="chatsheet_size_kb">%1$d KB</string>
+    <string name="chatsheet_size_mb">%1$d.%2$d MB</string>
+    <string name="chatsheet_size_mb_whole">%1$d MB</string>
+    <string name="chatsheet_quote">「%1$s」</string>
+    <string name="chatsheet_body_photo">写真</string>
+    <string name="chatsheet_body_voice">ボイスメッセージ</string>
+    <string name="chatsheet_body_with_size">%1$s · %2$s</string>
+    <string name="chatsheet_body_with_size_a11y">%1$s、%2$s</string>
+    <string name="chatsheet_info_title">メッセージの情報</string>
+    <string name="chatsheet_info_read">既読</string>
+    <string name="chatsheet_info_failed">未配信</string>
+    <string name="chatsheet_info_received">受信</string>
+    <string name="chatsheet_info_edited">編集</string>
+    <string name="chatsheet_info_edit_waiting">相手にはまだ変更が届いていません</string>
+    <string name="chatsheet_info_transport">通信方法</string>
+    <string name="chatsheet_info_fast_transfer">高速転送</string>
+    <string name="chatsheet_info_path">経路</string>
+    <string name="chatsheet_info_path_direct">直接</string>
+    <plurals name="chatsheet_info_path_hops">
+        <item quantity="other">%1$dホップ経由</item>
+    </plurals>
+    <string name="chatsheet_emoji_title">リアクションを追加</string>
+    <string name="chatsheet_emoji_search">絵文字を検索</string>
+    <string name="chatsheet_emoji_categories">絵文字のカテゴリ</string>
+    <string name="chatsheet_emoji_cat_recent">最近使ったもの</string>
+    <string name="chatsheet_emoji_cat_smileys">顔と人</string>
+    <string name="chatsheet_emoji_cat_animals">動物と自然</string>
+    <string name="chatsheet_emoji_cat_food">食べ物と飲み物</string>
+    <string name="chatsheet_emoji_cat_travel">旅行と場所</string>
+    <string name="chatsheet_emoji_cat_activities">アクティビティ</string>
+    <string name="chatsheet_emoji_cat_objects">物</string>
+    <string name="chatsheet_emoji_cat_symbols">記号</string>
+    <string name="chatsheet_emoji_cat_flags">旗</string>
+    <plurals name="chatsheet_emoji_results">
+        <item quantity="other">%1$d件の結果</item>
+    </plurals>
+    <string name="chatsheet_emoji_footer_browse">タップで追加します。強調表示は自分のリアクションで、タップすると削除します。</string>
+    <string name="chatsheet_emoji_footer_search">タップすると追加します。強調表示されたものをタップすると、自分の分を削除します。</string>
+    <string name="chatsheet_emoji_react">リアクション</string>
+    <string name="chatsheet_emoji_remove">自分のリアクションを削除</string>
+    <plurals name="chatsheet_reactions_title">
+        <item quantity="other">リアクション%1$d件</item>
+    </plurals>
+    <string name="chatsheet_reactions_you">自分</string>
+    <plurals name="chatsheet_reactions_row">
+        <item quantity="other">%1$s: リアクション%2$d件</item>
+    </plurals>
+    <string name="chatsheet_reactions_yours">あなたのリアクション: %1$s</string>
+    <string name="chatsheet_reactions_remove">削除</string>
+    <string name="chatsheet_reactions_peer">%1$sさんのリアクション: %2$s</string>
+    <string name="chatsheet_reactions_add">自分のリアクションを追加</string>
+    <string name="chatsheet_attach_title">写真やファイルを添付</string>
+    <string name="chatsheet_attach_recent">最近使ったもの</string>
+    <string name="chatsheet_attach_gallery">ギャラリー</string>
+    <string name="chatsheet_attach_files">ファイル</string>
+    <string name="chatsheet_attach_files_note">ファイルは、中に保存された情報も含めてそのまま送られます。</string>
+    <plurals name="chatsheet_attach_partial">
+        <item quantity="other">%1$d枚の写真へのアクセスを許可しています。</item>
+    </plurals>
+    <string name="chatsheet_attach_manage">管理</string>
+    <string name="chatsheet_attach_bluetooth_only">今このチャットに届くのはBluetoothだけです。写真は1枚1 MB未満に圧縮されます。1 MBを超えるファイルには高速転送が必要です。</string>
+    <string name="chatsheet_attach_photo">写真、%1$s</string>
+    <string name="chatsheet_attach_photo_selected">写真、%1$s、選択 %2$d</string>
+    <string name="chatsheet_attach_none_title">写真へのアクセスを許可</string>
+    <string name="chatsheet_attach_none_body">最近の写真がここに表示されます。写真を1枚ずつ選ぶこともできます。</string>
+    <string name="chatsheet_attach_choose">ギャラリーから選択</string>
+    <string name="chatsheet_attach_allow">アクセスを許可</string>
+    <string name="chatsheet_attach_original">元の画質</string>
+    <string name="chatsheet_attach_original_off">オフ: 写真は1枚1 MB未満に圧縮されます。</string>
+    <string name="chatsheet_attach_original_on">写真をそのまま送ります。サイズが大きく、時間がかかります。</string>
+    <string name="chatsheet_attach_original_needs_fast">高速転送が必要</string>
+    <plurals name="chatsheet_attach_selected">
+        <item quantity="other">%1$d件を選択中</item>
+    </plurals>
+    <string name="chatsheet_attach_select">写真を選択</string>
+    <string name="chatsheet_attach_send">送信</string>
+    <string name="chatsheet_attach_send_count">%1$d件を送信・%2$s</string>
+    <string name="chatsheet_attach_send_count_a11y">%1$d件を送信、%2$s</string>
+    <string name="chatsheet_forward_title">転送先</string>
+    <string name="chatsheet_forward_search">連絡先とグループを検索</string>
+    <string name="chatsheet_forward_nearby">近くにいます</string>
+    <string name="chatsheet_forward_waits">圏外です。送信トレイで待機します。</string>
+    <string name="chatsheet_forward_photos_nearby">圏外です。写真は近くの人にしか送れません。</string>
+    <plurals name="chatsheet_forward_members">
+        <item quantity="other">メンバー%1$d人</item>
+    </plurals>
+    <plurals name="chatsheet_forward_members_in_range">
+        <item quantity="other">圏内のメンバー%1$d人に届きます</item>
+    </plurals>
+    <string name="chatsheet_forward_not_available">使えません</string>
+    <plurals name="chatsheet_forward_send">
+        <item quantity="other">%1$d件のチャットに送信</item>
+    </plurals>
+    <string name="chatsheet_forward_none">連絡先もグループも見つかりません</string>
+    <string name="chatsheet_delete_one_title">このメッセージをこのスマートフォンから削除しますか?</string>
+    <plurals name="chatsheet_delete_many_title">
+        <item quantity="other">%1$d件のメッセージをこのスマートフォンから削除しますか?</item>
+    </plurals>
+    <string name="chatsheet_delete_one_body">%1$sさんのスマートフォンには残ります。この操作は取り消せません。</string>
+    <string name="chatsheet_delete_many_body">%1$sさんのスマートフォンには残ります。この操作は取り消せません。</string>
+    <string name="chatsheet_delete_alone_body">この操作は取り消せません。</string>
+    <string name="chatsheet_delete_confirm">削除</string>
+    <string name="chatsheet_delete_everyone_option">%1$sさんの側からも削除</string>
+    <string name="chatsheet_delete_everyone_one_title">このメッセージを全員から削除しますか?</string>
+    <plurals name="chatsheet_delete_everyone_many_title">
+        <item quantity="other">%1$d件のメッセージを全員から削除しますか?</item>
+    </plurals>
+    <string name="chatsheet_delete_everyone_one_body">%1$sさんのスマートフォンが圏内に入ると、そこからも削除されます。この操作は取り消せません。</string>
+    <string name="chatsheet_delete_everyone_many_body">%1$sさんのスマートフォンが圏内に入ると、そこからも削除されます。この操作は取り消せません。</string>
+    <string name="chatsheet_clear_history_title">このスマートフォンの履歴を消去しますか?</string>
+    <string name="chatsheet_clear_history_body">メッセージは%1$sさんのスマートフォンに残ります。まだ送られていない自分のメッセージは送信されません。この操作は取り消せません。</string>
+    <string name="chatsheet_clear_history_confirm">消去</string>
+</resources>

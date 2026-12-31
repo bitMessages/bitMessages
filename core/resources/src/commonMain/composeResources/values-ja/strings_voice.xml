@@ -1,0 +1,4 @@
+<resources>
+    <string name="voice_microphone_denied">ボイスメッセージを録音するには、設定でこのアプリにマイクを許可してください。</string>
+    <string name="voice_recording_failed">ボイスメッセージを録音できませんでした。もう一度お試しください。</string>
+</resources>

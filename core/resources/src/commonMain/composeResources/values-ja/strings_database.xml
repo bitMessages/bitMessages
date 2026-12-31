@@ -1,0 +1,16 @@
+<resources>
+    <string name="database_now_title">今はメッセージにアクセスできません</string>
+    <string name="database_now_body">メッセージはこのスマートフォンに残っています。アプリは開くたびに再試行します。続く場合は、スマートフォンを再起動してください。</string>
+    <string name="database_not_ready_title">今はアプリを起動できません</string>
+    <string name="database_not_ready_body">スマートフォンが今はキーの保存を許可していません。アプリは開くたびに再試行します。続く場合は、スマートフォンを再起動してください。</string>
+    <string name="database_damaged_title">メッセージが開けません</string>
+    <string name="database_damaged_body">まずスマートフォンを再起動して、もう一度お試しください。それでも直らない場合は、すべて消去して最初からやり直せます。</string>
+    <string name="database_unreadable_title">このスマートフォンではメッセージを開けません</string>
+    <string name="database_unreadable_body">復元はできません。アプリをまた使うには、すべて消去して最初からやり直してください。</string>
+    <string name="database_broken_title">このスマートフォンの一部のメッセージを読み取れません</string>
+    <string name="database_broken_body">何も削除されていません。もう一度試すか、先にスマートフォンを再起動してください。その後、アプリは保存した内容をすべて調べるため、しばらくかかることがあります。それでも直らない場合は、すべて消去して最初からやり直せます。その場合、メッセージ、連絡先、IDは失われます。</string>
+    <string name="database_older_body">古いテスト版のメッセージのため、復元できません。アプリをまた使うには、すべて消去して最初からやり直してください。</string>
+    <string name="database_try_again">再試行</string>
+    <string name="database_trying">試しています…</string>
+    <string name="database_erase">消去して最初から始める</string>
+</resources>

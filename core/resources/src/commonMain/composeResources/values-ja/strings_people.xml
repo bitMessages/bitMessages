@@ -1,0 +1,19 @@
+<resources>
+    <string name="people_scan_qr">QRコードをスキャン</string>
+    <string name="people_section_in_area">現在このエリア・%1$d</string>
+    <string name="people_section_in_area_label">現在このエリアに%1$d人</string>
+    <string name="people_section_in_area_empty">現在このエリアにいる人</string>
+    <string name="people_section_favorites">お気に入り</string>
+    <string name="people_section_verified">確認済み</string>
+    <string name="people_section_recent">最近見かけた人</string>
+    <string name="people_section_results">「%1$s」の検索結果</string>
+    <string name="people_no_one_refresh">今このエリアには誰もいません。下に引くともう一度探します。</string>
+    <string name="people_no_one">今このエリアには誰もいません。</string>
+    <string name="people_no_results">「%1$s」に一致する人はいません。</string>
+    <string name="people_seen">最終確認 %1$s</string>
+    <string name="people_favorite">お気に入り</string>
+    <string name="people_open_profile">プロフィールを開く</string>
+    <string name="people_empty_title">まだ誰もいません</string>
+    <string name="people_empty_body">このエリアにいる人がここに表示されます。</string>
+    <string name="people_no_selection">相手を選択</string>
+</resources>
