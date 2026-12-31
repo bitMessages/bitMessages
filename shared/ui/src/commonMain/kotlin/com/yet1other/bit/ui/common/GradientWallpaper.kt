@@ -5,6 +5,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Canvas as GraphicsCanvas
@@ -56,7 +57,8 @@ internal fun GradientWallpaper(step: () -> Float, tile: Dp, modifier: Modifier =
             }
         }
     val cover = remember(colors) { ColorFilter.tint(colors.cover) }
-    Canvas(modifier) {
+    // The last tiles reach past the edges.
+    Canvas(modifier.clipToBounds()) {
         val whole = IntSize(ceil(size.width).toInt(), ceil(size.height).toInt())
         drawImage(gradient.imageAt(step()), dstSize = whole)
         for (top in 0 until whole.height step cell.height) {
