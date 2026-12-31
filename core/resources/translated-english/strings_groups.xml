@@ -1,0 +1,163 @@
+<resources>
+    <!-- Groups (ADR-061): New group and Add members, the group's row, chat and page, the invitation, Leave. -->
+
+    <!-- New group, Add members -->
+    <string name="groups_new_title">New group</string>
+    <string name="groups_add_title">Add people</string>
+    <string name="groups_back_to_message">Back to new message</string>
+    <string name="groups_back_to_people">Back to people</string>
+    <string name="groups_count">%1$d of %2$d</string>
+    <string name="groups_section_verified">Verified</string>
+    <string name="groups_section_area">In this area now</string>
+    <string name="groups_chosen_people">Chosen people</string>
+    <string name="groups_remove_chip">Remove %1$s</string>
+    <string name="groups_everybody">This is everybody. A group has %1$d people at most, and you are one of them.</string>
+    <string name="groups_obstacle_update">Needs a newer version of the app</string>
+    <string name="groups_choose_somebody">Choose one person or more</string>
+    <string name="groups_they_get_invitation">They get an invitation</string>
+    <string name="groups_next">Next</string>
+    <plurals name="groups_send_invitations">
+        <item quantity="one">Send invitation</item>
+        <item quantity="other">Send invitations</item>
+    </plurals>
+    <string name="groups_nobody_title">No one here yet</string>
+    <string name="groups_nobody_body">Scan a friend’s QR code when you are close. After that they stay in this list.</string>
+    <string name="groups_not_found_title">No one found</string>
+    <string name="groups_not_found_body">Search looks at people you verified and people in this area now.</string>
+    <string name="groups_name_title">Name and avatar</string>
+    <string name="groups_change_avatar_label">Change the group avatar</string>
+    <string name="groups_change_avatar">Change avatar</string>
+    <string name="groups_name_help">Everyone in the group sees this name and avatar</string>
+    <string name="groups_name_missing">Write a name first</string>
+    <string name="groups_name_longest">This is the longest name that fits</string>
+    <plurals name="groups_get_invitation">
+        <item quantity="one">%1$d person gets an invitation</item>
+        <item quantity="other">%1$d people get an invitation</item>
+    </plurals>
+    <string name="groups_encryption_new">End-to-end encrypted. A person joins after they accept, and sees what is written from the invitation on.</string>
+    <string name="groups_create">Create group</string>
+    <string name="groups_add">Add</string>
+    <string name="groups_name_label">Group name</string>
+    <string name="groups_search">Search people</string>
+    <string name="groups_not_possible">Could not do that. Somebody you selected cannot be in the group now.</string>
+
+    <!-- The row on Chats -->
+    <!-- 1: who asks, with their code. -->
+    <string name="groups_row_invitation">%1$s invites you to this group</string>
+    <string name="groups_row_new">New</string>
+    <string name="groups_empty_hint">Members see your name and what you write.</string>
+    <string name="groups_leave_action">Leave group</string>
+    <string name="groups_delete_chat">Delete chat</string>
+
+    <!-- Leave -->
+    <!-- 1: group name. -->
+    <string name="groups_leave_title">Leave %1$s?</string>
+    <string name="groups_leave_body">The chat is deleted from this phone, and you stop getting its messages. To come back, %1$s has to invite you again.</string>
+    <string name="groups_leave_for_good_body">The chat is deleted from this phone, and you stop getting its messages. You cannot come back, because nobody can add people any more.</string>
+    <string name="groups_leave_yours_body">You created this group. After you leave, nobody can add or remove people any more. The others can still write here. The chat is deleted from this phone.</string>
+    <string name="groups_leave_confirm">Leave</string>
+    <string name="groups_delete_title">Delete the chat %1$s?</string>
+    <string name="groups_delete_body">It is deleted from this phone.</string>
+    <string name="groups_delete_confirm">Delete</string>
+
+    <!-- The chat -->
+    <plurals name="groups_members">
+        <item quantity="one">%1$d member</item>
+        <item quantity="other">%1$d members</item>
+    </plurals>
+    <string name="groups_open_info">Open group info</string>
+    <!-- Other members this phone reaches now. -->
+    <string name="groups_in_reach">%1$d in this area</string>
+    <string name="groups_nobody_in_reach">nobody in this area</string>
+    <string name="groups_info">Group info</string>
+    <!-- 1: how many have the message, 2: how many it is for. -->
+    <string name="groups_delivered_to">Delivered to %1$d of %2$d</string>
+    <string name="groups_removed_title">You are no longer in this group</string>
+    <string name="groups_removed_body">What is here stays on this phone until you delete the chat.</string>
+    <string name="groups_delete_one_body">It stays on the phones of the others. You cannot undo this.</string>
+    <string name="groups_delete_many_body">They stay on the phones of the others. You cannot undo this.</string>
+
+    <!-- What happened. 1: who did it, or the name or person when it was you. -->
+    <string name="groups_event_created">%1$s created the group</string>
+    <string name="groups_event_you_created">You created the group</string>
+    <string name="groups_event_invited">%1$s invited %2$s</string>
+    <string name="groups_event_you_invited">You invited %1$s</string>
+    <!-- The names of a longer list. 1 and 2: names, 3: how many more. -->
+    <plurals name="groups_event_people">
+        <item quantity="one">%1$s, %2$s and %3$d more</item>
+        <item quantity="other">%1$s, %2$s and %3$d more</item>
+    </plurals>
+    <string name="groups_event_removed">%1$s removed %2$s</string>
+    <string name="groups_event_you_removed">You removed %1$s</string>
+    <string name="groups_event_removed_you">%1$s removed you from the group</string>
+    <string name="groups_event_renamed">%1$s renamed the group to “%2$s”</string>
+    <string name="groups_event_you_renamed">You renamed the group to “%1$s”</string>
+    <string name="groups_event_avatar">%1$s changed the group avatar</string>
+    <string name="groups_event_you_avatar">You changed the group avatar</string>
+    <string name="groups_event_joined">%1$s joined the group</string>
+    <string name="groups_event_you_joined">You joined the group</string>
+    <string name="groups_event_left">%1$s left the group</string>
+
+    <!-- Message info of your text -->
+    <string name="groups_receipts_missing">Does not have it yet</string>
+    <string name="groups_receipts_delivered">Has it</string>
+
+    <!-- The invitation -->
+    <string name="groups_invitation_title">Invitation to %1$s</string>
+    <string name="groups_invitation_from">Invites you to this group</string>
+    <string name="groups_invitation_from_unverified">Invites you. You have not verified this person</string>
+    <string name="groups_invitation_note">If you join, the members see your name and avatar. You see what is written from the invitation on.</string>
+    <string name="groups_join">Join</string>
+    <string name="groups_decline">Decline</string>
+    <string name="groups_member_invited">Invited</string>
+    <string name="groups_invitation_gone_title">The invitation was taken back</string>
+    <string name="groups_invitation_gone_body">You cannot join this group now. You can be invited again.</string>
+
+    <string name="groups_receipts_note">Only those who had joined when you sent it are listed.</string>
+
+    <!-- The group page -->
+    <string name="groups_creator">Creator</string>
+    <string name="groups_you">You</string>
+    <string name="groups_back_to_chat">Back to the chat</string>
+    <string name="groups_edit_label">Edit name and avatar</string>
+    <string name="groups_avatar_change_label">Group avatar. Change</string>
+    <string name="groups_mute">Mute</string>
+    <string name="groups_unmute">Unmute</string>
+    <string name="groups_mute_label">Mute the group</string>
+    <string name="groups_unmute_label">Unmute the group</string>
+    <string name="groups_search_tile">Search</string>
+    <string name="groups_search_label">Search in the chat</string>
+    <string name="groups_creator_left_title">The creator left</string>
+    <string name="groups_creator_left_body">%1$s created this group and left. Everybody can still write, but nobody can be added or removed.</string>
+    <string name="groups_full_title">The group is full</string>
+    <string name="groups_full_body">%1$d people is the most. Remove somebody to add another person.</string>
+    <string name="groups_encryption_title">End-to-end encrypted</string>
+    <string name="groups_encryption_body">Only members have the key. A new member sees what is written from the invitation on.</string>
+    <string name="groups_section_invited">Invited · %1$d</string>
+    <string name="groups_section_in_area">In this area · %1$d</string>
+    <string name="groups_section_out_of_range">Out of range · %1$d</string>
+    <string name="groups_no_answer">No answer yet</string>
+    <string name="groups_not_reached">Not reached yet</string>
+    <string name="groups_remove">Remove from group</string>
+    <string name="groups_cancel_invitation">Cancel invitation</string>
+    <string name="groups_edit_title">Edit group</string>
+    <string name="groups_edit_help">Members see the change when their phones meet</string>
+    <string name="groups_changed">Group changed</string>
+    <string name="groups_avatar_changed">Avatar changed</string>
+    <string name="groups_invitation_sent">Invitation sent to %1$s</string>
+    <plurals name="groups_invitations_sent">
+        <item quantity="one">%1$d invitation sent</item>
+        <item quantity="other">%1$d invitations sent</item>
+    </plurals>
+    <string name="groups_removed">%1$s removed</string>
+    <string name="groups_invitation_cancelled">Invitation cancelled</string>
+    <string name="groups_remove_body">%1$s stops getting new messages and keeps the old ones. The group key changes for everybody else.</string>
+    <string name="groups_save">Save</string>
+    <!-- 1: the person. -->
+    <string name="groups_remove_title">Remove %1$s?</string>
+    <string name="groups_remove_confirm">Remove</string>
+    <string name="groups_change_not_possible">Could not do that in this group now.</string>
+
+    <!-- In the question before blocking somebody who is in a group with you -->
+    <string name="groups_block_note">You are in a group together. They still see what you write there.</string>
+</resources>

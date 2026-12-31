@@ -72,6 +72,7 @@ tasks.withType<Test>().configureEach {
     inputs
         .files(
             fileTree(layout.projectDirectory.dir("src/commonMain/composeResources")) { include("values*/**/*.xml") },
+            fileTree(layout.projectDirectory.dir("translated-english")),
             fileTree(layout.settingsDirectory.dir("app/androidApp/src/main/res")) {
                 include("values*/strings.xml", "xml/locales_config.xml")
             },

@@ -32,6 +32,16 @@ jobs:
       - name: No new detekt findings
         if: always()
         run: scripts/detekt.sh
+      # Never fails: the other languages follow in one pass before a release (CONTRIBUTING.md, "Texts and translations").
+      - name: Texts that wait for a translation
+        if: always()
+        run: |
+          {
+            echo '### Texts that wait for a translation'
+            echo '```xml'
+            scripts/translations.py
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
   android:
     runs-on: ubuntu-24.04

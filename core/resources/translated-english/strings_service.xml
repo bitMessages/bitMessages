@@ -1,0 +1,18 @@
+<resources>
+    <!-- The ongoing notification of the Android foreground service (MeshService), and its channel. -->
+    <string name="service_mesh_channel">Bluetooth mesh</string>
+    <string name="service_mesh_title">Bluetooth mesh is on</string>
+    <!-- Its one action: the mesh then runs only while the app is open. -->
+    <string name="service_mesh_turn_off">Turn off in background</string>
+
+    <!-- A new message in a private chat: the channel, and what stands in place of the text while it may not show. -->
+    <string name="notification_messages_channel">Messages</string>
+    <string name="notification_new_message">New message</string>
+    <!-- The same for an invitation. -->
+    <string name="notification_invitation">Invitation to a group</string>
+    <!-- The second action of that notification, beside Reply; it is narrow. -->
+    <string name="notification_mark_read">Mark as read</string>
+    <!-- After a reply from the notification; the second when its text is in the composer of the chat. -->
+    <string name="notification_reply_not_sent">Not sent</string>
+    <string name="notification_reply_kept">Not sent. Your text is in the chat.</string>
+</resources>

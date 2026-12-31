@@ -8,29 +8,28 @@ import kotlin.test.assertTrue
 import org.w3c.dom.Element
 
 /**
- * Every language has the strings of `values`, no more and no less, with the same placeholders and with the plural forms
- * its grammar needs. A gap shows English in the middle of a translated screen, and a wrong placeholder shows "%2$s".
+ * What a translated text must have to work: the placeholders of the English one, the plural forms of its grammar,
+ * arrays of the same length. A text that is not there is no problem here, since the app shows the English one: new
+ * texts are written in English only and translated before a release (scripts/translations.py, CONTRIBUTING.md).
  */
 class TranslationsTest {
 
     private val english = strings(File(RESOURCES_PATH, "values"))
+
+    /** The English texts of the last pass of translations: another text is one that waits for the next pass. */
+    private val translatedEnglish = strings(File(TRANSLATED_PATH))
     private val languages = languageFolders(File(RESOURCES_PATH)).filter { it.name != "values" }
 
     @Test
-    fun everyLanguageHasTheSameNames() = noProblems { folder ->
-        val names = strings(folder).keys
-        (english.keys - names).map { "$it is missing" } + (names - english.keys).map { "$it is not in values" }
-    }
-
-    @Test
     fun placeholdersAreTheSame() = noProblems { folder ->
-        strings(folder).flatMap { (name, value) ->
-            val expected = english[name].orEmpty().values.flatMap(::placeholders).toSet()
+        inEnglishToo(folder).flatMap { (name, value) ->
+            val expected = english.getValue(name).values.flatMap(::placeholders).toSet()
             value.mapNotNull { (form, text) ->
                 val given = placeholders(text).toSet()
                 // "One photo", "two photos": these forms may say the number in words.
                 val missing = (expected - given).filterNot { form in FORMS_IN_WORDS && it.endsWith("d") }
-                val wrong = missing + (given - expected)
+                // One that English no longer has crashes the app; one that is new there waits for the next pass.
+                val wrong = (given - expected) + missing.filter { english[name] == translatedEnglish[name] }
                 "$name ($form): $wrong in \"$text\"".takeIf { wrong.isNotEmpty() }
             }
         }
@@ -47,10 +46,10 @@ class TranslationsTest {
 
     @Test
     fun arraysAreAsLongAsInEnglish() = noProblems { folder ->
-        strings(folder)
+        inEnglishToo(folder)
             .filterKeys { it.startsWith("string-array/") }
-            .filter { (name, value) -> value.size != english[name]?.size }
-            .map { (name, value) -> "$name has ${value.size} items, needs ${english[name]?.size}" }
+            .filter { (name, value) -> value.size != english.getValue(name).size }
+            .map { (name, value) -> "$name has ${value.size} items, needs ${english.getValue(name).size}" }
     }
 
     @Test
@@ -95,14 +94,16 @@ class TranslationsTest {
         val folders = File(IOS_PATH, "iosApp").listFiles { file -> file.extension == "lproj" }.orEmpty()
         assertEquals(expected, folders.map { it.nameWithoutExtension }.sorted())
         val names = infoPlistNames(folders.first { it.name == "en.lproj" })
-        assertEquals(emptyList(), folders.filter { infoPlistNames(it) != names })
+        assertEquals(emptyList(), folders.filter { !names.containsAll(infoPlistNames(it)) })
     }
 
     private fun noProblems(check: (File) -> List<String>) {
         assertTrue(languages.isNotEmpty(), "no languages found in ${File(RESOURCES_PATH).absolutePath}")
         val problems = languages.flatMap { folder -> check(folder).map { "${folder.name}: $it" } }
-        assertTrue(problems.isEmpty(), problems.joinToString("\n"))
+        assertTrue(problems.isEmpty(), problems.joinToString("\n", prefix = "$HOW_TO_FIX\n"))
     }
+
+    private fun inEnglishToo(folder: File) = strings(folder).filterKeys(english::contains)
 
     /**
      * "string/home_title" to its texts: one of a string, one for each form of a plural, one for each item of an array.
@@ -170,8 +171,13 @@ class TranslationsTest {
     private companion object {
         /** The tests run in core/resources. */
         const val RESOURCES_PATH = "src/commonMain/composeResources"
+        const val TRANSLATED_PATH = "translated-english"
         const val ANDROID_PATH = "../../app/androidApp/src/main/res"
         const val IOS_PATH = "../../app/iosApp"
+
+        const val HOW_TO_FIX =
+            "After a change of the English text delete the entry in these languages: they show English until the " +
+                "translations before the next release."
 
         val PLACEHOLDER = Regex("""%\d+\$[sd]""")
         val FORMS_IN_WORDS = setOf("zero", "one", "two")

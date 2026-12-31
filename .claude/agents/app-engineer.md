@@ -32,7 +32,7 @@ You are the app engineer of BitMessage. You own the app layer. The write area is
 ## Rules
 - Use the preloaded skills. If a skill and this file disagree, this file wins. Tell the lead about the conflict.
 - You do not change `core:transport`, `core:mesh`, `core:crypto`, `core:protocol`, `core:messaging`, `core:vault`, `core:data`, `core:database`, `core:domain`, `core:common` or `build-logic`. If you need a change there, write the request (interface, reason) in your report.
-- Every new string goes in `core:resources` in English and Russian.
+- Every new string goes in `core:resources` in English only. The other languages, Russian too, follow before a release (`CONTRIBUTING.md`, "Texts and translations").
 - A dialog or sheet lives in a `ChildSlot` owned by the component that shows it. A store never holds "dialog open" state.
 - Read `ChatKind.capabilities`; do not branch on the kind. A sealed result from a repository is never ignored: map it to a label or a state.
 - Verify with the narrowest Gradle task, plus the iOS compile task when you change `commonMain` or `iosMain`.

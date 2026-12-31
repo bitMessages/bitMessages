@@ -1,0 +1,263 @@
+<resources>
+    <!-- C10 Settings (shared/ui screens/tab/settings). Older keys still in strings.xml: settings_title, settings_my_qr,
+         settings_no_recovery, settings_appearance, settings_about, theme_*, about_*. -->
+
+    <!-- Rows -->
+    <string name="settings_privacy">Privacy and security</string>
+    <string name="settings_notifications">Notifications</string>
+    <string name="settings_network">Network</string>
+    <string name="settings_wipe">Emergency wipe</string>
+    <string name="settings_wipe_summary">Erase all chats and your identity</string>
+
+    <!-- Subpages -->
+    <string name="settings_back_label">Back to Settings</string>
+    <string name="settings_month_1">Jan</string>
+    <string name="settings_month_2">Feb</string>
+    <string name="settings_month_3">Mar</string>
+    <string name="settings_month_4">Apr</string>
+    <string name="settings_month_5">May</string>
+    <string name="settings_month_6">Jun</string>
+    <string name="settings_month_7">Jul</string>
+    <string name="settings_month_8">Aug</string>
+    <string name="settings_month_9">Sep</string>
+    <string name="settings_month_10">Oct</string>
+    <string name="settings_month_11">Nov</string>
+    <string name="settings_month_12">Dec</string>
+    <!-- %1$d day of the month, %2$s short month name. -->
+    <string name="settings_date">%1$d %2$s</string>
+
+    <!-- Privacy and security -->
+    <string name="settings_read_receipts">Read receipts</string>
+    <string name="settings_read_receipts_summary">Off, you don’t see when they read yours</string>
+    <string name="settings_typing_indicator">Typing indicator</string>
+    <string name="settings_typing_indicator_summary">Off, you don’t see when they type</string>
+    <string name="settings_blocked">Blocked people</string>
+    <string name="settings_verified_header">Verified people</string>
+    <string name="settings_verified_since">Verified %1$s</string>
+    <string name="settings_verified_body">You checked these keys in person. Open a profile to remove a verification.</string>
+    <string name="settings_verified_empty">Nobody is verified yet. Meet in person and scan the code.</string>
+    <string name="settings_open_profile_label">Open profile of %1$s</string>
+    <string name="settings_blocked_body">Blocked people cannot send you messages. They still see your name when you are near.</string>
+    <string name="settings_blocked_since">Blocked %1$s</string>
+    <string name="settings_unblock">Unblock</string>
+    <string name="settings_unblock_label">Unblock %1$s</string>
+    <string name="settings_unblocked">%1$s unblocked</string>
+    <string name="settings_blocked_empty">Nobody is blocked.</string>
+
+    <!-- Notifications -->
+    <string name="settings_notif_allow">Allow</string>
+    <string name="settings_notif_messages">Messages</string>
+    <string name="settings_notif_messages_summary">Private chats and groups</string>
+    <string name="settings_notif_lock">Text on lock screen</string>
+    <string name="settings_notif_lock_on">Anyone who sees your phone can read it</string>
+    <string name="settings_notif_lock_off">Only the name is shown</string>
+    <string name="settings_notif_previews">Previews on lock screen</string>
+    <string name="settings_notif_previews_ios">Set by iPhone</string>
+    <string name="settings_notif_system_android">Android notification settings</string>
+    <string name="settings_notif_system_android_summary">Sound, vibration and categories</string>
+    <string name="settings_notif_system_ios">iPhone notification settings</string>
+    <string name="settings_notif_system_ios_summary">Sounds, banners and Focus</string>
+    <string name="settings_notif_note_android">While Bluetooth mesh is on, Android shows a quiet notification. It keeps delivery running.</string>
+    <string name="settings_notif_note_ios">Notifications come while the app is running. iPhone stops it some time after you leave it.</string>
+
+    <!-- The mesh keeps working after the user leaves the app. -->
+    <string name="settings_background">Work in the background</string>
+
+    <!-- Live area history, on Data and storage -->
+    <string name="settings_live_history">Live area history</string>
+    <string name="settings_live_clear">Clear when I leave the area</string>
+
+    <!-- About -->
+    <string name="settings_privacy_policy">Privacy policy</string>
+    <string name="settings_licenses">Open-source licenses</string>
+    <string name="settings_source_code">Source code</string>
+
+    <!-- Open-source licenses (the license texts themselves stay in English) -->
+    <string name="licenses_intro">bitMessages is built with these open-source libraries. Tap one to read its license.</string>
+    <string name="licenses_read_error">The license list could not be read.</string>
+
+    <!-- Edit nickname -->
+    <plurals name="settings_nickname_left">
+        <item quantity="one">%1$d left</item>
+        <item quantity="other">%1$d left</item>
+    </plurals>
+
+    <!-- Profile photo -->
+    <string name="settings_crop_title">Move and zoom</string>
+    <string name="settings_crop_area_label">Photo crop. Drag to move, pinch to zoom.</string>
+    <string name="settings_crop_zoom">Zoom</string>
+    <string name="settings_crop_note">Saved as 128 × 128 px, 8 KB at most.</string>
+    <string name="settings_crop_use">Use photo</string>
+
+    <!-- The QR page: My code and Scan. The two words are the halves of one switch. -->
+    <string name="settings_qr_scan">Scan</string>
+    <string name="settings_qr_scan_title">Scan a code</string>
+    <string name="settings_qr_scan_point">Point the camera at the code on their phone</string>
+    <string name="settings_qr_camera_busy">Another app may be using it. Close that app and try again.</string>
+    <string name="settings_qr_no_camera_body">Let your friend scan your code instead. It is on My code.</string>
+    <string name="settings_qr_verified">%1$s is verified</string>
+    <string name="settings_qr_verified_body">The key on this phone belongs to the person in front of you.</string>
+    <string name="settings_qr_scan_another">Scan another</string>
+
+    <!-- Edit profile, a full page. -->
+    <string name="profile_edit_title">Edit profile</string>
+    <string name="profile_edit_avatar">Change avatar</string>
+    <string name="profile_edit_name">Name</string>
+    <string name="profile_edit_name_help">Anyone the mesh reaches can see it</string>
+    <string name="profile_edit_name_longest">This is the longest name</string>
+    <string name="profile_edit_name_old">Your old name is still in use. Try again.</string>
+    <string name="profile_edit_avatar_old">Your old avatar is still in use. Try again.</string>
+    <string name="profile_edit_identity">Your identity</string>
+    <!-- 1: the name in the field. Under the code "#3F2A". -->
+    <string name="profile_edit_code">Helps to tell you apart from others called %1$s. It comes from your key.</string>
+    <string name="profile_edit_fingerprint">Key fingerprint</string>
+    <string name="profile_edit_qr">Friends scan it to verify you</string>
+    <string name="profile_edit_discard_title">Discard changes?</string>
+    <string name="profile_edit_discard_body">Changes you did not save will be lost.</string>
+    <string name="profile_edit_keep">Keep editing</string>
+    <string name="profile_edit_discard">Discard</string>
+
+    <!-- The list: under the name, and the values of the rows. -->
+    <plurals name="settings_near">
+        <item quantity="one">%1$d person near you</item>
+        <item quantity="other">%1$d people near you</item>
+    </plurals>
+    <string name="settings_near_nobody">Nobody near you</string>
+    <string name="settings_no_bluetooth">No access to Bluetooth</string>
+    <string name="settings_location_off">Location is off</string>
+    <string name="settings_archived">Archived chats</string>
+    <string name="settings_on">On</string>
+    <string name="settings_off">Off</string>
+    <string name="settings_off_in_system">Off in the system</string>
+    <plurals name="settings_blocked_value">
+        <item quantity="one">%1$d blocked</item>
+        <item quantity="other">%1$d blocked</item>
+    </plurals>
+    <string name="settings_language">Language</string>
+    <!-- The name of this language in itself. -->
+    <string name="settings_language_name">English</string>
+
+    <!-- Notifications: the groups of rows, the warning and the example of a lock screen. -->
+    <string name="settings_none">None</string>
+    <string name="settings_notif_off_title">Notifications are off in the system</string>
+    <string name="settings_notif_off_text">New messages arrive without a notification.</string>
+    <string name="settings_notif_about">Notify me about</string>
+    <string name="settings_notif_without">Without notifications</string>
+    <string name="settings_notif_live">It never sends a notification</string>
+    <string name="settings_notif_system">System</string>
+    <string name="settings_notif_lock_header">Lock screen</string>
+    <string name="settings_notif_lock_preview">How it looks on the lock screen</string>
+    <string name="settings_notif_lock_name">Sam</string>
+    <string name="settings_notif_lock_text">Meet at the north gate at 18:00</string>
+    <string name="settings_notif_lock_now">now</string>
+    <string name="settings_muted">Muted chats</string>
+    <string name="settings_muted_note">Muted chats still get messages, without a sound or a notification.</string>
+    <string name="settings_muted_empty">No muted chats. Open the menu of a chat to mute it.</string>
+    <string name="settings_unmute">Unmute</string>
+    <!-- %1$s: a person or a group. -->
+    <string name="settings_unmute_label">Unmute %1$s</string>
+    <string name="settings_unmuted">%1$s can notify you again</string>
+
+    <!-- Privacy and security: the groups of rows, and the row to the camera on the page Verified people. -->
+    <string name="settings_people">People</string>
+    <string name="settings_others_see">What others see</string>
+    <string name="settings_name_avatar">Name and avatar</string>
+    <string name="settings_name_avatar_summary">Anyone the mesh reaches can see them</string>
+    <string name="settings_encryption">Encryption</string>
+    <string name="settings_encryption_chats">Private chats and groups</string>
+    <string name="settings_encryption_chats_summary">End-to-end encrypted. Only the people in the chat can read them</string>
+    <string name="settings_encryption_live">Not encrypted. Anyone the mesh reaches can read it</string>
+    <string name="settings_verify">Verify somebody</string>
+    <string name="settings_verify_summary">Scan the code on their phone</string>
+
+    <!-- Network -->
+    <string name="settings_net_off_text">The app cannot find people or send messages. Messages wait in the Outbox for up to 72 hours.</string>
+    <string name="settings_net_allow">Allow</string>
+    <string name="settings_net_turn_on">Turn on</string>
+    <string name="settings_net_now">Now</string>
+    <string name="settings_net_nobody_found">Nobody can be found</string>
+    <!-- Under the people near you: those only other phones can reach. -->
+    <plurals name="settings_net_over">
+        <item quantity="one">%1$d person through other phones</item>
+        <item quantity="other">%1$d people through other phones</item>
+    </plurals>
+    <string name="settings_net_bluetooth">Bluetooth</string>
+    <string name="settings_background_on">Also passes on messages of others</string>
+    <string name="settings_background_off">While the app is closed, nothing arrives, is sent or passed on</string>
+
+    <!-- Data and storage, and its page Storage -->
+    <string name="data_title">Data and storage</string>
+    <string name="data_used">%1$s used by bitMessages</string>
+    <string name="data_free">%1$s free on this phone</string>
+    <string name="data_low">Only %1$s are free</string>
+    <string name="data_storage">Storage</string>
+    <string name="data_download">Download</string>
+    <string name="data_media">Photos and voice messages</string>
+    <string name="data_media_summary">Come by themselves</string>
+    <string name="data_files">Files</string>
+    <string name="data_files_after_tap">After a tap</string>
+    <string name="data_files_verified">Verified</string>
+    <string name="data_files_known">My chats</string>
+    <string name="data_download_note">A photo from somebody you never wrote to stays blurred until you tap it.</string>
+    <string name="data_files_title">Download files</string>
+    <string name="data_files_body">A file goes over Bluetooth only once somebody asks for it. It can be up to 1 MB.</string>
+    <string name="data_files_after_tap_body">You choose every file</string>
+    <string name="data_files_verified_option">From verified people</string>
+    <string name="data_files_verified_body">Their files come by themselves</string>
+    <string name="data_files_known_option">From everybody I write to</string>
+    <string name="data_files_known_body">Uses more battery and storage</string>
+    <string name="data_keep">Keep on this phone</string>
+    <string name="data_keep_media">Photos, voice and files</string>
+    <string name="data_keep_title">Keep photos, voice and files</string>
+    <string name="data_keep_body">What is older goes at once and for good, only from this phone. Texts, Saved messages and what waits in the Outbox stay.</string>
+    <string name="data_keep_forever">Forever</string>
+    <string name="data_keep_month">1 month</string>
+    <string name="data_keep_week">1 week</string>
+    <string name="data_keep_three_days">3 days</string>
+    <string name="data_live_day">Keep for 1 day</string>
+    <string name="data_mesh">Mesh</string>
+    <string name="data_passed_on">Passed on for others</string>
+    <string name="data_passed_on_summary">Packets since the app started</string>
+    <string name="storage_low_body">Photos, voice messages and files wait until 200 MB are free. bitMessages itself uses %1$s, so look at other apps too.</string>
+    <string name="storage_used_label">%1$s used by bitMessages, %2$s free on this phone</string>
+    <string name="storage_free">used, %1$s free on this phone</string>
+    <string name="storage_used">used</string>
+    <string name="storage_choose">Choose what to clear</string>
+    <string name="storage_on_phone">On this phone</string>
+    <string name="storage_photos">Photos</string>
+    <string name="storage_voice">Voice messages</string>
+    <string name="storage_files">Files</string>
+    <string name="storage_saved">Saved messages</string>
+    <string name="storage_saved_summary">Photos, voice and files you saved</string>
+    <string name="storage_stays">%1$s stays: not delivered yet</string>
+    <string name="storage_text">Text and keys</string>
+    <string name="storage_text_summary">Goes only with the chat itself</string>
+    <string name="storage_largest">Largest chats</string>
+    <string name="storage_empty">No photos, voice messages or files on this phone. What you send and get shows up here.</string>
+    <string name="storage_unreadable">This phone cannot say how much is used. Open the page again later.</string>
+    <string name="storage_clear">Clear %1$s</string>
+    <string name="storage_clearing">Clearing…</string>
+    <string name="storage_clear_title">Clear %1$s?</string>
+    <string name="storage_clear_body">They go from this phone for good: there is no copy in a cloud. The messages stay and show “Removed from this phone”. On other phones nothing changes.</string>
+    <string name="storage_clear_stays">What waits in the Outbox stays, and Saved messages stay too.</string>
+    <string name="storage_clear_saved">This also removes photos, voice and files in Saved messages. What waits in the Outbox stays.</string>
+    <string name="storage_clear_action">Clear</string>
+    <string name="storage_cleared">Cleared %1$s</string>
+    <string name="storage_cleared_partly">Cleared %1$s. The rest could not be removed, try again</string>
+    <string name="storage_not_cleared">Nothing could be removed. Try again</string>
+    <string name="storage_nothing_left">There was nothing left to clear</string>
+    <string name="data_passed_on_note">This phone cannot read private messages and group messages that it passes on, and does not store them.</string>
+    <plurals name="storage_count_photos">
+        <item quantity="one">%1$d photo</item>
+        <item quantity="other">%1$d photos</item>
+    </plurals>
+    <plurals name="storage_count_voice">
+        <item quantity="one">%1$d voice message</item>
+        <item quantity="other">%1$d voice messages</item>
+    </plurals>
+    <plurals name="storage_count_files">
+        <item quantity="one">%1$d file</item>
+        <item quantity="other">%1$d files</item>
+    </plurals>
+    <string name="storage_open_chat">Open chat %1$s</string>
+</resources>

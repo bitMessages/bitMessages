@@ -1,0 +1,186 @@
+<resources>
+    <!-- C3 chat overlays in shared/ui screens/chat: chat menu, message info, emoji picker, reactions, attach,
+         forward, delete on this phone. -->
+
+    <!-- Chat menu -->
+    <string name="chatsheet_menu_view_profile">View profile</string>
+    <string name="chatsheet_menu_search">Search</string>
+    <string name="chatsheet_menu_mute">Mute</string>
+    <string name="chatsheet_menu_unmute">Unmute</string>
+    <string name="chatsheet_menu_clear_history">Clear history on this phone</string>
+
+    <!-- Days, times, sizes and quoted bodies -->
+    <string name="chatsheet_day_today">Today</string>
+    <string name="chatsheet_day_yesterday">Yesterday</string>
+    <!-- 1: day of month, 2: short month name. -->
+    <string name="chatsheet_day_date">%1$d %2$s</string>
+    <string-array name="chatsheet_months">
+        <item>Jan</item>
+        <item>Feb</item>
+        <item>Mar</item>
+        <item>Apr</item>
+        <item>May</item>
+        <item>Jun</item>
+        <item>Jul</item>
+        <item>Aug</item>
+        <item>Sep</item>
+        <item>Oct</item>
+        <item>Nov</item>
+        <item>Dec</item>
+    </string-array>
+    <!-- 1: day ("Today"), 2: clock time ("14:03"). -->
+    <string name="chatsheet_moment">%1$s %2$s</string>
+    <string name="chatsheet_size_kb">%1$d KB</string>
+    <!-- 1: whole megabytes, 2: tenths ("1.4 MB"). -->
+    <string name="chatsheet_size_mb">%1$d.%2$d MB</string>
+    <!-- 10 MB and more ("18 MB"). -->
+    <string name="chatsheet_size_mb_whole">%1$d MB</string>
+    <string name="chatsheet_quote">“%1$s”</string>
+    <string name="chatsheet_body_photo">Photo</string>
+    <string name="chatsheet_body_voice">Voice message</string>
+    <!-- 1: what ("Photo"), 2: size ("800 KB"). -->
+    <string name="chatsheet_body_with_size">%1$s · %2$s</string>
+    <string name="chatsheet_body_with_size_a11y">%1$s, %2$s</string>
+
+    <!-- Message info -->
+    <string name="chatsheet_info_title">Message info</string>
+    <string name="chatsheet_info_read">Read</string>
+    <string name="chatsheet_info_failed">Not delivered</string>
+    <string name="chatsheet_info_received">Received</string>
+    <string name="chatsheet_info_edited">Edited</string>
+    <string name="chatsheet_info_edit_waiting">The other person has not received the change yet</string>
+    <string name="chatsheet_info_transport">Transport</string>
+    <string name="chatsheet_info_fast_transfer">Fast transfer</string>
+    <string name="chatsheet_info_path">Path</string>
+    <string name="chatsheet_info_path_direct">Direct</string>
+    <plurals name="chatsheet_info_path_hops">
+        <item quantity="one">Via %1$d hop</item>
+        <item quantity="other">Via %1$d hops</item>
+    </plurals>
+
+    <!-- Emoji picker -->
+    <string name="chatsheet_emoji_title">Add a reaction</string>
+    <string name="chatsheet_emoji_search">Search emoji</string>
+    <string name="chatsheet_emoji_categories">Emoji categories</string>
+    <string name="chatsheet_emoji_cat_recent">Recent</string>
+    <string name="chatsheet_emoji_cat_smileys">Smileys and people</string>
+    <string name="chatsheet_emoji_cat_animals">Animals and nature</string>
+    <string name="chatsheet_emoji_cat_food">Food and drink</string>
+    <string name="chatsheet_emoji_cat_travel">Travel and places</string>
+    <string name="chatsheet_emoji_cat_activities">Activities</string>
+    <string name="chatsheet_emoji_cat_objects">Objects</string>
+    <string name="chatsheet_emoji_cat_symbols">Symbols</string>
+    <string name="chatsheet_emoji_cat_flags">Flags</string>
+    <plurals name="chatsheet_emoji_results">
+        <item quantity="one">%1$d result</item>
+        <item quantity="other">%1$d results</item>
+    </plurals>
+    <string name="chatsheet_emoji_footer_browse">Tap to add. Highlighted ones are yours: tap to remove.</string>
+    <string name="chatsheet_emoji_footer_search">Tap one to add it. Tap a highlighted one to remove yours.</string>
+    <string name="chatsheet_emoji_react">React</string>
+    <string name="chatsheet_emoji_remove">Remove your reaction</string>
+
+    <!-- Who reacted -->
+    <plurals name="chatsheet_reactions_title">
+        <item quantity="one">%1$d reaction</item>
+        <item quantity="other">%1$d reactions</item>
+    </plurals>
+    <string name="chatsheet_reactions_you">You</string>
+    <!-- 1: who ("You", "Sam K."), 2: how many. -->
+    <plurals name="chatsheet_reactions_row">
+        <item quantity="one">%1$s: %2$d reaction</item>
+        <item quantity="other">%1$s: %2$d reactions</item>
+    </plurals>
+    <!-- 1: the emoji (screen readers speak its name). -->
+    <string name="chatsheet_reactions_yours">Your reaction: %1$s</string>
+    <string name="chatsheet_reactions_remove">Remove</string>
+    <!-- 1: who, 2: the emoji. -->
+    <string name="chatsheet_reactions_peer">%1$s reacted %2$s</string>
+    <string name="chatsheet_reactions_add">Add reaction</string>
+
+    <!-- Attach photos or files -->
+    <string name="chatsheet_attach_title">Attach photos or files</string>
+    <string name="chatsheet_attach_recent">Recent</string>
+    <string name="chatsheet_attach_gallery">Gallery</string>
+    <string name="chatsheet_attach_files">Files</string>
+    <string name="chatsheet_attach_files_note">Files are sent as they are, including any information saved inside them.</string>
+    <plurals name="chatsheet_attach_partial">
+        <item quantity="one">You allowed access to %1$d photo.</item>
+        <item quantity="other">You allowed access to %1$d photos.</item>
+    </plurals>
+    <string name="chatsheet_attach_manage">Manage</string>
+    <string name="chatsheet_attach_bluetooth_only">Only Bluetooth reaches this chat now. Photos are compressed to under 1 MB each. Files over 1 MB need fast transfer.</string>
+    <!-- 1: size. -->
+    <string name="chatsheet_attach_photo">Photo, %1$s</string>
+    <!-- 1: size, 2: its number in the selection. -->
+    <string name="chatsheet_attach_photo_selected">Photo, %1$s, selected %2$d</string>
+    <string name="chatsheet_attach_none_title">Allow access to your photos</string>
+    <string name="chatsheet_attach_none_body">Recent photos show here. You can also choose photos one by one.</string>
+    <string name="chatsheet_attach_choose">Choose from gallery</string>
+    <string name="chatsheet_attach_allow">Allow access</string>
+    <string name="chatsheet_attach_original">Original quality</string>
+    <string name="chatsheet_attach_original_off">Off: photos are compressed to under 1 MB each.</string>
+    <string name="chatsheet_attach_original_on">Sends photos as they are. Larger and slower.</string>
+    <string name="chatsheet_attach_original_needs_fast">Needs fast transfer</string>
+    <plurals name="chatsheet_attach_selected">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
+    <string name="chatsheet_attach_select">Select photos</string>
+    <string name="chatsheet_attach_send">Send</string>
+    <!-- 1: how many photos, 2: total size ("Send 2 · 1.4 MB"). -->
+    <string name="chatsheet_attach_send_count">Send %1$d · %2$s</string>
+    <string name="chatsheet_attach_send_count_a11y">Send %1$d, %2$s</string>
+
+    <!-- Forward to -->
+    <string name="chatsheet_forward_title">Forward to</string>
+    <string name="chatsheet_forward_search">Search people and groups</string>
+    <string name="chatsheet_forward_nearby">Nearby</string>
+    <string name="chatsheet_forward_waits">Out of range. Waits in the Outbox.</string>
+    <string name="chatsheet_forward_photos_nearby">Out of range. Photos go only to people nearby.</string>
+    <plurals name="chatsheet_forward_members">
+        <item quantity="one">%1$d member</item>
+        <item quantity="other">%1$d members</item>
+    </plurals>
+    <plurals name="chatsheet_forward_members_in_range">
+        <item quantity="one">%1$d member in range gets it</item>
+        <item quantity="other">%1$d members in range get it</item>
+    </plurals>
+    <string name="chatsheet_forward_not_available">Not available</string>
+    <plurals name="chatsheet_forward_send">
+        <item quantity="one">Send to %1$d chat</item>
+        <item quantity="other">Send to %1$d chats</item>
+    </plurals>
+    <string name="chatsheet_forward_none">No people or groups found</string>
+
+    <!-- Delete on this phone -->
+    <string name="chatsheet_delete_one_title">Delete this message on this phone?</string>
+    <!-- 2 and more. -->
+    <plurals name="chatsheet_delete_many_title">
+        <item quantity="one">Delete %1$d message on this phone?</item>
+        <item quantity="other">Delete %1$d messages on this phone?</item>
+    </plurals>
+    <!-- 1: the peer's name. -->
+    <string name="chatsheet_delete_one_body">It stays on %1$s’s phone. You cannot undo this.</string>
+    <string name="chatsheet_delete_many_body">They stay on %1$s’s phone. You cannot undo this.</string>
+    <!-- Saved messages: nobody else has them. -->
+    <string name="chatsheet_delete_alone_body">You cannot undo this.</string>
+    <string name="chatsheet_delete_confirm">Delete</string>
+
+    <!-- Delete for everyone: the option shows when every message is yours. 1: the peer's name. -->
+    <string name="chatsheet_delete_everyone_option">Also delete for %1$s</string>
+    <string name="chatsheet_delete_everyone_one_title">Delete this message for everyone?</string>
+    <!-- 2 and more. -->
+    <plurals name="chatsheet_delete_everyone_many_title">
+        <item quantity="one">Delete %1$d message for everyone?</item>
+        <item quantity="other">Delete %1$d messages for everyone?</item>
+    </plurals>
+    <!-- 1: the peer's name. -->
+    <string name="chatsheet_delete_everyone_one_body">It also goes from %1$s’s phone once that phone is in range. You cannot undo this.</string>
+    <string name="chatsheet_delete_everyone_many_body">They also go from %1$s’s phone once that phone is in range. You cannot undo this.</string>
+
+    <!-- Clear history on this phone. 1: the peer's name. -->
+    <string name="chatsheet_clear_history_title">Clear history on this phone?</string>
+    <string name="chatsheet_clear_history_body">Messages stay on %1$s’s phone. Yours that have not gone yet are not sent. You cannot undo this.</string>
+    <string name="chatsheet_clear_history_confirm">Clear</string>
+</resources>

@@ -1,0 +1,66 @@
+<resources>
+    <!-- C12 media viewer in shared/ui screens/media: top bar, photo, request, transfer, Connect to phone. Fast
+         transfer is "Fast transfer", never the radio's name. -->
+
+    <!-- Top bar -->
+    <string name="media_close">Close viewer</string>
+    <string name="media_share">Share photo</string>
+    <string name="media_you">You</string>
+    <!-- "Today 14:10 · 18 MB". 1: time, 2: size. -->
+    <string name="media_subtitle">%1$s · %2$s</string>
+    <!-- The title as read: "Sam K., Today 14:10, 18 MB". 1: sender, 2: time, 3: size. -->
+    <string name="media_title_description">%1$s, %2$s, %3$s</string>
+
+    <!-- Photo. 1: sender, 2: file name. -->
+    <string name="media_photo_description">Photo from %1$s, %2$s</string>
+    <!-- 1: file name. -->
+    <string name="media_photo_own_description">Your photo, %1$s</string>
+
+    <!-- Request. 1: sender. -->
+    <string name="media_request_title">%1$s wants to send a photo</string>
+    <!-- 1: file name, 2: size. -->
+    <string name="media_request_details">%1$s · Original quality · %2$s</string>
+    <string name="media_request_details_plain">%1$s · %2$s</string>
+    <!-- The card as read. 1: sender, 2: file name, 3: size. -->
+    <string name="media_request_description">%1$s wants to send a photo, %2$s, %3$s</string>
+    <string name="media_bluetooth_pair">Bluetooth sends files up to 1 MB. Pair for fast transfer to get this photo.</string>
+    <!-- 1: sender. -->
+    <string name="media_bluetooth_wait">Bluetooth sends files up to 1 MB. This photo comes by fast transfer when it reaches %1$s.</string>
+    <string name="media_pair">Pair for fast transfer</string>
+    <string name="media_decline">Decline</string>
+    <string name="media_decline_description">Decline photo</string>
+    <string name="media_accept">Accept</string>
+    <string name="media_accept_description">Accept photo</string>
+
+    <!-- Transfer -->
+    <string name="media_waiting_connect">Waiting to connect</string>
+    <string name="media_waiting_fast">Waiting · Fast transfer</string>
+    <!-- "7.6 of 18 MB · Fast transfer". 1: amount, 2: bearer. -->
+    <string name="media_progress">%1$s · %2$s</string>
+    <string name="media_bearer_fast">Fast transfer</string>
+    <string name="media_bearer_bluetooth">Bluetooth mesh</string>
+    <!-- 1: percent, 2: amount ("7.6 of 18 MB"). -->
+    <string name="media_progress_description">Download progress, %1$d percent, %2$s</string>
+    <string name="media_cancel">Cancel</string>
+    <!-- 1: file name. -->
+    <string name="media_cancel_description">Cancel download of %1$s</string>
+    <!-- 1: sender (twice). -->
+    <string name="media_paused">Paused: %1$s is out of range. Resumes when %1$s is back.</string>
+    <string name="media_failed">Not downloaded</string>
+    <string name="media_retry">Retry</string>
+
+    <!-- Connect to phone (iPhone with an Android phone). 1: peer. -->
+    <string name="media_connect_title">Connect to %1$s’s phone?</string>
+    <string name="media_connect_body">Your iPhone leaves its Wi-Fi network for a moment and joins it again after the transfer.</string>
+    <string name="media_connect_continue">Continue</string>
+
+    <!-- Photos in full size (the chat's viewer). -->
+    <string name="viewer_save">Save photo</string>
+    <string name="viewer_saved">Photo saved</string>
+    <string name="viewer_save_failed">The photo was not saved</string>
+    <string name="viewer_save_not_allowed">Allow bitMessages to add photos in Settings</string>
+    <string name="viewer_share_failed">The photo cannot be shared</string>
+    <string name="viewer_broken">This photo cannot be shown</string>
+    <string name="viewer_hide_controls">Hide buttons</string>
+    <string name="viewer_show_controls">Show buttons</string>
+</resources>
