@@ -23,7 +23,23 @@ kotlin {
     }
 }
 
+// Older Android versions name two languages by codes that ISO 639 dropped: "iw" for Hebrew and "in" for Indonesian.
+// Compose looks for a folder of exactly that name, so these two folders go in under both names.
+val composeResourcesWithOldCodes by
+    tasks.registering(Sync::class) {
+        val source = layout.projectDirectory.dir("src/commonMain/composeResources")
+        from(source)
+        from(source.dir("values-he")) { into("values-iw") }
+        from(source.dir("values-id")) { into("values-in") }
+        into(layout.buildDirectory.dir("composeResourcesWithOldCodes"))
+    }
+
 compose.resources {
+    customDirectory(
+        sourceSetName = "commonMain",
+        directoryProvider =
+            composeResourcesWithOldCodes.map { layout.buildDirectory.dir("composeResourcesWithOldCodes").get() },
+    )
     publicResClass = true
     packageOfResClass = "${providers.gradleProperty("app.basePackage").get()}.resources"
     generateResClass = always
