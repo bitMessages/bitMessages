@@ -1,0 +1,16 @@
+<resources>
+    <string name="database_now_title">De momento, o telemóvel não dá acesso às suas mensagens</string>
+    <string name="database_now_body">Continuam neste telemóvel. A app tenta novamente sempre que a abre. Se isto continuar, reinicie o telemóvel.</string>
+    <string name="database_not_ready_title">De momento, a app não consegue iniciar</string>
+    <string name="database_not_ready_body">De momento, o telemóvel não deixa a app guardar as chaves dela. A app tenta novamente sempre que a abre. Se isto continuar, reinicie o telemóvel.</string>
+    <string name="database_damaged_title">As suas mensagens não abrem</string>
+    <string name="database_damaged_body">Primeiro, reinicie o telemóvel e tente novamente. Se não resultar, pode apagar tudo e começar do zero.</string>
+    <string name="database_unreadable_title">Não é possível abrir as suas mensagens neste telemóvel</string>
+    <string name="database_unreadable_body">Não é possível recuperá-las. Para voltar a usar a app, apague tudo e comece do zero.</string>
+    <string name="database_broken_title">Algumas mensagens neste telemóvel não podem ser lidas</string>
+    <string name="database_broken_body">Nada foi eliminado. Tente novamente ou reinicie primeiro o telemóvel. Nesse caso, a app relê tudo o que guardou, o que pode demorar um pouco. Se não resultar, pode apagar tudo e começar do zero. Nesse caso, perdem-se as mensagens, os contactos e a identidade.</string>
+    <string name="database_older_body">Vêm de uma versão de teste antiga e não é possível recuperá-las. Para voltar a usar a app, apague tudo e comece do zero.</string>
+    <string name="database_try_again">Tentar novamente</string>
+    <string name="database_trying">A tentar novamente…</string>
+    <string name="database_erase">Apagar e começar do zero</string>
+</resources>

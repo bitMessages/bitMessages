@@ -1,0 +1,23 @@
+<resources>
+    <string name="pairing_ask_title">Emparelhar para transferência rápida?</string>
+    <string name="pairing_ask_body">Fotos e ficheiros com mais de 1 MB para %1$s precisam da transferência rápida. Para isso, emparelhe uma única vez com o telemóvel de %1$s usando um PIN de 6 dígitos.</string>
+    <string name="pairing_pair">Emparelhar</string>
+    <string name="pairing_pair_unavailable">Emparelhar, disponível só com os 6 dígitos</string>
+    <string name="pairing_show_title">Introduza este PIN no telemóvel de %1$s</string>
+    <string name="pairing_show_body">Mantenham os dois telemóveis por perto.</string>
+    <string name="pairing_pin_description">PIN: %1$s</string>
+    <string name="pairing_enter_title">Introduza o PIN do telemóvel de %1$s</string>
+    <string name="pairing_enter_body">O telemóvel de %1$s mostra um PIN de 6 dígitos.</string>
+    <string name="pairing_pin_label">PIN de 6 dígitos</string>
+    <string name="pairing_pin_help">Aparece no telemóvel de %1$s · %2$d de 6 dígitos</string>
+    <string name="pairing_pin_help_description">Aparece no telemóvel de %1$s. %2$d de 6 dígitos.</string>
+    <string name="pairing_waiting_title">A emparelhar com %1$s</string>
+    <string name="pairing_waiting_body">Mantenham os dois telemóveis por perto até o emparelhamento terminar.</string>
+    <string name="pairing_progress">A emparelhar</string>
+    <string name="pairing_success_title">A transferência rápida está ativada</string>
+    <string name="pairing_success_body">Fotos e ficheiros para %1$s vão pela transferência rápida quando %1$s está por perto. O perfil de %1$s agora mostra isso.</string>
+    <string name="pairing_done">Pronto</string>
+    <string name="pairing_failure_title">O emparelhamento não terminou</string>
+    <string name="pairing_failure_body">Mantenham os telemóveis por perto e verifiquem se o Wi-Fi está ativado. Depois tentem novamente.</string>
+    <string name="pairing_try_again">Tentar novamente</string>
+</resources>

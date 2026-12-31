@@ -1,0 +1,31 @@
+<resources>
+    <string name="live_title">Área ao vivo</string>
+    <plurals name="live_in_area">
+        <item quantity="one">%1$d ao alcance · Pública</item>
+        <item quantity="other">%1$d ao alcance · Pública</item>
+    </plurals>
+    <string name="live_out_of_range">Fora de alcance</string>
+    <string name="live_public">Conversa pública</string>
+    <plurals name="live_in_area_description">
+        <item quantity="one">%1$d ao alcance, pública</item>
+        <item quantity="other">%1$d ao alcance, pública</item>
+    </plurals>
+    <string name="live_banner_public">Pública. Sem encriptação. Quem a rede alcançar pode ler.</string>
+    <string name="live_nickname_verified">%1$s, pessoa verificada</string>
+    <string name="live_nickname_fingerprint">%1$s, a impressão digital começa com %2$s</string>
+    <string name="live_nickname_options">Abrir opções</string>
+    <string name="live_event_joined">%1$s chegou à área</string>
+    <string name="live_event_you_left">Saiu da área às %1$s</string>
+    <string name="live_empty_title">Nenhuma mensagem ainda</string>
+    <string name="live_empty_hint">Pública, sem encriptação: quem a rede alcançar pode ler.</string>
+    <string name="live_composer_placeholder">Escreva a todos ao alcance</string>
+    <string name="live_send">Enviar para todos ao alcance</string>
+    <string name="live_nobody_near">Ninguém por perto agora.</string>
+    <string name="live_not_sent">Não enviada</string>
+    <string name="live_still_nobody">Ainda não há ninguém por perto. Não enviada.</string>
+    <string name="live_still_no_bluetooth">%1$s Não enviada.</string>
+    <string name="live_counter_hint">As mensagens ao vivo têm de caber num único pacote.</string>
+    <string name="live_counter_hint_over">Demasiado longa para a área ao vivo. Encurte-a.</string>
+    <string name="live_action_message_privately">Escrever em privado</string>
+    <string name="live_no_private_chat">Não foi possível abrir a conversa privada.</string>
+</resources>

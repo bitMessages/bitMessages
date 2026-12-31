@@ -1,0 +1,21 @@
+<resources>
+    <string name="saved_title">Mensagens guardadas</string>
+    <string name="saved_only_here">Só neste telemóvel</string>
+    <string name="saved_system_line">Só neste telemóvel. Nada daqui é enviado.</string>
+    <string name="saved_empty_hint">Notas para si, só neste telemóvel.</string>
+    <string name="saved_composer_hint">Nota para si</string>
+    <string name="saved_forwarded_from">Rereencaminhada de %1$s</string>
+    <string name="saved_forwarded_snackbar">Guardado em Mensagens guardadas</string>
+    <string name="saved_forward_failed">Não foi possível guardar em Mensagens guardadas</string>
+    <string name="saved_text_failed">Não guardado. O seu texto continua aqui.</string>
+    <string name="saved_save">Guardar</string>
+    <string name="saved_save_voice">Guardar mensagem de voz</string>
+    <string name="saved_rec_review">Gravação, %1$s. Pronta para guardar</string>
+    <string name="saved_voice_failed">Não foi possível guardar a mensagem de voz</string>
+    <string name="saved_forward_partly">Algumas mensagens não foram guardadas</string>
+    <string name="saved_wipe_header">Limpeza de emergência</string>
+    <string name="saved_wipe_erase">Apagar também as mensagens guardadas</string>
+    <string name="saved_wipe_erase_on">Apagadas junto com todas as conversas</string>
+    <string name="saved_wipe_erase_off">As notas de texto geralmente ficam depois da limpeza. As mensagens de voz são sempre apagadas.</string>
+    <string name="saved_wipe_note">As conversas e a sua identidade são sempre apagadas. As mensagens reencaminhadas para Mensagens guardadas podem revelar com quem fala.</string>
+</resources>
