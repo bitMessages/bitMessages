@@ -56,7 +56,7 @@ class ChatBackgroundsComponentTest {
         assertEquals(ChatBackground.Mesh, model.current)
         assertEquals(ChatBackground.entries.size, model.backgrounds.size)
         assertEquals(ChatBackground.None, model.backgrounds.last())
-        assertEquals(ChatBackground.Ridges, model.backgrounds.first())
+        assertEquals(ChatBackground.Gradient, model.backgrounds.first())
     }
 
     @Test
