@@ -7,11 +7,6 @@ import com.yet1other.bit.mesh.wire.Announce
 import com.yet1other.bit.transport.PeerId
 
 /**
- * The newest [announce] of a peer and when it, or a message signed with it, came: [atMs] wall clock, [tick] monotonic.
- */
-internal data class Heard(val announce: Announce, val atMs: Long, val tick: Long)
-
-/**
  * [stored]: the announce this run last wrote, null before the first. [seenTick]: the [Heard.tick] of the last
  * `last_seen` written. [left]: it went out of range and the last time it was heard is still to be stored; off again
  * with that write, so a peer that is heard after it left is back under the 5 minutes. [writing]: a write is on its way.
