@@ -1,6 +1,7 @@
 package com.yet1other.bit
 
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -43,6 +44,8 @@ class MainActivity : ComponentActivity() {
         installSplashScreen().setKeepOnScreenCondition { launch == null }
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        // No picture of a chat in the list of recent apps. Screenshots by the user still work.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) setRecentsScreenshotEnabled(false)
         // An activity made again keeps its intent, which was answered already, unless the one before had to wait with
         // it.
         waiting =
