@@ -447,23 +447,12 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
             ) { padding ->
                 val background = LocalChatBackground.current
                 val wallStep = rememberWallStep(model, moves = background == ChatBackground.Gradient, motion)
-                if (model.items.isEmpty()) {
-                    Box(Modifier.fillMaxSize()) {
+                val empty = model.items.isEmpty()
+                Box(Modifier.fillMaxSize()) {
+                    // The bars frost the background with the messages.
+                    Box(Modifier.matchParentSize().then(if (empty) Modifier else Modifier.hazeSource(hazeState))) {
                         ChatWallpaper(background, Modifier.matchParentSize(), step = wallStep)
-                        if (model.loaded)
-                            ChatEmpty(
-                                words = emptyWords(model),
-                                greeting = model.greeting,
-                                onGreetingClick = component::onGreetingClicked,
-                                modifier =
-                                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding),
-                            )
-                    }
-                } else {
-                    Box(Modifier.fillMaxSize()) {
-                        // The bars frost the background with the messages.
-                        Box(Modifier.matchParentSize().hazeSource(hazeState)) {
-                            ChatWallpaper(background, Modifier.matchParentSize(), step = wallStep)
+                        if (!empty) {
                             CompositionLocalProvider(LocalPhotoPictures provides pictures) {
                                 MessageList(
                                     model = model,
@@ -495,6 +484,8 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
                                 )
                             }
                         }
+                    }
+                    if (!empty) {
                         FloatingDay(
                             listState = listState,
                             items = model.items,
@@ -517,6 +508,13 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
                                     .padding(BarPadding(padding, top = null))
                                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
                                     .padding(FloatingBarDefaults.BarPadding),
+                        )
+                    } else if (model.loaded) {
+                        ChatEmpty(
+                            words = emptyWords(model),
+                            greeting = model.greeting,
+                            onGreetingClick = component::onGreetingClicked,
+                            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding),
                         )
                     }
                 }

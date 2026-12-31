@@ -51,7 +51,9 @@ internal fun GradientWallpaper(step: () -> Float, tile: Dp, modifier: Modifier =
         }
     val mask =
         remember(drawing, cell, colors.lines, colors.throughLines) {
-            coverMask(drawing, cell, colors.lines, colors.throughLines)
+            coverMasks.getOrMake(MaskKey(cell, colors.lines, colors.throughLines)) {
+                coverMask(drawing, cell, colors.lines, colors.throughLines)
+            }
         }
     val cover = remember(colors) { ColorFilter.tint(colors.cover) }
     Canvas(modifier) {
@@ -64,6 +66,15 @@ internal fun GradientWallpaper(step: () -> Float, tile: Dp, modifier: Modifier =
         }
     }
 }
+
+/** What a mask depends on. Its colour is given only as it is drawn, so palettes share one. */
+private data class MaskKey(val size: IntSize, val lines: Float, val throughLines: Boolean)
+
+/**
+ * A mask is hundreds of lines drawn on the main thread, so the last ones stay for the next chat that opens: the size of
+ * a chat and the smaller one of the settings.
+ */
+private val coverMasks = RecentlyUsed<MaskKey, ImageBitmap>(limit = 2)
 
 /**
  * How much of the cover colour each pixel of one tile gets: [lines] on the drawing's lines and nothing beside them, or
