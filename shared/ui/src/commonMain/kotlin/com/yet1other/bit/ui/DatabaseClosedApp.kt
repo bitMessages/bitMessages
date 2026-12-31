@@ -4,6 +4,8 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import com.yet1other.bit.feature.root.launch.DatabaseClosedComponent
 import com.yet1other.bit.resources.AppTheme
+import com.yet1other.bit.resources.LocalDarkTheme
+import com.yet1other.bit.ui.common.SystemBarsTheme
 import com.yet1other.bit.ui.common.rememberReduceMotion
 import com.yet1other.bit.ui.screens.root.launch.DatabaseClosedContent
 
@@ -14,6 +16,7 @@ import com.yet1other.bit.ui.screens.root.launch.DatabaseClosedContent
 @Composable
 fun DatabaseClosedApp(component: DatabaseClosedComponent) {
     AppTheme(darkTheme = isSystemInDarkTheme(), reduceMotion = rememberReduceMotion()) {
+        SystemBarsTheme(LocalDarkTheme.current, followsSystem = true)
         DatabaseClosedContent(component)
     }
 }

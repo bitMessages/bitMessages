@@ -10,6 +10,7 @@ import com.yet1other.bit.feature.root.main.RootComponent
 import com.yet1other.bit.resources.AppTheme
 import com.yet1other.bit.ui.common.LocalChatBackground
 import com.yet1other.bit.ui.common.LocalMessageTextSize
+import com.yet1other.bit.ui.common.SystemBarsTheme
 import com.yet1other.bit.ui.common.rememberReduceMotion
 import com.yet1other.bit.ui.common.toAppPalette
 import com.yet1other.bit.ui.common.wallpaperColorScheme
@@ -36,6 +37,7 @@ fun App(root: RootComponent) {
         pureBlack = appearance.pureBlack,
         wallpaperColors = if (appearance.wallpaperColors) wallpaperColorScheme(dark) else null,
     ) {
+        SystemBarsTheme(dark, followsSystem = theme == ThemeMode.System)
         CompositionLocalProvider(
             LocalMessageTextSize provides appearance.messageTextSize,
             LocalChatBackground provides appearance.chatBackground,
