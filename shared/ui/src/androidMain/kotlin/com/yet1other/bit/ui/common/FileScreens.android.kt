@@ -1,12 +1,9 @@
 package com.yet1other.bit.ui.common
 
 import android.content.ActivityNotFoundException
-import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.provider.DocumentsContract
-import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
@@ -18,15 +15,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import com.yet1other.bit.domain.chat.model.MessageKey
-import com.yet1other.bit.domain.file.FileLimits
 import com.yet1other.bit.feature.chat.files.FilePlace
 import com.yet1other.bit.feature.chat.sendfile.FileCopy
 import com.yet1other.bit.feature.chat.sendfile.PickedFile
-import java.io.File
-import java.io.IOException
-import java.io.InputStream
-import java.io.OutputStream
-import kotlin.coroutines.cancellation.CancellationException
 
 @Composable
 internal actual fun rememberFilePicker(onPicked: (PickedFile) -> Unit): () -> Unit {
@@ -50,57 +41,6 @@ internal actual fun rememberFilePicker(onPicked: (PickedFile) -> Unit): () -> Un
         }
     }
 }
-
-/**
- * What [open] gives, under the name of [name]. Any app can be behind both, with any exception: then the file cannot be
- * read, or has no name.
- */
-internal class UriFile(private val name: () -> String?, private val open: () -> InputStream?) : PickedFile {
-    constructor(
-        resolver: ContentResolver,
-        uri: Uri,
-    ) : this(
-        name = {
-            resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
-                if (it.moveToFirst()) it.getString(0) else null
-            }
-        },
-        open = { resolver.openInputStream(uri) },
-    )
-
-    override suspend fun copyTo(path: String): FileCopy {
-        val size =
-            orNull {
-                open()?.use { from -> File(path).outputStream().use { from.copyAtMost(it, FileLimits.MAX_BYTES) } }
-            } ?: return FileCopy.Unreadable
-        return if (size > FileLimits.MAX_BYTES) FileCopy.TooLarge else FileCopy.Done(orNull(name), size)
-    }
-}
-
-/** How much was read: more than [most] when there is more, and then it stopped there. */
-private fun InputStream.copyAtMost(to: OutputStream, most: Long): Long {
-    val buffer = ByteArray(16 * 1024)
-    var done = 0L
-    while (done <= most) {
-        val read = read(buffer)
-        if (read < 0) break
-        done += read
-        if (done <= most) to.write(buffer, 0, read)
-    }
-    return done
-}
-
-/** SecurityException too: the right to read or write ends with the task that got it. */
-private inline fun <T> orNull(block: () -> T?): T? =
-    try {
-        block()
-    } catch (e: CancellationException) {
-        throw e
-    } catch (_: IOException) {
-        null
-    } catch (_: RuntimeException) {
-        null
-    }
 
 @Composable
 internal actual fun rememberFileOpener(): (path: String) -> Boolean {
@@ -154,44 +94,4 @@ private object CreateNamed : ActivityResultContract<String, Uri?>() {
 
     override fun parseResult(resultCode: Int, intent: Intent?): Uri? =
         CreateDocument("*/*").parseResult(resultCode, intent)
-}
-
-/**
- * The document at [open], which the system made new, or a file of the user that was there. After a failure [delete]
- * takes away what was written in part, and the empty one the system made; a file that was not touched stays. [empty]
- * throws when that cannot be told.
- */
-internal class UriPlace(
-    private val open: () -> OutputStream?,
-    private val empty: () -> Boolean,
-    private val delete: () -> Unit,
-) : FilePlace {
-    constructor(
-        resolver: ContentResolver,
-        uri: Uri,
-    ) : this(
-        // Truncated: the user may have chosen a file that was there.
-        open = { resolver.openOutputStream(uri, "wt") },
-        // Read, not asked for: an app may name no size, or a wrong one.
-        empty = { (resolver.openInputStream(uri) ?: throw IOException()).use { it.read() < 0 } },
-        delete = { DocumentsContract.deleteDocument(resolver, uri) },
-    )
-
-    override suspend fun save(copy: suspend () -> String?): Boolean {
-        var begun = false
-        // The copy is open before anything touches the document.
-        val from = copy()?.let { path -> orNull { File(path).inputStream() } }
-        val saved =
-            from != null &&
-                orNull {
-                    from.use {
-                        open()?.use { to ->
-                            begun = true
-                            from.copyTo(to)
-                        }
-                    }
-                } != null
-        if (!saved && (begun || orNull(empty) == true)) orNull { delete() }
-        return saved
-    }
 }

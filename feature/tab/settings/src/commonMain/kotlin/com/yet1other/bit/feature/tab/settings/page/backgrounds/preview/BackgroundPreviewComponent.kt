@@ -10,12 +10,3 @@ interface BackgroundPreviewComponent {
 
     fun onCancelClicked()
 }
-
-/** For Compose previews and UI tests. */
-class PreviewBackgroundPreviewComponent(
-    override val background: ChatBackground = ChatBackground.Aurora,
-) : BackgroundPreviewComponent {
-    override fun onSetClicked() = Unit
-
-    override fun onCancelClicked() = Unit
-}

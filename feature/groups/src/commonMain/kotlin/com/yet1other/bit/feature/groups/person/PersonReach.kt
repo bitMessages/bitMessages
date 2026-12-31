@@ -2,8 +2,6 @@ package com.yet1other.bit.feature.groups.person
 
 import com.yet1other.bit.domain.peer.model.Peer
 import kotlin.time.Instant
-import kotlinx.datetime.DayOfWeek
-import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.toLocalDateTime
@@ -18,15 +16,6 @@ sealed interface PersonReach {
         fun of(peer: Peer, near: Boolean, zone: TimeZone, now: Instant): PersonReach =
             if (near) Nearby else Seen(peer.lastSeen?.toSeenTime(zone, now))
     }
-}
-
-/** The clock today, the weekday this week, else the date. */
-sealed interface SeenTime {
-    data class Today(val clock: String) : SeenTime
-
-    data class ThisWeek(val day: DayOfWeek) : SeenTime
-
-    data class Earlier(val date: LocalDate) : SeenTime
 }
 
 private fun Instant.toSeenTime(zone: TimeZone, now: Instant): SeenTime {

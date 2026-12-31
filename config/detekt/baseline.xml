@@ -12,6 +12,7 @@
     <ID>ComplexCondition:DeliveryReducer.kt:DeliveryReducer$entry.to != peer || entry.transmitting || entry.written || entry.status == DeliveryStatus.Sent</ID>
     <ID>ComplexCondition:FakeBlueFalcon.kt:FakeEngine$appRunning &amp;&amp; (!reportsOncePerScan || (isScanning &amp;&amp; !reported))</ID>
     <ID>ComplexCondition:FakeBlueFalcon.kt:FakeEngine$enabled &amp;&amp; helloOnSubscribe &amp;&amp; appRunning &amp;&amp; characteristic.uuid == GattProfile.TX &amp;&amp; !answered</ID>
+    <ID>ComplexCondition:FindLinks.kt:text.none { it == '.' || it == '@' || it == '+' || it == ':' || it == '-' || it.isAsciiDigit() }</ID>
     <ID>ComplexCondition:GroupLists.kt:GroupLists$!isNewEpoch &amp;&amp; (!keyCheck.contentEquals(row.key_check) || isAnew) || !isNext(group, list)</ID>
     <ID>ComplexCondition:GroupLists.kt:GroupLists$!isOut &amp;&amp; epoch.key == null &amp;&amp; (told.isWhole || person.has_revision &lt; epoch.revision)</ID>
     <ID>ComplexCondition:GroupLists.kt:GroupLists$!list.isSound || !list.people.first().fingerprint.contentEquals(creator.fingerprint) || me == null || me.index == 0 || !GroupList.isSigned( creator.signingKey, groupId, list.revision, list.epoch, keys.keyCheck, list.hash, invite.signature, )</ID>
@@ -27,7 +28,6 @@
     <ID>ComplexCondition:LossyRelaySimTest.kt:LossyRelaySimTest.&lt;no name provided>$forwarded(frame, cls) &amp;&amp; (lose &amp;&amp; toA || loseToB &amp;&amp; !toA)</ID>
     <ID>ComplexCondition:MarkedText.kt:mark == null || mark.isEmpty() || mark.first &lt; 0 || mark.last >= text.length</ID>
     <ID>ComplexCondition:MeshServiceFollower.kt:MeshServiceFollower$stoppedForWipe || controller.wanted || now.mode != RuntimeMode.Stopped || !now.comingUp || !now.permitted</ID>
-    <ID>ComplexCondition:MessageLinks.kt:text.none { it == '.' || it == '@' || it == '+' || it == ':' || it == '-' || it.isAsciiDigit() }</ID>
     <ID>ComplexCondition:MessageNotifier.kt:MessageNotifier$isNew || redraw != null || (chat.id in shown &amp;&amp; notification != drawn[chat.id])</ID>
     <ID>ComplexCondition:MessageRow.kt:CoordinatesHolder$bubble == null || tap == null || !bubble.isAttached || !part.isAttached</ID>
     <ID>ComplexCondition:NicknameTail.kt:NicknameTail$last > 0 &amp;&amp; seen[last - 1].kind.let { it == Kind.Space || it == Kind.Mark || it == Kind.Hash }</ID>
@@ -71,6 +71,8 @@
     <ID>CyclomaticComplexMethod:EmojiText.kt:EmojiText$private fun isBmpPresentation: Boolean</ID>
     <ID>CyclomaticComplexMethod:EmojiText.kt:EmojiText$private fun isPictographic: Boolean</ID>
     <ID>CyclomaticComplexMethod:EncryptionCheck.kt:fun checkEncryption: String?</ID>
+    <ID>CyclomaticComplexMethod:FindLinks.kt:internal fun findLinks: List&lt;MessageLink></ID>
+    <ID>CyclomaticComplexMethod:FindLinks.kt:private fun addressLink: MessageLink?</ID>
     <ID>CyclomaticComplexMethod:GroupInner.kt:GroupInner.Companion$fun decode: Decoded&lt;GroupInner></ID>
     <ID>CyclomaticComplexMethod:GroupLists.kt:GroupLists$private suspend fun invited</ID>
     <ID>CyclomaticComplexMethod:GroupLists.kt:GroupLists$private suspend fun take: Boolean</ID>
@@ -100,8 +102,6 @@
     <ID>CyclomaticComplexMethod:LinkReducer.kt:LinkReducer$override fun reduce: Next&lt;LinkManagerState, LinkEffect></ID>
     <ID>CyclomaticComplexMethod:LinkUpRecorder.kt:LinkUpRecorder$private fun observe</ID>
     <ID>CyclomaticComplexMethod:ListPlacing.kt:private fun LazyListState.wayTo: Way?</ID>
-    <ID>CyclomaticComplexMethod:MessageLinks.kt:internal fun findLinks: List&lt;MessageLink></ID>
-    <ID>CyclomaticComplexMethod:MessageLinks.kt:private fun addressLink: MessageLink?</ID>
     <ID>CyclomaticComplexMethod:MessageNotifier.kt:MessageNotifier$private fun update</ID>
     <ID>CyclomaticComplexMethod:NativeSpeechCodec.kt:NativeSpeechCodec$private fun encodeAll: List&lt;ByteArray>?</ID>
     <ID>CyclomaticComplexMethod:NoiseXxHandshake.kt:NoiseXxHandshake$fun readMessage: HandshakeStep</ID>

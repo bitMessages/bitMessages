@@ -5,7 +5,6 @@ import com.yet1other.bit.common.Log
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.forwardText
 import com.yet1other.bit.domain.chat.model.ChatId
-import com.yet1other.bit.domain.chat.model.ChatMessage
 import com.yet1other.bit.domain.chat.model.SendResult
 import com.yet1other.bit.domain.photo.Photo
 import com.yet1other.bit.domain.saved.SavedItem
@@ -21,30 +20,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.first
-
-/**
- * How a Forward ended: [asked] copies (messages times chats), of which [stored] are in Saved messages or in the Outbox,
- * over [chats] chats.
- */
-data class ForwardResult(val chats: Int, val asked: Int, val stored: Int, val toSavedOnly: Boolean)
-
-/** What goes to each chat, one after another. [count]: how many messages of the source it is. */
-internal sealed interface ForwardItem {
-    val count: Int
-
-    data class Text(val item: SavedItem) : ForwardItem {
-        override val count: Int
-            get() = 1
-
-        override fun toString(): String = "Text"
-    }
-
-    /** One photo, or those of an album; an album stays one. */
-    class Photos(val messages: List<ChatMessage>, val caption: String) : ForwardItem {
-        override val count: Int
-            get() = messages.size
-    }
-}
 
 /**
  * Owns a Forward once Send is pressed (handoff task 5). It lives for the app process, not for the sheet or the chat:
