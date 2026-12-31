@@ -1,0 +1,4 @@
+<resources>
+    <string name="update_title">bitMessages अपडेट करें</string>
+    <string name="update_body">आपके मैसेज ऐप के नए वर्शन ने सेव किए थे। कुछ भी नहीं मिटाया गया। उन्हें खोलने के लिए सबसे नया वर्शन इंस्टॉल करें।</string>
+</resources>

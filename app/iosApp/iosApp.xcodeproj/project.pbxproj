@@ -116,6 +116,7 @@
 				fa,
 				fr,
 				he,
+				hi,
 				it,
 				nl,
 				pl,

@@ -1,0 +1,20 @@
+<resources>
+    <string name="search_open">खोजें</string>
+    <string name="search_close">खोज बंद करें</string>
+    <string name="search_close_to_tab">खोज बंद करें, %1$s पर वापस जाएँ</string>
+    <string name="tab_search_chats">चैट खोजें</string>
+    <string name="tab_search_people">लोग खोजें</string>
+    <string name="search_all_chats">सभी चैट</string>
+    <string name="search_everyone">सभी लोग</string>
+    <string name="search_group_chats">चैट</string>
+    <string name="search_group_people">लोग</string>
+    <string name="search_recent">हाल के</string>
+    <string name="search_recent_clear_all">सब हटाएँ</string>
+    <string name="search_recent_remove">%1$s को हाल के नतीजों से हटाएँ</string>
+    <string name="search_no_results">"%1$s" के लिए कोई नतीजा नहीं</string>
+    <string name="search_no_results_hint">खोज चैट के नामों और लोगों में होती है। मैसेज के टेक्स्ट में खोज बाद के अपडेट में आएगी।</string>
+    <plurals name="search_results_count">
+        <item quantity="one">%1$d नतीजा</item>
+        <item quantity="other">%1$d नतीजे</item>
+    </plurals>
+</resources>
