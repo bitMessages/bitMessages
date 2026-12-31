@@ -170,6 +170,7 @@ import com.yet1other.bit.ui.common.CreateButton
 import com.yet1other.bit.ui.common.EmptyPage
 import com.yet1other.bit.ui.common.EmptyState
 import com.yet1other.bit.ui.common.EmptyStateDefaults
+import com.yet1other.bit.ui.common.KeepTopInView
 import com.yet1other.bit.ui.common.LocalFloatingBarInsets
 import com.yet1other.bit.ui.common.NetworkChip
 import com.yet1other.bit.ui.common.NetworkChipDefaults
@@ -398,6 +399,7 @@ private fun HomeList(
     below: Dp,
     modifier: Modifier = Modifier,
 ) {
+    KeepTopInView(state, above = (model.network.bluetooth != Bluetooth.On) to model.checkClock)
     LazyColumn(
         state = state,
         modifier = modifier,
