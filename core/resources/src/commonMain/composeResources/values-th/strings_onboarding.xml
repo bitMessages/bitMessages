@@ -1,0 +1,6 @@
+<resources>
+    <string name="onboarding_avatar_note">แตะอวาตาร์เพื่อเปลี่ยน</string>
+    <string name="onboarding_fingerprint_label">ลายนิ้วมือคีย์: %1$s</string>
+    <string name="onboarding_perm_note_android">ใน Android 11 และเก่ากว่า แอปจะขอสิทธิ์ตำแหน่ง เพราะ Android ต้องใช้เพื่อสแกนหา Bluetooth</string>
+    <string name="onboarding_location_body">ใน Android 11 และเก่ากว่า Bluetooth จะไม่พบโทรศัพท์ใดเลยขณะที่ตำแหน่งปิดอยู่ แอปไม่ได้ใช้ตำแหน่งของคุณ</string>
+</resources>

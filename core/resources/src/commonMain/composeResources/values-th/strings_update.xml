@@ -1,0 +1,4 @@
+<resources>
+    <string name="update_title">อัปเดต bitMessages</string>
+    <string name="update_body">ข้อความของคุณบันทึกโดยแอปเวอร์ชันใหม่กว่า ไม่มีอะไรถูกลบ ติดตั้งเวอร์ชันล่าสุดเพื่อเปิดข้อความ</string>
+</resources>

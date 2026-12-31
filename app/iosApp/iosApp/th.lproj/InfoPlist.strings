@@ -1,0 +1,14 @@
+/* Home screen quick action that opens the emergency wipe screen. */
+"Emergency wipe" = "ล้างข้อมูลฉุกเฉิน";
+
+/* Asked on the first start, before the app looks for phones nearby. */
+"NSBluetoothAlwaysUsageDescription" = "bitMessages รับส่งข้อความผ่าน Bluetooth กับโทรศัพท์ที่อยู่ใกล้ๆ โดยไม่ต้องใช้อินเทอร์เน็ต";
+
+/* Asked the first time the mic is held in a chat. */
+"NSMicrophoneUsageDescription" = "bitMessages บันทึกข้อความเสียงขณะที่คุณกดไมค์ค้างไว้ในแชท";
+
+/* Asked the first time a photo from a chat is saved, or shared to Photos. */
+"NSPhotoLibraryAddUsageDescription" = "bitMessages เพิ่มรูปภาพลงในคลังรูปภาพเมื่อคุณบันทึกรูปจากแชท";
+
+/* Asked the first time Camera is chosen in a chat or the QR scanner of verification opens. */
+"NSCameraUsageDescription" = "bitMessages ใช้กล้องเพื่อถ่ายรูปในแชทและสแกน QR โค้ดของเพื่อน ภาพจากการสแกนจะไม่ถูกเก็บไว้";

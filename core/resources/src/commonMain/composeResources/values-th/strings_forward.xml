@@ -1,0 +1,10 @@
+<resources>
+    <plurals name="forward_done">
+        <item quantity="other">ส่งต่อไปยัง %1$d แชทแล้ว</item>
+    </plurals>
+    <string name="forward_failed">ส่งต่อไม่ได้</string>
+    <string name="forward_partly">บางข้อความไม่ได้ส่งต่อ</string>
+    <plurals name="forward_count">
+        <item quantity="other">%1$d ข้อความ</item>
+    </plurals>
+</resources>

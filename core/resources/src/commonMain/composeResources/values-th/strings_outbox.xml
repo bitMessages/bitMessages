@@ -1,0 +1,51 @@
+<resources>
+    <plurals name="outbox_waiting">
+        <item quantity="other">รออยู่ %1$d รายการ</item>
+    </plurals>
+    <plurals name="outbox_failed">
+        <item quantity="other">ไม่สำเร็จ %1$d รายการ</item>
+    </plurals>
+    <string name="outbox_summary">%1$s · %2$s</string>
+    <string name="outbox_summary_label">%1$s, %2$s</string>
+    <string name="outbox_nothing">ไม่มีอะไรรออยู่</string>
+    <string name="outbox_line_android">การเพิ่มประสิทธิภาพแบตเตอรี่อาจหยุดแอปที่ทำงานเบื้องหลัง</string>
+    <string name="outbox_line_ios">การส่งจะช้าลงเมื่อไม่ได้เปิดแอป</string>
+    <string name="outbox_line_empty">ข้อความถึง peer ที่อยู่นอกระยะและสมาชิกกลุ่มจะรออยู่ที่นี่</string>
+    <string name="outbox_reason_out_of_range">Peer อยู่นอกระยะตั้งแต่ %1$s</string>
+    <string name="outbox_reason_out_of_range_now">Peer อยู่นอกระยะ</string>
+    <string name="outbox_reason_sending">กำลังส่ง</string>
+    <string name="outbox_reason_waiting_recipient">กำลังรอโทรศัพท์ของผู้รับ</string>
+    <string name="outbox_reason_in_range_not_sent">Peer อยู่ในระยะ ยังไม่ได้ส่ง</string>
+    <string name="outbox_reason_no_peers">ไม่มี peer อยู่ใกล้ๆ ตั้งแต่ %1$s</string>
+    <string name="outbox_reason_photo">รูปนี้จะส่งเมื่อ %1$s อยู่ใกล้ๆ</string>
+    <string name="outbox_reason_delivered">ส่งถึงแล้ว %1$d จาก %2$d คน</string>
+    <plurals name="outbox_reason_waiting_members">
+        <item quantity="other">กำลังรอสมาชิก %1$d คน</item>
+    </plurals>
+    <string name="outbox_reason_failed">ส่งไม่ถึง</string>
+    <plurals name="outbox_reason_not_delivered">
+        <item quantity="other">ส่งไม่ถึงสมาชิก %1$d คน</item>
+    </plurals>
+    <string name="outbox_fails_in">หมดเวลาใน %1$d ชม.</string>
+    <plurals name="outbox_fails_in_label">
+        <item quantity="other">หมดเวลาใน %1$d ชั่วโมง</item>
+    </plurals>
+    <string name="outbox_partly_delivered">ส่งถึงแล้ว %1$d จาก %2$d คน หมดเวลารอในกล่องขาออกแล้ว</string>
+    <string name="outbox_too_old">เก่าเกินกว่าจะส่งอีกครั้ง</string>
+    <string name="outbox_cancel">ยกเลิก</string>
+    <string name="outbox_delete">ลบ</string>
+    <string name="outbox_retry">ลองใหม่ตอนนี้</string>
+    <string name="outbox_send_again">ส่งอีกครั้ง</string>
+    <string name="outbox_cancel_label">ยกเลิกข้อความถึง %1$s</string>
+    <string name="outbox_retry_label">ลองส่งข้อความถึง %1$s ใหม่ตอนนี้</string>
+    <string name="outbox_delete_label">ลบข้อความถึง %1$s</string>
+    <string name="outbox_send_again_label">ส่งถึง %1$s อีกครั้ง</string>
+    <plurals name="outbox_send_again_group_label">
+        <item quantity="other">ส่งอีกครั้งให้สมาชิก %1$d คนของ %2$s ที่ยังไม่ได้รับ</item>
+    </plurals>
+    <string name="outbox_card_label">ข้อความถึง %1$s: %2$s. %3$s</string>
+    <string name="outbox_card_group_label">ข้อความกลุ่มถึง %1$s: %2$s. %3$s</string>
+    <string name="outbox_delete_failed">ไม่ได้ลบข้อความ ลองอีกครั้ง</string>
+    <string name="outbox_send_again_failed">ไม่ได้ส่งข้อความอีกครั้ง ลองใหม่</string>
+    <string name="outbox_send_again_too_old">ข้อความเก่าเกินกว่าจะส่งอีกครั้ง</string>
+</resources>

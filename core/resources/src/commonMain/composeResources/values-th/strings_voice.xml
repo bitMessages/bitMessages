@@ -1,0 +1,4 @@
+<resources>
+    <string name="voice_microphone_denied">หากต้องการบันทึกข้อความเสียง ให้อนุญาตไมโครโฟนสำหรับแอปนี้ในการตั้งค่า</string>
+    <string name="voice_recording_failed">บันทึกข้อความเสียงไม่ได้ ลองอีกครั้ง</string>
+</resources>

@@ -1,0 +1,19 @@
+<resources>
+    <string name="people_scan_qr">สแกน QR โค้ด</string>
+    <string name="people_section_in_area">ในบริเวณนี้ตอนนี้ · %1$d</string>
+    <string name="people_section_in_area_label">ในบริเวณนี้ตอนนี้, %1$d</string>
+    <string name="people_section_in_area_empty">อยู่ในบริเวณนี้ตอนนี้</string>
+    <string name="people_section_favorites">รายการโปรด</string>
+    <string name="people_section_verified">ยืนยันแล้ว</string>
+    <string name="people_section_recent">เห็นล่าสุด</string>
+    <string name="people_section_results">ผลลัพธ์สำหรับ “%1$s”</string>
+    <string name="people_no_one_refresh">ตอนนี้ไม่มีใครในบริเวณนี้ ดึงลงเพื่อค้นหาอีกครั้ง</string>
+    <string name="people_no_one">ตอนนี้ไม่มีใครในบริเวณนี้</string>
+    <string name="people_no_results">ไม่มีใครตรงกับ “%1$s”</string>
+    <string name="people_seen">เห็นล่าสุด %1$s</string>
+    <string name="people_favorite">รายการโปรด</string>
+    <string name="people_open_profile">เปิดโปรไฟล์</string>
+    <string name="people_empty_title">ยังไม่มีผู้คน</string>
+    <string name="people_empty_body">ผู้คนจะแสดงที่นี่เมื่ออยู่ในบริเวณนี้</string>
+    <string name="people_no_selection">เลือกคน</string>
+</resources>

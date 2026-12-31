@@ -1,0 +1,22 @@
+<resources>
+    <string name="wipe_close">ปิดโดยไม่ลบ</string>
+    <string name="wipe_screen_title">ล้างข้อมูลฉุกเฉิน</string>
+    <string name="wipe_title">ลบทุกอย่างไหม</string>
+    <string name="wipe_body">การดำเนินการนี้จะลบแชททั้งหมดและตัวตนของคุณ คุณเลิกทำไม่ได้</string>
+    <string name="wipe_title_keep_saved">ลบแชทและตัวตนของคุณไหม</string>
+    <string name="wipe_body_keep_saved">การดำเนินการนี้จะลบแชททั้งหมด ตัวตนของคุณ และข้อความเสียงในข้อความที่บันทึกไว้ โน้ตที่เป็นข้อความมักจะยังอยู่ในโทรศัพท์นี้ และโน้ตที่ส่งต่อมาอาจแสดงว่าคุณคุยกับใคร คุณเลิกทำไม่ได้</string>
+    <string name="wipe_failed_title">ล้างข้อมูลไม่เสร็จสมบูรณ์</string>
+    <string name="wipe_failed_body">ยังมีข้อมูลบางส่วนในโทรศัพท์นี้ กดปุ่มค้างอีกครั้งเพื่อลองใหม่ ถ้ายังไม่สำเร็จ ให้เพิ่มพื้นที่ว่างหรือลบแอป</string>
+    <string name="wipe_hold">กดค้างเพื่อลบ</string>
+    <string name="wipe_covered">มีแอปอื่นบังหน้าจออยู่ ปิดแอปนั้นเพื่อลบ</string>
+    <plurals name="wipe_hold_description">
+        <item quantity="other">ลบข้อมูลทั้งหมด แตะสองครั้งแล้วค้างไว้ %1$d วินาที</item>
+    </plurals>
+    <plurals name="wipe_hold_description_keep_saved">
+        <item quantity="other">ลบแชทและตัวตนของคุณ แตะสองครั้งแล้วค้างไว้ %1$d วินาที</item>
+    </plurals>
+    <string name="wipe_progress">ความคืบหน้าการกดค้างเพื่อล้าง</string>
+    <plurals name="wipe_progress_left">
+        <item quantity="other">จะลบใน %1$d วินาที</item>
+    </plurals>
+</resources>

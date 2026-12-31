@@ -1,0 +1,21 @@
+<resources>
+    <string name="saved_title">ข้อความที่บันทึกไว้</string>
+    <string name="saved_only_here">ในโทรศัพท์นี้เท่านั้น</string>
+    <string name="saved_system_line">ในโทรศัพท์นี้เท่านั้น ไม่มีอะไรที่นี่ถูกส่งออกไป</string>
+    <string name="saved_empty_hint">โน้ตถึงตัวเอง ในโทรศัพท์นี้เท่านั้น</string>
+    <string name="saved_composer_hint">โน้ตถึงตัวเอง</string>
+    <string name="saved_forwarded_from">ส่งต่อจาก %1$s</string>
+    <string name="saved_forwarded_snackbar">บันทึกไปที่ข้อความที่บันทึกไว้แล้ว</string>
+    <string name="saved_forward_failed">บันทึกไปที่ข้อความที่บันทึกไว้ไม่ได้</string>
+    <string name="saved_text_failed">ไม่ได้บันทึก ข้อความของคุณยังอยู่ที่นี่</string>
+    <string name="saved_save">บันทึก</string>
+    <string name="saved_save_voice">บันทึกข้อความเสียง</string>
+    <string name="saved_rec_review">กำลังบันทึก, %1$s พร้อมบันทึก</string>
+    <string name="saved_voice_failed">บันทึกข้อความเสียงไม่ได้</string>
+    <string name="saved_forward_partly">บางข้อความไม่ได้บันทึก</string>
+    <string name="saved_wipe_header">ล้างข้อมูลฉุกเฉิน</string>
+    <string name="saved_wipe_erase">ลบข้อความที่บันทึกไว้ด้วย</string>
+    <string name="saved_wipe_erase_on">ลบไปพร้อมกับแชททั้งหมด</string>
+    <string name="saved_wipe_erase_off">โน้ตที่เป็นข้อความมักจะยังอยู่หลังการล้าง ส่วนข้อความเสียงจะถูกลบเสมอ</string>
+    <string name="saved_wipe_note">แชทและตัวตนของคุณจะถูกลบเสมอ ข้อความที่ส่งต่อมาไว้ในข้อความที่บันทึกไว้อาจแสดงว่าคุณคุยกับใคร</string>
+</resources>

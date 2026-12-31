@@ -1,0 +1,142 @@
+<resources>
+    <string name="home_title">bitMessages</string>
+    <string name="home_title_label">bitMessages กดค้างเพื่อเริ่มล้างข้อมูลฉุกเฉิน</string>
+    <string name="home_wipe_counting">จะลบข้อมูลทั้งหมดใน %1$d วินาที</string>
+    <string name="home_wipe_body">แชท คีย์ และรายชื่อในโทรศัพท์นี้ ปิดหน้าจอเพื่อหยุด</string>
+    <string name="home_wipe_counting_keep_saved">จะลบแชทและตัวตนของคุณใน %1$d วินาที</string>
+    <string name="home_wipe_body_keep_saved">ข้อความที่บันทึกไว้มักจะยังอยู่ ปิดหน้าจอเพื่อหยุด</string>
+    <string name="home_wipe_cancel_label">ยกเลิก จะไม่มีอะไรถูกลบ</string>
+    <string name="home_wipe_stopped">ไม่มีอะไรถูกลบ</string>
+    <string name="home_wipe_stopped_left">หยุดแล้วเพราะคุณออกจากหน้าจอนี้ ไม่มีอะไรถูกลบ</string>
+    <plurals name="home_chip_in_area">
+        <item quantity="other">มี %1$d peer ในบริเวณนี้ เครือข่าย Bluetooth เปิดอยู่</item>
+    </plurals>
+    <string name="home_chip_no_peers">ไม่มี peer ในบริเวณนี้ เครือข่าย Bluetooth เปิดอยู่</string>
+    <string name="home_chip_bluetooth_on">เครือข่าย Bluetooth เปิดอยู่</string>
+    <string name="home_chip_bluetooth_off">Bluetooth ปิดอยู่</string>
+    <string name="home_chip_bluetooth_not_allowed">ไม่ได้อนุญาต Bluetooth</string>
+    <string name="home_chip_location_off">ตำแหน่งปิดอยู่</string>
+    <string name="home_chip_short_bluetooth_off">Bluetooth ปิดอยู่</string>
+    <string name="home_bt_off_title">Bluetooth ปิดอยู่</string>
+    <string name="home_bt_off_body">เปิดได้ในการตั้งค่าของโทรศัพท์ หากไม่เปิด แอปจะค้นหาคนหรือส่งข้อความไม่ได้</string>
+    <string name="home_bt_denied_title">ไม่ได้อนุญาต Bluetooth</string>
+    <string name="home_bt_denied_body">อนุญาต Bluetooth เพื่อให้แอปค้นหา peer และส่งข้อความได้</string>
+    <string name="home_bt_denied_action">อนุญาต Bluetooth</string>
+    <string name="home_location_off_title">ตำแหน่งปิดอยู่</string>
+    <string name="home_location_off_body">ใน Android เวอร์ชันนี้ แอปจะไม่พบ peer ขณะที่ตำแหน่งปิดอยู่</string>
+    <string name="home_live_area">แชทสดแถวนี้</string>
+    <plurals name="home_live_area_sub">
+        <item quantity="other">%1$d คนในบริเวณนี้ · สาธารณะ</item>
+    </plurals>
+    <plurals name="home_live_area_label">
+        <item quantity="other">แชทสดแถวนี้ แชทสาธารณะ มี %1$d peer ในบริเวณนี้</item>
+    </plurals>
+    <string name="home_live_area_nobody">ตอนนี้ไม่มีใครในบริเวณนี้</string>
+    <string name="home_live_area_bluetooth_off">เปิด Bluetooth เพื่อเข้าร่วม</string>
+    <string name="home_live_area_not_allowed">อนุญาต Bluetooth เพื่อเข้าร่วม</string>
+    <string name="home_live_area_location_off">เปิดตำแหน่งเพื่อเข้าร่วม</string>
+    <string name="home_live_area_label_state">แชทสดแถวนี้ แชทสาธารณะ %1$s</string>
+    <string name="home_live_area_label_unknown">แชทสดแถวนี้ แชทสาธารณะ</string>
+    <string name="home_row_group">กลุ่ม</string>
+    <string name="home_row_pinned">ปักหมุดอยู่</string>
+    <string name="home_row_muted">ปิดเสียงอยู่</string>
+    <plurals name="home_row_hops">
+        <item quantity="other">ผ่าน %1$d ทอด</item>
+    </plurals>
+    <plurals name="home_row_unread">
+        <item quantity="other">ยังไม่ได้อ่าน %1$d</item>
+    </plurals>
+    <string name="home_preview_sender">%1$s: %2$s</string>
+    <string name="home_preview_draft">ฉบับร่าง:</string>
+    <string name="home_preview_voice">ข้อความเสียง, %1$s</string>
+    <string name="home_preview_photo">รูปภาพ · %1$s</string>
+    <string name="home_preview_photo_label">รูปภาพ, %1$s</string>
+    <string name="home_preview_file">%1$s · %2$s</string>
+    <string name="home_preview_file_label">ไฟล์, %1$s</string>
+    <string name="home_preview_file_label_caption">ไฟล์, %1$s, %2$s</string>
+    <string name="home_preview_reaction">%1$s รีแอ็กด้วย %2$s กับ “%3$s”</string>
+    <string name="home_status_failed">ส่งไม่สำเร็จ</string>
+    <string name="home_action_pin">ปักหมุด</string>
+    <string name="home_action_unpin">เลิกปักหมุด</string>
+    <string name="home_action_mute">ปิดเสียง</string>
+    <string name="home_action_unmute">เปิดเสียง</string>
+    <string name="home_action_archive">เก็บถาวร</string>
+    <string name="home_action_unarchive">เลิกเก็บถาวร</string>
+    <string name="home_action_delete">ลบ</string>
+    <string name="home_action_open">เปิดแชท</string>
+    <string name="home_action_select">เลือก</string>
+    <string name="home_action_unselect">เลิกเลือก</string>
+    <plurals name="home_selected">
+        <item quantity="other">เลือกไว้ %1$d รายการ</item>
+    </plurals>
+    <string name="home_cancel_selection">ยกเลิกการเลือก</string>
+    <string name="home_archived">เก็บถาวรแล้ว</string>
+    <plurals name="home_archived_label">
+        <item quantity="other">เก็บถาวรแล้ว, %1$d แชท</item>
+    </plurals>
+    <plurals name="home_empty_peers">
+        <item quantity="other">มี %1$d peer อยู่ในบริเวณนี้ แตะเครื่องหมายบวกเพื่อเขียนถึงใครสักคน</item>
+    </plurals>
+    <string name="home_empty_open_live">เปิดแชทสดแถวนี้</string>
+    <string name="home_no_results_title">ไม่พบแชท</string>
+    <string name="home_no_results_body">ไม่มีแชทที่ตรงกับ “%1$s”</string>
+    <string name="home_create">ข้อความใหม่หรือกลุ่มใหม่</string>
+    <string name="home_new_message">ข้อความใหม่</string>
+    <string name="home_new_group_size">สูงสุด %1$d คน</string>
+    <string name="home_new_scan">สแกน QR โค้ด</string>
+    <string name="home_new_scan_body">ยืนยันเพื่อนแล้วเริ่มแชท</string>
+    <string name="home_new_bt_off">Bluetooth ปิดอยู่ จึงไม่แสดงคนที่อยู่ใกล้ๆ ข้อความถึงคนที่คุณรู้จักจะรอในกล่องขาออก</string>
+    <string name="home_new_bt_denied">แอปไม่ได้รับอนุญาตให้ใช้ Bluetooth จึงไม่แสดงคนที่อยู่ใกล้ๆ ข้อความถึงคนที่คุณรู้จักจะรอในกล่องขาออก</string>
+    <string name="home_new_location_off">ตำแหน่งปิดอยู่ จึงไม่แสดงคนที่อยู่ใกล้ๆ ใน Android เวอร์ชันนี้ ข้อความถึงคนที่คุณรู้จักจะรอในกล่องขาออก</string>
+    <plurals name="home_snackbar_deleted">
+        <item quantity="other">ลบแล้ว %1$d แชท</item>
+    </plurals>
+    <string name="home_snackbar_undo">เลิกทำ</string>
+    <plurals name="home_snackbar_left_area">
+        <item quantity="other">คุณออกจากบริเวณนี้แล้ว %1$d กลุ่มอยู่นอกระยะ</item>
+    </plurals>
+    <string name="home_network_title">เครือข่าย</string>
+    <string name="home_network_in_area">ในบริเวณนี้</string>
+    <string name="home_network_nearby">อยู่ใกล้ๆ (1 ทอด)</string>
+    <string name="home_network_via_hops">ผ่านหลายทอด (สูงสุด 7)</string>
+    <plurals name="home_network_peers">
+        <item quantity="other">%1$d peer</item>
+    </plurals>
+    <string name="home_network_fast_transfer">การถ่ายโอนเร็ว</string>
+    <string name="home_network_battery">โหมดแบตเตอรี่</string>
+    <string name="home_network_on">เปิด</string>
+    <string name="home_network_off">ปิด</string>
+    <string name="home_network_not_allowed">ไม่ได้อนุญาต</string>
+    <string name="home_network_location_off">ตำแหน่งปิดอยู่</string>
+    <string name="home_battery_balanced">สมดุล</string>
+    <string name="home_battery_saver">ประหยัดแบตเตอรี่</string>
+    <string name="home_battery_always_on">เปิดตลอดเวลา</string>
+    <string name="home_network_settings">การตั้งค่าเครือข่าย</string>
+    <string name="home_archive_back">กลับไปที่แชท</string>
+    <string name="home_archive_note">แชทจะกลับไปที่หน้าแชทเมื่อมีข้อความใหม่ แชทที่ปิดเสียงจะยังอยู่ที่นี่</string>
+    <string name="home_archive_empty">ไม่มีแชทที่เก็บถาวร</string>
+    <string-array name="home_weekdays">
+        <item>จันทร์</item>
+        <item>อังคาร</item>
+        <item>พุธ</item>
+        <item>พฤหัส</item>
+        <item>ศุกร์</item>
+        <item>เสาร์</item>
+        <item>อาทิตย์</item>
+    </string-array>
+    <string-array name="home_months">
+        <item>ม.ค.</item>
+        <item>ก.พ.</item>
+        <item>มี.ค.</item>
+        <item>เม.ย.</item>
+        <item>พ.ค.</item>
+        <item>มิ.ย.</item>
+        <item>ก.ค.</item>
+        <item>ส.ค.</item>
+        <item>ก.ย.</item>
+        <item>ต.ค.</item>
+        <item>พ.ย.</item>
+        <item>ธ.ค.</item>
+    </string-array>
+    <string name="home_date">%1$d %2$s</string>
+</resources>

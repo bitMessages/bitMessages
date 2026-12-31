@@ -1,0 +1,23 @@
+<resources>
+    <string name="pairing_ask_title">จับคู่เพื่อใช้การถ่ายโอนเร็วไหม</string>
+    <string name="pairing_ask_body">รูปภาพและไฟล์ที่ใหญ่กว่า 1 MB ถึง %1$s ต้องใช้การถ่ายโอนเร็ว ต้องจับคู่กับโทรศัพท์ของ %1$s หนึ่งครั้งด้วย PIN 6 หลัก</string>
+    <string name="pairing_pair">จับคู่</string>
+    <string name="pairing_pair_unavailable">จับคู่ ใช้ได้เมื่อใส่ครบ 6 หลัก</string>
+    <string name="pairing_show_title">ใส่ PIN นี้ในโทรศัพท์ของ %1$s</string>
+    <string name="pairing_show_body">วางโทรศัพท์ทั้งสองเครื่องไว้ใกล้กัน</string>
+    <string name="pairing_pin_description">PIN: %1$s</string>
+    <string name="pairing_enter_title">ใส่ PIN จากโทรศัพท์ของ %1$s</string>
+    <string name="pairing_enter_body">โทรศัพท์ของ %1$s แสดง PIN 6 หลัก</string>
+    <string name="pairing_pin_label">PIN 6 หลัก</string>
+    <string name="pairing_pin_help">แสดงในโทรศัพท์ของ %1$s · %2$d จาก 6 หลัก</string>
+    <string name="pairing_pin_help_description">แสดงในโทรศัพท์ของ %1$s ใส่แล้ว %2$d จาก 6 หลัก</string>
+    <string name="pairing_waiting_title">กำลังจับคู่กับ %1$s</string>
+    <string name="pairing_waiting_body">วางโทรศัพท์ทั้งสองเครื่องไว้ใกล้กันจนกว่าจะจับคู่เสร็จ</string>
+    <string name="pairing_progress">กำลังจับคู่</string>
+    <string name="pairing_success_title">การถ่ายโอนเร็วเปิดอยู่</string>
+    <string name="pairing_success_body">รูปภาพและไฟล์ถึง %1$s จะใช้การถ่ายโอนเร็วเมื่อ %1$s อยู่ใกล้ๆ ตอนนี้โปรไฟล์ของ %1$s จะแสดงข้อมูลนี้</string>
+    <string name="pairing_done">เสร็จสิ้น</string>
+    <string name="pairing_failure_title">จับคู่ไม่สำเร็จ</string>
+    <string name="pairing_failure_body">วางโทรศัพท์ไว้ใกล้กันและตรวจสอบว่าเปิด Wi-Fi อยู่ แล้วลองอีกครั้ง</string>
+    <string name="pairing_try_again">ลองอีกครั้ง</string>
+</resources>
