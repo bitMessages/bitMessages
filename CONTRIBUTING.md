@@ -29,11 +29,40 @@ A bug fix, a test, a typo or a better sentence in the documentation needs no suc
 - **KISS and YAGNI.** Build only what is needed today. No abstraction for later.
 - **DRY.** Code that changes for the same reason lives in one shared function. Code that only looks alike may stay apart.
 - **Types, not strings.** A status or a kind is an enum or a sealed type, so that the compiler finds the typo.
-- **Folders by feature**, with the same layout inside each ([Components and DI](AGENTS.md#components-and-di)).
+- **Folders by feature**, with the same layout inside each ([Components and DI](AGENTS.md#components-and-di)), and one type per file ([Files and folders](#files-and-folders)).
 - **Dialogs and sheets** live in a `ChildSlot` of the component that shows them. A store never holds "dialog open" state.
 - **Every schema change is a numbered migration** ([ADR-027](docs/architecture/adr/027-m1-raw-mode.md)). CI checks it.
 - **A change to a fixed decision needs a new ADR** in `docs/architecture/adr/`.
 - **Secrets** are never logged, printed or committed.
+
+### Files and folders
+
+A file name says what is inside, for a person who looks through the project and for an agent that searches by name.
+
+- **One top-level type per file, named after it.** An interface, its implementation and its models are separate files.
+- **Folders by topic**, in `core/` as well as in `feature/`: everything about messages is in `database/message/`. No `dao/`, `impl/` or `repository/` for a whole module, because one topic would lie in three places.
+- **`model/` inside the topic**, once the topic has five models or more: data classes, enums, sealed results. The package follows the folder.
+- **`main/` for the main component of a feature module** that has several components, with its own `store/` and `mapper/`. Every other component has a folder named for its role. `shared/ui` has the same folders.
+
+What stays in one file:
+
+- a sealed type and its cases;
+- the State, Event and Effect of a reducer, beside it;
+- a component and its factory (`DefaultChatComponent` and `DefaultChatComponentFactory`), because the factory only repeats the constructor;
+- a type that only this file uses, and the extension functions of its type.
+
+```
+before                                      after
+database/message/                           database/message/
+  MessageDao.kt   the interface, the          MessageDao.kt          the interface
+                  implementation and          DefaultMessageDao.kt   the implementation
+                  24 models, 1300 lines       model/
+                                                NewOutgoing.kt
+                                                PeerEdit.kt
+                                                ...
+```
+
+Move files in a commit of their own, without other edits, so that git keeps their history.
 
 ## Pull requests
 
