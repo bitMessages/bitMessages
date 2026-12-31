@@ -159,6 +159,7 @@ class InboxTest {
                 readyLinks = { ready },
                 applyRead = { from, mark, at -> daos.messages.applyPeerRead(from.toBytes(), mark.toBytes(), at) },
                 files = noFiles(daos, wall),
+                entriesClosed = { toDelivery(it) },
             ) {
                 toDelivery(it)
             }
@@ -498,6 +499,7 @@ class InboxTest {
                 readyLinks = { f.ready },
                 applyRead = { _, _, _ -> error("no mark comes") },
                 files = noFiles(f.daos, f.wall),
+                entriesClosed = {},
             ) {}
         again.peerReachable(peer)
         runCurrent()
@@ -782,6 +784,7 @@ class InboxTest {
                     readyLinks = { f.ready },
                     applyRead = { _, _, _ -> error("no mark comes") },
                     files = noFiles(f.daos, f.wall),
+                    entriesClosed = {},
                 ) {}
             runCurrent()
             inbox.sessionEstablished(peer, epoch = 2)

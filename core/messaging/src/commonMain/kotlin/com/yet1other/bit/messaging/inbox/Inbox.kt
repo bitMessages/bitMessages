@@ -179,6 +179,8 @@ internal constructor(
     private val verify: (PeerId, InnerPayload) -> Unit = { _, _ -> },
     /** What members of groups tell each other, and the acks of it. */
     private val groups: GroupInput = GroupInput.None,
+    /** As [toDelivery], for what a stored row already says: it waits for room. */
+    private val entriesClosed: suspend (DeliveryEvent) -> Unit,
     /** To delivery: an ack received, or this phone's own entries a peer's delete made pointless. */
     private val toDelivery: (DeliveryEvent) -> Unit,
 ) {
@@ -978,7 +980,7 @@ internal constructor(
                     wall.nowEpochMs(),
                 ),
             )
-        if (result.cancelled.isNotEmpty()) toDelivery(DeliveryEvent.Cancelled(result.cancelled.map(MessageId::of)))
+        if (result.cancelled.isNotEmpty()) entriesClosed(DeliveryEvent.Cancelled(result.cancelled.map(MessageId::of)))
         files.deleted(result.removed.map(MessageId::of))
         owe(payload.from, delete.eventId)
     }

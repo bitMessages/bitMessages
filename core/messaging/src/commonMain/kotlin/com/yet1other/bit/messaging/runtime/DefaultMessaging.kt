@@ -371,7 +371,7 @@ class DefaultMessaging(
             random,
             outboxLock,
             reachable.asStateFlow(),
-            enqueued = { id, peer -> deliveryNow()?.offer(DeliveryEvent.Enqueued(id, peer)) },
+            enqueued = { id, peer -> deliveryNow()?.offerUntilTaken(DeliveryEvent.Enqueued(id, peer)) },
         )
 
     /** One for the process, over every run. */
@@ -582,6 +582,7 @@ class DefaultMessaging(
                 verify = verifier::received,
                 groups = groupEngine,
                 toDelivery = delivery::offer,
+                entriesClosed = delivery::offerUntilTaken,
             )
         verifier.attach(session, scope)
         // Past the blocks: a group with somebody blocked in it goes on (ADR-061).
@@ -858,7 +859,7 @@ class DefaultMessaging(
             val now = voiceClock.nowMs()
             outboxLock.withLock {
                 val closed = messages.expireOwn(now)
-                if (closed.isNotEmpty()) delivery.offer(DeliveryEvent.Cancelled(closed.map(MessageId::of)))
+                if (closed.isNotEmpty()) delivery.offerUntilTaken(DeliveryEvent.Cancelled(closed.map(MessageId::of)))
             }
             offers.check(now)
             val broken = messages.expirePeerMedia(receivedUpToMs = now - VoiceParts.PERIOD_MS)
@@ -965,7 +966,7 @@ class DefaultMessaging(
                 ),
             )
             known.add(peer)
-            deliveryNow()?.offer(DeliveryEvent.Enqueued(id, peer))
+            deliveryNow()?.offerUntilTaken(DeliveryEvent.Enqueued(id, peer))
         }
         // The message ends the indicator at the peer, so no stop is sent for it, and the next keystroke starts anew.
         typingLock.withLock { if (typingSent[peer]?.first == true) typingSent.remove(peer) }
@@ -1035,9 +1036,9 @@ class DefaultMessaging(
         return SendVoiceResult.Committed(id)
     }
 
-    private fun DeliveryEngine.enqueuedVoice(id: MessageId, peer: PeerId, parts: List<NewPart>) {
-        offer(DeliveryEvent.Enqueued(id, peer))
-        parts.forEach { offer(DeliveryEvent.Enqueued(MessageId.of(it.partId), peer, part = true)) }
+    private suspend fun DeliveryEngine.enqueuedVoice(id: MessageId, peer: PeerId, parts: List<NewPart>) {
+        offerUntilTaken(DeliveryEvent.Enqueued(id, peer))
+        parts.forEach { offerUntilTaken(DeliveryEvent.Enqueued(MessageId.of(it.partId), peer, part = true)) }
     }
 
     override suspend fun sendPhotos(
@@ -1191,7 +1192,7 @@ class DefaultMessaging(
             is SentAgain.Waits -> {
                 val entries = again.entries.map(MessageId::of)
                 deliveryNow()
-                    ?.offer(
+                    ?.offerUntilTaken(
                         DeliveryEvent.SendNow(entries, PeerId.of(again.recipient), parts = entries.toSet() - id),
                     )
                 SendAgainResult.Queued
@@ -1230,9 +1231,9 @@ class DefaultMessaging(
                 is OwnReactionsResult.Committed -> {
                     val delivery = deliveryNow()
                     result.replaced?.let {
-                        delivery?.offer(DeliveryEvent.Cancelled(listOf(MessageId.of(it))))
+                        delivery?.offerUntilTaken(DeliveryEvent.Cancelled(listOf(MessageId.of(it))))
                     }
-                    delivery?.offer(DeliveryEvent.Enqueued(eventId, PeerId.of(result.recipient)))
+                    delivery?.offerUntilTaken(DeliveryEvent.Enqueued(eventId, PeerId.of(result.recipient)))
                     SetReactionsResult.Committed(eventId)
                 }
                 OwnReactionsResult.Unchanged -> SetReactionsResult.Unchanged
@@ -1315,14 +1316,14 @@ class DefaultMessaging(
             is DeleteResult.Committed -> {
                 val delivery = deliveryNow()
                 if (result.cancelled.isNotEmpty())
-                    delivery?.offer(DeliveryEvent.Cancelled(result.cancelled.map(MessageId::of)))
+                    delivery?.offerUntilTaken(DeliveryEvent.Cancelled(result.cancelled.map(MessageId::of)))
                 result.recipient?.let { to ->
                     result.events.forEach {
-                        delivery?.offer(DeliveryEvent.Enqueued(MessageId.of(it), PeerId.of(to)))
+                        delivery?.offerUntilTaken(DeliveryEvent.Enqueued(MessageId.of(it), PeerId.of(to)))
                     }
                 }
                 result.fileEvents.forEach {
-                    delivery?.offer(DeliveryEvent.Enqueued(MessageId.of(it.eventId), PeerId.of(it.recipient)))
+                    delivery?.offerUntilTaken(DeliveryEvent.Enqueued(MessageId.of(it.eventId), PeerId.of(it.recipient)))
                 }
                 offers.deletedLocked(ids)
                 DeleteMessagesResult.Committed(result.deleted)
