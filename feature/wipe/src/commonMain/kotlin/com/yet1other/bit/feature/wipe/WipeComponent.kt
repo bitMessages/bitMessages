@@ -56,6 +56,12 @@ interface WipeComponent {
          * with no app graph: erase is the default and the fallback. The wipe reads the choice again itself.
          */
         val keepsSaved: Boolean = false,
+        /**
+         * False while [State.Erasing] began with no hold on this screen: the countdown of the title of Chats ran out,
+         * or a resume at launch runs. The screen then shows only that it erases, never the question and its hold
+         * button.
+         */
+        val asks: Boolean = true,
     )
 
     sealed interface State {

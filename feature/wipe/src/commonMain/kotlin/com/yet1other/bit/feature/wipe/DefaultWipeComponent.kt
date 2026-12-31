@@ -35,7 +35,17 @@ internal class DefaultWipeComponent(
     private val onOutput: (WipeComponent.Output) -> Unit,
 ) : WipeComponent, ComponentContext by componentContext {
 
-    private val mutableModel = MutableValue(WipeComponent.Model(state(service.state.value), WipeService.HOLD_MILLIS))
+    /** The erase that runs, or comes next, was started by a hold this screen has seen. */
+    private var held = service.state.value is WipeState.Holding
+
+    private val mutableModel =
+        MutableValue(
+            WipeComponent.Model(
+                state = state(service.state.value),
+                holdMillis = WipeService.HOLD_MILLIS,
+                asks = asks(service.state.value),
+            ),
+        )
     private var erased = false
 
     /** A step has failed and the marker is left: true from the first Failed on, also while a new hold runs. */
@@ -91,6 +101,14 @@ internal class DefaultWipeComponent(
 
     private fun onState(state: WipeState) {
         if (state is WipeState.Failed) unfinished = true
+        when (state) {
+            is WipeState.Holding -> held = true
+            WipeState.Idle,
+            is WipeState.CountingDown,
+            is WipeState.Failed -> held = false
+            is WipeState.Erasing,
+            WipeState.Done -> Unit
+        }
         val wasErasing = mutableModel.value.state == WipeComponent.State.Erasing
         if (wasErasing && (state == WipeState.Idle || state == WipeState.Done)) {
             if (!erased) {
@@ -99,8 +117,10 @@ internal class DefaultWipeComponent(
             }
             return
         }
-        mutableModel.value = mutableModel.value.copy(state = state(state), canLeave = !unfinished)
+        mutableModel.value = mutableModel.value.copy(state = state(state), canLeave = !unfinished, asks = asks(state))
     }
+
+    private fun asks(state: WipeState): Boolean = held || (state !is WipeState.Erasing && state != WipeState.Done)
 
     private fun state(state: WipeState): WipeComponent.State =
         when (state) {

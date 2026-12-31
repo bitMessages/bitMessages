@@ -3,6 +3,7 @@ package com.yet1other.bit.ui.screens.chat.main
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -61,6 +62,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -729,17 +731,24 @@ private fun MessageList(
     }
 
     // At the very bottom the bubble takes index 0 in view; the list would otherwise keep the newest message in place
-    // and the bubble under it, out of sight. Anywhere else the list keeps its rows where they are.
-    remember(typing) {
-        if (typing) {
-            Snapshot.withoutReadObservation {
-                if (listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0) {
-                    listState.requestScrollToItem(0)
+    // and the bubble under it, out of sight. Anywhere else the list keeps its rows where they are. The rows move up to
+    // make room, so the bubble comes up under them with the same spring (1 is its own height below its place): standing
+    // at its place from the start it would lie under the last row, and under that row's reactions.
+    val typingRise =
+        remember(typing) {
+            var rises = false
+            if (typing) {
+                Snapshot.withoutReadObservation {
+                    if (listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0) {
+                        // Not for a chat that opens while the peer types: nothing moves then.
+                        rises = !motion.reduceMotion && listState.layoutInfo.totalItemsCount > 0
+                        listState.requestScrollToItem(0)
+                    }
                 }
             }
+            Animatable(if (rises) 1f else 0f)
         }
-        typing
-    }
+    LaunchedEffect(typingRise) { typingRise.animateTo(0f, motion.defaultSpatial()) }
 
     // Telegram: dragging the messages puts the keyboard away (the draft stays in the field).
     val keyboard = LocalSoftwareKeyboardController.current
@@ -781,8 +790,10 @@ private fun MessageList(
                     Modifier.animateItem(
                             fadeInSpec = motion.fastEffects(),
                             placementSpec = if (motion.reduceMotion) null else motion.defaultSpatial(),
-                            fadeOutSpec = motion.fastEffects(),
+                            // Gone at once: the rows move down into its place, over a bubble that would still fade.
+                            fadeOutSpec = null,
                         )
+                        .graphicsLayer { translationY = typingRise.value * size.height }
                         .padding(top = 8.dp),
                 )
             }

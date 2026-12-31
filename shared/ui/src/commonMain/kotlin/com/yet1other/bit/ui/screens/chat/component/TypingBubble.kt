@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.unit.dp
 import com.yet1other.bit.ui.common.rememberAppMotion
 import kotlin.math.abs
@@ -35,7 +36,10 @@ import kotlin.math.abs
 internal fun TypingBubble(modifier: Modifier = Modifier) {
     val motion = rememberAppMotion()
     val colors = MaterialTheme.colorScheme
-    Row(modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp).clearAndSetSemantics {}) {
+    Row(
+        modifier =
+            modifier.fillMaxWidth().padding(horizontal = 16.dp).clearAndSetSemantics { testTag = TYPING_BUBBLE_TAG },
+    ) {
         Row(
             modifier =
                 Modifier.clip(BubbleDefaults.shape(mine = false, joined = false))
@@ -74,6 +78,9 @@ internal fun TypingBubble(modifier: Modifier = Modifier) {
         }
     }
 }
+
+/** For tests of where the bubble stands: it says nothing to a screen reader. */
+internal const val TYPING_BUBBLE_TAG = "typing-bubble"
 
 internal const val TYPING_DOTS = 3
 internal const val TYPING_CYCLE_MILLIS = 1_200

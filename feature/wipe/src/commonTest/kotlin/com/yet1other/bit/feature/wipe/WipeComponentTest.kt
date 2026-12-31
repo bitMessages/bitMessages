@@ -118,6 +118,53 @@ class WipeComponentTest {
         assertEquals(false, wipe.model.value.keepsSaved)
     }
 
+    /** The title of Chats ran out: the root opens the screen only then. */
+    @Test
+    fun an_erase_after_the_countdown_does_not_ask() {
+        service.state.value = WipeState.Erasing(WipeStep.Keys)
+        val wipe = component()
+        assertEquals(false, wipe.model.value.asks)
+
+        service.state.value = WipeState.Done
+        service.state.value = WipeState.Idle
+        assertEquals(false, wipe.model.value.asks)
+        assertEquals(WipeComponent.State.Erasing, wipe.model.value.state)
+    }
+
+    @Test
+    fun a_countdown_that_runs_out_over_the_screen_does_not_ask_either() {
+        service.state.value = WipeState.CountingDown(1)
+        val wipe = component()
+        assertEquals(true, wipe.model.value.asks)
+
+        service.state.value = WipeState.Erasing(WipeStep.Keys)
+        assertEquals(false, wipe.model.value.asks)
+    }
+
+    @Test
+    fun a_hold_keeps_its_frames_while_it_erases_also_the_second_one() {
+        val wipe = component()
+        service.state.value = WipeState.Holding(0.9f)
+        service.state.value = WipeState.Erasing(WipeStep.Keys)
+        assertEquals(true, wipe.model.value.asks)
+
+        service.state.value = WipeState.Failed(WipeStep.Keys)
+        assertEquals(true, wipe.model.value.asks)
+        service.state.value = WipeState.Holding(0.9f)
+        service.state.value = WipeState.Erasing(WipeStep.Keys)
+        service.state.value = WipeState.Done
+        assertEquals(true, wipe.model.value.asks)
+    }
+
+    @Test
+    fun a_failed_step_after_the_countdown_shows_the_error_frame_with_its_button() {
+        service.state.value = WipeState.Erasing(WipeStep.Keys)
+        val wipe = component()
+        service.state.value = WipeState.Failed(WipeStep.Keys)
+        assertEquals(true, wipe.model.value.asks)
+        assertEquals(WipeComponent.State.Failed, wipe.model.value.state)
+    }
+
     @Test
     fun a_failed_step_shows_the_error_frame() {
         val wipe = component()
