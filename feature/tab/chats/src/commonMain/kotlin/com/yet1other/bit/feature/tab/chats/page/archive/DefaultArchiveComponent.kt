@@ -25,7 +25,8 @@ internal class DefaultArchiveComponent(
 ) : ArchiveComponent, ComponentContext by componentContext {
 
     private val store = instanceKeeper.getStore { storeFactory.create() }
-    private val zone = TimeZone.currentSystemDefault()
+    private val zone
+        get() = TimeZone.currentSystemDefault()
 
     override val model: Value<ArchiveComponent.Model> = store.asValue().map { it.toModel(zone, Clock.System.now()) }
 

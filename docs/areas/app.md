@@ -249,3 +249,4 @@
 ## Open items
 - 2026-12-26: Open: an app that is left before its first frame gets no service (Android refuses), and the mesh still starts and is frozen with its radio on. With work in the background off, core:data could help: in the 30 s after a leave the wish is Keep, not Run.
 - 2026-12-04: Open: architecture tests (Konsist) for the component-tree rules in .claude/agents/app-engineer.md. Needs a lead decision to add the dependency.
+- 2026-12-31: the time zone is read at each mapping (`private val zone get() = ...`), never kept by a component; a screen follows a new zone with its next state.

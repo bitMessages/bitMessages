@@ -26,7 +26,8 @@ internal class DefaultPeopleComponent(
 
     // Retained across configuration changes (instanceKeeper) and disposed with the component.
     private val store = instanceKeeper.getStore { storeFactory.create() }
-    private val zone = TimeZone.currentSystemDefault()
+    private val zone
+        get() = TimeZone.currentSystemDefault()
 
     override val model: Value<PeopleComponent.Model> =
         store.asValue().map { it.toModel(zone, Instant.fromEpochMilliseconds(wallClock.nowEpochMs())) }
