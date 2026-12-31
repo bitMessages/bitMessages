@@ -48,6 +48,9 @@ interface NetworkComponent {
         /** The app may not use Bluetooth. */
         data object NoBluetooth : Now
 
+        /** Nobody can be reached: a phone nearby has another time. */
+        data object ClockDiffers : Now
+
         /** Android 10 and 11 find nobody then. */
         data object LocationOff : Now
     }

@@ -12,6 +12,7 @@ internal fun NetworkStore.State.toModel(choosesBackground: Boolean) =
                 BluetoothPermission.Granted ->
                     when {
                         area.bluetoothOn == false -> Now.BluetoothOff
+                        area.clockDiffers -> Now.ClockDiffers
                         // Only a radio that runs can say that nobody is there.
                         area.bluetoothOn == true -> Now.People(area.inArea, area.overOthers)
                         area.inArea > 0 || area.overOthers > 0 ->

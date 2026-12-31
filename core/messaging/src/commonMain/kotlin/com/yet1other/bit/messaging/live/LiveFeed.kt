@@ -1,5 +1,6 @@
 package com.yet1other.bit.messaging.live
 
+import com.yet1other.bit.common.state.MonotonicClock
 import com.yet1other.bit.crypto.Fingerprint
 import com.yet1other.bit.mesh.BroadcastResult
 import com.yet1other.bit.mesh.MeshRouter
@@ -46,8 +47,9 @@ import kotlinx.coroutines.withContext
  * A peer left the area only once it had no Ready link for [LEFT_AFTER_MS]: a duplicate link that closes, or a short
  * loss, is not shown.
  */
-internal class LiveFeed : LiveStream {
+internal class LiveFeed(private val clock: MonotonicClock) : LiveStream {
     private class Run(
+        val scope: CoroutineScope,
         val mesh: MeshRouter,
         val dispatcher: CoroutineDispatcher,
         val links: StateFlow<LinkManagerState>,
@@ -75,6 +77,17 @@ internal class LiveFeed : LiveStream {
     private var isCutOff = false
     private var adapterChanges = 0
 
+    /**
+     * The last clock drop of a moment with somebody to reach, or without Bluetooth: it does not count. Under [turn].
+     */
+    private var settledDrop: Long? = null
+
+    /** When the clock drops that still count began. Under [turn]. */
+    private var turnedAwaySince: Long? = null
+
+    /** Looks again when [LiveAround.clockDiffers] can change with no event. Under [turn]. */
+    private var clockTimer: Job? = null
+
     /** Peers of [inArea] without a Ready link, each with the timer that ends its grace. */
     private val leaving = HashMap<PeerId, Job>()
     private val queue = LiveQueue()
@@ -101,7 +114,7 @@ internal class LiveFeed : LiveStream {
         reachability: StateFlow<Map<PeerId, Reachability>>,
         process: CoroutineScope = scope,
     ) {
-        run = Run(mesh, dispatcher, links, reachability)
+        run = Run(scope, mesh, dispatcher, links, reachability)
         scope.launch(dispatcher, CoroutineStart.UNDISPATCHED) {
             mesh.broadcasts.collect { change { received(it, ready, scope) } }
         }
@@ -116,6 +129,9 @@ internal class LiveFeed : LiveStream {
         }
         scope.launch(dispatcher) {
             reachability.collect { turn.withLock { look() } }
+        }
+        scope.launch(dispatcher) {
+            mesh.lastClockDropMs.collect { turn.withLock { look() } }
         }
         if (pump?.isActive != true)
             pump =
@@ -148,7 +164,10 @@ internal class LiveFeed : LiveStream {
      */
     private fun look() {
         val run = run
+        clockTimer?.cancel()
         if (run == null) {
+            settledDrop = null
+            turnedAwaySince = null
             mutableAround.value = LiveAround()
             return
         }
@@ -165,7 +184,27 @@ internal class LiveFeed : LiveStream {
         val overOthers =
             if (isCutOff) 0
             else run.reachability.value.count { (peer, how) -> how is Reachability.ViaHops && peer !in here }
-        mutableAround.value = LiveAround(here.size, overOthers, links.bluetoothOn)
+        val alone = links.bluetoothOn == true && here.isEmpty() && overOthers == 0
+        mutableAround.value = LiveAround(here.size, overOthers, links.bluetoothOn, clockDiffers(run, alone))
+    }
+
+    private fun clockDiffers(run: Run, alone: Boolean): Boolean {
+        val drop = run.mesh.lastClockDropMs.value
+        if (!alone) settledDrop = drop
+        val now = clock.nowMs()
+        if (drop == null || drop == settledDrop || now - drop >= CLOCK_HINT_MS) {
+            turnedAwaySince = null
+            return false
+        }
+        val since = turnedAwaySince ?: drop.also { turnedAwaySince = it }
+        val differs = now - since >= CLOCK_SETTLE_MS
+        val next = if (differs) drop + CLOCK_HINT_MS else since + CLOCK_SETTLE_MS
+        clockTimer =
+            run.scope.launch(run.dispatcher) {
+                delay(next - now)
+                turn.withLock { look() }
+            }
+        return differs
     }
 
     private fun LinkManagerState.neighbors(): Set<PeerId> = readyLinks.values.mapTo(HashSet()) { it.neighborHint }
@@ -256,5 +295,11 @@ internal class LiveFeed : LiveStream {
     companion object {
         /** How long a peer without a Ready link still counts as in the area. */
         const val LEFT_AFTER_MS = 10_000L
+
+        /** How long one dropped frame keeps [LiveAround.clockDiffers] up. */
+        const val CLOCK_HINT_MS = 2 * 60_000L
+
+        /** How long nobody is reached after a drop before the hint shows: announces of others may be on the way. */
+        const val CLOCK_SETTLE_MS = 5_000L
     }
 }

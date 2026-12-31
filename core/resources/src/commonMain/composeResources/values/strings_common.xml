@@ -17,4 +17,7 @@
         <item quantity="one">%1$d more reaction</item>
         <item quantity="other">%1$d more reactions</item>
     </plurals>
+    <!-- Nobody can be reached because the clock of a phone nearby differs from ours. -->
+    <string name="common_clock_title">Check the date and time</string>
+    <string name="common_clock_body">This phone and one nearby have different times, so they can\'t connect. Turn on automatic date and time in Settings.</string>
 </resources>

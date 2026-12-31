@@ -58,6 +58,9 @@ class LiveFeedTest {
         known: KnownPeers? = null,
         seen: BroadcastSeenSet = BroadcastSeenSet(),
     ) {
+        /** How far the clock of this phone is off. */
+        var clockOffsetMs = 0L
+
         private val dispatcher = StandardTestDispatcher(test.testScheduler)
         private val random = Random(1)
         val links = FakeLinks(PeerId.of(own.peerId))
@@ -67,14 +70,14 @@ class LiveFeedTest {
                 links,
                 CoroutineScope(test.backgroundScope.coroutineContext + dispatcher),
                 MonotonicClock { test.testScheduler.currentTime },
-                WallClock { test.wall() },
+                WallClock { test.wall() + clockOffsetMs },
                 RandomBytes { random.nextBytes(it) },
                 IdentityPacketSigner(own),
                 IdentityPacketVerifier,
                 PinningAnnounceGate { known?.contains(it) == true },
                 seen,
             )
-        val feed = LiveFeed()
+        val feed = LiveFeed(MonotonicClock { test.testScheduler.currentTime })
         val events = mutableListOf<LiveStreamEvent>()
         val reach = MutableStateFlow(emptyMap<PeerId, Reachability>())
 
@@ -110,6 +113,99 @@ class LiveFeedTest {
 
     private fun live(n: Int, text: String, replyTo: ByteArray? = null) =
         LiveMessage(ByteArray(16) { n.toByte() }, text, replyTo)
+
+    private fun TestScope.wait(ms: Long) {
+        advanceTimeBy(ms)
+        runCurrent()
+    }
+
+    /** A clock 3 h ahead: each side drops what the other one sends, and both say so. */
+    @Test
+    fun twoPhonesWithClocksFarApartBothGetTheHint() = runTest {
+        val right = Phone(this).started()
+        val wrong = Phone(this).apply { clockOffsetMs = THREE_HOURS }.started()
+        val alex = remote(2)
+        val nino = Remote(3) { wall() + wrong.clockOffsetMs }
+        val atRight = right.links.ready(1, nino.peer)
+        val atWrong = wrong.links.ready(1, alex.peer)
+        right.links.deliver(atRight, nino.announce())
+        wrong.links.deliver(atWrong, alex.announce())
+        runCurrent()
+        assertFalse(right.feed.around.value.clockDiffers, "announces of others may still be on the way")
+
+        wait(LiveFeed.CLOCK_SETTLE_MS)
+        assertEquals(LiveAround(0, 0, true, clockDiffers = true), right.feed.around.value)
+        assertEquals(LiveAround(0, 0, true, clockDiffers = true), wrong.feed.around.value)
+
+        // Set right: the next announces are taken, and the hint is gone at once. It does not come back with the loss.
+        wrong.clockOffsetMs = 0
+        right.links.deliver(atRight, nino.announce())
+        wrong.links.deliver(atWrong, alex.announce())
+        runCurrent()
+        assertEquals(LiveAround(1, 0, true), right.feed.around.value)
+        assertEquals(LiveAround(1, 0, true), wrong.feed.around.value)
+        right.links.gone(atRight)
+        wait(LiveFeed.LEFT_AFTER_MS + 1)
+        assertEquals(LiveAround(0, 0, true), right.feed.around.value)
+    }
+
+    @Test
+    fun aWrongClockBesideARightOneNeverRaisesTheHint() = runTest {
+        val phone = Phone(this)
+        val seen = mutableListOf<LiveAround>()
+        backgroundScope.launch { phone.feed.around.collect { seen += it } }
+        phone.started()
+        val alex = remote(2)
+        val nino = Remote(3) { wall() + THREE_HOURS }
+        val wrong = phone.links.ready(1, nino.peer)
+        phone.links.deliver(wrong, nino.announce())
+        runCurrent()
+        val right = phone.links.ready(2, alex.peer)
+        phone.links.deliver(right, alex.announce())
+        repeat(5) {
+            wait(30_000)
+            phone.links.deliver(wrong, nino.announce())
+        }
+        wait(LiveFeed.CLOCK_HINT_MS)
+        assertTrue(seen.none { it.clockDiffers }, "$seen")
+
+        // Somebody is reached through others only: no hint either.
+        phone.links.gone(right)
+        phone.reach.value = mapOf(alex.peer to Reachability.ViaHops(1))
+        wait(LiveFeed.LEFT_AFTER_MS + 1)
+        phone.links.deliver(wrong, nino.announce())
+        wait(LiveFeed.CLOCK_SETTLE_MS)
+        assertEquals(LiveAround(0, 1, true), phone.feed.around.value)
+    }
+
+    @Test
+    fun theHintEndsByItselfWithBluetoothOffAndWithTheMesh() = runTest {
+        val phone = Phone(this).started()
+        val nino = Remote(3) { wall() + THREE_HOURS }
+        val link = phone.links.ready(1, nino.peer)
+        suspend fun turnedAway(on: LinkId) {
+            phone.links.deliver(on, nino.announce())
+            wait(LiveFeed.CLOCK_SETTLE_MS)
+            assertTrue(phone.feed.around.value.clockDiffers)
+        }
+        turnedAway(link)
+        wait(LiveFeed.CLOCK_HINT_MS - LiveFeed.CLOCK_SETTLE_MS - 1)
+        assertTrue(phone.feed.around.value.clockDiffers)
+        wait(1)
+        assertFalse(phone.feed.around.value.clockDiffers, "2 min after the last drop")
+
+        turnedAway(link)
+        phone.links.bluetooth(on = false)
+        runCurrent()
+        assertFalse(phone.feed.around.value.clockDiffers)
+        phone.links.bluetooth(on = true)
+        wait(LiveFeed.CLOCK_SETTLE_MS)
+        assertFalse(phone.feed.around.value.clockDiffers, "the drop from before Bluetooth went off")
+
+        turnedAway(phone.links.ready(2, nino.peer))
+        phone.feed.stop()
+        assertEquals(LiveAround(), phone.feed.around.value)
+    }
 
     @Test
     fun startReturnsSubscribedToTheSource() = runTest {
@@ -491,5 +587,9 @@ class LiveFeedTest {
         val counters = replayAfterFlood(known = false)
         assertEquals(0, counters.broadcastDedupDrops)
         assertEquals(1, counters.evictedReplayDrops, "evicted whole; its mark refuses the replay")
+    }
+
+    private companion object {
+        const val THREE_HOURS = 3 * 60 * 60_000L
     }
 }

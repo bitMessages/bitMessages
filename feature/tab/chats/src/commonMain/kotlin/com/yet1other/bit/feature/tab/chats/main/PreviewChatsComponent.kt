@@ -58,6 +58,9 @@ class PreviewChatsComponent(
         /** Bluetooth is off: the card, the error chip, a failed message. */
         Error,
 
+        /** Nobody is near and a clock is why: the card above the list. */
+        ClockDiffers,
+
         /** The preview line shows a reaction to an own message. */
         Reaction,
 
@@ -86,14 +89,17 @@ class PreviewChatsComponent(
                     network
                         ?: when (state) {
                             State.Empty -> ChatsComponent.NetworkChip(Bluetooth.On, inArea = 3)
-                            State.NoPeers -> ChatsComponent.NetworkChip(Bluetooth.On, inArea = 0)
+                            State.NoPeers,
+                            State.ClockDiffers -> ChatsComponent.NetworkChip(Bluetooth.On, inArea = 0)
                             State.Error -> ChatsComponent.NetworkChip(Bluetooth.Off, inArea = null)
                             else -> ChatsComponent.NetworkChip(Bluetooth.On, inArea = 12)
                         },
+                checkClock = state == State.ClockDiffers,
                 liveArea =
                     when (state) {
                         State.Empty -> ChatsComponent.LiveArea(inArea = 3)
                         State.NoPeers,
+                        State.ClockDiffers,
                         State.Error -> ChatsComponent.LiveArea(inArea = 0)
                         else -> ChatsComponent.LiveArea(inArea = 12)
                     },
@@ -326,9 +332,12 @@ class PreviewChatsComponent(
                 avatar = AVATARS[id],
             )
 
+        /** Nobody is near in these: everything is out of range. */
+        private val OFF = setOf(State.NoPeers, State.ClockDiffers, State.Error)
+
         /** In the order of the list: Saved messages and the pinned chat, then the others newest first. */
         fun rows(state: State): List<Row> {
-            val off = state == State.NoPeers || state == State.Error
+            val off = state in OFF
             val near = if (off) Reach.OutOfRange else Reach.Nearby
             val pinned =
                 row(

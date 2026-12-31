@@ -49,6 +49,7 @@ internal fun ChatsStore.State.toModel(zone: TimeZone, now: Instant): ChatsCompon
     return ChatsComponent.Model(
         query = query,
         network = ChatsComponent.NetworkChip(bluetooth = bluetooth(), inArea = inArea()),
+        checkClock = bluetooth() == Bluetooth.On && area?.clockDiffers == true,
         liveArea =
             area?.let { live -> ChatsComponent.LiveArea(live.inArea.takeIf { it > 0 || live.bluetoothOn == true }) },
         rows =
