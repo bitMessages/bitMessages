@@ -1,0 +1,16 @@
+<resources>
+    <string name="database_now_title">Telefonen ger inte åtkomst till dina meddelanden just nu</string>
+    <string name="database_now_body">De finns kvar på telefonen. Appen försöker igen varje gång du öppnar den. Om det fortsätter, starta om telefonen.</string>
+    <string name="database_not_ready_title">Appen kan inte starta just nu</string>
+    <string name="database_not_ready_body">Telefonen låter inte appen lagra sina nycklar för tillfället. Appen försöker igen varje gång du öppnar den. Om det fortsätter, starta om telefonen.</string>
+    <string name="database_damaged_title">Dina meddelanden öppnas inte</string>
+    <string name="database_damaged_body">Starta om telefonen först och försök sedan igen. Om det inte hjälper kan du radera allt och börja om.</string>
+    <string name="database_unreadable_title">Dina meddelanden kan inte öppnas på den här telefonen</string>
+    <string name="database_unreadable_body">De kan inte återställas. För att använda appen igen, radera allt och börja om.</string>
+    <string name="database_broken_title">Vissa meddelanden på telefonen kan inte läsas</string>
+    <string name="database_broken_body">Inget raderades. Försök igen, eller starta om telefonen först. Appen går då igenom allt den har lagrat, vilket kan ta en stund. Om det inte hjälper kan du radera allt och börja om. Då försvinner dina meddelanden, dina kontakter och din identitet.</string>
+    <string name="database_older_body">De kommer från en äldre testversion och kan inte återställas. För att använda appen igen, radera allt och börja om.</string>
+    <string name="database_try_again">Försök igen</string>
+    <string name="database_trying">Försöker…</string>
+    <string name="database_erase">Radera och börja om</string>
+</resources>

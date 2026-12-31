@@ -1,0 +1,20 @@
+<resources>
+    <string name="search_open">Sök</string>
+    <string name="search_close">Stäng sökning</string>
+    <string name="search_close_to_tab">Stäng sökningen, tillbaka till %1$s</string>
+    <string name="tab_search_chats">Sök i chattar</string>
+    <string name="tab_search_people">Sök personer</string>
+    <string name="search_all_chats">Alla chattar</string>
+    <string name="search_everyone">Alla</string>
+    <string name="search_group_chats">Chattar</string>
+    <string name="search_group_people">Personer</string>
+    <string name="search_recent">Senaste</string>
+    <string name="search_recent_clear_all">Rensa alla</string>
+    <string name="search_recent_remove">Ta bort %1$s från senaste</string>
+    <string name="search_no_results">Inga resultat för ”%1$s”</string>
+    <string name="search_no_results_hint">Sökningen gäller chattnamn och personer. Meddelandetext kommer i en senare uppdatering.</string>
+    <plurals name="search_results_count">
+        <item quantity="one">%1$d resultat</item>
+        <item quantity="other">%1$d resultat</item>
+    </plurals>
+</resources>

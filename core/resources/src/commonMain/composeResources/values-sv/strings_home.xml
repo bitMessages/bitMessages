@@ -1,0 +1,153 @@
+<resources>
+    <string name="home_title">bitMessages</string>
+    <string name="home_title_label">bitMessages. Håll intryckt för att starta nödraderingen</string>
+    <string name="home_wipe_counting">Raderar alla data om %1$d s</string>
+    <string name="home_wipe_body">Chattar, nycklar och kontakter på telefonen. Släck skärmen för att stoppa</string>
+    <string name="home_wipe_counting_keep_saved">Raderar chattar och din identitet om %1$d s</string>
+    <string name="home_wipe_body_keep_saved">Sparade meddelanden blir oftast kvar. Släck skärmen för att stoppa</string>
+    <string name="home_wipe_cancel_label">Avbryt. Inget raderas</string>
+    <string name="home_wipe_stopped">Inget raderades</string>
+    <string name="home_wipe_stopped_left">Stoppades när du lämnade skärmen. Inget raderades</string>
+    <plurals name="home_chip_in_area">
+        <item quantity="one">%1$d peer i området. Bluetooth-nätet är på.</item>
+        <item quantity="other">%1$d peers i området. Bluetooth-nätet är på.</item>
+    </plurals>
+    <string name="home_chip_no_peers">Inga peers i området. Bluetooth-nätet är på.</string>
+    <string name="home_chip_bluetooth_on">Bluetooth-nätet är på.</string>
+    <string name="home_chip_bluetooth_off">Bluetooth är av.</string>
+    <string name="home_chip_bluetooth_not_allowed">Bluetooth är inte tillåtet.</string>
+    <string name="home_chip_location_off">Plats är av.</string>
+    <string name="home_chip_short_bluetooth_off">Bluetooth av</string>
+    <string name="home_bt_off_title">Bluetooth är av</string>
+    <string name="home_bt_off_body">Slå på det i telefonens inställningar. Utan det kan appen inte hitta personer eller skicka meddelanden.</string>
+    <string name="home_bt_denied_title">Bluetooth är inte tillåtet</string>
+    <string name="home_bt_denied_body">Tillåt Bluetooth så att appen kan hitta peers och skicka meddelanden.</string>
+    <string name="home_bt_denied_action">Tillåt Bluetooth</string>
+    <string name="home_location_off_title">Plats är av</string>
+    <string name="home_location_off_body">På den här Android-versionen hittar appen inga peers när plats är av.</string>
+    <string name="home_live_area">Livechatt i området</string>
+    <plurals name="home_live_area_sub">
+        <item quantity="one">%1$d i området · Offentlig</item>
+        <item quantity="other">%1$d i området · Offentlig</item>
+    </plurals>
+    <plurals name="home_live_area_label">
+        <item quantity="one">Livechatt i området, offentlig chatt. %1$d peer i området</item>
+        <item quantity="other">Livechatt i området, offentlig chatt. %1$d peers i området</item>
+    </plurals>
+    <string name="home_live_area_nobody">Ingen i området just nu</string>
+    <string name="home_live_area_bluetooth_off">Slå på Bluetooth för att vara med</string>
+    <string name="home_live_area_not_allowed">Tillåt Bluetooth för att vara med</string>
+    <string name="home_live_area_location_off">Slå på plats för att vara med</string>
+    <string name="home_live_area_label_state">Livechatt i området, offentlig chatt. %1$s</string>
+    <string name="home_live_area_label_unknown">Livechatt i området, offentlig chatt</string>
+    <string name="home_row_group">grupp</string>
+    <string name="home_row_pinned">fäst</string>
+    <string name="home_row_muted">tystad</string>
+    <plurals name="home_row_hops">
+        <item quantity="one">Via %1$d hopp</item>
+        <item quantity="other">Via %1$d hopp</item>
+    </plurals>
+    <plurals name="home_row_unread">
+        <item quantity="one">%1$d oläst</item>
+        <item quantity="other">%1$d olästa</item>
+    </plurals>
+    <string name="home_preview_sender">%1$s: %2$s</string>
+    <string name="home_preview_draft">Utkast:</string>
+    <string name="home_preview_voice">Röstmeddelande, %1$s</string>
+    <string name="home_preview_photo">Foto · %1$s</string>
+    <string name="home_preview_photo_label">Foto, %1$s</string>
+    <string name="home_preview_file">%1$s · %2$s</string>
+    <string name="home_preview_file_label">Fil, %1$s</string>
+    <string name="home_preview_file_label_caption">Fil, %1$s, %2$s</string>
+    <string name="home_preview_reaction">%1$s reagerade med %2$s på ”%3$s”</string>
+    <string name="home_status_failed">Misslyckades</string>
+    <string name="home_action_pin">Fäst</string>
+    <string name="home_action_unpin">Lossa</string>
+    <string name="home_action_mute">Tysta</string>
+    <string name="home_action_unmute">Slå på ljud</string>
+    <string name="home_action_archive">Arkivera</string>
+    <string name="home_action_unarchive">Avarkivera</string>
+    <string name="home_action_delete">Radera</string>
+    <string name="home_action_open">Öppna chatt</string>
+    <string name="home_action_select">Markera</string>
+    <string name="home_action_unselect">Avmarkera</string>
+    <plurals name="home_selected">
+        <item quantity="one">%1$d markerad</item>
+        <item quantity="other">%1$d markerade</item>
+    </plurals>
+    <string name="home_cancel_selection">Avbryt markering</string>
+    <string name="home_archived">Arkiverade</string>
+    <plurals name="home_archived_label">
+        <item quantity="one">Arkiverade, %1$d chatt</item>
+        <item quantity="other">Arkiverade, %1$d chattar</item>
+    </plurals>
+    <plurals name="home_empty_peers">
+        <item quantity="one">%1$d peer är i området. Tryck på plustecknet för att skriva till någon.</item>
+        <item quantity="other">%1$d peers är i området. Tryck på plustecknet för att skriva till någon.</item>
+    </plurals>
+    <string name="home_empty_open_live">Öppna livechatten</string>
+    <string name="home_no_results_title">Inga chattar hittades</string>
+    <string name="home_no_results_body">Ingen chatt matchar ”%1$s”.</string>
+    <string name="home_create">Nytt meddelande eller ny grupp</string>
+    <string name="home_new_message">Nytt meddelande</string>
+    <string name="home_new_group_size">Upp till %1$d personer</string>
+    <string name="home_new_scan">Skanna QR-kod</string>
+    <string name="home_new_scan_body">Verifiera en vän och börja chatta</string>
+    <string name="home_new_bt_off">Bluetooth är av, så ingen i närheten visas. Meddelanden till personer du känner väntar i utkorgen.</string>
+    <string name="home_new_bt_denied">Appen får inte använda Bluetooth, så ingen i närheten visas. Meddelanden till personer du känner väntar i utkorgen.</string>
+    <string name="home_new_location_off">Plats är av, så ingen i närheten visas på den här Android-versionen. Meddelanden till personer du känner väntar i utkorgen.</string>
+    <plurals name="home_snackbar_deleted">
+        <item quantity="one">%1$d chatt raderad</item>
+        <item quantity="other">%1$d chattar raderade</item>
+    </plurals>
+    <string name="home_snackbar_undo">Ångra</string>
+    <plurals name="home_snackbar_left_area">
+        <item quantity="one">Du lämnade området. %1$d grupp är utom räckvidd.</item>
+        <item quantity="other">Du lämnade området. %1$d grupper är utom räckvidd.</item>
+    </plurals>
+    <string name="home_network_title">Nätverk</string>
+    <string name="home_network_in_area">I området</string>
+    <string name="home_network_nearby">I närheten (1 hopp)</string>
+    <string name="home_network_via_hops">Via hopp (upp till 7)</string>
+    <plurals name="home_network_peers">
+        <item quantity="one">%1$d peer</item>
+        <item quantity="other">%1$d peers</item>
+    </plurals>
+    <string name="home_network_fast_transfer">Snabb överföring</string>
+    <string name="home_network_battery">Batteriläge</string>
+    <string name="home_network_on">På</string>
+    <string name="home_network_off">Av</string>
+    <string name="home_network_not_allowed">Inte tillåtet</string>
+    <string name="home_network_location_off">Plats av</string>
+    <string name="home_battery_balanced">Balanserat</string>
+    <string name="home_battery_saver">Batterisparläge</string>
+    <string name="home_battery_always_on">Alltid på</string>
+    <string name="home_network_settings">Nätverksinställningar</string>
+    <string name="home_archive_back">Tillbaka till chattar</string>
+    <string name="home_archive_note">En chatt kommer tillbaka till Chattar när ett nytt meddelande kommer. Tystade chattar stannar här.</string>
+    <string name="home_archive_empty">Inga arkiverade chattar</string>
+    <string-array name="home_weekdays">
+        <item>mån</item>
+        <item>tis</item>
+        <item>ons</item>
+        <item>tors</item>
+        <item>fre</item>
+        <item>lör</item>
+        <item>sön</item>
+    </string-array>
+    <string-array name="home_months">
+        <item>jan.</item>
+        <item>feb.</item>
+        <item>mars</item>
+        <item>apr.</item>
+        <item>maj</item>
+        <item>juni</item>
+        <item>juli</item>
+        <item>aug.</item>
+        <item>sep.</item>
+        <item>okt.</item>
+        <item>nov.</item>
+        <item>dec.</item>
+    </string-array>
+    <string name="home_date">%1$d %2$s</string>
+</resources>

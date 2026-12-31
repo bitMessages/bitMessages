@@ -1,0 +1,31 @@
+<resources>
+    <string name="live_title">Livechatt i området</string>
+    <plurals name="live_in_area">
+        <item quantity="one">%1$d i området · Offentlig</item>
+        <item quantity="other">%1$d i området · Offentlig</item>
+    </plurals>
+    <string name="live_out_of_range">Utom räckvidd</string>
+    <string name="live_public">Offentlig chatt</string>
+    <plurals name="live_in_area_description">
+        <item quantity="one">%1$d i området, offentlig</item>
+        <item quantity="other">%1$d i området, offentlig</item>
+    </plurals>
+    <string name="live_banner_public">Offentlig. Inte krypterad. Alla som nätet når kan läsa den.</string>
+    <string name="live_nickname_verified">%1$s, verifierad</string>
+    <string name="live_nickname_fingerprint">%1$s, fingeravtrycket börjar med %2$s</string>
+    <string name="live_nickname_options">Öppna alternativ</string>
+    <string name="live_event_joined">%1$s kom till området</string>
+    <string name="live_event_you_left">Du lämnade området %1$s</string>
+    <string name="live_empty_title">Inga meddelanden än</string>
+    <string name="live_empty_hint">Offentlig, inte krypterad: alla som nätet når kan läsa den.</string>
+    <string name="live_composer_placeholder">Skriv till alla i området</string>
+    <string name="live_send">Skicka till alla i området</string>
+    <string name="live_nobody_near">Ingen är i närheten just nu.</string>
+    <string name="live_not_sent">Inte skickat</string>
+    <string name="live_still_nobody">Fortfarande ingen i närheten. Inte skickat.</string>
+    <string name="live_still_no_bluetooth">%1$s Inte skickat.</string>
+    <string name="live_counter_hint">Livemeddelanden ryms i ett paket.</string>
+    <string name="live_counter_hint_over">För långt för livechatten. Korta det.</string>
+    <string name="live_action_message_privately">Skriv privat</string>
+    <string name="live_no_private_chat">Kunde inte öppna den privata chatten.</string>
+</resources>

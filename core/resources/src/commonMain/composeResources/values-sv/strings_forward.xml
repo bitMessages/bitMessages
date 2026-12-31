@@ -1,0 +1,12 @@
+<resources>
+    <plurals name="forward_done">
+        <item quantity="one">Vidarebefordrat till %1$d chatt</item>
+        <item quantity="other">Vidarebefordrat till %1$d chattar</item>
+    </plurals>
+    <string name="forward_failed">Kunde inte vidarebefordra</string>
+    <string name="forward_partly">Vissa meddelanden vidarebefordrades inte</string>
+    <plurals name="forward_count">
+        <item quantity="one">%1$d meddelande</item>
+        <item quantity="other">%1$d meddelanden</item>
+    </plurals>
+</resources>

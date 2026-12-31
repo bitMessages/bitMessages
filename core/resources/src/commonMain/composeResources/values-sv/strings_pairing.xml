@@ -1,0 +1,23 @@
+<resources>
+    <string name="pairing_ask_title">Parkoppla för snabb överföring?</string>
+    <string name="pairing_ask_body">Foton och filer över 1 MB till %1$s kräver snabb överföring. Telefonen som tillhör %1$s måste parkopplas en gång med en 6-siffrig PIN-kod.</string>
+    <string name="pairing_pair">Parkoppla</string>
+    <string name="pairing_pair_unavailable">Parkoppla, inte tillgängligt förrän 6 siffror</string>
+    <string name="pairing_show_title">Ange PIN-koden på telefonen som tillhör %1$s</string>
+    <string name="pairing_show_body">Håll de två telefonerna nära varandra.</string>
+    <string name="pairing_pin_description">PIN: %1$s</string>
+    <string name="pairing_enter_title">Ange PIN-koden från telefonen som tillhör %1$s</string>
+    <string name="pairing_enter_body">Telefonen som tillhör %1$s visar en 6-siffrig PIN-kod.</string>
+    <string name="pairing_pin_label">6-siffrig PIN-kod</string>
+    <string name="pairing_pin_help">Visas på telefonen som tillhör %1$s · %2$d av 6 siffror</string>
+    <string name="pairing_pin_help_description">Visas på telefonen som tillhör %1$s. %2$d av 6 siffror.</string>
+    <string name="pairing_waiting_title">Parkopplar med %1$s</string>
+    <string name="pairing_waiting_body">Håll telefonerna nära varandra tills parkopplingen är klar.</string>
+    <string name="pairing_progress">Parkopplar</string>
+    <string name="pairing_success_title">Snabb överföring är på</string>
+    <string name="pairing_success_body">Foton och filer till %1$s går med snabb överföring när %1$s är i närheten. Det syns nu i profilen för %1$s.</string>
+    <string name="pairing_done">Klar</string>
+    <string name="pairing_failure_title">Parkopplingen slutfördes inte</string>
+    <string name="pairing_failure_body">Håll telefonerna nära och se till att Wi-Fi är på. Försök sedan igen.</string>
+    <string name="pairing_try_again">Försök igen</string>
+</resources>

@@ -1,0 +1,4 @@
+<resources>
+    <string name="voice_microphone_denied">För att spela in röstmeddelanden, tillåt mikrofonen för appen i Inställningar.</string>
+    <string name="voice_recording_failed">Röstmeddelandet kunde inte spelas in. Försök igen.</string>
+</resources>

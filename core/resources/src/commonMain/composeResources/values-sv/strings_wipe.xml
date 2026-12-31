@@ -1,0 +1,25 @@
+<resources>
+    <string name="wipe_close">Stäng utan att radera</string>
+    <string name="wipe_screen_title">Nödradering</string>
+    <string name="wipe_title">Radera allt?</string>
+    <string name="wipe_body">Det här raderar alla chattar och din identitet. Det går inte att ångra.</string>
+    <string name="wipe_title_keep_saved">Radera chattar och din identitet?</string>
+    <string name="wipe_body_keep_saved">Det här raderar alla chattar, din identitet och röstmeddelandena i Sparade meddelanden. Textanteckningar där blir oftast kvar på telefonen, och de som vidarebefordrats dit kan visa vem du pratar med. Det går inte att ångra.</string>
+    <string name="wipe_failed_title">Raderingen slutfördes inte</string>
+    <string name="wipe_failed_body">Vissa data finns kvar på telefonen. Håll knappen intryckt igen för att försöka på nytt. Om det fortsätter att misslyckas, frigör lagring eller radera appen.</string>
+    <string name="wipe_hold">Håll för att radera</string>
+    <string name="wipe_covered">En annan app täcker skärmen. Stäng den för att radera.</string>
+    <plurals name="wipe_hold_description">
+        <item quantity="one">Radera alla data. Dubbeltryck och håll i %1$d sekund</item>
+        <item quantity="other">Radera alla data. Dubbeltryck och håll i %1$d sekunder</item>
+    </plurals>
+    <plurals name="wipe_hold_description_keep_saved">
+        <item quantity="one">Radera chattar och din identitet. Dubbeltryck och håll i %1$d sekund</item>
+        <item quantity="other">Radera chattar och din identitet. Dubbeltryck och håll i %1$d sekunder</item>
+    </plurals>
+    <string name="wipe_progress">Hur länge du har hållit för att radera</string>
+    <plurals name="wipe_progress_left">
+        <item quantity="one">Raderar om %1$d sekund</item>
+        <item quantity="other">Raderar om %1$d sekunder</item>
+    </plurals>
+</resources>
