@@ -61,6 +61,11 @@ and `createBlueFalconPeripheral()` without restoration identifiers.
   Before step 5 this helps mostly on links where the iPhone is the central: without `bluetooth-peripheral` iOS
   answers a central's writes to an app in the background with an error ([guide][guide], "Foreground-Only Apps"), so an
   ack on such a link cannot come in, and the message goes again when the app is back.
+- Since step 4 (2026-12-30) `AppRoot` owns the `PowerProfiles` of the process and tells them where the app is, from the
+  same "in front" as the notifications. iOS takes no scan power, so a change of the profile means one fresh scan and
+  nothing else. That scan is worth having: in front a device may be reported many times, in the background once per
+  scan. Unlike on Android an ordinary launch reports the background too until its scene comes, because at launch iOS
+  does not tell the two apart; it costs at most one more fresh scan.
 
 ## Options
 | Option | Verdict |
@@ -99,7 +104,7 @@ Each step is a PR of its own. "Now" means it touches no file of PR 38 (`BlueFalc
 | 1 | The runtime leaves `Locked`: `start()` is allowed from it, and iOS calls it on `protectedDataDidBecomeAvailable`; a database that is locked is a state, not a crash | **Now** | Host: Unavailable, then Present → Foreground; the DB is not opened while locked |
 | 2 | The database and its folder are excluded from backups (ADR-007) | **Now** | Native test on the simulator reads the flag back |
 | 3 | A `beginBackgroundTask` when the app leaves the screen while messages wait for an ack; it ends with the last ack or when the system says so | **Now** | Host test of the common part with a fake; the rest on a phone |
-| 4 | iOS reports foreground and background to `PowerProfiles`, as `RadioStateReporter` does on Android | After 38 | Host |
+| 4 | iOS reports foreground and background to `PowerProfiles`, as `RadioStateReporter` does on Android | After 38, done 2026-12-30 | Host |
 | 5 | Modes, identifiers, managers at launch, restored scan, the wipe rule above | After 38 | Fake radio: restored scan is not started twice; a wipe leaves one manager |
 | 6 | Measurement on phones (below), then keepalive and scan windows are tuned | After 5 | Phones |
 | 7 | "Works only while the app runs" goes from the notification settings on iOS | After 6 passes | Screens |
