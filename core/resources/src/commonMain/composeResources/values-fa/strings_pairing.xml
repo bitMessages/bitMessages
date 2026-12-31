@@ -1,0 +1,23 @@
+<resources>
+    <string name="pairing_ask_title">جفت کردن برای انتقال سریع؟</string>
+    <string name="pairing_ask_body">عکس‌ها و فایل‌های بزرگ‌تر از 1 مگابایت برای %1$s به انتقال سریع نیاز دارند. گوشی خود را یک بار با گوشی %1$s با یک PIN شش‌رقمی جفت می‌کنید.</string>
+    <string name="pairing_pair">جفت کردن</string>
+    <string name="pairing_pair_unavailable">جفت کردن، پس از وارد کردن 6 رقم در دسترس است</string>
+    <string name="pairing_show_title">این PIN را در گوشی %1$s وارد کنید</string>
+    <string name="pairing_show_body">دو گوشی را نزدیک هم نگه دارید.</string>
+    <string name="pairing_pin_description">PIN: ‏%1$s</string>
+    <string name="pairing_enter_title">PIN گوشی %1$s را وارد کنید</string>
+    <string name="pairing_enter_body">گوشی %1$s یک PIN شش‌رقمی نشان می‌دهد.</string>
+    <string name="pairing_pin_label">PIN شش‌رقمی</string>
+    <string name="pairing_pin_help">روی گوشی %1$s دیده می‌شود · %2$d از 6 رقم</string>
+    <string name="pairing_pin_help_description">روی گوشی %1$s دیده می‌شود. %2$d از 6 رقم.</string>
+    <string name="pairing_waiting_title">در حال جفت شدن با %1$s</string>
+    <string name="pairing_waiting_body">تا پایان جفت شدن، دو گوشی را نزدیک هم نگه دارید.</string>
+    <string name="pairing_progress">در حال جفت شدن</string>
+    <string name="pairing_success_title">انتقال سریع روشن است</string>
+    <string name="pairing_success_body">عکس‌ها و فایل‌های %1$s وقتی %1$s نزدیک باشد با انتقال سریع می‌روند. این اکنون در نمایه %1$s دیده می‌شود.</string>
+    <string name="pairing_done">تمام</string>
+    <string name="pairing_failure_title">جفت شدن کامل نشد</string>
+    <string name="pairing_failure_body">گوشی‌ها را نزدیک هم نگه دارید و ببینید Wi-Fi روشن است. سپس دوباره تلاش کنید.</string>
+    <string name="pairing_try_again">تلاش دوباره</string>
+</resources>

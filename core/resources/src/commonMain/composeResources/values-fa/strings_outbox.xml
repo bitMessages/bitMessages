@@ -1,0 +1,57 @@
+<resources>
+    <plurals name="outbox_waiting">
+        <item quantity="one">%1$d در انتظار</item>
+        <item quantity="other">%1$d در انتظار</item>
+    </plurals>
+    <plurals name="outbox_failed">
+        <item quantity="one">%1$d ارسال‌نشده</item>
+        <item quantity="other">%1$d ارسال‌نشده</item>
+    </plurals>
+    <string name="outbox_summary">%1$s · %2$s</string>
+    <string name="outbox_summary_label">%1$s، %2$s</string>
+    <string name="outbox_nothing">چیزی در انتظار نیست</string>
+    <string name="outbox_line_android">بهینه‌سازی باتری ممکن است برنامه را در پس‌زمینه متوقف کند.</string>
+    <string name="outbox_line_ios">وقتی برنامه باز نیست، تحویل کندتر است.</string>
+    <string name="outbox_line_empty">پیام‌های مخاطبان و اعضای گروه که خارج از بردند اینجا منتظر می‌مانند.</string>
+    <string name="outbox_reason_out_of_range">خارج از برد از %1$s</string>
+    <string name="outbox_reason_out_of_range_now">خارج از برد</string>
+    <string name="outbox_reason_sending">اکنون در حال ارسال</string>
+    <string name="outbox_reason_waiting_recipient">در انتظار گوشی او</string>
+    <string name="outbox_reason_in_range_not_sent">در برد، هنوز ارسال نشده</string>
+    <string name="outbox_reason_no_peers">از %1$s کسی نزدیک نیست</string>
+    <string name="outbox_reason_photo">این عکس وقتی %1$s نزدیک باشد ارسال می‌شود.</string>
+    <string name="outbox_reason_delivered">به %1$d از %2$d نفر تحویل شد</string>
+    <plurals name="outbox_reason_waiting_members">
+        <item quantity="one">در انتظار %1$d نفر</item>
+        <item quantity="other">در انتظار %1$d نفر</item>
+    </plurals>
+    <string name="outbox_reason_failed">تحویل نشد</string>
+    <plurals name="outbox_reason_not_delivered">
+        <item quantity="one">به %1$d نفر تحویل نشد</item>
+        <item quantity="other">به %1$d نفر تحویل نشد</item>
+    </plurals>
+    <string name="outbox_fails_in">%1$d ساعت تا پایان مهلت</string>
+    <plurals name="outbox_fails_in_label">
+        <item quantity="one">%1$d ساعت تا پایان مهلت</item>
+        <item quantity="other">%1$d ساعت تا پایان مهلت</item>
+    </plurals>
+    <string name="outbox_partly_delivered">به %1$d از %2$d نفر تحویل شد. مهلت آن در صندوق خروجی به پایان رسید</string>
+    <string name="outbox_too_old">برای ارسال دوباره بیش از حد قدیمی است</string>
+    <string name="outbox_cancel">لغو</string>
+    <string name="outbox_delete">حذف</string>
+    <string name="outbox_retry">اکنون تلاش کنید</string>
+    <string name="outbox_send_again">ارسال دوباره</string>
+    <string name="outbox_cancel_label">لغو پیام به %1$s</string>
+    <string name="outbox_retry_label">تلاش برای ارسال پیام به %1$s اکنون</string>
+    <string name="outbox_delete_label">حذف پیام به %1$s</string>
+    <string name="outbox_send_again_label">ارسال دوباره به %1$s</string>
+    <plurals name="outbox_send_again_group_label">
+        <item quantity="one">ارسال دوباره به %1$d نفر در %2$s که به او نرسید</item>
+        <item quantity="other">ارسال دوباره به %1$d نفر در %2$s که به آنها نرسید</item>
+    </plurals>
+    <string name="outbox_card_label">پیام به %1$s: %2$s. %3$s</string>
+    <string name="outbox_card_group_label">پیام در %1$s: %2$s. %3$s</string>
+    <string name="outbox_delete_failed">پیام حذف نشد. دوباره تلاش کنید.</string>
+    <string name="outbox_send_again_failed">پیام دوباره ارسال نشد. باز تلاش کنید.</string>
+    <string name="outbox_send_again_too_old">پیام برای ارسال دوباره بیش از حد قدیمی است.</string>
+</resources>

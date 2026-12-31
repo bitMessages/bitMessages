@@ -1,0 +1,6 @@
+<resources>
+    <string name="onboarding_avatar_note">برای تغییر آواتار روی آن ضربه بزنید.</string>
+    <string name="onboarding_fingerprint_label">اثر انگشت کلید: %1$s</string>
+    <string name="onboarding_perm_note_android">در Android 11 و قدیمی‌تر، برنامه مجوز مکان می‌خواهد. Android آن را برای جستجوی بلوتوث لازم دارد.</string>
+    <string name="onboarding_location_body">در Android 11 و قدیمی‌تر، تا وقتی مکان خاموش باشد بلوتوث گوشی‌ها را نمی‌یابد. برنامه از مکان شما استفاده نمی‌کند.</string>
+</resources>

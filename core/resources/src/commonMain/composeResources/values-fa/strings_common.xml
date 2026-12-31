@@ -1,0 +1,20 @@
+<resources>
+    <string name="common_back">بازگشت</string>
+    <string name="common_close">بستن</string>
+    <string name="common_cancel">لغو</string>
+    <string name="common_ok">باشد</string>
+    <string name="common_more_options">گزینه‌های بیشتر</string>
+    <string name="common_clear_search">پاک کردن جستجو</string>
+    <string name="common_loading">در حال بارگذاری</string>
+    <string name="common_expanded">بازشده</string>
+    <string name="common_collapsed">جمع‌شده</string>
+    <string name="common_network_details">باز کردن جزئیات شبکه</string>
+    <string name="common_reactions_show_all">ببینید چه کسی واکنش داده است</string>
+    <string name="common_not_saved">ذخیره نشد</string>
+    <plurals name="common_reactions_more">
+        <item quantity="one">%1$d واکنش دیگر</item>
+        <item quantity="other">%1$d واکنش دیگر</item>
+    </plurals>
+    <string name="common_clock_title">تاریخ و ساعت را بررسی کنید</string>
+    <string name="common_clock_body">ساعت این گوشی با یک گوشی نزدیک فرق دارد، برای همین نمی‌توانند وصل شوند. در تنظیمات، تاریخ و ساعت خودکار را روشن کنید.</string>
+</resources>

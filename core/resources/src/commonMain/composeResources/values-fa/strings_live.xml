@@ -1,0 +1,31 @@
+<resources>
+    <string name="live_title">زنده در این محدوده</string>
+    <plurals name="live_in_area">
+        <item quantity="one">%1$d نفر در برد · همگانی</item>
+        <item quantity="other">%1$d نفر در برد · همگانی</item>
+    </plurals>
+    <string name="live_out_of_range">خارج از برد</string>
+    <string name="live_public">گفتگوی همگانی</string>
+    <plurals name="live_in_area_description">
+        <item quantity="one">%1$d نفر در برد، همگانی</item>
+        <item quantity="other">%1$d نفر در برد، همگانی</item>
+    </plurals>
+    <string name="live_banner_public">همگانی. رمزنگاری نشده. هر که شبکه به او برسد می‌تواند بخواند.</string>
+    <string name="live_nickname_verified">%1$s، تأییدشده</string>
+    <string name="live_nickname_fingerprint">%1$s، اثر انگشت کلید با %2$s آغاز می‌شود</string>
+    <string name="live_nickname_options">باز کردن گزینه‌ها</string>
+    <string name="live_event_joined">%1$s اکنون در این محدوده است</string>
+    <string name="live_event_you_left">شما ساعت %1$s از این محدوده بیرون رفتید</string>
+    <string name="live_empty_title">هنوز پیامی نیست</string>
+    <string name="live_empty_hint">همگانی و بدون رمزنگاری: هر که شبکه به او برسد می‌تواند این را بخواند.</string>
+    <string name="live_composer_placeholder">برای همه افراد در برد بنویسید</string>
+    <string name="live_send">ارسال به همه افراد در برد</string>
+    <string name="live_nobody_near">اکنون کسی نزدیک نیست.</string>
+    <string name="live_not_sent">ارسال نشد</string>
+    <string name="live_still_nobody">هنوز کسی نزدیک نیست. ارسال نشد.</string>
+    <string name="live_still_no_bluetooth">%1$s ارسال نشد.</string>
+    <string name="live_counter_hint">پیام زنده باید در یک بسته جا شود.</string>
+    <string name="live_counter_hint_over">برای گفتگوی زنده بیش از حد بلند است. آن را کوتاه کنید.</string>
+    <string name="live_action_message_privately">پیام خصوصی</string>
+    <string name="live_no_private_chat">گفتگوی خصوصی باز نشد.</string>
+</resources>

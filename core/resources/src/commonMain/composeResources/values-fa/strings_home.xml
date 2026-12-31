@@ -1,0 +1,153 @@
+<resources>
+    <string name="home_title">bitMessages</string>
+    <string name="home_title_label">bitMessages. برای آغاز پاک‌سازی اضطراری طولانی فشار دهید</string>
+    <string name="home_wipe_counting">همه داده‌ها تا %1$d ثانیه دیگر پاک می‌شوند</string>
+    <string name="home_wipe_body">گفتگوها، کلیدها و مخاطبان این گوشی. خاموش کردن صفحه آن را متوقف می‌کند</string>
+    <string name="home_wipe_counting_keep_saved">گفتگوها و هویت شما تا %1$d ثانیه دیگر پاک می‌شوند</string>
+    <string name="home_wipe_body_keep_saved">پیام‌های ذخیره‌شده معمولاً می‌مانند. خاموش کردن صفحه آن را متوقف می‌کند</string>
+    <string name="home_wipe_cancel_label">لغو. چیزی پاک نمی‌شود</string>
+    <string name="home_wipe_stopped">چیزی پاک نشد</string>
+    <string name="home_wipe_stopped_left">چون صفحه بسته شد، متوقف شد. چیزی پاک نشد</string>
+    <plurals name="home_chip_in_area">
+        <item quantity="one">%1$d نفر در برد. شبکه بلوتوث روشن است.</item>
+        <item quantity="other">%1$d نفر در برد. شبکه بلوتوث روشن است.</item>
+    </plurals>
+    <string name="home_chip_no_peers">کسی در برد نیست. شبکه بلوتوث روشن است.</string>
+    <string name="home_chip_bluetooth_on">شبکه بلوتوث روشن است.</string>
+    <string name="home_chip_bluetooth_off">بلوتوث خاموش است.</string>
+    <string name="home_chip_bluetooth_not_allowed">بلوتوث مجاز نیست.</string>
+    <string name="home_chip_location_off">مکان خاموش است.</string>
+    <string name="home_chip_short_bluetooth_off">بلوتوث خاموش</string>
+    <string name="home_bt_off_title">بلوتوث خاموش است</string>
+    <string name="home_bt_off_body">آن را در تنظیمات گوشی روشن کنید. بدون بلوتوث، برنامه نمی‌تواند کسی را بیابد یا پیام بفرستد.</string>
+    <string name="home_bt_denied_title">بلوتوث مجاز نیست</string>
+    <string name="home_bt_denied_body">به بلوتوث اجازه دهید تا برنامه افراد را بیابد و پیام بفرستد.</string>
+    <string name="home_bt_denied_action">اجازه بلوتوث</string>
+    <string name="home_location_off_title">مکان خاموش است</string>
+    <string name="home_location_off_body">در این نسخه Android، تا وقتی مکان خاموش باشد برنامه کسی را نمی‌یابد.</string>
+    <string name="home_live_area">زنده در این محدوده</string>
+    <plurals name="home_live_area_sub">
+        <item quantity="one">%1$d نفر در برد · همگانی</item>
+        <item quantity="other">%1$d نفر در برد · همگانی</item>
+    </plurals>
+    <plurals name="home_live_area_label">
+        <item quantity="one">زنده در این محدوده، گفتگوی همگانی. %1$d نفر در برد</item>
+        <item quantity="other">زنده در این محدوده، گفتگوی همگانی. %1$d نفر در برد</item>
+    </plurals>
+    <string name="home_live_area_nobody">اکنون کسی در برد نیست</string>
+    <string name="home_live_area_bluetooth_off">برای پیوستن، بلوتوث را روشن کنید</string>
+    <string name="home_live_area_not_allowed">برای پیوستن، به بلوتوث اجازه دهید</string>
+    <string name="home_live_area_location_off">برای پیوستن، مکان را روشن کنید</string>
+    <string name="home_live_area_label_state">زنده در این محدوده، گفتگوی همگانی. %1$s</string>
+    <string name="home_live_area_label_unknown">زنده در این محدوده، گفتگوی همگانی</string>
+    <string name="home_row_group">گروه</string>
+    <string name="home_row_pinned">سنجاق‌شده</string>
+    <string name="home_row_muted">بی‌صدا</string>
+    <plurals name="home_row_hops">
+        <item quantity="one">با %1$d گام</item>
+        <item quantity="other">با %1$d گام</item>
+    </plurals>
+    <plurals name="home_row_unread">
+        <item quantity="one">%1$d خوانده‌نشده</item>
+        <item quantity="other">%1$d خوانده‌نشده</item>
+    </plurals>
+    <string name="home_preview_sender">%1$s: %2$s</string>
+    <string name="home_preview_draft">پیش‌نویس:</string>
+    <string name="home_preview_voice">پیام صوتی، %1$s</string>
+    <string name="home_preview_photo">عکس · %1$s</string>
+    <string name="home_preview_photo_label">عکس، %1$s</string>
+    <string name="home_preview_file">%1$s · %2$s</string>
+    <string name="home_preview_file_label">فایل، %1$s</string>
+    <string name="home_preview_file_label_caption">فایل، %1$s، %2$s</string>
+    <string name="home_preview_reaction">%1$s به «%3$s» واکنش %2$s داد</string>
+    <string name="home_status_failed">ارسال نشد</string>
+    <string name="home_action_pin">سنجاق کردن</string>
+    <string name="home_action_unpin">برداشتن سنجاق</string>
+    <string name="home_action_mute">بی‌صدا کردن</string>
+    <string name="home_action_unmute">باصدا کردن</string>
+    <string name="home_action_archive">بایگانی</string>
+    <string name="home_action_unarchive">خروج از بایگانی</string>
+    <string name="home_action_delete">حذف</string>
+    <string name="home_action_open">باز کردن گفتگو</string>
+    <string name="home_action_select">انتخاب</string>
+    <string name="home_action_unselect">لغو انتخاب</string>
+    <plurals name="home_selected">
+        <item quantity="one">%1$d مورد انتخاب شد</item>
+        <item quantity="other">%1$d مورد انتخاب شد</item>
+    </plurals>
+    <string name="home_cancel_selection">لغو انتخاب</string>
+    <string name="home_archived">بایگانی</string>
+    <plurals name="home_archived_label">
+        <item quantity="one">بایگانی، %1$d گفتگو</item>
+        <item quantity="other">بایگانی، %1$d گفتگو</item>
+    </plurals>
+    <plurals name="home_empty_peers">
+        <item quantity="one">%1$d نفر در برد است. برای پیام دادن روی علامت بعلاوه بزنید.</item>
+        <item quantity="other">%1$d نفر در برد هستند. برای پیام دادن به یکی از آنها روی علامت بعلاوه بزنید.</item>
+    </plurals>
+    <string name="home_empty_open_live">باز کردن «زنده در این محدوده»</string>
+    <string name="home_no_results_title">گفتگویی پیدا نشد</string>
+    <string name="home_no_results_body">هیچ گفتگویی با «%1$s» جور نیست.</string>
+    <string name="home_create">پیام تازه یا گروه تازه</string>
+    <string name="home_new_message">پیام تازه</string>
+    <string name="home_new_group_size">تا %1$d نفر</string>
+    <string name="home_new_scan">اسکن کد QR</string>
+    <string name="home_new_scan_body">دوستی را تأیید کنید و گفتگو را آغاز کنید</string>
+    <string name="home_new_bt_off">بلوتوث خاموش است، برای همین افراد نزدیک دیده نمی‌شوند. پیام‌های مخاطبان شما در صندوق خروجی منتظر می‌مانند.</string>
+    <string name="home_new_bt_denied">برنامه نمی‌تواند از بلوتوث استفاده کند، برای همین افراد نزدیک دیده نمی‌شوند. پیام‌های مخاطبان شما در صندوق خروجی منتظر می‌مانند.</string>
+    <string name="home_new_location_off">مکان خاموش است، برای همین در این نسخه Android افراد نزدیک دیده نمی‌شوند. پیام‌های مخاطبان شما در صندوق خروجی منتظر می‌مانند.</string>
+    <plurals name="home_snackbar_deleted">
+        <item quantity="one">%1$d گفتگو حذف شد</item>
+        <item quantity="other">%1$d گفتگو حذف شد</item>
+    </plurals>
+    <string name="home_snackbar_undo">واگرد</string>
+    <plurals name="home_snackbar_left_area">
+        <item quantity="one">از این محدوده بیرون رفتید. %1$d گروه خارج از برد است.</item>
+        <item quantity="other">از این محدوده بیرون رفتید. %1$d گروه خارج از برد هستند.</item>
+    </plurals>
+    <string name="home_network_title">شبکه</string>
+    <string name="home_network_in_area">در برد</string>
+    <string name="home_network_nearby">نزدیک شما (1 گام)</string>
+    <string name="home_network_via_hops">از راه دیگران (تا 7)</string>
+    <plurals name="home_network_peers">
+        <item quantity="one">%1$d نفر</item>
+        <item quantity="other">%1$d نفر</item>
+    </plurals>
+    <string name="home_network_fast_transfer">انتقال سریع</string>
+    <string name="home_network_battery">حالت باتری</string>
+    <string name="home_network_on">روشن</string>
+    <string name="home_network_off">خاموش</string>
+    <string name="home_network_not_allowed">مجاز نیست</string>
+    <string name="home_network_location_off">مکان خاموش است</string>
+    <string name="home_battery_balanced">متعادل</string>
+    <string name="home_battery_saver">صرفه‌جویی باتری</string>
+    <string name="home_battery_always_on">همیشه فعال</string>
+    <string name="home_network_settings">تنظیمات شبکه</string>
+    <string name="home_archive_back">بازگشت به گفتگوها</string>
+    <string name="home_archive_note">با رسیدن پیام تازه، گفتگو به «گفتگوها» برمی‌گردد. گفتگوهای بی‌صدا اینجا می‌مانند.</string>
+    <string name="home_archive_empty">گفتگوی بایگانی‌شده‌ای نیست</string>
+    <string-array name="home_weekdays">
+        <item>دوشنبه</item>
+        <item>سه‌شنبه</item>
+        <item>چهارشنبه</item>
+        <item>پنجشنبه</item>
+        <item>جمعه</item>
+        <item>شنبه</item>
+        <item>یکشنبه</item>
+    </string-array>
+    <string-array name="home_months">
+        <item>ژانویه</item>
+        <item>فوریه</item>
+        <item>مارس</item>
+        <item>آوریل</item>
+        <item>مه</item>
+        <item>ژوئن</item>
+        <item>ژوئیه</item>
+        <item>اوت</item>
+        <item>سپتامبر</item>
+        <item>اکتبر</item>
+        <item>نوامبر</item>
+        <item>دسامبر</item>
+    </string-array>
+    <string name="home_date">%1$d %2$s</string>
+</resources>

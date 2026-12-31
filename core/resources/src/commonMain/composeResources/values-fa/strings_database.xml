@@ -1,0 +1,16 @@
+<resources>
+    <string name="database_now_title">گوشی اکنون اجازه خواندن پیام‌های شما را نمی‌دهد</string>
+    <string name="database_now_body">پیام‌ها هنوز روی این گوشی‌اند. برنامه هر بار که باز شود دوباره تلاش می‌کند. اگر ادامه داشت، گوشی را دوباره راه‌اندازی کنید.</string>
+    <string name="database_not_ready_title">برنامه اکنون آغاز نمی‌شود</string>
+    <string name="database_not_ready_body">گوشی اکنون به برنامه اجازه ذخیره کلیدها را نمی‌دهد. برنامه هر بار که باز شود دوباره تلاش می‌کند. اگر ادامه داشت، گوشی را دوباره راه‌اندازی کنید.</string>
+    <string name="database_damaged_title">پیام‌های شما باز نمی‌شوند</string>
+    <string name="database_damaged_body">نخست گوشی را دوباره راه‌اندازی کنید و باز تلاش کنید. اگر درست نشد، می‌توانید همه چیز را پاک کنید و از نو آغاز کنید.</string>
+    <string name="database_unreadable_title">پیام‌های شما روی این گوشی باز نمی‌شوند</string>
+    <string name="database_unreadable_body">بازیابی آنها ممکن نیست. برای استفاده دوباره از برنامه، همه چیز را پاک کنید و از نو آغاز کنید.</string>
+    <string name="database_broken_title">برخی پیام‌ها روی این گوشی خوانده نمی‌شوند</string>
+    <string name="database_broken_body">چیزی حذف نشد. دوباره تلاش کنید یا نخست گوشی را دوباره راه‌اندازی کنید. برنامه سپس همه آنچه ذخیره کرده را بررسی می‌کند و این شاید کمی طول بکشد. اگر درست نشد، می‌توانید همه چیز را پاک کنید و از نو آغاز کنید. در آن صورت پیام‌ها، مخاطبان و هویت شما از دست می‌روند.</string>
+    <string name="database_older_body">از یک نسخه آزمایشی قدیمی‌اند و بازیابی نمی‌شوند. برای استفاده دوباره از برنامه، همه چیز را پاک کنید و از نو آغاز کنید.</string>
+    <string name="database_try_again">تلاش دوباره</string>
+    <string name="database_trying">در حال تلاش دوباره…</string>
+    <string name="database_erase">پاک کردن و آغاز از نو</string>
+</resources>
