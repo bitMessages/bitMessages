@@ -1,0 +1,31 @@
+<resources>
+    <string name="live_title">Чат на живо в района</string>
+    <plurals name="live_in_area">
+        <item quantity="one">%1$d в района · Публичен</item>
+        <item quantity="other">%1$d в района · Публичен</item>
+    </plurals>
+    <string name="live_out_of_range">Извън обхват</string>
+    <string name="live_public">Публичен чат</string>
+    <plurals name="live_in_area_description">
+        <item quantity="one">%1$d в района, публично</item>
+        <item quantity="other">%1$d в района, публично</item>
+    </plurals>
+    <string name="live_banner_public">Публично. Не е шифровано. Може да го прочете всеки, до когото достига мрежата.</string>
+    <string name="live_nickname_verified">%1$s, потвърден контакт</string>
+    <string name="live_nickname_fingerprint">%1$s, отпечатъкът започва с %2$s</string>
+    <string name="live_nickname_options">Отваряне на опциите</string>
+    <string name="live_event_joined">%1$s вече е в района</string>
+    <string name="live_event_you_left">Напуснахте района в %1$s</string>
+    <string name="live_empty_title">Още няма съобщения</string>
+    <string name="live_empty_hint">Публично, не е шифровано: може да го прочете всеки, до когото достига мрежата.</string>
+    <string name="live_composer_placeholder">Съобщение до всички в района</string>
+    <string name="live_send">Изпращане до всички в района</string>
+    <string name="live_nobody_near">В момента няма никого наблизо.</string>
+    <string name="live_not_sent">Не е изпратено</string>
+    <string name="live_still_nobody">Все още няма никого наблизо. Не е изпратено.</string>
+    <string name="live_still_no_bluetooth">%1$s Не е изпратено.</string>
+    <string name="live_counter_hint">Съобщението на живо трябва да се побере в един пакет.</string>
+    <string name="live_counter_hint_over">Твърде дълго за чата на живо. Съкратете го.</string>
+    <string name="live_action_message_privately">Лично съобщение</string>
+    <string name="live_no_private_chat">Личният чат не можа да се отвори.</string>
+</resources>

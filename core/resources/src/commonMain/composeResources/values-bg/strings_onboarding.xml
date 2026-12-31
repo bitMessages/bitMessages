@@ -1,0 +1,6 @@
+<resources>
+    <string name="onboarding_avatar_note">Докоснете аватара, за да го смените.</string>
+    <string name="onboarding_fingerprint_label">Отпечатък: %1$s</string>
+    <string name="onboarding_perm_note_android">На Android 11 и по-стари приложението иска местоположението. То е нужно на Android за търсенето през Bluetooth.</string>
+    <string name="onboarding_location_body">На Android 11 и по-стари Bluetooth не намира телефони, докато местоположението е изключено. Приложението не използва вашето местоположение.</string>
+</resources>

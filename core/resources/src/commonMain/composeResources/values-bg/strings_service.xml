@@ -1,0 +1,11 @@
+<resources>
+    <string name="service_mesh_channel">Bluetooth мрежа</string>
+    <string name="service_mesh_title">Bluetooth мрежата е включена</string>
+    <string name="service_mesh_turn_off">Изключване на заден план</string>
+    <string name="notification_messages_channel">Съобщения</string>
+    <string name="notification_new_message">Ново съобщение</string>
+    <string name="notification_invitation">Покана за група</string>
+    <string name="notification_mark_read">Отбелязване като прочетено</string>
+    <string name="notification_reply_not_sent">Не е изпратено</string>
+    <string name="notification_reply_kept">Не е изпратено. Текстът ви е в чата.</string>
+</resources>
