@@ -1,0 +1,136 @@
+<resources>
+    <string name="avatar_title">Chagua picha ya wasifu</string>
+    <string name="avatar_close_label">Funga bila kuhifadhi</string>
+    <string name="avatar_preview_label">Picha yako ya wasifu: %1$s, %2$s</string>
+    <string name="avatar_caption_default">Chaguomsingi, imetengenezwa kutokana na ufunguo wako</string>
+    <string name="avatar_caption_chosen">Kila anayefikiwa na mtandao ataiona hivi karibuni</string>
+    <string name="avatar_shuffle">Changanya</string>
+    <string name="avatar_kind_shapes">Maumbo</string>
+    <string name="avatar_kind_emoji">Emoji</string>
+    <string name="avatar_kind_letter">Herufi</string>
+    <string name="avatar_color">Rangi</string>
+    <string name="avatar_emoji_label">Emoji %1$s</string>
+    <string name="avatar_letter_label">Herufi %1$s</string>
+    <string name="avatar_letter_text">Herufi ya kwanza ya jina lako, juu ya rangi unayochagua. Hubadilika unapobadilisha jina lako.</string>
+    <string name="avatar_group_title">Picha ya kikundi</string>
+    <string name="avatar_back_label">Rudi bila kuhifadhi</string>
+    <string name="avatar_group_preview_label">Picha ya kikundi: %1$s, %2$s</string>
+    <string name="avatar_group_caption_new">Kila mtu kwenye kikundi huiona</string>
+    <string name="avatar_group_caption_default">Chaguomsingi, imetengenezwa kutokana na kitambulisho cha kikundi</string>
+    <string name="avatar_group_caption_chosen">Wanakikundi wataiona kikundi kitakaposasishwa tena</string>
+    <string name="avatar_group_letter_text">Herufi ya kwanza ya jina la kikundi, juu ya rangi unayochagua. Hubadilika kikundi kinapopewa jina jipya.</string>
+    <string name="avatar_use_default">Tumia chaguomsingi</string>
+    <string name="avatar_change_label">Badilisha picha ya wasifu</string>
+    <string-array name="avatar_shape_names">
+        <item>Kokoto</item>
+        <item>Almasi</item>
+        <item>Kilele</item>
+        <item>Pembesita</item>
+        <item>Tone</item>
+        <item>Jani</item>
+        <item>Moyo</item>
+        <item>Mwezi mwandamo</item>
+        <item>Mng’ao</item>
+        <item>Nyota</item>
+        <item>Mlipuko</item>
+        <item>Jua</item>
+        <item>Kinyota</item>
+        <item>Shisha ya mchanga</item>
+        <item>Kinu cha upepo</item>
+        <item>Dira</item>
+        <item>Jani la majani matatu</item>
+        <item>Ua</item>
+        <item>Ua lililochanua</item>
+        <item>Waridi la mapambo</item>
+        <item>Ua la mti</item>
+        <item>Pete</item>
+        <item>Shabaha</item>
+        <item>Sayari</item>
+        <item>Milia</item>
+        <item>Mawimbi</item>
+        <item>Zigizaga</item>
+        <item>Mishale</item>
+        <item>Upinde wa mvua</item>
+        <item>Mawimbi ya redio</item>
+        <item>Kisawazishi</item>
+        <item>Radi</item>
+        <item>Tano</item>
+        <item>Utatu</item>
+        <item>Duara la nuru</item>
+        <item>Kishada</item>
+        <item>Drafti</item>
+        <item>Vigae</item>
+        <item>Moyo wa pikseli</item>
+        <item>Kwilti</item>
+        <item>Tabasamu</item>
+        <item>Kukonyeza</item>
+        <item>Mzuka</item>
+        <item>Paka</item>
+        <item>Roboti</item>
+        <item>Chipukizi</item>
+        <item>Mlima</item>
+        <item>Samaki</item>
+        <item>Wingu</item>
+        <item>Chembe ya theluji</item>
+        <item>Msonobari</item>
+        <item>Uyoga</item>
+        <item>Mwali</item>
+        <item>Dungusi kakati</item>
+        <item>Unyayo</item>
+        <item>Unyoya</item>
+        <item>Taji</item>
+        <item>Kito</item>
+        <item>Ufunguo</item>
+        <item>Nanga</item>
+        <item>Mwavuli</item>
+        <item>Kengele</item>
+        <item>Kikombe</item>
+        <item>Tiara</item>
+        <item>Mchemraba</item>
+        <item>Mzingo</item>
+        <item>Ukomo</item>
+        <item>Alama ya reli</item>
+        <item>Nusu</item>
+        <item>Robo</item>
+        <item>Mzunguko</item>
+        <item>Viungo vya mnyororo</item>
+        <item>Bundi</item>
+        <item>Ndege</item>
+        <item>Sungura</item>
+        <item>Dubu</item>
+        <item>Chura</item>
+        <item>Mbweha</item>
+        <item>Kipepeo</item>
+        <item>Konokono</item>
+    </string-array>
+    <string-array name="avatar_color_names">
+        <item>Waridi hafifu</item>
+        <item>Aprikoti hafifu</item>
+        <item>Haradali hafifu</item>
+        <item>Kijani cha kuvu hafifu</item>
+        <item>Samawati ya kijani hafifu</item>
+        <item>Rangi ya anga hafifu</item>
+        <item>Urujuani hafifu</item>
+        <item>Okidi hafifu</item>
+        <item>Waridi iliyokolea</item>
+        <item>Aprikoti iliyokolea</item>
+        <item>Haradali iliyokolea</item>
+        <item>Kijani cha kuvu iliyokolea</item>
+        <item>Samawati ya kijani iliyokolea</item>
+        <item>Rangi ya anga iliyokolea</item>
+        <item>Urujuani iliyokolea</item>
+        <item>Okidi iliyokolea</item>
+        <item>Jiwe</item>
+        <item>Ukungu</item>
+        <item>Grafiti</item>
+        <item>Kahawia ya udongo</item>
+        <item>Marijani hafifu</item>
+        <item>Ndimu hafifu</item>
+        <item>Bahari hafifu</item>
+        <item>Zambarau hafifu</item>
+        <item>Marijani iliyokolea</item>
+        <item>Ndimu iliyokolea</item>
+        <item>Bahari iliyokolea</item>
+        <item>Zambarau iliyokolea</item>
+    </string-array>
+</resources>

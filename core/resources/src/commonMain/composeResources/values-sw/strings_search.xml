@@ -1,0 +1,20 @@
+<resources>
+    <string name="search_open">Tafuta</string>
+    <string name="search_close">Funga utafutaji</string>
+    <string name="search_close_to_tab">Funga utafutaji, rudi kwa %1$s</string>
+    <string name="tab_search_chats">Tafuta magumzo</string>
+    <string name="tab_search_people">Tafuta watu</string>
+    <string name="search_all_chats">Magumzo yote</string>
+    <string name="search_everyone">Kila mtu</string>
+    <string name="search_group_chats">Magumzo</string>
+    <string name="search_group_people">Watu</string>
+    <string name="search_recent">Za hivi karibuni</string>
+    <string name="search_recent_clear_all">Futa yote</string>
+    <string name="search_recent_remove">Ondoa %1$s kwenye za hivi karibuni</string>
+    <string name="search_no_results">Hakuna matokeo ya “%1$s”</string>
+    <string name="search_no_results_hint">Utafutaji huangalia majina ya magumzo na watu. Maandishi ya ujumbe yatakuja kwenye sasisho la baadaye.</string>
+    <plurals name="search_results_count">
+        <item quantity="one">Tokeo %1$d</item>
+        <item quantity="other">Matokeo %1$d</item>
+    </plurals>
+</resources>

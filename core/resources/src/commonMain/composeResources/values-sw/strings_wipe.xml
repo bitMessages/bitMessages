@@ -1,0 +1,25 @@
+<resources>
+    <string name="wipe_close">Funga bila kufuta</string>
+    <string name="wipe_screen_title">Ufutaji wa dharura</string>
+    <string name="wipe_title">Ungependa kufuta kila kitu?</string>
+    <string name="wipe_body">Hii itafuta magumzo yote na utambulisho wako. Hatua hii haiwezi kutenduliwa.</string>
+    <string name="wipe_title_keep_saved">Ungependa kufuta magumzo na utambulisho wako?</string>
+    <string name="wipe_body_keep_saved">Hii itafuta magumzo yote, utambulisho wako na ujumbe wa sauti ulio kwenye Ujumbe uliohifadhiwa. Madokezo ya maandishi yaliyo huko kwa kawaida hubaki kwenye simu hii, na yaliyosambazwa huko yanaweza kuonyesha unaozungumza nao. Hatua hii haiwezi kutenduliwa.</string>
+    <string name="wipe_failed_title">Ufutaji haukukamilika</string>
+    <string name="wipe_failed_body">Baadhi ya data bado iko kwenye simu hii. Shikilia kitufe tena ili ujaribu upya. Ikiendelea kushindikana, ongeza nafasi ya hifadhi au ufute programu.</string>
+    <string name="wipe_hold">Shikilia ili ufute</string>
+    <string name="wipe_covered">Programu nyingine inafunika skrini. Ifunge ili ufute.</string>
+    <plurals name="wipe_hold_description">
+        <item quantity="one">Futa data yote. Gusa mara mbili na ushikilie kwa sekunde %1$d</item>
+        <item quantity="other">Futa data yote. Gusa mara mbili na ushikilie kwa sekunde %1$d</item>
+    </plurals>
+    <plurals name="wipe_hold_description_keep_saved">
+        <item quantity="one">Futa magumzo na utambulisho wako. Gusa mara mbili na ushikilie kwa sekunde %1$d</item>
+        <item quantity="other">Futa magumzo na utambulisho wako. Gusa mara mbili na ushikilie kwa sekunde %1$d</item>
+    </plurals>
+    <string name="wipe_progress">Maendeleo ya kushikilia ili kufuta</string>
+    <plurals name="wipe_progress_left">
+        <item quantity="one">Itafuta baada ya sekunde %1$d</item>
+        <item quantity="other">Itafuta baada ya sekunde %1$d</item>
+    </plurals>
+</resources>

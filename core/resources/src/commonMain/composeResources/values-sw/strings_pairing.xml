@@ -1,0 +1,23 @@
+<resources>
+    <string name="pairing_ask_title">Ungependa kuoanisha kwa utumaji wa haraka?</string>
+    <string name="pairing_ask_body">Picha na faili zaidi ya 1 MB kwa %1$s zinahitaji utumaji wa haraka. Simu ya %1$s inahitaji kuoanishwa mara moja kwa PIN ya tarakimu 6.</string>
+    <string name="pairing_pair">Oanisha</string>
+    <string name="pairing_pair_unavailable">Oanisha, haipatikani hadi tarakimu 6 ziwekwe</string>
+    <string name="pairing_show_title">Weka PIN hii kwenye simu ya %1$s</string>
+    <string name="pairing_show_body">Weka simu zote mbili karibu.</string>
+    <string name="pairing_pin_description">PIN: %1$s</string>
+    <string name="pairing_enter_title">Weka PIN kutoka kwenye simu ya %1$s</string>
+    <string name="pairing_enter_body">Simu ya %1$s inaonyesha PIN ya tarakimu 6.</string>
+    <string name="pairing_pin_label">PIN ya tarakimu 6</string>
+    <string name="pairing_pin_help">Iko kwenye simu ya %1$s · tarakimu %2$d kati ya 6</string>
+    <string name="pairing_pin_help_description">Iko kwenye simu ya %1$s. Tarakimu %2$d kati ya 6.</string>
+    <string name="pairing_waiting_title">Inaoanisha na %1$s</string>
+    <string name="pairing_waiting_body">Weka simu zote mbili karibu hadi kuoanisha kuishe.</string>
+    <string name="pairing_progress">Inaoanisha</string>
+    <string name="pairing_success_title">Utumaji wa haraka umewashwa</string>
+    <string name="pairing_success_body">Picha na faili kwa %1$s hutumia utumaji wa haraka %1$s akiwa karibu. Wasifu wa %1$s sasa unaonyesha hili.</string>
+    <string name="pairing_done">Nimemaliza</string>
+    <string name="pairing_failure_title">Kuoanisha hakukukamilika</string>
+    <string name="pairing_failure_body">Weka simu karibu na uhakikishe Wi-Fi imewashwa. Kisha ujaribu tena.</string>
+    <string name="pairing_try_again">Jaribu tena</string>
+</resources>

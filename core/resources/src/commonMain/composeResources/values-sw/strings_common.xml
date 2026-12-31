@@ -1,0 +1,20 @@
+<resources>
+    <string name="common_back">Rudi</string>
+    <string name="common_close">Funga</string>
+    <string name="common_cancel">Ghairi</string>
+    <string name="common_ok">Sawa</string>
+    <string name="common_more_options">Chaguo zaidi</string>
+    <string name="common_clear_search">Futa utafutaji</string>
+    <string name="common_loading">Inapakia</string>
+    <string name="common_expanded">Imepanuliwa</string>
+    <string name="common_collapsed">Imekunjwa</string>
+    <string name="common_network_details">Fungua maelezo ya mtandao</string>
+    <string name="common_reactions_show_all">Onyesha walioweka hisia</string>
+    <string name="common_not_saved">Haijahifadhiwa</string>
+    <plurals name="common_reactions_more">
+        <item quantity="one">Hisia %1$d zaidi</item>
+        <item quantity="other">Hisia %1$d zaidi</item>
+    </plurals>
+    <string name="common_clock_title">Angalia tarehe na saa</string>
+    <string name="common_clock_body">Simu hii na nyingine iliyo karibu zina saa tofauti, kwa hiyo haziwezi kuunganishwa. Washa tarehe na saa za kiotomatiki kwenye Mipangilio.</string>
+</resources>

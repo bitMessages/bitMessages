@@ -1,0 +1,16 @@
+<resources>
+    <string name="database_now_title">Simu haitoi ufikiaji wa ujumbe wako kwa sasa</string>
+    <string name="database_now_body">Bado uko kwenye simu hii. Programu hujaribu tena kila unapoifungua. Tatizo likiendelea, zima na uwashe simu.</string>
+    <string name="database_not_ready_title">Programu haiwezi kuanza kwa sasa</string>
+    <string name="database_not_ready_body">Simu hairuhusu programu kuhifadhi funguo zake kwa sasa. Programu hujaribu tena kila unapoifungua. Tatizo likiendelea, zima na uwashe simu.</string>
+    <string name="database_damaged_title">Ujumbe wako haufunguki</string>
+    <string name="database_damaged_body">Zima na uwashe simu kwanza, kisha ujaribu tena. Hilo lisiposaidia, unaweza kufuta kila kitu na kuanza upya.</string>
+    <string name="database_unreadable_title">Ujumbe wako hauwezi kufunguliwa kwenye simu hii</string>
+    <string name="database_unreadable_body">Hauwezi kurejeshwa. Ili utumie programu tena, futa kila kitu na uanze upya.</string>
+    <string name="database_broken_title">Baadhi ya ujumbe kwenye simu hii hauwezi kusomwa</string>
+    <string name="database_broken_body">Hakuna kilichofutwa. Jaribu tena, au zima na uwashe simu kwanza. Kisha programu itapitia kila kitu ilichohifadhi, jambo linaloweza kuchukua muda. Hilo lisiposaidia, unaweza kufuta kila kitu na kuanza upya. Hapo ujumbe, anwani na utambulisho wako vitapotea.</string>
+    <string name="database_older_body">Ni wa toleo la zamani la majaribio na hauwezi kurejeshwa. Ili utumie programu tena, futa kila kitu na uanze upya.</string>
+    <string name="database_try_again">Jaribu tena</string>
+    <string name="database_trying">Inajaribu…</string>
+    <string name="database_erase">Futa na uanze upya</string>
+</resources>

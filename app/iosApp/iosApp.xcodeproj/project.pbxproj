@@ -155,6 +155,7 @@
 				si,
 				sr,
 				sv,
+				sw,
 				ta,
 				te,
 				th,

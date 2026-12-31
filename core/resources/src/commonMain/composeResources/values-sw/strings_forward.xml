@@ -1,0 +1,12 @@
+<resources>
+    <plurals name="forward_done">
+        <item quantity="one">Umesambazwa kwa gumzo %1$d</item>
+        <item quantity="other">Umesambazwa kwa magumzo %1$d</item>
+    </plurals>
+    <string name="forward_failed">Imeshindwa kusambaza</string>
+    <string name="forward_partly">Baadhi ya ujumbe haukusambazwa</string>
+    <plurals name="forward_count">
+        <item quantity="one">Ujumbe %1$d</item>
+        <item quantity="other">Ujumbe %1$d</item>
+    </plurals>
+</resources>

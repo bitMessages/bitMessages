@@ -1,0 +1,57 @@
+<resources>
+    <plurals name="outbox_waiting">
+        <item quantity="one">%1$d unasubiri</item>
+        <item quantity="other">%1$d zinasubiri</item>
+    </plurals>
+    <plurals name="outbox_failed">
+        <item quantity="one">%1$d umeshindikana</item>
+        <item quantity="other">%1$d zimeshindikana</item>
+    </plurals>
+    <string name="outbox_summary">%1$s · %2$s</string>
+    <string name="outbox_summary_label">%1$s, %2$s</string>
+    <string name="outbox_nothing">Hakuna kinachosubiri</string>
+    <string name="outbox_line_android">Uboreshaji wa betri unaweza kusimamisha programu ikiwa chinichini.</string>
+    <string name="outbox_line_ios">Ujumbe hufika polepole programu ikiwa haijafunguliwa.</string>
+    <string name="outbox_line_empty">Ujumbe kwa peer na wanakikundi walio nje ya masafa husubiri hapa.</string>
+    <string name="outbox_reason_out_of_range">Peer yuko nje ya masafa tangu %1$s</string>
+    <string name="outbox_reason_out_of_range_now">Peer yuko nje ya masafa</string>
+    <string name="outbox_reason_sending">Inatuma sasa</string>
+    <string name="outbox_reason_waiting_recipient">Inasubiri simu ya mpokeaji</string>
+    <string name="outbox_reason_in_range_not_sent">Peer yuko ndani ya masafa, bado haujatumwa</string>
+    <string name="outbox_reason_no_peers">Hakuna peer karibu tangu %1$s</string>
+    <string name="outbox_reason_photo">Picha hii itatumwa %1$s akiwa karibu.</string>
+    <string name="outbox_reason_delivered">Umewafikia %1$d kati ya %2$d</string>
+    <plurals name="outbox_reason_waiting_members">
+        <item quantity="one">Inasubiri mwanakikundi %1$d</item>
+        <item quantity="other">Inasubiri wanakikundi %1$d</item>
+    </plurals>
+    <string name="outbox_reason_failed">Haujafika</string>
+    <plurals name="outbox_reason_not_delivered">
+        <item quantity="one">Haujamfikia mwanakikundi %1$d</item>
+        <item quantity="other">Haujawafikia wanakikundi %1$d</item>
+    </plurals>
+    <string name="outbox_fails_in">Utashindikana baada ya saa %1$d</string>
+    <plurals name="outbox_fails_in_label">
+        <item quantity="one">Utashindikana baada ya saa %1$d</item>
+        <item quantity="other">Utashindikana baada ya saa %1$d</item>
+    </plurals>
+    <string name="outbox_partly_delivered">Umewafikia %1$d kati ya %2$d. Muda wa Kikasha toezi umeisha</string>
+    <string name="outbox_too_old">Ni wa zamani mno kutumwa tena</string>
+    <string name="outbox_cancel">Ghairi</string>
+    <string name="outbox_delete">Futa</string>
+    <string name="outbox_retry">Jaribu tena sasa</string>
+    <string name="outbox_send_again">Tuma tena</string>
+    <string name="outbox_cancel_label">Ghairi ujumbe kwa %1$s</string>
+    <string name="outbox_retry_label">Jaribu tena sasa ujumbe kwa %1$s</string>
+    <string name="outbox_delete_label">Futa ujumbe kwa %1$s</string>
+    <string name="outbox_send_again_label">Tuma tena kwa %1$s</string>
+    <plurals name="outbox_send_again_group_label">
+        <item quantity="one">Tuma tena kwa mwanakikundi %1$d wa %2$s ambaye hakuupata</item>
+        <item quantity="other">Tuma tena kwa wanakikundi %1$d wa %2$s ambao hawakuupata</item>
+    </plurals>
+    <string name="outbox_card_label">Ujumbe kwa %1$s: %2$s. %3$s</string>
+    <string name="outbox_card_group_label">Ujumbe wa kikundi kwa %1$s: %2$s. %3$s</string>
+    <string name="outbox_delete_failed">Ujumbe haukufutwa. Jaribu tena.</string>
+    <string name="outbox_send_again_failed">Ujumbe haukutumwa tena. Jaribu tena.</string>
+    <string name="outbox_send_again_too_old">Ujumbe ni wa zamani mno kutumwa tena.</string>
+</resources>

@@ -1,0 +1,19 @@
+<resources>
+    <string name="people_scan_qr">Changanua msimbo wa QR</string>
+    <string name="people_section_in_area">Walio karibu sasa · %1$d</string>
+    <string name="people_section_in_area_label">Walio karibu sasa, %1$d</string>
+    <string name="people_section_in_area_empty">Walio karibu sasa</string>
+    <string name="people_section_favorites">Vipendwa</string>
+    <string name="people_section_verified">Waliothibitishwa</string>
+    <string name="people_section_recent">Walioonekana karibuni</string>
+    <string name="people_section_results">Matokeo ya “%1$s”</string>
+    <string name="people_no_one_refresh">Hakuna mtu karibu sasa. Vuta chini ili utafute tena.</string>
+    <string name="people_no_one">Hakuna mtu karibu sasa.</string>
+    <string name="people_no_results">Hakuna mtu anayelingana na “%1$s”.</string>
+    <string name="people_seen">Ameonekana: %1$s</string>
+    <string name="people_favorite">kipendwa</string>
+    <string name="people_open_profile">Fungua wasifu</string>
+    <string name="people_empty_title">Bado hakuna watu</string>
+    <string name="people_empty_body">Watu huonekana hapa wakiwa karibu.</string>
+    <string name="people_no_selection">Chagua mtu</string>
+</resources>

@@ -1,0 +1,31 @@
+<resources>
+    <string name="live_title">Gumzo la karibu</string>
+    <plurals name="live_in_area">
+        <item quantity="one">%1$d yuko karibu · La umma</item>
+        <item quantity="other">%1$d wako karibu · La umma</item>
+    </plurals>
+    <string name="live_out_of_range">Nje ya masafa</string>
+    <string name="live_public">Gumzo la umma</string>
+    <plurals name="live_in_area_description">
+        <item quantity="one">%1$d yuko karibu, la umma</item>
+        <item quantity="other">%1$d wako karibu, la umma</item>
+    </plurals>
+    <string name="live_banner_public">La umma. Halijasimbwa. Kila anayefikiwa na mtandao anaweza kusoma haya.</string>
+    <string name="live_nickname_verified">%1$s, amethibitishwa</string>
+    <string name="live_nickname_fingerprint">%1$s, alama ya ufunguo inaanza na %2$s</string>
+    <string name="live_nickname_options">Fungua chaguo</string>
+    <string name="live_event_joined">%1$s amefika eneo hili</string>
+    <string name="live_event_you_left">Uliondoka eneo hili: %1$s</string>
+    <string name="live_empty_title">Bado hakuna ujumbe</string>
+    <string name="live_empty_hint">La umma, halijasimbwa: kila anayefikiwa na mtandao anaweza kulisoma.</string>
+    <string name="live_composer_placeholder">Andikia kila aliye karibu</string>
+    <string name="live_send">Tuma kwa kila aliye karibu</string>
+    <string name="live_nobody_near">Hakuna mtu karibu kwa sasa.</string>
+    <string name="live_not_sent">Haujatumwa</string>
+    <string name="live_still_nobody">Bado hakuna mtu karibu. Haujatumwa.</string>
+    <string name="live_still_no_bluetooth">%1$s Haujatumwa.</string>
+    <string name="live_counter_hint">Ujumbe wa hapa hutoshea kwenye pakiti moja.</string>
+    <string name="live_counter_hint_over">Ni mrefu mno kwa Gumzo la karibu. Ufupishe.</string>
+    <string name="live_action_message_privately">Tuma ujumbe wa faragha</string>
+    <string name="live_no_private_chat">Imeshindwa kufungua gumzo la faragha.</string>
+</resources>
