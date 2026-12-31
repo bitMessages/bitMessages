@@ -1,6 +1,9 @@
 /* Home screen quick action that opens the emergency wipe screen. */
 "Emergency wipe" = "Экстренное удаление";
 
+/* Asked on the first start, before the app looks for phones nearby. */
+"NSBluetoothAlwaysUsageDescription" = "bitMessages отправляет и получает сообщения по Bluetooth через телефоны рядом, без интернета.";
+
 /* Asked the first time the mic is held in a chat. */
 "NSMicrophoneUsageDescription" = "bitMessages записывает голосовое, пока вы держите микрофон в чате.";
 
