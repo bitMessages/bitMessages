@@ -1,0 +1,25 @@
+<resources>
+    <string name="wipe_close">Chiudi senza cancellare</string>
+    <string name="wipe_screen_title">Cancellazione d’emergenza</string>
+    <string name="wipe_title">Cancellare tutto?</string>
+    <string name="wipe_body">Cancella tutte le chat e la tua identità. Non si può annullare.</string>
+    <string name="wipe_title_keep_saved">Cancellare le chat e la tua identità?</string>
+    <string name="wipe_body_keep_saved">Cancella tutte le chat, la tua identità e i messaggi vocali in Messaggi salvati. Le note di testo di solito restano su questo telefono, e quelle inoltrate lì possono rivelare con chi parli. Non si può annullare.</string>
+    <string name="wipe_failed_title">Cancellazione non completata</string>
+    <string name="wipe_failed_body">Su questo telefono sono rimasti dei dati. Tieni di nuovo premuto il pulsante per riprovare. Se fallisce ancora, libera spazio o elimina l’app.</string>
+    <string name="wipe_hold">Tieni premuto per cancellare</string>
+    <string name="wipe_covered">Un’altra app copre lo schermo. Chiudila per cancellare.</string>
+    <plurals name="wipe_hold_description">
+        <item quantity="one">Cancella tutti i dati. Tocca due volte e tieni premuto per %1$d secondo</item>
+        <item quantity="other">Cancella tutti i dati. Tocca due volte e tieni premuto per %1$d secondi</item>
+    </plurals>
+    <plurals name="wipe_hold_description_keep_saved">
+        <item quantity="one">Cancella le chat e la tua identità. Tocca due volte e tieni premuto per %1$d secondo</item>
+        <item quantity="other">Cancella le chat e la tua identità. Tocca due volte e tieni premuto per %1$d secondi</item>
+    </plurals>
+    <string name="wipe_progress">Avanzamento della pressione</string>
+    <plurals name="wipe_progress_left">
+        <item quantity="one">Cancellazione tra %1$d secondo</item>
+        <item quantity="other">Cancellazione tra %1$d secondi</item>
+    </plurals>
+</resources>

@@ -1,0 +1,20 @@
+<resources>
+    <string name="common_back">Indietro</string>
+    <string name="common_close">Chiudi</string>
+    <string name="common_cancel">Annulla</string>
+    <string name="common_ok">OK</string>
+    <string name="common_more_options">Altre opzioni</string>
+    <string name="common_clear_search">Cancella ricerca</string>
+    <string name="common_loading">Caricamento</string>
+    <string name="common_expanded">Espanso</string>
+    <string name="common_collapsed">Compresso</string>
+    <string name="common_network_details">Apri dettagli della rete</string>
+    <string name="common_reactions_show_all">Guarda chi ha reagito</string>
+    <string name="common_not_saved">Non salvato</string>
+    <plurals name="common_reactions_more">
+        <item quantity="one">%1$d altra reazione</item>
+        <item quantity="other">%1$d altre reazioni</item>
+    </plurals>
+    <string name="common_clock_title">Controlla data e ora</string>
+    <string name="common_clock_body">Questo telefono e uno vicino hanno un orario diverso, quindi non riescono a connettersi. Attiva data e ora automatiche nelle impostazioni.</string>
+</resources>

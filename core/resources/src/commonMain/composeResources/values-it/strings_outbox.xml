@@ -1,0 +1,57 @@
+<resources>
+    <plurals name="outbox_waiting">
+        <item quantity="one">%1$d in attesa</item>
+        <item quantity="other">%1$d in attesa</item>
+    </plurals>
+    <plurals name="outbox_failed">
+        <item quantity="one">%1$d non inviato</item>
+        <item quantity="other">%1$d non inviati</item>
+    </plurals>
+    <string name="outbox_summary">%1$s · %2$s</string>
+    <string name="outbox_summary_label">%1$s, %2$s</string>
+    <string name="outbox_nothing">Niente in attesa</string>
+    <string name="outbox_line_android">L’ottimizzazione della batteria può fermare l’app in background.</string>
+    <string name="outbox_line_ios">La consegna è più lenta quando l’app non è aperta.</string>
+    <string name="outbox_line_empty">Qui aspettano i messaggi per i contatti e i membri dei gruppi fuori portata.</string>
+    <string name="outbox_reason_out_of_range">Fuori portata dalle %1$s</string>
+    <string name="outbox_reason_out_of_range_now">Fuori portata</string>
+    <string name="outbox_reason_sending">Invio in corso</string>
+    <string name="outbox_reason_waiting_recipient">In attesa del telefono del destinatario</string>
+    <string name="outbox_reason_in_range_not_sent">Nel raggio, non ancora inviato</string>
+    <string name="outbox_reason_no_peers">Nessuno nelle vicinanze dalle %1$s</string>
+    <string name="outbox_reason_photo">Questa foto partirà quando %1$s sarà nelle vicinanze.</string>
+    <string name="outbox_reason_delivered">Consegnato a %1$d di %2$d</string>
+    <plurals name="outbox_reason_waiting_members">
+        <item quantity="one">In attesa di %1$d membro</item>
+        <item quantity="other">In attesa di %1$d membri</item>
+    </plurals>
+    <string name="outbox_reason_failed">Non consegnato</string>
+    <plurals name="outbox_reason_not_delivered">
+        <item quantity="one">Non consegnato a %1$d membro</item>
+        <item quantity="other">Non consegnato a %1$d membri</item>
+    </plurals>
+    <string name="outbox_fails_in">Scade tra %1$d h</string>
+    <plurals name="outbox_fails_in_label">
+        <item quantity="one">Scade tra %1$d ora</item>
+        <item quantity="other">Scade tra %1$d ore</item>
+    </plurals>
+    <string name="outbox_partly_delivered">Consegnato a %1$d di %2$d. Il tempo in uscita è scaduto</string>
+    <string name="outbox_too_old">Troppo vecchio per inviarlo di nuovo</string>
+    <string name="outbox_cancel">Annulla</string>
+    <string name="outbox_delete">Elimina</string>
+    <string name="outbox_retry">Riprova ora</string>
+    <string name="outbox_send_again">Invia di nuovo</string>
+    <string name="outbox_cancel_label">Annulla messaggio per %1$s</string>
+    <string name="outbox_retry_label">Riprova ora il messaggio per %1$s</string>
+    <string name="outbox_delete_label">Elimina messaggio per %1$s</string>
+    <string name="outbox_send_again_label">Invia di nuovo a %1$s</string>
+    <plurals name="outbox_send_again_group_label">
+        <item quantity="one">Invia di nuovo a %1$d membro di %2$s che non l’ha ricevuto</item>
+        <item quantity="other">Invia di nuovo a %1$d membri di %2$s che non l’hanno ricevuto</item>
+    </plurals>
+    <string name="outbox_card_label">Messaggio per %1$s: %2$s. %3$s</string>
+    <string name="outbox_card_group_label">Messaggio di gruppo per %1$s: %2$s. %3$s</string>
+    <string name="outbox_delete_failed">Il messaggio non è stato eliminato. Riprova.</string>
+    <string name="outbox_send_again_failed">Il messaggio non è stato inviato di nuovo. Riprova.</string>
+    <string name="outbox_send_again_too_old">Il messaggio è troppo vecchio per inviarlo di nuovo.</string>
+</resources>

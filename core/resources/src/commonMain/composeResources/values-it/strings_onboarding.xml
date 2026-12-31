@@ -1,0 +1,6 @@
+<resources>
+    <string name="onboarding_avatar_note">Tocca l’avatar per cambiarlo.</string>
+    <string name="onboarding_fingerprint_label">Impronta: %1$s</string>
+    <string name="onboarding_perm_note_android">Su Android 11 e versioni precedenti l’app chiede la posizione. Android la richiede per la ricerca Bluetooth.</string>
+    <string name="onboarding_location_body">Su Android 11 e versioni precedenti il Bluetooth non trova telefoni se la posizione è disattivata. L’app non usa la tua posizione.</string>
+</resources>

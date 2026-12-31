@@ -1,0 +1,23 @@
+<resources>
+    <string name="pairing_ask_title">Abbinare per il trasferimento veloce?</string>
+    <string name="pairing_ask_body">Le foto e i file oltre 1 MB per %1$s richiedono il trasferimento veloce. Il telefono di %1$s va abbinato una sola volta con un PIN di 6 cifre.</string>
+    <string name="pairing_pair">Abbina</string>
+    <string name="pairing_pair_unavailable">Abbina, disponibile solo con 6 cifre</string>
+    <string name="pairing_show_title">Inserisci questo PIN sul telefono di %1$s</string>
+    <string name="pairing_show_body">Tenete i due telefoni vicini.</string>
+    <string name="pairing_pin_description">PIN: %1$s</string>
+    <string name="pairing_enter_title">Inserisci il PIN del telefono di %1$s</string>
+    <string name="pairing_enter_body">Il telefono di %1$s mostra un PIN di 6 cifre.</string>
+    <string name="pairing_pin_label">PIN di 6 cifre</string>
+    <string name="pairing_pin_help">Lo trovi sul telefono di %1$s · %2$d cifre su 6</string>
+    <string name="pairing_pin_help_description">Lo trovi sul telefono di %1$s. %2$d cifre su 6.</string>
+    <string name="pairing_waiting_title">Abbinamento con %1$s</string>
+    <string name="pairing_waiting_body">Tenete i due telefoni vicini fino alla fine dell’abbinamento.</string>
+    <string name="pairing_progress">Abbinamento in corso</string>
+    <string name="pairing_success_title">Il trasferimento veloce è attivo</string>
+    <string name="pairing_success_body">Foto e file per %1$s usano il trasferimento veloce quando %1$s è nelle vicinanze. Ora lo indica il profilo di %1$s.</string>
+    <string name="pairing_done">Fine</string>
+    <string name="pairing_failure_title">Abbinamento non completato</string>
+    <string name="pairing_failure_body">Tenete i telefoni vicini e controllate che il Wi-Fi sia attivo. Poi riprovate.</string>
+    <string name="pairing_try_again">Riprova</string>
+</resources>
