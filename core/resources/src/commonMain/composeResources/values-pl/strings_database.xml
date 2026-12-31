@@ -1,0 +1,16 @@
+<resources>
+    <string name="database_now_title">Telefon nie pozwala teraz odczytać Twoich wiadomości</string>
+    <string name="database_now_body">Nadal są na tym telefonie. Aplikacja próbuje ponownie przy każdym otwarciu. Jeśli to się powtarza, uruchom telefon ponownie.</string>
+    <string name="database_not_ready_title">Aplikacja nie może się teraz uruchomić</string>
+    <string name="database_not_ready_body">Telefon nie pozwala jej teraz zapisać kluczy. Aplikacja próbuje ponownie przy każdym otwarciu. Jeśli to się powtarza, uruchom telefon ponownie.</string>
+    <string name="database_damaged_title">Twoje wiadomości się nie otwierają</string>
+    <string name="database_damaged_body">Najpierw uruchom telefon ponownie, a potem spróbuj jeszcze raz. Jeśli to nie pomoże, możesz wymazać wszystko i zacząć od nowa.</string>
+    <string name="database_unreadable_title">Nie można otworzyć Twoich wiadomości na tym telefonie</string>
+    <string name="database_unreadable_body">Nie można ich odzyskać. Aby znów używać aplikacji, wymaż wszystko i zacznij od nowa.</string>
+    <string name="database_broken_title">Niektórych wiadomości na tym telefonie nie można odczytać</string>
+    <string name="database_broken_body">Niczego nie usunięto. Spróbuj ponownie albo najpierw uruchom telefon ponownie. Aplikacja przejrzy wtedy wszystko, co zapisała, a to może chwilę potrwać. Jeśli to nie pomoże, możesz wymazać wszystko i zacząć od nowa. Wtedy przepadną wiadomości, kontakty i tożsamość.</string>
+    <string name="database_older_body">Pochodzą ze starej wersji testowej i nie można ich odzyskać. Aby znów używać aplikacji, wymaż wszystko i zacznij od nowa.</string>
+    <string name="database_try_again">Spróbuj ponownie</string>
+    <string name="database_trying">Ponowna próba…</string>
+    <string name="database_erase">Wymaż i zacznij od nowa</string>
+</resources>

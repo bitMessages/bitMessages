@@ -1,0 +1,21 @@
+<resources>
+    <string name="saved_title">Zapisane wiadomości</string>
+    <string name="saved_only_here">Tylko na tym telefonie</string>
+    <string name="saved_system_line">Tylko na tym telefonie. Nic stąd nie jest wysyłane.</string>
+    <string name="saved_empty_hint">Notatki dla Ciebie, tylko na tym telefonie.</string>
+    <string name="saved_composer_hint">Notatka dla siebie</string>
+    <string name="saved_forwarded_from">Przekazano od: %1$s</string>
+    <string name="saved_forwarded_snackbar">Zapisano w Zapisanych wiadomościach</string>
+    <string name="saved_forward_failed">Nie udało się zapisać w Zapisanych wiadomościach</string>
+    <string name="saved_text_failed">Nie zapisano. Twój tekst nadal tu jest.</string>
+    <string name="saved_save">Zapisz</string>
+    <string name="saved_save_voice">Zapisz wiadomość głosową</string>
+    <string name="saved_rec_review">Nagranie, %1$s. Gotowe do zapisania</string>
+    <string name="saved_voice_failed">Nie udało się zapisać wiadomości głosowej</string>
+    <string name="saved_forward_partly">Niektórych wiadomości nie zapisano</string>
+    <string name="saved_wipe_header">Awaryjne wymazywanie</string>
+    <string name="saved_wipe_erase">Wymaż też zapisane wiadomości</string>
+    <string name="saved_wipe_erase_on">Są wymazywane razem ze wszystkimi czatami</string>
+    <string name="saved_wipe_erase_off">Notatki tekstowe zwykle zostają po wymazaniu. Wiadomości głosowe są zawsze wymazywane.</string>
+    <string name="saved_wipe_note">Czaty i Twoja tożsamość są zawsze wymazywane. Wiadomości przekazane do Zapisanych wiadomości mogą zdradzić, z kim rozmawiasz.</string>
+</resources>

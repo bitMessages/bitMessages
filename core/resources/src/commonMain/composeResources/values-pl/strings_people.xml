@@ -1,0 +1,19 @@
+<resources>
+    <string name="people_scan_qr">Skanuj kod QR</string>
+    <string name="people_section_in_area">Teraz w zasięgu · %1$d</string>
+    <string name="people_section_in_area_label">Teraz w zasięgu, %1$d</string>
+    <string name="people_section_in_area_empty">Teraz w zasięgu</string>
+    <string name="people_section_favorites">Ulubione</string>
+    <string name="people_section_verified">Zweryfikowani</string>
+    <string name="people_section_recent">Ostatnio w pobliżu</string>
+    <string name="people_section_results">Wyniki dla „%1$s”</string>
+    <string name="people_no_one_refresh">Teraz nikogo nie ma w zasięgu. Pociągnij w dół, aby szukać ponownie.</string>
+    <string name="people_no_one">Teraz nikogo nie ma w zasięgu.</string>
+    <string name="people_no_results">Nikt nie pasuje do „%1$s”.</string>
+    <string name="people_seen">Ostatnio w pobliżu: %1$s</string>
+    <string name="people_favorite">ulubione</string>
+    <string name="people_open_profile">Otwórz profil</string>
+    <string name="people_empty_title">Nikogo jeszcze nie ma</string>
+    <string name="people_empty_body">Osoby pojawiają się tutaj, gdy są w zasięgu.</string>
+    <string name="people_no_selection">Wybierz osobę</string>
+</resources>

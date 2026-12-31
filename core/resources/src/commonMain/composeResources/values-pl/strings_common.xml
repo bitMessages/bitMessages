@@ -1,0 +1,22 @@
+<resources>
+    <string name="common_back">Wstecz</string>
+    <string name="common_close">Zamknij</string>
+    <string name="common_cancel">Anuluj</string>
+    <string name="common_ok">OK</string>
+    <string name="common_more_options">Więcej opcji</string>
+    <string name="common_clear_search">Wyczyść wyszukiwanie</string>
+    <string name="common_loading">Ładowanie</string>
+    <string name="common_expanded">Rozwinięte</string>
+    <string name="common_collapsed">Zwinięte</string>
+    <string name="common_network_details">Otwórz szczegóły sieci</string>
+    <string name="common_reactions_show_all">Zobacz, kto zareagował</string>
+    <string name="common_not_saved">Nie zapisano</string>
+    <plurals name="common_reactions_more">
+        <item quantity="one">Jeszcze %1$d reakcja</item>
+        <item quantity="few">Jeszcze %1$d reakcje</item>
+        <item quantity="many">Jeszcze %1$d reakcji</item>
+        <item quantity="other">Jeszcze %1$d reakcji</item>
+    </plurals>
+    <string name="common_clock_title">Sprawdź datę i godzinę</string>
+    <string name="common_clock_body">Ten telefon i telefon w pobliżu pokazują inny czas, więc nie mogą się połączyć. Włącz automatyczną datę i godzinę w ustawieniach.</string>
+</resources>

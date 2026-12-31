@@ -1,0 +1,14 @@
+/* Home screen quick action that opens the emergency wipe screen. */
+"Emergency wipe" = "Awaryjne wymazywanie";
+
+/* Asked on the first start, before the app looks for phones nearby. */
+"NSBluetoothAlwaysUsageDescription" = "bitMessages wysyła i odbiera wiadomości przez Bluetooth z telefonami w pobliżu, bez internetu.";
+
+/* Asked the first time the mic is held in a chat. */
+"NSMicrophoneUsageDescription" = "bitMessages nagrywa wiadomość głosową, gdy przytrzymujesz mikrofon w czacie.";
+
+/* Asked the first time a photo from a chat is saved, or shared to Photos. */
+"NSPhotoLibraryAddUsageDescription" = "bitMessages dodaje zdjęcie do Twojej biblioteki, gdy zapisujesz je z czatu.";
+
+/* Asked the first time Camera is chosen in a chat or the QR scanner of verification opens. */
+"NSCameraUsageDescription" = "bitMessages używa aparatu, aby zrobić zdjęcie w czacie i zeskanować kod QR znajomej osoby. Obraz ze skanowania nie jest zapisywany.";
