@@ -145,6 +145,7 @@
 				sv,
 				tr,
 				uk,
+				uz,
 				vi,
 				"zh-HK",
 				"zh-Hans",

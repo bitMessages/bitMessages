@@ -1,0 +1,23 @@
+<resources>
+    <string name="pairing_ask_title">Tezkor uzatishga juftlansinmi?</string>
+    <string name="pairing_ask_body">%1$s uchun 1 MB dan katta rasm va fayllarni yuborishga tezkor uzatish kerak. %1$s telefoni bilan 6 xonali PIN orqali bir marta juftlash kifoya.</string>
+    <string name="pairing_pair">Juftlash</string>
+    <string name="pairing_pair_unavailable">Juftlash, 6 ta raqam kiritilmaguncha ishlamaydi</string>
+    <string name="pairing_show_title">Bu PIN kodni %1$s telefonida kiriting</string>
+    <string name="pairing_show_body">Ikkala telefonni bir-biriga yaqin tuting.</string>
+    <string name="pairing_pin_description">PIN: %1$s</string>
+    <string name="pairing_enter_title">%1$s telefonidagi PIN kodni kiriting</string>
+    <string name="pairing_enter_body">%1$s telefoni 6 xonali PIN ko‘rsatmoqda.</string>
+    <string name="pairing_pin_label">6 xonali PIN</string>
+    <string name="pairing_pin_help">%1$s telefonida ko‘rsatilgan · %2$d / 6 raqam</string>
+    <string name="pairing_pin_help_description">%1$s telefonida ko‘rsatilgan. %2$d / 6 raqam.</string>
+    <string name="pairing_waiting_title">Juftlanmoqda: %1$s</string>
+    <string name="pairing_waiting_body">Juftlash tugaguncha ikkala telefonni bir-biriga yaqin tuting.</string>
+    <string name="pairing_progress">Juftlash</string>
+    <string name="pairing_success_title">Tezkor uzatish yoqilgan</string>
+    <string name="pairing_success_body">%1$s uchun rasm va fayllar tezkor uzatish orqali yuboriladi, agar %1$s yaqin atrofda bo‘lsa. Bu endi %1$s profilida ko‘rsatiladi.</string>
+    <string name="pairing_done">Tayyor</string>
+    <string name="pairing_failure_title">Juftlash yakunlanmadi</string>
+    <string name="pairing_failure_body">Telefonlarni yaqin tuting va Wi-Fi yoqilganini tekshiring. So‘ng qayta urinib ko‘ring.</string>
+    <string name="pairing_try_again">Qayta urinish</string>
+</resources>

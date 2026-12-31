@@ -1,0 +1,153 @@
+<resources>
+    <string name="home_title">bitMessages</string>
+    <string name="home_title_label">bitMessages. Favqulodda o‘chirishni boshlash uchun uzoq bosib turing</string>
+    <string name="home_wipe_counting">Barcha ma’lumotlar %1$d s dan keyin o‘chiriladi</string>
+    <string name="home_wipe_body">Shu telefondagi chatlar, kalitlar va kontaktlar. Ekranni o‘chirsangiz, to‘xtaydi</string>
+    <string name="home_wipe_counting_keep_saved">Chatlar va shaxsiy kalitingiz %1$d s dan keyin o‘chiriladi</string>
+    <string name="home_wipe_body_keep_saved">Saqlangan xabarlar odatda qoladi. Ekranni o‘chirsangiz, to‘xtaydi</string>
+    <string name="home_wipe_cancel_label">Bekor qilish. Hech narsa o‘chirilmaydi</string>
+    <string name="home_wipe_stopped">Hech narsa o‘chirilmadi</string>
+    <string name="home_wipe_stopped_left">Bu ekrandan chiqqaningizda to‘xtadi. Hech narsa o‘chirilmadi</string>
+    <plurals name="home_chip_in_area">
+        <item quantity="one">Atrofda %1$d ta peer bor. Bluetooth tarmog‘i yoqilgan.</item>
+        <item quantity="other">Atrofda %1$d ta peer bor. Bluetooth tarmog‘i yoqilgan.</item>
+    </plurals>
+    <string name="home_chip_no_peers">Atrofda peer yo‘q. Bluetooth tarmog‘i yoqilgan.</string>
+    <string name="home_chip_bluetooth_on">Bluetooth tarmog‘i yoqilgan.</string>
+    <string name="home_chip_bluetooth_off">Bluetooth o‘chiq.</string>
+    <string name="home_chip_bluetooth_not_allowed">Bluetooth’ga ruxsat berilmagan.</string>
+    <string name="home_chip_location_off">Joylashuv o‘chiq.</string>
+    <string name="home_chip_short_bluetooth_off">Bluetooth o‘chiq</string>
+    <string name="home_bt_off_title">Bluetooth o‘chiq</string>
+    <string name="home_bt_off_body">Uni telefon sozlamalarida yoqing. Usiz ilova odamlarni topa olmaydi va xabar yubora olmaydi.</string>
+    <string name="home_bt_denied_title">Bluetooth’ga ruxsat berilmagan</string>
+    <string name="home_bt_denied_body">Ilova peer topishi va xabar yuborishi uchun Bluetooth’ga ruxsat bering.</string>
+    <string name="home_bt_denied_action">Bluetooth’ga ruxsat berish</string>
+    <string name="home_location_off_title">Joylashuv o‘chiq</string>
+    <string name="home_location_off_body">Android’ning bu versiyasida joylashuv o‘chiq bo‘lsa, ilova peer topa olmaydi.</string>
+    <string name="home_live_area">Atrofdagi chat</string>
+    <plurals name="home_live_area_sub">
+        <item quantity="one">Atrofda %1$d kishi · Ommaviy</item>
+        <item quantity="other">Atrofda %1$d kishi · Ommaviy</item>
+    </plurals>
+    <plurals name="home_live_area_label">
+        <item quantity="one">Atrofdagi chat, ommaviy. Atrofda %1$d ta peer bor</item>
+        <item quantity="other">Atrofdagi chat, ommaviy. Atrofda %1$d ta peer bor</item>
+    </plurals>
+    <string name="home_live_area_nobody">Hozir atrofda hech kim yo‘q</string>
+    <string name="home_live_area_bluetooth_off">Qo‘shilish uchun Bluetooth’ni yoqing</string>
+    <string name="home_live_area_not_allowed">Qo‘shilish uchun Bluetooth’ga ruxsat bering</string>
+    <string name="home_live_area_location_off">Qo‘shilish uchun joylashuvni yoqing</string>
+    <string name="home_live_area_label_state">Atrofdagi chat, ommaviy. %1$s</string>
+    <string name="home_live_area_label_unknown">Atrofdagi chat, ommaviy</string>
+    <string name="home_row_group">guruh</string>
+    <string name="home_row_pinned">qadalgan</string>
+    <string name="home_row_muted">ovozsiz</string>
+    <plurals name="home_row_hops">
+        <item quantity="one">%1$d qadam orqali</item>
+        <item quantity="other">%1$d qadam orqali</item>
+    </plurals>
+    <plurals name="home_row_unread">
+        <item quantity="one">%1$d ta o‘qilmagan</item>
+        <item quantity="other">%1$d ta o‘qilmagan</item>
+    </plurals>
+    <string name="home_preview_sender">%1$s: %2$s</string>
+    <string name="home_preview_draft">Qoralama:</string>
+    <string name="home_preview_voice">Ovozli xabar, %1$s</string>
+    <string name="home_preview_photo">Rasm · %1$s</string>
+    <string name="home_preview_photo_label">Rasm, %1$s</string>
+    <string name="home_preview_file">%1$s · %2$s</string>
+    <string name="home_preview_file_label">Fayl, %1$s</string>
+    <string name="home_preview_file_label_caption">Fayl, %1$s, %2$s</string>
+    <string name="home_preview_reaction">%1$s reaksiya bildirdi: %2$s – “%3$s”</string>
+    <string name="home_status_failed">Yuborilmadi</string>
+    <string name="home_action_pin">Qadash</string>
+    <string name="home_action_unpin">Qadashni bekor qilish</string>
+    <string name="home_action_mute">Ovozsiz qilish</string>
+    <string name="home_action_unmute">Ovozini yoqish</string>
+    <string name="home_action_archive">Arxivlash</string>
+    <string name="home_action_unarchive">Arxivdan chiqarish</string>
+    <string name="home_action_delete">O‘chirish</string>
+    <string name="home_action_open">Chatni ochish</string>
+    <string name="home_action_select">Tanlash</string>
+    <string name="home_action_unselect">Tanlovdan chiqarish</string>
+    <plurals name="home_selected">
+        <item quantity="one">%1$d ta tanlandi</item>
+        <item quantity="other">%1$d ta tanlandi</item>
+    </plurals>
+    <string name="home_cancel_selection">Tanlovni bekor qilish</string>
+    <string name="home_archived">Arxivlangan</string>
+    <plurals name="home_archived_label">
+        <item quantity="one">Arxiv, %1$d ta chat</item>
+        <item quantity="other">Arxiv, %1$d ta chat</item>
+    </plurals>
+    <plurals name="home_empty_peers">
+        <item quantity="one">Atrofda %1$d ta peer bor. Kimgadir yozish uchun plyus belgisini bosing.</item>
+        <item quantity="other">Atrofda %1$d ta peer bor. Kimgadir yozish uchun plyus belgisini bosing.</item>
+    </plurals>
+    <string name="home_empty_open_live">Atrofdagi chatni ochish</string>
+    <string name="home_no_results_title">Chatlar topilmadi</string>
+    <string name="home_no_results_body">“%1$s” bo‘yicha chat yo‘q.</string>
+    <string name="home_create">Yangi xabar yoki yangi guruh</string>
+    <string name="home_new_message">Yangi xabar</string>
+    <string name="home_new_group_size">Ko‘pi bilan %1$d kishi</string>
+    <string name="home_new_scan">QR kodni skanerlash</string>
+    <string name="home_new_scan_body">Do‘stingizni tasdiqlang va chatni boshlang</string>
+    <string name="home_new_bt_off">Bluetooth o‘chiq, shuning uchun yaqin atrofdagilar ko‘rsatilmaydi. Tanishlaringizga xabarlar yuborish navbatida kutadi.</string>
+    <string name="home_new_bt_denied">Ilovada Bluetooth ruxsati yo‘q, shuning uchun yaqin atrofdagilar ko‘rsatilmaydi. Tanishlaringizga xabarlar yuborish navbatida kutadi.</string>
+    <string name="home_new_location_off">Joylashuv o‘chiq, shuning uchun Android’ning bu versiyasida yaqin atrofdagilar ko‘rsatilmaydi. Tanishlaringizga xabarlar yuborish navbatida kutadi.</string>
+    <plurals name="home_snackbar_deleted">
+        <item quantity="one">%1$d ta chat o‘chirildi</item>
+        <item quantity="other">%1$d ta chat o‘chirildi</item>
+    </plurals>
+    <string name="home_snackbar_undo">Qaytarish</string>
+    <plurals name="home_snackbar_left_area">
+        <item quantity="one">Siz bu joydan ketdingiz. %1$d ta guruh aloqa doirasidan tashqarida.</item>
+        <item quantity="other">Siz bu joydan ketdingiz. %1$d ta guruh aloqa doirasidan tashqarida.</item>
+    </plurals>
+    <string name="home_network_title">Tarmoq</string>
+    <string name="home_network_in_area">Atrofda</string>
+    <string name="home_network_nearby">Yoningizda (1 qadam)</string>
+    <string name="home_network_via_hops">Qadamlar orqali (ko‘pi bilan 7)</string>
+    <plurals name="home_network_peers">
+        <item quantity="one">%1$d ta peer</item>
+        <item quantity="other">%1$d ta peer</item>
+    </plurals>
+    <string name="home_network_fast_transfer">Tezkor uzatish</string>
+    <string name="home_network_battery">Batareya rejimi</string>
+    <string name="home_network_on">Yoqilgan</string>
+    <string name="home_network_off">O‘chiq</string>
+    <string name="home_network_not_allowed">Ruxsat yo‘q</string>
+    <string name="home_network_location_off">Joylashuv o‘chiq</string>
+    <string name="home_battery_balanced">Muvozanatli</string>
+    <string name="home_battery_saver">Batareyani tejash</string>
+    <string name="home_battery_always_on">Doim yoqilgan</string>
+    <string name="home_network_settings">Tarmoq sozlamalari</string>
+    <string name="home_archive_back">Chatlarga qaytish</string>
+    <string name="home_archive_note">Yangi xabar kelganda chat “Chatlar” bo‘limiga qaytadi. Ovozsiz chatlar shu yerda qoladi.</string>
+    <string name="home_archive_empty">Arxivlangan chatlar yo‘q</string>
+    <string-array name="home_weekdays">
+        <item>Dush</item>
+        <item>Sesh</item>
+        <item>Chor</item>
+        <item>Pay</item>
+        <item>Jum</item>
+        <item>Shan</item>
+        <item>Yak</item>
+    </string-array>
+    <string-array name="home_months">
+        <item>yan</item>
+        <item>fev</item>
+        <item>mar</item>
+        <item>apr</item>
+        <item>may</item>
+        <item>iyn</item>
+        <item>iyl</item>
+        <item>avg</item>
+        <item>sen</item>
+        <item>okt</item>
+        <item>noy</item>
+        <item>dek</item>
+    </string-array>
+    <string name="home_date">%1$d-%2$s</string>
+</resources>

@@ -1,0 +1,25 @@
+<resources>
+    <string name="wipe_close">O‘chirmasdan yopish</string>
+    <string name="wipe_screen_title">Favqulodda o‘chirish</string>
+    <string name="wipe_title">Hammasi o‘chirilsinmi?</string>
+    <string name="wipe_body">Barcha chatlar va shaxsiy kalitingiz o‘chiriladi. Bu amalni qaytarib bo‘lmaydi.</string>
+    <string name="wipe_title_keep_saved">Chatlar va shaxsiy kalitingiz o‘chirilsinmi?</string>
+    <string name="wipe_body_keep_saved">Barcha chatlar, shaxsiy kalitingiz va saqlangan xabarlardagi ovozli xabarlar o‘chiriladi. U yerdagi matnli qaydlar odatda shu telefonda qoladi, u yerga uzatilganlari esa kim bilan yozishishingizni ko‘rsatib qo‘yishi mumkin. Bu amalni qaytarib bo‘lmaydi.</string>
+    <string name="wipe_failed_title">O‘chirish yakunlanmadi</string>
+    <string name="wipe_failed_body">Ayrim ma’lumotlar hali shu telefonda. Takrorlash uchun tugmani yana bosib turing. Yana bo‘lmasa, xotirada joy bo‘shating yoki ilovani o‘chirib tashlang.</string>
+    <string name="wipe_hold">O‘chirish uchun bosib turing</string>
+    <string name="wipe_covered">Ekranni boshqa ilova to‘sib turibdi. O‘chirish uchun uni yoping.</string>
+    <plurals name="wipe_hold_description">
+        <item quantity="one">Barcha ma’lumotlarni o‘chirish. Ikki marta bosib, %1$d soniya ushlab turing</item>
+        <item quantity="other">Barcha ma’lumotlarni o‘chirish. Ikki marta bosib, %1$d soniya ushlab turing</item>
+    </plurals>
+    <plurals name="wipe_hold_description_keep_saved">
+        <item quantity="one">Chatlar va shaxsiy kalitingizni o‘chirish. Ikki marta bosib, %1$d soniya ushlab turing</item>
+        <item quantity="other">Chatlar va shaxsiy kalitingizni o‘chirish. Ikki marta bosib, %1$d soniya ushlab turing</item>
+    </plurals>
+    <string name="wipe_progress">O‘chirish tugmasini bosib turish jarayoni</string>
+    <plurals name="wipe_progress_left">
+        <item quantity="one">%1$d soniyadan keyin o‘chiriladi</item>
+        <item quantity="other">%1$d soniyadan keyin o‘chiriladi</item>
+    </plurals>
+</resources>

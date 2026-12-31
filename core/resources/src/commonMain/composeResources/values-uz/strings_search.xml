@@ -1,0 +1,20 @@
+<resources>
+    <string name="search_open">Qidirish</string>
+    <string name="search_close">Qidiruvni yopish</string>
+    <string name="search_close_to_tab">Qidiruvni yopish, qaytish: %1$s</string>
+    <string name="tab_search_chats">Chatlardan qidirish</string>
+    <string name="tab_search_people">Odamlarni qidirish</string>
+    <string name="search_all_chats">Barcha chatlar</string>
+    <string name="search_everyone">Hamma</string>
+    <string name="search_group_chats">Chatlar</string>
+    <string name="search_group_people">Odamlar</string>
+    <string name="search_recent">So‘nggilar</string>
+    <string name="search_recent_clear_all">Hammasini tozalash</string>
+    <string name="search_recent_remove">So‘nggilardan olib tashlash: %1$s</string>
+    <string name="search_no_results">“%1$s” bo‘yicha natija yo‘q</string>
+    <string name="search_no_results_hint">Qidiruv chat nomlari va odamlarni qamrab oladi. Xabar matnidan qidirish keyingi yangilanishda qo‘shiladi.</string>
+    <plurals name="search_results_count">
+        <item quantity="one">%1$d ta natija</item>
+        <item quantity="other">%1$d ta natija</item>
+    </plurals>
+</resources>

@@ -1,0 +1,57 @@
+<resources>
+    <plurals name="outbox_waiting">
+        <item quantity="one">%1$d ta kutmoqda</item>
+        <item quantity="other">%1$d ta kutmoqda</item>
+    </plurals>
+    <plurals name="outbox_failed">
+        <item quantity="one">%1$d ta yuborilmadi</item>
+        <item quantity="other">%1$d ta yuborilmadi</item>
+    </plurals>
+    <string name="outbox_summary">%1$s · %2$s</string>
+    <string name="outbox_summary_label">%1$s, %2$s</string>
+    <string name="outbox_nothing">Kutayotgan xabarlar yo‘q</string>
+    <string name="outbox_line_android">Batareyani optimallashtirish ilovani fonda to‘xtatib qo‘yishi mumkin.</string>
+    <string name="outbox_line_ios">Ilova ochiq bo‘lmasa, yetkazish sekinroq bo‘ladi.</string>
+    <string name="outbox_line_empty">Aloqa doirasidan tashqaridagi peer va guruh a’zolariga xabarlar shu yerda kutadi.</string>
+    <string name="outbox_reason_out_of_range">Peer aloqa doirasidan tashqarida, oxirgi marta: %1$s</string>
+    <string name="outbox_reason_out_of_range_now">Peer aloqa doirasidan tashqarida</string>
+    <string name="outbox_reason_sending">Hozir yuborilmoqda</string>
+    <string name="outbox_reason_waiting_recipient">Qabul qiluvchining telefoni kutilmoqda</string>
+    <string name="outbox_reason_in_range_not_sent">Peer aloqa doirasida, hali yuborilmadi</string>
+    <string name="outbox_reason_no_peers">Yaqin atrofda peer yo‘q, oxirgi marta: %1$s</string>
+    <string name="outbox_reason_photo">Bu rasm %1$s yaqin atrofda bo‘lganda yuboriladi.</string>
+    <string name="outbox_reason_delivered">Yetkazildi: %1$d / %2$d</string>
+    <plurals name="outbox_reason_waiting_members">
+        <item quantity="one">%1$d ta a’zo kutilmoqda</item>
+        <item quantity="other">%1$d ta a’zo kutilmoqda</item>
+    </plurals>
+    <string name="outbox_reason_failed">Yetkazilmadi</string>
+    <plurals name="outbox_reason_not_delivered">
+        <item quantity="one">%1$d ta a’zoga yetkazilmadi</item>
+        <item quantity="other">%1$d ta a’zoga yetkazilmadi</item>
+    </plurals>
+    <string name="outbox_fails_in">%1$d soatdan keyin to‘xtaydi</string>
+    <plurals name="outbox_fails_in_label">
+        <item quantity="one">%1$d soatdan keyin to‘xtaydi</item>
+        <item quantity="other">%1$d soatdan keyin to‘xtaydi</item>
+    </plurals>
+    <string name="outbox_partly_delivered">Yetkazildi: %1$d / %2$d. Yuborish navbatidagi vaqt tugadi</string>
+    <string name="outbox_too_old">Qayta yuborish uchun juda eski</string>
+    <string name="outbox_cancel">Bekor qilish</string>
+    <string name="outbox_delete">O‘chirish</string>
+    <string name="outbox_retry">Hozir takrorlash</string>
+    <string name="outbox_send_again">Qayta yuborish</string>
+    <string name="outbox_cancel_label">Xabarni bekor qilish: %1$s</string>
+    <string name="outbox_retry_label">Xabarni hozir takrorlash: %1$s</string>
+    <string name="outbox_delete_label">Xabarni o‘chirish: %1$s</string>
+    <string name="outbox_send_again_label">Qayta yuborish: %1$s</string>
+    <plurals name="outbox_send_again_group_label">
+        <item quantity="one">“%2$s” guruhida olmagan %1$d ta a’zoga qayta yuborish</item>
+        <item quantity="other">“%2$s” guruhida olmagan %1$d ta a’zoga qayta yuborish</item>
+    </plurals>
+    <string name="outbox_card_label">%1$s uchun xabar: %2$s. %3$s</string>
+    <string name="outbox_card_group_label">“%1$s” guruhiga xabar: %2$s. %3$s</string>
+    <string name="outbox_delete_failed">Xabar o‘chirilmadi. Qayta urinib ko‘ring.</string>
+    <string name="outbox_send_again_failed">Xabar qayta yuborilmadi. Yana urinib ko‘ring.</string>
+    <string name="outbox_send_again_too_old">Xabar qayta yuborish uchun juda eski.</string>
+</resources>

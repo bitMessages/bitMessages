@@ -1,0 +1,21 @@
+<resources>
+    <string name="saved_title">Saqlangan xabarlar</string>
+    <string name="saved_only_here">Faqat shu telefonda</string>
+    <string name="saved_system_line">Faqat shu telefonda. Bu yerdan hech narsa yuborilmaydi.</string>
+    <string name="saved_empty_hint">O‘zingiz uchun qaydlar, faqat shu telefonda.</string>
+    <string name="saved_composer_hint">O‘zingizga qayd</string>
+    <string name="saved_forwarded_from">Uzatilgan: %1$s</string>
+    <string name="saved_forwarded_snackbar">Saqlangan xabarlarga qo‘shildi</string>
+    <string name="saved_forward_failed">Saqlangan xabarlarga qo‘shib bo‘lmadi</string>
+    <string name="saved_text_failed">Saqlanmadi. Matningiz hali shu yerda.</string>
+    <string name="saved_save">Saqlash</string>
+    <string name="saved_save_voice">Ovozli xabarni saqlash</string>
+    <string name="saved_rec_review">Yozilmoqda, %1$s. Saqlashga tayyor</string>
+    <string name="saved_voice_failed">Ovozli xabarni saqlab bo‘lmadi</string>
+    <string name="saved_forward_partly">Ayrim xabarlar saqlanmadi</string>
+    <string name="saved_wipe_header">Favqulodda o‘chirish</string>
+    <string name="saved_wipe_erase">Saqlangan xabarlarni ham o‘chirish</string>
+    <string name="saved_wipe_erase_on">Barcha chatlar bilan birga o‘chiriladi</string>
+    <string name="saved_wipe_erase_off">Matnli qaydlar o‘chirishdan keyin odatda qoladi. Ovozli xabarlar doim o‘chiriladi.</string>
+    <string name="saved_wipe_note">Chatlar va shaxsiy kalitingiz doim o‘chiriladi. Saqlangan xabarlardagi uzatilgan xabarlar kim bilan yozishishingizni ko‘rsatib qo‘yishi mumkin.</string>
+</resources>
