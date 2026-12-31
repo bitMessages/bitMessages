@@ -1,0 +1,4 @@
+<resources>
+    <string name="voice_microphone_denied">ಧ್ವನಿ ಸಂದೇಶಗಳನ್ನು ರೆಕಾರ್ಡ್ ಮಾಡಲು, ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ ಈ ಆ್ಯಪ್‌ಗೆ ಮೈಕ್ರೋಫೋನ್ ಅನುಮತಿಸಿ.</string>
+    <string name="voice_recording_failed">ಧ್ವನಿ ಸಂದೇಶವನ್ನು ರೆಕಾರ್ಡ್ ಮಾಡಲು ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
+</resources>

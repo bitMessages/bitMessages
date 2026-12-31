@@ -133,6 +133,7 @@
 				ja,
 				ka,
 				kk,
+				kn,
 				ko,
 				ms,
 				nb,

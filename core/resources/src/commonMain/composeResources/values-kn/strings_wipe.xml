@@ -1,0 +1,25 @@
+<resources>
+    <string name="wipe_close">ಅಳಿಸಿಹಾಕದೆ ಮುಚ್ಚಿ</string>
+    <string name="wipe_screen_title">ತುರ್ತು ಅಳಿಸುವಿಕೆ</string>
+    <string name="wipe_title">ಎಲ್ಲವನ್ನೂ ಅಳಿಸಿಹಾಕಬೇಕೇ?</string>
+    <string name="wipe_body">ಇದು ಎಲ್ಲಾ ಚಾಟ್‌ಗಳು ಮತ್ತು ನಿಮ್ಮ ಗುರುತನ್ನು ಅಳಿಸಿಹಾಕುತ್ತದೆ. ಇದನ್ನು ಹಿಂಪಡೆಯಲಾಗದು.</string>
+    <string name="wipe_title_keep_saved">ಚಾಟ್‌ಗಳು ಮತ್ತು ನಿಮ್ಮ ಗುರುತನ್ನು ಅಳಿಸಿಹಾಕಬೇಕೇ?</string>
+    <string name="wipe_body_keep_saved">ಇದು ಎಲ್ಲಾ ಚಾಟ್‌ಗಳು, ನಿಮ್ಮ ಗುರುತು ಮತ್ತು ಉಳಿಸಿದ ಸಂದೇಶಗಳಲ್ಲಿರುವ ಧ್ವನಿ ಸಂದೇಶಗಳನ್ನು ಅಳಿಸಿಹಾಕುತ್ತದೆ. ಅಲ್ಲಿರುವ ಪಠ್ಯ ಟಿಪ್ಪಣಿಗಳು ಸಾಮಾನ್ಯವಾಗಿ ಈ ಫೋನ್‌ನಲ್ಲಿ ಉಳಿಯುತ್ತವೆ, ಮತ್ತು ಅಲ್ಲಿಗೆ ಫಾರ್ವರ್ಡ್ ಮಾಡಿದವು ನೀವು ಯಾರೊಂದಿಗೆ ಮಾತನಾಡುತ್ತೀರಿ ಎಂದು ತೋರಿಸಬಹುದು. ಇದನ್ನು ಹಿಂಪಡೆಯಲಾಗದು.</string>
+    <string name="wipe_failed_title">ಅಳಿಸುವಿಕೆ ಪೂರ್ಣಗೊಂಡಿಲ್ಲ</string>
+    <string name="wipe_failed_body">ಕೆಲವು ಡೇಟಾ ಇನ್ನೂ ಈ ಫೋನ್‌ನಲ್ಲಿದೆ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಲು ಬಟನ್ ಒತ್ತಿಹಿಡಿಯಿರಿ. ಇದು ಮತ್ತೆ ಮತ್ತೆ ವಿಫಲವಾದರೆ, ಸಂಗ್ರಹಣೆಯನ್ನು ಖಾಲಿ ಮಾಡಿ ಅಥವಾ ಆ್ಯಪ್ ಅಳಿಸಿ.</string>
+    <string name="wipe_hold">ಅಳಿಸಿಹಾಕಲು ಒತ್ತಿಹಿಡಿಯಿರಿ</string>
+    <string name="wipe_covered">ಬೇರೊಂದು ಆ್ಯಪ್ ಪರದೆಯನ್ನು ಮುಚ್ಚಿದೆ. ಅಳಿಸಿಹಾಕಲು ಆ ಆ್ಯಪ್ ಮುಚ್ಚಿ.</string>
+    <plurals name="wipe_hold_description">
+        <item quantity="one">ಎಲ್ಲಾ ಡೇಟಾ ಅಳಿಸಿಹಾಕಿ. ಎರಡು ಬಾರಿ ಟ್ಯಾಪ್ ಮಾಡಿ %1$d ಸೆಕೆಂಡ್ ಹಿಡಿದುಕೊಳ್ಳಿ</item>
+        <item quantity="other">ಎಲ್ಲಾ ಡೇಟಾ ಅಳಿಸಿಹಾಕಿ. ಎರಡು ಬಾರಿ ಟ್ಯಾಪ್ ಮಾಡಿ %1$d ಸೆಕೆಂಡುಗಳ ಕಾಲ ಹಿಡಿದುಕೊಳ್ಳಿ</item>
+    </plurals>
+    <plurals name="wipe_hold_description_keep_saved">
+        <item quantity="one">ಚಾಟ್‌ಗಳು ಮತ್ತು ನಿಮ್ಮ ಗುರುತನ್ನು ಅಳಿಸಿಹಾಕಿ. ಎರಡು ಬಾರಿ ಟ್ಯಾಪ್ ಮಾಡಿ %1$d ಸೆಕೆಂಡ್ ಹಿಡಿದುಕೊಳ್ಳಿ</item>
+        <item quantity="other">ಚಾಟ್‌ಗಳು ಮತ್ತು ನಿಮ್ಮ ಗುರುತನ್ನು ಅಳಿಸಿಹಾಕಿ. ಎರಡು ಬಾರಿ ಟ್ಯಾಪ್ ಮಾಡಿ %1$d ಸೆಕೆಂಡುಗಳ ಕಾಲ ಹಿಡಿದುಕೊಳ್ಳಿ</item>
+    </plurals>
+    <string name="wipe_progress">ಅಳಿಸಲು ಒತ್ತಿಹಿಡಿದ ಪ್ರಗತಿ</string>
+    <plurals name="wipe_progress_left">
+        <item quantity="one">%1$d ಸೆಕೆಂಡಿನಲ್ಲಿ ಅಳಿಸಿಹೋಗುತ್ತದೆ</item>
+        <item quantity="other">%1$d ಸೆಕೆಂಡುಗಳಲ್ಲಿ ಅಳಿಸಿಹೋಗುತ್ತದೆ</item>
+    </plurals>
+</resources>

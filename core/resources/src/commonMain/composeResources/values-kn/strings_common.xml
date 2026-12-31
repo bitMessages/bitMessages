@@ -1,0 +1,20 @@
+<resources>
+    <string name="common_back">ಹಿಂದೆ</string>
+    <string name="common_close">ಮುಚ್ಚಿ</string>
+    <string name="common_cancel">ರದ್ದುಮಾಡಿ</string>
+    <string name="common_ok">ಸರಿ</string>
+    <string name="common_more_options">ಇನ್ನಷ್ಟು ಆಯ್ಕೆಗಳು</string>
+    <string name="common_clear_search">ಹುಡುಕಾಟವನ್ನು ತೆರವುಗೊಳಿಸಿ</string>
+    <string name="common_loading">ಲೋಡ್ ಆಗುತ್ತಿದೆ</string>
+    <string name="common_expanded">ವಿಸ್ತರಿಸಲಾಗಿದೆ</string>
+    <string name="common_collapsed">ಕುಗ್ಗಿಸಲಾಗಿದೆ</string>
+    <string name="common_network_details">ನೆಟ್‌ವರ್ಕ್ ವಿವರಗಳನ್ನು ತೆರೆಯಿರಿ</string>
+    <string name="common_reactions_show_all">ಯಾರು ಪ್ರತಿಕ್ರಿಯಿಸಿದ್ದಾರೆ ಎಂದು ತೋರಿಸಿ</string>
+    <string name="common_not_saved">ಉಳಿಸಲಾಗಿಲ್ಲ</string>
+    <plurals name="common_reactions_more">
+        <item quantity="one">ಇನ್ನೂ %1$d ಪ್ರತಿಕ್ರಿಯೆ</item>
+        <item quantity="other">ಇನ್ನೂ %1$d ಪ್ರತಿಕ್ರಿಯೆಗಳು</item>
+    </plurals>
+    <string name="common_clock_title">ದಿನಾಂಕ ಮತ್ತು ಸಮಯವನ್ನು ಪರಿಶೀಲಿಸಿ</string>
+    <string name="common_clock_body">ಈ ಫೋನ್ ಮತ್ತು ಹತ್ತಿರದ ಒಂದು ಫೋನ್‌ನಲ್ಲಿ ಸಮಯ ಬೇರೆ ಬೇರೆಯಾಗಿದೆ, ಹಾಗಾಗಿ ಅವು ಸಂಪರ್ಕಗೊಳ್ಳಲು ಆಗುತ್ತಿಲ್ಲ. ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ ಸ್ವಯಂಚಾಲಿತ ದಿನಾಂಕ ಮತ್ತು ಸಮಯವನ್ನು ಆನ್ ಮಾಡಿ.</string>
+</resources>

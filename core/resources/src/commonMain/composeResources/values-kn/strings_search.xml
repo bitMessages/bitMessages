@@ -1,0 +1,20 @@
+<resources>
+    <string name="search_open">ಹುಡುಕಿ</string>
+    <string name="search_close">ಹುಡುಕಾಟವನ್ನು ಮುಚ್ಚಿ</string>
+    <string name="search_close_to_tab">ಹುಡುಕಾಟ ಮುಚ್ಚಿ, %1$s ಗೆ ಹಿಂತಿರುಗಿ</string>
+    <string name="tab_search_chats">ಚಾಟ್‌ಗಳನ್ನು ಹುಡುಕಿ</string>
+    <string name="tab_search_people">ಜನರನ್ನು ಹುಡುಕಿ</string>
+    <string name="search_all_chats">ಎಲ್ಲಾ ಚಾಟ್‌ಗಳು</string>
+    <string name="search_everyone">ಎಲ್ಲರೂ</string>
+    <string name="search_group_chats">ಚಾಟ್‌ಗಳು</string>
+    <string name="search_group_people">ಜನರು</string>
+    <string name="search_recent">ಇತ್ತೀಚಿನವು</string>
+    <string name="search_recent_clear_all">ಎಲ್ಲವನ್ನೂ ತೆರವುಗೊಳಿಸಿ</string>
+    <string name="search_recent_remove">ಇತ್ತೀಚಿನವುಗಳಿಂದ %1$s ತೆಗೆದುಹಾಕಿ</string>
+    <string name="search_no_results">“%1$s” ಗಾಗಿ ಯಾವುದೇ ಫಲಿತಾಂಶಗಳಿಲ್ಲ</string>
+    <string name="search_no_results_hint">ಚಾಟ್ ಹೆಸರುಗಳು ಮತ್ತು ಜನರಲ್ಲಿ ಹುಡುಕಲಾಗುತ್ತದೆ. ಸಂದೇಶಗಳ ಪಠ್ಯದಲ್ಲಿ ಹುಡುಕಾಟ ಮುಂದಿನ ಅಪ್‌ಡೇಟ್‌ನಲ್ಲಿ ಬರುತ್ತದೆ.</string>
+    <plurals name="search_results_count">
+        <item quantity="one">%1$d ಫಲಿತಾಂಶ</item>
+        <item quantity="other">%1$d ಫಲಿತಾಂಶಗಳು</item>
+    </plurals>
+</resources>

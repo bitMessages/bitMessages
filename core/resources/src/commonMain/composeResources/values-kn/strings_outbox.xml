@@ -1,0 +1,57 @@
+<resources>
+    <plurals name="outbox_waiting">
+        <item quantity="one">%1$d ಕಾಯುತ್ತಿದೆ</item>
+        <item quantity="other">%1$d ಕಾಯುತ್ತಿವೆ</item>
+    </plurals>
+    <plurals name="outbox_failed">
+        <item quantity="one">%1$d ಕಳುಹಿಸಲಾಗಿಲ್ಲ</item>
+        <item quantity="other">%1$d ಕಳುಹಿಸಲಾಗಿಲ್ಲ</item>
+    </plurals>
+    <string name="outbox_summary">%1$s · %2$s</string>
+    <string name="outbox_summary_label">%1$s, %2$s</string>
+    <string name="outbox_nothing">ಕಾಯುತ್ತಿರುವುದು ಏನೂ ಇಲ್ಲ</string>
+    <string name="outbox_line_android">ಬ್ಯಾಟರಿ ಆಪ್ಟಿಮೈಸೇಶನ್ ಹಿನ್ನೆಲೆಯಲ್ಲಿ ಆ್ಯಪ್ ಅನ್ನು ನಿಲ್ಲಿಸಬಹುದು.</string>
+    <string name="outbox_line_ios">ಆ್ಯಪ್ ತೆರೆದಿಲ್ಲದಿದ್ದಾಗ ಸಂದೇಶಗಳು ನಿಧಾನವಾಗಿ ತಲುಪುತ್ತವೆ.</string>
+    <string name="outbox_line_empty">ವ್ಯಾಪ್ತಿಯ ಹೊರಗಿರುವ peers ಮತ್ತು ಗುಂಪಿನ ಸದಸ್ಯರಿಗೆ ಕಳುಹಿಸುವ ಸಂದೇಶಗಳು ಇಲ್ಲಿ ಕಾಯುತ್ತವೆ.</string>
+    <string name="outbox_reason_out_of_range">Peer ವ್ಯಾಪ್ತಿಯ ಹೊರಗೆ, ಕೊನೆಯದಾಗಿ: %1$s</string>
+    <string name="outbox_reason_out_of_range_now">Peer ವ್ಯಾಪ್ತಿಯ ಹೊರಗಿದ್ದಾರೆ</string>
+    <string name="outbox_reason_sending">ಈಗ ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ</string>
+    <string name="outbox_reason_waiting_recipient">ಸ್ವೀಕರಿಸುವವರ ಫೋನ್‌ಗಾಗಿ ಕಾಯಲಾಗುತ್ತಿದೆ</string>
+    <string name="outbox_reason_in_range_not_sent">Peer ವ್ಯಾಪ್ತಿಯಲ್ಲಿದ್ದಾರೆ, ಇನ್ನೂ ಕಳುಹಿಸಲಾಗಿಲ್ಲ</string>
+    <string name="outbox_reason_no_peers">ಹತ್ತಿರದಲ್ಲಿ peers ಇಲ್ಲ, ಕೊನೆಯದಾಗಿ: %1$s</string>
+    <string name="outbox_reason_photo">%1$s ಹತ್ತಿರ ಬಂದಾಗ ಈ ಫೋಟೋ ಹೋಗುತ್ತದೆ.</string>
+    <string name="outbox_reason_delivered">%2$d ಜನರಲ್ಲಿ %1$d ಜನರಿಗೆ ತಲುಪಿದೆ</string>
+    <plurals name="outbox_reason_waiting_members">
+        <item quantity="one">%1$d ಸದಸ್ಯರಿಗಾಗಿ ಕಾಯಲಾಗುತ್ತಿದೆ</item>
+        <item quantity="other">%1$d ಸದಸ್ಯರಿಗಾಗಿ ಕಾಯಲಾಗುತ್ತಿದೆ</item>
+    </plurals>
+    <string name="outbox_reason_failed">ತಲುಪಿಲ್ಲ</string>
+    <plurals name="outbox_reason_not_delivered">
+        <item quantity="one">%1$d ಸದಸ್ಯರಿಗೆ ತಲುಪಿಲ್ಲ</item>
+        <item quantity="other">%1$d ಸದಸ್ಯರಿಗೆ ತಲುಪಿಲ್ಲ</item>
+    </plurals>
+    <string name="outbox_fails_in">%1$d ಗಂಟೆಯಲ್ಲಿ ಅವಧಿ ಮುಗಿಯುತ್ತದೆ</string>
+    <plurals name="outbox_fails_in_label">
+        <item quantity="one">%1$d ಗಂಟೆಯಲ್ಲಿ ಅವಧಿ ಮುಗಿಯುತ್ತದೆ</item>
+        <item quantity="other">%1$d ಗಂಟೆಗಳಲ್ಲಿ ಅವಧಿ ಮುಗಿಯುತ್ತದೆ</item>
+    </plurals>
+    <string name="outbox_partly_delivered">%2$d ಜನರಲ್ಲಿ %1$d ಜನರಿಗೆ ತಲುಪಿದೆ. ಔಟ್‌ಬಾಕ್ಸ್‌ನ ಸಮಯ ಮಿತಿ ಮುಗಿದಿದೆ</string>
+    <string name="outbox_too_old">ಮತ್ತೆ ಕಳುಹಿಸಲಾಗದಷ್ಟು ಹಳೆಯದು</string>
+    <string name="outbox_cancel">ರದ್ದುಮಾಡಿ</string>
+    <string name="outbox_delete">ಅಳಿಸಿ</string>
+    <string name="outbox_retry">ಈಗಲೇ ಮರುಪ್ರಯತ್ನಿಸಿ</string>
+    <string name="outbox_send_again">ಮತ್ತೆ ಕಳುಹಿಸಿ</string>
+    <string name="outbox_cancel_label">%1$s ಅವರಿಗೆ ಕಳುಹಿಸುವ ಸಂದೇಶವನ್ನು ರದ್ದುಮಾಡಿ</string>
+    <string name="outbox_retry_label">%1$s ಅವರಿಗೆ ಸಂದೇಶವನ್ನು ಈಗಲೇ ಮತ್ತೆ ಕಳುಹಿಸಿ</string>
+    <string name="outbox_delete_label">%1$s ಅವರಿಗೆ ಕಳುಹಿಸಿದ ಸಂದೇಶವನ್ನು ಅಳಿಸಿ</string>
+    <string name="outbox_send_again_label">%1$s ಅವರಿಗೆ ಮತ್ತೆ ಕಳುಹಿಸಿ</string>
+    <plurals name="outbox_send_again_group_label">
+        <item quantity="one">“%2$s” ಗುಂಪಿನಲ್ಲಿ ಇದು ತಲುಪದ %1$d ಸದಸ್ಯರಿಗೆ ಮತ್ತೆ ಕಳುಹಿಸಿ</item>
+        <item quantity="other">“%2$s” ಗುಂಪಿನಲ್ಲಿ ಇದು ತಲುಪದ %1$d ಸದಸ್ಯರಿಗೆ ಮತ್ತೆ ಕಳುಹಿಸಿ</item>
+    </plurals>
+    <string name="outbox_card_label">%1$s ಅವರಿಗೆ ಸಂದೇಶ: %2$s. %3$s</string>
+    <string name="outbox_card_group_label">%1$s ಗುಂಪಿಗೆ ಸಂದೇಶ: %2$s. %3$s</string>
+    <string name="outbox_delete_failed">ಸಂದೇಶವನ್ನು ಅಳಿಸಲಾಗಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
+    <string name="outbox_send_again_failed">ಸಂದೇಶವನ್ನು ಮತ್ತೆ ಕಳುಹಿಸಲಾಗಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
+    <string name="outbox_send_again_too_old">ಸಂದೇಶವು ಮತ್ತೆ ಕಳುಹಿಸಲಾಗದಷ್ಟು ಹಳೆಯದಾಗಿದೆ.</string>
+</resources>
