@@ -4,9 +4,6 @@ import com.yet1other.bit.common.bytes.Decoded
 import com.yet1other.bit.mesh.wire.GroupMessage
 import com.yet1other.bit.mesh.wire.MeshPacket
 import com.yet1other.bit.mesh.wire.PacketCodec
-import com.yet1other.bit.mesh.wire.PacketId
-import com.yet1other.bit.transport.LinkId
-import com.yet1other.bit.transport.PeerId
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 
@@ -30,12 +27,6 @@ interface GroupPackets {
         const val WAITING = 256
     }
 }
-
-/** What the header of a packet will say: the masked part inside depends on it. */
-class GroupStamp(val sender: PeerId, val timestampMs: Long, val packetId: PacketId)
-
-/** [frame]: as it came, for whoever hands it on. */
-class ReceivedGroupPacket(val packet: MeshPacket, val frame: ByteArray, val ingress: LinkId)
 
 /**
  * The packet that another member handed over in a session. Checked as the router checks one from the air, but for its

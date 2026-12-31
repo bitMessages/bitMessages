@@ -1,12 +1,7 @@
 package com.yet1other.bit.protocol
 
-import com.yet1other.bit.mesh.MeshRouter
-import com.yet1other.bit.mesh.PeerDirectory
 import com.yet1other.bit.transport.LinkId
-import com.yet1other.bit.transport.LinkNonces
 import com.yet1other.bit.transport.PeerId
-import com.yet1other.bit.vault.IdentityKeys
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -80,103 +75,3 @@ interface SessionLayer {
 
 private val NO_LINKS: StateFlow<Map<PeerId, LinkId>> = MutableStateFlow(emptyMap())
 private val NO_CAPABILITIES: StateFlow<Map<PeerId, PeerCapabilities>> = MutableStateFlow(emptyMap())
-
-/**
- * [bound]: it came over the link of [SessionLayer.bound], with no hop between, and opened with the keys of the current
- * session. Only this says that the peer is near: [hops] can be changed by any phone on the way.
- */
-class InboundPayload(
-    val from: PeerId,
-    val hops: Int,
-    val ingress: LinkId,
-    val inner: ByteArray,
-    val bound: Boolean = false,
-)
-
-/**
- * A peer whose `PeerId` the handshake proved: fingerprint = SHA-256(domain ‖ noiseKey ‖ signingKey). [epoch] names this
- * session (first 4 bytes of the handshake hash, never 0): hop acks carry it (ADR-028).
- */
-class EstablishedPeer(
-    val peer: PeerId,
-    val fingerprint: ByteArray,
-    val noiseKey: ByteArray,
-    val signingKey: ByteArray,
-    val epoch: Int = 0,
-    /** What the peer's app understands beyond M2, from its handshake payload. */
-    val capabilities: PeerCapabilities = PeerCapabilities.NONE,
-)
-
-sealed interface SessionSendResult {
-    /**
-     * Queued on [link] (and [links]); the attempt is hop-acked when all [packetIds] are, by acks of the same [epoch]
-     * (the session it was sealed in, ADR-028).
-     */
-    data class Sent(
-        val packetIds: List<Long>,
-        val link: LinkId,
-        val epoch: Int = 0,
-        /** Every link that took the whole attempt, [link] first; one when the peer's link is bound (ADR-064). */
-        val links: List<LinkId> = listOf(link),
-        /**
-         * It went over the peer's own link. Otherwise it went to neighbors that relay it, and their hop acks have epoch
-         * 0 (custody: the recipient has not opened it yet, ADR-028 amendment 2026-12-13).
-         */
-        val direct: Boolean = true,
-    ) : SessionSendResult
-
-    /** No Established session with the peer (yet). */
-    data object NoSession : SessionSendResult
-
-    data object NoRoute : SessionSendResult
-
-    data object Backpressure : SessionSendResult
-}
-
-/** Session counters of architecture §9.3 (no identifiers). */
-data class SessionCounters(
-    /** Message 1 written (this side initiated). */
-    val handshakesStarted: Long = 0,
-    val handshakesCompleted: Long = 0,
-    val handshakeFailures: Long = 0,
-    val identityBindFailures: Long = 0,
-    val replays: Long = 0,
-    val openFailures: Long = 0,
-    /** Handshake packets dropped because their claimed sender, or all senders, cost too much work or memory. */
-    val handshakesLimited: Long = 0,
-    // What a full queue did not take ([SessionManager] says what happens then).
-    /** Packets that came while the session owner was behind: not opened, not hop-acked. */
-    val packetsDropped: Long = 0,
-    /** Sends answered with Backpressure for the same reason. */
-    val sendsRefused: Long = 0,
-    /** Opened payloads that the inbox had no room for: not hop-acked, so the sender sends them again. */
-    val payloadsRefused: Long = 0,
-    val doubtsDropped: Long = 0,
-    /** New sessions never told to [SessionLayer.peers]. */
-    val peersDropped: Long = 0,
-    /**
-     * LINK_BINDs that bound their link, and those that bound nothing: relayed, malformed, of an old session or with
-     * another nonce.
-     */
-    val linksBound: Long = 0,
-    val bindsRefused: Long = 0,
-)
-
-/** Builds the session layer of one runtime run, for the identity the vault returned. */
-fun interface SessionLayerFactory {
-    fun create(identity: IdentityKeys, mesh: MeshRouter, scope: CoroutineScope): SessionLayer
-
-    /**
-     * [directory]: who can be reached, so when a session ends. [known]: the user wrote to this peer (any thread), so
-     * strangers never take its place. [nonces]: those of a Ready link, null while it is not one. A factory without this
-     * one has sessions with neighbors only.
-     */
-    fun create(
-        identity: IdentityKeys,
-        mesh: MeshRouter,
-        scope: CoroutineScope,
-        directory: PeerDirectory,
-        known: (PeerId) -> Boolean,
-        nonces: (LinkId) -> LinkNonces?,
-    ): SessionLayer = create(identity, mesh, scope)
-}

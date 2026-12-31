@@ -2,7 +2,6 @@ package com.yet1other.bit.protocol
 
 import com.yet1other.bit.common.bytes.Decoded
 import com.yet1other.bit.mesh.wire.Tlv
-import com.yet1other.bit.transport.LinkId
 
 /**
  * LINK_BIND (ADR-013, architecture §5.5, inner payload 0x06): `0x81 linkNonce(16)`, sealed in the session and sent on
@@ -30,11 +29,4 @@ internal object LinkBind {
                 ?: return null
         return fields[T_NONCE]?.takeIf { it.size == NONCE_SIZE }
     }
-}
-
-/** A LINK_BIND of ours on its way: again until a hop ack says that the peer opened it. */
-internal class BindOnTheWay(val link: LinkId, val epoch: Int) {
-    var packets: Set<Long> = emptySet()
-    var tries = 0
-    var done = false
 }
