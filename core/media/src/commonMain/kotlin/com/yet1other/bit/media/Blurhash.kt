@@ -7,13 +7,6 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sign
 
-/** Pixels as 0xAARRGGBB, row by row. */
-class Pixels(val width: Int, val height: Int, val argb: IntArray) {
-    init {
-        require(width > 0 && height > 0 && argb.size == width * height) { "$width x $height is not ${argb.size}" }
-    }
-}
-
 /**
  * A picture as some 28 letters, shown blurred until its bytes are there (ADR-049 §2). The public blurhash format: the
  * picture is a sum of 4 x 3 or 3 x 4 cosine waves in linear light. One letter for the number of waves, one for the
