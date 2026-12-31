@@ -1,0 +1,57 @@
+<resources>
+    <plurals name="outbox_waiting">
+        <item quantity="one">%1$d σε αναμονή</item>
+        <item quantity="other">%1$d σε αναμονή</item>
+    </plurals>
+    <plurals name="outbox_failed">
+        <item quantity="one">%1$d δεν στάλθηκε</item>
+        <item quantity="other">%1$d δεν στάλθηκαν</item>
+    </plurals>
+    <string name="outbox_summary">%1$s · %2$s</string>
+    <string name="outbox_summary_label">%1$s, %2$s</string>
+    <string name="outbox_nothing">Τίποτα σε αναμονή</string>
+    <string name="outbox_line_android">Η βελτιστοποίηση μπαταρίας μπορεί να σταματήσει την εφαρμογή στο παρασκήνιο.</string>
+    <string name="outbox_line_ios">Η παράδοση είναι πιο αργή όταν η εφαρμογή δεν είναι ανοιχτή.</string>
+    <string name="outbox_line_empty">Εδώ περιμένουν τα μηνύματα προς peers και μέλη ομάδων εκτός εμβέλειας.</string>
+    <string name="outbox_reason_out_of_range">Peer εκτός εμβέλειας από %1$s</string>
+    <string name="outbox_reason_out_of_range_now">Peer εκτός εμβέλειας</string>
+    <string name="outbox_reason_sending">Στέλνεται τώρα</string>
+    <string name="outbox_reason_waiting_recipient">Αναμονή για το τηλέφωνο του παραλήπτη</string>
+    <string name="outbox_reason_in_range_not_sent">Peer εντός εμβέλειας, δεν έχει σταλεί ακόμα</string>
+    <string name="outbox_reason_no_peers">Κανένα peer κοντά από %1$s</string>
+    <string name="outbox_reason_photo">Η φωτογραφία φεύγει όταν %1$s είναι κοντά.</string>
+    <string name="outbox_reason_delivered">Παραδόθηκε σε %1$d από %2$d</string>
+    <plurals name="outbox_reason_waiting_members">
+        <item quantity="one">Αναμονή για %1$d μέλος</item>
+        <item quantity="other">Αναμονή για %1$d μέλη</item>
+    </plurals>
+    <string name="outbox_reason_failed">Δεν παραδόθηκε</string>
+    <plurals name="outbox_reason_not_delivered">
+        <item quantity="one">Δεν παραδόθηκε σε %1$d μέλος</item>
+        <item quantity="other">Δεν παραδόθηκε σε %1$d μέλη</item>
+    </plurals>
+    <string name="outbox_fails_in">Λήγει σε %1$d ώ</string>
+    <plurals name="outbox_fails_in_label">
+        <item quantity="one">Λήγει σε %1$d ώρα</item>
+        <item quantity="other">Λήγει σε %1$d ώρες</item>
+    </plurals>
+    <string name="outbox_partly_delivered">Παραδόθηκε σε %1$d από %2$d. Το χρονικό όριο αποστολής έληξε</string>
+    <string name="outbox_too_old">Πολύ παλιό για να σταλεί ξανά</string>
+    <string name="outbox_cancel">Ακύρωση</string>
+    <string name="outbox_delete">Διαγραφή</string>
+    <string name="outbox_retry">Δοκιμή τώρα</string>
+    <string name="outbox_send_again">Αποστολή ξανά</string>
+    <string name="outbox_cancel_label">Ακύρωση μηνύματος προς %1$s</string>
+    <string name="outbox_retry_label">Δοκιμή τώρα για το μήνυμα προς %1$s</string>
+    <string name="outbox_delete_label">Διαγραφή μηνύματος προς %1$s</string>
+    <string name="outbox_send_again_label">Αποστολή ξανά σε %1$s</string>
+    <plurals name="outbox_send_again_group_label">
+        <item quantity="one">Αποστολή ξανά σε %1$d μέλος (%2$s) που δεν το έλαβε</item>
+        <item quantity="other">Αποστολή ξανά σε %1$d μέλη (%2$s) που δεν το έλαβαν</item>
+    </plurals>
+    <string name="outbox_card_label">Μήνυμα προς %1$s: %2$s. %3$s</string>
+    <string name="outbox_card_group_label">Ομαδικό μήνυμα προς %1$s: %2$s. %3$s</string>
+    <string name="outbox_delete_failed">Το μήνυμα δεν διαγράφηκε. Δοκιμάστε ξανά.</string>
+    <string name="outbox_send_again_failed">Το μήνυμα δεν στάλθηκε ξανά. Δοκιμάστε ξανά.</string>
+    <string name="outbox_send_again_too_old">Το μήνυμα είναι πολύ παλιό για να σταλεί ξανά.</string>
+</resources>

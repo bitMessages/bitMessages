@@ -1,0 +1,19 @@
+<resources>
+    <string name="people_scan_qr">Σάρωση κωδικού QR</string>
+    <string name="people_section_in_area">Τώρα στην περιοχή · %1$d</string>
+    <string name="people_section_in_area_label">Τώρα στην περιοχή, %1$d</string>
+    <string name="people_section_in_area_empty">Τώρα στην περιοχή</string>
+    <string name="people_section_favorites">Αγαπημένα</string>
+    <string name="people_section_verified">Επαληθευμένα άτομα</string>
+    <string name="people_section_recent">Πρόσφατα κοντά</string>
+    <string name="people_section_results">Αποτελέσματα για «%1$s»</string>
+    <string name="people_no_one_refresh">Δεν είναι κανείς στην περιοχή τώρα. Σύρετε κάτω για νέα αναζήτηση.</string>
+    <string name="people_no_one">Δεν είναι κανείς στην περιοχή τώρα.</string>
+    <string name="people_no_results">Κανείς δεν ταιριάζει με «%1$s».</string>
+    <string name="people_seen">Τελευταία φορά %1$s</string>
+    <string name="people_favorite">στα αγαπημένα</string>
+    <string name="people_open_profile">Άνοιγμα προφίλ</string>
+    <string name="people_empty_title">Δεν υπάρχουν ακόμα άτομα</string>
+    <string name="people_empty_body">Τα άτομα εμφανίζονται εδώ όταν είναι στην περιοχή.</string>
+    <string name="people_no_selection">Επιλέξτε άτομο</string>
+</resources>

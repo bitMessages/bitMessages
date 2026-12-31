@@ -1,0 +1,12 @@
+<resources>
+    <plurals name="forward_done">
+        <item quantity="one">Προωθήθηκε σε %1$d συνομιλία</item>
+        <item quantity="other">Προωθήθηκε σε %1$d συνομιλίες</item>
+    </plurals>
+    <string name="forward_failed">Η προώθηση απέτυχε</string>
+    <string name="forward_partly">Κάποια μηνύματα δεν προωθήθηκαν</string>
+    <plurals name="forward_count">
+        <item quantity="one">%1$d μήνυμα</item>
+        <item quantity="other">%1$d μηνύματα</item>
+    </plurals>
+</resources>

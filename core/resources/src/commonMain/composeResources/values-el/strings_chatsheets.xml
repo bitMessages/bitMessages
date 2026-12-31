@@ -1,0 +1,148 @@
+<resources>
+    <string name="chatsheet_menu_view_profile">Προβολή προφίλ</string>
+    <string name="chatsheet_menu_search">Αναζήτηση</string>
+    <string name="chatsheet_menu_mute">Σίγαση</string>
+    <string name="chatsheet_menu_unmute">Κατάργηση σίγασης</string>
+    <string name="chatsheet_menu_clear_history">Εκκαθάριση ιστορικού σε αυτό το τηλέφωνο</string>
+    <string name="chatsheet_day_today">Σήμερα</string>
+    <string name="chatsheet_day_yesterday">Χθες</string>
+    <string name="chatsheet_day_date">%1$d %2$s</string>
+    <string-array name="chatsheet_months">
+        <item>Ιαν</item>
+        <item>Φεβ</item>
+        <item>Μαρ</item>
+        <item>Απρ</item>
+        <item>Μαΐ</item>
+        <item>Ιουν</item>
+        <item>Ιουλ</item>
+        <item>Αυγ</item>
+        <item>Σεπ</item>
+        <item>Οκτ</item>
+        <item>Νοε</item>
+        <item>Δεκ</item>
+    </string-array>
+    <string name="chatsheet_moment">%1$s %2$s</string>
+    <string name="chatsheet_size_kb">%1$d KB</string>
+    <string name="chatsheet_size_mb">%1$d,%2$d MB</string>
+    <string name="chatsheet_size_mb_whole">%1$d MB</string>
+    <string name="chatsheet_quote">«%1$s»</string>
+    <string name="chatsheet_body_photo">Φωτογραφία</string>
+    <string name="chatsheet_body_voice">Φωνητικό μήνυμα</string>
+    <string name="chatsheet_body_with_size">%1$s · %2$s</string>
+    <string name="chatsheet_body_with_size_a11y">%1$s, %2$s</string>
+    <string name="chatsheet_info_title">Πληροφορίες μηνύματος</string>
+    <string name="chatsheet_info_read">Διαβάστηκε</string>
+    <string name="chatsheet_info_failed">Δεν παραδόθηκε</string>
+    <string name="chatsheet_info_received">Λήφθηκε</string>
+    <string name="chatsheet_info_edited">Επεξεργασμένο</string>
+    <string name="chatsheet_info_edit_waiting">Το άλλο άτομο δεν έχει λάβει ακόμα την αλλαγή</string>
+    <string name="chatsheet_info_transport">Μεταφορά</string>
+    <string name="chatsheet_info_fast_transfer">Γρήγορη μεταφορά</string>
+    <string name="chatsheet_info_path">Διαδρομή</string>
+    <string name="chatsheet_info_path_direct">Απευθείας</string>
+    <plurals name="chatsheet_info_path_hops">
+        <item quantity="one">Μέσω %1$d άλματος</item>
+        <item quantity="other">Μέσω %1$d αλμάτων</item>
+    </plurals>
+    <string name="chatsheet_emoji_title">Προσθήκη αντίδρασης</string>
+    <string name="chatsheet_emoji_search">Αναζήτηση emoji</string>
+    <string name="chatsheet_emoji_categories">Κατηγορίες emoji</string>
+    <string name="chatsheet_emoji_cat_recent">Πρόσφατα</string>
+    <string name="chatsheet_emoji_cat_smileys">Φατσούλες και άνθρωποι</string>
+    <string name="chatsheet_emoji_cat_animals">Ζώα και φύση</string>
+    <string name="chatsheet_emoji_cat_food">Φαγητό και ποτό</string>
+    <string name="chatsheet_emoji_cat_travel">Ταξίδια και μέρη</string>
+    <string name="chatsheet_emoji_cat_activities">Δραστηριότητες</string>
+    <string name="chatsheet_emoji_cat_objects">Αντικείμενα</string>
+    <string name="chatsheet_emoji_cat_symbols">Σύμβολα</string>
+    <string name="chatsheet_emoji_cat_flags">Σημαίες</string>
+    <plurals name="chatsheet_emoji_results">
+        <item quantity="one">%1$d αποτέλεσμα</item>
+        <item quantity="other">%1$d αποτελέσματα</item>
+    </plurals>
+    <string name="chatsheet_emoji_footer_browse">Πατήστε για προσθήκη. Τα επισημασμένα είναι δικά σας: πατήστε τα για να τα αφαιρέσετε.</string>
+    <string name="chatsheet_emoji_footer_search">Πατήστε μία για να την προσθέσετε. Πατήστε μια επισημασμένη για να αφαιρέσετε τη δική σας.</string>
+    <string name="chatsheet_emoji_react">Αντίδραση</string>
+    <string name="chatsheet_emoji_remove">Αφαίρεση της αντίδρασής σας</string>
+    <plurals name="chatsheet_reactions_title">
+        <item quantity="one">%1$d αντίδραση</item>
+        <item quantity="other">%1$d αντιδράσεις</item>
+    </plurals>
+    <string name="chatsheet_reactions_you">Εσείς</string>
+    <plurals name="chatsheet_reactions_row">
+        <item quantity="one">%1$s: %2$d αντίδραση</item>
+        <item quantity="other">%1$s: %2$d αντιδράσεις</item>
+    </plurals>
+    <string name="chatsheet_reactions_yours">Η αντίδρασή σας: %1$s</string>
+    <string name="chatsheet_reactions_remove">Αφαίρεση</string>
+    <string name="chatsheet_reactions_peer">Αντίδραση από %1$s: %2$s</string>
+    <string name="chatsheet_reactions_add">Προσθέστε αντίδραση</string>
+    <string name="chatsheet_attach_title">Επισύναψη φωτογραφιών ή αρχείων</string>
+    <string name="chatsheet_attach_recent">Πρόσφατα</string>
+    <string name="chatsheet_attach_gallery">Συλλογή</string>
+    <string name="chatsheet_attach_files">Αρχεία</string>
+    <string name="chatsheet_attach_files_note">Τα αρχεία στέλνονται όπως είναι, μαζί με τα στοιχεία που έχουν αποθηκευμένα μέσα τους.</string>
+    <plurals name="chatsheet_attach_partial">
+        <item quantity="one">Έχετε επιτρέψει την πρόσβαση σε %1$d φωτογραφία.</item>
+        <item quantity="other">Έχετε επιτρέψει την πρόσβαση σε %1$d φωτογραφίες.</item>
+    </plurals>
+    <string name="chatsheet_attach_manage">Διαχείριση</string>
+    <string name="chatsheet_attach_bluetooth_only">Αυτή η συνομιλία είναι τώρα προσβάσιμη μόνο μέσω Bluetooth. Οι φωτογραφίες συμπιέζονται κάτω από 1 MB η καθεμία. Τα αρχεία πάνω από 1 MB χρειάζονται γρήγορη μεταφορά.</string>
+    <string name="chatsheet_attach_photo">Φωτογραφία, %1$s</string>
+    <string name="chatsheet_attach_photo_selected">Φωτογραφία, %1$s, επιλεγμένη %2$d</string>
+    <string name="chatsheet_attach_none_title">Επιτρέψτε την πρόσβαση στις φωτογραφίες σας</string>
+    <string name="chatsheet_attach_none_body">Οι πρόσφατες φωτογραφίες εμφανίζονται εδώ. Μπορείτε επίσης να τις διαλέγετε μία μία.</string>
+    <string name="chatsheet_attach_choose">Επιλογή από τη συλλογή</string>
+    <string name="chatsheet_attach_allow">Να επιτρέπεται η πρόσβαση</string>
+    <string name="chatsheet_attach_original">Αρχική ποιότητα</string>
+    <string name="chatsheet_attach_original_off">Ανενεργό: οι φωτογραφίες συμπιέζονται κάτω από 1 MB η καθεμία.</string>
+    <string name="chatsheet_attach_original_on">Στέλνει τις φωτογραφίες όπως είναι. Μεγαλύτερες και πιο αργές.</string>
+    <string name="chatsheet_attach_original_needs_fast">Χρειάζεται γρήγορη μεταφορά</string>
+    <plurals name="chatsheet_attach_selected">
+        <item quantity="one">%1$d επιλεγμένο</item>
+        <item quantity="other">%1$d επιλεγμένα</item>
+    </plurals>
+    <string name="chatsheet_attach_select">Επιλέξτε φωτογραφίες</string>
+    <string name="chatsheet_attach_send">Αποστολή</string>
+    <string name="chatsheet_attach_send_count">Αποστολή %1$d · %2$s</string>
+    <string name="chatsheet_attach_send_count_a11y">Αποστολή %1$d, %2$s</string>
+    <string name="chatsheet_forward_title">Προώθηση σε</string>
+    <string name="chatsheet_forward_search">Αναζήτηση ατόμων και ομάδων</string>
+    <string name="chatsheet_forward_nearby">Κοντά</string>
+    <string name="chatsheet_forward_waits">Εκτός εμβέλειας. Θα περιμένει στα Εξερχόμενα.</string>
+    <string name="chatsheet_forward_photos_nearby">Εκτός εμβέλειας. Οι φωτογραφίες πάνε μόνο σε κοντινά άτομα.</string>
+    <plurals name="chatsheet_forward_members">
+        <item quantity="one">%1$d μέλος</item>
+        <item quantity="other">%1$d μέλη</item>
+    </plurals>
+    <plurals name="chatsheet_forward_members_in_range">
+        <item quantity="one">Το λαμβάνει %1$d μέλος εντός εμβέλειας</item>
+        <item quantity="other">Το λαμβάνουν %1$d μέλη εντός εμβέλειας</item>
+    </plurals>
+    <string name="chatsheet_forward_not_available">Μη διαθέσιμο</string>
+    <plurals name="chatsheet_forward_send">
+        <item quantity="one">Αποστολή σε %1$d συνομιλία</item>
+        <item quantity="other">Αποστολή σε %1$d συνομιλίες</item>
+    </plurals>
+    <string name="chatsheet_forward_none">Δεν βρέθηκαν άτομα ή ομάδες</string>
+    <string name="chatsheet_delete_one_title">Διαγραφή μηνύματος από αυτό το τηλέφωνο;</string>
+    <plurals name="chatsheet_delete_many_title">
+        <item quantity="one">Διαγραφή %1$d μηνύματος από αυτό το τηλέφωνο;</item>
+        <item quantity="other">Διαγραφή %1$d μηνυμάτων από αυτό το τηλέφωνο;</item>
+    </plurals>
+    <string name="chatsheet_delete_one_body">Μένει στο άλλο τηλέφωνο (%1$s). Αυτό δεν αναιρείται.</string>
+    <string name="chatsheet_delete_many_body">Μένουν στο άλλο τηλέφωνο (%1$s). Αυτό δεν αναιρείται.</string>
+    <string name="chatsheet_delete_alone_body">Αυτό δεν αναιρείται.</string>
+    <string name="chatsheet_delete_confirm">Διαγραφή</string>
+    <string name="chatsheet_delete_everyone_option">Διαγραφή και για %1$s</string>
+    <string name="chatsheet_delete_everyone_one_title">Διαγραφή μηνύματος για όλους;</string>
+    <plurals name="chatsheet_delete_everyone_many_title">
+        <item quantity="one">Διαγραφή %1$d μηνύματος για όλους;</item>
+        <item quantity="other">Διαγραφή %1$d μηνυμάτων για όλους;</item>
+    </plurals>
+    <string name="chatsheet_delete_everyone_one_body">Φεύγει και από το άλλο τηλέφωνο (%1$s), όταν είναι εντός εμβέλειας. Αυτό δεν αναιρείται.</string>
+    <string name="chatsheet_delete_everyone_many_body">Φεύγουν και από το άλλο τηλέφωνο (%1$s), όταν είναι εντός εμβέλειας. Αυτό δεν αναιρείται.</string>
+    <string name="chatsheet_clear_history_title">Εκκαθάριση ιστορικού σε αυτό το τηλέφωνο;</string>
+    <string name="chatsheet_clear_history_body">Τα μηνύματα μένουν στο άλλο τηλέφωνο (%1$s). Όσα δικά σας δεν έχουν φύγει ακόμα δεν θα σταλούν. Αυτό δεν αναιρείται.</string>
+    <string name="chatsheet_clear_history_confirm">Εκκαθάριση</string>
+</resources>

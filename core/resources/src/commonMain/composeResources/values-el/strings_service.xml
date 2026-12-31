@@ -1,0 +1,11 @@
+<resources>
+    <string name="service_mesh_channel">Δίκτυο Bluetooth</string>
+    <string name="service_mesh_title">Το δίκτυο Bluetooth είναι ενεργό</string>
+    <string name="service_mesh_turn_off">Απενεργοποίηση στο παρασκήνιο</string>
+    <string name="notification_messages_channel">Μηνύματα</string>
+    <string name="notification_new_message">Νέο μήνυμα</string>
+    <string name="notification_invitation">Πρόσκληση σε ομάδα</string>
+    <string name="notification_mark_read">Σήμανση ως διαβασμένο</string>
+    <string name="notification_reply_not_sent">Δεν στάλθηκε</string>
+    <string name="notification_reply_kept">Δεν στάλθηκε. Το κείμενό σας είναι στη συνομιλία.</string>
+</resources>

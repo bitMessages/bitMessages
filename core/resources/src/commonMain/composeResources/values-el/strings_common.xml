@@ -1,0 +1,20 @@
+<resources>
+    <string name="common_back">Πίσω</string>
+    <string name="common_close">Κλείσιμο</string>
+    <string name="common_cancel">Ακύρωση</string>
+    <string name="common_ok">OK</string>
+    <string name="common_more_options">Περισσότερες επιλογές</string>
+    <string name="common_clear_search">Καθαρισμός αναζήτησης</string>
+    <string name="common_loading">Φόρτωση</string>
+    <string name="common_expanded">Ανεπτυγμένο</string>
+    <string name="common_collapsed">Συμπτυγμένο</string>
+    <string name="common_network_details">Άνοιγμα λεπτομερειών δικτύου</string>
+    <string name="common_reactions_show_all">Ποιοι αντέδρασαν</string>
+    <string name="common_not_saved">Δεν αποθηκεύτηκε</string>
+    <plurals name="common_reactions_more">
+        <item quantity="one">άλλη %1$d αντίδραση</item>
+        <item quantity="other">άλλες %1$d αντιδράσεις</item>
+    </plurals>
+    <string name="common_clock_title">Ελέγξτε ημερομηνία και ώρα</string>
+    <string name="common_clock_body">Αυτό το τηλέφωνο και ένα κοντινό έχουν διαφορετική ώρα και δεν μπορούν να συνδεθούν. Ενεργοποιήστε την αυτόματη ημερομηνία και ώρα στις Ρυθμίσεις.</string>
+</resources>

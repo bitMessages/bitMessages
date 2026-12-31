@@ -1,0 +1,23 @@
+<resources>
+    <string name="pairing_ask_title">Σύζευξη για γρήγορη μεταφορά;</string>
+    <string name="pairing_ask_body">Οι φωτογραφίες και τα αρχεία πάνω από 1 MB προς %1$s χρειάζονται γρήγορη μεταφορά. Το άλλο τηλέφωνο (%1$s) χρειάζεται σύζευξη μία φορά, με 6ψήφιο PIN.</string>
+    <string name="pairing_pair">Σύζευξη</string>
+    <string name="pairing_pair_unavailable">Σύζευξη, μη διαθέσιμη μέχρι να μπουν 6 ψηφία</string>
+    <string name="pairing_show_title">Πληκτρολογήστε αυτό το PIN στο άλλο τηλέφωνο: %1$s</string>
+    <string name="pairing_show_body">Κρατήστε τα δύο τηλέφωνα κοντά.</string>
+    <string name="pairing_pin_description">PIN: %1$s</string>
+    <string name="pairing_enter_title">Πληκτρολογήστε το PIN από το άλλο τηλέφωνο: %1$s</string>
+    <string name="pairing_enter_body">Το άλλο τηλέφωνο (%1$s) δείχνει ένα 6ψήφιο PIN.</string>
+    <string name="pairing_pin_label">6ψήφιο PIN</string>
+    <string name="pairing_pin_help">Είναι στο άλλο τηλέφωνο (%1$s) · %2$d από 6 ψηφία</string>
+    <string name="pairing_pin_help_description">Είναι στο άλλο τηλέφωνο (%1$s). %2$d από 6 ψηφία.</string>
+    <string name="pairing_waiting_title">Σύζευξη με %1$s</string>
+    <string name="pairing_waiting_body">Κρατήστε τα δύο τηλέφωνα κοντά μέχρι να τελειώσει η σύζευξη.</string>
+    <string name="pairing_progress">Σύζευξη</string>
+    <string name="pairing_success_title">Η γρήγορη μεταφορά είναι ενεργή</string>
+    <string name="pairing_success_body">Οι φωτογραφίες και τα αρχεία προς %1$s πάνε με γρήγορη μεταφορά όταν %1$s είναι κοντά. Το προφίλ (%1$s) το δείχνει πλέον.</string>
+    <string name="pairing_done">Τέλος</string>
+    <string name="pairing_failure_title">Η σύζευξη δεν ολοκληρώθηκε</string>
+    <string name="pairing_failure_body">Κρατήστε τα τηλέφωνα κοντά και ελέγξτε ότι το Wi-Fi είναι ανοιχτό. Μετά δοκιμάστε ξανά.</string>
+    <string name="pairing_try_again">Δοκιμή ξανά</string>
+</resources>

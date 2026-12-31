@@ -1,0 +1,4 @@
+<resources>
+    <string name="update_title">Ενημερώστε το bitMessages</string>
+    <string name="update_body">Τα μηνύματά σας αποθηκεύτηκαν από νεότερη έκδοση της εφαρμογής. Δεν διαγράφηκε τίποτα. Εγκαταστήστε την τελευταία έκδοση για να τα ανοίξετε.</string>
+</resources>
