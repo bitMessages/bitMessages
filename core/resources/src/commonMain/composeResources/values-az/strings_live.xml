@@ -1,0 +1,31 @@
+<resources>
+    <string name="live_title">Ətraf söhbəti</string>
+    <plurals name="live_in_area">
+        <item quantity="one">Yaxınlıqda %1$d · Açıq söhbət</item>
+        <item quantity="other">Yaxınlıqda %1$d · Açıq söhbət</item>
+    </plurals>
+    <string name="live_out_of_range">Əhatədən kənarda</string>
+    <string name="live_public">Açıq söhbət</string>
+    <plurals name="live_in_area_description">
+        <item quantity="one">Yaxınlıqda %1$d, açıq söhbət</item>
+        <item quantity="other">Yaxınlıqda %1$d, açıq söhbət</item>
+    </plurals>
+    <string name="live_banner_public">Hamıya açıqdır. Şifrələnməyib. Şəbəkənin çatdığı hər kəs bunu oxuya bilər.</string>
+    <string name="live_nickname_verified">%1$s, təsdiqlənib</string>
+    <string name="live_nickname_fingerprint">%1$s, barmaq izinin əvvəli: %2$s</string>
+    <string name="live_nickname_options">Seçimləri aç</string>
+    <string name="live_event_joined">%1$s yaxınlıqda göründü</string>
+    <string name="live_event_you_left">Bu yerdən uzaqlaşdınız: %1$s</string>
+    <string name="live_empty_title">Hələ mesaj yoxdur</string>
+    <string name="live_empty_hint">Hamıya açıqdır, şifrələnməyib: şəbəkənin çatdığı hər kəs oxuya bilər.</string>
+    <string name="live_composer_placeholder">Yaxınlıqdakı hər kəsə yazın</string>
+    <string name="live_send">Yaxınlıqdakı hər kəsə göndər</string>
+    <string name="live_nobody_near">Hazırda yaxında heç kim yoxdur.</string>
+    <string name="live_not_sent">Göndərilmədi</string>
+    <string name="live_still_nobody">Hələ də yaxında heç kim yoxdur. Göndərilmədi.</string>
+    <string name="live_still_no_bluetooth">%1$s Göndərilmədi.</string>
+    <string name="live_counter_hint">Ətraf söhbətində mesaj bir paketə sığmalıdır.</string>
+    <string name="live_counter_hint_over">Ətraf söhbəti üçün çox uzundur. Qısaldın.</string>
+    <string name="live_action_message_privately">Şəxsi mesaj yaz</string>
+    <string name="live_no_private_chat">Şəxsi söhbəti açmaq alınmadı.</string>
+</resources>

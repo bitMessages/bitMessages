@@ -111,6 +111,7 @@
 			knownRegions = (
 				en,
 				ar,
+				az,
 				be,
 				bg,
 				cs,

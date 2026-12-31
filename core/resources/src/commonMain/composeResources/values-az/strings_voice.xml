@@ -1,0 +1,4 @@
+<resources>
+    <string name="voice_microphone_denied">Səsli mesaj yazmaq üçün ayarlarda bu tətbiqə mikrofon icazəsi verin.</string>
+    <string name="voice_recording_failed">Səsli mesajı yazmaq alınmadı. Yenidən cəhd edin.</string>
+</resources>

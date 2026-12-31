@@ -1,0 +1,16 @@
+<resources>
+    <string name="database_now_title">Telefon indi mesajlarınıza giriş vermir</string>
+    <string name="database_now_body">Onlar hələ bu telefondadır. Tətbiq hər açılanda yenidən cəhd edir. Problem qalarsa, telefonu yenidən başladın.</string>
+    <string name="database_not_ready_title">Tətbiq indi başlaya bilmir</string>
+    <string name="database_not_ready_body">Telefon hazırda açarları saxlamağa imkan vermir. Tətbiq hər açılanda yenidən cəhd edir. Problem qalarsa, telefonu yenidən başladın.</string>
+    <string name="database_damaged_title">Mesajlarınız açılmır</string>
+    <string name="database_damaged_body">Əvvəlcə telefonu yenidən başladın, sonra yenidən cəhd edin. Kömək etməsə, hər şeyi silib yenidən başlaya bilərsiniz.</string>
+    <string name="database_unreadable_title">Mesajlarınızı bu telefonda açmaq mümkün deyil</string>
+    <string name="database_unreadable_body">Onları bərpa etmək mümkün deyil. Tətbiqdən yenə istifadə etmək üçün hər şeyi silin və yenidən başlayın.</string>
+    <string name="database_broken_title">Bu telefondakı bəzi mesajları oxumaq mümkün deyil</string>
+    <string name="database_broken_body">Heç nə silinməyib. Yenidən cəhd edin və ya əvvəlcə telefonu yenidən başladın. Sonra tətbiq saxladığı hər şeyi yoxlayacaq, bu bir az vaxt apara bilər. Kömək etməsə, hər şeyi silib yenidən başlaya bilərsiniz. Onda mesajlarınız, kontaktlarınız və kimliyiniz itəcək.</string>
+    <string name="database_older_body">Onlar köhnə sınaq versiyasındandır və bərpa edilə bilməz. Tətbiqdən yenə istifadə etmək üçün hər şeyi silin və yenidən başlayın.</string>
+    <string name="database_try_again">Yenidən cəhd et</string>
+    <string name="database_trying">Cəhd edilir…</string>
+    <string name="database_erase">Sil və yenidən başla</string>
+</resources>

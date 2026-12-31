@@ -1,0 +1,25 @@
+<resources>
+    <string name="wipe_close">Silmədən bağla</string>
+    <string name="wipe_screen_title">Təcili silmə</string>
+    <string name="wipe_title">Hər şey silinsin?</string>
+    <string name="wipe_body">Bütün söhbətlər və kimliyiniz silinəcək. Bunu geri qaytarmaq olmaz.</string>
+    <string name="wipe_title_keep_saved">Söhbətlər və kimliyiniz silinsin?</string>
+    <string name="wipe_body_keep_saved">Bütün söhbətlər, kimliyiniz və saxlanmış mesajlardakı səsli mesajlar silinəcək. Oradakı mətn qeydləri adətən bu telefonda qalır, ora yönləndirilənlər isə kiminlə yazışdığınızı göstərə bilər. Bunu geri qaytarmaq olmaz.</string>
+    <string name="wipe_failed_title">Silmə başa çatmadı</string>
+    <string name="wipe_failed_body">Bəzi məlumatlar hələ bu telefondadır. Təkrar etmək üçün düyməni yenidən basıb saxlayın. Yenə alınmasa, yaddaşda yer açın və ya tətbiqi silin.</string>
+    <string name="wipe_hold">Silmək üçün basıb saxlayın</string>
+    <string name="wipe_covered">Ekranı başqa tətbiq örtür. Silmək üçün onu bağlayın.</string>
+    <plurals name="wipe_hold_description">
+        <item quantity="one">Bütün məlumatları sil. İki dəfə toxunun və %1$d saniyə saxlayın</item>
+        <item quantity="other">Bütün məlumatları sil. İki dəfə toxunun və %1$d saniyə saxlayın</item>
+    </plurals>
+    <plurals name="wipe_hold_description_keep_saved">
+        <item quantity="one">Söhbətləri və kimliyinizi silin. İki dəfə toxunun və %1$d saniyə saxlayın</item>
+        <item quantity="other">Söhbətləri və kimliyinizi silin. İki dəfə toxunun və %1$d saniyə saxlayın</item>
+    </plurals>
+    <string name="wipe_progress">Silmə düyməsini saxlama gedişi</string>
+    <plurals name="wipe_progress_left">
+        <item quantity="one">%1$d saniyə sonra silinəcək</item>
+        <item quantity="other">%1$d saniyə sonra silinəcək</item>
+    </plurals>
+</resources>

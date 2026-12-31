@@ -1,0 +1,6 @@
+<resources>
+    <string name="onboarding_avatar_note">Dəyişmək üçün avatara toxunun.</string>
+    <string name="onboarding_fingerprint_label">Barmaq izi: %1$s</string>
+    <string name="onboarding_perm_note_android">Android 11 və daha köhnə versiyalarda tətbiq məkan icazəsi istəyir. Android-ə o, Bluetooth cihazlarını axtarmaq üçün lazımdır.</string>
+    <string name="onboarding_location_body">Android 11 və daha köhnə versiyalarda məkan deaktiv olanda Bluetooth telefon tapmır. Tətbiq məkanınızdan istifadə etmir.</string>
+</resources>

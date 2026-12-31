@@ -1,0 +1,21 @@
+<resources>
+    <string name="saved_title">Saxlanmış mesajlar</string>
+    <string name="saved_only_here">Yalnız bu telefonda</string>
+    <string name="saved_system_line">Yalnız bu telefonda. Buradan heç nə göndərilmir.</string>
+    <string name="saved_empty_hint">Özünüz üçün qeydlər, yalnız bu telefonda.</string>
+    <string name="saved_composer_hint">Özünüz üçün qeyd</string>
+    <string name="saved_forwarded_from">Yönləndirilib: %1$s</string>
+    <string name="saved_forwarded_snackbar">Saxlanmış mesajlara əlavə edildi</string>
+    <string name="saved_forward_failed">Saxlanmış mesajlara əlavə etmək alınmadı</string>
+    <string name="saved_text_failed">Saxlanılmadı. Mətniniz hələ buradadır.</string>
+    <string name="saved_save">Saxla</string>
+    <string name="saved_save_voice">Səsli mesajı saxla</string>
+    <string name="saved_rec_review">Yazılır, %1$s. Saxlamağa hazırdır</string>
+    <string name="saved_voice_failed">Səsli mesajı saxlamaq alınmadı</string>
+    <string name="saved_forward_partly">Bəzi mesajlar saxlanılmadı</string>
+    <string name="saved_wipe_header">Təcili silmə</string>
+    <string name="saved_wipe_erase">Saxlanmış mesajları da sil</string>
+    <string name="saved_wipe_erase_on">Bütün söhbətlərlə birlikdə silinir</string>
+    <string name="saved_wipe_erase_off">Mətn qeydləri silmədən sonra adətən qalır. Səsli mesajlar həmişə silinir.</string>
+    <string name="saved_wipe_note">Söhbətlər və kimliyiniz həmişə silinir. Saxlanmış mesajlardakı yönləndirilmiş mesajlar kiminlə yazışdığınızı göstərə bilər.</string>
+</resources>

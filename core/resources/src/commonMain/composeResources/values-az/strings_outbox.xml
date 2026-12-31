@@ -1,0 +1,57 @@
+<resources>
+    <plurals name="outbox_waiting">
+        <item quantity="one">%1$d gözləyir</item>
+        <item quantity="other">%1$d gözləyir</item>
+    </plurals>
+    <plurals name="outbox_failed">
+        <item quantity="one">%1$d göndərilmədi</item>
+        <item quantity="other">%1$d göndərilmədi</item>
+    </plurals>
+    <string name="outbox_summary">%1$s · %2$s</string>
+    <string name="outbox_summary_label">%1$s, %2$s</string>
+    <string name="outbox_nothing">Gözləyən mesaj yoxdur</string>
+    <string name="outbox_line_android">Batareya optimallaşdırması tətbiqi arxa fonda dayandıra bilər.</string>
+    <string name="outbox_line_ios">Tətbiq açıq olmayanda çatdırılma daha yavaş gedir.</string>
+    <string name="outbox_line_empty">Əhatədən kənardakı peer və qrup üzvlərinə yazılan mesajlar burada gözləyir.</string>
+    <string name="outbox_reason_out_of_range">Peer əhatədən kənardadır, son görünmə: %1$s</string>
+    <string name="outbox_reason_out_of_range_now">Peer əhatədən kənardadır</string>
+    <string name="outbox_reason_sending">İndi göndərilir</string>
+    <string name="outbox_reason_waiting_recipient">Alıcının telefonu gözlənilir</string>
+    <string name="outbox_reason_in_range_not_sent">Peer əhatədədir, hələ göndərilməyib</string>
+    <string name="outbox_reason_no_peers">Yaxınlıqda peer yoxdur, sonuncu: %1$s</string>
+    <string name="outbox_reason_photo">%1$s yaxınlıqda olanda bu foto göndəriləcək.</string>
+    <string name="outbox_reason_delivered">Çatdırıldı: %1$d / %2$d</string>
+    <plurals name="outbox_reason_waiting_members">
+        <item quantity="one">%1$d üzvü gözləyir</item>
+        <item quantity="other">%1$d üzvü gözləyir</item>
+    </plurals>
+    <string name="outbox_reason_failed">Çatdırılmadı</string>
+    <plurals name="outbox_reason_not_delivered">
+        <item quantity="one">%1$d üzvə çatdırılmadı</item>
+        <item quantity="other">%1$d üzvə çatdırılmadı</item>
+    </plurals>
+    <string name="outbox_fails_in">%1$d saata ləğv olunur</string>
+    <plurals name="outbox_fails_in_label">
+        <item quantity="one">%1$d saatdan sonra ləğv olunur</item>
+        <item quantity="other">%1$d saatdan sonra ləğv olunur</item>
+    </plurals>
+    <string name="outbox_partly_delivered">Çatdırıldı: %1$d / %2$d. Göndərmə növbəsinin vaxtı bitdi</string>
+    <string name="outbox_too_old">Yenidən göndərmək üçün çox köhnədir</string>
+    <string name="outbox_cancel">Ləğv et</string>
+    <string name="outbox_delete">Sil</string>
+    <string name="outbox_retry">İndi təkrar et</string>
+    <string name="outbox_send_again">Yenidən göndər</string>
+    <string name="outbox_cancel_label">Mesajı ləğv et: %1$s</string>
+    <string name="outbox_retry_label">Mesajı indi təkrar göndər: %1$s</string>
+    <string name="outbox_delete_label">Mesajı sil: %1$s</string>
+    <string name="outbox_send_again_label">Yenidən göndər: %1$s</string>
+    <plurals name="outbox_send_again_group_label">
+        <item quantity="one">“%2$s” qrupunda almayan %1$d üzvə yenidən göndər</item>
+        <item quantity="other">“%2$s” qrupunda almayan %1$d üzvə yenidən göndər</item>
+    </plurals>
+    <string name="outbox_card_label">%1$s üçün mesaj: %2$s. %3$s</string>
+    <string name="outbox_card_group_label">%1$s qrupuna mesaj: %2$s. %3$s</string>
+    <string name="outbox_delete_failed">Mesaj silinmədi. Yenidən cəhd edin.</string>
+    <string name="outbox_send_again_failed">Mesaj yenidən göndərilmədi. Bir də cəhd edin.</string>
+    <string name="outbox_send_again_too_old">Mesaj yenidən göndərmək üçün çox köhnədir.</string>
+</resources>

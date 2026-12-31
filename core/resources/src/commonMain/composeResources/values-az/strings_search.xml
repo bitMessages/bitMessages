@@ -1,0 +1,20 @@
+<resources>
+    <string name="search_open">Axtar</string>
+    <string name="search_close">Axtarışı bağla</string>
+    <string name="search_close_to_tab">Axtarışı bağla, geri: %1$s</string>
+    <string name="tab_search_chats">Söhbətlərdə axtar</string>
+    <string name="tab_search_people">İnsan axtar</string>
+    <string name="search_all_chats">Bütün söhbətlər</string>
+    <string name="search_everyone">Hamı</string>
+    <string name="search_group_chats">Söhbətlər</string>
+    <string name="search_group_people">İnsanlar</string>
+    <string name="search_recent">Son istifadə olunanlar</string>
+    <string name="search_recent_clear_all">Hamısını təmizlə</string>
+    <string name="search_recent_remove">Son axtarışlardan sil: %1$s</string>
+    <string name="search_no_results">“%1$s” üzrə nəticə yoxdur</string>
+    <string name="search_no_results_hint">Axtarış söhbət adlarını və insanları əhatə edir. Mesaj mətnində axtarış sonrakı yeniləmədə gələcək.</string>
+    <plurals name="search_results_count">
+        <item quantity="one">%1$d nəticə</item>
+        <item quantity="other">%1$d nəticə</item>
+    </plurals>
+</resources>
