@@ -1,0 +1,10 @@
+<resources>
+    <plurals name="forward_done">
+        <item quantity="other">채팅 %1$d개로 전달했습니다</item>
+    </plurals>
+    <string name="forward_failed">전달하지 못했습니다</string>
+    <string name="forward_partly">일부 메시지를 전달하지 못했습니다</string>
+    <plurals name="forward_count">
+        <item quantity="other">메시지 %1$d개</item>
+    </plurals>
+</resources>

@@ -1,0 +1,21 @@
+<resources>
+    <string name="saved_title">저장한 메시지</string>
+    <string name="saved_only_here">이 휴대전화에만 있음</string>
+    <string name="saved_system_line">이 휴대전화에만 있습니다. 여기 있는 것은 전송되지 않습니다.</string>
+    <string name="saved_empty_hint">나에게 쓰는 메모, 이 휴대전화에만 있습니다.</string>
+    <string name="saved_composer_hint">나에게 쓰는 메모</string>
+    <string name="saved_forwarded_from">%1$s 님에게서 전달됨</string>
+    <string name="saved_forwarded_snackbar">저장한 메시지에 저장했습니다</string>
+    <string name="saved_forward_failed">저장한 메시지에 저장하지 못했습니다</string>
+    <string name="saved_text_failed">저장하지 못했습니다. 쓴 내용은 그대로 있습니다.</string>
+    <string name="saved_save">저장</string>
+    <string name="saved_save_voice">음성 메시지 저장</string>
+    <string name="saved_rec_review">녹음, %1$s. 저장할 준비 됨</string>
+    <string name="saved_voice_failed">음성 메시지를 저장하지 못했습니다</string>
+    <string name="saved_forward_partly">일부 메시지를 저장하지 못했습니다</string>
+    <string name="saved_wipe_header">긴급 삭제</string>
+    <string name="saved_wipe_erase">저장한 메시지도 지우기</string>
+    <string name="saved_wipe_erase_on">모든 채팅과 함께 지워집니다</string>
+    <string name="saved_wipe_erase_off">텍스트 메모는 보통 삭제 후에도 남습니다. 음성 메시지는 항상 지워집니다.</string>
+    <string name="saved_wipe_note">채팅과 신원은 항상 지워집니다. 저장한 메시지로 전달한 내용에서 누구와 대화하는지 드러날 수 있습니다.</string>
+</resources>

@@ -1,0 +1,51 @@
+<resources>
+    <plurals name="outbox_waiting">
+        <item quantity="other">%1$d개 대기 중</item>
+    </plurals>
+    <plurals name="outbox_failed">
+        <item quantity="other">%1$d개 실패</item>
+    </plurals>
+    <string name="outbox_summary">%1$s · %2$s</string>
+    <string name="outbox_summary_label">%1$s, %2$s</string>
+    <string name="outbox_nothing">대기 중인 항목 없음</string>
+    <string name="outbox_line_android">배터리 최적화 때문에 백그라운드에서 앱이 멈출 수 있습니다.</string>
+    <string name="outbox_line_ios">앱을 열어 두지 않으면 전달이 느려집니다.</string>
+    <string name="outbox_line_empty">범위 밖의 사람과 그룹 멤버에게 보내는 메시지가 여기서 기다립니다.</string>
+    <string name="outbox_reason_out_of_range">%1$s부터 범위 밖</string>
+    <string name="outbox_reason_out_of_range_now">범위 밖</string>
+    <string name="outbox_reason_sending">지금 보내는 중</string>
+    <string name="outbox_reason_waiting_recipient">받는 사람의 휴대전화를 기다리는 중</string>
+    <string name="outbox_reason_in_range_not_sent">범위 안에 있음, 아직 안 보냄</string>
+    <string name="outbox_reason_no_peers">%1$s부터 근처에 아무도 없음</string>
+    <string name="outbox_reason_photo">이 사진은 %1$s 님이 근처에 있을 때 보내집니다.</string>
+    <string name="outbox_reason_delivered">%2$d명 중 %1$d명에게 전달됨</string>
+    <plurals name="outbox_reason_waiting_members">
+        <item quantity="other">멤버 %1$d명을 기다리는 중</item>
+    </plurals>
+    <string name="outbox_reason_failed">전달 안 됨</string>
+    <plurals name="outbox_reason_not_delivered">
+        <item quantity="other">멤버 %1$d명에게 전달 안 됨</item>
+    </plurals>
+    <string name="outbox_fails_in">%1$d시간 뒤 만료</string>
+    <plurals name="outbox_fails_in_label">
+        <item quantity="other">%1$d시간 뒤 만료</item>
+    </plurals>
+    <string name="outbox_partly_delivered">%2$d명 중 %1$d명에게 전달됨. 보낼 편지함의 시간 제한이 끝났습니다</string>
+    <string name="outbox_too_old">너무 오래되어 다시 보낼 수 없음</string>
+    <string name="outbox_cancel">취소</string>
+    <string name="outbox_delete">삭제</string>
+    <string name="outbox_retry">지금 다시 시도</string>
+    <string name="outbox_send_again">다시 보내기</string>
+    <string name="outbox_cancel_label">%1$s 님에게 보내는 메시지 취소</string>
+    <string name="outbox_retry_label">%1$s 님에게 보내는 메시지 지금 다시 시도</string>
+    <string name="outbox_delete_label">%1$s 님에게 보내는 메시지 삭제</string>
+    <string name="outbox_send_again_label">%1$s 님에게 다시 보내기</string>
+    <plurals name="outbox_send_again_group_label">
+        <item quantity="other">%2$s에서 받지 못한 멤버 %1$d명에게 다시 보내기</item>
+    </plurals>
+    <string name="outbox_card_label">%1$s 님에게 보내는 메시지: %2$s. %3$s</string>
+    <string name="outbox_card_group_label">%1$s 그룹에 보내는 메시지: %2$s. %3$s</string>
+    <string name="outbox_delete_failed">메시지를 삭제하지 못했습니다. 다시 시도하세요.</string>
+    <string name="outbox_send_again_failed">메시지를 다시 보내지 못했습니다. 다시 시도하세요.</string>
+    <string name="outbox_send_again_too_old">메시지가 너무 오래되어 다시 보낼 수 없습니다.</string>
+</resources>

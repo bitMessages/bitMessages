@@ -1,0 +1,4 @@
+<resources>
+    <string name="voice_microphone_denied">음성 메시지를 녹음하려면 설정에서 이 앱에 마이크를 허용하세요.</string>
+    <string name="voice_recording_failed">음성 메시지를 녹음하지 못했습니다. 다시 시도하세요.</string>
+</resources>

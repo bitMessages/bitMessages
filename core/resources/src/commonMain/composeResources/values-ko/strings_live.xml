@@ -1,0 +1,29 @@
+<resources>
+    <string name="live_title">이 구역 라이브</string>
+    <plurals name="live_in_area">
+        <item quantity="other">이 구역에 %1$d명 · 공개</item>
+    </plurals>
+    <string name="live_out_of_range">범위 밖</string>
+    <string name="live_public">공개 채팅</string>
+    <plurals name="live_in_area_description">
+        <item quantity="other">이 구역에 %1$d명, 공개</item>
+    </plurals>
+    <string name="live_banner_public">공개. 암호화되지 않음. 메시가 닿는 사람은 누구나 읽을 수 있습니다.</string>
+    <string name="live_nickname_verified">%1$s, 인증됨</string>
+    <string name="live_nickname_fingerprint">%1$s, 지문 시작 부분 %2$s</string>
+    <string name="live_nickname_options">옵션 열기</string>
+    <string name="live_event_joined">%1$s 님이 구역에 들어왔습니다</string>
+    <string name="live_event_you_left">%1$s에 구역을 벗어났습니다</string>
+    <string name="live_empty_title">아직 메시지가 없습니다</string>
+    <string name="live_empty_hint">공개, 암호화되지 않음: 메시가 닿는 사람은 누구나 읽을 수 있습니다.</string>
+    <string name="live_composer_placeholder">이 구역의 모두에게 메시지</string>
+    <string name="live_send">이 구역의 모두에게 보내기</string>
+    <string name="live_nobody_near">지금 근처에 아무도 없습니다.</string>
+    <string name="live_not_sent">보내지 못함</string>
+    <string name="live_still_nobody">아직 근처에 아무도 없습니다. 보내지 못했습니다.</string>
+    <string name="live_still_no_bluetooth">%1$s 보내지 못했습니다.</string>
+    <string name="live_counter_hint">라이브 메시지는 패킷 하나에 들어가야 합니다.</string>
+    <string name="live_counter_hint_over">이 구역 라이브에 쓰기에는 너무 깁니다. 줄이세요.</string>
+    <string name="live_action_message_privately">개인 메시지 보내기</string>
+    <string name="live_no_private_chat">개인 채팅을 열지 못했습니다.</string>
+</resources>
