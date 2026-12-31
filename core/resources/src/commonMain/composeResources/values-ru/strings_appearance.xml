@@ -44,6 +44,7 @@
     <string name="appearance_text_larger">Крупнее</string>
     <string name="appearance_text_largest">Самый крупный</string>
     <string name="background_none">Без фона</string>
+    <string name="background_gradient">Градиент</string>
     <string name="background_ridges">Хребты</string>
     <string name="background_flow">Волны</string>
     <string name="background_aurora">Сияние</string>

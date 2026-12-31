@@ -804,10 +804,21 @@ class WipeStepsTest {
 
     /** The user holds the button to the end; gives what the wipe ended with. */
     private suspend fun hold(wipe: DefaultWipeService): WipeState {
+        press(wipe)
+        return ended(wipe)
+    }
+
+    /**
+     * On the thread of the test, which runs the timer too, as the main thread does in the app. Pressed on another
+     * thread, the hold could be over in virtual time before the check.
+     */
+    private fun press(wipe: DefaultWipeService) {
         wipe.holdStarted()
         assertIs<WipeState.Holding>(wipe.state.value)
-        return wipe.state.first { it is WipeState.Failed || it == WipeState.Idle }
     }
+
+    private suspend fun ended(wipe: DefaultWipeService): WipeState =
+        wipe.state.first { it is WipeState.Failed || it == WipeState.Idle }
 
     @Test
     fun a_key_store_that_refuses_only_for_a_moment_costs_no_notes() = runTest {
@@ -908,9 +919,10 @@ class WipeStepsTest {
         val silent = SilentStore(kept)
         val wipe = newWipe(steps(keep(silent)))
 
+        press(wipe)
         assertEquals(
             WipeState.Failed(WipeStep.StopRuntime),
-            withContext(Dispatchers.Default) { withTimeout(30_000) { hold(wipe) } },
+            withContext(Dispatchers.Default) { withTimeout(30_000) { ended(wipe) } },
         )
 
         assertTrue(marker.exists())

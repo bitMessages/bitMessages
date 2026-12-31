@@ -56,7 +56,7 @@ class ChatBackgroundsComponentTest {
         assertEquals(ChatBackground.Mesh, model.current)
         assertEquals(ChatBackground.entries.size, model.backgrounds.size)
         assertEquals(ChatBackground.None, model.backgrounds.last())
-        assertEquals(ChatBackground.Ridges, model.backgrounds.first())
+        assertEquals(ChatBackground.Gradient, model.backgrounds.first())
     }
 
     @Test
@@ -110,7 +110,7 @@ class ChatBackgroundsComponentTest {
         gallery.previewSlot.value.child!!.instance.onSetClicked()
 
         assertEquals(1, told)
-        assertEquals(ChatBackground.None, gallery.model.value.current)
+        assertEquals(Appearance().chatBackground, gallery.model.value.current)
         assertNull(gallery.previewSlot.value.child)
         assertEquals(emptyList(), outputs, "the gallery stays")
     }

@@ -13,5 +13,5 @@ data class Appearance(
     val wallpaperColors: Boolean = false,
     val pureBlack: Boolean = false,
     val messageTextSize: MessageTextSize = MessageTextSize.Default,
-    val chatBackground: ChatBackground = ChatBackground.None,
+    val chatBackground: ChatBackground = ChatBackground.Gradient,
 )

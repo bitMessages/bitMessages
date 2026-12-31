@@ -5,6 +5,7 @@ import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.background_aurora
 import com.yet1other.bit.resources.background_doodles
 import com.yet1other.bit.resources.background_flow
+import com.yet1other.bit.resources.background_gradient
 import com.yet1other.bit.resources.background_mesh
 import com.yet1other.bit.resources.background_none
 import com.yet1other.bit.resources.background_ridges
@@ -17,6 +18,7 @@ internal val ChatBackground.label: StringResource
     get() =
         when (this) {
             ChatBackground.None -> Res.string.background_none
+            ChatBackground.Gradient -> Res.string.background_gradient
             ChatBackground.Ridges -> Res.string.background_ridges
             ChatBackground.Flow -> Res.string.background_flow
             ChatBackground.Aurora -> Res.string.background_aurora

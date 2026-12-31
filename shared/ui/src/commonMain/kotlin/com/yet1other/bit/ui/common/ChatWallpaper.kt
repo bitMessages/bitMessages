@@ -172,7 +172,9 @@ private class Wall(val skyFromA: Boolean, val layers: List<WallLayer>)
 /** Layer order follows the design: ::before, the four i, ::after. */
 private fun wallOf(background: ChatBackground): Wall? =
     when (background) {
-        ChatBackground.None -> null
+        // Drawn by GradientWallpaper: its layers are not whole pictures.
+        ChatBackground.None,
+        ChatBackground.Gradient -> null
         ChatBackground.Ridges ->
             Wall(
                 skyFromA = true,
@@ -260,14 +262,16 @@ private fun wallOf(background: ChatBackground): Wall? =
 /**
  * C21 Chat background: the picture behind a chat's messages, in the current theme's colours. It is decoration only, so
  * it is hidden from screen readers by having no semantics. [tile] is the Doodles repeat size: 300 dp behind a chat, 150
- * dp in the small picker tiles.
+ * dp in the small picker tiles. [step] moves the points of [ChatBackground.Gradient], the only one that moves.
  */
 @Composable
 internal fun ChatWallpaper(
     background: ChatBackground,
     modifier: Modifier = Modifier,
     tile: Dp = 300.dp,
+    step: () -> Float = { 0f },
 ) {
+    if (background == ChatBackground.Gradient) return GradientWallpaper(step, tile, modifier)
     val wall = remember(background) { wallOf(background) } ?: return
     val scheme = MaterialTheme.colorScheme
     val dark = LocalDarkTheme.current

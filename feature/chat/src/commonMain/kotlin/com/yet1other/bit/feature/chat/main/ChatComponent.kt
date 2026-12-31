@@ -358,6 +358,11 @@ interface ChatComponent : BackHandlerOwner {
         val hasNewer: Boolean = false,
         /** The number on the button down: the unread messages below what is on the screen. */
         val unreadBelow: Int = 0,
+        /**
+         * Grows with each new message you send while the chat is open, wherever the list stands. An album counts once,
+         * and a message sent again not at all.
+         */
+        val sent: Int = 0,
         /** The kind and the messages are the chat's, not the empty start. */
         val loaded: Boolean = true,
         /** The emoji that one tap sends from the empty state; null where the chat offers none. */

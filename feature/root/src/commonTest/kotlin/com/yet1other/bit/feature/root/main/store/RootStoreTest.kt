@@ -94,7 +94,7 @@ class RootStoreTest {
     @Test
     fun theStateFollowsTheIdentityTheWipeAndTheSettings() {
         val store = store()
-        assertEquals(RootStore.State(wipe = WipeState.Idle), store.state)
+        assertEquals(RootStore.State(wipe = WipeState.Idle, appearance = Appearance()), store.state)
 
         identity.state.value = ready
         wipe.state.value = WipeState.Erasing(WipeStep.Keys)

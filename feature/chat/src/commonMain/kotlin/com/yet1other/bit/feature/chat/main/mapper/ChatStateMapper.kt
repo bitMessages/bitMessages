@@ -102,6 +102,7 @@ internal fun ChatStore.State.toModel(zone: TimeZone, now: Instant): Model {
         place = place?.let { ChatComponent.ListPlace(it.move, item = it.at?.let(::itemOf), below = it.offset) },
         hasNewer = hasNewer,
         unreadBelow = unread,
+        sent = sent,
         composer =
             editComposer()
                 ?: Composer(

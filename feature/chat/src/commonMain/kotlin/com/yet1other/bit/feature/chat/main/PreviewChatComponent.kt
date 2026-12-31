@@ -227,6 +227,7 @@ class PreviewChatComponent(
     private var muted: Boolean = state == State.Muted
     private val voice: Voice = if (state == State.Voice) Voice.Available else Voice.NotAvailable
     private var nextKey = 100
+    private var sentCount = 0
     private var minute = 33
 
     private val current = MutableValue(modelOf())
@@ -510,7 +511,7 @@ class PreviewChatComponent(
             return
         }
         val sent = ownMessage(text.trim(), reply)
-        entries = entries + sent
+        addOwn(sent)
         goTo(null)
         text = ""
         reply = null
@@ -519,8 +520,13 @@ class PreviewChatComponent(
 
     override fun onGreetingClicked() {
         val greeting = current.value.greeting ?: return
-        entries = entries + ownMessage(greeting, reply = null)
+        addOwn(ownMessage(greeting, reply = null))
         render()
+    }
+
+    private fun addOwn(message: PreviewEntry.Message) {
+        entries = entries + message
+        sentCount++
     }
 
     private fun ownMessage(text: String, reply: MessageKey?): PreviewEntry.Message {
@@ -802,7 +808,7 @@ class PreviewChatComponent(
                             time = nextTime(),
                             status = MessageStatus.Sending,
                         )
-                    entries = entries + album
+                    addOwn(album)
                     render()
                 }
             }
@@ -854,7 +860,7 @@ class PreviewChatComponent(
                             time = nextTime(),
                             status = if (reach is Reach.OutOfRange) MessageStatus.Queued else MessageStatus.Sending,
                         )
-                    entries = entries + sent
+                    addOwn(sent)
                     render()
                 }
             }
@@ -934,6 +940,7 @@ class PreviewChatComponent(
             canReact = !blocked && can.canReact,
             items = itemsOf(messages),
             place = place,
+            sent = sentCount,
             composer =
                 Composer(
                     text = text,
