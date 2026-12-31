@@ -1,0 +1,21 @@
+<resources>
+    <string name="saved_title">સેવ કરેલા મેસેજ</string>
+    <string name="saved_only_here">ફક્ત આ ફોન પર</string>
+    <string name="saved_system_line">ફક્ત આ ફોન પર. અહીંથી કંઈ મોકલાતું નથી.</string>
+    <string name="saved_empty_hint">તમારા માટે નોંધ, ફક્ત આ ફોન પર.</string>
+    <string name="saved_composer_hint">તમારા માટે નોંધ</string>
+    <string name="saved_forwarded_from">%1$s તરફથી ફૉરવર્ડ કરેલ</string>
+    <string name="saved_forwarded_snackbar">“સેવ કરેલા મેસેજ”માં સેવ થયું</string>
+    <string name="saved_forward_failed">“સેવ કરેલા મેસેજ”માં સેવ થઈ શક્યું નહીં</string>
+    <string name="saved_text_failed">સેવ થયું નહીં. તમારું ટેક્સ્ટ હજી અહીં છે.</string>
+    <string name="saved_save">સેવ કરો</string>
+    <string name="saved_save_voice">વૉઇસ મેસેજ સેવ કરો</string>
+    <string name="saved_rec_review">રેકોર્ડિંગ, %1$s. સેવ કરવા માટે તૈયાર</string>
+    <string name="saved_voice_failed">વૉઇસ મેસેજ સેવ થઈ શક્યો નહીં</string>
+    <string name="saved_forward_partly">કેટલાક મેસેજ સેવ થયા નહીં</string>
+    <string name="saved_wipe_header">ઇમર્જન્સી વાઇપ</string>
+    <string name="saved_wipe_erase">“સેવ કરેલા મેસેજ” પણ ભૂંસો</string>
+    <string name="saved_wipe_erase_on">બધી ચેટ સાથે ભૂંસાશે</string>
+    <string name="saved_wipe_erase_off">વાઇપ પછી ટેક્સ્ટ નોંધ સામાન્ય રીતે રહે છે. વૉઇસ મેસેજ હંમેશાં ભૂંસાય છે.</string>
+    <string name="saved_wipe_note">ચેટ અને તમારી ઓળખ હંમેશાં ભૂંસાય છે. “સેવ કરેલા મેસેજ”માંના ફૉરવર્ડ મેસેજ પરથી ખબર પડી શકે છે કે તમે કોની સાથે વાત કરો છો.</string>
+</resources>

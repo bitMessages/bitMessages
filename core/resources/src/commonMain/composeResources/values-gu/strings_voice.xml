@@ -1,0 +1,4 @@
+<resources>
+    <string name="voice_microphone_denied">વૉઇસ મેસેજ રેકોર્ડ કરવા સેટિંગમાં આ ઍપને માઇક્રોફોનની મંજૂરી આપો.</string>
+    <string name="voice_recording_failed">વૉઇસ મેસેજ રેકોર્ડ થઈ શક્યો નહીં. ફરી પ્રયાસ કરો.</string>
+</resources>

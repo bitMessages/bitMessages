@@ -123,6 +123,7 @@
 				fa,
 				fi,
 				fr,
+				gu,
 				he,
 				hi,
 				hr,
