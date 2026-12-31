@@ -1,0 +1,19 @@
+<resources>
+    <string name="people_scan_qr">QR کوڈ اسکین کریں</string>
+    <string name="people_section_in_area">ابھی آس پاس · %1$d</string>
+    <string name="people_section_in_area_label">ابھی آس پاس، %1$d</string>
+    <string name="people_section_in_area_empty">ابھی آس پاس</string>
+    <string name="people_section_favorites">پسندیدہ</string>
+    <string name="people_section_verified">تصدیق شدہ</string>
+    <string name="people_section_recent">حال ہی میں موجود</string>
+    <string name="people_section_results">“%1$s” کے نتائج</string>
+    <string name="people_no_one_refresh">ابھی آس پاس کوئی نہیں۔ دوبارہ تلاش کے لیے نیچے کھینچیں۔</string>
+    <string name="people_no_one">ابھی آس پاس کوئی نہیں۔</string>
+    <string name="people_no_results">“%1$s” سے کوئی نہیں ملتا۔</string>
+    <string name="people_seen">آخری موجودگی: %1$s</string>
+    <string name="people_favorite">پسندیدہ</string>
+    <string name="people_open_profile">پروفائل کھولیں</string>
+    <string name="people_empty_title">ابھی کوئی نہیں</string>
+    <string name="people_empty_body">لوگ آس پاس ہوں تو یہاں نظر آتے ہیں۔</string>
+    <string name="people_no_selection">کسی شخص کو منتخب کریں</string>
+</resources>

@@ -1,0 +1,4 @@
+<resources>
+    <string name="voice_microphone_denied">صوتی پیغامات ریکارڈ کرنے کے لیے سیٹنگز میں اس ایپ کو مائیکروفون کی اجازت دیں۔</string>
+    <string name="voice_recording_failed">صوتی پیغام ریکارڈ نہیں ہو سکا۔ دوبارہ کوشش کریں۔</string>
+</resources>

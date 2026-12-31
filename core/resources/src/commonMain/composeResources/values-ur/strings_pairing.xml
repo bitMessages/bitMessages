@@ -1,0 +1,23 @@
+<resources>
+    <string name="pairing_ask_title">تیز ٹرانسفر کے لیے پیئر کریں؟</string>
+    <string name="pairing_ask_body">%1$s کو 1 MB سے بڑی تصاویر اور فائلیں بھیجنے کے لیے تیز ٹرانسفر درکار ہے۔ %1$s کے فون کے ساتھ ایک بار 6 ہندسوں کے PIN سے پیئرنگ کرنی ہو گی۔</string>
+    <string name="pairing_pair">پیئر کریں</string>
+    <string name="pairing_pair_unavailable">پیئر کریں، 6 ہندسے لکھنے تک دستیاب نہیں</string>
+    <string name="pairing_show_title">یہ PIN %1$s کے فون پر لکھیں</string>
+    <string name="pairing_show_body">دونوں فون قریب رکھیں۔</string>
+    <string name="pairing_pin_description">PIN: %1$s</string>
+    <string name="pairing_enter_title">%1$s کے فون والا PIN لکھیں</string>
+    <string name="pairing_enter_body">%1$s کے فون پر 6 ہندسوں کا PIN نظر آ رہا ہے۔</string>
+    <string name="pairing_pin_label">6 ہندسوں کا PIN</string>
+    <string name="pairing_pin_help">%1$s کے فون پر دکھایا گیا ہے · 6 میں سے %2$d ہندسے</string>
+    <string name="pairing_pin_help_description">%1$s کے فون پر دکھایا گیا ہے۔ 6 میں سے %2$d ہندسے۔</string>
+    <string name="pairing_waiting_title">%1$s کے ساتھ پیئرنگ</string>
+    <string name="pairing_waiting_body">پیئرنگ مکمل ہونے تک دونوں فون قریب رکھیں۔</string>
+    <string name="pairing_progress">پیئرنگ</string>
+    <string name="pairing_success_title">تیز ٹرانسفر آن ہے</string>
+    <string name="pairing_success_body">%1$s قریب ہوں تو تصاویر اور فائلیں تیز ٹرانسفر سے جائیں گی۔ %1$s کی پروفائل میں اب یہ نظر آتا ہے۔</string>
+    <string name="pairing_done">ہو گیا</string>
+    <string name="pairing_failure_title">پیئرنگ مکمل نہیں ہوئی</string>
+    <string name="pairing_failure_body">دونوں فون قریب رکھیں اور دیکھ لیں کہ Wi-Fi آن ہے۔ پھر دوبارہ کوشش کریں۔</string>
+    <string name="pairing_try_again">دوبارہ کوشش کریں</string>
+</resources>

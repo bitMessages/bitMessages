@@ -146,6 +146,7 @@
 				sv,
 				tr,
 				uk,
+				ur,
 				uz,
 				vi,
 				"zh-HK",
