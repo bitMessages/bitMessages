@@ -54,7 +54,8 @@ would need screenshots in it.
 ## Store listing from GitHub (`.github/workflows/store-listing.yml`)
 
 `gh workflow run store-listing.yml -f store=all` (or Actions > Store listing > Run workflow; `google-play`, `app-store`
-or `all`) runs the two listing lanes on `main`. Google Play takes a listing only after the app's first bundle is there.
+or `all`) runs the two listing lanes on `main`. Google Play takes a listing only when internal testing has a release; the
+lane looks it up and does not change it.
 
 ## Which keys can be shared
 
