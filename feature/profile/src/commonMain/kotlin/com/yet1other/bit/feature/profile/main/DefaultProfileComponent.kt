@@ -48,7 +48,8 @@ internal class DefaultProfileComponent(
 
     private val store = instanceKeeper.getStore { storeFactory.create(chat) }
 
-    private val zone = TimeZone.currentSystemDefault()
+    private val zone
+        get() = TimeZone.currentSystemDefault()
 
     override val model: Value<ProfileComponent.Model> = store.asValue().map { it.toModel(zone, Clock.System.now()) }
 

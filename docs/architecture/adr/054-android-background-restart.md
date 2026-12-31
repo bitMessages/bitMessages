@@ -61,3 +61,10 @@ Needs `MeshRuntime.stop` (branch `m8/mesh-off`) first.
 ## To verify on a phone
 Kill from the recent apps with the mesh running; `adb shell am kill`; reboot then unlock; install an update; each with
 the mesh off, the permission revoked, and before onboarding. Android 12, 14 and 15 if possible.
+
+## Change of 2026-12-31: the service first, the decision after it
+On the phone test a Pixel 6a got the boot broadcast 46 s after the unlock, and the launch took 29 s more. The decision had 8 s, so it
+ended without an answer: no service, and Android froze the process. Now the receiver asks for the service at once, when the phone is
+unlocked and Bluetooth is permitted, as the sticky restart always did. The service decides while it is in the foreground, with a limit of
+60 s, and stops on every answer but Go (`MeshUndecidedStart`). Until then the notification has the neutral title of its channel and no
+action. The cost: with the mesh or its background work off, that notification shows for some seconds after a reboot or an update.

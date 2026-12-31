@@ -91,6 +91,8 @@ import com.yet1other.bit.resources.AppTheme
 import com.yet1other.bit.resources.AppTokens
 import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.action_open_location
+import com.yet1other.bit.resources.common_clock_body
+import com.yet1other.bit.resources.common_clock_title
 import com.yet1other.bit.resources.groups_delete_chat
 import com.yet1other.bit.resources.groups_leave_action
 import com.yet1other.bit.resources.home_action_archive
@@ -155,6 +157,7 @@ import com.yet1other.bit.resources.ic_notifications_off
 import com.yet1other.bit.resources.ic_public
 import com.yet1other.bit.resources.ic_push_pin
 import com.yet1other.bit.resources.ic_radar
+import com.yet1other.bit.resources.ic_schedule
 import com.yet1other.bit.resources.ic_search
 import com.yet1other.bit.resources.live_public
 import com.yet1other.bit.resources.tab_chats
@@ -413,6 +416,7 @@ private fun HomeList(
                         if (model.network.bluetooth != Bluetooth.On) {
                             BluetoothCard(model.network.bluetooth, onAction = component::onBluetoothActionClicked)
                         }
+                        if (model.checkClock) ClockCard()
                         model.liveArea?.let {
                             LiveAreaRow(it, model.network.bluetooth, onClick = component::onLiveAreaClicked)
                         }
@@ -435,6 +439,7 @@ private fun HomeList(
                 BluetoothCard(model.network.bluetooth, onAction = component::onBluetoothActionClicked)
             }
         }
+        if (model.checkClock) item(key = "clock", contentType = "bluetooth") { ClockCard() }
         model.liveArea?.let { live ->
             item(key = "live", contentType = "live") {
                 LiveAreaRow(live, model.network.bluetooth, onClick = component::onLiveAreaClicked)
@@ -660,6 +665,26 @@ private fun BluetoothCard(bluetooth: Bluetooth, onAction: () -> Unit) {
                     actionIcon = null,
                 )
         }
+    WarningCard(card, onAction)
+}
+
+/** Nobody can be reached because a clock differs. No button: iOS has no public link to that page. */
+@Composable
+private fun ClockCard() {
+    WarningCard(
+        CardText(
+            icon = Res.drawable.ic_schedule,
+            title = Res.string.common_clock_title,
+            body = Res.string.common_clock_body,
+            action = null,
+            actionIcon = null,
+        ),
+        onAction = {},
+    )
+}
+
+@Composable
+private fun WarningCard(card: CardText, onAction: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Card(
         modifier =
@@ -1038,6 +1063,18 @@ private fun HomeDarkPreview() {
 @Composable
 private fun HomeBluetoothOffPreview() {
     AppTheme(darkTheme = false) { ChatsContent(PreviewChatsComponent(PreviewChatsComponent.State.Error)) }
+}
+
+@Preview
+@Composable
+private fun HomeClockLightPreview() {
+    AppTheme(darkTheme = false) { ChatsContent(PreviewChatsComponent(PreviewChatsComponent.State.ClockDiffers)) }
+}
+
+@Preview
+@Composable
+private fun HomeClockDarkPreview() {
+    AppTheme(darkTheme = true) { ChatsContent(PreviewChatsComponent(PreviewChatsComponent.State.ClockDiffers)) }
 }
 
 /** The smallest phone, 320 dp: nobody in the area, then each thing that can be off. */

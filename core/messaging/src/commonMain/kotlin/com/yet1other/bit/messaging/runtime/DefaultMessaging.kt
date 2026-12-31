@@ -302,7 +302,7 @@ class DefaultMessaging(
             wall,
             random,
         )
-    private val liveFeed = LiveFeed()
+    private val liveFeed = LiveFeed(clock)
 
     /** One stream for the process: collect it before [start]. */
     val live: LiveStream

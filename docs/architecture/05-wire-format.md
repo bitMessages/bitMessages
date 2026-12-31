@@ -137,7 +137,7 @@ The check code of the two phones is never sent; how it is computed: ADR-013, ame
 - Origin sets `initial TTL` = 7 (the product maximum). Relays may lower it (ADR-020), never raise it.
 - `hops` = number of relays so far. `hops == 0` on receipt means "nearby" (1 hop) and is used by verification.
 - Seen-set key: `(sender, packetId)`. Capacity 16 384 entries, entry lifetime 15 min, in memory only.
-- Packets with `timestamp` more than 15 min from local time are dropped (`clock_skew_drops`). Directed Noise
+- Packets with `timestamp` more than 15 min from local time are dropped (`clock_skew_drops`). A phone that reaches nobody and drops such packets tells its user to check the date and time (`LiveArea.clockDiffers`). Directed Noise
   packets are also protected by the Noise replay window; app payloads by `messageId` dedup in the database.
 - Two IDs, two jobs: `packetId` (new per attempt) drives mesh dedup; `messageId` (stable across retries and
   "Send again") drives end-to-end idempotency.

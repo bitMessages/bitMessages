@@ -103,6 +103,10 @@ interface ChatsComponent : BackHandlerOwner {
     data class Model(
         val query: String,
         val network: NetworkChip,
+        /**
+         * Nobody can be reached and a clock is why: the card "Check the date and time". Never with Bluetooth not on.
+         */
+        val checkClock: Boolean = false,
         /** The Live area row; null until the Live area reports its count. */
         val liveArea: LiveArea?,
         /**

@@ -130,7 +130,9 @@ internal class DefaultChatComponent(
 ) : ChatComponent, ComponentContext by componentContext {
 
     private val store = instanceKeeper.getStore { storeFactory.create(chat) }
-    private val zone = TimeZone.currentSystemDefault()
+    private val zone
+        get() = TimeZone.currentSystemDefault()
+
     private val menuNavigation = SlotNavigation<MenuConfig>()
     private val sheetNavigation = SlotNavigation<SheetConfig>()
     private val dialogNavigation = SlotNavigation<DialogConfig>()

@@ -10,8 +10,8 @@ import com.yet1other.bit.common.Log
  * (Android 14 refuses a `connectedDevice` service without them), and stops only when the mesh stops. A start the system
  * refuses is tried again the next time the app comes to the foreground, not before.
  *
- * Without an activity the service runs only after [MeshSystemStart] said Go: [startFromBackground] at the boot or an
- * update of the app, [adopt] for the sticky restart after a kill.
+ * A start by the system (the boot, an update of the app, the sticky restart after a kill) is not wanted until
+ * [MeshSystemStart] said Go ([MeshUndecidedStart], then [adopt]).
  *
  * Not thread-safe: every call comes from the main thread.
  */
@@ -43,8 +43,8 @@ class MeshServiceController(
     }
 
     /**
-     * The boot or an update of the app, with the mesh already running: asks for the service from the background, which
-     * Android allows while it delivers those broadcasts. A refusal is not tried again until the app opens.
+     * The user leaves while the mesh is coming up: asks for the service while Android still allows it. A refusal is not
+     * tried again until the app opens.
      */
     fun startFromBackground() {
         if (wanted) return
@@ -52,7 +52,7 @@ class MeshServiceController(
         attempt(start)
     }
 
-    /** The sticky restart: the system started the service itself, and it is already in the foreground. */
+    /** A start by the system that got its Go: the service is in the foreground already. */
     fun adopt() {
         wanted = true
     }

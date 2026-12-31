@@ -81,7 +81,11 @@ class NetworkComponentTest {
             area.area.value = now
             assertEquals(shown, network.model.value.now)
         }
+        area.area.value = LiveArea(inArea = 0, bluetoothOn = true, clockDiffers = true)
+        assertEquals(Now.ClockDiffers, network.model.value.now)
         // Why it cannot run comes first.
+        area.area.value = LiveArea(inArea = 0, bluetoothOn = false, clockDiffers = true)
+        assertEquals(Now.BluetoothOff, network.model.value.now)
         area.area.value = LiveArea(inArea = 0, bluetoothOn = false)
         bluetooth.permission.value = BluetoothPermission.Denied
         assertEquals(Now.NoBluetooth, network.model.value.now)

@@ -54,7 +54,8 @@ internal class DefaultGroupInfoComponent(
 
     private val store = instanceKeeper.getStore { storeFactory.create(group) }
 
-    private val zone = TimeZone.currentSystemDefault()
+    private val zone
+        get() = TimeZone.currentSystemDefault()
 
     override val model: Value<GroupInfoComponent.Model> = store.asValue().map { it.toModel(zone, Clock.System.now()) }
 

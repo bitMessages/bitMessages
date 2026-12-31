@@ -12,10 +12,13 @@ import com.yet1other.bit.feature.tab.settings.page.network.NetworkComponent.Now
 import com.yet1other.bit.feature.tab.settings.page.network.PreviewNetworkComponent
 import com.yet1other.bit.resources.AppTheme
 import com.yet1other.bit.resources.Res
+import com.yet1other.bit.resources.common_clock_body
+import com.yet1other.bit.resources.common_clock_title
 import com.yet1other.bit.resources.home_bt_off_title
 import com.yet1other.bit.resources.ic_bluetooth_disabled
 import com.yet1other.bit.resources.ic_location_off
 import com.yet1other.bit.resources.ic_radar
+import com.yet1other.bit.resources.ic_schedule
 import com.yet1other.bit.resources.ic_sync
 import com.yet1other.bit.resources.settings_background
 import com.yet1other.bit.resources.settings_background_off
@@ -73,6 +76,13 @@ internal fun NetworkContent(component: NetworkComponent, modifier: Modifier = Mo
                 ) {
                     WarningButton(stringResource(Res.string.settings_net_allow), component::onFixClicked)
                 }
+            // No button: iOS has no public link to the page of the date and time.
+            Now.ClockDiffers ->
+                SettingsWarning(
+                    icon = painterResource(Res.drawable.ic_schedule),
+                    title = stringResource(Res.string.common_clock_title),
+                    text = stringResource(Res.string.common_clock_body),
+                )
             Now.LocationOff ->
                 SettingsWarning(
                     icon = painterResource(Res.drawable.ic_location_off),
@@ -159,4 +169,16 @@ private fun NetworkBluetoothOffPreview() {
 @Composable
 private fun NetworkNoBluetoothPreview() {
     AppTheme(darkTheme = false) { NetworkContent(PreviewNetworkComponent(now = Now.NoBluetooth, background = false)) }
+}
+
+@Preview
+@Composable
+private fun NetworkClockLightPreview() {
+    AppTheme(darkTheme = false) { NetworkContent(PreviewNetworkComponent(now = Now.ClockDiffers)) }
+}
+
+@Preview
+@Composable
+private fun NetworkClockDarkPreview() {
+    AppTheme(darkTheme = true) { NetworkContent(PreviewNetworkComponent(now = Now.ClockDiffers)) }
 }

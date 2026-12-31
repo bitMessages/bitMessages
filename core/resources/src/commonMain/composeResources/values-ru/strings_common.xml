@@ -19,4 +19,7 @@
         <item quantity="many">Ещё %1$d реакций</item>
         <item quantity="other">Ещё %1$d реакции</item>
     </plurals>
+    <!-- Nobody can be reached because the clock of a phone nearby differs from ours. -->
+    <string name="common_clock_title">Проверьте дату и время</string>
+    <string name="common_clock_body">Время на этом телефоне и на телефоне рядом различается, поэтому они не соединяются. Включите автоматическую дату и время в настройках.</string>
 </resources>

@@ -17,6 +17,7 @@ import com.yet1other.bit.domain.chat.model.ChatMessage
 import com.yet1other.bit.domain.chat.model.SendResult
 import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.BluetoothPermission
+import com.yet1other.bit.domain.live.LiveArea
 import com.yet1other.bit.messaging.LiveAround
 import com.yet1other.bit.messaging.LiveSender as MeshLiveSender
 import com.yet1other.bit.messaging.LiveStream
@@ -101,6 +102,15 @@ class MeshLiveSourceTest {
         assertContentEquals(id(9), message.replyTo)
         assertEquals(77, message.sentAtMs)
         assertNull(assertIs<LiveEvent.Message>(plain).replyTo)
+    }
+
+    @Test
+    fun theAreaIsMappedFieldByField() = runTest {
+        assertEquals(LiveArea(0, 0, bluetoothOn = null, clockDiffers = false), source.area.first())
+        stream.around.value = LiveAround(2, 3, bluetoothOn = true)
+        assertEquals(LiveArea(2, 3, bluetoothOn = true, clockDiffers = false), source.area.first())
+        stream.around.value = LiveAround(bluetoothOn = true, clockDiffers = true)
+        assertEquals(LiveArea(0, 0, bluetoothOn = true, clockDiffers = true), source.area.first())
     }
 
     @Test

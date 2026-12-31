@@ -139,6 +139,21 @@ class SettingsComponentTest {
     }
 
     @Test
+    fun theClockComesAfterBluetoothAndIsSaidOnTheTopAndTheNetworkRow() {
+        val component = component()
+
+        live.area.value = LiveArea(inArea = 0, bluetoothOn = true, clockDiffers = true)
+        assertEquals<Near?>(Near.ClockDiffers, component.model.value.near)
+        assertTrue(Row.Network(Near.ClockDiffers) in component.rows())
+
+        live.area.value = LiveArea(inArea = 0, bluetoothOn = false, clockDiffers = true)
+        assertEquals<Near?>(Near.BluetoothOff, component.model.value.near)
+
+        bluetooth.permission.value = BluetoothPermission.Denied
+        assertEquals<Near?>(Near.NoBluetooth, component.model.value.near)
+    }
+
+    @Test
     fun withoutBluetoothTheTopAndTheNetworkRowSayWhy() {
         val component = component()
 

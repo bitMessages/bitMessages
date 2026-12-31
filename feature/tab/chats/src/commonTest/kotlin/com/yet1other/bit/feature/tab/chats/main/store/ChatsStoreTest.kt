@@ -480,6 +480,21 @@ class ChatsStoreTest {
     }
 
     @Test
+    fun theClockIsNamedOnlyWhenNothingElseIsOff() {
+        liveArea.value = LiveArea(0, bluetoothOn = true, clockDiffers = true)
+        assertTrue(model().checkClock)
+
+        liveArea.value = LiveArea(0, bluetoothOn = false, clockDiffers = true)
+        assertFalse(model().checkClock)
+
+        liveArea.value = LiveArea(0, bluetoothOn = true, clockDiffers = true)
+        for (refused in listOf(BluetoothPermission.Denied, BluetoothPermission.LocationOff)) {
+            permission.value = refused
+            assertFalse(model().checkClock)
+        }
+    }
+
+    @Test
     fun theBluetoothButtonAsksThenOpensTheSystemPageThatFixesIt() {
         permission.value = BluetoothPermission.NotAsked
         answer = BluetoothPermission.Denied

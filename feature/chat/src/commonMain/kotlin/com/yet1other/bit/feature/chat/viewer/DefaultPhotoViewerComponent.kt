@@ -51,7 +51,9 @@ internal class DefaultPhotoViewerComponent(
 
     private val store = instanceKeeper.getStore { storeFactory.create(chat, first, known, uncovered) }
     private val scope = coroutineScope()
-    private val zone = TimeZone.currentSystemDefault()
+    private val zone
+        get() = TimeZone.currentSystemDefault()
+
     private val sheetNavigation = SlotNavigation<MessageKey>()
     private val forwarded = MutableSharedFlow<Event>(extraBufferCapacity = 1)
 

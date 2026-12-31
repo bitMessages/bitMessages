@@ -82,6 +82,9 @@ interface SettingsComponent : BackHandlerOwner {
         /** The app may not use Bluetooth. */
         data object NoBluetooth : Near
 
+        /** Nobody can be reached: a phone nearby has another time. */
+        data object ClockDiffers : Near
+
         /** Android 10 and 11 find nobody then. */
         data object LocationOff : Near
     }
