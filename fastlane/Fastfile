@@ -105,7 +105,7 @@ platform :android do
     )
   end
 
-  desc "Build a signed AAB + APK and upload the AAB to Google Play (internal track, draft)"
+  desc "Build a signed AAB + APK and upload the AAB to Google Play (internal and closed testing, drafts)"
   lane :release do
     require_env("PLAY_STORE_JSON_KEY")
     properties = { "appVersionName" => version_name, "appVersionCode" => version_code }
@@ -123,6 +123,23 @@ platform :android do
       skip_upload_apk: true,
       skip_upload_metadata: true,
       skip_upload_changelogs: false,
+      skip_upload_images: true,
+      skip_upload_screenshots: true,
+    )
+
+    # The same bundle, with its What's New, as a draft of closed testing ("Alpha" in Play Console). A call of its own:
+    # supply uploads or promotes, never both.
+    upload_to_play_store(
+      package_name: android_package,
+      track: "internal",
+      version_code: version_code.to_i,
+      track_promote_to: "alpha",
+      track_promote_release_status: "draft",
+      json_key_data: ENV["PLAY_STORE_JSON_KEY"],
+      skip_upload_apk: true,
+      skip_upload_aab: true,
+      skip_upload_metadata: true,
+      skip_upload_changelogs: true,
       skip_upload_images: true,
       skip_upload_screenshots: true,
     )
