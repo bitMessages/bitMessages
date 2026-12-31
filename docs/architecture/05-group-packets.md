@@ -1,6 +1,6 @@
 # Packets and keys of groups (ADR-061)
 
-Status: in code since 2026-12-29, waits for the external crypto review. Byte order big-endian, TLV rules of [05-wire-format](05-wire-format.md) §5.4.
+Status: in code since 2026-12-29. No external crypto review yet: it is due before release 1.0 ([12-milestones](12-milestones.md)). Byte order big-endian, TLV rules of [05-wire-format](05-wire-format.md) §5.4.
 "Differs" marks what ADR-012 or ADR-061 says otherwise; the list is at the end.
 
 ## 1. GROUP_MESSAGE, packet type 0x20
