@@ -16,8 +16,8 @@ import com.yet1other.bit.mesh.Reachability
 import com.yet1other.bit.mesh.wire.BroadcastSeenSet
 import com.yet1other.bit.mesh.wire.LiveMessage
 import com.yet1other.bit.mesh.wire.PacketCodec
-import com.yet1other.bit.messaging.LiveAround
-import com.yet1other.bit.messaging.LiveStreamEvent
+import com.yet1other.bit.messaging.model.LiveAround
+import com.yet1other.bit.messaging.model.LiveStreamEvent
 import com.yet1other.bit.protocol.IdentityPacketSigner
 import com.yet1other.bit.protocol.IdentityPacketVerifier
 import com.yet1other.bit.protocol.PinningAnnounceGate

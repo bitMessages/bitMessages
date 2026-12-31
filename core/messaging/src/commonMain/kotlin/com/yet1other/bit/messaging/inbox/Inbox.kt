@@ -21,13 +21,13 @@ import com.yet1other.bit.database.message.model.PeerPart
 import com.yet1other.bit.database.message.model.PeerReactions
 import com.yet1other.bit.database.message.model.PeerReactionsResult
 import com.yet1other.bit.domain.photo.PhotoLimits
-import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.delivery.DeliveryEvent
 import com.yet1other.bit.messaging.delivery.DeliveryLimits
 import com.yet1other.bit.messaging.file.FileOffers
 import com.yet1other.bit.messaging.group.GroupInput
 import com.yet1other.bit.messaging.inner.GroupPayload
 import com.yet1other.bit.messaging.inner.InnerPayload
+import com.yet1other.bit.messaging.model.MessageId
 import com.yet1other.bit.messaging.photo.PhotoContent
 import com.yet1other.bit.messaging.voice.VoiceParts
 import com.yet1other.bit.protocol.InboundPayload

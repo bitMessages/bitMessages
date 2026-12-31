@@ -7,9 +7,9 @@ import com.yet1other.bit.crypto.Fingerprint
 import com.yet1other.bit.crypto.KeyPair
 import com.yet1other.bit.database.group.model.GroupPerson
 import com.yet1other.bit.mesh.wire.Tlv
-import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.inner.GroupPayload
 import com.yet1other.bit.messaging.inner.InnerPayload
+import com.yet1other.bit.messaging.model.MessageId
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals

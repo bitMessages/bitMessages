@@ -11,7 +11,7 @@ import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.domain.chat.model.MessageKey
 import com.yet1other.bit.domain.settings.SettingsRepository
 import com.yet1other.bit.media.space.FreeSpace
-import com.yet1other.bit.messaging.MessageId
+import com.yet1other.bit.messaging.model.MessageId
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map

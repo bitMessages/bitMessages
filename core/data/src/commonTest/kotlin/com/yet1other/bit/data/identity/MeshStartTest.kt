@@ -13,7 +13,7 @@ import com.yet1other.bit.domain.device.BluetoothPermission
 import com.yet1other.bit.domain.identity.IdentityState
 import com.yet1other.bit.domain.settings.SettingsRepository
 import com.yet1other.bit.messaging.MeshRuntime
-import com.yet1other.bit.messaging.RuntimeMode
+import com.yet1other.bit.messaging.model.RuntimeMode
 import com.yet1other.bit.testing.MemorySecretStore
 import com.yet1other.bit.vault.DefaultKeyVault
 import com.yet1other.bit.vault.KeyVault

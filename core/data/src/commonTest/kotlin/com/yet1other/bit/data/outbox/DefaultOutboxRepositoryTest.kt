@@ -23,10 +23,10 @@ import com.yet1other.bit.domain.chat.model.MessageKey
 import com.yet1other.bit.domain.outbox.OutboxContent
 import com.yet1other.bit.domain.outbox.OutboxItem
 import com.yet1other.bit.domain.outbox.SendAgainResult
-import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.Messaging
 import com.yet1other.bit.messaging.OutboxControl
-import com.yet1other.bit.messaging.VoiceNote
+import com.yet1other.bit.messaging.model.MessageId
+import com.yet1other.bit.messaging.model.VoiceNote
 import com.yet1other.bit.testing.inMemoryDatabaseDriverFactory
 import com.yet1other.bit.transport.PeerId
 import kotlin.test.Test

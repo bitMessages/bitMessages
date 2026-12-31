@@ -5,7 +5,7 @@ import com.yet1other.bit.domain.outbox.OutboxTimeLimit
 import com.yet1other.bit.mesh.MeshRouter
 import com.yet1other.bit.mesh.ReceivedPacket
 import com.yet1other.bit.mesh.wire.PacketType
-import com.yet1other.bit.messaging.EditTextResult
+import com.yet1other.bit.messaging.model.EditTextResult
 import com.yet1other.bit.messaging.voice.VoiceParts
 import com.yet1other.bit.protocol.PeerCapabilities
 import com.yet1other.bit.testing.Impairment

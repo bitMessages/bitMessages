@@ -18,9 +18,9 @@ import com.yet1other.bit.domain.group.model.CreateGroupResult
 import com.yet1other.bit.domain.group.model.GroupChangeResult
 import com.yet1other.bit.domain.identity.Nickname
 import com.yet1other.bit.domain.outbox.OutboxTimeLimit
-import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.inner.GroupPayload
 import com.yet1other.bit.messaging.inner.InnerPayload
+import com.yet1other.bit.messaging.model.MessageId
 import com.yet1other.bit.protocol.EstablishedPeer
 import com.yet1other.bit.protocol.PeerCapabilities
 import com.yet1other.bit.protocol.SessionSendResult

@@ -33,16 +33,16 @@ import com.yet1other.bit.domain.chat.model.SendResult
 import com.yet1other.bit.domain.chat.model.SetReactionsResult
 import com.yet1other.bit.domain.chat.model.VoiceState
 import com.yet1other.bit.domain.photo.Photo
-import com.yet1other.bit.messaging.DeleteMessagesResult as Deleted
-import com.yet1other.bit.messaging.EditTextResult
-import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.Messaging
-import com.yet1other.bit.messaging.SendFileResult
-import com.yet1other.bit.messaging.SendPhotosResult
-import com.yet1other.bit.messaging.SendTextResult
-import com.yet1other.bit.messaging.SendVoiceResult
-import com.yet1other.bit.messaging.SetReactionsResult as Reacted
-import com.yet1other.bit.messaging.VoiceNote
+import com.yet1other.bit.messaging.model.DeleteMessagesResult as Deleted
+import com.yet1other.bit.messaging.model.EditTextResult
+import com.yet1other.bit.messaging.model.MessageId
+import com.yet1other.bit.messaging.model.SendFileResult
+import com.yet1other.bit.messaging.model.SendPhotosResult
+import com.yet1other.bit.messaging.model.SendTextResult
+import com.yet1other.bit.messaging.model.SendVoiceResult
+import com.yet1other.bit.messaging.model.SetReactionsResult as Reacted
+import com.yet1other.bit.messaging.model.VoiceNote
 import com.yet1other.bit.testing.inMemoryDatabaseDriverFactory
 import com.yet1other.bit.transport.PeerId
 import kotlin.test.Test

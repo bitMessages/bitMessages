@@ -4,7 +4,7 @@ import com.yet1other.bit.domain.chat.model.SendResult
 import com.yet1other.bit.domain.group.model.CreateGroupResult
 import com.yet1other.bit.domain.group.model.GroupChangeResult
 import com.yet1other.bit.messaging.GroupMessaging
-import com.yet1other.bit.messaging.MessageId
+import com.yet1other.bit.messaging.model.MessageId
 import com.yet1other.bit.transport.PeerId
 import kotlinx.coroutines.flow.MutableStateFlow
 

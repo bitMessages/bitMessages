@@ -1,6 +1,6 @@
 package com.yet1other.bit.messaging.delivery
 
-import com.yet1other.bit.messaging.MessageId
+import com.yet1other.bit.messaging.model.MessageId
 import com.yet1other.bit.protocol.SessionSendResult
 import com.yet1other.bit.transport.LinkId
 import com.yet1other.bit.transport.PeerId

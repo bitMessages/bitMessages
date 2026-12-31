@@ -1,7 +1,7 @@
 package com.yet1other.bit.wipe
 
 import com.yet1other.bit.messaging.MeshRuntime
-import com.yet1other.bit.messaging.RuntimeMode
+import com.yet1other.bit.messaging.model.RuntimeMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.coroutines.ExperimentalCoroutinesApi

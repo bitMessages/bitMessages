@@ -7,7 +7,7 @@ import com.yet1other.bit.domain.outbox.SendAgainResult
 import com.yet1other.bit.mesh.MeshRouter
 import com.yet1other.bit.mesh.ReceivedPacket
 import com.yet1other.bit.mesh.wire.PacketType
-import com.yet1other.bit.messaging.MessageId
+import com.yet1other.bit.messaging.model.MessageId
 import com.yet1other.bit.messaging.runtime.DELETED_KEPT_MS
 import com.yet1other.bit.messaging.voice.VoiceParts
 import com.yet1other.bit.testing.SimAir

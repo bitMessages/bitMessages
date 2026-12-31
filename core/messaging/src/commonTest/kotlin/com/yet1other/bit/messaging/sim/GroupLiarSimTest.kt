@@ -13,13 +13,13 @@ import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.mesh.MeshRouter
 import com.yet1other.bit.mesh.wire.GroupMessage
 import com.yet1other.bit.mesh.wire.PacketType
-import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.group.GroupHead
 import com.yet1other.bit.messaging.group.GroupInner
 import com.yet1other.bit.messaging.group.GroupList
 import com.yet1other.bit.messaging.group.GroupPadding
 import com.yet1other.bit.messaging.inner.GroupPayload
 import com.yet1other.bit.messaging.inner.InnerPayload
+import com.yet1other.bit.messaging.model.MessageId
 import com.yet1other.bit.protocol.PeerCapabilities
 import com.yet1other.bit.testing.SimAir
 import com.yet1other.bit.transport.LinkId

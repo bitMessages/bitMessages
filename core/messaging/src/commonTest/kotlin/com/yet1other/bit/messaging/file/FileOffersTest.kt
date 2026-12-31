@@ -14,10 +14,10 @@ import com.yet1other.bit.database.message.model.NewIncoming
 import com.yet1other.bit.database.message.model.NewOutgoing
 import com.yet1other.bit.domain.outbox.SendAgainResult
 import com.yet1other.bit.media.file.DefaultFileStore
-import com.yet1other.bit.messaging.MessageId
-import com.yet1other.bit.messaging.SendFileResult
 import com.yet1other.bit.messaging.delivery.DeliveryEvent
 import com.yet1other.bit.messaging.inner.InnerPayload
+import com.yet1other.bit.messaging.model.MessageId
+import com.yet1other.bit.messaging.model.SendFileResult
 import com.yet1other.bit.messaging.sim.SimDisk
 import com.yet1other.bit.testing.inMemoryDatabaseDriverFactory
 import com.yet1other.bit.transport.PeerId

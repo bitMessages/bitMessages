@@ -1,4 +1,4 @@
-package com.yet1other.bit.messaging
+package com.yet1other.bit.messaging.model
 
 import com.yet1other.bit.common.bytes.readLongAt
 import com.yet1other.bit.common.bytes.toBytes

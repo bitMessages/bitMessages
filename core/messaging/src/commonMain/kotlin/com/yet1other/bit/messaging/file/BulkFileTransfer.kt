@@ -6,7 +6,7 @@ import com.yet1other.bit.common.state.MonotonicClock
 import com.yet1other.bit.database.failure.databaseCallUntilDone
 import com.yet1other.bit.media.file.FileStore
 import com.yet1other.bit.media.file.FileWriter
-import com.yet1other.bit.messaging.MessageId
+import com.yet1other.bit.messaging.model.MessageId
 import com.yet1other.bit.transport.BulkSendResult
 import com.yet1other.bit.transport.InboundFrame
 import com.yet1other.bit.transport.LinkId

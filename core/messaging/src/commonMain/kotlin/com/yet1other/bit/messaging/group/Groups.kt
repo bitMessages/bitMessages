@@ -12,8 +12,8 @@ import com.yet1other.bit.domain.group.model.GroupChangeResult
 import com.yet1other.bit.mesh.BroadcastResult
 import com.yet1other.bit.mesh.ReceivedGroupPacket
 import com.yet1other.bit.messaging.GroupMessaging
-import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.inner.GroupPayload
+import com.yet1other.bit.messaging.model.MessageId
 import com.yet1other.bit.protocol.PeerCapabilities
 import com.yet1other.bit.transport.PeerId
 import com.yet1other.bit.vault.GroupKeyStore

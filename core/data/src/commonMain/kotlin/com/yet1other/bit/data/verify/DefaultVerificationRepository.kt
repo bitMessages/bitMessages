@@ -19,8 +19,8 @@ import com.yet1other.bit.domain.verify.model.SafetyNumber
 import com.yet1other.bit.domain.verify.model.ScanStep
 import com.yet1other.bit.domain.verify.model.VerifiedPeer
 import com.yet1other.bit.domain.verify.model.VerifyRequest
-import com.yet1other.bit.messaging.ScanProgress
 import com.yet1other.bit.messaging.Verification
+import com.yet1other.bit.messaging.model.ScanProgress
 import com.yet1other.bit.transport.PeerId as TransportPeerId
 import com.yet1other.bit.vault.IdentityKeys
 import com.yet1other.bit.vault.KeyVault

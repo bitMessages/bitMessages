@@ -8,10 +8,10 @@ import com.yet1other.bit.mesh.Reachability
 import com.yet1other.bit.mesh.ReceivedBroadcast
 import com.yet1other.bit.mesh.wire.Announce
 import com.yet1other.bit.mesh.wire.LiveMessage
-import com.yet1other.bit.messaging.LiveAround
-import com.yet1other.bit.messaging.LiveSender
 import com.yet1other.bit.messaging.LiveStream
-import com.yet1other.bit.messaging.LiveStreamEvent
+import com.yet1other.bit.messaging.model.LiveAround
+import com.yet1other.bit.messaging.model.LiveSender
+import com.yet1other.bit.messaging.model.LiveStreamEvent
 import com.yet1other.bit.transport.LinkId
 import com.yet1other.bit.transport.LinkInfo
 import com.yet1other.bit.transport.PeerId

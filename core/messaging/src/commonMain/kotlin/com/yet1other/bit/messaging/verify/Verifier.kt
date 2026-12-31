@@ -10,12 +10,12 @@ import com.yet1other.bit.crypto.VerifyNumbers
 import com.yet1other.bit.database.failure.UntilStored
 import com.yet1other.bit.database.failure.databaseCall
 import com.yet1other.bit.database.verify.VerifyDao
-import com.yet1other.bit.messaging.ScanProgress
-import com.yet1other.bit.messaging.ShownCode
 import com.yet1other.bit.messaging.Verification
-import com.yet1other.bit.messaging.VerifyQuestion
 import com.yet1other.bit.messaging.inner.InnerPayload
 import com.yet1other.bit.messaging.inner.InnerPayload.OneTimeValue
+import com.yet1other.bit.messaging.model.ScanProgress
+import com.yet1other.bit.messaging.model.ShownCode
+import com.yet1other.bit.messaging.model.VerifyQuestion
 import com.yet1other.bit.protocol.SessionLayer
 import com.yet1other.bit.transport.PeerId
 import com.yet1other.bit.vault.IdentityKeys

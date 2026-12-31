@@ -1,9 +1,9 @@
 package com.yet1other.bit.data.live
 
 import com.yet1other.bit.domain.live.LiveArea
-import com.yet1other.bit.messaging.LiveSender as MeshLiveSender
 import com.yet1other.bit.messaging.LiveStream
-import com.yet1other.bit.messaging.LiveStreamEvent
+import com.yet1other.bit.messaging.model.LiveSender as MeshLiveSender
+import com.yet1other.bit.messaging.model.LiveStreamEvent
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map

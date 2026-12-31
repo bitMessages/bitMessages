@@ -1,7 +1,7 @@
 package com.yet1other.bit.messaging.live
 
-import com.yet1other.bit.messaging.LiveSender
-import com.yet1other.bit.messaging.LiveStreamEvent
+import com.yet1other.bit.messaging.model.LiveSender
+import com.yet1other.bit.messaging.model.LiveStreamEvent
 import com.yet1other.bit.transport.PeerId
 import kotlin.test.Test
 import kotlin.test.assertEquals

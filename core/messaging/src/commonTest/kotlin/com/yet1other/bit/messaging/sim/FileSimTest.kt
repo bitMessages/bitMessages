@@ -3,10 +3,10 @@ package com.yet1other.bit.messaging.sim
 import com.yet1other.bit.domain.file.FileLimits
 import com.yet1other.bit.mesh.MeshRouter
 import com.yet1other.bit.mesh.wire.PacketType
-import com.yet1other.bit.messaging.DeleteMessagesResult
-import com.yet1other.bit.messaging.MessageId
-import com.yet1other.bit.messaging.SendFileResult
 import com.yet1other.bit.messaging.inner.InnerPayload
+import com.yet1other.bit.messaging.model.DeleteMessagesResult
+import com.yet1other.bit.messaging.model.MessageId
+import com.yet1other.bit.messaging.model.SendFileResult
 import com.yet1other.bit.messaging.voice.VoiceParts
 import com.yet1other.bit.protocol.PeerCapabilities
 import com.yet1other.bit.testing.Impairment

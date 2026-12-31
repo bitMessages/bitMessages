@@ -1,7 +1,7 @@
 package com.yet1other.bit.messaging.file
 
 import com.yet1other.bit.media.file.StoredFile
-import com.yet1other.bit.messaging.MessageId
+import com.yet1other.bit.messaging.model.MessageId
 import com.yet1other.bit.transport.PeerId
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

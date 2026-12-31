@@ -2,7 +2,7 @@ package com.yet1other.bit.messaging.file
 
 import com.yet1other.bit.common.state.Next
 import com.yet1other.bit.common.state.Reducer
-import com.yet1other.bit.messaging.MessageId
+import com.yet1other.bit.messaging.model.MessageId
 import com.yet1other.bit.transport.LinkId
 import com.yet1other.bit.transport.PeerId
 import com.yet1other.bit.transport.link.BULK_CREDIT_WINDOW_BYTES

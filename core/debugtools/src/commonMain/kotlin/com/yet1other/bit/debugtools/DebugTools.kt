@@ -2,7 +2,7 @@ package com.yet1other.bit.debugtools
 
 import com.yet1other.bit.common.Log
 import com.yet1other.bit.messaging.Messaging
-import com.yet1other.bit.messaging.SendTextResult
+import com.yet1other.bit.messaging.model.SendTextResult
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob

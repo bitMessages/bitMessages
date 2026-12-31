@@ -15,8 +15,8 @@ import com.yet1other.bit.domain.file.FileName
 import com.yet1other.bit.domain.photo.PhotoLimits
 import com.yet1other.bit.mesh.wire.Tlv
 import com.yet1other.bit.mesh.wire.Tlv.readAll
-import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.file.FileChunk
+import com.yet1other.bit.messaging.model.MessageId
 import com.yet1other.bit.protocol.PeerCapabilities
 import kotlinx.io.Buffer
 import kotlinx.io.readByteArray

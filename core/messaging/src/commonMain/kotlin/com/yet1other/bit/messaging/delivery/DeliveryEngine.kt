@@ -13,8 +13,8 @@ import com.yet1other.bit.database.message.KIND_PHOTO_PART
 import com.yet1other.bit.database.message.MessageDao
 import com.yet1other.bit.database.message.model.EventEntry
 import com.yet1other.bit.database.message.model.MessageStatus
-import com.yet1other.bit.messaging.MessageId
 import com.yet1other.bit.messaging.inner.InnerPayload
+import com.yet1other.bit.messaging.model.MessageId
 import com.yet1other.bit.protocol.PeerCapabilities
 import com.yet1other.bit.protocol.SessionLayer
 import com.yet1other.bit.protocol.SessionSendResult

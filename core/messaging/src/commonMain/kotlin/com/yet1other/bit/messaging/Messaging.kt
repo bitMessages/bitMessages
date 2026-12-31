@@ -1,9 +1,17 @@
 package com.yet1other.bit.messaging
 
 import com.yet1other.bit.domain.chat.model.ChatMessage
-import com.yet1other.bit.domain.outbox.SendAgainResult
 import com.yet1other.bit.domain.photo.Photo
 import com.yet1other.bit.domain.photo.PhotoLimits
+import com.yet1other.bit.messaging.model.DeleteMessagesResult
+import com.yet1other.bit.messaging.model.EditTextResult
+import com.yet1other.bit.messaging.model.MessageId
+import com.yet1other.bit.messaging.model.SendFileResult
+import com.yet1other.bit.messaging.model.SendPhotosResult
+import com.yet1other.bit.messaging.model.SendTextResult
+import com.yet1other.bit.messaging.model.SendVoiceResult
+import com.yet1other.bit.messaging.model.SetReactionsResult
+import com.yet1other.bit.messaging.model.VoiceNote
 import com.yet1other.bit.transport.PeerId
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -120,163 +128,4 @@ interface Messaging {
 
     /** The private chat with [peer] (created when missing). */
     suspend fun chatWith(peer: PeerId): Long
-}
-
-/** Whom this phone blocks (ADR-060). */
-interface PeerBlocks {
-    /**
-     * From now on nothing private of [peer] is stored or acked and nothing goes to it; what waits for it is cancelled,
-     * files on their way too. It is not told. Blocked already: nothing changes. False when it was not stored, or [peer]
-     * is this phone: then it is not blocked.
-     */
-    suspend fun block(peer: PeerId): Boolean
-
-    /** What the block cancelled does not start again. False when it was not stored: then [peer] is still blocked. */
-    suspend fun unblock(peer: PeerId): Boolean
-}
-
-/** The Outbox: what the user does with a message that waits or failed. */
-interface OutboxControl {
-    /**
-     * A failed own message waits again, as the same message with a new time limit; one that waits goes now, without its
-     * backoff. Committed when this returns. The rules are those of `OutboxRepository.sendAgain`.
-     */
-    suspend fun sendAgain(chatId: Long, id: MessageId): SendAgainResult
-}
-
-sealed interface SendTextResult {
-    data class Committed(val id: MessageId) : SendTextResult
-
-    data object NoSuchChat : SendTextResult
-
-    /** This user blocks the peer of the chat. */
-    data object Blocked : SendTextResult
-
-    data object Invalid : SendTextResult
-}
-
-/**
- * A recorded voice note: [frames] are Opus frames of 20 ms (ADR-047 settings), each `len(1) ‖ frame`; [waveform] is
- * 1..64 bars of 0..255 for the bubble.
- */
-class VoiceNote(val frames: ByteArray, val durationMs: Long, val waveform: List<Int>)
-
-sealed interface SendVoiceResult {
-    data class Committed(val id: MessageId) : SendVoiceResult
-
-    data object NoSuchChat : SendVoiceResult
-
-    data object Blocked : SendVoiceResult
-
-    /** Not whole frames, longer than 60 s or 16 parts, or a waveform out of range. */
-    data object Invalid : SendVoiceResult
-}
-
-sealed interface SendPhotosResult {
-    /** In the order of the photos. */
-    data class Committed(val ids: List<MessageId>) : SendPhotosResult
-
-    data object NoSuchChat : SendPhotosResult
-
-    data object Blocked : SendPhotosResult
-
-    /** None or too many, a caption that is too long, or a photo that is not a clean JPEG of its size. */
-    data object Invalid : SendPhotosResult
-}
-
-sealed interface SendFileResult {
-    data class Committed(val id: MessageId) : SendFileResult
-
-    data object NoSuchChat : SendFileResult
-
-    data object Blocked : SendFileResult
-
-    /** An empty, too big or unreadable file, no name, a caption that is too long, or no room for the copy. */
-    data object Invalid : SendFileResult
-}
-
-sealed interface SetReactionsResult {
-    data class Committed(val eventId: MessageId) : SetReactionsResult
-
-    /** The same set as stored: nothing sent. */
-    data object Unchanged : SetReactionsResult
-
-    data object NoSuchMessage : SetReactionsResult
-
-    /**
-     * More than [com.yet1other.bit.domain.chat.model.MessageReactions.MAX_PER_PERSON], a duplicate, or not an emoji; or
-     * the peer is blocked.
-     */
-    data object Invalid : SetReactionsResult
-}
-
-enum class EditTextResult {
-    /** Also for the text the message already has: then nothing is written or sent. */
-    Done,
-
-    /**
-     * Empty or over [com.yet1other.bit.domain.chat.MessageText.MAX_BYTES]; for a photo only over
-     * [PhotoLimits.MAX_CAPTION_BYTES].
-     */
-    Invalid,
-
-    /** Not this phone's own text or photo, too old, or in a chat with a blocked peer. */
-    NotAllowed,
-    NoSuchMessage,
-}
-
-/**
- * Starts and stops the whole stack (architecture §2.5). The calls run one after the other in the order they were made,
- * from any thread, so the last call wins: a [start] during a [stop] runs after it, a [stop] ends a start in progress.
- */
-interface MeshRuntime {
-    val mode: StateFlow<RuntimeMode>
-
-    /**
-     * Opens the vault, then builds and starts the stack. Without an identity (onboarding not done) it stops in
-     * [RuntimeMode.NoIdentity], and with keys the phone still refuses in [RuntimeMode.Locked]; from both it may be
-     * started again later. Idempotent while running. After a [stop] it builds a new stack: every session needs a new
-     * handshake, the Outbox goes on where it was and a file goes on from its next part. Does nothing in
-     * [RuntimeMode.Failed]: [stop] first.
-     */
-    fun start()
-
-    /**
-     * Ends scanning, advertising, every link and every session; [mode] is then [RuntimeMode.Stopped], from any mode.
-     * Messages stay in the Outbox, and no text says Sending any more. Safe to repeat. The stop goes on when the caller
-     * is cancelled.
-     *
-     * A link this phone made (as the central) gets up to 2 s to send what is queued and to say goodbye. A link the
-     * other phone made ends at once: what is queued on it is not sent, and the neighbor is not told. Either way an
-     * unsent text goes out after the next [start].
-     *
-     * Returns when every link is hung up, after 2.3 s at most plus what the database needs. The radio does not confirm
-     * the end of the scan and of the GATT server, which may come a little later. So never take the return for a silent
-     * radio: the wipe cuts the radio itself, first.
-     */
-    suspend fun stop()
-}
-
-/**
- * Modes of architecture §7.2 so far (Background and Wiping come with M8 and M9). [NoIdentity]: the vault or the
- * `identity` row is empty, so onboarding (C1) must run; the runtime never creates an identity (ADR-005).
- */
-enum class RuntimeMode {
-    Stopped,
-    Starting,
-    NoIdentity,
-    Locked,
-    Foreground,
-    Failed,
-}
-
-sealed interface DeleteMessagesResult {
-    /** [deleted] messages were removed from this phone (ids already gone are not counted). */
-    data class Committed(val deleted: Int) : DeleteMessagesResult
-
-    /**
-     * Delete for everyone named a message that is not this phone's own, messages of more than one chat, or some for a
-     * blocked peer.
-     */
-    data object NotOwn : DeleteMessagesResult
 }

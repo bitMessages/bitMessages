@@ -1,7 +1,7 @@
 package com.yet1other.bit.messaging.sim
 
-import com.yet1other.bit.messaging.LiveStreamEvent
-import com.yet1other.bit.messaging.RuntimeMode
+import com.yet1other.bit.messaging.model.LiveStreamEvent
+import com.yet1other.bit.messaging.model.RuntimeMode
 import com.yet1other.bit.testing.Impairment
 import com.yet1other.bit.testing.SimAir
 import com.yet1other.bit.transport.LinkManager
