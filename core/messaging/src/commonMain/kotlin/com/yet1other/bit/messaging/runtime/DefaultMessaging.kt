@@ -64,7 +64,7 @@ import com.yet1other.bit.messaging.block.Blocks
 import com.yet1other.bit.messaging.block.SessionPastBlocks
 import com.yet1other.bit.messaging.delivery.DeliveryEngine
 import com.yet1other.bit.messaging.delivery.DeliveryEvent
-import com.yet1other.bit.messaging.delivery.RestoredEntry
+import com.yet1other.bit.messaging.delivery.model.RestoredEntry
 import com.yet1other.bit.messaging.file.BulkFileTransfer
 import com.yet1other.bit.messaging.file.FileCleaner
 import com.yet1other.bit.messaging.file.FileDownloadsSetting

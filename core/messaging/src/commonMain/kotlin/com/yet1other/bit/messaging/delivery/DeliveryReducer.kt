@@ -2,29 +2,14 @@ package com.yet1other.bit.messaging.delivery
 
 import com.yet1other.bit.common.state.Next
 import com.yet1other.bit.common.state.Reducer
-import com.yet1other.bit.mesh.wire.MeshPacket
+import com.yet1other.bit.messaging.delivery.model.DeliveryStatus
+import com.yet1other.bit.messaging.delivery.model.HopAckLatency
+import com.yet1other.bit.messaging.delivery.model.LinkAckStats
+import com.yet1other.bit.messaging.delivery.model.RestoredEntry
 import com.yet1other.bit.messaging.model.MessageId
 import com.yet1other.bit.protocol.SessionSendResult
 import com.yet1other.bit.transport.LinkId
 import com.yet1other.bit.transport.PeerId
-
-/**
- * Delivery status of one outgoing message (architecture §4.3 with the hop ack of ADR-028). Read and Failed (the time
- * limit) are the database's: such an entry leaves the state ([DeliveryEvent.Cancelled]).
- *
- * - Queued: no path (no Established session with the peer), waits for reachability or the retry timer.
- * - Sending: a path exists; being written, waiting for a slot in the window, or written and waiting for the hop ack
- *   ([Delivery.link] set). The drop of its last link or 5 s without a hop ack sends it back to Queued at once.
- * - Sent: the next phone has it (hop ack); waits for DELIVERY_ACK, 30 s, then back to Queued, and goes again after a
- *   backoff ([Delivery.ackTimeouts]). A link drop does not move it.
- * - Delivered: acked end to end; terminal here, the entry leaves the state (the database keeps the row).
- */
-enum class DeliveryStatus {
-    Queued,
-    Sending,
-    Sent,
-    Delivered,
-}
 
 data class Delivery(
     val id: MessageId,
@@ -99,167 +84,6 @@ data class DeliveryState(
     val delivering: Boolean
         get() = entries.values.any { !it.parked && it.to in reachable }
 }
-
-/**
- * ADR-031 item 3, data for the owed-traffic check C (M3). Counting only; nothing closes a link. Per link:
- * - timeouts without any hop ack: hop-ack timeouts of packets written to a link from which no hop ack at all has
- *   arrived so far (a link that never took our frames, the V2 D6 pattern);
- * - timeouts in a row: hop-ack timeouts since the link's last hop ack (a link that worked and then stopped). Link ids
- *   only grow, so only [LinkAckStats.RECENT] links are kept (eviction order in [update]). The maxima and the count of
- *   ended links cover every link since the start. "Open" values look at kept links not yet ended: a link whose loss was
- *   never reported (the conflated `links` flow) stays open until it is the least recently updated and no ended link is
- *   left to evict, so they can overstate for a while.
- */
-data class LinkAckStats(
-    /** The recent links, oldest first. */
-    val recent: Map<LinkId, LinkAcks> = emptyMap(),
-    /** The highest [LinkAcks.timeoutsWithoutHopAck] of any link since the start. */
-    val maxTimeoutsWithoutHopAck: Long = 0,
-    /** The highest [LinkAcks.timeoutsInARow] of any link since the start. */
-    val maxTimeoutsInARow: Long = 0,
-    /** Links that ended (LinkDropped) with at least one timeout and no hop ack. */
-    val linksEndedWithoutHopAck: Long = 0,
-) {
-    private val open
-        get() = recent.values.filter { !it.ended }
-
-    /** The highest [LinkAcks.timeoutsWithoutHopAck] among the recent links that have not ended. */
-    val openMaxTimeoutsWithoutHopAck: Long
-        get() = open.maxOfOrNull { it.timeoutsWithoutHopAck } ?: 0
-
-    /** The highest [LinkAcks.timeoutsInARow] among the recent links that have not ended. */
-    val openMaxTimeoutsInARow: Long
-        get() = open.maxOfOrNull { it.timeoutsInARow } ?: 0
-
-    /** Any hop ack on [link], whatever its packets or epoch. */
-    fun hopAcked(link: LinkId) = update(link) { it.copy(hopAcks = it.hopAcks + 1, timeoutsInARow = 0) }
-
-    /** A hop-ack timeout of a packet written to [link]. */
-    fun timedOut(link: LinkId): LinkAckStats {
-        val current = recent[link] ?: LinkAcks()
-        if (current.ended) return this
-        val never = current.hopAcks == 0L
-        val next =
-            update(link) {
-                it.copy(
-                    timeoutsWithoutHopAck = it.timeoutsWithoutHopAck + if (never) 1 else 0,
-                    timeoutsInARow = it.timeoutsInARow + 1,
-                )
-            }
-        val now = next.recent[link] ?: return this // older than every link kept
-        return next.copy(
-            maxTimeoutsWithoutHopAck = maxOf(next.maxTimeoutsWithoutHopAck, now.timeoutsWithoutHopAck),
-            maxTimeoutsInARow = maxOf(next.maxTimeoutsInARow, now.timeoutsInARow),
-        )
-    }
-
-    fun ended(link: LinkId): LinkAckStats {
-        val current = recent[link] ?: return this
-        if (current.ended) return this
-        val silent = current.hopAcks == 0L && current.timeoutsWithoutHopAck > 0
-        return copy(
-            recent = recent + (link to current.copy(ended = true)),
-            linksEndedWithoutHopAck = linksEndedWithoutHopAck + if (silent) 1 else 0,
-        )
-    }
-
-    /**
-     * [recent] is kept in order of the last update. When full, the least recently updated of these goes, in this order:
-     * an ended link; a live link with no timeout run open (nothing to lose); any link. So a long-lived link in a run of
-     * timeouts (the case check C is for) stays while newer healthy links come and go.
-     */
-    private fun update(link: LinkId, change: (LinkAcks) -> LinkAcks): LinkAckStats {
-        val known = recent[link]
-        val updated = (recent - link) + (link to change(known ?: LinkAcks()))
-        if (updated.size <= RECENT) return copy(recent = updated)
-        val candidates = updated.entries.filter { it.key != link }
-        val victim =
-            candidates.firstOrNull { it.value.ended }?.key
-                ?: candidates.firstOrNull { it.value.timeoutsInARow == 0L }?.key
-                ?: candidates.first().key
-        return copy(recent = updated - victim)
-    }
-
-    companion object {
-        const val RECENT = 32
-    }
-}
-
-data class LinkAcks(
-    val hopAcks: Long = 0,
-    val timeoutsWithoutHopAck: Long = 0,
-    val timeoutsInARow: Long = 0,
-    val ended: Boolean = false,
-)
-
-/**
- * ADR-031 item 3: time from a packet's write (its frame left our link queue) to its hop ack, for every packet that is
- * hop-acked, also one whose attempt the hop-ack timeout already requeued. Bounded: the write times of the last
- * [PENDING] packets without a hop ack, the maximum, four buckets, and [unmeasured].
- */
-data class HopAckLatency(
-    /** Packet id → write time (monotonic ms), oldest first. */
-    val pending: Map<Long, Long> = emptyMap(),
-    /**
-     * Hop acks seen before the packet's Written (the two are collected by separate coroutines), newest last, at most
-     * [EARLY]: their Written is then counted as [unmeasured] and leaves no write time behind.
-     */
-    val ackedEarly: Set<Long> = emptySet(),
-    val maxMs: Long = 0,
-    val under1s: Long = 0,
-    val from1to5s: Long = 0,
-    val from5to10s: Long = 0,
-    val over10s: Long = 0,
-    /**
-     * Samples the buckets miss: a write time evicted before its hop ack (the slowest acks, or packets never acked,
-     * under sustained load), and a hop ack collected before its Written.
-     */
-    val unmeasured: Long = 0,
-) {
-    fun written(packetId: Long, atMs: Long): HopAckLatency {
-        if (packetId in ackedEarly) return copy(ackedEarly = ackedEarly - packetId, unmeasured = unmeasured + 1)
-        if (packetId in pending) return this
-        val updated = pending + (packetId to atMs)
-        if (updated.size <= PENDING) return copy(pending = updated)
-        val evicted = updated.size - PENDING
-        return copy(
-            pending = updated.entries.drop(evicted).associate { it.toPair() },
-            unmeasured = unmeasured + evicted,
-        )
-    }
-
-    fun hopAcked(packetIds: List<Long>, atMs: Long): HopAckLatency {
-        var next = this
-        for (id in packetIds) {
-            val at = next.pending[id]
-            if (at == null) {
-                // Its Written may still come (counted as unmeasured then); or a repeated or unknown hop ack (ignored).
-                val early = next.ackedEarly + id
-                next = next.copy(ackedEarly = if (early.size > EARLY) early.drop(early.size - EARLY).toSet() else early)
-                continue
-            }
-            val ms = (atMs - at).coerceAtLeast(0)
-            next =
-                next.copy(
-                    pending = next.pending - id,
-                    maxMs = maxOf(next.maxMs, ms),
-                    under1s = next.under1s + if (ms < 1_000) 1 else 0,
-                    from1to5s = next.from1to5s + if (ms in 1_000 until 5_000) 1 else 0,
-                    from5to10s = next.from5to10s + if (ms in 5_000 until 10_000) 1 else 0,
-                    over10s = next.over10s + if (ms >= 10_000) 1 else 0,
-                )
-        }
-        return next
-    }
-
-    companion object {
-        const val PENDING = 512
-        const val EARLY = 64
-    }
-}
-
-/** An open Outbox entry at start: [sent] = the message had its hop ack (status SENT) before the restart. */
-class RestoredEntry(val id: MessageId, val to: PeerId, val sent: Boolean, val part: Boolean = false)
 
 sealed interface DeliveryTimer {
     data class HopAckTimeout(val id: MessageId) : DeliveryTimer
@@ -377,64 +201,6 @@ sealed interface DeliveryEffect {
 
     /** After the last [Persist] of the run ([DeliveryEvent.Stopped]). */
     data object Finish : DeliveryEffect
-}
-
-object DeliveryLimits {
-    /** Messages written and not yet acked end to end (or being written) per peer. */
-    const val WINDOW = 16
-
-    /** Of [WINDOW], the most that entries with a missed DELIVERY_ACK ([Delivery.overdue]) take together. */
-    const val OVERDUE_WINDOW = 4
-
-    /**
-     * Of [WINDOW], the most that parts of media take, so that an album never fills it and a text written after goes at
-     * once. Under the link's queue for large packets (5), so parts do not come back from a full queue each second. A
-     * part is 8 KiB: four are on the way for longer than an ack takes, and more at once would not be faster.
-     */
-    const val PART_WINDOW = 4
-
-    /** Of [PART_WINDOW], the most that overdue parts take. */
-    const val OVERDUE_PART_WINDOW = 2
-    const val HOP_ACK_TIMEOUT_MS = 5_000L
-
-    /** 5 s, then 10 s, then 20 s for a message whose hop ack keeps not coming (ADR-028). */
-    fun hopAckTimeoutMs(timeouts: Int): Long = HOP_ACK_TIMEOUT_MS shl timeouts.coerceAtMost(2)
-
-    const val ACK_TIMEOUT_MS = 30_000L
-    const val BACKPRESSURE_RETRY_MS = 1_000L
-
-    /** Dropped links remembered for transmit results that come late. */
-    const val GONE_LINKS = 64
-
-    /** Per relay on the route, added to the end-to-end timeout and to the backoff (3.6). */
-    const val PER_RELAY_MS = 10_000L
-
-    /**
-     * The most relays a route can have: a packet starts with 0 hops, and each of [MeshPacket.MAX_TTL] relays adds one.
-     * The count comes from the directory, which learns it from announces other phones send, so a forged count is capped
-     * here.
-     */
-    const val MAX_RELAYS = MeshPacket.MAX_TTL
-
-    private fun relayMs(relays: Int): Long = PER_RELAY_MS * relays.coerceIn(0, MAX_RELAYS)
-
-    /**
-     * The end-to-end timeout with [relays] on the route: 30 s + 10 s per relay (at most [MAX_RELAYS]), at most 120 s.
-     */
-    const val MAX_ACK_TIMEOUT_MS = 120_000L
-
-    fun ackTimeoutMs(relays: Int): Long = (ACK_TIMEOUT_MS + relayMs(relays)).coerceAtMost(MAX_ACK_TIMEOUT_MS)
-
-    /** Architecture §8.2: 5 s, 15 s, 60 s, then 5 min; plus 10 s per relay on the route (3.6), the 5 min cap kept. */
-    fun retryMs(attempts: Int, relays: Int = 0): Long =
-        (when (attempts) {
-                0,
-                1 -> 5_000L
-                2 -> 15_000L
-                3 -> 60_000L
-                else -> 300_000L
-            } + relayMs(relays))
-            .coerceAtMost(300_000L)
 }
 
 class DeliveryReducer : Reducer<DeliveryState, DeliveryEvent, DeliveryEffect> {

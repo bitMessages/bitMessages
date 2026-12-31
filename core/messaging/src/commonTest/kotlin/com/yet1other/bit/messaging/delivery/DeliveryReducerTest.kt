@@ -1,5 +1,10 @@
 package com.yet1other.bit.messaging.delivery
 
+import com.yet1other.bit.messaging.delivery.model.DeliveryStatus
+import com.yet1other.bit.messaging.delivery.model.HopAckLatency
+import com.yet1other.bit.messaging.delivery.model.LinkAckStats
+import com.yet1other.bit.messaging.delivery.model.LinkAcks
+import com.yet1other.bit.messaging.delivery.model.RestoredEntry
 import com.yet1other.bit.messaging.model.MessageId
 import com.yet1other.bit.protocol.SessionSendResult
 import com.yet1other.bit.transport.LinkId
