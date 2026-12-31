@@ -5,6 +5,10 @@
 	<!-- The name under the icon and in the system's dialogs. The product (PRODUCT_NAME) keeps its own name. -->
 	<key>CFBundleDisplayName</key>
 	<string>bitMessages</string>
+	<!-- All cryptography comes from the system (CryptoKit, CommonCrypto, also inside SQLCipher), so App Store Connect
+	     need not ask at each build. A cipher that the app brings itself changes this answer. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>NSBluetoothAlwaysUsageDescription</key>
