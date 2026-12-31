@@ -20,21 +20,6 @@ internal enum class Use {
  */
 internal data class ShownValue(val value: OneTimeValue, val until: Long, val peer: PeerId? = null, val use: Use? = null)
 
-/**
- * [peer] scanned our code and the user has not answered. [fingerprint]: the whole one, of the keys of its session then.
- */
-internal data class Asked(
-    val id: Long,
-    val peer: PeerId,
-    val value: OneTimeValue,
-    val fingerprint: ByteArray,
-    val until: Long,
-    val storing: Boolean = false,
-)
-
-/** This phone scanned the code of [peer] and waits for its user. */
-internal data class Scan(val id: Long, val peer: PeerId, val value: OneTimeValue, val until: Long)
-
 /** What one neighbor used of its share since [since]. */
 internal data class Spent(val since: Long, val questions: Int = 0, val answers: Int = 0)
 
@@ -77,16 +62,6 @@ internal sealed interface VerifyEvent {
     data object MeshOff : VerifyEvent
 
     data class Fired(val timer: VerifyTimer, val now: Long) : VerifyEvent
-}
-
-/** How a [Scan] ended. */
-internal enum class ScanResult {
-    Confirmed,
-    Different,
-    TooOld,
-    NoAnswer,
-    NotNear,
-    Blocked,
 }
 
 internal sealed interface VerifyTimer {
