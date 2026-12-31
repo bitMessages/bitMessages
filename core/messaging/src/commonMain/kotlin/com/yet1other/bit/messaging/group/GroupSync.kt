@@ -1,6 +1,8 @@
 package com.yet1other.bit.messaging.group
 
 import com.yet1other.bit.mesh.groupPacket
+import com.yet1other.bit.messaging.group.model.GroupJob
+import com.yet1other.bit.messaging.group.model.GroupNow
 import com.yet1other.bit.messaging.inner.GroupPayload
 import com.yet1other.bit.protocol.IdentityPacketVerifier
 import com.yet1other.bit.protocol.SessionSendResult

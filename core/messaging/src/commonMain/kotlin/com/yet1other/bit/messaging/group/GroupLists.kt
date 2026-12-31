@@ -18,6 +18,8 @@ import com.yet1other.bit.domain.group.model.CreateGroupResult
 import com.yet1other.bit.domain.group.model.GroupChangeResult
 import com.yet1other.bit.domain.identity.Nickname
 import com.yet1other.bit.domain.outbox.OutboxTimeLimit
+import com.yet1other.bit.messaging.group.model.GroupJob
+import com.yet1other.bit.messaging.group.model.GroupNow
 import com.yet1other.bit.messaging.inner.GroupPayload
 import com.yet1other.bit.messaging.inner.InnerPayload
 import com.yet1other.bit.messaging.model.MessageId

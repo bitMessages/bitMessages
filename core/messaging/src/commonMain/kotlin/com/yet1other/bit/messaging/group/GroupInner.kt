@@ -8,9 +8,6 @@ import com.yet1other.bit.common.bytes.rest
 import com.yet1other.bit.common.bytes.toBytes
 import com.yet1other.bit.common.bytes.u8
 import com.yet1other.bit.crypto.ChaChaPoly
-import com.yet1other.bit.crypto.group.ChainKey
-import com.yet1other.bit.crypto.group.GroupChain
-import com.yet1other.bit.crypto.group.GroupOuter
 import com.yet1other.bit.mesh.wire.GroupMessage
 import com.yet1other.bit.mesh.wire.Tlv
 import com.yet1other.bit.mesh.wire.Tlv.readAll
@@ -186,50 +183,3 @@ internal fun u32(value: Long) = ByteArray(4) { (value ushr (24 - 8 * it)).toByte
 
 internal fun ByteArray.u32At(at: Int): Long =
     (0 until 4).fold(0L) { value, i -> (value shl 8) or (this[at + i].toLong() and 0xFF) }
-
-/** The masked part of the packet. [lacks]: who a repeat is for, up to [MAX_LACKS]. */
-internal class GroupHead(val chain: GroupChain, val counter: Long, val lacks: List<Int> = emptyList()) {
-    init {
-        require(counter in 1..ChainKey.MAX_COUNTER && lacks.size <= MAX_LACKS)
-    }
-
-    fun encode(): ByteArray =
-        byteArrayOf(chain.code.toByte()) +
-            u32(counter) +
-            ByteArray(MAX_LACKS) { (lacks.getOrNull(it) ?: NOBODY).toByte() }
-
-    companion object {
-        const val MAX_LACKS = 7
-        private const val NOBODY = 0xFF
-
-        /** Null: a chain this version does not know, or no counter. */
-        fun decode(bytes: ByteArray): GroupHead? {
-            require(bytes.size == GroupOuter.HEAD_SIZE)
-            val chain = GroupChain.of(bytes[0].toInt() and 0xFF) ?: return null
-            val counter = bytes.u32At(1).takeIf { it > 0 } ?: return null
-            return GroupHead(
-                chain,
-                counter,
-                (5 until bytes.size).map { bytes[it].toInt() and 0xFF }.filter { it != NOBODY },
-            )
-        }
-    }
-}
-
-/** What is encrypted: length(2), the inner bytes and zeros, so that the packet has one of three sizes. */
-internal object GroupPadding {
-    fun pad(inner: ByteArray): ByteArray {
-        val size = GroupMessage.CIPHERTEXTS.map { it - ChaChaPoly.TAG_SIZE }.first { inner.size + 2 <= it }
-        val out = ByteArray(size)
-        out[0] = (inner.size shr 8).toByte()
-        out[1] = inner.size.toByte()
-        inner.copyInto(out, 2)
-        return out
-    }
-
-    fun unpad(plaintext: ByteArray): ByteArray? {
-        if (plaintext.size < 2) return null
-        val size = ((plaintext[0].toInt() and 0xFF) shl 8) or (plaintext[1].toInt() and 0xFF)
-        return if (size <= plaintext.size - 2) plaintext.copyOfRange(2, 2 + size) else null
-    }
-}

@@ -5,6 +5,7 @@ import com.yet1other.bit.common.bytes.hexToBytes
 import com.yet1other.bit.common.bytes.toHex
 import com.yet1other.bit.crypto.group.GroupChain
 import com.yet1other.bit.mesh.wire.GroupMessage
+import com.yet1other.bit.messaging.group.model.GroupHead
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals

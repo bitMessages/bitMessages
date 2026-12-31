@@ -72,9 +72,9 @@ import com.yet1other.bit.messaging.file.FileOffers
 import com.yet1other.bit.messaging.file.FileProgress
 import com.yet1other.bit.messaging.file.FileTransfer
 import com.yet1other.bit.messaging.file.model.TransferCounters
-import com.yet1other.bit.messaging.group.GroupCounters
 import com.yet1other.bit.messaging.group.GroupRun
 import com.yet1other.bit.messaging.group.Groups
+import com.yet1other.bit.messaging.group.model.GroupCounters
 import com.yet1other.bit.messaging.inbox.Inbox
 import com.yet1other.bit.messaging.inbox.InboxCounters
 import com.yet1other.bit.messaging.inner.InnerPayload

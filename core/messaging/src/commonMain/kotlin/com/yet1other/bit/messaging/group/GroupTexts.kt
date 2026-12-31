@@ -25,6 +25,11 @@ import com.yet1other.bit.mesh.wire.MeshPacket
 import com.yet1other.bit.mesh.wire.PacketCodec
 import com.yet1other.bit.mesh.wire.PacketId
 import com.yet1other.bit.mesh.wire.PacketType
+import com.yet1other.bit.messaging.group.model.GroupCounters
+import com.yet1other.bit.messaging.group.model.GroupHead
+import com.yet1other.bit.messaging.group.model.GroupJob
+import com.yet1other.bit.messaging.group.model.GroupMate
+import com.yet1other.bit.messaging.group.model.GroupNow
 import com.yet1other.bit.protocol.IdentityPacketSigner
 import com.yet1other.bit.protocol.IdentityPacketVerifier
 import com.yet1other.bit.transport.PeerId
