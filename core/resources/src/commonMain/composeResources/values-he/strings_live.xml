@@ -1,0 +1,33 @@
+<resources>
+    <string name="live_title">שידור לאזור</string>
+    <plurals name="live_in_area">
+        <item quantity="one">אדם אחד באזור · ציבורי</item>
+        <item quantity="two">%1$d באזור · ציבורי</item>
+        <item quantity="other">%1$d באזור · ציבורי</item>
+    </plurals>
+    <string name="live_out_of_range">מחוץ לטווח</string>
+    <string name="live_public">צ’אט ציבורי</string>
+    <plurals name="live_in_area_description">
+        <item quantity="one">אדם אחד באזור, ציבורי</item>
+        <item quantity="two">%1$d באזור, ציבורי</item>
+        <item quantity="other">%1$d באזור, ציבורי</item>
+    </plurals>
+    <string name="live_banner_public">ציבורי. לא מוצפן. כל מי שהרשת מגיעה אליו יכול לקרוא.</string>
+    <string name="live_nickname_verified">%1$s, בוצע אימות</string>
+    <string name="live_nickname_fingerprint">%1$s, טביעת האצבע מתחילה ב-%2$s</string>
+    <string name="live_nickname_options">פתיחת האפשרויות</string>
+    <string name="live_event_joined">כניסה לאזור: %1$s</string>
+    <string name="live_event_you_left">יצאת מהאזור בשעה %1$s</string>
+    <string name="live_empty_title">אין עדיין הודעות</string>
+    <string name="live_empty_hint">ציבורי ולא מוצפן: כל מי שהרשת מגיעה אליו יכול לקרוא.</string>
+    <string name="live_composer_placeholder">הודעה לכל מי שבאזור</string>
+    <string name="live_send">שליחה לכל מי שבאזור</string>
+    <string name="live_nobody_near">אין אף אחד בקרבת מקום כרגע.</string>
+    <string name="live_not_sent">לא נשלחה</string>
+    <string name="live_still_nobody">עדיין אין אף אחד בקרבת מקום. לא נשלחה.</string>
+    <string name="live_still_no_bluetooth">%1$s לא נשלחה.</string>
+    <string name="live_counter_hint">הודעה לאזור צריכה להיכנס בחבילה אחת.</string>
+    <string name="live_counter_hint_over">ארוכה מדי לשידור לאזור. יש לקצר אותה.</string>
+    <string name="live_action_message_privately">הודעה פרטית</string>
+    <string name="live_no_private_chat">אי אפשר היה לפתוח את הצ’אט הפרטי.</string>
+</resources>

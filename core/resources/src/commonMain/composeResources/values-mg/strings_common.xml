@@ -1,0 +1,20 @@
+<resources>
+    <string name="common_back">Hiverina</string>
+    <string name="common_close">Hidio</string>
+    <string name="common_cancel">Foano</string>
+    <string name="common_ok">OK</string>
+    <string name="common_more_options">Safidy hafa</string>
+    <string name="common_clear_search">Diovy ny fikarohana</string>
+    <string name="common_loading">Mamaky</string>
+    <string name="common_expanded">Mivelatra</string>
+    <string name="common_collapsed">Miforitra</string>
+    <string name="common_network_details">Sokafy ny antsipirian’ny tambajotra</string>
+    <string name="common_reactions_show_all">Asehoy izay nametraka setriny</string>
+    <string name="common_not_saved">Tsy voatahiry</string>
+    <plurals name="common_reactions_more">
+        <item quantity="one">Setriny %1$d hafa</item>
+        <item quantity="other">Setriny %1$d hafa</item>
+    </plurals>
+    <string name="common_clock_title">Hamarino ny daty sy ny ora</string>
+    <string name="common_clock_body">Tsy mitovy ora ity finday ity sy ny iray eo akaiky, ka tsy afaka mifandray. Velomy ny daty sy ora mandeha ho azy ao amin’ny Fikirana.</string>
+</resources>

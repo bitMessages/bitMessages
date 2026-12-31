@@ -1,0 +1,21 @@
+<resources>
+    <string name="saved_title">محفوظ سنیہے</string>
+    <string name="saved_only_here">صرف ایس فون تے</string>
+    <string name="saved_system_line">صرف ایس فون تے۔ ایتھوں کجھ نہیں بھیجیا جاندا۔</string>
+    <string name="saved_empty_hint">اپنے لئی نوٹ، صرف ایس فون تے۔</string>
+    <string name="saved_composer_hint">اپنے لئی نوٹ</string>
+    <string name="saved_forwarded_from">%1$s توں اگے بھیجیا</string>
+    <string name="saved_forwarded_snackbar">“محفوظ سنیہے” وچ محفوظ ہو گیا</string>
+    <string name="saved_forward_failed">“محفوظ سنیہے” وچ محفوظ نہیں ہو سکیا</string>
+    <string name="saved_text_failed">محفوظ نہیں ہویا۔ تہاڈی لکھت اجے وی ایتھے اے۔</string>
+    <string name="saved_save">محفوظ کرو</string>
+    <string name="saved_save_voice">وائس سنیہا محفوظ کرو</string>
+    <string name="saved_rec_review">ریکارڈنگ، %1$s۔ محفوظ کرن لئی تیار</string>
+    <string name="saved_voice_failed">وائس سنیہا محفوظ نہیں ہو سکیا</string>
+    <string name="saved_forward_partly">کجھ سنیہے محفوظ نہیں ہوئے</string>
+    <string name="saved_wipe_header">ایمرجنسی وائپ</string>
+    <string name="saved_wipe_erase">“محفوظ سنیہے” وی مٹاؤ</string>
+    <string name="saved_wipe_erase_on">ساریاں چیٹاں نال مٹن گے</string>
+    <string name="saved_wipe_erase_off">وائپ توں بعد لکھے ہوئے نوٹ عام طور تے رہندے نیں۔ وائس سنیہے ہمیشہ مٹ جاندے نیں۔</string>
+    <string name="saved_wipe_note">چیٹاں تے تہاڈی شناخت ہمیشہ مٹ جاندیاں نیں۔ “محفوظ سنیہے” وچ اگے بھیجے ہوئے سنیہیاں توں پتا لگ سکدا اے کہ تسیں کیہدے نال گل کردے او۔</string>
+</resources>

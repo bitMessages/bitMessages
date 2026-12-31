@@ -1,0 +1,16 @@
+<resources>
+    <string name="database_now_title">ફોન હમણાં તમારા મેસેજની ઍક્સેસ આપતો નથી</string>
+    <string name="database_now_body">તે હજી આ ફોન પર છે. તમે ઍપ ખોલો ત્યારે દર વખતે તે ફરી પ્રયાસ કરે છે. આવું જ રહે, તો ફોન રીસ્ટાર્ટ કરો.</string>
+    <string name="database_not_ready_title">ઍપ હમણાં શરૂ થઈ શકતી નથી</string>
+    <string name="database_not_ready_body">ફોન હમણાં ઍપને તેની કી સેવ કરવા દેતો નથી. તમે ઍપ ખોલો ત્યારે દર વખતે તે ફરી પ્રયાસ કરે છે. આવું જ રહે, તો ફોન રીસ્ટાર્ટ કરો.</string>
+    <string name="database_damaged_title">તમારા મેસેજ ખૂલતા નથી</string>
+    <string name="database_damaged_body">પહેલાં ફોન રીસ્ટાર્ટ કરો, પછી ફરી પ્રયાસ કરો. તેનાથી ફાયદો ન થાય, તો તમે બધું ભૂંસીને નવેસરથી શરૂ કરી શકો છો.</string>
+    <string name="database_unreadable_title">તમારા મેસેજ આ ફોન પર ખોલી શકાતા નથી</string>
+    <string name="database_unreadable_body">તે પાછા મેળવી શકાતા નથી. ઍપ ફરી વાપરવા બધું ભૂંસીને નવેસરથી શરૂ કરો.</string>
+    <string name="database_broken_title">આ ફોન પરના કેટલાક મેસેજ વાંચી શકાતા નથી</string>
+    <string name="database_broken_body">કંઈ ડિલીટ થયું નથી. ફરી પ્રયાસ કરો, અથવા પહેલાં ફોન રીસ્ટાર્ટ કરો. પછી ઍપ તેણે સેવ કરેલું બધું તપાસે છે, જેમાં થોડો સમય લાગી શકે છે. તેનાથી ફાયદો ન થાય, તો તમે બધું ભૂંસીને નવેસરથી શરૂ કરી શકો છો. ત્યારે તમારા મેસેજ, સંપર્કો અને ઓળખ જતાં રહેશે.</string>
+    <string name="database_older_body">તે જૂના ટેસ્ટ વર્ઝનના છે અને પાછા મેળવી શકાતા નથી. ઍપ ફરી વાપરવા બધું ભૂંસીને નવેસરથી શરૂ કરો.</string>
+    <string name="database_try_again">ફરી પ્રયાસ કરો</string>
+    <string name="database_trying">પ્રયાસ ચાલુ છે…</string>
+    <string name="database_erase">ભૂંસીને નવેસરથી શરૂ કરો</string>
+</resources>

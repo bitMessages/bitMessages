@@ -1,0 +1,20 @@
+<resources>
+    <string name="search_open">Търсене</string>
+    <string name="search_close">Затваряне на търсенето</string>
+    <string name="search_close_to_tab">Затваряне на търсенето, назад към %1$s</string>
+    <string name="tab_search_chats">Търсене в чатовете</string>
+    <string name="tab_search_people">Търсене на хора</string>
+    <string name="search_all_chats">Всички чатове</string>
+    <string name="search_everyone">Всички</string>
+    <string name="search_group_chats">Чатове</string>
+    <string name="search_group_people">Хора</string>
+    <string name="search_recent">Последни</string>
+    <string name="search_recent_clear_all">Изчистване на всички</string>
+    <string name="search_recent_remove">Премахване на %1$s от последните</string>
+    <string name="search_no_results">Няма резултати за „%1$s“</string>
+    <string name="search_no_results_hint">Търси се в имената на чатовете и сред хората. Текстът на съобщенията идва в бъдещо обновяване.</string>
+    <plurals name="search_results_count">
+        <item quantity="one">%1$d резултат</item>
+        <item quantity="other">%1$d резултата</item>
+    </plurals>
+</resources>

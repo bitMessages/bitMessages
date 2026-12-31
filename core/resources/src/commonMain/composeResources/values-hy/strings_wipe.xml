@@ -1,0 +1,25 @@
+<resources>
+    <string name="wipe_close">Փակել առանց ջնջելու</string>
+    <string name="wipe_screen_title">Շտապ ջնջում</string>
+    <string name="wipe_title">Ջնջե՞լ ամեն ինչ</string>
+    <string name="wipe_body">Կջնջվեն բոլոր զրույցներն ու ձեր ինքնությունը։ Այս գործողությունը հնարավոր չէ հետարկել։</string>
+    <string name="wipe_title_keep_saved">Ջնջե՞լ զրույցներն ու ձեր ինքնությունը</string>
+    <string name="wipe_body_keep_saved">Կջնջվեն բոլոր զրույցները, ձեր ինքնությունը և պահված հաղորդագրությունների ձայնային գրառումները։ Տեքստային նշումները սովորաբար մնում են այս հեռախոսում, իսկ այնտեղ փոխանցվածները կարող են ցույց տալ, թե ում հետ եք խոսում։ Այս գործողությունը հնարավոր չէ հետարկել։</string>
+    <string name="wipe_failed_title">Ջնջումը չավարտվեց</string>
+    <string name="wipe_failed_body">Որոշ տվյալներ դեռ այս հեռախոսում են։ Նորից սեղմած պահեք կոճակը՝ կրկնելու համար։ Եթե դարձյալ չստացվի, ազատեք հիշողություն կամ ջնջեք հավելվածը։</string>
+    <string name="wipe_hold">Պահեք՝ ջնջելու համար</string>
+    <string name="wipe_covered">Էկրանը ծածկում է մեկ այլ հավելված։ Փակեք այն՝ ջնջելու համար։</string>
+    <plurals name="wipe_hold_description">
+        <item quantity="one">Ջնջել բոլոր տվյալները։ Կրկնակի հպեք և պահեք %1$d վայրկյան</item>
+        <item quantity="other">Ջնջել բոլոր տվյալները։ Կրկնակի հպեք և պահեք %1$d վայրկյան</item>
+    </plurals>
+    <plurals name="wipe_hold_description_keep_saved">
+        <item quantity="one">Ջնջել զրույցներն ու ձեր ինքնությունը։ Կրկնակի հպեք և պահեք %1$d վայրկյան</item>
+        <item quantity="other">Ջնջել զրույցներն ու ձեր ինքնությունը։ Կրկնակի հպեք և պահեք %1$d վայրկյան</item>
+    </plurals>
+    <string name="wipe_progress">Ջնջման կոճակը պահելու ընթացքը</string>
+    <plurals name="wipe_progress_left">
+        <item quantity="one">Կջնջվի %1$d վայրկյանից</item>
+        <item quantity="other">Կջնջվի %1$d վայրկյանից</item>
+    </plurals>
+</resources>

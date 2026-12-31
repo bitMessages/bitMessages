@@ -1,0 +1,12 @@
+<resources>
+    <plurals name="forward_done">
+        <item quantity="one">%1$d சாட்டுக்கு ஃபார்வர்டு செய்யப்பட்டது</item>
+        <item quantity="other">%1$d சாட்களுக்கு ஃபார்வர்டு செய்யப்பட்டது</item>
+    </plurals>
+    <string name="forward_failed">ஃபார்வர்டு செய்ய முடியவில்லை</string>
+    <string name="forward_partly">சில மெசேஜ்கள் ஃபார்வர்டு செய்யப்படவில்லை</string>
+    <plurals name="forward_count">
+        <item quantity="one">%1$d மெசேஜ்</item>
+        <item quantity="other">%1$d மெசேஜ்கள்</item>
+    </plurals>
+</resources>

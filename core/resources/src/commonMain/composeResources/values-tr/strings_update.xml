@@ -1,0 +1,4 @@
+<resources>
+    <string name="update_title">bitMessages’ı güncelle</string>
+    <string name="update_body">Mesajların uygulamanın daha yeni bir sürümüyle kaydedilmiş. Hiçbir şey silinmedi. Açmak için en yeni sürümü yükle.</string>
+</resources>

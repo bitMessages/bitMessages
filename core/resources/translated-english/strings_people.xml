@@ -1,0 +1,25 @@
+<resources>
+    <!-- C6 People, C8 New chat. shared/ui screens/tab/people. -->
+    <string name="people_scan_qr">Scan QR code</string>
+
+    <!-- 1: the count of people in the area now. Drawn with a middle dot, read with a comma. -->
+    <string name="people_section_in_area">In this area now · %1$d</string>
+    <string name="people_section_in_area_label">In this area now, %1$d</string>
+    <string name="people_section_in_area_empty">In this area now</string>
+    <string name="people_section_favorites">Favorites</string>
+    <string name="people_section_verified">Verified</string>
+    <string name="people_section_recent">Recently seen</string>
+    <string name="people_section_results">Results for “%1$s”</string>
+    <string name="people_no_one_refresh">No one in this area now. Pull down to search again.</string>
+    <string name="people_no_one">No one in this area now.</string>
+    <string name="people_no_results">No one matches “%1$s”.</string>
+
+    <!-- Person rows: "Sam K., verified, favorite. Via 2 hops". Hops are home_row_hops. -->
+    <string name="people_seen">Seen %1$s</string>
+    <string name="people_favorite">favorite</string>
+    <string name="people_open_profile">Open profile</string>
+
+    <string name="people_empty_title">No people yet</string>
+    <string name="people_empty_body">People show here when they are in this area.</string>
+    <string name="people_no_selection">Choose a person</string>
+</resources>

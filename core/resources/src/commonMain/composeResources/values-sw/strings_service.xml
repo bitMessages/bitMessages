@@ -1,0 +1,11 @@
+<resources>
+    <string name="service_mesh_channel">Mtandao wa Bluetooth</string>
+    <string name="service_mesh_title">Mtandao wa Bluetooth umewashwa</string>
+    <string name="service_mesh_turn_off">Zima chinichini</string>
+    <string name="notification_messages_channel">Ujumbe</string>
+    <string name="notification_new_message">Ujumbe mpya</string>
+    <string name="notification_invitation">Mwaliko wa kikundi</string>
+    <string name="notification_mark_read">Weka alama ya kusomwa</string>
+    <string name="notification_reply_not_sent">Haujatumwa</string>
+    <string name="notification_reply_kept">Haujatumwa. Maandishi yako yako kwenye gumzo.</string>
+</resources>

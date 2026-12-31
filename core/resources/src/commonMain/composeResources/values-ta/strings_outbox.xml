@@ -1,0 +1,57 @@
+<resources>
+    <plurals name="outbox_waiting">
+        <item quantity="one">%1$d காத்திருக்கிறது</item>
+        <item quantity="other">%1$d காத்திருக்கின்றன</item>
+    </plurals>
+    <plurals name="outbox_failed">
+        <item quantity="one">%1$d அனுப்பவில்லை</item>
+        <item quantity="other">%1$d அனுப்பவில்லை</item>
+    </plurals>
+    <string name="outbox_summary">%1$s · %2$s</string>
+    <string name="outbox_summary_label">%1$s, %2$s</string>
+    <string name="outbox_nothing">எதுவும் காத்திருக்கவில்லை</string>
+    <string name="outbox_line_android">பேட்டரி மேம்படுத்தல், பின்னணியில் இயங்கும் ஆப்பை நிறுத்தக்கூடும்.</string>
+    <string name="outbox_line_ios">ஆப் திறந்திருக்காதபோது டெலிவரி மெதுவாக இருக்கும்.</string>
+    <string name="outbox_line_empty">தொடர்பு எல்லைக்கு வெளியே உள்ள peers மற்றும் குழு உறுப்பினர்களுக்கான மெசேஜ்கள் இங்கே காத்திருக்கும்.</string>
+    <string name="outbox_reason_out_of_range">Peer தொடர்பு எல்லைக்கு வெளியே, கடைசியாக: %1$s</string>
+    <string name="outbox_reason_out_of_range_now">Peer தொடர்பு எல்லைக்கு வெளியே</string>
+    <string name="outbox_reason_sending">இப்போது அனுப்பப்படுகிறது</string>
+    <string name="outbox_reason_waiting_recipient">பெறுநரின் ஃபோனுக்காகக் காத்திருக்கிறது</string>
+    <string name="outbox_reason_in_range_not_sent">Peer தொடர்பு எல்லையில் உள்ளார், இன்னும் அனுப்பவில்லை</string>
+    <string name="outbox_reason_no_peers">அருகில் peers இல்லை, கடைசியாக: %1$s</string>
+    <string name="outbox_reason_photo">%1$s அருகில் வரும்போது இந்த ஃபோட்டோ செல்லும்.</string>
+    <string name="outbox_reason_delivered">%2$d பேரில் %1$d பேருக்கு டெலிவரி ஆனது</string>
+    <plurals name="outbox_reason_waiting_members">
+        <item quantity="one">%1$d உறுப்பினருக்காகக் காத்திருக்கிறது</item>
+        <item quantity="other">%1$d உறுப்பினர்களுக்காகக் காத்திருக்கிறது</item>
+    </plurals>
+    <string name="outbox_reason_failed">டெலிவரி ஆகவில்லை</string>
+    <plurals name="outbox_reason_not_delivered">
+        <item quantity="one">%1$d உறுப்பினருக்கு டெலிவரி ஆகவில்லை</item>
+        <item quantity="other">%1$d உறுப்பினர்களுக்கு டெலிவரி ஆகவில்லை</item>
+    </plurals>
+    <string name="outbox_fails_in">%1$d மணிநேரத்தில் காலாவதியாகும்</string>
+    <plurals name="outbox_fails_in_label">
+        <item quantity="one">%1$d மணிநேரத்தில் காலாவதியாகும்</item>
+        <item quantity="other">%1$d மணிநேரத்தில் காலாவதியாகும்</item>
+    </plurals>
+    <string name="outbox_partly_delivered">%2$d பேரில் %1$d பேருக்கு டெலிவரி ஆனது. அவுட்பாக்ஸ் கால வரம்பு முடிந்தது</string>
+    <string name="outbox_too_old">மீண்டும் அனுப்ப முடியாத அளவுக்குப் பழையது</string>
+    <string name="outbox_cancel">ரத்துசெய்</string>
+    <string name="outbox_delete">நீக்கு</string>
+    <string name="outbox_retry">இப்போதே முயல்க</string>
+    <string name="outbox_send_again">மீண்டும் அனுப்பு</string>
+    <string name="outbox_cancel_label">%1$s என்பவருக்கான மெசேஜை ரத்துசெய்</string>
+    <string name="outbox_retry_label">%1$s என்பவருக்கான மெசேஜை இப்போதே மீண்டும் அனுப்பு</string>
+    <string name="outbox_delete_label">%1$s என்பவருக்கான மெசேஜை நீக்கு</string>
+    <string name="outbox_send_again_label">%1$s என்பவருக்கு மீண்டும் அனுப்பு</string>
+    <plurals name="outbox_send_again_group_label">
+        <item quantity="one">%2$s குழுவில் பெறாத %1$d உறுப்பினருக்கு மீண்டும் அனுப்பு</item>
+        <item quantity="other">%2$s குழுவில் பெறாத %1$d உறுப்பினர்களுக்கு மீண்டும் அனுப்பு</item>
+    </plurals>
+    <string name="outbox_card_label">%1$s என்பவருக்கு மெசேஜ்: %2$s. %3$s</string>
+    <string name="outbox_card_group_label">%1$s குழுவுக்கு மெசேஜ்: %2$s. %3$s</string>
+    <string name="outbox_delete_failed">மெசேஜ் நீக்கப்படவில்லை. மீண்டும் முயலவும்.</string>
+    <string name="outbox_send_again_failed">மெசேஜ் மீண்டும் அனுப்பப்படவில்லை. மீண்டும் முயலவும்.</string>
+    <string name="outbox_send_again_too_old">மீண்டும் அனுப்ப முடியாத அளவுக்கு மெசேஜ் பழையது.</string>
+</resources>

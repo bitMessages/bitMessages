@@ -1,0 +1,23 @@
+<resources>
+    <string name="pairing_ask_title">Сдвояване за бърз трансфер?</string>
+    <string name="pairing_ask_body">Снимките и файловете над 1 MB до %1$s имат нужда от бърз трансфер. Телефонът на %1$s трябва да се сдвои веднъж с 6-цифрен ПИН.</string>
+    <string name="pairing_pair">Сдвояване</string>
+    <string name="pairing_pair_unavailable">Сдвояване, недостъпно до въвеждането на 6 цифри</string>
+    <string name="pairing_show_title">Въведете този ПИН на телефона на %1$s</string>
+    <string name="pairing_show_body">Дръжте двата телефона близо един до друг.</string>
+    <string name="pairing_pin_description">ПИН: %1$s</string>
+    <string name="pairing_enter_title">Въведете ПИН кода от телефона на %1$s</string>
+    <string name="pairing_enter_body">Телефонът на %1$s показва 6-цифрен ПИН.</string>
+    <string name="pairing_pin_label">6-цифрен ПИН</string>
+    <string name="pairing_pin_help">На телефона на %1$s е · %2$d от 6 цифри</string>
+    <string name="pairing_pin_help_description">На телефона на %1$s е. %2$d от 6 цифри.</string>
+    <string name="pairing_waiting_title">Сдвояване с %1$s</string>
+    <string name="pairing_waiting_body">Дръжте двата телефона близо един до друг, докато сдвояването приключи.</string>
+    <string name="pairing_progress">Сдвояване</string>
+    <string name="pairing_success_title">Бързият трансфер е включен</string>
+    <string name="pairing_success_body">Снимките и файловете до %1$s минават през бърз трансфер, когато %1$s е наблизо. Профилът на %1$s вече го показва.</string>
+    <string name="pairing_done">Готово</string>
+    <string name="pairing_failure_title">Сдвояването не завърши</string>
+    <string name="pairing_failure_body">Дръжте телефоните близо един до друг и проверете дали Wi-Fi е включен. После опитайте отново.</string>
+    <string name="pairing_try_again">Нов опит</string>
+</resources>

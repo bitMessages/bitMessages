@@ -1,0 +1,19 @@
+<resources>
+    <string name="common_back">返回</string>
+    <string name="common_close">關閉</string>
+    <string name="common_cancel">取消</string>
+    <string name="common_ok">好</string>
+    <string name="common_more_options">更多選項</string>
+    <string name="common_clear_search">清除搜尋內容</string>
+    <string name="common_loading">載入中</string>
+    <string name="common_expanded">已展開</string>
+    <string name="common_collapsed">已收合</string>
+    <string name="common_network_details">開啟網路詳細資訊</string>
+    <string name="common_reactions_show_all">顯示誰做了回應</string>
+    <string name="common_not_saved">未儲存</string>
+    <plurals name="common_reactions_more">
+        <item quantity="other">還有 %1$d 個回應</item>
+    </plurals>
+    <string name="common_clock_title">請檢查日期和時間</string>
+    <string name="common_clock_body">這支手機與附近的一支手機時間不同，因此無法連線。請在「設定」中開啟自動設定日期和時間。</string>
+</resources>

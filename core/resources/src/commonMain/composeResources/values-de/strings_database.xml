@@ -1,0 +1,16 @@
+<resources>
+    <string name="database_now_title">Das Telefon gibt gerade keinen Zugriff auf deine Nachrichten</string>
+    <string name="database_now_body">Sie sind noch auf diesem Telefon. Die App versucht es bei jedem Öffnen erneut. Bleibt das so, starte das Telefon neu.</string>
+    <string name="database_not_ready_title">Die App kann gerade nicht starten</string>
+    <string name="database_not_ready_body">Das Telefon lässt die App ihre Schlüssel im Moment nicht speichern. Die App versucht es bei jedem Öffnen erneut. Bleibt das so, starte das Telefon neu.</string>
+    <string name="database_damaged_title">Deine Nachrichten lassen sich nicht öffnen</string>
+    <string name="database_damaged_body">Starte zuerst das Telefon neu und versuche es dann noch einmal. Wenn das nicht hilft, kannst du alles löschen und neu beginnen.</string>
+    <string name="database_unreadable_title">Deine Nachrichten können auf diesem Telefon nicht geöffnet werden</string>
+    <string name="database_unreadable_body">Sie lassen sich nicht wiederherstellen. Um die App wieder zu nutzen, lösche alles und beginne neu.</string>
+    <string name="database_broken_title">Einige Nachrichten auf diesem Telefon können nicht gelesen werden</string>
+    <string name="database_broken_body">Es wurde nichts gelöscht. Versuche es noch einmal oder starte zuerst das Telefon neu. Die App durchsucht dann alles, was sie gespeichert hat. Das kann eine Weile dauern. Wenn das nicht hilft, kannst du alles löschen und neu beginnen. Deine Nachrichten, deine Kontakte und deine Identität sind dann weg.</string>
+    <string name="database_older_body">Sie stammen aus einer älteren Testversion und lassen sich nicht wiederherstellen. Um die App wieder zu nutzen, lösche alles und beginne neu.</string>
+    <string name="database_try_again">Erneut versuchen</string>
+    <string name="database_trying">Wird versucht …</string>
+    <string name="database_erase">Löschen und neu beginnen</string>
+</resources>

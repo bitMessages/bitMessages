@@ -1,0 +1,20 @@
+<resources>
+    <string name="search_open">ਖੋਜੋ</string>
+    <string name="search_close">ਖੋਜ ਬੰਦ ਕਰੋ</string>
+    <string name="search_close_to_tab">ਖੋਜ ਬੰਦ ਕਰੋ, %1$s ’ਤੇ ਵਾਪਸ ਜਾਓ</string>
+    <string name="tab_search_chats">ਚੈਟਾਂ ਖੋਜੋ</string>
+    <string name="tab_search_people">ਲੋਕ ਖੋਜੋ</string>
+    <string name="search_all_chats">ਸਾਰੀਆਂ ਚੈਟਾਂ</string>
+    <string name="search_everyone">ਸਾਰੇ ਲੋਕ</string>
+    <string name="search_group_chats">ਚੈਟਾਂ</string>
+    <string name="search_group_people">ਲੋਕ</string>
+    <string name="search_recent">ਹਾਲੀਆ</string>
+    <string name="search_recent_clear_all">ਸਭ ਹਟਾਓ</string>
+    <string name="search_recent_remove">%1$s ਨੂੰ ਹਾਲੀਆ ਵਿੱਚੋਂ ਹਟਾਓ</string>
+    <string name="search_no_results">“%1$s” ਲਈ ਕੋਈ ਨਤੀਜਾ ਨਹੀਂ</string>
+    <string name="search_no_results_hint">ਖੋਜ ਚੈਟਾਂ ਦੇ ਨਾਂਵਾਂ ਅਤੇ ਲੋਕਾਂ ਵਿੱਚ ਹੁੰਦੀ ਹੈ। ਸੁਨੇਹਿਆਂ ਦੇ ਟੈਕਸਟ ਵਿੱਚ ਖੋਜ ਬਾਅਦ ਦੇ ਅੱਪਡੇਟ ਵਿੱਚ ਆਵੇਗੀ।</string>
+    <plurals name="search_results_count">
+        <item quantity="one">%1$d ਨਤੀਜਾ</item>
+        <item quantity="other">%1$d ਨਤੀਜੇ</item>
+    </plurals>
+</resources>

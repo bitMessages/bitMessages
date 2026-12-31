@@ -1,0 +1,153 @@
+<resources>
+    <string name="home_title">bitMessages</string>
+    <string name="home_title_label">bitMessages. Tsindrio lava raha hanomboka ny famafana maika</string>
+    <string name="home_wipe_counting">Hofafana tanteraka ny angona rehetra afaka %1$d segondra</string>
+    <string name="home_wipe_body">Ny resaka, ny lakile ary ny fifandraisana ato amin’ity finday ity. Mampijanona azy ny famonoana ny efijery</string>
+    <string name="home_wipe_counting_keep_saved">Hofafana tanteraka ny resaka sy ny maha-ianao anao afaka %1$d segondra</string>
+    <string name="home_wipe_body_keep_saved">Matetika dia mijanona ny Hafatra voatahiry. Mampijanona azy ny famonoana ny efijery</string>
+    <string name="home_wipe_cancel_label">Foano. Tsy hisy hofafana</string>
+    <string name="home_wipe_stopped">Tsy nisy voafafa</string>
+    <string name="home_wipe_stopped_left">Nijanona rehefa niala tamin’ity efijery ity ianao. Tsy nisy voafafa</string>
+    <plurals name="home_chip_in_area">
+        <item quantity="one">Peer %1$d eo akaiky. Velona ny tambajotra Bluetooth.</item>
+        <item quantity="other">Peer %1$d eo akaiky. Velona ny tambajotra Bluetooth.</item>
+    </plurals>
+    <string name="home_chip_no_peers">Tsy misy peer eo akaiky. Velona ny tambajotra Bluetooth.</string>
+    <string name="home_chip_bluetooth_on">Velona ny tambajotra Bluetooth.</string>
+    <string name="home_chip_bluetooth_off">Maty ny Bluetooth.</string>
+    <string name="home_chip_bluetooth_not_allowed">Tsy nahazo alalana ny Bluetooth.</string>
+    <string name="home_chip_location_off">Maty ny toerana.</string>
+    <string name="home_chip_short_bluetooth_off">Maty ny Bluetooth</string>
+    <string name="home_bt_off_title">Maty ny Bluetooth</string>
+    <string name="home_bt_off_body">Velomy ao amin’ny fikiran’ny finday izy io. Raha tsy misy azy dia tsy afaka mahita olona na mandefa hafatra ny appli.</string>
+    <string name="home_bt_denied_title">Tsy nahazo alalana ny Bluetooth</string>
+    <string name="home_bt_denied_body">Avelao ny Bluetooth mba hahitan’ny appli peer sy handefasany hafatra.</string>
+    <string name="home_bt_denied_action">Avelao ny Bluetooth</string>
+    <string name="home_location_off_title">Maty ny toerana</string>
+    <string name="home_location_off_body">Amin’ity kinova Android ity dia tsy mahita peer ny appli raha maty ny toerana.</string>
+    <string name="home_live_area">Resaka eo akaiky</string>
+    <plurals name="home_live_area_sub">
+        <item quantity="one">%1$d eo akaiky · Ho an’ny rehetra</item>
+        <item quantity="other">%1$d eo akaiky · Ho an’ny rehetra</item>
+    </plurals>
+    <plurals name="home_live_area_label">
+        <item quantity="one">Resaka eo akaiky, ho an’ny rehetra. Peer %1$d eo akaiky</item>
+        <item quantity="other">Resaka eo akaiky, ho an’ny rehetra. Peer %1$d eo akaiky</item>
+    </plurals>
+    <string name="home_live_area_nobody">Tsy misy olona eo akaiky izao</string>
+    <string name="home_live_area_bluetooth_off">Velomy ny Bluetooth raha hiditra</string>
+    <string name="home_live_area_not_allowed">Avelao ny Bluetooth raha hiditra</string>
+    <string name="home_live_area_location_off">Velomy ny toerana raha hiditra</string>
+    <string name="home_live_area_label_state">Resaka eo akaiky, ho an’ny rehetra. %1$s</string>
+    <string name="home_live_area_label_unknown">Resaka eo akaiky, ho an’ny rehetra</string>
+    <string name="home_row_group">vondrona</string>
+    <string name="home_row_pinned">voapetaka ambony</string>
+    <string name="home_row_muted">nampanginina</string>
+    <plurals name="home_row_hops">
+        <item quantity="one">Amin’ny dingana %1$d</item>
+        <item quantity="other">Amin’ny dingana %1$d</item>
+    </plurals>
+    <plurals name="home_row_unread">
+        <item quantity="one">%1$d tsy voavaky</item>
+        <item quantity="other">%1$d tsy voavaky</item>
+    </plurals>
+    <string name="home_preview_sender">%1$s: %2$s</string>
+    <string name="home_preview_draft">Volavola:</string>
+    <string name="home_preview_voice">Hafatra am-peo, %1$s</string>
+    <string name="home_preview_photo">Sary · %1$s</string>
+    <string name="home_preview_photo_label">Sary, %1$s</string>
+    <string name="home_preview_file">%1$s · %2$s</string>
+    <string name="home_preview_file_label">Rakitra, %1$s</string>
+    <string name="home_preview_file_label_caption">Rakitra, %1$s, %2$s</string>
+    <string name="home_preview_reaction">I %1$s dia nametraka setriny %2$s tamin’ny “%3$s”</string>
+    <string name="home_status_failed">Tsy lasa</string>
+    <string name="home_action_pin">Apetaho ambony</string>
+    <string name="home_action_unpin">Esory ambony</string>
+    <string name="home_action_mute">Ampangino</string>
+    <string name="home_action_unmute">Avereno ny feo</string>
+    <string name="home_action_archive">Arisivo</string>
+    <string name="home_action_unarchive">Avoahy ny arisiva</string>
+    <string name="home_action_delete">Fafao</string>
+    <string name="home_action_open">Sokafy ny resaka</string>
+    <string name="home_action_select">Fidio</string>
+    <string name="home_action_unselect">Esory ny safidy</string>
+    <plurals name="home_selected">
+        <item quantity="one">%1$d voafidy</item>
+        <item quantity="other">%1$d voafidy</item>
+    </plurals>
+    <string name="home_cancel_selection">Foano ny safidy</string>
+    <string name="home_archived">Arisiva</string>
+    <plurals name="home_archived_label">
+        <item quantity="one">Arisiva, resaka %1$d</item>
+        <item quantity="other">Arisiva, resaka %1$d</item>
+    </plurals>
+    <plurals name="home_empty_peers">
+        <item quantity="one">Misy peer %1$d eo akaiky. Tsindrio ny famantarana ampio raha hanoratra amin’olona.</item>
+        <item quantity="other">Misy peer %1$d eo akaiky. Tsindrio ny famantarana ampio raha hanoratra amin’olona.</item>
+    </plurals>
+    <string name="home_empty_open_live">Sokafy ny Resaka eo akaiky</string>
+    <string name="home_no_results_title">Tsy nahitana resaka</string>
+    <string name="home_no_results_body">Tsy misy resaka mifanaraka amin’ny “%1$s”.</string>
+    <string name="home_create">Hafatra vaovao na vondrona vaovao</string>
+    <string name="home_new_message">Hafatra vaovao</string>
+    <string name="home_new_group_size">Olona hatramin’ny %1$d</string>
+    <string name="home_new_scan">Scan-eo ny kaody QR</string>
+    <string name="home_new_scan_body">Hamarino ny namana iray dia manomboha resaka</string>
+    <string name="home_new_bt_off">Maty ny Bluetooth, ka tsy hita ny olona eo akaiky. Miandry ao amin’ny Boaty fandefasana ny hafatra ho an’ny olona fantatrao.</string>
+    <string name="home_new_bt_denied">Tsy mahazo mampiasa Bluetooth ny appli, ka tsy hita ny olona eo akaiky. Miandry ao amin’ny Boaty fandefasana ny hafatra ho an’ny olona fantatrao.</string>
+    <string name="home_new_location_off">Maty ny toerana, ka tsy hita ny olona eo akaiky amin’ity kinova Android ity. Miandry ao amin’ny Boaty fandefasana ny hafatra ho an’ny olona fantatrao.</string>
+    <plurals name="home_snackbar_deleted">
+        <item quantity="one">Resaka %1$d voafafa</item>
+        <item quantity="other">Resaka %1$d voafafa</item>
+    </plurals>
+    <string name="home_snackbar_undo">Avereno</string>
+    <plurals name="home_snackbar_left_area">
+        <item quantity="one">Niala teo amin’ny faritra ianao. Tsy tratra ny vondrona %1$d.</item>
+        <item quantity="other">Niala teo amin’ny faritra ianao. Tsy tratra ny vondrona %1$d.</item>
+    </plurals>
+    <string name="home_network_title">Tambajotra</string>
+    <string name="home_network_in_area">Eo akaiky</string>
+    <string name="home_network_nearby">Akaiky (dingana 1)</string>
+    <string name="home_network_via_hops">Amin’ny dingana (hatramin’ny 7)</string>
+    <plurals name="home_network_peers">
+        <item quantity="one">Peer %1$d</item>
+        <item quantity="other">Peer %1$d</item>
+    </plurals>
+    <string name="home_network_fast_transfer">Fandefasana haingana</string>
+    <string name="home_network_battery">Fomba fampiasana batery</string>
+    <string name="home_network_on">Velona</string>
+    <string name="home_network_off">Maty</string>
+    <string name="home_network_not_allowed">Tsy nahazo alalana</string>
+    <string name="home_network_location_off">Maty ny toerana</string>
+    <string name="home_battery_balanced">Voalanjalanja</string>
+    <string name="home_battery_saver">Mitsitsy batery</string>
+    <string name="home_battery_always_on">Velona foana</string>
+    <string name="home_network_settings">Fikiran’ny tambajotra</string>
+    <string name="home_archive_back">Hiverina any amin’ny resaka</string>
+    <string name="home_archive_note">Miverina any amin’ny Resaka ny resaka iray rehefa misy hafatra vaovao tonga. Mijanona eto ny resaka nampanginina.</string>
+    <string name="home_archive_empty">Tsy misy resaka voaarisiva</string>
+    <string-array name="home_weekdays">
+        <item>Alats</item>
+        <item>Tal</item>
+        <item>Alar</item>
+        <item>Alak</item>
+        <item>Zom</item>
+        <item>Asab</item>
+        <item>Alah</item>
+    </string-array>
+    <string-array name="home_months">
+        <item>Jan</item>
+        <item>Feb</item>
+        <item>Mar</item>
+        <item>Apr</item>
+        <item>Mey</item>
+        <item>Jon</item>
+        <item>Jol</item>
+        <item>Aog</item>
+        <item>Sep</item>
+        <item>Okt</item>
+        <item>Nov</item>
+        <item>Des</item>
+    </string-array>
+    <string name="home_date">%1$d %2$s</string>
+</resources>

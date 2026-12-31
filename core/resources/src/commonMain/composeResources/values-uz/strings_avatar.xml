@@ -1,0 +1,136 @@
+<resources>
+    <string name="avatar_title">Avatar tanlang</string>
+    <string name="avatar_close_label">Saqlamasdan yopish</string>
+    <string name="avatar_preview_label">Avataringiz: %1$s, %2$s</string>
+    <string name="avatar_caption_default">Standart, kalitingizdan yaratilgan</string>
+    <string name="avatar_caption_chosen">Tarmoq yetib borgan har kim uni tez orada ko‘radi</string>
+    <string name="avatar_shuffle">Aralashtirish</string>
+    <string name="avatar_kind_shapes">Shakllar</string>
+    <string name="avatar_kind_emoji">Emoji</string>
+    <string name="avatar_kind_letter">Harf</string>
+    <string name="avatar_color">Rang</string>
+    <string name="avatar_emoji_label">Emoji %1$s</string>
+    <string name="avatar_letter_label">Harf %1$s</string>
+    <string name="avatar_letter_text">Ismingizning birinchi harfi, siz tanlagan rang ustida. Ismingizni o‘zgartirsangiz, u ham o‘zgaradi.</string>
+    <string name="avatar_group_title">Guruh avatari</string>
+    <string name="avatar_back_label">Saqlamasdan orqaga</string>
+    <string name="avatar_group_preview_label">Guruh avatari: %1$s, %2$s</string>
+    <string name="avatar_group_caption_new">Uni guruhdagi hamma ko‘radi</string>
+    <string name="avatar_group_caption_default">Standart, guruh identifikatoridan yaratilgan</string>
+    <string name="avatar_group_caption_chosen">A’zolar uni guruhning keyingi yangilanishida ko‘radi</string>
+    <string name="avatar_group_letter_text">Guruh nomining birinchi harfi, siz tanlagan rang ustida. Guruh nomi o‘zgarsa, u ham o‘zgaradi.</string>
+    <string name="avatar_use_default">Standartini ishlatish</string>
+    <string name="avatar_change_label">Avatarni o‘zgartirish</string>
+    <string-array name="avatar_shape_names">
+        <item>Shag‘al</item>
+        <item>Romb</item>
+        <item>Cho‘qqi</item>
+        <item>Oltiburchak</item>
+        <item>Tomchi</item>
+        <item>Barg</item>
+        <item>Yurak</item>
+        <item>Yarim oy</item>
+        <item>Uchqun</item>
+        <item>Yulduz</item>
+        <item>Portlash</item>
+        <item>Quyosh</item>
+        <item>Yulduzcha</item>
+        <item>Qum soat</item>
+        <item>Pirpirak</item>
+        <item>Kompas</item>
+        <item>Sebarga</item>
+        <item>Gul</item>
+        <item>G‘uncha</item>
+        <item>Rozetka</item>
+        <item>Olcha guli</item>
+        <item>Uzuk</item>
+        <item>Nishon</item>
+        <item>Sayyora</item>
+        <item>Yo‘l-yo‘l</item>
+        <item>To‘lqinlar</item>
+        <item>Zigzag</item>
+        <item>Ko‘rsatkichlar</item>
+        <item>Kamalak</item>
+        <item>Signal</item>
+        <item>Ekvalayzer</item>
+        <item>Chaqmoq</item>
+        <item>Beshlik</item>
+        <item>Uchlik</item>
+        <item>Nur halqasi</item>
+        <item>To‘da</item>
+        <item>Shaxmat</item>
+        <item>Plitkalar</item>
+        <item>Piksel yurak</item>
+        <item>Quroq</item>
+        <item>Tabassum</item>
+        <item>Ko‘z qisish</item>
+        <item>Arvoh</item>
+        <item>Mushuk</item>
+        <item>Robot</item>
+        <item>Nihol</item>
+        <item>Tog‘</item>
+        <item>Baliq</item>
+        <item>Bulut</item>
+        <item>Qor parchasi</item>
+        <item>Qarag‘ay</item>
+        <item>Qo‘ziqorin</item>
+        <item>Alanga</item>
+        <item>Kaktus</item>
+        <item>Panja</item>
+        <item>Pat</item>
+        <item>Toj</item>
+        <item>Qimmatbaho tosh</item>
+        <item>Kalit</item>
+        <item>Langar</item>
+        <item>Soyabon</item>
+        <item>Qo‘ng‘iroq</item>
+        <item>Finjon</item>
+        <item>Varrak</item>
+        <item>Kub</item>
+        <item>Spiral</item>
+        <item>Cheksizlik</item>
+        <item>Panjara</item>
+        <item>Yarim</item>
+        <item>Choraklar</item>
+        <item>Aylanish</item>
+        <item>Zanjir</item>
+        <item>Boyo‘g‘li</item>
+        <item>Qush</item>
+        <item>Quyon</item>
+        <item>Ayiq</item>
+        <item>Qurbaqa</item>
+        <item>Tulki</item>
+        <item>Kapalak</item>
+        <item>Shilliqqurt</item>
+    </string-array>
+    <string-array name="avatar_color_names">
+        <item>Och atirgul</item>
+        <item>Och o‘rik</item>
+        <item>Och xantal</item>
+        <item>Och mox</item>
+        <item>Och moviy-yashil</item>
+        <item>Och osmon</item>
+        <item>Och gulsafsar</item>
+        <item>Och orxideya</item>
+        <item>To‘q atirgul</item>
+        <item>To‘q o‘rik</item>
+        <item>To‘q xantal</item>
+        <item>To‘q mox</item>
+        <item>To‘q moviy-yashil</item>
+        <item>To‘q osmon</item>
+        <item>To‘q gulsafsar</item>
+        <item>To‘q orxideya</item>
+        <item>Tosh</item>
+        <item>Tuman</item>
+        <item>Grafit</item>
+        <item>Tuproq</item>
+        <item>Och marjon</item>
+        <item>Och laym</item>
+        <item>Och okean</item>
+        <item>Och binafsha</item>
+        <item>To‘q marjon</item>
+        <item>To‘q laym</item>
+        <item>To‘q okean</item>
+        <item>To‘q binafsha</item>
+    </string-array>
+</resources>

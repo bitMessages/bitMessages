@@ -1,0 +1,136 @@
+<resources>
+    <string name="avatar_title">ကိုယ်ပွားပုံ ရွေးပါ</string>
+    <string name="avatar_close_label">မသိမ်းဘဲ ပိတ်ရန်</string>
+    <string name="avatar_preview_label">သင့်ကိုယ်ပွားပုံ- %1$s၊ %2$s</string>
+    <string name="avatar_caption_default">မူရင်း၊ သင့်ကီးမှ ဖန်တီးထားသည်</string>
+    <string name="avatar_caption_chosen">ကွန်ရက်ရောက်သူတိုင်း မကြာမီ မြင်ရပါမည်</string>
+    <string name="avatar_shuffle">ကျပန်း</string>
+    <string name="avatar_kind_shapes">ပုံသဏ္ဌာန်များ</string>
+    <string name="avatar_kind_emoji">အီမိုဂျီ</string>
+    <string name="avatar_kind_letter">စာလုံး</string>
+    <string name="avatar_color">အရောင်</string>
+    <string name="avatar_emoji_label">အီမိုဂျီ %1$s</string>
+    <string name="avatar_letter_label">စာလုံး %1$s</string>
+    <string name="avatar_letter_text">သင့်အမည်၏ ပထမစာလုံးကို သင်ရွေးသော အရောင်ပေါ်တွင် ပြသည်။ အမည်ပြောင်းလျှင် လိုက်ပြောင်းသည်။</string>
+    <string name="avatar_group_title">အဖွဲ့ ကိုယ်ပွားပုံ</string>
+    <string name="avatar_back_label">မသိမ်းဘဲ ပြန်သွားရန်</string>
+    <string name="avatar_group_preview_label">အဖွဲ့ ကိုယ်ပွားပုံ- %1$s၊ %2$s</string>
+    <string name="avatar_group_caption_new">အဖွဲ့ရှိသူတိုင်း မြင်ရသည်</string>
+    <string name="avatar_group_caption_default">မူရင်း၊ အဖွဲ့ ID မှ ဖန်တီးထားသည်</string>
+    <string name="avatar_group_caption_chosen">နောက်တစ်ကြိမ် အဖွဲ့အပ်ဒိတ်တွင် အဖွဲ့ဝင်များ မြင်ရပါမည်</string>
+    <string name="avatar_group_letter_text">အဖွဲ့အမည်၏ ပထမစာလုံးကို သင်ရွေးသော အရောင်ပေါ်တွင် ပြသည်။ အဖွဲ့အမည်ပြောင်းလျှင် လိုက်ပြောင်းသည်။</string>
+    <string name="avatar_use_default">မူရင်းကို သုံးရန်</string>
+    <string name="avatar_change_label">ကိုယ်ပွားပုံ ပြောင်းရန်</string>
+    <string-array name="avatar_shape_names">
+        <item>ကျောက်စရစ်</item>
+        <item>စိန်ပွင့်</item>
+        <item>တောင်ထိပ်</item>
+        <item>ဆဋ္ဌဂံ</item>
+        <item>ရေစက်</item>
+        <item>သစ်ရွက်</item>
+        <item>အသည်း</item>
+        <item>လခြမ်း</item>
+        <item>အရောင်လက်</item>
+        <item>ကြယ်</item>
+        <item>အလင်းပေါက်</item>
+        <item>နေ</item>
+        <item>ခရေပွင့်</item>
+        <item>သဲနာရီ</item>
+        <item>စက္ကူပန်ကာ</item>
+        <item>သံလိုက်အိမ်မြှောင်</item>
+        <item>သုံးရွက်ဆိုင်</item>
+        <item>ပန်း</item>
+        <item>ပွင့်လန်းပန်း</item>
+        <item>နှင်းဆီပုံ</item>
+        <item>ချယ်ရီပန်း</item>
+        <item>လက်စွပ်</item>
+        <item>ပစ်မှတ်</item>
+        <item>ဂြိုဟ်</item>
+        <item>အစင်း</item>
+        <item>လှိုင်း</item>
+        <item>ဇစ်ဇက်</item>
+        <item>မြားခေါင်း</item>
+        <item>သက်တံ</item>
+        <item>အချက်ပြ</item>
+        <item>အသံညှိ</item>
+        <item>လျှပ်စီး</item>
+        <item>ငါးခု</item>
+        <item>သုံးခု</item>
+        <item>ရောင်ခြည်ဝိုင်း</item>
+        <item>အစုအဝေး</item>
+        <item>ကျားကွက်</item>
+        <item>ကြွေပြား</item>
+        <item>ပစ်ဆယ်အသည်း</item>
+        <item>စောင်ချုပ်</item>
+        <item>အပြုံး</item>
+        <item>မျက်စိမှိတ်</item>
+        <item>သရဲ</item>
+        <item>ကြောင်</item>
+        <item>စက်ရုပ်</item>
+        <item>အညှောက်</item>
+        <item>တောင်</item>
+        <item>ငါး</item>
+        <item>တိမ်</item>
+        <item>နှင်းပွင့်</item>
+        <item>ထင်းရှူး</item>
+        <item>မှို</item>
+        <item>မီးတောက်</item>
+        <item>ရှားစောင်း</item>
+        <item>ခြေဖဝါး</item>
+        <item>ငှက်မွေး</item>
+        <item>သရဖူ</item>
+        <item>ကျောက်မျက်</item>
+        <item>သော့</item>
+        <item>ကျောက်ဆူး</item>
+        <item>ထီး</item>
+        <item>ခေါင်းလောင်း</item>
+        <item>မတ်ခွက်</item>
+        <item>စွန်</item>
+        <item>ကုဗတုံး</item>
+        <item>ခရုပတ်</item>
+        <item>အနန္တ</item>
+        <item># သင်္ကေတ</item>
+        <item>တစ်ဝက်</item>
+        <item>လေးစိတ်</item>
+        <item>စက်ဝန်း</item>
+        <item>ကွင်းဆက်</item>
+        <item>ဇီးကွက်</item>
+        <item>ငှက်</item>
+        <item>ယုန်</item>
+        <item>ဝက်ဝံ</item>
+        <item>ဖား</item>
+        <item>မြေခွေး</item>
+        <item>လိပ်ပြာ</item>
+        <item>ခရု</item>
+    </string-array>
+    <string-array name="avatar_color_names">
+        <item>နှင်းဆီနု</item>
+        <item>တရုတ်ဆီးနု</item>
+        <item>မုန်ညင်းနု</item>
+        <item>ရေညှိနု</item>
+        <item>စိမ်းပြာနု</item>
+        <item>မိုးပြာနု</item>
+        <item>အိုင်းရစ်နု</item>
+        <item>သစ်ခွနု</item>
+        <item>နှင်းဆီရင့်</item>
+        <item>တရုတ်ဆီးရင့်</item>
+        <item>မုန်ညင်းရင့်</item>
+        <item>ရေညှိရင့်</item>
+        <item>စိမ်းပြာရင့်</item>
+        <item>မိုးပြာရင့်</item>
+        <item>အိုင်းရစ်ရင့်</item>
+        <item>သစ်ခွရင့်</item>
+        <item>ကျောက်</item>
+        <item>မြူ</item>
+        <item>ခဲရောင်</item>
+        <item>မြေညို</item>
+        <item>သန္တာနု</item>
+        <item>သံပရာနု</item>
+        <item>ပင်လယ်နု</item>
+        <item>ခရမ်းနု</item>
+        <item>သန္တာရင့်</item>
+        <item>သံပရာရင့်</item>
+        <item>ပင်လယ်ရင့်</item>
+        <item>ခရမ်းရင့်</item>
+    </string-array>
+</resources>

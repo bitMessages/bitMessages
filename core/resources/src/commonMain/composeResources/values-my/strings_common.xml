@@ -1,0 +1,19 @@
+<resources>
+    <string name="common_back">နောက်သို့</string>
+    <string name="common_close">ပိတ်ရန်</string>
+    <string name="common_cancel">မလုပ်တော့</string>
+    <string name="common_ok">အိုကေ</string>
+    <string name="common_more_options">နောက်ထပ် ရွေးစရာများ</string>
+    <string name="common_clear_search">ရှာဖွေစာသား ရှင်းရန်</string>
+    <string name="common_loading">ဖွင့်နေသည်</string>
+    <string name="common_expanded">ဖြန့်ထားသည်</string>
+    <string name="common_collapsed">ခေါက်ထားသည်</string>
+    <string name="common_network_details">ကွန်ရက်အသေးစိတ် ဖွင့်ရန်</string>
+    <string name="common_reactions_show_all">တုံ့ပြန်သူများကို ပြရန်</string>
+    <string name="common_not_saved">မသိမ်းရသေးပါ</string>
+    <plurals name="common_reactions_more">
+        <item quantity="other">နောက်ထပ် တုံ့ပြန်မှု %1$d ခု</item>
+    </plurals>
+    <string name="common_clock_title">ရက်စွဲနှင့် အချိန်ကို စစ်ပါ</string>
+    <string name="common_clock_body">ဤဖုန်းနှင့် အနီးရှိဖုန်းတစ်လုံး အချိန်မတူသဖြင့် ချိတ်ဆက်၍မရပါ။ ဆက်တင်များတွင် ရက်စွဲနှင့် အချိန် အလိုအလျောက်ကို ဖွင့်ပါ။</string>
+</resources>

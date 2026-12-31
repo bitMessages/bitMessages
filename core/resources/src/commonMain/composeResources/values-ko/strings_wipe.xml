@@ -1,0 +1,22 @@
+<resources>
+    <string name="wipe_close">지우지 않고 닫기</string>
+    <string name="wipe_screen_title">긴급 삭제</string>
+    <string name="wipe_title">모두 지울까요?</string>
+    <string name="wipe_body">모든 채팅과 내 신원을 지웁니다. 되돌릴 수 없습니다.</string>
+    <string name="wipe_title_keep_saved">채팅과 내 신원을 지울까요?</string>
+    <string name="wipe_body_keep_saved">모든 채팅, 내 신원, 저장한 메시지의 음성 메시지를 지웁니다. 텍스트 메모는 보통 이 휴대전화에 남으며, 그곳으로 전달한 내용에서 누구와 대화하는지 드러날 수 있습니다. 되돌릴 수 없습니다.</string>
+    <string name="wipe_failed_title">삭제를 끝내지 못했습니다</string>
+    <string name="wipe_failed_body">일부 데이터가 아직 이 휴대전화에 있습니다. 버튼을 다시 길게 눌러 재시도하세요. 계속 실패하면 저장 공간을 비우거나 앱을 삭제하세요.</string>
+    <string name="wipe_hold">길게 눌러 지우기</string>
+    <string name="wipe_covered">다른 앱이 화면을 가리고 있습니다. 지우려면 그 앱을 닫으세요.</string>
+    <plurals name="wipe_hold_description">
+        <item quantity="other">모든 데이터 지우기. 두 번 탭한 채 %1$d초 동안 누르세요</item>
+    </plurals>
+    <plurals name="wipe_hold_description_keep_saved">
+        <item quantity="other">채팅과 내 신원 지우기. 두 번 탭한 채 %1$d초 동안 누르세요</item>
+    </plurals>
+    <string name="wipe_progress">길게 누르기 진행률</string>
+    <plurals name="wipe_progress_left">
+        <item quantity="other">%1$d초 뒤 지웁니다</item>
+    </plurals>
+</resources>

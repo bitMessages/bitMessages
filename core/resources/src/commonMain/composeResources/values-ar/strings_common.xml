@@ -1,0 +1,24 @@
+<resources>
+    <string name="common_back">رجوع</string>
+    <string name="common_close">إغلاق</string>
+    <string name="common_cancel">إلغاء</string>
+    <string name="common_ok">حسنًا</string>
+    <string name="common_more_options">المزيد من الخيارات</string>
+    <string name="common_clear_search">مسح البحث</string>
+    <string name="common_loading">جارٍ التحميل</string>
+    <string name="common_expanded">موسّع</string>
+    <string name="common_collapsed">مطوي</string>
+    <string name="common_network_details">فتح تفاصيل الشبكة</string>
+    <string name="common_reactions_show_all">عرض من تفاعل</string>
+    <string name="common_not_saved">لم يتم الحفظ</string>
+    <plurals name="common_reactions_more">
+        <item quantity="zero">%1$d تفاعل آخر</item>
+        <item quantity="one">تفاعل واحد آخر</item>
+        <item quantity="two">تفاعلان آخران</item>
+        <item quantity="few">%1$d تفاعلات أخرى</item>
+        <item quantity="many">%1$d تفاعلًا آخر</item>
+        <item quantity="other">%1$d تفاعل آخر</item>
+    </plurals>
+    <string name="common_clock_title">تحقق من التاريخ والوقت</string>
+    <string name="common_clock_body">يعرض هذا الهاتف وهاتف قريب وقتين مختلفين، لذلك لا يمكنهما الاتصال. فعّل التاريخ والوقت التلقائيين في الإعدادات.</string>
+</resources>

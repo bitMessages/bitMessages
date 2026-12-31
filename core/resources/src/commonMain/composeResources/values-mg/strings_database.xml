@@ -1,0 +1,16 @@
+<resources>
+    <string name="database_now_title">Tsy mamela ny appli hahita ny hafatrao ny finday amin’izao</string>
+    <string name="database_now_body">Mbola ato amin’ity finday ity ihany ny hafatra. Manandrana indray ny appli isaky ny sokafanao. Raha mbola mitohy izany, avereno velomina ny finday.</string>
+    <string name="database_not_ready_title">Tsy afaka manomboka izao ny appli</string>
+    <string name="database_not_ready_body">Tsy mamela ny appli hitahiry ny lakileny ny finday amin’izao. Manandrana indray ny appli isaky ny sokafanao. Raha mbola mitohy izany, avereno velomina ny finday.</string>
+    <string name="database_damaged_title">Tsy misokatra ny hafatrao</string>
+    <string name="database_damaged_body">Avereno velomina aloha ny finday, dia andramo indray. Raha tsy mandaitra izany, dia azonao fafana tanteraka ny zava-drehetra ka manomboka indray.</string>
+    <string name="database_unreadable_title">Tsy azo sokafana ato amin’ity finday ity ny hafatrao</string>
+    <string name="database_unreadable_body">Tsy azo averina izy ireo. Raha hampiasa ny appli indray, fafao tanteraka ny zava-drehetra dia manomboha indray.</string>
+    <string name="database_broken_title">Misy hafatra tsy azo vakina ato amin’ity finday ity</string>
+    <string name="database_broken_body">Tsy nisy voafafa. Andramo indray, na avereno velomina aloha ny finday. Hojeren’ny appli avy eo izay rehetra notehiriziny, ary mety haharitra ela izany. Raha tsy mandaitra izany, dia azonao fafana tanteraka ny zava-drehetra ka manomboka indray. Ho very amin’izay ny hafatrao, ny fifandraisanao ary ny maha-ianao anao.</string>
+    <string name="database_older_body">Avy amin’ny kinova fitsapana taloha izy ireo ka tsy azo averina. Raha hampiasa ny appli indray, fafao tanteraka ny zava-drehetra dia manomboha indray.</string>
+    <string name="database_try_again">Andramo indray</string>
+    <string name="database_trying">Manandrana…</string>
+    <string name="database_erase">Fafao ary manomboha indray</string>
+</resources>

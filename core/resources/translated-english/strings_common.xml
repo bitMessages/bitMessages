@@ -1,0 +1,23 @@
+<resources>
+    <!-- Design-system components in shared/ui ui/common. -->
+    <string name="common_back">Back</string>
+    <string name="common_close">Close</string>
+    <string name="common_cancel">Cancel</string>
+    <string name="common_ok">OK</string>
+    <string name="common_more_options">More options</string>
+    <string name="common_clear_search">Clear search</string>
+    <string name="common_loading">Loading</string>
+    <string name="common_expanded">Expanded</string>
+    <string name="common_collapsed">Collapsed</string>
+    <string name="common_network_details">Open network details</string>
+    <string name="common_reactions_show_all">Show who reacted</string>
+    <!-- The phone could not store a change, most often because it has no room left. -->
+    <string name="common_not_saved">Not saved</string>
+    <plurals name="common_reactions_more">
+        <item quantity="one">%1$d more reaction</item>
+        <item quantity="other">%1$d more reactions</item>
+    </plurals>
+    <!-- Nobody can be reached because the clock of a phone nearby differs from ours. -->
+    <string name="common_clock_title">Check the date and time</string>
+    <string name="common_clock_body">This phone and one nearby have different times, so they can\'t connect. Turn on automatic date and time in Settings.</string>
+</resources>

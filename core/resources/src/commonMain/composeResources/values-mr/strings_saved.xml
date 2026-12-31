@@ -1,0 +1,21 @@
+<resources>
+    <string name="saved_title">सेव्ह केलेले मेसेज</string>
+    <string name="saved_only_here">फक्त या फोनवर</string>
+    <string name="saved_system_line">फक्त या फोनवर. इथले काहीही पाठवले जात नाही.</string>
+    <string name="saved_empty_hint">स्वतःसाठी नोट्स, फक्त या फोनवर.</string>
+    <string name="saved_composer_hint">स्वतःसाठी नोट</string>
+    <string name="saved_forwarded_from">%1$s यांच्याकडून फॉरवर्ड केलेला</string>
+    <string name="saved_forwarded_snackbar">“सेव्ह केलेले मेसेज” मध्ये ठेवले</string>
+    <string name="saved_forward_failed">“सेव्ह केलेले मेसेज” मध्ये ठेवता आले नाही</string>
+    <string name="saved_text_failed">सेव्ह झाले नाही. तुमचा मजकूर इथेच आहे.</string>
+    <string name="saved_save">सेव्ह करा</string>
+    <string name="saved_save_voice">व्हॉइस मेसेज सेव्ह करा</string>
+    <string name="saved_rec_review">रेकॉर्डिंग, %1$s. सेव्ह करण्यासाठी तयार</string>
+    <string name="saved_voice_failed">व्हॉइस मेसेज सेव्ह करता आला नाही</string>
+    <string name="saved_forward_partly">काही मेसेज सेव्ह झाले नाहीत</string>
+    <string name="saved_wipe_header">आपत्कालीन सफाई</string>
+    <string name="saved_wipe_erase">सेव्ह केलेले मेसेजही पुसा</string>
+    <string name="saved_wipe_erase_on">सर्व चॅटसोबत पुसले जातात</string>
+    <string name="saved_wipe_erase_off">आपत्कालीन सफाईनंतर लिहिलेल्या नोट्स सहसा राहतात. व्हॉइस मेसेज नेहमी पुसले जातात.</string>
+    <string name="saved_wipe_note">चॅट आणि तुमची ओळख नेहमी पुसली जाते. “सेव्ह केलेले मेसेज” मधील फॉरवर्ड केलेल्या मेसेजवरून तुम्ही कोणाशी बोलता ते कळू शकते.</string>
+</resources>

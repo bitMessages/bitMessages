@@ -64,6 +64,28 @@ database/message/                           database/message/
 
 Move files in a commit of their own, without other edits, so that git keeps their history.
 
+### Texts and translations
+
+The app speaks more than sixty languages, and to translate every text on the way would cost a lot of time and tokens for texts that still change. So:
+
+- **While you build, write every text in English only**, in `core/resources/src/commonMain/composeResources/values/`. Russian is no exception. The app shows the English text in the other languages until they have their own.
+- **Before a release, all languages are filled in one pass**, in a pull request of its own with one commit for each language. No `v*.*.*` tag before `scripts/translations.py check` passes.
+
+What your change needs from you:
+
+- **A new text:** nothing more.
+- **A changed text:** nothing more, the pass finds it. If a placeholder (`%1$s`) goes away or an array gets another length, delete that entry in the other languages, because the old translation would crash the app. `TranslationsTest` says where.
+- **A removed text:** remove it in English. The pass removes the rest.
+
+The pass before a release:
+
+1. `scripts/translations.py` lists the English texts that are new or changed since the last pass, ready to translate, and the languages that lack them. CI shows the same list in the summary of the *quality* job.
+2. Translate these lines into each language. Keep names, `%1$s` and the app's name "bitMessages", and give a plural the forms of that language. `scripts/translations.py add values-de < de.xml` puts the translated lines into the right files, over the old ones. A text of `InfoPlist.strings` goes into each `.lproj` by hand.
+3. `scripts/translations.py done` writes down what is translated now, in `core/resources/translated-english/`. Nothing else changes that folder.
+4. `scripts/translations.py check` and `./gradlew :core:resources:testAndroidHostTest` must pass.
+
+To correct a translation, or to add a language, open a pull request at any time. A new language also goes into `locales_config.xml`, `knownRegions` of the Xcode project and the two system files; `TranslationsTest` names what is missing.
+
 ## Pull requests
 
 - One topic per pull request, and one logical change per commit. The message says what changed and why.

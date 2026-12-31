@@ -1,0 +1,23 @@
+<resources>
+    <string name="pairing_ask_title">高速転送のペア設定をしますか?</string>
+    <string name="pairing_ask_body">%1$sさんに1 MBを超える写真やファイルを送るには、高速転送が必要です。%1$sさんのスマートフォンと、6桁のPINで一度だけペア設定をします。</string>
+    <string name="pairing_pair">ペア設定</string>
+    <string name="pairing_pair_unavailable">ペア設定、6桁入力すると使えます</string>
+    <string name="pairing_show_title">このPINを%1$sさんのスマートフォンに入力してください</string>
+    <string name="pairing_show_body">2台のスマートフォンを近づけたままにしてください。</string>
+    <string name="pairing_pin_description">PIN: %1$s</string>
+    <string name="pairing_enter_title">%1$sさんのスマートフォンのPINを入力</string>
+    <string name="pairing_enter_body">%1$sさんのスマートフォンに6桁のPINが表示されています。</string>
+    <string name="pairing_pin_label">6桁のPIN</string>
+    <string name="pairing_pin_help">%1$sさんのスマートフォンに表示中・6桁中%2$d桁</string>
+    <string name="pairing_pin_help_description">%1$sさんのスマートフォンに表示中。6桁中%2$d桁。</string>
+    <string name="pairing_waiting_title">%1$sさんとペア設定中</string>
+    <string name="pairing_waiting_body">ペア設定が終わるまで、2台を近づけたままにしてください。</string>
+    <string name="pairing_progress">ペア設定中</string>
+    <string name="pairing_success_title">高速転送がオンになりました</string>
+    <string name="pairing_success_body">%1$sさんへの写真とファイルは、%1$sさんが近くにいるとき高速転送で送られます。%1$sさんのプロフィールにも表示されます。</string>
+    <string name="pairing_done">完了</string>
+    <string name="pairing_failure_title">ペア設定が完了しませんでした</string>
+    <string name="pairing_failure_body">スマートフォンを近づけ、Wi-Fiがオンか確認して、もう一度お試しください。</string>
+    <string name="pairing_try_again">再試行</string>
+</resources>

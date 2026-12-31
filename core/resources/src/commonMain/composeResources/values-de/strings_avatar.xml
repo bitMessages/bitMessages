@@ -1,0 +1,136 @@
+<resources>
+    <string name="avatar_title">Avatar auswählen</string>
+    <string name="avatar_close_label">Schließen, ohne zu speichern</string>
+    <string name="avatar_preview_label">Dein Avatar: %1$s, %2$s</string>
+    <string name="avatar_caption_default">Standard, aus deinem Schlüssel erzeugt</string>
+    <string name="avatar_caption_chosen">Alle, die das Mesh erreicht, sehen ihn bald</string>
+    <string name="avatar_shuffle">Mischen</string>
+    <string name="avatar_kind_shapes">Formen</string>
+    <string name="avatar_kind_emoji">Emoji</string>
+    <string name="avatar_kind_letter">Buchstabe</string>
+    <string name="avatar_color">Farbe</string>
+    <string name="avatar_emoji_label">Emoji %1$s</string>
+    <string name="avatar_letter_label">Buchstabe %1$s</string>
+    <string name="avatar_letter_text">Der erste Buchstabe deines Namens auf der Farbe deiner Wahl. Er ändert sich, wenn du deinen Namen änderst.</string>
+    <string name="avatar_group_title">Gruppenavatar</string>
+    <string name="avatar_back_label">Zurück, ohne zu speichern</string>
+    <string name="avatar_group_preview_label">Gruppenavatar: %1$s, %2$s</string>
+    <string name="avatar_group_caption_new">Alle in der Gruppe sehen ihn</string>
+    <string name="avatar_group_caption_default">Standard, aus der Gruppen-ID erzeugt</string>
+    <string name="avatar_group_caption_chosen">Mitglieder sehen ihn mit der nächsten Gruppenaktualisierung</string>
+    <string name="avatar_group_letter_text">Der erste Buchstabe des Gruppennamens auf der Farbe deiner Wahl. Er ändert sich, wenn die Gruppe umbenannt wird.</string>
+    <string name="avatar_use_default">Standard verwenden</string>
+    <string name="avatar_change_label">Avatar ändern</string>
+    <string-array name="avatar_shape_names">
+        <item>Kiesel</item>
+        <item>Raute</item>
+        <item>Gipfel</item>
+        <item>Sechseck</item>
+        <item>Tropfen</item>
+        <item>Blatt</item>
+        <item>Herz</item>
+        <item>Mondsichel</item>
+        <item>Funkeln</item>
+        <item>Stern</item>
+        <item>Explosion</item>
+        <item>Sonne</item>
+        <item>Sternchen</item>
+        <item>Sanduhr</item>
+        <item>Windrad</item>
+        <item>Kompass</item>
+        <item>Kleeblatt</item>
+        <item>Blume</item>
+        <item>Blüte</item>
+        <item>Rosette</item>
+        <item>Kirschblüte</item>
+        <item>Ring</item>
+        <item>Zielscheibe</item>
+        <item>Planet</item>
+        <item>Streifen</item>
+        <item>Wellen</item>
+        <item>Zickzack</item>
+        <item>Winkel</item>
+        <item>Regenbogen</item>
+        <item>Signal</item>
+        <item>Equalizer</item>
+        <item>Blitz</item>
+        <item>Fünf</item>
+        <item>Dreiklang</item>
+        <item>Heiligenschein</item>
+        <item>Haufen</item>
+        <item>Schachbrett</item>
+        <item>Kacheln</item>
+        <item>Pixelherz</item>
+        <item>Flickendecke</item>
+        <item>Lächeln</item>
+        <item>Zwinkern</item>
+        <item>Geist</item>
+        <item>Katze</item>
+        <item>Roboter</item>
+        <item>Keimling</item>
+        <item>Berg</item>
+        <item>Fisch</item>
+        <item>Wolke</item>
+        <item>Schneeflocke</item>
+        <item>Kiefer</item>
+        <item>Pilz</item>
+        <item>Flamme</item>
+        <item>Kaktus</item>
+        <item>Pfote</item>
+        <item>Feder</item>
+        <item>Krone</item>
+        <item>Edelstein</item>
+        <item>Schlüssel</item>
+        <item>Anker</item>
+        <item>Regenschirm</item>
+        <item>Glocke</item>
+        <item>Becher</item>
+        <item>Drachen</item>
+        <item>Würfel</item>
+        <item>Spirale</item>
+        <item>Unendlichkeit</item>
+        <item>Rautezeichen</item>
+        <item>Hälfte</item>
+        <item>Viertel</item>
+        <item>Kreislauf</item>
+        <item>Kettenglieder</item>
+        <item>Eule</item>
+        <item>Vogel</item>
+        <item>Hase</item>
+        <item>Bär</item>
+        <item>Frosch</item>
+        <item>Fuchs</item>
+        <item>Schmetterling</item>
+        <item>Schnecke</item>
+    </string-array>
+    <string-array name="avatar_color_names">
+        <item>Hellrosa</item>
+        <item>Helles Aprikosa</item>
+        <item>Helles Senfgelb</item>
+        <item>Helles Moosgrün</item>
+        <item>Helles Türkis</item>
+        <item>Helles Himmelblau</item>
+        <item>Helles Irisblau</item>
+        <item>Helles Orchideenlila</item>
+        <item>Dunkelrosa</item>
+        <item>Dunkles Aprikosa</item>
+        <item>Dunkles Senfgelb</item>
+        <item>Dunkles Moosgrün</item>
+        <item>Dunkles Türkis</item>
+        <item>Dunkles Himmelblau</item>
+        <item>Dunkles Irisblau</item>
+        <item>Dunkles Orchideenlila</item>
+        <item>Steingrau</item>
+        <item>Nebelgrau</item>
+        <item>Graphit</item>
+        <item>Umbra</item>
+        <item>Helle Koralle</item>
+        <item>Helles Limettengrün</item>
+        <item>Helles Ozeanblau</item>
+        <item>Helles Violett</item>
+        <item>Dunkle Koralle</item>
+        <item>Dunkles Limettengrün</item>
+        <item>Dunkles Ozeanblau</item>
+        <item>Dunkles Violett</item>
+    </string-array>
+</resources>

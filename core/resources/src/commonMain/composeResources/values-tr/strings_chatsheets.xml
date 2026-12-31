@@ -1,0 +1,148 @@
+<resources>
+    <string name="chatsheet_menu_view_profile">Profili görüntüle</string>
+    <string name="chatsheet_menu_search">Ara</string>
+    <string name="chatsheet_menu_mute">Sessize al</string>
+    <string name="chatsheet_menu_unmute">Sessizden çıkar</string>
+    <string name="chatsheet_menu_clear_history">Bu telefondaki geçmişi temizle</string>
+    <string name="chatsheet_day_today">Bugün</string>
+    <string name="chatsheet_day_yesterday">Dün</string>
+    <string name="chatsheet_day_date">%1$d %2$s</string>
+    <string-array name="chatsheet_months">
+        <item>Oca</item>
+        <item>Şub</item>
+        <item>Mar</item>
+        <item>Nis</item>
+        <item>May</item>
+        <item>Haz</item>
+        <item>Tem</item>
+        <item>Ağu</item>
+        <item>Eyl</item>
+        <item>Eki</item>
+        <item>Kas</item>
+        <item>Ara</item>
+    </string-array>
+    <string name="chatsheet_moment">%1$s %2$s</string>
+    <string name="chatsheet_size_kb">%1$d KB</string>
+    <string name="chatsheet_size_mb">%1$d,%2$d MB</string>
+    <string name="chatsheet_size_mb_whole">%1$d MB</string>
+    <string name="chatsheet_quote">“%1$s”</string>
+    <string name="chatsheet_body_photo">Fotoğraf</string>
+    <string name="chatsheet_body_voice">Sesli mesaj</string>
+    <string name="chatsheet_body_with_size">%1$s · %2$s</string>
+    <string name="chatsheet_body_with_size_a11y">%1$s, %2$s</string>
+    <string name="chatsheet_info_title">Mesaj bilgisi</string>
+    <string name="chatsheet_info_read">Okundu</string>
+    <string name="chatsheet_info_failed">Teslim edilmedi</string>
+    <string name="chatsheet_info_received">Alındı</string>
+    <string name="chatsheet_info_edited">Düzenlendi</string>
+    <string name="chatsheet_info_edit_waiting">Karşı taraf değişikliği henüz almadı</string>
+    <string name="chatsheet_info_transport">Bağlantı</string>
+    <string name="chatsheet_info_fast_transfer">Hızlı aktarım</string>
+    <string name="chatsheet_info_path">Yol</string>
+    <string name="chatsheet_info_path_direct">Doğrudan</string>
+    <plurals name="chatsheet_info_path_hops">
+        <item quantity="one">%1$d sıçrama ile</item>
+        <item quantity="other">%1$d sıçrama ile</item>
+    </plurals>
+    <string name="chatsheet_emoji_title">Tepki ekle</string>
+    <string name="chatsheet_emoji_search">Emoji ara</string>
+    <string name="chatsheet_emoji_categories">Emoji kategorileri</string>
+    <string name="chatsheet_emoji_cat_recent">Son kullanılanlar</string>
+    <string name="chatsheet_emoji_cat_smileys">Yüzler ve insanlar</string>
+    <string name="chatsheet_emoji_cat_animals">Hayvanlar ve doğa</string>
+    <string name="chatsheet_emoji_cat_food">Yiyecek ve içecek</string>
+    <string name="chatsheet_emoji_cat_travel">Seyahat ve yerler</string>
+    <string name="chatsheet_emoji_cat_activities">Etkinlikler</string>
+    <string name="chatsheet_emoji_cat_objects">Nesneler</string>
+    <string name="chatsheet_emoji_cat_symbols">Semboller</string>
+    <string name="chatsheet_emoji_cat_flags">Bayraklar</string>
+    <plurals name="chatsheet_emoji_results">
+        <item quantity="one">%1$d sonuç</item>
+        <item quantity="other">%1$d sonuç</item>
+    </plurals>
+    <string name="chatsheet_emoji_footer_browse">Eklemek için dokun. Vurgulananlar senin: kaldırmak için dokun.</string>
+    <string name="chatsheet_emoji_footer_search">Eklemek için bir tepkiye dokun. Kendi tepkini kaldırmak için vurgulanana dokun.</string>
+    <string name="chatsheet_emoji_react">Tepki ver</string>
+    <string name="chatsheet_emoji_remove">Tepkini kaldır</string>
+    <plurals name="chatsheet_reactions_title">
+        <item quantity="one">%1$d tepki</item>
+        <item quantity="other">%1$d tepki</item>
+    </plurals>
+    <string name="chatsheet_reactions_you">Sen</string>
+    <plurals name="chatsheet_reactions_row">
+        <item quantity="one">%1$s: %2$d tepki</item>
+        <item quantity="other">%1$s: %2$d tepki</item>
+    </plurals>
+    <string name="chatsheet_reactions_yours">Tepkin: %1$s</string>
+    <string name="chatsheet_reactions_remove">Kaldır</string>
+    <string name="chatsheet_reactions_peer">%1$s, tepki: %2$s</string>
+    <string name="chatsheet_reactions_add">Tepkini ekle</string>
+    <string name="chatsheet_attach_title">Fotoğraf veya dosya ekle</string>
+    <string name="chatsheet_attach_recent">Son kullanılanlar</string>
+    <string name="chatsheet_attach_gallery">Galeri</string>
+    <string name="chatsheet_attach_files">Dosyalar</string>
+    <string name="chatsheet_attach_files_note">Dosyalar değiştirilmeden, içerdikleri tüm bilgilerle gönderilir.</string>
+    <plurals name="chatsheet_attach_partial">
+        <item quantity="one">%1$d fotoğrafa erişim izni verdin.</item>
+        <item quantity="other">%1$d fotoğrafa erişim izni verdin.</item>
+    </plurals>
+    <string name="chatsheet_attach_manage">Yönet</string>
+    <string name="chatsheet_attach_bluetooth_only">Bu sohbet şu anda yalnızca Bluetooth ile. Her fotoğraf 1 MB’ın altına küçültülür. 1 MB’tan büyük dosyalar Hızlı aktarım ister.</string>
+    <string name="chatsheet_attach_photo">Fotoğraf, %1$s</string>
+    <string name="chatsheet_attach_photo_selected">Fotoğraf, %1$s, seçilen %2$d</string>
+    <string name="chatsheet_attach_none_title">Fotoğraflarına erişime izin ver</string>
+    <string name="chatsheet_attach_none_body">Son fotoğrafların burada görünür. Tek tek de seçebilirsin.</string>
+    <string name="chatsheet_attach_choose">Galeriden seç</string>
+    <string name="chatsheet_attach_allow">Erişime izin ver</string>
+    <string name="chatsheet_attach_original">Orijinal kalite</string>
+    <string name="chatsheet_attach_original_off">Kapalı: her fotoğraf 1 MB’ın altına küçültülür.</string>
+    <string name="chatsheet_attach_original_on">Fotoğrafları değiştirmeden gönderir. Daha büyüktür ve daha yavaş gider.</string>
+    <string name="chatsheet_attach_original_needs_fast">Hızlı aktarım gerekir</string>
+    <plurals name="chatsheet_attach_selected">
+        <item quantity="one">%1$d seçildi</item>
+        <item quantity="other">%1$d seçildi</item>
+    </plurals>
+    <string name="chatsheet_attach_select">Fotoğraf seç</string>
+    <string name="chatsheet_attach_send">Gönder</string>
+    <string name="chatsheet_attach_send_count">%1$d gönder · %2$s</string>
+    <string name="chatsheet_attach_send_count_a11y">%1$d gönder, %2$s</string>
+    <string name="chatsheet_forward_title">Şuraya ilet</string>
+    <string name="chatsheet_forward_search">Kişi ve grup ara</string>
+    <string name="chatsheet_forward_nearby">Yakında</string>
+    <string name="chatsheet_forward_waits">Menzil dışında. Giden kutusunda bekler.</string>
+    <string name="chatsheet_forward_photos_nearby">Menzil dışında. Fotoğraflar yalnızca yakındaki kişilere ulaşır.</string>
+    <plurals name="chatsheet_forward_members">
+        <item quantity="one">%1$d kişi</item>
+        <item quantity="other">%1$d kişi</item>
+    </plurals>
+    <plurals name="chatsheet_forward_members_in_range">
+        <item quantity="one">Menzildeki %1$d kişi alır</item>
+        <item quantity="other">Menzildeki %1$d kişi alır</item>
+    </plurals>
+    <string name="chatsheet_forward_not_available">Kullanılamıyor</string>
+    <plurals name="chatsheet_forward_send">
+        <item quantity="one">%1$d sohbete gönder</item>
+        <item quantity="other">%1$d sohbete gönder</item>
+    </plurals>
+    <string name="chatsheet_forward_none">Kişi veya grup bulunamadı</string>
+    <string name="chatsheet_delete_one_title">Bu mesaj bu telefonda silinsin mi?</string>
+    <plurals name="chatsheet_delete_many_title">
+        <item quantity="one">%1$d mesaj bu telefonda silinsin mi?</item>
+        <item quantity="other">%1$d mesaj bu telefonda silinsin mi?</item>
+    </plurals>
+    <string name="chatsheet_delete_one_body">Şu kişinin telefonunda kalır: %1$s. Bu işlem geri alınamaz.</string>
+    <string name="chatsheet_delete_many_body">Şu kişinin telefonunda kalırlar: %1$s. Bu işlem geri alınamaz.</string>
+    <string name="chatsheet_delete_alone_body">Bu işlem geri alınamaz.</string>
+    <string name="chatsheet_delete_confirm">Sil</string>
+    <string name="chatsheet_delete_everyone_option">Şu kişiden de sil: %1$s</string>
+    <string name="chatsheet_delete_everyone_one_title">Bu mesaj herkesten silinsin mi?</string>
+    <plurals name="chatsheet_delete_everyone_many_title">
+        <item quantity="one">%1$d mesaj herkesten silinsin mi?</item>
+        <item quantity="other">%1$d mesaj herkesten silinsin mi?</item>
+    </plurals>
+    <string name="chatsheet_delete_everyone_one_body">Menzile girince şu kişinin telefonundan da silinir: %1$s. Bu işlem geri alınamaz.</string>
+    <string name="chatsheet_delete_everyone_many_body">Menzile girince şu kişinin telefonundan da silinirler: %1$s. Bu işlem geri alınamaz.</string>
+    <string name="chatsheet_clear_history_title">Bu telefondaki geçmiş temizlensin mi?</string>
+    <string name="chatsheet_clear_history_body">Mesajlar şu kişinin telefonunda kalır: %1$s. Henüz çıkmamış mesajların gönderilmez. Bu işlem geri alınamaz.</string>
+    <string name="chatsheet_clear_history_confirm">Temizle</string>
+</resources>

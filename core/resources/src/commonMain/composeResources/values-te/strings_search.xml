@@ -1,0 +1,20 @@
+<resources>
+    <string name="search_open">వెతకండి</string>
+    <string name="search_close">సెర్చ్‌ను మూసివేయండి</string>
+    <string name="search_close_to_tab">సెర్చ్‌ను మూసివేయండి, తిరిగి %1$sకు</string>
+    <string name="tab_search_chats">చాట్‌లలో వెతకండి</string>
+    <string name="tab_search_people">వ్యక్తులను వెతకండి</string>
+    <string name="search_all_chats">అన్ని చాట్‌లు</string>
+    <string name="search_everyone">అందరూ</string>
+    <string name="search_group_chats">చాట్‌లు</string>
+    <string name="search_group_people">వ్యక్తులు</string>
+    <string name="search_recent">ఇటీవలివి</string>
+    <string name="search_recent_clear_all">అన్నీ క్లియర్ చేయండి</string>
+    <string name="search_recent_remove">ఇటీవలివాటి నుండి %1$sను తీసివేయండి</string>
+    <string name="search_no_results">“%1$s”కు ఫలితాలు లేవు</string>
+    <string name="search_no_results_hint">సెర్చ్ చాట్ పేర్లలో, వ్యక్తులలో వెతుకుతుంది. మెసేజ్‌ల టెక్స్ట్‌లో సెర్చ్ తర్వాతి అప్‌డేట్‌లో వస్తుంది.</string>
+    <plurals name="search_results_count">
+        <item quantity="one">%1$d ఫలితం</item>
+        <item quantity="other">%1$d ఫలితాలు</item>
+    </plurals>
+</resources>

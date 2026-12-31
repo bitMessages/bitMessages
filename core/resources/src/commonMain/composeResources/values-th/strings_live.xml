@@ -1,0 +1,29 @@
+<resources>
+    <string name="live_title">แชทสดแถวนี้</string>
+    <plurals name="live_in_area">
+        <item quantity="other">%1$d คนในบริเวณนี้ · สาธารณะ</item>
+    </plurals>
+    <string name="live_out_of_range">อยู่นอกระยะ</string>
+    <string name="live_public">แชทสาธารณะ</string>
+    <plurals name="live_in_area_description">
+        <item quantity="other">%1$d คนในบริเวณนี้, สาธารณะ</item>
+    </plurals>
+    <string name="live_banner_public">สาธารณะ ไม่เข้ารหัส ทุกคนที่เครือข่ายไปถึงอ่านได้</string>
+    <string name="live_nickname_verified">%1$s, ยืนยันแล้ว</string>
+    <string name="live_nickname_fingerprint">%1$s, ลายนิ้วมือคีย์ขึ้นต้นด้วย %2$s</string>
+    <string name="live_nickname_options">เปิดตัวเลือก</string>
+    <string name="live_event_joined">%1$s เข้ามาในบริเวณนี้</string>
+    <string name="live_event_you_left">คุณออกจากบริเวณนี้เมื่อ %1$s</string>
+    <string name="live_empty_title">ยังไม่มีข้อความ</string>
+    <string name="live_empty_hint">สาธารณะ ไม่เข้ารหัส: ทุกคนที่เครือข่ายไปถึงอ่านได้</string>
+    <string name="live_composer_placeholder">ส่งข้อความถึงทุกคนในบริเวณนี้</string>
+    <string name="live_send">ส่งถึงทุกคนในบริเวณนี้</string>
+    <string name="live_nobody_near">ตอนนี้ไม่มีใครอยู่ใกล้ๆ</string>
+    <string name="live_not_sent">ยังไม่ได้ส่ง</string>
+    <string name="live_still_nobody">ยังไม่มีใครอยู่ใกล้ๆ จึงไม่ได้ส่ง</string>
+    <string name="live_still_no_bluetooth">%1$s ไม่ได้ส่ง</string>
+    <string name="live_counter_hint">ข้อความสดต้องไม่เกินหนึ่งแพ็กเก็ต</string>
+    <string name="live_counter_hint_over">ยาวเกินไปสำหรับแชทสดแถวนี้ โปรดย่อให้สั้นลง</string>
+    <string name="live_action_message_privately">ส่งข้อความส่วนตัว</string>
+    <string name="live_no_private_chat">เปิดแชทส่วนตัวไม่ได้</string>
+</resources>

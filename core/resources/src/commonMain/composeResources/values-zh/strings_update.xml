@@ -1,0 +1,4 @@
+<resources>
+    <string name="update_title">请更新 bitMessages</string>
+    <string name="update_body">你的消息由更新版本的应用保存。没有删除任何内容。请安装最新版本来打开它们。</string>
+</resources>

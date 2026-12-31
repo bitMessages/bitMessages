@@ -1,0 +1,136 @@
+<resources>
+    <string name="avatar_title">Choisir un avatar</string>
+    <string name="avatar_close_label">Fermer sans enregistrer</string>
+    <string name="avatar_preview_label">Votre avatar : %1$s, %2$s</string>
+    <string name="avatar_caption_default">Par défaut, créé à partir de votre clé</string>
+    <string name="avatar_caption_chosen">Toute personne que le réseau atteint le verra bientôt</string>
+    <string name="avatar_shuffle">Au hasard</string>
+    <string name="avatar_kind_shapes">Formes</string>
+    <string name="avatar_kind_emoji">Emoji</string>
+    <string name="avatar_kind_letter">Lettre</string>
+    <string name="avatar_color">Couleur</string>
+    <string name="avatar_emoji_label">Emoji %1$s</string>
+    <string name="avatar_letter_label">Lettre %1$s</string>
+    <string name="avatar_letter_text">La première lettre de votre nom, sur la couleur de votre choix. Elle change quand vous changez de nom.</string>
+    <string name="avatar_group_title">Avatar du groupe</string>
+    <string name="avatar_back_label">Revenir sans enregistrer</string>
+    <string name="avatar_group_preview_label">Avatar du groupe : %1$s, %2$s</string>
+    <string name="avatar_group_caption_new">Tout le groupe le voit</string>
+    <string name="avatar_group_caption_default">Par défaut, créé à partir de l’identifiant du groupe</string>
+    <string name="avatar_group_caption_chosen">Les membres le verront à la prochaine mise à jour du groupe</string>
+    <string name="avatar_group_letter_text">La première lettre du nom du groupe, sur la couleur de votre choix. Elle change quand le groupe est renommé.</string>
+    <string name="avatar_use_default">Utiliser celui par défaut</string>
+    <string name="avatar_change_label">Changer d’avatar</string>
+    <string-array name="avatar_shape_names">
+        <item>Galet</item>
+        <item>Losange</item>
+        <item>Pic</item>
+        <item>Hexagone</item>
+        <item>Goutte</item>
+        <item>Feuille</item>
+        <item>Cœur</item>
+        <item>Croissant</item>
+        <item>Étincelle</item>
+        <item>Étoile</item>
+        <item>Éclat</item>
+        <item>Soleil</item>
+        <item>Astérisque</item>
+        <item>Sablier</item>
+        <item>Moulinet</item>
+        <item>Boussole</item>
+        <item>Trèfle</item>
+        <item>Fleur</item>
+        <item>Floraison</item>
+        <item>Rosette</item>
+        <item>Fleur de cerisier</item>
+        <item>Anneau</item>
+        <item>Cible</item>
+        <item>Planète</item>
+        <item>Rayures</item>
+        <item>Vagues</item>
+        <item>Zigzag</item>
+        <item>Chevrons</item>
+        <item>Arc-en-ciel</item>
+        <item>Signal</item>
+        <item>Égaliseur</item>
+        <item>Éclair</item>
+        <item>Cinq</item>
+        <item>Triade</item>
+        <item>Halo</item>
+        <item>Grappe</item>
+        <item>Damier</item>
+        <item>Carreaux</item>
+        <item>Cœur en pixels</item>
+        <item>Patchwork</item>
+        <item>Sourire</item>
+        <item>Clin d’œil</item>
+        <item>Fantôme</item>
+        <item>Chat</item>
+        <item>Robot</item>
+        <item>Pousse</item>
+        <item>Montagne</item>
+        <item>Poisson</item>
+        <item>Nuage</item>
+        <item>Flocon de neige</item>
+        <item>Pin</item>
+        <item>Champignon</item>
+        <item>Flamme</item>
+        <item>Cactus</item>
+        <item>Patte</item>
+        <item>Plume</item>
+        <item>Couronne</item>
+        <item>Gemme</item>
+        <item>Clé</item>
+        <item>Ancre</item>
+        <item>Parapluie</item>
+        <item>Cloche</item>
+        <item>Tasse</item>
+        <item>Cerf-volant</item>
+        <item>Cube</item>
+        <item>Spirale</item>
+        <item>Infini</item>
+        <item>Dièse</item>
+        <item>Moitié</item>
+        <item>Quarts</item>
+        <item>Cycle</item>
+        <item>Maillons</item>
+        <item>Hibou</item>
+        <item>Oiseau</item>
+        <item>Lapin</item>
+        <item>Ours</item>
+        <item>Grenouille</item>
+        <item>Renard</item>
+        <item>Papillon</item>
+        <item>Escargot</item>
+    </string-array>
+    <string-array name="avatar_color_names">
+        <item>Rose clair</item>
+        <item>Abricot clair</item>
+        <item>Moutarde clair</item>
+        <item>Mousse clair</item>
+        <item>Bleu-vert clair</item>
+        <item>Ciel clair</item>
+        <item>Iris clair</item>
+        <item>Orchidée clair</item>
+        <item>Rose foncé</item>
+        <item>Abricot foncé</item>
+        <item>Moutarde foncé</item>
+        <item>Mousse foncé</item>
+        <item>Bleu-vert foncé</item>
+        <item>Ciel foncé</item>
+        <item>Iris foncé</item>
+        <item>Orchidée foncé</item>
+        <item>Pierre</item>
+        <item>Brume</item>
+        <item>Graphite</item>
+        <item>Terre d’ombre</item>
+        <item>Corail clair</item>
+        <item>Citron vert clair</item>
+        <item>Océan clair</item>
+        <item>Violet clair</item>
+        <item>Corail foncé</item>
+        <item>Citron vert foncé</item>
+        <item>Océan foncé</item>
+        <item>Violet foncé</item>
+    </string-array>
+</resources>

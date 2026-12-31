@@ -1,0 +1,4 @@
+<resources>
+    <string name="voice_microphone_denied">හඬ පණිවිඩ පටිගත කිරීමට සැකසීම් තුළ මේ යෙදුමට මයික්‍රෆෝනය සඳහා අවසර දෙන්න.</string>
+    <string name="voice_recording_failed">හඬ පණිවිඩය පටිගත කළ නොහැකි වුණා. නැවත උත්සාහ කරන්න.</string>
+</resources>

@@ -1,0 +1,21 @@
+<resources>
+    <string name="saved_title">Mensajes guardados</string>
+    <string name="saved_only_here">Solo en este teléfono</string>
+    <string name="saved_system_line">Solo en este teléfono. Nada de esto se envía.</string>
+    <string name="saved_empty_hint">Notas para ti, solo en este teléfono.</string>
+    <string name="saved_composer_hint">Nota para ti</string>
+    <string name="saved_forwarded_from">Reenviado de %1$s</string>
+    <string name="saved_forwarded_snackbar">Guardado en Mensajes guardados</string>
+    <string name="saved_forward_failed">No se ha podido guardar en Mensajes guardados</string>
+    <string name="saved_text_failed">No guardado. Tu texto sigue aquí.</string>
+    <string name="saved_save">Guardar</string>
+    <string name="saved_save_voice">Guardar mensaje de voz</string>
+    <string name="saved_rec_review">Grabación, %1$s. Lista para guardar</string>
+    <string name="saved_voice_failed">No se ha podido guardar el mensaje de voz</string>
+    <string name="saved_forward_partly">Algunos mensajes no se han guardado</string>
+    <string name="saved_wipe_header">Borrado de emergencia</string>
+    <string name="saved_wipe_erase">Borrar también los mensajes guardados</string>
+    <string name="saved_wipe_erase_on">Se borran con todos los chats</string>
+    <string name="saved_wipe_erase_off">Las notas de texto suelen conservarse después de un borrado. Los mensajes de voz se borran siempre.</string>
+    <string name="saved_wipe_note">Los chats y tu identidad se borran siempre. Los mensajes reenviados a Mensajes guardados pueden revelar con quién hablas.</string>
+</resources>

@@ -1,0 +1,19 @@
+<resources>
+    <string name="search_open">Cari</string>
+    <string name="search_close">Tutup pencarian</string>
+    <string name="search_close_to_tab">Tutup pencarian, kembali ke %1$s</string>
+    <string name="tab_search_chats">Cari chat</string>
+    <string name="tab_search_people">Cari orang</string>
+    <string name="search_all_chats">Semua chat</string>
+    <string name="search_everyone">Semua orang</string>
+    <string name="search_group_chats">Chat</string>
+    <string name="search_group_people">Orang</string>
+    <string name="search_recent">Terbaru</string>
+    <string name="search_recent_clear_all">Hapus semua</string>
+    <string name="search_recent_remove">Hapus %1$s dari yang terbaru</string>
+    <string name="search_no_results">Tidak ada hasil untuk “%1$s”</string>
+    <string name="search_no_results_hint">Pencarian mencakup nama chat dan orang. Pencarian teks pesan hadir di pembaruan berikutnya.</string>
+    <plurals name="search_results_count">
+        <item quantity="other">%1$d hasil</item>
+    </plurals>
+</resources>

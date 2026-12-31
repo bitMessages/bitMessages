@@ -1,0 +1,11 @@
+<resources>
+    <string name="service_mesh_channel">Bluetooth şəbəkəsi</string>
+    <string name="service_mesh_title">Bluetooth şəbəkəsi yandırılıb</string>
+    <string name="service_mesh_turn_off">Arxa fonda söndür</string>
+    <string name="notification_messages_channel">Mesajlar</string>
+    <string name="notification_new_message">Yeni mesaj</string>
+    <string name="notification_invitation">Qrupa dəvət</string>
+    <string name="notification_mark_read">Oxunmuş kimi qeyd et</string>
+    <string name="notification_reply_not_sent">Göndərilmədi</string>
+    <string name="notification_reply_kept">Göndərilmədi. Mətniniz söhbətdədir.</string>
+</resources>

@@ -1,0 +1,4 @@
+<resources>
+    <string name="voice_microphone_denied">Para grabar mensajes de voz, permite el micrófono para esta app en Ajustes.</string>
+    <string name="voice_recording_failed">No se ha podido grabar el mensaje de voz. Inténtalo de nuevo.</string>
+</resources>

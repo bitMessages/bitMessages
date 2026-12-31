@@ -1,0 +1,23 @@
+<resources>
+    <string name="pairing_ask_title">د چټک لېږد لپاره جوړه شي؟</string>
+    <string name="pairing_ask_body">%1$s ته له 1 MB لوی انځورونه او فایلونه چټک لېږد ته اړتیا لري. د %1$s ټیلیفون باید یو ځل د 6 رقمي PIN په مرسته جوړه شي.</string>
+    <string name="pairing_pair">جوړه کول</string>
+    <string name="pairing_pair_unavailable">جوړه کول، تر 6 رقمونو پورې نشته</string>
+    <string name="pairing_show_title">دا PIN د %1$s په ټیلیفون کې ولیکئ</string>
+    <string name="pairing_show_body">دواړه ټیلیفونونه سره نږدې وساتئ.</string>
+    <string name="pairing_pin_description">PIN: %1$s</string>
+    <string name="pairing_enter_title">د %1$s د ټیلیفون PIN ولیکئ</string>
+    <string name="pairing_enter_body">د %1$s ټیلیفون یو 6 رقمي PIN ښيي.</string>
+    <string name="pairing_pin_label">6 رقمي PIN</string>
+    <string name="pairing_pin_help">د %1$s په ټیلیفون کې ښکاري · %2$d له 6 رقمونو</string>
+    <string name="pairing_pin_help_description">د %1$s په ټیلیفون کې ښکاري. %2$d له 6 رقمونو.</string>
+    <string name="pairing_waiting_title">له %1$s سره جوړه کېږي</string>
+    <string name="pairing_waiting_body">د جوړه کولو تر پایه دواړه ټیلیفونونه سره نږدې وساتئ.</string>
+    <string name="pairing_progress">جوړه کېږي</string>
+    <string name="pairing_success_title">چټک لېږد چالان دی</string>
+    <string name="pairing_success_body">%1$s ته انځورونه او فایلونه د چټک لېږد له لارې ځي، کله چې %1$s نږدې وي. د %1$s پېژندپاڼه اوس دا ښيي.</string>
+    <string name="pairing_done">بشپړ</string>
+    <string name="pairing_failure_title">جوړه کول پای ته ونه رسېدل</string>
+    <string name="pairing_failure_body">ټیلیفونونه سره نږدې وساتئ او ډاډه شئ چې Wi-Fi چالان دی. بیا هڅه وکړئ.</string>
+    <string name="pairing_try_again">بیا هڅه</string>
+</resources>

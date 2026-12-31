@@ -1,0 +1,11 @@
+<resources>
+    <string name="service_mesh_channel">Mesh Bluetooth</string>
+    <string name="service_mesh_title">Mesh Bluetooth aktif</string>
+    <string name="service_mesh_turn_off">Matikan di latar belakang</string>
+    <string name="notification_messages_channel">Pesan</string>
+    <string name="notification_new_message">Pesan baru</string>
+    <string name="notification_invitation">Undangan ke grup</string>
+    <string name="notification_mark_read">Tandai sudah dibaca</string>
+    <string name="notification_reply_not_sent">Tidak terkirim</string>
+    <string name="notification_reply_kept">Tidak terkirim. Teks Anda ada di chat.</string>
+</resources>

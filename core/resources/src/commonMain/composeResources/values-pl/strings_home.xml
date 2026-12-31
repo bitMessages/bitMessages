@@ -1,0 +1,175 @@
+<resources>
+    <string name="home_title">bitMessages</string>
+    <string name="home_title_label">bitMessages. Naciśnij i długo przytrzymaj, aby zacząć awaryjne wymazywanie</string>
+    <string name="home_wipe_counting">Wszystkie dane zostaną wymazane za %1$d s</string>
+    <string name="home_wipe_body">Czaty, klucze i kontakty na tym telefonie. Wyłączenie ekranu to zatrzyma</string>
+    <string name="home_wipe_counting_keep_saved">Czaty i Twoja tożsamość zostaną wymazane za %1$d s</string>
+    <string name="home_wipe_body_keep_saved">Zapisane wiadomości zwykle zostają. Wyłączenie ekranu to zatrzyma</string>
+    <string name="home_wipe_cancel_label">Anuluj. Nic nie zostanie wymazane</string>
+    <string name="home_wipe_stopped">Nic nie wymazano</string>
+    <string name="home_wipe_stopped_left">Zatrzymano, bo ekran został zamknięty. Nic nie wymazano</string>
+    <plurals name="home_chip_in_area">
+        <item quantity="one">%1$d osoba w zasięgu. Sieć Bluetooth jest włączona.</item>
+        <item quantity="few">%1$d osoby w zasięgu. Sieć Bluetooth jest włączona.</item>
+        <item quantity="many">%1$d osób w zasięgu. Sieć Bluetooth jest włączona.</item>
+        <item quantity="other">%1$d osoby w zasięgu. Sieć Bluetooth jest włączona.</item>
+    </plurals>
+    <string name="home_chip_no_peers">Nikogo w zasięgu. Sieć Bluetooth jest włączona.</string>
+    <string name="home_chip_bluetooth_on">Sieć Bluetooth jest włączona.</string>
+    <string name="home_chip_bluetooth_off">Bluetooth jest wyłączony.</string>
+    <string name="home_chip_bluetooth_not_allowed">Brak zgody na Bluetooth.</string>
+    <string name="home_chip_location_off">Lokalizacja jest wyłączona.</string>
+    <string name="home_chip_short_bluetooth_off">Bez Bluetooth</string>
+    <string name="home_bt_off_title">Bluetooth jest wyłączony</string>
+    <string name="home_bt_off_body">Włącz go w ustawieniach telefonu. Bez niego aplikacja nie może znajdować osób ani wysyłać wiadomości.</string>
+    <string name="home_bt_denied_title">Brak zgody na Bluetooth</string>
+    <string name="home_bt_denied_body">Zezwól na Bluetooth, aby aplikacja mogła znajdować osoby i wysyłać wiadomości.</string>
+    <string name="home_bt_denied_action">Zezwól na Bluetooth</string>
+    <string name="home_location_off_title">Lokalizacja jest wyłączona</string>
+    <string name="home_location_off_body">W tej wersji Androida aplikacja nikogo nie znajdzie, gdy lokalizacja jest wyłączona.</string>
+    <string name="home_live_area">Na żywo w okolicy</string>
+    <plurals name="home_live_area_sub">
+        <item quantity="one">%1$d w zasięgu · Publiczny</item>
+        <item quantity="few">%1$d w zasięgu · Publiczny</item>
+        <item quantity="many">%1$d w zasięgu · Publiczny</item>
+        <item quantity="other">%1$d w zasięgu · Publiczny</item>
+    </plurals>
+    <plurals name="home_live_area_label">
+        <item quantity="one">Na żywo w okolicy, czat publiczny. %1$d osoba w zasięgu</item>
+        <item quantity="few">Na żywo w okolicy, czat publiczny. %1$d osoby w zasięgu</item>
+        <item quantity="many">Na żywo w okolicy, czat publiczny. %1$d osób w zasięgu</item>
+        <item quantity="other">Na żywo w okolicy, czat publiczny. %1$d osoby w zasięgu</item>
+    </plurals>
+    <string name="home_live_area_nobody">Teraz nikogo nie ma w zasięgu</string>
+    <string name="home_live_area_bluetooth_off">Włącz Bluetooth, aby dołączyć</string>
+    <string name="home_live_area_not_allowed">Zezwól na Bluetooth, aby dołączyć</string>
+    <string name="home_live_area_location_off">Włącz lokalizację, aby dołączyć</string>
+    <string name="home_live_area_label_state">Na żywo w okolicy, czat publiczny. %1$s</string>
+    <string name="home_live_area_label_unknown">Na żywo w okolicy, czat publiczny</string>
+    <string name="home_row_group">grupa</string>
+    <string name="home_row_pinned">przypięty</string>
+    <string name="home_row_muted">wyciszony</string>
+    <plurals name="home_row_hops">
+        <item quantity="one">Przez %1$d przeskok</item>
+        <item quantity="few">Przez %1$d przeskoki</item>
+        <item quantity="many">Przez %1$d przeskoków</item>
+        <item quantity="other">Przez %1$d przeskoku</item>
+    </plurals>
+    <plurals name="home_row_unread">
+        <item quantity="one">%1$d nieprzeczytana</item>
+        <item quantity="few">%1$d nieprzeczytane</item>
+        <item quantity="many">%1$d nieprzeczytanych</item>
+        <item quantity="other">%1$d nieprzeczytanej</item>
+    </plurals>
+    <string name="home_preview_sender">%1$s: %2$s</string>
+    <string name="home_preview_draft">Wersja robocza:</string>
+    <string name="home_preview_voice">Wiadomość głosowa, %1$s</string>
+    <string name="home_preview_photo">Zdjęcie · %1$s</string>
+    <string name="home_preview_photo_label">Zdjęcie, %1$s</string>
+    <string name="home_preview_file">%1$s · %2$s</string>
+    <string name="home_preview_file_label">Plik, %1$s</string>
+    <string name="home_preview_file_label_caption">Plik, %1$s, %2$s</string>
+    <string name="home_preview_reaction">%1$s: reakcja %2$s na „%3$s”</string>
+    <string name="home_status_failed">Nie wysłano</string>
+    <string name="home_action_pin">Przypnij</string>
+    <string name="home_action_unpin">Odepnij</string>
+    <string name="home_action_mute">Wycisz</string>
+    <string name="home_action_unmute">Wyłącz wyciszenie</string>
+    <string name="home_action_archive">Archiwizuj</string>
+    <string name="home_action_unarchive">Przywróć z archiwum</string>
+    <string name="home_action_delete">Usuń</string>
+    <string name="home_action_open">Otwórz czat</string>
+    <string name="home_action_select">Wybierz</string>
+    <string name="home_action_unselect">Odznacz</string>
+    <plurals name="home_selected">
+        <item quantity="one">Wybrano: %1$d</item>
+        <item quantity="few">Wybrano: %1$d</item>
+        <item quantity="many">Wybrano: %1$d</item>
+        <item quantity="other">Wybrano: %1$d</item>
+    </plurals>
+    <string name="home_cancel_selection">Anuluj wybór</string>
+    <string name="home_archived">Archiwum</string>
+    <plurals name="home_archived_label">
+        <item quantity="one">Archiwum, %1$d czat</item>
+        <item quantity="few">Archiwum, %1$d czaty</item>
+        <item quantity="many">Archiwum, %1$d czatów</item>
+        <item quantity="other">Archiwum, %1$d czatu</item>
+    </plurals>
+    <plurals name="home_empty_peers">
+        <item quantity="one">%1$d osoba jest w zasięgu. Dotknij plusa, aby do niej napisać.</item>
+        <item quantity="few">%1$d osoby są w zasięgu. Dotknij plusa, aby napisać do jednej z nich.</item>
+        <item quantity="many">%1$d osób jest w zasięgu. Dotknij plusa, aby napisać do jednej z nich.</item>
+        <item quantity="other">%1$d osoby jest w zasięgu. Dotknij plusa, aby napisać do jednej z nich.</item>
+    </plurals>
+    <string name="home_empty_open_live">Otwórz czat na żywo w okolicy</string>
+    <string name="home_no_results_title">Nie znaleziono czatów</string>
+    <string name="home_no_results_body">Żaden czat nie pasuje do „%1$s”.</string>
+    <string name="home_create">Nowa wiadomość lub nowa grupa</string>
+    <string name="home_new_message">Nowa wiadomość</string>
+    <string name="home_new_group_size">Do %1$d osób</string>
+    <string name="home_new_scan">Skanuj kod QR</string>
+    <string name="home_new_scan_body">Zweryfikuj znajomą osobę i zacznij czat</string>
+    <string name="home_new_bt_off">Bluetooth jest wyłączony, więc osoby w pobliżu nie są widoczne. Wiadomości do Twoich kontaktów czekają w skrzynce nadawczej.</string>
+    <string name="home_new_bt_denied">Aplikacja nie może używać Bluetooth, więc osoby w pobliżu nie są widoczne. Wiadomości do Twoich kontaktów czekają w skrzynce nadawczej.</string>
+    <string name="home_new_location_off">Lokalizacja jest wyłączona, więc w tej wersji Androida osoby w pobliżu nie są widoczne. Wiadomości do Twoich kontaktów czekają w skrzynce nadawczej.</string>
+    <plurals name="home_snackbar_deleted">
+        <item quantity="one">Usunięto %1$d czat</item>
+        <item quantity="few">Usunięto %1$d czaty</item>
+        <item quantity="many">Usunięto %1$d czatów</item>
+        <item quantity="other">Usunięto %1$d czatu</item>
+    </plurals>
+    <string name="home_snackbar_undo">Cofnij</string>
+    <plurals name="home_snackbar_left_area">
+        <item quantity="one">Jesteś poza tą okolicą. %1$d grupa jest poza zasięgiem.</item>
+        <item quantity="few">Jesteś poza tą okolicą. %1$d grupy są poza zasięgiem.</item>
+        <item quantity="many">Jesteś poza tą okolicą. %1$d grup jest poza zasięgiem.</item>
+        <item quantity="other">Jesteś poza tą okolicą. %1$d grupy jest poza zasięgiem.</item>
+    </plurals>
+    <string name="home_network_title">Sieć</string>
+    <string name="home_network_in_area">W zasięgu</string>
+    <string name="home_network_nearby">W pobliżu (1 przeskok)</string>
+    <string name="home_network_via_hops">Przez innych (do 7)</string>
+    <plurals name="home_network_peers">
+        <item quantity="one">%1$d osoba</item>
+        <item quantity="few">%1$d osoby</item>
+        <item quantity="many">%1$d osób</item>
+        <item quantity="other">%1$d osoby</item>
+    </plurals>
+    <string name="home_network_fast_transfer">Szybki transfer</string>
+    <string name="home_network_battery">Tryb baterii</string>
+    <string name="home_network_on">Wł.</string>
+    <string name="home_network_off">Wył.</string>
+    <string name="home_network_not_allowed">Brak zgody</string>
+    <string name="home_network_location_off">Lokalizacja wyłączona</string>
+    <string name="home_battery_balanced">Zrównoważony</string>
+    <string name="home_battery_saver">Oszczędzanie baterii</string>
+    <string name="home_battery_always_on">Zawsze aktywny</string>
+    <string name="home_network_settings">Ustawienia sieci</string>
+    <string name="home_archive_back">Wróć do czatów</string>
+    <string name="home_archive_note">Czat wraca do Czatów, gdy nadejdzie nowa wiadomość. Wyciszone czaty zostają tutaj.</string>
+    <string name="home_archive_empty">Brak zarchiwizowanych czatów</string>
+    <string-array name="home_weekdays">
+        <item>pon.</item>
+        <item>wt.</item>
+        <item>śr.</item>
+        <item>czw.</item>
+        <item>pt.</item>
+        <item>sob.</item>
+        <item>niedz.</item>
+    </string-array>
+    <string-array name="home_months">
+        <item>sty</item>
+        <item>lut</item>
+        <item>mar</item>
+        <item>kwi</item>
+        <item>maj</item>
+        <item>cze</item>
+        <item>lip</item>
+        <item>sie</item>
+        <item>wrz</item>
+        <item>paź</item>
+        <item>lis</item>
+        <item>gru</item>
+    </string-array>
+    <string name="home_date">%1$d %2$s</string>
+</resources>

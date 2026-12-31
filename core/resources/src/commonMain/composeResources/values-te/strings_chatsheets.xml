@@ -1,0 +1,148 @@
+<resources>
+    <string name="chatsheet_menu_view_profile">ప్రొఫైల్‌ను చూడండి</string>
+    <string name="chatsheet_menu_search">వెతకండి</string>
+    <string name="chatsheet_menu_mute">మ్యూట్ చేయండి</string>
+    <string name="chatsheet_menu_unmute">అన్‌మ్యూట్ చేయండి</string>
+    <string name="chatsheet_menu_clear_history">ఈ ఫోన్‌లో చరిత్రను క్లియర్ చేయండి</string>
+    <string name="chatsheet_day_today">ఈరోజు</string>
+    <string name="chatsheet_day_yesterday">నిన్న</string>
+    <string name="chatsheet_day_date">%1$d %2$s</string>
+    <string-array name="chatsheet_months">
+        <item>జన</item>
+        <item>ఫిబ్ర</item>
+        <item>మార్చి</item>
+        <item>ఏప్రి</item>
+        <item>మే</item>
+        <item>జూన్</item>
+        <item>జులై</item>
+        <item>ఆగ</item>
+        <item>సెప్టెం</item>
+        <item>అక్టో</item>
+        <item>నవం</item>
+        <item>డిసెం</item>
+    </string-array>
+    <string name="chatsheet_moment">%1$s %2$s</string>
+    <string name="chatsheet_size_kb">%1$d KB</string>
+    <string name="chatsheet_size_mb">%1$d.%2$d MB</string>
+    <string name="chatsheet_size_mb_whole">%1$d MB</string>
+    <string name="chatsheet_quote">“%1$s”</string>
+    <string name="chatsheet_body_photo">ఫోటో</string>
+    <string name="chatsheet_body_voice">వాయిస్ మెసేజ్</string>
+    <string name="chatsheet_body_with_size">%1$s · %2$s</string>
+    <string name="chatsheet_body_with_size_a11y">%1$s, %2$s</string>
+    <string name="chatsheet_info_title">మెసేజ్ సమాచారం</string>
+    <string name="chatsheet_info_read">చదివారు</string>
+    <string name="chatsheet_info_failed">డెలివరీ కాలేదు</string>
+    <string name="chatsheet_info_received">వచ్చింది</string>
+    <string name="chatsheet_info_edited">ఎడిట్ చేశారు</string>
+    <string name="chatsheet_info_edit_waiting">అవతలి వ్యక్తికి ఈ మార్పు ఇంకా చేరలేదు</string>
+    <string name="chatsheet_info_transport">పంపే మార్గం</string>
+    <string name="chatsheet_info_fast_transfer">ఫాస్ట్ ట్రాన్స్‌ఫర్</string>
+    <string name="chatsheet_info_path">దారి</string>
+    <string name="chatsheet_info_path_direct">నేరుగా</string>
+    <plurals name="chatsheet_info_path_hops">
+        <item quantity="one">%1$d హాప్ మీదుగా</item>
+        <item quantity="other">%1$d హాప్‌ల మీదుగా</item>
+    </plurals>
+    <string name="chatsheet_emoji_title">రియాక్షన్‌ను జోడించండి</string>
+    <string name="chatsheet_emoji_search">ఎమోజీని వెతకండి</string>
+    <string name="chatsheet_emoji_categories">ఎమోజీ కేటగిరీలు</string>
+    <string name="chatsheet_emoji_cat_recent">ఇటీవలివి</string>
+    <string name="chatsheet_emoji_cat_smileys">స్మైలీలు, వ్యక్తులు</string>
+    <string name="chatsheet_emoji_cat_animals">జంతువులు, ప్రకృతి</string>
+    <string name="chatsheet_emoji_cat_food">ఆహారం, పానీయాలు</string>
+    <string name="chatsheet_emoji_cat_travel">ప్రయాణం, స్థలాలు</string>
+    <string name="chatsheet_emoji_cat_activities">కార్యకలాపాలు</string>
+    <string name="chatsheet_emoji_cat_objects">వస్తువులు</string>
+    <string name="chatsheet_emoji_cat_symbols">చిహ్నాలు</string>
+    <string name="chatsheet_emoji_cat_flags">జెండాలు</string>
+    <plurals name="chatsheet_emoji_results">
+        <item quantity="one">%1$d ఫలితం</item>
+        <item quantity="other">%1$d ఫలితాలు</item>
+    </plurals>
+    <string name="chatsheet_emoji_footer_browse">జోడించడానికి నొక్కండి. హైలైట్ అయినవి మీవి: తీసివేయడానికి నొక్కండి.</string>
+    <string name="chatsheet_emoji_footer_search">జోడించడానికి ఒకదాన్ని నొక్కండి. మీది తీసివేయడానికి హైలైట్ అయినదాన్ని నొక్కండి.</string>
+    <string name="chatsheet_emoji_react">రియాక్ట్ అవ్వండి</string>
+    <string name="chatsheet_emoji_remove">మీ రియాక్షన్‌ను తీసివేయండి</string>
+    <plurals name="chatsheet_reactions_title">
+        <item quantity="one">%1$d రియాక్షన్</item>
+        <item quantity="other">%1$d రియాక్షన్‌లు</item>
+    </plurals>
+    <string name="chatsheet_reactions_you">మీరు</string>
+    <plurals name="chatsheet_reactions_row">
+        <item quantity="one">%1$s: %2$d రియాక్షన్</item>
+        <item quantity="other">%1$s: %2$d రియాక్షన్‌లు</item>
+    </plurals>
+    <string name="chatsheet_reactions_yours">మీ రియాక్షన్: %1$s</string>
+    <string name="chatsheet_reactions_remove">తీసివేయండి</string>
+    <string name="chatsheet_reactions_peer">%1$s ఇచ్చిన రియాక్షన్ %2$s</string>
+    <string name="chatsheet_reactions_add">రియాక్షన్‌ను జోడించండి</string>
+    <string name="chatsheet_attach_title">ఫోటోలు లేదా ఫైల్‌లను అటాచ్ చేయండి</string>
+    <string name="chatsheet_attach_recent">ఇటీవలివి</string>
+    <string name="chatsheet_attach_gallery">గ్యాలరీ</string>
+    <string name="chatsheet_attach_files">ఫైల్‌లు</string>
+    <string name="chatsheet_attach_files_note">ఫైల్‌లు ఉన్నవి ఉన్నట్టుగా వెళ్తాయి, వాటిలో సేవ్ అయిన సమాచారం కూడా.</string>
+    <plurals name="chatsheet_attach_partial">
+        <item quantity="one">మీరు %1$d ఫోటోకు యాక్సెస్ ఇచ్చారు.</item>
+        <item quantity="other">మీరు %1$d ఫోటోలకు యాక్సెస్ ఇచ్చారు.</item>
+    </plurals>
+    <string name="chatsheet_attach_manage">మేనేజ్ చేయండి</string>
+    <string name="chatsheet_attach_bluetooth_only">ఇప్పుడు ఈ చాట్‌ను Bluetooth మాత్రమే చేరుతుంది. ప్రతి ఫోటో 1 MB కంటే తక్కువకు కంప్రెస్ అవుతుంది. 1 MB కంటే పెద్ద ఫైల్‌లకు ఫాస్ట్ ట్రాన్స్‌ఫర్ కావాలి.</string>
+    <string name="chatsheet_attach_photo">ఫోటో, %1$s</string>
+    <string name="chatsheet_attach_photo_selected">ఫోటో, %1$s, ఎంపిక %2$d</string>
+    <string name="chatsheet_attach_none_title">మీ ఫోటోలకు యాక్సెస్‌ను అనుమతించండి</string>
+    <string name="chatsheet_attach_none_body">ఇటీవలి ఫోటోలు ఇక్కడ కనిపిస్తాయి. మీరు ఫోటోలను ఒక్కొక్కటిగా కూడా ఎంచుకోవచ్చు.</string>
+    <string name="chatsheet_attach_choose">గ్యాలరీ నుండి ఎంచుకోండి</string>
+    <string name="chatsheet_attach_allow">యాక్సెస్‌ను అనుమతించండి</string>
+    <string name="chatsheet_attach_original">ఒరిజినల్ క్వాలిటీ</string>
+    <string name="chatsheet_attach_original_off">ఆఫ్: ప్రతి ఫోటో 1 MB కంటే తక్కువకు కంప్రెస్ అవుతుంది.</string>
+    <string name="chatsheet_attach_original_on">ఫోటోలను ఉన్నవి ఉన్నట్టుగా పంపుతుంది. సైజు ఎక్కువ, వేగం తక్కువ.</string>
+    <string name="chatsheet_attach_original_needs_fast">ఫాస్ట్ ట్రాన్స్‌ఫర్ కావాలి</string>
+    <plurals name="chatsheet_attach_selected">
+        <item quantity="one">%1$d ఎంచుకున్నారు</item>
+        <item quantity="other">%1$d ఎంచుకున్నారు</item>
+    </plurals>
+    <string name="chatsheet_attach_select">ఫోటోలను ఎంచుకోండి</string>
+    <string name="chatsheet_attach_send">పంపండి</string>
+    <string name="chatsheet_attach_send_count">%1$d పంపండి · %2$s</string>
+    <string name="chatsheet_attach_send_count_a11y">%1$d పంపండి, %2$s</string>
+    <string name="chatsheet_forward_title">ఎవరికి ఫార్వర్డ్ చేయాలి</string>
+    <string name="chatsheet_forward_search">వ్యక్తులు, గ్రూప్‌లను వెతకండి</string>
+    <string name="chatsheet_forward_nearby">దగ్గర్లో</string>
+    <string name="chatsheet_forward_waits">పరిధి బయట. అవుట్‌బాక్స్‌లో వేచి ఉంటుంది.</string>
+    <string name="chatsheet_forward_photos_nearby">పరిధి బయట. ఫోటోలు దగ్గర్లో ఉన్నవారికి మాత్రమే వెళ్తాయి.</string>
+    <plurals name="chatsheet_forward_members">
+        <item quantity="one">%1$d మెంబర్</item>
+        <item quantity="other">%1$d మంది సభ్యులు</item>
+    </plurals>
+    <plurals name="chatsheet_forward_members_in_range">
+        <item quantity="one">పరిధిలో ఉన్న %1$d మెంబర్‌కు చేరుతుంది</item>
+        <item quantity="other">పరిధిలో ఉన్న %1$d మంది సభ్యులకు చేరుతుంది</item>
+    </plurals>
+    <string name="chatsheet_forward_not_available">అందుబాటులో లేదు</string>
+    <plurals name="chatsheet_forward_send">
+        <item quantity="one">%1$d చాట్‌కు పంపండి</item>
+        <item quantity="other">%1$d చాట్‌లకు పంపండి</item>
+    </plurals>
+    <string name="chatsheet_forward_none">వ్యక్తులు లేదా గ్రూప్‌లు కనిపించలేదు</string>
+    <string name="chatsheet_delete_one_title">ఈ ఫోన్‌లో ఈ మెసేజ్‌ను తొలగించాలా?</string>
+    <plurals name="chatsheet_delete_many_title">
+        <item quantity="one">ఈ ఫోన్‌లో %1$d మెసేజ్‌ను తొలగించాలా?</item>
+        <item quantity="other">ఈ ఫోన్‌లో %1$d మెసేజ్‌లను తొలగించాలా?</item>
+    </plurals>
+    <string name="chatsheet_delete_one_body">ఇది %1$s ఫోన్‌లో ఉంటుంది. దీన్ని వెనక్కి తీసుకోలేరు.</string>
+    <string name="chatsheet_delete_many_body">ఇవి %1$s ఫోన్‌లో ఉంటాయి. దీన్ని వెనక్కి తీసుకోలేరు.</string>
+    <string name="chatsheet_delete_alone_body">దీన్ని వెనక్కి తీసుకోలేరు.</string>
+    <string name="chatsheet_delete_confirm">తొలగించండి</string>
+    <string name="chatsheet_delete_everyone_option">%1$sకు కూడా తొలగించండి</string>
+    <string name="chatsheet_delete_everyone_one_title">ఈ మెసేజ్‌ను అందరికీ తొలగించాలా?</string>
+    <plurals name="chatsheet_delete_everyone_many_title">
+        <item quantity="one">%1$d మెసేజ్‌ను అందరికీ తొలగించాలా?</item>
+        <item quantity="other">%1$d మెసేజ్‌లను అందరికీ తొలగించాలా?</item>
+    </plurals>
+    <string name="chatsheet_delete_everyone_one_body">%1$s ఫోన్ పరిధిలోకి రాగానే అక్కడి నుండి కూడా ఇది పోతుంది. దీన్ని వెనక్కి తీసుకోలేరు.</string>
+    <string name="chatsheet_delete_everyone_many_body">%1$s ఫోన్ పరిధిలోకి రాగానే అక్కడి నుండి కూడా ఇవి పోతాయి. దీన్ని వెనక్కి తీసుకోలేరు.</string>
+    <string name="chatsheet_clear_history_title">ఈ ఫోన్‌లో చరిత్రను క్లియర్ చేయాలా?</string>
+    <string name="chatsheet_clear_history_body">%1$s ఫోన్‌లో మెసేజ్‌లు ఉంటాయి. మీవి ఇంకా వెళ్లనివి పంపబడవు. దీన్ని వెనక్కి తీసుకోలేరు.</string>
+    <string name="chatsheet_clear_history_confirm">క్లియర్ చేయండి</string>
+</resources>

@@ -1,0 +1,21 @@
+<resources>
+    <string name="saved_title">Ujumbe uliohifadhiwa</string>
+    <string name="saved_only_here">Kwenye simu hii pekee</string>
+    <string name="saved_system_line">Kwenye simu hii pekee. Hakuna chochote hapa kinachotumwa.</string>
+    <string name="saved_empty_hint">Madokezo yako mwenyewe, kwenye simu hii pekee.</string>
+    <string name="saved_composer_hint">Dokezo lako mwenyewe</string>
+    <string name="saved_forwarded_from">Umesambazwa kutoka kwa %1$s</string>
+    <string name="saved_forwarded_snackbar">Umewekwa kwenye Ujumbe uliohifadhiwa</string>
+    <string name="saved_forward_failed">Imeshindwa kuweka kwenye Ujumbe uliohifadhiwa</string>
+    <string name="saved_text_failed">Haijahifadhiwa. Maandishi yako bado yako hapa.</string>
+    <string name="saved_save">Hifadhi</string>
+    <string name="saved_save_voice">Hifadhi ujumbe wa sauti</string>
+    <string name="saved_rec_review">Inarekodi, %1$s. Tayari kuhifadhiwa</string>
+    <string name="saved_voice_failed">Ujumbe wa sauti haukuweza kuhifadhiwa</string>
+    <string name="saved_forward_partly">Baadhi ya ujumbe haukuhifadhiwa</string>
+    <string name="saved_wipe_header">Ufutaji wa dharura</string>
+    <string name="saved_wipe_erase">Futa pia Ujumbe uliohifadhiwa</string>
+    <string name="saved_wipe_erase_on">Hufutwa pamoja na magumzo yote</string>
+    <string name="saved_wipe_erase_off">Madokezo ya maandishi kwa kawaida hubaki baada ya kufuta. Ujumbe wa sauti hufutwa kila wakati.</string>
+    <string name="saved_wipe_note">Magumzo na utambulisho wako hufutwa kila wakati. Ujumbe uliosambazwa kwenye Ujumbe uliohifadhiwa unaweza kuonyesha unaozungumza nao.</string>
+</resources>

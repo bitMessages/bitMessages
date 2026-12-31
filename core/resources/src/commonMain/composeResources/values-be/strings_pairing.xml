@@ -1,0 +1,23 @@
+<resources>
+    <string name="pairing_ask_title">Спалучыць для хуткай перадачы?</string>
+    <string name="pairing_ask_body">Для фота і файлаў, большых за 1 MB, якія атрымлівае %1$s, патрэбна хуткая перадача. Для гэтага адзін раз спалучыце свой тэлефон з тэлефонам %1$s з дапамогай PIN з 6 лічбаў.</string>
+    <string name="pairing_pair">Спалучыць</string>
+    <string name="pairing_pair_unavailable">Спалучыць, недаступна, пакуль не ўведзены 6 лічбаў</string>
+    <string name="pairing_show_title">Увядзіце гэты PIN на тэлефоне %1$s</string>
+    <string name="pairing_show_body">Трымайце два тэлефоны блізка.</string>
+    <string name="pairing_pin_description">PIN: %1$s</string>
+    <string name="pairing_enter_title">Увядзіце PIN з тэлефона %1$s</string>
+    <string name="pairing_enter_body">На тэлефоне %1$s паказаны PIN з 6 лічбаў.</string>
+    <string name="pairing_pin_label">PIN з 6 лічбаў</string>
+    <string name="pairing_pin_help">Паказаны на тэлефоне %1$s · %2$d з 6 лічбаў</string>
+    <string name="pairing_pin_help_description">Паказаны на тэлефоне %1$s. %2$d з 6 лічбаў.</string>
+    <string name="pairing_waiting_title">Спалучэнне з %1$s</string>
+    <string name="pairing_waiting_body">Трымайце два тэлефоны блізка, пакуль спалучэнне не скончыцца.</string>
+    <string name="pairing_progress">Спалучэнне</string>
+    <string name="pairing_success_title">Хуткая перадача ўключана</string>
+    <string name="pairing_success_body">Фота і файлы для %1$s ідуць хуткай перадачай, калі %1$s побач. Гэта цяпер відаць у профілі %1$s.</string>
+    <string name="pairing_done">Гатова</string>
+    <string name="pairing_failure_title">Спалучэнне не завершана</string>
+    <string name="pairing_failure_body">Трымайце тэлефоны блізка і праверце, ці ўключаны Wi-Fi. Потым паспрабуйце яшчэ раз.</string>
+    <string name="pairing_try_again">Паспрабаваць зноў</string>
+</resources>

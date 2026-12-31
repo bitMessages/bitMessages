@@ -1,0 +1,21 @@
+<resources>
+    <string name="search_open">Pretraži</string>
+    <string name="search_close">Zatvori pretraživanje</string>
+    <string name="search_close_to_tab">Zatvori pretraživanje, natrag na: %1$s</string>
+    <string name="tab_search_chats">Pretraži razgovore</string>
+    <string name="tab_search_people">Pretraži ljude</string>
+    <string name="search_all_chats">Svi razgovori</string>
+    <string name="search_everyone">Svi</string>
+    <string name="search_group_chats">Razgovori</string>
+    <string name="search_group_people">Ljudi</string>
+    <string name="search_recent">Nedavno</string>
+    <string name="search_recent_clear_all">Očisti sve</string>
+    <string name="search_recent_remove">Ukloni iz nedavnih: %1$s</string>
+    <string name="search_no_results">Nema rezultata za „%1$s”</string>
+    <string name="search_no_results_hint">Pretražuju se nazivi razgovora i ljudi. Pretraživanje teksta poruka stiže u nekom od sljedećih ažuriranja.</string>
+    <plurals name="search_results_count">
+        <item quantity="one">%1$d rezultat</item>
+        <item quantity="few">%1$d rezultata</item>
+        <item quantity="other">%1$d rezultata</item>
+    </plurals>
+</resources>

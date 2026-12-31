@@ -1,0 +1,25 @@
+<resources>
+    <string name="wipe_close">Fermer sans effacer</string>
+    <string name="wipe_screen_title">Effacement d’urgence</string>
+    <string name="wipe_title">Tout effacer ?</string>
+    <string name="wipe_body">Cela efface toutes les discussions et votre identité. Cette action est irréversible.</string>
+    <string name="wipe_title_keep_saved">Effacer les discussions et votre identité ?</string>
+    <string name="wipe_body_keep_saved">Cela efface toutes les discussions, votre identité et les messages vocaux de Messages enregistrés. Les notes de texte qui s’y trouvent restent en général sur ce téléphone, et celles qui y ont été transférées peuvent révéler avec qui vous parlez. Cette action est irréversible.</string>
+    <string name="wipe_failed_title">L’effacement n’a pas abouti</string>
+    <string name="wipe_failed_body">Il reste des données sur ce téléphone. Maintenez à nouveau le bouton pour réessayer. Si cela échoue encore, libérez de l’espace ou supprimez l’application.</string>
+    <string name="wipe_hold">Maintenir pour effacer</string>
+    <string name="wipe_covered">Une autre application recouvre l’écran. Fermez-la pour effacer.</string>
+    <plurals name="wipe_hold_description">
+        <item quantity="one">Effacer toutes les données. Touchez deux fois et maintenez %1$d seconde</item>
+        <item quantity="other">Effacer toutes les données. Touchez deux fois et maintenez %1$d secondes</item>
+    </plurals>
+    <plurals name="wipe_hold_description_keep_saved">
+        <item quantity="one">Effacer les discussions et votre identité. Touchez deux fois et maintenez %1$d seconde</item>
+        <item quantity="other">Effacer les discussions et votre identité. Touchez deux fois et maintenez %1$d secondes</item>
+    </plurals>
+    <string name="wipe_progress">Progression du maintien</string>
+    <plurals name="wipe_progress_left">
+        <item quantity="one">Effacement dans %1$d seconde</item>
+        <item quantity="other">Effacement dans %1$d secondes</item>
+    </plurals>
+</resources>

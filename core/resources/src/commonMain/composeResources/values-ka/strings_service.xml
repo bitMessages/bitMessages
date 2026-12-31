@@ -1,0 +1,11 @@
+<resources>
+    <string name="service_mesh_channel">Bluetooth ქსელი</string>
+    <string name="service_mesh_title">Bluetooth ქსელი ჩართულია</string>
+    <string name="service_mesh_turn_off">ფონურ რეჟიმში გამორთვა</string>
+    <string name="notification_messages_channel">შეტყობინებები</string>
+    <string name="notification_new_message">ახალი შეტყობინება</string>
+    <string name="notification_invitation">მოწვევა ჯგუფში</string>
+    <string name="notification_mark_read">წაკითხულად მონიშვნა</string>
+    <string name="notification_reply_not_sent">არ გაიგზავნა</string>
+    <string name="notification_reply_kept">არ გაიგზავნა. თქვენი ტექსტი ჩატშია.</string>
+</resources>

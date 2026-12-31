@@ -1,0 +1,16 @@
+<resources>
+    <string name="database_now_title">Le téléphone ne donne pas accès à vos messages pour le moment</string>
+    <string name="database_now_body">Ils sont toujours sur ce téléphone. L’application réessaie à chaque ouverture. Si cela dure, redémarrez le téléphone.</string>
+    <string name="database_not_ready_title">L’application ne peut pas démarrer pour le moment</string>
+    <string name="database_not_ready_body">Le téléphone ne lui permet pas d’enregistrer ses clés pour le moment. L’application réessaie à chaque ouverture. Si cela dure, redémarrez le téléphone.</string>
+    <string name="database_damaged_title">Vos messages ne s’ouvrent pas</string>
+    <string name="database_damaged_body">Redémarrez d’abord le téléphone, puis réessayez. Si cela ne suffit pas, vous pouvez tout effacer et recommencer à zéro.</string>
+    <string name="database_unreadable_title">Vos messages ne peuvent pas être ouverts sur ce téléphone</string>
+    <string name="database_unreadable_body">Ils ne peuvent pas être récupérés. Pour utiliser à nouveau l’application, effacez tout et recommencez à zéro.</string>
+    <string name="database_broken_title">Certains messages de ce téléphone ne peuvent pas être lus</string>
+    <string name="database_broken_body">Rien n’a été supprimé. Réessayez, ou redémarrez d’abord le téléphone. L’application parcourt alors tout ce qu’elle a enregistré, ce qui peut prendre un moment. Si cela ne suffit pas, vous pouvez tout effacer et recommencer à zéro. Vos messages, vos contacts et votre identité seront alors perdus.</string>
+    <string name="database_older_body">Ils viennent d’une ancienne version de test et ne peuvent pas être récupérés. Pour utiliser à nouveau l’application, effacez tout et recommencez à zéro.</string>
+    <string name="database_try_again">Réessayer</string>
+    <string name="database_trying">Nouvel essai…</string>
+    <string name="database_erase">Effacer et recommencer</string>
+</resources>

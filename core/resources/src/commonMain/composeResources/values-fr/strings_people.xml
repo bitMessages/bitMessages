@@ -1,0 +1,19 @@
+<resources>
+    <string name="people_scan_qr">Scanner un code QR</string>
+    <string name="people_section_in_area">Dans la zone en ce moment · %1$d</string>
+    <string name="people_section_in_area_label">Dans la zone en ce moment, %1$d</string>
+    <string name="people_section_in_area_empty">Dans la zone en ce moment</string>
+    <string name="people_section_favorites">Favoris</string>
+    <string name="people_section_verified">Vérifiés</string>
+    <string name="people_section_recent">Vus récemment</string>
+    <string name="people_section_results">Résultats pour « %1$s »</string>
+    <string name="people_no_one_refresh">Personne dans la zone en ce moment. Tirez vers le bas pour relancer la recherche.</string>
+    <string name="people_no_one">Personne dans la zone en ce moment.</string>
+    <string name="people_no_results">Personne ne correspond à « %1$s ».</string>
+    <string name="people_seen">Vu %1$s</string>
+    <string name="people_favorite">favori</string>
+    <string name="people_open_profile">Ouvrir le profil</string>
+    <string name="people_empty_title">Personne pour l’instant</string>
+    <string name="people_empty_body">Les personnes apparaissent ici quand elles sont dans la zone.</string>
+    <string name="people_no_selection">Choisissez une personne</string>
+</resources>

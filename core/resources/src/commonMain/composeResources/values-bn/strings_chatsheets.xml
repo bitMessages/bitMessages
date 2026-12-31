@@ -1,0 +1,148 @@
+<resources>
+    <string name="chatsheet_menu_view_profile">প্রোফাইল দেখুন</string>
+    <string name="chatsheet_menu_search">খুঁজুন</string>
+    <string name="chatsheet_menu_mute">মিউট করুন</string>
+    <string name="chatsheet_menu_unmute">আনমিউট করুন</string>
+    <string name="chatsheet_menu_clear_history">এই ফোনে ইতিহাস মুছুন</string>
+    <string name="chatsheet_day_today">আজ</string>
+    <string name="chatsheet_day_yesterday">গতকাল</string>
+    <string name="chatsheet_day_date">%1$d %2$s</string>
+    <string-array name="chatsheet_months">
+        <item>জানু</item>
+        <item>ফেব</item>
+        <item>মার্চ</item>
+        <item>এপ্রি</item>
+        <item>মে</item>
+        <item>জুন</item>
+        <item>জুল</item>
+        <item>আগ</item>
+        <item>সেপ</item>
+        <item>অক্টো</item>
+        <item>নভে</item>
+        <item>ডিসে</item>
+    </string-array>
+    <string name="chatsheet_moment">%1$s %2$s</string>
+    <string name="chatsheet_size_kb">%1$d KB</string>
+    <string name="chatsheet_size_mb">%1$d.%2$d MB</string>
+    <string name="chatsheet_size_mb_whole">%1$d MB</string>
+    <string name="chatsheet_quote">“%1$s”</string>
+    <string name="chatsheet_body_photo">ছবি</string>
+    <string name="chatsheet_body_voice">ভয়েস মেসেজ</string>
+    <string name="chatsheet_body_with_size">%1$s · %2$s</string>
+    <string name="chatsheet_body_with_size_a11y">%1$s, %2$s</string>
+    <string name="chatsheet_info_title">মেসেজের তথ্য</string>
+    <string name="chatsheet_info_read">পড়া হয়েছে</string>
+    <string name="chatsheet_info_failed">পৌঁছায়নি</string>
+    <string name="chatsheet_info_received">পাওয়া গেছে</string>
+    <string name="chatsheet_info_edited">সম্পাদিত</string>
+    <string name="chatsheet_info_edit_waiting">অন্যজন এখনো পরিবর্তনটি পাননি</string>
+    <string name="chatsheet_info_transport">মাধ্যম</string>
+    <string name="chatsheet_info_fast_transfer">দ্রুত ট্রান্সফার</string>
+    <string name="chatsheet_info_path">পথ</string>
+    <string name="chatsheet_info_path_direct">সরাসরি</string>
+    <plurals name="chatsheet_info_path_hops">
+        <item quantity="one">%1$d হপ দূরে</item>
+        <item quantity="other">%1$d হপ দূরে</item>
+    </plurals>
+    <string name="chatsheet_emoji_title">রিঅ্যাকশন দিন</string>
+    <string name="chatsheet_emoji_search">ইমোজি খুঁজুন</string>
+    <string name="chatsheet_emoji_categories">ইমোজির ধরন</string>
+    <string name="chatsheet_emoji_cat_recent">সাম্প্রতিক</string>
+    <string name="chatsheet_emoji_cat_smileys">স্মাইলি ও মানুষ</string>
+    <string name="chatsheet_emoji_cat_animals">প্রাণী ও প্রকৃতি</string>
+    <string name="chatsheet_emoji_cat_food">খাবার ও পানীয়</string>
+    <string name="chatsheet_emoji_cat_travel">ভ্রমণ ও জায়গা</string>
+    <string name="chatsheet_emoji_cat_activities">কার্যকলাপ</string>
+    <string name="chatsheet_emoji_cat_objects">জিনিসপত্র</string>
+    <string name="chatsheet_emoji_cat_symbols">প্রতীক</string>
+    <string name="chatsheet_emoji_cat_flags">পতাকা</string>
+    <plurals name="chatsheet_emoji_results">
+        <item quantity="one">%1$dটি ফলাফল</item>
+        <item quantity="other">%1$dটি ফলাফল</item>
+    </plurals>
+    <string name="chatsheet_emoji_footer_browse">দিতে ট্যাপ করুন। রঙিন করা রিঅ্যাকশনগুলো আপনার: সরাতে ট্যাপ করুন।</string>
+    <string name="chatsheet_emoji_footer_search">দিতে যেকোনো একটিতে ট্যাপ করুন। নিজেরটি সরাতে রঙিন করা রিঅ্যাকশনে ট্যাপ করুন।</string>
+    <string name="chatsheet_emoji_react">রিঅ্যাকশন দিন</string>
+    <string name="chatsheet_emoji_remove">আপনার রিঅ্যাকশন সরান</string>
+    <plurals name="chatsheet_reactions_title">
+        <item quantity="one">%1$dটি রিঅ্যাকশন</item>
+        <item quantity="other">%1$dটি রিঅ্যাকশন</item>
+    </plurals>
+    <string name="chatsheet_reactions_you">আপনি</string>
+    <plurals name="chatsheet_reactions_row">
+        <item quantity="one">%1$s: %2$dটি রিঅ্যাকশন</item>
+        <item quantity="other">%1$s: %2$dটি রিঅ্যাকশন</item>
+    </plurals>
+    <string name="chatsheet_reactions_yours">আপনার রিঅ্যাকশন: %1$s</string>
+    <string name="chatsheet_reactions_remove">সরান</string>
+    <string name="chatsheet_reactions_peer">%1$s-এর রিঅ্যাকশন %2$s</string>
+    <string name="chatsheet_reactions_add">রিঅ্যাকশন যোগ করুন</string>
+    <string name="chatsheet_attach_title">ছবি বা ফাইল যোগ করুন</string>
+    <string name="chatsheet_attach_recent">সাম্প্রতিক</string>
+    <string name="chatsheet_attach_gallery">গ্যালারি</string>
+    <string name="chatsheet_attach_files">ফাইল</string>
+    <string name="chatsheet_attach_files_note">ফাইল যেমন আছে তেমনই পাঠানো হয়, ভেতরে সেভ থাকা তথ্যসহ।</string>
+    <plurals name="chatsheet_attach_partial">
+        <item quantity="one">আপনি %1$dটি ছবি দেখার অনুমতি দিয়েছেন।</item>
+        <item quantity="other">আপনি %1$dটি ছবি দেখার অনুমতি দিয়েছেন।</item>
+    </plurals>
+    <string name="chatsheet_attach_manage">পরিচালনা</string>
+    <string name="chatsheet_attach_bluetooth_only">এখন শুধু Bluetooth দিয়ে এই চ্যাটে পৌঁছানো যায়। প্রতিটি ছবি 1 MB-এর নিচে ছোট করা হয়। 1 MB-এর বেশি ফাইলের জন্য দ্রুত ট্রান্সফার দরকার।</string>
+    <string name="chatsheet_attach_photo">ছবি, %1$s</string>
+    <string name="chatsheet_attach_photo_selected">ছবি, %1$s, বাছা হয়েছে, নম্বর %2$d</string>
+    <string name="chatsheet_attach_none_title">আপনার ছবি দেখার অনুমতি দিন</string>
+    <string name="chatsheet_attach_none_body">সাম্প্রতিক ছবি এখানে দেখা যায়। চাইলে একটি একটি করেও ছবি বাছতে পারেন।</string>
+    <string name="chatsheet_attach_choose">গ্যালারি থেকে বাছুন</string>
+    <string name="chatsheet_attach_allow">অনুমতি দিন</string>
+    <string name="chatsheet_attach_original">আসল মান</string>
+    <string name="chatsheet_attach_original_off">বন্ধ: প্রতিটি ছবি 1 MB-এর নিচে ছোট করা হয়।</string>
+    <string name="chatsheet_attach_original_on">ছবি যেমন আছে তেমনই পাঠায়। আকার বড়, সময় বেশি লাগে।</string>
+    <string name="chatsheet_attach_original_needs_fast">দ্রুত ট্রান্সফার দরকার</string>
+    <plurals name="chatsheet_attach_selected">
+        <item quantity="one">%1$dটি বাছা হয়েছে</item>
+        <item quantity="other">%1$dটি বাছা হয়েছে</item>
+    </plurals>
+    <string name="chatsheet_attach_select">ছবি বাছুন</string>
+    <string name="chatsheet_attach_send">পাঠান</string>
+    <string name="chatsheet_attach_send_count">%1$dটি পাঠান · %2$s</string>
+    <string name="chatsheet_attach_send_count_a11y">%1$dটি পাঠান, %2$s</string>
+    <string name="chatsheet_forward_title">যাঁকে ফরোয়ার্ড করবেন</string>
+    <string name="chatsheet_forward_search">মানুষ ও গ্রুপ খুঁজুন</string>
+    <string name="chatsheet_forward_nearby">কাছাকাছি</string>
+    <string name="chatsheet_forward_waits">নাগালের বাইরে। আউটবক্সে অপেক্ষা করবে।</string>
+    <string name="chatsheet_forward_photos_nearby">নাগালের বাইরে। ছবি শুধু কাছাকাছি মানুষের কাছে যায়।</string>
+    <plurals name="chatsheet_forward_members">
+        <item quantity="one">%1$d জন সদস্য</item>
+        <item quantity="other">%1$d জন সদস্য</item>
+    </plurals>
+    <plurals name="chatsheet_forward_members_in_range">
+        <item quantity="one">নাগালে থাকা %1$d জন সদস্য পাবেন</item>
+        <item quantity="other">নাগালে থাকা %1$d জন সদস্য পাবেন</item>
+    </plurals>
+    <string name="chatsheet_forward_not_available">পাওয়া যাচ্ছে না</string>
+    <plurals name="chatsheet_forward_send">
+        <item quantity="one">%1$dটি চ্যাটে পাঠান</item>
+        <item quantity="other">%1$dটি চ্যাটে পাঠান</item>
+    </plurals>
+    <string name="chatsheet_forward_none">কোনো মানুষ বা গ্রুপ পাওয়া যায়নি</string>
+    <string name="chatsheet_delete_one_title">এই ফোন থেকে মেসেজটি মুছবেন?</string>
+    <plurals name="chatsheet_delete_many_title">
+        <item quantity="one">এই ফোন থেকে %1$dটি মেসেজ মুছবেন?</item>
+        <item quantity="other">এই ফোন থেকে %1$dটি মেসেজ মুছবেন?</item>
+    </plurals>
+    <string name="chatsheet_delete_one_body">%1$s-এর ফোনে এটি থেকে যাবে। এই কাজ ফেরানো যাবে না।</string>
+    <string name="chatsheet_delete_many_body">%1$s-এর ফোনে এগুলো থেকে যাবে। এই কাজ ফেরানো যাবে না।</string>
+    <string name="chatsheet_delete_alone_body">এই কাজ ফেরানো যাবে না।</string>
+    <string name="chatsheet_delete_confirm">মুছুন</string>
+    <string name="chatsheet_delete_everyone_option">%1$s-এর ফোন থেকেও মুছুন</string>
+    <string name="chatsheet_delete_everyone_one_title">মেসেজটি সবার জন্য মুছবেন?</string>
+    <plurals name="chatsheet_delete_everyone_many_title">
+        <item quantity="one">%1$dটি মেসেজ সবার জন্য মুছবেন?</item>
+        <item quantity="other">%1$dটি মেসেজ সবার জন্য মুছবেন?</item>
+    </plurals>
+    <string name="chatsheet_delete_everyone_one_body">%1$s-এর ফোন নাগালে এলে সেখান থেকেও এটি মুছে যাবে। এই কাজ ফেরানো যাবে না।</string>
+    <string name="chatsheet_delete_everyone_many_body">%1$s-এর ফোন নাগালে এলে সেখান থেকেও এগুলো মুছে যাবে। এই কাজ ফেরানো যাবে না।</string>
+    <string name="chatsheet_clear_history_title">এই ফোনে ইতিহাস মুছবেন?</string>
+    <string name="chatsheet_clear_history_body">%1$s-এর ফোনে মেসেজগুলো থেকে যাবে। আপনার যেগুলো এখনো যায়নি, সেগুলো পাঠানো হবে না। এই কাজ ফেরানো যাবে না।</string>
+    <string name="chatsheet_clear_history_confirm">মুছুন</string>
+</resources>

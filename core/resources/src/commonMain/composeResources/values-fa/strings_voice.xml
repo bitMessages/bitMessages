@@ -1,0 +1,4 @@
+<resources>
+    <string name="voice_microphone_denied">برای ضبط پیام صوتی، در تنظیمات به این برنامه اجازه میکروفون بدهید.</string>
+    <string name="voice_recording_failed">پیام صوتی ضبط نشد. دوباره تلاش کنید.</string>
+</resources>

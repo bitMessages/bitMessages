@@ -1,0 +1,20 @@
+<resources>
+    <string name="common_back">Koma</string>
+    <string name="common_close">Rufe</string>
+    <string name="common_cancel">Soke</string>
+    <string name="common_ok">To</string>
+    <string name="common_more_options">Ƙarin zaɓuɓɓuka</string>
+    <string name="common_clear_search">Goge abin nema</string>
+    <string name="common_loading">Ana lodi</string>
+    <string name="common_expanded">An faɗaɗa</string>
+    <string name="common_collapsed">An naɗe</string>
+    <string name="common_network_details">Buɗe bayanan hanyar sadarwa</string>
+    <string name="common_reactions_show_all">Nuna waɗanda suka yi martani</string>
+    <string name="common_not_saved">Ba a adana ba</string>
+    <plurals name="common_reactions_more">
+        <item quantity="one">Ƙarin martani %1$d</item>
+        <item quantity="other">Ƙarin martani %1$d</item>
+    </plurals>
+    <string name="common_clock_title">Ku duba kwanan wata da lokaci</string>
+    <string name="common_clock_body">Lokacin wannan waya ya bambanta da na wata waya da ke kusa, don haka ba za su iya haɗuwa ba. Ku kunna kwanan wata da lokaci na kai tsaye a Saituna.</string>
+</resources>

@@ -1,0 +1,148 @@
+<resources>
+    <string name="chatsheet_menu_view_profile">Profilni ko‘rish</string>
+    <string name="chatsheet_menu_search">Qidirish</string>
+    <string name="chatsheet_menu_mute">Ovozsiz qilish</string>
+    <string name="chatsheet_menu_unmute">Ovozini yoqish</string>
+    <string name="chatsheet_menu_clear_history">Shu telefondagi tarixni tozalash</string>
+    <string name="chatsheet_day_today">Bugun</string>
+    <string name="chatsheet_day_yesterday">Kecha</string>
+    <string name="chatsheet_day_date">%1$d-%2$s</string>
+    <string-array name="chatsheet_months">
+        <item>yan</item>
+        <item>fev</item>
+        <item>mar</item>
+        <item>apr</item>
+        <item>may</item>
+        <item>iyn</item>
+        <item>iyl</item>
+        <item>avg</item>
+        <item>sen</item>
+        <item>okt</item>
+        <item>noy</item>
+        <item>dek</item>
+    </string-array>
+    <string name="chatsheet_moment">%1$s %2$s</string>
+    <string name="chatsheet_size_kb">%1$d KB</string>
+    <string name="chatsheet_size_mb">%1$d,%2$d MB</string>
+    <string name="chatsheet_size_mb_whole">%1$d MB</string>
+    <string name="chatsheet_quote">«%1$s»</string>
+    <string name="chatsheet_body_photo">Rasm</string>
+    <string name="chatsheet_body_voice">Ovozli xabar</string>
+    <string name="chatsheet_body_with_size">%1$s · %2$s</string>
+    <string name="chatsheet_body_with_size_a11y">%1$s, %2$s</string>
+    <string name="chatsheet_info_title">Xabar haqida</string>
+    <string name="chatsheet_info_read">O‘qildi</string>
+    <string name="chatsheet_info_failed">Yetkazilmadi</string>
+    <string name="chatsheet_info_received">Olindi</string>
+    <string name="chatsheet_info_edited">Tahrirlandi</string>
+    <string name="chatsheet_info_edit_waiting">Suhbatdoshingiz o‘zgarishni hali olmagan</string>
+    <string name="chatsheet_info_transport">Uzatish usuli</string>
+    <string name="chatsheet_info_fast_transfer">Tezkor uzatish</string>
+    <string name="chatsheet_info_path">Yo‘li</string>
+    <string name="chatsheet_info_path_direct">To‘g‘ridan-to‘g‘ri</string>
+    <plurals name="chatsheet_info_path_hops">
+        <item quantity="one">%1$d qadam orqali</item>
+        <item quantity="other">%1$d qadam orqali</item>
+    </plurals>
+    <string name="chatsheet_emoji_title">Reaksiya qo‘shish</string>
+    <string name="chatsheet_emoji_search">Emoji qidirish</string>
+    <string name="chatsheet_emoji_categories">Emoji turkumlari</string>
+    <string name="chatsheet_emoji_cat_recent">So‘nggilar</string>
+    <string name="chatsheet_emoji_cat_smileys">Yuzlar va odamlar</string>
+    <string name="chatsheet_emoji_cat_animals">Hayvonlar va tabiat</string>
+    <string name="chatsheet_emoji_cat_food">Taom va ichimliklar</string>
+    <string name="chatsheet_emoji_cat_travel">Sayohat va joylar</string>
+    <string name="chatsheet_emoji_cat_activities">Mashg‘ulotlar</string>
+    <string name="chatsheet_emoji_cat_objects">Buyumlar</string>
+    <string name="chatsheet_emoji_cat_symbols">Belgilar</string>
+    <string name="chatsheet_emoji_cat_flags">Bayroqlar</string>
+    <plurals name="chatsheet_emoji_results">
+        <item quantity="one">%1$d ta natija</item>
+        <item quantity="other">%1$d ta natija</item>
+    </plurals>
+    <string name="chatsheet_emoji_footer_browse">Qo‘shish uchun bosing. Ajratilganlari sizniki: olib tashlash uchun bosing.</string>
+    <string name="chatsheet_emoji_footer_search">Qo‘shish uchun birini bosing. O‘zingiznikini olib tashlash uchun ajratilganini bosing.</string>
+    <string name="chatsheet_emoji_react">Reaksiya bildirish</string>
+    <string name="chatsheet_emoji_remove">Reaksiyangizni olib tashlash</string>
+    <plurals name="chatsheet_reactions_title">
+        <item quantity="one">%1$d ta reaksiya</item>
+        <item quantity="other">%1$d ta reaksiya</item>
+    </plurals>
+    <string name="chatsheet_reactions_you">Siz</string>
+    <plurals name="chatsheet_reactions_row">
+        <item quantity="one">%1$s: %2$d ta reaksiya</item>
+        <item quantity="other">%1$s: %2$d ta reaksiya</item>
+    </plurals>
+    <string name="chatsheet_reactions_yours">Reaksiyangiz: %1$s</string>
+    <string name="chatsheet_reactions_remove">Olib tashlash</string>
+    <string name="chatsheet_reactions_peer">%1$s reaksiya bildirdi: %2$s</string>
+    <string name="chatsheet_reactions_add">Reaksiya qo‘shish</string>
+    <string name="chatsheet_attach_title">Rasm yoki fayl biriktirish</string>
+    <string name="chatsheet_attach_recent">So‘nggilar</string>
+    <string name="chatsheet_attach_gallery">Galereya</string>
+    <string name="chatsheet_attach_files">Fayllar</string>
+    <string name="chatsheet_attach_files_note">Fayllar boricha, ichida saqlangan barcha ma’lumotlar bilan yuboriladi.</string>
+    <plurals name="chatsheet_attach_partial">
+        <item quantity="one">Siz %1$d ta rasmga ruxsat bergansiz.</item>
+        <item quantity="other">Siz %1$d ta rasmga ruxsat bergansiz.</item>
+    </plurals>
+    <string name="chatsheet_attach_manage">Boshqarish</string>
+    <string name="chatsheet_attach_bluetooth_only">Bu chatga hozir faqat Bluetooth yetib boradi. Har bir rasm 1 MB dan kichik qilib siqiladi. 1 MB dan katta fayllarga tezkor uzatish kerak.</string>
+    <string name="chatsheet_attach_photo">Rasm, %1$s</string>
+    <string name="chatsheet_attach_photo_selected">Rasm, %1$s, tanlangan: %2$d</string>
+    <string name="chatsheet_attach_none_title">Rasmlaringizga ruxsat bering</string>
+    <string name="chatsheet_attach_none_body">So‘nggi rasmlar shu yerda ko‘rinadi. Rasmlarni bittalab ham tanlashingiz mumkin.</string>
+    <string name="chatsheet_attach_choose">Galereyadan tanlash</string>
+    <string name="chatsheet_attach_allow">Ruxsat berish</string>
+    <string name="chatsheet_attach_original">Asl sifat</string>
+    <string name="chatsheet_attach_original_off">O‘chiq: har bir rasm 1 MB dan kichik qilib siqiladi.</string>
+    <string name="chatsheet_attach_original_on">Rasmlar boricha yuboriladi. Kattaroq va sekinroq.</string>
+    <string name="chatsheet_attach_original_needs_fast">Tezkor uzatish kerak</string>
+    <plurals name="chatsheet_attach_selected">
+        <item quantity="one">%1$d ta tanlandi</item>
+        <item quantity="other">%1$d ta tanlandi</item>
+    </plurals>
+    <string name="chatsheet_attach_select">Rasmlarni tanlang</string>
+    <string name="chatsheet_attach_send">Yuborish</string>
+    <string name="chatsheet_attach_send_count">Yuborish: %1$d · %2$s</string>
+    <string name="chatsheet_attach_send_count_a11y">Yuborish: %1$d, %2$s</string>
+    <string name="chatsheet_forward_title">Kimga uzatilsin</string>
+    <string name="chatsheet_forward_search">Odam va guruhlarni qidirish</string>
+    <string name="chatsheet_forward_nearby">Yaqin atrofda</string>
+    <string name="chatsheet_forward_waits">Aloqa doirasidan tashqarida. Yuborish navbatida kutadi.</string>
+    <string name="chatsheet_forward_photos_nearby">Aloqa doirasidan tashqarida. Rasmlar faqat yaqin atrofdagilarga yuboriladi.</string>
+    <plurals name="chatsheet_forward_members">
+        <item quantity="one">%1$d ta a’zo</item>
+        <item quantity="other">%1$d ta a’zo</item>
+    </plurals>
+    <plurals name="chatsheet_forward_members_in_range">
+        <item quantity="one">Aloqa doirasidagi %1$d ta a’zo oladi</item>
+        <item quantity="other">Aloqa doirasidagi %1$d ta a’zo oladi</item>
+    </plurals>
+    <string name="chatsheet_forward_not_available">Mavjud emas</string>
+    <plurals name="chatsheet_forward_send">
+        <item quantity="one">%1$d ta chatga yuborish</item>
+        <item quantity="other">%1$d ta chatga yuborish</item>
+    </plurals>
+    <string name="chatsheet_forward_none">Odam yoki guruh topilmadi</string>
+    <string name="chatsheet_delete_one_title">Bu xabar shu telefondan o‘chirilsinmi?</string>
+    <plurals name="chatsheet_delete_many_title">
+        <item quantity="one">Shu telefondan %1$d ta xabar o‘chirilsinmi?</item>
+        <item quantity="other">Shu telefondan %1$d ta xabar o‘chirilsinmi?</item>
+    </plurals>
+    <string name="chatsheet_delete_one_body">U %1$s telefonida qoladi. Bu amalni qaytarib bo‘lmaydi.</string>
+    <string name="chatsheet_delete_many_body">Ular %1$s telefonida qoladi. Bu amalni qaytarib bo‘lmaydi.</string>
+    <string name="chatsheet_delete_alone_body">Bu amalni qaytarib bo‘lmaydi.</string>
+    <string name="chatsheet_delete_confirm">O‘chirish</string>
+    <string name="chatsheet_delete_everyone_option">%1$s uchun ham o‘chirish</string>
+    <string name="chatsheet_delete_everyone_one_title">Bu xabar hamma uchun o‘chirilsinmi?</string>
+    <plurals name="chatsheet_delete_everyone_many_title">
+        <item quantity="one">%1$d ta xabar hamma uchun o‘chirilsinmi?</item>
+        <item quantity="other">%1$d ta xabar hamma uchun o‘chirilsinmi?</item>
+    </plurals>
+    <string name="chatsheet_delete_everyone_one_body">U %1$s telefonidan ham o‘sha telefon aloqa doirasiga kirganda o‘chiriladi. Bu amalni qaytarib bo‘lmaydi.</string>
+    <string name="chatsheet_delete_everyone_many_body">Ular %1$s telefonidan ham o‘sha telefon aloqa doirasiga kirganda o‘chiriladi. Bu amalni qaytarib bo‘lmaydi.</string>
+    <string name="chatsheet_clear_history_title">Shu telefondagi tarix tozalansinmi?</string>
+    <string name="chatsheet_clear_history_body">Xabarlar %1$s telefonida qoladi. Hali ketmagan xabarlaringiz yuborilmaydi. Bu amalni qaytarib bo‘lmaydi.</string>
+    <string name="chatsheet_clear_history_confirm">Tozalash</string>
+</resources>

@@ -1,0 +1,25 @@
+<resources>
+    <string name="wipe_close">न पुसता बंद करा</string>
+    <string name="wipe_screen_title">आपत्कालीन सफाई</string>
+    <string name="wipe_title">सर्व काही पुसायचे?</string>
+    <string name="wipe_body">यामुळे सर्व चॅट आणि तुमची ओळख पुसली जाईल. हे पूर्ववत करता येणार नाही.</string>
+    <string name="wipe_title_keep_saved">चॅट आणि तुमची ओळख पुसायची?</string>
+    <string name="wipe_body_keep_saved">यामुळे सर्व चॅट, तुमची ओळख आणि सेव्ह केलेल्या मेसेजमधील व्हॉइस मेसेज पुसले जातील. तिथल्या लिहिलेल्या नोट्स सहसा या फोनवर राहतात आणि फॉरवर्ड केलेल्या नोट्सवरून तुम्ही कोणाशी बोलता ते कळू शकते. हे पूर्ववत करता येणार नाही.</string>
+    <string name="wipe_failed_title">सफाई पूर्ण झाली नाही</string>
+    <string name="wipe_failed_body">काही डेटा अजूनही या फोनवर आहे. पुन्हा प्रयत्न करण्यासाठी बटण पुन्हा दाबून ठेवा. वारंवार अयशस्वी झाल्यास स्टोरेज मोकळे करा किंवा ॲप हटवा.</string>
+    <string name="wipe_hold">पुसण्यासाठी दाबून ठेवा</string>
+    <string name="wipe_covered">दुसऱ्या ॲपने स्क्रीन झाकली आहे. पुसण्यासाठी ते बंद करा.</string>
+    <plurals name="wipe_hold_description">
+        <item quantity="one">सर्व डेटा पुसा. दोनदा टॅप करून %1$d सेकंद दाबून ठेवा</item>
+        <item quantity="other">सर्व डेटा पुसा. दोनदा टॅप करून %1$d सेकंद दाबून ठेवा</item>
+    </plurals>
+    <plurals name="wipe_hold_description_keep_saved">
+        <item quantity="one">चॅट आणि तुमची ओळख पुसा. दोनदा टॅप करून %1$d सेकंद दाबून ठेवा</item>
+        <item quantity="other">चॅट आणि तुमची ओळख पुसा. दोनदा टॅप करून %1$d सेकंद दाबून ठेवा</item>
+    </plurals>
+    <string name="wipe_progress">पुसण्यासाठी दाबून ठेवण्याची प्रगती</string>
+    <plurals name="wipe_progress_left">
+        <item quantity="one">%1$d सेकंदात पुसले जाईल</item>
+        <item quantity="other">%1$d सेकंदांत पुसले जाईल</item>
+    </plurals>
+</resources>

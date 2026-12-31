@@ -1,0 +1,23 @@
+<resources>
+    <string name="pairing_ask_title">ವೇಗದ ವರ್ಗಾವಣೆಗಾಗಿ ಜೋಡಿಸಬೇಕೇ?</string>
+    <string name="pairing_ask_body">%1$s ಅವರಿಗೆ 1 MB ಗಿಂತ ದೊಡ್ಡ ಫೋಟೋಗಳು ಮತ್ತು ಫೈಲ್‌ಗಳನ್ನು ಕಳುಹಿಸಲು ವೇಗದ ವರ್ಗಾವಣೆ ಬೇಕು. %1$s ಅವರ ಫೋನ್ ಅನ್ನು 6 ಅಂಕಿಯ PIN ಬಳಸಿ ಒಮ್ಮೆ ಜೋಡಿಸಬೇಕು.</string>
+    <string name="pairing_pair">ಜೋಡಿಸಿ</string>
+    <string name="pairing_pair_unavailable">ಜೋಡಿಸಿ, 6 ಅಂಕಿಗಳನ್ನು ನಮೂದಿಸುವವರೆಗೆ ಲಭ್ಯವಿಲ್ಲ</string>
+    <string name="pairing_show_title">%1$s ಅವರ ಫೋನ್‌ನಲ್ಲಿ ಈ PIN ನಮೂದಿಸಿ</string>
+    <string name="pairing_show_body">ಎರಡೂ ಫೋನ್‌ಗಳನ್ನು ಹತ್ತಿರದಲ್ಲಿಡಿ.</string>
+    <string name="pairing_pin_description">PIN: %1$s</string>
+    <string name="pairing_enter_title">%1$s ಅವರ ಫೋನ್‌ನಲ್ಲಿರುವ PIN ನಮೂದಿಸಿ</string>
+    <string name="pairing_enter_body">%1$s ಅವರ ಫೋನ್‌ನಲ್ಲಿ 6 ಅಂಕಿಯ PIN ಕಾಣಿಸುತ್ತದೆ.</string>
+    <string name="pairing_pin_label">6 ಅಂಕಿಯ PIN</string>
+    <string name="pairing_pin_help">%1$s ಅವರ ಫೋನ್‌ನಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ · 6 ಅಂಕಿಗಳಲ್ಲಿ %2$d</string>
+    <string name="pairing_pin_help_description">%1$s ಅವರ ಫೋನ್‌ನಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ. 6 ಅಂಕಿಗಳಲ್ಲಿ %2$d.</string>
+    <string name="pairing_waiting_title">%1$s ಅವರೊಂದಿಗೆ ಜೋಡಿಸಲಾಗುತ್ತಿದೆ</string>
+    <string name="pairing_waiting_body">ಜೋಡಣೆ ಮುಗಿಯುವವರೆಗೆ ಎರಡೂ ಫೋನ್‌ಗಳನ್ನು ಹತ್ತಿರದಲ್ಲಿಡಿ.</string>
+    <string name="pairing_progress">ಜೋಡಿಸಲಾಗುತ್ತಿದೆ</string>
+    <string name="pairing_success_title">ವೇಗದ ವರ್ಗಾವಣೆ ಆನ್ ಆಗಿದೆ</string>
+    <string name="pairing_success_body">%1$s ಅವರಿಗೆ ಕಳುಹಿಸುವ ಫೋಟೋಗಳು ಮತ್ತು ಫೈಲ್‌ಗಳು, %1$s ಹತ್ತಿರದಲ್ಲಿದ್ದಾಗ ವೇಗದ ವರ್ಗಾವಣೆಯ ಮೂಲಕ ಹೋಗುತ್ತವೆ. %1$s ಅವರ ಪ್ರೊಫೈಲ್‌ನಲ್ಲಿ ಈಗ ಇದು ಕಾಣಿಸುತ್ತದೆ.</string>
+    <string name="pairing_done">ಮುಗಿದಿದೆ</string>
+    <string name="pairing_failure_title">ಜೋಡಣೆ ಪೂರ್ಣಗೊಂಡಿಲ್ಲ</string>
+    <string name="pairing_failure_body">ಫೋನ್‌ಗಳನ್ನು ಹತ್ತಿರದಲ್ಲಿಟ್ಟು, Wi-Fi ಆನ್ ಆಗಿದೆಯೇ ಎಂದು ನೋಡಿ. ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
+    <string name="pairing_try_again">ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ</string>
+</resources>

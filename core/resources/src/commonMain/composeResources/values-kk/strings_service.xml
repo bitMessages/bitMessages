@@ -1,0 +1,11 @@
+<resources>
+    <string name="service_mesh_channel">Bluetooth желісі</string>
+    <string name="service_mesh_title">Bluetooth желісі қосулы</string>
+    <string name="service_mesh_turn_off">Фондық режимде өшіру</string>
+    <string name="notification_messages_channel">Хабарлар</string>
+    <string name="notification_new_message">Жаңа хабар</string>
+    <string name="notification_invitation">Топқа шақыру</string>
+    <string name="notification_mark_read">Оқылған деп белгілеу</string>
+    <string name="notification_reply_not_sent">Жіберілмеді</string>
+    <string name="notification_reply_kept">Жіберілмеді. Мәтініңіз чатта тұр.</string>
+</resources>

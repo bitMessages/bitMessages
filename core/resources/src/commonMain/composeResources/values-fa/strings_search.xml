@@ -1,0 +1,20 @@
+<resources>
+    <string name="search_open">جستجو</string>
+    <string name="search_close">بستن جستجو</string>
+    <string name="search_close_to_tab">بستن جستجو و بازگشت به %1$s</string>
+    <string name="tab_search_chats">جستجوی گفتگوها</string>
+    <string name="tab_search_people">جستجوی افراد</string>
+    <string name="search_all_chats">همه گفتگوها</string>
+    <string name="search_everyone">همه افراد</string>
+    <string name="search_group_chats">گفتگوها</string>
+    <string name="search_group_people">مخاطبان</string>
+    <string name="search_recent">اخیر</string>
+    <string name="search_recent_clear_all">پاک کردن همه</string>
+    <string name="search_recent_remove">برداشتن %1$s از موارد اخیر</string>
+    <string name="search_no_results">نتیجه‌ای برای «%1$s» نیست</string>
+    <string name="search_no_results_hint">جستجو نام گفتگوها و افراد را می‌گردد. جستجو در متن پیام‌ها در به‌روزرسانی بعدی می‌آید.</string>
+    <plurals name="search_results_count">
+        <item quantity="one">%1$d نتیجه</item>
+        <item quantity="other">%1$d نتیجه</item>
+    </plurals>
+</resources>

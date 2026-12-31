@@ -1,0 +1,33 @@
+<resources>
+    <string name="live_title">Uživo u blizini</string>
+    <plurals name="live_in_area">
+        <item quantity="one">%1$d u dometu · Javno</item>
+        <item quantity="few">%1$d u dometu · Javno</item>
+        <item quantity="other">%1$d u dometu · Javno</item>
+    </plurals>
+    <string name="live_out_of_range">Izvan dometa</string>
+    <string name="live_public">Javni razgovor</string>
+    <plurals name="live_in_area_description">
+        <item quantity="one">%1$d u dometu, javno</item>
+        <item quantity="few">%1$d u dometu, javno</item>
+        <item quantity="other">%1$d u dometu, javno</item>
+    </plurals>
+    <string name="live_banner_public">Javno. Nije šifrirano. Ovo može pročitati svatko do koga mreža dopire.</string>
+    <string name="live_nickname_verified">%1$s, verificirano</string>
+    <string name="live_nickname_fingerprint">%1$s, otisak ključa počinje s %2$s</string>
+    <string name="live_nickname_options">Otvori opcije</string>
+    <string name="live_event_joined">%1$s je sada u dometu</string>
+    <string name="live_event_you_left">Izvan dometa ste od: %1$s</string>
+    <string name="live_empty_title">Još nema poruka</string>
+    <string name="live_empty_hint">Javno, nije šifrirano: može pročitati svatko do koga mreža dopire.</string>
+    <string name="live_composer_placeholder">Poruka svima u dometu</string>
+    <string name="live_send">Pošalji svima u dometu</string>
+    <string name="live_nobody_near">Trenutačno nema nikoga u blizini.</string>
+    <string name="live_not_sent">Nije poslano</string>
+    <string name="live_still_nobody">I dalje nema nikoga u blizini. Nije poslano.</string>
+    <string name="live_still_no_bluetooth">%1$s Nije poslano.</string>
+    <string name="live_counter_hint">Poruke uživo stanu u jedan paket.</string>
+    <string name="live_counter_hint_over">Predugačko za „Uživo u blizini”. Skratite.</string>
+    <string name="live_action_message_privately">Piši privatno</string>
+    <string name="live_no_private_chat">Privatni razgovor nije se mogao otvoriti.</string>
+</resources>

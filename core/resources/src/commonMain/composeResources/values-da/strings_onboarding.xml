@@ -1,0 +1,6 @@
+<resources>
+    <string name="onboarding_avatar_note">Tryk på avataren for at skifte den.</string>
+    <string name="onboarding_fingerprint_label">Fingeraftryk: %1$s</string>
+    <string name="onboarding_perm_note_android">På Android 11 og ældre beder appen om Placering. Android kræver det for at søge efter Bluetooth.</string>
+    <string name="onboarding_location_body">På Android 11 og ældre finder Bluetooth ingen telefoner, når placering er slået fra. Appen bruger ikke din placering.</string>
+</resources>

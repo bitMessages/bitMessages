@@ -1,0 +1,19 @@
+<resources>
+    <string name="people_scan_qr">QR কোড স্ক্যান করুন</string>
+    <string name="people_section_in_area">এখন আশপাশে · %1$d</string>
+    <string name="people_section_in_area_label">এখন আশপাশে, %1$d</string>
+    <string name="people_section_in_area_empty">এখন আশপাশে</string>
+    <string name="people_section_favorites">প্রিয়</string>
+    <string name="people_section_verified">যাচাই করা</string>
+    <string name="people_section_recent">সম্প্রতি দেখা</string>
+    <string name="people_section_results">“%1$s”-এর ফলাফল</string>
+    <string name="people_no_one_refresh">এখন আশপাশে কেউ নেই। আবার খুঁজতে নিচে টানুন।</string>
+    <string name="people_no_one">এখন আশপাশে কেউ নেই।</string>
+    <string name="people_no_results">“%1$s”-এর সঙ্গে কারও মিল নেই।</string>
+    <string name="people_seen">শেষ দেখা: %1$s</string>
+    <string name="people_favorite">প্রিয়</string>
+    <string name="people_open_profile">প্রোফাইল খুলুন</string>
+    <string name="people_empty_title">এখনো কেউ নেই</string>
+    <string name="people_empty_body">আশপাশে কেউ থাকলে তাঁকে এখানে দেখা যাবে।</string>
+    <string name="people_no_selection">একজনকে বেছে নিন</string>
+</resources>

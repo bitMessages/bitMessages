@@ -1,0 +1,21 @@
+<resources>
+    <string name="saved_title">Mesaje salvate</string>
+    <string name="saved_only_here">Doar pe acest telefon</string>
+    <string name="saved_system_line">Doar pe acest telefon. Nimic de aici nu se trimite.</string>
+    <string name="saved_empty_hint">Notițe pentru tine, doar pe acest telefon.</string>
+    <string name="saved_composer_hint">Notiță pentru tine</string>
+    <string name="saved_forwarded_from">Redirecționat de la %1$s</string>
+    <string name="saved_forwarded_snackbar">Salvat în Mesaje salvate</string>
+    <string name="saved_forward_failed">Nu s-a putut salva în Mesaje salvate</string>
+    <string name="saved_text_failed">Nesalvat. Textul tău este încă aici.</string>
+    <string name="saved_save">Salvează</string>
+    <string name="saved_save_voice">Salvează mesajul vocal</string>
+    <string name="saved_rec_review">Se înregistrează, %1$s. Gata de salvat</string>
+    <string name="saved_voice_failed">Mesajul vocal nu a putut fi salvat</string>
+    <string name="saved_forward_partly">Unele mesaje nu au fost salvate</string>
+    <string name="saved_wipe_header">Ștergere de urgență</string>
+    <string name="saved_wipe_erase">Șterge și Mesajele salvate</string>
+    <string name="saved_wipe_erase_on">Se șterg împreună cu toate conversațiile</string>
+    <string name="saved_wipe_erase_off">Notițele text rămân de obicei după ștergere. Mesajele vocale se șterg mereu.</string>
+    <string name="saved_wipe_note">Conversațiile și identitatea ta se șterg mereu. Mesajele redirecționate din Mesaje salvate pot arăta cu cine vorbești.</string>
+</resources>

@@ -1,0 +1,159 @@
+<resources>
+    <string name="chatsheet_menu_view_profile">Prikaži profil</string>
+    <string name="chatsheet_menu_search">Pretraži</string>
+    <string name="chatsheet_menu_mute">Isključi zvuk</string>
+    <string name="chatsheet_menu_unmute">Uključi zvuk</string>
+    <string name="chatsheet_menu_clear_history">Očisti povijest na ovom telefonu</string>
+    <string name="chatsheet_day_today">Danas</string>
+    <string name="chatsheet_day_yesterday">Jučer</string>
+    <string name="chatsheet_day_date">%1$d. %2$s</string>
+    <string-array name="chatsheet_months">
+        <item>sij</item>
+        <item>velj</item>
+        <item>ožu</item>
+        <item>tra</item>
+        <item>svi</item>
+        <item>lip</item>
+        <item>srp</item>
+        <item>kol</item>
+        <item>ruj</item>
+        <item>lis</item>
+        <item>stu</item>
+        <item>pro</item>
+    </string-array>
+    <string name="chatsheet_moment">%1$s %2$s</string>
+    <string name="chatsheet_size_kb">%1$d KB</string>
+    <string name="chatsheet_size_mb">%1$d,%2$d MB</string>
+    <string name="chatsheet_size_mb_whole">%1$d MB</string>
+    <string name="chatsheet_quote">„%1$s“</string>
+    <string name="chatsheet_body_photo">Fotografija</string>
+    <string name="chatsheet_body_voice">Glasovna poruka</string>
+    <string name="chatsheet_body_with_size">%1$s · %2$s</string>
+    <string name="chatsheet_body_with_size_a11y">%1$s, %2$s</string>
+    <string name="chatsheet_info_title">Podaci o poruci</string>
+    <string name="chatsheet_info_read">Pročitano</string>
+    <string name="chatsheet_info_failed">Nije isporučeno</string>
+    <string name="chatsheet_info_received">Primljeno</string>
+    <string name="chatsheet_info_edited">Uređeno</string>
+    <string name="chatsheet_info_edit_waiting">Izmjena još nije stigla do druge osobe</string>
+    <string name="chatsheet_info_transport">Način prijenosa</string>
+    <string name="chatsheet_info_fast_transfer">Brzi prijenos</string>
+    <string name="chatsheet_info_path">Put</string>
+    <string name="chatsheet_info_path_direct">Izravno</string>
+    <plurals name="chatsheet_info_path_hops">
+        <item quantity="one">Preko %1$d skoka</item>
+        <item quantity="few">Preko %1$d skoka</item>
+        <item quantity="other">Preko %1$d skokova</item>
+    </plurals>
+    <string name="chatsheet_emoji_title">Dodaj reakciju</string>
+    <string name="chatsheet_emoji_search">Pretraži emojije</string>
+    <string name="chatsheet_emoji_categories">Kategorije emojija</string>
+    <string name="chatsheet_emoji_cat_recent">Nedavno</string>
+    <string name="chatsheet_emoji_cat_smileys">Smajlići i ljudi</string>
+    <string name="chatsheet_emoji_cat_animals">Životinje i priroda</string>
+    <string name="chatsheet_emoji_cat_food">Hrana i piće</string>
+    <string name="chatsheet_emoji_cat_travel">Putovanja i mjesta</string>
+    <string name="chatsheet_emoji_cat_activities">Aktivnosti</string>
+    <string name="chatsheet_emoji_cat_objects">Predmeti</string>
+    <string name="chatsheet_emoji_cat_symbols">Simboli</string>
+    <string name="chatsheet_emoji_cat_flags">Zastave</string>
+    <plurals name="chatsheet_emoji_results">
+        <item quantity="one">%1$d rezultat</item>
+        <item quantity="few">%1$d rezultata</item>
+        <item quantity="other">%1$d rezultata</item>
+    </plurals>
+    <string name="chatsheet_emoji_footer_browse">Dodirnite za dodavanje. Istaknute su vaše: dodirnite da ih uklonite.</string>
+    <string name="chatsheet_emoji_footer_search">Dodirnite neku da je dodate. Dodirnite istaknutu da uklonite svoju.</string>
+    <string name="chatsheet_emoji_react">Reagiraj</string>
+    <string name="chatsheet_emoji_remove">Uklonite svoju reakciju</string>
+    <plurals name="chatsheet_reactions_title">
+        <item quantity="one">%1$d reakcija</item>
+        <item quantity="few">%1$d reakcije</item>
+        <item quantity="other">%1$d reakcija</item>
+    </plurals>
+    <string name="chatsheet_reactions_you">Vi</string>
+    <plurals name="chatsheet_reactions_row">
+        <item quantity="one">%1$s: %2$d reakcija</item>
+        <item quantity="few">%1$s: %2$d reakcije</item>
+        <item quantity="other">%1$s: %2$d reakcija</item>
+    </plurals>
+    <string name="chatsheet_reactions_yours">Vaša reakcija: %1$s</string>
+    <string name="chatsheet_reactions_remove">Ukloni</string>
+    <string name="chatsheet_reactions_peer">%1$s: reakcija %2$s</string>
+    <string name="chatsheet_reactions_add">Dodaj reakciju</string>
+    <string name="chatsheet_attach_title">Priloži fotografije ili datoteke</string>
+    <string name="chatsheet_attach_recent">Nedavno</string>
+    <string name="chatsheet_attach_gallery">Galerija</string>
+    <string name="chatsheet_attach_files">Datoteke</string>
+    <string name="chatsheet_attach_files_note">Datoteke se šalju kakve jesu, zajedno s podacima spremljenima u njima.</string>
+    <plurals name="chatsheet_attach_partial">
+        <item quantity="one">Dopustili ste pristup za %1$d fotografiju.</item>
+        <item quantity="few">Dopustili ste pristup za %1$d fotografije.</item>
+        <item quantity="other">Dopustili ste pristup za %1$d fotografija.</item>
+    </plurals>
+    <string name="chatsheet_attach_manage">Upravljaj</string>
+    <string name="chatsheet_attach_bluetooth_only">Do ovog razgovora sada dopire samo Bluetooth. Fotografije se sažimaju na manje od 1 MB. Za datoteke veće od 1 MB potreban je brzi prijenos.</string>
+    <string name="chatsheet_attach_photo">Fotografija, %1$s</string>
+    <string name="chatsheet_attach_photo_selected">Fotografija, %1$s, odabrana %2$d</string>
+    <string name="chatsheet_attach_none_title">Dopustite pristup fotografijama</string>
+    <string name="chatsheet_attach_none_body">Ovdje se prikazuju nedavne fotografije. Možete ih i birati jednu po jednu.</string>
+    <string name="chatsheet_attach_choose">Odaberi iz galerije</string>
+    <string name="chatsheet_attach_allow">Dopusti pristup</string>
+    <string name="chatsheet_attach_original">Izvorna kvaliteta</string>
+    <string name="chatsheet_attach_original_off">Isključeno: fotografije se sažimaju na manje od 1 MB.</string>
+    <string name="chatsheet_attach_original_on">Šalje fotografije kakve jesu. Veće su i sporije se šalju.</string>
+    <string name="chatsheet_attach_original_needs_fast">Potreban je brzi prijenos</string>
+    <plurals name="chatsheet_attach_selected">
+        <item quantity="one">Odabrano: %1$d</item>
+        <item quantity="few">Odabrano: %1$d</item>
+        <item quantity="other">Odabrano: %1$d</item>
+    </plurals>
+    <string name="chatsheet_attach_select">Odaberite fotografije</string>
+    <string name="chatsheet_attach_send">Pošalji</string>
+    <string name="chatsheet_attach_send_count">Pošalji %1$d · %2$s</string>
+    <string name="chatsheet_attach_send_count_a11y">Pošalji %1$d, %2$s</string>
+    <string name="chatsheet_forward_title">Proslijedi</string>
+    <string name="chatsheet_forward_search">Pretraži ljude i grupe</string>
+    <string name="chatsheet_forward_nearby">U blizini</string>
+    <string name="chatsheet_forward_waits">Izvan dometa. Čeka u Odlaznima.</string>
+    <string name="chatsheet_forward_photos_nearby">Izvan dometa. Fotografije se šalju samo ljudima u blizini.</string>
+    <plurals name="chatsheet_forward_members">
+        <item quantity="one">%1$d član</item>
+        <item quantity="few">%1$d člana</item>
+        <item quantity="other">%1$d članova</item>
+    </plurals>
+    <plurals name="chatsheet_forward_members_in_range">
+        <item quantity="one">Dobit će %1$d član u dometu</item>
+        <item quantity="few">Dobit će %1$d člana u dometu</item>
+        <item quantity="other">Dobit će %1$d članova u dometu</item>
+    </plurals>
+    <string name="chatsheet_forward_not_available">Nije dostupno</string>
+    <plurals name="chatsheet_forward_send">
+        <item quantity="one">Pošalji u %1$d razgovor</item>
+        <item quantity="few">Pošalji u %1$d razgovora</item>
+        <item quantity="other">Pošalji u %1$d razgovora</item>
+    </plurals>
+    <string name="chatsheet_forward_none">Nema pronađenih ljudi ni grupa</string>
+    <string name="chatsheet_delete_one_title">Izbrisati ovu poruku na ovom telefonu?</string>
+    <plurals name="chatsheet_delete_many_title">
+        <item quantity="one">Izbrisati %1$d poruku na ovom telefonu?</item>
+        <item quantity="few">Izbrisati %1$d poruke na ovom telefonu?</item>
+        <item quantity="other">Izbrisati %1$d poruka na ovom telefonu?</item>
+    </plurals>
+    <string name="chatsheet_delete_one_body">Ostaje na telefonu osobe %1$s. Ovo se ne može poništiti.</string>
+    <string name="chatsheet_delete_many_body">Ostaju na telefonu osobe %1$s. Ovo se ne može poništiti.</string>
+    <string name="chatsheet_delete_alone_body">Ovo se ne može poništiti.</string>
+    <string name="chatsheet_delete_confirm">Izbriši</string>
+    <string name="chatsheet_delete_everyone_option">Izbriši i za: %1$s</string>
+    <string name="chatsheet_delete_everyone_one_title">Izbrisati ovu poruku za sve?</string>
+    <plurals name="chatsheet_delete_everyone_many_title">
+        <item quantity="one">Izbrisati %1$d poruku za sve?</item>
+        <item quantity="few">Izbrisati %1$d poruke za sve?</item>
+        <item quantity="other">Izbrisati %1$d poruka za sve?</item>
+    </plurals>
+    <string name="chatsheet_delete_everyone_one_body">Nestat će i s telefona osobe %1$s čim taj telefon bude u dometu. Ovo se ne može poništiti.</string>
+    <string name="chatsheet_delete_everyone_many_body">Nestat će i s telefona osobe %1$s čim taj telefon bude u dometu. Ovo se ne može poništiti.</string>
+    <string name="chatsheet_clear_history_title">Očistiti povijest na ovom telefonu?</string>
+    <string name="chatsheet_clear_history_body">Poruke ostaju na telefonu osobe %1$s. Vaše poruke koje još nisu otišle neće se poslati. Ovo se ne može poništiti.</string>
+    <string name="chatsheet_clear_history_confirm">Očisti</string>
+</resources>

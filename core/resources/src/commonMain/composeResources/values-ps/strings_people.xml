@@ -1,0 +1,19 @@
+<resources>
+    <string name="people_scan_qr">QR کوډ سکن کول</string>
+    <string name="people_section_in_area">اوس په دې سیمه کې · %1$d</string>
+    <string name="people_section_in_area_label">اوس په دې سیمه کې، %1$d</string>
+    <string name="people_section_in_area_empty">اوس په دې سیمه کې</string>
+    <string name="people_section_favorites">خوښ شوي</string>
+    <string name="people_section_verified">تایید شوي</string>
+    <string name="people_section_recent">وروستي لیدل شوي</string>
+    <string name="people_section_results">د «%1$s» پایلې</string>
+    <string name="people_no_one_refresh">اوس په دې سیمه کې څوک نشته. د بیا لټون لپاره یې ښکته راکاږئ.</string>
+    <string name="people_no_one">اوس په دې سیمه کې څوک نشته.</string>
+    <string name="people_no_results">هېڅوک له «%1$s» سره سمون نه خوري.</string>
+    <string name="people_seen">وروستی ځل: %1$s</string>
+    <string name="people_favorite">خوښ شوی</string>
+    <string name="people_open_profile">پېژندپاڼه پرانیستل</string>
+    <string name="people_empty_title">لا خلک نشته</string>
+    <string name="people_empty_body">خلک هغه وخت دلته ښکاري چې په دې سیمه کې وي.</string>
+    <string name="people_no_selection">یو کس وټاکئ</string>
+</resources>

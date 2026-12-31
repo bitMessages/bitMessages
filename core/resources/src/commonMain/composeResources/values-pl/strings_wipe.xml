@@ -1,0 +1,31 @@
+<resources>
+    <string name="wipe_close">Zamknij bez wymazywania</string>
+    <string name="wipe_screen_title">Awaryjne wymazywanie</string>
+    <string name="wipe_title">Wymazać wszystko?</string>
+    <string name="wipe_body">To wymaże wszystkie czaty i Twoją tożsamość. Tego nie można cofnąć.</string>
+    <string name="wipe_title_keep_saved">Wymazać czaty i swoją tożsamość?</string>
+    <string name="wipe_body_keep_saved">To wymaże wszystkie czaty, Twoją tożsamość i wiadomości głosowe w Zapisanych wiadomościach. Notatki tekstowe zwykle zostają na tym telefonie, a te przekazane tam mogą zdradzić, z kim rozmawiasz. Tego nie można cofnąć.</string>
+    <string name="wipe_failed_title">Wymazywanie nie zostało ukończone</string>
+    <string name="wipe_failed_body">Na tym telefonie są jeszcze dane. Przytrzymaj przycisk ponownie, aby spróbować jeszcze raz. Jeśli znów się nie uda, zwolnij miejsce lub usuń aplikację.</string>
+    <string name="wipe_hold">Przytrzymaj, aby wymazać</string>
+    <string name="wipe_covered">Inna aplikacja zasłania ekran. Zamknij ją, aby wymazać.</string>
+    <plurals name="wipe_hold_description">
+        <item quantity="one">Wymaż wszystkie dane. Dotknij dwukrotnie i przytrzymaj przez %1$d sekundę</item>
+        <item quantity="few">Wymaż wszystkie dane. Dotknij dwukrotnie i przytrzymaj przez %1$d sekundy</item>
+        <item quantity="many">Wymaż wszystkie dane. Dotknij dwukrotnie i przytrzymaj przez %1$d sekund</item>
+        <item quantity="other">Wymaż wszystkie dane. Dotknij dwukrotnie i przytrzymaj przez %1$d sekundy</item>
+    </plurals>
+    <plurals name="wipe_hold_description_keep_saved">
+        <item quantity="one">Wymaż czaty i swoją tożsamość. Dotknij dwukrotnie i przytrzymaj przez %1$d sekundę</item>
+        <item quantity="few">Wymaż czaty i swoją tożsamość. Dotknij dwukrotnie i przytrzymaj przez %1$d sekundy</item>
+        <item quantity="many">Wymaż czaty i swoją tożsamość. Dotknij dwukrotnie i przytrzymaj przez %1$d sekund</item>
+        <item quantity="other">Wymaż czaty i swoją tożsamość. Dotknij dwukrotnie i przytrzymaj przez %1$d sekundy</item>
+    </plurals>
+    <string name="wipe_progress">Postęp przytrzymania</string>
+    <plurals name="wipe_progress_left">
+        <item quantity="one">Wymazywanie za %1$d sekundę</item>
+        <item quantity="few">Wymazywanie za %1$d sekundy</item>
+        <item quantity="many">Wymazywanie za %1$d sekund</item>
+        <item quantity="other">Wymazywanie za %1$d sekundy</item>
+    </plurals>
+</resources>

@@ -1,0 +1,25 @@
+<resources>
+    <string name="wipe_close">Fechar sem apagar</string>
+    <string name="wipe_screen_title">Limpeza de emergência</string>
+    <string name="wipe_title">Apagar tudo?</string>
+    <string name="wipe_body">Isto apaga todas as conversas e a sua identidade. Não é possível anular.</string>
+    <string name="wipe_title_keep_saved">Apagar as conversas e a sua identidade?</string>
+    <string name="wipe_body_keep_saved">Isto apaga todas as conversas, a sua identidade e as mensagens de voz em Mensagens guardadas. As notas de texto geralmente ficam neste telemóvel, e as reencaminhadas para lá podem revelar com quem fala. Não é possível anular.</string>
+    <string name="wipe_failed_title">A limpeza não terminou</string>
+    <string name="wipe_failed_body">Ainda há dados neste telemóvel. Mantenha o botão premido novamente para tentar outra vez. Se voltar a falhar, liberte espaço ou elimine a app.</string>
+    <string name="wipe_hold">Mantenha premido para apagar</string>
+    <string name="wipe_covered">Outra app está a cobrir o ecrã. Feche-a para apagar.</string>
+    <plurals name="wipe_hold_description">
+        <item quantity="one">Apagar todos os dados. Toque duas vezes e mantenha premido durante %1$d segundo</item>
+        <item quantity="other">Apagar todos os dados. Toque duas vezes e mantenha premido durante %1$d segundos</item>
+    </plurals>
+    <plurals name="wipe_hold_description_keep_saved">
+        <item quantity="one">Apagar as conversas e a sua identidade. Toque duas vezes e mantenha premido durante %1$d segundo</item>
+        <item quantity="other">Apagar as conversas e a sua identidade. Toque duas vezes e mantenha premido durante %1$d segundos</item>
+    </plurals>
+    <string name="wipe_progress">Progresso do toque</string>
+    <plurals name="wipe_progress_left">
+        <item quantity="one">A apagar em %1$d segundo</item>
+        <item quantity="other">A apagar em %1$d segundos</item>
+    </plurals>
+</resources>

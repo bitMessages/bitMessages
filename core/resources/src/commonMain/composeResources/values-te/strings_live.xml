@@ -1,0 +1,31 @@
+<resources>
+    <string name="live_title">ఏరియా లైవ్ చాట్</string>
+    <plurals name="live_in_area">
+        <item quantity="one">ఈ ప్రాంతంలో %1$d · పబ్లిక్</item>
+        <item quantity="other">ఈ ప్రాంతంలో %1$d · పబ్లిక్</item>
+    </plurals>
+    <string name="live_out_of_range">పరిధి బయట</string>
+    <string name="live_public">పబ్లిక్ చాట్</string>
+    <plurals name="live_in_area_description">
+        <item quantity="one">ఈ ప్రాంతంలో %1$d, పబ్లిక్</item>
+        <item quantity="other">ఈ ప్రాంతంలో %1$d, పబ్లిక్</item>
+    </plurals>
+    <string name="live_banner_public">పబ్లిక్. ఎన్‌క్రిప్ట్ కాలేదు. నెట్‌వర్క్ చేరే ఎవరైనా దీన్ని చదవగలరు.</string>
+    <string name="live_nickname_verified">%1$s, వెరిఫై అయ్యారు</string>
+    <string name="live_nickname_fingerprint">%1$s, ఫింగర్‌ప్రింట్ ప్రారంభం %2$s</string>
+    <string name="live_nickname_options">ఆప్షన్‌లను తెరవండి</string>
+    <string name="live_event_joined">%1$s ఈ ప్రాంతానికి వచ్చారు</string>
+    <string name="live_event_you_left">మీరు ఈ ప్రాంతం దాటి వెళ్లారు: %1$s</string>
+    <string name="live_empty_title">ఇంకా మెసేజ్‌లు లేవు</string>
+    <string name="live_empty_hint">పబ్లిక్, ఎన్‌క్రిప్ట్ కాలేదు: నెట్‌వర్క్ చేరే ఎవరైనా దీన్ని చదవగలరు.</string>
+    <string name="live_composer_placeholder">ఈ ప్రాంతంలోని అందరికీ మెసేజ్</string>
+    <string name="live_send">ఈ ప్రాంతంలోని అందరికీ పంపండి</string>
+    <string name="live_nobody_near">ప్రస్తుతం దగ్గర్లో ఎవరూ లేరు.</string>
+    <string name="live_not_sent">పంపలేదు</string>
+    <string name="live_still_nobody">ఇంకా దగ్గర్లో ఎవరూ లేరు. పంపలేదు.</string>
+    <string name="live_still_no_bluetooth">%1$s పంపలేదు.</string>
+    <string name="live_counter_hint">లైవ్ మెసేజ్ ఒకే ప్యాకెట్‌లో పట్టాలి.</string>
+    <string name="live_counter_hint_over">ఏరియా లైవ్ చాట్‌కు ఇది చాలా పొడవుగా ఉంది. తగ్గించండి.</string>
+    <string name="live_action_message_privately">ప్రైవేట్‌గా మెసేజ్ చేయండి</string>
+    <string name="live_no_private_chat">ప్రైవేట్ చాట్‌ను తెరవడం కుదరలేదు.</string>
+</resources>

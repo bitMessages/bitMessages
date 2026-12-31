@@ -1,0 +1,31 @@
+<resources>
+    <string name="live_title">इलाके की लाइव चैट</string>
+    <plurals name="live_in_area">
+        <item quantity="one">इस इलाके में %1$d · सार्वजनिक</item>
+        <item quantity="other">इस इलाके में %1$d · सार्वजनिक</item>
+    </plurals>
+    <string name="live_out_of_range">दायरे से बाहर</string>
+    <string name="live_public">सार्वजनिक चैट</string>
+    <plurals name="live_in_area_description">
+        <item quantity="one">इस इलाके में %1$d, सार्वजनिक</item>
+        <item quantity="other">इस इलाके में %1$d, सार्वजनिक</item>
+    </plurals>
+    <string name="live_banner_public">सार्वजनिक। एन्क्रिप्टेड नहीं। मेश जिन तक पहुँचता है, वे सब इसे पढ़ सकते हैं।</string>
+    <string name="live_nickname_verified">%1$s, पुष्टि की गई</string>
+    <string name="live_nickname_fingerprint">%1$s, फ़िंगरप्रिंट %2$s से शुरू होता है</string>
+    <string name="live_nickname_options">विकल्प खोलें</string>
+    <string name="live_event_joined">%1$s इस इलाके में आए</string>
+    <string name="live_event_you_left">आप %1$s बजे इलाके से निकले</string>
+    <string name="live_empty_title">अभी कोई मैसेज नहीं</string>
+    <string name="live_empty_hint">सार्वजनिक, एन्क्रिप्टेड नहीं: मेश जिन तक पहुँचता है, वे सब पढ़ सकते हैं।</string>
+    <string name="live_composer_placeholder">इस इलाके में सबको लिखें</string>
+    <string name="live_send">इस इलाके में सबको भेजें</string>
+    <string name="live_nobody_near">अभी पास में कोई नहीं।</string>
+    <string name="live_not_sent">नहीं भेजा गया</string>
+    <string name="live_still_nobody">अब भी पास में कोई नहीं। नहीं भेजा गया।</string>
+    <string name="live_still_no_bluetooth">%1$s नहीं भेजा गया।</string>
+    <string name="live_counter_hint">लाइव चैट का मैसेज एक पैकेट में आना चाहिए।</string>
+    <string name="live_counter_hint_over">लाइव चैट के लिए बहुत लंबा है। छोटा करें।</string>
+    <string name="live_action_message_privately">निजी मैसेज भेजें</string>
+    <string name="live_no_private_chat">निजी चैट नहीं खुल सकी।</string>
+</resources>

@@ -1,0 +1,136 @@
+<resources>
+    <string name="avatar_title">Valitse avatar</string>
+    <string name="avatar_close_label">Sulje tallentamatta</string>
+    <string name="avatar_preview_label">Avatarisi: %1$s, %2$s</string>
+    <string name="avatar_caption_default">Oletus, luotu avaimestasi</string>
+    <string name="avatar_caption_chosen">Kaikki, jotka verkko tavoittaa, näkevät sen pian</string>
+    <string name="avatar_shuffle">Sekoita</string>
+    <string name="avatar_kind_shapes">Muodot</string>
+    <string name="avatar_kind_emoji">Emoji</string>
+    <string name="avatar_kind_letter">Kirjain</string>
+    <string name="avatar_color">Väri</string>
+    <string name="avatar_emoji_label">Emoji %1$s</string>
+    <string name="avatar_letter_label">Kirjain %1$s</string>
+    <string name="avatar_letter_text">Nimesi ensimmäinen kirjain valitsemallasi värillä. Se vaihtuu, kun vaihdat nimeä.</string>
+    <string name="avatar_group_title">Ryhmän avatar</string>
+    <string name="avatar_back_label">Takaisin tallentamatta</string>
+    <string name="avatar_group_preview_label">Ryhmän avatar: %1$s, %2$s</string>
+    <string name="avatar_group_caption_new">Kaikki ryhmässä näkevät sen</string>
+    <string name="avatar_group_caption_default">Oletus, luotu ryhmän tunnisteesta</string>
+    <string name="avatar_group_caption_chosen">Jäsenet näkevät sen seuraavan ryhmäpäivityksen mukana</string>
+    <string name="avatar_group_letter_text">Ryhmän nimen ensimmäinen kirjain valitsemallasi värillä. Se vaihtuu, kun ryhmä saa uuden nimen.</string>
+    <string name="avatar_use_default">Käytä oletusta</string>
+    <string name="avatar_change_label">Vaihda avatar</string>
+    <string-array name="avatar_shape_names">
+        <item>Kivi</item>
+        <item>Vinoneliö</item>
+        <item>Huippu</item>
+        <item>Kuusikulmio</item>
+        <item>Pisara</item>
+        <item>Lehti</item>
+        <item>Sydän</item>
+        <item>Kuunsirppi</item>
+        <item>Välke</item>
+        <item>Tähti</item>
+        <item>Räjähdys</item>
+        <item>Aurinko</item>
+        <item>Asteriski</item>
+        <item>Tiimalasi</item>
+        <item>Väkkärä</item>
+        <item>Kompassi</item>
+        <item>Apila</item>
+        <item>Kukka</item>
+        <item>Kukinto</item>
+        <item>Ruusuke</item>
+        <item>Terälehdet</item>
+        <item>Rengas</item>
+        <item>Maalitaulu</item>
+        <item>Planeetta</item>
+        <item>Raidat</item>
+        <item>Aallot</item>
+        <item>Siksak</item>
+        <item>Kulmat</item>
+        <item>Sateenkaari</item>
+        <item>Signaali</item>
+        <item>Taajuuskorjain</item>
+        <item>Salama</item>
+        <item>Viisi</item>
+        <item>Kolmikko</item>
+        <item>Sädekehä</item>
+        <item>Ryväs</item>
+        <item>Ruudukko</item>
+        <item>Laatat</item>
+        <item>Pikselisydän</item>
+        <item>Tilkkutäkki</item>
+        <item>Hymy</item>
+        <item>Silmänisku</item>
+        <item>Aave</item>
+        <item>Kissa</item>
+        <item>Robotti</item>
+        <item>Verso</item>
+        <item>Vuori</item>
+        <item>Kala</item>
+        <item>Pilvi</item>
+        <item>Lumihiutale</item>
+        <item>Mänty</item>
+        <item>Sieni</item>
+        <item>Liekki</item>
+        <item>Kaktus</item>
+        <item>Tassu</item>
+        <item>Sulka</item>
+        <item>Kruunu</item>
+        <item>Jalokivi</item>
+        <item>Avain</item>
+        <item>Ankkuri</item>
+        <item>Sateenvarjo</item>
+        <item>Kello</item>
+        <item>Muki</item>
+        <item>Leija</item>
+        <item>Kuutio</item>
+        <item>Spiraali</item>
+        <item>Äärettömyys</item>
+        <item>Ristikkomerkki</item>
+        <item>Puolikas</item>
+        <item>Neljännekset</item>
+        <item>Kierto</item>
+        <item>Linkit</item>
+        <item>Pöllö</item>
+        <item>Lintu</item>
+        <item>Pupu</item>
+        <item>Karhu</item>
+        <item>Sammakko</item>
+        <item>Kettu</item>
+        <item>Perhonen</item>
+        <item>Etana</item>
+    </string-array>
+    <string-array name="avatar_color_names">
+        <item>Vaalea ruusu</item>
+        <item>Vaalea aprikoosi</item>
+        <item>Vaalea sinappi</item>
+        <item>Vaalea sammal</item>
+        <item>Vaalea sinivihreä</item>
+        <item>Vaalea taivas</item>
+        <item>Vaalea iiris</item>
+        <item>Vaalea orkidea</item>
+        <item>Syvä ruusu</item>
+        <item>Syvä aprikoosi</item>
+        <item>Syvä sinappi</item>
+        <item>Syvä sammal</item>
+        <item>Syvä sinivihreä</item>
+        <item>Syvä taivas</item>
+        <item>Syvä iiris</item>
+        <item>Syvä orkidea</item>
+        <item>Kivenharmaa</item>
+        <item>Usva</item>
+        <item>Grafiitti</item>
+        <item>Umbra</item>
+        <item>Vaalea koralli</item>
+        <item>Vaalea limetti</item>
+        <item>Vaalea meri</item>
+        <item>Vaalea orvokki</item>
+        <item>Syvä koralli</item>
+        <item>Syvä limetti</item>
+        <item>Syvä meri</item>
+        <item>Syvä orvokki</item>
+    </string-array>
+</resources>

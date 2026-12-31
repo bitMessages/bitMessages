@@ -1,0 +1,11 @@
+<resources>
+    <string name="service_mesh_channel">Rede mesh Bluetooth</string>
+    <string name="service_mesh_title">A rede mesh Bluetooth está ativada</string>
+    <string name="service_mesh_turn_off">Desativar em segundo plano</string>
+    <string name="notification_messages_channel">Mensagens</string>
+    <string name="notification_new_message">Nova mensagem</string>
+    <string name="notification_invitation">Convite para um grupo</string>
+    <string name="notification_mark_read">Marcar como lida</string>
+    <string name="notification_reply_not_sent">Não enviada</string>
+    <string name="notification_reply_kept">Não enviado. O seu texto está na conversa.</string>
+</resources>

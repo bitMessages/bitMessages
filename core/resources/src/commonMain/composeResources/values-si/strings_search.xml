@@ -1,0 +1,20 @@
+<resources>
+    <string name="search_open">සොයන්න</string>
+    <string name="search_close">සෙවීම වසන්න</string>
+    <string name="search_close_to_tab">සෙවීම වසන්න, %1$s වෙත ආපසු</string>
+    <string name="tab_search_chats">සංවාද සොයන්න</string>
+    <string name="tab_search_people">අය සොයන්න</string>
+    <string name="search_all_chats">සියලු සංවාද</string>
+    <string name="search_everyone">සියලු දෙනා</string>
+    <string name="search_group_chats">සංවාද</string>
+    <string name="search_group_people">අය</string>
+    <string name="search_recent">මෑත</string>
+    <string name="search_recent_clear_all">සියල්ල හිස් කරන්න</string>
+    <string name="search_recent_remove">%1$s මෑත සෙවීම්වලින් ඉවත් කරන්න</string>
+    <string name="search_no_results">“%1$s” සඳහා ප්‍රතිඵල නැත</string>
+    <string name="search_no_results_hint">සෙවීම සිදු වන්නේ සංවාද නම් සහ අය තුළයි. පණිවිඩවල පෙළ සෙවීම පසු යාවත්කාලීනයකින් ලැබේ.</string>
+    <plurals name="search_results_count">
+        <item quantity="one">ප්‍රතිඵල %1$dක්</item>
+        <item quantity="other">ප්‍රතිඵල %1$dක්</item>
+    </plurals>
+</resources>

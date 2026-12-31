@@ -1,0 +1,25 @@
+<resources>
+    <string name="wipe_close">না মুছে বন্ধ করুন</string>
+    <string name="wipe_screen_title">জরুরি মোছা</string>
+    <string name="wipe_title">সবকিছু মুছবেন?</string>
+    <string name="wipe_body">এতে সব চ্যাট ও আপনার পরিচয় মুছে যাবে। এই কাজ ফেরানো যাবে না।</string>
+    <string name="wipe_title_keep_saved">চ্যাট ও আপনার পরিচয় মুছবেন?</string>
+    <string name="wipe_body_keep_saved">এতে সব চ্যাট, আপনার পরিচয় ও সেভ করা মেসেজের ভয়েস মেসেজ মুছে যাবে। সেখানকার লেখা নোট সাধারণত এই ফোনে থেকে যায়, আর ফরোয়ার্ড করা মেসেজ থেকে বোঝা যেতে পারে আপনি কার সঙ্গে কথা বলেন। এই কাজ ফেরানো যাবে না।</string>
+    <string name="wipe_failed_title">মোছা শেষ হয়নি</string>
+    <string name="wipe_failed_body">কিছু ডেটা এখনো এই ফোনে আছে। আবার চেষ্টা করতে বোতামটি আবার চেপে ধরুন। বারবার ব্যর্থ হলে স্টোরেজ খালি করুন বা অ্যাপটি মুছে ফেলুন।</string>
+    <string name="wipe_hold">মুছতে চেপে ধরে রাখুন</string>
+    <string name="wipe_covered">অন্য একটি অ্যাপ স্ক্রিন ঢেকে রেখেছে। মুছতে সেটি বন্ধ করুন।</string>
+    <plurals name="wipe_hold_description">
+        <item quantity="one">সব ডেটা মুছুন। দুবার ট্যাপ করে %1$d সেকেন্ড ধরে রাখুন</item>
+        <item quantity="other">সব ডেটা মুছুন। দুবার ট্যাপ করে %1$d সেকেন্ড ধরে রাখুন</item>
+    </plurals>
+    <plurals name="wipe_hold_description_keep_saved">
+        <item quantity="one">চ্যাট ও আপনার পরিচয় মুছুন। দুবার ট্যাপ করে %1$d সেকেন্ড ধরে রাখুন</item>
+        <item quantity="other">চ্যাট ও আপনার পরিচয় মুছুন। দুবার ট্যাপ করে %1$d সেকেন্ড ধরে রাখুন</item>
+    </plurals>
+    <string name="wipe_progress">মোছার জন্য চেপে ধরার অগ্রগতি</string>
+    <plurals name="wipe_progress_left">
+        <item quantity="one">%1$d সেকেন্ডে মোছা হবে</item>
+        <item quantity="other">%1$d সেকেন্ডে মোছা হবে</item>
+    </plurals>
+</resources>

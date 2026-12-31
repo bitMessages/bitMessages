@@ -1,0 +1,11 @@
+<resources>
+    <string name="service_mesh_channel">เครือข่าย Bluetooth</string>
+    <string name="service_mesh_title">เครือข่าย Bluetooth เปิดอยู่</string>
+    <string name="service_mesh_turn_off">ปิดเมื่ออยู่เบื้องหลัง</string>
+    <string name="notification_messages_channel">ข้อความ</string>
+    <string name="notification_new_message">ข้อความใหม่</string>
+    <string name="notification_invitation">คำเชิญเข้ากลุ่ม</string>
+    <string name="notification_mark_read">ทำเครื่องหมายว่าอ่านแล้ว</string>
+    <string name="notification_reply_not_sent">ยังไม่ได้ส่ง</string>
+    <string name="notification_reply_kept">ยังไม่ได้ส่ง ข้อความของคุณอยู่ในแชท</string>
+</resources>

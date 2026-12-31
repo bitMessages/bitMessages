@@ -1,0 +1,12 @@
+<resources>
+    <plurals name="forward_done">
+        <item quantity="one">ወደ %1$d ውይይት ተላልፏል</item>
+        <item quantity="other">ወደ %1$d ውይይቶች ተላልፏል</item>
+    </plurals>
+    <string name="forward_failed">ማስተላለፍ አልተቻለም</string>
+    <string name="forward_partly">አንዳንድ መልእክቶች አልተላለፉም</string>
+    <plurals name="forward_count">
+        <item quantity="one">%1$d መልእክት</item>
+        <item quantity="other">%1$d መልእክቶች</item>
+    </plurals>
+</resources>

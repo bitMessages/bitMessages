@@ -1,0 +1,21 @@
+<resources>
+    <string name="saved_title">सेव किए मैसेज</string>
+    <string name="saved_only_here">सिर्फ़ इस फ़ोन पर</string>
+    <string name="saved_system_line">सिर्फ़ इस फ़ोन पर। यहाँ से कुछ नहीं भेजा जाता।</string>
+    <string name="saved_empty_hint">अपने लिए नोट, सिर्फ़ इस फ़ोन पर।</string>
+    <string name="saved_composer_hint">अपने लिए नोट</string>
+    <string name="saved_forwarded_from">%1$s से फ़ॉरवर्ड किया गया</string>
+    <string name="saved_forwarded_snackbar">’सेव किए मैसेज’ में सेव हो गया</string>
+    <string name="saved_forward_failed">’सेव किए मैसेज’ में सेव नहीं हो सका</string>
+    <string name="saved_text_failed">सेव नहीं हुआ। आपका टेक्स्ट अब भी यहाँ है।</string>
+    <string name="saved_save">सेव करें</string>
+    <string name="saved_save_voice">वॉइस मैसेज सेव करें</string>
+    <string name="saved_rec_review">रिकॉर्डिंग, %1$s। सेव करने के लिए तैयार</string>
+    <string name="saved_voice_failed">वॉइस मैसेज सेव नहीं हो सका</string>
+    <string name="saved_forward_partly">कुछ मैसेज सेव नहीं हुए</string>
+    <string name="saved_wipe_header">इमरजेंसी वाइप</string>
+    <string name="saved_wipe_erase">’सेव किए मैसेज’ भी मिटाएँ</string>
+    <string name="saved_wipe_erase_on">सभी चैट के साथ मिटेंगे</string>
+    <string name="saved_wipe_erase_off">वाइप के बाद टेक्स्ट नोट आम तौर पर रहते हैं। वॉइस मैसेज हमेशा मिटते हैं।</string>
+    <string name="saved_wipe_note">चैट और आपकी पहचान हमेशा मिटती हैं। ’सेव किए मैसेज’ में फ़ॉरवर्ड किए मैसेज से पता चल सकता है कि आप किनसे बात करते हैं।</string>
+</resources>

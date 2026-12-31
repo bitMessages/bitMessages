@@ -1,0 +1,136 @@
+<resources>
+    <string name="avatar_title">Изаберите аватар</string>
+    <string name="avatar_close_label">Затвори без чувања</string>
+    <string name="avatar_preview_label">Ваш аватар: %1$s, %2$s</string>
+    <string name="avatar_caption_default">Подразумевани, направљен од вашег кључа</string>
+    <string name="avatar_caption_chosen">Ускоро ће га видети сви до којих мрежа допире</string>
+    <string name="avatar_shuffle">Насумично</string>
+    <string name="avatar_kind_shapes">Облици</string>
+    <string name="avatar_kind_emoji">Емоџи</string>
+    <string name="avatar_kind_letter">Слово</string>
+    <string name="avatar_color">Боја</string>
+    <string name="avatar_emoji_label">Емоџи %1$s</string>
+    <string name="avatar_letter_label">Слово %1$s</string>
+    <string name="avatar_letter_text">Прво слово вашег имена на боји коју изаберете. Мења се када промените име.</string>
+    <string name="avatar_group_title">Аватар групе</string>
+    <string name="avatar_back_label">Назад без чувања</string>
+    <string name="avatar_group_preview_label">Аватар групе: %1$s, %2$s</string>
+    <string name="avatar_group_caption_new">Виде га сви у групи</string>
+    <string name="avatar_group_caption_default">Подразумевани, направљен од ИД-а групе</string>
+    <string name="avatar_group_caption_chosen">Чланови ће га видети уз следеће ажурирање групе</string>
+    <string name="avatar_group_letter_text">Прво слово назива групе на боји коју изаберете. Мења се када се група преименује.</string>
+    <string name="avatar_use_default">Користи подразумевани</string>
+    <string name="avatar_change_label">Промени аватар</string>
+    <string-array name="avatar_shape_names">
+        <item>Облутак</item>
+        <item>Ромб</item>
+        <item>Врх</item>
+        <item>Шестоугао</item>
+        <item>Кап</item>
+        <item>Лист</item>
+        <item>Срце</item>
+        <item>Полумесец</item>
+        <item>Искра</item>
+        <item>Звезда</item>
+        <item>Бљесак</item>
+        <item>Сунце</item>
+        <item>Звездица</item>
+        <item>Пешчаник</item>
+        <item>Ветрењача</item>
+        <item>Компас</item>
+        <item>Детелина</item>
+        <item>Цвет</item>
+        <item>Цваст</item>
+        <item>Розета</item>
+        <item>Трешњин цвет</item>
+        <item>Прстен</item>
+        <item>Мета</item>
+        <item>Планета</item>
+        <item>Пруге</item>
+        <item>Таласи</item>
+        <item>Цик-цак</item>
+        <item>Шеврони</item>
+        <item>Дуга</item>
+        <item>Сигнал</item>
+        <item>Еквилајзер</item>
+        <item>Муња</item>
+        <item>Петица</item>
+        <item>Тројка</item>
+        <item>Ореол</item>
+        <item>Грозд</item>
+        <item>Шаховница</item>
+        <item>Плочице</item>
+        <item>Пикселно срце</item>
+        <item>Печворк</item>
+        <item>Осмех</item>
+        <item>Намигивање</item>
+        <item>Дух</item>
+        <item>Мачка</item>
+        <item>Робот</item>
+        <item>Клица</item>
+        <item>Планина</item>
+        <item>Риба</item>
+        <item>Облак</item>
+        <item>Пахуља</item>
+        <item>Бор</item>
+        <item>Печурка</item>
+        <item>Пламен</item>
+        <item>Кактус</item>
+        <item>Шапа</item>
+        <item>Перо</item>
+        <item>Круна</item>
+        <item>Драгуљ</item>
+        <item>Кључ</item>
+        <item>Сидро</item>
+        <item>Кишобран</item>
+        <item>Звоно</item>
+        <item>Шоља</item>
+        <item>Змај</item>
+        <item>Коцка</item>
+        <item>Спирала</item>
+        <item>Бесконачност</item>
+        <item>Тараба</item>
+        <item>Половина</item>
+        <item>Четвртине</item>
+        <item>Циклус</item>
+        <item>Ланац</item>
+        <item>Сова</item>
+        <item>Птица</item>
+        <item>Зека</item>
+        <item>Медвед</item>
+        <item>Жаба</item>
+        <item>Лисица</item>
+        <item>Лептир</item>
+        <item>Пуж</item>
+    </string-array>
+    <string-array name="avatar_color_names">
+        <item>Светла ружа</item>
+        <item>Светла кајсија</item>
+        <item>Светли сенф</item>
+        <item>Светла маховина</item>
+        <item>Светли тиркиз</item>
+        <item>Светло небо</item>
+        <item>Светли ирис</item>
+        <item>Светла орхидеја</item>
+        <item>Тамна ружа</item>
+        <item>Тамна кајсија</item>
+        <item>Тамни сенф</item>
+        <item>Тамна маховина</item>
+        <item>Тамни тиркиз</item>
+        <item>Тамно небо</item>
+        <item>Тамни ирис</item>
+        <item>Тамна орхидеја</item>
+        <item>Камен</item>
+        <item>Измаглица</item>
+        <item>Графит</item>
+        <item>Умбра</item>
+        <item>Светли корал</item>
+        <item>Светла лимета</item>
+        <item>Светли океан</item>
+        <item>Светла љубичица</item>
+        <item>Тамни корал</item>
+        <item>Тамна лимета</item>
+        <item>Тамни океан</item>
+        <item>Тамна љубичица</item>
+    </string-array>
+</resources>

@@ -1,0 +1,136 @@
+<resources>
+    <string name="avatar_title">Вибрати аватар</string>
+    <string name="avatar_close_label">Закрити без збереження</string>
+    <string name="avatar_preview_label">Ваш аватар: %1$s, %2$s</string>
+    <string name="avatar_caption_default">Стандартний, створений із вашого ключа</string>
+    <string name="avatar_caption_chosen">Невдовзі його побачать усі, до кого дістає мережа</string>
+    <string name="avatar_shuffle">Випадковий</string>
+    <string name="avatar_kind_shapes">Фігури</string>
+    <string name="avatar_kind_emoji">Емодзі</string>
+    <string name="avatar_kind_letter">Літера</string>
+    <string name="avatar_color">Колір</string>
+    <string name="avatar_emoji_label">Емодзі %1$s</string>
+    <string name="avatar_letter_label">Літера %1$s</string>
+    <string name="avatar_letter_text">Перша літера вашого імені у вибраному кольорі. Вона змінюється разом з іменем.</string>
+    <string name="avatar_group_title">Аватар групи</string>
+    <string name="avatar_back_label">Назад без збереження</string>
+    <string name="avatar_group_preview_label">Аватар групи: %1$s, %2$s</string>
+    <string name="avatar_group_caption_new">Його бачать усі в групі</string>
+    <string name="avatar_group_caption_default">Стандартний, створений з ідентифікатора групи</string>
+    <string name="avatar_group_caption_chosen">Учасники побачать його з наступним оновленням групи</string>
+    <string name="avatar_group_letter_text">Перша літера назви групи у вибраному кольорі. Вона змінюється разом із назвою.</string>
+    <string name="avatar_use_default">Повернути стандартний</string>
+    <string name="avatar_change_label">Змінити аватар</string>
+    <string-array name="avatar_shape_names">
+        <item>Галька</item>
+        <item>Ромб</item>
+        <item>Вершина</item>
+        <item>Шестикутник</item>
+        <item>Крапля</item>
+        <item>Листок</item>
+        <item>Серце</item>
+        <item>Півмісяць</item>
+        <item>Іскра</item>
+        <item>Зірка</item>
+        <item>Спалах</item>
+        <item>Сонце</item>
+        <item>Зірочка</item>
+        <item>Пісочний годинник</item>
+        <item>Вітрячок</item>
+        <item>Компас</item>
+        <item>Конюшина</item>
+        <item>Квітка</item>
+        <item>Цвіт</item>
+        <item>Розетка</item>
+        <item>Цвіт вишні</item>
+        <item>Кільце</item>
+        <item>Мішень</item>
+        <item>Планета</item>
+        <item>Смуги</item>
+        <item>Хвилі</item>
+        <item>Зигзаг</item>
+        <item>Шеврони</item>
+        <item>Веселка</item>
+        <item>Сигнал</item>
+        <item>Еквалайзер</item>
+        <item>Блискавка</item>
+        <item>П’ятірка</item>
+        <item>Трійка</item>
+        <item>Німб</item>
+        <item>Гроно</item>
+        <item>Шашки</item>
+        <item>Плитка</item>
+        <item>Піксельне серце</item>
+        <item>Клаптики</item>
+        <item>Усмішка</item>
+        <item>Підморгування</item>
+        <item>Привид</item>
+        <item>Кіт</item>
+        <item>Робот</item>
+        <item>Паросток</item>
+        <item>Гора</item>
+        <item>Риба</item>
+        <item>Хмара</item>
+        <item>Сніжинка</item>
+        <item>Сосна</item>
+        <item>Гриб</item>
+        <item>Полум’я</item>
+        <item>Кактус</item>
+        <item>Лапа</item>
+        <item>Пір’їна</item>
+        <item>Корона</item>
+        <item>Самоцвіт</item>
+        <item>Ключ</item>
+        <item>Якір</item>
+        <item>Парасолька</item>
+        <item>Дзвоник</item>
+        <item>Чашка</item>
+        <item>Повітряний змій</item>
+        <item>Куб</item>
+        <item>Спіраль</item>
+        <item>Нескінченність</item>
+        <item>Решітка</item>
+        <item>Половина</item>
+        <item>Чверті</item>
+        <item>Цикл</item>
+        <item>Ланцюг</item>
+        <item>Сова</item>
+        <item>Пташка</item>
+        <item>Кролик</item>
+        <item>Ведмідь</item>
+        <item>Жаба</item>
+        <item>Лисиця</item>
+        <item>Метелик</item>
+        <item>Равлик</item>
+    </string-array>
+    <string-array name="avatar_color_names">
+        <item>Світла троянда</item>
+        <item>Світлий абрикос</item>
+        <item>Світла гірчиця</item>
+        <item>Світлий мох</item>
+        <item>Світла бірюза</item>
+        <item>Світле небо</item>
+        <item>Світлий ірис</item>
+        <item>Світла орхідея</item>
+        <item>Темна троянда</item>
+        <item>Темний абрикос</item>
+        <item>Темна гірчиця</item>
+        <item>Темний мох</item>
+        <item>Темна бірюза</item>
+        <item>Темне небо</item>
+        <item>Темний ірис</item>
+        <item>Темна орхідея</item>
+        <item>Камінь</item>
+        <item>Туман</item>
+        <item>Графіт</item>
+        <item>Умбра</item>
+        <item>Світлий корал</item>
+        <item>Світлий лайм</item>
+        <item>Світлий океан</item>
+        <item>Світла фіалка</item>
+        <item>Темний корал</item>
+        <item>Темний лайм</item>
+        <item>Темний океан</item>
+        <item>Темна фіалка</item>
+    </string-array>
+</resources>

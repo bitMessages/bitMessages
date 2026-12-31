@@ -1,0 +1,136 @@
+<resources>
+    <string name="avatar_title">Аватар таңдаңыз</string>
+    <string name="avatar_close_label">Сақтамай жабу</string>
+    <string name="avatar_preview_label">Аватарыңыз: %1$s, %2$s</string>
+    <string name="avatar_caption_default">Әдепкі, кілтіңізден жасалған</string>
+    <string name="avatar_caption_chosen">Желі жететін кез келген адам оны жақында көреді</string>
+    <string name="avatar_shuffle">Араластыру</string>
+    <string name="avatar_kind_shapes">Пішіндер</string>
+    <string name="avatar_kind_emoji">Эмодзи</string>
+    <string name="avatar_kind_letter">Әріп</string>
+    <string name="avatar_color">Түс</string>
+    <string name="avatar_emoji_label">Эмодзи %1$s</string>
+    <string name="avatar_letter_label">Әріп %1$s</string>
+    <string name="avatar_letter_text">Атыңыздың бірінші әрпі, таңдаған түсіңіздің үстінде. Атыңызды өзгерткенде ол да өзгереді.</string>
+    <string name="avatar_group_title">Топ аватары</string>
+    <string name="avatar_back_label">Сақтамай артқа</string>
+    <string name="avatar_group_preview_label">Топ аватары: %1$s, %2$s</string>
+    <string name="avatar_group_caption_new">Оны топтағы барлық адам көреді</string>
+    <string name="avatar_group_caption_default">Әдепкі, топ идентификаторынан жасалған</string>
+    <string name="avatar_group_caption_chosen">Мүшелер оны топтың келесі жаңартуында көреді</string>
+    <string name="avatar_group_letter_text">Топ атауының бірінші әрпі, таңдаған түсіңіздің үстінде. Топтың атауы өзгергенде ол да өзгереді.</string>
+    <string name="avatar_use_default">Әдепкісін қолдану</string>
+    <string name="avatar_change_label">Аватарды өзгерту</string>
+    <string-array name="avatar_shape_names">
+        <item>Малтатас</item>
+        <item>Ромб</item>
+        <item>Шың</item>
+        <item>Алтыбұрыш</item>
+        <item>Тамшы</item>
+        <item>Жапырақ</item>
+        <item>Жүрек</item>
+        <item>Жарты ай</item>
+        <item>Ұшқын</item>
+        <item>Жұлдыз</item>
+        <item>Жарылыс</item>
+        <item>Күн</item>
+        <item>Жұлдызша</item>
+        <item>Құмсағат</item>
+        <item>Желдиірмен</item>
+        <item>Компас</item>
+        <item>Беде</item>
+        <item>Гүл</item>
+        <item>Бүршік</item>
+        <item>Розетка</item>
+        <item>Шие гүлі</item>
+        <item>Сақина</item>
+        <item>Нысана</item>
+        <item>Ғаламшар</item>
+        <item>Жолақтар</item>
+        <item>Толқындар</item>
+        <item>Ирек</item>
+        <item>Көрсеткілер</item>
+        <item>Кемпірқосақ</item>
+        <item>Сигнал</item>
+        <item>Эквалайзер</item>
+        <item>Найзағай</item>
+        <item>Бестік</item>
+        <item>Үштік</item>
+        <item>Нұр шеңбері</item>
+        <item>Шоғыр</item>
+        <item>Шахмат</item>
+        <item>Плиткалар</item>
+        <item>Пиксель жүрек</item>
+        <item>Құрақ</item>
+        <item>Күлкі</item>
+        <item>Көз қысу</item>
+        <item>Елес</item>
+        <item>Мысық</item>
+        <item>Робот</item>
+        <item>Өскін</item>
+        <item>Тау</item>
+        <item>Балық</item>
+        <item>Бұлт</item>
+        <item>Қар ұшқыны</item>
+        <item>Қарағай</item>
+        <item>Саңырауқұлақ</item>
+        <item>Жалын</item>
+        <item>Кактус</item>
+        <item>Табан</item>
+        <item>Қауырсын</item>
+        <item>Тәж</item>
+        <item>Асыл тас</item>
+        <item>Кілт</item>
+        <item>Зәкір</item>
+        <item>Қолшатыр</item>
+        <item>Қоңырау</item>
+        <item>Кесе</item>
+        <item>Батпырауық</item>
+        <item>Текше</item>
+        <item>Шиыршық</item>
+        <item>Шексіздік</item>
+        <item>Тор белгісі</item>
+        <item>Жарты</item>
+        <item>Ширектер</item>
+        <item>Айналым</item>
+        <item>Тізбек</item>
+        <item>Жапалақ</item>
+        <item>Құс</item>
+        <item>Қоян</item>
+        <item>Аю</item>
+        <item>Бақа</item>
+        <item>Түлкі</item>
+        <item>Көбелек</item>
+        <item>Ұлу</item>
+    </string-array>
+    <string-array name="avatar_color_names">
+        <item>Ашық раушан</item>
+        <item>Ашық өрік</item>
+        <item>Ашық қыша</item>
+        <item>Ашық мүк</item>
+        <item>Ашық көгілдір-жасыл</item>
+        <item>Ашық аспан</item>
+        <item>Ашық құртқашаш</item>
+        <item>Ашық орхидея</item>
+        <item>Қою раушан</item>
+        <item>Қою өрік</item>
+        <item>Қою қыша</item>
+        <item>Қою мүк</item>
+        <item>Қою көгілдір-жасыл</item>
+        <item>Қою аспан</item>
+        <item>Қою құртқашаш</item>
+        <item>Қою орхидея</item>
+        <item>Тас</item>
+        <item>Тұман</item>
+        <item>Графит</item>
+        <item>Топырақ</item>
+        <item>Ашық маржан</item>
+        <item>Ашық лайм</item>
+        <item>Ашық мұхит</item>
+        <item>Ашық шегіргүл</item>
+        <item>Қою маржан</item>
+        <item>Қою лайм</item>
+        <item>Қою мұхит</item>
+        <item>Қою шегіргүл</item>
+    </string-array>
+</resources>

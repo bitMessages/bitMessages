@@ -1,0 +1,19 @@
+<resources>
+    <string name="people_scan_qr">QR 코드 스캔</string>
+    <string name="people_section_in_area">지금 이 구역 · %1$d</string>
+    <string name="people_section_in_area_label">지금 이 구역에 %1$d명</string>
+    <string name="people_section_in_area_empty">지금 이 구역에 있음</string>
+    <string name="people_section_favorites">즐겨찾기</string>
+    <string name="people_section_verified">인증됨</string>
+    <string name="people_section_recent">최근에 본 사람</string>
+    <string name="people_section_results">“%1$s” 검색 결과</string>
+    <string name="people_no_one_refresh">지금 이 구역에 아무도 없습니다. 아래로 당겨 다시 찾으세요.</string>
+    <string name="people_no_one">지금 이 구역에 아무도 없습니다.</string>
+    <string name="people_no_results">“%1$s”에 맞는 사람이 없습니다.</string>
+    <string name="people_seen">마지막 확인 %1$s</string>
+    <string name="people_favorite">즐겨찾기</string>
+    <string name="people_open_profile">프로필 열기</string>
+    <string name="people_empty_title">아직 사람이 없습니다</string>
+    <string name="people_empty_body">이 구역에 있는 사람이 여기에 표시됩니다.</string>
+    <string name="people_no_selection">사람을 선택하세요</string>
+</resources>

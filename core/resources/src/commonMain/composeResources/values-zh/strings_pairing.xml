@@ -1,0 +1,23 @@
+<resources>
+    <string name="pairing_ask_title">配对快速传输？</string>
+    <string name="pairing_ask_body">向 %1$s 发送超过 1 MB 的照片和文件需要快速传输。需要用 6 位 PIN 码与 %1$s 的手机配对一次。</string>
+    <string name="pairing_pair">配对</string>
+    <string name="pairing_pair_unavailable">配对，输入 6 位数字后可用</string>
+    <string name="pairing_show_title">在 %1$s 的手机上输入此 PIN 码</string>
+    <string name="pairing_show_body">请让两部手机靠近。</string>
+    <string name="pairing_pin_description">PIN 码：%1$s</string>
+    <string name="pairing_enter_title">输入 %1$s 手机上的 PIN 码</string>
+    <string name="pairing_enter_body">%1$s 的手机会显示 6 位 PIN 码。</string>
+    <string name="pairing_pin_label">6 位 PIN 码</string>
+    <string name="pairing_pin_help">显示在 %1$s 的手机上 · 已输入 %2$d / 6 位</string>
+    <string name="pairing_pin_help_description">显示在 %1$s 的手机上。已输入 %2$d / 6 位。</string>
+    <string name="pairing_waiting_title">正在与 %1$s 配对</string>
+    <string name="pairing_waiting_body">配对结束前请让两部手机靠近。</string>
+    <string name="pairing_progress">正在配对</string>
+    <string name="pairing_success_title">快速传输已开启</string>
+    <string name="pairing_success_body">%1$s 在附近时，发给 %1$s 的照片和文件会使用快速传输。%1$s 的个人资料现在会显示这一点。</string>
+    <string name="pairing_done">完成</string>
+    <string name="pairing_failure_title">配对未完成</string>
+    <string name="pairing_failure_body">请让手机靠近，并确保 Wi-Fi 已打开。然后重试。</string>
+    <string name="pairing_try_again">重试</string>
+</resources>

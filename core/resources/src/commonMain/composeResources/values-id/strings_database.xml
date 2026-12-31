@@ -1,0 +1,16 @@
+<resources>
+    <string name="database_now_title">Ponsel sedang tidak memberi akses ke pesan Anda</string>
+    <string name="database_now_body">Pesan masih ada di ponsel ini. Aplikasi mencoba lagi setiap kali Anda membukanya. Jika terus begini, mulai ulang ponsel.</string>
+    <string name="database_not_ready_title">Aplikasi tidak dapat dimulai sekarang</string>
+    <string name="database_not_ready_body">Ponsel sedang tidak mengizinkan aplikasi menyimpan kuncinya. Aplikasi mencoba lagi setiap kali Anda membukanya. Jika terus begini, mulai ulang ponsel.</string>
+    <string name="database_damaged_title">Pesan Anda tidak terbuka</string>
+    <string name="database_damaged_body">Mulai ulang ponsel dulu, lalu coba lagi. Jika tidak membantu, Anda dapat menghapus semuanya dan mulai dari awal.</string>
+    <string name="database_unreadable_title">Pesan Anda tidak dapat dibuka di ponsel ini</string>
+    <string name="database_unreadable_body">Pesan tidak dapat dipulihkan. Untuk memakai aplikasi lagi, hapus semuanya dan mulai dari awal.</string>
+    <string name="database_broken_title">Beberapa pesan di ponsel ini tidak dapat dibaca</string>
+    <string name="database_broken_body">Tidak ada yang dihapus. Coba lagi, atau mulai ulang ponsel dulu. Aplikasi lalu memeriksa semua yang disimpannya, dan ini bisa memakan waktu. Jika tidak membantu, Anda dapat menghapus semuanya dan mulai dari awal. Pesan, kontak, dan identitas Anda akan hilang.</string>
+    <string name="database_older_body">Pesan berasal dari versi uji lama dan tidak dapat dipulihkan. Untuk memakai aplikasi lagi, hapus semuanya dan mulai dari awal.</string>
+    <string name="database_try_again">Coba lagi</string>
+    <string name="database_trying">Mencoba…</string>
+    <string name="database_erase">Hapus dan mulai dari awal</string>
+</resources>

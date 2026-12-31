@@ -1,0 +1,4 @@
+<resources>
+    <string name="update_title">Uppdatera bitMessages</string>
+    <string name="update_body">Dina meddelanden sparades av en nyare version av appen. Inget raderades. Installera den senaste versionen för att öppna dem.</string>
+</resources>

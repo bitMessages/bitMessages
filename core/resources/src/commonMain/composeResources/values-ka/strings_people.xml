@@ -1,0 +1,19 @@
+<resources>
+    <string name="people_scan_qr">QR კოდის დასკანერება</string>
+    <string name="people_section_in_area">ახლა ახლომახლო · %1$d</string>
+    <string name="people_section_in_area_label">ახლა ახლომახლო, %1$d</string>
+    <string name="people_section_in_area_empty">ახლა ახლომახლო</string>
+    <string name="people_section_favorites">რჩეულები</string>
+    <string name="people_section_verified">დადასტურებულები</string>
+    <string name="people_section_recent">ბოლოს ნანახი</string>
+    <string name="people_section_results">შედეგები: „%1$s“</string>
+    <string name="people_no_one_refresh">ახლომახლო ახლა არავინ არის. ხელახლა მოსაძებნად ჩამოსწიეთ ქვემოთ.</string>
+    <string name="people_no_one">ახლომახლო ახლა არავინ არის.</string>
+    <string name="people_no_results">„%1$s“ — ასეთი ვერავინ მოიძებნა.</string>
+    <string name="people_seen">ბოლოს ჩანდა: %1$s</string>
+    <string name="people_favorite">რჩეული</string>
+    <string name="people_open_profile">პროფილის გახსნა</string>
+    <string name="people_empty_title">ჯერ არავინ არის</string>
+    <string name="people_empty_body">ხალხი აქ გამოჩნდება, როცა ახლომახლო იქნება.</string>
+    <string name="people_no_selection">აირჩიეთ ადამიანი</string>
+</resources>

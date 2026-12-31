@@ -1,0 +1,25 @@
+<resources>
+    <string name="wipe_close">नमेटाई बन्द गर्नुहोस्</string>
+    <string name="wipe_screen_title">आपतकालीन मेटाइ</string>
+    <string name="wipe_title">सबै कुरा मेटाउने?</string>
+    <string name="wipe_body">यसले सबै च्याट र तपाईंको पहिचान मेटाउँछ। यो कार्य उल्टाउन सकिँदैन।</string>
+    <string name="wipe_title_keep_saved">च्याट र आफ्नो पहिचान मेटाउने?</string>
+    <string name="wipe_body_keep_saved">यसले सबै च्याट, तपाईंको पहिचान र सेभ गरिएका सन्देशका भ्वाइस सन्देश मेटाउँछ। त्यहाँका लेखिएका नोट प्रायः यो फोनमा रहन्छन्, र फर्वार्ड गरिएका नोटबाट तपाईं कोसँग कुरा गर्नुहुन्छ भन्ने थाहा हुन सक्छ। यो कार्य उल्टाउन सकिँदैन।</string>
+    <string name="wipe_failed_title">मेटाइ पूरा भएन</string>
+    <string name="wipe_failed_body">केही डेटा अझै यो फोनमा छ। फेरि प्रयास गर्न बटन फेरि थिचिराख्नुहोस्। बारम्बार असफल भए स्टोरेज खाली गर्नुहोस् वा एप मेटाउनुहोस्।</string>
+    <string name="wipe_hold">मेटाउन थिचिराख्नुहोस्</string>
+    <string name="wipe_covered">अर्को एपले स्क्रिन ढाकेको छ। मेटाउन त्यसलाई बन्द गर्नुहोस्।</string>
+    <plurals name="wipe_hold_description">
+        <item quantity="one">सबै डेटा मेटाउनुहोस्। दुई पटक ट्याप गरेर %1$d सेकेन्ड थिचिराख्नुहोस्</item>
+        <item quantity="other">सबै डेटा मेटाउनुहोस्। दुई पटक ट्याप गरेर %1$d सेकेन्ड थिचिराख्नुहोस्</item>
+    </plurals>
+    <plurals name="wipe_hold_description_keep_saved">
+        <item quantity="one">च्याट र आफ्नो पहिचान मेटाउनुहोस्। दुई पटक ट्याप गरेर %1$d सेकेन्ड थिचिराख्नुहोस्</item>
+        <item quantity="other">च्याट र आफ्नो पहिचान मेटाउनुहोस्। दुई पटक ट्याप गरेर %1$d सेकेन्ड थिचिराख्नुहोस्</item>
+    </plurals>
+    <string name="wipe_progress">मेटाउन थिचिराखेको प्रगति</string>
+    <plurals name="wipe_progress_left">
+        <item quantity="one">%1$d सेकेन्डमा मेटिन्छ</item>
+        <item quantity="other">%1$d सेकेन्डमा मेटिन्छ</item>
+    </plurals>
+</resources>

@@ -1,0 +1,148 @@
+<resources>
+    <string name="chatsheet_menu_view_profile">Към профила</string>
+    <string name="chatsheet_menu_search">Търсене</string>
+    <string name="chatsheet_menu_mute">Без звук</string>
+    <string name="chatsheet_menu_unmute">Включване на звука</string>
+    <string name="chatsheet_menu_clear_history">Изчистване на историята на този телефон</string>
+    <string name="chatsheet_day_today">Днес</string>
+    <string name="chatsheet_day_yesterday">Вчера</string>
+    <string name="chatsheet_day_date">%1$d %2$s</string>
+    <string-array name="chatsheet_months">
+        <item>яну</item>
+        <item>фев</item>
+        <item>март</item>
+        <item>апр</item>
+        <item>май</item>
+        <item>юни</item>
+        <item>юли</item>
+        <item>авг</item>
+        <item>сеп</item>
+        <item>окт</item>
+        <item>ное</item>
+        <item>дек</item>
+    </string-array>
+    <string name="chatsheet_moment">%1$s %2$s</string>
+    <string name="chatsheet_size_kb">%1$d KB</string>
+    <string name="chatsheet_size_mb">%1$d,%2$d MB</string>
+    <string name="chatsheet_size_mb_whole">%1$d MB</string>
+    <string name="chatsheet_quote">„%1$s“</string>
+    <string name="chatsheet_body_photo">Снимка</string>
+    <string name="chatsheet_body_voice">Гласово съобщение</string>
+    <string name="chatsheet_body_with_size">%1$s · %2$s</string>
+    <string name="chatsheet_body_with_size_a11y">%1$s, %2$s</string>
+    <string name="chatsheet_info_title">Информация за съобщението</string>
+    <string name="chatsheet_info_read">Прочетено</string>
+    <string name="chatsheet_info_failed">Недоставено</string>
+    <string name="chatsheet_info_received">Получено</string>
+    <string name="chatsheet_info_edited">Редактирано</string>
+    <string name="chatsheet_info_edit_waiting">Другият човек още не е получил промяната</string>
+    <string name="chatsheet_info_transport">Транспорт</string>
+    <string name="chatsheet_info_fast_transfer">Бърз трансфер</string>
+    <string name="chatsheet_info_path">Маршрут</string>
+    <string name="chatsheet_info_path_direct">Пряко</string>
+    <plurals name="chatsheet_info_path_hops">
+        <item quantity="one">През %1$d скок</item>
+        <item quantity="other">През %1$d скока</item>
+    </plurals>
+    <string name="chatsheet_emoji_title">Добавяне на реакция</string>
+    <string name="chatsheet_emoji_search">Търсене на емоджи</string>
+    <string name="chatsheet_emoji_categories">Категории емоджи</string>
+    <string name="chatsheet_emoji_cat_recent">Последни</string>
+    <string name="chatsheet_emoji_cat_smileys">Усмивки и хора</string>
+    <string name="chatsheet_emoji_cat_animals">Животни и природа</string>
+    <string name="chatsheet_emoji_cat_food">Храна и напитки</string>
+    <string name="chatsheet_emoji_cat_travel">Пътуване и места</string>
+    <string name="chatsheet_emoji_cat_activities">Дейности</string>
+    <string name="chatsheet_emoji_cat_objects">Предмети</string>
+    <string name="chatsheet_emoji_cat_symbols">Символи</string>
+    <string name="chatsheet_emoji_cat_flags">Знамена</string>
+    <plurals name="chatsheet_emoji_results">
+        <item quantity="one">%1$d резултат</item>
+        <item quantity="other">%1$d резултата</item>
+    </plurals>
+    <string name="chatsheet_emoji_footer_browse">Докоснете, за да добавите. Оцветените са ваши: докоснете, за да ги премахнете.</string>
+    <string name="chatsheet_emoji_footer_search">Докоснете една, за да я добавите. Докоснете оцветена, за да премахнете своята.</string>
+    <string name="chatsheet_emoji_react">Реагиране</string>
+    <string name="chatsheet_emoji_remove">Премахване на вашата реакция</string>
+    <plurals name="chatsheet_reactions_title">
+        <item quantity="one">%1$d реакция</item>
+        <item quantity="other">%1$d реакции</item>
+    </plurals>
+    <string name="chatsheet_reactions_you">Вие</string>
+    <plurals name="chatsheet_reactions_row">
+        <item quantity="one">%1$s: %2$d реакция</item>
+        <item quantity="other">%1$s: %2$d реакции</item>
+    </plurals>
+    <string name="chatsheet_reactions_yours">Вашата реакция: %1$s</string>
+    <string name="chatsheet_reactions_remove">Премахване</string>
+    <string name="chatsheet_reactions_peer">%1$s: реакция %2$s</string>
+    <string name="chatsheet_reactions_add">Добавете реакция</string>
+    <string name="chatsheet_attach_title">Прикачване на снимки или файлове</string>
+    <string name="chatsheet_attach_recent">Последни</string>
+    <string name="chatsheet_attach_gallery">Галерия</string>
+    <string name="chatsheet_attach_files">Файлове</string>
+    <string name="chatsheet_attach_files_note">Файловете се изпращат, както са, заедно с данните, запазени в тях.</string>
+    <plurals name="chatsheet_attach_partial">
+        <item quantity="one">Разрешили сте достъп до %1$d снимка.</item>
+        <item quantity="other">Разрешили сте достъп до %1$d снимки.</item>
+    </plurals>
+    <string name="chatsheet_attach_manage">Управление</string>
+    <string name="chatsheet_attach_bluetooth_only">Този чат сега е достъпен само през Bluetooth. Снимките се компресират под 1 MB всяка. За файлове над 1 MB е нужен бърз трансфер.</string>
+    <string name="chatsheet_attach_photo">Снимка, %1$s</string>
+    <string name="chatsheet_attach_photo_selected">Снимка, %1$s, избрана %2$d</string>
+    <string name="chatsheet_attach_none_title">Разрешете достъп до снимките си</string>
+    <string name="chatsheet_attach_none_body">Последните снимки се показват тук. Можете и да ги избирате една по една.</string>
+    <string name="chatsheet_attach_choose">Избор от галерията</string>
+    <string name="chatsheet_attach_allow">Разрешаване на достъпа</string>
+    <string name="chatsheet_attach_original">Оригинално качество</string>
+    <string name="chatsheet_attach_original_off">Изключено: снимките се компресират под 1 MB всяка.</string>
+    <string name="chatsheet_attach_original_on">Изпраща снимките, както са. По-големи и по-бавни.</string>
+    <string name="chatsheet_attach_original_needs_fast">Нужен е бърз трансфер</string>
+    <plurals name="chatsheet_attach_selected">
+        <item quantity="one">%1$d избрано</item>
+        <item quantity="other">%1$d избрани</item>
+    </plurals>
+    <string name="chatsheet_attach_select">Изберете снимки</string>
+    <string name="chatsheet_attach_send">Изпращане</string>
+    <string name="chatsheet_attach_send_count">Изпращане на %1$d · %2$s</string>
+    <string name="chatsheet_attach_send_count_a11y">Изпращане на %1$d, %2$s</string>
+    <string name="chatsheet_forward_title">Препращане до</string>
+    <string name="chatsheet_forward_search">Търсене на хора и групи</string>
+    <string name="chatsheet_forward_nearby">Наблизо</string>
+    <string name="chatsheet_forward_waits">Извън обхват. Ще чака в „За изпращане“.</string>
+    <string name="chatsheet_forward_photos_nearby">Извън обхват. Снимките отиват само до хора наблизо.</string>
+    <plurals name="chatsheet_forward_members">
+        <item quantity="one">%1$d член</item>
+        <item quantity="other">%1$d членове</item>
+    </plurals>
+    <plurals name="chatsheet_forward_members_in_range">
+        <item quantity="one">Получава го %1$d член в обхват</item>
+        <item quantity="other">Получават го %1$d членове в обхват</item>
+    </plurals>
+    <string name="chatsheet_forward_not_available">Недостъпно</string>
+    <plurals name="chatsheet_forward_send">
+        <item quantity="one">Изпращане в %1$d чат</item>
+        <item quantity="other">Изпращане в %1$d чата</item>
+    </plurals>
+    <string name="chatsheet_forward_none">Няма намерени хора или групи</string>
+    <string name="chatsheet_delete_one_title">Да се изтрие ли съобщението от този телефон?</string>
+    <plurals name="chatsheet_delete_many_title">
+        <item quantity="one">Да се изтрие ли %1$d съобщение от този телефон?</item>
+        <item quantity="other">Да се изтрият ли %1$d съобщения от този телефон?</item>
+    </plurals>
+    <string name="chatsheet_delete_one_body">Остава на телефона на %1$s. Това не може да се отмени.</string>
+    <string name="chatsheet_delete_many_body">Остават на телефона на %1$s. Това не може да се отмени.</string>
+    <string name="chatsheet_delete_alone_body">Това не може да се отмени.</string>
+    <string name="chatsheet_delete_confirm">Изтриване</string>
+    <string name="chatsheet_delete_everyone_option">Изтриване и за %1$s</string>
+    <string name="chatsheet_delete_everyone_one_title">Да се изтрие ли съобщението за всички?</string>
+    <plurals name="chatsheet_delete_everyone_many_title">
+        <item quantity="one">Да се изтрие ли %1$d съобщение за всички?</item>
+        <item quantity="other">Да се изтрият ли %1$d съобщения за всички?</item>
+    </plurals>
+    <string name="chatsheet_delete_everyone_one_body">Изчезва и от телефона на %1$s, когато той е в обхват. Това не може да се отмени.</string>
+    <string name="chatsheet_delete_everyone_many_body">Изчезват и от телефона на %1$s, когато той е в обхват. Това не може да се отмени.</string>
+    <string name="chatsheet_clear_history_title">Да се изчисти ли историята на този телефон?</string>
+    <string name="chatsheet_clear_history_body">Съобщенията остават на телефона на %1$s. Вашите, които още не са тръгнали, няма да бъдат изпратени. Това не може да се отмени.</string>
+    <string name="chatsheet_clear_history_confirm">Изчистване</string>
+</resources>

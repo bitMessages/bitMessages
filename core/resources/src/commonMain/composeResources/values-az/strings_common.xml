@@ -1,0 +1,20 @@
+<resources>
+    <string name="common_back">Geri</string>
+    <string name="common_close">Bağla</string>
+    <string name="common_cancel">Ləğv et</string>
+    <string name="common_ok">OK</string>
+    <string name="common_more_options">Digər seçimlər</string>
+    <string name="common_clear_search">Axtarışı təmizlə</string>
+    <string name="common_loading">Yüklənir</string>
+    <string name="common_expanded">Açılıb</string>
+    <string name="common_collapsed">Yığılıb</string>
+    <string name="common_network_details">Şəbəkə təfərrüatlarını aç</string>
+    <string name="common_reactions_show_all">Kimin reaksiya verdiyini göstər</string>
+    <string name="common_not_saved">Saxlanılmadı</string>
+    <plurals name="common_reactions_more">
+        <item quantity="one">Daha %1$d reaksiya</item>
+        <item quantity="other">Daha %1$d reaksiya</item>
+    </plurals>
+    <string name="common_clock_title">Tarix və vaxtı yoxlayın</string>
+    <string name="common_clock_body">Bu telefonla yaxınlıqdakı bir telefonun vaxtı fərqlidir, ona görə qoşula bilmirlər. Ayarlarda avtomatik tarix və vaxtı yandırın.</string>
+</resources>

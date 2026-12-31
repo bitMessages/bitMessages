@@ -1,0 +1,25 @@
+<resources>
+    <string name="wipe_close">مٹائے بغیر بند کریں</string>
+    <string name="wipe_screen_title">ہنگامی صفائی</string>
+    <string name="wipe_title">سب کچھ مٹائیں؟</string>
+    <string name="wipe_body">اس سے تمام چیٹس اور آپ کی شناخت مٹ جائے گی۔ یہ عمل واپس نہیں ہو سکتا۔</string>
+    <string name="wipe_title_keep_saved">چیٹس اور اپنی شناخت مٹائیں؟</string>
+    <string name="wipe_body_keep_saved">اس سے تمام چیٹس، آپ کی شناخت اور محفوظ پیغامات میں موجود صوتی پیغامات مٹ جائیں گے۔ وہاں کے تحریری نوٹس عموماً اس فون پر رہتے ہیں، اور آگے بھیجے گئے نوٹس سے ظاہر ہو سکتا ہے کہ آپ کس سے بات کرتے ہیں۔ یہ عمل واپس نہیں ہو سکتا۔</string>
+    <string name="wipe_failed_title">صفائی مکمل نہیں ہوئی</string>
+    <string name="wipe_failed_body">کچھ ڈیٹا اب بھی اس فون پر ہے۔ دوبارہ کوشش کے لیے بٹن پھر دبائے رکھیں۔ اگر بار بار ناکامی ہو تو اسٹوریج خالی کریں یا ایپ حذف کر دیں۔</string>
+    <string name="wipe_hold">مٹانے کے لیے دبائے رکھیں</string>
+    <string name="wipe_covered">کوئی اور ایپ اسکرین کو ڈھانپ رہی ہے۔ مٹانے کے لیے اسے بند کریں۔</string>
+    <plurals name="wipe_hold_description">
+        <item quantity="one">سارا ڈیٹا مٹائیں۔ دو بار ٹیپ کریں اور %1$d سیکنڈ دبائے رکھیں</item>
+        <item quantity="other">سارا ڈیٹا مٹائیں۔ دو بار ٹیپ کریں اور %1$d سیکنڈ دبائے رکھیں</item>
+    </plurals>
+    <plurals name="wipe_hold_description_keep_saved">
+        <item quantity="one">چیٹس اور اپنی شناخت مٹائیں۔ دو بار ٹیپ کریں اور %1$d سیکنڈ دبائے رکھیں</item>
+        <item quantity="other">چیٹس اور اپنی شناخت مٹائیں۔ دو بار ٹیپ کریں اور %1$d سیکنڈ دبائے رکھیں</item>
+    </plurals>
+    <string name="wipe_progress">مٹانے کے لیے دبائے رکھنے کی پیش رفت</string>
+    <plurals name="wipe_progress_left">
+        <item quantity="one">%1$d سیکنڈ میں مٹ جائے گا</item>
+        <item quantity="other">%1$d سیکنڈ میں مٹ جائے گا</item>
+    </plurals>
+</resources>

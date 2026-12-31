@@ -1,0 +1,31 @@
+<resources>
+    <string name="live_title">Atrofdagi chat</string>
+    <plurals name="live_in_area">
+        <item quantity="one">Atrofda %1$d kishi · Ommaviy</item>
+        <item quantity="other">Atrofda %1$d kishi · Ommaviy</item>
+    </plurals>
+    <string name="live_out_of_range">Aloqa doirasidan tashqarida</string>
+    <string name="live_public">Ommaviy chat</string>
+    <plurals name="live_in_area_description">
+        <item quantity="one">Atrofda %1$d kishi, ommaviy</item>
+        <item quantity="other">Atrofda %1$d kishi, ommaviy</item>
+    </plurals>
+    <string name="live_banner_public">Ommaviy. Shifrlanmagan. Buni tarmoq yetib borgan har kim o‘qiy oladi.</string>
+    <string name="live_nickname_verified">%1$s, tasdiqlangan</string>
+    <string name="live_nickname_fingerprint">%1$s, kalit izining boshi: %2$s</string>
+    <string name="live_nickname_options">Amallarni ochish</string>
+    <string name="live_event_joined">%1$s atrofda paydo bo‘ldi</string>
+    <string name="live_event_you_left">Siz bu joydan ketdingiz: %1$s</string>
+    <string name="live_empty_title">Hozircha xabarlar yo‘q</string>
+    <string name="live_empty_hint">Ommaviy, shifrlanmagan: tarmoq yetib borgan har kim o‘qiy oladi.</string>
+    <string name="live_composer_placeholder">Atrofdagi hammaga yozish</string>
+    <string name="live_send">Atrofdagi hammaga yuborish</string>
+    <string name="live_nobody_near">Hozir yaqinda hech kim yo‘q.</string>
+    <string name="live_not_sent">Yuborilmadi</string>
+    <string name="live_still_nobody">Yaqinda hali ham hech kim yo‘q. Yuborilmadi.</string>
+    <string name="live_still_no_bluetooth">%1$s Yuborilmadi.</string>
+    <string name="live_counter_hint">Atrofdagi chatda xabar bitta paketga sig‘ishi kerak.</string>
+    <string name="live_counter_hint_over">Atrofdagi chat uchun juda uzun. Qisqartiring.</string>
+    <string name="live_action_message_privately">Shaxsiy yozish</string>
+    <string name="live_no_private_chat">Shaxsiy chatni ochib bo‘lmadi.</string>
+</resources>

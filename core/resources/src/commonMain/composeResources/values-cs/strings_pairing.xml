@@ -1,0 +1,23 @@
+<resources>
+    <string name="pairing_ask_title">Spárovat pro rychlý přenos?</string>
+    <string name="pairing_ask_body">Fotky a soubory nad 1 MB pro %1$s potřebují rychlý přenos. Telefon uživatele %1$s je třeba jednou spárovat pomocí šestimístného PINu.</string>
+    <string name="pairing_pair">Spárovat</string>
+    <string name="pairing_pair_unavailable">Spárovat, nedostupné do zadání 6 číslic</string>
+    <string name="pairing_show_title">Zadejte tento PIN v telefonu uživatele %1$s</string>
+    <string name="pairing_show_body">Držte oba telefony blízko sebe.</string>
+    <string name="pairing_pin_description">PIN: %1$s</string>
+    <string name="pairing_enter_title">Zadejte PIN z telefonu uživatele %1$s</string>
+    <string name="pairing_enter_body">Telefon uživatele %1$s ukazuje šestimístný PIN.</string>
+    <string name="pairing_pin_label">Šestimístný PIN</string>
+    <string name="pairing_pin_help">Je v telefonu uživatele %1$s · %2$d ze 6 číslic</string>
+    <string name="pairing_pin_help_description">Je v telefonu uživatele %1$s. %2$d ze 6 číslic.</string>
+    <string name="pairing_waiting_title">Párování: %1$s</string>
+    <string name="pairing_waiting_body">Držte oba telefony blízko sebe, dokud párování neskončí.</string>
+    <string name="pairing_progress">Párování</string>
+    <string name="pairing_success_title">Rychlý přenos je zapnutý</string>
+    <string name="pairing_success_body">Fotky a soubory pro %1$s jdou rychlým přenosem, když je %1$s poblízku. Profil uživatele %1$s to teď ukazuje.</string>
+    <string name="pairing_done">Hotovo</string>
+    <string name="pairing_failure_title">Párování se nedokončilo</string>
+    <string name="pairing_failure_body">Držte telefony blízko sebe a zkontrolujte, že je zapnutá Wi-Fi. Pak to zkuste znovu.</string>
+    <string name="pairing_try_again">Zkusit znovu</string>
+</resources>

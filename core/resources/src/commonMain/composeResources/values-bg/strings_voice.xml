@@ -1,0 +1,4 @@
+<resources>
+    <string name="voice_microphone_denied">За да записвате гласови съобщения, разрешете микрофона за това приложение в Настройки.</string>
+    <string name="voice_recording_failed">Гласовото съобщение не можа да се запише. Опитайте отново.</string>
+</resources>

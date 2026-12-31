@@ -1,0 +1,21 @@
+<resources>
+    <string name="saved_title">Mentett üzenetek</string>
+    <string name="saved_only_here">Csak ezen a telefonon</string>
+    <string name="saved_system_line">Csak ezen a telefonon. Innen semmi sem megy el.</string>
+    <string name="saved_empty_hint">Jegyzetek magadnak, csak ezen a telefonon.</string>
+    <string name="saved_composer_hint">Jegyzet magadnak</string>
+    <string name="saved_forwarded_from">Továbbítva tőle: %1$s</string>
+    <string name="saved_forwarded_snackbar">Mentve a Mentett üzenetekbe</string>
+    <string name="saved_forward_failed">Nem sikerült a Mentett üzenetekbe menteni</string>
+    <string name="saved_text_failed">Nincs mentve. A szöveged megmaradt itt.</string>
+    <string name="saved_save">Mentés</string>
+    <string name="saved_save_voice">Hangüzenet mentése</string>
+    <string name="saved_rec_review">Felvétel, %1$s. Mentésre kész</string>
+    <string name="saved_voice_failed">A hangüzenet mentése nem sikerült</string>
+    <string name="saved_forward_partly">Néhány üzenet nincs mentve</string>
+    <string name="saved_wipe_header">Vésztörlés</string>
+    <string name="saved_wipe_erase">A Mentett üzenetek törlése is</string>
+    <string name="saved_wipe_erase_on">Az összes csevegéssel együtt törlődnek</string>
+    <string name="saved_wipe_erase_off">A szöveges jegyzetek törlés után általában megmaradnak. A hangüzenetek mindig törlődnek.</string>
+    <string name="saved_wipe_note">A csevegések és az identitásod mindig törlődnek. A Mentett üzenetekbe továbbított üzenetekből kiderülhet, kivel beszélsz.</string>
+</resources>

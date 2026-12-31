@@ -1,0 +1,25 @@
+<resources>
+    <string name="wipe_close">मिटाए बिना बंद करें</string>
+    <string name="wipe_screen_title">इमरजेंसी वाइप</string>
+    <string name="wipe_title">सब कुछ मिटाएँ?</string>
+    <string name="wipe_body">इससे सभी चैट और आपकी पहचान मिट जाएगी। इसे पलटा नहीं जा सकता।</string>
+    <string name="wipe_title_keep_saved">चैट और अपनी पहचान मिटाएँ?</string>
+    <string name="wipe_body_keep_saved">इससे सभी चैट, आपकी पहचान और ’सेव किए मैसेज’ के वॉइस मैसेज मिट जाएँगे। वहाँ के टेक्स्ट नोट आम तौर पर इस फ़ोन पर रहते हैं, और फ़ॉरवर्ड किए नोट से पता चल सकता है कि आप किनसे बात करते हैं। इसे पलटा नहीं जा सकता।</string>
+    <string name="wipe_failed_title">वाइप पूरा नहीं हुआ</string>
+    <string name="wipe_failed_body">कुछ डेटा अब भी इस फ़ोन पर है। फिर से कोशिश के लिए बटन दोबारा दबाए रखें। अगर बार-बार न हो, तो जगह ख़ाली करें या ऐप मिटा दें।</string>
+    <string name="wipe_hold">मिटाने के लिए दबाए रखें</string>
+    <string name="wipe_covered">कोई दूसरा ऐप स्क्रीन को ढक रहा है। मिटाने के लिए उसे बंद करें।</string>
+    <plurals name="wipe_hold_description">
+        <item quantity="one">सारा डेटा मिटाएँ। दो बार टैप करके %1$d सेकंड दबाए रखें</item>
+        <item quantity="other">सारा डेटा मिटाएँ। दो बार टैप करके %1$d सेकंड दबाए रखें</item>
+    </plurals>
+    <plurals name="wipe_hold_description_keep_saved">
+        <item quantity="one">चैट और अपनी पहचान मिटाएँ। दो बार टैप करके %1$d सेकंड दबाए रखें</item>
+        <item quantity="other">चैट और अपनी पहचान मिटाएँ। दो बार टैप करके %1$d सेकंड दबाए रखें</item>
+    </plurals>
+    <string name="wipe_progress">दबाए रखने की प्रगति</string>
+    <plurals name="wipe_progress_left">
+        <item quantity="one">%1$d सेकंड में मिट जाएगा</item>
+        <item quantity="other">%1$d सेकंड में मिट जाएगा</item>
+    </plurals>
+</resources>

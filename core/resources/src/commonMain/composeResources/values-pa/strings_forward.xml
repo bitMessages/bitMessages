@@ -1,0 +1,12 @@
+<resources>
+    <plurals name="forward_done">
+        <item quantity="one">%1$d ਚੈਟ ਵਿੱਚ ਅੱਗੇ ਭੇਜਿਆ ਗਿਆ</item>
+        <item quantity="other">%1$d ਚੈਟਾਂ ਵਿੱਚ ਅੱਗੇ ਭੇਜਿਆ ਗਿਆ</item>
+    </plurals>
+    <string name="forward_failed">ਅੱਗੇ ਨਹੀਂ ਭੇਜਿਆ ਜਾ ਸਕਿਆ</string>
+    <string name="forward_partly">ਕੁਝ ਸੁਨੇਹੇ ਅੱਗੇ ਨਹੀਂ ਭੇਜੇ ਗਏ</string>
+    <plurals name="forward_count">
+        <item quantity="one">%1$d ਸੁਨੇਹਾ</item>
+        <item quantity="other">%1$d ਸੁਨੇਹੇ</item>
+    </plurals>
+</resources>

@@ -1,0 +1,12 @@
+<resources>
+    <plurals name="forward_done">
+        <item quantity="one">%1$d чатқа қайта жіберілді</item>
+        <item quantity="other">%1$d чатқа қайта жіберілді</item>
+    </plurals>
+    <string name="forward_failed">Қайта жіберу мүмкін болмады</string>
+    <string name="forward_partly">Кейбір хабарлар қайта жіберілмеді</string>
+    <plurals name="forward_count">
+        <item quantity="one">%1$d хабар</item>
+        <item quantity="other">%1$d хабар</item>
+    </plurals>
+</resources>

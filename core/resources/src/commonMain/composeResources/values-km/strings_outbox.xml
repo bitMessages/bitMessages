@@ -1,0 +1,51 @@
+<resources>
+    <plurals name="outbox_waiting">
+        <item quantity="other">កំពុងរង់ចាំ %1$d</item>
+    </plurals>
+    <plurals name="outbox_failed">
+        <item quantity="other">មិនបានសម្រេច %1$d</item>
+    </plurals>
+    <string name="outbox_summary">%1$s · %2$s</string>
+    <string name="outbox_summary_label">%1$s, %2$s</string>
+    <string name="outbox_nothing">គ្មានអ្វីកំពុងរង់ចាំទេ</string>
+    <string name="outbox_line_android">ការសន្សំថ្មអាចបញ្ឈប់កម្មវិធីនៅផ្ទៃខាងក្រោយ។</string>
+    <string name="outbox_line_ios">ការបញ្ជូនយឺតជាងមុននៅពេលមិនបានបើកកម្មវិធី។</string>
+    <string name="outbox_line_empty">សារទៅ peer និងសមាជិកក្រុមដែលនៅក្រៅរយៈចម្ងាយរង់ចាំនៅទីនេះ។</string>
+    <string name="outbox_reason_out_of_range">Peer ក្រៅរយៈចម្ងាយតាំងពី %1$s</string>
+    <string name="outbox_reason_out_of_range_now">Peer ក្រៅរយៈចម្ងាយ</string>
+    <string name="outbox_reason_sending">កំពុងផ្ញើឥឡូវនេះ</string>
+    <string name="outbox_reason_waiting_recipient">កំពុងរង់ចាំទូរសព្ទរបស់អ្នកទទួល</string>
+    <string name="outbox_reason_in_range_not_sent">Peer ក្នុងរយៈចម្ងាយ មិនទាន់បានផ្ញើ</string>
+    <string name="outbox_reason_no_peers">គ្មាន peer នៅជិតតាំងពី %1$s</string>
+    <string name="outbox_reason_photo">រូបថតនេះនឹងផ្ញើនៅពេល %1$s នៅជិត។</string>
+    <string name="outbox_reason_delivered">បានទៅដល់ %1$d នៃ %2$d នាក់</string>
+    <plurals name="outbox_reason_waiting_members">
+        <item quantity="other">កំពុងរង់ចាំសមាជិក %1$d នាក់</item>
+    </plurals>
+    <string name="outbox_reason_failed">មិនបានទៅដល់</string>
+    <plurals name="outbox_reason_not_delivered">
+        <item quantity="other">មិនបានទៅដល់សមាជិក %1$d នាក់</item>
+    </plurals>
+    <string name="outbox_fails_in">អស់ពេលក្នុង %1$d ម៉ោង</string>
+    <plurals name="outbox_fails_in_label">
+        <item quantity="other">អស់ពេលក្នុង %1$d ម៉ោង</item>
+    </plurals>
+    <string name="outbox_partly_delivered">បានទៅដល់ %1$d នៃ %2$d នាក់។ អស់រយៈពេលកំណត់ក្នុងប្រអប់ចេញហើយ</string>
+    <string name="outbox_too_old">ចាស់ពេក មិនអាចផ្ញើម្តងទៀតបាន</string>
+    <string name="outbox_cancel">បោះបង់</string>
+    <string name="outbox_delete">លុប</string>
+    <string name="outbox_retry">ព្យាយាមឥឡូវនេះ</string>
+    <string name="outbox_send_again">ផ្ញើម្តងទៀត</string>
+    <string name="outbox_cancel_label">បោះបង់សារទៅ %1$s</string>
+    <string name="outbox_retry_label">ព្យាយាមផ្ញើសារទៅ %1$s ម្តងទៀតឥឡូវនេះ</string>
+    <string name="outbox_delete_label">លុបសារទៅ %1$s</string>
+    <string name="outbox_send_again_label">ផ្ញើម្តងទៀតទៅ %1$s</string>
+    <plurals name="outbox_send_again_group_label">
+        <item quantity="other">ផ្ញើម្តងទៀតទៅសមាជិក %1$d នាក់នៃ %2$s ដែលមិនបានទទួល</item>
+    </plurals>
+    <string name="outbox_card_label">សារទៅ %1$s៖ %2$s។ %3$s</string>
+    <string name="outbox_card_group_label">សារក្រុមទៅ %1$s៖ %2$s។ %3$s</string>
+    <string name="outbox_delete_failed">មិនបានលុបសារទេ។ សូមព្យាយាមម្តងទៀត។</string>
+    <string name="outbox_send_again_failed">មិនបានផ្ញើសារម្តងទៀតទេ។ សូមព្យាយាមម្តងទៀត។</string>
+    <string name="outbox_send_again_too_old">សារចាស់ពេក មិនអាចផ្ញើម្តងទៀតបានទេ។</string>
+</resources>

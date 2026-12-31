@@ -1,0 +1,11 @@
+<resources>
+    <string name="service_mesh_channel">Bluetooth-Mesh</string>
+    <string name="service_mesh_title">Bluetooth-Mesh ist an</string>
+    <string name="service_mesh_turn_off">Im Hintergrund ausschalten</string>
+    <string name="notification_messages_channel">Nachrichten</string>
+    <string name="notification_new_message">Neue Nachricht</string>
+    <string name="notification_invitation">Einladung in eine Gruppe</string>
+    <string name="notification_mark_read">Als gelesen markieren</string>
+    <string name="notification_reply_not_sent">Nicht gesendet</string>
+    <string name="notification_reply_kept">Nicht gesendet. Dein Text ist im Chat.</string>
+</resources>

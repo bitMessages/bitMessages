@@ -1,0 +1,20 @@
+<resources>
+    <string name="search_open">گەڕان</string>
+    <string name="search_close">داخستنی گەڕان</string>
+    <string name="search_close_to_tab">داخستنی گەڕان، گەڕانەوە بۆ %1$s</string>
+    <string name="tab_search_chats">گەڕان لە چاتەکان</string>
+    <string name="tab_search_people">گەڕان بۆ خەڵک</string>
+    <string name="search_all_chats">هەموو چاتەکان</string>
+    <string name="search_everyone">هەمووان</string>
+    <string name="search_group_chats">چاتەکان</string>
+    <string name="search_group_people">خەڵک</string>
+    <string name="search_recent">دواییەکان</string>
+    <string name="search_recent_clear_all">پاککردنەوەی هەموو</string>
+    <string name="search_recent_remove">لابردنی %1$s لە دواییەکان</string>
+    <string name="search_no_results">هیچ ئەنجامێک بۆ «%1$s» نییە</string>
+    <string name="search_no_results_hint">گەڕان لە ناوی چات و خەڵک دەکات. دەقی پەیامەکان لە نوێکردنەوەیەکی داهاتوودا دێت.</string>
+    <plurals name="search_results_count">
+        <item quantity="one">%1$d ئەنجام</item>
+        <item quantity="other">%1$d ئەنجام</item>
+    </plurals>
+</resources>

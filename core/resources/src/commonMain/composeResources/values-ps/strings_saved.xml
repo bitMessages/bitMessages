@@ -1,0 +1,21 @@
+<resources>
+    <string name="saved_title">خوندي شوي پیغامونه</string>
+    <string name="saved_only_here">یوازې په دې ټیلیفون کې</string>
+    <string name="saved_system_line">یوازې په دې ټیلیفون کې. له دې ځایه هېڅ نه لېږل کېږي.</string>
+    <string name="saved_empty_hint">ځان ته یادښتونه، یوازې په دې ټیلیفون کې.</string>
+    <string name="saved_composer_hint">ځان ته یادښت</string>
+    <string name="saved_forwarded_from">له %1$s څخه رالېږل شوی</string>
+    <string name="saved_forwarded_snackbar">په خوندي شویو پیغامونو کې خوندي شو</string>
+    <string name="saved_forward_failed">په خوندي شویو پیغامونو کې خوندي نه شو</string>
+    <string name="saved_text_failed">خوندي نه شو. ستاسو متن لا دلته دی.</string>
+    <string name="saved_save">خوندي کول</string>
+    <string name="saved_save_voice">غږیز پیغام خوندي کول</string>
+    <string name="saved_rec_review">ثبتېږي، %1$s. خوندي کولو ته چمتو</string>
+    <string name="saved_voice_failed">غږیز پیغام خوندي نه شو</string>
+    <string name="saved_forward_partly">ځینې پیغامونه خوندي نه شول</string>
+    <string name="saved_wipe_header">بېړنی پاکول</string>
+    <string name="saved_wipe_erase">خوندي شوي پیغامونه هم پاکول</string>
+    <string name="saved_wipe_erase_on">له ټولو چټونو سره پاکېږي</string>
+    <string name="saved_wipe_erase_off">لیکلي یادښتونه عموماً له پاکولو وروسته پاتې کېږي. غږیز پیغامونه تل پاکېږي.</string>
+    <string name="saved_wipe_note">چټونه او ستاسو هویت تل پاکېږي. په خوندي شویو پیغامونو کې مخکې لېږل شوي پیغامونه ښودلی شي چې تاسو له چا سره خبرې کوئ.</string>
+</resources>

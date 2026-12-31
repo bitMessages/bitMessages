@@ -1,0 +1,136 @@
+<resources>
+    <string name="avatar_title">Επιλέξτε άβαταρ</string>
+    <string name="avatar_close_label">Κλείσιμο χωρίς αποθήκευση</string>
+    <string name="avatar_preview_label">Το άβατάρ σας: %1$s, %2$s</string>
+    <string name="avatar_caption_default">Προεπιλογή, από το κλειδί σας</string>
+    <string name="avatar_caption_chosen">Θα το δουν σύντομα όλοι όσους φτάνει το δίκτυο</string>
+    <string name="avatar_shuffle">Ανακάτεμα</string>
+    <string name="avatar_kind_shapes">Σχήματα</string>
+    <string name="avatar_kind_emoji">Emoji</string>
+    <string name="avatar_kind_letter">Γράμμα</string>
+    <string name="avatar_color">Χρώμα</string>
+    <string name="avatar_emoji_label">Emoji %1$s</string>
+    <string name="avatar_letter_label">Γράμμα %1$s</string>
+    <string name="avatar_letter_text">Το πρώτο γράμμα του ονόματός σας, στο χρώμα που διαλέγετε. Αλλάζει όταν αλλάζετε όνομα.</string>
+    <string name="avatar_group_title">Άβαταρ ομάδας</string>
+    <string name="avatar_back_label">Πίσω χωρίς αποθήκευση</string>
+    <string name="avatar_group_preview_label">Άβαταρ ομάδας: %1$s, %2$s</string>
+    <string name="avatar_group_caption_new">Το βλέπουν όλοι στην ομάδα</string>
+    <string name="avatar_group_caption_default">Προεπιλογή, από το ID της ομάδας</string>
+    <string name="avatar_group_caption_chosen">Τα μέλη θα το δουν με την επόμενη ενημέρωση της ομάδας</string>
+    <string name="avatar_group_letter_text">Το πρώτο γράμμα του ονόματος της ομάδας, στο χρώμα που διαλέγετε. Αλλάζει όταν μετονομάζεται η ομάδα.</string>
+    <string name="avatar_use_default">Χρήση προεπιλογής</string>
+    <string name="avatar_change_label">Αλλαγή άβαταρ</string>
+    <string-array name="avatar_shape_names">
+        <item>Βότσαλο</item>
+        <item>Διαμάντι</item>
+        <item>Κορυφή</item>
+        <item>Εξάγωνο</item>
+        <item>Σταγόνα</item>
+        <item>Φύλλο</item>
+        <item>Καρδιά</item>
+        <item>Ημισέληνος</item>
+        <item>Λάμψη</item>
+        <item>Αστέρι</item>
+        <item>Έκρηξη</item>
+        <item>Ήλιος</item>
+        <item>Αστερίσκος</item>
+        <item>Κλεψύδρα</item>
+        <item>Ανεμόμυλος</item>
+        <item>Πυξίδα</item>
+        <item>Τριφύλλι</item>
+        <item>Λουλούδι</item>
+        <item>Άνθιση</item>
+        <item>Ροζέτα</item>
+        <item>Άνθος</item>
+        <item>Δαχτυλίδι</item>
+        <item>Στόχος</item>
+        <item>Πλανήτης</item>
+        <item>Ρίγες</item>
+        <item>Κύματα</item>
+        <item>Ζιγκ ζαγκ</item>
+        <item>Σιρίτια</item>
+        <item>Ουράνιο τόξο</item>
+        <item>Σήμα</item>
+        <item>Ισοσταθμιστής</item>
+        <item>Αστραπή</item>
+        <item>Πεντάδα</item>
+        <item>Τριάδα</item>
+        <item>Φωτοστέφανο</item>
+        <item>Συστάδα</item>
+        <item>Σκακιέρα</item>
+        <item>Πλακάκια</item>
+        <item>Καρδιά pixel</item>
+        <item>Πάτσγουορκ</item>
+        <item>Χαμόγελο</item>
+        <item>Κλείσιμο ματιού</item>
+        <item>Φάντασμα</item>
+        <item>Γάτα</item>
+        <item>Ρομπότ</item>
+        <item>Βλαστάρι</item>
+        <item>Βουνό</item>
+        <item>Ψάρι</item>
+        <item>Σύννεφο</item>
+        <item>Χιονονιφάδα</item>
+        <item>Πεύκο</item>
+        <item>Μανιτάρι</item>
+        <item>Φλόγα</item>
+        <item>Κάκτος</item>
+        <item>Πατούσα</item>
+        <item>Φτερό</item>
+        <item>Κορόνα</item>
+        <item>Πετράδι</item>
+        <item>Κλειδί</item>
+        <item>Άγκυρα</item>
+        <item>Ομπρέλα</item>
+        <item>Καμπάνα</item>
+        <item>Κούπα</item>
+        <item>Χαρταετός</item>
+        <item>Κύβος</item>
+        <item>Σπείρα</item>
+        <item>Άπειρο</item>
+        <item>Δίεση</item>
+        <item>Μισό</item>
+        <item>Τέταρτα</item>
+        <item>Κύκλος</item>
+        <item>Κρίκοι</item>
+        <item>Κουκουβάγια</item>
+        <item>Πουλί</item>
+        <item>Λαγουδάκι</item>
+        <item>Αρκούδα</item>
+        <item>Βάτραχος</item>
+        <item>Αλεπού</item>
+        <item>Πεταλούδα</item>
+        <item>Σαλιγκάρι</item>
+    </string-array>
+    <string-array name="avatar_color_names">
+        <item>Απαλό ροζ</item>
+        <item>Απαλό βερίκοκο</item>
+        <item>Απαλό μουσταρδί</item>
+        <item>Απαλό βρύο</item>
+        <item>Απαλό πετρόλ</item>
+        <item>Απαλό ουρανί</item>
+        <item>Απαλή ίριδα</item>
+        <item>Απαλή ορχιδέα</item>
+        <item>Έντονο ροζ</item>
+        <item>Έντονο βερίκοκο</item>
+        <item>Έντονο μουσταρδί</item>
+        <item>Έντονο βρύο</item>
+        <item>Έντονο πετρόλ</item>
+        <item>Έντονο ουρανί</item>
+        <item>Έντονη ίριδα</item>
+        <item>Έντονη ορχιδέα</item>
+        <item>Πέτρα</item>
+        <item>Ομίχλη</item>
+        <item>Γραφίτης</item>
+        <item>Όμπρα</item>
+        <item>Απαλό κοραλλί</item>
+        <item>Απαλό λάιμ</item>
+        <item>Απαλός ωκεανός</item>
+        <item>Απαλό βιολετί</item>
+        <item>Έντονο κοραλλί</item>
+        <item>Έντονο λάιμ</item>
+        <item>Έντονος ωκεανός</item>
+        <item>Έντονο βιολετί</item>
+    </string-array>
+</resources>

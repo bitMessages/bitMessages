@@ -1,0 +1,148 @@
+<resources>
+    <string name="chatsheet_menu_view_profile">دیدن نمایه</string>
+    <string name="chatsheet_menu_search">جستجو</string>
+    <string name="chatsheet_menu_mute">بی‌صدا کردن</string>
+    <string name="chatsheet_menu_unmute">باصدا کردن</string>
+    <string name="chatsheet_menu_clear_history">پاک کردن تاریخچه این گوشی</string>
+    <string name="chatsheet_day_today">امروز</string>
+    <string name="chatsheet_day_yesterday">دیروز</string>
+    <string name="chatsheet_day_date">%1$d %2$s</string>
+    <string-array name="chatsheet_months">
+        <item>ژانویه</item>
+        <item>فوریه</item>
+        <item>مارس</item>
+        <item>آوریل</item>
+        <item>مه</item>
+        <item>ژوئن</item>
+        <item>ژوئیه</item>
+        <item>اوت</item>
+        <item>سپتامبر</item>
+        <item>اکتبر</item>
+        <item>نوامبر</item>
+        <item>دسامبر</item>
+    </string-array>
+    <string name="chatsheet_moment">%1$s %2$s</string>
+    <string name="chatsheet_size_kb">%1$d کیلوبایت</string>
+    <string name="chatsheet_size_mb">%1$d.%2$d مگابایت</string>
+    <string name="chatsheet_size_mb_whole">%1$d مگابایت</string>
+    <string name="chatsheet_quote">«%1$s»</string>
+    <string name="chatsheet_body_photo">عکس</string>
+    <string name="chatsheet_body_voice">پیام صوتی</string>
+    <string name="chatsheet_body_with_size">%1$s · %2$s</string>
+    <string name="chatsheet_body_with_size_a11y">%1$s، %2$s</string>
+    <string name="chatsheet_info_title">اطلاعات پیام</string>
+    <string name="chatsheet_info_read">خوانده شد</string>
+    <string name="chatsheet_info_failed">تحویل نشد</string>
+    <string name="chatsheet_info_received">زمان دریافت</string>
+    <string name="chatsheet_info_edited">زمان ویرایش</string>
+    <string name="chatsheet_info_edit_waiting">تغییر هنوز به طرف دیگر نرسیده است</string>
+    <string name="chatsheet_info_transport">اتصال</string>
+    <string name="chatsheet_info_fast_transfer">انتقال سریع</string>
+    <string name="chatsheet_info_path">مسیر</string>
+    <string name="chatsheet_info_path_direct">مستقیم</string>
+    <plurals name="chatsheet_info_path_hops">
+        <item quantity="one">با %1$d گام</item>
+        <item quantity="other">با %1$d گام</item>
+    </plurals>
+    <string name="chatsheet_emoji_title">افزودن واکنش</string>
+    <string name="chatsheet_emoji_search">جستجوی ایموجی</string>
+    <string name="chatsheet_emoji_categories">دسته‌های ایموجی</string>
+    <string name="chatsheet_emoji_cat_recent">اخیر</string>
+    <string name="chatsheet_emoji_cat_smileys">شکلک‌ها و آدم‌ها</string>
+    <string name="chatsheet_emoji_cat_animals">جانوران و طبیعت</string>
+    <string name="chatsheet_emoji_cat_food">خوراکی و نوشیدنی</string>
+    <string name="chatsheet_emoji_cat_travel">سفر و مکان‌ها</string>
+    <string name="chatsheet_emoji_cat_activities">فعالیت‌ها</string>
+    <string name="chatsheet_emoji_cat_objects">اشیا</string>
+    <string name="chatsheet_emoji_cat_symbols">نمادها</string>
+    <string name="chatsheet_emoji_cat_flags">پرچم‌ها</string>
+    <plurals name="chatsheet_emoji_results">
+        <item quantity="one">%1$d نتیجه</item>
+        <item quantity="other">%1$d نتیجه</item>
+    </plurals>
+    <string name="chatsheet_emoji_footer_browse">برای افزودن ضربه بزنید. موارد پررنگ از شماست: برای برداشتن ضربه بزنید.</string>
+    <string name="chatsheet_emoji_footer_search">برای افزودن واکنش روی آن ضربه بزنید. برای برداشتن واکنش خود روی مورد پررنگ ضربه بزنید.</string>
+    <string name="chatsheet_emoji_react">واکنش</string>
+    <string name="chatsheet_emoji_remove">برداشتن واکنش شما</string>
+    <plurals name="chatsheet_reactions_title">
+        <item quantity="one">%1$d واکنش</item>
+        <item quantity="other">%1$d واکنش</item>
+    </plurals>
+    <string name="chatsheet_reactions_you">شما</string>
+    <plurals name="chatsheet_reactions_row">
+        <item quantity="one">%1$s، %2$d واکنش</item>
+        <item quantity="other">%1$s، %2$d واکنش</item>
+    </plurals>
+    <string name="chatsheet_reactions_yours">واکنش شما: %1$s</string>
+    <string name="chatsheet_reactions_remove">برداشتن</string>
+    <string name="chatsheet_reactions_peer">واکنش %1$s: %2$s</string>
+    <string name="chatsheet_reactions_add">افزودن واکنش شما</string>
+    <string name="chatsheet_attach_title">پیوست عکس یا فایل</string>
+    <string name="chatsheet_attach_recent">اخیر</string>
+    <string name="chatsheet_attach_gallery">گالری</string>
+    <string name="chatsheet_attach_files">فایل‌ها</string>
+    <string name="chatsheet_attach_files_note">فایل‌ها بدون تغییر و با همه اطلاعات درونشان ارسال می‌شوند.</string>
+    <plurals name="chatsheet_attach_partial">
+        <item quantity="one">به %1$d عکس دسترسی داده‌اید.</item>
+        <item quantity="other">به %1$d عکس دسترسی داده‌اید.</item>
+    </plurals>
+    <string name="chatsheet_attach_manage">مدیریت</string>
+    <string name="chatsheet_attach_bluetooth_only">این گفتگو اکنون فقط با بلوتوث است. هر عکس به کمتر از 1 مگابایت کوچک می‌شود. فایل‌های بزرگ‌تر از 1 مگابایت به انتقال سریع نیاز دارند.</string>
+    <string name="chatsheet_attach_photo">عکس، %1$s</string>
+    <string name="chatsheet_attach_photo_selected">عکس، %1$s، انتخاب‌شده %2$d</string>
+    <string name="chatsheet_attach_none_title">اجازه دسترسی به عکس‌ها</string>
+    <string name="chatsheet_attach_none_body">عکس‌های اخیر شما اینجا نمایان می‌شوند. می‌توانید عکس‌ها را یکی‌یکی هم برگزینید.</string>
+    <string name="chatsheet_attach_choose">انتخاب از گالری</string>
+    <string name="chatsheet_attach_allow">اجازه دسترسی</string>
+    <string name="chatsheet_attach_original">کیفیت اصلی</string>
+    <string name="chatsheet_attach_original_off">خاموش: هر عکس به کمتر از 1 مگابایت کوچک می‌شود.</string>
+    <string name="chatsheet_attach_original_on">عکس‌ها را بدون تغییر می‌فرستد. بزرگ‌ترند و کندتر می‌روند.</string>
+    <string name="chatsheet_attach_original_needs_fast">به انتقال سریع نیاز دارد</string>
+    <plurals name="chatsheet_attach_selected">
+        <item quantity="one">%1$d مورد انتخاب شد</item>
+        <item quantity="other">%1$d مورد انتخاب شد</item>
+    </plurals>
+    <string name="chatsheet_attach_select">انتخاب عکس</string>
+    <string name="chatsheet_attach_send">ارسال</string>
+    <string name="chatsheet_attach_send_count">ارسال %1$d · %2$s</string>
+    <string name="chatsheet_attach_send_count_a11y">ارسال %1$d، %2$s</string>
+    <string name="chatsheet_forward_title">باز ارسال به</string>
+    <string name="chatsheet_forward_search">جستجوی افراد و گروه‌ها</string>
+    <string name="chatsheet_forward_nearby">نزدیک شما</string>
+    <string name="chatsheet_forward_waits">خارج از برد. در صندوق خروجی منتظر می‌ماند.</string>
+    <string name="chatsheet_forward_photos_nearby">خارج از برد. عکس فقط به افراد نزدیک می‌رسد.</string>
+    <plurals name="chatsheet_forward_members">
+        <item quantity="one">%1$d نفر</item>
+        <item quantity="other">%1$d نفر</item>
+    </plurals>
+    <plurals name="chatsheet_forward_members_in_range">
+        <item quantity="one">به %1$d نفر در برد می‌رسد</item>
+        <item quantity="other">به %1$d نفر در برد می‌رسد</item>
+    </plurals>
+    <string name="chatsheet_forward_not_available">در دسترس نیست</string>
+    <plurals name="chatsheet_forward_send">
+        <item quantity="one">ارسال به %1$d گفتگو</item>
+        <item quantity="other">ارسال به %1$d گفتگو</item>
+    </plurals>
+    <string name="chatsheet_forward_none">فرد یا گروهی پیدا نشد</string>
+    <string name="chatsheet_delete_one_title">این پیام از این گوشی حذف شود؟</string>
+    <plurals name="chatsheet_delete_many_title">
+        <item quantity="one">%1$d پیام از این گوشی حذف شود؟</item>
+        <item quantity="other">%1$d پیام از این گوشی حذف شود؟</item>
+    </plurals>
+    <string name="chatsheet_delete_one_body">روی گوشی %1$s می‌ماند. این کار برگشت‌پذیر نیست.</string>
+    <string name="chatsheet_delete_many_body">روی گوشی %1$s می‌مانند. این کار برگشت‌پذیر نیست.</string>
+    <string name="chatsheet_delete_alone_body">این کار برگشت‌پذیر نیست.</string>
+    <string name="chatsheet_delete_confirm">حذف</string>
+    <string name="chatsheet_delete_everyone_option">حذف برای %1$s هم</string>
+    <string name="chatsheet_delete_everyone_one_title">این پیام برای همه حذف شود؟</string>
+    <plurals name="chatsheet_delete_everyone_many_title">
+        <item quantity="one">%1$d پیام برای همه حذف شود؟</item>
+        <item quantity="other">%1$d پیام برای همه حذف شود؟</item>
+    </plurals>
+    <string name="chatsheet_delete_everyone_one_body">وقتی گوشی %1$s در برد باشد، از آن هم پاک می‌شود. این کار برگشت‌پذیر نیست.</string>
+    <string name="chatsheet_delete_everyone_many_body">وقتی گوشی %1$s در برد باشد، از آن هم پاک می‌شوند. این کار برگشت‌پذیر نیست.</string>
+    <string name="chatsheet_clear_history_title">تاریخچه این گوشی پاک شود؟</string>
+    <string name="chatsheet_clear_history_body">پیام‌ها روی گوشی %1$s می‌مانند. پیام‌های شما که هنوز نرفته‌اند ارسال نمی‌شوند. این کار برگشت‌پذیر نیست.</string>
+    <string name="chatsheet_clear_history_confirm">پاک کردن</string>
+</resources>

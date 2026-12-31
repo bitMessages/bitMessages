@@ -1,0 +1,20 @@
+<resources>
+    <string name="common_back">മടങ്ങുക</string>
+    <string name="common_close">അടയ്ക്കുക</string>
+    <string name="common_cancel">റദ്ദാക്കുക</string>
+    <string name="common_ok">ശരി</string>
+    <string name="common_more_options">കൂടുതൽ ഓപ്ഷനുകൾ</string>
+    <string name="common_clear_search">തിരയൽ മായ്ക്കുക</string>
+    <string name="common_loading">ലോഡ് ചെയ്യുന്നു</string>
+    <string name="common_expanded">വികസിപ്പിച്ചു</string>
+    <string name="common_collapsed">ചുരുക്കി</string>
+    <string name="common_network_details">നെറ്റ്‌വർക്ക് വിശദാംശങ്ങൾ തുറക്കുക</string>
+    <string name="common_reactions_show_all">ആരെല്ലാം റിയാക്റ്റ് ചെയ്തെന്ന് കാണിക്കുക</string>
+    <string name="common_not_saved">സേവ് ചെയ്തില്ല</string>
+    <plurals name="common_reactions_more">
+        <item quantity="one">%1$d റിയാക്ഷൻ കൂടി</item>
+        <item quantity="other">%1$d റിയാക്ഷനുകൾ കൂടി</item>
+    </plurals>
+    <string name="common_clock_title">തീയതിയും സമയവും പരിശോധിക്കുക</string>
+    <string name="common_clock_body">ഈ ഫോണിലെയും സമീപത്തുള്ള ഒരു ഫോണിലെയും സമയം വ്യത്യസ്തമാണ്, അതിനാൽ അവയ്ക്ക് കണക്റ്റ് ചെയ്യാനാകുന്നില്ല. സെറ്റിംഗ്‌സിൽ തീയതിയും സമയവും സ്വയമേവ സജ്ജമാക്കുന്നത് ഓണാക്കുക.</string>
+</resources>

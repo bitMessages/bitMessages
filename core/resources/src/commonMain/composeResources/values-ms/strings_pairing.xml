@@ -1,0 +1,23 @@
+<resources>
+    <string name="pairing_ask_title">Padankan untuk pemindahan pantas?</string>
+    <string name="pairing_ask_body">Foto dan fail melebihi 1 MB kepada %1$s memerlukan pemindahan pantas. Telefon %1$s perlu dipadankan sekali dengan PIN 6 digit.</string>
+    <string name="pairing_pair">Padankan</string>
+    <string name="pairing_pair_unavailable">Padankan, tidak tersedia sehingga 6 digit</string>
+    <string name="pairing_show_title">Masukkan PIN ini di telefon %1$s</string>
+    <string name="pairing_show_body">Dekatkan kedua-dua telefon.</string>
+    <string name="pairing_pin_description">PIN: %1$s</string>
+    <string name="pairing_enter_title">Masukkan PIN dari telefon %1$s</string>
+    <string name="pairing_enter_body">Telefon %1$s menunjukkan PIN 6 digit.</string>
+    <string name="pairing_pin_label">PIN 6 digit</string>
+    <string name="pairing_pin_help">Dipaparkan di telefon %1$s · %2$d daripada 6 digit</string>
+    <string name="pairing_pin_help_description">Dipaparkan di telefon %1$s. %2$d daripada 6 digit.</string>
+    <string name="pairing_waiting_title">Memadankan dengan %1$s</string>
+    <string name="pairing_waiting_body">Dekatkan kedua-dua telefon sehingga pemadanan selesai.</string>
+    <string name="pairing_progress">Memadankan</string>
+    <string name="pairing_success_title">Pemindahan pantas dihidupkan</string>
+    <string name="pairing_success_body">Foto dan fail kepada %1$s menggunakan pemindahan pantas apabila %1$s berada berdekatan. Profil %1$s kini menunjukkannya.</string>
+    <string name="pairing_done">Selesai</string>
+    <string name="pairing_failure_title">Pemadanan tidak selesai</string>
+    <string name="pairing_failure_body">Dekatkan telefon dan pastikan Wi-Fi hidup. Kemudian cuba lagi.</string>
+    <string name="pairing_try_again">Cuba lagi</string>
+</resources>

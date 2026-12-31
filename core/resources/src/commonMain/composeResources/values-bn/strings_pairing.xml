@@ -1,0 +1,23 @@
+<resources>
+    <string name="pairing_ask_title">দ্রুত ট্রান্সফারের জন্য পেয়ার করবেন?</string>
+    <string name="pairing_ask_body">%1$s-কে 1 MB-এর বেশি ছবি ও ফাইল পাঠাতে দ্রুত ট্রান্সফার দরকার। %1$s-এর ফোনের সঙ্গে একবার 6 সংখ্যার PIN দিয়ে পেয়ার করতে হবে।</string>
+    <string name="pairing_pair">পেয়ার করুন</string>
+    <string name="pairing_pair_unavailable">পেয়ার করুন, 6টি সংখ্যা না দেওয়া পর্যন্ত নিষ্ক্রিয়</string>
+    <string name="pairing_show_title">%1$s-এর ফোনে এই PIN লিখুন</string>
+    <string name="pairing_show_body">ফোন দুটি কাছাকাছি রাখুন।</string>
+    <string name="pairing_pin_description">PIN: %1$s</string>
+    <string name="pairing_enter_title">%1$s-এর ফোনে দেখানো PIN লিখুন</string>
+    <string name="pairing_enter_body">%1$s-এর ফোনে 6 সংখ্যার একটি PIN দেখা যাচ্ছে।</string>
+    <string name="pairing_pin_label">6 সংখ্যার PIN</string>
+    <string name="pairing_pin_help">%1$s-এর ফোনে দেখানো হয়েছে · 6টির মধ্যে %2$dটি সংখ্যা</string>
+    <string name="pairing_pin_help_description">%1$s-এর ফোনে দেখানো হয়েছে। 6টির মধ্যে %2$dটি সংখ্যা।</string>
+    <string name="pairing_waiting_title">%1$s-এর সঙ্গে পেয়ার করা হচ্ছে</string>
+    <string name="pairing_waiting_body">পেয়ার করা শেষ না হওয়া পর্যন্ত ফোন দুটি কাছাকাছি রাখুন।</string>
+    <string name="pairing_progress">পেয়ার করা হচ্ছে</string>
+    <string name="pairing_success_title">দ্রুত ট্রান্সফার চালু</string>
+    <string name="pairing_success_body">%1$s কাছাকাছি থাকলে ছবি ও ফাইল দ্রুত ট্রান্সফারে যাবে। %1$s-এর প্রোফাইলে এখন এটি দেখা যায়।</string>
+    <string name="pairing_done">হয়ে গেছে</string>
+    <string name="pairing_failure_title">পেয়ার করা শেষ হয়নি</string>
+    <string name="pairing_failure_body">ফোন দুটি কাছাকাছি রাখুন এবং Wi-Fi চালু আছে কি না দেখুন। তারপর আবার চেষ্টা করুন।</string>
+    <string name="pairing_try_again">আবার চেষ্টা করুন</string>
+</resources>

@@ -1,0 +1,10 @@
+<resources>
+    <plurals name="forward_done">
+        <item quantity="other">%1$d件のチャットに転送しました</item>
+    </plurals>
+    <string name="forward_failed">転送できませんでした</string>
+    <string name="forward_partly">一部のメッセージは転送されませんでした</string>
+    <plurals name="forward_count">
+        <item quantity="other">メッセージ%1$d件</item>
+    </plurals>
+</resources>

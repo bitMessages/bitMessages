@@ -1,0 +1,153 @@
+<resources>
+    <string name="home_title">bitMessages</string>
+    <string name="home_title_label">bitMessages። የአደጋ ጊዜ ማጽዳትን ለመጀመር በረጅሙ ይጫኑ</string>
+    <string name="home_wipe_counting">ሁሉም ውሂብ በ%1$d ሰከንድ ውስጥ ይደመሰሳል</string>
+    <string name="home_wipe_body">በዚህ ስልክ ላይ ያሉ ውይይቶች፣ ቁልፎችና እውቂያዎች። ማያ ገጹን ማጥፋት ያስቆመዋል</string>
+    <string name="home_wipe_counting_keep_saved">ውይይቶችና ማንነትዎ በ%1$d ሰከንድ ውስጥ ይደመሰሳሉ</string>
+    <string name="home_wipe_body_keep_saved">የተቀመጡ መልእክቶች አብዛኛውን ጊዜ ይቆያሉ። ማያ ገጹን ማጥፋት ያስቆመዋል</string>
+    <string name="home_wipe_cancel_label">ይቅር። ምንም ነገር አይደመሰስም</string>
+    <string name="home_wipe_stopped">ምንም አልተደመሰሰም</string>
+    <string name="home_wipe_stopped_left">ከዚህ ማያ ገጽ ሲወጡ ቆሟል። ምንም አልተደመሰሰም</string>
+    <plurals name="home_chip_in_area">
+        <item quantity="one">%1$d peer በአቅራቢያ አለ። የBluetooth አውታረ መረብ በርቷል።</item>
+        <item quantity="other">%1$d peers በአቅራቢያ አሉ። የBluetooth አውታረ መረብ በርቷል።</item>
+    </plurals>
+    <string name="home_chip_no_peers">በአቅራቢያ ምንም peers የሉም። የBluetooth አውታረ መረብ በርቷል።</string>
+    <string name="home_chip_bluetooth_on">የBluetooth አውታረ መረብ በርቷል።</string>
+    <string name="home_chip_bluetooth_off">Bluetooth ጠፍቷል።</string>
+    <string name="home_chip_bluetooth_not_allowed">Bluetooth አልተፈቀደም።</string>
+    <string name="home_chip_location_off">አካባቢ ጠፍቷል።</string>
+    <string name="home_chip_short_bluetooth_off">Bluetooth ጠፍቷል</string>
+    <string name="home_bt_off_title">Bluetooth ጠፍቷል</string>
+    <string name="home_bt_off_body">በስልኩ ቅንብሮች ውስጥ ያብሩት። ያለ እሱ መተግበሪያው ሰዎችን ማግኘት ወይም መልእክት መላክ አይችልም።</string>
+    <string name="home_bt_denied_title">Bluetooth አልተፈቀደም</string>
+    <string name="home_bt_denied_body">መተግበሪያው peers እንዲያገኝና መልእክቶችን እንዲልክ Bluetooth ይፍቀዱ።</string>
+    <string name="home_bt_denied_action">Bluetooth ፍቀድ</string>
+    <string name="home_location_off_title">አካባቢ ጠፍቷል</string>
+    <string name="home_location_off_body">በዚህ የAndroid ሥሪት ላይ አካባቢ ጠፍቶ እያለ መተግበሪያው peers አያገኝም።</string>
+    <string name="home_live_area">የአቅራቢያ ውይይት</string>
+    <plurals name="home_live_area_sub">
+        <item quantity="one">%1$d በአቅራቢያ · ይፋዊ</item>
+        <item quantity="other">%1$d በአቅራቢያ · ይፋዊ</item>
+    </plurals>
+    <plurals name="home_live_area_label">
+        <item quantity="one">የአቅራቢያ ውይይት፣ ይፋዊ። %1$d peer በአቅራቢያ</item>
+        <item quantity="other">የአቅራቢያ ውይይት፣ ይፋዊ። %1$d peers በአቅራቢያ</item>
+    </plurals>
+    <string name="home_live_area_nobody">አሁን በአቅራቢያ ማንም የለም</string>
+    <string name="home_live_area_bluetooth_off">ለመቀላቀል Bluetooth ያብሩ</string>
+    <string name="home_live_area_not_allowed">ለመቀላቀል Bluetooth ይፍቀዱ</string>
+    <string name="home_live_area_location_off">ለመቀላቀል አካባቢን ያብሩ</string>
+    <string name="home_live_area_label_state">የአቅራቢያ ውይይት፣ ይፋዊ። %1$s</string>
+    <string name="home_live_area_label_unknown">የአቅራቢያ ውይይት፣ ይፋዊ</string>
+    <string name="home_row_group">ቡድን</string>
+    <string name="home_row_pinned">ተሰክቷል</string>
+    <string name="home_row_muted">ድምጸ-ከል ተደርጓል</string>
+    <plurals name="home_row_hops">
+        <item quantity="one">በ%1$d ዝላይ በኩል</item>
+        <item quantity="other">በ%1$d ዝላዮች በኩል</item>
+    </plurals>
+    <plurals name="home_row_unread">
+        <item quantity="one">%1$d ያልተነበበ</item>
+        <item quantity="other">%1$d ያልተነበቡ</item>
+    </plurals>
+    <string name="home_preview_sender">%1$s: %2$s</string>
+    <string name="home_preview_draft">ረቂቅ፦</string>
+    <string name="home_preview_voice">የድምፅ መልእክት፣ %1$s</string>
+    <string name="home_preview_photo">ፎቶ · %1$s</string>
+    <string name="home_preview_photo_label">ፎቶ፣ %1$s</string>
+    <string name="home_preview_file">%1$s · %2$s</string>
+    <string name="home_preview_file_label">ፋይል፣ %1$s</string>
+    <string name="home_preview_file_label_caption">ፋይል፣ %1$s፣ %2$s</string>
+    <string name="home_preview_reaction">%1$s ለ«%3$s» %2$s ምላሽ ሰጥተዋል</string>
+    <string name="home_status_failed">አልተላከም</string>
+    <string name="home_action_pin">ሰካ</string>
+    <string name="home_action_unpin">ንቀል</string>
+    <string name="home_action_mute">ድምጸ-ከል አድርግ</string>
+    <string name="home_action_unmute">ድምጸ-ከል አንሳ</string>
+    <string name="home_action_archive">በማህደር አስቀምጥ</string>
+    <string name="home_action_unarchive">ከማህደር አውጣ</string>
+    <string name="home_action_delete">ሰርዝ</string>
+    <string name="home_action_open">ውይይት ክፈት</string>
+    <string name="home_action_select">ምረጥ</string>
+    <string name="home_action_unselect">ምርጫን አንሳ</string>
+    <plurals name="home_selected">
+        <item quantity="one">%1$d ተመርጧል</item>
+        <item quantity="other">%1$d ተመርጠዋል</item>
+    </plurals>
+    <string name="home_cancel_selection">ምርጫውን ይቅር</string>
+    <string name="home_archived">ማህደር</string>
+    <plurals name="home_archived_label">
+        <item quantity="one">ማህደር፣ %1$d ውይይት</item>
+        <item quantity="other">ማህደር፣ %1$d ውይይቶች</item>
+    </plurals>
+    <plurals name="home_empty_peers">
+        <item quantity="one">%1$d peer በአቅራቢያ አለ። ለአንድ ሰው ለመጻፍ የመደመር ምልክቱን መታ ያድርጉ።</item>
+        <item quantity="other">%1$d peers በአቅራቢያ አሉ። ለአንድ ሰው ለመጻፍ የመደመር ምልክቱን መታ ያድርጉ።</item>
+    </plurals>
+    <string name="home_empty_open_live">የአቅራቢያ ውይይትን ክፈት</string>
+    <string name="home_no_results_title">ምንም ውይይት አልተገኘም</string>
+    <string name="home_no_results_body">ከ«%1$s» ጋር የሚዛመድ ውይይት የለም።</string>
+    <string name="home_create">አዲስ መልእክት ወይም አዲስ ቡድን</string>
+    <string name="home_new_message">አዲስ መልእክት</string>
+    <string name="home_new_group_size">እስከ %1$d ሰዎች</string>
+    <string name="home_new_scan">የQR ኮድ ቃኝ</string>
+    <string name="home_new_scan_body">ጓደኛን አረጋግጠው ውይይት ይጀምሩ</string>
+    <string name="home_new_bt_off">Bluetooth ስለጠፋ በአቅራቢያ ያሉ ሰዎች አይታዩም። ለሚያውቋቸው ሰዎች የተጻፉ መልእክቶች የወጪ ሳጥን ውስጥ ይጠብቃሉ።</string>
+    <string name="home_new_bt_denied">መተግበሪያው Bluetooth እንዲጠቀም ስላልተፈቀደለት በአቅራቢያ ያሉ ሰዎች አይታዩም። ለሚያውቋቸው ሰዎች የተጻፉ መልእክቶች የወጪ ሳጥን ውስጥ ይጠብቃሉ።</string>
+    <string name="home_new_location_off">አካባቢ ስለጠፋ በዚህ የAndroid ሥሪት ላይ በአቅራቢያ ያሉ ሰዎች አይታዩም። ለሚያውቋቸው ሰዎች የተጻፉ መልእክቶች የወጪ ሳጥን ውስጥ ይጠብቃሉ።</string>
+    <plurals name="home_snackbar_deleted">
+        <item quantity="one">%1$d ውይይት ተሰርዟል</item>
+        <item quantity="other">%1$d ውይይቶች ተሰርዘዋል</item>
+    </plurals>
+    <string name="home_snackbar_undo">ቀልብስ</string>
+    <plurals name="home_snackbar_left_area">
+        <item quantity="one">ከአካባቢው ወጥተዋል። %1$d ቡድን ከክልል ውጪ ነው።</item>
+        <item quantity="other">ከአካባቢው ወጥተዋል። %1$d ቡድኖች ከክልል ውጪ ናቸው።</item>
+    </plurals>
+    <string name="home_network_title">አውታረ መረብ</string>
+    <string name="home_network_in_area">በአቅራቢያ ያሉ</string>
+    <string name="home_network_nearby">በቅርብ (1 ዝላይ)</string>
+    <string name="home_network_via_hops">በዝላዮች በኩል (እስከ 7)</string>
+    <plurals name="home_network_peers">
+        <item quantity="one">%1$d peer</item>
+        <item quantity="other">%1$d peers</item>
+    </plurals>
+    <string name="home_network_fast_transfer">ፈጣን ዝውውር</string>
+    <string name="home_network_battery">የባትሪ ሁነታ</string>
+    <string name="home_network_on">በርቷል</string>
+    <string name="home_network_off">ጠፍቷል</string>
+    <string name="home_network_not_allowed">አልተፈቀደም</string>
+    <string name="home_network_location_off">አካባቢ ጠፍቷል</string>
+    <string name="home_battery_balanced">ሚዛናዊ</string>
+    <string name="home_battery_saver">ባትሪ ቆጣቢ</string>
+    <string name="home_battery_always_on">ሁልጊዜ የበራ</string>
+    <string name="home_network_settings">የአውታረ መረብ ቅንብሮች</string>
+    <string name="home_archive_back">ወደ ውይይቶች ተመለስ</string>
+    <string name="home_archive_note">አዲስ መልእክት ሲደርስ ውይይቱ ወደ ውይይቶች ይመለሳል። ድምጸ-ከል የተደረጉ ውይይቶች እዚሁ ይቆያሉ።</string>
+    <string name="home_archive_empty">በማህደር ውስጥ ምንም ውይይት የለም</string>
+    <string-array name="home_weekdays">
+        <item>ሰኞ</item>
+        <item>ማክሰ</item>
+        <item>ረቡዕ</item>
+        <item>ሐሙስ</item>
+        <item>ዓርብ</item>
+        <item>ቅዳሜ</item>
+        <item>እሑድ</item>
+    </string-array>
+    <string-array name="home_months">
+        <item>ጃን</item>
+        <item>ፌብ</item>
+        <item>ማርች</item>
+        <item>ኤፕሪ</item>
+        <item>ሜይ</item>
+        <item>ጁን</item>
+        <item>ጁላይ</item>
+        <item>ኦገስ</item>
+        <item>ሴፕቴ</item>
+        <item>ኦክቶ</item>
+        <item>ኖቬም</item>
+        <item>ዲሴም</item>
+    </string-array>
+    <string name="home_date">%2$s %1$d</string>
+</resources>

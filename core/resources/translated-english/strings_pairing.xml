@@ -1,0 +1,32 @@
+<resources>
+    <!-- C13 fast transfer pairing sheet in shared/ui screens/pairing. The UI says "Fast transfer", never the
+         radio's name. 1: the peer's short name ("Sam"). -->
+    <string name="pairing_ask_title">Pair for fast transfer?</string>
+    <string name="pairing_ask_body">Photos and files over 1 MB to %1$s need fast transfer. %1$s’s phone needs a one-time pairing with a 6-digit PIN.</string>
+    <string name="pairing_pair">Pair</string>
+    <!-- Read for the Pair button while it is off on the PIN entry step. -->
+    <string name="pairing_pair_unavailable">Pair, unavailable until 6 digits</string>
+    <!-- Android shows the PIN for the other phone. -->
+    <string name="pairing_show_title">Enter this PIN on %1$s’s phone</string>
+    <string name="pairing_show_body">Keep the two phones close.</string>
+    <!-- Read digit by digit: "PIN: 4 8 2, 9 1 3". 1: the spelled digits. -->
+    <string name="pairing_pin_description">PIN: %1$s</string>
+    <!-- Android asks for the other phone's PIN. -->
+    <string name="pairing_enter_title">Enter the PIN from %1$s’s phone</string>
+    <string name="pairing_enter_body">%1$s’s phone shows a 6-digit PIN.</string>
+    <string name="pairing_pin_label">6-digit PIN</string>
+    <!-- Under the PIN field: "Shown on Sam’s phone · 4 of 6 digits". 2: digits typed. -->
+    <string name="pairing_pin_help">Shown on %1$s’s phone · %2$d of 6 digits</string>
+    <string name="pairing_pin_help_description">Shown on %1$s’s phone. %2$d of 6 digits.</string>
+    <!-- Waiting, also under the iPhone system pairing sheet. -->
+    <string name="pairing_waiting_title">Pairing with %1$s</string>
+    <string name="pairing_waiting_body">Keep the two phones close until pairing ends.</string>
+    <!-- The loading indicator, for screen readers. -->
+    <string name="pairing_progress">Pairing</string>
+    <string name="pairing_success_title">Fast transfer is on</string>
+    <string name="pairing_success_body">Photos and files to %1$s use fast transfer when %1$s is nearby. %1$s’s profile now shows this.</string>
+    <string name="pairing_done">Done</string>
+    <string name="pairing_failure_title">Pairing did not finish</string>
+    <string name="pairing_failure_body">Keep the phones close and make sure Wi-Fi is on. Then try again.</string>
+    <string name="pairing_try_again">Try again</string>
+</resources>

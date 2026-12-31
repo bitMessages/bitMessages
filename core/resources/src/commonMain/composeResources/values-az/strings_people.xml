@@ -1,0 +1,19 @@
+<resources>
+    <string name="people_scan_qr">QR kodu skan et</string>
+    <string name="people_section_in_area">İndi yaxınlıqda · %1$d</string>
+    <string name="people_section_in_area_label">İndi yaxınlıqda, %1$d</string>
+    <string name="people_section_in_area_empty">İndi yaxınlıqda</string>
+    <string name="people_section_favorites">Sevimlilər</string>
+    <string name="people_section_verified">Təsdiqlənib</string>
+    <string name="people_section_recent">Son görünənlər</string>
+    <string name="people_section_results">“%1$s” üzrə nəticələr</string>
+    <string name="people_no_one_refresh">İndi yaxınlıqda heç kim yoxdur. Yenidən axtarmaq üçün aşağı çəkin.</string>
+    <string name="people_no_one">İndi yaxınlıqda heç kim yoxdur.</string>
+    <string name="people_no_results">“%1$s” üzrə heç kim yoxdur.</string>
+    <string name="people_seen">Son görünmə: %1$s</string>
+    <string name="people_favorite">sevimli</string>
+    <string name="people_open_profile">Profili aç</string>
+    <string name="people_empty_title">Hələ heç kim yoxdur</string>
+    <string name="people_empty_body">İnsanlar yaxınlıqda olanda burada görünür.</string>
+    <string name="people_no_selection">İnsan seçin</string>
+</resources>

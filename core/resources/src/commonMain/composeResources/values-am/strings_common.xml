@@ -1,0 +1,20 @@
+<resources>
+    <string name="common_back">ተመለስ</string>
+    <string name="common_close">ዝጋ</string>
+    <string name="common_cancel">ይቅር</string>
+    <string name="common_ok">እሺ</string>
+    <string name="common_more_options">ተጨማሪ አማራጮች</string>
+    <string name="common_clear_search">ፍለጋን አጽዳ</string>
+    <string name="common_loading">በመጫን ላይ</string>
+    <string name="common_expanded">ተዘርግቷል</string>
+    <string name="common_collapsed">ተሰብስቧል</string>
+    <string name="common_network_details">የአውታረ መረብ ዝርዝሮችን ክፈት</string>
+    <string name="common_reactions_show_all">ምላሽ የሰጡትን አሳይ</string>
+    <string name="common_not_saved">አልተቀመጠም</string>
+    <plurals name="common_reactions_more">
+        <item quantity="one">%1$d ተጨማሪ ምላሽ</item>
+        <item quantity="other">%1$d ተጨማሪ ምላሾች</item>
+    </plurals>
+    <string name="common_clock_title">ቀኑንና ሰዓቱን ያረጋግጡ</string>
+    <string name="common_clock_body">የዚህ ስልክና በአቅራቢያ ያለ ሌላ ስልክ ሰዓት ስለሚለያይ መገናኘት አይችሉም። በቅንብሮች ውስጥ ራስ-ሰር ቀንና ሰዓትን ያብሩ።</string>
+</resources>

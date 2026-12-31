@@ -1,0 +1,19 @@
+<resources>
+    <string name="common_back">Quay lại</string>
+    <string name="common_close">Đóng</string>
+    <string name="common_cancel">Hủy</string>
+    <string name="common_ok">OK</string>
+    <string name="common_more_options">Tùy chọn khác</string>
+    <string name="common_clear_search">Xóa nội dung tìm kiếm</string>
+    <string name="common_loading">Đang tải</string>
+    <string name="common_expanded">Đã mở rộng</string>
+    <string name="common_collapsed">Đã thu gọn</string>
+    <string name="common_network_details">Mở chi tiết mạng</string>
+    <string name="common_reactions_show_all">Hiện ai đã thả cảm xúc</string>
+    <string name="common_not_saved">Chưa lưu</string>
+    <plurals name="common_reactions_more">
+        <item quantity="other">Thêm %1$d cảm xúc</item>
+    </plurals>
+    <string name="common_clock_title">Kiểm tra ngày và giờ</string>
+    <string name="common_clock_body">Điện thoại này và một điện thoại ở gần có giờ khác nhau nên không kết nối được. Hãy bật ngày và giờ tự động trong Cài đặt.</string>
+</resources>

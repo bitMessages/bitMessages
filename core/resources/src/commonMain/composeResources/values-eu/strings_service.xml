@@ -1,0 +1,11 @@
+<resources>
+    <string name="service_mesh_channel">Bluetooth sarea</string>
+    <string name="service_mesh_title">Bluetooth sarea aktibatuta dago</string>
+    <string name="service_mesh_turn_off">Desaktibatu atzeko planoan</string>
+    <string name="notification_messages_channel">Mezuak</string>
+    <string name="notification_new_message">Mezu berria</string>
+    <string name="notification_invitation">Talderako gonbidapena</string>
+    <string name="notification_mark_read">Markatu irakurrita gisa</string>
+    <string name="notification_reply_not_sent">Bidali gabe</string>
+    <string name="notification_reply_kept">Ez da bidali. Zure testua txatean dago.</string>
+</resources>

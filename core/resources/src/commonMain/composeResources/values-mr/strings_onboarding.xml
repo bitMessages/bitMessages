@@ -1,0 +1,6 @@
+<resources>
+    <string name="onboarding_avatar_note">बदलण्यासाठी अवतारावर टॅप करा.</string>
+    <string name="onboarding_fingerprint_label">फिंगरप्रिंट: %1$s</string>
+    <string name="onboarding_perm_note_android">Android 11 आणि त्याआधीच्या आवृत्त्यांवर ॲप लोकेशनची परवानगी मागते. Bluetooth स्कॅन करण्यासाठी Android ला ती लागते.</string>
+    <string name="onboarding_location_body">Android 11 आणि त्याआधीच्या आवृत्त्यांवर लोकेशन बंद असताना Bluetooth ला फोन सापडत नाहीत. ॲप तुमचे लोकेशन वापरत नाही.</string>
+</resources>

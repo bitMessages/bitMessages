@@ -1,0 +1,31 @@
+<resources>
+    <string name="live_title">අවට සජීවී සංවාදය</string>
+    <plurals name="live_in_area">
+        <item quantity="one">මේ ප්‍රදේශයේ %1$d · පොදු</item>
+        <item quantity="other">මේ ප්‍රදේශයේ %1$d · පොදු</item>
+    </plurals>
+    <string name="live_out_of_range">පරාසයෙන් පිටත</string>
+    <string name="live_public">පොදු සංවාදය</string>
+    <plurals name="live_in_area_description">
+        <item quantity="one">මේ ප්‍රදේශයේ %1$d, පොදු</item>
+        <item quantity="other">මේ ප්‍රදේශයේ %1$d, පොදු</item>
+    </plurals>
+    <string name="live_banner_public">පොදු. සංකේතිත නැත. මෙෂ් ජාලය ළඟා වන ඕනෑම කෙනෙකුට මෙය කියවිය හැක.</string>
+    <string name="live_nickname_verified">%1$s, සත්‍යාපිතයි</string>
+    <string name="live_nickname_fingerprint">%1$s, ඇඟිලි සලකුණ ආරම්භය %2$s</string>
+    <string name="live_nickname_options">විකල්ප විවෘත කරන්න</string>
+    <string name="live_event_joined">%1$s ප්‍රදේශයට පැමිණියා</string>
+    <string name="live_event_you_left">ඔබ ප්‍රදේශයෙන් ඉවත් වුණා · %1$s</string>
+    <string name="live_empty_title">තවම පණිවිඩ නැත</string>
+    <string name="live_empty_hint">පොදු, සංකේතිත නැත: මෙෂ් ජාලය ළඟා වන ඕනෑම කෙනෙකුට කියවිය හැක.</string>
+    <string name="live_composer_placeholder">මේ ප්‍රදේශයේ සියලු දෙනාට ලියන්න</string>
+    <string name="live_send">මේ ප්‍රදේශයේ සියලු දෙනාට යවන්න</string>
+    <string name="live_nobody_near">දැන් ළඟ කිසිවෙක් නැත.</string>
+    <string name="live_not_sent">යැව්වේ නැත</string>
+    <string name="live_still_nobody">තවමත් ළඟ කිසිවෙක් නැත. යැව්වේ නැත.</string>
+    <string name="live_still_no_bluetooth">%1$s යැව්වේ නැත.</string>
+    <string name="live_counter_hint">සජීවී පණිවිඩයක් එක් පැකට්ටුවකට ගැළපිය යුතුයි.</string>
+    <string name="live_counter_hint_over">අවට සජීවී සංවාදයට දිග වැඩියි. කෙටි කරන්න.</string>
+    <string name="live_action_message_privately">පෞද්ගලිකව ලියන්න</string>
+    <string name="live_no_private_chat">පෞද්ගලික සංවාදය විවෘත කළ නොහැකි වුණා.</string>
+</resources>

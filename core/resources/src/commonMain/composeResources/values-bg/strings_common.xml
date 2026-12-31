@@ -1,0 +1,20 @@
+<resources>
+    <string name="common_back">Назад</string>
+    <string name="common_close">Затваряне</string>
+    <string name="common_cancel">Отказ</string>
+    <string name="common_ok">OK</string>
+    <string name="common_more_options">Още опции</string>
+    <string name="common_clear_search">Изчистване на търсенето</string>
+    <string name="common_loading">Зарежда се</string>
+    <string name="common_expanded">Разгънато</string>
+    <string name="common_collapsed">Свито</string>
+    <string name="common_network_details">Отваряне на подробностите за мрежата</string>
+    <string name="common_reactions_show_all">Кой е реагирал</string>
+    <string name="common_not_saved">Не е запазено</string>
+    <plurals name="common_reactions_more">
+        <item quantity="one">още %1$d реакция</item>
+        <item quantity="other">още %1$d реакции</item>
+    </plurals>
+    <string name="common_clock_title">Проверете датата и часа</string>
+    <string name="common_clock_body">Този телефон и друг наблизо имат различен час, затова не могат да се свържат. Включете автоматичните дата и час в Настройки.</string>
+</resources>

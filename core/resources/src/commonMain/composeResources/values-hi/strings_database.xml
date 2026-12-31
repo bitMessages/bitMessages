@@ -1,0 +1,16 @@
+<resources>
+    <string name="database_now_title">फ़ोन अभी आपके मैसेज तक पहुँच नहीं दे रहा</string>
+    <string name="database_now_body">वे अब भी इसी फ़ोन पर हैं। ऐप हर बार खुलने पर फिर से कोशिश करता है। अगर ऐसा बना रहे, तो फ़ोन रीस्टार्ट करें।</string>
+    <string name="database_not_ready_title">ऐप अभी शुरू नहीं हो सकता</string>
+    <string name="database_not_ready_body">फ़ोन अभी ऐप को अपनी कुंजियाँ सेव नहीं करने दे रहा। ऐप हर बार खुलने पर फिर से कोशिश करता है। अगर ऐसा बना रहे, तो फ़ोन रीस्टार्ट करें।</string>
+    <string name="database_damaged_title">आपके मैसेज नहीं खुल रहे</string>
+    <string name="database_damaged_body">पहले फ़ोन रीस्टार्ट करें, फिर दोबारा कोशिश करें। अगर इससे बात न बने, तो सब कुछ मिटाकर नए सिरे से शुरू कर सकते हैं।</string>
+    <string name="database_unreadable_title">आपके मैसेज इस फ़ोन पर नहीं खोले जा सकते</string>
+    <string name="database_unreadable_body">उन्हें वापस नहीं पाया जा सकता। ऐप को फिर से इस्तेमाल करने के लिए सब कुछ मिटाकर नए सिरे से शुरू करें।</string>
+    <string name="database_broken_title">इस फ़ोन पर कुछ मैसेज पढ़े नहीं जा सकते</string>
+    <string name="database_broken_body">कुछ भी नहीं मिटाया गया। फिर से कोशिश करें, या पहले फ़ोन रीस्टार्ट करें। तब ऐप अपना सेव किया सब कुछ जाँचता है, जिसमें कुछ समय लग सकता है। अगर इससे बात न बने, तो सब कुछ मिटाकर नए सिरे से शुरू कर सकते हैं। तब आपके मैसेज, संपर्क और पहचान चले जाएँगे।</string>
+    <string name="database_older_body">ये एक पुराने टेस्ट वर्शन के हैं और वापस नहीं पाए जा सकते। ऐप को फिर से इस्तेमाल करने के लिए सब कुछ मिटाकर नए सिरे से शुरू करें।</string>
+    <string name="database_try_again">फिर से कोशिश करें</string>
+    <string name="database_trying">कोशिश जारी है…</string>
+    <string name="database_erase">मिटाकर नए सिरे से शुरू करें</string>
+</resources>

@@ -1,0 +1,16 @@
+<resources>
+    <string name="database_now_title">Telefon trenutačno ne daje pristup vašim porukama</string>
+    <string name="database_now_body">Poruke su i dalje na ovom telefonu. Aplikacija pokušava ponovno svaki put kad je otvorite. Ako se to nastavi, ponovno pokrenite telefon.</string>
+    <string name="database_not_ready_title">Aplikacija se trenutačno ne može pokrenuti</string>
+    <string name="database_not_ready_body">Telefon joj trenutačno ne dopušta spremanje ključeva. Aplikacija pokušava ponovno svaki put kad je otvorite. Ako se to nastavi, ponovno pokrenite telefon.</string>
+    <string name="database_damaged_title">Vaše se poruke ne otvaraju</string>
+    <string name="database_damaged_body">Najprije ponovno pokrenite telefon pa pokušajte još jednom. Ako to ne pomogne, možete izbrisati sve i početi ispočetka.</string>
+    <string name="database_unreadable_title">Vaše se poruke ne mogu otvoriti na ovom telefonu</string>
+    <string name="database_unreadable_body">Ne mogu se vratiti. Da biste ponovno koristili aplikaciju, izbrišite sve i počnite ispočetka.</string>
+    <string name="database_broken_title">Neke se poruke na ovom telefonu ne mogu pročitati</string>
+    <string name="database_broken_body">Ništa nije izbrisano. Pokušajte ponovno ili najprije ponovno pokrenite telefon. Aplikacija zatim pregledava sve što je spremila, što može potrajati. Ako to ne pomogne, možete izbrisati sve i početi ispočetka. Tada nestaju vaše poruke, kontakti i identitet.</string>
+    <string name="database_older_body">Potječu iz starije probne verzije i ne mogu se vratiti. Da biste ponovno koristili aplikaciju, izbrišite sve i počnite ispočetka.</string>
+    <string name="database_try_again">Pokušaj ponovno</string>
+    <string name="database_trying">Pokušava se…</string>
+    <string name="database_erase">Izbriši i počni ispočetka</string>
+</resources>

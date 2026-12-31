@@ -1,0 +1,6 @@
+<resources>
+    <string name="onboarding_avatar_note">বদলাতে অবতারে ট্যাপ করুন।</string>
+    <string name="onboarding_fingerprint_label">ফিঙ্গারপ্রিন্ট: %1$s</string>
+    <string name="onboarding_perm_note_android">Android 11 ও আগের ভার্সনে অ্যাপটি লোকেশনের অনুমতি চায়। Bluetooth স্ক্যান করতে Android-এর এটি দরকার।</string>
+    <string name="onboarding_location_body">Android 11 ও আগের ভার্সনে লোকেশন বন্ধ থাকলে Bluetooth কোনো ফোন খুঁজে পায় না। অ্যাপটি আপনার লোকেশন ব্যবহার করে না।</string>
+</resources>

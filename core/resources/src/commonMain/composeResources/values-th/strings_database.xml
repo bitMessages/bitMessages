@@ -1,0 +1,16 @@
+<resources>
+    <string name="database_now_title">ตอนนี้โทรศัพท์ไม่ให้เข้าถึงข้อความของคุณ</string>
+    <string name="database_now_body">ข้อความยังอยู่ในโทรศัพท์เครื่องนี้ แอปจะลองใหม่ทุกครั้งที่คุณเปิด ถ้ายังเป็นอยู่ ให้รีสตาร์ทโทรศัพท์</string>
+    <string name="database_not_ready_title">ตอนนี้แอปเริ่มทำงานไม่ได้</string>
+    <string name="database_not_ready_body">ตอนนี้โทรศัพท์ไม่ให้แอปเก็บคีย์ แอปจะลองใหม่ทุกครั้งที่คุณเปิด ถ้ายังเป็นอยู่ ให้รีสตาร์ทโทรศัพท์</string>
+    <string name="database_damaged_title">เปิดข้อความของคุณไม่ได้</string>
+    <string name="database_damaged_body">รีสตาร์ทโทรศัพท์ก่อน แล้วลองอีกครั้ง ถ้ายังไม่ได้ผล คุณลบทุกอย่างแล้วเริ่มใหม่ได้</string>
+    <string name="database_unreadable_title">เปิดข้อความของคุณในโทรศัพท์เครื่องนี้ไม่ได้</string>
+    <string name="database_unreadable_body">กู้คืนข้อความเหล่านี้ไม่ได้ หากต้องการใช้แอปอีกครั้ง ให้ลบทุกอย่างแล้วเริ่มใหม่</string>
+    <string name="database_broken_title">อ่านข้อความบางส่วนในโทรศัพท์นี้ไม่ได้</string>
+    <string name="database_broken_body">ไม่มีอะไรถูกลบ ลองอีกครั้ง หรือรีสตาร์ทโทรศัพท์ก่อน จากนั้นแอปจะตรวจดูทุกอย่างที่เก็บไว้ ซึ่งอาจใช้เวลาสักครู่ ถ้ายังไม่ได้ผล คุณลบทุกอย่างแล้วเริ่มใหม่ได้ แต่ข้อความ รายชื่อ และตัวตนของคุณจะหายไป</string>
+    <string name="database_older_body">ข้อความเหล่านี้มาจากเวอร์ชันทดสอบเก่าและกู้คืนไม่ได้ หากต้องการใช้แอปอีกครั้ง ให้ลบทุกอย่างแล้วเริ่มใหม่</string>
+    <string name="database_try_again">ลองอีกครั้ง</string>
+    <string name="database_trying">กำลังลอง…</string>
+    <string name="database_erase">ลบแล้วเริ่มใหม่</string>
+</resources>

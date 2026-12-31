@@ -1,0 +1,31 @@
+<resources>
+    <string name="live_title">ഏരിയ ലൈവ് ചാറ്റ്</string>
+    <plurals name="live_in_area">
+        <item quantity="one">ഈ പ്രദേശത്ത് %1$d · പൊതു</item>
+        <item quantity="other">ഈ പ്രദേശത്ത് %1$d · പൊതു</item>
+    </plurals>
+    <string name="live_out_of_range">പരിധിക്ക് പുറത്ത്</string>
+    <string name="live_public">പൊതു ചാറ്റ്</string>
+    <plurals name="live_in_area_description">
+        <item quantity="one">ഈ പ്രദേശത്ത് %1$d, പൊതു</item>
+        <item quantity="other">ഈ പ്രദേശത്ത് %1$d, പൊതു</item>
+    </plurals>
+    <string name="live_banner_public">പൊതുവായത്. എൻക്രിപ്റ്റ് ചെയ്തിട്ടില്ല. നെറ്റ്‌വർക്ക് എത്തുന്ന ആർക്കും ഇത് വായിക്കാം.</string>
+    <string name="live_nickname_verified">%1$s, വെരിഫൈ ചെയ്തു</string>
+    <string name="live_nickname_fingerprint">%1$s, ഫിംഗർപ്രിന്റ് തുടങ്ങുന്നത് %2$s</string>
+    <string name="live_nickname_options">ഓപ്ഷനുകൾ തുറക്കുക</string>
+    <string name="live_event_joined">%1$s ഈ പ്രദേശത്തെത്തി</string>
+    <string name="live_event_you_left">നിങ്ങൾ ഈ പ്രദേശം വിട്ടു: %1$s</string>
+    <string name="live_empty_title">ഇതുവരെ മെസേജുകളൊന്നുമില്ല</string>
+    <string name="live_empty_hint">പൊതുവായത്, എൻക്രിപ്റ്റ് ചെയ്തിട്ടില്ല: നെറ്റ്‌വർക്ക് എത്തുന്ന ആർക്കും ഇത് വായിക്കാം.</string>
+    <string name="live_composer_placeholder">ഈ പ്രദേശത്തെ എല്ലാവർക്കും മെസേജ്</string>
+    <string name="live_send">ഈ പ്രദേശത്തെ എല്ലാവർക്കും അയയ്ക്കുക</string>
+    <string name="live_nobody_near">ഇപ്പോൾ സമീപത്ത് ആരുമില്ല.</string>
+    <string name="live_not_sent">അയച്ചില്ല</string>
+    <string name="live_still_nobody">ഇപ്പോഴും സമീപത്ത് ആരുമില്ല. അയച്ചില്ല.</string>
+    <string name="live_still_no_bluetooth">%1$s അയച്ചില്ല.</string>
+    <string name="live_counter_hint">ലൈവ് മെസേജ് ഒരൊറ്റ പാക്കറ്റിൽ ഒതുങ്ങണം.</string>
+    <string name="live_counter_hint_over">ഏരിയ ലൈവ് ചാറ്റിന് ഇത് വളരെ നീണ്ടതാണ്. ചുരുക്കുക.</string>
+    <string name="live_action_message_privately">സ്വകാര്യമായി മെസേജ് അയയ്ക്കുക</string>
+    <string name="live_no_private_chat">സ്വകാര്യ ചാറ്റ് തുറക്കാനായില്ല.</string>
+</resources>

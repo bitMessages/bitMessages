@@ -1,0 +1,23 @@
+<resources>
+    <string name="pairing_ask_title">Ghép đôi để truyền nhanh?</string>
+    <string name="pairing_ask_body">Ảnh và tệp trên 1 MB gửi cho %1$s cần truyền nhanh. Cần ghép đôi một lần với điện thoại của %1$s bằng mã PIN 6 chữ số.</string>
+    <string name="pairing_pair">Ghép đôi</string>
+    <string name="pairing_pair_unavailable">Ghép đôi, chưa dùng được cho đến khi đủ 6 chữ số</string>
+    <string name="pairing_show_title">Nhập mã PIN này trên điện thoại của %1$s</string>
+    <string name="pairing_show_body">Giữ hai điện thoại gần nhau.</string>
+    <string name="pairing_pin_description">PIN: %1$s</string>
+    <string name="pairing_enter_title">Nhập mã PIN từ điện thoại của %1$s</string>
+    <string name="pairing_enter_body">Điện thoại của %1$s hiện mã PIN 6 chữ số.</string>
+    <string name="pairing_pin_label">Mã PIN 6 chữ số</string>
+    <string name="pairing_pin_help">Hiện trên điện thoại của %1$s · %2$d trên 6 chữ số</string>
+    <string name="pairing_pin_help_description">Hiện trên điện thoại của %1$s. %2$d trên 6 chữ số.</string>
+    <string name="pairing_waiting_title">Đang ghép đôi với %1$s</string>
+    <string name="pairing_waiting_body">Giữ hai điện thoại gần nhau cho đến khi ghép đôi xong.</string>
+    <string name="pairing_progress">Đang ghép đôi</string>
+    <string name="pairing_success_title">Đã bật truyền nhanh</string>
+    <string name="pairing_success_body">Ảnh và tệp gửi cho %1$s sẽ dùng truyền nhanh khi %1$s ở gần. Hồ sơ của %1$s giờ hiện điều này.</string>
+    <string name="pairing_done">Xong</string>
+    <string name="pairing_failure_title">Ghép đôi chưa hoàn tất</string>
+    <string name="pairing_failure_body">Giữ hai điện thoại gần nhau và bật Wi-Fi. Sau đó thử lại.</string>
+    <string name="pairing_try_again">Thử lại</string>
+</resources>

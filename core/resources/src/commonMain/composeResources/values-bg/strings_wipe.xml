@@ -1,0 +1,25 @@
+<resources>
+    <string name="wipe_close">Затваряне без изтриване</string>
+    <string name="wipe_screen_title">Аварийно изтриване</string>
+    <string name="wipe_title">Да се изтрие ли всичко?</string>
+    <string name="wipe_body">Всички чатове и самоличността ви ще бъдат изтрити. Това не може да се отмени.</string>
+    <string name="wipe_title_keep_saved">Да се изтрият ли чатовете и самоличността ви?</string>
+    <string name="wipe_body_keep_saved">Всички чатове, самоличността ви и гласовите съобщения в „Запазени съобщения“ ще бъдат изтрити. Текстовите бележки там обикновено остават на телефона, а препратените може да издадат с кого говорите. Това не може да се отмени.</string>
+    <string name="wipe_failed_title">Изтриването не завърши</string>
+    <string name="wipe_failed_body">Част от данните още е на този телефон. Задръжте бутона отново за нов опит. Ако пак не успее, освободете място или изтрийте приложението.</string>
+    <string name="wipe_hold">Задръжте за изтриване</string>
+    <string name="wipe_covered">Друго приложение покрива екрана. Затворете го, за да изтриете.</string>
+    <plurals name="wipe_hold_description">
+        <item quantity="one">Изтриване на всички данни. Докоснете два пъти и задръжте %1$d секунда</item>
+        <item quantity="other">Изтриване на всички данни. Докоснете два пъти и задръжте %1$d секунди</item>
+    </plurals>
+    <plurals name="wipe_hold_description_keep_saved">
+        <item quantity="one">Изтриване на чатовете и самоличността ви. Докоснете два пъти и задръжте %1$d секунда</item>
+        <item quantity="other">Изтриване на чатовете и самоличността ви. Докоснете два пъти и задръжте %1$d секунди</item>
+    </plurals>
+    <string name="wipe_progress">Напредък на задържането за изтриване</string>
+    <plurals name="wipe_progress_left">
+        <item quantity="one">Изтриване след %1$d секунда</item>
+        <item quantity="other">Изтриване след %1$d секунди</item>
+    </plurals>
+</resources>

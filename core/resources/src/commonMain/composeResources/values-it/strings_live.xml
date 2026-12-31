@@ -1,0 +1,31 @@
+<resources>
+    <string name="live_title">Zona dal vivo</string>
+    <plurals name="live_in_area">
+        <item quantity="one">%1$d nel raggio · Pubblica</item>
+        <item quantity="other">%1$d nel raggio · Pubblica</item>
+    </plurals>
+    <string name="live_out_of_range">Fuori portata</string>
+    <string name="live_public">Chat pubblica</string>
+    <plurals name="live_in_area_description">
+        <item quantity="one">%1$d nel raggio, pubblica</item>
+        <item quantity="other">%1$d nel raggio, pubblica</item>
+    </plurals>
+    <string name="live_banner_public">Pubblica. Non crittografata. Può leggere chiunque sia raggiunto dalla rete.</string>
+    <string name="live_nickname_verified">%1$s, verificato</string>
+    <string name="live_nickname_fingerprint">%1$s, l’impronta inizia con %2$s</string>
+    <string name="live_nickname_options">Apri opzioni</string>
+    <string name="live_event_joined">%1$s è nel raggio</string>
+    <string name="live_event_you_left">Hai lasciato la zona alle %1$s</string>
+    <string name="live_empty_title">Ancora nessun messaggio</string>
+    <string name="live_empty_hint">Pubblica, non crittografata: può leggere chiunque sia raggiunto dalla rete.</string>
+    <string name="live_composer_placeholder">Scrivi a tutti nel raggio</string>
+    <string name="live_send">Invia a tutti nel raggio</string>
+    <string name="live_nobody_near">Al momento non c’è nessuno nelle vicinanze.</string>
+    <string name="live_not_sent">Non inviato</string>
+    <string name="live_still_nobody">Ancora nessuno nelle vicinanze. Non inviato.</string>
+    <string name="live_still_no_bluetooth">%1$s Non inviato.</string>
+    <string name="live_counter_hint">I messaggi dal vivo devono stare in un solo pacchetto.</string>
+    <string name="live_counter_hint_over">Troppo lungo per la chat dal vivo. Accorcialo.</string>
+    <string name="live_action_message_privately">Scrivi in privato</string>
+    <string name="live_no_private_chat">Impossibile aprire la chat privata.</string>
+</resources>

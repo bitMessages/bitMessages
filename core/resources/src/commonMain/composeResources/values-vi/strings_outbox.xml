@@ -1,0 +1,51 @@
+<resources>
+    <plurals name="outbox_waiting">
+        <item quantity="other">%1$d đang chờ</item>
+    </plurals>
+    <plurals name="outbox_failed">
+        <item quantity="other">%1$d không gửi được</item>
+    </plurals>
+    <string name="outbox_summary">%1$s · %2$s</string>
+    <string name="outbox_summary_label">%1$s, %2$s</string>
+    <string name="outbox_nothing">Không có gì đang chờ</string>
+    <string name="outbox_line_android">Tính năng tối ưu hóa pin có thể dừng ứng dụng khi chạy trong nền.</string>
+    <string name="outbox_line_ios">Tin gửi chậm hơn khi ứng dụng không mở.</string>
+    <string name="outbox_line_empty">Tin nhắn cho người và thành viên nhóm ở ngoài tầm chờ ở đây.</string>
+    <string name="outbox_reason_out_of_range">Ngoài tầm từ %1$s</string>
+    <string name="outbox_reason_out_of_range_now">Ngoài tầm</string>
+    <string name="outbox_reason_sending">Đang gửi</string>
+    <string name="outbox_reason_waiting_recipient">Đang chờ điện thoại của người nhận</string>
+    <string name="outbox_reason_in_range_not_sent">Trong tầm, chưa gửi</string>
+    <string name="outbox_reason_no_peers">Không có ai ở gần từ %1$s</string>
+    <string name="outbox_reason_photo">Ảnh này sẽ được gửi khi %1$s ở gần.</string>
+    <string name="outbox_reason_delivered">Đã đến %1$d trên %2$d</string>
+    <plurals name="outbox_reason_waiting_members">
+        <item quantity="other">Đang chờ %1$d thành viên</item>
+    </plurals>
+    <string name="outbox_reason_failed">Chưa gửi được</string>
+    <plurals name="outbox_reason_not_delivered">
+        <item quantity="other">Chưa đến %1$d thành viên</item>
+    </plurals>
+    <string name="outbox_fails_in">Hết hạn sau %1$d giờ</string>
+    <plurals name="outbox_fails_in_label">
+        <item quantity="other">Hết hạn sau %1$d giờ</item>
+    </plurals>
+    <string name="outbox_partly_delivered">Đã đến %1$d trên %2$d. Đã hết thời hạn trong Hộp thư đi</string>
+    <string name="outbox_too_old">Quá cũ để gửi lại</string>
+    <string name="outbox_cancel">Hủy</string>
+    <string name="outbox_delete">Xóa</string>
+    <string name="outbox_retry">Thử lại ngay</string>
+    <string name="outbox_send_again">Gửi lại</string>
+    <string name="outbox_cancel_label">Hủy tin nhắn cho %1$s</string>
+    <string name="outbox_retry_label">Thử gửi lại tin nhắn cho %1$s ngay</string>
+    <string name="outbox_delete_label">Xóa tin nhắn cho %1$s</string>
+    <string name="outbox_send_again_label">Gửi lại cho %1$s</string>
+    <plurals name="outbox_send_again_group_label">
+        <item quantity="other">Gửi lại cho %1$d thành viên của %2$s chưa nhận được</item>
+    </plurals>
+    <string name="outbox_card_label">Tin nhắn cho %1$s: %2$s. %3$s</string>
+    <string name="outbox_card_group_label">Tin nhắn nhóm cho %1$s: %2$s. %3$s</string>
+    <string name="outbox_delete_failed">Tin nhắn chưa bị xóa. Hãy thử lại.</string>
+    <string name="outbox_send_again_failed">Tin nhắn chưa được gửi lại. Hãy thử lại.</string>
+    <string name="outbox_send_again_too_old">Tin nhắn quá cũ để gửi lại.</string>
+</resources>

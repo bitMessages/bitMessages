@@ -1,0 +1,57 @@
+<resources>
+    <plurals name="outbox_waiting">
+        <item quantity="one">%1$d چاوەڕێیە</item>
+        <item quantity="other">%1$d چاوەڕێن</item>
+    </plurals>
+    <plurals name="outbox_failed">
+        <item quantity="one">%1$d نەنێردرا</item>
+        <item quantity="other">%1$d نەنێردران</item>
+    </plurals>
+    <string name="outbox_summary">%1$s · %2$s</string>
+    <string name="outbox_summary_label">%1$s، %2$s</string>
+    <string name="outbox_nothing">هیچ شتێک چاوەڕێ ناکات</string>
+    <string name="outbox_line_android">باشترکردنی پاتری دەتوانێت ئەپەکە لە پاشبنەمادا بوەستێنێت.</string>
+    <string name="outbox_line_ios">کاتێک ئەپەکە نەکراوەتەوە گەیاندن هێواشترە.</string>
+    <string name="outbox_line_empty">پەیامەکان بۆ ئەو peers و ئەندامانی گرووپ کە لە دەرەوەی مەودان لێرە چاوەڕێ دەکەن.</string>
+    <string name="outbox_reason_out_of_range">Peer لە دەرەوەی مەودایە لە: %1$s</string>
+    <string name="outbox_reason_out_of_range_now">Peer لە دەرەوەی مەودایە</string>
+    <string name="outbox_reason_sending">ئێستا دەنێردرێت</string>
+    <string name="outbox_reason_waiting_recipient">چاوەڕێی مۆبایلی وەرگرە</string>
+    <string name="outbox_reason_in_range_not_sent">Peer لە مەودادایە، هێشتا نەنێردراوە</string>
+    <string name="outbox_reason_no_peers">هیچ peer ـێک نزیک نییە لە: %1$s</string>
+    <string name="outbox_reason_photo">ئەم وێنەیە دەڕوات کاتێک %1$s نزیک بێت.</string>
+    <string name="outbox_reason_delivered">گەیشت بە %1$d لە %2$d</string>
+    <plurals name="outbox_reason_waiting_members">
+        <item quantity="one">چاوەڕێی %1$d ئەندام</item>
+        <item quantity="other">چاوەڕێی %1$d ئەندام</item>
+    </plurals>
+    <string name="outbox_reason_failed">نەگەیشت</string>
+    <plurals name="outbox_reason_not_delivered">
+        <item quantity="one">نەگەیشت بە %1$d ئەندام</item>
+        <item quantity="other">نەگەیشت بە %1$d ئەندام</item>
+    </plurals>
+    <string name="outbox_fails_in">دوای %1$d کاتژمێر سەرناکەوێت</string>
+    <plurals name="outbox_fails_in_label">
+        <item quantity="one">دوای %1$d کاتژمێر سەرناکەوێت</item>
+        <item quantity="other">دوای %1$d کاتژمێر سەرناکەوێت</item>
+    </plurals>
+    <string name="outbox_partly_delivered">گەیشت بە %1$d لە %2$d. ماوەی ڕیزی ناردن تەواو بوو</string>
+    <string name="outbox_too_old">زۆر کۆنە بۆ ناردنەوە</string>
+    <string name="outbox_cancel">هەڵوەشاندنەوە</string>
+    <string name="outbox_delete">سڕینەوە</string>
+    <string name="outbox_retry">ئێستا هەوڵ بدەوە</string>
+    <string name="outbox_send_again">ناردنەوە</string>
+    <string name="outbox_cancel_label">هەڵوەشاندنەوەی پەیام بۆ %1$s</string>
+    <string name="outbox_retry_label">ئێستا هەوڵدانەوەی پەیام بۆ %1$s</string>
+    <string name="outbox_delete_label">سڕینەوەی پەیام بۆ %1$s</string>
+    <string name="outbox_send_again_label">ناردنەوە بۆ %1$s</string>
+    <plurals name="outbox_send_again_group_label">
+        <item quantity="one">ناردنەوە بۆ ئەو %1$d ئەندامەی %2$s کە پێی نەگەیشتووە</item>
+        <item quantity="other">ناردنەوە بۆ ئەو %1$d ئەندامەی %2$s کە پێیان نەگەیشتووە</item>
+    </plurals>
+    <string name="outbox_card_label">پەیام بۆ %1$s: %2$s. %3$s</string>
+    <string name="outbox_card_group_label">پەیامی گرووپ بۆ %1$s: %2$s. %3$s</string>
+    <string name="outbox_delete_failed">پەیامەکە نەسڕایەوە. دووبارە هەوڵ بدەوە.</string>
+    <string name="outbox_send_again_failed">پەیامەکە دووبارە نەنێردرایەوە. دووبارە هەوڵ بدەوە.</string>
+    <string name="outbox_send_again_too_old">پەیامەکە زۆر کۆنە بۆ ناردنەوە.</string>
+</resources>

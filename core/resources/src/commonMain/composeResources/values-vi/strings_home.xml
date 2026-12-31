@@ -1,0 +1,142 @@
+<resources>
+    <string name="home_title">bitMessages</string>
+    <string name="home_title_label">bitMessages. Nhấn giữ để bắt đầu xóa khẩn cấp</string>
+    <string name="home_wipe_counting">Xóa mọi dữ liệu sau %1$d giây</string>
+    <string name="home_wipe_body">Trò chuyện, khóa và danh bạ trên điện thoại này. Tắt màn hình để dừng</string>
+    <string name="home_wipe_counting_keep_saved">Xóa các cuộc trò chuyện và danh tính của bạn sau %1$d giây</string>
+    <string name="home_wipe_body_keep_saved">Tin nhắn đã lưu thường vẫn còn. Tắt màn hình để dừng</string>
+    <string name="home_wipe_cancel_label">Hủy. Sẽ không có gì bị xóa</string>
+    <string name="home_wipe_stopped">Chưa xóa gì</string>
+    <string name="home_wipe_stopped_left">Đã dừng khi bạn rời màn hình này. Chưa xóa gì</string>
+    <plurals name="home_chip_in_area">
+        <item quantity="other">%1$d người ở khu vực này. Mạng lưới Bluetooth đang bật.</item>
+    </plurals>
+    <string name="home_chip_no_peers">Không có ai ở khu vực này. Mạng lưới Bluetooth đang bật.</string>
+    <string name="home_chip_bluetooth_on">Mạng lưới Bluetooth đang bật.</string>
+    <string name="home_chip_bluetooth_off">Bluetooth đang tắt.</string>
+    <string name="home_chip_bluetooth_not_allowed">Bluetooth chưa được cho phép.</string>
+    <string name="home_chip_location_off">Vị trí đang tắt.</string>
+    <string name="home_chip_short_bluetooth_off">Bluetooth tắt</string>
+    <string name="home_bt_off_title">Bluetooth đang tắt</string>
+    <string name="home_bt_off_body">Hãy bật trong cài đặt điện thoại. Thiếu Bluetooth, ứng dụng không tìm được người và không gửi được tin nhắn.</string>
+    <string name="home_bt_denied_title">Bluetooth chưa được cho phép</string>
+    <string name="home_bt_denied_body">Hãy cho phép Bluetooth để ứng dụng tìm người và gửi tin nhắn.</string>
+    <string name="home_bt_denied_action">Cho phép Bluetooth</string>
+    <string name="home_location_off_title">Vị trí đang tắt</string>
+    <string name="home_location_off_body">Trên phiên bản Android này, ứng dụng không tìm thấy ai khi vị trí tắt.</string>
+    <string name="home_live_area">Trực tiếp quanh đây</string>
+    <plurals name="home_live_area_sub">
+        <item quantity="other">%1$d người ở khu vực này · Công khai</item>
+    </plurals>
+    <plurals name="home_live_area_label">
+        <item quantity="other">Trực tiếp quanh đây, trò chuyện công khai. %1$d người ở khu vực này</item>
+    </plurals>
+    <string name="home_live_area_nobody">Hiện không có ai ở khu vực này</string>
+    <string name="home_live_area_bluetooth_off">Bật Bluetooth để tham gia</string>
+    <string name="home_live_area_not_allowed">Cho phép Bluetooth để tham gia</string>
+    <string name="home_live_area_location_off">Bật vị trí để tham gia</string>
+    <string name="home_live_area_label_state">Trực tiếp quanh đây, trò chuyện công khai. %1$s</string>
+    <string name="home_live_area_label_unknown">Trực tiếp quanh đây, trò chuyện công khai</string>
+    <string name="home_row_group">nhóm</string>
+    <string name="home_row_pinned">đã ghim</string>
+    <string name="home_row_muted">đã tắt tiếng</string>
+    <plurals name="home_row_hops">
+        <item quantity="other">Qua %1$d chặng</item>
+    </plurals>
+    <plurals name="home_row_unread">
+        <item quantity="other">%1$d chưa đọc</item>
+    </plurals>
+    <string name="home_preview_sender">%1$s: %2$s</string>
+    <string name="home_preview_draft">Bản nháp:</string>
+    <string name="home_preview_voice">Tin nhắn thoại, %1$s</string>
+    <string name="home_preview_photo">Ảnh · %1$s</string>
+    <string name="home_preview_photo_label">Ảnh, %1$s</string>
+    <string name="home_preview_file">%1$s · %2$s</string>
+    <string name="home_preview_file_label">Tệp, %1$s</string>
+    <string name="home_preview_file_label_caption">Tệp, %1$s, %2$s</string>
+    <string name="home_preview_reaction">%1$s đã thả %2$s cho “%3$s”</string>
+    <string name="home_status_failed">Không gửi được</string>
+    <string name="home_action_pin">Ghim</string>
+    <string name="home_action_unpin">Bỏ ghim</string>
+    <string name="home_action_mute">Tắt tiếng</string>
+    <string name="home_action_unmute">Bật tiếng</string>
+    <string name="home_action_archive">Lưu trữ</string>
+    <string name="home_action_unarchive">Bỏ lưu trữ</string>
+    <string name="home_action_delete">Xóa</string>
+    <string name="home_action_open">Mở cuộc trò chuyện</string>
+    <string name="home_action_select">Chọn</string>
+    <string name="home_action_unselect">Bỏ chọn</string>
+    <plurals name="home_selected">
+        <item quantity="other">Đã chọn %1$d</item>
+    </plurals>
+    <string name="home_cancel_selection">Bỏ chọn</string>
+    <string name="home_archived">Đã lưu trữ</string>
+    <plurals name="home_archived_label">
+        <item quantity="other">Đã lưu trữ, %1$d cuộc trò chuyện</item>
+    </plurals>
+    <plurals name="home_empty_peers">
+        <item quantity="other">Có %1$d người ở khu vực này. Nhấn dấu cộng để nhắn tin.</item>
+    </plurals>
+    <string name="home_empty_open_live">Mở Trực tiếp quanh đây</string>
+    <string name="home_no_results_title">Không tìm thấy cuộc trò chuyện</string>
+    <string name="home_no_results_body">Không có cuộc trò chuyện nào khớp với “%1$s”.</string>
+    <string name="home_create">Tin nhắn mới hoặc nhóm mới</string>
+    <string name="home_new_message">Tin nhắn mới</string>
+    <string name="home_new_group_size">Tối đa %1$d người</string>
+    <string name="home_new_scan">Quét mã QR</string>
+    <string name="home_new_scan_body">Xác minh bạn bè và bắt đầu trò chuyện</string>
+    <string name="home_new_bt_off">Bluetooth đang tắt nên không hiện ai ở gần. Tin nhắn cho người bạn quen chờ trong Hộp thư đi.</string>
+    <string name="home_new_bt_denied">Ứng dụng không được dùng Bluetooth nên không hiện ai ở gần. Tin nhắn cho người bạn quen chờ trong Hộp thư đi.</string>
+    <string name="home_new_location_off">Vị trí đang tắt nên không hiện ai ở gần trên phiên bản Android này. Tin nhắn cho người bạn quen chờ trong Hộp thư đi.</string>
+    <plurals name="home_snackbar_deleted">
+        <item quantity="other">Đã xóa %1$d cuộc trò chuyện</item>
+    </plurals>
+    <string name="home_snackbar_undo">Hoàn tác</string>
+    <plurals name="home_snackbar_left_area">
+        <item quantity="other">Bạn đã rời khu vực. %1$d nhóm ở ngoài tầm.</item>
+    </plurals>
+    <string name="home_network_title">Mạng</string>
+    <string name="home_network_in_area">Ở khu vực này</string>
+    <string name="home_network_nearby">Ở gần (1 chặng)</string>
+    <string name="home_network_via_hops">Qua nhiều chặng (tối đa 7)</string>
+    <plurals name="home_network_peers">
+        <item quantity="other">%1$d người</item>
+    </plurals>
+    <string name="home_network_fast_transfer">Truyền nhanh</string>
+    <string name="home_network_battery">Chế độ pin</string>
+    <string name="home_network_on">Bật</string>
+    <string name="home_network_off">Tắt</string>
+    <string name="home_network_not_allowed">Chưa cho phép</string>
+    <string name="home_network_location_off">Vị trí tắt</string>
+    <string name="home_battery_balanced">Cân bằng</string>
+    <string name="home_battery_saver">Tiết kiệm pin</string>
+    <string name="home_battery_always_on">Luôn bật</string>
+    <string name="home_network_settings">Cài đặt mạng</string>
+    <string name="home_archive_back">Về danh sách trò chuyện</string>
+    <string name="home_archive_note">Cuộc trò chuyện trở lại mục Trò chuyện khi có tin nhắn mới. Cuộc trò chuyện đã tắt tiếng ở lại đây.</string>
+    <string name="home_archive_empty">Không có cuộc trò chuyện đã lưu trữ</string>
+    <string-array name="home_weekdays">
+        <item>Thứ 2</item>
+        <item>Thứ 3</item>
+        <item>Thứ 4</item>
+        <item>Thứ 5</item>
+        <item>Thứ 6</item>
+        <item>Thứ 7</item>
+        <item>CN</item>
+    </string-array>
+    <string-array name="home_months">
+        <item>thg 1</item>
+        <item>thg 2</item>
+        <item>thg 3</item>
+        <item>thg 4</item>
+        <item>thg 5</item>
+        <item>thg 6</item>
+        <item>thg 7</item>
+        <item>thg 8</item>
+        <item>thg 9</item>
+        <item>thg 10</item>
+        <item>thg 11</item>
+        <item>thg 12</item>
+    </string-array>
+    <string name="home_date">%1$d %2$s</string>
+</resources>

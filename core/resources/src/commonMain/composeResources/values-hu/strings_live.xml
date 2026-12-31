@@ -1,0 +1,31 @@
+<resources>
+    <string name="live_title">Élő csevegés a környéken</string>
+    <plurals name="live_in_area">
+        <item quantity="one">%1$d a környéken · Nyilvános</item>
+        <item quantity="other">%1$d a környéken · Nyilvános</item>
+    </plurals>
+    <string name="live_out_of_range">Hatótávon kívül</string>
+    <string name="live_public">Nyilvános csevegés</string>
+    <plurals name="live_in_area_description">
+        <item quantity="one">%1$d a környéken, nyilvános</item>
+        <item quantity="other">%1$d a környéken, nyilvános</item>
+    </plurals>
+    <string name="live_banner_public">Nyilvános. Nincs titkosítva. Bárki olvashatja, akit a háló elér.</string>
+    <string name="live_nickname_verified">%1$s, ellenőrizve</string>
+    <string name="live_nickname_fingerprint">%1$s, az ujjlenyomat eleje: %2$s</string>
+    <string name="live_nickname_options">Lehetőségek megnyitása</string>
+    <string name="live_event_joined">%1$s most a környéken van</string>
+    <string name="live_event_you_left">Elhagytad a környéket: %1$s</string>
+    <string name="live_empty_title">Még nincsenek üzenetek</string>
+    <string name="live_empty_hint">Nyilvános, nincs titkosítva: bárki olvashatja, akit a háló elér.</string>
+    <string name="live_composer_placeholder">Üzenet mindenkinek a környéken</string>
+    <string name="live_send">Küldés mindenkinek a környéken</string>
+    <string name="live_nobody_near">Most senki sincs a közelben.</string>
+    <string name="live_not_sent">Nincs elküldve</string>
+    <string name="live_still_nobody">Még mindig senki sincs a közelben. Nincs elküldve.</string>
+    <string name="live_still_no_bluetooth">%1$s Nincs elküldve.</string>
+    <string name="live_counter_hint">Egy élő üzenetnek egy csomagba kell férnie.</string>
+    <string name="live_counter_hint_over">Túl hosszú az élő csevegéshez. Rövidítsd le.</string>
+    <string name="live_action_message_privately">Privát üzenet</string>
+    <string name="live_no_private_chat">A privát csevegés nem nyitható meg.</string>
+</resources>

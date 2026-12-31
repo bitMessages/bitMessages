@@ -1,0 +1,6 @@
+<resources>
+    <string name="onboarding_avatar_note">Dodirnite avatar da biste ga promijenili.</string>
+    <string name="onboarding_fingerprint_label">Otisak ključa: %1$s</string>
+    <string name="onboarding_perm_note_android">Na verziji Android 11 i starijima aplikacija traži dopuštenje za lokaciju. Android ga treba za traženje Bluetooth uređaja.</string>
+    <string name="onboarding_location_body">Na verziji Android 11 i starijima Bluetooth ne pronalazi telefone dok je lokacija isključena. Aplikacija ne koristi vašu lokaciju.</string>
+</resources>

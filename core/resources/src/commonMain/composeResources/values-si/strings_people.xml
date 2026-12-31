@@ -1,0 +1,19 @@
+<resources>
+    <string name="people_scan_qr">QR කේතය ස්කෑන් කරන්න</string>
+    <string name="people_section_in_area">දැන් මේ ප්‍රදේශයේ · %1$d</string>
+    <string name="people_section_in_area_label">දැන් මේ ප්‍රදේශයේ, %1$d</string>
+    <string name="people_section_in_area_empty">දැන් මේ ප්‍රදේශයේ</string>
+    <string name="people_section_favorites">ප්‍රියතමයන්</string>
+    <string name="people_section_verified">සත්‍යාපිත</string>
+    <string name="people_section_recent">මෑතක දී දුටු</string>
+    <string name="people_section_results">“%1$s” සඳහා ප්‍රතිඵල</string>
+    <string name="people_no_one_refresh">දැන් මේ ප්‍රදේශයේ කිසිවෙක් නැත. නැවත සෙවීමට පහළට අදින්න.</string>
+    <string name="people_no_one">දැන් මේ ප්‍රදේශයේ කිසිවෙක් නැත.</string>
+    <string name="people_no_results">“%1$s” සමඟ ගැළපෙන කිසිවෙක් නැත.</string>
+    <string name="people_seen">අවසන් වරට %1$s</string>
+    <string name="people_favorite">ප්‍රියතම</string>
+    <string name="people_open_profile">පැතිකඩ විවෘත කරන්න</string>
+    <string name="people_empty_title">තවම කිසිවෙක් නැත</string>
+    <string name="people_empty_body">මේ ප්‍රදේශයේ සිටින විට අය මෙහි පෙනේ.</string>
+    <string name="people_no_selection">පුද්ගලයෙක් තෝරන්න</string>
+</resources>

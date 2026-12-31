@@ -1,0 +1,20 @@
+<resources>
+    <string name="common_back">मागे</string>
+    <string name="common_close">बंद करा</string>
+    <string name="common_cancel">रद्द करा</string>
+    <string name="common_ok">ठीक आहे</string>
+    <string name="common_more_options">आणखी पर्याय</string>
+    <string name="common_clear_search">शोध साफ करा</string>
+    <string name="common_loading">लोड होत आहे</string>
+    <string name="common_expanded">विस्तारलेले</string>
+    <string name="common_collapsed">मिटलेले</string>
+    <string name="common_network_details">नेटवर्कचे तपशील उघडा</string>
+    <string name="common_reactions_show_all">कोणी प्रतिक्रिया दिली ते दाखवा</string>
+    <string name="common_not_saved">सेव्ह झाले नाही</string>
+    <plurals name="common_reactions_more">
+        <item quantity="one">आणखी %1$d प्रतिक्रिया</item>
+        <item quantity="other">आणखी %1$d प्रतिक्रिया</item>
+    </plurals>
+    <string name="common_clock_title">तारीख आणि वेळ तपासा</string>
+    <string name="common_clock_body">हा फोन आणि जवळच्या एका फोनची वेळ वेगळी आहे, त्यामुळे ते जोडले जाऊ शकत नाहीत. सेटिंग्जमध्ये स्वयंचलित तारीख आणि वेळ चालू करा.</string>
+</resources>

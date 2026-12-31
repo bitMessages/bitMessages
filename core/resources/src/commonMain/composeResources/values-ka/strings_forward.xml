@@ -1,0 +1,12 @@
+<resources>
+    <plurals name="forward_done">
+        <item quantity="one">გადაიგზავნა %1$d ჩატში</item>
+        <item quantity="other">გადაიგზავნა %1$d ჩატში</item>
+    </plurals>
+    <string name="forward_failed">ვერ გადაიგზავნა</string>
+    <string name="forward_partly">ზოგი შეტყობინება არ გადაიგზავნა</string>
+    <plurals name="forward_count">
+        <item quantity="one">%1$d შეტყობინება</item>
+        <item quantity="other">%1$d შეტყობინება</item>
+    </plurals>
+</resources>

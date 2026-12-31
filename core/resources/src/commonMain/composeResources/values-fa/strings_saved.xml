@@ -1,0 +1,21 @@
+<resources>
+    <string name="saved_title">پیام‌های ذخیره‌شده</string>
+    <string name="saved_only_here">فقط روی این گوشی</string>
+    <string name="saved_system_line">فقط روی این گوشی. از اینجا چیزی ارسال نمی‌شود.</string>
+    <string name="saved_empty_hint">یادداشت‌هایی برای خودتان، فقط روی این گوشی.</string>
+    <string name="saved_composer_hint">یادداشت برای خودتان</string>
+    <string name="saved_forwarded_from">باز ارسال از %1$s</string>
+    <string name="saved_forwarded_snackbar">در پیام‌های ذخیره‌شده ذخیره شد</string>
+    <string name="saved_forward_failed">در پیام‌های ذخیره‌شده ذخیره نشد</string>
+    <string name="saved_text_failed">ذخیره نشد. نوشته شما هنوز اینجاست.</string>
+    <string name="saved_save">ذخیره</string>
+    <string name="saved_save_voice">ذخیره پیام صوتی</string>
+    <string name="saved_rec_review">صدای ضبط‌شده، %1$s. آماده ذخیره</string>
+    <string name="saved_voice_failed">پیام صوتی ذخیره نشد</string>
+    <string name="saved_forward_partly">برخی پیام‌ها ذخیره نشدند</string>
+    <string name="saved_wipe_header">پاک‌سازی اضطراری</string>
+    <string name="saved_wipe_erase">پیام‌های ذخیره‌شده هم پاک شوند</string>
+    <string name="saved_wipe_erase_on">همراه همه گفتگوها پاک می‌شوند</string>
+    <string name="saved_wipe_erase_off">یادداشت‌های نوشتاری شما معمولاً پس از پاک‌سازی می‌مانند. پیام‌های صوتی همیشه پاک می‌شوند.</string>
+    <string name="saved_wipe_note">گفتگوها و هویت شما همیشه پاک می‌شوند. پیام‌هایی که به پیام‌های ذخیره‌شده باز ارسال کرده‌اید می‌توانند نشان دهند با چه کسی گفتگو می‌کنید.</string>
+</resources>

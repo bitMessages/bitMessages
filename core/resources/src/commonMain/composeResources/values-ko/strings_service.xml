@@ -1,0 +1,11 @@
+<resources>
+    <string name="service_mesh_channel">블루투스 메시</string>
+    <string name="service_mesh_title">블루투스 메시가 켜져 있음</string>
+    <string name="service_mesh_turn_off">백그라운드에서 끄기</string>
+    <string name="notification_messages_channel">메시지</string>
+    <string name="notification_new_message">새 메시지</string>
+    <string name="notification_invitation">그룹 초대</string>
+    <string name="notification_mark_read">읽음으로 표시</string>
+    <string name="notification_reply_not_sent">보내지 못함</string>
+    <string name="notification_reply_kept">보내지 못했습니다. 쓴 내용은 채팅에 있습니다.</string>
+</resources>

@@ -1,0 +1,11 @@
+<resources>
+    <string name="service_mesh_channel">Bluetooth-verkko</string>
+    <string name="service_mesh_title">Bluetooth-verkko on päällä</string>
+    <string name="service_mesh_turn_off">Poista käytöstä taustalla</string>
+    <string name="notification_messages_channel">Viestit</string>
+    <string name="notification_new_message">Uusi viesti</string>
+    <string name="notification_invitation">Kutsu ryhmään</string>
+    <string name="notification_mark_read">Merkitse luetuksi</string>
+    <string name="notification_reply_not_sent">Ei lähetetty</string>
+    <string name="notification_reply_kept">Ei lähetetty. Tekstisi on keskustelussa.</string>
+</resources>

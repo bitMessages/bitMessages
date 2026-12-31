@@ -1,0 +1,10 @@
+<resources>
+    <plurals name="forward_done">
+        <item quantity="other">Đã chuyển tiếp đến %1$d cuộc trò chuyện</item>
+    </plurals>
+    <string name="forward_failed">Không chuyển tiếp được</string>
+    <string name="forward_partly">Một số tin nhắn chưa được chuyển tiếp</string>
+    <plurals name="forward_count">
+        <item quantity="other">%1$d tin nhắn</item>
+    </plurals>
+</resources>

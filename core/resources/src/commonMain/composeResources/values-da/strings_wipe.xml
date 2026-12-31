@@ -1,0 +1,25 @@
+<resources>
+    <string name="wipe_close">Luk uden at slette</string>
+    <string name="wipe_screen_title">Nødsletning</string>
+    <string name="wipe_title">Slet alt?</string>
+    <string name="wipe_body">Det sletter alle chats og din identitet. Det kan ikke fortrydes.</string>
+    <string name="wipe_title_keep_saved">Slet chats og din identitet?</string>
+    <string name="wipe_body_keep_saved">Det sletter alle chats, din identitet og talebeskederne i Gemte beskeder. Tekstnoter dér bliver normalt på telefonen, og dem, der er videresendt dertil, kan vise, hvem du taler med. Det kan ikke fortrydes.</string>
+    <string name="wipe_failed_title">Sletningen blev ikke fuldført</string>
+    <string name="wipe_failed_body">Nogle data er stadig på telefonen. Hold knappen nede igen for at prøve på ny. Hvis det bliver ved med at mislykkes, så frigør lagerplads eller slet appen.</string>
+    <string name="wipe_hold">Hold nede for at slette</string>
+    <string name="wipe_covered">En anden app dækker skærmen. Luk den for at slette.</string>
+    <plurals name="wipe_hold_description">
+        <item quantity="one">Slet alle data. Tryk to gange, og hold nede i %1$d sekund</item>
+        <item quantity="other">Slet alle data. Tryk to gange, og hold nede i %1$d sekunder</item>
+    </plurals>
+    <plurals name="wipe_hold_description_keep_saved">
+        <item quantity="one">Slet chats og din identitet. Tryk to gange, og hold nede i %1$d sekund</item>
+        <item quantity="other">Slet chats og din identitet. Tryk to gange, og hold nede i %1$d sekunder</item>
+    </plurals>
+    <string name="wipe_progress">Hvor længe du har holdt nede for at slette</string>
+    <plurals name="wipe_progress_left">
+        <item quantity="one">Sletter om %1$d sekund</item>
+        <item quantity="other">Sletter om %1$d sekunder</item>
+    </plurals>
+</resources>

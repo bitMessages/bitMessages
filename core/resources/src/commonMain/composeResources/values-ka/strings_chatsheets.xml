@@ -1,0 +1,148 @@
+<resources>
+    <string name="chatsheet_menu_view_profile">პროფილის ნახვა</string>
+    <string name="chatsheet_menu_search">ძიება</string>
+    <string name="chatsheet_menu_mute">დადუმება</string>
+    <string name="chatsheet_menu_unmute">ხმის ჩართვა</string>
+    <string name="chatsheet_menu_clear_history">ისტორიის გასუფთავება ამ ტელეფონზე</string>
+    <string name="chatsheet_day_today">დღეს</string>
+    <string name="chatsheet_day_yesterday">გუშინ</string>
+    <string name="chatsheet_day_date">%1$d %2$s</string>
+    <string-array name="chatsheet_months">
+        <item>იან</item>
+        <item>თებ</item>
+        <item>მარ</item>
+        <item>აპრ</item>
+        <item>მაი</item>
+        <item>ივნ</item>
+        <item>ივლ</item>
+        <item>აგვ</item>
+        <item>სექ</item>
+        <item>ოქტ</item>
+        <item>ნოე</item>
+        <item>დეკ</item>
+    </string-array>
+    <string name="chatsheet_moment">%1$s %2$s</string>
+    <string name="chatsheet_size_kb">%1$d KB</string>
+    <string name="chatsheet_size_mb">%1$d,%2$d MB</string>
+    <string name="chatsheet_size_mb_whole">%1$d MB</string>
+    <string name="chatsheet_quote">„%1$s“</string>
+    <string name="chatsheet_body_photo">ფოტო</string>
+    <string name="chatsheet_body_voice">ხმოვანი შეტყობინება</string>
+    <string name="chatsheet_body_with_size">%1$s · %2$s</string>
+    <string name="chatsheet_body_with_size_a11y">%1$s, %2$s</string>
+    <string name="chatsheet_info_title">შეტყობინების ინფორმაცია</string>
+    <string name="chatsheet_info_read">წაკითხულია</string>
+    <string name="chatsheet_info_failed">არ მიწოდებულა</string>
+    <string name="chatsheet_info_received">მიღებულია</string>
+    <string name="chatsheet_info_edited">რედაქტირებულია</string>
+    <string name="chatsheet_info_edit_waiting">მეორე მხარეს ცვლილება ჯერ არ მიუღია</string>
+    <string name="chatsheet_info_transport">გადაცემის გზა</string>
+    <string name="chatsheet_info_fast_transfer">სწრაფი გადაცემა</string>
+    <string name="chatsheet_info_path">მარშრუტი</string>
+    <string name="chatsheet_info_path_direct">პირდაპირ</string>
+    <plurals name="chatsheet_info_path_hops">
+        <item quantity="one">%1$d ნახტომით</item>
+        <item quantity="other">%1$d ნახტომით</item>
+    </plurals>
+    <string name="chatsheet_emoji_title">დაამატეთ რეაქცია</string>
+    <string name="chatsheet_emoji_search">ემოჯის ძიება</string>
+    <string name="chatsheet_emoji_categories">ემოჯის კატეგორიები</string>
+    <string name="chatsheet_emoji_cat_recent">ბოლო</string>
+    <string name="chatsheet_emoji_cat_smileys">სმაილები და ადამიანები</string>
+    <string name="chatsheet_emoji_cat_animals">ცხოველები და ბუნება</string>
+    <string name="chatsheet_emoji_cat_food">საჭმელი და სასმელი</string>
+    <string name="chatsheet_emoji_cat_travel">მოგზაურობა და ადგილები</string>
+    <string name="chatsheet_emoji_cat_activities">აქტივობები</string>
+    <string name="chatsheet_emoji_cat_objects">ნივთები</string>
+    <string name="chatsheet_emoji_cat_symbols">სიმბოლოები</string>
+    <string name="chatsheet_emoji_cat_flags">დროშები</string>
+    <plurals name="chatsheet_emoji_results">
+        <item quantity="one">%1$d შედეგი</item>
+        <item quantity="other">%1$d შედეგი</item>
+    </plurals>
+    <string name="chatsheet_emoji_footer_browse">დასამატებლად შეეხეთ. გამოყოფილი თქვენია: მოსაშორებლად შეეხეთ.</string>
+    <string name="chatsheet_emoji_footer_search">დასამატებლად შეეხეთ რომელიმეს. თქვენის მოსაშორებლად შეეხეთ გამოყოფილს.</string>
+    <string name="chatsheet_emoji_react">რეაქცია</string>
+    <string name="chatsheet_emoji_remove">თქვენი რეაქციის მოშორება</string>
+    <plurals name="chatsheet_reactions_title">
+        <item quantity="one">%1$d რეაქცია</item>
+        <item quantity="other">%1$d რეაქცია</item>
+    </plurals>
+    <string name="chatsheet_reactions_you">თქვენ</string>
+    <plurals name="chatsheet_reactions_row">
+        <item quantity="one">%1$s: %2$d რეაქცია</item>
+        <item quantity="other">%1$s: %2$d რეაქცია</item>
+    </plurals>
+    <string name="chatsheet_reactions_yours">თქვენი რეაქცია: %1$s</string>
+    <string name="chatsheet_reactions_remove">მოშორება</string>
+    <string name="chatsheet_reactions_peer">%1$s, რეაქცია: %2$s</string>
+    <string name="chatsheet_reactions_add">რეაქციის დამატება</string>
+    <string name="chatsheet_attach_title">ფოტოების ან ფაილების მიმაგრება</string>
+    <string name="chatsheet_attach_recent">ბოლო</string>
+    <string name="chatsheet_attach_gallery">გალერეა</string>
+    <string name="chatsheet_attach_files">ფაილები</string>
+    <string name="chatsheet_attach_files_note">ფაილები უცვლელად იგზავნება, მათში შენახული ინფორმაციის ჩათვლით.</string>
+    <plurals name="chatsheet_attach_partial">
+        <item quantity="one">თქვენ დაუშვით წვდომა %1$d ფოტოზე.</item>
+        <item quantity="other">თქვენ დაუშვით წვდომა %1$d ფოტოზე.</item>
+    </plurals>
+    <string name="chatsheet_attach_manage">მართვა</string>
+    <string name="chatsheet_attach_bluetooth_only">ახლა ამ ჩატს მხოლოდ Bluetooth წვდება. თითოეული ფოტო 1 MB-ზე ნაკლებამდე იკუმშება. 1 MB-ზე დიდ ფაილებს სწრაფი გადაცემა სჭირდება.</string>
+    <string name="chatsheet_attach_photo">ფოტო, %1$s</string>
+    <string name="chatsheet_attach_photo_selected">ფოტო, %1$s, მონიშნულია %2$d</string>
+    <string name="chatsheet_attach_none_title">დაუშვით წვდომა თქვენს ფოტოებზე</string>
+    <string name="chatsheet_attach_none_body">აქ ბოლო ფოტოები ჩანს. ფოტოების სათითაოდ არჩევაც შეგიძლიათ.</string>
+    <string name="chatsheet_attach_choose">გალერეიდან არჩევა</string>
+    <string name="chatsheet_attach_allow">წვდომის დაშვება</string>
+    <string name="chatsheet_attach_original">ორიგინალი ხარისხი</string>
+    <string name="chatsheet_attach_original_off">გამორთულია: თითოეული ფოტო 1 MB-ზე ნაკლებამდე იკუმშება.</string>
+    <string name="chatsheet_attach_original_on">ფოტოებს უცვლელად აგზავნის. უფრო დიდია და ნელი.</string>
+    <string name="chatsheet_attach_original_needs_fast">სჭირდება სწრაფი გადაცემა</string>
+    <plurals name="chatsheet_attach_selected">
+        <item quantity="one">მონიშნულია %1$d</item>
+        <item quantity="other">მონიშნულია %1$d</item>
+    </plurals>
+    <string name="chatsheet_attach_select">აირჩიეთ ფოტოები</string>
+    <string name="chatsheet_attach_send">გაგზავნა</string>
+    <string name="chatsheet_attach_send_count">გაგზავნა: %1$d · %2$s</string>
+    <string name="chatsheet_attach_send_count_a11y">გაგზავნა: %1$d, %2$s</string>
+    <string name="chatsheet_forward_title">გადაგზავნა</string>
+    <string name="chatsheet_forward_search">ხალხისა და ჯგუფების ძიება</string>
+    <string name="chatsheet_forward_nearby">ახლოს</string>
+    <string name="chatsheet_forward_waits">დაფარვის გარეთ. ელოდება გასაგზავნებში.</string>
+    <string name="chatsheet_forward_photos_nearby">დაფარვის გარეთ. ფოტოები მხოლოდ ახლოს მყოფებთან იგზავნება.</string>
+    <plurals name="chatsheet_forward_members">
+        <item quantity="one">%1$d წევრი</item>
+        <item quantity="other">%1$d წევრი</item>
+    </plurals>
+    <plurals name="chatsheet_forward_members_in_range">
+        <item quantity="one">მიიღებს დაფარვაში მყოფი %1$d წევრი</item>
+        <item quantity="other">მიიღებს დაფარვაში მყოფი %1$d წევრი</item>
+    </plurals>
+    <string name="chatsheet_forward_not_available">მიუწვდომელია</string>
+    <plurals name="chatsheet_forward_send">
+        <item quantity="one">გაგზავნა %1$d ჩატში</item>
+        <item quantity="other">გაგზავნა %1$d ჩატში</item>
+    </plurals>
+    <string name="chatsheet_forward_none">ხალხი ან ჯგუფები ვერ მოიძებნა</string>
+    <string name="chatsheet_delete_one_title">წაიშალოს ეს შეტყობინება ამ ტელეფონზე?</string>
+    <plurals name="chatsheet_delete_many_title">
+        <item quantity="one">წაიშალოს %1$d შეტყობინება ამ ტელეფონზე?</item>
+        <item quantity="other">წაიშალოს %1$d შეტყობინება ამ ტელეფონზე?</item>
+    </plurals>
+    <string name="chatsheet_delete_one_body">ის დარჩება მომხმარებლის (%1$s) ტელეფონზე. ამის გაუქმება შეუძლებელია.</string>
+    <string name="chatsheet_delete_many_body">ისინი დარჩება მომხმარებლის (%1$s) ტელეფონზე. ამის გაუქმება შეუძლებელია.</string>
+    <string name="chatsheet_delete_alone_body">ამის გაუქმება შეუძლებელია.</string>
+    <string name="chatsheet_delete_confirm">წაშლა</string>
+    <string name="chatsheet_delete_everyone_option">წაიშალოს მეორე მხარესაც: %1$s</string>
+    <string name="chatsheet_delete_everyone_one_title">წაიშალოს ეს შეტყობინება ყველასთვის?</string>
+    <plurals name="chatsheet_delete_everyone_many_title">
+        <item quantity="one">წაიშალოს %1$d შეტყობინება ყველასთვის?</item>
+        <item quantity="other">წაიშალოს %1$d შეტყობინება ყველასთვის?</item>
+    </plurals>
+    <string name="chatsheet_delete_everyone_one_body">ის მომხმარებლის (%1$s) ტელეფონიდანაც წაიშლება, როცა ეს ტელეფონი დაფარვაში იქნება. ამის გაუქმება შეუძლებელია.</string>
+    <string name="chatsheet_delete_everyone_many_body">ისინი მომხმარებლის (%1$s) ტელეფონიდანაც წაიშლება, როცა ეს ტელეფონი დაფარვაში იქნება. ამის გაუქმება შეუძლებელია.</string>
+    <string name="chatsheet_clear_history_title">გასუფთავდეს ისტორია ამ ტელეფონზე?</string>
+    <string name="chatsheet_clear_history_body">შეტყობინებები დარჩება მომხმარებლის (%1$s) ტელეფონზე. თქვენი ჯერ გაუგზავნელი შეტყობინებები აღარ გაიგზავნება. ამის გაუქმება შეუძლებელია.</string>
+    <string name="chatsheet_clear_history_confirm">გასუფთავება</string>
+</resources>

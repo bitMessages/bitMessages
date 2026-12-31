@@ -1,0 +1,19 @@
+<resources>
+    <string name="people_scan_qr">QR કોડ સ્કૅન કરો</string>
+    <string name="people_section_in_area">હમણાં આ વિસ્તારમાં · %1$d</string>
+    <string name="people_section_in_area_label">હમણાં આ વિસ્તારમાં, %1$d</string>
+    <string name="people_section_in_area_empty">હમણાં આ વિસ્તારમાં</string>
+    <string name="people_section_favorites">મનપસંદ</string>
+    <string name="people_section_verified">ચકાસેલા</string>
+    <string name="people_section_recent">તાજેતરમાં દેખાયેલા</string>
+    <string name="people_section_results">“%1$s” માટેનાં પરિણામ</string>
+    <string name="people_no_one_refresh">હમણાં આ વિસ્તારમાં કોઈ નથી. ફરી શોધવા નીચે ખેંચો.</string>
+    <string name="people_no_one">હમણાં આ વિસ્તારમાં કોઈ નથી.</string>
+    <string name="people_no_results">“%1$s” સાથે મેળ ખાતું કોઈ નથી.</string>
+    <string name="people_seen">છેલ્લે %1$s</string>
+    <string name="people_favorite">મનપસંદ</string>
+    <string name="people_open_profile">પ્રોફાઇલ ખોલો</string>
+    <string name="people_empty_title">હજી કોઈ નથી</string>
+    <string name="people_empty_body">લોકો આ વિસ્તારમાં હોય ત્યારે અહીં દેખાય છે.</string>
+    <string name="people_no_selection">વ્યક્તિ પસંદ કરો</string>
+</resources>

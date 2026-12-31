@@ -1,0 +1,4 @@
+<resources>
+    <string name="voice_microphone_denied">भ्वाइस सन्देश रेकर्ड गर्न सेटिङमा यो एपलाई माइक्रोफोनको अनुमति दिनुहोस्।</string>
+    <string name="voice_recording_failed">भ्वाइस सन्देश रेकर्ड गर्न सकिएन। फेरि प्रयास गर्नुहोस्।</string>
+</resources>

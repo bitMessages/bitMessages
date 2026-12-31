@@ -1,0 +1,22 @@
+<resources>
+    <string name="wipe_close">消去せずに閉じる</string>
+    <string name="wipe_screen_title">緊急消去</string>
+    <string name="wipe_title">すべて消去しますか?</string>
+    <string name="wipe_body">すべてのチャットとあなたのIDが消去されます。この操作は取り消せません。</string>
+    <string name="wipe_title_keep_saved">チャットとIDを消去しますか?</string>
+    <string name="wipe_body_keep_saved">すべてのチャット、あなたのID、「保存したメッセージ」のボイスメッセージが消去されます。テキストのメモは通常このスマートフォンに残り、そこに転送したものから、誰と話しているか分かることがあります。この操作は取り消せません。</string>
+    <string name="wipe_failed_title">消去が完了しませんでした</string>
+    <string name="wipe_failed_body">このスマートフォンにまだデータが残っています。ボタンをもう一度長押しして再試行してください。失敗が続く場合は、空き容量を増やすかアプリを削除してください。</string>
+    <string name="wipe_hold">長押しで消去</string>
+    <string name="wipe_covered">別のアプリが画面を覆っています。消去するにはそのアプリを閉じてください。</string>
+    <plurals name="wipe_hold_description">
+        <item quantity="other">すべてのデータを消去。ダブルタップして%1$d秒間押し続けます</item>
+    </plurals>
+    <plurals name="wipe_hold_description_keep_saved">
+        <item quantity="other">チャットとIDを消去。ダブルタップして%1$d秒間押し続けます</item>
+    </plurals>
+    <string name="wipe_progress">長押しの進み具合</string>
+    <plurals name="wipe_progress_left">
+        <item quantity="other">%1$d秒後に消去します</item>
+    </plurals>
+</resources>

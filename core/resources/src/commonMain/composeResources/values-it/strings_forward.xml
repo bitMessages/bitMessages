@@ -1,0 +1,12 @@
+<resources>
+    <plurals name="forward_done">
+        <item quantity="one">Inoltrato a %1$d chat</item>
+        <item quantity="other">Inoltrato a %1$d chat</item>
+    </plurals>
+    <string name="forward_failed">Impossibile inoltrare</string>
+    <string name="forward_partly">Alcuni messaggi non sono stati inoltrati</string>
+    <plurals name="forward_count">
+        <item quantity="one">%1$d messaggio</item>
+        <item quantity="other">%1$d messaggi</item>
+    </plurals>
+</resources>

@@ -1,0 +1,35 @@
+<resources>
+    <string name="live_title">Na żywo w okolicy</string>
+    <plurals name="live_in_area">
+        <item quantity="one">%1$d w zasięgu · Publiczny</item>
+        <item quantity="few">%1$d w zasięgu · Publiczny</item>
+        <item quantity="many">%1$d w zasięgu · Publiczny</item>
+        <item quantity="other">%1$d w zasięgu · Publiczny</item>
+    </plurals>
+    <string name="live_out_of_range">Poza zasięgiem</string>
+    <string name="live_public">Czat publiczny</string>
+    <plurals name="live_in_area_description">
+        <item quantity="one">%1$d w zasięgu, publiczny</item>
+        <item quantity="few">%1$d w zasięgu, publiczny</item>
+        <item quantity="many">%1$d w zasięgu, publiczny</item>
+        <item quantity="other">%1$d w zasięgu, publiczny</item>
+    </plurals>
+    <string name="live_banner_public">Publiczny. Bez szyfrowania. Może go czytać każdy, do kogo dociera sieć.</string>
+    <string name="live_nickname_verified">%1$s, zweryfikowano</string>
+    <string name="live_nickname_fingerprint">%1$s, odcisk klucza zaczyna się od %2$s</string>
+    <string name="live_nickname_options">Otwórz opcje</string>
+    <string name="live_event_joined">%1$s jest teraz w okolicy</string>
+    <string name="live_event_you_left">Od %1$s jesteś poza tą okolicą</string>
+    <string name="live_empty_title">Nie ma jeszcze wiadomości</string>
+    <string name="live_empty_hint">Publiczny, bez szyfrowania: może go czytać każdy, do kogo dociera sieć.</string>
+    <string name="live_composer_placeholder">Napisz do wszystkich w zasięgu</string>
+    <string name="live_send">Wyślij do wszystkich w zasięgu</string>
+    <string name="live_nobody_near">Teraz nikogo nie ma w pobliżu.</string>
+    <string name="live_not_sent">Nie wysłano</string>
+    <string name="live_still_nobody">Nadal nikogo nie ma w pobliżu. Nie wysłano.</string>
+    <string name="live_still_no_bluetooth">%1$s Nie wysłano.</string>
+    <string name="live_counter_hint">Wiadomość na żywo musi zmieścić się w jednym pakiecie.</string>
+    <string name="live_counter_hint_over">Za długa na czat na żywo. Skróć ją.</string>
+    <string name="live_action_message_privately">Napisz prywatnie</string>
+    <string name="live_no_private_chat">Nie udało się otworzyć czatu prywatnego.</string>
+</resources>

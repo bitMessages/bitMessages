@@ -1,0 +1,19 @@
+<resources>
+    <string name="people_scan_qr">Skanna QR-kod</string>
+    <string name="people_section_in_area">I området nu · %1$d</string>
+    <string name="people_section_in_area_label">I området nu, %1$d</string>
+    <string name="people_section_in_area_empty">I området nu</string>
+    <string name="people_section_favorites">Favoriter</string>
+    <string name="people_section_verified">Verifierade</string>
+    <string name="people_section_recent">Nyligen sedda</string>
+    <string name="people_section_results">Resultat för ”%1$s”</string>
+    <string name="people_no_one_refresh">Ingen i området just nu. Dra nedåt för att söka igen.</string>
+    <string name="people_no_one">Ingen i området just nu.</string>
+    <string name="people_no_results">Ingen matchar ”%1$s”.</string>
+    <string name="people_seen">Sågs %1$s</string>
+    <string name="people_favorite">favorit</string>
+    <string name="people_open_profile">Öppna profil</string>
+    <string name="people_empty_title">Inga personer än</string>
+    <string name="people_empty_body">Personer visas här när de är i området.</string>
+    <string name="people_no_selection">Välj en person</string>
+</resources>

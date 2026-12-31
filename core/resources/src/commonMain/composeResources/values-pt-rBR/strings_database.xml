@@ -1,0 +1,16 @@
+<resources>
+    <string name="database_now_title">O celular não está dando acesso às suas mensagens agora</string>
+    <string name="database_now_body">Elas continuam neste celular. O app tenta de novo cada vez que você o abre. Se isso continuar, reinicie o celular.</string>
+    <string name="database_not_ready_title">O app não consegue iniciar agora</string>
+    <string name="database_not_ready_body">O celular não está deixando o app salvar as chaves dele agora. O app tenta de novo cada vez que você o abre. Se isso continuar, reinicie o celular.</string>
+    <string name="database_damaged_title">Suas mensagens não abrem</string>
+    <string name="database_damaged_body">Primeiro reinicie o celular e tente de novo. Se não adiantar, você pode apagar tudo e começar do zero.</string>
+    <string name="database_unreadable_title">Não é possível abrir suas mensagens neste celular</string>
+    <string name="database_unreadable_body">Não dá para recuperá-las. Para usar o app de novo, apague tudo e comece do zero.</string>
+    <string name="database_broken_title">Algumas mensagens neste celular não podem ser lidas</string>
+    <string name="database_broken_body">Nada foi apagado. Tente de novo ou reinicie o celular primeiro. Nesse caso, o app relê tudo o que salvou, e isso pode demorar um pouco. Se não adiantar, você pode apagar tudo e começar do zero. Aí suas mensagens, contatos e identidade se perdem.</string>
+    <string name="database_older_body">Elas vêm de uma versão de teste antiga e não dá para recuperá-las. Para usar o app de novo, apague tudo e comece do zero.</string>
+    <string name="database_try_again">Tentar de novo</string>
+    <string name="database_trying">Tentando de novo…</string>
+    <string name="database_erase">Apagar e começar do zero</string>
+</resources>

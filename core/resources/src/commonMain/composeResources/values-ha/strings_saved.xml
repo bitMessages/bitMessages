@@ -1,0 +1,21 @@
+<resources>
+    <string name="saved_title">Saƙonnin da aka adana</string>
+    <string name="saved_only_here">A wannan waya kaɗai</string>
+    <string name="saved_system_line">A wannan waya kaɗai. Ba a aika komai daga nan.</string>
+    <string name="saved_empty_hint">Bayanan kanku, a wannan waya kaɗai.</string>
+    <string name="saved_composer_hint">Bayani ga kanku</string>
+    <string name="saved_forwarded_from">An turo daga %1$s</string>
+    <string name="saved_forwarded_snackbar">An saka a Saƙonnin da aka adana</string>
+    <string name="saved_forward_failed">An kasa sakawa a Saƙonnin da aka adana</string>
+    <string name="saved_text_failed">Ba a adana ba. Rubutunku yana nan.</string>
+    <string name="saved_save">Adana</string>
+    <string name="saved_save_voice">Adana saƙon murya</string>
+    <string name="saved_rec_review">Naɗi, %1$s. A shirye don adanawa</string>
+    <string name="saved_voice_failed">Ba a iya adana saƙon muryar ba</string>
+    <string name="saved_forward_partly">Ba a adana wasu saƙonni ba</string>
+    <string name="saved_wipe_header">Gogewar gaggawa</string>
+    <string name="saved_wipe_erase">Goge Saƙonnin da aka adana ma</string>
+    <string name="saved_wipe_erase_on">Ana goge su tare da duk hirarraki</string>
+    <string name="saved_wipe_erase_off">Rubutattun bayanai yawanci suna kasancewa bayan gogewa. Saƙonnin murya kullum ana goge su.</string>
+    <string name="saved_wipe_note">Hirarraki da shaidarku kullum ana goge su. Saƙonnin da aka tura zuwa Saƙonnin da aka adana za su iya nuna waɗanda kuke magana da su.</string>
+</resources>

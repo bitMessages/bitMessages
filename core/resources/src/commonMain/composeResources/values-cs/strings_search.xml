@@ -1,0 +1,22 @@
+<resources>
+    <string name="search_open">Hledat</string>
+    <string name="search_close">Zavřít hledání</string>
+    <string name="search_close_to_tab">Zavřít hledání, zpět: %1$s</string>
+    <string name="tab_search_chats">Hledat v chatech</string>
+    <string name="tab_search_people">Hledat lidi</string>
+    <string name="search_all_chats">Všechny chaty</string>
+    <string name="search_everyone">Všichni</string>
+    <string name="search_group_chats">Chaty</string>
+    <string name="search_group_people">Lidé</string>
+    <string name="search_recent">Nedávné</string>
+    <string name="search_recent_clear_all">Vymazat vše</string>
+    <string name="search_recent_remove">Odebrat %1$s z nedávných</string>
+    <string name="search_no_results">Žádné výsledky pro „%1$s“</string>
+    <string name="search_no_results_hint">Hledá se v názvech chatů a mezi lidmi. Text zpráv přibude v pozdější aktualizaci.</string>
+    <plurals name="search_results_count">
+        <item quantity="one">%1$d výsledek</item>
+        <item quantity="few">%1$d výsledky</item>
+        <item quantity="many">%1$d výsledku</item>
+        <item quantity="other">%1$d výsledků</item>
+    </plurals>
+</resources>

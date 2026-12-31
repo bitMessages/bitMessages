@@ -1,0 +1,6 @@
+<resources>
+    <string name="onboarding_avatar_note">Tik op de avatar om hem te wijzigen.</string>
+    <string name="onboarding_fingerprint_label">Vingerafdruk van sleutel: %1$s</string>
+    <string name="onboarding_perm_note_android">Op Android 11 en ouder vraagt de app om locatie. Android heeft die nodig om via Bluetooth te zoeken.</string>
+    <string name="onboarding_location_body">Op Android 11 en ouder vindt Bluetooth geen telefoons als locatie uitstaat. De app gebruikt je locatie niet.</string>
+</resources>

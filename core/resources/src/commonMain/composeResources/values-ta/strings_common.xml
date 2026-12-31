@@ -1,0 +1,20 @@
+<resources>
+    <string name="common_back">பின்செல்</string>
+    <string name="common_close">மூடு</string>
+    <string name="common_cancel">ரத்துசெய்</string>
+    <string name="common_ok">சரி</string>
+    <string name="common_more_options">மேலும் விருப்பங்கள்</string>
+    <string name="common_clear_search">தேடலை அழி</string>
+    <string name="common_loading">ஏற்றுகிறது</string>
+    <string name="common_expanded">விரிக்கப்பட்டது</string>
+    <string name="common_collapsed">சுருக்கப்பட்டது</string>
+    <string name="common_network_details">நெட்வொர்க் விவரங்களைத் திற</string>
+    <string name="common_reactions_show_all">யார் ரியாக்ட் செய்தார்கள் எனக் காட்டு</string>
+    <string name="common_not_saved">சேமிக்கப்படவில்லை</string>
+    <plurals name="common_reactions_more">
+        <item quantity="one">மேலும் %1$d ரியாக்ஷன்</item>
+        <item quantity="other">மேலும் %1$d ரியாக்ஷன்கள்</item>
+    </plurals>
+    <string name="common_clock_title">தேதியையும் நேரத்தையும் சரிபார்க்கவும்</string>
+    <string name="common_clock_body">இந்த ஃபோனிலும் அருகிலுள்ள ஒரு ஃபோனிலும் நேரம் வேறுபடுவதால் அவை இணைய முடியவில்லை. அமைப்புகளில் தானியங்கு தேதி மற்றும் நேரத்தை இயக்கவும்.</string>
+</resources>

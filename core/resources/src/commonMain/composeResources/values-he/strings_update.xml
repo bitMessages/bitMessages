@@ -1,0 +1,4 @@
+<resources>
+    <string name="update_title">יש לעדכן את bitMessages</string>
+    <string name="update_body">ההודעות שלך נשמרו בגרסה חדשה יותר של האפליקציה. שום דבר לא נמחק. כדי לפתוח אותן, יש להתקין את הגרסה האחרונה.</string>
+</resources>

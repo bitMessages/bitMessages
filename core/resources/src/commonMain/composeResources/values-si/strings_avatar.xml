@@ -1,0 +1,136 @@
+<resources>
+    <string name="avatar_title">අවතාරයක් තෝරන්න</string>
+    <string name="avatar_close_label">නොසුරැක වසන්න</string>
+    <string name="avatar_preview_label">ඔබේ අවතාරය: %1$s, %2$s</string>
+    <string name="avatar_caption_default">පෙරනිමිය, ඔබේ යතුරෙන් සෑදූ</string>
+    <string name="avatar_caption_chosen">මෙෂ් ජාලය ළඟා වන සැමට එය ඉක්මනින් පෙනෙනු ඇත</string>
+    <string name="avatar_shuffle">මාරු කරන්න</string>
+    <string name="avatar_kind_shapes">හැඩ</string>
+    <string name="avatar_kind_emoji">ඉමෝජි</string>
+    <string name="avatar_kind_letter">අකුර</string>
+    <string name="avatar_color">වර්ණය</string>
+    <string name="avatar_emoji_label">ඉමෝජි %1$s</string>
+    <string name="avatar_letter_label">අකුර %1$s</string>
+    <string name="avatar_letter_text">ඔබේ නමේ මුල් අකුර, ඔබ තෝරන වර්ණය මත. ඔබ නම වෙනස් කළ විට එය ද වෙනස් වේ.</string>
+    <string name="avatar_group_title">සමූහ අවතාරය</string>
+    <string name="avatar_back_label">නොසුරැක ආපසු යන්න</string>
+    <string name="avatar_group_preview_label">සමූහ අවතාරය: %1$s, %2$s</string>
+    <string name="avatar_group_caption_new">සමූහයේ සියලු දෙනාට එය පෙනේ</string>
+    <string name="avatar_group_caption_default">පෙරනිමිය, සමූහයේ ID එකෙන් සෑදූ</string>
+    <string name="avatar_group_caption_chosen">සාමාජිකයින්ට එය ඊළඟ සමූහ යාවත්කාලීනය සමඟ පෙනේ</string>
+    <string name="avatar_group_letter_text">සමූහයේ නමේ මුල් අකුර, ඔබ තෝරන වර්ණය මත. සමූහයේ නම වෙනස් වූ විට එය ද වෙනස් වේ.</string>
+    <string name="avatar_use_default">පෙරනිමිය යොදන්න</string>
+    <string name="avatar_change_label">අවතාරය වෙනස් කරන්න</string>
+    <string-array name="avatar_shape_names">
+        <item>ගල් කැටය</item>
+        <item>දියමන්තිය</item>
+        <item>කඳු මුදුන</item>
+        <item>ෂඩස්‍රය</item>
+        <item>බිංදුව</item>
+        <item>කොළය</item>
+        <item>හදවත</item>
+        <item>අඩ සඳ</item>
+        <item>දිලිසීම</item>
+        <item>තරුව</item>
+        <item>පිපිරීම</item>
+        <item>හිරු</item>
+        <item>තරු ලකුණ</item>
+        <item>පැය වීදුරුව</item>
+        <item>සුළං පෙත්ත</item>
+        <item>මාලිමාව</item>
+        <item>තුන්පෙත්ත</item>
+        <item>මල</item>
+        <item>පිපුණු මල</item>
+        <item>රෝසෙට්</item>
+        <item>මල් පොකුර</item>
+        <item>වළල්ල</item>
+        <item>ඉලක්කය</item>
+        <item>ග්‍රහලෝකය</item>
+        <item>ඉරි</item>
+        <item>රළ</item>
+        <item>සිග්සැග්</item>
+        <item>ඊතල</item>
+        <item>දේදුන්න</item>
+        <item>සංඥාව</item>
+        <item>ඉක්වලයිසරය</item>
+        <item>අකුණ</item>
+        <item>පහ</item>
+        <item>තුන්කට්ටුව</item>
+        <item>රැස් වළල්ල</item>
+        <item>පොකුර</item>
+        <item>කොටු මෝස්තරය</item>
+        <item>ටයිල්</item>
+        <item>පික්සල් හදවත</item>
+        <item>පැච්වර්ක්</item>
+        <item>සිනහව</item>
+        <item>ඇස් ඉඟිය</item>
+        <item>හොල්මන</item>
+        <item>පූසා</item>
+        <item>රොබෝ</item>
+        <item>පැළය</item>
+        <item>කන්ද</item>
+        <item>මාළුවා</item>
+        <item>වලාකුළ</item>
+        <item>හිම පියල්ල</item>
+        <item>පයින් ගස</item>
+        <item>බිම්මල</item>
+        <item>ගිනි දැල්ල</item>
+        <item>පතොක්</item>
+        <item>පාද සලකුණ</item>
+        <item>පිහාටුව</item>
+        <item>ඔටුන්න</item>
+        <item>මැණික</item>
+        <item>යතුර</item>
+        <item>නැංගුරම</item>
+        <item>කුඩය</item>
+        <item>සීනුව</item>
+        <item>මග්ගය</item>
+        <item>සරුංගලය</item>
+        <item>ඝනකය</item>
+        <item>සර්පිලය</item>
+        <item>අනන්තය</item>
+        <item>හෑෂ්</item>
+        <item>අඩ</item>
+        <item>කාල් කොටස්</item>
+        <item>චක්‍රය</item>
+        <item>පුරුක්</item>
+        <item>බකමූණා</item>
+        <item>කුරුල්ලා</item>
+        <item>හාවා</item>
+        <item>වලහා</item>
+        <item>ගෙම්බා</item>
+        <item>නරියා</item>
+        <item>සමනලයා</item>
+        <item>ගොළුබෙල්ලා</item>
+    </string-array>
+    <string-array name="avatar_color_names">
+        <item>ලා රෝස මල්</item>
+        <item>ලා ඇප්‍රිකොට්</item>
+        <item>ලා අබ</item>
+        <item>ලා පාසි</item>
+        <item>ලා ටීල්</item>
+        <item>ලා අහස් නිල්</item>
+        <item>ලා අයිරිස්</item>
+        <item>ලා ඕකිඩ්</item>
+        <item>තද රෝස මල්</item>
+        <item>තද ඇප්‍රිකොට්</item>
+        <item>තද අබ</item>
+        <item>තද පාසි</item>
+        <item>තද ටීල්</item>
+        <item>තද අහස් නිල්</item>
+        <item>තද අයිරිස්</item>
+        <item>තද ඕකිඩ්</item>
+        <item>ගල්</item>
+        <item>මීදුම</item>
+        <item>මිනිරන්</item>
+        <item>මැටි දුඹුරු</item>
+        <item>ලා කොරල්</item>
+        <item>ලා දෙහි</item>
+        <item>ලා සාගර</item>
+        <item>ලා වයලට්</item>
+        <item>තද කොරල්</item>
+        <item>තද දෙහි</item>
+        <item>තද සාගර</item>
+        <item>තද වයලට්</item>
+    </string-array>
+</resources>

@@ -1,0 +1,6 @@
+<resources>
+    <string name="onboarding_avatar_note">Հպեք ավատարին՝ այն փոխելու համար։</string>
+    <string name="onboarding_fingerprint_label">Մատնահետք՝ %1$s</string>
+    <string name="onboarding_perm_note_android">Android 11-ում և ավելի հին տարբերակներում հավելվածը խնդրում է տեղորոշման թույլտվություն։ Android-ին այն պետք է Bluetooth սարքեր որոնելու համար։</string>
+    <string name="onboarding_location_body">Android 11-ում և ավելի հին տարբերակներում Bluetooth-ը հեռախոսներ չի գտնում, քանի դեռ տեղորոշումն անջատված է։ Հավելվածը չի օգտագործում ձեր գտնվելու վայրը։</string>
+</resources>

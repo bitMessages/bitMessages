@@ -1,0 +1,136 @@
+<resources>
+    <string name="avatar_title">Válassz avatart</string>
+    <string name="avatar_close_label">Bezárás mentés nélkül</string>
+    <string name="avatar_preview_label">Az avatarod: %1$s, %2$s</string>
+    <string name="avatar_caption_default">Alapértelmezett, a kulcsodból készült</string>
+    <string name="avatar_caption_chosen">Hamarosan mindenki látja, akit a háló elér</string>
+    <string name="avatar_shuffle">Véletlen</string>
+    <string name="avatar_kind_shapes">Formák</string>
+    <string name="avatar_kind_emoji">Emoji</string>
+    <string name="avatar_kind_letter">Betű</string>
+    <string name="avatar_color">Szín</string>
+    <string name="avatar_emoji_label">%1$s emoji</string>
+    <string name="avatar_letter_label">%1$s betű</string>
+    <string name="avatar_letter_text">A neved első betűje a választott színen. A neveddel együtt változik.</string>
+    <string name="avatar_group_title">Csoport avatarja</string>
+    <string name="avatar_back_label">Vissza mentés nélkül</string>
+    <string name="avatar_group_preview_label">A csoport avatarja: %1$s, %2$s</string>
+    <string name="avatar_group_caption_new">A csoportban mindenki látja</string>
+    <string name="avatar_group_caption_default">Alapértelmezett, a csoport azonosítójából készült</string>
+    <string name="avatar_group_caption_chosen">A tagok a következő csoportfrissítéssel látják</string>
+    <string name="avatar_group_letter_text">A csoportnév első betűje a választott színen. Változik, ha a csoportot átnevezik.</string>
+    <string name="avatar_use_default">Alapértelmezett használata</string>
+    <string name="avatar_change_label">Avatar módosítása</string>
+    <string-array name="avatar_shape_names">
+        <item>Kavics</item>
+        <item>Gyémánt</item>
+        <item>Csúcs</item>
+        <item>Hatszög</item>
+        <item>Csepp</item>
+        <item>Levél</item>
+        <item>Szív</item>
+        <item>Félhold</item>
+        <item>Szikra</item>
+        <item>Csillag</item>
+        <item>Kitörés</item>
+        <item>Nap</item>
+        <item>Csillagjel</item>
+        <item>Homokóra</item>
+        <item>Szélforgó</item>
+        <item>Iránytű</item>
+        <item>Lóhere</item>
+        <item>Virág</item>
+        <item>Virágzás</item>
+        <item>Rozetta</item>
+        <item>Szirom</item>
+        <item>Gyűrű</item>
+        <item>Célpont</item>
+        <item>Bolygó</item>
+        <item>Csíkok</item>
+        <item>Hullámok</item>
+        <item>Cikcakk</item>
+        <item>Nyílhegyek</item>
+        <item>Szivárvány</item>
+        <item>Jel</item>
+        <item>Hangszínszabályzó</item>
+        <item>Villám</item>
+        <item>Ötös</item>
+        <item>Hármas</item>
+        <item>Glória</item>
+        <item>Fürt</item>
+        <item>Sakktábla</item>
+        <item>Csempék</item>
+        <item>Pixelszív</item>
+        <item>Foltvarrás</item>
+        <item>Mosoly</item>
+        <item>Kacsintás</item>
+        <item>Szellem</item>
+        <item>Macska</item>
+        <item>Robot</item>
+        <item>Hajtás</item>
+        <item>Hegy</item>
+        <item>Hal</item>
+        <item>Felhő</item>
+        <item>Hópehely</item>
+        <item>Fenyő</item>
+        <item>Gomba</item>
+        <item>Láng</item>
+        <item>Kaktusz</item>
+        <item>Mancs</item>
+        <item>Toll</item>
+        <item>Korona</item>
+        <item>Drágakő</item>
+        <item>Kulcs</item>
+        <item>Horgony</item>
+        <item>Esernyő</item>
+        <item>Harang</item>
+        <item>Bögre</item>
+        <item>Papírsárkány</item>
+        <item>Kocka</item>
+        <item>Spirál</item>
+        <item>Végtelen</item>
+        <item>Kettőskereszt</item>
+        <item>Fél</item>
+        <item>Negyedek</item>
+        <item>Körforgás</item>
+        <item>Láncszemek</item>
+        <item>Bagoly</item>
+        <item>Madár</item>
+        <item>Nyuszi</item>
+        <item>Medve</item>
+        <item>Béka</item>
+        <item>Róka</item>
+        <item>Lepke</item>
+        <item>Csiga</item>
+    </string-array>
+    <string-array name="avatar_color_names">
+        <item>Világos rózsa</item>
+        <item>Világos barack</item>
+        <item>Világos mustár</item>
+        <item>Világos moha</item>
+        <item>Világos kékeszöld</item>
+        <item>Világos égkék</item>
+        <item>Világos írisz</item>
+        <item>Világos orchidea</item>
+        <item>Élénk rózsa</item>
+        <item>Élénk barack</item>
+        <item>Élénk mustár</item>
+        <item>Élénk moha</item>
+        <item>Élénk kékeszöld</item>
+        <item>Élénk égkék</item>
+        <item>Élénk írisz</item>
+        <item>Élénk orchidea</item>
+        <item>Kő</item>
+        <item>Köd</item>
+        <item>Grafit</item>
+        <item>Umbra</item>
+        <item>Világos korall</item>
+        <item>Világos lime</item>
+        <item>Világos óceán</item>
+        <item>Világos ibolya</item>
+        <item>Élénk korall</item>
+        <item>Élénk lime</item>
+        <item>Élénk óceán</item>
+        <item>Élénk ibolya</item>
+    </string-array>
+</resources>

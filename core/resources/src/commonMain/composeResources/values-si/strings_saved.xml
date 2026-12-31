@@ -1,0 +1,21 @@
+<resources>
+    <string name="saved_title">සුරැකි පණිවිඩ</string>
+    <string name="saved_only_here">මේ දුරකථනයේ පමණි</string>
+    <string name="saved_system_line">මේ දුරකථනයේ පමණි. මෙහි කිසිවක් යවන්නේ නැත.</string>
+    <string name="saved_empty_hint">ඔබටම සටහන්, මේ දුරකථනයේ පමණි.</string>
+    <string name="saved_composer_hint">ඔබටම සටහනක්</string>
+    <string name="saved_forwarded_from">%1$s වෙතින් ඉදිරියට යැවූ</string>
+    <string name="saved_forwarded_snackbar">“සුරැකි පණිවිඩ” වෙත සුරැකුවා</string>
+    <string name="saved_forward_failed">“සුරැකි පණිවිඩ” වෙත සුරැකිය නොහැකි වුණා</string>
+    <string name="saved_text_failed">සුරැකුණේ නැත. ඔබ ලියූ දේ තවම මෙහි ඇත.</string>
+    <string name="saved_save">සුරකින්න</string>
+    <string name="saved_save_voice">හඬ පණිවිඩය සුරකින්න</string>
+    <string name="saved_rec_review">පටිගත කිරීම, %1$s. සුරැකීමට සූදානම්</string>
+    <string name="saved_voice_failed">හඬ පණිවිඩය සුරැකිය නොහැකි වුණා</string>
+    <string name="saved_forward_partly">සමහර පණිවිඩ සුරැකුණේ නැත</string>
+    <string name="saved_wipe_header">හදිසි මැකීම</string>
+    <string name="saved_wipe_erase">“සුරැකි පණිවිඩ” ද මකන්න</string>
+    <string name="saved_wipe_erase_on">සියලු සංවාද සමඟ මැකේ</string>
+    <string name="saved_wipe_erase_off">හදිසි මැකීමෙන් පසු පෙළ සටහන් සාමාන්‍යයෙන් ඉතිරි වේ. හඬ පණිවිඩ සැමවිටම මැකේ.</string>
+    <string name="saved_wipe_note">සංවාද සහ ඔබේ අනන්‍යතාව සැමවිටම මැකේ. “සුරැකි පණිවිඩ” හි ඇති ඉදිරියට යැවූ පණිවිඩවලින් ඔබ කතා කරන අය කවුදැයි හෙළි විය හැක.</string>
+</resources>

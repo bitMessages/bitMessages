@@ -1,0 +1,16 @@
+<resources>
+    <string name="database_now_title">Je berichten zijn nu niet te lezen, je telefoon laat het niet toe</string>
+    <string name="database_now_body">Ze staan nog op deze telefoon. De app probeert het telkens opnieuw als je hem opent. Blijft dit gebeuren, start de telefoon dan opnieuw op.</string>
+    <string name="database_not_ready_title">De app kan nu niet starten</string>
+    <string name="database_not_ready_body">De telefoon laat de app nu geen sleutels bewaren. De app probeert het telkens opnieuw als je hem opent. Blijft dit gebeuren, start de telefoon dan opnieuw op.</string>
+    <string name="database_damaged_title">Je berichten gaan niet open</string>
+    <string name="database_damaged_body">Start eerst de telefoon opnieuw op en probeer het dan nog eens. Helpt dat niet, dan kun je alles wissen en opnieuw beginnen.</string>
+    <string name="database_unreadable_title">Je berichten op deze telefoon gaan niet open</string>
+    <string name="database_unreadable_body">Ze zijn niet te herstellen. Wis alles en begin opnieuw om de app weer te gebruiken.</string>
+    <string name="database_broken_title">Sommige berichten op deze telefoon zijn niet te lezen</string>
+    <string name="database_broken_body">Er is niets verwijderd. Probeer het opnieuw of start eerst de telefoon opnieuw op. De app loopt dan alles na wat bewaard is en dat kan even duren. Helpt dat niet, dan kun je alles wissen en opnieuw beginnen. Je verliest dan de berichten, contacten en je identiteit.</string>
+    <string name="database_older_body">Ze komen uit een oude testversie en zijn niet te herstellen. Wis alles en begin opnieuw om de app weer te gebruiken.</string>
+    <string name="database_try_again">Probeer opnieuw</string>
+    <string name="database_trying">Nieuwe poging…</string>
+    <string name="database_erase">Wis en begin opnieuw</string>
+</resources>

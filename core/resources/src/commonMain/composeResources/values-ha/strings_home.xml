@@ -1,0 +1,153 @@
+<resources>
+    <string name="home_title">bitMessages</string>
+    <string name="home_title_label">bitMessages. Danna ku riƙe don fara gogewar gaggawa</string>
+    <string name="home_wipe_counting">Za a goge dukkan bayanai cikin daƙiƙa %1$d</string>
+    <string name="home_wipe_body">Hirarraki, mabuɗai da lambobi na wannan waya. Kashe fuskar waya yana tsayar da shi</string>
+    <string name="home_wipe_counting_keep_saved">Za a goge hirarraki da shaidarku cikin daƙiƙa %1$d</string>
+    <string name="home_wipe_body_keep_saved">Saƙonnin da aka adana yawanci suna kasancewa. Kashe fuskar waya yana tsayar da shi</string>
+    <string name="home_wipe_cancel_label">Soke. Ba za a goge komai ba</string>
+    <string name="home_wipe_stopped">Ba a goge komai ba</string>
+    <string name="home_wipe_stopped_left">An tsaya lokacin da kuka bar wannan shafi. Ba a goge komai ba</string>
+    <plurals name="home_chip_in_area">
+        <item quantity="one">Peer %1$d a kusa. Hanyar sadarwar Bluetooth a kunne take.</item>
+        <item quantity="other">Peers %1$d a kusa. Hanyar sadarwar Bluetooth a kunne take.</item>
+    </plurals>
+    <string name="home_chip_no_peers">Babu peers a kusa. Hanyar sadarwar Bluetooth a kunne take.</string>
+    <string name="home_chip_bluetooth_on">Hanyar sadarwar Bluetooth a kunne take.</string>
+    <string name="home_chip_bluetooth_off">Bluetooth a kashe take.</string>
+    <string name="home_chip_bluetooth_not_allowed">Ba a ba da izinin Bluetooth ba.</string>
+    <string name="home_chip_location_off">Wuri a kashe yake.</string>
+    <string name="home_chip_short_bluetooth_off">Bluetooth a kashe</string>
+    <string name="home_bt_off_title">Bluetooth a kashe take</string>
+    <string name="home_bt_off_body">Ku kunna ta a saitunan waya. Idan babu ita, manhajar ba za ta iya samun mutane ko aika saƙonni ba.</string>
+    <string name="home_bt_denied_title">Ba a ba da izinin Bluetooth ba</string>
+    <string name="home_bt_denied_body">Ku ba da izinin Bluetooth don manhajar ta sami peers kuma ta aika saƙonni.</string>
+    <string name="home_bt_denied_action">Ba da izinin Bluetooth</string>
+    <string name="home_location_off_title">Wuri a kashe yake</string>
+    <string name="home_location_off_body">A wannan sigar Android, manhajar ba ta samun peers idan wuri a kashe yake.</string>
+    <string name="home_live_area">Hirar kusa</string>
+    <plurals name="home_live_area_sub">
+        <item quantity="one">%1$d a kusa · Ta kowa</item>
+        <item quantity="other">%1$d a kusa · Ta kowa</item>
+    </plurals>
+    <plurals name="home_live_area_label">
+        <item quantity="one">Hirar kusa, hira ta kowa. Peer %1$d a kusa</item>
+        <item quantity="other">Hirar kusa, hira ta kowa. Peers %1$d a kusa</item>
+    </plurals>
+    <string name="home_live_area_nobody">Babu kowa a kusa yanzu</string>
+    <string name="home_live_area_bluetooth_off">Kunna Bluetooth don shiga</string>
+    <string name="home_live_area_not_allowed">Ba da izinin Bluetooth don shiga</string>
+    <string name="home_live_area_location_off">Kunna wuri don shiga</string>
+    <string name="home_live_area_label_state">Hirar kusa, hira ta kowa. %1$s</string>
+    <string name="home_live_area_label_unknown">Hirar kusa, hira ta kowa</string>
+    <string name="home_row_group">rukuni</string>
+    <string name="home_row_pinned">an maƙala</string>
+    <string name="home_row_muted">an kashe sauti</string>
+    <plurals name="home_row_hops">
+        <item quantity="one">Ta mataki %1$d</item>
+        <item quantity="other">Ta matakai %1$d</item>
+    </plurals>
+    <plurals name="home_row_unread">
+        <item quantity="one">%1$d da ba a karanta ba</item>
+        <item quantity="other">%1$d da ba a karanta ba</item>
+    </plurals>
+    <string name="home_preview_sender">%1$s: %2$s</string>
+    <string name="home_preview_draft">Daftari:</string>
+    <string name="home_preview_voice">Saƙon murya, %1$s</string>
+    <string name="home_preview_photo">Hoto · %1$s</string>
+    <string name="home_preview_photo_label">Hoto, %1$s</string>
+    <string name="home_preview_file">%1$s · %2$s</string>
+    <string name="home_preview_file_label">Fayil, %1$s</string>
+    <string name="home_preview_file_label_caption">Fayil, %1$s, %2$s</string>
+    <string name="home_preview_reaction">Martanin %1$s: %2$s ga “%3$s”</string>
+    <string name="home_status_failed">Bai tafi ba</string>
+    <string name="home_action_pin">Maƙala</string>
+    <string name="home_action_unpin">Cire maƙala</string>
+    <string name="home_action_mute">Kashe sauti</string>
+    <string name="home_action_unmute">Kunna sauti</string>
+    <string name="home_action_archive">Saka a taska</string>
+    <string name="home_action_unarchive">Cire daga taska</string>
+    <string name="home_action_delete">Share</string>
+    <string name="home_action_open">Buɗe hira</string>
+    <string name="home_action_select">Zaɓa</string>
+    <string name="home_action_unselect">Soke zaɓi</string>
+    <plurals name="home_selected">
+        <item quantity="one">An zaɓi %1$d</item>
+        <item quantity="other">An zaɓi %1$d</item>
+    </plurals>
+    <string name="home_cancel_selection">Soke zaɓi</string>
+    <string name="home_archived">Taska</string>
+    <plurals name="home_archived_label">
+        <item quantity="one">Taska, hira %1$d</item>
+        <item quantity="other">Taska, hirarraki %1$d</item>
+    </plurals>
+    <plurals name="home_empty_peers">
+        <item quantity="one">Peer %1$d a kusa. Taɓa alamar ƙari don rubuta wa wani.</item>
+        <item quantity="other">Peers %1$d a kusa. Taɓa alamar ƙari don rubuta wa wani.</item>
+    </plurals>
+    <string name="home_empty_open_live">Buɗe Hirar kusa</string>
+    <string name="home_no_results_title">Ba a sami hira ba</string>
+    <string name="home_no_results_body">Babu hirar da ta dace da “%1$s”.</string>
+    <string name="home_create">Sabon saƙo ko sabon rukuni</string>
+    <string name="home_new_message">Sabon saƙo</string>
+    <string name="home_new_group_size">Har mutane %1$d</string>
+    <string name="home_new_scan">Sikanin lambar QR</string>
+    <string name="home_new_scan_body">Tabbatar da aboki ku fara hira</string>
+    <string name="home_new_bt_off">Bluetooth a kashe take, don haka ba a nuna waɗanda ke kusa. Saƙonni ga mutanen da kuka sani suna jira a Akwatin fita.</string>
+    <string name="home_new_bt_denied">Ba a yarda wa manhajar ta yi amfani da Bluetooth ba, don haka ba a nuna waɗanda ke kusa. Saƙonni ga mutanen da kuka sani suna jira a Akwatin fita.</string>
+    <string name="home_new_location_off">Wuri a kashe yake, don haka ba a nuna waɗanda ke kusa a wannan sigar Android. Saƙonni ga mutanen da kuka sani suna jira a Akwatin fita.</string>
+    <plurals name="home_snackbar_deleted">
+        <item quantity="one">An share hira %1$d</item>
+        <item quantity="other">An share hirarraki %1$d</item>
+    </plurals>
+    <string name="home_snackbar_undo">Mayar</string>
+    <plurals name="home_snackbar_left_area">
+        <item quantity="one">Kun bar yankin. Rukuni %1$d ba ya kusa.</item>
+        <item quantity="other">Kun bar yankin. Rukunoni %1$d ba sa kusa.</item>
+    </plurals>
+    <string name="home_network_title">Hanyar sadarwa</string>
+    <string name="home_network_in_area">A kusa</string>
+    <string name="home_network_nearby">A kusa (mataki 1)</string>
+    <string name="home_network_via_hops">Ta matakai (har 7)</string>
+    <plurals name="home_network_peers">
+        <item quantity="one">Peer %1$d</item>
+        <item quantity="other">Peers %1$d</item>
+    </plurals>
+    <string name="home_network_fast_transfer">Aikawa mai sauri</string>
+    <string name="home_network_battery">Yanayin baturi</string>
+    <string name="home_network_on">A kunne</string>
+    <string name="home_network_off">A kashe</string>
+    <string name="home_network_not_allowed">Ba a ba da izini ba</string>
+    <string name="home_network_location_off">Wuri a kashe</string>
+    <string name="home_battery_balanced">Daidaitacce</string>
+    <string name="home_battery_saver">Tattalin baturi</string>
+    <string name="home_battery_always_on">A kunne koyaushe</string>
+    <string name="home_network_settings">Saitunan hanyar sadarwa</string>
+    <string name="home_archive_back">Koma zuwa hirarraki</string>
+    <string name="home_archive_note">Hira tana komawa Hirarraki idan sabon saƙo ya zo. Hirarrakin da aka kashe wa sauti suna kasancewa a nan.</string>
+    <string name="home_archive_empty">Babu hira a taska</string>
+    <string-array name="home_weekdays">
+        <item>Lit</item>
+        <item>Tal</item>
+        <item>Lar</item>
+        <item>Alh</item>
+        <item>Jum</item>
+        <item>Asa</item>
+        <item>Lah</item>
+    </string-array>
+    <string-array name="home_months">
+        <item>Jan</item>
+        <item>Fab</item>
+        <item>Mar</item>
+        <item>Afi</item>
+        <item>May</item>
+        <item>Yun</item>
+        <item>Yul</item>
+        <item>Agu</item>
+        <item>Sat</item>
+        <item>Okt</item>
+        <item>Nuw</item>
+        <item>Dis</item>
+    </string-array>
+    <string name="home_date">%2$s %1$d</string>
+</resources>

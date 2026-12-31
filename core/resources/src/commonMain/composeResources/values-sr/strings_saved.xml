@@ -1,0 +1,21 @@
+<resources>
+    <string name="saved_title">Сачуване поруке</string>
+    <string name="saved_only_here">Само на овом телефону</string>
+    <string name="saved_system_line">Само на овом телефону. Ништа одавде се не шаље.</string>
+    <string name="saved_empty_hint">Белешке за вас, само на овом телефону.</string>
+    <string name="saved_composer_hint">Белешка за мене</string>
+    <string name="saved_forwarded_from">Прослеђено од: %1$s</string>
+    <string name="saved_forwarded_snackbar">Сачувано у Сачуване поруке</string>
+    <string name="saved_forward_failed">Чување у Сачуване поруке није успело</string>
+    <string name="saved_text_failed">Није сачувано. Ваш текст је и даље овде.</string>
+    <string name="saved_save">Сачувај</string>
+    <string name="saved_save_voice">Сачувај гласовну поруку</string>
+    <string name="saved_rec_review">Снимање, %1$s. Спремно за чување</string>
+    <string name="saved_voice_failed">Гласовна порука није могла да се сачува</string>
+    <string name="saved_forward_partly">Неке поруке нису сачуване</string>
+    <string name="saved_wipe_header">Хитно брисање</string>
+    <string name="saved_wipe_erase">Избриши и Сачуване поруке</string>
+    <string name="saved_wipe_erase_on">Бришу се са свим ћаскањима</string>
+    <string name="saved_wipe_erase_off">Текстуалне белешке обично остају после брисања. Гласовне поруке се увек бришу.</string>
+    <string name="saved_wipe_note">Ћаскања и ваш идентитет се увек бришу. Прослеђене поруке у Сачуваним порукама могу да открију са ким разговарате.</string>
+</resources>

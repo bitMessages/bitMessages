@@ -1,0 +1,19 @@
+<resources>
+    <string name="people_scan_qr">Սկանավորել QR կոդ</string>
+    <string name="people_section_in_area">Այժմ մոտակայքում · %1$d</string>
+    <string name="people_section_in_area_label">Այժմ մոտակայքում, %1$d</string>
+    <string name="people_section_in_area_empty">Այժմ մոտակայքում</string>
+    <string name="people_section_favorites">Ընտրյալներ</string>
+    <string name="people_section_verified">Հաստատված</string>
+    <string name="people_section_recent">Վերջերս տեսածներ</string>
+    <string name="people_section_results">Արդյունքներ՝ «%1$s»</string>
+    <string name="people_no_one_refresh">Հիմա մոտակայքում ոչ ոք չկա։ Քաշեք ներքև՝ նորից որոնելու համար։</string>
+    <string name="people_no_one">Հիմա մոտակայքում ոչ ոք չկա։</string>
+    <string name="people_no_results">«%1$s» հարցմամբ ոչ ոք չկա։</string>
+    <string name="people_seen">Վերջին անգամ՝ %1$s</string>
+    <string name="people_favorite">ընտրյալ</string>
+    <string name="people_open_profile">Բացել պրոֆիլը</string>
+    <string name="people_empty_title">Մարդիկ դեռ չկան</string>
+    <string name="people_empty_body">Մարդիկ կերևան այստեղ, երբ լինեն մոտակայքում։</string>
+    <string name="people_no_selection">Ընտրեք մարդու</string>
+</resources>

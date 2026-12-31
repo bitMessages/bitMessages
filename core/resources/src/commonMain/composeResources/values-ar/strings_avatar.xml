@@ -1,0 +1,136 @@
+<resources>
+    <string name="avatar_title">اختيار صورة رمزية</string>
+    <string name="avatar_close_label">إغلاق دون حفظ</string>
+    <string name="avatar_preview_label">صورتك الرمزية: %1$s، %2$s</string>
+    <string name="avatar_caption_default">الافتراضية، مصنوعة من مفتاحك</string>
+    <string name="avatar_caption_chosen">سيراها قريبًا كل من تصل إليه الشبكة</string>
+    <string name="avatar_shuffle">عشوائية</string>
+    <string name="avatar_kind_shapes">أشكال</string>
+    <string name="avatar_kind_emoji">إيموجي</string>
+    <string name="avatar_kind_letter">حرف</string>
+    <string name="avatar_color">اللون</string>
+    <string name="avatar_emoji_label">الإيموجي %1$s</string>
+    <string name="avatar_letter_label">الحرف %1$s</string>
+    <string name="avatar_letter_text">الحرف الأول من اسمك باللون الذي تختاره. يتغير مع اسمك.</string>
+    <string name="avatar_group_title">صورة المجموعة</string>
+    <string name="avatar_back_label">رجوع دون حفظ</string>
+    <string name="avatar_group_preview_label">صورة المجموعة: %1$s، %2$s</string>
+    <string name="avatar_group_caption_new">يراها كل من في المجموعة</string>
+    <string name="avatar_group_caption_default">الافتراضية، مصنوعة من معرّف المجموعة</string>
+    <string name="avatar_group_caption_chosen">يراها الأعضاء عند تحديث المجموعة التالي</string>
+    <string name="avatar_group_letter_text">الحرف الأول من اسم المجموعة باللون الذي تختاره. يتغير مع الاسم.</string>
+    <string name="avatar_use_default">استخدام الافتراضية</string>
+    <string name="avatar_change_label">تغيير الصورة الرمزية</string>
+    <string-array name="avatar_shape_names">
+        <item>حصاة</item>
+        <item>معيّن</item>
+        <item>قمة</item>
+        <item>سداسي</item>
+        <item>قطرة</item>
+        <item>ورقة</item>
+        <item>قلب</item>
+        <item>هلال</item>
+        <item>شرارة</item>
+        <item>نجمة</item>
+        <item>انفجار</item>
+        <item>شمس</item>
+        <item>علامة النجمة</item>
+        <item>ساعة رملية</item>
+        <item>مروحة ورقية</item>
+        <item>بوصلة</item>
+        <item>برسيم</item>
+        <item>زهرة</item>
+        <item>إزهار</item>
+        <item>وردة زخرفية</item>
+        <item>زهرة الكرز</item>
+        <item>حلقة</item>
+        <item>هدف</item>
+        <item>كوكب</item>
+        <item>خطوط</item>
+        <item>أمواج</item>
+        <item>متعرج</item>
+        <item>أسهم</item>
+        <item>قوس قزح</item>
+        <item>إشارة</item>
+        <item>معادل صوت</item>
+        <item>برق</item>
+        <item>خماسية</item>
+        <item>ثلاثية</item>
+        <item>هالة</item>
+        <item>عنقود</item>
+        <item>رقعة شطرنج</item>
+        <item>بلاط</item>
+        <item>قلب بكسل</item>
+        <item>مرقّعات</item>
+        <item>ابتسامة</item>
+        <item>غمزة</item>
+        <item>شبح</item>
+        <item>قطة</item>
+        <item>روبوت</item>
+        <item>برعم</item>
+        <item>جبل</item>
+        <item>سمكة</item>
+        <item>سحابة</item>
+        <item>ندفة ثلج</item>
+        <item>صنوبر</item>
+        <item>فطر</item>
+        <item>لهب</item>
+        <item>صبار</item>
+        <item>كف حيوان</item>
+        <item>ريشة</item>
+        <item>تاج</item>
+        <item>جوهرة</item>
+        <item>مفتاح</item>
+        <item>مرساة</item>
+        <item>مظلة</item>
+        <item>جرس</item>
+        <item>كوب</item>
+        <item>طائرة ورقية</item>
+        <item>مكعب</item>
+        <item>حلزون</item>
+        <item>لا نهاية</item>
+        <item>زائد</item>
+        <item>نصف</item>
+        <item>أرباع</item>
+        <item>دورة</item>
+        <item>رابط</item>
+        <item>بومة</item>
+        <item>طائر</item>
+        <item>أرنب</item>
+        <item>دب</item>
+        <item>ضفدع</item>
+        <item>ثعلب</item>
+        <item>فراشة</item>
+        <item>قوقعة</item>
+    </string-array>
+    <string-array name="avatar_color_names">
+        <item>وردي فاتح</item>
+        <item>مشمشي فاتح</item>
+        <item>خردلي فاتح</item>
+        <item>طحلبي فاتح</item>
+        <item>أزرق مخضر فاتح</item>
+        <item>سماوي فاتح</item>
+        <item>سوسني فاتح</item>
+        <item>أوركيدي فاتح</item>
+        <item>وردي داكن</item>
+        <item>مشمشي داكن</item>
+        <item>خردلي داكن</item>
+        <item>طحلبي داكن</item>
+        <item>أزرق مخضر داكن</item>
+        <item>سماوي داكن</item>
+        <item>سوسني داكن</item>
+        <item>أوركيدي داكن</item>
+        <item>حجري</item>
+        <item>ضبابي</item>
+        <item>غرافيت</item>
+        <item>ترابي</item>
+        <item>مرجاني فاتح</item>
+        <item>ليموني فاتح</item>
+        <item>محيطي فاتح</item>
+        <item>بنفسجي فاتح</item>
+        <item>مرجاني داكن</item>
+        <item>ليموني داكن</item>
+        <item>محيطي داكن</item>
+        <item>بنفسجي داكن</item>
+    </string-array>
+</resources>

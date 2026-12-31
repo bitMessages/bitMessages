@@ -1,0 +1,31 @@
+<resources>
+    <string name="live_title">የአቅራቢያ ውይይት</string>
+    <plurals name="live_in_area">
+        <item quantity="one">%1$d በአቅራቢያ · ይፋዊ</item>
+        <item quantity="other">%1$d በአቅራቢያ · ይፋዊ</item>
+    </plurals>
+    <string name="live_out_of_range">ከክልል ውጪ</string>
+    <string name="live_public">ይፋዊ ውይይት</string>
+    <plurals name="live_in_area_description">
+        <item quantity="one">%1$d በአቅራቢያ፣ ይፋዊ</item>
+        <item quantity="other">%1$d በአቅራቢያ፣ ይፋዊ</item>
+    </plurals>
+    <string name="live_banner_public">ይፋዊ። አልተመሰጠረም። አውታረ መረቡ የሚደርሰው ማንኛውም ሰው ይህን ማንበብ ይችላል።</string>
+    <string name="live_nickname_verified">%1$s፣ የተረጋገጠ</string>
+    <string name="live_nickname_fingerprint">%1$s፣ የቁልፍ አሻራው የሚጀምረው በ%2$s ነው</string>
+    <string name="live_nickname_options">አማራጮችን ክፈት</string>
+    <string name="live_event_joined">%1$s ወደ አካባቢው ገብተዋል</string>
+    <string name="live_event_you_left">ከአካባቢው ወጥተዋል፦ %1$s</string>
+    <string name="live_empty_title">እስካሁን ምንም መልእክት የለም</string>
+    <string name="live_empty_hint">ይፋዊ፣ ያልተመሰጠረ፦ አውታረ መረቡ የሚደርሰው ማንኛውም ሰው ማንበብ ይችላል።</string>
+    <string name="live_composer_placeholder">በአቅራቢያ ላሉ ሁሉ ይጻፉ</string>
+    <string name="live_send">በአቅራቢያ ላሉ ሁሉ ላክ</string>
+    <string name="live_nobody_near">አሁን በቅርብ ማንም የለም።</string>
+    <string name="live_not_sent">አልተላከም</string>
+    <string name="live_still_nobody">አሁንም በቅርብ ማንም የለም። አልተላከም።</string>
+    <string name="live_still_no_bluetooth">%1$s አልተላከም።</string>
+    <string name="live_counter_hint">የአቅራቢያ ውይይት መልእክት በአንድ ፓኬት ውስጥ ይገባል።</string>
+    <string name="live_counter_hint_over">ለአቅራቢያ ውይይት በጣም ረጅም ነው። ያሳጥሩት።</string>
+    <string name="live_action_message_privately">በግል ጻፍ</string>
+    <string name="live_no_private_chat">የግል ውይይቱን መክፈት አልተቻለም።</string>
+</resources>

@@ -1,0 +1,57 @@
+<resources>
+    <plurals name="outbox_waiting">
+        <item quantity="one">%1$d чака</item>
+        <item quantity="other">%1$d чакат</item>
+    </plurals>
+    <plurals name="outbox_failed">
+        <item quantity="one">%1$d не е изпратено</item>
+        <item quantity="other">%1$d не са изпратени</item>
+    </plurals>
+    <string name="outbox_summary">%1$s · %2$s</string>
+    <string name="outbox_summary_label">%1$s, %2$s</string>
+    <string name="outbox_nothing">Нищо не чака</string>
+    <string name="outbox_line_android">Оптимизирането на батерията може да спре приложението на заден план.</string>
+    <string name="outbox_line_ios">Доставката е по-бавна, когато приложението не е отворено.</string>
+    <string name="outbox_line_empty">Тук чакат съобщенията до peers и членове на групи извън обхват.</string>
+    <string name="outbox_reason_out_of_range">Peer извън обхват от %1$s</string>
+    <string name="outbox_reason_out_of_range_now">Peer извън обхват</string>
+    <string name="outbox_reason_sending">Изпраща се сега</string>
+    <string name="outbox_reason_waiting_recipient">Чака телефона на получателя</string>
+    <string name="outbox_reason_in_range_not_sent">Peer в обхват, още не е изпратено</string>
+    <string name="outbox_reason_no_peers">Няма peers наблизо от %1$s</string>
+    <string name="outbox_reason_photo">Снимката ще тръгне, когато %1$s е наблизо.</string>
+    <string name="outbox_reason_delivered">Доставено на %1$d от %2$d</string>
+    <plurals name="outbox_reason_waiting_members">
+        <item quantity="one">Чака %1$d член</item>
+        <item quantity="other">Чака %1$d членове</item>
+    </plurals>
+    <string name="outbox_reason_failed">Недоставено</string>
+    <plurals name="outbox_reason_not_delivered">
+        <item quantity="one">Не е доставено на %1$d член</item>
+        <item quantity="other">Не е доставено на %1$d членове</item>
+    </plurals>
+    <string name="outbox_fails_in">Изтича след %1$d ч</string>
+    <plurals name="outbox_fails_in_label">
+        <item quantity="one">Изтича след %1$d час</item>
+        <item quantity="other">Изтича след %1$d часа</item>
+    </plurals>
+    <string name="outbox_partly_delivered">Доставено на %1$d от %2$d. Срокът за изпращане изтече</string>
+    <string name="outbox_too_old">Твърде старо за повторно изпращане</string>
+    <string name="outbox_cancel">Отказ</string>
+    <string name="outbox_delete">Изтриване</string>
+    <string name="outbox_retry">Нов опит сега</string>
+    <string name="outbox_send_again">Изпращане отново</string>
+    <string name="outbox_cancel_label">Отказ от съобщението до %1$s</string>
+    <string name="outbox_retry_label">Нов опит сега за съобщението до %1$s</string>
+    <string name="outbox_delete_label">Изтриване на съобщението до %1$s</string>
+    <string name="outbox_send_again_label">Изпращане отново до %1$s</string>
+    <plurals name="outbox_send_again_group_label">
+        <item quantity="one">Изпращане отново до %1$d член на %2$s, който не го е получил</item>
+        <item quantity="other">Изпращане отново до %1$d членове на %2$s, които не са го получили</item>
+    </plurals>
+    <string name="outbox_card_label">Съобщение до %1$s: %2$s. %3$s</string>
+    <string name="outbox_card_group_label">Групово съобщение до %1$s: %2$s. %3$s</string>
+    <string name="outbox_delete_failed">Съобщението не беше изтрито. Опитайте отново.</string>
+    <string name="outbox_send_again_failed">Съобщението не беше изпратено отново. Опитайте отново.</string>
+    <string name="outbox_send_again_too_old">Съобщението е твърде старо за повторно изпращане.</string>
+</resources>

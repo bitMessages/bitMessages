@@ -1,0 +1,164 @@
+<resources>
+    <string name="home_title">bitMessages</string>
+    <string name="home_title_label">bitMessages. לחיצה ארוכה מתחילה מחיקת חירום</string>
+    <string name="home_wipe_counting">כל הנתונים יימחקו בעוד %1$d שנ’</string>
+    <string name="home_wipe_body">הצ’אטים, המפתחות ואנשי הקשר בטלפון הזה. כיבוי המסך עוצר את המחיקה</string>
+    <string name="home_wipe_counting_keep_saved">הצ’אטים והזהות שלך יימחקו בעוד %1$d שנ’</string>
+    <string name="home_wipe_body_keep_saved">’הודעות שמורות’ בדרך כלל נשארות. כיבוי המסך עוצר את המחיקה</string>
+    <string name="home_wipe_cancel_label">ביטול. שום דבר לא יימחק</string>
+    <string name="home_wipe_stopped">שום דבר לא נמחק</string>
+    <string name="home_wipe_stopped_left">המחיקה נעצרה ביציאה מהמסך. שום דבר לא נמחק</string>
+    <plurals name="home_chip_in_area">
+        <item quantity="one">אדם אחד באזור. רשת ה-Bluetooth פועלת.</item>
+        <item quantity="two">%1$d אנשים באזור. רשת ה-Bluetooth פועלת.</item>
+        <item quantity="other">%1$d אנשים באזור. רשת ה-Bluetooth פועלת.</item>
+    </plurals>
+    <string name="home_chip_no_peers">אין אף אחד באזור. רשת ה-Bluetooth פועלת.</string>
+    <string name="home_chip_bluetooth_on">רשת ה-Bluetooth פועלת.</string>
+    <string name="home_chip_bluetooth_off">ה-Bluetooth כבוי.</string>
+    <string name="home_chip_bluetooth_not_allowed">אין הרשאה ל-Bluetooth.</string>
+    <string name="home_chip_location_off">המיקום כבוי.</string>
+    <string name="home_chip_short_bluetooth_off">Bluetooth כבוי</string>
+    <string name="home_bt_off_title">ה-Bluetooth כבוי</string>
+    <string name="home_bt_off_body">אפשר להפעיל אותו בהגדרות הטלפון. בלעדיו האפליקציה לא יכולה למצוא אנשים או לשלוח הודעות.</string>
+    <string name="home_bt_denied_title">אין הרשאה ל-Bluetooth</string>
+    <string name="home_bt_denied_body">יש לאפשר Bluetooth כדי שהאפליקציה תמצא אנשים ותשלח הודעות.</string>
+    <string name="home_bt_denied_action">לאפשר Bluetooth</string>
+    <string name="home_location_off_title">המיקום כבוי</string>
+    <string name="home_location_off_body">בגרסת Android הזו האפליקציה לא מוצאת אף אחד כשהמיקום כבוי.</string>
+    <string name="home_live_area">שידור לאזור</string>
+    <plurals name="home_live_area_sub">
+        <item quantity="one">אדם אחד באזור · ציבורי</item>
+        <item quantity="two">%1$d באזור · ציבורי</item>
+        <item quantity="other">%1$d באזור · ציבורי</item>
+    </plurals>
+    <plurals name="home_live_area_label">
+        <item quantity="one">שידור לאזור, צ’אט ציבורי. אדם אחד באזור</item>
+        <item quantity="two">שידור לאזור, צ’אט ציבורי. %1$d אנשים באזור</item>
+        <item quantity="other">שידור לאזור, צ’אט ציבורי. %1$d אנשים באזור</item>
+    </plurals>
+    <string name="home_live_area_nobody">אין אף אחד באזור כרגע</string>
+    <string name="home_live_area_bluetooth_off">יש להפעיל Bluetooth כדי להצטרף</string>
+    <string name="home_live_area_not_allowed">יש לאפשר Bluetooth כדי להצטרף</string>
+    <string name="home_live_area_location_off">יש להפעיל את המיקום כדי להצטרף</string>
+    <string name="home_live_area_label_state">שידור לאזור, צ’אט ציבורי. %1$s</string>
+    <string name="home_live_area_label_unknown">שידור לאזור, צ’אט ציבורי</string>
+    <string name="home_row_group">קבוצה</string>
+    <string name="home_row_pinned">מוצמד</string>
+    <string name="home_row_muted">מושתק</string>
+    <plurals name="home_row_hops">
+        <item quantity="one">דרך קפיצה אחת</item>
+        <item quantity="two">דרך %1$d קפיצות</item>
+        <item quantity="other">דרך %1$d קפיצות</item>
+    </plurals>
+    <plurals name="home_row_unread">
+        <item quantity="one">%1$d לא נקראה</item>
+        <item quantity="two">%1$d לא נקראו</item>
+        <item quantity="other">%1$d לא נקראו</item>
+    </plurals>
+    <string name="home_preview_sender">%1$s: %2$s</string>
+    <string name="home_preview_draft">טיוטה:</string>
+    <string name="home_preview_voice">הודעה קולית, %1$s</string>
+    <string name="home_preview_photo">תמונה · %1$s</string>
+    <string name="home_preview_photo_label">תמונה, %1$s</string>
+    <string name="home_preview_file">%1$s · %2$s</string>
+    <string name="home_preview_file_label">קובץ, %1$s</string>
+    <string name="home_preview_file_label_caption">קובץ, %1$s, %2$s</string>
+    <string name="home_preview_reaction">תגובה %2$s מ-%1$s על "%3$s"</string>
+    <string name="home_status_failed">השליחה נכשלה</string>
+    <string name="home_action_pin">הצמדה</string>
+    <string name="home_action_unpin">ביטול ההצמדה</string>
+    <string name="home_action_mute">השתקה</string>
+    <string name="home_action_unmute">ביטול ההשתקה</string>
+    <string name="home_action_archive">העברה לארכיון</string>
+    <string name="home_action_unarchive">הוצאה מהארכיון</string>
+    <string name="home_action_delete">מחיקה</string>
+    <string name="home_action_open">פתיחת הצ’אט</string>
+    <string name="home_action_select">בחירה</string>
+    <string name="home_action_unselect">ביטול הבחירה</string>
+    <plurals name="home_selected">
+        <item quantity="one">נבחרה %1$d</item>
+        <item quantity="two">נבחרו %1$d</item>
+        <item quantity="other">נבחרו %1$d</item>
+    </plurals>
+    <string name="home_cancel_selection">ביטול הבחירה</string>
+    <string name="home_archived">ארכיון</string>
+    <plurals name="home_archived_label">
+        <item quantity="one">ארכיון, צ’אט אחד</item>
+        <item quantity="two">ארכיון, %1$d צ’אטים</item>
+        <item quantity="other">ארכיון, %1$d צ’אטים</item>
+    </plurals>
+    <plurals name="home_empty_peers">
+        <item quantity="one">אדם אחד נמצא באזור. הקשה על הפלוס מתחילה הודעה.</item>
+        <item quantity="two">%1$d אנשים נמצאים באזור. הקשה על הפלוס מתחילה הודעה.</item>
+        <item quantity="other">%1$d אנשים נמצאים באזור. הקשה על הפלוס מתחילה הודעה.</item>
+    </plurals>
+    <string name="home_empty_open_live">פתיחת ’שידור לאזור’</string>
+    <string name="home_no_results_title">לא נמצאו צ’אטים</string>
+    <string name="home_no_results_body">אין צ’אט שתואם ל"%1$s".</string>
+    <string name="home_create">הודעה חדשה או קבוצה חדשה</string>
+    <string name="home_new_message">הודעה חדשה</string>
+    <string name="home_new_group_size">עד %1$d אנשים</string>
+    <string name="home_new_scan">סריקת קוד QR</string>
+    <string name="home_new_scan_body">אימות חבר והתחלת צ’אט</string>
+    <string name="home_new_bt_off">ה-Bluetooth כבוי, ולכן לא מוצג אף אחד בקרבת מקום. הודעות לאנשים מוכרים ממתינות בדואר היוצא.</string>
+    <string name="home_new_bt_denied">לאפליקציה אין הרשאה ל-Bluetooth, ולכן לא מוצג אף אחד בקרבת מקום. הודעות לאנשים מוכרים ממתינות בדואר היוצא.</string>
+    <string name="home_new_location_off">המיקום כבוי, ולכן בגרסת Android הזו לא מוצג אף אחד בקרבת מקום. הודעות לאנשים מוכרים ממתינות בדואר היוצא.</string>
+    <plurals name="home_snackbar_deleted">
+        <item quantity="one">צ’אט אחד נמחק</item>
+        <item quantity="two">%1$d צ’אטים נמחקו</item>
+        <item quantity="other">%1$d צ’אטים נמחקו</item>
+    </plurals>
+    <string name="home_snackbar_undo">ביטול</string>
+    <plurals name="home_snackbar_left_area">
+        <item quantity="one">יצאת מהאזור. קבוצה אחת מחוץ לטווח.</item>
+        <item quantity="two">יצאת מהאזור. %1$d קבוצות מחוץ לטווח.</item>
+        <item quantity="other">יצאת מהאזור. %1$d קבוצות מחוץ לטווח.</item>
+    </plurals>
+    <string name="home_network_title">רשת</string>
+    <string name="home_network_in_area">באזור</string>
+    <string name="home_network_nearby">בקרבת מקום (קפיצה אחת)</string>
+    <string name="home_network_via_hops">דרך אחרים (עד 7)</string>
+    <plurals name="home_network_peers">
+        <item quantity="one">אדם אחד</item>
+        <item quantity="two">%1$d אנשים</item>
+        <item quantity="other">%1$d אנשים</item>
+    </plurals>
+    <string name="home_network_fast_transfer">העברה מהירה</string>
+    <string name="home_network_battery">מצב סוללה</string>
+    <string name="home_network_on">פועל</string>
+    <string name="home_network_off">כבוי</string>
+    <string name="home_network_not_allowed">אין הרשאה</string>
+    <string name="home_network_location_off">המיקום כבוי</string>
+    <string name="home_battery_balanced">מאוזן</string>
+    <string name="home_battery_saver">חיסכון בסוללה</string>
+    <string name="home_battery_always_on">פועל תמיד</string>
+    <string name="home_network_settings">הגדרות הרשת</string>
+    <string name="home_archive_back">חזרה לצ’אטים</string>
+    <string name="home_archive_note">צ’אט חוזר ל’צ’אטים’ כשמגיעה הודעה חדשה. צ’אטים מושתקים נשארים כאן.</string>
+    <string name="home_archive_empty">אין צ’אטים בארכיון</string>
+    <string-array name="home_weekdays">
+        <item>יום ב׳</item>
+        <item>יום ג׳</item>
+        <item>יום ד׳</item>
+        <item>יום ה׳</item>
+        <item>יום ו׳</item>
+        <item>שבת</item>
+        <item>יום א׳</item>
+    </string-array>
+    <string-array name="home_months">
+        <item>ינו׳</item>
+        <item>פבר׳</item>
+        <item>מרץ</item>
+        <item>אפר׳</item>
+        <item>מאי</item>
+        <item>יוני</item>
+        <item>יולי</item>
+        <item>אוג׳</item>
+        <item>ספט׳</item>
+        <item>אוק׳</item>
+        <item>נוב׳</item>
+        <item>דצמ׳</item>
+    </string-array>
+    <string name="home_date">%1$d ב%2$s</string>
+</resources>

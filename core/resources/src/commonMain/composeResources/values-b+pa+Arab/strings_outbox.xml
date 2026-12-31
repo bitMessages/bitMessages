@@ -1,0 +1,57 @@
+<resources>
+    <plurals name="outbox_waiting">
+        <item quantity="one">%1$d انتظار وچ</item>
+        <item quantity="other">%1$d انتظار وچ</item>
+    </plurals>
+    <plurals name="outbox_failed">
+        <item quantity="one">%1$d نہیں گیا</item>
+        <item quantity="other">%1$d نہیں گئے</item>
+    </plurals>
+    <string name="outbox_summary">%1$s · %2$s</string>
+    <string name="outbox_summary_label">%1$s، %2$s</string>
+    <string name="outbox_nothing">کجھ وی انتظار وچ نہیں</string>
+    <string name="outbox_line_android">بیٹری آپٹیمائزیشن بیک گراؤنڈ وچ ایپ نوں روک سکدی اے۔</string>
+    <string name="outbox_line_ios">ایپ کھلی نہ ہووے تے ڈیلیوری ہولی ہوندی اے۔</string>
+    <string name="outbox_line_empty">رینج توں باہر دے لوکاں تے گروپ دے ممبراں لئی سنیہے ایتھے انتظار کردے نیں۔</string>
+    <string name="outbox_reason_out_of_range">رینج توں باہر، %1$s توں</string>
+    <string name="outbox_reason_out_of_range_now">رینج توں باہر</string>
+    <string name="outbox_reason_sending">ہن بھیجیا جا رہیا اے</string>
+    <string name="outbox_reason_waiting_recipient">وصول کرن والے دے فون دا انتظار</string>
+    <string name="outbox_reason_in_range_not_sent">رینج وچ اے، اجے نہیں بھیجیا گیا</string>
+    <string name="outbox_reason_no_peers">نیڑے کوئی نہیں، %1$s توں</string>
+    <string name="outbox_reason_photo">%1$s دے نیڑے ہون تے ایہ فوٹو جائے گی۔</string>
+    <string name="outbox_reason_delivered">%2$d وچوں %1$d تک پہنچیا</string>
+    <plurals name="outbox_reason_waiting_members">
+        <item quantity="one">%1$d ممبر دا انتظار</item>
+        <item quantity="other">%1$d ممبراں دا انتظار</item>
+    </plurals>
+    <string name="outbox_reason_failed">نہیں پہنچیا</string>
+    <plurals name="outbox_reason_not_delivered">
+        <item quantity="one">%1$d ممبر تک نہیں پہنچیا</item>
+        <item quantity="other">%1$d ممبراں تک نہیں پہنچیا</item>
+    </plurals>
+    <string name="outbox_fails_in">%1$d گھنٹے بعد نہیں جائے گا</string>
+    <plurals name="outbox_fails_in_label">
+        <item quantity="one">%1$d گھنٹے بعد نہیں جائے گا</item>
+        <item quantity="other">%1$d گھنٹے بعد نہیں جائے گا</item>
+    </plurals>
+    <string name="outbox_partly_delivered">%2$d وچوں %1$d تک پہنچیا۔ آؤٹ باکس دا ویلا مک گیا</string>
+    <string name="outbox_too_old">دوبارہ بھیجن لئی بہت پرانا اے</string>
+    <string name="outbox_cancel">رہن دیو</string>
+    <string name="outbox_delete">مٹاؤ</string>
+    <string name="outbox_retry">ہنے دوبارہ کوشش کرو</string>
+    <string name="outbox_send_again">دوبارہ بھیجو</string>
+    <string name="outbox_cancel_label">%1$s لئی سنیہا روکو</string>
+    <string name="outbox_retry_label">%1$s لئی سنیہا ہنے دوبارہ بھیجو</string>
+    <string name="outbox_delete_label">%1$s لئی سنیہا مٹاؤ</string>
+    <string name="outbox_send_again_label">%1$s نوں دوبارہ بھیجو</string>
+    <plurals name="outbox_send_again_group_label">
+        <item quantity="one">%2$s دے اوس %1$d ممبر نوں دوبارہ بھیجو جیہنوں نہیں ملیا</item>
+        <item quantity="other">%2$s دے اوہناں %1$d ممبراں نوں دوبارہ بھیجو جنہاں نوں نہیں ملیا</item>
+    </plurals>
+    <string name="outbox_card_label">%1$s نوں سنیہا: %2$s۔ %3$s</string>
+    <string name="outbox_card_group_label">گروپ %1$s وچ سنیہا: %2$s۔ %3$s</string>
+    <string name="outbox_delete_failed">سنیہا نہیں مٹیا۔ دوبارہ کوشش کرو۔</string>
+    <string name="outbox_send_again_failed">سنیہا دوبارہ نہیں بھیجیا گیا۔ دوبارہ کوشش کرو۔</string>
+    <string name="outbox_send_again_too_old">سنیہا دوبارہ بھیجن لئی بہت پرانا اے۔</string>
+</resources>

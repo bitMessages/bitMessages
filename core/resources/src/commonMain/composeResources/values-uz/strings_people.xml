@@ -1,0 +1,19 @@
+<resources>
+    <string name="people_scan_qr">QR kodni skanerlash</string>
+    <string name="people_section_in_area">Hozir atrofda · %1$d</string>
+    <string name="people_section_in_area_label">Hozir atrofda, %1$d</string>
+    <string name="people_section_in_area_empty">Hozir atrofda</string>
+    <string name="people_section_favorites">Sevimlilar</string>
+    <string name="people_section_verified">Tasdiqlangan</string>
+    <string name="people_section_recent">Yaqinda ko‘ringanlar</string>
+    <string name="people_section_results">“%1$s” bo‘yicha natijalar</string>
+    <string name="people_no_one_refresh">Hozir atrofda hech kim yo‘q. Qayta qidirish uchun pastga torting.</string>
+    <string name="people_no_one">Hozir atrofda hech kim yo‘q.</string>
+    <string name="people_no_results">“%1$s” bo‘yicha hech kim yo‘q.</string>
+    <string name="people_seen">Oxirgi marta: %1$s</string>
+    <string name="people_favorite">sevimli</string>
+    <string name="people_open_profile">Profilni ochish</string>
+    <string name="people_empty_title">Hozircha hech kim yo‘q</string>
+    <string name="people_empty_body">Odamlar atrofda bo‘lganda shu yerda ko‘rinadi.</string>
+    <string name="people_no_selection">Odamni tanlang</string>
+</resources>

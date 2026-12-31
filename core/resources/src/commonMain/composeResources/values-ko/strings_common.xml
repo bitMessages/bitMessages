@@ -1,0 +1,19 @@
+<resources>
+    <string name="common_back">뒤로</string>
+    <string name="common_close">닫기</string>
+    <string name="common_cancel">취소</string>
+    <string name="common_ok">확인</string>
+    <string name="common_more_options">옵션 더 보기</string>
+    <string name="common_clear_search">검색어 지우기</string>
+    <string name="common_loading">불러오는 중</string>
+    <string name="common_expanded">펼쳐짐</string>
+    <string name="common_collapsed">접힘</string>
+    <string name="common_network_details">네트워크 세부 정보 열기</string>
+    <string name="common_reactions_show_all">반응한 사람 보기</string>
+    <string name="common_not_saved">저장되지 않음</string>
+    <plurals name="common_reactions_more">
+        <item quantity="other">반응 %1$d개 더</item>
+    </plurals>
+    <string name="common_clock_title">날짜와 시간을 확인하세요</string>
+    <string name="common_clock_body">이 휴대전화와 근처 휴대전화의 시간이 달라 연결할 수 없습니다. 설정에서 날짜와 시간 자동 설정을 켜세요.</string>
+</resources>

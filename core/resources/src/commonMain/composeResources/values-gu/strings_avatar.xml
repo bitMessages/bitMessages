@@ -1,0 +1,136 @@
+<resources>
+    <string name="avatar_title">અવતાર પસંદ કરો</string>
+    <string name="avatar_close_label">સેવ કર્યા વિના બંધ કરો</string>
+    <string name="avatar_preview_label">તમારો અવતાર: %1$s, %2$s</string>
+    <string name="avatar_caption_default">ડિફૉલ્ટ, તમારી કીમાંથી બનેલો</string>
+    <string name="avatar_caption_chosen">મેશ જેમના સુધી પહોંચે છે તે સૌને તે જલદી દેખાશે</string>
+    <string name="avatar_shuffle">ફેરબદલ કરો</string>
+    <string name="avatar_kind_shapes">આકારો</string>
+    <string name="avatar_kind_emoji">ઇમોજી</string>
+    <string name="avatar_kind_letter">અક્ષર</string>
+    <string name="avatar_color">રંગ</string>
+    <string name="avatar_emoji_label">ઇમોજી %1$s</string>
+    <string name="avatar_letter_label">અક્ષર %1$s</string>
+    <string name="avatar_letter_text">તમારા નામનો પહેલો અક્ષર, તમે પસંદ કરેલા રંગ પર. નામ બદલો ત્યારે તે પણ બદલાય છે.</string>
+    <string name="avatar_group_title">ગ્રૂપનો અવતાર</string>
+    <string name="avatar_back_label">સેવ કર્યા વિના પાછા જાઓ</string>
+    <string name="avatar_group_preview_label">ગ્રૂપનો અવતાર: %1$s, %2$s</string>
+    <string name="avatar_group_caption_new">તે ગ્રૂપમાં બધાને દેખાય છે</string>
+    <string name="avatar_group_caption_default">ડિફૉલ્ટ, ગ્રૂપના ID પરથી બનેલો</string>
+    <string name="avatar_group_caption_chosen">સભ્યોને તે ગ્રૂપના આગલા અપડેટ સાથે દેખાશે</string>
+    <string name="avatar_group_letter_text">ગ્રૂપના નામનો પહેલો અક્ષર, તમે પસંદ કરેલા રંગ પર. ગ્રૂપનું નામ બદલાય ત્યારે તે પણ બદલાય છે.</string>
+    <string name="avatar_use_default">ડિફૉલ્ટ વાપરો</string>
+    <string name="avatar_change_label">અવતાર બદલો</string>
+    <string-array name="avatar_shape_names">
+        <item>કાંકરો</item>
+        <item>હીરો</item>
+        <item>શિખર</item>
+        <item>ષટ્કોણ</item>
+        <item>ટીપું</item>
+        <item>પાંદડું</item>
+        <item>દિલ</item>
+        <item>બીજચંદ્ર</item>
+        <item>ચમક</item>
+        <item>તારો</item>
+        <item>ધડાકો</item>
+        <item>સૂરજ</item>
+        <item>ફૂદડી</item>
+        <item>રેતઘડી</item>
+        <item>ફરકડી</item>
+        <item>હોકાયંત્ર</item>
+        <item>ત્રિદલ</item>
+        <item>ફૂલ</item>
+        <item>ખીલેલું ફૂલ</item>
+        <item>રોઝેટ</item>
+        <item>મંજરી</item>
+        <item>વીંટી</item>
+        <item>નિશાન</item>
+        <item>ગ્રહ</item>
+        <item>પટ્ટા</item>
+        <item>મોજાં</item>
+        <item>વાંકીચૂંકી રેખા</item>
+        <item>તીર</item>
+        <item>મેઘધનુષ</item>
+        <item>સિગ્નલ</item>
+        <item>ઇક્વલાઇઝર</item>
+        <item>વીજળી</item>
+        <item>પાંચ</item>
+        <item>ત્રિપુટી</item>
+        <item>આભામંડળ</item>
+        <item>ઝૂમખું</item>
+        <item>ચોકડા</item>
+        <item>ટાઇલ્સ</item>
+        <item>પિક્સેલ દિલ</item>
+        <item>ગોદડી</item>
+        <item>સ્મિત</item>
+        <item>આંખ મિચકારવી</item>
+        <item>ભૂત</item>
+        <item>બિલાડી</item>
+        <item>રોબોટ</item>
+        <item>ફણગો</item>
+        <item>પર્વત</item>
+        <item>માછલી</item>
+        <item>વાદળ</item>
+        <item>હિમકણ</item>
+        <item>ચીડ</item>
+        <item>મશરૂમ</item>
+        <item>જ્યોત</item>
+        <item>થોર</item>
+        <item>પંજો</item>
+        <item>પીંછું</item>
+        <item>તાજ</item>
+        <item>રત્ન</item>
+        <item>ચાવી</item>
+        <item>લંગર</item>
+        <item>છત્રી</item>
+        <item>ઘંટડી</item>
+        <item>મગ</item>
+        <item>પતંગ</item>
+        <item>ઘન</item>
+        <item>સર્પાકાર</item>
+        <item>અનંત</item>
+        <item>હૅશ</item>
+        <item>અડધું</item>
+        <item>ચોથા ભાગ</item>
+        <item>ચક્ર</item>
+        <item>કડીઓ</item>
+        <item>ઘુવડ</item>
+        <item>પક્ષી</item>
+        <item>સસલું</item>
+        <item>રીંછ</item>
+        <item>દેડકો</item>
+        <item>શિયાળ</item>
+        <item>પતંગિયું</item>
+        <item>ગોકળગાય</item>
+    </string-array>
+    <string-array name="avatar_color_names">
+        <item>આછો ગુલાબ</item>
+        <item>આછો જરદાળુ</item>
+        <item>આછો રાઈ</item>
+        <item>આછો શેવાળ</item>
+        <item>આછો ટીલ</item>
+        <item>આછો આકાશી</item>
+        <item>આછો આઇરિસ</item>
+        <item>આછો ઑર્કિડ</item>
+        <item>ઘેરો ગુલાબ</item>
+        <item>ઘેરો જરદાળુ</item>
+        <item>ઘેરો રાઈ</item>
+        <item>ઘેરો શેવાળ</item>
+        <item>ઘેરો ટીલ</item>
+        <item>ઘેરો આકાશી</item>
+        <item>ઘેરો આઇરિસ</item>
+        <item>ઘેરો ઑર્કિડ</item>
+        <item>પથ્થર</item>
+        <item>ધુમ્મસ</item>
+        <item>ગ્રેફાઇટ</item>
+        <item>ગેરુ</item>
+        <item>આછો પરવાળા</item>
+        <item>આછો લીંબુ</item>
+        <item>આછો દરિયાઈ</item>
+        <item>આછો જાંબલી</item>
+        <item>ઘેરો પરવાળા</item>
+        <item>ઘેરો લીંબુ</item>
+        <item>ઘેરો દરિયાઈ</item>
+        <item>ઘેરો જાંબલી</item>
+    </string-array>
+</resources>

@@ -1,0 +1,21 @@
+<resources>
+    <string name="saved_title">پەیامە پاشەکەوتکراوەکان</string>
+    <string name="saved_only_here">تەنها لەسەر ئەم مۆبایلە</string>
+    <string name="saved_system_line">تەنها لەسەر ئەم مۆبایلە. لێرەوە هیچ شتێک نانێردرێت.</string>
+    <string name="saved_empty_hint">تێبینی بۆ خۆت، تەنها لەسەر ئەم مۆبایلە.</string>
+    <string name="saved_composer_hint">تێبینی بۆ خۆت</string>
+    <string name="saved_forwarded_from">نێردراوەتە پێشەوە لە %1$s</string>
+    <string name="saved_forwarded_snackbar">لە پەیامە پاشەکەوتکراوەکان پاشەکەوت کرا</string>
+    <string name="saved_forward_failed">نەتوانرا لە پەیامە پاشەکەوتکراوەکان پاشەکەوت بکرێت</string>
+    <string name="saved_text_failed">پاشەکەوت نەکرا. دەقەکەت هێشتا لێرەیە.</string>
+    <string name="saved_save">پاشەکەوتکردن</string>
+    <string name="saved_save_voice">پاشەکەوتکردنی پەیامی دەنگی</string>
+    <string name="saved_rec_review">تۆمار دەکرێت، %1$s. ئامادەیە بۆ پاشەکەوتکردن</string>
+    <string name="saved_voice_failed">نەتوانرا پەیامە دەنگییەکە پاشەکەوت بکرێت</string>
+    <string name="saved_forward_partly">هەندێک پەیام پاشەکەوت نەکران</string>
+    <string name="saved_wipe_header">سڕینەوەی بەپەلە</string>
+    <string name="saved_wipe_erase">پەیامە پاشەکەوتکراوەکانیش بسڕەوە</string>
+    <string name="saved_wipe_erase_on">لەگەڵ هەموو چاتەکان دەسڕدرێنەوە</string>
+    <string name="saved_wipe_erase_off">تێبینییە نووسراوەکان زۆرجار دوای سڕینەوە دەمێننەوە. پەیامە دەنگییەکان هەمیشە دەسڕدرێنەوە.</string>
+    <string name="saved_wipe_note">چاتەکان و ناسنامەکەت هەمیشە دەسڕدرێنەوە. پەیامە نێردراوە پێشەوەکان لە پەیامە پاشەکەوتکراوەکاندا دەتوانن دەریبخەن لەگەڵ کێ قسە دەکەیت.</string>
+</resources>

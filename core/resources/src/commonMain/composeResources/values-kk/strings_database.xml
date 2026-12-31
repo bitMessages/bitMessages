@@ -1,0 +1,16 @@
+<resources>
+    <string name="database_now_title">Телефон қазір хабарларыңызға рұқсат бермей тұр</string>
+    <string name="database_now_body">Олар әлі осы телефонда. Қолданба әр ашылғанда қайталап көреді. Бұл өзгермесе, телефонды қайта қосыңыз.</string>
+    <string name="database_not_ready_title">Қолданба қазір іске қосыла алмайды</string>
+    <string name="database_not_ready_body">Телефон қазір кілттерді сақтауға мүмкіндік бермей тұр. Қолданба әр ашылғанда қайталап көреді. Бұл өзгермесе, телефонды қайта қосыңыз.</string>
+    <string name="database_damaged_title">Хабарларыңыз ашылмайды</string>
+    <string name="database_damaged_body">Алдымен телефонды қайта қосып, содан кейін қайталап көріңіз. Көмектеспесе, бәрін жойып, қайтадан бастауға болады.</string>
+    <string name="database_unreadable_title">Хабарларыңызды бұл телефонда ашу мүмкін емес</string>
+    <string name="database_unreadable_body">Оларды қалпына келтіру мүмкін емес. Қолданбаны қайта пайдалану үшін бәрін жойып, қайтадан бастаңыз.</string>
+    <string name="database_broken_title">Осы телефондағы кейбір хабарларды оқу мүмкін емес</string>
+    <string name="database_broken_body">Ештеңе жойылған жоқ. Қайталап көріңіз немесе алдымен телефонды қайта қосыңыз. Содан кейін қолданба сақтаған деректердің бәрін тексереді, бұған біраз уақыт кетуі мүмкін. Көмектеспесе, бәрін жойып, қайтадан бастауға болады. Онда хабарларыңыз, контактілеріңіз және жеке кілтіңіз жоғалады.</string>
+    <string name="database_older_body">Олар ескі сынақ нұсқасынан қалған, қалпына келтіру мүмкін емес. Қолданбаны қайта пайдалану үшін бәрін жойып, қайтадан бастаңыз.</string>
+    <string name="database_try_again">Қайталап көру</string>
+    <string name="database_trying">Әрекет жасалуда…</string>
+    <string name="database_erase">Жойып, қайтадан бастау</string>
+</resources>

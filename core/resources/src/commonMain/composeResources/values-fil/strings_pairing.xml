@@ -1,0 +1,23 @@
+<resources>
+    <string name="pairing_ask_title">Magpares para sa mabilis na paglilipat?</string>
+    <string name="pairing_ask_body">Kailangan ng mabilis na paglilipat ang mga larawan at file na higit sa 1 MB kay %1$s. Kailangang ipares nang isang beses ang telepono ni %1$s gamit ang 6 na digit na PIN.</string>
+    <string name="pairing_pair">Magpares</string>
+    <string name="pairing_pair_unavailable">Magpares, hindi available hangga’t walang 6 na digit</string>
+    <string name="pairing_show_title">Ilagay ang PIN na ito sa telepono ni %1$s</string>
+    <string name="pairing_show_body">Panatilihing magkalapit ang dalawang telepono.</string>
+    <string name="pairing_pin_description">PIN: %1$s</string>
+    <string name="pairing_enter_title">Ilagay ang PIN mula sa telepono ni %1$s</string>
+    <string name="pairing_enter_body">Nagpapakita ang telepono ni %1$s ng 6 na digit na PIN.</string>
+    <string name="pairing_pin_label">6 na digit na PIN</string>
+    <string name="pairing_pin_help">Makikita sa telepono ni %1$s · %2$d ng 6 na digit</string>
+    <string name="pairing_pin_help_description">Makikita sa telepono ni %1$s. %2$d ng 6 na digit.</string>
+    <string name="pairing_waiting_title">Ipinapares kay %1$s</string>
+    <string name="pairing_waiting_body">Panatilihing magkalapit ang dalawang telepono hanggang matapos ang pagpapares.</string>
+    <string name="pairing_progress">Nagpapares</string>
+    <string name="pairing_success_title">Naka-on ang mabilis na paglilipat</string>
+    <string name="pairing_success_body">Gagamit ng mabilis na paglilipat ang mga larawan at file kay %1$s kapag malapit si %1$s. Makikita na ito sa profile ni %1$s.</string>
+    <string name="pairing_done">Tapos na</string>
+    <string name="pairing_failure_title">Hindi natapos ang pagpapares</string>
+    <string name="pairing_failure_body">Panatilihing magkalapit ang mga telepono at tiyaking naka-on ang Wi-Fi. Pagkatapos ay subukan ulit.</string>
+    <string name="pairing_try_again">Subukan ulit</string>
+</resources>

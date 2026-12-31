@@ -1,0 +1,142 @@
+<resources>
+    <string name="home_title">bitMessages</string>
+    <string name="home_title_label">bitMessages。長押しで緊急消去を開始</string>
+    <string name="home_wipe_counting">すべてのデータを%1$d秒後に消去します</string>
+    <string name="home_wipe_body">このスマートフォンのチャット、キー、連絡先。画面を消すと中止します</string>
+    <string name="home_wipe_counting_keep_saved">チャットとIDを%1$d秒後に消去します</string>
+    <string name="home_wipe_body_keep_saved">「保存したメッセージ」は通常残ります。画面を消すと中止します</string>
+    <string name="home_wipe_cancel_label">キャンセル。何も消去されません</string>
+    <string name="home_wipe_stopped">何も消去されていません</string>
+    <string name="home_wipe_stopped_left">この画面を離れたため中止しました。何も消去されていません</string>
+    <plurals name="home_chip_in_area">
+        <item quantity="other">このエリアに%1$d人。Bluetoothメッシュはオンです。</item>
+    </plurals>
+    <string name="home_chip_no_peers">このエリアには誰もいません。Bluetoothメッシュはオンです。</string>
+    <string name="home_chip_bluetooth_on">Bluetoothメッシュはオンです。</string>
+    <string name="home_chip_bluetooth_off">Bluetoothはオフです。</string>
+    <string name="home_chip_bluetooth_not_allowed">Bluetoothが許可されていません。</string>
+    <string name="home_chip_location_off">位置情報はオフです。</string>
+    <string name="home_chip_short_bluetooth_off">Bluetoothオフ</string>
+    <string name="home_bt_off_title">Bluetoothがオフです</string>
+    <string name="home_bt_off_body">スマートフォンの設定でオンにしてください。オフのままでは、人を見つけることもメッセージを送ることもできません。</string>
+    <string name="home_bt_denied_title">Bluetoothが許可されていません</string>
+    <string name="home_bt_denied_body">人を見つけてメッセージを送れるように、Bluetoothを許可してください。</string>
+    <string name="home_bt_denied_action">Bluetoothを許可</string>
+    <string name="home_location_off_title">位置情報がオフです</string>
+    <string name="home_location_off_body">このバージョンのAndroidでは、位置情報がオフの間は誰も見つかりません。</string>
+    <string name="home_live_area">エリアライブ</string>
+    <plurals name="home_live_area_sub">
+        <item quantity="other">このエリアに%1$d人・公開</item>
+    </plurals>
+    <plurals name="home_live_area_label">
+        <item quantity="other">エリアライブ、公開チャット。このエリアに%1$d人</item>
+    </plurals>
+    <string name="home_live_area_nobody">今このエリアには誰もいません</string>
+    <string name="home_live_area_bluetooth_off">参加するにはBluetoothをオンにしてください</string>
+    <string name="home_live_area_not_allowed">参加するにはBluetoothを許可してください</string>
+    <string name="home_live_area_location_off">参加するには位置情報をオンにしてください</string>
+    <string name="home_live_area_label_state">エリアライブ、公開チャット。%1$s</string>
+    <string name="home_live_area_label_unknown">エリアライブ、公開チャット</string>
+    <string name="home_row_group">グループ</string>
+    <string name="home_row_pinned">固定済み</string>
+    <string name="home_row_muted">ミュート中</string>
+    <plurals name="home_row_hops">
+        <item quantity="other">%1$dホップ経由</item>
+    </plurals>
+    <plurals name="home_row_unread">
+        <item quantity="other">未読%1$d件</item>
+    </plurals>
+    <string name="home_preview_sender">%1$s: %2$s</string>
+    <string name="home_preview_draft">下書き:</string>
+    <string name="home_preview_voice">ボイスメッセージ、%1$s</string>
+    <string name="home_preview_photo">写真・%1$s</string>
+    <string name="home_preview_photo_label">写真、%1$s</string>
+    <string name="home_preview_file">%1$s · %2$s</string>
+    <string name="home_preview_file_label">ファイル、%1$s</string>
+    <string name="home_preview_file_label_caption">ファイル、%1$s、%2$s</string>
+    <string name="home_preview_reaction">%1$sさんが「%3$s」に%2$sでリアクションしました</string>
+    <string name="home_status_failed">送信失敗</string>
+    <string name="home_action_pin">固定</string>
+    <string name="home_action_unpin">固定を解除</string>
+    <string name="home_action_mute">ミュート</string>
+    <string name="home_action_unmute">ミュートを解除</string>
+    <string name="home_action_archive">アーカイブ</string>
+    <string name="home_action_unarchive">アーカイブを解除</string>
+    <string name="home_action_delete">削除</string>
+    <string name="home_action_open">チャットを開く</string>
+    <string name="home_action_select">選択</string>
+    <string name="home_action_unselect">選択を解除</string>
+    <plurals name="home_selected">
+        <item quantity="other">%1$d件を選択中</item>
+    </plurals>
+    <string name="home_cancel_selection">選択を解除</string>
+    <string name="home_archived">アーカイブ済み</string>
+    <plurals name="home_archived_label">
+        <item quantity="other">アーカイブ済み、チャット%1$d件</item>
+    </plurals>
+    <plurals name="home_empty_peers">
+        <item quantity="other">このエリアに%1$d人います。プラスをタップしてメッセージを書きましょう。</item>
+    </plurals>
+    <string name="home_empty_open_live">エリアライブを開く</string>
+    <string name="home_no_results_title">チャットが見つかりません</string>
+    <string name="home_no_results_body">「%1$s」に一致するチャットはありません。</string>
+    <string name="home_create">新しいメッセージまたはグループ</string>
+    <string name="home_new_message">新しいメッセージ</string>
+    <string name="home_new_group_size">最大%1$d人</string>
+    <string name="home_new_scan">QRコードをスキャン</string>
+    <string name="home_new_scan_body">友だちを確認してチャットを始める</string>
+    <string name="home_new_bt_off">Bluetoothがオフのため、近くの人は表示されません。知っている人へのメッセージは送信トレイで待機します。</string>
+    <string name="home_new_bt_denied">アプリがBluetoothを使えないため、近くの人は表示されません。知っている人へのメッセージは送信トレイで待機します。</string>
+    <string name="home_new_location_off">このバージョンのAndroidでは、位置情報がオフの間は近くの人が表示されません。知っている人へのメッセージは送信トレイで待機します。</string>
+    <plurals name="home_snackbar_deleted">
+        <item quantity="other">%1$d件のチャットを削除しました</item>
+    </plurals>
+    <string name="home_snackbar_undo">元に戻す</string>
+    <plurals name="home_snackbar_left_area">
+        <item quantity="other">エリアを離れました。%1$d件のグループが圏外です。</item>
+    </plurals>
+    <string name="home_network_title">ネットワーク</string>
+    <string name="home_network_in_area">このエリア</string>
+    <string name="home_network_nearby">近く(1ホップ)</string>
+    <string name="home_network_via_hops">経由(最大7ホップ)</string>
+    <plurals name="home_network_peers">
+        <item quantity="other">%1$d人</item>
+    </plurals>
+    <string name="home_network_fast_transfer">高速転送</string>
+    <string name="home_network_battery">バッテリーモード</string>
+    <string name="home_network_on">オン</string>
+    <string name="home_network_off">オフ</string>
+    <string name="home_network_not_allowed">許可なし</string>
+    <string name="home_network_location_off">位置情報オフ</string>
+    <string name="home_battery_balanced">バランス</string>
+    <string name="home_battery_saver">省電力</string>
+    <string name="home_battery_always_on">常にオン</string>
+    <string name="home_network_settings">ネットワーク設定</string>
+    <string name="home_archive_back">チャットに戻る</string>
+    <string name="home_archive_note">新しいメッセージが届くと、チャットは「チャット」に戻ります。ミュート中のチャットはここに残ります。</string>
+    <string name="home_archive_empty">アーカイブしたチャットはありません</string>
+    <string-array name="home_weekdays">
+        <item>月</item>
+        <item>火</item>
+        <item>水</item>
+        <item>木</item>
+        <item>金</item>
+        <item>土</item>
+        <item>日</item>
+    </string-array>
+    <string-array name="home_months">
+        <item>1月</item>
+        <item>2月</item>
+        <item>3月</item>
+        <item>4月</item>
+        <item>5月</item>
+        <item>6月</item>
+        <item>7月</item>
+        <item>8月</item>
+        <item>9月</item>
+        <item>10月</item>
+        <item>11月</item>
+        <item>12月</item>
+    </string-array>
+    <string name="home_date">%2$s%1$d日</string>
+</resources>

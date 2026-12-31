@@ -1,0 +1,21 @@
+<resources>
+    <string name="saved_title">Lagrede meldinger</string>
+    <string name="saved_only_here">Bare på denne telefonen</string>
+    <string name="saved_system_line">Bare på denne telefonen. Ingenting her blir sendt.</string>
+    <string name="saved_empty_hint">Notater til deg selv, bare på denne telefonen.</string>
+    <string name="saved_composer_hint">Notat til deg selv</string>
+    <string name="saved_forwarded_from">Videresendt fra %1$s</string>
+    <string name="saved_forwarded_snackbar">Lagret i Lagrede meldinger</string>
+    <string name="saved_forward_failed">Kunne ikke lagre i Lagrede meldinger</string>
+    <string name="saved_text_failed">Ikke lagret. Teksten din er her fortsatt.</string>
+    <string name="saved_save">Lagre</string>
+    <string name="saved_save_voice">Lagre talemelding</string>
+    <string name="saved_rec_review">Tar opp, %1$s. Klart til å lagres</string>
+    <string name="saved_voice_failed">Talemeldingen kunne ikke lagres</string>
+    <string name="saved_forward_partly">Noen meldinger ble ikke lagret</string>
+    <string name="saved_wipe_header">Nødsletting</string>
+    <string name="saved_wipe_erase">Slett også Lagrede meldinger</string>
+    <string name="saved_wipe_erase_on">Slettes sammen med alle samtaler</string>
+    <string name="saved_wipe_erase_off">Tekstnotater beholdes vanligvis etter en sletting. Talemeldinger slettes alltid.</string>
+    <string name="saved_wipe_note">Samtaler og identiteten din slettes alltid. Videresendte meldinger i Lagrede meldinger kan vise hvem du snakker med.</string>
+</resources>

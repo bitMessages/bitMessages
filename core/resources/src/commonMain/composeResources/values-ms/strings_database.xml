@@ -1,0 +1,16 @@
+<resources>
+    <string name="database_now_title">Telefon tidak memberi akses kepada mesej anda sekarang</string>
+    <string name="database_now_body">Mesej anda masih ada di telefon ini. Aplikasi mencuba lagi setiap kali anda membukanya. Jika ini berterusan, mulakan semula telefon.</string>
+    <string name="database_not_ready_title">Aplikasi tidak dapat dimulakan sekarang</string>
+    <string name="database_not_ready_body">Telefon tidak membenarkan aplikasi menyimpan kuncinya buat masa ini. Aplikasi mencuba lagi setiap kali anda membukanya. Jika ini berterusan, mulakan semula telefon.</string>
+    <string name="database_damaged_title">Mesej anda tidak dapat dibuka</string>
+    <string name="database_damaged_body">Mulakan semula telefon dahulu, kemudian cuba lagi. Jika tidak berjaya, anda boleh memadam semuanya dan bermula semula.</string>
+    <string name="database_unreadable_title">Mesej anda tidak boleh dibuka di telefon ini</string>
+    <string name="database_unreadable_body">Mesej itu tidak boleh dipulihkan. Untuk menggunakan aplikasi semula, padam semuanya dan mula semula.</string>
+    <string name="database_broken_title">Sesetengah mesej di telefon ini tidak dapat dibaca</string>
+    <string name="database_broken_body">Tiada apa-apa dipadam. Cuba lagi, atau mulakan semula telefon dahulu. Aplikasi kemudian memeriksa semua yang disimpannya, dan ini boleh mengambil masa. Jika tidak berjaya, anda boleh memadam semuanya dan bermula semula. Mesej, kenalan dan identiti anda akan hilang.</string>
+    <string name="database_older_body">Mesej itu daripada versi ujian lama dan tidak boleh dipulihkan. Untuk menggunakan aplikasi semula, padam semuanya dan mula semula.</string>
+    <string name="database_try_again">Cuba lagi</string>
+    <string name="database_trying">Mencuba…</string>
+    <string name="database_erase">Padam dan mula semula</string>
+</resources>

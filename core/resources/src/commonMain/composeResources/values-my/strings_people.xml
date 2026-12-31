@@ -1,0 +1,19 @@
+<resources>
+    <string name="people_scan_qr">QR ကုဒ် စကင်ဖတ်ရန်</string>
+    <string name="people_section_in_area">ယခု ဤနေရာတစ်ဝိုက်တွင် · %1$d</string>
+    <string name="people_section_in_area_label">ယခု ဤနေရာတစ်ဝိုက်တွင်၊ %1$d</string>
+    <string name="people_section_in_area_empty">ယခု ဤနေရာတစ်ဝိုက်တွင်</string>
+    <string name="people_section_favorites">အကြိုက်ဆုံးများ</string>
+    <string name="people_section_verified">အတည်ပြုပြီး</string>
+    <string name="people_section_recent">မကြာသေးမီက မြင်ခဲ့သူများ</string>
+    <string name="people_section_results">“%1$s” အတွက် ရလဒ်များ</string>
+    <string name="people_no_one_refresh">ယခု ဤနေရာတစ်ဝိုက်တွင် မည်သူမျှ မရှိပါ။ ထပ်ရှာရန် အောက်သို့ ဆွဲချပါ။</string>
+    <string name="people_no_one">ယခု ဤနေရာတစ်ဝိုက်တွင် မည်သူမျှ မရှိပါ။</string>
+    <string name="people_no_results">“%1$s” နှင့် ကိုက်ညီသူ မရှိပါ။</string>
+    <string name="people_seen">နောက်ဆုံးမြင်ချိန် %1$s</string>
+    <string name="people_favorite">အကြိုက်ဆုံး</string>
+    <string name="people_open_profile">ပရိုဖိုင် ဖွင့်ရန်</string>
+    <string name="people_empty_title">လူများ မရှိသေးပါ</string>
+    <string name="people_empty_body">လူများ ဤနေရာတစ်ဝိုက်တွင် ရှိလျှင် ဤတွင် ပေါ်ပါမည်။</string>
+    <string name="people_no_selection">လူတစ်ဦး ရွေးပါ</string>
+</resources>

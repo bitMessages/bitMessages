@@ -1,0 +1,153 @@
+<resources>
+    <string name="home_title">bitMessages</string>
+    <string name="home_title_label">bitMessages. അടിയന്തര മായ്ക്കൽ തുടങ്ങാൻ അമർത്തിപ്പിടിക്കുക</string>
+    <string name="home_wipe_counting">%1$d സെക്കൻഡിൽ എല്ലാ ഡാറ്റയും മായ്ച്ചുകളയും</string>
+    <string name="home_wipe_body">ഈ ഫോണിലെ ചാറ്റുകൾ, കീകൾ, കോൺടാക്റ്റുകൾ. സ്ക്രീൻ ഓഫാക്കിയാൽ നിൽക്കും</string>
+    <string name="home_wipe_counting_keep_saved">%1$d സെക്കൻഡിൽ ചാറ്റുകളും നിങ്ങളുടെ ഐഡന്റിറ്റിയും മായ്ച്ചുകളയും</string>
+    <string name="home_wipe_body_keep_saved">സേവ് ചെയ്ത മെസേജുകൾ സാധാരണ നിലനിൽക്കും. സ്ക്രീൻ ഓഫാക്കിയാൽ നിൽക്കും</string>
+    <string name="home_wipe_cancel_label">റദ്ദാക്കുക. ഒന്നും മായ്ച്ചുകളയില്ല</string>
+    <string name="home_wipe_stopped">ഒന്നും മായ്ച്ചുകളഞ്ഞില്ല</string>
+    <string name="home_wipe_stopped_left">നിങ്ങൾ ഈ സ്ക്രീൻ വിട്ടപ്പോൾ നിന്നു. ഒന്നും മായ്ച്ചുകളഞ്ഞില്ല</string>
+    <plurals name="home_chip_in_area">
+        <item quantity="one">ഈ പ്രദേശത്ത് %1$d peer. Bluetooth നെറ്റ്‌വർക്ക് ഓണാണ്.</item>
+        <item quantity="other">ഈ പ്രദേശത്ത് %1$d peers. Bluetooth നെറ്റ്‌വർക്ക് ഓണാണ്.</item>
+    </plurals>
+    <string name="home_chip_no_peers">ഈ പ്രദേശത്ത് peers ഇല്ല. Bluetooth നെറ്റ്‌വർക്ക് ഓണാണ്.</string>
+    <string name="home_chip_bluetooth_on">Bluetooth നെറ്റ്‌വർക്ക് ഓണാണ്.</string>
+    <string name="home_chip_bluetooth_off">Bluetooth ഓഫാണ്.</string>
+    <string name="home_chip_bluetooth_not_allowed">Bluetooth അനുവദിച്ചിട്ടില്ല.</string>
+    <string name="home_chip_location_off">ലൊക്കേഷൻ ഓഫാണ്.</string>
+    <string name="home_chip_short_bluetooth_off">Bluetooth ഓഫ്</string>
+    <string name="home_bt_off_title">Bluetooth ഓഫാണ്</string>
+    <string name="home_bt_off_body">ഫോണിന്റെ സെറ്റിംഗ്‌സിൽ അത് ഓണാക്കുക. അതില്ലാതെ ആപ്പിന് ആളുകളെ കണ്ടെത്താനോ മെസേജുകൾ അയയ്ക്കാനോ ആകില്ല.</string>
+    <string name="home_bt_denied_title">Bluetooth അനുവദിച്ചിട്ടില്ല</string>
+    <string name="home_bt_denied_body">ആപ്പിന് peers-നെ കണ്ടെത്താനും മെസേജുകൾ അയയ്ക്കാനും Bluetooth അനുവദിക്കുക.</string>
+    <string name="home_bt_denied_action">Bluetooth അനുവദിക്കുക</string>
+    <string name="home_location_off_title">ലൊക്കേഷൻ ഓഫാണ്</string>
+    <string name="home_location_off_body">ഈ Android പതിപ്പിൽ ലൊക്കേഷൻ ഓഫാണെങ്കിൽ ആപ്പിന് peers-നെ കണ്ടെത്താനാകില്ല.</string>
+    <string name="home_live_area">ഏരിയ ലൈവ് ചാറ്റ്</string>
+    <plurals name="home_live_area_sub">
+        <item quantity="one">ഈ പ്രദേശത്ത് %1$d · പൊതു</item>
+        <item quantity="other">ഈ പ്രദേശത്ത് %1$d · പൊതു</item>
+    </plurals>
+    <plurals name="home_live_area_label">
+        <item quantity="one">ഏരിയ ലൈവ് ചാറ്റ്, പൊതുവായത്. ഈ പ്രദേശത്ത് %1$d peer</item>
+        <item quantity="other">ഏരിയ ലൈവ് ചാറ്റ്, പൊതുവായത്. ഈ പ്രദേശത്ത് %1$d peers</item>
+    </plurals>
+    <string name="home_live_area_nobody">ഇപ്പോൾ ഈ പ്രദേശത്ത് ആരുമില്ല</string>
+    <string name="home_live_area_bluetooth_off">ചേരാൻ Bluetooth ഓണാക്കുക</string>
+    <string name="home_live_area_not_allowed">ചേരാൻ Bluetooth അനുവദിക്കുക</string>
+    <string name="home_live_area_location_off">ചേരാൻ ലൊക്കേഷൻ ഓണാക്കുക</string>
+    <string name="home_live_area_label_state">ഏരിയ ലൈവ് ചാറ്റ്, പൊതുവായത്. %1$s</string>
+    <string name="home_live_area_label_unknown">ഏരിയ ലൈവ് ചാറ്റ്, പൊതുവായത്</string>
+    <string name="home_row_group">ഗ്രൂപ്പ്</string>
+    <string name="home_row_pinned">പിൻ ചെയ്തു</string>
+    <string name="home_row_muted">മ്യൂട്ട് ചെയ്തു</string>
+    <plurals name="home_row_hops">
+        <item quantity="one">%1$d ഹോപ്പ് വഴി</item>
+        <item quantity="other">%1$d ഹോപ്പുകൾ വഴി</item>
+    </plurals>
+    <plurals name="home_row_unread">
+        <item quantity="one">%1$d വായിക്കാത്തത്</item>
+        <item quantity="other">%1$d വായിക്കാത്തവ</item>
+    </plurals>
+    <string name="home_preview_sender">%1$s: %2$s</string>
+    <string name="home_preview_draft">ഡ്രാഫ്റ്റ്:</string>
+    <string name="home_preview_voice">വോയ്‌സ് മെസേജ്, %1$s</string>
+    <string name="home_preview_photo">ഫോട്ടോ · %1$s</string>
+    <string name="home_preview_photo_label">ഫോട്ടോ, %1$s</string>
+    <string name="home_preview_file">%1$s · %2$s</string>
+    <string name="home_preview_file_label">ഫയൽ, %1$s</string>
+    <string name="home_preview_file_label_caption">ഫയൽ, %1$s, %2$s</string>
+    <string name="home_preview_reaction">“%3$s” എന്നതിന് %1$s നൽകിയ റിയാക്ഷൻ %2$s</string>
+    <string name="home_status_failed">അയച്ചില്ല</string>
+    <string name="home_action_pin">പിൻ ചെയ്യുക</string>
+    <string name="home_action_unpin">അൺപിൻ ചെയ്യുക</string>
+    <string name="home_action_mute">മ്യൂട്ട് ചെയ്യുക</string>
+    <string name="home_action_unmute">അൺമ്യൂട്ട് ചെയ്യുക</string>
+    <string name="home_action_archive">ആർക്കൈവ് ചെയ്യുക</string>
+    <string name="home_action_unarchive">ആർക്കൈവിൽ നിന്ന് മാറ്റുക</string>
+    <string name="home_action_delete">ഇല്ലാതാക്കുക</string>
+    <string name="home_action_open">ചാറ്റ് തുറക്കുക</string>
+    <string name="home_action_select">തിരഞ്ഞെടുക്കുക</string>
+    <string name="home_action_unselect">തിരഞ്ഞെടുത്തത് മാറ്റുക</string>
+    <plurals name="home_selected">
+        <item quantity="one">%1$d തിരഞ്ഞെടുത്തു</item>
+        <item quantity="other">%1$d തിരഞ്ഞെടുത്തു</item>
+    </plurals>
+    <string name="home_cancel_selection">തിരഞ്ഞെടുത്തത് ഒഴിവാക്കുക</string>
+    <string name="home_archived">ആർക്കൈവ്</string>
+    <plurals name="home_archived_label">
+        <item quantity="one">ആർക്കൈവ്, %1$d ചാറ്റ്</item>
+        <item quantity="other">ആർക്കൈവ്, %1$d ചാറ്റുകൾ</item>
+    </plurals>
+    <plurals name="home_empty_peers">
+        <item quantity="one">ഈ പ്രദേശത്ത് %1$d peer ഉണ്ട്. മെസേജ് അയയ്ക്കാൻ പ്ലസിൽ ടാപ്പ് ചെയ്യുക.</item>
+        <item quantity="other">ഈ പ്രദേശത്ത് %1$d peers ഉണ്ട്. മെസേജ് അയയ്ക്കാൻ പ്ലസിൽ ടാപ്പ് ചെയ്യുക.</item>
+    </plurals>
+    <string name="home_empty_open_live">ഏരിയ ലൈവ് ചാറ്റ് തുറക്കുക</string>
+    <string name="home_no_results_title">ചാറ്റുകളൊന്നും കണ്ടെത്തിയില്ല</string>
+    <string name="home_no_results_body">“%1$s” എന്നതുമായി പൊരുത്തപ്പെടുന്ന ചാറ്റില്ല.</string>
+    <string name="home_create">പുതിയ മെസേജ് അല്ലെങ്കിൽ പുതിയ ഗ്രൂപ്പ്</string>
+    <string name="home_new_message">പുതിയ മെസേജ്</string>
+    <string name="home_new_group_size">പരമാവധി %1$d പേർ</string>
+    <string name="home_new_scan">QR കോഡ് സ്കാൻ ചെയ്യുക</string>
+    <string name="home_new_scan_body">സുഹൃത്തിനെ വെരിഫൈ ചെയ്ത് ചാറ്റ് തുടങ്ങുക</string>
+    <string name="home_new_bt_off">Bluetooth ഓഫാണ്, അതിനാൽ സമീപത്തുള്ളവരെ കാണിക്കില്ല. നിങ്ങൾക്ക് പരിചയമുള്ളവർക്കുള്ള മെസേജുകൾ ഔട്ട്‌ബോക്‌സിൽ കാത്തിരിക്കും.</string>
+    <string name="home_new_bt_denied">ആപ്പിന് Bluetooth ഉപയോഗിക്കാൻ അനുമതിയില്ല, അതിനാൽ സമീപത്തുള്ളവരെ കാണിക്കില്ല. നിങ്ങൾക്ക് പരിചയമുള്ളവർക്കുള്ള മെസേജുകൾ ഔട്ട്‌ബോക്‌സിൽ കാത്തിരിക്കും.</string>
+    <string name="home_new_location_off">ലൊക്കേഷൻ ഓഫാണ്, അതിനാൽ ഈ Android പതിപ്പിൽ സമീപത്തുള്ളവരെ കാണിക്കില്ല. നിങ്ങൾക്ക് പരിചയമുള്ളവർക്കുള്ള മെസേജുകൾ ഔട്ട്‌ബോക്‌സിൽ കാത്തിരിക്കും.</string>
+    <plurals name="home_snackbar_deleted">
+        <item quantity="one">%1$d ചാറ്റ് ഇല്ലാതാക്കി</item>
+        <item quantity="other">%1$d ചാറ്റുകൾ ഇല്ലാതാക്കി</item>
+    </plurals>
+    <string name="home_snackbar_undo">പഴയപടിയാക്കുക</string>
+    <plurals name="home_snackbar_left_area">
+        <item quantity="one">നിങ്ങൾ ഈ പ്രദേശം വിട്ടു. %1$d ഗ്രൂപ്പ് പരിധിക്ക് പുറത്താണ്.</item>
+        <item quantity="other">നിങ്ങൾ ഈ പ്രദേശം വിട്ടു. %1$d ഗ്രൂപ്പുകൾ പരിധിക്ക് പുറത്താണ്.</item>
+    </plurals>
+    <string name="home_network_title">നെറ്റ്‌വർക്ക്</string>
+    <string name="home_network_in_area">ഈ പ്രദേശത്ത്</string>
+    <string name="home_network_nearby">സമീപത്ത് (1 ഹോപ്പ്)</string>
+    <string name="home_network_via_hops">ഹോപ്പുകൾ വഴി (പരമാവധി 7)</string>
+    <plurals name="home_network_peers">
+        <item quantity="one">%1$d peer</item>
+        <item quantity="other">%1$d peers</item>
+    </plurals>
+    <string name="home_network_fast_transfer">അതിവേഗ ട്രാൻസ്ഫർ</string>
+    <string name="home_network_battery">ബാറ്ററി മോഡ്</string>
+    <string name="home_network_on">ഓൺ</string>
+    <string name="home_network_off">ഓഫ്</string>
+    <string name="home_network_not_allowed">അനുവദിച്ചിട്ടില്ല</string>
+    <string name="home_network_location_off">ലൊക്കേഷൻ ഓഫ്</string>
+    <string name="home_battery_balanced">സന്തുലിതം</string>
+    <string name="home_battery_saver">ബാറ്ററി സേവർ</string>
+    <string name="home_battery_always_on">എപ്പോഴും ഓൺ</string>
+    <string name="home_network_settings">നെറ്റ്‌വർക്ക് സെറ്റിംഗ്‌സ്</string>
+    <string name="home_archive_back">ചാറ്റുകളിലേക്ക് മടങ്ങുക</string>
+    <string name="home_archive_note">പുതിയ മെസേജ് വരുമ്പോൾ ചാറ്റ് ‘ചാറ്റുകൾ’ എന്നതിലേക്ക് തിരികെ വരും. മ്യൂട്ട് ചെയ്ത ചാറ്റുകൾ ഇവിടെത്തന്നെ തുടരും.</string>
+    <string name="home_archive_empty">ആർക്കൈവ് ചെയ്ത ചാറ്റുകളില്ല</string>
+    <string-array name="home_weekdays">
+        <item>തിങ്കൾ</item>
+        <item>ചൊവ്വ</item>
+        <item>ബുധൻ</item>
+        <item>വ്യാഴം</item>
+        <item>വെള്ളി</item>
+        <item>ശനി</item>
+        <item>ഞായർ</item>
+    </string-array>
+    <string-array name="home_months">
+        <item>ജനു</item>
+        <item>ഫെബ്രു</item>
+        <item>മാർ</item>
+        <item>ഏപ്രി</item>
+        <item>മേയ്</item>
+        <item>ജൂൺ</item>
+        <item>ജൂലൈ</item>
+        <item>ഓഗ</item>
+        <item>സെപ്റ്റം</item>
+        <item>ഒക്ടോ</item>
+        <item>നവം</item>
+        <item>ഡിസം</item>
+    </string-array>
+    <string name="home_date">%2$s %1$d</string>
+</resources>

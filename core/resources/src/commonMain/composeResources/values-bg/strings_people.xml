@@ -1,0 +1,19 @@
+<resources>
+    <string name="people_scan_qr">Сканиране на QR код</string>
+    <string name="people_section_in_area">Сега в района · %1$d</string>
+    <string name="people_section_in_area_label">Сега в района, %1$d</string>
+    <string name="people_section_in_area_empty">Сега в района</string>
+    <string name="people_section_favorites">Любими</string>
+    <string name="people_section_verified">Потвърдени</string>
+    <string name="people_section_recent">Видени наскоро</string>
+    <string name="people_section_results">Резултати за „%1$s“</string>
+    <string name="people_no_one_refresh">В момента няма никого в района. Дръпнете надолу, за да потърсите отново.</string>
+    <string name="people_no_one">В момента няма никого в района.</string>
+    <string name="people_no_results">Никой не отговаря на „%1$s“.</string>
+    <string name="people_seen">Последно %1$s</string>
+    <string name="people_favorite">в любими</string>
+    <string name="people_open_profile">Отваряне на профила</string>
+    <string name="people_empty_title">Още няма хора</string>
+    <string name="people_empty_body">Хората се появяват тук, когато са в района.</string>
+    <string name="people_no_selection">Изберете човек</string>
+</resources>

@@ -1,0 +1,164 @@
+<resources>
+    <string name="home_title">bitMessages</string>
+    <string name="home_title_label">bitMessages. Držite dugo za pokretanje hitnog brisanja</string>
+    <string name="home_wipe_counting">Svi podaci brišu se za %1$d s</string>
+    <string name="home_wipe_body">Razgovori, ključevi i kontakti na ovom telefonu. Gašenje zaslona zaustavlja brisanje</string>
+    <string name="home_wipe_counting_keep_saved">Razgovori i vaš identitet brišu se za %1$d s</string>
+    <string name="home_wipe_body_keep_saved">Spremljene poruke obično ostaju. Gašenje zaslona zaustavlja brisanje</string>
+    <string name="home_wipe_cancel_label">Odustani. Ništa se neće izbrisati</string>
+    <string name="home_wipe_stopped">Ništa nije izbrisano</string>
+    <string name="home_wipe_stopped_left">Zaustavljeno jer ste izašli s ovog zaslona. Ništa nije izbrisano</string>
+    <plurals name="home_chip_in_area">
+        <item quantity="one">%1$d osoba u dometu. Bluetooth mreža je uključena.</item>
+        <item quantity="few">%1$d osobe u dometu. Bluetooth mreža je uključena.</item>
+        <item quantity="other">%1$d osoba u dometu. Bluetooth mreža je uključena.</item>
+    </plurals>
+    <string name="home_chip_no_peers">Nema nikoga u dometu. Bluetooth mreža je uključena.</string>
+    <string name="home_chip_bluetooth_on">Bluetooth mreža je uključena.</string>
+    <string name="home_chip_bluetooth_off">Bluetooth je isključen.</string>
+    <string name="home_chip_bluetooth_not_allowed">Bluetooth nije dopušten.</string>
+    <string name="home_chip_location_off">Lokacija je isključena.</string>
+    <string name="home_chip_short_bluetooth_off">Bluetooth isključen</string>
+    <string name="home_bt_off_title">Bluetooth je isključen</string>
+    <string name="home_bt_off_body">Uključite ga u postavkama telefona. Bez njega aplikacija ne može pronalaziti ljude ni slati poruke.</string>
+    <string name="home_bt_denied_title">Bluetooth nije dopušten</string>
+    <string name="home_bt_denied_body">Dopustite Bluetooth da bi aplikacija mogla pronalaziti ljude i slati poruke.</string>
+    <string name="home_bt_denied_action">Dopusti Bluetooth</string>
+    <string name="home_location_off_title">Lokacija je isključena</string>
+    <string name="home_location_off_body">Na ovoj verziji Androida aplikacija ne pronalazi nikoga dok je lokacija isključena.</string>
+    <string name="home_live_area">Uživo u blizini</string>
+    <plurals name="home_live_area_sub">
+        <item quantity="one">%1$d u dometu · Javno</item>
+        <item quantity="few">%1$d u dometu · Javno</item>
+        <item quantity="other">%1$d u dometu · Javno</item>
+    </plurals>
+    <plurals name="home_live_area_label">
+        <item quantity="one">Uživo u blizini, javni razgovor. %1$d osoba u dometu</item>
+        <item quantity="few">Uživo u blizini, javni razgovor. %1$d osobe u dometu</item>
+        <item quantity="other">Uživo u blizini, javni razgovor. %1$d osoba u dometu</item>
+    </plurals>
+    <string name="home_live_area_nobody">Trenutačno nema nikoga u dometu</string>
+    <string name="home_live_area_bluetooth_off">Uključite Bluetooth da biste se pridružili</string>
+    <string name="home_live_area_not_allowed">Dopustite Bluetooth da biste se pridružili</string>
+    <string name="home_live_area_location_off">Uključite lokaciju da biste se pridružili</string>
+    <string name="home_live_area_label_state">Uživo u blizini, javni razgovor. %1$s</string>
+    <string name="home_live_area_label_unknown">Uživo u blizini, javni razgovor</string>
+    <string name="home_row_group">grupa</string>
+    <string name="home_row_pinned">prikvačeno</string>
+    <string name="home_row_muted">bez zvuka</string>
+    <plurals name="home_row_hops">
+        <item quantity="one">Preko %1$d skoka</item>
+        <item quantity="few">Preko %1$d skoka</item>
+        <item quantity="other">Preko %1$d skokova</item>
+    </plurals>
+    <plurals name="home_row_unread">
+        <item quantity="one">Nepročitano: %1$d</item>
+        <item quantity="few">Nepročitano: %1$d</item>
+        <item quantity="other">Nepročitano: %1$d</item>
+    </plurals>
+    <string name="home_preview_sender">%1$s: %2$s</string>
+    <string name="home_preview_draft">Skica:</string>
+    <string name="home_preview_voice">Glasovna poruka, %1$s</string>
+    <string name="home_preview_photo">Fotografija · %1$s</string>
+    <string name="home_preview_photo_label">Fotografija, %1$s</string>
+    <string name="home_preview_file">%1$s · %2$s</string>
+    <string name="home_preview_file_label">Datoteka, %1$s</string>
+    <string name="home_preview_file_label_caption">Datoteka, %1$s, %2$s</string>
+    <string name="home_preview_reaction">%1$s: reakcija %2$s na „%3$s”</string>
+    <string name="home_status_failed">Nije poslano</string>
+    <string name="home_action_pin">Prikvači</string>
+    <string name="home_action_unpin">Otkvači</string>
+    <string name="home_action_mute">Isključi zvuk</string>
+    <string name="home_action_unmute">Uključi zvuk</string>
+    <string name="home_action_archive">Arhiviraj</string>
+    <string name="home_action_unarchive">Vrati iz arhive</string>
+    <string name="home_action_delete">Izbriši</string>
+    <string name="home_action_open">Otvori razgovor</string>
+    <string name="home_action_select">Odaberi</string>
+    <string name="home_action_unselect">Poništi odabir</string>
+    <plurals name="home_selected">
+        <item quantity="one">Odabrano: %1$d</item>
+        <item quantity="few">Odabrano: %1$d</item>
+        <item quantity="other">Odabrano: %1$d</item>
+    </plurals>
+    <string name="home_cancel_selection">Poništi odabir</string>
+    <string name="home_archived">Arhiva</string>
+    <plurals name="home_archived_label">
+        <item quantity="one">Arhiva, %1$d razgovor</item>
+        <item quantity="few">Arhiva, %1$d razgovora</item>
+        <item quantity="other">Arhiva, %1$d razgovora</item>
+    </plurals>
+    <plurals name="home_empty_peers">
+        <item quantity="one">%1$d osoba je u dometu. Dodirnite plus da biste nekome pisali.</item>
+        <item quantity="few">%1$d osobe su u dometu. Dodirnite plus da biste nekome pisali.</item>
+        <item quantity="other">%1$d osoba je u dometu. Dodirnite plus da biste nekome pisali.</item>
+    </plurals>
+    <string name="home_empty_open_live">Otvori „Uživo u blizini”</string>
+    <string name="home_no_results_title">Nema pronađenih razgovora</string>
+    <string name="home_no_results_body">Nijedan razgovor ne odgovara upitu „%1$s”.</string>
+    <string name="home_create">Nova poruka ili nova grupa</string>
+    <string name="home_new_message">Nova poruka</string>
+    <string name="home_new_group_size">Do %1$d ljudi</string>
+    <string name="home_new_scan">Skeniraj QR kôd</string>
+    <string name="home_new_scan_body">Verificirajte prijatelja i započnite razgovor</string>
+    <string name="home_new_bt_off">Bluetooth je isključen pa se ne prikazuje nitko u blizini. Poruke za ljude koje poznajete čekaju u Odlaznima.</string>
+    <string name="home_new_bt_denied">Aplikacija ne smije koristiti Bluetooth pa se ne prikazuje nitko u blizini. Poruke za ljude koje poznajete čekaju u Odlaznima.</string>
+    <string name="home_new_location_off">Lokacija je isključena pa se na ovoj verziji Androida ne prikazuje nitko u blizini. Poruke za ljude koje poznajete čekaju u Odlaznima.</string>
+    <plurals name="home_snackbar_deleted">
+        <item quantity="one">Izbrisan je %1$d razgovor</item>
+        <item quantity="few">Izbrisana su %1$d razgovora</item>
+        <item quantity="other">Izbrisano je %1$d razgovora</item>
+    </plurals>
+    <string name="home_snackbar_undo">Poništi</string>
+    <plurals name="home_snackbar_left_area">
+        <item quantity="one">Više niste u dometu. %1$d grupa je izvan dometa.</item>
+        <item quantity="few">Više niste u dometu. %1$d grupe su izvan dometa.</item>
+        <item quantity="other">Više niste u dometu. %1$d grupa je izvan dometa.</item>
+    </plurals>
+    <string name="home_network_title">Mreža</string>
+    <string name="home_network_in_area">U dometu</string>
+    <string name="home_network_nearby">U blizini (1 skok)</string>
+    <string name="home_network_via_hops">Preko skokova (do 7)</string>
+    <plurals name="home_network_peers">
+        <item quantity="one">%1$d osoba</item>
+        <item quantity="few">%1$d osobe</item>
+        <item quantity="other">%1$d osoba</item>
+    </plurals>
+    <string name="home_network_fast_transfer">Brzi prijenos</string>
+    <string name="home_network_battery">Način rada baterije</string>
+    <string name="home_network_on">Uključeno</string>
+    <string name="home_network_off">Isključeno</string>
+    <string name="home_network_not_allowed">Nije dopušteno</string>
+    <string name="home_network_location_off">Lokacija isključena</string>
+    <string name="home_battery_balanced">Uravnoteženo</string>
+    <string name="home_battery_saver">Štednja baterije</string>
+    <string name="home_battery_always_on">Uvijek uključeno</string>
+    <string name="home_network_settings">Postavke mreže</string>
+    <string name="home_archive_back">Natrag na razgovore</string>
+    <string name="home_archive_note">Razgovor se vraća među Razgovore kad stigne nova poruka. Razgovori bez zvuka ostaju ovdje.</string>
+    <string name="home_archive_empty">Nema arhiviranih razgovora</string>
+    <string-array name="home_weekdays">
+        <item>pon</item>
+        <item>uto</item>
+        <item>sri</item>
+        <item>čet</item>
+        <item>pet</item>
+        <item>sub</item>
+        <item>ned</item>
+    </string-array>
+    <string-array name="home_months">
+        <item>sij</item>
+        <item>velj</item>
+        <item>ožu</item>
+        <item>tra</item>
+        <item>svi</item>
+        <item>lip</item>
+        <item>srp</item>
+        <item>kol</item>
+        <item>ruj</item>
+        <item>lis</item>
+        <item>stu</item>
+        <item>pro</item>
+    </string-array>
+    <string name="home_date">%1$d. %2$s</string>
+</resources>

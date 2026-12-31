@@ -1,0 +1,23 @@
+<resources>
+    <string name="pairing_ask_title">ఫాస్ట్ ట్రాన్స్‌ఫర్ కోసం జత చేయాలా?</string>
+    <string name="pairing_ask_body">%1$sకు 1 MB కంటే పెద్ద ఫోటోలు, ఫైల్‌లు పంపడానికి ఫాస్ట్ ట్రాన్స్‌ఫర్ కావాలి. %1$s ఫోన్‌ను 6 అంకెల PINతో ఒకసారి జత చేయాలి.</string>
+    <string name="pairing_pair">జత చేయండి</string>
+    <string name="pairing_pair_unavailable">జత చేయండి, 6 అంకెలు ఎంటర్ చేసే వరకు అందుబాటులో ఉండదు</string>
+    <string name="pairing_show_title">%1$s ఫోన్‌లో ఈ PINను ఎంటర్ చేయండి</string>
+    <string name="pairing_show_body">రెండు ఫోన్‌లను దగ్గరగా ఉంచండి.</string>
+    <string name="pairing_pin_description">PIN: %1$s</string>
+    <string name="pairing_enter_title">%1$s ఫోన్‌లోని PINను ఎంటర్ చేయండి</string>
+    <string name="pairing_enter_body">%1$s ఫోన్‌లో 6 అంకెల PIN కనిపిస్తుంది.</string>
+    <string name="pairing_pin_label">6 అంకెల PIN</string>
+    <string name="pairing_pin_help">%1$s ఫోన్‌లో కనిపిస్తుంది · 6 అంకెల్లో %2$d</string>
+    <string name="pairing_pin_help_description">%1$s ఫోన్‌లో కనిపిస్తుంది. 6 అంకెల్లో %2$d.</string>
+    <string name="pairing_waiting_title">%1$sతో జత చేస్తోంది</string>
+    <string name="pairing_waiting_body">జత చేయడం పూర్తయ్యే వరకు రెండు ఫోన్‌లను దగ్గరగా ఉంచండి.</string>
+    <string name="pairing_progress">జత చేస్తోంది</string>
+    <string name="pairing_success_title">ఫాస్ట్ ట్రాన్స్‌ఫర్ ఆన్‌లో ఉంది</string>
+    <string name="pairing_success_body">%1$sకు పంపే ఫోటోలు, ఫైల్‌లు %1$s దగ్గర్లో ఉన్నప్పుడు ఫాస్ట్ ట్రాన్స్‌ఫర్ ద్వారా వెళ్తాయి. ఇప్పుడు ఇది %1$s ప్రొఫైల్‌లో కనిపిస్తుంది.</string>
+    <string name="pairing_done">పూర్తయింది</string>
+    <string name="pairing_failure_title">జత చేయడం పూర్తి కాలేదు</string>
+    <string name="pairing_failure_body">ఫోన్‌లను దగ్గరగా ఉంచి, Wi-Fi ఆన్‌లో ఉందో లేదో చూడండి. తర్వాత మళ్లీ ప్రయత్నించండి.</string>
+    <string name="pairing_try_again">మళ్లీ ప్రయత్నించండి</string>
+</resources>

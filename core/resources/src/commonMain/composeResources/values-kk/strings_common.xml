@@ -1,0 +1,20 @@
+<resources>
+    <string name="common_back">Артқа</string>
+    <string name="common_close">Жабу</string>
+    <string name="common_cancel">Бас тарту</string>
+    <string name="common_ok">Жарайды</string>
+    <string name="common_more_options">Басқа опциялар</string>
+    <string name="common_clear_search">Іздеуді тазалау</string>
+    <string name="common_loading">Жүктелуде</string>
+    <string name="common_expanded">Жайылған</string>
+    <string name="common_collapsed">Жиылған</string>
+    <string name="common_network_details">Желі мәліметтерін ашу</string>
+    <string name="common_reactions_show_all">Кім реакция қойғанын көрсету</string>
+    <string name="common_not_saved">Сақталмады</string>
+    <plurals name="common_reactions_more">
+        <item quantity="one">Тағы %1$d реакция</item>
+        <item quantity="other">Тағы %1$d реакция</item>
+    </plurals>
+    <string name="common_clock_title">Күн мен уақытты тексеріңіз</string>
+    <string name="common_clock_body">Бұл телефон мен жақын маңдағы бір телефонның уақыты әртүрлі, сондықтан олар қосыла алмайды. Параметрлерде күн мен уақытты автоматты анықтауды қосыңыз.</string>
+</resources>

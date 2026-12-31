@@ -1,0 +1,148 @@
+<resources>
+    <string name="chatsheet_menu_view_profile">Profil megtekintése</string>
+    <string name="chatsheet_menu_search">Keresés</string>
+    <string name="chatsheet_menu_mute">Némítás</string>
+    <string name="chatsheet_menu_unmute">Némítás feloldása</string>
+    <string name="chatsheet_menu_clear_history">Előzmények törlése ezen a telefonon</string>
+    <string name="chatsheet_day_today">Ma</string>
+    <string name="chatsheet_day_yesterday">Tegnap</string>
+    <string name="chatsheet_day_date">%2$s %1$d.</string>
+    <string-array name="chatsheet_months">
+        <item>jan.</item>
+        <item>febr.</item>
+        <item>márc.</item>
+        <item>ápr.</item>
+        <item>máj.</item>
+        <item>jún.</item>
+        <item>júl.</item>
+        <item>aug.</item>
+        <item>szept.</item>
+        <item>okt.</item>
+        <item>nov.</item>
+        <item>dec.</item>
+    </string-array>
+    <string name="chatsheet_moment">%1$s %2$s</string>
+    <string name="chatsheet_size_kb">%1$d KB</string>
+    <string name="chatsheet_size_mb">%1$d,%2$d MB</string>
+    <string name="chatsheet_size_mb_whole">%1$d MB</string>
+    <string name="chatsheet_quote">„%1$s”</string>
+    <string name="chatsheet_body_photo">Fotó</string>
+    <string name="chatsheet_body_voice">Hangüzenet</string>
+    <string name="chatsheet_body_with_size">%1$s · %2$s</string>
+    <string name="chatsheet_body_with_size_a11y">%1$s, %2$s</string>
+    <string name="chatsheet_info_title">Üzenet adatai</string>
+    <string name="chatsheet_info_read">Elolvasva</string>
+    <string name="chatsheet_info_failed">Nem kézbesítve</string>
+    <string name="chatsheet_info_received">Megérkezett</string>
+    <string name="chatsheet_info_edited">Szerkesztve</string>
+    <string name="chatsheet_info_edit_waiting">A másik fél még nem kapta meg a módosítást</string>
+    <string name="chatsheet_info_transport">Átvitel</string>
+    <string name="chatsheet_info_fast_transfer">Gyors átvitel</string>
+    <string name="chatsheet_info_path">Útvonal</string>
+    <string name="chatsheet_info_path_direct">Közvetlen</string>
+    <plurals name="chatsheet_info_path_hops">
+        <item quantity="one">%1$d ugráson át</item>
+        <item quantity="other">%1$d ugráson át</item>
+    </plurals>
+    <string name="chatsheet_emoji_title">Reakció hozzáadása</string>
+    <string name="chatsheet_emoji_search">Emoji keresése</string>
+    <string name="chatsheet_emoji_categories">Emojikategóriák</string>
+    <string name="chatsheet_emoji_cat_recent">Legutóbbiak</string>
+    <string name="chatsheet_emoji_cat_smileys">Mosolyok és emberek</string>
+    <string name="chatsheet_emoji_cat_animals">Állatok és természet</string>
+    <string name="chatsheet_emoji_cat_food">Étel és ital</string>
+    <string name="chatsheet_emoji_cat_travel">Utazás és helyek</string>
+    <string name="chatsheet_emoji_cat_activities">Tevékenységek</string>
+    <string name="chatsheet_emoji_cat_objects">Tárgyak</string>
+    <string name="chatsheet_emoji_cat_symbols">Szimbólumok</string>
+    <string name="chatsheet_emoji_cat_flags">Zászlók</string>
+    <plurals name="chatsheet_emoji_results">
+        <item quantity="one">%1$d találat</item>
+        <item quantity="other">%1$d találat</item>
+    </plurals>
+    <string name="chatsheet_emoji_footer_browse">Koppintással adhatsz hozzá. A kiemeltek a tieid: koppintással eltávolíthatod őket.</string>
+    <string name="chatsheet_emoji_footer_search">Koppints egyre a hozzáadásához. Kiemeltre koppintva a tiédet távolítod el.</string>
+    <string name="chatsheet_emoji_react">Reagálás</string>
+    <string name="chatsheet_emoji_remove">A reakciód eltávolítása</string>
+    <plurals name="chatsheet_reactions_title">
+        <item quantity="one">%1$d reakció</item>
+        <item quantity="other">%1$d reakció</item>
+    </plurals>
+    <string name="chatsheet_reactions_you">Te</string>
+    <plurals name="chatsheet_reactions_row">
+        <item quantity="one">%1$s: %2$d reakció</item>
+        <item quantity="other">%1$s: %2$d reakció</item>
+    </plurals>
+    <string name="chatsheet_reactions_yours">A reakciód: %1$s</string>
+    <string name="chatsheet_reactions_remove">Eltávolítás</string>
+    <string name="chatsheet_reactions_peer">%1$s ezzel reagált: %2$s</string>
+    <string name="chatsheet_reactions_add">Reakció hozzáadása</string>
+    <string name="chatsheet_attach_title">Fotók vagy fájlok csatolása</string>
+    <string name="chatsheet_attach_recent">Legutóbbiak</string>
+    <string name="chatsheet_attach_gallery">Galéria</string>
+    <string name="chatsheet_attach_files">Fájlok</string>
+    <string name="chatsheet_attach_files_note">A fájlok változatlanul mennek el, a bennük tárolt adatokkal együtt.</string>
+    <plurals name="chatsheet_attach_partial">
+        <item quantity="one">%1$d fotóhoz adtál hozzáférést.</item>
+        <item quantity="other">%1$d fotóhoz adtál hozzáférést.</item>
+    </plurals>
+    <string name="chatsheet_attach_manage">Kezelés</string>
+    <string name="chatsheet_attach_bluetooth_only">Ez a csevegés most csak Bluetoothon érhető el. A fotók egyenként 1 MB alá tömörülnek. Az 1 MB-nál nagyobb fájlokhoz gyors átvitel kell.</string>
+    <string name="chatsheet_attach_photo">Fotó, %1$s</string>
+    <string name="chatsheet_attach_photo_selected">Fotó, %1$s, %2$d. kijelölt</string>
+    <string name="chatsheet_attach_none_title">Hozzáférés engedélyezése a fotóidhoz</string>
+    <string name="chatsheet_attach_none_body">A legutóbbi fotók itt jelennek meg. Egyenként is kiválaszthatod őket.</string>
+    <string name="chatsheet_attach_choose">Választás a galériából</string>
+    <string name="chatsheet_attach_allow">Hozzáférés engedélyezése</string>
+    <string name="chatsheet_attach_original">Eredeti minőség</string>
+    <string name="chatsheet_attach_original_off">Kikapcsolva: a fotók egyenként 1 MB alá tömörülnek.</string>
+    <string name="chatsheet_attach_original_on">Változatlanul küldi a fotókat. Nagyobb és lassabb.</string>
+    <string name="chatsheet_attach_original_needs_fast">Gyors átvitel szükséges</string>
+    <plurals name="chatsheet_attach_selected">
+        <item quantity="one">%1$d kijelölve</item>
+        <item quantity="other">%1$d kijelölve</item>
+    </plurals>
+    <string name="chatsheet_attach_select">Fotók kijelölése</string>
+    <string name="chatsheet_attach_send">Küldés</string>
+    <string name="chatsheet_attach_send_count">%1$d küldése · %2$s</string>
+    <string name="chatsheet_attach_send_count_a11y">%1$d küldése, %2$s</string>
+    <string name="chatsheet_forward_title">Továbbítás ide</string>
+    <string name="chatsheet_forward_search">Emberek és csoportok keresése</string>
+    <string name="chatsheet_forward_nearby">A közelben</string>
+    <string name="chatsheet_forward_waits">Hatótávon kívül. A Küldésre vár listában fog várni.</string>
+    <string name="chatsheet_forward_photos_nearby">Hatótávon kívül. Fotók csak a közelben lévőknek mennek.</string>
+    <plurals name="chatsheet_forward_members">
+        <item quantity="one">%1$d tag</item>
+        <item quantity="other">%1$d tag</item>
+    </plurals>
+    <plurals name="chatsheet_forward_members_in_range">
+        <item quantity="one">%1$d hatótávon belüli tag kapja meg</item>
+        <item quantity="other">%1$d hatótávon belüli tag kapja meg</item>
+    </plurals>
+    <string name="chatsheet_forward_not_available">Nem érhető el</string>
+    <plurals name="chatsheet_forward_send">
+        <item quantity="one">Küldés %1$d csevegésbe</item>
+        <item quantity="other">Küldés %1$d csevegésbe</item>
+    </plurals>
+    <string name="chatsheet_forward_none">Nincs ilyen ember vagy csoport</string>
+    <string name="chatsheet_delete_one_title">Törlöd az üzenetet erről a telefonról?</string>
+    <plurals name="chatsheet_delete_many_title">
+        <item quantity="one">Törölsz %1$d üzenetet erről a telefonról?</item>
+        <item quantity="other">Törölsz %1$d üzenetet erről a telefonról?</item>
+    </plurals>
+    <string name="chatsheet_delete_one_body">A másik telefonon (%1$s) megmarad. Ezt nem vonhatod vissza.</string>
+    <string name="chatsheet_delete_many_body">A másik telefonon (%1$s) megmaradnak. Ezt nem vonhatod vissza.</string>
+    <string name="chatsheet_delete_alone_body">Ezt nem vonhatod vissza.</string>
+    <string name="chatsheet_delete_confirm">Törlés</string>
+    <string name="chatsheet_delete_everyone_option">Törlés nála is: %1$s</string>
+    <string name="chatsheet_delete_everyone_one_title">Törlöd az üzenetet mindenkinél?</string>
+    <plurals name="chatsheet_delete_everyone_many_title">
+        <item quantity="one">Törölsz %1$d üzenetet mindenkinél?</item>
+        <item quantity="other">Törölsz %1$d üzenetet mindenkinél?</item>
+    </plurals>
+    <string name="chatsheet_delete_everyone_one_body">A másik telefonról (%1$s) is eltűnik, amint az hatótávon belül van. Ezt nem vonhatod vissza.</string>
+    <string name="chatsheet_delete_everyone_many_body">A másik telefonról (%1$s) is eltűnnek, amint az hatótávon belül van. Ezt nem vonhatod vissza.</string>
+    <string name="chatsheet_clear_history_title">Törlöd az előzményeket ezen a telefonon?</string>
+    <string name="chatsheet_clear_history_body">Az üzenetek a másik telefonon (%1$s) megmaradnak. Amit még nem küldtél el, az nem megy el. Ezt nem vonhatod vissza.</string>
+    <string name="chatsheet_clear_history_confirm">Törlés</string>
+</resources>

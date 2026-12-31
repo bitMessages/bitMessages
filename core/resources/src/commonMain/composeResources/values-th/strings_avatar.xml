@@ -1,0 +1,136 @@
+<resources>
+    <string name="avatar_title">เลือกอวาตาร์</string>
+    <string name="avatar_close_label">ปิดโดยไม่บันทึก</string>
+    <string name="avatar_preview_label">อวาตาร์ของคุณ: %1$s, %2$s</string>
+    <string name="avatar_caption_default">ค่าเริ่มต้น สร้างจากคีย์ของคุณ</string>
+    <string name="avatar_caption_chosen">ทุกคนที่เครือข่ายไปถึงจะเห็นในอีกไม่นาน</string>
+    <string name="avatar_shuffle">สุ่ม</string>
+    <string name="avatar_kind_shapes">รูปทรง</string>
+    <string name="avatar_kind_emoji">อิโมจิ</string>
+    <string name="avatar_kind_letter">ตัวอักษร</string>
+    <string name="avatar_color">สี</string>
+    <string name="avatar_emoji_label">อิโมจิ %1$s</string>
+    <string name="avatar_letter_label">ตัวอักษร %1$s</string>
+    <string name="avatar_letter_text">ตัวอักษรแรกของชื่อคุณบนสีที่คุณเลือก จะเปลี่ยนไปเมื่อคุณเปลี่ยนชื่อ</string>
+    <string name="avatar_group_title">อวาตาร์กลุ่ม</string>
+    <string name="avatar_back_label">กลับโดยไม่บันทึก</string>
+    <string name="avatar_group_preview_label">อวาตาร์กลุ่ม: %1$s, %2$s</string>
+    <string name="avatar_group_caption_new">ทุกคนในกลุ่มจะเห็น</string>
+    <string name="avatar_group_caption_default">ค่าเริ่มต้น สร้างจากรหัสกลุ่ม</string>
+    <string name="avatar_group_caption_chosen">สมาชิกจะเห็นเมื่อกลุ่มอัปเดตครั้งถัดไป</string>
+    <string name="avatar_group_letter_text">ตัวอักษรแรกของชื่อกลุ่มบนสีที่คุณเลือก จะเปลี่ยนไปเมื่อเปลี่ยนชื่อกลุ่ม</string>
+    <string name="avatar_use_default">ใช้ค่าเริ่มต้น</string>
+    <string name="avatar_change_label">เปลี่ยนอวาตาร์</string>
+    <string-array name="avatar_shape_names">
+        <item>กรวด</item>
+        <item>เพชร</item>
+        <item>ยอดเขา</item>
+        <item>หกเหลี่ยม</item>
+        <item>หยดน้ำ</item>
+        <item>ใบไม้</item>
+        <item>หัวใจ</item>
+        <item>จันทร์เสี้ยว</item>
+        <item>ประกาย</item>
+        <item>ดาว</item>
+        <item>ระเบิดแสง</item>
+        <item>ดวงอาทิตย์</item>
+        <item>ดอกจัน</item>
+        <item>นาฬิกาทราย</item>
+        <item>กังหันลม</item>
+        <item>เข็มทิศ</item>
+        <item>ใบสามแฉก</item>
+        <item>ดอกไม้</item>
+        <item>ดอกไม้บาน</item>
+        <item>ลายกุหลาบ</item>
+        <item>ดอกซากุระ</item>
+        <item>วงแหวน</item>
+        <item>เป้า</item>
+        <item>ดาวเคราะห์</item>
+        <item>ลายทาง</item>
+        <item>คลื่น</item>
+        <item>ซิกแซก</item>
+        <item>ลายบั้ง</item>
+        <item>สายรุ้ง</item>
+        <item>สัญญาณ</item>
+        <item>อีควอไลเซอร์</item>
+        <item>สายฟ้า</item>
+        <item>ห้าจุด</item>
+        <item>สามจุด</item>
+        <item>รัศมี</item>
+        <item>กลุ่มก้อน</item>
+        <item>ตาหมากรุก</item>
+        <item>กระเบื้อง</item>
+        <item>หัวใจพิกเซล</item>
+        <item>ผ้านวม</item>
+        <item>ยิ้ม</item>
+        <item>ขยิบตา</item>
+        <item>ผี</item>
+        <item>แมว</item>
+        <item>บอท</item>
+        <item>ต้นอ่อน</item>
+        <item>ภูเขา</item>
+        <item>ปลา</item>
+        <item>เมฆ</item>
+        <item>เกล็ดหิมะ</item>
+        <item>ต้นสน</item>
+        <item>เห็ด</item>
+        <item>เปลวไฟ</item>
+        <item>กระบองเพชร</item>
+        <item>อุ้งเท้า</item>
+        <item>ขนนก</item>
+        <item>มงกุฎ</item>
+        <item>อัญมณี</item>
+        <item>กุญแจ</item>
+        <item>สมอเรือ</item>
+        <item>ร่ม</item>
+        <item>กระดิ่ง</item>
+        <item>แก้วมัค</item>
+        <item>ว่าว</item>
+        <item>ลูกบาศก์</item>
+        <item>เกลียว</item>
+        <item>อินฟินิตี</item>
+        <item>แฮช</item>
+        <item>ครึ่งวง</item>
+        <item>สี่ส่วน</item>
+        <item>วงจร</item>
+        <item>ห่วงโซ่</item>
+        <item>นกฮูก</item>
+        <item>นก</item>
+        <item>กระต่าย</item>
+        <item>หมี</item>
+        <item>กบ</item>
+        <item>จิ้งจอก</item>
+        <item>ผีเสื้อ</item>
+        <item>หอยทาก</item>
+    </string-array>
+    <string-array name="avatar_color_names">
+        <item>กุหลาบอ่อน</item>
+        <item>แอปริคอตอ่อน</item>
+        <item>มัสตาร์ดอ่อน</item>
+        <item>มอสอ่อน</item>
+        <item>เขียวอมฟ้าอ่อน</item>
+        <item>ฟ้าอ่อน</item>
+        <item>ม่วงไอริสอ่อน</item>
+        <item>กล้วยไม้อ่อน</item>
+        <item>กุหลาบเข้ม</item>
+        <item>แอปริคอตเข้ม</item>
+        <item>มัสตาร์ดเข้ม</item>
+        <item>มอสเข้ม</item>
+        <item>เขียวอมฟ้าเข้ม</item>
+        <item>ฟ้าเข้ม</item>
+        <item>ม่วงไอริสเข้ม</item>
+        <item>กล้วยไม้เข้ม</item>
+        <item>หิน</item>
+        <item>หมอก</item>
+        <item>กราไฟต์</item>
+        <item>น้ำตาลอัมเบอร์</item>
+        <item>ปะการังอ่อน</item>
+        <item>มะนาวอ่อน</item>
+        <item>น้ำทะเลอ่อน</item>
+        <item>ม่วงอ่อน</item>
+        <item>ปะการังเข้ม</item>
+        <item>มะนาวเข้ม</item>
+        <item>น้ำทะเลเข้ม</item>
+        <item>ม่วงเข้ม</item>
+    </string-array>
+</resources>

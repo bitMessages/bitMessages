@@ -1,0 +1,153 @@
+<resources>
+    <string name="home_title">bitMessages</string>
+    <string name="home_title_label">bitMessages. Təcili silməni başlatmaq üçün uzun basın</string>
+    <string name="home_wipe_counting">Bütün məlumatlar %1$d s sonra silinəcək</string>
+    <string name="home_wipe_body">Bu telefondakı söhbətlər, açarlar və kontaktlar. Ekranı söndürsəniz, dayanacaq</string>
+    <string name="home_wipe_counting_keep_saved">Söhbətlər və kimliyiniz %1$d s sonra silinəcək</string>
+    <string name="home_wipe_body_keep_saved">Saxlanmış mesajlar adətən qalır. Ekranı söndürsəniz, dayanacaq</string>
+    <string name="home_wipe_cancel_label">Ləğv et. Heç nə silinməyəcək</string>
+    <string name="home_wipe_stopped">Heç nə silinmədi</string>
+    <string name="home_wipe_stopped_left">Bu ekrandan çıxanda dayandı. Heç nə silinmədi</string>
+    <plurals name="home_chip_in_area">
+        <item quantity="one">Yaxınlıqda %1$d peer var. Bluetooth şəbəkəsi yandırılıb.</item>
+        <item quantity="other">Yaxınlıqda %1$d peer var. Bluetooth şəbəkəsi yandırılıb.</item>
+    </plurals>
+    <string name="home_chip_no_peers">Yaxınlıqda peer yoxdur. Bluetooth şəbəkəsi yandırılıb.</string>
+    <string name="home_chip_bluetooth_on">Bluetooth şəbəkəsi yandırılıb.</string>
+    <string name="home_chip_bluetooth_off">Bluetooth söndürülüb.</string>
+    <string name="home_chip_bluetooth_not_allowed">Bluetooth-a icazə verilməyib.</string>
+    <string name="home_chip_location_off">Məkan söndürülüb.</string>
+    <string name="home_chip_short_bluetooth_off">Bluetooth deaktiv</string>
+    <string name="home_bt_off_title">Bluetooth söndürülüb</string>
+    <string name="home_bt_off_body">Onu telefonun ayarlarında yandırın. Onsuz tətbiq insanları tapa və mesaj göndərə bilmir.</string>
+    <string name="home_bt_denied_title">Bluetooth-a icazə verilməyib</string>
+    <string name="home_bt_denied_body">Tətbiqin peer tapması və mesaj göndərməsi üçün Bluetooth-a icazə verin.</string>
+    <string name="home_bt_denied_action">Bluetooth-a icazə ver</string>
+    <string name="home_location_off_title">Məkan söndürülüb</string>
+    <string name="home_location_off_body">Android-in bu versiyasında məkan deaktiv olanda tətbiq peer tapmır.</string>
+    <string name="home_live_area">Ətraf söhbəti</string>
+    <plurals name="home_live_area_sub">
+        <item quantity="one">Yaxınlıqda %1$d · Açıq söhbət</item>
+        <item quantity="other">Yaxınlıqda %1$d · Açıq söhbət</item>
+    </plurals>
+    <plurals name="home_live_area_label">
+        <item quantity="one">Ətraf söhbəti, hamıya açıqdır. Yaxınlıqda %1$d peer var</item>
+        <item quantity="other">Ətraf söhbəti, hamıya açıqdır. Yaxınlıqda %1$d peer var</item>
+    </plurals>
+    <string name="home_live_area_nobody">Hazırda yaxınlıqda heç kim yoxdur</string>
+    <string name="home_live_area_bluetooth_off">Qoşulmaq üçün Bluetooth-u yandırın</string>
+    <string name="home_live_area_not_allowed">Qoşulmaq üçün Bluetooth-a icazə verin</string>
+    <string name="home_live_area_location_off">Qoşulmaq üçün məkanı yandırın</string>
+    <string name="home_live_area_label_state">Ətraf söhbəti, hamıya açıqdır. %1$s</string>
+    <string name="home_live_area_label_unknown">Ətraf söhbəti, hamıya açıqdır</string>
+    <string name="home_row_group">qrup</string>
+    <string name="home_row_pinned">bərkidilib</string>
+    <string name="home_row_muted">səssiz</string>
+    <plurals name="home_row_hops">
+        <item quantity="one">%1$d keçidlə</item>
+        <item quantity="other">%1$d keçidlə</item>
+    </plurals>
+    <plurals name="home_row_unread">
+        <item quantity="one">%1$d oxunmamış</item>
+        <item quantity="other">%1$d oxunmamış</item>
+    </plurals>
+    <string name="home_preview_sender">%1$s: %2$s</string>
+    <string name="home_preview_draft">Qaralama:</string>
+    <string name="home_preview_voice">Səsli mesaj, %1$s</string>
+    <string name="home_preview_photo">Foto · %1$s</string>
+    <string name="home_preview_photo_label">Foto, %1$s</string>
+    <string name="home_preview_file">%1$s · %2$s</string>
+    <string name="home_preview_file_label">Fayl, %1$s</string>
+    <string name="home_preview_file_label_caption">Fayl, %1$s, %2$s</string>
+    <string name="home_preview_reaction">%1$s reaksiya verdi: %2$s – “%3$s”</string>
+    <string name="home_status_failed">Göndərilmədi</string>
+    <string name="home_action_pin">Bərkit</string>
+    <string name="home_action_unpin">Bərkitməni ləğv et</string>
+    <string name="home_action_mute">Səssiz et</string>
+    <string name="home_action_unmute">Səsi aç</string>
+    <string name="home_action_archive">Arxivlə</string>
+    <string name="home_action_unarchive">Arxivdən çıxar</string>
+    <string name="home_action_delete">Sil</string>
+    <string name="home_action_open">Söhbəti aç</string>
+    <string name="home_action_select">Seç</string>
+    <string name="home_action_unselect">Seçimdən çıxar</string>
+    <plurals name="home_selected">
+        <item quantity="one">%1$d seçilib</item>
+        <item quantity="other">%1$d seçilib</item>
+    </plurals>
+    <string name="home_cancel_selection">Seçimi ləğv et</string>
+    <string name="home_archived">Arxivlənib</string>
+    <plurals name="home_archived_label">
+        <item quantity="one">Arxiv, %1$d söhbət</item>
+        <item quantity="other">Arxiv, %1$d söhbət</item>
+    </plurals>
+    <plurals name="home_empty_peers">
+        <item quantity="one">Yaxınlıqda %1$d peer var. Yazmaq üçün “+” işarəsinə toxunun.</item>
+        <item quantity="other">Yaxınlıqda %1$d peer var. Yazmaq üçün “+” işarəsinə toxunun.</item>
+    </plurals>
+    <string name="home_empty_open_live">Ətraf söhbətini aç</string>
+    <string name="home_no_results_title">Söhbət tapılmadı</string>
+    <string name="home_no_results_body">“%1$s” üzrə söhbət yoxdur.</string>
+    <string name="home_create">Yeni mesaj və ya yeni qrup</string>
+    <string name="home_new_message">Yeni mesaj</string>
+    <string name="home_new_group_size">Ən çoxu %1$d nəfər</string>
+    <string name="home_new_scan">QR kodu skan et</string>
+    <string name="home_new_scan_body">Dostunuzu təsdiqləyin və söhbətə başlayın</string>
+    <string name="home_new_bt_off">Bluetooth söndürülüb, ona görə yaxınlıqdakılar göstərilmir. Tanıdığınız insanlara mesajlar göndərmə növbəsində gözləyir.</string>
+    <string name="home_new_bt_denied">Tətbiqin Bluetooth icazəsi yoxdur, ona görə yaxınlıqdakılar göstərilmir. Tanıdığınız insanlara mesajlar göndərmə növbəsində gözləyir.</string>
+    <string name="home_new_location_off">Məkan söndürülüb, ona görə Android-in bu versiyasında yaxınlıqdakılar göstərilmir. Tanıdığınız insanlara mesajlar göndərmə növbəsində gözləyir.</string>
+    <plurals name="home_snackbar_deleted">
+        <item quantity="one">%1$d söhbət silindi</item>
+        <item quantity="other">%1$d söhbət silindi</item>
+    </plurals>
+    <string name="home_snackbar_undo">Geri qaytar</string>
+    <plurals name="home_snackbar_left_area">
+        <item quantity="one">Bu yerdən uzaqlaşdınız. %1$d qrup əhatədən kənardadır.</item>
+        <item quantity="other">Bu yerdən uzaqlaşdınız. %1$d qrup əhatədən kənardadır.</item>
+    </plurals>
+    <string name="home_network_title">Şəbəkə</string>
+    <string name="home_network_in_area">Yaxınlıqda</string>
+    <string name="home_network_nearby">Yanınızda (1 keçid)</string>
+    <string name="home_network_via_hops">Başqa telefonlarla (ən çoxu 7)</string>
+    <plurals name="home_network_peers">
+        <item quantity="one">%1$d peer</item>
+        <item quantity="other">%1$d peer</item>
+    </plurals>
+    <string name="home_network_fast_transfer">Sürətli ötürmə</string>
+    <string name="home_network_battery">Batareya rejimi</string>
+    <string name="home_network_on">Yandırılıb</string>
+    <string name="home_network_off">Söndürülüb</string>
+    <string name="home_network_not_allowed">İcazə yoxdur</string>
+    <string name="home_network_location_off">Məkan söndürülüb</string>
+    <string name="home_battery_balanced">Balanslı</string>
+    <string name="home_battery_saver">Enerjiyə qənaət</string>
+    <string name="home_battery_always_on">Həmişə aktiv</string>
+    <string name="home_network_settings">Şəbəkə ayarları</string>
+    <string name="home_archive_back">Söhbətlərə qayıt</string>
+    <string name="home_archive_note">Yeni mesaj gələndə söhbət “Söhbətlər” bölməsinə qayıdır. Səssiz söhbətlər burada qalır.</string>
+    <string name="home_archive_empty">Arxivlənmiş söhbət yoxdur</string>
+    <string-array name="home_weekdays">
+        <item>B.E.</item>
+        <item>Ç.A.</item>
+        <item>Ç.</item>
+        <item>C.A.</item>
+        <item>C.</item>
+        <item>Ş.</item>
+        <item>B.</item>
+    </string-array>
+    <string-array name="home_months">
+        <item>yan</item>
+        <item>fev</item>
+        <item>mar</item>
+        <item>apr</item>
+        <item>may</item>
+        <item>iyn</item>
+        <item>iyl</item>
+        <item>avq</item>
+        <item>sen</item>
+        <item>okt</item>
+        <item>noy</item>
+        <item>dek</item>
+    </string-array>
+    <string name="home_date">%1$d %2$s</string>
+</resources>

@@ -1,0 +1,153 @@
+<resources>
+    <string name="home_title">bitMessages</string>
+    <string name="home_title_label">bitMessages. پەنجە ڕابگرە بۆ دەستپێکردنی سڕینەوەی بەپەلە</string>
+    <string name="home_wipe_counting">هەموو داتاکان دوای %1$d چرکە دەسڕدرێنەوە</string>
+    <string name="home_wipe_body">چات، کلیل و ناسیاوەکان لەسەر ئەم مۆبایلە. کوژاندنەوەی شاشە دەیوەستێنێت</string>
+    <string name="home_wipe_counting_keep_saved">چاتەکان و ناسنامەکەت دوای %1$d چرکە دەسڕدرێنەوە</string>
+    <string name="home_wipe_body_keep_saved">پەیامە پاشەکەوتکراوەکان زۆرجار دەمێننەوە. کوژاندنەوەی شاشە دەیوەستێنێت</string>
+    <string name="home_wipe_cancel_label">هەڵوەشاندنەوە. هیچ شتێک ناسڕدرێتەوە</string>
+    <string name="home_wipe_stopped">هیچ شتێک نەسڕایەوە</string>
+    <string name="home_wipe_stopped_left">کاتێک ئەم شاشەیەت جێهێشت وەستا. هیچ شتێک نەسڕایەوە</string>
+    <plurals name="home_chip_in_area">
+        <item quantity="one">%1$d peer لەم ناوچەیەدایە. تۆڕی Bluetooth هەڵکراوە.</item>
+        <item quantity="other">%1$d peer لەم ناوچەیەدان. تۆڕی Bluetooth هەڵکراوە.</item>
+    </plurals>
+    <string name="home_chip_no_peers">هیچ peer ـێک لەم ناوچەیەدا نییە. تۆڕی Bluetooth هەڵکراوە.</string>
+    <string name="home_chip_bluetooth_on">تۆڕی Bluetooth هەڵکراوە.</string>
+    <string name="home_chip_bluetooth_off">Bluetooth کوژاوەتەوە.</string>
+    <string name="home_chip_bluetooth_not_allowed">Bluetooth ڕێگەی پێ نەدراوە.</string>
+    <string name="home_chip_location_off">شوێن کوژاوەتەوە.</string>
+    <string name="home_chip_short_bluetooth_off">Bluetooth کوژاوە</string>
+    <string name="home_bt_off_title">Bluetooth کوژاوەتەوە</string>
+    <string name="home_bt_off_body">لە ڕێکخستنەکانی مۆبایلەکە هەڵیبکە. بەبێ ئەوە ئەپەکە ناتوانێت خەڵک بدۆزێتەوە یان پەیام بنێرێت.</string>
+    <string name="home_bt_denied_title">Bluetooth ڕێگەی پێ نەدراوە</string>
+    <string name="home_bt_denied_body">ڕێگە بە Bluetooth بدە تا ئەپەکە peers بدۆزێتەوە و پەیام بنێرێت.</string>
+    <string name="home_bt_denied_action">ڕێگەدان بە Bluetooth</string>
+    <string name="home_location_off_title">شوێن کوژاوەتەوە</string>
+    <string name="home_location_off_body">لەم وەشانەی Android، کاتێک شوێن کوژاوەتەوە ئەپەکە هیچ peer ـێک نادۆزێتەوە.</string>
+    <string name="home_live_area">چاتی ناوچە</string>
+    <plurals name="home_live_area_sub">
+        <item quantity="one">%1$d لەم ناوچەیەدا · گشتی</item>
+        <item quantity="other">%1$d لەم ناوچەیەدا · گشتی</item>
+    </plurals>
+    <plurals name="home_live_area_label">
+        <item quantity="one">چاتی ناوچە، چاتی گشتی. %1$d peer لەم ناوچەیەدایە</item>
+        <item quantity="other">چاتی ناوچە، چاتی گشتی. %1$d peer لەم ناوچەیەدان</item>
+    </plurals>
+    <string name="home_live_area_nobody">ئێستا کەس لەم ناوچەیەدا نییە</string>
+    <string name="home_live_area_bluetooth_off">بۆ بەشداربوون Bluetooth هەڵبکە</string>
+    <string name="home_live_area_not_allowed">بۆ بەشداربوون ڕێگە بە Bluetooth بدە</string>
+    <string name="home_live_area_location_off">بۆ بەشداربوون شوێن هەڵبکە</string>
+    <string name="home_live_area_label_state">چاتی ناوچە، چاتی گشتی. %1$s</string>
+    <string name="home_live_area_label_unknown">چاتی ناوچە، چاتی گشتی</string>
+    <string name="home_row_group">گرووپ</string>
+    <string name="home_row_pinned">هەڵواسراوە</string>
+    <string name="home_row_muted">بێدەنگکراوە</string>
+    <plurals name="home_row_hops">
+        <item quantity="one">لە ڕێی %1$d هەنگاوەوە</item>
+        <item quantity="other">لە ڕێی %1$d هەنگاوەوە</item>
+    </plurals>
+    <plurals name="home_row_unread">
+        <item quantity="one">%1$d نەخوێندراوە</item>
+        <item quantity="other">%1$d نەخوێندراوە</item>
+    </plurals>
+    <string name="home_preview_sender">%1$s: %2$s</string>
+    <string name="home_preview_draft">ڕەشنووس:</string>
+    <string name="home_preview_voice">پەیامی دەنگی، %1$s</string>
+    <string name="home_preview_photo">وێنە · %1$s</string>
+    <string name="home_preview_photo_label">وێنە، %1$s</string>
+    <string name="home_preview_file">%1$s · %2$s</string>
+    <string name="home_preview_file_label">فایل، %1$s</string>
+    <string name="home_preview_file_label_caption">فایل، %1$s، %2$s</string>
+    <string name="home_preview_reaction">%1$s کاردانەوەی %2$s ـی هەیە بۆ «%3$s»</string>
+    <string name="home_status_failed">نەنێردرا</string>
+    <string name="home_action_pin">هەڵواسین</string>
+    <string name="home_action_unpin">لابردنی هەڵواسین</string>
+    <string name="home_action_mute">بێدەنگکردن</string>
+    <string name="home_action_unmute">لابردنی بێدەنگی</string>
+    <string name="home_action_archive">ئەرشیفکردن</string>
+    <string name="home_action_unarchive">دەرهێنان لە ئەرشیف</string>
+    <string name="home_action_delete">سڕینەوە</string>
+    <string name="home_action_open">کردنەوەی چات</string>
+    <string name="home_action_select">هەڵبژاردن</string>
+    <string name="home_action_unselect">لابردنی هەڵبژاردن</string>
+    <plurals name="home_selected">
+        <item quantity="one">%1$d هەڵبژێردرا</item>
+        <item quantity="other">%1$d هەڵبژێردران</item>
+    </plurals>
+    <string name="home_cancel_selection">هەڵوەشاندنەوەی هەڵبژاردن</string>
+    <string name="home_archived">ئەرشیفکراو</string>
+    <plurals name="home_archived_label">
+        <item quantity="one">ئەرشیفکراو، %1$d چات</item>
+        <item quantity="other">ئەرشیفکراو، %1$d چات</item>
+    </plurals>
+    <plurals name="home_empty_peers">
+        <item quantity="one">%1$d peer لەم ناوچەیەدایە. لە نیشانەی کۆکردنەوە بدە بۆ نووسین بۆ کەسێک.</item>
+        <item quantity="other">%1$d peer لەم ناوچەیەدان. لە نیشانەی کۆکردنەوە بدە بۆ نووسین بۆ کەسێک.</item>
+    </plurals>
+    <string name="home_empty_open_live">کردنەوەی چاتی ناوچە</string>
+    <string name="home_no_results_title">هیچ چاتێک نەدۆزرایەوە</string>
+    <string name="home_no_results_body">هیچ چاتێک لەگەڵ «%1$s» ناگونجێت.</string>
+    <string name="home_create">پەیامی نوێ یان گرووپی نوێ</string>
+    <string name="home_new_message">پەیامی نوێ</string>
+    <string name="home_new_group_size">تا %1$d کەس</string>
+    <string name="home_new_scan">سکانکردنی کۆدی QR</string>
+    <string name="home_new_scan_body">هاوڕێیەک پشتڕاست بکەرەوە و چات دەست پێ بکە</string>
+    <string name="home_new_bt_off">Bluetooth کوژاوەتەوە، بۆیە هیچ کەسێکی نزیک پیشان نادرێت. پەیامەکان بۆ ئەوانەی دەیانناسیت لە ڕیزی ناردندا چاوەڕێ دەکەن.</string>
+    <string name="home_new_bt_denied">ئەپەکە مۆڵەتی بەکارهێنانی Bluetooth ـی نییە، بۆیە هیچ کەسێکی نزیک پیشان نادرێت. پەیامەکان بۆ ئەوانەی دەیانناسیت لە ڕیزی ناردندا چاوەڕێ دەکەن.</string>
+    <string name="home_new_location_off">شوێن کوژاوەتەوە، بۆیە لەم وەشانەی Android هیچ کەسێکی نزیک پیشان نادرێت. پەیامەکان بۆ ئەوانەی دەیانناسیت لە ڕیزی ناردندا چاوەڕێ دەکەن.</string>
+    <plurals name="home_snackbar_deleted">
+        <item quantity="one">%1$d چات سڕایەوە</item>
+        <item quantity="other">%1$d چات سڕانەوە</item>
+    </plurals>
+    <string name="home_snackbar_undo">گەڕاندنەوە</string>
+    <plurals name="home_snackbar_left_area">
+        <item quantity="one">ناوچەکەت جێهێشت. %1$d گرووپ لە دەرەوەی مەودایە.</item>
+        <item quantity="other">ناوچەکەت جێهێشت. %1$d گرووپ لە دەرەوەی مەودان.</item>
+    </plurals>
+    <string name="home_network_title">تۆڕ</string>
+    <string name="home_network_in_area">لەم ناوچەیەدا</string>
+    <string name="home_network_nearby">نزیک (1 هەنگاو)</string>
+    <string name="home_network_via_hops">لە ڕێی هەنگاوەکانەوە (تا 7)</string>
+    <plurals name="home_network_peers">
+        <item quantity="one">%1$d peer</item>
+        <item quantity="other">%1$d peer</item>
+    </plurals>
+    <string name="home_network_fast_transfer">گواستنەوەی خێرا</string>
+    <string name="home_network_battery">دۆخی پاتری</string>
+    <string name="home_network_on">هەڵکراوە</string>
+    <string name="home_network_off">کوژاوە</string>
+    <string name="home_network_not_allowed">ڕێگەی پێ نەدراوە</string>
+    <string name="home_network_location_off">شوێن کوژاوە</string>
+    <string name="home_battery_balanced">هاوسەنگ</string>
+    <string name="home_battery_saver">پاشەکەوتی پاتری</string>
+    <string name="home_battery_always_on">هەمیشە هەڵکراو</string>
+    <string name="home_network_settings">ڕێکخستنەکانی تۆڕ</string>
+    <string name="home_archive_back">گەڕانەوە بۆ چاتەکان</string>
+    <string name="home_archive_note">کاتێک پەیامێکی نوێ دێت، چاتەکە دەگەڕێتەوە بۆ چاتەکان. چاتە بێدەنگکراوەکان لێرە دەمێننەوە.</string>
+    <string name="home_archive_empty">هیچ چاتێکی ئەرشیفکراو نییە</string>
+    <string-array name="home_weekdays">
+        <item>دووشەممە</item>
+        <item>سێشەممە</item>
+        <item>چوارشەممە</item>
+        <item>پێنجشەممە</item>
+        <item>ھەینی</item>
+        <item>شەممە</item>
+        <item>یەکشەممە</item>
+    </string-array>
+    <string-array name="home_months">
+        <item>کانوونی دووەم</item>
+        <item>شوبات</item>
+        <item>ئازار</item>
+        <item>نیسان</item>
+        <item>ئایار</item>
+        <item>حوزەیران</item>
+        <item>تەمووز</item>
+        <item>ئاب</item>
+        <item>ئەیلوول</item>
+        <item>تشرینی یەکەم</item>
+        <item>تشرینی دووەم</item>
+        <item>کانونی یەکەم</item>
+    </string-array>
+    <string name="home_date">%1$dی %2$s</string>
+</resources>

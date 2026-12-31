@@ -1,0 +1,19 @@
+<resources>
+    <string name="search_open">ស្វែងរក</string>
+    <string name="search_close">បិទការស្វែងរក</string>
+    <string name="search_close_to_tab">បិទការស្វែងរក ត្រឡប់ទៅ %1$s</string>
+    <string name="tab_search_chats">ស្វែងរកការជជែក</string>
+    <string name="tab_search_people">ស្វែងរកមនុស្ស</string>
+    <string name="search_all_chats">ការជជែកទាំងអស់</string>
+    <string name="search_everyone">គ្រប់គ្នា</string>
+    <string name="search_group_chats">ជជែក</string>
+    <string name="search_group_people">មនុស្ស</string>
+    <string name="search_recent">ថ្មីៗ</string>
+    <string name="search_recent_clear_all">សម្អាតទាំងអស់</string>
+    <string name="search_recent_remove">ដក %1$s ចេញពីថ្មីៗ</string>
+    <string name="search_no_results">គ្មានលទ្ធផលសម្រាប់ “%1$s” ទេ</string>
+    <string name="search_no_results_hint">ការស្វែងរកមើលឈ្មោះការជជែក និងមនុស្ស។ ការស្វែងរកអត្ថបទសារនឹងមាននៅក្នុងបច្ចុប្បន្នភាពក្រោយ។</string>
+    <plurals name="search_results_count">
+        <item quantity="other">លទ្ធផល %1$d</item>
+    </plurals>
+</resources>

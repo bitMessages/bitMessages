@@ -1,0 +1,20 @@
+<resources>
+    <string name="search_open">Ara</string>
+    <string name="search_close">Aramayı kapat</string>
+    <string name="search_close_to_tab">Aramayı kapat ve şuraya dön: %1$s</string>
+    <string name="tab_search_chats">Sohbet ara</string>
+    <string name="tab_search_people">Kişi ara</string>
+    <string name="search_all_chats">Tüm sohbetler</string>
+    <string name="search_everyone">Tüm kişiler</string>
+    <string name="search_group_chats">Sohbetler</string>
+    <string name="search_group_people">Kişiler</string>
+    <string name="search_recent">Son kullanılanlar</string>
+    <string name="search_recent_clear_all">Hepsini temizle</string>
+    <string name="search_recent_remove">Son aramalardan kaldır: %1$s</string>
+    <string name="search_no_results">“%1$s” için sonuç yok</string>
+    <string name="search_no_results_hint">Arama, sohbet adlarını ve kişileri kapsar. Mesaj metni sonraki güncellemede gelecek.</string>
+    <plurals name="search_results_count">
+        <item quantity="one">%1$d sonuç</item>
+        <item quantity="other">%1$d sonuç</item>
+    </plurals>
+</resources>

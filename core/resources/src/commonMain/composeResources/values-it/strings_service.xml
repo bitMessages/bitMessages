@@ -1,0 +1,11 @@
+<resources>
+    <string name="service_mesh_channel">Rete mesh Bluetooth</string>
+    <string name="service_mesh_title">La rete mesh Bluetooth è attiva</string>
+    <string name="service_mesh_turn_off">Disattiva in background</string>
+    <string name="notification_messages_channel">Messaggi</string>
+    <string name="notification_new_message">Nuovo messaggio</string>
+    <string name="notification_invitation">Invito in un gruppo</string>
+    <string name="notification_mark_read">Segna come letto</string>
+    <string name="notification_reply_not_sent">Non inviato</string>
+    <string name="notification_reply_kept">Non inviato. Il tuo testo è nella chat.</string>
+</resources>

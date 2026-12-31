@@ -1,0 +1,21 @@
+<resources>
+    <string name="saved_title">Gemte beskeder</string>
+    <string name="saved_only_here">Kun på denne telefon</string>
+    <string name="saved_system_line">Kun på denne telefon. Intet her bliver sendt.</string>
+    <string name="saved_empty_hint">Noter til dig selv, kun på denne telefon.</string>
+    <string name="saved_composer_hint">Note til dig selv</string>
+    <string name="saved_forwarded_from">Videresendt fra %1$s</string>
+    <string name="saved_forwarded_snackbar">Gemt i Gemte beskeder</string>
+    <string name="saved_forward_failed">Kunne ikke gemme i Gemte beskeder</string>
+    <string name="saved_text_failed">Ikke gemt. Din tekst er her stadig.</string>
+    <string name="saved_save">Gem</string>
+    <string name="saved_save_voice">Gem talebesked</string>
+    <string name="saved_rec_review">Optager, %1$s. Klar til at gemme</string>
+    <string name="saved_voice_failed">Talebeskeden kunne ikke gemmes</string>
+    <string name="saved_forward_partly">Nogle beskeder blev ikke gemt</string>
+    <string name="saved_wipe_header">Nødsletning</string>
+    <string name="saved_wipe_erase">Slet også Gemte beskeder</string>
+    <string name="saved_wipe_erase_on">Slettes sammen med alle chats</string>
+    <string name="saved_wipe_erase_off">Tekstnoter bliver normalt efter en sletning. Talebeskeder slettes altid.</string>
+    <string name="saved_wipe_note">Chats og din identitet slettes altid. Videresendte beskeder i Gemte beskeder kan vise, hvem du taler med.</string>
+</resources>

@@ -1,0 +1,164 @@
+<resources>
+    <string name="home_title">bitMessages</string>
+    <string name="home_title_label">bitMessages. Држите дуго да покренете хитно брисање</string>
+    <string name="home_wipe_counting">Сви подаци се бришу за %1$d сек</string>
+    <string name="home_wipe_body">Ћаскања, кључеви и контакти на овом телефону. Гашење екрана зауставља брисање</string>
+    <string name="home_wipe_counting_keep_saved">Ћаскања и ваш идентитет се бришу за %1$d сек</string>
+    <string name="home_wipe_body_keep_saved">Сачуване поруке обично остају. Гашење екрана зауставља брисање</string>
+    <string name="home_wipe_cancel_label">Откажи. Ништа неће бити избрисано</string>
+    <string name="home_wipe_stopped">Ништа није избрисано</string>
+    <string name="home_wipe_stopped_left">Заустављено јер сте изашли са овог екрана. Ништа није избрисано</string>
+    <plurals name="home_chip_in_area">
+        <item quantity="one">%1$d особа у домету. Bluetooth мрежа је укључена.</item>
+        <item quantity="few">%1$d особе у домету. Bluetooth мрежа је укључена.</item>
+        <item quantity="other">%1$d особа у домету. Bluetooth мрежа је укључена.</item>
+    </plurals>
+    <string name="home_chip_no_peers">Нема никога у домету. Bluetooth мрежа је укључена.</string>
+    <string name="home_chip_bluetooth_on">Bluetooth мрежа је укључена.</string>
+    <string name="home_chip_bluetooth_off">Bluetooth је искључен.</string>
+    <string name="home_chip_bluetooth_not_allowed">Bluetooth није дозвољен.</string>
+    <string name="home_chip_location_off">Локација је искључена.</string>
+    <string name="home_chip_short_bluetooth_off">Bluetooth искључен</string>
+    <string name="home_bt_off_title">Bluetooth је искључен</string>
+    <string name="home_bt_off_body">Укључите га у подешавањима телефона. Без њега апликација не може да проналази људе ни да шаље поруке.</string>
+    <string name="home_bt_denied_title">Bluetooth није дозвољен</string>
+    <string name="home_bt_denied_body">Дозволите Bluetooth да би апликација проналазила људе и слала поруке.</string>
+    <string name="home_bt_denied_action">Дозволи Bluetooth</string>
+    <string name="home_location_off_title">Локација је искључена</string>
+    <string name="home_location_off_body">На овој верзији Android-а апликација не проналази никога док је локација искључена.</string>
+    <string name="home_live_area">Уживо у близини</string>
+    <plurals name="home_live_area_sub">
+        <item quantity="one">%1$d у домету · Јавно</item>
+        <item quantity="few">%1$d у домету · Јавно</item>
+        <item quantity="other">%1$d у домету · Јавно</item>
+    </plurals>
+    <plurals name="home_live_area_label">
+        <item quantity="one">Уживо у близини, јавно ћаскање. %1$d особа у домету</item>
+        <item quantity="few">Уживо у близини, јавно ћаскање. %1$d особе у домету</item>
+        <item quantity="other">Уживо у близини, јавно ћаскање. %1$d особа у домету</item>
+    </plurals>
+    <string name="home_live_area_nobody">Тренутно нема никога у домету</string>
+    <string name="home_live_area_bluetooth_off">Укључите Bluetooth да бисте се придружили</string>
+    <string name="home_live_area_not_allowed">Дозволите Bluetooth да бисте се придружили</string>
+    <string name="home_live_area_location_off">Укључите локацију да бисте се придружили</string>
+    <string name="home_live_area_label_state">Уживо у близини, јавно ћаскање. %1$s</string>
+    <string name="home_live_area_label_unknown">Уживо у близини, јавно ћаскање</string>
+    <string name="home_row_group">група</string>
+    <string name="home_row_pinned">закачено</string>
+    <string name="home_row_muted">без звука</string>
+    <plurals name="home_row_hops">
+        <item quantity="one">Преко %1$d скока</item>
+        <item quantity="few">Преко %1$d скока</item>
+        <item quantity="other">Преко %1$d скокова</item>
+    </plurals>
+    <plurals name="home_row_unread">
+        <item quantity="one">Непрочитано: %1$d</item>
+        <item quantity="few">Непрочитано: %1$d</item>
+        <item quantity="other">Непрочитано: %1$d</item>
+    </plurals>
+    <string name="home_preview_sender">%1$s: %2$s</string>
+    <string name="home_preview_draft">Нацрт:</string>
+    <string name="home_preview_voice">Гласовна порука, %1$s</string>
+    <string name="home_preview_photo">Фотографија · %1$s</string>
+    <string name="home_preview_photo_label">Фотографија, %1$s</string>
+    <string name="home_preview_file">%1$s · %2$s</string>
+    <string name="home_preview_file_label">Фајл, %1$s</string>
+    <string name="home_preview_file_label_caption">Фајл, %1$s, %2$s</string>
+    <string name="home_preview_reaction">%1$s: реакција %2$s на „%3$s“</string>
+    <string name="home_status_failed">Није послато</string>
+    <string name="home_action_pin">Закачи</string>
+    <string name="home_action_unpin">Откачи</string>
+    <string name="home_action_mute">Искључи звук</string>
+    <string name="home_action_unmute">Укључи звук</string>
+    <string name="home_action_archive">Архивирај</string>
+    <string name="home_action_unarchive">Врати из архиве</string>
+    <string name="home_action_delete">Избриши</string>
+    <string name="home_action_open">Отвори ћаскање</string>
+    <string name="home_action_select">Изабери</string>
+    <string name="home_action_unselect">Поништи избор</string>
+    <plurals name="home_selected">
+        <item quantity="one">Изабрано: %1$d</item>
+        <item quantity="few">Изабрано: %1$d</item>
+        <item quantity="other">Изабрано: %1$d</item>
+    </plurals>
+    <string name="home_cancel_selection">Откажи избор</string>
+    <string name="home_archived">Архива</string>
+    <plurals name="home_archived_label">
+        <item quantity="one">Архива, %1$d ћаскање</item>
+        <item quantity="few">Архива, %1$d ћаскања</item>
+        <item quantity="other">Архива, %1$d ћаскања</item>
+    </plurals>
+    <plurals name="home_empty_peers">
+        <item quantity="one">%1$d особа је у домету. Додирните плус да некоме пишете.</item>
+        <item quantity="few">%1$d особе су у домету. Додирните плус да некоме пишете.</item>
+        <item quantity="other">%1$d особа је у домету. Додирните плус да некоме пишете.</item>
+    </plurals>
+    <string name="home_empty_open_live">Отвори „Уживо у близини“</string>
+    <string name="home_no_results_title">Нема пронађених ћаскања</string>
+    <string name="home_no_results_body">Ниједно ћаскање не одговара упиту „%1$s“.</string>
+    <string name="home_create">Нова порука или нова група</string>
+    <string name="home_new_message">Нова порука</string>
+    <string name="home_new_group_size">До %1$d људи</string>
+    <string name="home_new_scan">Скенирај QR кôд</string>
+    <string name="home_new_scan_body">Верификујте пријатеља и започните ћаскање</string>
+    <string name="home_new_bt_off">Bluetooth је искључен, па се не приказује нико у близини. Поруке за људе које познајете чекају у Одлазним.</string>
+    <string name="home_new_bt_denied">Апликација не сме да користи Bluetooth, па се не приказује нико у близини. Поруке за људе које познајете чекају у Одлазним.</string>
+    <string name="home_new_location_off">Локација је искључена, па се на овој верзији Android-а не приказује нико у близини. Поруке за људе које познајете чекају у Одлазним.</string>
+    <plurals name="home_snackbar_deleted">
+        <item quantity="one">Избрисано је %1$d ћаскање</item>
+        <item quantity="few">Избрисана су %1$d ћаскања</item>
+        <item quantity="other">Избрисано је %1$d ћаскања</item>
+    </plurals>
+    <string name="home_snackbar_undo">Опозови</string>
+    <plurals name="home_snackbar_left_area">
+        <item quantity="one">Више нисте у домету. %1$d група је ван домета.</item>
+        <item quantity="few">Више нисте у домету. %1$d групе су ван домета.</item>
+        <item quantity="other">Више нисте у домету. %1$d група је ван домета.</item>
+    </plurals>
+    <string name="home_network_title">Мрежа</string>
+    <string name="home_network_in_area">У домету</string>
+    <string name="home_network_nearby">У близини (1 скок)</string>
+    <string name="home_network_via_hops">Преко скокова (до 7)</string>
+    <plurals name="home_network_peers">
+        <item quantity="one">%1$d особа</item>
+        <item quantity="few">%1$d особе</item>
+        <item quantity="other">%1$d особа</item>
+    </plurals>
+    <string name="home_network_fast_transfer">Брзи пренос</string>
+    <string name="home_network_battery">Режим батерије</string>
+    <string name="home_network_on">Укључено</string>
+    <string name="home_network_off">Искључено</string>
+    <string name="home_network_not_allowed">Није дозвољено</string>
+    <string name="home_network_location_off">Локација искључена</string>
+    <string name="home_battery_balanced">Уравнотежено</string>
+    <string name="home_battery_saver">Уштеда батерије</string>
+    <string name="home_battery_always_on">Увек укључено</string>
+    <string name="home_network_settings">Подешавања мреже</string>
+    <string name="home_archive_back">Назад на ћаскања</string>
+    <string name="home_archive_note">Ћаскање се враћа међу Ћаскања када стигне нова порука. Ћаскања без звука остају овде.</string>
+    <string name="home_archive_empty">Нема архивираних ћаскања</string>
+    <string-array name="home_weekdays">
+        <item>пон</item>
+        <item>уто</item>
+        <item>сре</item>
+        <item>чет</item>
+        <item>пет</item>
+        <item>суб</item>
+        <item>нед</item>
+    </string-array>
+    <string-array name="home_months">
+        <item>јан</item>
+        <item>феб</item>
+        <item>мар</item>
+        <item>апр</item>
+        <item>мај</item>
+        <item>јун</item>
+        <item>јул</item>
+        <item>авг</item>
+        <item>сеп</item>
+        <item>окт</item>
+        <item>нов</item>
+        <item>дец</item>
+    </string-array>
+    <string name="home_date">%1$d. %2$s</string>
+</resources>

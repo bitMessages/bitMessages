@@ -1,0 +1,21 @@
+<resources>
+    <string name="saved_title">Mensagens salvas</string>
+    <string name="saved_only_here">Só neste celular</string>
+    <string name="saved_system_line">Só neste celular. Nada daqui é enviado.</string>
+    <string name="saved_empty_hint">Notas para você, só neste celular.</string>
+    <string name="saved_composer_hint">Nota para você</string>
+    <string name="saved_forwarded_from">Encaminhada de %1$s</string>
+    <string name="saved_forwarded_snackbar">Salvo em Mensagens salvas</string>
+    <string name="saved_forward_failed">Não foi possível salvar em Mensagens salvas</string>
+    <string name="saved_text_failed">Não salvo. Seu texto continua aqui.</string>
+    <string name="saved_save">Salvar</string>
+    <string name="saved_save_voice">Salvar mensagem de voz</string>
+    <string name="saved_rec_review">Gravação, %1$s. Pronta para guardar</string>
+    <string name="saved_voice_failed">Não foi possível salvar a mensagem de voz</string>
+    <string name="saved_forward_partly">Algumas mensagens não foram salvas</string>
+    <string name="saved_wipe_header">Limpeza de emergência</string>
+    <string name="saved_wipe_erase">Apagar também as mensagens salvas</string>
+    <string name="saved_wipe_erase_on">Apagadas junto com todas as conversas</string>
+    <string name="saved_wipe_erase_off">As notas de texto geralmente ficam depois da limpeza. As mensagens de voz são sempre apagadas.</string>
+    <string name="saved_wipe_note">As conversas e sua identidade são sempre apagadas. As mensagens encaminhadas para Mensagens salvas podem revelar com quem você fala.</string>
+</resources>

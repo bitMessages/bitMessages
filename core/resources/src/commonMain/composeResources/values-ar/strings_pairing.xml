@@ -1,0 +1,23 @@
+<resources>
+    <string name="pairing_ask_title">الإقران للنقل السريع؟</string>
+    <string name="pairing_ask_body">الصور والملفات الأكبر من 1 م.ب إلى %1$s تحتاج إلى النقل السريع. تقرن هاتفك بهاتف %1$s مرة واحدة برمز PIN من 6 أرقام.</string>
+    <string name="pairing_pair">إقران</string>
+    <string name="pairing_pair_unavailable">إقران، متاح بعد إدخال 6 أرقام</string>
+    <string name="pairing_show_title">أدخل رمز PIN هذا على هاتف %1$s</string>
+    <string name="pairing_show_body">أبقِ الهاتفين متقاربين.</string>
+    <string name="pairing_pin_description">رمز PIN: %1$s</string>
+    <string name="pairing_enter_title">أدخل رمز PIN الظاهر على هاتف %1$s</string>
+    <string name="pairing_enter_body">يعرض هاتف %1$s رمز PIN من 6 أرقام.</string>
+    <string name="pairing_pin_label">رمز PIN من 6 أرقام</string>
+    <string name="pairing_pin_help">يظهر على هاتف %1$s · أُدخل %2$d من 6</string>
+    <string name="pairing_pin_help_description">يظهر على هاتف %1$s. أُدخل %2$d من 6 أرقام.</string>
+    <string name="pairing_waiting_title">جارٍ الإقران مع %1$s</string>
+    <string name="pairing_waiting_body">أبقِ الهاتفين متقاربين إلى أن ينتهي الإقران.</string>
+    <string name="pairing_progress">جارٍ الإقران</string>
+    <string name="pairing_success_title">النقل السريع يعمل</string>
+    <string name="pairing_success_body">تُرسل الصور والملفات إلى %1$s عبر النقل السريع عندما يكون %1$s بالقرب منك. يظهر هذا الآن في الملف الشخصي لـ %1$s.</string>
+    <string name="pairing_done">تم</string>
+    <string name="pairing_failure_title">لم يكتمل الإقران</string>
+    <string name="pairing_failure_body">أبقِ الهاتفين متقاربين وتأكد من تشغيل Wi-Fi، ثم حاول مرة أخرى.</string>
+    <string name="pairing_try_again">المحاولة مرة أخرى</string>
+</resources>

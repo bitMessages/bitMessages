@@ -1,0 +1,63 @@
+<resources>
+    <plurals name="outbox_waiting">
+        <item quantity="one">%1$d în așteptare</item>
+        <item quantity="few">%1$d în așteptare</item>
+        <item quantity="other">%1$d în așteptare</item>
+    </plurals>
+    <plurals name="outbox_failed">
+        <item quantity="one">%1$d netrimis</item>
+        <item quantity="few">%1$d netrimise</item>
+        <item quantity="other">%1$d netrimise</item>
+    </plurals>
+    <string name="outbox_summary">%1$s · %2$s</string>
+    <string name="outbox_summary_label">%1$s, %2$s</string>
+    <string name="outbox_nothing">Nimic în așteptare</string>
+    <string name="outbox_line_android">Optimizarea bateriei poate opri aplicația în fundal.</string>
+    <string name="outbox_line_ios">Livrarea este mai lentă când aplicația nu este deschisă.</string>
+    <string name="outbox_line_empty">Mesajele pentru peers și membri de grup din afara razei așteaptă aici.</string>
+    <string name="outbox_reason_out_of_range">Peer în afara razei de la %1$s</string>
+    <string name="outbox_reason_out_of_range_now">Peer în afara razei</string>
+    <string name="outbox_reason_sending">Se trimite acum</string>
+    <string name="outbox_reason_waiting_recipient">Se așteaptă telefonul destinatarului</string>
+    <string name="outbox_reason_in_range_not_sent">Peer în rază, încă netrimis</string>
+    <string name="outbox_reason_no_peers">Niciun peer în apropiere de la %1$s</string>
+    <string name="outbox_reason_photo">Fotografia pleacă atunci când %1$s este în apropiere.</string>
+    <string name="outbox_reason_delivered">Livrat la %1$d din %2$d</string>
+    <plurals name="outbox_reason_waiting_members">
+        <item quantity="one">Se așteaptă %1$d membru</item>
+        <item quantity="few">Se așteaptă %1$d membri</item>
+        <item quantity="other">Se așteaptă %1$d de membri</item>
+    </plurals>
+    <string name="outbox_reason_failed">Nelivrat</string>
+    <plurals name="outbox_reason_not_delivered">
+        <item quantity="one">Nelivrat la %1$d membru</item>
+        <item quantity="few">Nelivrat la %1$d membri</item>
+        <item quantity="other">Nelivrat la %1$d de membri</item>
+    </plurals>
+    <string name="outbox_fails_in">Expiră în %1$d h</string>
+    <plurals name="outbox_fails_in_label">
+        <item quantity="one">Expiră în %1$d oră</item>
+        <item quantity="few">Expiră în %1$d ore</item>
+        <item quantity="other">Expiră în %1$d de ore</item>
+    </plurals>
+    <string name="outbox_partly_delivered">Livrat la %1$d din %2$d. Limita de timp pentru trimitere a expirat</string>
+    <string name="outbox_too_old">Prea vechi ca să fie retrimis</string>
+    <string name="outbox_cancel">Anulează</string>
+    <string name="outbox_delete">Șterge</string>
+    <string name="outbox_retry">Reîncearcă acum</string>
+    <string name="outbox_send_again">Trimite din nou</string>
+    <string name="outbox_cancel_label">Anulează mesajul către %1$s</string>
+    <string name="outbox_retry_label">Reîncearcă acum mesajul către %1$s</string>
+    <string name="outbox_delete_label">Șterge mesajul către %1$s</string>
+    <string name="outbox_send_again_label">Trimite din nou către %1$s</string>
+    <plurals name="outbox_send_again_group_label">
+        <item quantity="one">Trimite din nou la %1$d membru din %2$s care nu l-a primit</item>
+        <item quantity="few">Trimite din nou la %1$d membri din %2$s care nu l-au primit</item>
+        <item quantity="other">Trimite din nou la %1$d de membri din %2$s care nu l-au primit</item>
+    </plurals>
+    <string name="outbox_card_label">Mesaj către %1$s: %2$s. %3$s</string>
+    <string name="outbox_card_group_label">Mesaj de grup către %1$s: %2$s. %3$s</string>
+    <string name="outbox_delete_failed">Mesajul nu a fost șters. Încearcă din nou.</string>
+    <string name="outbox_send_again_failed">Mesajul nu a fost retrimis. Încearcă din nou.</string>
+    <string name="outbox_send_again_too_old">Mesajul este prea vechi ca să fie retrimis.</string>
+</resources>

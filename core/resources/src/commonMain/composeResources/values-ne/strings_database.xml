@@ -1,0 +1,16 @@
+<resources>
+    <string name="database_now_title">फोनले अहिले तपाईंका सन्देश खोल्न दिइरहेको छैन</string>
+    <string name="database_now_body">सन्देशहरू अझै यही फोनमा छन्। एपले हरेक पटक खोल्दा फेरि प्रयास गर्छ। समस्या रहिरहे फोन रिस्टार्ट गर्नुहोस्।</string>
+    <string name="database_not_ready_title">एप अहिले सुरु हुन सक्दैन</string>
+    <string name="database_not_ready_body">फोनले अहिले एपलाई आफ्ना की सेभ गर्न दिइरहेको छैन। एपले हरेक पटक खोल्दा फेरि प्रयास गर्छ। समस्या रहिरहे फोन रिस्टार्ट गर्नुहोस्।</string>
+    <string name="database_damaged_title">तपाईंका सन्देश खुल्दैनन्</string>
+    <string name="database_damaged_body">पहिले फोन रिस्टार्ट गर्नुहोस्, अनि फेरि प्रयास गर्नुहोस्। त्यसले काम नगरे सबै कुरा मेटाएर नयाँ सुरुआत गर्न सक्नुहुन्छ।</string>
+    <string name="database_unreadable_title">तपाईंका सन्देश यो फोनमा खोल्न सकिँदैन</string>
+    <string name="database_unreadable_body">यी फिर्ता ल्याउन सकिँदैन। एप फेरि प्रयोग गर्न सबै कुरा मेटाएर नयाँ सुरुआत गर्नुहोस्।</string>
+    <string name="database_broken_title">यो फोनका केही सन्देश पढ्न सकिँदैन</string>
+    <string name="database_broken_body">केही पनि मेटाइएको छैन। फेरि प्रयास गर्नुहोस् वा पहिले फोन रिस्टार्ट गर्नुहोस्। त्यसपछि एपले सेभ गरेका सबै कुरा जाँच्छ, यसमा केही समय लाग्न सक्छ। त्यसले काम नगरे सबै कुरा मेटाएर नयाँ सुरुआत गर्न सक्नुहुन्छ। त्यसो गर्दा तपाईंका सन्देश, सम्पर्क र पहिचान रहँदैनन्।</string>
+    <string name="database_older_body">यी पुरानो परीक्षण संस्करणका हुन् र फिर्ता ल्याउन सकिँदैन। एप फेरि प्रयोग गर्न सबै कुरा मेटाएर नयाँ सुरुआत गर्नुहोस्।</string>
+    <string name="database_try_again">फेरि प्रयास गर्नुहोस्</string>
+    <string name="database_trying">प्रयास गर्दै…</string>
+    <string name="database_erase">मेटाएर नयाँ सुरुआत गर्नुहोस्</string>
+</resources>

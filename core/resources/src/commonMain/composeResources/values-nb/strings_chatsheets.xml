@@ -1,0 +1,148 @@
+<resources>
+    <string name="chatsheet_menu_view_profile">Vis profil</string>
+    <string name="chatsheet_menu_search">Søk</string>
+    <string name="chatsheet_menu_mute">Slå av lyden</string>
+    <string name="chatsheet_menu_unmute">Slå på lyden</string>
+    <string name="chatsheet_menu_clear_history">Tøm historikk på denne telefonen</string>
+    <string name="chatsheet_day_today">I dag</string>
+    <string name="chatsheet_day_yesterday">I går</string>
+    <string name="chatsheet_day_date">%1$d. %2$s</string>
+    <string-array name="chatsheet_months">
+        <item>jan.</item>
+        <item>feb.</item>
+        <item>mars</item>
+        <item>apr.</item>
+        <item>mai</item>
+        <item>juni</item>
+        <item>juli</item>
+        <item>aug.</item>
+        <item>sep.</item>
+        <item>okt.</item>
+        <item>nov.</item>
+        <item>des.</item>
+    </string-array>
+    <string name="chatsheet_moment">%1$s %2$s</string>
+    <string name="chatsheet_size_kb">%1$d KB</string>
+    <string name="chatsheet_size_mb">%1$d,%2$d MB</string>
+    <string name="chatsheet_size_mb_whole">%1$d MB</string>
+    <string name="chatsheet_quote">«%1$s»</string>
+    <string name="chatsheet_body_photo">Bilde</string>
+    <string name="chatsheet_body_voice">Talemelding</string>
+    <string name="chatsheet_body_with_size">%1$s · %2$s</string>
+    <string name="chatsheet_body_with_size_a11y">%1$s, %2$s</string>
+    <string name="chatsheet_info_title">Meldingsinfo</string>
+    <string name="chatsheet_info_read">Lest</string>
+    <string name="chatsheet_info_failed">Ikke levert</string>
+    <string name="chatsheet_info_received">Mottatt</string>
+    <string name="chatsheet_info_edited">Redigert</string>
+    <string name="chatsheet_info_edit_waiting">Den andre personen har ikke fått endringen ennå</string>
+    <string name="chatsheet_info_transport">Transport</string>
+    <string name="chatsheet_info_fast_transfer">Rask overføring</string>
+    <string name="chatsheet_info_path">Vei</string>
+    <string name="chatsheet_info_path_direct">Direkte</string>
+    <plurals name="chatsheet_info_path_hops">
+        <item quantity="one">Via %1$d hopp</item>
+        <item quantity="other">Via %1$d hopp</item>
+    </plurals>
+    <string name="chatsheet_emoji_title">Legg til en reaksjon</string>
+    <string name="chatsheet_emoji_search">Søk etter emoji</string>
+    <string name="chatsheet_emoji_categories">Emojikategorier</string>
+    <string name="chatsheet_emoji_cat_recent">Nylige</string>
+    <string name="chatsheet_emoji_cat_smileys">Smilefjes og folk</string>
+    <string name="chatsheet_emoji_cat_animals">Dyr og natur</string>
+    <string name="chatsheet_emoji_cat_food">Mat og drikke</string>
+    <string name="chatsheet_emoji_cat_travel">Reiser og steder</string>
+    <string name="chatsheet_emoji_cat_activities">Aktiviteter</string>
+    <string name="chatsheet_emoji_cat_objects">Gjenstander</string>
+    <string name="chatsheet_emoji_cat_symbols">Symboler</string>
+    <string name="chatsheet_emoji_cat_flags">Flagg</string>
+    <plurals name="chatsheet_emoji_results">
+        <item quantity="one">%1$d resultat</item>
+        <item quantity="other">%1$d resultater</item>
+    </plurals>
+    <string name="chatsheet_emoji_footer_browse">Trykk for å legge til. De uthevede er dine: trykk for å fjerne.</string>
+    <string name="chatsheet_emoji_footer_search">Trykk på en for å legge den til. Trykk på en uthevet for å fjerne din.</string>
+    <string name="chatsheet_emoji_react">Reager</string>
+    <string name="chatsheet_emoji_remove">Fjern reaksjonen din</string>
+    <plurals name="chatsheet_reactions_title">
+        <item quantity="one">%1$d reaksjon</item>
+        <item quantity="other">%1$d reaksjoner</item>
+    </plurals>
+    <string name="chatsheet_reactions_you">Deg</string>
+    <plurals name="chatsheet_reactions_row">
+        <item quantity="one">%1$s: %2$d reaksjon</item>
+        <item quantity="other">%1$s: %2$d reaksjoner</item>
+    </plurals>
+    <string name="chatsheet_reactions_yours">Reaksjonen din: %1$s</string>
+    <string name="chatsheet_reactions_remove">Fjern</string>
+    <string name="chatsheet_reactions_peer">%1$s reagerte med %2$s</string>
+    <string name="chatsheet_reactions_add">Legg til reaksjon</string>
+    <string name="chatsheet_attach_title">Legg ved bilder eller filer</string>
+    <string name="chatsheet_attach_recent">Nylige</string>
+    <string name="chatsheet_attach_gallery">Galleri</string>
+    <string name="chatsheet_attach_files">Filer</string>
+    <string name="chatsheet_attach_files_note">Filer sendes som de er, også med informasjon som er lagret i dem.</string>
+    <plurals name="chatsheet_attach_partial">
+        <item quantity="one">Du har gitt tilgang til %1$d bilde.</item>
+        <item quantity="other">Du har gitt tilgang til %1$d bilder.</item>
+    </plurals>
+    <string name="chatsheet_attach_manage">Administrer</string>
+    <string name="chatsheet_attach_bluetooth_only">Bare Bluetooth når denne samtalen nå. Bilder komprimeres til under 1 MB hver. Filer over 1 MB trenger rask overføring.</string>
+    <string name="chatsheet_attach_photo">Bilde, %1$s</string>
+    <string name="chatsheet_attach_photo_selected">Bilde, %1$s, valgt %2$d</string>
+    <string name="chatsheet_attach_none_title">Gi tilgang til bildene dine</string>
+    <string name="chatsheet_attach_none_body">Nylige bilder vises her. Du kan også velge bilder ett og ett.</string>
+    <string name="chatsheet_attach_choose">Velg fra galleriet</string>
+    <string name="chatsheet_attach_allow">Gi tilgang</string>
+    <string name="chatsheet_attach_original">Original kvalitet</string>
+    <string name="chatsheet_attach_original_off">Av: bilder komprimeres til under 1 MB hver.</string>
+    <string name="chatsheet_attach_original_on">Sender bilder som de er. Større og saktere.</string>
+    <string name="chatsheet_attach_original_needs_fast">Trenger rask overføring</string>
+    <plurals name="chatsheet_attach_selected">
+        <item quantity="one">%1$d valgt</item>
+        <item quantity="other">%1$d valgt</item>
+    </plurals>
+    <string name="chatsheet_attach_select">Velg bilder</string>
+    <string name="chatsheet_attach_send">Send</string>
+    <string name="chatsheet_attach_send_count">Send %1$d · %2$s</string>
+    <string name="chatsheet_attach_send_count_a11y">Send %1$d, %2$s</string>
+    <string name="chatsheet_forward_title">Videresend til</string>
+    <string name="chatsheet_forward_search">Søk etter personer og grupper</string>
+    <string name="chatsheet_forward_nearby">I nærheten</string>
+    <string name="chatsheet_forward_waits">Utenfor rekkevidde. Venter i utboksen.</string>
+    <string name="chatsheet_forward_photos_nearby">Utenfor rekkevidde. Bilder går bare til personer i nærheten.</string>
+    <plurals name="chatsheet_forward_members">
+        <item quantity="one">%1$d medlem</item>
+        <item quantity="other">%1$d medlemmer</item>
+    </plurals>
+    <plurals name="chatsheet_forward_members_in_range">
+        <item quantity="one">%1$d medlem innenfor rekkevidde får det</item>
+        <item quantity="other">%1$d medlemmer innenfor rekkevidde får det</item>
+    </plurals>
+    <string name="chatsheet_forward_not_available">Ikke tilgjengelig</string>
+    <plurals name="chatsheet_forward_send">
+        <item quantity="one">Send til %1$d samtale</item>
+        <item quantity="other">Send til %1$d samtaler</item>
+    </plurals>
+    <string name="chatsheet_forward_none">Fant ingen personer eller grupper</string>
+    <string name="chatsheet_delete_one_title">Slette meldingen på denne telefonen?</string>
+    <plurals name="chatsheet_delete_many_title">
+        <item quantity="one">Slette %1$d melding på denne telefonen?</item>
+        <item quantity="other">Slette %1$d meldinger på denne telefonen?</item>
+    </plurals>
+    <string name="chatsheet_delete_one_body">Den blir værende på telefonen til %1$s. Dette kan ikke angres.</string>
+    <string name="chatsheet_delete_many_body">De blir værende på telefonen til %1$s. Dette kan ikke angres.</string>
+    <string name="chatsheet_delete_alone_body">Dette kan ikke angres.</string>
+    <string name="chatsheet_delete_confirm">Slett</string>
+    <string name="chatsheet_delete_everyone_option">Slett også for %1$s</string>
+    <string name="chatsheet_delete_everyone_one_title">Slette meldingen for alle?</string>
+    <plurals name="chatsheet_delete_everyone_many_title">
+        <item quantity="one">Slette %1$d melding for alle?</item>
+        <item quantity="other">Slette %1$d meldinger for alle?</item>
+    </plurals>
+    <string name="chatsheet_delete_everyone_one_body">Den forsvinner også fra telefonen til %1$s når den er innenfor rekkevidde. Dette kan ikke angres.</string>
+    <string name="chatsheet_delete_everyone_many_body">De forsvinner også fra telefonen til %1$s når den er innenfor rekkevidde. Dette kan ikke angres.</string>
+    <string name="chatsheet_clear_history_title">Tømme historikken på denne telefonen?</string>
+    <string name="chatsheet_clear_history_body">Meldingene blir værende på telefonen til %1$s. De av dine som ikke har gått ennå, blir ikke sendt. Dette kan ikke angres.</string>
+    <string name="chatsheet_clear_history_confirm">Tøm</string>
+</resources>

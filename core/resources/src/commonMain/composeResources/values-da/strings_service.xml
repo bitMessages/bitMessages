@@ -1,0 +1,11 @@
+<resources>
+    <string name="service_mesh_channel">Bluetooth-net</string>
+    <string name="service_mesh_title">Bluetooth-nettet er slået til</string>
+    <string name="service_mesh_turn_off">Slå fra i baggrunden</string>
+    <string name="notification_messages_channel">Beskeder</string>
+    <string name="notification_new_message">Ny besked</string>
+    <string name="notification_invitation">Invitation til en gruppe</string>
+    <string name="notification_mark_read">Markér som læst</string>
+    <string name="notification_reply_not_sent">Ikke sendt</string>
+    <string name="notification_reply_kept">Ikke sendt. Din tekst er i chatten.</string>
+</resources>

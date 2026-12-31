@@ -1,0 +1,136 @@
+<resources>
+    <string name="avatar_title">Zaɓi hoton profayil</string>
+    <string name="avatar_close_label">Rufe ba tare da adanawa ba</string>
+    <string name="avatar_preview_label">Hoton profayil ɗinku: %1$s, %2$s</string>
+    <string name="avatar_caption_default">Na asali, an yi shi daga mabuɗinku</string>
+    <string name="avatar_caption_chosen">Duk wanda hanyar sadarwar ta kai gare shi zai gani nan ba da jimawa ba</string>
+    <string name="avatar_shuffle">Gauraya</string>
+    <string name="avatar_kind_shapes">Siffofi</string>
+    <string name="avatar_kind_emoji">Emoji</string>
+    <string name="avatar_kind_letter">Harafi</string>
+    <string name="avatar_color">Launi</string>
+    <string name="avatar_emoji_label">Emoji %1$s</string>
+    <string name="avatar_letter_label">Harafi %1$s</string>
+    <string name="avatar_letter_text">Harafin farko na sunanku, a kan launin da kuka zaɓa. Yana sauyawa idan kuka sauya sunanku.</string>
+    <string name="avatar_group_title">Hoton rukuni</string>
+    <string name="avatar_back_label">Koma ba tare da adanawa ba</string>
+    <string name="avatar_group_preview_label">Hoton rukuni: %1$s, %2$s</string>
+    <string name="avatar_group_caption_new">Kowa a rukunin yana ganinsa</string>
+    <string name="avatar_group_caption_default">Na asali, an yi shi daga lambar rukunin</string>
+    <string name="avatar_group_caption_chosen">Mambobi za su gan shi a sabuntawar rukuni ta gaba</string>
+    <string name="avatar_group_letter_text">Harafin farko na sunan rukunin, a kan launin da kuka zaɓa. Yana sauyawa idan aka sauya sunan rukunin.</string>
+    <string name="avatar_use_default">Yi amfani da na asali</string>
+    <string name="avatar_change_label">Sauya hoton profayil</string>
+    <string-array name="avatar_shape_names">
+        <item>Tsakuwa</item>
+        <item>Lu’ulu’u</item>
+        <item>Ƙoli</item>
+        <item>Mai gefe shida</item>
+        <item>Ɗigo</item>
+        <item>Ganye</item>
+        <item>Zuciya</item>
+        <item>Jinjirin wata</item>
+        <item>Walƙiya-walƙiya</item>
+        <item>Tauraro</item>
+        <item>Fashewa</item>
+        <item>Rana</item>
+        <item>Alamar tauraro</item>
+        <item>Agogon yashi</item>
+        <item>Fanka mai juyi</item>
+        <item>Kamfas</item>
+        <item>Ganye uku</item>
+        <item>Fure</item>
+        <item>Furen da ya buɗe</item>
+        <item>Furen ado</item>
+        <item>Furen bishiya</item>
+        <item>Zobe</item>
+        <item>Abin hari</item>
+        <item>Duniyar sama</item>
+        <item>Ratsi</item>
+        <item>Raƙuman ruwa</item>
+        <item>Karkace</item>
+        <item>Kibiyoyi</item>
+        <item>Bakan gizo</item>
+        <item>Sigina</item>
+        <item>Mai daidaita sauti</item>
+        <item>Walƙiya</item>
+        <item>Biyar</item>
+        <item>Uku-uku</item>
+        <item>Da’irar haske</item>
+        <item>Gungu</item>
+        <item>Dara</item>
+        <item>Fale-falen buraka</item>
+        <item>Zuciyar piksel</item>
+        <item>Bargon faci</item>
+        <item>Murmushi</item>
+        <item>Ƙyaftawa</item>
+        <item>Fatalwa</item>
+        <item>Kyanwa</item>
+        <item>Mutum-mutumi</item>
+        <item>Tsiro</item>
+        <item>Dutse</item>
+        <item>Kifi</item>
+        <item>Gajimare</item>
+        <item>Dusar ƙanƙara</item>
+        <item>Bishiyar fayin</item>
+        <item>Naman kaza</item>
+        <item>Harshen wuta</item>
+        <item>Murtsunguwa</item>
+        <item>Tafin dabba</item>
+        <item>Gashin tsuntsu</item>
+        <item>Kambi</item>
+        <item>Dutse mai daraja</item>
+        <item>Mabuɗi</item>
+        <item>Anka</item>
+        <item>Laima</item>
+        <item>Ƙararrawa</item>
+        <item>Kofi</item>
+        <item>Jirgin takarda</item>
+        <item>Kubu</item>
+        <item>Karkata</item>
+        <item>Mara iyaka</item>
+        <item>Alamar lamba</item>
+        <item>Rabi</item>
+        <item>Kwata-kwata</item>
+        <item>Zagaye</item>
+        <item>Sarƙa</item>
+        <item>Mujiya</item>
+        <item>Tsuntsu</item>
+        <item>Zomo</item>
+        <item>Beyar</item>
+        <item>Kwaɗo</item>
+        <item>Yanyawa</item>
+        <item>Malam buɗe-littafi</item>
+        <item>Dodon koɗi</item>
+    </string-array>
+    <string-array name="avatar_color_names">
+        <item>Ruwan hoda mai haske</item>
+        <item>Afirikot mai haske</item>
+        <item>Mustad mai haske</item>
+        <item>Gansakuka mai haske</item>
+        <item>Shuɗi-kore mai haske</item>
+        <item>Ruwan sama mai haske</item>
+        <item>Ruwan iris mai haske</item>
+        <item>Ruwan okid mai haske</item>
+        <item>Ruwan hoda mai duhu</item>
+        <item>Afirikot mai duhu</item>
+        <item>Mustad mai duhu</item>
+        <item>Gansakuka mai duhu</item>
+        <item>Shuɗi-kore mai duhu</item>
+        <item>Ruwan sama mai duhu</item>
+        <item>Ruwan iris mai duhu</item>
+        <item>Ruwan okid mai duhu</item>
+        <item>Ruwan dutse</item>
+        <item>Hazo</item>
+        <item>Baƙin fensir</item>
+        <item>Ruwan ƙasa</item>
+        <item>Murjani mai haske</item>
+        <item>Lemun tsami mai haske</item>
+        <item>Ruwan teku mai haske</item>
+        <item>Shunayya mai haske</item>
+        <item>Murjani mai duhu</item>
+        <item>Lemun tsami mai duhu</item>
+        <item>Ruwan teku mai duhu</item>
+        <item>Shunayya mai duhu</item>
+    </string-array>
+</resources>

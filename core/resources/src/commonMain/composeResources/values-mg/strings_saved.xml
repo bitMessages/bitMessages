@@ -1,0 +1,21 @@
+<resources>
+    <string name="saved_title">Hafatra voatahiry</string>
+    <string name="saved_only_here">Ato amin’ity finday ity ihany</string>
+    <string name="saved_system_line">Ato amin’ity finday ity ihany. Tsy misy alefa ny ato.</string>
+    <string name="saved_empty_hint">Naoty ho an’ny tenanao, ato amin’ity finday ity ihany.</string>
+    <string name="saved_composer_hint">Naoty ho an’ny tenanao</string>
+    <string name="saved_forwarded_from">Nampitaina avy amin’i %1$s</string>
+    <string name="saved_forwarded_snackbar">Voatahiry ao amin’ny Hafatra voatahiry</string>
+    <string name="saved_forward_failed">Tsy tafiditra ao amin’ny Hafatra voatahiry</string>
+    <string name="saved_text_failed">Tsy voatahiry. Mbola eto ny soratrao.</string>
+    <string name="saved_save">Tehirizo</string>
+    <string name="saved_save_voice">Tehirizo ny hafatra am-peo</string>
+    <string name="saved_rec_review">Feo voaraikitra, %1$s. Vonona hotehirizina</string>
+    <string name="saved_voice_failed">Tsy voatahiry ny hafatra am-peo</string>
+    <string name="saved_forward_partly">Misy hafatra tsy voatahiry</string>
+    <string name="saved_wipe_header">Famafana maika</string>
+    <string name="saved_wipe_erase">Fafao koa ny Hafatra voatahiry</string>
+    <string name="saved_wipe_erase_on">Fafana miaraka amin’ny resaka rehetra</string>
+    <string name="saved_wipe_erase_off">Matetika dia mijanona ny naoty an-tsoratra aorian’ny famafana. Fafana foana ny hafatra am-peo.</string>
+    <string name="saved_wipe_note">Fafana foana ny resaka sy ny maha-ianao anao. Mety hampiseho izay olona iresahanao ny hafatra nampitaina ao amin’ny Hafatra voatahiry.</string>
+</resources>

@@ -1,0 +1,4 @@
+<resources>
+    <string name="voice_microphone_denied">Щоб записувати голосові повідомлення, дозвольте цьому застосунку мікрофон у налаштуваннях.</string>
+    <string name="voice_recording_failed">Не вдалося записати голосове повідомлення. Спробуйте ще раз.</string>
+</resources>

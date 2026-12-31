@@ -1,0 +1,25 @@
+<resources>
+    <string name="wipe_close">ሳይደመስሱ ዝጋ</string>
+    <string name="wipe_screen_title">የአደጋ ጊዜ ማጽዳት</string>
+    <string name="wipe_title">ሁሉም ነገር ይደምሰስ?</string>
+    <string name="wipe_body">ይህ ሁሉንም ውይይቶችና ማንነትዎን ይደመስሳል። ይህን መቀልበስ አይቻልም።</string>
+    <string name="wipe_title_keep_saved">ውይይቶችና ማንነትዎ ይደምሰሱ?</string>
+    <string name="wipe_body_keep_saved">ይህ ሁሉንም ውይይቶች፣ ማንነትዎንና በተቀመጡ መልእክቶች ውስጥ ያሉ የድምፅ መልእክቶችን ይደመስሳል። እዚያ ያሉ የጽሑፍ ማስታወሻዎች አብዛኛውን ጊዜ በዚህ ስልክ ላይ ይቆያሉ፣ ወደዚያ የተላለፉትም ከማን ጋር እንደሚያወሩ ሊያሳዩ ይችላሉ። ይህን መቀልበስ አይቻልም።</string>
+    <string name="wipe_failed_title">ማጽዳቱ አልተጠናቀቀም</string>
+    <string name="wipe_failed_body">አንዳንድ ውሂብ አሁንም በዚህ ስልክ ላይ አለ። እንደገና ለመሞከር አዝራሩን እንደገና ተጭነው ይያዙ። መክሸፉን ከቀጠለ የማከማቻ ቦታ ያስለቅቁ ወይም መተግበሪያውን ይሰርዙ።</string>
+    <string name="wipe_hold">ለመደምሰስ ተጭነው ይያዙ</string>
+    <string name="wipe_covered">ሌላ መተግበሪያ ማያ ገጹን ሸፍኖታል። ለመደምሰስ ይዝጉት።</string>
+    <plurals name="wipe_hold_description">
+        <item quantity="one">ሁሉንም ውሂብ ደምስስ። ሁለቴ መታ አድርገው ለ%1$d ሰከንድ ይያዙ</item>
+        <item quantity="other">ሁሉንም ውሂብ ደምስስ። ሁለቴ መታ አድርገው ለ%1$d ሰከንዶች ይያዙ</item>
+    </plurals>
+    <plurals name="wipe_hold_description_keep_saved">
+        <item quantity="one">ውይይቶችንና ማንነትዎን ደምስስ። ሁለቴ መታ አድርገው ለ%1$d ሰከንድ ይያዙ</item>
+        <item quantity="other">ውይይቶችንና ማንነትዎን ደምስስ። ሁለቴ መታ አድርገው ለ%1$d ሰከንዶች ይያዙ</item>
+    </plurals>
+    <string name="wipe_progress">ለማጽዳት የመያዝ ሂደት</string>
+    <plurals name="wipe_progress_left">
+        <item quantity="one">በ%1$d ሰከንድ ውስጥ ይደመሰሳል</item>
+        <item quantity="other">በ%1$d ሰከንዶች ውስጥ ይደመሰሳል</item>
+    </plurals>
+</resources>

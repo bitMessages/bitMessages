@@ -1,0 +1,19 @@
+<resources>
+    <string name="people_scan_qr">QR-Code scannen</string>
+    <string name="people_section_in_area">Gerade in der Umgebung · %1$d</string>
+    <string name="people_section_in_area_label">Gerade in der Umgebung, %1$d</string>
+    <string name="people_section_in_area_empty">Gerade in der Umgebung</string>
+    <string name="people_section_favorites">Favoriten</string>
+    <string name="people_section_verified">Verifiziert</string>
+    <string name="people_section_recent">Kürzlich gesehen</string>
+    <string name="people_section_results">Ergebnisse für „%1$s“</string>
+    <string name="people_no_one_refresh">Gerade ist niemand in der Umgebung. Ziehe nach unten, um erneut zu suchen.</string>
+    <string name="people_no_one">Gerade ist niemand in der Umgebung.</string>
+    <string name="people_no_results">Niemand passt zu „%1$s“.</string>
+    <string name="people_seen">Gesehen %1$s</string>
+    <string name="people_favorite">Favorit</string>
+    <string name="people_open_profile">Profil öffnen</string>
+    <string name="people_empty_title">Noch keine Personen</string>
+    <string name="people_empty_body">Personen erscheinen hier, wenn sie in der Umgebung sind.</string>
+    <string name="people_no_selection">Wähle eine Person</string>
+</resources>

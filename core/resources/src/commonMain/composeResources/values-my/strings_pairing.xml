@@ -1,0 +1,23 @@
+<resources>
+    <string name="pairing_ask_title">အမြန်လွှဲပို့ခြင်းအတွက် တွဲချိတ်မလား။</string>
+    <string name="pairing_ask_body">%1$s ထံ 1 MB ထက်ကြီးသော ဓာတ်ပုံနှင့် ဖိုင်များအတွက် အမြန်လွှဲပို့ခြင်း လိုသည်။ %1$s ၏ ဖုန်းကို ဂဏန်း 6 လုံးပါ PIN ဖြင့် တစ်ကြိမ် တွဲချိတ်ရန် လိုသည်။</string>
+    <string name="pairing_pair">တွဲချိတ်ရန်</string>
+    <string name="pairing_pair_unavailable">တွဲချိတ်ရန်၊ ဂဏန်း 6 လုံး ပြည့်မှ ရပါမည်</string>
+    <string name="pairing_show_title">ဤ PIN ကို %1$s ၏ ဖုန်းတွင် ထည့်ပါ</string>
+    <string name="pairing_show_body">ဖုန်းနှစ်လုံးကို အနီးကပ်ထားပါ။</string>
+    <string name="pairing_pin_description">PIN- %1$s</string>
+    <string name="pairing_enter_title">%1$s ၏ ဖုန်းမှ PIN ကို ထည့်ပါ</string>
+    <string name="pairing_enter_body">%1$s ၏ ဖုန်းတွင် ဂဏန်း 6 လုံးပါ PIN ကို ပြထားသည်။</string>
+    <string name="pairing_pin_label">ဂဏန်း 6 လုံးပါ PIN</string>
+    <string name="pairing_pin_help">%1$s ၏ ဖုန်းတွင် ပြထားသည် · 6 လုံးအနက် %2$d လုံး</string>
+    <string name="pairing_pin_help_description">%1$s ၏ ဖုန်းတွင် ပြထားသည်။ 6 လုံးအနက် %2$d လုံး။</string>
+    <string name="pairing_waiting_title">%1$s နှင့် တွဲချိတ်နေသည်</string>
+    <string name="pairing_waiting_body">တွဲချိတ်ပြီးသည်အထိ ဖုန်းနှစ်လုံးကို အနီးကပ်ထားပါ။</string>
+    <string name="pairing_progress">တွဲချိတ်နေသည်</string>
+    <string name="pairing_success_title">အမြန်လွှဲပို့ခြင်း ဖွင့်ထားသည်</string>
+    <string name="pairing_success_body">%1$s ထံ ဓာတ်ပုံနှင့် ဖိုင်များသည် %1$s အနီးရောက်လျှင် အမြန်လွှဲပို့ခြင်းကို သုံးပါမည်။ %1$s ၏ ပရိုဖိုင်တွင် ယခု ဖော်ပြထားသည်။</string>
+    <string name="pairing_done">ပြီးပါပြီ</string>
+    <string name="pairing_failure_title">တွဲချိတ်ခြင်း မပြီးမြောက်ပါ</string>
+    <string name="pairing_failure_body">ဖုန်းများကို အနီးကပ်ထားပြီး Wi-Fi ဖွင့်ထားကြောင်း သေချာပါစေ။ ထို့နောက် ထပ်ကြိုးစားပါ။</string>
+    <string name="pairing_try_again">ထပ်ကြိုးစားရန်</string>
+</resources>

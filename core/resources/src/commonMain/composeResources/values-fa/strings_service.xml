@@ -1,0 +1,11 @@
+<resources>
+    <string name="service_mesh_channel">شبکه بلوتوث</string>
+    <string name="service_mesh_title">شبکه بلوتوث روشن است</string>
+    <string name="service_mesh_turn_off">خاموش کردن در پس‌زمینه</string>
+    <string name="notification_messages_channel">پیام‌ها</string>
+    <string name="notification_new_message">پیام تازه</string>
+    <string name="notification_invitation">دعوت به گروه</string>
+    <string name="notification_mark_read">علامت خوانده‌شده</string>
+    <string name="notification_reply_not_sent">ارسال نشد</string>
+    <string name="notification_reply_kept">ارسال نشد. نوشته شما در گفتگو است.</string>
+</resources>

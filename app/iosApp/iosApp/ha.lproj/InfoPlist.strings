@@ -1,0 +1,14 @@
+/* Home screen quick action that opens the emergency wipe screen. */
+"Emergency wipe" = "Gogewar gaggawa";
+
+/* Asked on the first start, before the app looks for phones nearby. */
+"NSBluetoothAlwaysUsageDescription" = "bitMessages tana aikawa da karɓar saƙonni ta Bluetooth tare da wayoyin da ke kusa, ba tare da intanet ba.";
+
+/* Asked the first time the mic is held in a chat. */
+"NSMicrophoneUsageDescription" = "bitMessages tana naɗa saƙon murya yayin da kuke riƙe makirufo a hira.";
+
+/* Asked the first time a photo from a chat is saved, or shared to Photos. */
+"NSPhotoLibraryAddUsageDescription" = "bitMessages tana ƙara hoto a ma’ajin hotunanku idan kuka adana shi daga hira.";
+
+/* Asked the first time Camera is chosen in a chat or the QR scanner of verification opens. */
+"NSCameraUsageDescription" = "bitMessages tana amfani da kyamara don ɗaukar hoto a hira da kuma sikanin lambar QR ta aboki. Ba a adana hoton sikanin.";

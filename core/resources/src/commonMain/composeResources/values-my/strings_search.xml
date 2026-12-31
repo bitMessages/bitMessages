@@ -1,0 +1,19 @@
+<resources>
+    <string name="search_open">ရှာရန်</string>
+    <string name="search_close">ရှာဖွေမှု ပိတ်ရန်</string>
+    <string name="search_close_to_tab">ရှာဖွေမှု ပိတ်ပြီး %1$s သို့ ပြန်သွားရန်</string>
+    <string name="tab_search_chats">ချတ်များ ရှာရန်</string>
+    <string name="tab_search_people">လူများ ရှာရန်</string>
+    <string name="search_all_chats">ချတ်အားလုံး</string>
+    <string name="search_everyone">လူတိုင်း</string>
+    <string name="search_group_chats">ချတ်များ</string>
+    <string name="search_group_people">လူများ</string>
+    <string name="search_recent">မကြာသေးမီက</string>
+    <string name="search_recent_clear_all">အားလုံး ရှင်းရန်</string>
+    <string name="search_recent_remove">%1$s ကို မကြာသေးမီကစာရင်းမှ ဖယ်ရန်</string>
+    <string name="search_no_results">“%1$s” အတွက် ရလဒ် မရှိပါ</string>
+    <string name="search_no_results_hint">ချတ်အမည်များနှင့် လူများထဲတွင် ရှာသည်။ မက်ဆေ့ချ်စာသား ရှာဖွေမှုကို နောက်အပ်ဒိတ်တွင် ထည့်ပါမည်။</string>
+    <plurals name="search_results_count">
+        <item quantity="other">ရလဒ် %1$d ခု</item>
+    </plurals>
+</resources>

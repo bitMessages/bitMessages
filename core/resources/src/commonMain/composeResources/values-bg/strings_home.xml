@@ -1,0 +1,153 @@
+<resources>
+    <string name="home_title">bitMessages</string>
+    <string name="home_title_label">bitMessages. Задръжте, за да започнете аварийно изтриване</string>
+    <string name="home_wipe_counting">Изтриване на всички данни след %1$d с</string>
+    <string name="home_wipe_body">Чатове, ключове и контакти на този телефон. Изгасете екрана, за да спрете</string>
+    <string name="home_wipe_counting_keep_saved">Изтриване на чатовете и самоличността ви след %1$d с</string>
+    <string name="home_wipe_body_keep_saved">Запазените съобщения обикновено остават. Изгасете екрана, за да спрете</string>
+    <string name="home_wipe_cancel_label">Отказ. Нищо няма да се изтрие</string>
+    <string name="home_wipe_stopped">Нищо не беше изтрито</string>
+    <string name="home_wipe_stopped_left">Спря, когато напуснахте екрана. Нищо не беше изтрито</string>
+    <plurals name="home_chip_in_area">
+        <item quantity="one">%1$d peer в района. Bluetooth мрежата е включена.</item>
+        <item quantity="other">%1$d peers в района. Bluetooth мрежата е включена.</item>
+    </plurals>
+    <string name="home_chip_no_peers">Няма peers в района. Bluetooth мрежата е включена.</string>
+    <string name="home_chip_bluetooth_on">Bluetooth мрежата е включена.</string>
+    <string name="home_chip_bluetooth_off">Bluetooth е изключен.</string>
+    <string name="home_chip_bluetooth_not_allowed">Bluetooth не е разрешен.</string>
+    <string name="home_chip_location_off">Местоположението е изключено.</string>
+    <string name="home_chip_short_bluetooth_off">Bluetooth е изключен</string>
+    <string name="home_bt_off_title">Bluetooth е изключен</string>
+    <string name="home_bt_off_body">Включете го в настройките на телефона. Без него приложението не може да намира хора и да изпраща съобщения.</string>
+    <string name="home_bt_denied_title">Bluetooth не е разрешен</string>
+    <string name="home_bt_denied_body">Разрешете Bluetooth, за да може приложението да намира peers и да изпраща съобщения.</string>
+    <string name="home_bt_denied_action">Разрешаване на Bluetooth</string>
+    <string name="home_location_off_title">Местоположението е изключено</string>
+    <string name="home_location_off_body">В тази версия на Android приложението не намира peers, докато местоположението е изключено.</string>
+    <string name="home_live_area">Чат на живо в района</string>
+    <plurals name="home_live_area_sub">
+        <item quantity="one">%1$d в района · Публичен</item>
+        <item quantity="other">%1$d в района · Публичен</item>
+    </plurals>
+    <plurals name="home_live_area_label">
+        <item quantity="one">Чат на живо в района, публичен чат. %1$d peer в района</item>
+        <item quantity="other">Чат на живо в района, публичен чат. %1$d peers в района</item>
+    </plurals>
+    <string name="home_live_area_nobody">В момента няма никого в района</string>
+    <string name="home_live_area_bluetooth_off">Включете Bluetooth, за да се присъедините</string>
+    <string name="home_live_area_not_allowed">Разрешете Bluetooth, за да се присъедините</string>
+    <string name="home_live_area_location_off">Включете местоположението, за да се присъедините</string>
+    <string name="home_live_area_label_state">Чат на живо в района, публичен чат. %1$s</string>
+    <string name="home_live_area_label_unknown">Чат на живо в района, публичен чат</string>
+    <string name="home_row_group">група</string>
+    <string name="home_row_pinned">закачен</string>
+    <string name="home_row_muted">без звук</string>
+    <plurals name="home_row_hops">
+        <item quantity="one">През %1$d скок</item>
+        <item quantity="other">През %1$d скока</item>
+    </plurals>
+    <plurals name="home_row_unread">
+        <item quantity="one">%1$d непрочетено</item>
+        <item quantity="other">%1$d непрочетени</item>
+    </plurals>
+    <string name="home_preview_sender">%1$s: %2$s</string>
+    <string name="home_preview_draft">Чернова:</string>
+    <string name="home_preview_voice">Гласово съобщение, %1$s</string>
+    <string name="home_preview_photo">Снимка · %1$s</string>
+    <string name="home_preview_photo_label">Снимка, %1$s</string>
+    <string name="home_preview_file">%1$s · %2$s</string>
+    <string name="home_preview_file_label">Файл, %1$s</string>
+    <string name="home_preview_file_label_caption">Файл, %1$s, %2$s</string>
+    <string name="home_preview_reaction">%1$s: реакция %2$s на „%3$s“</string>
+    <string name="home_status_failed">Не е изпратено</string>
+    <string name="home_action_pin">Закачане</string>
+    <string name="home_action_unpin">Откачане</string>
+    <string name="home_action_mute">Без звук</string>
+    <string name="home_action_unmute">Включване на звука</string>
+    <string name="home_action_archive">Архивиране</string>
+    <string name="home_action_unarchive">Изваждане от архива</string>
+    <string name="home_action_delete">Изтриване</string>
+    <string name="home_action_open">Отваряне на чата</string>
+    <string name="home_action_select">Избиране</string>
+    <string name="home_action_unselect">Премахване на избора</string>
+    <plurals name="home_selected">
+        <item quantity="one">%1$d избрано</item>
+        <item quantity="other">%1$d избрани</item>
+    </plurals>
+    <string name="home_cancel_selection">Отказ от избора</string>
+    <string name="home_archived">Архивирани</string>
+    <plurals name="home_archived_label">
+        <item quantity="one">Архивирани, %1$d чат</item>
+        <item quantity="other">Архивирани, %1$d чата</item>
+    </plurals>
+    <plurals name="home_empty_peers">
+        <item quantity="one">В района има %1$d peer. Докоснете плюса, за да пишете на някого.</item>
+        <item quantity="other">В района има %1$d peers. Докоснете плюса, за да пишете на някого.</item>
+    </plurals>
+    <string name="home_empty_open_live">Отваряне на чата на живо</string>
+    <string name="home_no_results_title">Няма намерени чатове</string>
+    <string name="home_no_results_body">Няма чат, който да отговаря на „%1$s“.</string>
+    <string name="home_create">Ново съобщение или нова група</string>
+    <string name="home_new_message">Ново съобщение</string>
+    <string name="home_new_group_size">До %1$d души</string>
+    <string name="home_new_scan">Сканиране на QR код</string>
+    <string name="home_new_scan_body">Потвърдете приятел и започнете чат</string>
+    <string name="home_new_bt_off">Bluetooth е изключен, затова не се показва никой наблизо. Съобщенията до хора, които познавате, чакат в „За изпращане“.</string>
+    <string name="home_new_bt_denied">Приложението няма право да използва Bluetooth, затова не се показва никой наблизо. Съобщенията до хора, които познавате, чакат в „За изпращане“.</string>
+    <string name="home_new_location_off">Местоположението е изключено, затова в тази версия на Android не се показва никой наблизо. Съобщенията до хора, които познавате, чакат в „За изпращане“.</string>
+    <plurals name="home_snackbar_deleted">
+        <item quantity="one">Изтрит е %1$d чат</item>
+        <item quantity="other">Изтрити са %1$d чата</item>
+    </plurals>
+    <string name="home_snackbar_undo">Отмяна</string>
+    <plurals name="home_snackbar_left_area">
+        <item quantity="one">Напуснахте района. %1$d група е извън обхват.</item>
+        <item quantity="other">Напуснахте района. %1$d групи са извън обхват.</item>
+    </plurals>
+    <string name="home_network_title">Мрежа</string>
+    <string name="home_network_in_area">В района</string>
+    <string name="home_network_nearby">Наблизо (1 скок)</string>
+    <string name="home_network_via_hops">През скокове (до 7)</string>
+    <plurals name="home_network_peers">
+        <item quantity="one">%1$d peer</item>
+        <item quantity="other">%1$d peers</item>
+    </plurals>
+    <string name="home_network_fast_transfer">Бърз трансфер</string>
+    <string name="home_network_battery">Режим на батерията</string>
+    <string name="home_network_on">Включено</string>
+    <string name="home_network_off">Изключено</string>
+    <string name="home_network_not_allowed">Не е разрешено</string>
+    <string name="home_network_location_off">Местоположението е изключено</string>
+    <string name="home_battery_balanced">Балансиран</string>
+    <string name="home_battery_saver">Пестене на батерията</string>
+    <string name="home_battery_always_on">Винаги включено</string>
+    <string name="home_network_settings">Настройки на мрежата</string>
+    <string name="home_archive_back">Назад към чатовете</string>
+    <string name="home_archive_note">Чатът се връща в „Чатове“, когато пристигне ново съобщение. Чатовете без звук остават тук.</string>
+    <string name="home_archive_empty">Няма архивирани чатове</string>
+    <string-array name="home_weekdays">
+        <item>пн</item>
+        <item>вт</item>
+        <item>ср</item>
+        <item>чт</item>
+        <item>пт</item>
+        <item>сб</item>
+        <item>нд</item>
+    </string-array>
+    <string-array name="home_months">
+        <item>яну</item>
+        <item>фев</item>
+        <item>март</item>
+        <item>апр</item>
+        <item>май</item>
+        <item>юни</item>
+        <item>юли</item>
+        <item>авг</item>
+        <item>сеп</item>
+        <item>окт</item>
+        <item>ное</item>
+        <item>дек</item>
+    </string-array>
+    <string name="home_date">%1$d %2$s</string>
+</resources>

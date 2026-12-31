@@ -1,0 +1,20 @@
+<resources>
+    <string name="search_open">തിരയുക</string>
+    <string name="search_close">തിരയൽ അടയ്ക്കുക</string>
+    <string name="search_close_to_tab">തിരയൽ അടയ്ക്കുക, മടങ്ങുക: %1$s</string>
+    <string name="tab_search_chats">ചാറ്റുകൾ തിരയുക</string>
+    <string name="tab_search_people">ആളുകളെ തിരയുക</string>
+    <string name="search_all_chats">എല്ലാ ചാറ്റുകളും</string>
+    <string name="search_everyone">എല്ലാവരും</string>
+    <string name="search_group_chats">ചാറ്റുകൾ</string>
+    <string name="search_group_people">ആളുകൾ</string>
+    <string name="search_recent">സമീപകാലത്തേത്</string>
+    <string name="search_recent_clear_all">എല്ലാം മായ്ക്കുക</string>
+    <string name="search_recent_remove">സമീപകാലത്തേതിൽ നിന്ന് %1$s നീക്കുക</string>
+    <string name="search_no_results">“%1$s” എന്നതിന് ഫലങ്ങളൊന്നുമില്ല</string>
+    <string name="search_no_results_hint">ചാറ്റുകളുടെ പേരുകളിലും ആളുകളിലുമാണ് തിരയുന്നത്. മെസേജുകൾക്കുള്ളിലെ തിരയൽ അടുത്തൊരു അപ്‌ഡേറ്റിൽ വരും.</string>
+    <plurals name="search_results_count">
+        <item quantity="one">%1$d ഫലം</item>
+        <item quantity="other">%1$d ഫലങ്ങൾ</item>
+    </plurals>
+</resources>

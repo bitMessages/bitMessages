@@ -1,0 +1,11 @@
+<resources>
+    <string name="service_mesh_channel">Сетка Bluetooth</string>
+    <string name="service_mesh_title">Сетка Bluetooth уключана</string>
+    <string name="service_mesh_turn_off">Выключыць у фоне</string>
+    <string name="notification_messages_channel">Паведамленні</string>
+    <string name="notification_new_message">Новае паведамленне</string>
+    <string name="notification_invitation">Запрашэнне ў групу</string>
+    <string name="notification_mark_read">Пазначыць прачытаным</string>
+    <string name="notification_reply_not_sent">Не адпраўлена</string>
+    <string name="notification_reply_kept">Не адпраўлена. Ваш тэкст у чаце.</string>
+</resources>

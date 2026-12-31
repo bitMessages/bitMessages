@@ -1,0 +1,11 @@
+<resources>
+    <string name="service_mesh_channel">Bluetooth ağı</string>
+    <string name="service_mesh_title">Bluetooth ağı açık</string>
+    <string name="service_mesh_turn_off">Arka planda kapat</string>
+    <string name="notification_messages_channel">Mesajlar</string>
+    <string name="notification_new_message">Yeni mesaj</string>
+    <string name="notification_invitation">Grup daveti</string>
+    <string name="notification_mark_read">Okundu olarak işaretle</string>
+    <string name="notification_reply_not_sent">Gönderilmedi</string>
+    <string name="notification_reply_kept">Gönderilmedi. Yazdıkların sohbette duruyor.</string>
+</resources>

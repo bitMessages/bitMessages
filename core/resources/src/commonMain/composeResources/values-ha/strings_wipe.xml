@@ -1,0 +1,25 @@
+<resources>
+    <string name="wipe_close">Rufe ba tare da gogewa ba</string>
+    <string name="wipe_screen_title">Gogewar gaggawa</string>
+    <string name="wipe_title">A goge komai?</string>
+    <string name="wipe_body">Wannan zai goge duk hirarraki da shaidarku. Ba za ku iya janye wannan ba.</string>
+    <string name="wipe_title_keep_saved">A goge hirarraki da shaidarku?</string>
+    <string name="wipe_body_keep_saved">Wannan zai goge duk hirarraki, shaidarku da saƙonnin murya a Saƙonnin da aka adana. Rubutattun bayanan da ke can yawanci suna kasancewa a wannan waya, kuma waɗanda aka tura can za su iya nuna waɗanda kuke magana da su. Ba za ku iya janye wannan ba.</string>
+    <string name="wipe_failed_title">Ba a gama gogewa ba</string>
+    <string name="wipe_failed_body">Har yanzu akwai wasu bayanai a wannan waya. Ku sake riƙe maɓallin don sake gwadawa. Idan ya ci gaba da gazawa, ku samar da wuri a ma’ajiya ko ku share manhajar.</string>
+    <string name="wipe_hold">Riƙe don gogewa</string>
+    <string name="wipe_covered">Wata manhaja ta rufe fuskar waya. Ku rufe ta don gogewa.</string>
+    <plurals name="wipe_hold_description">
+        <item quantity="one">Goge dukkan bayanai. Taɓa sau biyu ku riƙe na daƙiƙa %1$d</item>
+        <item quantity="other">Goge dukkan bayanai. Taɓa sau biyu ku riƙe na daƙiƙa %1$d</item>
+    </plurals>
+    <plurals name="wipe_hold_description_keep_saved">
+        <item quantity="one">Goge hirarraki da shaidarku. Taɓa sau biyu ku riƙe na daƙiƙa %1$d</item>
+        <item quantity="other">Goge hirarraki da shaidarku. Taɓa sau biyu ku riƙe na daƙiƙa %1$d</item>
+    </plurals>
+    <string name="wipe_progress">Ci gaban riƙewa don gogewa</string>
+    <plurals name="wipe_progress_left">
+        <item quantity="one">Za a goge cikin daƙiƙa %1$d</item>
+        <item quantity="other">Za a goge cikin daƙiƙa %1$d</item>
+    </plurals>
+</resources>

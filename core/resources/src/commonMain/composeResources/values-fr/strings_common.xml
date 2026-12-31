@@ -1,0 +1,20 @@
+<resources>
+    <string name="common_back">Retour</string>
+    <string name="common_close">Fermer</string>
+    <string name="common_cancel">Annuler</string>
+    <string name="common_ok">OK</string>
+    <string name="common_more_options">Plus d’options</string>
+    <string name="common_clear_search">Effacer la recherche</string>
+    <string name="common_loading">Chargement</string>
+    <string name="common_expanded">Développé</string>
+    <string name="common_collapsed">Réduit</string>
+    <string name="common_network_details">Ouvrir les détails du réseau</string>
+    <string name="common_reactions_show_all">Voir qui a réagi</string>
+    <string name="common_not_saved">Non enregistré</string>
+    <plurals name="common_reactions_more">
+        <item quantity="one">%1$d autre réaction</item>
+        <item quantity="other">%1$d autres réactions</item>
+    </plurals>
+    <string name="common_clock_title">Vérifiez la date et l’heure</string>
+    <string name="common_clock_body">Ce téléphone et un autre à proximité n’ont pas la même heure et ne peuvent donc pas se connecter. Activez la date et l’heure automatiques dans les réglages.</string>
+</resources>

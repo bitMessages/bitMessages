@@ -1,0 +1,16 @@
+<resources>
+    <plurals name="forward_done">
+        <item quantity="one">Пераслана ў %1$d чат</item>
+        <item quantity="few">Пераслана ў %1$d чаты</item>
+        <item quantity="many">Пераслана ў %1$d чатаў</item>
+        <item quantity="other">Пераслана ў %1$d чата</item>
+    </plurals>
+    <string name="forward_failed">Не ўдалося пераслаць</string>
+    <string name="forward_partly">Некаторыя паведамленні не пераслаліся</string>
+    <plurals name="forward_count">
+        <item quantity="one">%1$d паведамленне</item>
+        <item quantity="few">%1$d паведамленні</item>
+        <item quantity="many">%1$d паведамленняў</item>
+        <item quantity="other">%1$d паведамлення</item>
+    </plurals>
+</resources>

@@ -1,0 +1,6 @@
+<resources>
+    <string name="onboarding_avatar_note">A módosításhoz koppints az avatarra.</string>
+    <string name="onboarding_fingerprint_label">Ujjlenyomat: %1$s</string>
+    <string name="onboarding_perm_note_android">Android 11-en és régebbin az app helyhozzáférést kér. Az Androidnak ez kell a Bluetooth-kereséshez.</string>
+    <string name="onboarding_location_body">Android 11-en és régebbin a Bluetooth nem talál telefonokat, amíg a hely ki van kapcsolva. Az app nem használja a helyedet.</string>
+</resources>

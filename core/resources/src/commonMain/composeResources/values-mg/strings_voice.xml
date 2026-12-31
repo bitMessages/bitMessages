@@ -1,0 +1,4 @@
+<resources>
+    <string name="voice_microphone_denied">Raha handraikitra hafatra am-peo, omeo alalana ny mikrô ho an’ity appli ity ao amin’ny Fikirana.</string>
+    <string name="voice_recording_failed">Tsy voaraikitra ny hafatra am-peo. Andramo indray.</string>
+</resources>

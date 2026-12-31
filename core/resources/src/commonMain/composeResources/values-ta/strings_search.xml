@@ -1,0 +1,20 @@
+<resources>
+    <string name="search_open">தேடு</string>
+    <string name="search_close">தேடலை மூடு</string>
+    <string name="search_close_to_tab">தேடலை மூடு, திரும்பு: %1$s</string>
+    <string name="tab_search_chats">சாட்களில் தேடு</string>
+    <string name="tab_search_people">நபர்களைத் தேடு</string>
+    <string name="search_all_chats">எல்லாச் சாட்களும்</string>
+    <string name="search_everyone">அனைவரும்</string>
+    <string name="search_group_chats">சாட்கள்</string>
+    <string name="search_group_people">நபர்கள்</string>
+    <string name="search_recent">சமீபத்தியவை</string>
+    <string name="search_recent_clear_all">எல்லாவற்றையும் அழி</string>
+    <string name="search_recent_remove">சமீபத்தியவற்றில் இருந்து %1$s என்பதை அகற்று</string>
+    <string name="search_no_results">“%1$s” தேடலுக்கு முடிவுகள் இல்லை</string>
+    <string name="search_no_results_hint">சாட் பெயர்களிலும் நபர்களிலும் தேடலாம். மெசேஜ் உரையில் தேடும் வசதி அடுத்த புதுப்பிப்பில் வரும்.</string>
+    <plurals name="search_results_count">
+        <item quantity="one">%1$d முடிவு</item>
+        <item quantity="other">%1$d முடிவுகள்</item>
+    </plurals>
+</resources>

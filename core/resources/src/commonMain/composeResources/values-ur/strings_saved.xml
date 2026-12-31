@@ -1,0 +1,21 @@
+<resources>
+    <string name="saved_title">محفوظ پیغامات</string>
+    <string name="saved_only_here">صرف اس فون پر</string>
+    <string name="saved_system_line">صرف اس فون پر۔ یہاں سے کچھ نہیں بھیجا جاتا۔</string>
+    <string name="saved_empty_hint">اپنے لیے نوٹس، صرف اس فون پر۔</string>
+    <string name="saved_composer_hint">اپنے لیے نوٹ</string>
+    <string name="saved_forwarded_from">%1$s کی طرف سے، آگے بھیجا گیا</string>
+    <string name="saved_forwarded_snackbar">محفوظ پیغامات میں رکھ دیا گیا</string>
+    <string name="saved_forward_failed">محفوظ پیغامات میں نہیں رکھا جا سکا</string>
+    <string name="saved_text_failed">محفوظ نہیں ہوا۔ آپ کا متن یہیں ہے۔</string>
+    <string name="saved_save">محفوظ کریں</string>
+    <string name="saved_save_voice">صوتی پیغام محفوظ کریں</string>
+    <string name="saved_rec_review">ریکارڈنگ، %1$s۔ محفوظ کرنے کے لیے تیار</string>
+    <string name="saved_voice_failed">صوتی پیغام محفوظ نہیں ہو سکا</string>
+    <string name="saved_forward_partly">کچھ پیغامات محفوظ نہیں ہوئے</string>
+    <string name="saved_wipe_header">ہنگامی صفائی</string>
+    <string name="saved_wipe_erase">محفوظ پیغامات بھی مٹائیں</string>
+    <string name="saved_wipe_erase_on">سب چیٹس کے ساتھ مٹ جاتے ہیں</string>
+    <string name="saved_wipe_erase_off">ہنگامی صفائی کے بعد تحریری نوٹس عموماً باقی رہتے ہیں۔ صوتی پیغامات ہمیشہ مٹ جاتے ہیں۔</string>
+    <string name="saved_wipe_note">چیٹس اور آپ کی شناخت ہمیشہ مٹ جاتی ہے۔ محفوظ پیغامات میں آگے بھیجے گئے پیغامات سے ظاہر ہو سکتا ہے کہ آپ کس سے بات کرتے ہیں۔</string>
+</resources>

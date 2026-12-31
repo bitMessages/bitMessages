@@ -1,0 +1,11 @@
+<resources>
+    <string name="service_mesh_channel">Bluetooth ਮੈਸ਼</string>
+    <string name="service_mesh_title">Bluetooth ਮੈਸ਼ ਚਾਲੂ ਹੈ</string>
+    <string name="service_mesh_turn_off">ਬੈਕਗ੍ਰਾਊਂਡ ਵਿੱਚ ਬੰਦ ਕਰੋ</string>
+    <string name="notification_messages_channel">ਸੁਨੇਹੇ</string>
+    <string name="notification_new_message">ਨਵਾਂ ਸੁਨੇਹਾ</string>
+    <string name="notification_invitation">ਗਰੁੱਪ ਦਾ ਸੱਦਾ</string>
+    <string name="notification_mark_read">ਪੜ੍ਹਿਆ ਮੰਨੋ</string>
+    <string name="notification_reply_not_sent">ਨਹੀਂ ਭੇਜਿਆ ਗਿਆ</string>
+    <string name="notification_reply_kept">ਨਹੀਂ ਭੇਜਿਆ ਗਿਆ। ਤੁਹਾਡਾ ਟੈਕਸਟ ਚੈਟ ਵਿੱਚ ਹੈ।</string>
+</resources>

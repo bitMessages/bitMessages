@@ -1,0 +1,16 @@
+<resources>
+    <string name="database_now_title">手機現在不允許存取你的訊息</string>
+    <string name="database_now_body">訊息仍在這部手機上。每次開啟 App 時都會重試。如果一直這樣，請重新啟動手機。</string>
+    <string name="database_not_ready_title">App 現在無法啟動</string>
+    <string name="database_not_ready_body">手機目前不允許 App 儲存密鑰。每次開啟 App 時都會重試。如果一直這樣，請重新啟動手機。</string>
+    <string name="database_damaged_title">你的訊息打不開</string>
+    <string name="database_damaged_body">請先重新啟動手機，再試一次。如果沒有幫助，你可以清除所有內容並重新開始。</string>
+    <string name="database_unreadable_title">無法在這部手機上開啟你的訊息</string>
+    <string name="database_unreadable_body">訊息無法復原。要再次使用 App，請清除所有內容並重新開始。</string>
+    <string name="database_broken_title">無法讀取這部手機上的部分訊息</string>
+    <string name="database_broken_body">沒有刪除任何內容。請再試一次，或先重新啟動手機。之後 App 會檢查儲存的所有內容，可能需要一些時間。如果沒有幫助，你可以清除所有內容並重新開始。那樣你的訊息、聯絡人和身分都會消失。</string>
+    <string name="database_older_body">這些訊息來自舊的測試版本，無法復原。要再次使用 App，請清除所有內容並重新開始。</string>
+    <string name="database_try_again">再試一次</string>
+    <string name="database_trying">正在嘗試…</string>
+    <string name="database_erase">清除並重新開始</string>
+</resources>

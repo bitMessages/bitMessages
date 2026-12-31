@@ -1,0 +1,57 @@
+<resources>
+    <plurals name="outbox_waiting">
+        <item quantity="one">ელოდება %1$d</item>
+        <item quantity="other">ელოდება %1$d</item>
+    </plurals>
+    <plurals name="outbox_failed">
+        <item quantity="one">ვერ გაიგზავნა %1$d</item>
+        <item quantity="other">ვერ გაიგზავნა %1$d</item>
+    </plurals>
+    <string name="outbox_summary">%1$s · %2$s</string>
+    <string name="outbox_summary_label">%1$s, %2$s</string>
+    <string name="outbox_nothing">არაფერი ელოდება</string>
+    <string name="outbox_line_android">ბატარეის ოპტიმიზაციამ შეიძლება აპი ფონურ რეჟიმში გააჩეროს.</string>
+    <string name="outbox_line_ios">მიწოდება უფრო ნელია, როცა აპი გახსნილი არ არის.</string>
+    <string name="outbox_line_empty">აქ ელოდება შეტყობინებები peer-ებისა და ჯგუფის წევრებისთვის, რომლებიც დაფარვის გარეთ არიან.</string>
+    <string name="outbox_reason_out_of_range">Peer დაფარვის გარეთაა. ბოლოს ჩანდა: %1$s</string>
+    <string name="outbox_reason_out_of_range_now">Peer დაფარვის გარეთაა</string>
+    <string name="outbox_reason_sending">ახლა იგზავნება</string>
+    <string name="outbox_reason_waiting_recipient">ელოდება მიმღების ტელეფონს</string>
+    <string name="outbox_reason_in_range_not_sent">Peer დაფარვაშია, ჯერ არ გაგზავნილა</string>
+    <string name="outbox_reason_no_peers">ახლოს peer არ არის. ბოლოს იყო: %1$s</string>
+    <string name="outbox_reason_photo">ეს ფოტო გაიგზავნება, როცა %1$s ახლოს იქნება.</string>
+    <string name="outbox_reason_delivered">მიწოდებულია %1$d / %2$d</string>
+    <plurals name="outbox_reason_waiting_members">
+        <item quantity="one">ელოდება %1$d წევრს</item>
+        <item quantity="other">ელოდება %1$d წევრს</item>
+    </plurals>
+    <string name="outbox_reason_failed">არ მიწოდებულა</string>
+    <plurals name="outbox_reason_not_delivered">
+        <item quantity="one">ვერ მიეწოდა %1$d წევრს</item>
+        <item quantity="other">ვერ მიეწოდა %1$d წევრს</item>
+    </plurals>
+    <string name="outbox_fails_in">ვადა გავა %1$d სთ-ში</string>
+    <plurals name="outbox_fails_in_label">
+        <item quantity="one">ვადა გავა %1$d საათში</item>
+        <item quantity="other">ვადა გავა %1$d საათში</item>
+    </plurals>
+    <string name="outbox_partly_delivered">მიწოდებულია %1$d / %2$d. გასაგზავნებში ლოდინის ვადა გავიდა</string>
+    <string name="outbox_too_old">ხელახლა გასაგზავნად ძალიან ძველია</string>
+    <string name="outbox_cancel">გაუქმება</string>
+    <string name="outbox_delete">წაშლა</string>
+    <string name="outbox_retry">ახლავე ცდა</string>
+    <string name="outbox_send_again">ხელახლა გაგზავნა</string>
+    <string name="outbox_cancel_label">შეტყობინების გაუქმება. მიმღები: %1$s</string>
+    <string name="outbox_retry_label">შეტყობინების ახლავე გაგზავნა. მიმღები: %1$s</string>
+    <string name="outbox_delete_label">შეტყობინების წაშლა. მიმღები: %1$s</string>
+    <string name="outbox_send_again_label">ხელახლა გაგზავნა. მიმღები: %1$s</string>
+    <plurals name="outbox_send_again_group_label">
+        <item quantity="one">ხელახლა გაგზავნა %1$d წევრთან, ვისაც არ მიუღია. ჯგუფი: %2$s</item>
+        <item quantity="other">ხელახლა გაგზავნა %1$d წევრთან, ვისაც არ მიუღია. ჯგუფი: %2$s</item>
+    </plurals>
+    <string name="outbox_card_label">შეტყობინება, მიმღები %1$s: %2$s. %3$s</string>
+    <string name="outbox_card_group_label">ჯგუფის შეტყობინება, %1$s: %2$s. %3$s</string>
+    <string name="outbox_delete_failed">შეტყობინება არ წაიშალა. სცადეთ ხელახლა.</string>
+    <string name="outbox_send_again_failed">შეტყობინება ხელახლა არ გაიგზავნა. სცადეთ კიდევ ერთხელ.</string>
+    <string name="outbox_send_again_too_old">შეტყობინება ხელახლა გასაგზავნად ძალიან ძველია.</string>
+</resources>

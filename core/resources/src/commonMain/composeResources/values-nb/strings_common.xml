@@ -1,0 +1,20 @@
+<resources>
+    <string name="common_back">Tilbake</string>
+    <string name="common_close">Lukk</string>
+    <string name="common_cancel">Avbryt</string>
+    <string name="common_ok">OK</string>
+    <string name="common_more_options">Flere valg</string>
+    <string name="common_clear_search">Tøm søk</string>
+    <string name="common_loading">Laster inn</string>
+    <string name="common_expanded">Utvidet</string>
+    <string name="common_collapsed">Skjult</string>
+    <string name="common_network_details">Åpne nettverksdetaljer</string>
+    <string name="common_reactions_show_all">Vis hvem som reagerte</string>
+    <string name="common_not_saved">Ikke lagret</string>
+    <plurals name="common_reactions_more">
+        <item quantity="one">%1$d reaksjon til</item>
+        <item quantity="other">%1$d reaksjoner til</item>
+    </plurals>
+    <string name="common_clock_title">Sjekk dato og klokkeslett</string>
+    <string name="common_clock_body">Denne telefonen og en i nærheten har ulik tid, så de kan ikke koble til hverandre. Slå på automatisk dato og klokkeslett i Innstillinger.</string>
+</resources>

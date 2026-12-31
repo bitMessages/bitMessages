@@ -1,0 +1,137 @@
+<resources>
+    <string name="chatsheet_menu_view_profile">Lihat profil</string>
+    <string name="chatsheet_menu_search">Cari</string>
+    <string name="chatsheet_menu_mute">Bisukan</string>
+    <string name="chatsheet_menu_unmute">Bunyikan</string>
+    <string name="chatsheet_menu_clear_history">Hapus riwayat di ponsel ini</string>
+    <string name="chatsheet_day_today">Hari ini</string>
+    <string name="chatsheet_day_yesterday">Kemarin</string>
+    <string name="chatsheet_day_date">%1$d %2$s</string>
+    <string-array name="chatsheet_months">
+        <item>Jan</item>
+        <item>Feb</item>
+        <item>Mar</item>
+        <item>Apr</item>
+        <item>Mei</item>
+        <item>Jun</item>
+        <item>Jul</item>
+        <item>Agu</item>
+        <item>Sep</item>
+        <item>Okt</item>
+        <item>Nov</item>
+        <item>Des</item>
+    </string-array>
+    <string name="chatsheet_moment">%1$s %2$s</string>
+    <string name="chatsheet_size_kb">%1$d KB</string>
+    <string name="chatsheet_size_mb">%1$d,%2$d MB</string>
+    <string name="chatsheet_size_mb_whole">%1$d MB</string>
+    <string name="chatsheet_quote">“%1$s”</string>
+    <string name="chatsheet_body_photo">Foto</string>
+    <string name="chatsheet_body_voice">Pesan suara</string>
+    <string name="chatsheet_body_with_size">%1$s · %2$s</string>
+    <string name="chatsheet_body_with_size_a11y">%1$s, %2$s</string>
+    <string name="chatsheet_info_title">Info pesan</string>
+    <string name="chatsheet_info_read">Dibaca</string>
+    <string name="chatsheet_info_failed">Tidak sampai</string>
+    <string name="chatsheet_info_received">Diterima</string>
+    <string name="chatsheet_info_edited">Diedit</string>
+    <string name="chatsheet_info_edit_waiting">Orang itu belum menerima perubahannya</string>
+    <string name="chatsheet_info_transport">Jalur kirim</string>
+    <string name="chatsheet_info_fast_transfer">Transfer cepat</string>
+    <string name="chatsheet_info_path">Rute</string>
+    <string name="chatsheet_info_path_direct">Langsung</string>
+    <plurals name="chatsheet_info_path_hops">
+        <item quantity="other">Lewat %1$d lompatan</item>
+    </plurals>
+    <string name="chatsheet_emoji_title">Tambahkan reaksi</string>
+    <string name="chatsheet_emoji_search">Cari emoji</string>
+    <string name="chatsheet_emoji_categories">Kategori emoji</string>
+    <string name="chatsheet_emoji_cat_recent">Terbaru</string>
+    <string name="chatsheet_emoji_cat_smileys">Wajah dan orang</string>
+    <string name="chatsheet_emoji_cat_animals">Hewan dan alam</string>
+    <string name="chatsheet_emoji_cat_food">Makanan dan minuman</string>
+    <string name="chatsheet_emoji_cat_travel">Perjalanan dan tempat</string>
+    <string name="chatsheet_emoji_cat_activities">Aktivitas</string>
+    <string name="chatsheet_emoji_cat_objects">Benda</string>
+    <string name="chatsheet_emoji_cat_symbols">Simbol</string>
+    <string name="chatsheet_emoji_cat_flags">Bendera</string>
+    <plurals name="chatsheet_emoji_results">
+        <item quantity="other">%1$d hasil</item>
+    </plurals>
+    <string name="chatsheet_emoji_footer_browse">Ketuk untuk menambahkan. Yang disorot adalah milik Anda: ketuk untuk menghapus.</string>
+    <string name="chatsheet_emoji_footer_search">Ketuk salah satu untuk menambahkannya. Ketuk yang disorot untuk menghapus milik Anda.</string>
+    <string name="chatsheet_emoji_react">Beri reaksi</string>
+    <string name="chatsheet_emoji_remove">Hapus reaksi Anda</string>
+    <plurals name="chatsheet_reactions_title">
+        <item quantity="other">%1$d reaksi</item>
+    </plurals>
+    <string name="chatsheet_reactions_you">Anda</string>
+    <plurals name="chatsheet_reactions_row">
+        <item quantity="other">%1$s: %2$d reaksi</item>
+    </plurals>
+    <string name="chatsheet_reactions_yours">Reaksi Anda: %1$s</string>
+    <string name="chatsheet_reactions_remove">Hapus</string>
+    <string name="chatsheet_reactions_peer">%1$s bereaksi %2$s</string>
+    <string name="chatsheet_reactions_add">Tambahkan reaksi Anda</string>
+    <string name="chatsheet_attach_title">Lampirkan foto atau file</string>
+    <string name="chatsheet_attach_recent">Terbaru</string>
+    <string name="chatsheet_attach_gallery">Galeri</string>
+    <string name="chatsheet_attach_files">File</string>
+    <string name="chatsheet_attach_files_note">File dikirim apa adanya, termasuk semua informasi yang tersimpan di dalamnya.</string>
+    <plurals name="chatsheet_attach_partial">
+        <item quantity="other">Anda mengizinkan akses ke %1$d foto.</item>
+    </plurals>
+    <string name="chatsheet_attach_manage">Kelola</string>
+    <string name="chatsheet_attach_bluetooth_only">Saat ini hanya Bluetooth yang menjangkau chat ini. Tiap foto dikompres hingga di bawah 1 MB. File di atas 1 MB memerlukan transfer cepat.</string>
+    <string name="chatsheet_attach_photo">Foto, %1$s</string>
+    <string name="chatsheet_attach_photo_selected">Foto, %1$s, dipilih %2$d</string>
+    <string name="chatsheet_attach_none_title">Izinkan akses ke foto Anda</string>
+    <string name="chatsheet_attach_none_body">Foto terbaru tampil di sini. Anda juga dapat memilih foto satu per satu.</string>
+    <string name="chatsheet_attach_choose">Pilih dari galeri</string>
+    <string name="chatsheet_attach_allow">Izinkan akses</string>
+    <string name="chatsheet_attach_original">Kualitas asli</string>
+    <string name="chatsheet_attach_original_off">Mati: tiap foto dikompres hingga di bawah 1 MB.</string>
+    <string name="chatsheet_attach_original_on">Mengirim foto apa adanya. Lebih besar dan lebih lambat.</string>
+    <string name="chatsheet_attach_original_needs_fast">Memerlukan transfer cepat</string>
+    <plurals name="chatsheet_attach_selected">
+        <item quantity="other">%1$d dipilih</item>
+    </plurals>
+    <string name="chatsheet_attach_select">Pilih foto</string>
+    <string name="chatsheet_attach_send">Kirim</string>
+    <string name="chatsheet_attach_send_count">Kirim %1$d · %2$s</string>
+    <string name="chatsheet_attach_send_count_a11y">Kirim %1$d, %2$s</string>
+    <string name="chatsheet_forward_title">Teruskan ke</string>
+    <string name="chatsheet_forward_search">Cari orang dan grup</string>
+    <string name="chatsheet_forward_nearby">Di dekat Anda</string>
+    <string name="chatsheet_forward_waits">Di luar jangkauan. Menunggu di Kotak Keluar.</string>
+    <string name="chatsheet_forward_photos_nearby">Di luar jangkauan. Foto hanya sampai ke orang di sekitar.</string>
+    <plurals name="chatsheet_forward_members">
+        <item quantity="other">%1$d anggota</item>
+    </plurals>
+    <plurals name="chatsheet_forward_members_in_range">
+        <item quantity="other">%1$d anggota dalam jangkauan menerimanya</item>
+    </plurals>
+    <string name="chatsheet_forward_not_available">Tidak tersedia</string>
+    <plurals name="chatsheet_forward_send">
+        <item quantity="other">Kirim ke %1$d chat</item>
+    </plurals>
+    <string name="chatsheet_forward_none">Orang atau grup tidak ditemukan</string>
+    <string name="chatsheet_delete_one_title">Hapus pesan ini di ponsel ini?</string>
+    <plurals name="chatsheet_delete_many_title">
+        <item quantity="other">Hapus %1$d pesan di ponsel ini?</item>
+    </plurals>
+    <string name="chatsheet_delete_one_body">Pesan itu tetap ada di ponsel %1$s. Tindakan ini tidak dapat dibatalkan.</string>
+    <string name="chatsheet_delete_many_body">Pesan-pesan itu tetap ada di ponsel %1$s. Tindakan ini tidak dapat dibatalkan.</string>
+    <string name="chatsheet_delete_alone_body">Tindakan ini tidak dapat dibatalkan.</string>
+    <string name="chatsheet_delete_confirm">Hapus</string>
+    <string name="chatsheet_delete_everyone_option">Hapus juga untuk %1$s</string>
+    <string name="chatsheet_delete_everyone_one_title">Hapus pesan ini untuk semua orang?</string>
+    <plurals name="chatsheet_delete_everyone_many_title">
+        <item quantity="other">Hapus %1$d pesan untuk semua orang?</item>
+    </plurals>
+    <string name="chatsheet_delete_everyone_one_body">Pesan itu juga hilang dari ponsel %1$s begitu ponsel itu dalam jangkauan. Tindakan ini tidak dapat dibatalkan.</string>
+    <string name="chatsheet_delete_everyone_many_body">Pesan-pesan itu juga hilang dari ponsel %1$s begitu ponsel itu dalam jangkauan. Tindakan ini tidak dapat dibatalkan.</string>
+    <string name="chatsheet_clear_history_title">Hapus riwayat di ponsel ini?</string>
+    <string name="chatsheet_clear_history_body">Pesan tetap ada di ponsel %1$s. Pesan Anda yang belum keluar tidak akan dikirim. Tindakan ini tidak dapat dibatalkan.</string>
+    <string name="chatsheet_clear_history_confirm">Hapus</string>
+</resources>

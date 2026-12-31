@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Snackbars after a hold of the mic that recorded nothing (VoiceRecorderComponent.Reason). -->
+    <string name="voice_microphone_denied">To record voice messages, allow the microphone for this app in Settings.</string>
+    <string name="voice_recording_failed">The voice message could not be recorded. Try again.</string>
+</resources>

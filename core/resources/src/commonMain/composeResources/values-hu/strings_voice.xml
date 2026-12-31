@@ -1,0 +1,4 @@
+<resources>
+    <string name="voice_microphone_denied">Hangüzenet felvételéhez engedélyezd a mikrofont ennek az appnak a Beállításokban.</string>
+    <string name="voice_recording_failed">A hangüzenet felvétele nem sikerült. Próbáld újra.</string>
+</resources>

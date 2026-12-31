@@ -1,0 +1,19 @@
+<resources>
+    <string name="common_back">กลับ</string>
+    <string name="common_close">ปิด</string>
+    <string name="common_cancel">ยกเลิก</string>
+    <string name="common_ok">ตกลง</string>
+    <string name="common_more_options">ตัวเลือกเพิ่มเติม</string>
+    <string name="common_clear_search">ล้างคำค้นหา</string>
+    <string name="common_loading">กำลังโหลด</string>
+    <string name="common_expanded">ขยายอยู่</string>
+    <string name="common_collapsed">ย่ออยู่</string>
+    <string name="common_network_details">เปิดรายละเอียดเครือข่าย</string>
+    <string name="common_reactions_show_all">แสดงคนที่รีแอ็ก</string>
+    <string name="common_not_saved">ไม่ได้บันทึก</string>
+    <plurals name="common_reactions_more">
+        <item quantity="other">รีแอ็กชันอีก %1$d รายการ</item>
+    </plurals>
+    <string name="common_clock_title">ตรวจสอบวันที่และเวลา</string>
+    <string name="common_clock_body">โทรศัพท์เครื่องนี้กับเครื่องที่อยู่ใกล้ๆ มีเวลาไม่ตรงกัน จึงเชื่อมต่อกันไม่ได้ เปิดวันที่และเวลาอัตโนมัติในการตั้งค่า</string>
+</resources>

@@ -1,0 +1,19 @@
+<resources>
+    <string name="people_scan_qr">QR-kód beolvasása</string>
+    <string name="people_section_in_area">Most a környéken · %1$d</string>
+    <string name="people_section_in_area_label">Most a környéken, %1$d</string>
+    <string name="people_section_in_area_empty">Most a környéken</string>
+    <string name="people_section_favorites">Kedvencek</string>
+    <string name="people_section_verified">Ellenőrzött</string>
+    <string name="people_section_recent">Nemrég láttad</string>
+    <string name="people_section_results">Találatok erre: „%1$s”</string>
+    <string name="people_no_one_refresh">Most senki sincs a környéken. Húzd le az újbóli kereséshez.</string>
+    <string name="people_no_one">Most senki sincs a környéken.</string>
+    <string name="people_no_results">Senki sem felel meg ennek: „%1$s”.</string>
+    <string name="people_seen">Utoljára itt: %1$s</string>
+    <string name="people_favorite">kedvenc</string>
+    <string name="people_open_profile">Profil megnyitása</string>
+    <string name="people_empty_title">Még nincs itt senki</string>
+    <string name="people_empty_body">Az emberek akkor jelennek meg itt, amikor a környéken vannak.</string>
+    <string name="people_no_selection">Válassz egy embert</string>
+</resources>

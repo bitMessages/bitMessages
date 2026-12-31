@@ -1,0 +1,11 @@
+<resources>
+    <string name="service_mesh_channel">Réseau maillé Bluetooth</string>
+    <string name="service_mesh_title">Le réseau maillé Bluetooth est activé</string>
+    <string name="service_mesh_turn_off">Désactiver en arrière-plan</string>
+    <string name="notification_messages_channel">Messages</string>
+    <string name="notification_new_message">Nouveau message</string>
+    <string name="notification_invitation">Invitation dans un groupe</string>
+    <string name="notification_mark_read">Marquer comme lu</string>
+    <string name="notification_reply_not_sent">Non envoyé</string>
+    <string name="notification_reply_kept">Non envoyé. Votre texte est dans la discussion.</string>
+</resources>

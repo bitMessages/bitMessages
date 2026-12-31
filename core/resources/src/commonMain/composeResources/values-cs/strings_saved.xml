@@ -1,0 +1,21 @@
+<resources>
+    <string name="saved_title">Uložené zprávy</string>
+    <string name="saved_only_here">Jen v tomto telefonu</string>
+    <string name="saved_system_line">Jen v tomto telefonu. Nic odsud se neposílá.</string>
+    <string name="saved_empty_hint">Poznámky pro sebe, jen v tomto telefonu.</string>
+    <string name="saved_composer_hint">Poznámka pro sebe</string>
+    <string name="saved_forwarded_from">Přeposláno od: %1$s</string>
+    <string name="saved_forwarded_snackbar">Uloženo do Uložených zpráv</string>
+    <string name="saved_forward_failed">Do Uložených zpráv se nepodařilo uložit</string>
+    <string name="saved_text_failed">Neuloženo. Váš text tu zůstal.</string>
+    <string name="saved_save">Uložit</string>
+    <string name="saved_save_voice">Uložit hlasovou zprávu</string>
+    <string name="saved_rec_review">Nahrává se, %1$s. Připraveno k uložení</string>
+    <string name="saved_voice_failed">Hlasovou zprávu se nepodařilo uložit</string>
+    <string name="saved_forward_partly">Některé zprávy se neuložily</string>
+    <string name="saved_wipe_header">Nouzové smazání</string>
+    <string name="saved_wipe_erase">Smazat i Uložené zprávy</string>
+    <string name="saved_wipe_erase_on">Smažou se se všemi chaty</string>
+    <string name="saved_wipe_erase_off">Textové poznámky po smazání obvykle zůstanou. Hlasové zprávy se smažou vždy.</string>
+    <string name="saved_wipe_note">Chaty a vaše identita se smažou vždy. Přeposlané zprávy v Uložených zprávách mohou prozradit, s kým mluvíte.</string>
+</resources>

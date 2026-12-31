@@ -1,0 +1,6 @@
+<resources>
+    <string name="onboarding_avatar_note">ಬದಲಾಯಿಸಲು ಅವತಾರ್ ಟ್ಯಾಪ್ ಮಾಡಿ.</string>
+    <string name="onboarding_fingerprint_label">ಫಿಂಗರ್‌ಪ್ರಿಂಟ್: %1$s</string>
+    <string name="onboarding_perm_note_android">Android 11 ಮತ್ತು ಹಿಂದಿನ ಆವೃತ್ತಿಗಳಲ್ಲಿ, ಆ್ಯಪ್ ಸ್ಥಳದ ಅನುಮತಿ ಕೇಳುತ್ತದೆ. Bluetooth ಸ್ಕ್ಯಾನ್ ಮಾಡಲು Android ಗೆ ಅದು ಬೇಕು.</string>
+    <string name="onboarding_location_body">Android 11 ಮತ್ತು ಹಿಂದಿನ ಆವೃತ್ತಿಗಳಲ್ಲಿ, ಸ್ಥಳ ಆಫ್ ಆಗಿದ್ದರೆ Bluetooth ಗೆ ಯಾವುದೇ ಫೋನ್ ಸಿಗುವುದಿಲ್ಲ. ಆ್ಯಪ್ ನಿಮ್ಮ ಸ್ಥಳವನ್ನು ಬಳಸುವುದಿಲ್ಲ.</string>
+</resources>

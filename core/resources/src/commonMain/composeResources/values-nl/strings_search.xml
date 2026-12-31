@@ -1,0 +1,20 @@
+<resources>
+    <string name="search_open">Zoek</string>
+    <string name="search_close">Sluit zoeken</string>
+    <string name="search_close_to_tab">Sluit zoeken en ga terug naar %1$s</string>
+    <string name="tab_search_chats">Zoek chats</string>
+    <string name="tab_search_people">Zoek mensen</string>
+    <string name="search_all_chats">Alle chats</string>
+    <string name="search_everyone">Alle mensen</string>
+    <string name="search_group_chats">Chats</string>
+    <string name="search_group_people">Contacten</string>
+    <string name="search_recent">Recent</string>
+    <string name="search_recent_clear_all">Wis alles</string>
+    <string name="search_recent_remove">Verwijder %1$s uit recent</string>
+    <string name="search_no_results">Geen resultaten voor “%1$s”</string>
+    <string name="search_no_results_hint">Je zoekt in chatnamen en mensen. Zoeken in berichttekst komt met de volgende update.</string>
+    <plurals name="search_results_count">
+        <item quantity="one">%1$d resultaat</item>
+        <item quantity="other">%1$d resultaten</item>
+    </plurals>
+</resources>

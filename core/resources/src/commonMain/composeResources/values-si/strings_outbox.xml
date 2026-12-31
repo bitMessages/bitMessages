@@ -1,0 +1,57 @@
+<resources>
+    <plurals name="outbox_waiting">
+        <item quantity="one">%1$dක් රැඳී සිටී</item>
+        <item quantity="other">%1$dක් රැඳී සිටී</item>
+    </plurals>
+    <plurals name="outbox_failed">
+        <item quantity="one">%1$dක් යැව්වේ නැත</item>
+        <item quantity="other">%1$dක් යැව්වේ නැත</item>
+    </plurals>
+    <string name="outbox_summary">%1$s · %2$s</string>
+    <string name="outbox_summary_label">%1$s, %2$s</string>
+    <string name="outbox_nothing">රැඳී සිටින කිසිවක් නැත</string>
+    <string name="outbox_line_android">බැටරි ප්‍රශස්තකරණය පසුබිමේ දී යෙදුම නැවැත්විය හැක.</string>
+    <string name="outbox_line_ios">යෙදුම විවෘතව නැති විට බෙදා හැරීම සෙමින් සිදු වේ.</string>
+    <string name="outbox_line_empty">පරාසයෙන් පිටත සිටින අයට සහ සමූහ සාමාජිකයින්ට යන පණිවිඩ මෙහි රැඳී සිටී.</string>
+    <string name="outbox_reason_out_of_range">පරාසයෙන් පිටත, %1$s සිට</string>
+    <string name="outbox_reason_out_of_range_now">පරාසයෙන් පිටත</string>
+    <string name="outbox_reason_sending">දැන් යවමින්</string>
+    <string name="outbox_reason_waiting_recipient">ලබන්නාගේ දුරකථනය ලැබෙන තෙක්</string>
+    <string name="outbox_reason_in_range_not_sent">පරාසය තුළ, තවම යවා නැත</string>
+    <string name="outbox_reason_no_peers">ළඟ කිසිවෙක් නැත, %1$s සිට</string>
+    <string name="outbox_reason_photo">%1$s ළඟ සිටින විට මේ ඡායාරූපය යයි.</string>
+    <string name="outbox_reason_delivered">%2$dන් %1$d දෙනෙකුට ලැබුණා</string>
+    <plurals name="outbox_reason_waiting_members">
+        <item quantity="one">සාමාජිකයින් %1$d දෙනෙකු එන තෙක්</item>
+        <item quantity="other">සාමාජිකයින් %1$d දෙනෙකු එන තෙක්</item>
+    </plurals>
+    <string name="outbox_reason_failed">ලැබුණේ නැත</string>
+    <plurals name="outbox_reason_not_delivered">
+        <item quantity="one">සාමාජිකයින් %1$d දෙනෙකුට ලැබුණේ නැත</item>
+        <item quantity="other">සාමාජිකයින් %1$d දෙනෙකුට ලැබුණේ නැත</item>
+    </plurals>
+    <string name="outbox_fails_in">පැය %1$dකින් කල් ඉකුත් වේ</string>
+    <plurals name="outbox_fails_in_label">
+        <item quantity="one">පැය %1$dකින් කල් ඉකුත් වේ</item>
+        <item quantity="other">පැය %1$dකින් කල් ඉකුත් වේ</item>
+    </plurals>
+    <string name="outbox_partly_delivered">%2$dන් %1$d දෙනෙකුට ලැබුණා. පිටයන පෙට්ටියේ කාල සීමාව අවසන් වුණා</string>
+    <string name="outbox_too_old">නැවත යැවීමට පරණ වැඩියි</string>
+    <string name="outbox_cancel">අවලංගු කරන්න</string>
+    <string name="outbox_delete">මකන්න</string>
+    <string name="outbox_retry">දැන් නැවත උත්සාහ කරන්න</string>
+    <string name="outbox_send_again">නැවත යවන්න</string>
+    <string name="outbox_cancel_label">%1$s වෙත යන පණිවිඩය අවලංගු කරන්න</string>
+    <string name="outbox_retry_label">%1$s වෙත යන පණිවිඩය දැන් නැවත යවන්න</string>
+    <string name="outbox_delete_label">%1$s වෙත යන පණිවිඩය මකන්න</string>
+    <string name="outbox_send_again_label">%1$s වෙත නැවත යවන්න</string>
+    <plurals name="outbox_send_again_group_label">
+        <item quantity="one">%2$s හි එය නොලැබුණු සාමාජිකයින් %1$d දෙනාට නැවත යවන්න</item>
+        <item quantity="other">%2$s හි එය නොලැබුණු සාමාජිකයින් %1$d දෙනාට නැවත යවන්න</item>
+    </plurals>
+    <string name="outbox_card_label">%1$s වෙත පණිවිඩය: %2$s. %3$s</string>
+    <string name="outbox_card_group_label">%1$s සමූහයට පණිවිඩය: %2$s. %3$s</string>
+    <string name="outbox_delete_failed">පණිවිඩය මැකුණේ නැත. නැවත උත්සාහ කරන්න.</string>
+    <string name="outbox_send_again_failed">පණිවිඩය නැවත යැව්වේ නැත. නැවත උත්සාහ කරන්න.</string>
+    <string name="outbox_send_again_too_old">පණිවිඩය නැවත යැවීමට පරණ වැඩියි.</string>
+</resources>

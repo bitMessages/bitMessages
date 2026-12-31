@@ -1,0 +1,6 @@
+<resources>
+    <string name="onboarding_avatar_note">Tsindrio ny avatar raha hanova azy.</string>
+    <string name="onboarding_fingerprint_label">Dian-tondro: %1$s</string>
+    <string name="onboarding_perm_note_android">Amin’ny Android 11 sy ny taloha kokoa, dia mangataka ny Toerana ny appli. Ilain’ny Android izany mba hitadiavana Bluetooth.</string>
+    <string name="onboarding_location_body">Amin’ny Android 11 sy ny taloha kokoa, dia tsy mahita finday ny Bluetooth raha maty ny toerana. Tsy ampiasain’ny appli ny toerana misy anao.</string>
+</resources>

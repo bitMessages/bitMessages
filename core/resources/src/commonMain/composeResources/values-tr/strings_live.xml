@@ -1,0 +1,31 @@
+<resources>
+    <string name="live_title">Bu çevrede canlı</string>
+    <plurals name="live_in_area">
+        <item quantity="one">%1$d menzilde · Herkese açık</item>
+        <item quantity="other">%1$d menzilde · Herkese açık</item>
+    </plurals>
+    <string name="live_out_of_range">Menzil dışında</string>
+    <string name="live_public">Herkese açık sohbet</string>
+    <plurals name="live_in_area_description">
+        <item quantity="one">%1$d menzilde, herkese açık</item>
+        <item quantity="other">%1$d menzilde, herkese açık</item>
+    </plurals>
+    <string name="live_banner_public">Herkese açık. Şifreli değil. Ağın ulaştığı herkes okuyabilir.</string>
+    <string name="live_nickname_verified">%1$s, doğrulandı</string>
+    <string name="live_nickname_fingerprint">%1$s, parmak izinin başı: %2$s</string>
+    <string name="live_nickname_options">Seçenekleri aç</string>
+    <string name="live_event_joined">%1$s şu anda çevrede</string>
+    <string name="live_event_you_left">Bu çevreden şu saatte ayrıldın: %1$s</string>
+    <string name="live_empty_title">Henüz mesaj yok</string>
+    <string name="live_empty_hint">Herkese açık ve şifresiz: ağın ulaştığı herkes okuyabilir.</string>
+    <string name="live_composer_placeholder">Menzildeki herkese yaz</string>
+    <string name="live_send">Menzildeki herkese gönder</string>
+    <string name="live_nobody_near">Şu anda yakında kimse yok.</string>
+    <string name="live_not_sent">Gönderilmedi</string>
+    <string name="live_still_nobody">Yakında hâlâ kimse yok. Gönderilmedi.</string>
+    <string name="live_still_no_bluetooth">%1$s Gönderilmedi.</string>
+    <string name="live_counter_hint">Canlı mesaj tek bir pakete sığmalı.</string>
+    <string name="live_counter_hint_over">Canlı sohbet için çok uzun. Kısalt.</string>
+    <string name="live_action_message_privately">Özel mesaj yaz</string>
+    <string name="live_no_private_chat">Özel sohbet açılamadı.</string>
+</resources>

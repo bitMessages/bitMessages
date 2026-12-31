@@ -1,0 +1,21 @@
+<resources>
+    <string name="saved_title">ಉಳಿಸಿದ ಸಂದೇಶಗಳು</string>
+    <string name="saved_only_here">ಈ ಫೋನ್‌ನಲ್ಲಿ ಮಾತ್ರ</string>
+    <string name="saved_system_line">ಈ ಫೋನ್‌ನಲ್ಲಿ ಮಾತ್ರ. ಇಲ್ಲಿರುವ ಯಾವುದನ್ನೂ ಕಳುಹಿಸಲಾಗುವುದಿಲ್ಲ.</string>
+    <string name="saved_empty_hint">ನಿಮಗಾಗಿ ಟಿಪ್ಪಣಿಗಳು, ಈ ಫೋನ್‌ನಲ್ಲಿ ಮಾತ್ರ.</string>
+    <string name="saved_composer_hint">ನಿಮಗಾಗಿ ಟಿಪ್ಪಣಿ</string>
+    <string name="saved_forwarded_from">%1$s ಅವರಿಂದ ಫಾರ್ವರ್ಡ್ ಆಗಿದೆ</string>
+    <string name="saved_forwarded_snackbar">ಉಳಿಸಿದ ಸಂದೇಶಗಳಲ್ಲಿ ಉಳಿಸಲಾಗಿದೆ</string>
+    <string name="saved_forward_failed">ಉಳಿಸಿದ ಸಂದೇಶಗಳಲ್ಲಿ ಉಳಿಸಲು ಆಗಲಿಲ್ಲ</string>
+    <string name="saved_text_failed">ಉಳಿಸಲಾಗಿಲ್ಲ. ನೀವು ಬರೆದದ್ದು ಇಲ್ಲೇ ಇದೆ.</string>
+    <string name="saved_save">ಉಳಿಸಿ</string>
+    <string name="saved_save_voice">ಧ್ವನಿ ಸಂದೇಶ ಉಳಿಸಿ</string>
+    <string name="saved_rec_review">ರೆಕಾರ್ಡಿಂಗ್, %1$s. ಉಳಿಸಲು ಸಿದ್ಧ</string>
+    <string name="saved_voice_failed">ಧ್ವನಿ ಸಂದೇಶ ಉಳಿಸಲು ಆಗಲಿಲ್ಲ</string>
+    <string name="saved_forward_partly">ಕೆಲವು ಸಂದೇಶಗಳನ್ನು ಉಳಿಸಲಾಗಿಲ್ಲ</string>
+    <string name="saved_wipe_header">ತುರ್ತು ಅಳಿಸುವಿಕೆ</string>
+    <string name="saved_wipe_erase">ಉಳಿಸಿದ ಸಂದೇಶಗಳನ್ನೂ ಅಳಿಸಿಹಾಕಿ</string>
+    <string name="saved_wipe_erase_on">ಎಲ್ಲಾ ಚಾಟ್‌ಗಳೊಂದಿಗೆ ಅಳಿಸಿಹೋಗುತ್ತವೆ</string>
+    <string name="saved_wipe_erase_off">ಅಳಿಸುವಿಕೆಯ ನಂತರವೂ ಪಠ್ಯ ಟಿಪ್ಪಣಿಗಳು ಸಾಮಾನ್ಯವಾಗಿ ಉಳಿಯುತ್ತವೆ. ಧ್ವನಿ ಸಂದೇಶಗಳು ಯಾವಾಗಲೂ ಅಳಿಸಿಹೋಗುತ್ತವೆ.</string>
+    <string name="saved_wipe_note">ಚಾಟ್‌ಗಳು ಮತ್ತು ನಿಮ್ಮ ಗುರುತು ಯಾವಾಗಲೂ ಅಳಿಸಿಹೋಗುತ್ತವೆ. ಉಳಿಸಿದ ಸಂದೇಶಗಳಲ್ಲಿರುವ ಫಾರ್ವರ್ಡ್ ಮಾಡಿದ ಸಂದೇಶಗಳು ನೀವು ಯಾರೊಂದಿಗೆ ಮಾತನಾಡುತ್ತೀರಿ ಎಂದು ತೋರಿಸಬಹುದು.</string>
+</resources>

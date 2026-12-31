@@ -1,0 +1,25 @@
+<resources>
+    <string name="wipe_close">ભૂંસ્યા વિના બંધ કરો</string>
+    <string name="wipe_screen_title">ઇમર્જન્સી વાઇપ</string>
+    <string name="wipe_title">બધું ભૂંસવું છે?</string>
+    <string name="wipe_body">આનાથી બધી ચેટ અને તમારી ઓળખ ભૂંસાશે. આ પાછું ફેરવી શકાતું નથી.</string>
+    <string name="wipe_title_keep_saved">ચેટ અને તમારી ઓળખ ભૂંસવી છે?</string>
+    <string name="wipe_body_keep_saved">આનાથી બધી ચેટ, તમારી ઓળખ અને “સેવ કરેલા મેસેજ”માંના વૉઇસ મેસેજ ભૂંસાશે. ત્યાંની ટેક્સ્ટ નોંધ સામાન્ય રીતે આ ફોન પર રહે છે, અને ત્યાં ફૉરવર્ડ કરેલા મેસેજ પરથી ખબર પડી શકે છે કે તમે કોની સાથે વાત કરો છો. આ પાછું ફેરવી શકાતું નથી.</string>
+    <string name="wipe_failed_title">વાઇપ પૂરું થયું નહીં</string>
+    <string name="wipe_failed_body">થોડો ડેટા હજી આ ફોન પર છે. ફરી પ્રયાસ કરવા બટન ફરી દબાવી રાખો. વારંવાર ન થાય, તો સ્ટોરેજ ખાલી કરો અથવા ઍપ ડિલીટ કરો.</string>
+    <string name="wipe_hold">ભૂંસવા દબાવી રાખો</string>
+    <string name="wipe_covered">બીજી ઍપે સ્ક્રીન ઢાંકી છે. ભૂંસવા માટે તેને બંધ કરો.</string>
+    <plurals name="wipe_hold_description">
+        <item quantity="one">બધો ડેટા ભૂંસો. બે વાર ટૅપ કરો અને %1$d સેકન્ડ દબાવી રાખો</item>
+        <item quantity="other">બધો ડેટા ભૂંસો. બે વાર ટૅપ કરો અને %1$d સેકન્ડ દબાવી રાખો</item>
+    </plurals>
+    <plurals name="wipe_hold_description_keep_saved">
+        <item quantity="one">ચેટ અને તમારી ઓળખ ભૂંસો. બે વાર ટૅપ કરો અને %1$d સેકન્ડ દબાવી રાખો</item>
+        <item quantity="other">ચેટ અને તમારી ઓળખ ભૂંસો. બે વાર ટૅપ કરો અને %1$d સેકન્ડ દબાવી રાખો</item>
+    </plurals>
+    <string name="wipe_progress">વાઇપ માટે દબાવી રાખવાની પ્રગતિ</string>
+    <plurals name="wipe_progress_left">
+        <item quantity="one">%1$d સેકન્ડમાં ભૂંસાશે</item>
+        <item quantity="other">%1$d સેકન્ડમાં ભૂંસાશે</item>
+    </plurals>
+</resources>

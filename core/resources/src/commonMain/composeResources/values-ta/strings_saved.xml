@@ -1,0 +1,21 @@
+<resources>
+    <string name="saved_title">சேமித்த மெசேஜ்கள்</string>
+    <string name="saved_only_here">இந்த ஃபோனில் மட்டும்</string>
+    <string name="saved_system_line">இந்த ஃபோனில் மட்டும். இங்குள்ள எதுவும் அனுப்பப்படாது.</string>
+    <string name="saved_empty_hint">உங்களுக்கான குறிப்புகள், இந்த ஃபோனில் மட்டும்.</string>
+    <string name="saved_composer_hint">உங்களுக்கான குறிப்பு</string>
+    <string name="saved_forwarded_from">%1$s அனுப்பியதில் இருந்து ஃபார்வர்டு செய்யப்பட்டது</string>
+    <string name="saved_forwarded_snackbar">‘சேமித்த மெசேஜ்கள்’ பகுதியில் சேமிக்கப்பட்டது</string>
+    <string name="saved_forward_failed">‘சேமித்த மெசேஜ்கள்’ பகுதியில் சேமிக்க முடியவில்லை</string>
+    <string name="saved_text_failed">சேமிக்கப்படவில்லை. நீங்கள் எழுதியது இங்கேயே உள்ளது.</string>
+    <string name="saved_save">சேமி</string>
+    <string name="saved_save_voice">குரல் மெசேஜைச் சேமி</string>
+    <string name="saved_rec_review">பதிவு, %1$s. சேமிக்கத் தயார்</string>
+    <string name="saved_voice_failed">குரல் மெசேஜைச் சேமிக்க முடியவில்லை</string>
+    <string name="saved_forward_partly">சில மெசேஜ்கள் சேமிக்கப்படவில்லை</string>
+    <string name="saved_wipe_header">அவசர அழிப்பு</string>
+    <string name="saved_wipe_erase">‘சேமித்த மெசேஜ்கள்’ பகுதியையும் அழி</string>
+    <string name="saved_wipe_erase_on">எல்லாச் சாட்களுடன் சேர்த்து அழிக்கப்படும்</string>
+    <string name="saved_wipe_erase_off">அழித்த பிறகும் உரைக் குறிப்புகள் வழக்கமாக இருக்கும். குரல் மெசேஜ்கள் எப்போதும் அழிக்கப்படும்.</string>
+    <string name="saved_wipe_note">சாட்களும் உங்கள் அடையாளமும் எப்போதும் அழிக்கப்படும். ‘சேமித்த மெசேஜ்கள்’ பகுதியில் உள்ள ஃபார்வர்டு செய்த மெசேஜ்கள், நீங்கள் யாருடன் பேசுகிறீர்கள் என்பதைக் காட்டலாம்.</string>
+</resources>

@@ -173,6 +173,7 @@ one line `TEAM_ID=<your Apple team id>`; git ignores it, and the team is never c
 - `release.yml` (tags `v*.*.*`): fastlane builds a signed AAB/APK (Play internal track, draft; APK on the GitHub
   Release) and a signed IPA (TestFlight). Version name = tag, version code = run number. Secrets: `fastlane/README.md`.
 - `template-init.yml`: one-time renaming of a repository created from the template.
+- No release tag before `scripts/translations.py check` passes.
 - Store metadata lives in `fastlane/metadata/{android,ios}/<locale>/`; every upload lane leaves a draft.
 
 ## Rules for agents
@@ -181,6 +182,9 @@ one line `TEAM_ID=<your Apple team id>`; git ignores it, and the team is never c
   topic, `model/` and `main/`.
 - Verify a change with the narrowest Gradle task that covers it; run the iOS compile task too when you change
   `commonMain` or `iosMain`.
+- Write a new or changed text in English only (`values/`), never in the other languages: all of them, Russian too, are
+  filled in one pass before a release tag. The pass and its script `scripts/translations.py`:
+  [CONTRIBUTING.md](CONTRIBUTING.md#texts-and-translations).
 - Never log, print or persist secrets.
 - Every random byte comes from `RandomBytes` (the platform CSPRNG). `kotlin.random`, `java.util.Random` and
   similar are banned in production sources; `./gradlew checkNoKotlinRandom` enforces it (tests are exempt).

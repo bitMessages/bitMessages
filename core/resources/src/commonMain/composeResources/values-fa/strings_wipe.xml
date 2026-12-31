@@ -1,0 +1,25 @@
+<resources>
+    <string name="wipe_close">بستن بدون پاک کردن</string>
+    <string name="wipe_screen_title">پاک‌سازی اضطراری</string>
+    <string name="wipe_title">همه چیز پاک شود؟</string>
+    <string name="wipe_body">این کار همه گفتگوها و هویت شما را پاک می‌کند. برگشت‌پذیر نیست.</string>
+    <string name="wipe_title_keep_saved">گفتگوها و هویت شما پاک شوند؟</string>
+    <string name="wipe_body_keep_saved">این کار همه گفتگوها، هویت شما و پیام‌های صوتی پیام‌های ذخیره‌شده را پاک می‌کند. یادداشت‌های نوشتاری شما معمولاً روی این گوشی می‌مانند و آنچه به آنجا باز ارسال کرده‌اید می‌تواند نشان دهد با چه کسی گفتگو می‌کنید. برگشت‌پذیر نیست.</string>
+    <string name="wipe_failed_title">پاک‌سازی کامل نشد</string>
+    <string name="wipe_failed_body">هنوز داده‌هایی روی این گوشی هست. برای تلاش دوباره دکمه را باز نگه دارید. اگر باز هم نشد، کمی فضا خالی کنید یا برنامه را حذف کنید.</string>
+    <string name="wipe_hold">برای پاک کردن نگه دارید</string>
+    <string name="wipe_covered">برنامه دیگری روی صفحه را پوشانده است. برای پاک کردن آن را ببندید.</string>
+    <plurals name="wipe_hold_description">
+        <item quantity="one">همه داده‌ها را پاک کنید. دو بار ضربه بزنید و %1$d ثانیه نگه دارید</item>
+        <item quantity="other">همه داده‌ها را پاک کنید. دو بار ضربه بزنید و %1$d ثانیه نگه دارید</item>
+    </plurals>
+    <plurals name="wipe_hold_description_keep_saved">
+        <item quantity="one">گفتگوها و هویت خود را پاک کنید. دو بار ضربه بزنید و %1$d ثانیه نگه دارید</item>
+        <item quantity="other">گفتگوها و هویت خود را پاک کنید. دو بار ضربه بزنید و %1$d ثانیه نگه دارید</item>
+    </plurals>
+    <string name="wipe_progress">پیشرفت نگه‌داشتن</string>
+    <plurals name="wipe_progress_left">
+        <item quantity="one">پاک‌سازی تا %1$d ثانیه دیگر</item>
+        <item quantity="other">پاک‌سازی تا %1$d ثانیه دیگر</item>
+    </plurals>
+</resources>

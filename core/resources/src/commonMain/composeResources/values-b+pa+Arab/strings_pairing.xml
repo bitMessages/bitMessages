@@ -1,0 +1,23 @@
+<resources>
+    <string name="pairing_ask_title">تیز ٹرانسفر لئی پیئر کرنا اے؟</string>
+    <string name="pairing_ask_body">%1$s نوں 1 MB توں وڈیاں فوٹواں تے فائلاں بھیجن لئی تیز ٹرانسفر چاہیدا اے۔ %1$s دے فون نوں 6 ہندسیاں دے PIN نال اک وار پیئر کرنا پئے گا۔</string>
+    <string name="pairing_pair">پیئر کرو</string>
+    <string name="pairing_pair_unavailable">پیئر کرو، 6 ہندسے پورے ہون تک دستیاب نہیں</string>
+    <string name="pairing_show_title">ایہ PIN %1$s دے فون تے پاؤ</string>
+    <string name="pairing_show_body">دوویں فون کول کول رکھو۔</string>
+    <string name="pairing_pin_description">PIN: %1$s</string>
+    <string name="pairing_enter_title">%1$s دے فون توں PIN پاؤ</string>
+    <string name="pairing_enter_body">%1$s دے فون تے 6 ہندسیاں دا PIN دسدا اے۔</string>
+    <string name="pairing_pin_label">6 ہندسیاں دا PIN</string>
+    <string name="pairing_pin_help">%1$s دے فون تے دسدا اے · 6 وچوں %2$d ہندسے</string>
+    <string name="pairing_pin_help_description">%1$s دے فون تے دسدا اے۔ 6 وچوں %2$d ہندسے۔</string>
+    <string name="pairing_waiting_title">%1$s نال پیئر ہو رہیا اے</string>
+    <string name="pairing_waiting_body">پیئرنگ پوری ہون تک دوویں فون کول کول رکھو۔</string>
+    <string name="pairing_progress">پیئر ہو رہیا اے</string>
+    <string name="pairing_success_title">تیز ٹرانسفر آن اے</string>
+    <string name="pairing_success_body">%1$s نوں فوٹواں تے فائلاں %1$s دے نیڑے ہون تے تیز ٹرانسفر راہیں جاندیاں نیں۔ %1$s دے پروفائل وچ ہن ایہ دسدا اے۔</string>
+    <string name="pairing_done">ہو گیا</string>
+    <string name="pairing_failure_title">پیئرنگ پوری نہیں ہوئی</string>
+    <string name="pairing_failure_body">فون کول کول رکھو تے ویکھو کہ Wi-Fi آن اے۔ فیر دوبارہ کوشش کرو۔</string>
+    <string name="pairing_try_again">دوبارہ کوشش کرو</string>
+</resources>

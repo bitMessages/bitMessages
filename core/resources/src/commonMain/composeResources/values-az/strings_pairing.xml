@@ -1,0 +1,23 @@
+<resources>
+    <string name="pairing_ask_title">Sürətli ötürmə üçün cütləşdirilsin?</string>
+    <string name="pairing_ask_body">1 MB-dan böyük foto və faylları %1$s adlı istifadəçiyə göndərmək üçün sürətli ötürmə lazımdır. %1$s adlı istifadəçinin telefonu ilə 6 rəqəmli PIN vasitəsilə bir dəfə cütləşmək kifayətdir.</string>
+    <string name="pairing_pair">Cütləşdir</string>
+    <string name="pairing_pair_unavailable">Cütləşdir, 6 rəqəm yazılanadək əlçatan deyil</string>
+    <string name="pairing_show_title">Bu PIN-i %1$s adlı istifadəçinin telefonunda daxil edin</string>
+    <string name="pairing_show_body">İki telefonu bir-birinə yaxın saxlayın.</string>
+    <string name="pairing_pin_description">PIN: %1$s</string>
+    <string name="pairing_enter_title">%1$s adlı istifadəçinin telefonundakı PIN-i daxil edin</string>
+    <string name="pairing_enter_body">%1$s adlı istifadəçinin telefonu 6 rəqəmli PIN göstərir.</string>
+    <string name="pairing_pin_label">6 rəqəmli PIN</string>
+    <string name="pairing_pin_help">%1$s adlı istifadəçinin telefonunda göstərilir · %2$d / 6 rəqəm</string>
+    <string name="pairing_pin_help_description">%1$s adlı istifadəçinin telefonunda göstərilir. %2$d / 6 rəqəm.</string>
+    <string name="pairing_waiting_title">Cütləşdirilir: %1$s</string>
+    <string name="pairing_waiting_body">Cütləşmə bitənədək iki telefonu bir-birinə yaxın saxlayın.</string>
+    <string name="pairing_progress">Cütləşmə</string>
+    <string name="pairing_success_title">Sürətli ötürmə yandırılıb</string>
+    <string name="pairing_success_body">%1$s adlı istifadəçiyə foto və fayllar sürətli ötürmə ilə gedir, əgər %1$s yaxınlıqdadırsa. Bu, indi %1$s adlı istifadəçinin profilində göstərilir.</string>
+    <string name="pairing_done">Hazırdır</string>
+    <string name="pairing_failure_title">Cütləşmə başa çatmadı</string>
+    <string name="pairing_failure_body">Telefonları yaxın saxlayın və Wi-Fi-ın aktiv olduğunu yoxlayın. Sonra yenidən cəhd edin.</string>
+    <string name="pairing_try_again">Yenidən cəhd et</string>
+</resources>

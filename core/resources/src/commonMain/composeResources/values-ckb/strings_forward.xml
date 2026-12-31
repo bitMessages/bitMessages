@@ -1,0 +1,12 @@
+<resources>
+    <plurals name="forward_done">
+        <item quantity="one">نێردرایە پێشەوە بۆ %1$d چات</item>
+        <item quantity="other">نێردرایە پێشەوە بۆ %1$d چات</item>
+    </plurals>
+    <string name="forward_failed">نەتوانرا بنێردرێتە پێشەوە</string>
+    <string name="forward_partly">هەندێک پەیام نەنێردرانە پێشەوە</string>
+    <plurals name="forward_count">
+        <item quantity="one">%1$d پەیام</item>
+        <item quantity="other">%1$d پەیام</item>
+    </plurals>
+</resources>

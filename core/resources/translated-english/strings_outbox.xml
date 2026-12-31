@@ -1,0 +1,70 @@
+<resources>
+    <!-- C9 Outbox. shared/ui screens/tab/outbox. The failed count is also the tab badge. -->
+    <plurals name="outbox_waiting">
+        <item quantity="one">%1$d waiting</item>
+        <item quantity="other">%1$d waiting</item>
+    </plurals>
+    <plurals name="outbox_failed">
+        <item quantity="one">%1$d failed</item>
+        <item quantity="other">%1$d failed</item>
+    </plurals>
+    <!-- 1: "2 waiting", 2: "1 failed". Drawn with a middle dot, read with a comma. -->
+    <string name="outbox_summary">%1$s · %2$s</string>
+    <string name="outbox_summary_label">%1$s, %2$s</string>
+    <string name="outbox_nothing">Nothing waiting</string>
+    <string name="outbox_line_android">Battery optimization can stop the app in the background.</string>
+    <string name="outbox_line_ios">Delivery is slower when the app is not open.</string>
+    <string name="outbox_line_empty">Messages to out-of-range peers and group members wait here.</string>
+
+    <!-- Why it waits; 1: the clock ("13:05") or the name. -->
+    <string name="outbox_reason_out_of_range">Peer out of range since %1$s</string>
+    <!-- Until the app records when the peer left, and while a message is on its way or waits to be tried again. -->
+    <string name="outbox_reason_out_of_range_now">Peer out of range</string>
+    <string name="outbox_reason_sending">Sending now</string>
+    <string name="outbox_reason_waiting_recipient">Waiting for the recipient’s phone</string>
+    <string name="outbox_reason_in_range_not_sent">Peer in range, not sent yet</string>
+    <string name="outbox_reason_no_peers">No peers nearby since %1$s</string>
+    <string name="outbox_reason_photo">This photo goes when %1$s is nearby.</string>
+    <string name="outbox_reason_delivered">Delivered to %1$d of %2$d</string>
+    <plurals name="outbox_reason_waiting_members">
+        <item quantity="one">Waiting for %1$d member</item>
+        <item quantity="other">Waiting for %1$d members</item>
+    </plurals>
+    <!-- No reason: the time limit and a block of the peer end a message the same way. -->
+    <string name="outbox_reason_failed">Not delivered</string>
+    <plurals name="outbox_reason_not_delivered">
+        <item quantity="one">Not delivered to %1$d member</item>
+        <item quantity="other">Not delivered to %1$d members</item>
+    </plurals>
+
+    <string name="outbox_fails_in">Fails in %1$d h</string>
+    <plurals name="outbox_fails_in_label">
+        <item quantity="one">Fails in %1$d hour</item>
+        <item quantity="other">Fails in %1$d hours</item>
+    </plurals>
+    <string name="outbox_partly_delivered">Delivered to %1$d of %2$d. The Outbox time limit ended</string>
+    <!-- Under "Not delivered", 30 days after it was written. -->
+    <string name="outbox_too_old">Too old to send again</string>
+
+    <string name="outbox_cancel">Cancel</string>
+    <string name="outbox_delete">Delete</string>
+    <string name="outbox_retry">Retry now</string>
+    <string name="outbox_send_again">Send again</string>
+    <!-- 1: the peer's or the group's name. -->
+    <string name="outbox_cancel_label">Cancel message to %1$s</string>
+    <string name="outbox_retry_label">Retry message to %1$s now</string>
+    <string name="outbox_delete_label">Delete message to %1$s</string>
+    <string name="outbox_send_again_label">Send again to %1$s</string>
+    <!-- 1: members who did not get it, 2: the group's name. -->
+    <plurals name="outbox_send_again_group_label">
+        <item quantity="one">Send again to the %1$d member of %2$s who did not get it</item>
+        <item quantity="other">Send again to the %1$d members of %2$s who did not get it</item>
+    </plurals>
+
+    <!-- The card as one stop: 1 name, 2 text, 3 reason and time left. -->
+    <string name="outbox_card_label">Message to %1$s: %2$s. %3$s</string>
+    <string name="outbox_card_group_label">Group message to %1$s: %2$s. %3$s</string>
+    <string name="outbox_delete_failed">The message was not deleted. Try again.</string>
+    <string name="outbox_send_again_failed">The message was not sent again. Try again.</string>
+    <string name="outbox_send_again_too_old">The message is too old to send again.</string>
+</resources>

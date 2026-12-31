@@ -1,0 +1,19 @@
+<resources>
+    <string name="people_scan_qr">扫描二维码</string>
+    <string name="people_section_in_area">现在在附近区域 · %1$d</string>
+    <string name="people_section_in_area_label">现在在附近区域，%1$d 人</string>
+    <string name="people_section_in_area_empty">现在就在附近区域</string>
+    <string name="people_section_favorites">收藏</string>
+    <string name="people_section_verified">已验证</string>
+    <string name="people_section_recent">最近出现</string>
+    <string name="people_section_results">“%1$s”的结果</string>
+    <string name="people_no_one_refresh">附近区域现在没有人。下拉可重新搜索。</string>
+    <string name="people_no_one">附近区域现在没有人。</string>
+    <string name="people_no_results">没有与“%1$s”匹配的人。</string>
+    <string name="people_seen">上次出现于 %1$s</string>
+    <string name="people_favorite">收藏</string>
+    <string name="people_open_profile">打开个人资料</string>
+    <string name="people_empty_title">还没有联系人</string>
+    <string name="people_empty_body">在附近区域的人会显示在这里。</string>
+    <string name="people_no_selection">选择一个人</string>
+</resources>

@@ -1,0 +1,51 @@
+<resources>
+    <!-- C5 Live area, drawn by the chat screen (ChatKindWords.kt); the rest of its words are in strings_chat.xml. -->
+
+    <string name="live_title">Live area</string>
+    <plurals name="live_in_area">
+        <item quantity="one">%1$d in this area · Public</item>
+        <item quantity="other">%1$d in this area · Public</item>
+    </plurals>
+    <string name="live_out_of_range">Out of range</string>
+    <!-- Instead of the number while it is not known; also on the row of the list. -->
+    <string name="live_public">Public chat</string>
+    <plurals name="live_in_area_description">
+        <item quantity="one">%1$d in this area, public</item>
+        <item quantity="other">%1$d in this area, public</item>
+    </plurals>
+
+    <!-- The first line of the list. -->
+    <string name="live_banner_public">Public. Not encrypted. Anyone the mesh reaches can read this.</string>
+
+    <!-- The nickname button as read. 1: nickname. -->
+    <string name="live_nickname_verified">%1$s, verified</string>
+    <!-- 1: nickname (or live_nickname_verified), 2: the fingerprint suffix without "#" ("B71C"). -->
+    <string name="live_nickname_fingerprint">%1$s, fingerprint starts %2$s</string>
+    <string name="live_nickname_options">Open options</string>
+
+    <!-- System lines -->
+    <string name="live_event_joined">%1$s joined the area</string>
+    <string name="live_event_you_left">You left the area at %1$s</string>
+
+    <!-- Empty state -->
+    <string name="live_empty_title">No messages yet</string>
+    <string name="live_empty_hint">Public, not encrypted: anyone the mesh reaches can read it.</string>
+
+    <!-- Composer -->
+    <string name="live_composer_placeholder">Message everyone in this area</string>
+    <string name="live_send">Send to everyone in this area</string>
+    <string name="live_nobody_near">Nobody is near right now.</string>
+    <!-- Under a message that nobody took, with chat_send_again. -->
+    <string name="live_not_sent">Not sent</string>
+    <!-- After Send again, when nobody takes it either. -->
+    <string name="live_still_nobody">Still nobody near. Not sent.</string>
+    <!-- 1: home_chip_bluetooth_off, home_chip_bluetooth_not_allowed or home_chip_location_off. -->
+    <string name="live_still_no_bluetooth">%1$s Not sent.</string>
+    <string name="live_counter_hint">Live messages fit one packet.</string>
+    <string name="live_counter_hint_over">Too long for the Live area. Shorten it.</string>
+
+    <string name="live_action_message_privately">Message privately</string>
+    <!-- After Message privately, when the chat cannot be opened. -->
+    <string name="live_no_private_chat">Could not open the private chat.</string>
+
+</resources>

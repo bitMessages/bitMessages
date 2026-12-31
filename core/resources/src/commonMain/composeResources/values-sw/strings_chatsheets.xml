@@ -1,0 +1,148 @@
+<resources>
+    <string name="chatsheet_menu_view_profile">Angalia wasifu</string>
+    <string name="chatsheet_menu_search">Tafuta</string>
+    <string name="chatsheet_menu_mute">Zima sauti</string>
+    <string name="chatsheet_menu_unmute">Washa sauti</string>
+    <string name="chatsheet_menu_clear_history">Futa historia kwenye simu hii</string>
+    <string name="chatsheet_day_today">Leo</string>
+    <string name="chatsheet_day_yesterday">Jana</string>
+    <string name="chatsheet_day_date">%1$d %2$s</string>
+    <string-array name="chatsheet_months">
+        <item>Jan</item>
+        <item>Feb</item>
+        <item>Mac</item>
+        <item>Apr</item>
+        <item>Mei</item>
+        <item>Jun</item>
+        <item>Jul</item>
+        <item>Ago</item>
+        <item>Sep</item>
+        <item>Okt</item>
+        <item>Nov</item>
+        <item>Des</item>
+    </string-array>
+    <string name="chatsheet_moment">%1$s %2$s</string>
+    <string name="chatsheet_size_kb">%1$d KB</string>
+    <string name="chatsheet_size_mb">%1$d.%2$d MB</string>
+    <string name="chatsheet_size_mb_whole">%1$d MB</string>
+    <string name="chatsheet_quote">“%1$s”</string>
+    <string name="chatsheet_body_photo">Picha</string>
+    <string name="chatsheet_body_voice">Ujumbe wa sauti</string>
+    <string name="chatsheet_body_with_size">%1$s · %2$s</string>
+    <string name="chatsheet_body_with_size_a11y">%1$s, %2$s</string>
+    <string name="chatsheet_info_title">Maelezo ya ujumbe</string>
+    <string name="chatsheet_info_read">Umesomwa</string>
+    <string name="chatsheet_info_failed">Haujafika</string>
+    <string name="chatsheet_info_received">Umepokelewa</string>
+    <string name="chatsheet_info_edited">Umehaririwa</string>
+    <string name="chatsheet_info_edit_waiting">Mtu mwingine bado hajapokea mabadiliko</string>
+    <string name="chatsheet_info_transport">Njia ya kutuma</string>
+    <string name="chatsheet_info_fast_transfer">Utumaji wa haraka</string>
+    <string name="chatsheet_info_path">Njia</string>
+    <string name="chatsheet_info_path_direct">Moja kwa moja</string>
+    <plurals name="chatsheet_info_path_hops">
+        <item quantity="one">Kupitia hatua %1$d</item>
+        <item quantity="other">Kupitia hatua %1$d</item>
+    </plurals>
+    <string name="chatsheet_emoji_title">Weka hisia</string>
+    <string name="chatsheet_emoji_search">Tafuta emoji</string>
+    <string name="chatsheet_emoji_categories">Aina za emoji</string>
+    <string name="chatsheet_emoji_cat_recent">Za hivi karibuni</string>
+    <string name="chatsheet_emoji_cat_smileys">Nyuso na watu</string>
+    <string name="chatsheet_emoji_cat_animals">Wanyama na mazingira</string>
+    <string name="chatsheet_emoji_cat_food">Vyakula na vinywaji</string>
+    <string name="chatsheet_emoji_cat_travel">Safari na mahali</string>
+    <string name="chatsheet_emoji_cat_activities">Shughuli</string>
+    <string name="chatsheet_emoji_cat_objects">Vitu</string>
+    <string name="chatsheet_emoji_cat_symbols">Alama</string>
+    <string name="chatsheet_emoji_cat_flags">Bendera</string>
+    <plurals name="chatsheet_emoji_results">
+        <item quantity="one">Tokeo %1$d</item>
+        <item quantity="other">Matokeo %1$d</item>
+    </plurals>
+    <string name="chatsheet_emoji_footer_browse">Gusa ili uweke. Zilizoangaziwa ni zako: gusa ili uondoe.</string>
+    <string name="chatsheet_emoji_footer_search">Gusa moja ili uiweke. Gusa iliyoangaziwa ili uondoe yako.</string>
+    <string name="chatsheet_emoji_react">Weka hisia</string>
+    <string name="chatsheet_emoji_remove">Ondoa hisia yako</string>
+    <plurals name="chatsheet_reactions_title">
+        <item quantity="one">Hisia %1$d</item>
+        <item quantity="other">Hisia %1$d</item>
+    </plurals>
+    <string name="chatsheet_reactions_you">Wewe</string>
+    <plurals name="chatsheet_reactions_row">
+        <item quantity="one">%1$s: hisia %2$d</item>
+        <item quantity="other">%1$s: hisia %2$d</item>
+    </plurals>
+    <string name="chatsheet_reactions_yours">Hisia yako: %1$s</string>
+    <string name="chatsheet_reactions_remove">Ondoa</string>
+    <string name="chatsheet_reactions_peer">%1$s ameweka hisia %2$s</string>
+    <string name="chatsheet_reactions_add">Ongeza hisia</string>
+    <string name="chatsheet_attach_title">Ambatisha picha au faili</string>
+    <string name="chatsheet_attach_recent">Za hivi karibuni</string>
+    <string name="chatsheet_attach_gallery">Matunzio</string>
+    <string name="chatsheet_attach_files">Faili</string>
+    <string name="chatsheet_attach_files_note">Faili hutumwa jinsi zilivyo, pamoja na taarifa zozote zilizohifadhiwa ndani yake.</string>
+    <plurals name="chatsheet_attach_partial">
+        <item quantity="one">Umeruhusu ufikiaji wa picha %1$d.</item>
+        <item quantity="other">Umeruhusu ufikiaji wa picha %1$d.</item>
+    </plurals>
+    <string name="chatsheet_attach_manage">Dhibiti</string>
+    <string name="chatsheet_attach_bluetooth_only">Ni Bluetooth pekee inayofikia gumzo hili sasa. Kila picha hupunguzwa hadi chini ya 1 MB. Faili zaidi ya 1 MB zinahitaji utumaji wa haraka.</string>
+    <string name="chatsheet_attach_photo">Picha, %1$s</string>
+    <string name="chatsheet_attach_photo_selected">Picha, %1$s, iliyochaguliwa ya %2$d</string>
+    <string name="chatsheet_attach_none_title">Ruhusu ufikiaji wa picha zako</string>
+    <string name="chatsheet_attach_none_body">Picha za hivi karibuni huonekana hapa. Unaweza pia kuchagua picha moja moja.</string>
+    <string name="chatsheet_attach_choose">Chagua kwenye matunzio</string>
+    <string name="chatsheet_attach_allow">Ruhusu ufikiaji</string>
+    <string name="chatsheet_attach_original">Ubora asili</string>
+    <string name="chatsheet_attach_original_off">Imezimwa: kila picha hupunguzwa hadi chini ya 1 MB.</string>
+    <string name="chatsheet_attach_original_on">Hutuma picha jinsi zilivyo. Ni kubwa na polepole zaidi.</string>
+    <string name="chatsheet_attach_original_needs_fast">Inahitaji utumaji wa haraka</string>
+    <plurals name="chatsheet_attach_selected">
+        <item quantity="one">%1$d umechaguliwa</item>
+        <item quantity="other">%1$d zimechaguliwa</item>
+    </plurals>
+    <string name="chatsheet_attach_select">Chagua picha</string>
+    <string name="chatsheet_attach_send">Tuma</string>
+    <string name="chatsheet_attach_send_count">Tuma %1$d · %2$s</string>
+    <string name="chatsheet_attach_send_count_a11y">Tuma %1$d, %2$s</string>
+    <string name="chatsheet_forward_title">Sambaza kwa</string>
+    <string name="chatsheet_forward_search">Tafuta watu na vikundi</string>
+    <string name="chatsheet_forward_nearby">Karibu</string>
+    <string name="chatsheet_forward_waits">Nje ya masafa. Itasubiri kwenye Kikasha toezi.</string>
+    <string name="chatsheet_forward_photos_nearby">Nje ya masafa. Picha hutumwa kwa watu walio karibu pekee.</string>
+    <plurals name="chatsheet_forward_members">
+        <item quantity="one">Mwanakikundi %1$d</item>
+        <item quantity="other">Wanakikundi %1$d</item>
+    </plurals>
+    <plurals name="chatsheet_forward_members_in_range">
+        <item quantity="one">Mwanakikundi %1$d aliye ndani ya masafa ataupata</item>
+        <item quantity="other">Wanakikundi %1$d walio ndani ya masafa wataupata</item>
+    </plurals>
+    <string name="chatsheet_forward_not_available">Haipatikani</string>
+    <plurals name="chatsheet_forward_send">
+        <item quantity="one">Tuma kwa gumzo %1$d</item>
+        <item quantity="other">Tuma kwa magumzo %1$d</item>
+    </plurals>
+    <string name="chatsheet_forward_none">Hakuna watu au vikundi vilivyopatikana</string>
+    <string name="chatsheet_delete_one_title">Ungependa kufuta ujumbe huu kwenye simu hii?</string>
+    <plurals name="chatsheet_delete_many_title">
+        <item quantity="one">Ungependa kufuta ujumbe %1$d kwenye simu hii?</item>
+        <item quantity="other">Ungependa kufuta ujumbe %1$d kwenye simu hii?</item>
+    </plurals>
+    <string name="chatsheet_delete_one_body">Utabaki kwenye simu ya %1$s. Hatua hii haiwezi kutenduliwa.</string>
+    <string name="chatsheet_delete_many_body">Utabaki kwenye simu ya %1$s. Hatua hii haiwezi kutenduliwa.</string>
+    <string name="chatsheet_delete_alone_body">Hatua hii haiwezi kutenduliwa.</string>
+    <string name="chatsheet_delete_confirm">Futa</string>
+    <string name="chatsheet_delete_everyone_option">Futa pia kwa %1$s</string>
+    <string name="chatsheet_delete_everyone_one_title">Ungependa kufuta ujumbe huu kwa wote?</string>
+    <plurals name="chatsheet_delete_everyone_many_title">
+        <item quantity="one">Ungependa kufuta ujumbe %1$d kwa wote?</item>
+        <item quantity="other">Ungependa kufuta ujumbe %1$d kwa wote?</item>
+    </plurals>
+    <string name="chatsheet_delete_everyone_one_body">Utafutwa pia kwenye simu ya %1$s simu hiyo ikiwa ndani ya masafa. Hatua hii haiwezi kutenduliwa.</string>
+    <string name="chatsheet_delete_everyone_many_body">Utafutwa pia kwenye simu ya %1$s simu hiyo ikiwa ndani ya masafa. Hatua hii haiwezi kutenduliwa.</string>
+    <string name="chatsheet_clear_history_title">Ungependa kufuta historia kwenye simu hii?</string>
+    <string name="chatsheet_clear_history_body">Ujumbe utabaki kwenye simu ya %1$s. Ujumbe wako ambao bado haujaenda hautatumwa. Hatua hii haiwezi kutenduliwa.</string>
+    <string name="chatsheet_clear_history_confirm">Futa</string>
+</resources>

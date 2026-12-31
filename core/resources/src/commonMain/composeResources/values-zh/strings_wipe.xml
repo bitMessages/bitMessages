@@ -1,0 +1,22 @@
+<resources>
+    <string name="wipe_close">关闭且不清除</string>
+    <string name="wipe_screen_title">紧急清除</string>
+    <string name="wipe_title">清除所有内容？</string>
+    <string name="wipe_body">这会清除所有聊天和你的身份。此操作无法撤销。</string>
+    <string name="wipe_title_keep_saved">清除聊天和你的身份？</string>
+    <string name="wipe_body_keep_saved">这会清除所有聊天、你的身份以及“已保存的消息”中的语音消息。那里的文字笔记通常会留在这部手机上，而转发到那里的内容可能会透露你和谁聊天。此操作无法撤销。</string>
+    <string name="wipe_failed_title">清除未完成</string>
+    <string name="wipe_failed_body">部分数据仍在这部手机上。请再次按住按钮重试。如果一直失败，请释放存储空间或删除应用。</string>
+    <string name="wipe_hold">按住清除</string>
+    <string name="wipe_covered">另一个应用遮住了屏幕。请关闭它再清除。</string>
+    <plurals name="wipe_hold_description">
+        <item quantity="other">清除所有数据。双击并按住 %1$d 秒</item>
+    </plurals>
+    <plurals name="wipe_hold_description_keep_saved">
+        <item quantity="other">清除聊天和你的身份。双击并按住 %1$d 秒</item>
+    </plurals>
+    <string name="wipe_progress">按住清除的进度</string>
+    <plurals name="wipe_progress_left">
+        <item quantity="other">%1$d 秒后清除</item>
+    </plurals>
+</resources>

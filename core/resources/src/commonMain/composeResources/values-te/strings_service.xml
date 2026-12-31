@@ -1,0 +1,11 @@
+<resources>
+    <string name="service_mesh_channel">Bluetooth నెట్‌వర్క్</string>
+    <string name="service_mesh_title">Bluetooth నెట్‌వర్క్ ఆన్‌లో ఉంది</string>
+    <string name="service_mesh_turn_off">బ్యాక్‌గ్రౌండ్‌లో ఆఫ్ చేయండి</string>
+    <string name="notification_messages_channel">మెసేజ్‌లు</string>
+    <string name="notification_new_message">కొత్త మెసేజ్</string>
+    <string name="notification_invitation">గ్రూప్‌కు ఆహ్వానం</string>
+    <string name="notification_mark_read">చదివినట్టు గుర్తించండి</string>
+    <string name="notification_reply_not_sent">పంపలేదు</string>
+    <string name="notification_reply_kept">పంపలేదు. మీరు రాసింది చాట్‌లో ఉంది.</string>
+</resources>

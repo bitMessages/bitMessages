@@ -1,0 +1,23 @@
+<resources>
+    <string name="pairing_ask_title">고속 전송을 위해 페어링할까요?</string>
+    <string name="pairing_ask_body">%1$s 님에게 1 MB가 넘는 사진과 파일을 보내려면 고속 전송이 필요합니다. %1$s 님의 휴대전화와 6자리 PIN으로 한 번 페어링해야 합니다.</string>
+    <string name="pairing_pair">페어링</string>
+    <string name="pairing_pair_unavailable">페어링, 6자리를 입력해야 사용할 수 있음</string>
+    <string name="pairing_show_title">%1$s 님의 휴대전화에 이 PIN을 입력하세요</string>
+    <string name="pairing_show_body">두 휴대전화를 가까이 두세요.</string>
+    <string name="pairing_pin_description">PIN: %1$s</string>
+    <string name="pairing_enter_title">%1$s 님의 휴대전화에 나온 PIN을 입력하세요</string>
+    <string name="pairing_enter_body">%1$s 님의 휴대전화에 6자리 PIN이 표시됩니다.</string>
+    <string name="pairing_pin_label">6자리 PIN</string>
+    <string name="pairing_pin_help">%1$s 님의 휴대전화에 표시됨 · 6자리 중 %2$d자리</string>
+    <string name="pairing_pin_help_description">%1$s 님의 휴대전화에 표시됨. 6자리 중 %2$d자리.</string>
+    <string name="pairing_waiting_title">%1$s 님과 페어링 중</string>
+    <string name="pairing_waiting_body">페어링이 끝날 때까지 두 휴대전화를 가까이 두세요.</string>
+    <string name="pairing_progress">페어링 중</string>
+    <string name="pairing_success_title">고속 전송이 켜졌습니다</string>
+    <string name="pairing_success_body">%1$s 님에게 보내는 사진과 파일은 %1$s 님이 근처에 있을 때 고속 전송을 사용합니다. 이제 %1$s 님의 프로필에 표시됩니다.</string>
+    <string name="pairing_done">완료</string>
+    <string name="pairing_failure_title">페어링을 마치지 못했습니다</string>
+    <string name="pairing_failure_body">휴대전화를 가까이 두고 Wi-Fi가 켜져 있는지 확인한 뒤 다시 시도하세요.</string>
+    <string name="pairing_try_again">다시 시도</string>
+</resources>

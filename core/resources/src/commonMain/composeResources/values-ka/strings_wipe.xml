@@ -1,0 +1,25 @@
+<resources>
+    <string name="wipe_close">დახურვა წაშლის გარეშე</string>
+    <string name="wipe_screen_title">საგანგებო წაშლა</string>
+    <string name="wipe_title">წაიშალოს ყველაფერი?</string>
+    <string name="wipe_body">წაიშლება ყველა ჩატი და თქვენი იდენტობა. ამის გაუქმება შეუძლებელია.</string>
+    <string name="wipe_title_keep_saved">წაიშალოს ჩატები და თქვენი იდენტობა?</string>
+    <string name="wipe_body_keep_saved">წაიშლება ყველა ჩატი, თქვენი იდენტობა და ხმოვანი შეტყობინებები შენახულ შეტყობინებებში. იქ არსებული ტექსტური ჩანაწერები ჩვეულებრივ ამ ტელეფონზე რჩება, იქ გადაგზავნილმა კი შეიძლება აჩვენოს, ვის ესაუბრებით. ამის გაუქმება შეუძლებელია.</string>
+    <string name="wipe_failed_title">წაშლა არ დასრულდა</string>
+    <string name="wipe_failed_body">ზოგი მონაცემი ისევ ამ ტელეფონზეა. ხელახლა საცდელად კვლავ დააჭირეთ ღილაკს და არ აუშვათ. თუ ისევ ვერ მოხერხდა, გაათავისუფლეთ მეხსიერება ან წაშალეთ აპი.</string>
+    <string name="wipe_hold">წასაშლელად დააჭირეთ და არ აუშვათ</string>
+    <string name="wipe_covered">ეკრანს სხვა აპი ფარავს. წასაშლელად დახურეთ ის.</string>
+    <plurals name="wipe_hold_description">
+        <item quantity="one">ყველა მონაცემის წაშლა. შეეხეთ ორჯერ და გააჩერეთ %1$d წამი</item>
+        <item quantity="other">ყველა მონაცემის წაშლა. შეეხეთ ორჯერ და გააჩერეთ %1$d წამი</item>
+    </plurals>
+    <plurals name="wipe_hold_description_keep_saved">
+        <item quantity="one">ჩატებისა და თქვენი იდენტობის წაშლა. შეეხეთ ორჯერ და გააჩერეთ %1$d წამი</item>
+        <item quantity="other">ჩატებისა და თქვენი იდენტობის წაშლა. შეეხეთ ორჯერ და გააჩერეთ %1$d წამი</item>
+    </plurals>
+    <string name="wipe_progress">წაშლისთვის დაჭერის მიმდინარეობა</string>
+    <plurals name="wipe_progress_left">
+        <item quantity="one">წაიშლება %1$d წამში</item>
+        <item quantity="other">წაიშლება %1$d წამში</item>
+    </plurals>
+</resources>

@@ -1,0 +1,20 @@
+<resources>
+    <plurals name="forward_done">
+        <item quantity="zero">أُعيد التوجيه إلى %1$d محادثة</item>
+        <item quantity="one">أُعيد التوجيه إلى محادثة واحدة</item>
+        <item quantity="two">أُعيد التوجيه إلى محادثتين</item>
+        <item quantity="few">أُعيد التوجيه إلى %1$d محادثات</item>
+        <item quantity="many">أُعيد التوجيه إلى %1$d محادثة</item>
+        <item quantity="other">أُعيد التوجيه إلى %1$d محادثة</item>
+    </plurals>
+    <string name="forward_failed">تعذّرت إعادة التوجيه</string>
+    <string name="forward_partly">لم يُعَد توجيه بعض الرسائل</string>
+    <plurals name="forward_count">
+        <item quantity="zero">%1$d رسالة</item>
+        <item quantity="one">رسالة واحدة</item>
+        <item quantity="two">رسالتان</item>
+        <item quantity="few">%1$d رسائل</item>
+        <item quantity="many">%1$d رسالة</item>
+        <item quantity="other">%1$d رسالة</item>
+    </plurals>
+</resources>

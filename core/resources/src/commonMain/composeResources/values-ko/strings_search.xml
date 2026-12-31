@@ -1,0 +1,19 @@
+<resources>
+    <string name="search_open">검색</string>
+    <string name="search_close">검색 닫기</string>
+    <string name="search_close_to_tab">검색 닫고 %1$s(으)로 돌아가기</string>
+    <string name="tab_search_chats">채팅 검색</string>
+    <string name="tab_search_people">사람 검색</string>
+    <string name="search_all_chats">모든 채팅</string>
+    <string name="search_everyone">모든 사람</string>
+    <string name="search_group_chats">채팅</string>
+    <string name="search_group_people">사람</string>
+    <string name="search_recent">최근 사용</string>
+    <string name="search_recent_clear_all">모두 지우기</string>
+    <string name="search_recent_remove">최근 목록에서 %1$s 삭제</string>
+    <string name="search_no_results">“%1$s”에 대한 결과가 없습니다</string>
+    <string name="search_no_results_hint">채팅 이름과 사람을 검색합니다. 메시지 내용 검색은 이후 업데이트에서 제공됩니다.</string>
+    <plurals name="search_results_count">
+        <item quantity="other">결과 %1$d개</item>
+    </plurals>
+</resources>

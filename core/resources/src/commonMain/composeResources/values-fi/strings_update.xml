@@ -1,0 +1,4 @@
+<resources>
+    <string name="update_title">Päivitä bitMessages</string>
+    <string name="update_body">Viestisi tallensi sovelluksen uudempi versio. Mitään ei poistettu. Asenna uusin versio avataksesi ne.</string>
+</resources>

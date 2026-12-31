@@ -1,0 +1,21 @@
+<resources>
+    <string name="saved_title">సేవ్ చేసిన మెసేజ్‌లు</string>
+    <string name="saved_only_here">ఈ ఫోన్‌లో మాత్రమే</string>
+    <string name="saved_system_line">ఈ ఫోన్‌లో మాత్రమే. ఇక్కడివి ఏవీ ఎవరికీ వెళ్లవు.</string>
+    <string name="saved_empty_hint">మీ కోసం నోట్స్, ఈ ఫోన్‌లో మాత్రమే.</string>
+    <string name="saved_composer_hint">మీ కోసం నోట్</string>
+    <string name="saved_forwarded_from">%1$s నుండి ఫార్వర్డ్ అయింది</string>
+    <string name="saved_forwarded_snackbar">సేవ్ చేసిన మెసేజ్‌లలో సేవ్ అయింది</string>
+    <string name="saved_forward_failed">సేవ్ చేసిన మెసేజ్‌లలో సేవ్ చేయడం కుదరలేదు</string>
+    <string name="saved_text_failed">సేవ్ కాలేదు. మీరు రాసింది ఇక్కడే ఉంది.</string>
+    <string name="saved_save">సేవ్ చేయండి</string>
+    <string name="saved_save_voice">వాయిస్ మెసేజ్‌ను సేవ్ చేయండి</string>
+    <string name="saved_rec_review">రికార్డింగ్, %1$s. సేవ్ చేయడానికి సిద్ధం</string>
+    <string name="saved_voice_failed">వాయిస్ మెసేజ్‌ను సేవ్ చేయడం కుదరలేదు</string>
+    <string name="saved_forward_partly">కొన్ని మెసేజ్‌లు సేవ్ కాలేదు</string>
+    <string name="saved_wipe_header">అత్యవసర చెరిపివేత</string>
+    <string name="saved_wipe_erase">సేవ్ చేసిన మెసేజ్‌లను కూడా చెరిపివేయండి</string>
+    <string name="saved_wipe_erase_on">అన్ని చాట్‌లతో పాటు చెరిగిపోతాయి</string>
+    <string name="saved_wipe_erase_off">చెరిపివేత తర్వాత కూడా టెక్స్ట్ నోట్స్ సాధారణంగా ఉంటాయి. వాయిస్ మెసేజ్‌లు మాత్రం ఎప్పుడూ చెరిగిపోతాయి.</string>
+    <string name="saved_wipe_note">చాట్‌లు, మీ గుర్తింపు ఎప్పుడూ చెరిగిపోతాయి. సేవ్ చేసిన మెసేజ్‌లలోని ఫార్వర్డ్ చేసిన మెసేజ్‌లు మీరు ఎవరితో మాట్లాడతారో చూపించవచ్చు.</string>
+</resources>

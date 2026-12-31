@@ -1,0 +1,4 @@
+<resources>
+    <string name="update_title">Frissítsd a bitMessages-t</string>
+    <string name="update_body">Az üzeneteidet az app egy újabb verziója mentette. Semmi sem törlődött. A megnyitásukhoz telepítsd a legújabb verziót.</string>
+</resources>

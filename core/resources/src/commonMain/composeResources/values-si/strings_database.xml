@@ -1,0 +1,16 @@
+<resources>
+    <string name="database_now_title">දුරකථනය දැන් ඔබේ පණිවිඩවලට ප්‍රවේශය දෙන්නේ නැත</string>
+    <string name="database_now_body">ඒවා තවම මේ දුරකථනයේ ඇත. ඔබ විවෘත කරන සෑම වරම යෙදුම නැවත උත්සාහ කරයි. මෙය දිගටම පවතී නම්, දුරකථනය නැවත පණගන්වන්න.</string>
+    <string name="database_not_ready_title">යෙදුම දැන් ආරම්භ කළ නොහැක</string>
+    <string name="database_not_ready_body">දුරකථනය මේ මොහොතේ යෙදුමට එහි යතුරු සුරැකීමට ඉඩ දෙන්නේ නැත. ඔබ විවෘත කරන සෑම වරම යෙදුම නැවත උත්සාහ කරයි. මෙය දිගටම පවතී නම්, දුරකථනය නැවත පණගන්වන්න.</string>
+    <string name="database_damaged_title">ඔබේ පණිවිඩ විවෘත වන්නේ නැත</string>
+    <string name="database_damaged_body">පළමුව දුරකථනය නැවත පණගන්වා, පසුව නැවත උත්සාහ කරන්න. එයින් පලක් නොවුණහොත්, ඔබට සියල්ල මකා අලුතින් පටන් ගත හැක.</string>
+    <string name="database_unreadable_title">ඔබේ පණිවිඩ මේ දුරකථනයේ විවෘත කළ නොහැක</string>
+    <string name="database_unreadable_body">ඒවා නැවත ලබා ගත නොහැක. යෙදුම නැවත භාවිත කිරීමට සියල්ල මකා අලුතින් පටන් ගන්න.</string>
+    <string name="database_broken_title">මේ දුරකථනයේ සමහර පණිවිඩ කියවිය නොහැක</string>
+    <string name="database_broken_body">කිසිවක් මැකුණේ නැත. නැවත උත්සාහ කරන්න, නැත්නම් පළමුව දුරකථනය නැවත පණගන්වන්න. එවිට යෙදුම එය සුරැකි සියල්ල පරීක්ෂා කරයි, ඒ සඳහා ටික වේලාවක් ගත විය හැක. එයින් පලක් නොවුණහොත්, ඔබට සියල්ල මකා අලුතින් පටන් ගත හැක. එවිට ඔබේ පණිවිඩ, සබඳතා සහ අනන්‍යතාව නැති වේ.</string>
+    <string name="database_older_body">ඒවා පැරණි පරීක්ෂණ අනුවාදයකින් වන අතර නැවත ලබා ගත නොහැක. යෙදුම නැවත භාවිත කිරීමට සියල්ල මකා අලුතින් පටන් ගන්න.</string>
+    <string name="database_try_again">නැවත උත්සාහ කරන්න</string>
+    <string name="database_trying">උත්සාහ කරමින්…</string>
+    <string name="database_erase">මකා අලුතින් පටන් ගන්න</string>
+</resources>

@@ -1,0 +1,21 @@
+<resources>
+    <string name="saved_title">Messages enregistrés</string>
+    <string name="saved_only_here">Uniquement sur ce téléphone</string>
+    <string name="saved_system_line">Uniquement sur ce téléphone. Rien ici n’est envoyé.</string>
+    <string name="saved_empty_hint">Notes pour vous, uniquement sur ce téléphone.</string>
+    <string name="saved_composer_hint">Note pour vous</string>
+    <string name="saved_forwarded_from">Transféré de %1$s</string>
+    <string name="saved_forwarded_snackbar">Enregistré dans Messages enregistrés</string>
+    <string name="saved_forward_failed">Impossible d’enregistrer dans Messages enregistrés</string>
+    <string name="saved_text_failed">Non enregistré. Votre texte est toujours ici.</string>
+    <string name="saved_save">Enregistrer</string>
+    <string name="saved_save_voice">Enregistrer le message vocal</string>
+    <string name="saved_rec_review">Enregistrement, %1$s. Prêt à garder</string>
+    <string name="saved_voice_failed">Le message vocal n’a pas pu être enregistré</string>
+    <string name="saved_forward_partly">Certains messages n’ont pas été enregistrés</string>
+    <string name="saved_wipe_header">Effacement d’urgence</string>
+    <string name="saved_wipe_erase">Effacer aussi les messages enregistrés</string>
+    <string name="saved_wipe_erase_on">Effacés avec toutes les discussions</string>
+    <string name="saved_wipe_erase_off">Les notes de texte restent en général après un effacement. Les messages vocaux sont toujours effacés.</string>
+    <string name="saved_wipe_note">Les discussions et votre identité sont toujours effacées. Les messages transférés dans Messages enregistrés peuvent révéler avec qui vous parlez.</string>
+</resources>

@@ -1,0 +1,4 @@
+<resources>
+    <string name="voice_microphone_denied">वॉइस मैसेज रिकॉर्ड करने के लिए सेटिंग में इस ऐप को माइक्रोफ़ोन की अनुमति दें।</string>
+    <string name="voice_recording_failed">वॉइस मैसेज रिकॉर्ड नहीं हो सका। फिर से कोशिश करें।</string>
+</resources>

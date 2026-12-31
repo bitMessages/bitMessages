@@ -1,0 +1,4 @@
+<resources>
+    <string name="voice_microphone_denied">Για να ηχογραφείτε φωνητικά μηνύματα, επιτρέψτε το μικρόφωνο για αυτή την εφαρμογή στις Ρυθμίσεις.</string>
+    <string name="voice_recording_failed">Το φωνητικό μήνυμα δεν μπόρεσε να ηχογραφηθεί. Δοκιμάστε ξανά.</string>
+</resources>

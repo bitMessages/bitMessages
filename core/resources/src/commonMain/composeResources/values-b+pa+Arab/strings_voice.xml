@@ -1,0 +1,4 @@
+<resources>
+    <string name="voice_microphone_denied">وائس سنیہے ریکارڈ کرن لئی سیٹنگاں وچ ایس ایپ نوں مائیکروفون دی اجازت دیو۔</string>
+    <string name="voice_recording_failed">وائس سنیہا ریکارڈ نہیں ہو سکیا۔ دوبارہ کوشش کرو۔</string>
+</resources>

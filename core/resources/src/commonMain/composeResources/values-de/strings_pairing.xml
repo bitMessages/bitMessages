@@ -1,0 +1,23 @@
+<resources>
+    <string name="pairing_ask_title">Für Schnellübertragung koppeln?</string>
+    <string name="pairing_ask_body">Fotos und Dateien über 1 MB an %1$s brauchen die Schnellübertragung. Das Telefon von %1$s muss dafür einmalig mit einer 6-stelligen PIN gekoppelt werden.</string>
+    <string name="pairing_pair">Koppeln</string>
+    <string name="pairing_pair_unavailable">Koppeln, erst nach 6 Ziffern verfügbar</string>
+    <string name="pairing_show_title">Gib diese PIN auf dem Telefon von %1$s ein</string>
+    <string name="pairing_show_body">Halte die beiden Telefone nah beieinander.</string>
+    <string name="pairing_pin_description">PIN: %1$s</string>
+    <string name="pairing_enter_title">Gib die PIN vom Telefon von %1$s ein</string>
+    <string name="pairing_enter_body">Das Telefon von %1$s zeigt eine 6-stellige PIN.</string>
+    <string name="pairing_pin_label">6-stellige PIN</string>
+    <string name="pairing_pin_help">Steht auf dem Telefon von %1$s · %2$d von 6 Ziffern</string>
+    <string name="pairing_pin_help_description">Steht auf dem Telefon von %1$s. %2$d von 6 Ziffern.</string>
+    <string name="pairing_waiting_title">Kopplung mit %1$s</string>
+    <string name="pairing_waiting_body">Halte die beiden Telefone nah beieinander, bis die Kopplung fertig ist.</string>
+    <string name="pairing_progress">Kopplung läuft</string>
+    <string name="pairing_success_title">Schnellübertragung ist an</string>
+    <string name="pairing_success_body">Fotos und Dateien an %1$s nutzen die Schnellübertragung, wenn %1$s in der Nähe ist. Das steht jetzt auch im Profil von %1$s.</string>
+    <string name="pairing_done">Fertig</string>
+    <string name="pairing_failure_title">Die Kopplung wurde nicht abgeschlossen</string>
+    <string name="pairing_failure_body">Halte die Telefone nah beieinander und achte darauf, dass WLAN an ist. Versuche es dann noch einmal.</string>
+    <string name="pairing_try_again">Erneut versuchen</string>
+</resources>

@@ -1,0 +1,25 @@
+<resources>
+    <string name="wipe_close">Κλείσιμο χωρίς διαγραφή</string>
+    <string name="wipe_screen_title">Επείγουσα διαγραφή</string>
+    <string name="wipe_title">Διαγραφή όλων;</string>
+    <string name="wipe_body">Όλες οι συνομιλίες και η ταυτότητά σας θα διαγραφούν. Αυτό δεν αναιρείται.</string>
+    <string name="wipe_title_keep_saved">Διαγραφή συνομιλιών και της ταυτότητάς σας;</string>
+    <string name="wipe_body_keep_saved">Όλες οι συνομιλίες, η ταυτότητά σας και τα φωνητικά μηνύματα στα Αποθηκευμένα μηνύματα θα διαγραφούν. Οι σημειώσεις κειμένου εκεί συνήθως μένουν στο τηλέφωνο, και οι προωθημένες μπορεί να δείχνουν με ποιον μιλάτε. Αυτό δεν αναιρείται.</string>
+    <string name="wipe_failed_title">Η διαγραφή δεν ολοκληρώθηκε</string>
+    <string name="wipe_failed_body">Κάποια δεδομένα είναι ακόμα σε αυτό το τηλέφωνο. Κρατήστε ξανά πατημένο το κουμπί. Αν αποτυγχάνει ακόμα, ελευθερώστε χώρο ή διαγράψτε την εφαρμογή.</string>
+    <string name="wipe_hold">Κρατήστε πατημένο για διαγραφή</string>
+    <string name="wipe_covered">Μια άλλη εφαρμογή καλύπτει την οθόνη. Κλείστε την για να κάνετε διαγραφή.</string>
+    <plurals name="wipe_hold_description">
+        <item quantity="one">Διαγραφή όλων των δεδομένων. Πατήστε δύο φορές και κρατήστε για %1$d δευτερόλεπτο</item>
+        <item quantity="other">Διαγραφή όλων των δεδομένων. Πατήστε δύο φορές και κρατήστε για %1$d δευτερόλεπτα</item>
+    </plurals>
+    <plurals name="wipe_hold_description_keep_saved">
+        <item quantity="one">Διαγραφή συνομιλιών και της ταυτότητάς σας. Πατήστε δύο φορές και κρατήστε για %1$d δευτερόλεπτο</item>
+        <item quantity="other">Διαγραφή συνομιλιών και της ταυτότητάς σας. Πατήστε δύο φορές και κρατήστε για %1$d δευτερόλεπτα</item>
+    </plurals>
+    <string name="wipe_progress">Πρόοδος παρατεταμένου πατήματος για διαγραφή</string>
+    <plurals name="wipe_progress_left">
+        <item quantity="one">Διαγραφή σε %1$d δευτερόλεπτο</item>
+        <item quantity="other">Διαγραφή σε %1$d δευτερόλεπτα</item>
+    </plurals>
+</resources>

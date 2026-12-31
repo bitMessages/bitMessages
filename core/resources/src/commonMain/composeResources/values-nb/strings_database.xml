@@ -1,0 +1,16 @@
+<resources>
+    <string name="database_now_title">Telefonen gir ikke tilgang til meldingene dine akkurat nå</string>
+    <string name="database_now_body">De er fortsatt på telefonen. Appen prøver igjen hver gang du åpner den. Hvis det vedvarer, start telefonen på nytt.</string>
+    <string name="database_not_ready_title">Appen kan ikke starte akkurat nå</string>
+    <string name="database_not_ready_body">Telefonen lar ikke appen lagre nøklene sine for øyeblikket. Appen prøver igjen hver gang du åpner den. Hvis det vedvarer, start telefonen på nytt.</string>
+    <string name="database_damaged_title">Meldingene dine lar seg ikke åpne</string>
+    <string name="database_damaged_body">Start telefonen på nytt først, og prøv igjen. Hvis det ikke hjelper, kan du slette alt og begynne på nytt.</string>
+    <string name="database_unreadable_title">Meldingene dine kan ikke åpnes på denne telefonen</string>
+    <string name="database_unreadable_body">De kan ikke gjenopprettes. For å bruke appen igjen må du slette alt og begynne på nytt.</string>
+    <string name="database_broken_title">Noen meldinger på denne telefonen kan ikke leses</string>
+    <string name="database_broken_body">Ingenting ble slettet. Prøv igjen, eller start telefonen på nytt først. Da går appen gjennom alt den har lagret, og det kan ta litt tid. Hvis det ikke hjelper, kan du slette alt og begynne på nytt. Da er meldingene, kontaktene og identiteten din borte.</string>
+    <string name="database_older_body">De er fra en eldre testversjon og kan ikke gjenopprettes. For å bruke appen igjen må du slette alt og begynne på nytt.</string>
+    <string name="database_try_again">Prøv igjen</string>
+    <string name="database_trying">Prøver …</string>
+    <string name="database_erase">Slett og begynn på nytt</string>
+</resources>

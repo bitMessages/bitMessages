@@ -1,0 +1,23 @@
+<resources>
+    <string name="pairing_ask_title">तेज़ ट्रांसफ़र के लिए पेयर करें?</string>
+    <string name="pairing_ask_body">%1$s को 1 MB से बड़ी फ़ोटो और फ़ाइलें भेजने के लिए तेज़ ट्रांसफ़र चाहिए। %1$s के फ़ोन को 6 अंकों के PIN से एक बार पेयर करना होगा।</string>
+    <string name="pairing_pair">पेयर करें</string>
+    <string name="pairing_pair_unavailable">पेयर करें, 6 अंक भरने तक उपलब्ध नहीं</string>
+    <string name="pairing_show_title">यह PIN %1$s के फ़ोन पर डालें</string>
+    <string name="pairing_show_body">दोनों फ़ोन पास-पास रखें।</string>
+    <string name="pairing_pin_description">PIN: %1$s</string>
+    <string name="pairing_enter_title">%1$s के फ़ोन का PIN डालें</string>
+    <string name="pairing_enter_body">%1$s के फ़ोन पर 6 अंकों का PIN दिखता है।</string>
+    <string name="pairing_pin_label">6 अंकों का PIN</string>
+    <string name="pairing_pin_help">%1$s के फ़ोन पर दिख रहा है · 6 में से %2$d अंक</string>
+    <string name="pairing_pin_help_description">%1$s के फ़ोन पर दिख रहा है। 6 में से %2$d अंक।</string>
+    <string name="pairing_waiting_title">%1$s के साथ पेयर हो रहा है</string>
+    <string name="pairing_waiting_body">पेयरिंग पूरी होने तक दोनों फ़ोन पास-पास रखें।</string>
+    <string name="pairing_progress">पेयर हो रहा है</string>
+    <string name="pairing_success_title">तेज़ ट्रांसफ़र चालू है</string>
+    <string name="pairing_success_body">%1$s के आस-पास होने पर %1$s को फ़ोटो और फ़ाइलें तेज़ ट्रांसफ़र से जाती हैं। %1$s की प्रोफ़ाइल में अब यह दिखता है।</string>
+    <string name="pairing_done">हो गया</string>
+    <string name="pairing_failure_title">पेयरिंग पूरी नहीं हुई</string>
+    <string name="pairing_failure_body">फ़ोन पास-पास रखें और देखें कि Wi-Fi चालू है। फिर दोबारा कोशिश करें।</string>
+    <string name="pairing_try_again">फिर से कोशिश करें</string>
+</resources>

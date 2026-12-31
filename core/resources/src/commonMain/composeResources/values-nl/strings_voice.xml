@@ -1,0 +1,4 @@
+<resources>
+    <string name="voice_microphone_denied">Sta de microfoon voor deze app toe in de instellingen om spraakberichten op te nemen.</string>
+    <string name="voice_recording_failed">Het opnemen van een spraakbericht is niet gelukt. Probeer het opnieuw.</string>
+</resources>

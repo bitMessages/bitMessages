@@ -1,0 +1,11 @@
+<resources>
+    <string name="service_mesh_channel">Mạng lưới Bluetooth</string>
+    <string name="service_mesh_title">Mạng lưới Bluetooth đang bật</string>
+    <string name="service_mesh_turn_off">Tắt khi chạy nền</string>
+    <string name="notification_messages_channel">Tin nhắn</string>
+    <string name="notification_new_message">Tin nhắn mới</string>
+    <string name="notification_invitation">Lời mời vào nhóm</string>
+    <string name="notification_mark_read">Đánh dấu đã đọc</string>
+    <string name="notification_reply_not_sent">Chưa gửi</string>
+    <string name="notification_reply_kept">Chưa gửi. Nội dung của bạn ở trong cuộc trò chuyện.</string>
+</resources>

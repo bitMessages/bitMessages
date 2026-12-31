@@ -1,0 +1,11 @@
+<resources>
+    <string name="service_mesh_channel">Hanyar sadarwar Bluetooth</string>
+    <string name="service_mesh_title">Hanyar sadarwar Bluetooth a kunne take</string>
+    <string name="service_mesh_turn_off">Kashe a bayan fage</string>
+    <string name="notification_messages_channel">Saƙonni</string>
+    <string name="notification_new_message">Sabon saƙo</string>
+    <string name="notification_invitation">Gayyata zuwa rukuni</string>
+    <string name="notification_mark_read">Yi alamar an karanta</string>
+    <string name="notification_reply_not_sent">Ba a aika ba</string>
+    <string name="notification_reply_kept">Ba a aika ba. Rubutunku yana cikin hirar.</string>
+</resources>

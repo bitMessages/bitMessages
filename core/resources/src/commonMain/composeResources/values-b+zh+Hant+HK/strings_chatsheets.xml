@@ -1,0 +1,137 @@
+<resources>
+    <string name="chatsheet_menu_view_profile">查看個人資料</string>
+    <string name="chatsheet_menu_search">搜尋</string>
+    <string name="chatsheet_menu_mute">靜音</string>
+    <string name="chatsheet_menu_unmute">取消靜音</string>
+    <string name="chatsheet_menu_clear_history">清除這部手機上的記錄</string>
+    <string name="chatsheet_day_today">今天</string>
+    <string name="chatsheet_day_yesterday">昨天</string>
+    <string name="chatsheet_day_date">%2$s%1$d日</string>
+    <string-array name="chatsheet_months">
+        <item>1月</item>
+        <item>2月</item>
+        <item>3月</item>
+        <item>4月</item>
+        <item>5月</item>
+        <item>6月</item>
+        <item>7月</item>
+        <item>8月</item>
+        <item>9月</item>
+        <item>10月</item>
+        <item>11月</item>
+        <item>12月</item>
+    </string-array>
+    <string name="chatsheet_moment">%1$s %2$s</string>
+    <string name="chatsheet_size_kb">%1$d KB</string>
+    <string name="chatsheet_size_mb">%1$d.%2$d MB</string>
+    <string name="chatsheet_size_mb_whole">%1$d MB</string>
+    <string name="chatsheet_quote">「%1$s」</string>
+    <string name="chatsheet_body_photo">照片</string>
+    <string name="chatsheet_body_voice">語音訊息</string>
+    <string name="chatsheet_body_with_size">%1$s · %2$s</string>
+    <string name="chatsheet_body_with_size_a11y">%1$s，%2$s</string>
+    <string name="chatsheet_info_title">訊息資訊</string>
+    <string name="chatsheet_info_read">已讀</string>
+    <string name="chatsheet_info_failed">未送達</string>
+    <string name="chatsheet_info_received">收到時間</string>
+    <string name="chatsheet_info_edited">編輯時間</string>
+    <string name="chatsheet_info_edit_waiting">對方還沒有收到變更</string>
+    <string name="chatsheet_info_transport">傳輸方式</string>
+    <string name="chatsheet_info_fast_transfer">快速傳輸</string>
+    <string name="chatsheet_info_path">路徑</string>
+    <string name="chatsheet_info_path_direct">直接</string>
+    <plurals name="chatsheet_info_path_hops">
+        <item quantity="other">經 %1$d 跳</item>
+    </plurals>
+    <string name="chatsheet_emoji_title">加入回應</string>
+    <string name="chatsheet_emoji_search">搜尋表情符號</string>
+    <string name="chatsheet_emoji_categories">表情符號類別</string>
+    <string name="chatsheet_emoji_cat_recent">最近使用</string>
+    <string name="chatsheet_emoji_cat_smileys">笑臉和人物</string>
+    <string name="chatsheet_emoji_cat_animals">動物和大自然</string>
+    <string name="chatsheet_emoji_cat_food">食物和飲料</string>
+    <string name="chatsheet_emoji_cat_travel">旅行和地點</string>
+    <string name="chatsheet_emoji_cat_activities">活動</string>
+    <string name="chatsheet_emoji_cat_objects">物品</string>
+    <string name="chatsheet_emoji_cat_symbols">符號</string>
+    <string name="chatsheet_emoji_cat_flags">旗幟</string>
+    <plurals name="chatsheet_emoji_results">
+        <item quantity="other">%1$d 個結果</item>
+    </plurals>
+    <string name="chatsheet_emoji_footer_browse">輕按即可加入。標示的是你的回應：輕按可移除。</string>
+    <string name="chatsheet_emoji_footer_search">輕按即可加入。輕按標示的項目可移除你的回應。</string>
+    <string name="chatsheet_emoji_react">回應</string>
+    <string name="chatsheet_emoji_remove">移除你的回應</string>
+    <plurals name="chatsheet_reactions_title">
+        <item quantity="other">%1$d 個回應</item>
+    </plurals>
+    <string name="chatsheet_reactions_you">你</string>
+    <plurals name="chatsheet_reactions_row">
+        <item quantity="other">%1$s：%2$d 個回應</item>
+    </plurals>
+    <string name="chatsheet_reactions_yours">你的回應：%1$s</string>
+    <string name="chatsheet_reactions_remove">移除</string>
+    <string name="chatsheet_reactions_peer">%1$s 回應了 %2$s</string>
+    <string name="chatsheet_reactions_add">加入你的回應</string>
+    <string name="chatsheet_attach_title">附加照片或檔案</string>
+    <string name="chatsheet_attach_recent">最近使用</string>
+    <string name="chatsheet_attach_gallery">相簿</string>
+    <string name="chatsheet_attach_files">檔案</string>
+    <string name="chatsheet_attach_files_note">檔案會原樣傳送，包括其中儲存的所有資訊。</string>
+    <plurals name="chatsheet_attach_partial">
+        <item quantity="other">你已允許存取 %1$d 張照片。</item>
+    </plurals>
+    <string name="chatsheet_attach_manage">管理</string>
+    <string name="chatsheet_attach_bluetooth_only">現在只有藍牙能到達這個聊天。每張照片會壓縮到 1 MB 以下。超過 1 MB 的檔案需要快速傳輸。</string>
+    <string name="chatsheet_attach_photo">照片，%1$s</string>
+    <string name="chatsheet_attach_photo_selected">照片，%1$s，已選取 %2$d</string>
+    <string name="chatsheet_attach_none_title">允許存取你的照片</string>
+    <string name="chatsheet_attach_none_body">最近的照片會顯示在這裡。你也可以逐張選擇照片。</string>
+    <string name="chatsheet_attach_choose">從相簿選擇</string>
+    <string name="chatsheet_attach_allow">允許存取</string>
+    <string name="chatsheet_attach_original">原始畫質</string>
+    <string name="chatsheet_attach_original_off">已關閉：每張照片會壓縮到 1 MB 以下。</string>
+    <string name="chatsheet_attach_original_on">原樣傳送照片。檔案較大，速度較慢。</string>
+    <string name="chatsheet_attach_original_needs_fast">需要快速傳輸</string>
+    <plurals name="chatsheet_attach_selected">
+        <item quantity="other">已選取 %1$d 項</item>
+    </plurals>
+    <string name="chatsheet_attach_select">選取照片</string>
+    <string name="chatsheet_attach_send">傳送</string>
+    <string name="chatsheet_attach_send_count">傳送 %1$d 項 · %2$s</string>
+    <string name="chatsheet_attach_send_count_a11y">傳送 %1$d 項，%2$s</string>
+    <string name="chatsheet_forward_title">轉傳給</string>
+    <string name="chatsheet_forward_search">搜尋聯絡人和群組</string>
+    <string name="chatsheet_forward_nearby">在附近</string>
+    <string name="chatsheet_forward_waits">不在範圍內。會在寄件箱中等待。</string>
+    <string name="chatsheet_forward_photos_nearby">不在範圍內。照片只能傳給附近的人。</string>
+    <plurals name="chatsheet_forward_members">
+        <item quantity="other">%1$d 位成員</item>
+    </plurals>
+    <plurals name="chatsheet_forward_members_in_range">
+        <item quantity="other">範圍內的 %1$d 位成員會收到</item>
+    </plurals>
+    <string name="chatsheet_forward_not_available">無法使用</string>
+    <plurals name="chatsheet_forward_send">
+        <item quantity="other">傳送到 %1$d 個聊天</item>
+    </plurals>
+    <string name="chatsheet_forward_none">找不到聯絡人或群組</string>
+    <string name="chatsheet_delete_one_title">要從這部手機刪除這則訊息嗎？</string>
+    <plurals name="chatsheet_delete_many_title">
+        <item quantity="other">要從這部手機刪除 %1$d 則訊息嗎？</item>
+    </plurals>
+    <string name="chatsheet_delete_one_body">它會留在 %1$s 的手機上。此操作無法還原。</string>
+    <string name="chatsheet_delete_many_body">它們會留在 %1$s 的手機上。此操作無法還原。</string>
+    <string name="chatsheet_delete_alone_body">此操作無法還原。</string>
+    <string name="chatsheet_delete_confirm">刪除</string>
+    <string name="chatsheet_delete_everyone_option">同時為 %1$s 刪除</string>
+    <string name="chatsheet_delete_everyone_one_title">要為所有人刪除這則訊息嗎？</string>
+    <plurals name="chatsheet_delete_everyone_many_title">
+        <item quantity="other">要為所有人刪除 %1$d 則訊息嗎？</item>
+    </plurals>
+    <string name="chatsheet_delete_everyone_one_body">%1$s 的手機進入範圍後，也會從那裡刪除。此操作無法還原。</string>
+    <string name="chatsheet_delete_everyone_many_body">%1$s 的手機進入範圍後，它們也會從那裡刪除。此操作無法還原。</string>
+    <string name="chatsheet_clear_history_title">要清除這部手機上的記錄嗎？</string>
+    <string name="chatsheet_clear_history_body">訊息會留在 %1$s 的手機上。你尚未送出的訊息不會再傳送。此操作無法還原。</string>
+    <string name="chatsheet_clear_history_confirm">清除</string>
+</resources>

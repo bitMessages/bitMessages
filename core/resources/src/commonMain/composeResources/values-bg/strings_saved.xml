@@ -1,0 +1,21 @@
+<resources>
+    <string name="saved_title">Запазени съобщения</string>
+    <string name="saved_only_here">Само на този телефон</string>
+    <string name="saved_system_line">Само на този телефон. Нищо оттук не се изпраща.</string>
+    <string name="saved_empty_hint">Бележки за вас, само на този телефон.</string>
+    <string name="saved_composer_hint">Бележка за себе си</string>
+    <string name="saved_forwarded_from">Препратено от %1$s</string>
+    <string name="saved_forwarded_snackbar">Запазено в „Запазени съобщения“</string>
+    <string name="saved_forward_failed">Запазването в „Запазени съобщения“ не успя</string>
+    <string name="saved_text_failed">Не е запазено. Текстът ви е още тук.</string>
+    <string name="saved_save">Запазване</string>
+    <string name="saved_save_voice">Запазване на гласовото съобщение</string>
+    <string name="saved_rec_review">Записва се, %1$s. Готово за запазване</string>
+    <string name="saved_voice_failed">Гласовото съобщение не можа да се запази</string>
+    <string name="saved_forward_partly">Някои съобщения не бяха запазени</string>
+    <string name="saved_wipe_header">Аварийно изтриване</string>
+    <string name="saved_wipe_erase">Изтриване и на запазените съобщения</string>
+    <string name="saved_wipe_erase_on">Изтриват се заедно с всички чатове</string>
+    <string name="saved_wipe_erase_off">Текстовите бележки обикновено остават след изтриването. Гласовите съобщения винаги се изтриват.</string>
+    <string name="saved_wipe_note">Чатовете и самоличността ви винаги се изтриват. Препратените съобщения в „Запазени съобщения“ може да издадат с кого говорите.</string>
+</resources>

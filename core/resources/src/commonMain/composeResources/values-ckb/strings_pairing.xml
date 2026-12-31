@@ -1,0 +1,23 @@
+<resources>
+    <string name="pairing_ask_title">جووتبوون بۆ گواستنەوەی خێرا؟</string>
+    <string name="pairing_ask_body">ناردنی وێنە و فایلی سەروو 1 MB بۆ %1$s پێویستی بە گواستنەوەی خێرایە. مۆبایلی %1$s پێویستی بە یەک جار جووتبوونە بە PIN ـی 6 ڕەنووسی.</string>
+    <string name="pairing_pair">جووتکردن</string>
+    <string name="pairing_pair_unavailable">جووتکردن، تا 6 ڕەنووس بەردەست نییە</string>
+    <string name="pairing_show_title">ئەم PIN ـە لەسەر مۆبایلی %1$s بنووسە</string>
+    <string name="pairing_show_body">هەردوو مۆبایلەکە لە نزیک یەکتر ڕابگرە.</string>
+    <string name="pairing_pin_description">PIN: %1$s</string>
+    <string name="pairing_enter_title">PIN ـی مۆبایلی %1$s بنووسە</string>
+    <string name="pairing_enter_body">مۆبایلی %1$s PIN ـێکی 6 ڕەنووسی پیشان دەدات.</string>
+    <string name="pairing_pin_label">PIN ـی 6 ڕەنووسی</string>
+    <string name="pairing_pin_help">لەسەر مۆبایلی %1$s پیشان دەدرێت · %2$d لە 6 ڕەنووس</string>
+    <string name="pairing_pin_help_description">لەسەر مۆبایلی %1$s پیشان دەدرێت. %2$d لە 6 ڕەنووس.</string>
+    <string name="pairing_waiting_title">جووتبوون لەگەڵ %1$s</string>
+    <string name="pairing_waiting_body">تا کۆتایی جووتبوون هەردوو مۆبایلەکە لە نزیک یەکتر ڕابگرە.</string>
+    <string name="pairing_progress">جووت دەکرێت</string>
+    <string name="pairing_success_title">گواستنەوەی خێرا هەڵکراوە</string>
+    <string name="pairing_success_body">وێنە و فایلەکان بۆ %1$s بە گواستنەوەی خێرا دەچن کاتێک %1$s نزیک بێت. پرۆفایلی %1$s ئێستا ئەمە پیشان دەدات.</string>
+    <string name="pairing_done">تەواو</string>
+    <string name="pairing_failure_title">جووتبوون تەواو نەبوو</string>
+    <string name="pairing_failure_body">مۆبایلەکان لە نزیک یەکتر ڕابگرە و دڵنیابە Wi-Fi هەڵکراوە. پاشان دووبارە هەوڵ بدەوە.</string>
+    <string name="pairing_try_again">هەوڵدانەوە</string>
+</resources>

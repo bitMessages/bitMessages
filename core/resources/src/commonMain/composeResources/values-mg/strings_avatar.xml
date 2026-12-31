@@ -1,0 +1,136 @@
+<resources>
+    <string name="avatar_title">Misafidiana avatar</string>
+    <string name="avatar_close_label">Hidio tsy misy tehirizina</string>
+    <string name="avatar_preview_label">Ny avatar-nao: %1$s, %2$s</string>
+    <string name="avatar_caption_default">Tsotra, avy amin’ny lakilenao</string>
+    <string name="avatar_caption_chosen">Ho hitan’izay rehetra tratran’ny tambajotra tsy ho ela</string>
+    <string name="avatar_shuffle">Afangaroy</string>
+    <string name="avatar_kind_shapes">Endrika</string>
+    <string name="avatar_kind_emoji">Emoji</string>
+    <string name="avatar_kind_letter">Litera</string>
+    <string name="avatar_color">Loko</string>
+    <string name="avatar_emoji_label">Emoji %1$s</string>
+    <string name="avatar_letter_label">Litera %1$s</string>
+    <string name="avatar_letter_text">Ny litera voalohany amin’ny anaranao, eo amin’ny loko nofidinao. Miova izy rehefa manova anarana ianao.</string>
+    <string name="avatar_group_title">Avatar-n’ny vondrona</string>
+    <string name="avatar_back_label">Hiverina tsy misy tehirizina</string>
+    <string name="avatar_group_preview_label">Avatar-n’ny vondrona: %1$s, %2$s</string>
+    <string name="avatar_group_caption_new">Hitan’ny rehetra ao amin’ny vondrona izany</string>
+    <string name="avatar_group_caption_default">Tsotra, avy amin’ny famantarana ny vondrona</string>
+    <string name="avatar_group_caption_chosen">Ho hitan’ny mpikambana amin’ny fanavaozana manaraka ny vondrona</string>
+    <string name="avatar_group_letter_text">Ny litera voalohany amin’ny anaran’ny vondrona, eo amin’ny loko nofidinao. Miova izy rehefa ovana ny anaran’ny vondrona.</string>
+    <string name="avatar_use_default">Ampiasao ny tsotra</string>
+    <string name="avatar_change_label">Ovay ny avatar</string>
+    <string-array name="avatar_shape_names">
+        <item>Vatokely</item>
+        <item>Diamondra</item>
+        <item>Tendrombohitra maranitra</item>
+        <item>Enina lafy</item>
+        <item>Ranondrano</item>
+        <item>Ravina</item>
+        <item>Fo</item>
+        <item>Tsinambolana</item>
+        <item>Pilipilaka</item>
+        <item>Kintana</item>
+        <item>Fipoahana</item>
+        <item>Masoandro</item>
+        <item>Kintana kely</item>
+        <item>Famantaranandro fasika</item>
+        <item>Moulin-drivotra kely</item>
+        <item>Kompà</item>
+        <item>Ravina telo</item>
+        <item>Voninkazo</item>
+        <item>Voninkazo mivelatra</item>
+        <item>Raozy haingo</item>
+        <item>Vonin-kazo mamony</item>
+        <item>Peratra</item>
+        <item>Tanjona</item>
+        <item>Planeta</item>
+        <item>Tsipika</item>
+        <item>Onja</item>
+        <item>Zigizaga</item>
+        <item>Zoro maranitra</item>
+        <item>Avana</item>
+        <item>Famantarana</item>
+        <item>Mpandanjalanja feo</item>
+        <item>Tselatra</item>
+        <item>Dimy</item>
+        <item>Telo miaraka</item>
+        <item>Boribory mazava</item>
+        <item>Andiany</item>
+        <item>Damie</item>
+        <item>Taila</item>
+        <item>Fo misy pixel</item>
+        <item>Lamba mitambatra</item>
+        <item>Tsiky</item>
+        <item>Mipi-maso</item>
+        <item>Matoatoa</item>
+        <item>Saka</item>
+        <item>Robot</item>
+        <item>Tsimoka</item>
+        <item>Tendrombohitra</item>
+        <item>Trondro</item>
+        <item>Rahona</item>
+        <item>Oram-panala</item>
+        <item>Hazo kesika</item>
+        <item>Holatra</item>
+        <item>Lelafo</item>
+        <item>Raketa</item>
+        <item>Tongo-biby</item>
+        <item>Volom-borona</item>
+        <item>Satroboninahitra</item>
+        <item>Vatosoa</item>
+        <item>Lakile</item>
+        <item>Vatofantsika</item>
+        <item>Elo</item>
+        <item>Lakolosy</item>
+        <item>Kaopy</item>
+        <item>Papango</item>
+        <item>Goba</item>
+        <item>Miolikolika</item>
+        <item>Tsy manam-petra</item>
+        <item>Tsipika mifanapaka</item>
+        <item>Antsasany</item>
+        <item>Ampahefany</item>
+        <item>Tsingerina</item>
+        <item>Rojo</item>
+        <item>Vorondolo</item>
+        <item>Vorona</item>
+        <item>Bitro</item>
+        <item>Orsa</item>
+        <item>Sahona</item>
+        <item>Amboahaolo</item>
+        <item>Lolo</item>
+        <item>Sifotra</item>
+    </string-array>
+    <string-array name="avatar_color_names">
+        <item>Raozy malefaka</item>
+        <item>Abrikao malefaka</item>
+        <item>Moutarde malefaka</item>
+        <item>Volon-domotra malefaka</item>
+        <item>Manga maitso malefaka</item>
+        <item>Lanitra malefaka</item>
+        <item>Iris malefaka</item>
+        <item>Orkide malefaka</item>
+        <item>Raozy matroka</item>
+        <item>Abrikao matroka</item>
+        <item>Moutarde matroka</item>
+        <item>Volon-domotra matroka</item>
+        <item>Manga maitso matroka</item>
+        <item>Lanitra matroka</item>
+        <item>Iris matroka</item>
+        <item>Orkide matroka</item>
+        <item>Vato</item>
+        <item>Zavona</item>
+        <item>Grafita</item>
+        <item>Volontany</item>
+        <item>Haran-dranomasina malefaka</item>
+        <item>Voasarimakirana malefaka</item>
+        <item>Ranomasina malefaka</item>
+        <item>Volomparasy malefaka</item>
+        <item>Haran-dranomasina matroka</item>
+        <item>Voasarimakirana matroka</item>
+        <item>Ranomasina matroka</item>
+        <item>Volomparasy matroka</item>
+    </string-array>
+</resources>

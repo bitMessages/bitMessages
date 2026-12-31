@@ -1,0 +1,16 @@
+<resources>
+    <string name="database_now_title">فون ابھی آپ کے پیغامات تک رسائی نہیں دے رہا</string>
+    <string name="database_now_body">پیغامات اب بھی اس فون پر ہیں۔ ایپ ہر بار کھلنے پر دوبارہ کوشش کرتی ہے۔ مسئلہ برقرار رہے تو فون ری اسٹارٹ کریں۔</string>
+    <string name="database_not_ready_title">ایپ ابھی شروع نہیں ہو سکتی</string>
+    <string name="database_not_ready_body">فون اس وقت ایپ کو اس کی کلیدیں محفوظ نہیں کرنے دے رہا۔ ایپ ہر بار کھلنے پر دوبارہ کوشش کرتی ہے۔ مسئلہ برقرار رہے تو فون ری اسٹارٹ کریں۔</string>
+    <string name="database_damaged_title">آپ کے پیغامات نہیں کھل رہے</string>
+    <string name="database_damaged_body">پہلے فون ری اسٹارٹ کریں، پھر دوبارہ کوشش کریں۔ اگر فائدہ نہ ہو تو آپ سب کچھ مٹا کر نئے سرے سے شروع کر سکتے ہیں۔</string>
+    <string name="database_unreadable_title">آپ کے پیغامات اس فون پر نہیں کھولے جا سکتے</string>
+    <string name="database_unreadable_body">انہیں بحال نہیں کیا جا سکتا۔ ایپ دوبارہ استعمال کرنے کے لیے سب کچھ مٹا کر نئے سرے سے شروع کریں۔</string>
+    <string name="database_broken_title">اس فون پر کچھ پیغامات نہیں پڑھے جا سکتے</string>
+    <string name="database_broken_body">کچھ بھی حذف نہیں ہوا۔ دوبارہ کوشش کریں، یا پہلے فون ری اسٹارٹ کریں۔ پھر ایپ اپنا محفوظ کیا ہوا سب کچھ چیک کرے گی، جس میں کچھ وقت لگ سکتا ہے۔ اگر فائدہ نہ ہو تو آپ سب کچھ مٹا کر نئے سرے سے شروع کر سکتے ہیں۔ تب آپ کے پیغامات، رابطے اور شناخت ختم ہو جائیں گے۔</string>
+    <string name="database_older_body">یہ ایک پرانے آزمائشی ورژن کے ہیں اور بحال نہیں ہو سکتے۔ ایپ دوبارہ استعمال کرنے کے لیے سب کچھ مٹا کر نئے سرے سے شروع کریں۔</string>
+    <string name="database_try_again">دوبارہ کوشش کریں</string>
+    <string name="database_trying">کوشش جاری ہے…</string>
+    <string name="database_erase">مٹا کر نئے سرے سے شروع کریں</string>
+</resources>

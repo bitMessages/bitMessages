@@ -1,0 +1,20 @@
+<resources>
+    <string name="search_open">Αναζήτηση</string>
+    <string name="search_close">Κλείσιμο αναζήτησης</string>
+    <string name="search_close_to_tab">Κλείσιμο αναζήτησης, πίσω σε %1$s</string>
+    <string name="tab_search_chats">Αναζήτηση συνομιλιών</string>
+    <string name="tab_search_people">Αναζήτηση ατόμων</string>
+    <string name="search_all_chats">Όλες οι συνομιλίες</string>
+    <string name="search_everyone">Όλοι</string>
+    <string name="search_group_chats">Συνομιλίες</string>
+    <string name="search_group_people">Άτομα</string>
+    <string name="search_recent">Πρόσφατα</string>
+    <string name="search_recent_clear_all">Εκκαθάριση όλων</string>
+    <string name="search_recent_remove">Αφαίρεση από τα πρόσφατα: %1$s</string>
+    <string name="search_no_results">Κανένα αποτέλεσμα για «%1$s»</string>
+    <string name="search_no_results_hint">Η αναζήτηση γίνεται στα ονόματα συνομιλιών και στα άτομα. Το κείμενο των μηνυμάτων θα προστεθεί σε επόμενη ενημέρωση.</string>
+    <plurals name="search_results_count">
+        <item quantity="one">%1$d αποτέλεσμα</item>
+        <item quantity="other">%1$d αποτελέσματα</item>
+    </plurals>
+</resources>

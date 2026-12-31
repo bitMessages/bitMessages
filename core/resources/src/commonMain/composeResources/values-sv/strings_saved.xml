@@ -1,0 +1,21 @@
+<resources>
+    <string name="saved_title">Sparade meddelanden</string>
+    <string name="saved_only_here">Bara på den här telefonen</string>
+    <string name="saved_system_line">Bara på den här telefonen. Inget här skickas.</string>
+    <string name="saved_empty_hint">Anteckningar till dig själv, bara på den här telefonen.</string>
+    <string name="saved_composer_hint">Anteckning till dig själv</string>
+    <string name="saved_forwarded_from">Vidarebefordrat från %1$s</string>
+    <string name="saved_forwarded_snackbar">Sparat i Sparade meddelanden</string>
+    <string name="saved_forward_failed">Kunde inte spara i Sparade meddelanden</string>
+    <string name="saved_text_failed">Inte sparat. Din text finns kvar här.</string>
+    <string name="saved_save">Spara</string>
+    <string name="saved_save_voice">Spara röstmeddelande</string>
+    <string name="saved_rec_review">Spelar in, %1$s. Klart att spara</string>
+    <string name="saved_voice_failed">Röstmeddelandet kunde inte sparas</string>
+    <string name="saved_forward_partly">Vissa meddelanden sparades inte</string>
+    <string name="saved_wipe_header">Nödradering</string>
+    <string name="saved_wipe_erase">Radera även Sparade meddelanden</string>
+    <string name="saved_wipe_erase_on">Raderas med alla chattar</string>
+    <string name="saved_wipe_erase_off">Textanteckningar blir oftast kvar efter en radering. Röstmeddelanden raderas alltid.</string>
+    <string name="saved_wipe_note">Chattar och din identitet raderas alltid. Vidarebefordrade meddelanden i Sparade meddelanden kan visa vem du pratar med.</string>
+</resources>

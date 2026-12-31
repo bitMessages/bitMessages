@@ -1,0 +1,148 @@
+<resources>
+    <string name="chatsheet_menu_view_profile">Duba profayil</string>
+    <string name="chatsheet_menu_search">Nema</string>
+    <string name="chatsheet_menu_mute">Kashe sauti</string>
+    <string name="chatsheet_menu_unmute">Kunna sauti</string>
+    <string name="chatsheet_menu_clear_history">Goge tarihi a wannan waya</string>
+    <string name="chatsheet_day_today">Yau</string>
+    <string name="chatsheet_day_yesterday">Jiya</string>
+    <string name="chatsheet_day_date">%2$s %1$d</string>
+    <string-array name="chatsheet_months">
+        <item>Jan</item>
+        <item>Fab</item>
+        <item>Mar</item>
+        <item>Afi</item>
+        <item>May</item>
+        <item>Yun</item>
+        <item>Yul</item>
+        <item>Agu</item>
+        <item>Sat</item>
+        <item>Okt</item>
+        <item>Nuw</item>
+        <item>Dis</item>
+    </string-array>
+    <string name="chatsheet_moment">%1$s %2$s</string>
+    <string name="chatsheet_size_kb">%1$d KB</string>
+    <string name="chatsheet_size_mb">%1$d.%2$d MB</string>
+    <string name="chatsheet_size_mb_whole">%1$d MB</string>
+    <string name="chatsheet_quote">“%1$s”</string>
+    <string name="chatsheet_body_photo">Hoto</string>
+    <string name="chatsheet_body_voice">Saƙon murya</string>
+    <string name="chatsheet_body_with_size">%1$s · %2$s</string>
+    <string name="chatsheet_body_with_size_a11y">%1$s, %2$s</string>
+    <string name="chatsheet_info_title">Bayanin saƙo</string>
+    <string name="chatsheet_info_read">An karanta</string>
+    <string name="chatsheet_info_failed">Bai isa ba</string>
+    <string name="chatsheet_info_received">An karɓa</string>
+    <string name="chatsheet_info_edited">An gyara</string>
+    <string name="chatsheet_info_edit_waiting">Ɗayan bai karɓi sauyin ba tukuna</string>
+    <string name="chatsheet_info_transport">Hanyar aikawa</string>
+    <string name="chatsheet_info_fast_transfer">Aikawa mai sauri</string>
+    <string name="chatsheet_info_path">Hanya</string>
+    <string name="chatsheet_info_path_direct">Kai tsaye</string>
+    <plurals name="chatsheet_info_path_hops">
+        <item quantity="one">Ta mataki %1$d</item>
+        <item quantity="other">Ta matakai %1$d</item>
+    </plurals>
+    <string name="chatsheet_emoji_title">Ƙara martani</string>
+    <string name="chatsheet_emoji_search">Nemo emoji</string>
+    <string name="chatsheet_emoji_categories">Rukunonin emoji</string>
+    <string name="chatsheet_emoji_cat_recent">Na kwanan nan</string>
+    <string name="chatsheet_emoji_cat_smileys">Fuskoki da mutane</string>
+    <string name="chatsheet_emoji_cat_animals">Dabbobi da yanayi</string>
+    <string name="chatsheet_emoji_cat_food">Abinci da abin sha</string>
+    <string name="chatsheet_emoji_cat_travel">Tafiya da wurare</string>
+    <string name="chatsheet_emoji_cat_activities">Ayyuka</string>
+    <string name="chatsheet_emoji_cat_objects">Abubuwa</string>
+    <string name="chatsheet_emoji_cat_symbols">Alamomi</string>
+    <string name="chatsheet_emoji_cat_flags">Tutoci</string>
+    <plurals name="chatsheet_emoji_results">
+        <item quantity="one">Sakamako %1$d</item>
+        <item quantity="other">Sakamako %1$d</item>
+    </plurals>
+    <string name="chatsheet_emoji_footer_browse">Taɓa don ƙarawa. Waɗanda aka haskaka naku ne: taɓa don cirewa.</string>
+    <string name="chatsheet_emoji_footer_search">Taɓa ɗaya don ƙarawa. Taɓa wanda aka haskaka don cire naku.</string>
+    <string name="chatsheet_emoji_react">Yi martani</string>
+    <string name="chatsheet_emoji_remove">Cire martaninku</string>
+    <plurals name="chatsheet_reactions_title">
+        <item quantity="one">Martani %1$d</item>
+        <item quantity="other">Martani %1$d</item>
+    </plurals>
+    <string name="chatsheet_reactions_you">Ku</string>
+    <plurals name="chatsheet_reactions_row">
+        <item quantity="one">%1$s: martani %2$d</item>
+        <item quantity="other">%1$s: martani %2$d</item>
+    </plurals>
+    <string name="chatsheet_reactions_yours">Martaninku: %1$s</string>
+    <string name="chatsheet_reactions_remove">Cire</string>
+    <string name="chatsheet_reactions_peer">Martanin %1$s: %2$s</string>
+    <string name="chatsheet_reactions_add">Ƙara wani martani</string>
+    <string name="chatsheet_attach_title">Haɗa hotuna ko fayiloli</string>
+    <string name="chatsheet_attach_recent">Na kwanan nan</string>
+    <string name="chatsheet_attach_gallery">Ma’ajin hotuna</string>
+    <string name="chatsheet_attach_files">Fayiloli</string>
+    <string name="chatsheet_attach_files_note">Ana aika fayiloli yadda suke, tare da duk wani bayani da ke cikinsu.</string>
+    <plurals name="chatsheet_attach_partial">
+        <item quantity="one">Kun ba da izinin ganin hoto %1$d.</item>
+        <item quantity="other">Kun ba da izinin ganin hotuna %1$d.</item>
+    </plurals>
+    <string name="chatsheet_attach_manage">Sarrafa</string>
+    <string name="chatsheet_attach_bluetooth_only">Bluetooth ce kaɗai ke kaiwa ga wannan hira yanzu. Ana matse kowane hoto zuwa ƙasa da 1 MB. Fayilolin da suka wuce 1 MB suna buƙatar aikawa mai sauri.</string>
+    <string name="chatsheet_attach_photo">Hoto, %1$s</string>
+    <string name="chatsheet_attach_photo_selected">Hoto, %1$s, zaɓi na %2$d</string>
+    <string name="chatsheet_attach_none_title">Ba da izinin ganin hotunanku</string>
+    <string name="chatsheet_attach_none_body">Hotunan kwanan nan suna bayyana a nan. Za ku kuma iya zaɓar hotuna ɗaya bayan ɗaya.</string>
+    <string name="chatsheet_attach_choose">Zaɓa daga ma’ajin hotuna</string>
+    <string name="chatsheet_attach_allow">Ba da izinin shiga</string>
+    <string name="chatsheet_attach_original">Asalin inganci</string>
+    <string name="chatsheet_attach_original_off">A kashe: ana matse kowane hoto zuwa ƙasa da 1 MB.</string>
+    <string name="chatsheet_attach_original_on">Yana aika hotuna yadda suke. Sun fi girma kuma sun fi jinkiri.</string>
+    <string name="chatsheet_attach_original_needs_fast">Yana buƙatar aikawa mai sauri</string>
+    <plurals name="chatsheet_attach_selected">
+        <item quantity="one">An zaɓi %1$d</item>
+        <item quantity="other">An zaɓi %1$d</item>
+    </plurals>
+    <string name="chatsheet_attach_select">Zaɓi hotuna</string>
+    <string name="chatsheet_attach_send">Aika</string>
+    <string name="chatsheet_attach_send_count">Aika %1$d · %2$s</string>
+    <string name="chatsheet_attach_send_count_a11y">Aika %1$d, %2$s</string>
+    <string name="chatsheet_forward_title">Tura zuwa</string>
+    <string name="chatsheet_forward_search">Nemo mutane da rukunoni</string>
+    <string name="chatsheet_forward_nearby">A kusa</string>
+    <string name="chatsheet_forward_waits">Ba a kusa ba. Zai jira a Akwatin fita.</string>
+    <string name="chatsheet_forward_photos_nearby">Ba a kusa ba. Hotuna suna zuwa ga mutanen da ke kusa kaɗai.</string>
+    <plurals name="chatsheet_forward_members">
+        <item quantity="one">Memba %1$d</item>
+        <item quantity="other">Mambobi %1$d</item>
+    </plurals>
+    <plurals name="chatsheet_forward_members_in_range">
+        <item quantity="one">Memba %1$d da ke kusa zai samu</item>
+        <item quantity="other">Mambobi %1$d da ke kusa za su samu</item>
+    </plurals>
+    <string name="chatsheet_forward_not_available">Ba ya samuwa</string>
+    <plurals name="chatsheet_forward_send">
+        <item quantity="one">Aika zuwa hira %1$d</item>
+        <item quantity="other">Aika zuwa hirarraki %1$d</item>
+    </plurals>
+    <string name="chatsheet_forward_none">Ba a sami mutane ko rukunoni ba</string>
+    <string name="chatsheet_delete_one_title">A share wannan saƙo a wannan waya?</string>
+    <plurals name="chatsheet_delete_many_title">
+        <item quantity="one">A share saƙo %1$d a wannan waya?</item>
+        <item quantity="other">A share saƙonni %1$d a wannan waya?</item>
+    </plurals>
+    <string name="chatsheet_delete_one_body">Zai kasance a wayar %1$s. Ba za ku iya mayar da shi ba.</string>
+    <string name="chatsheet_delete_many_body">Za su kasance a wayar %1$s. Ba za ku iya mayar da su ba.</string>
+    <string name="chatsheet_delete_alone_body">Ba za ku iya janye wannan ba.</string>
+    <string name="chatsheet_delete_confirm">Share</string>
+    <string name="chatsheet_delete_everyone_option">Share wa %1$s ma</string>
+    <string name="chatsheet_delete_everyone_one_title">A share wannan saƙo wa kowa?</string>
+    <plurals name="chatsheet_delete_everyone_many_title">
+        <item quantity="one">A share saƙo %1$d wa kowa?</item>
+        <item quantity="other">A share saƙonni %1$d wa kowa?</item>
+    </plurals>
+    <string name="chatsheet_delete_everyone_one_body">Zai kuma goge daga wayar %1$s da zarar wayar ta zo kusa. Ba za ku iya janye wannan ba.</string>
+    <string name="chatsheet_delete_everyone_many_body">Za su kuma goge daga wayar %1$s da zarar wayar ta zo kusa. Ba za ku iya janye wannan ba.</string>
+    <string name="chatsheet_clear_history_title">A goge tarihi a wannan waya?</string>
+    <string name="chatsheet_clear_history_body">Saƙonni za su kasance a wayar %1$s. Naku da ba su tafi ba tukuna ba za a aika su ba. Ba za ku iya janye wannan ba.</string>
+    <string name="chatsheet_clear_history_confirm">Goge</string>
+</resources>

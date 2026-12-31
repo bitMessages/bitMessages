@@ -1,0 +1,57 @@
+<resources>
+    <plurals name="outbox_waiting">
+        <item quantity="one">%1$d ਉਡੀਕ ਵਿੱਚ</item>
+        <item quantity="other">%1$d ਉਡੀਕ ਵਿੱਚ</item>
+    </plurals>
+    <plurals name="outbox_failed">
+        <item quantity="one">%1$d ਨਹੀਂ ਗਿਆ</item>
+        <item quantity="other">%1$d ਨਹੀਂ ਗਏ</item>
+    </plurals>
+    <string name="outbox_summary">%1$s · %2$s</string>
+    <string name="outbox_summary_label">%1$s, %2$s</string>
+    <string name="outbox_nothing">ਕੁਝ ਵੀ ਉਡੀਕ ਵਿੱਚ ਨਹੀਂ</string>
+    <string name="outbox_line_android">ਬੈਟਰੀ ਔਪਟੀਮਾਈਜ਼ੇਸ਼ਨ ਬੈਕਗ੍ਰਾਊਂਡ ਵਿੱਚ ਐਪ ਨੂੰ ਰੋਕ ਸਕਦੀ ਹੈ।</string>
+    <string name="outbox_line_ios">ਐਪ ਖੁੱਲ੍ਹੀ ਨਾ ਹੋਵੇ, ਤਾਂ ਡਿਲੀਵਰੀ ਹੌਲੀ ਹੁੰਦੀ ਹੈ।</string>
+    <string name="outbox_line_empty">ਰੇਂਜ ਤੋਂ ਬਾਹਰਲੇ ਲੋਕਾਂ ਅਤੇ ਗਰੁੱਪ ਮੈਂਬਰਾਂ ਲਈ ਸੁਨੇਹੇ ਇੱਥੇ ਉਡੀਕ ਕਰਦੇ ਹਨ।</string>
+    <string name="outbox_reason_out_of_range">ਰੇਂਜ ਤੋਂ ਬਾਹਰ, %1$s ਤੋਂ</string>
+    <string name="outbox_reason_out_of_range_now">ਰੇਂਜ ਤੋਂ ਬਾਹਰ</string>
+    <string name="outbox_reason_sending">ਹੁਣੇ ਭੇਜਿਆ ਜਾ ਰਿਹਾ ਹੈ</string>
+    <string name="outbox_reason_waiting_recipient">ਪ੍ਰਾਪਤਕਰਤਾ ਦੇ ਫ਼ੋਨ ਦੀ ਉਡੀਕ</string>
+    <string name="outbox_reason_in_range_not_sent">ਰੇਂਜ ਵਿੱਚ ਹੈ, ਹਾਲੇ ਨਹੀਂ ਭੇਜਿਆ ਗਿਆ</string>
+    <string name="outbox_reason_no_peers">ਨੇੜੇ ਕੋਈ ਨਹੀਂ, %1$s ਤੋਂ</string>
+    <string name="outbox_reason_photo">%1$s ਦੇ ਨੇੜੇ ਹੋਣ ’ਤੇ ਇਹ ਫ਼ੋਟੋ ਜਾਵੇਗੀ।</string>
+    <string name="outbox_reason_delivered">%2$d ਵਿੱਚੋਂ %1$d ਤੱਕ ਪਹੁੰਚਿਆ</string>
+    <plurals name="outbox_reason_waiting_members">
+        <item quantity="one">%1$d ਮੈਂਬਰ ਦੀ ਉਡੀਕ</item>
+        <item quantity="other">%1$d ਮੈਂਬਰਾਂ ਦੀ ਉਡੀਕ</item>
+    </plurals>
+    <string name="outbox_reason_failed">ਨਹੀਂ ਪਹੁੰਚਿਆ</string>
+    <plurals name="outbox_reason_not_delivered">
+        <item quantity="one">%1$d ਮੈਂਬਰ ਤੱਕ ਨਹੀਂ ਪਹੁੰਚਿਆ</item>
+        <item quantity="other">%1$d ਮੈਂਬਰਾਂ ਤੱਕ ਨਹੀਂ ਪਹੁੰਚਿਆ</item>
+    </plurals>
+    <string name="outbox_fails_in">%1$d ਘੰਟੇ ਬਾਅਦ ਨਹੀਂ ਜਾਵੇਗਾ</string>
+    <plurals name="outbox_fails_in_label">
+        <item quantity="one">%1$d ਘੰਟੇ ਬਾਅਦ ਨਹੀਂ ਜਾਵੇਗਾ</item>
+        <item quantity="other">%1$d ਘੰਟੇ ਬਾਅਦ ਨਹੀਂ ਜਾਵੇਗਾ</item>
+    </plurals>
+    <string name="outbox_partly_delivered">%2$d ਵਿੱਚੋਂ %1$d ਤੱਕ ਪਹੁੰਚਿਆ। ਆਊਟਬਾਕਸ ਦੀ ਸਮਾਂ-ਸੀਮਾ ਖ਼ਤਮ ਹੋ ਗਈ</string>
+    <string name="outbox_too_old">ਦੁਬਾਰਾ ਭੇਜਣ ਲਈ ਬਹੁਤ ਪੁਰਾਣਾ ਹੈ</string>
+    <string name="outbox_cancel">ਰੱਦ ਕਰੋ</string>
+    <string name="outbox_delete">ਮਿਟਾਓ</string>
+    <string name="outbox_retry">ਹੁਣੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ</string>
+    <string name="outbox_send_again">ਦੁਬਾਰਾ ਭੇਜੋ</string>
+    <string name="outbox_cancel_label">%1$s ਲਈ ਸੁਨੇਹਾ ਰੱਦ ਕਰੋ</string>
+    <string name="outbox_retry_label">%1$s ਲਈ ਸੁਨੇਹਾ ਹੁਣੇ ਦੁਬਾਰਾ ਭੇਜੋ</string>
+    <string name="outbox_delete_label">%1$s ਲਈ ਸੁਨੇਹਾ ਮਿਟਾਓ</string>
+    <string name="outbox_send_again_label">%1$s ਨੂੰ ਦੁਬਾਰਾ ਭੇਜੋ</string>
+    <plurals name="outbox_send_again_group_label">
+        <item quantity="one">%2$s ਦੇ ਉਸ %1$d ਮੈਂਬਰ ਨੂੰ ਦੁਬਾਰਾ ਭੇਜੋ ਜਿਸ ਨੂੰ ਨਹੀਂ ਮਿਲਿਆ</item>
+        <item quantity="other">%2$s ਦੇ ਉਹਨਾਂ %1$d ਮੈਂਬਰਾਂ ਨੂੰ ਦੁਬਾਰਾ ਭੇਜੋ ਜਿਨ੍ਹਾਂ ਨੂੰ ਨਹੀਂ ਮਿਲਿਆ</item>
+    </plurals>
+    <string name="outbox_card_label">%1$s ਨੂੰ ਸੁਨੇਹਾ: %2$s। %3$s</string>
+    <string name="outbox_card_group_label">ਗਰੁੱਪ %1$s ਵਿੱਚ ਸੁਨੇਹਾ: %2$s। %3$s</string>
+    <string name="outbox_delete_failed">ਸੁਨੇਹਾ ਨਹੀਂ ਮਿਟਿਆ। ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।</string>
+    <string name="outbox_send_again_failed">ਸੁਨੇਹਾ ਦੁਬਾਰਾ ਨਹੀਂ ਭੇਜਿਆ ਗਿਆ। ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।</string>
+    <string name="outbox_send_again_too_old">ਸੁਨੇਹਾ ਦੁਬਾਰਾ ਭੇਜਣ ਲਈ ਬਹੁਤ ਪੁਰਾਣਾ ਹੈ।</string>
+</resources>

@@ -1,0 +1,4 @@
+<resources>
+    <string name="voice_microphone_denied">Um Sprachnachrichten aufzunehmen, erlaube das Mikrofon für diese App in den Einstellungen.</string>
+    <string name="voice_recording_failed">Die Sprachnachricht konnte nicht aufgenommen werden. Versuche es noch einmal.</string>
+</resources>

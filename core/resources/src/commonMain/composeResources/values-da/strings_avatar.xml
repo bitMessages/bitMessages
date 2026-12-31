@@ -1,0 +1,136 @@
+<resources>
+    <string name="avatar_title">Vælg en avatar</string>
+    <string name="avatar_close_label">Luk uden at gemme</string>
+    <string name="avatar_preview_label">Din avatar: %1$s, %2$s</string>
+    <string name="avatar_caption_default">Standard, lavet ud fra din nøgle</string>
+    <string name="avatar_caption_chosen">Alle, som nettet når, ser den snart</string>
+    <string name="avatar_shuffle">Bland</string>
+    <string name="avatar_kind_shapes">Former</string>
+    <string name="avatar_kind_emoji">Emoji</string>
+    <string name="avatar_kind_letter">Bogstav</string>
+    <string name="avatar_color">Farve</string>
+    <string name="avatar_emoji_label">Emoji %1$s</string>
+    <string name="avatar_letter_label">Bogstavet %1$s</string>
+    <string name="avatar_letter_text">Det første bogstav i dit navn på den farve, du vælger. Det skifter, når du ændrer dit navn.</string>
+    <string name="avatar_group_title">Gruppens avatar</string>
+    <string name="avatar_back_label">Tilbage uden at gemme</string>
+    <string name="avatar_group_preview_label">Gruppens avatar: %1$s, %2$s</string>
+    <string name="avatar_group_caption_new">Alle i gruppen ser den</string>
+    <string name="avatar_group_caption_default">Standard, lavet ud fra gruppens id</string>
+    <string name="avatar_group_caption_chosen">Medlemmerne ser den ved næste gruppeopdatering</string>
+    <string name="avatar_group_letter_text">Det første bogstav i gruppens navn på den farve, du vælger. Det skifter, når gruppen får nyt navn.</string>
+    <string name="avatar_use_default">Brug standard</string>
+    <string name="avatar_change_label">Skift avatar</string>
+    <string-array name="avatar_shape_names">
+        <item>Sten</item>
+        <item>Diamant</item>
+        <item>Tinde</item>
+        <item>Sekskant</item>
+        <item>Dråbe</item>
+        <item>Blad</item>
+        <item>Hjerte</item>
+        <item>Halvmåne</item>
+        <item>Glimt</item>
+        <item>Stjerne</item>
+        <item>Brag</item>
+        <item>Sol</item>
+        <item>Asterisk</item>
+        <item>Timeglas</item>
+        <item>Vindmølle</item>
+        <item>Kompas</item>
+        <item>Trekløver</item>
+        <item>Blomst</item>
+        <item>Flor</item>
+        <item>Roset</item>
+        <item>Blomsterknop</item>
+        <item>Ring</item>
+        <item>Skydeskive</item>
+        <item>Planet</item>
+        <item>Striber</item>
+        <item>Bølger</item>
+        <item>Zigzag</item>
+        <item>Vinkler</item>
+        <item>Regnbue</item>
+        <item>Signal</item>
+        <item>Equalizer</item>
+        <item>Lyn</item>
+        <item>Fem</item>
+        <item>Triade</item>
+        <item>Glorie</item>
+        <item>Klynge</item>
+        <item>Skaktern</item>
+        <item>Fliser</item>
+        <item>Pixelhjerte</item>
+        <item>Kludetæppe</item>
+        <item>Smil</item>
+        <item>Blink</item>
+        <item>Spøgelse</item>
+        <item>Kat</item>
+        <item>Robot</item>
+        <item>Spire</item>
+        <item>Bjerg</item>
+        <item>Fisk</item>
+        <item>Sky</item>
+        <item>Snefnug</item>
+        <item>Grantræ</item>
+        <item>Svamp</item>
+        <item>Flamme</item>
+        <item>Kaktus</item>
+        <item>Pote</item>
+        <item>Fjer</item>
+        <item>Krone</item>
+        <item>Ædelsten</item>
+        <item>Nøgle</item>
+        <item>Anker</item>
+        <item>Paraply</item>
+        <item>Klokke</item>
+        <item>Krus</item>
+        <item>Drage</item>
+        <item>Terning</item>
+        <item>Spiral</item>
+        <item>Uendelighed</item>
+        <item>Havelåge</item>
+        <item>Halvdel</item>
+        <item>Kvarte</item>
+        <item>Cyklus</item>
+        <item>Led</item>
+        <item>Ugle</item>
+        <item>Fugl</item>
+        <item>Kanin</item>
+        <item>Bjørn</item>
+        <item>Frø</item>
+        <item>Ræv</item>
+        <item>Sommerfugl</item>
+        <item>Snegl</item>
+    </string-array>
+    <string-array name="avatar_color_names">
+        <item>Lys rosa</item>
+        <item>Lys abrikos</item>
+        <item>Lys sennep</item>
+        <item>Lys mos</item>
+        <item>Lys blågrøn</item>
+        <item>Lys himmel</item>
+        <item>Lys iris</item>
+        <item>Lys orkidé</item>
+        <item>Dyb rosa</item>
+        <item>Dyb abrikos</item>
+        <item>Dyb sennep</item>
+        <item>Dyb mos</item>
+        <item>Dyb blågrøn</item>
+        <item>Dyb himmel</item>
+        <item>Dyb iris</item>
+        <item>Dyb orkidé</item>
+        <item>Stengrå</item>
+        <item>Tåge</item>
+        <item>Grafit</item>
+        <item>Umbra</item>
+        <item>Lys koral</item>
+        <item>Lys lime</item>
+        <item>Lyst hav</item>
+        <item>Lys viol</item>
+        <item>Dyb koral</item>
+        <item>Dyb lime</item>
+        <item>Dybt hav</item>
+        <item>Dyb viol</item>
+    </string-array>
+</resources>

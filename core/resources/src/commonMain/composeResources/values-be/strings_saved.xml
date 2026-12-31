@@ -1,0 +1,21 @@
+<resources>
+    <string name="saved_title">Захаваныя паведамленні</string>
+    <string name="saved_only_here">Толькі на гэтым тэлефоне</string>
+    <string name="saved_system_line">Толькі на гэтым тэлефоне. Нічога адсюль не адпраўляецца.</string>
+    <string name="saved_empty_hint">Нататкі для сябе, толькі на гэтым тэлефоне.</string>
+    <string name="saved_composer_hint">Нататка для сябе</string>
+    <string name="saved_forwarded_from">Пераслана ад %1$s</string>
+    <string name="saved_forwarded_snackbar">Захавана ў «Захаваных паведамленнях»</string>
+    <string name="saved_forward_failed">Не ўдалося захаваць у «Захаваных паведамленнях»</string>
+    <string name="saved_text_failed">Не захавана. Ваш тэкст застаўся тут.</string>
+    <string name="saved_save">Захаваць</string>
+    <string name="saved_save_voice">Захаваць галасавое паведамленне</string>
+    <string name="saved_rec_review">Запіс, %1$s. Гатова да захавання</string>
+    <string name="saved_voice_failed">Не ўдалося захаваць галасавое паведамленне</string>
+    <string name="saved_forward_partly">Некаторыя паведамленні не захаваліся</string>
+    <string name="saved_wipe_header">Экстранае сціранне</string>
+    <string name="saved_wipe_erase">Сціраць і захаваныя паведамленні</string>
+    <string name="saved_wipe_erase_on">Сціраюцца разам з усімі чатамі</string>
+    <string name="saved_wipe_erase_off">Тэкставыя нататкі звычайна застаюцца пасля сцірання. Галасавыя паведамленні сціраюцца заўсёды.</string>
+    <string name="saved_wipe_note">Чаты і ваш ідэнтыфікатар сціраюцца заўсёды. Перасланае ў «Захаваных паведамленнях» можа паказаць, з кім вы размаўляеце.</string>
+</resources>

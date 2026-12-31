@@ -1,0 +1,6 @@
+<resources>
+    <string name="onboarding_avatar_note">മാറ്റാൻ അവതാറിൽ ടാപ്പ് ചെയ്യുക.</string>
+    <string name="onboarding_fingerprint_label">ഫിംഗർപ്രിന്റ്: %1$s</string>
+    <string name="onboarding_perm_note_android">Android 11-ലും അതിന് മുമ്പുള്ളവയിലും ആപ്പ് ലൊക്കേഷൻ അനുമതി ചോദിക്കും. Bluetooth സ്കാൻ ചെയ്യാൻ Android-ന് അത് വേണം.</string>
+    <string name="onboarding_location_body">Android 11-ലും അതിന് മുമ്പുള്ളവയിലും ലൊക്കേഷൻ ഓഫാണെങ്കിൽ Bluetooth ഫോണുകളൊന്നും കണ്ടെത്തില്ല. ആപ്പ് നിങ്ങളുടെ ലൊക്കേഷൻ ഉപയോഗിക്കുന്നില്ല.</string>
+</resources>

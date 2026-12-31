@@ -1,0 +1,23 @@
+<resources>
+    <string name="pairing_ask_title">ઝડપી ટ્રાન્સફર માટે પેર કરવું છે?</string>
+    <string name="pairing_ask_body">%1$sને 1 MBથી મોટા ફોટા અને ફાઇલો મોકલવા ઝડપી ટ્રાન્સફર જોઈએ. %1$sના ફોનને 6 અંકના PINથી એક વાર પેર કરવો પડશે.</string>
+    <string name="pairing_pair">પેર કરો</string>
+    <string name="pairing_pair_unavailable">પેર કરો, 6 અંક ભરાય ત્યાં સુધી ઉપલબ્ધ નથી</string>
+    <string name="pairing_show_title">આ PIN %1$sના ફોન પર નાખો</string>
+    <string name="pairing_show_body">બંને ફોન પાસે પાસે રાખો.</string>
+    <string name="pairing_pin_description">PIN: %1$s</string>
+    <string name="pairing_enter_title">%1$sના ફોન પરનો PIN નાખો</string>
+    <string name="pairing_enter_body">%1$sના ફોન પર 6 અંકનો PIN દેખાય છે.</string>
+    <string name="pairing_pin_label">6 અંકનો PIN</string>
+    <string name="pairing_pin_help">%1$sના ફોન પર દેખાય છે · 6માંથી %2$d અંક</string>
+    <string name="pairing_pin_help_description">%1$sના ફોન પર દેખાય છે. 6માંથી %2$d અંક.</string>
+    <string name="pairing_waiting_title">%1$s સાથે પેર થાય છે</string>
+    <string name="pairing_waiting_body">પેરિંગ પૂરું થાય ત્યાં સુધી બંને ફોન પાસે પાસે રાખો.</string>
+    <string name="pairing_progress">પેર થાય છે</string>
+    <string name="pairing_success_title">ઝડપી ટ્રાન્સફર ચાલુ છે</string>
+    <string name="pairing_success_body">%1$sને ફોટા અને ફાઇલો %1$s નજીકમાં હોય ત્યારે ઝડપી ટ્રાન્સફરથી જાય છે. %1$sની પ્રોફાઇલમાં હવે આ દેખાય છે.</string>
+    <string name="pairing_done">થઈ ગયું</string>
+    <string name="pairing_failure_title">પેરિંગ પૂરું થયું નહીં</string>
+    <string name="pairing_failure_body">ફોન પાસે પાસે રાખો અને Wi-Fi ચાલુ છે તે તપાસો. પછી ફરી પ્રયાસ કરો.</string>
+    <string name="pairing_try_again">ફરી પ્રયાસ કરો</string>
+</resources>

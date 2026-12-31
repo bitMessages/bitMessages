@@ -1,0 +1,57 @@
+<resources>
+    <plurals name="outbox_waiting">
+        <item quantity="one">%1$d bekliyor</item>
+        <item quantity="other">%1$d bekliyor</item>
+    </plurals>
+    <plurals name="outbox_failed">
+        <item quantity="one">%1$d gönderilemedi</item>
+        <item quantity="other">%1$d gönderilemedi</item>
+    </plurals>
+    <string name="outbox_summary">%1$s · %2$s</string>
+    <string name="outbox_summary_label">%1$s, %2$s</string>
+    <string name="outbox_nothing">Bekleyen yok</string>
+    <string name="outbox_line_android">Pil optimizasyonu, uygulamayı arka planda durdurabilir.</string>
+    <string name="outbox_line_ios">Uygulama açık değilken teslim daha yavaştır.</string>
+    <string name="outbox_line_empty">Menzil dışındaki kişilere ve grup üyelerine giden mesajlar burada bekler.</string>
+    <string name="outbox_reason_out_of_range">Şu saatten beri menzil dışında: %1$s</string>
+    <string name="outbox_reason_out_of_range_now">Menzil dışında</string>
+    <string name="outbox_reason_sending">Gönderiliyor</string>
+    <string name="outbox_reason_waiting_recipient">Karşı tarafın telefonu bekleniyor</string>
+    <string name="outbox_reason_in_range_not_sent">Menzilde, henüz gönderilmedi</string>
+    <string name="outbox_reason_no_peers">Yakında kimse yok, şu saatten beri: %1$s</string>
+    <string name="outbox_reason_photo">Bu fotoğraf, %1$s yakına gelince gönderilir.</string>
+    <string name="outbox_reason_delivered">%2$d kişiden %1$d kişiye teslim edildi</string>
+    <plurals name="outbox_reason_waiting_members">
+        <item quantity="one">%1$d kişi bekleniyor</item>
+        <item quantity="other">%1$d kişi bekleniyor</item>
+    </plurals>
+    <string name="outbox_reason_failed">Teslim edilmedi</string>
+    <plurals name="outbox_reason_not_delivered">
+        <item quantity="one">%1$d kişiye teslim edilmedi</item>
+        <item quantity="other">%1$d kişiye teslim edilmedi</item>
+    </plurals>
+    <string name="outbox_fails_in">%1$d saat sonra süresi dolar</string>
+    <plurals name="outbox_fails_in_label">
+        <item quantity="one">%1$d saat sonra süresi dolar</item>
+        <item quantity="other">%1$d saat sonra süresi dolar</item>
+    </plurals>
+    <string name="outbox_partly_delivered">%2$d kişiden %1$d kişiye teslim edildi. Giden kutusundaki süresi doldu</string>
+    <string name="outbox_too_old">Yeniden göndermek için çok eski</string>
+    <string name="outbox_cancel">İptal</string>
+    <string name="outbox_delete">Sil</string>
+    <string name="outbox_retry">Şimdi dene</string>
+    <string name="outbox_send_again">Yeniden gönder</string>
+    <string name="outbox_cancel_label">Mesajı iptal et, alıcı: %1$s</string>
+    <string name="outbox_retry_label">Mesajı şimdi göndermeyi dene, alıcı: %1$s</string>
+    <string name="outbox_delete_label">Mesajı sil, alıcı: %1$s</string>
+    <string name="outbox_send_again_label">Yeniden gönder, alıcı: %1$s</string>
+    <plurals name="outbox_send_again_group_label">
+        <item quantity="one">%2$s içinde ulaşmadığı %1$d kişiye yeniden gönder</item>
+        <item quantity="other">%2$s içinde ulaşmadığı %1$d kişiye yeniden gönder</item>
+    </plurals>
+    <string name="outbox_card_label">Alıcı: %1$s, mesaj: %2$s. %3$s</string>
+    <string name="outbox_card_group_label">%1$s grubuna mesaj: %2$s. %3$s</string>
+    <string name="outbox_delete_failed">Mesaj silinmedi. Tekrar dene.</string>
+    <string name="outbox_send_again_failed">Mesaj yeniden gönderilmedi. Tekrar dene.</string>
+    <string name="outbox_send_again_too_old">Mesaj, yeniden göndermek için çok eski.</string>
+</resources>

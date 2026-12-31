@@ -1,0 +1,11 @@
+<resources>
+    <string name="service_mesh_channel">Bluetooth ցանց</string>
+    <string name="service_mesh_title">Bluetooth ցանցը միացված է</string>
+    <string name="service_mesh_turn_off">Անջատել ֆոնային ռեժիմում</string>
+    <string name="notification_messages_channel">Հաղորդագրություններ</string>
+    <string name="notification_new_message">Նոր հաղորդագրություն</string>
+    <string name="notification_invitation">Հրավեր խումբ</string>
+    <string name="notification_mark_read">Նշել որպես կարդացված</string>
+    <string name="notification_reply_not_sent">Չի ուղարկվել</string>
+    <string name="notification_reply_kept">Չուղարկվեց։ Ձեր տեքստը զրույցում է։</string>
+</resources>

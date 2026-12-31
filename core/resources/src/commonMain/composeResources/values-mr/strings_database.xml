@@ -1,0 +1,16 @@
+<resources>
+    <string name="database_now_title">फोन आत्ता तुमचे मेसेज उघडू देत नाही</string>
+    <string name="database_now_body">ते अजूनही या फोनवर आहेत. ॲप उघडल्यावर दर वेळी पुन्हा प्रयत्न करते. समस्या राहिल्यास फोन रीस्टार्ट करा.</string>
+    <string name="database_not_ready_title">ॲप आत्ता सुरू होऊ शकत नाही</string>
+    <string name="database_not_ready_body">फोन सध्या ॲपला त्याच्या की सेव्ह करू देत नाही. ॲप उघडल्यावर दर वेळी पुन्हा प्रयत्न करते. समस्या राहिल्यास फोन रीस्टार्ट करा.</string>
+    <string name="database_damaged_title">तुमचे मेसेज उघडत नाहीत</string>
+    <string name="database_damaged_body">आधी फोन रीस्टार्ट करा, मग पुन्हा प्रयत्न करा. त्याने काम झाले नाही, तर तुम्ही सर्व काही पुसून नव्याने सुरुवात करू शकता.</string>
+    <string name="database_unreadable_title">तुमचे मेसेज या फोनवर उघडता येत नाहीत</string>
+    <string name="database_unreadable_body">ते परत मिळवता येत नाहीत. ॲप पुन्हा वापरण्यासाठी सर्व काही पुसून नव्याने सुरुवात करा.</string>
+    <string name="database_broken_title">या फोनवरील काही मेसेज वाचता येत नाहीत</string>
+    <string name="database_broken_body">काहीही हटवलेले नाही. पुन्हा प्रयत्न करा किंवा आधी फोन रीस्टार्ट करा. मग ॲप सेव्ह केलेले सर्व काही तपासेल, याला थोडा वेळ लागू शकतो. त्याने काम झाले नाही, तर तुम्ही सर्व काही पुसून नव्याने सुरुवात करू शकता. तेव्हा तुमचे मेसेज, संपर्क आणि ओळख कायमची जाईल.</string>
+    <string name="database_older_body">ते जुन्या चाचणी आवृत्तीतील आहेत आणि परत मिळवता येत नाहीत. ॲप पुन्हा वापरण्यासाठी सर्व काही पुसून नव्याने सुरुवात करा.</string>
+    <string name="database_try_again">पुन्हा प्रयत्न करा</string>
+    <string name="database_trying">प्रयत्न सुरू आहे…</string>
+    <string name="database_erase">पुसून नव्याने सुरुवात करा</string>
+</resources>

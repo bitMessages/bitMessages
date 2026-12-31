@@ -1,0 +1,31 @@
+<resources>
+    <string name="live_title">Live-Umgebung</string>
+    <plurals name="live_in_area">
+        <item quantity="one">%1$d in der Umgebung · Öffentlich</item>
+        <item quantity="other">%1$d in der Umgebung · Öffentlich</item>
+    </plurals>
+    <string name="live_out_of_range">Außer Reichweite</string>
+    <string name="live_public">Öffentlicher Chat</string>
+    <plurals name="live_in_area_description">
+        <item quantity="one">%1$d in der Umgebung, öffentlich</item>
+        <item quantity="other">%1$d in der Umgebung, öffentlich</item>
+    </plurals>
+    <string name="live_banner_public">Öffentlich. Nicht verschlüsselt. Alle, die das Mesh erreicht, können mitlesen.</string>
+    <string name="live_nickname_verified">%1$s, verifiziert</string>
+    <string name="live_nickname_fingerprint">%1$s, Fingerabdruck beginnt mit %2$s</string>
+    <string name="live_nickname_options">Optionen öffnen</string>
+    <string name="live_event_joined">%1$s ist jetzt in der Umgebung</string>
+    <string name="live_event_you_left">Du hast die Umgebung um %1$s verlassen</string>
+    <string name="live_empty_title">Noch keine Nachrichten</string>
+    <string name="live_empty_hint">Öffentlich, nicht verschlüsselt: Alle, die das Mesh erreicht, können mitlesen.</string>
+    <string name="live_composer_placeholder">An alle in der Umgebung schreiben</string>
+    <string name="live_send">An alle in der Umgebung senden</string>
+    <string name="live_nobody_near">Gerade ist niemand in der Nähe.</string>
+    <string name="live_not_sent">Nicht gesendet</string>
+    <string name="live_still_nobody">Immer noch niemand in der Nähe. Nicht gesendet.</string>
+    <string name="live_still_no_bluetooth">%1$s Nicht gesendet.</string>
+    <string name="live_counter_hint">Live-Nachrichten passen in ein Paket.</string>
+    <string name="live_counter_hint_over">Zu lang für die Live-Umgebung. Kürze die Nachricht.</string>
+    <string name="live_action_message_privately">Privat schreiben</string>
+    <string name="live_no_private_chat">Der private Chat konnte nicht geöffnet werden.</string>
+</resources>

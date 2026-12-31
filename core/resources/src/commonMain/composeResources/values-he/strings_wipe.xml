@@ -1,0 +1,28 @@
+<resources>
+    <string name="wipe_close">סגירה בלי למחוק</string>
+    <string name="wipe_screen_title">מחיקת חירום</string>
+    <string name="wipe_title">למחוק הכול?</string>
+    <string name="wipe_body">זה מוחק את כל הצ’אטים ואת הזהות שלך. אי אפשר לבטל את הפעולה.</string>
+    <string name="wipe_title_keep_saved">למחוק את הצ’אטים ואת הזהות שלך?</string>
+    <string name="wipe_body_keep_saved">זה מוחק את כל הצ’אטים, את הזהות שלך ואת ההודעות הקוליות ב’הודעות שמורות’. פתקי טקסט שם בדרך כלל נשארים בטלפון הזה, ומה שהועבר לשם יכול להראות עם מי דיברת. אי אפשר לבטל את הפעולה.</string>
+    <string name="wipe_failed_title">המחיקה לא הושלמה</string>
+    <string name="wipe_failed_body">חלק מהנתונים עדיין בטלפון הזה. לחיצה ארוכה על הכפתור תנסה שוב. אם זה ממשיך להיכשל, כדאי לפנות מקום או למחוק את האפליקציה.</string>
+    <string name="wipe_hold">לחיצה ארוכה למחיקה</string>
+    <string name="wipe_covered">אפליקציה אחרת מכסה את המסך. יש לסגור אותה כדי למחוק.</string>
+    <plurals name="wipe_hold_description">
+        <item quantity="one">מחיקת כל הנתונים. הקשה כפולה והחזקה למשך שנייה</item>
+        <item quantity="two">מחיקת כל הנתונים. הקשה כפולה והחזקה למשך %1$d שניות</item>
+        <item quantity="other">מחיקת כל הנתונים. הקשה כפולה והחזקה למשך %1$d שניות</item>
+    </plurals>
+    <plurals name="wipe_hold_description_keep_saved">
+        <item quantity="one">מחיקת הצ’אטים והזהות שלך. הקשה כפולה והחזקה למשך שנייה</item>
+        <item quantity="two">מחיקת הצ’אטים והזהות שלך. הקשה כפולה והחזקה למשך %1$d שניות</item>
+        <item quantity="other">מחיקת הצ’אטים והזהות שלך. הקשה כפולה והחזקה למשך %1$d שניות</item>
+    </plurals>
+    <string name="wipe_progress">התקדמות הלחיצה למחיקה</string>
+    <plurals name="wipe_progress_left">
+        <item quantity="one">המחיקה בעוד שנייה</item>
+        <item quantity="two">המחיקה בעוד %1$d שניות</item>
+        <item quantity="other">המחיקה בעוד %1$d שניות</item>
+    </plurals>
+</resources>

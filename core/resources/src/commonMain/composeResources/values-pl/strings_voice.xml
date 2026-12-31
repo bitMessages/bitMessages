@@ -1,0 +1,4 @@
+<resources>
+    <string name="voice_microphone_denied">Aby nagrywać wiadomości głosowe, zezwól tej aplikacji na mikrofon w ustawieniach.</string>
+    <string name="voice_recording_failed">Nie udało się nagrać wiadomości głosowej. Spróbuj ponownie.</string>
+</resources>

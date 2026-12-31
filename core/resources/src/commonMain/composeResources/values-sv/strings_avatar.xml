@@ -1,0 +1,136 @@
+<resources>
+    <string name="avatar_title">Välj en avatar</string>
+    <string name="avatar_close_label">Stäng utan att spara</string>
+    <string name="avatar_preview_label">Din avatar: %1$s, %2$s</string>
+    <string name="avatar_caption_default">Standard, skapad av din nyckel</string>
+    <string name="avatar_caption_chosen">Alla som nätet når ser den snart</string>
+    <string name="avatar_shuffle">Slumpa</string>
+    <string name="avatar_kind_shapes">Former</string>
+    <string name="avatar_kind_emoji">Emoji</string>
+    <string name="avatar_kind_letter">Bokstav</string>
+    <string name="avatar_color">Färg</string>
+    <string name="avatar_emoji_label">Emoji %1$s</string>
+    <string name="avatar_letter_label">Bokstaven %1$s</string>
+    <string name="avatar_letter_text">Första bokstaven i ditt namn, på färgen du väljer. Den ändras när du byter namn.</string>
+    <string name="avatar_group_title">Gruppavatar</string>
+    <string name="avatar_back_label">Tillbaka utan att spara</string>
+    <string name="avatar_group_preview_label">Gruppavatar: %1$s, %2$s</string>
+    <string name="avatar_group_caption_new">Alla i gruppen ser den</string>
+    <string name="avatar_group_caption_default">Standard, skapad av gruppens id</string>
+    <string name="avatar_group_caption_chosen">Medlemmarna ser den vid nästa gruppuppdatering</string>
+    <string name="avatar_group_letter_text">Första bokstaven i gruppens namn, på färgen du väljer. Den ändras när gruppen byter namn.</string>
+    <string name="avatar_use_default">Använd standard</string>
+    <string name="avatar_change_label">Byt avatar</string>
+    <string-array name="avatar_shape_names">
+        <item>Sten</item>
+        <item>Diamant</item>
+        <item>Topp</item>
+        <item>Hexagon</item>
+        <item>Droppe</item>
+        <item>Löv</item>
+        <item>Hjärta</item>
+        <item>Månskära</item>
+        <item>Glimt</item>
+        <item>Stjärna</item>
+        <item>Explosion</item>
+        <item>Sol</item>
+        <item>Asterisk</item>
+        <item>Timglas</item>
+        <item>Vindsnurra</item>
+        <item>Kompass</item>
+        <item>Klöver</item>
+        <item>Blomma</item>
+        <item>Blomning</item>
+        <item>Rosett</item>
+        <item>Blomster</item>
+        <item>Ring</item>
+        <item>Måltavla</item>
+        <item>Planet</item>
+        <item>Ränder</item>
+        <item>Vågor</item>
+        <item>Sicksack</item>
+        <item>Vinklar</item>
+        <item>Regnbåge</item>
+        <item>Signal</item>
+        <item>Equalizer</item>
+        <item>Blixt</item>
+        <item>Fem</item>
+        <item>Triad</item>
+        <item>Gloria</item>
+        <item>Klunga</item>
+        <item>Schackrutor</item>
+        <item>Plattor</item>
+        <item>Pixelhjärta</item>
+        <item>Lapptäcke</item>
+        <item>Leende</item>
+        <item>Blinkning</item>
+        <item>Spöke</item>
+        <item>Katt</item>
+        <item>Robot</item>
+        <item>Grodd</item>
+        <item>Berg</item>
+        <item>Fisk</item>
+        <item>Moln</item>
+        <item>Snöflinga</item>
+        <item>Gran</item>
+        <item>Svamp</item>
+        <item>Låga</item>
+        <item>Kaktus</item>
+        <item>Tass</item>
+        <item>Fjäder</item>
+        <item>Krona</item>
+        <item>Ädelsten</item>
+        <item>Nyckel</item>
+        <item>Ankare</item>
+        <item>Paraply</item>
+        <item>Klocka</item>
+        <item>Mugg</item>
+        <item>Drake</item>
+        <item>Kub</item>
+        <item>Spiral</item>
+        <item>Oändlighet</item>
+        <item>Nummertecken</item>
+        <item>Halva</item>
+        <item>Fjärdedelar</item>
+        <item>Cykel</item>
+        <item>Länkar</item>
+        <item>Uggla</item>
+        <item>Fågel</item>
+        <item>Kanin</item>
+        <item>Björn</item>
+        <item>Groda</item>
+        <item>Räv</item>
+        <item>Fjäril</item>
+        <item>Snigel</item>
+    </string-array>
+    <string-array name="avatar_color_names">
+        <item>Ljus ros</item>
+        <item>Ljus aprikos</item>
+        <item>Ljus senap</item>
+        <item>Ljus mossa</item>
+        <item>Ljus blågrön</item>
+        <item>Ljus himmel</item>
+        <item>Ljus iris</item>
+        <item>Ljus orkidé</item>
+        <item>Djup ros</item>
+        <item>Djup aprikos</item>
+        <item>Djup senap</item>
+        <item>Djup mossa</item>
+        <item>Djup blågrön</item>
+        <item>Djup himmel</item>
+        <item>Djup iris</item>
+        <item>Djup orkidé</item>
+        <item>Sten</item>
+        <item>Dimma</item>
+        <item>Grafit</item>
+        <item>Umbra</item>
+        <item>Ljus korall</item>
+        <item>Ljus lime</item>
+        <item>Ljust hav</item>
+        <item>Ljus viol</item>
+        <item>Djup korall</item>
+        <item>Djup lime</item>
+        <item>Djupt hav</item>
+        <item>Djup viol</item>
+    </string-array>
+</resources>

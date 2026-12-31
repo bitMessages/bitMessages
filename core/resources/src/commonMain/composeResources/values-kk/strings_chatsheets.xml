@@ -1,0 +1,148 @@
+<resources>
+    <string name="chatsheet_menu_view_profile">Профильді көру</string>
+    <string name="chatsheet_menu_search">Іздеу</string>
+    <string name="chatsheet_menu_mute">Дыбысын өшіру</string>
+    <string name="chatsheet_menu_unmute">Дыбысын қосу</string>
+    <string name="chatsheet_menu_clear_history">Осы телефондағы тарихты тазалау</string>
+    <string name="chatsheet_day_today">Бүгін</string>
+    <string name="chatsheet_day_yesterday">Кеше</string>
+    <string name="chatsheet_day_date">%1$d %2$s</string>
+    <string-array name="chatsheet_months">
+        <item>қаң.</item>
+        <item>ақп.</item>
+        <item>нау.</item>
+        <item>сәу.</item>
+        <item>мам.</item>
+        <item>мау.</item>
+        <item>шіл.</item>
+        <item>там.</item>
+        <item>қыр.</item>
+        <item>қаз.</item>
+        <item>қар.</item>
+        <item>жел.</item>
+    </string-array>
+    <string name="chatsheet_moment">%1$s %2$s</string>
+    <string name="chatsheet_size_kb">%1$d KB</string>
+    <string name="chatsheet_size_mb">%1$d,%2$d MB</string>
+    <string name="chatsheet_size_mb_whole">%1$d MB</string>
+    <string name="chatsheet_quote">«%1$s»</string>
+    <string name="chatsheet_body_photo">Фото</string>
+    <string name="chatsheet_body_voice">Дауыстық хабар</string>
+    <string name="chatsheet_body_with_size">%1$s · %2$s</string>
+    <string name="chatsheet_body_with_size_a11y">%1$s, %2$s</string>
+    <string name="chatsheet_info_title">Хабар туралы</string>
+    <string name="chatsheet_info_read">Оқылды</string>
+    <string name="chatsheet_info_failed">Жеткізілмеді</string>
+    <string name="chatsheet_info_received">Алынды</string>
+    <string name="chatsheet_info_edited">Өңделді</string>
+    <string name="chatsheet_info_edit_waiting">Екінші адам өзгерісті әлі алған жоқ</string>
+    <string name="chatsheet_info_transport">Тасымал түрі</string>
+    <string name="chatsheet_info_fast_transfer">Жылдам тасымал</string>
+    <string name="chatsheet_info_path">Жолы</string>
+    <string name="chatsheet_info_path_direct">Тікелей</string>
+    <plurals name="chatsheet_info_path_hops">
+        <item quantity="one">%1$d қадам арқылы</item>
+        <item quantity="other">%1$d қадам арқылы</item>
+    </plurals>
+    <string name="chatsheet_emoji_title">Реакция қосу</string>
+    <string name="chatsheet_emoji_search">Эмодзи іздеу</string>
+    <string name="chatsheet_emoji_categories">Эмодзи санаттары</string>
+    <string name="chatsheet_emoji_cat_recent">Соңғылар</string>
+    <string name="chatsheet_emoji_cat_smileys">Беттер мен адамдар</string>
+    <string name="chatsheet_emoji_cat_animals">Жануарлар мен табиғат</string>
+    <string name="chatsheet_emoji_cat_food">Тағам мен сусын</string>
+    <string name="chatsheet_emoji_cat_travel">Саяхат пен орындар</string>
+    <string name="chatsheet_emoji_cat_activities">Әрекеттер</string>
+    <string name="chatsheet_emoji_cat_objects">Заттар</string>
+    <string name="chatsheet_emoji_cat_symbols">Таңбалар</string>
+    <string name="chatsheet_emoji_cat_flags">Жалаулар</string>
+    <plurals name="chatsheet_emoji_results">
+        <item quantity="one">%1$d нәтиже</item>
+        <item quantity="other">%1$d нәтиже</item>
+    </plurals>
+    <string name="chatsheet_emoji_footer_browse">Қосу үшін түртіңіз. Ерекшеленгендері сіздікі: алып тастау үшін түртіңіз.</string>
+    <string name="chatsheet_emoji_footer_search">Қосу үшін біреуін түртіңіз. Өзіңіздікін алып тастау үшін ерекшеленгенін түртіңіз.</string>
+    <string name="chatsheet_emoji_react">Реакция қою</string>
+    <string name="chatsheet_emoji_remove">Реакцияңызды алып тастау</string>
+    <plurals name="chatsheet_reactions_title">
+        <item quantity="one">%1$d реакция</item>
+        <item quantity="other">%1$d реакция</item>
+    </plurals>
+    <string name="chatsheet_reactions_you">Сіз</string>
+    <plurals name="chatsheet_reactions_row">
+        <item quantity="one">%1$s: %2$d реакция</item>
+        <item quantity="other">%1$s: %2$d реакция</item>
+    </plurals>
+    <string name="chatsheet_reactions_yours">Реакцияңыз: %1$s</string>
+    <string name="chatsheet_reactions_remove">Алып тастау</string>
+    <string name="chatsheet_reactions_peer">%1$s реакция қойды: %2$s</string>
+    <string name="chatsheet_reactions_add">Реакция қосу</string>
+    <string name="chatsheet_attach_title">Фото немесе файл тіркеу</string>
+    <string name="chatsheet_attach_recent">Соңғылар</string>
+    <string name="chatsheet_attach_gallery">Галерея</string>
+    <string name="chatsheet_attach_files">Файлдар</string>
+    <string name="chatsheet_attach_files_note">Файлдар сол күйінде, ішінде сақталған бүкіл ақпаратпен бірге жіберіледі.</string>
+    <plurals name="chatsheet_attach_partial">
+        <item quantity="one">Сіз %1$d фотоға рұқсат бердіңіз.</item>
+        <item quantity="other">Сіз %1$d фотоға рұқсат бердіңіз.</item>
+    </plurals>
+    <string name="chatsheet_attach_manage">Басқару</string>
+    <string name="chatsheet_attach_bluetooth_only">Бұл чатқа қазір тек Bluetooth жетеді. Әр фото 1 MB-тан кіші болып сығылады. 1 MB-тан үлкен файлдарға жылдам тасымал керек.</string>
+    <string name="chatsheet_attach_photo">Фото, %1$s</string>
+    <string name="chatsheet_attach_photo_selected">Фото, %1$s, таңдалды: %2$d</string>
+    <string name="chatsheet_attach_none_title">Фотоларыңызға рұқсат беріңіз</string>
+    <string name="chatsheet_attach_none_body">Соңғы фотолар осында көрсетіледі. Фотоларды бір-бірлеп те таңдауға болады.</string>
+    <string name="chatsheet_attach_choose">Галереядан таңдау</string>
+    <string name="chatsheet_attach_allow">Рұқсат беру</string>
+    <string name="chatsheet_attach_original">Түпнұсқа сапа</string>
+    <string name="chatsheet_attach_original_off">Өшірулі: әр фото 1 MB-тан кіші болып сығылады.</string>
+    <string name="chatsheet_attach_original_on">Фотолар сол күйінде жіберіледі. Көлемі үлкенірек, жіберілуі баяуырақ.</string>
+    <string name="chatsheet_attach_original_needs_fast">Жылдам тасымал керек</string>
+    <plurals name="chatsheet_attach_selected">
+        <item quantity="one">%1$d таңдалды</item>
+        <item quantity="other">%1$d таңдалды</item>
+    </plurals>
+    <string name="chatsheet_attach_select">Фотоларды таңдаңыз</string>
+    <string name="chatsheet_attach_send">Жіберу</string>
+    <string name="chatsheet_attach_send_count">Жіберу: %1$d · %2$s</string>
+    <string name="chatsheet_attach_send_count_a11y">Жіберу: %1$d, %2$s</string>
+    <string name="chatsheet_forward_title">Кімге қайта жіберу керек</string>
+    <string name="chatsheet_forward_search">Адамдар мен топтарды іздеу</string>
+    <string name="chatsheet_forward_nearby">Жақын маңда</string>
+    <string name="chatsheet_forward_waits">Байланыс аясынан тыс. Жіберу кезегінде күтеді.</string>
+    <string name="chatsheet_forward_photos_nearby">Байланыс аясынан тыс. Фотолар тек жақын маңдағы адамдарға жіберіледі.</string>
+    <plurals name="chatsheet_forward_members">
+        <item quantity="one">%1$d мүше</item>
+        <item quantity="other">%1$d мүше</item>
+    </plurals>
+    <plurals name="chatsheet_forward_members_in_range">
+        <item quantity="one">Байланыс аясындағы %1$d мүше алады</item>
+        <item quantity="other">Байланыс аясындағы %1$d мүше алады</item>
+    </plurals>
+    <string name="chatsheet_forward_not_available">Қолжетімсіз</string>
+    <plurals name="chatsheet_forward_send">
+        <item quantity="one">%1$d чатқа жіберу</item>
+        <item quantity="other">%1$d чатқа жіберу</item>
+    </plurals>
+    <string name="chatsheet_forward_none">Адамдар немесе топтар табылмады</string>
+    <string name="chatsheet_delete_one_title">Бұл хабар осы телефоннан жойылсын ба?</string>
+    <plurals name="chatsheet_delete_many_title">
+        <item quantity="one">Осы телефоннан %1$d хабар жойылсын ба?</item>
+        <item quantity="other">Осы телефоннан %1$d хабар жойылсын ба?</item>
+    </plurals>
+    <string name="chatsheet_delete_one_body">Ол %1$s пайдаланушысының телефонында қалады. Бұл әрекетті қайтару мүмкін емес.</string>
+    <string name="chatsheet_delete_many_body">Олар %1$s пайдаланушысының телефонында қалады. Бұл әрекетті қайтару мүмкін емес.</string>
+    <string name="chatsheet_delete_alone_body">Бұл әрекетті қайтару мүмкін емес.</string>
+    <string name="chatsheet_delete_confirm">Жою</string>
+    <string name="chatsheet_delete_everyone_option">%1$s үшін де жою</string>
+    <string name="chatsheet_delete_everyone_one_title">Бұл хабар барлығы үшін жойылсын ба?</string>
+    <plurals name="chatsheet_delete_everyone_many_title">
+        <item quantity="one">%1$d хабар барлығы үшін жойылсын ба?</item>
+        <item quantity="other">%1$d хабар барлығы үшін жойылсын ба?</item>
+    </plurals>
+    <string name="chatsheet_delete_everyone_one_body">Ол %1$s пайдаланушысының телефонынан да сол телефон байланыс аясына кіргенде жойылады. Бұл әрекетті қайтару мүмкін емес.</string>
+    <string name="chatsheet_delete_everyone_many_body">Олар %1$s пайдаланушысының телефонынан да сол телефон байланыс аясына кіргенде жойылады. Бұл әрекетті қайтару мүмкін емес.</string>
+    <string name="chatsheet_clear_history_title">Осы телефондағы тарих тазалансын ба?</string>
+    <string name="chatsheet_clear_history_body">Хабарлар %1$s пайдаланушысының телефонында қалады. Әлі кетпеген хабарларыңыз жіберілмейді. Бұл әрекетті қайтару мүмкін емес.</string>
+    <string name="chatsheet_clear_history_confirm">Тазалау</string>
+</resources>

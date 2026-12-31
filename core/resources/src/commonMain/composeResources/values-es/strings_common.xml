@@ -1,0 +1,20 @@
+<resources>
+    <string name="common_back">Atrás</string>
+    <string name="common_close">Cerrar</string>
+    <string name="common_cancel">Cancelar</string>
+    <string name="common_ok">Aceptar</string>
+    <string name="common_more_options">Más opciones</string>
+    <string name="common_clear_search">Borrar la búsqueda</string>
+    <string name="common_loading">Cargando</string>
+    <string name="common_expanded">Desplegado</string>
+    <string name="common_collapsed">Contraído</string>
+    <string name="common_network_details">Abrir los detalles de la red</string>
+    <string name="common_reactions_show_all">Mostrar quién ha reaccionado</string>
+    <string name="common_not_saved">No guardado</string>
+    <plurals name="common_reactions_more">
+        <item quantity="one">%1$d reacción más</item>
+        <item quantity="other">%1$d reacciones más</item>
+    </plurals>
+    <string name="common_clock_title">Revisa la fecha y la hora</string>
+    <string name="common_clock_body">Este teléfono y otro cercano tienen horas distintas, así que no pueden conectarse. Activa la fecha y la hora automáticas en Ajustes.</string>
+</resources>

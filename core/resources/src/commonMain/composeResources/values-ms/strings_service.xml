@@ -1,0 +1,11 @@
+<resources>
+    <string name="service_mesh_channel">Rangkaian Bluetooth</string>
+    <string name="service_mesh_title">Rangkaian Bluetooth hidup</string>
+    <string name="service_mesh_turn_off">Matikan di latar belakang</string>
+    <string name="notification_messages_channel">Mesej</string>
+    <string name="notification_new_message">Mesej baharu</string>
+    <string name="notification_invitation">Jemputan ke kumpulan</string>
+    <string name="notification_mark_read">Tanda sebagai dibaca</string>
+    <string name="notification_reply_not_sent">Tidak dihantar</string>
+    <string name="notification_reply_kept">Tidak dihantar. Teks anda ada dalam sembang.</string>
+</resources>

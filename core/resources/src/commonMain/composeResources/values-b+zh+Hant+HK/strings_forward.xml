@@ -1,0 +1,10 @@
+<resources>
+    <plurals name="forward_done">
+        <item quantity="other">已轉傳到 %1$d 個聊天</item>
+    </plurals>
+    <string name="forward_failed">無法轉傳</string>
+    <string name="forward_partly">部分訊息未轉傳</string>
+    <plurals name="forward_count">
+        <item quantity="other">%1$d 則訊息</item>
+    </plurals>
+</resources>

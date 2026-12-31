@@ -1,0 +1,19 @@
+<resources>
+    <string name="people_scan_qr">Сканувати QR-код</string>
+    <string name="people_section_in_area">Зараз у зоні · %1$d</string>
+    <string name="people_section_in_area_label">Зараз у зоні, %1$d</string>
+    <string name="people_section_in_area_empty">Зараз у зоні</string>
+    <string name="people_section_favorites">Обране</string>
+    <string name="people_section_verified">Підтверджені</string>
+    <string name="people_section_recent">Нещодавно були поруч</string>
+    <string name="people_section_results">Результати за запитом «%1$s»</string>
+    <string name="people_no_one_refresh">Зараз у зоні нікого немає. Потягніть вниз, щоб пошукати ще раз.</string>
+    <string name="people_no_one">Зараз у зоні нікого немає.</string>
+    <string name="people_no_results">Немає людей за запитом «%1$s».</string>
+    <string name="people_seen">Востаннє поруч: %1$s</string>
+    <string name="people_favorite">обране</string>
+    <string name="people_open_profile">Відкрити профіль</string>
+    <string name="people_empty_title">Поки нікого немає</string>
+    <string name="people_empty_body">Люди з’являються тут, коли вони в зоні.</string>
+    <string name="people_no_selection">Виберіть людину</string>
+</resources>

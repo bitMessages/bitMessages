@@ -1,0 +1,31 @@
+<resources>
+    <string name="live_title">Zone en direct</string>
+    <plurals name="live_in_area">
+        <item quantity="one">%1$d dans la zone · Public</item>
+        <item quantity="other">%1$d dans la zone · Public</item>
+    </plurals>
+    <string name="live_out_of_range">Hors de portée</string>
+    <string name="live_public">Discussion publique</string>
+    <plurals name="live_in_area_description">
+        <item quantity="one">%1$d dans la zone, public</item>
+        <item quantity="other">%1$d dans la zone, public</item>
+    </plurals>
+    <string name="live_banner_public">Public. Non chiffré. Toute personne que le réseau atteint peut lire.</string>
+    <string name="live_nickname_verified">%1$s, vérifié</string>
+    <string name="live_nickname_fingerprint">%1$s, l’empreinte commence par %2$s</string>
+    <string name="live_nickname_options">Ouvrir les options</string>
+    <string name="live_event_joined">%1$s est arrivé dans la zone</string>
+    <string name="live_event_you_left">Vous avez quitté la zone à %1$s</string>
+    <string name="live_empty_title">Aucun message pour l’instant</string>
+    <string name="live_empty_hint">Public, non chiffré : toute personne que le réseau atteint peut lire.</string>
+    <string name="live_composer_placeholder">Écrire à tous dans la zone</string>
+    <string name="live_send">Envoyer à tous dans la zone</string>
+    <string name="live_nobody_near">Personne à proximité pour le moment.</string>
+    <string name="live_not_sent">Non envoyé</string>
+    <string name="live_still_nobody">Toujours personne à proximité. Non envoyé.</string>
+    <string name="live_still_no_bluetooth">%1$s Non envoyé.</string>
+    <string name="live_counter_hint">Les messages en direct tiennent dans un seul paquet.</string>
+    <string name="live_counter_hint_over">Trop long pour la zone en direct. Raccourcissez-le.</string>
+    <string name="live_action_message_privately">Écrire en privé</string>
+    <string name="live_no_private_chat">Impossible d’ouvrir la discussion privée.</string>
+</resources>

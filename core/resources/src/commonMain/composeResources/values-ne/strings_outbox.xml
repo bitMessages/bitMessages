@@ -1,0 +1,57 @@
+<resources>
+    <plurals name="outbox_waiting">
+        <item quantity="one">%1$d पर्खाइमा</item>
+        <item quantity="other">%1$d पर्खाइमा</item>
+    </plurals>
+    <plurals name="outbox_failed">
+        <item quantity="one">%1$d असफल</item>
+        <item quantity="other">%1$d असफल</item>
+    </plurals>
+    <string name="outbox_summary">%1$s · %2$s</string>
+    <string name="outbox_summary_label">%1$s, %2$s</string>
+    <string name="outbox_nothing">पर्खाइमा केही छैन</string>
+    <string name="outbox_line_android">ब्याट्री अप्टिमाइजेसनले ब्याकग्राउन्डमा एप रोक्न सक्छ।</string>
+    <string name="outbox_line_ios">एप खुला नहुँदा सन्देश ढिलो पुग्छ।</string>
+    <string name="outbox_line_empty">दायराबाहिरका peer र समूह सदस्यका लागि सन्देश यहाँ पर्खन्छन्।</string>
+    <string name="outbox_reason_out_of_range">Peer दायराबाहिर, अन्तिम पटक देखिएको: %1$s</string>
+    <string name="outbox_reason_out_of_range_now">Peer दायराबाहिर</string>
+    <string name="outbox_reason_sending">अहिले पठाउँदै</string>
+    <string name="outbox_reason_waiting_recipient">पाउने व्यक्तिको फोन पर्खँदै</string>
+    <string name="outbox_reason_in_range_not_sent">Peer दायराभित्र छ, अझै पठाइएको छैन</string>
+    <string name="outbox_reason_no_peers">नजिकै कुनै peer छैन, अन्तिम पटक देखिएको: %1$s</string>
+    <string name="outbox_reason_photo">%1$s नजिक आएपछि यो फोटो जान्छ।</string>
+    <string name="outbox_reason_delivered">%2$d मध्ये %1$d जनाकहाँ पुग्यो</string>
+    <plurals name="outbox_reason_waiting_members">
+        <item quantity="one">%1$d सदस्यलाई पर्खँदै</item>
+        <item quantity="other">%1$d सदस्यलाई पर्खँदै</item>
+    </plurals>
+    <string name="outbox_reason_failed">पुगेन</string>
+    <plurals name="outbox_reason_not_delivered">
+        <item quantity="one">%1$d सदस्यकहाँ पुगेन</item>
+        <item quantity="other">%1$d सदस्यकहाँ पुगेन</item>
+    </plurals>
+    <string name="outbox_fails_in">%1$d घण्टामा रद्द हुन्छ</string>
+    <plurals name="outbox_fails_in_label">
+        <item quantity="one">%1$d घण्टामा रद्द हुन्छ</item>
+        <item quantity="other">%1$d घण्टामा रद्द हुन्छ</item>
+    </plurals>
+    <string name="outbox_partly_delivered">%2$d मध्ये %1$d जनाकहाँ पुग्यो। आउटबक्सको समयसीमा सकियो</string>
+    <string name="outbox_too_old">फेरि पठाउन धेरै पुरानो</string>
+    <string name="outbox_cancel">रद्द गर्नुहोस्</string>
+    <string name="outbox_delete">मेटाउनुहोस्</string>
+    <string name="outbox_retry">अहिले फेरि प्रयास गर्नुहोस्</string>
+    <string name="outbox_send_again">फेरि पठाउनुहोस्</string>
+    <string name="outbox_cancel_label">%1$s लाई पठाइने सन्देश रद्द गर्नुहोस्</string>
+    <string name="outbox_retry_label">%1$s लाई सन्देश अहिले फेरि पठाएर हेर्नुहोस्</string>
+    <string name="outbox_delete_label">%1$s लाई पठाइने सन्देश मेटाउनुहोस्</string>
+    <string name="outbox_send_again_label">%1$s लाई फेरि पठाउनुहोस्</string>
+    <plurals name="outbox_send_again_group_label">
+        <item quantity="one">%2$s का नपाएका %1$d सदस्यलाई फेरि पठाउनुहोस्</item>
+        <item quantity="other">%2$s का नपाएका %1$d सदस्यलाई फेरि पठाउनुहोस्</item>
+    </plurals>
+    <string name="outbox_card_label">%1$s लाई सन्देश: %2$s। %3$s</string>
+    <string name="outbox_card_group_label">%1$s समूहमा सन्देश: %2$s। %3$s</string>
+    <string name="outbox_delete_failed">सन्देश मेटाइएन। फेरि प्रयास गर्नुहोस्।</string>
+    <string name="outbox_send_again_failed">सन्देश फेरि पठाइएन। फेरि प्रयास गर्नुहोस्।</string>
+    <string name="outbox_send_again_too_old">यो सन्देश फेरि पठाउन धेरै पुरानो छ।</string>
+</resources>

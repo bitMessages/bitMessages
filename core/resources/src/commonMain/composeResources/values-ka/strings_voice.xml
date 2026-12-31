@@ -1,0 +1,4 @@
+<resources>
+    <string name="voice_microphone_denied">ხმოვანი შეტყობინებების ჩასაწერად დაუშვით მიკროფონი ამ აპისთვის პარამეტრებში.</string>
+    <string name="voice_recording_failed">ხმოვანი შეტყობინება ვერ ჩაიწერა. სცადეთ ხელახლა.</string>
+</resources>

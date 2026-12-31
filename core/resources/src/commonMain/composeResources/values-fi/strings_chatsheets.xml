@@ -1,0 +1,148 @@
+<resources>
+    <string name="chatsheet_menu_view_profile">Näytä profiili</string>
+    <string name="chatsheet_menu_search">Haku</string>
+    <string name="chatsheet_menu_mute">Mykistä</string>
+    <string name="chatsheet_menu_unmute">Poista mykistys</string>
+    <string name="chatsheet_menu_clear_history">Tyhjennä historia tästä puhelimesta</string>
+    <string name="chatsheet_day_today">Tänään</string>
+    <string name="chatsheet_day_yesterday">Eilen</string>
+    <string name="chatsheet_day_date">%1$d. %2$s</string>
+    <string-array name="chatsheet_months">
+        <item>tammik.</item>
+        <item>helmik.</item>
+        <item>maalisk.</item>
+        <item>huhtik.</item>
+        <item>toukok.</item>
+        <item>kesäk.</item>
+        <item>heinäk.</item>
+        <item>elok.</item>
+        <item>syysk.</item>
+        <item>lokak.</item>
+        <item>marrask.</item>
+        <item>jouluk.</item>
+    </string-array>
+    <string name="chatsheet_moment">%1$s %2$s</string>
+    <string name="chatsheet_size_kb">%1$d kt</string>
+    <string name="chatsheet_size_mb">%1$d,%2$d Mt</string>
+    <string name="chatsheet_size_mb_whole">%1$d Mt</string>
+    <string name="chatsheet_quote">”%1$s”</string>
+    <string name="chatsheet_body_photo">Kuva</string>
+    <string name="chatsheet_body_voice">Ääniviesti</string>
+    <string name="chatsheet_body_with_size">%1$s · %2$s</string>
+    <string name="chatsheet_body_with_size_a11y">%1$s, %2$s</string>
+    <string name="chatsheet_info_title">Viestin tiedot</string>
+    <string name="chatsheet_info_read">Luettu</string>
+    <string name="chatsheet_info_failed">Ei toimitettu</string>
+    <string name="chatsheet_info_received">Vastaanotettu</string>
+    <string name="chatsheet_info_edited">Muokattu</string>
+    <string name="chatsheet_info_edit_waiting">Toinen henkilö ei ole vielä saanut muutosta</string>
+    <string name="chatsheet_info_transport">Siirtotapa</string>
+    <string name="chatsheet_info_fast_transfer">Nopea siirto</string>
+    <string name="chatsheet_info_path">Reitti</string>
+    <string name="chatsheet_info_path_direct">Suora</string>
+    <plurals name="chatsheet_info_path_hops">
+        <item quantity="one">%1$d hypyn kautta</item>
+        <item quantity="other">%1$d hypyn kautta</item>
+    </plurals>
+    <string name="chatsheet_emoji_title">Lisää reaktio</string>
+    <string name="chatsheet_emoji_search">Hae emojia</string>
+    <string name="chatsheet_emoji_categories">Emojiluokat</string>
+    <string name="chatsheet_emoji_cat_recent">Viimeisimmät</string>
+    <string name="chatsheet_emoji_cat_smileys">Hymiöt ja ihmiset</string>
+    <string name="chatsheet_emoji_cat_animals">Eläimet ja luonto</string>
+    <string name="chatsheet_emoji_cat_food">Ruoka ja juoma</string>
+    <string name="chatsheet_emoji_cat_travel">Matkat ja paikat</string>
+    <string name="chatsheet_emoji_cat_activities">Aktiviteetit</string>
+    <string name="chatsheet_emoji_cat_objects">Esineet</string>
+    <string name="chatsheet_emoji_cat_symbols">Symbolit</string>
+    <string name="chatsheet_emoji_cat_flags">Liput</string>
+    <plurals name="chatsheet_emoji_results">
+        <item quantity="one">%1$d tulos</item>
+        <item quantity="other">%1$d tulosta</item>
+    </plurals>
+    <string name="chatsheet_emoji_footer_browse">Lisää napauttamalla. Korostetut ovat sinun: poista napauttamalla.</string>
+    <string name="chatsheet_emoji_footer_search">Lisää napauttamalla. Poista omasi napauttamalla korostettua.</string>
+    <string name="chatsheet_emoji_react">Reagoi</string>
+    <string name="chatsheet_emoji_remove">Poista reaktiosi</string>
+    <plurals name="chatsheet_reactions_title">
+        <item quantity="one">%1$d reaktio</item>
+        <item quantity="other">%1$d reaktiota</item>
+    </plurals>
+    <string name="chatsheet_reactions_you">Sinä</string>
+    <plurals name="chatsheet_reactions_row">
+        <item quantity="one">%1$s: %2$d reaktio</item>
+        <item quantity="other">%1$s: %2$d reaktiota</item>
+    </plurals>
+    <string name="chatsheet_reactions_yours">Reaktiosi: %1$s</string>
+    <string name="chatsheet_reactions_remove">Poista</string>
+    <string name="chatsheet_reactions_peer">%1$s reagoi: %2$s</string>
+    <string name="chatsheet_reactions_add">Lisää reaktio</string>
+    <string name="chatsheet_attach_title">Liitä kuvia tai tiedostoja</string>
+    <string name="chatsheet_attach_recent">Viimeisimmät</string>
+    <string name="chatsheet_attach_gallery">Galleria</string>
+    <string name="chatsheet_attach_files">Tiedostot</string>
+    <string name="chatsheet_attach_files_note">Tiedostot lähetetään sellaisinaan, myös niihin tallennetut tiedot.</string>
+    <plurals name="chatsheet_attach_partial">
+        <item quantity="one">Sallit pääsyn %1$d kuvaan.</item>
+        <item quantity="other">Sallit pääsyn %1$d kuvaan.</item>
+    </plurals>
+    <string name="chatsheet_attach_manage">Hallitse</string>
+    <string name="chatsheet_attach_bluetooth_only">Tähän keskusteluun pääsee nyt vain Bluetoothilla. Kuvat pakataan alle 1 Mt:n kokoisiksi. Yli 1 Mt:n tiedostot vaativat nopean siirron.</string>
+    <string name="chatsheet_attach_photo">Kuva, %1$s</string>
+    <string name="chatsheet_attach_photo_selected">Kuva, %1$s, valittu %2$d</string>
+    <string name="chatsheet_attach_none_title">Salli pääsy kuviisi</string>
+    <string name="chatsheet_attach_none_body">Viimeisimmät kuvat näkyvät tässä. Voit myös valita kuvat yksitellen.</string>
+    <string name="chatsheet_attach_choose">Valitse galleriasta</string>
+    <string name="chatsheet_attach_allow">Salli pääsy</string>
+    <string name="chatsheet_attach_original">Alkuperäinen laatu</string>
+    <string name="chatsheet_attach_original_off">Pois: kuvat pakataan alle 1 Mt:n kokoisiksi.</string>
+    <string name="chatsheet_attach_original_on">Lähettää kuvat sellaisinaan. Suurempi ja hitaampi.</string>
+    <string name="chatsheet_attach_original_needs_fast">Vaatii nopean siirron</string>
+    <plurals name="chatsheet_attach_selected">
+        <item quantity="one">%1$d valittu</item>
+        <item quantity="other">%1$d valittu</item>
+    </plurals>
+    <string name="chatsheet_attach_select">Valitse kuvat</string>
+    <string name="chatsheet_attach_send">Lähetä</string>
+    <string name="chatsheet_attach_send_count">Lähetä %1$d · %2$s</string>
+    <string name="chatsheet_attach_send_count_a11y">Lähetä %1$d, %2$s</string>
+    <string name="chatsheet_forward_title">Välitä</string>
+    <string name="chatsheet_forward_search">Hae ihmisiä ja ryhmiä</string>
+    <string name="chatsheet_forward_nearby">Lähellä</string>
+    <string name="chatsheet_forward_waits">Kantaman ulkopuolella. Odottaa Lähtevissä.</string>
+    <string name="chatsheet_forward_photos_nearby">Kantaman ulkopuolella. Kuvat menevät vain lähellä oleville.</string>
+    <plurals name="chatsheet_forward_members">
+        <item quantity="one">%1$d jäsen</item>
+        <item quantity="other">%1$d jäsentä</item>
+    </plurals>
+    <plurals name="chatsheet_forward_members_in_range">
+        <item quantity="one">%1$d kantaman sisällä oleva jäsen saa sen</item>
+        <item quantity="other">%1$d kantaman sisällä olevaa jäsentä saa sen</item>
+    </plurals>
+    <string name="chatsheet_forward_not_available">Ei käytettävissä</string>
+    <plurals name="chatsheet_forward_send">
+        <item quantity="one">Lähetä %1$d keskusteluun</item>
+        <item quantity="other">Lähetä %1$d keskusteluun</item>
+    </plurals>
+    <string name="chatsheet_forward_none">Ihmisiä tai ryhmiä ei löytynyt</string>
+    <string name="chatsheet_delete_one_title">Poistetaanko viesti tästä puhelimesta?</string>
+    <plurals name="chatsheet_delete_many_title">
+        <item quantity="one">Poistetaanko %1$d viesti tästä puhelimesta?</item>
+        <item quantity="other">Poistetaanko %1$d viestiä tästä puhelimesta?</item>
+    </plurals>
+    <string name="chatsheet_delete_one_body">Se jää henkilön %1$s puhelimeen. Tätä ei voi kumota.</string>
+    <string name="chatsheet_delete_many_body">Ne jäävät henkilön %1$s puhelimeen. Tätä ei voi kumota.</string>
+    <string name="chatsheet_delete_alone_body">Tätä ei voi kumota.</string>
+    <string name="chatsheet_delete_confirm">Poista</string>
+    <string name="chatsheet_delete_everyone_option">Poista myös: %1$s</string>
+    <string name="chatsheet_delete_everyone_one_title">Poistetaanko viesti kaikilta?</string>
+    <plurals name="chatsheet_delete_everyone_many_title">
+        <item quantity="one">Poistetaanko %1$d viesti kaikilta?</item>
+        <item quantity="other">Poistetaanko %1$d viestiä kaikilta?</item>
+    </plurals>
+    <string name="chatsheet_delete_everyone_one_body">Se poistuu myös henkilön %1$s puhelimesta, kun se on kantaman sisällä. Tätä ei voi kumota.</string>
+    <string name="chatsheet_delete_everyone_many_body">Ne poistuvat myös henkilön %1$s puhelimesta, kun se on kantaman sisällä. Tätä ei voi kumota.</string>
+    <string name="chatsheet_clear_history_title">Tyhjennetäänkö historia tästä puhelimesta?</string>
+    <string name="chatsheet_clear_history_body">Viestit jäävät henkilön %1$s puhelimeen. Omiasi, jotka eivät ole vielä lähteneet, ei lähetetä. Tätä ei voi kumota.</string>
+    <string name="chatsheet_clear_history_confirm">Tyhjennä</string>
+</resources>

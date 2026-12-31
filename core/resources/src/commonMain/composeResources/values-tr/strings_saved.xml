@@ -1,0 +1,21 @@
+<resources>
+    <string name="saved_title">Kayıtlı mesajlar</string>
+    <string name="saved_only_here">Yalnızca bu telefonda</string>
+    <string name="saved_system_line">Yalnızca bu telefonda. Buradaki hiçbir şey gönderilmez.</string>
+    <string name="saved_empty_hint">Kendin için notlar, yalnızca bu telefonda.</string>
+    <string name="saved_composer_hint">Kendine not</string>
+    <string name="saved_forwarded_from">İletilen: %1$s</string>
+    <string name="saved_forwarded_snackbar">Kayıtlı mesajlara kaydedildi</string>
+    <string name="saved_forward_failed">Kayıtlı mesajlara kaydedilemedi</string>
+    <string name="saved_text_failed">Kaydedilmedi. Yazdıkların hâlâ burada.</string>
+    <string name="saved_save">Kaydet</string>
+    <string name="saved_save_voice">Sesli mesajı kaydet</string>
+    <string name="saved_rec_review">Kayıt, %1$s. Kaydetmeye hazır</string>
+    <string name="saved_voice_failed">Sesli mesaj kaydedilemedi</string>
+    <string name="saved_forward_partly">Bazı mesajlar kaydedilmedi</string>
+    <string name="saved_wipe_header">Acil silme</string>
+    <string name="saved_wipe_erase">Kayıtlı mesajları da sil</string>
+    <string name="saved_wipe_erase_on">Tüm sohbetlerle birlikte silinirler</string>
+    <string name="saved_wipe_erase_off">Yazılı notların silme sonrasında normalde kalır. Sesli mesajlar her zaman silinir.</string>
+    <string name="saved_wipe_note">Sohbetler ve kimliğin her zaman silinir. Kayıtlı mesajlara ilettiğin mesajlar kiminle yazıştığını gösterebilir.</string>
+</resources>

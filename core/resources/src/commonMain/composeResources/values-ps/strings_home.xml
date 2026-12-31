@@ -1,0 +1,153 @@
+<resources>
+    <string name="home_title">bitMessages</string>
+    <string name="home_title_label">bitMessages. د بېړني پاکولو د پیل لپاره یې اوږد ونیسئ</string>
+    <string name="home_wipe_counting">ټول معلومات په %1$d ث کې پاکېږي</string>
+    <string name="home_wipe_body">په دې ټیلیفون کې چټونه، کیلۍ او اړیکې. د پردې بندول یې دروي</string>
+    <string name="home_wipe_counting_keep_saved">چټونه او ستاسو هویت په %1$d ث کې پاکېږي</string>
+    <string name="home_wipe_body_keep_saved">خوندي شوي پیغامونه عموماً پاتې کېږي. د پردې بندول یې دروي</string>
+    <string name="home_wipe_cancel_label">لغوه. هېڅ به نه پاکېږي</string>
+    <string name="home_wipe_stopped">هېڅ پاک نه شول</string>
+    <string name="home_wipe_stopped_left">کله چې له دې پردې ووتئ، ودرېد. هېڅ پاک نه شول</string>
+    <plurals name="home_chip_in_area">
+        <item quantity="one">په دې سیمه کې %1$d peer دی. د Bluetooth شبکه چالانه ده.</item>
+        <item quantity="other">په دې سیمه کې %1$d peers دي. د Bluetooth شبکه چالانه ده.</item>
+    </plurals>
+    <string name="home_chip_no_peers">په دې سیمه کې peer نشته. د Bluetooth شبکه چالانه ده.</string>
+    <string name="home_chip_bluetooth_on">د Bluetooth شبکه چالانه ده.</string>
+    <string name="home_chip_bluetooth_off">Bluetooth بند دی.</string>
+    <string name="home_chip_bluetooth_not_allowed">Bluetooth اجازه نه لري.</string>
+    <string name="home_chip_location_off">موقعیت بند دی.</string>
+    <string name="home_chip_short_bluetooth_off">Bluetooth بند</string>
+    <string name="home_bt_off_title">Bluetooth بند دی</string>
+    <string name="home_bt_off_body">د ټیلیفون په امستنو کې یې چالان کړئ. له دې پرته اپ خلک نه شي موندلی او پیغامونه نه شي لېږلی.</string>
+    <string name="home_bt_denied_title">Bluetooth اجازه نه لري</string>
+    <string name="home_bt_denied_body">د Bluetooth اجازه ورکړئ چې اپ peers ومومي او پیغامونه ولېږي.</string>
+    <string name="home_bt_denied_action">د Bluetooth اجازه ورکول</string>
+    <string name="home_location_off_title">موقعیت بند دی</string>
+    <string name="home_location_off_body">د Android په دې نسخه کې، چې موقعیت بند وي، اپ peers نه مومي.</string>
+    <string name="home_live_area">د سیمې چټ</string>
+    <plurals name="home_live_area_sub">
+        <item quantity="one">%1$d په دې سیمه کې · عامه</item>
+        <item quantity="other">%1$d په دې سیمه کې · عامه</item>
+    </plurals>
+    <plurals name="home_live_area_label">
+        <item quantity="one">د سیمې چټ، ټولو ته خلاص. په دې سیمه کې %1$d peer</item>
+        <item quantity="other">د سیمې چټ، ټولو ته خلاص. په دې سیمه کې %1$d peers</item>
+    </plurals>
+    <string name="home_live_area_nobody">همدا اوس په دې سیمه کې څوک نشته</string>
+    <string name="home_live_area_bluetooth_off">د ګډون لپاره Bluetooth چالان کړئ</string>
+    <string name="home_live_area_not_allowed">د ګډون لپاره د Bluetooth اجازه ورکړئ</string>
+    <string name="home_live_area_location_off">د ګډون لپاره موقعیت چالان کړئ</string>
+    <string name="home_live_area_label_state">د سیمې چټ، ټولو ته خلاص. %1$s</string>
+    <string name="home_live_area_label_unknown">د سیمې چټ، ټولو ته خلاص</string>
+    <string name="home_row_group">ډله</string>
+    <string name="home_row_pinned">پین شوی</string>
+    <string name="home_row_muted">بې غږه</string>
+    <plurals name="home_row_hops">
+        <item quantity="one">د %1$d ګام له لارې</item>
+        <item quantity="other">د %1$d ګامونو له لارې</item>
+    </plurals>
+    <plurals name="home_row_unread">
+        <item quantity="one">%1$d نالوستی</item>
+        <item quantity="other">%1$d نالوستي</item>
+    </plurals>
+    <string name="home_preview_sender">%1$s: %2$s</string>
+    <string name="home_preview_draft">مسوده:</string>
+    <string name="home_preview_voice">غږیز پیغام، %1$s</string>
+    <string name="home_preview_photo">انځور · %1$s</string>
+    <string name="home_preview_photo_label">انځور، %1$s</string>
+    <string name="home_preview_file">%1$s · %2$s</string>
+    <string name="home_preview_file_label">فایل، %1$s</string>
+    <string name="home_preview_file_label_caption">فایل، %1$s، %2$s</string>
+    <string name="home_preview_reaction">%1$s پر «%3$s» د %2$s غبرګون وښود</string>
+    <string name="home_status_failed">ونه لېږل شو</string>
+    <string name="home_action_pin">پین کول</string>
+    <string name="home_action_unpin">پین لرې کول</string>
+    <string name="home_action_mute">بې غږه کول</string>
+    <string name="home_action_unmute">غږ چالانول</string>
+    <string name="home_action_archive">ارشیفول</string>
+    <string name="home_action_unarchive">له ارشیفه ایستل</string>
+    <string name="home_action_delete">ړنګول</string>
+    <string name="home_action_open">چټ پرانیستل</string>
+    <string name="home_action_select">ټاکل</string>
+    <string name="home_action_unselect">ناټاکل</string>
+    <plurals name="home_selected">
+        <item quantity="one">%1$d ټاکل شوی</item>
+        <item quantity="other">%1$d ټاکل شوي</item>
+    </plurals>
+    <string name="home_cancel_selection">ټاکنه لغوه کول</string>
+    <string name="home_archived">ارشیف شوي</string>
+    <plurals name="home_archived_label">
+        <item quantity="one">ارشیف شوي، %1$d چټ</item>
+        <item quantity="other">ارشیف شوي، %1$d چټونه</item>
+    </plurals>
+    <plurals name="home_empty_peers">
+        <item quantity="one">په دې سیمه کې %1$d peer دی. چا ته د لیکلو لپاره پر جمع نښه ټک وکړئ.</item>
+        <item quantity="other">په دې سیمه کې %1$d peers دي. چا ته د لیکلو لپاره پر جمع نښه ټک وکړئ.</item>
+    </plurals>
+    <string name="home_empty_open_live">د سیمې چټ پرانیستل</string>
+    <string name="home_no_results_title">چټ ونه موندل شو</string>
+    <string name="home_no_results_body">هېڅ چټ له «%1$s» سره سمون نه خوري.</string>
+    <string name="home_create">نوی پیغام یا نوې ډله</string>
+    <string name="home_new_message">نوی پیغام</string>
+    <string name="home_new_group_size">تر %1$d کسانو پورې</string>
+    <string name="home_new_scan">QR کوډ سکن کول</string>
+    <string name="home_new_scan_body">ملګری تایید کړئ او چټ پیل کړئ</string>
+    <string name="home_new_bt_off">Bluetooth بند دی، نو نږدې هېڅوک نه ښکاري. هغو کسانو ته چې پېژنئ یې، پیغامونه د لېږلو په کتار کې انتظار باسي.</string>
+    <string name="home_new_bt_denied">اپ د Bluetooth د کارولو اجازه نه لري، نو نږدې هېڅوک نه ښکاري. هغو کسانو ته چې پېژنئ یې، پیغامونه د لېږلو په کتار کې انتظار باسي.</string>
+    <string name="home_new_location_off">موقعیت بند دی، نو د Android په دې نسخه کې نږدې هېڅوک نه ښکاري. هغو کسانو ته چې پېژنئ یې، پیغامونه د لېږلو په کتار کې انتظار باسي.</string>
+    <plurals name="home_snackbar_deleted">
+        <item quantity="one">%1$d چټ ړنګ شو</item>
+        <item quantity="other">%1$d چټونه ړنګ شول</item>
+    </plurals>
+    <string name="home_snackbar_undo">بېرته راګرځول</string>
+    <plurals name="home_snackbar_left_area">
+        <item quantity="one">تاسو له سیمې ووتئ. %1$d ډله له واټنه بهر ده.</item>
+        <item quantity="other">تاسو له سیمې ووتئ. %1$d ډلې له واټنه بهر دي.</item>
+    </plurals>
+    <string name="home_network_title">شبکه</string>
+    <string name="home_network_in_area">په دې سیمه کې</string>
+    <string name="home_network_nearby">نږدې (1 ګام)</string>
+    <string name="home_network_via_hops">د ګامونو له لارې (تر 7 پورې)</string>
+    <plurals name="home_network_peers">
+        <item quantity="one">%1$d peer</item>
+        <item quantity="other">%1$d peers</item>
+    </plurals>
+    <string name="home_network_fast_transfer">چټک لېږد</string>
+    <string name="home_network_battery">د بټرۍ حالت</string>
+    <string name="home_network_on">چالان</string>
+    <string name="home_network_off">بند</string>
+    <string name="home_network_not_allowed">اجازه نشته</string>
+    <string name="home_network_location_off">موقعیت بند</string>
+    <string name="home_battery_balanced">متوازن</string>
+    <string name="home_battery_saver">د بټرۍ سپما</string>
+    <string name="home_battery_always_on">تل چالان</string>
+    <string name="home_network_settings">د شبکې امستنې</string>
+    <string name="home_archive_back">چټونو ته شاته</string>
+    <string name="home_archive_note">کله چې نوی پیغام راشي، چټ بېرته چټونو ته راځي. بې غږه چټونه دلته پاتې کېږي.</string>
+    <string name="home_archive_empty">ارشیف شوي چټونه نشته</string>
+    <string-array name="home_weekdays">
+        <item>دوشنبه</item>
+        <item>سه شنبه</item>
+        <item>چهارشنبه</item>
+        <item>پنج شنبه</item>
+        <item>جمعه</item>
+        <item>شنبه</item>
+        <item>یکشنبه</item>
+    </string-array>
+    <string-array name="home_months">
+        <item>جنوري</item>
+        <item>فبروري</item>
+        <item>مارچ</item>
+        <item>اپریل</item>
+        <item>مۍ</item>
+        <item>جون</item>
+        <item>جولای</item>
+        <item>اګست</item>
+        <item>سېپتمبر</item>
+        <item>اکتوبر</item>
+        <item>نومبر</item>
+        <item>دسمبر</item>
+    </string-array>
+    <string name="home_date">%2$s %1$d</string>
+</resources>

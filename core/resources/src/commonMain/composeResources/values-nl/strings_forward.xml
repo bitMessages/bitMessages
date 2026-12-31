@@ -1,0 +1,12 @@
+<resources>
+    <plurals name="forward_done">
+        <item quantity="one">Doorgestuurd naar %1$d chat</item>
+        <item quantity="other">Doorgestuurd naar %1$d chats</item>
+    </plurals>
+    <string name="forward_failed">Doorsturen is niet gelukt</string>
+    <string name="forward_partly">Sommige berichten zijn niet doorgestuurd</string>
+    <plurals name="forward_count">
+        <item quantity="one">%1$d bericht</item>
+        <item quantity="other">%1$d berichten</item>
+    </plurals>
+</resources>

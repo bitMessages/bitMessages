@@ -1,0 +1,20 @@
+<resources>
+    <string name="common_back">वापस</string>
+    <string name="common_close">बंद करें</string>
+    <string name="common_cancel">रद्द करें</string>
+    <string name="common_ok">ठीक है</string>
+    <string name="common_more_options">और विकल्प</string>
+    <string name="common_clear_search">खोज साफ़ करें</string>
+    <string name="common_loading">लोड हो रहा है</string>
+    <string name="common_expanded">खुला हुआ</string>
+    <string name="common_collapsed">सिमटा हुआ</string>
+    <string name="common_network_details">नेटवर्क की जानकारी खोलें</string>
+    <string name="common_reactions_show_all">देखें किसने रिएक्ट किया</string>
+    <string name="common_not_saved">सेव नहीं हुआ</string>
+    <plurals name="common_reactions_more">
+        <item quantity="one">%1$d और रिएक्शन</item>
+        <item quantity="other">%1$d और रिएक्शन</item>
+    </plurals>
+    <string name="common_clock_title">तारीख़ और समय जाँचें</string>
+    <string name="common_clock_body">इस फ़ोन और पास के एक फ़ोन का समय अलग है, इसलिए वे कनेक्ट नहीं हो सकते। सेटिंग में अपने-आप तारीख़ और समय चालू करें।</string>
+</resources>

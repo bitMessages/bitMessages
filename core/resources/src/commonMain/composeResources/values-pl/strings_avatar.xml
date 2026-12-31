@@ -1,0 +1,136 @@
+<resources>
+    <string name="avatar_title">Wybierz awatar</string>
+    <string name="avatar_close_label">Zamknij bez zapisywania</string>
+    <string name="avatar_preview_label">Twój awatar: %1$s, %2$s</string>
+    <string name="avatar_caption_default">Domyślny, utworzony z Twojego klucza</string>
+    <string name="avatar_caption_chosen">Wkrótce zobaczy go każdy, do kogo dociera sieć</string>
+    <string name="avatar_shuffle">Losowy</string>
+    <string name="avatar_kind_shapes">Kształty</string>
+    <string name="avatar_kind_emoji">Emoji</string>
+    <string name="avatar_kind_letter">Litera</string>
+    <string name="avatar_color">Kolor</string>
+    <string name="avatar_emoji_label">Emoji %1$s</string>
+    <string name="avatar_letter_label">Litera %1$s</string>
+    <string name="avatar_letter_text">Pierwsza litera Twojej nazwy w wybranym kolorze. Zmienia się razem z nazwą.</string>
+    <string name="avatar_group_title">Awatar grupy</string>
+    <string name="avatar_back_label">Wróć bez zapisywania</string>
+    <string name="avatar_group_preview_label">Awatar grupy: %1$s, %2$s</string>
+    <string name="avatar_group_caption_new">Widzą go wszyscy w grupie</string>
+    <string name="avatar_group_caption_default">Domyślny, utworzony z identyfikatora grupy</string>
+    <string name="avatar_group_caption_chosen">Członkowie zobaczą go przy następnej aktualizacji grupy</string>
+    <string name="avatar_group_letter_text">Pierwsza litera nazwy grupy w wybranym kolorze. Zmienia się razem z nazwą.</string>
+    <string name="avatar_use_default">Użyj domyślnego</string>
+    <string name="avatar_change_label">Zmień awatar</string>
+    <string-array name="avatar_shape_names">
+        <item>Kamyk</item>
+        <item>Romb</item>
+        <item>Szczyt</item>
+        <item>Sześciokąt</item>
+        <item>Kropla</item>
+        <item>Liść</item>
+        <item>Serce</item>
+        <item>Półksiężyc</item>
+        <item>Iskra</item>
+        <item>Gwiazda</item>
+        <item>Rozbłysk</item>
+        <item>Słońce</item>
+        <item>Asterysk</item>
+        <item>Klepsydra</item>
+        <item>Wiatraczek</item>
+        <item>Kompas</item>
+        <item>Koniczyna</item>
+        <item>Kwiat</item>
+        <item>Rozkwit</item>
+        <item>Rozeta</item>
+        <item>Kwiat wiśni</item>
+        <item>Pierścień</item>
+        <item>Tarcza</item>
+        <item>Planeta</item>
+        <item>Paski</item>
+        <item>Fale</item>
+        <item>Zygzak</item>
+        <item>Szewrony</item>
+        <item>Tęcza</item>
+        <item>Sygnał</item>
+        <item>Korektor</item>
+        <item>Błyskawica</item>
+        <item>Piątka</item>
+        <item>Trójka</item>
+        <item>Aureola</item>
+        <item>Grono</item>
+        <item>Szachownica</item>
+        <item>Kafelki</item>
+        <item>Pikselowe serce</item>
+        <item>Patchwork</item>
+        <item>Uśmiech</item>
+        <item>Oczko</item>
+        <item>Duch</item>
+        <item>Kot</item>
+        <item>Robot</item>
+        <item>Kiełek</item>
+        <item>Góra</item>
+        <item>Ryba</item>
+        <item>Chmura</item>
+        <item>Płatek śniegu</item>
+        <item>Sosna</item>
+        <item>Grzyb</item>
+        <item>Płomień</item>
+        <item>Kaktus</item>
+        <item>Łapa</item>
+        <item>Pióro</item>
+        <item>Korona</item>
+        <item>Klejnot</item>
+        <item>Klucz</item>
+        <item>Kotwica</item>
+        <item>Parasol</item>
+        <item>Dzwonek</item>
+        <item>Filiżanka</item>
+        <item>Latawiec</item>
+        <item>Sześcian</item>
+        <item>Spirala</item>
+        <item>Nieskończoność</item>
+        <item>Krzyżyk</item>
+        <item>Połowa</item>
+        <item>Ćwiartki</item>
+        <item>Cykl</item>
+        <item>Ogniwa</item>
+        <item>Sowa</item>
+        <item>Ptak</item>
+        <item>Królik</item>
+        <item>Niedźwiedź</item>
+        <item>Żaba</item>
+        <item>Lis</item>
+        <item>Motyl</item>
+        <item>Ślimak</item>
+    </string-array>
+    <string-array name="avatar_color_names">
+        <item>Jasna róża</item>
+        <item>Jasna morela</item>
+        <item>Jasna musztarda</item>
+        <item>Jasny mech</item>
+        <item>Jasny morski</item>
+        <item>Jasne niebo</item>
+        <item>Jasny irys</item>
+        <item>Jasna orchidea</item>
+        <item>Ciemna róża</item>
+        <item>Ciemna morela</item>
+        <item>Ciemna musztarda</item>
+        <item>Ciemny mech</item>
+        <item>Ciemny morski</item>
+        <item>Ciemne niebo</item>
+        <item>Ciemny irys</item>
+        <item>Ciemna orchidea</item>
+        <item>Kamień</item>
+        <item>Mgła</item>
+        <item>Grafit</item>
+        <item>Umbra</item>
+        <item>Jasny koral</item>
+        <item>Jasna limonka</item>
+        <item>Jasny ocean</item>
+        <item>Jasny fiołek</item>
+        <item>Ciemny koral</item>
+        <item>Ciemna limonka</item>
+        <item>Ciemny ocean</item>
+        <item>Ciemny fiołek</item>
+    </string-array>
+</resources>

@@ -1,0 +1,4 @@
+<resources>
+    <string name="voice_microphone_denied">Каб запісваць галасавыя паведамленні, дазвольце гэтай праграме мікрафон у наладах.</string>
+    <string name="voice_recording_failed">Не ўдалося запісаць галасавое паведамленне. Паспрабуйце яшчэ раз.</string>
+</resources>

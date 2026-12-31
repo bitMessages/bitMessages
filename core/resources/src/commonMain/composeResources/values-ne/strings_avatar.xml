@@ -1,0 +1,136 @@
+<resources>
+    <string name="avatar_title">अवतार छान्नुहोस्</string>
+    <string name="avatar_close_label">सेभ नगरी बन्द गर्नुहोस्</string>
+    <string name="avatar_preview_label">तपाईंको अवतार: %1$s, %2$s</string>
+    <string name="avatar_caption_default">डिफल्ट, तपाईंको कीबाट बनेको</string>
+    <string name="avatar_caption_chosen">नेटवर्कको दायराभित्रका सबैले यो चाँडै देख्नेछन्</string>
+    <string name="avatar_shuffle">फेरेर हेर्नुहोस्</string>
+    <string name="avatar_kind_shapes">आकृति</string>
+    <string name="avatar_kind_emoji">इमोजी</string>
+    <string name="avatar_kind_letter">अक्षर</string>
+    <string name="avatar_color">रङ</string>
+    <string name="avatar_emoji_label">इमोजी %1$s</string>
+    <string name="avatar_letter_label">अक्षर %1$s</string>
+    <string name="avatar_letter_text">तपाईंको नामको पहिलो अक्षर, तपाईंले छानेको रङमा। नाम बदल्दा यो पनि बदलिन्छ।</string>
+    <string name="avatar_group_title">समूहको अवतार</string>
+    <string name="avatar_back_label">सेभ नगरी पछाडि जानुहोस्</string>
+    <string name="avatar_group_preview_label">समूहको अवतार: %1$s, %2$s</string>
+    <string name="avatar_group_caption_new">समूहका सबैले यो देख्छन्</string>
+    <string name="avatar_group_caption_default">डिफल्ट, समूहको आईडीबाट बनेको</string>
+    <string name="avatar_group_caption_chosen">सदस्यहरूले यो समूहको अर्को अपडेटसँगै देख्नेछन्</string>
+    <string name="avatar_group_letter_text">समूहको नामको पहिलो अक्षर, तपाईंले छानेको रङमा। समूहको नाम बदल्दा यो पनि बदलिन्छ।</string>
+    <string name="avatar_use_default">डिफल्ट प्रयोग गर्नुहोस्</string>
+    <string name="avatar_change_label">अवतार बदल्नुहोस्</string>
+    <string-array name="avatar_shape_names">
+        <item>ढुङ्गी</item>
+        <item>इँटे</item>
+        <item>चुचुरो</item>
+        <item>षट्कोण</item>
+        <item>थोपा</item>
+        <item>पात</item>
+        <item>मुटु</item>
+        <item>अर्धचन्द्र</item>
+        <item>चमक</item>
+        <item>तारा</item>
+        <item>विस्फोट</item>
+        <item>सूर्य</item>
+        <item>तारा चिन्ह</item>
+        <item>बालुवा घडी</item>
+        <item>फिरफिरे</item>
+        <item>कम्पास</item>
+        <item>तीनपाते</item>
+        <item>फूल</item>
+        <item>फक्रेको फूल</item>
+        <item>रोजेट</item>
+        <item>मञ्जरी</item>
+        <item>औँठी</item>
+        <item>निशाना</item>
+        <item>ग्रह</item>
+        <item>धर्का</item>
+        <item>छाल</item>
+        <item>बाङ्गोटिङ्गो</item>
+        <item>तीर धर्का</item>
+        <item>इन्द्रेणी</item>
+        <item>सिग्नल</item>
+        <item>इक्वलाइजर</item>
+        <item>चट्याङ</item>
+        <item>पाँच</item>
+        <item>त्रिक</item>
+        <item>प्रभामण्डल</item>
+        <item>झुप्पो</item>
+        <item>चेस पाटी</item>
+        <item>टायल</item>
+        <item>पिक्सेल मुटु</item>
+        <item>सिरक</item>
+        <item>मुस्कान</item>
+        <item>आँखा झिम्काइ</item>
+        <item>भूत</item>
+        <item>बिरालो</item>
+        <item>रोबोट</item>
+        <item>टुसा</item>
+        <item>हिमाल</item>
+        <item>माछा</item>
+        <item>बादल</item>
+        <item>हिउँको कण</item>
+        <item>सल्ला</item>
+        <item>च्याउ</item>
+        <item>ज्वाला</item>
+        <item>सिउँडी</item>
+        <item>पन्जा</item>
+        <item>प्वाँख</item>
+        <item>मुकुट</item>
+        <item>रत्न</item>
+        <item>साँचो</item>
+        <item>लङ्गर</item>
+        <item>छाता</item>
+        <item>घण्टी</item>
+        <item>मग</item>
+        <item>चङ्गा</item>
+        <item>घन</item>
+        <item>घुम्रो</item>
+        <item>अनन्त</item>
+        <item>ह्यास</item>
+        <item>आधा</item>
+        <item>चौथाइ</item>
+        <item>चक्र</item>
+        <item>साङ्लो</item>
+        <item>लाटोकोसेरो</item>
+        <item>चरा</item>
+        <item>खरायो</item>
+        <item>भालु</item>
+        <item>भ्यागुतो</item>
+        <item>फ्याउरो</item>
+        <item>पुतली</item>
+        <item>शङ्खेकिरा</item>
+    </string-array>
+    <string-array name="avatar_color_names">
+        <item>हल्का गुलाबी</item>
+        <item>हल्का खुर्पानी</item>
+        <item>हल्का तोरी</item>
+        <item>हल्का लेउ</item>
+        <item>हल्का निलो-हरियो</item>
+        <item>हल्का आकाशे</item>
+        <item>हल्का आइरिस</item>
+        <item>हल्का सुनाखरी</item>
+        <item>गाढा गुलाबी</item>
+        <item>गाढा खुर्पानी</item>
+        <item>गाढा तोरी</item>
+        <item>गाढा लेउ</item>
+        <item>गाढा निलो-हरियो</item>
+        <item>गाढा आकाशे</item>
+        <item>गाढा आइरिस</item>
+        <item>गाढा सुनाखरी</item>
+        <item>ढुङ्गे</item>
+        <item>कुहिरो</item>
+        <item>ग्राफाइट</item>
+        <item>गाढा खैरो</item>
+        <item>हल्का मुगा</item>
+        <item>हल्का कागती</item>
+        <item>हल्का समुद्री</item>
+        <item>हल्का बैजनी</item>
+        <item>गाढा मुगा</item>
+        <item>गाढा कागती</item>
+        <item>गाढा समुद्री</item>
+        <item>गाढा बैजनी</item>
+    </string-array>
+</resources>

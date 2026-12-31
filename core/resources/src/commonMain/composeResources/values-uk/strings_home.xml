@@ -1,0 +1,175 @@
+<resources>
+    <string name="home_title">bitMessages</string>
+    <string name="home_title_label">bitMessages. Натисніть і довго утримуйте, щоб почати екстрене стирання</string>
+    <string name="home_wipe_counting">Усі дані буде стерто через %1$d с</string>
+    <string name="home_wipe_body">Чати, ключі й контакти на цьому телефоні. Вимкнення екрана зупинить це</string>
+    <string name="home_wipe_counting_keep_saved">Чати й вашу особистість буде стерто через %1$d с</string>
+    <string name="home_wipe_body_keep_saved">Збережені повідомлення зазвичай залишаються. Вимкнення екрана зупинить це</string>
+    <string name="home_wipe_cancel_label">Скасувати. Нічого не буде стерто</string>
+    <string name="home_wipe_stopped">Нічого не стерто</string>
+    <string name="home_wipe_stopped_left">Зупинено, бо ви залишили цей екран. Нічого не стерто</string>
+    <plurals name="home_chip_in_area">
+        <item quantity="one">У зоні %1$d людина. Bluetooth-мережу ввімкнено.</item>
+        <item quantity="few">У зоні %1$d людини. Bluetooth-мережу ввімкнено.</item>
+        <item quantity="many">У зоні %1$d людей. Bluetooth-мережу ввімкнено.</item>
+        <item quantity="other">У зоні %1$d людини. Bluetooth-мережу ввімкнено.</item>
+    </plurals>
+    <string name="home_chip_no_peers">У зоні нікого немає. Bluetooth-мережу ввімкнено.</string>
+    <string name="home_chip_bluetooth_on">Bluetooth-мережу ввімкнено.</string>
+    <string name="home_chip_bluetooth_off">Bluetooth вимкнено.</string>
+    <string name="home_chip_bluetooth_not_allowed">Bluetooth не дозволено.</string>
+    <string name="home_chip_location_off">Геолокацію вимкнено.</string>
+    <string name="home_chip_short_bluetooth_off">Без Bluetooth</string>
+    <string name="home_bt_off_title">Bluetooth вимкнено</string>
+    <string name="home_bt_off_body">Увімкніть його в налаштуваннях телефона. Без нього застосунок не може знаходити людей і надсилати повідомлення.</string>
+    <string name="home_bt_denied_title">Bluetooth не дозволено</string>
+    <string name="home_bt_denied_body">Дозвольте Bluetooth, щоб застосунок міг знаходити людей і надсилати повідомлення.</string>
+    <string name="home_bt_denied_action">Дозволити Bluetooth</string>
+    <string name="home_location_off_title">Геолокацію вимкнено</string>
+    <string name="home_location_off_body">У цій версії Android застосунок нікого не знаходить, поки геолокацію вимкнено.</string>
+    <string name="home_live_area">Ефір поруч</string>
+    <plurals name="home_live_area_sub">
+        <item quantity="one">У зоні %1$d · Публічно</item>
+        <item quantity="few">У зоні %1$d · Публічно</item>
+        <item quantity="many">У зоні %1$d · Публічно</item>
+        <item quantity="other">У зоні %1$d · Публічно</item>
+    </plurals>
+    <plurals name="home_live_area_label">
+        <item quantity="one">Ефір поруч, публічний чат. У зоні %1$d людина</item>
+        <item quantity="few">Ефір поруч, публічний чат. У зоні %1$d людини</item>
+        <item quantity="many">Ефір поруч, публічний чат. У зоні %1$d людей</item>
+        <item quantity="other">Ефір поруч, публічний чат. У зоні %1$d людини</item>
+    </plurals>
+    <string name="home_live_area_nobody">Зараз у зоні нікого немає</string>
+    <string name="home_live_area_bluetooth_off">Увімкніть Bluetooth, щоб приєднатися</string>
+    <string name="home_live_area_not_allowed">Дозвольте Bluetooth, щоб приєднатися</string>
+    <string name="home_live_area_location_off">Увімкніть геолокацію, щоб приєднатися</string>
+    <string name="home_live_area_label_state">Ефір поруч, публічний чат. %1$s</string>
+    <string name="home_live_area_label_unknown">Ефір поруч, публічний чат</string>
+    <string name="home_row_group">група</string>
+    <string name="home_row_pinned">закріплено</string>
+    <string name="home_row_muted">без звуку</string>
+    <plurals name="home_row_hops">
+        <item quantity="one">Через %1$d перехід</item>
+        <item quantity="few">Через %1$d переходи</item>
+        <item quantity="many">Через %1$d переходів</item>
+        <item quantity="other">Через %1$d переходу</item>
+    </plurals>
+    <plurals name="home_row_unread">
+        <item quantity="one">%1$d непрочитане</item>
+        <item quantity="few">%1$d непрочитані</item>
+        <item quantity="many">%1$d непрочитаних</item>
+        <item quantity="other">%1$d непрочитаного</item>
+    </plurals>
+    <string name="home_preview_sender">%1$s: %2$s</string>
+    <string name="home_preview_draft">Чернетка:</string>
+    <string name="home_preview_voice">Голосове повідомлення, %1$s</string>
+    <string name="home_preview_photo">Фото · %1$s</string>
+    <string name="home_preview_photo_label">Фото, %1$s</string>
+    <string name="home_preview_file">%1$s · %2$s</string>
+    <string name="home_preview_file_label">Файл, %1$s</string>
+    <string name="home_preview_file_label_caption">Файл, %1$s, %2$s</string>
+    <string name="home_preview_reaction">%1$s: реакція %2$s на «%3$s»</string>
+    <string name="home_status_failed">Не надіслано</string>
+    <string name="home_action_pin">Закріпити</string>
+    <string name="home_action_unpin">Відкріпити</string>
+    <string name="home_action_mute">Вимкнути звук</string>
+    <string name="home_action_unmute">Увімкнути звук</string>
+    <string name="home_action_archive">Архівувати</string>
+    <string name="home_action_unarchive">Розархівувати</string>
+    <string name="home_action_delete">Видалити</string>
+    <string name="home_action_open">Відкрити чат</string>
+    <string name="home_action_select">Вибрати</string>
+    <string name="home_action_unselect">Зняти вибір</string>
+    <plurals name="home_selected">
+        <item quantity="one">Вибрано: %1$d</item>
+        <item quantity="few">Вибрано: %1$d</item>
+        <item quantity="many">Вибрано: %1$d</item>
+        <item quantity="other">Вибрано: %1$d</item>
+    </plurals>
+    <string name="home_cancel_selection">Скасувати вибір</string>
+    <string name="home_archived">Архів</string>
+    <plurals name="home_archived_label">
+        <item quantity="one">Архів, %1$d чат</item>
+        <item quantity="few">Архів, %1$d чати</item>
+        <item quantity="many">Архів, %1$d чатів</item>
+        <item quantity="other">Архів, %1$d чату</item>
+    </plurals>
+    <plurals name="home_empty_peers">
+        <item quantity="one">У зоні %1$d людина. Торкніться плюса, щоб написати їй.</item>
+        <item quantity="few">У зоні %1$d людини. Торкніться плюса, щоб комусь написати.</item>
+        <item quantity="many">У зоні %1$d людей. Торкніться плюса, щоб комусь написати.</item>
+        <item quantity="other">У зоні %1$d людини. Торкніться плюса, щоб комусь написати.</item>
+    </plurals>
+    <string name="home_empty_open_live">Відкрити ефір поруч</string>
+    <string name="home_no_results_title">Чатів не знайдено</string>
+    <string name="home_no_results_body">Немає чатів за запитом «%1$s».</string>
+    <string name="home_create">Нове повідомлення або група</string>
+    <string name="home_new_message">Нове повідомлення</string>
+    <string name="home_new_group_size">До %1$d людей</string>
+    <string name="home_new_scan">Сканувати QR-код</string>
+    <string name="home_new_scan_body">Підтвердьте друга й почніть чат</string>
+    <string name="home_new_bt_off">Bluetooth вимкнено, тому людей поруч не видно. Повідомлення для ваших контактів чекають у вихідних.</string>
+    <string name="home_new_bt_denied">Застосунок не може користуватися Bluetooth, тому людей поруч не видно. Повідомлення для ваших контактів чекають у вихідних.</string>
+    <string name="home_new_location_off">Геолокацію вимкнено, тому в цій версії Android людей поруч не видно. Повідомлення для ваших контактів чекають у вихідних.</string>
+    <plurals name="home_snackbar_deleted">
+        <item quantity="one">Видалено %1$d чат</item>
+        <item quantity="few">Видалено %1$d чати</item>
+        <item quantity="many">Видалено %1$d чатів</item>
+        <item quantity="other">Видалено %1$d чату</item>
+    </plurals>
+    <string name="home_snackbar_undo">Повернути</string>
+    <plurals name="home_snackbar_left_area">
+        <item quantity="one">Ви вийшли із зони. %1$d група поза зоною.</item>
+        <item quantity="few">Ви вийшли із зони. %1$d групи поза зоною.</item>
+        <item quantity="many">Ви вийшли із зони. %1$d груп поза зоною.</item>
+        <item quantity="other">Ви вийшли із зони. %1$d групи поза зоною.</item>
+    </plurals>
+    <string name="home_network_title">Мережа</string>
+    <string name="home_network_in_area">У зоні</string>
+    <string name="home_network_nearby">Поруч (1 перехід)</string>
+    <string name="home_network_via_hops">Через інших (до 7)</string>
+    <plurals name="home_network_peers">
+        <item quantity="one">%1$d людина</item>
+        <item quantity="few">%1$d людини</item>
+        <item quantity="many">%1$d людей</item>
+        <item quantity="other">%1$d людини</item>
+    </plurals>
+    <string name="home_network_fast_transfer">Швидка передача</string>
+    <string name="home_network_battery">Режим акумулятора</string>
+    <string name="home_network_on">Увімк.</string>
+    <string name="home_network_off">Вимк.</string>
+    <string name="home_network_not_allowed">Немає дозволу</string>
+    <string name="home_network_location_off">Геолокацію вимкнено</string>
+    <string name="home_battery_balanced">Збалансований</string>
+    <string name="home_battery_saver">Економія заряду</string>
+    <string name="home_battery_always_on">Завжди активно</string>
+    <string name="home_network_settings">Налаштування мережі</string>
+    <string name="home_archive_back">Назад до чатів</string>
+    <string name="home_archive_note">Чат повертається до списку «Чати», коли надходить нове повідомлення. Чати без звуку залишаються тут.</string>
+    <string name="home_archive_empty">В архіві немає чатів</string>
+    <string-array name="home_weekdays">
+        <item>пн</item>
+        <item>вт</item>
+        <item>ср</item>
+        <item>чт</item>
+        <item>пт</item>
+        <item>сб</item>
+        <item>нд</item>
+    </string-array>
+    <string-array name="home_months">
+        <item>січ.</item>
+        <item>лют.</item>
+        <item>бер.</item>
+        <item>квіт.</item>
+        <item>трав.</item>
+        <item>черв.</item>
+        <item>лип.</item>
+        <item>серп.</item>
+        <item>вер.</item>
+        <item>жовт.</item>
+        <item>лист.</item>
+        <item>груд.</item>
+    </string-array>
+    <string name="home_date">%1$d %2$s</string>
+</resources>

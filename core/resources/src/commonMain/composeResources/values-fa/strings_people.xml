@@ -1,0 +1,19 @@
+<resources>
+    <string name="people_scan_qr">اسکن کد QR</string>
+    <string name="people_section_in_area">اکنون در برد · %1$d</string>
+    <string name="people_section_in_area_label">اکنون در برد، %1$d</string>
+    <string name="people_section_in_area_empty">اکنون در برد</string>
+    <string name="people_section_favorites">برگزیده‌ها</string>
+    <string name="people_section_verified">تأییدشده</string>
+    <string name="people_section_recent">دیده‌شده‌های اخیر</string>
+    <string name="people_section_results">نتایج «%1$s»</string>
+    <string name="people_no_one_refresh">اکنون کسی در برد نیست. برای جستجوی دوباره به پایین بکشید.</string>
+    <string name="people_no_one">اکنون کسی در برد نیست.</string>
+    <string name="people_no_results">کسی با «%1$s» جور نیست.</string>
+    <string name="people_seen">آخرین بازدید %1$s</string>
+    <string name="people_favorite">برگزیده</string>
+    <string name="people_open_profile">باز کردن نمایه</string>
+    <string name="people_empty_title">هنوز کسی نیست</string>
+    <string name="people_empty_body">افراد وقتی در برد باشند اینجا نمایان می‌شوند.</string>
+    <string name="people_no_selection">یک نفر را برگزینید</string>
+</resources>

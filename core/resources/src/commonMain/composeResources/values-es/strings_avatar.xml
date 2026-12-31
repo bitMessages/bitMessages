@@ -1,0 +1,136 @@
+<resources>
+    <string name="avatar_title">Elige un avatar</string>
+    <string name="avatar_close_label">Cerrar sin guardar</string>
+    <string name="avatar_preview_label">Tu avatar: %1$s, %2$s</string>
+    <string name="avatar_caption_default">Predeterminado, creado a partir de tu clave</string>
+    <string name="avatar_caption_chosen">Quien esté al alcance de la malla lo verá pronto</string>
+    <string name="avatar_shuffle">Al azar</string>
+    <string name="avatar_kind_shapes">Formas</string>
+    <string name="avatar_kind_emoji">Emoji</string>
+    <string name="avatar_kind_letter">Letra</string>
+    <string name="avatar_color">Color</string>
+    <string name="avatar_emoji_label">Emoji %1$s</string>
+    <string name="avatar_letter_label">Letra %1$s</string>
+    <string name="avatar_letter_text">La primera letra de tu nombre sobre el color que elijas. Cambia cuando cambias tu nombre.</string>
+    <string name="avatar_group_title">Avatar del grupo</string>
+    <string name="avatar_back_label">Volver sin guardar</string>
+    <string name="avatar_group_preview_label">Avatar del grupo: %1$s, %2$s</string>
+    <string name="avatar_group_caption_new">Lo ven todas las personas del grupo</string>
+    <string name="avatar_group_caption_default">Predeterminado, creado a partir del id del grupo</string>
+    <string name="avatar_group_caption_chosen">Los miembros lo verán con la próxima actualización del grupo</string>
+    <string name="avatar_group_letter_text">La primera letra del nombre del grupo sobre el color que elijas. Cambia cuando se cambia el nombre del grupo.</string>
+    <string name="avatar_use_default">Usar el predeterminado</string>
+    <string name="avatar_change_label">Cambiar avatar</string>
+    <string-array name="avatar_shape_names">
+        <item>Guijarro</item>
+        <item>Rombo</item>
+        <item>Cumbre</item>
+        <item>Hexágono</item>
+        <item>Gota</item>
+        <item>Hoja</item>
+        <item>Corazón</item>
+        <item>Luna creciente</item>
+        <item>Destello</item>
+        <item>Estrella</item>
+        <item>Estallido</item>
+        <item>Sol</item>
+        <item>Asterisco</item>
+        <item>Reloj de arena</item>
+        <item>Molinillo</item>
+        <item>Brújula</item>
+        <item>Trébol</item>
+        <item>Flor</item>
+        <item>Floración</item>
+        <item>Roseta</item>
+        <item>Flor de cerezo</item>
+        <item>Anillo</item>
+        <item>Diana</item>
+        <item>Planeta</item>
+        <item>Rayas</item>
+        <item>Olas</item>
+        <item>Zigzag</item>
+        <item>Galones</item>
+        <item>Arcoíris</item>
+        <item>Señal</item>
+        <item>Ecualizador</item>
+        <item>Rayo</item>
+        <item>Cinco</item>
+        <item>Tríada</item>
+        <item>Halo</item>
+        <item>Racimo</item>
+        <item>Damero</item>
+        <item>Baldosas</item>
+        <item>Corazón de píxeles</item>
+        <item>Colcha</item>
+        <item>Sonrisa</item>
+        <item>Guiño</item>
+        <item>Fantasma</item>
+        <item>Gato</item>
+        <item>Robot</item>
+        <item>Brote</item>
+        <item>Montaña</item>
+        <item>Pez</item>
+        <item>Nube</item>
+        <item>Copo de nieve</item>
+        <item>Pino</item>
+        <item>Seta</item>
+        <item>Llama</item>
+        <item>Cactus</item>
+        <item>Huella</item>
+        <item>Pluma</item>
+        <item>Corona</item>
+        <item>Gema</item>
+        <item>Llave</item>
+        <item>Ancla</item>
+        <item>Paraguas</item>
+        <item>Campana</item>
+        <item>Taza</item>
+        <item>Cometa</item>
+        <item>Cubo</item>
+        <item>Espiral</item>
+        <item>Infinito</item>
+        <item>Almohadilla</item>
+        <item>Mitad</item>
+        <item>Cuartos</item>
+        <item>Ciclo</item>
+        <item>Eslabones</item>
+        <item>Búho</item>
+        <item>Pájaro</item>
+        <item>Conejo</item>
+        <item>Oso</item>
+        <item>Rana</item>
+        <item>Zorro</item>
+        <item>Mariposa</item>
+        <item>Caracol</item>
+    </string-array>
+    <string-array name="avatar_color_names">
+        <item>Rosa claro</item>
+        <item>Albaricoque claro</item>
+        <item>Mostaza claro</item>
+        <item>Musgo claro</item>
+        <item>Verde azulado claro</item>
+        <item>Celeste claro</item>
+        <item>Lirio claro</item>
+        <item>Orquídea claro</item>
+        <item>Rosa oscuro</item>
+        <item>Albaricoque oscuro</item>
+        <item>Mostaza oscuro</item>
+        <item>Musgo oscuro</item>
+        <item>Verde azulado oscuro</item>
+        <item>Celeste oscuro</item>
+        <item>Lirio oscuro</item>
+        <item>Orquídea oscuro</item>
+        <item>Piedra</item>
+        <item>Niebla</item>
+        <item>Grafito</item>
+        <item>Sombra</item>
+        <item>Coral claro</item>
+        <item>Lima claro</item>
+        <item>Océano claro</item>
+        <item>Violeta claro</item>
+        <item>Coral oscuro</item>
+        <item>Lima oscuro</item>
+        <item>Océano oscuro</item>
+        <item>Violeta oscuro</item>
+    </string-array>
+</resources>

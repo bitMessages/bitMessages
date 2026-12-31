@@ -1,0 +1,20 @@
+<resources>
+    <string name="common_back">Orqaga</string>
+    <string name="common_close">Yopish</string>
+    <string name="common_cancel">Bekor qilish</string>
+    <string name="common_ok">OK</string>
+    <string name="common_more_options">Boshqa amallar</string>
+    <string name="common_clear_search">Qidiruvni tozalash</string>
+    <string name="common_loading">Yuklanmoqda</string>
+    <string name="common_expanded">Yoyilgan</string>
+    <string name="common_collapsed">Yig‘ilgan</string>
+    <string name="common_network_details">Tarmoq tafsilotlarini ochish</string>
+    <string name="common_reactions_show_all">Kim reaksiya bildirganini ko‘rsatish</string>
+    <string name="common_not_saved">Saqlanmadi</string>
+    <plurals name="common_reactions_more">
+        <item quantity="one">Yana %1$d ta reaksiya</item>
+        <item quantity="other">Yana %1$d ta reaksiya</item>
+    </plurals>
+    <string name="common_clock_title">Sana va vaqtni tekshiring</string>
+    <string name="common_clock_body">Bu telefon bilan yaqin atrofdagi bir telefonning vaqti har xil, shuning uchun ular ulana olmaydi. Sozlamalarda sana va vaqtni avtomatik aniqlashni yoqing.</string>
+</resources>

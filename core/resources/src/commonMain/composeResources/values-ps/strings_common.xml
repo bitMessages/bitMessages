@@ -1,0 +1,20 @@
+<resources>
+    <string name="common_back">شاته</string>
+    <string name="common_close">تړل</string>
+    <string name="common_cancel">لغوه</string>
+    <string name="common_ok">سمه ده</string>
+    <string name="common_more_options">نور اختیارونه</string>
+    <string name="common_clear_search">لټون پاکول</string>
+    <string name="common_loading">بارېږي</string>
+    <string name="common_expanded">غځول شوی</string>
+    <string name="common_collapsed">راټول شوی</string>
+    <string name="common_network_details">د شبکې جزئیات پرانیستل</string>
+    <string name="common_reactions_show_all">ښودل چې چا غبرګون ښودلی</string>
+    <string name="common_not_saved">خوندي نه شو</string>
+    <plurals name="common_reactions_more">
+        <item quantity="one">%1$d بل غبرګون</item>
+        <item quantity="other">%1$d نور غبرګونونه</item>
+    </plurals>
+    <string name="common_clock_title">نېټه او وخت وګورئ</string>
+    <string name="common_clock_body">دا ټیلیفون او یو نږدې ټیلیفون بېل وختونه لري، نو نه شي نښلېدلی. په امستنو کې اتوماتیک نېټه او وخت چالان کړئ.</string>
+</resources>

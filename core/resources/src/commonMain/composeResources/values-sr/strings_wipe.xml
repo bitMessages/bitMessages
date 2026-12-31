@@ -1,0 +1,28 @@
+<resources>
+    <string name="wipe_close">Затвори без брисања</string>
+    <string name="wipe_screen_title">Хитно брисање</string>
+    <string name="wipe_title">Избрисати све?</string>
+    <string name="wipe_body">Овим се бришу сва ћаскања и ваш идентитет. Ово не може да се опозове.</string>
+    <string name="wipe_title_keep_saved">Избрисати ћаскања и идентитет?</string>
+    <string name="wipe_body_keep_saved">Овим се бришу сва ћаскања, ваш идентитет и гласовне поруке у Сачуваним порукама. Текстуалне белешке тамо обично остају на овом телефону, а прослеђене могу да открију са ким разговарате. Ово не може да се опозове.</string>
+    <string name="wipe_failed_title">Брисање није завршено</string>
+    <string name="wipe_failed_body">Неки подаци су и даље на овом телефону. Поново држите дугме да пробате још једном. Ако и даље не успева, ослободите простор или избришите апликацију.</string>
+    <string name="wipe_hold">Држите за брисање</string>
+    <string name="wipe_covered">Друга апликација прекрива екран. Затворите је да бисте избрисали.</string>
+    <plurals name="wipe_hold_description">
+        <item quantity="one">Избриши све податке. Додирните двапут и држите %1$d секунду</item>
+        <item quantity="few">Избриши све податке. Додирните двапут и држите %1$d секунде</item>
+        <item quantity="other">Избриши све податке. Додирните двапут и држите %1$d секунди</item>
+    </plurals>
+    <plurals name="wipe_hold_description_keep_saved">
+        <item quantity="one">Избриши ћаскања и идентитет. Додирните двапут и држите %1$d секунду</item>
+        <item quantity="few">Избриши ћаскања и идентитет. Додирните двапут и држите %1$d секунде</item>
+        <item quantity="other">Избриши ћаскања и идентитет. Додирните двапут и држите %1$d секунди</item>
+    </plurals>
+    <string name="wipe_progress">Напредак држања за брисање</string>
+    <plurals name="wipe_progress_left">
+        <item quantity="one">Брисање за %1$d секунду</item>
+        <item quantity="few">Брисање за %1$d секунде</item>
+        <item quantity="other">Брисање за %1$d секунди</item>
+    </plurals>
+</resources>

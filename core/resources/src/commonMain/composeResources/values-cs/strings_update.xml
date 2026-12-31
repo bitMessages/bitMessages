@@ -1,0 +1,4 @@
+<resources>
+    <string name="update_title">Aktualizujte bitMessages</string>
+    <string name="update_body">Vaše zprávy uložila novější verze aplikace. Nic nebylo smazáno. Chcete-li je otevřít, nainstalujte nejnovější verzi.</string>
+</resources>

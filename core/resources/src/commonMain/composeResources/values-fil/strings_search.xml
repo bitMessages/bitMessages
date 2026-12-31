@@ -1,0 +1,20 @@
+<resources>
+    <string name="search_open">Maghanap</string>
+    <string name="search_close">Isara ang paghahanap</string>
+    <string name="search_close_to_tab">Isara ang paghahanap, bumalik sa %1$s</string>
+    <string name="tab_search_chats">Maghanap ng mga chat</string>
+    <string name="tab_search_people">Maghanap ng mga tao</string>
+    <string name="search_all_chats">Lahat ng chat</string>
+    <string name="search_everyone">Lahat</string>
+    <string name="search_group_chats">Mga chat</string>
+    <string name="search_group_people">Mga tao</string>
+    <string name="search_recent">Kamakailan</string>
+    <string name="search_recent_clear_all">I-clear lahat</string>
+    <string name="search_recent_remove">Alisin ang %1$s sa mga kamakailan</string>
+    <string name="search_no_results">Walang resulta para sa “%1$s”</string>
+    <string name="search_no_results_hint">Hinahanap ang mga pangalan ng chat at mga tao. Darating sa susunod na update ang paghahanap sa text ng mensahe.</string>
+    <plurals name="search_results_count">
+        <item quantity="one">%1$d resulta</item>
+        <item quantity="other">%1$d resulta</item>
+    </plurals>
+</resources>

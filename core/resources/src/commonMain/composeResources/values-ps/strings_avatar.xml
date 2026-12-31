@@ -1,0 +1,136 @@
+<resources>
+    <string name="avatar_title">اواتار وټاکئ</string>
+    <string name="avatar_close_label">بې خوندي کولو تړل</string>
+    <string name="avatar_preview_label">ستاسو اواتار: %1$s، %2$s</string>
+    <string name="avatar_caption_default">تلواله، ستاسو له کیلۍ جوړ شوی</string>
+    <string name="avatar_caption_chosen">هر څوک چې شبکه ورته رسېږي، ژر به یې وویني</string>
+    <string name="avatar_shuffle">ګډوډول</string>
+    <string name="avatar_kind_shapes">بڼې</string>
+    <string name="avatar_kind_emoji">ایموجي</string>
+    <string name="avatar_kind_letter">توری</string>
+    <string name="avatar_color">رنګ</string>
+    <string name="avatar_emoji_label">ایموجي %1$s</string>
+    <string name="avatar_letter_label">توری %1$s</string>
+    <string name="avatar_letter_text">ستاسو د نوم لومړی توری، په هغه رنګ چې تاسو یې ټاکئ. کله چې خپل نوم بدل کړئ، دا هم بدلیږي.</string>
+    <string name="avatar_group_title">د ډلې اواتار</string>
+    <string name="avatar_back_label">بې خوندي کولو شاته</string>
+    <string name="avatar_group_preview_label">د ډلې اواتار: %1$s، %2$s</string>
+    <string name="avatar_group_caption_new">د ډلې ټول غړي یې ویني</string>
+    <string name="avatar_group_caption_default">تلواله، د ډلې له پېژند څخه جوړ شوی</string>
+    <string name="avatar_group_caption_chosen">غړي یې د ډلې په راتلونکي تازه کولو کې ویني</string>
+    <string name="avatar_group_letter_text">د ډلې د نوم لومړی توری، په هغه رنګ چې تاسو یې ټاکئ. کله چې د ډلې نوم بدل شي، دا هم بدلیږي.</string>
+    <string name="avatar_use_default">تلواله کارول</string>
+    <string name="avatar_change_label">اواتار بدلول</string>
+    <string-array name="avatar_shape_names">
+        <item>تیږه</item>
+        <item>الماس</item>
+        <item>څوکه</item>
+        <item>شپږګوډی</item>
+        <item>څاڅکی</item>
+        <item>پاڼه</item>
+        <item>زړه</item>
+        <item>نوې میاشت</item>
+        <item>ځلا</item>
+        <item>ستوری</item>
+        <item>چاودنه</item>
+        <item>لمر</item>
+        <item>ستورنښه</item>
+        <item>شګه ساعت</item>
+        <item>څرخک</item>
+        <item>قطب نما</item>
+        <item>درې پاڼې</item>
+        <item>ګل</item>
+        <item>غوړېدلی ګل</item>
+        <item>ګلنښه</item>
+        <item>غوټۍ</item>
+        <item>کړۍ</item>
+        <item>نښه</item>
+        <item>سیاره</item>
+        <item>لیکې</item>
+        <item>څپې</item>
+        <item>کاږه واږه</item>
+        <item>غشي</item>
+        <item>شنه زرغونه</item>
+        <item>سیګنال</item>
+        <item>غږ برابروونکی</item>
+        <item>برېښنا</item>
+        <item>پنځه</item>
+        <item>درې</item>
+        <item>هاله</item>
+        <item>غونډ</item>
+        <item>شطرنج</item>
+        <item>کاشۍ</item>
+        <item>پکسلي زړه</item>
+        <item>بړستن</item>
+        <item>موسکا</item>
+        <item>سترګک</item>
+        <item>پېری</item>
+        <item>پیشو</item>
+        <item>روبوټ</item>
+        <item>زرغونکی</item>
+        <item>غر</item>
+        <item>کب</item>
+        <item>ورېځ</item>
+        <item>د واورې ټوټه</item>
+        <item>نښتر</item>
+        <item>مرخېړی</item>
+        <item>لمبه</item>
+        <item>زقوم</item>
+        <item>پنجه</item>
+        <item>بڼکه</item>
+        <item>تاج</item>
+        <item>غمی</item>
+        <item>کیلۍ</item>
+        <item>لنګر</item>
+        <item>چترۍ</item>
+        <item>زنګ</item>
+        <item>پیاله</item>
+        <item>ګوډۍ پران</item>
+        <item>مکعب</item>
+        <item>تاوراتاو</item>
+        <item>بې پایه</item>
+        <item>شمېر نښه</item>
+        <item>نیمایي</item>
+        <item>څلورمې</item>
+        <item>دوران</item>
+        <item>کړیو ځنځیر</item>
+        <item>کونګ</item>
+        <item>مرغۍ</item>
+        <item>سوی</item>
+        <item>یږ</item>
+        <item>چونګښه</item>
+        <item>ګیدړ</item>
+        <item>پتنګ</item>
+        <item>حلزون</item>
+    </string-array>
+    <string-array name="avatar_color_names">
+        <item>روښانه ګلابي</item>
+        <item>روښانه زردالو</item>
+        <item>روښانه ژړ</item>
+        <item>روښانه زرغون</item>
+        <item>روښانه شین آبي</item>
+        <item>روښانه آسماني</item>
+        <item>روښانه سوسن</item>
+        <item>روښانه ارکید</item>
+        <item>ژور ګلابي</item>
+        <item>ژور زردالو</item>
+        <item>ژور ژړ</item>
+        <item>ژور زرغون</item>
+        <item>ژور شین آبي</item>
+        <item>ژور آسماني</item>
+        <item>ژور سوسن</item>
+        <item>ژور ارکید</item>
+        <item>ډبرین</item>
+        <item>لړه</item>
+        <item>ګرافیټ</item>
+        <item>نسواري</item>
+        <item>روښانه مرجاني</item>
+        <item>روښانه لیمویي</item>
+        <item>روښانه سمندري</item>
+        <item>روښانه بنفش</item>
+        <item>ژور مرجاني</item>
+        <item>ژور لیمویي</item>
+        <item>ژور سمندري</item>
+        <item>ژور بنفش</item>
+    </string-array>
+</resources>

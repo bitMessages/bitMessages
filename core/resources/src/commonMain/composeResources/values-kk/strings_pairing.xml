@@ -1,0 +1,23 @@
+<resources>
+    <string name="pairing_ask_title">Жылдам тасымалға жұптастыру керек пе?</string>
+    <string name="pairing_ask_body">1 MB-тан үлкен фотолар мен файлдарды %1$s пайдаланушысына жіберу үшін жылдам тасымал керек. %1$s пайдаланушысының телефонымен 6 таңбалы PIN арқылы бір рет жұптасу жеткілікті.</string>
+    <string name="pairing_pair">Жұптастыру</string>
+    <string name="pairing_pair_unavailable">Жұптастыру, 6 цифр енгізілгенше қолжетімсіз</string>
+    <string name="pairing_show_title">Бұл PIN кодын %1$s пайдаланушысының телефонында енгізіңіз</string>
+    <string name="pairing_show_body">Екі телефонды бір-біріне жақын ұстаңыз.</string>
+    <string name="pairing_pin_description">PIN: %1$s</string>
+    <string name="pairing_enter_title">%1$s пайдаланушысының телефонындағы PIN кодын енгізіңіз</string>
+    <string name="pairing_enter_body">%1$s пайдаланушысының телефоны 6 таңбалы PIN көрсетіп тұр.</string>
+    <string name="pairing_pin_label">6 таңбалы PIN</string>
+    <string name="pairing_pin_help">%1$s пайдаланушысының телефонында көрсетілген · %2$d / 6 цифр</string>
+    <string name="pairing_pin_help_description">%1$s пайдаланушысының телефонында көрсетілген. %2$d / 6 цифр.</string>
+    <string name="pairing_waiting_title">Жұптастырылуда: %1$s</string>
+    <string name="pairing_waiting_body">Жұптасу аяқталғанша екі телефонды бір-біріне жақын ұстаңыз.</string>
+    <string name="pairing_progress">Жұптастыру</string>
+    <string name="pairing_success_title">Жылдам тасымал қосулы</string>
+    <string name="pairing_success_body">%1$s пайдаланушысына фотолар мен файлдар жылдам тасымалмен жіберіледі, егер %1$s жақын маңда болса. Бұл енді %1$s пайдаланушысының профилінде көрсетіледі.</string>
+    <string name="pairing_done">Дайын</string>
+    <string name="pairing_failure_title">Жұптасу аяқталмады</string>
+    <string name="pairing_failure_body">Телефондарды жақын ұстап, Wi-Fi қосулы екенін тексеріңіз. Содан кейін қайталап көріңіз.</string>
+    <string name="pairing_try_again">Қайталап көру</string>
+</resources>

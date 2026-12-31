@@ -1,0 +1,31 @@
+<resources>
+    <string name="live_title">Տեղական զրույց</string>
+    <plurals name="live_in_area">
+        <item quantity="one">%1$d մոտակայքում · Հանրային</item>
+        <item quantity="other">%1$d մոտակայքում · Հանրային</item>
+    </plurals>
+    <string name="live_out_of_range">Հասանելի չէ</string>
+    <string name="live_public">Հանրային զրույց</string>
+    <plurals name="live_in_area_description">
+        <item quantity="one">%1$d մոտակայքում, հանրային</item>
+        <item quantity="other">%1$d մոտակայքում, հանրային</item>
+    </plurals>
+    <string name="live_banner_public">Հանրային։ Գաղտնագրված չէ։ Սա կարող են կարդալ բոլորը, ում հասնում է ցանցը։</string>
+    <string name="live_nickname_verified">%1$s, հաստատված</string>
+    <string name="live_nickname_fingerprint">%1$s, մատնահետքի սկիզբը՝ %2$s</string>
+    <string name="live_nickname_options">Բացել ընտրանքները</string>
+    <string name="live_event_joined">%1$s հայտնվեց մոտակայքում</string>
+    <string name="live_event_you_left">Դուք հեռացել եք այս վայրից՝ %1$s</string>
+    <string name="live_empty_title">Հաղորդագրություններ դեռ չկան</string>
+    <string name="live_empty_hint">Հանրային, առանց գաղտնագրման. կարող են կարդալ բոլորը, ում հասնում է ցանցը։</string>
+    <string name="live_composer_placeholder">Գրել մոտակայքում գտնվող բոլորին</string>
+    <string name="live_send">Ուղարկել մոտակայքում գտնվող բոլորին</string>
+    <string name="live_nobody_near">Հիմա կողքին ոչ ոք չկա։</string>
+    <string name="live_not_sent">Չի ուղարկվել</string>
+    <string name="live_still_nobody">Դեռ կողքին ոչ ոք չկա։ Չուղարկվեց։</string>
+    <string name="live_still_no_bluetooth">%1$s Չուղարկվեց։</string>
+    <string name="live_counter_hint">Տեղական զրույցի հաղորդագրությունը պետք է տեղավորվի մեկ փաթեթում։</string>
+    <string name="live_counter_hint_over">Չափազանց երկար է տեղական զրույցի համար։ Կրճատեք։</string>
+    <string name="live_action_message_privately">Գրել անձամբ</string>
+    <string name="live_no_private_chat">Չհաջողվեց բացել անձնական զրույցը։</string>
+</resources>

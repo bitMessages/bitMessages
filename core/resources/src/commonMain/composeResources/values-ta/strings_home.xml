@@ -1,0 +1,153 @@
+<resources>
+    <string name="home_title">bitMessages</string>
+    <string name="home_title_label">bitMessages. அவசர அழிப்பைத் தொடங்க நீண்ட நேரம் அழுத்தவும்</string>
+    <string name="home_wipe_counting">%1$d விநாடியில் எல்லாத் தரவும் அழிக்கப்படும்</string>
+    <string name="home_wipe_body">இந்த ஃபோனில் உள்ள சாட்கள், கீகள், தொடர்புகள். திரையை அணைத்தால் நிறுத்தப்படும்</string>
+    <string name="home_wipe_counting_keep_saved">%1$d விநாடியில் சாட்களும் உங்கள் அடையாளமும் அழிக்கப்படும்</string>
+    <string name="home_wipe_body_keep_saved">சேமித்த மெசேஜ்கள் வழக்கமாக இருக்கும். திரையை அணைத்தால் நிறுத்தப்படும்</string>
+    <string name="home_wipe_cancel_label">ரத்துசெய். எதுவும் அழிக்கப்படாது</string>
+    <string name="home_wipe_stopped">எதுவும் அழிக்கப்படவில்லை</string>
+    <string name="home_wipe_stopped_left">இந்தத் திரையை விட்டு வெளியேறியதால் நிறுத்தப்பட்டது. எதுவும் அழிக்கப்படவில்லை</string>
+    <plurals name="home_chip_in_area">
+        <item quantity="one">இந்தப் பகுதியில் %1$d peer. Bluetooth நெட்வொர்க் இயக்கத்தில் உள்ளது.</item>
+        <item quantity="other">இந்தப் பகுதியில் %1$d peers. Bluetooth நெட்வொர்க் இயக்கத்தில் உள்ளது.</item>
+    </plurals>
+    <string name="home_chip_no_peers">இந்தப் பகுதியில் peers இல்லை. Bluetooth நெட்வொர்க் இயக்கத்தில் உள்ளது.</string>
+    <string name="home_chip_bluetooth_on">Bluetooth நெட்வொர்க் இயக்கத்தில் உள்ளது.</string>
+    <string name="home_chip_bluetooth_off">Bluetooth முடக்கத்தில் உள்ளது.</string>
+    <string name="home_chip_bluetooth_not_allowed">Bluetooth-க்கு அனுமதி இல்லை.</string>
+    <string name="home_chip_location_off">இருப்பிடம் முடக்கத்தில் உள்ளது.</string>
+    <string name="home_chip_short_bluetooth_off">Bluetooth முடக்கம்</string>
+    <string name="home_bt_off_title">Bluetooth முடக்கத்தில் உள்ளது</string>
+    <string name="home_bt_off_body">ஃபோனின் அமைப்புகளில் அதை இயக்கவும். அது இல்லாமல் ஆப்பால் நபர்களைக் கண்டறியவோ மெசேஜ்களை அனுப்பவோ முடியாது.</string>
+    <string name="home_bt_denied_title">Bluetooth-க்கு அனுமதி இல்லை</string>
+    <string name="home_bt_denied_body">ஆப் peers-ஐக் கண்டறிந்து மெசேஜ்களை அனுப்ப, Bluetooth-ஐ அனுமதிக்கவும்.</string>
+    <string name="home_bt_denied_action">Bluetooth-ஐ அனுமதி</string>
+    <string name="home_location_off_title">இருப்பிடம் முடக்கத்தில் உள்ளது</string>
+    <string name="home_location_off_body">இந்த Android பதிப்பில் இருப்பிடம் முடக்கத்தில் இருந்தால், ஆப்பால் peers-ஐக் கண்டறிய முடியாது.</string>
+    <string name="home_live_area">ஏரியா லைவ் சாட்</string>
+    <plurals name="home_live_area_sub">
+        <item quantity="one">இந்தப் பகுதியில் %1$d · பொது</item>
+        <item quantity="other">இந்தப் பகுதியில் %1$d · பொது</item>
+    </plurals>
+    <plurals name="home_live_area_label">
+        <item quantity="one">ஏரியா லைவ் சாட், பொதுவானது. இந்தப் பகுதியில் %1$d peer</item>
+        <item quantity="other">ஏரியா லைவ் சாட், பொதுவானது. இந்தப் பகுதியில் %1$d peers</item>
+    </plurals>
+    <string name="home_live_area_nobody">இப்போது இந்தப் பகுதியில் யாரும் இல்லை</string>
+    <string name="home_live_area_bluetooth_off">சேர, Bluetooth-ஐ இயக்கவும்</string>
+    <string name="home_live_area_not_allowed">சேர, Bluetooth-ஐ அனுமதிக்கவும்</string>
+    <string name="home_live_area_location_off">சேர, இருப்பிடத்தை இயக்கவும்</string>
+    <string name="home_live_area_label_state">ஏரியா லைவ் சாட், பொதுவானது. %1$s</string>
+    <string name="home_live_area_label_unknown">ஏரியா லைவ் சாட், பொதுவானது</string>
+    <string name="home_row_group">குழு</string>
+    <string name="home_row_pinned">பின் செய்யப்பட்டது</string>
+    <string name="home_row_muted">மியூட்டில் உள்ளது</string>
+    <plurals name="home_row_hops">
+        <item quantity="one">%1$d ஹாப் வழியாக</item>
+        <item quantity="other">%1$d ஹாப்கள் வழியாக</item>
+    </plurals>
+    <plurals name="home_row_unread">
+        <item quantity="one">%1$d படிக்காதது</item>
+        <item quantity="other">%1$d படிக்காதவை</item>
+    </plurals>
+    <string name="home_preview_sender">%1$s: %2$s</string>
+    <string name="home_preview_draft">வரைவு:</string>
+    <string name="home_preview_voice">குரல் மெசேஜ், %1$s</string>
+    <string name="home_preview_photo">ஃபோட்டோ · %1$s</string>
+    <string name="home_preview_photo_label">ஃபோட்டோ, %1$s</string>
+    <string name="home_preview_file">%1$s · %2$s</string>
+    <string name="home_preview_file_label">ஃபைல், %1$s</string>
+    <string name="home_preview_file_label_caption">ஃபைல், %1$s, %2$s</string>
+    <string name="home_preview_reaction">“%3$s” மெசேஜிற்கு %1$s கொடுத்த ரியாக்ஷன் %2$s</string>
+    <string name="home_status_failed">அனுப்பவில்லை</string>
+    <string name="home_action_pin">பின் செய்</string>
+    <string name="home_action_unpin">பின்னை அகற்று</string>
+    <string name="home_action_mute">மியூட் செய்</string>
+    <string name="home_action_unmute">மியூட்டை நீக்கு</string>
+    <string name="home_action_archive">காப்பகப்படுத்து</string>
+    <string name="home_action_unarchive">காப்பகத்தில் இருந்து எடு</string>
+    <string name="home_action_delete">நீக்கு</string>
+    <string name="home_action_open">சாட்டைத் திற</string>
+    <string name="home_action_select">தேர்ந்தெடு</string>
+    <string name="home_action_unselect">தேர்வை நீக்கு</string>
+    <plurals name="home_selected">
+        <item quantity="one">%1$d தேர்ந்தெடுக்கப்பட்டது</item>
+        <item quantity="other">%1$d தேர்ந்தெடுக்கப்பட்டன</item>
+    </plurals>
+    <string name="home_cancel_selection">தேர்வை ரத்துசெய்</string>
+    <string name="home_archived">காப்பகம்</string>
+    <plurals name="home_archived_label">
+        <item quantity="one">காப்பகம், %1$d சாட்</item>
+        <item quantity="other">காப்பகம், %1$d சாட்கள்</item>
+    </plurals>
+    <plurals name="home_empty_peers">
+        <item quantity="one">இந்தப் பகுதியில் %1$d peer இருக்கிறார். மெசேஜ் அனுப்ப, பிளஸ் குறியைத் தட்டவும்.</item>
+        <item quantity="other">இந்தப் பகுதியில் %1$d peers இருக்கிறார்கள். மெசேஜ் அனுப்ப, பிளஸ் குறியைத் தட்டவும்.</item>
+    </plurals>
+    <string name="home_empty_open_live">ஏரியா லைவ் சாட்டைத் திற</string>
+    <string name="home_no_results_title">சாட்கள் இல்லை</string>
+    <string name="home_no_results_body">“%1$s” உடன் பொருந்தும் சாட் இல்லை.</string>
+    <string name="home_create">புதிய மெசேஜ் அல்லது புதிய குழு</string>
+    <string name="home_new_message">புதிய மெசேஜ்</string>
+    <string name="home_new_group_size">அதிகபட்சம் %1$d பேர்</string>
+    <string name="home_new_scan">QR குறியீட்டை ஸ்கேன் செய்</string>
+    <string name="home_new_scan_body">நண்பரைச் சரிபார்த்து சாட்டைத் தொடங்குங்கள்</string>
+    <string name="home_new_bt_off">Bluetooth முடக்கத்தில் உள்ளதால், அருகில் உள்ளவர்கள் காட்டப்படவில்லை. உங்களுக்குத் தெரிந்தவர்களுக்கான மெசேஜ்கள் அவுட்பாக்ஸில் காத்திருக்கும்.</string>
+    <string name="home_new_bt_denied">Bluetooth-ஐப் பயன்படுத்த ஆப்பிற்கு அனுமதி இல்லாததால், அருகில் உள்ளவர்கள் காட்டப்படவில்லை. உங்களுக்குத் தெரிந்தவர்களுக்கான மெசேஜ்கள் அவுட்பாக்ஸில் காத்திருக்கும்.</string>
+    <string name="home_new_location_off">இருப்பிடம் முடக்கத்தில் உள்ளதால், இந்த Android பதிப்பில் அருகில் உள்ளவர்கள் காட்டப்படவில்லை. உங்களுக்குத் தெரிந்தவர்களுக்கான மெசேஜ்கள் அவுட்பாக்ஸில் காத்திருக்கும்.</string>
+    <plurals name="home_snackbar_deleted">
+        <item quantity="one">%1$d சாட் நீக்கப்பட்டது</item>
+        <item quantity="other">%1$d சாட்கள் நீக்கப்பட்டன</item>
+    </plurals>
+    <string name="home_snackbar_undo">செயல்தவிர்</string>
+    <plurals name="home_snackbar_left_area">
+        <item quantity="one">நீங்கள் இந்தப் பகுதியை விட்டுச் சென்றீர்கள். %1$d குழு தொடர்பு எல்லைக்கு வெளியே உள்ளது.</item>
+        <item quantity="other">நீங்கள் இந்தப் பகுதியை விட்டுச் சென்றீர்கள். %1$d குழுக்கள் தொடர்பு எல்லைக்கு வெளியே உள்ளன.</item>
+    </plurals>
+    <string name="home_network_title">நெட்வொர்க்</string>
+    <string name="home_network_in_area">இந்தப் பகுதியில்</string>
+    <string name="home_network_nearby">அருகில் (1 ஹாப்)</string>
+    <string name="home_network_via_hops">ஹாப்கள் வழியாக (அதிகபட்சம் 7)</string>
+    <plurals name="home_network_peers">
+        <item quantity="one">%1$d peer</item>
+        <item quantity="other">%1$d peers</item>
+    </plurals>
+    <string name="home_network_fast_transfer">வேகப் பரிமாற்றம்</string>
+    <string name="home_network_battery">பேட்டரி பயன்முறை</string>
+    <string name="home_network_on">இயக்கத்தில்</string>
+    <string name="home_network_off">முடக்கத்தில்</string>
+    <string name="home_network_not_allowed">அனுமதி இல்லை</string>
+    <string name="home_network_location_off">இருப்பிடம் முடக்கம்</string>
+    <string name="home_battery_balanced">சமநிலை</string>
+    <string name="home_battery_saver">பேட்டரி சேமிப்பு</string>
+    <string name="home_battery_always_on">எப்போதும் இயக்கத்தில்</string>
+    <string name="home_network_settings">நெட்வொர்க் அமைப்புகள்</string>
+    <string name="home_archive_back">சாட்களுக்குத் திரும்பு</string>
+    <string name="home_archive_note">புதிய மெசேஜ் வந்ததும் சாட் மீண்டும் ‘சாட்கள்’ பட்டியலுக்கு வரும். மியூட் செய்த சாட்கள் இங்கேயே இருக்கும்.</string>
+    <string name="home_archive_empty">காப்பகத்தில் சாட்கள் இல்லை</string>
+    <string-array name="home_weekdays">
+        <item>திங்.</item>
+        <item>செவ்.</item>
+        <item>புத.</item>
+        <item>வியா.</item>
+        <item>வெள்.</item>
+        <item>சனி</item>
+        <item>ஞாயி.</item>
+    </string-array>
+    <string-array name="home_months">
+        <item>ஜன.</item>
+        <item>பிப்.</item>
+        <item>மார்.</item>
+        <item>ஏப்.</item>
+        <item>மே</item>
+        <item>ஜூன்</item>
+        <item>ஜூலை</item>
+        <item>ஆக.</item>
+        <item>செப்.</item>
+        <item>அக்.</item>
+        <item>நவ.</item>
+        <item>டிச.</item>
+    </string-array>
+    <string name="home_date">%1$d %2$s</string>
+</resources>

@@ -1,0 +1,31 @@
+<resources>
+    <string name="live_title">Ζωντανή συνομιλία περιοχής</string>
+    <plurals name="live_in_area">
+        <item quantity="one">%1$d στην περιοχή · Δημόσια</item>
+        <item quantity="other">%1$d στην περιοχή · Δημόσια</item>
+    </plurals>
+    <string name="live_out_of_range">Εκτός εμβέλειας</string>
+    <string name="live_public">Δημόσια συνομιλία</string>
+    <plurals name="live_in_area_description">
+        <item quantity="one">%1$d στην περιοχή, δημόσια</item>
+        <item quantity="other">%1$d στην περιοχή, δημόσια</item>
+    </plurals>
+    <string name="live_banner_public">Δημόσια. Χωρίς κρυπτογράφηση. Μπορεί να τη διαβάσει όποιος φτάνει το δίκτυο.</string>
+    <string name="live_nickname_verified">%1$s, επαληθευμένη επαφή</string>
+    <string name="live_nickname_fingerprint">%1$s, το αποτύπωμα αρχίζει με %2$s</string>
+    <string name="live_nickname_options">Άνοιγμα επιλογών</string>
+    <string name="live_event_joined">%1$s μπήκε στην περιοχή</string>
+    <string name="live_event_you_left">Φύγατε από την περιοχή στις %1$s</string>
+    <string name="live_empty_title">Δεν υπάρχουν ακόμα μηνύματα</string>
+    <string name="live_empty_hint">Δημόσια, χωρίς κρυπτογράφηση: μπορεί να τη διαβάσει όποιος φτάνει το δίκτυο.</string>
+    <string name="live_composer_placeholder">Μήνυμα σε όλους στην περιοχή</string>
+    <string name="live_send">Αποστολή σε όλους στην περιοχή</string>
+    <string name="live_nobody_near">Δεν είναι κανείς κοντά τώρα.</string>
+    <string name="live_not_sent">Δεν στάλθηκε</string>
+    <string name="live_still_nobody">Ακόμα δεν είναι κανείς κοντά. Δεν στάλθηκε.</string>
+    <string name="live_still_no_bluetooth">%1$s Δεν στάλθηκε.</string>
+    <string name="live_counter_hint">Ένα ζωντανό μήνυμα πρέπει να χωράει σε ένα πακέτο.</string>
+    <string name="live_counter_hint_over">Πολύ μεγάλο για τη ζωντανή συνομιλία. Μικρύνετέ το.</string>
+    <string name="live_action_message_privately">Ιδιωτικό μήνυμα</string>
+    <string name="live_no_private_chat">Η ιδιωτική συνομιλία δεν μπόρεσε να ανοίξει.</string>
+</resources>

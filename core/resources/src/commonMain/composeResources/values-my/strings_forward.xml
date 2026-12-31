@@ -1,0 +1,10 @@
+<resources>
+    <plurals name="forward_done">
+        <item quantity="other">ချတ် %1$d ခုသို့ ထပ်ဆင့်ပို့ပြီး</item>
+    </plurals>
+    <string name="forward_failed">ထပ်ဆင့်ပို့၍ မရပါ</string>
+    <string name="forward_partly">မက်ဆေ့ချ်အချို့ကို ထပ်ဆင့်မပို့ခဲ့ပါ</string>
+    <plurals name="forward_count">
+        <item quantity="other">မက်ဆေ့ချ် %1$d စောင်</item>
+    </plurals>
+</resources>

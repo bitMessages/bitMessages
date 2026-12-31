@@ -1,0 +1,20 @@
+<resources>
+    <string name="common_back">Terug</string>
+    <string name="common_close">Sluit</string>
+    <string name="common_cancel">Annuleer</string>
+    <string name="common_ok">OK</string>
+    <string name="common_more_options">Meer opties</string>
+    <string name="common_clear_search">Wis de zoekopdracht</string>
+    <string name="common_loading">Laden</string>
+    <string name="common_expanded">Uitgevouwen</string>
+    <string name="common_collapsed">Ingeklapt</string>
+    <string name="common_network_details">Open netwerkdetails</string>
+    <string name="common_reactions_show_all">Bekijk wie reageerde</string>
+    <string name="common_not_saved">Niet bewaard</string>
+    <plurals name="common_reactions_more">
+        <item quantity="one">Nog %1$d reactie</item>
+        <item quantity="other">Nog %1$d reacties</item>
+    </plurals>
+    <string name="common_clock_title">Controleer datum en tijd</string>
+    <string name="common_clock_body">Deze telefoon en een telefoon in de buurt geven een andere tijd aan en kunnen daarom geen verbinding maken. Zet automatische datum en tijd aan in de instellingen.</string>
+</resources>

@@ -1,0 +1,21 @@
+<resources>
+    <string name="saved_title">Збережене</string>
+    <string name="saved_only_here">Лише на цьому телефоні</string>
+    <string name="saved_system_line">Лише на цьому телефоні. Нічого звідси не надсилається.</string>
+    <string name="saved_empty_hint">Нотатки для себе, лише на цьому телефоні.</string>
+    <string name="saved_composer_hint">Нотатка для себе</string>
+    <string name="saved_forwarded_from">Переслано від %1$s</string>
+    <string name="saved_forwarded_snackbar">Збережено у «Збережене»</string>
+    <string name="saved_forward_failed">Не вдалося зберегти у «Збережене»</string>
+    <string name="saved_text_failed">Не збережено. Ваш текст досі тут.</string>
+    <string name="saved_save">Зберегти</string>
+    <string name="saved_save_voice">Зберегти голосове повідомлення</string>
+    <string name="saved_rec_review">Запис, %1$s. Можна зберегти</string>
+    <string name="saved_voice_failed">Не вдалося зберегти голосове повідомлення</string>
+    <string name="saved_forward_partly">Деякі повідомлення не збережено</string>
+    <string name="saved_wipe_header">Екстрене стирання</string>
+    <string name="saved_wipe_erase">Стерти також «Збережене»</string>
+    <string name="saved_wipe_erase_on">Стирається разом з усіма чатами</string>
+    <string name="saved_wipe_erase_off">Текстові нотатки зазвичай залишаються після стирання. Голосові повідомлення стираються завжди.</string>
+    <string name="saved_wipe_note">Чати й ваша особистість стираються завжди. Переслані у «Збережене» повідомлення можуть показати, з ким ви спілкуєтеся.</string>
+</resources>

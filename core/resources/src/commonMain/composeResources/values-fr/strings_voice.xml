@@ -1,0 +1,4 @@
+<resources>
+    <string name="voice_microphone_denied">Pour enregistrer des messages vocaux, autorisez le micro pour cette application dans les réglages.</string>
+    <string name="voice_recording_failed">Le message vocal n’a pas pu être enregistré. Réessayez.</string>
+</resources>

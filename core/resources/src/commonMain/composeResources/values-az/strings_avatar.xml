@@ -1,0 +1,136 @@
+<resources>
+    <string name="avatar_title">Avatar seçin</string>
+    <string name="avatar_close_label">Saxlamadan bağla</string>
+    <string name="avatar_preview_label">Avatarınız: %1$s, %2$s</string>
+    <string name="avatar_caption_default">Standart, açarınızdan yaradılıb</string>
+    <string name="avatar_caption_chosen">Şəbəkənin çatdığı hər kəs onu tezliklə görəcək</string>
+    <string name="avatar_shuffle">Qarışdır</string>
+    <string name="avatar_kind_shapes">Fiqurlar</string>
+    <string name="avatar_kind_emoji">Emoji</string>
+    <string name="avatar_kind_letter">Hərf</string>
+    <string name="avatar_color">Rəng</string>
+    <string name="avatar_emoji_label">Emoji %1$s</string>
+    <string name="avatar_letter_label">Hərf %1$s</string>
+    <string name="avatar_letter_text">Adınızın ilk hərfi, seçdiyiniz rəngin üzərində. Adınızı dəyişəndə o da dəyişir.</string>
+    <string name="avatar_group_title">Qrup avatarı</string>
+    <string name="avatar_back_label">Saxlamadan geri</string>
+    <string name="avatar_group_preview_label">Qrup avatarı: %1$s, %2$s</string>
+    <string name="avatar_group_caption_new">Onu qrupdakı hər kəs görür</string>
+    <string name="avatar_group_caption_default">Standart, qrupun identifikatorundan yaradılıb</string>
+    <string name="avatar_group_caption_chosen">Üzvlər onu qrupun növbəti yenilənməsində görəcək</string>
+    <string name="avatar_group_letter_text">Qrup adının ilk hərfi, seçdiyiniz rəngin üzərində. Qrupun adı dəyişəndə o da dəyişir.</string>
+    <string name="avatar_use_default">Standart olanı seç</string>
+    <string name="avatar_change_label">Avatarı dəyiş</string>
+    <string-array name="avatar_shape_names">
+        <item>Çaqıl daşı</item>
+        <item>Romb</item>
+        <item>Zirvə</item>
+        <item>Altıbucaqlı</item>
+        <item>Damla</item>
+        <item>Yarpaq</item>
+        <item>Ürək</item>
+        <item>Aypara</item>
+        <item>Parıltı</item>
+        <item>Ulduz</item>
+        <item>Partlayış</item>
+        <item>Günəş</item>
+        <item>Ulduzcuq</item>
+        <item>Qum saatı</item>
+        <item>Fırfıra</item>
+        <item>Kompas</item>
+        <item>Yonca</item>
+        <item>Çiçək</item>
+        <item>Qönçə</item>
+        <item>Rozet</item>
+        <item>Gül</item>
+        <item>Üzük</item>
+        <item>Hədəf</item>
+        <item>Planet</item>
+        <item>Zolaqlar</item>
+        <item>Dalğalar</item>
+        <item>Ziqzaq</item>
+        <item>Oxlar</item>
+        <item>Göy qurşağı</item>
+        <item>Siqnal</item>
+        <item>Ekvalayzer</item>
+        <item>İldırım</item>
+        <item>Beşlik</item>
+        <item>Üçlük</item>
+        <item>Hale</item>
+        <item>Topa</item>
+        <item>Dama</item>
+        <item>Kafel</item>
+        <item>Piksel ürək</item>
+        <item>Yamaq işi</item>
+        <item>Təbəssüm</item>
+        <item>Göz vurma</item>
+        <item>Kabus</item>
+        <item>Pişik</item>
+        <item>Robot</item>
+        <item>Cücərti</item>
+        <item>Dağ</item>
+        <item>Balıq</item>
+        <item>Bulud</item>
+        <item>Qar dənəciyi</item>
+        <item>Şam ağacı</item>
+        <item>Göbələk</item>
+        <item>Alov</item>
+        <item>Kaktus</item>
+        <item>Pəncə</item>
+        <item>Lələk</item>
+        <item>Tac</item>
+        <item>Daş-qaş</item>
+        <item>Açar</item>
+        <item>Lövbər</item>
+        <item>Çətir</item>
+        <item>Zəng</item>
+        <item>Fincan</item>
+        <item>Çərpələng</item>
+        <item>Kub</item>
+        <item>Spiral</item>
+        <item>Sonsuzluq</item>
+        <item>Panjur</item>
+        <item>Yarım</item>
+        <item>Dörddəbirlər</item>
+        <item>Dövrə</item>
+        <item>Halqalar</item>
+        <item>Bayquş</item>
+        <item>Quş</item>
+        <item>Dovşan</item>
+        <item>Ayı</item>
+        <item>Qurbağa</item>
+        <item>Tülkü</item>
+        <item>Kəpənək</item>
+        <item>İlbiz</item>
+    </string-array>
+    <string-array name="avatar_color_names">
+        <item>Açıq qızılgül</item>
+        <item>Açıq ərik</item>
+        <item>Açıq xardal</item>
+        <item>Açıq mamır</item>
+        <item>Açıq firuzəyi</item>
+        <item>Açıq səma</item>
+        <item>Açıq süsən</item>
+        <item>Açıq orxideya</item>
+        <item>Tünd qızılgül</item>
+        <item>Tünd ərik</item>
+        <item>Tünd xardal</item>
+        <item>Tünd mamır</item>
+        <item>Tünd firuzəyi</item>
+        <item>Tünd səma</item>
+        <item>Tünd süsən</item>
+        <item>Tünd orxideya</item>
+        <item>Daş</item>
+        <item>Duman</item>
+        <item>Qrafit</item>
+        <item>Torpaq</item>
+        <item>Açıq mərcan</item>
+        <item>Açıq laym</item>
+        <item>Açıq okean</item>
+        <item>Açıq bənövşə</item>
+        <item>Tünd mərcan</item>
+        <item>Tünd laym</item>
+        <item>Tünd okean</item>
+        <item>Tünd bənövşə</item>
+    </string-array>
+</resources>

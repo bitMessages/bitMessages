@@ -1,0 +1,6 @@
+<resources>
+    <string name="onboarding_avatar_note">Dotknij awatara, aby go zmienić.</string>
+    <string name="onboarding_fingerprint_label">Odcisk klucza: %1$s</string>
+    <string name="onboarding_perm_note_android">Na Androidzie 11 i starszych aplikacja prosi o lokalizację. Android wymaga jej do wyszukiwania przez Bluetooth.</string>
+    <string name="onboarding_location_body">Na Androidzie 11 i starszych Bluetooth nie znajdzie telefonów, gdy lokalizacja jest wyłączona. Aplikacja nie używa Twojej lokalizacji.</string>
+</resources>

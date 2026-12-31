@@ -1,0 +1,136 @@
+<resources>
+    <string name="avatar_title">انتخاب آواتار</string>
+    <string name="avatar_close_label">بستن بدون ذخیره</string>
+    <string name="avatar_preview_label">آواتار شما: %1$s، %2$s</string>
+    <string name="avatar_caption_default">پیش‌فرض، ساخته‌شده از کلید شما</string>
+    <string name="avatar_caption_chosen">هر که شبکه به او برسد به‌زودی آن را می‌بیند</string>
+    <string name="avatar_shuffle">تصادفی</string>
+    <string name="avatar_kind_shapes">شکل‌ها</string>
+    <string name="avatar_kind_emoji">ایموجی</string>
+    <string name="avatar_kind_letter">حرف</string>
+    <string name="avatar_color">رنگ</string>
+    <string name="avatar_emoji_label">ایموجی %1$s</string>
+    <string name="avatar_letter_label">حرف %1$s</string>
+    <string name="avatar_letter_text">حرف اول نام شما با رنگی که برمی‌گزینید. با نام شما تغییر می‌کند.</string>
+    <string name="avatar_group_title">آواتار گروه</string>
+    <string name="avatar_back_label">بازگشت بدون ذخیره</string>
+    <string name="avatar_group_preview_label">آواتار گروه: %1$s، %2$s</string>
+    <string name="avatar_group_caption_new">همه اعضای گروه آن را می‌بینند</string>
+    <string name="avatar_group_caption_default">پیش‌فرض، ساخته‌شده از شناسه گروه</string>
+    <string name="avatar_group_caption_chosen">اعضا آن را با به‌روزرسانی بعدی گروه می‌بینند</string>
+    <string name="avatar_group_letter_text">حرف اول نام گروه با رنگی که برمی‌گزینید. با نام تغییر می‌کند.</string>
+    <string name="avatar_use_default">استفاده از پیش‌فرض</string>
+    <string name="avatar_change_label">تغییر آواتار</string>
+    <string-array name="avatar_shape_names">
+        <item>سنگ‌ریزه</item>
+        <item>لوزی</item>
+        <item>قله</item>
+        <item>شش‌ضلعی</item>
+        <item>قطره</item>
+        <item>برگ</item>
+        <item>قلب</item>
+        <item>هلال</item>
+        <item>جرقه</item>
+        <item>ستاره</item>
+        <item>انفجار</item>
+        <item>خورشید</item>
+        <item>نشان ستاره</item>
+        <item>ساعت شنی</item>
+        <item>فرفره</item>
+        <item>قطب‌نما</item>
+        <item>شبدر</item>
+        <item>گل</item>
+        <item>شکوفه</item>
+        <item>گل‌نشان</item>
+        <item>شکوفه گیلاس</item>
+        <item>حلقه</item>
+        <item>هدف</item>
+        <item>سیاره</item>
+        <item>راه‌راه</item>
+        <item>موج‌ها</item>
+        <item>زیگزاگ</item>
+        <item>پیکان‌ها</item>
+        <item>رنگین‌کمان</item>
+        <item>سیگنال</item>
+        <item>اکولایزر</item>
+        <item>آذرخش</item>
+        <item>پنج‌تایی</item>
+        <item>سه‌تایی</item>
+        <item>هاله</item>
+        <item>خوشه</item>
+        <item>شطرنجی</item>
+        <item>کاشی‌ها</item>
+        <item>قلب پیکسلی</item>
+        <item>چهل‌تکه</item>
+        <item>لبخند</item>
+        <item>چشمک</item>
+        <item>روح</item>
+        <item>گربه</item>
+        <item>ربات</item>
+        <item>جوانه</item>
+        <item>کوه</item>
+        <item>ماهی</item>
+        <item>ابر</item>
+        <item>دانه برف</item>
+        <item>کاج</item>
+        <item>قارچ</item>
+        <item>شعله</item>
+        <item>کاکتوس</item>
+        <item>پنجه</item>
+        <item>پر</item>
+        <item>تاج</item>
+        <item>گوهر</item>
+        <item>کلید</item>
+        <item>لنگر</item>
+        <item>چتر</item>
+        <item>زنگ</item>
+        <item>فنجان</item>
+        <item>بادبادک</item>
+        <item>مکعب</item>
+        <item>مارپیچ</item>
+        <item>بی‌نهایت</item>
+        <item>بعلاوه</item>
+        <item>نیمه</item>
+        <item>چارک‌ها</item>
+        <item>چرخه</item>
+        <item>پیوند</item>
+        <item>جغد</item>
+        <item>پرنده</item>
+        <item>خرگوش</item>
+        <item>خرس</item>
+        <item>قورباغه</item>
+        <item>روباه</item>
+        <item>پروانه</item>
+        <item>حلزون</item>
+    </string-array>
+    <string-array name="avatar_color_names">
+        <item>رز روشن</item>
+        <item>زردآلویی روشن</item>
+        <item>خردلی روشن</item>
+        <item>خزه‌ای روشن</item>
+        <item>سبزآبی روشن</item>
+        <item>آسمانی روشن</item>
+        <item>زنبقی روشن</item>
+        <item>ارکیده روشن</item>
+        <item>رز تیره</item>
+        <item>زردآلویی تیره</item>
+        <item>خردلی تیره</item>
+        <item>خزه‌ای تیره</item>
+        <item>سبزآبی تیره</item>
+        <item>آسمانی تیره</item>
+        <item>زنبقی تیره</item>
+        <item>ارکیده تیره</item>
+        <item>سنگی</item>
+        <item>مه</item>
+        <item>گرافیتی</item>
+        <item>خاکی</item>
+        <item>مرجانی روشن</item>
+        <item>لیمویی روشن</item>
+        <item>اقیانوسی روشن</item>
+        <item>بنفشه روشن</item>
+        <item>مرجانی تیره</item>
+        <item>لیمویی تیره</item>
+        <item>اقیانوسی تیره</item>
+        <item>بنفشه تیره</item>
+    </string-array>
+</resources>

@@ -1,0 +1,20 @@
+<resources>
+    <string name="common_back">پچھے</string>
+    <string name="common_close">بند کرو</string>
+    <string name="common_cancel">رہن دیو</string>
+    <string name="common_ok">ٹھیک اے</string>
+    <string name="common_more_options">ہور اختیار</string>
+    <string name="common_clear_search">لکھیا ہویا صاف کرو</string>
+    <string name="common_loading">لوڈ ہو رہیا اے</string>
+    <string name="common_expanded">کھلیا ہویا</string>
+    <string name="common_collapsed">سمٹیا ہویا</string>
+    <string name="common_network_details">نیٹ ورک دی تفصیل کھولو</string>
+    <string name="common_reactions_show_all">ویکھو کنے ری ایکٹ کیتا</string>
+    <string name="common_not_saved">محفوظ نہیں ہویا</string>
+    <plurals name="common_reactions_more">
+        <item quantity="one">%1$d ہور ری ایکشن</item>
+        <item quantity="other">%1$d ہور ری ایکشن</item>
+    </plurals>
+    <string name="common_clock_title">تریخ تے ویلا چیک کرو</string>
+    <string name="common_clock_body">ایس فون تے نیڑے دے اک فون دا ویلا وکھرا اے، ایس لئی اوہ کنیکٹ نہیں ہو سکدے۔ سیٹنگاں وچ خودکار تریخ تے ویلا آن کرو۔</string>
+</resources>

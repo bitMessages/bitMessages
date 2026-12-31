@@ -1,0 +1,136 @@
+<resources>
+    <string name="avatar_title">아바타 선택</string>
+    <string name="avatar_close_label">저장하지 않고 닫기</string>
+    <string name="avatar_preview_label">내 아바타: %1$s, %2$s</string>
+    <string name="avatar_caption_default">기본, 내 키로 만듦</string>
+    <string name="avatar_caption_chosen">메시가 닿는 사람은 누구나 곧 보게 됩니다</string>
+    <string name="avatar_shuffle">섞기</string>
+    <string name="avatar_kind_shapes">도형</string>
+    <string name="avatar_kind_emoji">이모지</string>
+    <string name="avatar_kind_letter">글자</string>
+    <string name="avatar_color">색상</string>
+    <string name="avatar_emoji_label">이모지 %1$s</string>
+    <string name="avatar_letter_label">글자 %1$s</string>
+    <string name="avatar_letter_text">이름의 첫 글자를 선택한 색 위에 표시합니다. 이름을 바꾸면 글자도 바뀝니다.</string>
+    <string name="avatar_group_title">그룹 아바타</string>
+    <string name="avatar_back_label">저장하지 않고 뒤로</string>
+    <string name="avatar_group_preview_label">그룹 아바타: %1$s, %2$s</string>
+    <string name="avatar_group_caption_new">그룹의 모든 사람에게 보입니다</string>
+    <string name="avatar_group_caption_default">기본, 그룹 ID로 만듦</string>
+    <string name="avatar_group_caption_chosen">다음 그룹 업데이트 때 멤버에게 보입니다</string>
+    <string name="avatar_group_letter_text">그룹 이름의 첫 글자를 선택한 색 위에 표시합니다. 그룹 이름을 바꾸면 글자도 바뀝니다.</string>
+    <string name="avatar_use_default">기본값 사용</string>
+    <string name="avatar_change_label">아바타 변경</string>
+    <string-array name="avatar_shape_names">
+        <item>조약돌</item>
+        <item>마름모</item>
+        <item>산꼭대기</item>
+        <item>육각형</item>
+        <item>물방울</item>
+        <item>나뭇잎</item>
+        <item>하트</item>
+        <item>초승달</item>
+        <item>반짝임</item>
+        <item>별</item>
+        <item>폭발</item>
+        <item>태양</item>
+        <item>별표</item>
+        <item>모래시계</item>
+        <item>바람개비</item>
+        <item>나침반</item>
+        <item>세잎</item>
+        <item>꽃</item>
+        <item>만개</item>
+        <item>로제트</item>
+        <item>벚꽃</item>
+        <item>고리</item>
+        <item>과녁</item>
+        <item>행성</item>
+        <item>줄무늬</item>
+        <item>물결</item>
+        <item>지그재그</item>
+        <item>갈매기무늬</item>
+        <item>무지개</item>
+        <item>전파</item>
+        <item>이퀄라이저</item>
+        <item>번개</item>
+        <item>다섯</item>
+        <item>셋</item>
+        <item>후광</item>
+        <item>무리</item>
+        <item>체크</item>
+        <item>타일</item>
+        <item>픽셀 하트</item>
+        <item>퀼트</item>
+        <item>미소</item>
+        <item>윙크</item>
+        <item>유령</item>
+        <item>고양이</item>
+        <item>로봇</item>
+        <item>새싹</item>
+        <item>산</item>
+        <item>물고기</item>
+        <item>구름</item>
+        <item>눈송이</item>
+        <item>소나무</item>
+        <item>버섯</item>
+        <item>불꽃</item>
+        <item>선인장</item>
+        <item>발바닥</item>
+        <item>깃털</item>
+        <item>왕관</item>
+        <item>보석</item>
+        <item>열쇠</item>
+        <item>닻</item>
+        <item>우산</item>
+        <item>종</item>
+        <item>머그잔</item>
+        <item>연</item>
+        <item>정육면체</item>
+        <item>나선</item>
+        <item>무한대</item>
+        <item>해시</item>
+        <item>절반</item>
+        <item>사등분</item>
+        <item>순환</item>
+        <item>고리 사슬</item>
+        <item>올빼미</item>
+        <item>새</item>
+        <item>토끼</item>
+        <item>곰</item>
+        <item>개구리</item>
+        <item>여우</item>
+        <item>나비</item>
+        <item>달팽이</item>
+    </string-array>
+    <string-array name="avatar_color_names">
+        <item>연한 장미색</item>
+        <item>연한 살구색</item>
+        <item>연한 겨자색</item>
+        <item>연한 이끼색</item>
+        <item>연한 청록</item>
+        <item>연한 하늘색</item>
+        <item>연한 붓꽃색</item>
+        <item>연한 난초색</item>
+        <item>진한 장미색</item>
+        <item>진한 살구색</item>
+        <item>진한 겨자색</item>
+        <item>진한 이끼색</item>
+        <item>진한 청록</item>
+        <item>진한 하늘색</item>
+        <item>진한 붓꽃색</item>
+        <item>진한 난초색</item>
+        <item>돌색</item>
+        <item>안개색</item>
+        <item>흑연색</item>
+        <item>고동색</item>
+        <item>연한 산호색</item>
+        <item>연한 라임색</item>
+        <item>연한 바다색</item>
+        <item>연한 제비꽃색</item>
+        <item>진한 산호색</item>
+        <item>진한 라임색</item>
+        <item>진한 바다색</item>
+        <item>진한 제비꽃색</item>
+    </string-array>
+</resources>

@@ -1,0 +1,19 @@
+<resources>
+    <string name="people_scan_qr">سکانکردنی کۆدی QR</string>
+    <string name="people_section_in_area">ئێستا لەم ناوچەیەدا · %1$d</string>
+    <string name="people_section_in_area_label">ئێستا لەم ناوچەیەدا، %1$d</string>
+    <string name="people_section_in_area_empty">ئێستا لەم ناوچەیەدا</string>
+    <string name="people_section_favorites">دڵخوازەکان</string>
+    <string name="people_section_verified">پشتڕاستکراوەکان</string>
+    <string name="people_section_recent">بەم دواییە بینراون</string>
+    <string name="people_section_results">ئەنجامەکانی «%1$s»</string>
+    <string name="people_no_one_refresh">ئێستا کەس لەم ناوچەیەدا نییە. بۆ گەڕانی دووبارە بەرەو خوارەوە ڕایبکێشە.</string>
+    <string name="people_no_one">ئێستا کەس لەم ناوچەیەدا نییە.</string>
+    <string name="people_no_results">کەس لەگەڵ «%1$s» ناگونجێت.</string>
+    <string name="people_seen">دوا بینین: %1$s</string>
+    <string name="people_favorite">دڵخواز</string>
+    <string name="people_open_profile">کردنەوەی پرۆفایل</string>
+    <string name="people_empty_title">هێشتا کەس نییە</string>
+    <string name="people_empty_body">خەڵک لێرە دەردەکەون کاتێک لەم ناوچەیەدا بن.</string>
+    <string name="people_no_selection">کەسێک هەڵبژێرە</string>
+</resources>

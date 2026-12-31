@@ -1,0 +1,14 @@
+<resources>
+    <plurals name="forward_done">
+        <item quantity="one">הועבר לצ’אט אחד</item>
+        <item quantity="two">הועבר ל-%1$d צ’אטים</item>
+        <item quantity="other">הועבר ל-%1$d צ’אטים</item>
+    </plurals>
+    <string name="forward_failed">ההעברה נכשלה</string>
+    <string name="forward_partly">חלק מההודעות לא הועברו</string>
+    <plurals name="forward_count">
+        <item quantity="one">הודעה אחת</item>
+        <item quantity="two">%1$d הודעות</item>
+        <item quantity="other">%1$d הודעות</item>
+    </plurals>
+</resources>

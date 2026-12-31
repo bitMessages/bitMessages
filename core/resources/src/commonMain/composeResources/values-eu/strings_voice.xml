@@ -1,0 +1,4 @@
+<resources>
+    <string name="voice_microphone_denied">Ahots-mezuak grabatzeko, baimendu mikrofonoa aplikazio honentzat Ezarpenetan.</string>
+    <string name="voice_recording_failed">Ezin izan da ahots-mezua grabatu. Saiatu berriro.</string>
+</resources>

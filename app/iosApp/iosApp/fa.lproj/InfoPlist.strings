@@ -1,0 +1,14 @@
+/* Home screen quick action that opens the emergency wipe screen. */
+"Emergency wipe" = "پاک‌سازی اضطراری";
+
+/* Asked on the first start, before the app looks for phones nearby. */
+"NSBluetoothAlwaysUsageDescription" = "bitMessages بدون اینترنت و از راه بلوتوث با گوشی‌های نزدیک پیام می‌فرستد و می‌گیرد.";
+
+/* Asked the first time the mic is held in a chat. */
+"NSMicrophoneUsageDescription" = "bitMessages تا وقتی میکروفون را در گفتگو نگه دارید، پیام صوتی ضبط می‌کند.";
+
+/* Asked the first time a photo from a chat is saved, or shared to Photos. */
+"NSPhotoLibraryAddUsageDescription" = "bitMessages وقتی عکسی را از گفتگو ذخیره کنید، آن را به کتابخانه شما می‌افزاید.";
+
+/* Asked the first time Camera is chosen in a chat or the QR scanner of verification opens. */
+"NSCameraUsageDescription" = "bitMessages از دوربین برای گرفتن عکس در گفتگو و اسکن کد QR یک دوست استفاده می‌کند. تصویر اسکن ذخیره نمی‌شود.";

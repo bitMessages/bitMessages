@@ -1,0 +1,20 @@
+<resources>
+    <string name="search_open">Karohy</string>
+    <string name="search_close">Hidio ny fikarohana</string>
+    <string name="search_close_to_tab">Hidio ny fikarohana, hiverina any amin’i %1$s</string>
+    <string name="tab_search_chats">Hitady resaka</string>
+    <string name="tab_search_people">Hitady olona</string>
+    <string name="search_all_chats">Ny resaka rehetra</string>
+    <string name="search_everyone">Ny rehetra</string>
+    <string name="search_group_chats">Resaka</string>
+    <string name="search_group_people">Olona</string>
+    <string name="search_recent">Vao haingana</string>
+    <string name="search_recent_clear_all">Diovy avokoa</string>
+    <string name="search_recent_remove">Esory amin’ny vao haingana i %1$s</string>
+    <string name="search_no_results">Tsy misy valiny ho an’ny “%1$s”</string>
+    <string name="search_no_results_hint">Mitady amin’ny anaran’ny resaka sy ny olona ny fikarohana. Ho avy amin’ny fanavaozana manaraka ny soratry ny hafatra.</string>
+    <plurals name="search_results_count">
+        <item quantity="one">Valiny %1$d</item>
+        <item quantity="other">Valiny %1$d</item>
+    </plurals>
+</resources>

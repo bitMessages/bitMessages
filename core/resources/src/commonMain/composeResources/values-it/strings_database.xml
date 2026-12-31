@@ -1,0 +1,16 @@
+<resources>
+    <string name="database_now_title">Al momento il telefono non permette di leggere i tuoi messaggi</string>
+    <string name="database_now_body">Sono ancora su questo telefono. L’app riprova ogni volta che la apri. Se continua, riavvia il telefono.</string>
+    <string name="database_not_ready_title">Al momento l’app non può avviarsi</string>
+    <string name="database_not_ready_body">Al momento il telefono non le permette di salvare le sue chiavi. L’app riprova ogni volta che la apri. Se continua, riavvia il telefono.</string>
+    <string name="database_damaged_title">I tuoi messaggi non si aprono</string>
+    <string name="database_damaged_body">Prima riavvia il telefono, poi riprova. Se non basta, puoi cancellare tutto e ricominciare da zero.</string>
+    <string name="database_unreadable_title">I tuoi messaggi non si possono aprire su questo telefono</string>
+    <string name="database_unreadable_body">Non si possono recuperare. Per usare di nuovo l’app, cancella tutto e ricomincia da zero.</string>
+    <string name="database_broken_title">Alcuni messaggi su questo telefono non si possono leggere</string>
+    <string name="database_broken_body">Non è stato eliminato nulla. Riprova, oppure riavvia prima il telefono. In quel caso l’app rilegge tutto ciò che ha salvato e può volerci un po’. Se non basta, puoi cancellare tutto e ricominciare da zero. A quel punto messaggi, contatti e identità andranno persi.</string>
+    <string name="database_older_body">Vengono da una vecchia versione di prova e non si possono recuperare. Per usare di nuovo l’app, cancella tutto e ricomincia da zero.</string>
+    <string name="database_try_again">Riprova</string>
+    <string name="database_trying">Nuovo tentativo…</string>
+    <string name="database_erase">Cancella e ricomincia</string>
+</resources>

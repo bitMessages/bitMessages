@@ -1,0 +1,16 @@
+<resources>
+    <plurals name="forward_done">
+        <item quantity="one">Przekazano do %1$d czatu</item>
+        <item quantity="few">Przekazano do %1$d czatów</item>
+        <item quantity="many">Przekazano do %1$d czatów</item>
+        <item quantity="other">Przekazano do %1$d czatu</item>
+    </plurals>
+    <string name="forward_failed">Nie udało się przekazać</string>
+    <string name="forward_partly">Niektórych wiadomości nie przekazano</string>
+    <plurals name="forward_count">
+        <item quantity="one">%1$d wiadomość</item>
+        <item quantity="few">%1$d wiadomości</item>
+        <item quantity="many">%1$d wiadomości</item>
+        <item quantity="other">%1$d wiadomości</item>
+    </plurals>
+</resources>

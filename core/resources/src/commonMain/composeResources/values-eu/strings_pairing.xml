@@ -1,0 +1,23 @@
+<resources>
+    <string name="pairing_ask_title">Transferentzia bizkorrerako parekatu?</string>
+    <string name="pairing_ask_body">1 MB baino gehiagoko argazki eta fitxategiek transferentzia bizkorra behar dute. Hartzailea: %1$s. Telefonoak behin parekatu behar dira, 6 digituko PIN batekin.</string>
+    <string name="pairing_pair">Parekatu</string>
+    <string name="pairing_pair_unavailable">Parekatu, ez dago erabilgarri 6 digitu idatzi arte</string>
+    <string name="pairing_show_title">Idatzi PIN hau %1$s erabiltzailearen telefonoan</string>
+    <string name="pairing_show_body">Eduki bi telefonoak elkarren ondoan.</string>
+    <string name="pairing_pin_description">PINa: %1$s</string>
+    <string name="pairing_enter_title">Idatzi %1$s erabiltzailearen telefonoko PINa</string>
+    <string name="pairing_enter_body">%1$s erabiltzailearen telefonoak 6 digituko PIN bat erakusten du.</string>
+    <string name="pairing_pin_label">6 digituko PINa</string>
+    <string name="pairing_pin_help">%1$s erabiltzailearen telefonoan ikusgai · %2$d / 6 digitu</string>
+    <string name="pairing_pin_help_description">%1$s erabiltzailearen telefonoan ikusgai. %2$d / 6 digitu.</string>
+    <string name="pairing_waiting_title">Parekatzen: %1$s</string>
+    <string name="pairing_waiting_body">Eduki bi telefonoak elkarren ondoan parekatzea amaitu arte.</string>
+    <string name="pairing_progress">Parekatzen</string>
+    <string name="pairing_success_title">Transferentzia bizkorra aktibatuta dago</string>
+    <string name="pairing_success_body">Hurbil dagoenean, %1$s erabiltzaileari argazkiak eta fitxategiak transferentzia bizkorrez bidaliko zaizkio. Orain bere profilean ikusten da hau.</string>
+    <string name="pairing_done">Eginda</string>
+    <string name="pairing_failure_title">Parekatzea ez da amaitu</string>
+    <string name="pairing_failure_body">Eduki telefonoak elkarren ondoan eta ziurtatu Wi-Fi aktibatuta dagoela. Gero, saiatu berriro.</string>
+    <string name="pairing_try_again">Saiatu berriro</string>
+</resources>

@@ -1,0 +1,20 @@
+<resources>
+    <string name="common_back">Bumalik</string>
+    <string name="common_close">Isara</string>
+    <string name="common_cancel">Kanselahin</string>
+    <string name="common_ok">OK</string>
+    <string name="common_more_options">Higit pang opsyon</string>
+    <string name="common_clear_search">I-clear ang paghahanap</string>
+    <string name="common_loading">Naglo-load</string>
+    <string name="common_expanded">Naka-expand</string>
+    <string name="common_collapsed">Naka-collapse</string>
+    <string name="common_network_details">Buksan ang mga detalye ng network</string>
+    <string name="common_reactions_show_all">Ipakita kung sino ang nag-react</string>
+    <string name="common_not_saved">Hindi na-save</string>
+    <plurals name="common_reactions_more">
+        <item quantity="one">%1$d pang reaksyon</item>
+        <item quantity="other">%1$d pang reaksyon</item>
+    </plurals>
+    <string name="common_clock_title">Tingnan ang petsa at oras</string>
+    <string name="common_clock_body">Magkaiba ang oras ng teleponong ito at ng isang malapit, kaya hindi sila makakonekta. I-on ang awtomatikong petsa at oras sa Mga Setting.</string>
+</resources>

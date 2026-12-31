@@ -1,0 +1,136 @@
+<resources>
+    <string name="avatar_title">ಅವತಾರ್ ಆಯ್ಕೆಮಾಡಿ</string>
+    <string name="avatar_close_label">ಉಳಿಸದೆ ಮುಚ್ಚಿ</string>
+    <string name="avatar_preview_label">ನಿಮ್ಮ ಅವತಾರ್: %1$s, %2$s</string>
+    <string name="avatar_caption_default">ಡೀಫಾಲ್ಟ್, ನಿಮ್ಮ ಕೀಯಿಂದ ರಚಿಸಲಾಗಿದೆ</string>
+    <string name="avatar_caption_chosen">ನೆಟ್‌ವರ್ಕ್ ತಲುಪುವ ಯಾರಿಗಾದರೂ ಇದು ಶೀಘ್ರದಲ್ಲೇ ಕಾಣಿಸುತ್ತದೆ</string>
+    <string name="avatar_shuffle">ಬೇರೆಯದನ್ನು ತೋರಿಸಿ</string>
+    <string name="avatar_kind_shapes">ಆಕಾರಗಳು</string>
+    <string name="avatar_kind_emoji">ಎಮೋಜಿ</string>
+    <string name="avatar_kind_letter">ಅಕ್ಷರ</string>
+    <string name="avatar_color">ಬಣ್ಣ</string>
+    <string name="avatar_emoji_label">ಎಮೋಜಿ %1$s</string>
+    <string name="avatar_letter_label">ಅಕ್ಷರ %1$s</string>
+    <string name="avatar_letter_text">ನೀವು ಆರಿಸಿದ ಬಣ್ಣದ ಮೇಲೆ ನಿಮ್ಮ ಹೆಸರಿನ ಮೊದಲ ಅಕ್ಷರ. ನಿಮ್ಮ ಹೆಸರು ಬದಲಾಯಿಸಿದರೆ ಇದೂ ಬದಲಾಗುತ್ತದೆ.</string>
+    <string name="avatar_group_title">ಗುಂಪಿನ ಅವತಾರ್</string>
+    <string name="avatar_back_label">ಉಳಿಸದೆ ಹಿಂದೆ</string>
+    <string name="avatar_group_preview_label">ಗುಂಪಿನ ಅವತಾರ್: %1$s, %2$s</string>
+    <string name="avatar_group_caption_new">ಗುಂಪಿನಲ್ಲಿರುವ ಎಲ್ಲರಿಗೂ ಇದು ಕಾಣಿಸುತ್ತದೆ</string>
+    <string name="avatar_group_caption_default">ಡೀಫಾಲ್ಟ್, ಗುಂಪಿನ ಐಡಿಯಿಂದ ರಚಿಸಲಾಗಿದೆ</string>
+    <string name="avatar_group_caption_chosen">ಮುಂದಿನ ಗುಂಪಿನ ಅಪ್‌ಡೇಟ್‌ನೊಂದಿಗೆ ಸದಸ್ಯರಿಗೆ ಇದು ಕಾಣಿಸುತ್ತದೆ</string>
+    <string name="avatar_group_letter_text">ನೀವು ಆರಿಸಿದ ಬಣ್ಣದ ಮೇಲೆ ಗುಂಪಿನ ಹೆಸರಿನ ಮೊದಲ ಅಕ್ಷರ. ಗುಂಪಿನ ಹೆಸರು ಬದಲಾದರೆ ಇದೂ ಬದಲಾಗುತ್ತದೆ.</string>
+    <string name="avatar_use_default">ಡೀಫಾಲ್ಟ್ ಬಳಸಿ</string>
+    <string name="avatar_change_label">ಅವತಾರ್ ಬದಲಾಯಿಸಿ</string>
+    <string-array name="avatar_shape_names">
+        <item>ಬೆಣಚುಕಲ್ಲು</item>
+        <item>ವಜ್ರ</item>
+        <item>ಶಿಖರ</item>
+        <item>ಷಡ್ಭುಜ</item>
+        <item>ಹನಿ</item>
+        <item>ಎಲೆ</item>
+        <item>ಹೃದಯ</item>
+        <item>ಅರ್ಧಚಂದ್ರ</item>
+        <item>ಮಿನುಗು</item>
+        <item>ನಕ್ಷತ್ರ</item>
+        <item>ಸ್ಫೋಟ</item>
+        <item>ಸೂರ್ಯ</item>
+        <item>ನಕ್ಷತ್ರ ಚಿಹ್ನೆ</item>
+        <item>ಮರಳು ಗಡಿಯಾರ</item>
+        <item>ಗಾಳಿಗಿರಗಿಟ್ಲೆ</item>
+        <item>ದಿಕ್ಸೂಚಿ</item>
+        <item>ಮೂರೆಸಳು</item>
+        <item>ಹೂವು</item>
+        <item>ಅರಳಿದ ಹೂವು</item>
+        <item>ಗುಲಾಬಿ ಆಕಾರ</item>
+        <item>ಹೂಗೊಂಚಲು</item>
+        <item>ಉಂಗುರ</item>
+        <item>ಗುರಿ</item>
+        <item>ಗ್ರಹ</item>
+        <item>ಪಟ್ಟೆಗಳು</item>
+        <item>ಅಲೆಗಳು</item>
+        <item>ಅಂಕುಡೊಂಕು</item>
+        <item>ಬಾಣದ ಗೆರೆಗಳು</item>
+        <item>ಕಾಮನಬಿಲ್ಲು</item>
+        <item>ಸಿಗ್ನಲ್</item>
+        <item>ಈಕ್ವಲೈಜರ್</item>
+        <item>ಮಿಂಚು</item>
+        <item>ಐದು</item>
+        <item>ಮೂರು</item>
+        <item>ಪ್ರಭಾವಲಯ</item>
+        <item>ಗೊಂಚಲು</item>
+        <item>ಚೌಕಳಿ</item>
+        <item>ಟೈಲ್ಸ್</item>
+        <item>ಪಿಕ್ಸೆಲ್ ಹೃದಯ</item>
+        <item>ಕೌದಿ</item>
+        <item>ನಗು</item>
+        <item>ಕಣ್ಣು ಮಿಟುಕು</item>
+        <item>ದೆವ್ವ</item>
+        <item>ಬೆಕ್ಕು</item>
+        <item>ರೋಬೋಟ್</item>
+        <item>ಮೊಳಕೆ</item>
+        <item>ಪರ್ವತ</item>
+        <item>ಮೀನು</item>
+        <item>ಮೋಡ</item>
+        <item>ಹಿಮದ ಹರಳು</item>
+        <item>ಪೈನ್ ಮರ</item>
+        <item>ಅಣಬೆ</item>
+        <item>ಜ್ವಾಲೆ</item>
+        <item>ಕಳ್ಳಿ</item>
+        <item>ಪಂಜ</item>
+        <item>ಗರಿ</item>
+        <item>ಕಿರೀಟ</item>
+        <item>ರತ್ನ</item>
+        <item>ಕೀಲಿ</item>
+        <item>ಲಂಗರು</item>
+        <item>ಕೊಡೆ</item>
+        <item>ಗಂಟೆ</item>
+        <item>ಮಗ್</item>
+        <item>ಗಾಳಿಪಟ</item>
+        <item>ಘನ</item>
+        <item>ಸುರುಳಿ</item>
+        <item>ಅನಂತ</item>
+        <item>ಹ್ಯಾಶ್</item>
+        <item>ಅರ್ಧ</item>
+        <item>ಕಾಲು ಭಾಗಗಳು</item>
+        <item>ಚಕ್ರ</item>
+        <item>ಕೊಂಡಿಗಳು</item>
+        <item>ಗೂಬೆ</item>
+        <item>ಹಕ್ಕಿ</item>
+        <item>ಮೊಲ</item>
+        <item>ಕರಡಿ</item>
+        <item>ಕಪ್ಪೆ</item>
+        <item>ನರಿ</item>
+        <item>ಚಿಟ್ಟೆ</item>
+        <item>ಬಸವನಹುಳು</item>
+    </string-array>
+    <string-array name="avatar_color_names">
+        <item>ತಿಳಿ ಗುಲಾಬಿ</item>
+        <item>ತಿಳಿ ಏಪ್ರಿಕಾಟ್</item>
+        <item>ತಿಳಿ ಸಾಸಿವೆ</item>
+        <item>ತಿಳಿ ಪಾಚಿ</item>
+        <item>ತಿಳಿ ಟೀಲ್</item>
+        <item>ತಿಳಿ ಆಕಾಶ</item>
+        <item>ತಿಳಿ ಐರಿಸ್</item>
+        <item>ತಿಳಿ ಆರ್ಕಿಡ್</item>
+        <item>ಗಾಢ ಗುಲಾಬಿ</item>
+        <item>ಗಾಢ ಏಪ್ರಿಕಾಟ್</item>
+        <item>ಗಾಢ ಸಾಸಿವೆ</item>
+        <item>ಗಾಢ ಪಾಚಿ</item>
+        <item>ಗಾಢ ಟೀಲ್</item>
+        <item>ಗಾಢ ಆಕಾಶ</item>
+        <item>ಗಾಢ ಐರಿಸ್</item>
+        <item>ಗಾಢ ಆರ್ಕಿಡ್</item>
+        <item>ಕಲ್ಲು</item>
+        <item>ಮಂಜು</item>
+        <item>ಗ್ರಾಫೈಟ್</item>
+        <item>ಅಂಬರ್ ಕಂದು</item>
+        <item>ತಿಳಿ ಹವಳ</item>
+        <item>ತಿಳಿ ನಿಂಬೆ</item>
+        <item>ತಿಳಿ ಸಾಗರ</item>
+        <item>ತಿಳಿ ನೇರಳೆ</item>
+        <item>ಗಾಢ ಹವಳ</item>
+        <item>ಗಾಢ ನಿಂಬೆ</item>
+        <item>ಗಾಢ ಸಾಗರ</item>
+        <item>ಗಾಢ ನೇರಳೆ</item>
+    </string-array>
+</resources>

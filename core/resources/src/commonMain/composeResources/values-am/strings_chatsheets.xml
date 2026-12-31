@@ -1,0 +1,148 @@
+<resources>
+    <string name="chatsheet_menu_view_profile">መገለጫ አሳይ</string>
+    <string name="chatsheet_menu_search">ፈልግ</string>
+    <string name="chatsheet_menu_mute">ድምጸ-ከል አድርግ</string>
+    <string name="chatsheet_menu_unmute">ድምጸ-ከል አንሳ</string>
+    <string name="chatsheet_menu_clear_history">በዚህ ስልክ ላይ ታሪክን አጽዳ</string>
+    <string name="chatsheet_day_today">ዛሬ</string>
+    <string name="chatsheet_day_yesterday">ትናንት</string>
+    <string name="chatsheet_day_date">%2$s %1$d</string>
+    <string-array name="chatsheet_months">
+        <item>ጃን</item>
+        <item>ፌብ</item>
+        <item>ማርች</item>
+        <item>ኤፕሪ</item>
+        <item>ሜይ</item>
+        <item>ጁን</item>
+        <item>ጁላይ</item>
+        <item>ኦገስ</item>
+        <item>ሴፕቴ</item>
+        <item>ኦክቶ</item>
+        <item>ኖቬም</item>
+        <item>ዲሴም</item>
+    </string-array>
+    <string name="chatsheet_moment">%1$s %2$s</string>
+    <string name="chatsheet_size_kb">%1$d KB</string>
+    <string name="chatsheet_size_mb">%1$d.%2$d MB</string>
+    <string name="chatsheet_size_mb_whole">%1$d MB</string>
+    <string name="chatsheet_quote">«%1$s»</string>
+    <string name="chatsheet_body_photo">ፎቶ</string>
+    <string name="chatsheet_body_voice">የድምፅ መልእክት</string>
+    <string name="chatsheet_body_with_size">%1$s · %2$s</string>
+    <string name="chatsheet_body_with_size_a11y">%1$s, %2$s</string>
+    <string name="chatsheet_info_title">የመልእክት መረጃ</string>
+    <string name="chatsheet_info_read">ተነቧል</string>
+    <string name="chatsheet_info_failed">አልደረሰም</string>
+    <string name="chatsheet_info_received">የደረሰው</string>
+    <string name="chatsheet_info_edited">የተስተካከለው</string>
+    <string name="chatsheet_info_edit_waiting">ሌላኛው ሰው ለውጡን ገና አልተቀበሉም</string>
+    <string name="chatsheet_info_transport">የማስተላለፊያ መንገድ</string>
+    <string name="chatsheet_info_fast_transfer">ፈጣን ዝውውር</string>
+    <string name="chatsheet_info_path">መስመር</string>
+    <string name="chatsheet_info_path_direct">በቀጥታ</string>
+    <plurals name="chatsheet_info_path_hops">
+        <item quantity="one">በ%1$d ዝላይ በኩል</item>
+        <item quantity="other">በ%1$d ዝላዮች በኩል</item>
+    </plurals>
+    <string name="chatsheet_emoji_title">ምላሽ አክል</string>
+    <string name="chatsheet_emoji_search">ኢሞጂ ፈልግ</string>
+    <string name="chatsheet_emoji_categories">የኢሞጂ ምድቦች</string>
+    <string name="chatsheet_emoji_cat_recent">የቅርብ ጊዜ</string>
+    <string name="chatsheet_emoji_cat_smileys">ፈገግታዎችና ሰዎች</string>
+    <string name="chatsheet_emoji_cat_animals">እንስሳትና ተፈጥሮ</string>
+    <string name="chatsheet_emoji_cat_food">ምግብና መጠጥ</string>
+    <string name="chatsheet_emoji_cat_travel">ጉዞና ቦታዎች</string>
+    <string name="chatsheet_emoji_cat_activities">እንቅስቃሴዎች</string>
+    <string name="chatsheet_emoji_cat_objects">ዕቃዎች</string>
+    <string name="chatsheet_emoji_cat_symbols">ምልክቶች</string>
+    <string name="chatsheet_emoji_cat_flags">ባንዲራዎች</string>
+    <plurals name="chatsheet_emoji_results">
+        <item quantity="one">%1$d ውጤት</item>
+        <item quantity="other">%1$d ውጤቶች</item>
+    </plurals>
+    <string name="chatsheet_emoji_footer_browse">ለማከል መታ ያድርጉ። የደመቁት የእርስዎ ናቸው፦ ለማስወገድ መታ ያድርጉ።</string>
+    <string name="chatsheet_emoji_footer_search">ለማከል አንዱን መታ ያድርጉ። የእርስዎን ለማስወገድ የደመቀውን መታ ያድርጉ።</string>
+    <string name="chatsheet_emoji_react">ምላሽ ስጥ</string>
+    <string name="chatsheet_emoji_remove">የእርስዎን ምላሽ አስወግድ</string>
+    <plurals name="chatsheet_reactions_title">
+        <item quantity="one">%1$d ምላሽ</item>
+        <item quantity="other">%1$d ምላሾች</item>
+    </plurals>
+    <string name="chatsheet_reactions_you">እርስዎ</string>
+    <plurals name="chatsheet_reactions_row">
+        <item quantity="one">%1$s፦ %2$d ምላሽ</item>
+        <item quantity="other">%1$s፦ %2$d ምላሾች</item>
+    </plurals>
+    <string name="chatsheet_reactions_yours">የእርስዎ ምላሽ፦ %1$s</string>
+    <string name="chatsheet_reactions_remove">አስወግድ</string>
+    <string name="chatsheet_reactions_peer">%1$s %2$s ምላሽ ሰጥተዋል</string>
+    <string name="chatsheet_reactions_add">ምላሽ ጨምር</string>
+    <string name="chatsheet_attach_title">ፎቶዎችን ወይም ፋይሎችን አያይዝ</string>
+    <string name="chatsheet_attach_recent">የቅርብ ጊዜ</string>
+    <string name="chatsheet_attach_gallery">ማዕከለ-ሥዕላት</string>
+    <string name="chatsheet_attach_files">ፋይሎች</string>
+    <string name="chatsheet_attach_files_note">ፋይሎች በውስጣቸው የተቀመጠ ማንኛውንም መረጃ ጨምሮ እንዳሉ ይላካሉ።</string>
+    <plurals name="chatsheet_attach_partial">
+        <item quantity="one">ለ%1$d ፎቶ መዳረሻ ፈቅደዋል።</item>
+        <item quantity="other">ለ%1$d ፎቶዎች መዳረሻ ፈቅደዋል።</item>
+    </plurals>
+    <string name="chatsheet_attach_manage">አስተዳድር</string>
+    <string name="chatsheet_attach_bluetooth_only">አሁን ወደዚህ ውይይት የሚደርሰው Bluetooth ብቻ ነው። እያንዳንዱ ፎቶ ከ1 MB በታች ይጨመቃል። ከ1 MB በላይ የሆኑ ፋይሎች ፈጣን ዝውውር ያስፈልጋቸዋል።</string>
+    <string name="chatsheet_attach_photo">ፎቶ፣ %1$s</string>
+    <string name="chatsheet_attach_photo_selected">ፎቶ፣ %1$s፣ የተመረጠ %2$d</string>
+    <string name="chatsheet_attach_none_title">የፎቶዎችዎን መዳረሻ ይፍቀዱ</string>
+    <string name="chatsheet_attach_none_body">የቅርብ ጊዜ ፎቶዎች እዚህ ይታያሉ። ፎቶዎችን አንድ በአንድ መምረጥም ይችላሉ።</string>
+    <string name="chatsheet_attach_choose">ከማዕከለ-ሥዕላት ምረጥ</string>
+    <string name="chatsheet_attach_allow">መዳረሻ ፍቀድ</string>
+    <string name="chatsheet_attach_original">የመጀመሪያ ጥራት</string>
+    <string name="chatsheet_attach_original_off">ጠፍቷል፦ እያንዳንዱ ፎቶ ከ1 MB በታች ይጨመቃል።</string>
+    <string name="chatsheet_attach_original_on">ፎቶዎችን እንዳሉ ይልካል። ትልቅና ዘገምተኛ ናቸው።</string>
+    <string name="chatsheet_attach_original_needs_fast">ፈጣን ዝውውር ያስፈልገዋል</string>
+    <plurals name="chatsheet_attach_selected">
+        <item quantity="one">%1$d ተመርጧል</item>
+        <item quantity="other">%1$d ተመርጠዋል</item>
+    </plurals>
+    <string name="chatsheet_attach_select">ፎቶዎችን ምረጥ</string>
+    <string name="chatsheet_attach_send">ላክ</string>
+    <string name="chatsheet_attach_send_count">%1$d ላክ · %2$s</string>
+    <string name="chatsheet_attach_send_count_a11y">%1$d ላክ፣ %2$s</string>
+    <string name="chatsheet_forward_title">አስተላልፍ ወደ</string>
+    <string name="chatsheet_forward_search">ሰዎችንና ቡድኖችን ፈልግ</string>
+    <string name="chatsheet_forward_nearby">በአቅራቢያ</string>
+    <string name="chatsheet_forward_waits">ከክልል ውጪ። የወጪ ሳጥን ውስጥ ይጠብቃል።</string>
+    <string name="chatsheet_forward_photos_nearby">ከክልል ውጪ። ፎቶዎች የሚሄዱት በአቅራቢያ ላሉ ሰዎች ብቻ ነው።</string>
+    <plurals name="chatsheet_forward_members">
+        <item quantity="one">%1$d አባል</item>
+        <item quantity="other">%1$d አባላት</item>
+    </plurals>
+    <plurals name="chatsheet_forward_members_in_range">
+        <item quantity="one">በክልል ውስጥ ያለ %1$d አባል ይደርሰዋል</item>
+        <item quantity="other">በክልል ውስጥ ያሉ %1$d አባላት ይደርሳቸዋል</item>
+    </plurals>
+    <string name="chatsheet_forward_not_available">አይገኝም</string>
+    <plurals name="chatsheet_forward_send">
+        <item quantity="one">ወደ %1$d ውይይት ላክ</item>
+        <item quantity="other">ወደ %1$d ውይይቶች ላክ</item>
+    </plurals>
+    <string name="chatsheet_forward_none">ምንም ሰዎች ወይም ቡድኖች አልተገኙም</string>
+    <string name="chatsheet_delete_one_title">ይህ መልእክት በዚህ ስልክ ላይ ይሰረዝ?</string>
+    <plurals name="chatsheet_delete_many_title">
+        <item quantity="one">%1$d መልእክት በዚህ ስልክ ላይ ይሰረዝ?</item>
+        <item quantity="other">%1$d መልእክቶች በዚህ ስልክ ላይ ይሰረዙ?</item>
+    </plurals>
+    <string name="chatsheet_delete_one_body">በ%1$s ስልክ ላይ ይቆያል። ይህን መቀልበስ አይቻልም።</string>
+    <string name="chatsheet_delete_many_body">በ%1$s ስልክ ላይ ይቆያሉ። ይህን መቀልበስ አይቻልም።</string>
+    <string name="chatsheet_delete_alone_body">ይህን መቀልበስ አይቻልም።</string>
+    <string name="chatsheet_delete_confirm">ሰርዝ</string>
+    <string name="chatsheet_delete_everyone_option">ለ%1$sም ሰርዝ</string>
+    <string name="chatsheet_delete_everyone_one_title">ይህ መልእክት ለሁሉም ይሰረዝ?</string>
+    <plurals name="chatsheet_delete_everyone_many_title">
+        <item quantity="one">%1$d መልእክት ለሁሉም ይሰረዝ?</item>
+        <item quantity="other">%1$d መልእክቶች ለሁሉም ይሰረዙ?</item>
+    </plurals>
+    <string name="chatsheet_delete_everyone_one_body">የ%1$s ስልክ ወደ ክልል ሲገባ ከዚያም ይጠፋል። ይህን መቀልበስ አይቻልም።</string>
+    <string name="chatsheet_delete_everyone_many_body">የ%1$s ስልክ ወደ ክልል ሲገባ ከዚያም ይጠፋሉ። ይህን መቀልበስ አይቻልም።</string>
+    <string name="chatsheet_clear_history_title">በዚህ ስልክ ላይ ታሪክ ይጽዳ?</string>
+    <string name="chatsheet_clear_history_body">መልእክቶቹ በ%1$s ስልክ ላይ ይቆያሉ። ገና ያልሄዱ የእርስዎ መልእክቶች አይላኩም። ይህን መቀልበስ አይቻልም።</string>
+    <string name="chatsheet_clear_history_confirm">አጽዳ</string>
+</resources>

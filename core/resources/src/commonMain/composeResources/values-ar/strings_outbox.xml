@@ -1,0 +1,81 @@
+<resources>
+    <plurals name="outbox_waiting">
+        <item quantity="zero">%1$d في الانتظار</item>
+        <item quantity="one">%1$d في الانتظار</item>
+        <item quantity="two">%1$d في الانتظار</item>
+        <item quantity="few">%1$d في الانتظار</item>
+        <item quantity="many">%1$d في الانتظار</item>
+        <item quantity="other">%1$d في الانتظار</item>
+    </plurals>
+    <plurals name="outbox_failed">
+        <item quantity="zero">%1$d لم تُرسل</item>
+        <item quantity="one">%1$d لم تُرسل</item>
+        <item quantity="two">%1$d لم تُرسلا</item>
+        <item quantity="few">%1$d لم تُرسل</item>
+        <item quantity="many">%1$d لم تُرسل</item>
+        <item quantity="other">%1$d لم تُرسل</item>
+    </plurals>
+    <string name="outbox_summary">%1$s · %2$s</string>
+    <string name="outbox_summary_label">%1$s، %2$s</string>
+    <string name="outbox_nothing">لا شيء في الانتظار</string>
+    <string name="outbox_line_android">قد يوقف تحسين البطارية عمل التطبيق في الخلفية.</string>
+    <string name="outbox_line_ios">يكون التسليم أبطأ عندما لا يكون التطبيق مفتوحًا.</string>
+    <string name="outbox_line_empty">تنتظر هنا الرسائل إلى جهات الاتصال وأعضاء المجموعات الذين هم خارج النطاق.</string>
+    <string name="outbox_reason_out_of_range">خارج النطاق منذ %1$s</string>
+    <string name="outbox_reason_out_of_range_now">خارج النطاق</string>
+    <string name="outbox_reason_sending">جارٍ الإرسال الآن</string>
+    <string name="outbox_reason_waiting_recipient">في انتظار هاتف الطرف الآخر</string>
+    <string name="outbox_reason_in_range_not_sent">في النطاق، لم تُرسل بعد</string>
+    <string name="outbox_reason_no_peers">لا أحد بالقرب منك منذ %1$s</string>
+    <string name="outbox_reason_photo">ستُرسل هذه الصورة عندما يقترب %1$s.</string>
+    <string name="outbox_reason_delivered">وصلت إلى %1$d من %2$d</string>
+    <plurals name="outbox_reason_waiting_members">
+        <item quantity="zero">في انتظار %1$d شخص</item>
+        <item quantity="one">في انتظار شخص واحد</item>
+        <item quantity="two">في انتظار شخصين</item>
+        <item quantity="few">في انتظار %1$d أشخاص</item>
+        <item quantity="many">في انتظار %1$d شخصًا</item>
+        <item quantity="other">في انتظار %1$d شخص</item>
+    </plurals>
+    <string name="outbox_reason_failed">لم تصل</string>
+    <plurals name="outbox_reason_not_delivered">
+        <item quantity="zero">لم تصل إلى %1$d شخص</item>
+        <item quantity="one">لم تصل إلى شخص واحد</item>
+        <item quantity="two">لم تصل إلى شخصين</item>
+        <item quantity="few">لم تصل إلى %1$d أشخاص</item>
+        <item quantity="many">لم تصل إلى %1$d شخصًا</item>
+        <item quantity="other">لم تصل إلى %1$d شخص</item>
+    </plurals>
+    <string name="outbox_fails_in">تنتهي المدة بعد %1$d س</string>
+    <plurals name="outbox_fails_in_label">
+        <item quantity="zero">تنتهي المدة بعد %1$d ساعة</item>
+        <item quantity="one">تنتهي المدة بعد ساعة واحدة</item>
+        <item quantity="two">تنتهي المدة بعد ساعتين</item>
+        <item quantity="few">تنتهي المدة بعد %1$d ساعات</item>
+        <item quantity="many">تنتهي المدة بعد %1$d ساعة</item>
+        <item quantity="other">تنتهي المدة بعد %1$d ساعة</item>
+    </plurals>
+    <string name="outbox_partly_delivered">وصلت إلى %1$d من %2$d. انتهى وقتها في صندوق الصادر</string>
+    <string name="outbox_too_old">مضى عليها وقت طويل ولا يمكن إرسالها مرة أخرى</string>
+    <string name="outbox_cancel">إلغاء</string>
+    <string name="outbox_delete">حذف</string>
+    <string name="outbox_retry">المحاولة الآن</string>
+    <string name="outbox_send_again">إعادة الإرسال</string>
+    <string name="outbox_cancel_label">إلغاء الرسالة إلى %1$s</string>
+    <string name="outbox_retry_label">محاولة إرسال الرسالة إلى %1$s الآن</string>
+    <string name="outbox_delete_label">حذف الرسالة إلى %1$s</string>
+    <string name="outbox_send_again_label">إعادة الإرسال إلى %1$s</string>
+    <plurals name="outbox_send_again_group_label">
+        <item quantity="zero">إعادة الإرسال إلى %1$d شخص في %2$s لم تصل إليهم</item>
+        <item quantity="one">إعادة الإرسال إلى شخص واحد في %2$s لم تصل إليه</item>
+        <item quantity="two">إعادة الإرسال إلى شخصين في %2$s لم تصل إليهما</item>
+        <item quantity="few">إعادة الإرسال إلى %1$d أشخاص في %2$s لم تصل إليهم</item>
+        <item quantity="many">إعادة الإرسال إلى %1$d شخصًا في %2$s لم تصل إليهم</item>
+        <item quantity="other">إعادة الإرسال إلى %1$d شخص في %2$s لم تصل إليهم</item>
+    </plurals>
+    <string name="outbox_card_label">رسالة إلى %1$s: %2$s. %3$s</string>
+    <string name="outbox_card_group_label">رسالة في %1$s: %2$s. %3$s</string>
+    <string name="outbox_delete_failed">لم تُحذف الرسالة. حاول مرة أخرى.</string>
+    <string name="outbox_send_again_failed">لم تُرسل الرسالة مجددًا. حاول مرة أخرى.</string>
+    <string name="outbox_send_again_too_old">مضى على الرسالة وقت طويل ولا يمكن إرسالها مرة أخرى.</string>
+</resources>

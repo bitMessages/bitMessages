@@ -1,0 +1,136 @@
+<resources>
+    <string name="avatar_title">選擇大頭貼</string>
+    <string name="avatar_close_label">關閉但不儲存</string>
+    <string name="avatar_preview_label">你的大頭貼：%1$s，%2$s</string>
+    <string name="avatar_caption_default">預設，由你的金鑰產生</string>
+    <string name="avatar_caption_chosen">網路能到達的任何人很快就會看到</string>
+    <string name="avatar_shuffle">隨機</string>
+    <string name="avatar_kind_shapes">圖形</string>
+    <string name="avatar_kind_emoji">表情符號</string>
+    <string name="avatar_kind_letter">文字</string>
+    <string name="avatar_color">顏色</string>
+    <string name="avatar_emoji_label">表情符號 %1$s</string>
+    <string name="avatar_letter_label">文字 %1$s</string>
+    <string name="avatar_letter_text">你名稱的第一個字，搭配你選的顏色。改名後它也會改變。</string>
+    <string name="avatar_group_title">群組大頭貼</string>
+    <string name="avatar_back_label">返回但不儲存</string>
+    <string name="avatar_group_preview_label">群組大頭貼：%1$s，%2$s</string>
+    <string name="avatar_group_caption_new">群組裡的所有人都看得到</string>
+    <string name="avatar_group_caption_default">預設，由群組 ID 產生</string>
+    <string name="avatar_group_caption_chosen">成員會在下次群組更新時看到</string>
+    <string name="avatar_group_letter_text">群組名稱的第一個字，搭配你選的顏色。群組改名後它也會改變。</string>
+    <string name="avatar_use_default">使用預設大頭貼</string>
+    <string name="avatar_change_label">更換大頭貼</string>
+    <string-array name="avatar_shape_names">
+        <item>鵝卵石</item>
+        <item>菱形</item>
+        <item>山峰</item>
+        <item>六邊形</item>
+        <item>水滴</item>
+        <item>葉子</item>
+        <item>心形</item>
+        <item>新月</item>
+        <item>閃光</item>
+        <item>星星</item>
+        <item>迸發</item>
+        <item>太陽</item>
+        <item>星號</item>
+        <item>沙漏</item>
+        <item>風車</item>
+        <item>指南針</item>
+        <item>三葉</item>
+        <item>花</item>
+        <item>盛開</item>
+        <item>玫瑰花飾</item>
+        <item>櫻花</item>
+        <item>圓環</item>
+        <item>靶心</item>
+        <item>行星</item>
+        <item>條紋</item>
+        <item>波浪</item>
+        <item>鋸齒</item>
+        <item>人字紋</item>
+        <item>彩虹</item>
+        <item>訊號</item>
+        <item>等化器</item>
+        <item>閃電</item>
+        <item>五點</item>
+        <item>三點</item>
+        <item>光環</item>
+        <item>簇</item>
+        <item>棋盤</item>
+        <item>磁磚</item>
+        <item>像素心</item>
+        <item>拼布</item>
+        <item>微笑</item>
+        <item>眨眼</item>
+        <item>幽靈</item>
+        <item>貓</item>
+        <item>機器人</item>
+        <item>嫩芽</item>
+        <item>大山</item>
+        <item>魚</item>
+        <item>雲</item>
+        <item>雪花</item>
+        <item>松樹</item>
+        <item>蘑菇</item>
+        <item>火焰</item>
+        <item>仙人掌</item>
+        <item>爪印</item>
+        <item>羽毛</item>
+        <item>皇冠</item>
+        <item>寶石</item>
+        <item>鑰匙</item>
+        <item>錨</item>
+        <item>雨傘</item>
+        <item>鈴鐺</item>
+        <item>馬克杯</item>
+        <item>風箏</item>
+        <item>立方體</item>
+        <item>螺旋</item>
+        <item>無限</item>
+        <item>井字號</item>
+        <item>一半</item>
+        <item>四分</item>
+        <item>循環</item>
+        <item>鏈環</item>
+        <item>貓頭鷹</item>
+        <item>小鳥</item>
+        <item>兔子</item>
+        <item>熊</item>
+        <item>青蛙</item>
+        <item>狐狸</item>
+        <item>蝴蝶</item>
+        <item>蝸牛</item>
+    </string-array>
+    <string-array name="avatar_color_names">
+        <item>淺玫瑰</item>
+        <item>淺杏</item>
+        <item>淺芥末</item>
+        <item>淺苔綠</item>
+        <item>淺藍綠</item>
+        <item>淺天藍</item>
+        <item>淺鳶尾</item>
+        <item>淺蘭花</item>
+        <item>深玫瑰</item>
+        <item>深杏</item>
+        <item>深芥末</item>
+        <item>深苔綠</item>
+        <item>深藍綠</item>
+        <item>深天藍</item>
+        <item>深鳶尾</item>
+        <item>深蘭花</item>
+        <item>石灰</item>
+        <item>薄霧</item>
+        <item>石墨</item>
+        <item>赭褐</item>
+        <item>淺珊瑚</item>
+        <item>淺萊姆</item>
+        <item>淺海藍</item>
+        <item>淺紫羅蘭</item>
+        <item>深珊瑚</item>
+        <item>深萊姆</item>
+        <item>深海藍</item>
+        <item>深紫羅蘭</item>
+    </string-array>
+</resources>

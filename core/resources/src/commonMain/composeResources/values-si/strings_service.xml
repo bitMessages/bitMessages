@@ -1,0 +1,11 @@
+<resources>
+    <string name="service_mesh_channel">Bluetooth මෙෂ්</string>
+    <string name="service_mesh_title">Bluetooth මෙෂ් සක්‍රියයි</string>
+    <string name="service_mesh_turn_off">පසුබිමේ දී අක්‍රිය කරන්න</string>
+    <string name="notification_messages_channel">පණිවිඩ</string>
+    <string name="notification_new_message">නව පණිවිඩය</string>
+    <string name="notification_invitation">සමූහයකට ආරාධනාවක්</string>
+    <string name="notification_mark_read">කියවූ ලෙස සලකුණු කරන්න</string>
+    <string name="notification_reply_not_sent">යැව්වේ නැත</string>
+    <string name="notification_reply_kept">යැව්වේ නැත. ඔබ ලියූ දේ සංවාදයේ ඇත.</string>
+</resources>

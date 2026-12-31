@@ -1,0 +1,136 @@
+<resources>
+    <string name="avatar_title">Kies een avatar</string>
+    <string name="avatar_close_label">Sluit zonder te bewaren</string>
+    <string name="avatar_preview_label">Je avatar: %1$s, %2$s</string>
+    <string name="avatar_caption_default">Standaard, gemaakt van je sleutel</string>
+    <string name="avatar_caption_chosen">Iedereen die het netwerk bereikt ziet hem straks</string>
+    <string name="avatar_shuffle">Willekeurig</string>
+    <string name="avatar_kind_shapes">Vormen</string>
+    <string name="avatar_kind_emoji">Emoji</string>
+    <string name="avatar_kind_letter">Letter</string>
+    <string name="avatar_color">Kleur</string>
+    <string name="avatar_emoji_label">Emoji %1$s</string>
+    <string name="avatar_letter_label">Letter %1$s</string>
+    <string name="avatar_letter_text">De eerste letter van je naam, in een kleur die je kiest. Hij verandert mee met je naam.</string>
+    <string name="avatar_group_title">Groepsavatar</string>
+    <string name="avatar_back_label">Terug zonder te bewaren</string>
+    <string name="avatar_group_preview_label">Groepsavatar: %1$s, %2$s</string>
+    <string name="avatar_group_caption_new">Iedereen in de groep ziet hem</string>
+    <string name="avatar_group_caption_default">Standaard, gemaakt van de groeps-id</string>
+    <string name="avatar_group_caption_chosen">Leden zien hem bij de volgende update van de groep</string>
+    <string name="avatar_group_letter_text">De eerste letter van de groepsnaam, in een kleur die je kiest. Hij verandert mee met de naam.</string>
+    <string name="avatar_use_default">Gebruik de standaard</string>
+    <string name="avatar_change_label">Wijzig avatar</string>
+    <string-array name="avatar_shape_names">
+        <item>Kiezel</item>
+        <item>Ruit</item>
+        <item>Piek</item>
+        <item>Zeshoek</item>
+        <item>Druppel</item>
+        <item>Blad</item>
+        <item>Hart</item>
+        <item>Halve maan</item>
+        <item>Vonk</item>
+        <item>Ster</item>
+        <item>Uitbarsting</item>
+        <item>Zon</item>
+        <item>Asterisk</item>
+        <item>Zandloper</item>
+        <item>Molentje</item>
+        <item>Kompas</item>
+        <item>Klaver</item>
+        <item>Bloem</item>
+        <item>Bloesem</item>
+        <item>Rozet</item>
+        <item>Kersenbloesem</item>
+        <item>Ring</item>
+        <item>Doelwit</item>
+        <item>Planeet</item>
+        <item>Strepen</item>
+        <item>Golven</item>
+        <item>Zigzag</item>
+        <item>Pijlpunten</item>
+        <item>Regenboog</item>
+        <item>Signaal</item>
+        <item>Equalizer</item>
+        <item>Bliksem</item>
+        <item>Vijftal</item>
+        <item>Drietal</item>
+        <item>Halo</item>
+        <item>Cluster</item>
+        <item>Dambord</item>
+        <item>Tegels</item>
+        <item>Pixelhart</item>
+        <item>Lappendeken</item>
+        <item>Glimlach</item>
+        <item>Knipoog</item>
+        <item>Spook</item>
+        <item>Kat</item>
+        <item>Robot</item>
+        <item>Kiem</item>
+        <item>Berg</item>
+        <item>Vis</item>
+        <item>Wolk</item>
+        <item>Sneeuwvlok</item>
+        <item>Den</item>
+        <item>Paddenstoel</item>
+        <item>Vlam</item>
+        <item>Cactus</item>
+        <item>Poot</item>
+        <item>Veer</item>
+        <item>Kroon</item>
+        <item>Edelsteen</item>
+        <item>Sleutel</item>
+        <item>Anker</item>
+        <item>Paraplu</item>
+        <item>Bel</item>
+        <item>Mok</item>
+        <item>Vlieger</item>
+        <item>Kubus</item>
+        <item>Spiraal</item>
+        <item>Oneindig</item>
+        <item>Plus</item>
+        <item>Helft</item>
+        <item>Kwarten</item>
+        <item>Kringloop</item>
+        <item>Schakel</item>
+        <item>Uil</item>
+        <item>Vogel</item>
+        <item>Konijn</item>
+        <item>Beer</item>
+        <item>Kikker</item>
+        <item>Vos</item>
+        <item>Vlinder</item>
+        <item>Slak</item>
+    </string-array>
+    <string-array name="avatar_color_names">
+        <item>Licht roze</item>
+        <item>Licht abrikoos</item>
+        <item>Licht mosterd</item>
+        <item>Licht mos</item>
+        <item>Licht blauwgroen</item>
+        <item>Licht hemelsblauw</item>
+        <item>Licht iris</item>
+        <item>Licht orchidee</item>
+        <item>Donker roze</item>
+        <item>Donker abrikoos</item>
+        <item>Donker mosterd</item>
+        <item>Donker mos</item>
+        <item>Donker blauwgroen</item>
+        <item>Donker hemelsblauw</item>
+        <item>Donker iris</item>
+        <item>Donker orchidee</item>
+        <item>Steen</item>
+        <item>Mist</item>
+        <item>Grafiet</item>
+        <item>Omber</item>
+        <item>Licht koraal</item>
+        <item>Licht limoen</item>
+        <item>Licht oceaan</item>
+        <item>Licht viooltje</item>
+        <item>Donker koraal</item>
+        <item>Donker limoen</item>
+        <item>Donker oceaan</item>
+        <item>Donker viooltje</item>
+    </string-array>
+</resources>

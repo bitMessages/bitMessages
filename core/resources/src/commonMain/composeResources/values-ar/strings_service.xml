@@ -1,0 +1,11 @@
+<resources>
+    <string name="service_mesh_channel">شبكة البلوتوث</string>
+    <string name="service_mesh_title">شبكة البلوتوث تعمل</string>
+    <string name="service_mesh_turn_off">إيقاف في الخلفية</string>
+    <string name="notification_messages_channel">الرسائل</string>
+    <string name="notification_new_message">رسالة جديدة</string>
+    <string name="notification_invitation">دعوة إلى مجموعة</string>
+    <string name="notification_mark_read">وضع علامة مقروءة</string>
+    <string name="notification_reply_not_sent">لم تُرسل</string>
+    <string name="notification_reply_kept">لم تُرسل. نصك موجود في المحادثة.</string>
+</resources>

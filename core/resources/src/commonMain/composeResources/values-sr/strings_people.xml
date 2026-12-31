@@ -1,0 +1,19 @@
+<resources>
+    <string name="people_scan_qr">Скенирај QR кôд</string>
+    <string name="people_section_in_area">Сада у домету · %1$d</string>
+    <string name="people_section_in_area_label">Сада у домету, %1$d</string>
+    <string name="people_section_in_area_empty">Сада у домету</string>
+    <string name="people_section_favorites">Омиљени</string>
+    <string name="people_section_verified">Верификовани</string>
+    <string name="people_section_recent">Недавно виђени</string>
+    <string name="people_section_results">Резултати за „%1$s“</string>
+    <string name="people_no_one_refresh">Сада нема никога у домету. Повуците надоле да поново потражите.</string>
+    <string name="people_no_one">Сада нема никога у домету.</string>
+    <string name="people_no_results">Нико не одговара упиту „%1$s“.</string>
+    <string name="people_seen">Виђено: %1$s</string>
+    <string name="people_favorite">омиљено</string>
+    <string name="people_open_profile">Отвори профил</string>
+    <string name="people_empty_title">Још нема људи</string>
+    <string name="people_empty_body">Људи се појављују овде када су у домету.</string>
+    <string name="people_no_selection">Изаберите особу</string>
+</resources>

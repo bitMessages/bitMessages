@@ -1,0 +1,20 @@
+<resources>
+    <string name="common_back">Geri</string>
+    <string name="common_close">Kapat</string>
+    <string name="common_cancel">İptal</string>
+    <string name="common_ok">Tamam</string>
+    <string name="common_more_options">Diğer seçenekler</string>
+    <string name="common_clear_search">Aramayı temizle</string>
+    <string name="common_loading">Yükleniyor</string>
+    <string name="common_expanded">Açıldı</string>
+    <string name="common_collapsed">Daraltıldı</string>
+    <string name="common_network_details">Ağ ayrıntılarını aç</string>
+    <string name="common_reactions_show_all">Kimlerin tepki verdiğini gör</string>
+    <string name="common_not_saved">Kaydedilmedi</string>
+    <plurals name="common_reactions_more">
+        <item quantity="one">%1$d tepki daha</item>
+        <item quantity="other">%1$d tepki daha</item>
+    </plurals>
+    <string name="common_clock_title">Tarih ve saati kontrol et</string>
+    <string name="common_clock_body">Bu telefon ile yakındaki bir telefon farklı saat gösteriyor, bu yüzden bağlanamıyorlar. Ayarlardan otomatik tarih ve saati aç.</string>
+</resources>

@@ -1,0 +1,153 @@
+<resources>
+    <string name="home_title">bitMessages</string>
+    <string name="home_title_label">bitMessages। ਐਮਰਜੈਂਸੀ ਵਾਈਪ ਸ਼ੁਰੂ ਕਰਨ ਲਈ ਦੇਰ ਤੱਕ ਦਬਾਓ</string>
+    <string name="home_wipe_counting">%1$d ਸਕਿੰਟ ਵਿੱਚ ਸਾਰਾ ਡਾਟਾ ਮਿਟ ਜਾਵੇਗਾ</string>
+    <string name="home_wipe_body">ਇਸ ਫ਼ੋਨ ਦੀਆਂ ਚੈਟਾਂ, ਕੁੰਜੀਆਂ ਅਤੇ ਸੰਪਰਕ। ਸਕ੍ਰੀਨ ਬੰਦ ਕਰਨ ਨਾਲ ਇਹ ਰੁਕ ਜਾਂਦਾ ਹੈ</string>
+    <string name="home_wipe_counting_keep_saved">%1$d ਸਕਿੰਟ ਵਿੱਚ ਚੈਟਾਂ ਅਤੇ ਤੁਹਾਡੀ ਪਛਾਣ ਮਿਟ ਜਾਣਗੀਆਂ</string>
+    <string name="home_wipe_body_keep_saved">“ਸੇਵ ਕੀਤੇ ਸੁਨੇਹੇ” ਆਮ ਤੌਰ ’ਤੇ ਰਹਿੰਦੇ ਹਨ। ਸਕ੍ਰੀਨ ਬੰਦ ਕਰਨ ਨਾਲ ਇਹ ਰੁਕ ਜਾਂਦਾ ਹੈ</string>
+    <string name="home_wipe_cancel_label">ਰੱਦ ਕਰੋ। ਕੁਝ ਨਹੀਂ ਮਿਟੇਗਾ</string>
+    <string name="home_wipe_stopped">ਕੁਝ ਨਹੀਂ ਮਿਟਿਆ</string>
+    <string name="home_wipe_stopped_left">ਸਕ੍ਰੀਨ ਛੱਡਣ ’ਤੇ ਰੁਕ ਗਿਆ। ਕੁਝ ਨਹੀਂ ਮਿਟਿਆ</string>
+    <plurals name="home_chip_in_area">
+        <item quantity="one">ਇਸ ਇਲਾਕੇ ਵਿੱਚ %1$d ਵਿਅਕਤੀ। Bluetooth ਮੈਸ਼ ਚਾਲੂ ਹੈ।</item>
+        <item quantity="other">ਇਸ ਇਲਾਕੇ ਵਿੱਚ %1$d ਲੋਕ। Bluetooth ਮੈਸ਼ ਚਾਲੂ ਹੈ।</item>
+    </plurals>
+    <string name="home_chip_no_peers">ਇਸ ਇਲਾਕੇ ਵਿੱਚ ਕੋਈ ਨਹੀਂ। Bluetooth ਮੈਸ਼ ਚਾਲੂ ਹੈ।</string>
+    <string name="home_chip_bluetooth_on">Bluetooth ਮੈਸ਼ ਚਾਲੂ ਹੈ।</string>
+    <string name="home_chip_bluetooth_off">Bluetooth ਬੰਦ ਹੈ।</string>
+    <string name="home_chip_bluetooth_not_allowed">Bluetooth ਦੀ ਇਜਾਜ਼ਤ ਨਹੀਂ ਹੈ।</string>
+    <string name="home_chip_location_off">ਟਿਕਾਣਾ ਬੰਦ ਹੈ।</string>
+    <string name="home_chip_short_bluetooth_off">Bluetooth ਬੰਦ</string>
+    <string name="home_bt_off_title">Bluetooth ਬੰਦ ਹੈ</string>
+    <string name="home_bt_off_body">ਇਸ ਨੂੰ ਫ਼ੋਨ ਦੀਆਂ ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਚਾਲੂ ਕਰੋ। ਇਸ ਤੋਂ ਬਿਨਾਂ ਐਪ ਲੋਕਾਂ ਨੂੰ ਲੱਭ ਜਾਂ ਸੁਨੇਹੇ ਭੇਜ ਨਹੀਂ ਸਕਦੀ।</string>
+    <string name="home_bt_denied_title">Bluetooth ਦੀ ਇਜਾਜ਼ਤ ਨਹੀਂ ਹੈ</string>
+    <string name="home_bt_denied_body">Bluetooth ਦੀ ਇਜਾਜ਼ਤ ਦਿਓ, ਤਾਂ ਜੋ ਐਪ ਲੋਕਾਂ ਨੂੰ ਲੱਭ ਸਕੇ ਅਤੇ ਸੁਨੇਹੇ ਭੇਜ ਸਕੇ।</string>
+    <string name="home_bt_denied_action">Bluetooth ਦੀ ਇਜਾਜ਼ਤ ਦਿਓ</string>
+    <string name="home_location_off_title">ਟਿਕਾਣਾ ਬੰਦ ਹੈ</string>
+    <string name="home_location_off_body">Android ਦੇ ਇਸ ਵਰਜਨ ’ਤੇ ਟਿਕਾਣਾ ਬੰਦ ਹੋਣ ’ਤੇ ਐਪ ਨੂੰ ਕੋਈ ਨਹੀਂ ਲੱਭਦਾ।</string>
+    <string name="home_live_area">ਨੇੜਲੀ ਲਾਈਵ ਚੈਟ</string>
+    <plurals name="home_live_area_sub">
+        <item quantity="one">ਇਸ ਇਲਾਕੇ ਵਿੱਚ %1$d · ਜਨਤਕ</item>
+        <item quantity="other">ਇਸ ਇਲਾਕੇ ਵਿੱਚ %1$d · ਜਨਤਕ</item>
+    </plurals>
+    <plurals name="home_live_area_label">
+        <item quantity="one">ਨੇੜਲੀ ਲਾਈਵ ਚੈਟ, ਜਨਤਕ। ਇਸ ਇਲਾਕੇ ਵਿੱਚ %1$d ਵਿਅਕਤੀ</item>
+        <item quantity="other">ਨੇੜਲੀ ਲਾਈਵ ਚੈਟ, ਜਨਤਕ। ਇਸ ਇਲਾਕੇ ਵਿੱਚ %1$d ਲੋਕ</item>
+    </plurals>
+    <string name="home_live_area_nobody">ਇਸ ਇਲਾਕੇ ਵਿੱਚ ਹੁਣ ਕੋਈ ਨਹੀਂ</string>
+    <string name="home_live_area_bluetooth_off">ਸ਼ਾਮਲ ਹੋਣ ਲਈ Bluetooth ਚਾਲੂ ਕਰੋ</string>
+    <string name="home_live_area_not_allowed">ਸ਼ਾਮਲ ਹੋਣ ਲਈ Bluetooth ਦੀ ਇਜਾਜ਼ਤ ਦਿਓ</string>
+    <string name="home_live_area_location_off">ਸ਼ਾਮਲ ਹੋਣ ਲਈ ਟਿਕਾਣਾ ਚਾਲੂ ਕਰੋ</string>
+    <string name="home_live_area_label_state">ਨੇੜਲੀ ਲਾਈਵ ਚੈਟ, ਜਨਤਕ। %1$s</string>
+    <string name="home_live_area_label_unknown">ਨੇੜਲੀ ਲਾਈਵ ਚੈਟ, ਜਨਤਕ</string>
+    <string name="home_row_group">ਗਰੁੱਪ</string>
+    <string name="home_row_pinned">ਪਿੰਨ ਕੀਤੀ</string>
+    <string name="home_row_muted">ਮਿਊਟ</string>
+    <plurals name="home_row_hops">
+        <item quantity="one">%1$d ਹੌਪ ਰਾਹੀਂ</item>
+        <item quantity="other">%1$d ਹੌਪ ਰਾਹੀਂ</item>
+    </plurals>
+    <plurals name="home_row_unread">
+        <item quantity="one">%1$d ਨਾ-ਪੜ੍ਹਿਆ</item>
+        <item quantity="other">%1$d ਨਾ-ਪੜ੍ਹੇ</item>
+    </plurals>
+    <string name="home_preview_sender">%1$s: %2$s</string>
+    <string name="home_preview_draft">ਡਰਾਫ਼ਟ:</string>
+    <string name="home_preview_voice">ਅਵਾਜ਼ੀ ਸੁਨੇਹਾ, %1$s</string>
+    <string name="home_preview_photo">ਫ਼ੋਟੋ · %1$s</string>
+    <string name="home_preview_photo_label">ਫ਼ੋਟੋ, %1$s</string>
+    <string name="home_preview_file">%1$s · %2$s</string>
+    <string name="home_preview_file_label">ਫ਼ਾਈਲ, %1$s</string>
+    <string name="home_preview_file_label_caption">ਫ਼ਾਈਲ, %1$s, %2$s</string>
+    <string name="home_preview_reaction">“%3$s” ’ਤੇ %1$s ਦਾ ਰਿਐਕਸ਼ਨ: %2$s</string>
+    <string name="home_status_failed">ਨਹੀਂ ਭੇਜਿਆ ਗਿਆ</string>
+    <string name="home_action_pin">ਪਿੰਨ ਕਰੋ</string>
+    <string name="home_action_unpin">ਅਣਪਿੰਨ ਕਰੋ</string>
+    <string name="home_action_mute">ਮਿਊਟ ਕਰੋ</string>
+    <string name="home_action_unmute">ਅਣਮਿਊਟ ਕਰੋ</string>
+    <string name="home_action_archive">ਆਰਕਾਈਵ ਕਰੋ</string>
+    <string name="home_action_unarchive">ਆਰਕਾਈਵ ਵਿੱਚੋਂ ਕੱਢੋ</string>
+    <string name="home_action_delete">ਮਿਟਾਓ</string>
+    <string name="home_action_open">ਚੈਟ ਖੋਲ੍ਹੋ</string>
+    <string name="home_action_select">ਚੁਣੋ</string>
+    <string name="home_action_unselect">ਚੋਣ ਹਟਾਓ</string>
+    <plurals name="home_selected">
+        <item quantity="one">%1$d ਚੁਣਿਆ</item>
+        <item quantity="other">%1$d ਚੁਣੇ</item>
+    </plurals>
+    <string name="home_cancel_selection">ਚੋਣ ਰੱਦ ਕਰੋ</string>
+    <string name="home_archived">ਆਰਕਾਈਵ</string>
+    <plurals name="home_archived_label">
+        <item quantity="one">ਆਰਕਾਈਵ, %1$d ਚੈਟ</item>
+        <item quantity="other">ਆਰਕਾਈਵ, %1$d ਚੈਟਾਂ</item>
+    </plurals>
+    <plurals name="home_empty_peers">
+        <item quantity="one">ਇਸ ਇਲਾਕੇ ਵਿੱਚ %1$d ਵਿਅਕਤੀ ਹੈ। ਕਿਸੇ ਨੂੰ ਲਿਖਣ ਲਈ ਪਲੱਸ ’ਤੇ ਟੈਪ ਕਰੋ।</item>
+        <item quantity="other">ਇਸ ਇਲਾਕੇ ਵਿੱਚ %1$d ਲੋਕ ਹਨ। ਕਿਸੇ ਨੂੰ ਲਿਖਣ ਲਈ ਪਲੱਸ ’ਤੇ ਟੈਪ ਕਰੋ।</item>
+    </plurals>
+    <string name="home_empty_open_live">ਨੇੜਲੀ ਲਾਈਵ ਚੈਟ ਖੋਲ੍ਹੋ</string>
+    <string name="home_no_results_title">ਕੋਈ ਚੈਟ ਨਹੀਂ ਮਿਲੀ</string>
+    <string name="home_no_results_body">“%1$s” ਨਾਲ ਮੇਲ ਖਾਂਦੀ ਕੋਈ ਚੈਟ ਨਹੀਂ।</string>
+    <string name="home_create">ਨਵਾਂ ਸੁਨੇਹਾ ਜਾਂ ਨਵਾਂ ਗਰੁੱਪ</string>
+    <string name="home_new_message">ਨਵਾਂ ਸੁਨੇਹਾ</string>
+    <string name="home_new_group_size">ਵੱਧ ਤੋਂ ਵੱਧ %1$d ਲੋਕ</string>
+    <string name="home_new_scan">QR ਕੋਡ ਸਕੈਨ ਕਰੋ</string>
+    <string name="home_new_scan_body">ਦੋਸਤ ਦੀ ਤਸਦੀਕ ਕਰੋ ਅਤੇ ਚੈਟ ਸ਼ੁਰੂ ਕਰੋ</string>
+    <string name="home_new_bt_off">Bluetooth ਬੰਦ ਹੈ, ਇਸ ਲਈ ਨੇੜੇ ਕੋਈ ਨਹੀਂ ਦਿਸਦਾ। ਤੁਹਾਡੇ ਜਾਣੂਆਂ ਲਈ ਸੁਨੇਹੇ ਆਊਟਬਾਕਸ ਵਿੱਚ ਉਡੀਕ ਕਰਦੇ ਹਨ।</string>
+    <string name="home_new_bt_denied">ਐਪ ਨੂੰ Bluetooth ਦੀ ਇਜਾਜ਼ਤ ਨਹੀਂ ਹੈ, ਇਸ ਲਈ ਨੇੜੇ ਕੋਈ ਨਹੀਂ ਦਿਸਦਾ। ਤੁਹਾਡੇ ਜਾਣੂਆਂ ਲਈ ਸੁਨੇਹੇ ਆਊਟਬਾਕਸ ਵਿੱਚ ਉਡੀਕ ਕਰਦੇ ਹਨ।</string>
+    <string name="home_new_location_off">ਟਿਕਾਣਾ ਬੰਦ ਹੈ, ਇਸ ਲਈ Android ਦੇ ਇਸ ਵਰਜਨ ’ਤੇ ਨੇੜੇ ਕੋਈ ਨਹੀਂ ਦਿਸਦਾ। ਤੁਹਾਡੇ ਜਾਣੂਆਂ ਲਈ ਸੁਨੇਹੇ ਆਊਟਬਾਕਸ ਵਿੱਚ ਉਡੀਕ ਕਰਦੇ ਹਨ।</string>
+    <plurals name="home_snackbar_deleted">
+        <item quantity="one">%1$d ਚੈਟ ਮਿਟਾਈ ਗਈ</item>
+        <item quantity="other">%1$d ਚੈਟਾਂ ਮਿਟਾਈਆਂ ਗਈਆਂ</item>
+    </plurals>
+    <string name="home_snackbar_undo">ਵਾਪਸ ਲਿਆਓ</string>
+    <plurals name="home_snackbar_left_area">
+        <item quantity="one">ਤੁਸੀਂ ਇਲਾਕੇ ਵਿੱਚੋਂ ਚਲੇ ਗਏ। %1$d ਗਰੁੱਪ ਰੇਂਜ ਤੋਂ ਬਾਹਰ ਹੈ।</item>
+        <item quantity="other">ਤੁਸੀਂ ਇਲਾਕੇ ਵਿੱਚੋਂ ਚਲੇ ਗਏ। %1$d ਗਰੁੱਪ ਰੇਂਜ ਤੋਂ ਬਾਹਰ ਹਨ।</item>
+    </plurals>
+    <string name="home_network_title">ਨੈੱਟਵਰਕ</string>
+    <string name="home_network_in_area">ਇਸ ਇਲਾਕੇ ਵਿੱਚ</string>
+    <string name="home_network_nearby">ਨੇੜੇ (1 ਹੌਪ)</string>
+    <string name="home_network_via_hops">ਹੌਪਾਂ ਰਾਹੀਂ (7 ਤੱਕ)</string>
+    <plurals name="home_network_peers">
+        <item quantity="one">%1$d ਵਿਅਕਤੀ</item>
+        <item quantity="other">%1$d ਲੋਕ</item>
+    </plurals>
+    <string name="home_network_fast_transfer">ਤੇਜ਼ ਟ੍ਰਾਂਸਫ਼ਰ</string>
+    <string name="home_network_battery">ਬੈਟਰੀ ਮੋਡ</string>
+    <string name="home_network_on">ਚਾਲੂ</string>
+    <string name="home_network_off">ਬੰਦ</string>
+    <string name="home_network_not_allowed">ਇਜਾਜ਼ਤ ਨਹੀਂ</string>
+    <string name="home_network_location_off">ਟਿਕਾਣਾ ਬੰਦ</string>
+    <string name="home_battery_balanced">ਸੰਤੁਲਿਤ</string>
+    <string name="home_battery_saver">ਬੈਟਰੀ ਸੇਵਰ</string>
+    <string name="home_battery_always_on">ਹਮੇਸ਼ਾ ਚਾਲੂ</string>
+    <string name="home_network_settings">ਨੈੱਟਵਰਕ ਸੈਟਿੰਗਾਂ</string>
+    <string name="home_archive_back">ਚੈਟਾਂ ’ਤੇ ਵਾਪਸ ਜਾਓ</string>
+    <string name="home_archive_note">ਨਵਾਂ ਸੁਨੇਹਾ ਆਉਣ ’ਤੇ ਚੈਟ “ਚੈਟਾਂ” ਵਿੱਚ ਵਾਪਸ ਆ ਜਾਂਦੀ ਹੈ। ਮਿਊਟ ਕੀਤੀਆਂ ਚੈਟਾਂ ਇੱਥੇ ਹੀ ਰਹਿੰਦੀਆਂ ਹਨ।</string>
+    <string name="home_archive_empty">ਆਰਕਾਈਵ ਵਿੱਚ ਕੋਈ ਚੈਟ ਨਹੀਂ</string>
+    <string-array name="home_weekdays">
+        <item>ਸੋਮ</item>
+        <item>ਮੰਗਲ</item>
+        <item>ਬੁੱਧ</item>
+        <item>ਵੀਰ</item>
+        <item>ਸ਼ੁੱਕਰ</item>
+        <item>ਸ਼ਨੀ</item>
+        <item>ਐਤ</item>
+    </string-array>
+    <string-array name="home_months">
+        <item>ਜਨ</item>
+        <item>ਫ਼ਰ</item>
+        <item>ਮਾਰਚ</item>
+        <item>ਅਪ੍ਰੈ</item>
+        <item>ਮਈ</item>
+        <item>ਜੂਨ</item>
+        <item>ਜੁਲਾ</item>
+        <item>ਅਗ</item>
+        <item>ਸਤੰ</item>
+        <item>ਅਕਤੂ</item>
+        <item>ਨਵੰ</item>
+        <item>ਦਸੰ</item>
+    </string-array>
+    <string name="home_date">%1$d %2$s</string>
+</resources>

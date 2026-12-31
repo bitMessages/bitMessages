@@ -1,0 +1,11 @@
+<resources>
+    <string name="service_mesh_channel">د Bluetooth شبکه</string>
+    <string name="service_mesh_title">د Bluetooth شبکه چالانه ده</string>
+    <string name="service_mesh_turn_off">په شالید کې بندول</string>
+    <string name="notification_messages_channel">پیغامونه</string>
+    <string name="notification_new_message">نوی پیغام</string>
+    <string name="notification_invitation">ډلې ته بلنه</string>
+    <string name="notification_mark_read">لوستل شوی په نښه کول</string>
+    <string name="notification_reply_not_sent">ونه لېږل شو</string>
+    <string name="notification_reply_kept">ونه لېږل شو. ستاسو متن په چټ کې دی.</string>
+</resources>

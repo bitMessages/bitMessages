@@ -1,0 +1,16 @@
+<resources>
+    <string name="database_now_title">Telefonul nu dă acces la mesajele tale în acest moment</string>
+    <string name="database_now_body">Sunt încă pe acest telefon. Aplicația încearcă din nou de fiecare dată când o deschizi. Dacă problema rămâne, repornește telefonul.</string>
+    <string name="database_not_ready_title">Aplicația nu poate porni în acest moment</string>
+    <string name="database_not_ready_body">Telefonul nu îi permite momentan să își păstreze cheile. Aplicația încearcă din nou de fiecare dată când o deschizi. Dacă problema rămâne, repornește telefonul.</string>
+    <string name="database_damaged_title">Mesajele tale nu se deschid</string>
+    <string name="database_damaged_body">Repornește mai întâi telefonul, apoi încearcă din nou. Dacă nu ajută, poți șterge tot și să o iei de la capăt.</string>
+    <string name="database_unreadable_title">Mesajele tale nu pot fi deschise pe acest telefon</string>
+    <string name="database_unreadable_body">Nu pot fi recuperate. Ca să folosești din nou aplicația, șterge tot și ia-o de la capăt.</string>
+    <string name="database_broken_title">Unele mesaje de pe acest telefon nu pot fi citite</string>
+    <string name="database_broken_body">Nu s-a șters nimic. Încearcă din nou sau repornește mai întâi telefonul. Aplicația verifică apoi tot ce a păstrat, ceea ce poate dura puțin. Dacă nu ajută, poți șterge tot și să o iei de la capăt. Atunci mesajele, contactele și identitatea ta se pierd.</string>
+    <string name="database_older_body">Provin dintr-o versiune de test mai veche și nu pot fi recuperate. Ca să folosești din nou aplicația, șterge tot și ia-o de la capăt.</string>
+    <string name="database_try_again">Încearcă din nou</string>
+    <string name="database_trying">Se încearcă…</string>
+    <string name="database_erase">Șterge și ia-o de la capăt</string>
+</resources>

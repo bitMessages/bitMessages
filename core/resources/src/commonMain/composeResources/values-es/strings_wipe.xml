@@ -1,0 +1,25 @@
+<resources>
+    <string name="wipe_close">Cerrar sin borrar</string>
+    <string name="wipe_screen_title">Borrado de emergencia</string>
+    <string name="wipe_title">¿Borrar todo?</string>
+    <string name="wipe_body">Se borran todos los chats y tu identidad. Esto no se puede deshacer.</string>
+    <string name="wipe_title_keep_saved">¿Borrar los chats y tu identidad?</string>
+    <string name="wipe_body_keep_saved">Se borran todos los chats, tu identidad y los mensajes de voz de Mensajes guardados. Las notas de texto suelen quedarse en este teléfono, y las reenviadas allí pueden revelar con quién hablas. Esto no se puede deshacer.</string>
+    <string name="wipe_failed_title">El borrado no ha terminado</string>
+    <string name="wipe_failed_body">Quedan datos en este teléfono. Mantén pulsado el botón otra vez para reintentarlo. Si sigue fallando, libera almacenamiento o elimina la app.</string>
+    <string name="wipe_hold">Mantén pulsado para borrar</string>
+    <string name="wipe_covered">Otra app cubre la pantalla. Ciérrala para borrar.</string>
+    <plurals name="wipe_hold_description">
+        <item quantity="one">Borrar todos los datos. Toca dos veces y mantén pulsado %1$d segundo</item>
+        <item quantity="other">Borrar todos los datos. Toca dos veces y mantén pulsado %1$d segundos</item>
+    </plurals>
+    <plurals name="wipe_hold_description_keep_saved">
+        <item quantity="one">Borrar los chats y tu identidad. Toca dos veces y mantén pulsado %1$d segundo</item>
+        <item quantity="other">Borrar los chats y tu identidad. Toca dos veces y mantén pulsado %1$d segundos</item>
+    </plurals>
+    <string name="wipe_progress">Progreso de la pulsación</string>
+    <plurals name="wipe_progress_left">
+        <item quantity="one">Borrado en %1$d segundo</item>
+        <item quantity="other">Borrado en %1$d segundos</item>
+    </plurals>
+</resources>

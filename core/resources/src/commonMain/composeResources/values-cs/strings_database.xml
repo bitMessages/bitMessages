@@ -1,0 +1,16 @@
+<resources>
+    <string name="database_now_title">Telefon teď nedává přístup k vašim zprávám</string>
+    <string name="database_now_body">V telefonu stále jsou. Aplikace to zkusí při každém otevření. Pokud to přetrvá, restartujte telefon.</string>
+    <string name="database_not_ready_title">Aplikace se teď nemůže spustit</string>
+    <string name="database_not_ready_body">Telefon jí momentálně nedovolí uložit klíče. Aplikace to zkusí při každém otevření. Pokud to přetrvá, restartujte telefon.</string>
+    <string name="database_damaged_title">Vaše zprávy se neotevírají</string>
+    <string name="database_damaged_body">Nejdřív restartujte telefon a zkuste to znovu. Pokud to nepomůže, můžete vše smazat a začít znovu.</string>
+    <string name="database_unreadable_title">Vaše zprávy nelze v tomto telefonu otevřít</string>
+    <string name="database_unreadable_body">Nelze je obnovit. Chcete-li aplikaci dál používat, smažte vše a začněte znovu.</string>
+    <string name="database_broken_title">Některé zprávy v tomto telefonu nelze přečíst</string>
+    <string name="database_broken_body">Nic nebylo smazáno. Zkuste to znovu nebo nejdřív restartujte telefon. Aplikace pak projde vše, co má uložené, což může chvíli trvat. Pokud to nepomůže, můžete vše smazat a začít znovu. O zprávy, kontakty a identitu tím přijdete.</string>
+    <string name="database_older_body">Jsou ze starší testovací verze a nelze je obnovit. Chcete-li aplikaci dál používat, smažte vše a začněte znovu.</string>
+    <string name="database_try_again">Zkusit znovu</string>
+    <string name="database_trying">Zkouší se…</string>
+    <string name="database_erase">Smazat a začít znovu</string>
+</resources>

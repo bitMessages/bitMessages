@@ -1,0 +1,19 @@
+<resources>
+    <string name="people_scan_qr">Escanear código QR</string>
+    <string name="people_section_in_area">Ao alcance agora · %1$d</string>
+    <string name="people_section_in_area_label">Ao alcance agora, %1$d</string>
+    <string name="people_section_in_area_empty">Ao alcance agora</string>
+    <string name="people_section_favorites">Favoritos</string>
+    <string name="people_section_verified">Verificados</string>
+    <string name="people_section_recent">Vistos recentemente</string>
+    <string name="people_section_results">Resultados para “%1$s”</string>
+    <string name="people_no_one_refresh">Ninguém ao alcance agora. Puxe para baixo para procurar de novo.</string>
+    <string name="people_no_one">Ninguém ao alcance agora.</string>
+    <string name="people_no_results">Ninguém corresponde a “%1$s”.</string>
+    <string name="people_seen">Visto %1$s</string>
+    <string name="people_favorite">favorito</string>
+    <string name="people_open_profile">Abrir perfil</string>
+    <string name="people_empty_title">Ninguém ainda</string>
+    <string name="people_empty_body">As pessoas aparecem aqui quando estão ao alcance.</string>
+    <string name="people_no_selection">Escolha uma pessoa</string>
+</resources>

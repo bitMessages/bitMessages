@@ -1,0 +1,22 @@
+<resources>
+    <string name="common_back">Zpět</string>
+    <string name="common_close">Zavřít</string>
+    <string name="common_cancel">Zrušit</string>
+    <string name="common_ok">OK</string>
+    <string name="common_more_options">Další možnosti</string>
+    <string name="common_clear_search">Vymazat hledání</string>
+    <string name="common_loading">Načítá se</string>
+    <string name="common_expanded">Rozbaleno</string>
+    <string name="common_collapsed">Sbaleno</string>
+    <string name="common_network_details">Otevřít podrobnosti sítě</string>
+    <string name="common_reactions_show_all">Ukázat, kdo reagoval</string>
+    <string name="common_not_saved">Neuloženo</string>
+    <plurals name="common_reactions_more">
+        <item quantity="one">%1$d další reakce</item>
+        <item quantity="few">%1$d další reakce</item>
+        <item quantity="many">%1$d další reakce</item>
+        <item quantity="other">%1$d dalších reakcí</item>
+    </plurals>
+    <string name="common_clock_title">Zkontrolujte datum a čas</string>
+    <string name="common_clock_body">Tento telefon a jeden poblízku mají různý čas, takže se nemohou připojit. Zapněte v Nastavení automatické datum a čas.</string>
+</resources>

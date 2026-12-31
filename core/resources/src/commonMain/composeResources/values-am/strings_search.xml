@@ -1,0 +1,20 @@
+<resources>
+    <string name="search_open">ፈልግ</string>
+    <string name="search_close">ፍለጋን ዝጋ</string>
+    <string name="search_close_to_tab">ፍለጋን ዝጋ፣ ወደ %1$s ተመለስ</string>
+    <string name="tab_search_chats">ውይይቶችን ፈልግ</string>
+    <string name="tab_search_people">ሰዎችን ፈልግ</string>
+    <string name="search_all_chats">ሁሉም ውይይቶች</string>
+    <string name="search_everyone">ሁሉም ሰው</string>
+    <string name="search_group_chats">ውይይቶች</string>
+    <string name="search_group_people">ሰዎች</string>
+    <string name="search_recent">የቅርብ ጊዜ</string>
+    <string name="search_recent_clear_all">ሁሉንም አጽዳ</string>
+    <string name="search_recent_remove">%1$sን ከቅርብ ጊዜዎቹ አስወግድ</string>
+    <string name="search_no_results">ለ«%1$s» ምንም ውጤት የለም</string>
+    <string name="search_no_results_hint">ፍለጋው የውይይት ስሞችንና ሰዎችን ይመለከታል። የመልእክት ጽሑፍ ፍለጋ በኋላ በሚመጣ ዝማኔ ይጨመራል።</string>
+    <plurals name="search_results_count">
+        <item quantity="one">%1$d ውጤት</item>
+        <item quantity="other">%1$d ውጤቶች</item>
+    </plurals>
+</resources>

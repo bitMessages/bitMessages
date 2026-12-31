@@ -1,0 +1,21 @@
+<resources>
+    <string name="saved_title">សារបានរក្សាទុក</string>
+    <string name="saved_only_here">លើទូរសព្ទនេះប៉ុណ្ណោះ</string>
+    <string name="saved_system_line">លើទូរសព្ទនេះប៉ុណ្ណោះ។ គ្មានអ្វីនៅទីនេះត្រូវបានផ្ញើចេញទេ។</string>
+    <string name="saved_empty_hint">កំណត់ចំណាំសម្រាប់ខ្លួនអ្នក លើទូរសព្ទនេះប៉ុណ្ណោះ។</string>
+    <string name="saved_composer_hint">កំណត់ចំណាំសម្រាប់ខ្លួនអ្នក</string>
+    <string name="saved_forwarded_from">បានបញ្ជូនបន្តពី %1$s</string>
+    <string name="saved_forwarded_snackbar">បានទុកក្នុងសារបានរក្សាទុក</string>
+    <string name="saved_forward_failed">មិនអាចទុកក្នុងសារបានរក្សាទុកបានទេ</string>
+    <string name="saved_text_failed">មិនបានរក្សាទុក។ អត្ថបទរបស់អ្នកនៅទីនេះដដែល។</string>
+    <string name="saved_save">រក្សាទុក</string>
+    <string name="saved_save_voice">រក្សាទុកសារជាសំឡេង</string>
+    <string name="saved_rec_review">កំពុងថត, %1$s។ រួចរាល់សម្រាប់រក្សាទុក</string>
+    <string name="saved_voice_failed">មិនអាចរក្សាទុកសារជាសំឡេងបានទេ</string>
+    <string name="saved_forward_partly">សារខ្លះមិនបានរក្សាទុកទេ</string>
+    <string name="saved_wipe_header">ការលុបបន្ទាន់</string>
+    <string name="saved_wipe_erase">លុបសារបានរក្សាទុកដែរ</string>
+    <string name="saved_wipe_erase_on">លុបជាមួយការជជែកទាំងអស់</string>
+    <string name="saved_wipe_erase_off">កំណត់ចំណាំជាអក្សរជាធម្មតានៅដដែលបន្ទាប់ពីការលុប។ សារជាសំឡេងត្រូវបានលុបជានិច្ច។</string>
+    <string name="saved_wipe_note">ការជជែក និងអត្តសញ្ញាណរបស់អ្នកត្រូវបានលុបជានិច្ច។ សារដែលបញ្ជូនបន្តក្នុងសារបានរក្សាទុកអាចបង្ហាញថាអ្នកនិយាយជាមួយនរណា។</string>
+</resources>

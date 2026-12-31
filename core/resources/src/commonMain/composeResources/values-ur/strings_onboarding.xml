@@ -1,0 +1,6 @@
+<resources>
+    <string name="onboarding_avatar_note">بدلنے کے لیے اوتار پر ٹیپ کریں۔</string>
+    <string name="onboarding_fingerprint_label">فنگر پرنٹ: %1$s</string>
+    <string name="onboarding_perm_note_android">Android 11 اور اس سے پہلے کے ورژن پر ایپ لوکیشن کی اجازت مانگتی ہے۔ Android کو Bluetooth اسکین کرنے کے لیے یہ درکار ہے۔</string>
+    <string name="onboarding_location_body">Android 11 اور اس سے پہلے کے ورژن پر لوکیشن آف ہو تو Bluetooth کو کوئی فون نہیں ملتا۔ ایپ آپ کی لوکیشن استعمال نہیں کرتی۔</string>
+</resources>

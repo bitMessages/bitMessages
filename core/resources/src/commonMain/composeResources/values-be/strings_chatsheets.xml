@@ -1,0 +1,170 @@
+<resources>
+    <string name="chatsheet_menu_view_profile">Паглядзець профіль</string>
+    <string name="chatsheet_menu_search">Пошук</string>
+    <string name="chatsheet_menu_mute">Выключыць гук</string>
+    <string name="chatsheet_menu_unmute">Уключыць гук</string>
+    <string name="chatsheet_menu_clear_history">Ачысціць гісторыю на гэтым тэлефоне</string>
+    <string name="chatsheet_day_today">Сёння</string>
+    <string name="chatsheet_day_yesterday">Учора</string>
+    <string name="chatsheet_day_date">%1$d %2$s</string>
+    <string-array name="chatsheet_months">
+        <item>сту</item>
+        <item>лют</item>
+        <item>сак</item>
+        <item>кра</item>
+        <item>мая</item>
+        <item>чэр</item>
+        <item>ліп</item>
+        <item>жні</item>
+        <item>вер</item>
+        <item>кас</item>
+        <item>ліс</item>
+        <item>сне</item>
+    </string-array>
+    <string name="chatsheet_moment">%1$s %2$s</string>
+    <string name="chatsheet_size_kb">%1$d KB</string>
+    <string name="chatsheet_size_mb">%1$d,%2$d MB</string>
+    <string name="chatsheet_size_mb_whole">%1$d MB</string>
+    <string name="chatsheet_quote">«%1$s»</string>
+    <string name="chatsheet_body_photo">Фота</string>
+    <string name="chatsheet_body_voice">Галасавое паведамленне</string>
+    <string name="chatsheet_body_with_size">%1$s · %2$s</string>
+    <string name="chatsheet_body_with_size_a11y">%1$s, %2$s</string>
+    <string name="chatsheet_info_title">Звесткі пра паведамленне</string>
+    <string name="chatsheet_info_read">Прачытана</string>
+    <string name="chatsheet_info_failed">Не дастаўлена</string>
+    <string name="chatsheet_info_received">Атрымана</string>
+    <string name="chatsheet_info_edited">Зменена</string>
+    <string name="chatsheet_info_edit_waiting">Змена яшчэ не дайшла да суразмоўцы</string>
+    <string name="chatsheet_info_transport">Спосаб перадачы</string>
+    <string name="chatsheet_info_fast_transfer">Хуткая перадача</string>
+    <string name="chatsheet_info_path">Шлях</string>
+    <string name="chatsheet_info_path_direct">Напрамую</string>
+    <plurals name="chatsheet_info_path_hops">
+        <item quantity="one">Праз %1$d скачок</item>
+        <item quantity="few">Праз %1$d скачкі</item>
+        <item quantity="many">Праз %1$d скачкоў</item>
+        <item quantity="other">Праз %1$d скачка</item>
+    </plurals>
+    <string name="chatsheet_emoji_title">Дадаць рэакцыю</string>
+    <string name="chatsheet_emoji_search">Шукаць эмодзі</string>
+    <string name="chatsheet_emoji_categories">Катэгорыі эмодзі</string>
+    <string name="chatsheet_emoji_cat_recent">Нядаўнія</string>
+    <string name="chatsheet_emoji_cat_smileys">Смайлікі і людзі</string>
+    <string name="chatsheet_emoji_cat_animals">Жывёлы і прырода</string>
+    <string name="chatsheet_emoji_cat_food">Ежа і напоі</string>
+    <string name="chatsheet_emoji_cat_travel">Падарожжы і месцы</string>
+    <string name="chatsheet_emoji_cat_activities">Заняткі</string>
+    <string name="chatsheet_emoji_cat_objects">Прадметы</string>
+    <string name="chatsheet_emoji_cat_symbols">Сімвалы</string>
+    <string name="chatsheet_emoji_cat_flags">Сцягі</string>
+    <plurals name="chatsheet_emoji_results">
+        <item quantity="one">%1$d вынік</item>
+        <item quantity="few">%1$d вынікі</item>
+        <item quantity="many">%1$d вынікаў</item>
+        <item quantity="other">%1$d выніку</item>
+    </plurals>
+    <string name="chatsheet_emoji_footer_browse">Дакраніцеся, каб дадаць. Вылучаныя — вашы: дакраніцеся, каб прыбраць.</string>
+    <string name="chatsheet_emoji_footer_search">Дакраніцеся да рэакцыі, каб дадаць яе. Дакраніцеся да вылучанай, каб прыбраць сваю.</string>
+    <string name="chatsheet_emoji_react">Рэагаваць</string>
+    <string name="chatsheet_emoji_remove">Прыбраць сваю рэакцыю</string>
+    <plurals name="chatsheet_reactions_title">
+        <item quantity="one">%1$d рэакцыя</item>
+        <item quantity="few">%1$d рэакцыі</item>
+        <item quantity="many">%1$d рэакцый</item>
+        <item quantity="other">%1$d рэакцыі</item>
+    </plurals>
+    <string name="chatsheet_reactions_you">Вы</string>
+    <plurals name="chatsheet_reactions_row">
+        <item quantity="one">%1$s: %2$d рэакцыя</item>
+        <item quantity="few">%1$s: %2$d рэакцыі</item>
+        <item quantity="many">%1$s: %2$d рэакцый</item>
+        <item quantity="other">%1$s: %2$d рэакцыі</item>
+    </plurals>
+    <string name="chatsheet_reactions_yours">Ваша рэакцыя: %1$s</string>
+    <string name="chatsheet_reactions_remove">Прыбраць</string>
+    <string name="chatsheet_reactions_peer">%1$s: рэакцыя %2$s</string>
+    <string name="chatsheet_reactions_add">Дадаць рэакцыю</string>
+    <string name="chatsheet_attach_title">Далучыць фота або файлы</string>
+    <string name="chatsheet_attach_recent">Нядаўнія</string>
+    <string name="chatsheet_attach_gallery">Галерэя</string>
+    <string name="chatsheet_attach_files">Файлы</string>
+    <string name="chatsheet_attach_files_note">Файлы адпраўляюцца як ёсць, разам з усімі звесткамі, захаванымі ў іх.</string>
+    <plurals name="chatsheet_attach_partial">
+        <item quantity="one">Вы дазволілі доступ да %1$d фота.</item>
+        <item quantity="few">Вы дазволілі доступ да %1$d фота.</item>
+        <item quantity="many">Вы дазволілі доступ да %1$d фота.</item>
+        <item quantity="other">Вы дазволілі доступ да %1$d фота.</item>
+    </plurals>
+    <string name="chatsheet_attach_manage">Кіраваць</string>
+    <string name="chatsheet_attach_bluetooth_only">Цяпер гэты чат даступны толькі праз Bluetooth. Кожнае фота сціскаецца да памеру, меншага за 1 MB. Для файлаў, большых за 1 MB, патрэбна хуткая перадача.</string>
+    <string name="chatsheet_attach_photo">Фота, %1$s</string>
+    <string name="chatsheet_attach_photo_selected">Фота, %1$s, выбрана %2$d</string>
+    <string name="chatsheet_attach_none_title">Дазвольце доступ да фота</string>
+    <string name="chatsheet_attach_none_body">Тут паказваюцца нядаўнія фота. Можна таксама выбіраць фота па адным.</string>
+    <string name="chatsheet_attach_choose">Выбраць з галерэі</string>
+    <string name="chatsheet_attach_allow">Дазволіць доступ</string>
+    <string name="chatsheet_attach_original">Арыгінальная якасць</string>
+    <string name="chatsheet_attach_original_off">Выключана: кожнае фота сціскаецца да памеру, меншага за 1 MB.</string>
+    <string name="chatsheet_attach_original_on">Адпраўляе фота як ёсць. Яны большыя і ідуць павольней.</string>
+    <string name="chatsheet_attach_original_needs_fast">Патрэбна хуткая перадача</string>
+    <plurals name="chatsheet_attach_selected">
+        <item quantity="one">Выбрана: %1$d</item>
+        <item quantity="few">Выбрана: %1$d</item>
+        <item quantity="many">Выбрана: %1$d</item>
+        <item quantity="other">Выбрана: %1$d</item>
+    </plurals>
+    <string name="chatsheet_attach_select">Выберыце фота</string>
+    <string name="chatsheet_attach_send">Адправіць</string>
+    <string name="chatsheet_attach_send_count">Адправіць %1$d · %2$s</string>
+    <string name="chatsheet_attach_send_count_a11y">Адправіць %1$d, %2$s</string>
+    <string name="chatsheet_forward_title">Пераслаць</string>
+    <string name="chatsheet_forward_search">Шукаць людзей і групы</string>
+    <string name="chatsheet_forward_nearby">Побач</string>
+    <string name="chatsheet_forward_waits">Па-за зонай. Чакае ў чарзе.</string>
+    <string name="chatsheet_forward_photos_nearby">Па-за зонай. Фота адпраўляюцца толькі людзям побач.</string>
+    <plurals name="chatsheet_forward_members">
+        <item quantity="one">%1$d удзельнік</item>
+        <item quantity="few">%1$d удзельнікі</item>
+        <item quantity="many">%1$d удзельнікаў</item>
+        <item quantity="other">%1$d удзельніка</item>
+    </plurals>
+    <plurals name="chatsheet_forward_members_in_range">
+        <item quantity="one">Атрымае %1$d удзельнік у зоне</item>
+        <item quantity="few">Атрымаюць %1$d удзельнікі ў зоне</item>
+        <item quantity="many">Атрымаюць %1$d удзельнікаў у зоне</item>
+        <item quantity="other">Атрымаюць %1$d удзельніка ў зоне</item>
+    </plurals>
+    <string name="chatsheet_forward_not_available">Недаступна</string>
+    <plurals name="chatsheet_forward_send">
+        <item quantity="one">Адправіць у %1$d чат</item>
+        <item quantity="few">Адправіць у %1$d чаты</item>
+        <item quantity="many">Адправіць у %1$d чатаў</item>
+        <item quantity="other">Адправіць у %1$d чата</item>
+    </plurals>
+    <string name="chatsheet_forward_none">Людзей і груп не знойдзена</string>
+    <string name="chatsheet_delete_one_title">Выдаліць гэтае паведамленне на гэтым тэлефоне?</string>
+    <plurals name="chatsheet_delete_many_title">
+        <item quantity="one">Выдаліць %1$d паведамленне на гэтым тэлефоне?</item>
+        <item quantity="few">Выдаліць %1$d паведамленні на гэтым тэлефоне?</item>
+        <item quantity="many">Выдаліць %1$d паведамленняў на гэтым тэлефоне?</item>
+        <item quantity="other">Выдаліць %1$d паведамлення на гэтым тэлефоне?</item>
+    </plurals>
+    <string name="chatsheet_delete_one_body">Яно застанецца на тэлефоне %1$s. Гэта нельга адмяніць.</string>
+    <string name="chatsheet_delete_many_body">Яны застануцца на тэлефоне %1$s. Гэта нельга адмяніць.</string>
+    <string name="chatsheet_delete_alone_body">Гэта нельга адмяніць.</string>
+    <string name="chatsheet_delete_confirm">Выдаліць</string>
+    <string name="chatsheet_delete_everyone_option">Таксама выдаліць для %1$s</string>
+    <string name="chatsheet_delete_everyone_one_title">Выдаліць гэтае паведамленне для ўсіх?</string>
+    <plurals name="chatsheet_delete_everyone_many_title">
+        <item quantity="one">Выдаліць %1$d паведамленне для ўсіх?</item>
+        <item quantity="few">Выдаліць %1$d паведамленні для ўсіх?</item>
+        <item quantity="many">Выдаліць %1$d паведамленняў для ўсіх?</item>
+        <item quantity="other">Выдаліць %1$d паведамлення для ўсіх?</item>
+    </plurals>
+    <string name="chatsheet_delete_everyone_one_body">Яно знікне і з тэлефона %1$s, калі той тэлефон будзе ў зоне. Гэта нельга адмяніць.</string>
+    <string name="chatsheet_delete_everyone_many_body">Яны знікнуць і з тэлефона %1$s, калі той тэлефон будзе ў зоне. Гэта нельга адмяніць.</string>
+    <string name="chatsheet_clear_history_title">Ачысціць гісторыю на гэтым тэлефоне?</string>
+    <string name="chatsheet_clear_history_body">Паведамленні застануцца на тэлефоне %1$s. Вашы паведамленні, якія яшчэ не пайшлі, не адправяцца. Гэта нельга адмяніць.</string>
+    <string name="chatsheet_clear_history_confirm">Ачысціць</string>
+</resources>

@@ -1,0 +1,31 @@
+<resources>
+    <string name="live_title">লাইভ আড্ডা</string>
+    <plurals name="live_in_area">
+        <item quantity="one">আশপাশে %1$d জন · পাবলিক</item>
+        <item quantity="other">আশপাশে %1$d জন · পাবলিক</item>
+    </plurals>
+    <string name="live_out_of_range">নাগালের বাইরে</string>
+    <string name="live_public">পাবলিক চ্যাট</string>
+    <plurals name="live_in_area_description">
+        <item quantity="one">আশপাশে %1$d জন, পাবলিক</item>
+        <item quantity="other">আশপাশে %1$d জন, পাবলিক</item>
+    </plurals>
+    <string name="live_banner_public">পাবলিক। এনক্রিপ্ট করা নয়। নেটওয়ার্কের নাগালে থাকা যে কেউ পড়তে পারেন।</string>
+    <string name="live_nickname_verified">%1$s, যাচাই করা</string>
+    <string name="live_nickname_fingerprint">%1$s, ফিঙ্গারপ্রিন্টের শুরু %2$s</string>
+    <string name="live_nickname_options">অপশন খুলুন</string>
+    <string name="live_event_joined">%1$s আশপাশে এসেছেন</string>
+    <string name="live_event_you_left">আপনি এলাকা ছেড়েছেন: %1$s</string>
+    <string name="live_empty_title">এখনো কোনো মেসেজ নেই</string>
+    <string name="live_empty_hint">পাবলিক, এনক্রিপ্ট করা নয়: নেটওয়ার্কের নাগালে থাকা যে কেউ পড়তে পারেন।</string>
+    <string name="live_composer_placeholder">আশপাশের সবাইকে লিখুন</string>
+    <string name="live_send">আশপাশের সবাইকে পাঠান</string>
+    <string name="live_nobody_near">এখন কাছাকাছি কেউ নেই।</string>
+    <string name="live_not_sent">পাঠানো হয়নি</string>
+    <string name="live_still_nobody">এখনো কাছাকাছি কেউ নেই। পাঠানো হয়নি।</string>
+    <string name="live_still_no_bluetooth">%1$s পাঠানো হয়নি।</string>
+    <string name="live_counter_hint">লাইভ মেসেজ এক প্যাকেটে ধরতে হবে।</string>
+    <string name="live_counter_hint_over">লাইভ আড্ডার জন্য খুব লম্বা। ছোট করুন।</string>
+    <string name="live_action_message_privately">ব্যক্তিগতভাবে লিখুন</string>
+    <string name="live_no_private_chat">ব্যক্তিগত চ্যাট খোলা যায়নি।</string>
+</resources>

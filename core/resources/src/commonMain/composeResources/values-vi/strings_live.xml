@@ -1,0 +1,29 @@
+<resources>
+    <string name="live_title">Trực tiếp quanh đây</string>
+    <plurals name="live_in_area">
+        <item quantity="other">%1$d người ở khu vực này · Công khai</item>
+    </plurals>
+    <string name="live_out_of_range">Ngoài tầm</string>
+    <string name="live_public">Trò chuyện công khai</string>
+    <plurals name="live_in_area_description">
+        <item quantity="other">%1$d người ở khu vực này, công khai</item>
+    </plurals>
+    <string name="live_banner_public">Công khai. Không mã hóa. Bất kỳ ai trong mạng lưới đều đọc được.</string>
+    <string name="live_nickname_verified">%1$s, đã xác minh</string>
+    <string name="live_nickname_fingerprint">%1$s, dấu vân tay bắt đầu bằng %2$s</string>
+    <string name="live_nickname_options">Mở tùy chọn</string>
+    <string name="live_event_joined">%1$s đã vào khu vực</string>
+    <string name="live_event_you_left">Bạn đã rời khu vực lúc %1$s</string>
+    <string name="live_empty_title">Chưa có tin nhắn</string>
+    <string name="live_empty_hint">Công khai, không mã hóa: bất kỳ ai trong mạng lưới đều đọc được.</string>
+    <string name="live_composer_placeholder">Nhắn cho mọi người ở khu vực này</string>
+    <string name="live_send">Gửi cho mọi người ở khu vực này</string>
+    <string name="live_nobody_near">Hiện không có ai ở gần.</string>
+    <string name="live_not_sent">Chưa gửi</string>
+    <string name="live_still_nobody">Vẫn không có ai ở gần. Chưa gửi.</string>
+    <string name="live_still_no_bluetooth">%1$s Chưa gửi.</string>
+    <string name="live_counter_hint">Tin nhắn trực tiếp phải vừa một gói tin.</string>
+    <string name="live_counter_hint_over">Quá dài cho Trực tiếp quanh đây. Hãy rút ngắn.</string>
+    <string name="live_action_message_privately">Nhắn riêng</string>
+    <string name="live_no_private_chat">Không mở được cuộc trò chuyện riêng.</string>
+</resources>

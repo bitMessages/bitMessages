@@ -1,0 +1,22 @@
+<resources>
+    <string name="wipe_close">បិទដោយមិនលុប</string>
+    <string name="wipe_screen_title">ការលុបបន្ទាន់</string>
+    <string name="wipe_title">លុបអ្វីៗទាំងអស់ឬ?</string>
+    <string name="wipe_body">វានឹងលុបការជជែកទាំងអស់ និងអត្តសញ្ញាណរបស់អ្នក។ អ្នកមិនអាចត្រឡប់វិញបានទេ។</string>
+    <string name="wipe_title_keep_saved">លុបការជជែក និងអត្តសញ្ញាណរបស់អ្នកឬ?</string>
+    <string name="wipe_body_keep_saved">វានឹងលុបការជជែកទាំងអស់ អត្តសញ្ញាណរបស់អ្នក និងសារជាសំឡេងក្នុងសារបានរក្សាទុក។ កំណត់ចំណាំជាអក្សរនៅទីនោះជាធម្មតានៅលើទូរសព្ទនេះដដែល ហើយសារដែលបានបញ្ជូនបន្តទៅទីនោះអាចបង្ហាញថាអ្នកនិយាយជាមួយនរណា។ អ្នកមិនអាចត្រឡប់វិញបានទេ។</string>
+    <string name="wipe_failed_title">ការលុបមិនបានបញ្ចប់</string>
+    <string name="wipe_failed_body">ទិន្នន័យខ្លះនៅតែមានលើទូរសព្ទនេះ។ ចុចប៊ូតុងឱ្យជាប់ម្តងទៀតដើម្បីព្យាយាម។ បើនៅតែមិនបាន សូមបង្កើនទំហំទំនេរ ឬលុបកម្មវិធី។</string>
+    <string name="wipe_hold">ចុចឱ្យជាប់ដើម្បីលុប</string>
+    <string name="wipe_covered">កម្មវិធីផ្សេងបាំងអេក្រង់។ សូមបិទវាដើម្បីលុប។</string>
+    <plurals name="wipe_hold_description">
+        <item quantity="other">លុបទិន្នន័យទាំងអស់។ ចុចពីរដង ហើយសង្កត់ឱ្យជាប់ %1$d វិនាទី</item>
+    </plurals>
+    <plurals name="wipe_hold_description_keep_saved">
+        <item quantity="other">លុបការជជែក និងអត្តសញ្ញាណរបស់អ្នក។ ចុចពីរដង ហើយសង្កត់ឱ្យជាប់ %1$d វិនាទី</item>
+    </plurals>
+    <string name="wipe_progress">ដំណើរការសង្កត់ដើម្បីលុប</string>
+    <plurals name="wipe_progress_left">
+        <item quantity="other">នឹងលុបក្នុង %1$d វិនាទី</item>
+    </plurals>
+</resources>

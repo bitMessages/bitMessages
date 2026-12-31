@@ -1,0 +1,6 @@
+<resources>
+    <string name="onboarding_avatar_note">點一下大頭貼即可更換。</string>
+    <string name="onboarding_fingerprint_label">指紋：%1$s</string>
+    <string name="onboarding_perm_note_android">在 Android 11 以下版本，App 會要求定位權限。Android 需要它來掃描藍牙。</string>
+    <string name="onboarding_location_body">在 Android 11 以下版本，定位關閉時藍牙找不到任何手機。App 不會使用你的位置。</string>
+</resources>

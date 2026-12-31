@@ -1,0 +1,19 @@
+<resources>
+    <string name="people_scan_qr">QR kodu tara</string>
+    <string name="people_section_in_area">Şu anda menzilde · %1$d</string>
+    <string name="people_section_in_area_label">Şu anda menzilde, %1$d</string>
+    <string name="people_section_in_area_empty">Şu anda menzilde</string>
+    <string name="people_section_favorites">Favoriler</string>
+    <string name="people_section_verified">Doğrulanmış</string>
+    <string name="people_section_recent">Son görülenler</string>
+    <string name="people_section_results">“%1$s” için sonuçlar</string>
+    <string name="people_no_one_refresh">Şu anda menzilde kimse yok. Tekrar aramak için aşağı çek.</string>
+    <string name="people_no_one">Şu anda menzilde kimse yok.</string>
+    <string name="people_no_results">“%1$s” ile eşleşen kimse yok.</string>
+    <string name="people_seen">Son görülme: %1$s</string>
+    <string name="people_favorite">favori</string>
+    <string name="people_open_profile">Profili aç</string>
+    <string name="people_empty_title">Henüz kimse yok</string>
+    <string name="people_empty_body">Kişiler menzile girince burada görünür.</string>
+    <string name="people_no_selection">Bir kişi seç</string>
+</resources>

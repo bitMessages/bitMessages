@@ -1,0 +1,57 @@
+<resources>
+    <plurals name="outbox_waiting">
+        <item quantity="one">%1$d zain</item>
+        <item quantity="other">%1$d zain</item>
+    </plurals>
+    <plurals name="outbox_failed">
+        <item quantity="one">%1$d bidali gabe</item>
+        <item quantity="other">%1$d bidali gabe</item>
+    </plurals>
+    <string name="outbox_summary">%1$s · %2$s</string>
+    <string name="outbox_summary_label">%1$s, %2$s</string>
+    <string name="outbox_nothing">Ez dago ezer zain</string>
+    <string name="outbox_line_android">Bateriaren optimizazioak aplikazioa geldiaraz dezake atzeko planoan.</string>
+    <string name="outbox_line_ios">Entrega motelagoa da aplikazioa irekita ez dagoenean.</string>
+    <string name="outbox_line_empty">Irismenetik kanpo dauden peerrentzako eta taldekideentzako mezuak hemen daude zain.</string>
+    <string name="outbox_reason_out_of_range">Peerra irismenetik kanpo dago noiztik: %1$s</string>
+    <string name="outbox_reason_out_of_range_now">Peerra irismenetik kanpo dago</string>
+    <string name="outbox_reason_sending">Orain bidaltzen</string>
+    <string name="outbox_reason_waiting_recipient">Hartzailearen telefonoaren zain</string>
+    <string name="outbox_reason_in_range_not_sent">Peerra irismenean dago, oraindik bidali gabe</string>
+    <string name="outbox_reason_no_peers">Ez dago peer hurbilik noiztik: %1$s</string>
+    <string name="outbox_reason_photo">Argazki hau %1$s hurbil dagoenean bidaliko da.</string>
+    <string name="outbox_reason_delivered">Entregatuta: %1$d / %2$d</string>
+    <plurals name="outbox_reason_waiting_members">
+        <item quantity="one">Kide %1$d-en zain</item>
+        <item quantity="other">%1$d kideren zain</item>
+    </plurals>
+    <string name="outbox_reason_failed">Entregatu gabe</string>
+    <plurals name="outbox_reason_not_delivered">
+        <item quantity="one">Kide %1$d-i entregatu gabe</item>
+        <item quantity="other">%1$d kideri entregatu gabe</item>
+    </plurals>
+    <string name="outbox_fails_in">%1$d h barru huts egingo du</string>
+    <plurals name="outbox_fails_in_label">
+        <item quantity="one">Ordu %1$d barru huts egingo du</item>
+        <item quantity="other">%1$d ordu barru huts egingo du</item>
+    </plurals>
+    <string name="outbox_partly_delivered">Entregatuta: %1$d / %2$d. Bidaltzekoak zerrendako epea amaitu da</string>
+    <string name="outbox_too_old">Zaharregia da berriro bidaltzeko</string>
+    <string name="outbox_cancel">Utzi</string>
+    <string name="outbox_delete">Ezabatu</string>
+    <string name="outbox_retry">Saiatu orain</string>
+    <string name="outbox_send_again">Bidali berriro</string>
+    <string name="outbox_cancel_label">Utzi bertan behera mezua. Hartzailea: %1$s</string>
+    <string name="outbox_retry_label">Saiatu orain mezua bidaltzen. Hartzailea: %1$s</string>
+    <string name="outbox_delete_label">Ezabatu mezua. Hartzailea: %1$s</string>
+    <string name="outbox_send_again_label">Bidali berriro honi: %1$s</string>
+    <plurals name="outbox_send_again_group_label">
+        <item quantity="one">Bidali berriro jaso ez duen kide %1$d-i. Taldea: %2$s</item>
+        <item quantity="other">Bidali berriro jaso ez duten %1$d kideei. Taldea: %2$s</item>
+    </plurals>
+    <string name="outbox_card_label">Mezua honentzat: %1$s. %2$s. %3$s</string>
+    <string name="outbox_card_group_label">Talde-mezua honentzat: %1$s. %2$s. %3$s</string>
+    <string name="outbox_delete_failed">Mezua ez da ezabatu. Saiatu berriro.</string>
+    <string name="outbox_send_again_failed">Mezua ez da berriro bidali. Saiatu berriro.</string>
+    <string name="outbox_send_again_too_old">Mezua zaharregia da berriro bidaltzeko.</string>
+</resources>

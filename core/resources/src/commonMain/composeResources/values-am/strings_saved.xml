@@ -1,0 +1,21 @@
+<resources>
+    <string name="saved_title">የተቀመጡ መልእክቶች</string>
+    <string name="saved_only_here">በዚህ ስልክ ላይ ብቻ</string>
+    <string name="saved_system_line">በዚህ ስልክ ላይ ብቻ። ከዚህ ምንም ነገር አይላክም።</string>
+    <string name="saved_empty_hint">ለራስዎ የሚጽፏቸው ማስታወሻዎች፣ በዚህ ስልክ ላይ ብቻ።</string>
+    <string name="saved_composer_hint">ማስታወሻ ለራስዎ</string>
+    <string name="saved_forwarded_from">ከ%1$s የተላለፈ</string>
+    <string name="saved_forwarded_snackbar">ወደ ተቀመጡ መልእክቶች ገብቷል</string>
+    <string name="saved_forward_failed">ወደ ተቀመጡ መልእክቶች ማስገባት አልተቻለም</string>
+    <string name="saved_text_failed">አልተቀመጠም። ጽሑፍዎ እዚህ አለ።</string>
+    <string name="saved_save">አስቀምጥ</string>
+    <string name="saved_save_voice">የድምፅ መልእክት አስቀምጥ</string>
+    <string name="saved_rec_review">ቅጂ፣ %1$s። ለማስቀመጥ ዝግጁ</string>
+    <string name="saved_voice_failed">የድምፅ መልእክቱን ማስቀመጥ አልተቻለም</string>
+    <string name="saved_forward_partly">አንዳንድ መልእክቶች አልተቀመጡም</string>
+    <string name="saved_wipe_header">የአደጋ ጊዜ ማጽዳት</string>
+    <string name="saved_wipe_erase">የተቀመጡ መልእክቶችንም ደምስስ</string>
+    <string name="saved_wipe_erase_on">ከሁሉም ውይይቶች ጋር ይደመሰሳሉ</string>
+    <string name="saved_wipe_erase_off">የጽሑፍ ማስታወሻዎች ከማጽዳት በኋላ አብዛኛውን ጊዜ ይቆያሉ። የድምፅ መልእክቶች ሁልጊዜ ይደመሰሳሉ።</string>
+    <string name="saved_wipe_note">ውይይቶችና ማንነትዎ ሁልጊዜ ይደመሰሳሉ። በተቀመጡ መልእክቶች ውስጥ ያሉ የተላለፉ መልእክቶች ከማን ጋር እንደሚያወሩ ሊያሳዩ ይችላሉ።</string>
+</resources>

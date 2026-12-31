@@ -1,0 +1,142 @@
+<resources>
+    <string name="home_title">bitMessages</string>
+    <string name="home_title_label">bitMessages. Tekan lama untuk memulakan pemadaman kecemasan</string>
+    <string name="home_wipe_counting">Memadam semua data dalam %1$d s</string>
+    <string name="home_wipe_body">Sembang, kunci dan kenalan di telefon ini. Mematikan skrin menghentikannya</string>
+    <string name="home_wipe_counting_keep_saved">Memadam sembang dan identiti anda dalam %1$d s</string>
+    <string name="home_wipe_body_keep_saved">Mesej disimpan biasanya kekal. Mematikan skrin menghentikannya</string>
+    <string name="home_wipe_cancel_label">Batal. Tiada apa-apa akan dipadam</string>
+    <string name="home_wipe_stopped">Tiada apa-apa dipadam</string>
+    <string name="home_wipe_stopped_left">Berhenti apabila anda meninggalkan skrin ini. Tiada apa-apa dipadam</string>
+    <plurals name="home_chip_in_area">
+        <item quantity="other">%1$d rakan di kawasan ini. Rangkaian Bluetooth hidup.</item>
+    </plurals>
+    <string name="home_chip_no_peers">Tiada rakan di kawasan ini. Rangkaian Bluetooth hidup.</string>
+    <string name="home_chip_bluetooth_on">Rangkaian Bluetooth hidup.</string>
+    <string name="home_chip_bluetooth_off">Bluetooth dimatikan.</string>
+    <string name="home_chip_bluetooth_not_allowed">Bluetooth tidak dibenarkan.</string>
+    <string name="home_chip_location_off">Lokasi dimatikan.</string>
+    <string name="home_chip_short_bluetooth_off">Bluetooth mati</string>
+    <string name="home_bt_off_title">Bluetooth dimatikan</string>
+    <string name="home_bt_off_body">Hidupkannya dalam tetapan telefon. Tanpanya aplikasi tidak dapat mencari orang atau menghantar mesej.</string>
+    <string name="home_bt_denied_title">Bluetooth tidak dibenarkan</string>
+    <string name="home_bt_denied_body">Benarkan Bluetooth supaya aplikasi dapat mencari rakan dan menghantar mesej.</string>
+    <string name="home_bt_denied_action">Benarkan Bluetooth</string>
+    <string name="home_location_off_title">Lokasi dimatikan</string>
+    <string name="home_location_off_body">Pada versi Android ini, aplikasi tidak menemui rakan semasa lokasi dimatikan.</string>
+    <string name="home_live_area">Sembang sekitar</string>
+    <plurals name="home_live_area_sub">
+        <item quantity="other">%1$d di kawasan ini · Awam</item>
+    </plurals>
+    <plurals name="home_live_area_label">
+        <item quantity="other">Sembang sekitar, sembang awam. %1$d rakan di kawasan ini</item>
+    </plurals>
+    <string name="home_live_area_nobody">Tiada sesiapa di kawasan ini sekarang</string>
+    <string name="home_live_area_bluetooth_off">Hidupkan Bluetooth untuk menyertai</string>
+    <string name="home_live_area_not_allowed">Benarkan Bluetooth untuk menyertai</string>
+    <string name="home_live_area_location_off">Hidupkan lokasi untuk menyertai</string>
+    <string name="home_live_area_label_state">Sembang sekitar, sembang awam. %1$s</string>
+    <string name="home_live_area_label_unknown">Sembang sekitar, sembang awam</string>
+    <string name="home_row_group">kumpulan</string>
+    <string name="home_row_pinned">disemat</string>
+    <string name="home_row_muted">disenyapkan</string>
+    <plurals name="home_row_hops">
+        <item quantity="other">Melalui %1$d hop</item>
+    </plurals>
+    <plurals name="home_row_unread">
+        <item quantity="other">%1$d belum dibaca</item>
+    </plurals>
+    <string name="home_preview_sender">%1$s: %2$s</string>
+    <string name="home_preview_draft">Draf:</string>
+    <string name="home_preview_voice">Mesej suara, %1$s</string>
+    <string name="home_preview_photo">Foto · %1$s</string>
+    <string name="home_preview_photo_label">Foto, %1$s</string>
+    <string name="home_preview_file">%1$s · %2$s</string>
+    <string name="home_preview_file_label">Fail, %1$s</string>
+    <string name="home_preview_file_label_caption">Fail, %1$s, %2$s</string>
+    <string name="home_preview_reaction">%1$s memberi reaksi %2$s pada “%3$s”</string>
+    <string name="home_status_failed">Gagal</string>
+    <string name="home_action_pin">Semat</string>
+    <string name="home_action_unpin">Nyahsemat</string>
+    <string name="home_action_mute">Senyapkan</string>
+    <string name="home_action_unmute">Nyahsenyap</string>
+    <string name="home_action_archive">Arkibkan</string>
+    <string name="home_action_unarchive">Nyaharkib</string>
+    <string name="home_action_delete">Padam</string>
+    <string name="home_action_open">Buka sembang</string>
+    <string name="home_action_select">Pilih</string>
+    <string name="home_action_unselect">Nyahpilih</string>
+    <plurals name="home_selected">
+        <item quantity="other">%1$d dipilih</item>
+    </plurals>
+    <string name="home_cancel_selection">Batalkan pilihan</string>
+    <string name="home_archived">Diarkibkan</string>
+    <plurals name="home_archived_label">
+        <item quantity="other">Diarkibkan, %1$d sembang</item>
+    </plurals>
+    <plurals name="home_empty_peers">
+        <item quantity="other">%1$d rakan berada di kawasan ini. Ketik tanda tambah untuk menulis kepada seseorang.</item>
+    </plurals>
+    <string name="home_empty_open_live">Buka sembang sekitar</string>
+    <string name="home_no_results_title">Tiada sembang ditemui</string>
+    <string name="home_no_results_body">Tiada sembang yang sepadan dengan “%1$s”.</string>
+    <string name="home_create">Mesej baharu atau kumpulan baharu</string>
+    <string name="home_new_message">Mesej baharu</string>
+    <string name="home_new_group_size">Sehingga %1$d orang</string>
+    <string name="home_new_scan">Imbas kod QR</string>
+    <string name="home_new_scan_body">Sahkan kawan dan mulakan sembang</string>
+    <string name="home_new_bt_off">Bluetooth dimatikan, jadi tiada orang berdekatan dipaparkan. Mesej kepada orang yang anda kenali menunggu dalam Peti keluar.</string>
+    <string name="home_new_bt_denied">Aplikasi tidak dibenarkan menggunakan Bluetooth, jadi tiada orang berdekatan dipaparkan. Mesej kepada orang yang anda kenali menunggu dalam Peti keluar.</string>
+    <string name="home_new_location_off">Lokasi dimatikan, jadi tiada orang berdekatan dipaparkan pada versi Android ini. Mesej kepada orang yang anda kenali menunggu dalam Peti keluar.</string>
+    <plurals name="home_snackbar_deleted">
+        <item quantity="other">%1$d sembang dipadam</item>
+    </plurals>
+    <string name="home_snackbar_undo">Buat asal</string>
+    <plurals name="home_snackbar_left_area">
+        <item quantity="other">Anda meninggalkan kawasan. %1$d kumpulan di luar jangkauan.</item>
+    </plurals>
+    <string name="home_network_title">Rangkaian</string>
+    <string name="home_network_in_area">Di kawasan ini</string>
+    <string name="home_network_nearby">Berdekatan (1 hop)</string>
+    <string name="home_network_via_hops">Melalui hop (sehingga 7)</string>
+    <plurals name="home_network_peers">
+        <item quantity="other">%1$d rakan</item>
+    </plurals>
+    <string name="home_network_fast_transfer">Pemindahan pantas</string>
+    <string name="home_network_battery">Mod bateri</string>
+    <string name="home_network_on">Hidup</string>
+    <string name="home_network_off">Mati</string>
+    <string name="home_network_not_allowed">Tidak dibenarkan</string>
+    <string name="home_network_location_off">Lokasi mati</string>
+    <string name="home_battery_balanced">Seimbang</string>
+    <string name="home_battery_saver">Penjimat bateri</string>
+    <string name="home_battery_always_on">Sentiasa hidup</string>
+    <string name="home_network_settings">Tetapan rangkaian</string>
+    <string name="home_archive_back">Kembali ke sembang</string>
+    <string name="home_archive_note">Sembang kembali ke Sembang apabila mesej baharu tiba. Sembang yang disenyapkan kekal di sini.</string>
+    <string name="home_archive_empty">Tiada sembang diarkibkan</string>
+    <string-array name="home_weekdays">
+        <item>Isn</item>
+        <item>Sel</item>
+        <item>Rab</item>
+        <item>Kha</item>
+        <item>Jum</item>
+        <item>Sab</item>
+        <item>Ahd</item>
+    </string-array>
+    <string-array name="home_months">
+        <item>Jan</item>
+        <item>Feb</item>
+        <item>Mac</item>
+        <item>Apr</item>
+        <item>Mei</item>
+        <item>Jun</item>
+        <item>Jul</item>
+        <item>Ogo</item>
+        <item>Sep</item>
+        <item>Okt</item>
+        <item>Nov</item>
+        <item>Dis</item>
+    </string-array>
+    <string name="home_date">%1$d %2$s</string>
+</resources>

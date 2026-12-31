@@ -1,0 +1,11 @@
+<resources>
+    <string name="service_mesh_channel">רשת Bluetooth</string>
+    <string name="service_mesh_title">רשת ה-Bluetooth פועלת</string>
+    <string name="service_mesh_turn_off">כיבוי ברקע</string>
+    <string name="notification_messages_channel">הודעות</string>
+    <string name="notification_new_message">הודעה חדשה</string>
+    <string name="notification_invitation">הזמנה לקבוצה</string>
+    <string name="notification_mark_read">סימון כנקרא</string>
+    <string name="notification_reply_not_sent">לא נשלחה</string>
+    <string name="notification_reply_kept">לא נשלח. הטקסט שלך נמצא בצ’אט.</string>
+</resources>

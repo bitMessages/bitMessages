@@ -29,7 +29,7 @@ that file does them; doing them here too would cause conflicts in the same files
 ## Every PR
 
 - Read `AGENTS.md` and the named contract first. Use the existing design previews; do not redesign.
-- User-visible text in English and Russian. Never log message text, names, keys, audio or file paths.
+- User-visible text in English only (`CONTRIBUTING.md`, "Texts and translations"). Never log message text, names, keys, audio or file paths.
 - Run and report, with failures and whatever was not run: host tests of each changed module,
   `:sharedLogic:testAndroidHostTest`, `:androidApp:assembleDebug`, `:sharedUI:compileKotlinIosSimulatorArm64`,
   `checkNoKotlinRandom`. If the cloud machine is not a Mac, say so: the iOS checks then come from CI.

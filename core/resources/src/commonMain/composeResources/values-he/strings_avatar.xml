@@ -1,0 +1,136 @@
+<resources>
+    <string name="avatar_title">בחירת אווטאר</string>
+    <string name="avatar_close_label">סגירה בלי לשמור</string>
+    <string name="avatar_preview_label">האווטאר שלך: %1$s, %2$s</string>
+    <string name="avatar_caption_default">ברירת מחדל, נוצר מהמפתח שלך</string>
+    <string name="avatar_caption_chosen">כל מי שהרשת מגיעה אליו יראה אותו בקרוב</string>
+    <string name="avatar_shuffle">ערבוב</string>
+    <string name="avatar_kind_shapes">צורות</string>
+    <string name="avatar_kind_emoji">אמוג’י</string>
+    <string name="avatar_kind_letter">אות</string>
+    <string name="avatar_color">צבע</string>
+    <string name="avatar_emoji_label">אמוג’י %1$s</string>
+    <string name="avatar_letter_label">האות %1$s</string>
+    <string name="avatar_letter_text">האות הראשונה של שמך, על הצבע שבחרת. היא משתנה כשמשנים את השם.</string>
+    <string name="avatar_group_title">אווטאר הקבוצה</string>
+    <string name="avatar_back_label">חזרה בלי לשמור</string>
+    <string name="avatar_group_preview_label">אווטאר הקבוצה: %1$s, %2$s</string>
+    <string name="avatar_group_caption_new">כל חברי הקבוצה רואים אותו</string>
+    <string name="avatar_group_caption_default">ברירת מחדל, נוצר ממזהה הקבוצה</string>
+    <string name="avatar_group_caption_chosen">החברים יראו אותו בעדכון הבא של הקבוצה</string>
+    <string name="avatar_group_letter_text">האות הראשונה של שם הקבוצה, על הצבע שבחרת. היא משתנה כשמשנים את שם הקבוצה.</string>
+    <string name="avatar_use_default">שימוש בברירת המחדל</string>
+    <string name="avatar_change_label">שינוי האווטאר</string>
+    <string-array name="avatar_shape_names">
+        <item>חלוק נחל</item>
+        <item>יהלום</item>
+        <item>פסגה</item>
+        <item>משושה</item>
+        <item>טיפה</item>
+        <item>עלה</item>
+        <item>לב</item>
+        <item>סהר</item>
+        <item>נצנוץ</item>
+        <item>כוכב</item>
+        <item>פרץ</item>
+        <item>שמש</item>
+        <item>כוכבית</item>
+        <item>שעון חול</item>
+        <item>שבשבת</item>
+        <item>מצפן</item>
+        <item>תלתן</item>
+        <item>פרח</item>
+        <item>פריחה</item>
+        <item>שושנת</item>
+        <item>ניצן</item>
+        <item>טבעת</item>
+        <item>מטרה</item>
+        <item>כוכב לכת</item>
+        <item>פסים</item>
+        <item>גלים</item>
+        <item>זיגזג</item>
+        <item>חיצים</item>
+        <item>קשת</item>
+        <item>אות</item>
+        <item>אקולייזר</item>
+        <item>ברק</item>
+        <item>חמישייה</item>
+        <item>שלישייה</item>
+        <item>הילה</item>
+        <item>אשכול</item>
+        <item>לוח דמקה</item>
+        <item>אריחים</item>
+        <item>לב פיקסלים</item>
+        <item>טלאים</item>
+        <item>חיוך</item>
+        <item>קריצה</item>
+        <item>רוח רפאים</item>
+        <item>חתול</item>
+        <item>רובוט</item>
+        <item>נבט</item>
+        <item>הר</item>
+        <item>דג</item>
+        <item>ענן</item>
+        <item>פתית שלג</item>
+        <item>אורן</item>
+        <item>פטרייה</item>
+        <item>להבה</item>
+        <item>קקטוס</item>
+        <item>כף רגל</item>
+        <item>נוצה</item>
+        <item>כתר</item>
+        <item>אבן חן</item>
+        <item>מפתח</item>
+        <item>עוגן</item>
+        <item>מטרייה</item>
+        <item>פעמון</item>
+        <item>ספל</item>
+        <item>עפיפון</item>
+        <item>קובייה</item>
+        <item>ספירלה</item>
+        <item>אינסוף</item>
+        <item>סולמית</item>
+        <item>חצי</item>
+        <item>רבעים</item>
+        <item>מחזור</item>
+        <item>חוליות</item>
+        <item>ינשוף</item>
+        <item>ציפור</item>
+        <item>ארנב</item>
+        <item>דוב</item>
+        <item>צפרדע</item>
+        <item>שועל</item>
+        <item>פרפר</item>
+        <item>חילזון</item>
+    </string-array>
+    <string-array name="avatar_color_names">
+        <item>ורד בהיר</item>
+        <item>משמש בהיר</item>
+        <item>חרדל בהיר</item>
+        <item>טחב בהיר</item>
+        <item>טורקיז בהיר</item>
+        <item>שמיים בהיר</item>
+        <item>אירוס בהיר</item>
+        <item>סחלב בהיר</item>
+        <item>ורד כהה</item>
+        <item>משמש כהה</item>
+        <item>חרדל כהה</item>
+        <item>טחב כהה</item>
+        <item>טורקיז כהה</item>
+        <item>שמיים כהה</item>
+        <item>אירוס כהה</item>
+        <item>סחלב כהה</item>
+        <item>אבן</item>
+        <item>ערפל</item>
+        <item>גרפיט</item>
+        <item>חום אדמה</item>
+        <item>אלמוג בהיר</item>
+        <item>ליים בהיר</item>
+        <item>אוקיינוס בהיר</item>
+        <item>סיגלית בהיר</item>
+        <item>אלמוג כהה</item>
+        <item>ליים כהה</item>
+        <item>אוקיינוס כהה</item>
+        <item>סיגלית כהה</item>
+    </string-array>
+</resources>

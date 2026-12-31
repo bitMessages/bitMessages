@@ -1,0 +1,23 @@
+<resources>
+    <string name="pairing_ask_title">ផ្គូផ្គងសម្រាប់ការផ្ទេររហ័សឬ?</string>
+    <string name="pairing_ask_body">រូបថត និងឯកសារលើស 1 MB ទៅ %1$s ត្រូវការការផ្ទេររហ័ស។ ទូរសព្ទរបស់ %1$s ត្រូវផ្គូផ្គងម្តងជាមួយ PIN 6 ខ្ទង់។</string>
+    <string name="pairing_pair">ផ្គូផ្គង</string>
+    <string name="pairing_pair_unavailable">ផ្គូផ្គង ប្រើបាននៅពេលបញ្ចូលគ្រប់ 6 ខ្ទង់</string>
+    <string name="pairing_show_title">បញ្ចូល PIN នេះលើទូរសព្ទរបស់ %1$s</string>
+    <string name="pairing_show_body">ទុកទូរសព្ទទាំងពីរឱ្យនៅជិតគ្នា។</string>
+    <string name="pairing_pin_description">PIN៖ %1$s</string>
+    <string name="pairing_enter_title">បញ្ចូល PIN ពីទូរសព្ទរបស់ %1$s</string>
+    <string name="pairing_enter_body">ទូរសព្ទរបស់ %1$s បង្ហាញ PIN 6 ខ្ទង់។</string>
+    <string name="pairing_pin_label">PIN 6 ខ្ទង់</string>
+    <string name="pairing_pin_help">បង្ហាញលើទូរសព្ទរបស់ %1$s · %2$d នៃ 6 ខ្ទង់</string>
+    <string name="pairing_pin_help_description">បង្ហាញលើទូរសព្ទរបស់ %1$s។ %2$d នៃ 6 ខ្ទង់។</string>
+    <string name="pairing_waiting_title">កំពុងផ្គូផ្គងជាមួយ %1$s</string>
+    <string name="pairing_waiting_body">ទុកទូរសព្ទទាំងពីរឱ្យនៅជិតគ្នារហូតដល់ផ្គូផ្គងចប់។</string>
+    <string name="pairing_progress">កំពុងផ្គូផ្គង</string>
+    <string name="pairing_success_title">ការផ្ទេររហ័សបើក</string>
+    <string name="pairing_success_body">រូបថត និងឯកសារទៅ %1$s ប្រើការផ្ទេររហ័សនៅពេល %1$s នៅជិត។ ប្រវត្តិរូបរបស់ %1$s ឥឡូវបង្ហាញដូច្នេះ។</string>
+    <string name="pairing_done">រួចរាល់</string>
+    <string name="pairing_failure_title">ការផ្គូផ្គងមិនបានបញ្ចប់</string>
+    <string name="pairing_failure_body">ទុកទូរសព្ទឱ្យនៅជិតគ្នា ហើយប្រាកដថា Wi-Fi បើក។ រួចព្យាយាមម្តងទៀត។</string>
+    <string name="pairing_try_again">ព្យាយាមម្តងទៀត</string>
+</resources>

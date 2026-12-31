@@ -1,0 +1,11 @@
+<resources>
+    <string name="service_mesh_channel">Bluetoothnetwerk</string>
+    <string name="service_mesh_title">Het Bluetoothnetwerk staat aan</string>
+    <string name="service_mesh_turn_off">Zet uit op de achtergrond</string>
+    <string name="notification_messages_channel">Berichten</string>
+    <string name="notification_new_message">Nieuw bericht</string>
+    <string name="notification_invitation">Groepsuitnodiging</string>
+    <string name="notification_mark_read">Markeer als gelezen</string>
+    <string name="notification_reply_not_sent">Niet verstuurd</string>
+    <string name="notification_reply_kept">Niet verstuurd. Je tekst staat in de chat.</string>
+</resources>

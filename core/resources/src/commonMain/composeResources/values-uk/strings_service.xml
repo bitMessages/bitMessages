@@ -1,0 +1,11 @@
+<resources>
+    <string name="service_mesh_channel">Bluetooth-мережа</string>
+    <string name="service_mesh_title">Bluetooth-мережу ввімкнено</string>
+    <string name="service_mesh_turn_off">Вимкнути у фоні</string>
+    <string name="notification_messages_channel">Повідомлення</string>
+    <string name="notification_new_message">Нове повідомлення</string>
+    <string name="notification_invitation">Запрошення до групи</string>
+    <string name="notification_mark_read">Позначити прочитаним</string>
+    <string name="notification_reply_not_sent">Не надіслано</string>
+    <string name="notification_reply_kept">Не надіслано. Ваш текст залишився в чаті.</string>
+</resources>

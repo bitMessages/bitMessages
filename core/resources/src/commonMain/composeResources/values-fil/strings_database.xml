@@ -1,0 +1,16 @@
+<resources>
+    <string name="database_now_title">Hindi nagbibigay ang telepono ng access sa mga mensahe mo ngayon</string>
+    <string name="database_now_body">Nasa teleponong ito pa rin ang mga ito. Sinusubukan ulit ng app tuwing binubuksan mo ito. Kung ganito pa rin, i-restart ang telepono.</string>
+    <string name="database_not_ready_title">Hindi makapagsimula ang app ngayon</string>
+    <string name="database_not_ready_body">Hindi pinapayagan ng telepono sa ngayon na i-store ng app ang mga key nito. Sinusubukan ulit ng app tuwing binubuksan mo ito. Kung ganito pa rin, i-restart ang telepono.</string>
+    <string name="database_damaged_title">Hindi mabuksan ang mga mensahe mo</string>
+    <string name="database_damaged_body">I-restart muna ang telepono, pagkatapos ay subukan ulit. Kung hindi iyon makatulong, puwede mong burahin ang lahat at magsimula ulit.</string>
+    <string name="database_unreadable_title">Hindi mabuksan ang mga mensahe mo sa teleponong ito</string>
+    <string name="database_unreadable_body">Hindi na mababawi ang mga ito. Para magamit ulit ang app, burahin ang lahat at magsimula ulit.</string>
+    <string name="database_broken_title">Hindi mabasa ang ilang mensahe sa teleponong ito</string>
+    <string name="database_broken_body">Walang na-delete. Subukan ulit, o i-restart muna ang telepono. Susuriin ng app ang lahat ng na-store nito, na puwedeng magtagal nang kaunti. Kung hindi iyon makatulong, puwede mong burahin ang lahat at magsimula ulit. Mawawala na noon ang mga mensahe, contact, at pagkakakilanlan mo.</string>
+    <string name="database_older_body">Galing ang mga ito sa mas lumang bersyon para sa pagsubok at hindi na mababawi. Para magamit ulit ang app, burahin ang lahat at magsimula ulit.</string>
+    <string name="database_try_again">Subukan ulit</string>
+    <string name="database_trying">Sinusubukan…</string>
+    <string name="database_erase">Burahin at magsimula ulit</string>
+</resources>

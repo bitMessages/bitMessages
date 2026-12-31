@@ -1,0 +1,153 @@
+<resources>
+    <string name="home_title">bitMessages</string>
+    <string name="home_title_label">bitMessages. Bonyeza kwa muda mrefu ili uanze ufutaji wa dharura</string>
+    <string name="home_wipe_counting">Data yote itafutwa baada ya sekunde %1$d</string>
+    <string name="home_wipe_body">Magumzo, funguo na anwani kwenye simu hii. Kuzima skrini husimamisha ufutaji</string>
+    <string name="home_wipe_counting_keep_saved">Magumzo na utambulisho wako vitafutwa baada ya sekunde %1$d</string>
+    <string name="home_wipe_body_keep_saved">Ujumbe uliohifadhiwa kwa kawaida hubaki. Kuzima skrini husimamisha ufutaji</string>
+    <string name="home_wipe_cancel_label">Ghairi. Hakuna kitakachofutwa</string>
+    <string name="home_wipe_stopped">Hakuna kilichofutwa</string>
+    <string name="home_wipe_stopped_left">Ilisimama ulipoondoka kwenye skrini hii. Hakuna kilichofutwa</string>
+    <plurals name="home_chip_in_area">
+        <item quantity="one">Peer %1$d yuko karibu. Mtandao wa Bluetooth umewashwa.</item>
+        <item quantity="other">Peer %1$d wako karibu. Mtandao wa Bluetooth umewashwa.</item>
+    </plurals>
+    <string name="home_chip_no_peers">Hakuna peer karibu. Mtandao wa Bluetooth umewashwa.</string>
+    <string name="home_chip_bluetooth_on">Mtandao wa Bluetooth umewashwa.</string>
+    <string name="home_chip_bluetooth_off">Bluetooth imezimwa.</string>
+    <string name="home_chip_bluetooth_not_allowed">Bluetooth haijaruhusiwa.</string>
+    <string name="home_chip_location_off">Mahali pamezimwa.</string>
+    <string name="home_chip_short_bluetooth_off">Bluetooth imezimwa</string>
+    <string name="home_bt_off_title">Bluetooth imezimwa</string>
+    <string name="home_bt_off_body">Iwashe kwenye mipangilio ya simu. Bila Bluetooth programu haiwezi kupata watu wala kutuma ujumbe.</string>
+    <string name="home_bt_denied_title">Bluetooth haijaruhusiwa</string>
+    <string name="home_bt_denied_body">Ruhusu Bluetooth ili programu ipate peer na kutuma ujumbe.</string>
+    <string name="home_bt_denied_action">Ruhusu Bluetooth</string>
+    <string name="home_location_off_title">Mahali pamezimwa</string>
+    <string name="home_location_off_body">Kwenye toleo hili la Android programu haipati peer wowote mahali pakiwa pamezimwa.</string>
+    <string name="home_live_area">Gumzo la karibu</string>
+    <plurals name="home_live_area_sub">
+        <item quantity="one">%1$d yuko karibu · La umma</item>
+        <item quantity="other">%1$d wako karibu · La umma</item>
+    </plurals>
+    <plurals name="home_live_area_label">
+        <item quantity="one">Gumzo la karibu, la umma. Peer %1$d yuko karibu</item>
+        <item quantity="other">Gumzo la karibu, la umma. Peer %1$d wako karibu</item>
+    </plurals>
+    <string name="home_live_area_nobody">Hakuna mtu karibu kwa sasa</string>
+    <string name="home_live_area_bluetooth_off">Washa Bluetooth ili ujiunge</string>
+    <string name="home_live_area_not_allowed">Ruhusu Bluetooth ili ujiunge</string>
+    <string name="home_live_area_location_off">Washa mahali ili ujiunge</string>
+    <string name="home_live_area_label_state">Gumzo la karibu, la umma. %1$s</string>
+    <string name="home_live_area_label_unknown">Gumzo la karibu, la umma</string>
+    <string name="home_row_group">kikundi</string>
+    <string name="home_row_pinned">limebandikwa</string>
+    <string name="home_row_muted">sauti imezimwa</string>
+    <plurals name="home_row_hops">
+        <item quantity="one">Kupitia hatua %1$d</item>
+        <item quantity="other">Kupitia hatua %1$d</item>
+    </plurals>
+    <plurals name="home_row_unread">
+        <item quantity="one">%1$d haujasomwa</item>
+        <item quantity="other">%1$d hazijasomwa</item>
+    </plurals>
+    <string name="home_preview_sender">%1$s: %2$s</string>
+    <string name="home_preview_draft">Rasimu:</string>
+    <string name="home_preview_voice">Ujumbe wa sauti, %1$s</string>
+    <string name="home_preview_photo">Picha · %1$s</string>
+    <string name="home_preview_photo_label">Picha, %1$s</string>
+    <string name="home_preview_file">%1$s · %2$s</string>
+    <string name="home_preview_file_label">Faili, %1$s</string>
+    <string name="home_preview_file_label_caption">Faili, %1$s, %2$s</string>
+    <string name="home_preview_reaction">%1$s aliweka hisia %2$s kwenye “%3$s”</string>
+    <string name="home_status_failed">Haukutumwa</string>
+    <string name="home_action_pin">Bandika</string>
+    <string name="home_action_unpin">Bandua</string>
+    <string name="home_action_mute">Zima sauti</string>
+    <string name="home_action_unmute">Washa sauti</string>
+    <string name="home_action_archive">Weka kwenye kumbukumbu</string>
+    <string name="home_action_unarchive">Ondoa kwenye kumbukumbu</string>
+    <string name="home_action_delete">Futa</string>
+    <string name="home_action_open">Fungua gumzo</string>
+    <string name="home_action_select">Chagua</string>
+    <string name="home_action_unselect">Acha kuchagua</string>
+    <plurals name="home_selected">
+        <item quantity="one">%1$d umechaguliwa</item>
+        <item quantity="other">%1$d zimechaguliwa</item>
+    </plurals>
+    <string name="home_cancel_selection">Ghairi uteuzi</string>
+    <string name="home_archived">Kumbukumbu</string>
+    <plurals name="home_archived_label">
+        <item quantity="one">Kumbukumbu, gumzo %1$d</item>
+        <item quantity="other">Kumbukumbu, magumzo %1$d</item>
+    </plurals>
+    <plurals name="home_empty_peers">
+        <item quantity="one">Peer %1$d yuko karibu. Gusa alama ya kujumlisha ili umwandikie mtu.</item>
+        <item quantity="other">Peer %1$d wako karibu. Gusa alama ya kujumlisha ili umwandikie mtu.</item>
+    </plurals>
+    <string name="home_empty_open_live">Fungua Gumzo la karibu</string>
+    <string name="home_no_results_title">Hakuna gumzo lililopatikana</string>
+    <string name="home_no_results_body">Hakuna gumzo linalolingana na “%1$s”.</string>
+    <string name="home_create">Ujumbe mpya au kikundi kipya</string>
+    <string name="home_new_message">Ujumbe mpya</string>
+    <string name="home_new_group_size">Hadi watu %1$d</string>
+    <string name="home_new_scan">Changanua msimbo wa QR</string>
+    <string name="home_new_scan_body">Thibitisha rafiki na uanze gumzo</string>
+    <string name="home_new_bt_off">Bluetooth imezimwa, kwa hiyo walio karibu hawaonyeshwi. Ujumbe kwa watu unaowajua husubiri kwenye Kikasha toezi.</string>
+    <string name="home_new_bt_denied">Programu hairuhusiwi kutumia Bluetooth, kwa hiyo walio karibu hawaonyeshwi. Ujumbe kwa watu unaowajua husubiri kwenye Kikasha toezi.</string>
+    <string name="home_new_location_off">Mahali pamezimwa, kwa hiyo walio karibu hawaonyeshwi kwenye toleo hili la Android. Ujumbe kwa watu unaowajua husubiri kwenye Kikasha toezi.</string>
+    <plurals name="home_snackbar_deleted">
+        <item quantity="one">Gumzo %1$d limefutwa</item>
+        <item quantity="other">Magumzo %1$d yamefutwa</item>
+    </plurals>
+    <string name="home_snackbar_undo">Tendua</string>
+    <plurals name="home_snackbar_left_area">
+        <item quantity="one">Umeondoka eneo hili. Kikundi %1$d kiko nje ya masafa.</item>
+        <item quantity="other">Umeondoka eneo hili. Vikundi %1$d viko nje ya masafa.</item>
+    </plurals>
+    <string name="home_network_title">Mtandao</string>
+    <string name="home_network_in_area">Walio karibu</string>
+    <string name="home_network_nearby">Karibu (hatua 1)</string>
+    <string name="home_network_via_hops">Kupitia hatua (hadi 7)</string>
+    <plurals name="home_network_peers">
+        <item quantity="one">Peer %1$d</item>
+        <item quantity="other">Peer %1$d</item>
+    </plurals>
+    <string name="home_network_fast_transfer">Utumaji wa haraka</string>
+    <string name="home_network_battery">Hali ya betri</string>
+    <string name="home_network_on">Imewashwa</string>
+    <string name="home_network_off">Imezimwa</string>
+    <string name="home_network_not_allowed">Haijaruhusiwa</string>
+    <string name="home_network_location_off">Mahali pamezimwa</string>
+    <string name="home_battery_balanced">Wastani</string>
+    <string name="home_battery_saver">Kiokoa betri</string>
+    <string name="home_battery_always_on">Imewashwa kila wakati</string>
+    <string name="home_network_settings">Mipangilio ya mtandao</string>
+    <string name="home_archive_back">Rudi kwenye magumzo</string>
+    <string name="home_archive_note">Gumzo hurudi kwenye Magumzo ujumbe mpya unapofika. Magumzo yaliyozimwa sauti hubaki hapa.</string>
+    <string name="home_archive_empty">Hakuna gumzo kwenye kumbukumbu</string>
+    <string-array name="home_weekdays">
+        <item>Jumatatu</item>
+        <item>Jumanne</item>
+        <item>Jumatano</item>
+        <item>Alhamisi</item>
+        <item>Ijumaa</item>
+        <item>Jumamosi</item>
+        <item>Jumapili</item>
+    </string-array>
+    <string-array name="home_months">
+        <item>Jan</item>
+        <item>Feb</item>
+        <item>Mac</item>
+        <item>Apr</item>
+        <item>Mei</item>
+        <item>Jun</item>
+        <item>Jul</item>
+        <item>Ago</item>
+        <item>Sep</item>
+        <item>Okt</item>
+        <item>Nov</item>
+        <item>Des</item>
+    </string-array>
+    <string name="home_date">%1$d %2$s</string>
+</resources>

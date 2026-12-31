@@ -1,0 +1,16 @@
+<resources>
+    <string name="database_now_title">Telefon hozir xabarlaringizga kirishga ruxsat bermayapti</string>
+    <string name="database_now_body">Ular hali shu telefonda. Ilova har safar ochilganda qayta urinadi. Muammo saqlansa, telefonni qayta ishga tushiring.</string>
+    <string name="database_not_ready_title">Ilova hozir ishga tusha olmaydi</string>
+    <string name="database_not_ready_body">Telefon hozir kalitlarni saqlashga yo‘l qo‘ymayapti. Ilova har safar ochilganda qayta urinadi. Muammo saqlansa, telefonni qayta ishga tushiring.</string>
+    <string name="database_damaged_title">Xabarlaringiz ochilmayapti</string>
+    <string name="database_damaged_body">Avval telefonni qayta ishga tushiring, so‘ng yana urinib ko‘ring. Yordam bermasa, hammasini o‘chirib, qaytadan boshlashingiz mumkin.</string>
+    <string name="database_unreadable_title">Xabarlaringizni bu telefonda ochib bo‘lmaydi</string>
+    <string name="database_unreadable_body">Ularni tiklab bo‘lmaydi. Ilovadan yana foydalanish uchun hammasini o‘chirib, qaytadan boshlang.</string>
+    <string name="database_broken_title">Bu telefondagi ayrim xabarlarni o‘qib bo‘lmaydi</string>
+    <string name="database_broken_body">Hech narsa o‘chirilmadi. Qayta urinib ko‘ring yoki avval telefonni qayta ishga tushiring. Shunda ilova saqlagan hamma narsani tekshiradi, bu biroz vaqt olishi mumkin. Yordam bermasa, hammasini o‘chirib, qaytadan boshlashingiz mumkin. Unda xabarlaringiz, kontaktlaringiz va shaxsiy kalitingiz yo‘qoladi.</string>
+    <string name="database_older_body">Ular eski sinov versiyasidan qolgan va ularni tiklab bo‘lmaydi. Ilovadan yana foydalanish uchun hammasini o‘chirib, qaytadan boshlang.</string>
+    <string name="database_try_again">Qayta urinish</string>
+    <string name="database_trying">Urinilmoqda…</string>
+    <string name="database_erase">O‘chirib, qaytadan boshlash</string>
+</resources>

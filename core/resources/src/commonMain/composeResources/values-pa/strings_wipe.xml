@@ -1,0 +1,25 @@
+<resources>
+    <string name="wipe_close">ਮਿਟਾਏ ਬਿਨਾਂ ਬੰਦ ਕਰੋ</string>
+    <string name="wipe_screen_title">ਐਮਰਜੈਂਸੀ ਵਾਈਪ</string>
+    <string name="wipe_title">ਕੀ ਸਭ ਕੁਝ ਮਿਟਾਉਣਾ ਹੈ?</string>
+    <string name="wipe_body">ਇਸ ਨਾਲ ਸਾਰੀਆਂ ਚੈਟਾਂ ਅਤੇ ਤੁਹਾਡੀ ਪਛਾਣ ਮਿਟ ਜਾਣਗੀਆਂ। ਇਹ ਵਾਪਸ ਨਹੀਂ ਹੋ ਸਕਦਾ।</string>
+    <string name="wipe_title_keep_saved">ਕੀ ਚੈਟਾਂ ਅਤੇ ਤੁਹਾਡੀ ਪਛਾਣ ਮਿਟਾਉਣੀ ਹੈ?</string>
+    <string name="wipe_body_keep_saved">ਇਸ ਨਾਲ ਸਾਰੀਆਂ ਚੈਟਾਂ, ਤੁਹਾਡੀ ਪਛਾਣ ਅਤੇ “ਸੇਵ ਕੀਤੇ ਸੁਨੇਹੇ” ਵਿਚਲੇ ਅਵਾਜ਼ੀ ਸੁਨੇਹੇ ਮਿਟ ਜਾਣਗੇ। ਉੱਥੋਂ ਦੇ ਟੈਕਸਟ ਨੋਟ ਆਮ ਤੌਰ ’ਤੇ ਇਸ ਫ਼ੋਨ ’ਤੇ ਰਹਿੰਦੇ ਹਨ, ਅਤੇ ਉੱਥੇ ਅੱਗੇ ਭੇਜੇ ਸੁਨੇਹਿਆਂ ਤੋਂ ਪਤਾ ਲੱਗ ਸਕਦਾ ਹੈ ਕਿ ਤੁਸੀਂ ਕਿਸ ਨਾਲ ਗੱਲ ਕਰਦੇ ਹੋ। ਇਹ ਵਾਪਸ ਨਹੀਂ ਹੋ ਸਕਦਾ।</string>
+    <string name="wipe_failed_title">ਵਾਈਪ ਪੂਰਾ ਨਹੀਂ ਹੋਇਆ</string>
+    <string name="wipe_failed_body">ਕੁਝ ਡਾਟਾ ਹਾਲੇ ਵੀ ਇਸ ਫ਼ੋਨ ’ਤੇ ਹੈ। ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਲਈ ਬਟਨ ਮੁੜ ਦਬਾਈ ਰੱਖੋ। ਜੇ ਵਾਰ-ਵਾਰ ਨਾ ਹੋਵੇ, ਤਾਂ ਸਟੋਰੇਜ ਖਾਲੀ ਕਰੋ ਜਾਂ ਐਪ ਮਿਟਾਓ।</string>
+    <string name="wipe_hold">ਮਿਟਾਉਣ ਲਈ ਦਬਾਈ ਰੱਖੋ</string>
+    <string name="wipe_covered">ਕਿਸੇ ਹੋਰ ਐਪ ਨੇ ਸਕ੍ਰੀਨ ਢਕੀ ਹੋਈ ਹੈ। ਮਿਟਾਉਣ ਲਈ ਉਸ ਨੂੰ ਬੰਦ ਕਰੋ।</string>
+    <plurals name="wipe_hold_description">
+        <item quantity="one">ਸਾਰਾ ਡਾਟਾ ਮਿਟਾਓ। ਦੋ ਵਾਰ ਟੈਪ ਕਰੋ ਅਤੇ %1$d ਸਕਿੰਟ ਦਬਾਈ ਰੱਖੋ</item>
+        <item quantity="other">ਸਾਰਾ ਡਾਟਾ ਮਿਟਾਓ। ਦੋ ਵਾਰ ਟੈਪ ਕਰੋ ਅਤੇ %1$d ਸਕਿੰਟ ਦਬਾਈ ਰੱਖੋ</item>
+    </plurals>
+    <plurals name="wipe_hold_description_keep_saved">
+        <item quantity="one">ਚੈਟਾਂ ਅਤੇ ਆਪਣੀ ਪਛਾਣ ਮਿਟਾਓ। ਦੋ ਵਾਰ ਟੈਪ ਕਰੋ ਅਤੇ %1$d ਸਕਿੰਟ ਦਬਾਈ ਰੱਖੋ</item>
+        <item quantity="other">ਚੈਟਾਂ ਅਤੇ ਆਪਣੀ ਪਛਾਣ ਮਿਟਾਓ। ਦੋ ਵਾਰ ਟੈਪ ਕਰੋ ਅਤੇ %1$d ਸਕਿੰਟ ਦਬਾਈ ਰੱਖੋ</item>
+    </plurals>
+    <string name="wipe_progress">ਵਾਈਪ ਲਈ ਦਬਾਈ ਰੱਖਣ ਦੀ ਪ੍ਰਗਤੀ</string>
+    <plurals name="wipe_progress_left">
+        <item quantity="one">%1$d ਸਕਿੰਟ ਵਿੱਚ ਮਿਟ ਜਾਵੇਗਾ</item>
+        <item quantity="other">%1$d ਸਕਿੰਟ ਵਿੱਚ ਮਿਟ ਜਾਵੇਗਾ</item>
+    </plurals>
+</resources>

@@ -1,0 +1,136 @@
+<resources>
+    <string name="avatar_title">Vyberte avatar</string>
+    <string name="avatar_close_label">Zavřít bez uložení</string>
+    <string name="avatar_preview_label">Váš avatar: %1$s, %2$s</string>
+    <string name="avatar_caption_default">Výchozí, vytvořený z vašeho klíče</string>
+    <string name="avatar_caption_chosen">Brzy ho uvidí všichni, ke komu síť dosáhne</string>
+    <string name="avatar_shuffle">Zamíchat</string>
+    <string name="avatar_kind_shapes">Tvary</string>
+    <string name="avatar_kind_emoji">Emoji</string>
+    <string name="avatar_kind_letter">Písmeno</string>
+    <string name="avatar_color">Barva</string>
+    <string name="avatar_emoji_label">Emoji %1$s</string>
+    <string name="avatar_letter_label">Písmeno %1$s</string>
+    <string name="avatar_letter_text">První písmeno vašeho jména na barvě, kterou vyberete. Změní se, když změníte jméno.</string>
+    <string name="avatar_group_title">Avatar skupiny</string>
+    <string name="avatar_back_label">Zpět bez uložení</string>
+    <string name="avatar_group_preview_label">Avatar skupiny: %1$s, %2$s</string>
+    <string name="avatar_group_caption_new">Vidí ho všichni ve skupině</string>
+    <string name="avatar_group_caption_default">Výchozí, vytvořený z ID skupiny</string>
+    <string name="avatar_group_caption_chosen">Členové ho uvidí s další aktualizací skupiny</string>
+    <string name="avatar_group_letter_text">První písmeno názvu skupiny na barvě, kterou vyberete. Změní se, když se skupina přejmenuje.</string>
+    <string name="avatar_use_default">Použít výchozí</string>
+    <string name="avatar_change_label">Změnit avatar</string>
+    <string-array name="avatar_shape_names">
+        <item>Oblázek</item>
+        <item>Diamant</item>
+        <item>Vrchol</item>
+        <item>Šestiúhelník</item>
+        <item>Kapka</item>
+        <item>List</item>
+        <item>Srdce</item>
+        <item>Půlměsíc</item>
+        <item>Třpyt</item>
+        <item>Hvězda</item>
+        <item>Výbuch</item>
+        <item>Slunce</item>
+        <item>Asterisk</item>
+        <item>Přesýpací hodiny</item>
+        <item>Větrník</item>
+        <item>Kompas</item>
+        <item>Trojlístek</item>
+        <item>Květina</item>
+        <item>Rozkvět</item>
+        <item>Rozeta</item>
+        <item>Květ</item>
+        <item>Prsten</item>
+        <item>Terč</item>
+        <item>Planeta</item>
+        <item>Pruhy</item>
+        <item>Vlny</item>
+        <item>Cikcak</item>
+        <item>Šipky</item>
+        <item>Duha</item>
+        <item>Signál</item>
+        <item>Ekvalizér</item>
+        <item>Blesk</item>
+        <item>Pětka</item>
+        <item>Trojice</item>
+        <item>Svatozář</item>
+        <item>Shluk</item>
+        <item>Šachovnice</item>
+        <item>Dlaždice</item>
+        <item>Pixelové srdce</item>
+        <item>Patchwork</item>
+        <item>Úsměv</item>
+        <item>Mrknutí</item>
+        <item>Duch</item>
+        <item>Kočka</item>
+        <item>Robot</item>
+        <item>Klíček rostliny</item>
+        <item>Hora</item>
+        <item>Ryba</item>
+        <item>Mrak</item>
+        <item>Vločka</item>
+        <item>Borovice</item>
+        <item>Houba</item>
+        <item>Plamen</item>
+        <item>Kaktus</item>
+        <item>Tlapka</item>
+        <item>Pírko</item>
+        <item>Koruna</item>
+        <item>Drahokam</item>
+        <item>Klíč</item>
+        <item>Kotva</item>
+        <item>Deštník</item>
+        <item>Zvonek</item>
+        <item>Hrnek</item>
+        <item>Papírový drak</item>
+        <item>Krychle</item>
+        <item>Spirála</item>
+        <item>Nekonečno</item>
+        <item>Mřížka</item>
+        <item>Polovina</item>
+        <item>Čtvrtiny</item>
+        <item>Cyklus</item>
+        <item>Články</item>
+        <item>Sova</item>
+        <item>Pták</item>
+        <item>Králíček</item>
+        <item>Medvěd</item>
+        <item>Žába</item>
+        <item>Liška</item>
+        <item>Motýl</item>
+        <item>Šnek</item>
+    </string-array>
+    <string-array name="avatar_color_names">
+        <item>Světlá růžová</item>
+        <item>Světlá meruňková</item>
+        <item>Světlá hořčicová</item>
+        <item>Světlá mechová</item>
+        <item>Světlá modrozelená</item>
+        <item>Světlá nebeská</item>
+        <item>Světlá kosatcová</item>
+        <item>Světlá orchidejová</item>
+        <item>Sytá růžová</item>
+        <item>Sytá meruňková</item>
+        <item>Sytá hořčicová</item>
+        <item>Sytá mechová</item>
+        <item>Sytá modrozelená</item>
+        <item>Sytá nebeská</item>
+        <item>Sytá kosatcová</item>
+        <item>Sytá orchidejová</item>
+        <item>Kamenná</item>
+        <item>Mlžná</item>
+        <item>Grafitová</item>
+        <item>Umbra</item>
+        <item>Světlá korálová</item>
+        <item>Světlá limetková</item>
+        <item>Světlá oceánská</item>
+        <item>Světlá fialková</item>
+        <item>Sytá korálová</item>
+        <item>Sytá limetková</item>
+        <item>Sytá oceánská</item>
+        <item>Sytá fialková</item>
+    </string-array>
+</resources>

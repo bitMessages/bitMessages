@@ -1,0 +1,31 @@
+<resources>
+    <string name="live_title">Маңай чаты</string>
+    <plurals name="live_in_area">
+        <item quantity="one">Маңайда %1$d · Жалпыға ашық</item>
+        <item quantity="other">Маңайда %1$d · Жалпыға ашық</item>
+    </plurals>
+    <string name="live_out_of_range">Байланыс аясынан тыс</string>
+    <string name="live_public">Жалпыға ашық чат</string>
+    <plurals name="live_in_area_description">
+        <item quantity="one">Маңайда %1$d, жалпыға ашық</item>
+        <item quantity="other">Маңайда %1$d, жалпыға ашық</item>
+    </plurals>
+    <string name="live_banner_public">Жалпыға ашық. Шифрланбаған. Мұны желі жететін кез келген адам оқи алады.</string>
+    <string name="live_nickname_verified">%1$s, расталған</string>
+    <string name="live_nickname_fingerprint">%1$s, кілт ізінің басы: %2$s</string>
+    <string name="live_nickname_options">Опцияларды ашу</string>
+    <string name="live_event_joined">%1$s маңайда пайда болды</string>
+    <string name="live_event_you_left">Сіз бұл жерден кеттіңіз: %1$s</string>
+    <string name="live_empty_title">Әзірге хабар жоқ</string>
+    <string name="live_empty_hint">Жалпыға ашық, шифрланбаған: желі жететін кез келген адам оқи алады.</string>
+    <string name="live_composer_placeholder">Маңайдағы бәріне жазу</string>
+    <string name="live_send">Маңайдағы бәріне жіберу</string>
+    <string name="live_nobody_near">Қазір жақын маңда ешкім жоқ.</string>
+    <string name="live_not_sent">Жіберілмеді</string>
+    <string name="live_still_nobody">Жақын маңда әлі ешкім жоқ. Жіберілмеді.</string>
+    <string name="live_still_no_bluetooth">%1$s Жіберілмеді.</string>
+    <string name="live_counter_hint">Маңай чатындағы хабар бір пакетке сыюы керек.</string>
+    <string name="live_counter_hint_over">Маңай чатына тым ұзын. Қысқартыңыз.</string>
+    <string name="live_action_message_privately">Жеке жазу</string>
+    <string name="live_no_private_chat">Жеке чатты ашу мүмкін болмады.</string>
+</resources>

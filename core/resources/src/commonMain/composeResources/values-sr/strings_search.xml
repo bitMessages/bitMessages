@@ -1,0 +1,21 @@
+<resources>
+    <string name="search_open">Претражи</string>
+    <string name="search_close">Затвори претрагу</string>
+    <string name="search_close_to_tab">Затвори претрагу, назад на: %1$s</string>
+    <string name="tab_search_chats">Претражи ћаскања</string>
+    <string name="tab_search_people">Претражи људе</string>
+    <string name="search_all_chats">Сва ћаскања</string>
+    <string name="search_everyone">Сви</string>
+    <string name="search_group_chats">Ћаскања</string>
+    <string name="search_group_people">Људи</string>
+    <string name="search_recent">Недавно</string>
+    <string name="search_recent_clear_all">Обриши све</string>
+    <string name="search_recent_remove">Уклони из недавних: %1$s</string>
+    <string name="search_no_results">Нема резултата за „%1$s“</string>
+    <string name="search_no_results_hint">Претражују се називи ћаскања и људи. Претрага текста порука стиже у неком од следећих ажурирања.</string>
+    <plurals name="search_results_count">
+        <item quantity="one">%1$d резултат</item>
+        <item quantity="few">%1$d резултата</item>
+        <item quantity="other">%1$d резултата</item>
+    </plurals>
+</resources>

@@ -1,0 +1,21 @@
+<resources>
+    <string name="saved_title">Αποθηκευμένα μηνύματα</string>
+    <string name="saved_only_here">Μόνο σε αυτό το τηλέφωνο</string>
+    <string name="saved_system_line">Μόνο σε αυτό το τηλέφωνο. Τίποτα από εδώ δεν στέλνεται.</string>
+    <string name="saved_empty_hint">Σημειώσεις για εσάς, μόνο σε αυτό το τηλέφωνο.</string>
+    <string name="saved_composer_hint">Σημείωση για εσάς</string>
+    <string name="saved_forwarded_from">Προωθήθηκε από %1$s</string>
+    <string name="saved_forwarded_snackbar">Αποθηκεύτηκε στα Αποθηκευμένα μηνύματα</string>
+    <string name="saved_forward_failed">Δεν αποθηκεύτηκε στα Αποθηκευμένα μηνύματα</string>
+    <string name="saved_text_failed">Δεν αποθηκεύτηκε. Το κείμενό σας είναι ακόμα εδώ.</string>
+    <string name="saved_save">Αποθήκευση</string>
+    <string name="saved_save_voice">Αποθήκευση φωνητικού μηνύματος</string>
+    <string name="saved_rec_review">Εγγραφή, %1$s. Έτοιμη για αποθήκευση</string>
+    <string name="saved_voice_failed">Το φωνητικό μήνυμα δεν μπόρεσε να αποθηκευτεί</string>
+    <string name="saved_forward_partly">Κάποια μηνύματα δεν αποθηκεύτηκαν</string>
+    <string name="saved_wipe_header">Επείγουσα διαγραφή</string>
+    <string name="saved_wipe_erase">Διαγραφή και των Αποθηκευμένων μηνυμάτων</string>
+    <string name="saved_wipe_erase_on">Διαγράφονται μαζί με όλες τις συνομιλίες</string>
+    <string name="saved_wipe_erase_off">Οι σημειώσεις κειμένου συνήθως μένουν μετά τη διαγραφή. Τα φωνητικά μηνύματα διαγράφονται πάντα.</string>
+    <string name="saved_wipe_note">Οι συνομιλίες και η ταυτότητά σας διαγράφονται πάντα. Τα προωθημένα μηνύματα στα Αποθηκευμένα μηνύματα μπορεί να δείχνουν με ποιον μιλάτε.</string>
+</resources>

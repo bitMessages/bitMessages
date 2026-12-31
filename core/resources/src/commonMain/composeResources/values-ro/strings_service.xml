@@ -1,0 +1,11 @@
+<resources>
+    <string name="service_mesh_channel">Rețea Bluetooth</string>
+    <string name="service_mesh_title">Rețeaua Bluetooth este activă</string>
+    <string name="service_mesh_turn_off">Oprește în fundal</string>
+    <string name="notification_messages_channel">Mesaje</string>
+    <string name="notification_new_message">Mesaj nou</string>
+    <string name="notification_invitation">Invitație într-un grup</string>
+    <string name="notification_mark_read">Marchează ca citit</string>
+    <string name="notification_reply_not_sent">Netrimis</string>
+    <string name="notification_reply_kept">Netrimis. Textul tău este în conversație.</string>
+</resources>

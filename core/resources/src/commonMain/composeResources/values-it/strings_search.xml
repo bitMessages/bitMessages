@@ -1,0 +1,20 @@
+<resources>
+    <string name="search_open">Cerca</string>
+    <string name="search_close">Chiudi ricerca</string>
+    <string name="search_close_to_tab">Chiudi ricerca e torna a %1$s</string>
+    <string name="tab_search_chats">Cerca chat</string>
+    <string name="tab_search_people">Cerca persone</string>
+    <string name="search_all_chats">Tutte le chat</string>
+    <string name="search_everyone">Tutte le persone</string>
+    <string name="search_group_chats">Chat</string>
+    <string name="search_group_people">Contatti</string>
+    <string name="search_recent">Recenti</string>
+    <string name="search_recent_clear_all">Cancella tutto</string>
+    <string name="search_recent_remove">Rimuovi %1$s dalle ricerche recenti</string>
+    <string name="search_no_results">Nessun risultato per «%1$s»</string>
+    <string name="search_no_results_hint">La ricerca riguarda i nomi delle chat e le persone. Il testo dei messaggi arriverà con un prossimo aggiornamento.</string>
+    <plurals name="search_results_count">
+        <item quantity="one">%1$d risultato</item>
+        <item quantity="other">%1$d risultati</item>
+    </plurals>
+</resources>

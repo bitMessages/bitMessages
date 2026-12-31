@@ -1,0 +1,153 @@
+<resources>
+    <string name="home_title">bitMessages</string>
+    <string name="home_title_label">bitMessages. Appuyez longuement pour lancer l’effacement d’urgence</string>
+    <string name="home_wipe_counting">Effacement de toutes les données dans %1$d s</string>
+    <string name="home_wipe_body">Discussions, clés et contacts de ce téléphone. Éteindre l’écran l’arrête</string>
+    <string name="home_wipe_counting_keep_saved">Effacement des discussions et de votre identité dans %1$d s</string>
+    <string name="home_wipe_body_keep_saved">Les messages enregistrés restent en général. Éteindre l’écran l’arrête</string>
+    <string name="home_wipe_cancel_label">Annuler. Rien ne sera effacé</string>
+    <string name="home_wipe_stopped">Rien n’a été effacé</string>
+    <string name="home_wipe_stopped_left">Arrêté quand vous avez quitté cet écran. Rien n’a été effacé</string>
+    <plurals name="home_chip_in_area">
+        <item quantity="one">%1$d personne dans la zone. Réseau maillé Bluetooth activé.</item>
+        <item quantity="other">%1$d personnes dans la zone. Réseau maillé Bluetooth activé.</item>
+    </plurals>
+    <string name="home_chip_no_peers">Personne dans la zone. Réseau maillé Bluetooth activé.</string>
+    <string name="home_chip_bluetooth_on">Réseau maillé Bluetooth activé.</string>
+    <string name="home_chip_bluetooth_off">Le Bluetooth est désactivé.</string>
+    <string name="home_chip_bluetooth_not_allowed">Le Bluetooth n’est pas autorisé.</string>
+    <string name="home_chip_location_off">La localisation est désactivée.</string>
+    <string name="home_chip_short_bluetooth_off">Bluetooth désactivé</string>
+    <string name="home_bt_off_title">Le Bluetooth est désactivé</string>
+    <string name="home_bt_off_body">Activez-le dans les paramètres du téléphone. Sans lui, l’application ne peut ni trouver de personnes ni envoyer de messages.</string>
+    <string name="home_bt_denied_title">Le Bluetooth n’est pas autorisé</string>
+    <string name="home_bt_denied_body">Autorisez le Bluetooth pour que l’application trouve des personnes et envoie des messages.</string>
+    <string name="home_bt_denied_action">Autoriser le Bluetooth</string>
+    <string name="home_location_off_title">La localisation est désactivée</string>
+    <string name="home_location_off_body">Sur cette version d’Android, l’application ne trouve personne quand la localisation est désactivée.</string>
+    <string name="home_live_area">Zone en direct</string>
+    <plurals name="home_live_area_sub">
+        <item quantity="one">%1$d dans la zone · Public</item>
+        <item quantity="other">%1$d dans la zone · Public</item>
+    </plurals>
+    <plurals name="home_live_area_label">
+        <item quantity="one">Zone en direct, discussion publique. %1$d personne dans la zone</item>
+        <item quantity="other">Zone en direct, discussion publique. %1$d personnes dans la zone</item>
+    </plurals>
+    <string name="home_live_area_nobody">Personne dans la zone pour le moment</string>
+    <string name="home_live_area_bluetooth_off">Activez le Bluetooth pour participer</string>
+    <string name="home_live_area_not_allowed">Autorisez le Bluetooth pour participer</string>
+    <string name="home_live_area_location_off">Activez la localisation pour participer</string>
+    <string name="home_live_area_label_state">Zone en direct, discussion publique. %1$s</string>
+    <string name="home_live_area_label_unknown">Zone en direct, discussion publique</string>
+    <string name="home_row_group">groupe</string>
+    <string name="home_row_pinned">épinglé</string>
+    <string name="home_row_muted">en sourdine</string>
+    <plurals name="home_row_hops">
+        <item quantity="one">Via %1$d relais</item>
+        <item quantity="other">Via %1$d relais</item>
+    </plurals>
+    <plurals name="home_row_unread">
+        <item quantity="one">%1$d non lu</item>
+        <item quantity="other">%1$d non lus</item>
+    </plurals>
+    <string name="home_preview_sender">%1$s: %2$s</string>
+    <string name="home_preview_draft">Brouillon :</string>
+    <string name="home_preview_voice">Message vocal, %1$s</string>
+    <string name="home_preview_photo">Photo · %1$s</string>
+    <string name="home_preview_photo_label">Photo, %1$s</string>
+    <string name="home_preview_file">%1$s · %2$s</string>
+    <string name="home_preview_file_label">Fichier, %1$s</string>
+    <string name="home_preview_file_label_caption">Fichier, %1$s, %2$s</string>
+    <string name="home_preview_reaction">%1$s a réagi avec %2$s à « %3$s »</string>
+    <string name="home_status_failed">Échec</string>
+    <string name="home_action_pin">Épingler</string>
+    <string name="home_action_unpin">Désépingler</string>
+    <string name="home_action_mute">Sourdine</string>
+    <string name="home_action_unmute">Réactiver le son</string>
+    <string name="home_action_archive">Archiver</string>
+    <string name="home_action_unarchive">Désarchiver</string>
+    <string name="home_action_delete">Supprimer</string>
+    <string name="home_action_open">Ouvrir la discussion</string>
+    <string name="home_action_select">Sélectionner</string>
+    <string name="home_action_unselect">Désélectionner</string>
+    <plurals name="home_selected">
+        <item quantity="one">%1$d sélectionné</item>
+        <item quantity="other">%1$d sélectionnés</item>
+    </plurals>
+    <string name="home_cancel_selection">Annuler la sélection</string>
+    <string name="home_archived">Archivées</string>
+    <plurals name="home_archived_label">
+        <item quantity="one">Archivées, %1$d discussion</item>
+        <item quantity="other">Archivées, %1$d discussions</item>
+    </plurals>
+    <plurals name="home_empty_peers">
+        <item quantity="one">%1$d personne est dans la zone. Touchez le plus pour lui écrire.</item>
+        <item quantity="other">%1$d personnes sont dans la zone. Touchez le plus pour écrire à quelqu’un.</item>
+    </plurals>
+    <string name="home_empty_open_live">Ouvrir la zone en direct</string>
+    <string name="home_no_results_title">Aucune discussion trouvée</string>
+    <string name="home_no_results_body">Aucune discussion ne correspond à « %1$s ».</string>
+    <string name="home_create">Nouveau message ou nouveau groupe</string>
+    <string name="home_new_message">Nouveau message</string>
+    <string name="home_new_group_size">Jusqu’à %1$d personnes</string>
+    <string name="home_new_scan">Scanner un code QR</string>
+    <string name="home_new_scan_body">Vérifiez un ami et commencez une discussion</string>
+    <string name="home_new_bt_off">Le Bluetooth est désactivé, personne à proximité n’est donc affiché. Les messages à vos contacts attendent dans la boîte d’envoi.</string>
+    <string name="home_new_bt_denied">L’application ne peut pas utiliser le Bluetooth, personne à proximité n’est donc affiché. Les messages à vos contacts attendent dans la boîte d’envoi.</string>
+    <string name="home_new_location_off">La localisation est désactivée, personne à proximité n’est donc affiché sur cette version d’Android. Les messages à vos contacts attendent dans la boîte d’envoi.</string>
+    <plurals name="home_snackbar_deleted">
+        <item quantity="one">%1$d discussion supprimée</item>
+        <item quantity="other">%1$d discussions supprimées</item>
+    </plurals>
+    <string name="home_snackbar_undo">Annuler</string>
+    <plurals name="home_snackbar_left_area">
+        <item quantity="one">Vous avez quitté la zone. %1$d groupe est hors de portée.</item>
+        <item quantity="other">Vous avez quitté la zone. %1$d groupes sont hors de portée.</item>
+    </plurals>
+    <string name="home_network_title">Réseau</string>
+    <string name="home_network_in_area">Dans la zone</string>
+    <string name="home_network_nearby">À proximité (1 relais)</string>
+    <string name="home_network_via_hops">Par relais (jusqu’à 7)</string>
+    <plurals name="home_network_peers">
+        <item quantity="one">%1$d personne</item>
+        <item quantity="other">%1$d personnes</item>
+    </plurals>
+    <string name="home_network_fast_transfer">Transfert rapide</string>
+    <string name="home_network_battery">Mode batterie</string>
+    <string name="home_network_on">Activé</string>
+    <string name="home_network_off">Désactivé</string>
+    <string name="home_network_not_allowed">Non autorisé</string>
+    <string name="home_network_location_off">Localisation désactivée</string>
+    <string name="home_battery_balanced">Équilibré</string>
+    <string name="home_battery_saver">Économie de batterie</string>
+    <string name="home_battery_always_on">Toujours actif</string>
+    <string name="home_network_settings">Réglages du réseau</string>
+    <string name="home_archive_back">Retour aux discussions</string>
+    <string name="home_archive_note">Une discussion revient dans Discussions à l’arrivée d’un nouveau message. Les discussions en sourdine restent ici.</string>
+    <string name="home_archive_empty">Aucune discussion archivée</string>
+    <string-array name="home_weekdays">
+        <item>lun.</item>
+        <item>mar.</item>
+        <item>mer.</item>
+        <item>jeu.</item>
+        <item>ven.</item>
+        <item>sam.</item>
+        <item>dim.</item>
+    </string-array>
+    <string-array name="home_months">
+        <item>janv.</item>
+        <item>févr.</item>
+        <item>mars</item>
+        <item>avr.</item>
+        <item>mai</item>
+        <item>juin</item>
+        <item>juil.</item>
+        <item>août</item>
+        <item>sept.</item>
+        <item>oct.</item>
+        <item>nov.</item>
+        <item>déc.</item>
+    </string-array>
+    <string name="home_date">%1$d %2$s</string>
+</resources>

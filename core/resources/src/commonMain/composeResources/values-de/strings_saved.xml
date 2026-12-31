@@ -1,0 +1,21 @@
+<resources>
+    <string name="saved_title">Gespeicherte Nachrichten</string>
+    <string name="saved_only_here">Nur auf diesem Telefon</string>
+    <string name="saved_system_line">Nur auf diesem Telefon. Nichts hiervon wird gesendet.</string>
+    <string name="saved_empty_hint">Notizen an dich selbst, nur auf diesem Telefon.</string>
+    <string name="saved_composer_hint">Notiz an dich selbst</string>
+    <string name="saved_forwarded_from">Weitergeleitet von %1$s</string>
+    <string name="saved_forwarded_snackbar">In „Gespeicherte Nachrichten“ gespeichert</string>
+    <string name="saved_forward_failed">Konnte nicht in „Gespeicherte Nachrichten“ gespeichert werden</string>
+    <string name="saved_text_failed">Nicht gespeichert. Dein Text ist noch hier.</string>
+    <string name="saved_save">Speichern</string>
+    <string name="saved_save_voice">Sprachnachricht speichern</string>
+    <string name="saved_rec_review">Aufnahme, %1$s. Bereit zum Speichern</string>
+    <string name="saved_voice_failed">Die Sprachnachricht konnte nicht gespeichert werden</string>
+    <string name="saved_forward_partly">Einige Nachrichten wurden nicht gespeichert</string>
+    <string name="saved_wipe_header">Notfall-Löschung</string>
+    <string name="saved_wipe_erase">Auch gespeicherte Nachrichten löschen</string>
+    <string name="saved_wipe_erase_on">Werden mit allen Chats gelöscht</string>
+    <string name="saved_wipe_erase_off">Textnotizen bleiben nach dem Löschen meist erhalten. Sprachnachrichten werden immer gelöscht.</string>
+    <string name="saved_wipe_note">Chats und deine Identität werden immer gelöscht. Weitergeleitete Nachrichten in „Gespeicherte Nachrichten“ können zeigen, mit wem du sprichst.</string>
+</resources>

@@ -1,0 +1,142 @@
+<resources>
+    <string name="home_title">bitMessages</string>
+    <string name="home_title_label">bitMessages. 길게 누르면 긴급 삭제를 시작합니다</string>
+    <string name="home_wipe_counting">%1$d초 뒤 모든 데이터를 지웁니다</string>
+    <string name="home_wipe_body">이 휴대전화의 채팅, 키, 연락처. 화면을 끄면 중단됩니다</string>
+    <string name="home_wipe_counting_keep_saved">%1$d초 뒤 채팅과 신원을 지웁니다</string>
+    <string name="home_wipe_body_keep_saved">저장한 메시지는 보통 남습니다. 화면을 끄면 중단됩니다</string>
+    <string name="home_wipe_cancel_label">취소. 아무것도 지우지 않습니다</string>
+    <string name="home_wipe_stopped">아무것도 지우지 않았습니다</string>
+    <string name="home_wipe_stopped_left">이 화면을 벗어나 중단했습니다. 아무것도 지우지 않았습니다</string>
+    <plurals name="home_chip_in_area">
+        <item quantity="other">이 구역에 %1$d명. 블루투스 메시 켜짐.</item>
+    </plurals>
+    <string name="home_chip_no_peers">이 구역에 아무도 없음. 블루투스 메시 켜짐.</string>
+    <string name="home_chip_bluetooth_on">블루투스 메시 켜짐.</string>
+    <string name="home_chip_bluetooth_off">블루투스가 꺼져 있습니다.</string>
+    <string name="home_chip_bluetooth_not_allowed">블루투스가 허용되지 않았습니다.</string>
+    <string name="home_chip_location_off">위치가 꺼져 있습니다.</string>
+    <string name="home_chip_short_bluetooth_off">블루투스 꺼짐</string>
+    <string name="home_bt_off_title">블루투스가 꺼져 있습니다</string>
+    <string name="home_bt_off_body">휴대전화 설정에서 켜세요. 블루투스가 없으면 사람을 찾거나 메시지를 보낼 수 없습니다.</string>
+    <string name="home_bt_denied_title">블루투스가 허용되지 않았습니다</string>
+    <string name="home_bt_denied_body">사람을 찾고 메시지를 보낼 수 있도록 블루투스를 허용하세요.</string>
+    <string name="home_bt_denied_action">블루투스 허용</string>
+    <string name="home_location_off_title">위치가 꺼져 있습니다</string>
+    <string name="home_location_off_body">이 Android 버전에서는 위치가 꺼져 있으면 아무도 찾을 수 없습니다.</string>
+    <string name="home_live_area">이 구역 라이브</string>
+    <plurals name="home_live_area_sub">
+        <item quantity="other">이 구역에 %1$d명 · 공개</item>
+    </plurals>
+    <plurals name="home_live_area_label">
+        <item quantity="other">이 구역 라이브, 공개 채팅. 이 구역에 %1$d명</item>
+    </plurals>
+    <string name="home_live_area_nobody">지금 이 구역에 아무도 없습니다</string>
+    <string name="home_live_area_bluetooth_off">참여하려면 블루투스를 켜세요</string>
+    <string name="home_live_area_not_allowed">참여하려면 블루투스를 허용하세요</string>
+    <string name="home_live_area_location_off">참여하려면 위치를 켜세요</string>
+    <string name="home_live_area_label_state">이 구역 라이브, 공개 채팅. %1$s</string>
+    <string name="home_live_area_label_unknown">이 구역 라이브, 공개 채팅</string>
+    <string name="home_row_group">그룹</string>
+    <string name="home_row_pinned">고정됨</string>
+    <string name="home_row_muted">알림 꺼짐</string>
+    <plurals name="home_row_hops">
+        <item quantity="other">%1$d홉 경유</item>
+    </plurals>
+    <plurals name="home_row_unread">
+        <item quantity="other">읽지 않음 %1$d개</item>
+    </plurals>
+    <string name="home_preview_sender">%1$s: %2$s</string>
+    <string name="home_preview_draft">초안:</string>
+    <string name="home_preview_voice">음성 메시지, %1$s</string>
+    <string name="home_preview_photo">사진 · %1$s</string>
+    <string name="home_preview_photo_label">사진, %1$s</string>
+    <string name="home_preview_file">%1$s · %2$s</string>
+    <string name="home_preview_file_label">파일, %1$s</string>
+    <string name="home_preview_file_label_caption">파일, %1$s, %2$s</string>
+    <string name="home_preview_reaction">%1$s 님이 “%3$s”에 %2$s 반응을 남겼습니다</string>
+    <string name="home_status_failed">전송 실패</string>
+    <string name="home_action_pin">고정</string>
+    <string name="home_action_unpin">고정 해제</string>
+    <string name="home_action_mute">알림 끄기</string>
+    <string name="home_action_unmute">알림 켜기</string>
+    <string name="home_action_archive">보관</string>
+    <string name="home_action_unarchive">보관 해제</string>
+    <string name="home_action_delete">삭제</string>
+    <string name="home_action_open">채팅 열기</string>
+    <string name="home_action_select">선택</string>
+    <string name="home_action_unselect">선택 해제</string>
+    <plurals name="home_selected">
+        <item quantity="other">%1$d개 선택됨</item>
+    </plurals>
+    <string name="home_cancel_selection">선택 취소</string>
+    <string name="home_archived">보관됨</string>
+    <plurals name="home_archived_label">
+        <item quantity="other">보관됨, 채팅 %1$d개</item>
+    </plurals>
+    <plurals name="home_empty_peers">
+        <item quantity="other">이 구역에 %1$d명이 있습니다. 더하기를 탭해 메시지를 보내세요.</item>
+    </plurals>
+    <string name="home_empty_open_live">이 구역 라이브 열기</string>
+    <string name="home_no_results_title">채팅을 찾을 수 없습니다</string>
+    <string name="home_no_results_body">“%1$s”에 맞는 채팅이 없습니다.</string>
+    <string name="home_create">새 메시지 또는 새 그룹</string>
+    <string name="home_new_message">새 메시지</string>
+    <string name="home_new_group_size">최대 %1$d명</string>
+    <string name="home_new_scan">QR 코드 스캔</string>
+    <string name="home_new_scan_body">친구를 인증하고 채팅을 시작하세요</string>
+    <string name="home_new_bt_off">블루투스가 꺼져 있어 근처 사람이 표시되지 않습니다. 아는 사람에게 보내는 메시지는 보낼 편지함에서 기다립니다.</string>
+    <string name="home_new_bt_denied">앱이 블루투스를 쓸 수 없어 근처 사람이 표시되지 않습니다. 아는 사람에게 보내는 메시지는 보낼 편지함에서 기다립니다.</string>
+    <string name="home_new_location_off">이 Android 버전에서는 위치가 꺼져 있으면 근처 사람이 표시되지 않습니다. 아는 사람에게 보내는 메시지는 보낼 편지함에서 기다립니다.</string>
+    <plurals name="home_snackbar_deleted">
+        <item quantity="other">채팅 %1$d개를 삭제했습니다</item>
+    </plurals>
+    <string name="home_snackbar_undo">실행 취소</string>
+    <plurals name="home_snackbar_left_area">
+        <item quantity="other">구역을 벗어났습니다. 그룹 %1$d개가 범위 밖입니다.</item>
+    </plurals>
+    <string name="home_network_title">네트워크</string>
+    <string name="home_network_in_area">이 구역</string>
+    <string name="home_network_nearby">근처(1홉)</string>
+    <string name="home_network_via_hops">여러 홉 경유(최대 7)</string>
+    <plurals name="home_network_peers">
+        <item quantity="other">%1$d명</item>
+    </plurals>
+    <string name="home_network_fast_transfer">고속 전송</string>
+    <string name="home_network_battery">배터리 모드</string>
+    <string name="home_network_on">켜짐</string>
+    <string name="home_network_off">꺼짐</string>
+    <string name="home_network_not_allowed">허용 안 됨</string>
+    <string name="home_network_location_off">위치 꺼짐</string>
+    <string name="home_battery_balanced">균형</string>
+    <string name="home_battery_saver">배터리 절약</string>
+    <string name="home_battery_always_on">항상 켜짐</string>
+    <string name="home_network_settings">네트워크 설정</string>
+    <string name="home_archive_back">채팅 목록으로</string>
+    <string name="home_archive_note">새 메시지가 오면 채팅이 채팅 목록으로 돌아갑니다. 알림을 끈 채팅은 여기에 남습니다.</string>
+    <string name="home_archive_empty">보관된 채팅이 없습니다</string>
+    <string-array name="home_weekdays">
+        <item>월</item>
+        <item>화</item>
+        <item>수</item>
+        <item>목</item>
+        <item>금</item>
+        <item>토</item>
+        <item>일</item>
+    </string-array>
+    <string-array name="home_months">
+        <item>1월</item>
+        <item>2월</item>
+        <item>3월</item>
+        <item>4월</item>
+        <item>5월</item>
+        <item>6월</item>
+        <item>7월</item>
+        <item>8월</item>
+        <item>9월</item>
+        <item>10월</item>
+        <item>11월</item>
+        <item>12월</item>
+    </string-array>
+    <string name="home_date">%2$s %1$d일</string>
+</resources>

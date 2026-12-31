@@ -1,0 +1,23 @@
+<resources>
+    <string name="pairing_ask_title">Dan par til hurtig overførsel?</string>
+    <string name="pairing_ask_body">Billeder og filer over 1 MB til %1$s kræver hurtig overførsel. Telefonen, der tilhører %1$s, skal parres én gang med en 6-cifret pinkode.</string>
+    <string name="pairing_pair">Dan par</string>
+    <string name="pairing_pair_unavailable">Dan par, ikke tilgængelig før 6 cifre</string>
+    <string name="pairing_show_title">Indtast denne pinkode på telefonen, der tilhører %1$s</string>
+    <string name="pairing_show_body">Hold de to telefoner tæt på hinanden.</string>
+    <string name="pairing_pin_description">Pinkode: %1$s</string>
+    <string name="pairing_enter_title">Indtast pinkoden fra telefonen, der tilhører %1$s</string>
+    <string name="pairing_enter_body">Telefonen, der tilhører %1$s, viser en 6-cifret pinkode.</string>
+    <string name="pairing_pin_label">6-cifret pinkode</string>
+    <string name="pairing_pin_help">Vises på telefonen, der tilhører %1$s · %2$d af 6 cifre</string>
+    <string name="pairing_pin_help_description">Vises på telefonen, der tilhører %1$s. %2$d af 6 cifre.</string>
+    <string name="pairing_waiting_title">Danner par med %1$s</string>
+    <string name="pairing_waiting_body">Hold de to telefoner tæt på hinanden, indtil parringen er færdig.</string>
+    <string name="pairing_progress">Danner par</string>
+    <string name="pairing_success_title">Hurtig overførsel er slået til</string>
+    <string name="pairing_success_body">Billeder og filer til %1$s går med hurtig overførsel, når %1$s er i nærheden. Det vises nu i profilen for %1$s.</string>
+    <string name="pairing_done">Færdig</string>
+    <string name="pairing_failure_title">Parringen blev ikke fuldført</string>
+    <string name="pairing_failure_body">Hold telefonerne tæt på hinanden, og sørg for, at Wi-Fi er slået til. Prøv så igen.</string>
+    <string name="pairing_try_again">Prøv igen</string>
+</resources>

@@ -1,0 +1,20 @@
+<resources>
+    <string name="search_open">Nema</string>
+    <string name="search_close">Rufe nema</string>
+    <string name="search_close_to_tab">Rufe nema, koma zuwa %1$s</string>
+    <string name="tab_search_chats">Nemo hirarraki</string>
+    <string name="tab_search_people">Nemo mutane</string>
+    <string name="search_all_chats">Duk hirarraki</string>
+    <string name="search_everyone">Kowa</string>
+    <string name="search_group_chats">Hirarraki</string>
+    <string name="search_group_people">Mutane</string>
+    <string name="search_recent">Na kwanan nan</string>
+    <string name="search_recent_clear_all">Goge duka</string>
+    <string name="search_recent_remove">Cire %1$s daga na kwanan nan</string>
+    <string name="search_no_results">Babu sakamako na “%1$s”</string>
+    <string name="search_no_results_hint">Ana nema ne cikin sunayen hirarraki da mutane. Neman rubutun saƙo zai zo a sabuntawa ta gaba.</string>
+    <plurals name="search_results_count">
+        <item quantity="one">Sakamako %1$d</item>
+        <item quantity="other">Sakamako %1$d</item>
+    </plurals>
+</resources>

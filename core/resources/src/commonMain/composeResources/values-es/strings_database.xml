@@ -1,0 +1,16 @@
+<resources>
+    <string name="database_now_title">El teléfono no da acceso a tus mensajes en este momento</string>
+    <string name="database_now_body">Siguen en este teléfono. La app lo intenta de nuevo cada vez que la abres. Si sigue igual, reinicia el teléfono.</string>
+    <string name="database_not_ready_title">La app no puede iniciarse en este momento</string>
+    <string name="database_not_ready_body">El teléfono no le deja guardar sus claves por ahora. La app lo intenta de nuevo cada vez que la abres. Si sigue igual, reinicia el teléfono.</string>
+    <string name="database_damaged_title">Tus mensajes no se abren</string>
+    <string name="database_damaged_body">Reinicia primero el teléfono e inténtalo de nuevo. Si no sirve, puedes borrar todo y empezar de cero.</string>
+    <string name="database_unreadable_title">Tus mensajes no se pueden abrir en este teléfono</string>
+    <string name="database_unreadable_body">No se pueden recuperar. Para volver a usar la app, borra todo y empieza de cero.</string>
+    <string name="database_broken_title">Algunos mensajes de este teléfono no se pueden leer</string>
+    <string name="database_broken_body">No se ha eliminado nada. Inténtalo de nuevo o reinicia antes el teléfono. La app revisará entonces todo lo que ha guardado, y eso puede tardar. Si no sirve, puedes borrar todo y empezar de cero. En ese caso desaparecerán tus mensajes, tus contactos y tu identidad.</string>
+    <string name="database_older_body">Son de una versión de prueba anterior y no se pueden recuperar. Para volver a usar la app, borra todo y empieza de cero.</string>
+    <string name="database_try_again">Intentar de nuevo</string>
+    <string name="database_trying">Intentando…</string>
+    <string name="database_erase">Borrar y empezar de cero</string>
+</resources>

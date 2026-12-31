@@ -1,0 +1,137 @@
+<resources>
+    <string name="chatsheet_menu_view_profile">프로필 보기</string>
+    <string name="chatsheet_menu_search">검색</string>
+    <string name="chatsheet_menu_mute">알림 끄기</string>
+    <string name="chatsheet_menu_unmute">알림 켜기</string>
+    <string name="chatsheet_menu_clear_history">이 휴대전화의 기록 지우기</string>
+    <string name="chatsheet_day_today">오늘</string>
+    <string name="chatsheet_day_yesterday">어제</string>
+    <string name="chatsheet_day_date">%2$s %1$d일</string>
+    <string-array name="chatsheet_months">
+        <item>1월</item>
+        <item>2월</item>
+        <item>3월</item>
+        <item>4월</item>
+        <item>5월</item>
+        <item>6월</item>
+        <item>7월</item>
+        <item>8월</item>
+        <item>9월</item>
+        <item>10월</item>
+        <item>11월</item>
+        <item>12월</item>
+    </string-array>
+    <string name="chatsheet_moment">%1$s %2$s</string>
+    <string name="chatsheet_size_kb">%1$d KB</string>
+    <string name="chatsheet_size_mb">%1$d.%2$d MB</string>
+    <string name="chatsheet_size_mb_whole">%1$d MB</string>
+    <string name="chatsheet_quote">“%1$s”</string>
+    <string name="chatsheet_body_photo">사진</string>
+    <string name="chatsheet_body_voice">음성 메시지</string>
+    <string name="chatsheet_body_with_size">%1$s · %2$s</string>
+    <string name="chatsheet_body_with_size_a11y">%1$s, %2$s</string>
+    <string name="chatsheet_info_title">메시지 정보</string>
+    <string name="chatsheet_info_read">읽음</string>
+    <string name="chatsheet_info_failed">전달 안 됨</string>
+    <string name="chatsheet_info_received">받음</string>
+    <string name="chatsheet_info_edited">수정됨</string>
+    <string name="chatsheet_info_edit_waiting">상대방이 아직 변경 내용을 받지 못했습니다</string>
+    <string name="chatsheet_info_transport">전송 방식</string>
+    <string name="chatsheet_info_fast_transfer">고속 전송</string>
+    <string name="chatsheet_info_path">경로</string>
+    <string name="chatsheet_info_path_direct">직접</string>
+    <plurals name="chatsheet_info_path_hops">
+        <item quantity="other">%1$d홉 경유</item>
+    </plurals>
+    <string name="chatsheet_emoji_title">반응 추가</string>
+    <string name="chatsheet_emoji_search">이모지 검색</string>
+    <string name="chatsheet_emoji_categories">이모지 카테고리</string>
+    <string name="chatsheet_emoji_cat_recent">최근 사용</string>
+    <string name="chatsheet_emoji_cat_smileys">표정과 사람</string>
+    <string name="chatsheet_emoji_cat_animals">동물과 자연</string>
+    <string name="chatsheet_emoji_cat_food">음식과 음료</string>
+    <string name="chatsheet_emoji_cat_travel">여행과 장소</string>
+    <string name="chatsheet_emoji_cat_activities">활동</string>
+    <string name="chatsheet_emoji_cat_objects">사물</string>
+    <string name="chatsheet_emoji_cat_symbols">기호</string>
+    <string name="chatsheet_emoji_cat_flags">깃발</string>
+    <plurals name="chatsheet_emoji_results">
+        <item quantity="other">결과 %1$d개</item>
+    </plurals>
+    <string name="chatsheet_emoji_footer_browse">탭하여 추가합니다. 강조된 것은 내 반응이며, 탭하면 삭제됩니다.</string>
+    <string name="chatsheet_emoji_footer_search">탭하면 추가됩니다. 강조된 것을 탭하면 내 반응이 삭제됩니다.</string>
+    <string name="chatsheet_emoji_react">반응하기</string>
+    <string name="chatsheet_emoji_remove">내 반응 삭제</string>
+    <plurals name="chatsheet_reactions_title">
+        <item quantity="other">반응 %1$d개</item>
+    </plurals>
+    <string name="chatsheet_reactions_you">나</string>
+    <plurals name="chatsheet_reactions_row">
+        <item quantity="other">%1$s: 반응 %2$d개</item>
+    </plurals>
+    <string name="chatsheet_reactions_yours">내 반응: %1$s</string>
+    <string name="chatsheet_reactions_remove">삭제</string>
+    <string name="chatsheet_reactions_peer">%1$s 님의 반응: %2$s</string>
+    <string name="chatsheet_reactions_add">내 반응 추가</string>
+    <string name="chatsheet_attach_title">사진이나 파일 첨부</string>
+    <string name="chatsheet_attach_recent">최근 사용</string>
+    <string name="chatsheet_attach_gallery">갤러리</string>
+    <string name="chatsheet_attach_files">파일</string>
+    <string name="chatsheet_attach_files_note">파일은 그 안에 저장된 정보까지 포함해 있는 그대로 보내집니다.</string>
+    <plurals name="chatsheet_attach_partial">
+        <item quantity="other">사진 %1$d장에 접근을 허용했습니다.</item>
+    </plurals>
+    <string name="chatsheet_attach_manage">관리</string>
+    <string name="chatsheet_attach_bluetooth_only">지금 이 채팅에는 블루투스만 닿습니다. 사진은 장당 1 MB 미만으로 압축됩니다. 1 MB가 넘는 파일은 고속 전송이 필요합니다.</string>
+    <string name="chatsheet_attach_photo">사진, %1$s</string>
+    <string name="chatsheet_attach_photo_selected">사진, %1$s, 선택 %2$d</string>
+    <string name="chatsheet_attach_none_title">사진 접근을 허용하세요</string>
+    <string name="chatsheet_attach_none_body">최근 사진이 여기에 표시됩니다. 사진을 하나씩 고를 수도 있습니다.</string>
+    <string name="chatsheet_attach_choose">갤러리에서 선택</string>
+    <string name="chatsheet_attach_allow">접근 허용</string>
+    <string name="chatsheet_attach_original">원본 화질</string>
+    <string name="chatsheet_attach_original_off">꺼짐: 사진은 장당 1 MB 미만으로 압축됩니다.</string>
+    <string name="chatsheet_attach_original_on">사진을 그대로 보냅니다. 용량이 크고 더 느립니다.</string>
+    <string name="chatsheet_attach_original_needs_fast">고속 전송 필요</string>
+    <plurals name="chatsheet_attach_selected">
+        <item quantity="other">%1$d개 선택됨</item>
+    </plurals>
+    <string name="chatsheet_attach_select">사진 선택</string>
+    <string name="chatsheet_attach_send">보내기</string>
+    <string name="chatsheet_attach_send_count">%1$d개 보내기 · %2$s</string>
+    <string name="chatsheet_attach_send_count_a11y">%1$d개 보내기, %2$s</string>
+    <string name="chatsheet_forward_title">전달할 대상</string>
+    <string name="chatsheet_forward_search">사람과 그룹 검색</string>
+    <string name="chatsheet_forward_nearby">근처에 있음</string>
+    <string name="chatsheet_forward_waits">범위 밖. 보낼 편지함에서 기다립니다.</string>
+    <string name="chatsheet_forward_photos_nearby">범위 밖. 사진은 근처 사람에게만 보낼 수 있습니다.</string>
+    <plurals name="chatsheet_forward_members">
+        <item quantity="other">멤버 %1$d명</item>
+    </plurals>
+    <plurals name="chatsheet_forward_members_in_range">
+        <item quantity="other">범위 안의 멤버 %1$d명이 받습니다</item>
+    </plurals>
+    <string name="chatsheet_forward_not_available">사용할 수 없음</string>
+    <plurals name="chatsheet_forward_send">
+        <item quantity="other">채팅 %1$d개로 보내기</item>
+    </plurals>
+    <string name="chatsheet_forward_none">사람이나 그룹을 찾을 수 없습니다</string>
+    <string name="chatsheet_delete_one_title">이 메시지를 이 휴대전화에서 삭제할까요?</string>
+    <plurals name="chatsheet_delete_many_title">
+        <item quantity="other">메시지 %1$d개를 이 휴대전화에서 삭제할까요?</item>
+    </plurals>
+    <string name="chatsheet_delete_one_body">%1$s 님의 휴대전화에는 남아 있습니다. 되돌릴 수 없습니다.</string>
+    <string name="chatsheet_delete_many_body">%1$s 님의 휴대전화에는 남아 있습니다. 되돌릴 수 없습니다.</string>
+    <string name="chatsheet_delete_alone_body">되돌릴 수 없습니다.</string>
+    <string name="chatsheet_delete_confirm">삭제</string>
+    <string name="chatsheet_delete_everyone_option">%1$s 님에게서도 삭제</string>
+    <string name="chatsheet_delete_everyone_one_title">이 메시지를 모두에게서 삭제할까요?</string>
+    <plurals name="chatsheet_delete_everyone_many_title">
+        <item quantity="other">메시지 %1$d개를 모두에게서 삭제할까요?</item>
+    </plurals>
+    <string name="chatsheet_delete_everyone_one_body">%1$s 님의 휴대전화가 범위 안에 들어오면 거기서도 삭제됩니다. 되돌릴 수 없습니다.</string>
+    <string name="chatsheet_delete_everyone_many_body">%1$s 님의 휴대전화가 범위 안에 들어오면 거기서도 모두 삭제됩니다. 되돌릴 수 없습니다.</string>
+    <string name="chatsheet_clear_history_title">이 휴대전화의 기록을 지울까요?</string>
+    <string name="chatsheet_clear_history_body">메시지는 %1$s 님의 휴대전화에 남습니다. 아직 나가지 않은 내 메시지는 보내지 않습니다. 되돌릴 수 없습니다.</string>
+    <string name="chatsheet_clear_history_confirm">지우기</string>
+</resources>

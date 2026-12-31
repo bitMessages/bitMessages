@@ -1,0 +1,63 @@
+<resources>
+    <plurals name="outbox_waiting">
+        <item quantity="one">%1$d ממתינה</item>
+        <item quantity="two">%1$d ממתינות</item>
+        <item quantity="other">%1$d ממתינות</item>
+    </plurals>
+    <plurals name="outbox_failed">
+        <item quantity="one">%1$d נכשלה</item>
+        <item quantity="two">%1$d נכשלו</item>
+        <item quantity="other">%1$d נכשלו</item>
+    </plurals>
+    <string name="outbox_summary">%1$s · %2$s</string>
+    <string name="outbox_summary_label">%1$s, %2$s</string>
+    <string name="outbox_nothing">אין הודעות ממתינות</string>
+    <string name="outbox_line_android">אופטימיזציית הסוללה עלולה לעצור את האפליקציה ברקע.</string>
+    <string name="outbox_line_ios">המסירה איטית יותר כשהאפליקציה לא פתוחה.</string>
+    <string name="outbox_line_empty">הודעות לאנשים ולחברי קבוצות שמחוץ לטווח ממתינות כאן.</string>
+    <string name="outbox_reason_out_of_range">מחוץ לטווח מאז %1$s</string>
+    <string name="outbox_reason_out_of_range_now">מחוץ לטווח</string>
+    <string name="outbox_reason_sending">נשלחת כעת</string>
+    <string name="outbox_reason_waiting_recipient">ממתינה לטלפון של הנמען</string>
+    <string name="outbox_reason_in_range_not_sent">בטווח, עוד לא נשלחה</string>
+    <string name="outbox_reason_no_peers">אין אף אחד בקרבת מקום מאז %1$s</string>
+    <string name="outbox_reason_photo">התמונה תישלח כש-%1$s בקרבת מקום.</string>
+    <string name="outbox_reason_delivered">נמסרה ל-%1$d מתוך %2$d</string>
+    <plurals name="outbox_reason_waiting_members">
+        <item quantity="one">ממתינה לחבר אחד</item>
+        <item quantity="two">ממתינה ל-%1$d חברים</item>
+        <item quantity="other">ממתינה ל-%1$d חברים</item>
+    </plurals>
+    <string name="outbox_reason_failed">לא נמסרה</string>
+    <plurals name="outbox_reason_not_delivered">
+        <item quantity="one">לא נמסרה לחבר אחד</item>
+        <item quantity="two">לא נמסרה ל-%1$d חברים</item>
+        <item quantity="other">לא נמסרה ל-%1$d חברים</item>
+    </plurals>
+    <string name="outbox_fails_in">תפוג בעוד %1$d שע’</string>
+    <plurals name="outbox_fails_in_label">
+        <item quantity="one">תפוג בעוד שעה</item>
+        <item quantity="two">תפוג בעוד %1$d שעות</item>
+        <item quantity="other">תפוג בעוד %1$d שעות</item>
+    </plurals>
+    <string name="outbox_partly_delivered">נמסרה ל-%1$d מתוך %2$d. הזמן בדואר היוצא נגמר</string>
+    <string name="outbox_too_old">ישנה מדי לשליחה חוזרת</string>
+    <string name="outbox_cancel">ביטול</string>
+    <string name="outbox_delete">מחיקה</string>
+    <string name="outbox_retry">לנסות עכשיו</string>
+    <string name="outbox_send_again">שליחה חוזרת</string>
+    <string name="outbox_cancel_label">ביטול ההודעה אל %1$s</string>
+    <string name="outbox_retry_label">לנסות עכשיו את ההודעה אל %1$s</string>
+    <string name="outbox_delete_label">מחיקת ההודעה אל %1$s</string>
+    <string name="outbox_send_again_label">שליחה חוזרת אל %1$s</string>
+    <plurals name="outbox_send_again_group_label">
+        <item quantity="one">שליחה חוזרת לחבר אחד ב-%2$s שלא קיבל אותה</item>
+        <item quantity="two">שליחה חוזרת ל-%1$d חברים ב-%2$s שלא קיבלו אותה</item>
+        <item quantity="other">שליחה חוזרת ל-%1$d חברים ב-%2$s שלא קיבלו אותה</item>
+    </plurals>
+    <string name="outbox_card_label">הודעה אל %1$s: %2$s. %3$s</string>
+    <string name="outbox_card_group_label">הודעה לקבוצה %1$s: %2$s. %3$s</string>
+    <string name="outbox_delete_failed">ההודעה לא נמחקה. אפשר לנסות שוב.</string>
+    <string name="outbox_send_again_failed">ההודעה לא נשלחה שוב. אפשר לנסות שוב.</string>
+    <string name="outbox_send_again_too_old">ההודעה ישנה מדי לשליחה חוזרת.</string>
+</resources>

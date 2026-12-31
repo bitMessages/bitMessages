@@ -1,0 +1,21 @@
+<resources>
+    <string name="saved_title">Messaggi salvati</string>
+    <string name="saved_only_here">Solo su questo telefono</string>
+    <string name="saved_system_line">Solo su questo telefono. Niente di ciò che è qui viene inviato.</string>
+    <string name="saved_empty_hint">Note per te, solo su questo telefono.</string>
+    <string name="saved_composer_hint">Nota per te</string>
+    <string name="saved_forwarded_from">Inoltrato da %1$s</string>
+    <string name="saved_forwarded_snackbar">Salvato in Messaggi salvati</string>
+    <string name="saved_forward_failed">Impossibile salvare in Messaggi salvati</string>
+    <string name="saved_text_failed">Non salvato. Il tuo testo è ancora qui.</string>
+    <string name="saved_save">Salva</string>
+    <string name="saved_save_voice">Salva messaggio vocale</string>
+    <string name="saved_rec_review">Registrazione, %1$s. Pronta da conservare</string>
+    <string name="saved_voice_failed">Impossibile salvare il messaggio vocale</string>
+    <string name="saved_forward_partly">Alcuni messaggi non sono stati salvati</string>
+    <string name="saved_wipe_header">Cancellazione d’emergenza</string>
+    <string name="saved_wipe_erase">Cancella anche i messaggi salvati</string>
+    <string name="saved_wipe_erase_on">Cancellati insieme a tutte le chat</string>
+    <string name="saved_wipe_erase_off">Le note di testo di solito restano dopo una cancellazione. I messaggi vocali vengono sempre cancellati.</string>
+    <string name="saved_wipe_note">Le chat e la tua identità vengono sempre cancellate. I messaggi inoltrati in Messaggi salvati possono rivelare con chi parli.</string>
+</resources>

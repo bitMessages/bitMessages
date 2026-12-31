@@ -1,0 +1,4 @@
+<resources>
+    <string name="voice_microphone_denied">အသံမက်ဆေ့ချ်များ ဖမ်းရန် ဆက်တင်များတွင် ဤအက်ပ်အတွက် မိုက်ခရိုဖုန်းကို ခွင့်ပြုပါ။</string>
+    <string name="voice_recording_failed">အသံမက်ဆေ့ချ်ကို ဖမ်း၍မရပါ။ ထပ်ကြိုးစားပါ။</string>
+</resources>

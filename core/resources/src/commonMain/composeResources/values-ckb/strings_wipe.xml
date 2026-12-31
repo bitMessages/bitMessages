@@ -1,0 +1,25 @@
+<resources>
+    <string name="wipe_close">داخستن بەبێ سڕینەوە</string>
+    <string name="wipe_screen_title">سڕینەوەی بەپەلە</string>
+    <string name="wipe_title">هەموو شتێک بسڕدرێتەوە؟</string>
+    <string name="wipe_body">ئەمە هەموو چاتەکان و ناسنامەکەت دەسڕێتەوە. ناتوانیت ئەمە بگەڕێنیتەوە.</string>
+    <string name="wipe_title_keep_saved">چاتەکان و ناسنامەکەت بسڕدرێنەوە؟</string>
+    <string name="wipe_body_keep_saved">ئەمە هەموو چاتەکان، ناسنامەکەت و پەیامە دەنگییەکانی ناو پەیامە پاشەکەوتکراوەکان دەسڕێتەوە. تێبینییە نووسراوەکانی ئەوێ زۆرجار لەسەر ئەم مۆبایلە دەمێننەوە، و ئەوانەی نێردراونەتە ئەوێ دەتوانن دەریبخەن لەگەڵ کێ قسە دەکەیت. ناتوانیت ئەمە بگەڕێنیتەوە.</string>
+    <string name="wipe_failed_title">سڕینەوەکە تەواو نەبوو</string>
+    <string name="wipe_failed_body">هەندێک داتا هێشتا لەسەر ئەم مۆبایلەیە. دووبارە پەنجە لەسەر دوگمەکە ڕابگرە بۆ هەوڵدانەوە. ئەگەر هەر سەرنەکەوت، بیرگە بەتاڵ بکە یان ئەپەکە بسڕەوە.</string>
+    <string name="wipe_hold">پەنجە ڕابگرە بۆ سڕینەوە</string>
+    <string name="wipe_covered">ئەپێکی تر شاشەکەی داپۆشیوە. دایبخە بۆ سڕینەوە.</string>
+    <plurals name="wipe_hold_description">
+        <item quantity="one">سڕینەوەی هەموو داتاکان. دوو جار لێی بدە و %1$d چرکە پەنجە ڕابگرە</item>
+        <item quantity="other">سڕینەوەی هەموو داتاکان. دوو جار لێی بدە و %1$d چرکە پەنجە ڕابگرە</item>
+    </plurals>
+    <plurals name="wipe_hold_description_keep_saved">
+        <item quantity="one">سڕینەوەی چاتەکان و ناسنامەکەت. دوو جار لێی بدە و %1$d چرکە پەنجە ڕابگرە</item>
+        <item quantity="other">سڕینەوەی چاتەکان و ناسنامەکەت. دوو جار لێی بدە و %1$d چرکە پەنجە ڕابگرە</item>
+    </plurals>
+    <string name="wipe_progress">پێشکەوتنی پەنجەڕاگرتن بۆ سڕینەوە</string>
+    <plurals name="wipe_progress_left">
+        <item quantity="one">دوای %1$d چرکە دەسڕدرێتەوە</item>
+        <item quantity="other">دوای %1$d چرکە دەسڕدرێتەوە</item>
+    </plurals>
+</resources>

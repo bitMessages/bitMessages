@@ -1,0 +1,10 @@
+<resources>
+    <plurals name="forward_done">
+        <item quantity="other">Dimajukan ke %1$d sembang</item>
+    </plurals>
+    <string name="forward_failed">Tidak dapat dimajukan</string>
+    <string name="forward_partly">Sesetengah mesej tidak dimajukan</string>
+    <plurals name="forward_count">
+        <item quantity="other">%1$d mesej</item>
+    </plurals>
+</resources>

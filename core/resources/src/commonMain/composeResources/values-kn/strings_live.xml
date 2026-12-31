@@ -1,0 +1,31 @@
+<resources>
+    <string name="live_title">ಏರಿಯಾ ಲೈವ್ ಚಾಟ್</string>
+    <plurals name="live_in_area">
+        <item quantity="one">ಈ ಪ್ರದೇಶದಲ್ಲಿ %1$d · ಸಾರ್ವಜನಿಕ</item>
+        <item quantity="other">ಈ ಪ್ರದೇಶದಲ್ಲಿ %1$d · ಸಾರ್ವಜನಿಕ</item>
+    </plurals>
+    <string name="live_out_of_range">ವ್ಯಾಪ್ತಿಯ ಹೊರಗೆ</string>
+    <string name="live_public">ಸಾರ್ವಜನಿಕ ಚಾಟ್</string>
+    <plurals name="live_in_area_description">
+        <item quantity="one">ಈ ಪ್ರದೇಶದಲ್ಲಿ %1$d, ಸಾರ್ವಜನಿಕ</item>
+        <item quantity="other">ಈ ಪ್ರದೇಶದಲ್ಲಿ %1$d, ಸಾರ್ವಜನಿಕ</item>
+    </plurals>
+    <string name="live_banner_public">ಸಾರ್ವಜನಿಕ. ಎನ್‌ಕ್ರಿಪ್ಟ್ ಆಗಿಲ್ಲ. ನೆಟ್‌ವರ್ಕ್ ತಲುಪುವ ಯಾರು ಬೇಕಾದರೂ ಇದನ್ನು ಓದಬಹುದು.</string>
+    <string name="live_nickname_verified">%1$s, ಪರಿಶೀಲಿಸಲಾಗಿದೆ</string>
+    <string name="live_nickname_fingerprint">%1$s, ಫಿಂಗರ್‌ಪ್ರಿಂಟ್‌ನ ಆರಂಭ %2$s</string>
+    <string name="live_nickname_options">ಆಯ್ಕೆಗಳನ್ನು ತೆರೆಯಿರಿ</string>
+    <string name="live_event_joined">%1$s ಈ ಪ್ರದೇಶಕ್ಕೆ ಬಂದಿದ್ದಾರೆ</string>
+    <string name="live_event_you_left">ನೀವು ಈ ಪ್ರದೇಶದಿಂದ ಹೊರಬಂದಿದ್ದೀರಿ: %1$s</string>
+    <string name="live_empty_title">ಇನ್ನೂ ಯಾವುದೇ ಸಂದೇಶಗಳಿಲ್ಲ</string>
+    <string name="live_empty_hint">ಸಾರ್ವಜನಿಕ, ಎನ್‌ಕ್ರಿಪ್ಟ್ ಆಗಿಲ್ಲ: ನೆಟ್‌ವರ್ಕ್ ತಲುಪುವ ಯಾರು ಬೇಕಾದರೂ ಇದನ್ನು ಓದಬಹುದು.</string>
+    <string name="live_composer_placeholder">ಈ ಪ್ರದೇಶದಲ್ಲಿರುವ ಎಲ್ಲರಿಗೂ ಸಂದೇಶ</string>
+    <string name="live_send">ಈ ಪ್ರದೇಶದಲ್ಲಿರುವ ಎಲ್ಲರಿಗೂ ಕಳುಹಿಸಿ</string>
+    <string name="live_nobody_near">ಸದ್ಯಕ್ಕೆ ಹತ್ತಿರದಲ್ಲಿ ಯಾರೂ ಇಲ್ಲ.</string>
+    <string name="live_not_sent">ಕಳುಹಿಸಲಾಗಿಲ್ಲ</string>
+    <string name="live_still_nobody">ಇನ್ನೂ ಹತ್ತಿರದಲ್ಲಿ ಯಾರೂ ಇಲ್ಲ. ಕಳುಹಿಸಲಾಗಿಲ್ಲ.</string>
+    <string name="live_still_no_bluetooth">%1$s ಕಳುಹಿಸಲಾಗಿಲ್ಲ.</string>
+    <string name="live_counter_hint">ಲೈವ್ ಸಂದೇಶ ಒಂದೇ ಪ್ಯಾಕೆಟ್‌ನಲ್ಲಿ ಹಿಡಿಸಬೇಕು.</string>
+    <string name="live_counter_hint_over">ಏರಿಯಾ ಲೈವ್ ಚಾಟ್‌ಗೆ ಇದು ತುಂಬಾ ಉದ್ದವಾಗಿದೆ. ಚಿಕ್ಕದಾಗಿಸಿ.</string>
+    <string name="live_action_message_privately">ಖಾಸಗಿಯಾಗಿ ಸಂದೇಶ ಕಳುಹಿಸಿ</string>
+    <string name="live_no_private_chat">ಖಾಸಗಿ ಚಾಟ್ ತೆರೆಯಲು ಆಗಲಿಲ್ಲ.</string>
+</resources>

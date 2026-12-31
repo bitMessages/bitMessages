@@ -1,0 +1,6 @@
+<resources>
+    <string name="onboarding_avatar_note">Tippe auf den Avatar, um ihn zu ändern.</string>
+    <string name="onboarding_fingerprint_label">Fingerabdruck: %1$s</string>
+    <string name="onboarding_perm_note_android">Unter Android 11 und älter fragt die App nach dem Standort. Android braucht ihn, um nach Bluetooth zu suchen.</string>
+    <string name="onboarding_location_body">Unter Android 11 und älter findet Bluetooth keine Telefone, solange der Standort aus ist. Die App verwendet deinen Standort nicht.</string>
+</resources>

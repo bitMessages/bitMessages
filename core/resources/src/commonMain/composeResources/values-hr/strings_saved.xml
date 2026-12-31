@@ -1,0 +1,21 @@
+<resources>
+    <string name="saved_title">Spremljene poruke</string>
+    <string name="saved_only_here">Samo na ovom telefonu</string>
+    <string name="saved_system_line">Samo na ovom telefonu. Ništa odavde se ne šalje.</string>
+    <string name="saved_empty_hint">Bilješke za vas, samo na ovom telefonu.</string>
+    <string name="saved_composer_hint">Bilješka za mene</string>
+    <string name="saved_forwarded_from">Proslijeđeno od: %1$s</string>
+    <string name="saved_forwarded_snackbar">Spremljeno u Spremljene poruke</string>
+    <string name="saved_forward_failed">Spremanje u Spremljene poruke nije uspjelo</string>
+    <string name="saved_text_failed">Nije spremljeno. Vaš je tekst i dalje ovdje.</string>
+    <string name="saved_save">Spremi</string>
+    <string name="saved_save_voice">Spremi glasovnu poruku</string>
+    <string name="saved_rec_review">Snimanje, %1$s. Spremno za spremanje</string>
+    <string name="saved_voice_failed">Glasovna poruka nije se mogla spremiti</string>
+    <string name="saved_forward_partly">Neke poruke nisu spremljene</string>
+    <string name="saved_wipe_header">Hitno brisanje</string>
+    <string name="saved_wipe_erase">Izbriši i Spremljene poruke</string>
+    <string name="saved_wipe_erase_on">Brišu se sa svim razgovorima</string>
+    <string name="saved_wipe_erase_off">Tekstne bilješke obično ostaju nakon brisanja. Glasovne poruke uvijek se brišu.</string>
+    <string name="saved_wipe_note">Razgovori i vaš identitet uvijek se brišu. Proslijeđene poruke u Spremljenim porukama mogu otkriti s kim razgovarate.</string>
+</resources>

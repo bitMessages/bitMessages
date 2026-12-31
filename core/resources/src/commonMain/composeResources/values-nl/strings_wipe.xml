@@ -1,0 +1,25 @@
+<resources>
+    <string name="wipe_close">Sluit zonder te wissen</string>
+    <string name="wipe_screen_title">Noodwissen</string>
+    <string name="wipe_title">Alles wissen?</string>
+    <string name="wipe_body">Dit wist alle chats en je identiteit. Het kan niet ongedaan worden gemaakt.</string>
+    <string name="wipe_title_keep_saved">Chats en je identiteit wissen?</string>
+    <string name="wipe_body_keep_saved">Dit wist alle chats, je identiteit en de spraakberichten in Bewaarde berichten. Je tekstnotities blijven normaal op deze telefoon en wat je daarheen hebt doorgestuurd, kan laten zien met wie je praat. Het kan niet ongedaan worden gemaakt.</string>
+    <string name="wipe_failed_title">Het wissen is niet voltooid</string>
+    <string name="wipe_failed_body">Er staan nog gegevens op deze telefoon. Houd de knop nog eens vast om het opnieuw te proberen. Lukt het weer niet, maak dan ruimte vrij of verwijder de app.</string>
+    <string name="wipe_hold">Houd vast om te wissen</string>
+    <string name="wipe_covered">Een andere app ligt over het scherm. Sluit die om te wissen.</string>
+    <plurals name="wipe_hold_description">
+        <item quantity="one">Wis alle gegevens. Tik dubbel en houd %1$d seconde vast</item>
+        <item quantity="other">Wis alle gegevens. Tik dubbel en houd %1$d seconden vast</item>
+    </plurals>
+    <plurals name="wipe_hold_description_keep_saved">
+        <item quantity="one">Wis chats en je identiteit. Tik dubbel en houd %1$d seconde vast</item>
+        <item quantity="other">Wis chats en je identiteit. Tik dubbel en houd %1$d seconden vast</item>
+    </plurals>
+    <string name="wipe_progress">Voortgang van het vasthouden</string>
+    <plurals name="wipe_progress_left">
+        <item quantity="one">Wist over %1$d seconde</item>
+        <item quantity="other">Wist over %1$d seconden</item>
+    </plurals>
+</resources>

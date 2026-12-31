@@ -1,0 +1,19 @@
+<resources>
+    <string name="people_scan_qr">QR кодты сканерлеу</string>
+    <string name="people_section_in_area">Қазір маңайда · %1$d</string>
+    <string name="people_section_in_area_label">Қазір маңайда, %1$d</string>
+    <string name="people_section_in_area_empty">Қазір маңайда</string>
+    <string name="people_section_favorites">Таңдаулылар</string>
+    <string name="people_section_verified">Расталған</string>
+    <string name="people_section_recent">Жақында көрінгендер</string>
+    <string name="people_section_results">«%1$s» бойынша нәтижелер</string>
+    <string name="people_no_one_refresh">Қазір маңайда ешкім жоқ. Қайта іздеу үшін төмен тартыңыз.</string>
+    <string name="people_no_one">Қазір маңайда ешкім жоқ.</string>
+    <string name="people_no_results">«%1$s» бойынша ешкім жоқ.</string>
+    <string name="people_seen">Соңғы рет: %1$s</string>
+    <string name="people_favorite">таңдаулы</string>
+    <string name="people_open_profile">Профильді ашу</string>
+    <string name="people_empty_title">Әзірге ешкім жоқ</string>
+    <string name="people_empty_body">Адамдар маңайда болғанда осында көрінеді.</string>
+    <string name="people_no_selection">Адамды таңдаңыз</string>
+</resources>

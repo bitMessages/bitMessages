@@ -1,0 +1,11 @@
+<resources>
+    <string name="service_mesh_channel">Bluetooth mreža</string>
+    <string name="service_mesh_title">Bluetooth mreža je uključena</string>
+    <string name="service_mesh_turn_off">Isključi u pozadini</string>
+    <string name="notification_messages_channel">Poruke</string>
+    <string name="notification_new_message">Nova poruka</string>
+    <string name="notification_invitation">Pozivnica u grupu</string>
+    <string name="notification_mark_read">Označi kao pročitano</string>
+    <string name="notification_reply_not_sent">Nije poslano</string>
+    <string name="notification_reply_kept">Nije poslano. Vaš je tekst u razgovoru.</string>
+</resources>

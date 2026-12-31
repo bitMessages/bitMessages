@@ -1,0 +1,23 @@
+<resources>
+    <string name="pairing_ask_title">Sparować do szybkiego transferu?</string>
+    <string name="pairing_ask_body">Zdjęcia i pliki powyżej 1 MB, których odbiorcą jest %1$s, wymagają szybkiego transferu. Wystarczy raz sparować telefony 6-cyfrowym kodem PIN (drugi telefon: %1$s).</string>
+    <string name="pairing_pair">Sparuj</string>
+    <string name="pairing_pair_unavailable">Sparuj, dostępne po wpisaniu 6 cyfr</string>
+    <string name="pairing_show_title">Wpisz ten kod PIN na drugim telefonie (%1$s)</string>
+    <string name="pairing_show_body">Trzymajcie oba telefony blisko siebie.</string>
+    <string name="pairing_pin_description">PIN: %1$s</string>
+    <string name="pairing_enter_title">Wpisz kod PIN z drugiego telefonu (%1$s)</string>
+    <string name="pairing_enter_body">Na drugim telefonie (%1$s) jest 6-cyfrowy kod PIN.</string>
+    <string name="pairing_pin_label">6-cyfrowy kod PIN</string>
+    <string name="pairing_pin_help">Widać go na drugim telefonie (%1$s) · %2$d z 6 cyfr</string>
+    <string name="pairing_pin_help_description">Widać go na drugim telefonie (%1$s). %2$d z 6 cyfr.</string>
+    <string name="pairing_waiting_title">Parowanie: %1$s</string>
+    <string name="pairing_waiting_body">Trzymajcie oba telefony blisko siebie, aż parowanie się zakończy.</string>
+    <string name="pairing_progress">Parowanie</string>
+    <string name="pairing_success_title">Szybki transfer jest włączony</string>
+    <string name="pairing_success_body">Zdjęcia i pliki do: %1$s są wysyłane szybkim transferem, gdy %1$s jest w pobliżu. Informacja o tym jest teraz w profilu: %1$s.</string>
+    <string name="pairing_done">Gotowe</string>
+    <string name="pairing_failure_title">Parowanie nie zostało ukończone</string>
+    <string name="pairing_failure_body">Trzymajcie telefony blisko siebie i sprawdźcie, czy Wi-Fi jest włączone. Potem spróbujcie ponownie.</string>
+    <string name="pairing_try_again">Spróbuj ponownie</string>
+</resources>

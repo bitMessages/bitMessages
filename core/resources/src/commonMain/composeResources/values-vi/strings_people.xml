@@ -1,0 +1,19 @@
+<resources>
+    <string name="people_scan_qr">Quét mã QR</string>
+    <string name="people_section_in_area">Đang ở khu vực này · %1$d</string>
+    <string name="people_section_in_area_label">Đang ở khu vực này, %1$d</string>
+    <string name="people_section_in_area_empty">Đang ở khu vực này</string>
+    <string name="people_section_favorites">Yêu thích</string>
+    <string name="people_section_verified">Đã xác minh</string>
+    <string name="people_section_recent">Thấy gần đây</string>
+    <string name="people_section_results">Kết quả cho “%1$s”</string>
+    <string name="people_no_one_refresh">Hiện không có ai ở khu vực này. Kéo xuống để tìm lại.</string>
+    <string name="people_no_one">Hiện không có ai ở khu vực này.</string>
+    <string name="people_no_results">Không có ai khớp với “%1$s”.</string>
+    <string name="people_seen">Thấy lần cuối %1$s</string>
+    <string name="people_favorite">yêu thích</string>
+    <string name="people_open_profile">Mở hồ sơ</string>
+    <string name="people_empty_title">Chưa có ai</string>
+    <string name="people_empty_body">Mọi người hiện ở đây khi họ ở khu vực này.</string>
+    <string name="people_no_selection">Chọn một người</string>
+</resources>

@@ -1,0 +1,136 @@
+<resources>
+    <string name="avatar_title">اوتار منتخب کریں</string>
+    <string name="avatar_close_label">محفوظ کیے بغیر بند کریں</string>
+    <string name="avatar_preview_label">آپ کا اوتار: %1$s، %2$s</string>
+    <string name="avatar_caption_default">ڈیفالٹ، آپ کی کلید سے بنا ہوا</string>
+    <string name="avatar_caption_chosen">نیٹ ورک کی رینج میں موجود سب لوگ اسے جلد دیکھیں گے</string>
+    <string name="avatar_shuffle">بدل کر دیکھیں</string>
+    <string name="avatar_kind_shapes">شکلیں</string>
+    <string name="avatar_kind_emoji">ایموجی</string>
+    <string name="avatar_kind_letter">حرف</string>
+    <string name="avatar_color">رنگ</string>
+    <string name="avatar_emoji_label">ایموجی %1$s</string>
+    <string name="avatar_letter_label">حرف %1$s</string>
+    <string name="avatar_letter_text">آپ کے نام کا پہلا حرف، آپ کے چنے ہوئے رنگ پر۔ نام بدلنے پر یہ بھی بدل جاتا ہے۔</string>
+    <string name="avatar_group_title">گروپ کا اوتار</string>
+    <string name="avatar_back_label">محفوظ کیے بغیر واپس</string>
+    <string name="avatar_group_preview_label">گروپ کا اوتار: %1$s، %2$s</string>
+    <string name="avatar_group_caption_new">گروپ میں سب کو نظر آتا ہے</string>
+    <string name="avatar_group_caption_default">ڈیفالٹ، گروپ کی آئی ڈی سے بنا ہوا</string>
+    <string name="avatar_group_caption_chosen">اراکین کو یہ گروپ کی اگلی اپ ڈیٹ کے ساتھ نظر آئے گا</string>
+    <string name="avatar_group_letter_text">گروپ کے نام کا پہلا حرف، آپ کے چنے ہوئے رنگ پر۔ گروپ کا نام بدلنے پر یہ بھی بدل جاتا ہے۔</string>
+    <string name="avatar_use_default">ڈیفالٹ استعمال کریں</string>
+    <string name="avatar_change_label">اوتار بدلیں</string>
+    <string-array name="avatar_shape_names">
+        <item>کنکر</item>
+        <item>معین</item>
+        <item>چوٹی</item>
+        <item>مسدس</item>
+        <item>قطرہ</item>
+        <item>پتا</item>
+        <item>دل</item>
+        <item>ہلال</item>
+        <item>چمک</item>
+        <item>ستارہ</item>
+        <item>دھماکا</item>
+        <item>سورج</item>
+        <item>نجمہ</item>
+        <item>ریت گھڑی</item>
+        <item>پھرکی</item>
+        <item>قطب نما</item>
+        <item>سہ برگہ</item>
+        <item>پھول</item>
+        <item>کھلا پھول</item>
+        <item>گلاب نما</item>
+        <item>شگوفہ</item>
+        <item>چھلا</item>
+        <item>نشانہ</item>
+        <item>سیارہ</item>
+        <item>دھاریاں</item>
+        <item>لہریں</item>
+        <item>ٹیڑھی لکیر</item>
+        <item>تیر نما پٹیاں</item>
+        <item>قوسِ قزح</item>
+        <item>سگنل</item>
+        <item>ایکولائزر</item>
+        <item>بجلی</item>
+        <item>پانچ</item>
+        <item>تکڑی</item>
+        <item>ہالہ</item>
+        <item>گچھا</item>
+        <item>شطرنجی</item>
+        <item>ٹائلیں</item>
+        <item>پکسل دل</item>
+        <item>رلی</item>
+        <item>مسکراہٹ</item>
+        <item>آنکھ مارنا</item>
+        <item>بھوت</item>
+        <item>بلی</item>
+        <item>روبوٹ</item>
+        <item>کونپل</item>
+        <item>پہاڑ</item>
+        <item>مچھلی</item>
+        <item>بادل</item>
+        <item>برف کا گالا</item>
+        <item>صنوبر</item>
+        <item>کھمبی</item>
+        <item>شعلہ</item>
+        <item>کیکٹس</item>
+        <item>پنجہ</item>
+        <item>پر</item>
+        <item>تاج</item>
+        <item>نگینہ</item>
+        <item>چابی</item>
+        <item>لنگر</item>
+        <item>چھتری</item>
+        <item>گھنٹی</item>
+        <item>مگ</item>
+        <item>پتنگ</item>
+        <item>مکعب</item>
+        <item>مرغولہ</item>
+        <item>لامتناہی</item>
+        <item>ہیش</item>
+        <item>نصف</item>
+        <item>چوتھائیاں</item>
+        <item>چکر</item>
+        <item>کڑیاں</item>
+        <item>الو</item>
+        <item>پرندہ</item>
+        <item>خرگوش</item>
+        <item>ریچھ</item>
+        <item>مینڈک</item>
+        <item>لومڑی</item>
+        <item>تتلی</item>
+        <item>گھونگھا</item>
+    </string-array>
+    <string-array name="avatar_color_names">
+        <item>ہلکا گلابی</item>
+        <item>ہلکا خوبانی</item>
+        <item>ہلکا سرسوں</item>
+        <item>ہلکا کائی سبز</item>
+        <item>ہلکا نیلگوں سبز</item>
+        <item>ہلکا آسمانی</item>
+        <item>ہلکا سوسنی</item>
+        <item>ہلکا آرکڈ</item>
+        <item>گہرا گلابی</item>
+        <item>گہرا خوبانی</item>
+        <item>گہرا سرسوں</item>
+        <item>گہرا کائی سبز</item>
+        <item>گہرا نیلگوں سبز</item>
+        <item>گہرا آسمانی</item>
+        <item>گہرا سوسنی</item>
+        <item>گہرا آرکڈ</item>
+        <item>پتھر</item>
+        <item>دھند</item>
+        <item>گریفائٹ</item>
+        <item>خاکی بھورا</item>
+        <item>ہلکا مرجانی</item>
+        <item>ہلکا لیموں سبز</item>
+        <item>ہلکا سمندری</item>
+        <item>ہلکا بنفشی</item>
+        <item>گہرا مرجانی</item>
+        <item>گہرا لیموں سبز</item>
+        <item>گہرا سمندری</item>
+        <item>گہرا بنفشی</item>
+    </string-array>
+</resources>

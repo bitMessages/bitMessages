@@ -1,0 +1,23 @@
+<resources>
+    <string name="pairing_ask_title">Associer pour le transfert rapide ?</string>
+    <string name="pairing_ask_body">Les photos et les fichiers de plus de 1 Mo pour %1$s nécessitent le transfert rapide. Il faut associer une seule fois le téléphone de %1$s avec un code PIN à 6 chiffres.</string>
+    <string name="pairing_pair">Associer</string>
+    <string name="pairing_pair_unavailable">Associer, indisponible avant les 6 chiffres</string>
+    <string name="pairing_show_title">Saisissez ce code PIN sur le téléphone de %1$s</string>
+    <string name="pairing_show_body">Gardez les deux téléphones proches.</string>
+    <string name="pairing_pin_description">PIN : %1$s</string>
+    <string name="pairing_enter_title">Saisissez le code PIN du téléphone de %1$s</string>
+    <string name="pairing_enter_body">Le téléphone de %1$s affiche un code PIN à 6 chiffres.</string>
+    <string name="pairing_pin_label">Code PIN à 6 chiffres</string>
+    <string name="pairing_pin_help">Affiché sur le téléphone de %1$s · %2$d chiffres sur 6</string>
+    <string name="pairing_pin_help_description">Affiché sur le téléphone de %1$s. %2$d chiffres sur 6.</string>
+    <string name="pairing_waiting_title">Association avec %1$s</string>
+    <string name="pairing_waiting_body">Gardez les deux téléphones proches jusqu’à la fin de l’association.</string>
+    <string name="pairing_progress">Association en cours</string>
+    <string name="pairing_success_title">Le transfert rapide est activé</string>
+    <string name="pairing_success_body">Les photos et les fichiers pour %1$s passent par le transfert rapide quand %1$s est à proximité. Le profil de %1$s l’indique désormais.</string>
+    <string name="pairing_done">OK</string>
+    <string name="pairing_failure_title">L’association n’a pas abouti</string>
+    <string name="pairing_failure_body">Gardez les téléphones proches et vérifiez que le Wi-Fi est activé. Puis réessayez.</string>
+    <string name="pairing_try_again">Réessayer</string>
+</resources>

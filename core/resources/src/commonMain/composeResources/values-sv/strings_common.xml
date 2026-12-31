@@ -1,0 +1,20 @@
+<resources>
+    <string name="common_back">Tillbaka</string>
+    <string name="common_close">Stäng</string>
+    <string name="common_cancel">Avbryt</string>
+    <string name="common_ok">OK</string>
+    <string name="common_more_options">Fler alternativ</string>
+    <string name="common_clear_search">Rensa sökning</string>
+    <string name="common_loading">Läser in</string>
+    <string name="common_expanded">Utfälld</string>
+    <string name="common_collapsed">Hopfälld</string>
+    <string name="common_network_details">Öppna nätverksdetaljer</string>
+    <string name="common_reactions_show_all">Visa vem som reagerade</string>
+    <string name="common_not_saved">Inte sparat</string>
+    <plurals name="common_reactions_more">
+        <item quantity="one">%1$d reaktion till</item>
+        <item quantity="other">%1$d reaktioner till</item>
+    </plurals>
+    <string name="common_clock_title">Kontrollera datum och tid</string>
+    <string name="common_clock_body">Den här telefonen och en i närheten har olika tid, så de kan inte ansluta. Slå på automatiskt datum och tid i Inställningar.</string>
+</resources>

@@ -1,0 +1,4 @@
+<resources>
+    <string name="voice_microphone_denied">Дауыстық хабар жазу үшін параметрлерде осы қолданбаға микрофон рұқсатын беріңіз.</string>
+    <string name="voice_recording_failed">Дауыстық хабарды жазу мүмкін болмады. Қайталап көріңіз.</string>
+</resources>

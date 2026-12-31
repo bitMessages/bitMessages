@@ -1,0 +1,35 @@
+<resources>
+    <string name="live_title">Эфір побач</string>
+    <plurals name="live_in_area">
+        <item quantity="one">%1$d у зоне · Публічны</item>
+        <item quantity="few">%1$d у зоне · Публічны</item>
+        <item quantity="many">%1$d у зоне · Публічны</item>
+        <item quantity="other">%1$d у зоне · Публічны</item>
+    </plurals>
+    <string name="live_out_of_range">Па-за зонай</string>
+    <string name="live_public">Публічны чат</string>
+    <plurals name="live_in_area_description">
+        <item quantity="one">%1$d у зоне, публічны</item>
+        <item quantity="few">%1$d у зоне, публічны</item>
+        <item quantity="many">%1$d у зоне, публічны</item>
+        <item quantity="other">%1$d у зоне, публічны</item>
+    </plurals>
+    <string name="live_banner_public">Публічна. Не зашыфравана. Гэта можа прачытаць кожны, да каго даходзіць сетка.</string>
+    <string name="live_nickname_verified">%1$s, пацверджана</string>
+    <string name="live_nickname_fingerprint">%1$s, адбітак пачынаецца з %2$s</string>
+    <string name="live_nickname_options">Адкрыць параметры</string>
+    <string name="live_event_joined">%1$s цяпер у зоне</string>
+    <string name="live_event_you_left">Вы па-за зонай: %1$s</string>
+    <string name="live_empty_title">Пакуль няма паведамленняў</string>
+    <string name="live_empty_hint">Публічна, не зашыфравана: гэта можа прачытаць кожны, да каго даходзіць сетка.</string>
+    <string name="live_composer_placeholder">Паведамленне ўсім у зоне</string>
+    <string name="live_send">Адправіць усім у зоне</string>
+    <string name="live_nobody_near">Цяпер побач нікога няма.</string>
+    <string name="live_not_sent">Не адпраўлена</string>
+    <string name="live_still_nobody">Побач усё яшчэ нікога. Не адпраўлена.</string>
+    <string name="live_still_no_bluetooth">%1$s Не адпраўлена.</string>
+    <string name="live_counter_hint">Паведамленні ў эфіры змяшчаюцца ў адзін пакет.</string>
+    <string name="live_counter_hint_over">Занадта доўга для «Эфіру побач». Скараціце.</string>
+    <string name="live_action_message_privately">Напісаць асабіста</string>
+    <string name="live_no_private_chat">Не ўдалося адкрыць асабісты чат.</string>
+</resources>

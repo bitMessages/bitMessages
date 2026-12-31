@@ -1,0 +1,23 @@
+<resources>
+    <string name="pairing_ask_title">З’єднати в пару для швидкої передачі?</string>
+    <string name="pairing_ask_body">Для фото і файлів понад 1 МБ для %1$s потрібна швидка передача. Для цього один раз з’єднайте свій телефон із телефоном %1$s за PIN-кодом із 6 цифр.</string>
+    <string name="pairing_pair">З’єднати</string>
+    <string name="pairing_pair_unavailable">З’єднати, недоступно, поки не введено 6 цифр</string>
+    <string name="pairing_show_title">Введіть цей PIN-код на телефоні %1$s</string>
+    <string name="pairing_show_body">Тримайте обидва телефони поруч.</string>
+    <string name="pairing_pin_description">PIN-код: %1$s</string>
+    <string name="pairing_enter_title">Введіть PIN-код із телефона %1$s</string>
+    <string name="pairing_enter_body">На телефоні %1$s показано PIN-код із 6 цифр.</string>
+    <string name="pairing_pin_label">PIN-код із 6 цифр</string>
+    <string name="pairing_pin_help">Його видно на телефоні %1$s · %2$d із 6 цифр</string>
+    <string name="pairing_pin_help_description">Його видно на телефоні %1$s. %2$d із 6 цифр.</string>
+    <string name="pairing_waiting_title">З’єднання в пару з %1$s</string>
+    <string name="pairing_waiting_body">Тримайте обидва телефони поруч, доки не завершиться з’єднання.</string>
+    <string name="pairing_progress">З’єднання в пару</string>
+    <string name="pairing_success_title">Швидку передачу ввімкнено</string>
+    <string name="pairing_success_body">Фото і файли для %1$s надсилаються швидкою передачею, коли %1$s поруч. Це тепер видно в профілі %1$s.</string>
+    <string name="pairing_done">Готово</string>
+    <string name="pairing_failure_title">З’єднання в пару не завершено</string>
+    <string name="pairing_failure_body">Тримайте телефони поруч і перевірте, чи ввімкнено Wi-Fi. Потім спробуйте ще раз.</string>
+    <string name="pairing_try_again">Спробувати ще раз</string>
+</resources>

@@ -1,0 +1,22 @@
+<resources>
+    <string name="wipe_close">Tutup tanpa menghapus</string>
+    <string name="wipe_screen_title">Penghapusan darurat</string>
+    <string name="wipe_title">Hapus semuanya?</string>
+    <string name="wipe_body">Ini menghapus semua chat dan identitas Anda. Tindakan ini tidak dapat dibatalkan.</string>
+    <string name="wipe_title_keep_saved">Hapus chat dan identitas Anda?</string>
+    <string name="wipe_body_keep_saved">Ini menghapus semua chat, identitas Anda, dan pesan suara di Pesan tersimpan. Catatan teks di sana biasanya tetap ada di ponsel ini, dan yang diteruskan ke sana dapat menunjukkan dengan siapa Anda berbicara. Tindakan ini tidak dapat dibatalkan.</string>
+    <string name="wipe_failed_title">Penghapusan tidak selesai</string>
+    <string name="wipe_failed_body">Sebagian data masih ada di ponsel ini. Tahan tombolnya lagi untuk mencoba ulang. Jika terus gagal, kosongkan ruang atau hapus aplikasi.</string>
+    <string name="wipe_hold">Tahan untuk menghapus</string>
+    <string name="wipe_covered">Aplikasi lain menutupi layar. Tutup aplikasi itu untuk menghapus.</string>
+    <plurals name="wipe_hold_description">
+        <item quantity="other">Hapus semua data. Ketuk dua kali dan tahan selama %1$d detik</item>
+    </plurals>
+    <plurals name="wipe_hold_description_keep_saved">
+        <item quantity="other">Hapus chat dan identitas Anda. Ketuk dua kali dan tahan selama %1$d detik</item>
+    </plurals>
+    <string name="wipe_progress">Progres menahan untuk menghapus</string>
+    <plurals name="wipe_progress_left">
+        <item quantity="other">Menghapus dalam %1$d detik</item>
+    </plurals>
+</resources>

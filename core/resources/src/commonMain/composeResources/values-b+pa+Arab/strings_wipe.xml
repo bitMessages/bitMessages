@@ -1,0 +1,25 @@
+<resources>
+    <string name="wipe_close">مٹائے بغیر بند کرو</string>
+    <string name="wipe_screen_title">ایمرجنسی وائپ</string>
+    <string name="wipe_title">سبھ کجھ مٹانا اے؟</string>
+    <string name="wipe_body">ایہدے نال ساریاں چیٹاں تے تہاڈی شناخت مٹ جان گیاں۔ ایہ کم واپس نہیں ہو سکدا۔</string>
+    <string name="wipe_title_keep_saved">چیٹاں تے تہاڈی شناخت مٹانی اے؟</string>
+    <string name="wipe_body_keep_saved">ایہدے نال ساریاں چیٹاں، تہاڈی شناخت تے “محفوظ سنیہے” وچ پئے وائس سنیہے مٹ جان گے۔ اوتھے لکھے ہوئے نوٹ عام طور تے ایس فون تے رہندے نیں، تے اوتھے اگے بھیجے ہوئے سنیہیاں توں پتا لگ سکدا اے کہ تسیں کیہدے نال گل کردے او۔ ایہ کم واپس نہیں ہو سکدا۔</string>
+    <string name="wipe_failed_title">وائپ پورا نہیں ہویا</string>
+    <string name="wipe_failed_body">کجھ ڈیٹا اجے وی ایس فون تے اے۔ دوبارہ کوشش لئی بٹن فیر دبا کے رکھو۔ جے وار وار نہ ہووے تے سٹوریج خالی کرو یا ایپ مٹاؤ۔</string>
+    <string name="wipe_hold">مٹان لئی دبا کے رکھو</string>
+    <string name="wipe_covered">کسے ہور ایپ نے سکرین ڈھکی ہوئی اے۔ مٹان لئی اوہنوں بند کرو۔</string>
+    <plurals name="wipe_hold_description">
+        <item quantity="one">سارا ڈیٹا مٹاؤ۔ دو وار ٹیپ کرو تے %1$d سیکنڈ دبا کے رکھو</item>
+        <item quantity="other">سارا ڈیٹا مٹاؤ۔ دو وار ٹیپ کرو تے %1$d سیکنڈ دبا کے رکھو</item>
+    </plurals>
+    <plurals name="wipe_hold_description_keep_saved">
+        <item quantity="one">چیٹاں تے اپنی شناخت مٹاؤ۔ دو وار ٹیپ کرو تے %1$d سیکنڈ دبا کے رکھو</item>
+        <item quantity="other">چیٹاں تے اپنی شناخت مٹاؤ۔ دو وار ٹیپ کرو تے %1$d سیکنڈ دبا کے رکھو</item>
+    </plurals>
+    <string name="wipe_progress">وائپ لئی دبا کے رکھن دی پیش رفت</string>
+    <plurals name="wipe_progress_left">
+        <item quantity="one">%1$d سیکنڈ وچ مٹ جائے گا</item>
+        <item quantity="other">%1$d سیکنڈ وچ مٹ جائے گا</item>
+    </plurals>
+</resources>

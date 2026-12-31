@@ -1,0 +1,57 @@
+<resources>
+    <plurals name="outbox_waiting">
+        <item quantity="one">%1$d várakozik</item>
+        <item quantity="other">%1$d várakozik</item>
+    </plurals>
+    <plurals name="outbox_failed">
+        <item quantity="one">%1$d nincs elküldve</item>
+        <item quantity="other">%1$d nincs elküldve</item>
+    </plurals>
+    <string name="outbox_summary">%1$s · %2$s</string>
+    <string name="outbox_summary_label">%1$s, %2$s</string>
+    <string name="outbox_nothing">Semmi sem várakozik</string>
+    <string name="outbox_line_android">Az akkumulátor-optimalizálás leállíthatja az appot a háttérben.</string>
+    <string name="outbox_line_ios">A kézbesítés lassabb, ha az app nincs megnyitva.</string>
+    <string name="outbox_line_empty">A hatótávon kívüli peereknek és csoporttagoknak szánt üzenetek itt várnak.</string>
+    <string name="outbox_reason_out_of_range">A peer hatótávon kívül van ezóta: %1$s</string>
+    <string name="outbox_reason_out_of_range_now">A peer hatótávon kívül van</string>
+    <string name="outbox_reason_sending">Küldés most</string>
+    <string name="outbox_reason_waiting_recipient">Várakozás a címzett telefonjára</string>
+    <string name="outbox_reason_in_range_not_sent">A peer hatótávon belül van, még nincs elküldve</string>
+    <string name="outbox_reason_no_peers">Nincs peer a közelben ezóta: %1$s</string>
+    <string name="outbox_reason_photo">A fotó akkor megy el, amikor %1$s a közelben van.</string>
+    <string name="outbox_reason_delivered">Kézbesítve: %1$d / %2$d</string>
+    <plurals name="outbox_reason_waiting_members">
+        <item quantity="one">Várakozás %1$d tagra</item>
+        <item quantity="other">Várakozás %1$d tagra</item>
+    </plurals>
+    <string name="outbox_reason_failed">Nem kézbesítve</string>
+    <plurals name="outbox_reason_not_delivered">
+        <item quantity="one">%1$d tagnak nem lett kézbesítve</item>
+        <item quantity="other">%1$d tagnak nem lett kézbesítve</item>
+    </plurals>
+    <string name="outbox_fails_in">%1$d ó múlva lejár</string>
+    <plurals name="outbox_fails_in_label">
+        <item quantity="one">%1$d óra múlva lejár</item>
+        <item quantity="other">%1$d óra múlva lejár</item>
+    </plurals>
+    <string name="outbox_partly_delivered">Kézbesítve: %1$d / %2$d. A küldés időkorlátja letelt</string>
+    <string name="outbox_too_old">Túl régi az újraküldéshez</string>
+    <string name="outbox_cancel">Mégse</string>
+    <string name="outbox_delete">Törlés</string>
+    <string name="outbox_retry">Újra most</string>
+    <string name="outbox_send_again">Újraküldés</string>
+    <string name="outbox_cancel_label">Neki szánt üzenet visszavonása: %1$s</string>
+    <string name="outbox_retry_label">Neki szánt üzenet újraküldése most: %1$s</string>
+    <string name="outbox_delete_label">Neki szánt üzenet törlése: %1$s</string>
+    <string name="outbox_send_again_label">Újraküldés neki: %1$s</string>
+    <plurals name="outbox_send_again_group_label">
+        <item quantity="one">Újraküldés %1$d tagnak, aki nem kapta meg itt: %2$s</item>
+        <item quantity="other">Újraküldés %1$d tagnak, akik nem kapták meg itt: %2$s</item>
+    </plurals>
+    <string name="outbox_card_label">Üzenet neki: %1$s: %2$s. %3$s</string>
+    <string name="outbox_card_group_label">Csoportüzenet ide: %1$s: %2$s. %3$s</string>
+    <string name="outbox_delete_failed">Az üzenet nem törlődött. Próbáld újra.</string>
+    <string name="outbox_send_again_failed">Az üzenet nem lett újraküldve. Próbáld újra.</string>
+    <string name="outbox_send_again_too_old">Az üzenet túl régi az újraküldéshez.</string>
+</resources>

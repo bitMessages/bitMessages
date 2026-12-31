@@ -1,0 +1,19 @@
+<resources>
+    <string name="people_scan_qr">Naskenovat QR kód</string>
+    <string name="people_section_in_area">Teď v této oblasti · %1$d</string>
+    <string name="people_section_in_area_label">Teď v této oblasti, %1$d</string>
+    <string name="people_section_in_area_empty">Teď v této oblasti</string>
+    <string name="people_section_favorites">Oblíbení</string>
+    <string name="people_section_verified">Ověření</string>
+    <string name="people_section_recent">Nedávno vidění</string>
+    <string name="people_section_results">Výsledky pro „%1$s“</string>
+    <string name="people_no_one_refresh">Teď v této oblasti nikdo není. Stažením dolů hledáte znovu.</string>
+    <string name="people_no_one">Teď v této oblasti nikdo není.</string>
+    <string name="people_no_results">Hledání „%1$s“ nikdo neodpovídá.</string>
+    <string name="people_seen">Naposledy %1$s</string>
+    <string name="people_favorite">oblíbené</string>
+    <string name="people_open_profile">Otevřít profil</string>
+    <string name="people_empty_title">Zatím žádní lidé</string>
+    <string name="people_empty_body">Lidé se tu zobrazí, když jsou v této oblasti.</string>
+    <string name="people_no_selection">Vyberte osobu</string>
+</resources>

@@ -1,0 +1,185 @@
+<resources>
+    <!-- C2 Home (the Chats tab), the network sheet and the Archived page. shared/ui screens/tab/chats. -->
+    <!-- The title in the top bar, spelled the same in every language. -->
+    <string name="home_title">bitMessages</string>
+    <!-- The title as read: it has no hint on screen. -->
+    <string name="home_title_label">bitMessages. Long press to start the emergency wipe</string>
+
+    <!-- The countdown to the wipe, started from the title (ADR-039). 1: seconds left. -->
+    <string name="home_wipe_counting">Erasing all data in %1$d s</string>
+    <string name="home_wipe_body">Chats, keys and contacts on this phone. Screen off stops it</string>
+    <!-- With "Also erase Saved messages" off (ADR-052). -->
+    <string name="home_wipe_counting_keep_saved">Erasing chats and your identity in %1$d s</string>
+    <string name="home_wipe_body_keep_saved">Saved messages usually stay. Screen off stops it</string>
+    <!-- Cancel as read. -->
+    <string name="home_wipe_cancel_label">Cancel. Nothing will be erased</string>
+    <string name="home_wipe_stopped">Nothing erased</string>
+    <!-- The list went off the screen while the countdown ran: a dark screen, another app, another tab. -->
+    <string name="home_wipe_stopped_left">Stopped when you left this screen. Nothing erased</string>
+
+    <!-- The network chip's spoken state; the click hint is common_network_details. -->
+    <plurals name="home_chip_in_area">
+        <item quantity="one">%1$d peer in this area. Bluetooth mesh on.</item>
+        <item quantity="other">%1$d peers in this area. Bluetooth mesh on.</item>
+    </plurals>
+    <string name="home_chip_no_peers">No peers in this area. Bluetooth mesh on.</string>
+    <string name="home_chip_bluetooth_on">Bluetooth mesh on.</string>
+    <string name="home_chip_bluetooth_off">Bluetooth is off.</string>
+    <string name="home_chip_bluetooth_not_allowed">Bluetooth is not allowed.</string>
+    <string name="home_chip_location_off">Location is off.</string>
+
+    <!-- The words on the network chip. Not allowed and Location off are the network sheet's. -->
+    <string name="home_chip_short_bluetooth_off">Bluetooth off</string>
+
+    <!-- The card above the list when the mesh cannot run. -->
+    <string name="home_bt_off_title">Bluetooth is off</string>
+    <string name="home_bt_off_body">Turn it on in the phone’s settings. Without it the app cannot find people or send messages.</string>
+    <string name="home_bt_denied_title">Bluetooth is not allowed</string>
+    <string name="home_bt_denied_body">Allow Bluetooth so the app can find peers and send messages.</string>
+    <string name="home_bt_denied_action">Allow Bluetooth</string>
+    <string name="home_location_off_title">Location is off</string>
+    <string name="home_location_off_body">On this Android version the app finds no peers while location is off.</string>
+
+    <string name="home_live_area">Live area</string>
+    <plurals name="home_live_area_sub">
+        <item quantity="one">%1$d in this area · Public</item>
+        <item quantity="other">%1$d in this area · Public</item>
+    </plurals>
+    <plurals name="home_live_area_label">
+        <item quantity="one">Live area, public chat. %1$d peer in this area</item>
+        <item quantity="other">Live area, public chat. %1$d peers in this area</item>
+    </plurals>
+    <!-- Under Live area when no one is there or the mesh cannot run; also spoken in home_live_area_label_state. -->
+    <string name="home_live_area_nobody">Nobody in this area right now</string>
+    <string name="home_live_area_bluetooth_off">Turn on Bluetooth to join</string>
+    <string name="home_live_area_not_allowed">Allow Bluetooth to join</string>
+    <string name="home_live_area_location_off">Turn on location to join</string>
+    <string name="home_live_area_label_state">Live area, public chat. %1$s</string>
+    <string name="home_live_area_label_unknown">Live area, public chat</string>
+
+    <!-- Chat rows. The row is read as "Sam K., group, pinned, muted. Nearby. You: text, delivered. 14:20. 2 unread". -->
+    <string name="home_row_group">group</string>
+    <string name="home_row_pinned">pinned</string>
+    <string name="home_row_muted">muted</string>
+    <plurals name="home_row_hops">
+        <item quantity="one">Via %1$d hop</item>
+        <item quantity="other">Via %1$d hops</item>
+    </plurals>
+    <plurals name="home_row_unread">
+        <item quantity="one">%1$d unread</item>
+        <item quantity="other">%1$d unread</item>
+    </plurals>
+    <string name="home_preview_sender">%1$s: %2$s</string>
+    <!-- Before the text that was not sent, in the error colour. -->
+    <string name="home_preview_draft">Draft:</string>
+    <string name="home_preview_voice">Voice message, %1$s</string>
+    <string name="home_preview_photo">Photo · %1$s</string>
+    <string name="home_preview_photo_label">Photo, %1$s</string>
+    <string name="home_preview_file">%1$s · %2$s</string>
+    <string name="home_preview_file_label">File, %1$s</string>
+    <string name="home_preview_file_label_caption">File, %1$s, %2$s</string>
+    <string name="home_preview_reaction">%1$s reacted %2$s to “%3$s”</string>
+    <string name="home_status_failed">Failed</string>
+
+    <string name="home_action_pin">Pin</string>
+    <string name="home_action_unpin">Unpin</string>
+    <string name="home_action_mute">Mute</string>
+    <string name="home_action_unmute">Unmute</string>
+    <string name="home_action_archive">Archive</string>
+    <string name="home_action_unarchive">Unarchive</string>
+    <string name="home_action_delete">Delete</string>
+    <string name="home_action_open">Open chat</string>
+    <string name="home_action_select">Select</string>
+    <string name="home_action_unselect">Unselect</string>
+
+    <plurals name="home_selected">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
+    <string name="home_cancel_selection">Cancel selection</string>
+
+    <string name="home_archived">Archived</string>
+    <plurals name="home_archived_label">
+        <item quantity="one">Archived, %1$d chat</item>
+        <item quantity="other">Archived, %1$d chats</item>
+    </plurals>
+
+    <!-- Empty list. home_empty_title and home_empty_body are in strings.xml. -->
+    <plurals name="home_empty_peers">
+        <item quantity="one">%1$d peer is in this area. Tap the plus to write to somebody.</item>
+        <item quantity="other">%1$d peers are in this area. Tap the plus to write to somebody.</item>
+    </plurals>
+    <string name="home_empty_open_live">Open live area</string>
+    <string name="home_no_results_title">No chats found</string>
+    <string name="home_no_results_body">No chat matches “%1$s”.</string>
+
+    <string name="home_create">New message or new group</string>
+    <string name="home_new_message">New message</string>
+    <string name="home_new_group_size">Up to %1$d people</string>
+    <string name="home_new_scan">Scan QR code</string>
+    <string name="home_new_scan_body">Verify a friend and start a chat</string>
+    <string name="home_new_bt_off">Bluetooth is off, so nobody nearby is shown. Messages to people you know wait in the Outbox.</string>
+    <string name="home_new_bt_denied">The app may not use Bluetooth, so nobody nearby is shown. Messages to people you know wait in the Outbox.</string>
+    <string name="home_new_location_off">Location is off, so nobody nearby is shown on this Android version. Messages to people you know wait in the Outbox.</string>
+
+    <plurals name="home_snackbar_deleted">
+        <item quantity="one">%1$d chat deleted</item>
+        <item quantity="other">%1$d chats deleted</item>
+    </plurals>
+    <string name="home_snackbar_undo">Undo</string>
+    <plurals name="home_snackbar_left_area">
+        <item quantity="one">You left the area. %1$d group is out of range.</item>
+        <item quantity="other">You left the area. %1$d groups are out of range.</item>
+    </plurals>
+
+    <!-- The network details sheet. Bluetooth mesh is transport_ble in strings.xml. -->
+    <string name="home_network_title">Network</string>
+    <string name="home_network_in_area">In this area</string>
+    <string name="home_network_nearby">Nearby (1 hop)</string>
+    <string name="home_network_via_hops">Via hops (up to 7)</string>
+    <plurals name="home_network_peers">
+        <item quantity="one">%1$d peer</item>
+        <item quantity="other">%1$d peers</item>
+    </plurals>
+    <string name="home_network_fast_transfer">Fast transfer</string>
+    <string name="home_network_battery">Battery mode</string>
+    <string name="home_network_on">On</string>
+    <string name="home_network_off">Off</string>
+    <string name="home_network_not_allowed">Not allowed</string>
+    <string name="home_network_location_off">Location off</string>
+    <string name="home_battery_balanced">Balanced</string>
+    <string name="home_battery_saver">Battery saver</string>
+    <string name="home_battery_always_on">Always on</string>
+    <string name="home_network_settings">Network settings</string>
+
+    <string name="home_archive_back">Back to chats</string>
+    <string name="home_archive_note">A chat comes back to Chats when a new message arrives. Muted chats stay here.</string>
+    <string name="home_archive_empty">No archived chats</string>
+
+    <!-- Row and "seen" times: the weekday this week, else the date ("Mar 3"). Monday first. -->
+    <string-array name="home_weekdays">
+        <item>Mon</item>
+        <item>Tue</item>
+        <item>Wed</item>
+        <item>Thu</item>
+        <item>Fri</item>
+        <item>Sat</item>
+        <item>Sun</item>
+    </string-array>
+    <string-array name="home_months">
+        <item>Jan</item>
+        <item>Feb</item>
+        <item>Mar</item>
+        <item>Apr</item>
+        <item>May</item>
+        <item>Jun</item>
+        <item>Jul</item>
+        <item>Aug</item>
+        <item>Sep</item>
+        <item>Oct</item>
+        <item>Nov</item>
+        <item>Dec</item>
+    </string-array>
+    <!-- %1$d the day of the month, %2$s the month from home_months. -->
+    <string name="home_date">%2$s %1$d</string>
+</resources>

@@ -1,0 +1,21 @@
+<resources>
+    <string name="common_back">Natrag</string>
+    <string name="common_close">Zatvori</string>
+    <string name="common_cancel">Odustani</string>
+    <string name="common_ok">U redu</string>
+    <string name="common_more_options">Više opcija</string>
+    <string name="common_clear_search">Očisti pretraživanje</string>
+    <string name="common_loading">Učitavanje</string>
+    <string name="common_expanded">Prošireno</string>
+    <string name="common_collapsed">Sažeto</string>
+    <string name="common_network_details">Otvori pojedinosti o mreži</string>
+    <string name="common_reactions_show_all">Prikaži tko je reagirao</string>
+    <string name="common_not_saved">Nije spremljeno</string>
+    <plurals name="common_reactions_more">
+        <item quantity="one">Još %1$d reakcija</item>
+        <item quantity="few">Još %1$d reakcije</item>
+        <item quantity="other">Još %1$d reakcija</item>
+    </plurals>
+    <string name="common_clock_title">Provjerite datum i vrijeme</string>
+    <string name="common_clock_body">Ovaj telefon i jedan u blizini imaju različito vrijeme pa se ne mogu povezati. Uključite automatski datum i vrijeme u postavkama.</string>
+</resources>

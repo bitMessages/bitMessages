@@ -1,0 +1,25 @@
+<resources>
+    <string name="wipe_close">Isara nang hindi binubura</string>
+    <string name="wipe_screen_title">Emergency na pagbura</string>
+    <string name="wipe_title">Burahin ang lahat?</string>
+    <string name="wipe_body">Buburahin nito ang lahat ng chat at ang pagkakakilanlan mo. Hindi mo na ito maibabalik.</string>
+    <string name="wipe_title_keep_saved">Burahin ang mga chat at ang pagkakakilanlan mo?</string>
+    <string name="wipe_body_keep_saved">Buburahin nito ang lahat ng chat, ang pagkakakilanlan mo, at ang mga voice message sa Mga naka-save na mensahe. Karaniwang nananatili sa teleponong ito ang mga text na tala roon, at maaaring ipakita ng mga na-forward doon kung sino ang mga kausap mo. Hindi mo na ito maibabalik.</string>
+    <string name="wipe_failed_title">Hindi natapos ang pagbura</string>
+    <string name="wipe_failed_body">May ilang data pa sa teleponong ito. Pindutin ulit nang matagal ang button para subukan ulit. Kung hindi pa rin gumana, magbakante ng storage o i-delete ang app.</string>
+    <string name="wipe_hold">Pindutin nang matagal para burahin</string>
+    <string name="wipe_covered">May ibang app na nakatakip sa screen. Isara ito para makapagbura.</string>
+    <plurals name="wipe_hold_description">
+        <item quantity="one">Burahin ang lahat ng data. Mag-double tap at pindutin nang %1$d segundo</item>
+        <item quantity="other">Burahin ang lahat ng data. Mag-double tap at pindutin nang %1$d segundo</item>
+    </plurals>
+    <plurals name="wipe_hold_description_keep_saved">
+        <item quantity="one">Burahin ang mga chat at ang pagkakakilanlan mo. Mag-double tap at pindutin nang %1$d segundo</item>
+        <item quantity="other">Burahin ang mga chat at ang pagkakakilanlan mo. Mag-double tap at pindutin nang %1$d segundo</item>
+    </plurals>
+    <string name="wipe_progress">Progreso ng pagpindot para magbura</string>
+    <plurals name="wipe_progress_left">
+        <item quantity="one">Buburahin sa loob ng %1$d segundo</item>
+        <item quantity="other">Buburahin sa loob ng %1$d segundo</item>
+    </plurals>
+</resources>

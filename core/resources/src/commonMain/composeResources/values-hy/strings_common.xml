@@ -1,0 +1,20 @@
+<resources>
+    <string name="common_back">Հետ</string>
+    <string name="common_close">Փակել</string>
+    <string name="common_cancel">Չեղարկել</string>
+    <string name="common_ok">Լավ</string>
+    <string name="common_more_options">Այլ ընտրանքներ</string>
+    <string name="common_clear_search">Մաքրել որոնումը</string>
+    <string name="common_loading">Բեռնվում է</string>
+    <string name="common_expanded">Ծավալված է</string>
+    <string name="common_collapsed">Ծալված է</string>
+    <string name="common_network_details">Բացել ցանցի մանրամասները</string>
+    <string name="common_reactions_show_all">Ցույց տալ արձագանքողներին</string>
+    <string name="common_not_saved">Չի պահպանվել</string>
+    <plurals name="common_reactions_more">
+        <item quantity="one">Եվս %1$d արձագանք</item>
+        <item quantity="other">Եվս %1$d արձագանք</item>
+    </plurals>
+    <string name="common_clock_title">Ստուգեք ամսաթիվն ու ժամը</string>
+    <string name="common_clock_body">Այս և մոտակա մեկ այլ հեռախոսի ժամերը տարբեր են, ուստի դրանք չեն կարող միանալ։ Կարգավորումներում միացրեք ամսաթվի և ժամի ավտոմատ որոշումը։</string>
+</resources>

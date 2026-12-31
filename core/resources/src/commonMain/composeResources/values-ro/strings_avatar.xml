@@ -1,0 +1,136 @@
+<resources>
+    <string name="avatar_title">Alege un avatar</string>
+    <string name="avatar_close_label">Închide fără să salvezi</string>
+    <string name="avatar_preview_label">Avatarul tău: %1$s, %2$s</string>
+    <string name="avatar_caption_default">Implicit, creat din cheia ta</string>
+    <string name="avatar_caption_chosen">Îl vor vedea în curând toți cei la care ajunge rețeaua</string>
+    <string name="avatar_shuffle">Amestecă</string>
+    <string name="avatar_kind_shapes">Forme</string>
+    <string name="avatar_kind_emoji">Emoji</string>
+    <string name="avatar_kind_letter">Literă</string>
+    <string name="avatar_color">Culoare</string>
+    <string name="avatar_emoji_label">Emoji %1$s</string>
+    <string name="avatar_letter_label">Litera %1$s</string>
+    <string name="avatar_letter_text">Prima literă a numelui tău, pe culoarea aleasă. Se schimbă când îți schimbi numele.</string>
+    <string name="avatar_group_title">Avatarul grupului</string>
+    <string name="avatar_back_label">Înapoi fără să salvezi</string>
+    <string name="avatar_group_preview_label">Avatarul grupului: %1$s, %2$s</string>
+    <string name="avatar_group_caption_new">Îl văd toți cei din grup</string>
+    <string name="avatar_group_caption_default">Implicit, creat din ID-ul grupului</string>
+    <string name="avatar_group_caption_chosen">Membrii îl văd la următoarea actualizare a grupului</string>
+    <string name="avatar_group_letter_text">Prima literă a numelui grupului, pe culoarea aleasă. Se schimbă când grupul este redenumit.</string>
+    <string name="avatar_use_default">Folosește varianta implicită</string>
+    <string name="avatar_change_label">Schimbă avatarul</string>
+    <string-array name="avatar_shape_names">
+        <item>Pietricică</item>
+        <item>Diamant</item>
+        <item>Vârf</item>
+        <item>Hexagon</item>
+        <item>Picătură</item>
+        <item>Frunză</item>
+        <item>Inimă</item>
+        <item>Semilună</item>
+        <item>Sclipire</item>
+        <item>Stea</item>
+        <item>Explozie</item>
+        <item>Soare</item>
+        <item>Asterisc</item>
+        <item>Clepsidră</item>
+        <item>Morișcă</item>
+        <item>Busolă</item>
+        <item>Trifoi</item>
+        <item>Floare</item>
+        <item>Înflorire</item>
+        <item>Rozetă</item>
+        <item>Boboc</item>
+        <item>Inel</item>
+        <item>Țintă</item>
+        <item>Planetă</item>
+        <item>Dungi</item>
+        <item>Valuri</item>
+        <item>Zigzag</item>
+        <item>Unghiuri</item>
+        <item>Curcubeu</item>
+        <item>Semnal</item>
+        <item>Egalizator</item>
+        <item>Fulger</item>
+        <item>Cinci</item>
+        <item>Triadă</item>
+        <item>Aură</item>
+        <item>Ciorchine</item>
+        <item>Tablă de șah</item>
+        <item>Plăci</item>
+        <item>Inimă pixelată</item>
+        <item>Mozaic textil</item>
+        <item>Zâmbet</item>
+        <item>Clipire</item>
+        <item>Fantomă</item>
+        <item>Pisică</item>
+        <item>Robot</item>
+        <item>Mlădiță</item>
+        <item>Munte</item>
+        <item>Pește</item>
+        <item>Nor</item>
+        <item>Fulg de zăpadă</item>
+        <item>Pin</item>
+        <item>Ciupercă</item>
+        <item>Flacără</item>
+        <item>Cactus</item>
+        <item>Lăbuță</item>
+        <item>Pană</item>
+        <item>Coroană</item>
+        <item>Nestemată</item>
+        <item>Cheie</item>
+        <item>Ancoră</item>
+        <item>Umbrelă</item>
+        <item>Clopoțel</item>
+        <item>Cană</item>
+        <item>Zmeu</item>
+        <item>Cub</item>
+        <item>Spirală</item>
+        <item>Infinit</item>
+        <item>Diez</item>
+        <item>Jumătate</item>
+        <item>Sferturi</item>
+        <item>Ciclu</item>
+        <item>Verigi</item>
+        <item>Bufniță</item>
+        <item>Pasăre</item>
+        <item>Iepuraș</item>
+        <item>Urs</item>
+        <item>Broască</item>
+        <item>Vulpe</item>
+        <item>Fluture</item>
+        <item>Melc</item>
+    </string-array>
+    <string-array name="avatar_color_names">
+        <item>Trandafir deschis</item>
+        <item>Caisă deschis</item>
+        <item>Muștar deschis</item>
+        <item>Mușchi deschis</item>
+        <item>Turcoaz deschis</item>
+        <item>Cer deschis</item>
+        <item>Iris deschis</item>
+        <item>Orhidee deschis</item>
+        <item>Trandafir intens</item>
+        <item>Caisă intens</item>
+        <item>Muștar intens</item>
+        <item>Mușchi intens</item>
+        <item>Turcoaz intens</item>
+        <item>Cer intens</item>
+        <item>Iris intens</item>
+        <item>Orhidee intens</item>
+        <item>Piatră</item>
+        <item>Ceață</item>
+        <item>Grafit</item>
+        <item>Umbra</item>
+        <item>Coral deschis</item>
+        <item>Lime deschis</item>
+        <item>Ocean deschis</item>
+        <item>Violet deschis</item>
+        <item>Coral intens</item>
+        <item>Lime intens</item>
+        <item>Ocean intens</item>
+        <item>Violet intens</item>
+    </string-array>
+</resources>

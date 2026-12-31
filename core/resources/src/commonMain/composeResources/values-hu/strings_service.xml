@@ -1,0 +1,11 @@
+<resources>
+    <string name="service_mesh_channel">Bluetooth-háló</string>
+    <string name="service_mesh_title">A Bluetooth-háló be van kapcsolva</string>
+    <string name="service_mesh_turn_off">Kikapcsolás a háttérben</string>
+    <string name="notification_messages_channel">Üzenetek</string>
+    <string name="notification_new_message">Új üzenet</string>
+    <string name="notification_invitation">Csoportmeghívó</string>
+    <string name="notification_mark_read">Megjelölés olvasottként</string>
+    <string name="notification_reply_not_sent">Nincs elküldve</string>
+    <string name="notification_reply_kept">Nincs elküldve. A szöveged a csevegésben van.</string>
+</resources>

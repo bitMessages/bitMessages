@@ -1,0 +1,31 @@
+<resources>
+    <string name="live_title">აქაური ჩატი</string>
+    <plurals name="live_in_area">
+        <item quantity="one">%1$d ახლომახლო · საჯარო</item>
+        <item quantity="other">%1$d ახლომახლო · საჯარო</item>
+    </plurals>
+    <string name="live_out_of_range">დაფარვის გარეთ</string>
+    <string name="live_public">საჯარო ჩატი</string>
+    <plurals name="live_in_area_description">
+        <item quantity="one">%1$d ახლომახლო, საჯარო</item>
+        <item quantity="other">%1$d ახლომახლო, საჯარო</item>
+    </plurals>
+    <string name="live_banner_public">საჯაროა. დაშიფრული არ არის. წაკითხვა შეუძლია ყველას, ვისაც ქსელი წვდება.</string>
+    <string name="live_nickname_verified">%1$s, დადასტურებულია</string>
+    <string name="live_nickname_fingerprint">%1$s, ანაბეჭდის დასაწყისი: %2$s</string>
+    <string name="live_nickname_options">პარამეტრების გახსნა</string>
+    <string name="live_event_joined">%1$s ახლა ახლომახლოა</string>
+    <string name="live_event_you_left">თქვენ ეს ადგილი დატოვეთ: %1$s</string>
+    <string name="live_empty_title">შეტყობინებები ჯერ არ არის</string>
+    <string name="live_empty_hint">საჯაროა, დაშიფრული არ არის: წაკითხვა შეუძლია ყველას, ვისაც ქსელი წვდება.</string>
+    <string name="live_composer_placeholder">მიწერეთ ყველას ახლომახლო</string>
+    <string name="live_send">გაგზავნა ყველასთან ახლომახლო</string>
+    <string name="live_nobody_near">ახლოს ახლა არავინ არის.</string>
+    <string name="live_not_sent">არ გაიგზავნა</string>
+    <string name="live_still_nobody">ახლოს ისევ არავინ არის. არ გაიგზავნა.</string>
+    <string name="live_still_no_bluetooth">%1$s არ გაიგზავნა.</string>
+    <string name="live_counter_hint">ამ ჩატის შეტყობინება ერთ პაკეტში უნდა ჩაეტიოს.</string>
+    <string name="live_counter_hint_over">აქაური ჩატისთვის ძალიან გრძელია. შეამოკლეთ.</string>
+    <string name="live_action_message_privately">პირადად მიწერა</string>
+    <string name="live_no_private_chat">პირადი ჩატი ვერ გაიხსნა.</string>
+</resources>

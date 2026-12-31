@@ -1,0 +1,57 @@
+<resources>
+    <plurals name="outbox_waiting">
+        <item quantity="one">%1$d ang naghihintay</item>
+        <item quantity="other">%1$d ang naghihintay</item>
+    </plurals>
+    <plurals name="outbox_failed">
+        <item quantity="one">%1$d ang hindi naipadala</item>
+        <item quantity="other">%1$d ang hindi naipadala</item>
+    </plurals>
+    <string name="outbox_summary">%1$s · %2$s</string>
+    <string name="outbox_summary_label">%1$s, %2$s</string>
+    <string name="outbox_nothing">Walang naghihintay</string>
+    <string name="outbox_line_android">Puwedeng pahintuin ng pag-optimize ng baterya ang app sa background.</string>
+    <string name="outbox_line_ios">Mas mabagal ang paghahatid kapag hindi nakabukas ang app.</string>
+    <string name="outbox_line_empty">Dito naghihintay ang mga mensahe sa mga peer at miyembro ng grupo na wala sa saklaw.</string>
+    <string name="outbox_reason_out_of_range">Wala sa saklaw ang peer mula %1$s</string>
+    <string name="outbox_reason_out_of_range_now">Wala sa saklaw ang peer</string>
+    <string name="outbox_reason_sending">Ipinapadala ngayon</string>
+    <string name="outbox_reason_waiting_recipient">Hinihintay ang telepono ng tatanggap</string>
+    <string name="outbox_reason_in_range_not_sent">Nasa saklaw ang peer, hindi pa naipadala</string>
+    <string name="outbox_reason_no_peers">Walang peer sa malapit mula %1$s</string>
+    <string name="outbox_reason_photo">Ipapadala ang larawang ito kapag malapit si %1$s.</string>
+    <string name="outbox_reason_delivered">Naihatid sa %1$d ng %2$d</string>
+    <plurals name="outbox_reason_waiting_members">
+        <item quantity="one">Naghihintay sa %1$d miyembro</item>
+        <item quantity="other">Naghihintay sa %1$d miyembro</item>
+    </plurals>
+    <string name="outbox_reason_failed">Hindi naihatid</string>
+    <plurals name="outbox_reason_not_delivered">
+        <item quantity="one">Hindi naihatid sa %1$d miyembro</item>
+        <item quantity="other">Hindi naihatid sa %1$d miyembro</item>
+    </plurals>
+    <string name="outbox_fails_in">Mag-e-expire sa loob ng %1$d oras</string>
+    <plurals name="outbox_fails_in_label">
+        <item quantity="one">Mag-e-expire sa loob ng %1$d oras</item>
+        <item quantity="other">Mag-e-expire sa loob ng %1$d oras</item>
+    </plurals>
+    <string name="outbox_partly_delivered">Naihatid sa %1$d ng %2$d. Natapos na ang takdang oras ng Outbox</string>
+    <string name="outbox_too_old">Masyado nang luma para ipadala ulit</string>
+    <string name="outbox_cancel">Kanselahin</string>
+    <string name="outbox_delete">I-delete</string>
+    <string name="outbox_retry">Subukan ulit ngayon</string>
+    <string name="outbox_send_again">Ipadala ulit</string>
+    <string name="outbox_cancel_label">Kanselahin ang mensahe kay %1$s</string>
+    <string name="outbox_retry_label">Subukan ulit ngayon ang mensahe kay %1$s</string>
+    <string name="outbox_delete_label">I-delete ang mensahe kay %1$s</string>
+    <string name="outbox_send_again_label">Ipadala ulit kay %1$s</string>
+    <plurals name="outbox_send_again_group_label">
+        <item quantity="one">Ipadala ulit sa %1$d miyembro ng %2$s na hindi nakatanggap nito</item>
+        <item quantity="other">Ipadala ulit sa %1$d miyembro ng %2$s na hindi nakatanggap nito</item>
+    </plurals>
+    <string name="outbox_card_label">Mensahe kay %1$s: %2$s. %3$s</string>
+    <string name="outbox_card_group_label">Mensahe sa grupong %1$s: %2$s. %3$s</string>
+    <string name="outbox_delete_failed">Hindi na-delete ang mensahe. Subukan ulit.</string>
+    <string name="outbox_send_again_failed">Hindi naipadala ulit ang mensahe. Subukan ulit.</string>
+    <string name="outbox_send_again_too_old">Masyado nang luma ang mensahe para ipadala ulit.</string>
+</resources>
