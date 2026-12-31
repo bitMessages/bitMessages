@@ -1,7 +1,7 @@
 name: Release
 
 # Push a tag to release both apps: git tag v1.2.3 && git push origin v1.2.3
-# versionName is the tag without "v", versionCode / build number the run number.
+# versionName is the tag without "v", versionCode / build number the run number + 1000.
 # Secrets: see fastlane/README.md.
 
 on:
@@ -22,7 +22,8 @@ jobs:
       - id: v
         run: |
           echo "version_name=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
-          echo "version_code=$GITHUB_RUN_NUMBER" >> "$GITHUB_OUTPUT"
+          # The first bundle went to Play by hand, and a store never takes a number twice: start well above it.
+          echo "version_code=$((GITHUB_RUN_NUMBER + 1000))" >> "$GITHUB_OUTPUT"
 
   # Android: signed AAB -> Google Play internal and closed testing (drafts); APK -> GitHub Release
   android:
@@ -59,10 +60,13 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
           PLAY_STORE_JSON_KEY: ${{ secrets.PLAY_STORE_JSON_KEY }}
         run: bundle exec fastlane android release
+      # Also when Play refuses the bundle: the APK is built and signed before that upload.
       - name: Upload APK to GitHub Release
+        if: ${{ !cancelled() }}
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           files: app/androidApp/build/outputs/apk/release/*.apk
+          fail_on_unmatched_files: true
           generate_release_notes: true
       # Kept also when the upload fails: Play takes the very first bundle of an app only by hand, in Play Console.
       - name: Retain AAB

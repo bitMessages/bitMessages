@@ -37,8 +37,8 @@ The store listing is in English only (`en-US`), also when the app itself has mor
 would need screenshots in it.
 
 - Android: `metadata/android/<locale>/{title,short_description,full_description}.txt`,
-  `changelogs/default.txt` (Play's "What's New"; the version code is the CI run number, so a per-code file
-  would never match).
+  `changelogs/default.txt` (Play's "What's New"; the version code comes from the CI run number, so a per-code
+  file would never match).
 - iOS: `metadata/ios/<locale>/{name,subtitle,description,promotional_text,keywords,release_notes,privacy_url,support_url}.txt`.
   The release-notes lane fails when a locale has an empty `release_notes.txt`, or when `metadata/ios/` holds anything
   but locale folders, so the category, the copyright line and the review notes are typed in App Store Connect.
@@ -65,20 +65,20 @@ profile and the upload key belong to this app.
 ## Tag-driven releases (`.github/workflows/release.yml`)
 
 `git tag v1.2.3 && git push origin v1.2.3` starts the Android and iOS jobs. The tag gives the version name, the
-run number the version code / build number.
+run number + 1000 the version code / build number: 1001 for the first run. The numbers below are left for bundles
+uploaded by hand.
 
-The first bundle of the app goes up by hand: Play has no app to upload to before it, so the Android job of the first tag
-fails at the upload. Download the AAB from the run's artifacts and upload it in Play Console > Internal testing. From the
-next tag on the job uploads by itself. Do not re-run a job that has uploaded: the run number, and with it the version
-code, stays the same.
+The first bundle of the app went up by hand (version code 1), so the job uploads by itself. When Play refuses a bundle all
+the same, download the AAB from the run's artifacts and upload it in Play Console > Internal testing. Do not re-run a job
+that has uploaded: the run number, and with it the version code, stays the same.
 
-The signed APK goes to the GitHub release of the tag, for people who install without Google Play. It is attached after
-the Play upload, so the first tag has none. The APK is signed with the key in `KEYSTORE_BASE64`. For the APK and the Play
-version to update each other, give Play the same key as the app signing key (Play Console > Play app signing > Change key)
+The signed APK goes to the GitHub release of the tag, for people who install without Google Play. It is attached also
+when the upload to Play fails; without an APK the step fails. The APK is signed with the key in `KEYSTORE_BASE64`. For the
+APK and the Play version to update each other, give Play the same key as the app signing key (Play Console > Play app signing > Change key)
 before the first open testing or production release.
 
 "What's New" goes up with every tag, as a draft. Google Play takes `changelogs/default.txt` with the bundle; type it by hand
-with the first bundle. For the App Store the last job names the version being edited like the tag, or makes it, and uploads
+with a bundle you upload yourself. For the App Store the last job names the version being edited like the tag, or makes it, and uploads
 `release_notes.txt`; an app's first version has no "What's New", so fastlane skips the text then. Write both texts before
 the tag.
 
