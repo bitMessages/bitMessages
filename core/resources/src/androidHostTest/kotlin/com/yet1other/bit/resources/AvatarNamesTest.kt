@@ -10,7 +10,9 @@ import kotlin.test.assertTrue
 class AvatarNamesTest {
     @Test
     fun everyShapeAndColourHasANameOfItsOwn() {
-        listOf("values", "values-ru").forEach { folder ->
+        val folders = File(RESOURCES_PATH).list { _, name -> name == "values" || name.startsWith("values-") }.orEmpty()
+        assertTrue(folders.isNotEmpty(), "no string files found in ${File(RESOURCES_PATH).absolutePath}")
+        folders.forEach { folder ->
             assertNames(folder, "avatar_shape_names", AvatarShapes.all.size)
             assertNames(folder, "avatar_color_names", AvatarPalette.colors.size)
         }
@@ -25,7 +27,7 @@ class AvatarNamesTest {
     }
 
     private fun names(folder: String, array: String): List<String> {
-        val file = File("src/commonMain/composeResources/$folder/strings_avatar.xml")
+        val file = File("$RESOURCES_PATH/$folder/strings_avatar.xml")
         val arrays =
             DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file).getElementsByTagName("string-array")
         val element =
@@ -34,5 +36,10 @@ class AvatarNamesTest {
                 .single { it.attributes.getNamedItem("name").nodeValue == array }
         val children = (0 until element.childNodes.length).map { element.childNodes.item(it) }
         return children.filter { it.nodeName == "item" }.map { it.textContent }
+    }
+
+    private companion object {
+        /** The tests run in core/resources. */
+        const val RESOURCES_PATH = "src/commonMain/composeResources"
     }
 }
