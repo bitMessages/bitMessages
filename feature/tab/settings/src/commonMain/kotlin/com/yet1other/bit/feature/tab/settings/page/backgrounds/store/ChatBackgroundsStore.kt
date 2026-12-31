@@ -1,6 +1,7 @@
 package com.yet1other.bit.feature.tab.settings.page.backgrounds.store
 
 import com.arkivanov.mvikotlin.core.store.Store
+import com.yet1other.bit.domain.settings.model.Appearance
 import com.yet1other.bit.domain.settings.model.ChatBackground
 
 internal interface ChatBackgroundsStore :
@@ -11,7 +12,7 @@ internal interface ChatBackgroundsStore :
     }
 
     data class State(
-        val current: ChatBackground = ChatBackground.None,
+        val current: ChatBackground = Appearance().chatBackground,
     )
 
     sealed interface Label {

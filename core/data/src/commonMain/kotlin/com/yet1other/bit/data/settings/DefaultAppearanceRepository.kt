@@ -32,7 +32,7 @@ internal class DefaultAppearanceRepository(private val settings: SettingDao) : A
                     wallpaperColors = wallpaper == ON,
                     pureBlack = pureBlack == ON,
                     messageTextSize = MessageTextSize.entries.byName(textSize) ?: MessageTextSize.Default,
-                    chatBackground = ChatBackground.entries.byName(background) ?: ChatBackground.None,
+                    chatBackground = ChatBackground.entries.byName(background) ?: Appearance().chatBackground,
                 )
             }
             .shown("read the appearance")

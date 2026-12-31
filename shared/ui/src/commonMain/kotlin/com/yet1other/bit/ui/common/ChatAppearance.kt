@@ -7,7 +7,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.sp
-import com.yet1other.bit.domain.settings.model.ChatBackground
+import com.yet1other.bit.domain.settings.model.Appearance
 import com.yet1other.bit.domain.settings.model.ColorPalette
 import com.yet1other.bit.domain.settings.model.MessageTextSize
 import com.yet1other.bit.resources.AppPalette
@@ -16,7 +16,7 @@ import com.yet1other.bit.resources.AppPalette
 internal val LocalMessageTextSize = staticCompositionLocalOf { MessageTextSize.Default }
 
 /** C21 Chat background; set by App from the setting. */
-internal val LocalChatBackground = staticCompositionLocalOf { ChatBackground.None }
+internal val LocalChatBackground = staticCompositionLocalOf { Appearance().chatBackground }
 
 /**
  * The style of message text in a bubble: body-large at the chosen size (appearance.css line heights). Only the text

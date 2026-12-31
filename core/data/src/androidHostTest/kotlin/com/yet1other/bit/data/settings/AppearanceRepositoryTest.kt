@@ -61,6 +61,16 @@ class AppearanceRepositoryTest {
     }
 
     @Test
+    fun chatsHaveTheGradientUntilABackgroundIsChosenAndNoneStaysAChoice() = runTest {
+        assertEquals(ChatBackground.Gradient, repository.appearance.first().chatBackground)
+
+        repository.setChatBackground(ChatBackground.None)
+
+        assertEquals("none", values.value["chat_background"])
+        assertEquals(ChatBackground.None, repository.appearance.first().chatBackground)
+    }
+
+    @Test
     fun valuesFromANewerVersionReadAsTheDefaults() = runTest {
         settingDao.put("palette", "sunset")
         settingDao.put("message_text_size", "huge")
