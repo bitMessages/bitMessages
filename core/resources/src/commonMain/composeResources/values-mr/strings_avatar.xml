@@ -1,0 +1,136 @@
+<resources>
+    <string name="avatar_title">अवतार निवडा</string>
+    <string name="avatar_close_label">सेव्ह न करता बंद करा</string>
+    <string name="avatar_preview_label">तुमचा अवतार: %1$s, %2$s</string>
+    <string name="avatar_caption_default">डीफॉल्ट, तुमच्या की वरून तयार केलेला</string>
+    <string name="avatar_caption_chosen">नेटवर्कच्या रेंजमधील सर्वांना तो लवकरच दिसेल</string>
+    <string name="avatar_shuffle">बदलून पाहा</string>
+    <string name="avatar_kind_shapes">आकार</string>
+    <string name="avatar_kind_emoji">इमोजी</string>
+    <string name="avatar_kind_letter">अक्षर</string>
+    <string name="avatar_color">रंग</string>
+    <string name="avatar_emoji_label">इमोजी %1$s</string>
+    <string name="avatar_letter_label">अक्षर %1$s</string>
+    <string name="avatar_letter_text">तुमच्या नावाचे पहिले अक्षर, तुम्ही निवडलेल्या रंगावर. नाव बदलल्यावर हेही बदलते.</string>
+    <string name="avatar_group_title">ग्रुपचा अवतार</string>
+    <string name="avatar_back_label">सेव्ह न करता मागे जा</string>
+    <string name="avatar_group_preview_label">ग्रुपचा अवतार: %1$s, %2$s</string>
+    <string name="avatar_group_caption_new">ग्रुपमधील सर्वांना दिसतो</string>
+    <string name="avatar_group_caption_default">डीफॉल्ट, ग्रुपच्या आयडीवरून तयार केलेला</string>
+    <string name="avatar_group_caption_chosen">सदस्यांना तो ग्रुपच्या पुढील अपडेटसोबत दिसेल</string>
+    <string name="avatar_group_letter_text">ग्रुपच्या नावाचे पहिले अक्षर, तुम्ही निवडलेल्या रंगावर. ग्रुपचे नाव बदलल्यावर हेही बदलते.</string>
+    <string name="avatar_use_default">डीफॉल्ट वापरा</string>
+    <string name="avatar_change_label">अवतार बदला</string>
+    <string-array name="avatar_shape_names">
+        <item>गारगोटी</item>
+        <item>चौकट</item>
+        <item>शिखर</item>
+        <item>षटकोन</item>
+        <item>थेंब</item>
+        <item>पान</item>
+        <item>हृदय</item>
+        <item>चंद्रकोर</item>
+        <item>चकाकी</item>
+        <item>तारा</item>
+        <item>स्फोट</item>
+        <item>सूर्य</item>
+        <item>तारांकन</item>
+        <item>वाळूचे घड्याळ</item>
+        <item>भिरभिरे</item>
+        <item>होकायंत्र</item>
+        <item>त्रिदल</item>
+        <item>फूल</item>
+        <item>उमललेले फूल</item>
+        <item>रोझेट</item>
+        <item>मोहोर</item>
+        <item>कडे</item>
+        <item>लक्ष्य</item>
+        <item>ग्रह</item>
+        <item>पट्टे</item>
+        <item>लाटा</item>
+        <item>नागमोडी</item>
+        <item>बाणपट्टे</item>
+        <item>इंद्रधनुष्य</item>
+        <item>सिग्नल</item>
+        <item>इक्वलायझर</item>
+        <item>वीज</item>
+        <item>पाच</item>
+        <item>त्रिकूट</item>
+        <item>प्रभावळ</item>
+        <item>घोस</item>
+        <item>बुद्धिबळपट</item>
+        <item>फरशा</item>
+        <item>पिक्सेल हृदय</item>
+        <item>गोधडी</item>
+        <item>स्मित</item>
+        <item>डोळा मारणे</item>
+        <item>भूत</item>
+        <item>मांजर</item>
+        <item>रोबोट</item>
+        <item>अंकुर</item>
+        <item>डोंगर</item>
+        <item>मासा</item>
+        <item>ढग</item>
+        <item>हिमकण</item>
+        <item>पाइन</item>
+        <item>मशरूम</item>
+        <item>ज्योत</item>
+        <item>निवडुंग</item>
+        <item>पंजा</item>
+        <item>पीस</item>
+        <item>मुकुट</item>
+        <item>रत्न</item>
+        <item>किल्ली</item>
+        <item>नांगर</item>
+        <item>छत्री</item>
+        <item>घंटा</item>
+        <item>मग</item>
+        <item>पतंग</item>
+        <item>घन</item>
+        <item>सर्पिल</item>
+        <item>अनंत</item>
+        <item>हॅश</item>
+        <item>अर्धा</item>
+        <item>चतुर्थांश</item>
+        <item>चक्र</item>
+        <item>साखळी</item>
+        <item>घुबड</item>
+        <item>पक्षी</item>
+        <item>ससा</item>
+        <item>अस्वल</item>
+        <item>बेडूक</item>
+        <item>कोल्हा</item>
+        <item>फुलपाखरू</item>
+        <item>गोगलगाय</item>
+    </string-array>
+    <string-array name="avatar_color_names">
+        <item>फिकट गुलाबी</item>
+        <item>फिकट जर्दाळू</item>
+        <item>फिकट मोहरी</item>
+        <item>फिकट शेवाळी</item>
+        <item>फिकट मोरपंखी</item>
+        <item>फिकट आकाशी</item>
+        <item>फिकट आयरिस</item>
+        <item>फिकट ऑर्किड</item>
+        <item>गडद गुलाबी</item>
+        <item>गडद जर्दाळू</item>
+        <item>गडद मोहरी</item>
+        <item>गडद शेवाळी</item>
+        <item>गडद मोरपंखी</item>
+        <item>गडद आकाशी</item>
+        <item>गडद आयरिस</item>
+        <item>गडद ऑर्किड</item>
+        <item>दगडी</item>
+        <item>धुके</item>
+        <item>ग्रॅफाइट</item>
+        <item>गडद तपकिरी</item>
+        <item>फिकट पोवळे</item>
+        <item>फिकट लिंबू</item>
+        <item>फिकट सागरी</item>
+        <item>फिकट जांभळा</item>
+        <item>गडद पोवळे</item>
+        <item>गडद लिंबू</item>
+        <item>गडद सागरी</item>
+        <item>गडद जांभळा</item>
+    </string-array>
+</resources>

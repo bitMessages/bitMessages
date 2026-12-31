@@ -1,0 +1,23 @@
+<resources>
+    <string name="pairing_ask_title">जलद ट्रान्सफरसाठी पेअर करायचे?</string>
+    <string name="pairing_ask_body">%1$s यांना 1 MB पेक्षा मोठे फोटो आणि फाइल्स पाठवण्यासाठी जलद ट्रान्सफर लागते. %1$s यांच्या फोनशी 6 अंकी PIN वापरून एकदाच पेअर करावे लागते.</string>
+    <string name="pairing_pair">पेअर करा</string>
+    <string name="pairing_pair_unavailable">पेअर करा, 6 अंक भरेपर्यंत उपलब्ध नाही</string>
+    <string name="pairing_show_title">हा PIN %1$s यांच्या फोनवर टाका</string>
+    <string name="pairing_show_body">दोन्ही फोन जवळ ठेवा.</string>
+    <string name="pairing_pin_description">PIN: %1$s</string>
+    <string name="pairing_enter_title">%1$s यांच्या फोनवरील PIN टाका</string>
+    <string name="pairing_enter_body">%1$s यांच्या फोनवर 6 अंकी PIN दिसत आहे.</string>
+    <string name="pairing_pin_label">6 अंकी PIN</string>
+    <string name="pairing_pin_help">%1$s यांच्या फोनवर दाखवला आहे · 6 पैकी %2$d अंक</string>
+    <string name="pairing_pin_help_description">%1$s यांच्या फोनवर दाखवला आहे. 6 पैकी %2$d अंक.</string>
+    <string name="pairing_waiting_title">%1$s यांच्याशी पेअर करत आहे</string>
+    <string name="pairing_waiting_body">पेअरिंग पूर्ण होईपर्यंत दोन्ही फोन जवळ ठेवा.</string>
+    <string name="pairing_progress">पेअर करत आहे</string>
+    <string name="pairing_success_title">जलद ट्रान्सफर चालू आहे</string>
+    <string name="pairing_success_body">%1$s जवळ असताना फोटो आणि फाइल्स जलद ट्रान्सफरने जातील. %1$s यांच्या प्रोफाइलवर आता हे दिसते.</string>
+    <string name="pairing_done">झाले</string>
+    <string name="pairing_failure_title">पेअरिंग पूर्ण झाले नाही</string>
+    <string name="pairing_failure_body">दोन्ही फोन जवळ ठेवा आणि Wi-Fi चालू असल्याची खात्री करा. मग पुन्हा प्रयत्न करा.</string>
+    <string name="pairing_try_again">पुन्हा प्रयत्न करा</string>
+</resources>

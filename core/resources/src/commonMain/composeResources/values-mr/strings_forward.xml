@@ -1,0 +1,12 @@
+<resources>
+    <plurals name="forward_done">
+        <item quantity="one">%1$d चॅटला फॉरवर्ड केले</item>
+        <item quantity="other">%1$d चॅटला फॉरवर्ड केले</item>
+    </plurals>
+    <string name="forward_failed">फॉरवर्ड करता आले नाही</string>
+    <string name="forward_partly">काही मेसेज फॉरवर्ड झाले नाहीत</string>
+    <plurals name="forward_count">
+        <item quantity="one">%1$d मेसेज</item>
+        <item quantity="other">%1$d मेसेज</item>
+    </plurals>
+</resources>

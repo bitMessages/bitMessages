@@ -1,0 +1,31 @@
+<resources>
+    <string name="live_title">लाइव्ह कट्टा</string>
+    <plurals name="live_in_area">
+        <item quantity="one">जवळपास %1$d · सार्वजनिक</item>
+        <item quantity="other">जवळपास %1$d · सार्वजनिक</item>
+    </plurals>
+    <string name="live_out_of_range">रेंजबाहेर</string>
+    <string name="live_public">सार्वजनिक चॅट</string>
+    <plurals name="live_in_area_description">
+        <item quantity="one">जवळपास %1$d, सार्वजनिक</item>
+        <item quantity="other">जवळपास %1$d, सार्वजनिक</item>
+    </plurals>
+    <string name="live_banner_public">सार्वजनिक. एन्क्रिप्टेड नाही. नेटवर्कच्या रेंजमधील कोणीही हे वाचू शकते.</string>
+    <string name="live_nickname_verified">%1$s, पडताळणी झाली</string>
+    <string name="live_nickname_fingerprint">%1$s, फिंगरप्रिंटची सुरुवात %2$s</string>
+    <string name="live_nickname_options">पर्याय उघडा</string>
+    <string name="live_event_joined">%1$s आता जवळपास आहेत</string>
+    <string name="live_event_you_left">तुम्ही परिसर सोडला: %1$s</string>
+    <string name="live_empty_title">अजून मेसेज नाहीत</string>
+    <string name="live_empty_hint">सार्वजनिक, एन्क्रिप्टेड नाही: नेटवर्कच्या रेंजमधील कोणीही हे वाचू शकते.</string>
+    <string name="live_composer_placeholder">जवळपासच्या सर्वांना लिहा</string>
+    <string name="live_send">जवळपासच्या सर्वांना पाठवा</string>
+    <string name="live_nobody_near">आत्ता जवळ कोणी नाही.</string>
+    <string name="live_not_sent">पाठवला नाही</string>
+    <string name="live_still_nobody">अजूनही जवळ कोणी नाही. पाठवला नाही.</string>
+    <string name="live_still_no_bluetooth">%1$s पाठवला नाही.</string>
+    <string name="live_counter_hint">लाइव्ह मेसेज एका पॅकेटमध्ये मावायला हवा.</string>
+    <string name="live_counter_hint_over">लाइव्ह कट्ट्यासाठी खूप मोठा आहे. लहान करा.</string>
+    <string name="live_action_message_privately">खाजगी मेसेज पाठवा</string>
+    <string name="live_no_private_chat">खाजगी चॅट उघडता आली नाही.</string>
+</resources>

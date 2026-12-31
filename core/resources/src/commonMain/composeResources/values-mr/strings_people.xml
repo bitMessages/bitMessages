@@ -1,0 +1,19 @@
+<resources>
+    <string name="people_scan_qr">QR कोड स्कॅन करा</string>
+    <string name="people_section_in_area">आत्ता जवळपास · %1$d</string>
+    <string name="people_section_in_area_label">आत्ता जवळपास, %1$d</string>
+    <string name="people_section_in_area_empty">आत्ता जवळपास</string>
+    <string name="people_section_favorites">आवडते</string>
+    <string name="people_section_verified">पडताळणी झाली</string>
+    <string name="people_section_recent">अलीकडे दिसलेले</string>
+    <string name="people_section_results">“%1$s” साठी निकाल</string>
+    <string name="people_no_one_refresh">आत्ता जवळपास कोणी नाही. पुन्हा शोधण्यासाठी खाली ओढा.</string>
+    <string name="people_no_one">आत्ता जवळपास कोणी नाही.</string>
+    <string name="people_no_results">“%1$s” शी जुळणारे कोणी नाही.</string>
+    <string name="people_seen">शेवटचे दिसले: %1$s</string>
+    <string name="people_favorite">आवडते</string>
+    <string name="people_open_profile">प्रोफाइल उघडा</string>
+    <string name="people_empty_title">अजून कोणी नाही</string>
+    <string name="people_empty_body">लोक जवळपास असल्यावर इथे दिसतात.</string>
+    <string name="people_no_selection">व्यक्ती निवडा</string>
+</resources>

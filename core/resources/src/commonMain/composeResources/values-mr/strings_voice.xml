@@ -1,0 +1,4 @@
+<resources>
+    <string name="voice_microphone_denied">व्हॉइस मेसेज रेकॉर्ड करण्यासाठी सेटिंग्जमध्ये या ॲपला मायक्रोफोनची परवानगी द्या.</string>
+    <string name="voice_recording_failed">व्हॉइस मेसेज रेकॉर्ड करता आला नाही. पुन्हा प्रयत्न करा.</string>
+</resources>
