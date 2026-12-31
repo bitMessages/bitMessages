@@ -1,0 +1,31 @@
+<resources>
+    <string name="live_title">نیڑے دی لائیو چیٹ</string>
+    <plurals name="live_in_area">
+        <item quantity="one">ایس علاقے وچ %1$d · عوامی</item>
+        <item quantity="other">ایس علاقے وچ %1$d · عوامی</item>
+    </plurals>
+    <string name="live_out_of_range">رینج توں باہر</string>
+    <string name="live_public">عوامی چیٹ</string>
+    <plurals name="live_in_area_description">
+        <item quantity="one">ایس علاقے وچ %1$d، عوامی</item>
+        <item quantity="other">ایس علاقے وچ %1$d، عوامی</item>
+    </plurals>
+    <string name="live_banner_public">عوامی۔ انکرپٹڈ نہیں۔ میش جنہاں تک پہنچدا اے، اوہ سارے ایہ پڑھ سکدے نیں۔</string>
+    <string name="live_nickname_verified">%1$s، تصدیق شدہ</string>
+    <string name="live_nickname_fingerprint">%1$s، فنگر پرنٹ دا شروع %2$s</string>
+    <string name="live_nickname_options">اختیار کھولو</string>
+    <string name="live_event_joined">%1$s ایس علاقے وچ آئے</string>
+    <string name="live_event_you_left">تسیں علاقے وچوں چلے گئے · %1$s</string>
+    <string name="live_empty_title">اجے کوئی سنیہا نہیں</string>
+    <string name="live_empty_hint">عوامی، انکرپٹڈ نہیں: میش جنہاں تک پہنچدا اے، اوہ سارے پڑھ سکدے نیں۔</string>
+    <string name="live_composer_placeholder">ایس علاقے وچ ساریاں نوں لکھو</string>
+    <string name="live_send">ایس علاقے وچ ساریاں نوں بھیجو</string>
+    <string name="live_nobody_near">ہن نیڑے کوئی نہیں۔</string>
+    <string name="live_not_sent">نہیں بھیجیا گیا</string>
+    <string name="live_still_nobody">اجے وی نیڑے کوئی نہیں۔ نہیں بھیجیا گیا۔</string>
+    <string name="live_still_no_bluetooth">%1$s نہیں بھیجیا گیا۔</string>
+    <string name="live_counter_hint">لائیو چیٹ دا سنیہا اک پیکٹ وچ آنا چاہیدا اے۔</string>
+    <string name="live_counter_hint_over">لائیو چیٹ لئی بہت لما اے۔ چھوٹا کرو۔</string>
+    <string name="live_action_message_privately">نجی سنیہا بھیجو</string>
+    <string name="live_no_private_chat">نجی چیٹ نہیں کھل سکی۔</string>
+</resources>

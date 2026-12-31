@@ -1,0 +1,16 @@
+<resources>
+    <string name="database_now_title">فون ہن تہاڈے سنیہیاں تک رسائی نہیں دے رہیا</string>
+    <string name="database_now_body">اوہ اجے وی ایسے فون تے نیں۔ ایپ ہر وار کھلن تے دوبارہ کوشش کردی اے۔ جے اینج ای رہوے تے فون ری سٹارٹ کرو۔</string>
+    <string name="database_not_ready_title">ایپ ہن شروع نہیں ہو سکدی</string>
+    <string name="database_not_ready_body">فون ہن ایپ نوں اپنیاں چابیاں محفوظ نہیں کرن دے رہیا۔ ایپ ہر وار کھلن تے دوبارہ کوشش کردی اے۔ جے اینج ای رہوے تے فون ری سٹارٹ کرو۔</string>
+    <string name="database_damaged_title">تہاڈے سنیہے نہیں کھل رہے</string>
+    <string name="database_damaged_body">پہلاں فون ری سٹارٹ کرو، فیر دوبارہ کوشش کرو۔ جے ایہدے نال گل نہ بنے تے تسیں سبھ کجھ مٹا کے نویں سریوں شروع کر سکدے او۔</string>
+    <string name="database_unreadable_title">تہاڈے سنیہے ایس فون تے کھولے نہیں جا سکدے</string>
+    <string name="database_unreadable_body">اوہ واپس نہیں مل سکدے۔ ایپ دوبارہ ورتن لئی سبھ کجھ مٹا کے نویں سریوں شروع کرو۔</string>
+    <string name="database_broken_title">ایس فون تے کجھ سنیہے پڑھے نہیں جا سکدے</string>
+    <string name="database_broken_body">کجھ وی نہیں مٹایا گیا۔ دوبارہ کوشش کرو، یا پہلاں فون ری سٹارٹ کرو۔ فیر ایپ اپنا محفوظ کیتا سبھ کجھ چیک کردی اے، جیہدے وچ کجھ ویلا لگ سکدا اے۔ جے ایہدے نال گل نہ بنے تے تسیں سبھ کجھ مٹا کے نویں سریوں شروع کر سکدے او۔ اودوں تہاڈے سنیہے، رابطے تے شناخت چلے جان گے۔</string>
+    <string name="database_older_body">ایہ اک پرانے ٹیسٹ ورژن دے نیں تے واپس نہیں مل سکدے۔ ایپ دوبارہ ورتن لئی سبھ کجھ مٹا کے نویں سریوں شروع کرو۔</string>
+    <string name="database_try_again">دوبارہ کوشش کرو</string>
+    <string name="database_trying">کوشش جاری اے…</string>
+    <string name="database_erase">مٹا کے نویں سریوں شروع کرو</string>
+</resources>

@@ -1,0 +1,136 @@
+<resources>
+    <string name="avatar_title">اوتار چنو</string>
+    <string name="avatar_close_label">محفوظ کیتے بغیر بند کرو</string>
+    <string name="avatar_preview_label">تہاڈا اوتار: %1$s، %2$s</string>
+    <string name="avatar_caption_default">ڈیفالٹ، تہاڈی چابی توں بنیا</string>
+    <string name="avatar_caption_chosen">میش جنہاں تک پہنچدا اے، اوہناں ساریاں نوں ایہ چھیتی دسے گا</string>
+    <string name="avatar_shuffle">بدل کے ویکھو</string>
+    <string name="avatar_kind_shapes">شکلاں</string>
+    <string name="avatar_kind_emoji">ایموجی</string>
+    <string name="avatar_kind_letter">حرف</string>
+    <string name="avatar_color">رنگ</string>
+    <string name="avatar_emoji_label">ایموجی %1$s</string>
+    <string name="avatar_letter_label">حرف %1$s</string>
+    <string name="avatar_letter_text">تہاڈے ناں دا پہلا حرف، تہاڈے چنے رنگ تے۔ ناں بدلو تے ایہ وی بدل جاندا اے۔</string>
+    <string name="avatar_group_title">گروپ دا اوتار</string>
+    <string name="avatar_back_label">محفوظ کیتے بغیر واپس جاؤ</string>
+    <string name="avatar_group_preview_label">گروپ دا اوتار: %1$s، %2$s</string>
+    <string name="avatar_group_caption_new">ایہ گروپ وچ ساریاں نوں دسدا اے</string>
+    <string name="avatar_group_caption_default">ڈیفالٹ، گروپ دی ID توں بنیا</string>
+    <string name="avatar_group_caption_chosen">ممبراں نوں ایہ گروپ دے اگلے اپ ڈیٹ نال دسے گا</string>
+    <string name="avatar_group_letter_text">گروپ دے ناں دا پہلا حرف، تہاڈے چنے رنگ تے۔ گروپ دا ناں بدلے تے ایہ وی بدل جاندا اے۔</string>
+    <string name="avatar_use_default">ڈیفالٹ ورتو</string>
+    <string name="avatar_change_label">اوتار بدلو</string>
+    <string-array name="avatar_shape_names">
+        <item>گیٹا</item>
+        <item>ہیرا</item>
+        <item>چوٹی</item>
+        <item>چھ کونا</item>
+        <item>بوند</item>
+        <item>پتا</item>
+        <item>دل</item>
+        <item>ادھا چن</item>
+        <item>چمک</item>
+        <item>تارا</item>
+        <item>دھماکا</item>
+        <item>سورج</item>
+        <item>تارا نشان</item>
+        <item>ریت گھڑی</item>
+        <item>پھرکی</item>
+        <item>کمپاس</item>
+        <item>تن پتی</item>
+        <item>پھل</item>
+        <item>کھڑیا پھل</item>
+        <item>روزیٹ</item>
+        <item>کلی</item>
+        <item>چھلا</item>
+        <item>نشانہ</item>
+        <item>سیارہ</item>
+        <item>دھاریاں</item>
+        <item>لہراں</item>
+        <item>ونگی ٹیڑھی لکیر</item>
+        <item>تیر</item>
+        <item>ست رنگی پینگ</item>
+        <item>سگنل</item>
+        <item>ایکولائزر</item>
+        <item>بجلی</item>
+        <item>پنج</item>
+        <item>تکڑی</item>
+        <item>ہالہ</item>
+        <item>گچھا</item>
+        <item>ڈبیاں</item>
+        <item>ٹائلاں</item>
+        <item>پکسل دل</item>
+        <item>رضائی</item>
+        <item>مسکان</item>
+        <item>اکھ مارنا</item>
+        <item>بھوت</item>
+        <item>بلی</item>
+        <item>روبوٹ</item>
+        <item>کونپل</item>
+        <item>پہاڑ</item>
+        <item>مچھی</item>
+        <item>بدل</item>
+        <item>برف دا گالا</item>
+        <item>چیڑ</item>
+        <item>کھمب</item>
+        <item>لاٹ</item>
+        <item>کیکٹس</item>
+        <item>پنجہ</item>
+        <item>کھنب</item>
+        <item>تاج</item>
+        <item>نگینہ</item>
+        <item>چابی</item>
+        <item>لنگر</item>
+        <item>چھتری</item>
+        <item>گھنٹی</item>
+        <item>مگ</item>
+        <item>پتنگ</item>
+        <item>مکعب</item>
+        <item>چکر دار</item>
+        <item>لامحدود</item>
+        <item>ہیش</item>
+        <item>ادھ</item>
+        <item>چوتھائی</item>
+        <item>چکر</item>
+        <item>کڑیاں</item>
+        <item>الو</item>
+        <item>پنچھی</item>
+        <item>خرگوش</item>
+        <item>رچھ</item>
+        <item>ڈڈو</item>
+        <item>لومبڑی</item>
+        <item>تتلی</item>
+        <item>گھوگا</item>
+    </string-array>
+    <string-array name="avatar_color_names">
+        <item>ہلکا گلاب</item>
+        <item>ہلکا خرمانی</item>
+        <item>ہلکا سرہوں</item>
+        <item>ہلکا کائی</item>
+        <item>ہلکا فیروزی</item>
+        <item>ہلکا اسمانی</item>
+        <item>ہلکا آئرس</item>
+        <item>ہلکا آرکڈ</item>
+        <item>گوڑھا گلاب</item>
+        <item>گوڑھا خرمانی</item>
+        <item>گوڑھا سرہوں</item>
+        <item>گوڑھا کائی</item>
+        <item>گوڑھا فیروزی</item>
+        <item>گوڑھا اسمانی</item>
+        <item>گوڑھا آئرس</item>
+        <item>گوڑھا آرکڈ</item>
+        <item>پتھر</item>
+        <item>دھند</item>
+        <item>گریفائٹ</item>
+        <item>گیروا</item>
+        <item>ہلکا مونگا</item>
+        <item>ہلکا نمبو</item>
+        <item>ہلکا سمندری</item>
+        <item>ہلکا جامنی</item>
+        <item>گوڑھا مونگا</item>
+        <item>گوڑھا نمبو</item>
+        <item>گوڑھا سمندری</item>
+        <item>گوڑھا جامنی</item>
+    </string-array>
+</resources>

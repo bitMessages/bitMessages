@@ -1,0 +1,11 @@
+<resources>
+    <string name="service_mesh_channel">Bluetooth میش</string>
+    <string name="service_mesh_title">Bluetooth میش آن اے</string>
+    <string name="service_mesh_turn_off">بیک گراؤنڈ وچ بند کرو</string>
+    <string name="notification_messages_channel">سنیہے</string>
+    <string name="notification_new_message">نواں سنیہا</string>
+    <string name="notification_invitation">گروپ دی دعوت</string>
+    <string name="notification_mark_read">پڑھیا ہویا کرو</string>
+    <string name="notification_reply_not_sent">نہیں بھیجیا گیا</string>
+    <string name="notification_reply_kept">نہیں بھیجیا گیا۔ تہاڈی لکھت چیٹ وچ اے۔</string>
+</resources>

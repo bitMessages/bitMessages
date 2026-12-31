@@ -1,0 +1,20 @@
+<resources>
+    <string name="search_open">لبھو</string>
+    <string name="search_close">لبھنا بند کرو</string>
+    <string name="search_close_to_tab">لبھنا بند کرو، %1$s تے واپس جاؤ</string>
+    <string name="tab_search_chats">چیٹاں لبھو</string>
+    <string name="tab_search_people">لوک لبھو</string>
+    <string name="search_all_chats">ساریاں چیٹاں</string>
+    <string name="search_everyone">سارے لوک</string>
+    <string name="search_group_chats">چیٹاں</string>
+    <string name="search_group_people">لوک</string>
+    <string name="search_recent">حالیہ</string>
+    <string name="search_recent_clear_all">سبھ ہٹاؤ</string>
+    <string name="search_recent_remove">%1$s نوں حالیہ وچوں ہٹاؤ</string>
+    <string name="search_no_results">“%1$s” لئی کوئی نتیجہ نہیں</string>
+    <string name="search_no_results_hint">ہن چیٹاں دے ناں تے لوک لبھے جا سکدے نیں۔ سنیہیاں دی لکھت وچ لبھنا بعد دے اپ ڈیٹ وچ آئے گا۔</string>
+    <plurals name="search_results_count">
+        <item quantity="one">%1$d نتیجہ</item>
+        <item quantity="other">%1$d نتیجے</item>
+    </plurals>
+</resources>

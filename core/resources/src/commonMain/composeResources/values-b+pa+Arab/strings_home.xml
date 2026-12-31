@@ -1,0 +1,153 @@
+<resources>
+    <string name="home_title">bitMessages</string>
+    <string name="home_title_label">bitMessages۔ ایمرجنسی وائپ شروع کرن لئی دیر تک دباؤ</string>
+    <string name="home_wipe_counting">%1$d سیکنڈ وچ سارا ڈیٹا مٹ جائے گا</string>
+    <string name="home_wipe_body">ایس فون دیاں چیٹاں، چابیاں تے رابطے۔ سکرین بند کرن نال ایہ رک جاندا اے</string>
+    <string name="home_wipe_counting_keep_saved">%1$d سیکنڈ وچ چیٹاں تے تہاڈی شناخت مٹ جان گیاں</string>
+    <string name="home_wipe_body_keep_saved">“محفوظ سنیہے” عام طور تے رہندے نیں۔ سکرین بند کرن نال ایہ رک جاندا اے</string>
+    <string name="home_wipe_cancel_label">رہن دیو۔ کجھ نہیں مٹے گا</string>
+    <string name="home_wipe_stopped">کجھ نہیں مٹیا</string>
+    <string name="home_wipe_stopped_left">سکرین چھڈن تے رک گیا۔ کجھ نہیں مٹیا</string>
+    <plurals name="home_chip_in_area">
+        <item quantity="one">ایس علاقے وچ %1$d بندہ۔ Bluetooth میش آن اے۔</item>
+        <item quantity="other">ایس علاقے وچ %1$d لوک۔ Bluetooth میش آن اے۔</item>
+    </plurals>
+    <string name="home_chip_no_peers">ایس علاقے وچ کوئی نہیں۔ Bluetooth میش آن اے۔</string>
+    <string name="home_chip_bluetooth_on">Bluetooth میش آن اے۔</string>
+    <string name="home_chip_bluetooth_off">Bluetooth بند اے۔</string>
+    <string name="home_chip_bluetooth_not_allowed">Bluetooth دی اجازت نہیں۔</string>
+    <string name="home_chip_location_off">لوکیشن بند اے۔</string>
+    <string name="home_chip_short_bluetooth_off">Bluetooth بند</string>
+    <string name="home_bt_off_title">Bluetooth بند اے</string>
+    <string name="home_bt_off_body">ایہنوں فون دیاں سیٹنگاں وچ آن کرو۔ ایہدے بغیر ایپ لوکاں نوں لبھ یا سنیہے بھیج نہیں سکدی۔</string>
+    <string name="home_bt_denied_title">Bluetooth دی اجازت نہیں</string>
+    <string name="home_bt_denied_body">Bluetooth دی اجازت دیو تاں جے ایپ لوکاں نوں لبھ سکے تے سنیہے بھیج سکے۔</string>
+    <string name="home_bt_denied_action">Bluetooth دی اجازت دیو</string>
+    <string name="home_location_off_title">لوکیشن بند اے</string>
+    <string name="home_location_off_body">Android دے ایس ورژن تے لوکیشن بند ہووے تے ایپ نوں کوئی نہیں لبھدا۔</string>
+    <string name="home_live_area">نیڑے دی لائیو چیٹ</string>
+    <plurals name="home_live_area_sub">
+        <item quantity="one">ایس علاقے وچ %1$d · عوامی</item>
+        <item quantity="other">ایس علاقے وچ %1$d · عوامی</item>
+    </plurals>
+    <plurals name="home_live_area_label">
+        <item quantity="one">نیڑے دی لائیو چیٹ، عوامی۔ ایس علاقے وچ %1$d بندہ</item>
+        <item quantity="other">نیڑے دی لائیو چیٹ، عوامی۔ ایس علاقے وچ %1$d لوک</item>
+    </plurals>
+    <string name="home_live_area_nobody">ایس علاقے وچ ہن کوئی نہیں</string>
+    <string name="home_live_area_bluetooth_off">شامل ہون لئی Bluetooth آن کرو</string>
+    <string name="home_live_area_not_allowed">شامل ہون لئی Bluetooth دی اجازت دیو</string>
+    <string name="home_live_area_location_off">شامل ہون لئی لوکیشن آن کرو</string>
+    <string name="home_live_area_label_state">نیڑے دی لائیو چیٹ، عوامی۔ %1$s</string>
+    <string name="home_live_area_label_unknown">نیڑے دی لائیو چیٹ، عوامی</string>
+    <string name="home_row_group">گروپ</string>
+    <string name="home_row_pinned">پن کیتی</string>
+    <string name="home_row_muted">میوٹ</string>
+    <plurals name="home_row_hops">
+        <item quantity="one">%1$d ہاپ راہیں</item>
+        <item quantity="other">%1$d ہاپ راہیں</item>
+    </plurals>
+    <plurals name="home_row_unread">
+        <item quantity="one">%1$d ان پڑھیا</item>
+        <item quantity="other">%1$d ان پڑھے</item>
+    </plurals>
+    <string name="home_preview_sender">%1$s: %2$s</string>
+    <string name="home_preview_draft">ڈرافٹ:</string>
+    <string name="home_preview_voice">وائس سنیہا، %1$s</string>
+    <string name="home_preview_photo">فوٹو · %1$s</string>
+    <string name="home_preview_photo_label">فوٹو، %1$s</string>
+    <string name="home_preview_file">%1$s · %2$s</string>
+    <string name="home_preview_file_label">فائل، %1$s</string>
+    <string name="home_preview_file_label_caption">فائل، %1$s، %2$s</string>
+    <string name="home_preview_reaction">“%3$s” تے %1$s دا ری ایکشن: %2$s</string>
+    <string name="home_status_failed">نہیں بھیجیا گیا</string>
+    <string name="home_action_pin">پن کرو</string>
+    <string name="home_action_unpin">پن ہٹاؤ</string>
+    <string name="home_action_mute">میوٹ کرو</string>
+    <string name="home_action_unmute">ان میوٹ کرو</string>
+    <string name="home_action_archive">آرکائیو کرو</string>
+    <string name="home_action_unarchive">آرکائیو وچوں کڈھو</string>
+    <string name="home_action_delete">مٹاؤ</string>
+    <string name="home_action_open">چیٹ کھولو</string>
+    <string name="home_action_select">چنو</string>
+    <string name="home_action_unselect">چون ہٹاؤ</string>
+    <plurals name="home_selected">
+        <item quantity="one">%1$d چنیا</item>
+        <item quantity="other">%1$d چنے</item>
+    </plurals>
+    <string name="home_cancel_selection">چون ختم کرو</string>
+    <string name="home_archived">آرکائیو</string>
+    <plurals name="home_archived_label">
+        <item quantity="one">آرکائیو، %1$d چیٹ</item>
+        <item quantity="other">آرکائیو، %1$d چیٹاں</item>
+    </plurals>
+    <plurals name="home_empty_peers">
+        <item quantity="one">ایس علاقے وچ %1$d بندہ اے۔ کسے نوں لکھن لئی پلس تے ٹیپ کرو۔</item>
+        <item quantity="other">ایس علاقے وچ %1$d لوک نیں۔ کسے نوں لکھن لئی پلس تے ٹیپ کرو۔</item>
+    </plurals>
+    <string name="home_empty_open_live">نیڑے دی لائیو چیٹ کھولو</string>
+    <string name="home_no_results_title">کوئی چیٹ نہیں لبھی</string>
+    <string name="home_no_results_body">“%1$s” نال رلدی کوئی چیٹ نہیں۔</string>
+    <string name="home_create">نواں سنیہا یا نواں گروپ</string>
+    <string name="home_new_message">نواں سنیہا</string>
+    <string name="home_new_group_size">ودھ توں ودھ %1$d لوک</string>
+    <string name="home_new_scan">QR کوڈ سکین کرو</string>
+    <string name="home_new_scan_body">دوست دی تصدیق کرو تے چیٹ شروع کرو</string>
+    <string name="home_new_bt_off">Bluetooth بند اے، ایس لئی نیڑے کوئی نہیں دسدا۔ تہاڈے جانن والیاں لئی سنیہے آؤٹ باکس وچ انتظار کردے نیں۔</string>
+    <string name="home_new_bt_denied">ایپ نوں Bluetooth دی اجازت نہیں، ایس لئی نیڑے کوئی نہیں دسدا۔ تہاڈے جانن والیاں لئی سنیہے آؤٹ باکس وچ انتظار کردے نیں۔</string>
+    <string name="home_new_location_off">لوکیشن بند اے، ایس لئی Android دے ایس ورژن تے نیڑے کوئی نہیں دسدا۔ تہاڈے جانن والیاں لئی سنیہے آؤٹ باکس وچ انتظار کردے نیں۔</string>
+    <plurals name="home_snackbar_deleted">
+        <item quantity="one">%1$d چیٹ مٹائی گئی</item>
+        <item quantity="other">%1$d چیٹاں مٹائیاں گئیاں</item>
+    </plurals>
+    <string name="home_snackbar_undo">واپس لیاؤ</string>
+    <plurals name="home_snackbar_left_area">
+        <item quantity="one">تسیں علاقے وچوں چلے گئے۔ %1$d گروپ رینج توں باہر اے۔</item>
+        <item quantity="other">تسیں علاقے وچوں چلے گئے۔ %1$d گروپ رینج توں باہر نیں۔</item>
+    </plurals>
+    <string name="home_network_title">نیٹ ورک</string>
+    <string name="home_network_in_area">ایس علاقے وچ</string>
+    <string name="home_network_nearby">نیڑے (1 ہاپ)</string>
+    <string name="home_network_via_hops">ہاپ راہیں (7 تک)</string>
+    <plurals name="home_network_peers">
+        <item quantity="one">%1$d بندہ</item>
+        <item quantity="other">%1$d لوک</item>
+    </plurals>
+    <string name="home_network_fast_transfer">تیز ٹرانسفر</string>
+    <string name="home_network_battery">بیٹری موڈ</string>
+    <string name="home_network_on">آن</string>
+    <string name="home_network_off">بند</string>
+    <string name="home_network_not_allowed">اجازت نہیں</string>
+    <string name="home_network_location_off">لوکیشن بند</string>
+    <string name="home_battery_balanced">متوازن</string>
+    <string name="home_battery_saver">بیٹری سیور</string>
+    <string name="home_battery_always_on">ہمیشہ آن</string>
+    <string name="home_network_settings">نیٹ ورک دیاں سیٹنگاں</string>
+    <string name="home_archive_back">چیٹاں تے واپس جاؤ</string>
+    <string name="home_archive_note">نواں سنیہا آن تے چیٹ “چیٹاں” وچ واپس آ جاندی اے۔ میوٹ کیتیاں چیٹاں ایتھے ای رہندیاں نیں۔</string>
+    <string name="home_archive_empty">آرکائیو وچ کوئی چیٹ نہیں</string>
+    <string-array name="home_weekdays">
+        <item>پیر</item>
+        <item>منگل</item>
+        <item>بُدھ</item>
+        <item>جمعرات</item>
+        <item>جمعہ</item>
+        <item>ہفتہ</item>
+        <item>اتوار</item>
+    </string-array>
+    <string-array name="home_months">
+        <item>جنوری</item>
+        <item>فروری</item>
+        <item>مارچ</item>
+        <item>اپریل</item>
+        <item>مئ</item>
+        <item>جون</item>
+        <item>جولائی</item>
+        <item>اگست</item>
+        <item>ستمبر</item>
+        <item>اکتوبر</item>
+        <item>نومبر</item>
+        <item>دسمبر</item>
+    </string-array>
+    <string name="home_date">%2$s %1$d</string>
+</resources>

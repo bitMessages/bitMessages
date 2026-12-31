@@ -142,6 +142,7 @@
 				nb,
 				nl,
 				pa,
+				"pa-Arab",
 				pl,
 				"pt-BR",
 				"pt-PT",

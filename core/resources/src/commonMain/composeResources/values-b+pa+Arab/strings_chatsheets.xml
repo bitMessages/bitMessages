@@ -1,0 +1,148 @@
+<resources>
+    <string name="chatsheet_menu_view_profile">پروفائل ویکھو</string>
+    <string name="chatsheet_menu_search">لبھو</string>
+    <string name="chatsheet_menu_mute">میوٹ کرو</string>
+    <string name="chatsheet_menu_unmute">ان میوٹ کرو</string>
+    <string name="chatsheet_menu_clear_history">ایس فون توں ہسٹری مٹاؤ</string>
+    <string name="chatsheet_day_today">اج</string>
+    <string name="chatsheet_day_yesterday">کل</string>
+    <string name="chatsheet_day_date">%2$s %1$d</string>
+    <string-array name="chatsheet_months">
+        <item>جنوری</item>
+        <item>فروری</item>
+        <item>مارچ</item>
+        <item>اپریل</item>
+        <item>مئ</item>
+        <item>جون</item>
+        <item>جولائی</item>
+        <item>اگست</item>
+        <item>ستمبر</item>
+        <item>اکتوبر</item>
+        <item>نومبر</item>
+        <item>دسمبر</item>
+    </string-array>
+    <string name="chatsheet_moment">%1$s %2$s</string>
+    <string name="chatsheet_size_kb">%1$d KB</string>
+    <string name="chatsheet_size_mb">%1$d.%2$d MB</string>
+    <string name="chatsheet_size_mb_whole">%1$d MB</string>
+    <string name="chatsheet_quote">“%1$s”</string>
+    <string name="chatsheet_body_photo">فوٹو</string>
+    <string name="chatsheet_body_voice">وائس سنیہا</string>
+    <string name="chatsheet_body_with_size">%1$s · %2$s</string>
+    <string name="chatsheet_body_with_size_a11y">%1$s، %2$s</string>
+    <string name="chatsheet_info_title">سنیہے دی معلومات</string>
+    <string name="chatsheet_info_read">پڑھ لیا گیا</string>
+    <string name="chatsheet_info_failed">نہیں پہنچیا</string>
+    <string name="chatsheet_info_received">ملیا</string>
+    <string name="chatsheet_info_edited">بدلیا گیا</string>
+    <string name="chatsheet_info_edit_waiting">دوجے بندے تک تبدیلی اجے نہیں پہنچی</string>
+    <string name="chatsheet_info_transport">ذریعہ</string>
+    <string name="chatsheet_info_fast_transfer">تیز ٹرانسفر</string>
+    <string name="chatsheet_info_path">راہ</string>
+    <string name="chatsheet_info_path_direct">سدھا</string>
+    <plurals name="chatsheet_info_path_hops">
+        <item quantity="one">%1$d ہاپ راہیں</item>
+        <item quantity="other">%1$d ہاپ راہیں</item>
+    </plurals>
+    <string name="chatsheet_emoji_title">ری ایکشن لاؤ</string>
+    <string name="chatsheet_emoji_search">ایموجی لبھو</string>
+    <string name="chatsheet_emoji_categories">ایموجی دیاں قسماں</string>
+    <string name="chatsheet_emoji_cat_recent">حالیہ</string>
+    <string name="chatsheet_emoji_cat_smileys">سمائلیاں تے لوک</string>
+    <string name="chatsheet_emoji_cat_animals">جانور تے قدرت</string>
+    <string name="chatsheet_emoji_cat_food">کھانا پینا</string>
+    <string name="chatsheet_emoji_cat_travel">سفر تے تھاواں</string>
+    <string name="chatsheet_emoji_cat_activities">سرگرمیاں</string>
+    <string name="chatsheet_emoji_cat_objects">چیزاں</string>
+    <string name="chatsheet_emoji_cat_symbols">نشان</string>
+    <string name="chatsheet_emoji_cat_flags">جھنڈے</string>
+    <plurals name="chatsheet_emoji_results">
+        <item quantity="one">%1$d نتیجہ</item>
+        <item quantity="other">%1$d نتیجے</item>
+    </plurals>
+    <string name="chatsheet_emoji_footer_browse">لان لئی ٹیپ کرو۔ چمکدے ہوئے تہاڈے نیں: ہٹان لئی ٹیپ کرو۔</string>
+    <string name="chatsheet_emoji_footer_search">لان لئی کسے اک تے ٹیپ کرو۔ اپنا ہٹان لئی چمکدے ہوئے تے ٹیپ کرو۔</string>
+    <string name="chatsheet_emoji_react">ری ایکٹ کرو</string>
+    <string name="chatsheet_emoji_remove">اپنا ری ایکشن ہٹاؤ</string>
+    <plurals name="chatsheet_reactions_title">
+        <item quantity="one">%1$d ری ایکشن</item>
+        <item quantity="other">%1$d ری ایکشن</item>
+    </plurals>
+    <string name="chatsheet_reactions_you">تسیں</string>
+    <plurals name="chatsheet_reactions_row">
+        <item quantity="one">%1$s: %2$d ری ایکشن</item>
+        <item quantity="other">%1$s: %2$d ری ایکشن</item>
+    </plurals>
+    <string name="chatsheet_reactions_yours">تہاڈا ری ایکشن: %1$s</string>
+    <string name="chatsheet_reactions_remove">ہٹاؤ</string>
+    <string name="chatsheet_reactions_peer">%1$s دا ری ایکشن: %2$s</string>
+    <string name="chatsheet_reactions_add">ری ایکشن لاؤ</string>
+    <string name="chatsheet_attach_title">فوٹواں یا فائلاں نال لاؤ</string>
+    <string name="chatsheet_attach_recent">حالیہ</string>
+    <string name="chatsheet_attach_gallery">گیلری</string>
+    <string name="chatsheet_attach_files">فائلاں</string>
+    <string name="chatsheet_attach_files_note">فائلاں جیویں نیں اونویں ای بھیجیاں جاندیاں نیں، اوہناں وچ محفوظ ساری معلومات سمیت۔</string>
+    <plurals name="chatsheet_attach_partial">
+        <item quantity="one">تسیں %1$d فوٹو دی اجازت دتی اے۔</item>
+        <item quantity="other">تسیں %1$d فوٹواں دی اجازت دتی اے۔</item>
+    </plurals>
+    <string name="chatsheet_attach_manage">انتظام کرو</string>
+    <string name="chatsheet_attach_bluetooth_only">ایس چیٹ تک ہن صرف Bluetooth پہنچدا اے۔ ہر فوٹو 1 MB توں نکی کیتی جاندی اے۔ 1 MB توں وڈیاں فائلاں لئی تیز ٹرانسفر چاہیدا اے۔</string>
+    <string name="chatsheet_attach_photo">فوٹو، %1$s</string>
+    <string name="chatsheet_attach_photo_selected">فوٹو، %1$s، چنی ہوئی %2$d</string>
+    <string name="chatsheet_attach_none_title">اپنیاں فوٹواں دی اجازت دیو</string>
+    <string name="chatsheet_attach_none_body">حالیہ فوٹواں ایتھے دسدیاں نیں۔ تسیں اک اک کر کے وی فوٹواں چن سکدے او۔</string>
+    <string name="chatsheet_attach_choose">گیلری وچوں چنو</string>
+    <string name="chatsheet_attach_allow">اجازت دیو</string>
+    <string name="chatsheet_attach_original">اصل کوالٹی</string>
+    <string name="chatsheet_attach_original_off">بند: ہر فوٹو 1 MB توں نکی کیتی جاندی اے۔</string>
+    <string name="chatsheet_attach_original_on">فوٹواں جیویں نیں اونویں بھیجدا اے۔ وڈیاں تے ہولی۔</string>
+    <string name="chatsheet_attach_original_needs_fast">تیز ٹرانسفر چاہیدا اے</string>
+    <plurals name="chatsheet_attach_selected">
+        <item quantity="one">%1$d چنیا</item>
+        <item quantity="other">%1$d چنے</item>
+    </plurals>
+    <string name="chatsheet_attach_select">فوٹواں چنو</string>
+    <string name="chatsheet_attach_send">بھیجو</string>
+    <string name="chatsheet_attach_send_count">%1$d بھیجو · %2$s</string>
+    <string name="chatsheet_attach_send_count_a11y">%1$d بھیجو، %2$s</string>
+    <string name="chatsheet_forward_title">ایہناں نوں اگے بھیجو</string>
+    <string name="chatsheet_forward_search">لوک تے گروپ لبھو</string>
+    <string name="chatsheet_forward_nearby">نیڑے</string>
+    <string name="chatsheet_forward_waits">رینج توں باہر۔ آؤٹ باکس وچ انتظار کرے گا۔</string>
+    <string name="chatsheet_forward_photos_nearby">رینج توں باہر۔ فوٹواں صرف نیڑے دے لوکاں نوں جاندیاں نیں۔</string>
+    <plurals name="chatsheet_forward_members">
+        <item quantity="one">%1$d ممبر</item>
+        <item quantity="other">%1$d ممبر</item>
+    </plurals>
+    <plurals name="chatsheet_forward_members_in_range">
+        <item quantity="one">رینج وچ موجود %1$d ممبر نوں ملے گا</item>
+        <item quantity="other">رینج وچ موجود %1$d ممبراں نوں ملے گا</item>
+    </plurals>
+    <string name="chatsheet_forward_not_available">دستیاب نہیں</string>
+    <plurals name="chatsheet_forward_send">
+        <item quantity="one">%1$d چیٹ وچ بھیجو</item>
+        <item quantity="other">%1$d چیٹاں وچ بھیجو</item>
+    </plurals>
+    <string name="chatsheet_forward_none">کوئی بندہ یا گروپ نہیں لبھیا</string>
+    <string name="chatsheet_delete_one_title">ایہ سنیہا ایس فون توں مٹانا اے؟</string>
+    <plurals name="chatsheet_delete_many_title">
+        <item quantity="one">%1$d سنیہا ایس فون توں مٹانا اے؟</item>
+        <item quantity="other">%1$d سنیہے ایس فون توں مٹانے نیں؟</item>
+    </plurals>
+    <string name="chatsheet_delete_one_body">ایہ %1$s دے فون تے رہوے گا۔ ایہ کم واپس نہیں ہو سکدا۔</string>
+    <string name="chatsheet_delete_many_body">ایہ سارے %1$s دے فون تے رہن گے۔ ایہ کم واپس نہیں ہو سکدا۔</string>
+    <string name="chatsheet_delete_alone_body">ایہ کم واپس نہیں ہو سکدا۔</string>
+    <string name="chatsheet_delete_confirm">مٹاؤ</string>
+    <string name="chatsheet_delete_everyone_option">%1$s لئی وی مٹاؤ</string>
+    <string name="chatsheet_delete_everyone_one_title">ایہ سنیہا ساریاں لئی مٹانا اے؟</string>
+    <plurals name="chatsheet_delete_everyone_many_title">
+        <item quantity="one">%1$d سنیہا ساریاں لئی مٹانا اے؟</item>
+        <item quantity="other">%1$d سنیہے ساریاں لئی مٹانے نیں؟</item>
+    </plurals>
+    <string name="chatsheet_delete_everyone_one_body">%1$s دا فون رینج وچ آن تے ایہ اوتھوں وی ہٹ جائے گا۔ ایہ کم واپس نہیں ہو سکدا۔</string>
+    <string name="chatsheet_delete_everyone_many_body">%1$s دا فون رینج وچ آن تے ایہ سارے اوتھوں وی ہٹ جان گے۔ ایہ کم واپس نہیں ہو سکدا۔</string>
+    <string name="chatsheet_clear_history_title">ایس فون توں ہسٹری مٹانی اے؟</string>
+    <string name="chatsheet_clear_history_body">سنیہے %1$s دے فون تے رہن گے۔ تہاڈے جیہڑے سنیہے اجے نہیں گئے، اوہ نہیں بھیجے جان گے۔ ایہ کم واپس نہیں ہو سکدا۔</string>
+    <string name="chatsheet_clear_history_confirm">مٹاؤ</string>
+</resources>

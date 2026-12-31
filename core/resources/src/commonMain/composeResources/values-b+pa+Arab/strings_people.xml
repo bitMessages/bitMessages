@@ -1,0 +1,19 @@
+<resources>
+    <string name="people_scan_qr">QR کوڈ سکین کرو</string>
+    <string name="people_section_in_area">ہن ایس علاقے وچ · %1$d</string>
+    <string name="people_section_in_area_label">ہن ایس علاقے وچ، %1$d</string>
+    <string name="people_section_in_area_empty">ہن ایس علاقے وچ</string>
+    <string name="people_section_favorites">پسندیدہ</string>
+    <string name="people_section_verified">تصدیق شدہ</string>
+    <string name="people_section_recent">ہنے ہنے دسے</string>
+    <string name="people_section_results">“%1$s” لئی نتیجے</string>
+    <string name="people_no_one_refresh">ہن ایس علاقے وچ کوئی نہیں۔ دوبارہ لبھن لئی تھلے کھچو۔</string>
+    <string name="people_no_one">ہن ایس علاقے وچ کوئی نہیں۔</string>
+    <string name="people_no_results">“%1$s” نال رلدا کوئی نہیں۔</string>
+    <string name="people_seen">آخری وار %1$s</string>
+    <string name="people_favorite">پسندیدہ</string>
+    <string name="people_open_profile">پروفائل کھولو</string>
+    <string name="people_empty_title">اجے کوئی نہیں</string>
+    <string name="people_empty_body">لوک ایس علاقے وچ ہون تے ایتھے دسدے نیں۔</string>
+    <string name="people_no_selection">بندہ چنو</string>
+</resources>
