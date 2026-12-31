@@ -1,0 +1,148 @@
+<resources>
+    <string name="chatsheet_menu_view_profile">بینینی پرۆفایل</string>
+    <string name="chatsheet_menu_search">گەڕان</string>
+    <string name="chatsheet_menu_mute">بێدەنگکردن</string>
+    <string name="chatsheet_menu_unmute">لابردنی بێدەنگی</string>
+    <string name="chatsheet_menu_clear_history">سڕینەوەی مێژوو لەسەر ئەم مۆبایلە</string>
+    <string name="chatsheet_day_today">ئەمڕۆ</string>
+    <string name="chatsheet_day_yesterday">دوێنێ</string>
+    <string name="chatsheet_day_date">%1$dی %2$s</string>
+    <string-array name="chatsheet_months">
+        <item>کانوونی دووەم</item>
+        <item>شوبات</item>
+        <item>ئازار</item>
+        <item>نیسان</item>
+        <item>ئایار</item>
+        <item>حوزەیران</item>
+        <item>تەمووز</item>
+        <item>ئاب</item>
+        <item>ئەیلوول</item>
+        <item>تشرینی یەکەم</item>
+        <item>تشرینی دووەم</item>
+        <item>کانونی یەکەم</item>
+    </string-array>
+    <string name="chatsheet_moment">%1$s %2$s</string>
+    <string name="chatsheet_size_kb">%1$d KB</string>
+    <string name="chatsheet_size_mb">%1$d.%2$d MB</string>
+    <string name="chatsheet_size_mb_whole">%1$d MB</string>
+    <string name="chatsheet_quote">«%1$s»</string>
+    <string name="chatsheet_body_photo">وێنە</string>
+    <string name="chatsheet_body_voice">پەیامی دەنگی</string>
+    <string name="chatsheet_body_with_size">%1$s · %2$s</string>
+    <string name="chatsheet_body_with_size_a11y">%1$s، %2$s</string>
+    <string name="chatsheet_info_title">زانیاری پەیام</string>
+    <string name="chatsheet_info_read">خوێندرایەوە</string>
+    <string name="chatsheet_info_failed">نەگەیشت</string>
+    <string name="chatsheet_info_received">وەرگیرا</string>
+    <string name="chatsheet_info_edited">دەستکاریکرا</string>
+    <string name="chatsheet_info_edit_waiting">کەسەکەی تر هێشتا گۆڕانکارییەکەی پێ نەگەیشتووە</string>
+    <string name="chatsheet_info_transport">شێوازی گواستنەوە</string>
+    <string name="chatsheet_info_fast_transfer">گواستنەوەی خێرا</string>
+    <string name="chatsheet_info_path">ڕێڕەو</string>
+    <string name="chatsheet_info_path_direct">ڕاستەوخۆ</string>
+    <plurals name="chatsheet_info_path_hops">
+        <item quantity="one">لە ڕێی %1$d هەنگاوەوە</item>
+        <item quantity="other">لە ڕێی %1$d هەنگاوەوە</item>
+    </plurals>
+    <string name="chatsheet_emoji_title">کاردانەوەیەک زیاد بکە</string>
+    <string name="chatsheet_emoji_search">گەڕان بۆ ئیمۆجی</string>
+    <string name="chatsheet_emoji_categories">پۆلەکانی ئیمۆجی</string>
+    <string name="chatsheet_emoji_cat_recent">دواییەکان</string>
+    <string name="chatsheet_emoji_cat_smileys">ڕوخسار و خەڵک</string>
+    <string name="chatsheet_emoji_cat_animals">ئاژەڵ و سروشت</string>
+    <string name="chatsheet_emoji_cat_food">خواردن و خواردنەوە</string>
+    <string name="chatsheet_emoji_cat_travel">گەشت و شوێن</string>
+    <string name="chatsheet_emoji_cat_activities">چالاکییەکان</string>
+    <string name="chatsheet_emoji_cat_objects">شتومەک</string>
+    <string name="chatsheet_emoji_cat_symbols">هێماکان</string>
+    <string name="chatsheet_emoji_cat_flags">ئاڵاکان</string>
+    <plurals name="chatsheet_emoji_results">
+        <item quantity="one">%1$d ئەنجام</item>
+        <item quantity="other">%1$d ئەنجام</item>
+    </plurals>
+    <string name="chatsheet_emoji_footer_browse">لێی بدە بۆ زیادکردن. دیاریکراوەکان هی تۆن: لێیان بدە بۆ لابردن.</string>
+    <string name="chatsheet_emoji_footer_search">لە یەکێکیان بدە بۆ زیادکردنی. لە دیاریکراوێک بدە بۆ لابردنی هی خۆت.</string>
+    <string name="chatsheet_emoji_react">کاردانەوە</string>
+    <string name="chatsheet_emoji_remove">کاردانەوەکەت لاببە</string>
+    <plurals name="chatsheet_reactions_title">
+        <item quantity="one">%1$d کاردانەوە</item>
+        <item quantity="other">%1$d کاردانەوە</item>
+    </plurals>
+    <string name="chatsheet_reactions_you">تۆ</string>
+    <plurals name="chatsheet_reactions_row">
+        <item quantity="one">%1$s: %2$d کاردانەوە</item>
+        <item quantity="other">%1$s: %2$d کاردانەوە</item>
+    </plurals>
+    <string name="chatsheet_reactions_yours">کاردانەوەکەت: %1$s</string>
+    <string name="chatsheet_reactions_remove">لابردن</string>
+    <string name="chatsheet_reactions_peer">%1$s کاردانەوەی %2$s ـی هەیە</string>
+    <string name="chatsheet_reactions_add">زیادکردنی کاردانەوە</string>
+    <string name="chatsheet_attach_title">هاوپێچکردنی وێنە یان فایل</string>
+    <string name="chatsheet_attach_recent">دواییەکان</string>
+    <string name="chatsheet_attach_gallery">گەلەری</string>
+    <string name="chatsheet_attach_files">فایلەکان</string>
+    <string name="chatsheet_attach_files_note">فایلەکان وەک خۆیان دەنێردرێن، لەگەڵ هەر زانیارییەک کە تێیاندا پاشەکەوت کراوە.</string>
+    <plurals name="chatsheet_attach_partial">
+        <item quantity="one">ڕێگەت بە دەستگەیشتن بە %1$d وێنە داوە.</item>
+        <item quantity="other">ڕێگەت بە دەستگەیشتن بە %1$d وێنە داوە.</item>
+    </plurals>
+    <string name="chatsheet_attach_manage">بەڕێوەبردن</string>
+    <string name="chatsheet_attach_bluetooth_only">ئێستا تەنها Bluetooth دەگاتە ئەم چاتە. وێنەکان هەریەکەیان بۆ ژێر 1 MB بچووک دەکرێنەوە. فایلی سەروو 1 MB پێویستی بە گواستنەوەی خێرایە.</string>
+    <string name="chatsheet_attach_photo">وێنە، %1$s</string>
+    <string name="chatsheet_attach_photo_selected">وێنە، %1$s، هەڵبژێردراو %2$d</string>
+    <string name="chatsheet_attach_none_title">ڕێگە بە دەستگەیشتن بە وێنەکانت بدە</string>
+    <string name="chatsheet_attach_none_body">وێنە نوێیەکان لێرە دەردەکەون. دەشتوانیت وێنەکان یەک بە یەک هەڵبژێریت.</string>
+    <string name="chatsheet_attach_choose">هەڵبژاردن لە گەلەری</string>
+    <string name="chatsheet_attach_allow">ڕێگەدان بە دەستگەیشتن</string>
+    <string name="chatsheet_attach_original">کوالیتی ڕەسەن</string>
+    <string name="chatsheet_attach_original_off">کوژاوە: وێنەکان هەریەکەیان بۆ ژێر 1 MB بچووک دەکرێنەوە.</string>
+    <string name="chatsheet_attach_original_on">وێنەکان وەک خۆیان دەنێرێت. گەورەتر و هێواشترن.</string>
+    <string name="chatsheet_attach_original_needs_fast">پێویستی بە گواستنەوەی خێرایە</string>
+    <plurals name="chatsheet_attach_selected">
+        <item quantity="one">%1$d هەڵبژێردرا</item>
+        <item quantity="other">%1$d هەڵبژێردران</item>
+    </plurals>
+    <string name="chatsheet_attach_select">وێنە هەڵبژێرە</string>
+    <string name="chatsheet_attach_send">ناردن</string>
+    <string name="chatsheet_attach_send_count">ناردنی %1$d · %2$s</string>
+    <string name="chatsheet_attach_send_count_a11y">ناردنی %1$d، %2$s</string>
+    <string name="chatsheet_forward_title">ناردنە پێشەوە بۆ</string>
+    <string name="chatsheet_forward_search">گەڕان بۆ خەڵک و گرووپ</string>
+    <string name="chatsheet_forward_nearby">نزیک</string>
+    <string name="chatsheet_forward_waits">لە دەرەوەی مەودا. لە ڕیزی ناردندا چاوەڕێ دەکات.</string>
+    <string name="chatsheet_forward_photos_nearby">لە دەرەوەی مەودا. وێنەکان تەنها بۆ خەڵکی نزیک دەچن.</string>
+    <plurals name="chatsheet_forward_members">
+        <item quantity="one">%1$d ئەندام</item>
+        <item quantity="other">%1$d ئەندام</item>
+    </plurals>
+    <plurals name="chatsheet_forward_members_in_range">
+        <item quantity="one">%1$d ئەندام لە مەودادا وەریدەگرێت</item>
+        <item quantity="other">%1$d ئەندام لە مەودادا وەریدەگرن</item>
+    </plurals>
+    <string name="chatsheet_forward_not_available">بەردەست نییە</string>
+    <plurals name="chatsheet_forward_send">
+        <item quantity="one">ناردن بۆ %1$d چات</item>
+        <item quantity="other">ناردن بۆ %1$d چات</item>
+    </plurals>
+    <string name="chatsheet_forward_none">هیچ کەس یان گرووپێک نەدۆزرایەوە</string>
+    <string name="chatsheet_delete_one_title">ئەم پەیامە لەسەر ئەم مۆبایلە بسڕدرێتەوە؟</string>
+    <plurals name="chatsheet_delete_many_title">
+        <item quantity="one">%1$d پەیام لەسەر ئەم مۆبایلە بسڕدرێتەوە؟</item>
+        <item quantity="other">%1$d پەیام لەسەر ئەم مۆبایلە بسڕدرێنەوە؟</item>
+    </plurals>
+    <string name="chatsheet_delete_one_body">لەسەر مۆبایلی %1$s دەمێنێتەوە. ناتوانیت ئەمە بگەڕێنیتەوە.</string>
+    <string name="chatsheet_delete_many_body">لەسەر مۆبایلی %1$s دەمێننەوە. ناتوانیت ئەمە بگەڕێنیتەوە.</string>
+    <string name="chatsheet_delete_alone_body">ناتوانیت ئەمە بگەڕێنیتەوە.</string>
+    <string name="chatsheet_delete_confirm">سڕینەوە</string>
+    <string name="chatsheet_delete_everyone_option">بۆ %1$s ـیش بسڕەوە</string>
+    <string name="chatsheet_delete_everyone_one_title">ئەم پەیامە بۆ هەمووان بسڕدرێتەوە؟</string>
+    <plurals name="chatsheet_delete_everyone_many_title">
+        <item quantity="one">%1$d پەیام بۆ هەمووان بسڕدرێتەوە؟</item>
+        <item quantity="other">%1$d پەیام بۆ هەمووان بسڕدرێنەوە؟</item>
+    </plurals>
+    <string name="chatsheet_delete_everyone_one_body">لەسەر مۆبایلی %1$s ـیش دەسڕدرێتەوە کاتێک ئەو مۆبایلە لە مەودادا بێت. ناتوانیت ئەمە بگەڕێنیتەوە.</string>
+    <string name="chatsheet_delete_everyone_many_body">لەسەر مۆبایلی %1$s ـیش دەسڕدرێنەوە کاتێک ئەو مۆبایلە لە مەودادا بێت. ناتوانیت ئەمە بگەڕێنیتەوە.</string>
+    <string name="chatsheet_clear_history_title">مێژوو لەسەر ئەم مۆبایلە بسڕدرێتەوە؟</string>
+    <string name="chatsheet_clear_history_body">پەیامەکان لەسەر مۆبایلی %1$s دەمێننەوە. ئەوانەی تۆ کە هێشتا نەڕۆشتوون، نانێردرێن. ناتوانیت ئەمە بگەڕێنیتەوە.</string>
+    <string name="chatsheet_clear_history_confirm">پاککردنەوە</string>
+</resources>

@@ -116,6 +116,7 @@
 				be,
 				bg,
 				bn,
+				ckb,
 				cs,
 				da,
 				de,

@@ -1,0 +1,11 @@
+<resources>
+    <string name="service_mesh_channel">تۆڕی Bluetooth</string>
+    <string name="service_mesh_title">تۆڕی Bluetooth هەڵکراوە</string>
+    <string name="service_mesh_turn_off">کوژاندنەوە لە پاشبنەمادا</string>
+    <string name="notification_messages_channel">پەیامەکان</string>
+    <string name="notification_new_message">پەیامی نوێ</string>
+    <string name="notification_invitation">بانگهێشت بۆ گرووپێک</string>
+    <string name="notification_mark_read">وەک خوێندراوە دابنێ</string>
+    <string name="notification_reply_not_sent">نەنێردرا</string>
+    <string name="notification_reply_kept">نەنێردرا. دەقەکەت لە چاتەکەدایە.</string>
+</resources>

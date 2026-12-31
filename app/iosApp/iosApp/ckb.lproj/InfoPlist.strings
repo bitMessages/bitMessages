@@ -1,0 +1,14 @@
+/* Home screen quick action that opens the emergency wipe screen. */
+"Emergency wipe" = "سڕینەوەی بەپەلە";
+
+/* Asked on the first start, before the app looks for phones nearby. */
+"NSBluetoothAlwaysUsageDescription" = "bitMessages بە Bluetooth پەیام بۆ مۆبایلە نزیکەکان دەنێرێت و لێیان وەردەگرێت، بەبێ ئینتەرنێت.";
+
+/* Asked the first time the mic is held in a chat. */
+"NSMicrophoneUsageDescription" = "bitMessages پەیامی دەنگی تۆمار دەکات تا پەنجەت لەسەر مایکرۆفۆنەکە بێت لە چاتێکدا.";
+
+/* Asked the first time a photo from a chat is saved, or shared to Photos. */
+"NSPhotoLibraryAddUsageDescription" = "bitMessages وێنەیەک بۆ گەلەرییەکەت زیاد دەکات کاتێک لە چاتێکەوە پاشەکەوتی دەکەیت.";
+
+/* Asked the first time Camera is chosen in a chat or the QR scanner of verification opens. */
+"NSCameraUsageDescription" = "bitMessages کامێرا بەکاردەهێنێت بۆ گرتنی وێنە لە چاتێکدا و بۆ سکانکردنی کۆدی QR ـی هاوڕێیەک. وێنەی سکانەکە هەڵناگیرێت.";

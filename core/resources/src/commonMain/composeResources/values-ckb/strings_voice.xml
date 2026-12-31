@@ -1,0 +1,4 @@
+<resources>
+    <string name="voice_microphone_denied">بۆ تۆمارکردنی پەیامی دەنگی، لە ڕێکخستنەکان ڕێگە بە مایکرۆفۆن بدە بۆ ئەم ئەپە.</string>
+    <string name="voice_recording_failed">نەتوانرا پەیامە دەنگییەکە تۆمار بکرێت. دووبارە هەوڵ بدەوە.</string>
+</resources>

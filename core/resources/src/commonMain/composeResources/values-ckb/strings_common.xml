@@ -1,0 +1,20 @@
+<resources>
+    <string name="common_back">گەڕانەوە</string>
+    <string name="common_close">داخستن</string>
+    <string name="common_cancel">هەڵوەشاندنەوە</string>
+    <string name="common_ok">باشە</string>
+    <string name="common_more_options">هەڵبژاردەی زیاتر</string>
+    <string name="common_clear_search">پاککردنەوەی گەڕان</string>
+    <string name="common_loading">باردەکرێت</string>
+    <string name="common_expanded">کراوەتەوە</string>
+    <string name="common_collapsed">کۆکراوەتەوە</string>
+    <string name="common_network_details">کردنەوەی وردەکاری تۆڕ</string>
+    <string name="common_reactions_show_all">پیشاندانی ئەوانەی کاردانەوەیان هەیە</string>
+    <string name="common_not_saved">پاشەکەوت نەکرا</string>
+    <plurals name="common_reactions_more">
+        <item quantity="one">%1$d کاردانەوەی تر</item>
+        <item quantity="other">%1$d کاردانەوەی تر</item>
+    </plurals>
+    <string name="common_clock_title">بەروار و کات بپشکنە</string>
+    <string name="common_clock_body">ئەم مۆبایلە و مۆبایلێکی نزیک کاتیان جیاوازە، بۆیە ناتوانن پەیوەندی بکەن. لە ڕێکخستنەکان بەروار و کاتی خۆکار هەڵبکە.</string>
+</resources>

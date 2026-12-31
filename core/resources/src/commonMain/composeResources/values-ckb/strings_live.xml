@@ -1,0 +1,31 @@
+<resources>
+    <string name="live_title">چاتی ناوچە</string>
+    <plurals name="live_in_area">
+        <item quantity="one">%1$d لەم ناوچەیەدا · گشتی</item>
+        <item quantity="other">%1$d لەم ناوچەیەدا · گشتی</item>
+    </plurals>
+    <string name="live_out_of_range">لە دەرەوەی مەودا</string>
+    <string name="live_public">چاتی گشتی</string>
+    <plurals name="live_in_area_description">
+        <item quantity="one">%1$d لەم ناوچەیەدا، گشتی</item>
+        <item quantity="other">%1$d لەم ناوچەیەدا، گشتی</item>
+    </plurals>
+    <string name="live_banner_public">گشتییە. کۆد نەکراوە. هەر کەسێک تۆڕەکەی پێ بگات دەتوانێت ئەمە بخوێنێتەوە.</string>
+    <string name="live_nickname_verified">%1$s، پشتڕاستکراوە</string>
+    <string name="live_nickname_fingerprint">%1$s، پەنجەمۆر بە %2$s دەست پێ دەکات</string>
+    <string name="live_nickname_options">کردنەوەی هەڵبژاردەکان</string>
+    <string name="live_event_joined">%1$s هاتە ناوچەکە</string>
+    <string name="live_event_you_left">ناوچەکەت جێهێشت: %1$s</string>
+    <string name="live_empty_title">هێشتا هیچ پەیامێک نییە</string>
+    <string name="live_empty_hint">گشتییە و کۆد نەکراوە: هەر کەسێک تۆڕەکەی پێ بگات دەتوانێت بیخوێنێتەوە.</string>
+    <string name="live_composer_placeholder">پەیام بۆ هەموو ئەوانەی لەم ناوچەیەدان</string>
+    <string name="live_send">ناردن بۆ هەموو ئەوانەی لەم ناوچەیەدان</string>
+    <string name="live_nobody_near">ئێستا کەس نزیک نییە.</string>
+    <string name="live_not_sent">نەنێردرا</string>
+    <string name="live_still_nobody">هێشتا کەس نزیک نییە. نەنێردرا.</string>
+    <string name="live_still_no_bluetooth">%1$s نەنێردرا.</string>
+    <string name="live_counter_hint">پەیامی ئەم چاتە دەبێت لە یەک پاکەتدا جێی ببێتەوە.</string>
+    <string name="live_counter_hint_over">زۆر درێژە بۆ چاتی ناوچە. کورتی بکەرەوە.</string>
+    <string name="live_action_message_privately">پەیامی تایبەت</string>
+    <string name="live_no_private_chat">نەتوانرا چاتی تایبەت بکرێتەوە.</string>
+</resources>

@@ -1,0 +1,136 @@
+<resources>
+    <string name="avatar_title">ئەڤاتارێک هەڵبژێرە</string>
+    <string name="avatar_close_label">داخستن بەبێ پاشەکەوتکردن</string>
+    <string name="avatar_preview_label">ئەڤاتارەکەت: %1$s، %2$s</string>
+    <string name="avatar_caption_default">بنەڕەتی، لە کلیلەکەتەوە دروستکراوە</string>
+    <string name="avatar_caption_chosen">هەر کەسێک تۆڕەکەی پێ بگات بەم زووانە دەیبینێت</string>
+    <string name="avatar_shuffle">تێکەڵکردن</string>
+    <string name="avatar_kind_shapes">شێوەکان</string>
+    <string name="avatar_kind_emoji">ئیمۆجی</string>
+    <string name="avatar_kind_letter">پیت</string>
+    <string name="avatar_color">ڕەنگ</string>
+    <string name="avatar_emoji_label">ئیمۆجی %1$s</string>
+    <string name="avatar_letter_label">پیتی %1$s</string>
+    <string name="avatar_letter_text">یەکەم پیتی ناوەکەت، لەسەر ئەو ڕەنگەی هەڵیدەبژێریت. کاتێک ناوەکەت دەگۆڕیت ئەویش دەگۆڕێت.</string>
+    <string name="avatar_group_title">ئەڤاتاری گرووپ</string>
+    <string name="avatar_back_label">گەڕانەوە بەبێ پاشەکەوتکردن</string>
+    <string name="avatar_group_preview_label">ئەڤاتاری گرووپ: %1$s، %2$s</string>
+    <string name="avatar_group_caption_new">هەمووان لە گرووپەکەدا دەیبینن</string>
+    <string name="avatar_group_caption_default">بنەڕەتی، لە ناسێنەری گرووپەوە دروستکراوە</string>
+    <string name="avatar_group_caption_chosen">ئەندامان لەگەڵ نوێکردنەوەی داهاتووی گرووپەکەدا دەیبینن</string>
+    <string name="avatar_group_letter_text">یەکەم پیتی ناوی گرووپ، لەسەر ئەو ڕەنگەی هەڵیدەبژێریت. کاتێک ناوی گرووپەکە دەگۆڕێت ئەویش دەگۆڕێت.</string>
+    <string name="avatar_use_default">بنەڕەتی بەکاربهێنە</string>
+    <string name="avatar_change_label">گۆڕینی ئەڤاتار</string>
+    <string-array name="avatar_shape_names">
+        <item>چەو</item>
+        <item>ئەڵماس</item>
+        <item>لوتکە</item>
+        <item>شەشلا</item>
+        <item>دڵۆپ</item>
+        <item>گەڵا</item>
+        <item>دڵ</item>
+        <item>هیلال</item>
+        <item>بریسکە</item>
+        <item>ئەستێرە</item>
+        <item>تەقینەوە</item>
+        <item>خۆر</item>
+        <item>ئەستێرۆچکە</item>
+        <item>کاتژمێری لمی</item>
+        <item>فڕفڕۆک</item>
+        <item>قیبلەنما</item>
+        <item>سێپەڕە</item>
+        <item>گوڵ</item>
+        <item>شکۆفە</item>
+        <item>گوڵینە</item>
+        <item>خونچە</item>
+        <item>ئەڵقە</item>
+        <item>ئامانج</item>
+        <item>هەسارە</item>
+        <item>هێڵەکان</item>
+        <item>شەپۆلەکان</item>
+        <item>زیگزاگ</item>
+        <item>سەرەتیرەکان</item>
+        <item>پەلکەزێڕینە</item>
+        <item>سیگناڵ</item>
+        <item>یەکسانکەری دەنگ</item>
+        <item>هەورەبروسکە</item>
+        <item>پێنج</item>
+        <item>سێیانە</item>
+        <item>بازنەی ڕووناکی</item>
+        <item>هێشوو</item>
+        <item>شەترەنج</item>
+        <item>کاشی</item>
+        <item>دڵی پیکسڵی</item>
+        <item>چەرچەفی پینەدار</item>
+        <item>زەردەخەنە</item>
+        <item>چاوداگرتن</item>
+        <item>تارمایی</item>
+        <item>پشیلە</item>
+        <item>ڕۆبۆت</item>
+        <item>چرۆ</item>
+        <item>چیا</item>
+        <item>ماسی</item>
+        <item>هەور</item>
+        <item>کڵووی بەفر</item>
+        <item>سنەوبەر</item>
+        <item>قارچک</item>
+        <item>گڕ</item>
+        <item>کاکتووس</item>
+        <item>پەنجە</item>
+        <item>پەڕ</item>
+        <item>تاج</item>
+        <item>گەوهەر</item>
+        <item>کلیل</item>
+        <item>لەنگەر</item>
+        <item>چەتر</item>
+        <item>زەنگ</item>
+        <item>کوپ</item>
+        <item>کۆلارە</item>
+        <item>شەشپاڵوو</item>
+        <item>لوولپێچ</item>
+        <item>بێکۆتایی</item>
+        <item>نیشانەی ژمارە</item>
+        <item>نیوە</item>
+        <item>چارەکەکان</item>
+        <item>سووڕ</item>
+        <item>زنجیر</item>
+        <item>کوندەپەپوو</item>
+        <item>باڵندە</item>
+        <item>کەروێشک</item>
+        <item>ورچ</item>
+        <item>بۆق</item>
+        <item>ڕێوی</item>
+        <item>پەپوولە</item>
+        <item>شەیتانۆکە</item>
+    </string-array>
+    <string-array name="avatar_color_names">
+        <item>گوڵیی کاڵ</item>
+        <item>قەیسیی کاڵ</item>
+        <item>خەردەلیی کاڵ</item>
+        <item>قەوزەیی کاڵ</item>
+        <item>شینی سەوزباوی کاڵ</item>
+        <item>ئاسمانیی کاڵ</item>
+        <item>سۆسەنیی کاڵ</item>
+        <item>ئۆرکیدی کاڵ</item>
+        <item>گوڵیی تۆخ</item>
+        <item>قەیسیی تۆخ</item>
+        <item>خەردەلیی تۆخ</item>
+        <item>قەوزەیی تۆخ</item>
+        <item>شینی سەوزباوی تۆخ</item>
+        <item>ئاسمانیی تۆخ</item>
+        <item>سۆسەنیی تۆخ</item>
+        <item>ئۆرکیدی تۆخ</item>
+        <item>بەردی</item>
+        <item>تەمومژ</item>
+        <item>گرافیت</item>
+        <item>قاوەیی</item>
+        <item>مەرجانیی کاڵ</item>
+        <item>لیمۆیی کاڵ</item>
+        <item>زەریاییی کاڵ</item>
+        <item>وەنەوشەیی کاڵ</item>
+        <item>مەرجانیی تۆخ</item>
+        <item>لیمۆیی تۆخ</item>
+        <item>زەریاییی تۆخ</item>
+        <item>وەنەوشەیی تۆخ</item>
+    </string-array>
+</resources>
