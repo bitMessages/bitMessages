@@ -1,0 +1,31 @@
+<resources>
+    <string name="wipe_close">Закрыць без сцірання</string>
+    <string name="wipe_screen_title">Экстранае сціранне</string>
+    <string name="wipe_title">Сцерці ўсё?</string>
+    <string name="wipe_body">Гэта сатрэ ўсе чаты і ваш ідэнтыфікатар. Гэта нельга адмяніць.</string>
+    <string name="wipe_title_keep_saved">Сцерці чаты і ваш ідэнтыфікатар?</string>
+    <string name="wipe_body_keep_saved">Гэта сатрэ ўсе чаты, ваш ідэнтыфікатар і галасавыя паведамленні ў «Захаваных паведамленнях». Тэкставыя нататкі звычайна застаюцца на гэтым тэлефоне, а перасланыя туды могуць паказаць, з кім вы размаўляеце. Гэта нельга адмяніць.</string>
+    <string name="wipe_failed_title">Сціранне не завершана</string>
+    <string name="wipe_failed_body">На гэтым тэлефоне яшчэ засталіся даныя. Утрымлівайце кнопку зноў, каб паўтарыць. Калі не атрымліваецца, вызваліце месца або выдаліце праграму.</string>
+    <string name="wipe_hold">Утрымлівайце, каб сцерці</string>
+    <string name="wipe_covered">Іншая праграма перакрывае экран. Закрыйце яе, каб сцерці.</string>
+    <plurals name="wipe_hold_description">
+        <item quantity="one">Сцерці ўсе даныя. Дакраніцеся двойчы і ўтрымлівайце %1$d секунду</item>
+        <item quantity="few">Сцерці ўсе даныя. Дакраніцеся двойчы і ўтрымлівайце %1$d секунды</item>
+        <item quantity="many">Сцерці ўсе даныя. Дакраніцеся двойчы і ўтрымлівайце %1$d секунд</item>
+        <item quantity="other">Сцерці ўсе даныя. Дакраніцеся двойчы і ўтрымлівайце %1$d секунды</item>
+    </plurals>
+    <plurals name="wipe_hold_description_keep_saved">
+        <item quantity="one">Сцерці чаты і ваш ідэнтыфікатар. Дакраніцеся двойчы і ўтрымлівайце %1$d секунду</item>
+        <item quantity="few">Сцерці чаты і ваш ідэнтыфікатар. Дакраніцеся двойчы і ўтрымлівайце %1$d секунды</item>
+        <item quantity="many">Сцерці чаты і ваш ідэнтыфікатар. Дакраніцеся двойчы і ўтрымлівайце %1$d секунд</item>
+        <item quantity="other">Сцерці чаты і ваш ідэнтыфікатар. Дакраніцеся двойчы і ўтрымлівайце %1$d секунды</item>
+    </plurals>
+    <string name="wipe_progress">Ход утрымання</string>
+    <plurals name="wipe_progress_left">
+        <item quantity="one">Сціранне праз %1$d секунду</item>
+        <item quantity="few">Сціранне праз %1$d секунды</item>
+        <item quantity="many">Сціранне праз %1$d секунд</item>
+        <item quantity="other">Сціранне праз %1$d секунды</item>
+    </plurals>
+</resources>

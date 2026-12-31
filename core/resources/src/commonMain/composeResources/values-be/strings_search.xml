@@ -1,0 +1,22 @@
+<resources>
+    <string name="search_open">Пошук</string>
+    <string name="search_close">Закрыць пошук</string>
+    <string name="search_close_to_tab">Закрыць пошук, назад: %1$s</string>
+    <string name="tab_search_chats">Пошук у чатах</string>
+    <string name="tab_search_people">Шукаць людзей</string>
+    <string name="search_all_chats">Усе чаты</string>
+    <string name="search_everyone">Усе</string>
+    <string name="search_group_chats">Чаты</string>
+    <string name="search_group_people">Людзі</string>
+    <string name="search_recent">Нядаўнія</string>
+    <string name="search_recent_clear_all">Ачысціць усё</string>
+    <string name="search_recent_remove">Прыбраць %1$s з нядаўніх</string>
+    <string name="search_no_results">Нічога не знойдзена па запыце «%1$s»</string>
+    <string name="search_no_results_hint">Пошук ідзе па назвах чатаў і людзях. Пошук па тэксце паведамленняў з’явіцца ў адным з наступных абнаўленняў.</string>
+    <plurals name="search_results_count">
+        <item quantity="one">%1$d вынік</item>
+        <item quantity="few">%1$d вынікі</item>
+        <item quantity="many">%1$d вынікаў</item>
+        <item quantity="other">%1$d выніку</item>
+    </plurals>
+</resources>

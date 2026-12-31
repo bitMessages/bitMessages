@@ -1,0 +1,22 @@
+<resources>
+    <string name="common_back">Назад</string>
+    <string name="common_close">Закрыць</string>
+    <string name="common_cancel">Скасаваць</string>
+    <string name="common_ok">ОК</string>
+    <string name="common_more_options">Іншыя параметры</string>
+    <string name="common_clear_search">Ачысціць пошук</string>
+    <string name="common_loading">Загрузка</string>
+    <string name="common_expanded">Разгорнута</string>
+    <string name="common_collapsed">Згорнута</string>
+    <string name="common_network_details">Адкрыць звесткі пра сетку</string>
+    <string name="common_reactions_show_all">Паказаць, хто паставіў рэакцыю</string>
+    <string name="common_not_saved">Не захавана</string>
+    <plurals name="common_reactions_more">
+        <item quantity="one">Яшчэ %1$d рэакцыя</item>
+        <item quantity="few">Яшчэ %1$d рэакцыі</item>
+        <item quantity="many">Яшчэ %1$d рэакцый</item>
+        <item quantity="other">Яшчэ %1$d рэакцыі</item>
+    </plurals>
+    <string name="common_clock_title">Праверце дату і час</string>
+    <string name="common_clock_body">На гэтым тэлефоне і на адным з тэлефонаў побач розны час, таму яны не могуць злучыцца. Уключыце ў наладах аўтаматычныя дату і час.</string>
+</resources>

@@ -1,0 +1,175 @@
+<resources>
+    <string name="home_title">bitMessages</string>
+    <string name="home_title_label">bitMessages. Доўга ўтрымлівайце, каб пачаць экстранае сціранне</string>
+    <string name="home_wipe_counting">Сціранне ўсіх даных праз %1$d с</string>
+    <string name="home_wipe_body">Чаты, ключы і кантакты на гэтым тэлефоне. Выключэнне экрана спыніць сціранне</string>
+    <string name="home_wipe_counting_keep_saved">Сціранне чатаў і вашага ідэнтыфікатара праз %1$d с</string>
+    <string name="home_wipe_body_keep_saved">Захаваныя паведамленні звычайна застаюцца. Выключэнне экрана спыніць сціранне</string>
+    <string name="home_wipe_cancel_label">Скасаваць. Нічога не будзе сцёрта</string>
+    <string name="home_wipe_stopped">Нічога не сцёрта</string>
+    <string name="home_wipe_stopped_left">Спынена, бо вы выйшлі з гэтага экрана. Нічога не сцёрта</string>
+    <plurals name="home_chip_in_area">
+        <item quantity="one">У зоне %1$d чалавек. Сетка Bluetooth уключана.</item>
+        <item quantity="few">У зоне %1$d чалавекі. Сетка Bluetooth уключана.</item>
+        <item quantity="many">У зоне %1$d чалавек. Сетка Bluetooth уключана.</item>
+        <item quantity="other">У зоне %1$d чалавека. Сетка Bluetooth уключана.</item>
+    </plurals>
+    <string name="home_chip_no_peers">У зоне нікога няма. Сетка Bluetooth уключана.</string>
+    <string name="home_chip_bluetooth_on">Сетка Bluetooth уключана.</string>
+    <string name="home_chip_bluetooth_off">Bluetooth выключаны.</string>
+    <string name="home_chip_bluetooth_not_allowed">Bluetooth не дазволены.</string>
+    <string name="home_chip_location_off">Геалакацыя выключана.</string>
+    <string name="home_chip_short_bluetooth_off">Без Bluetooth</string>
+    <string name="home_bt_off_title">Bluetooth выключаны</string>
+    <string name="home_bt_off_body">Уключыце яго ў наладах тэлефона. Без яго праграма не можа знаходзіць людзей і адпраўляць паведамленні.</string>
+    <string name="home_bt_denied_title">Bluetooth не дазволены</string>
+    <string name="home_bt_denied_body">Дазвольце Bluetooth, каб праграма магла знаходзіць людзей і адпраўляць паведамленні.</string>
+    <string name="home_bt_denied_action">Дазволіць Bluetooth</string>
+    <string name="home_location_off_title">Геалакацыя выключана</string>
+    <string name="home_location_off_body">На гэтай версіі Android праграма нікога не знаходзіць, пакуль геалакацыя выключана.</string>
+    <string name="home_live_area">Эфір побач</string>
+    <plurals name="home_live_area_sub">
+        <item quantity="one">%1$d у зоне · Публічны</item>
+        <item quantity="few">%1$d у зоне · Публічны</item>
+        <item quantity="many">%1$d у зоне · Публічны</item>
+        <item quantity="other">%1$d у зоне · Публічны</item>
+    </plurals>
+    <plurals name="home_live_area_label">
+        <item quantity="one">Эфір побач, публічны чат. У зоне %1$d чалавек</item>
+        <item quantity="few">Эфір побач, публічны чат. У зоне %1$d чалавекі</item>
+        <item quantity="many">Эфір побач, публічны чат. У зоне %1$d чалавек</item>
+        <item quantity="other">Эфір побач, публічны чат. У зоне %1$d чалавека</item>
+    </plurals>
+    <string name="home_live_area_nobody">Цяпер у зоне нікога няма</string>
+    <string name="home_live_area_bluetooth_off">Уключыце Bluetooth, каб далучыцца</string>
+    <string name="home_live_area_not_allowed">Дазвольце Bluetooth, каб далучыцца</string>
+    <string name="home_live_area_location_off">Уключыце геалакацыю, каб далучыцца</string>
+    <string name="home_live_area_label_state">Эфір побач, публічны чат. %1$s</string>
+    <string name="home_live_area_label_unknown">Эфір побач, публічны чат</string>
+    <string name="home_row_group">група</string>
+    <string name="home_row_pinned">замацавана</string>
+    <string name="home_row_muted">без гуку</string>
+    <plurals name="home_row_hops">
+        <item quantity="one">Праз %1$d скачок</item>
+        <item quantity="few">Праз %1$d скачкі</item>
+        <item quantity="many">Праз %1$d скачкоў</item>
+        <item quantity="other">Праз %1$d скачка</item>
+    </plurals>
+    <plurals name="home_row_unread">
+        <item quantity="one">%1$d непрачытанае</item>
+        <item quantity="few">%1$d непрачытаныя</item>
+        <item quantity="many">%1$d непрачытаных</item>
+        <item quantity="other">%1$d непрачытанага</item>
+    </plurals>
+    <string name="home_preview_sender">%1$s: %2$s</string>
+    <string name="home_preview_draft">Чарнавік:</string>
+    <string name="home_preview_voice">Галасавое паведамленне, %1$s</string>
+    <string name="home_preview_photo">Фота · %1$s</string>
+    <string name="home_preview_photo_label">Фота, %1$s</string>
+    <string name="home_preview_file">%1$s · %2$s</string>
+    <string name="home_preview_file_label">Файл, %1$s</string>
+    <string name="home_preview_file_label_caption">Файл, %1$s, %2$s</string>
+    <string name="home_preview_reaction">%1$s: рэакцыя %2$s на «%3$s»</string>
+    <string name="home_status_failed">Не адпраўлена</string>
+    <string name="home_action_pin">Замацаваць</string>
+    <string name="home_action_unpin">Адмацаваць</string>
+    <string name="home_action_mute">Выключыць гук</string>
+    <string name="home_action_unmute">Уключыць гук</string>
+    <string name="home_action_archive">Архіваваць</string>
+    <string name="home_action_unarchive">Вярнуць з архіва</string>
+    <string name="home_action_delete">Выдаліць</string>
+    <string name="home_action_open">Адкрыць чат</string>
+    <string name="home_action_select">Выбраць</string>
+    <string name="home_action_unselect">Зняць выбар</string>
+    <plurals name="home_selected">
+        <item quantity="one">Выбрана: %1$d</item>
+        <item quantity="few">Выбрана: %1$d</item>
+        <item quantity="many">Выбрана: %1$d</item>
+        <item quantity="other">Выбрана: %1$d</item>
+    </plurals>
+    <string name="home_cancel_selection">Скасаваць выбар</string>
+    <string name="home_archived">Архіў</string>
+    <plurals name="home_archived_label">
+        <item quantity="one">Архіў, %1$d чат</item>
+        <item quantity="few">Архіў, %1$d чаты</item>
+        <item quantity="many">Архіў, %1$d чатаў</item>
+        <item quantity="other">Архіў, %1$d чата</item>
+    </plurals>
+    <plurals name="home_empty_peers">
+        <item quantity="one">У зоне %1$d чалавек. Дакраніцеся да плюса, каб камусьці напісаць.</item>
+        <item quantity="few">У зоне %1$d чалавекі. Дакраніцеся да плюса, каб камусьці напісаць.</item>
+        <item quantity="many">У зоне %1$d чалавек. Дакраніцеся да плюса, каб камусьці напісаць.</item>
+        <item quantity="other">У зоне %1$d чалавека. Дакраніцеся да плюса, каб камусьці напісаць.</item>
+    </plurals>
+    <string name="home_empty_open_live">Адкрыць «Эфір побач»</string>
+    <string name="home_no_results_title">Чатаў не знойдзена</string>
+    <string name="home_no_results_body">Няма чатаў па запыце «%1$s».</string>
+    <string name="home_create">Новае паведамленне або новая група</string>
+    <string name="home_new_message">Новае паведамленне</string>
+    <string name="home_new_group_size">Да %1$d чалавек</string>
+    <string name="home_new_scan">Сканіраваць QR-код</string>
+    <string name="home_new_scan_body">Пацвердзіце сябра і пачніце чат</string>
+    <string name="home_new_bt_off">Bluetooth выключаны, таму людзей побач не відаць. Паведамленні для людзей, якіх вы ведаеце, чакаюць у чарзе.</string>
+    <string name="home_new_bt_denied">Праграме нельга выкарыстоўваць Bluetooth, таму людзей побач не відаць. Паведамленні для людзей, якіх вы ведаеце, чакаюць у чарзе.</string>
+    <string name="home_new_location_off">Геалакацыя выключана, таму на гэтай версіі Android людзей побач не відаць. Паведамленні для людзей, якіх вы ведаеце, чакаюць у чарзе.</string>
+    <plurals name="home_snackbar_deleted">
+        <item quantity="one">Выдалены %1$d чат</item>
+        <item quantity="few">Выдалена %1$d чаты</item>
+        <item quantity="many">Выдалена %1$d чатаў</item>
+        <item quantity="other">Выдалена %1$d чата</item>
+    </plurals>
+    <string name="home_snackbar_undo">Адрабіць</string>
+    <plurals name="home_snackbar_left_area">
+        <item quantity="one">Вы выйшлі з зоны. %1$d група па-за зонай.</item>
+        <item quantity="few">Вы выйшлі з зоны. %1$d групы па-за зонай.</item>
+        <item quantity="many">Вы выйшлі з зоны. %1$d груп па-за зонай.</item>
+        <item quantity="other">Вы выйшлі з зоны. %1$d групы па-за зонай.</item>
+    </plurals>
+    <string name="home_network_title">Сетка</string>
+    <string name="home_network_in_area">У зоне</string>
+    <string name="home_network_nearby">Побач (1 скачок)</string>
+    <string name="home_network_via_hops">Праз скачкі (да 7)</string>
+    <plurals name="home_network_peers">
+        <item quantity="one">%1$d чалавек</item>
+        <item quantity="few">%1$d чалавекі</item>
+        <item quantity="many">%1$d чалавек</item>
+        <item quantity="other">%1$d чалавека</item>
+    </plurals>
+    <string name="home_network_fast_transfer">Хуткая перадача</string>
+    <string name="home_network_battery">Рэжым батарэі</string>
+    <string name="home_network_on">Уключана</string>
+    <string name="home_network_off">Выключана</string>
+    <string name="home_network_not_allowed">Не дазволена</string>
+    <string name="home_network_location_off">Геалакацыя выключана</string>
+    <string name="home_battery_balanced">Збалансаваны</string>
+    <string name="home_battery_saver">Эканомія зараду</string>
+    <string name="home_battery_always_on">Заўсёды ўключана</string>
+    <string name="home_network_settings">Налады сеткі</string>
+    <string name="home_archive_back">Назад да чатаў</string>
+    <string name="home_archive_note">Чат вяртаецца ў «Чаты», калі прыходзіць новае паведамленне. Чаты без гуку застаюцца тут.</string>
+    <string name="home_archive_empty">У архіве няма чатаў</string>
+    <string-array name="home_weekdays">
+        <item>пн</item>
+        <item>аў</item>
+        <item>ср</item>
+        <item>чц</item>
+        <item>пт</item>
+        <item>сб</item>
+        <item>нд</item>
+    </string-array>
+    <string-array name="home_months">
+        <item>сту</item>
+        <item>лют</item>
+        <item>сак</item>
+        <item>кра</item>
+        <item>мая</item>
+        <item>чэр</item>
+        <item>ліп</item>
+        <item>жні</item>
+        <item>вер</item>
+        <item>кас</item>
+        <item>ліс</item>
+        <item>сне</item>
+    </string-array>
+    <string name="home_date">%1$d %2$s</string>
+</resources>

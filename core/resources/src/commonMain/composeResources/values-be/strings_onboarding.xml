@@ -1,0 +1,6 @@
+<resources>
+    <string name="onboarding_avatar_note">Дакраніцеся да аватара, каб змяніць яго.</string>
+    <string name="onboarding_fingerprint_label">Адбітак ключа: %1$s</string>
+    <string name="onboarding_perm_note_android">На Android 11 і старэйшых праграма просіць доступ да геалакацыі. Ён патрэбны Android для пошуку прылад Bluetooth.</string>
+    <string name="onboarding_location_body">На Android 11 і старэйшых Bluetooth не знаходзіць тэлефоны, пакуль геалакацыя выключана. Праграма не выкарыстоўвае ваша месцазнаходжанне.</string>
+</resources>

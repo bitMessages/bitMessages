@@ -1,0 +1,19 @@
+<resources>
+    <string name="people_scan_qr">Сканіраваць QR-код</string>
+    <string name="people_section_in_area">Цяпер у зоне · %1$d</string>
+    <string name="people_section_in_area_label">Цяпер у зоне, %1$d</string>
+    <string name="people_section_in_area_empty">Цяпер у зоне</string>
+    <string name="people_section_favorites">Абранае</string>
+    <string name="people_section_verified">Пацверджаныя</string>
+    <string name="people_section_recent">Нядаўна былі побач</string>
+    <string name="people_section_results">Вынікі для «%1$s»</string>
+    <string name="people_no_one_refresh">Цяпер у зоне нікога няма. Пацягніце ўніз, каб пашукаць зноў.</string>
+    <string name="people_no_one">Цяпер у зоне нікога няма.</string>
+    <string name="people_no_results">Нікога не знойдзена па запыце «%1$s».</string>
+    <string name="people_seen">Апошні раз побач: %1$s</string>
+    <string name="people_favorite">у абраным</string>
+    <string name="people_open_profile">Адкрыць профіль</string>
+    <string name="people_empty_title">Пакуль няма людзей</string>
+    <string name="people_empty_body">Людзі з’яўляюцца тут, калі яны ў зоне.</string>
+    <string name="people_no_selection">Выберыце чалавека</string>
+</resources>
