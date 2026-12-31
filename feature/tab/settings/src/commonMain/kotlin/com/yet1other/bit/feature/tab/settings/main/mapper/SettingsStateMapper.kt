@@ -14,6 +14,7 @@ internal fun SettingsStore.State.toModel(version: String, choosesLanguage: Boole
             BluetoothPermission.Granted ->
                 when {
                     area.bluetoothOn == false -> Near.BluetoothOff
+                    area.clockDiffers -> Near.ClockDiffers
                     // Only a radio that runs can say that nobody is there.
                     area.inArea > 0 || area.bluetoothOn == true -> Near.People(area.inArea)
                     else -> null

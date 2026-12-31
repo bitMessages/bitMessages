@@ -64,6 +64,7 @@ import com.yet1other.bit.feature.tab.settings.main.SettingsComponent.Sheet
 import com.yet1other.bit.resources.AppTheme
 import com.yet1other.bit.resources.AppTokens
 import com.yet1other.bit.resources.Res
+import com.yet1other.bit.resources.common_clock_title
 import com.yet1other.bit.resources.data_title
 import com.yet1other.bit.resources.home_bt_off_title
 import com.yet1other.bit.resources.ic_archive
@@ -358,6 +359,7 @@ private fun nearText(near: Near): String =
         Near.BluetoothOff -> stringResource(Res.string.home_bt_off_title)
         Near.NoBluetooth -> stringResource(Res.string.settings_no_bluetooth)
         Near.LocationOff -> stringResource(Res.string.settings_location_off)
+        Near.ClockDiffers -> stringResource(Res.string.common_clock_title)
     }
 
 @Composable
