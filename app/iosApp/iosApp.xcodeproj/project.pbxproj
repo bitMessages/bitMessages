@@ -114,6 +114,7 @@
 				az,
 				be,
 				bg,
+				bn,
 				cs,
 				da,
 				de,

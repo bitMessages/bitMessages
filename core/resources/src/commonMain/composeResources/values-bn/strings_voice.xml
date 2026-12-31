@@ -1,0 +1,4 @@
+<resources>
+    <string name="voice_microphone_denied">ভয়েস মেসেজ রেকর্ড করতে সেটিংসে এই অ্যাপকে মাইক্রোফোনের অনুমতি দিন।</string>
+    <string name="voice_recording_failed">ভয়েস মেসেজ রেকর্ড করা যায়নি। আবার চেষ্টা করুন।</string>
+</resources>

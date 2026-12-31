@@ -1,0 +1,12 @@
+<resources>
+    <plurals name="forward_done">
+        <item quantity="one">%1$dটি চ্যাটে ফরোয়ার্ড হয়েছে</item>
+        <item quantity="other">%1$dটি চ্যাটে ফরোয়ার্ড হয়েছে</item>
+    </plurals>
+    <string name="forward_failed">ফরোয়ার্ড করা যায়নি</string>
+    <string name="forward_partly">কিছু মেসেজ ফরোয়ার্ড হয়নি</string>
+    <plurals name="forward_count">
+        <item quantity="one">%1$dটি মেসেজ</item>
+        <item quantity="other">%1$dটি মেসেজ</item>
+    </plurals>
+</resources>

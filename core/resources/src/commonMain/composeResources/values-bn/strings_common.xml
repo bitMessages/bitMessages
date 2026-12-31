@@ -1,0 +1,20 @@
+<resources>
+    <string name="common_back">ফিরে যান</string>
+    <string name="common_close">বন্ধ করুন</string>
+    <string name="common_cancel">বাতিল</string>
+    <string name="common_ok">ঠিক আছে</string>
+    <string name="common_more_options">আরও অপশন</string>
+    <string name="common_clear_search">খোঁজার লেখা মুছুন</string>
+    <string name="common_loading">লোড হচ্ছে</string>
+    <string name="common_expanded">খোলা আছে</string>
+    <string name="common_collapsed">গোটানো আছে</string>
+    <string name="common_network_details">নেটওয়ার্কের বিস্তারিত খুলুন</string>
+    <string name="common_reactions_show_all">কারা রিঅ্যাকশন দিয়েছেন দেখুন</string>
+    <string name="common_not_saved">সেভ হয়নি</string>
+    <plurals name="common_reactions_more">
+        <item quantity="one">আরও %1$dটি রিঅ্যাকশন</item>
+        <item quantity="other">আরও %1$dটি রিঅ্যাকশন</item>
+    </plurals>
+    <string name="common_clock_title">তারিখ ও সময় দেখে নিন</string>
+    <string name="common_clock_body">এই ফোন আর কাছের একটি ফোনের সময় আলাদা, তাই সংযোগ হচ্ছে না। সেটিংসে স্বয়ংক্রিয় তারিখ ও সময় চালু করুন।</string>
+</resources>

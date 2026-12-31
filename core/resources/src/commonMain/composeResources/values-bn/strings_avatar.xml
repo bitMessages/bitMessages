@@ -1,0 +1,136 @@
+<resources>
+    <string name="avatar_title">অবতার বেছে নিন</string>
+    <string name="avatar_close_label">সেভ না করে বন্ধ করুন</string>
+    <string name="avatar_preview_label">আপনার অবতার: %1$s, %2$s</string>
+    <string name="avatar_caption_default">ডিফল্ট, আপনার কী থেকে তৈরি</string>
+    <string name="avatar_caption_chosen">নেটওয়ার্কের নাগালে থাকা সবাই শিগগিরই এটি দেখবেন</string>
+    <string name="avatar_shuffle">এলোমেলো করুন</string>
+    <string name="avatar_kind_shapes">আকৃতি</string>
+    <string name="avatar_kind_emoji">ইমোজি</string>
+    <string name="avatar_kind_letter">অক্ষর</string>
+    <string name="avatar_color">রং</string>
+    <string name="avatar_emoji_label">ইমোজি %1$s</string>
+    <string name="avatar_letter_label">অক্ষর %1$s</string>
+    <string name="avatar_letter_text">আপনার নামের প্রথম অক্ষর, আপনার বেছে নেওয়া রঙের ওপর। নাম বদলালে এটিও বদলায়।</string>
+    <string name="avatar_group_title">গ্রুপের অবতার</string>
+    <string name="avatar_back_label">সেভ না করে ফিরে যান</string>
+    <string name="avatar_group_preview_label">গ্রুপের অবতার: %1$s, %2$s</string>
+    <string name="avatar_group_caption_new">গ্রুপের সবাই এটি দেখেন</string>
+    <string name="avatar_group_caption_default">ডিফল্ট, গ্রুপের আইডি থেকে তৈরি</string>
+    <string name="avatar_group_caption_chosen">গ্রুপের পরের আপডেটের সঙ্গে সদস্যরা এটি দেখবেন</string>
+    <string name="avatar_group_letter_text">গ্রুপের নামের প্রথম অক্ষর, আপনার বেছে নেওয়া রঙের ওপর। গ্রুপের নাম বদলালে এটিও বদলায়।</string>
+    <string name="avatar_use_default">ডিফল্ট ব্যবহার করুন</string>
+    <string name="avatar_change_label">অবতার বদলান</string>
+    <string-array name="avatar_shape_names">
+        <item>নুড়ি</item>
+        <item>রুহিতন</item>
+        <item>চূড়া</item>
+        <item>ষড়ভুজ</item>
+        <item>ফোঁটা</item>
+        <item>পাতা</item>
+        <item>হৃদয়</item>
+        <item>বাঁকা চাঁদ</item>
+        <item>ঝিকিমিকি</item>
+        <item>তারা</item>
+        <item>বিস্ফোরণ</item>
+        <item>সূর্য</item>
+        <item>তারকাচিহ্ন</item>
+        <item>বালিঘড়ি</item>
+        <item>চরকি</item>
+        <item>কম্পাস</item>
+        <item>ত্রিপত্র</item>
+        <item>ফুল</item>
+        <item>ফোটা ফুল</item>
+        <item>রোজেট</item>
+        <item>মঞ্জরি</item>
+        <item>আংটি</item>
+        <item>নিশানা</item>
+        <item>গ্রহ</item>
+        <item>ডোরা</item>
+        <item>ঢেউ</item>
+        <item>আঁকাবাঁকা</item>
+        <item>তীরের সারি</item>
+        <item>রংধনু</item>
+        <item>সিগন্যাল</item>
+        <item>ইকুয়ালাইজার</item>
+        <item>বজ্র</item>
+        <item>পাঁচ</item>
+        <item>ত্রয়ী</item>
+        <item>জ্যোতির্বলয়</item>
+        <item>গুচ্ছ</item>
+        <item>দাবার ছক</item>
+        <item>টাইলস</item>
+        <item>পিক্সেল হৃদয়</item>
+        <item>কাঁথা</item>
+        <item>হাসি</item>
+        <item>চোখ টেপা</item>
+        <item>ভূত</item>
+        <item>বিড়াল</item>
+        <item>রোবট</item>
+        <item>অঙ্কুর</item>
+        <item>পাহাড়</item>
+        <item>মাছ</item>
+        <item>মেঘ</item>
+        <item>তুষারকণা</item>
+        <item>পাইন</item>
+        <item>মাশরুম</item>
+        <item>শিখা</item>
+        <item>ক্যাকটাস</item>
+        <item>থাবা</item>
+        <item>পালক</item>
+        <item>মুকুট</item>
+        <item>রত্ন</item>
+        <item>চাবি</item>
+        <item>নোঙর</item>
+        <item>ছাতা</item>
+        <item>ঘণ্টা</item>
+        <item>মগ</item>
+        <item>ঘুড়ি</item>
+        <item>ঘনক</item>
+        <item>সর্পিল</item>
+        <item>অসীম</item>
+        <item>হ্যাশ</item>
+        <item>অর্ধেক</item>
+        <item>চার ভাগ</item>
+        <item>চক্র</item>
+        <item>শিকল</item>
+        <item>পেঁচা</item>
+        <item>পাখি</item>
+        <item>খরগোশ</item>
+        <item>ভালুক</item>
+        <item>ব্যাঙ</item>
+        <item>শিয়াল</item>
+        <item>প্রজাপতি</item>
+        <item>শামুক</item>
+    </string-array>
+    <string-array name="avatar_color_names">
+        <item>হালকা গোলাপি</item>
+        <item>হালকা এপ্রিকট</item>
+        <item>হালকা সরষে</item>
+        <item>হালকা শ্যাওলা</item>
+        <item>হালকা নীলচে সবুজ</item>
+        <item>হালকা আকাশি</item>
+        <item>হালকা আইরিস</item>
+        <item>হালকা অর্কিড</item>
+        <item>গাঢ় গোলাপি</item>
+        <item>গাঢ় এপ্রিকট</item>
+        <item>গাঢ় সরষে</item>
+        <item>গাঢ় শ্যাওলা</item>
+        <item>গাঢ় নীলচে সবুজ</item>
+        <item>গাঢ় আকাশি</item>
+        <item>গাঢ় আইরিস</item>
+        <item>গাঢ় অর্কিড</item>
+        <item>পাথর</item>
+        <item>কুয়াশা</item>
+        <item>গ্রাফাইট</item>
+        <item>গাঢ় বাদামি</item>
+        <item>হালকা প্রবাল</item>
+        <item>হালকা লাইম</item>
+        <item>হালকা সাগর</item>
+        <item>হালকা বেগুনি</item>
+        <item>গাঢ় প্রবাল</item>
+        <item>গাঢ় লাইম</item>
+        <item>গাঢ় সাগর</item>
+        <item>গাঢ় বেগুনি</item>
+    </string-array>
+</resources>

@@ -1,0 +1,16 @@
+<resources>
+    <string name="database_now_title">ফোনটি এখন আপনার মেসেজ খুলতে দিচ্ছে না</string>
+    <string name="database_now_body">মেসেজগুলো এই ফোনেই আছে। প্রতিবার খোলার সময় অ্যাপটি আবার চেষ্টা করে। সমস্যা থেকে গেলে ফোন রিস্টার্ট করুন।</string>
+    <string name="database_not_ready_title">অ্যাপটি এখন চালু হতে পারছে না</string>
+    <string name="database_not_ready_body">ফোনটি এই মুহূর্তে অ্যাপকে কী সেভ করতে দিচ্ছে না। প্রতিবার খোলার সময় অ্যাপটি আবার চেষ্টা করে। সমস্যা থেকে গেলে ফোন রিস্টার্ট করুন।</string>
+    <string name="database_damaged_title">আপনার মেসেজ খোলা যাচ্ছে না</string>
+    <string name="database_damaged_body">আগে ফোন রিস্টার্ট করে আবার চেষ্টা করুন। তাতে কাজ না হলে সবকিছু মুছে নতুন করে শুরু করতে পারেন।</string>
+    <string name="database_unreadable_title">এই ফোনে আপনার মেসেজ খোলা সম্ভব নয়</string>
+    <string name="database_unreadable_body">এগুলো পুনরুদ্ধার করা যাবে না। অ্যাপটি আবার ব্যবহার করতে সবকিছু মুছে নতুন করে শুরু করুন।</string>
+    <string name="database_broken_title">এই ফোনের কিছু মেসেজ পড়া যাচ্ছে না</string>
+    <string name="database_broken_body">কিছুই মোছা হয়নি। আবার চেষ্টা করুন, বা আগে ফোন রিস্টার্ট করুন। তখন অ্যাপটি সেভ থাকা সবকিছু পরীক্ষা করবে, এতে কিছুটা সময় লাগতে পারে। তাতে কাজ না হলে সবকিছু মুছে নতুন করে শুরু করতে পারেন। সেক্ষেত্রে আপনার মেসেজ, কন্টাক্ট ও পরিচয় আর থাকবে না।</string>
+    <string name="database_older_body">এগুলো পুরোনো একটি পরীক্ষামূলক ভার্সনের, তাই পুনরুদ্ধার করা যাবে না। অ্যাপটি আবার ব্যবহার করতে সবকিছু মুছে নতুন করে শুরু করুন।</string>
+    <string name="database_try_again">আবার চেষ্টা করুন</string>
+    <string name="database_trying">চেষ্টা চলছে…</string>
+    <string name="database_erase">মুছে নতুন করে শুরু করুন</string>
+</resources>

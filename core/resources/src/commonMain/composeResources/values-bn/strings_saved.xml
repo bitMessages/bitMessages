@@ -1,0 +1,21 @@
+<resources>
+    <string name="saved_title">সেভ করা মেসেজ</string>
+    <string name="saved_only_here">শুধু এই ফোনে</string>
+    <string name="saved_system_line">শুধু এই ফোনে। এখানকার কিছুই পাঠানো হয় না।</string>
+    <string name="saved_empty_hint">নিজের জন্য নোট, শুধু এই ফোনে।</string>
+    <string name="saved_composer_hint">নিজের জন্য নোট</string>
+    <string name="saved_forwarded_from">%1$s-এর কাছ থেকে ফরোয়ার্ড করা</string>
+    <string name="saved_forwarded_snackbar">“সেভ করা মেসেজ”-এ রাখা হয়েছে</string>
+    <string name="saved_forward_failed">“সেভ করা মেসেজ”-এ রাখা যায়নি</string>
+    <string name="saved_text_failed">সেভ হয়নি। আপনার লেখা এখানেই আছে।</string>
+    <string name="saved_save">সেভ করুন</string>
+    <string name="saved_save_voice">ভয়েস মেসেজ সেভ করুন</string>
+    <string name="saved_rec_review">রেকর্ডিং, %1$s। সেভ করার জন্য তৈরি</string>
+    <string name="saved_voice_failed">ভয়েস মেসেজ সেভ করা যায়নি</string>
+    <string name="saved_forward_partly">কিছু মেসেজ সেভ হয়নি</string>
+    <string name="saved_wipe_header">জরুরি মোছা</string>
+    <string name="saved_wipe_erase">সেভ করা মেসেজও মুছুন</string>
+    <string name="saved_wipe_erase_on">সব চ্যাটের সঙ্গে মুছে যাবে</string>
+    <string name="saved_wipe_erase_off">জরুরি মোছার পরও লেখা নোট সাধারণত থেকে যায়। ভয়েস মেসেজ সবসময় মুছে যায়।</string>
+    <string name="saved_wipe_note">চ্যাট ও আপনার পরিচয় সবসময় মুছে যায়। “সেভ করা মেসেজ”-এ ফরোয়ার্ড করা মেসেজ থেকে বোঝা যেতে পারে আপনি কার সঙ্গে কথা বলেন।</string>
+</resources>
