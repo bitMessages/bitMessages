@@ -10,8 +10,12 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Google_Play-Coming_Soon-3DDC84?style=for-the-badge&logo=googleplay&logoColor=white" alt="Google Play">
-  <img src="https://img.shields.io/badge/App_Store-Coming_Soon-000000?style=for-the-badge&logo=apple&logoColor=white" alt="App Store">
+  <a href="#-join-the-beta">
+    <img src="https://img.shields.io/badge/Google_Play-Beta-3DDC84?style=for-the-badge&logo=googleplay&logoColor=white" alt="Beta on Google Play">
+  </a>
+  <a href="#-join-the-beta">
+    <img src="https://img.shields.io/badge/TestFlight-Beta-0D96F6?style=for-the-badge&logo=apple&logoColor=white" alt="Beta on TestFlight">
+  </a>
   <a href="https://github.com/bitMessages/bitMessages/releases">
     <img src="https://img.shields.io/badge/Download_APK-GitHub_Releases-24292e?style=for-the-badge&logo=github&logoColor=white" alt="Download APK">
   </a>
@@ -19,7 +23,26 @@
 
 ---
 
-> ⚠️ **Status:** In active development. There is no public beta yet. The app has not been independently security-audited, so do not rely on it for critical safety or high-risk communications. How it protects your messages, and what it does not protect: [whitepaper](WHITEPAPER.md).
+> ⚠️ **Status:** In beta and in active development. The app has not been independently security-audited, so do not rely on it for critical safety or high-risk communications. How it protects your messages, and what it does not protect: [whitepaper](WHITEPAPER.md).
+
+## 🧪 Join the Beta
+
+**Android 10 or newer, from Google Play**
+
+1. Join the [testers group](https://groups.google.com/g/bitmessages) with the Google account that you use on your phone.
+2. Open the [test page](https://play.google.com/apps/testing/com.yet1other.bit) with the same account and become a tester.
+3. Install bitMessages from the Google Play link on that page.
+
+**Android without Google Play**
+
+Download the APK from [GitHub Releases](https://github.com/bitMessages/bitMessages/releases) and open it on your phone.
+
+**iPhone with iOS 18.5 or newer**
+
+1. Install [TestFlight](https://apps.apple.com/app/testflight/id899247664) from the App Store.
+2. Open the [bitMessages invitation](https://testflight.apple.com/join/V98KYF3M) on your iPhone, accept it and install the app.
+
+You need a second phone with the app nearby to send a message. Found a bug? [Tell us](SUPPORT.md).
 
 ## 📱 Screenshots
 
@@ -38,7 +61,7 @@
 
 ## ⚠️ Known Limits
 
-- Peer-to-peer relay through intermediate devices is tested in simulation mode (see [ADR-038](docs/architecture/adr/038-relay-directed-packets.md)).
+- Relay through another phone has passed a first test with three phones. Larger meshes are tested in simulation only (see [ADR-038](docs/architecture/adr/038-relay-directed-packets.md)).
 - iOS background discovery restrictions are being optimized (see [ADR-059](docs/architecture/adr/059-ios-background.md)).
 - Device address rotation for privacy against nearby listeners is under refinement (see [ADR-018](docs/architecture/adr/018-peer-id-and-announce-privacy.md)).
 

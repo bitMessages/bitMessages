@@ -38,7 +38,7 @@ database: identity keys, group epoch keys, sender chain keys, file keys and the 
 | `group_lost` | (chat_id, epoch, member, first) | last: own counters from first to last that `member` did not get before their packets went after 72 h. The member counts them as had later, but a text among them is never delivered. On the author's phone only; goes with the epoch | M6 |
 | `group_gone` | group_id | since, at: groups that were declined or left; the same invitation does not ask again; the newest 500 | M6 |
 | `transfer` | transfer_id | message_id, direction, peer_id, name, mime, size, sha256, chunk_size, chunks, state, bitmap, local_path, blurhash | M7 |
-| `setting` | key | value (read receipts, battery mode, Outbox period, histories, auto-download, theme) | M2 |
+| `setting` | key | value (read receipts, battery mode, histories, auto-download, theme) | M2 |
 
 What a blocked member of a group writes is stored, read, counted as had and kept for the others; every query of the group's chat leaves it out
 ([ADR-060](adr/060-block.md)).
@@ -75,7 +75,7 @@ order; message ids are random). A late message is inserted in place; nothing wai
 
 | Data | Rule | Setting |
 |---|---|---|
-| Outbox entries | Failed at `expires_at`; row kept until the user deletes or sends again | Outbox period 24 / 48 / 72 h (default 72) |
+| Outbox entries | Failed at `expires_at`; row kept until the user deletes or sends again | Outbox period, fixed at 72 h (`OutboxTimeLimit`) |
 | `received_id` tombstones | Outbox period max (72 h) + 24 h | — |
 | Live area | cleared on leaving the area, or after 1 day | Live area history |
 | `group_packet` | 72 h by the time of its author, at most 10 000 of a group (1 000 before Join); a gap whose packets went is given up | — |

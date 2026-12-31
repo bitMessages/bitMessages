@@ -1,6 +1,7 @@
 # ADR-025: Outbox retention 24 h or 72 h
 
-Status: **Decided** by the developer · 2026-11-27: setting 24 / 48 / 72 h, default 72 h
+Status: **Decided** by the developer · 2026-11-27: setting 24 / 48 / 72 h, default 72 h. **Built so far:** 72 h fixed
+(`OutboxTimeLimit`), no setting ([ADR-063](063-data-and-storage.md))
 
 ## Context
 Fixed range: 24-72 h, then Failed. The design already has a Settings choice "Outbox period (24/48/72 h)" and
