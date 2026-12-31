@@ -1,0 +1,29 @@
+<resources>
+    <string name="live_title">Sembang sekitar</string>
+    <plurals name="live_in_area">
+        <item quantity="other">%1$d di kawasan ini · Awam</item>
+    </plurals>
+    <string name="live_out_of_range">Di luar jangkauan</string>
+    <string name="live_public">Sembang awam</string>
+    <plurals name="live_in_area_description">
+        <item quantity="other">%1$d di kawasan ini, awam</item>
+    </plurals>
+    <string name="live_banner_public">Awam. Tidak disulitkan. Sesiapa yang dicapai rangkaian boleh membacanya.</string>
+    <string name="live_nickname_verified">%1$s, disahkan</string>
+    <string name="live_nickname_fingerprint">%1$s, cap jari bermula dengan %2$s</string>
+    <string name="live_nickname_options">Buka pilihan</string>
+    <string name="live_event_joined">%1$s tiba di kawasan ini</string>
+    <string name="live_event_you_left">Anda meninggalkan kawasan pada %1$s</string>
+    <string name="live_empty_title">Belum ada mesej</string>
+    <string name="live_empty_hint">Awam, tidak disulitkan: sesiapa yang dicapai rangkaian boleh membacanya.</string>
+    <string name="live_composer_placeholder">Mesej kepada semua di kawasan ini</string>
+    <string name="live_send">Hantar kepada semua di kawasan ini</string>
+    <string name="live_nobody_near">Tiada sesiapa berdekatan sekarang.</string>
+    <string name="live_not_sent">Tidak dihantar</string>
+    <string name="live_still_nobody">Masih tiada sesiapa berdekatan. Tidak dihantar.</string>
+    <string name="live_still_no_bluetooth">%1$s Tidak dihantar.</string>
+    <string name="live_counter_hint">Mesej sekitar mesti muat dalam satu paket.</string>
+    <string name="live_counter_hint_over">Terlalu panjang untuk Sembang sekitar. Pendekkan.</string>
+    <string name="live_action_message_privately">Mesej secara peribadi</string>
+    <string name="live_no_private_chat">Tidak dapat membuka sembang peribadi.</string>
+</resources>

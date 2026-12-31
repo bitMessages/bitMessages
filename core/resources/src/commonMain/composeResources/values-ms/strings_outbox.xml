@@ -1,0 +1,51 @@
+<resources>
+    <plurals name="outbox_waiting">
+        <item quantity="other">%1$d menunggu</item>
+    </plurals>
+    <plurals name="outbox_failed">
+        <item quantity="other">%1$d gagal</item>
+    </plurals>
+    <string name="outbox_summary">%1$s · %2$s</string>
+    <string name="outbox_summary_label">%1$s, %2$s</string>
+    <string name="outbox_nothing">Tiada yang menunggu</string>
+    <string name="outbox_line_android">Pengoptimuman bateri boleh menghentikan aplikasi di latar belakang.</string>
+    <string name="outbox_line_ios">Penghantaran lebih perlahan apabila aplikasi tidak dibuka.</string>
+    <string name="outbox_line_empty">Mesej kepada rakan dan ahli kumpulan di luar jangkauan menunggu di sini.</string>
+    <string name="outbox_reason_out_of_range">Rakan di luar jangkauan sejak %1$s</string>
+    <string name="outbox_reason_out_of_range_now">Rakan di luar jangkauan</string>
+    <string name="outbox_reason_sending">Sedang dihantar</string>
+    <string name="outbox_reason_waiting_recipient">Menunggu telefon penerima</string>
+    <string name="outbox_reason_in_range_not_sent">Rakan dalam jangkauan, belum dihantar</string>
+    <string name="outbox_reason_no_peers">Tiada rakan berdekatan sejak %1$s</string>
+    <string name="outbox_reason_photo">Foto ini dihantar apabila %1$s berada berdekatan.</string>
+    <string name="outbox_reason_delivered">Sampai kepada %1$d daripada %2$d</string>
+    <plurals name="outbox_reason_waiting_members">
+        <item quantity="other">Menunggu %1$d ahli</item>
+    </plurals>
+    <string name="outbox_reason_failed">Tidak sampai</string>
+    <plurals name="outbox_reason_not_delivered">
+        <item quantity="other">Tidak sampai kepada %1$d ahli</item>
+    </plurals>
+    <string name="outbox_fails_in">Gagal dalam %1$d j</string>
+    <plurals name="outbox_fails_in_label">
+        <item quantity="other">Gagal dalam %1$d jam</item>
+    </plurals>
+    <string name="outbox_partly_delivered">Sampai kepada %1$d daripada %2$d. Had masa Peti keluar sudah tamat</string>
+    <string name="outbox_too_old">Terlalu lama untuk dihantar semula</string>
+    <string name="outbox_cancel">Batal</string>
+    <string name="outbox_delete">Padam</string>
+    <string name="outbox_retry">Cuba sekarang</string>
+    <string name="outbox_send_again">Hantar semula</string>
+    <string name="outbox_cancel_label">Batalkan mesej kepada %1$s</string>
+    <string name="outbox_retry_label">Cuba hantar mesej kepada %1$s sekarang</string>
+    <string name="outbox_delete_label">Padam mesej kepada %1$s</string>
+    <string name="outbox_send_again_label">Hantar semula kepada %1$s</string>
+    <plurals name="outbox_send_again_group_label">
+        <item quantity="other">Hantar semula kepada %1$d ahli %2$s yang belum menerimanya</item>
+    </plurals>
+    <string name="outbox_card_label">Mesej kepada %1$s: %2$s. %3$s</string>
+    <string name="outbox_card_group_label">Mesej kumpulan kepada %1$s: %2$s. %3$s</string>
+    <string name="outbox_delete_failed">Mesej tidak dipadam. Cuba lagi.</string>
+    <string name="outbox_send_again_failed">Mesej tidak dihantar semula. Cuba lagi.</string>
+    <string name="outbox_send_again_too_old">Mesej terlalu lama untuk dihantar semula.</string>
+</resources>

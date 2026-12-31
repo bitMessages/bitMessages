@@ -1,0 +1,21 @@
+<resources>
+    <string name="saved_title">Mesej disimpan</string>
+    <string name="saved_only_here">Hanya di telefon ini</string>
+    <string name="saved_system_line">Hanya di telefon ini. Tiada apa-apa di sini dihantar.</string>
+    <string name="saved_empty_hint">Nota untuk diri sendiri, hanya di telefon ini.</string>
+    <string name="saved_composer_hint">Nota untuk diri sendiri</string>
+    <string name="saved_forwarded_from">Dimajukan daripada %1$s</string>
+    <string name="saved_forwarded_snackbar">Disimpan ke Mesej disimpan</string>
+    <string name="saved_forward_failed">Tidak dapat disimpan ke Mesej disimpan</string>
+    <string name="saved_text_failed">Tidak disimpan. Teks anda masih di sini.</string>
+    <string name="saved_save">Simpan</string>
+    <string name="saved_save_voice">Simpan mesej suara</string>
+    <string name="saved_rec_review">Merakam, %1$s. Sedia untuk disimpan</string>
+    <string name="saved_voice_failed">Mesej suara tidak dapat disimpan</string>
+    <string name="saved_forward_partly">Sesetengah mesej tidak disimpan</string>
+    <string name="saved_wipe_header">Pemadaman kecemasan</string>
+    <string name="saved_wipe_erase">Padam juga Mesej disimpan</string>
+    <string name="saved_wipe_erase_on">Dipadam bersama semua sembang</string>
+    <string name="saved_wipe_erase_off">Nota teks biasanya kekal selepas pemadaman. Mesej suara sentiasa dipadam.</string>
+    <string name="saved_wipe_note">Sembang dan identiti anda sentiasa dipadam. Mesej yang dimajukan dalam Mesej disimpan boleh menunjukkan dengan siapa anda bercakap.</string>
+</resources>

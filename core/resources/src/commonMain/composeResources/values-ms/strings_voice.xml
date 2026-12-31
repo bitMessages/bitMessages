@@ -1,0 +1,4 @@
+<resources>
+    <string name="voice_microphone_denied">Untuk merakam mesej suara, benarkan mikrofon untuk aplikasi ini dalam Tetapan.</string>
+    <string name="voice_recording_failed">Mesej suara tidak dapat dirakam. Cuba lagi.</string>
+</resources>

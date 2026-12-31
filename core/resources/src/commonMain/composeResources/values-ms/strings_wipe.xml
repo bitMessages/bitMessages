@@ -1,0 +1,22 @@
+<resources>
+    <string name="wipe_close">Tutup tanpa memadam</string>
+    <string name="wipe_screen_title">Pemadaman kecemasan</string>
+    <string name="wipe_title">Padam semuanya?</string>
+    <string name="wipe_body">Ini memadam semua sembang dan identiti anda. Tindakan ini tidak boleh dibuat asal.</string>
+    <string name="wipe_title_keep_saved">Padam sembang dan identiti anda?</string>
+    <string name="wipe_body_keep_saved">Ini memadam semua sembang, identiti anda dan mesej suara dalam Mesej disimpan. Nota teks di sana biasanya kekal di telefon ini, dan yang dimajukan ke sana boleh menunjukkan dengan siapa anda bercakap. Tindakan ini tidak boleh dibuat asal.</string>
+    <string name="wipe_failed_title">Pemadaman tidak selesai</string>
+    <string name="wipe_failed_body">Sebahagian data masih ada di telefon ini. Tahan butang sekali lagi untuk mencuba semula. Jika terus gagal, kosongkan storan atau padam aplikasi.</string>
+    <string name="wipe_hold">Tahan untuk memadam</string>
+    <string name="wipe_covered">Aplikasi lain menutupi skrin. Tutup aplikasi itu untuk memadam.</string>
+    <plurals name="wipe_hold_description">
+        <item quantity="other">Padam semua data. Ketik dua kali dan tahan selama %1$d saat</item>
+    </plurals>
+    <plurals name="wipe_hold_description_keep_saved">
+        <item quantity="other">Padam sembang dan identiti anda. Ketik dua kali dan tahan selama %1$d saat</item>
+    </plurals>
+    <string name="wipe_progress">Kemajuan tahan untuk memadam</string>
+    <plurals name="wipe_progress_left">
+        <item quantity="other">Memadam dalam %1$d saat</item>
+    </plurals>
+</resources>

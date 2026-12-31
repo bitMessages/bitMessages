@@ -1,0 +1,19 @@
+<resources>
+    <string name="search_open">Cari</string>
+    <string name="search_close">Tutup carian</string>
+    <string name="search_close_to_tab">Tutup carian, kembali ke %1$s</string>
+    <string name="tab_search_chats">Cari sembang</string>
+    <string name="tab_search_people">Cari orang</string>
+    <string name="search_all_chats">Semua sembang</string>
+    <string name="search_everyone">Semua orang</string>
+    <string name="search_group_chats">Sembang</string>
+    <string name="search_group_people">Orang</string>
+    <string name="search_recent">Terkini</string>
+    <string name="search_recent_clear_all">Kosongkan semua</string>
+    <string name="search_recent_remove">Buang %1$s daripada terkini</string>
+    <string name="search_no_results">Tiada hasil untuk “%1$s”</string>
+    <string name="search_no_results_hint">Carian melihat nama sembang dan orang. Teks mesej akan hadir dalam kemas kini akan datang.</string>
+    <plurals name="search_results_count">
+        <item quantity="other">%1$d hasil</item>
+    </plurals>
+</resources>

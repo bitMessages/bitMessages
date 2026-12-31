@@ -1,0 +1,19 @@
+<resources>
+    <string name="people_scan_qr">Imbas kod QR</string>
+    <string name="people_section_in_area">Di kawasan ini sekarang · %1$d</string>
+    <string name="people_section_in_area_label">Di kawasan ini sekarang, %1$d</string>
+    <string name="people_section_in_area_empty">Di kawasan ini sekarang</string>
+    <string name="people_section_favorites">Kegemaran</string>
+    <string name="people_section_verified">Disahkan</string>
+    <string name="people_section_recent">Baru dilihat</string>
+    <string name="people_section_results">Hasil untuk “%1$s”</string>
+    <string name="people_no_one_refresh">Tiada sesiapa di kawasan ini sekarang. Tarik ke bawah untuk mencari lagi.</string>
+    <string name="people_no_one">Tiada sesiapa di kawasan ini sekarang.</string>
+    <string name="people_no_results">Tiada sesiapa yang sepadan dengan “%1$s”.</string>
+    <string name="people_seen">Dilihat %1$s</string>
+    <string name="people_favorite">kegemaran</string>
+    <string name="people_open_profile">Buka profil</string>
+    <string name="people_empty_title">Belum ada orang</string>
+    <string name="people_empty_body">Orang dipaparkan di sini apabila berada di kawasan ini.</string>
+    <string name="people_no_selection">Pilih seseorang</string>
+</resources>
