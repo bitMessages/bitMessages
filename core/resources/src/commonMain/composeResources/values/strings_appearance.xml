@@ -11,7 +11,6 @@
     <string name="appearance_more_backgrounds">More backgrounds</string>
     <string name="appearance_background_set">Chat background set</string>
     <string name="appearance_pure_black">Pure black</string>
-    <string name="appearance_pure_black_label">Pure black background in dark theme</string>
     <string name="appearance_pure_black_dark_off">Black background in dark theme. OLED screens use less battery</string>
     <string name="appearance_pure_black_dark_on">On. Black background, so OLED screens use less battery</string>
     <string name="appearance_pure_black_light_off">Used when the theme is dark</string>

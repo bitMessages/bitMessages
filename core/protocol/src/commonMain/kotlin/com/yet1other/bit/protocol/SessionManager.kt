@@ -117,11 +117,11 @@ class SessionManager(
     private val unannounced = LinkedHashMap<PeerId, EstablishedPeer>()
     private val announce = Channel<Unit>(Channel.CONFLATED)
 
-    /** Oldest first. Bounded: peers with a link, peers the user wrote to, and [MAX_STRANGERS] others. */
     /** Entries now, for tests. */
     internal val sessionCount: Int
         get() = sessions.size
 
+    /** Oldest first. Bounded: peers with a link, peers the user wrote to, and [MAX_STRANGERS] others. */
     private val sessions = LinkedHashMap<PeerId, PeerSession>()
     private var lastGeneration = 0
 

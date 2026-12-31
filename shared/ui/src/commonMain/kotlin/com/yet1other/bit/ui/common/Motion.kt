@@ -9,9 +9,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.Composable
@@ -39,14 +37,10 @@ internal class AppMotion(val reduceMotion: Boolean, private val scheme: MotionSc
 
     fun <T> defaultSpatial(): FiniteAnimationSpec<T> = if (reduceMotion) snap() else scheme.defaultSpatialSpec()
 
-    fun <T> slowSpatial(): FiniteAnimationSpec<T> = if (reduceMotion) snap() else scheme.slowSpatialSpec()
-
     fun <T> fastEffects(): FiniteAnimationSpec<T> =
         if (reduceMotion) reducedFade(ReducedMotionScheme.FastFadeMillis) else scheme.fastEffectsSpec()
 
     fun <T> defaultEffects(): FiniteAnimationSpec<T> = if (reduceMotion) reducedFade() else scheme.defaultEffectsSpec()
-
-    fun <T> slowEffects(): FiniteAnimationSpec<T> = if (reduceMotion) reducedFade() else scheme.slowEffectsSpec()
 
     /** A state change that must still be seen (status icon swap): instant under reduce motion. */
     fun <T> stateChange(): FiniteAnimationSpec<T> = if (reduceMotion) snap() else scheme.fastEffectsSpec()
@@ -66,13 +60,6 @@ internal class AppMotion(val reduceMotion: Boolean, private val scheme: MotionSc
             scaleIn(scheme.fastSpatialSpec(), initialScale = 0.4f) + fadeIn(scheme.fastEffectsSpec())
         }
 
-    fun popExit(): ExitTransition =
-        if (reduceMotion) {
-            fadeOut(reducedFade())
-        } else {
-            scaleOut(scheme.fastSpatialSpec(), targetScale = 0.4f) + fadeOut(scheme.fastEffectsSpec())
-        }
-
     /** A new message rises [offsetPx] from below (expressive default spatial) and fades in. */
     fun riseEnter(offsetPx: Int): EnterTransition =
         if (reduceMotion) {
@@ -83,34 +70,12 @@ internal class AppMotion(val reduceMotion: Boolean, private val scheme: MotionSc
                 fadeIn(scheme.defaultEffectsSpec())
         }
 
-    /** Snackbar and toast: enter from 16 dp ([offsetPx]) lower with a fade. */
-    fun snackEnter(offsetPx: Int): EnterTransition =
-        if (reduceMotion) {
-            fadeIn(reducedFade())
-        } else {
-            slideInVertically(scheme.defaultSpatialSpec<IntOffset>()) { offsetPx } + fadeIn(scheme.defaultEffectsSpec())
-        }
-
-    fun snackExit(offsetPx: Int): ExitTransition =
-        if (reduceMotion) {
-            fadeOut(reducedFade())
-        } else {
-            slideOutVertically(scheme.fastSpatialSpec<IntOffset>()) { offsetPx } + fadeOut(scheme.fastEffectsSpec())
-        }
-
     /** Menus and dialogs: scale 0.85 to 1 from the anchor with a fade; 100 ms fade under reduce motion. */
     fun menuEnter(): EnterTransition =
         if (reduceMotion) {
             fadeIn(reducedFade(ReducedMotionScheme.FastFadeMillis))
         } else {
             scaleIn(scheme.fastSpatialSpec(), initialScale = 0.85f) + fadeIn(scheme.fastEffectsSpec())
-        }
-
-    fun menuExit(): ExitTransition =
-        if (reduceMotion) {
-            fadeOut(reducedFade(ReducedMotionScheme.FastFadeMillis))
-        } else {
-            scaleOut(scheme.fastSpatialSpec(), targetScale = 0.85f) + fadeOut(scheme.fastEffectsSpec())
         }
 
     private fun <T> reducedFade(millis: Int = ReducedMotionScheme.FadeMillis): FiniteAnimationSpec<T> =

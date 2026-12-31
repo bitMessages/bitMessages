@@ -2,7 +2,6 @@
     <!-- C16 Saved messages: notes and copies on this phone only (ADR-052). Chats row, chat screen, Forward, Privacy. -->
     <string name="saved_title">Saved messages</string>
     <string name="saved_only_here">Only on this phone</string>
-    <string name="saved_header_a11y">Saved messages. Only on this phone</string>
     <string name="saved_system_line">Only on this phone. Nothing here is sent.</string>
     <string name="saved_empty_hint">Notes to yourself, only on this phone.</string>
     <string name="saved_composer_hint">Note to yourself</string>

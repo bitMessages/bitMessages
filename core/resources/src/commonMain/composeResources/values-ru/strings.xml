@@ -27,7 +27,6 @@
     <string name="action_open_settings_ios">Открыть Настройки</string>
     <string name="action_start">Начать</string>
     <string name="action_show_qr">Показать мой QR-код</string>
-    <string name="action_ok">ОК</string>
     <string name="action_save">Сохранить</string>
     <string name="ob_step">Шаг %1$d из 4</string>
     <string name="ob_welcome_title">Общайтесь с людьми рядом</string>
@@ -46,7 +45,6 @@
     <string name="ob_perm_bt_why">Находит телефоны рядом и отправляет сообщения.</string>
     <string name="ob_perm_optional">По желанию</string>
     <string name="ob_perm_notif_why">Сообщают о новых сообщениях, пока приложение в фоне.</string>
-    <string name="ob_perm_note_android">На Android 11 и старше приложение просит доступ к местоположению: без него Android не ищет Bluetooth-устройства.</string>
     <string name="ob_refused_title">Нужен Bluetooth</string>
     <string name="ob_refused_android">Без доступа к устройствам поблизости приложение не работает. Разрешите его в настройках.</string>
     <string name="ob_refused_ios">Без Bluetooth приложение не работает. Разрешите Bluetooth для приложения в Настройках.</string>
@@ -63,8 +61,6 @@
     <string name="settings_no_recovery">Ваша личность есть только на этом телефоне. Восстановить её нельзя. Если удалить приложение, личность пропадёт.</string>
     <string name="settings_appearance">Оформление</string>
     <string name="settings_about">О приложении</string>
-    <string name="fingerprint_show">Показать весь отпечаток</string>
-    <string name="fingerprint_hide">Скрыть отпечаток</string>
     <string name="theme_title">Тема</string>
     <string name="theme_system">Системная</string>
     <string name="theme_system_summary">Как в системе</string>
@@ -75,7 +71,6 @@
     <string name="nickname_error_number_sign">В имени не может быть «#»</string>
     <string name="nickname_error_too_long">Это имя слишком длинное</string>
     <string name="ob_location_title">Включите геолокацию</string>
-    <string name="ob_location_body">На Android 11 и старше Bluetooth не находит телефоны, пока геолокация выключена. Приложение не использует ваше местоположение.</string>
     <string name="action_open_location">Открыть настройки геолокации</string>
     <string name="chat_empty_hint">Этот чат видите только вы двое.</string>
     <string name="transport_ble">Bluetooth-сеть</string>

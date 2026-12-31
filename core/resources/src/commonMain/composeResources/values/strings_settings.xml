@@ -83,11 +83,6 @@
     </plurals>
 
     <!-- Profile photo -->
-    <string name="settings_photo_title">Profile photo</string>
-    <string name="settings_photo_take">Take photo</string>
-    <string name="settings_photo_gallery">Choose from gallery</string>
-    <string name="settings_photo_remove">Remove photo</string>
-    <string name="settings_photo_note">People near you see it, also those you blocked.</string>
     <string name="settings_crop_title">Move and zoom</string>
     <string name="settings_crop_area_label">Photo crop. Drag to move, pinch to zoom.</string>
     <string name="settings_crop_zoom">Zoom</string>
