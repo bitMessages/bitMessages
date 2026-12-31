@@ -113,6 +113,8 @@ import org.jetbrains.compose.resources.stringResource
  * [WipeComponent.onHoldStarted], lifting the finger (or leaving the button) [WipeComponent.onHoldReleased]. One strong
  * haptic when erasing starts; the corner morph is dropped under reduce motion, the progress bar stays.
  *
+ * An erase that no hold here started shows only the icon and the full bar ([WipeComponent.Model.asks]).
+ *
  * Opened while the countdown of the bitMessages title runs (ADR-039, amendment of 2026-12-22), the screen shows that
  * countdown: the hold button is off, and Close, Cancel and Back stop it.
  *
@@ -140,6 +142,10 @@ fun WipeContent(component: WipeComponent, modifier: Modifier = Modifier) {
         modifier = modifier.fillMaxSize().semantics { paneTitle = screenTitle },
         color = MaterialTheme.colorScheme.surface,
     ) {
+        if (!model.asks) {
+            Erasing()
+            return@Surface
+        }
         Column(Modifier.fillMaxSize()) {
             FloatingTopBar(
                 navigationIcon = {
@@ -205,6 +211,39 @@ fun WipeContent(component: WipeComponent, modifier: Modifier = Modifier) {
 }
 
 /**
+ * The erase that no hold here started ([WipeComponent.Model.asks]): the icon and the full bar, with nothing to read as
+ * a question and nothing to press.
+ */
+@Composable
+private fun Erasing() {
+    Column(
+        modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(32.dp, Alignment.CenterVertically),
+    ) {
+        WipeCircle(failed = false)
+        WipeProgress(progress = 1f, secondsLeft = null)
+    }
+}
+
+/** The 64 dp error-container circle: delete_forever, or the error icon after a failed wipe. */
+@Composable
+private fun WipeCircle(failed: Boolean) {
+    val colors = MaterialTheme.colorScheme
+    Box(
+        modifier = Modifier.size(64.dp).clip(CircleShape).background(colors.errorContainer),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painter = painterResource(if (failed) Res.drawable.ic_error else Res.drawable.ic_delete_forever),
+            contentDescription = null,
+            tint = colors.onErrorContainer,
+            modifier = Modifier.size(AppTokens.Size.iconLarge),
+        )
+    }
+}
+
+/**
  * The 64 dp error-container circle, the title (a heading) and the body; after a failed wipe, an assertive alert. With
  * "Also erase Saved messages" off ([keepsSaved]) the ready frame says that Saved messages usually stay and can show who
  * the user talks to, instead of "Erase everything?" (ADR-052).
@@ -213,17 +252,7 @@ fun WipeContent(component: WipeComponent, modifier: Modifier = Modifier) {
 private fun WipeMessage(failed: Boolean, keepsSaved: Boolean, modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Box(
-            modifier = Modifier.size(64.dp).clip(CircleShape).background(colors.errorContainer),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                painter = painterResource(if (failed) Res.drawable.ic_error else Res.drawable.ic_delete_forever),
-                contentDescription = null,
-                tint = colors.onErrorContainer,
-                modifier = Modifier.size(AppTokens.Size.iconLarge),
-            )
-        }
+        WipeCircle(failed)
         Column(
             modifier =
                 if (failed) {
