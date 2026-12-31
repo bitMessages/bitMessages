@@ -3,39 +3,6 @@ package com.yet1other.bit.mesh
 import com.yet1other.bit.transport.PeerId
 
 /**
- * Hands mesh the local identity for signed broadcasts without exposing the private key (architecture §2.2). Implemented
- * on the protocol side over the identity signing key (Ed25519). Called on the caller's thread of
- * [MeshRouter.broadcast]; must not block for long and must not suspend.
- */
-interface PacketSigner {
-    /** Our `PeerId`: the first 8 bytes of our fingerprint (ADR-018). Every packet we sign names it as sender. */
-    val self: PeerId
-
-    /**
-     * A 64-byte Ed25519 signature over [bytes] ([com.yet1other.bit.mesh.wire.PacketCodec.signedBytes]). ADR-032:
-     * [bytes] always start with `"bitmessage/pkt/1"`; the implementation refuses (throws) anything else, so this is not
-     * a general signing oracle on the identity key.
-     */
-    fun sign(bytes: ByteArray): ByteArray
-}
-
-/**
- * The checks mesh needs before it delivers (and, from M3 phase 3, relays) a signed broadcast (ADR-011, ADR-018).
- * Implemented on the protocol side; mesh holds no crypto. Pure and fast: called on the router's coroutine.
- */
-interface PacketVerifier {
-    /** True if [signature] (64 B) is a valid Ed25519 signature of [signed] under [signingKey] (32 B). */
-    fun verify(signingKey: ByteArray, signed: ByteArray, signature: ByteArray): Boolean
-
-    /**
-     * The `PeerId` these keys name: the first 8 bytes of `SHA-256("bitmessage/fp/1" ‖ noiseStaticKey ‖ signingKey)`
-     * (ADR-018). An ANNOUNCE is taken only when this equals its sender, so nobody can announce their own keys under
-     * someone else's id.
-     */
-    fun peerIdOf(noiseStaticKey: ByteArray, signingKey: ByteArray): PeerId
-}
-
-/**
  * The protocol side's decision on an ANNOUNCE (ADR-033 §3). Mesh asks only after the signature verified, the keys name
  * the sender, the keys match any already kept for the sender, and the sequence is higher. The protocol side compares
  * the signing key with the one bound in the handshake (ADR-029) when a session exists, and pins the keys to the

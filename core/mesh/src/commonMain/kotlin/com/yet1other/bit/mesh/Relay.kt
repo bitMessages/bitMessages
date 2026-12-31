@@ -28,55 +28,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * What this phone spends on other phones' packets (tune). None of these times depends on how often phones scan: they
- * run on links that are Ready. A route that comes back only after a scan gap is left to the end-to-end retry.
- */
-data class RelayLimits(
-    /** New packets one neighbor may hand us to relay, whoever sent them: about what one GATT link carries. */
-    val perNeighbor: Rate = Rate(perSecond = 20, burst = 120),
-    /**
-     * The same per sender and neighbor. Per neighbor, because the sender of a directed packet is not authenticated: a
-     * neighbor that writes another phone's `PeerId` must not use up that phone's share on its own link.
-     */
-    val perSender: Rate = Rate(perSecond = 8, burst = 64),
-    /**
-     * Our own packets for peers that are not neighbors, which go on every link: handshakes (answers to a forged message
-     * 1 included) and the rest apart, so the one cannot use up the other. Together below [perSender], so the next relay
-     * takes them. A fragmented packet is taken whole.
-     */
-    val ownHandshakes: Rate = Rate(perSecond = 2, burst = 16),
-    val ownOther: Rate = Rate(perSecond = 6, burst = 48),
-    /** Sender shares remembered; past it the least recently used one starts full again. */
-    val maxSenders: Int = 512,
-    /** Forwards that wait for a hop ack; past it a packet is forwarded once, with no resend. */
-    val maxPending: Int = 256,
-    /** The same for the packets of one neighbor, so that eight of them always find a place. */
-    val maxPendingPerNeighbor: Int = 32,
-    /**
-     * Fragments of large packets that wait on one link: the link's own bound
-     * ([com.yet1other.bit.transport.link.LinkLimits.relayedPartsQueue]). Divided among the neighbors they come from.
-     */
-    val partsQueue: Int = 128,
-    /** A forward without a hop ack goes out again this long after its write, as our own packets do (ADR-028). */
-    val ackTimeoutMs: Long = 5_000,
-    val resends: Int = 2,
-    /**
-     * Broadcasts of other phones (announces, live texts) that one neighbor may hand us first, and that one sender may
-     * have us relay. Apart from the shares of directed packets, so a crowd's announces do not use those up. The sender
-     * is proven by the signature here, so its share holds for all neighbors together.
-     */
-    val broadcastsPerNeighbor: Rate = Rate(perSecond = 10, burst = 60),
-    val broadcastsPerSender: Rate = Rate(perSecond = 2, burst = 16),
-) {
-    data class Rate(val perSecond: Int, val burst: Int)
-
-    companion object {
-        /** Of our own share for far peers, what a large packet leaves for texts, acks and read marks. */
-        const val KEPT_FOR_SMALL = 4
-    }
-}
-
-/**
  * Where a directed packet goes (ADR-020 B, ADR-064): only to the recipient if [bound] has its Ready link, otherwise to
  * every Ready link, the one that names the recipient first; never to [except], the link it came from.
  */
@@ -454,57 +405,5 @@ internal class Relay(
 
         /** Fragments of a full part of a voice note: with more than eight neighbors each still gets one through. */
         const val MIN_SHARE = 9
-    }
-}
-
-internal class TokenBucket(private val rate: RelayLimits.Rate, private var at: Long) {
-    private var tokens = rate.burst.toDouble()
-
-    private fun refill(now: Long) {
-        tokens = minOf(rate.burst.toDouble(), tokens + (now - at) * rate.perSecond / 1_000.0)
-        at = now
-    }
-
-    fun isFull(now: Long): Boolean {
-        refill(now)
-        return tokens >= rate.burst
-    }
-
-    fun has(now: Long): Boolean {
-        refill(now)
-        return tokens >= 1
-    }
-
-    fun take(now: Long): Boolean {
-        if (!has(now)) return false
-        tokens -= 1
-        return true
-    }
-}
-
-/**
- * Our own share for packets to peers that are not neighbors (see [RelayLimits.ownOther]). [take] may run on any thread:
- * the router's send runs on the caller's coroutine.
- */
-internal class OwnShare(private val rate: RelayLimits.Rate, now: Long) {
-    private class State(val tokens: Double, val at: Long)
-
-    private val state = MutableStateFlow(State(rate.burst.toDouble(), now))
-
-    /** [n] tokens taken for a packet that no link queued. */
-    fun giveBack(n: Int) = state.update { State(minOf(rate.burst.toDouble(), it.tokens + n), it.at) }
-
-    /**
-     * [n] tokens at once, only if [keep] stay; a packet larger than that goes when the share is full, and the share
-     * goes below 0.
-     */
-    fun take(n: Int, now: Long, keep: Int = 0): Boolean {
-        while (true) {
-            val old = state.value
-            val tokens =
-                minOf(rate.burst.toDouble(), old.tokens + (now - old.at).coerceAtLeast(0) * rate.perSecond / 1_000.0)
-            if (tokens < minOf(n + keep, rate.burst)) return false
-            if (state.compareAndSet(old, State(tokens - n, maxOf(now, old.at)))) return true
-        }
     }
 }
