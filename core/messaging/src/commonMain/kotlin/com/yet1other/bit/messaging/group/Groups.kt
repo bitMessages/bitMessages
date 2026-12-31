@@ -55,7 +55,7 @@ internal class Groups(
     /** The runtime's: around a transaction that makes an Outbox entry, and [enqueued]. */
     private val outboxLock: Mutex,
     override val reachable: StateFlow<Set<PeerId>>,
-    private val enqueued: (MessageId, PeerId) -> Unit,
+    private val enqueued: suspend (MessageId, PeerId) -> Unit,
 ) : GroupMessaging, GroupInput {
 
     private sealed interface Incoming {

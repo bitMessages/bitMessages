@@ -281,3 +281,6 @@ on an iPhone. Compare again with each new SQLCipher.
   transaction, so nothing is written after it. When the COMMIT itself fails neither of them is called; so that wait has a limit of 1 s, and a transaction that hangs for longer can still write.
 - The check is stopped on Android by a `CancellationSignal`, on iOS by a progress handler that reads a flag. `sqlite3_interrupt` from another thread could meet a connection that is closed already.
 - `header()` opens and closes the file outside SQLite, which drops SQLite's locks of this process: never while the driver is open. `version(key)` goes through SQLite and may be asked then.
+- 2026-12-31: A repository or runtime call that writes a row and then tells delivery does both in `withContext(NonCancellable)` inside `outboxLock`, and
+  tells with `offerUntilTaken`: the return from the database's dispatcher is where a cancelled caller stops, after the commit. The lock order is in the KDoc
+  of `outboxLock`. `CancelledCallerSimTest` cancels the caller after the write; a new send path gets a case there.
