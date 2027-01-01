@@ -64,6 +64,16 @@ object CallLimits {
     /** A phone that joins waits this long for a link to the host. */
     const val FIND_HOST_MS = 20_000L
 
+    /** After an offer that did not go, it asks again. */
+    const val ASK_HOST_AGAIN_MS = 1_000L
+
+    /** The host says to the group how the call goes, this often and soon after somebody comes or goes. */
+    const val GROUP_WORD_MS = 20_000L
+    const val GROUP_WORD_SOON_MS = 300L
+
+    /** A call that its host says nothing of for this long is over. */
+    const val GROUP_WORD_KEPT_MS = 60_000L
+
     /** Below this much battery the app warns whoever wants to host. */
     const val HOST_BATTERY_PERCENT = 15
 
