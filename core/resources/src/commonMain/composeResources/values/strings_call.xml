@@ -107,4 +107,10 @@
     <string name="call_question_long_title">Still talking?</string>
     <string name="call_question_long_text">You have been in this call for 1 hour. Without an answer it ends in 1 minute.</string>
     <string name="call_question_long_confirm">Continue</string>
+
+    <!-- The notifications of a call. -->
+    <string name="call_notification_channel">Calls</string>
+    <string name="call_notification_channel_ongoing">Call in progress</string>
+    <string name="call_notification_incoming">Calls you over Bluetooth</string>
+    <string name="call_notification_ongoing">Call over Bluetooth</string>
 </resources>

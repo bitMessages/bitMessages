@@ -1,11 +1,14 @@
 package com.yet1other.bit.di
 
+import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.data.identity.UnlockRetry
 import com.yet1other.bit.data.saved.SavedRestore
 import com.yet1other.bit.domain.audio.AudioShutdown
+import com.yet1other.bit.domain.call.CallRepository
 import com.yet1other.bit.domain.chat.ChatHistoryRepository
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.identity.IdentityRepository
+import com.yet1other.bit.domain.peer.PeerRepository
 import com.yet1other.bit.domain.settings.NotificationSettingsRepository
 import com.yet1other.bit.domain.settings.SettingsRepository
 import com.yet1other.bit.domain.wipe.WipeService
@@ -60,6 +63,15 @@ interface AppGraph {
     /** The chat list and the settings: what the notifications are made of (ADR-058). */
     val chatRepository: ChatRepository
     val notificationSettings: NotificationSettingsRepository
+
+    /**
+     * The one call of this phone and who it is with: a notification rings for it, and on Android a service holds it.
+     */
+    val callRepository: CallRepository
+    val peerRepository: PeerRepository
+
+    /** For the one-time token of "Accept" in a notification. */
+    val randomBytes: RandomBytes
 
     /** What "Reply" and "Mark as read" of a notification use besides (ADR-058). */
     val chatHistory: ChatHistoryRepository

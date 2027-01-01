@@ -318,8 +318,7 @@ internal class MessageNotifier(
  * an element of its own (ADR-055 §2). The nickname is isolated instead (FSI, PDI): one that runs right to left does not
  * move the code. It cannot close the isolation itself, a [PeerName] has no direction controls.
  */
-private fun notificationName(name: PeerName): String =
-    name.nickname?.let { "\u2068$it\u2069 #${name.code}" } ?: name.code
+fun notificationName(name: PeerName): String = name.nickname?.let { "\u2068$it\u2069 #${name.code}" } ?: name.code
 
 /** "Sam · Camp B", each isolated for the same reason; the group alone without an [author]. */
 private fun notificationName(group: GroupSummary, author: PeerName?): String {
