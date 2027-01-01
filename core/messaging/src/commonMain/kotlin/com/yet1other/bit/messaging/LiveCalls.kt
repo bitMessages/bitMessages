@@ -11,7 +11,7 @@ interface LiveCalls {
     val call: StateFlow<LiveCallNow?>
 
     /** Who speaks now, whether the user listens or not; null also while this phone speaks. */
-    val speaker: Flow<PeerId?>
+    val whoSpeaks: Flow<PeerId?>
 
     val loudness: StateFlow<Float>
 
@@ -25,6 +25,9 @@ interface LiveCalls {
     fun stop()
 
     fun mute(peer: PeerId, on: Boolean)
+
+    /** The loudspeaker, or the earpiece. */
+    fun speaker(on: Boolean)
 
     /** Takes the call [id] from the screen once it is over. */
     fun dismiss(id: Long)

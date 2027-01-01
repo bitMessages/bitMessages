@@ -50,10 +50,14 @@ internal class LiveCallEngine(
         LiveCallAudio(soundScope, it, clock, ::say) { report -> surely(LiveCallEvent.Sound(report)) }
     }
 
-    override val call: StateFlow<LiveCallNow?> =
-        owner.state.map { it.shown() }.stateIn(scope, SharingStarted.Eagerly, null)
+    /** Nobody hears an echo in Live, so it always begins on the loudspeaker. */
+    private val onSpeaker = MutableStateFlow(true)
 
-    override val speaker: Flow<PeerId?> =
+    override val call: StateFlow<LiveCallNow?> =
+        combine(owner.state, onSpeaker) { state, speaker -> state.shown(speaker) }
+            .stateIn(scope, SharingStarted.Eagerly, null)
+
+    override val whoSpeaks: Flow<PeerId?> =
         owner.state
             .map { state -> state.floor.talk?.takeIf { !it.isMine && it.speaker !in state.blocked }?.speaker }
             .distinctUntilChanged()
@@ -121,6 +125,7 @@ internal class LiveCallEngine(
 
     override fun open(): Boolean {
         if (sound == null || packets == null || isElsewhere) return false
+        speaker(true)
         surely(LiveCallEvent.Open(random.next(Long.SIZE_BYTES).readLongAt(0), clock.nowMs()))
         return true
     }
@@ -132,6 +137,11 @@ internal class LiveCallEngine(
     override fun stop() = surely(LiveCallEvent.Stop)
 
     override fun mute(peer: PeerId, on: Boolean) = surely(LiveCallEvent.Mute(peer, on))
+
+    override fun speaker(on: Boolean) {
+        onSpeaker.value = on
+        sound?.speaker(on)
+    }
 
     override fun dismiss(id: Long) = surely(LiveCallEvent.Dismiss(id))
 
@@ -159,10 +169,18 @@ internal class LiveCallEngine(
         }
     }
 
-    private fun LiveCallState.shown(): LiveCallNow? {
+    private fun LiveCallState.shown(speaker: Boolean): LiveCallNow? {
         val call = call ?: return null
         val before = spoke - setOfNotNull(floor.talk?.speaker)
-        return LiveCallNow(call.id, call.sinceMs, voice(call), before.take(LiveCallReducer.SPOKE - 1), muted, call.end)
+        return LiveCallNow(
+            call.id,
+            call.sinceMs,
+            voice(call),
+            before.take(LiveCallReducer.SPOKE - 1),
+            muted,
+            speaker,
+            call.end,
+        )
     }
 
     private fun LiveCallState.voice(call: OpenLiveCall): Voice {

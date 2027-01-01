@@ -74,9 +74,14 @@ class LiveCallSimTest {
             assertTrue(a.calls.open())
             assertTrue(c.calls.open())
             speak(a, listOf(c))
-            assertEquals(a.node.self, b.calls.speaker.first(), "known to everybody")
+            assertEquals(a.node.self, b.calls.whoSpeaks.first(), "known to everybody")
             assertEquals(0, b.audio.lines, "but not heard by who does not listen")
             assertEquals(LiveCallSound.Good, assertIs<Voice.Theirs>(c.voice).sound)
+            assertTrue(c.audio.onSpeaker, "loud at first")
+            c.calls.speaker(false)
+            runCurrent()
+            assertFalse(c.audio.onSpeaker)
+            assertEquals(false, c.calls.call.value?.speaker)
             a.calls.stop()
             awaitUntil("the floor is free", maxMs = 2_000) { c.voice is Voice.Nobody }
             advanceTimeBy(1_000)
@@ -169,7 +174,7 @@ class LiveCallSimTest {
             awaitUntil("it is heard again", maxMs = 3_000) { b.hears(a) && b.audio.open > 0 }
             b.node.runtime.block(a.node.self)
             awaitUntil("nobody seems to speak", maxMs = 2_000) { b.voice is Voice.Nobody }
-            assertNull(b.calls.speaker.first())
+            assertNull(b.calls.whoSpeaks.first())
             runCurrent()
             assertEquals(0, b.audio.open)
         }

@@ -11,6 +11,7 @@ data class LiveCallNow(
     val voice: Voice,
     val spokeBefore: List<PeerId>,
     val muted: Set<PeerId>,
+    val speaker: Boolean,
     val end: LiveCallEnd?,
 ) {
     sealed interface Voice {

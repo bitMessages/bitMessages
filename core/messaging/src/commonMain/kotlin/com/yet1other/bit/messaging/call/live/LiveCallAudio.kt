@@ -37,6 +37,8 @@ internal class LiveCallAudio(
 ) {
     private var job: Job? = null
     private var ear: Ear? = null
+    private var line: CallLine? = null
+    private var onSpeaker = true
 
     private val mutableLoudness = MutableStateFlow(0f)
     val loudness: StateFlow<Float> = mutableLoudness.asStateFlow()
@@ -55,12 +57,19 @@ internal class LiveCallAudio(
         }
     }
 
+    fun speaker(on: Boolean) {
+        scope.launch {
+            onSpeaker = on
+            line?.setSpeaker(on)
+        }
+    }
+
     fun received(sound: LiveSound) {
         scope.launch { ear?.takeIf { it.id == sound.talkId }?.received(sound, clock.nowMs()) }
     }
 
     private suspend fun speak() {
-        val line = if (audio.supports(CallLimits.LIVE_BIT_RATE)) audio.open(listen = false, speaker = true) else null
+        val line = if (audio.supports(CallLimits.LIVE_BIT_RATE)) audio.open(listen = false, onSpeaker) else null
         val encoder = line?.let { audio.encoder(CallLimits.LIVE_BIT_RATE) }
         try {
             if (line == null || encoder == null) return report(LiveSoundReport.NoMicrophone)
@@ -80,13 +89,13 @@ internal class LiveCallAudio(
 
     private suspend fun hear(ear: Ear) {
         val decoder = audio.decoder() ?: return
-        var line: CallLine? = null
+        var taken: CallLine? = null
         try {
-            while (line == null) {
-                line = audio.open(listen = true, speaker = true)
-                // Another app has the sound for the moment.
-                if (line == null) delay(AGAIN_MS)
-            }
+            val line = openToHear()
+            taken = line
+            this.line = line
+            // It could be changed while the line opened.
+            line.setSpeaker(onSpeaker)
             line.microphone.collect {
                 val frame = ear.next(decoder)
                 showLoudness(frame)
@@ -96,8 +105,19 @@ internal class LiveCallAudio(
             report(LiveSoundReport.Taken)
         } finally {
             decoder.close()
-            line?.close()
+            taken?.close()
+            line = null
             mutableLoudness.value = 0f
+        }
+    }
+
+    private suspend fun openToHear(): CallLine {
+        while (true) {
+            audio.open(listen = true, onSpeaker)?.let {
+                return it
+            }
+            // Another app has the sound for the moment.
+            delay(AGAIN_MS)
         }
     }
 
