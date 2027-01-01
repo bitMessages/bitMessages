@@ -1,4 +1,4 @@
-package com.yet1other.bit.ui.screens.call.main
+package com.yet1other.bit.ui.screens.call.overlay
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -15,7 +15,7 @@ import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
-import com.yet1other.bit.feature.call.main.CallComponent
+import com.yet1other.bit.feature.root.main.RootComponent.CallChild
 import com.yet1other.bit.ui.common.AppMotion
 import com.yet1other.bit.ui.common.rememberAppMotion
 import kotlinx.coroutines.coroutineScope
@@ -65,7 +65,7 @@ internal class CallPageMotion {
 
 /** Anew for each [call]. */
 @Composable
-internal fun rememberCallPageMotion(call: CallComponent?, open: Boolean, leaves: Boolean): CallPageMotion {
+internal fun rememberCallPageMotion(call: CallChild?, open: Boolean, leaves: Boolean): CallPageMotion {
     val motion by rememberUpdatedState(rememberAppMotion())
     val page = remember(call) { CallPageMotion() }
     LaunchedEffect(page, open, leaves) { page.show(open, leaves, motion) }

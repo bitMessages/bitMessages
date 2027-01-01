@@ -55,6 +55,8 @@ kotlin {
         commonMain.dependencies {
             api(projects.sharedLogic)
             implementation(projects.core.resources)
+            // CallLimits only: how many people fit into a call.
+            implementation(projects.core.common)
             // Blurhash only: the shape of a photo before it is here.
             implementation(projects.core.media)
             implementation(libs.decompose.compose)

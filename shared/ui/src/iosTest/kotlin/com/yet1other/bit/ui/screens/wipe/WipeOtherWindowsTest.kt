@@ -16,7 +16,6 @@ import com.arkivanov.essenty.backhandler.BackDispatcher
 import com.arkivanov.essenty.backhandler.BackHandler
 import com.yet1other.bit.domain.settings.model.Appearance
 import com.yet1other.bit.domain.settings.model.ThemeMode
-import com.yet1other.bit.feature.call.main.CallComponent
 import com.yet1other.bit.feature.root.launch.LaunchComponent
 import com.yet1other.bit.feature.root.link.AppLink
 import com.yet1other.bit.feature.root.main.RootComponent
@@ -120,7 +119,8 @@ class WipeOtherWindowsTest {
         override val theme = MutableValue(ThemeMode.Light)
         override val appearance = MutableValue(Appearance())
         override val wipeSlot = MutableValue<ChildSlot<*, WipeComponent>>(ChildSlot<Any, WipeComponent>())
-        override val callSlot: Value<ChildSlot<*, CallComponent>> = MutableValue(ChildSlot<Unit, CallComponent>())
+        override val callSlot: Value<ChildSlot<*, RootComponent.CallChild>> =
+            MutableValue(ChildSlot<Unit, RootComponent.CallChild>())
 
         override fun onBackClicked() = Unit
 

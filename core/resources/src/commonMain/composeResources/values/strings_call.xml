@@ -51,6 +51,44 @@
     <string name="call_note_lost">You talked for %1$s. Move closer and call again.</string>
     <string name="call_note_lost_early">Move closer and call again.</string>
 
+    <!-- The page of a call in a group. 1: a name. -->
+    <string name="call_group_looking">Looking for %1$s’s phone…</string>
+    <string name="call_group_too_far">You are too far from %1$s’s phone</string>
+    <string name="call_group_full">The call is full</string>
+    <string name="call_group_crowded">The connection is full</string>
+    <!-- Under it, once it is over. 1: the name of who started the call. -->
+    <string name="call_group_note_too_far">It connects the call. Move closer and try again.</string>
+    <string name="call_group_note_crowded">%1$s’s phone has no room for more sound now. Try again in a minute.</string>
+    <string name="call_group_note_host_left">%1$s hosted this call and left, so it ended for everyone.</string>
+    <string name="call_group_note_host_gone">The call ran on %1$s’s phone, and it is out of range now. Anyone can start a new call.</string>
+    <string name="call_group_note_taken">A phone call or another app took the microphone.</string>
+    <string name="call_group_note_cannot">This phone could not prepare the sound.</string>
+    <string name="call_group_new">Start a new call</string>
+    <string name="call_group_try_again">Try again</string>
+    <!-- On top. 1: how many people are in it. 2: how many fit. 3: how long it goes on, "2:14". -->
+    <string name="call_group_count">%1$d of %2$d · %3$s</string>
+    <!-- On the tile of a person. 1: their name. -->
+    <string name="call_group_host">%1$s · Host</string>
+    <!-- What a screen reader says for a tile. 1: one of the two above, or a name. -->
+    <string name="call_group_person_speaking">%1$s, speaking</string>
+    <string name="call_group_person_muted">%1$s, microphone off</string>
+    <!-- Above the buttons. 1: a name. -->
+    <string name="call_group_runs_on">%1$s’s phone connects the call</string>
+    <string name="call_group_runs_here">Your phone connects the call</string>
+    <string name="call_group_leave">Leave</string>
+    <string name="call_group_leave_label">Leave the call</string>
+    <string name="call_group_end_label">End the call for everyone</string>
+
+    <!-- The bar over the chat of a group where a call goes on. 1: how long it goes on. -->
+    <string name="call_bar_title">Call · %1$s</string>
+    <!-- 1: the name of who started it. -->
+    <string name="call_bar_host">%1$s (host)</string>
+    <!-- 1: names, "Anna (host), Sam". 2: how many people are in it. 3: how many fit. -->
+    <string name="call_bar_people">%1$s · %2$d of %3$d</string>
+    <string name="call_bar_join">Join</string>
+    <!-- 1 and 2: how many people fit. -->
+    <string name="call_bar_full">%1$d of %2$d people are in</string>
+
     <!-- The chips of the page. -->
     <string name="call_chip_encrypted">Encrypted · phone to phone</string>
     <string name="call_chip_weak">Weak connection. Move closer</string>
@@ -77,6 +115,9 @@
     <!-- The strip and the floating tile, while the page is minimized. 1: a name. 2: how long they talk, or the status. -->
     <string name="call_strip_weak">Weak connection · %1$s</string>
     <string name="call_strip_label">Call with %1$s, %2$s</string>
+    <!-- Of a group. 1: its name. 2: who speaks, or how long they talk. -->
+    <string name="call_strip_group">%1$s: %2$s</string>
+    <string name="call_strip_group_label">Call in %1$s, %2$s</string>
     <string name="call_strip_open">Open the call</string>
     <string name="call_tile_hide">Hide the tile</string>
 
@@ -108,8 +149,28 @@
     <string name="call_question_long_text">You have been in this call for 1 hour. Without an answer it ends in 1 minute.</string>
     <string name="call_question_long_confirm">Continue</string>
 
+    <!-- Of a group. 1: its name. -->
+    <string name="call_question_start_title">Start a call in %1$s?</string>
+    <!-- 1: how many people fit. -->
+    <string name="call_question_start_text">People nearby get a quiet notification and a Join button in the chat. No phone rings. Up to %1$d people can talk.\n\nYou host the call: it runs on your phone, so stay near the others. When you leave, it ends for everyone.</string>
+    <!-- After the text above. 1: percent. -->
+    <string name="call_question_start_battery">Your battery is below %1$d%, and hosting uses it faster.</string>
+    <string name="call_question_start_confirm">Start the call</string>
+    <string name="call_question_hosting_text">You have been in this call for 1 hour. You host it, so without an answer it ends for everyone in 1 minute.</string>
+    <string name="call_question_end_title">End the call for everyone?</string>
+    <string name="call_question_end_text">You host this call: it runs on your phone. When you leave, it ends for everyone.</string>
+    <string name="call_question_end_confirm">End for everyone</string>
+    <string name="call_question_leave_group_title">Leave the call in %1$s?</string>
+    <string name="call_question_leave_host_text">You can be in one call at a time. You host this one, so it ends for everyone.</string>
+    <string name="call_question_leave_join">Leave and join</string>
+    <!-- 1: how many people fit. -->
+    <string name="call_question_full_text">%1$d people can talk over Bluetooth at the same time. You can join when somebody leaves.</string>
+
     <!-- The notifications of a call. -->
     <string name="call_notification_channel">Calls</string>
+    <string name="call_notification_channel_groups">Calls in groups</string>
+    <!-- Under the name of the group. 1: who started it. -->
+    <string name="call_notification_group">%1$s started a call</string>
     <string name="call_notification_channel_ongoing">Call in progress</string>
     <string name="call_notification_incoming">Calls you over Bluetooth</string>
     <string name="call_notification_ongoing">Call over Bluetooth</string>

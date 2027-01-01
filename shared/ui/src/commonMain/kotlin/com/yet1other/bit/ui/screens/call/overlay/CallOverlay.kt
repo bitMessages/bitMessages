@@ -1,21 +1,16 @@
-package com.yet1other.bit.ui.screens.call.main
+package com.yet1other.bit.ui.screens.call.overlay
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -29,32 +24,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
-import com.yet1other.bit.domain.call.CallStage
+import com.yet1other.bit.feature.call.group.GroupCallComponent
 import com.yet1other.bit.feature.call.main.CallComponent
-import com.yet1other.bit.feature.call.main.CallComponent.Model
-import com.yet1other.bit.resources.AppTokens
-import com.yet1other.bit.resources.Res
-import com.yet1other.bit.resources.call_strip_label
-import com.yet1other.bit.resources.call_strip_weak
-import com.yet1other.bit.resources.ic_mic
-import com.yet1other.bit.resources.ic_mic_off
+import com.yet1other.bit.feature.root.main.RootComponent.CallChild
 import com.yet1other.bit.ui.common.refuseTouches
 import com.yet1other.bit.ui.common.rememberAppMotion
-import com.yet1other.bit.ui.screens.call.component.CallStrip
 import com.yet1other.bit.ui.screens.call.component.CallStripDefaults
-import com.yet1other.bit.ui.screens.call.component.CallTile
+import com.yet1other.bit.ui.screens.call.group.GroupCallFace
+import com.yet1other.bit.ui.screens.call.main.PrivateCallFace
 import com.yet1other.bit.ui.screens.call.question.CallQuestionSheet
 import com.yet1other.bit.ui.screens.call.start.StartCallSheet
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import org.jetbrains.compose.resources.painterResource
-import org.jetbrains.compose.resources.stringResource
 
 /**
  * The call over the [app]: its page, or a strip on top and a tile that floats while the user is somewhere else. The
@@ -64,15 +48,14 @@ import org.jetbrains.compose.resources.stringResource
  * the [app] is not there at all while the page covers it; the caller keeps what it would save over a rotation.
  */
 @Composable
-internal fun CallOverlay(call: CallComponent?, app: @Composable () -> Unit) {
+internal fun CallOverlay(call: CallChild?, app: @Composable () -> Unit) {
     // The last call stays for as long as it takes to leave the screen.
     var shown by remember { mutableStateOf(call) }
     if (call != null && call !== shown) shown = call
-    val component = shown
-    val model = component?.let { key(it) { it.model.subscribeAsState().value } }
-    val isOpen = call != null && model?.call != null && model.isOpen
-    val isMinimized = call != null && model?.call != null && !model.isOpen
-    val page = rememberCallPageMotion(component, isOpen, leaves = call == null)
+    val face = shown?.let { key(it) { callFace(it) } }
+    val isOpen = call != null && face != null && face.isOpen
+    val isMinimized = call != null && face != null && !face.isOpen
+    val page = rememberCallPageMotion(shown, isOpen, leaves = call == null)
     val strip = remember { MutableTransitionState(false) }
     strip.targetState = isMinimized
     LaunchedEffect(call == null) {
@@ -82,15 +65,16 @@ internal fun CallOverlay(call: CallComponent?, app: @Composable () -> Unit) {
         }
     }
 
-    UnderStrip(strip = { if (component != null && model != null) StripSlot(strip) { Strip(component, model) } }) {
-        if (!page.covers) app()
-    }
-    if (component != null && model != null) {
-        if (isMinimized && model.hasTile) Tile(component, model)
+    UnderStrip(strip = { if (face != null) StripSlot(strip) { face.Strip() } }) { if (!page.covers) app() }
+    if (face != null) {
+        if (isMinimized && face.hasTile) {
+            face.Tile(
+                top = CallStripDefaults.Height + BelowTopBar,
+                Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
+            )
+        }
         if (page.isShown) {
-            CallPage(
-                component,
-                model,
+            face.Page(
                 Modifier.graphicsLayer { with(page) { draw() } }
                     .then(if (call == null) Modifier.refuseTouches() else Modifier),
             )
@@ -98,6 +82,28 @@ internal fun CallOverlay(call: CallComponent?, app: @Composable () -> Unit) {
     }
     CallSheets(call)
 }
+
+/** Null for the moment until the call is read. */
+@Composable
+private fun callFace(call: CallChild): CallFace? =
+    when (call) {
+        is CallChild.Private ->
+            call.component.model
+                .subscribeAsState()
+                .value
+                .takeIf { it.call != null }
+                ?.let {
+                    PrivateCallFace(call.component, it)
+                }
+        is CallChild.Group ->
+            call.component.model
+                .subscribeAsState()
+                .value
+                .takeIf { it.call != null }
+                ?.let {
+                    GroupCallFace(call.component, it)
+                }
+    }
 
 /**
  * The [app], moved down by the height of the [strip]. The strip stands below the system's bar, which keeps the colour
@@ -134,58 +140,27 @@ private fun StripSlot(state: MutableTransitionState<Boolean>, content: @Composab
     }
 }
 
-@Composable
-private fun Strip(component: CallComponent, model: Model) {
-    val call = model.call ?: return
-    val weak = (call.stage as? CallStage.Talking)?.weak == true
-    val name = callName(model)
-    val status = callStatus(call.stage, model.seconds)
-    CallStrip(
-        text = if (weak) stringResource(Res.string.call_strip_weak, name) else name,
-        status = status,
-        description = stringResource(Res.string.call_strip_label, name, status),
-        weak = weak,
-        muted = call.muted,
-        onClick = component::onOpenClicked,
-        onMuteClicked = if (call.stage.runs) component::onMuteClicked else null,
-        onEndClicked = if (call.stage is CallStage.Over) null else component::onHangUpClicked,
-    )
-}
-
-@Composable
-private fun Tile(component: CallComponent, model: Model) {
-    val call = model.call ?: return
-    val status = callStatus(call.stage, model.seconds)
-    CallTile(
-        description = stringResource(Res.string.call_strip_label, callName(model), status),
-        onClick = component::onOpenClicked,
-        onDropped = component::onTileDropped,
-        top = CallStripDefaults.Height + BelowTopBar,
-        modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
-    ) {
-        CallAvatar(model, AppTokens.Spacing.space700)
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(AppTokens.Spacing.space50),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (call.stage.runs) {
-                Icon(
-                    painterResource(if (call.muted) Res.drawable.ic_mic_off else Res.drawable.ic_mic),
-                    contentDescription = null,
-                    modifier = Modifier.size(AppTokens.Size.iconSmall),
-                )
-            }
-            Text(status, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-    }
-}
-
 /** Below the top bar of the app, so the tile does not stand on its buttons. */
 private val BelowTopBar = 72.dp
 
 @Composable
-private fun CallSheets(call: CallComponent?) {
-    val sheet = call?.let { key(it) { it.sheetSlot.subscribeAsState().value.child?.instance } }
-    CallQuestionSheet((sheet as? CallComponent.Sheet.Question)?.component)
-    StartCallSheet((sheet as? CallComponent.Sheet.Start)?.component)
+private fun CallSheets(call: CallChild?) {
+    val (question, start) =
+        when (call) {
+            is CallChild.Private ->
+                when (val sheet = key(call) { call.component.sheetSlot.subscribeAsState().value.child?.instance }) {
+                    is CallComponent.Sheet.Question -> sheet.component to null
+                    is CallComponent.Sheet.Start -> null to sheet.component
+                    null -> null to null
+                }
+            is CallChild.Group ->
+                when (val sheet = key(call) { call.component.sheetSlot.subscribeAsState().value.child?.instance }) {
+                    is GroupCallComponent.Sheet.Question -> sheet.component to null
+                    is GroupCallComponent.Sheet.Start -> null to sheet.component
+                    null -> null to null
+                }
+            null -> null to null
+        }
+    CallQuestionSheet(question)
+    StartCallSheet(start)
 }

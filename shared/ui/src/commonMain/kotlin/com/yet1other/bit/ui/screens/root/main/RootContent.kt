@@ -26,7 +26,7 @@ import com.yet1other.bit.resources.waiting_failed
 import com.yet1other.bit.ui.common.rememberCupertinoTransition
 import com.yet1other.bit.ui.common.rememberPageBackHandler
 import com.yet1other.bit.ui.common.shown
-import com.yet1other.bit.ui.screens.call.main.CallOverlay
+import com.yet1other.bit.ui.screens.call.overlay.CallOverlay
 import com.yet1other.bit.ui.screens.onboarding.OnboardingContent
 import com.yet1other.bit.ui.screens.tab.main.MainTabContent
 import com.yet1other.bit.ui.screens.wipe.WipeContent
