@@ -237,7 +237,8 @@ internal class LiveVoiceRelay(
     }
 
     private fun finish(talk: KnownTalk, now: Long) {
-        talks.remove(talk.id)
+        // It can be over already, with the one that beat it.
+        if (talks.remove(talk.id) == null) return
         remember(talk.speaker, talk.id, now)
         shares.add(talk.speaker, talk.sinceMs, now)
         // Those that it beat have stopped: none of them gets the floor back.
