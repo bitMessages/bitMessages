@@ -11,6 +11,9 @@ internal sealed interface SoundReport {
 
     data class Lost(val leg: TalkLeg) : SoundReport
 
+    /** So much of what this phone sends is dropped that it can take nobody else. */
+    data class Crowded(val on: Boolean) : SoundReport
+
     /** There is no microphone, speaker or codec for the call. */
     data object None : SoundReport
 

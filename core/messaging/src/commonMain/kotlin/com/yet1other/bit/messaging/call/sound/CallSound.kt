@@ -1,6 +1,7 @@
 package com.yet1other.bit.messaging.call.sound
 
 import com.yet1other.bit.common.call.CallLimits
+import com.yet1other.bit.common.call.LossMeter
 import com.yet1other.bit.common.state.MonotonicClock
 import com.yet1other.bit.domain.audio.SpeechFormat
 import com.yet1other.bit.domain.audio.call.CallAudio
@@ -8,6 +9,7 @@ import com.yet1other.bit.domain.audio.call.CallLine
 import com.yet1other.bit.mesh.wire.TalkFrame
 import com.yet1other.bit.messaging.call.TalkLeg
 import com.yet1other.bit.transport.PeerId
+import com.yet1other.bit.transport.SpeechSendResult
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -26,7 +28,7 @@ internal class CallSound(
     private val scope: CoroutineScope,
     private val audio: CallAudio,
     private val clock: MonotonicClock,
-    private val send: (PeerId, TalkFrame) -> Unit,
+    private val send: (PeerId, TalkFrame) -> SpeechSendResult,
     private val report: (SoundReport) -> Unit,
 ) {
     private val legs = LinkedHashMap<TalkLeg, LegSound>()
@@ -37,22 +39,36 @@ internal class CallSound(
     private var muted = false
     private var speaker = false
 
+    /** This phone hosts a call in a group: it has the first place, and says to each who speaks. */
+    private var hosts = false
+    private val places = SpeakingPlaces()
+    private val loss = LossMeter(CallLimits.HOST_LOSS_WINDOW_MS, CallLimits.HOST_MAX_LOSS_PERCENT)
+    private var crowded = false
+
     private val mutableLoudness = MutableStateFlow(0f)
 
     /** What the speaker plays now: 0 is silence, 1 is a loud voice. */
     val loudness: StateFlow<Float> = mutableLoudness.asStateFlow()
 
+    private val mutableSpeaking = MutableStateFlow(0)
+
+    /** Who speaks in the call of a group, one bit for each place. */
+    val speaking: StateFlow<Int> = mutableSpeaking.asStateFlow()
+
     /** Takes the microphone and the speaker. The legs can come before or after. */
-    fun open(speaker: Boolean, muted: Boolean) {
+    fun open(speaker: Boolean, muted: Boolean, hosts: Boolean = false) {
         scope.launch {
+            this@CallSound.hosts = hosts
             this@CallSound.speaker = speaker
             this@CallSound.muted = muted
             if (job == null) job = scope.launch { run() }
         }
     }
 
-    /** [cipher] belongs to this object from now on. */
-    fun add(leg: TalkLeg, cipher: TalkCipher) {
+    /**
+     * [cipher] belongs to this object from now on. [place]: of the peer, in a call of a group that this phone hosts.
+     */
+    fun add(leg: TalkLeg, cipher: TalkCipher, place: Int? = null) {
         scope.launch {
             val encoder = audio.encoder(CallLimits.CALL_BIT_RATE)
             val decoder = audio.decoder()
@@ -62,13 +78,17 @@ internal class CallSound(
                 cipher.close()
                 report(SoundReport.None)
             } else {
-                legs.put(leg, LegSound(cipher, encoder, decoder, clock.nowMs()))?.close()
+                legs.put(leg, LegSound(cipher, encoder, decoder, place, clock.nowMs()))?.close()
             }
         }
     }
 
     fun remove(leg: TalkLeg) {
-        scope.launch { legs.remove(leg)?.close() }
+        scope.launch {
+            val sound = legs.remove(leg) ?: return@launch
+            sound.place?.let(places::left)
+            sound.close()
+        }
     }
 
     fun close() {
@@ -115,6 +135,7 @@ internal class CallSound(
             taken?.close()
             this.line = null
             mutableLoudness.value = 0f
+            mutableSpeaking.value = 0
         }
     }
 
@@ -122,24 +143,39 @@ internal class CallSound(
     private fun tick(microphone: ShortArray): ShortArray {
         val own = if (muted) silence else microphone
         val heard = legs.mapValues { (_, leg) -> leg.pull() }
+        mutableSpeaking.value = speaking(own, heard)
         mixer.clear()
         heard.values.forEach(mixer::add)
         val play = mixer.without(null)
         mixer.add(own)
         for ((leg, sound) in legs) {
-            sound.push(mixer.without(heard[leg]))?.let { send(leg.peer, it) }
+            val packet = sound.push(mixer.without(heard[leg]), if (hosts) mutableSpeaking.value else 0) ?: continue
+            val sent = send(leg.peer, packet)
+            if (sent != SpeechSendResult.LinkGone) loss.sent(sent == SpeechSendResult.DroppedOldest, clock.nowMs())
         }
         mutableLoudness.value = (SpeechMixer.level(play) / LOUD).coerceAtMost(1f)
         return play
+    }
+
+    private fun speaking(own: ShortArray, heard: Map<TalkLeg, ShortArray>): Int {
+        if (!hosts) return legs.values.fold(0) { all, leg -> all or leg.speaking }
+        val now = clock.nowMs()
+        places.heard(HOST_PLACE, own, now)
+        for ((leg, sound) in legs) sound.place?.let { places.heard(it, heard.getValue(leg), now) }
+        return places.at(now)
     }
 
     private suspend fun watch() {
         while (true) {
             delay(WATCH_MS)
             val now = clock.nowMs()
+            if (hosts && loss.isOver(now) != crowded) {
+                crowded = !crowded
+                report(SoundReport.Crowded(crowded))
+            }
             for ((leg, sound) in legs) {
-                // Until the first sound, the time to connect counts.
-                if (!sound.heard) continue
+                // Until the first sound, the time to connect counts; a host gives nobody that.
+                if (!sound.heard && sound.place == null) continue
                 val quiet = now - sound.heardAtMs
                 if (quiet >= CallLimits.LOST_MS) report(SoundReport.Lost(leg))
                 val weak = quiet >= CallLimits.WEAK_MS
@@ -151,10 +187,13 @@ internal class CallSound(
         }
     }
 
-    private companion object {
-        const val WATCH_MS = 250L
+    companion object {
+        /** In a call of a group: of the phone that hosts it. */
+        const val HOST_PLACE = 0
+
+        private const val WATCH_MS = 250L
 
         /** The level of a voice close to the microphone. */
-        const val LOUD = 6_000f
+        private const val LOUD = 6_000f
     }
 }

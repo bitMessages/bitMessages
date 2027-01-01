@@ -11,6 +11,8 @@ internal class LegSound(
     private val cipher: TalkCipher,
     private val encoder: FrameEncoder,
     private val decoder: FrameDecoder,
+    /** Of the peer in the call of a group that this phone hosts; null: no such call. */
+    val place: Int?,
     now: Long,
 ) {
     private val buffer = JitterBuffer()
@@ -26,11 +28,16 @@ internal class LegSound(
 
     var weak = false
 
+    /** Who speaks, as the peer says. */
+    var speaking = 0
+        private set
+
     /** False: not from the peer, or heard before. */
     fun received(frame: TalkFrame, now: Long): Boolean {
         val packet = TalkPacket.decode(cipher.open(frame) ?: return false)
         heard = true
         heardAtMs = now
+        speaking = packet.speaking
         buffer.put(frame.seq.toUInt().toLong(), packet.frames)
         return true
     }
@@ -44,7 +51,7 @@ internal class LegSound(
     }
 
     /** Takes 20 ms for the peer. Not null each time a packet is full. */
-    fun push(pcm: ShortArray, speaking: Int = 0): TalkFrame? {
+    fun push(pcm: ShortArray, speaking: Int): TalkFrame? {
         ready += encoder.encode(pcm)?.takeIf { it.size == TalkPacket.FRAME_SIZE } ?: return null
         if (ready.size < CallLimits.FRAMES_PER_PACKET) return null
         val sealed = cipher.seal(TalkPacket(speaking, ready).encode())

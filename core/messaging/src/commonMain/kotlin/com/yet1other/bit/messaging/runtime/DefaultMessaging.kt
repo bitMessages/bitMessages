@@ -65,6 +65,7 @@ import com.yet1other.bit.messaging.Verification
 import com.yet1other.bit.messaging.block.Blocks
 import com.yet1other.bit.messaging.block.SessionPastBlocks
 import com.yet1other.bit.messaging.call.CallEngine
+import com.yet1other.bit.messaging.call.CallRun
 import com.yet1other.bit.messaging.call.toRow
 import com.yet1other.bit.messaging.delivery.DeliveryEngine
 import com.yet1other.bit.messaging.delivery.DeliveryEvent
@@ -261,6 +262,7 @@ class DefaultMessaging(
             clock,
             wall,
             random,
+            elsewhere = { false },
         )
     private val liveFeed = LiveFeed(clock)
 
@@ -551,7 +553,7 @@ class DefaultMessaging(
                 entriesClosed = delivery::offerUntilTaken,
             )
         verifier.attach(session, scope)
-        callEngine.attach(self, session, mesh, blocks.peers, scope)
+        callEngine.attach(CallRun(self, session, mesh, scope), blocks.peers)
         // Past the blocks: a group with somebody blocked in it goes on (ADR-061).
         groupEngine.attach(GroupRun(sealed, mesh, reachable, scope))
         // Visible before the Outbox is read: a message sent from now on is offered to the engine directly;

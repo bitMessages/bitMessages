@@ -10,24 +10,18 @@ import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.domain.audio.call.CallAudio
 import com.yet1other.bit.domain.call.CallStage
 import com.yet1other.bit.domain.call.CallSupport
-import com.yet1other.bit.mesh.SpeechPackets
 import com.yet1other.bit.messaging.Calls
 import com.yet1other.bit.messaging.call.model.CallNow
 import com.yet1other.bit.messaging.call.model.CallRecord
 import com.yet1other.bit.messaging.call.sound.CallSound
 import com.yet1other.bit.messaging.call.sound.SoundReport
-import com.yet1other.bit.messaging.call.sound.TalkCipher
 import com.yet1other.bit.messaging.inner.CallAnswer
 import com.yet1other.bit.messaging.inner.CallPayload
-import com.yet1other.bit.messaging.inner.InnerPayload
-import com.yet1other.bit.messaging.inner.KeyInPayload
 import com.yet1other.bit.protocol.PeerCapabilities
-import com.yet1other.bit.protocol.SessionLayer
-import com.yet1other.bit.protocol.SessionSendResult
 import com.yet1other.bit.transport.PeerId
+import com.yet1other.bit.transport.SpeechSendResult
 import kotlin.concurrent.Volatile
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -54,32 +48,30 @@ internal class CallEngine(
     private val clock: MonotonicClock,
     private val wall: WallClock,
     private val random: RandomBytes,
+    /** Whether this phone is in a call of another kind. */
+    private val elsewhere: () -> Boolean,
 ) : Calls {
-    private class Run(
-        val self: PeerId,
-        val session: SessionLayer,
-        val speech: SpeechPackets,
-        val scope: CoroutineScope,
-    )
-
-    private class Keys(var own: ByteArray? = null, var their: ByteArray? = null) {
-        fun forget() {
-            own?.fill(0)
-            their?.fill(0)
-        }
-    }
-
-    @Volatile private var run: Run? = null
-
-    /** What goes out in the order it was decided. Used only in [scope]. */
-    private var sending: Job? = null
-    private val keys = HashMap<TalkLeg, Keys>()
+    @Volatile private var run: CallRun? = null
+    private val post = CallPost()
+    private val keys = LegKeys(random)
 
     private val timers = Timers<CallTimer>(scope, clock) { surely(CallEvent.Fired(it, clock.nowMs())) }
     private val owner =
-        ActorStateOwner(scope, CallsState(), CallReducer { run?.self }, onDrop = ::dropped, interpret = ::interpret)
+        ActorStateOwner(
+            scope,
+            CallsState(),
+            CallReducer({ run?.self }, elsewhere),
+            onDrop = ::dropped,
+            interpret = ::interpret,
+        )
     private val sound = audio?.let {
-        CallSound(soundScope, it, clock, { to, frame -> run?.speech?.sendTalkFrame(to, frame) }, ::heard)
+        CallSound(
+            soundScope,
+            it,
+            clock,
+            { to, frame -> run?.speech?.sendTalkFrame(to, frame) ?: SpeechSendResult.LinkGone },
+            ::heard,
+        )
     }
 
     private val mutableSupport = MutableStateFlow(if (audio == null) CallSupport.Off else CallSupport.Unknown)
@@ -99,7 +91,7 @@ internal class CallEngine(
 
     /** Offers over a neighbor's share, for the counters. */
     val limited: Long
-        get() = owner.state.value.limited
+        get() = owner.state.value.offers.limited
 
     /** What this phone tells its peers that it can. Tries the encoder the first time. */
     suspend fun capabilities(): Int {
@@ -112,17 +104,11 @@ internal class CallEngine(
         return if (mutableSupport.value == CallSupport.Yes) PeerCapabilities.CALLS else 0
     }
 
-    fun attach(
-        self: PeerId,
-        session: SessionLayer,
-        speech: SpeechPackets,
-        blocked: Flow<Set<PeerId>>,
-        scope: CoroutineScope,
-    ) {
+    fun attach(run: CallRun, blocked: Flow<Set<PeerId>>) {
         val sound = sound ?: return
-        run = Run(self, session, speech, scope)
-        scope.launch {
-            combine(session.bound, session.capabilities, blocked) { bound, capabilities, blocked ->
+        this.run = run
+        run.scope.launch {
+            combine(run.session.bound, run.session.capabilities, blocked) { bound, capabilities, blocked ->
                     (bound.keys - blocked).associateWith { capabilities[it]?.has(PeerCapabilities.CALLS) == true }
                 }
                 .collect {
@@ -130,7 +116,7 @@ internal class CallEngine(
                     take(CallEvent.Near(it.keys, clock.nowMs()))
                 }
         }
-        scope.launch { speech.talkFrames.collect { sound.received(it.from, it.frame) } }
+        run.scope.launch { run.speech.talkFrames.collect { sound.received(it.from, it.frame) } }
     }
 
     /** Ends the call, and gives the end a moment to go out: after it the links close. */
@@ -164,7 +150,7 @@ internal class CallEngine(
                     owner.offer(CallEvent.Offered(leg, TalkKey(payload.key), startsOnSpeaker, now))
                 } else {
                     payload.forgetKey()
-                    scope.launch { send(from, CallPayload.Answer(leg.talkId, CallAnswer.Cannot)) }
+                    scope.launch { post.send(run, from, CallPayload.Answer(leg.talkId, CallAnswer.Cannot)) }
                 }
             payload is CallPayload.Answer ->
                 owner.offer(CallEvent.Answered(leg, payload.answer, payload.key?.let(::TalkKey), now))
@@ -181,7 +167,7 @@ internal class CallEngine(
         }
     }
 
-    private val busy: Boolean
+    val busy: Boolean
         get() = owner.state.value.call.let { it != null && it.stage !is CallStage.Over }
 
     private val startsOnSpeaker: Boolean
@@ -191,7 +177,7 @@ internal class CallEngine(
 
     override suspend fun call(peer: PeerId): Boolean {
         if (support.value != CallSupport.Yes || near.value[peer] != true) return false
-        if (busy) return false
+        if (busy || elsewhere()) return false
         val leg = TalkLeg(peer, random.next(Long.SIZE_BYTES).readLongAt(0))
         take(CallEvent.Call(leg, startsOnSpeaker, clock.nowMs()))
         return true
@@ -218,6 +204,7 @@ internal class CallEngine(
                 is SoundReport.Heard -> CallEvent.Heard(report.leg, now)
                 is SoundReport.Weak -> CallEvent.Weak(report.leg, report.on)
                 is SoundReport.Lost -> CallEvent.Lost(report.leg, now)
+                is SoundReport.Crowded -> return
                 SoundReport.None -> CallEvent.NoSound(now)
                 SoundReport.Taken -> CallEvent.SoundTaken(now)
             },
@@ -240,13 +227,10 @@ internal class CallEngine(
             is CallEffect.ToPeer -> tell(effect)
             is CallEffect.ToKeys ->
                 when (effect) {
-                    is CallEffect.Keep -> {
-                        val kept = keys.getOrPut(effect.leg, ::Keys)
-                        if (kept.their == null) kept.their = effect.key.bytes else effect.key.forget()
-                    }
+                    is CallEffect.Keep -> keys.keep(effect.leg, effect.key)
                     is CallEffect.Forget -> effect.key.forget()
                     is CallEffect.Drop -> {
-                        keys.remove(effect.leg)?.forget()
+                        keys.drop(effect.leg)
                         sound?.remove(effect.leg)
                     }
                 }
@@ -272,60 +256,23 @@ internal class CallEngine(
     private fun tell(effect: CallEffect.ToPeer) {
         when (effect) {
             is CallEffect.Offer -> {
-                val key = drawn(effect.leg) ?: return
-                send(effect.leg.peer, CallPayload.Offer(effect.leg.talkId, key)) {
+                val key = keys.drawn(effect.leg) ?: return
+                post.send(run, effect.leg.peer, CallPayload.Offer(effect.leg.talkId, key)) {
                     surely(CallEvent.NotOffered(effect.leg))
                 }
             }
             is CallEffect.Answer -> {
-                val key = if (effect.answer == CallAnswer.Accepted) drawn(effect.leg) ?: return else null
-                send(effect.leg.peer, CallPayload.Answer(effect.leg.talkId, effect.answer, key))
+                val key = if (effect.answer == CallAnswer.Accepted) keys.drawn(effect.leg) ?: return else null
+                post.send(run, effect.leg.peer, CallPayload.Answer(effect.leg.talkId, effect.answer, key))
             }
-            is CallEffect.End -> send(effect.leg.peer, CallPayload.End(effect.leg.talkId, effect.reason))
+            is CallEffect.End -> post.send(run, effect.leg.peer, CallPayload.End(effect.leg.talkId, effect.reason))
         }
-    }
-
-    /** This phone's key of a leg. Null: it has one, so the leg was taken already. */
-    private fun drawn(leg: TalkLeg): ByteArray? {
-        val kept = keys.getOrPut(leg, ::Keys)
-        if (kept.own != null) return null
-        return random.next(CallPayload.KEY_SIZE).also { kept.own = it }
     }
 
     private fun CallSound.open(effect: CallEffect.Open) {
-        val kept = keys.remove(effect.leg)
-        val own = kept?.own
-        val their = kept?.their
-        val self = run?.self
-        if (own == null || their == null || self == null) {
-            kept?.forget()
-            return
-        }
         // The keys go with it.
-        add(effect.leg, TalkCipher(effect.leg.talkId, self, effect.leg.peer, own, their))
+        add(effect.leg, keys.cipher(effect.leg, run?.self) ?: return)
         open(effect.speaker, effect.muted)
-    }
-
-    /** In [scope]. [payload] is encoded at once: its key may be zeroed before it is its turn. */
-    private fun send(to: PeerId, payload: CallPayload, failed: () -> Unit = {}) {
-        val run = run ?: return failed()
-        val bytes = InnerPayload.encode(payload)
-        val before = sending
-        sending =
-            run.scope.launch {
-                before?.join()
-                try {
-                    var result = run.session.sendBound(to, bytes)
-                    var tries = 1
-                    while (result == SessionSendResult.Backpressure && tries++ < SEND_TRIES) {
-                        delay(SEND_PAUSE_MS)
-                        result = run.session.sendBound(to, bytes)
-                    }
-                    if (result !is SessionSendResult.Sent) failed()
-                } finally {
-                    KeyInPayload.forget(bytes)
-                }
-            }
     }
 
     private companion object {
@@ -334,7 +281,5 @@ internal class CallEngine(
 
         /** How long the end of a call may hold the stop of the mesh, which a wipe waits for. */
         const val END_MS = 300L
-        const val SEND_TRIES = 20
-        const val SEND_PAUSE_MS = 100L
     }
 }

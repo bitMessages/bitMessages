@@ -25,10 +25,7 @@ internal data class CallsState(
     val lastId: Long = 0,
     /** Peers at the other end of their proven link. */
     val near: Set<PeerId> = emptySet(),
-    /** When each peer called in the last [CallReducer.SHARE_MS]. */
-    val offers: Map<PeerId, List<Long>> = emptyMap(),
-    /** Offers over a neighbor's share: nobody was asked and nothing was answered. */
-    val limited: Long = 0,
+    val offers: OfferShares = OfferShares(),
 )
 
 internal sealed interface CallEvent {
@@ -158,8 +155,10 @@ private typealias Step = Next<CallsState, CallEffect>
  * One call at a time (ADR-047 §3). An offer rings for [CallLimits.RING_MS]; when two people call each other at the same
  * moment, the offer of the lower [PeerId] counts and the other phone accepts it at once. The call is there with the
  * first sound, is weak without one for [CallLimits.WEAK_MS], and lost after [CallLimits.LOST_MS]. [self] is this phone.
+ * [elsewhere]: this phone is in a call of another kind.
  */
-internal class CallReducer(private val self: () -> PeerId?) : Reducer<CallsState, CallEvent, CallEffect> {
+internal class CallReducer(private val self: () -> PeerId?, private val elsewhere: () -> Boolean) :
+    Reducer<CallsState, CallEvent, CallEffect> {
 
     override fun reduce(state: CallsState, event: CallEvent): Step =
         when (event) {
@@ -213,7 +212,7 @@ internal class CallReducer(private val self: () -> PeerId?) : Reducer<CallsState
         }
 
     private fun call(state: CallsState, event: CallEvent.Call): Step {
-        if (state.call != null && state.call.stage !is CallStage.Over) return Step(state)
+        if (elsewhere() || state.call != null && state.call.stage !is CallStage.Over) return Step(state)
         val id = state.lastId + 1
         val call = OneCall(id, event.leg, outgoing = true, CallStage.Calling, event.now, event.speaker)
         return Step(
@@ -231,23 +230,13 @@ internal class CallReducer(private val self: () -> PeerId?) : Reducer<CallsState
         val mine = all.call
         // The same one twice: a session sends nothing twice, but a peer can.
         if (mine?.leg == event.leg) return Step(all, listOf(CallEffect.Forget(event.key)))
-        val times = all.offers[from].orEmpty().filter { event.now - it < SHARE_MS }
-        if (times.size >= MAX_OFFERS) {
-            return Step(all.copy(limited = all.limited + 1), listOf(CallEffect.Forget(event.key)))
-        }
-        val offers = all.offers.filterValues { it.last() > event.now - SHARE_MS } + (from to times + event.now)
-        val state = all.copy(offers = offers)
+        if (!all.offers.hasRoom(from, event.now))
+            return Step(all.copy(offers = all.offers.refused()), listOf(CallEffect.Forget(event.key)))
+        val state = all.copy(offers = all.offers.taken(from, event.now))
         return when {
+            elsewhere() -> busy(state, event)
             mine == null || mine.stage is CallStage.Over -> ring(state, event)
-            mine.leg.peer != from ->
-                Step(
-                    state,
-                    listOf(
-                        CallEffect.Forget(event.key),
-                        CallEffect.Answer(event.leg, CallAnswer.Busy),
-                        CallEffect.Write(from, outgoing = false, agoMs = 0, CallOutcome.NoAnswer, seconds = 0),
-                    ),
-                )
+            mine.leg.peer != from -> busy(state, event)
             mine.stage == CallStage.Calling -> crossed(state, mine, event)
             // They called, gave up and call again; the end of the first was lost.
             mine.stage == CallStage.Incoming ->
@@ -263,6 +252,16 @@ internal class CallReducer(private val self: () -> PeerId?) : Reducer<CallsState
             else -> lost(state, mine, event.now).then { ring(it, event) }
         }
     }
+
+    private fun busy(state: CallsState, event: CallEvent.Offered): Step =
+        Step(
+            state,
+            listOf(
+                CallEffect.Forget(event.key),
+                CallEffect.Answer(event.leg, CallAnswer.Busy),
+                CallEffect.Write(event.leg.peer, outgoing = false, agoMs = 0, CallOutcome.NoAnswer, seconds = 0),
+            ),
+        )
 
     private fun ring(state: CallsState, event: CallEvent.Offered): Step {
         val id = state.lastId + 1
@@ -480,10 +479,4 @@ internal class CallReducer(private val self: () -> PeerId?) : Reducer<CallsState
 
     private inline fun CallsState.talking(leg: TalkLeg, step: (OneCall, CallStage.Talking) -> Step): Step =
         on(leg) { call -> (call.stage as? CallStage.Talking)?.let { step(call, it) } ?: Step(this) }
-
-    companion object {
-        /** How often one neighbor can ring here within [SHARE_MS]. */
-        const val MAX_OFFERS = 5
-        const val SHARE_MS = 60_000L
-    }
 }

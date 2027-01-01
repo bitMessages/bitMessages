@@ -20,7 +20,8 @@ class CallReducerTest {
 
     /** One phone: its state, what it did since the last [done], and the clock. */
     private inner class Phone {
-        private val reducer = CallReducer { me }
+        var isElsewhere = false
+        private val reducer = CallReducer({ me }, elsewhere = { isElsewhere })
         var state = CallsState(near = setOf(low, high))
         private val effects = mutableListOf<CallEffect>()
         var now = 1_000L
@@ -279,9 +280,22 @@ class CallReducerTest {
     }
 
     @Test
+    fun inACallOfAGroupItIsBusy() {
+        val p = Phone()
+        p.isElsewhere = true
+        p.call(high)
+        assertNull(p.state.call)
+        val leg = p.offered(high)
+        assertNull(p.state.call)
+        val done = p.done()
+        assertEquals(CallEffect.Answer(leg, CallAnswer.Busy), done.only())
+        assertEquals(CallOutcome.NoAnswer, done.only<CallEffect.Write>().outcome)
+    }
+
+    @Test
     fun aNeighborRingsOnlySoOften() {
         val p = Phone()
-        repeat(CallReducer.MAX_OFFERS) {
+        repeat(OfferShares.MAX_OFFERS) {
             p.offered(high, id = 10L + it)
             p.on(CallEvent.HangUp(p.now))
         }
@@ -289,12 +303,12 @@ class CallReducerTest {
         val flood = key()
         p.offered(high, id = 99, flood)
         assertNull(p.state.call)
-        assertEquals(1, p.state.limited)
+        assertEquals(1, p.state.offers.limited)
         assertEquals(flood, p.done().only<CallEffect.Forget>().key)
         p.offered(low, id = 100)
         assertEquals(low, p.state.call?.leg?.peer, "only their own share is used up")
         p.on(CallEvent.HangUp(p.now))
-        p.now += CallReducer.SHARE_MS
+        p.now += OfferShares.SHARE_MS
         p.offered(high, id = 101)
         assertEquals(CallStage.Incoming, p.stage)
     }
