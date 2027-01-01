@@ -75,6 +75,7 @@
 				673A089F2B6B8352268CE6D4 /* Sources */,
 				CF5E39AB0321C8BBC257C12B /* Frameworks */,
 				D4C87AC3DDF8A395731AE38A /* Resources */,
+				B1C6E0C47A9D4F2E8A5D3071 /* Sound of calls in the background (Debug) */,
 			);
 			buildRules = (
 			);
@@ -216,6 +217,26 @@
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "if [ \"YES\" = \"$OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED\" ]; then\n  echo \"Skipping Gradle build task invocation due to OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED environment variable set to \\\"YES\\\"\"\n  exit 0\nfi\ncd \"$SRCROOT/../..\"\n# The device-test deep links only for the Debug configuration; Gradle refuses them for Release.\nDEBUG_TOOLS=\"\"\nif [ \"$CONFIGURATION\" = \"Debug\" ]; then DEBUG_TOOLS=\"-Pbitmessage.debugTools=true\"; fi\n./gradlew :sharedUI:embedAndSignAppleFrameworkForXcode $DEBUG_TOOLS\n";
+		};
+		B1C6E0C47A9D4F2E8A5D3071 /* Sound of calls in the background (Debug) */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)",
+			);
+			name = "Sound of calls in the background (Debug)";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# Calls are on in debug builds only (BuildMode.CALLS). Apple asks what the mode is for as soon as a release names it, so\n# it goes to Info.plist with the first release that has calls.\nif [ \"$CONFIGURATION\" != \"Debug\" ]; then exit 0; fi\nPLIST=\"$TARGET_BUILD_DIR/$INFOPLIST_PATH\"\nif ! /usr/libexec/PlistBuddy -c \"Print :UIBackgroundModes\" \"$PLIST\" | grep -qw audio; then\n  /usr/libexec/PlistBuddy -c \"Add :UIBackgroundModes: string audio\" \"$PLIST\"\nfi\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
