@@ -266,6 +266,8 @@ class SearchFieldTest {
 
         override fun openChat(id: ChatId, invited: Boolean) = Unit
 
+        override fun openRecorder(id: ChatId) = Unit
+
         override fun setPanelsMode(mode: ChildPanelsMode) = Unit
     }
 
@@ -284,6 +286,8 @@ class SearchFieldTest {
         override fun onBackClicked() = Unit
 
         override fun openChat(id: ChatId, invited: Boolean) = Unit
+
+        override fun openRecorder(id: ChatId) = Unit
 
         override fun openSearch(id: ChatId) = Unit
 

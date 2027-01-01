@@ -312,6 +312,7 @@ internal class DefaultChatComponent(
     private var early = emptyList<PickedPhoto>()
     private var earlyFile: PickedFile? = null
     private var earlySearch = false
+    private var earlyRecorder = false
 
     /** As the overlays that are open know it. */
     private var silent = false
@@ -341,6 +342,10 @@ internal class DefaultChatComponent(
                 if (earlySearch) {
                     earlySearch = false
                     onSearchClicked()
+                }
+                if (earlyRecorder) {
+                    earlyRecorder = false
+                    onMicClicked()
                 }
             }
         lifecycle.doOnDestroy {
@@ -948,7 +953,10 @@ internal class DefaultChatComponent(
 
     override fun onMicPressed() = openRecorder(handsFree = false)
 
-    override fun onMicClicked() = openRecorder(handsFree = true)
+    /** Also right after the chat was made for it, from a call that nobody answered. */
+    override fun onMicClicked() {
+        if (store.state.header == null) earlyRecorder = true else openRecorder(handsFree = true)
+    }
 
     /** Only where the chat sends voice: a playing note stops, and the recorder takes the composer row. */
     private fun openRecorder(handsFree: Boolean) {

@@ -55,6 +55,9 @@ interface ChatsPanelComponent : BackHandlerOwner {
     /** [openChat] with the search of the chat open. */
     fun openSearch(id: ChatId)
 
+    /** [openChat] with the recorder on: a voice message in place of a call. */
+    fun openRecorder(id: ChatId)
+
     /** Shows the peer's profile over the open chat. */
     fun openProfile(chat: ChatId)
 

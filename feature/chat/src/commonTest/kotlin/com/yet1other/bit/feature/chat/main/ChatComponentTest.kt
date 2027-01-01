@@ -3372,6 +3372,16 @@ class ChatComponentTest {
     }
 
     @Test
+    fun aRecorderAskedForBeforeTheChatIsReadOpensOnceItIs() {
+        val header = MutableStateFlow<ChatHeader?>(null).also { headerLate = it }
+        val chat = chat()
+        chat.onMicClicked()
+        assertNull(chat.recorderSlot.value.child)
+        header.value = privateHeader.value
+        assertNotNull(chat.recorderSlot.value.child)
+    }
+
+    @Test
     fun anOpenPageKeepsItsPhotosAndTheNewOnesAreDiscarded() {
         val chat = chat()
         chat.onPhotosPicked(listOf(CountedPhoto()))

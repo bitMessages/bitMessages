@@ -234,6 +234,11 @@ internal class DefaultChatsPanelComponent(
         panels.value.details?.instance?.component?.onSearchClicked()
     }
 
+    override fun openRecorder(id: ChatId) {
+        openChat(id)
+        panels.value.details?.instance?.component?.onMicClicked()
+    }
+
     override fun openProfile(chat: ChatId) = navigate { it.copy(extra = ExtraConfig(chat.value)) }
 
     override fun openArchived() {
