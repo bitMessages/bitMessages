@@ -1,10 +1,11 @@
 package com.yet1other.bit.mesh
 
 import com.yet1other.bit.common.bytes.Decoded
-import com.yet1other.bit.common.bytes.readLongAt
 import com.yet1other.bit.common.state.MonotonicClock
 import com.yet1other.bit.common.state.RandomBytes
 import com.yet1other.bit.common.state.WallClock
+import com.yet1other.bit.mesh.live.LivePackets
+import com.yet1other.bit.mesh.live.LiveVoiceRelay
 import com.yet1other.bit.mesh.wire.Announce
 import com.yet1other.bit.mesh.wire.BroadcastSeenSet
 import com.yet1other.bit.mesh.wire.FragmentAssembler
@@ -12,6 +13,7 @@ import com.yet1other.bit.mesh.wire.FragmentPayload
 import com.yet1other.bit.mesh.wire.Fragments
 import com.yet1other.bit.mesh.wire.GroupMessage
 import com.yet1other.bit.mesh.wire.LiveMessage
+import com.yet1other.bit.mesh.wire.LiveVoice
 import com.yet1other.bit.mesh.wire.MeshPacket
 import com.yet1other.bit.mesh.wire.PacketCodec
 import com.yet1other.bit.mesh.wire.PacketId
@@ -80,6 +82,7 @@ class DefaultMeshRouter(
         require(signer == null || signer.self == self) { "the signer signs for another peer" }
     }
 
+    private val packets = PacketMaker(self, wall, random, signer)
     private val seen = SeenSet()
     private val assembler = FragmentAssembler()
     private val receivedFlow = MutableSharedFlow<ReceivedPacket>(extraBufferCapacity = 64)
@@ -144,6 +147,10 @@ class DefaultMeshRouter(
         )
     private val broadcastRelay =
         BroadcastRelay(self, links, scope, clock, random, relayLimits) { change -> mutableCounters.update(change) }
+    private val liveVoice =
+        if (signer == null || verifier == null) null
+        else LiveVoiceRelay(self, links, scope, clock, packets, verifier) { change -> mutableCounters.update(change) }
+    override val live: LivePackets = liveVoice ?: LivePackets.None
 
     private val writtenFlow = MutableSharedFlow<Long>(extraBufferCapacity = 1_024)
     override val written: Flow<Long> = writtenFlow.asSharedFlow()
@@ -180,6 +187,7 @@ class DefaultMeshRouter(
                 lastAnswer.keys.retainAll(ready.keys)
                 relay.onLinks(ready.values)
                 broadcastRelay.onLinks(ready.values)
+                liveVoice?.onLinks(ready)
             }
         }
         scope.launch { links.hopAcks.collect { relay.onHopAck(it) } }
@@ -214,24 +222,26 @@ class DefaultMeshRouter(
         val ready = links.links.value
         val all = if (via == null) route(ready, to, boundLinks.value) else listOfNotNull(ready[via])
         if (all.isEmpty()) return MeshSendResult.NoRoute
-        val packets =
+        val parts =
             if (Fragments.fitsOnePacket(payload.size, directed = true)) {
-                listOf(packet(to, type, payload, padded))
+                listOf(packets.directed(to, type, payload, padded))
             } else {
-                Fragments.split(newId(), type, payload).map { packet(to, PacketType.Fragment, it.encode()) }
+                Fragments.split(packets.newId(), type, payload).map {
+                    packets.directed(to, PacketType.Fragment, it.encode())
+                }
             }
         val (own, relays) = all.partition { it.neighborHint == to }
         val share = if (type == PacketType.NoiseHandshake) ownHandshakes else ownOther
         // A text finds room beside a photo: large packets leave some of the share.
-        val keep = if (Fragments.isLarge(packets.size)) RelayLimits.KEPT_FOR_SMALL else 0
-        val shared = relays.isNotEmpty() && share.take(packets.size, clock.nowMs(), keep)
+        val keep = if (Fragments.isLarge(parts.size)) RelayLimits.KEPT_FOR_SMALL else 0
+        val shared = relays.isNotEmpty() && share.take(parts.size, clock.nowMs(), keep)
         if (relays.isNotEmpty() && !shared) {
             count { copy(ownFloodLimitDrops = ownFloodLimitDrops + 1) }
             // The share is of what goes to relays: the link that names the peer still gets the packet.
             if (own.isEmpty()) return MeshSendResult.Backpressure
         }
         // Encoded once for all links. `written` names a packet once, at its first write.
-        val frames = packets.map { packet ->
+        val frames = parts.map { packet ->
             var reported = false
             OwnFrame(packet.packetId.value, PacketCodec.encode(packet)) {
                 if (!reported) {
@@ -247,9 +257,9 @@ class DefaultMeshRouter(
             }
         val sentOn = results.filterValues { it == SendResult.Queued }.keys.toList()
         // No relay got it: the parts of a photo that find the queue full each second must not use up the share.
-        if (shared && relays.none { it.id in sentOn }) share.giveBack(packets.size)
+        if (shared && relays.none { it.id in sentOn }) share.giveBack(parts.size)
         return when {
-            sentOn.isNotEmpty() -> MeshSendResult.Sent(packets.map { it.packetId }, sentOn.first(), sentOn)
+            sentOn.isNotEmpty() -> MeshSendResult.Sent(parts.map { it.packetId }, sentOn.first(), sentOn)
             results.containsValue(SendResult.QueueFull) -> MeshSendResult.Backpressure
             else -> MeshSendResult.NoRoute
         }
@@ -303,7 +313,7 @@ class DefaultMeshRouter(
 
     override fun sendTalkFrame(to: PeerId, frame: TalkFrame): SpeechSendResult {
         val link = boundLinks.value[to] ?: return SpeechSendResult.LinkGone
-        val bytes = PacketCodec.encode(packet(to, PacketType.TalkFrame, frame.encode()))
+        val bytes = PacketCodec.encode(packets.directed(to, PacketType.TalkFrame, frame.encode()))
         return links.sendSpeech(link, frame.talkId, bytes)
     }
 
@@ -325,24 +335,9 @@ class DefaultMeshRouter(
         padded: Boolean = false,
         payload: (GroupStamp) -> ByteArray,
     ): BroadcastResult {
-        val signer = checkNotNull(signer) { "this router was made without a PacketSigner" }
+        checkNotNull(signer) { "this router was made without a PacketSigner" }
         if (targets.isEmpty()) return BroadcastResult.NoNeighbors
-        val stamp = GroupStamp(self, wall.nowEpochMs(), PacketId(newId()))
-        val unsigned =
-            MeshPacket(
-                type = type,
-                initialTtl = MeshPacket.MAX_TTL,
-                hops = 0,
-                padded = padded,
-                fragmentOfSigned = false,
-                timestampMs = stamp.timestampMs,
-                packetId = stamp.packetId,
-                sender = self,
-                recipient = null,
-                payload = payload(stamp),
-                signature = null,
-            )
-        val packet = unsigned.withSignature(signer.sign(PacketCodec.signedBytes(unsigned)))
+        val packet = packets.signed(type, padded, payload)
         val frame = PacketCodec.encode(packet)
         val queued = ArrayList<LinkId>(targets.size)
         var full = false
@@ -362,23 +357,6 @@ class DefaultMeshRouter(
             else -> BroadcastResult.NoNeighbors
         }
     }
-
-    private fun packet(to: PeerId, type: PacketType, payload: ByteArray, padded: Boolean = false) =
-        MeshPacket(
-            type = type,
-            initialTtl = MeshPacket.MAX_TTL,
-            hops = 0,
-            padded = padded,
-            fragmentOfSigned = false,
-            timestampMs = wall.nowEpochMs(),
-            packetId = PacketId(newId()),
-            sender = self,
-            recipient = to,
-            payload = payload,
-            signature = null,
-        )
-
-    private fun newId(): Long = random.next(8).readLongAt(0)
 
     private suspend fun onFrame(frame: InboundFrame) {
         if (frame.channel != Channel.Mesh) return
@@ -483,8 +461,11 @@ class DefaultMeshRouter(
             count { copy(notForMeDrops = notForMeDrops + 1) }
             return
         }
+        // The sound of a talk is not kept nor passed on as the others are: 17 of them come each second.
+        if (LiveVoice.isSound(packet)) return liveVoice?.onSound(packet, bytes, ingress) ?: Unit
         if (packet.sender == self || broadcastSeen.contains(packet.sender, packet.packetId, now)) {
             broadcastRelay.onCopy(packet, bytes, ingress)
+            liveVoice?.onStartCopy(packet, ingress)
             count { copy(broadcastDedupDrops = broadcastDedupDrops + 1) }
             return
         }
@@ -508,6 +489,11 @@ class DefaultMeshRouter(
         if (packet.type == PacketType.GroupMessage && !GroupMessage.isShape(packet)) {
             return count { copy(malformedDrops = malformedDrops + 1) }
         }
+        onNew(packet, bytes, ingress, now, near)
+    }
+
+    /** A broadcast that we don't have yet, and there is room for it. */
+    private suspend fun onNew(packet: MeshPacket, bytes: ByteArray, ingress: LinkId, now: Long, near: Boolean) {
         val verifier = verifier
         val gate = gate
         if (verifier == null || gate == null) {
@@ -604,7 +590,7 @@ class DefaultMeshRouter(
         }
     }
 
-    /** A LIVE_MESSAGE or a GROUP_MESSAGE of [author]. */
+    /** A LIVE_MESSAGE, a GROUP_MESSAGE or a LIVE_VOICE of [author]. */
     private suspend fun deliverMessage(
         packet: MeshPacket,
         bytes: ByteArray,
@@ -621,6 +607,16 @@ class DefaultMeshRouter(
             return deliver(packet, bytes, ingress, now, near) {
                 if (!groupFlow.tryEmit(ReceivedGroupPacket(packet, bytes, ingress)))
                     count { copy(groupPacketsDropped = groupPacketsDropped + 1) }
+            }
+        }
+        if (packet.type == PacketType.LiveVoice) {
+            val voice =
+                when (val decoded = LiveVoice.decode(packet.payload)) {
+                    is Decoded.Ok -> decoded.value
+                    is Decoded.Malformed -> return count { copy(malformedDrops = malformedDrops + 1) }
+                }
+            return deliver(packet, bytes, ingress, now, near) {
+                liveVoice?.onWord(packet, bytes, voice, ingress, author.signingKey)
             }
         }
         val message =
@@ -833,11 +829,12 @@ class DefaultMeshRouter(
         const val HOP_ACK_BATCH = 32
         const val HOP_ACK_DELAY_MS = 50L
 
-        /** ANNOUNCE, LEAVE, LIVE_MESSAGE, GROUP_MESSAGE: §5.5 routes them as broadcasts only. */
-        val BROADCAST_ONLY_TYPES = setOf(0x01, 0x02, 0x03, 0x20)
+        /** ANNOUNCE, LEAVE, LIVE_MESSAGE, LIVE_VOICE, GROUP_MESSAGE: §5.5 routes them as broadcasts only. */
+        val BROADCAST_ONLY_TYPES = setOf(0x01, 0x02, 0x03, 0x06, 0x20)
 
         /** The broadcasts whose signature we can check, and so take and relay. */
-        val SIGNED_TYPES = setOf(PacketType.Announce, PacketType.LiveMessage, PacketType.GroupMessage)
+        val SIGNED_TYPES =
+            setOf(PacketType.Announce, PacketType.LiveMessage, PacketType.LiveVoice, PacketType.GroupMessage)
 
         /** Opened packet ids remembered for re-acking duplicates (well over a window of in-flight packets). */
         const val OPENED_MEMORY = 4_096

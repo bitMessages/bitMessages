@@ -18,7 +18,7 @@ object FakeCrypto : PacketVerifier {
     override fun peerIdOf(noiseStaticKey: ByteArray, signingKey: ByteArray): PeerId =
         PeerId(noiseStaticKey.readLongAt(0) xor signingKey.readLongAt(0))
 
-    private fun digest(bytes: ByteArray): ByteArray =
+    override fun digest(bytes: ByteArray): ByteArray =
         ByteArray(32) { i ->
             var h = 0x9E3779B9L * (i + 1)
             for (b in bytes) h = (h xor (b.toLong() and 0xFF)) * 0x100000001B3L

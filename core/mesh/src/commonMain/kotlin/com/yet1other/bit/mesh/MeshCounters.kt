@@ -65,6 +65,9 @@ data class MeshCounters(
     val notForMeDrops: Long = 0,
     /** Sound of a call that did not come from the phone itself over its proved link, or is not shaped like one. */
     val talkFrameDrops: Long = 0,
+    /** Sound of a Live talk that we asked for; and the rest: not asked for, heard before, wrongly signed, too much. */
+    val liveSounds: Long = 0,
+    val liveSoundDrops: Long = 0,
     val fragmentTimeouts: Long = 0,
     val hopAcksSent: Long = 0,
     val hopAcksReceived: Long = 0,

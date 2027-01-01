@@ -13,6 +13,7 @@ import com.yet1other.bit.transport.LinkUpEvent
 import com.yet1other.bit.transport.PeerId
 import com.yet1other.bit.transport.SendResult
 import com.yet1other.bit.transport.SpeechSendResult
+import com.yet1other.bit.transport.SpeechWant
 import com.yet1other.bit.transport.TrafficClass
 import com.yet1other.bit.transport.link.LinkEvent
 import com.yet1other.bit.transport.link.LinkManagerState
@@ -132,6 +133,20 @@ class FakeLinks(self: PeerId) : LinkManager {
         speech += record
         onSpeech(record)
         return if (link in speechFull) SpeechSendResult.DroppedOldest else SpeechSendResult.Queued
+    }
+
+    /** SPEECH_WANTs the router sent. */
+    val wantsSent = mutableListOf<SpeechWant>()
+    private val speechWantFlow = MutableSharedFlow<SpeechWant>()
+    override val speechWants: Flow<SpeechWant> = speechWantFlow
+
+    /** The neighbor on [link] asks for the sound of [talk], or no more. */
+    suspend fun want(link: LinkId, talk: Long, on: Boolean = true) = speechWantFlow.emit(SpeechWant(link, talk, on))
+
+    override fun sendSpeechWant(link: LinkId, talkId: Long, on: Boolean): SendResult {
+        if (link !in links.value) return SendResult.LinkGone
+        wantsSent += SpeechWant(link, talkId, on)
+        return SendResult.Queued
     }
 
     override fun sendHopAck(link: LinkId, packetIds: List<Long>, epoch: Int) {

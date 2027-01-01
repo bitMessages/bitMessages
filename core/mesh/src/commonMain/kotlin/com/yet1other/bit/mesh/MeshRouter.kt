@@ -1,5 +1,6 @@
 package com.yet1other.bit.mesh
 
+import com.yet1other.bit.mesh.live.LivePackets
 import com.yet1other.bit.mesh.wire.Announce
 import com.yet1other.bit.mesh.wire.PacketType
 import com.yet1other.bit.mesh.wire.SignedBroadcast
@@ -27,6 +28,10 @@ interface MeshRouter : GroupPackets, SpeechPackets {
      * naming its sender. A LIVE_MESSAGE is taken only from a sender whose ANNOUNCE this router verified before.
      */
     val broadcasts: Flow<ReceivedBroadcast>
+
+    /** The Live call: signed sound for everyone (LIVE_VOICE). The default, for test doubles, has none. */
+    val live: LivePackets
+        get() = LivePackets.None
 
     /** Peers with a Ready link, by their LINK_HELLO hint (unauthenticated; the `PeerDirectory` of M3 replaces it). */
     val neighbors: StateFlow<Set<PeerId>>

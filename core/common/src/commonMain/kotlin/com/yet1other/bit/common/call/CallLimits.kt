@@ -115,9 +115,13 @@ object CallLimits {
     /** Two talks that start within this time started together. */
     const val LIVE_TOGETHER_MS = 1_000L
 
+    /** What others add to a turn and take from a pause: words and sound take their time over the hops. */
+    const val LIVE_SLACK_MS = 3_000L
+
     /** A talk id counts once in this time. */
     const val LIVE_ID_KEPT_MS = 30 * 60_000L
 
-    /** Wrong signatures of one neighbor in [LIVE_LOSS_WINDOW_MS] before its sound is not taken for that long. */
+    /** After this many wrong signatures in a row the sound of a neighbor is not taken for [LIVE_DISTRUST_MS]. */
     const val LIVE_BAD_SIGNATURES = 5
+    const val LIVE_DISTRUST_MS = 60_000L
 }

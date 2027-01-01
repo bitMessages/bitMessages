@@ -201,6 +201,8 @@ internal class GroupSim(private val test: TestScope, private val case: GroupCase
 
         override fun peerIdOf(noiseStaticKey: ByteArray, signingKey: ByteArray) =
             FakeCrypto.peerIdOf(noiseStaticKey, signingKey)
+
+        override fun digest(bytes: ByteArray) = FakeCrypto.digest(bytes)
     }
 
     private object OpenGate : AnnounceGate {
