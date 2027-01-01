@@ -96,6 +96,8 @@
     <string name="groups_event_you_avatar">You changed the group avatar</string>
     <string name="groups_event_joined">%1$s joined the group</string>
     <string name="groups_event_you_joined">You joined the group</string>
+    <string name="groups_event_call">%1$s started a call</string>
+    <string name="groups_event_you_call">You started a call</string>
     <string name="groups_event_left">%1$s left the group</string>
 
     <!-- Message info of your text -->

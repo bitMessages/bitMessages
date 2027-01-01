@@ -33,6 +33,7 @@ import com.yet1other.bit.feature.chat.main.ChatComponent.SystemEvent
 import com.yet1other.bit.resources.*
 import com.yet1other.bit.resources.Res
 import com.yet1other.bit.resources.groups_event_avatar
+import com.yet1other.bit.resources.groups_event_call
 import com.yet1other.bit.resources.groups_event_created
 import com.yet1other.bit.resources.groups_event_invited
 import com.yet1other.bit.resources.groups_event_joined
@@ -42,11 +43,13 @@ import com.yet1other.bit.resources.groups_event_removed
 import com.yet1other.bit.resources.groups_event_removed_you
 import com.yet1other.bit.resources.groups_event_renamed
 import com.yet1other.bit.resources.groups_event_you_avatar
+import com.yet1other.bit.resources.groups_event_you_call
 import com.yet1other.bit.resources.groups_event_you_created
 import com.yet1other.bit.resources.groups_event_you_invited
 import com.yet1other.bit.resources.groups_event_you_joined
 import com.yet1other.bit.resources.groups_event_you_removed
 import com.yet1other.bit.resources.groups_event_you_renamed
+import com.yet1other.bit.resources.ic_call
 import com.yet1other.bit.resources.ic_edit
 import com.yet1other.bit.resources.ic_group
 import com.yet1other.bit.resources.ic_group_add
@@ -177,13 +180,14 @@ internal fun GroupEventRow(event: Item.InGroup, modifier: Modifier = Modifier) {
                 Res.drawable.ic_person_add to
                     (by?.let { stringResource(Res.string.groups_event_joined, it) }
                         ?: stringResource(Res.string.groups_event_you_joined))
+            GroupEvent.CallStarted ->
+                Res.drawable.ic_call to
+                    (by?.let { stringResource(Res.string.groups_event_call, it) }
+                        ?: stringResource(Res.string.groups_event_you_call))
             GroupEvent.Left -> Res.drawable.ic_logout to stringResource(Res.string.groups_event_left, by.orEmpty())
         }
     // Whose word it is counts most when somebody says it about themselves: two members may have one nickname.
-    val code =
-        event.by
-            ?.takeIf { it.nickname != null && (event.what == GroupEvent.Joined || event.what == GroupEvent.Left) }
-            ?.code
+    val code = event.by?.takeIf { it.nickname != null && event.what in WordsAboutThemselves }?.code
     SystemLine(icon, text, code, modifier)
 }
 
@@ -197,6 +201,7 @@ private fun peopleText(people: List<PeerName>): String {
 }
 
 private const val NamesInLine = 3
+private val WordsAboutThemselves = setOf(GroupEvent.Joined, GroupEvent.Left, GroupEvent.CallStarted)
 
 @Composable
 private fun SystemLine(icon: DrawableResource, text: String, code: String?, modifier: Modifier) {
