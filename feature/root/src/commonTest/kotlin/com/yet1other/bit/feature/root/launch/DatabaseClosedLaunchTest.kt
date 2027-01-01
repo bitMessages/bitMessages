@@ -13,7 +13,6 @@ import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.domain.settings.model.Appearance
 import com.yet1other.bit.domain.settings.model.ThemeMode
 import com.yet1other.bit.domain.wipe.WipeState
-import com.yet1other.bit.feature.call.main.CallComponent
 import com.yet1other.bit.feature.root.launch.DatabaseClosedComponent.Why
 import com.yet1other.bit.feature.root.launch.LaunchComponent.Child
 import com.yet1other.bit.feature.root.launch.LaunchComponent.Start
@@ -437,7 +436,8 @@ class DatabaseClosedLaunchTest {
         override val appearance: Value<Appearance> = MutableValue(Appearance())
         val wipe = MutableValue(ChildSlot<Unit, WipeComponent>())
         override val wipeSlot: Value<ChildSlot<*, WipeComponent>> = wipe
-        override val callSlot: Value<ChildSlot<*, CallComponent>> = MutableValue(ChildSlot<Unit, CallComponent>())
+        override val callSlot: Value<ChildSlot<*, RootComponent.CallChild>> =
+            MutableValue(ChildSlot<Unit, RootComponent.CallChild>())
 
         override fun onBackClicked() = Unit
 

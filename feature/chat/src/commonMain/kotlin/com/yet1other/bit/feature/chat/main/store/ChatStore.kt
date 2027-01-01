@@ -173,7 +173,7 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
         val header: ChatHeader? = null,
         /** Of the Live area; every other chat leaves it as it is. */
         val network: LiveNetwork = LiveNetwork(),
-        /** Who can be called now. Only a private chat asks. */
+        /** Who can be called now. Only a private chat and a group ask. */
         val calls: CallsAround = CallsAround.Off,
         /** The part of the chat the list has, oldest first: messages, and in the Live area the notes between them. */
         val entries: List<ChatEntry> = emptyList(),
@@ -240,9 +240,16 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
         val blocked: Boolean
             get() = header?.peer?.blocked == true
 
-        /** Of a private chat: whether a call can ring there now. */
+        /** Whether a call can ring at the peer now, or start in the group. */
         val callReach: CallReach
-            get() = header?.peer?.takeUnless { it.blocked }?.let { calls.reach(it.id) } ?: CallReach.Off
+            get() {
+                val peer = header?.peer
+                return when {
+                    membership == GroupMembership.Member -> calls.own
+                    peer == null || peer.blocked -> CallReach.Off
+                    else -> calls.reach(peer.id)
+                }
+            }
 
         /** Of a group: what you are in it. Null in every other chat. */
         val membership: GroupMembership?

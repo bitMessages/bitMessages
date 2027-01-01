@@ -1,6 +1,7 @@
 package com.yet1other.bit.feature.chat.main
 
 import com.arkivanov.decompose.ComponentContext
+import com.arkivanov.decompose.childContext
 import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.router.slot.SlotNavigation
 import com.arkivanov.decompose.router.slot.activate
@@ -32,6 +33,8 @@ import com.yet1other.bit.domain.peer.model.PeerId
 import com.yet1other.bit.domain.peer.model.PeerName
 import com.yet1other.bit.domain.storage.storing
 import com.yet1other.bit.feature.block.BlockPeerComponent
+import com.yet1other.bit.feature.call.bar.CallBarComponent
+import com.yet1other.bit.feature.call.start.CallTarget
 import com.yet1other.bit.feature.call.start.StartCallComponent
 import com.yet1other.bit.feature.chat.dialog.clear.ClearHistoryComponent
 import com.yet1other.bit.feature.chat.dialog.delete.DeleteMessagesComponent
@@ -128,6 +131,7 @@ internal class DefaultChatComponent(
     private val files: ChatFiles,
     private val blockPeer: BlockPeerComponent.Factory,
     private val startCall: StartCallComponent.Factory,
+    callBar: CallBarComponent.Factory,
     private val chat: ChatId,
     private val onOutput: (Output) -> Unit,
 ) : ChatComponent, ComponentContext by componentContext {
@@ -141,7 +145,7 @@ internal class DefaultChatComponent(
     private val dialogNavigation = SlotNavigation<DialogConfig>()
     private val panelNavigation = SlotNavigation<PanelConfig>()
     private val recorderNavigation = SlotNavigation<RecorderConfig>()
-    private val callNavigation = SlotNavigation<PeerId>()
+    private val callNavigation = SlotNavigation<CallTarget>()
     private val pageNavigation = SlotNavigation<PageConfig>()
 
     override val model: Value<ChatComponent.Model> = store.asValue().map { it.toModel(zone, now()) }
@@ -252,8 +256,10 @@ internal class DefaultChatComponent(
             serializer = null,
             key = "CallSlot",
             handleBackButton = true,
-            childFactory = { peer, context -> startCall(context, peer, ::onStartCallOutput) },
+            childFactory = { target, context -> startCall(context, target, ::onStartCallOutput) },
         )
+
+    override val callBar: CallBarComponent = callBar(childContext("CallBar"), chat)
 
     /** The field's cursor or selection, as the UI last told it; null is the end of the text (a restored draft). */
     private var cursor: IntRange? = null
@@ -804,7 +810,8 @@ internal class DefaultChatComponent(
 
     override fun onCallClicked() {
         if (store.state.callReach == CallReach.Off || recorderSlot.value.child != null) return
-        store.state.header?.peer?.let { callNavigation.activate(it.id) }
+        val peer = store.state.header?.peer
+        callNavigation.activate(if (peer != null) CallTarget.Person(peer.id) else CallTarget.Group(chat))
     }
 
     private fun onStartCallOutput(output: StartCallComponent.Output) {
@@ -1278,6 +1285,7 @@ internal class DefaultChatComponentFactory(
     private val files: ChatFiles,
     private val blockPeer: BlockPeerComponent.Factory,
     private val startCall: StartCallComponent.Factory,
+    private val callBar: CallBarComponent.Factory,
 ) : ChatComponent.Factory {
     override fun invoke(componentContext: ComponentContext, chat: ChatId, onOutput: (Output) -> Unit): ChatComponent =
         DefaultChatComponent(
@@ -1305,6 +1313,7 @@ internal class DefaultChatComponentFactory(
             files,
             blockPeer,
             startCall,
+            callBar,
             chat,
             onOutput,
         )

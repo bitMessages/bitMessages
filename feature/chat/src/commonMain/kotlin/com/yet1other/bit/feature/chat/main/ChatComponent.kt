@@ -16,6 +16,7 @@ import com.yet1other.bit.domain.peer.model.Avatar
 import com.yet1other.bit.domain.peer.model.PeerId
 import com.yet1other.bit.domain.peer.model.PeerName
 import com.yet1other.bit.feature.block.BlockPeerComponent
+import com.yet1other.bit.feature.call.bar.CallBarComponent
 import com.yet1other.bit.feature.call.start.StartCallComponent
 import com.yet1other.bit.feature.chat.DayLabel
 import com.yet1other.bit.feature.chat.MessageStatus
@@ -90,6 +91,9 @@ interface ChatComponent : BackHandlerOwner {
     /** From a tap on the call button until it rings, with what is in the way. The call itself shows over the app. */
     val callSlot: Value<ChildSlot<*, StartCallComponent>>
 
+    /** A call that goes on here without this phone. A tap on it is [onCallClicked]. */
+    val callBar: CallBarComponent
+
     /** What shows under the composer in place of the keyboard: the emoji section, or nothing. Back closes it. */
     val panelSlot: Value<ChildSlot<*, Panel>>
 
@@ -137,8 +141,8 @@ interface ChatComponent : BackHandlerOwner {
     fun onTitleClicked()
 
     /**
-     * The call button, or a tap on the line of a call ([Item.Call]): it rings at the peer, or [callSlot] says why it
-     * cannot. Only while [Model.call] is not [CallReach.Off].
+     * The call button, or a tap on the line of a call ([Item.Call]): it rings at the peer, joins or starts the call of
+     * the group, or [callSlot] says why it cannot. Only while [Model.call] is not [CallReach.Off].
      */
     fun onCallClicked()
 
@@ -352,7 +356,7 @@ interface ChatComponent : BackHandlerOwner {
         val noBluetooth: NoBluetooth? = null,
         /** A group: its header. Null in every other chat. */
         val group: GroupHeader? = null,
-        /** Whether the peer can be called now. [CallReach.Off]: no call button, as in every chat but a private one. */
+        /** Whether there can be a call here now. [CallReach.Off]: no call button. */
         val call: CallReach = CallReach.Off,
         /** More options has something to offer. */
         val hasMenu: Boolean = true,

@@ -64,7 +64,9 @@ import com.yet1other.bit.domain.saved.SavedSummary
 import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.feature.block.BlockPeerComponent
 import com.yet1other.bit.feature.block.PreviewBlockPeerComponent
+import com.yet1other.bit.feature.call.bar.PreviewCallBarComponent
 import com.yet1other.bit.feature.call.question.CallQuestion
+import com.yet1other.bit.feature.call.start.CallTarget
 import com.yet1other.bit.feature.call.start.PreviewStartCallComponent
 import com.yet1other.bit.feature.call.start.StartCallComponent
 import com.yet1other.bit.feature.chat.ChatOpener
@@ -519,7 +521,7 @@ class ChatComponentTest {
     private val recorderHandsFree = mutableListOf<Boolean>()
 
     private val calls = TestCalls()
-    private val started = mutableListOf<PeerId>()
+    private val started = mutableListOf<CallTarget>()
     private var startCallOutput: ((StartCallComponent.Output) -> Unit)? = null
 
     private fun chat(
@@ -597,11 +599,12 @@ class ChatComponentTest {
                     AppDispatchers(io = Dispatchers.Unconfined),
                 ),
             startCall =
-                StartCallComponent.Factory { _, peer, onOutput ->
-                    started += peer
+                StartCallComponent.Factory { _, target, onOutput ->
+                    started += target
                     startCallOutput = onOutput
                     PreviewStartCallComponent(CallQuestion.PhoneCannot)
                 },
+            callBar = { _, _ -> PreviewCallBarComponent() },
             blockPeer =
                 BlockPeerComponent.Factory { context, peer, nickname, onOutput ->
                     // As the real one: it stores in its own scope, which ends with the dialog.
@@ -1797,10 +1800,23 @@ class ChatComponentTest {
         assertEquals(CallReach.NotInRange, chat.model.value.call)
 
         chat.onCallClicked()
-        assertEquals(listOf(sam.id), started, "the reason is for the call to say")
+        assertEquals(listOf<CallTarget>(CallTarget.Person(sam.id)), started, "the reason is for the call to say")
         privateHeader.value = privateHeader.value.copy(peer = sam.copy(blocked = true))
         assertEquals(CallReach.Off, chat.model.value.call)
         assertNull(chat.callSlot.value.child, "a block takes the question away")
+    }
+
+    @Test
+    fun aGroupCallsItselfWhoeverIsNear() {
+        calls.around.value = CallsAround(CallSupport.Yes, meshOn = true, near = emptyMap())
+        group(GroupMembership.Member)
+        val chat = chat()
+        assertEquals(CallReach.Ready, chat.model.value.call)
+        chat.onCallClicked()
+        assertEquals(listOf<CallTarget>(CallTarget.Group(ChatId(1))), started)
+
+        campB.value = groupHeader(GroupMembership.Removed)
+        assertEquals(CallReach.Off, chat.model.value.call, "only who is in the group")
     }
 
     @Test

@@ -9,7 +9,6 @@ import com.yet1other.bit.domain.audio.MicrophonePermission
 import com.yet1other.bit.domain.call.CallOutcome
 import com.yet1other.bit.domain.call.CallStage
 import com.yet1other.bit.domain.chat.model.ChatId
-import com.yet1other.bit.domain.peer.model.PeerId
 import com.yet1other.bit.feature.call.FakeCallRepository
 import com.yet1other.bit.feature.call.FakeCallRepository.Companion.SAM
 import com.yet1other.bit.feature.call.FakeMicrophone
@@ -17,6 +16,7 @@ import com.yet1other.bit.feature.call.FakePeers
 import com.yet1other.bit.feature.call.main.CallComponent.Output
 import com.yet1other.bit.feature.call.main.CallComponent.Sheet
 import com.yet1other.bit.feature.call.question.CallQuestion
+import com.yet1other.bit.feature.call.start.CallTarget
 import com.yet1other.bit.feature.call.start.StartCallComponent
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -46,7 +46,7 @@ class CallComponentTest {
     private val back = BackDispatcher()
     private val lifecycle = LifecycleRegistry()
     private val outputs = mutableListOf<Output>()
-    private val started = mutableListOf<PeerId>()
+    private val started = mutableListOf<CallTarget>()
     private var startOutput: (StartCallComponent.Output) -> Unit = {}
 
     @BeforeTest fun setUp() = Dispatchers.setMain(dispatcher)
@@ -65,8 +65,8 @@ class CallComponentTest {
                     { CHAT },
                     microphone,
                     { currentTime },
-                    { _, peer, onOutput ->
-                        started += peer
+                    { _, target, onOutput ->
+                        started += target
                         startOutput = onOutput
                         object : StartCallComponent {
                             override val questionSlot
@@ -218,7 +218,7 @@ class CallComponentTest {
     fun afterACallTheyCanCallAgainOrRecord() =
         test(CallStage.Over(CallOutcome.NoAnswer, seconds = 0)) { component ->
             component.onCallAgainClicked()
-            assertEquals(listOf(SAM), started)
+            assertEquals(listOf<CallTarget>(CallTarget.Person(SAM)), started)
             assertIs<Sheet.Start>(component.sheet)
 
             startOutput(StartCallComponent.Output.RecordVoice)

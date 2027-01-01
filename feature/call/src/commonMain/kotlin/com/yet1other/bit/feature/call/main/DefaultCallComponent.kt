@@ -22,16 +22,17 @@ import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.domain.peer.PeerRepository
 import com.yet1other.bit.domain.peer.model.PeerId
+import com.yet1other.bit.feature.call.countSeconds
 import com.yet1other.bit.feature.call.main.CallComponent.Model
 import com.yet1other.bit.feature.call.main.CallComponent.Output
 import com.yet1other.bit.feature.call.main.CallComponent.Sheet
 import com.yet1other.bit.feature.call.question.CallQuestion
 import com.yet1other.bit.feature.call.question.CallQuestionComponent
 import com.yet1other.bit.feature.call.question.DefaultCallQuestionComponent
+import com.yet1other.bit.feature.call.start.CallTarget
 import com.yet1other.bit.feature.call.start.StartCallComponent
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -108,12 +109,7 @@ internal class DefaultCallComponent(
             .distinctUntilChanged()
             .collectLatest { stage ->
                 when (stage) {
-                    is CallStage.Talking ->
-                        while (true) {
-                            val talkedMs = (clock.nowMs() - stage.sinceMs).coerceAtLeast(0)
-                            setSeconds((talkedMs / SECOND_MS).toInt())
-                            delay(SECOND_MS - talkedMs % SECOND_MS)
-                        }
+                    is CallStage.Talking -> clock.countSeconds(stage.sinceMs, ::setSeconds)
                     is CallStage.Over -> setSeconds(stage.seconds)
                     else -> setSeconds(0)
                 }
@@ -169,7 +165,7 @@ internal class DefaultCallComponent(
         }
 
     override fun onCallAgainClicked() {
-        state.value.call?.let { sheetNavigation.activate(SheetConfig.Start(it.peer)) }
+        state.value.call?.let { sheetNavigation.activate(SheetConfig.Start(CallTarget.Person(it.peer))) }
     }
 
     override fun onVoiceMessageClicked() = openChat(withRecorder = true) { calls.dismiss(id) }
@@ -193,7 +189,7 @@ internal class DefaultCallComponent(
             is SheetConfig.Question -> Sheet.Question(question(config.question))
             is SheetConfig.Start ->
                 Sheet.Start(
-                    startCall(context, config.peer) { output ->
+                    startCall(context, config.target) { output ->
                         sheetNavigation.dismiss()
                         if (output == StartCallComponent.Output.RecordVoice) onVoiceMessageClicked()
                     },
@@ -222,11 +218,7 @@ internal class DefaultCallComponent(
     private sealed interface SheetConfig {
         data class Question(val question: CallQuestion) : SheetConfig
 
-        data class Start(val peer: PeerId) : SheetConfig
-    }
-
-    private companion object {
-        const val SECOND_MS = 1_000L
+        data class Start(val target: CallTarget) : SheetConfig
     }
 }
 

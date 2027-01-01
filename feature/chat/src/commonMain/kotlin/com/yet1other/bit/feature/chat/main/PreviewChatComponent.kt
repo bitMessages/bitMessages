@@ -20,6 +20,8 @@ import com.yet1other.bit.domain.peer.model.PeerId
 import com.yet1other.bit.domain.peer.model.PeerName
 import com.yet1other.bit.feature.block.BlockPeerComponent
 import com.yet1other.bit.feature.block.PreviewBlockPeerComponent
+import com.yet1other.bit.feature.call.bar.CallBarComponent
+import com.yet1other.bit.feature.call.bar.PreviewCallBarComponent
 import com.yet1other.bit.feature.call.question.CallQuestion
 import com.yet1other.bit.feature.call.start.PreviewStartCallComponent
 import com.yet1other.bit.feature.call.start.StartCallComponent
@@ -258,6 +260,7 @@ class PreviewChatComponent(
 
     private val callStart = MutableValue<ChildSlot<Any, StartCallComponent>>(ChildSlot())
     override val callSlot: Value<ChildSlot<*, StartCallComponent>> = callStart
+    override val callBar: CallBarComponent = PreviewCallBarComponent()
 
     private val panels = MutableValue<ChildSlot<Any, Panel>>(ChildSlot())
     override val panelSlot: Value<ChildSlot<*, Panel>> = panels

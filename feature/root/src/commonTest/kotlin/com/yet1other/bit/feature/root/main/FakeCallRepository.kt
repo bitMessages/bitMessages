@@ -7,7 +7,7 @@ import com.yet1other.bit.domain.peer.model.PeerId
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 
-/** The root only looks at [call]. */
+/** The root only looks at [call], and takes away what is over. */
 internal class FakeCallRepository : CallRepository {
     override val around = flowOf(CallsAround.Off)
     override val call = MutableStateFlow<Call?>(null)
@@ -25,5 +25,7 @@ internal class FakeCallRepository : CallRepository {
 
     override fun goOn() = error("not here")
 
-    override fun dismiss(id: Long) = error("not here")
+    override fun dismiss(id: Long) {
+        if (call.value?.id == id) call.value = null
+    }
 }

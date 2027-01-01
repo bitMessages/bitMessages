@@ -9,19 +9,19 @@ import kotlinx.coroutines.flow.flowOf
 
 /** Everybody has the nickname Sam. */
 internal object FakePeers : PeerRepository {
-    override fun peer(id: PeerId): Flow<Peer> =
-        flowOf(
-            Peer(
-                id = id,
-                nickname = "Sam",
-                avatar = Avatar.Letter(color = 1),
-                verified = false,
-                favorite = false,
-                blocked = false,
-                lastSeen = null,
-                known = true,
-            ),
-        )
+    override fun peer(id: PeerId): Flow<Peer> = flowOf(of(id))
 
-    override fun peers(ids: Set<PeerId>): Flow<Map<PeerId, Peer>> = error("not here")
+    override fun peers(ids: Set<PeerId>): Flow<Map<PeerId, Peer>> = flowOf(ids.associateWith(::of))
+
+    fun of(id: PeerId) =
+        Peer(
+            id = id,
+            nickname = "Sam",
+            avatar = Avatar.Letter(color = 1),
+            verified = false,
+            favorite = false,
+            blocked = false,
+            lastSeen = null,
+            known = true,
+        )
 }

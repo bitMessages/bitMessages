@@ -14,6 +14,7 @@ import com.yet1other.bit.common.state.WallClock
 import com.yet1other.bit.domain.call.CallReach
 import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.domain.peer.model.Person
+import com.yet1other.bit.feature.call.start.CallTarget
 import com.yet1other.bit.feature.call.start.StartCallComponent
 import com.yet1other.bit.feature.tab.people.mapper.toModel
 import com.yet1other.bit.feature.tab.people.store.PeopleStoreFactory
@@ -51,7 +52,7 @@ internal class DefaultPeopleComponent(
             key = "CallSlot",
             handleBackButton = true,
             childFactory = { person, context ->
-                startCall(context, person.peer.id) { output ->
+                startCall(context, CallTarget.Person(person.peer.id)) { output ->
                     callNavigation.dismiss()
                     if (output == StartCallComponent.Output.RecordVoice)
                         onOutput(PeopleComponent.Output.RecordVoice(person.chat))

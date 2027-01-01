@@ -10,15 +10,17 @@ import com.arkivanov.decompose.value.Value
 import com.yet1other.bit.common.decompose.coroutineScope
 import com.yet1other.bit.domain.audio.MicrophoneAccess
 import com.yet1other.bit.domain.audio.MicrophonePermission
-import com.yet1other.bit.domain.call.CallReach
+import com.yet1other.bit.domain.call.Battery
 import com.yet1other.bit.domain.call.CallRepository
-import com.yet1other.bit.domain.call.CallStage
+import com.yet1other.bit.domain.call.OngoingCall
+import com.yet1other.bit.domain.call.OngoingCalls
+import com.yet1other.bit.domain.call.group.GroupCallRepository
+import com.yet1other.bit.domain.group.GroupRepository
 import com.yet1other.bit.domain.peer.PeerRepository
-import com.yet1other.bit.domain.peer.model.PeerId
-import com.yet1other.bit.domain.peer.model.PeerName
 import com.yet1other.bit.domain.settings.SettingsRepository
 import com.yet1other.bit.feature.call.question.CallQuestion
 import com.yet1other.bit.feature.call.question.CallQuestionComponent
+import com.yet1other.bit.feature.call.question.CallWith
 import com.yet1other.bit.feature.call.question.DefaultCallQuestionComponent
 import com.yet1other.bit.feature.call.start.StartCallComponent.Output
 import dev.zacsweers.metro.Inject
@@ -28,11 +30,11 @@ import kotlinx.coroutines.yield
 
 internal class DefaultStartCallComponent(
     componentContext: ComponentContext,
-    private val calls: CallRepository,
-    private val peers: PeerRepository,
+    private val starter: CallStarter,
+    private val ongoing: OngoingCalls,
+    private val wordsFor: suspend (OngoingCall.With) -> CallWith,
     private val microphone: MicrophoneAccess,
     private val turnMeshOn: suspend () -> Unit,
-    private val peer: PeerId,
     private val onOutput: (Output) -> Unit,
 ) : StartCallComponent, ComponentContext by componentContext {
 
@@ -53,54 +55,44 @@ internal class DefaultStartCallComponent(
     }
 
     private suspend fun begin() {
-        val reason = reason()
-        val running = calls.call.first()?.takeIf { it.stage !is CallStage.Over }
+        val reason = starter.reason()
+        val running = ongoing.call.first()
         when {
-            reason != null -> navigation.activate(reason)
-            running == null -> withMicrophone()
             // It is on the screen already, as a strip.
-            running.peer == peer -> onOutput(Output.Done)
-            else -> navigation.activate(CallQuestion.Leave(name(running.peer)))
+            running?.with == starter.with -> onOutput(Output.Done)
+            reason != null -> navigation.activate(reason)
+            running == null -> explain()
+            else ->
+                navigation.activate(CallQuestion.Leave(wordsFor(running.with), running.isHost, joins = starter.joins()))
         }
     }
 
-    /** Why it cannot ring at [peer] now; null when it can. */
-    private suspend fun reason(): CallQuestion? =
-        when (calls.around.first().reach(peer)) {
-            // A build without calls has no button for them.
-            CallReach.Off,
-            CallReach.Ready -> null
-            CallReach.NotInRange -> CallQuestion.NotInRange(name(peer))
-            CallReach.MeshOff -> CallQuestion.MeshOff
-            CallReach.TheyCannot -> CallQuestion.NeedsUpdate(name(peer))
-            CallReach.ThisPhoneCannot -> CallQuestion.PhoneCannot
-        }
-
-    private suspend fun name(of: PeerId): PeerName = peers.peer(of).first().name
+    private suspend fun explain() {
+        val question = starter.question()
+        if (question == null) withMicrophone() else navigation.activate(question)
+    }
 
     private suspend fun withMicrophone() {
         when (microphone.current()) {
-            MicrophonePermission.Granted -> ring()
+            MicrophonePermission.Granted -> start()
             MicrophonePermission.NotAsked -> navigation.activate(CallQuestion.Microphone)
             MicrophonePermission.Denied -> navigation.activate(CallQuestion.MicrophoneOff)
         }
     }
 
-    private suspend fun ring() {
+    private suspend fun start() {
         // They may have gone, or called first, while the microphone was asked for.
-        val reason = if (calls.call(peer)) null else reason()
+        val reason = if (starter.start()) null else starter.reason()
         if (reason == null) onOutput(Output.Done) else navigation.activate(reason)
     }
 
     private fun onConfirmed(question: CallQuestion) {
         when (question) {
-            CallQuestion.Microphone -> {
-                navigation.dismiss()
-                scope.launch {
+            CallQuestion.Microphone ->
+                then {
                     // A refusal is an answer: nothing more is asked.
-                    if (microphone.request() == MicrophonePermission.Granted) ring() else onOutput(Output.Done)
+                    if (microphone.request() == MicrophonePermission.Granted) start() else onOutput(Output.Done)
                 }
-            }
             CallQuestion.MicrophoneOff -> {
                 microphone.openSettings()
                 onOutput(Output.Done)
@@ -112,39 +104,55 @@ internal class DefaultStartCallComponent(
                 }
             is CallQuestion.NotInRange,
             is CallQuestion.NeedsUpdate -> onOutput(Output.RecordVoice)
-            is CallQuestion.Leave -> {
-                navigation.dismiss()
-                scope.launch {
-                    calls.hangUp()
-                    calls.call.first { it == null || it.stage is CallStage.Over }
-                    withMicrophone()
+            is CallQuestion.Leave ->
+                then {
+                    ongoing.leave()
+                    explain()
                 }
-            }
-            CallQuestion.PhoneCannot,
-            CallQuestion.StillTalking -> onOutput(Output.Done)
+            is CallQuestion.StartGroup -> then { withMicrophone() }
+            else -> onOutput(Output.Done)
         }
+    }
+
+    /** The sheet goes at once, whatever comes after it. */
+    private fun then(next: suspend () -> Unit) {
+        navigation.dismiss()
+        scope.launch { next() }
     }
 }
 
 @Inject
 internal class DefaultStartCallComponentFactory(
     private val calls: CallRepository,
+    private val groupCalls: GroupCallRepository,
+    private val ongoing: OngoingCalls,
     private val peers: PeerRepository,
+    private val groups: GroupRepository,
     private val microphone: MicrophoneAccess,
+    private val battery: Battery,
     private val settings: SettingsRepository,
 ) : StartCallComponent.Factory {
     override fun invoke(
         componentContext: ComponentContext,
-        peer: PeerId,
+        target: CallTarget,
         onOutput: (Output) -> Unit,
     ): StartCallComponent =
         DefaultStartCallComponent(
             componentContext,
-            calls,
-            peers,
+            when (target) {
+                is CallTarget.Person -> PersonCallStarter(calls, peers, target.peer)
+                is CallTarget.Group -> GroupCallStarter(calls, groupCalls, groups, battery, target.chat)
+            },
+            ongoing,
+            ::words,
             microphone,
             { settings.setMeshOn(true) },
-            peer,
             onOutput,
         )
+
+    private suspend fun words(with: OngoingCall.With): CallWith =
+        when (with) {
+            is OngoingCall.With.Person -> CallWith.Person(peers.peer(with.peer).first().name)
+            is OngoingCall.With.Group -> CallWith.Group(groups.group(with.chat).first()?.summary?.name.orEmpty())
+        }
 }

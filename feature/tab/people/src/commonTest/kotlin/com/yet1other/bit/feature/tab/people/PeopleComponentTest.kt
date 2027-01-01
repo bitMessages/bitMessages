@@ -17,6 +17,7 @@ import com.yet1other.bit.domain.peer.model.PeerId
 import com.yet1other.bit.domain.peer.model.PeerName
 import com.yet1other.bit.domain.peer.model.Person
 import com.yet1other.bit.feature.call.question.CallQuestion
+import com.yet1other.bit.feature.call.start.CallTarget
 import com.yet1other.bit.feature.call.start.PreviewStartCallComponent
 import com.yet1other.bit.feature.call.start.StartCallComponent
 import com.yet1other.bit.feature.tab.people.PeopleComponent.Reach
@@ -52,7 +53,7 @@ class PeopleComponentTest {
             override val people: Flow<List<Person>> = all.filterNotNull()
         }
     private val calls = TestCalls()
-    private val called = mutableListOf<PeerId>()
+    private val called = mutableListOf<CallTarget>()
     private var callOutput: ((StartCallComponent.Output) -> Unit)? = null
     private val dispatcher = StandardTestDispatcher()
     private val outputs = mutableListOf<PeopleComponent.Output>()
@@ -68,8 +69,8 @@ class PeopleComponentTest {
             DefaultPeopleComponentFactory(
                 PeopleStoreFactory(DefaultStoreFactory(), repository, calls),
                 WallClock { NOW.toEpochMilliseconds() },
-                StartCallComponent.Factory { _, peer, onOutput ->
-                    called += peer
+                StartCallComponent.Factory { _, target, onOutput ->
+                    called += target
                     callOutput = onOutput
                     PreviewStartCallComponent(CallQuestion.PhoneCannot)
                 },
@@ -145,7 +146,7 @@ class PeopleComponentTest {
         people.onCallClicked(ChatId(3))
         assertNull(people.callSlot.value.child, "blocked")
         people.onCallClicked(ChatId(1))
-        assertEquals(listOf(all.value!![0].peer.id), called)
+        assertEquals(listOf<CallTarget>(CallTarget.Person(all.value!![0].peer.id)), called)
         callOutput!!(StartCallComponent.Output.Done)
         assertNull(people.callSlot.value.child)
         assertTrue(outputs.isEmpty())

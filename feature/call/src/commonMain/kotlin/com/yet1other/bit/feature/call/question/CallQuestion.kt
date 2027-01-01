@@ -19,9 +19,23 @@ sealed interface CallQuestion {
 
     data object PhoneCannot : CallQuestion
 
-    /** There is a call with [name] already. */
-    data class Leave(val name: PeerName) : CallQuestion
+    /** There is a call already. [endsForAll]: this phone hosts it. [joins]: the new one goes on without this phone. */
+    data class Leave(val with: CallWith, val endsForAll: Boolean = false, val joins: Boolean = false) : CallQuestion
 
     /** The call is long, and ends soon without an answer. */
     data object StillTalking : CallQuestion
+
+    /** [StillTalking] on the phone that hosts the call of a group. */
+    data object StillHosting : CallQuestion
+
+    /** Before this phone hosts a call of the group [name]. */
+    data class StartGroup(val name: String, val lowBattery: Boolean) : CallQuestion {
+        override fun toString(): String = "StartGroup(***)"
+    }
+
+    /** The host leaves a call with others in it. */
+    data object EndForEveryone : CallQuestion
+
+    /** A call of a group that takes nobody else. */
+    data object Full : CallQuestion
 }

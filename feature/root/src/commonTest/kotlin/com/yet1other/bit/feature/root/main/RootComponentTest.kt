@@ -12,7 +12,11 @@ import com.arkivanov.essenty.statekeeper.StateKeeperDispatcher
 import com.arkivanov.mvikotlin.core.utils.isAssertOnMainThreadEnabled
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.yet1other.bit.domain.call.Call
+import com.yet1other.bit.domain.call.CallOutcome
 import com.yet1other.bit.domain.call.CallStage
+import com.yet1other.bit.domain.call.group.GroupCall
+import com.yet1other.bit.domain.call.group.GroupCallOutcome
+import com.yet1other.bit.domain.call.group.GroupCallStage
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.model.ChatHeader
 import com.yet1other.bit.domain.chat.model.ChatId
@@ -43,6 +47,8 @@ import com.yet1other.bit.domain.settings.model.ThemeMode
 import com.yet1other.bit.domain.wipe.WipeService
 import com.yet1other.bit.domain.wipe.WipeState
 import com.yet1other.bit.domain.wipe.WipeStep
+import com.yet1other.bit.feature.call.group.GroupCallComponent
+import com.yet1other.bit.feature.call.group.PreviewGroupCallComponent
 import com.yet1other.bit.feature.call.main.CallComponent
 import com.yet1other.bit.feature.call.main.PreviewCallComponent
 import com.yet1other.bit.feature.onboarding.PreviewOnboardingComponent
@@ -234,8 +240,10 @@ class RootComponentTest {
     private val opened = mutableListOf<ChatId>()
     private val recorded = mutableListOf<ChatId>()
     private val calls = FakeCallRepository()
+    private val groupCalls = FakeGroupCallRepository()
     private val callsShown = mutableListOf<Long>()
     private var callOutput: (CallComponent.Output) -> Unit = {}
+    private var groupCallOutput: (GroupCallComponent.Output) -> Unit = {}
     private val startChats = mutableListOf<ChatId?>()
     private val startInvited = mutableListOf<Boolean?>()
     private var keeper = StateKeeperDispatcher()
@@ -278,8 +286,13 @@ class RootComponentTest {
                         callOutput = onOutput
                         PreviewCallComponent(CallComponent.Model())
                     },
+                    groupCall = { _, _, onOutput ->
+                        groupCallOutput = onOutput
+                        PreviewGroupCallComponent(GroupCallComponent.Model())
+                    },
                 ),
             calls = calls,
+            groupCalls = groupCalls,
             storeFactory = RootStoreFactory(DefaultStoreFactory(), identity, settings, appearance, chats, wipe),
         )
 
@@ -676,7 +689,36 @@ class RootComponentTest {
         assertNotNull(root.callSlot.value.child)
     }
 
+    @Test
+    fun aCallOfAGroupTakesThePlaceOfTheOneThatIsOver() {
+        identityState.value = ready
+        val root = root()
+        calls.call.value = CALL.copy(stage = CallStage.Over(CallOutcome.Ended, seconds = 5))
+
+        groupCalls.call.value = GROUP_CALL
+        assertIs<RootComponent.CallChild.Group>(root.callSlot.value.child?.instance)
+        assertNull(calls.call.value, "what was over is out of the way")
+        groupCallOutput(GroupCallComponent.Output.OpenChat(GROUP_CALL.chat))
+        assertEquals(listOf(GROUP_CALL.chat), opened)
+
+        groupCalls.call.value = GROUP_CALL.copy(stage = GroupCallStage.Over(GroupCallOutcome.HostLeft))
+        calls.call.value = CALL.copy(id = 2)
+        assertIs<RootComponent.CallChild.Private>(root.callSlot.value.child?.instance)
+        assertNull(groupCalls.call.value)
+    }
+
     private companion object {
+        val GROUP_CALL =
+            GroupCall(
+                id = 1,
+                chat = ChatId(8),
+                host = null,
+                stage = GroupCallStage.Talking(sinceMs = 0),
+                people = emptyMap(),
+                muted = false,
+                speaker = true,
+            )
+
         val CALL =
             Call(
                 id = 1,
