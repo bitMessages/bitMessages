@@ -11,6 +11,18 @@ internal suspend fun MonotonicClock.countSeconds(sinceMs: Long, onSeconds: (Int)
     }
 }
 
+/**
+ * Says how many seconds are left until [untilMs], a part of one counts as a whole: now, each time it is less, and 0.
+ */
+internal suspend fun MonotonicClock.countDown(untilMs: Long, onSeconds: (Int) -> Unit) {
+    while (true) {
+        val left = untilMs - nowMs()
+        if (left <= 0) return onSeconds(0)
+        onSeconds(((left + SECOND_MS - 1) / SECOND_MS).toInt())
+        delay((left - 1) % SECOND_MS + 1)
+    }
+}
+
 internal fun MonotonicClock.secondsSince(sinceMs: Long): Int = (msSince(sinceMs) / SECOND_MS).toInt()
 
 private fun MonotonicClock.msSince(sinceMs: Long): Long = (nowMs() - sinceMs).coerceAtLeast(0)
