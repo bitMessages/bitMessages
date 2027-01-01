@@ -10,6 +10,7 @@ import com.yet1other.bit.database.EventsBetween
 import com.yet1other.bit.database.Private_event
 import com.yet1other.bit.database.event.model.NewPrivateEvent
 import com.yet1other.bit.database.event.model.PrivateEventKind
+import com.yet1other.bit.database.event.model.eventPlace
 import com.yet1other.bit.database.message.model.MessagePlace
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
@@ -41,18 +42,18 @@ internal class DefaultPrivateEventDao(
     override fun changes(): Flow<Unit> = rows.eventsOfChat(0).asFlow().map {}
 
     override suspend fun placeOf(chatId: Long, eventId: ByteArray): MessagePlace? = io {
-        rows.eventPlaceOf(eventId, chatId, ::place).awaitAsOneOrNull()
+        rows.eventPlaceOf(eventId, chatId, ::eventPlace).awaitAsOneOrNull()
     }
 
     override suspend fun before(chatId: Long, place: MessagePlace, count: Int): List<MessagePlace> = io {
         rows
-            .eventPlacesBefore(chatId, place.sortKey, place.senderSeq, place.messageId, count.toLong(), ::place)
+            .eventPlacesBefore(chatId, place.sortKey, place.senderSeq, place.messageId, count.toLong(), ::eventPlace)
             .awaitAsList()
     }
 
     override suspend fun after(chatId: Long, place: MessagePlace, count: Int): List<MessagePlace> = io {
         rows
-            .eventPlacesAfter(chatId, place.sortKey, place.senderSeq, place.messageId, count.toLong(), ::place)
+            .eventPlacesAfter(chatId, place.sortKey, place.senderSeq, place.messageId, count.toLong(), ::eventPlace)
             .awaitAsList()
     }
 
@@ -68,8 +69,6 @@ internal class DefaultPrivateEventDao(
             count
         }
     }
-
-    private fun place(at: Long, id: ByteArray) = MessagePlace(at, 0, id)
 
     private suspend fun <T> io(block: suspend () -> T): T = withContext(dispatchers.io) { block() }
 }

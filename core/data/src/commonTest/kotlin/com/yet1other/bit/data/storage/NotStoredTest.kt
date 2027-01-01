@@ -208,6 +208,7 @@ class NotStoredTest {
             DefaultChatHistoryRepository(
                 daos.history,
                 daos.messages,
+                daos.events,
                 messaging,
                 settings,
                 saved,

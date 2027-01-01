@@ -15,6 +15,9 @@ import com.yet1other.bit.database.AppDatabase
 import com.yet1other.bit.database.di.DatabaseDaos
 import com.yet1other.bit.database.driver.DatabaseGate
 import com.yet1other.bit.database.driver.DriverResult
+import com.yet1other.bit.database.event.model.NewPrivateEvent
+import com.yet1other.bit.database.event.model.PrivateEventKind
+import com.yet1other.bit.database.event.model.PrivateEventOutcome
 import com.yet1other.bit.database.file.FileDao
 import com.yet1other.bit.database.file.model.FileEventSource
 import com.yet1other.bit.database.file.model.StoredAt
@@ -29,10 +32,13 @@ import com.yet1other.bit.database.message.model.OwnEdit
 import com.yet1other.bit.database.message.model.PeerEdit
 import com.yet1other.bit.database.message.model.PeerPart
 import com.yet1other.bit.domain.audio.EncodedVoice
+import com.yet1other.bit.domain.call.CallOutcome
+import com.yet1other.bit.domain.call.PastCall
 import com.yet1other.bit.domain.chat.ChatHistory
 import com.yet1other.bit.domain.chat.model.ChatEntry
 import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.domain.chat.model.ChatMessage
+import com.yet1other.bit.domain.chat.model.ChatNote
 import com.yet1other.bit.domain.chat.model.DeleteMessagesResult as DomainDeleted
 import com.yet1other.bit.domain.chat.model.DeliveryStatus
 import com.yet1other.bit.domain.chat.model.FileState
@@ -57,6 +63,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
@@ -138,6 +145,7 @@ class ChatHistoryTest {
             DefaultChatHistoryRepository(
                 daos.history,
                 daos.messages,
+                daos.events,
                 told,
                 settings,
                 NoSaved,
@@ -149,7 +157,7 @@ class ChatHistoryTest {
             )
         var chat = ChatId(0)
         val rows
-            get() = PrivateRows(chat, daos.history, settings, space, told.movingFiles)
+            get() = PrivateRows(chat, daos.history, daos.events, settings, space, told.movingFiles)
 
         fun id(n: Int) =
             ByteArray(16).also {
@@ -172,6 +180,10 @@ class ChatHistoryTest {
                 NewOutgoing(id(n), chat.value, peer, body, n.toLong(), 9_999, MessageStatus.SENDING),
             )
 
+        /** A call with the peer at [at]. */
+        suspend fun call(n: Int, at: Int, outcome: String = PrivateEventOutcome.ENDED) =
+            daos.events.add(peer, NewPrivateEvent(id(n), PrivateEventKind.CALL_OUT, at.toLong(), 134, outcome))
+
         suspend fun delete(vararg n: Int) = daos.messages.deleteOnThisPhone(n.map(::id), nowMs = 1)
 
         fun history(
@@ -193,7 +205,14 @@ class ChatHistoryTest {
             }
 
         val shown
-            get() = now.entries.map { (it as ChatMessage).text }
+            get() =
+                now.entries.map { entry ->
+                    when (entry) {
+                        is ChatMessage -> entry.text
+                        is ChatNote.Call -> "call ${entry.call.at.toEpochMilliseconds()}"
+                        else -> error("not in a private chat: $entry")
+                    }
+                }
 
         fun close() {
             job.cancel()
@@ -1029,5 +1048,45 @@ class ChatHistoryTest {
             assertEquals(DomainDeleted.Committed(31), repository.clear(chat))
             assertEquals(emptyList(), screen.shown)
             assertEquals(DomainDeleted.Committed(0), repository.clear(chat))
+        }
+
+    @Test
+    fun callsStandAmongTheMessagesByTheirTime() =
+        chat(1..20) {
+            call(101, at = 19)
+            call(102, at = 15, outcome = "LATER_KIND_OF_END")
+            val screen = open(history())
+            assertEquals(listOf("call 19", "19", "20"), screen.shown, "before the message of the same moment")
+
+            call(103, at = 21)
+            assertEquals(listOf("call 19", "19", "20", "call 21"), screen.shown)
+            assertEquals(
+                PastCall(Instant.fromEpochMilliseconds(21), outgoing = true, CallOutcome.Ended, 134.seconds),
+                (screen.now.entries.last() as ChatNote.Call).call,
+            )
+
+            screen.history.loadOlder()
+            assertEquals(listOf("17", "18", "call 19"), screen.shown.take(3))
+            assertEquals(20, screen.now.unreadNow, "a call is not unread")
+            assertEquals(listOf(key(19)), repository.messages(chat, setOf(key(19), key(103))).map { it.key })
+        }
+
+    @Test
+    fun opensAtACall() =
+        chat(1..20) {
+            call(101, at = 10)
+            val screen = open(history(HistoryPlace.Message(key(101))))
+            assertEquals(listOf("7", "8", "9", "call 10", "10", "11", "12"), screen.shown)
+        }
+
+    @Test
+    fun clearingTheChatTakesTheCallsToo() =
+        chat(1..3) {
+            call(101, at = 2)
+            assertEquals(DomainDeleted.Committed(4), repository.clear(chat))
+            assertEquals(emptyList(), open(history()).shown)
+
+            call(102, at = 5)
+            assertEquals(DomainDeleted.Committed(1), repository.clear(chat), "a chat of calls only")
         }
 }

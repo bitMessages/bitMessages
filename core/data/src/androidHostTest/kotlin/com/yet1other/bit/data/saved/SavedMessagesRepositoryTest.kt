@@ -121,6 +121,7 @@ class SavedMessagesRepositoryTest {
         DefaultChatHistoryRepository(
             dao = forbidden(),
             messages = forbidden(),
+            events = forbidden(),
             messaging = forbidden<Messaging>(),
             settings = forbidden<SettingsRepository>(),
             saved = saved,

@@ -107,6 +107,7 @@ class ChatRepositoryRoutingTest {
             DefaultChatHistoryRepository(
                 daos.history,
                 daos.messages,
+                daos.events,
                 messaging,
                 FakeSettingsRepository(),
                 saved,

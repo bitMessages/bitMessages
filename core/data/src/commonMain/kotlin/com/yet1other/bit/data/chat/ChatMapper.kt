@@ -2,6 +2,7 @@ package com.yet1other.bit.data.chat
 
 import com.yet1other.bit.common.bytes.hexToBytes
 import com.yet1other.bit.common.bytes.toHex
+import com.yet1other.bit.data.call.pastCall
 import com.yet1other.bit.data.peer.peerOf
 import com.yet1other.bit.data.peer.toDomain
 import com.yet1other.bit.database.ChatById
@@ -12,6 +13,7 @@ import com.yet1other.bit.database.file.model.FileRowState
 import com.yet1other.bit.database.message.model.MediaState
 import com.yet1other.bit.database.message.model.MessageStatus
 import com.yet1other.bit.domain.audio.VoiceCodec
+import com.yet1other.bit.domain.call.PastCall
 import com.yet1other.bit.domain.chat.model.ChatHeader
 import com.yet1other.bit.domain.chat.model.ChatId
 import com.yet1other.bit.domain.chat.model.ChatKind
@@ -76,7 +78,14 @@ internal fun ChatSummaries.toDomain(nearby: Set<PeerId>, showRead: Boolean = tru
                     verified = verified,
                 )
             },
+        lastCall = lastCall(),
     )
+}
+
+/** Null when a message came after it. */
+private fun ChatSummaries.lastCall(): PastCall? {
+    val at = last_event_at?.takeIf { it >= (last_at ?: 0) } ?: return null
+    return pastCall(last_event ?: return null, at, last_event_seconds ?: 0, last_event_outcome ?: return null)
 }
 
 internal fun ChatById.toDomain(nearby: Set<PeerId>, typing: Set<PeerId> = emptySet()): ChatHeader {
