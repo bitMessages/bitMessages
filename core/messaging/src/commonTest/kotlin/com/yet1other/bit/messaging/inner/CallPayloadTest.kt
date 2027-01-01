@@ -1,8 +1,10 @@
 package com.yet1other.bit.messaging.inner
 
 import com.yet1other.bit.common.bytes.Decoded
+import com.yet1other.bit.common.bytes.hexToBytes
 import com.yet1other.bit.common.bytes.toHex
 import com.yet1other.bit.protocol.PeerCapabilities
+import com.yet1other.bit.transport.PeerId
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -30,6 +32,9 @@ class CallPayloadTest {
                 CallPayload.End(talkId, CallEnd.Ended) to "0d${talk}820101",
                 CallPayload.End(talkId, CallEnd.Lost) to "0d${talk}820103",
                 CallPayload.End(talkId, CallEnd.AppLeft) to "0d${talk}820104",
+                CallPayload.Answer(talkId, CallAnswer.Full) to "0c${talk}820105",
+                CallPayload.Places(talkId, mapOf(0 to PeerId(1), 5 to PeerId(2))) to
+                    "0f${talk}8212" + "000000000000000001" + "050000000000000002",
             )
         for ((payload, hex) in golden) {
             val bytes = InnerPayload.encode(payload)
@@ -43,6 +48,31 @@ class CallPayloadTest {
             )
             assertIs<Decoded.Malformed>(InnerPayload.decode(bytes + 0))
         }
+    }
+
+    @Test
+    fun anOfferCanAskForACallOfAGroup() {
+        val bytes = InnerPayload.encode(CallPayload.Offer(talkId, key, groupCall = 9))
+        assertEquals("0b${talk}82${k}830101" + "84080000000000000009", bytes.toHex())
+        assertEquals(9, ((InnerPayload.decode(bytes) as Decoded.Ok).value as CallPayload.Offer).groupCall)
+        for (size in bytes.size - 9 until bytes.size) assertIs<Decoded.Malformed>(
+            InnerPayload.decode(bytes.copyOf(size)),
+        )
+    }
+
+    @Test
+    fun aPlaceIsOfOnePersonAndThereAreSix() {
+        fun places(people: String) =
+            InnerPayload.decode(
+                ("0f${talk}82" + (people.length / 2).toString(16).padStart(2, '0') + people).hexToBytes(),
+            )
+        assertIs<Decoded.Ok<InnerPayload>>(places("000000000000000001"))
+        assertIs<Decoded.Malformed>(places("060000000000000001"), "a seventh place")
+        assertIs<Decoded.Malformed>(places("800000000000000001"), "a place below the first")
+        assertIs<Decoded.Malformed>(places("000000000000000001" + "000000000000000002"), "two in one place")
+        assertIs<Decoded.Malformed>(places("000000000000000001" + "010000000000000001"), "one in two places")
+        assertIs<Decoded.Malformed>(places("0000000000000000"), "half a person")
+        assertFailsWith<IllegalArgumentException> { CallPayload.Places(talkId, mapOf(6 to PeerId(1))) }
     }
 
     @Test

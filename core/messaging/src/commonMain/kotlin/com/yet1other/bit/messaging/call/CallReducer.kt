@@ -320,7 +320,11 @@ internal class CallReducer(private val self: () -> PeerId?) : Reducer<CallsState
                 }
                 CallAnswer.Declined -> CallOutcome.Declined
                 CallAnswer.Busy -> CallOutcome.Busy
-                CallAnswer.Cannot -> CallOutcome.Cannot
+                CallAnswer.Cannot,
+                // Nobody says these to a call between two.
+                CallAnswer.Full,
+                CallAnswer.Crowded,
+                CallAnswer.NoCall -> CallOutcome.Cannot
             }
         return if (call != null) over(state, call, outcome, event.now) else Step(state)
     }
