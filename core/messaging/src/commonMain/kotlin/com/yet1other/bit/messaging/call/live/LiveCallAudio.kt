@@ -17,6 +17,7 @@ import com.yet1other.bit.messaging.call.sound.SpeechMixer
 import com.yet1other.bit.messaging.call.sound.openToTheEnd
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -25,6 +26,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
@@ -51,10 +53,15 @@ internal class LiveCallAudio(
             val before = job
             val new = (line as? LiveLine.Hear)?.let { Ear(it.id, clock.nowMs()) }
             if (line != LiveLine.Pause) ear = new
+            val hasLastWords = line == LiveLine.Pause && ear != null
             job = scope.launch {
-                if (line == LiveLine.Pause) withTimeoutOrNull(LAST_WORDS_MS) { before?.join() }
-                // The phone gives its sound to one line at a time.
-                before?.cancelAndJoin()
+                try {
+                    if (hasLastWords) withTimeoutOrNull(LAST_WORDS_MS) { before?.join() }
+                } finally {
+                    // The phone gives its sound to one line at a time. Also when the next change comes meanwhile.
+                    withContext(NonCancellable) { before?.cancelAndJoin() }
+                }
+                ensureActive()
                 if (new != null) hear(new) else if (line == LiveLine.Speak) speak()
             }
         }
