@@ -5,6 +5,9 @@ import com.arkivanov.mvikotlin.extensions.coroutines.labels
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.yet1other.bit.domain.call.Call
 import com.yet1other.bit.domain.call.CallStage
+import com.yet1other.bit.domain.call.OngoingCalls
+import com.yet1other.bit.domain.call.group.GroupCall
+import com.yet1other.bit.domain.call.group.GroupCallStage
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.model.ChatDraft
 import com.yet1other.bit.domain.chat.model.ChatHeader
@@ -34,6 +37,7 @@ import com.yet1other.bit.domain.saved.SavedSummary
 import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.feature.tab.chats.TestCalls
 import com.yet1other.bit.feature.tab.chats.TestDrafts
+import com.yet1other.bit.feature.tab.chats.TestGroupCalls
 import com.yet1other.bit.feature.tab.chats.main.ChatsComponent
 import com.yet1other.bit.feature.tab.chats.main.mapper.toModel
 import com.yet1other.bit.feature.tab.chats.main.mapper.toNetworkSheetModel
@@ -185,14 +189,15 @@ class ChatsStoreTest {
     private val now = Instant.parse("2026-11-27T18:00:00Z") // a Friday
     private val drafts = TestDrafts()
     private val phoneCalls = TestCalls()
+    private val groupCalls = TestGroupCalls()
+    private val ongoing = OngoingCalls(phoneCalls, groupCalls)
     private lateinit var store: ChatsStore
 
     @BeforeTest
     fun setUp() {
         isAssertOnMainThreadEnabled = false
         Dispatchers.setMain(UnconfinedTestDispatcher())
-        store =
-            ChatsStoreFactory(DefaultStoreFactory(), repository, bluetooth, live, saved, drafts, phoneCalls).create()
+        store = ChatsStoreFactory(DefaultStoreFactory(), repository, bluetooth, live, saved, drafts, ongoing).create()
     }
 
     @AfterTest
@@ -920,8 +925,7 @@ class ChatsStoreTest {
             object : SavedMessagesRepository by saved {
                 override val summary: Flow<SavedSummary> = flow { throw NotStoredException(IllegalStateException()) }
             }
-        store =
-            ChatsStoreFactory(DefaultStoreFactory(), repository, bluetooth, live, broken, drafts, phoneCalls).create()
+        store = ChatsStoreFactory(DefaultStoreFactory(), repository, bluetooth, live, broken, drafts, ongoing).create()
         val labels = labelsOf(store)
         chats.value = listOf(summary(1, "AAAA", "a"))
 
@@ -1032,6 +1036,10 @@ class ChatsStoreTest {
         assertTrue(rows().first { it.id == ChatId(2) }.preview != ChatsComponent.Preview.InCall)
         phoneCalls.call.value = null
         assertEquals("late", rows().first { it.id == ChatId(1) }.draft)
+
+        groupCalls.call.value =
+            GroupCall(1, ChatId(2), host = null, GroupCallStage.Talking(0), emptyMap(), muted = false, speaker = true)
+        assertEquals(ChatsComponent.Preview.InCall, rows().first { it.id == ChatId(2) }.preview)
     }
 
     @Test

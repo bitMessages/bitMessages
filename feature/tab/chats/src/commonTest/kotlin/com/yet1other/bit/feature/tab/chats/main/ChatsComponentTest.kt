@@ -12,6 +12,7 @@ import com.arkivanov.essenty.lifecycle.stop
 import com.arkivanov.mvikotlin.core.utils.isAssertOnMainThreadEnabled
 import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.yet1other.bit.domain.call.CallOutcome
+import com.yet1other.bit.domain.call.OngoingCalls
 import com.yet1other.bit.domain.call.PastCall
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.model.ChatHeader
@@ -37,6 +38,7 @@ import com.yet1other.bit.domain.wipe.WipeState
 import com.yet1other.bit.domain.wipe.WipeStep
 import com.yet1other.bit.feature.tab.chats.TestCalls
 import com.yet1other.bit.feature.tab.chats.TestDrafts
+import com.yet1other.bit.feature.tab.chats.TestGroupCalls
 import com.yet1other.bit.feature.tab.chats.main.ChatsComponent.Bluetooth
 import com.yet1other.bit.feature.tab.chats.main.ChatsComponent.ChatAction
 import com.yet1other.bit.feature.tab.chats.main.ChatsComponent.Output
@@ -191,7 +193,15 @@ class ChatsComponentTest {
 
     private fun component(): ChatsComponent =
         ChatsComponentFactory(
-            ChatsStoreFactory(DefaultStoreFactory(), repository, bluetooth, live, saved, drafts, TestCalls()),
+            ChatsStoreFactory(
+                DefaultStoreFactory(),
+                repository,
+                bluetooth,
+                live,
+                saved,
+                drafts,
+                OngoingCalls(TestCalls(), TestGroupCalls()),
+            ),
             networkSheet,
             { _, bluetooth, onOutput ->
                 newChatBluetooth = bluetooth

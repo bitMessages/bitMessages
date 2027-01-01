@@ -1,5 +1,6 @@
 package com.yet1other.bit.feature.tab.chats.main.mapper
 
+import com.yet1other.bit.domain.call.OngoingCall
 import com.yet1other.bit.domain.chat.model.ChatDraft
 import com.yet1other.bit.domain.chat.model.ChatKind
 import com.yet1other.bit.domain.chat.model.ChatSummary
@@ -168,7 +169,12 @@ internal fun ChatSummary.toRow(
     return if (inCall) row.copy(preview = ChatsComponent.Preview.InCall, draft = null, typing = false) else row
 }
 
-private fun ChatsStore.State.isInCall(chat: ChatSummary): Boolean = inCallWith != null && chat.peer?.id == inCallWith
+private fun ChatsStore.State.isInCall(chat: ChatSummary): Boolean =
+    when (val with = inCallWith) {
+        is OngoingCall.With.Person -> chat.peer?.id == with.peer
+        is OngoingCall.With.Group -> chat.id == with.chat
+        null -> false
+    }
 
 private fun ChatSummary.groupRow(group: GroupSummary, zone: TimeZone, now: Instant, draft: ChatDraft?) =
     ChatsComponent.Row(

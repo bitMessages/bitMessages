@@ -6,8 +6,7 @@ import com.arkivanov.mvikotlin.core.store.Store
 import com.arkivanov.mvikotlin.core.store.StoreFactory
 import com.arkivanov.mvikotlin.extensions.coroutines.CoroutineExecutor
 import com.yet1other.bit.common.Log
-import com.yet1other.bit.domain.call.CallRepository
-import com.yet1other.bit.domain.call.CallStage
+import com.yet1other.bit.domain.call.OngoingCalls
 import com.yet1other.bit.domain.chat.ChatDraftRepository
 import com.yet1other.bit.domain.chat.ChatRepository
 import com.yet1other.bit.domain.chat.model.ChatId
@@ -32,7 +31,7 @@ internal class ChatsStoreFactory(
     private val live: LiveAreaRepository,
     private val saved: SavedMessagesRepository,
     private val drafts: ChatDraftRepository,
-    private val calls: CallRepository,
+    private val calls: OngoingCalls,
 ) {
     fun create(): ChatsStore =
         object :
@@ -77,7 +76,7 @@ internal class ChatsStoreFactory(
                 ChatsStore.Action.ObserveCall ->
                     scope.launch {
                         calls.call
-                            .map { call -> call?.takeIf { it.stage is CallStage.Talking }?.peer }
+                            .map { call -> call?.takeIf { it.sinceMs != null }?.with }
                             .distinctUntilChanged()
                             .collect { dispatch(ChatsStore.Msg.InCallChanged(it)) }
                     }
