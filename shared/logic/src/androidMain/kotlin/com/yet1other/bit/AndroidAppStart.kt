@@ -10,6 +10,7 @@ import com.yet1other.bit.database.driver.androidDatabaseDriverFactory
 import com.yet1other.bit.database.driver.androidDatabaseExists
 import com.yet1other.bit.database.driver.androidDatabaseFile
 import com.yet1other.bit.di.createAndroidAppGraph
+import com.yet1other.bit.domain.call.CallsSwitch
 import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.NotificationAccess
 import com.yet1other.bit.service.RadioStateReporter
@@ -35,6 +36,7 @@ fun startAndroidApp(
     radioState: RadioStateReporter,
     stopMeshService: () -> Unit,
     restartApp: () -> Unit,
+    calls: CallsSwitch,
 ): AppLauncher {
     val wipe = AndroidWipe(context.applicationContext, stopMeshService, restartApp)
     val check = { key: DatabaseKey -> androidDatabaseCheck(context, key, CommonBindings.provideAppDispatchers()) }
@@ -64,6 +66,7 @@ fun startAndroidApp(
                 database = wipe.database.current(androidDatabaseDriverFactory(context, key), check(key)),
                 secrets = wipe.secrets,
                 wipe = wipe.service,
+                calls = calls,
             )
             .also {
                 wipe.keep.attach(it.savedRestore)

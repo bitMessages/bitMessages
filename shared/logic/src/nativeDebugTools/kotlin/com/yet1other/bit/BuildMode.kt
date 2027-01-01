@@ -13,6 +13,9 @@ import platform.Foundation.writeToFile
 
 /** Xcode Debug (-Pbitmessage.debugTools=true): the debug deep links of the device tests. */
 internal object BuildMode {
+    /** Calls stay out of the releases until they passed on phones. */
+    const val CALLS = true
+
     const val LINKS_FROM_OUTSIDE = true
 
     fun debugLinks(graph: AppGraph): ((String) -> Unit) =

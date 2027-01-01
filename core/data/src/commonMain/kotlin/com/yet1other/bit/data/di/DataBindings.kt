@@ -1,5 +1,6 @@
 package com.yet1other.bit.data.di
 
+import com.yet1other.bit.data.call.DefaultCallRepository
 import com.yet1other.bit.data.chat.DefaultChatDraftRepository
 import com.yet1other.bit.data.chat.DefaultChatRepository
 import com.yet1other.bit.data.chat.history.DefaultChatHistoryRepository
@@ -27,6 +28,7 @@ import com.yet1other.bit.data.storage.ContentRetention
 import com.yet1other.bit.data.storage.DefaultStorageRepository
 import com.yet1other.bit.data.storage.StorageSweep
 import com.yet1other.bit.data.verify.DefaultVerificationRepository
+import com.yet1other.bit.domain.call.CallRepository
 import com.yet1other.bit.domain.chat.ChatDraftRepository
 import com.yet1other.bit.domain.chat.ChatHistoryRepository
 import com.yet1other.bit.domain.chat.ChatRepository
@@ -92,6 +94,8 @@ abstract class DataBindings {
     @Binds internal abstract val DefaultGroupChat.bindGroupChat: GroupChat
 
     @Binds internal abstract val DefaultGroupRepository.bindGroupRepository: GroupRepository
+
+    @Binds internal abstract val DefaultCallRepository.bindCallRepository: CallRepository
 
     @Binds internal abstract val MeshLiveSource.bindLiveSource: LiveSource
 

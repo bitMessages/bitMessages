@@ -13,9 +13,12 @@ import com.yet1other.bit.database.message.MessageDao
 import com.yet1other.bit.database.peer.PeerDao
 import com.yet1other.bit.database.setting.SettingDao
 import com.yet1other.bit.database.verify.VerifyDao
+import com.yet1other.bit.domain.audio.call.CallAudio
+import com.yet1other.bit.domain.call.CallsSwitch
 import com.yet1other.bit.media.file.FileStore
 import com.yet1other.bit.media.space.FreeSpace
 import com.yet1other.bit.mesh.MeshRouterFactory
+import com.yet1other.bit.messaging.Calls
 import com.yet1other.bit.messaging.DeliveryProgress
 import com.yet1other.bit.messaging.GroupMessaging
 import com.yet1other.bit.messaging.LiveStream
@@ -77,6 +80,8 @@ abstract class MessagingBindings {
             random: RandomBytes,
             space: FreeSpace,
             fileStore: FileStore,
+            callAudio: CallAudio,
+            calls: CallsSwitch,
         ): DefaultMessaging =
             DefaultMessaging(
                 vault,
@@ -99,6 +104,7 @@ abstract class MessagingBindings {
                 random,
                 hasRoom = space::isEnough,
                 fileStore = fileStore,
+                callAudio = callAudio.takeIf { calls.on },
             )
 
         @Provides fun provideVerification(messaging: DefaultMessaging): Verification = messaging.verification
@@ -106,5 +112,7 @@ abstract class MessagingBindings {
         @Provides fun provideGroupMessaging(messaging: DefaultMessaging): GroupMessaging = messaging.groups
 
         @Provides fun provideLiveStream(messaging: DefaultMessaging): LiveStream = messaging.live
+
+        @Provides fun provideCalls(messaging: DefaultMessaging): Calls = messaging.calls
     }
 }

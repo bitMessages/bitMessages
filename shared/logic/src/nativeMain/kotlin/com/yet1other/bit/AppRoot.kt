@@ -18,6 +18,7 @@ import com.yet1other.bit.database.driver.nativeDatabaseFile
 import com.yet1other.bit.database.health.DatabaseCheck
 import com.yet1other.bit.di.AppGraph
 import com.yet1other.bit.di.createNativeAppGraph
+import com.yet1other.bit.domain.call.CallsSwitch
 import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.domain.device.NotificationAccess
 import com.yet1other.bit.feature.root.launch.LaunchComponent
@@ -259,6 +260,7 @@ class AppRoot(
                 database = databases.current(nativeDatabaseDriverFactory(key), check(key)),
                 secrets = secrets,
                 wipe = wipe,
+                calls = CallsSwitch(BuildMode.CALLS),
             )
             .also {
                 keep.attach(it.savedRestore)

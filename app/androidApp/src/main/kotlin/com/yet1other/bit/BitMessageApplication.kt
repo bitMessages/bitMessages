@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.ComponentName
 import android.content.Intent
 import com.yet1other.bit.di.AppGraph
+import com.yet1other.bit.domain.call.CallsSwitch
 import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.files.followOpenFiles
 import com.yet1other.bit.notifications.MessageActions
@@ -34,6 +35,7 @@ class BitMessageApplication : Application() {
                 radioState = meshService.radioState,
                 stopMeshService = meshService::stopForWipe,
                 restartApp = ::restart,
+                calls = CallsSwitch(BuildMode.CALLS),
             )
             // Here, not in the activity: the system may start the process with none (MeshRestartReceiver).
             .also { it.onOpened(closed = ::closed, action = ::opened) }
