@@ -175,7 +175,7 @@ started again at version 1, and its migrations are gone.
   empty one, so a build from before M11 deletes an encrypted database. `sqlcipher_export` into a new file needs a connection opened with CREATE.
 
 ### Encryption and the schema of M11 (2026-12-29)
-- The schema starts at version 1. The next change of a `.sq` table is `migrations/1.sqm`, a new `databases/2.db` and a test that an upgraded file has the schema of a new one.
+- The schema starts at version 1. Each change of a `.sq` table is a `migrations/N.sqm` and a new `databases/N+1.db`; `SchemaUpgradeTest` compares an upgraded file with a new one.
 - A list of values goes into a CHECK only when no new value can come, because ALTER TABLE cannot change a CHECK. Only `group_chat.membership` has one. The kinds and
   statuses of messages have none, and neither have the states of media and files: "Removed from this phone" (REMOVED) comes to them. The reader leaves out or
   tolerates a value it does not know.
@@ -284,3 +284,5 @@ on an iPhone. Compare again with each new SQLCipher.
 - 2026-12-31: A repository or runtime call that writes a row and then tells delivery does both in `withContext(NonCancellable)` inside `outboxLock`, and
   tells with `offerUntilTaken`: the return from the database's dispatcher is where a cancelled caller stops, after the commit. The lock order is in the KDoc
   of `outboxLock`. `CancelledCallerSimTest` cancels the caller after the write; a new send path gets a case there.
+- 2027-01-01 (calls): schema 2, `private_event`. `SchemaUpgradeTest` upgrades a file of every `databases/N.db` and compares it with a new one; the next version needs its migration and its `.db` only. Make the `.db` with
+  `:core:database:generateCommonMainAppDatabaseSchema` in a run of its own: with `verifySqlDelightMigration` in one run Gradle refuses both.

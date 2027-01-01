@@ -152,6 +152,7 @@ SELECT chat_id FROM chat WHERE kind = 'LIVE';
 
 -- The Home rows: every private chat with its newest message (by the display order of §6.3) and its C2 flags; archived
 -- chats too, for the Archived page and search. The Live area has its own row on Home (C2), not a chat row.
+-- The newest event comes beside the newest message, and the reader takes the newer one.
 -- A chat that was only opened is left out (last_activity 0, insertOpenedChat). With :only_muted = 1 the muted ones, those too.
 -- The peer comes with its row, in one query however many chats there are (ADR-055).
 chatSummaries:
@@ -161,6 +162,7 @@ SELECT c.chat_id, c.peer_id, c.last_activity, c.pinned, c.archived, c.muted,
        lm.mime AS last_media_mime, lm.codec AS last_media_codec, lm.duration_ms AS last_voice_ms,
        EXISTS (SELECT 1 FROM media_photo lp WHERE lp.message_id = m.message_id) AS last_photo,
        lf.name AS last_file,
+       e.kind AS last_event, e.at AS last_event_at, e.seconds AS last_event_seconds, e.outcome AS last_event_outcome,
        c.user_wrote, p.nickname, p.avatar_seed, p.last_seen, p.verified_at IS NOT NULL AS verified,
        EXISTS (SELECT 1 FROM blocked_peer b WHERE b.peer_id = c.peer_id) AS blocked
 FROM chat c
@@ -170,6 +172,7 @@ LEFT JOIN private_message m ON m.message_id = (
 )
 LEFT JOIN media_message lm ON lm.message_id = m.message_id
 LEFT JOIN file_message lf ON lf.message_id = m.message_id
+LEFT JOIN private_event e ON e.event_id = (SELECT event_id FROM private_event WHERE chat_id = c.chat_id ORDER BY at DESC, event_id DESC LIMIT 1)
 WHERE c.kind = 'PRIVATE' AND CASE WHEN :only_muted = 1 THEN c.muted = 1 ELSE c.last_activity > 0 END
 ORDER BY c.last_activity DESC, c.chat_id DESC;
 

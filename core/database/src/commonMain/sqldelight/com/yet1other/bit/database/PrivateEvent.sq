@@ -1,0 +1,42 @@
+-- What happened in a private chat beside its messages: the calls (ADR-047 §7). Each phone writes its own line, and nobody is sent one. Never unread and
+-- never searched; it goes with its chat. kind and outcome are in PrivateEventKind and PrivateEventOutcome, not in a CHECK, which ALTER TABLE
+-- cannot change; a reader leaves out what it does not know. seconds: how long it was talked.
+CREATE TABLE private_event (
+    event_id BLOB NOT NULL PRIMARY KEY,
+    chat_id INTEGER NOT NULL REFERENCES chat(chat_id) ON DELETE CASCADE,
+    kind TEXT NOT NULL,
+    at INTEGER NOT NULL,
+    seconds INTEGER NOT NULL,
+    outcome TEXT NOT NULL,
+    CHECK (length(event_id) = 16)
+);
+
+CREATE INDEX private_event_chat_at ON private_event(chat_id, at);
+
+insertEvent:
+INSERT INTO private_event(event_id, chat_id, kind, at, seconds, outcome) VALUES ?;
+
+-- Places among the messages of the chat, as in History.sq: an event stands as one with the number 0.
+eventPlaceOf:
+SELECT at, event_id FROM private_event WHERE event_id = ? AND chat_id = ?;
+
+eventPlacesBefore:
+SELECT at, event_id FROM private_event
+WHERE chat_id = :chat_id AND at <= :at AND (at < :at OR :seq > 0 OR (:seq = 0 AND event_id < :event_id))
+ORDER BY at DESC, event_id DESC LIMIT :count;
+
+eventPlacesAfter:
+SELECT at, event_id FROM private_event
+WHERE chat_id = :chat_id AND at >= :at AND (at > :at OR :seq < 0 OR (:seq = 0 AND event_id > :event_id))
+ORDER BY at, event_id LIMIT :count;
+
+-- By the time only: the caller drops those at the edge that are not in its window.
+eventsBetween:
+SELECT event_id, kind, at, seconds, outcome FROM private_event
+WHERE chat_id = :chat_id AND at >= :from_at AND at <= :to_at ORDER BY at, event_id;
+
+eventsOfChat:
+SELECT count(*) FROM private_event WHERE chat_id = ?;
+
+clearEvents:
+DELETE FROM private_event WHERE chat_id = ?;

@@ -12,6 +12,7 @@ database: identity keys, group epoch keys, sender chain keys, file keys and the 
 | `peer` | peer_id (8 B) | fingerprint (32 B; from an announce or a handshake, only `noise_key` says proven), noise_key, signing_key, nickname, last_seen, announce_seq, avatar_seed (ADR-055); verified_at (schema 19: null, or when this person was verified; written only when the whole fingerprint matches and they are not blocked; null again when a session proves other keys, while the row keeps its first ones, [ADR-013](adr/013-verification.md)); capabilities (schema 20: what the peer's app knew in the last session, null: not heard; what is sent now asks the session, this is for who can be invited to a group) | M1 |
 | `chat` | chat_id | kind (PRIVATE, GROUP, LIVE, SAVED), peer_id?, pinned, archived, muted, last_activity, hidden_at (Undo), read_up_to, read_owed (ADR-035), user_wrote (1 once the user sent a message here; deletes never clear it; the known-peer rule) | M1 |
 | `private_message` | message_id (16 B) | chat_id, sender (null = me, else the 8 B peer_id), sender_seq, sent_at, received_at, sort_key, body, reply_to (16 B id of the quoted message, same chat only, not a foreign key; ADR-035), status, delivered_at, read_at, hops, edited_at, edit_version, edit_event (the Outbox entry of an own edit not acked; schema 15, ADR-048) | M1 |
+| `private_event` | event_id (16 B, random) | chat_id, kind (CALL_IN, CALL_OUT), at, seconds, outcome: a call in a private chat, written by each phone for itself; not a message, never unread, never searched. New in schema 2 (`migrations/1.sqm`) | [ADR-047](adr/047-live-talk.md) |
 | `live_message` | message_id (16 B) | chat_id, sender (null = me, else the 16 B fingerprint, joined to `peer` for the name and the avatar of now, never a key of it), sender_name (the nickname when the row was written), sent_at, received_at, sort_key, kind (TEXT, SYSTEM), body, reply_to, status (SENT, RECEIVED, NOT_SENT), avatar_seed (the author's when the row was written), hops | M3 |
 | `saved_message` | message_id (16 B) | chat_id, sent_at, sort_key, body, reply_to, forwarded_from (the author's label of a copy), edited_at (schema 15); never sent (ADR-052) | C16 |
 | `reaction` | (message_id, reactor, emoji) | position; reactor `X''` = this phone | ADR-035 |
@@ -54,6 +55,7 @@ Runtime-only state (never in the database): links, sessions, dedup set, reachabi
 | Index | Serves |
 |---|---|
 | `private_message(chat_id, sort_key)` | C3 paging |
+| `private_event(chat_id, at)` | the calls among the messages of C3; the newest one on Home |
 | `live_message(chat_id, sort_key)` | C5 history |
 | `saved_message(chat_id, sort_key)` | C16 paging |
 | `outbox(state)`, `outbox(recipient, state)` | what is open; what waits for a peer |

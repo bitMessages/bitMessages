@@ -105,6 +105,17 @@ class SchemaRulesTest {
     }
 
     @Test
+    fun anEventHasItsChatAndGoesWithIt() {
+        val columns = "INSERT INTO private_event(event_id, chat_id, kind, at, seconds, outcome) VALUES "
+        refused("length(event_id) = 16") { run(columns + "(X'D1', 1, 'CALL_IN', 1, 0, 'ENDED')") }
+        refused("FOREIGN KEY", "no chat") { run(columns + "(zeroblob(16), 999, 'CALL_IN', 1, 0, 'ENDED')") }
+        run(columns + "(zeroblob(16), 1, 'CALL_IN', 1, 0, 'ENDED')")
+        run("DELETE FROM private_message WHERE chat_id = 1")
+        run("DELETE FROM chat WHERE chat_id = 1")
+        assertEquals(0, count("private_event"))
+    }
+
+    @Test
     fun aChatTakesItsMessagesWithIt() {
         run("DELETE FROM chat WHERE chat_id = 2")
 

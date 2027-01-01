@@ -8,6 +8,8 @@ import com.yet1other.bit.database.chat.ChatDao
 import com.yet1other.bit.database.chat.ChatDraftDao
 import com.yet1other.bit.database.chat.DefaultChatDao
 import com.yet1other.bit.database.chat.DefaultChatDraftDao
+import com.yet1other.bit.database.event.DefaultPrivateEventDao
+import com.yet1other.bit.database.event.PrivateEventDao
 import com.yet1other.bit.database.file.DefaultFileDao
 import com.yet1other.bit.database.file.FileDao
 import com.yet1other.bit.database.group.DefaultGroupDao
@@ -43,6 +45,7 @@ class DatabaseDaos(
     val saved: SavedDao,
     val peers: PeerDao,
     val history: HistoryDao,
+    val events: PrivateEventDao,
     val drafts: ChatDraftDao,
     val files: FileDao,
     val blocks: BlockDao,
@@ -61,6 +64,7 @@ class DatabaseDaos(
                 saved = DefaultSavedDao(database, dispatchers),
                 peers = DefaultPeerDao(database, dispatchers),
                 history = DefaultHistoryDao(database, dispatchers),
+                events = DefaultPrivateEventDao(database, dispatchers),
                 drafts = DefaultChatDraftDao(database, dispatchers),
                 files = DefaultFileDao(database, dispatchers),
                 blocks = DefaultBlockDao(database, dispatchers),
