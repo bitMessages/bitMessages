@@ -77,6 +77,16 @@ internal class DefaultLaunchComponent(
             )
 
     init {
+        // A restored screen has a number of the process before this one. The next ones count on from it: a number that
+        // is there already is the same configuration for Decompose, and the old child would stay.
+        generations =
+            when (val restored = stack.value.active.configuration as Config) {
+                is Config.Main -> restored.generation
+                is Config.DatabaseClosed -> restored.generation
+                Config.WipeUnfinished,
+                Config.DatabaseNewer,
+                Config.Erase -> 0
+            }
         if (savedTree != null && startLink != null) openLink(startLink)
     }
 
