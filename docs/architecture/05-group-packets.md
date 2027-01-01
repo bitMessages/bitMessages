@@ -31,6 +31,7 @@ A signed broadcast (header 30 B, signature 64 B). Payload:
 | 0x81 | JOINED | content | `81` sentAt(8) |
 | 0x82 | LEFT | content | `81` sentAt(8) |
 | 0x83 | HAVE | state | `81` entries: index(1) counter(4) for each author; the sender's own index: see below |
+| 0x84 | CALL | state | `81` callId(8), `82` seconds(4), `83` index(1) of each member in the call, the host included; nobody: it is over. Said by the host 300 ms after a change and every 20 s, counts for 60 s, never stored or handed over (ADR-065) |
 
 - Every content kind may have `06` skipped(2 B, 1..1 040): the so many counters before this packet were never used (§3, start). Receivers count them as had.
 - **Unknown kind:** counted as had. Below 0x80 it is content and shown as "needs update"; from 0x80 on it is skipped in silence. An inner part that does not decode counts as had

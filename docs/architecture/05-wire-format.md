@@ -34,6 +34,7 @@ Control frames (channel 0):
 | 0x04 | LINK_CLOSE | reason(1) |
 | 0x05 | LINK_ACK | epoch(4) count(1, 1..32) packetId(8) × count: hop ack of mesh packets received on this link; epoch = the session that opened them, 0 = relay custody (ADR-028) |
 | 0x06 | ANNOUNCE_REQUEST | peerId(8): send the announce of this peer; answered at most once per 2 s per link ([ADR-033](adr/033-announce-rules.md)) |
+| 0x07 | SPEECH_WANT | talkId(8) on(1): send me the sound of this Live talk, or stop (ADR-065) |
 
 LINK_ACK: a recipient acknowledges a packet once its session layer opened it (all fragments of a fragmented
 message, once the whole opened), with that session's epoch; a relay (M3) on custody, with epoch 0. A duplicate
@@ -72,6 +73,7 @@ are critical: unknown → reject the payload. Duplicate types → reject. This i
 | 0x03 | LIVE_MESSAGE | broadcast, TTL 7 | yes ([ADR-011](adr/011-signed-live-messages.md)) | TLV: 0x81 messageId(16), 0x82 text (≤ 500 B), 0x03 replyTo(16) |
 | 0x04 | LIVE_REACTION | broadcast, TTL 7 | yes | TLV: 0x81 target(16), 0x82 emoji (0..35 B, empty = removed), 0x83 version(8); one per person and message ([ADR-046](adr/046-live-area-v2.md), not implemented) |
 | 0x05 | TALK_FRAME | direct link only (`hops == 0`) | no | talkId(8) seq(4) ciphertext(92) tag(16); plaintext: who speaks (1, a bit per place of a group call), 0 (1), 3 Opus frames of 30 B; a key per call and direction; nonce = seq, additional data = sender, recipient, talkId and seq ([ADR-047](adr/047-live-talk.md)). Both first bytes are 0 in a private call |
+| 0x06 | LIVE_VOICE | broadcast, TTL 7; sound goes at most 3 hops and only over links that sent SPEECH_WANT | yes | talkId(8) kind(1) number(3), then by kind: 1 START codec(1), 2 SOUND 3 Opus frames of 24 B, 3 END nothing. Number 0 but in SOUND, which counts from 0 to 999. Not encrypted (ADR-065) |
 | 0x10 | NOISE_HANDSHAKE | directed | no | stage(1) + Noise message; payload of messages 2 and 3: protocolVersion, signingKey, bindSignature, capabilities ([ADR-029](adr/029-identity-in-handshake.md)) |
 | 0x11 | NOISE_TRANSPORT | directed | no | nonce(8) + ciphertext + tag(16); plaintext `length(2) ‖ inner ‖ zeros`, packet padded to 256/512/1 024 (ADR-029); inner length 0 = session confirmation (ADR-030 amendment), handled by the session layer |
 | 0x20 | GROUP_MESSAGE | broadcast, TTL 7 | yes (sender) | groupTag(8) head(12, masked) ciphertext (padded 256/512/1 024), [05-group-packets](05-group-packets.md) |
@@ -83,7 +85,7 @@ are critical: unknown → reject the payload. Duplicate types → reject. This i
 the TLV numbers in their rows: ANNOUNCE 0x01 nickname, 0x82 noiseStaticKey, 0x83 signingKey, 0x04 announceSeq, 0x05 avatarSeed (ADR-055);
 LIVE_MESSAGE 0x81 messageId, 0x82 text (1..500 B), 0x03 replyTo. Control frame 0x06 ANNOUNCE_REQUEST is taken too. No other change may use them. New private-message payloads
 (between two peers, inside Noise) take inner payload codes below, never a packet type: 0x01-0x08, 0x10-0x12,
-0x20-0x25 and 0x30-0x34 are assigned, 0x09 and 0x0A too ([ADR-035](adr/035-chat-extensions.md)); 0x0B-0x0E are held by ADR-047, 0x0F is free. A new number needs an ADR that names it.
+0x20-0x25 and 0x30-0x34 are assigned, 0x09 and 0x0A too ([ADR-035](adr/035-chat-extensions.md)); 0x0B-0x0E are held by ADR-047, 0x0F by ADR-065. A new number needs an ADR that names it.
 
 No capabilities, fast-transfer flags or pairing needs in any public packet (fixed decision). They travel only
 inside Noise: what a peer needs to talk to us in the handshake's TLV 0x04 `capabilities` (ADR-035 amends the
@@ -110,7 +112,8 @@ Inner payloads (first byte of the Noise plaintext; all TLV):
 | 0x07 | AVATAR_REQUEST / 0x08 AVATAR | hash / image (≤ 8 KiB, metadata stripped) |
 | 0x09 | DELETE | eventId(16), targets (16 B each, 1..32) |
 | 0x0A | TYPING | state(1); direct link only, never stored or retried |
-| 0x0B-0x0D | TALK_OFFER, TALK_ANSWER, TALK_END | talkId(8), key(32), codec, result, reason; direct link only, never stored ([ADR-047](adr/047-live-talk.md)); 0x0E held for turns |
+| 0x0B-0x0D | TALK_OFFER, TALK_ANSWER, TALK_END | talkId(8), key(32), codec, result, reason; direct link only, never stored ([ADR-047](adr/047-live-talk.md)); 0x0E held for turns. An offer with `84` groupCall(8) asks the host to join the call of a group; results: 1 accepted, 2 declined, 3 busy, 4 cannot, 5 full, 6 crowded, 7 no such call |
+| 0x0F | TALK_PLACES | `81` talkId(8), `82` place(1) peerId(8) for each person, at most 6: from the host of a group call to the others; the place is the bit in TALK_FRAME that says who speaks (ADR-065) |
 | 0x10 | VERIFY_REQUEST | `81` V(16), the one-time value of the scanned code. Only over a bound link, as the next two; elsewhere dropped and counted. Repeated every 3 s for 60 s |
 | 0x11 | VERIFY_CONFIRM | `81` V(16) |
 | 0x12 | VERIFY_REJECT | `81` V(16), `82` reason(1): 1 different code; 2 and every other value: V unknown, old or used |
