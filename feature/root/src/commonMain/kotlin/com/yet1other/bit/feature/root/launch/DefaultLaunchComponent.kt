@@ -111,19 +111,29 @@ internal class DefaultLaunchComponent(
         val before = shown
         if (start === before) return
         shown = start
+        val wipeScreen = wipeScreen()
+        // One that shows its erase to the end is done with: a wipe ended what it lies over, and it asks nothing more.
+        val erased = wipeScreen?.model?.value?.state == WipeComponent.State.Erasing
+        val erasing = wipeScreen != null && !erased
         // The screen that says it is there already, maybe with C11 over it.
-        if (before is Start.DatabaseClosed && start is Start.DatabaseClosed && before.why == start.why) return
+        val saidAlready = before is Start.DatabaseClosed && start is Start.DatabaseClosed && before.why == start.why
+        if (saidAlready && !erased) return
         // What a link names went with a wipe, and a root that was there has had its own.
         if (before !is Start.DatabaseClosed || (start as? Start.Ready)?.restoresState == false) firstRootLink = null
         val next = configuration(start, ++generations)
-        // C11 of the app too: the app that is closed over a damaged database may have it open.
-        val erasing = stack.value.active.instance is Child.Erase || root()?.wipeSlot?.value?.child != null
         // A new configuration, so the old child is destroyed and the new one starts with no saved state.
         if (erasing && start is Start.Closed) navigation.replaceAll(next, Config.Erase) else navigation.replaceAll(next)
         // Somebody is about to erase, and a try that ran opened the app under C11: it stays in front. After a wipe
         // there is nothing left to erase.
         if (erasing && start is Start.Ready && start.restoresState) root()?.openWipe()
     }
+
+    /**
+     * The C11 that is open: the launch's own, or the app's, which also the app that is closed over a damaged database
+     * may have open.
+     */
+    private fun wipeScreen(): WipeComponent? =
+        (stack.value.active.instance as? Child.Erase)?.wipe ?: root()?.wipeSlot?.value?.child?.instance
 
     private fun configuration(start: Start, generation: Int): Config =
         when (start) {
@@ -156,7 +166,7 @@ internal class DefaultLaunchComponent(
                     (shown as Start.Closed).erase(context) { output ->
                         when (output) {
                             WipeComponent.Output.Close -> navigation.pop()
-                            // As above.
+                            // As above: C11 stays until [show] replaces it.
                             WipeComponent.Output.Wiped -> Unit
                         }
                     },

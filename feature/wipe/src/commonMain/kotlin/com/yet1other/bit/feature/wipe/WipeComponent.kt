@@ -90,7 +90,10 @@ interface WipeComponent {
     sealed interface Output {
         data object Close : Output
 
-        /** Everything is erased: the root shows C1. */
+        /**
+         * Everything is erased. The screen stays at [State.Erasing]: nothing closes it, what comes next (C1 after a
+         * restart or in a new root) takes its place.
+         */
         data object Wiped : Output
     }
 

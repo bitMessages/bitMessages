@@ -54,6 +54,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -297,14 +298,30 @@ class RootComponentTest {
     }
 
     @Test
-    fun theShortcutOpensC11AndAWipeClosesIt() {
+    fun theShortcutOpensC11AndOnlyCloseDismissesIt() {
         val root = root()
         root.openWipe()
         root.openWipe()
         assertNotNull(root.wipeSlot.value.child)
 
-        wipeOutput!!(WipeComponent.Output.Wiped)
+        wipeOutput!!(WipeComponent.Output.Close)
         assertNull(root.wipeSlot.value.child)
+    }
+
+    /**
+     * The old screens are over a sealed database by then, so they never come back: the launch puts a new root, or the
+     * screen of a closed database, in the place of this one (Android restarts).
+     */
+    @Test
+    fun afterAWipeC11StaysOverTheOldScreens() {
+        identityState.value = ready
+        val root = root()
+        root.openWipe()
+        val wipe = root.wipeSlot.value.child?.instance
+
+        wipeOutput!!(WipeComponent.Output.Wiped)
+
+        assertSame(wipe, root.wipeSlot.value.child?.instance)
     }
 
     @Test
@@ -327,7 +344,7 @@ class RootComponentTest {
 
         wipeOutput!!(WipeComponent.Output.Wiped)
         wipeState.value = WipeState.Idle
-        assertNull(root.wipeSlot.value.child)
+        assertNotNull(root.wipeSlot.value.child, "not closed, and not opened anew")
     }
 
     @Test

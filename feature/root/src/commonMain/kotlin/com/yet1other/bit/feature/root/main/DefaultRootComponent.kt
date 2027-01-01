@@ -76,9 +76,10 @@ internal class DefaultRootComponent(
 
     private fun onWipeOutput(output: WipeComponent.Output) {
         when (output) {
-            // Wiped: the identity is gone, so the stack is already on its way to C1 (Android restarts first).
-            WipeComponent.Output.Close,
-            WipeComponent.Output.Wiped -> wipeNavigation.dismiss()
+            WipeComponent.Output.Close -> wipeNavigation.dismiss()
+            // C11 stays: the screens under it are over a sealed database. Android restarts the process; on Apple
+            // platforms the launch puts what comes next in the place of this root.
+            WipeComponent.Output.Wiped -> Unit
         }
     }
 
