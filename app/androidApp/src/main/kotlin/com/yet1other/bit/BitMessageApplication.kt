@@ -9,7 +9,9 @@ import com.yet1other.bit.domain.device.BluetoothAccess
 import com.yet1other.bit.files.followOpenFiles
 import com.yet1other.bit.notifications.MessageActions
 import com.yet1other.bit.notifications.call.CallNotifier
+import com.yet1other.bit.notifications.call.GroupCallNotifier
 import com.yet1other.bit.notifications.call.announceCalls
+import com.yet1other.bit.notifications.call.announceGroupCalls
 import com.yet1other.bit.notifications.notifyAboutMessages
 import com.yet1other.bit.permissions.androidBluetoothAccess
 import com.yet1other.bit.permissions.androidNotificationAccess
@@ -26,6 +28,7 @@ class BitMessageApplication : Application() {
         private set
 
     private var callNotifier: CallNotifier? = null
+    private var groupCallNotifier: GroupCallNotifier? = null
 
     /**
      * The first use starts the launch, before anything else touches the database (package A). Until its answer, and
@@ -58,6 +61,8 @@ class BitMessageApplication : Application() {
                 texts = AppNotificationTexts,
             )
         callNotifier = app.graph.announceCalls(callNotifications, CallRingtone(this), meshService.radioState.inFront)
+        groupCallNotifier =
+            app.graph.announceGroupCalls(AndroidGroupCallNotifications(this), meshService.radioState.inFront)
         callService.follow()
     }
 
@@ -70,6 +75,8 @@ class BitMessageApplication : Application() {
         messageActions = null
         callNotifier?.end()
         callNotifier = null
+        groupCallNotifier?.end()
+        groupCallNotifier = null
     }
 
     val start: AppStart
