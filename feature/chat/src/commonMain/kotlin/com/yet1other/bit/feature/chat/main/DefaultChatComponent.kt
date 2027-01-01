@@ -811,7 +811,13 @@ internal class DefaultChatComponent(
     override fun onCallClicked() {
         if (store.state.callReach == CallReach.Off || recorderSlot.value.child != null) return
         val peer = store.state.header?.peer
-        callNavigation.activate(if (peer != null) CallTarget.Person(peer.id) else CallTarget.Group(chat))
+        callNavigation.activate(
+            when {
+                peer != null -> CallTarget.Person(peer.id)
+                kind() == ChatKind.Live -> CallTarget.Live
+                else -> CallTarget.Group(chat)
+            },
+        )
     }
 
     private fun onStartCallOutput(output: StartCallComponent.Output) {

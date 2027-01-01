@@ -958,6 +958,7 @@ class PreviewChatComponent(
             noBluetooth = noBluetooth,
             call =
                 when {
+                    kind == ChatKind.Live -> CallReach.Ready
                     kind !is ChatKind.Private || blocked -> CallReach.Off
                     reach == Reach.Nearby -> CallReach.Ready
                     else -> CallReach.NotInRange

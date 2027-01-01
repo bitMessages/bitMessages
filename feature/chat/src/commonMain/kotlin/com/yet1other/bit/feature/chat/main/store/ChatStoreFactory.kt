@@ -165,7 +165,7 @@ internal class ChatStoreFactory(
             if (header?.kind == ChatKind.Live && networkJob == null) {
                 networkJob = scope.launch { networks.network.collect { dispatch(ChatStore.Msg.NetworkChanged(it)) } }
             }
-            if ((header?.peer != null || header?.group != null) && callsJob == null) {
+            if (header != null && header.kind != ChatKind.Saved && callsJob == null) {
                 callsJob = scope.launch { calls.around.collect { dispatch(ChatStore.Msg.CallsChanged(it)) } }
             }
             if (before || !state().silent) return

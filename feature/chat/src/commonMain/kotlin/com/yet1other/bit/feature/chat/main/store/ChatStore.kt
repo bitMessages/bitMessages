@@ -8,6 +8,7 @@ import com.yet1other.bit.domain.chat.model.ChatCapabilities
 import com.yet1other.bit.domain.chat.model.ChatEntry
 import com.yet1other.bit.domain.chat.model.ChatHeader
 import com.yet1other.bit.domain.chat.model.ChatId
+import com.yet1other.bit.domain.chat.model.ChatKind
 import com.yet1other.bit.domain.chat.model.ChatMessage
 import com.yet1other.bit.domain.chat.model.ChatPlace
 import com.yet1other.bit.domain.chat.model.DeliveryStatus
@@ -240,12 +241,12 @@ internal interface ChatStore : Store<ChatStore.Intent, ChatStore.State, ChatStor
         val blocked: Boolean
             get() = header?.peer?.blocked == true
 
-        /** Whether a call can ring at the peer now, or start in the group. */
+        /** Whether a call can ring at the peer now, or start in the group or in Live. */
         val callReach: CallReach
             get() {
                 val peer = header?.peer
                 return when {
-                    membership == GroupMembership.Member -> calls.own
+                    membership == GroupMembership.Member || header?.kind == ChatKind.Live -> calls.own
                     peer == null || peer.blocked -> CallReach.Off
                     else -> calls.reach(peer.id)
                 }

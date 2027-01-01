@@ -13,7 +13,12 @@ interface CallBarComponent {
     /** Null: no such call, or the user is in it. */
     val model: Value<Model>
 
-    data class Model(val call: GroupCall? = null)
+    data class Model(val call: CallAround? = null)
+
+    sealed interface CallAround
+
+    /** Somebody speaks in Live, and the user does not listen. */
+    data class LiveCall(val speaker: PeerName) : CallAround
 
     data class GroupCall(
         /** Without [host]. */
@@ -21,7 +26,7 @@ interface CallBarComponent {
         val host: PeerName,
         val seconds: Int,
         val isFull: Boolean,
-    ) {
+    ) : CallAround {
         val count: Int
             get() = others.size + 1
     }

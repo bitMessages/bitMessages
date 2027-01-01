@@ -1820,6 +1820,18 @@ class ChatComponentTest {
     }
 
     @Test
+    fun theLiveAreaOpensTheLiveCall() {
+        headerLate = MutableStateFlow(ChatHeader(ChatId(1), ChatKind.Live, nearby = false, inArea = 0))
+        val chat = chat()
+        assertEquals(CallReach.Off, chat.model.value.call, "calls are off")
+
+        calls.around.value = CallsAround(CallSupport.Yes, meshOn = true, near = emptyMap())
+        assertEquals(CallReach.Ready, chat.model.value.call)
+        chat.onCallClicked()
+        assertEquals(listOf<CallTarget>(CallTarget.Live), started)
+    }
+
+    @Test
     fun aVoiceMessageInPlaceOfACallOpensTheRecorder() {
         privateHeader.value = privateHeader.value.copy(peer = sam)
         calls.around.value = CallsAround(CallSupport.Yes, meshOn = true, near = emptyMap())
