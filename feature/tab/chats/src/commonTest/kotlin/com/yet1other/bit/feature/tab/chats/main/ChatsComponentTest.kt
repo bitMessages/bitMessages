@@ -39,6 +39,7 @@ import com.yet1other.bit.domain.wipe.WipeStep
 import com.yet1other.bit.feature.tab.chats.TestCalls
 import com.yet1other.bit.feature.tab.chats.TestDrafts
 import com.yet1other.bit.feature.tab.chats.TestGroupCalls
+import com.yet1other.bit.feature.tab.chats.TestLiveCalls
 import com.yet1other.bit.feature.tab.chats.main.ChatsComponent.Bluetooth
 import com.yet1other.bit.feature.tab.chats.main.ChatsComponent.ChatAction
 import com.yet1other.bit.feature.tab.chats.main.ChatsComponent.Output
@@ -200,7 +201,7 @@ class ChatsComponentTest {
                 live,
                 saved,
                 drafts,
-                OngoingCalls(TestCalls(), TestGroupCalls()),
+                OngoingCalls(TestCalls(), TestGroupCalls(), TestLiveCalls()),
             ),
             networkSheet,
             { _, bluetooth, onOutput ->

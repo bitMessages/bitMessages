@@ -9,4 +9,7 @@ sealed interface CallWith {
     data class Group(val name: String) : CallWith {
         override fun toString(): String = "Group(***)"
     }
+
+    /** The Live call, with everybody nearby. */
+    data object Live : CallWith
 }

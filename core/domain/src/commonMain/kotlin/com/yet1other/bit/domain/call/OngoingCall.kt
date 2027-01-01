@@ -16,5 +16,8 @@ data class OngoingCall(
         data class Person(val peer: PeerId) : With
 
         data class Group(val chat: ChatId) : With
+
+        /** Everybody nearby: nobody has to be there. */
+        data object Live : With
     }
 }

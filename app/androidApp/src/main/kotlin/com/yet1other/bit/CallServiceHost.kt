@@ -28,7 +28,7 @@ internal class CallServiceHost(private val app: BitMessageApplication) {
     fun follow() {
         following?.cancel()
         following = scope.launch {
-            combine(app.graph.ongoingCalls.call, app.meshService.radioState.inFront) { call, inFront ->
+            combine(app.graph.ongoingCalls.callInBackground, app.meshService.radioState.inFront) { call, inFront ->
                     (call != null) to inFront
                 }
                 .collect { (held, inFront) ->

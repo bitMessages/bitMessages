@@ -163,6 +163,17 @@
     <string name="call_question_leave_group_title">Leave the call in %1$s?</string>
     <string name="call_question_leave_host_text">You can be in one call at a time. You host this one, so it ends for everyone.</string>
     <string name="call_question_leave_join">Leave and join</string>
+    <string name="call_question_leave_live_title">Leave the Live call?</string>
+    <string name="call_question_listen_title">Listen to the Live call?</string>
+    <string name="call_question_listen_text">You only listen until you tap Talk. Live is open: anyone nearby can hear what is said, also people you do not know. It is not encrypted.</string>
+    <string name="call_question_listen_confirm">Listen</string>
+    <string name="call_question_open_title">Open the Live call?</string>
+    <string name="call_question_open_text">Nobody is speaking now, and no phone rings. When you tap Talk, anyone nearby can hear you, also people you do not know. It is not encrypted.</string>
+    <string name="call_question_open_confirm">Open</string>
+    <!-- Once, before the user first speaks in Live. -->
+    <string name="call_question_talk_title">Anyone nearby can hear you</string>
+    <string name="call_question_talk_text">People you do not know too. They can recognize your voice and record it, and the signature of your phone proves that it was you. Nothing you say can be taken back.</string>
+    <string name="call_question_talk_confirm">Talk</string>
     <!-- 1: how many people fit. -->
     <string name="call_question_full_text">%1$d people can talk over Bluetooth at the same time. You can join when somebody leaves.</string>
 

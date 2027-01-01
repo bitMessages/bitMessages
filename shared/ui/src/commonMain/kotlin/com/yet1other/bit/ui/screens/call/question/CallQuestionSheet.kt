@@ -51,8 +51,12 @@ import com.yet1other.bit.resources.call_question_leave_confirm
 import com.yet1other.bit.resources.call_question_leave_group_title
 import com.yet1other.bit.resources.call_question_leave_host_text
 import com.yet1other.bit.resources.call_question_leave_join
+import com.yet1other.bit.resources.call_question_leave_live_title
 import com.yet1other.bit.resources.call_question_leave_text
 import com.yet1other.bit.resources.call_question_leave_title
+import com.yet1other.bit.resources.call_question_listen_confirm
+import com.yet1other.bit.resources.call_question_listen_text
+import com.yet1other.bit.resources.call_question_listen_title
 import com.yet1other.bit.resources.call_question_long_confirm
 import com.yet1other.bit.resources.call_question_long_text
 import com.yet1other.bit.resources.call_question_long_title
@@ -65,6 +69,9 @@ import com.yet1other.bit.resources.call_question_microphone_off_title
 import com.yet1other.bit.resources.call_question_microphone_text
 import com.yet1other.bit.resources.call_question_microphone_title
 import com.yet1other.bit.resources.call_question_not_now
+import com.yet1other.bit.resources.call_question_open_confirm
+import com.yet1other.bit.resources.call_question_open_text
+import com.yet1other.bit.resources.call_question_open_title
 import com.yet1other.bit.resources.call_question_phone_text
 import com.yet1other.bit.resources.call_question_phone_title
 import com.yet1other.bit.resources.call_question_range_text
@@ -75,6 +82,9 @@ import com.yet1other.bit.resources.call_question_start_confirm
 import com.yet1other.bit.resources.call_question_start_text
 import com.yet1other.bit.resources.call_question_start_title
 import com.yet1other.bit.resources.call_question_stay
+import com.yet1other.bit.resources.call_question_talk_confirm
+import com.yet1other.bit.resources.call_question_talk_text
+import com.yet1other.bit.resources.call_question_talk_title
 import com.yet1other.bit.resources.call_question_update_text
 import com.yet1other.bit.resources.call_question_update_title
 import com.yet1other.bit.resources.ic_bluetooth_disabled
@@ -82,6 +92,7 @@ import com.yet1other.bit.resources.ic_call
 import com.yet1other.bit.resources.ic_group
 import com.yet1other.bit.resources.ic_mic
 import com.yet1other.bit.resources.ic_mic_off
+import com.yet1other.bit.resources.ic_public
 import com.yet1other.bit.resources.ic_radar
 import com.yet1other.bit.resources.ic_smartphone
 import com.yet1other.bit.ui.common.AppSheetSlot
@@ -257,6 +268,30 @@ private fun CallQuestion.words(): Words {
                 confirm = null,
                 close,
             )
+        CallQuestion.ListenLive ->
+            Words(
+                Res.drawable.ic_public,
+                stringResource(Res.string.call_question_listen_title),
+                stringResource(Res.string.call_question_listen_text),
+                stringResource(Res.string.call_question_listen_confirm),
+                notNow,
+            )
+        CallQuestion.OpenLive ->
+            Words(
+                Res.drawable.ic_public,
+                stringResource(Res.string.call_question_open_title),
+                stringResource(Res.string.call_question_open_text),
+                stringResource(Res.string.call_question_open_confirm),
+                stringResource(Res.string.call_cancel),
+            )
+        CallQuestion.TalkLive ->
+            Words(
+                Res.drawable.ic_public,
+                stringResource(Res.string.call_question_talk_title),
+                stringResource(Res.string.call_question_talk_text),
+                stringResource(Res.string.call_question_talk_confirm),
+                notNow,
+            )
     }
 }
 
@@ -267,6 +302,7 @@ private fun CallQuestion.Leave.leaveWords(): Words =
         when (val with = with) {
             is CallWith.Person -> stringResource(Res.string.call_question_leave_title, peerNameText(with.name))
             is CallWith.Group -> stringResource(Res.string.call_question_leave_group_title, with.name)
+            CallWith.Live -> stringResource(Res.string.call_question_leave_live_title)
         },
         stringResource(
             if (endsForAll) Res.string.call_question_leave_host_text else Res.string.call_question_leave_text,
@@ -333,4 +369,10 @@ private fun StartGroupCallQuestionPreview() {
 @Composable
 private fun EndForEveryoneQuestionPreview() {
     QuestionPreview(CallQuestion.EndForEveryone, darkTheme = true)
+}
+
+@Preview
+@Composable
+private fun TalkLiveQuestionPreview() {
+    QuestionPreview(CallQuestion.TalkLive, darkTheme = true)
 }

@@ -9,4 +9,7 @@ sealed interface CallTarget {
 
     /** Joins the call that goes on in [chat], and else starts one. */
     data class Group(val chat: ChatId) : CallTarget
+
+    /** The call of the Live area, to listen first. */
+    data object Live : CallTarget
 }

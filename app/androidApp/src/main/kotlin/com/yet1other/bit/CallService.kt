@@ -42,7 +42,7 @@ internal class CallService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         scope.launch {
-            val call = app.graph.ongoingCalls.call.first()
+            val call = app.graph.ongoingCalls.callInBackground.first()
             val texts = texts(call)
             val name = call?.let { name(it) }.orEmpty()
             app.callService.onStartCommand(this@CallService, startId) {
@@ -68,7 +68,7 @@ internal class CallService : Service() {
 
     private suspend fun follow() {
         val manager = getSystemService(NotificationManager::class.java)
-        app.graph.ongoingCalls.call.filterNotNull().collect { call ->
+        app.graph.ongoingCalls.callInBackground.filterNotNull().collect { call ->
             manager.notify(NOTIFICATION_ID, notification(texts(call), name(call), call))
         }
     }
@@ -77,6 +77,8 @@ internal class CallService : Service() {
         when (val with = call.with) {
             is OngoingCall.With.Person -> notificationName(app.graph.peerRepository.peer(with.peer).first().name)
             is OngoingCall.With.Group -> app.graph.groupRepository.group(with.chat).first()?.summary?.name.orEmpty()
+            // Not in the background.
+            OngoingCall.With.Live -> ""
         }
 
     private class Texts(

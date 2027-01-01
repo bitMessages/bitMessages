@@ -14,6 +14,7 @@ import com.yet1other.bit.feature.call.FakeCallRepository
 import com.yet1other.bit.feature.call.FakeCallRepository.Companion.ANNA
 import com.yet1other.bit.feature.call.FakeCallRepository.Companion.SAM
 import com.yet1other.bit.feature.call.FakeGroupCallRepository
+import com.yet1other.bit.feature.call.FakeLiveCallRepository
 import com.yet1other.bit.feature.call.FakePeers
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -46,7 +47,7 @@ class CallBarComponentTest {
             val calls = FakeGroupCallRepository()
             val lifecycle = LifecycleRegistry()
             lifecycle.resume()
-            val ongoing = OngoingCalls(FakeCallRepository(), calls)
+            val ongoing = OngoingCalls(FakeCallRepository(), calls, FakeLiveCallRepository())
             val bar =
                 DefaultCallBarComponent(
                     DefaultComponentContext(lifecycle),

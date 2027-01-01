@@ -20,6 +20,7 @@ import com.yet1other.bit.feature.call.FakeCallRepository.Companion.ANNA
 import com.yet1other.bit.feature.call.FakeCallRepository.Companion.SAM
 import com.yet1other.bit.feature.call.FakeGroupCallRepository
 import com.yet1other.bit.feature.call.FakeGroups
+import com.yet1other.bit.feature.call.FakeLiveCallRepository
 import com.yet1other.bit.feature.call.FakeMicrophone
 import com.yet1other.bit.feature.call.FakePeers
 import com.yet1other.bit.feature.call.question.CallQuestion
@@ -41,6 +42,7 @@ class StartCallComponentTest {
 
     private val calls = FakeCallRepository()
     private val groupCalls = FakeGroupCallRepository()
+    private val live = FakeLiveCallRepository()
     private val microphone = FakeMicrophone()
     private var batteryIsLow = false
     private var meshTurnedOn = 0
@@ -63,11 +65,12 @@ class StartCallComponentTest {
         DefaultStartCallComponent(
             DefaultComponentContext(lifecycle),
             starter,
-            OngoingCalls(calls, groupCalls),
+            OngoingCalls(calls, groupCalls, live),
             {
                 when (it) {
                     is OngoingCall.With.Person -> CallWith.Person(FakePeers.of(it.peer).name)
                     is OngoingCall.With.Group -> CallWith.Group("Hike")
+                    OngoingCall.With.Live -> CallWith.Live
                 }
             },
             microphone,
@@ -76,6 +79,8 @@ class StartCallComponentTest {
         )
 
     private fun startGroup() = start(GroupCallStarter(calls, groupCalls, FakeGroups, { batteryIsLow }, HIKE))
+
+    private fun startLive() = start(LiveCallStarter(calls, live))
 
     private val StartCallComponent.question
         get() = questionSlot.value.child?.instance
@@ -236,6 +241,41 @@ class StartCallComponentTest {
         assertNotNull(start.question).onConfirmClicked()
         assertEquals(listOf("hang up"), calls.asked)
         assertEquals(listOf("join"), groupCalls.asked)
+    }
+
+    @Test
+    fun liveIsHeardWithoutTheMicrophone() {
+        microphone.permission = MicrophonePermission.NotAsked
+        val start = startLive()
+        assertEquals(CallQuestion.OpenLive, start.question?.question)
+        assertEquals(emptyList(), live.asked)
+
+        assertNotNull(start.question).onConfirmClicked()
+        assertEquals(listOf("open"), live.asked)
+        assertEquals(MicrophonePermission.NotAsked, microphone.permission)
+        assertEquals(listOf<Output>(Output.Done), outputs)
+    }
+
+    @Test
+    fun liveSaysWhetherSomebodySpeaks() {
+        live.whoSpeaks.value = ANNA
+        assertEquals(CallQuestion.ListenLive, startLive().question?.question)
+    }
+
+    @Test
+    fun liveNeedsTheMesh() {
+        calls.around.value = CallsAround(CallSupport.Yes, meshOn = false, near = emptyMap())
+        assertEquals(CallQuestion.MeshOff, startLive().question?.question)
+    }
+
+    @Test
+    fun liveIsLeftForACall() {
+        live.set()
+        val start = start()
+        assertEquals(CallQuestion.Leave(CallWith.Live), start.question?.question)
+        assertNotNull(start.question).onConfirmClicked()
+        assertEquals(listOf("leave"), live.asked)
+        assertEquals(listOf("call"), calls.asked)
     }
 
     private companion object {

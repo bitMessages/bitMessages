@@ -38,4 +38,13 @@ sealed interface CallQuestion {
 
     /** A call of a group that takes nobody else. */
     data object Full : CallQuestion
+
+    /** Before the user hears the Live call, where somebody speaks. */
+    data object ListenLive : CallQuestion
+
+    /** [ListenLive] while nobody speaks. */
+    data object OpenLive : CallQuestion
+
+    /** Once, before the user first speaks in Live: everybody nearby can hear, know and record the voice. */
+    data object TalkLive : CallQuestion
 }

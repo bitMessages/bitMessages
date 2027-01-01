@@ -2,6 +2,7 @@ package com.yet1other.bit.data.di
 
 import com.yet1other.bit.data.call.DefaultCallRepository
 import com.yet1other.bit.data.call.DefaultGroupCallRepository
+import com.yet1other.bit.data.call.DefaultLiveCallRepository
 import com.yet1other.bit.data.chat.DefaultChatDraftRepository
 import com.yet1other.bit.data.chat.DefaultChatRepository
 import com.yet1other.bit.data.chat.history.DefaultChatHistoryRepository
@@ -32,6 +33,7 @@ import com.yet1other.bit.data.verify.DefaultVerificationRepository
 import com.yet1other.bit.domain.call.CallRepository
 import com.yet1other.bit.domain.call.OngoingCalls
 import com.yet1other.bit.domain.call.group.GroupCallRepository
+import com.yet1other.bit.domain.call.live.LiveCallRepository
 import com.yet1other.bit.domain.chat.ChatDraftRepository
 import com.yet1other.bit.domain.chat.ChatHistoryRepository
 import com.yet1other.bit.domain.chat.ChatRepository
@@ -103,6 +105,8 @@ abstract class DataBindings {
 
     @Binds internal abstract val DefaultGroupCallRepository.bindGroupCallRepository: GroupCallRepository
 
+    @Binds internal abstract val DefaultLiveCallRepository.bindLiveCallRepository: LiveCallRepository
+
     @Binds internal abstract val MeshLiveSource.bindLiveSource: LiveSource
 
     @Binds internal abstract val DefaultStorageRepository.bindStorageRepository: StorageRepository
@@ -121,7 +125,10 @@ abstract class DataBindings {
 
     companion object {
         @Provides
-        fun provideOngoingCalls(calls: CallRepository, groups: GroupCallRepository): OngoingCalls =
-            OngoingCalls(calls, groups)
+        fun provideOngoingCalls(
+            calls: CallRepository,
+            groups: GroupCallRepository,
+            live: LiveCallRepository,
+        ): OngoingCalls = OngoingCalls(calls, groups, live)
     }
 }

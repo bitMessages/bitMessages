@@ -38,6 +38,7 @@ import com.yet1other.bit.domain.storage.NotStoredException
 import com.yet1other.bit.feature.tab.chats.TestCalls
 import com.yet1other.bit.feature.tab.chats.TestDrafts
 import com.yet1other.bit.feature.tab.chats.TestGroupCalls
+import com.yet1other.bit.feature.tab.chats.TestLiveCalls
 import com.yet1other.bit.feature.tab.chats.main.ChatsComponent
 import com.yet1other.bit.feature.tab.chats.main.mapper.toModel
 import com.yet1other.bit.feature.tab.chats.main.mapper.toNetworkSheetModel
@@ -190,7 +191,7 @@ class ChatsStoreTest {
     private val drafts = TestDrafts()
     private val phoneCalls = TestCalls()
     private val groupCalls = TestGroupCalls()
-    private val ongoing = OngoingCalls(phoneCalls, groupCalls)
+    private val ongoing = OngoingCalls(phoneCalls, groupCalls, TestLiveCalls())
     private lateinit var store: ChatsStore
 
     @BeforeTest

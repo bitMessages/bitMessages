@@ -173,6 +173,7 @@ private fun ChatsStore.State.isInCall(chat: ChatSummary): Boolean =
     when (val with = inCallWith) {
         is OngoingCall.With.Person -> chat.peer?.id == with.peer
         is OngoingCall.With.Group -> chat.id == with.chat
+        OngoingCall.With.Live,
         null -> false
     }
 

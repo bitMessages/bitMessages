@@ -15,6 +15,7 @@ import com.yet1other.bit.domain.call.CallRepository
 import com.yet1other.bit.domain.call.OngoingCall
 import com.yet1other.bit.domain.call.OngoingCalls
 import com.yet1other.bit.domain.call.group.GroupCallRepository
+import com.yet1other.bit.domain.call.live.LiveCallRepository
 import com.yet1other.bit.domain.group.GroupRepository
 import com.yet1other.bit.domain.peer.PeerRepository
 import com.yet1other.bit.domain.settings.SettingsRepository
@@ -69,10 +70,11 @@ internal class DefaultStartCallComponent(
 
     private suspend fun explain() {
         val question = starter.question()
-        if (question == null) withMicrophone() else navigation.activate(question)
+        if (question == null) proceed() else navigation.activate(question)
     }
 
-    private suspend fun withMicrophone() {
+    private suspend fun proceed() {
+        if (!starter.needsMicrophone) return start()
         when (microphone.current()) {
             MicrophonePermission.Granted -> start()
             MicrophonePermission.NotAsked -> navigation.activate(CallQuestion.Microphone)
@@ -109,7 +111,9 @@ internal class DefaultStartCallComponent(
                     ongoing.leave()
                     explain()
                 }
-            is CallQuestion.StartGroup -> then { withMicrophone() }
+            is CallQuestion.StartGroup,
+            CallQuestion.ListenLive,
+            CallQuestion.OpenLive -> then { proceed() }
             else -> onOutput(Output.Done)
         }
     }
@@ -125,6 +129,7 @@ internal class DefaultStartCallComponent(
 internal class DefaultStartCallComponentFactory(
     private val calls: CallRepository,
     private val groupCalls: GroupCallRepository,
+    private val live: LiveCallRepository,
     private val ongoing: OngoingCalls,
     private val peers: PeerRepository,
     private val groups: GroupRepository,
@@ -142,6 +147,7 @@ internal class DefaultStartCallComponentFactory(
             when (target) {
                 is CallTarget.Person -> PersonCallStarter(calls, peers, target.peer)
                 is CallTarget.Group -> GroupCallStarter(calls, groupCalls, groups, battery, target.chat)
+                CallTarget.Live -> LiveCallStarter(calls, live)
             },
             ongoing,
             ::words,
@@ -154,5 +160,6 @@ internal class DefaultStartCallComponentFactory(
         when (with) {
             is OngoingCall.With.Person -> CallWith.Person(peers.peer(with.peer).first().name)
             is OngoingCall.With.Group -> CallWith.Group(groups.group(with.chat).first()?.summary?.name.orEmpty())
+            OngoingCall.With.Live -> CallWith.Live
         }
 }

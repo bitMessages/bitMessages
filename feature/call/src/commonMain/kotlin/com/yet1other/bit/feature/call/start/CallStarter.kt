@@ -7,6 +7,10 @@ import com.yet1other.bit.feature.call.question.CallQuestion
 internal interface CallStarter {
     val with: OngoingCall.With
 
+    /** False: the user only listens at first. */
+    val needsMicrophone: Boolean
+        get() = true
+
     /** Why there can be no call now; null when there can. */
     suspend fun reason(): CallQuestion?
 
