@@ -122,6 +122,7 @@ import com.yet1other.bit.ui.common.rememberPhotoPicker
 import com.yet1other.bit.ui.common.rememberShare
 import com.yet1other.bit.ui.common.systemShowsCopiedNotice
 import com.yet1other.bit.ui.screens.block.BlockPeerDialog
+import com.yet1other.bit.ui.screens.call.bar.CallBar
 import com.yet1other.bit.ui.screens.call.start.StartCallSheet
 import com.yet1other.bit.ui.screens.chat.component.AttachPanel
 import com.yet1other.bit.ui.screens.chat.component.BelowComposer
@@ -352,6 +353,13 @@ fun ChatContent(component: ChatComponent, modifier: Modifier = Modifier, showBac
                                 ),
                             )
                         }
+                        CallBar(
+                            component.callBar,
+                            component::onCallClicked,
+                            Modifier.windowInsetsPadding(
+                                WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal),
+                            ),
+                        )
                     }
                 },
                 bottomBar = {
